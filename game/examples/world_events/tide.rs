@@ -9,63 +9,16 @@
 //! Each is held for `TIDE_HOLD` frames (12).
 //!
 //! Shoot: `calibration/world_events/README.md`.
+use super::stage::{bad, ground, number, setting, views};
 use engine::prelude::*;
 use engine::water::{HeightMapTerrain, Sea, Surf, Swell, Water, WaterLook, WaterRegion};
-use solvane_areas::continent::Continent;
-use solvane_game::events::shore;
+use solvane_game::events::{chest, shore};
 
 const DEFAULT: &str = "10,1.8,44>-6,1,0;0.5,1.7,13>0,1,-2;0.4,1.7,4>0,0.4,-1;-14,1.7,20>-24,1.5,0;30,9,60>-8,0,-6";
 /// Half the side of the shore that is laid out, m.
 const HALF: f32 = 110.0;
 
-fn setting(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|v| !v.trim().is_empty())
-}
-
-fn bad(what: impl std::fmt::Display) -> EngineError {
-    EngineError::InvalidValue(what.to_string())
-}
-
-fn number(name: &str, or: f32) -> EngineResult<f32> {
-    setting(name).map_or(Ok(or), |v| v.parse().map_err(bad))
-}
-
-fn point(raw: &str) -> EngineResult<Vec3> {
-    let n: Vec<f32> = raw.split(',').map(|n| n.trim().parse().map_err(bad)).collect::<EngineResult<_>>()?;
-    match n[..] {
-        [x, y, z] => Ok(Vec3::new(x, y, z)),
-        _ => Err(bad(format!("{raw:?}: use x,y,z"))),
-    }
-}
-
-/// The shore as one mesh: turf above, sand below, dark where the sea has been.
-fn ground(c: &Continent, mid: Vec2, step: f32) -> EngineResult<Mesh> {
-    let n = (HALF * 2.0 / step) as usize;
-    let sea = c.map.frame.sea_level_m;
-    let mut m = Mesh::new();
-    let mut ids = Vec::with_capacity((n + 1) * (n + 1));
-    for j in 0..=n {
-        for i in 0..=n {
-            let (x, z) = (mid.x - HALF + i as f32 * step, mid.y - HALF + j as f32 * step);
-            let y = c.drawn_height(x, z);
-            let id = m.add_point(Vec3::new(x, y, z))?;
-            let dry = rgb(96, 118, 58).lerp(rgb(255, 250, 240), c.beach(x, z, y, 0.0));
-            let wet = solvane_base::ease::smoothstep(0.4, -0.2, y - sea);
-            m.set_point_color(id, dry.lerp(rgb(150, 138, 120), wet))?;
-            ids.push(id);
-        }
-    }
-    for j in 0..n {
-        for i in 0..n {
-            let k = j * (n + 1) + i;
-            m.add_quad(ids[k], ids[k + n + 1], ids[k + n + 2], ids[k + 1])?;
-        }
-    }
-    TextureLayer::load(solvane_game::land::textures_dir().join("beach_sand"), 2.6)?.apply_triplanar(&mut m)?;
-    Ok(m)
-}
-
-fn main() -> EngineResult<()> {
+pub fn run() -> EngineResult<()> {
     let data = solvane_game::game_root().join("../data");
     let rules = solvane_rules::Rules::load(&data).map_err(bad)?;
     let land = solvane_game::land::game_continent(&data, solvane_game::land::game_area()?, 8.0)?;
@@ -79,17 +32,10 @@ fn main() -> EngineResult<()> {
         let at = mid + Vec2::new(out.y, -out.x) * p.x + out * p.z;
         Vec3::new(at.x, land.drawn_height(at.x, at.y) + p.y, at.y)
     };
-    let views: Vec<(Vec3, Vec3)> = setting("TIDE_VIEWS")
-        .unwrap_or_else(|| DEFAULT.into())
-        .split(';')
-        .map(|v| {
-            let (eye, to) = v.split_once('>').ok_or_else(|| bad(format!("{v:?}: use eye>target")))?;
-            Ok((over(point(eye)?), over(point(to)?)))
-        })
-        .collect::<EngineResult<_>>()?;
-    let hold = number("TIDE_HOLD", 12.0)? as usize;
+    let views = views("TIDE_VIEWS", DEFAULT, over)?;
+    let hold: usize = number("TIDE_HOLD", 12)?;
     let hour = number("TIDE_HOUR", 9.5)?;
-    let open = number("TIDE_OPEN", 0.0)? as usize;
+    let open: usize = number("TIDE_OPEN", 0)?;
     let sea = land.map.frame.sea_level_m - number("TIDE_OUT", 1.0)? * tide.drops_m;
     let foot = over(Vec3::ZERO);
     let mut n = 0;
@@ -98,7 +44,12 @@ fn main() -> EngineResult<()> {
         if frame.first {
             world.set_physical_sky(Some(PhysicalSky::at_hour(hour)));
             world.set_view_distance(2000.0)?;
-            world.spawn(ground(&land, mid, 1.0)?);
+            // Turf above, sand below, dark where the sea has been.
+            let high = land.map.frame.sea_level_m;
+            world.spawn(ground(&land, mid.to_array(), HALF, 1.0, |p| {
+                let dry = rgb(96, 118, 58).lerp(rgb(255, 250, 240), land.beach(p.x, p.z, p.y, 0.0));
+                dry.lerp(rgb(150, 138, 120), solvane_base::ease::smoothstep(0.4, -0.2, p.y - high))
+            })?);
             solvane_game::land::strand::spawn(world, &land, mid - HALF, mid + HALF)?;
             let built = shore::build(&land, &bared)?;
             for (mesh, place, _) in built.parts {
@@ -106,7 +57,7 @@ fn main() -> EngineResult<()> {
             }
             engine::living_lights::LivingLights::new().add_ceiling(world, built.lights)?;
             world.add_lamp(built.lamp)?;
-            for (mesh, places) in shore::chest(foot, yaw)? {
+            for (mesh, places) in chest::parts(foot, yaw)? {
                 world.place_prepared(mesh, places[open.min(1)])?;
             }
             let bed = HeightMapTerrain(|x, z| land.drawn_height(x, z));

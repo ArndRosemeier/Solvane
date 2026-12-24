@@ -19,7 +19,7 @@ use solvane_areas::overland_cells::OverlandGuidelines;
 use solvane_base::crater::Crater;
 use solvane_base::flat;
 use solvane_base::tide::Ebb;
-use solvane_rules::happenings::{Due, EventsState, Happening, Herd, Kind, Shore};
+use solvane_rules::happenings::{Due, EventsState, Happening, Herd, Kind, Leg, Shore};
 use solvane_rules::inventory::{Goods, Thing};
 use solvane_rules::rng::Rng;
 use solvane_rules::LootSource;
@@ -54,6 +54,10 @@ impl Host {
     /// to come down first.
     pub fn event_arrived(&self) -> Option<&Happening> {
         let now = self.events.now.as_ref()?;
+        if now.kind == Kind::WhiteStag {
+            // Its hoard lies open to whoever has followed it all the way.
+            return Some(now).filter(|n| n.leg.to >= self.rules.events.stag.legs);
+        }
         match now.crater(&self.rules.events.star) {
             Some(crater) => self.events.craters.contains(&crater).then_some(now),
             None => Some(now),
@@ -65,6 +69,28 @@ impl Host {
         self.rules.events.herd(self.events.now.as_ref()?)
     }
 
+    /// The pod of whales on its way, if there is one.
+    pub fn pod(&self) -> Option<solvane_rules::happenings::Pod> {
+        self.rules.events.pod(self.events.now.as_ref()?)
+    }
+
+    /// Where the white stag is, how it is headed and how fast it goes:
+    /// nowhere once it has left its hoard to whoever followed.
+    pub fn stag(&self) -> Option<([f32; 2], f32, f32)> {
+        let now = self.events.now.as_ref().filter(|n| n.kind == Kind::WhiteStag)?;
+        let def = &self.rules.events.stag;
+        let (along, mps) = def.stride(now.leg, self.clock_s());
+        let way = def.way(now);
+        (along < def.way_m() - 1.0).then(|| (way.at(along), way.yaw(along), mps))
+    }
+
+    /// How bright the wonders of the land shine just now, 1 as ever.
+    pub fn wonder_shine(&self) -> f32 {
+        let of = &self.rules.events.moons;
+        let night = self.events.now.as_ref().filter(|n| n.kind == Kind::MoonNight);
+        night.map_or(1.0, |n| 1.0 + (of.wonders - 1.0) * of.open(n.starts_s, n.ends_s, self.clock_s()))
+    }
+
     /// How low the sea is just now, and where.
     pub fn ebb(&self) -> Ebb {
         self.rules.events.ebb(self.events.now.as_ref(), self.clock_s())
@@ -73,8 +99,8 @@ impl Host {
     /// Put back what a save or the host says about events.
     pub(super) fn restore_events(&mut self, events: &EventsState) {
         if let Some(old) = &self.events.now {
-            if events.now.as_ref() != Some(old) {
-                let id = old.id();
+            let id = old.id();
+            if events.now.as_ref().map(Happening::id).as_ref() != Some(&id) {
                 self.remove_cache(&id);
             }
         }
@@ -119,8 +145,10 @@ impl Host {
                 (&events.star.metal, y - crater.depth_m)
             }
             Kind::LowTide => (&events.tide.pearls, y),
-            // Its hunters carry what they carry.
-            Kind::Migration => return Ok(()),
+            // Its hunters carry what they carry, and whales carry nothing.
+            Kind::Migration | Kind::WhalePassage => return Ok(()),
+            Kind::MoonNight => (&events.moons.petals, y),
+            Kind::WhiteStag => (&events.stag.hoard, y),
         };
         let mut rng = Rng::new(now.seed() ^ 0x3E7A);
         let [few, many] = goods.pieces;
@@ -133,16 +161,21 @@ impl Host {
             value: (coin * goods.of_level_coin).round().max(1.0) as u64,
             weight: 0.5,
         });
-        let region = self.world_map.as_ref().map_or("", |map| map.region_continent(map.region_at([x, z])));
-        let gear = (self.rules)
-            .loot(&LootSource::Treasure { level: now.level, region }, now.seed())
-            .and_then(|d| d.one())
-            .map_err(|e| format!("{id}: {e}"))?;
         let mut rewards = vec![piece; pieces as usize];
-        rewards.push(Thing::Gear(Box::new(gear)));
+        // Nobody keeps the flowers, and nobody has hidden anything there.
+        if now.kind != Kind::MoonNight {
+            let region = self.world_map.as_ref().map_or("", |map| map.region_continent(map.region_at([x, z])));
+            let gear = (self.rules)
+                .loot(&LootSource::Treasure { level: now.level, region }, now.seed())
+                .and_then(|d| d.one())
+                .map_err(|e| format!("{id}: {e}"))?;
+            rewards.push(Thing::Gear(Box::new(gear)));
+        }
         let label = match now.kind {
             Kind::FallenStar => "Open star shell",
-            Kind::LowTide | Kind::Migration => "Open chest",
+            Kind::MoonNight => "Pick moon petals",
+            Kind::WhiteStag => "Open old hoard",
+            Kind::LowTide | Kind::Migration | Kind::WhalePassage => "Open chest",
         };
         self.install_mechanism(Mechanism::find(&id, [x, foot, z], label, rewards))
     }
@@ -174,7 +207,7 @@ pub(super) struct Planner {
     /// Not before this on the world clock.
     again_s: f64,
     /// The camps of this event and of those before that are not gone yet.
-    camp: Option<(String, usize)>,
+    camp: Option<(String, Option<usize>)>,
     leaving: Vec<usize>,
     called: Option<Kind>,
 }
@@ -182,7 +215,8 @@ pub(super) struct Planner {
 struct Found {
     due: Option<Due>,
     now: Happening,
-    camp: Prepared,
+    /// Who is there, if anyone is.
+    camp: Option<Prepared>,
 }
 
 impl Planner {
@@ -258,11 +292,11 @@ impl Planner {
             self.called = None;
             host.events.now = Some(found.now.clone());
         }
-        if host.events.now.as_ref() != Some(&found.now) {
+        let id = found.now.id();
+        if host.events.now.as_ref().map(Happening::id).as_ref() != Some(&id) {
             return;
         }
-        let id = found.now.id();
-        self.camp = Some((id, host.install_camp(found.camp)));
+        self.camp = Some((id, found.camp.map(|camp| host.install_camp(camp))));
     }
 
     /// An event under way: it arrives, it has its people, it ends.
@@ -276,13 +310,14 @@ impl Planner {
             }
         }
         self.worker.continent.tide().set(host.ebb());
+        self.follow(host, now, players)?;
         // The sea comes back and a herd goes on in their own time, whoever is there.
-        let waits = now.kind == Kind::FallenStar;
+        let waits = matches!(now.kind, Kind::FallenStar | Kind::WhiteStag);
         let near = waits && players.iter().any(|&p| flat::dist(p, now.at) < STAY_M);
         // (A clock set back by a day ends it too.)
         if !near && (clock >= now.ends_s || clock < now.starts_s - 600.0) {
             if let Some((_, camp)) = self.camp.take() {
-                self.leaving.push(camp);
+                self.leaving.extend(camp);
             }
             host.event_over();
             self.worker.continent.tide().set(Ebb::default());
@@ -295,6 +330,23 @@ impl Planner {
                 let camp = keepers(&worker, &now)?;
                 Ok(Some(Found { due: None, now, camp }))
             })?);
+        }
+        Ok(())
+    }
+
+    /// The stag goes on when somebody comes near while it stands, and its
+    /// hoard is there to be found once it heads for it.
+    fn follow(&self, host: &mut Host, now: &Happening, players: &[Pos]) -> Result<(), String> {
+        let Some((at, _, mps)) = host.stag().filter(|_| host.clock_s() >= now.starts_s) else {
+            return Ok(());
+        };
+        let near = players.iter().any(|&p| flat::dist(p, at) < host.rules.events.stag.shy_m);
+        if near && mps == 0.0 {
+            let leg = Leg { to: now.leg.to + 1, left_s: host.clock_s() };
+            if let Some(now) = &mut host.events.now {
+                now.leg = leg;
+            }
+            host.lay_finds()?;
         }
         Ok(())
     }
@@ -321,9 +373,32 @@ impl Planner {
                 Kind::FallenStar => {
                     let site = Site { continent: &worker.continent, land: land.as_ref(), camps: &camps };
                     let of = rules.creature(&rules.events.star.guardian).map_err(|e| e.to_string())?.levels;
-                    (site.near(&players, rules, &mut rng), of)
+                    let star = &rules.events.star;
+                    (site.near(&players, star.from_m, star.radius_m[1], rules, &mut rng), of)
+                }
+                Kind::WhiteStag => {
+                    let c = &worker.continent;
+                    let country = Country { continent: c, land: land.as_ref(), camps: &camps, events: &rules.events };
+                    let found = country.stag_way(&players, &mut rng);
+                    let at = found.map(|(line, [x, z])| {
+                        way = line;
+                        [x, c.height(x, z), z]
+                    });
+                    (at, [1, rules.progression.level_cap])
+                }
+                Kind::MoonNight => {
+                    let site = Site { continent: &worker.continent, land: land.as_ref(), camps: &camps };
+                    let glade = &rules.events.moons;
+                    (site.near(&players, glade.from_m, glade.radius_m, rules, &mut rng), [1, rules.progression.level_cap])
                 }
                 Kind::LowTide => (shore_near(&worker, &players), [1, rules.progression.level_cap]),
+                Kind::WhalePassage => {
+                    let c = &worker.continent;
+                    let country = Country { continent: c, land: land.as_ref(), camps: &camps, events: &rules.events };
+                    way = country.pod_way(&players, &mut rng).unwrap_or_default();
+                    let from = way.first().map(|&[x, z]| [x, c.map.frame.sea_level_m, z]);
+                    (from, [1, rules.progression.level_cap])
+                }
                 Kind::Migration => {
                     let c = &worker.continent;
                     let country = Country { continent: c, land: land.as_ref(), camps: &camps, events: &rules.events };
@@ -340,6 +415,7 @@ impl Planner {
                 kind,
                 at,
                 way,
+                leg: Leg::default(),
                 starts_s: (clock + LEAD_S).ceil(),
                 ends_s: (clock + LEAD_S).ceil() + lasts,
                 level: (level.max(1.0) as u32).clamp(low, high),
@@ -364,11 +440,12 @@ fn start(
 }
 
 /// Who is at an event.
-fn keepers(worker: &Worker, now: &Happening) -> Result<Prepared, String> {
+fn keepers(worker: &Worker, now: &Happening) -> Result<Option<Prepared>, String> {
     match now.kind {
-        Kind::FallenStar => guardian(worker, now),
-        Kind::LowTide => shore_dwellers(worker, now),
-        Kind::Migration => hunters(worker, now),
+        Kind::FallenStar => guardian(worker, now).map(Some),
+        Kind::LowTide => shore_dwellers(worker, now).map(Some),
+        Kind::Migration => hunters(worker, now).map(Some),
+        Kind::MoonNight | Kind::WhiteStag | Kind::WhalePassage => Ok(None),
     }
 }
 
@@ -456,7 +533,7 @@ fn round(from: [f32; 2], yaw_deg: f32, far: f32) -> [f32; 2] {
     [from[0] + x * far, from[1] + z * far]
 }
 
-/// Where a star may fall.
+/// Where a star may fall, or a glade may open.
 struct Site<'a> {
     continent: &'a Continent,
     land: &'a dyn LifeLand,
@@ -464,9 +541,14 @@ struct Site<'a> {
 }
 
 impl Site<'_> {
-    fn near(&self, players: &[Pos], rules: &solvane_rules::Rules, rng: &mut Rng) -> Option<Pos> {
-        let [from, to] = rules.events.star.from_m;
-        let reach = rules.events.star.radius_m[1];
+    fn near(
+        &self,
+        players: &[Pos],
+        [from, to]: [f32; 2],
+        reach: f32,
+        rules: &solvane_rules::Rules,
+        rng: &mut Rng,
+    ) -> Option<Pos> {
         (0..TRIES).find_map(|_| {
             let p = players[(rng.next_u64() % players.len() as u64) as usize];
             let at = round([p[0], p[2]], rng.range([0.0, 360.0]), rng.range([from, to]));

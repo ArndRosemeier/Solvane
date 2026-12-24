@@ -2,11 +2,11 @@
 //! and returns, by the host's word ([`Host::ebb`]). What the bed bears is
 //! put up whenever the eye is near, tide or no tide; the chest in the cave
 //! is there only while the event is.
+use super::chest::Chest;
 use super::shore::{self, Built, Part};
 use crate::host::Host;
 use crate::sounds::{EventMoment, Sounds};
 use engine::living_lights::{LivingId, LivingLights};
-use engine::mesh::PreparedMesh;
 use engine::parallel::Job;
 use engine::prelude::*;
 use solvane_areas::continent::Continent;
@@ -19,8 +19,6 @@ const NEAR_M: f32 = 380.0;
 const FAR_M: f32 = 460.0;
 /// Meshes handed to the world in one frame.
 const A_FRAME: usize = 3;
-/// How long the chest's lid takes to open.
-const LID_S: f32 = 0.7;
 /// How late the sea's turning may still be heard by someone who arrives.
 const HEARD_S: f64 = 2.0;
 
@@ -50,15 +48,6 @@ impl Bared {
     }
 }
 
-type Lid = [(PreparedMesh, [Place; 2]); 2];
-
-struct Chest {
-    event: String,
-    building: Option<Job<EngineResult<Lid>>>,
-    parts: Vec<(EntityId, [Place; 2])>,
-    open: f32,
-}
-
 #[derive(Default)]
 pub struct Tides {
     bared: Vec<Bared>,
@@ -83,7 +72,10 @@ impl Tides {
         world.set_tide(-ebb.by([eye.x, eye.z]));
         self.hear(world, host, sounds, eye, clock_s)?;
         self.beds(world, host, land, eye)?;
-        self.keep_chest(world, host, dt)
+        let events = &host.rules().events;
+        let now = host.events().now.as_ref();
+        let chest = now.and_then(|n| Some((n.id(), Vec3::from(n.at), events.shore(n)?.cave[2])));
+        Chest::keep(&mut self.chest, chest, world, host, dt)
     }
 
     /// The sea is heard as it goes and as it comes back.
@@ -143,46 +135,6 @@ impl Tides {
                     world.add_body(id, Body::fixed().shape(BodyShape::Mesh))?;
                 }
                 bed.entities.push(id);
-            }
-        }
-        Ok(())
-    }
-
-    fn keep_chest(&mut self, world: &mut World, host: &Host, dt: f32) -> EngineResult<()> {
-        let events = &host.rules().events;
-        let now = host.events().now.as_ref().filter(|n| n.kind == Kind::LowTide);
-        let wanted = now.map(|n| n.id());
-        if self.chest.as_ref().map(|c| &c.event) != wanted.as_ref() {
-            for (id, _) in self.chest.take().into_iter().flat_map(|c| c.parts) {
-                world.despawn(id);
-            }
-            if let Some((now, shore)) = now.and_then(|n| Some((n, events.shore(n)?))) {
-                let (foot, yaw) = (Vec3::from(now.at), shore.cave[2]);
-                self.chest = Some(Chest {
-                    event: now.id(),
-                    building: Some(Job::start("sea chest", move || shore::chest(foot, yaw))?),
-                    parts: vec![],
-                    open: 0.0,
-                });
-            }
-        }
-        let Some(chest) = &mut self.chest else {
-            return Ok(());
-        };
-        if let Some(made) = chest.building.as_ref().and_then(Job::poll) {
-            chest.building = None;
-            for (mesh, places) in made.map_err(EngineError::InvalidValue)?? {
-                chest.parts.push((world.place_prepared(mesh, places[0])?, places));
-            }
-        }
-        // It stands open once it is empty, on every seat alike.
-        let to = if host.cache_pile(&chest.event).is_none() { 1.0 } else { 0.0 };
-        let was = chest.open;
-        chest.open += (to - was).clamp(-dt / LID_S, dt / LID_S);
-        if chest.open != was {
-            for (id, [shut, open]) in &chest.parts {
-                let pitch = shut.pitch_degrees + (open.pitch_degrees - shut.pitch_degrees) * chest.open;
-                world.set_place(*id, shut.with_pitch_deg(pitch))?;
             }
         }
         Ok(())

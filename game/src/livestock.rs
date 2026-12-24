@@ -133,8 +133,8 @@ pub fn missing_files(root: &Path) -> Vec<PathBuf> {
 pub struct Shelf {
     specs: BTreeMap<String, StockSpec>,
     dir: PathBuf,
-    /// By stock and coat (0 = the stock's own model).
-    animals: Mutex<HashMap<(Stock, usize), Animal>>,
+    /// By a stock's key and coat (0 = the stock's own model).
+    animals: Mutex<HashMap<(String, usize), Animal>>,
     /// Each model file read, with its far model (coats of two stocks may
     /// share a file).
     models: Mutex<HashMap<String, (Arc<AnimatedModel>, Option<FarModel>)>>,
@@ -157,21 +157,20 @@ impl Shelf {
 
     /// The animal of a stock in a coat, read and prepared now if it is not
     /// yet (a model file a coat shares is read once).
-    fn animal(&self, stock: Stock, coat: usize) -> EngineResult<Animal> {
-        if let Some(a) = self.animals.lock().expect("shelf").get(&(stock, coat)) {
+    fn animal(&self, stock: &str, coat: usize) -> EngineResult<Animal> {
+        let key = (stock.to_string(), coat);
+        if let Some(a) = self.animals.lock().expect("shelf").get(&key) {
             return Ok(a.clone());
         }
-        let s = self.specs.get(stock.key()).ok_or_else(|| {
-            EngineError::InvalidValue(format!("data/animals.json has no stock {:?}", stock.key()))
-        })?;
+        let s = self.spec(stock)?;
         let mut spec = s.spec.clone();
         if coat > 0 {
             spec.file = s.coats[coat - 1].file.clone();
         }
         let name = if coat == 0 {
-            stock.key().to_string()
+            stock.to_string()
         } else {
-            format!("{}#{coat}", stock.key())
+            format!("{stock}#{coat}")
         };
         let (model, far) = self.model(&spec.file)?;
         let mut animal = spec.animal(&name, model);
@@ -186,16 +185,19 @@ impl Shelf {
             }
         }
         let mut shelf = self.animals.lock().expect("shelf");
-        Ok(shelf.entry((stock, coat)).or_insert(animal).clone())
+        Ok(shelf.entry(key).or_insert(animal).clone())
     }
 
     /// An animal of a stock by its key, for a drawn number 0..1: which coat it
     /// wears, and the animal ready to be put down. Call it off the main thread.
     pub fn dressed(&self, stock: &str, u: f32) -> EngineResult<(usize, Animal)> {
-        let known = Stock::ALL.into_iter().find(|s| s.key() == stock);
-        let known = known.ok_or_else(|| EngineError::InvalidValue(format!("no stock `{stock}`")))?;
-        let coat = self.specs[known.key()].coat_for(u);
-        Ok((coat, self.animal(known, coat)?))
+        let coat = self.spec(stock)?.coat_for(u);
+        Ok((coat, self.animal(stock, coat)?))
+    }
+
+    fn spec(&self, stock: &str) -> EngineResult<&StockSpec> {
+        let none = || EngineError::InvalidValue(format!("data/animals.json has no stock `{stock}`"));
+        self.specs.get(stock).ok_or_else(none)
     }
 
     /// Which herds a town gets, with every animal they need made ready:
@@ -216,7 +218,7 @@ impl Shelf {
                         1;
                 }
                 for (coat, c) in per_coat.into_iter().enumerate().filter(|(_, c)| *c > 0) {
-                    self.animal(stock, coat)?;
+                    self.animal(stock.key(), coat)?;
                     animals.push((stock, coat, c));
                 }
             }
@@ -293,7 +295,7 @@ impl Livestock {
         if let Some(k) = self.kinds.get(&(stock, coat)) {
             return Ok(*k);
         }
-        let kind = self.herds.add_animal(self.shelf.animal(stock, coat)?)?;
+        let kind = self.herds.add_animal(self.shelf.animal(stock.key(), coat)?)?;
         self.kinds.insert((stock, coat), kind);
         Ok(kind)
     }
@@ -382,7 +384,13 @@ mod tests {
     fn every_stock_has_a_set_up_and_its_model_is_in_the_assets() {
         let root = solvane_base::repo::game();
         let specs = load_specs(root).expect("data/animals.json reads");
-        assert_eq!(specs.len(), Stock::ALL.len());
+        // Those of no town are the wild ones of the great migration.
+        let wild = specs.keys().filter(|k| Stock::ALL.iter().all(|s| s.key() != *k));
+        let herd = &solvane_rules::test_rules().events.herd.animals;
+        for k in wild {
+            assert!(herd.iter().any(|d| d.stock == *k), "nothing uses the stock {k}");
+        }
+        assert!(herd.iter().all(|d| specs.contains_key(&d.stock)));
         assert_eq!(missing_files(root), Vec::<PathBuf>::new());
     }
 

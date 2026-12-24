@@ -248,6 +248,7 @@ mod tests {
             kind: Kind::Migration,
             at: [0.0; 3],
             way: (0..=60).map(|i| [i as f32 * 28.0, (i as f32 * 0.3).sin() * 40.0]).collect(),
+            leg: Default::default(),
             starts_s: 500.0,
             ends_s: 500.0 + e.kinds[&Kind::Migration].lasts_s,
             level: 12,

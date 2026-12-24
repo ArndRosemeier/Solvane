@@ -25,7 +25,7 @@ host's choice.
 
 ## Fallen star
 
-Between 18 and 23 o'clock a star streaks down for six seconds and lands 420 to 900 m from a player.
+Between 18 and 21 o'clock a star streaks down for six seconds and lands 420 to 900 m from a player.
 Its crater is real land (`Continent::craters`, a change of the land's height): it is walked in, grass
 is burnt round it, and it stays after the star is gone. The last six craters are kept.
 
@@ -35,7 +35,7 @@ is within 120 m, the metal and the warden go.
 
 ## Lowest tide
 
-Between half past six and one o'clock the sea draws back from one of seven wild beaches (`tide.shores`), the one
+Between half past seven and one o'clock the sea draws back from one of seven wild beaches (`tide.shores`), the one
 nearest a player within 2.6 km. It falls 2.4 m in two and a half minutes, stays away for 23 and comes back as slowly:
 nobody is caught by a wave, and who stays out on the bed swims.
 
@@ -50,7 +50,7 @@ the beach without a step and lie far enough from every town: `every_shore_falls_
 
 ## Great migration
 
-Between seven and half past two a herd of 210 cattle, calves and horses crosses open country: the downs, the
+Between half past seven and half past two a herd of 125 aurochs, 30 calves and 55 wild horses crosses open country: the downs, the
 Vale, the Riverlands, the Bloodsteppe, the Red Crags, the Harbour Wards and the Ironspine. Its way is 1500 to 1900 m
 long and passes 70 to 200 m from a player. It takes 40 minutes, walking and grazing in waves, and ends by grazing
 where it arrives until nobody looks.
@@ -64,7 +64,44 @@ hooves. They step aside for whoever walks among them; they are no creatures of t
 A pack of hunters rests beside the way, wolves, lionesses or pumas by the level of the land (`herd.hunters`). There is
 no treasure: the herd is the sight.
 
+## Moon night
+
+No card of the deck brings it, the sky does: when Vespera and the Pale Crown stand together at night, both at least half
+lit (`moons` in the data, the moons' paths in `data/looks/light.json`), about every ninth night. It takes the place of
+that day's card.
+
+From eight o'clock until dawn a glade of 64 moonflowers opens 90 to 260 m from a player, round one as tall as a man, and
+every wonder in the world shines nearly twice as bright (`Wonders`, `shine`). In the great flower lie 3 to 5 moon petals
+(goods to sell). At dawn the flowers close.
+
+## White stag
+
+Between half past seven and three o'clock a white stag stands 90 to 160 m from a player and looks their way. It waits
+until somebody comes within 24 m, runs on 62 m and waits again. After eight of these it stands beside an old stone
+chamber, whose chest holds 2 to 4 coins of the old kingdom and one piece of treasure for the land's level. The map
+shows the stag, never the hoard. It is no creature of the fight and cannot be hurt.
+
+The host finds the way with the herd's lattice (`Country::stag_way`). What changes is one number, the stand it goes to
+and when it left the last (`Happening::leg`); where it is follows from that and the clock (`rules/src/happenings/stag.rs`).
+
+## Whale passage
+
+Between half past seven and two o'clock five great whales, 13 to 22 m long, swim along a coast, 180 to 420 m from a
+player. They breathe and blow three times, dive with the fluke up, and one round in five a whale leaps clear of the water.
+They need sea at least 22 m deep all along their way (`Country::pod_way`) and keep clear of the Concord's piers. After
+25 minutes they go down and are gone. There is nothing to win: they are there to be seen.
+
+Every pose follows from the clock (`Pod::pose`, `rules/src/happenings/whales.rs`): the moves are short tables of height,
+pitch and roll, in metres of a whale of 14 m. `game/src/events/whales.rs` gives them bodies, breath, white water and voices.
+
+## Adding a kind
+
+A `Kind` with its lines in `data/events.json`, a place from `Planner::look`, its look in `game/src/events/`, a moment in
+`EventMoment` with its sounds, and a scene in `game/examples/world_events`. A card more in the deck needs a quiet day
+beside it: the calendar refuses two of a kind running, and its test refuses an event that runs into the next day's.
+
 ## Trying it
 
-Cheat menu, World page: the button with the event's name. The tide needs one of its beaches within 2.6 km, a herd open country of its regions. For the look alone, without the game:
+Cheat menu, World page: the button with the event's name. The tide needs one of its
+beaches within 2.6 km, a herd and the stag open country, the whales a coast with deep water before it. For the look alone, without the game:
 [`calibration/world_events`](../calibration/world_events/README.md).

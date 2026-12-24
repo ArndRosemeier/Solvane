@@ -16,6 +16,8 @@ const STAND_M: f32 = 21.0;
 const BEACH_M: [f32; 2] = [42.0, 15.0];
 /// The event is called when the way in has opened onto the land, s.
 const ENTRY_S: f32 = 1.8;
+/// Before the great flower of a moon night, m.
+const GLADE_M: f32 = 11.0;
 /// Beside a herd's way, and this far ahead of the column's middle, m.
 const HERD_M: [f32; 2] = [38.0, 20.0];
 
@@ -68,6 +70,23 @@ impl EventCheck {
             let [x, z] = herd.way.beside(along + HERD_M[1], HERD_M[0]);
             let [mx, mz] = herd.way.at(along);
             (first.then_some([x, 0.0, z]), Vec3::new(mx, 0.0, mz))
+        } else if let Some((at, yaw, _)) = host.stag() {
+            // Just out of its shyness, then beside it at every stand.
+            let near = if self.stood == 0 { 32.0 } else { 20.0 };
+            let first = self.stood == 0 || (self.since_s % 14.0) < dt;
+            self.stood = 1;
+            (first.then(|| flat::ahead([at[0], 0.0, at[1]], yaw + 180.0, near)), Vec3::new(at[0], 0.0, at[1]))
+        } else if let Some(pod) = host.pod() {
+            // Whoever stands at the coast stays there and looks out.
+            let [x, z] = pod.middle(host.clock_s());
+            let first = self.stood == 0;
+            self.stood = 1;
+            let feet = host.players().next().map(|(_, p)| p.feet);
+            (feet.filter(|_| first), Vec3::new(x, 0.0, z))
+        } else if now.kind == Kind::MoonNight {
+            let first = self.stood == 0;
+            self.stood = 1;
+            (first.then_some([now.at[0], 0.0, now.at[2] + GLADE_M]), Vec3::from(now.at))
         } else {
             // On the far side from where it comes, so that it is in view.
             let from = Falling::new(&now, &events.star).comes_from();
@@ -84,7 +103,7 @@ impl EventCheck {
         world.report("event", now.id());
         world.report("event_landed", landed);
         if landed {
-            let found = host.herd().is_some() || host.cache_pile(&now.id()).is_some();
+            let found = host.herd().is_some() || host.pod().is_some() || host.cache_pile(&now.id()).is_some();
             world.check("the event has something to find", found);
         }
     }

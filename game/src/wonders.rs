@@ -2047,6 +2047,14 @@ struct ManagedLamp {
     id: Option<LampId>,
 }
 
+impl ManagedLamp {
+    fn shining(&self, shine: f32) -> Lamp {
+        let mut lamp = self.lamp.clone();
+        lamp.intensity *= shine;
+        lamp
+    }
+}
+
 struct ManagedMotes {
     at: Vec3,
     emitter: ParticleEmitter,
@@ -2087,6 +2095,9 @@ pub struct Wonders {
     vents: Vec<ManagedVent>,
     sounds: Vec<(String, Vec3)>,
     clock: f32,
+    /// How bright they shine: 1 on any night but a moon night.
+    shine: f32,
+    pulses: Vec<(VeinLook, CustomMaterialId)>,
     warrens: Vec<Arc<Warren>>,
 }
 
@@ -2222,6 +2233,8 @@ impl Wonders {
                 .collect(),
             sounds: prepared.sounds,
             clock: 0.0,
+            shine: 1.0,
+            pulses,
             warrens,
         })
     }
@@ -2230,6 +2243,23 @@ impl Wonders {
     /// with `Sounds::add_emitter`.
     pub fn sound_emitters(&self) -> &[(String, Vec3)] {
         &self.sounds
+    }
+
+    /// How bright the wonders shine, 1 as ever: their lamps and their veins.
+    pub fn shine(&mut self, world: &mut World, shine: f32) -> EngineResult<()> {
+        if shine == self.shine || (shine != 1.0 && (shine - self.shine).abs() < 0.02) {
+            return Ok(());
+        }
+        self.shine = shine;
+        for (look, id) in &self.pulses {
+            world.set_material_param(*id, 0, [look.glow * shine, look.pulse_speed, look.pulse_every_m, 0.0])?;
+        }
+        for l in &self.lamps {
+            if let Some(id) = l.id {
+                world.set_lamp(id, l.shining(shine))?;
+            }
+        }
+        Ok(())
     }
 
     pub fn stats(&self) -> LivingStats {
@@ -2269,7 +2299,7 @@ impl Wonders {
         for ml in &mut self.lamps {
             let d = ml.lamp.position.distance(focus);
             if ml.id.is_none() && d <= WAKE_M {
-                ml.id = Some(world.add_lamp(ml.lamp)?);
+                ml.id = Some(world.add_lamp(ml.shining(self.shine))?);
             } else if d > SLEEP_M {
                 if let Some(id) = ml.id.take() {
                     world.remove_lamp(id);

@@ -2,7 +2,7 @@
 //! in a reef of leaning sheets with a floor of shells, an old ship on its side, and the
 //! weed-hung ledges round them. It is always there and under water at any
 //! other time, but for the tops of the rocks and a few ribs of the wreck.
-use crate::dungeon::landmarks::hewn::{self, block, stone_of, Dress, SPLIT};
+use crate::dungeon::landmarks::hewn::{block, stone_of, Dress, SPLIT};
 use crate::land::strand;
 use engine::living_lights::{GlowCeiling, PreparedCeiling};
 use engine::mesh::PreparedMesh;
@@ -304,19 +304,6 @@ fn litter(parts: &mut Vec<Part>, land: &Continent, f: &Frame, rng: &mut Rng) -> 
         parts.push((mesh.prepare(), Place::new(x, land.drawn_height(x, z), z).with_yaw_deg(rng.range([0., 360.])).with_scale(size), false));
     }
     Ok(())
-}
-
-/// The chest: its body and its lid, shut and open.
-pub fn chest(foot: Vec3, yaw_deg: f32) -> EngineResult<[(PreparedMesh, [Place; 2]); 2]> {
-    let props = crate::pockets::props_dir();
-    let model = |part: &str| {
-        crate::material_assets::mesh(props.join(format!("dungeon/prop_dungeon_chest_{part}.glb")), &props).map(|m| m.prepare())
-    };
-    let turn = hewn::axes(yaw_deg);
-    let base = Place::new(foot.x, foot.y, foot.z).with_yaw_deg(yaw_deg);
-    let hinge = foot + Vec3::Y * 0.44 - turn[2] * 0.275;
-    let shut = Place::new(hinge.x, hinge.y, hinge.z).with_yaw_deg(yaw_deg);
-    Ok([(model("base")?, [base; 2]), (model("lid")?, [shut, shut.with_pitch_deg(-100.)])])
 }
 
 /// Every shore of the data is one the sea can leave: its cave and its ship

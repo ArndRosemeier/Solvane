@@ -4,8 +4,15 @@
 //! an event happens is the host's choice (`game/src/host_events.rs`) and
 //! travels as a [`Happening`].
 mod herd;
+mod moons;
+mod stag;
+mod whales;
 
 pub use herd::{Beast, Drove, Herd, HerdDef, Hunters, Stride, Way};
+pub(crate) use moons::SkyFile;
+pub use moons::{MoonNightDef, MoonPath};
+pub use stag::{Leg, StagDef};
+pub use whales::{Move, Pod, PodDef, Pose, Whale};
 
 use crate::load::{err, LoadError};
 use crate::rng::Rng;
@@ -28,10 +35,24 @@ pub enum Kind {
     LowTide,
     /// A great herd crosses open country, with hunters at its edge.
     Migration,
+    /// The two moons stand together: rare flowers open and the wonders shine
+    /// brighter until dawn. The sky brings it, not the deck.
+    MoonNight,
+    /// A white stag waits for whoever follows it, and leads them to a hoard.
+    WhiteStag,
+    /// A pod of great whales passes along a coast.
+    WhalePassage,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 3] = [Kind::FallenStar, Kind::LowTide, Kind::Migration];
+    pub const ALL: [Kind; 6] = [
+        Kind::FallenStar,
+        Kind::LowTide,
+        Kind::Migration,
+        Kind::MoonNight,
+        Kind::WhiteStag,
+        Kind::WhalePassage,
+    ];
 
     /// The word for it in ids and data.
     pub fn id(self) -> &'static str {
@@ -39,6 +60,9 @@ impl Kind {
             Kind::FallenStar => "fallen_star",
             Kind::LowTide => "low_tide",
             Kind::Migration => "migration",
+            Kind::MoonNight => "moon_night",
+            Kind::WhiteStag => "white_stag",
+            Kind::WhalePassage => "whale_passage",
         }
     }
 }
@@ -138,6 +162,12 @@ pub struct EventsFile {
     pub star: StarDef,
     pub tide: TideDef,
     pub herd: HerdDef,
+    pub moons: MoonNightDef,
+    pub stag: StagDef,
+    pub pod: PodDef,
+    /// The paths of the two moons, from `looks/light.json`.
+    #[serde(skip)]
+    pub(crate) moon_paths: Vec<MoonPath>,
 }
 
 /// An event of the calendar: which day, what, and when it begins and ends
@@ -159,11 +189,18 @@ pub struct Happening {
     /// The way it goes, if it goes anywhere: a herd's.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub way: Vec<[f32; 2]>,
+    /// How far along it a stag has been followed.
+    #[serde(default, skip_serializing_if = "unmoved")]
+    pub leg: Leg,
     /// On the world clock, seconds.
     pub starts_s: f64,
     pub ends_s: f64,
     /// The level of what is found there.
     pub level: u32,
+}
+
+fn unmoved(leg: &Leg) -> bool {
+    *leg == Leg::default()
 }
 
 impl Happening {
@@ -219,6 +256,16 @@ impl EventsFile {
     /// and one with two alike in a row is shuffled again (`validate` sees to
     /// it that some order is fine).
     pub fn of_day(&self, world: &WorldFile, day: u64) -> Option<Due> {
+        let kind = if self.moons.meet(&self.moon_paths, day) { Kind::MoonNight } else { self.dealt(day)? };
+        let def = &self.kinds[&kind];
+        let mut rng = Rng::new(self.seed ^ 0xDA1 ^ day.wrapping_mul(0xD1B5_4A32_D192_ED03));
+        let [from, to] = def.hours.map(|h| world.world_s_at(day, h));
+        let starts_s = from + (to - from) * f64::from(rng.f32());
+        Some(Due { day, kind, starts_s, ends_s: starts_s + def.lasts_s })
+    }
+
+    /// The card the deck deals to a day.
+    fn dealt(&self, day: u64) -> Option<Kind> {
         let n = self.deck.len() as u64;
         let mut rng = Rng::new(self.seed ^ (day / n).wrapping_mul(0x9E37_79B9_7F4A_7C15));
         let mut round = self.deck.clone();
@@ -231,19 +278,10 @@ impl EventsFile {
                 break;
             }
         }
-        let Card::Event(kind) = round[(day % n) as usize] else {
-            return None;
-        };
-        let def = &self.kinds[&kind];
-        let mut rng = Rng::new(self.seed ^ 0xDA1 ^ day.wrapping_mul(0xD1B5_4A32_D192_ED03));
-        let [from, to] = def.hours.map(|h| world.world_s_at(day, h));
-        let starts_s = from + (to - from) * f64::from(rng.f32());
-        Some(Due {
-            day,
-            kind,
-            starts_s,
-            ends_s: starts_s + def.lasts_s,
-        })
+        match round[(day % n) as usize] {
+            Card::Event(kind) => Some(kind),
+            Card::Quiet => None,
+        }
     }
 
     /// The event whose time it is at `clock_s`. One that began before
@@ -266,6 +304,11 @@ impl EventsFile {
     /// The herd of a migration.
     pub fn herd(&self, now: &Happening) -> Option<Herd> {
         (now.kind == Kind::Migration && now.way.len() > 1).then(|| Herd::new(now, &self.herd))
+    }
+
+    /// The pod of a whale passage.
+    pub fn pod(&self, now: &Happening) -> Option<Pod> {
+        (now.kind == Kind::WhalePassage && now.way.len() > 1).then(|| Pod::new(now, &self.pod))
     }
 
     /// The shore a low tide has bared.
@@ -318,7 +361,7 @@ impl EventsFile {
         if !(1..=32).contains(&s.keep_craters) {
             return err("events.json star: keeps 1 to 32 craters");
         }
-        for r in [&s.metal, &self.tide.pearls] {
+        for r in [&s.metal, &self.tide.pearls, &self.moons.petals, &self.stag.hoard] {
             if !(1..=r.pieces[1]).contains(&r.pieces[0]) || r.of_level_coin <= 0.0 || r.id.is_empty() || r.name.is_empty() {
                 return err(format!("events.json: `{}` needs an id, a name, pieces and a worth", r.name));
             }
@@ -326,6 +369,9 @@ impl EventsFile {
         if !creature(&s.guardian) {
             return err(format!("events.json star: no creature `{}`", s.guardian));
         }
+        self.moons.validate(&self.moon_paths)?;
+        self.stag.validate()?;
+        self.pod.validate(self.kinds[&Kind::WhalePassage].lasts_s)?;
         self.herd.validate(self.kinds[&Kind::Migration].lasts_s, &creature)?;
         self.validate_tide(creature)
     }
@@ -365,7 +411,7 @@ mod tests {
         for pair in days.windows(2) {
             if let [Some(a), Some(b)] = pair {
                 assert_ne!(a.kind, b.kind, "day {} and the next", a.day);
-                assert!(a.ends_s <= b.starts_s, "day {} runs into the next", a.day);
+                assert!(a.ends_s <= b.starts_s, "{:?} runs into {:?} of the next day", a, b);
             }
         }
         let busy = days.iter().flatten().count();
@@ -380,6 +426,20 @@ mod tests {
     }
 
     #[test]
+    fn the_moons_meet_now_and_then_and_never_two_nights_running() {
+        let r = test_rules();
+        let nights: Vec<u64> = (0..400).filter(|&d| r.events.moons.meet(&r.events.moon_paths, d)).collect();
+        assert!((12..=40).contains(&nights.len()), "{nights:?}");
+        assert!(nights.windows(2).all(|p| p[1] - p[0] >= 8), "{nights:?}");
+        // The night is over before the next day's event may begin.
+        let due = r.events.of_day(&r.world, nights[0]).unwrap();
+        assert_eq!(due.kind, super::Kind::MoonNight);
+        assert!((4.0..6.0).contains(&r.world.hour_of(due.ends_s)), "until {}", r.world.hour_of(due.ends_s));
+        let open = |s: f64| r.events.moons.open(due.starts_s, due.ends_s, s);
+        assert_eq!([open(due.starts_s), open(due.starts_s + 300.0), open(due.ends_s)], [0.0, 1.0, 0.0]);
+    }
+
+    #[test]
     fn a_low_tide_goes_out_stays_and_is_back_when_it_ends() {
         use super::{Happening, Kind};
         let e = &test_rules().events;
@@ -388,6 +448,7 @@ mod tests {
             kind: Kind::LowTide,
             at: [x, -1.5, z],
             way: vec![],
+            leg: super::Leg::default(),
             starts_s: 1000.0,
             ends_s: 1000.0 + e.kinds[&Kind::LowTide].lasts_s,
             level: 5,

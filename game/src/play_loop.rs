@@ -2457,6 +2457,7 @@ impl PlayLoop {
                 .map(|(_, p)| Vec3::from_array(p.feet))
                 .chain(std::iter::once(world.camera().eye() - Vec3::Y))
                 .collect();
+            w.shine(world, host.wonder_shine())?;
             w.update(world, feet, &movers, frame.dt)?;
             let stats = w.stats();
             world.report("wonder_lights_awake", stats.drifters as u32);

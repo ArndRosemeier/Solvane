@@ -3,11 +3,15 @@
 //! seat) and the world clock, so a guest, a late one too, sees the star
 //! fall at the moment the host does and nothing has to be told.
 pub mod check;
+pub mod chest;
 mod crater;
 mod falling;
 mod herd;
+mod moonflower;
 pub mod shore;
+mod stag;
 mod tide;
+mod whales;
 
 use crate::host::Host;
 use crate::livestock::Livestock;
@@ -17,11 +21,14 @@ use engine::prelude::*;
 use engine::minerals::{vein_material, VeinLook};
 use falling::Falling;
 use herd::Herds;
+use moonflower::Moonflowers;
 use solvane_areas::continent::Continent;
 use solvane_base::crater::Crater;
 use solvane_rules::happenings::Kind;
+use stag::Stags;
 use std::sync::Arc;
 use tide::Tides;
+use whales::Whales;
 
 /// A crater's stones and its star are there within this of the eye, and
 /// go beyond the second.
@@ -47,11 +54,14 @@ pub struct EventMark<'a> {
 /// The event's mark on the map: from the moment it arrives until there is
 /// nothing left to find, or to see.
 pub fn mark(host: &Host) -> Option<EventMark<'_>> {
-    let now = host.event_arrived()?;
+    let now = host.events().now.as_ref().filter(|n| n.kind == Kind::WhiteStag).or(host.event_arrived())?;
     let kind = &host.rules().events.kinds[&now.kind];
     let at = match now.kind {
         // It is marked where it is just now.
         Kind::Migration => host.herd()?.middle(host.clock_s()),
+        Kind::WhalePassage => host.pod()?.middle(host.clock_s()),
+        // The hoard is not told: whoever follows finds it.
+        Kind::WhiteStag if host.event_arrived().is_none() => host.stag()?.0,
         _ => host.cache_pile(&now.id()).map(|_| [now.at[0], now.at[2]])?,
     };
     Some(EventMark { at, name: &kind.name, about: &kind.about })
@@ -91,6 +101,9 @@ pub struct EventShow {
     boom: Option<(f64, Vec3)>,
     tides: Tides,
     herds: Herds,
+    flowers: Moonflowers,
+    stags: Stags,
+    whales: Whales,
 }
 
 impl EventShow {
@@ -104,6 +117,9 @@ impl EventShow {
             boom: None,
             tides: Tides::default(),
             herds: Herds::default(),
+            flowers: Moonflowers::default(),
+            stags: Stags::default(),
+            whales: Whales::default(),
         }
     }
 
@@ -122,6 +138,9 @@ impl EventShow {
         self.fall(world, host, sounds, clock_s, eye)?;
         self.tides.update(world, host, sounds, &self.continent, clock_s, dt)?;
         self.herds.update(world, host, sounds, &self.continent, animals, clock_s, dt)?;
+        self.stags.update(world, host, sounds, &self.continent, clock_s, dt)?;
+        self.whales.update(world, host, sounds, &self.continent, clock_s, dt)?;
+        self.flowers.update(world, host, sounds, &self.continent, clock_s, dt)?;
         self.craters(world, host, eye, dt)
     }
 

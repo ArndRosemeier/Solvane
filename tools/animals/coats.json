@@ -309,6 +309,38 @@
      ]
     }
    }
+  },
+  "white-stag": {
+   "from": "red-deer-stag.glb",
+   "images": {
+    "0": {
+     "white": "#fbf8f2"
+    }
+   }
+  },
+  "aurochs": {
+   "from": "cow.glb",
+   "images": {
+    "0": {
+     "white": "#b07a48"
+    }
+   }
+  },
+  "aurochs-dark": {
+   "from": "cow.glb",
+   "images": {
+    "0": {
+     "white": "#6e4630"
+    }
+   }
+  },
+  "aurochs-calf": {
+   "from": "calf.glb",
+   "images": {
+    "0": {
+     "white": "#c08a58"
+    }
+   }
   }
  }
 }
