@@ -278,7 +278,7 @@ impl Iron<'_, '_> {
         for i in 0..=PANELS {
             let z = (i as f32 * PANEL).clamp(0.3, GAP - 0.3);
             let dye = iron(&mut self.rng);
-            joist(&mut self.metal, v(-7.35, 30.85, z), v(7.35, 30.85, z), 0.36, 0.86, dye)?;
+            joist(&mut self.metal, v(-7.37, 30.85, z), v(7.37, 30.85, z), 0.36, 0.86, dye)?;
         }
         for sign in [-1., 1.] {
             let x = sign * 5.362;

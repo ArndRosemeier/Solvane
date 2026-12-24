@@ -85,7 +85,7 @@ impl Iron<'_, '_> {
                 joist(&mut self.metal, a, b, 0.2, 0.34, dye)?;
                 rivet(&mut self.small, a + to(0., 0., sign * 0.11), to(0., 0., sign), 0.05, tarred())?;
                 if i > 0 {
-                    bar(&mut self.metal, to(s(i), base + 0.35, z), a, 0.045, 0.045, tarred())?;
+                    bar(&mut self.metal, to(s(i), base + 0.35, z), a, 0.06, 0.06, tarred())?;
                 }
             }
             // The tie runs a little inside the arch it holds.
@@ -206,7 +206,7 @@ impl Iron<'_, '_> {
         let low = hook - Vec3::Y * 1.5;
         joist(&mut self.metal, low - sway, low + sway, 0.34, 0.44, iron(&mut self.rng))?;
         for s in [-0.6, 0.6] {
-            bar(&mut self.wood, hook, low + sway * s, 0.045, 0.045, rgb(186, 160, 116))?;
+            bar(&mut self.wood, hook, low + sway * s, 0.034, 0.034, rgb(186, 160, 116))?;
         }
         Ok(())
     }

@@ -120,7 +120,7 @@ impl Iron<'_, '_> {
         for sign in [-1., 1.] {
             let foot = v(sign * 5.55, CLEARANCE, z);
             let dye = iron(&mut self.rng);
-            bar(&mut self.metal, foot, foot + Vec3::Y * 5.6, 0.36, 0.36, dye)?;
+            bar(&mut self.metal, foot + Vec3::Y * 0.04, foot + Vec3::Y * 5.6, 0.36, 0.36, dye)?;
             block(&mut self.metal, foot, v(0.62, 0.3, 0.62), tarred())?;
             self.s.solid(foot, v(0.5, 5.6, 0.5));
             bar(&mut self.metal, foot + v(0., 3.9, 0.), foot + v(-sign * 1.5, 5.4, 0.), 0.16, 0.2, dye)?;
@@ -146,7 +146,7 @@ impl Iron<'_, '_> {
     fn barrier(&mut self) -> EngineResult<()> {
         let pivot = v(-4.75, CLEARANCE + 1.05, 8.4);
         for dx in [-0.17, 0.17] {
-            block(&mut self.metal, v(pivot.x + dx, CLEARANCE, pivot.z), v(0.09, 1.3, 0.34), iron(&mut self.rng))?;
+            block(&mut self.metal, v(pivot.x + dx, CLEARANCE + 0.03, pivot.z), v(0.09, 1.27, 0.4), iron(&mut self.rng))?;
         }
         block(&mut self.metal, pivot.with_y(CLEARANCE), v(0.7, 0.09, 0.8), tarred())?;
         self.s.solid(pivot.with_y(CLEARANCE), v(0.6, 2., 0.7));
@@ -157,8 +157,8 @@ impl Iron<'_, '_> {
             let thin = 0.17 - k as f32 * 0.008;
             bar(&mut self.wood, pivot + up * a, pivot + up * b, thin, thin, dye)?;
         }
-        bar(&mut self.metal, pivot - up * 0.75, pivot + up * 0.55, 0.2, 0.2, iron(&mut self.rng))?;
-        bar(&mut self.metal, pivot - up * 0.95, pivot - up * 0.45, 0.3, 0.42, tarred())?;
+        cut(&mut self.metal, pivot - up * 0.75, pivot + up * 0.55, 0.26, 0.26, iron(&mut self.rng))?;
+        cut(&mut self.metal, pivot - up * 0.95, pivot - up * 0.45, 0.32, 0.42, tarred())?;
         Ok(())
     }
 

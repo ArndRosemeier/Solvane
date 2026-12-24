@@ -139,6 +139,8 @@ impl Iron<'_, '_> {
         for (y, w, dye) in [(1.12, 0.085, rgb(132, 112, 92)), (0.62, 0.05, dye), (0.08, 0.05, dye)] {
             let up = Vec3::Y * y;
             let h = if y < 0.1 { 0.16 } else { w };
+            // A flight's rails stand proud of the level ones they run into.
+            let w = if a.y == b.y { w } else { w + 0.012 };
             bar(&mut self.metal, a + up, b + up, w, h, dye)?;
         }
         let body = span(a, b, 0.6);
@@ -184,14 +186,15 @@ impl Iron<'_, '_> {
             let mouth = NEST.contains(OUT, z) || SHOP.contains(OUT, z);
             let reach = if mouth { IN + 0.1 } else { OUT + 0.35 };
             joist(&mut self.metal, v(7.2, 30.86, z), v(reach, 30.86, z), 0.26, 0.5, dye)?;
-            bar(&mut self.metal, v(IN - 0.12, LOW - 0.42, z), v(IN - 0.12, 30.6, z), 0.13, 0.13, dye)?;
-            bar(&mut self.metal, v(IN - 0.3, LOW - 0.5, z), v(OUT + 0.3, LOW - 0.5, z), 0.2, 0.18, dye)?;
+            bar(&mut self.metal, v(IN - 0.16, LOW - 0.42, z), v(IN - 0.16, 30.6, z), 0.13, 0.13, dye)?;
+            cut(&mut self.metal, v(IN - 0.3, LOW - 0.52, z), v(OUT + 0.3, LOW - 0.52, z), 0.2, 0.18, dye)?;
             // The platforms are walked onto: no rod in their mouths.
             if !mouth {
                 bar(&mut self.metal, v(OUT + 0.18, LOW - 0.42, z), v(OUT + 0.18, 30.7, z), 0.13, 0.13, dye)?;
             }
-            // Knee braces back to the lattice under the road.
-            bar(&mut self.metal, v(5.45, 26.6, z), v(IN - 0.1, LOW - 0.4, z), 0.16, 0.16, dye)?;
+            // Knee braces back to the lattice under the road, broader than
+            // the posts they clasp.
+            cut(&mut self.metal, v(5.45, 26.6, z), v(IN - 0.1, LOW - 0.4, z), 0.3, 0.16, dye)?;
         }
         for (f, posts) in [(NEST, [53., 65.]), (SHOP, [91., 107.])] {
             for z in posts {
@@ -199,8 +202,8 @@ impl Iron<'_, '_> {
                 let eye = v(f.e - 0.05, LOW - 0.3, z);
                 let up = v(RIB + 0.4, bow(z) - 0.4, z);
                 bar(&mut self.metal, eye, up, 0.12, 0.12, dye)?;
-                block(&mut self.metal, eye - Vec3::Y * 0.22, v(0.5, 0.5, 0.6), tarred())?;
-                joist(&mut self.metal, v(IN - 0.3, LOW - 0.62, z), v(f.e - 0.1, LOW - 0.62, z), 0.3, 0.42, dye)?;
+                block(&mut self.metal, eye - Vec3::Y * 0.22, v(0.5, 0.34, 0.6), tarred())?;
+                joist(&mut self.metal, v(IN - 0.34, LOW - 0.62, z), v(f.e - 0.1, LOW - 0.62, z), 0.3, 0.42, dye)?;
             }
         }
         Ok(())
