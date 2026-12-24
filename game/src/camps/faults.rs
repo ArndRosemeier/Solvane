@@ -14,11 +14,11 @@ fn no_camp_hangs_in_the_air_or_flickers() -> EngineResult<()> {
     let only = engine::env::text("CAMP").unwrap_or_default();
     camps.retain(|c| c.site.is_some() && c.id.contains(&only));
 
-    let height = |x: f64, z: f64| continent.height(x as f32, z as f32) as f64;
+    let height = |x: f64, z: f64| continent.drawn_height(x as f32, z as f32) as f64;
     // Lily pads and wreckage lie on the water.
     let ground = |p: Vec3| {
         let water = continent.water_level(p.x, p.z).unwrap_or(f32::MIN);
-        p.y <= continent.height(p.x, p.z).max(water)
+        p.y <= continent.drawn_height(p.x, p.z).max(water)
     };
     let mut props = BTreeMap::new();
     let mut faults = 0;

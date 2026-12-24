@@ -1044,12 +1044,12 @@ fn place_log_between(
     if !tile_contains(tile, mx, mz) {
         return None;
     }
-    let ya = c.height(a[0], a[1]) - 0.05 * thickness;
-    let yb = c.height(b[0], b[1]) - 0.05 * thickness;
+    let ya = c.drawn_height(a[0], a[1]) - 0.05 * thickness;
+    let yb = c.drawn_height(b[0], b[1]) - 0.05 * thickness;
     let pa = Vec3::new(a[0], ya, a[1]);
     let pb = Vec3::new(b[0], yb, b[1]);
     let mut mid = (pa + pb) * 0.5;
-    mid.y = mid.y.min(c.height(mx, mz) - 0.02 * thickness);
+    mid.y = mid.y.min(c.drawn_height(mx, mz) - 0.02 * thickness);
     let d = pb - pa;
     let len = d.length().max(1.2);
     let horiz = d.x.hypot(d.z).max(1e-3);
@@ -1213,7 +1213,7 @@ fn den_overlay(d: &mut Dress) {
 if let Some((dp, dyaw)) = pk.den_anchor() {
     if !camp_blocked(dp[0], dp[1]) {
         let sc = rng.range([0.92, 1.18]);
-        let dy = c.height(dp[0], dp[1]) - 0.18;
+        let dy = c.drawn_height(dp[0], dp[1]) - 0.18;
         let place = Place::new(dp[0], dy, dp[1])
             .with_yaw_deg(dyaw)
             .with_scale(sc);
@@ -1230,7 +1230,7 @@ if let Some((dp, dyaw)) = pk.den_anchor() {
         // Gnawed bones scattered just outside the den apron.
         let bx = dp[0] + sn * (1.45 * sc) + cs * rng.range([-0.7, 0.7]);
         let bz = dp[1] + cs * (1.45 * sc) - sn * rng.range([-0.7, 0.7]);
-        let bplace = Place::new(bx, c.height(bx, bz) - 0.03, bz)
+        let bplace = Place::new(bx, c.drawn_height(bx, bz) - 0.03, bz)
             .with_yaw_deg(dyaw + rng.range([-50.0, 50.0]))
             .with_scale(rng.range([0.9, 1.3]));
         place_prop_in_tile(tile, &hab.bone_pile, bplace, None, false);
@@ -1267,7 +1267,7 @@ impl GladeFogFollow {
             world.local_fog_mut().remove(id);
         }
         for g in near.into_iter().take(2) {
-            let gy = c.height(g.at[0], g.at[1]);
+            let gy = c.drawn_height(g.at[0], g.at[1]);
             let w = (g.radius_m * 2.15).clamp(24.0, 48.0);
             let fog = engine::local_fog::LocalFog::haze(
                 (g.at[0], gy + 7.0, g.at[1]),

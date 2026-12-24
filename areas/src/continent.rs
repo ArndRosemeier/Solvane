@@ -25,7 +25,7 @@ use solvane_base::flat;
 use std::sync::Arc;
 
 use crate::bridges::{Bridge, DECK_CLEARANCE_M, SEAT_M};
-use crate::dungeon::Warren;
+use crate::dungeon::{between_voxels, Warren};
 use crate::noise::{fbm2, noise2, smoothstep};
 use crate::places::HabitatPocketPlan;
 use crate::pockets::PocketPlan;
@@ -1790,6 +1790,14 @@ impl Continent {
             Some(a) => a.height(x, z),
             None => self.open_height(x, z),
         })
+    }
+
+    /// The ground at a point as it is drawn and walked on: voxels stand a
+    /// metre apart with straight lines between them, so over the rim of a
+    /// bank it lies up to a hand's length under [`Self::height`]. For what is
+    /// laid on the ground and small enough to show a gap.
+    pub fn drawn_height(&self, x: f32, z: f32) -> f32 {
+        between_voxels([x, 0.0, z], |[x, _, z]| self.height(x, z))
     }
 
     /// The authored map whose bounds hold the point.
@@ -4674,6 +4682,14 @@ fn rapid_cut(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_rim_between_two_voxels_is_drawn_lower_than_it_is() {
+        let rim = |x: f32| 5.0 - (x - 0.5).abs();
+        let drawn = |x: f32| between_voxels([x, 0.0, 3.2], |[x, _, _]| rim(x));
+        assert_eq!((rim(0.5), drawn(0.5)), (5.0, 4.5));
+        assert_eq!((rim(1.0), drawn(1.0)), (4.5, 4.5));
+    }
 
     #[test]
     fn road_junction_grades_are_continuous_even_without_a_bridge() {

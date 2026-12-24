@@ -533,7 +533,7 @@ const SITE_REACH_M: f32 = 260.0;
 const PAD_M: f32 = 3.5;
 
 /// What the voxels round `p` say of it, with straight lines between them.
-fn between_voxels(p: [f32; 3], voxel: impl Fn([f32; 3]) -> f32) -> f32 {
+pub(crate) fn between_voxels(p: [f32; 3], voxel: impl Fn([f32; 3]) -> f32) -> f32 {
     let q = p.map(|c| c / VOXEL_M);
     let low = q.map(f32::floor);
     let [u, h, v] = [q[0] - low[0], q[1] - low[1], q[2] - low[2]];
