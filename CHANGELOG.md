@@ -15,7 +15,7 @@ Visual faults in and round the dungeons.
   pages instead of a brass key.
 - **The stone frame of every gate** in dungeons and delves had its lintel in one plane with its posts and
   flickered. It lies on them now and stands a little proud. The buried ship's rail no longer flickers either.
-- **Nothing stands in an altar or a chest** any more: sixteen props and four creatures did, by up to half a metre.
+- **Nothing stands in an altar or a chest** any more: sixteen props and four creatures did, by up to a metre.
 - **Ground and wall textures without a cut in their sides:** the tool that makes our pictures repeat left a short
   straight cut halfway along each side (a white band ending in mid-air on the basalt cliffs, half a slate, half a patch
   of lichen). The tool is repaired and 66 textures are remade.
