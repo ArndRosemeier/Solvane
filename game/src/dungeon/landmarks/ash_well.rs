@@ -6,7 +6,7 @@ use super::hewn::{axes, block, posed, stone_of, SPLIT};
 use super::ship::rag;
 use super::undercroft::oculus;
 use super::works::{
-    arch, decking, doorway, drift, falling, foot_along, jar, roof_over, rope, wooden, Works,
+    arch, decking, doorway, drift, foot_along, jar, roof_over, rope, wooden, Works,
 };
 use super::*;
 
@@ -241,9 +241,7 @@ fn first_cistern(k: &mut Works) -> EngineResult<()> {
         for side in BOTH {
             block(&mut m.stone, c + Z * side * 0.95 + Y * 0.2, axes(0.), Vec3::new(1.24, 0.34, 0.24), ochre()[0], SPLIT, &mut k.rng)?;
         }
-        let mut water = Mesh::new();
-        falling(&mut water, c + X * 1.1 - Y * 0.02, X, 1.35, 1.1, 5.2)?;
-        k.art.live.push(conclave::waterfall(water, room.place()));
+        k.pour(&room, "first_water", [c + X * 1.12 + Y * 0.02, X], 1.3, 1.1)?;
         m.lamps.push((c + X * 3. - Y * 1.5, rgb(170, 206, 220), 9., 13.));
     }
     k.lay(m, vec![room.place()])

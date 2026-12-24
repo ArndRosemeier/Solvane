@@ -600,9 +600,7 @@ fn pool(k: &mut Works) -> EngineResult<()> {
             let under = foot.at + foot.out * 0.5 + side * x * 1.3 + Y * 4.2;
             block(&mut m.stone, under, [side, Y, -foot.out], Vec3::new(0.32, 0.44, 0.9), cobble()[0], SPLIT, &mut k.rng)?;
         }
-        let mut water = Mesh::new();
-        falling(&mut water, lip + foot.out * 0.7, foot.out, 2.5, 1.5, 5.5)?;
-        k.art.live.push(conclave::waterfall(water, room.place()));
+        k.pour(&room, "race_water", [lip + foot.out * 0.72, foot.out], 2.4, 1.5)?;
         m.lamps.push((lip + foot.out * 2.8 - Y * 1.6, rgb(172, 206, 200), 18., 17.));
     }
     // Half a wheel, leaning where the pool left it.

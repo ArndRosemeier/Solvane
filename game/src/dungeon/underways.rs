@@ -185,6 +185,7 @@ impl Prepared {
         self,
         world: &mut World,
         entities: &mut Vec<EntityId>,
+        water: std::sync::Arc<engine_waterfalls::WaterfallMaterial>,
     ) -> EngineResult<Reveal> {
         let view = self.view;
         let [stone, tower, glass, shadow] = self.meshes;
@@ -210,7 +211,7 @@ impl Prepared {
             controls: self.controls.spawn(world, entities)?,
             deep: self.deep.spawn(world, entities)?,
             notices: self.notices.spawn(world, entities)?,
-            waterfall: self.waterfall.spawn(world, entities)?,
+            waterfall: self.waterfall.spawn(world, entities, water)?,
             distant: false,
         })
     }

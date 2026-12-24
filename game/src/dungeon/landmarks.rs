@@ -287,6 +287,8 @@ pub(super) type Bed = (Vec3, f32);
 pub(super) struct Art {
     pub rotors: Vec<super::tide::Wheel>,
     pub live: Vec<Live>,
+    /// Water that falls into its pools.
+    pub falls: Vec<engine_waterfalls::Waterfall>,
     /// Its fires.
     pub beds: Vec<Bed>,
     /// Its flames of a colour of their own: no coals, no smoke, no sound.

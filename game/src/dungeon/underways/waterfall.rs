@@ -1,9 +1,11 @@
 //! A spillway under the gantry. The signal keeper can see a crab
 //! scuttle across the drain, lit from behind through the broken grate.
-use super::{bad, glow, place, weather, View, Y, Z};
+use super::{glow, place, weather, View, Y, Z};
+use crate::dungeon::spill::{Prepared, Spill};
 use crate::towns::landmarks::beam;
-use engine::{parallel::Job, prelude::*};
-use engine_waterfalls::{ActiveFall, PreparedFall, Waterfall, WaterfallMaterial};
+use engine::prelude::*;
+use engine_waterfalls::{Waterfall, WaterfallMaterial};
+use std::sync::Arc;
 
 const X: Vec3 = Vec3::X;
 // Six metres of approach sheet fit in the trough under the walkway.
@@ -23,20 +25,17 @@ fn spill(v: View) -> Waterfall {
 
 pub(super) struct Plan {
     sill: Vec3,
-    recipe: Waterfall,
-    fall: PreparedFall,
+    fall: Prepared,
     meshes: [PreparedMesh; 3],
 }
 
 impl Plan {
     pub(super) fn prepare(v: View) -> EngineResult<Self> {
-        let recipe = spill(v);
         let mut vent = Mesh::box_at([-0.095, -1.08, 0.], [0.09, 1.44, 6.84], rgb(178, 215, 223))?;
         vent.set_surface_material(glow(1.05));
         Ok(Self {
             sill: v.sill,
-            recipe,
-            fall: recipe.prepare()?,
+            fall: Prepared::new(spill(v))?,
             meshes: [gutter()?.prepare(), vent.prepare(), crab()?.prepare()],
         })
     }
@@ -45,6 +44,7 @@ impl Plan {
         self,
         world: &mut World,
         entities: &mut Vec<EntityId>,
+        water: Arc<WaterfallMaterial>,
     ) -> EngineResult<Scene> {
         let mut ids = Vec::new();
         let [gutter, vent, crab] = self.meshes;
@@ -59,11 +59,7 @@ impl Plan {
         Ok(Scene {
             sill: self.sill,
             ids,
-            recipe: self.recipe,
-            water: WaterfallMaterial::register(world)?,
-            ready: Some(self.fall),
-            active: None,
-            loading: None,
+            spill: self.fall.spawn(water),
         })
     }
 }
@@ -71,11 +67,7 @@ impl Plan {
 pub(super) struct Scene {
     sill: Vec3,
     ids: Vec<EntityId>,
-    recipe: Waterfall,
-    water: WaterfallMaterial,
-    ready: Option<PreparedFall>,
-    active: Option<ActiveFall>,
-    loading: Option<Job<EngineResult<PreparedFall>>>,
+    spill: Spill,
 }
 
 impl Scene {
@@ -99,32 +91,10 @@ impl Scene {
         if world.is_unseen(crab) == walk.is_some() {
             world.set_unseen(crab, walk.is_none())?;
         }
-        if !visible {
-            if let Some(active) = self.active.take() {
-                active.remove(world);
-            }
-            return Ok(());
-        }
-        if let Some(offset) = walk {
+        if let (true, Some(offset)) = (visible, walk) {
             world.set_place(crab, place(self.sill + offset))?;
         }
-        // Unloading a fall consumes its handle, including the two spray
-        // emitters. Re-bake on a worker only when a visitor comes back.
-        if self.active.is_none() {
-            if let Some(job) = &self.loading {
-                if let Some(result) = job.poll() {
-                    self.ready = Some(result.map_err(bad)??);
-                    self.loading = None;
-                }
-            } else if let Some(fall) = self.ready.take() {
-                self.active = Some(self.water.install(world, fall)?);
-            } else {
-                let fall = self.recipe;
-                self.loading =
-                    Some(Job::start("gantry spill", move || fall.prepare()).map_err(bad)?);
-            }
-        }
-        Ok(())
+        self.spill.show(world, visible)
     }
 }
 
