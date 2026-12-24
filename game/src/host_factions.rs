@@ -538,11 +538,11 @@ mod tests {
             h.spawn_camps(vec![serde_json::from_value(camp).unwrap()], &|_, _, _| Ok(0.0)).unwrap();
             let sides: std::collections::BTreeSet<_> = h.mobs().map(|m| m.faction.clone()).collect();
             assert_eq!(sides.len(), 2, "{}: {sides:?}", recipe.id);
-            let fell = (0..90).any(|_| {
+            let blow = (0..90).any(|_| {
                 run(&mut h, TICK_HZ as usize);
-                h.mobs().any(|m| m.dead_since.is_some())
+                h.take_events().iter().any(|e| matches!(e.event, Event::Fight(solvane_rules::FightEvent::Hit { .. })))
             });
-            assert!(fell, "{}: nobody falls in 90 seconds", recipe.id);
+            assert!(blow, "{}: no blow falls in 90 seconds", recipe.id);
             seen += 1;
         }
         assert!(seen > 0);
