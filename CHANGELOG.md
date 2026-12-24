@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.873 (2026-12-24)
+
+- The plaques of the Dark Galleries are easier to read: darker ink on paper that no longer glares under its lamp.
+- A thin brass line at the edge of three of the gallery floors no longer flickers.
+
 ## 0.872 (2026-12-24)
 
 - The great whales pass nearer to the beach: as near as the sea is deep enough for them, instead of anywhere up to
