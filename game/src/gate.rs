@@ -279,22 +279,30 @@ impl Land {
         y: Option<f32>,
         yaw_deg: f32,
     ) -> Result<DoorEnd, String> {
-        let land = &self.continent;
-        if y.is_none() && !land.map.on_land([x, z]) {
-            return Err(format!("{x:.0} {z:.0} is out at sea"));
+        if y.is_none() {
+            self.dry([x, z])?;
         }
         let ground = match y {
             // A rough height may identify an upper gallery or a carved floor.
             Some(y) => self.towns.camp_floor(x, z, Some(y))?,
-            None => land.height(x, z),
+            None => self.continent.height(x, z),
         };
-        if y.is_none() && land.water_level(x, z).is_some_and(|w| w > ground + 0.3) {
-            return Err(format!("{x:.0} {z:.0} is under water"));
-        }
         Ok(DoorEnd {
             at: [x, ground, z],
             yaw_deg: yaw_deg.rem_euclid(360.0),
         })
+    }
+
+    /// An error where the sea, a lake or a river stands over the land.
+    fn dry(&self, [x, z]: [f32; 2]) -> Result<(), String> {
+        let land = &self.continent;
+        if !land.map.on_land([x, z]) {
+            return Err(format!("{x:.0} {z:.0} is out at sea"));
+        }
+        if land.water_level(x, z).is_some_and(|w| w > land.height(x, z) + 0.3) {
+            return Err(format!("{x:.0} {z:.0} is under water"));
+        }
+        Ok(())
     }
 
     /// `back_m` before the thing at `at`, looking at it along `yaw_deg`.
@@ -347,6 +355,9 @@ impl Land {
             let (at, y) =
                 (self.camps.get(id)).ok_or_else(|| format!("no camp `{id}` in encounters.json"))?;
             let back = spot.back_m.unwrap_or(30.0);
+            // A camp on the sea bed is met on the sea bed.
+            let bed = y.is_none() && self.dry(*at).is_err();
+            let y = if bed { Some(self.towns.camp_floor(at[0], at[1], None)?) } else { *y };
             // With no facing given, the first side with a floor (a boss's
             // room under the land is not as long one way as the other).
             let sides: &[f32] = match spot.yaw_deg {
@@ -355,7 +366,7 @@ impl Land {
             };
             let mut why = String::new();
             for side in sides {
-                match self.before(*at, *y, back, *side) {
+                match self.before(*at, y, back, *side) {
                     Ok(end) => return Ok(Stand::At(end)),
                     Err(e) => why = e,
                 }

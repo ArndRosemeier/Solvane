@@ -97,11 +97,13 @@ fn the_games_camps_settle_on_their_spots() {
     let cl = &rules().ai.camp_life;
     let mut walk = WalkMap::open([-400.0, -400.0, 400.0, 400.0]);
     camps::block(&mut walk, &camps::plans(&camps, ground, |_, _| None));
+    let sited = camps.iter().filter(|c| c.patrol.is_none() && c.site.is_some()).count();
+    assert!(sited >= 3, "only {sited} camps have a site");
     for (c, def) in camps.iter().enumerate() {
-        if def.patrol.is_some() {
+        // A camp without a site (the crabs of the quays) has no spots: each stands where it is put.
+        if def.patrol.is_some() || def.site.is_none() {
             continue;
         }
-        assert!(def.site.is_some(), "{} is a place", def.id);
         let spots = h.camp_spots(c);
         let mut held = BTreeSet::new();
         for m in h.mobs().filter(|m| m.camp == c) {
@@ -407,6 +409,10 @@ fn cistern_rounds_keep_both_walkers_on_the_dry_ledge() {
     .unwrap();
     let units: Vec<_> = host.patrol(0).unwrap().file.iter().map(|f| f.0).collect();
     assert_eq!(units.len(), 2);
+    // A file is set down at its leader's height, far from any player: the
+    // first frame puts each on the floor under its own feet.
+    host.tick();
+    frame_on(&mut host, 1. / TICK_HZ, |_, [x, y, z]| dungeon::ground_under(&map, x, z, y));
     let mut returning = false;
     while host.time_s() < 360. {
         host.tick();

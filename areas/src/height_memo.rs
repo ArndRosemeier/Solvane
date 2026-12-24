@@ -58,6 +58,16 @@ impl<L> Remembered<L> {
     }
 }
 
+impl Remembered {
+    /// [`Continent::drawn_height`] for what walks on the ground frame after
+    /// frame. The points between which the ground is drawn lie a metre apart,
+    /// so a walker nearly always asks for points it asked for a moment ago.
+    pub fn drawn_height(&self, x: f32, z: f32) -> f32 {
+        let _kept = self.scope();
+        self.land.drawn_height(x, z)
+    }
+}
+
 /// See [`Remembered::scope`].
 #[must_use = "heights are remembered only while the scope is held"]
 pub struct Scope<'a> {
