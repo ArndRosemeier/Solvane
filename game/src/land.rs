@@ -6029,12 +6029,9 @@ mod tests {
         assert!(sedge(1300., 2150., "duskhollow_fen"));
         assert!(!sedge(-150., -2340., "oakhaven_the_pineward_march"));
 
-        // The Marches' river bank is the mud set, which is also the ruts of
-        // every town and camp: reeds stood all over the Downs' battlefields.
-        let downs = engine::glam::Vec2::new(-950., -26.);
-        assert!(rules.iter().all(|r| r.kind != ScatterKind::Reed
-            || !r.matches_layer(recipes::MUD)
-            || !(r.within.0.cmple(downs).all() && r.within.1.cmpge(downs).all())));
+        // The mud set is the ruts of every town and camp: with it for a bank
+        // in the Marches, reeds stood all over the Downs' battlefields.
+        assert!(rules.iter().all(|r| r.kind != ScatterKind::Reed || !r.matches_layer(recipes::MUD)));
 
         // Count raw authored specs across Suncoast + all region recipes.
         let raw_count: usize = area.biome.gpu_scatter.len()
