@@ -2,6 +2,140 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.849 (2026-12-24)
+
+The big bridge at Cinderwick is broken in the middle and mended in goblin iron.
+
+- Three arches of the Concord Span are gone. Their piers stand as stumps in the surf, and an iron bow of 160 m
+  carries a plank road over the gap, with a toll board, hanging sheds, a winch and fitters' names on the rail.
+- A gate in the eastern parapet leads down to the fitters' gallery under the road: canyon drakes and their nest
+  with Rattlegut, thieves at the old winch, and a chest behind it. Farther south a ship's mast lies across the
+  parapet, with harpies.
+- On Concord Rise is the fitters' yard: spare ribs, a derrick and the small arch the gangs built first.
+- Mili Tongs at the smithy has a new job, Forty Rivets, from level 4.
+
+## 0.848 (2026-12-24)
+
+- Water really falls into the last pool of the Mill-Race and from the spout of the Ash-Well Cisterns: it breaks up on
+  the way down, foams where it lands and hangs in the air as mist. Before it was a flat white sheet.
+- Foam on water under the ground is lit by lamps and torches (Engine 0.516). It was black in every cave.
+
+## 0.847 (2026-12-24)
+
+Visual faults in and round the dungeons.
+
+- **The Sheared Spire:** the walls of both towers no longer flicker (1386 spots in the running game, 2 now).
+  The Third Man's crawlway came out of the ground beside the fallen tower, a hole in the land. It goes down
+  inside the tower first now, and his camp lies deeper.
+  The ribs on the walls inside the fallen tower stopped two metres above the floor and reach it now.
+- **The Sundered Coast's cliffs** are sharp from close by. Their rock was laid 20 m wide and looked smeared.
+- **Altars:** keys lie on the slab instead of hanging over it, and notes, ledgers and orders are written
+  pages instead of a brass key.
+- **The stone frame of every gate** in dungeons and delves had its lintel in one plane with its posts and
+  flickered. It lies on them now and stands a little proud. The buried ship's rail no longer flickers either.
+- **Nothing stands in an altar or a chest** any more: sixteen props and four creatures did, by up to a metre.
+- **Ground and wall textures without a cut in their sides:** the tool that makes our pictures repeat left a short
+  straight cut halfway along each side (a white band ending in mid-air on the basalt cliffs, half a slate, half a patch
+  of lichen). The tool is repaired and 66 textures are remade.
+- **Nineteen wall and floor textures** (spire, ship's deck, harbour timber, boiler plates, crypts, salt and others)
+  had boards, bars and courses cut apart where the picture repeats. Remade from their photographs, the lines meet.
+  The Undercroft's and Ur-Korrath's walls, mosaics and paving and the cellar flags are laid straight; they were laid in
+  turned patches that broke their courses.
+- **Dungeon entrances on low land** have no hump of earth before the door.
+- For builders: `tools/texture_maps.py --meet` for photographs whose long lines meet across the edge.
+  `nothing_stands_in_an_altar_or_a_chest`, `no_fitted_masonry_flickers` and
+  `no_face_of_a_shell_flickers` (slow) find such
+  faults, and a ground texture laid wider than 10 m is refused when the data loads.
+
+## 0.846 (2026-12-24)
+
+- The game no longer stops near the mouth of a dungeon whose stone comes after the 128 sets the land can be painted
+  with. With all fifteen new delves there are more; the caves' own rock lies round those mouths.
+
+## 0.845 (2026-12-24)
+
+- Seven new delves, each 10 to 20 minutes long, with a stone and rooms no other place has, one key, one short way
+  out and one thing worth going for. All are in the Gate under dungeons:
+  - **Redstinger's Hollows** (level 7 to 10), a dry scorpion burrow under Red-Scrub Flats, where the
+    desert runs down into the Mica Well through a hole in the roof. Old Mother Barb lives at the bottom.
+  - **The Caravan Pool Grotto** (17 to 21) under the Nomad Oasis: honey-coloured travertine and
+    a deep blue spring with fish in it, held by Urgha Seventh-Cup and her lionesses.
+  - **Sunken Vane's Crossing** (18 to 22): the street the fen swallowed, half-timbered fronts over wet lanes and a
+    chapel up to its roof in black water, where Reeve Hollis still calls the roll.
+  - **The Drowning Sink** (20 to 24): a sinkhole through beds of mud and bog oak down to a dome under the mere, full
+    of jellies. Grendis Mudmother keeps the boats.
+  - **The Pyre-Field Catacombs** (26 to 30) under Birchbury's burned chapel: shelves of the dead in smoked plaster, and
+    a nave whose floor fell in. Sexton Grieve sweeps the ash.
+  - **The Star-Circle Barrow** (28 to 32): a ring of great stones under the hill, half of it honey, half of it rot, and
+    Ansgar Hollow-Heart in the middle.
+  - **Mirelle's Flooded Dig** (42 to 46): Lady Mirelle's trench in the shore, down to a Concord hall with a sea gate in
+    mosaic. Foreman Two Hundred and Eleven still has his orders.
+- Redstinger and Scarmane still hunt above ground.
+- Dungeon yards in dry lands have the red or pale earth of their region. They had grey mud and reeds.
+- A dungeon's stone can be dry: no puddles in a desert burrow (`damp` on a lining).
+- `tools/texture_maps.py --overlap` makes a wall with beds or courses tile without shifting them.
+
+## 0.844 (2026-12-24)
+
+The sea leaves something on the beaches.
+
+- Every beach of pale sand or gravel has two tide lines that follow the bends of the sand: a thick,
+  broken line of weed with shells, pebbles and sticks where the last high water stood, and an older,
+  thinner one above it with driftwood and ship's timbers.
+- Salvage Beach has the ribs of two old hulls, a bower anchor, a broken punt and a heap of salvage.
+
+## 0.843 (2026-12-24)
+
+- Eight new small dungeons in Veridia, each built of a stone of its own, in rooms no other place has, with its own
+  creatures, bosses, finds, errands and history. Tivik knows them all.
+  - The Ash-Well Cisterns (5 to 9): a round well open to the sky, with horses carved below the waterline.
+  - The Mill-Race (5 to 8): a great wheel that still turns in its pit, under a mill that burnt.
+  - Barrow-Hill (6 to 9): a street of black oak houses for the dead, lit by green flames.
+  - The Sea-Cliff Roosts (7 to 10): caves with windows in a white cliff over the sea, a nest on every ledge.
+  - Split-Tooth Ravine (9 to 12): a cleft roofed with fallen pines and webs.
+  - The Griffin Shelf (11 to 14): nests on ledges up the outside of a crag.
+  - The Mist Ferry Cellars (13 to 16): cellars roofed with whole ferries turned over, and a landing in the mist.
+  - The Crocodile Bend Sinkhole (14 to 18): willow roots hanging through a hole into green water.
+
+## 0.842 (2026-12-24)
+
+- Creatures that cast now show it. Wraiths and banshees lift both arms, skeletons and goblins hold
+  their blade high with the free hand open, shamans raise the staff, nagas and harpies spread hands
+  and wings, drakes draw the head back, stone and fire elementals raise their fists. They hold that
+  pose for as long as the cast takes and let go when the spell does. Before, every spell looked like
+  a plain blow at the end of the cast.
+- A model file listed under `casters` in `data/looks/creatures.json` gives the pose to every
+  creature and boss that wears it (27 files, AssetGenerator PR 307).
+
+## 0.841 (2026-12-24)
+
+Trees, bushes, ferns, hedges and grass look like real plants (Engine 0.515).
+
+- **Leaves, needles and bark** are made from pictures with relief: 30 kinds of twig, 12 kinds of bark. An
+  oak's "leaf" was one huge drawn shape before.
+- **Trunks** spread into roots at the foot, with moss where the wood is damp.
+- **Distant trees** are masses of leaves with ragged edges, no longer smooth green balls.
+- **Ferns** are bracken, willows hang as strands of single leaves, and grass has finer blades that arch over.
+- **Hedges** have leaves inside too: from close by one saw smooth green between the twigs.
+- For builders: before and after of real places in `calibration/foliage_quality`.
+
+## 0.840 (2026-12-24)
+
+The Vault of the Pale Conclave has bosses of its own, and the scholars' camp above it has people (#929).
+
+- **Arch-Librarian Seraphine**, **Magister Malveron** and the **Star-Ash Titan** have bodies, moves and
+  portraits of their own. Seraphine and Malveron hover above the floor. They raise their arms for as long
+  as a cast lasts and bring them down as it goes off. Before, they were a recoloured banshee, skeleton
+  and earth elemental.
+- **Astral sphinxes** guard the star stair in the Index and the Meridian. The rare Silent Meridian is
+  a golden one.
+- **The Scholars' Cliff Camp** has three people: Ilse Quill gives the two errands about the second sky,
+  Bram Ledger sells supplies and Odile Marrow brings back gravestones. Ysolde Varre in Valenport tells
+  you where they camp.
+- Six entries for the Vault at the GM's Gate. The entries for the Silver Sovereign and the Sheared Spire work:
+  they answered that the place has no mouth or lies out at sea.
+- The creatures in the Silver Sovereign's stokehole no longer stand against its pillars.
+
 ## 0.839 (2026-12-24)
 
 - Dungeon floors: every stone has things of its own lying about on it, in heaps with bare floor between them. Ore and

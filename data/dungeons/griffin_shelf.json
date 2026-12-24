@@ -1,0 +1,47 @@
+{
+  "id": "griffin_shelf",
+  "lining": "lichen_limestone",
+  "name": "The Griffin Shelf",
+  "place": "griffin_shelf",
+  "note": "Ledges and nest caves in the lip of the highest sea cliff of the Pineward, four hundred metres over the water. Through the wind hall to the lower shelf, along the cliff to the flying school, and through the feather cave up to the crown, where the old hen nests.",
+  "seed": 1296297,
+  "lookouts": [],
+  "build": {"room": {"plan": "cave", "roof": "dome"}, "way": {"section": "round"}, "rock": {"kind": "columns", "bed_m": 2.6, "joint_m": 2.2, "jut": 0.9}},
+  "site": {"yard": {"at": [-1300, 372.8, -2863], "radius_m": 5, "wall_steep": 2.0}, "gorge": {"from": [-1300, 370, -2845], "to": [-1300, 372.8, -2863], "width_m": [8, 8], "wall_steep": 2.0}},
+  "entrances": [
+    {"tunnel": "rangers_crawl", "pin": "griffin_shelf_crawl", "name": "The Griffin Shelf · Rangers’ Crawl"}
+  ],
+  "open_air": {"ledges": [{"piece": "lower_shelf", "margin_m": 1.5, "wall": 4, "fall": 5}, {"piece": "flying_school", "margin_m": 1.5, "wall": 4, "fall": 5}, {"piece": "crown_nest", "margin_m": 3, "wall": 3, "fall": 4, "rim_m": 0}, {"piece": "lower_shelf_to_flying_school", "margin_m": 0.8, "wall": 5, "fall": 6}], "exits": ["wind_hall_to_lower_shelf", "flying_school_to_feather_cave", "feather_cave_to_crown_nest"]},
+  "pieces": {
+    "rooms": [
+      {"id": "wind_hall", "at": [-1308, 394.5, -2926], "size": [9, 9, 12], "yaw_deg": -30},
+      {"id": "lower_shelf", "at": [-1318, 400, -2962], "size": [8, 20, 9], "form": {"plan": "oval", "roof": "sky"}},
+      {"id": "flying_school", "at": [-1272, 406, -2998], "size": [12, 20, 8], "form": {"plan": "oval", "roof": "sky"}},
+      {"id": "feather_cave", "at": [-1240, 400.4, -2966], "size": [11, 8, 10]},
+      {"id": "crown_nest", "at": [-1290, 425, -2972], "size": [11, 20, 11], "form": {"plan": "oval", "roof": "sky"}}
+    ],
+    "links": [
+      {"from": "wind_hall", "to": "lower_shelf", "via": [], "bore": [5, 5.5]},
+      {"from": "lower_shelf", "to": "flying_school", "via": [[-1300, -2986]], "bore": [4.5, 14]},
+      {"from": "flying_school", "to": "feather_cave", "via": [], "bore": [5, 5.5]},
+      {"from": "feather_cave", "to": "crown_nest", "via": [[-1244, -2934], [-1276, -2944]], "bore": [5, 5.5]}
+    ],
+    "fixed": [
+      {"id": "rangers_crawl", "kind": "tunnel", "points": [[-1300, 372.8, -2866], [-1300, 372.8, -2873], [-1278, 384, -2900], [-1308, 394.5, -2926]], "width_m": 6.8, "height_m": 5, "daylight": true}
+    ]
+  },
+  "pools": [],
+  "wings": [
+    {"name": "The Rangers’ Crawl", "levels": [11, 12], "pieces": ["rangers_crawl", "wind_hall"]},
+    {"name": "The Flying School", "levels": [12, 13], "pieces": ["lower_shelf", "flying_school", "wind_hall_to_lower_shelf", "lower_shelf_to_flying_school"]},
+    {"name": "The Crown", "levels": [13, 14], "pieces": ["feather_cave", "crown_nest", "flying_school_to_feather_cave", "feather_cave_to_crown_nest"]}
+  ],
+  "fittings": [
+    {"kind": "mark", "id": "shelf_line", "at": [-1233, 400.4, -2972], "name": "The crown way", "label": "Let down the rope ladder", "lever": 300},
+    {"kind": "door", "id": "crown_way", "at": [-1262, 413.6, -2939], "yaw": 70, "key": "shelf_line", "name": "The crown way"},
+    {"kind": "mark", "id": "names_log", "at": [-1303, 394.5, -2921], "name": "Burned into a plank · 607 Biscuit. 608 Lord Drop. 609 Not Again. 610 Not Again Again.", "label": "Read the rangers’ log"},
+    {"kind": "cache", "id": "shelf_hall", "at": [-1314, 394.5, -2920], "name": "Rangers’ Dry Box", "yaw": 150},
+    {"kind": "cache", "id": "shelf_school", "at": [-1264, 406, -2993], "name": "Dropped Four Times", "yaw": 220},
+    {"kind": "cache", "id": "shelf_crown", "at": [-1283, 425, -2966], "name": "Lined with Gold Thread", "yaw": 215}
+  ]
+}

@@ -1,0 +1,506 @@
+{
+ "entrance_style": "barrow",
+ "views": {
+  "mouth": {
+   "eye": [
+    -242,
+    57.4,
+    -1050
+   ],
+   "look": [
+    -260,
+    57,
+    -1052
+   ]
+  },
+  "offerings": {
+   "eye": [
+    -282,
+    55.2,
+    -1049
+   ],
+   "look": [
+    -294,
+    54.4,
+    -1055
+   ]
+  },
+  "long_house": {
+   "eye": [
+    -311,
+    55.2,
+    -1053
+   ],
+   "look": [
+    -342,
+    55,
+    -1058
+   ]
+  },
+  "boats": {
+   "eye": [
+    -322,
+    55.2,
+    -1058
+   ],
+   "look": [
+    -334,
+    53.6,
+    -1050
+   ]
+  },
+  "wagon": {
+   "eye": [
+    -313,
+    53.2,
+    -1086
+   ],
+   "look": [
+    -322,
+    52.5,
+    -1098
+   ]
+  },
+  "oak": {
+   "eye": [
+    -367,
+    51.2,
+    -1050
+   ],
+   "look": [
+    -378,
+    55,
+    -1058
+   ]
+  },
+  "bog": {
+   "eye": [
+    -368,
+    49.2,
+    -1087
+   ],
+   "look": [
+    -362,
+    47,
+    -1099
+   ]
+  },
+  "chief": {
+   "eye": [
+    -409,
+    47.4,
+    -1059
+   ],
+   "look": [
+    -433,
+    49,
+    -1066
+   ]
+  },
+  "chief_seat": {
+   "eye": [
+    -423,
+    47,
+    -1061
+   ],
+   "look": [
+    -436,
+    48,
+    -1064
+   ]
+  },
+  "dig": {
+   "eye": [
+    -366,
+    50.4,
+    -1024
+   ],
+   "look": [
+    -392,
+    48,
+    -1029
+   ]
+  }
+ },
+ "lights": {
+  "torch": {
+   "color": [
+    255,
+    190,
+    120
+   ],
+   "strength": 1.2,
+   "reach_m": 6.5
+  },
+  "brazier": {
+   "color": [
+    92,
+    255,
+    176
+   ],
+   "strength": 2.0,
+   "reach_m": 8.0
+  },
+  "fire": {
+   "color": [
+    92,
+    255,
+    176
+   ],
+   "strength": 2.8,
+   "reach_m": 10.0
+  }
+ },
+ "eye_brighter_stops": 1.9,
+ "eye_compensation_stops": -0.1,
+ "landmarks": [],
+ "gloom": {
+  "fill": [
+   156,
+   196,
+   172
+  ],
+  "strength": 0.085,
+  "mist": [
+   86,
+   118,
+   98
+  ],
+  "mist_strength": 0.03,
+  "mist_per_m": 0.017
+ },
+ "dressing": {
+  "props": {
+   "torch": {
+    "file": "lights/prop_light_barrow_candles.glb",
+    "scale": 1.0,
+    "glow_m": 0.6,
+    "solid": [
+     0.3,
+     0.35,
+     0.3
+    ]
+   },
+   "brazier": {
+    "file": "lights/prop_light_barrow_candles.glb",
+    "scale": 1.3,
+    "glow_m": 0.6,
+    "solid": [
+     0.3,
+     0.35,
+     0.3
+    ]
+   },
+   "bones": {
+    "file": "pockets/prop_bone_pile.glb",
+    "scale": 1.0
+   },
+   "canvas": {
+    "file": "pockets/prop_canvas_bundle.glb",
+    "scale": 1.0
+   },
+   "bench": {
+    "file": "pockets/prop_half_log_bench.glb",
+    "scale": 1.0,
+    "solid": [
+     0.8,
+     0.25,
+     0.3
+    ]
+   },
+   "totem": {
+    "file": "pockets/prop_antler_totem.glb",
+    "scale": 1.0,
+    "solid": [
+     0.35,
+     1.6,
+     0.35
+    ]
+   },
+   "rank": {
+    "file": "pockets/prop_cordwood_rank.glb",
+    "scale": 1.0,
+    "solid": [
+     0.5,
+     0.55,
+     3.6
+    ]
+   },
+   "rootplate": {
+    "file": "pockets/prop_root_plate.glb",
+    "scale": 1.0,
+    "solid": [
+     1.4,
+     1.4,
+     0.8
+    ]
+   },
+   "fungi": {
+    "file": "pockets/prop_shelf_fungi.glb",
+    "scale": 1.0
+   },
+   "cairn": {
+    "file": "pockets/prop_stone_cairn.glb",
+    "scale": 1.0,
+    "solid": [
+     0.4,
+     0.5,
+     0.3
+    ]
+   },
+   "stakes": {
+    "file": "pockets/prop_rag_stake.glb",
+    "scale": 1.0
+   },
+   "barrow": {
+    "file": "pockets/prop_wheelbarrow.glb",
+    "scale": 1.0,
+    "solid": [
+     0.35,
+     0.4,
+     0.75
+    ]
+   }
+  },
+  "torch": "torch",
+  "brazier": "brazier",
+  "seen_m": 110,
+  "places": [
+   {
+    "prop": "totem",
+    "in": "chiefs_house",
+    "at": [
+     0.5,
+     -0.45
+    ],
+    "yaw_deg": 0,
+    "scale": 1.1
+   },
+   {
+    "prop": "totem",
+    "in": "chiefs_house",
+    "at": [
+     -0.5,
+     -0.45
+    ],
+    "yaw_deg": 0,
+    "scale": 1.1
+   },
+   {
+    "prop": "stakes",
+    "in": "chiefs_house",
+    "at": [
+     0.55,
+     0.3
+    ],
+    "yaw_deg": 30,
+    "scale": 1.0
+   },
+   {
+    "prop": "stakes",
+    "in": "chiefs_house",
+    "at": [
+     -0.55,
+     0.3
+    ],
+    "yaw_deg": -30,
+    "scale": 1.0
+   },
+   {
+    "prop": "bones",
+    "in": "cart_house",
+    "at": [
+     -0.6,
+     0.2
+    ],
+    "yaw_deg": 20,
+    "scale": 1.4
+   },
+   {
+    "prop": "bones",
+    "in": "cart_house",
+    "at": [
+     0.55,
+     -0.6
+    ],
+    "yaw_deg": 100,
+    "scale": 1.2
+   },
+   {
+    "prop": "rootplate",
+    "in": "root_hall",
+    "at": [
+     0.66,
+     0.5
+    ],
+    "yaw_deg": -130,
+    "scale": 0.8
+   },
+   {
+    "prop": "fungi",
+    "in": "root_hall",
+    "at": [
+     -0.5,
+     0.55
+    ],
+    "yaw_deg": 40,
+    "scale": 1.8
+   },
+   {
+    "prop": "fungi",
+    "in": "root_hall",
+    "at": [
+     -0.42,
+     0.62
+    ],
+    "yaw_deg": 80,
+    "scale": 1.4
+   },
+   {
+    "prop": "cairn",
+    "in": "bog_eye",
+    "at": [
+     -0.6,
+     0.4
+    ],
+    "yaw_deg": 10,
+    "scale": 1.0
+   },
+   {
+    "prop": "stakes",
+    "in": "bog_eye",
+    "at": [
+     0.1,
+     0.1
+    ],
+    "yaw_deg": 60,
+    "scale": 1.0
+   },
+   {
+    "prop": "stakes",
+    "in": "bog_eye",
+    "at": [
+     -0.15,
+     -0.35
+    ],
+    "yaw_deg": 10,
+    "scale": 1.0
+   }
+  ],
+  "clusters": [
+   [
+    {
+     "prop": "cairn",
+     "at": [
+      -0.6,
+      0.1
+     ],
+     "yaw_deg": 10,
+     "scale": 1.0
+    },
+    {
+     "prop": "bones",
+     "at": [
+      0.6,
+      0.2
+     ],
+     "yaw_deg": 40,
+     "scale": 1.2
+    }
+   ],
+   [
+    {
+     "prop": "stakes",
+     "at": [
+      -0.7,
+      0.1
+     ],
+     "yaw_deg": 0,
+     "scale": 1.0
+    },
+    {
+     "prop": "bones",
+     "at": [
+      0.2,
+      0.3
+     ],
+     "yaw_deg": 90,
+     "scale": 1.4
+    },
+    {
+     "prop": "fungi",
+     "at": [
+      1.2,
+      -0.1
+     ],
+     "yaw_deg": 20,
+     "scale": 1.6
+    }
+   ],
+   [
+    {
+     "prop": "fungi",
+     "at": [
+      -0.6,
+      -0.1
+     ],
+     "yaw_deg": 0,
+     "scale": 2.0
+    },
+    {
+     "prop": "fungi",
+     "at": [
+      0,
+      0
+     ],
+     "yaw_deg": 50,
+     "scale": 1.5
+    },
+    {
+     "prop": "bench",
+     "at": [
+      1.3,
+      0.2
+     ],
+     "yaw_deg": 8,
+     "scale": 1.0
+    }
+   ],
+   [
+    {
+     "prop": "canvas",
+     "at": [
+      -0.5,
+      0.1
+     ],
+     "yaw_deg": 30,
+     "scale": 1.0
+    },
+    {
+     "prop": "cairn",
+     "at": [
+      0.7,
+      0.2
+     ],
+     "yaw_deg": -20,
+     "scale": 0.8
+    }
+   ]
+  ],
+  "bare": [
+   "bog_water_hole",
+   "long_house",
+   "offering_house",
+   "chiefs_house"
+  ],
+  "unlit": [
+   "bog_water_hole",
+   "long_house",
+   "offering_house",
+   "cart_house",
+   "root_hall",
+   "bog_eye",
+   "chiefs_house"
+  ]
+ }
+}

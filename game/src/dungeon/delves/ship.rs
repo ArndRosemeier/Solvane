@@ -221,7 +221,8 @@ impl Ship {
     fn side(&mut self, r: &Rail) -> EngineResult<()> {
         let outward = r.right * r.center.x.signum();
         let h = r.half.y * 2.;
-        let stride = h / 5.;
+        // The topmost strake ends inside the rail that lies on it.
+        let stride = (h - 0.05) / 5.;
         // The lower edge of each strake laps the one below it. Raised
         // clinker edges and tar seams keep their relief under raking light.
         for i in 0..5 {
@@ -237,7 +238,7 @@ impl Ship {
             )?;
             add_turned_box(
                 &mut self.oak,
-                mid - Vec3::Y * (stride * 0.4),
+                mid - Vec3::Y * (stride * 0.36),
                 r.axes(),
                 Vec3::new(w + 0.017, 0.021, r.half.z + 0.02),
                 rgb(99, 85, 76),

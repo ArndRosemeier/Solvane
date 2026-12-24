@@ -79,6 +79,7 @@ impl Fittings {
                             gap_m: 0.,
                             stand: true,
                         }),
+                        written: lever.is_none(),
                     },
                     lever.unwrap_or_default(),
                     None,

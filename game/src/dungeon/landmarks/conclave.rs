@@ -92,6 +92,15 @@ impl Look {
     }
 }
 
+/// A sheet of falling water in its own colours, no magic in it: uv in metres,
+/// y up from where it lands.
+pub(super) fn waterfall(mesh: Mesh, at: Place) -> Live {
+    let material = CustomMaterial::new("falling water", include_str!("conclave/tide.wgsl"))
+        .param(0, [Look::Curtain as u32 as f32, 1., 0., 0.])
+        .see_through();
+    Live { mesh: mesh.prepare(), at, name: "falling water", material }
+}
+
 /// The moving shader, to be checked before play.
 pub(crate) fn moving() -> CustomMaterial {
     Look::Sea.material(&[Vec3::ZERO; 3])

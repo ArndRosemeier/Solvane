@@ -173,6 +173,38 @@
           "walls": { "set": "barrow_wall", "tile_m": 3.5 },
           "floors": { "set": "barrow_floor", "tile_m": 3.5 }
         },
+        "ash_well": {
+          "walls": { "set": "well_bands", "tile_m": 6.0 },
+          "floors": { "set": "well_ash", "tile_m": 4.0 }
+        },
+        "mill_race": {
+          "walls": { "set": "mill_cobble", "tile_m": 3.0 },
+          "floors": { "set": "mill_towpath", "tile_m": 3.6 }
+        },
+        "bog_timber": {
+          "walls": { "set": "bog_logs", "tile_m": 4.0 },
+          "floors": { "set": "log_road", "tile_m": 3.6 }
+        },
+        "flint_chalk": {
+          "walls": { "set": "flint_chalk", "tile_m": 5.0 },
+          "floors": { "set": "roost_chalk", "tile_m": 4.0 }
+        },
+        "split_granite": {
+          "walls": { "set": "split_granite", "tile_m": 5.0 },
+          "floors": { "set": "ravine_litter", "tile_m": 3.6 }
+        },
+        "lichen_limestone": {
+          "walls": { "set": "lichen_crag", "tile_m": 5.0 },
+          "floors": { "set": "griffin_ledge", "tile_m": 4.0 }
+        },
+        "ferry_hull": {
+          "walls": { "set": "ferry_hull", "tile_m": 4.0 },
+          "floors": { "set": "sunk_boards", "tile_m": 3.6 }
+        },
+        "pudding_stone": {
+          "walls": { "set": "pudding_stone", "tile_m": 3.0 },
+          "floors": { "set": "river_beach", "tile_m": 3.6 }
+        },
         "undercroft": {
           "walls": { "set": "undercroft_wall", "tile_m": 4.0 },
           "floors": { "set": "undercroft_floor", "tile_m": 4.0 }
@@ -315,6 +347,13 @@
           "walls": { "set": "bath_wall", "tile_m": 4.0 },
           "floors": { "set": "bath_floor", "tile_m": 3.0 }
         },
+        "scorpion_burrow": {"walls": {"set": "burrow_sand", "tile_m": 5.0}, "floors": {"set": "mica_sand", "tile_m": 4.0}, "damp": 0.0},
+        "spring_travertine": {"walls": {"set": "travertine_wall", "tile_m": 5.5}, "floors": {"set": "travertine_floor", "tile_m": 4.5}},
+        "sunken_village": {"walls": {"set": "peat_wall", "tile_m": 4.5}, "floors": {"set": "sunken_lane", "tile_m": 4.0}},
+        "flooded_dig": {"walls": {"set": "dig_strata", "tile_m": 5.0}, "floors": {"set": "dig_floor", "tile_m": 4.0}},
+        "sink_beds": {"walls": {"set": "sink_mudstone", "tile_m": 6.0}, "floors": {"set": "bog_oak_floor", "tile_m": 4.0}},
+        "pyre_crypt": {"walls": {"set": "scorched_plaster", "tile_m": 7.0}, "floors": {"set": "ash_tiles", "tile_m": 3.5}, "damp": 0.0},
+        "star_barrow": {"walls": {"set": "megalith_wall", "tile_m": 7.0}, "floors": {"set": "barrow_chalk", "tile_m": 4.0}, "damp": 0.4},
         "keepers_spire": {
           "walls": { "set": "spire_wall", "tile_m": 4.5 },
           "floors": { "set": "spire_floor", "tile_m": 4.0 }

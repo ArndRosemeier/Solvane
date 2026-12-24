@@ -95,7 +95,8 @@ pub struct Person {
     pub body: String,
     /// The town they live in (a place id of the continent's map).
     pub town: String,
-    /// One of [`POSTS`], `venue:<id>`, or `station:<travel node>` for a public keeper.
+    /// One of [`POSTS`], `venue:<id>`, `camp:<spot>` at an outpost, or
+    /// `station:<travel node>` for a public keeper.
     pub post: String,
     /// The faction they belong to (`factions.json`), if any. A vendor's
     /// prices follow the player's standing with it.
@@ -138,6 +139,11 @@ impl Person {
         self.named_post("underways:")
     }
 
+    /// A spot of a permanent camp (`map.json` `outpost`), which has no streets.
+    pub fn camp(&self) -> Option<&str> {
+        self.named_post("camp:")
+    }
+
     fn named_post(&self, prefix: &str) -> Option<&str> {
         self.post.strip_prefix(prefix).filter(|id| {
             !id.is_empty() && id.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
@@ -168,7 +174,7 @@ impl Person {
                 }
                 return Err(LoadError(format!("{}: invalid Underways post", self.id)));
             }
-            if self.venue().is_some() || post_kind(&self.post).is_some() {
+            if self.venue().is_some() || self.camp().is_some() || post_kind(&self.post).is_some() {
                 return Ok(());
             }
             return Err(LoadError(format!(
@@ -677,10 +683,27 @@ pub mod fixtures {
     pub const OLD_SLUICE: &str = "undercroft_cisterns/old_sluice";
     pub const MAGS_LEDGER: &str = "undercroft_cisterns/undercroft_ledger";
     pub const GRUULS_TALLY: &str = "quarry_of_ur_korrath/quarry_tally";
+    pub const HORSE_SLUICE: &str = "ash_well_cisterns/horse_sluice";
+    pub const WELL_OATH: &str = "ash_well_cisterns/ash_well_oath";
+    pub const MILL_TALLY: &str = "the_mill_race/mill_tally";
+    pub const FLOUR_HOIST: &str = "the_mill_race/flour_hoist";
+    pub const BARROW_ROBBER: &str = "barrow_hill/barrow_robber";
+    pub const BOG_WITHIES: &str = "barrow_hill/bog_withies";
+    pub const GATHERERS_TALLY: &str = "sea_cliff_roosts/gatherers_tally";
+    pub const ROOST_CAPSTAN: &str = "sea_cliff_roosts/roost_capstan";
+    pub const SPLIT_TOOTH_SCOUT: &str = "split_tooth_ravine/split_tooth_scout";
+    pub const SILK_LINE: &str = "split_tooth_ravine/silk_line";
+    pub const NAMES_LOG: &str = "griffin_shelf/names_log";
+    pub const SHELF_LINE: &str = "griffin_shelf/shelf_line";
+    pub const FERRYMANS_RATES: &str = "mist_ferry_cellars/ferrymans_rates";
+    pub const BELL_ROPE: &str = "mist_ferry_cellars/bell_rope";
+    pub const ANGLER_TALLY: &str = "crocodile_bend_sinkhole/angler_tally";
+    pub const ROOT_WEDGE: &str = "crocodile_bend_sinkhole/root_wedge";
     pub const GIANTS_SONG: &str = "quarry_of_ur_korrath/quarry_song";
     pub(super) const ALL: &[&str] = &[
         NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, WATERPROOF_BOOK, WHEEL, BLOOM, FREIGHT, FERRY, TOWER,
         SHUTTER, SIGNAL, HEART, TALLY, OLD_SLUICE, MAGS_LEDGER, GRUULS_TALLY, GIANTS_SONG,
+        HORSE_SLUICE, WELL_OATH, MILL_TALLY, FLOUR_HOIST, BARROW_ROBBER, BOG_WITHIES, FERRYMANS_RATES, BELL_ROPE, ANGLER_TALLY, ROOT_WEDGE, GATHERERS_TALLY, ROOST_CAPSTAN, SPLIT_TOOTH_SCOUT, SILK_LINE, NAMES_LOG, SHELF_LINE,
     ];
 }
 

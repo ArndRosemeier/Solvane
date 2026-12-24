@@ -198,7 +198,7 @@ pub struct Paint {
     pub note: Option<String>,
 }
 
-/// A named pair of texture sets. Dampness follows the surrounding caves.
+/// A named pair of texture sets.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Lining {
@@ -208,6 +208,14 @@ pub struct Lining {
     /// makes several stones: Engine's `ground_paint::UnderTint`.
     #[serde(default)]
     pub tint: LiningTint,
+    /// Its share of the caves' damp (`under_land_damp`): 0 for a dry burrow,
+    /// without puddles or a wet sheen.
+    #[serde(default = "all_the_damp")]
+    pub damp: f32,
+}
+
+fn all_the_damp() -> f32 {
+    1.0
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -239,11 +247,26 @@ pub struct UnderLandSpec {
     pub damp: f32,
 }
 
+/// The widest a texture set of 1024 pixels may be laid: past this a pixel is
+/// wider than a centimetre, and a wall one stands at is a smear.
+const WIDEST_TILE_M: f32 = 10.0;
+
+fn tile_m<'de, D: serde::Deserializer<'de>>(d: D) -> Result<f32, D::Error> {
+    let m = f32::deserialize(d)?;
+    if m > 0.0 && m <= WIDEST_TILE_M {
+        return Ok(m);
+    }
+    Err(serde::de::Error::custom(format!(
+        "tile_m {m}: a texture set is laid over 0 to {WIDEST_TILE_M} m, or it smears up close"
+    )))
+}
+
 /// One texture set: its folder under `calibration/assets/textures` and how
 /// many metres one tile covers.
 #[derive(Debug, Clone, Deserialize)]
 pub struct PaintSet {
     pub set: String,
+    #[serde(deserialize_with = "tile_m")]
     pub tile_m: f32,
     /// What stands on this ground and hides it from afar (sRGB bytes): the
     /// colour it reads as past the grass distance, where no blades are drawn.
@@ -642,4 +665,18 @@ pub struct Home {
 pub struct Start {
     pub at: [f32; 2],
     pub yaw_deg: f32,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_texture_set_laid_too_wide_is_refused() {
+        let laid = |m: f32| serde_json::from_value::<PaintSet>(serde_json::json!({ "set": "granite", "tile_m": m }));
+        assert_eq!(laid(9.0).unwrap().tile_m, 9.0);
+        for m in [20.0, 0.0, -1.0] {
+            assert!(laid(m).is_err(), "{m}");
+        }
+    }
 }

@@ -24,6 +24,14 @@ Arnd (2026-12-20): most mobs in a dungeon can stand at their posts, but a few pa
 
 The slow `cave_walkers_go_out_and_back_on_the_carved_floor` (`game/tests/camp_life.rs`) sends every one of them out and back on the carved floor.
 
+## Checks after moving things
+
+After moving a room, a prop, a camp or a fixture run these slow tests, each with `DUNGEON=<id>` for one place:
+
+- `walk_authored_wings`: every room and passage keeps 8 m of rock over it, and all routes and entrances can be walked. The Sheared Spire's crawlway was open to the sky for want of this run.
+- `nothing_stands_in_an_altar_or_a_chest`: no prop and no creature stands in one. It prints how far to move the altar or the chest.
+- `dungeon_camps_stand_on_floors` and `dungeon_dressing_finds_its_floors`.
+
 ## The Frozen Crown
 
 [The Hall of the Frost-Thane and the Sky-Roost of Vaelryx](frozen-crown.md): twelve rooms each, two wings of the same old war, and how to build rooms under the open sky.
@@ -33,6 +41,18 @@ The slow `cave_walkers_go_out_and_back_on_the_carved_floor` (`game/tests/camp_li
 [Refined city design](sylvaris.md) · [Neon’s original proposal](sylvaris-plan-neon.md)
 
 The proposed level 5–40 city dungeon uses glowing Ascension Wells to connect districts. Ground guards signal the danger above. The ride and landings are combat-free.
+
+## The red steppe · two small places
+
+[Redstinger's Hollows and the Caravan Pool Grotto](red-steppe-delves.md), a scorpion warren (7–10) and the spring under an oasis (17–21).
+
+## Under the fen · two small places
+
+[Sunken Vane's Crossing and the Drowning Sink](fen-delves.md), a street the peat has closed over (18–22) and a sinkhole with a mere under the mere (20–24).
+
+## A crypt, a barrow and a dig
+
+[The Pyre-Field Catacombs, the Star-Circle Barrow and Mirelle's Flooded Dig](east-delves.md), levels 26–30, 28–32 and 42–46.
 
 ## The Sundered Coast · two wrecks
 
@@ -102,7 +122,7 @@ The drowned academy off the Sundered Coast (levels 42-52) is built: a seawall an
 | The Ley-Siphon Conservatory | 46-50 | conservatory with two ledges, siphon works | the Titan, 50 |
 | The Astrolabe Chamber of the Sundering | 49-52 | meridian, lens vault, astrolabe | Malveron, 52 |
 
-Six rare hunts (44 to 51) carry seeded items. A winch below opens the barred way straight back up. The room art is `game/src/dungeon/landmarks/conclave/`, its painted targets are in [calibration](../../calibration/pale_conclave/reference/README.md). Still to come: the scholars' camp on the cliff, and models of their own for the principals.
+Six rare hunts (44 to 51) carry seeded items. A winch below opens the barred way straight back up. The room art is `game/src/dungeon/landmarks/conclave/`, its painted targets are in [calibration](../../calibration/pale_conclave/reference/README.md). The principals have models of their own (`creature_conclave_librarian`, `creature_star_ash_titan`, `creature_conclave_magister`) and raise their arms while they cast. Astral sphinxes guard the index's star stair and the meridian, where the rare Silent Meridian is one of gold. The scholars' camp on the cliff has the quest giver, a quartermaster and a grave-keeper, open to every people.
 
 ## The four expeditions
 

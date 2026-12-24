@@ -96,6 +96,7 @@ pub(super) struct PlayLoop {
     pub(super) death_ui: solvane_game::death_ui::DeathUi,
     pub(super) delve_plan: Option<solvane_game::dungeon::delves::DelveSetPlan>,
     pub(super) rotors: Vec<solvane_game::dungeon::tide::Rotor>,
+    pub(super) spills: Vec<solvane_game::dungeon::spill::Spill>,
     pub(super) reveal: Option<solvane_game::dungeon::underways::Reveal>,
     pub(super) grille: Option<solvane_game::dungeon::underways::sluice::Grille>,
     pub(super) slime: Option<solvane_game::dungeon::underways::slime::Warning>,
@@ -1209,6 +1210,7 @@ impl PlayLoop {
                 let w = &continent.dungeons[cave_cursor];
                 let shown = caves.spawn_next(world, w, &dungeon_props[cave_cursor])?;
                 self.rotors.extend(shown.rotors);
+                self.spills.extend(shown.spills);
                 if shown.grille.is_some() {
                     self.grille = shown.grille;
                 }
@@ -1599,6 +1601,9 @@ impl PlayLoop {
             for rotor in &mut self.rotors {
                 rotor.sync(world, feet, host.time_s(), host.mechanism_open(rotor.clutch()))?;
             }
+        }
+        for spill in &mut self.spills {
+            spill.sync(world)?;
         }
         for shaft in &mut self.shafts {
             shaft.sync(world, host, t.me, if intents_out.frozen { 0. } else { frame.dt })?;
@@ -2259,6 +2264,7 @@ impl PlayLoop {
                 host.guest_posts(who, towns).map_err(bad)?;
             }
             roster.sync(folk, played_s, matches!(session, Session::Solo) || companion);
+            folk.camps_near(world, &continent.map, &near_towns).map_err(bad)?;
             folk.tick(world, &near_towns, towns.vram_pressure(), &|x, z| {
                 continent.height(x, z)
             })?;

@@ -985,6 +985,7 @@ pub struct DungeonLining {
     pub walls: usize,
     pub floors: usize,
     pub tint: crate::data::LiningTint,
+    pub damp: f32,
 }
 
 /// The towns' trodden earth: the set at [`EARTH`].
@@ -1221,6 +1222,7 @@ impl Palette {
                 walls,
                 floors,
                 tint: finish.tint,
+                damp: finish.damp,
             });
         }
         Ok(self)

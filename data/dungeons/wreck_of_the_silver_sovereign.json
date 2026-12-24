@@ -73,11 +73,11 @@
   {"kind": "mark", "id": "sovereign_log", "at": [-2420, -12, 1932], "name": "Captain’s log · 9 Mistrise 602. The lower stars burn steadier. I have ordered the lanterns out, the better to see them.", "label": "Read the last page"},
   {"kind": "cache", "id": "sovereign_wrack", "at": [-2440, -1.5, 1760], "name": "Wrecker’s Sack", "yaw": 40},
   {"kind": "cache", "id": "sovereign_clam", "at": [-2409, -1.5, 1774], "name": "Star-Clam", "yaw": 200},
-  {"kind": "cache", "id": "sovereign_surgeon", "at": [-2462, -4, 1806], "name": "Surgeon’s Case", "yaw": 60},
+  {"kind": "cache", "id": "sovereign_surgeon", "at": [-2462.8, -4, 1807.3], "name": "Surgeon’s Case", "yaw": 60},
   {"kind": "cache", "id": "sovereign_robes", "at": [-2380, -7, 1826], "name": "Bather’s Niche", "yaw": 120},
   {"kind": "cache", "id": "sovereign_stoker", "at": [-2346, -14, 1924], "name": "Stoker’s Locker", "yaw": 220},
   {"kind": "cache", "id": "sovereign_powder", "at": [-2430, -7, 1848], "name": "Powder Monkey’s Bucket", "yaw": 60},
-  {"kind": "cache", "id": "sovereign_bullion", "at": [-2509, -18, 1876], "name": "Admiralty Bullion", "yaw": 130},
+  {"kind": "cache", "id": "sovereign_bullion", "at": [-2509.4, -18, 1876.5], "name": "Admiralty Bullion", "yaw": 130},
   {"kind": "cache", "id": "sovereign_cabin", "at": [-2433, -12, 1936], "name": "Severin’s Dispatch Box", "yaw": 140}
  ]
 }

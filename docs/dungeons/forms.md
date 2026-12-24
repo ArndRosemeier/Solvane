@@ -54,6 +54,9 @@ lining a colour for its loose stones in `data/looks/dungeons/stones.json`: the w
 after the tint. Rooms and wings with a stone of their own become boxes (`dungeon/lining.rs` lays
 neighbours of one stone together). Engine takes 256 in all, for every dungeon of the world.
 
+Caves are damp, with puddles in their hollows. `"damp": 0.0` on the lining makes a place dry (a
+burrow in the desert, a crypt that burned); 0.3 leaves it moist.
+
 ## Hollows
 
 Beside `build` and `lining` a hollow's site may say what its theme's recipe otherwise says:

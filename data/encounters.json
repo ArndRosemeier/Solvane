@@ -88,7 +88,7 @@
         {"id": "spire_library_east", "name": "Spilled Shelves", "at": [-1123.1, 2005.9], "y": 26, "mobs": [{"creature": "cut_spark", "level": 39, "at": [0, -3], "yaw_deg": -60}, {"creature": "spire_echo", "level": 38, "at": [0, 2], "yaw_deg": -90}]},
         {"id": "spire_observatory_watch", "name": "Fallen Orrery", "at": [-1140.6, 1978.7], "y": 26, "mobs": [{"creature": "spire_porter", "level": 39, "at": [0, 0], "yaw_deg": 40}, {"creature": "cut_spark", "level": 39, "at": [2, 4], "yaw_deg": 0}]},
         {"id": "spire_observatory_perch", "name": "Observatory Perch", "at": [-1129.6, 1972.7], "y": 26, "mobs": [{"creature": "spire_gargoyle", "level": 39, "at": [0, 0], "yaw_deg": -20}, {"creature": "spire_gargoyle", "level": 39, "at": [-2, 5], "yaw_deg": -40}]},
-        {"id": "spire_third_man", "name": "The Third Man", "at": [-1088.6, 1992.6], "y": 15, "mobs": [{"creature": "the_third_man", "level": 40, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "spire_third_man", "name": "The Third Man", "at": [-1095.4, 1957.0], "y": 12, "mobs": [{"creature": "the_third_man", "level": 40, "at": [0, 0], "yaw_deg": -90}]},
         {"id": "spire_foundation", "name": "Foundation Hall", "at": [-1146.9, 1926.9], "y": 26, "mobs": [{"creature": "spire_gargoyle", "level": 40, "at": [0, -1], "yaw_deg": -90}, {"creature": "spire_echo", "level": 39, "at": [1, 3], "yaw_deg": -60}]},
         {"id": "spire_lamp_keepers", "name": "Lamp Room", "at": [-1124.8, 1915.0], "y": 32, "mobs": [{"creature": "spire_echo", "level": 40, "at": [0, 3], "yaw_deg": -120}, {"creature": "spire_echo", "level": 40, "at": [2, -3], "yaw_deg": -60}]},
         {"id": "spire_scriptorium", "name": "Scriptorium", "at": [-1124.8, 1885.0], "y": 32, "mobs": [{"creature": "spire_echo", "level": 40, "at": [-3, -2], "yaw_deg": -40}, {"creature": "cut_spark", "level": 40, "at": [4, 2], "yaw_deg": -80}, {"creature": "spire_echo", "level": 40, "at": [3, -2], "yaw_deg": -60}]},
@@ -120,7 +120,7 @@
         {"id": "sovereign_bath_choir_west", "name": "West Choir", "at": [-2379, 1866], "y": -11, "mobs": [{"creature": "reef_siren", "level": 36, "at": [0, -3], "yaw_deg": 80}, {"creature": "reef_siren", "level": 36, "at": [-1, 3], "yaw_deg": 100}]},
         {"id": "sovereign_bath_choir_east", "name": "East Choir", "at": [-2349, 1866], "y": -11, "mobs": [{"creature": "reef_siren", "level": 36, "at": [0, -3], "yaw_deg": -80}, {"creature": "tidal_elemental", "level": 36, "at": [1, 4], "yaw_deg": -100}]},
         {"id": "sovereign_bath_mother", "name": "Mother of the Arch", "at": [-2364, 1876], "y": -11, "mobs": [{"creature": "mother_of_the_arch", "level": 37, "at": [0, 0], "yaw_deg": 180}]},
-        {"id": "sovereign_stokehole", "name": "Stokehole", "at": [-2350, 1914], "y": -14, "mobs": [{"creature": "tidal_elemental", "level": 37, "at": [0, -0.5], "yaw_deg": 0}, {"creature": "bilge_spawn", "level": 36, "at": [6, 3], "yaw_deg": -60}]},
+        {"id": "sovereign_stokehole", "name": "Stokehole", "at": [-2350, 1912], "y": -14, "mobs": [{"creature": "tidal_elemental", "level": 37, "at": [0, -0.5], "yaw_deg": 0}, {"creature": "bilge_spawn", "level": 36, "at": [6, 4.5], "yaw_deg": -60}]},
         {"id": "sovereign_starboard_guns", "name": "Starboard Battery", "at": [-2422, 1856], "y": -7, "mobs": [{"creature": "sovereign_marine", "level": 36, "at": [-2, 0], "yaw_deg": -90}, {"creature": "sovereign_crewman", "level": 36, "at": [-1.5, 4], "yaw_deg": -120}]},
         {"id": "sovereign_gun_round", "name": "Gun-Deck Round", "at": [-2427, 1850], "y": -7, "mobs": [{"creature": "sovereign_marine", "level": 37, "at": [-1, 0], "yaw_deg": 0}, {"creature": "sovereign_marine", "level": 36, "at": [1, 0], "yaw_deg": 0}], "patrol": {"route": [[0, -2], [0, 14], [0, 32]], "floors": [-7, -7, -7], "pause_s": [3, 6]}},
         {"id": "sovereign_port_guns", "name": "Port Battery", "at": [-2432, 1880], "y": -7, "mobs": [{"creature": "sovereign_crewman", "level": 37, "at": [2, -1], "yaw_deg": 90}, {"creature": "sovereign_crewman", "level": 36, "at": [1.2, -5], "yaw_deg": 60}]},
@@ -135,6 +135,110 @@
         {"id": "sovereign_severin", "name": "The Captain’s Course", "at": [-2438, 2014], "y": -22, "mobs": [{"creature": "captain_aurel_severin", "level": 40, "at": [0, 0], "yaw_deg": 180}]}
       ]
     },
+    "ash_well_cisterns": {"camps": [
+        {"id": "aw_stair", "name": "What the wind blew in", "at": [4142, -2151], "y": 150.4, "mobs": [{"creature": "ash_scorpion", "level": 5, "at": [0, 0], "yaw_deg": 60}]},
+        {"id": "aw_ring", "name": "On the ring", "at": [4126, -2181], "y": 146, "mobs": [{"creature": "ash_scorpion", "level": 5, "at": [-10.2, 1], "yaw_deg": 90}, {"creature": "ash_scorpion", "level": 6, "at": [10.2, -1], "yaw_deg": -90}]},
+        {"id": "aw_strainers", "name": "Still straining", "at": [4126, -2230], "y": 141, "mobs": [{"creature": "dry_cleaner", "level": 6, "at": [0, -3], "yaw_deg": 0}, {"creature": "ash_scorpion", "level": 5, "at": [-0.5, 2], "yaw_deg": 20}]},
+        {"id": "aw_cistern_north", "name": "The second shift", "at": [4080, -2198], "y": 132, "mobs": [{"creature": "dry_cleaner", "level": 6, "at": [-1.5, 0], "yaw_deg": 0}, {"creature": "dry_cleaner", "level": 6, "at": [2, -1.5], "yaw_deg": 0}]},
+        {"id": "aw_cistern_west", "name": "Scrubbing the spout", "at": [4070, -2184], "y": 132, "mobs": [{"creature": "dry_cleaner", "level": 7, "at": [0, 0], "yaw_deg": 90}]},
+        {"id": "aw_floor", "name": "The bottom of the well", "at": [4126, -2181], "y": 133, "mobs": [{"creature": "ash_scorpion", "level": 6, "at": [-3, 2.5], "yaw_deg": 100}, {"creature": "ash_scorpion", "level": 7, "at": [3, -2.5], "yaw_deg": -60}, {"creature": "ash_scorpion", "level": 6, "at": [1, 4], "yaw_deg": 180}]},
+        {"id": "aw_little", "name": "Down after the bucket", "at": [4058, -2146], "y": 133, "mobs": [{"creature": "dry_cleaner", "level": 7, "at": [1, 1], "yaw_deg": 150}]},
+        {"id": "aw_horses", "name": "Nobody looks here", "at": [4092, -2131], "y": 130, "mobs": [{"creature": "ash_well_oathbreaker", "level": 7, "at": [-4, 0], "yaw_deg": 180}, {"creature": "ash_well_oathbreaker", "level": 7, "at": [3, 3], "yaw_deg": 200}]},
+        {"id": "aw_urzag", "name": "Urzag Twice-Sworn", "at": [4097, -2135], "y": 130, "mobs": [{"creature": "urzag_twice_sworn", "level": 8, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "aw_dry_gate", "name": "Under the pale tail", "at": [4128, -2110], "y": 126, "mobs": [{"creature": "ash_scorpion", "level": 8, "at": [0, 0], "yaw_deg": 200}, {"creature": "ash_scorpion", "level": 8, "at": [3, 3], "yaw_deg": 190}]},
+        {"id": "aw_dry_far", "name": "What it has not eaten yet", "at": [4152, -2134], "y": 126, "mobs": [{"creature": "ash_well_oathbreaker", "level": 8, "at": [0, 0], "yaw_deg": -40}]},
+        {"id": "aw_dry_tail", "name": "Old Dry-Tail", "at": [4141, -2121], "y": 126, "mobs": [{"creature": "old_dry_tail", "level": 9, "at": [0, 0], "yaw_deg": -100}]},
+        {"id": "aw_climb", "name": "The cleaners’ climb", "at": [4160, -2132], "y": 126, "mobs": [{"creature": "ash_well_oathbreaker", "level": 8, "at": [0, 0], "yaw_deg": 0}], "patrol": {"route": [[0, 0], [3.6, -10], [5.6, -16]], "floors": [126, 127.4, 128.4], "pause_s": [4, 10]}}
+    ]},
+    "the_mill_race": {"camps": [
+        {"id": "mr_leat", "name": "Down the dry leat", "at": [296, -1438], "y": 50.3, "mobs": [{"creature": "mill_rat", "level": 5, "at": [0, 0.5], "yaw_deg": -90}, {"creature": "mill_rat", "level": 5, "at": [3, -1], "yaw_deg": -90}]},
+        {"id": "mr_rack", "name": "At the trash rack", "at": [318, -1440], "y": 47, "mobs": [{"creature": "flour_thief", "level": 5, "at": [-1, -3], "yaw_deg": -90}, {"creature": "flour_thief", "level": 5, "at": [2, 2], "yaw_deg": -100}]},
+        {"id": "mr_wheel", "name": "Watching the wheel", "at": [343, -1437.5], "y": 43, "mobs": [{"creature": "flour_thief", "level": 6, "at": [0, 0], "yaw_deg": -20}, {"creature": "mill_rat", "level": 5, "at": [0.5, 2.8], "yaw_deg": 0}]},
+        {"id": "mr_wheel_far", "name": "Fishing in the pit", "at": [346.5, -1426], "y": 43, "mobs": [{"creature": "flour_thief", "level": 6, "at": [0, 0], "yaw_deg": 180}]},
+        {"id": "mr_grinding", "name": "Bagging it wrong", "at": [350, -1478], "y": 46, "mobs": [{"creature": "flour_thief", "level": 6, "at": [-2.5, 1], "yaw_deg": 0}, {"creature": "flour_thief", "level": 6, "at": [2, 2.5], "yaw_deg": 10}, {"creature": "flour_thief", "level": 7, "at": [0.5, -3], "yaw_deg": 0}]},
+        {"id": "mr_snagg", "name": "Snagg Fourteen-Sacks", "at": [389, -1490], "y": 48.5, "mobs": [{"creature": "snagg_fourteen_sacks", "level": 7, "at": [0, 0], "yaw_deg": -90}, {"creature": "mill_rat", "level": 6, "at": [1, -3], "yaw_deg": -60}]},
+        {"id": "mr_tail", "name": "In the tail race", "at": [346, -1399], "y": 39, "mobs": [{"creature": "race_snapper", "level": 6, "at": [0, 0], "yaw_deg": 0}]},
+        {"id": "mr_tail_low", "name": "Where the race bends", "at": [357, -1377], "y": 35, "mobs": [{"creature": "race_snapper", "level": 7, "at": [0, 0], "yaw_deg": -30}]},
+        {"id": "mr_eels", "name": "The eel-catcher’s customers", "at": [328, -1379], "y": 37, "mobs": [{"creature": "race_snapper", "level": 7, "at": [0, -1], "yaw_deg": 60}, {"creature": "mill_rat", "level": 6, "at": [1, 3], "yaw_deg": 120}, {"creature": "mill_rat", "level": 6, "at": [-1.5, 2], "yaw_deg": 90}]},
+        {"id": "mr_pool_side", "name": "Waiting for scraps", "at": [377, -1347], "y": 33, "mobs": [{"creature": "race_snapper", "level": 7, "at": [0, 0], "yaw_deg": -120}]},
+        {"id": "mr_grindstone", "name": "Old Grindstone", "at": [384, -1354], "y": 33, "mobs": [{"creature": "old_grindstone", "level": 8, "at": [0, 0], "yaw_deg": -110}]}
+    ]},
+    "barrow_hill": {"camps": [
+        {"id": "bh_road", "name": "The first to be woken", "at": [-274, -1052], "y": 53.6, "mobs": [{"creature": "barrow_sleeper", "level": 6, "at": [0, 0], "yaw_deg": 90}]},
+        {"id": "bh_offerings", "name": "Counting what was left", "at": [-289, -1052], "y": 53, "mobs": [{"creature": "barrow_sleeper", "level": 6, "at": [1, -2], "yaw_deg": 90}, {"creature": "barrow_sleeper", "level": 6, "at": [-1.5, 2.5], "yaw_deg": 90}]},
+        {"id": "bh_houses", "name": "Two who shared a roof", "at": [-318, -1056], "y": 53, "mobs": [{"creature": "barrow_sleeper", "level": 6, "at": [0, 1.5], "yaw_deg": 90}, {"creature": "barrow_sleeper", "level": 7, "at": [-3, -1.5], "yaw_deg": 90}]},
+        {"id": "bh_houses_far", "name": "The end of the long house", "at": [-338, -1056], "y": 53, "mobs": [{"creature": "barrow_sleeper", "level": 7, "at": [0, 0], "yaw_deg": 90}]},
+        {"id": "bh_wife", "name": "The Seated Wife", "at": [-318, -1090], "y": 51, "mobs": [{"creature": "the_seated_wife", "level": 8, "at": [0, 0], "yaw_deg": 0}, {"creature": "barrow_light", "level": 7, "at": [2.5, 1.5], "yaw_deg": 0}]},
+        {"id": "bh_oak", "name": "Lamps under the oak", "at": [-376, -1056], "y": 49, "mobs": [{"creature": "barrow_light", "level": 7, "at": [0, 0], "yaw_deg": 0}, {"creature": "barrow_light", "level": 8, "at": [1.5, 1.5], "yaw_deg": 0}], "patrol": {"route": [[0, 0], [5, -4], [-3, -5], [-5, 3]], "floors": [49, 49, 49, 49], "pause_s": [4, 10]}},
+        {"id": "bh_bog", "name": "Fetching water", "at": [-367, -1090], "y": 47, "mobs": [{"creature": "barrow_sleeper", "level": 8, "at": [0, 0], "yaw_deg": 0}, {"creature": "barrow_sleeper", "level": 7, "at": [2.5, 1], "yaw_deg": 20}]},
+        {"id": "bh_guard", "name": "Her two sons", "at": [-409, -1062], "y": 45, "mobs": [{"creature": "barrow_sleeper", "level": 8, "at": [0, -3], "yaw_deg": 90}, {"creature": "barrow_sleeper", "level": 8, "at": [0, 2], "yaw_deg": 90}]},
+        {"id": "bh_ulwen", "name": "Ulwen Bog-Crowned", "at": [-429, -1064], "y": 45, "mobs": [{"creature": "ulwen_bog_crowned", "level": 9, "at": [0, 0], "yaw_deg": 90}]}
+    ]},
+    "sea_cliff_roosts": {"camps": [
+        {"id": "sc_landing", "name": "Counting visitors", "at": [-505, 1749], "y": 32, "mobs": [{"creature": "chalk_harpy", "level": 7, "at": [0, 0], "yaw_deg": -140}]},
+        {"id": "sc_windows", "name": "On the sills", "at": [-524, 1774], "y": 29, "mobs": [{"creature": "chalk_harpy", "level": 7, "at": [1, -1], "yaw_deg": 200}, {"creature": "chalk_harpy", "level": 8, "at": [-3.5, 4], "yaw_deg": 220}]},
+        {"id": "sc_roost_way", "name": "The last man down", "at": [-556, 1767], "y": 20.6, "mobs": [{"creature": "roped_gatherer", "level": 8, "at": [0, 0], "yaw_deg": 90}]},
+        {"id": "sc_roost", "name": "The lower shelf", "at": [-572, 1783], "y": 19, "mobs": [{"creature": "chalk_harpy", "level": 8, "at": [-6, -3], "yaw_deg": 90}, {"creature": "chalk_harpy", "level": 8, "at": [6, -2], "yaw_deg": -90}]},
+        {"id": "sc_roost_sea", "name": "Watching for sails", "at": [-572, 1796], "y": 19, "mobs": [{"creature": "chalk_harpy", "level": 9, "at": [-4, 0], "yaw_deg": 20}, {"creature": "roped_gatherer", "level": 8, "at": [2.5, -4], "yaw_deg": -20}]},
+        {"id": "sc_surf", "name": "Where the stair gets wet", "at": [-584, 1818], "y": 8, "mobs": [{"creature": "tide_crab", "level": 8, "at": [0, 0], "yaw_deg": 90}]},
+        {"id": "sc_tide", "name": "In with the tide", "at": [-543, 1810], "y": 2.4, "mobs": [{"creature": "tide_crab", "level": 7, "at": [1, -0.5], "yaw_deg": 200}, {"creature": "tide_crab", "level": 8, "at": [5.5, -2], "yaw_deg": 230}]},
+        {"id": "sc_pincher", "name": "Old Pincher", "at": [-541, 1803], "y": 2.4, "mobs": [{"creature": "old_pincher", "level": 9, "at": [0, 0], "yaw_deg": 160}]},
+        {"id": "sc_bowl_gate", "name": "Both of her sisters", "at": [-608, 1791], "y": 31, "mobs": [{"creature": "chalk_harpy", "level": 9, "at": [-3, 0], "yaw_deg": 20}, {"creature": "chalk_harpy", "level": 9, "at": [3.5, 1], "yaw_deg": 10}]},
+        {"id": "sc_skerry", "name": "Mother Skerry", "at": [-612, 1803], "y": 31, "mobs": [{"creature": "mother_skerry", "level": 10, "at": [0, 0], "yaw_deg": 40}]},
+        {"id": "sc_walk", "name": "Walking it off", "at": [-614, 1750], "y": 31.4, "mobs": [{"creature": "roped_gatherer", "level": 9, "at": [0, 0], "yaw_deg": 0}], "patrol": {"route": [[0, 0], [24, -16], [50, -17]], "floors": [31.4, 32, 32], "pause_s": [4, 10]}}
+    ]},
+    "split_tooth_ravine": {"camps": [
+        {"id": "st_first", "name": "A loose end", "at": [-1186, -2440], "y": 230, "mobs": [{"creature": "larder_spider", "level": 9, "at": [0, 1.5], "yaw_deg": -90}, {"creature": "thread_hatchling", "level": 9, "at": [3, -2], "yaw_deg": -90}]},
+        {"id": "st_den_way", "name": "Asleep on the way", "at": [-1194, -2466], "y": 227.6, "mobs": [{"creature": "den_bear", "level": 9, "at": [0, 0], "yaw_deg": 0}]},
+        {"id": "st_honeycomb", "name": "Old Honeycomb", "at": [-1197, -2486], "y": 226.4, "mobs": [{"creature": "old_honeycomb", "level": 10, "at": [0, 0], "yaw_deg": 20}]},
+        {"id": "st_larder", "name": "Taking stock", "at": [-1144, -2464], "y": 231, "mobs": [{"creature": "larder_spider", "level": 10, "at": [-4, 0], "yaw_deg": -90}, {"creature": "larder_spider", "level": 10, "at": [4, 3], "yaw_deg": -60}]},
+        {"id": "st_larder_far", "name": "This week’s delivery", "at": [-1139, -2472], "y": 231, "mobs": [{"creature": "thread_hatchling", "level": 10, "at": [0, 0], "yaw_deg": 0}, {"creature": "thread_hatchling", "level": 10, "at": [2, 1.4], "yaw_deg": 0}, {"creature": "thread_hatchling", "level": 9, "at": [-2, 1], "yaw_deg": 0}]},
+        {"id": "st_cellar", "name": "The nursery", "at": [-1105, -2439], "y": 225, "mobs": [{"creature": "thread_hatchling", "level": 10, "at": [-3, 0], "yaw_deg": -90}, {"creature": "thread_hatchling", "level": 10, "at": [1, -3], "yaw_deg": -60}, {"creature": "larder_spider", "level": 11, "at": [2.5, 2], "yaw_deg": -120}]},
+        {"id": "st_way", "name": "On the strung way", "at": [-1122, -2494], "y": 232.6, "mobs": [{"creature": "larder_spider", "level": 11, "at": [0, 0], "yaw_deg": 0}]},
+        {"id": "st_court_l", "name": "The Dowager’s left hand", "at": [-1108, -2528], "y": 235, "mobs": [{"creature": "larder_spider", "level": 11, "at": [-2, 0], "yaw_deg": 30}]},
+        {"id": "st_court_r", "name": "The Dowager’s right hand", "at": [-1092, -2528], "y": 235, "mobs": [{"creature": "larder_spider", "level": 11, "at": [1, 0], "yaw_deg": -30}]},
+        {"id": "st_dowager", "name": "The Dowager Nettlecoil", "at": [-1100, -2540], "y": 235, "mobs": [{"creature": "dowager_nettlecoil", "level": 12, "at": [0, 0], "yaw_deg": 0}]},
+        {"id": "st_crack", "name": "Going round the back", "at": [-1168, -2530], "y": 232, "mobs": [{"creature": "den_bear", "level": 10, "at": [0, 0], "yaw_deg": 0}], "patrol": {"route": [[0, 0], [-38, 22], [-61, 58]], "floors": [232, 229, 229], "pause_s": [4, 10]}}
+    ]},
+    "griffin_shelf": {"camps": [
+        {"id": "gs_hall", "name": "Halfrope’s doormen", "at": [-1308, -2928], "y": 394.5, "mobs": [{"creature": "feather_thief", "level": 11, "at": [-3, 0], "yaw_deg": 30}, {"creature": "feather_bowman", "level": 11, "at": [3, -3], "yaw_deg": 20}]},
+        {"id": "gs_shelf", "name": "First jump", "at": [-1318, -2962], "y": 400, "mobs": [{"creature": "shelf_griffin", "level": 11, "at": [-2, 1], "yaw_deg": 60}, {"creature": "shelf_griffin", "level": 12, "at": [3, -2], "yaw_deg": 20}]},
+        {"id": "gs_way", "name": "Leaning on the wind", "at": [-1300, -2986], "y": 402.6, "mobs": [{"creature": "shelf_gale", "level": 12, "at": [0, 0], "yaw_deg": -40}]},
+        {"id": "gs_school", "name": "Second jump", "at": [-1276, -2998], "y": 406, "mobs": [{"creature": "shelf_griffin", "level": 12, "at": [-3, 1], "yaw_deg": -90}, {"creature": "shelf_griffin", "level": 12, "at": [2, -2], "yaw_deg": -60}]},
+        {"id": "gs_school_far", "name": "Somebody else’s nest", "at": [-1266, -3000], "y": 406, "mobs": [{"creature": "feather_thief", "level": 12, "at": [2, 1], "yaw_deg": 0}, {"creature": "feather_bowman", "level": 12, "at": [-0.5, 2.5], "yaw_deg": -40}]},
+        {"id": "gs_cave", "name": "Plucking", "at": [-1243, -2960], "y": 400.4, "mobs": [{"creature": "feather_thief", "level": 13, "at": [0, 0], "yaw_deg": 200}, {"creature": "feather_bowman", "level": 13, "at": [3, 3], "yaw_deg": 200}]},
+        {"id": "gs_halfrope", "name": "Corin Halfrope", "at": [-1240, -2968], "y": 400.4, "mobs": [{"creature": "halfrope", "level": 13, "at": [0, 0], "yaw_deg": 180}]},
+        {"id": "gs_crown_way", "name": "What the ladder is for", "at": [-1276, -2944], "y": 419, "mobs": [{"creature": "shelf_gale", "level": 13, "at": [0, 0], "yaw_deg": 90}]},
+        {"id": "gs_crown", "name": "Third jump", "at": [-1284, -2967], "y": 425, "mobs": [{"creature": "shelf_griffin", "level": 13, "at": [0, 0], "yaw_deg": 30}]},
+        {"id": "gs_not_again", "name": "Not Again", "at": [-1291, -2974], "y": 425, "mobs": [{"creature": "not_again", "level": 14, "at": [0, 0], "yaw_deg": 30}]}
+    ]},
+    "mist_ferry_cellars": {"camps": [
+        {"id": "mf_slip", "name": "First in the queue", "at": [1745, -1500], "y": -0.4, "mobs": [{"creature": "ferry_passenger", "level": 13, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "mf_fares", "name": "Exact change", "at": [1770, -1500], "y": -4, "mobs": [{"creature": "ferry_passenger", "level": 13, "at": [-2, 2], "yaw_deg": -90}, {"creature": "ferry_passenger", "level": 14, "at": [3, -1.5], "yaw_deg": -90}]},
+        {"id": "mf_hulls", "name": "Mending", "at": [1803, -1511], "y": -8, "mobs": [{"creature": "ferry_hand", "level": 14, "at": [-2, 1], "yaw_deg": -90}, {"creature": "ferry_hand", "level": 14, "at": [4, -2], "yaw_deg": -60}]},
+        {"id": "mf_hulls_far", "name": "Two lights", "at": [1811, -1517], "y": -8, "mobs": [{"creature": "ferry_light", "level": 14, "at": [0, 0], "yaw_deg": -60}, {"creature": "ferry_light", "level": 14, "at": [-2.0, 2.0], "yaw_deg": -60}]},
+        {"id": "mf_ropes", "name": "Coiling", "at": [1840, -1500], "y": -12, "mobs": [{"creature": "ferry_hand", "level": 15, "at": [0, 0], "yaw_deg": 0}]},
+        {"id": "mf_ropes_far", "name": "Uncoiling", "at": [1843, -1482], "y": -12, "mobs": [{"creature": "ferry_hand", "level": 15, "at": [0, 0], "yaw_deg": 0}, {"creature": "ferry_light", "level": 15, "at": [1.8, -2], "yaw_deg": 0}]},
+        {"id": "mf_osk", "name": "Osk the Ringer", "at": [1812, -1549], "y": -9, "mobs": [{"creature": "bell_ringer_osk", "level": 15, "at": [-2.5, -1.5], "yaw_deg": 20}]},
+        {"id": "mf_landing_l", "name": "Boarding shortly", "at": [1814, -1472], "y": -16, "mobs": [{"creature": "ferry_passenger", "level": 15, "at": [0, 0], "yaw_deg": 40}, {"creature": "ferry_passenger", "level": 15, "at": [-3, -1], "yaw_deg": 60}]},
+        {"id": "mf_landing_r", "name": "Been told it won’t be long", "at": [1819, -1460], "y": -16, "mobs": [{"creature": "ferry_passenger", "level": 16, "at": [0, 0], "yaw_deg": 40}, {"creature": "ferry_light", "level": 15, "at": [-1, 3], "yaw_deg": 40}]},
+        {"id": "mf_ferryman", "name": "The Last Ferryman", "at": [1812, -1465], "y": -16, "mobs": [{"creature": "the_last_ferryman", "level": 16, "at": [0, 2.5], "yaw_deg": 50}]},
+        {"id": "mf_bilge", "name": "Looking for the gentlemen’s", "at": [1783, -1470], "y": -16, "mobs": [{"creature": "ferry_passenger", "level": 15, "at": [0, 0], "yaw_deg": 0}], "patrol": {"route": [[0, 0], [-23, 6], [-31, -12]], "floors": [-16, -10, -5.5], "pause_s": [4, 10]}}
+    ]},
+    "crocodile_bend_sinkhole": {"camps": [
+        {"id": "cb_slide", "name": "Where the mud stops", "at": [1849, -1380], "y": 2.7, "mobs": [{"creature": "mud_hatchling", "level": 14, "at": [0, 0], "yaw_deg": 0}, {"creature": "mud_hatchling", "level": 14, "at": [1.6, 1.8], "yaw_deg": 0}]},
+        {"id": "cb_hole", "name": "Sunning", "at": [1862, -1356], "y": -1.5, "mobs": [{"creature": "sink_crocodile", "level": 14, "at": [-2, 4], "yaw_deg": -40}, {"creature": "sink_crocodile", "level": 14, "at": [5, 2], "yaw_deg": -80}]},
+        {"id": "cb_willow", "name": "In the roots", "at": [1901, -1369], "y": -5.5, "mobs": [{"creature": "willow_lurker", "level": 14, "at": [-3, 2], "yaw_deg": -90}, {"creature": "willow_lurker", "level": 15, "at": [3, -3], "yaw_deg": -90}]},
+        {"id": "cb_way", "name": "Nearly a log", "at": [1921, -1358], "y": -7.5, "mobs": [{"creature": "sink_crocodile", "level": 15, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "cb_hatchery", "name": "Eleven of them", "at": [1892, -1401], "y": -9, "mobs": [{"creature": "mud_hatchling", "level": 15, "at": [0, 0], "yaw_deg": 90}, {"creature": "mud_hatchling", "level": 15, "at": [2.5, 2], "yaw_deg": 90}, {"creature": "mud_hatchling", "level": 15, "at": [-2, 3], "yaw_deg": 60}]},
+        {"id": "cb_twelve", "name": "Twelve Got Away", "at": [1888, -1406], "y": -9, "mobs": [{"creature": "twelve_got_away", "level": 16, "at": [0, 0], "yaw_deg": 70}]},
+        {"id": "cb_green", "name": "Under the green water", "at": [1936, -1343], "y": -9.5, "mobs": [{"creature": "sink_crocodile", "level": 16, "at": [0, 0], "yaw_deg": -90}, {"creature": "sink_crocodile", "level": 16, "at": [-3, -5], "yaw_deg": -60}]},
+        {"id": "cb_green_far", "name": "Drip", "at": [1938, -1337], "y": -9.5, "mobs": [{"creature": "willow_lurker", "level": 16, "at": [0, 0], "yaw_deg": 200}]},
+        {"id": "cb_bank_l", "name": "A daughter", "at": [1899, -1313], "y": -15, "mobs": [{"creature": "sink_crocodile", "level": 17, "at": [0, 0], "yaw_deg": 90}]},
+        {"id": "cb_bank_r", "name": "Another daughter", "at": [1916, -1316], "y": -15, "mobs": [{"creature": "sink_crocodile", "level": 17, "at": [0, 0], "yaw_deg": 20}]},
+        {"id": "cb_mother", "name": "Old Mother Bend", "at": [1902, -1306], "y": -15, "mobs": [{"creature": "old_mother_bend", "level": 18, "at": [0, 0], "yaw_deg": 60}]},
+        {"id": "cb_chute", "name": "Going up for air", "at": [1880, -1299], "y": -14.2, "mobs": [{"creature": "sink_crocodile", "level": 16, "at": [0, 0], "yaw_deg": 0}], "patrol": {"route": [[0, 0], [-26, -7], [-34, -27]], "floors": [-14.2, -8.6, -4], "pause_s": [4, 10]}}
+    ]},
     "undercroft_cisterns": {"camps": [
         {"id": "uc_culvert", "name": "What the culvert washed down", "at": [-2590, -540], "y": -12, "mobs": [{"creature": "cistern_rat", "level": 5, "at": [-2, 1], "yaw_deg": -60}, {"creature": "cistern_rat", "level": 5, "at": [2, -1], "yaw_deg": 200}]},
         {"id": "uc_rat_cellar", "name": "The rat cellar", "at": [-2598, -503], "y": -13, "mobs": [{"creature": "cistern_rat", "level": 6, "at": [0, 2], "yaw_deg": 180}, {"creature": "cistern_rat", "level": 5, "at": [-3, -2], "yaw_deg": 30}, {"creature": "cistern_rat", "level": 5, "at": [3, -1], "yaw_deg": -40}]},
@@ -349,6 +453,7 @@
       {"id": "vault_vestibule", "name": "Vestibule", "at": [-1992, 1626], "y": -12, "mobs": [{"creature": "conclave_ritualist", "level": 43, "at": [0, -2], "yaw_deg": -90}, {"creature": "conclave_ritualist", "level": 42, "at": [0, 2], "yaw_deg": -90}]},
       {"id": "vault_proctor", "name": "The Last Rounds", "at": [-1983, 1636], "y": -12, "named": [[1, 0]], "mobs": [{"creature": "conclave_ritualist", "level": 43, "at": [0, 0], "yaw_deg": -90}, {"creature": "drowned_proctor", "level": 44, "at": [0, 0], "yaw_deg": -90}]},
       {"id": "vault_index", "name": "Index", "at": [-1941, 1638.5], "y": -18, "mobs": [{"creature": "mirror_wraith", "level": 44, "at": [0, -2], "yaw_deg": -90}, {"creature": "conclave_archmage", "level": 44, "at": [0, 2], "yaw_deg": -90}]},
+      {"id": "vault_index_sphinx", "name": "Keeper of the Star Stair", "at": [-1935.5, 1620], "y": -18, "mobs": [{"creature": "astral_sphinx", "level": 45, "at": [0, 0], "yaw_deg": 0}]},
       {"id": "vault_glass_tongue", "name": "The Whispering Drawers", "at": [-1927, 1639], "y": -18, "named": [[1, 0]], "mobs": [{"creature": "mirror_wraith", "level": 45, "at": [0, 0], "yaw_deg": -140}, {"creature": "glass_tongue", "level": 46, "at": [0, 0], "yaw_deg": -140}]},
       {"id": "vault_stacks", "name": "Drowned Stacks", "at": [-1938, 1546.6], "y": -25.5, "mobs": [{"creature": "mirror_wraith", "level": 45, "at": [-2.6, 0], "yaw_deg": 0}, {"creature": "mirror_wraith", "level": 46, "at": [2.6, 0], "yaw_deg": 0}]},
       {"id": "vault_mirror_door", "name": "Readers of the East Door", "at": [-1966, 1690], "y": -34, "mobs": [{"creature": "conclave_ritualist", "level": 45, "at": [0, -3], "yaw_deg": 90}, {"creature": "conclave_ritualist", "level": 45, "at": [0, 3], "yaw_deg": 90}, {"creature": "conclave_archmage", "level": 46, "at": [-3, 0], "yaw_deg": 90}]},
@@ -360,8 +465,8 @@
       {"id": "vault_siphon_works", "name": "Siphon Works", "at": [-1846, 1703], "y": -37, "named": [[1, 0]], "mobs": [{"creature": "star_ash_golem", "level": 48, "at": [0, 0], "yaw_deg": -90}, {"creature": "conduit_eater", "level": 49, "at": [0, 0], "yaw_deg": -90}]},
       {"id": "vault_conservatory", "name": "Conservatory", "at": [-1893, 1716], "y": -50, "mobs": [{"creature": "star_ash_titan", "level": 50, "at": [0, 0], "yaw_deg": -90}]},
       {"id": "vault_stair_foot", "name": "The Night Watch", "at": [-1968, 1673], "y": -46, "mobs": [{"creature": "conclave_ritualist", "level": 48, "at": [0, 0], "yaw_deg": 180}, {"creature": "conclave_archmage", "level": 49, "at": [0, 4], "yaw_deg": 180}]},
-      {"id": "vault_meridian", "name": "Meridian", "at": [-1990, 1752], "y": -50, "mobs": [{"creature": "star_ash_golem", "level": 49, "at": [0, -2.6], "yaw_deg": 90}, {"creature": "conclave_ritualist", "level": 49, "at": [0, 2.6], "yaw_deg": 90}]},
-      {"id": "vault_silent_meridian", "name": "The Silent Hour", "at": [-2040, 1752], "y": -50, "named": [[1, 0]], "mobs": [{"creature": "star_ash_golem", "level": 49, "at": [0, 0], "yaw_deg": 90}, {"creature": "silent_meridian", "level": 50, "at": [0, 0], "yaw_deg": 90}]},
+      {"id": "vault_meridian", "name": "Meridian", "at": [-1990, 1752], "y": -50, "mobs": [{"creature": "astral_sphinx", "level": 49, "at": [0, -2.6], "yaw_deg": 90}, {"creature": "conclave_ritualist", "level": 49, "at": [0, 2.6], "yaw_deg": 90}]},
+      {"id": "vault_silent_meridian", "name": "The Silent Hour", "at": [-2040, 1752], "y": -50, "named": [[1, 0]], "mobs": [{"creature": "astral_sphinx", "level": 49, "at": [0, 0], "yaw_deg": 90}, {"creature": "silent_meridian", "level": 50, "at": [0, 0], "yaw_deg": 90}]},
       {"id": "vault_lens", "name": "Lens Vault", "at": [-2004.5, 1778.5], "y": -50, "named": [[1, 0]], "mobs": [{"creature": "conclave_archmage", "level": 50, "at": [0, 0], "yaw_deg": 180}, {"creature": "apprentice_of_the_twelfth", "level": 51, "at": [0, 0], "yaw_deg": 180}]},
       {"id": "vault_astrolabe", "name": "Astrolabe", "at": [-2114, 1752], "y": -56, "mobs": [{"creature": "magister_malveron", "level": 52, "at": [0, 0], "yaw_deg": 90}]},
       {"id": "vault_index_to_conservatory", "name": "Ritualist Procession", "at": [-1914, 1633.5], "y": -18, "patrol": {"route": [[0, 0], [18, 26.5], [21, 53.5]], "pause_s": [3, 8], "floors": [-18.3, -22, -24]}, "mobs": [{"creature": "conclave_ritualist", "level": 45, "at": [0, 0]}, {"creature": "conclave_ritualist", "level": 46, "at": [0, -3]}]},
@@ -978,12 +1083,83 @@
       {"id": "tw_root_door", "name": "Where the Wall Gave", "at": [1247.92, -364.99], "y": -6.56, "mobs": [{"creature": "heart_briar", "level": 17, "at": [0.0, 0.0], "yaw_deg": 1}]},
       {"id": "tw_root_cellar", "name": "The Larder in Flower", "at": [1270.04, -392.26], "y": -2.56, "mobs": [{"creature": "heart_briar", "level": 18, "at": [1.38, -0.82], "yaw_deg": 31}, {"creature": "heart_briar", "level": 18, "at": [-2.05, 0.07], "yaw_deg": 31}]},
       {"id": "tw_mourners", "name": "The Empty Coffin", "at": [1289.63, -437.36], "y": -4.56, "mobs": [{"creature": "thornwall_pallbearer", "level": 18, "at": [1.38, -0.82], "yaw_deg": 31}, {"creature": "thornwall_pallbearer", "level": 19, "at": [-1.37, 0.82], "yaw_deg": 31}]},
-      {"id": "tw_own_tomb", "name": "The Tomb She Never Used", "at": [1296.88, -425.27], "y": -4.56, "mobs": [{"creature": "thornwall_pallbearer", "level": 19, "at": [0.0, 0.0], "yaw_deg": -149}]},
+      {"id": "tw_own_tomb", "name": "The Tomb She Never Used", "at": [1296.88, -426.17], "y": -4.56, "mobs": [{"creature": "thornwall_pallbearer", "level": 19, "at": [0.0, 0.0], "yaw_deg": -149}]},
       {"id": "tw_ossuary", "name": "The Bone Courses", "at": [1262.15, -436.5], "y": -4.56, "named": [[1, 0]], "mobs": [{"creature": "thornwall_pallbearer", "level": 19, "at": [0.0, 0.0], "yaw_deg": 31}, {"creature": "the_sexton", "level": 19, "at": [0.0, 0.0], "yaw_deg": 31}]},
       {"id": "tw_stair", "name": "The Mourners' Stair", "at": [1299.03, -464.46], "y": -10.56, "mobs": [{"creature": "heart_briar", "level": 19, "at": [0.0, 0.0], "yaw_deg": 31}]},
       {"id": "tw_tunnel", "name": "The Gardener's Way", "at": [1243.63, -444.05], "y": -11.56, "mobs": [{"creature": "heart_briar", "level": 19, "at": [0.0, 0.0], "yaw_deg": 31}]},
       {"id": "tw_heart", "name": "The Heart of the Briar", "at": [1270.39, -469.43], "y": -14.56, "mobs": [{"creature": "lady_maribel", "level": 20, "at": [0.0, 0.0], "yaw_deg": 31}]}
     ]},
+    "caravan_pool_grotto": {
+      "camps": [
+        {"id": "grotto_gate", "name": "Water Tolls", "at": [3990, -19], "y": 102, "mobs": [{"creature": "blood_fang_raider", "level": 18, "at": [0, 0], "yaw_deg": 180}, {"creature": "blood_fang_bowman", "level": 18, "at": [1, 5], "yaw_deg": 190}]},
+        {"id": "grotto_store", "name": "Waterskin Store", "at": [3956, 12], "y": 100, "mobs": [{"creature": "blood_fang_raider", "level": 18, "at": [0, 0], "yaw_deg": 130}, {"creature": "blood_fang_raider", "level": 18, "at": [-3, 3], "yaw_deg": 140}]},
+        {"id": "grotto_camp", "name": "Raiders’ Camp", "at": [4021, 13], "y": 100, "mobs": [{"creature": "blood_fang_raider", "level": 19, "at": [-3, 1], "yaw_deg": 200}, {"creature": "blood_fang_bonecaller", "level": 19, "at": [2, -4], "yaw_deg": 210}, {"creature": "blood_fang_bowman", "level": 19, "at": [-2, -6], "yaw_deg": 215}]},
+        {"id": "grotto_spring_west", "name": "Spring’s West Bank", "at": [3973, 65], "y": 96, "mobs": [{"creature": "steppe_lioness", "level": 19, "at": [0, 0], "yaw_deg": 60}, {"creature": "steppe_lioness", "level": 19, "at": [2, -4], "yaw_deg": 30}]},
+        {"id": "grotto_spring_east", "name": "Spring’s East Bank", "at": [4008, 74], "y": 96, "mobs": [{"creature": "grotto_drinker", "level": 19, "at": [0, 0], "yaw_deg": -90}, {"creature": "grotto_drinker", "level": 19, "at": [-1, 5], "yaw_deg": -110}]},
+        {"id": "grotto_shrine", "name": "Painted Shrine", "at": [3939, 63], "y": 96, "mobs": [{"creature": "grotto_drinker", "level": 19, "at": [0, 0], "yaw_deg": 90}]},
+        {"id": "grotto_urgha", "name": "Urgha Seventh-Cup", "at": [4050, 110], "y": 93.5, "mobs": [{"creature": "urgha_seventh_cup", "level": 21, "at": [0, 0], "yaw_deg": -130}, {"creature": "steppe_lioness", "level": 20, "at": [-5, 4], "yaw_deg": -150}, {"creature": "steppe_lioness", "level": 20, "at": [5, -4], "yaw_deg": -110}]}
+      ]
+    },
+    "redstingers_hollows": {
+      "camps": [
+        {"id": "redstinger_porch", "name": "Sand Porch", "at": [4437, -1743], "y": 115.5, "mobs": [{"creature": "mica_stinger", "level": 7, "at": [0, 0], "yaw_deg": 20}, {"creature": "barbling", "level": 7, "at": [4, 1], "yaw_deg": 0}]},
+        {"id": "redstinger_moult", "name": "Shed Skins", "at": [4405, -1767], "y": 112.5, "mobs": [{"creature": "mica_stinger", "level": 8, "at": [0, 0], "yaw_deg": 60}, {"creature": "mica_stinger", "level": 8, "at": [2, 4], "yaw_deg": 40}]},
+        {"id": "redstinger_nursery", "name": "The Nursery", "at": [4476, -1772], "y": 112.5, "mobs": [{"creature": "barbling", "level": 7, "at": [0, 0], "yaw_deg": -60}, {"creature": "barbling", "level": 7, "at": [3, 2], "yaw_deg": -90}, {"creature": "barbling", "level": 8, "at": [-3, -2], "yaw_deg": -20}, {"creature": "giant_scorpion", "level": 8, "at": [5, -2], "yaw_deg": -60}]},
+        {"id": "redstinger_caravan", "name": "The Buried Caravan", "at": [4403, -1811], "y": 107.5, "mobs": [{"creature": "giant_scorpion", "level": 9, "at": [0, 0], "yaw_deg": 0}, {"creature": "barbling", "level": 8, "at": [-3, 3], "yaw_deg": 20}]},
+        {"id": "redstinger_well_west", "name": "Under the Well", "at": [4434, -1814], "y": 105.5, "mobs": [{"creature": "mica_stinger", "level": 9, "at": [0, 0], "yaw_deg": 60}, {"creature": "mica_stinger", "level": 9, "at": [-2, -5], "yaw_deg": 60}]},
+        {"id": "redstinger_well_east", "name": "The Well’s Edge", "at": [4451, -1819], "y": 105.5, "mobs": [{"creature": "giant_scorpion", "level": 9, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "redstinger_mother", "name": "Old Mother Barb", "at": [4491, -1849], "y": 101.5, "mobs": [{"creature": "old_mother_barb", "level": 10, "at": [0, 0], "yaw_deg": -45}, {"creature": "barbling", "level": 9, "at": [-5, -3], "yaw_deg": -20}, {"creature": "barbling", "level": 9, "at": [4, 6], "yaw_deg": -80}]}
+      ]
+    },
+    "mirelles_flooded_dig": {
+      "camps": [
+        {"id": "dig_trench", "name": "The Long Trench", "at": [-1700, 1624], "y": 53, "mobs": [{"creature": "hired_digger", "level": 42, "at": [0, 0], "yaw_deg": 180}, {"creature": "hired_digger", "level": 42, "at": [-2, 8], "yaw_deg": 170}]},
+        {"id": "dig_shed", "name": "The Finds Shed", "at": [-1666, 1642], "y": 51, "mobs": [{"creature": "drowned_scholar", "level": 43, "at": [0, 0], "yaw_deg": -60}, {"creature": "drowned_scholar", "level": 43, "at": [2, 4], "yaw_deg": -80}]},
+        {"id": "dig_columns", "name": "The Fallen Hall", "at": [-1700, 1687], "y": 44, "mobs": [{"creature": "hired_digger", "level": 43, "at": [0, 0], "yaw_deg": 180}, {"creature": "drowned_scholar", "level": 44, "at": [5, 6], "yaw_deg": -160}, {"creature": "hired_digger", "level": 44, "at": [-6, 6], "yaw_deg": 150}]},
+        {"id": "dig_breach", "name": "The Breach", "at": [-1743, 1669], "y": 42, "mobs": [{"creature": "drowned_scholar", "level": 44, "at": [0, 0], "yaw_deg": 70}, {"creature": "drowned_scholar", "level": 44, "at": [-3, -3], "yaw_deg": 60}]},
+        {"id": "dig_foreman", "name": "Foreman Two Hundred and Eleven", "at": [-1648, 1719], "y": 43, "mobs": [{"creature": "foreman_211", "level": 46, "at": [0, 0], "yaw_deg": -120}, {"creature": "hired_digger", "level": 45, "at": [6, -5], "yaw_deg": -130}]}
+      ]
+    },
+    "pyre_field_catacombs": {
+      "camps": [
+        {"id": "pyre_lych", "name": "The Lych Hall", "at": [3000, 1623], "y": 39, "mobs": [{"creature": "soot_hound", "level": 26, "at": [0, 0], "yaw_deg": 180}, {"creature": "soot_hound", "level": 26, "at": [3, 2], "yaw_deg": 190}]},
+        {"id": "pyre_shelves", "name": "The Shelves", "at": [3000, 1675], "y": 37, "mobs": [{"creature": "shelf_sleeper", "level": 27, "at": [0, 0], "yaw_deg": 180}, {"creature": "shelf_sleeper", "level": 27, "at": [-2, 5], "yaw_deg": 170}]},
+        {"id": "pyre_lamps", "name": "The Lamp-Bearers", "at": [2957, 1668], "y": 37.5, "mobs": [{"creature": "shelf_sleeper", "level": 27, "at": [0, 0], "yaw_deg": 90}, {"creature": "shelf_sleeper", "level": 28, "at": [3, -5], "yaw_deg": 60}]},
+        {"id": "pyre_washing", "name": "The Washing Room", "at": [3044, 1680], "y": 36.5, "mobs": [{"creature": "birchbury_hulk", "level": 28, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "pyre_nave", "name": "The Burned Nave", "at": [3000, 1727], "y": 34, "mobs": [{"creature": "soot_hound", "level": 28, "at": [-2, 0], "yaw_deg": 180}, {"creature": "soot_hound", "level": 29, "at": [3, 1], "yaw_deg": 180}]},
+        {"id": "pyre_grieve", "name": "Sexton Grieve", "at": [3000, 1736], "y": 34, "mobs": [{"creature": "sexton_grieve", "level": 30, "at": [0, 0], "yaw_deg": 180}, {"creature": "shelf_sleeper", "level": 29, "at": [-6, 3], "yaw_deg": 160}]}
+      ]
+    },
+    "sunken_vanes_crossing": {
+      "camps": [
+        {"id": "vane_ferry", "name": "Ferry Row", "at": [1237, 1419], "y": -15, "mobs": [{"creature": "drowned_villager", "level": 18, "at": [0, 0], "yaw_deg": 0}, {"creature": "drowned_villager", "level": 18, "at": [3, -3], "yaw_deg": 30}]},
+        {"id": "vane_street", "name": "The Drowned Street", "at": [1235, 1384], "y": -15.5, "mobs": [{"creature": "lantern_neighbour", "level": 19, "at": [0, 0], "yaw_deg": 0}, {"creature": "drowned_villager", "level": 18, "at": [3, -3], "yaw_deg": 10}]},
+        {"id": "vane_street_low", "name": "The Lane’s End", "at": [1236, 1366], "y": -15.5, "mobs": [{"creature": "lantern_neighbour", "level": 19, "at": [0, 0], "yaw_deg": 0}, {"creature": "vane_bailiff", "level": 20, "at": [3, 2], "yaw_deg": 20}]},
+        {"id": "vane_tavern", "name": "The Eel and Anchor", "at": [1193, 1370], "y": -15.5, "mobs": [{"creature": "drowned_villager", "level": 19, "at": [0, 0], "yaw_deg": 90}, {"creature": "drowned_villager", "level": 19, "at": [-3, 3], "yaw_deg": 100}, {"creature": "lantern_neighbour", "level": 19, "at": [-3, -4], "yaw_deg": 80}]},
+        {"id": "vane_mill", "name": "The Mill", "at": [1279, 1396], "y": -15.5, "mobs": [{"creature": "drowned_villager", "level": 19, "at": [0, 0], "yaw_deg": -90}, {"creature": "vane_bailiff", "level": 20, "at": [3, 4], "yaw_deg": -110}]},
+        {"id": "vane_chapel", "name": "Chapel Yard", "at": [1217, 1322], "y": -18, "mobs": [{"creature": "lantern_neighbour", "level": 21, "at": [0, 0], "yaw_deg": 70}, {"creature": "vane_bailiff", "level": 21, "at": [2, -5], "yaw_deg": 60}]},
+        {"id": "vane_reeve", "name": "Reeve Hollis", "at": [1294, 1318], "y": -17, "mobs": [{"creature": "reeve_hollis", "level": 22, "at": [0, 0], "yaw_deg": -90}, {"creature": "vane_bailiff", "level": 21, "at": [-1, -5], "yaw_deg": -90}]}
+      ]
+    },
+    "star_circle_barrow": {
+      "camps": [
+        {"id": "barrow_threshold", "name": "The Threshold", "at": [3850, 620], "y": 47, "mobs": [{"creature": "hill_keeper", "level": 28, "at": [0, 0], "yaw_deg": 0}, {"creature": "hill_keeper", "level": 28, "at": [3, -1], "yaw_deg": -10}]},
+        {"id": "barrow_bones", "name": "The Bone Cell", "at": [3893, 557], "y": 45, "mobs": [{"creature": "rotted_warden", "level": 29, "at": [0, 0], "yaw_deg": -20}]},
+        {"id": "barrow_song", "name": "The Song Cell", "at": [3849, 509], "y": 44, "mobs": [{"creature": "hill_keeper", "level": 30, "at": [0, 0], "yaw_deg": 90}, {"creature": "hill_keeper", "level": 29, "at": [-2, -3], "yaw_deg": 80}, {"creature": "hill_keeper", "level": 30, "at": [-3, 3], "yaw_deg": 100}]},
+        {"id": "barrow_heart", "name": "The Heart", "at": [3842, 554], "y": 41, "mobs": [{"creature": "rotted_warden", "level": 30, "at": [0, 0], "yaw_deg": 150}, {"creature": "hill_keeper", "level": 30, "at": [2, 8], "yaw_deg": 160}]},
+        {"id": "barrow_ansgar", "name": "Ansgar Hollow-Heart", "at": [3850, 565.5], "y": 41, "mobs": [{"creature": "ansgar_hollow_heart", "level": 32, "at": [0, 0], "yaw_deg": 180}, {"creature": "rotted_warden", "level": 31, "at": [5, -3], "yaw_deg": -150}]}
+      ]
+    },
+    "the_drowning_sink": {
+      "camps": [
+        {"id": "sink_clay", "name": "The Clay Shelf", "at": [1423, 2126], "y": -16, "mobs": [{"creature": "sink_light", "level": 20, "at": [0, 0], "yaw_deg": 40}, {"creature": "peat_ooze", "level": 20, "at": [-3, 3], "yaw_deg": 60}]},
+        {"id": "sink_eels", "name": "The Eel Pot", "at": [1428, 2176], "y": -21, "mobs": [{"creature": "peat_ooze", "level": 21, "at": [0, 0], "yaw_deg": 0}, {"creature": "peat_ooze", "level": 21, "at": [3, 3], "yaw_deg": -40}]},
+        {"id": "sink_floor", "name": "The Sump", "at": [1475, 2149], "y": -30, "mobs": [{"creature": "sink_light", "level": 21, "at": [0, 0], "yaw_deg": 60}, {"creature": "sink_light", "level": 22, "at": [2, -6], "yaw_deg": 30}]},
+        {"id": "sink_sleeper_camp", "name": "The Sleeper", "at": [1479, 2093], "y": -25, "mobs": [{"creature": "sink_light", "level": 22, "at": [0, 0], "yaw_deg": 0}, {"creature": "peat_ooze", "level": 21, "at": [-3, 3], "yaw_deg": 20}]},
+        {"id": "sink_jam", "name": "The Log Jam", "at": [1536, 2120], "y": -32, "mobs": [{"creature": "peat_ooze", "level": 23, "at": [0, 0], "yaw_deg": -120}, {"creature": "peat_ooze", "level": 22, "at": [-4, 2], "yaw_deg": -100}, {"creature": "sink_light", "level": 23, "at": [1, -5], "yaw_deg": -90}]},
+        {"id": "sink_mudmother", "name": "Grendis Mudmother", "at": [1609.5, 2158.1], "y": -39, "mobs": [{"creature": "grendis_mudmother", "level": 24, "at": [0, 0], "yaw_deg": -118}, {"creature": "sink_light", "level": 23, "at": [-0.1, 4.5], "yaw_deg": -118}]}
+      ]
+    },
     "gnollcrag_warrens": {
       "camps": [
         {

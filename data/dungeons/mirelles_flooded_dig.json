@@ -1,0 +1,44 @@
+{
+ "id": "mirelles_flooded_dig",
+ "lining": "flooded_dig",
+ "name": "Mirelle’s Flooded Dig",
+ "place": "scholars_cliff_camp",
+ "seed": 4246,
+ "note": "The Scholars of Mirelle dug down through the cliff to a hall of the Concord that fell over in the Sundering. In its last week the dig broke through to the sea.",
+ "site": {"yard": {"at": [-1700, 64, 1548], "radius_m": 7, "wall_steep": 2.2}, "gorge": {"from": [-1700, 68, 1514], "to": [-1700, 64, 1548], "width_m": [14, 12], "wall_steep": 1.6}},
+ "entrances": [
+  {"tunnel": "plank_ramp", "pin": "mirelles_flooded_dig_plank_ramp", "name": "Mirelle’s Flooded Dig"}
+ ],
+ "wings": [
+  {"name": "The Trenches", "levels": [42, 44], "pieces": ["plank_ramp", "long_trench", "finds_drift", "finds_shed", "column_drift", "column_hall", "breach_drift", "breach", "breach_basin"]},
+  {"name": "The Sea Gate", "levels": [44, 46], "pieces": ["gate_drift", "sea_gate", "gate_basin", "pump_drift"]}
+ ],
+ "pools": [
+  {"id": "gate_flood", "at": [-1648, 1723.5], "level": 42.86, "radius_m": 16},
+  {"id": "breach_flood", "at": [-1746, 1670.5], "level": 41.86, "radius_m": 6}
+ ],
+ "fittings": [
+  {"kind": "mark", "id": "dig_pump_brake", "at": [-1633.6, 44.4, 1712], "name": "Pump brake", "label": "Let off the pump brake", "lever": -90},
+  {"kind": "door", "id": "dig_pump_gate", "at": [-1655, 51, 1642], "name": "Pump gate", "key": "dig_pump_brake", "yaw": 90},
+  {"kind": "cache", "id": "dig_finds_chest", "at": [-1660.5, 51, 1648.5], "name": "Finds, Uncatalogued", "yaw": -135},
+  {"kind": "cache", "id": "dig_paymaster", "at": [-1749.5, 42, 1662], "name": "Paymaster’s Box", "yaw": 45},
+  {"kind": "cache", "id": "dig_gate_offering", "at": [-1659.3, 43, 1731.4], "name": "Sea-Gate Reliquary", "yaw": 150},
+  {"kind": "mark", "id": "dig_day_book", "at": [-1671, 51, 1647], "name": "Day book · Day 211: diggers have asked for nothing again. Day 212: water. Day 213: told them to stop. Day 214: told them to stop.", "label": "Read the day book"}
+ ],
+ "build": {"room": {"plan": "box", "roof": "flat"}, "way": {"section": "trapeze"}, "rock": {"kind": "earth", "jut": 0.35}},
+ "pieces": [
+  {"id": "long_trench", "kind": "chamber", "at": [-1700, 53, 1622], "size": [7, 14, 20], "pillars": [], "form": {"plan": "box", "roof": "sky"}},
+  {"id": "finds_shed", "kind": "chamber", "at": [-1666, 51, 1642], "size": [8.5, 7, 8.5], "pillars": [], "form": {"plan": "box", "roof": "flat"}},
+  {"id": "column_hall", "kind": "chamber", "at": [-1700, 44, 1690], "size": [15, 10.5, 16], "pillars": [], "form": {"plan": "box", "roof": "barrel"}},
+  {"id": "breach", "kind": "chamber", "at": [-1744, 42, 1668], "size": [9, 9, 9], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
+  {"id": "sea_gate", "kind": "chamber", "at": [-1648, 43, 1718], "size": [16, 14, 17], "pillars": [], "form": {"plan": "box", "roof": "barrel"}},
+  {"id": "gate_basin", "kind": "chamber", "at": [-1648, 42.4, 1723.5], "size": [10.5, 8, 11], "pillars": [], "form": {"plan": "box", "roof": "flat"}},
+  {"id": "breach_basin", "kind": "chamber", "at": [-1746, 41.4, 1670.5], "size": [5, 6, 5], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
+  {"id": "plank_ramp", "kind": "tunnel", "points": [[-1700, 64, 1551], [-1700, 64, 1557], [-1700, 53, 1595], [-1700, 53, 1622]], "width_m": 6.5, "height_m": 6.5, "way": {"section": "trapeze"}, "daylight": true},
+  {"id": "finds_drift", "kind": "tunnel", "points": [[-1700, 53, 1622], [-1691.7, 53, 1626.9], [-1675.8, 51, 1636.2], [-1666, 51, 1642]], "width_m": 5.5, "height_m": 5.5, "way": {"section": "trapeze"}},
+  {"id": "column_drift", "kind": "tunnel", "points": [[-1700, 53, 1622], [-1700.0, 53, 1643.5], [-1700.0, 44, 1672.5], [-1700, 44, 1690]], "width_m": 6.5, "height_m": 6.5, "way": {"section": "trapeze"}},
+  {"id": "breach_drift", "kind": "tunnel", "points": [[-1700, 44, 1690], [-1716.3, 44, 1681.8], [-1733.7, 42, 1673.2], [-1744, 42, 1668]], "width_m": 6, "height_m": 6, "way": {"section": "trapeze"}},
+  {"id": "gate_drift", "kind": "tunnel", "points": [[-1700, 44, 1690], [-1683.7, 44, 1698.8], [-1665.3, 43, 1708.7], [-1648, 43, 1718]], "width_m": 6.5, "height_m": 6.5, "way": {"section": "trapeze"}},
+  {"id": "pump_drift", "kind": "tunnel", "points": [[-1648, 43, 1718], [-1648, 43, 1698], [-1641, 45, 1686], [-1639, 50.5, 1662], [-1645, 51, 1645], [-1654, 51, 1642], [-1666, 51, 1642]], "width_m": 5, "height_m": 5.5, "way": {"section": "trapeze"}}
+ ]
+}

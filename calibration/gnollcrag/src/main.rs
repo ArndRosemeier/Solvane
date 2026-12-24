@@ -14,7 +14,8 @@
 //! `GNOLL_LANTERN=1` carries the player's lantern at the camera (`=<metres>`: a
 //! bright work light reaching that far). `GNOLL_LAND=0` leaves the rock away: a
 //! quick look at the stonework and the lamps alone. `GNOLL_MOBS=<camp>,...` puts
-//! the creatures of these camps in their rooms (`dwellers.rs`).
+//! the creatures of these camps in their rooms (`dwellers.rs`). The dungeon's wonders
+//! are there as in the game; `GNOLL_WONDERS=0` leaves them out.
 //!
 //! Run: `cargo run --release -p gnollcrag`; shots: see `calibration/README.md`.
 mod dwellers;
@@ -29,6 +30,7 @@ use solvane_game::host::Event;
 use solvane_game::host::{DoorLook, Doorway};
 use solvane_game::land::spawn_land;
 use solvane_game::portals::{PortalLooks, Portals};
+use solvane_game::wonders::{self, Wonders, WondersFile};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -141,6 +143,19 @@ fn main() -> EngineResult<()> {
         .vsync(false)
         .quality(Quality::High);
     let waters = solvane_game::look::LightFile::load(&data.join("looks/light.json")).map_err(bad)?.water;
+    let mut wonder = match setting("GNOLL_WONDERS").as_deref() {
+        Some("0") => None,
+        _ => {
+            let mut file = WondersFile::load(&data).map_err(bad)?;
+            file.places.retain(|p| p.dungeon == id);
+            let props = root().join("../../game/assets/props");
+            let one = [warren.clone()];
+            Some(wonders::prepare_with_props(&file, &one, Some(&props)).map_err(bad)?)
+        }
+    };
+    let mut wonders: Option<Wonders> = None;
+    let mut rotors = vec![];
+    let mut spills = vec![];
     let dwellers = dwellers::Dwellers::load(&data, &warren)?;
     let mut frame_no = 0u64;
     let mut shown_view = String::new();
@@ -175,6 +190,11 @@ fn main() -> EngineResult<()> {
                 )?;
                 world.report("dungeon_lamps", shown.lamps.len());
                 world.report("dungeon_props", shown.props);
+                rotors = shown.rotors;
+                spills = shown.spills;
+                if let Some(made) = wonder.take() {
+                    wonders = Some(Wonders::spawn(world, made, vec![warren.clone()])?);
+                }
                 if let Some(d) = &dwellers {
                     d.spawn(world)?;
                 }
@@ -221,6 +241,15 @@ fn main() -> EngineResult<()> {
             let yaw = flat::yaw_of(d);
             let pitch = d.y.atan2(Vec2::new(d.x, d.z).length()).to_degrees();
             world.look_first_person(eye, yaw, pitch);
+            if let Some(w) = &mut wonders {
+                w.update(world, eye, &[eye - Vec3::Y * 2.], frame.dt)?;
+            }
+            for r in &mut rotors {
+                r.sync(world, eye, frame.time, false)?;
+            }
+            for s in &mut spills {
+                s.sync(world)?;
+            }
             // GNOLL_LANTERN=1: the player's lantern at the camera's hip;
             // GNOLL_LANTERN=<metres>: a bright white work light that far.
             if let Some(v) = setting("GNOLL_LANTERN") {

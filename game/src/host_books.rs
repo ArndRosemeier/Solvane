@@ -17,12 +17,14 @@ pub struct Books {
     pub quests: Arc<QuestBook>,
     places: Vec<QuestPlace>,
     markets: BTreeMap<String, Market>,
+    /// Where the people of the permanent camps stand.
+    camps: Vec<(String, [f32; 3])>,
 }
 
 impl Books {
     /// The books of the world `map` shows: a quest that sends players to a place the map
     /// does not have is an error.
-    pub fn of(map: &WorldMap, quests: Arc<QuestBook>) -> Result<Books, String> {
+    pub fn of(map: &WorldMap, quests: Arc<QuestBook>, ground: impl Fn(f32, f32) -> f32) -> Result<Books, String> {
         // Every town's market: its region's level band, and whether it is a capital.
         let markets = (map.places.iter())
             .filter(|p| p.culture.is_some())
@@ -32,13 +34,14 @@ impl Books {
                 Some((p.id.clone(), Market { levels: r.levels, capital }))
             })
             .collect();
-        Ok(Books { places: quest_places(map, &quests)?, quests, markets })
+        let camps = crate::camps::outposts::everyone(map, &quests, ground)?;
+        Ok(Books { places: quest_places(map, &quests)?, quests, markets, camps })
     }
 
     /// The people alone, for a scene without a map: no vendor has a table there and no
     /// quest place can be reached.
     pub fn people_only(quests: Arc<QuestBook>) -> Books {
-        Books { quests, places: vec![], markets: BTreeMap::new() }
+        Books { quests, places: vec![], markets: BTreeMap::new(), camps: vec![] }
     }
 
     /// The places quests send players to.
@@ -52,5 +55,8 @@ impl Host {
         self.set_quests(books.quests.clone());
         self.set_quest_places(books.places.clone());
         self.set_markets(books.markets.clone());
+        for (id, feet) in &books.camps {
+            self.set_quest_person(id, *feet);
+        }
     }
 }

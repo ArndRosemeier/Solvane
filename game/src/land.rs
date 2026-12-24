@@ -44,6 +44,7 @@ mod old_roads;
 pub mod outcrops;
 mod ledge_slabs;
 pub(crate) mod seabed;
+pub mod strand;
 mod scarps;
 pub(crate) mod tunnel_floor;
 pub mod tunnel_mouths;
@@ -607,7 +608,7 @@ pub fn ground_layers(
             engine::ground_paint::UnderTint {
                 walls: Vec3::from_array(site.tint.walls),
                 floors: Vec3::from_array(site.tint.floors),
-                damp: 1.0, // as damp as the caves
+                damp: site.damp,
             },
             Vec3::from_array(site.min),
             Vec3::from_array(site.max),
@@ -1519,6 +1520,7 @@ fn generate_models(crowns: &mut foliage::CrownMap) -> EngineResult<ModelSets> {
     }
     wet_rock::prepare(&mut out)?;
     seabed::prepare(&mut out)?;
+    strand::prepare(&mut out)?;
     add_hedges(&mut out)?;
     add_rocks(&mut out)?;
     Ok(out)
@@ -3956,8 +3958,7 @@ impl Land {
     fn excavated(&self, x: f32, z: f32) -> bool {
         self.continent
             .as_ref()
-            .and_then(|c| c.dungeon_at(x, z))
-            .is_some_and(|w| surface_cut(w, x, self.height(x, z), z))
+            .is_some_and(|c| c.dungeons_at(x, z).any(|w| surface_cut(w, x, self.height(x, z), z)))
     }
 
     /// Under rock that hangs over the land (a tunnel's roof, an overhang):
@@ -4035,10 +4036,8 @@ impl WorldGenerator for Land {
             Some((rock, rise)) => d.max(rock.solid(p.y - (ground - rise))),
             None => d,
         };
-        match self.continent.as_ref().and_then(|c| c.dungeon_at(p.x, p.z)) {
-            Some(w) => w.carve([p.x, p.y, p.z], d),
-            None => d,
-        }
+        let dungeons = self.continent.iter().flat_map(|c| c.dungeons_at(p.x, p.z));
+        dungeons.fold(d, |d, w| w.carve([p.x, p.y, p.z], d))
     }
 
     fn cliff_face(&self, x: f32, z: f32) -> Option<CliffFace> {
@@ -4311,9 +4310,11 @@ impl WorldGenerator for Land {
             for v in w.iter_mut() {
                 *v *= 1.0 - site;
             }
-            // Where snow lies, the feet have trodden snow, down to the rock.
+            // The region's own earth where it has one, not grey soil in a red
+            // desert. Where snow lies, the feet have trodden snow, down to the rock.
             let snow = self.continent.as_ref().and_then(|c| c.snow_role(c.region_index(x, z))).zip(region_roles);
-            let (dry, wet) = snow.map_or((recipes::EARTH, recipes::MUD), |(role, roles)| (roles[role], roles[recipes::TALUS]));
+            let own = TownSets::of(region_roles);
+            let (dry, wet) = snow.map_or((own.earth, own.mud), |(role, roles)| (roles[role], roles[recipes::TALUS]));
             let mud = if snow.is_some() { mud * 0.3 } else { mud };
             w[dry] += site - mud;
             w[wet] += mud;
@@ -4421,6 +4422,14 @@ impl WorldGenerator for Land {
         if let Some(c) = &self.continent {
             self.populate_open(c, tile)?;
             seabed::stream(self, c, tile)?;
+            strand::stream(self, c, tile, &|x, z| {
+                !(self.building_clear(x, z)
+                    || self.pocket_clear(x, z)
+                    || self.habitat_clear(x, z)
+                    || self.built_paving(x, z) > 0.
+                    || self.under_deck(x, z)
+                    || self.monuments.iter().any(|m| solvane_base::flat::dist(m.middle, [x, z]) < 8.))
+            });
             outcrops::stream(c, tile, &self.roles, &self.rock_layers, |x, z| {
                 self.building_clear(x, z)
                     || self.pocket_clear(x, z)

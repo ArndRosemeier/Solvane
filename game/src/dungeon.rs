@@ -25,6 +25,7 @@ pub(crate) use fires::material as burning;
 pub(crate) use landmarks::briar::moving as beating_briar;
 pub(crate) use landmarks::conclave::moving as drowned_conclave;
 pub(crate) use landmarks::fang::material as reverse_current;
+pub mod spill;
 pub mod tide;
 pub mod underways;
 mod weather;
@@ -107,8 +108,12 @@ pub struct DungeonLooks {
 impl DungeonLooks {
     /// Castings to make for it, named one by one or built by its style.
     fn has_set_pieces(&self) -> bool {
-        use landmarks::EntranceStyle::{Quarry, Undercroft};
-        !self.landmarks.is_empty() || matches!(self.entrance_style, Quarry | Undercroft)
+        use landmarks::EntranceStyle::{
+            AshWell, Barrow, FerrySlip, GriffinShelf, Mill, MudSlide, Quarry, Ravine, RoostCliff, Undercroft,
+        };
+        let own = matches!(self.entrance_style, AshWell | Barrow | Mill | Quarry | Undercroft);
+        let wild = matches!(self.entrance_style, RoostCliff | Ravine | GriffinShelf | FerrySlip | MudSlide);
+        own || wild || !self.landmarks.is_empty()
     }
 }
 
@@ -473,7 +478,7 @@ pub fn gate_ends(warren: &Warren) -> Vec<(DoorEnd, DoorEnd, [f32; 2])> {
 /// when that lies near it. An error when neither is there.
 pub fn camp_floor(continent: &Continent, x: f32, z: f32, y: f32) -> Result<f32, String> {
     continent
-        .dungeon_at(x, z)
+        .dungeon_near([x, y + 1.0, z])
         .and_then(|w| w.floor_below([x, y + 2.0, z], 8.0))
         .or_else(|| Some(continent.height(x, z)).filter(|g| (g - y).abs() < 4.0))
         .ok_or_else(|| format!("no floor near ({x:.1}, {y:.1}, {z:.1})"))
@@ -483,7 +488,7 @@ pub fn camp_floor(continent: &Continent, x: f32, z: f32, y: f32) -> Result<f32, 
 /// floor when it stands in one, else the land when that lies at its feet,
 /// else where it stood (a ledge the walk left the floor of).
 pub fn ground_under(continent: &Continent, x: f32, z: f32, y: f32) -> f32 {
-    let Some(w) = continent.dungeon_at(x, z) else {
+    let Some(w) = continent.dungeon_near([x, y + 1.0, z]) else {
         return continent.height(x, z);
     };
     if let Some(floor) = w.floor_below([x, y + 1.5, z], 5.0) {
@@ -511,7 +516,8 @@ pub fn body_y(continent: &Continent, x: f32, z: f32, y: f32, tall: f32) -> f32 {
 const COLD_FIRE: [u8; 3] = [96, 176, 255];
 
 /// The dust a shaft of daylight shows: a dungeon's only spotlights are the
-/// holes in its roofs.
+/// holes in its roofs. A deep shaft holds no more of it than a room does, or
+/// its far wall would be lost in it.
 fn dust_in(lamp: &Lamp) -> Option<LocalFog> {
     let LampShape::Spot { direction, angle_deg, .. } = lamp.shape else {
         return None;
@@ -519,13 +525,14 @@ fn dust_in(lamp: &Lamp) -> Option<LocalFog> {
     let tall = lamp.range * 0.7;
     let wide = (angle_deg * 0.5).to_radians().tan() * tall * 2. + 2.;
     let middle = lamp.position + direction.normalize_or(Vec3::NEG_Y) * tall * 0.5;
-    Some(LocalFog::haze(middle, Vec3::new(wide, tall, wide)).edge(1.6).density(0.026).patchiness(0.4))
+    Some(LocalFog::haze(middle, Vec3::new(wide, tall, wide)).edge(1.6).density(0.026 * (24. / tall).min(1.)).patchiness(0.4))
 }
 
 /// What a dungeon put into Engine.
 pub struct DungeonShown {
     pub ladders: Vec<ladder::Ladder>,
     pub rotors: Vec<tide::Rotor>,
+    pub spills: Vec<spill::Spill>,
     pub reveal: Option<underways::Reveal>,
     pub grille: Option<underways::sluice::Grille>,
     pub lamps: Vec<LampId>,
@@ -585,6 +592,7 @@ pub struct DressingBatch {
     /// Registered once for all caves: Engine holds a few dozen materials,
     /// not one for every dungeon of the world.
     materials: BTreeMap<&'static str, CustomMaterialId>,
+    falls: Option<std::sync::Arc<engine_waterfalls::WaterfallMaterial>>,
 }
 
 /// The material kept under `name`, registered the first time a cave needs it.
@@ -607,6 +615,7 @@ struct PreparedCave {
     /// Surfaces with a moving material of their own.
     live: Vec<landmarks::Live>,
     rotors: Vec<tide::Wheel>,
+    spills: Vec<spill::Prepared>,
     reveal: Option<underways::Prepared>,
     grille: Option<underways::sluice::Prepared>,
     id: String,
@@ -795,12 +804,12 @@ fn light_beds(
     }
 }
 
-/// The blue fires: no coals, no smoke, no sound.
-fn light_cold(beds: &[landmarks::Bed], blazes: &mut Vec<Blaze>, lamps: &mut Vec<Lamp>) {
-    let blue = FireLight { color: COLD_FIRE, strength: 1.7, reach_m: 7.5 };
-    for &(at, r) in beds {
-        blazes.push(Blaze::over_coals(at, r, &blue));
-        lamps.push(blue.lamp(at + Vec3::Y * 0.35, 0.2, 1.));
+/// Fires of a colour of their own: no coals, no smoke, no sound.
+fn light_cold(beds: &[(landmarks::Bed, [u8; 3])], blazes: &mut Vec<Blaze>, lamps: &mut Vec<Lamp>) {
+    for &((at, r), color) in beds {
+        let light = FireLight { color, strength: 1.7, reach_m: 7.5 };
+        blazes.push(Blaze::over_coals(at, r, &light));
+        lamps.push(light.lamp(at + Vec3::Y * 0.35, 0.2, 1.));
     }
 }
 
@@ -978,10 +987,12 @@ impl DressingBatch {
         stand_turned(dress, stands_turned, &mut stands, &mut solids);
         if looks.has_set_pieces() || !warren.file().crossings.is_empty() {
             let cold = landmarks::prepare(warren, looks, land, &mut glows, &mut lamps, &mut solids)?;
-            light_cold(&cold, &mut blazes, &mut lamps);
+            let blue: Vec<_> = cold.iter().map(|&bed| (bed, COLD_FIRE)).collect();
+            light_cold(&blue, &mut blazes, &mut lamps);
         }
-        let landmarks::Art { mut rotors, live, beds } =
+        let landmarks::Art { mut rotors, live, falls, beds, pale } =
             landmarks::built(looks.entrance_style, warren, land, &mut glows, &mut lamps, &mut solids)?;
+        light_cold(&pale, &mut blazes, &mut lamps);
         light_beds(&beds, &lights.brazier, &mut blazes, &mut coals[0], &mut fires);
         if let Some(mill) = &looks.tide_mill {
             rotors.extend(mill.prepare(warren, &mut surfaces, &mut lamps, &mut solids)?);
@@ -996,13 +1007,15 @@ impl DressingBatch {
         let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, rock, models)?;
         let flames = fire_meshes(lights, &mut glows, &blazes, coals)?;
         prepare_bridges(warren, &mut surfaces, &mut solids)?;
-        let waters = pool_waters(warren)?;
+        let mut waters = pool_waters(warren)?;
+        spill::foam(&falls, &mut waters)?;
         self.pending.push_back(PreparedCave {
             ladders: warren.town_entries().iter()
                 .map(|entry| ladder::prepare(warren, entry, &mut surfaces, &mut lamps))
                 .collect::<EngineResult<_>>()?,
             live,
             rotors,
+            spills: falls.into_iter().map(spill::Prepared::new).collect::<EngineResult<_>>()?,
             reveal,
             grille: underways::sluice::Prepared::prepare(warren)?,
             id: warren.id().to_owned(),
@@ -1042,6 +1055,7 @@ impl DressingBatch {
         let mut shown = DungeonShown {
             ladders: vec![],
             rotors: vec![],
+            spills: vec![],
             reveal: None,
             grille: None,
             lamps: vec![],
@@ -1054,6 +1068,7 @@ impl DressingBatch {
             ladders,
             live,
             rotors,
+            spills,
             reveal,
             grille,
             id: _,
@@ -1081,7 +1096,12 @@ impl DressingBatch {
             shown.grille = Some(gate.spawn(world, &mut shown.entities)?);
         }
         if let Some(view) = reveal {
-            shown.reveal = Some(view.spawn(world, &mut shown.entities)?);
+            let water = hoist::water_for(&mut self.falls, world)?.clone();
+            shown.reveal = Some(view.spawn(world, &mut shown.entities, water)?);
+        }
+        for fall in spills {
+            let water = hoist::water_for(&mut self.falls, world)?.clone();
+            shown.spills.push(fall.spawn(water));
         }
         for wheel in rotors {
             let rotor = wheel.spawn(world)?;
@@ -1620,7 +1640,10 @@ mod tests {
     /// Check the timber rules even in dungeons whose current look omits frames.
     fn frames_stand_in_carved_air(w: Warren) {
         let frames = w.frame_spots();
-        assert!(frames.len() >= 8, "{}: {} frames", w.id(), frames.len());
+        // A place with a way of building of its own (a cleft that widens at
+        // its foot) may have no wall a post could stand against.
+        let few = if w.file().build == Default::default() { 8 } else { 0 };
+        assert!(frames.len() >= few, "{}: {} frames", w.id(), frames.len());
         for f in frames {
             assert!(
                 w.open([f.at[0], f.at[1] + 1.0, f.at[2]]) > 0.0,
@@ -1631,7 +1654,13 @@ mod tests {
 
     #[test]
     fn tunnel_frames_stand_in_carved_air() {
-        each_warren_of(|id| id != underways::ID, frames_stand_in_carved_air);
+        each_warren_of(|id| id < "n", frames_stand_in_carved_air);
+    }
+
+    /// (The second half of the alphabet: all at once take over 100 ms.)
+    #[test]
+    fn tunnel_frames_of_the_other_dungeons_stand_in_carved_air() {
+        each_warren_of(|id| id >= "n" && id != underways::ID, frames_stand_in_carved_air);
     }
 
     /// (As many tunnels as five other dungeons: a test of its own.)

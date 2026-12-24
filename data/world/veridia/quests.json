@@ -1054,8 +1054,8 @@
       "town": "wayfarers_rest",
       "post": "market",
       "faction": "order_of_the_dawnwarden",
-      "hail": "I led six riders to Duskhollow, {name}. All six came home on foot. Ask me about the [horses] before you take the fen road. And if you hear a [dinner bell], keep walking. East is the [sluice]. West, the road the empty [coach] takes.",
-      "topics": {
+      "hail": "I led six riders to Duskhollow, {name}. All six came home on foot. Ask me about the [horses] before you take the fen road. And if you hear a [dinner bell], keep walking. East is the [sluice]. West, the road the empty [coach] takes. North, by the river, there’s a [bell] nobody rings.",
+      "topics": {"bell": {"say": "There’s an old slip at the Mist Ferry, going down under the bank. On still nights you hear a bell, once an hour. The ferry stopped in 418, {name}. The passengers were never told. Somebody ought to read them the [rates].", "offer": "the_two_oclock_crossing", "after": "It rang on the hour last night and then it didn’t. I sat up for it. Silly, to miss a thing like that."}, "rates": {"say": "A penny on foot, three for a horse, and the dead go free. The ferryman wrote that himself, and then he went and tested it. If his people have moved along, see to [him].", "offer": "the_dead_go_free"}, "him": {"say": "He rowed the river for thirty years, and he was good at it. Whatever is standing on that landing now still thinks it’s two o’clock."}, 
         "horses": {
           "say": "We tied them by the stables. When we came back the reins were cut clean through and there were claw marks in the cobbles. I saw a stone wing fold against the east wall. Will you go after the gargoyle?",
           "offer": "six_empty_saddles",
@@ -1121,8 +1121,8 @@
       "body": "m",
       "town": "millwrights_crossing",
       "post": "well",
-      "hail": "Eh? Oh, a traveller. Mind the water, it's cold and it's honest. I've lived at the Crossing sixty years and I still don't trust the [downs] after dark. And there's the [letter], if you're going west. Hear the [bosun] when the mill stops?",
-      "topics": {
+      "hail": "Eh? Oh, a traveller. Mind the water, it's cold and it's honest. I've lived at the Crossing sixty years and I still don't trust the [downs] after dark. And there's the [letter], if you're going west. Hear the [bosun] when the mill stops? Know anybody who likes [eggs]?",
+      "topics": {"eggs": {"say": "My brother was an egg-gatherer. Went down the chalk on a rope, forty years, with a basket and one rule. The rule’s cut in the wall. Somebody has been forgetting it, and now the [harpies] have the stair.", "offer": "one_in_every_nest", "after": "One in every nest. He’d say it over breakfast, looking at me."}, "harpies": {"say": "There’s a big one. Mother Skerry. Took a lugger to bits in the winter of 601, for the brass, and the crew walked home. I’ll say this for her, she let them walk.", "offer": "she_counts", "after": "Eleven buttons. That’s the whole crew of the *Fair Wind*, {name}. She kept count of the ones she let go."}, 
         "downs": {
           "say": "Pretty by day. Barley gold to the sea. But the old Silver Concord left its bones up there: the [aqueduct], all broken arches and wisps, and the [beacon] on the hill that nobody lights. Walk up and look at both before you go chasing gnolls, and tell me if the wisps are still dancing. My eyes aren't what they were.",
           "offer": "eyes_on_the_downs",
@@ -1147,6 +1147,50 @@
       }
     },
     {
+      "id": "ilse_quill",
+      "name": "Ilse Quill",
+      "title": "Head of Camp",
+      "people": "human",
+      "body": "f",
+      "town": "scholars_cliff_camp",
+      "post": "camp:instrument",
+      "hail": "Mind the brass, {name}, it has just settled. I’m the youngest volunteer, so I’m in charge. That is the rule, and nobody will say who made it. We watch a [second sky] from here. We have found out who hung it there, with an [astrolabe].",
+      "topics": {
+        "second sky": {
+          "say": "The last survivor of the Silver Sovereign says they steered by two skies. The one in the water had different stars. I need a sounding over the wreck and another at the old Conclave vault. Stay on the surface. Whatever shattered the Conclave is still down there.",
+          "offer": "under_a_second_sky",
+          "after": "The same stars at both soundings. That puts the whole channel inside the tear. Ysolde has turned the ships back."
+        },
+        "astrolabe": {
+          "say": "The Admiralty’s cutter came back with its log written backwards. The arch-librarian is copying our charts into her glass and the Titan gives her light to work by. Break their hold and silence the magister who turns the stars.",
+          "offer": "the_errant_star",
+          "after": "I set a bowl of water on the plinth. One moon in the bowl, one in the sky. The cook cried into the soup."
+        }
+      }
+    },
+    {
+      "id": "bram_ledger",
+      "name": "Bram Ledger",
+      "title": "Quartermaster",
+      "people": "human",
+      "body": "m",
+      "town": "scholars_cliff_camp",
+      "post": "camp:stores",
+      "hail": "Lanterns, torches, bags. Everything else on the cart is already promised to somebody with a theory.",
+      "trade": "provisioner"
+    },
+    {
+      "id": "odile_marrow",
+      "name": "Odile Marrow",
+      "title": "Grave-Keeper",
+      "people": "human",
+      "body": "f",
+      "town": "scholars_cliff_camp",
+      "post": "camp:fire",
+      "hail": "The tide takes the stones down there. I bring them back up. Sit by the fire while I look.",
+      "serves": "grave_keeper"
+    },
+    {
       "id": "ysolde_varre",
       "name": "Ysolde Varre",
       "title": "Harbour-Warden of the Land Gate",
@@ -1155,7 +1199,7 @@
       "town": "valenport",
       "post": "gate",
       "faction": "valenport_admiralty",
-      "hail": "Welcome to Valenport, {name}. The Admiralty keeps the sea and I keep the gate. [Maren] keeps the road beyond it. If you've business in the [harbour] wards, I'm the one to ask. Mind the [lighthouse] at dusk, it's a sight. Have you come about [customs], the [crew], a [seal] or the [verdict]? I also need a steady hand for the [shoals]. Still seeing two skies? I’ve traced the second to an [astrolabe]. There’s a [twelfth cask] I’ve never seen.",
+      "hail": "Welcome to Valenport, {name}. The Admiralty keeps the sea and I keep the gate. [Maren] keeps the road beyond it. If you've business in the [harbour] wards, I'm the one to ask. Mind the [lighthouse] at dusk, it's a sight. Have you come about [customs], the [crew], a [seal] or the [verdict]? Seen two skies over the southern [shoals]? You aren’t the first. There’s a [twelfth cask] I’ve never seen.",
       "topics": {"twelfth cask": {"say": "The old harbour lies under the new one, and somebody has mended its gate. The guard won’t go below the cisterns. I can’t order them to. I tried.", "offer": "the_twelfth_cask", "after": "The water gate is mine now. I have the only key. I believe Mags had the only other one."}, 
         "lighthouse": {
           "say": "The Lighthouse of Solarius, south-west of our market, where the sea-wall ends. The keepers sent no word this morning and the lamp was late last night. I can't leave the gate. Walk out and see that all is well, would you?",
@@ -1183,14 +1227,7 @@
           "say": "Ask Nellis Stern about that in the market when you reach level 4."
         },
         "shoals": {
-          "say": "The last survivor of the Silver Sovereign says they steered by two skies. The one in the water had different stars. I need a sounding over the wreck and another at the old Conclave vault. Stay on the surface. Whatever shattered the Conclave is still down there.",
-          "offer": "under_a_second_sky",
-          "after": "The same stars at both soundings. That puts the whole channel inside the tear. I’ll send a cutter to turn the ships back."
-        },
-        "astrolabe": {
-          "say": "The cutter came back with its log written backwards. The arch-librarian is copying our charts into her glass and the Titan gives her light to work by. Break their hold and silence the magister who turns the stars.",
-          "offer": "the_errant_star",
-          "after": "I set a bowl of water on the gatehouse roof. One moon in the bowl, one in the sky. We can sail tonight."
+          "say": "Ships steer by the wrong stars down there. I write it all down and send it to the Scholars of Mirelle. They camp on the cliffs where the coast road ends, an hour south. Ask for Ilse Quill. They pay, and they feed people."
         }
       }
     },
@@ -1203,8 +1240,8 @@
       "town": "oakhaven",
       "post": "gate",
       "faction": "pineward_rangers",
-      "hail": "Welcome to Oakhaven, {name}. New here? Bryn needs a hand with the [supper roll]. Need a pack? Take the stairs to Rowan's green cottage by the bridge. My Rangers are watching for [gnolls] along the march. If you're back from the [Gnollcrag], tell me what you heard. On duty? [Lanterns], [silence], [echo] or the [password]?",
-      "topics": {
+      "hail": "Welcome to Oakhaven, {name}. New here? Bryn needs a hand with the [supper roll]. Need a pack? Take the stairs to Rowan's green cottage by the bridge. My Rangers are watching for [gnolls] along the march. If you're back from the [Gnollcrag], tell me what you heard. On duty? [Lanterns], [silence], [echo] or the [password]? If you can climb, ask me about the [Shelf]. If you can’t, there’s always the [Dowager].",
+      "topics": {"dowager": {"say": "You’ll have heard of Widow Nettlecoil. This is her mother-in-law. She has the far end of the ravine, and she’s had two of my deer, a tinker and the tinker’s cart. The way to her is strung shut from the cellar where she keeps the eggs.", "offer": "family_recipe", "after": "The tinker’s cart came back, wrapped. My lads have been a week finding the end of it."}, "shelf": {"say": "There’s a ledge on the sea cliff north-west of here where every griffin in the March learned to fly. We keep a hide up there and a list of names. Lately the list has been getting shorter. Somebody is selling [feathers].", "offer": "dropped_four_times", "after": "Biscuit’s been seen over the Riverlands. Fat, I’m told, and very pleased with herself."}, "feathers": {"say": "A climber called Corin Halfrope. He’s let down a ladder to the crown, where the old hen nests. She’s called Not Again. I named her. I carried her up the first three times.", "offer": "the_other_half_of_the_rope", "after": "She let you walk out? She bit me on the fourth."}, 
         "supper roll": {
           "say": "Follow the road inside the palisade to the market. Look for Bryn Pine, the cook in the gold cloak. Ask him about the supper roll."
         },
@@ -1497,8 +1534,8 @@
       "body": "m",
       "town": "oakhaven",
       "post": "market",
-      "hail": "Two calls mean our scouts are home for supper. A third means trouble. Here for the [supper roll], {name}? Or has Aldric sent you about the [kennel]?",
-      "topics": {
+      "hail": "Two calls mean our scouts are home for supper. A third means trouble. Here for the [supper roll], {name}? Or has Aldric sent you about the [kennel]? I’m out of [honey], too.",
+      "topics": {"honey": {"say": "Not for us. For the bear. Every ranger who passes Split-Tooth leaves him a crock, and he leaves every ranger alone. Only he’s taken to coming out and asking for [seconds].", "offer": "honey_season", "after": "I’ve sent a crock up all the same. There’ll be another bear. There’s always another bear."}, "seconds": {"say": "It’s the spiders. They’ve hung silk over his front door and nothing gets in to him but what they’ve finished with. Ask Aldric about the Dowager when you have the stomach."}, 
         "supper roll": {
           "say": "Aldric Thorne keeps the gate. Ask him how many bowls to lay out for the scouts and come back here. Stay inside the palisade. I'd sooner scrub a pot twice than lose another runner.",
           "offer": "one_bowl_short",
@@ -1766,7 +1803,7 @@
       "post": "stall:2",
       "faction": "valenport_yeomanry",
       "trade": "provisioner",
-      "hail": "Torches, lamps, a sound bag or two. Whatever the road between here and Valenport is short of, I carry. Prices fair, {name}, the Yeomanry sees to that."
+      "hail": "Torches, lamps, a sound bag or two. Whatever the road between here and Valenport is short of, I carry. Prices fair, {name}, the Yeomanry sees to that. I’m short of [boots], mind.", "topics": {"boots": {"say": "Left ones. I’ve an angler who buys one left boot from me every market day, and he’s only the one right foot. No, that’s wrong. He’s only the one left. He fishes at Crocodile Bend, where the bank fell in, and he keeps a [tally].", "offer": "ten_boots", "after": "He was in this morning for a pair. A pair! I hardly knew what to charge."}, "tally": {"say": "He says there’s an old one down there. Older than Gnarljaw, and Gnarljaw’s her [boy]. I thought it was a fishing story. Then I saw the boots.", "offer": "his_mother"}, "boy": {"say": "Gnarljaw lies about on the bank and everyone knows to mind him. It’s a manners thing, I suppose. She taught him to wait."}}
     },
     {
       "id": "edda_kettle",
@@ -1992,7 +2029,7 @@
       "post": "inn",
       "faction": "brambleford_shire_wardens",
       "serves": "innkeeper",
-      "hail": "Sit, sit, {name}! Second breakfast is any time you like here. There's a round door upstairs with a soft bed behind it, and I'll keep your name on the hook by the hearth if you want to wake here."
+      "hail": "Sit, sit, {name}! Second breakfast is any time you like here. There's a round door upstairs with a soft bed behind it, and I'll keep your name on the hook by the hearth if you want to wake here. You wouldn’t happen to be going past the old [mill]?", "topics": {"mill": {"say": "Not the Great Mill, love, that one’s a town hall with flour in it. The old one, west of us, that burned. We never took the grain out of the loft. Now somebody has, and they’re bagging it [wrong].", "offer": "fourteen_sacks", "after": "I’ve had it sieved four times. There was a boot in it."}, "wrong": {"say": "Open at the bottom. You can follow them home. If you do, mind the pool where the race comes out. There’s something in it that ate the wheel off a cart.", "offer": "the_other_millstone", "after": "I’ve hung the clasp over the bar. People ask what it came off. I tell them, and they order another."}}
     },
     {
       "id": "elder_bramwell_hollis",
@@ -2004,7 +2041,7 @@
       "post": "temple",
       "faction": "brambleford_shire_wardens",
       "serves": "grave_keeper",
-      "hail": "Dear me, {name}, you've the look of someone who left a bit of themselves in a ditch. A small tithe and I'll call it home."
+      "hail": "Dear me, {name}, you've the look of someone who left a bit of themselves in a ditch. A small tithe and I'll call it home. And if you’re walking west, there’s a [hill] I’ve been meaning to apologise to.", "topics": {"hill": {"say": "Barrow-Hill. The river people raised it, three thousand years back, and asked us first. We always left a bowl of porridge at the kerb and never asked. Then somebody dug a hole in the side, and now the [bowls] come back empty and washed.", "offer": "the_pot_is_a_list"}, "bowls": {"say": "There’s a chief in the last house, sitting up. She was buried with everything she owned and a servant to count it. I don’t believe she is wicked, {name}. I think she has been asked for something and can’t find it.", "offer": "the_serving_ring", "after": "I took a bowl up myself. It’s still there this morning, with the porridge in it. I’ve never been so pleased to be refused."}}
     },
     {
       "id": "dora_thistledown",
@@ -2067,7 +2104,7 @@
       "post": "inn",
       "faction": "iron_tusk_clans",
       "serves": "innkeeper",
-      "hail": "Eat, {name}. Roast, black bread, ale that bites back. A fur by the fire is yours for a coin, and if you want to wake under this roof when you've been cut down, scratch your mark on the post."
+      "hail": "Eat, {name}. Roast, black bread, ale that bites back. A fur by the fire is yours for a coin, and if you want to wake under this roof when you've been cut down, scratch your mark on the post. There’s something wrong with the [ale].", "topics": {"ale": {"say": "It comes up grey. The city drinks from the new shafts now, but the Smoke Hall always brewed from the first well. My mother did. Hers did. Lately there are [scorpions] on the stair and ash in the bucket.", "offer": "grey_ale"}, "scorpions": {"say": "They come in off the steppe where it’s warm and dark. There’s an old one at the bottom. The carriers call it Dry-Tail. It went pale down there.", "offer": "old_dry_tail_goes", "after": "First clean barrel is yours, {name}. It still bites back. That’s the hops."}}
     },
     {
       "id": "bone_mother_shazra",
@@ -2079,7 +2116,7 @@
       "post": "temple",
       "faction": "iron_tusk_clans",
       "serves": "grave_keeper",
-      "hail": "The dead talk to me, {name}. Yours is still shouting from where you dropped. A tithe, and I'll tell it to come home."
+      "hail": "The dead talk to me, {name}. Yours is still shouting from where you dropped. A tithe, and I'll tell it to come home. I have one more, and he is not dead yet. Ask me about the [oath].", "topics": {"oath": {"say": "Swear by the Ash-Well and you swear by the water that kept your grandparents alive. The arena law has a clause for those who break it. One line. It says where they go.", "offer": "sworn_twice", "after": "I put his name on the cairn with the others. Once. He would have wanted it twice."}}
     },
     {
       "id": "vorg_tallybone",
@@ -2208,11 +2245,11 @@
           "history": "valenport"
         },
         "brambleford": {
-          "say": "Follow the river to the mills, then look uphill for the burrows. I'd counted six homes. The miller counted eleven. Look for the terracotta chimneys. Two families can share a door, but seldom a kitchen. Ask me about [Cider-Press Commons] or [Briar-Hollow] too. In the hills to the west the Wardens watch the [Hollow Sun]. [The Low Roads], [Heartland]",
+          "say": "Follow the river to the mills, then look uphill for the burrows. I'd counted six homes. The miller counted eleven. Look for the terracotta chimneys. Two families can share a door, but seldom a kitchen. Ask me about [Cider-Press Commons] or [Briar-Hollow] too. Older things lie west along the same road, the [Mill-Race] and [Barrow-Hill]. In the hills to the west the Wardens watch the [Hollow Sun]. [The Low Roads], [Heartland]",
           "history": "brambleford"
         },
         "oakhaven": {
-          "say": "The shrine inside the gates is Aurelia’s. The rangers keep watch over the road east. The painter sent a leaf pressed in the bill for this one. Our clerk filed it under timber imports. It's still there if the moths have spared it. North of the town lie [Gnollcrag] and [Split-Tooth Ravine]. [The Low Roads], [Heartland]",
+          "say": "The shrine inside the gates is Aurelia’s. The rangers keep watch over the road east. The painter sent a leaf pressed in the bill for this one. Our clerk filed it under timber imports. It's still there if the moths have spared it. North of the town lie [Gnollcrag] and [Split-Tooth Ravine]. The [Griffin Shelf] is north-west, and up. [The Low Roads], [Heartland]",
           "history": "oakhaven"
         },
         "thornwall": {
@@ -2236,7 +2273,7 @@
           "history": "ashen_isles"
         },
         "grom-vash": {
-          "say": "On the Bloodsteppe you can hear news from the citadel before you see its walls. Ever tried counting the drums? Listen from the east and the crags answer each strike. My first inventory was twice as long as it should have been. The city drinks from the [Ash-Well Cisterns]. [Fire and Ice], [The Bloodsteppe]",
+          "say": "On the Bloodsteppe you can hear news from the citadel before you see its walls. Ever tried counting the drums? Listen from the east and the crags answer each strike. My first inventory was twice as long as it should have been. The city drinks from the [Ash-Well Cisterns]. Keep off [Redstinger's Hollows]. [Fire and Ice], [The Bloodsteppe]",
           "history": "grom_vash"
         },
         "kraghold": {
@@ -2301,7 +2338,7 @@
           "history": "way_spires"
         },
         "the star-circles": {
-          "say": "The druids' answer to the spires: rings of stone and silver-oak that open only for druids. Veridia has two, in the Whispering Meadow and at the edge of the Blight. [The Ages]",
+          "say": "The druids' answer to the spires: rings of stone and silver-oak that open only for druids. Veridia has two, in the Whispering Meadow and at the edge of the Blight. The second stands on an old barrow where the rot came up; go down at 28 or stronger. [The Ages]",
           "history": "star_circles"
         },
         "the ashen blight": {
@@ -2313,7 +2350,7 @@
           "history": "lighthouse_of_solarius"
         },
         "suncoast downs": {
-          "say": "Valenport's bread-basket, east of the city. Safe by day. After dark keep clear of the barrows and the cliff edge. [Millwright's Crossing], [Broken Aqueduct], [Beacon Hill], [Old Mariner's Barrow]. [Heartland]",
+          "say": "Valenport's bread-basket, east of the city. Safe by day. After dark keep clear of the barrows and the cliff edge. [Millwright's Crossing], [Broken Aqueduct], [Beacon Hill], [Old Mariner's Barrow], [Sea-Cliff Roosts]. [Heartland]",
           "history": "suncoast_downs"
         },
         "millwright's crossing": {
@@ -2349,7 +2386,7 @@
           "history": "amber_riverlands"
         },
         "wayfarer's rest": {
-          "say": "The Guild's inn where the Causeway climbs out of the valley. Bind there; you'll wake to breakfast. A Valen King died of eels there in 214 BS. They still serve the pie. [The Amber Riverlands]",
+          "say": "The Guild's inn where the Causeway climbs out of the valley. Bind there; you'll wake to breakfast. A Valen King died of eels there in 214 BS. They still serve the pie. Upriver lie the [Mist Ferry Cellars] and the [Crocodile Bend Sinkhole]; neither serves pie. [The Amber Riverlands]",
           "history": "wayfarers_rest"
         },
         "three-arches": {
@@ -2365,15 +2402,19 @@
           "history": "griffin_crags"
         },
         "ash-well cisterns": {
-          "say": "Vash Iron-Tusk's first well, cut out into vaults by Concord masons. Swear by the Ash-Well and you'd better mean it. [Grom-Vash]",
+          "say": "Vash Iron-Tusk's first well, cut out into vaults by Concord masons. The city drinks from newer shafts now. The first well went dry at the bottom, and it has tenants. Swear by the Ash-Well and you'd better mean it. [Grom-Vash]",
           "history": "ash_well_cisterns"
+        },
+        "redstinger's hollows": {
+          "say": "A scorpion warren under Red-Scrub Flats. A caravan fell in, eleven years ago, and the sand is still running down after it. Go at 7 or stronger, 10 for the mother of them all, and ride round any ring of scrub on the way. [Grom-Vash]",
+          "history": "redstingers_hollows"
         },
         "the bloodsteppe": {
           "say": "Red earth between the Valen and the Crags. Iron-Tusk riders, Blood-Fang exiles, basilisks and dust-devils. Water only where the caravans show you. [Nomad Caravan Oasis], [Pillar of Korrath], [Ur-Korrath], [Bone-Cairn Ridge], [Grom-Vash]. [Heartland]",
           "history": "bloodsteppe"
         },
         "nomad caravan oasis": {
-          "say": "The caravans' spring. Nobody fights at the water, nobody drinks before the beasts, and the seventh cup is for whoever is still riding. Lions at dusk. [The Bloodsteppe]",
+          "say": "The caravans' spring. Nobody fights at the water, nobody drinks before the beasts, and the seventh cup is for whoever is still riding. Lions at dusk. The spring itself is in a cave under the mesa, and Blood-Fang are selling it by the cup: go at 17 or stronger. [The Bloodsteppe]",
           "history": "nomad_caravan_oasis"
         },
         "pillar of korrath": {
@@ -2397,19 +2438,23 @@
           "history": "hanging_tree"
         },
         "vane's crossing": {
-          "say": "The barony's village, under the water since Year 0. Lanterns still move from house to house down there. The eel-men won't fish it. Nor should you. [Duskhollow Fen]",
+          "say": "The barony's village, under the water since Year 0. Lanterns still move from house to house down there, and there is a stair cut in the dyke if you are 18 or stronger. If the reeve asks your name, don't answer. [Duskhollow Fen]",
           "history": "vanes_crossing"
         },
         "drowned causeway": {
-          "say": "Concord road a hand's breadth under the bog. Feel for it with your boots and never step off it. Past the last pole, follow the reed knots. [Duskhollow Fen]",
+          "say": "Concord road a hand's breadth under the bog. Feel for it with your boots and never step off it. Past the last pole, follow the reed knots, and do not stray south of it into the [Drowning Sink]. [Duskhollow Fen]",
           "history": "drowned_causeway"
+        },
+        "drowning sink": {
+          "say": "The hole where the fen's floor gave way, by the old causeway. Black oaks, a very old dead man, and a troll at the bottom who collects boats. Go at 20 or stronger. [Duskhollow Fen]",
+          "history": "drowning_sink"
         },
         "the ashen marches": {
           "say": "The White Marches until the Blight. Grey birch, amber fog, bells at every roadblock. Get a seal at the Wall and a mask in Ashbury. [Saint Veyn], [Ashbury], [Iron Quarantine Wall], [The Ashen Blight]. [Heartland]",
           "history": "ashen_marches"
         },
         "ashbury": {
-          "say": "Birchbury, once, a dyers' village. Now the plague doctors' market, three orders shouting across one square. The Pyre-Fields below still burn. [The Ashen Marches]",
+          "say": "Birchbury, once, a dyers' village. Now the plague doctors' market, three orders shouting across one square. The Pyre-Fields below still burn, and there is a crypt under them with a sexton who never stopped: 26 or stronger for that. [The Ashen Marches]",
           "history": "ashbury"
         },
         "iron quarantine wall": {
@@ -2437,7 +2482,7 @@
           "history": "pale_conclave"
         },
         "scholars' cliff camp": {
-          "say": "The Scholars of Mirelle, watching the spire, the vault and the tear since 520 AS. They need hands, and they keep the best kitchen on the coast. [The Sundered Coast]",
+          "say": "The Scholars of Mirelle, watching the spire, the vault and the tear since 520 AS. They need hands, above all hands that can go down their flooded dig at 42 or stronger, and they keep the best kitchen on the coast. [The Sundered Coast]",
           "history": "scholars_cliff_camp"
         },
         "concord span": {
@@ -2460,6 +2505,7 @@
           "say": "Where Vael-Root's taproots break into the deep. The sylvans sang on it until House Drath poisoned the sap. They don't sing there now. [Morrow Post] keeps the ferry across the chasm. [Vael-Root]",
           "history": "root_maw"
         },
+        "sea-cliff roosts": {"say": "Caves in the chalk, with windows. The gatherers had one rule, and the harpies are the only ones still keeping it. [Valenport]", "history": "sea_cliff_roosts"}, "griffin shelf": {"say": "Four hundred metres of cliff and a school at the top. The pupils are griffins. The caretakers are rangers. The rest are thieves. [Oakhaven]", "history": "griffin_shelf"}, "mist ferry cellars": {"say": "The ferrymen never threw a boat away. They dug under it. Six ferries deep, and there are still people in the queue. [Wayfarer's Rest]", "history": "mist_ferry_cellars"}, "crocodile bend sinkhole": {"say": "The bank fell in and there was a cave under it, warm, with eggs. The residents have asked for no visitors, and mean by it that they would like some. [Wayfarer's Rest]", "history": "crocodile_bend_sinkhole"}, "mill-race": {"say": "Brambleford’s old mill burned and the water didn’t notice. The wheel still turns under the hill. Goblins have the loft. Something heavier has the pool. [Brambleford]", "history": "the_mill_race"}, "barrow-hill": {"say": "A grave built like a row of houses, all of bog oak. The lamps in it burn green and nobody fills them. Somebody robbed it once and left a note. [Brambleford]", "history": "barrow_hill"},
         "undercroft cisterns": {"say": "The old city of Valenport stands under the new one, streets and all. Go by the harbour drain while you are finding your feet. The deeper wards belong to smugglers, and below those to a king who never went home. [Valenport]", "history": "undercroft_cisterns"}, "ur-korrath": {"say": "The giants’ quarry on the steppe, west of the Shattered Pillar. One stone was left lying on its rollers with the bronze still in its letters. Exiles hold the pit. What holds the bottom of it is older. [The Bloodsteppe]", "history": "ur_korrath"}, "underways": {
           "say": "Start at the market grate or the hatch in the inn floor. The upper drains make a fine first outing. Deeper down lie the Buried City and the flood engine. Tess Reed gives directions; she finds her way by ear. [Cinderwick]",
           "history": "underways"
@@ -3547,6 +3593,23 @@
     }
   ],
   "quests": [
+    {"id": "grey_ale", "title": "Grey Ale", "level": 6, "size": "normal", "giver": "grukka_ashbelly", "requires": {"level": 5}, "summary": "Clear the scorpions out of the first well.", "offer": "My water-carriers went down the Ash-Well stair with twelve jars and came up with nine and no trousers. Scorpions, {name}. Ash-coloured, so you find them with your feet. Kill some and I can send the boys back down. In new trousers.", "steps": [{"kind": "kill", "targets": ["ash_scorpion"], "count": 5, "text": "From Grom-Vash go 490 m south and a little east to the cut in the red rock, and take the water-carriers’ stair down. Defeat five ash scorpions in the Ash-Well."}], "back": "Return to Grukka Ashbelly at the Smoke Hall in Grom-Vash.", "done": "Good. Drink. No, that one’s from the old barrel. Drink this one.", "emblem": "skull", "faction": "iron_tusk_clans"},
+    {"id": "old_dry_tail_goes", "title": "Old Dry-Tail", "level": 9, "size": "boss", "giver": "grukka_ashbelly", "requires": {"level": 8, "done": ["grey_ale"]}, "summary": "Defeat the pale scorpion in the dry cistern.", "offer": "There’s a cistern under the well that never holds water. The masons built it round, with four fat pillars, and it leaked from the first day. The old scorpion has it. Nobody has seen its front end and come back, so I can only tell you about the tail.", "steps": [{"kind": "discover", "fixture": "ash_well_cisterns/horse_sluice", "text": "From the well floor go west through the first cistern to the little well, then south to the horse vault. Turn the masons’ sluice on its wall."}, {"kind": "kill", "targets": ["old_dry_tail"], "count": 1, "text": "Go through the open gate to the dry cistern. Defeat Old Dry-Tail."}], "back": "Return to Grukka Ashbelly at the Smoke Hall in Grom-Vash.", "done": "White as a tooth, was it? My grandmother said it was red when she was a girl. It must have been down there longer than the recipe.", "emblem": "eye", "faction": "iron_tusk_clans", "equipment": true},
+    {"id": "sworn_twice", "title": "Sworn Twice", "level": 8, "size": "boss", "giver": "bone_mother_shazra", "requires": {"level": 7}, "summary": "Find the oath cut in the well wall and the orc who broke it.", "offer": "Urzag swore by the Ash-Well that he would not raise a hand to his brother. Then he swore by it that he had not. The arena gave him to me, and he ran, and he has gone to hide in the one place his name is written down. Read what he swore. Then find him.", "steps": [{"kind": "discover", "fixture": "ash_well_cisterns/ash_well_oath", "text": "Go down the water-carriers’ stair south of Grom-Vash and round to the floor of the Ash-Well. Read the oath cut in the west wall."}, {"kind": "kill", "targets": ["urzag_twice_sworn"], "count": 1, "text": "Go west through the first cistern and the little well to the horse vault. Defeat Urzag Twice-Sworn."}], "back": "Return to Bone-Mother Shazra in Grom-Vash.", "done": "He sat under the masons’ horse? The cleaners told him nobody looks there. They look there every week. They were being kind.", "emblem": "skull", "faction": "iron_tusk_clans", "equipment": true},
+    {"id": "fourteen_sacks", "title": "Fourteen Sacks", "level": 5, "size": "normal", "giver": "tilly_goodbarrel", "requires": {"level": 4}, "summary": "Find out who is taking the old mill’s flour.", "offer": "There were fourteen sacks in the old mill’s loft when it burned. I know because I was meant to fetch them that morning and had a second breakfast instead. It’s the only time it ever saved my life. Would you see how many are left, and be stern with whoever’s got the rest?", "steps": [{"kind": "discover", "fixture": "the_mill_race/mill_tally", "text": "From Brambleford go 350 m west and a little north, and follow the dry leat down into the hill. Go through the wheel house to the grinding floor and read the tally on the wall."}, {"kind": "kill", "targets": ["flour_thief"], "count": 5, "text": "Defeat five flour thieves in the old mill."}], "back": "Return to Tilly Goodbarrel at the Laughing Kettle in Brambleford.", "done": "“WHO.” Well, them! They’ve been robbing themselves, the poor daft things. One of them’s been counting and the rest have been eating.", "emblem": "letter", "faction": "brambleford_shire_wardens"},
+    {"id": "the_other_millstone", "title": "The Other Millstone", "level": 8, "size": "boss", "giver": "tilly_goodbarrel", "requires": {"level": 7, "done": ["fourteen_sacks"]}, "summary": "Defeat Old Grindstone in the mill pool.", "offer": "The miller lost one of his stones down the tail race in his grandfather’s day. Every spring he’d say he had seen it, lower down, facing the other way. We thought it was the cider. Stones don’t turn round, {name}. Snapping turtles do.", "steps": [{"kind": "discover", "fixture": "the_mill_race/flour_hoist", "text": "In the old mill go through the grinding floor to the flour loft. Haul the gate chain on the far wall."}, {"kind": "kill", "targets": ["old_grindstone"], "count": 1, "text": "From the wheel house follow the tail race down to the mill pool. Defeat Old Grindstone."}], "back": "Return to Tilly Goodbarrel at the Laughing Kettle in Brambleford.", "done": "You could have ground corn on it? Oh, he’d have loved that. He always said a mill ought to be able to look after itself.", "emblem": "eye", "faction": "brambleford_shire_wardens", "equipment": true},
+    {"id": "the_pot_is_a_list", "title": "The Pot Is a List", "level": 7, "size": "normal", "giver": "elder_bramwell_hollis", "requires": {"level": 6}, "summary": "Read what the barrow robber scratched on the wall.", "offer": "The fellow who dug into Barrow-Hill came to me afterwards. He wanted to give something back and he wouldn’t say what. He said he had written it down, inside, for the next one. Then he went to sea, which is a long way from here. I’d like to know what he wrote. Some of the sleepers are up, so do be careful.", "steps": [{"kind": "discover", "fixture": "barrow_hill/barrow_robber", "text": "From Brambleford go 890 m west and a little south to the log road into Barrow-Hill. Read the scratches on the wall of the offering house."}, {"kind": "kill", "targets": ["barrow_sleeper"], "count": 5, "text": "Lay five barrow sleepers to rest in the houses of the dead."}], "back": "Return to Elder Bramwell Hollis in Brambleford.", "done": "The pot is a list. Oh, dear me. Everything she was sent off with, pressed into the clay, and somebody has taken one thing off the list.", "emblem": "letter", "faction": "brambleford_shire_wardens"},
+    {"id": "the_serving_ring", "title": "The Serving Ring", "level": 9, "size": "boss", "giver": "elder_bramwell_hollis", "requires": {"level": 8, "done": ["the_pot_is_a_list"]}, "summary": "Settle the account of Ulwen Bog-Crowned.", "offer": "Her name was Ulwen. She has the last house, behind a door tied up with withies, and she has counted what’s left every night since the robbery. It never comes out right, so she wakes another servant and counts again. She won’t stop, {name}. Somebody has to close the book.", "steps": [{"kind": "discover", "fixture": "barrow_hill/bog_withies", "text": "Go through the long house to the hall under the oak, then south to the bog eye. Untie the withies on its wall."}, {"kind": "kill", "targets": ["ulwen_bog_crowned"], "count": 1, "text": "Go back to the oak and on west to the chief’s house. Defeat Ulwen Bog-Crowned."}], "back": "Return to Elder Bramwell Hollis in Brambleford.", "done": "A serving ring! He took a serving ring. Three thousand years of good order, and it was the spoons. Keep it. I’ll cross it off.", "emblem": "eye", "faction": "brambleford_shire_wardens", "equipment": true},
+    {"id": "one_in_every_nest", "title": "One in Every Nest", "level": 8, "size": "normal", "giver": "tobin_marsh", "requires": {"level": 7}, "summary": "Read the gatherers’ rule and thin out the harpies.", "offer": "My brother went down that stair every spring till his knees went, and never had so much as a scratch from a harpy. He kept the rule, see. Go and read it, {name}. It’s only short. And if they come at you, well. You’re not him, and they don’t take messages.", "steps": [{"kind": "discover", "fixture": "sea_cliff_roosts/gatherers_tally", "text": "Follow the coast to the white cliffs 2,000 m south and a little east of Millwright’s Crossing. Take the egg-gatherers’ stair down and read the rule cut in the chalk of the first cave."}, {"kind": "kill", "targets": ["chalk_harpy"], "count": 5, "text": "Defeat five chalk harpies in the Sea-Cliff Roosts."}], "back": "Return to Old Tobin Marsh at the well in Millwright’s Crossing.", "done": "“She counts.” He never told me that part. He just used to come home, sit down and say “Eleven.”", "emblem": "letter", "faction": "valenport_yeomanry"},
+    {"id": "she_counts", "title": "She Counts", "level": 10, "size": "boss", "giver": "tobin_marsh", "requires": {"level": 9, "done": ["one_in_every_nest"]}, "summary": "Let go the capstan and defeat Mother Skerry.", "offer": "There’s a net across the way to the top cave. The gatherers hauled it up between them and the matriarch, with the old boat capstan, down where the tide comes in. A sensible net. I’d not ask you to drop it if she stayed behind it, but she’s learned to use the window.", "steps": [{"kind": "discover", "fixture": "sea_cliff_roosts/roost_capstan", "text": "Go down through the great roost and the surf stair to the tide cave. Let go the capstan on its north wall."}, {"kind": "kill", "targets": ["mother_skerry"], "count": 1, "text": "Climb back to the great roost and take the open way up to the matriarch’s bowl. Defeat Mother Skerry."}], "back": "Return to Old Tobin Marsh at the well in Millwright’s Crossing.", "done": "Buttons? Give them here. One, two, three. My brother’s coat had a button like that. He always said he’d lost it in the wash.", "emblem": "eye", "faction": "valenport_yeomanry", "equipment": true},
+    {"id": "honey_season", "title": "Honey Season", "level": 10, "size": "boss", "giver": "bryn_pine", "requires": {"level": 9}, "summary": "Find out what happened to the scout who went for the honey.", "offer": "I sent a lad to Split-Tooth with a full crock, and the crock came back empty and the lad came back in a tree. He won’t say what he saw. He says he wrote it down. Would you look in the bears’ den, {name}? And if Old Honeycomb is past reasoning with, be quick about it. I was fond of him.", "steps": [{"kind": "discover", "fixture": "split_tooth_ravine/split_tooth_scout", "text": "Go 1,100 m west of Oakhaven and in under the wedged boulder. The bears’ den opens on the left of the first cleft. Read the scratches on its wall."}, {"kind": "kill", "targets": ["old_honeycomb"], "count": 1, "text": "Defeat Old Honeycomb in the den."}], "back": "Return to Bryn Pine at Oakhaven market.", "done": "“It is bear season.” That’s the finest report any of them has ever filed. I’m having it carved over the pantry.", "emblem": "paw", "faction": "pineward_rangers", "equipment": true},
+    {"id": "family_recipe", "title": "Family Recipe", "level": 12, "size": "boss", "giver": "aldric_thorne", "requires": {"level": 11}, "summary": "Cut the strung way and defeat the Dowager Nettlecoil.", "offer": "Nettlecoil’s mother-in-law sits at the end of the ravine with a web you could net a barn in. Every strand in the place is tied to every other. Pull one in the cellar and she knows. So don’t pull it. Cut it.", "steps": [{"kind": "discover", "fixture": "split_tooth_ravine/silk_line", "text": "In Split-Tooth Ravine go through the first cleft to the larder, then down into the silk cellar. Cut the anchor line on its wall."}, {"kind": "kill", "targets": ["dowager_nettlecoil"], "count": 1, "text": "Go back to the larder and up the narrow cleft to the widow’s court. Defeat the Dowager Nettlecoil."}], "back": "Return to Ranger-Captain Aldric Thorne at Oakhaven’s gate.", "done": "Mittens. She was knitting. I’ve hunted that ravine for thirty years, and tonight I’ll lie awake wondering who for.", "emblem": "eye", "faction": "pineward_rangers", "equipment": true},
+    {"id": "dropped_four_times", "title": "Dropped Four Times", "level": 12, "size": "normal", "giver": "aldric_thorne", "requires": {"level": 11}, "summary": "Read the rangers’ log on the Griffin Shelf and clear out the feather thieves.", "offer": "Every griffin that fledged on the Shelf since 540 has a name in our log. I want to know who’s missing. The way in is the rangers’ crawl. Ring the bell so the birds know it’s one of us. Then there are the thieves. They won’t have rung.", "steps": [{"kind": "discover", "fixture": "griffin_shelf/names_log", "text": "From Oakhaven go 1,150 m west and 500 m north to the rangers’ crawl above the sea cliff. Read the log in the wind hall."}, {"kind": "kill", "targets": ["feather_thief"], "count": 4, "text": "Defeat four feather thieves on the Griffin Shelf."}], "back": "Return to Ranger-Captain Aldric Thorne at Oakhaven’s gate.", "done": "“Not Again Again.” That’ll be Bryn’s. We don’t let him name them any more.", "emblem": "letter", "faction": "pineward_rangers"},
+    {"id": "the_other_half_of_the_rope", "title": "The Other Half of the Rope", "level": 13, "size": "boss", "giver": "aldric_thorne", "requires": {"level": 12, "done": ["dropped_four_times"]}, "summary": "Stop Corin Halfrope in the feather cave.", "offer": "Halfrope means to go up to the crown for the eggs. If he hasn’t gone yet, it’s because he’s met the hen. Stop him in the feather cave below, {name}. You needn’t go up yourself. If you do, and she comes at you, don’t take it personally. She was dropped as a chick.", "steps": [{"kind": "kill", "targets": ["halfrope"], "count": 1, "text": "On the Griffin Shelf go along the cliff from the lower shelf to the flying school and through to the feather cave. Defeat Corin Halfrope."}, {"kind": "discover", "fixture": "griffin_shelf/shelf_line", "text": "Let down his rope ladder on the wall of the feather cave, so the rangers can reach the crown."}], "back": "Return to Ranger-Captain Aldric Thorne at Oakhaven’s gate.", "done": "Half a rope. He kept it so short that nobody would steal it, and then he had to jump the last bit. I’ll put it in the log.", "emblem": "skull", "faction": "pineward_rangers", "equipment": true},
+    {"id": "the_two_oclock_crossing", "title": "The Two O’Clock Crossing", "level": 15, "size": "normal", "giver": "hester_fenn", "requires": {"level": 13}, "summary": "Read the ferryman’s rates and move the waiting passengers along.", "offer": "They’re not wicked. They paid, and they’re waiting. But a person who waits two hundred years stops being careful about who they take hold of. Read them the rates, {name}. It says there that the dead go free, and I think nobody ever pointed it out.", "steps": [{"kind": "discover", "fixture": "mist_ferry_cellars/ferrymans_rates", "text": "From Wayfarer’s Rest go 750 m north and a little west to the old slip at the Mist Ferry. Read the rates painted on the hull in the fare house."}, {"kind": "kill", "targets": ["ferry_passenger"], "count": 5, "text": "Defeat five waiting passengers in the Mist Ferry Cellars."}], "back": "Return to Hester Fenn at Wayfarer’s Rest.", "done": "“And only the one way.” Well. That’s honest. You don’t often see it on a price list.", "emblem": "letter", "faction": "order_of_the_dawnwarden"},
+    {"id": "the_dead_go_free", "title": "The Dead Go Free", "level": 16, "size": "boss", "giver": "hester_fenn", "requires": {"level": 14, "done": ["the_two_oclock_crossing"]}, "summary": "Ring for the ferry and defeat the Last Ferryman.", "offer": "The gate to the landing opens for the bell and for nothing else. There’s a fellow who rings it, on the hour, and he won’t want you doing it at twenty past. Do it anyway. Then go down and tell the ferryman his shift is over.", "steps": [{"kind": "discover", "fixture": "mist_ferry_cellars/bell_rope", "text": "In the cellars go through the fare house to the long hulls, and left to the bell cellar. Ring for the ferry at the rope on its far wall."}, {"kind": "kill", "targets": ["the_last_ferryman"], "count": 1, "text": "Go back to the hulls, down the rope walk and through the landing gate. Defeat the Last Ferryman."}], "back": "Return to Hester Fenn at Wayfarer’s Rest.", "done": "He gave you his penny? Then that’s his fare paid. Thank you, {name}. I’ll go up there tonight and listen to nothing at all.", "emblem": "skull", "faction": "order_of_the_dawnwarden", "equipment": true},
+    {"id": "ten_boots", "title": "Ten Boots", "level": 16, "size": "normal", "giver": "jory_penhallow", "requires": {"level": 14}, "summary": "Read the angler’s notches and thin out the crocodiles under the bend.", "offer": "I don’t mind selling boots. But I like to sell them to a man who’ll wear them out. Go and see what he’s written down there, {name}, and make the place a bit less hungry. And lace yours up tight.", "steps": [{"kind": "discover", "fixture": "crocodile_bend_sinkhole/angler_tally", "text": "From Wayfarer’s Rest go 650 m north along the river to the slide at Crocodile Bend. Follow it down and read the notches in the willow root at the bottom of the sinkhole."}, {"kind": "kill", "targets": ["sink_crocodile"], "count": 4, "text": "Defeat four sinkhole crocodiles."}], "back": "Return to Jory Penhallow at his stall in Millwright’s Crossing.", "done": "“Twelve got away.” He told me that one was a trout.", "emblem": "paw", "faction": "valenport_yeomanry"},
+    {"id": "his_mother", "title": "His Mother", "level": 18, "size": "boss", "giver": "jory_penhallow", "requires": {"level": 16, "done": ["ten_boots"]}, "summary": "Open the root gate and defeat Old Mother Bend.", "offer": "She’s at the bottom, on a mudbank, behind a gate of roots that somebody sensible wedged shut. The wedge is in the nursery. I don’t say they planned it that way, {name}, but I’ve noticed that a crocodile never hurries, and it’s always early.", "steps": [{"kind": "discover", "fixture": "crocodile_bend_sinkhole/root_wedge", "text": "From the bottom of the sinkhole go through the willow roots and right into the hatchery. Pull the wedge on its far wall."}, {"kind": "kill", "targets": ["old_mother_bend"], "count": 1, "text": "Go back and through the green hall, past the root gate and down to the old bank. Defeat Old Mother Bend."}], "back": "Return to Jory Penhallow at his stall in Millwright’s Crossing.", "done": "Initials on it? Let me see. Oh, no. No, that’s only the maker’s mark. That’s one of my boots.", "emblem": "eye", "faction": "valenport_yeomanry", "equipment": true},
     {"id": "good_teeth", "title": "Rats With Good Teeth", "level": 5, "size": "normal", "giver": "pell_harrow", "requires": {"level": 4}, "summary": "Clear the storm drains under the harbour.", "offer": "Something is chewing through my lamp stock from below. I put a crate over the hole. They ate the crate. Take the ladder in the harbour drain and thin them out, and I’ll stop charging people for the smell.", "steps": [{"kind": "kill", "targets": ["cistern_rat"], "count": 6, "text": "Find the grate at the harbour drain, 180 m west of the market and a little north, and climb down. Defeat six cistern rats in the storm drains."}], "back": "Return to Pell Harrow in Valenport.", "done": "Six? I counted nine on the stair this morning. Never mind. Three is a number I can live with.", "emblem": "skull", "faction": "valenport_merchant_senate"},
     {"id": "what_settled", "title": "What Settled", "level": 8, "size": "boss", "giver": "pell_harrow", "requires": {"level": 7, "done": ["good_teeth"]}, "summary": "Defeat Mother Silt and find what she sits on.", "offer": "My grandfather was the last man paid to keep the great cistern. He used to say the water was fine, it was what settled that worried him. There’s a lever in the silt trap that he never found. Something was sitting on it.", "steps": [{"kind": "kill", "targets": ["mother_silt"], "count": 1, "text": "From the storm drains take the weir stair down to the great cistern. Follow the ledge to the grate in the east wall and defeat Mother Silt."}, {"kind": "discover", "fixture": "undercroft_cisterns/old_sluice", "text": "Pull the sluice lever on the far side of the silt trap."}], "back": "Return to Pell Harrow in Valenport.", "done": "So that’s what it does. He told my grandmother it opened a wine cellar. She married him for that.", "emblem": "eye", "faction": "valenport_merchant_senate", "equipment": true},
     {"id": "the_twelfth_cask", "title": "The Twelfth Cask", "level": 10, "size": "boss", "giver": "ysolde_varre", "requires": {"level": 9}, "summary": "Put Quartermaster Mags out of business.", "offer": "Eleven casks in twelve pay duty at my gate. I have wondered for two years where the twelfth goes. It goes downhill. There is a wharf under Quay Street with its own water gate, and a woman called Mags who keeps better books than I do. Close them.", "steps": [{"kind": "discover", "fixture": "undercroft_cisterns/undercroft_ledger", "text": "From the great cistern go through the old baths to Quay Street, then through the chandlery to the wharf. Read the ledger on the ledge."}, {"kind": "kill", "targets": ["quartermaster_mags"], "count": 1, "text": "Defeat Quartermaster Mags at the south end of the wharf."}], "back": "Return to Ysolde Varre at the land gate in Valenport.", "done": "She had my signature on file. A very good one. I may keep it.", "emblem": "letter", "faction": "valenport_admiralty", "equipment": true},
@@ -7119,7 +7182,7 @@
       "title": "Under a Second Sky",
       "level": 38,
       "size": "big",
-      "giver": "ysolde_varre",
+      "giver": "ilse_quill",
       "requires": {
         "level": 38
       },
@@ -7129,7 +7192,7 @@
         {
           "kind": "explore",
           "place": "wreck_of_the_silver_sovereign",
-          "text": "Follow the coast south from Valenport. The wreck of the Silver Sovereign lies on the rocks about 2.36 km south of the city, nearly due south of the harbour."
+          "text": "From the camp go down to the shore. The wreck of the Silver Sovereign lies on the rocks 830 m west and 290 m south."
         },
         {
           "kind": "explore",
@@ -7137,10 +7200,10 @@
           "text": "From the wreck head 330 m east and 95 m north to the shallows above the Vault of the Pale Conclave. Survey the surface only."
         }
       ],
-      "back": "Return north to Ysolde Varre at Valenport’s land gate.",
-      "done": "The same stars at both soundings. That puts the whole channel inside the tear. I’ll send a cutter to turn the ships back.",
+      "back": "Take both soundings to Ilse Quill at the Scholars’ Cliff Camp, on the cliffs east of the Vault shallows.",
+      "done": "The same stars at both soundings. That puts the whole channel inside the tear. I’ll write to Ysolde Varre tonight, and she’ll turn the ships back.",
       "emblem": "eye",
-      "faction": "valenport_admiralty"
+      "faction": "arcane_scholars_of_mirelle"
     },
     {
       "id": "under_the_blotter",
@@ -7334,12 +7397,12 @@
       "title": "The Errant Star",
       "level": 52,
       "size": "boss",
-      "giver": "ysolde_varre",
+      "giver": "ilse_quill",
       "requires": {
         "level": 47
       },
       "summary": "Defeat all three keepers of the Pale Conclave in any order.",
-      "offer": "The cutter came back with its log written backwards. The arch-librarian is copying our charts into her glass and the Titan gives her light to work by. Break their hold and silence the magister who turns the stars.",
+      "offer": "The Admiralty’s cutter came back with its log written backwards. The arch-librarian is copying our charts into her glass and the Titan gives her light to work by. Break their hold and silence the magister who turns the stars.",
       "steps": [
         {
           "kind": "kill",
@@ -7347,7 +7410,7 @@
             "magister_malveron"
           ],
           "count": 1,
-          "text": "From the Vault shallows on the Sundered Coast swim 120 m north and 30 m east. Follow the broken colonnade up the beach and walk through the door of water in the cliff. Past the index, either branch goes down to the glass gallery on the sea floor. Follow the brass line west to Malveron under the dome."
+          "text": "From the Scholars’ camp go 470 m west and 80 m south, down to the shore. Follow the broken colonnade up the beach and walk through the door of water in the cliff. Past the index, either branch goes down to the glass gallery on the sea floor. Follow the brass line west to Malveron under the dome."
         }
       ],
       "objectives": {
@@ -7368,8 +7431,8 @@
           }
         }
       },
-      "back": "Bring the true bearing to Ysolde Varre at Valenport’s land gate.",
-      "done": "I set a bowl of water on the gatehouse roof. One moon in the bowl, one in the sky. We can sail tonight.",
+      "back": "Bring the true bearing to Ilse Quill at the Scholars’ Cliff Camp, above the drowned colonnade.",
+      "done": "I set a bowl of water on the plinth. One moon in the bowl, one in the sky. Tell the harbour they can sail tonight.",
       "emblem": "eye",
       "equipment": true
     },

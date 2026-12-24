@@ -4,6 +4,7 @@
 use super::*;
 use engine::anim::sample_joint_matrices;
 use solvane_areas::noise::Rng;
+use std::path::Path;
 
 /// Planes that touch: closer than this a cut takes nothing off.
 const GRAZE_M: f32 = 1e-4;
@@ -164,9 +165,20 @@ pub(super) fn petrified(
 ) -> EngineResult<Mesh> {
     let root = crate::game_root();
     let file = root.join(format!("assets/creatures/{creature}.glb"));
-    let model = AnimatedModel::load_with(&file, &root, &EngineLimits::default())?;
+    posed((&file, &root), clip, at_s, scale, color)
+}
+
+/// The same of a model `file` under the folder `root`.
+pub(super) fn posed(
+    (file, root): (&Path, &Path),
+    clip: &str,
+    at_s: f32,
+    scale: f32,
+    color: Color,
+) -> EngineResult<Mesh> {
+    let model = AnimatedModel::load_with(file, root, &EngineLimits::default())?;
     let clip = (model.clip_names().position(|n| n == clip))
-        .ok_or_else(|| bad(format!("{creature} has no clip {clip:?}")))?;
+        .ok_or_else(|| bad(format!("{} has no clip {clip:?}", file.display())))?;
     let pose = sample_joint_matrices(&model, clip, at_s);
     let mut out = Mesh::new();
     for part in &model.meshes {
@@ -306,7 +318,18 @@ mod tests {
         let file = crate::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
         let mut stuck = vec![];
         for w in Warren::load_all(&data.join("dungeons")).unwrap() {
-            if !["quarry_of_ur_korrath", "undercroft_cisterns"].contains(&w.id()) {
+            if ![
+                "ash_well_cisterns",
+                "barrow_hill",
+                "crocodile_bend_sinkhole",
+                "griffin_shelf",
+                "mist_ferry_cellars",
+                "quarry_of_ur_korrath",
+                "sea_cliff_roosts",
+                "split_tooth_ravine",
+                "the_mill_race",
+                "undercroft_cisterns",
+            ].contains(&w.id()) {
                 continue;
             }
             let looks = crate::dungeon::DungeonLooks::load(&data.join("looks/dungeons"), w.id())?;

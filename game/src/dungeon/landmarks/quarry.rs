@@ -216,7 +216,7 @@ fn drilled(
         }
         let p = face + along * ((i as f32 / n as f32 - 0.5) * long) + Y * (h * 0.47);
         let down = h * rng.range([0.2, 0.62]);
-        let x = along.cross(Y);
+        let x = Y.cross(along);
         add_turned_box(
             &mut m.stone,
             p - Y * down * 0.5 + side * 0.016,
