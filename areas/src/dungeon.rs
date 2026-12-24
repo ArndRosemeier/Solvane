@@ -47,6 +47,7 @@ use crate::noise::{fbm2, hash3, smoothstep, unit};
 use solvane_base::ease::s_curve;
 use solvane_base::flat::{self, Turn};
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 pub use flood::{Flood, FLOOD_CELL_M, FLOOD_REACH_M};
 pub use form::{
     Aisles, Build, Ledge, Plan, RockForm, RockKind, Roof, RoomForm, Section, WayForm,
@@ -554,6 +555,46 @@ fn surface_between(under: (f32, f32), over: (f32, f32)) -> Option<f32> {
     (under.1 <= 0.0 && over.1 > 0.0).then(|| under.0 + VOXEL_M * under.1 / (under.1 - over.1))
 }
 
+/// A warren's land as the voxels draw it, each voxel worked out once and
+/// remembered as long as this lives. Not for sharing between threads: each
+/// takes its own ([`Warren::drawn`]).
+pub(crate) struct Drawn<'a> {
+    warren: &'a Warren,
+    /// How open the voxels asked for are, by their place on the lattice.
+    known: RefCell<HashMap<[i32; 3], f32>>,
+}
+
+impl Drawn<'_> {
+    /// [`Warren::drawn_open`].
+    pub(crate) fn open(&self, p: [f32; 3]) -> f32 {
+        between_voxels(p, |corner| {
+            let at = corner.map(|c| (c / VOXEL_M).round() as i32);
+            let mut known = self.known.borrow_mut();
+            *known.entry(at).or_insert_with(|| self.warren.open(corner))
+        })
+    }
+
+    /// [`Warren::drawn_floor`].
+    pub(crate) fn floor(&self, x: f32, y: f32, z: f32) -> Option<f32> {
+        let base = (y / VOXEL_M).floor();
+        let level = |d: f32| self.level(x, base + d, z);
+        let (under, over) = (level(0.0), level(1.0));
+        // Rock under air in this gap leaves none in the gaps beside it.
+        surface_between(under, over).or_else(|| {
+            [surface_between(level(-1.0), under), surface_between(over, level(2.0))]
+                .into_iter()
+                .flatten()
+                .min_by(|a, b| (a - y).abs().total_cmp(&(b - y).abs()))
+        })
+    }
+
+    /// The height of a voxel level and how open the drawn land is there.
+    fn level(&self, x: f32, level: f32, z: f32) -> (f32, f32) {
+        let y = level * VOXEL_M;
+        (y, self.open([x, y, z]))
+    }
+}
+
 impl Warren {
     pub fn load(dir: &Path, id: &str) -> Result<Self, WarrenError> {
         let path = dir.join(format!("{id}.json"));
@@ -744,17 +785,15 @@ impl Warren {
     /// [`Self::drawn_open`] for many places close together: each voxel is
     /// worked out once and remembered as long as the reader lives.
     pub fn drawn_reader(&self) -> impl Fn([f32; 3]) -> f32 + '_ {
-        let known: RefCell<Vec<([f32; 3], f32)>> = RefCell::default();
-        move |p| {
-            between_voxels(p, |corner| {
-                let mut known = known.borrow_mut();
-                if let Some((_, open)) = known.iter().find(|(at, _)| *at == corner) {
-                    return *open;
-                }
-                let open = self.open(corner);
-                known.push((corner, open));
-                open
-            })
+        let drawn = self.drawn();
+        move |p| drawn.open(p)
+    }
+
+    /// The land as drawn, for many questions close together.
+    pub(crate) fn drawn(&self) -> Drawn<'_> {
+        Drawn {
+            warren: self,
+            known: RefCell::default(),
         }
     }
 
@@ -764,22 +803,7 @@ impl Warren {
     /// torches set on that shape hung in the air. `None` where the voxels
     /// hold no surface near it (a shelf thinner than they can show).
     pub fn drawn_floor(&self, x: f32, y: f32, z: f32) -> Option<f32> {
-        let base = (y / VOXEL_M).floor();
-        let level = |d: f32| self.drawn_level(x, base + d, z);
-        let (under, over) = (level(0.0), level(1.0));
-        // Rock under air in this gap leaves none in the gaps beside it.
-        surface_between(under, over).or_else(|| {
-            [surface_between(level(-1.0), under), surface_between(over, level(2.0))]
-                .into_iter()
-                .flatten()
-                .min_by(|a, b| (a - y).abs().total_cmp(&(b - y).abs()))
-        })
-    }
-
-    /// The height of a voxel level and how open the drawn land is there.
-    fn drawn_level(&self, x: f32, level: f32, z: f32) -> (f32, f32) {
-        let y = level * VOXEL_M;
-        (y, self.drawn_open([x, y, z]))
+        self.drawn().floor(x, y, z)
     }
 
     /// The floor under `q` (as [`Self::floor_below`]) where no pool's water
@@ -954,6 +978,11 @@ impl Warren {
     /// `None` if `p` is in rock or no floor is found within `reach`. Rock
     /// lies where it is drawn and walked on: see [`Self::drawn_floor`].
     pub fn floor_below(&self, p: [f32; 3], reach: f32) -> Option<f32> {
+        self.floor_below_by(&self.drawn(), p, reach)
+    }
+
+    /// [`Self::floor_below`] with a reader that is asked for places near by too.
+    pub(crate) fn floor_below_by(&self, drawn: &Drawn, p: [f32; 3], reach: f32) -> Option<f32> {
         if self.open(p) <= 0.0 {
             return None;
         }
@@ -973,8 +1002,7 @@ impl Warren {
                 // has one here, where the carve's own lies does not matter.
                 let level = (next / VOXEL_M).floor();
                 if level == (y / VOXEL_M).floor() {
-                    let [under, over] =
-                        [level, level + 1.0].map(|l| self.drawn_level(p[0], l, p[2]));
+                    let [under, over] = [level, level + 1.0].map(|l| drawn.level(p[0], l, p[2]));
                     if let Some(floor) = surface_between(under, over) {
                         return Some(floor);
                     }
@@ -989,7 +1017,7 @@ impl Warren {
                         lo = m;
                     }
                 }
-                return Some(self.drawn_floor(p[0], hi, p[2]).unwrap_or(hi));
+                return Some(drawn.floor(p[0], hi, p[2]).unwrap_or(hi));
             }
             y = next;
         }
