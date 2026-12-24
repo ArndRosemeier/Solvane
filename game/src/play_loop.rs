@@ -5217,7 +5217,7 @@ impl PlayLoop {
         t.parts.mark(world, "quest signs");
         gravestones.sync(world, &host, who)?;
         if let (Some(check), Some(stream)) = (self.event_check.as_mut(), self.overland.as_mut()) {
-            check.step(world, host, who, stream, frame.dt);
+            check.step(world, host, who, stream, &mut self.clock_s, frame.dt);
         }
         self.events_show.update(world, host, self.towns.livestock(), &mut self.sounds, self.clock_s, frame.dt)?;
         t.parts.mark(world, "world events");
