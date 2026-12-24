@@ -224,6 +224,21 @@ pub const PREPARE_M: f32 = 2.0 * NEAR_M;
 const FORGET_M: f32 = PREPARE_M + 300.0;
 mod collection;
 pub(crate) use collection::distance as view_distance;
+/// The Concord Span by itself, for its calibration scene: everything of it
+/// put into `world` at once. Returns its northern foot.
+pub fn spawn_concord(world: &mut World, land: &Continent) -> EngineResult<Vec3> {
+    let span = landmarks::Concord::find(land)
+        .ok_or_else(|| EngineError::InvalidValue("this map has no Concord Span".into()))?;
+    let mut art = landmarks::Art::default();
+    span.build(&mut art, land)?;
+    let mut here = Here::default();
+    let mut materials = landmarks::TownMaterials::default();
+    for p in std::mem::take(&mut art.lanterns) {
+        world.add_lamp(Lamp::point(p, rgb(255, 176, 92), 9.0, 14.0))?;
+    }
+    while !art.spawn_some(world, &mut here, &mut materials, 64)? {}
+    Ok(span.foot())
+}
 /// How long taking a town out of the world may hold a frame (s).
 const LEAVE_S: f32 = 0.002;
 /// How thick the dust over a war town is (light lost per metre): a
@@ -838,6 +853,12 @@ impl MapTowns {
             paint.earth = paint.earth.max(wear * 0.86);
         }
         Some(paint)
+    }
+
+    /// Within `margin` of the great Concord bridge's walls. What grew there
+    /// would stand in the road at either foot.
+    pub fn on_span(&self, x: f32, z: f32, margin: f32) -> bool {
+        self.concord.is_some_and(|span| span.covers(x, z, margin))
     }
 
     /// True where a town keeps the land clear of wild trees and rocks:

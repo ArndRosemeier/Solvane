@@ -2,12 +2,23 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.836 (2026-12-23)
+## 0.837 (2026-12-23)
 
 The reef tunnels are broken rock inside, and the burnt coast has a black beach.
 
 - The tunnels under the reefs have walls of jointed blocks in courses and slabs hanging from the roof. They were smooth pipes.
 - The beaches of the Ashen Marches are black volcanic cinders. They were the floor of the ash woods, with twigs and mushrooms lying down into the waves.
+
+## 0.836 (2026-12-24)
+
+Cinderwick, seen with a new player's eyes (#925).
+
+- The Brass Quays are no longer bare: groups of goods stand down their middle, each one trade's
+  (salvage, ship's stores, foundry fuel, scrap, cloth), with room for a cart on both sides.
+- The Drowned Teeth beside the Concord span are broken rock: tilted slabs with snapped tops and
+  reefs at their feet, solid to swimmers. They were smooth cones.
+- No bush grows in the road at the foot of the Concord span.
+- `concord_span` shoots the bridge alone in a minute, without the game (`calibration/concord_span`).
 
 ## 0.835 (2026-12-23)
 
