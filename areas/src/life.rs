@@ -2055,7 +2055,7 @@ pub fn walk_ok(continent: &Continent, p: P2, home: Option<&str>) -> bool {
 
 /// Land a walker may cross, roads included: off the coast and authored
 /// maps, clear of towns and places, not too steep, dry.
-fn open_walk(continent: &Continent, p: P2, home: Option<&str>) -> bool {
+pub fn open_walk(continent: &Continent, p: P2, home: Option<&str>) -> bool {
     let [x, z] = p;
     if !clear_of_places(continent, p, home, rules::COAST_M * 0.5, OnPatch::ClearOfSights) {
         return false;

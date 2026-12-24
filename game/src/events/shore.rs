@@ -1,9 +1,10 @@
 //! What lies on the bed of a shore the lowest tide bares ([`Shore`]): a cave
-//! of tilted slabs with a floor of shells, an old ship on its side, and the
+//! in a reef of leaning sheets with a floor of shells, an old ship on its side, and the
 //! weed-hung ledges round them. It is always there and under water at any
 //! other time, but for the tops of the rocks and a few ribs of the wreck.
 use crate::dungeon::landmarks::hewn::{self, block, stone_of, Dress, SPLIT};
 use crate::land::strand;
+use engine::living_lights::{GlowCeiling, PreparedCeiling};
 use engine::mesh::PreparedMesh;
 use engine::prelude::*;
 use solvane_areas::continent::Continent;
@@ -11,18 +12,22 @@ use solvane_areas::noise::Rng;
 use solvane_rules::happenings::Shore;
 use std::f32::consts::TAU;
 
-/// The chamber: half its width, how deep it goes in behind the chest and how
-/// far its walls reach out before it, and its height, metres.
-const HALF_W: f32 = 2.7;
-const BACK: f32 = 2.4;
-const FRONT: f32 = 5.4;
-const HIGH: f32 = 3.1;
+/// The chamber: half its width, how deep it goes in behind the chest, and
+/// its height, metres. It is open to the front.
+const HALF_W: f32 = 2.9;
+const BACK: f32 = 2.6;
+const HIGH: f32 = 3.0;
+/// How far the sheets of rock lean over, and a block's length along the
+/// strike and up the sheet.
+const LEAN: f32 = 0.38;
+const JOINT: [f32; 2] = [1.7, 1.15];
 /// Ledges in a ring round the cave.
 const LEDGES: usize = 13;
 /// The wreck is this many times the old hulls of Salvage Beach.
 const SHIP: f32 = 2.5;
-/// Rock the sea works on: big breaks, hardly an edge left whole.
-const TORN: Dress = Dress { chip_m: 0.45, worn: 0.9 };
+/// Rock the sea works on, and where the block above has gone: one rough break.
+const TORN: Dress = Dress { chip_m: 0.16, worn: 0.7 };
+const SNAPPED: Dress = Dress { chip_m: 0.55, worn: 0.9 };
 
 /// One mesh in the world, and whether it stops walkers.
 pub type Part = (PreparedMesh, Place, bool);
@@ -32,6 +37,8 @@ pub type Part = (PreparedMesh, Place, bool);
 struct Bed {
     rock: Mesh,
     weed: Mesh,
+    /// Undersides of the cave's roof, for the lights that cling there.
+    roof: Vec<Vec3>,
 }
 
 /// A point of the cave: across, up and out through its mouth.
@@ -52,7 +59,16 @@ impl Frame {
     }
 }
 
-pub fn build(land: &Continent, shore: &Shore) -> EngineResult<Vec<Part>> {
+/// Sea-lights under the cave's roof: they glow by themselves, tide or no tide.
+const LIGHT: (u8, u8, u8) = (96, 214, 196);
+
+pub struct Built {
+    pub parts: Vec<Part>,
+    pub lights: PreparedCeiling,
+    pub lamp: Lamp,
+}
+
+pub fn build(land: &Continent, shore: &Shore) -> EngineResult<Built> {
     let [x, z, yaw] = shore.cave;
     let mut rng = Rng::new(solvane_base::rng::name_hash(0x5EA, &shore.id));
     let [ox, oz] = solvane_base::flat::toward(yaw);
@@ -61,94 +77,155 @@ pub fn build(land: &Continent, shore: &Shore) -> EngineResult<Vec<Part>> {
     let ground = |p: Vec3| land.drawn_height(x + p.x, z + p.z) - frame.foot.y;
 
     let mut bed = Bed::default();
-    cave(&mut bed, &frame, &ground, &mut rng)?;
+    let cave = Reef { mid: Vec3::ZERO, reach: [8.4, 8.8], high: 5.6, hollow: true };
+    reef(&mut bed, &frame, &cave, &ground, &mut rng)?;
     let wreck = Vec3::new(shore.wreck[0] - x, 0., shore.wreck[1] - z);
     for i in 0..LEDGES {
         let turn = (i as f32 + rng.range([-0.3, 0.3])) * TAU / LEDGES as f32;
-        let p = Vec3::new(turn.sin(), 0., turn.cos()) * rng.range([10., 34.]);
+        let p = Vec3::new(turn.sin(), 0., turn.cos()) * rng.range([13., 34.]);
         // The way in and the ship keep clear.
         let [side, ahead] = [p.dot(frame.across), p.dot(out)];
         if (side.abs() < 4.5 && ahead > 0.) || p.distance(wreck) < 13. {
             continue;
         }
-        ledge(&mut bed, &frame, p, &ground, &mut rng)?;
+        let low = Reef {
+            mid: p,
+            reach: [rng.range([2., 5.]), rng.range([1.2, 2.8])],
+            high: rng.range([0.9, 2.3]),
+            hollow: false,
+        };
+        reef(&mut bed, &frame, &low, &ground, &mut rng)?;
     }
-    stone_of("basalt_face", 2.6, &mut bed.rock)?;
-    bed.rock.set_growth(Growth { moss: 0.3, lichen: 0.12, stains: 0.6 })?;
+    stone_of("granite", 2.4, &mut bed.rock)?;
+    bed.rock.set_growth(Growth { moss: 0.16, lichen: 0.16, stains: 0.55 })?;
     strand::weed_cloth(&mut bed.weed)?;
 
     let here = Place::new(frame.foot.x, frame.foot.y, frame.foot.z);
     let mut parts = vec![(bed.rock.prepare(), here, true), (bed.weed.prepare(), here, false)];
     ship(&mut parts, land, shore, &mut rng)?;
     litter(&mut parts, land, &frame, &mut rng)?;
-    Ok(parts)
+    let (r, g, b) = LIGHT;
+    let lights = GlowCeiling {
+        color: rgb(r, g, b),
+        glow: 5.0,
+        thread_m: 0.16,
+        worms_per_lamp: 0,
+        ..GlowCeiling::new(bed.roof.iter().map(|&p| frame.foot + p).collect())
+    }
+    .prepare()?;
+    let lamp = Lamp::point(frame.foot + frame.at(Vec3::new(0.3, HIGH - 0.7, 0.4)), rgb(r, g, b), 1.6, 9.0).shadows(false);
+    Ok(Built { parts, lights, lamp })
 }
 
-/// A cleft between standing sheets of rock, roofed by slabs that fell across it.
-fn cave(bed: &mut Bed, f: &Frame, ground: &dyn Fn(Vec3) -> f32, rng: &mut Rng) -> EngineResult<()> {
-    let wet = |rng: &mut Rng| rgb(74, 76, 78).lerp(rgb(138, 134, 128), rng.f32());
-    for side in [-1f32, 1.] {
-        // Sheets on edge along the cleft: the inner one carries the roof, the
-        // outer ones have broken lower and lower.
-        let mut from = HALF_W;
-        for k in 0..4 {
-            let half = rng.range([0.32, 0.6]);
-            let mut along = -BACK - rng.range([0.6, 1.8]);
-            while along < FRONT - 0.7 * k as f32 {
-                let long = rng.range([1.3, 2.5]);
-                let high = if k == 0 { HIGH + rng.range([-0.1, 0.35]) } else { (HIGH - 0.75 * k as f32) * rng.range([0.55, 1.15]) };
-                let c = Vec3::new(side * (from + half), 0., along + long * 0.5);
-                let foot = ground(f.at(c)) - 0.6;
-                let lean = Quat::from_rotation_z(-side * rng.range([0.02, 0.11]) * (1. + k as f32))
-                    * Quat::from_rotation_y(rng.range([-0.05, 0.05]));
-                let h = Vec3::new(half * 1.04, (high - foot) * 0.5, long * 0.5 * 0.985);
-                let c = c.with_y((high + foot) * 0.5 + rng.range([-0.05, 0.05]));
-                let (dye, axes) = (wet(rng), f.turned(lean));
-                block(&mut bed.rock, f.at(c), axes, h, dye, TORN, rng)?;
-                if rng.f32() < 0.75 {
-                    let top = f.at(c) + axes[1] * h.y * 0.94;
-                    fringe(&mut bed.weed, top, axes[0] * side, axes[2], [h.x, h.z], high * 0.55, rng)?;
+/// A heap of rock on the bed: sheets standing on edge along the one strike
+/// of the shore, jointed into blocks, every top a rough break.
+struct Reef {
+    /// Its middle, how far it reaches along the strike and across it, and
+    /// how high its crown stands over the bed.
+    mid: Vec3,
+    reach: [f32; 2],
+    high: f32,
+    /// A chamber is left open under the crown.
+    hollow: bool,
+}
+
+impl Reef {
+    /// How high the rock stands at `p`, in the cave's own axes from its middle.
+    fn crown(&self, p: Vec3) -> f32 {
+        let far = (p.x / self.reach[1]).powi(2) + (p.z / self.reach[0]).powi(2);
+        self.high * (1. - far)
+    }
+
+    /// Whether the chamber is there: straight-sided below, drawn together
+    /// above, and open to the front.
+    fn open(&self, p: Vec3) -> bool {
+        let lean = (p.y / HIGH).max(0.).powi(3);
+        self.hollow && p.z > -BACK && p.y < HIGH && p.x.abs() < HALF_W * (1. - 0.45 * lean)
+    }
+}
+
+/// One sheet: where it lies across the strike, its joints' shift, and how
+/// much of the crown each length of it keeps.
+struct Sheet {
+    mid: f32,
+    half: f32,
+    shift: [f32; 2],
+    keeps: Vec<f32>,
+}
+
+fn reef(bed: &mut Bed, f: &Frame, r: &Reef, ground: &dyn Fn(Vec3) -> f32, rng: &mut Rng) -> EngineResult<()> {
+    let axes = f.turned(Quat::from_rotation_z(LEAN));
+    // The same axes seen from the cave, to work in its own metres.
+    let own = [Vec3::X, Vec3::Y, Vec3::Z].map(|a| Quat::from_rotation_z(LEAN) * a);
+    let foot = ground(r.mid);
+    let wide = r.reach[1] + 2.;
+    let lengths = (2. * r.reach[0] / JOINT[0]) as usize + 2;
+    let mut sheets = vec![];
+    let mut from = -wide;
+    while from < wide {
+        let half = rng.range([0.2, 0.52]);
+        // A hard sheet is left standing where its neighbours broke away.
+        let proud = if rng.f32() < 0.4 { [0.85, 1.12] } else { [0.45, 0.85] };
+        sheets.push(Sheet {
+            mid: from + half,
+            half,
+            shift: [rng.range([0., JOINT[0]]), rng.range([0., JOINT[1]])],
+            keeps: (0..lengths).map(|_| rng.range(proud)).collect(),
+        });
+        from += half * 2.;
+    }
+    let spot = |s: &Sheet, u: usize, v: i32| {
+        let along = u as f32 * JOINT[0] + s.shift[0] - r.reach[0] - JOINT[0] * 0.5;
+        own[2] * along + own[1] * (v as f32 * JOINT[1] + s.shift[1]) + own[0] * s.mid
+    };
+    let rock = |k: usize, u: usize, v: i32| {
+        let Some(s) = sheets.get(k).filter(|s| u < s.keeps.len()) else {
+            return false;
+        };
+        let p = spot(s, u, v);
+        p.y < r.crown(p) * s.keeps[u] - JOINT[1] * 0.3 && !r.open(p)
+    };
+    let rows = -2..=(r.high / JOINT[1]) as i32 + 3;
+    for (k, s) in sheets.iter().enumerate() {
+        for u in 0..s.keeps.len() {
+            for v in rows.clone() {
+                if !rock(k, u, v) {
+                    continue;
                 }
-                along += long;
+                let (top, side) = (!rock(k, u, v + 1), [k.wrapping_sub(1), k + 1].map(|k| !rock(k, u, v)));
+                let ends = !rock(k, u.wrapping_sub(1), v) || !rock(k, u + 1, v) || !rock(k, u, v - 1);
+                if !(top || side[0] || side[1] || ends) {
+                    continue;
+                }
+                // Each joint is open, and no face lies in the plane of the one above.
+                let odd = (u as i32 + v).rem_euclid(2) as f32;
+                let under = v > 0 && r.open(spot(s, u, v - 1));
+                let h = Vec3::new(s.half * 1.04, JOINT[1] * rng.range([0.5, 0.54]), JOINT[0] * (rng.range([0.485, 0.497]) - 0.01 * odd));
+                let p = spot(s, u, v) + own[1] * rng.range([-0.08, 0.08]) + own[0] * ((odd - 0.5) * 0.07);
+                let c = r.mid + f.at(p) + Vec3::Y * foot;
+                let dye = rgb(150, 146, 140).lerp(rgb(214, 206, 194), rng.f32());
+                block(&mut bed.rock, c, axes, h, dye, if top { SNAPPED } else { TORN }, rng)?;
+                for _ in 0..if under { 7 } else { 0 } {
+                    let on = axes[0] * rng.range([-h.x, h.x]) + axes[2] * rng.range([-h.z, h.z]);
+                    bed.roof.push(c + on * 0.7 - axes[1] * h.y);
+                }
+                for (out, bare) in [(-1f32, side[0]), (1., side[1])] {
+                    if top && bare && p.y > 0.3 && rng.f32() < 0.6 {
+                        fringe(&mut bed.weed, c + axes[1] * h.y * 0.86, axes[0] * out, axes[2], [h.x, h.z * 0.85], p.y.min(1.3), rng)?;
+                    }
+                }
             }
-            from += half * 2. + rng.range([-0.05, 0.12]);
         }
     }
-    // The end wall: sheets across, one behind the other.
-    for k in 0..3 {
-        let w = rng.range([1.5, 2.2]);
-        let c = Vec3::new((k as f32 - 1.) * 1.9 + rng.range([-0.2, 0.2]), HIGH * 0.42, -BACK - 0.5 - 0.35 * (k % 2) as f32);
-        let q = Quat::from_rotation_x(rng.range([-0.12, 0.02])) * Quat::from_rotation_y(rng.range([-0.16, 0.16]));
-        let dye = wet(rng);
-        block(&mut bed.rock, f.at(c), f.turned(q), Vec3::new(w, HIGH * 0.62, 0.45), dye, TORN, rng)?;
-    }
-    // The roof: slabs lying over from wall to wall, each on the last one's
-    // edge, with a crack of sky between two of them.
-    let mut along = -BACK - 0.9;
-    for k in 0..5 {
-        let half = rng.range([0.85, 1.25]);
-        let thick = rng.range([0.26, 0.42]);
-        let step = if k == 3 { 0.35 } else { -0.2 };
-        let c = Vec3::new(rng.range([-0.35, 0.35]), HIGH + 0.5 + thick + 0.28 * (k % 2) as f32, along + half);
-        let q = Quat::from_rotation_z(rng.range([-0.09, 0.09]))
-            * Quat::from_rotation_x(rng.range([-0.1, 0.1]))
-            * Quat::from_rotation_y(rng.range([-0.16, 0.16]));
-        let (dye, axes) = (wet(rng), f.turned(q));
-        let h = Vec3::new(HALF_W + rng.range([0.8, 1.5]), thick, half);
-        block(&mut bed.rock, f.at(c), axes, h, dye, TORN, rng)?;
-        for end in [-1f32, 1.] {
-            let edge = f.at(c) + axes[2] * end * h.z * 0.93 + axes[1] * h.y * 0.8;
-            fringe(&mut bed.weed, edge, axes[2] * end, axes[0], [0.1, h.x * 0.85], 1.1, rng)?;
+    // What has come down since lies about its foot.
+    for _ in 0..(r.reach[0] * 5.) as usize {
+        let turn = rng.range([0., TAU]);
+        let far = rng.range([0.75, 1.35]);
+        let p = Vec3::new(turn.sin() * r.reach[1] * far, 0., turn.cos() * r.reach[0] * far);
+        if r.hollow && p.z > 0. && p.x.abs() < HALF_W * 0.7 {
+            continue;
         }
-        along += half * 2. + step;
-    }
-    // What has come down since lies before the walls.
-    for _ in 0..26 {
-        let side = if rng.f32() < 0.5 { -1. } else { 1. };
-        let s = rng.range([0.12, 0.5]);
-        let p = Vec3::new(side * (HALF_W + rng.range([-0.55, 3.8])), 0., rng.range([-BACK, FRONT + 3.]));
-        let p = f.at(p);
-        rubble(bed, p, s, ground, rng)?;
+        rubble(bed, r.mid + f.at(p), rng.range([0.08, 0.42]), ground, rng)?;
     }
     Ok(())
 }
@@ -157,38 +234,9 @@ fn cave(bed: &mut Bed, f: &Frame, ground: &dyn Fn(Vec3) -> f32, rng: &mut Rng) -
 fn rubble(bed: &mut Bed, p: Vec3, s: f32, ground: &dyn Fn(Vec3) -> f32, rng: &mut Rng) -> EngineResult<()> {
     let q = Quat::from_rotation_y(rng.range([0., TAU])) * Quat::from_rotation_x(rng.range([-0.4, 0.4]));
     let h = Vec3::new(s * rng.range([0.8, 1.5]), s * rng.range([0.35, 0.7]), s);
-    let dye = rgb(80, 82, 82).lerp(rgb(132, 128, 122), rng.f32());
+    let dye = rgb(140, 138, 134).lerp(rgb(200, 192, 182), rng.f32());
     let c = p.with_y(ground(p) + h.y * 0.5);
     block(&mut bed.rock, c, [Vec3::X, Vec3::Y, Vec3::Z].map(|a| q * a), h, dye, SPLIT, rng)
-}
-
-/// A low reef: a few sheets of the cave's own strike, snapped at all heights.
-fn ledge(bed: &mut Bed, f: &Frame, p: Vec3, ground: &dyn Fn(Vec3) -> f32, rng: &mut Rng) -> EngineResult<()> {
-    let count = 3 + (rng.f32() * 4.) as usize;
-    let mut off = -0.5 * count as f32;
-    let tilt = Quat::from_rotation_z(rng.range([0.25, 0.5]));
-    for _ in 0..count {
-        let half = rng.range([0.22, 0.55]);
-        let long = rng.range([0.8, 2.6]);
-        let high = rng.range([0.35, 1.5]);
-        let c = p + f.across * (off + half) + f.out * rng.range([-1.1, 1.1]);
-        let foot = ground(c);
-        let q = tilt * Quat::from_rotation_y(rng.range([-0.07, 0.07]));
-        let axes = f.turned(q);
-        let h = Vec3::new(half, high * 0.5 + 0.5, long);
-        let c = c.with_y(foot + high * 0.5 - 0.5);
-        let dye = rgb(72, 76, 76).lerp(rgb(128, 126, 120), rng.f32());
-        block(&mut bed.rock, c, axes, h, dye, TORN, rng)?;
-        for side in [-1f32, 1.] {
-            fringe(&mut bed.weed, c + axes[1] * h.y * 0.92, axes[0] * side, axes[2], [half, long * 0.9], high, rng)?;
-        }
-        off += half * 2. + 0.05;
-    }
-    for _ in 0..7 {
-        let q = p + Vec3::new(rng.range([-3., 3.]), 0., rng.range([-3., 3.]));
-        rubble(bed, q, rng.range([0.08, 0.3]), ground, rng)?;
-    }
-    Ok(())
 }
 
 /// Weed on the top edge of a rock, hanging down its face: `face` looks out
@@ -241,7 +289,7 @@ fn litter(parts: &mut Vec<Part>, land: &Continent, f: &Frame, rng: &mut Rng) -> 
     for k in 0..64 {
         let near = k < 22;
         let p = if near {
-            f.at(Vec3::new(rng.range([-2.3, 2.3]), 0., rng.range([-BACK, FRONT + 4.])))
+            f.at(Vec3::new(rng.range([-2.3, 2.3]), 0., rng.range([-BACK, 9.5])))
         } else {
             let turn = rng.range([0., TAU]);
             Vec3::new(turn.sin(), 0., turn.cos()) * rng.range([5., 32.])

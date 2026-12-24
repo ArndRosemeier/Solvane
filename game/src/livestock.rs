@@ -189,6 +189,15 @@ impl Shelf {
         Ok(shelf.entry((stock, coat)).or_insert(animal).clone())
     }
 
+    /// An animal of a stock by its key, for a drawn number 0..1: which coat it
+    /// wears, and the animal ready to be put down. Call it off the main thread.
+    pub fn dressed(&self, stock: &str, u: f32) -> EngineResult<(usize, Animal)> {
+        let known = Stock::ALL.into_iter().find(|s| s.key() == stock);
+        let known = known.ok_or_else(|| EngineError::InvalidValue(format!("no stock `{stock}`")))?;
+        let coat = self.specs[known.key()].coat_for(u);
+        Ok((coat, self.animal(known, coat)?))
+    }
+
     /// Which herds a town gets, with every animal they need made ready:
     /// read and simplified here, so call it off the main thread.
     pub fn prepare(&self, plan: &TownPlan) -> EngineResult<Planting> {

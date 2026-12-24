@@ -33,7 +33,38 @@ In the crater lies the star's shell with 2 to 4 pieces of star metal (goods to s
 treasure for the level of the land. A starfall warden stands beside it. After 25 minutes, once nobody
 is within 120 m, the metal and the warden go.
 
+## Lowest tide
+
+Between half past six and one o'clock the sea draws back from one of seven wild beaches (`tide.shores`), the one
+nearest a player within 2.6 km. It falls 2.4 m in two and a half minutes, stays away for 23 and comes back as slowly:
+nobody is caught by a wave, and who stays out on the bed swims.
+
+On the bed lie a cave of tilted slabs and an old ship on her side (`game/src/events/shore.rs`). They are always there,
+under water at any other time, so a diver may know them already. In the cave stands a chest with 2 to 4 sea pearls
+(goods to sell) and one piece of treasure for the land's level. Two ebb crabs keep it.
+
+The sea falls near the shore only: whole within 260 m of the cave, not at all beyond 700 m, so no harbour loses its
+water (`solvane_base::tide::Ebb`, `Continent::tide`, Engine `World::set_tide`). A shore must fall dry, have a way to
+the beach without a step and lie far enough from every town: `every_shore_falls_dry_at_the_lowest_tide_and_no_harbour_does`
+(slow). Run it after adding one.
+
+## Great migration
+
+Between seven and half past two a herd of 210 cattle, calves and horses crosses open country: the downs, the
+Vale, the Riverlands, the Bloodsteppe, the Red Crags, the Harbour Wards and the Ironspine. Its way is 1500 to 1900 m
+long and passes 70 to 200 m from a player. It takes 40 minutes, walking and grazing in waves, and ends by grazing
+where it arrives until nobody looks.
+
+The host finds the way (`game/src/host_herd.rs`): the cheapest line over a lattice laid along a heading, round woods,
+water, steep ground, camps, pockets and everything of a place. It travels with the event (`Happening::way`). Where
+every beast is follows from the way and the world clock (`Herd::stride`, `rules/src/happenings/herd.rs`), so no seat
+has to be told. `game/src/events/herd.rs` gives them their bodies (Engine crowds, one for every coat), dust and
+hooves. They step aside for whoever walks among them; they are no creatures of the fight and cannot be hurt.
+
+A pack of hunters rests beside the way, wolves, lionesses or pumas by the level of the land (`herd.hunters`). There is
+no treasure: the herd is the sight.
+
 ## Trying it
 
-Cheat menu, World page: the button with the event's name. For the look alone, without the game:
+Cheat menu, World page: the button with the event's name. The tide needs one of its beaches within 2.6 km, a herd open country of its regions. For the look alone, without the game:
 [`calibration/world_events`](../calibration/world_events/README.md).

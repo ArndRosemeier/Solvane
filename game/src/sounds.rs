@@ -407,6 +407,8 @@ pub struct EventSounds {
     pub star_lands: String,
     pub tide_leaves: String,
     pub tide_returns: String,
+    pub herd_comes: String,
+    pub herd_passes: String,
 }
 
 impl EventSounds {
@@ -416,6 +418,8 @@ impl EventSounds {
             ("events.star_lands", &self.star_lands),
             ("events.tide_leaves", &self.tide_leaves),
             ("events.tide_returns", &self.tide_returns),
+            ("events.herd_comes", &self.herd_comes),
+            ("events.herd_passes", &self.herd_passes),
         ]
     }
 }
@@ -476,6 +480,9 @@ pub enum EventMoment {
     StarLands,
     TideLeaves,
     TideReturns,
+    /// A great herd sets out, and its hooves close by.
+    HerdComes,
+    HerdPasses,
 }
 
 /// Every HUD sound the game asks for by name.
@@ -2066,6 +2073,8 @@ impl Sounds {
             EventMoment::StarLands => &self.book.events.star_lands,
             EventMoment::TideLeaves => &self.book.events.tide_leaves,
             EventMoment::TideReturns => &self.book.events.tide_returns,
+            EventMoment::HerdComes => &self.book.events.herd_comes,
+            EventMoment::HerdPasses => &self.book.events.herd_passes,
         }
         .clone();
         let from = ear + (at - ear).normalize_or(Vec3::Y) * 12.0;

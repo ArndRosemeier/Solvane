@@ -3,6 +3,10 @@
 //! world clock, so a save, a host and its guests agree without a word; where
 //! an event happens is the host's choice (`game/src/host_events.rs`) and
 //! travels as a [`Happening`].
+mod herd;
+
+pub use herd::{Beast, Drove, Herd, HerdDef, Hunters, Stride, Way};
+
 use crate::load::{err, LoadError};
 use crate::rng::Rng;
 use crate::world::WorldFile;
@@ -22,16 +26,19 @@ pub enum Kind {
     /// The sea draws back from a wild shore, bares what lies on its bed for
     /// a while, and comes back.
     LowTide,
+    /// A great herd crosses open country, with hunters at its edge.
+    Migration,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 2] = [Kind::FallenStar, Kind::LowTide];
+    pub const ALL: [Kind; 3] = [Kind::FallenStar, Kind::LowTide, Kind::Migration];
 
     /// The word for it in ids and data.
     pub fn id(self) -> &'static str {
         match self {
             Kind::FallenStar => "fallen_star",
             Kind::LowTide => "low_tide",
+            Kind::Migration => "migration",
         }
     }
 }
@@ -130,6 +137,7 @@ pub struct EventsFile {
     pub kinds: BTreeMap<Kind, KindDef>,
     pub star: StarDef,
     pub tide: TideDef,
+    pub herd: HerdDef,
 }
 
 /// An event of the calendar: which day, what, and when it begins and ends
@@ -148,6 +156,9 @@ pub struct Happening {
     pub kind: Kind,
     /// Where it is, metres on the map, on the ground as it was before.
     pub at: [f32; 3],
+    /// The way it goes, if it goes anywhere: a herd's.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub way: Vec<[f32; 2]>,
     /// On the world clock, seconds.
     pub starts_s: f64,
     pub ends_s: f64,
@@ -252,6 +263,11 @@ impl EventsFile {
             .all(|&[cx, cz, r]| solvane_base::flat::dist([x, z], [cx, cz]) >= r)
     }
 
+    /// The herd of a migration.
+    pub fn herd(&self, now: &Happening) -> Option<Herd> {
+        (now.kind == Kind::Migration && now.way.len() > 1).then(|| Herd::new(now, &self.herd))
+    }
+
     /// The shore a low tide has bared.
     pub fn shore(&self, now: &Happening) -> Option<&Shore> {
         (self.tide.shores.iter())
@@ -310,6 +326,7 @@ impl EventsFile {
         if !creature(&s.guardian) {
             return err(format!("events.json star: no creature `{}`", s.guardian));
         }
+        self.herd.validate(self.kinds[&Kind::Migration].lasts_s, &creature)?;
         self.validate_tide(creature)
     }
 
@@ -370,6 +387,7 @@ mod tests {
         let now = Happening {
             kind: Kind::LowTide,
             at: [x, -1.5, z],
+            way: vec![],
             starts_s: 1000.0,
             ends_s: 1000.0 + e.kinds[&Kind::LowTide].lasts_s,
             level: 5,

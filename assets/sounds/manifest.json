@@ -2718,6 +2718,46 @@
    "take": "combat/swing_staff.t3",
    "mode": "one"
   },
+  "event/herd_comes_1.ogg": {
+   "seconds": 8.0,
+   "peak_db": -16.6,
+   "rms_db": -30.8,
+   "prompt": "The sound of a great herd of cattle and horses on the move far away across open grassland, a low rumble of many hooves, distant lowing, one faint neigh, no voices, no music",
+   "take": "event/herd_comes.t1",
+   "mode": "one"
+  },
+  "event/herd_comes_2.ogg": {
+   "seconds": 8.0,
+   "peak_db": -16.5,
+   "rms_db": -31.3,
+   "prompt": "The sound of a great herd of cattle and horses on the move far away across open grassland, a low rumble of many hooves, distant lowing, one faint neigh, no voices, no music",
+   "take": "event/herd_comes.t2",
+   "mode": "one"
+  },
+  "event/herd_passes_1.ogg": {
+   "seconds": 7.0,
+   "peak_db": -12.4,
+   "rms_db": -36.1,
+   "prompt": "The sound of many cattle and horses walking slowly past through dry grass close by, soft heavy hoof steps, hides brushing, a snort, no voices, no music",
+   "take": "event/herd_passes.t1",
+   "mode": "one"
+  },
+  "event/herd_passes_2.ogg": {
+   "seconds": 7.0,
+   "peak_db": -13.6,
+   "rms_db": -34.6,
+   "prompt": "The sound of many cattle and horses walking slowly past through dry grass close by, soft heavy hoof steps, hides brushing, a snort, no voices, no music",
+   "take": "event/herd_passes.t2",
+   "mode": "one"
+  },
+  "event/herd_passes_3.ogg": {
+   "seconds": 7.0,
+   "peak_db": -10.3,
+   "rms_db": -35.5,
+   "prompt": "The sound of many cattle and horses walking slowly past through dry grass close by, soft heavy hoof steps, hides brushing, a snort, no voices, no music",
+   "take": "event/herd_passes.t3",
+   "mode": "one"
+  },
   "event/star_falls_1.ogg": {
    "seconds": 6.0,
    "peak_db": -13.4,

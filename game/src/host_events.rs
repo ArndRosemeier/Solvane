@@ -6,6 +6,7 @@
 //!
 //! Nothing here may disturb: an event comes down on open land with nobody's
 //! camp, road, town or story near it, and goes when nobody is by.
+use super::herd_way::Country;
 use super::mechanisms::Mechanism;
 use super::population::Worker;
 use super::spawner::Prepared;
@@ -18,7 +19,7 @@ use solvane_areas::overland_cells::OverlandGuidelines;
 use solvane_base::crater::Crater;
 use solvane_base::flat;
 use solvane_base::tide::Ebb;
-use solvane_rules::happenings::{Due, EventsState, Happening, Kind, Shore};
+use solvane_rules::happenings::{Due, EventsState, Happening, Herd, Kind, Shore};
 use solvane_rules::inventory::{Goods, Thing};
 use solvane_rules::rng::Rng;
 use solvane_rules::LootSource;
@@ -36,6 +37,8 @@ const STAY_M: f32 = 120.0;
 const GUARD_RADII: f32 = 2.0;
 /// What lives in a cave under the sea sits this far before the chest.
 const DWELLERS_M: [f32; 2] = [8.0, 14.0];
+/// How far beside a herd's way its hunters lie.
+const EDGE_M: [f32; 2] = [38.0, 60.0];
 /// How far from other camps, story places and older craters a star falls.
 const CAMP_GAP_M: f32 = 70.0;
 const POCKET_GAP_M: f32 = 40.0;
@@ -55,6 +58,11 @@ impl Host {
             Some(crater) => self.events.craters.contains(&crater).then_some(now),
             None => Some(now),
         }
+    }
+
+    /// The herd on its way, if there is one.
+    pub fn herd(&self) -> Option<Herd> {
+        self.rules.events.herd(self.events.now.as_ref()?)
     }
 
     /// How low the sea is just now, and where.
@@ -111,6 +119,8 @@ impl Host {
                 (&events.star.metal, y - crater.depth_m)
             }
             Kind::LowTide => (&events.tide.pearls, y),
+            // Its hunters carry what they carry.
+            Kind::Migration => return Ok(()),
         };
         let mut rng = Rng::new(now.seed() ^ 0x3E7A);
         let [few, many] = goods.pieces;
@@ -132,7 +142,7 @@ impl Host {
         rewards.push(Thing::Gear(Box::new(gear)));
         let label = match now.kind {
             Kind::FallenStar => "Open star shell",
-            Kind::LowTide => "Open chest",
+            Kind::LowTide | Kind::Migration => "Open chest",
         };
         self.install_mechanism(Mechanism::find(&id, [x, foot, z], label, rewards))
     }
@@ -266,8 +276,9 @@ impl Planner {
             }
         }
         self.worker.continent.tide().set(host.ebb());
-        // The sea comes back in its own time, whoever is there.
-        let near = now.kind != Kind::LowTide && players.iter().any(|&p| flat::dist(p, now.at) < STAY_M);
+        // The sea comes back and a herd goes on in their own time, whoever is there.
+        let waits = now.kind == Kind::FallenStar;
+        let near = waits && players.iter().any(|&p| flat::dist(p, now.at) < STAY_M);
         // (A clock set back by a day ends it too.)
         if !near && (clock >= now.ends_s || clock < now.starts_s - 600.0) {
             if let Some((_, camp)) = self.camp.take() {
@@ -305,6 +316,7 @@ impl Planner {
         let lasts = rules.events.kinds[&kind].lasts_s;
         self.job = Some(start(move || {
             let mut rng = Rng::new(clock.to_bits() ^ kind as u64);
+            let mut way = vec![];
             let (at, [low, high]) = match kind {
                 Kind::FallenStar => {
                     let site = Site { continent: &worker.continent, land: land.as_ref(), camps: &camps };
@@ -312,6 +324,13 @@ impl Planner {
                     (site.near(&players, rules, &mut rng), of)
                 }
                 Kind::LowTide => (shore_near(&worker, &players), [1, rules.progression.level_cap]),
+                Kind::Migration => {
+                    let c = &worker.continent;
+                    let country = Country { continent: c, land: land.as_ref(), camps: &camps, events: &rules.events };
+                    way = country.way(&players, &mut rng).unwrap_or_default();
+                    let from = way.first().map(|&[x, z]| [x, c.height(x, z), z]);
+                    (from, [1, rules.progression.level_cap])
+                }
             };
             let Some(at) = at else {
                 return Ok(None);
@@ -320,6 +339,7 @@ impl Planner {
             let now = Happening {
                 kind,
                 at,
+                way,
                 starts_s: (clock + LEAD_S).ceil(),
                 ends_s: (clock + LEAD_S).ceil() + lasts,
                 level: (level.max(1.0) as u32).clamp(low, high),
@@ -348,6 +368,7 @@ fn keepers(worker: &Worker, now: &Happening) -> Result<Prepared, String> {
     match now.kind {
         Kind::FallenStar => guardian(worker, now),
         Kind::LowTide => shore_dwellers(worker, now),
+        Kind::Migration => hunters(worker, now),
     }
 }
 
@@ -386,6 +407,32 @@ fn shore_dwellers(worker: &Worker, now: &Happening) -> Result<Prepared, String> 
     }
     for mob in &mut camp.mobs {
         mob.yaw_deg = out;
+    }
+    worker.prepare(camp)
+}
+
+/// Who follows a herd: a pack lying beside its way, about where it passes
+/// the player it came for.
+fn hunters(worker: &Worker, now: &Happening) -> Result<Prepared, String> {
+    let events = &worker.rules.events;
+    let herd = events.herd(now).ok_or("no herd is on its way")?;
+    let of = events.herd.hunters_at(now.level).ok_or("nobody hunts a herd there")?;
+    let mut rng = Rng::new(now.seed() ^ 0x8017);
+    let long = herd.way.long();
+    let ground = &worker.continent;
+    let at = (0..TRIES).find_map(|_| {
+        let side = rng.range(EDGE_M).copysign(rng.f32() - 0.5);
+        let at = herd.way.beside(long * rng.range([0.35, 0.75]), side);
+        ground_ok(ground, at, None, rules::WALK_SLOPE).then_some(at)
+    });
+    let at = at.ok_or("no room beside the herd's way")?;
+    let name = worker.rules.creature(&of.creature).map_err(|e| e.to_string())?.name.clone();
+    let mut camp = Camp::post(now.id(), name, at, of.creature.clone(), now.level);
+    for i in 1..of.pack {
+        let mut mob = camp.mobs[0].clone();
+        mob.at = round([0.0; 2], i as f32 * 137.0, rng.range([3.0, 6.0]));
+        mob.yaw_deg = rng.range([0.0, 360.0]);
+        camp.mobs.push(mob);
     }
     worker.prepare(camp)
 }

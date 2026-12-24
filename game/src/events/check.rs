@@ -16,6 +16,8 @@ const STAND_M: f32 = 21.0;
 const BEACH_M: [f32; 2] = [42.0, 15.0];
 /// The event is called when the way in has opened onto the land, s.
 const ENTRY_S: f32 = 1.8;
+/// Beside a herd's way, and this far ahead of the column's middle, m.
+const HERD_M: [f32; 2] = [38.0, 20.0];
 
 pub struct EventCheck {
     kind: Kind,
@@ -59,6 +61,13 @@ impl EventCheck {
                 self.stood = stage + 1;
                 (Some(flat::ahead(now.at, shore.cave[2], BEACH_M[stage])), Vec3::from(now.at))
             }
+        } else if let Some(herd) = host.herd() {
+            let first = self.stood == 0;
+            self.stood = 1;
+            let along = herd.middle_m(host.clock_s());
+            let [x, z] = herd.way.beside(along + HERD_M[1], HERD_M[0]);
+            let [mx, mz] = herd.way.at(along);
+            (first.then_some([x, 0.0, z]), Vec3::new(mx, 0.0, mz))
         } else {
             // On the far side from where it comes, so that it is in view.
             let from = Falling::new(&now, &events.star).comes_from();
@@ -75,7 +84,8 @@ impl EventCheck {
         world.report("event", now.id());
         world.report("event_landed", landed);
         if landed {
-            world.check("the event has something to find", host.cache_pile(&now.id()).is_some());
+            let found = host.herd().is_some() || host.cache_pile(&now.id()).is_some();
+            world.check("the event has something to find", found);
         }
     }
 }

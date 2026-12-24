@@ -5219,7 +5219,7 @@ impl PlayLoop {
         if let (Some(check), Some(stream)) = (self.event_check.as_mut(), self.overland.as_mut()) {
             check.step(world, host, who, stream, frame.dt);
         }
-        self.events_show.update(world, host, &mut self.sounds, self.clock_s, frame.dt)?;
+        self.events_show.update(world, host, self.towns.livestock(), &mut self.sounds, self.clock_s, frame.dt)?;
         t.parts.mark(world, "world events");
         if let Some(i) = death_ui.draw(frame, &host, who) {
             session.act(host, who, i);

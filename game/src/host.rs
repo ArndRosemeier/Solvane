@@ -76,6 +76,8 @@ mod quests;
 mod save;
 #[path = "host_events.rs"]
 pub mod events;
+#[path = "host_herd.rs"]
+mod herd_way;
 #[path = "host_overland.rs"]
 pub mod overland;
 #[path = "host_population.rs"]

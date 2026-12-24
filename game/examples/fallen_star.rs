@@ -68,7 +68,7 @@ fn main() -> EngineResult<()> {
     let rules = &*Box::leak(Box::new(solvane_rules::Rules::load(&data).map_err(bad)?));
     let land = Arc::new(solvane_game::land::game_continent(&data, solvane_game::land::game_area()?, 8.0)?);
     let at = [AT[0], land.height(AT[0], AT[1]), AT[1]];
-    let now = Happening { kind: Kind::FallenStar, at, starts_s: STARTS, ends_s: STARTS + 1500.0, level: 12 };
+    let now = Happening { kind: Kind::FallenStar, at, way: vec![], starts_s: STARTS, ends_s: STARTS + 1500.0, level: 12 };
     let crater = now.crater(&rules.events.star).ok_or_else(|| bad("no crater"))?;
     let over = |p: Vec3| {
         let (x, z) = (at[0] + p.x, at[2] + p.z);
@@ -112,7 +112,7 @@ fn main() -> EngineResult<()> {
         let host = if down { &landed } else { &flying };
         let Some(sounds) = sounds.as_mut() else { return Ok(()) };
         world.look_at_up(eye, to, Vec3::Y);
-        show.update(world, host, sounds, STARTS + since, frame.dt)?;
+        show.update(world, host, None, sounds, STARTS + since, frame.dt)?;
         if turf.as_ref().is_none_or(|(d, _)| *d != down) {
             if let Some((_, old)) = turf.take() {
                 world.despawn(old);

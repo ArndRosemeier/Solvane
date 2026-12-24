@@ -2,9 +2,10 @@
 //! and returns, by the host's word ([`Host::ebb`]). What the bed bears is
 //! put up whenever the eye is near, tide or no tide; the chest in the cave
 //! is there only while the event is.
-use super::shore::{self, Part};
+use super::shore::{self, Built, Part};
 use crate::host::Host;
 use crate::sounds::{EventMoment, Sounds};
+use engine::living_lights::{LivingId, LivingLights};
 use engine::mesh::PreparedMesh;
 use engine::parallel::Job;
 use engine::prelude::*;
@@ -26,9 +27,27 @@ const HEARD_S: f64 = 2.0;
 /// The bed of one shore, going up piece by piece.
 struct Bared {
     id: String,
-    building: Option<Job<EngineResult<Vec<Part>>>>,
+    building: Option<Job<EngineResult<Built>>>,
     waiting: Vec<Part>,
     entities: Vec<EntityId>,
+    /// The sea-lights of its cave.
+    lights: LivingLights,
+    ceiling: Option<LivingId>,
+    lamp: Option<LampId>,
+}
+
+impl Bared {
+    fn take_down(mut self, world: &mut World) {
+        if let Some(id) = self.ceiling {
+            self.lights.remove(world, id);
+        }
+        if let Some(id) = self.lamp {
+            world.remove_lamp(id);
+        }
+        for id in self.entities {
+            world.despawn(id);
+        }
+    }
 }
 
 type Lid = [(PreparedMesh, [Place; 2]); 2];
@@ -61,7 +80,7 @@ impl Tides {
         let eye = world.camera().eye();
         let ebb = host.ebb();
         land.tide().set(ebb);
-        //TMP world.set_tide(-ebb.by([eye.x, eye.z]));
+        world.set_tide(-ebb.by([eye.x, eye.z]));
         self.hear(world, host, sounds, eye, clock_s)?;
         self.beds(world, host, land, eye)?;
         self.keep_chest(world, host, dt)
@@ -98,12 +117,13 @@ impl Tides {
                         building: Some(Job::start("sea bed", move || shore::build(&land, &of))?),
                         waiting: vec![],
                         entities: vec![],
+                        lights: LivingLights::new(),
+                        ceiling: None,
+                        lamp: None,
                     });
                 }
                 Some(i) if far(shore) > FAR_M => {
-                    for id in self.bared.swap_remove(i).entities {
-                        world.despawn(id);
-                    }
+                    self.bared.swap_remove(i).take_down(world);
                 }
                 _ => {}
             }
@@ -111,7 +131,10 @@ impl Tides {
         for bed in &mut self.bared {
             if let Some(made) = bed.building.as_ref().and_then(Job::poll) {
                 bed.building = None;
-                bed.waiting = made.map_err(EngineError::InvalidValue)??;
+                let made = made.map_err(EngineError::InvalidValue)??;
+                bed.waiting = made.parts;
+                bed.ceiling = Some(bed.lights.add_ceiling(world, made.lights)?);
+                bed.lamp = Some(world.add_lamp(made.lamp)?);
             }
             let from = bed.waiting.len().saturating_sub(A_FRAME);
             for (mesh, place, solid) in bed.waiting.drain(from..) {

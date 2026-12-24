@@ -5,17 +5,21 @@
 pub mod check;
 mod crater;
 mod falling;
+mod herd;
 pub mod shore;
 mod tide;
 
 use crate::host::Host;
+use crate::livestock::Livestock;
 use crate::sounds::{EventMoment, Sounds};
 use engine::parallel::Job;
 use engine::prelude::*;
 use engine::minerals::{vein_material, VeinLook};
 use falling::Falling;
+use herd::Herds;
 use solvane_areas::continent::Continent;
 use solvane_base::crater::Crater;
+use solvane_rules::happenings::Kind;
 use std::sync::Arc;
 use tide::Tides;
 
@@ -41,12 +45,16 @@ pub struct EventMark<'a> {
 }
 
 /// The event's mark on the map: from the moment it arrives until there is
-/// nothing left to find.
+/// nothing left to find, or to see.
 pub fn mark(host: &Host) -> Option<EventMark<'_>> {
     let now = host.event_arrived()?;
-    host.cache_pile(&now.id())?;
     let kind = &host.rules().events.kinds[&now.kind];
-    Some(EventMark { at: [now.at[0], now.at[2]], name: &kind.name, about: &kind.about })
+    let at = match now.kind {
+        // It is marked where it is just now.
+        Kind::Migration => host.herd()?.middle(host.clock_s()),
+        _ => host.cache_pile(&now.id()).map(|_| [now.at[0], now.at[2]])?,
+    };
+    Some(EventMark { at, name: &kind.name, about: &kind.about })
 }
 
 /// The craters `host` remembers, into the land: before it is streamed.
@@ -82,19 +90,29 @@ pub struct EventShow {
     /// The boom on its way to the ear: when it is heard, and from where.
     boom: Option<(f64, Vec3)>,
     tides: Tides,
+    herds: Herds,
 }
 
 impl EventShow {
     pub fn new(continent: Arc<Continent>) -> Self {
         let told = continent.craters().iter().copied().collect();
-        Self { continent, told, shown: vec![], falling: None, boom: None, tides: Tides::default() }
+        Self {
+            continent,
+            told,
+            shown: vec![],
+            falling: None,
+            boom: None,
+            tides: Tides::default(),
+            herds: Herds::default(),
+        }
     }
 
-    /// Once a frame.
+    /// Once a frame. `animals` are the towns', whose kinds a great herd is of.
     pub fn update(
         &mut self,
         world: &mut World,
         host: &Host,
+        animals: Option<&Livestock>,
         sounds: &mut Sounds,
         clock_s: f64,
         dt: f32,
@@ -103,6 +121,7 @@ impl EventShow {
         self.tell_the_land(world, host)?;
         self.fall(world, host, sounds, clock_s, eye)?;
         self.tides.update(world, host, sounds, &self.continent, clock_s, dt)?;
+        self.herds.update(world, host, sounds, &self.continent, animals, clock_s, dt)?;
         self.craters(world, host, eye, dt)
     }
 
