@@ -23,7 +23,7 @@ use solvane_rules::data::{
 };
 use solvane_rules::fight::{Cause, Fight, FightEvent};
 use solvane_rules::UnitId;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 /// How fast spells fly when nothing else says (m/s).
@@ -1012,6 +1012,8 @@ impl SpellFx {
 pub struct Stage {
     queue: Vec<(f32, u64, Event)>,
     serial: u64,
+    /// Units that were already dead when a frame last asked ([`Stage::down`]).
+    dead: BTreeSet<UnitId>,
 }
 
 /// What the stage needs to know about a unit to time its blows.
@@ -1149,6 +1151,19 @@ impl Stage {
             .sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         let n = self.queue.iter().take_while(|(t, ..)| *t <= now).count();
         self.queue.drain(..n).map(|(.., e)| e).collect()
+    }
+
+    /// Whether `unit` lies dead for whoever watches. The fight counts it dead
+    /// at once, but the blow that killed it is still on its way, and until that
+    /// lands the body stands. Ask every frame: bodies are moved before the
+    /// frame's events come on stage, so in its first frame a dead unit stands.
+    pub fn down(&mut self, unit: UnitId, alive: bool) -> bool {
+        if alive {
+            self.dead.remove(&unit);
+            return false;
+        }
+        let died = |e: &Event| matches!(e, Event::Fight(FightEvent::Died { unit: u, .. }) if *u == unit);
+        !self.dead.insert(unit) && !self.queue.iter().any(|(.., e)| died(e))
     }
 
     pub fn pending(&self) -> usize {
@@ -1602,6 +1617,23 @@ mod tests {
             tick: 0,
             event: Event::Fight(e),
         }
+    }
+
+    #[test]
+    fn a_body_stands_until_the_blow_that_killed_it_lands() {
+        let mut stage = Stage::default();
+        let bolt = |d| FightEvent::Used { unit: 0, ability: "bolt".into(), target: 1, distance: d };
+        assert!(!stage.down(1, true));
+        // The fight has it dead; this frame's events are not on stage yet.
+        assert!(!stage.down(1, false), "dropped before the news of its death");
+        stage.push(vec![st(bolt(20.)), st(FightEvent::Died { unit: 1, killer: 0 })], 10., &T);
+        stage.due(10.);
+        assert!(!stage.down(1, false), "dropped while the bolt flew");
+        assert!(stage.due(10. + 20. / BOLT_MPS + 0.01).len() == 1);
+        assert!(stage.down(1, false));
+        // Up again, and a unit that was dead before anyone looked.
+        assert!(!stage.down(1, true) && !stage.down(1, false));
+        assert!(!stage.down(2, false) && stage.down(2, false));
     }
 
     #[test]

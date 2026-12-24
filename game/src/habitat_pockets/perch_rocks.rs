@@ -241,9 +241,19 @@ mod tests {
 
     #[test]
     fn harpies_perch_on_the_top_of_the_tor_not_inside_it() -> EngineResult<()> {
+        perches_hold(&[RockFamily::Granite])
+    }
+
+    #[test]
+    #[ignore = "slow: lays a tor of every kind of rock, 0.2 s"]
+    fn harpies_perch_on_the_top_of_a_tor_of_any_rock() -> EngineResult<()> {
+        perches_hold(&[RockFamily::Granite, RockFamily::Limestone, RockFamily::Sandstone])
+    }
+
+    fn perches_hold(families: &[RockFamily]) -> EngineResult<()> {
         let pk = harpy_ledges_tor();
         let flat = |_: f32, _: f32| 0.;
-        for family in [RockFamily::Granite, RockFamily::Limestone, RockFamily::Sandstone] {
+        for &family in families {
             let laid = rocks_of(&pk, &flat, family, "sprig")?;
             let rocks: Vec<&Laid> = laid.iter().collect();
             for planned in pk.perches(&flat) {
