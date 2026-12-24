@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.836 (2026-12-23)
+## 0.837 (2026-12-24)
 
 The Vault of the Pale Conclave has bosses of its own, and the scholars' camp above it has people (#929).
 
@@ -18,6 +18,17 @@ The Vault of the Pale Conclave has bosses of its own, and the scholars' camp abo
 - Six entries for the Vault at the GM's Gate. The entries for the Silver Sovereign and the Sheared Spire work:
   they answered that the place has no mouth or lies out at sea.
 - The creatures in the Silver Sovereign's stokehole no longer stand against its pillars.
+
+## 0.836 (2026-12-24)
+
+Cinderwick, seen with a new player's eyes (#925).
+
+- The Brass Quays are no longer bare: groups of goods stand down their middle, each one trade's
+  (salvage, ship's stores, foundry fuel, scrap, cloth), with room for a cart on both sides.
+- The Drowned Teeth beside the Concord span are broken rock: tilted slabs with snapped tops and
+  reefs at their feet, solid to swimmers. They were smooth cones.
+- No bush grows in the road at the foot of the Concord span.
+- `concord_span` shoots the bridge alone in a minute, without the game (`calibration/concord_span`).
 
 ## 0.835 (2026-12-23)
 
