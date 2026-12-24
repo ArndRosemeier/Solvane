@@ -47,7 +47,7 @@ impl Awakening {
     pub(super) fn install(&self, g: AnimGraph) -> AnimGraph {
         // Death and attack already have priority. On a chase the feet can
         // take over immediately, while the wings finish the same clip.
-        g.state(AnimState::looped("perch", self.perch.clone()))
+        g.state(AnimState::looped("perch", self.perch.clone()).lifeless())
             .state(AnimState::once("wake", self.wake.clone()).then("idle"))
             .transition("perch", "wake", When::trigger("rouse"))
             .blend(0.02)
@@ -138,6 +138,10 @@ mod tests {
             height_m: 2.0,
             life: vec![],
             clips: looks.clips.clone(),
+            lively: None,
+            stands: Stands::default(),
+            blows: vec![looks.clips.attack.clone()],
+            deaths: one_death(&looks.clips),
         };
         let models = CreatureModels {
             models: BTreeMap::from([(id.clone(), cm)]),

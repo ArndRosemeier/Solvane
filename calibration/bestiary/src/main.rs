@@ -13,6 +13,14 @@
 //! `BESTIARY_FILES=<file>.glb,...` (paths from the repository) shows bare
 //! models instead, farm and wild animals or one not in the game yet, always
 //! as a tour, playing `BESTIARY_CLIP` (default the file's idle).
+//!
+//! `BESTIARY_ACT=story` films how they move, all in step: stand, walk round a
+//! bend, run round another, stop before a foe, fight (blows given and taken),
+//! fall. The camera goes along (`BESTIARY_GAP` metres between them). It shows
+//! the bodies through the same calls the game makes. `BESTIARY_ACT=deaths`
+//! strikes them dead from ahead, behind, the right and the left. See `story.rs`.
+mod story;
+
 use engine::prelude::*;
 use solvane_game::bodies::{model_extent, moves::Doing, CreatureModels};
 use solvane_game::character::load_model;
@@ -109,6 +117,9 @@ fn main() -> EngineResult<()> {
         looks,
         &ids,
     )?;
+    if act == "story" || act == "deaths" {
+        return story::film(models, &ids, act == "deaths");
+    }
     // Lay them out by their size, side by side.
     let mut row: Vec<(String, f32)> = vec![];
     let mut x = 0.0;
@@ -170,7 +181,7 @@ fn main() -> EngineResult<()> {
             if act == "release" && (frame.time % 2.0) < frame.dt {
                 world.anim_trigger(*e, "release")?;
             }
-            let doing = Doing { casting: act == "cast", aloft: act == "aloft" };
+            let doing = Doing { casting: act == "cast", aloft: act == "aloft", ..Doing::default() };
             models.show_doing(world, *e, model, doing)?;
             let look = &models.looks.models[model.as_str()];
             fx.update(

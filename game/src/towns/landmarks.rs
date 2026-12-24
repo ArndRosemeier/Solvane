@@ -33,12 +33,17 @@ mod stonework;
 pub(crate) mod valenport;
 pub(crate) use valenport::shore;
 
-pub(crate) use brambleford::towpath;
+use brambleford::towpath;
 
 /// Whether a landmark keeps plants and loose stone off this spot.
 pub(crate) fn clears(x: f32, z: f32) -> bool {
     let p = Vec2::new(x, z);
-    brambleford::clears(x, z) || geyser::clears(p) || balloon::clears(p)
+    brambleford::clears(x, z) || geyser::clears(p) || balloon::clears(p) || solkara::dial::clears(p)
+}
+
+/// How far a landmark has worn or scalded the ground bare here (0..1).
+pub(super) fn worn(x: f32, z: f32) -> f32 {
+    towpath(x, z).max(geyser::scald(Vec2::new(x, z)))
 }
 
 /// One landmark by its name, its foot at `at`, for [`super::Sight`].
@@ -166,7 +171,8 @@ pub(crate) struct Art {
     crowns: Vec<(Vec<(PreparedMesh, f32)>, Vec<Place>)>,
     homes: Vec<Home>,
     // Mutate only via Art::emitter and Art::spawn_some.
-    effects: Vec<(ParticleEmitter, Option<When>)>,
+    /// Sources: when they run, and how white if they are spray.
+    effects: Vec<(ParticleEmitter, Option<When>, Option<f32>)>,
     fixtures: Vec<(Lamp, Exposure)>,
     // Mutate only via Art::voice, Art::strike and Art::spawn_some.
     voices: Vec<(&'static str, Vec3)>,
@@ -509,7 +515,7 @@ impl Art {
     }
 
     fn emitter(&mut self, emitter: ParticleEmitter) {
-        self.effects.push((emitter, None));
+        self.effects.push((emitter, None, None));
     }
 
     /// A lasting sound at `at`: a kind of `ambience.emitters` in data/sounds.json.
@@ -525,7 +531,13 @@ impl Art {
 
     /// A source that runs only while the world's clock says so.
     fn emitter_when(&mut self, emitter: ParticleEmitter, when: When) {
-        self.effects.push((emitter, Some(when)));
+        self.effects.push((emitter, Some(when), None));
+    }
+
+    /// Spray by the world's clock: light comes through it, so it is white
+    /// against the sun too, and as dim as the night at night.
+    fn spray_when(&mut self, emitter: ParticleEmitter, white: f32, when: When) {
+        self.effects.push((emitter, Some(when), Some(white)));
     }
 
     fn spring(
@@ -678,8 +690,8 @@ impl Art {
             }
             return Ok(false);
         }
-        if let Some((emitter, when)) = self.effects.pop() {
-            here.effects.timed(world, emitter, 240., when)?;
+        if let Some((emitter, when, spray)) = self.effects.pop() {
+            here.effects.timed(world, emitter, 240., when, spray)?;
             return Ok(false);
         }
         if let Some((falls, place, spray, pools)) = self.springs.pop() {

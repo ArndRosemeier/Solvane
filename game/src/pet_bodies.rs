@@ -125,12 +125,7 @@ impl Pets {
                 world.remove_label(body.entity);
                 world.set_anim_value(body.entity, "speed", 0.)?;
                 world.set_anim_flag(body.entity, "dead", true)?;
-                let cm = &models.models[&body.model];
-                body.fading = Some(
-                    cm.model
-                        .find_clip(&cm.clips.death)
-                        .map_or(1., |clip| clip.duration),
-                );
+                body.fading = Some(models.models[&body.model].death_s());
             }
         }
         self.0.retain(|&id, b| {
@@ -280,6 +275,7 @@ impl Pets {
                     b.speed / size
                 };
                 world.set_anim_value(b.entity, "speed", speed)?;
+                world.set_anim_flag(b.entity, "fighting", pet.engaged())?;
             }
         }
         self.animate_looks(world, host, models, dt)?;

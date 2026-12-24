@@ -209,9 +209,7 @@ impl Stag {
             .with_yaw_deg(self.yaw)
             .with_pitch_deg((rise / 1.6).atan().to_degrees())
             .with_scale(SCALE);
-        world.set_place(self.entity, place)?;
-        let look = follower.filter(|_| stands).map(|p| LookAt::at(p + Vec3::Y * 1.6).response(2.5));
-        world.set_look_at(self.entity, look)
+        world.set_place(self.entity, place)
     }
 }
 

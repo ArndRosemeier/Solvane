@@ -624,9 +624,19 @@ pub struct ModelLook {
     /// only lends its clip timings and is never drawn.
     #[serde(default)]
     pub figure: Option<String>,
+    /// It strikes and dies with its file's own clips, not with the shared
+    /// blows of `looks/moves.json` (a training dummy that only shudders).
+    #[serde(default)]
+    pub own_blow: bool,
 }
 
 impl ModelLook {
+    /// Whether it strikes, and falls, as all creatures built like it do.
+    /// Licensed animals keep their filmed clips; a figure's file is never seen.
+    pub fn shares_blows(&self) -> bool {
+        !self.own_blow && self.file.is_none() && self.figure.is_none()
+    }
+
     /// Where model `id`'s file is: `creatures` is game/assets/creatures,
     /// `licensed` the repository's `assets/`.
     pub fn path(&self, id: &str, creatures: &Path, licensed: &Path) -> std::path::PathBuf {
