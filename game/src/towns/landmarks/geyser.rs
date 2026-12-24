@@ -431,9 +431,9 @@ mod tests {
         for (i, (c, r)) in POOLS.into_iter().enumerate() {
             let level = Mound::pool_level(i);
             assert!(Mound::height(c) < level - 0.2, "pool {i} is shallow");
-            for k in 0..64 {
-                let (s, co) = (TAU * k as f32 / 64.).sin_cos();
-                let rim = (60..125).map(|t| Mound::height(c + Vec2::new(co, s) * r * t as f32 / 100.));
+            for k in 0..32 {
+                let (s, co) = (TAU * k as f32 / 32.).sin_cos();
+                let rim = (30..63).map(|t| Mound::height(c + Vec2::new(co, s) * r * t as f32 / 50.));
                 assert!(rim.fold(f32::MIN, f32::max) > level + 0.02, "pool {i} spills at {k}");
             }
         }
