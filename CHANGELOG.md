@@ -11,7 +11,7 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - Six captains give work for every day, set you on the enemy's champion and send you on when you have outgrown their
   field. The Vanguard takes almost anyone, the Fang whoever is not Solkara's friend.
 - New soldiers: shield-bearers, lancers, sun-callers and captains of the Vanguard, coil-singers and matriarchs of the Fang.
-- 40 smaller war places lie on the cliffs round the three fields.
+- 39 smaller war places lie on the cliffs round the three fields.
 
 ## 0.877 (2026-12-24)
 

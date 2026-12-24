@@ -117,8 +117,8 @@
             {"kind": "clash", "at": [-1920, 655], "yaw": 30},
             {"kind": "picket", "side": 1, "at": [-1665, 940], "yaw": -179},
             {"kind": "graves", "at": [-1905, 775], "yaw": 30},
-            {"kind": "clash", "at": [-1545, 970], "yaw": 30},
-            {"kind": "picket", "side": 1, "at": [-1785, 940], "yaw": 164}
+            {"kind": "clash", "at": [-1785, 940], "yaw": 30},
+            {"kind": "picket", "side": 0, "at": [-1935, 460], "yaw": 54}
           ]
         }
       ]
@@ -374,20 +374,20 @@
           "camps": ["sun_terrace_camp", "fang_hollow"],
           "field": "terraces",
           "works": [
-            {"kind": "clash", "at": [-1440, 1235], "yaw": 135},
-            {"kind": "picket", "side": 0, "at": [-1455, 1355], "yaw": -159},
-            {"kind": "graves", "at": [-1335, 1325], "yaw": 135},
-            {"kind": "clash", "at": [-1800, 1145], "yaw": 135},
-            {"kind": "picket", "side": 1, "at": [-1425, 1115], "yaw": -61},
-            {"kind": "wreck", "at": [-1845, 1325], "yaw": 45},
-            {"kind": "watch", "side": 1, "at": [-1425, 995], "yaw": -45},
-            {"kind": "clash", "at": [-1860, 1040], "yaw": 135},
-            {"kind": "picket", "side": 0, "at": [-1905, 1220], "yaw": 106},
-            {"kind": "graves", "at": [-1320, 1190], "yaw": 135},
-            {"kind": "clash", "at": [-1830, 1445], "yaw": 135},
-            {"kind": "picket", "side": 0, "at": [-1365, 1445], "yaw": -151},
-            {"kind": "wreck", "at": [-1950, 1385], "yaw": 30},
-            {"kind": "watch", "side": 0, "at": [-1995, 1100], "yaw": 88}
+            {"kind": "clash", "at": [-1485, 1330], "yaw": 105},
+            {"kind": "picket", "side": 1, "at": [-1365, 1240], "yaw": -103},
+            {"kind": "graves", "at": [-1365, 1360], "yaw": 105},
+            {"kind": "clash", "at": [-1695, 1060], "yaw": 105},
+            {"kind": "picket", "side": 0, "at": [-1650, 1300], "yaw": 129},
+            {"kind": "wreck", "at": [-1410, 1000], "yaw": 210},
+            {"kind": "watch", "side": 0, "at": [-1755, 1165], "yaw": 97},
+            {"kind": "clash", "at": [-1305, 1135], "yaw": 105},
+            {"kind": "picket", "side": 0, "at": [-1815, 1060], "yaw": 81},
+            {"kind": "graves", "at": [-1245, 1240], "yaw": 105},
+            {"kind": "clash", "at": [-1200, 1075], "yaw": 105},
+            {"kind": "picket", "side": 1, "at": [-1365, 1480], "yaw": -139},
+            {"kind": "wreck", "at": [-1800, 1405], "yaw": -0},
+            {"kind": "watch", "side": 0, "at": [-1890, 1255], "yaw": 106}
           ]
         },
         {
@@ -400,17 +400,17 @@
             {"kind": "picket", "side": 0, "at": [-1245, 1550], "yaw": 39},
             {"kind": "graves", "at": [-1350, 1610], "yaw": 90},
             {"kind": "clash", "at": [-1035, 1625], "yaw": 90},
-            {"kind": "picket", "side": 1, "at": [-1125, 1535], "yaw": -42},
-            {"kind": "wreck", "at": [-1245, 1430], "yaw": 285},
-            {"kind": "watch", "side": 0, "at": [-1335, 1865], "yaw": 120},
-            {"kind": "clash", "at": [-990, 1775], "yaw": 90},
-            {"kind": "picket", "side": 1, "at": [-915, 1670], "yaw": -81},
-            {"kind": "graves", "at": [-1005, 1505], "yaw": 90},
+            {"kind": "picket", "side": 0, "at": [-1335, 1865], "yaw": 120},
+            {"kind": "wreck", "at": [-990, 1775], "yaw": 270},
+            {"kind": "watch", "side": 1, "at": [-915, 1670], "yaw": -81},
             {"kind": "clash", "at": [-1395, 1970], "yaw": 90},
-            {"kind": "picket", "side": 1, "at": [-915, 1880], "yaw": -111},
-            {"kind": "wreck", "at": [-855, 1775], "yaw": 135},
-            {"kind": "watch", "side": 1, "at": [-810, 1610], "yaw": -76},
-            {"kind": "clash", "at": [-705, 1730], "yaw": 90}
+            {"kind": "picket", "side": 1, "at": [-945, 1535], "yaw": -61},
+            {"kind": "graves", "at": [-915, 1880], "yaw": 90},
+            {"kind": "clash", "at": [-855, 1775], "yaw": 90},
+            {"kind": "picket", "side": 1, "at": [-810, 1610], "yaw": -76},
+            {"kind": "wreck", "at": [-705, 1730], "yaw": 105},
+            {"kind": "watch", "side": 0, "at": [-1695, 1790], "yaw": 96},
+            {"kind": "clash", "at": [-690, 1610], "yaw": 90}
           ]
         },
         {
@@ -420,18 +420,17 @@
           "camps": ["sunset_camp", "ring_of_fangs"],
           "field": "skins",
           "works": [
-            {"kind": "graves", "at": [-1125, 1110], "yaw": 150},
-            {"kind": "clash", "at": [-885, 1290], "yaw": 150},
-            {"kind": "picket", "side": 1, "at": [-1020, 1050], "yaw": -19},
-            {"kind": "wreck", "at": [-1245, 1095], "yaw": 285},
-            {"kind": "watch", "side": 1, "at": [-765, 1275], "yaw": -74},
-            {"kind": "clash", "at": [-1185, 990], "yaw": 150},
-            {"kind": "picket", "side": 1, "at": [-810, 1080], "yaw": -47},
-            {"kind": "graves", "at": [-1080, 930], "yaw": 150},
-            {"kind": "clash", "at": [-750, 975], "yaw": 150},
-            {"kind": "picket", "side": 0, "at": [-690, 1575], "yaw": -138},
-            {"kind": "wreck", "at": [-585, 1500], "yaw": 225},
-            {"kind": "watch", "side": 1, "at": [-615, 945], "yaw": -50}
+            {"kind": "graves", "at": [-1103, 1196], "yaw": 105},
+            {"kind": "clash", "at": [-848, 1301], "yaw": 105},
+            {"kind": "picket", "side": 1, "at": [-728, 1316], "yaw": -79},
+            {"kind": "wreck", "at": [-1028, 1016], "yaw": 4},
+            {"kind": "watch", "side": 1, "at": [-743, 1196], "yaw": -63},
+            {"kind": "clash", "at": [-848, 1061], "yaw": 105},
+            {"kind": "picket", "side": 1, "at": [-1163, 956], "yaw": 1},
+            {"kind": "graves", "at": [-623, 1481], "yaw": 105},
+            {"kind": "clash", "at": [-728, 1061], "yaw": 105},
+            {"kind": "picket", "side": 1, "at": [-758, 941], "yaw": -41},
+            {"kind": "wreck", "at": [-503, 1511], "yaw": 79}
           ]
         }
       ]
