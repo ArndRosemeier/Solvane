@@ -16,8 +16,8 @@ The first war front, and more fights on the way (#948).
 - **A captain in each camp** has work every day and one hunt for the enemy's champion. Tivik tells the story of the line.
 - **On the map** crossed axes show where the line stands. Close to it, a gauge under the minimap shows who is winning.
 - **Skirmishes elsewhere:** in seven regions you now come across two bands already fighting, where there used to be a
-  handful of planned clashes in the whole world: yeomen and Cliff-Bandits, wardens and rangers against Redjaws, militia and
-  Red-Briar, Iron Tusk and Blood-Fang, Dawnwardens and the dead of House Vane.
+  handful of planned clashes in the whole world (about 90 places): yeomen and Cliff-Bandits, wardens and rangers against
+  Redjaws, militia and wardens against the Red-Briar, Iron Tusk and Blood-Fang, Dawnwardens and the dead of House Vane.
 
 ## 0.853 (2026-12-24)
 

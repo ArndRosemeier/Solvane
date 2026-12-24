@@ -55,6 +55,10 @@
     {
       "recipe": "skirmish_vale",
       "per_km2": 3.2
+    },
+    {
+      "recipe": "skirmish_hedge",
+      "per_km2": 3.2
     }
   ],
   "at_places": [

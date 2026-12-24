@@ -1469,7 +1469,50 @@
       0,
       0.25
     ],
-    "territory_m": 520,
+    "territory_m": 760,
+    "way": "ambush",
+    "active": [
+      "always"
+    ]
+  },
+  "skirmish_hedge": {
+    "note": "Two bands met on open ground, off the road and out of sight of the towns.",
+    "homes": {
+      "meadow": 1.0,
+      "wood_edge": 0.6,
+      "hedge_island": 0.5,
+      "wood": 0.3
+    },
+    "avoids": {
+      "town": 260,
+      "road": 30
+    },
+    "slope": [
+      0,
+      0.35
+    ],
+    "territory_m": 760,
+    "way": "ambush",
+    "active": [
+      "always"
+    ]
+  },
+  "skirmish_wood_road": {
+    "note": "Two bands met on open ground, off the road and out of sight of the towns.",
+    "homes": {
+      "wood_edge": 1.0,
+      "meadow": 1.0,
+      "wood": 0.3
+    },
+    "avoids": {
+      "town": 260,
+      "road": 30
+    },
+    "slope": [
+      0,
+      0.35
+    ],
+    "territory_m": 760,
     "way": "ambush",
     "active": [
       "always"
@@ -1480,7 +1523,8 @@
     "homes": {
       "meadow": 1.0,
       "wood_edge": 0.6,
-      "hedge_island": 0.5
+      "hedge_island": 0.5,
+      "wood": 0.3
     },
     "avoids": {
       "town": 260,
@@ -1490,7 +1534,7 @@
       0,
       0.35
     ],
-    "territory_m": 520,
+    "territory_m": 760,
     "way": "ambush",
     "active": [
       "always"
@@ -1511,7 +1555,7 @@
       0,
       0.35
     ],
-    "territory_m": 520,
+    "territory_m": 760,
     "way": "ambush",
     "active": [
       "always"
@@ -1534,7 +1578,7 @@
       0,
       0.25
     ],
-    "territory_m": 520,
+    "territory_m": 760,
     "way": "ambush",
     "active": [
       "always"
@@ -1545,7 +1589,8 @@
     "homes": {
       "marsh_bank": 1.0,
       "meadow": 0.8,
-      "wood_edge": 0.4
+      "wood_edge": 0.6,
+      "wood": 0.3
     },
     "avoids": {
       "town": 260,
@@ -1555,7 +1600,7 @@
       0,
       0.35
     ],
-    "territory_m": 520,
+    "territory_m": 760,
     "way": "ambush",
     "active": [
       "always"
@@ -1566,7 +1611,8 @@
     "homes": {
       "meadow": 1.0,
       "wood_edge": 0.7,
-      "hedge_island": 0.5
+      "hedge_island": 0.5,
+      "wood": 0.3
     },
     "avoids": {
       "town": 260,
@@ -1576,7 +1622,7 @@
       0,
       0.25
     ],
-    "territory_m": 520,
+    "territory_m": 760,
     "way": "ambush",
     "active": [
       "always"

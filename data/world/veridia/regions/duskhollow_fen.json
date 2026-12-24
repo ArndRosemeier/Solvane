@@ -47,7 +47,7 @@
     },
     {
       "recipe": "skirmish_fen",
-      "per_km2": 2.6
+      "per_km2": 1.2
     }
   ],
   "at_places": [

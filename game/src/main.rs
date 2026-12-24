@@ -2511,7 +2511,9 @@ fn build_overland_guidelines(
     let allegiance = |id: &str| rules.creature(id).ok().and_then(|d| d.faction.clone());
     for recipe in life_data.recipes.values_mut().filter(|r| r.is_overland()) {
         if recipe.faction.is_none() {
-            recipe.faction = recipe.mobs.iter().find_map(|m| allegiance(&m.creature));
+            recipe.faction = solvane_game::life_camps::one_allegiance(
+                recipe.mobs.iter().map(|m| allegiance(&m.creature)),
+            );
         }
     }
     let rooms = continent.dungeons.iter().flat_map(|w| EncountersFile::room_pins(w))

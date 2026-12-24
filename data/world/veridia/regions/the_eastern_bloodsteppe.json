@@ -52,7 +52,7 @@
     },
     {
       "recipe": "skirmish_steppe",
-      "per_km2": 1.1
+      "per_km2": 0.7
     }
   ],
   "at_places": [

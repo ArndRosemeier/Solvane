@@ -84,7 +84,7 @@
     },
     {
       "recipe": "skirmish_downs",
-      "per_km2": 1.1
+      "per_km2": 0.7
     }
   ]
 }

@@ -91,6 +91,10 @@
     {
       "recipe": "skirmish_pineward",
       "per_km2": 3.2
+    },
+    {
+      "recipe": "skirmish_wood_road",
+      "per_km2": 2.4
     }
   ]
 }
