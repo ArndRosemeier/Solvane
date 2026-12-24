@@ -31,6 +31,14 @@ See the [treasure and enchanted equipment plan](TREASURE_PLAN.md) for current an
   (`Kit::home_stone_ready_s` in host time; saves keep `home_stone_rest_s`, which runs on in real
   time from `saved_at`). Refused out of reach of firm ground, in a fight or cast, dead, resting or
   within `here_m` of the bind point (`HomeStoneRefused` with the reason).
+- **Dungeonometer** (Arnd 2026-12-24): a keepsake beside the home stone, in a slot of its own once
+  Tivik has given it (`Keepsake::Dungeonometer`, a quest's `keepsake`, paid on completion by
+  `Host::give_keepsake`; `Inventory::has_dungeonometer`). Like the home stone it is no `Loc`. A
+  click sends `Intent::Dungeonometer`: the host opens a `Ley` doorway in front of the picture the
+  player stands before in the cellars of the Grand Athenaeum (`host_dungeonometer.rs`, `world.json`
+  `dungeonometer`: `open_s`, `reach_m`) to the entrance of that dungeon, walkable both ways. It
+  needs no rest, but holds one doorway per bearer. Refused away from a picture, or for the same
+  reasons as the home stone (`DungeonometerRefused` with the reason).
 - **Bags:** four bag slots (`economy.json` → `inventory.bag_slots`) under the 16-cell satchel.
   A bag worn in a slot adds its cells (`inventory.bag_sizes`: the vendor's plain bag 8, then 10,
   12, 14, 16 by rarity). The contents belong to the slot, so a bag comes off only when empty

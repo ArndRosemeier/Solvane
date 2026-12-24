@@ -2215,7 +2215,7 @@
       "body": "m",
       "town": "cinderwick",
       "post": "archive",
-      "hail": "Mind the wet ink, {name}. History is my trade. Name a place and I'll tell you what a traveller should know, and lend you the long account if you've an evening. Start with [The Ages], the [Heartland] of Veridia or the [Far Shores]. The paintings upstairs follow three volumes: [The Low Roads], [Fire and Ice] and [Beyond the Pass]. Have you heard the drowned [bell] or its [answer]?",
+      "hail": "Mind the wet ink, {name}. History is my trade. Name a place and I'll tell you what a traveller should know, and lend you the long account if you've an evening. Start with [The Ages], the [Heartland] of Veridia or the [Far Shores]. The paintings upstairs follow three volumes: [The Low Roads], [Fire and Ice] and [Beyond the Pass]. Down the other stair hang [The Dark Galleries], a picture for every dungeon, and I need young legs for my [dungeonometer]. Have you heard the drowned [bell] or its [answer]?",
       "topics": {
         "bell": {
           "say": "Tilda’s address appears in an old warning register. Bring me the bell’s stamp and a reading from the mirror beside it.",
@@ -2226,6 +2226,26 @@
           "say": "Two notes from the market. A third at sea. I want to know who has been answering Orr.",
           "offer": "third_stroke",
           "after": "Three generations, one address. I shall have to move the drowning of the town out of the final chapter."
+        },
+        "the dark galleries": {
+          "say": "Four floors under this one, the deeper the worse. As you come in, the stair on the right climbs and the one on the left goes down. Every dungeon in Veridia has its picture and its history there, so that you may meet it first with a rail in front of you. [The Shallow Dark], [The Middle Dark], [The Deep Dark], [The Last Dark]. Paint remembers a place, you know. That is how my [dungeonometer] works."
+        },
+        "dungeonometer": {
+          "say": "A needle that has once crossed the dark wants to go back. I have the case, the dial and the spring. What I lack is needles from drowned ships, and somebody to carry them to the bottom of my stairs.",
+          "offer": "a_needle_for_the_dark",
+          "after": "Stand before a picture in [The Dark Galleries] and press the lid. The way stays open three minutes, both ways, and one picture at a time. Mind which floor you are on. The needle has no fear, and that is its great fault."
+        },
+        "the shallow dark": {
+          "say": "The first floor down hangs the places a careful novice comes back from, and one or two that begin gently and do not go on so. [Underways], [Ash-Well Cisterns], [Mill-Race], [Undercroft Cisterns], [Hollow Sun], [Barrow-Hill], [Redstinger's Hollows], [Sea-Cliff Roosts]. One flight further lies [The Middle Dark]."
+        },
+        "the middle dark": {
+          "say": "Two flights down. Go in company, and read the plaque before you go. [Gnollcrag], [Split-Tooth Ravine], [Griffin Shelf], [Thornwall], [Mist Ferry Cellars], [Crocodile Bend Sinkhole], [Duskhollow Keep], and the grotto under the [Nomad Caravan Oasis]. Above is [The Shallow Dark], below [The Deep Dark]."
+        },
+        "the deep dark": {
+          "say": "Three flights down I keep the lamps turned up. [Vane's Crossing], [Ur-Korrath], [Bel-Khaz], [Drowning Sink], [Saint Veyn], [Root-Maw], the catacombs by [Ashbury], and the barrow among [The Star-Circles]. Above is [The Middle Dark], below [The Last Dark]."
+        },
+        "the last dark": {
+          "say": "The bottom floor, round the brass compass. I have dusted these frames more often than I have met anyone back from them. [Under-Vaults], [Silver Sovereign], [Shattered Fang], [Sheared Spire], Mirelle's dig below the [Scholars' Cliff Camp], [Pale Conclave], [Hall of the Frost-Thane], [Sky-Roost of Vaelryx]. That one leaks. Wear boots. Above is [The Deep Dark]."
         },
         "the low roads": {
           "say": "The first six canvases follow the roads from the quays to the abbey. [Cinderwick], [Valenport], [Brambleford], [Oakhaven], [Thornwall], [Saint Veyn]. Or turn to [Fire and Ice], [Beyond the Pass]."
@@ -6470,6 +6490,40 @@
       "done": "The old town has a new tenant. Ask Tivik at Cinderwick archive about the bell.",
       "emblem": "letter",
       "equipment": true
+    },
+    {
+      "id": "a_needle_for_the_dark",
+      "title": "A Needle for the Dark",
+      "level": 3,
+      "size": "normal",
+      "giver": "tivik",
+      "requires": {
+        "level": 2
+      },
+      "summary": "Find needles for Tivik's dungeonometer and set them by the Dark Compass.",
+      "offer": "The last picture on my lowest floor is leaking. I swept up its snow this morning, and it was real snow. Paint remembers the place it was mixed for, and a needle that has crossed the dark remembers the way. Put the two together and I believe a picture becomes a door. I have built the case. Bring me the rest: ships go down off this harbour, and whatever crawls on the shore swallows their compasses. Then set the needles by the brass compass at the bottom of my stairs. And leave the gold under that picture where it lies. Somebody counts it.",
+      "steps": [
+        {
+          "kind": "collect",
+          "targets": [
+            "shore_crab",
+            "wharf_rat",
+            "bilge_ooze"
+          ],
+          "count": 3,
+          "item": "Swallowed Compass Needle",
+          "text": "Loot three Swallowed Compass Needles from shore crabs on the sand south of Cinderwick, or from wharf rats and bilge oozes north of Salvage Beach and under the market grate."
+        },
+        {
+          "kind": "discover",
+          "fixture": "athenaeum/dark_compass",
+          "text": "In the Grand Athenaeum, northwest of the Circle of Nations, take the stairs down, to the left as you come in. Walk past the pictures to the lowest of the four floors. Set the needles by the brass compass under the pendulum."
+        }
+      ],
+      "back": "When the needles were set, snow blew out of the last picture. Climb back to Tivik at his desk in the Grand Athenaeum and tell him.",
+      "done": "There is snow in your hair! Then it opened, by a crack, and something on the far side breathed on you. So they are doors, all of them, and this is the key. It is yours, {name}, for I am far too old to follow it. Stand before a picture in [The Dark Galleries], press the lid, and walk in. Start on the first floor down, I beg you, and leave the snowy one for last.",
+      "emblem": "eye",
+      "keepsake": "dungeonometer"
     },
     {
       "id": "bell_beneath",

@@ -302,6 +302,22 @@
    "take": "ambience/brook.t2",
    "mode": "loop"
   },
+  "ambience/cold_breath_1.ogg": {
+   "seconds": 7.5,
+   "peak_db": -15.2,
+   "rms_db": -30.0,
+   "prompt": "The sound of a sudden gust of icy mountain wind blowing out of a deep cave with one huge slow breath behind it and fine snow hissing over stone, swelling and dying away, no voices, no music",
+   "take": "ambience/cold_breath.t1",
+   "mode": "one"
+  },
+  "ambience/cold_breath_2.ogg": {
+   "seconds": 6.669,
+   "peak_db": -12.2,
+   "rms_db": -31.4,
+   "prompt": "The sound of a sudden gust of icy mountain wind blowing out of a deep cave with one huge slow breath behind it and fine snow hissing over stone, swelling and dying away, no voices, no music",
+   "take": "ambience/cold_breath.t2",
+   "mode": "one"
+  },
   "ambience/cookpot_1.ogg": {
    "seconds": 9.6,
    "peak_db": -1.0,

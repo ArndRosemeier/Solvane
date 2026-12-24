@@ -16,7 +16,7 @@
 //! `camp`, `ruin`) give no site.
 
 pub(crate) mod landmarks;
-pub use landmarks::athenaeum::under_dome;
+pub use landmarks::athenaeum::{cellar_light, under_dome};
 pub(crate) use landmarks::athenaeum::archive_seat;
 pub use moment::Moment;
 pub(crate) mod canopy;
@@ -375,6 +375,8 @@ pub struct MapTowns {
     estate: Option<Arc<crate::dungeon::thornwall::Floors>>,
     concord: Option<landmarks::Concord>,
     galley: Option<engine::prelude::Place>,
+    /// The Grand Athenaeum: its storeys, and the ways through them.
+    athenaeum: Option<(solvane_areas::cellars::Cellars, crate::nav::streets::Streets)>,
     land: Arc<Continent>,
     /// The ground as drawn, which everybody the game moves stands and walks on.
     ground: Arc<Remembered>,
@@ -445,6 +447,11 @@ impl MapTowns {
             estate: land.estate().map(|e| Arc::new(crate::dungeon::thornwall::Floors::new(e))),
             concord: landmarks::Concord::find(&land),
             galley: landmarks::galley::anchor(&land),
+            athenaeum: land.cellars().map(|&hall| {
+                let lanes = hall.lanes().into_iter()
+                    .map(|line| line.into_iter().map(Vec3::from_array).collect()).collect();
+                (hall, crate::nav::streets::Streets::new(Vec3::ZERO, lanes))
+            }),
             ports,
             steps: landmarks::step_bounds(&land),
             land,
@@ -626,7 +633,13 @@ impl MapTowns {
             }
             Some((h.entry, inside(feet).then_some(net), inside(goal).then_some(net)))
         });
-        for (entry, from, to) in raised.chain(ground) {
+        // Up to the galleries by one stair, down to the cellars by the other.
+        let hall = self.athenaeum.iter().map(|(hall, net)| {
+            let off = |p| hall.off_the_ground(p);
+            let up = if off(feet) { feet } else { goal }[1] > hall.paving();
+            (hall.stairs_from_ground(up), off(feet).then_some(net), off(goal).then_some(net))
+        });
+        for (entry, from, to) in raised.chain(ground).chain(hall) {
             match (from, to) {
                 (Some(net), Some(_)) => return (Some(net), goal),
                 (Some(net), None) if Vec3::from_array(feet).distance(Vec3::from_array(entry)) > 1. => return (Some(net), entry),
@@ -669,6 +682,7 @@ impl MapTowns {
             .or_else(|| self.estate.as_ref()?.floor(feet))
             .or_else(|| self.pineward.get().and_then(Option::as_ref).and_then(|g| g.floor(feet)))
             .or_else(|| self.concord.and_then(|span| span.floor(feet)))
+            .or_else(|| self.athenaeum.as_ref()?.0.deck(feet))
             .or_else(|| self.canopy_floor(feet, false))
             .or_else(|| self.harbour_floor(feet, false))
     }

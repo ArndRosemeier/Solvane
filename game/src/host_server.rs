@@ -310,7 +310,9 @@ impl HostWorld<'_> {
             | Event::LockPicked { who }
             | Event::Illusion { who, .. }
             | Event::HomeStoneGiven { who }
-            | Event::HomeStoneRefused { who, .. } => client(*who),
+            | Event::HomeStoneRefused { who, .. }
+            | Event::KeepsakeGiven { who, .. }
+            | Event::DungeonometerRefused { who, .. } => client(*who),
         }
     }
 }

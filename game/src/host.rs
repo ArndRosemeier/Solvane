@@ -132,6 +132,7 @@ pub use life::{Life, LifeLook, Spot};
 pub use net::{follow, AvatarNet, Born, MobNet, NetTick, Publisher, Seen, WorldSnap};
 pub use patrol::PatrolWalk;
 pub use veterans::Roam;
+pub use portal::dungeonometer::{picture_gates, PictureGate};
 pub use portal::{
     gate_node_id, rest_text, DoorEnd, DoorLook, Doorway, Passage, TravelNode, ATTUNE_M, DOOR_AHEAD_M,
     GATE_HERE_M, HERE_M,
@@ -799,6 +800,16 @@ pub enum Event {
         who: PlayerId,
         why: String,
     },
+    /// A quest left its hero something to keep for good.
+    KeepsakeGiven {
+        who: PlayerId,
+        keepsake: solvane_rules::quests::Keepsake,
+    },
+    /// The dungeonometer opened no doorway, and why.
+    DungeonometerRefused {
+        who: PlayerId,
+        why: String,
+    },
 }
 
 impl Event {
@@ -812,7 +823,8 @@ impl Event {
             | Event::TradeRefused { who: w, .. }
             | Event::ItemRefused { who: w, .. }
             | Event::QuestRefused { who: w, .. }
-            | Event::HomeStoneRefused { who: w, .. } => *w == who,
+            | Event::HomeStoneRefused { who: w, .. }
+            | Event::DungeonometerRefused { who: w, .. } => *w == who,
             _ => false,
         }
     }
@@ -2024,7 +2036,7 @@ impl Host {
             Intent::AbandonQuest(quest) => self.abandon_quest(who, &quest),
             Intent::Trade(op) => self.trade(who, op),
             Intent::Service(op) => self.serve(who, op),
-            Intent::HomeStone => self.try_home_stone(who),
+            Intent::HomeStone | Intent::Dungeonometer => self.use_kept(who, &intent),
             Intent::OpenPassage { person, to, price } => {
                 if let Err(why) = self.open_passage(who, &person, &to, price) {
                     self.emit(Event::ServiceRefused { who, why });
