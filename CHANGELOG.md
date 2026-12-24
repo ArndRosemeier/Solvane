@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.853 (2026-12-24)
+## 0.854 (2026-12-24)
 
 Eight things to look at in cities and on the land, two to ride on and one to strike.
 
@@ -22,6 +22,11 @@ Eight things to look at in cities and on the land, two to ride on and one to str
 - **The White Griffin**, a hundred and forty metres long, is cut into the chalk of a hill above the King's Causeway on
   the Suncoast Downs.
 - Tivik knows all eight, and they are in the histories of their places.
+
+## 0.853 (2026-12-24)
+
+- The Mist Ferry Cellars: the roof of the Fare House lies a metre lower. The Valen's new bed above it had left too
+  little rock over the room.
 
 ## 0.852 (2026-12-24)
 
