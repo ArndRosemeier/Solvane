@@ -50,6 +50,7 @@ pub fn world_snap<L: Link>(view: &View<Solvane, L>) -> Option<WorldSnap> {
     let mut snap = WorldSnap {
         lane: shared.lane,
         difficulty: shared.difficulty,
+        xp_rate: shared.xp_rate,
         tick,
         fight_s,
         born: Vec::with_capacity(last + 1),

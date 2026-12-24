@@ -578,7 +578,9 @@ impl Host {
                 }
             }
             self.change_standing(who, &reward.standing);
-            self.emit(Event::Quest { who, news });
+            // The note tells what the hand-in really pays in this world.
+            let told = solvane_rules::quests::Reward { xp: reward.xp * self.xp_rate(), ..reward.clone() };
+            self.emit(Event::Quest { who, news: News::Completed { quest: quest.clone(), reward: told } });
             self.grant_xp(who, reward.xp, XpFrom::Quest { id: quest });
             // Another quest may have counted the same things.
             self.quest_items(who);

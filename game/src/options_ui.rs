@@ -556,6 +556,12 @@ impl Prefs {
         self.save();
     }
 
+    /// The XP multiplier of worlds hosted here; the next world entered has it.
+    pub fn set_xp_rate(&mut self, rate: solvane_rules::XpRate) {
+        self.opts.xp_rate = rate;
+        self.save();
+    }
+
     pub fn set_map_peril(&mut self, enabled: bool) {
         self.opts.interface.map_peril = enabled;
         self.save();

@@ -66,6 +66,8 @@ pub struct Options {
     pub interface: Interface,
     #[serde(deserialize_with = "population")]
     pub population: solvane_areas::overland_cells::Population,
+    /// How fast characters level in worlds hosted here (the title's drum).
+    pub xp_rate: solvane_rules::XpRate,
 }
 
 // Before the three-stop switch, settings were tenths of today's Normal.
@@ -649,6 +651,11 @@ mod tests {
             o.population = value;
             let saved = serde_json::to_string(&o).unwrap();
             assert_eq!(serde_json::from_str::<Options>(&saved).unwrap().population, value);
+        }
+        for value in solvane_rules::XpRate::ALL {
+            o.xp_rate = value;
+            let saved = serde_json::to_string(&o).unwrap();
+            assert_eq!(serde_json::from_str::<Options>(&saved).unwrap().xp_rate, value);
         }
     }
 

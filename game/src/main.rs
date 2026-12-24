@@ -1547,6 +1547,9 @@ fn open_title(front: &mut Option<Front>, front_demo: bool, light: &LightFile, ti
                 // thrown to High at 6.5 s and to Low at 8 s (shots of a throw).
                 match setting("SOLVANE_TITLE_PICK").as_deref() {
                     Some("none") => {}
+                    // SOLVANE_TITLE_PICK=drum: the XP drum rolls up to x2 from
+                    // 6.5 s, down to x0.2 from 9 s.
+                    Some("drum") => t.script_drum(vec![(6.5, 1), (7.0, 1), (9.0, -1), (9.5, -1), (10.0, -1), (10.5, -1), (11.2, -1)]),
                     Some("lever") => t.script_lever(vec![(6.5, Population::High), (8.0, Population::Low)]),
                     _ => t.script(vec![(8.0, None), (12.0, Some(pick))]),
                 }
@@ -1733,11 +1736,9 @@ fn front_frame(world: &mut World, frame: &Frame, front: &mut Option<Front>, ente
             // room; the plates wait under it.
             let settings_open = prefs.borrow().ui.open;
             t.set_listening(!settings_open);
-            t.sync_population(prefs.borrow().opts.population);
+            dials_from_prefs(t, &prefs.borrow());
             let out = t.frame(world, frame, &light)?;
-            if let Some(value) = t.take_population() {
-                prefs.borrow_mut().set_population(value);
-            }
+            dials_to_prefs(t, &mut prefs.borrow_mut());
             if settings_open {
                 if options_shot.as_deref() == Some("all") {
                     let pages = solvane_game::options_ui::PAGES;
@@ -1951,6 +1952,29 @@ fn start_play(
     prepare_play(rules, character, front_demo, coop, population, None)?(prefs, travel, to_menu)
 }
 
+/// What a world hosted here multiplies XP by: the title's drum, or
+/// SOLVANE_XP_RATE=50 to see level-ups quickly (a test knob).
+fn world_xp_rate(prefs: &Prefs) -> f32 {
+    let knob = setting("SOLVANE_XP_RATE").and_then(|r| r.parse().ok());
+    knob.unwrap_or_else(|| prefs.opts.xp_rate.times())
+}
+
+/// The room's two switches show what is saved ...
+fn dials_from_prefs(t: &mut Title, prefs: &Prefs) {
+    t.sync_population(prefs.opts.population);
+    t.sync_xp_rate(prefs.opts.xp_rate);
+}
+
+/// ... and a turn of either is saved.
+fn dials_to_prefs(t: &mut Title, prefs: &mut Prefs) {
+    if let Some(value) = t.take_population() {
+        prefs.set_population(value);
+    }
+    if let Some(value) = t.take_xp_rate() {
+        prefs.set_xp_rate(value);
+    }
+}
+
 /// All host variants install the same physical mechanisms before restoring progress.
 /// Mutate only via WorldSites::install.
 #[derive(Clone)]
@@ -2113,6 +2137,7 @@ fn prepare_play(
         start_run_state(&start, &character)?;
     startup_mark("the rest of the play");
     Ok(Box::new(move |prefs: Rc<RefCell<Prefs>>, travel: Option<TravelSong>, to_menu: ToMenu| -> EngineResult<Play> {
+    host.set_xp_rate(world_xp_rate(&prefs.borrow()));
     // The link to the hub lives on the main thread (its transport is not Send).
     let mut peer: Option<Peer> = None;
     let add_local: Box<dyn Fn(&mut Option<Peer>, &net::Relay, &str, CharacterSave, Host)> = Box::new(|peer: &mut Option<Peer>, relay: &net::Relay, code: &str, c: CharacterSave, copy: Host| {
@@ -3005,11 +3030,6 @@ fn demo_flags_late(items_demo: bool, host: &mut Host, area: &Arc<solvane_areas::
         // A loot seed whose first kill drops a rare mace: the weapon in the
         // hand changes when it is worn (the hunt goes on if it does not).
         host.set_loot_seed(88);
-    }
-    // SOLVANE_XP_RATE=50: every XP gain times 50, to see level-ups quickly
-    // (a test knob; the curve in progression.json is the game).
-    if let Some(r) = setting("SOLVANE_XP_RATE").and_then(|r| r.parse::<f32>().ok()) {
-        host.set_xp_rate(r);
     }
     let light = LightFile::load(&root().join("../data/looks/light.json")).map_err(bad)?;
     let moons = light.moons.clone();
