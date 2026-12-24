@@ -52,7 +52,7 @@ pub(super) fn painting(id: &str, glow: f32) -> EngineResult<Mesh> {
 
 impl Hall<'_> {
     pub(super) fn hang(&mut self, work: &Work, a: f32, y: f32) -> EngineResult<()> {
-        let angle = a + 1.39 / R;
+        let angle = a + solvane_areas::cellars::PAINTING_ASIDE_M / R;
         let pos = self.place(frame(p(angle, R - 0.18, y + 2.88), angle + PI));
         self.art
             .levels(vec![(painting(&work.id, 0.1)?, WORK_REACH)], pos);

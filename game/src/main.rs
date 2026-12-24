@@ -2035,12 +2035,13 @@ fn athenaeum_pictures(
 ) -> Result<Option<(Arc<Vec<PictureGate>>, [f32; 3])>, String> {
     let Some(hall) = continent.cellars() else { return Ok(None) };
     let gallery = solvane_areas::cellars::Gallery::load(&root().join("../data"), &continent.map.id)?;
+    let paintings = solvane_areas::cellars::Painting::load_all(&root().join("../data"), &continent.map.id)?;
     let land = solvane_game::gate::Land {
         continent: continent.clone(),
         towns: towns.clone(),
         camps: Default::default(),
     };
-    let gates = solvane_game::host::picture_gates(hall, &gallery, &land)?;
+    let gates = solvane_game::host::picture_gates(hall, &gallery, &paintings, &land)?;
     Ok(Some((Arc::new(gates), hall.compass())))
 }
 

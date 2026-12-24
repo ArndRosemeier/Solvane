@@ -283,6 +283,18 @@ mod tests {
                 let f = Vec3::from_array(p.feet);
                 let d = radial(p.yaw.to_radians());
                 let end = if p.hub { 28 } else { 10 };
+                if !p.hub {
+                    // The painting of the city opens beside the lane.
+                    let door = Vec3::from_array(crate::host::beside_consulate(p).at);
+                    for turn in 0..8 {
+                        let around = radial(turn as f32 * std::f32::consts::FRAC_PI_4) * 2.;
+                        for y in [0.4, 1.5] {
+                            assert!(!cover.blocks(door + Vec3::Y * y, door + around + Vec3::Y * y), "{p:?}");
+                        }
+                        let rim = door + around;
+                        assert!((rim.y - land.height(rim.x, rim.z) - 0.12).abs() < 0.3, "{p:?} at {rim:?}");
+                    }
+                }
                 for side in [-0.9, 0., 0.9] {
                     let at = f + side * d.cross(Vec3::Y);
                     for y in [0.2, 1.5] {

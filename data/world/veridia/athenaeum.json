@@ -1,6 +1,7 @@
 [
   {
     "id": "cinderwick", "title": "Cinderwick",
+    "exit": {"place": "cinderwick_way_spire", "back_m": 15},
     "caption": "On the Outer Isle, goblin crews built the Brass Quays out over the water. A crane can swing a ship's cargo from the hold straight into a foundry."
   },
   {
@@ -17,10 +18,12 @@
   },
   {
     "id": "thornwall", "title": "Thornwall",
+    "exit": {"entrance": "thornwall_estate"},
     "caption": "The fountain at Thornwall Estate still faces the carriage drive. Beyond the gardens, river mist slips through the broken windows and gathers on the stairs."
   },
   {
     "id": "saint_veyn", "title": "Saint Veyn",
+    "exit": {"entrance": "blighted_abbey_of_saint_veyn"},
     "caption": "The Blight reached even the infirmary at the Abbey of Saint Veyn. Among the candle keepers the Matron still walks her rounds."
   },
   {
@@ -29,10 +32,12 @@
   },
   {
     "id": "drowned", "title": "Drowned Temple",
+    "exit": {"place": "drowned_temple"},
     "caption": "Off the coast of Solkara the columns stand in clear water. At noon a boat crossing the old threshold casts its shadow on the temple floor."
   },
   {
     "id": "ashen", "title": "Ashen Isles",
+    "exit": {"place": "ash_gate"},
     "caption": "The Ashen Archipelago owes its harbours to old eruptions. Black reefs shelter the anchorages. Fresh falls of ash turn the sea the colour of iron."
   },
   {
@@ -45,10 +50,12 @@
   },
   {
     "id": "last_fire", "title": "The Last Fire",
+    "exit": {"place": "the_last_fire", "spot": "gate"},
     "caption": "At the Sundered Fjord the light of a single hearth can reach a boat on the black water. The village takes its name from that last point of warmth."
   },
   {
     "id": "ironspine", "title": "Ironspine",
+    "exit": {"place": "ironspine_spire", "back_m": 15},
     "caption": "A high road threads the Ironspine Highlands of the Emerald Reach. Snow lingers in the passes long after the lower pine woods have turned green."
   },
   {
@@ -57,6 +64,7 @@
   },
   {
     "id": "gnollcrag", "title": "Gnollcrag",
+    "exit": {"entrance": "gnollcrag_warrens"},
     "caption": "Beneath the Pineward March the Redjaw gnolls guard the seat of War-chief Ironmaw. Down in the warrens, scraps of red cloth mark the way to his court."
   },
   {
@@ -69,6 +77,7 @@
   },
   {
     "id": "nyx", "title": "Nyx-Vael",
+    "exit": {"place": "morrow", "spot": "venue:sireth"},
     "caption": "Beneath the Emerald Reach, the Umbral city hangs among luminous roots. Violet slate and pale fungus marble catch the light that filters through the cavern."
   }
 ]

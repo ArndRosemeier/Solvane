@@ -133,6 +133,8 @@ pub use net::{follow, AvatarNet, Born, MobNet, NetTick, Publisher, Seen, WorldSn
 pub use patrol::PatrolWalk;
 pub use veterans::Roam;
 pub use portal::dungeonometer::{picture_gates, PictureGate};
+#[cfg(test)]
+pub(crate) use portal::dungeonometer::beside_consulate;
 pub use portal::{
     gate_node_id, rest_text, DoorEnd, DoorLook, Doorway, Passage, TravelNode, ATTUNE_M, DOOR_AHEAD_M,
     GATE_HERE_M, HERE_M,

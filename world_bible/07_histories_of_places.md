@@ -904,6 +904,21 @@ Those doors are open now. The nine embassies on the Circle each keep a gate that
 
 > See that crane in the painting? My mother kept its books. One winter the same boiler went up the hook five times. Five owners, five receipts. It never left the quay.
 
+### Isaura Weld, Painter to the Athenaeum {#isaura_weld}
+*A dyer's daughter of Ashbury · fifty canvases for the Grand Athenaeum, 604 AS to 611 AS*
+
+Isaura Weld was born over a dye-shed in Ashbury, into one of the families who made the blue. Her mother taught her that a colour is a place. Ashbury blue comes out of Ashbury water, and the same leaves steeped in Valenport give you the colour of an old bruise. She believed this as other people believe in the Thrones, and when the Athenaeum asked her in 604 AS for eighteen views of the world, she answered with a list of what we were to send her. She did not ask for sketches. She asked for dirt.
+
+So we sent for dirt. Rangers brought leaf-mould from Oakhaven, a caravan brought red sandstone from Grom-Vash, and the boatman at the Drowned Temple charged us twice for a jar of sand. She ground every jar herself, and painted each place in its own earth and nothing else. Adventurers heard that there was a painter in Cinderwick who paid for mud, and began to bring her jars from places nobody had ordered: drains, barrows, crypts, the bottom of a sinkhole. She painted those as well. The trustees said that no visitor would climb three floors to look at a drain. She said that they need not climb, and had the thirty-two carried down to the cellars.
+
+The white is the other half of it. A canvas must be primed before it will hold colour, and Weld was careful with our money. In Valenport she found a builder selling lime for next to nothing, very fine and very white, and she bought eleven barrels. I have since read his ledger. The lime was burnt from marble, and the marble was the rubble of a Way-Spire that burst on the night the Moon broke. Spire-stone was made to hand a traveller from one place to another, and it seems that burning does not cure it of the habit. It only lacks somewhere to send you. Then she covered it, corner to corner, with the very ground of a place.
+
+She knew that something was the matter. She told me once that she had never meant to put a moon over Nyx-Vael, which lies under the earth and has none; the white had asked for one. Her last canvas was Saint Veyn, mixed from the floor of the infirmary. When she turned it to the light the Matron was standing in it. Weld went home to Ashbury the same week. She dyes cloth now, one vat, and has not painted since. She answers letters about the weather and does not answer letters about the white.
+
+Of all the jars only one was not earth. The Sky-Roost of Vaelryx has no earth, so a climber brought her a stoppered bottle of snow, which had not melted on the road and did not melt on her palette. That is the picture that leaks.
+
+> I have counted her jars. Fifty canvases, fifty-one jars, all scraped clean. The label on the last one says "Athenaeum, sweepings from the ground floor", in her hand. We own no such picture. I have asked the porter to tell me if he ever sees one, and on no account to dust it.
+
 ### The Underways {#underways}
 *Beneath Cinderwick's market · a buried Concord harbour town and every drain built over it since*
 

@@ -15,6 +15,13 @@ Veridia has its first active volcano: **the Soot Mother**, in the Soot-Glass Cal
 - **Lava burns.** The first touch hurts, and nobody lives long in it. Monsters, herds and patrols keep off it.
 - She is on the world map, Tivik knows her story, and the coast south of her has grown.
 
+- The dungeonometer works upstairs too (Arnd: "Obviously players will try this on the upper floors too"). Each of the
+  18 great paintings of the Grand Athenaeum opens a doorway to the place it shows, by the same rules as the pictures of
+  the dungeons below. Nobody tells the player: the slot simply lights up, and Tivik would rather not have noticed.
+- The pictures have a painter: ask Tivik about her (Arnd: "a story about the artist, using some very special colors or
+  canvas"). Isaura Weld painted every place in its own earth, over a white burnt from a broken Way-Spire. His book tells
+  the whole story, and why one picture leaks.
+
 ## 0.875 (2026-12-24)
 
 - **The Marches War** (levels 20 to 34): the Dawnwarden Inquisitors and the dead of the Ossuary Court fight over the
