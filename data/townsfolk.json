@@ -12,7 +12,8 @@
     "umbral": "umbral",
     "elf": "elf",
     "sylvan": "sylvan",
-    "orc_fortress": "orc"
+    "orc_fortress": "orc",
+    "orc": "orc"
   },
   "colours": {
     "tailored/tunic": [

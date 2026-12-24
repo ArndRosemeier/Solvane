@@ -1526,6 +1526,21 @@ mod tests {
         crate::towns::MapTowns::new(Arc::new(land))
     }
 
+    /// The people out in the camps are dressed by the people of the place.
+    #[test]
+    fn the_people_of_every_camp_can_be_dressed() {
+        let spec = FolkSpec::load(solvane_base::repo::game()).unwrap();
+        let quests = solvane_base::repo::data().join("world/veridia/quests.json");
+        let book = QuestBook::load(quests, &solvane_rules::test_rules()).unwrap();
+        let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
+        for place in map.places.iter().filter(|p| p.outpost.is_some()) {
+            if book.all_people().any(|p| p.town == place.id) {
+                let people = place.people.as_deref().unwrap_or("human");
+                assert!(spec.peoples.contains_key(people), "{}: {people}", place.id);
+            }
+        }
+    }
+
     #[test]
     #[ignore = "slow: plans every town with people on the real land"]
     fn every_quest_person_has_a_look_and_a_post_in_their_town() {
@@ -1543,6 +1558,9 @@ mod tests {
                 .iter()
                 .find(|p| p.id == town)
                 .expect("a map place");
+            if place.outpost.is_some() {
+                continue; // a camp: `the_people_of_every_camp_can_be_dressed`
+            }
             let culture = place.culture.clone().unwrap_or_default();
             assert!(spec.peoples.contains_key(&culture), "{town}: {culture}");
             let planned = towns.plan_of(&town).expect("the game plans the town");
