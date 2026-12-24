@@ -87,6 +87,9 @@ fn main() -> EngineResult<()> {
     let height = move |x: f32, z: f32| land.drawn_height(x, z);
     let raw = setting("FRONT_VIEWS").unwrap_or_else(|| "0:10,4,34>0,1,0;1:10,4,34>0,1,0;m:50,14,0>0,0,0".into());
     let views = views(&raw, &front, &height)?;
+    // The same cameras for the whole game.
+    let tour: Vec<_> = views.iter().map(|(e, t)| format!("{:.1},{:.1},{:.1},{:.1},{:.1},{:.1}", e.x, e.y, e.z, t.x, t.y, t.z)).collect();
+    println!("SOLVANE_TOUR={}", tour.join(";"));
     let hold: usize = setting("FRONT_HOLD").map_or(Ok(12), |v| v.parse().map_err(bad))?;
     let set = match front.war.as_str() {
         "downs_war" => "clover_meadow",
