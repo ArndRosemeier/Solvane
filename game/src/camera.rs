@@ -32,6 +32,15 @@ pub fn eye(world: &World, me: EntityId, pivot: Vec3, offset: Vec3) -> Vec3 {
     at
 }
 
+/// Leaves on the way from the eye to the player's chest dissolve, so nobody
+/// loses sight of their character under a willow or beside a hedge. The
+/// sweep of [`eye`] stops at wood and stone, never at leaves.
+pub fn part_the_leaves(world: &mut World, chest: Vec3) -> EngineResult<()> {
+    /// How far round the eye they give way: ferns at the feet stay.
+    const ROUND_THE_EYE_M: f32 = 2.0;
+    world.set_leaf_clearance(Some((chest, ROUND_THE_EYE_M)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

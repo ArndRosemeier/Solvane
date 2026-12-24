@@ -12,6 +12,9 @@ use solvane_areas::fronts::{Field, Front, Lane, Work, WorkKind};
 use solvane_areas::world::{Outpost, WorldMap};
 use solvane_base::flat;
 
+mod marches;
+pub(super) use marches::{dawnwarden, ossuary};
+
 /// Where the ring of a camp stands, and how far its gate opens to either
 /// side of the way to the enemy (degrees).
 const RING_M: f32 = 14.6;
@@ -41,6 +44,8 @@ fn banner(kind: Outpost) -> Banner {
         Outpost::YeomanryWarCamp => Banner("camp_banner", BLUE, 1.75),
         Outpost::BanditWarCamp => Banner("camp_banner", RAG, 1.45),
         Outpost::BloodFangWarCamp => Banner("war_banner", BLOOD, 1.0),
+        Outpost::DawnwardenWarCamp => Banner("sun_banner", [255, 255, 255], 1.1),
+        Outpost::OssuaryWarCamp => Banner("war_banner", marches::PALL, 1.0),
         _ => Banner("war_banner", IRON, 1.0),
     }
 }
@@ -352,6 +357,8 @@ fn shelter(craft: Outpost) -> (f32, [u8; 3]) {
         Outpost::YeomanryWarCamp => (1.7, CANVAS),
         Outpost::BanditWarCamp => (1.6, SACKING),
         Outpost::BloodFangWarCamp => (1.7, HIDE),
+        Outpost::DawnwardenWarCamp => (1.75, marches::LINEN),
+        Outpost::OssuaryWarCamp => (1.6, marches::SHROUD),
         _ => (1.75, [150, 122, 92]),
     }
 }
@@ -517,6 +524,14 @@ fn ground_of(field: Field) -> Ground {
             marks: &[("stone_well", 1.0, 1.25, 2.6), ("water_trough", 1.1, 1.0, 0.7), ("stone_well", 1.1, 1.35, 2.8)],
             mud: 0.6,
         },
+        Field::Ponds | Field::Pyres | Field::Bells => marches::ground_of(field),
+    }
+}
+
+/// A pyre burns where it stands.
+fn smoulder(camp: &mut Layout, key: &str, foot: Foot) {
+    if key == "pyre" {
+        camp.fire(foot.over(1.1), Burn { flame: 0.8, smoke: 1.7, intensity: 9.0, range: 15.0 });
     }
 }
 
@@ -529,17 +544,21 @@ fn edges(camp: &mut Layout, j: &mut impl FnMut(f32) -> f32, pieces: &[(&'static 
             let (key, r, h) = pieces[run % pieces.len()];
             let turn = j(24.0);
             // A cart burnt where it stood; fences and stakes go on.
-            let of_a_row = !matches!(key, "burned_cart_wreck" | "goblin_scrap_pile" | "root_plate" | "stone_cairn");
+            let of_a_row = !matches!(
+                key,
+                "burned_cart_wreck" | "goblin_scrap_pile" | "root_plate" | "stone_cairn" | "pyre" | "ash_jars" | "linen_rack"
+            );
             let count = if of_a_row { 3 + (j(1.0).abs() * 6.0) as usize } else { 1 };
             let mut across = STRIP_M + 2.5 + j(5.0).abs() + (along / half).abs() * 5.0;
             for i in 0..count {
                 let least = STRIP_M + 1.4 + r as f32;
                 let at = [side * across.max(least), along];
-                let lie = if matches!(key, "broken_fence" | "felled_abatis") { 90.0 } else { 0.0 };
+                let lie = if matches!(key, "broken_fence" | "felled_abatis" | "headstone" | "headstone_round" | "linen_rack") { 90.0 } else { 0.0 };
                 let foot = stand(camp, key, at, lie + side * turn + j(9.0), (r, h), |p| p.with_scale(1.05 + j(0.14)));
                 if key == "burned_cart_wreck" && i == 0 && run % 2 == 0 {
                     camp.fire(foot.over(0.6), Burn { flame: 0.4, smoke: 1.8, intensity: 5.0, range: 10.0 });
                 }
+                smoulder(camp, key, foot);
                 let step = 1.9 * r as f32;
                 along += step * turn.to_radians().cos();
                 across += step * turn.to_radians().sin();
@@ -583,7 +602,8 @@ fn field(
         let side = if i % 2 == 0 { -1.0 } else { 1.0 };
         let at = [side * (STRIP_M + 1.0 + *r as f32 + j(2.0).abs()), (i as f32 - 1.0) * 9.0 + 3.0 + j(3.0)];
         if camp.clear_of_things(at[0], at[1], *r as f32) {
-            stand(&mut camp, key, at, side * -90.0 + j(30.0), (*r, *h), |p| p.with_scale(*size));
+            let foot = stand(&mut camp, key, at, side * -90.0 + j(30.0), (*r, *h), |p| p.with_scale(*size));
+            smoulder(&mut camp, key, foot);
         }
     }
     // Banners of both sides stand planted where a charge once got to.
@@ -624,9 +644,11 @@ fn the_ranks_find_no_solid_thing_in_their_way() {
         blood_fang(b.0, b.1, &ground),
         yeomanry(a.0, a.1, &ground),
         bandits(b.0, b.1, &ground),
+        dawnwarden(a.0, a.1, &ground),
+        ossuary(b.0, b.1, &ground),
     ];
     let banners = [banner(Outpost::YeomanryWarCamp), banner(Outpost::BloodFangWarCamp)];
-    let fields = [Field::Wrecks, Field::Pasture, Field::Thorns, Field::Bones, Field::Wells]
+    let fields = [Field::Wrecks, Field::Pasture, Field::Thorns, Field::Bones, Field::Wells, Field::Ponds, Field::Pyres, Field::Bells]
         .map(|kind| field(&lanes, kind, banners, &ground));
     for plan in camps.iter().chain(&fields) {
         // The land loader brings only the habitats' props for the camps.

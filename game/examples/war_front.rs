@@ -88,7 +88,11 @@ fn main() -> EngineResult<()> {
     let raw = setting("FRONT_VIEWS").unwrap_or_else(|| "0:10,4,34>0,1,0;1:10,4,34>0,1,0;m:50,14,0>0,0,0".into());
     let views = views(&raw, &front, &height)?;
     let hold: usize = setting("FRONT_HOLD").map_or(Ok(12), |v| v.parse().map_err(bad))?;
-    let set = if front.war == "downs_war" { "clover_meadow" } else { "steppe_litter" };
+    let set = match front.war.as_str() {
+        "downs_war" => "clover_meadow",
+        "marches_war" => "ash_floor",
+        _ => "steppe_litter",
+    };
     let set = setting("FRONT_GROUND").unwrap_or_else(|| set.into());
     let plans = solvane_game::camps::front_plans(&front, &land.map, &height);
     let settings = Settings::default().window(1280, 720).quality(Quality::High).vsync(false);

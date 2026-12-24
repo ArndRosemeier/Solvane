@@ -194,6 +194,9 @@
     { "id": "front_goat_fold", "name": "War front, Goat Fold (8 to 10)", "group": "land", "where": { "place": "blood_fang_fold_camp", "back_m": 46 } },
     { "id": "front_thorn_cut", "name": "War front, Thorn Cut (11 to 13)", "group": "land", "where": { "place": "blood_fang_thorn_camp", "back_m": 46 } },
     { "id": "front_korrath_line", "name": "War front, Korrath Line (14 to 17)", "group": "land", "where": { "place": "blood_fang_war_camp", "back_m": 46 } },
-    { "id": "front_long_grave", "name": "War front, Long Grave (18 to 20)", "group": "land", "where": { "place": "blood_fang_grave_camp", "back_m": 46 } }
+    { "id": "front_long_grave", "name": "War front, Long Grave (18 to 20)", "group": "land", "where": { "place": "blood_fang_grave_camp", "back_m": 46 } },
+    { "id": "front_linen_ponds", "name": "War front, Linen Ponds (20 to 24)", "group": "land", "where": { "place": "dawn_pond_camp", "back_m": 46 } },
+    { "id": "front_pyre_rows", "name": "War front, Pyre Rows (25 to 29)", "group": "land", "where": { "place": "dawn_pyre_camp", "back_m": 46 } },
+    { "id": "front_tolling_field", "name": "War front, Tolling Field (30 to 34)", "group": "land", "where": { "place": "dawn_bell_camp", "back_m": 46 } }
   ]
 }

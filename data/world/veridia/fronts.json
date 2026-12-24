@@ -105,7 +105,7 @@
           "camps": ["broken_wheel_muster", "halter_camp"],
           "field": "wrecks",
           "works": [
-            {"kind": "wreck", "at": [-1440, 685], "yaw": 0},
+            {"kind": "wreck", "at": [-1440, 685], "yaw": -0},
             {"kind": "watch", "side": 0, "at": [-1800, 685], "yaw": 79},
             {"kind": "clash", "at": [-1665, 820], "yaw": 30},
             {"kind": "picket", "side": 0, "at": [-1575, 445], "yaw": 1},
@@ -161,13 +161,14 @@
           "camps": ["blood_fang_well_camp", "iron_tusk_well_camp"],
           "field": "wells",
           "works": [
-            {"kind": "watch", "side": 0, "at": [3520, -2255], "yaw": -174},
-            {"kind": "clash", "at": [3445, -2660], "yaw": 165},
-            {"kind": "picket", "side": 1, "at": [3565, -2660], "yaw": -23},
-            {"kind": "graves", "at": [3295, -2225], "yaw": 165},
-            {"kind": "clash", "at": [3505, -2765], "yaw": 165},
-            {"kind": "picket", "side": 1, "at": [3385, -2765], "yaw": 7},
-            {"kind": "wreck", "at": [3685, -2735], "yaw": 235}
+            {"kind": "watch", "side": 0, "at": [3500, -2405], "yaw": 180},
+            {"kind": "clash", "at": [3680, -2795], "yaw": 180},
+            {"kind": "picket", "side": 1, "at": [3620, -2900], "yaw": -25},
+            {"kind": "graves", "at": [3740, -2900], "yaw": 180},
+            {"kind": "clash", "at": [3380, -2375], "yaw": 180},
+            {"kind": "picket", "side": 0, "at": [3470, -2270], "yaw": 177},
+            {"kind": "wreck", "at": [3305, -2240], "yaw": 95},
+            {"kind": "watch", "side": 0, "at": [3575, -2195], "yaw": -173}
           ]
         },
         {
@@ -183,7 +184,11 @@
             {"kind": "clash", "at": [3630, -1510], "yaw": 60},
             {"kind": "picket", "side": 1, "at": [3720, -2065], "yaw": -91},
             {"kind": "wreck", "at": [3765, -1945], "yaw": 75},
-            {"kind": "watch", "side": 1, "at": [3780, -1810], "yaw": -122}
+            {"kind": "watch", "side": 1, "at": [3780, -1810], "yaw": -122},
+            {"kind": "clash", "at": [3945, -1945], "yaw": 60},
+            {"kind": "picket", "side": 1, "at": [3930, -1825], "yaw": -113},
+            {"kind": "graves", "at": [4035, -2035], "yaw": 60},
+            {"kind": "clash", "at": [4050, -1885], "yaw": 60}
           ]
         },
         {
@@ -198,11 +203,11 @@
             {"kind": "clash", "at": [4080, -1295], "yaw": 150},
             {"kind": "picket", "side": 1, "at": [3870, -1295], "yaw": 16},
             {"kind": "wreck", "at": [3840, -995], "yaw": 240},
-            {"kind": "watch", "side": 0, "at": [4020, -845], "yaw": 170},
+            {"kind": "watch", "side": 0, "at": [4065, -845], "yaw": 179},
             {"kind": "clash", "at": [4215, -995], "yaw": 150},
             {"kind": "picket", "side": 1, "at": [3705, -1400], "yaw": 30},
             {"kind": "graves", "at": [3885, -860], "yaw": 150},
-            {"kind": "clash", "at": [4170, -830], "yaw": 150},
+            {"kind": "clash", "at": [4185, -830], "yaw": 150},
             {"kind": "picket", "side": 0, "at": [4035, -725], "yaw": 175},
             {"kind": "wreck", "at": [4305, -905], "yaw": 255},
             {"kind": "watch", "side": 1, "at": [4245, -1295], "yaw": -39},
@@ -220,9 +225,14 @@
             {"kind": "clash", "at": [4357.5, -1382.5], "yaw": 58},
             {"kind": "picket", "side": 1, "at": [4477.5, -1367.5], "yaw": -128},
             {"kind": "wreck", "at": [4567.5, -1472.5], "yaw": 293},
-            {"kind": "watch", "side": 0, "at": [3997.5, -1802.5], "yaw": 49},
-            {"kind": "clash", "at": [4087.5, -1892.5], "yaw": 58},
-            {"kind": "picket", "side": 1, "at": [4447.5, -1247.5], "yaw": -142}
+            {"kind": "watch", "side": 1, "at": [4447.5, -1247.5], "yaw": -142},
+            {"kind": "clash", "at": [4567.5, -1247.5], "yaw": 58},
+            {"kind": "picket", "side": 1, "at": [4687.5, -1457.5], "yaw": -107},
+            {"kind": "graves", "at": [4162.5, -2012.5], "yaw": 58},
+            {"kind": "clash", "at": [4687.5, -1247.5], "yaw": 58},
+            {"kind": "picket", "side": 0, "at": [4327.5, -2117.5], "yaw": 2},
+            {"kind": "wreck", "at": [4627.5, -1142.5], "yaw": 353},
+            {"kind": "watch", "side": 0, "at": [4462.5, -2117.5], "yaw": -11}
           ]
         },
         {
@@ -232,20 +242,106 @@
           "camps": ["blood_fang_grave_camp", "iron_tusk_grave_camp"],
           "field": "bones",
           "works": [
-            {"kind": "clash", "at": [3715, -190], "yaw": 112},
-            {"kind": "picket", "side": 1, "at": [3835, -145], "yaw": -56},
-            {"kind": "wreck", "at": [3820, -265], "yaw": 100},
-            {"kind": "watch", "side": 1, "at": [3670, -310], "yaw": -16},
-            {"kind": "clash", "at": [3490, -55], "yaw": 112},
-            {"kind": "picket", "side": 1, "at": [3835, 80], "yaw": -101},
-            {"kind": "graves", "at": [3670, -430], "yaw": 112},
-            {"kind": "clash", "at": [3565, 155], "yaw": 112},
-            {"kind": "picket", "side": 1, "at": [3895, -415], "yaw": -36},
-            {"kind": "wreck", "at": [3460, 65], "yaw": 100},
-            {"kind": "watch", "side": 1, "at": [3820, -520], "yaw": -24},
-            {"kind": "clash", "at": [3475, -175], "yaw": 112},
-            {"kind": "picket", "side": 1, "at": [4000, -475], "yaw": -40},
-            {"kind": "graves", "at": [3745, -625], "yaw": 112}
+            {"kind": "clash", "at": [3665, -430], "yaw": 60},
+            {"kind": "picket", "side": 0, "at": [3830, -460], "yaw": -7},
+            {"kind": "wreck", "at": [3950, -445], "yaw": 290},
+            {"kind": "watch", "side": 0, "at": [3815, -580], "yaw": -2},
+            {"kind": "clash", "at": [3710, -640], "yaw": 60},
+            {"kind": "picket", "side": 1, "at": [3665, -70], "yaw": -169},
+            {"kind": "graves", "at": [3950, -595], "yaw": 60},
+            {"kind": "clash", "at": [3785, -70], "yaw": 60},
+            {"kind": "picket", "side": 0, "at": [3515, -355], "yaw": 61},
+            {"kind": "wreck", "at": [3515, -130], "yaw": 125},
+            {"kind": "watch", "side": 0, "at": [3455, -250], "yaw": 81},
+            {"kind": "clash", "at": [3725, 35], "yaw": 60},
+            {"kind": "picket", "side": 1, "at": [3845, 35], "yaw": -146},
+            {"kind": "graves", "at": [3470, -475], "yaw": 60}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marches_war",
+      "sides": [
+        {
+          "faction": "dawnwarden_inquisitors",
+          "takes": {"faction": "dawnwarden_inquisitors", "tier": "apprehensively"},
+          "first": [["dawnwarden_inquisitor", 0.33], ["dawnwarden_inquisitor", 0.67], ["dawnwarden_inquisitor", 0], ["dawnwarden_inquisitor", 0.33]],
+          "second": [["dawnwarden_witch_hunter", 0], ["dawnwarden_sun_priest", 0.33]],
+          "guards": [["dawnwarden_inquisitor", 0.67], ["dawnwarden_witch_hunter", 0.67]],
+          "champion": ["dawnwarden_captain", 1]
+        },
+        {
+          "faction": "ossuary_court",
+          "takes": {"faction": "dawnwarden_inquisitors", "under": "amiably"},
+          "first": [["court_levyman", 0.33], ["court_levyman", 0], ["court_levyman", 0.67], ["court_levyman", 0.33]],
+          "second": [["court_mourner", 0], ["court_mourner", 0.33]],
+          "guards": [["court_levyman", 0.67], ["court_mourner", 0.67]],
+          "champion": ["court_marshal", 1]
+        }
+      ],
+      "stretches": [
+        {
+          "id": "linen_ponds",
+          "name": "The Linen Ponds",
+          "levels": [20, 24],
+          "camps": ["dawn_pond_camp", "court_of_linen"],
+          "field": "ponds",
+          "works": [
+            {"kind": "picket", "side": 0, "at": [3755, 1554], "yaw": 141},
+            {"kind": "wreck", "at": [3650, 1494], "yaw": 350},
+            {"kind": "watch", "side": 0, "at": [3575, 1374], "yaw": 90},
+            {"kind": "clash", "at": [3755, 1194], "yaw": 90},
+            {"kind": "picket", "side": 1, "at": [3890, 1209], "yaw": -49},
+            {"kind": "graves", "at": [3890, 1539], "yaw": 90},
+            {"kind": "clash", "at": [3650, 1254], "yaw": 90},
+            {"kind": "picket", "side": 1, "at": [3995, 1299], "yaw": -76},
+            {"kind": "wreck", "at": [3995, 1449], "yaw": 245},
+            {"kind": "watch", "side": 0, "at": [3650, 1134], "yaw": 47},
+            {"kind": "clash", "at": [3815, 1089], "yaw": 90},
+            {"kind": "picket", "side": 1, "at": [3815, 1659], "yaw": -158},
+            {"kind": "graves", "at": [4010, 1179], "yaw": 90},
+            {"kind": "clash", "at": [4010, 1569], "yaw": 90}
+          ]
+        },
+        {
+          "id": "pyre_rows",
+          "name": "The Pyre Rows",
+          "levels": [25, 29],
+          "camps": ["dawn_pyre_camp", "court_of_jars"],
+          "field": "pyres",
+          "works": [
+            {"kind": "wreck", "at": [3365, 1540], "yaw": 155},
+            {"kind": "watch", "side": 1, "at": [3500, 1675], "yaw": -101},
+            {"kind": "clash", "at": [3500, 1795], "yaw": 30},
+            {"kind": "picket", "side": 1, "at": [3335, 1930], "yaw": -167},
+            {"kind": "graves", "at": [3485, 1555], "yaw": 30},
+            {"kind": "clash", "at": [3455, 1915], "yaw": 30},
+            {"kind": "picket", "side": 1, "at": [3620, 1675], "yaw": -97},
+            {"kind": "wreck", "at": [3140, 1675], "yaw": 20},
+            {"kind": "watch", "side": 0, "at": [3155, 1810], "yaw": 90},
+            {"kind": "clash", "at": [3215, 1525], "yaw": 30},
+            {"kind": "picket", "side": 0, "at": [3035, 1735], "yaw": 78},
+            {"kind": "graves", "at": [3125, 1930], "yaw": 30},
+            {"kind": "clash", "at": [3395, 2035], "yaw": 30},
+            {"kind": "picket", "side": 0, "at": [3020, 1870], "yaw": 100}
+          ]
+        },
+        {
+          "id": "tolling_field",
+          "name": "The Tolling Field",
+          "levels": [30, 34],
+          "camps": ["dawn_bell_camp", "court_of_bells"],
+          "field": "bells",
+          "works": [
+            {"kind": "watch", "side": 0, "at": [3450, 2335], "yaw": 138},
+            {"kind": "clash", "at": [3330, 2170], "yaw": 112},
+            {"kind": "picket", "side": 1, "at": [3660, 1930], "yaw": -38},
+            {"kind": "graves", "at": [3225, 2110], "yaw": 112},
+            {"kind": "clash", "at": [3735, 1765], "yaw": 112},
+            {"kind": "picket", "side": 0, "at": [3090, 2125], "yaw": 89},
+            {"kind": "wreck", "at": [2970, 2170], "yaw": 270},
+            {"kind": "watch", "side": 0, "at": [2955, 1975], "yaw": 77}
           ]
         }
       ]

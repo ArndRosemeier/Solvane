@@ -118,7 +118,12 @@ impl Waters {
             );
         }
         for mesh in self.ready.drain(..self.ready.len().min(3)) {
-            self.poses.push((instance(world, mesh, &[], 40.)?, vec![]));
+            let id = instance(world, mesh, &[], 40.)?;
+            // They swim: nothing for the finder of hanging things.
+            for level in world.lod_levels(id)? {
+                world.set_airborne(level, true)?;
+            }
+            self.poses.push((id, vec![]));
         }
         self.elapsed += dt;
         if self.elapsed < 1. / 25. {
