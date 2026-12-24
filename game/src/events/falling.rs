@@ -173,6 +173,7 @@ impl Falling {
         let at = self.ground + Vec3::Y * 0.6;
         let clods = ParticleEmitter::new(at)
             .with_silhouette(ParticleSilhouette::Chunk)
+            .with_blend(ParticleBlend::Alpha)
             .with_shape(ParticleShape::Cone)
             .with_velocity(Vec3::Y * 19.0)
             .with_spread(Vec3::new(9.0, 6.0, 9.0))
@@ -186,17 +187,19 @@ impl Falling {
             .with_burst_count(150);
         let dust = ParticleEmitter::new(at)
             .with_silhouette(ParticleSilhouette::Puff)
+            // Dust takes the sky's light: added up, it would glow.
+            .with_blend(ParticleBlend::Alpha)
             .with_shape(ParticleShape::Ring)
             .with_velocity(Vec3::Y * 3.4)
             .with_spread(Vec3::new(7.0, 2.4, 7.0))
             .with_drag(0.9)
-            .with_color(rgb(128, 114, 98))
-            .with_secondary_color(rgb(92, 84, 78))
+            .with_color(rgb(128, 114, 98).with_alpha(0.3))
+            .with_secondary_color(rgb(92, 84, 78).with_alpha(0.0))
             .with_size(3.6)
             .with_size_variation(0.5)
             .with_size_over_life(SizeOverLife::Expand)
             .with_lifetime(9.0)
-            .with_burst_count(70);
+            .with_burst_count(56);
         let sparks = ParticleEmitter::new(at)
             .with_silhouette(ParticleSilhouette::SparkStreak)
             .with_shape(ParticleShape::Cone)
