@@ -1147,7 +1147,7 @@ impl Wildlife {
             let mut f = o.teleport.map_or(b.feet, Vec3::from_array);
             f.x += o.velocity[0] * dt;
             f.z += o.velocity[2] * dt;
-            f.y = c.height(f.x, f.z);
+            f.y = c.drawn_height(f.x, f.z);
             b.feet = f;
             b.yaw = o.yaw_deg;
             world.set_place(
