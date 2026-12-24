@@ -5,6 +5,8 @@
 
 One thing seen from several places counts once. Things alike (same size,
 or same two colours) are told together, with a few of the spots they are at.
+Pictures taken again with SOLVANE_LOOK_SHADING=64 (`...-shaded.png`, needs
+numpy and Pillow) tell how much of a picture is black by an invalid colour.
 """
 
 import argparse
@@ -19,6 +21,23 @@ def alike(kind, f):
     if kind == "hanging":
         return ("x".join(f"{v:.1f}" for v in sorted(f["size"])), f["triangles"])
     return tuple(sorted(f["colors"]))
+
+
+def invalid(folder):
+    """The pictures with pixels that are black, and green where Engine marks an invalid colour."""
+    marked = sorted(folder.glob("*-shaded.png"))
+    if not marked:
+        return
+    import numpy as np
+    from PIL import Image
+
+    print(f"\ninvalid colours in {folder} ({len(marked)} pictures):")
+    for path in marked:
+        plain, green = (np.asarray(Image.open(p).convert("RGB")).astype(int) for p in (path.with_name(path.name.replace("-shaded", "")), path))
+        spots = (plain.sum(2) < 24) & (green[..., 1] > 100) & (green[..., 1] > 1.5 * np.maximum(green[..., 0], green[..., 2]))
+        if spots.sum() > 20:
+            y, x = np.argwhere(spots).mean(0)
+            print(f"  {path.name}: {spots.sum()} pixels round ({x:.0f}, {y:.0f})")
 
 
 def main():
@@ -64,6 +83,8 @@ def main():
                     near = "nothing near" if f["nearest"] is None else f"{f['nearest']:.2f} m off"
                     drop = "no ground" if f["drop"] is None else f"{f['drop']:.2f} m up"
                     print(f"      {f['size']} {near}, {drop} at {at}: {' + '.join(f['of'])}")
+    for folder in args.folders:
+        invalid(folder)
 
 
 if __name__ == "__main__":

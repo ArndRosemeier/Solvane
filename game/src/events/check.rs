@@ -14,9 +14,12 @@ use solvane_rules::happenings::Kind;
 const STAND_M: f32 = 21.0;
 /// Before the cave on the sea's bed: while the sea is there, and once it is gone, m.
 const BEACH_M: [f32; 2] = [42.0, 15.0];
+/// The event is called when the way in has opened onto the land, s.
+const ENTRY_S: f32 = 1.8;
 
 pub struct EventCheck {
     kind: Kind,
+    since_s: f32,
     called: bool,
     /// How many of its places the player has stood at.
     stood: usize,
@@ -31,12 +34,13 @@ impl EventCheck {
         let id = kind.unwrap_or(Kind::FallenStar.id());
         let kind = Kind::ALL.into_iter().find(|k| k.id() == id);
         let kind = kind.ok_or_else(|| format!("SOLVANE_EVENT: no event `{id}`"))?;
-        Ok(Some(Self { kind, called: false, stood: 0 }))
+        Ok(Some(Self { kind, since_s: 0.0, called: false, stood: 0 }))
     }
 
     /// Once a frame.
-    pub fn step(&mut self, world: &mut World, host: &mut Host, who: PlayerId, overland: &mut OverlandStreamer) {
-        if !self.called {
+    pub fn step(&mut self, world: &mut World, host: &mut Host, who: PlayerId, overland: &mut OverlandStreamer, dt: f32) {
+        self.since_s += dt;
+        if !self.called && self.since_s > ENTRY_S {
             self.called = true;
             host.apply_intent(who, Intent::Cheat(Cheat::AggroOff(true)));
             overland.call_event(self.kind);

@@ -140,6 +140,12 @@ impl Wheel {
         Self { axle: true, ..Self::turning(mesh, at, period) }
     }
 
+    /// What turns, and where (for the checks).
+    #[cfg(test)]
+    pub(super) fn part(&self) -> (&PreparedMesh, Place) {
+        (&self.mesh, self.at)
+    }
+
     pub(super) fn spawn(self, world: &mut World) -> EngineResult<Rotor> {
         Ok(Rotor {
             entity: world.place_prepared(self.mesh, self.at)?,

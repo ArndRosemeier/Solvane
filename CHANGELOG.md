@@ -2,6 +2,32 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.851 (2026-12-24)
+
+Gentle world events, and the first one: the fallen star.
+
+- On some evenings a star streaks across the sky and comes down somewhere wild, 400 to 900 m from a player. It leaves
+  a real crater with a glowing blade of star metal in it, treasure for the level of the land, and a starfall warden
+  standing guard. A sound and a small mark on the map tell of it, nothing else.
+- There is at most one event a day, and many days have none. Nothing is lost by leaving one alone, and none comes near a
+  town, a road or a camp. After 25 minutes the star is gone. The last six craters stay in the land, also after a reload.
+- In co-op everyone sees the same star at the same moment.
+- To try it: cheat menu, World page, "Fallen star".
+- Engine 0.518: land can change while the game runs.
+
+## 0.850 (2026-12-24)
+
+- Nothing in a dungeon hangs over a sloping floor any more. Lamps, braziers and other things were set by the height under their middle alone, so on a slope their lower edge stood in the air (266 of them in 30 dungeons). Each model's foot is measured now (`tools/prop_feet.py`), and the thing is let into the slope by it.
+- Loose stones by a dungeon's mouth lie on the ground.
+- The chains of the king's ward and the light shafts of Ur-Korrath end at the roof as it is drawn.
+- No ferns, twigs or leaves float over the Sheared Spire's torn hall and other places where a dungeon opens the land.
+- The big cog wheels of the Mill-Race no longer shimmer while they turn.
+- Rock laid open round a tunnel's mouth shows the tunnel's own stone, not the meadow or the field above it.
+- Bushes and dense tufts in the shade are dark green, not pitch black.
+- The broken capitals lying about in ruins are solid stone. Their model was hollow, and one looked into a black hole.
+- The lily pads of the caravan grotto float on the spring. They lay on its bank.
+- Engine 0.517.
+
 ## 0.849 (2026-12-24)
 
 The big bridge at Cinderwick is broken in the middle and mended in goblin iron.
