@@ -19,14 +19,14 @@ pub(in crate::camps) fn vanguard(at: [f32; 2], yaw: f32, h_at: &dyn Fn(f32, f32)
     for i in 0..n {
         let a = GATE_DEG + 5.0 + i as f32 * (350.0 - 2.0 * GATE_DEG) / (n - 1) as f32;
         if i % 4 == 2 {
-            for off in [-5.0, 5.0] {
+            for off in [-6.0, 6.0] {
                 stand(&mut camp, "stake_palisade", round(a + off, RING_M), a + off + 90.0 + j(3.0), (1.44, 1.8), |p| p);
             }
         } else {
             stand(&mut camp, "terrace_wall", round(a, RING_M + 0.3), a + 180.0 + j(5.0), (2.0, 1.7), |p| p.with_scale(0.94));
         }
     }
-    let bowl = stand(&mut camp, "sun_bowl", [0.4, -4.6], 0.0, (0.8, 1.3), |p| p.with_scale(1.35));
+    let bowl = stand(&mut camp, "sun_bowl", [0.4, -5.3], 0.0, (0.8, 1.3), |p| p.with_scale(1.35));
     camp.fire(bowl.over(1.75), Burn { flame: 1.2, smoke: 2.4, intensity: 15.0, range: 24.0 });
     camp.trod(bowl, 5.0);
     for (x, z, turn) in [(-8.2, -3.4, 76.0), (0.2, -10.2, 0.0), (8.4, -4.4, -70.0)] {
