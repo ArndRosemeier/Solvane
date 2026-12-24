@@ -18,10 +18,12 @@
 pub(crate) mod landmarks;
 pub use landmarks::athenaeum::under_dome;
 pub(crate) use landmarks::athenaeum::archive_seat;
+pub use moment::Moment;
 pub(crate) mod canopy;
 pub(crate) mod architecture;
 mod courts;
 mod effects;
+mod moment;
 mod openings;
 mod wear;
 #[cfg(test)]
@@ -265,6 +267,33 @@ pub fn spawn_concord(world: &mut World, land: &Continent) -> EngineResult<Vec3> 
     while !art.spawn_some(world, &mut here, &mut materials, 64)? {}
     Ok(span.foot())
 }
+
+/// One landmark by itself, with its lamps, its fire and its moving parts:
+/// for looking at it without a town round it (example `sights`).
+pub struct Sight(Here);
+
+impl Sight {
+    pub fn spawn(world: &mut World, name: &str, at: engine::prelude::Place) -> EngineResult<Self> {
+        let mut art = landmarks::Art::default();
+        landmarks::sight(name, at, &mut art)?;
+        let mut here = Here::default();
+        let mut materials = landmarks::TownMaterials::default();
+        for p in std::mem::take(&mut art.lanterns) {
+            here.effects.light(world, Lamp::point(p, rgb(255, 212, 170), 3.5, 9.).flicker(0.15))?;
+        }
+        while !art.spawn_some(world, &mut here, &mut materials, 64)? {}
+        Ok(Self(here))
+    }
+
+    pub fn tick(&mut self, world: &mut World, dt: f32, daylight: f32, now: Moment) -> EngineResult<()> {
+        self.0.effects.tick(world, daylight, now)?;
+        for wheel in &mut self.0.wheels {
+            wheel.advance(world, dt, 0., now)?;
+        }
+        Ok(())
+    }
+}
+
 /// How long taking a town out of the world may hold a frame (s).
 const LEAVE_S: f32 = 0.002;
 /// How thick the dust over a war town is (light lost per metre): a
@@ -477,6 +506,11 @@ impl MapTowns {
     /// Atlas segments in world metres. The flag marks the road open to walkers.
     pub fn concord_road(&self) -> impl Iterator<Item = ([f32; 2], [f32; 2], f32, bool)> {
         self.concord.into_iter().flat_map(landmarks::Concord::road)
+    }
+
+    /// Where one stands to strike the war gong, in a world with a Grom-Vash.
+    pub fn war_gong(&self) -> Option<[f32; 3]> {
+        self.land.map.places.iter().any(|p| p.id == "grom_vash").then(|| landmarks::war_gong(&self.land))
     }
 
     /// The pointer axle used for the pilot's optional observation.
@@ -1117,6 +1151,9 @@ struct Here {
     rounds: Option<Box<landmarks::quays::Rounds>>,
     reader: Option<landmarks::athenaeum::Reader>,
     effects: effects::Effects,
+    // What its landmarks sound like. Mutate only via Art::spawn_some.
+    voices: Vec<(&'static str, Vec3)>,
+    strikes: Vec<landmarks::Strike>,
     door_links: Vec<Option<OpeningId>>,
     cottages: Vec<RoomId>,
     fogs: Vec<LocalFogId>,
@@ -1221,6 +1258,8 @@ pub struct NearTowns {
     /// Where fires burn inside each drawn town's open buildings, by town
     /// ([`NearTowns::fires_inside`]).
     fires: std::collections::HashMap<usize, Vec<Vec3>>,
+    /// What landmarks struck since [`NearTowns::take_struck`].
+    struck: Vec<(&'static str, Vec3)>,
     /// Towns taken out of the world since [`NearTowns::take_gone`] (place ids).
     gone: Vec<String>,
     materials: landmarks::TownMaterials,
@@ -1241,6 +1280,7 @@ impl NearTowns {
             livestock: None,
             cats: None,
             fires: Default::default(),
+            struck: Vec::new(),
             gone: Vec::new(),
             materials: Default::default(),
             hurried: false,
@@ -1268,6 +1308,7 @@ impl NearTowns {
         dial_open: bool,
         daylight: f32,
         observer: Option<&crate::host::Avatar>,
+        now: Moment,
     ) -> EngineResult<()> {
         for stage in &mut self.stage {
             // Synchronise the sight as each piece arrives. Other machinery
@@ -1277,13 +1318,14 @@ impl NearTowns {
                 Stage::Arriving(_, here) | Stage::Finishing(_, here, _) => (here, 0.),
                 _ => continue,
             };
-            here.effects.tick(world, daylight)?;
+            here.effects.tick(world, daylight, now)?;
+            self.struck.extend(here.strikes.iter_mut().filter_map(|s| s.heard(now)));
             if let Some(log) = &mut here.galley {
                 log.sync(world, observer.map(|p| &p.kit.quests))?;
             }
             let tide = here.tide.advance(dial_open, dt);
             for wheel in &mut here.wheels {
-                wheel.advance(world, running, tide)?;
+                wheel.advance(world, running, tide, now)?;
             }
         }
         Ok(())
@@ -1370,6 +1412,24 @@ impl NearTowns {
             .position(|t| places[t.place].id == place)
             .and_then(|k| self.fires.get(&k))
             .map_or(&[], Vec::as_slice)
+    }
+
+    /// The lasting sounds of a drawn town's landmarks: kinds of
+    /// `ambience.emitters` in data/sounds.json, and where.
+    pub fn voices_of(&self, place: &str) -> &[(&'static str, Vec3)] {
+        let places = &self.towns.land.map.places;
+        (self.towns.towns.iter().zip(&self.stage))
+            .find_map(|(t, stage)| match stage {
+                Stage::Drawn(here) if places[t.place].id == place => Some(here.voices.as_slice()),
+                _ => None,
+            })
+            .unwrap_or(&[])
+    }
+
+    /// What the landmarks struck since the last call, and where: names of
+    /// `ambience.landmarks` in data/sounds.json.
+    pub fn take_struck(&mut self) -> Vec<(&'static str, Vec3)> {
+        std::mem::take(&mut self.struck)
     }
 
     /// Plants each town's farm animals as it is drawn (and leaves the
@@ -2173,7 +2233,7 @@ mod tests {
         assert!(world.entity_count() > entities + 100, "the town is drawn");
         let hearth = towns.fires_inside("oakhaven")[0];
         world.look_orbit(hearth, 0., 1., 0.5);
-        towns.tick_landmarks(&mut world, 0., false, 0., None).unwrap();
+        towns.tick_landmarks(&mut world, 0., false, 0., None, Moment::default()).unwrap();
         assert!(world.lamps().count() > lamps, "its lamps are lit");
         assert_eq!(
             towns.linked_doors().filter(|(_, r)| r.is_some()).count(),

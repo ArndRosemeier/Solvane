@@ -15,6 +15,7 @@ use solvane_base::flat;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 mod crown;
+pub(super) mod gong;
 mod landing;
 mod tents;
 
@@ -463,6 +464,7 @@ fn drum(h: &mut Hall, centre: Vec3) -> EngineResult<()> {
 }
 
 pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
+    gong::build(land, art)?;
     let Some(b) = plan.buildings.iter().find(|b| b.trade == "ruler") else {
         return Ok(());
     };
