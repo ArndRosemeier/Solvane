@@ -1,7 +1,7 @@
 use super::*;
 
-fn tunnel(seed: u64) -> EngineResult<Mesh> {
-    let mut m = Mesh::new();
+fn tunnel(seed: u64) -> EngineResult<(Mesh, Vec<Place>)> {
+    let (mut m, mut blocks) = (Mesh::new(), vec![]);
     Site {
         water: Water {
             bed: Vec3::ZERO,
@@ -12,15 +12,23 @@ fn tunnel(seed: u64) -> EngineResult<Mesh> {
         form: Some(Form::Channel),
         yaw: 0.,
     }
-    .draw(&mut m, &mut vec![], Vec3::ZERO)?;
-    Ok(m)
+    .draw(&mut m, &mut blocks, Vec3::ZERO)?;
+    Ok((m, blocks))
+}
+
+/// The tunnel as a swimmer meets it: its skin and the blocks along its walls.
+fn build(world: &mut World, seed: u64) -> EngineResult<()> {
+    let (skin, blocks) = tunnel(seed)?;
+    let reef = world.spawn(skin);
+    world.add_body(reef, Body::fixed())?;
+    world.add_solids(blocks.iter().map(rock::ledge_solid).collect())?;
+    Ok(())
 }
 
 #[test]
 fn the_swim_lane_has_a_floor_ceiling_and_second_floor() -> EngineResult<()> {
     let mut world = World::new();
-    let reef = world.spawn(tunnel(868)?);
-    world.add_body(reef, Body::fixed())?;
+    build(&mut world, 868)?;
     world.tick_physics(1. / 60.);
     let at = Vec3::Y * 2.5;
     let floor = world.cast_ray(at, -Vec3::Y, 10.).unwrap().point.y;
@@ -44,8 +52,7 @@ fn swim_through_then_cross_the_roof() -> EngineResult<()> {
     for seed in [2, 3, 7, 9, 38, 421] {
         let mut world = World::new();
         world.set_water_level(Some(WaterLevel::new(|_, _| Some(10.))));
-        let id = world.spawn(tunnel(seed)?);
-        world.add_body(id, Body::fixed())?;
+        build(&mut world, seed)?;
         let me = world.spawn(Mesh::new());
         world.set_place(me, Place::new(0., 1.61, -9.))?;
         world.add_character(me, Character::default().swims())?;
@@ -80,7 +87,7 @@ fn swim_through_then_cross_the_roof() -> EngineResult<()> {
 fn corals_and_rock_are_closed_and_clear_of_flicker() -> EngineResult<()> {
     let mut mesa = Mesh::new();
     rock::shelf(&mut mesa, &mut vec![], Place::default(), &mut Rng::new(71), 2.3)?;
-    for model in [mesa, rock::ledge(1)?, tunnel(2)?, reef::plates(1)?, reef::plates(2)?] {
+    for model in [mesa, rock::ledge(1)?, tunnel(2)?.0, reef::plates(1)?, reef::plates(2)?] {
         let built = model.build();
         assert!(built.positions.iter().all(|p| p.is_finite()));
         let mut edges = std::collections::HashMap::with_capacity(built.indices.len());

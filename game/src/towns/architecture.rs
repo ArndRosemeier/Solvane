@@ -3,7 +3,7 @@
 use super::{courts, landmarks::Art};
 use engine::prelude::*;
 use engine::settlement::{
-    building::house_shape,
+    building::{free_stretches, house_shape, house_shape_in},
     town::{BuildingForm, BuildingKind, RoofCover, RoofKind, TownBuilding, TownPlan, WallKind},
 };
 use solvane_areas::{
@@ -199,8 +199,14 @@ impl Styles {
                 seed: b.seed,
                 free_eaves: !b.attached,
             };
-            batch.surrounds(style, &shell, base, u, v)?;
-            batch.facade(style, b, &shell, base, u, v)?;
+            // Woven timber goes round the end of a row too, and frames the
+            // windows there.
+            let (dressed, free) = match style {
+                Style::Arbor => (house_shape_in(plan, b), free_stretches(plan, b)),
+                Style::Crystal => (shell, Vec::new()),
+            };
+            batch.surrounds(style, &dressed, base, u, v)?;
+            batch.facade(style, b, &dressed, base, u, v, &free)?;
             // Leave temple drums, lanterns and their sightlines intact.
             batch.raise(style, roof, b.sanctuary.is_some())?;
         }

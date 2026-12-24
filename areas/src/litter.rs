@@ -1,8 +1,9 @@
 //! What lies about on a warren's floors: chips and rubble fallen from the
 //! walls and roof, gathered at the walls' feet, the odd block, and the
-//! bones the beasts left. Placed by rules from the dug shape alone, so a
-//! new dungeon gets its litter without a hand-laid list (Arnd's rule,
-//! 2026-12-11: almost nothing is smooth, and a bare floor is an exception).
+//! things a place is strewn with by its stone ([`Strewn`]). Placed by rules
+//! from the dug shape alone, so a new dungeon gets its litter without a
+//! hand-laid list (Arnd's rule, 2026-12-11: almost nothing is smooth, and a
+//! bare floor is an exception).
 //!
 //! The game draws them ([`Litter::kind`] picks the model) and leaves out
 //! those that would stand in its props, fires and camps.
@@ -10,10 +11,15 @@
 use crate::dungeon::{chamber_to_map, PieceKind, Warren};
 use crate::noise::{hash3, noise2, unit};
 use crate::spread;
+use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 /// How far apart the rules look at the floor (metres).
 pub const STEP_M: f32 = 0.45;
+
+/// How many such spots across a heap of one kind of thing is.
+const HEAP_CELLS: i64 = 7;
 
 /// Litter lies on the dug floor, at most this far above the piece's own
 /// floor: never on a shelf of rock jutting from a wall at chest height.
@@ -22,6 +28,108 @@ pub const RAISED_MAX_M: f32 = 0.8;
 /// Solid rock under a piece of litter at least this deep: a thinner shelf
 /// is lost between the voxels, and its litter would hang in the air.
 pub const SHELF_MIN_M: f32 = 1.25;
+
+/// A thing that lies about in some places: a bone, a broken brick, a shell.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Thing {
+    /// Its model (the game's `assets/props/litter/<model>.glb`, `_lod1`, `_lod2`).
+    pub model: String,
+    /// How far across the model is as made, metres.
+    pub across_m: f32,
+    /// How far across one lies here, from the smallest to the largest.
+    pub size_m: [f32; 2],
+    /// How far it sinks into the floor, a share of its size.
+    pub sink: f32,
+    /// A round skull: it comes to rest on its side, its teeth or its back.
+    #[serde(default)]
+    pub rolls: bool,
+}
+
+/// What lies about by one kind of wall.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Strew {
+    /// The share of a room's floor spots with something on them, about: more
+    /// in its heaps, few between them. A passage has a fifth of it.
+    pub share: f32,
+    /// What, by weight.
+    pub of: BTreeMap<String, f32>,
+}
+
+/// `data/looks/dungeons/strewn.json`: the things, and what each lining is
+/// strewn with.
+#[derive(Deserialize, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Strewn {
+    pub things: BTreeMap<String, Thing>,
+    /// Where a wall is not lined.
+    pub natural: Strew,
+    pub linings: BTreeMap<String, Strew>,
+}
+
+impl Strewn {
+    /// Read and checked: every name has a thing, every share and weight counts.
+    pub fn load(path: &Path) -> Result<Self, String> {
+        let all: Self = solvane_base::files::read_json(path)?;
+        let bad = |why: String| Err(format!("{}: {why}", path.display()));
+        for (name, t) in &all.things {
+            let [small, large] = t.size_m;
+            if !(t.across_m > 0.0 && small > 0.0 && large >= small && (0.0..0.5).contains(&t.sink)) {
+                return bad(format!("{name}: a size or sink out of range"));
+            }
+        }
+        for (lining, s) in all.linings.iter().chain([(&"natural".to_owned(), &all.natural)]) {
+            if !(0.0..=0.25).contains(&s.share) || s.of.is_empty() || s.of.values().any(|w| *w <= 0.0) {
+                return bad(format!("{lining}: a share or weight out of range"));
+            }
+            if let Some(name) = s.of.keys().find(|n| !all.things.contains_key(*n)) {
+                return bad(format!("{lining}: no thing called {name:?}"));
+            }
+        }
+        Ok(all)
+    }
+}
+
+/// The strewing of one warren, room by room.
+struct Ground<'a> {
+    all: &'a Strewn,
+    names: Vec<&'a str>,
+    /// As [`Warren::linings`]: the last box that holds a point wins.
+    boxes: Vec<(&'a Strew, [f32; 3], [f32; 3])>,
+}
+
+impl<'a> Ground<'a> {
+    fn new(all: &'a Strewn, w: &Warren) -> Self {
+        let of = |lining: &str| all.linings.get(lining).unwrap_or_else(|| panic!("strewn.json: nothing for {lining}"));
+        Self {
+            all,
+            names: all.things.keys().map(String::as_str).collect(),
+            boxes: w.linings().into_iter().map(|(name, lo, hi)| (of(name), lo, hi)).collect(),
+        }
+    }
+
+    fn at(&self, p: [f32; 3]) -> &'a Strew {
+        let holds = |(_, lo, hi): &&(&Strew, [f32; 3], [f32; 3])| {
+            (0..3).all(|k| (lo[k]..=hi[k]).contains(&p[k]))
+        };
+        self.boxes.iter().rev().find(holds).map_or(&self.all.natural, |b| b.0)
+    }
+
+    /// The thing a throw of the dice (0..1) picks, by its place in the list.
+    fn pick(&self, strew: &Strew, dice: f32) -> usize {
+        let mut left = dice * strew.of.values().sum::<f32>();
+        let mut name = "";
+        for (n, weight) in &strew.of {
+            name = n;
+            left -= weight;
+            if left < 0.0 {
+                break;
+            }
+        }
+        self.names.binary_search(&name).expect("checked by Strewn::load")
+    }
+}
 
 /// What a piece of litter is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -32,20 +140,8 @@ pub enum LitterKind {
     Rubble,
     /// A block fallen from the wall, knee high: only at a wall's foot.
     Block,
-    /// A gnawed long bone.
-    Bone,
-    /// A skull.
-    Skull,
-}
-
-impl LitterKind {
-    pub const ALL: [LitterKind; 5] = [
-        LitterKind::Chip,
-        LitterKind::Rubble,
-        LitterKind::Block,
-        LitterKind::Bone,
-        LitterKind::Skull,
-    ];
+    /// One of [`Strewn::things`], by its place in that list.
+    Thing(usize),
 }
 
 /// One piece of litter.
@@ -68,7 +164,8 @@ pub struct Litter {
 const REPOSE: f32 = 0.7;
 
 /// The litter of `w`'s floors, in a fixed order for its seed.
-pub fn litter(w: &Warren) -> Vec<Litter> {
+pub fn litter(w: &Warren, strewn: &Strewn) -> Vec<Litter> {
+    let ground = Ground::new(strewn, w);
     let seed = w.file().seed ^ 0x6c69_7474;
     // (Two guesses at one height in a cell are the same look.)
     let mut asked = BTreeSet::new();
@@ -101,7 +198,7 @@ pub fn litter(w: &Warren) -> Vec<Litter> {
             Some((look, floor))
         })
         .collect();
-    let found = spread::map(&first, |(look, floor)| what_lies(w, seed, look, *floor));
+    let found = spread::map(&first, |(look, floor)| what_lies(w, &ground, seed, look, *floor));
     found.into_iter().flatten().collect()
 }
 
@@ -140,7 +237,7 @@ fn chance(seed: u64, (cx, cz): (i64, i64), k: i64) -> f32 {
 }
 
 /// What the rules lay on a spot of floor, if anything.
-fn what_lies(w: &Warren, seed: u64, look: &Look, floor: f32) -> Option<Litter> {
+fn what_lies(w: &Warren, ground: &Ground, seed: u64, look: &Look, floor: f32) -> Option<Litter> {
     let Look { x, z, .. } = *look;
     let h = |k| chance(seed, look.cell, k);
     if w.water_level(x, z).is_some_and(|l| l > floor - 0.05) {
@@ -157,17 +254,19 @@ fn what_lies(w: &Warren, seed: u64, look: &Look, floor: f32) -> Option<Litter> {
         at += p;
         hit
     };
-    let bones = if look.chamber { 0.07 } else { 0.015 };
-    let bones = bones
-        * (0.3 + 1.4 * (0.5 + noise2(seed ^ 0xb0, x * 0.2, z * 0.2)).clamp(0.0, 1.0));
+    let strew = ground.at([x, floor + 0.5, z]);
+    // They lie in heaps with bare floor between them, a few strays apart.
+    let heap = ((0.15 + noise2(seed ^ 0xb0, x * 0.35, z * 0.35)) / 0.35).clamp(0.0, 1.0);
+    let things = strew.share * (0.12 + 1.6 * heap) * if look.chamber { 1.0 } else { 0.2 };
     let kind = if wall > 0.5 && pick(0.1 * patch) {
         LitterKind::Block
     } else if pick((0.03 + 0.35 * wall) * patch) {
         LitterKind::Rubble
-    } else if pick(bones * 0.3) {
-        LitterKind::Skull
-    } else if pick(bones) {
-        LitterKind::Bone
+    } else if pick(things) {
+        // Most of a heap is one kind of thing.
+        let (cx, cz) = look.cell;
+        let of_the_heap = chance(seed, (cx.div_euclid(HEAP_CELLS), cz.div_euclid(HEAP_CELLS)), 9);
+        LitterKind::Thing(ground.pick(strew, if h(8) < 0.65 { of_the_heap } else { h(7) }))
     } else if pick((0.12 + 0.6 * wall) * patch) {
         LitterKind::Chip
     } else {
@@ -178,8 +277,10 @@ fn what_lies(w: &Warren, seed: u64, look: &Look, floor: f32) -> Option<Litter> {
         LitterKind::Chip => 0.1 + 0.2 * r * r,
         LitterKind::Rubble => 0.3 + 0.4 * r,
         LitterKind::Block => 0.7 + 0.6 * r,
-        LitterKind::Bone => 0.32 + 0.22 * r,
-        LitterKind::Skull => 0.22 + 0.1 * r,
+        LitterKind::Thing(i) => {
+            let [small, large] = ground.all.things[ground.names[i]].size_m;
+            small + (large - small) * r * r // more small ones than large
+        }
     };
     let rise = floor_rise(w, [x, floor, z], (size_m * 0.5).max(0.25));
     if rise[0].hypot(rise[1]) > REPOSE {
@@ -327,6 +428,25 @@ mod tests {
             }
         }
         assert!(off > 0.05, "the carve and the voxels never differ here: {off}");
+    }
+
+    #[test]
+    fn a_room_is_strewn_from_its_own_list_by_weight() {
+        let thing = serde_json::json!({ "model": "m", "across_m": 1.0, "size_m": [0.2, 0.4], "sink": 0.0 });
+        let strewn: Strewn = serde_json::from_value(serde_json::json!({
+            "things": { "bone": thing, "brick": thing, "shell": thing },
+            "natural": { "share": 0.1, "of": { "bone": 1 } },
+            "linings": { "kiln": { "share": 0.1, "of": { "brick": 3, "shell": 1 } } }
+        }))
+        .unwrap();
+        let ground = Ground {
+            all: &strewn,
+            names: strewn.things.keys().map(String::as_str).collect(),
+            boxes: vec![(&strewn.linings["kiln"], [0.0; 3], [9.0; 3])],
+        };
+        let at = |p, dice| ground.names[ground.pick(ground.at(p), dice)];
+        assert_eq!(at([20.0, 1.0, 1.0], 0.99), "bone", "outside the room");
+        assert_eq!([0.0, 0.74, 0.76, 1.0].map(|d| at([1.0; 3], d)), ["brick", "brick", "shell", "shell"]);
     }
 
     #[test]
