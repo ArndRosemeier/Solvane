@@ -32,7 +32,7 @@ pub(super) fn prepare(mut k: Works, land: &dyn Fn(f32, f32) -> f32) -> EngineRes
     den(&mut k)?;
     cellar(&mut k, &mut silk, hub)?;
     court(&mut k, land, &mut silk, hub)?;
-    silk.set_surface_material(super::super::glow(0.1));
+    super::finish::cloth()?.apply_triplanar(&mut silk)?;
     // A mesh is drawn by how far its place is: the silk's is among its rooms.
     k.show(silk, vec![Place::new(hub.x, hub.y, hub.z)]);
     boulders(&mut k)?;
@@ -217,7 +217,7 @@ fn cellar(k: &mut Works, silk: &mut Mesh, hub: Vec3) -> EngineResult<()> {
             continue;
         }
         let size = k.rng.range([0.26, 0.52]);
-        root(&mut part, [(p + Y * (roof + 0.1), 0.03), (p + Y * (roof + hang) * 0.5, 0.018), (p + Y * hang, 0.03)], 0., super::wild::silk())?;
+        root(&mut part, [(p + Y * (roof + 0.1), 0.02), (p + Y * (roof + hang) * 0.5, 0.011), (p + Y * hang, 0.02)], 0., super::wild::silk())?;
         boss(&mut eggs, p + Y * (hang - size * 0.8), size, rgb(255, 226, 176))?;
         for j in 0..3 {
             let b = TAU * j as f32 / 3. + a;
@@ -229,7 +229,8 @@ fn cellar(k: &mut Works, silk: &mut Mesh, hub: Vec3) -> EngineResult<()> {
             k.light(Lamp::point(at, rgb(255, 206, 142), 3.5, 9.));
         }
     }
-    eggs.set_surface_material(super::super::glow(0.05));
+    super::finish::cloth()?.apply_triplanar(&mut eggs)?;
+    eggs.set_surface_material(super::super::glow(0.02));
     k.show(eggs, vec![room.place()]);
     for i in 0..5 {
         let a = TAU * (i as f32 + 0.3) / 5.;

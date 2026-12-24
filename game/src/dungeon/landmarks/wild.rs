@@ -206,7 +206,7 @@ pub(super) fn cocoon(m: &mut Mesh, top: Vec3, foot: f32, long: f32, r: f32, rng:
         lump(rng, 0.94, 0.3),
         (long, r * 0.08, 0.),
     ];
-    turned(m, at, profile, 16, dimmed(silk(), 0.86))?;
+    turned(m, at, profile, 22, rgb(186, 180, 164))?;
     for i in 0..9 {
         let t = 0.12 + 0.09 * i as f32;
         let tilt = Vec3::new(rng.range([-0.4, 0.4]), 0., rng.range([-0.4, 0.4]));
