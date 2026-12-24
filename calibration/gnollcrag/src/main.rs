@@ -155,6 +155,7 @@ fn main() -> EngineResult<()> {
     };
     let mut wonders: Option<Wonders> = None;
     let mut rotors = vec![];
+    let mut spills = vec![];
     let dwellers = dwellers::Dwellers::load(&data, &warren)?;
     let mut frame_no = 0u64;
     let mut shown_view = String::new();
@@ -190,6 +191,7 @@ fn main() -> EngineResult<()> {
                 world.report("dungeon_lamps", shown.lamps.len());
                 world.report("dungeon_props", shown.props);
                 rotors = shown.rotors;
+                spills = shown.spills;
                 if let Some(made) = wonder.take() {
                     wonders = Some(Wonders::spawn(world, made, vec![warren.clone()])?);
                 }
@@ -244,6 +246,9 @@ fn main() -> EngineResult<()> {
             }
             for r in &mut rotors {
                 r.sync(world, eye, frame.time, false)?;
+            }
+            for s in &mut spills {
+                s.sync(world)?;
             }
             // GNOLL_LANTERN=1: the player's lantern at the camera's hip;
             // GNOLL_LANTERN=<metres>: a bright white work light that far.

@@ -183,7 +183,8 @@ pub struct Shaft {
     elapsed: f32,
 }
 
-fn water_for<'a>(
+/// The one material of all falls of an owner, registered with the first.
+pub(super) fn water_for<'a>(
     slot: &'a mut Option<Arc<WaterfallMaterial>>,
     world: &mut World,
 ) -> EngineResult<&'a Arc<WaterfallMaterial>> {

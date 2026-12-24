@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.848 (2026-12-24)
+
+- Water really falls into the last pool of the Mill-Race and from the spout of the Ash-Well Cisterns: it breaks up on
+  the way down, foams where it lands and hangs in the air as mist. Before it was a flat white sheet.
+- Foam on water under the ground is lit by lamps and torches (Engine 0.516). It was black in every cave.
+
 ## 0.847 (2026-12-24)
 
 Visual faults in and round the dungeons.

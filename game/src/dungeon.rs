@@ -25,6 +25,7 @@ pub(crate) use fires::material as burning;
 pub(crate) use landmarks::briar::moving as beating_briar;
 pub(crate) use landmarks::conclave::moving as drowned_conclave;
 pub(crate) use landmarks::fang::material as reverse_current;
+pub mod spill;
 pub mod tide;
 pub mod underways;
 mod weather;
@@ -531,6 +532,7 @@ fn dust_in(lamp: &Lamp) -> Option<LocalFog> {
 pub struct DungeonShown {
     pub ladders: Vec<ladder::Ladder>,
     pub rotors: Vec<tide::Rotor>,
+    pub spills: Vec<spill::Spill>,
     pub reveal: Option<underways::Reveal>,
     pub grille: Option<underways::sluice::Grille>,
     pub lamps: Vec<LampId>,
@@ -590,6 +592,7 @@ pub struct DressingBatch {
     /// Registered once for all caves: Engine holds a few dozen materials,
     /// not one for every dungeon of the world.
     materials: BTreeMap<&'static str, CustomMaterialId>,
+    falls: Option<std::sync::Arc<engine_waterfalls::WaterfallMaterial>>,
 }
 
 /// The material kept under `name`, registered the first time a cave needs it.
@@ -612,6 +615,7 @@ struct PreparedCave {
     /// Surfaces with a moving material of their own.
     live: Vec<landmarks::Live>,
     rotors: Vec<tide::Wheel>,
+    spills: Vec<spill::Prepared>,
     reveal: Option<underways::Prepared>,
     grille: Option<underways::sluice::Prepared>,
     id: String,
@@ -986,7 +990,7 @@ impl DressingBatch {
             let blue: Vec<_> = cold.iter().map(|&bed| (bed, COLD_FIRE)).collect();
             light_cold(&blue, &mut blazes, &mut lamps);
         }
-        let landmarks::Art { mut rotors, live, beds, pale } =
+        let landmarks::Art { mut rotors, live, falls, beds, pale } =
             landmarks::built(looks.entrance_style, warren, land, &mut glows, &mut lamps, &mut solids)?;
         light_cold(&pale, &mut blazes, &mut lamps);
         light_beds(&beds, &lights.brazier, &mut blazes, &mut coals[0], &mut fires);
@@ -1003,13 +1007,15 @@ impl DressingBatch {
         let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, rock, models)?;
         let flames = fire_meshes(lights, &mut glows, &blazes, coals)?;
         prepare_bridges(warren, &mut surfaces, &mut solids)?;
-        let waters = pool_waters(warren)?;
+        let mut waters = pool_waters(warren)?;
+        spill::foam(&falls, &mut waters)?;
         self.pending.push_back(PreparedCave {
             ladders: warren.town_entries().iter()
                 .map(|entry| ladder::prepare(warren, entry, &mut surfaces, &mut lamps))
                 .collect::<EngineResult<_>>()?,
             live,
             rotors,
+            spills: falls.into_iter().map(spill::Prepared::new).collect::<EngineResult<_>>()?,
             reveal,
             grille: underways::sluice::Prepared::prepare(warren)?,
             id: warren.id().to_owned(),
@@ -1049,6 +1055,7 @@ impl DressingBatch {
         let mut shown = DungeonShown {
             ladders: vec![],
             rotors: vec![],
+            spills: vec![],
             reveal: None,
             grille: None,
             lamps: vec![],
@@ -1061,6 +1068,7 @@ impl DressingBatch {
             ladders,
             live,
             rotors,
+            spills,
             reveal,
             grille,
             id: _,
@@ -1088,7 +1096,12 @@ impl DressingBatch {
             shown.grille = Some(gate.spawn(world, &mut shown.entities)?);
         }
         if let Some(view) = reveal {
-            shown.reveal = Some(view.spawn(world, &mut shown.entities)?);
+            let water = hoist::water_for(&mut self.falls, world)?.clone();
+            shown.reveal = Some(view.spawn(world, &mut shown.entities, water)?);
+        }
+        for fall in spills {
+            let water = hoist::water_for(&mut self.falls, world)?.clone();
+            shown.spills.push(fall.spawn(water));
         }
         for wheel in rotors {
             let rotor = wheel.spawn(world)?;

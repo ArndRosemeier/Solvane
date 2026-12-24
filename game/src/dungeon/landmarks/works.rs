@@ -86,6 +86,25 @@ impl<'a> Works<'a> {
         }
     }
 
+    /// Water over the lip `lip` (in the room's metres) along `dir`, down to
+    /// the level of the dungeon's pool `pool`.
+    pub fn pour(&mut self, room: &Room, pool: &str, [lip, dir]: [Vec3; 2], width: f32, speed: f32) -> EngineResult<()> {
+        let level = (self.w.file().pools.iter().find(|p| p.id == pool))
+            .ok_or_else(|| super::super::bad(format!("no pool {pool} to pour into")))?
+            .level;
+        let at = room.place().to_matrix();
+        let (lip, dir) = (at.transform_point3(lip), at.transform_vector3(dir));
+        self.art.falls.push(engine_waterfalls::Waterfall {
+            lip,
+            direction: Vec2::new(dir.x, dir.z),
+            width,
+            drop_m: lip.y - level,
+            speed,
+            seed: self.rng.next_u64() as u32,
+        });
+        Ok(())
+    }
+
     pub fn light(&mut self, lamp: Lamp) {
         self.lamps.push(lamp);
     }
