@@ -31,10 +31,16 @@ pub fn site_kind_key(kind: SiteKind) -> &'static str {
 }
 
 impl Host {
-    /// Multiplies every XP gain from now on (1 = the curve as designed).
-    /// A test knob for seeing level-ups quickly, not a game setting.
+    /// Multiplies every XP gain from now on (1 = the curve as designed): the
+    /// host's choice on the title (`solvane_rules::XpRate`), or a test's
+    /// `SOLVANE_XP_RATE`.
     pub fn set_xp_rate(&mut self, rate: f32) {
         self.xp_rate = rate.max(0.0);
+    }
+
+    /// What every XP gain in this world is multiplied by.
+    pub fn xp_rate(&self) -> f32 {
+        self.xp_rate
     }
 
     /// Gives `who` `amount` XP: debt takes its share, the rest fills the

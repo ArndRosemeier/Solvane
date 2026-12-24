@@ -1086,7 +1086,7 @@ pub struct Host {
     loot_seed: u64,
     /// How often each slot's mob has fallen (host_arms.rs).
     fallen: BTreeMap<u64, u64>,
-    /// Multiplies every XP gain (1; a test knob, `SOLVANE_XP_RATE`).
+    /// Multiplies every XP gain (`XpRate`, set on the title; guests get it with the world).
     xp_rate: f32,
     /// Mutate only via the host_portal registration, expiry and replication handlers.
     portals: portal::Registry,
