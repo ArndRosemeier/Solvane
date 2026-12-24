@@ -83,7 +83,14 @@ fn shoulder(b: &mut Works<'_>, mesh: &mut Mesh, side: f32) -> EngineResult<()> {
     for i in 0..15 {
         let mut rng = Rng::new(hash3(0x5ca7, side as i64, i));
         let z = 77. + i as f32 * 12.;
-        let x = if i < 2 { 68. } else { 77. };
+        // Behind the mine the mountain gives the room its rock stands in.
+        let x = if i < 2 {
+            68.
+        } else if mine::behind(side, z) {
+            89.
+        } else {
+            77.
+        };
         let foot = v(side * x, -14., z);
         let h = rng.range([61., 87.]) - (100. - z).max(0.) * 1.37;
         let size = v(12., h, 13.);

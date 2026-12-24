@@ -1,14 +1,50 @@
 {
-  "note": "Gentle world events (game/src/host_events.rs, systems/EVENTS.md): at most one at a time, announced by one sound and a mark on the map, nothing lost by leaving it alone. None may attack a town, block a road or close a shop. `deck`: the days of a round, one card a world day (72 real minutes); the calendar (rules/src/happenings.rs) shuffles it anew each round from `seed`, so host, guests and saves agree without a word. `kinds`: `hours` the sky's hours the event may begin in, `lasts_s` how long it stays (real seconds), `name` and `about` what the map says. `clear`: places no event may touch ([x, z, metres]).",
+  "note": "Gentle world events (game/src/host_events.rs, systems/EVENTS.md): at most one at a time, announced by one sound and a mark on the map, nothing lost by leaving it alone. None may attack a town, block a road or close a shop. `deck`: the days of a round, one card a world day (72 real minutes); the calendar (rules/src/happenings.rs) shuffles it anew each round from `seed`, so host, guests and saves agree without a word. `kinds`: `hours` the sky's hours the event may begin in, `lasts_s` how long it stays (real seconds), `name` and `about` what the map says. `clear`: places no event may touch ([x, z, metres]). `tide.shores`: beds of the sea it can leave, each with a `cave` and a `wreck` ([x, z, heading]); the sea falls `drops_m` within `reach_m`[0] of the cave and not at all beyond `reach_m`[1], so harbours keep their water. `herd`: a column of `animals` (stocks of data/animals.json) `strung_m` long walks a way of `way_m` metres that passes a player at `passes_m`; the first `hunters` whose levels fit the land wait beside it. `moons`: no card brings a moon night, the sky does (the paths of both moons in looks/light.json): when they stand together and are both `lit` that far, a glade of `flowers` opens near a player and the wonders shine brighter until dawn. `stag`: it is first seen at `from_m`, goes on by `leg_m` when somebody is within `shy_m`, and shows its hoard after `legs` of these. `pod`: `whales` of `long_m` metres swim a way of `way_m` through sea at least `depth_m` deep that passes a player at `passes_m`. `ship`: it anchors off one of the `landings` within `within_m` of a player (`stall` on dry sand, looking inland; `ship`: where it lies, the open sea on its right) and the `captain` (quests.json) sells there.",
   "seed": 61277,
-  "deck": ["fallen_star", "quiet", "fallen_star", "quiet", "quiet"],
+  "deck": ["fallen_star", "low_tide", "migration", "white_stag", "whale_passage", "merchant_ship", "quiet", "fallen_star", "low_tide", "migration", "white_stag", "whale_passage", "merchant_ship", "quiet", "quiet", "quiet", "quiet", "quiet"],
   "clear": [[4250, -1500, 450]],
   "kinds": {
     "fallen_star": {
       "name": "Fallen star",
       "about": "A star came down here. Whoever gets to it first may keep what it is made of.",
-      "hours": [18.0, 23.0],
+      "hours": [18.0, 21.0],
       "lasts_s": 1500
+    },
+    "low_tide": {
+      "name": "Lowest tide",
+      "about": "The sea has drawn back farther than anyone remembers. What lay on its bed can be walked to until it returns.",
+      "hours": [7.5, 13.0],
+      "lasts_s": 1680
+    },
+    "migration": {
+      "name": "Great migration",
+      "about": "A great herd is crossing the open country. It pays no heed to those who keep out of its way, but it is not alone.",
+      "hours": [7.5, 14.5],
+      "lasts_s": 2400
+    },
+    "moon_night": {
+      "name": "Moon night",
+      "about": "Vespera and the Pale Crown stand side by side tonight. Moonflowers have opened here, and will be shut again by dawn.",
+      "hours": [19.8, 20.2],
+      "lasts_s": 1000
+    },
+    "white_stag": {
+      "name": "White stag",
+      "about": "A white stag stands out there and looks this way. The old songs say it goes ahead of whoever has the patience to follow.",
+      "hours": [7.5, 15.0],
+      "lasts_s": 1800
+    },
+    "whale_passage": {
+      "name": "Whale passage",
+      "about": "Great whales are passing along the coast. Sailors take their hats off until the last fluke is down.",
+      "hours": [7.5, 14.0],
+      "lasts_s": 1500
+    },
+    "merchant_ship": {
+      "name": "Merchant ship",
+      "about": "The Magpie of the Far Shore lies at anchor off this strand. Her captain sells what nobody else in Veridia has, and sails again before the day is over.",
+      "hours": [7.5, 13.0],
+      "lasts_s": 2250
     }
   },
   "star": {
@@ -18,6 +54,80 @@
     "depth_m": [2.6, 3.4],
     "keep_craters": 6,
     "guardian": "starfall_warden",
-    "metal": {"name": "Star metal", "pieces": [2, 4], "of_level_coin": 6.0}
+    "metal": {"id": "star_metal", "name": "Star metal", "pieces": [2, 4], "of_level_coin": 6.0}
+  },
+  "tide": {
+    "drops_m": 2.4,
+    "turns_s": 150,
+    "within_m": 2600,
+    "reach_m": [260, 700],
+    "pearls": {"id": "sea_pearl", "name": "Sea pearl", "pieces": [2, 4], "of_level_coin": 5.0},
+    "shores": [
+      {"id": "ember_strand", "cave": [-340, 4319, -90], "wreck": [-340, 4295, 10], "keepers": ["ebb_crab", "ebb_crab"]},
+      {"id": "fen_shoals", "cave": [1819, 2554, -163], "wreck": [1796, 2561, -95], "keepers": ["ebb_crab", "ebb_crab"]},
+      {"id": "ashen_flats", "cave": [4417, 1935, -130], "wreck": [4402, 1953, -55], "keepers": ["ebb_crab", "ebb_crab"]},
+      {"id": "harbour_wards_sands", "cave": [-2446, -1671, 48], "wreck": [-2462, -1653, 120], "keepers": ["ebb_crab", "ebb_crab"]},
+      {"id": "red_cape", "cave": [2611, -3090, -11], "wreck": [2590, -3090, 70], "keepers": ["ebb_crab", "ebb_crab"]},
+      {"id": "deepwood_bight", "cave": [6231, -496, 47], "wreck": [6247, -514, -40], "keepers": ["ebb_crab", "ebb_crab"]},
+      {"id": "reef_spit", "cave": [2022, 5938, 49], "wreck": [2038, 5920, -35], "keepers": ["ebb_crab", "ebb_crab"]}
+    ]
+  },
+  "herd": {
+    "regions": ["suncoast_downs", "brambleford_vale", "the_amber_riverlands", "the_eastern_bloodsteppe", "grom_vash_the_red_crags", "valenport_the_harbor_wards", "the_ironspine_highlands"],
+    "way_m": [1500, 1900],
+    "passes_m": [70, 200],
+    "starts_m": 450,
+    "strung_m": 260,
+    "wide_m": 40,
+    "animals": [{"stock": "aurochs", "count": 125}, {"stock": "aurochs_calves", "count": 30}, {"stock": "horses", "count": 55}],
+    "hunters": [
+      {"creature": "grey_timber_wolf", "levels": [1, 10], "pack": 3},
+      {"creature": "steppe_lioness", "levels": [11, 20], "pack": 3},
+      {"creature": "crownlands_puma", "levels": [21, 60], "pack": 2}
+    ]
+  },
+  "moons": {
+    "lit": 0.48,
+    "from_m": [90, 260],
+    "radius_m": 9.0,
+    "flowers": 64,
+    "opens_s": 45,
+    "wonders": 1.8,
+    "petals": {"id": "moon_petal", "name": "Moon petal", "pieces": [3, 5], "of_level_coin": 2.0}
+  },
+  "stag": {
+    "from_m": [90, 160],
+    "leg_m": 62,
+    "legs": 8,
+    "shy_m": 24,
+    "mps": 6.5,
+    "hoard": {"id": "old_coin", "name": "Coin of the old kingdom", "pieces": [2, 4], "of_level_coin": 5.0}
+  },
+  "pod": {
+    "way_m": [2100, 2700],
+    "passes_m": [180, 420],
+    "depth_m": 22,
+    "whales": 5,
+    "long_m": [13, 22],
+    "strung_m": 150,
+    "wide_m": 90
+  },
+  "ship": {
+    "captain": "captain_solenne",
+    "within_m": 2600,
+    "sails_s": 330,
+    "rows_s": 45,
+    "levels": [2, 3],
+    "landings": [
+      {"id": "valenport_roads", "stall": [-2810, -493, 30], "ship": [-2844, -552, -48]},
+      {"id": "harbour_wards_strand", "stall": [-2666, -196, 137], "ship": [-2710, -149, 59]},
+      {"id": "valenport_north", "stall": [-2549, -925, 135], "ship": [-2614, -895, 45]},
+      {"id": "cinderwick_north", "stall": [-1680, 2832, 37], "ship": [-1716, 2784, -67]},
+      {"id": "cinderwick_cape", "stall": [-1086, 2922, 1], "ship": [-1087, 2838, -103]},
+      {"id": "sylvaris_shore", "stall": [6652, 904, -31], "ship": [6639, 825, -97]},
+      {"id": "sylvaris_north", "stall": [6688, 643, 148], "ship": [6642, 694, 46]},
+      {"id": "solkara_west", "stall": [-1844, 4632, 57], "ship": [-1914, 4586, -19]},
+      {"id": "solkara_south", "stall": [-1250, 5370, 121], "ship": [-1349, 5430, 45]}
+    ]
   }
 }

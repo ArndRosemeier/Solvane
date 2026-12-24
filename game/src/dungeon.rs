@@ -596,7 +596,7 @@ pub fn ground_under(continent: &Continent, x: f32, z: f32, y: f32) -> f32 {
 /// placing such a body and for checking it.
 pub fn body_y(continent: &Continent, x: f32, z: f32, y: f32, tall: f32) -> f32 {
     let ground = ground_under(continent, x, z, y);
-    crate::land::afloat_y(continent.water_level(x, z), ground, tall)
+    crate::land::afloat_y(continent.water_now(x, z), ground, tall)
 }
 
 /// The flame that burns for the drowned kings (sRGB).

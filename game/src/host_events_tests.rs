@@ -86,7 +86,9 @@ fn the_calendar_brings_a_day_one_event_and_no_more() {
     let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
     h.join("Ava", ME, 0.0);
     let day = rules().world.clock.day_s;
-    let due = (0..40).find_map(|d| rules().events.of_day(&rules().world, d)).unwrap();
+    // A star needs nothing but open land; the other kinds find no place here.
+    let of_day = |d| rules().events.of_day(&rules().world, d).filter(|due| due.kind == Kind::FallenStar);
+    let due = (0..40).find_map(of_day).unwrap();
     h.set_clock(due.day as f64 * day);
     s.sync(&mut h, usize::MAX).unwrap();
     assert!(!s.events.looking(), "nothing is due at dawn");

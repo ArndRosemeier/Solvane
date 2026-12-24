@@ -607,6 +607,8 @@ pub struct Continent {
     circle: crate::embassies::Foundations,
     /// Where stars have come down ([`Self::craters`]).
     craters: solvane_base::crater::Craters,
+    /// How low the sea is just now ([`Self::tide`]).
+    tide: solvane_base::tide::Tide,
     cloister: Option<veyn::Cloister>,
     estate: Option<thornwall::Estate>,
     pub holds: Vec<holds::Hold>,
@@ -1027,6 +1029,7 @@ impl Continent {
             estate: None,
             circle: Default::default(),
             craters: Default::default(),
+            tide: Default::default(),
             holds: Vec::new(),
             groves: Vec::new(),
             map,
@@ -1108,6 +1111,7 @@ impl Continent {
                 h = relieve(self.map.seed, *ri, spec, k, h, x, z, lay);
             }
         }
+        h += self.figures().iter().map(|f| f.rise(x, z)).sum::<f32>();
         for f in &self.mesas {
             if in_box(&f.bbox, x, z) {
                 let rise = self.landform(f, x, z).rise;
@@ -1861,6 +1865,20 @@ impl Continent {
                 && self.patch_at(x, z).is_none()
                 && self.mapped_lake(x, z).is_none()
         })
+    }
+
+    /// The tide: a stretch of coast the sea has drawn back from. Whoever
+    /// runs the world sets it as it goes. The land itself does not change.
+    pub fn tide(&self) -> &solvane_base::tide::Tide {
+        &self.tide
+    }
+
+    /// [`Self::water_level`] as it stands at this moment, the tide with it:
+    /// for what swims or wades now, never for shaping or planting land.
+    pub fn water_now(&self, x: f32, z: f32) -> Option<f32> {
+        let level = self.water_level(x, z)?;
+        let ebb = if level == self.map.frame.sea_level_m { self.tide.now().by([x, z]) } else { 0.0 };
+        Some(level - ebb).filter(|l| ebb == 0.0 || *l > self.height(x, z))
     }
 
     /// The water's surface at a point (sea, lake or river), `None` on dry land.
@@ -3241,11 +3259,13 @@ impl Continent {
                     let open = (1.0 - cliff - talus - top).max(0.0);
                     // Fields on the open land, with a grass strip round them.
                     let (field, _) = self.farm_at(r, x, z);
-                    let field = open * field;
+                    let chalk = self.figure_bare(x, z);
+                    let lawn = if self.figure_lawn(x, z) { 0.0 } else { 1.0 };
+                    let field = open * field * lawn;
                     let open = open - field;
                     let seed = self.map.seed ^ (r as u64 * 0x9E37);
-                    let scrub = self.scrub_patch(g, seed, x, z);
-                    let outcrop = self.outcrop_patch(g, seed, x, z);
+                    let scrub = self.scrub_patch(g, seed, x, z) * lawn;
+                    let outcrop = (self.outcrop_patch(g, seed, x, z) * lawn).max(chalk);
                     let mut role = [0.0f32; recipes::ROLES];
                     role[recipes::CLIFF] = cliff;
                     role[recipes::TALUS] = talus;
@@ -5320,6 +5340,7 @@ mod rivers;
 mod rugged;
 pub use rivers::{Reach, RiverLine, RiverNear, RiverStep};
 pub mod canopy;
+pub mod figure;
 mod district;
 pub use district::{
     District, DistrictSample, Edge as DistrictEdge, OldRoad, PassageFloor, PassageKind, Rock, RockPeaks, Way,

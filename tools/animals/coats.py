@@ -4,7 +4,8 @@ recoloured with AssetGenerator's recolour rules (`assetkit/recolour.py`: hue ran
 saturation and brightness ranges), written as a model of its own. The list is `coats.json`:
 `"recolour"` rules for every base colour texture, or `"images": {"<n>": {"tint": "#rrggbb",
 "recolour": [...]}}` per texture (n counts base colour textures in material order); `tint` gives a
-grey coat a colour, keeping its shading (recolour leaves greys alone).
+grey coat a colour, keeping its shading (recolour leaves greys alone); `"white": "#rrggbb"` bleaches
+a coat of any colour, patches too, to that one, keeping its hairs, and leaves what is black (eyes, nose, hooves).
 
     python tools/animals/coats.py [--ag ../AssetGenerator]           write every coat
     python tools/animals/coats.py --palette cow.glb [--ag ...]        a texture's colour groups
@@ -109,6 +110,13 @@ def main() -> None:
             if "tint" in how:  # a grey coat: shading kept, its typical colour made this one
                 to = np.array([int(how["tint"][i:i + 2], 16) / 255.0 for i in (1, 3, 5)])
                 pic = np.clip(pic * to / np.maximum(np.median(pic.reshape(-1, 3), axis=0), 1e-3), 0.0, 1.0)
+            if "white" in how:
+                to = np.array([int(how["white"][i:i + 2], 16) / 255.0 for i in (1, 3, 5)])
+                light = pic @ np.array([0.3, 0.59, 0.11])
+                t = np.clip((light - 0.05) / 0.1, 0.0, 1.0)[..., None]
+                t = t * t * (3.0 - 2.0 * t)
+                hairs = (0.5 + 0.6 * light ** 0.55)[..., None]
+                pic = np.clip(pic * (1.0 - t) + hairs * to * t, 0.0, 1.0)
             if "recolour" in how:
                 pic = recolour(pic, check_rules(how["recolour"]))
             new = Image.fromarray((pic * 255.0 + 0.5).astype(np.uint8))

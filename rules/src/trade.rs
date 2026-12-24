@@ -208,6 +208,11 @@ impl Rules {
                     )));
                 }
             }
+            if t.rarity.as_ref().is_some_and(|r| !t.loom_forged || r.values().all(|&w| w <= 0.0)) {
+                return Err(LoadError(format!(
+                    "economy.json: trade `{id}` has odds of a rarity but nothing Loom-Forged to roll"
+                )));
+            }
             if t.count == 0 && !t.bags {
                 return Err(LoadError(format!(
                     "economy.json: trade `{id}` sells nothing"
