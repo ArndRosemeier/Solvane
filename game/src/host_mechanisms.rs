@@ -505,6 +505,9 @@ impl Space for Interior {
     fn distance(&self, a: Pos, b: Pos) -> f32 {
         self.base.distance(a, b)
     }
+    fn in_lava(&self, feet: Pos) -> bool {
+        self.base.in_lava(feet)
+    }
     fn sees(&self, a: Pos, b: Pos) -> bool {
         !cover_hides(a, b, |p, q| {
             self.opaque.blocks(p, q) || self.rooms.iter().any(|room| room.blocks(p, q))

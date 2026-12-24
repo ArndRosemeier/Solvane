@@ -7,7 +7,7 @@ use solvane_base::ease::smoothstep;
 use solvane_base::flat;
 
 /// The way the plume drifts, a heading.
-const WIND_DEG: f32 = 62.0;
+pub(super) const WIND_DEG: f32 = 62.0;
 /// Its pieces, from the crater to where it thins out in the sky.
 const PIECES: usize = 6;
 /// Where the plume's middle is after `t` of its length (metres out, up),

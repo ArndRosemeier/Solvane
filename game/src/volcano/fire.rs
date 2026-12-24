@@ -1,6 +1,7 @@
 //! The fire a volcano throws: a fountain in its lake, and glowing bombs
 //! that fly in arcs and lie glowing on the cone. All of it follows from the
 //! world's clock, so a whole party sees the same bomb fall in the same place.
+use super::plume;
 use engine::fx_lines::{FxLine, FxLineId};
 use engine::fx_volumes::{FxVolume, FxVolumeId};
 use engine::particles::{ParticleBlend, ParticleShape};
@@ -97,11 +98,11 @@ fn bombs(v: &Volcano, k: i64) -> Vec<Bomb> {
         .collect()
 }
 
-/// Where the fountain plays: to one side of the lake.
+/// Where the fountain plays: on the windward side of the lake, clear of the smoke.
 fn vent(v: &Volcano) -> Vec3 {
     let [x, z] = v.spec.at;
     let [x, y, z] =
-        solvane_base::flat::ahead([x, v.spec.lake.y_m, z], 70.0, v.spec.lake.radius_m * 0.42);
+        solvane_base::flat::ahead([x, v.spec.lake.y_m, z], plume::WIND_DEG + 180.0, v.spec.lake.radius_m * 0.42);
     Vec3::new(x, y, z)
 }
 
@@ -112,8 +113,8 @@ pub struct Fire {
     jet: Option<(EmitterId, bool)>,
     glow: Option<FxVolumeId>,
     lamp: Option<LampId>,
-    /// The fire on the underside of the smoke while it erupts.
-    under: Vec<LampId>,
+    /// The fire's light in the smoke while it erupts.
+    under: Vec<FxVolumeId>,
 }
 
 impl Fire {
@@ -231,21 +232,26 @@ impl Fire {
     fn redden(&mut self, world: &mut World, v: &Volcano, hard: f32) -> EngineResult<()> {
         if hard <= 0.0 {
             for id in self.under.drain(..) {
-                world.remove_lamp(id);
+                world.fx_volumes_mut().remove(id);
             }
             return Ok(());
         }
-        for (k, t) in [0.12f32, 0.27, 0.45].into_iter().enumerate() {
-            let (axis, r) = super::plume::at(v, t);
-            let lamp = Lamp::point(
-                axis - Vec3::Y * r * 0.9,
-                rgb(255, 78, 26),
-                15000.0 * hard * (1.0 - 1.6 * t),
-                330.0,
-            );
+        const LIT: [f32; 5] = [0.0, 0.1, 0.22, 0.36, 0.52];
+        for k in 0..LIT.len() - 1 {
+            let ((low, _), (high, r)) = (plume::at(v, LIT[k]), plume::at(v, LIT[k + 1]));
+            let way = high - low;
+            let far = LIT[k] / LIT[LIT.len() - 1];
+            let light = FxVolume::glow((low + high) * 0.5 - Vec3::Y * r * 0.3, r * 0.85, rgb(255, 70, 20))
+                .capsule(way, way.length())
+                .density(0.5)
+                .heat(0.3 * hard * (1.0 - far).powf(1.5))
+                .flow(way.normalize_or(Vec3::Y) * 11.0)
+                .turbulence(0.7)
+                .erosion(0.5)
+                .seed(80 + k as u32);
             match self.under.get(k) {
-                Some(&id) => world.set_lamp(id, lamp)?,
-                None => self.under.push(world.add_lamp(lamp)?),
+                Some(&id) => world.fx_volumes_mut().set(id, light)?,
+                None => self.under.push(world.fx_volumes_mut().spawn(light)?),
             }
         }
         Ok(())
@@ -295,10 +301,10 @@ impl Fire {
         for id in self.lines {
             world.fx_lines_mut().remove(id);
         }
-        for id in self.fountain.into_iter().chain(self.glow) {
+        for id in self.fountain.into_iter().chain(self.glow).chain(self.under) {
             world.fx_volumes_mut().remove(id);
         }
-        for id in self.lamp.into_iter().chain(self.under) {
+        if let Some(id) = self.lamp {
             world.remove_lamp(id);
         }
         Ok(())

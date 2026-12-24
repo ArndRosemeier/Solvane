@@ -3302,9 +3302,10 @@ impl Continent {
                     let outcrop = (self.outcrop_patch(g, seed, x, z) * lawn).max(chalk);
                     let mut role = [0.0f32; recipes::ROLES];
                     role[recipes::CLIFF] = cliff;
-                    // Pale scree does not last beside lava: it is all dark rock.
-                    role[recipes::CLIFF] += talus * burnt;
-                    role[recipes::TALUS] = talus * (1.0 - burnt);
+                    // Pale scree does not last on a volcano: it is all dark rock and ash.
+                    let sooty = burnt.max(smoothstep(0.0, 0.2, self.cone_ash(x, z)));
+                    role[recipes::CLIFF] += talus * sooty;
+                    role[recipes::TALUS] = talus * (1.0 - sooty);
                     role[recipes::TOP] = top + open * outcrop;
                     let soft = open * (1.0 - outcrop);
                     // Wet hollows lie in the bank set.
