@@ -6,7 +6,7 @@ use super::hewn::{axes, block, Dress, SPLIT};
 use super::sea_cliff::scatter;
 use super::ship::rag;
 use super::wild::{egg, feather, nest};
-use super::works::{decking, drift, foot_along, roof_over, rope, wooden, Works};
+use super::works::{decking, drift, drift_top, foot_along, roof_over, rope, wooden, Works};
 use super::*;
 
 fn limestone() -> [Color; 2] {
@@ -210,15 +210,14 @@ fn hoard(k: &mut Works) -> EngineResult<()> {
         let high = k.rng.range([0.5, 1.1]);
         drift(&mut m, foot.at, half, high, 820 + i as u64, tints)?;
         for _ in 0..12 {
-            let a = k.rng.range([0., TAU]);
-            let t = k.rng.f32().sqrt();
-            let p = foot.at + Vec3::new(a.sin() * half[0], 0., a.cos() * half[1]) * t * 0.8;
-            let lift = high * (1. - 0.8 * t).powf(1.35) * 0.9 - 0.06; // in the drift's own slope
+            // On the drift itself, by one of its own points.
+            let spot = [(k.rng.f32() * 6.) as usize, (k.rng.f32() * 22.) as usize];
+            let p = drift_top(foot.at, half, high, 820 + i as u64, spot) - Y * 0.03;
             let b = k.rng.range([0., TAU]);
             let dir = Vec3::new(b.sin(), k.rng.range([-0.1, 0.5]), b.cos()).normalize();
             let up = (Y - dir * dir.y).normalize();
             let long = k.rng.range([0.5, 1.2]);
-            feather(&mut m, p + Y * lift, [dir, up], long, plume())?;
+            feather(&mut m, p, [dir, up], long, plume())?;
         }
     }
     super::finish::cloth()?.apply_triplanar(&mut m)?;

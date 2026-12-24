@@ -169,19 +169,23 @@ pub(super) fn jar(m: &mut Mesh, foot: Vec3, h: f32, broken: bool, color: Color) 
     )
 }
 
+const DRIFT_ROUND: usize = 22;
+const DRIFT_RINGS: usize = 7;
+
+/// A point of a drift's surface, from its middle (ring 0) out to its rim.
+pub(super) fn drift_top(at: Vec3, half: [f32; 2], h: f32, seed: u64, [ring, k]: [usize; 2]) -> Vec3 {
+    let r = ring as f32 / DRIFT_RINGS as f32;
+    let d = Vec2::from_angle(TAU * k as f32 / DRIFT_ROUND as f32);
+    let ragged = 1. + 0.5 * fbm2(seed, d.x * 1.7 + 9., d.y * 1.7, 2);
+    let p = Vec3::new(d.x * half[0], 0., d.y * half[1]) * r * ragged;
+    let lump = fbm2(seed ^ 3, p.x * 1.1, p.z * 1.1, 3) * 0.45 * (1. - r * r);
+    at + p + Y * (h * ((1. - r).powf(1.35) + lump) - 0.06 - 0.12 * r)
+}
+
 /// A drift of what lies about, `half` across and along and `h` high at its
 /// middle, lumpy, its rim under the floor.
 pub(super) fn drift(m: &mut Mesh, at: Vec3, half: [f32; 2], h: f32, seed: u64, tints: [Color; 2]) -> EngineResult<()> {
-    const ROUND: usize = 22;
-    const RINGS: usize = 7;
-    let spot = |ring: usize, k: usize| {
-        let r = ring as f32 / RINGS as f32;
-        let d = Vec2::from_angle(TAU * k as f32 / ROUND as f32);
-        let ragged = 1. + 0.5 * fbm2(seed, d.x * 1.7 + 9., d.y * 1.7, 2);
-        let p = Vec3::new(d.x * half[0], 0., d.y * half[1]) * r * ragged;
-        let lump = fbm2(seed ^ 3, p.x * 1.1, p.z * 1.1, 3) * 0.45 * (1. - r * r);
-        at + p + Y * (h * ((1. - r).powf(1.35) + lump) - 0.06 - 0.12 * r)
-    };
+    let spot = |ring: usize, k: usize| drift_top(at, half, h, seed, [ring, k]);
     let tint = |p: Vec3| {
         let t = (0.5 + fbm2(seed ^ 11, p.x * 0.8, p.z * 0.8, 3)).clamp(0., 1.);
         tints[0].lerp(tints[1], t)
@@ -193,10 +197,10 @@ pub(super) fn drift(m: &mut Mesh, at: Vec3, half: [f32; 2], h: f32, seed: u64, t
     };
     let top = point(m, spot(0, 0))?;
     let mut inner: Vec<PointId> = vec![];
-    for ring in 1..=RINGS {
-        let next = (0..ROUND).map(|k| point(m, spot(ring, k))).collect::<EngineResult<Vec<_>>>()?;
-        for k in 0..ROUND {
-            let l = (k + 1) % ROUND;
+    for ring in 1..=DRIFT_RINGS {
+        let next = (0..DRIFT_ROUND).map(|k| point(m, spot(ring, k))).collect::<EngineResult<Vec<_>>>()?;
+        for k in 0..DRIFT_ROUND {
+            let l = (k + 1) % DRIFT_ROUND;
             if inner.is_empty() {
                 m.add_triangle(top, next[l], next[k])?;
             } else {
