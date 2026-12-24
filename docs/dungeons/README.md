@@ -114,7 +114,7 @@ The drowned academy off the Sundered Coast (levels 42-52) is built: a seawall an
 | The Ley-Siphon Conservatory | 46-50 | conservatory with two ledges, siphon works | the Titan, 50 |
 | The Astrolabe Chamber of the Sundering | 49-52 | meridian, lens vault, astrolabe | Malveron, 52 |
 
-Six rare hunts (44 to 51) carry seeded items. A winch below opens the barred way straight back up. The room art is `game/src/dungeon/landmarks/conclave/`, its painted targets are in [calibration](../../calibration/pale_conclave/reference/README.md). Still to come: the scholars' camp on the cliff, and models of their own for the principals.
+Six rare hunts (44 to 51) carry seeded items. A winch below opens the barred way straight back up. The room art is `game/src/dungeon/landmarks/conclave/`, its painted targets are in [calibration](../../calibration/pale_conclave/reference/README.md). The principals have models of their own (`creature_conclave_librarian`, `creature_star_ash_titan`, `creature_conclave_magister`) and raise their arms while they cast. Astral sphinxes guard the index's star stair and the meridian, where the rare Silent Meridian is one of gold. The scholars' camp on the cliff has the quest giver, a quartermaster and a grave-keeper, open to every people.
 
 ## The four expeditions
 

@@ -77,7 +77,7 @@ fn canopy_towns_keep_the_upper_floor_and_release_the_river() -> EngineResult<()>
             }
             visited += 1;
             let [x, z, yaw] = post.spot;
-            let y = post.height(&town.plan, &|x, z| land.height(x, z))?;
+            let y = post.height(Some(&town.plan), &|x, z| land.height(x, z))?;
             let stand = Vec3::new(x as f32, y, z as f32);
             let stop = list
                 .destinations

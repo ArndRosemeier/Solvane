@@ -872,7 +872,7 @@ fn main() -> Result<(), String> {
             let xz = at.spot;
             h.set_quest_person(&p.id, [xz[0] as f32, 0., xz[1] as f32]);
         }
-        let books = Books::of(&map, book.clone())?;
+        let books = Books::of(&map, book.clone(), |_, _| 0.)?;
         h.set_books(&books);
         let sites = (books.places())
             .iter()
