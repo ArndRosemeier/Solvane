@@ -2832,6 +2832,30 @@
    "ground": "raise"
   },
   {
+   "id": "blood_fang_war_camp",
+   "outpost": "blood_fang_war_camp",
+   "name": "Blood-Fang War Camp",
+   "kind": "landmark",
+   "people": "orc",
+   "region": "the_eastern_bloodsteppe",
+   "at": [4160, -1620],
+   "footprint_m": 26,
+   "ground": "pad",
+   "note": "West camp of the Korrath Line (fronts.json)."
+  },
+  {
+   "id": "iron_tusk_war_camp",
+   "outpost": "iron_tusk_war_camp",
+   "name": "Iron Tusk War Camp",
+   "kind": "landmark",
+   "people": "orc",
+   "region": "the_eastern_bloodsteppe",
+   "at": [4345, -1505],
+   "footprint_m": 26,
+   "ground": "pad",
+   "note": "East camp of the Korrath Line (fronts.json)."
+  },
+  {
    "id": "bone_cairn_ridge",
    "name": "Bone-Cairn Ridge",
    "kind": "hand_area",

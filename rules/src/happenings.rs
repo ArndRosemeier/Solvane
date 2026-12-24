@@ -89,6 +89,8 @@ enum Card {
 pub struct KindDef {
     pub name: String,
     pub about: String,
+    /// What it has to have near a player, for the cheat menu.
+    pub needs: String,
     /// The sky's hours it may begin in.
     pub hours: [f64; 2],
     /// How long it stays, in seconds of the world clock (real seconds).
@@ -350,7 +352,7 @@ impl EventsFile {
                 return err(format!("events.json: no `{}` among the kinds", kind.id()));
             };
             let [from, to] = d.hours.map(|h| world.world_s_at(0, h));
-            if d.name.trim().is_empty() || d.about.trim().is_empty() {
+            if [&d.name, &d.about, &d.needs].iter().any(|text| text.trim().is_empty()) {
                 return err(format!("events.json `{}`: needs a name and words", kind.id()));
             }
             // Over before the next day's can begin: one at a time.

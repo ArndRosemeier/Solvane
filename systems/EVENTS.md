@@ -116,7 +116,8 @@ beside it: the calendar refuses two of a kind running, and its test refuses an e
 
 ## Trying it
 
-Cheat menu, World page: the button with the event's name. The tide needs one of its
+Cheat menu, World page: the button with the event's name; it takes the place of one that is under way, and the menu
+says so when there is no place for it near you (`needs` in `data/events.json`). The tide needs one of its
 beaches within 2.6 km, a herd and the stag open country, the whales a coast with deep water before it, the merchant ship a
 harbour town within 2.6 km. For the look alone, without the game:
 [`calibration/world_events`](../calibration/world_events/README.md).

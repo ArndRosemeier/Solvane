@@ -7,7 +7,7 @@ use engine::particles::{ParticleBlend, ParticleCollision, ParticleShape, Particl
 use engine::prelude::*;
 use solvane_base::ease::smoothstep;
 use solvane_base::flat;
-use solvane_rules::happenings::{Happening, StarDef};
+use solvane_rules::happenings::{Happening, Kind, StarDef};
 use solvane_rules::rng::Rng;
 
 /// The trail hangs in the air this long after the star is down.
@@ -33,6 +33,13 @@ pub struct Falling {
     head: Option<FxVolumeId>,
     lamp: Option<LampId>,
     landed: bool,
+}
+
+/// How long a star has been in the sky (or its trail in the air), if this
+/// event is one and it can still be seen.
+pub fn seen_for(now: &Happening, star: &StarDef, clock_s: f64) -> Option<f64> {
+    let since = clock_s - now.starts_s;
+    (now.kind == Kind::FallenStar && (0.0..star.falls_s + LINGERS_S).contains(&since)).then_some(since)
 }
 
 impl Falling {
@@ -234,5 +241,24 @@ impl Falling {
             world.fx_lines_mut().remove(id);
         }
         Ok(())
+    }
+}
+
+/// Every other event began with a star coming down on it, dust and all.
+#[test]
+fn a_star_falls_for_a_fallen_star_alone() {
+    let star = &solvane_rules::test_rules().events.star;
+    for kind in Kind::ALL {
+        let now = Happening {
+            kind,
+            at: [0.0; 3],
+            way: vec![],
+            leg: Default::default(),
+            starts_s: 100.0,
+            ends_s: 900.0,
+            level: 1,
+        };
+        assert_eq!(seen_for(&now, star, 101.0).is_some(), kind == Kind::FallenStar, "{}", kind.id());
+        assert_eq!(seen_for(&now, star, 99.0).or(seen_for(&now, star, 700.0)), None);
     }
 }

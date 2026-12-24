@@ -2,12 +2,7 @@
 //! saved independently of the current step, including across collect rewinds.
 use super::*;
 
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct StandingGate {
-    pub faction: String,
-    pub tier: String,
-}
+pub use solvane_base::standing::StandingGate;
 
 /// Character facts supplied by the host. A level alone suffices only for
 /// ordinary unrestricted quests. No client-supplied identity or clock.
@@ -134,14 +129,10 @@ impl QuestBook {
                 return Err(err("unknown class or race"));
             }
             if let Some(gate) = &r.standing {
-                rules.faction(&gate.faction)?;
-                let tier = rules
-                    .factions
-                    .tiers
-                    .iter()
-                    .find(|t| t.id == gate.tier)
-                    .ok_or_else(|| err("unknown standing tier"))?;
-                self.thresholds.insert(gate.tier.clone(), tier.min);
+                rules.check_gate(gate).map_err(|e| err(&e.0))?;
+                for tier in gate.tiers() {
+                    self.thresholds.insert(tier.clone(), rules.tier_min(tier));
+                }
             }
             if q.daily && (r.choice.is_some() || rules.quests.bounty.repeat != "solvanic_day") {
                 return Err(err(
@@ -196,7 +187,7 @@ impl QuestBook {
                 .and_then(|s| s.get(&gate.faction))
                 .copied()
                 .unwrap_or(0.);
-            if access.standing.is_none() || score < self.thresholds[&gate.tier] {
+            if access.standing.is_none() || !gate.lets(score, |t| self.thresholds[t]) {
                 return Err(QuestRefusal::NotYet);
             }
         }

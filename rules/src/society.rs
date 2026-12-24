@@ -6,6 +6,7 @@
 use crate::data::Rank;
 use crate::load::{LoadError, Rules};
 use serde::{Deserialize, Serialize};
+use solvane_base::standing::StandingGate;
 use std::collections::BTreeMap;
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -323,6 +324,24 @@ impl Rules {
             .iter()
             .find(|f| f.id == id)
             .ok_or_else(|| LoadError(format!("unknown faction `{id}`")))
+    }
+
+    /// Where the tier `id` begins. Data names its tiers in gates that
+    /// [`Rules::check_gate`] has read.
+    pub fn tier_min(&self, id: &str) -> f32 {
+        let tier = self.factions.tiers.iter().find(|t| t.id == id);
+        tier.unwrap_or_else(|| panic!("no standing tier `{id}`")).min
+    }
+
+    /// Whether a gate in a data file names a faction and tiers there are.
+    pub fn check_gate(&self, gate: &StandingGate) -> Result<(), LoadError> {
+        self.faction(&gate.faction)?;
+        for id in gate.tiers() {
+            if !self.factions.tiers.iter().any(|t| t.id == *id) {
+                return Err(LoadError(format!("unknown standing tier `{id}`")));
+            }
+        }
+        Ok(())
     }
 
     /// The tier a standing falls in.

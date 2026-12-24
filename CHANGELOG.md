@@ -2,13 +2,50 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.856 (2026-12-24)
+## 0.857 (2026-12-24)
 
 - Animals, monsters, guards, pets and companions stand on the ground on the rim of a bank. They hung up to a hand's breadth over it. Finding the ground for them costs a seventh of what it did.
 - Cliffs between two regions are of one rock. They showed white chalk patches between black basalt blocks.
 - Loose granite blocks and slabs have flat broken faces, chipped edges and ledges. They looked like smooth loaves.
 - Fen sedge grows out of mossy cushions instead of smooth green discs. Yarrow is a cushion of small white florets, and poppies are round with four petals.
 - The two guards of the Gnollcrag cistern no longer brush the rock on their round.
+
+## 0.857 (2026-12-24)
+
+The world events put right.
+
+- Every world event began with a falling star that struck the ground with a boom, dust and flying clods. Only the fallen
+  star does now.
+- The chest of pearls in the cave of the lowest tide and the petals of a moon night were missing until a save was
+  loaded. They are there from the start.
+- An event picked in the cheat menu takes the place of one that is under way. When no place for it lies near you, the
+  menu says what it needs, and it comes once you are near such a place.
+- The great migration, the white stag and the moon night were rare guests in the real game: their search shunned every
+  camp and pocket near a player, and gave up at gullies. Now the herd and the stag pass between camps and go round
+  banks, and a glade opens farther out where there is no room close by. Of 30 spots with all camps in place the herd
+  finds a way from 17 (it was 6).
+
+## 0.856 (2026-12-24)
+
+The first war front, and more fights on the way (#948).
+
+- **The Korrath Line:** south of the Shattered Pillar on the Eastern Bloodsteppe the Iron Tusk and the Blood-Fang fight
+  day and night (level 14 to 17). Fresh soldiers march out of both camps in waves, and the line moves back and forth.
+- **You can take a side, if it takes you.** The Iron Tusk want nobody their clans despise, and the Blood-Fang nobody the
+  clans like. So orcs and goblins stand with the Iron Tusk, humans, elves, dwarves, halflings and sylvan with the
+  Blood-Fang, and drakeborn, giantkin and umbral can choose. Your standing decides, so it can change. A side that would
+  have you lets you walk through. Strike the other one and it fights beside you for ten minutes, while the first hunts
+  you. Every soldier you help bring down pushes the line, and once it stands at their gate their champion can be
+  reached. When he falls, his side stays in camp for a few minutes.
+- **Two camps:** the Iron Tusk behind a ring of stakes with a watchtower and a great drum, the Blood-Fang behind wrecked
+  carts and thorn. Their smoke and the drums carry far. Between them lie broken carts, spears and shields.
+- **A captain in each camp** has work every day and one hunt for the enemy's champion. Tivik tells the story of the line.
+- **On the map** crossed axes show where the line stands. Close to it, a gauge under the minimap shows who is winning.
+- **Skirmishes elsewhere:** in seven regions you now come across two bands already fighting, where there used to be a
+  handful of planned clashes in the whole world (about 90 places): yeomen and Cliff-Bandits, wardens and rangers against
+  Redjaws, militia and wardens against the Red-Briar, Iron Tusk and Blood-Fang, Dawnwardens and the dead of House Vane.
+- **Co-op:** a fighter coming into a guest's sight no longer makes the others on that guest's screen forget whom they
+  are fighting.
 
 ## 0.855 (2026-12-24)
 

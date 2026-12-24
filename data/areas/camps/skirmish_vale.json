@@ -1,0 +1,29 @@
+{
+  "note": "Shire wardens against a Redjaw raid, somewhere between the farms.",
+  "id": "skirmish_vale",
+  "name": "Raid in the vale",
+  "mobs": [
+    {
+      "creature": "shire_warden",
+      "count": [
+        2,
+        2
+      ]
+    },
+    {
+      "creature": "shire_warden_bowman",
+      "count": [
+        1,
+        2
+      ]
+    },
+    {
+      "creature": "redjaw_scout",
+      "count": [
+        3,
+        3
+      ]
+    }
+  ],
+  "spread_m": 9.0
+}

@@ -2465,11 +2465,12 @@
       "family": "humanoid",
       "levels": [
         4,
-        12
+        18
       ],
       "rank": "standard",
       "where": [
-        "oakhaven_the_pineward_march"
+        "oakhaven_the_pineward_march",
+        "the_amber_riverlands"
       ],
       "faction": "oakhaven_militia"
     },
@@ -2713,6 +2714,21 @@
       ],
       "faction": "blood_fang_exiles",
       "note": "Leads a Blood-Fang camp or war party."
+    },
+    {
+      "id": "iron_tusk_warchief",
+      "name": "Iron Tusk warchief",
+      "family": "humanoid",
+      "levels": [
+        8,
+        20
+      ],
+      "rank": "veteran",
+      "where": [
+        "the_eastern_bloodsteppe"
+      ],
+      "faction": "iron_tusk_clans",
+      "note": "Leads the Iron Tusk at a war front (fronts.json)."
     },
     {
       "id": "drain_skeleton",

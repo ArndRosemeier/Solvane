@@ -34,6 +34,7 @@ mod faults;
 mod fieldwork;
 mod layout;
 pub(crate) mod outposts;
+mod war_camp;
 
 use layout::{Burn, Layout};
 
@@ -568,6 +569,12 @@ pub fn world_plans(camps: &[Camp], land: &solvane_areas::continent::Continent) -
     let height = |x, z| land.drawn_height(x, z);
     let mut result = plans(camps, height, |x, z| land.water_level(x, z));
     result.extend(outposts::stations(&land.map, height));
+    // A front's ground is laid once, from its first side's lanes.
+    result.extend(
+        (camps.iter().filter_map(|c| c.front.as_ref()))
+            .filter(|post| post.side == 0)
+            .map(|post| war_camp::field(&post.lanes, &height)),
+    );
     result
 }
 
@@ -768,11 +775,36 @@ impl CampGrounds {
     }
 }
 
+/// A fire with this much smoke or more is a beacon: its smoke stands over the
+/// land as a dark pillar.
+const PILLAR_SMOKE: f32 = 2.0;
+
+/// The smoke of a camp's fire.
+fn smoke_over(f: &CampFire) -> ParticleEmitter {
+    let at = f.pos + Vec3::Y * 0.65;
+    let smoke = ParticleEmitter::smoke(at, f.smoke_scale);
+    if f.smoke_scale < PILLAR_SMOKE {
+        return smoke;
+    }
+    // About 45 m high, leaning with the wind.
+    smoke
+        .with_rate(14.0)
+        .with_lifetime(17.0)
+        .with_velocity(Vec3::new(0.0, 3.4, 0.0))
+        .with_velocity_jitter(Vec3::new(0.35, 0.5, 0.35))
+        .with_acceleration(Vec3::new(0.16, 0.12, 0.06))
+        .with_drag(0.06)
+        .with_color(rgba(38, 34, 31, 130))
+        .with_secondary_color(rgba(84, 76, 71, 60))
+}
+
 /// What [`PreparedCamps::spawn`] puts into the world.
 #[derive(Debug, Default)]
 pub struct CampDress {
     /// Where the fires burn (for positional crackle audio).
     pub fires: Vec<Vec3>,
+    /// Where the war drums stand (their beat carries over the front).
+    pub drums: Vec<Vec3>,
     pub solids: usize,
 }
 
@@ -808,6 +840,7 @@ impl Batch {
 pub struct PreparedCamps {
     bivouacs: Vec<(PreparedCamp, Arc<EngineCampPlan>)>,
     fires: Vec<CampFire>,
+    drums: Vec<Vec3>,
     extra_solids: Vec<Solid>,
     batches: Vec<Batch>,
     /// Lettered signposts (prop key [`SIGNPOST`]) with their feet.
@@ -831,6 +864,7 @@ pub fn prepare(
     let mut extra_solids = Vec::new();
     let mut prop_batches: BTreeMap<&'static str, Vec<Place>> = BTreeMap::new();
     let mut sign_spots = Vec::new();
+    let mut drums = Vec::new();
     for (ci, p) in plans.iter().enumerate() {
         if let Some(bp) = &p.bivouac {
             bivouacs.push((prepare_camp(bp, height, AGE)?, Arc::clone(bp)));
@@ -838,6 +872,9 @@ pub fn prepare(
             extra_solids.extend(p.solids.iter().map(post));
         }
         for (k, prop) in p.props.iter().enumerate() {
+            if prop.key == "war_drum" {
+                drums.push(prop.place.position + Vec3::Y * 1.5);
+            }
             if prop.key == SIGNPOST {
                 sign_spots.push((format!("camp_signpost_{ci}_{k}"), prop.place.position));
             } else {
@@ -896,6 +933,7 @@ pub fn prepare(
     Ok(PreparedCamps {
         bivouacs,
         fires,
+        drums,
         extra_solids,
         batches,
         signs: prepare_signs(&sign_spots, land)?,
@@ -944,7 +982,10 @@ impl PreparedCamps {
                 }
             }
         }
-        let mut out = CampDress::default();
+        let mut out = CampDress {
+            drums: self.drums,
+            ..CampDress::default()
+        };
         for (camp, bp) in self.bivouacs {
             camp.spawn(world)?;
             out.solids += spawn_camp_solids(world, &bp)?.len();
@@ -955,10 +996,7 @@ impl PreparedCamps {
                     .particles_mut()
                     .start(ParticleEmitter::flames(f.pos, f.flame_scale))?;
                 if f.smoke_scale > 0.01 {
-                    world.particles_mut().start(ParticleEmitter::smoke(
-                        f.pos + Vec3::Y * 0.65,
-                        f.smoke_scale,
-                    ))?;
+                    world.particles_mut().start(smoke_over(&f))?;
                 }
                 out.fires.push(f.pos);
             }
