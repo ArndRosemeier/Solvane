@@ -2,6 +2,21 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.851 (2026-12-24)
+
+Five things to look at, and one to ride on.
+
+- **Cinderwick** has a steam clock on the market. Its four faces show the hour of the world, its works turn behind
+  glass, and on the hour its whistles blow steam.
+- **Khaz-Dûrn** has the Indoor Seam, an ore mine broken into the side of the great hall: red and gold seams, three
+  timber galleries, a winding wheel, a stamp mill and ore carts that run on their rails.
+- **Brambleford** has a merry-go-round on the green, with a goose, a pig, a snail, a hare, a trout and a pony.
+  Step on and it carries you round.
+- **Solkara** has a great sundial on the sun terrace. The shadow of its fin falls on the mark of the hour.
+- **Sulfur Basin** has the Kettle, a geyser with coloured terraces. It boils over every three and a half minutes, and a
+  timber stand is there to watch from.
+- Tivik knows all five, and they are in the histories of their places.
+
 ## 0.849 (2026-12-24)
 
 The big bridge at Cinderwick is broken in the middle and mended in goblin iron.

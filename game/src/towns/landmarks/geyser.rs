@@ -265,7 +265,7 @@ fn jet(vent: Vec3, up: f32, wide: f32, rate: f32, life: f32, ([r, g, b], bright)
         .with_acceleration(Vec3::new(0.35, -9.81, 0.15))
         .with_velocity_stretch(0.12)
         .with_lifetime(life)
-        .with_size(0.23)
+        .with_size(0.2)
         .with_size_variation(0.9)
         .with_size_over_life(SizeOverLife::Expand)
         .with_color(rgba(r, g, b, 235))
@@ -326,7 +326,7 @@ fn water(art: &mut Art, at: Place) {
     art.emitter_when(cloud(Vec3::Y * 0.5, 1.1, Vec3::new(1.4, 1.6, 0.7), 4., 6., 90), steaming);
     for (y, size) in [(6., 1.9), (12., 2.6), (18., 3.3)] {
         let off = Vec3::new(1.2, y, 0.6);
-        art.emitter_when(cloud(off, size, Vec3::new(3.4, 1.4, 1.7), 6., 5., 105), towering);
+        art.emitter_when(cloud(off, size, Vec3::new(3.4, 1.4, 1.7), 7., 8., 125), towering);
     }
     // The roar of one take is shorter than the column stands.
     art.strike("geyser", vent, playing);

@@ -2251,7 +2251,7 @@ impl PlayLoop {
     ) -> EngineResult<TownsfolkOut> {
         let PlayLoop { ref mut overland, clock_s, companion, ref mut continent,
             faction_demo, ref mut folk, forest_start, ref mut host,
-            played_s, ref mut roster, rules, ref mut session, ref mut talk_click, ref mut talk_near, ref mut towns,
+            played_s, ref mut roster, rules, ref mut session, ref mut sounds, ref mut talk_click, ref mut talk_near, ref mut towns,
             watch_demo, mut watch_stood, who, .. } = *self;
         let Tick { now, ref mut parts, .. } = *t;
         let IntentsOut { frozen, .. } = *intents_out;
