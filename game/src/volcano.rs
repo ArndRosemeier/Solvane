@@ -237,7 +237,7 @@ impl Shown {
         near.truncate(LAMPS);
         let close = near.iter().map(|&(d, at, size)| {
             let fade = 1.0 - solvane_base::ease::smoothstep(LAMPS_M * 0.7, LAMPS_M, d);
-            Lamp::point(at, red, 16.0 * size * fade, 38.0).flicker(0.08)
+            Lamp::point(at, red, 8.0 * size * fade, 38.0).flicker(0.08)
         });
         // Strong ones redden the whole flank, from however far one looks. They hang
         // low: higher up each shows as a ball of light in the haze.
