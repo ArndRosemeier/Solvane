@@ -4,6 +4,7 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 
 ## 0.859 (2026-12-24)
 
+- The game no longer stops with an error when the white stag turns to someone near it (since 0.855).
 - The great migration raises no dust while it rains, its dust is paler, and the lighter cattle are brown instead of orange.
 
 ## 0.858 (2026-12-24)
