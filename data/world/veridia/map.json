@@ -2211,6 +2211,11 @@
    "area_ha": 0.07
   }
  ],
+ "flats": [
+  {"id": "skirmish_flats", "line": [[3577, -6520], [3783, -6520]], "half_m": 42, "fade_m": 70},
+  {"id": "the_furrows", "line": [[4437, -5980], [4643, -5980]], "half_m": 42, "fade_m": 70},
+  {"id": "cold_clutch", "line": [[2391, -6902], [2569, -6798]], "half_m": 42, "fade_m": 70}
+ ],
  "roads": [
   {
    "id": "kings_causeway",
@@ -3356,6 +3361,96 @@
    "footprint_m": 26,
    "ground": "pad",
    "note": "A camp of The Shedding Ground, level 46 to 50 (fronts.json)."
+  },
+  {
+   "id": "kettle_camp",
+   "outpost": "thane_war_camp",
+   "name": "Kettle Camp",
+   "kind": "landmark",
+   "people": "giantkin",
+   "region": "the_glacial_spine_rune_road",
+   "at": [
+    3577,
+    -6520
+   ],
+   "footprint_m": 26,
+   "ground": "pad",
+   "note": "A camp of The Skirmish Flats, level 44 to 48 (fronts.json)."
+  },
+  {
+   "id": "first_perch",
+   "outpost": "brood_war_camp",
+   "name": "First Perch",
+   "kind": "landmark",
+   "people": "drakeborn",
+   "region": "the_glacial_spine_rune_road",
+   "at": [
+    3783,
+    -6520
+   ],
+   "footprint_m": 26,
+   "ground": "pad",
+   "note": "A camp of The Skirmish Flats, level 44 to 48 (fronts.json)."
+  },
+  {
+   "id": "bell_camp_of_the_thanes",
+   "outpost": "thane_war_camp",
+   "name": "Bell Camp",
+   "kind": "landmark",
+   "people": "giantkin",
+   "region": "the_sundered_fjord",
+   "at": [
+    4437,
+    -5980
+   ],
+   "footprint_m": 26,
+   "ground": "pad",
+   "note": "A camp of The Furrows, level 49 to 54 (fronts.json)."
+  },
+  {
+   "id": "windward_perch",
+   "outpost": "brood_war_camp",
+   "name": "Windward Perch",
+   "kind": "landmark",
+   "people": "drakeborn",
+   "region": "the_sundered_fjord",
+   "at": [
+    4643,
+    -5980
+   ],
+   "footprint_m": 26,
+   "ground": "pad",
+   "note": "A camp of The Furrows, level 49 to 54 (fronts.json)."
+  },
+  {
+   "id": "anvil_camp",
+   "outpost": "thane_war_camp",
+   "name": "Anvil Camp",
+   "kind": "landmark",
+   "people": "giantkin",
+   "region": "the_aurora_peaks_crown_rim",
+   "at": [
+    2391,
+    -6902
+   ],
+   "footprint_m": 26,
+   "ground": "pad",
+   "note": "A camp of The Cold Clutch, level 55 to 60 (fronts.json)."
+  },
+  {
+   "id": "cold_nest",
+   "outpost": "brood_war_camp",
+   "name": "Cold Nest",
+   "kind": "landmark",
+   "people": "drakeborn",
+   "region": "the_aurora_peaks_crown_rim",
+   "at": [
+    2569,
+    -6798
+   ],
+   "footprint_m": 26,
+   "ground": "pad",
+   "note": "A camp of The Cold Clutch, level 55 to 60 (fronts.json)."
   },
   {
    "id": "bone_cairn_ridge",

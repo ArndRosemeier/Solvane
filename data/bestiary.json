@@ -2168,13 +2168,15 @@
       "name": "Stoneborn frost giant",
       "family": "giant",
       "levels": [
-        48,
-        58
+        44,
+        60
       ],
       "rank": "standard",
       "where": [
         "hall_of_the_frost_thane",
-        "the_sundered_fjord"
+        "the_sundered_fjord",
+        "the_glacial_spine_rune_road",
+        "the_aurora_peaks_crown_rim"
       ],
       "faction": "stoneborn_thanes"
     },
@@ -2254,14 +2256,15 @@
       "name": "Scalebound frost drake",
       "family": "dragonkin",
       "levels": [
-        52,
+        44,
         60
       ],
       "rank": "standard",
       "where": [
         "sky_roost_of_vaelryx",
         "the_aurora_peaks_crown_rim",
-        "the_sundered_fjord"
+        "the_sundered_fjord",
+        "the_glacial_spine_rune_road"
       ],
       "faction": "scalebound_broods"
     },
@@ -2284,15 +2287,119 @@
       "name": "Crystal-winged wyrm",
       "family": "dragonkin",
       "levels": [
-        54,
+        44,
         60
       ],
       "rank": "standard",
       "where": [
         "sky_roost_of_vaelryx",
-        "the_aurora_peaks_crown_rim"
+        "the_aurora_peaks_crown_rim",
+        "the_glacial_spine_rune_road",
+        "the_sundered_fjord"
       ],
       "faction": "scalebound_broods"
+    },
+    {
+      "id": "kraghold_exile",
+      "name": "Kraghold exile",
+      "family": "humanoid",
+      "levels": [
+        44,
+        60
+      ],
+      "rank": "standard",
+      "where": [
+        "the_glacial_spine_rune_road",
+        "the_sundered_fjord",
+        "the_aurora_peaks_crown_rim"
+      ],
+      "faction": "stoneborn_thanes",
+      "note": "A giantkin who left Kraghold to fight for the big ones. The front rank of the Thanes at a war front (fronts.json)."
+    },
+    {
+      "id": "thane_horn_singer",
+      "name": "Horn-singer of the Thanes",
+      "family": "humanoid_healer",
+      "levels": [
+        44,
+        60
+      ],
+      "rank": "standard",
+      "where": [
+        "the_glacial_spine_rune_road",
+        "the_sundered_fjord",
+        "the_aurora_peaks_crown_rim"
+      ],
+      "faction": "stoneborn_thanes",
+      "note": "Sings the ranks back onto their feet (fronts.json)."
+    },
+    {
+      "id": "war_thane",
+      "name": "Thane of the Flats",
+      "family": "giant",
+      "levels": [
+        44,
+        60
+      ],
+      "rank": "veteran",
+      "where": [
+        "the_glacial_spine_rune_road",
+        "the_sundered_fjord",
+        "the_aurora_peaks_crown_rim"
+      ],
+      "faction": "stoneborn_thanes",
+      "note": "Leads the Thanes at a war front (fronts.json)."
+    },
+    {
+      "id": "brood_warden",
+      "name": "Warden of the Broods",
+      "family": "humanoid",
+      "levels": [
+        44,
+        60
+      ],
+      "rank": "standard",
+      "where": [
+        "the_glacial_spine_rune_road",
+        "the_sundered_fjord",
+        "the_aurora_peaks_crown_rim"
+      ],
+      "faction": "scalebound_broods",
+      "note": "A drakeborn spear who guards the nests. The front rank of the Broods at a war front (fronts.json)."
+    },
+    {
+      "id": "brood_wind_caller",
+      "name": "Wind-caller of the Broods",
+      "family": "humanoid_healer",
+      "levels": [
+        44,
+        60
+      ],
+      "rank": "standard",
+      "where": [
+        "the_glacial_spine_rune_road",
+        "the_sundered_fjord",
+        "the_aurora_peaks_crown_rim"
+      ],
+      "faction": "scalebound_broods",
+      "note": "Calls the wind under wings and into lungs (fronts.json)."
+    },
+    {
+      "id": "brood_elder",
+      "name": "Elder of the Broods",
+      "family": "dragonkin",
+      "levels": [
+        44,
+        60
+      ],
+      "rank": "veteran",
+      "where": [
+        "the_glacial_spine_rune_road",
+        "the_sundered_fjord",
+        "the_aurora_peaks_crown_rim"
+      ],
+      "faction": "scalebound_broods",
+      "note": "An old drake who leads the Broods at a war front (fronts.json)."
     },
     {
       "id": "star_ash_phoenix",

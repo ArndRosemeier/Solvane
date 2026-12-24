@@ -1185,6 +1185,27 @@
    "note": "A whaler asked us to hang the painting of the Last Fire low enough for his daughter to find the whale in it. She saw it before we had the wrapping off. She also found two seals and a boat we had missed."
   },
   {
+   "id": "frozen_war",
+   "title": "The War of the Flats",
+   "group": "The Far Shores: the Frozen Crown",
+   "places": [
+    "kettle_camp",
+    "first_perch",
+    "bell_camp_of_the_thanes",
+    "windward_perch",
+    "anvil_camp",
+    "cold_nest"
+   ],
+   "era": "The Stoneborn Thanes against the Scalebound Broods · the Frozen Crown · since 598 AS",
+   "paragraphs": [
+    "When the Elder Thaw began in 598, it opened the high valleys of the Crown, and two peoples who had sat and stared at each other for three thousand years found, on standing up, that both had been promised the same ones. The giants wanted the valleys for their mammoths. The dragons wanted them for their eggs, because snow that lies deep and never moves is as good as a wall. Each side sent somebody to explain this to the other. The giants sent a thane, who speaks slowly. The dragons sent an elder, who does not wait. After that nobody was sent.",
+    "They fight on three fields, and all three are flat, which in the Crown is rare enough to be worth a war. On the Skirmish Flats, in the Glacial Spine, the Broods hold the First Perch and the Thanes the Kettle Camp, whose kettle was on the fire before the war and has not been off it since. East of there, in the Sundered Fjord, lie the Furrows, where a single flight of dragons killed eleven mammoths with a whole winter on their backs. The bones still stand, and the claw marks in the ice are filled with fresh snow every night and are there again in the morning. The Cold Clutch is the last and the highest, below the Aurora Peaks. There was a nest there, with eleven eggs. The giants came through it in a snowstorm with their hammers over their shoulders and did not see what they were walking on. They have said so ever since, and the dragons believe them, and it has made no difference.",
+    "Small people fight on both sides. Giantkin who found Kraghold too quiet walk in the giants' front rank, and drakeborn who take their name for a promise guard the nests. The Thanes turn away any friend of the dragons. The dragons turn away every giantkin, being of the opinion that they are giants who have not finished.",
+    "The smith at the Anvil Camp cuts a stone every spring for the Cold Nest and has it carried over under a white cloth. He has never been asked to, and has never been thanked. The stones are very good."
+   ],
+   "note": "I asked a thane what they would do with the valley if they won it. He thought about it for the whole of dinner. Then he said that he would show it to the mammoths. There are no mammoths left on this side of the Spine. I did not say so, and he did not either."
+  },
+  {
    "id": "hall_of_the_frost_thane",
    "title": "The Hall of the Frost-Thane",
    "group": "The Far Shores: the Frozen Crown",

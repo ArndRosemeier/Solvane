@@ -181,6 +181,12 @@ pub enum Field {
     Columns,
     /// Fang-stones where the Scale-Kin leave their skins.
     Skins,
+    /// Ice furrowed by claws, hammers dropped on it.
+    Furrows,
+    /// Where the mammoths of the baggage train fell.
+    Mammoths,
+    /// A hatching ground, trampled.
+    Clutch,
 }
 
 /// The ground of a work reaches this far (m).

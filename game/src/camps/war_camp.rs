@@ -14,8 +14,10 @@ use solvane_base::flat;
 
 mod coast;
 mod marches;
+mod north;
 pub(super) use coast::{fang, vanguard};
 pub(super) use marches::{dawnwarden, ossuary};
+pub(super) use north::{broods, thanes};
 
 /// Where the ring of a camp stands, and how far its gate opens to either
 /// side of the way to the enemy (degrees).
@@ -50,6 +52,8 @@ fn banner(kind: Outpost) -> Banner {
         Outpost::OssuaryWarCamp => Banner("war_banner", marches::PALL, 1.0),
         Outpost::VanguardWarCamp => Banner("sun_banner", coast::SUN, 1.25),
         Outpost::FangWarCamp => Banner("war_banner", coast::DEEP, 1.05),
+        Outpost::ThaneWarCamp => Banner("war_banner", north::SOOT, 1.45),
+        Outpost::BroodWarCamp => Banner("war_banner", north::DUSK, 1.15),
         _ => Banner("war_banner", IRON, 1.0),
     }
 }
@@ -365,6 +369,8 @@ fn shelter(craft: Outpost) -> (f32, [u8; 3]) {
         Outpost::OssuaryWarCamp => (1.6, marches::SHROUD),
         Outpost::VanguardWarCamp => (1.75, coast::CRIMSON),
         Outpost::FangWarCamp => (1.6, coast::SHED),
+        Outpost::ThaneWarCamp => (2.1, north::PELT),
+        Outpost::BroodWarCamp => (1.75, north::SAIL),
         _ => (1.75, [150, 122, 92]),
     }
 }
@@ -532,6 +538,7 @@ fn ground_of(field: Field) -> Ground {
         },
         Field::Ponds | Field::Pyres | Field::Bells => marches::ground_of(field),
         Field::Terraces | Field::Columns | Field::Skins => coast::ground_of(field),
+        Field::Furrows | Field::Mammoths | Field::Clutch => north::ground_of(field),
     }
 }
 
@@ -554,7 +561,7 @@ fn edges(camp: &mut Layout, j: &mut impl FnMut(f32) -> f32, pieces: &[(&'static 
             let of_a_row = !matches!(
                 key,
                 "burned_cart_wreck" | "goblin_scrap_pile" | "root_plate" | "stone_cairn" | "pyre" | "ash_jars" | "linen_rack" | "fang_stone"
-                    | "pelt" | "column_base"
+                    | "pelt" | "column_base" | "ice_spire" | "mammoth_tusk" | "mammoth_bones" | "egg_shell" | "giant_hammer"
             );
             let count = if of_a_row { 3 + (j(1.0).abs() * 6.0) as usize } else { 1 };
             let mut across = STRIP_M + 2.5 + j(5.0).abs() + (along / half).abs() * 5.0;
@@ -608,8 +615,10 @@ fn field(
     // What the place is known by, past the edge beside its middle.
     for (i, (key, size, r, h)) in ground.marks.iter().enumerate() {
         let side = if i % 2 == 0 { -1.0 } else { 1.0 };
-        let at = [side * (STRIP_M + 1.0 + *r as f32 + j(2.0).abs()), (i as f32 - 1.0) * 9.0 + 3.0 + j(3.0)];
-        if camp.clear_of_things(at[0], at[1], *r as f32) {
+        let near = [side * (STRIP_M + 1.0 + *r as f32 + j(2.0).abs()), (i as f32 - 1.0) * 9.0 + 3.0 + j(3.0)];
+        // Where the edge leaves no room, a little further out or along.
+        let spots = (0..24).map(|n| [near[0] + side * 1.5 * (n / 6) as f32, near[1] + [0.0, 3.0, -3.0, 6.0, -6.0, 9.0][n % 6]]);
+        if let Some(at) = spots.into_iter().find(|at| camp.clear_of_things(at[0], at[1], *r as f32)) {
             let foot = stand(&mut camp, key, at, side * -90.0 + j(30.0), (*r, *h), |p| coast::as_fallen(key, p.with_scale(*size)));
             smoulder(&mut camp, key, foot);
         }
@@ -656,10 +665,12 @@ fn the_ranks_find_no_solid_thing_in_their_way() {
         ossuary(b.0, b.1, &ground),
         vanguard(a.0, a.1, &ground),
         fang(b.0, b.1, &ground),
+        thanes(a.0, a.1, &ground),
+        broods(b.0, b.1, &ground),
     ];
     let banners = [banner(Outpost::YeomanryWarCamp), banner(Outpost::BloodFangWarCamp)];
     let old = [Field::Wrecks, Field::Pasture, Field::Thorns, Field::Bones, Field::Wells, Field::Ponds, Field::Pyres, Field::Bells];
-    let fields = old.into_iter().chain([Field::Terraces, Field::Columns, Field::Skins]);
+    let fields = old.into_iter().chain([Field::Terraces, Field::Columns, Field::Skins, Field::Furrows, Field::Mammoths, Field::Clutch]);
     let fields: Vec<_> = fields.map(|kind| field(&lanes, kind, banners, &ground)).collect();
     for plan in camps.iter().chain(&fields) {
         // The land loader brings only the habitats' props for the camps.
