@@ -233,6 +233,10 @@ pub(super) struct Planner {
     camp: Option<(String, Option<usize>)>,
     leaving: Vec<usize>,
     called: Option<Kind>,
+    /// What a place is being looked for because it was called, not for the calendar.
+    for_call: Option<Kind>,
+    /// It was called, and no place for it lies near enough.
+    nowhere: Option<Kind>,
 }
 
 struct Found {
@@ -257,13 +261,22 @@ impl Planner {
             camp: None,
             leaving: vec![],
             called: None,
+            for_call: None,
+            nowhere: None,
         }
     }
 
-    /// An event now, whatever the calendar says (the cheat menu, tests).
+    /// An event as soon as a place for it is found, whatever the calendar says
+    /// and in place of one that is under way (the cheat menu, tests).
     pub fn call(&mut self, kind: Kind) {
         self.called = Some(kind);
         self.again_s = 0.0;
+    }
+
+    /// The event that was called if no place for it was found just now. It is
+    /// looked for again and again, so that it comes when somebody gets near one.
+    pub fn take_nowhere(&mut self) -> Option<Kind> {
+        self.nowhere.take()
     }
 
     /// Whether a place is being looked for.
@@ -279,7 +292,10 @@ impl Planner {
             self.begin(host, found);
         }
         if let Some(now) = host.events.now.clone() {
-            return self.attend(host, &now, players);
+            self.attend(host, &now, players)?;
+            if self.called.is_none() {
+                return Ok(());
+            }
         }
         let clock = host.clock_s();
         if self.job.is_some() || players.is_empty() || clock < self.again_s {
@@ -293,6 +309,7 @@ impl Planner {
         };
         if let Some((due, kind)) = due {
             self.again_s = clock + RETRY_S;
+            self.for_call = due.is_none().then_some(kind);
             self.look(host, due, kind, players, clock)?;
         }
         Ok(())
@@ -303,16 +320,27 @@ impl Planner {
             return Ok(None);
         };
         self.job = None;
-        result.map_err(|e| e.to_string())
+        let found = result.map_err(|e| e.to_string())?;
+        let asked = self.for_call.take().filter(|_| found.is_none());
+        if asked.is_some() && asked == self.called {
+            self.nowhere = asked;
+        }
+        Ok(found)
     }
 
     fn begin(&mut self, host: &mut Host, found: Found) {
+        let is_new = host.events.now.as_ref().is_none_or(|now| now.id() != found.now.id());
+        if is_new && self.called == Some(found.now.kind) {
+            self.called = None;
+            if host.events.now.is_some() {
+                self.over(host);
+            }
+        }
         // One that is running (after a load) only gets its camp back.
         if host.events.now.is_none() {
             if let Some(due) = found.due {
                 host.events.had = Some(due.day);
             }
-            self.called = None;
             host.events.now = Some(found.now.clone());
         }
         let id = found.now.id();
@@ -339,11 +367,7 @@ impl Planner {
         let near = waits && players.iter().any(|&p| flat::dist(p, now.at) < STAY_M);
         // (A clock set back by a day ends it too.)
         if !near && (clock >= now.ends_s || clock < now.starts_s - 600.0) {
-            if let Some((_, camp)) = self.camp.take() {
-                self.leaving.extend(camp);
-            }
-            host.event_over();
-            self.worker.continent.tide().set(Ebb::default());
+            self.over(host);
             return Ok(());
         }
         let has_camp = self.camp.as_ref().is_some_and(|(id, _)| *id == now.id());
@@ -355,6 +379,15 @@ impl Planner {
             })?);
         }
         Ok(())
+    }
+
+    /// It ends: its people go, and the sea is as high as ever.
+    fn over(&mut self, host: &mut Host) {
+        if let Some((_, camp)) = self.camp.take() {
+            self.leaving.extend(camp);
+        }
+        host.event_over();
+        self.worker.continent.tide().set(Ebb::default());
     }
 
     /// The stag goes on when somebody comes near while it stands, and its

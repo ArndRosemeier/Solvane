@@ -103,3 +103,30 @@ fn the_calendar_brings_a_day_one_event_and_no_more() {
     s.sync(&mut h, usize::MAX).unwrap();
     assert!(h.events().now.is_none() && !s.events.looking());
 }
+
+#[test]
+#[ignore = "slow: waits for the worker that looks for a place"]
+fn an_event_that_is_called_takes_the_place_of_the_one_under_way() {
+    let (mut s, _, mut h, starts) = falling_star();
+    let first = h.events().now.as_ref().unwrap().id();
+    h.set_clock(starts + rules().events.star.falls_s);
+    s.sync(&mut h, usize::MAX).unwrap();
+    assert!(h.cache_pile(&first).is_some());
+    // No ship can come here: the star stays, and whoever asked is told.
+    let since = Instant::now();
+    s.call_event(Kind::MerchantShip);
+    while s.take_event_nowhere() != Some(Kind::MerchantShip) {
+        s.sync(&mut h, usize::MAX).unwrap();
+        assert!(since.elapsed() < Duration::from_secs(20), "nobody was told");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    assert_eq!(h.events().now.as_ref().map(|now| now.id()), Some(first.clone()));
+    // Another star can.
+    s.call_event(Kind::FallenStar);
+    while h.events().now.as_ref().is_some_and(|now| now.id() == first) {
+        s.sync(&mut h, usize::MAX).unwrap();
+        assert!(since.elapsed() < Duration::from_secs(20), "no place was found for the second star");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    assert!(h.events().now.is_some() && h.cache_pile(&first).is_none());
+}

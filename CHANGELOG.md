@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.856 (2026-12-24)
+
+- An event picked in the cheat menu takes the place of one that is under way. When no place for it lies near you, the
+  menu says what it needs, and it comes once you are near such a place.
+
 ## 0.855 (2026-12-24)
 
 Six more world events. As with the star there is at most one a day, told by a sound and a mark on the map, and nothing is

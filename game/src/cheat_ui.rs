@@ -15,12 +15,13 @@
 //! the rules goes to the host as an [`Intent::Cheat`](crate::intent::Intent).
 //! See `systems/CHEATS.md`.
 
-use solvane_rules::happenings::Kind;
+use crate::host::overland::OverlandStreamer;
 use crate::intent::Cheat;
 use crate::weather::WeatherOverride;
 use engine::egui::{pos2, vec2, Align2, Key, Rect};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, SkinUi, Window};
+use solvane_rules::happenings::{EventsFile, Kind};
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver};
 
@@ -146,6 +147,25 @@ impl CheatUi {
             lib_col: 0,
             fresh: true,
             said: String::new(),
+        }
+    }
+
+    /// Asks the host's own world for an event.
+    pub fn call_event(&mut self, host: Option<&mut OverlandStreamer>, kind: Kind, events: &EventsFile) {
+        let name = &events.kinds[&kind].name;
+        let Some(host) = host else {
+            self.said = format!("{name}: only the host of the game can bring it");
+            return;
+        };
+        host.call_event(kind);
+        self.said = format!("{name}: on its way");
+    }
+
+    /// Says so when the event that was asked for has no place near here.
+    pub fn watch_event(&mut self, host: Option<&mut OverlandStreamer>, events: &EventsFile) {
+        if let Some(kind) = host.and_then(OverlandStreamer::take_event_nowhere) {
+            let def = &events.kinds[&kind];
+            self.said = format!("{}: no place near here yet. It needs {}.", def.name, def.needs);
         }
     }
 
