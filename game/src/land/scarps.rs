@@ -436,3 +436,36 @@ fn a_sheer_run_is_clad_once_with_blocks_bedded_in_its_face() -> EngineResult<()>
     assert!(survey(&|x, _| x * 0.5, 2, 0).is_none(), "a slope is no wall");
     Ok(())
 }
+
+/// White blocks and white paint stood in the black wall of the mesa by the
+/// Shattered Shoals, where two regions weigh the same (2026-12-24).
+#[test]
+#[ignore = "slow: builds the continent with its landforms"]
+fn a_mesa_is_painted_in_the_rock_of_its_blocks_from_end_to_end() -> EngineResult<()> {
+    let (area, land, _) = crate::faults::living_land()?;
+    let roles = super::palette(&area, Some(&land))?.expect("painted land").roles;
+    let cliff_of = |r: usize| roles.get(r).copied().flatten().map(|idx| idx[CLIFF]);
+    let mut rocks = BTreeMap::new();
+    let (mut walls, mut mixed) = (0, vec![]);
+    for (i, j) in (-120..120).flat_map(|i| (-120..120).map(move |j| (i, j))) {
+        let (x, z) = (-938. + i as f32 * 2.5, 1528. + j as f32 * 2.5);
+        let Some(own) = land.raised_by(x, z).and_then(cliff_of) else {
+            continue;
+        };
+        if land.slope(x, z) < 1.6 {
+            continue;
+        }
+        assert_eq!(cliff_of(land.rock_region(x, z)), Some(own), "the blocks at {x}, {z}");
+        walls += 1;
+        *rocks.entry(own).or_insert(0) += 1;
+        let paint = land.paint(x, z, &roles);
+        let other = (0..roles.len()).filter_map(cliff_of).filter(|&s| s != own);
+        if other.map(|s| paint[s]).fold(0., f32::max) > 0.1 {
+            mixed.push((x, z));
+        }
+    }
+    println!("{walls} steep points, by rock: {rocks:?}, painted in another: {mixed:?}");
+    assert!(walls > 200, "only {walls} steep points");
+    assert!(mixed.is_empty(), "{} points painted in another rock", mixed.len());
+    Ok(())
+}

@@ -900,15 +900,16 @@ const FOOT_REACH_M: f32 = 2.5;
 /// patches up to the second.
 const FLAT_BARE: [f32; 2] = [0.06, 0.7];
 
-/// The cliff shares of blending regions, drawn towards the heaviest: the
-/// blocks that clad a wall are all of its rock (`rock_region`), so a wall
-/// painted half in the neighbour's showed white patches between black
-/// blocks. Two regions still pass into each other, over a tenth of the way.
-fn mostly_one(cliffs: &[(usize, f32)]) -> impl Iterator<Item = (usize, f32)> + '_ {
+/// Shares of blending rocks (layer, weight), drawn towards the heaviest and
+/// one in all: the blocks that clad a wall are all of its rock
+/// (`rock_region`), so a wall painted half in the neighbour's showed white
+/// patches between black blocks. Two regions still pass into each other,
+/// over a tenth of the way.
+fn mostly_one(rocks: &[(usize, f32)]) -> impl Iterator<Item = (usize, f32)> + '_ {
     let pull = |share: f32| share.powi(7);
-    let total: f32 = cliffs.iter().map(|c| c.1).sum();
-    let pulled: f32 = cliffs.iter().map(|c| pull(c.1 / total)).sum();
-    cliffs.iter().map(move |&(layer, share)| (layer, total * pull(share / total) / pulled))
+    let total: f32 = rocks.iter().map(|c| c.1).sum();
+    let pulled: f32 = rocks.iter().map(|c| pull(c.1 / total)).sum();
+    rocks.iter().map(move |&(layer, share)| (layer, pull(share / total) / pulled))
 }
 
 impl Continent {
@@ -2375,12 +2376,28 @@ impl Continent {
             .unwrap_or_else(|| self.scatter_region(x, z))
     }
 
-    /// The region whose rock a wall's blocks are of at a point: its
-    /// district's on a district's blocks, else the heaviest region there.
+    /// The region whose rock a wall's blocks are of at a point: the one that
+    /// raised the rock there ([`Self::raised_by`]), else the heaviest.
     /// One rock, never a throw of the dice between blending regions.
     pub fn rock_region(&self, x: f32, z: f32) -> usize {
-        self.district_region(x, z)
+        self.raised_by(x, z)
             .unwrap_or_else(|| self.regions_at(x, z)[0].0)
+    }
+
+    /// The region that raised the rock at a point: its district's on a
+    /// district's blocks, on a mesa and its foot the one whose mesa it is
+    /// (however the regions blend round it: a mesa between two of them
+    /// changed its rock from block to block).
+    pub fn raised_by(&self, x: f32, z: f32) -> Option<usize> {
+        self.district_region(x, z).or_else(|| {
+            self.mesas
+                .iter()
+                .filter(|f| in_box(&f.bbox, x, z))
+                .map(|f| (f.region, self.landform(f, x, z)))
+                .filter(|(_, s)| s.rise > 0.5 || s.cliff > 0.0 || s.talus > 0.0)
+                .max_by(|a, b| a.1.rise.total_cmp(&b.1.rise))
+                .map(|(region, _)| region)
+        })
     }
 
     /// The region of the district whose blocks stand at a point or whose
@@ -3229,7 +3246,7 @@ impl Continent {
         let beach = beach.min(bank);
         let rest = (1.0 - road) * (1.0 - bank);
         let mut out = [0.0f32; MAX_SETS];
-        let mut cliffs = Vec::with_capacity(3);
+        let mut cliffs = 0.0;
         for (r, w) in in_patches(self.regions_at(x, z), self.map.seed, x, z) {
             if w <= 0.0 {
                 continue;
@@ -3315,7 +3332,7 @@ impl Continent {
                     role[recipes::RUTS] = rut;
                     role[recipes::BANK] += bank - beach;
                     role[recipes::BEACH] = beach;
-                    cliffs.push((idx[recipes::CLIFF], std::mem::take(&mut role[recipes::CLIFF]) * w));
+                    cliffs += std::mem::take(&mut role[recipes::CLIFF]) * w;
                     for (k, v) in role.iter().enumerate() {
                         out[idx[k]] += v * w;
                     }
@@ -3331,37 +3348,40 @@ impl Continent {
                 }
             }
         }
-        self.one_rock(&mut out, &cliffs, x, z, roles);
+        self.one_rock(&mut out, cliffs, x, z, roles);
         let sum: f32 = out.iter().sum();
         out.map(|v| v / sum.max(1e-6))
     }
 
-    /// A district's wall is one rock. Turf, scree and roads blend from
-    /// region to region over hundreds of metres, and so does the paint of
-    /// a cliff; but a district stands in its own rock (its blocks, its
-    /// beds in the air, its fallen stone), and where another region blends
-    /// in, a wall painted as 43 parts chalk and 56 parts of the
-    /// neighbour's shore rock is neither. On a district's blocks and under
-    /// its scarps the regions' cliff shares (`cliffs`: layer, weight) go
-    /// to the district's own cliff set; everywhere else the heaviest takes
-    /// nearly all of it ([`mostly_one`]).
+    /// A wall is one rock. Turf, scree and roads blend from region to region
+    /// over hundreds of metres, in patches ([`in_patches`]); but a district
+    /// or a mesa stands in its own rock (its blocks, its beds in the air, its
+    /// fallen stone), and a wall painted as 43 parts chalk and 56 parts of
+    /// the neighbour's shore rock is neither. So the regions' cliff paint
+    /// (`cliffs`: how much in all) goes to the set of the region that raised
+    /// the rock ([`Self::raised_by`]); on other steep ground nearly all of it
+    /// to the heaviest region's ([`mostly_one`]), as the blocks there are.
     fn one_rock(
         &self,
         out: &mut [f32; MAX_SETS],
-        cliffs: &[(usize, f32)],
+        cliffs: f32,
         x: f32,
         z: f32,
         roles: &[Option<[usize; recipes::ROLES]>],
     ) {
-        let total: f32 = cliffs.iter().map(|c| c.1).sum();
-        if total <= 0.0 {
+        if cliffs <= 0.0 {
             return;
         }
-        let own = self.district_region(x, z).and_then(|r| roles.get(r).copied().flatten());
-        match own {
-            Some(idx) => out[idx[recipes::CLIFF]] += total,
-            None => mostly_one(cliffs).for_each(|(layer, share)| out[layer] += share),
+        let set = |region: usize| roles.get(region).copied().flatten().map(|idx| idx[recipes::CLIFF]);
+        if let Some(own) = self.raised_by(x, z).and_then(set) {
+            out[own] += cliffs;
+            return;
         }
+        let rocks: Vec<_> = (self.regions_at(x, z).into_iter())
+            .filter(|(_, w)| *w > 0.0)
+            .filter_map(|(r, w)| Some((set(r)?, w)))
+            .collect();
+        mostly_one(&rocks).for_each(|(layer, share)| out[layer] += cliffs * share);
     }
 
     /// The placeholder paint of a region without a recipe, in the Suncoast
@@ -4689,10 +4709,10 @@ mod tests {
         let of = |a: f32, b: f32| mostly_one(&[(3, a), (8, b)]).map(|c| c.1).collect::<Vec<_>>();
         let near = |a: f32, b: f32| (a - b).abs() < 1e-5;
         let (even, tipped) = (of(0.4, 0.4), of(0.33, 0.27));
-        assert!(near(even[0], 0.4) && near(even[1], 0.4), "{even:?}");
-        assert!(tipped[0] > 0.8 * 0.6 && near(tipped[0] + tipped[1], 0.6), "{tipped:?}");
+        assert!(near(even[0], 0.5) && near(even[1], 0.5), "{even:?}");
+        assert!(tipped[0] > 0.8 && near(tipped[0] + tipped[1], 1.0), "{tipped:?}");
         let alone: Vec<_> = mostly_one(&[(3, 0.7)]).collect();
-        assert!(alone[0].0 == 3 && near(alone[0].1, 0.7));
+        assert!(alone[0].0 == 3 && near(alone[0].1, 1.0));
     }
 
     #[test]
