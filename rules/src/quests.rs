@@ -95,7 +95,8 @@ pub struct Person {
     pub body: String,
     /// The town they live in (a place id of the continent's map).
     pub town: String,
-    /// One of [`POSTS`], `venue:<id>`, or `station:<travel node>` for a public keeper.
+    /// One of [`POSTS`], `venue:<id>`, `camp:<spot>` at an outpost, or
+    /// `station:<travel node>` for a public keeper.
     pub post: String,
     /// The faction they belong to (`factions.json`), if any. A vendor's
     /// prices follow the player's standing with it.
@@ -138,6 +139,11 @@ impl Person {
         self.named_post("underways:")
     }
 
+    /// A spot of a permanent camp (`map.json` `outpost`), which has no streets.
+    pub fn camp(&self) -> Option<&str> {
+        self.named_post("camp:")
+    }
+
     fn named_post(&self, prefix: &str) -> Option<&str> {
         self.post.strip_prefix(prefix).filter(|id| {
             !id.is_empty() && id.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
@@ -168,7 +174,7 @@ impl Person {
                 }
                 return Err(LoadError(format!("{}: invalid Underways post", self.id)));
             }
-            if self.venue().is_some() || post_kind(&self.post).is_some() {
+            if self.venue().is_some() || self.camp().is_some() || post_kind(&self.post).is_some() {
                 return Ok(());
             }
             return Err(LoadError(format!(

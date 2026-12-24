@@ -2259,6 +2259,7 @@ impl PlayLoop {
                 host.guest_posts(who, towns).map_err(bad)?;
             }
             roster.sync(folk, played_s, matches!(session, Session::Solo) || companion);
+            folk.camps_near(world, &continent.map, &near_towns).map_err(bad)?;
             folk.tick(world, &near_towns, towns.vram_pressure(), &|x, z| {
                 continent.height(x, z)
             })?;
