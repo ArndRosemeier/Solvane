@@ -347,7 +347,7 @@ fn every_new_character_is_welcome_on_both_sides_of_the_comb_claim() {
         .unwrap()
         .into_iter()
         .map(|(p, at)| {
-            let mut giver = at.giver(p, &plan.plan, &|x, z| land.height(x, z)).unwrap();
+            let mut giver = at.giver(p, Some(&plan.plan), &|x, z| land.height(x, z)).unwrap();
             giver.entity = Some(EntityId::from_raw(1));
             giver
         })
@@ -384,7 +384,7 @@ fn every_new_character_is_welcome_on_both_sides_of_the_comb_claim() {
     ];
     let place = map.places.iter().find(|p| p.id == TOWN).unwrap();
     let region = map.regions.iter().find(|r| r.id == place.region).unwrap();
-    let books = Books::of(&map, book.clone()).unwrap();
+    let books = Books::of(&map, book.clone(), |x, z| land.height(x, z)).unwrap();
     let stations = solvane_game::embassies::stations(&land);
     let door = PortalLooks::load(&data.join("looks/portals.json"))
         .unwrap()

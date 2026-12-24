@@ -33,7 +33,7 @@ mod encampment;
 mod faults;
 mod fieldwork;
 mod layout;
-mod outposts;
+pub(crate) mod outposts;
 
 use layout::{Burn, Layout};
 

@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.839 (2026-12-24)
+## 0.841 (2026-12-24)
 
 Trees, bushes, ferns, hedges and grass look like real plants (Engine 0.515).
 
@@ -13,6 +13,32 @@ Trees, bushes, ferns, hedges and grass look like real plants (Engine 0.515).
 - **Ferns** are bracken, willows hang as strands of single leaves, and grass has finer blades that arch over.
 - **Hedges** have leaves inside too: from close by one saw smooth green between the twigs.
 - For builders: before and after of real places in `calibration/foliage_quality`.
+
+## 0.840 (2026-12-24)
+
+The Vault of the Pale Conclave has bosses of its own, and the scholars' camp above it has people (#929).
+
+- **Arch-Librarian Seraphine**, **Magister Malveron** and the **Star-Ash Titan** have bodies, moves and
+  portraits of their own. Seraphine and Malveron hover above the floor. They raise their arms for as long
+  as a cast lasts and bring them down as it goes off. Before, they were a recoloured banshee, skeleton
+  and earth elemental.
+- **Astral sphinxes** guard the star stair in the Index and the Meridian. The rare Silent Meridian is
+  a golden one.
+- **The Scholars' Cliff Camp** has three people: Ilse Quill gives the two errands about the second sky,
+  Bram Ledger sells supplies and Odile Marrow brings back gravestones. Ysolde Varre in Valenport tells
+  you where they camp.
+- Six entries for the Vault at the GM's Gate. The entries for the Silver Sovereign and the Sheared Spire work:
+  they answered that the place has no mouth or lies out at sea.
+- The creatures in the Silver Sovereign's stokehole no longer stand against its pillars.
+
+## 0.839 (2026-12-24)
+
+- Dungeon floors: every stone has things of its own lying about on it, in heaps with bare floor between them. Ore and
+  planks in the Copper Lode, rose salt in Saltwick, roots and mushrooms among the great roots, bricks in the brick
+  wings, slag and scrap in the forges, charcoal and skulls in the ash crypts, shells by the water. Before, the same
+  loose bones lay everywhere. 13 new models (`game/assets/props/litter/`), by lining in `data/looks/dungeons/strewn.json`.
+- The Emberweb Rift is one rock throughout: no more of the cliff's orange banded rock inside rooms with a stone of
+  their own (Engine 0.513).
 
 ## 0.838 (2026-12-23)
 
