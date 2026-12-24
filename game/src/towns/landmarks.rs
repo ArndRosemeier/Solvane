@@ -33,12 +33,17 @@ mod stonework;
 pub(crate) mod valenport;
 pub(crate) use valenport::shore;
 
-pub(crate) use brambleford::towpath;
+use brambleford::towpath;
 
 /// Whether a landmark keeps plants and loose stone off this spot.
 pub(crate) fn clears(x: f32, z: f32) -> bool {
     let p = Vec2::new(x, z);
-    brambleford::clears(x, z) || geyser::clears(p) || balloon::clears(p)
+    brambleford::clears(x, z) || geyser::clears(p) || balloon::clears(p) || solkara::dial::clears(p)
+}
+
+/// How far a landmark has worn or scalded the ground bare here (0..1).
+pub(super) fn worn(x: f32, z: f32) -> f32 {
+    towpath(x, z).max(geyser::scald(Vec2::new(x, z)))
 }
 
 /// One landmark by its name, its foot at `at`, for [`super::Sight`].

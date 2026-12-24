@@ -7,7 +7,7 @@ use crate::dungeon::landmarks::forms::{beam, dimmed, hoop};
 use crate::dungeon::landmarks::hewn::{self, Dress};
 use engine::prelude::*;
 use solvane_areas::continent::Continent;
-use solvane_areas::noise::{fbm2, noise2};
+use solvane_areas::noise::{fbm2, noise2, smoothstep};
 use solvane_base::flat;
 use std::f32::consts::TAU;
 
@@ -62,8 +62,20 @@ const POOLS: [(Vec2, f32); 7] = [
 /// No plant and no loose stone on the sinter or before the stand.
 pub(super) fn clears(p: Vec2) -> bool {
     let d = p - VENT;
-    d.length_squared() < 21. * 21. && d.length() < REACH + 1.5
+    d.length_squared() < 21. * 21. && d.length() < REACH + 4.4
         || (d - stand()).length_squared() < 4.5 * 4.5
+}
+
+/// How bare the ground is by the mound (0..1): hot, salted earth where
+/// nothing grows, out to a little past its foot.
+pub(super) fn scald(p: Vec2) -> f32 {
+    let d = p - VENT;
+    if d.length_squared() > 21. * 21. {
+        return 0.;
+    }
+    // The edge runs in and out, so the mound lies on no round plate.
+    let r = d.length() + noise2(77, d.x * 0.45, d.y * 0.45) * 1.1;
+    1. - smoothstep(REACH + 0.4, REACH + 3.2, r)
 }
 
 fn stand() -> Vec2 {
@@ -216,6 +228,8 @@ fn sinter(art: &mut Art, at: Place, bed: &impl Fn(Vec2) -> f32) -> EngineResult<
         }
     }
     hewn::stone_of("alkali_crust", 2.6, &mut m)?;
+    // No snow lies on hot stone.
+    m.set_sheds_snow(true);
     art.add(m, at);
     // One walks up the mound over rounds of its own height; the vent is shut off.
     for (r, h) in [(7.5, 0.42), (5.2, 0.72), (3.4, 1.05), (2.2, 1.5)] {
@@ -249,9 +263,11 @@ fn pools(art: &mut Art, at: Place, bed: &impl Fn(Vec2) -> f32) -> EngineResult<(
 }
 
 /// The two sides of torn water: where the sun strikes it, and the shade between.
-/// One tint alone runs together into a smooth pillar.
-const LIT: ([u8; 3], f32) = ([255, 255, 255], 2.1);
-const SHADE: ([u8; 3], f32) = ([186, 207, 228], 1.2);
+/// One tint alone runs together into a smooth pillar. The number is how much
+/// more of the light round it than plain white it throws back: at 1 it reads as smoke,
+/// and with a light of its own it would glow in the shade and at night.
+const LIT: ([u8; 3], f32) = ([255, 255, 255], 3.1);
+const SHADE: ([u8; 3], f32) = ([186, 207, 228], 1.8);
 
 /// A jet of torn water: `up` metres a second, `wide` how far it feathers out.
 fn jet(vent: Vec3, up: f32, wide: f32, rate: f32, life: f32, ([r, g, b], bright): ([u8; 3], f32)) -> ParticleEmitter {
@@ -271,7 +287,7 @@ fn jet(vent: Vec3, up: f32, wide: f32, rate: f32, life: f32, ([r, g, b], bright)
         .with_color(rgba(r, g, b, 235))
         .with_secondary_color(rgba(r, g, b, 120))
         .with_emissive_intensity(bright)
-        .with_lighting(0.25)
+        .with_lighting(1.)
         .with_rate(rate)
         .with_turbulence(1.6)
         .with_drag(0.04)
@@ -292,8 +308,8 @@ fn drops(vent: Vec3, up: f32, wide: f32, rate: f32, life: f32) -> ParticleEmitte
         .with_size_variation(0.7)
         .with_color(rgba(248, 252, 255, 230))
         .with_secondary_color(rgba(226, 238, 250, 150))
-        .with_emissive_intensity(1.9)
-        .with_lighting(0.5)
+        .with_emissive_intensity(2.9)
+        .with_lighting(1.)
         .with_rate(rate)
         .with_seed((up * 7. + wide) as u32)
 }
@@ -319,8 +335,8 @@ fn water(art: &mut Art, at: Place) {
             .with_rate(rate)
             .with_color(rgba(255, 255, 255, thick))
             .with_secondary_color(rgba(255, 255, 255, 0))
-            .with_emissive_intensity(1.9)
-            .with_lighting(0.3)
+            .with_emissive_intensity(2.3)
+            .with_lighting(1.)
     };
     art.emitter(cloud(Vec3::ZERO, 0.7, Vec3::new(0.3, 1.1, 0.2), 2.4, 6., 80));
     art.emitter_when(cloud(Vec3::Y * 0.5, 1.1, Vec3::new(1.4, 1.6, 0.7), 4., 6., 90), steaming);
