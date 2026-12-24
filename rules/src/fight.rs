@@ -1121,6 +1121,13 @@ impl<'r> Fight<'r> {
     /// Takes a unit out of combat: its threat, others' threat on it and its
     /// cast go.
     pub fn disengage(&mut self, id: UnitId) {
+        self.drop_out(id, true);
+    }
+
+    /// As [`Fight::disengage`]. Without `foes_look_away`, whoever has the unit
+    /// as its target keeps it: a guest's copy, where who aims at whom is the
+    /// host's to say (it is sent once, when it changes).
+    fn drop_out(&mut self, id: UnitId, foes_look_away: bool) {
         self.end_pet_encounter(id);
         let u = &mut self.units[id];
         u.posture = None;
@@ -1138,7 +1145,7 @@ impl<'r> Fight<'r> {
         for &o in &self.combat_refs {
             if o != id {
                 self.units[o].threat.set(id, 0.0);
-                if self.units[o].side == Side::Mobs && self.units[o].target == Some(id) {
+                if foes_look_away && self.units[o].side == Side::Mobs && self.units[o].target == Some(id) {
                     self.units[o].target = None;
                 }
             }
@@ -1253,6 +1260,7 @@ impl<'r> Fight<'r> {
     /// so sleeping slots retain negligible RAM.
     pub fn park_unit(&mut self, id: UnitId) {
         self.forget_slot(id);
+        self.disengage(id);
         self.park_out_of_sight(id);
     }
 
@@ -1260,7 +1268,8 @@ impl<'r> Fight<'r> {
     /// host's world, so what others have to do with it (a wound it left, a
     /// target it is) stays as the host said.
     pub fn park_out_of_sight(&mut self, id: UnitId) {
-        self.lay_dead(id);
+        self.drop_out(id, false);
+        self.mark_dead(id);
         self.combat_refs.remove(&id);
         self.alive_units.remove(&id);
         self.units[id] = Unit::parked();
@@ -1302,7 +1311,9 @@ impl<'r> Fight<'r> {
             self.lives.resize(id + 1, 0);
         }
         self.lives[id] = self.lives[id].wrapping_add(1);
-        self.disengage(id);
+        // On a host nobody aims at a parked slot. On a guest's copy someone in
+        // sight may already be fighting the unit that now comes into it.
+        self.drop_out(id, false);
         self.combat_refs.remove(&id);
         self.units[id] = Unit::fresh(sheet, side, pos, self.engage_new);
         if side == Side::Players && !self.player_units.contains(&id) {

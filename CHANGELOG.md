@@ -18,6 +18,8 @@ The first war front, and more fights on the way (#948).
 - **Skirmishes elsewhere:** in seven regions you now come across two bands already fighting, where there used to be a
   handful of planned clashes in the whole world (about 90 places): yeomen and Cliff-Bandits, wardens and rangers against
   Redjaws, militia and wardens against the Red-Briar, Iron Tusk and Blood-Fang, Dawnwardens and the dead of House Vane.
+- **Co-op:** a fighter coming into a guest's sight no longer makes the others on that guest's screen forget whom they
+  are fighting.
 
 ## 0.853 (2026-12-24)
 

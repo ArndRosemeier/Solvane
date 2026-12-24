@@ -2963,6 +2963,8 @@ impl Host {
             }
         }
         for unit in gone_now {
+            // The guests hear of a unit that is gone once more, not again.
+            self.fight.clear_target(unit);
             self.mobs.set_gone(unit, true);
             self.emit(Event::MobGone { unit });
         }
