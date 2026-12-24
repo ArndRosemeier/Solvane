@@ -2,6 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.872 (2026-12-24)
+
+Veridia has its first active volcano: **the Soot Mother**, in the Soot-Glass Caldera, south of the Glass Road.
+
+- **She is real land:** a cone of 320 metres with gullies, black ash and a broken crater one can climb into. A lake of lava
+  lies in it and runs out through a notch in the rim, down the slopes in four streams and into the sea.
+- **She is awake:** the lava moves, cools and cracks, smoke leans with the wind, steam rises where lava meets the sea, and at
+  night her streams light the slopes.
+- **She erupts** every three hours of the day, at dusk too: a fountain of fire, glowing rocks that fly in arcs and lie glowing on the
+  cone, and booms that take their time to reach you. Everyone in the party sees the same.
+- **Lava burns.** The first touch hurts, and nobody lives long in it. Monsters, herds and patrols keep off it.
+- She is on the world map, Tivik knows her story, and the coast south of her has grown.
+
 ## 0.871 (2026-12-24)
 
 - **The Dark Galleries.** Four round floors now lie under the Grand Athenaeum in Cinderwick, down the stairs on the left as you

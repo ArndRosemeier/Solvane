@@ -33,3 +33,13 @@ What they teach: the rim is notched and the main stream leaves through the notch
 thick at the foot, leans with the wind and thins. Lava is mostly dark crust, with orange threads
 and few white-hot spots. A flow lies between black banks and ends in a high front of blocks.
 At dusk the smoke is lit red from below.
+
+## References (meta/muse-image-2, painted over our own frames)
+
+Prompt: "Repaint this same frame, same camera, keep every shape in its place", with the art
+direction of chapter 05 of the world bible.
+
+- `reference/dusk.jpg` repaints the eruption at dusk, `reference/rim.jpg` the lake from the rim.
+
+What they ask for: smoke lit red from below, a fountain that stands clear over the rim, orange
+rather than white in all but its core.
