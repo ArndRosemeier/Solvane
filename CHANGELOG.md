@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.846 (2026-12-24)
+
+- The game no longer stops near the mouth of a dungeon whose stone comes after the 128 sets the land can be painted
+  with. With all fifteen new delves there are more; the caves' own rock lies round those mouths.
+
 ## 0.845 (2026-12-24)
 
 - Seven new delves, each 10 to 20 minutes long, with a stone and rooms no other place has, one key, one short way
