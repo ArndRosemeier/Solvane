@@ -118,10 +118,14 @@ fn paving(art: &mut Art, b: &mut Bench, at: Place, drop: f32) -> EngineResult<()
 fn marks(b: &mut Bench) -> EngineResult<()> {
     let up = Vec3::Y * 0.004;
     let (first, last) = (*HOURS.start() as f32 - 0.1, *HOURS.end() as f32 + 0.1);
-    let n = 72;
+    let n = 160;
     let on = |k: usize| shadow(first + (last - first) * k as f32 / n as f32) + up;
     for k in 0..n {
-        beam(&mut b.alloy, on(k), on(k + 1), 0.036, gold())?;
+        // The line stops at every disc.
+        let mid = on(k).lerp(on(k + 1), 0.5);
+        if HOURS.clone().all(|h| shadow(h as f32).distance(mid) > 0.42) {
+            beam(&mut b.alloy, on(k), on(k + 1), 0.036, gold())?;
+        }
     }
     for hour in HOURS {
         let p = shadow(hour as f32);
@@ -130,13 +134,13 @@ fn marks(b: &mut Bench) -> EngineResult<()> {
         // Its field of dark bronze, and the numeral read by one who faces the fin.
         let field: Vec<Vec3> = (0..32).map(|i| {
             let (s, c) = (TAU * i as f32 / 32.).sin_cos();
-            p + Vec3::new(c, 0., s) * 0.378 * grand + Vec3::Y * 0.014
+            p + Vec3::new(c, 0., s) * 0.378 * grand + Vec3::Y * 0.021
         }).collect();
         for i in 0..32 {
-            quad(&mut b.alloy, &Mat4::IDENTITY, [p + Vec3::Y * 0.014, field[i], field[(i + 1) % 32], field[(i + 1) % 32]], Vec3::Y, iron())?;
+            quad(&mut b.alloy, &Mat4::IDENTITY, [p + Vec3::Y * 0.021, field[i], field[(i + 1) % 32], field[(i + 1) % 32]], Vec3::Y, iron())?;
         }
         let ahead = (-p).normalize();
-        numeral(b, p + Vec3::Y * 0.012, ahead, (hour - 1) % 12 + 1, 0.42 * grand)?;
+        numeral(b, p + Vec3::Y * 0.014, ahead, (hour - 1) % 12 + 1, 0.42 * grand)?;
         if hour < *HOURS.end() {
             boss(&mut b.brass, shadow(hour as f32 + 0.5) - Vec3::Y * 0.01, 0.055, brass())?;
         }

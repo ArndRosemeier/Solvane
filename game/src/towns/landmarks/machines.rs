@@ -288,6 +288,8 @@ pub(super) fn steam(at: Vec3, size: f32, up: Vec3) -> ParticleEmitter {
         .with_color(rgba(246, 242, 236, 190))
         .with_secondary_color(rgba(214, 216, 226, 40))
         .with_lifetime(2.4)
+        .with_lighting(0.45)
+        .with_emissive_intensity(1.25)
         .with_seed((at.x * 91. + at.z * 37. + at.y * 11.).abs() as u32)
 }
 

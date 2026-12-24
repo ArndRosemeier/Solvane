@@ -5,7 +5,8 @@
 //! `SIGHT=<name>` picks it ([`solvane_game::towns::Sight`]). `SIGHT_VIEWS=x,y,z>x,y,z;...`
 //! are cameras (eye, then what it looks at) in metres from its foot, each
 //! held for `SIGHT_HOLD` frames (12). `SIGHT_HOUR` sets the clock (10.15),
-//! `SIGHT_STEP` the seconds from frame to frame (1/60).
+//! `SIGHT_STEP` the seconds from frame to frame (1/60), `SIGHT_SECONDS` how
+//! long the world has run (what the geyser and the merry-go-round go by).
 //! `SIGHT_PLAN=<town>` prints that town's plan as JSON instead: its market,
 //! streets, houses, fixtures and where its people stand.
 //! `SIGHT_GROUND=x,z,reach,step` prints the height of the drawn ground round a
@@ -99,7 +100,9 @@ fn main() -> EngineResult<()> {
     let hold: usize = setting("SIGHT_HOLD").map_or(Ok(12), |v| v.parse().map_err(bad))?;
     let hour: f64 = setting("SIGHT_HOUR").map_or(Ok(10.15), |v| v.parse().map_err(bad))?;
     let rules = Rules::load(solvane_game::game_root().join("../data")).map_err(bad)?;
-    let mut clock_s = rules.world.world_s_at(3, hour);
+    let start_s = rules.world.world_s_at(3, hour);
+    let mut clock_s = start_s;
+    let from: Option<f64> = setting("SIGHT_SECONDS").map(|v| v.parse().map_err(bad)).transpose()?;
     let step: f32 = setting("SIGHT_STEP").map_or(Ok(1. / 60.), |v| v.parse().map_err(bad))?;
     let settings = Settings::default().window(1280, 720).quality(Quality::High).vsync(false).fixed_dt(step);
     let mut sight = None;
@@ -112,7 +115,10 @@ fn main() -> EngineResult<()> {
             sight = Some(Sight::spawn(world, &name, Place::default())?);
         }
         clock_s += f64::from(frame.dt);
-        let now = Moment::of(&rules.world, clock_s);
+        let mut now = Moment::of(&rules.world, clock_s);
+        if let Some(from) = from {
+            now.seconds = from + clock_s - start_s;
+        }
         let daylight = solvane_game::town_cats::daylight(now.hours as f32);
         if let Some(sight) = &mut sight {
             sight.tick(world, frame.dt, daylight, now)?;

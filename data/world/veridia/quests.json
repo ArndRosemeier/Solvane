@@ -2261,7 +2261,7 @@
           "history": "saint_veyn"
         },
         "solkara": {
-          "say": "There’s a volcano’s heat under the Ember Terraces. Follow the overflow from one bath to the next. What time is it here? See the steam blowing towards the palms? By dusk the wind turns. My guide could tell the hour from the smell of the baths. [Fire and Ice], [Far Shores]",
+          "say": "There’s a volcano’s heat under the Ember Terraces. Follow the overflow from one bath to the next. What time is it here? The red fin on the Sun-Terrace knows. Stand on the mark its shadow touches. See the steam blowing towards the palms? By dusk the wind turns. My guide could tell the hour from the smell of the baths. [Fire and Ice], [Far Shores]",
           "history": "solkara"
         },
         "drowned temple": {
@@ -2539,7 +2539,7 @@
           "history": "aunties_acre"
         },
         "sulfur basin": {
-          "say": "Kraghold's sulphur works in the Steam-Vent Valleys. Take your water upstream of the vents. Lately the giants say to sleep on the high road. [Kraghold]",
+          "say": "Kraghold's sulphur works in the Steam-Vent Valleys. Take your water upstream of the vents. West of the houses is the Kettle. Stand behind the rail and wait, it boils over every few minutes. Lately the giants say to sleep on the high road. [Kraghold]",
           "history": "sulfur_basin"
         }
       }

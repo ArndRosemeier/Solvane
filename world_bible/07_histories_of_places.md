@@ -894,6 +894,8 @@ Solkara was one of the four realms that swore the Silver Concord in 3,200 BS, an
 
 The Sundering hit Solkara hard. The volcanic surges of the Centuries of Ash sank its outer island colonies one by one; the Drowned Temple off the coast is all that is left of the largest. By 200 AS the drakeborn held only the city and a few ziggurat-citadels of the Archipelago, and the Scale-Kin cults of the jungle, who still worship the dragons as gods, were openly calling the Ember-Blood Houses traitors to the oath.
 
+The red fin on the Sun-Terrace is a sundial. The Houses set it up in 230 AS, after a debate that had been called for noon began at four different times. The paving was laid on nine mornings and nine afternoons: a mason stood at the tip of the shadow, somebody rang the bath bell, and a bronze mark was set down where he stood. It keeps the hours from eight to four. The drakeborn say that anything decided outside those hours was decided tired.
+
 Solkara today is proud, disciplined and divided. The Ember-Blood Houses reject the Scale-Kin and keep their oaths as a matter of honour rather than worship. But since 598 AS, when the Elder Dragons began to stir in the north, every drakeborn has felt the blood-oath burning, and the Houses argue in the Sun-Terrace about whether to answer it, negotiate it or break it. It is the oldest argument in Solkara, and for the first time in five thousand years it matters.
 
 > My guide at Solkara could tell the hour from the smell of the baths. By dusk the wind turns and the steam blows inland, and she said the city then smells like her grandmother's kitchen. I asked what her grandmother cooked. "Everything," she said, "with sulphur."
@@ -1017,6 +1019,8 @@ Since the Thaw of 598 AS the roost has been awake, and the storm-dragon Kaelithr
 *A giantkin outpost in the Steam-Vent Valleys · Kraghold's sulphur works since 522 AS*
 
 Kraghold's alchemists need sulphur, and the Steam-Vent Valleys east of the fjord have more of it than anywhere in the north. In 522 AS a Kraghold clan built a longhouse beside the hottest springs of the basin, roofed it with whalebone, and started cutting yellow crust out of the vents. The work is miserable and pays well, which describes most of the Frozen Crown. The outpost has never grown beyond a few longhouses, a store and the springs, and it takes its water upstream of the vents, because below them it tastes of bad eggs.
+
+The largest of the vents, west of the houses, is called the Kettle. It fills, mutters and boils over every few minutes, as high as a watchtower, and the clans have never seen it miss. The first cutters built a stand with a rail to watch it from, because work stopped anyway. The stone beside the stand shows what happened to the first of them to look in. He lived. He is said to have described it as warm.
 
 The crust-cutters are free-clan giantkin, and proud of it. They came out here to work for wages instead of for a clan-hall, and the outpost has never sent a speaker to the Winter Moot, on the grounds that it would only be asked to agree with someone. In winter the hot springs keep the longhouses warm and the store full of travellers waiting out the passes, and Kraghold's alchemists, who like the sulphur and dislike the smell, pay well for loads delivered to the fjord.
 
