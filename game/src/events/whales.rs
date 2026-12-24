@@ -229,7 +229,7 @@ impl Body {
 }
 
 /// White water. A puff is drawn as dark as smoke, so the mist is lifted well
-/// over white and partly lit, to keep a bright side and a shaded one.
+/// over white; the light it takes is the sky's, or it would glow at dusk.
 fn white(at: Vec3, alpha: f32) -> ParticleEmitter {
     ParticleEmitter::new(at)
         .with_silhouette(ParticleSilhouette::Puff)
@@ -237,8 +237,8 @@ fn white(at: Vec3, alpha: f32) -> ParticleEmitter {
         .with_shape(ParticleShape::Sphere)
         .with_color(rgb(255, 255, 255).with_alpha(alpha))
         .with_secondary_color(rgb(240, 247, 252).with_alpha(0.0))
-        .with_emissive_intensity(2.7)
-        .with_lighting(0.55)
+        .with_emissive_intensity(3.2)
+        .with_lighting(1.0)
         .with_size_variation(0.7)
         .with_size_over_life(SizeOverLife::Expand)
 }
@@ -251,8 +251,8 @@ fn drops(at: Vec3, count: u32, size: f32) -> ParticleEmitter {
         .with_shape(ParticleShape::Sphere)
         .with_color(rgb(255, 255, 255).with_alpha(0.95))
         .with_secondary_color(rgb(236, 245, 250).with_alpha(0.3))
-        .with_emissive_intensity(1.6)
-        .with_lighting(0.0)
+        .with_emissive_intensity(2.2)
+        .with_lighting(1.0)
         .with_acceleration(Vec3::NEG_Y * 9.8)
         .with_velocity_stretch(0.06)
         .with_size(0.2 * size)
