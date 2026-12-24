@@ -371,7 +371,7 @@ impl Casting {
             let lean = rng.range([-0.02, 0.1]);
             let up = (Y - out * lean + Y.cross(out) * rng.range([-0.05, 0.05])).normalize();
             let side = Y.cross(out);
-            let inward = side.cross(up).normalize();
+            let inward = up.cross(side).normalize();
             let slab = Slab { foot, side: up.cross(inward).normalize(), up, out: inward, h: Vec3::new(rng.range([0.85, 1.25]), high * 0.5, rng.range([0.32, 0.46])) };
             self.orthostat(&slab, picture, rng)?;
             let head = foot + up * high;
@@ -473,7 +473,7 @@ impl Casting {
             };
             let high = (roof.y * 0.85).min(rng.range([6.4, 8.8]));
             let up = (Y - out * rng.range([0.1, 0.24]) + Y.cross(out) * rng.range([-0.08, 0.08])).normalize();
-            let inward = Y.cross(out).cross(up).normalize();
+            let inward = up.cross(Y.cross(out)).normalize();
             let h = Vec3::new(rng.range([1.15, 1.6]), high * 0.5, rng.range([0.45, 0.65]));
             let slab = Slab { foot, side: up.cross(inward).normalize(), up, out: inward, h };
             self.orthostat(&slab, picture, rng)?;
@@ -504,7 +504,7 @@ impl Casting {
             let out = round(i as f32 * 2.399);
             self.antler(mid + out * rng.range([3.9, 4.9]), rng)?;
         }
-        self.lamps.push((mid + Y * 1.8, rgb(168, 255, 120), 1.3, 8.));
+        self.lamps.push((mid + Y * 1.8, rgb(238, 224, 150), 1.6, 9.));
         Ok(())
     }
 

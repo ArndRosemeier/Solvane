@@ -23,3 +23,7 @@ What they taught:
 ## References and frames
 
 `reference/` holds the frame of the same name in `shots/`, painted over with the same camera (`meta/muse-image-2`, 2026-12-24, "Repaint this same video game frame, same camera, keep every shape and every object where it is …" and a line on the place).
+
+What they asked for, and what was done:
+
+- `sink_dome`: many small lights over the water, not three large ones; beds of rock that run level instead of a herringbone.

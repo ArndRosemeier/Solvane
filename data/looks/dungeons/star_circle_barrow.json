@@ -13,10 +13,10 @@
   "heart_back": {"eye": [3863, 43, 549], "look": [3840, 44, 566]},
   "rot_cell": {"eye": [3814, 45, 560], "look": [3802, 44.2, 556]}
  },
- "lights": {"torch": {"color": [255, 176, 84], "strength": 1.7, "reach_m": 9.0}, "brazier": {"color": [150, 232, 140], "strength": 1.4, "reach_m": 7.0}, "fire": {"color": [255, 176, 84], "strength": 2.0, "reach_m": 8.0}},
+ "lights": {"torch": {"color": [255, 176, 84], "strength": 2.1, "reach_m": 9.0}, "brazier": {"color": [150, 232, 140], "strength": 1.4, "reach_m": 7.0}, "fire": {"color": [255, 176, 84], "strength": 2.0, "reach_m": 8.0}},
  "eye_brighter_stops": 2.1,
  "eye_compensation_stops": 0.2,
- "gloom": {"fill": [176, 196, 160], "strength": 0.06, "mist": [128, 150, 112], "mist_strength": 0.03, "mist_per_m": 0.012},
+ "gloom": {"fill": [204, 196, 168], "strength": 0.065, "mist": [142, 140, 112], "mist_strength": 0.026, "mist_per_m": 0.01},
  "landmarks": [
   {"chamber": "threshold", "form": "standing_stones"},
   {"chamber": "bone_cell", "form": "standing_stones"},

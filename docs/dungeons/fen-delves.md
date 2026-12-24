@@ -5,7 +5,7 @@ Two small places under Duskhollow Fen ([#923](https://github.com/ArndRosemeier/S
 | | Sunken Vane's Crossing | The Drowning Sink |
 | --- | --- | --- |
 | Levels | 18–22 | 20–24 |
-| Where | Under the village; the dyke stair at (1236, 1494) | By the drowned causeway; the root door at (1480, 2216) |
+| Where | Under the village; the dyke stair at (1236, 1514) | By the drowned causeway; the root door at (1532, 2190) |
 | Rooms | Ferry Row, the drowned street, the Eel and Anchor, the mill, Chapel Yard, Reeve's Court | Sinkhole of 27 m with two ledges, clay shelf, eel pot, sleeper's cell, log jam, drowned dome |
 | Who lives there | Drowned villagers, lantern neighbours, bailiffs | Sink-lights, peat oozes |
 | Boss | Reeve Hollis, 22 | Grendis Mudmother, 24 |
@@ -14,8 +14,10 @@ Two small places under Duskhollow Fen ([#923](https://github.com/ArndRosemeier/S
 | Stone | `sunken_village`: peat and roots over trodden lanes | `sink_beds`: thin beds of wet slate mud, bog oak underfoot |
 | Rooms and ways | Boxes with a flat lid of peat, lanes that narrow upwards | Caves with bell and dome roofs, tall clefts |
 
-**Files.** `data/dungeons/<id>.json` and `data/looks/dungeons/<id>.json`; set pieces in `game/src/dungeon/landmarks/drowned.rs` (forms `peat_roof`, `house_fronts`, `lane_bridges`, `sunken_chapel`, `bog_oaks`, `troll_isle`); the colour of the water under `water.<id>` in `data/looks/light.json`.
+**Files.** `data/dungeons/<id>.json` and `data/looks/dungeons/<id>.json`; set pieces in `game/src/dungeon/landmarks/drowned.rs` (forms `peat_roof`, `house_fronts`, `lane_bridges`, `sunken_chapel`, `bog_oaks`, `fen_eye`, `troll_isle`); the colour of the water under `water.<id>` in `data/looks/light.json`.
 
 `house_fronts` finds the long walls of a room as carved and stands houses against them, leaving the mouths of the lanes open: the street needs no list of houses.
+
+**Entrances in the fen.** Pools lie every few metres there, each at a level of its own, and a cut below one leaves its water hanging in the air. Both doors stand where 30 m of ground hold no pool (`cargo run --example land_grid` marks the water).
 
 **Pictures.** [calibration](../../calibration/fen_delves/).

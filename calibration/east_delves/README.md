@@ -25,3 +25,9 @@ What they taught:
 ## References and frames
 
 `reference/` holds the frame of the same name in `shots/`, painted over with the same camera (`meta/muse-image-2`, 2026-12-24, "Repaint this same video game frame, same camera, keep every shape and every object where it is …" and a line on the place).
+
+What they asked for, and what was done:
+
+- `pyre_burned_nave`: the painted blue and ochre band runs level round the room and the soot stands under it. The wall set was cut to tile and laid in shifted cells, which tore both apart: it now tiles by overlap and is laid plain. Shelves of the dead stand down the aisles too.
+- `star_heart`: spirals on the faces of the leaning stones, and warmer light on the living side. The carvings had been laid on the backs of the stones.
+- `dig_long_trench`, `dig_sea_gate`: close to the frames. The earth's stripes run level round every corner.
