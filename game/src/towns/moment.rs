@@ -14,11 +14,14 @@ pub struct Moment {
     pub seconds: f64,
     /// Seconds since the war gong of Grom-Vash was struck, while it rings.
     pub gong: Option<f32>,
+    /// Seconds since the needles stirred the last picture under the Grand
+    /// Athenaeum, while it blows.
+    pub seep: Option<f32>,
 }
 
 impl Moment {
     pub fn of(world: &WorldFile, seconds: f64) -> Self {
-        Self { hours: world.hour_of(seconds), seconds, gong: None }
+        Self { hours: world.hour_of(seconds), seconds, gong: None, seep: None }
     }
 
     /// How far a hand has gone round that turns once in `every` hours (a whole

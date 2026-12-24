@@ -125,11 +125,12 @@ pub fn stations(land: &Continent) -> Vec<Station> {
 
 /// Mutate only via Foundations::survey. Horizontal rock pads never straddle roads.
 #[derive(Default)]
-pub(crate) struct Foundations(Vec<([f32; 2], f32, f32)>);
+pub(crate) struct Foundations(Vec<([f32; 2], f32, f32)>, Option<crate::cellars::Cellars>);
 
 impl Foundations {
     pub(crate) fn survey(land: &Continent) -> Self {
         let mut pads = Vec::new();
+        let mut cellars = None;
         for station in markers(&land.map) {
             let (at, r) = if station.hub {
                 if !pads.is_empty() {
@@ -144,9 +145,10 @@ impl Foundations {
             if station.hub {
                 let [x, _, z] = archive([at[0], h, at[1]]);
                 pads.push(([x, z], ARCHIVE_PAD, h));
+                cellars = Some(crate::cellars::Cellars { centre: [x, h, z] });
             }
         }
-        Self(pads)
+        Self(pads, cellars)
     }
     pub(crate) fn grade(&self, x: f32, z: f32, h: f32) -> f32 {
         let mut graded = h;
@@ -168,6 +170,9 @@ impl Foundations {
         self.0.iter().any(|&([a, b], r, _)| {
             (x - a) * (x - a) + (z - b) * (z - b) <= (r + extra) * (r + extra)
         })
+    }
+    pub(crate) fn cellars(&self) -> Option<&crate::cellars::Cellars> {
+        self.1.as_ref()
     }
     pub(crate) fn centre(&self) -> Option<[f32; 3]> {
         self.0.first().map(|&([x, z], _, h)| [x, h, z])

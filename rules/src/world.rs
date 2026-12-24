@@ -18,6 +18,7 @@ pub struct WorldFile {
     pub mounts: Mounts,
     pub travel: Travel,
     pub bind: Bind,
+    pub dungeonometer: Dungeonometer,
     pub star_ash: StarAsh,
     pub statuses: BTreeMap<String, StatusDef>,
     pub exposure: Exposure,
@@ -231,6 +232,18 @@ pub struct Bind {
     pub forbidden: Vec<String>,
     /// Every character's home stone: a portal home to the bind point.
     pub home_stone: HomeStone,
+    pub note: String,
+}
+
+/// Tivik's device: used before a picture in the cellars of the Grand
+/// Athenaeum, it opens a doorway to the dungeon in the picture.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Dungeonometer {
+    /// How long the doorway stays open (seconds).
+    pub open_s: f32,
+    /// How near the picture its bearer stands (metres, on the floor).
+    pub reach_m: f32,
     pub note: String,
 }
 
