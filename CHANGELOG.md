@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.837 (2026-12-24)
+## 0.839 (2026-12-24)
 
 - Creatures that cast now show it. Wraiths and banshees lift both arms, skeletons and goblins hold
   their blade high with the free hand open, shamans raise the staff, nagas and harpies spread hands
@@ -11,6 +11,26 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
   a plain blow at the end of the cast.
 - A model file listed under `casters` in `data/looks/creatures.json` gives the pose to every
   creature and boss that wears it (27 files, AssetGenerator PR 307).
+
+## 0.838 (2026-12-23)
+
+The reef tunnels are broken rock inside, and the burnt coast has a black beach.
+
+- The tunnels under the reefs have walls of jointed blocks in courses and slabs hanging from the roof. They were smooth pipes.
+- The beaches of the Ashen Marches are black volcanic cinders. They were the floor of the ash woods, with twigs and mushrooms lying down into the waves.
+
+## 0.837 (2026-12-24)
+
+Things that grow and lie outdoors stand on the ground.
+
+- Ferns, stones, logs, hedges and props on the rims of banks no longer hang in the air (up to 1.45 m at the drake nest).
+  They were set on the calculated ground, which on a rim lies above the ground as it is drawn and walked on.
+- The slow checks for hanging things now compare with the drawn ground too. Before, they could not see this fault.
+- The look sweep can visit three spots of open land in every region (`SOLVANE_LOOK=wild`), and a
+  misspelt place name stops it at once.
+- A pet that follows you walks on the drawn ground as well.
+- Blocks of the ruined towers over the dungeons and drill marks in the quarry were built inside out, so one saw
+  through their fronts. A turned box now always faces outward, however its axes are given.
 
 ## 0.836 (2026-12-24)
 

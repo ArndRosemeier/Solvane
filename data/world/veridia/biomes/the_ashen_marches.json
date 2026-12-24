@@ -51,7 +51,7 @@
       "set": "wildfire_ash",
       "tile_m": 6.8
     },
-    "beach": {"set": "ash_floor", "tile_m": 2.5},
+    "beach": {"set": "cinder_field", "tile_m": 3.0},
     "bank": {
       "set": "mud",
       "tile_m": 2.5

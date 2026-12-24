@@ -369,7 +369,7 @@ fn main() -> EngineResult<()> {
                     world,
                     pockets_plan.clone(),
                     pocket_assets.as_ref(),
-                    &|x, z| c.height(x, z),
+                    &|x, z| c.drawn_height(x, z),
                 )?);
                 let dressed = solvane_game::camps::dress_with_props(
                     world,
