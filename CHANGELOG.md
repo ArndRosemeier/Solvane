@@ -2,6 +2,33 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.852 (2026-12-24)
+
+Rivers and brooks.
+
+- **Rivers change along their course.** The Valen is 13 to 47 m wide and one to five metres deep: pools, riffles,
+  gravel on the inside of a bend, islands in the broad reaches. On a hillside a river cuts into the hill now; it
+  stood behind a dam. By bridges, roads, towns and placed things the channel stays as it was.
+- **Brooks:** 67 of them, 46 km in all, two to five metres wide. They lie where rain gathers on the land and run to a
+  river, a lake or the sea, with steps and pools where it is steep and fords where a road crosses. They are on the map.
+- **Things along the water:** cobbles, boulders, shingle, driftwood, rushes and ferns.
+- **The water runs** (Engine 0.520): ripples and tongues along the current, standing waves, foam in streaks where it
+  breaks, a dark wet bed. It is amber over gravel and olive in the pools; the swimming-pool blue is gone. The current
+  is there from the first moment. River beds have a natural roughness, so the lower Valen is calm and only steep water foams.
+
+## 0.851 (2026-12-24)
+
+Gentle world events, and the first one: the fallen star.
+
+- On some evenings a star streaks across the sky and comes down somewhere wild, 400 to 900 m from a player. It leaves
+  a real crater with a glowing blade of star metal in it, treasure for the level of the land, and a starfall warden
+  standing guard. A sound and a small mark on the map tell of it, nothing else.
+- There is at most one event a day, and many days have none. Nothing is lost by leaving one alone, and none comes near a
+  town, a road or a camp. After 25 minutes the star is gone. The last six craters stay in the land, also after a reload.
+- In co-op everyone sees the same star at the same moment.
+- To try it: cheat menu, World page, "Fallen star".
+- Engine 0.518: land can change while the game runs.
+
 ## 0.850 (2026-12-24)
 
 - Nothing in a dungeon hangs over a sloping floor any more. Lamps, braziers and other things were set by the height under their middle alone, so on a slope their lower edge stood in the air (266 of them in 30 dungeons). Each model's foot is measured now (`tools/prop_feet.py`), and the thing is let into the slope by it.

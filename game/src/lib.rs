@@ -24,6 +24,7 @@ pub mod arrival;
 pub mod close_button;
 pub mod atlas;
 pub mod embassies;
+pub mod events;
 mod globe;
 pub mod death_check;
 pub mod death_ui;

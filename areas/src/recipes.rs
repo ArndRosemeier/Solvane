@@ -759,7 +759,7 @@ const PLACED: [(&str, &str, f32); 5] = [
 ];
 
 /// Everything [`PLACED`] lists in a continent's data folder.
-fn placed_things(dir: &Path) -> Result<Vec<([f32; 2], f32)>, AreaError> {
+pub fn placed_things(dir: &Path) -> Result<Vec<([f32; 2], f32)>, AreaError> {
     let mut out = vec![];
     for (file, list, radius) in PLACED {
         let path = dir.join(file);

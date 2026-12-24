@@ -74,6 +74,8 @@ mod portal;
 mod quests;
 #[path = "host_save.rs"]
 mod save;
+#[path = "host_events.rs"]
+pub mod events;
 #[path = "host_overland.rs"]
 pub mod overland;
 #[path = "host_population.rs"]
@@ -1016,6 +1018,8 @@ pub struct MobOrder {
 
 pub struct Host {
     hunt: apprentice::Hunt,
+    /// Mutate only in host_events.rs.
+    events: solvane_rules::happenings::EventsState,
     rooms: std::sync::Arc<population::rooms::Rooms>,
     pub(crate) landings: std::collections::BTreeMap<PlayerId, [f32; 3]>,
     pub(crate) hoists: Vec<(engine::prelude::Vec3, crate::dungeon::hoist::Drive)>,
@@ -1158,6 +1162,7 @@ impl Host {
         Host {
             rules,
             hunt: Default::default(),
+            events: Default::default(),
             speeds: Speeds::from_rules(rules),
             region: region.into(),
             continent: None,

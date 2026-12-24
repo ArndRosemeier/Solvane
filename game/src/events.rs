@@ -1,0 +1,262 @@
+//! World events as a player sees and hears them. Everything here follows
+//! from the host's state ([`crate::host::Host::events`], the same on every
+//! seat) and the world clock, so a guest, a late one too, sees the star
+//! fall at the moment the host does and nothing has to be told.
+pub mod check;
+mod crater;
+mod falling;
+
+use crate::host::Host;
+use crate::sounds::{EventMoment, Sounds};
+use engine::parallel::Job;
+use engine::prelude::*;
+use engine::minerals::{vein_material, VeinLook};
+use falling::Falling;
+use solvane_areas::continent::Continent;
+use solvane_base::crater::Crater;
+use std::sync::Arc;
+
+/// A crater's stones and its star are there within this of the eye, and
+/// go beyond the second.
+const NEAR_M: f32 = 420.0;
+const FAR_M: f32 = 520.0;
+/// Sound travels this far in a second.
+const SOUND_MPS: f32 = 343.0;
+/// The light of a star in its crater, and how long it takes to die down
+/// once its shell is open.
+const GLOW: f32 = 1.5;
+const COOLS_S: f32 = 6.0;
+/// The colour of star metal's light.
+const STARLIGHT: (u8, u8, u8) = (138, 190, 255);
+
+/// Where to go, for the map.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct EventMark<'a> {
+    pub at: [f32; 2],
+    pub name: &'a str,
+    pub about: &'a str,
+}
+
+/// The event's mark on the map: from the moment it arrives until there is
+/// nothing left to find.
+pub fn mark(host: &Host) -> Option<EventMark<'_>> {
+    let now = host.event_arrived()?;
+    host.cache_pile(&now.id())?;
+    let kind = &host.rules().events.kinds[&now.kind];
+    Some(EventMark { at: [now.at[0], now.at[2]], name: &kind.name, about: &kind.about })
+}
+
+/// The craters `host` remembers, into the land: before it is streamed.
+pub fn lay_craters(continent: &Continent, host: &Host) -> EngineResult<()> {
+    for crater in &host.events().craters {
+        continent.craters().add(*crater).map_err(EngineError::InvalidValue)?;
+    }
+    Ok(())
+}
+
+/// A crater as it is drawn.
+struct Shown {
+    crater: Crater,
+    building: Option<Job<EngineResult<crater::Made>>>,
+    /// Its floor under the middle, once it is built.
+    foot: Vec3,
+    entities: Vec<EntityId>,
+    glow: Option<CustomMaterialId>,
+    lamp: Option<LampId>,
+    /// Its smoke and its embers.
+    air: Vec<EmitterId>,
+    /// 1 while the star burns, 0 when it is cold.
+    lit: f32,
+}
+
+/// The one keeper of what events add to the drawn world.
+pub struct EventShow {
+    continent: Arc<Continent>,
+    /// The craters the streamed land was made with or has been told of.
+    told: Vec<Crater>,
+    shown: Vec<Shown>,
+    falling: Option<Falling>,
+    /// The boom on its way to the ear: when it is heard, and from where.
+    boom: Option<(f64, Vec3)>,
+}
+
+impl EventShow {
+    pub fn new(continent: Arc<Continent>) -> Self {
+        let told = continent.craters().iter().copied().collect();
+        Self { continent, told, shown: vec![], falling: None, boom: None }
+    }
+
+    /// Once a frame.
+    pub fn update(
+        &mut self,
+        world: &mut World,
+        host: &Host,
+        sounds: &mut Sounds,
+        clock_s: f64,
+        dt: f32,
+    ) -> EngineResult<()> {
+        let eye = world.camera().eye();
+        self.tell_the_land(world, host)?;
+        self.fall(world, host, sounds, clock_s, eye)?;
+        self.craters(world, host, eye, dt)
+    }
+
+    /// A new crater is part of the land from now on.
+    fn tell_the_land(&mut self, world: &mut World, host: &Host) -> EngineResult<()> {
+        lay_craters(&self.continent, host)?;
+        for crater in &host.events().craters {
+            if self.told.contains(crater) {
+                continue;
+            }
+            let [low, high] = crater.bounds();
+            world.refresh_land(low, high);
+            self.told.push(*crater);
+        }
+        Ok(())
+    }
+
+    fn fall(
+        &mut self,
+        world: &mut World,
+        host: &Host,
+        sounds: &mut Sounds,
+        clock_s: f64,
+        eye: Vec3,
+    ) -> EngineResult<()> {
+        let star = &host.rules().events.star;
+        let now = host.events().now.as_ref();
+        let since = now.map(|n| clock_s - n.starts_s);
+        let seen = since.is_some_and(|s| (0.0..star.falls_s + falling::LINGERS_S).contains(&s));
+        if let (Some(now), true) = (now, seen) {
+            if self.falling.as_ref().is_none_or(|f| f.id != now.id()) {
+                if let Some(old) = self.falling.take() {
+                    old.end(world)?;
+                }
+                let falling = Falling::new(now, star);
+                if since.is_some_and(|s| s < 1.0) {
+                    sounds.event(world, EventMoment::StarFalls, eye, falling.at(0.3))?;
+                }
+                self.falling = Some(falling);
+            }
+        } else if let Some(old) = self.falling.take() {
+            old.end(world)?;
+        }
+        if let (Some(f), Some(since)) = (&mut self.falling, since) {
+            if f.update(world, since as f32)? {
+                let heard = clock_s + f64::from(eye.distance(f.ground) / SOUND_MPS);
+                self.boom = Some((heard, f.ground));
+            }
+        }
+        if let Some((_, from)) = self.boom.take_if(|(at, _)| clock_s >= *at) {
+            sounds.event(world, EventMoment::StarLands, eye, from)?;
+        }
+        Ok(())
+    }
+
+    fn craters(&mut self, world: &mut World, host: &Host, eye: Vec3, dt: f32) -> EngineResult<()> {
+        let far = |c: &Crater| solvane_base::flat::dist(eye, c.at);
+        for crater in &host.events().craters {
+            if far(crater) < NEAR_M && self.shown.iter().all(|s| s.crater != *crater) {
+                let (land, crater) = (self.continent.clone(), *crater);
+                self.shown.push(Shown {
+                    crater,
+                    building: Some(Job::start("crater", move || crater::build(&land, &crater))?),
+                    foot: Vec3::ZERO,
+                    entities: vec![],
+                    glow: None,
+                    lamp: None,
+                    air: vec![],
+                    lit: 0.0,
+                });
+            }
+        }
+        // The star still burns while its shell is shut.
+        let burns = host.event_arrived().and_then(|now| {
+            host.cache_pile(&now.id())?;
+            now.crater(&host.rules().events.star)
+        });
+        let mut kept = vec![];
+        for mut s in std::mem::take(&mut self.shown) {
+            if far(&s.crater) > FAR_M || !host.events().craters.contains(&s.crater) {
+                s.take_down(world)?;
+                continue;
+            }
+            s.finish(world, burns == Some(s.crater))?;
+            s.burn(world, burns == Some(s.crater), dt)?;
+            kept.push(s);
+        }
+        self.shown = kept;
+        Ok(())
+    }
+}
+
+impl Shown {
+    /// Put up what the worker has built.
+    fn finish(&mut self, world: &mut World, burns: bool) -> EngineResult<()> {
+        let Some(made) = self.building.as_ref().and_then(Job::poll) else {
+            return Ok(());
+        };
+        self.building = None;
+        let made = made.map_err(EngineError::InvalidValue)??;
+        let look = VeinLook { glow: 0.0, pulse_speed: 0.5, pulse_every_m: 6.0, ..Default::default() };
+        let glow = world.add_material(vein_material(&look))?;
+        self.foot = made.foot;
+        let place = Place::new(made.foot.x, made.foot.y, made.foot.z);
+        for (mesh, solid, glows) in made.parts {
+            let id = world.place_prepared(mesh, place)?;
+            if solid {
+                world.add_body(id, Body::fixed().shape(BodyShape::Mesh))?;
+            }
+            if glows {
+                world.set_custom_material(id, glow)?;
+            }
+            self.entities.push(id);
+        }
+        self.glow = Some(glow);
+        self.lit = if burns { 1.0 } else { 0.0 };
+        Ok(())
+    }
+
+    /// The star's light, its lamp and the thread of smoke over it.
+    fn burn(&mut self, world: &mut World, burns: bool, dt: f32) -> EngineResult<()> {
+        let Some(glow) = self.glow else {
+            return Ok(());
+        };
+        self.lit = if burns { 1.0 } else { (self.lit - dt / COOLS_S).max(0.0) };
+        world.set_material_param(glow, 0, [GLOW * self.lit, 0.5, 6.0, 0.0])?;
+        if self.lit <= 0.0 {
+            return self.put_out(world);
+        }
+        let (r, g, b) = STARLIGHT;
+        let at = self.foot + Vec3::Y * 3.0;
+        let lamp = Lamp::point(at, rgb(r, g, b), 16.0 * self.lit, self.crater.radius_m * 3.4).flicker(0.12);
+        match self.lamp {
+            Some(id) => world.set_lamp(id, lamp)?,
+            None => {
+                self.lamp = Some(world.add_lamp(lamp)?);
+                for air in [crater::smoke(self.foot), crater::embers(self.foot, &self.crater)] {
+                    self.air.push(world.particles_mut().start(air)?);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn put_out(&mut self, world: &mut World) -> EngineResult<()> {
+        if let Some(lamp) = self.lamp.take() {
+            world.remove_lamp(lamp);
+        }
+        for id in self.air.drain(..) {
+            world.particles_mut().stop(id)?;
+        }
+        Ok(())
+    }
+
+    fn take_down(mut self, world: &mut World) -> EngineResult<()> {
+        self.put_out(world)?;
+        for id in self.entities.drain(..) {
+            world.despawn(id);
+        }
+        Ok(())
+    }
+}
