@@ -216,7 +216,7 @@ impl Fire {
             }
         }
         let lamp = Lamp::point(
-            over + Vec3::Y * 46.0 * hard,
+            over + Vec3::Y * 105.0 * hard,
             rgb(255, 112, 40),
             1700.0 * (1.0 + 7.0 * hard) * leap,
             420.0,
