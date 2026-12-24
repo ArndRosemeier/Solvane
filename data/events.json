@@ -95,7 +95,7 @@
   },
   "moons": {
     "lit": 0.48,
-    "from_m": [90, 260],
+    "from_m": [90, 380],
     "radius_m": 9.0,
     "flowers": 64,
     "opens_s": 45,

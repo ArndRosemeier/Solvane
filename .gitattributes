@@ -3,3 +3,5 @@
 *.pack binary
 *.ogg binary
 website/manual-data.js linguist-generated=true
+# cmd.exe loses its way in a file with labels and Unix line ends.
+start-server.bat text eol=crlf

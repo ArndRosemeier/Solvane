@@ -2,6 +2,25 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.870 (2026-12-24)
+
+- A moon night finds a glade for its flowers more often: it may open up to 380 m from the player instead of 260 m. The
+  new war camps had taken many of the nearer places.
+
+## 0.869 (2026-12-24)
+
+- **A server without a terminal:** double-click `start-server.bat`. A window opens in which you name the server, choose
+  how hard the fights are, how many monsters roam and how fast everyone levels, and press Start. It shows who is playing
+  and remembers your choices. It needs Python, and tells you where to get it when it is missing.
+- The standalone server takes the difficulty and the monster density: `solvane-server --difficulty hard --monsters high`.
+- `start.bat` starts the game as it is while a server from the same folder is running, instead of failing to rebuild it.
+
+## 0.868 (2026-12-24)
+
+- The starfall warden comes with the fallen star. It stood there before the star had come down.
+- No star falls on farmland any more.
+- An event that ends while its guardians are still on their way no longer comes back.
+
 ## 0.867 (2026-12-24)
 
 The war fronts are wars now: chains of battlefields one can level along, from 2 to 20.

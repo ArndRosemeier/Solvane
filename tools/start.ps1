@@ -70,7 +70,14 @@ function Update-Checkout([string] $dir, [string] $label, [bool] $detachIfDiverge
     }
 }
 
-if ($env:SOLVANE_NO_PULL -eq '1') {
+# While this Solvane runs (the server of start-server.bat, or the game itself) Windows does not let
+# it be rebuilt. The game then starts as it is, which is also the version that server lets in.
+$exe = Join-Path $repo 'target\release\solvane.exe'
+$running = Get-Process -Name 'solvane' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }
+
+if ($running) {
+    Warn "Solvane or its server is already running, so it was not updated. Close it first to get the newest version."
+} elseif ($env:SOLVANE_NO_PULL -eq '1') {
     Say "SOLVANE_NO_PULL=1: not updating from GitHub"
 } elseif (-not $git) {
     Warn "git is not installed or not on PATH, so nothing was updated."
@@ -79,15 +86,15 @@ if ($env:SOLVANE_NO_PULL -eq '1') {
     Update-Checkout $repo 'Solvane' $true
 }
 
-Say "Building the game (release; the first build takes several minutes)"
-Push-Location $repo
-& $cargo build --release -p solvane_game --bin solvane
-$built = $LASTEXITCODE
-Pop-Location
-if ($built -ne 0) { Fail "The build failed (see the messages above). Send a screenshot of this window to Claude." }
-
-$exe = Join-Path $repo 'target\release\solvane.exe'
-if (-not (Test-Path $exe)) { Fail "The build finished but $exe is missing." }
+if (-not $running) {
+    Say "Building the game (release; the first build takes several minutes)"
+    Push-Location $repo
+    & $cargo build --release -p solvane_game --bin solvane
+    $built = $LASTEXITCODE
+    Pop-Location
+    if ($built -ne 0) { Fail "The build failed (see the messages above). Send a screenshot of this window to Claude." }
+    if (-not (Test-Path $exe)) { Fail "The build finished but $exe is missing." }
+}
 
 if ($problems.Count -gt 0) {
     Write-Host ""

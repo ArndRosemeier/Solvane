@@ -30,7 +30,8 @@ Its crater is real land (`Continent::craters`, a change of the land's height): i
 is burnt round it, and it stays after the star is gone. The last six craters are kept.
 
 In the crater lies the star's shell with 2 to 4 pieces of star metal (goods to sell) and one piece of
-treasure for the level of the land. A starfall warden stands beside it. After 25 minutes, once nobody
+treasure for the level of the land. A starfall warden comes with it and
+stands beside it. A star never falls on farmland. After 25 minutes, once nobody
 is within 120 m, the metal and the warden go.
 
 ## Lowest tide
@@ -70,7 +71,7 @@ No card of the deck brings it, the sky does: when Vespera and the Pale Crown sta
 lit (`moons` in the data, the moons' paths in `data/looks/light.json`), about every ninth night. It takes the place of
 that day's card.
 
-From eight o'clock until dawn a glade of 64 moonflowers opens 90 to 260 m from a player, round one as tall as a man, and
+From eight o'clock until dawn a glade of 64 moonflowers opens 90 to 380 m from a player, round one as tall as a man, and
 every wonder in the world shines nearly twice as bright (`Wonders`, `shine`). In the great flower lie 3 to 5 moon petals
 (goods to sell). At dawn the flowers close.
 
