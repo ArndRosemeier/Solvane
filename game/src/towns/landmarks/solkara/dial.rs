@@ -20,8 +20,13 @@ const MIDDLE: Vec3 = Vec3::new(2., 0., -6.9);
 const REACH: f32 = 10.7;
 /// How high the paving stands over the ground: a step, not a wall.
 const KERB: f32 = 0.16;
-/// Under the tip, from the middle of the Sun-Terrace: east of the road.
-const FROM_COURT: Vec2 = Vec2::new(13.5, 7.);
+/// Under the tip, on the map of Veridia: beside the Sun-Terrace, east of the road.
+const SPOT: Vec2 = Vec2::new(-1236.5, 4457.);
+
+/// No plant and no loose stone on the paving: a bush there would hide the shadow.
+pub(in crate::towns::landmarks) fn clears(p: Vec2) -> bool {
+    p.distance_squared(SPOT + Vec2::new(MIDDLE.x, MIDDLE.z)) < (REACH + 2.) * (REACH + 2.)
+}
 
 fn gold() -> Color {
     rgb(255, 206, 120)
@@ -34,8 +39,8 @@ fn shadow(hour: f32) -> Vec3 {
     Vec3::new(-sun.x, 0., -sun.z) * (TIP_M / sun.y)
 }
 
-pub(super) fn build(land: &Continent, art: &mut Art, court: Vec3) -> EngineResult<()> {
-    let foot = Vec2::new(court.x, court.z) + FROM_COURT;
+pub(super) fn build(land: &Continent, art: &mut Art) -> EngineResult<()> {
+    let foot = SPOT;
     let (mut low, mut high) = (f32::MAX, f32::MIN);
     for ring in 0..=6 {
         for i in 0..24 {

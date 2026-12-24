@@ -3,6 +3,12 @@
 use super::Moment;
 use engine::prelude::*;
 
+/// What light a drop in the air throws on in every direction: the sky's, and
+/// the better half of the sun's or the moon's, from wherever one looks.
+fn scattered(light: &engine::Light) -> f32 {
+    light.ambient + 0.6 * (1. - light.ambient) * light.color.max_element()
+}
+
 /// When a source runs, asked of the world's clock, so that everyone in a
 /// party sees the same whistle and the same geyser.
 pub(super) type When = fn(Moment) -> bool;
@@ -32,6 +38,9 @@ struct Source {
     reach: f32,
     /// Runs only while this says so (the whistle on the hour); None: always.
     when: Option<When>,
+    /// Shines by the light that comes through it, as spray does against the
+    /// sun: how white, by the light of the moment. None: as the emitter says.
+    spray: Option<f32>,
     room: Option<RoomId>,
     live: Option<EmitterId>,
 }
@@ -65,7 +74,7 @@ impl Effects {
         emitter: ParticleEmitter,
         reach: f32,
     ) -> EngineResult<()> {
-        self.timed(world, emitter, reach, None)
+        self.timed(world, emitter, reach, None, None)
     }
 
     pub fn timed(
@@ -74,6 +83,7 @@ impl Effects {
         emitter: ParticleEmitter,
         reach: f32,
         when: Option<When>,
+        spray: Option<f32>,
     ) -> EngineResult<()> {
         let room = world.room_at(emitter.position());
         let mut source = Source {
@@ -81,6 +91,7 @@ impl Effects {
             room,
             reach,
             when,
+            spray,
             live: None,
         };
         // A timed source waits for the first tick, which knows the time.
@@ -159,7 +170,13 @@ impl Source {
             && self.when.is_none_or(|w| w(now))
             && self.room.is_none_or(|r| world.room_visible(r));
         match (awake, self.live) {
-            (true, None) => self.live = Some(world.particles_mut().start(self.emitter)?),
+            (true, None) => {
+                let emitter = match self.spray {
+                    Some(white) => self.emitter.with_emissive_intensity(white * scattered(world.light())),
+                    None => self.emitter,
+                };
+                self.live = Some(world.particles_mut().start(emitter)?);
+            }
             (false, Some(id)) => {
                 world.particles_mut().stop(id)?;
                 self.live = None;
@@ -235,7 +252,7 @@ fn a_timed_source_runs_only_in_its_time() {
     let mut fx = Effects::default();
     world.look_orbit(Vec3::ZERO, 0., 1., 0.);
     let early: When = |now| now.hours.rem_euclid(1.) < 0.1;
-    fx.timed(&mut world, ParticleEmitter::flames(Vec3::ZERO, 0.35), 70., Some(early)).unwrap();
+    fx.timed(&mut world, ParticleEmitter::flames(Vec3::ZERO, 0.35), 70., Some(early), None).unwrap();
     assert_eq!(world.particles_mut().running(), 0, "it waits to be told the time");
     for (hours, running) in [(7.05, 1), (7.5, 0), (8., 1)] {
         fx.tick(&mut world, 1., Moment { hours, seconds: 0., ..Moment::default() }).unwrap();
