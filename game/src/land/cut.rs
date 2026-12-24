@@ -57,6 +57,7 @@ impl CutRock {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use solvane_areas::data::PaintSet;
 
     #[test]
     fn no_loose_stone_is_painted_over_a_cut() {
@@ -78,15 +79,14 @@ mod tests {
     /// after the last set the land can be painted with.
     #[test]
     fn stone_past_the_paint_lines_rooms_and_never_the_land() {
-        let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
-        let area = Area::load(&solvane_base::repo::data().join("areas"), &map.maps[0].id).unwrap();
-        let mut pal = palette(&area, None).unwrap().unwrap();
-        let natural = pal.under_land.unwrap()[0];
-        let stony = pal.sets.iter().find(|s| s.stones.is_some()).unwrap().clone();
-        let bare = pal.sets[natural].clone();
-        pal.sets.resize(MAX_GROUND_LAYERS, bare.clone());
-        pal.sets.extend([bare, stony]);
-        for (k, walls) in [natural + 1, MAX_GROUND_LAYERS, MAX_GROUND_LAYERS + 1].into_iter().enumerate() {
+        let bare: PaintSet = serde_json::from_str(r#"{"set": "rock", "tile_m": 3}"#).unwrap();
+        let stony = r##"{"set": "scree", "tile_m": 3, "stones": {"amount": 1, "size": 0.2, "color": "#808080"}}"##;
+        let stony: PaintSet = serde_json::from_str(stony).unwrap();
+        let mut sets = vec![bare.clone(); MAX_GROUND_LAYERS + 1];
+        sets[0] = stony.clone();
+        sets.push(stony);
+        let mut pal = Palette { sets, roles: vec![], under_land: Some([1, 1]), under_land_damp: 0., linings: vec![] };
+        for (k, walls) in [2, MAX_GROUND_LAYERS, MAX_GROUND_LAYERS + 1].into_iter().enumerate() {
             let x = 10. * k as f32;
             pal.linings.push(DungeonLining {
                 min: [x, 0., 0.],
@@ -98,13 +98,12 @@ mod tests {
             });
         }
         let cut = CutRock::from_palette(&pal);
-        let strewn = *cut.stony.first().unwrap();
-        for x in [1., 11., 21., 90.] {
+        for (x, rock) in [(1., 2), (11., 1), (21., 1), (90., 1)] {
             let mut w = [0.; MAX_GROUND_LAYERS];
-            w[strewn] = 1.;
+            w[0] = 1.;
             assert!(cut.strewn(&w));
             cut.lay(&mut w, [x, 1., 1.]);
-            assert!(!cut.strewn(&w) && w.iter().sum::<f32>() == 1., "at {x}");
+            assert_eq!((w[0], w[rock]), (0., 1.), "at {x}");
         }
     }
 }
