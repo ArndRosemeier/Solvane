@@ -304,6 +304,10 @@ pub struct WaterTint {
 }
 
 impl WaterTint {
+    /// The entry of the light file's `water` for the rivers, brooks and
+    /// lakes of every region that has no water of its own there.
+    pub const FRESH: &'static str = "fresh";
+
     pub fn of(l: &engine::water::WaterLook) -> Self {
         WaterTint {
             absorption: l.absorption,
@@ -409,10 +413,22 @@ impl WaterTint {
                 mixed.push((waters.get(key), ow));
             }
         }
-        let want = WaterTint::mix(mixed);
+        let want = WaterTint::mix(mixed.iter().copied());
+        // Rivers, brooks and lakes have a colour of their own where a region
+        // names none.
+        let fresh = waters.get(Self::FRESH);
+        let inland = WaterTint::mix(mixed.into_iter().map(|(t, w)| (t.or(fresh), w)));
         if let Some(water) = world.water_mut() {
-            if !WaterTint::of(water.look()).near(&want) {
+            let now = water.inland().map(|b| WaterTint {
+                absorption: b.absorption,
+                scatter: b.scatter,
+                ..want
+            });
+            let same = WaterTint::of(water.look()).near(&want)
+                && now.is_some_and(|b| b.near(&WaterTint { absorption: inland.absorption, scatter: inland.scatter, ..want }));
+            if !same {
                 water.set_look(want.look());
+                water.set_inland(Some(inland.look().body()));
             }
         }
     }
@@ -828,7 +844,8 @@ mod tests {
         }
         for id in f.water.keys() {
             assert!(
-                map.regions.iter().any(|g| &g.biome == id)
+                id == super::WaterTint::FRESH
+                    || map.regions.iter().any(|g| &g.biome == id)
                     || pockets.pockets.iter().any(|p| &p.id == id)
                     || solvane_base::repo::data().join(format!("dungeons/{id}.json")).is_file(),
                 "light.json water names no region, pocket or dungeon: {id}"
