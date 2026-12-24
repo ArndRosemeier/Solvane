@@ -35,6 +35,11 @@ pub const GAP: [usize; 2] = [45, 69];
 /// A picture hangs a little to one side of its bay, its plaque to the other.
 pub const PICTURE_ASIDE_M: f32 = 1.6;
 
+/// Paintings on each storey over the ground.
+pub const PAINTINGS: usize = 6;
+/// A painting up there hangs this far to one side of its bay's middle.
+pub const PAINTING_ASIDE_M: f32 = 1.39;
+
 /// The rock stands back behind the wall's inner face and stops inside the
 /// wall (which is 0.6 m thick), so it never shows, m.
 const RADIUS_M: f32 = WALL_M + 0.3;
@@ -170,6 +175,47 @@ impl Gallery {
             }
         }
         Ok(gallery)
+    }
+}
+
+/// One of the hall's great paintings of Veridia, from the ground floor up
+/// (`athenaeum.json` of a world, in the order they hang).
+#[derive(Clone, Debug, Deserialize)]
+pub struct Painting {
+    pub id: String,
+    pub title: String,
+    /// Where the dungeonometer's gate comes out. Left out for a city with a
+    /// consulate at the Circle of Nations: before that city's own gate.
+    #[serde(default)]
+    pub exit: Option<Spot>,
+    #[serde(skip)]
+    level: usize,
+    #[serde(skip)]
+    bay: usize,
+}
+
+impl Painting {
+    pub fn load_all(data: &Path, world: &str) -> Result<Vec<Self>, String> {
+        let mut all: Vec<Self> =
+            solvane_base::files::read_json(&data.join(format!("world/{world}/athenaeum.json")))?;
+        if all.len() != PAINTINGS * (TOP as usize + 1) {
+            return Err(format!("The Athenaeum needs {PAINTINGS} paintings on each storey"));
+        }
+        for (i, p) in all.iter_mut().enumerate() {
+            (p.level, p.bay) = (i / PAINTINGS, i % PAINTINGS);
+            if p.exit.is_none() && !crate::embassies::CITIES.contains(&p.id.as_str()) {
+                return Err(format!("athenaeum.json: {:?} has no consulate and needs an exit", p.id));
+            }
+        }
+        Ok(all)
+    }
+
+    /// On the floor `off_m` from the wall before it, in the hall's own metres.
+    pub fn before(&self, off_m: f32) -> [f32; 3] {
+        let bay = std::f32::consts::TAU / PAINTINGS as f32;
+        let (s, c) = ((self.bay as f32 + 0.5) * bay + PAINTING_ASIDE_M / WALL_M).sin_cos();
+        let r = WALL_M - off_m;
+        [s * r, self.level as f32 * STOREY_M, c * r]
     }
 }
 

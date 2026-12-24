@@ -35,8 +35,9 @@ See the [treasure and enchanted equipment plan](TREASURE_PLAN.md) for current an
   Tivik has given it (`Keepsake::Dungeonometer`, a quest's `keepsake`, paid on completion by
   `Host::give_keepsake`; `Inventory::has_dungeonometer`). Like the home stone it is no `Loc`. A
   click sends `Intent::Dungeonometer`: the host opens a `Ley` doorway in front of the picture the
-  player stands before in the cellars of the Grand Athenaeum (`host_dungeonometer.rs`, `world.json`
-  `dungeonometer`: `open_s`, `reach_m`) to the entrance of that dungeon, walkable both ways. It
+  player stands before in the Grand Athenaeum (`host_dungeonometer.rs`, `world.json`
+  `dungeonometer`: `open_s`, `reach_m`) to the entrance of that dungeon, walkable both ways. A
+  painting upstairs leads to its `exit` in `athenaeum.json`, or beside the city's consulate. It
   needs no rest, but holds one doorway per bearer. Refused away from a picture, or for the same
   reasons as the home stone (`DungeonometerRefused` with the reason).
 - **Bags:** four bag slots (`economy.json` → `inventory.bag_slots`) under the 16-cell satchel.
