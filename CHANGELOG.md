@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.865 (2026-12-24)
+
+- For testing: the event demo waits until an event has begun, and looks at a moon night's flowers once they are open.
+  The event survey names, for each starting place, which events find room near it.
+
 ## 0.864 (2026-12-24)
 
 - **How fast you level is yours to set**, on a little brass drum left of the monster-density lever on the title screen: ×0.2,
