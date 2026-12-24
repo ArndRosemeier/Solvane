@@ -363,6 +363,9 @@ pub struct WorldSave {
     /// What was taken off vendors' tables on the day it was saved (`trade.rs`).
     #[serde(default)]
     pub sold_off: Vec<crate::trade::SoldOff>,
+    /// The world event under way and the craters of fallen stars.
+    #[serde(default, skip_serializing_if = "crate::happenings::EventsState::is_empty")]
+    pub events: crate::happenings::EventsState,
 }
 
 /// What a player picks on the creation screen.
@@ -754,6 +757,7 @@ impl WorldSave {
             sluice: crate::sluice::Cycle::default(),
             pyre_ticks: BTreeMap::new(),
             sold_off: vec![],
+            events: Default::default(),
         }
     }
 

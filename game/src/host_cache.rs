@@ -173,6 +173,14 @@ impl HandleIndex {
             .or_default()
             .push(m.id.clone());
     }
+
+    /// Of a fixture with no leaf: doors and bars are never taken down.
+    pub(super) fn remove(&mut self, m: &Mechanism) {
+        let cell = camp_cell(m.at[0], m.at[2]);
+        if let Some(ids) = self.cells.get_mut(&cell) {
+            ids.retain(|id| *id != m.id);
+        }
+    }
 }
 
 impl Mechanisms {

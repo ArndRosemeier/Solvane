@@ -690,6 +690,8 @@ impl Flood {
 /// The land of a whole continent.
 pub struct Continent {
     circle: crate::embassies::Foundations,
+    /// Where stars have come down ([`Self::craters`]).
+    craters: solvane_base::crater::Craters,
     cloister: Option<veyn::Cloister>,
     estate: Option<thornwall::Estate>,
     pub holds: Vec<holds::Hold>,
@@ -1104,6 +1106,7 @@ impl Continent {
             cloister: None,
             estate: None,
             circle: Default::default(),
+            craters: Default::default(),
             holds: Vec::new(),
             groves: Vec::new(),
             map,
@@ -1814,7 +1817,14 @@ impl Continent {
         crate::height_memo::height(self, x, z, || match self.patch_at(x, z) {
             Some(a) => a.height(x, z),
             None => self.open_height(x, z),
-        })
+        }) + self.craters.relief(x, z)
+    }
+
+    /// The craters fallen stars have left. One can be added while the game
+    /// runs, and every height asked for from then on knows it: whoever adds
+    /// one tells the streamed world too (Engine `World::refresh_land`).
+    pub fn craters(&self) -> &solvane_base::crater::Craters {
+        &self.craters
     }
 
     /// The ground at a point as it is drawn and walked on: voxels stand a

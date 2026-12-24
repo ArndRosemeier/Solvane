@@ -2005,6 +2005,30 @@
       ]
     },
     {
+      "id": "starfall_warden",
+      "name": "Starfall warden",
+      "family": "construct",
+      "levels": [
+        3,
+        55
+      ],
+      "rank": "standard",
+      "where": [
+        "valenport_the_harbor_wards",
+        "suncoast_downs",
+        "brambleford_vale",
+        "oakhaven_the_pineward_march",
+        "the_amber_riverlands",
+        "grom_vash_the_red_crags",
+        "the_eastern_bloodsteppe",
+        "duskhollow_fen",
+        "the_ashen_marches",
+        "the_sundered_coast_shattered_shoals",
+        "cinderwick_the_brass_quays"
+      ],
+      "note": "Came down with a fallen star (data/events.json) and stands by it. Its level is the land's."
+    },
+    {
       "id": "star_ash_golem",
       "name": "Star-ash golem",
       "family": "construct",

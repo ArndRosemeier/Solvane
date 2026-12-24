@@ -15,6 +15,7 @@
 //! the rules goes to the host as an [`Intent::Cheat`](crate::intent::Intent).
 //! See `systems/CHEATS.md`.
 
+use solvane_rules::happenings::Kind;
 use crate::intent::Cheat;
 use crate::weather::WeatherOverride;
 use engine::egui::{pos2, vec2, Align2, Key, Rect};
@@ -40,6 +41,8 @@ pub enum CheatPick {
     HourLater,
     /// Force a weather, or `None` for the regions' own.
     Weather(Option<WeatherOverride>),
+    /// A world event now (`data/events.json`).
+    Event(Kind),
     /// Put the player at map x, z (on the land there).
     Teleport { x: f32, z: f32 },
     /// Chart the whole map and find every place.
@@ -454,6 +457,17 @@ impl CheatUi {
             "Weather",
             "caption",
         );
+        // What the calendar would bring some evening, now.
+        for (i, &kind) in Kind::ALL.iter().enumerate() {
+            let r = Rect::from_min_size(
+                row(right, (i / 3) as f32 * 0.7, 132.0).min + vec2((i % 3) as f32 * 139.0, 0.0),
+                vec2(132.0, 34.0),
+            );
+            let id = kind.id();
+            if ui.button(id, r, &id.replace('_', " "), ButtonKind::Normal, v.owns_world).clicked {
+                *pick = Some(CheatPick::Event(kind));
+            }
+        }
         let mut wx = match v.weather {
             None => 0,
             Some(WeatherOverride::Clear) => 1,
