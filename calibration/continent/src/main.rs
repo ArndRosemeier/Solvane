@@ -184,7 +184,8 @@ fn main() -> EngineResult<()> {
         &camp_pads,
     ));
     let c = Arc::new(unshaped.with_habitat_pockets(habitat_plan.clone()));
-    let camp_plans = Arc::new(solvane_game::camps::world_plans(&camps, &c));
+    let fronts = solvane_areas::fronts::Front::load_all(&data.join("world/veridia"), &c.map).map_err(bad)?;
+    let camp_plans = Arc::new(solvane_game::camps::world_plans(&camps, &fronts, &c));
     let habitat_stops: Vec<(String, [f32; 2], f32, f32)> = if view == "habitat_tour" {
         build_habitat_tour_stops(&habitat_plan, &camps)
     } else {
