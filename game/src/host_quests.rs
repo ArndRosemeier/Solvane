@@ -541,7 +541,11 @@ impl Host {
         }
         for (w, fixture) in studied {
             let p = self.players.get_mut(&w).expect("listed above");
-            for n in book.on_discovery(&mut p.kit.quests, &fixture) {
+            let news = book.on_discovery(&mut p.kit.quests, &fixture);
+            if !news.is_empty() && fixture == solvane_rules::quests::fixtures::DARK_COMPASS {
+                self.stir_picture();
+            }
+            for n in news {
                 self.quest_news(w, n);
             }
         }

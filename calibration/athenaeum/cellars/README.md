@@ -18,6 +18,14 @@ On foot: `cargo test -p solvane_game --lib -- down_to_the_last_dark --include-ig
 doorway of the dungeonometer on the real land:
 `cargo test -p solvane_game --lib -- every_picture_opens --include-ignored`.
 
+The last picture, whose snow has come out of it (`game/src/towns/landmarks/athenaeum/seep.rs`):
+from the walk, from close by, and twice while it blows because the needles were set.
+
+```sh
+ATHENAEUM_VIEW=seep ENGINE_VERIFY=/tmp/seep ENGINE_VERIFY_FRAMES=240 \
+ENGINE_VERIFY_SHOTS=40,80,150,240 cargo run --release -p solvane_game --example athenaeum
+```
+
 ## Concepts
 
 [ring](concept/ring.jpg) and [deep](concept/deep.jpg) were drawn from the description alone
@@ -29,3 +37,9 @@ doorway of the dungeonometer on the real land:
 - dark flagstones with thin brass lines, worn along the walk
 - things a historian leaves lying: crates of rolled maps, a ladder, lanterns, benches
 - pools of warm lamplight against a cool, dim shade
+
+[seep](concept/seep.jpg) is the last picture leaking (Muse again, from the description and the oil
+itself; prompt: the picture of the Sky-Roost in its bronze frame on the basalt wall, and what it
+shows has come out into the gallery). It teaches: one drift, deepest left of the middle and thin
+over the flagstones; ice only where the picture has ice, on the right; the gold in one spill from
+the lower left corner; warm lamplight on the snow, cold blue in the ice.

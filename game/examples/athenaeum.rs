@@ -24,7 +24,16 @@ fn main() -> EngineResult<()> {
     let mut folk = Folk::new(&root, spec, Arc::new(book)).map_err(EngineError::InvalidValue)?;
     let mut frame_no = 0;
     // ATHENAEUM_VIEW=cellars: the galleries under the hall, without Tivik.
-    let cellars = std::env::var("ATHENAEUM_VIEW").is_ok_and(|v| v == "cellars");
+    // ATHENAEUM_VIEW=seep: the last picture there, long enough for its snow to fly.
+    let view = std::env::var("ATHENAEUM_VIEW").unwrap_or_default();
+    let cellars = view == "cellars" || view == "seep";
+    let (first, hold) = match view.as_str() {
+        "seep" => (111, 40),
+        "cellars" => (100, 4),
+        _ => (0, 4),
+    };
+    let below = solvane_areas::cellars::Gallery::load(&solvane_base::repo::data(), "veridia").map_err(EngineError::InvalidValue)?;
+    let leaks = below.pictures.last().expect("pictures hang there").turn().to_degrees();
     let settings = Settings::default()
         .window(1200, 675)
         .quality(Quality::High)
@@ -55,7 +64,7 @@ fn main() -> EngineResult<()> {
                     .any(|g| g.id == "tivik" && g.entity.is_some()),
             );
         }
-        let i = frame_no / 4;
+        let i = frame_no / hold;
         let pos = |x, y, z| origin + turn.transform_vector3(Vec3::new(x, y, z));
         let polar =
             |r: f32, a: f32, y: f32| pos(r * a.to_radians().sin(), y, r * a.to_radians().cos());
@@ -65,7 +74,7 @@ fn main() -> EngineResult<()> {
         }
         // The floor `f` storeys down; angles in degrees round from the door.
         let down = |f: f32| -6.2 * f;
-        let (eye, target) = match i + if cellars { 100 } else { 0 } {
+        let (eye, target) = match i + first {
             100 => (pos(-10.6, 1.7, 4.2), pos(-7.2, 0.4, -3.)),
             101 => (polar(7.5, 212., -3.0), polar(9., 120., down(1.))),
             102 => (polar(12.6, 95., down(1.) + 1.7), polar(9.5, 10., down(1.) + 1.2)),
@@ -76,7 +85,10 @@ fn main() -> EngineResult<()> {
             107 => (polar(8., 150., down(4.) + 1.7), polar(3., 320., down(4.) + 1.2)),
             108 => (polar(5.4, 215., down(4.) + 1.6), polar(2., 40., down(1.))),
             109 => (polar(14.6, 9., down(4.) + 1.7), polar(16.6, 9.5, down(4.) + 1.9)),
-            110.. => (polar(12.4, 250., down(4.) + 1.7), polar(12., 330., down(4.) + 1.6)),
+            110 => (polar(12.4, 250., down(4.) + 1.7), polar(12., 330., down(4.) + 1.6)),
+            // The picture that leaks: from the walk, from the side, and while it blows.
+            111 | 113.. => (polar(9.6, leaks + 14., down(4.) + 1.75), polar(16.8, leaks, down(4.) + 2.1)),
+            112 => (polar(14.2, leaks + 13., down(4.) + 1.6), polar(16.4, leaks - 3., down(4.) + 0.8)),
             0 => (pos(0., 1.65, 60.), pos(0., 10., 0.)),
             1 => (pos(0.7, 1.65, 14.2), pos(0., 5., 0.)),
             2 => (polar(11.25, 19., 14.14), polar(12., 102., 14.3)),
@@ -90,7 +102,8 @@ fn main() -> EngineResult<()> {
             10 => (polar(15., 17.3, 1.7), polar(16.6, 17.3, 1.85)),
             _ => (pos(1.6, 1.6, 30.), pos(0., 7.4, 10.)),
         };
-        towns.tick_landmarks(world, 0.12, false, 0.6, None, Moment { hours: 14., seconds: 3. + frame_no as f64 * 0.1, gong: None })?;
+        let seep = (i + first >= 113).then(|| (frame_no - (113 - first) * hold) as f32 / 60.);
+        towns.tick_landmarks(world, 0.12, false, 0.6, None, Moment { hours: 14., seconds: 3. + frame_no as f64 * 0.1, gong: None, seep })?;
         world.look_at_up(eye, target, Vec3::Y);
         frame_no += 1;
         Ok(())

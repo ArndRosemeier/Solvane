@@ -12,6 +12,7 @@ mod cellars;
 mod collection;
 mod desk;
 mod facade;
+mod seep;
 mod shell;
 mod stairs;
 pub(super) use desk::Desk;

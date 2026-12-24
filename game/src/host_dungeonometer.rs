@@ -11,6 +11,10 @@ use crate::intent::Intent;
 /// of the bench under it, near enough that one steps into the picture.
 const OFF_WALL_M: f32 = 1.45;
 
+/// The last picture blows cold for a while when somebody sets the needles.
+const LAST_PICTURE: &str = "athenaeum/last_picture";
+const STIRS_S: f32 = 9.;
+
 /// One picture and where its doorway leads.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PictureGate {
@@ -68,6 +72,16 @@ impl Host {
             "Set a needle by the Dark Compass",
             "The needle has swung to every way down",
         ))
+    }
+
+    /// Somebody's needles are set: everyone sees the last picture breathe.
+    pub(in crate::host) fn stir_picture(&mut self) {
+        self.begin(LAST_PICTURE, STIRS_S);
+    }
+
+    /// Seconds since the needles stirred the last picture, while it blows.
+    pub fn picture_stirs(&self) -> Option<f32> {
+        self.since_begun(LAST_PICTURE, STIRS_S)
     }
 
     /// The picture whose doorway `door` is.
@@ -199,6 +213,32 @@ mod tests {
         let late = h.time_s() + h.rules().world.dungeonometer.open_s + 1.;
         h.portal_tick(late);
         assert!(h.doorways().is_empty());
+    }
+
+    #[test]
+    fn setting_the_needles_stirs_the_last_picture_for_everyone_and_only_with_the_quest() {
+        use crate::host::Mechanism;
+        use solvane_rules::quests::fixtures::DARK_COMPASS;
+        const BY_IT: Pos = [4., 0., 4.];
+        let rules = solvane_rules::test_rules();
+        let quests = solvane_base::repo::data().join("world/veridia/quests.json");
+        let book = solvane_rules::quests::QuestBook::load(quests, rules).unwrap();
+        let mut h = Host::new(rules, OpenGround, "Downs", vec![]);
+        h.set_quests(std::sync::Arc::new(book));
+        h.install_mechanism(Mechanism::key_source(DARK_COMPASS, BY_IT, "Set the needles", "Set")).unwrap();
+        let me = h.join("Ava", BY_IT, 0.);
+        h.quest_places_reached();
+        assert_eq!(h.picture_stirs(), None, "a look at the compass is not enough");
+        let quest = "a_needle_for_the_dark";
+        let log = &mut h.player_mut_for_test(me).kit.quests;
+        log.active.insert(quest.into(), Default::default());
+        log.active.get_mut(quest).unwrap().step = 1;
+        h.apply_intent(me, Intent::Interact(DARK_COMPASS.into()));
+        h.quest_places_reached();
+        assert_eq!(h.picture_stirs(), Some(0.));
+        h.tick += (STIRS_S * crate::host::TICK_HZ) as u64 + 1;
+        h.quest_places_reached();
+        assert_eq!(h.picture_stirs(), None, "once for each set of needles");
     }
 
     #[test]

@@ -2245,7 +2245,7 @@
           "say": "Three flights down I keep the lamps turned up. [Vane's Crossing], [Ur-Korrath], [Bel-Khaz], [Drowning Sink], [Saint Veyn], [Root-Maw], the catacombs by [Ashbury], and the barrow among [The Star-Circles]. Above is [The Middle Dark], below [The Last Dark]."
         },
         "the last dark": {
-          "say": "The bottom floor, round the brass compass. I have dusted these frames more often than I have met anyone back from them. [Under-Vaults], [Silver Sovereign], [Shattered Fang], [Sheared Spire], Mirelle's dig below the [Scholars' Cliff Camp], [Pale Conclave], [Hall of the Frost-Thane], [Sky-Roost of Vaelryx]. Above is [The Deep Dark]."
+          "say": "The bottom floor, round the brass compass. I have dusted these frames more often than I have met anyone back from them. [Under-Vaults], [Silver Sovereign], [Shattered Fang], [Sheared Spire], Mirelle's dig below the [Scholars' Cliff Camp], [Pale Conclave], [Hall of the Frost-Thane], [Sky-Roost of Vaelryx]. That one leaks. Wear boots. Above is [The Deep Dark]."
         },
         "the low roads": {
           "say": "The first six canvases follow the roads from the quays to the abbey. [Cinderwick], [Valenport], [Brambleford], [Oakhaven], [Thornwall], [Saint Veyn]. Or turn to [Fire and Ice], [Beyond the Pass]."
@@ -6497,7 +6497,7 @@
         "level": 2
       },
       "summary": "Find needles for Tivik's dungeonometer and set them by the Dark Compass.",
-      "offer": "Paint remembers the place it was mixed for, and a needle that has crossed the dark remembers the way. Put the two together and a picture becomes a door. I have built the case. Bring me the rest: ships go down off this harbour, and whatever crawls on the shore swallows their compasses. Then set the needles by the brass compass at the bottom of my stairs.",
+      "offer": "The last picture on my lowest floor is leaking. I swept up its snow this morning, and it was real snow. Paint remembers the place it was mixed for, and a needle that has crossed the dark remembers the way. Put the two together and I believe a picture becomes a door. I have built the case. Bring me the rest: ships go down off this harbour, and whatever crawls on the shore swallows their compasses. Then set the needles by the brass compass at the bottom of my stairs. And leave the gold under that picture where it lies. Somebody counts it.",
       "steps": [
         {
           "kind": "collect",
@@ -6516,8 +6516,8 @@
           "text": "In the Grand Athenaeum, northwest of the Circle of Nations, take the stairs down, to the left as you come in. Walk past the pictures to the lowest of the four floors. Set the needles by the brass compass under the pendulum."
         }
       ],
-      "back": "Climb back to Tivik at his desk in the Grand Athenaeum.",
-      "done": "Did you feel them pull? All three, each to a different wall! There. It is yours, {name}, for I am far too old to follow it. Stand before a picture in [The Dark Galleries], press the lid, and walk in. Start on the first floor down, I beg you.",
+      "back": "When the needles were set, snow blew out of the last picture. Climb back to Tivik at his desk in the Grand Athenaeum and tell him.",
+      "done": "There is snow in your hair! Then it opened, by a crack, and something on the far side breathed on you. So they are doors, all of them, and this is the key. It is yours, {name}, for I am far too old to follow it. Stand before a picture in [The Dark Galleries], press the lid, and walk in. Start on the first floor down, I beg you, and leave the snowy one for last.",
       "emblem": "eye",
       "keepsake": "dungeonometer"
     },

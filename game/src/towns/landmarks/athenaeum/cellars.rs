@@ -133,6 +133,9 @@ impl Hall<'_> {
             self.cellar_things(&mut rock, floor, &mut rng)?;
             for work in gallery.pictures.iter().filter(|w| w.floor == floor) {
                 self.hang_dungeon(work)?;
+                if work.dungeon == seep::LEAKS {
+                    self.seep(work)?;
+                }
             }
             self.floor_name(floor, &gallery.floors[floor])?;
             self.lay(rock)?;

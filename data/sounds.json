@@ -301,6 +301,7 @@
     "ambience/steam_clock": {"n": 1, "volume": 0.6, "near_m": 2.5, "range_m": 18, "looped": true, "pitch": [1.0, 1.0]},
     "ambience/steam_whistle": {"n": 2, "volume": 0.6, "near_m": 12, "range_m": 160, "pitch": [0.98, 1.02]},
     "ambience/war_gong": {"n": 2, "volume": 0.9, "near_m": 14, "range_m": 320, "pitch": [0.98, 1.02]},
+    "ambience/cold_breath": {"n": 2, "volume": 0.9, "near_m": 7, "range_m": 45, "pitch": [0.97, 1.03]},
     "ambience/geyser": {"n": 2, "volume": 0.8, "near_m": 25, "range_m": 260, "pitch": [0.97, 1.03]},
     "ambience/ore_mine": {"n": 1, "volume": 0.6, "near_m": 5, "range_m": 45, "looped": true, "pitch": [1.0, 1.0]},
     "ambience/merry_go_round": {"n": 1, "volume": 0.5, "near_m": 4, "range_m": 22, "looped": true, "pitch": [1.0, 1.0]},
@@ -822,7 +823,8 @@
     "landmarks": {
       "steam_whistle": "ambience/steam_whistle",
       "geyser": "ambience/geyser",
-      "war_gong": "ambience/war_gong"
+      "war_gong": "ambience/war_gong",
+      "cold_breath": "ambience/cold_breath"
     }
   }
 }
