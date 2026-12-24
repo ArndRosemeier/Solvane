@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.872 (2026-12-24)
+
+- **Your character stays in sight under trees:** leaves that hang between the camera and the character dissolve and come
+  back when the way is clear. Under a willow the camera used to sit inside the curtain of leaves (Engine 0.525,
+  `World::set_leaf_clearance`, called through `camera::part_the_leaves`). Shadows keep all their leaves.
+- **Shade is dark, no longer black:** bushes, trunks and hanging leaves under trees were pitch black holes. The game's
+  strong contrast left nothing of the darkest tones; it has a soft foot now, as film has. Middle and bright tones stay as
+  they were (Engine 0.526).
+- The finder of hanging things leaves shoals of fish and glow jellies out.
+
 ## 0.871 (2026-12-24)
 
 - **The Dark Galleries.** Four round floors now lie under the Grand Athenaeum in Cinderwick, down the stairs on the left as you
