@@ -2,7 +2,7 @@
 //! the camp's own metres (+Z ahead, +X across), and this puts them on the
 //! ground, turned with the camp, with their footprints and lights.
 
-use super::{CampFire, CampPlan, CampProp};
+use super::{CampFire, CampPlan, CampProp, Hue};
 use engine::prelude::*;
 use engine::settlement::camp::{CampSolid, CampSpot, CampSpotKind};
 use solvane_base::flat::{self, Frame};
@@ -16,7 +16,7 @@ pub(super) struct Layout<'a> {
     yaw: f32,
     h_at: &'a dyn Fn(f32, f32) -> f32,
     plan: CampPlan,
-    cold: bool,
+    hue: Hue,
 }
 
 /// Where a thing was put: its foot on the ground.
@@ -63,7 +63,7 @@ impl<'a> Layout<'a> {
                 props: vec![],
                 bivouac: None,
             },
-            cold: false,
+            hue: Hue::Warm,
         }
     }
 
@@ -192,9 +192,9 @@ impl<'a> Layout<'a> {
         self.plan.mud = share;
     }
 
-    /// From here on its fires burn pale and blue: a camp of the dead.
-    pub(super) fn burns_cold(&mut self) {
-        self.cold = true;
+    /// From here on its fires burn in `hue`.
+    pub(super) fn burns(&mut self, hue: Hue) {
+        self.hue = hue;
     }
 
     /// An open fire at `pos`.
@@ -221,7 +221,7 @@ impl<'a> Layout<'a> {
             smoke_scale: burn.smoke,
             intensity: burn.intensity,
             range: burn.range,
-            cold: self.cold,
+            hue: self.hue,
         });
     }
 

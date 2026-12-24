@@ -109,6 +109,17 @@ pub const HABITAT_PROP_FILES: &[(&str, &str)] = &[
     ("ledger", "marches/prop_marches_ledger.glb"),
     ("linen_rack", "marches/prop_marches_linen.glb"),
     ("field_bell", "marches/prop_marches_bell.glb"),
+    ("sun_awning", "coast/prop_coast_awning.glb"),
+    ("shield_rack", "coast/prop_coast_shield_rack.glb"),
+    ("sun_shield", "coast/prop_coast_shield_fallen.glb"),
+    ("serpent_idol", "coast/prop_coast_serpent_idol.glb"),
+    ("fang_stone", "coast/prop_coast_fang.glb"),
+    ("scale_hut", "coast/prop_coast_scale_hut.glb"),
+    ("terrace_wall", "coast/prop_coast_terrace_wall.glb"),
+    ("sun_bowl", "lights/prop_light_sun_bowl.glb"),
+    ("serpent_bowl", "lights/prop_light_serpent_bowl.glb"),
+    ("fallen_column", "pockets/prop_concord_column_drum.glb"),
+    ("column_base", "pockets/prop_concord_column_base.glb"),
 ];
 
 /// Any habitat/camp `.glb` prop missing under `game_root/assets/props`.

@@ -59,7 +59,7 @@ pub(in crate::camps) fn dawnwarden(at: [f32; 2], yaw: f32, h_at: &dyn Fn(f32, f3
 pub(in crate::camps) fn ossuary(at: [f32; 2], yaw: f32, h_at: &dyn Fn(f32, f32) -> f32) -> CampPlan {
     let mut camp = Layout::new(at, yaw, h_at);
     let mut j = jitter(0x055 ^ at[0].to_bits() ^ at[1].to_bits());
-    camp.burns_cold();
+    camp.burns(Hue::Cold);
     // Two rows of headstones for a wall, no two upright, and a coffin on
     // end wherever a stone was wanting.
     for (row, n) in [(0, 30), (1, 25)] {
