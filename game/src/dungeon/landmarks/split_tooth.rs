@@ -218,7 +218,7 @@ fn cellar(k: &mut Works, silk: &mut Mesh, hub: Vec3) -> EngineResult<()> {
         }
         let size = k.rng.range([0.26, 0.52]);
         root(&mut part, [(p + Y * (roof + 0.1), 0.02), (p + Y * (roof + hang) * 0.5, 0.011), (p + Y * hang, 0.02)], 0., super::wild::silk())?;
-        boss(&mut eggs, p + Y * (hang - size * 0.8), size, rgb(255, 226, 176))?;
+        boss(&mut eggs, p + Y * (hang - size * 0.8), size, rgb(255, 208, 134))?;
         for j in 0..3 {
             let b = TAU * j as f32 / 3. + a;
             let (u, v) = (Vec3::new(b.cos(), 0.3, b.sin()).normalize(), Vec3::new(-0.3 * b.cos(), 1., -0.3 * b.sin()).normalize());
@@ -230,7 +230,7 @@ fn cellar(k: &mut Works, silk: &mut Mesh, hub: Vec3) -> EngineResult<()> {
         }
     }
     super::finish::cloth()?.apply_triplanar(&mut eggs)?;
-    eggs.set_surface_material(super::super::glow(0.02));
+    eggs.set_surface_material(super::super::glow(0.03));
     k.show(eggs, vec![room.place()]);
     for i in 0..5 {
         let a = TAU * (i as f32 + 0.3) / 5.;
