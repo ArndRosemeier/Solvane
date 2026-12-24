@@ -2258,7 +2258,7 @@ impl Land {
                 .spacing(rule.spacing_m)
                 .density(rule.density)
                 .scale_range(rule.scale[0], rule.scale[1])
-                .on_ground(|x, z| area.height(x, z) - 0.15)
+                .on_ground(|x, z| self.drawn_height(x, z) - 0.15)
                 .only_where(|x, z| self.in_patch(x, z) && self.patch_site(rule, x, z))
                 .places()?;
             for (i, p) in places.into_iter().enumerate() {
@@ -2316,7 +2316,7 @@ impl Land {
                 .spacing(rule.spacing)
                 .density(rule.density)
                 .scale_range(rule.scale[0], rule.scale[1])
-                .on_ground(|x, z| c.height(x, z) - 0.15)
+                .on_ground(|x, z| c.drawn_height(x, z) - 0.15)
                 .only_where(|x, z| allowed(rule, x, z))
                 .places()?;
             for (i, p) in places.into_iter().enumerate() {
@@ -2414,7 +2414,7 @@ impl Land {
                 |kind, key, mut p| {
                     if tile.contains(p.position.x, p.position.z) {
                         if let Some(model) = self.models.by_kind(kind, key) {
-                            p.position.y = self.height(p.position.x, p.position.z) - 0.08;
+                            p.position.y = self.drawn_height(p.position.x, p.position.z) - 0.08;
                             self.stand(tile, model, p);
                         }
                     }
@@ -2859,7 +2859,7 @@ impl Land {
                     continue;
                 }
                 let Some(model) = self.models.by_kind("reed", key) else { return };
-                let place = Place::new(px, c.height(px, pz) - 0.06, pz)
+                let place = Place::new(px, c.drawn_height(px, pz) - 0.06, pz)
                     .with_yaw_deg(u(4) * 360.0)
                     .with_scale(0.85 + 0.6 * u(5) * bed.max(0.5));
                 tile.place(model, place);
@@ -2961,7 +2961,7 @@ impl Land {
                     _ => ("fern", 0.85 + 0.25 * dz),
                 };
                 if let Some(model) = self.models.by_kind(kind, key) {
-                    let p = Place::new(x, self.height(x, z) - 0.08, z)
+                    let p = Place::new(x, self.drawn_height(x, z) - 0.08, z)
                         .with_yaw_deg(angle.to_degrees())
                         .with_scale(scale);
                     self.stand(tile, model, p);
@@ -3038,7 +3038,7 @@ impl Land {
                 let Some(model) = self.models.by_kind(kind, key) else {
                     return;
                 };
-                let place = Place::new(p.x, self.height(p.x, p.z) - sink, p.z)
+                let place = Place::new(p.x, self.drawn_height(p.x, p.z) - sink, p.z)
                     .with_yaw_deg(noise::unit(key) * 360.0)
                     .with_stretch(Vec3::new(wide, tall, wide));
                 self.stand(tile, model, place);
@@ -3286,7 +3286,7 @@ impl Land {
                             continue;
                         };
                         let scale = 0.9 + 0.25 * noise::unit(noise::hash3(k, 1, 0xA7));
-                        let place = Place::new(q[0], c.height(q[0], q[1]) - 0.1, q[1])
+                        let place = Place::new(q[0], c.drawn_height(q[0], q[1]) - 0.1, q[1])
                             .with_yaw_deg(noise::unit(noise::hash3(k, 2, 0xA7)) * 360.0)
                             .with_scale(scale);
                         self.stand(tile, model, place);
@@ -3361,7 +3361,7 @@ impl Land {
             };
             let u = noise::unit(noise::hash3(key, 1, 0x0C));
             let k = f.orchard_scale[0] + (f.orchard_scale[1] - f.orchard_scale[0]) * u;
-            let place = Place::new(p[0], c.height(p[0], p[1]) - 0.05, p[1])
+            let place = Place::new(p[0], c.drawn_height(p[0], p[1]) - 0.05, p[1])
                 .with_yaw_deg(noise::unit(noise::hash3(key, 2, 0x0C)) * 360.0)
                 .with_scale(k);
             self.stand(tile, model, place);
@@ -3429,7 +3429,7 @@ impl Land {
                 let Some(size) = self.models.hedge_size(model) else {
                     continue;
                 };
-                let end = |p: [f32; 2]| Vec3::new(p[0], c.height(p[0], p[1]) - 0.05, p[1]);
+                let end = |p: [f32; 2]| Vec3::new(p[0], c.drawn_height(p[0], p[1]) - 0.05, p[1]);
                 let along = noise::unit(noise::hash3(b.edge, 8, 0x77));
                 let tall = hedge.height_m[0] + (hedge.height_m[1] - hedge.height_m[0]) * along;
                 let mut place = HedgeModel::place_along(end(b.from), end(b.to), size.x);
@@ -3445,7 +3445,7 @@ impl Land {
                     mid[1] + (unit(4) - 0.5) * 0.8,
                 ];
                 let k = spec.hedge_scale[0] + (spec.hedge_scale[1] - spec.hedge_scale[0]) * unit(5);
-                let place = Place::new(j[0], c.height(j[0], j[1]) - 0.1, j[1])
+                let place = Place::new(j[0], c.drawn_height(j[0], j[1]) - 0.1, j[1])
                     .with_yaw_deg(unit(6) * 360.0)
                     .with_stretch(Vec3::new(k, k * (0.8 + 0.3 * unit(7)), k));
                 tile.place(model, place);
@@ -3996,6 +3996,16 @@ impl Land {
     /// worked out once on this thread is not worked out again.
     fn remember(&self) -> Option<height_memo::Scope<'_>> {
         self.heights.as_ref().map(Remembered::scope)
+    }
+
+    /// [`Self::height`] as the voxels draw it: what is laid on the ground
+    /// stands on this ([`Continent::drawn_height`]).
+    fn drawn_height(&self, x: f32, z: f32) -> f32 {
+        let _kept = self.remember();
+        match &self.continent {
+            Some(c) => c.drawn_height(x, z),
+            None => self.area.drawn_height(x, z),
+        }
     }
 }
 
@@ -5889,7 +5899,7 @@ mod tests {
         let p = area.biome.ground.paint.as_ref().unwrap();
         let pal = Palette::from_paint(p, &recipes).unwrap();
 
-        // A red-earth building pad must never inherit the Bloodsteppe's
+        // An earth building pad must never inherit the Bloodsteppe's
         // broken stone. Its wild floor must keep that same rule.
         let rules = compile_gpu_scatter(&pal, &recipes, &area).unwrap();
         let mut pads = 0;
@@ -5902,7 +5912,7 @@ mod tests {
                     && r.layer_mask & (1 << slots[recipes::FLOOR]) != 0));
             }
             let pad = slots[recipes::TOWN_EARTH];
-            if pal.sets[pad].set == "red_earth" {
+            if matches!(pal.sets[pad].set.as_str(), "red_earth" | "earth_lane") {
                 assert!(
                     rules.iter().all(|r| r.layer_mask & (1 << pad) == 0),
                     "{}",
@@ -5912,6 +5922,19 @@ mod tests {
             }
         }
         assert!(pads >= 6);
+
+        // Nothing of a wood lies on a beach: the burnt coast was painted with
+        // the ash woods' floor, twigs and mushrooms down into the waves.
+        use ScatterKind::{Fern, Leaf, Mushroom, Tussock, Twig};
+        for (region, slots) in map.regions.iter().zip(&pal.roles) {
+            let Some(beach) = slots.map(|s| s[recipes::BEACH]) else {
+                continue;
+            };
+            let litter = rules.iter().find(|r| {
+                matches!(r.kind, Twig | Leaf | Mushroom | Fern | Tussock) && r.matches_layer(beach)
+            });
+            assert!(litter.is_none(), "{}: {:?} on its beach", region.biome, litter.map(|r| r.kind));
+        }
 
         // The fen's sedge keeps to the fen: Oakhaven's green is painted with
         // the same moss, and stood full of it.
