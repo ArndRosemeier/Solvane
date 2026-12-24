@@ -5,6 +5,7 @@ use super::{DressingBatch, DungeonLooks, DungeonProps, Warren};
 use engine::prelude::*;
 use engine::stream::WorldGenerator as _;
 use solvane_areas::dungeon::PieceKind;
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// The middle and half size of a room where things are meant to float.
@@ -46,11 +47,15 @@ fn each_dungeon(
         let mut all: Vec<(String, &PreparedMesh, Place)> = vec![];
         for (name, places) in &cave.stands {
             for mesh in &props.meshes[name] {
-                all.extend(places.iter().map(|at| (name.clone(), mesh, *at)));
+                all.extend(places.iter().map(|at| (called(name, w, at.position), mesh, *at)));
             }
         }
         for (k, (mesh, places)) in cave.glows.iter().enumerate() {
             all.extend(places.iter().map(|at| (format!("built {k}"), mesh, *at)));
+        }
+        for (k, wheel) in cave.rotors.iter().enumerate() {
+            let (mesh, at) = wheel.part();
+            all.push((format!("wheel {k}"), mesh, at));
         }
         for (k, (mesh, at)) in cave.surfaces.iter().enumerate() {
             all.push((format!("surface {k}"), mesh, *at));
@@ -87,6 +92,14 @@ fn each_dungeon(
         check(cave.id.as_str(), middle, pieces, Arc::new(rock), &aloft)?;
     }
     Ok(())
+}
+
+/// What a thing set at `p` goes by: a boat or a lily pad, on the water with no
+/// floor near, is `afloat`.
+fn called(name: &str, w: &Warren, p: Vec3) -> String {
+    let deep = w.drawn_open([p.x, p.y - 0.3, p.z]) > 0.;
+    let floats = w.water_level(p.x, p.z).is_some_and(|l| deep && (-0.05..0.5).contains(&(l - p.y)));
+    if floats { format!("afloat {name}") } else { name.to_owned() }
 }
 
 /// Under the land the voxels' own surface counts, over it the land's.
@@ -241,7 +254,9 @@ fn nothing_of_a_dungeon_hangs_in_the_air() -> EngineResult<()> {
     let mut hanging = 0;
     each_dungeon(|id, middle, pieces, rock, aloft| {
         let mut check = engine::floating::FloatCheck::new(move |p| rock(p));
-        for (name, mesh, at) in pieces {
+        // (Turning parts are fish too, and mill wheels have their own axles.)
+        let free = |name: &str| name.starts_with("afloat ") || name.starts_with("wheel ");
+        for (name, mesh, at) in pieces.into_iter().filter(|(name, ..)| !free(name)) {
             check.add_built(name, wood_of(mesh), at);
         }
         let found = check.run();
@@ -260,6 +275,47 @@ fn nothing_of_a_dungeon_hangs_in_the_air() -> EngineResult<()> {
         Ok(())
     })?;
     assert_eq!(hanging, 0, "things that hang in the air (printed above)");
+    Ok(())
+}
+
+/// How far the ground lies below the corners of a thing's foot: a wide lamp set
+/// by the height under its middle alone hangs on the downhill side.
+#[test]
+#[ignore = "slow: dresses every dungeon of Veridia"]
+fn what_stands_in_a_dungeon_stands_on_all_of_its_foot() -> EngineResult<()> {
+    let mut hanging = 0;
+    each_dungeon(|id, middle, pieces, rock, _| {
+        // The points of every whole thing: a prop may be made of several meshes.
+        let mut things: BTreeMap<(String, [u32; 3]), Vec<Vec3>> = BTreeMap::new();
+        for (name, mesh, at) in pieces {
+            // What the game builds on the spot, and what is laid askew.
+            if name == "ring" || name.contains(' ') || at.y_axis.normalize().y < 0.999 {
+                continue;
+            }
+            let spot = at.w_axis.truncate().to_array().map(f32::to_bits);
+            things.entry((name, spot)).or_default().extend(mesh.positions.iter().map(|p| at.transform_point3(*p)));
+        }
+        for ((name, spot), all) in things {
+            let foot = all.iter().map(|p| p.y).fold(f32::MAX, f32::min);
+            let gaps: Vec<f32> = (all.iter().filter(|p| p.y < foot + 0.03))
+                .filter_map(|p| {
+                    let mut down = (0..30).map(|k| k as f32 * 0.02);
+                    down.find(|d| rock(*p - Vec3::Y * *d))
+                })
+                .collect();
+            // (Nothing under it for 60 cm: it floats or stands on something else.)
+            let Some(most) = gaps.iter().copied().reduce(f32::max) else { continue };
+            let least = gaps.iter().copied().fold(f32::MAX, f32::min);
+            // (A dip narrower than the measuring points may stay under it.)
+            if most > 0.15 {
+                hanging += 1;
+                let at = Vec3::from_array(spot.map(f32::from_bits)) + middle;
+                println!("{id}: {name} at {at:.1}: {least:.2} to {most:.2} m under its foot");
+            }
+        }
+        Ok(())
+    })?;
+    assert_eq!(hanging, 0, "things with air under their foot (printed above)");
     Ok(())
 }
 

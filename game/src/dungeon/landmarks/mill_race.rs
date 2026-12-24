@@ -116,12 +116,12 @@ fn wheel(k: &mut Works) -> EngineResult<()> {
             let shade = 0.78 + 0.3 * k.rng.f32();
             let (p, q) = (round(a, WHEEL_M - 0.36), round(b, WHEEL_M - 0.36));
             let mid = (p + q) * 0.5;
-            let half = Vec3::new(0.09, 0.36, p.distance(q) * 0.5 - 0.012);
+            let half = Vec3::new(0.09 + 0.007 * (i % 2) as f32, 0.36, p.distance(q) * 0.5 - 0.012);
             add_turned_box(&mut m, x + mid, [X, mid.normalize(), X.cross(mid.normalize())], half, dimmed(wet(), shade))?;
         }
         for i in 0..4 {
             let a = TAU * (i as f32 + 0.25) / 8.;
-            let off = x - X * side * (0.13 + 0.04 * (i % 2) as f32);
+            let off = x - X * side * (0.13 + 0.04 * (i % 2) as f32 + 0.007 * (i / 2) as f32);
             beam(&mut m, off + round(a, WHEEL_M - 0.2), off - round(a, WHEEL_M - 0.2), 0.24, dimmed(oak(), 0.7 + 0.08 * i as f32))?;
         }
     }
@@ -163,7 +163,8 @@ fn ring_gear(m: &mut Mesh, c: Vec3, r: f32) -> EngineResult<()> {
     for i in 0..n {
         let a = TAU * (i as f32 + 0.5) / n as f32;
         let out = round(a, 1.);
-        let half = Vec3::new(0.13, 0.2, r * PI / n as f32 + 0.01);
+        // (Neighbours overlap at their ends: every other one is a little thicker.)
+        let half = Vec3::new(0.13 + 0.007 * (i % 2) as f32, 0.2, r * PI / n as f32 + 0.01);
         add_turned_box(m, c + out * (r - 0.2), [X, out, X.cross(out)], half, dimmed(oak(), 0.7 + 0.1 * (i % 3) as f32))?;
     }
     for i in 0..4 {
@@ -205,7 +206,7 @@ fn gears(k: &mut Works) -> EngineResult<()> {
         let a = TAU * i as f32 / 18.;
         let out = Vec3::new(a.cos(), 0., a.sin());
         let tooth = Y * crown + out * 1.75;
-        add_turned_box(&mut m, Y * crown + out * 1.55, [out.cross(Y), Y, -out], Vec3::new(0.29, 0.12, 0.15), dimmed(oak(), 0.72 + 0.1 * (i % 3) as f32))?;
+        add_turned_box(&mut m, Y * crown + out * 1.55, [out.cross(Y), Y, -out], Vec3::new(0.29, 0.12 + 0.007 * (i % 2) as f32, 0.15), dimmed(oak(), 0.72 + 0.1 * (i % 3) as f32))?;
         beam(&mut m, tooth - out * 0.1, tooth + out * 0.18, 0.12, rgb(168, 146, 112))?;
     }
     for i in 0..3 {

@@ -51,7 +51,7 @@
    "bones": {"file": "pockets/prop_bone_pile.glb", "scale": 1.3},
    "skull": {"file": "litter/sculpt_loose_beast_skull.glb", "scale": 1.4},
    "cage": {"file": "gnoll/cage.glb", "scale": 1.0, "solid": [0.8, 1.0, 0.8]},
-   "fernbed": {"file": "camps/prop_lily_pads.glb", "scale": 1.0}
+   "lily_pads": {"file": "camps/prop_lily_pads.glb", "scale": 1.0}
   },
   "torch": "torch",
   "brazier": "brazier",
@@ -90,9 +90,9 @@
    {"prop": "banner", "in": "pride_den", "at": [-0.35, 0.62], "yaw_deg": 150},
    {"prop": "banner", "in": "pride_den", "at": [0.38, 0.6], "yaw_deg": -150},
    {"prop": "cage", "in": "pride_den", "at": [0.6, 0.05], "yaw_deg": -90},
-   {"prop": "fernbed", "in": "blue_spring", "at": [0.72, 0.35], "yaw_deg": 0},
-   {"prop": "fernbed", "in": "blue_spring", "at": [-0.74, 0.3], "yaw_deg": 90},
-   {"prop": "fernbed", "in": "blue_spring", "at": [0.4, 0.82], "yaw_deg": 40},
+   {"prop": "lily_pads", "in": "spring_deep", "at": [0.5, 0.1], "yaw_deg": 0, "draught_m": 0.06},
+   {"prop": "lily_pads", "in": "spring_deep", "at": [-0.45, 0.4], "yaw_deg": 90, "draught_m": 0.06},
+   {"prop": "lily_pads", "in": "spring_deep", "at": [0.1, -0.5], "yaw_deg": 40, "draught_m": 0.06},
    {"prop": "bones", "in": "blue_spring", "at": [-0.62, -0.42], "yaw_deg": 30},
    {"prop": "trough", "in": "blue_spring", "at": [0.62, -0.4], "yaw_deg": 60}
   ],

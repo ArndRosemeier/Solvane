@@ -24,6 +24,9 @@
 //!
 //! - `SOLVANE_LOOK_CLOSE`: findings of each kind shot from near by at a
 //!   place (default 3; `...-hangs-1.png`, `...-flickers-1.png`, `...-behind-1.png`).
+//! - `SOLVANE_LOOK_SHADING`: each picture once more (`...-shaded.png`) with
+//!   Engine's debug shading, the sum of its flags. 64 paints what got an
+//!   invalid colour (black in the game) green; `tools/look_sweep.py` counts it.
 //!
 //! It is a tool for a sweep now and then: a place takes seconds to minutes.
 
@@ -52,6 +55,8 @@ const ROOM_M: f32 = 45.0;
 /// gets for its light.
 const SETTLE_FRAMES: u32 = 12;
 const SHOT_FRAMES: u32 = 5;
+/// The same with debug shading, right after it: what was on the screen has faded.
+const SHADED_FRAMES: u32 = SHOT_FRAMES + 10;
 /// The picture's size while a place comes in.
 const WAITING_SCALE: f32 = 0.5;
 /// Give a place up after this many frames.
@@ -160,6 +165,8 @@ pub struct LookSweep {
     close: usize,
     shown: Vec<Vec3>,
     lamp: Option<LampId>,
+    /// Each picture once more with this debug shading.
+    shading: u32,
 }
 
 /// What the frame knows of the place that a sweep needs to go on.
@@ -221,6 +228,7 @@ impl LookSweep {
             close: number("SOLVANE_LOOK_CLOSE", 3)? as usize,
             shown: vec![],
             lamp: None,
+            shading: number("SOLVANE_LOOK_SHADING", 0)?,
         }))
     }
 
@@ -313,6 +321,14 @@ impl LookSweep {
         Ok(())
     }
 
+    fn picture(&self, world: &mut World, name: &str) {
+        world.take_screenshot(
+            Screenshot::new(self.out.join(name))
+                .without_ui()
+                .in_background(),
+        );
+    }
+
     fn bad(&self, e: impl std::fmt::Display) -> EngineError {
         EngineError::InvalidValue(format!("{}: {e}", self.out.display()))
     }
@@ -368,23 +384,30 @@ impl LookSweep {
                     self.step = Step::Shoot(0, 0);
                 }
             }
-            Step::Shoot(k, _) if k >= self.shots => self.step = Step::Close(0, 0),
+            Step::Shoot(k, _) if k >= self.shots => {
+                world.set_debug_shading(0);
+                self.step = Step::Close(0, 0);
+            }
             Step::Shoot(k, lit) => {
                 look(
                     world,
                     eye,
                     stop.yaw_deg + 360.0 * k as f32 / self.shots as f32,
                 );
-                self.step = Step::Shoot(k, lit + 1);
-                if lit + 1 >= SHOT_FRAMES {
-                    let name = format!("{}-{k}.png", file_name(&stop.id));
-                    world.take_screenshot(
-                        Screenshot::new(self.out.join(name))
-                            .without_ui()
-                            .in_background(),
-                    );
-                    self.step = Step::Shoot(k + 1, 0);
+                let name = file_name(&stop.id);
+                let frames = lit + 1;
+                world.set_debug_shading(if frames > SHOT_FRAMES { self.shading } else { 0 });
+                if frames == SHOT_FRAMES {
+                    self.picture(world, &format!("{name}-{k}.png"));
                 }
+                self.step = if frames < SHOT_FRAMES || (self.shading != 0 && frames < SHADED_FRAMES) {
+                    Step::Shoot(k, frames)
+                } else {
+                    if self.shading != 0 {
+                        self.picture(world, &format!("{name}-{k}-shaded.png"));
+                    }
+                    Step::Shoot(k + 1, 0)
+                };
             }
             Step::Close(k, _) if k >= self.findings.len() => {
                 self.step = Step::Go;
@@ -405,12 +428,7 @@ impl LookSweep {
                 }
                 self.step = Step::Close(k, lit + 1);
                 if lit + 1 == SHOT_FRAMES {
-                    let name = format!("{}-{}.png", file_name(&stop.id), f.name);
-                    world.take_screenshot(
-                        Screenshot::new(self.out.join(name))
-                            .without_ui()
-                            .in_background(),
-                    );
+                    self.picture(world, &format!("{}-{}.png", file_name(&stop.id), f.name));
                 }
                 if lit > SHOT_FRAMES {
                     if let Some(lamp) = self.lamp.take() {
