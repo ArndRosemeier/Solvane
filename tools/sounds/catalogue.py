@@ -388,6 +388,10 @@ S("ambience/mugs", "two pewter mugs knocked together in a toast, a single dull c
 S("ambience/saw", "a hand saw cutting through a plank, three strokes", 2, cap=2.4, level=-24)
 S("ambience/broom", "a broom sweeping a stone floor, two strokes", 2, cap=2.0, level=-27)
 
+# ------------------------------------------------------------------ world events
+S("event/star_falls", "a falling star tearing slowly across the night sky far away, a soft rising airy whistle with a faint glassy shimmer, fading away", 2, cap=6.0, level=-24, end=TONE, tail_db=-52.0)
+S("event/star_lands", "a very distant heavy impact far across open country, one deep soft thud and a long low rolling rumble dying away", 2, cap=6.0, level=-22, tail_db=-52.0)
+
 # ------------------------------------------------------------------ portals
 S("portal/open_ley", "a magical gateway tearing open in the air, a rising crystalline shimmer, a deep resonant hum swelling and a soft whoosh of air", 2, cap=3.5, level=-20, end=TONE)
 S("portal/open_grove", "a druid's living portal opening, wooden roots creaking and growing, leaves rustling, then gentle silvery chimes and a deep calm hum", 2, cap=4.0, level=-20, end=TONE)

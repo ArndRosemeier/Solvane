@@ -2718,6 +2718,38 @@
    "take": "combat/swing_staff.t3",
    "mode": "one"
   },
+  "event/star_falls_1.ogg": {
+   "seconds": 6.0,
+   "peak_db": -13.4,
+   "rms_db": -30.4,
+   "prompt": "The sound of a falling star tearing slowly across the night sky far away, a soft rising airy whistle with a faint glassy shimmer, fading away, no voices, no melody, no music",
+   "take": "event/star_falls.t1",
+   "mode": "one"
+  },
+  "event/star_falls_2.ogg": {
+   "seconds": 6.0,
+   "peak_db": -11.6,
+   "rms_db": -30.1,
+   "prompt": "The sound of a falling star tearing slowly across the night sky far away, a soft rising airy whistle with a faint glassy shimmer, fading away, no voices, no melody, no music",
+   "take": "event/star_falls.t2",
+   "mode": "one"
+  },
+  "event/star_lands_1.ogg": {
+   "seconds": 6.0,
+   "peak_db": -13.9,
+   "rms_db": -31.9,
+   "prompt": "The sound of a very distant heavy impact far across open country, one deep soft thud and a long low rolling rumble dying away, no voices, no music",
+   "take": "event/star_lands.t1",
+   "mode": "one"
+  },
+  "event/star_lands_2.ogg": {
+   "seconds": 6.0,
+   "peak_db": -16.2,
+   "rms_db": -31.5,
+   "prompt": "The sound of a very distant heavy impact far across open country, one deep soft thud and a long low rolling rumble dying away, no voices, no music",
+   "take": "event/star_lands.t2",
+   "mode": "one"
+  },
   "portal/channel_1.ogg": {
    "seconds": 9.3,
    "peak_db": -12.8,

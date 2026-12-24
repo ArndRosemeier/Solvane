@@ -87,7 +87,7 @@ fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<ServerLoop> {
         looks, rules, floor,
     ).with_encounters(&mut host, camps, &encounters);
     let homes = homes(rules, &continent, &map_towns, &encounters, &opening_starts(&continent.map.id)?)?;
-    let (keep, clock_s) = keep(rules, args, &mut host, &area)?;
+    let (keep, clock_s) = keep(rules, args, &mut host, &area, &continent)?;
     let server = open(rules, args, &mut host)?;
     let ground = {
         let towns = map_towns.clone();
@@ -141,12 +141,13 @@ pub(super) fn arrival(c: &CharacterSave, map_id: &str, towns: &solvane_game::tow
 }
 
 /// The server's own world save, loaded into the host; and the world clock.
-fn keep(rules: &'static Rules, args: &ServerArgs, host: &mut Host, area: &Arc<solvane_areas::Area>) -> EngineResult<(Keep, f64)> {
+fn keep(rules: &'static Rules, args: &ServerArgs, host: &mut Host, area: &Arc<solvane_areas::Area>, continent: &solvane_areas::continent::Continent) -> EngineResult<(Keep, f64)> {
     let dir = args.saves.clone().unwrap_or_else(|| default_save_root().join("server"));
     let saves = SaveDir::new(dir.clone(), rules);
     let base = match saves.load_world(SERVER_WORLD, version()).map_err(bad)? {
         Some(w) => {
             let laid = host.restore_world(&w);
+            solvane_game::events::lay_craters(continent, host)?;
             println!("The world goes on from {} ({laid} mobs still dead).", dir.display());
             w
         }

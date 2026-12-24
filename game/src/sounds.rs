@@ -399,8 +399,33 @@ pub struct Ambience {
     pub emitters: BTreeMap<String, EmitterDef>,
 }
 
-/// `data/sounds.json`.
+/// World events, set by moment.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct EventSounds {
+    pub star_falls: String,
+    pub star_lands: String,
+}
+
+impl EventSounds {
+    fn sets(&self) -> Vec<(&'static str, &String)> {
+        vec![("events.star_falls", &self.star_falls), ("events.star_lands", &self.star_lands)]
+    }
+}
+
+impl PortalSounds {
+    /// Each single set with its place in the file (the hums are named apart).
+    fn sets(&self) -> Vec<(&'static str, &String)> {
+        vec![
+            ("portals.channel", &self.channel),
+            ("portals.fizzle", &self.fizzle),
+            ("portals.step", &self.step),
+        ]
+    }
+}
+
+/// `data/sounds.json`.
+#[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SoundBook {
     #[serde(default)]
@@ -431,8 +456,17 @@ pub struct SoundBook {
     /// The HUD's sounds, by name ([`UI_SOUNDS`]).
     pub ui: BTreeMap<String, String>,
     pub portals: PortalSounds,
+    /// World events, by the moment ([`crate::events`]).
+    pub events: EventSounds,
     pub animals: AnimalSounds,
     pub ambience: Ambience,
+}
+
+/// What a world event sounds like, and when.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EventMoment {
+    StarFalls,
+    StarLands,
 }
 
 /// Every HUD sound the game asks for by name.
@@ -795,9 +829,9 @@ impl SoundBook {
                 out.push(format!("ui.{k}: the game never asks for it"));
             }
         }
-        w!("portals.channel", &self.portals.channel);
-        w!("portals.fizzle", &self.portals.fizzle);
-        w!("portals.step", &self.portals.step);
+        for (place, set) in self.events.sets().into_iter().chain(self.portals.sets()) {
+            w!(place, set);
+        }
         for look in ["ley", "grove"] {
             match self.portals.hum.get(look) {
                 Some(s) => w!(format!("portals.hum.{look}"), s),
@@ -2013,6 +2047,18 @@ impl Sounds {
             self.stats.ui += 1;
         }
         Ok(())
+    }
+
+    /// A moment of a world event, heard from the side it happens on however
+    /// far away it is: the ear is at `ear`, the thing at `at`.
+    pub fn event(&mut self, world: &mut World, moment: EventMoment, ear: Vec3, at: Vec3) -> EngineResult<()> {
+        let set = match moment {
+            EventMoment::StarFalls => &self.book.events.star_falls,
+            EventMoment::StarLands => &self.book.events.star_lands,
+        }
+        .clone();
+        let from = ear + (at - ear).normalize_or(Vec3::Y) * 12.0;
+        self.play_on(world, &set, Some(from), 1.0, 1.0, true).map(|_| ())
     }
 
     /// Someone stepped through a doorway at `at`.
