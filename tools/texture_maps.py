@@ -72,6 +72,24 @@ def seamless(a, band):
     return a * m[..., None] + rolled * (1 - m[..., None]) if a.ndim == 3 else a * m + rolled * (1 - m)
 
 
+def meet(a, band):
+    """Make a photo tile whose lines meet across its edges already (courses, planks,
+    straps): only the tone is evened out, over `band` of the picture at each edge.
+    `seamless` lays a shifted copy over the edges and cuts such lines apart."""
+    for _ in range(2):
+        w = a.shape[1]
+        step = a[:, :3].mean(1) - a[:, -3:].mean(1)
+        # The step's fine part belongs to what crosses the edge, not to the light.
+        step = blur(step[:, None], 4.0)[:, 0]
+        t = np.linspace(1, 0, max(int(w * band), 4))
+        ease = t * t * (3 - 2 * t) * 0.5
+        ramp = np.zeros(w)
+        ramp[: len(t)] = -ease
+        ramp[-len(t):] = ease[::-1]
+        a = (a + step[:, None] * ramp[None, :, None]).swapaxes(0, 1)
+    return a
+
+
 def overlapped(a, band):
     """Make the image tile and keep its own layout: the last rows are laid over
     the first ones (then the columns) and cut along the path where they differ
@@ -112,6 +130,12 @@ def main():
     ap.add_argument("--bump", type=float, default=6, help="normal strength")
     ap.add_argument("--band", type=float, default=0.1, help="share of the edge blended to tile (0: the photo tiles already)")
     ap.add_argument(
+        "--meet",
+        action="store_true",
+        help="the photo's lines meet across its edges (look at it moved by half first): only even out "
+        "the tone there. For masonry, planks and anything with long lines",
+    )
+    ap.add_argument(
         "--overlap",
         action="store_true",
         help="tile by laying the edges over each other, for walls with beds or courses that must stay level (use --band 0.16)",
@@ -131,7 +155,9 @@ def main():
         img = Image.fromarray(np.clip(whole, 0, 255).astype(np.uint8))
     img = img.resize((args.size, args.size), Image.LANCZOS)
     rgb = np.asarray(img, dtype=np.float64) / 255.0
-    if args.band > 0 and not args.overlap:
+    if args.meet:
+        rgb = np.clip(meet(rgb, args.band), 0, 1)
+    elif args.band > 0 and not args.overlap:
         rgb = np.clip(seamless(rgb, args.band), 0, 1)
 
     lin = rgb ** 2.2
