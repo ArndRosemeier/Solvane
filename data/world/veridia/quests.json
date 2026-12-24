@@ -4587,7 +4587,7 @@
           "say": "Our own blood, that is the shame of it. They say the first drake did not die, that she is asleep under the sea and will wake when she smells enough of it. Their [priestess] says it best. She has a lovely voice."
         },
         "work": {
-          "say": "Ten of their spears off my wall. Go in with my line and stay on the uphill side of it. Everything here rolls downhill, and so will you.",
+          "say": "Ten of their spears off my wall. Go in with my line and stay on the uphill side of it. Everything here rolls downhill, and so will you. When it gets too easy for you there is the [colonnade].",
           "offer": "the_uphill_side",
           "after": "Ten! I have put your name on a shield. A small one. We only had a small one left."
         },
@@ -4628,7 +4628,7 @@
           "say": "The Mother Drake broke a fang on the moon, and where it fell the coast sheared off. That is why there are cliffs. The shield people say it was a spire. People will believe anything. Their [captain] has a very short neck."
         },
         "work": {
-          "say": "Ten of the bronze ones. They cook inside it by noon, so be there at noon. My spears will walk with you. If one of them hisses, that is only good morning.",
+          "say": "Ten of the bronze ones. They cook inside it by noon, so be there at noon. My spears will walk with you. If one of them hisses, that is only good morning. The stronger ones go on to the [colonnade].",
           "offer": "cooked_by_noon",
           "after": "Ten little ovens, all cold. She turned over in her sleep. I felt it, or it was the tide."
         },
@@ -4669,7 +4669,7 @@
           "say": "A road ran here with a column every ten paces, down to the sea and the spire. In one night they all fell the same way, like grass. Good cover. For them, mostly. Their [mother] has made a nest at the end of it."
         },
         "help": {
-          "say": "Ten. Look behind every stone before you step over it. Then look on top of it. I lost a sergeant to “on top of it”.",
+          "say": "Ten. Look behind every stone before you step over it. Then look on top of it. I lost a sergeant to “on top of it”. If you are still whole at 46, there is the [Shedding Ground].",
           "offer": "behind_every_stone",
           "after": "We walked to the ninth column and back. Nobody died. I did not know what to say to them, so I said “good”."
         },
@@ -4710,7 +4710,7 @@
           "say": "I cut suns for them, thousands of suns, on every wall. One day I cut a snake, only to rest my eyes. They took my chisels. The Fang gave me new ones. Theology is simpler than people think. Their [marshal] was my neighbour."
         },
         "useful": {
-          "say": "Ten shield-bearers, please. They march between the columns in step, one hears them for a mile. Wait on top of a stone. They never look on top of a stone.",
+          "say": "Ten shield-bearers, please. They march between the columns in step, one hears them for a mile. Wait on top of a stone. They never look on top of a stone. When you have outgrown me there is the [Shedding Ground].",
           "offer": "on_top_of_a_stone",
           "after": "Ten shields. I am carving something on the backs, where they never put anything. A little snake each."
         },
