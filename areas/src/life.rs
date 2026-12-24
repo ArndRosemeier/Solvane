@@ -973,6 +973,9 @@ pub mod rules {
     pub const TOWN_M: f32 = 120.0;
     /// From the edge of any other place of the map (dungeons, landmarks).
     pub const PLACE_M: f32 = 60.0;
+    /// From a camp of a war front: its field reaches half the way to the
+    /// other camp, 105 m from this one.
+    pub const WAR_CAMP_M: f32 = 95.0;
     /// Beyond the pads of the Circle of Nations, its embassies and the
     /// Athenaeum (Arnd, 2026-12-20: keep mobs away from them): no camp
     /// stands and no walk passes nearer.
@@ -1988,6 +1991,8 @@ fn clear_of_places(
         let edge = pl.footprint_m.unwrap_or(0.0);
         let keep = if pl.kind == "settlement" {
             TOWN_M
+        } else if pl.outpost.is_some_and(|o| o.at_war()) {
+            WAR_CAMP_M
         } else {
             PLACE_M
         };

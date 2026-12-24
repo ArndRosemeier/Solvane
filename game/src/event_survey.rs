@@ -44,6 +44,7 @@ fn events_find_their_places_among_the_real_camps() {
         }
         spots += 1;
         host.put_player(who, [x, continent.height(x, z), z], 0.0);
+        let mut here = vec![];
         for (kind, found) in kinds.into_iter().zip(&mut found) {
             stream.call_event(kind);
             let since = Instant::now();
@@ -54,6 +55,7 @@ fn events_find_their_places_among_the_real_camps() {
                 }
                 if host.events().now.as_ref().is_some_and(|now| now.kind == kind) {
                     *found += 1;
+                    here.push(kind.id());
                     break;
                 }
                 assert!(since.elapsed() < Duration::from_secs(60), "{} is looked for too long", kind.id());
@@ -61,6 +63,8 @@ fn events_find_their_places_among_the_real_camps() {
             }
             slowest = slowest.max(since.elapsed());
         }
+        // A start for a run of the game that looks at them (`SOLVANE_AT`).
+        println!("{x:.0},{z:.0} in {region}: {here:?}");
     }
     let share = kinds.map(Kind::id).into_iter().zip(found).collect::<Vec<_>>();
     println!("of {SPOTS} places: {share:?}, the slowest look took {slowest:.1?}");

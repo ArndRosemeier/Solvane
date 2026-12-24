@@ -273,7 +273,8 @@ pub struct Witness {
 #[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum StepKind {
-    /// Kill `count` of the `targets`.
+    /// Kill `count` of the `targets`, with `place` only those of the war
+    /// camp there (fronts.json).
     Kill,
     /// Bring `count` of `item`. It drops from slain `targets` while the step is
     /// open (each kill one with `chance`), or, with `trophy`, is ordinary loot.
@@ -310,7 +311,8 @@ pub struct Step {
     /// quest thing that exists only for this step.
     #[serde(default)]
     pub trophy: Option<String>,
-    /// An explore step's place (a place id of the continent's map).
+    /// An explore step's place, or a hunt's war camp (a place id of the
+    /// continent's map).
     #[serde(default)]
     pub place: Option<String>,
     /// Stable key-source identifier in the shared world.
@@ -1411,6 +1413,11 @@ impl QuestBook {
     /// The character killed (or helped kill) a `creature`: kill steps count.
     /// (Collect steps count what the bags hold: [`QuestBook::on_items`].)
     pub fn on_kill(&self, log: &mut QuestLog, creature: &str) -> Vec<News> {
+        self.on_kill_of(log, creature, None)
+    }
+
+    /// The same for one of the war camp `camp`.
+    pub fn on_kill_of(&self, log: &mut QuestLog, creature: &str, camp: Option<&str>) -> Vec<News> {
         let ids: Vec<String> = log.active.keys().cloned().collect();
         let mut news = vec![];
         for id in ids {
@@ -1419,7 +1426,8 @@ impl QuestBook {
             let Some(s) = q.steps.get(a.step) else {
                 continue;
             };
-            if s.kind == StepKind::Kill && s.targets.iter().any(|t| t == creature) {
+            let here = s.place.is_none() || s.place.as_deref() == camp;
+            if s.kind == StepKind::Kill && here && s.targets.iter().any(|t| t == creature) {
                 news.extend(self.count(log, &id, s));
             }
         }

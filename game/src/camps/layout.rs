@@ -56,6 +56,7 @@ impl<'a> Layout<'a> {
                 spots: vec![],
                 trodden: vec![],
                 mud: 0.0,
+                bog: false,
                 fires: vec![],
                 solids: vec![],
                 props: vec![],
@@ -177,6 +178,11 @@ impl<'a> Layout<'a> {
         self.plan
             .trodden
             .push([foot.x as f64, foot.z as f64, radius]);
+    }
+
+    /// The camp stands in a bog: reeds grow in beds round it.
+    pub(super) fn in_bog(&mut self) {
+        self.plan.bog = true;
     }
 
     /// How much of the worn ground is mud, not dry earth (0 to 1).

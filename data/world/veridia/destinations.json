@@ -186,6 +186,14 @@
     { "id": "great_mill", "name": "Brambleford, the Great Mill", "group": "land", "where": { "at": [858, -1459], "yaw_deg": 325 } },
     { "id": "broken_aqueduct", "name": "Broken Aqueduct", "group": "land", "where": { "place": "broken_aqueduct", "back_m": 60 } },
     { "id": "beacon_hill", "name": "Beacon Hill", "group": "land", "where": { "place": "beacon_hill", "back_m": 50 } },
-    { "id": "three_arches_toll_bridge", "name": "Three-Arches Toll Bridge", "group": "land", "where": { "place": "three_arches_toll_bridge", "back_m": 70, "yaw_deg": 90 } }
+    { "id": "three_arches_toll_bridge", "name": "Three-Arches Toll Bridge", "group": "land", "where": { "place": "three_arches_toll_bridge", "back_m": 70, "yaw_deg": 90 } },
+    { "id": "front_hurdle_field", "name": "War front, Hurdle Field (2 to 4)", "group": "land", "where": { "place": "hurdle_muster", "back_m": 46 } },
+    { "id": "front_thorn_hedge", "name": "War front, Thorn Hedge (5 to 7)", "group": "land", "where": { "place": "thornside_muster", "back_m": 46 } },
+    { "id": "front_broken_wheel", "name": "War front, Broken Wheel (8 to 10)", "group": "land", "where": { "place": "broken_wheel_muster", "back_m": 46 } },
+    { "id": "front_cracked_wells", "name": "War front, Cracked Wells (5 to 7)", "group": "land", "where": { "place": "blood_fang_well_camp", "back_m": 46 } },
+    { "id": "front_goat_fold", "name": "War front, Goat Fold (8 to 10)", "group": "land", "where": { "place": "blood_fang_fold_camp", "back_m": 46 } },
+    { "id": "front_thorn_cut", "name": "War front, Thorn Cut (11 to 13)", "group": "land", "where": { "place": "blood_fang_thorn_camp", "back_m": 46 } },
+    { "id": "front_korrath_line", "name": "War front, Korrath Line (14 to 17)", "group": "land", "where": { "place": "blood_fang_war_camp", "back_m": 46 } },
+    { "id": "front_long_grave", "name": "War front, Long Grave (18 to 20)", "group": "land", "where": { "place": "blood_fang_grave_camp", "back_m": 46 } }
   ]
 }

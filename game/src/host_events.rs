@@ -16,6 +16,7 @@ use engine::parallel::Job;
 use solvane_areas::continent::Continent;
 use solvane_areas::life::{ground_ok, rules, LifeLand};
 use solvane_areas::overland_cells::OverlandGuidelines;
+use solvane_areas::places::on_any_farmland;
 use solvane_base::crater::Crater;
 use solvane_base::flat;
 use solvane_base::tide::Ebb;
@@ -242,6 +243,8 @@ pub(super) struct Planner {
 struct Found {
     due: Option<Due>,
     now: Happening,
+    /// It is under way already, and only gets its people.
+    runs: bool,
     /// Who is there, if anyone is.
     camp: Option<Prepared>,
 }
@@ -330,13 +333,17 @@ impl Planner {
 
     fn begin(&mut self, host: &mut Host, found: Found) -> Result<(), String> {
         let is_new = host.events.now.as_ref().is_none_or(|now| now.id() != found.now.id());
+        if found.runs && is_new {
+            // It was over before its people were ready.
+            return Ok(());
+        }
         if is_new && self.called == Some(found.now.kind) {
             self.called = None;
             if host.events.now.is_some() {
                 self.over(host);
             }
         }
-        // One that is running (after a load) only gets its camp back.
+        // One that is running (a star that has landed, any after a load) only gets its people.
         if host.events.now.is_none() {
             if let Some(due) = found.due {
                 host.events.had = Some(due.day);
@@ -348,7 +355,8 @@ impl Planner {
             }
         }
         let id = found.now.id();
-        if host.events.now.as_ref().map(Happening::id).as_ref() == Some(&id) {
+        let is_now = host.events.now.as_ref().map(Happening::id).as_ref() == Some(&id);
+        if is_now && has_come(host, &found.now) {
             self.camp = Some((id, found.camp.map(|camp| host.install_camp(camp))));
         }
         Ok(())
@@ -375,11 +383,11 @@ impl Planner {
             return Ok(());
         }
         let has_camp = self.camp.as_ref().is_some_and(|(id, _)| *id == now.id());
-        if !has_camp && self.job.is_none() {
+        if !has_camp && self.job.is_none() && has_come(host, now) {
             let (worker, now) = (self.worker.clone(), now.clone());
             self.job = Some(start(move || {
                 let camp = keepers(&worker, &now)?;
-                Ok(Some(Found { due: None, now, camp }))
+                Ok(Some(Found { due: None, now, runs: true, camp }))
             })?);
         }
         Ok(())
@@ -434,7 +442,7 @@ impl Planner {
             let mut way = vec![];
             let (at, [low, high]) = match kind {
                 Kind::FallenStar => {
-                    let site = Site { continent: &worker.continent, land: land.as_ref(), camps: &camps };
+                    let site = Site { continent: &worker.continent, land: land.as_ref(), camps: &camps, off_farms: true };
                     let of = rules.creature(&rules.events.star.guardian).map_err(|e| e.to_string())?.levels;
                     let star = &rules.events.star;
                     (site.near(&players, star.from_m, star.radius_m[1], rules, &mut rng), of)
@@ -450,7 +458,7 @@ impl Planner {
                     (at, [1, rules.progression.level_cap])
                 }
                 Kind::MoonNight => {
-                    let site = Site { continent: &worker.continent, land: land.as_ref(), camps: &camps };
+                    let site = Site { continent: &worker.continent, land: land.as_ref(), camps: &camps, off_farms: false };
                     let glade = &rules.events.moons;
                     (site.near(&players, glade.from_m, glade.radius_m, rules, &mut rng), [1, rules.progression.level_cap])
                 }
@@ -488,8 +496,8 @@ impl Planner {
                 ends_s: (clock + LEAD_S).ceil() + lasts,
                 level: (level.max(1.0) as u32).clamp(low, high),
             };
-            let camp = keepers(&worker, &now)?;
-            Ok(Some(Found { due, now, camp }))
+            let camp = if kind == Kind::FallenStar { None } else { keepers(&worker, &now)? };
+            Ok(Some(Found { due, now, runs: false, camp }))
         })?);
         Ok(())
     }
@@ -505,6 +513,11 @@ fn start(
         })
     })
     .map_err(|e| e.to_string())
+}
+
+/// Whoever keeps an event comes with it: a star's warden with the star.
+fn has_come(host: &Host, now: &Happening) -> bool {
+    now.kind != Kind::FallenStar || host.event_arrived().is_some()
 }
 
 /// Who is at an event.
@@ -619,6 +632,8 @@ struct Site<'a> {
     continent: &'a Continent,
     land: &'a dyn LifeLand,
     camps: &'a [[f32; 2]],
+    /// Not on anybody's field either, nor where a town may have some.
+    off_farms: bool,
 }
 
 impl Site<'_> {
@@ -668,6 +683,7 @@ impl Site<'_> {
             (0..8).all(|k| {
                 let [x, z] = round(at, k as f32 * 45.0, reach * r);
                 self.land.habitat(x, z) == Some("meadow")
+                    && !(self.off_farms && on_any_farmland(c, [x, z], 0.0))
                     && !c.figure_lawn(x, z)
                     && (c.height(x, z) - y).abs() < 1.0 + reach * r * 0.2
                     && c.rock_at(x, z).is_none()

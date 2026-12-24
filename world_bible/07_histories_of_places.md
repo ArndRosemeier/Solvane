@@ -182,6 +182,19 @@ Today the downs are safe enough by day and less so by night. The barrows still w
 
 > The Yeomanry's tally-board was replaced in 501 AS when it ran out of room. The old board is in the Crossing's inn, behind the bar, under the shelf of good cider. I have read it from the end. It is the only history I have ever had to read lying down.
 
+### The Downs War {#downs_war places=hurdle_muster,cartwreck_camp,thornside_muster,toll_camp,broken_wheel_muster,halter_camp}
+*The Valenport Yeomanry against the Cliff-Bandits · Suncoast Downs · since the spring of 630 AS*
+
+It started with one cart. In the spring of 630 a miller's waggon was stopped on the Causeway, and because the axle was gone the bandits could not take it down to the cliffs as they usually did. They dragged it into a sheep pasture south of Millwright's Crossing and sat down behind it. The Yeomanry came to fetch it. Neither has gone home since, and there are fourteen carts there now.
+
+That pasture is called the Hurdle Field, after the hurdles, of which four are left. Half a kilometre farther south is the Thorn Hedge, which the bandits cut down to make a toll-gate and the Yeomanry cut down to make another facing it. A woman called Mother Quill still takes a penny from anyone who walks through, and gives receipts. The hard end is out west at the Broken Wheel, below the high downs, where the grain road passes behind the Yeomanry's camp. Whoever holds that road decides what bread costs in Valenport, so the people who fight there are the ones who have done it before.
+
+The Yeomanry take help from anyone they have no quarrel with. The city's own rules apply, which means humans and halflings first, elves, dwarves and sylvan after them, and goblins and giantkin if they are polite. The Cliff-Bandits will have anyone the Yeomanry do not count as a friend. That is a great many people, and some of them have turned out to be very good at it.
+
+It is not a cruel war, as these things go. Both sides stop to let sheep through. But it does not end either, because every time one side is driven back to its gate and loses its serjeant or its chief, the other goes home to celebrate.
+
+> Mother Quill charged me a penny to write this down. I have the receipt.
+
 ### Millwright's Crossing {#millwrights_crossing}
 *Village and coach inn on the King's Causeway · founded 402 AS on Concord footings*
 
@@ -572,9 +585,9 @@ There is water near the pillar, hidden between the stones, which the caravans kn
 > The giants' sigils on the fallen drums include one nobody has identified, a circle with seven marks inside it. A Kraghold scholar told me it was a count. "Of what?" I asked. "Of the times it has fallen," she said, and would say no more.
 
 ### The Korrath Line {#korrath_line places=iron_tusk_war_camp,blood_fang_war_camp}
-*A battle south of the Shattered Pillar · Iron Tusk against Blood-Fang · since 622 AS, without a day off*
+*A battle just north of the Shattered Pillar · Iron Tusk against Blood-Fang · since 622 AS, without a day off*
 
-Two camps face each other across two hundred paces of trampled grass south of the pillar. The Iron Tusk hold the eastern one, a ring of sharpened stakes round four straight rows of everything. The Blood-Fang hold the western one, which is made of the carts they stopped the Iron Tusk from using. Between them runs the line, and the line is wherever the fighting happens to be.
+Two camps face each other across two hundred paces of trampled grass just north of the pillar. The Iron Tusk hold the eastern one, a ring of sharpened stakes round four straight rows of everything. The Blood-Fang hold the western one, which is made of the carts they stopped the Iron Tusk from using. Between them runs the line, and the line is wherever the fighting happens to be.
 
 It began in the winter of 622 AS over the hidden water by the pillar. The clans sent a file of outriders to hold it for a season, the exiles came to take it, and neither has found a way to leave that would not look like losing. Every few minutes a drum sounds on one side or the other and fresh fighters march out to relieve those who fell. The line moves thirty paces east, then thirty paces west. On a very bad day one side stands at the other's gate, its warlord or warchief comes out to fight in person, and if he falls the drum goes quiet until his people have settled who is next. It has never stayed quiet as long as an evening.
 
@@ -585,6 +598,19 @@ Those a side would have may walk right through its ranks. Whoever then strikes t
 Ghasha Long-Count keeps the drum for the Iron Tusk, and writes down where the line stands at each beat. Skarn Half-Oath leads the exiles, whose mothers and fathers were struck off the wall in Grom-Vash. Both pay by the day for help, and both will tell you that they are winning.
 
 > I asked Ghasha to add up eleven winters of her numbers for me, east against west. She did it twice. The line has moved four paces. She would not say in which direction, and asked me not to print it.
+
+### The Korrath War {#korrath_war places=iron_tusk_well_camp,blood_fang_well_camp,iron_tusk_fold_camp,blood_fang_fold_camp,iron_tusk_thorn_camp,blood_fang_thorn_camp,iron_tusk_grave_camp,blood_fang_grave_camp}
+*Iron Tusk against Blood-Fang, from the Red Crags to the end of the steppe · since 622 AS*
+
+The Korrath Line was the first place the two sides stood still, and for some years it was the only one. Then somebody in Grom-Vash worked out that a side which is pushed in one place sends fewer drums to the next, and somebody among the exiles worked it out the same evening. There are five places now. A good day at one is felt at its neighbours before supper.
+
+The Cracked Wells lie west of Grom-Vash. There were three, kept by one family for the clans, until a Blood-Fang warlord tried to widen the first with his maul. Two still have rims. South of them is the Goat Fold, sixty goats' worth of fence with no goats in it. Neither has anything left that is worth taking, and the young fighters of both sides are sent there first, to learn what the rest of it will be like.
+
+The Thorn Cut is out on the steppe south of the pillar. It was a wood once, in the way that three hundred thorn trees are a wood on the Bloodsteppe. Both sides have felled it, dragged it into two hedges with the points toward each other, and gone on standing between them. The Line itself lies to the north-east of the cut. Far to the south, past the caravans' spring, comes the Long Grave.
+
+Both peoples buried their dead at the Long Grave before the oath was broken, and both have done it since, in the same ground, so that nobody can say any more who lies where. The Iron Tusk want the exiles' bones out. The exiles say that this would mean digging up everybody and asking. The captains there, Old Morgash and Shura Third-Burial, have each told me privately that they would settle for half. Neither knows it of the other. I have been asked by both not to say so, and I have not, except here.
+
+> I walked all five in nine days. At each I was told that the war is decided somewhere else.
 
 ### The Quarry of Ur-Korrath {#ur_korrath places=quarry_of_ur_korrath}
 *Where the monoliths of the steppe were cut · First Sculpting · held by Blood-Fang exiles*

@@ -10,7 +10,7 @@ use crate::host::Host;
 use crate::intent::{Cheat, Intent, PlayerId};
 use engine::prelude::*;
 use solvane_base::flat;
-use solvane_rules::happenings::Kind;
+use solvane_rules::happenings::{Kind, Move, Pod};
 
 /// How far from the middle of the crater the player stands, m.
 const STAND_M: f32 = 21.0;
@@ -28,6 +28,13 @@ const GLADE_M: f32 = 11.0;
 const COUNTER_M: f32 = 5.0;
 /// Beside a herd's way, and this far ahead of the column's middle, m.
 const HERD_M: [f32; 2] = [38.0, 20.0];
+
+/// The whales are looked for this long before one is at the height of its leap, s.
+const BEFORE_LEAP_S: f64 = 5.0;
+/// They are looked at from ground this high over the sea, m, and this far
+/// past the one that leaps, degrees.
+const DRY_M: f32 = 0.8;
+const PAST_DEG: f32 = 9.0;
 
 pub struct EventCheck {
     kinds: Vec<Kind>,
@@ -88,7 +95,10 @@ impl EventCheck {
         let Some(now) = host.events().now.clone().filter(|now| last == Some(now.kind)) else {
             return;
         };
-        self.shown_s += dt;
+        // Each has its time from when it begins, not from when it was called.
+        if host.clock_s() >= now.starts_s {
+            self.shown_s += dt;
+        }
         let events = &host.rules().events;
         let (to, look) = if let Some(shore) = events.shore(&now) {
             let gone = host.ebb().by_m > events.tide.drops_m * 0.95;
@@ -116,12 +126,25 @@ impl EventCheck {
             self.stood = 1;
             (first.then(|| flat::ahead([at[0], 0.0, at[1]], yaw + 180.0, near)), Vec3::new(at[0], 0.0, at[1]))
         } else if let Some(pod) = host.pod() {
-            // Whoever stands at the coast stays there and looks out.
-            let [x, z] = pod.middle(host.clock_s());
+            // On the shore before the place where a whale leaps nearest, and
+            // a little past it, so that the player's back does not hide it.
             let first = self.stood == 0;
             self.stood = 1;
-            let feet = host.players().next().map(|(_, p)| p.feet);
-            (feet.filter(|_| first), Vec3::new(x, 0.0, z))
+            let feet = host.players().next().map(|(_, p)| p.feet).filter(|_| first);
+            let leap = feet.and_then(|feet| nearest_leap(&pod, now.starts_s, now.ends_s, feet));
+            match (feet, leap) {
+                (Some(feet), Some((peak_s, at))) => {
+                    *clock_s = clock_s.max(peak_s - BEFORE_LEAP_S);
+                    let landward = flat::yaw_to(at, feet);
+                    let dry = |p: &[f32; 3]| overland.ground_at(p[0], p[2]) > now.at[1] + DRY_M;
+                    let steps = (0..(flat::dist(at, feet) / 4.0) as u32).map(|i| i as f32 * 4.0);
+                    let stand = steps.map(|far| flat::ahead([at[0], 0.0, at[1]], landward, far)).find(dry).unwrap_or(feet);
+                    world.report("whale_leaps_at_m", flat::dist(stand, at));
+                    let look = flat::ahead(stand, flat::yaw_to(stand, at) + PAST_DEG, 100.0);
+                    (Some(stand), Vec3::from(look))
+                }
+                _ => (feet, Vec3::from(now.at)),
+            }
         } else if let Some(landing) = events.ship.landing(&now).filter(|_| now.kind == Kind::MerchantShip) {
             // Before the counter, the ship behind the stall.
             let first = self.stood == 0;
@@ -131,6 +154,10 @@ impl EventCheck {
         } else if now.kind == Kind::MoonNight {
             let first = self.stood == 0;
             self.stood = 1;
+            if first {
+                // The flowers take their time to open: look when they have.
+                *clock_s = clock_s.max(now.starts_s + events.moons.opens_s * 1.2);
+            }
             (first.then_some([now.at[0], 0.0, now.at[2] + GLADE_M]), Vec3::from(now.at))
         } else {
             // On the far side from where it comes, so that it is in view.
@@ -155,4 +182,16 @@ impl EventCheck {
             world.check("the event has something to find", found);
         }
     }
+}
+
+/// When and where the leap nearest to `feet` is at its height.
+fn nearest_leap(pod: &Pod, starts_s: f64, ends_s: f64, feet: [f32; 3]) -> Option<(f64, [f32; 2])> {
+    let times = (0..((ends_s - starts_s) * 2.0) as u32).map(|i| starts_s + f64::from(i) * 0.5);
+    let leaps = times.flat_map(|t| pod.whales.iter().map(move |w| (t, w))).filter_map(|(t, whale)| {
+        let pose = pod.pose(whale, t);
+        let (_, since, _) = pose.act.filter(|(does, ..)| *does == Move::Leap)?;
+        let at_height = (since - Move::Leap.peak_s()).abs() < 0.3;
+        at_height.then(|| (t, pod.way.beside(pose.along_m, pose.side_m)))
+    });
+    leaps.min_by(|a, b| flat::dist(feet, a.1).total_cmp(&flat::dist(feet, b.1)))
 }

@@ -1186,6 +1186,7 @@ pub fn pocket_map_places(plan: &PocketPlan) -> Vec<MapPlace> {
             at: p.spec.at,
             footprint_m: p.spec.radius_m.max(25.0),
             discovery_m: None,
+            at_war: false,
         })
         .collect()
 }
