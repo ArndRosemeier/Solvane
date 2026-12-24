@@ -1377,7 +1377,7 @@ mod tests {
         let unit = h.player(me).unwrap().unit;
         h.take_events();
         h.fight_mut_for_test().harm(unit, 3., Cause::Status("lava".into()));
-        h.tick(0.01);
+        h.tick();
         let events = h.take_events();
         let read: Vec<_> = events.iter().filter_map(|e| log_line(&h, me, &e.event)).map(|l| l.0).collect();
         assert!(read.contains(&"Lava hurts you for 3".to_string()), "{read:?}");
