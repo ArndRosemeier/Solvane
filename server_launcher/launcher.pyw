@@ -155,6 +155,10 @@ class Window:
         self.head, self.big = (head, -self.px(17)), (head, -self.px(20))
         self.build(kept)
         self.refresh()
+        # In the middle, so its lower edge never lies behind the taskbar.
+        root.update_idletasks()
+        root.geometry(f"+{(root.winfo_screenwidth() - root.winfo_reqwidth()) // 2}"
+                      f"+{max(0, (root.winfo_screenheight() - root.winfo_reqheight() - self.px(70)) // 2)}")
 
     def px(self, n):
         return round(n * self.scale)
@@ -310,7 +314,8 @@ class Window:
             return "Not running", AMBER, self.note
         if s is None:
             return "Not running", TEXT, "Choose how your world plays, then press Start.\nThe world is kept from one time to the next."
-        problems = "\n".join(s.problems[-2:])
+        # One line each; Details has them whole.
+        problems = "\n".join(p if len(p) <= 78 else p[:77].rstrip(" :,.(") + "…" for p in s.problems[-2:])
         if s.state == "starting":
             return "Building the world...", AMBER, "This takes a minute or so."
         if s.state == "stopping":

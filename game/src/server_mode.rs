@@ -116,7 +116,7 @@ fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<ServerLoop> {
     overland.set_population(args.monsters);
     let (keep, clock_s) = keep(rules, args, &mut host, &area, &continent)?;
     if !host.choose_difficulty(args.difficulty) {
-        return Err(bad("the difficulty could not be set: the world started in a fight".into()));
+        return Err(bad("the difficulty could not be set: the world started in a fight"));
     }
     println!("Difficulty {} (--difficulty), monsters {} (--monsters), everyone levels at ×{} (--xp).", args.difficulty.key(), args.monsters.key(), args.xp.times());
     let server = open(rules, args, &mut host)?;
