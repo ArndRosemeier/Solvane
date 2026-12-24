@@ -91,6 +91,15 @@ pub const HABITAT_PROP_FILES: &[(&str, &str)] = &[
     ("war_banner", "camps/prop_war_banner.glb"),
     ("spear_litter", "camps/prop_war_spears.glb"),
     ("shield_litter", "camps/prop_war_shield.glb"),
+    ("water_trough", "pockets/prop_water_trough.glb"),
+    ("wheelbarrow", "pockets/prop_wheelbarrow.glb"),
+    ("log_bench", "pockets/prop_half_log_bench.glb"),
+    ("cordwood", "pockets/prop_log_stack_skids.glb"),
+    ("flour_sacks", "pockets/prop_flour_sacks.glb"),
+    ("barrel", "pockets/prop_barrel.glb"),
+    ("crate", "pockets/prop_crate.glb"),
+    ("bedroll", "pockets/prop_bedroll.glb"),
+    ("stone_cairn", "pockets/prop_stone_cairn.glb"),
 ];
 
 /// Any habitat/camp `.glb` prop missing under `game_root/assets/props`.

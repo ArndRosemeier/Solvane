@@ -2431,6 +2431,7 @@ impl Wonders {
                 // chart's place reach (the map marks it once found).
                 footprint_m: -1000.0,
                 discovery_m: None,
+                at_war: false,
             })
             .collect()
     }

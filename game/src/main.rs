@@ -2517,7 +2517,7 @@ fn prepare_land(rules: &'static Rules) -> EngineResult<Land> {
         camp.sleeps = true;
     }
     // One set of real tent, lookout and fire positions for treasure and actors.
-    let camp_plans = Arc::new(solvane_game::camps::world_plans(&camps, &continent));
+    let camp_plans = Arc::new(solvane_game::camps::world_plans(&camps, &fronts, &continent));
     delve_plan.add_treasure(&continent, &overland_guidelines, &camps, &camp_plans, rules,
         &root().join("../data/world/treasure.json")).map_err(bad)?;
     // How each dungeon looks inside (data/looks/dungeons/<id>.json).
@@ -3165,11 +3165,11 @@ fn world_books(host: &mut Host, continent: &Arc<Continent>, rules: &'static Rule
 
 /// The world's war fronts.
 fn continent_fronts(continent: &Continent, rules: &Rules, world_dir: &std::path::Path) -> EngineResult<Arc<Vec<solvane_areas::fronts::Front>>> {
-    let file = solvane_areas::fronts::FrontFile::load(world_dir, &continent.map).map_err(bad)?;
-    for side in file.fronts.iter().flat_map(|f| &f.sides) {
+    let fronts = solvane_areas::fronts::Front::load_all(world_dir, &continent.map).map_err(bad)?;
+    for side in fronts.iter().flat_map(|f| &f.sides) {
         rules.check_gate(&side.takes).map_err(bad)?;
     }
-    Ok(Arc::new(file.fronts))
+    Ok(Arc::new(fronts))
 }
 
 /// What `gate_and_start` hands on to the rest of the setup.

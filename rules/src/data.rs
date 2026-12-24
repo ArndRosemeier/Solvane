@@ -1740,6 +1740,9 @@ impl Challenge {
             Self::Legend => "legend",
         }
     }
+    pub fn named(key: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|c| c.key() == key)
+    }
 
     pub fn is_normal(&self) -> bool {
         *self == Self::Normal

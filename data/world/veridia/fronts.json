@@ -1,66 +1,254 @@
 {
- "note": "War fronts: two camps that fight over the ground between them without end (areas/src/fronts.rs, game/src/host_front.rs). The line sways by itself; a player who fights for a side pushes it. `takes` says whom a side has beside it, by their standing (`tier`: from this one up, `under`: below this one). Shares are of the way from gate to gate, times in seconds of world time.",
- "fronts": [
-  {
-   "id": "korrath_line",
-   "name": "The Korrath Line",
-   "gate_m": 17,
-   "lane_gap_m": 5.5,
-   "rank_m": [3.5, 13],
-   "sway": 0.14,
-   "sway_s": [640, 236],
-   "reach": 0.15,
-   "push": 0.035,
-   "push_half_s": 360,
-   "line_mps": 0.7,
-   "march_mps": 3.4,
-   "wave_s": 50,
-   "sworn_s": 600,
-   "broken_s": 240,
-   "pay": 0.5,
-   "least_share": 0.3,
-   "sides": [
+  "note": "War fronts (areas/src/fronts.rs, game/src/host_front.rs): camps that fight over the ground between them without end. A war is a chain of `stretches`, each with its own `levels` and two `camps` of the map (one of each side, in the order of `sides`); stretches next to each other in the list lean on each other. The line sways by itself; a player who fights for a side pushes it. `ways`: how all are fought (shares are of the way from gate to gate, times in seconds of world time). `takes` says whom a side has beside it, by their standing (`tier`: from this one up, `under`: below this one). A soldier is [creature, where its level lies between the stretch's lowest (0) and highest (1)]; `instead` swaps a kind on one stretch. `works` are the small places in the country round a stretch: what stands and who fights there follows from `kind` (areas/src/fronts.rs `Work`), `yaw` faces the enemy; find ground for them with the example `front_works`.",
+  "ways": {
+    "gate_m": 17,
+    "lane_gap_m": 5.5,
+    "rank_m": [3.5, 13],
+    "sway": 0.14,
+    "sway_s": [640, 236],
+    "reach": 0.15,
+    "push": 0.035,
+    "push_half_s": 360,
+    "lean": 0.35,
+    "champion_pushes": 8,
+    "line_mps": 0.7,
+    "march_mps": 3.4,
+    "wave_s": 50,
+    "sworn_s": 600,
+    "broken_s": 240,
+    "pay": 0.5,
+    "least_share": 0.3
+  },
+  "wars": [
     {
-     "camp": "blood_fang_war_camp",
-     "faction": "blood_fang_exiles",
-     "takes": {"faction": "iron_tusk_clans", "under": "amiably"},
-     "first": [
-      {"creature": "blood_fang_raider", "level": 15},
-      {"creature": "blood_fang_raider", "level": 14},
-      {"creature": "blood_fang_raider", "level": 16},
-      {"creature": "blood_fang_raider", "level": 15}
-     ],
-     "second": [
-      {"creature": "blood_fang_bowman", "level": 14},
-      {"creature": "blood_fang_bonecaller", "level": 15}
-     ],
-     "guards": [
-      {"creature": "blood_fang_raider", "level": 16},
-      {"creature": "blood_fang_bowman", "level": 16}
-     ],
-     "champion": {"creature": "blood_fang_warlord", "level": 17}
+      "id": "downs_war",
+      "sides": [
+        {
+          "faction": "valenport_yeomanry",
+          "takes": {"faction": "valenport_yeomanry", "tier": "apprehensively"},
+          "first": [
+            ["valenport_yeoman", 0.4],
+            ["valenport_yeoman", 0],
+            ["valenport_yeoman", 0.7],
+            ["valenport_yeoman", 0.4]
+          ],
+          "second": [["yeoman_bowman", 0], ["yeoman_bowman", 0.4]],
+          "guards": [["valenport_yeoman", 0.7], ["yeoman_bowman", 0.7]],
+          "champion": ["yeomanry_serjeant", 1]
+        },
+        {
+          "faction": "cliff_bandits",
+          "takes": {"faction": "valenport_yeomanry", "under": "amiably"},
+          "first": [
+            ["cliff_bandit_cutthroat", 0.4],
+            ["cliff_bandit_cutthroat", 0.7],
+            ["cliff_bandit_cutthroat", 0],
+            ["cliff_bandit_cutthroat", 0.4]
+          ],
+          "second": [["cliff_bandit_bowman", 0], ["cliff_bandit_bowman", 0.4]],
+          "guards": [["cliff_bandit_cutthroat", 0.7], ["cliff_bandit_bowman", 0.7]],
+          "champion": ["cliff_bandit_chief", 1]
+        }
+      ],
+      "stretches": [
+        {
+          "id": "hurdle_field",
+          "name": "The Hurdle Field",
+          "levels": [2, 4],
+          "camps": ["hurdle_muster", "cartwreck_camp"],
+          "field": "pasture",
+          "instead": {"cliff_bandit_cutthroat": "cliff_bandit_footpad"},
+          "works": [
+            {"kind": "clash", "at": [-995, 154], "yaw": 90},
+            {"kind": "picket", "side": 0, "at": [-1100, 94], "yaw": 115},
+            {"kind": "wreck", "at": [-1100, 214], "yaw": 220},
+            {"kind": "watch", "side": 1, "at": [-815, -161], "yaw": -60},
+            {"kind": "clash", "at": [-800, 94], "yaw": 90},
+            {"kind": "picket", "side": 0, "at": [-1160, -71], "yaw": 82},
+            {"kind": "graves", "at": [-725, -26], "yaw": 90},
+            {"kind": "clash", "at": [-1220, 34], "yaw": 90},
+            {"kind": "picket", "side": 1, "at": [-695, -146], "yaw": -71},
+            {"kind": "wreck", "at": [-1205, 154], "yaw": 205},
+            {"kind": "watch", "side": 1, "at": [-800, -311], "yaw": -42},
+            {"kind": "clash", "at": [-1250, -161], "yaw": 90},
+            {"kind": "picket", "side": 1, "at": [-605, -26], "yaw": -90},
+            {"kind": "graves", "at": [-680, -281], "yaw": 90}
+          ]
+        },
+        {
+          "id": "thorn_hedge",
+          "name": "The Thorn Hedge",
+          "levels": [5, 7],
+          "camps": ["thornside_muster", "toll_camp"],
+          "field": "thorns",
+          "works": [
+            {"kind": "picket", "side": 0, "at": [-1150, 670], "yaw": 118},
+            {"kind": "wreck", "at": [-880, 265], "yaw": 320},
+            {"kind": "watch", "side": 0, "at": [-1255, 520], "yaw": 86},
+            {"kind": "clash", "at": [-1270, 640], "yaw": 60},
+            {"kind": "picket", "side": 1, "at": [-820, 445], "yaw": -91},
+            {"kind": "graves", "at": [-1015, 685], "yaw": 60},
+            {"kind": "clash", "at": [-790, 565], "yaw": 60},
+            {"kind": "picket", "side": 0, "at": [-1195, 295], "yaw": 49},
+            {"kind": "wreck", "at": [-895, 745], "yaw": 215},
+            {"kind": "watch", "side": 0, "at": [-1300, 400], "yaw": 70},
+            {"kind": "clash", "at": [-685, 490], "yaw": 60},
+            {"kind": "picket", "side": 1, "at": [-730, 670], "yaw": -123},
+            {"kind": "graves", "at": [-1150, 805], "yaw": 60},
+            {"kind": "clash", "at": [-865, 865], "yaw": 60}
+          ]
+        },
+        {
+          "id": "broken_wheel",
+          "name": "The Broken Wheel",
+          "levels": [8, 10],
+          "camps": ["broken_wheel_muster", "halter_camp"],
+          "field": "wrecks",
+          "works": [
+            {"kind": "wreck", "at": [-1440, 685], "yaw": 0},
+            {"kind": "watch", "side": 0, "at": [-1800, 685], "yaw": 79},
+            {"kind": "clash", "at": [-1665, 820], "yaw": 30},
+            {"kind": "picket", "side": 0, "at": [-1575, 445], "yaw": 1},
+            {"kind": "graves", "at": [-1545, 850], "yaw": 30},
+            {"kind": "clash", "at": [-1830, 520], "yaw": 30},
+            {"kind": "picket", "side": 1, "at": [-1785, 820], "yaw": 157},
+            {"kind": "wreck", "at": [-1455, 415], "yaw": 255},
+            {"kind": "watch", "side": 0, "at": [-1710, 370], "yaw": 22},
+            {"kind": "clash", "at": [-1920, 655], "yaw": 30},
+            {"kind": "picket", "side": 1, "at": [-1665, 940], "yaw": -179},
+            {"kind": "graves", "at": [-1905, 775], "yaw": 30},
+            {"kind": "clash", "at": [-1545, 970], "yaw": 30},
+            {"kind": "picket", "side": 1, "at": [-1785, 940], "yaw": 164}
+          ]
+        }
+      ]
     },
     {
-     "camp": "iron_tusk_war_camp",
-     "faction": "iron_tusk_clans",
-     "takes": {"faction": "iron_tusk_clans", "tier": "apprehensively"},
-     "first": [
-      {"creature": "iron_tusk_outrider", "level": 15},
-      {"creature": "iron_tusk_outrider", "level": 16},
-      {"creature": "iron_tusk_outrider", "level": 14},
-      {"creature": "iron_tusk_outrider", "level": 15}
-     ],
-     "second": [
-      {"creature": "iron_tusk_bowman", "level": 14},
-      {"creature": "iron_tusk_war_shaman", "level": 15}
-     ],
-     "guards": [
-      {"creature": "iron_tusk_outrider", "level": 16},
-      {"creature": "iron_tusk_bowman", "level": 16}
-     ],
-     "champion": {"creature": "iron_tusk_warchief", "level": 17}
+      "id": "korrath_war",
+      "sides": [
+        {
+          "faction": "blood_fang_exiles",
+          "takes": {"faction": "iron_tusk_clans", "under": "amiably"},
+          "first": [
+            ["blood_fang_raider", 0.33],
+            ["blood_fang_raider", 0],
+            ["blood_fang_raider", 0.67],
+            ["blood_fang_raider", 0.33]
+          ],
+          "second": [["blood_fang_bowman", 0], ["blood_fang_bonecaller", 0.33]],
+          "guards": [["blood_fang_raider", 0.67], ["blood_fang_bowman", 0.67]],
+          "champion": ["blood_fang_warlord", 1]
+        },
+        {
+          "faction": "iron_tusk_clans",
+          "takes": {"faction": "iron_tusk_clans", "tier": "apprehensively"},
+          "first": [
+            ["iron_tusk_outrider", 0.33],
+            ["iron_tusk_outrider", 0.67],
+            ["iron_tusk_outrider", 0],
+            ["iron_tusk_outrider", 0.33]
+          ],
+          "second": [["iron_tusk_bowman", 0], ["iron_tusk_war_shaman", 0.33]],
+          "guards": [["iron_tusk_outrider", 0.67], ["iron_tusk_bowman", 0.67]],
+          "champion": ["iron_tusk_warchief", 1]
+        }
+      ],
+      "stretches": [
+        {
+          "id": "cracked_wells",
+          "name": "The Cracked Wells",
+          "levels": [5, 7],
+          "camps": ["blood_fang_well_camp", "iron_tusk_well_camp"],
+          "field": "wells",
+          "works": [
+            {"kind": "watch", "side": 0, "at": [3520, -2255], "yaw": -174},
+            {"kind": "clash", "at": [3445, -2660], "yaw": 165},
+            {"kind": "picket", "side": 1, "at": [3565, -2660], "yaw": -23},
+            {"kind": "graves", "at": [3295, -2225], "yaw": 165},
+            {"kind": "clash", "at": [3505, -2765], "yaw": 165},
+            {"kind": "picket", "side": 1, "at": [3385, -2765], "yaw": 7},
+            {"kind": "wreck", "at": [3685, -2735], "yaw": 235}
+          ]
+        },
+        {
+          "id": "goat_fold",
+          "name": "The Goat Fold",
+          "levels": [8, 10],
+          "camps": ["blood_fang_fold_camp", "iron_tusk_fold_camp"],
+          "field": "pasture",
+          "works": [
+            {"kind": "clash", "at": [3645, -1915], "yaw": 60},
+            {"kind": "picket", "side": 1, "at": [3495, -1675], "yaw": -161},
+            {"kind": "graves", "at": [3675, -1750], "yaw": 60},
+            {"kind": "clash", "at": [3630, -1510], "yaw": 60},
+            {"kind": "picket", "side": 1, "at": [3720, -2065], "yaw": -91},
+            {"kind": "wreck", "at": [3765, -1945], "yaw": 75},
+            {"kind": "watch", "side": 1, "at": [3780, -1810], "yaw": -122}
+          ]
+        },
+        {
+          "id": "thorn_cut",
+          "name": "The Thorn Cut",
+          "levels": [11, 13],
+          "camps": ["blood_fang_thorn_camp", "iron_tusk_thorn_camp"],
+          "field": "thorns",
+          "works": [
+            {"kind": "picket", "side": 1, "at": [4200, -1130], "yaw": -52},
+            {"kind": "graves", "at": [3840, -1175], "yaw": 150},
+            {"kind": "clash", "at": [4080, -1295], "yaw": 150},
+            {"kind": "picket", "side": 1, "at": [3870, -1295], "yaw": 16},
+            {"kind": "wreck", "at": [3840, -995], "yaw": 240},
+            {"kind": "watch", "side": 0, "at": [4020, -845], "yaw": 170},
+            {"kind": "clash", "at": [4215, -995], "yaw": 150},
+            {"kind": "picket", "side": 1, "at": [3705, -1400], "yaw": 30},
+            {"kind": "graves", "at": [3885, -860], "yaw": 150},
+            {"kind": "clash", "at": [4170, -830], "yaw": 150},
+            {"kind": "picket", "side": 0, "at": [4035, -725], "yaw": 175},
+            {"kind": "wreck", "at": [4305, -905], "yaw": 255},
+            {"kind": "watch", "side": 1, "at": [4245, -1295], "yaw": -39},
+            {"kind": "clash", "at": [4365, -1070], "yaw": 150}
+          ]
+        },
+        {
+          "id": "korrath_line",
+          "name": "The Korrath Line",
+          "levels": [14, 17],
+          "camps": ["blood_fang_war_camp", "iron_tusk_war_camp"],
+          "field": "wrecks",
+          "works": [
+            {"kind": "graves", "at": [4117.5, -1427.5], "yaw": 58},
+            {"kind": "clash", "at": [4357.5, -1382.5], "yaw": 58},
+            {"kind": "picket", "side": 1, "at": [4477.5, -1367.5], "yaw": -128},
+            {"kind": "wreck", "at": [4567.5, -1472.5], "yaw": 293},
+            {"kind": "watch", "side": 0, "at": [3997.5, -1802.5], "yaw": 49},
+            {"kind": "clash", "at": [4087.5, -1892.5], "yaw": 58},
+            {"kind": "picket", "side": 1, "at": [4447.5, -1247.5], "yaw": -142}
+          ]
+        },
+        {
+          "id": "long_grave",
+          "name": "The Long Grave",
+          "levels": [18, 20],
+          "camps": ["blood_fang_grave_camp", "iron_tusk_grave_camp"],
+          "field": "bones",
+          "works": [
+            {"kind": "clash", "at": [3715, -190], "yaw": 112},
+            {"kind": "picket", "side": 1, "at": [3835, -145], "yaw": -56},
+            {"kind": "wreck", "at": [3820, -265], "yaw": 100},
+            {"kind": "watch", "side": 1, "at": [3670, -310], "yaw": -16},
+            {"kind": "clash", "at": [3490, -55], "yaw": 112},
+            {"kind": "picket", "side": 1, "at": [3835, 80], "yaw": -101},
+            {"kind": "graves", "at": [3670, -430], "yaw": 112},
+            {"kind": "clash", "at": [3565, 155], "yaw": 112},
+            {"kind": "picket", "side": 1, "at": [3895, -415], "yaw": -36},
+            {"kind": "wreck", "at": [3460, 65], "yaw": 100},
+            {"kind": "watch", "side": 1, "at": [3820, -520], "yaw": -24},
+            {"kind": "clash", "at": [3475, -175], "yaw": 112},
+            {"kind": "picket", "side": 1, "at": [4000, -475], "yaw": -40},
+            {"kind": "graves", "at": [3745, -625], "yaw": 112}
+          ]
+        }
+      ]
     }
-   ]
-  }
- ]
+  ]
 }
