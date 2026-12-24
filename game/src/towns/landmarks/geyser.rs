@@ -2,7 +2,7 @@
 //! steps, colours that run from white to rust, and a column of water every
 //! few minutes. It erupts by the world's clock, so a party sees it together.
 use super::machines::{iron, steam, Bench};
-use super::{Art, Moment};
+use super::{Art, Moment, When};
 use crate::dungeon::landmarks::forms::{beam, dimmed, hoop};
 use crate::dungeon::landmarks::hewn::{self, Dress};
 use engine::prelude::*;
@@ -262,15 +262,14 @@ fn pools(art: &mut Art, at: Place, bed: &impl Fn(Vec2) -> f32) -> EngineResult<(
     Ok(())
 }
 
-/// The two sides of torn water: where the sun strikes it, and the shade between.
-/// One tint alone runs together into a smooth pillar. The number is how much
-/// more of the light round it than plain white it throws back: at 1 it reads as smoke,
-/// and with a light of its own it would glow in the shade and at night.
-const LIT: ([u8; 3], f32) = ([255, 255, 255], 3.1);
-const SHADE: ([u8; 3], f32) = ([186, 207, 228], 1.8);
+/// How white torn water is by the light that comes through it. The other half of
+/// every jet is its body, a little blue, lit from the sun's side alone: together
+/// they stay white against the sun and yet have a bright and a shaded side.
+const THROUGH: f32 = 1.7;
+const BODY: f32 = 1.35;
 
 /// A jet of torn water: `up` metres a second, `wide` how far it feathers out.
-fn jet(vent: Vec3, up: f32, wide: f32, rate: f32, life: f32, ([r, g, b], bright): ([u8; 3], f32)) -> ParticleEmitter {
+fn jet(vent: Vec3, up: f32, wide: f32, rate: f32, life: f32, [r, g, b]: [u8; 3]) -> ParticleEmitter {
     ParticleEmitter::new(vent)
         .with_silhouette(ParticleSilhouette::Puff)
         .with_blend(ParticleBlend::Alpha)
@@ -286,12 +285,11 @@ fn jet(vent: Vec3, up: f32, wide: f32, rate: f32, life: f32, ([r, g, b], bright)
         .with_size_over_life(SizeOverLife::Expand)
         .with_color(rgba(r, g, b, 235))
         .with_secondary_color(rgba(r, g, b, 120))
-        .with_emissive_intensity(bright)
-        .with_lighting(1.)
+        .with_lighting(0.)
         .with_rate(rate)
         .with_turbulence(1.6)
         .with_drag(0.04)
-        .with_seed((up * 10. + bright) as u32)
+        .with_seed(up as u32 * 10 + r as u32)
 }
 
 /// Single drops, bright against the steam, that draw threads as they fly.
@@ -308,8 +306,7 @@ fn drops(vent: Vec3, up: f32, wide: f32, rate: f32, life: f32) -> ParticleEmitte
         .with_size_variation(0.7)
         .with_color(rgba(248, 252, 255, 230))
         .with_secondary_color(rgba(226, 238, 250, 150))
-        .with_emissive_intensity(2.9)
-        .with_lighting(1.)
+        .with_lighting(0.)
         .with_rate(rate)
         .with_seed((up * 7. + wide) as u32)
 }
@@ -317,16 +314,20 @@ fn drops(vent: Vec3, up: f32, wide: f32, rate: f32, life: f32) -> ParticleEmitte
 /// Boiling up, the column in storeys, the drops that fall back round it, and the steam that leaves it.
 fn water(art: &mut Art, at: Place) {
     let vent = at.position + Vec3::Y * (HIGH - 0.4);
-    for side in [LIT, SHADE] {
-        art.emitter_when(jet(vent, 5.2, 0.9, 150., 1.1, side), brewing);
-        art.emitter_when(jet(vent, 9., 2.4, 240., 1.8, side), playing);
-        art.emitter_when(jet(vent, 14., 1.9, 340., 2.6, side), playing);
-        art.emitter_when(jet(vent, 19., 1.8, 400., 3.3, side), towering);
-        art.emitter_when(jet(vent, 24., 1.9, 420., 3.9, side), towering);
+    for (up, wide, rate, life, when) in [
+        (5.2, 0.9, 150., 1.1, brewing as When),
+        (9., 2.4, 240., 1.8, playing),
+        (14., 1.9, 340., 2.6, playing),
+        (19., 1.8, 400., 3.3, towering),
+        (24., 1.9, 420., 3.9, towering),
+    ] {
+        art.spray_when(jet(vent, up, wide, rate, life, [255; 3]), THROUGH, when);
+        let body = jet(vent, up, wide, rate, life, [186, 207, 228]);
+        art.emitter_when(body.with_emissive_intensity(BODY).with_lighting(1.), when);
     }
-    art.emitter_when(drops(vent, 6., 1.4, 60., 1.4), brewing);
-    art.emitter_when(drops(vent, 15., 2.6, 420., 3.2), playing);
-    art.emitter_when(drops(vent, 22., 3.4, 520., 4.2), towering);
+    art.spray_when(drops(vent, 6., 1.4, 60., 1.4), THROUGH, brewing);
+    art.spray_when(drops(vent, 15., 2.6, 420., 3.2), THROUGH, playing);
+    art.spray_when(drops(vent, 22., 3.4, 520., 4.2), THROUGH, towering);
     // Steam: a little always; great clouds only where the wind has taken them off the water.
     let cloud = |off: Vec3, size: f32, up: Vec3, life: f32, rate: f32, thick: u8| {
         steam(vent + off, size, up)
@@ -335,14 +336,13 @@ fn water(art: &mut Art, at: Place) {
             .with_rate(rate)
             .with_color(rgba(255, 255, 255, thick))
             .with_secondary_color(rgba(255, 255, 255, 0))
-            .with_emissive_intensity(2.3)
-            .with_lighting(1.)
+            .with_lighting(0.3)
     };
     art.emitter(cloud(Vec3::ZERO, 0.7, Vec3::new(0.3, 1.1, 0.2), 2.4, 6., 80));
-    art.emitter_when(cloud(Vec3::Y * 0.5, 1.1, Vec3::new(1.4, 1.6, 0.7), 4., 6., 90), steaming);
+    art.spray_when(cloud(Vec3::Y * 0.5, 1.1, Vec3::new(1.4, 1.6, 0.7), 4., 6., 90), 1.4, steaming);
     for (y, size) in [(6., 1.9), (12., 2.6), (18., 3.3)] {
         let off = Vec3::new(1.2, y, 0.6);
-        art.emitter_when(cloud(off, size, Vec3::new(3.4, 1.4, 1.7), 7., 8., 125), towering);
+        art.spray_when(cloud(off, size, Vec3::new(3.4, 1.4, 1.7), 7., 8., 125), 1.4, towering);
     }
     // The roar of one take is shorter than the column stands.
     art.strike("geyser", vent, playing);
