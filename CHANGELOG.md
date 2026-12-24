@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.841 (2026-12-24)
+## 0.842 (2026-12-24)
 
 - Creatures that cast now show it. Wraiths and banshees lift both arms, skeletons and goblins hold
   their blade high with the free hand open, shamans raise the staff, nagas and harpies spread hands
@@ -11,6 +11,18 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
   a plain blow at the end of the cast.
 - A model file listed under `casters` in `data/looks/creatures.json` gives the pose to every
   creature and boss that wears it (27 files, AssetGenerator PR 307).
+
+## 0.841 (2026-12-24)
+
+Trees, bushes, ferns, hedges and grass look like real plants (Engine 0.515).
+
+- **Leaves, needles and bark** are made from pictures with relief: 30 kinds of twig, 12 kinds of bark. An
+  oak's "leaf" was one huge drawn shape before.
+- **Trunks** spread into roots at the foot, with moss where the wood is damp.
+- **Distant trees** are masses of leaves with ragged edges, no longer smooth green balls.
+- **Ferns** are bracken, willows hang as strands of single leaves, and grass has finer blades that arch over.
+- **Hedges** have leaves inside too: from close by one saw smooth green between the twigs.
+- For builders: before and after of real places in `calibration/foliage_quality`.
 
 ## 0.840 (2026-12-24)
 
