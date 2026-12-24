@@ -2,10 +2,10 @@
  "entrance_style": "bare",
  "note": "Wet slate mud in thin beds, black oaks sticking out of them, cold blue light on dark water.",
  "views": {
-  "approach": {"eye": [1580, 13, 2191], "look": [1533, 1.6, 2190]},
-  "yard": {"eye": [1545, 4.4, 2191], "look": [1526, 2.4, 2190]},
+  "approach": {"eye": [1572, 13, 2183], "look": [1525, 1.6, 2182]},
+  "yard": {"eye": [1537, 4.4, 2183], "look": [1518, 2.4, 2182]},
   "rim": {"eye": [1474, -10.2, 2167], "look": [1484, -20, 2142]},
-  "rim_down": {"eye": [1463, -10.2, 2152], "look": [1488, -26, 2154]},
+  "rim_down": {"eye": [1466, -9.4, 2152], "look": [1488, -27, 2154]},
   "clay_shelf": {"eye": [1431, -14.2, 2130], "look": [1418, -14.8, 2121]},
   "eel_pot": {"eye": [1430, -19.2, 2167], "look": [1426, -19.5, 2181]},
   "sinkhole_floor": {"eye": [1472, -28.2, 2144], "look": [1488, -25, 2158]},
@@ -18,7 +18,7 @@
  "lights": {"torch": {"color": [120, 200, 232], "strength": 1.7, "reach_m": 9.0}, "brazier": {"color": [255, 184, 110], "strength": 1.6, "reach_m": 7.0}, "fire": {"color": [255, 184, 110], "strength": 2.0, "reach_m": 8.0}},
  "eye_brighter_stops": 2.2,
  "eye_compensation_stops": 0.3,
- "gloom": {"fill": [150, 176, 204], "strength": 0.07, "mist": [96, 136, 168], "mist_strength": 0.03, "mist_per_m": 0.014},
+ "gloom": {"fill": [150, 176, 204], "strength": 0.07, "mist": [96, 136, 168], "mist_strength": 0.03, "mist_per_m": 0.007},
  "landmarks": [
   {"chamber": "sinkhole", "form": "bog_oaks"},
   {"chamber": "clay_shelf", "form": "bog_oaks"},

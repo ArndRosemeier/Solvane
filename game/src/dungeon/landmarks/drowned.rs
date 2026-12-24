@@ -644,8 +644,9 @@ impl Casting {
             self.light.add_triangle(rim[0], rim[i], rim[i + 1])?;
         }
         let lit = room.place().to_matrix().transform_point3(high - Y * 0.4);
-        lamps.push(Lamp::spot(lit, Vec3::new(0.08, -1., 0.05), 44., sky, 1500., room.size.y * 2.2));
-        self.lamps.push((high - Y * 2.2, sky, 6., 18.));
+        lamps.push(Lamp::spot(lit, Vec3::new(0.08, -1., 0.05), 58., sky, 620., room.size.y * 2.2));
+        // The whole hole lights the walls too, not only the floor under it.
+        self.lamps.push((high - Y * 1.2, sky, 26., room.size.y * 2.4));
         Ok(())
     }
 

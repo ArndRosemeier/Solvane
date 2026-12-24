@@ -511,7 +511,8 @@ pub fn body_y(continent: &Continent, x: f32, z: f32, y: f32, tall: f32) -> f32 {
 const COLD_FIRE: [u8; 3] = [96, 176, 255];
 
 /// The dust a shaft of daylight shows: a dungeon's only spotlights are the
-/// holes in its roofs.
+/// holes in its roofs. A deep shaft holds no more of it than a room does, or
+/// its far wall would be lost in it.
 fn dust_in(lamp: &Lamp) -> Option<LocalFog> {
     let LampShape::Spot { direction, angle_deg, .. } = lamp.shape else {
         return None;
@@ -519,7 +520,7 @@ fn dust_in(lamp: &Lamp) -> Option<LocalFog> {
     let tall = lamp.range * 0.7;
     let wide = (angle_deg * 0.5).to_radians().tan() * tall * 2. + 2.;
     let middle = lamp.position + direction.normalize_or(Vec3::NEG_Y) * tall * 0.5;
-    Some(LocalFog::haze(middle, Vec3::new(wide, tall, wide)).edge(1.6).density(0.026).patchiness(0.4))
+    Some(LocalFog::haze(middle, Vec3::new(wide, tall, wide)).edge(1.6).density(0.026 * (24. / tall).min(1.)).patchiness(0.4))
 }
 
 /// What a dungeon put into Engine.

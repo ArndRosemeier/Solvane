@@ -27,3 +27,5 @@ What they taught:
 What they asked for, and what was done:
 
 - `sink_dome`: many small lights over the water, not three large ones; beds of rock that run level instead of a herringbone.
+- `vane_drowned_street`: wetter cobbles with the candles in them; the shapes and colours were right. The floor set is damp already, so nothing more was done.
+- `vane_chapel_side`: a round window with more whole panes. The window keeps its holes: the hall has been under water.
