@@ -2430,7 +2430,7 @@ mod tests {
         let file = WondersFile::load(&data).unwrap();
         assert_eq!(file.places.len(), AUTHORED + HOLLOWS + DELVES);
         assert_eq!(file.built_sites.len(), 6);
-        assert_eq!(file.total_places(), 35);
+        assert_eq!(file.total_places(), 37);
 
         // Validate phantom_stars WGSL compiles through Engine's naga validator.
         phantom_stars_material().check().unwrap();
@@ -2462,7 +2462,7 @@ mod tests {
 
     }
 
-    const AUTHORED: usize = 12;
+    const AUTHORED: usize = 14;
     const HOLLOWS: usize = 12;
     const DELVES: usize = 5;
 

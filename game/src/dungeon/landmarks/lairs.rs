@@ -559,7 +559,7 @@ impl Casting {
         // Daylight that the clear water has spread below its surface.
         for a in [0.6, 2.7, 4.8] {
             let at = mid + round(a) * basin.size.z * 0.55 - Y * 1.2;
-            self.lamps.push((at, rgb(96, 226, 214), 5., 13.));
+            self.lamps.push((at, rgb(76, 172, 255), 5., 13.));
         }
         let eye = Vec3::new(0., 6., 0.36 * room.size.z);
         for i in 0..26 {

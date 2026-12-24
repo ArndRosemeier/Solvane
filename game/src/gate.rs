@@ -1033,6 +1033,8 @@ mod tests {
                 "thornwall_estate",
                 "wreck_of_the_silver_sovereign",
                 "the_sheared_spire",
+                "redstingers_hollows",
+                "caravan_pool_grotto",
             ]
             .map(String::from),
         );

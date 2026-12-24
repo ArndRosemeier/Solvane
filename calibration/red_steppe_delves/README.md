@@ -19,3 +19,7 @@ What they taught:
 - Its walls are scraped in long parallel grooves, with ledges of harder earth and sand banked against their feet.
 - The spring is a wide oval that fills the room, held by stepped pale rims, lit from a hole in the roof with roots hanging through.
 - Flowstone hangs in whole curtains, paler than the wall behind it, and people have moved in under awnings on spears.
+
+## References and frames
+
+`reference/` holds the frame of the same name in `shots/`, painted over with the same camera (`meta/muse-image-2`, 2026-12-24, "Repaint this same video game frame, same camera, keep every shape and every object where it is …" and a line on the place). What they asked for and got: paler, warmer sand with a bright cone, claw grooves in whole patches, eggs in nests; a blue spring, not a green one, in white daylight.

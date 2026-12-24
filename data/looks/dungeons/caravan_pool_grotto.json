@@ -2,8 +2,8 @@
  "entrance_style": "spring",
  "note": "Honey travertine and turquoise water; orc fires in the first rooms, daylight and palms over the spring.",
  "views": {
-  "approach": {"eye": [3984, 112, -120], "look": [3988, 108, -62]},
-  "yard": {"eye": [3987, 104.8, -78], "look": [3988, 108, -55]},
+  "approach": {"eye": [3984, 108, -120], "look": [3988, 103, -62]},
+  "yard": {"eye": [3987, 103, -78], "look": [3988, 102, -55]},
   "camel_gate": {"eye": [3986, 104.6, -25], "look": [3988, 102.4, -9]},
   "waterskin_store": {"eye": [3963, 101.8, 3], "look": [3950, 102, 19]},
   "raiders_camp": {"eye": [4014, 101.8, 3], "look": [4027, 102, 20]},
@@ -16,7 +16,7 @@
  "lights": {"torch": {"color": [255, 186, 112], "strength": 2.0, "reach_m": 10.0}, "brazier": {"color": [255, 180, 104], "strength": 2.6, "reach_m": 10.0}, "fire": {"color": [255, 160, 84], "strength": 3.6, "reach_m": 11.0}},
  "eye_brighter_stops": 2.0,
  "eye_compensation_stops": 0.35,
- "gloom": {"fill": [190, 206, 206], "strength": 0.075, "mist": [150, 186, 186], "mist_strength": 0.02, "mist_per_m": 0.009},
+ "gloom": {"fill": [190, 206, 206], "strength": 0.075, "mist": [160, 180, 200], "mist_strength": 0.02, "mist_per_m": 0.009},
  "landmarks": [
   {"chamber": "camel_gate", "form": "flowstone"},
   {"chamber": "waterskin_store", "form": "flowstone"},

@@ -5,7 +5,7 @@
  "place": "red_scrub_flats",
  "seed": 807,
  "note": "Scorpions dug these. Low, round, and none of it straight. A caravan fell in once; the sand above still runs down through the hole it made.",
- "site": {"yard": {"at": [4440, 117, -1698], "radius_m": 7, "wall_steep": 2.2}, "gorge": {"from": [4440, 124, -1655], "to": [4440, 117, -1698], "width_m": [14, 12], "wall_steep": 1.8}},
+ "site": {"yard": {"at": [4440, 121.5, -1698], "radius_m": 7, "wall_steep": 2.2}, "gorge": {"from": [4440, 126, -1655], "to": [4440, 121.5, -1698], "width_m": [14, 12], "wall_steep": 1.8}},
  "entrances": [
   {"tunnel": "scrape", "pin": "redstingers_hollows_scrape", "name": "Redstinger’s Hollows"}
  ],
@@ -29,7 +29,7 @@
   {"id": "cool_cellar", "kind": "chamber", "at": [4376, 109.5, -1842], "size": [7, 5.5, 7], "pillars": []},
   {"id": "mica_well", "kind": "chamber", "at": [4442, 105.5, -1816], "size": [16, 21, 15], "pillars": [], "form": {"plan": "cave", "roof": "bell"}},
   {"id": "barb_hall", "kind": "chamber", "at": [4488, 101.5, -1846], "size": [15, 9, 13], "pillars": [], "yaw_deg": 30},
-  {"id": "scrape", "kind": "tunnel", "points": [[4440, 117, -1701], [4440, 117, -1708], [4440, 115.5, -1730], [4440, 115.5, -1742]], "width_m": 8, "height_m": 6, "daylight": true, "way": {"section": "round"}},
+  {"id": "scrape", "kind": "tunnel", "points": [[4440, 121.5, -1701], [4440, 121.5, -1708], [4440, 115.5, -1731], [4440, 115.5, -1742]], "width_m": 8, "height_m": 6, "daylight": true, "way": {"section": "round"}},
   {"id": "west_run", "kind": "tunnel", "points": [[4440, 115.5, -1742], [4428.8, 115.5, -1750.4], [4420.2, 112.5, -1756.8], [4408, 112.5, -1766]], "width_m": 6, "height_m": 5.2, "way": {"section": "round"}},
   {"id": "east_run", "kind": "tunnel", "points": [[4440, 115.5, -1742], [4450.9, 115.5, -1751.0], [4461.9, 112.5, -1760.0], [4474, 112.5, -1770]], "width_m": 5.5, "height_m": 5, "way": {"section": "round"}},
   {"id": "sand_slide", "kind": "tunnel", "points": [[4408, 112.5, -1766], [4406.5, 112.5, -1776.5], [4403.9, 107.5, -1794.5], [4402, 107.5, -1808]], "width_m": 6.5, "height_m": 5.5, "way": {"section": "round"}},

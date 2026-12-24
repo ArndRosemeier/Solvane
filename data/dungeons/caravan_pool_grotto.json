@@ -5,7 +5,7 @@
  "place": "nomad_caravan_oasis",
  "seed": 594,
  "note": "Where the oasis water comes from. Travertine and blue pools under the mesa, clefts between them, and Blood-Fang raiders selling what nobody may sell.",
- "site": {"yard": {"at": [3988, 103, -65], "radius_m": 8, "wall_steep": 2.2}, "gorge": {"from": [3985, 102.5, -98], "to": [3988, 103, -65], "width_m": [18, 14], "wall_steep": 2.0}},
+ "site": {"yard": {"at": [3988, 99.5, -65], "radius_m": 8, "wall_steep": 2.2}, "gorge": {"from": [3985, 102.5, -98], "to": [3988, 99.5, -65], "width_m": [18, 14], "wall_steep": 2.0}},
  "entrances": [
   {"tunnel": "oasis_cleft", "pin": "caravan_pool_cleft", "name": "Caravan Pool Grotto"}
  ],
@@ -34,10 +34,10 @@
   {"id": "blue_spring", "kind": "chamber", "at": [3990, 96, 68], "size": [25, 25, 22], "pillars": [], "form": {"plan": "oval", "roof": "bell"}},
   {"id": "painted_shrine", "kind": "chamber", "at": [3940, 96, 66], "size": [8, 10, 11], "pillars": [], "yaw_deg": -90, "form": {"plan": "box", "roof": "dome"}},
   {"id": "pride_den", "kind": "chamber", "at": [4048, 93.5, 108], "size": [15, 12, 16], "pillars": [], "yaw_deg": 50},
-  {"id": "camel_gate_pool", "kind": "chamber", "at": [3988, 101, -10.5], "size": [3.4, 4, 3.4], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
+  {"id": "camel_gate_pool", "kind": "chamber", "at": [3988, 101, -10.5], "size": [3.4, 4.8, 3.4], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
   {"id": "spring_shallow", "kind": "chamber", "at": [3990, 95, 75.5], "size": [18, 6, 11.5], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
   {"id": "spring_deep", "kind": "chamber", "at": [3990, 92.4, 76.5], "size": [13, 6, 8], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
-  {"id": "oasis_cleft", "kind": "tunnel", "points": [[3988, 103, -62], [3988, 103, -54], [3988, 102, -34], [3988, 102, -20]], "width_m": 9, "height_m": 10, "daylight": true, "way": {"section": "cleft"}},
+  {"id": "oasis_cleft", "kind": "tunnel", "points": [[3988, 99.5, -62], [3988, 99.5, -54], [3988, 102, -34], [3988, 102, -20]], "width_m": 9, "height_m": 7, "daylight": true, "way": {"section": "cleft"}},
   {"id": "store_cleft", "kind": "tunnel", "points": [[3988, 102, -20], [3976.9, 102, -8.9], [3965.1, 100, 2.9], [3956, 100, 12]], "width_m": 6, "height_m": 7, "way": {"section": "cleft"}},
   {"id": "camp_cleft", "kind": "tunnel", "points": [[3988, 102, -20], [3999.1, 102, -9.6], [4008.9, 100, -0.3], [4022, 100, 12]], "width_m": 7, "height_m": 8, "way": {"section": "cleft"}},
   {"id": "west_seep", "kind": "tunnel", "points": [[3956, 100, 12], [3963, 100, 24], [3976, 96, 44], [3990, 96, 54]], "width_m": 6, "height_m": 7, "way": {"section": "cleft"}},

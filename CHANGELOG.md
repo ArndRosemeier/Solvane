@@ -2,6 +2,20 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.836 (2026-12-24)
+
+- Two new delves on the orcs' side of Veridia, each 10 to 20 minutes long with one key, one short way
+  out and one thing worth going for:
+  - **Redstinger's Hollows** (level 7 to 10), a dry scorpion burrow under Red-Scrub Flats, where the
+    desert runs down into the Mica Well through a hole in the roof. Old Mother Barb lives at the bottom.
+  - **The Caravan Pool Grotto** (level 17 to 21) under the Nomad Oasis: honey-coloured travertine and
+    a deep blue spring with fish in it, held by Urgha Seventh-Cup and her lionesses.
+  - Both are in the Gate under dungeons. Redstinger and Scarmane still hunt above ground.
+- Dungeon yards in dry lands have the red or pale earth of their region. They had grey mud and reeds.
+- A dungeon's stone can be dry: no puddles in a desert burrow (`damp` on a lining).
+- The Quarry of Ur-Korrath: the drill holes in its faces were inside out. The Silver Sovereign: a
+  creature in the Stokehole stood against a pillar.
+
 ## 0.835 (2026-12-23)
 
 - Vael Root: where a row of houses ends, the side wall wears the same carved timber, leaves and
