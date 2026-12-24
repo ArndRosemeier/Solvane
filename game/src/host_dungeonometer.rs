@@ -1,9 +1,10 @@
-//! The dungeonometer: used before a picture in the cellars of the Grand
-//! Athenaeum, it opens a doorway to the dungeon in the picture. Where the
+//! The dungeonometer: used before a picture in the Grand Athenaeum, it opens
+//! a doorway to what the picture shows: a dungeon down in the cellars, and
+//! (nobody tells the player) any painting of the hall above. Where the
 //! pictures hang is `solvane_areas::cellars`; the ways into the dungeons are
 //! the Gate's (`crate::gate::Land::entrance`).
 use super::*;
-use solvane_areas::cellars::{Cellars, Gallery};
+use solvane_areas::cellars::{Cellars, Gallery, Painting};
 use solvane_rules::quests::{fixtures::DARK_COMPASS, Keepsake};
 use crate::intent::Intent;
 
@@ -18,7 +19,8 @@ const STIRS_S: f32 = 9.;
 /// One picture and where its doorway leads.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PictureGate {
-    pub dungeon: String,
+    /// The dungeon's id, or the painting's.
+    pub id: String,
     pub name: String,
     pub near: DoorEnd,
     pub far: DoorEnd,
@@ -28,25 +30,35 @@ pub struct PictureGate {
 pub fn picture_gates(
     hall: &Cellars,
     gallery: &Gallery,
+    paintings: &[Painting],
     land: &crate::gate::Land,
 ) -> Result<Vec<PictureGate>, String> {
-    let gate = |p: &solvane_areas::cellars::Picture| {
-        let far = match &p.exit {
-            None => land.entrance(&p.dungeon, None)?,
-            Some(spot) => match land.stand(spot)? {
-                crate::gate::Stand::At(end) => end,
-                _ => return Err("its exit is no fixed spot".to_string()),
-            },
-        };
-        let at = hall.to_world(p.before(OFF_WALL_M));
-        let near = DoorEnd { at, yaw_deg: flat::yaw_to(at, hall.centre).rem_euclid(360.) };
-        Ok(PictureGate { dungeon: p.dungeon.clone(), name: p.name.clone(), near, far })
+    let stand = |spot| match land.stand(spot)? {
+        crate::gate::Stand::At(end) => Ok(end),
+        _ => Err("its exit is no fixed spot".to_string()),
     };
+    let near = |before: [f32; 3]| {
+        let at = hall.to_world(before);
+        DoorEnd { at, yaw_deg: flat::yaw_to(at, hall.centre).rem_euclid(360.) }
+    };
+    let consulates = solvane_areas::embassies::stations(&land.continent);
+    let consulate = |city: &str| {
+        let s = consulates.iter().find(|s| !s.hub && s.city == city);
+        s.map(beside_consulate).ok_or_else(|| "no consulate".to_string())
+    };
+    let below = gallery.pictures.iter().map(|p| {
+        let far = p.exit.as_ref().map_or_else(|| land.entrance(&p.dungeon, None), stand);
+        (&p.dungeon, &p.name, p.before(OFF_WALL_M), far)
+    });
+    let above = paintings.iter().map(|p| {
+        let far = p.exit.as_ref().map_or_else(|| consulate(&p.id), stand);
+        (&p.id, &p.title, p.before(OFF_WALL_M), far)
+    });
     let (mut gates, mut lost) = (vec![], vec![]);
-    for p in &gallery.pictures {
-        match gate(p) {
-            Ok(g) => gates.push(g),
-            Err(e) => lost.push(format!("the picture of {}: {e}", p.dungeon)),
+    for (id, name, before, far) in below.chain(above) {
+        match far {
+            Ok(far) => gates.push(PictureGate { id: id.clone(), name: name.clone(), near: near(before), far }),
+            Err(e) => lost.push(format!("the picture of {id}: {e}")),
         }
     }
     if lost.is_empty() {
@@ -56,9 +68,20 @@ pub fn picture_gates(
     }
 }
 
+/// On the forecourt of a city's consulate, clear of the lane to its gate,
+/// looking the way that gate looks.
+pub(crate) fn beside_consulate(s: &solvane_areas::embassies::Station) -> DoorEnd {
+    const BEFORE_M: f32 = 8.;
+    const ASIDE_M: f32 = 5.;
+    let [x, y, z] = s.feet;
+    let [sin, cos] = flat::toward(s.yaw);
+    let at = [x + sin * BEFORE_M + cos * ASIDE_M, y, z + cos * BEFORE_M - sin * ASIDE_M];
+    DoorEnd { at, yaw_deg: s.yaw }
+}
+
 /// The `to` of a doorway the dungeonometer opened.
-fn way_into(dungeon: &str) -> String {
-    format!("picture:{dungeon}")
+fn way_into(id: &str) -> String {
+    format!("picture:{id}")
 }
 
 impl Host {
@@ -87,7 +110,7 @@ impl Host {
     /// The picture whose doorway `door` is.
     pub fn picture_of(&self, door: &Doorway) -> Option<&PictureGate> {
         let to = door.to.as_deref()?.strip_prefix("picture:")?;
-        self.portals.pictures.iter().find(|p| p.dungeon == to)
+        self.portals.pictures.iter().find(|p| p.id == to)
     }
 
     /// The picture `who` stands before, near enough for the dungeonometer.
@@ -113,7 +136,7 @@ impl Host {
         let Some(picture) = self.picture_before(who).cloned() else {
             return Err("The needle hangs still. Stand before a picture of a dungeon, under the Grand Athenaeum".into());
         };
-        let to = way_into(&picture.dungeon);
+        let to = way_into(&picture.id);
         if self.portals.live.iter().any(|d| d.to.as_ref() == Some(&to)) {
             return Err(format!("The way to {} is open already", picture.name));
         }
@@ -170,9 +193,9 @@ mod tests {
 
     fn gallery() -> (Host, PlayerId) {
         let mut h = Host::new(solvane_rules::test_rules(), OpenGround, "Downs", vec![]);
-        let gate = |dungeon: &str, near: DoorEnd, far: DoorEnd| PictureGate {
-            dungeon: dungeon.into(),
-            name: dungeon.into(),
+        let gate = |id: &str, near: DoorEnd, far: DoorEnd| PictureGate {
+            id: id.into(),
+            name: id.into(),
             near,
             far,
         };
@@ -202,13 +225,13 @@ mod tests {
         assert_eq!(refusal(&mut h, me), None);
         let door = h.doorways()[0].clone();
         assert_eq!((door.near.at, door.far.at), ([0., 0., 10.], [900., 0., 0.]));
-        assert_eq!(h.picture_of(&door).unwrap().dungeon, "barrow_hill");
+        assert_eq!(h.picture_of(&door).unwrap().id, "barrow_hill");
         assert!(refusal(&mut h, me).unwrap().contains("open already"));
         // Along the wall to the next picture: the first way closes.
         h.put_player(me, [12., 0., 7.], 0.);
         assert_eq!(refusal(&mut h, me), None);
         assert_eq!(h.doorways().len(), 1);
-        assert_eq!(h.picture_of(&h.doorways()[0]).unwrap().dungeon, "the_mill_race");
+        assert_eq!(h.picture_of(&h.doorways()[0]).unwrap().id, "the_mill_race");
         // It closes by itself.
         let late = h.time_s() + h.rules().world.dungeonometer.open_s + 1.;
         h.portal_tick(late);

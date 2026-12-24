@@ -2228,13 +2228,14 @@
           "after": "Three generations, one address. I shall have to move the drowning of the town out of the final chapter."
         },
         "the dark galleries": {
-          "say": "Four floors under this one, the deeper the worse. As you come in, the stair on the right climbs and the one on the left goes down. Every dungeon in Veridia has its picture and its history there, so that you may meet it first with a rail in front of you. [The Shallow Dark], [The Middle Dark], [The Deep Dark], [The Last Dark]. Paint remembers a place, you know. That is how my [dungeonometer] works."
+          "say": "Four floors under this one, the deeper the worse. As you come in, the stair on the right climbs and the one on the left goes down. Every dungeon in Veridia has its picture and its history there, so that you may meet it first with a rail in front of you. [The Shallow Dark], [The Middle Dark], [The Deep Dark], [The Last Dark]. Paint remembers a place, you know, and hers more than most. Ask me about the [painter]. That is how my [dungeonometer] works."
         },
         "dungeonometer": {
           "say": "A needle that has once crossed the dark wants to go back. I have the case, the dial and the spring. What I lack is needles from drowned ships, and somebody to carry them to the bottom of my stairs.",
           "offer": "a_needle_for_the_dark",
-          "after": "Stand before a picture in [The Dark Galleries] and press the lid. The way stays open three minutes, both ways, and one picture at a time. Mind which floor you are on. The needle has no fear, and that is its great fault."
+          "after": "Stand before a picture in [The Dark Galleries] and press the lid. The way stays open three minutes, both ways, and one picture at a time. Mind which floor you are on. The needle has no fear, and that is its great fault. It also twitches when I carry it past the paintings upstairs. The same [painter], the same white. I built it for dungeons, so I have decided not to notice."
         },
+        "painter": {"say": "Isaura Weld, a dyer's daughter from Ashbury. She painted every place in its own earth: leaf-mould for Oakhaven, red stone for Grom-Vash, and for the pictures downstairs whatever adventurers scraped off their boots. The white under it all is lime, bought cheap in Valenport. It was burnt from the marble of a broken Way-Spire. Nobody told her. I believe the pictures have been trying to tell us. One flight down begin [The Dark Galleries], and upstairs [The Low Roads].", "history": "isaura_weld"},
         "the shallow dark": {
           "say": "The first floor down hangs the places a careful novice comes back from, and one or two that begin gently and do not go on so. [Underways], [Ash-Well Cisterns], [Mill-Race], [Undercroft Cisterns], [Hollow Sun], [Barrow-Hill], [Redstinger's Hollows], [Sea-Cliff Roosts]. One flight further lies [The Middle Dark]."
         },
