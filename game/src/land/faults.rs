@@ -1,7 +1,8 @@
 //! What the land lays on its tiles (trees, rocks, logs, walls, bridges) at
 //! every natural place of Veridia and along its brooks, held against the ground
 //! there. `LAND=tor` checks one kind or place (`LAND=brook_7` a brook),
-//! `LAND_EVERY=8` each eighth place.
+//! `LAND_EVERY=8` each eighth place, from the `LAND_FROM`th on: four runs with
+//! `LAND_EVERY=4` and `LAND_FROM=0` to `3` share the places between four cores.
 use super::*;
 use engine::world::WorldScan;
 use solvane_areas::places::HabitatPocketPlan;
@@ -51,21 +52,24 @@ impl Laid {
     }
 }
 
-/// `LAND`: only the places with this in their name; `LAND_EVERY=5`: every fifth.
-fn chosen() -> (String, usize) {
+/// `LAND`: only the places with this in their name. `LAND_EVERY=5`: every fifth,
+/// from the `LAND_FROM`th on.
+fn chosen() -> (String, usize, usize) {
     let only = engine::env::text("LAND").unwrap_or_default();
-    (only, engine::env::number::<usize>("LAND_EVERY").unwrap_or(1))
+    let number = |name| engine::env::number::<usize>(name);
+    let (from, every) = (number("LAND_FROM"), number("LAND_EVERY"));
+    (only, from.unwrap_or(0), every.unwrap_or(1))
 }
 
 #[test]
 #[ignore = "slow: loads the land's models and lays hundreds of places"]
 fn nothing_the_land_lays_hangs_in_the_air_or_flickers() -> EngineResult<()> {
     let mut laid = Laid::new()?;
-    let (only, every) = chosen();
+    let (only, from, every) = chosen();
     let plan = laid.plan.clone();
     let places = plan.pockets.iter().filter(|p| p.kind.contains(&only) || p.id.contains(&only));
     let mut faults = 0;
-    for p in places.step_by(every) {
+    for p in places.skip(from).step_by(every) {
         let at = Vec3::new(p.at[0], p.center_y, p.at[1]);
         faults += laid.faults(&format!("{} {}", p.kind, p.id), at, p.radius_m + 8.)?;
     }
@@ -79,13 +83,13 @@ fn nothing_the_land_lays_hangs_in_the_air_or_flickers() -> EngineResult<()> {
 #[ignore = "slow: loads the land's models and lays the banks of every brook"]
 fn nothing_along_running_water_hangs_in_the_air_or_flickers() -> EngineResult<()> {
     let mut laid = Laid::new()?;
-    let (only, every) = chosen();
+    let (only, from, every) = chosen();
     let continent = laid.continent.clone();
     let rivers = continent.map.rivers.iter().map(|r| (&r.id, &r.line));
     let brooks = continent.map.brooks.iter().map(|b| (&b.id, &b.line));
     let courses = rivers.chain(brooks).filter(|(id, _)| id.contains(&only));
     let mut faults = 0;
-    for (id, line) in courses.step_by(every) {
+    for (id, line) in courses.skip(from).step_by(every) {
         for k in 1..4 {
             let [x, z] = line[line.len() * k / 4];
             let at = Vec3::new(x, continent.drawn_height(x, z), z);
