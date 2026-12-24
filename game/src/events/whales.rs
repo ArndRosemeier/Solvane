@@ -228,104 +228,126 @@ impl Body {
     }
 }
 
-/// White water: it takes the light of the sky, and falls back.
+/// White water. A puff is drawn as dark as smoke, so the mist is lifted well
+/// over white and partly lit, to keep a bright side and a shaded one.
 fn white(at: Vec3, alpha: f32) -> ParticleEmitter {
     ParticleEmitter::new(at)
         .with_silhouette(ParticleSilhouette::Puff)
         .with_blend(ParticleBlend::Alpha)
         .with_shape(ParticleShape::Sphere)
-        .with_color(rgb(236, 242, 244).with_alpha(alpha))
-        .with_secondary_color(rgb(214, 226, 232).with_alpha(0.0))
+        .with_color(rgb(255, 255, 255).with_alpha(alpha))
+        .with_secondary_color(rgb(240, 247, 252).with_alpha(0.0))
+        .with_emissive_intensity(2.7)
         .with_lighting(0.55)
-        .with_size_variation(0.55)
+        .with_size_variation(0.7)
         .with_size_over_life(SizeOverLife::Expand)
 }
 
 /// Drops, thrown and falling.
 fn drops(at: Vec3, count: u32, size: f32) -> ParticleEmitter {
     ParticleEmitter::new(at)
-        .with_silhouette(ParticleSilhouette::SparkStreak)
+        .with_silhouette(ParticleSilhouette::SoftOrb)
         .with_blend(ParticleBlend::Alpha)
         .with_shape(ParticleShape::Sphere)
-        .with_color(rgb(232, 240, 244).with_alpha(0.8))
-        .with_secondary_color(rgb(214, 226, 232).with_alpha(0.2))
+        .with_color(rgb(255, 255, 255).with_alpha(0.95))
+        .with_secondary_color(rgb(236, 245, 250).with_alpha(0.3))
+        .with_emissive_intensity(1.6)
+        .with_lighting(0.0)
         .with_acceleration(Vec3::NEG_Y * 9.8)
-        .with_velocity_stretch(0.05)
-        .with_size(0.09 * size)
-        .with_size_variation(0.6)
+        .with_velocity_stretch(0.06)
+        .with_size(0.2 * size)
+        .with_size_variation(0.7)
         .with_burst_count(count)
 }
 
 /// Foam along a body that breaks the surface.
 fn wash(at: Vec3, own: &Own, size: f32) -> ParticleEmitter {
     let back = own.turn * Vec3::NEG_Z;
-    white(at, 0.34)
-        .with_velocity(Vec3::new(back.x, 0.25, back.z) * 0.5)
-        .with_spread(Vec3::new(1.3, 0.15, 1.3) * size)
-        .with_size(1.0 * size)
+    white(at, 0.3)
+        .with_velocity(Vec3::new(back.x, 0.2, back.z) * 0.5)
+        .with_spread(Vec3::new(1.3, 0.1, 1.3) * size)
+        .with_size(0.7 * size)
         .with_lifetime(2.6)
-        .with_burst_count(3)
+        .with_burst_count(5)
 }
 
-/// A breath: a low bushy column that hangs and drifts off.
+/// A breath: a bushy column that hangs and drifts off.
 fn blow(at: Vec3, own: &Own, size: f32) -> [ParticleEmitter; 2] {
-    let up = Vec3::new(0.0, 6.2, 0.0) * size + (own.turn * Vec3::Z).with_y(0.0) * 0.8;
+    let up = Vec3::new(0.0, 7.5, 0.0) * size + (own.turn * Vec3::Z).with_y(0.0) * 0.8;
     [
-        white(at, 0.4)
+        white(at, 0.22)
             .with_velocity(up)
-            .with_velocity_jitter(Vec3::new(0.8, 3.4, 0.8) * size)
-            .with_spread(Vec3::new(0.2, 0.3, 0.2) * size)
-            .with_drag(0.95)
-            .with_turbulence(0.5)
-            .with_size(0.75 * size)
-            .with_lifetime(3.4)
-            .with_burst_count(46),
-        drops(at, 70, size).with_velocity(up * 0.8).with_velocity_jitter(Vec3::new(1.5, 2.5, 1.5) * size).with_lifetime(1.5),
+            .with_velocity_jitter(Vec3::new(1.0, 5.5, 1.0) * size)
+            .with_spread(Vec3::new(0.15, 0.3, 0.15) * size)
+            .with_drag(0.9)
+            .with_turbulence(0.7)
+            .with_size(0.4 * size)
+            .with_lifetime(3.2)
+            .with_burst_count(130),
+        drops(at, 90, size * 0.6).with_velocity(up).with_velocity_jitter(Vec3::new(1.6, 3.5, 1.6) * size).with_lifetime(1.6),
     ]
 }
 
 /// Water running off a fluke, and the smooth print it leaves.
 fn run_off(fluke: Vec3, sea: Vec3, size: f32) -> [ParticleEmitter; 2] {
     [
-        drops(fluke, 160, size)
+        drops(fluke, 220, size * 0.7)
             .with_spread(Vec3::new(2.2, 0.4, 2.2) * size)
             .with_velocity_jitter(Vec3::new(0.4, 0.6, 0.4))
             .with_lifetime(1.3),
-        white(sea, 0.4)
-            .with_spread(Vec3::new(2.4, 0.2, 2.4) * size)
+        white(sea, 0.26)
+            .with_spread(Vec3::new(2.4, 0.15, 2.4) * size)
             .with_velocity(Vec3::Y * 0.5)
-            .with_size(1.3 * size)
+            .with_size(0.8 * size)
             .with_lifetime(3.0)
-            .with_burst_count(18),
+            .with_burst_count(34),
     ]
 }
 
-/// A great body comes through the surface, or down on it.
+/// How many tongues of water a splash throws up.
+const TONGUES: usize = 11;
+
+/// What a great body throws up as it comes through the surface, or down on
+/// it: a crown of tongues, no two as high, drops flung off them, and foam
+/// that spreads low over the water.
+fn crown(at: Vec3, size: f32) -> Vec<ParticleEmitter> {
+    let mut all = vec![white(at, 0.2)
+        .with_velocity_jitter(Vec3::new(6.5, 0.25, 6.5) * size)
+        .with_spread(Vec3::new(3.0, 0.15, 3.0) * size)
+        .with_drag(0.8)
+        .with_size(0.9 * size)
+        .with_lifetime(4.6)
+        .with_burst_count(170)];
+    for i in 0..TONGUES {
+        let turn = (i as f32 + 0.3 * (i as f32 * 2.4).sin()) / TONGUES as f32 * std::f32::consts::TAU;
+        let out = Vec3::new(turn.sin(), 0.0, turn.cos());
+        let high = 2.6 + 6.4 * (i as f32 * 1.9).sin().powi(2);
+        let throw = (out * (2.4 + 2.6 * (i as f32 * 2.7).cos().abs()) + Vec3::Y * high) * size;
+        let from = at + out * 1.7 * size;
+        let falls = |e: ParticleEmitter| e.with_velocity(throw).with_acceleration(Vec3::NEG_Y * 8.6);
+        all.push(
+            falls(white(from, 0.17))
+                .with_velocity_jitter(Vec3::new(0.7, 3.2, 0.7) * size)
+                .with_spread(Vec3::new(0.5, 0.2, 0.5) * size)
+                .with_size(0.42 * size)
+                .with_lifetime(1.8)
+                .with_burst_count(34),
+        );
+        all.push(
+            falls(drops(from, 70, size))
+                .with_velocity_jitter(Vec3::new(1.5, 4.2, 1.5) * size)
+                .with_spread(Vec3::new(0.5, 0.2, 0.5) * size)
+                .with_lifetime(2.3),
+        );
+    }
+    all
+}
+
 fn fountain(world: &mut World, at: Vec3, size: f32) -> EngineResult<()> {
     if let Some(water) = world.water_mut() {
         water.disturb(at, 9.0 * size, 3.2);
     }
-    let sheet = white(at, 0.5)
-        .with_velocity(Vec3::Y * 6.5 * size)
-        .with_velocity_jitter(Vec3::new(4.6, 3.6, 4.6) * size)
-        .with_spread(Vec3::new(2.6, 0.3, 2.6) * size)
-        .with_acceleration(Vec3::NEG_Y * 7.0)
-        .with_size(1.5 * size)
-        .with_lifetime(2.4)
-        .with_burst_count(150);
-    let ring = white(at, 0.45)
-        .with_velocity_jitter(Vec3::new(6.5, 0.3, 6.5) * size)
-        .with_spread(Vec3::new(3.4, 0.2, 3.4) * size)
-        .with_drag(0.8)
-        .with_size(1.7 * size)
-        .with_lifetime(4.6)
-        .with_burst_count(90);
-    let spray = drops(at, 420, size * 1.5)
-        .with_velocity(Vec3::Y * 9.0 * size)
-        .with_velocity_jitter(Vec3::new(6.0, 4.5, 6.0) * size)
-        .with_spread(Vec3::new(2.6, 0.3, 2.6) * size)
-        .with_lifetime(2.6);
-    for e in [sheet, ring, spray] {
+    for e in crown(at, size) {
         world.particles_mut().burst(e)?;
     }
     Ok(())

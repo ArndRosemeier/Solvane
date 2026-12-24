@@ -2774,6 +2774,38 @@
    "take": "event/moons_meet.t2",
    "mode": "one"
   },
+  "event/ship_comes_1.ogg": {
+   "seconds": 6.579,
+   "peak_db": -11.4,
+   "rms_db": -33.1,
+   "prompt": "The sound of a wooden merchant ship coming in to anchor off a quiet beach, its bronze ship bell struck twice, canvas flapping softly, gulls far away, no voices, no music",
+   "take": "event/ship_comes.t1",
+   "mode": "one"
+  },
+  "event/ship_comes_2.ogg": {
+   "seconds": 7.0,
+   "peak_db": -13.5,
+   "rms_db": -30.8,
+   "prompt": "The sound of a wooden merchant ship coming in to anchor off a quiet beach, its bronze ship bell struck twice, canvas flapping softly, gulls far away, no voices, no music",
+   "take": "event/ship_comes.t2",
+   "mode": "one"
+  },
+  "event/ship_goes_1.ogg": {
+   "seconds": 5.097,
+   "peak_db": -14.0,
+   "rms_db": -34.4,
+   "prompt": "The sound of an old wooden sailing ship getting under way off a beach, ropes creaking, a big sail filling with a soft thump, its bronze bell struck once, no voices, no music",
+   "take": "event/ship_goes.t1",
+   "mode": "one"
+  },
+  "event/ship_goes_2.ogg": {
+   "seconds": 3.242,
+   "peak_db": -13.5,
+   "rms_db": -32.9,
+   "prompt": "The sound of an old wooden sailing ship getting under way off a beach, ropes creaking, a big sail filling with a soft thump, its bronze bell struck once, no voices, no music",
+   "take": "event/ship_goes.t2",
+   "mode": "one"
+  },
   "event/stag_calls_1.ogg": {
    "seconds": 5.0,
    "peak_db": -15.9,

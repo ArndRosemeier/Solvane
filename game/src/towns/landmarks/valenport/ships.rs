@@ -14,6 +14,19 @@ const LENGTH: f32 = 26.;
 const BEAM: f32 = 5.6;
 const DRAFT: f32 = 1.65;
 
+/// What of a hull stops a swimmer, in its own metres: middles and half
+/// extents, each box up to its deck.
+pub(crate) const HULL_SOLIDS: [(Vec3, Vec3); 4] = [
+    hold(-9., 2., 3.8, 4.2),
+    hold(-2.2, 2.7, 3.1, 2.3),
+    hold(4., 2.55, 3.2, 2.3),
+    hold(9.8, 1.42, 2.7, 3.35),
+];
+
+const fn hold(z: f32, w: f32, half_length: f32, deck: f32) -> (Vec3, Vec3) {
+    (Vec3::new(0., (deck - DRAFT) * 0.5, z), Vec3::new(w, (deck + DRAFT) * 0.5, half_length))
+}
+
 /// Sample every hull section, including the shoulders on either side of
 /// the keel. A centre-depth check alone can put a bow through the beach.
 fn afloat(pose: Place, depth: impl Fn(f32, f32) -> f32) -> bool {
@@ -168,22 +181,13 @@ pub(super) fn build(id: &str, plan: &TownPlan, land: &Continent, art: &mut Art) 
         art.add(canvas, p);
         // Keep the collider pose rigid. Scale the deck and keel once,
         // because art.solid takes half-extents in world metres.
-        for (z, w, half_length, deck) in [
-            (-9., 2., 3.8, 4.2),
-            (-2.2, 2.7, 3.1, 2.3),
-            (4., 2.55, 3.2, 2.3),
-            (9.8, 1.42, 2.7, 3.35),
-        ] {
-            let center = Vec3::new(0., (deck - DRAFT) * 0.5, z);
+        for (center, half) in HULL_SOLIDS {
             let rigid = Place {
                 position: p.to_matrix().transform_point3(center),
                 scale: 1.,
                 ..p
             };
-            art.solid(
-                rigid,
-                Vec3::new(w, (deck + DRAFT) * 0.5, half_length) * p.scale,
-            );
+            art.solid(rigid, half * p.scale);
         }
     }
     Ok(())
@@ -390,6 +394,16 @@ fn block(
     )
 }
 
+/// The paint of the travelling merchant ship; the harbours' own come before it.
+pub(crate) const FAR_SHORE: usize = 3;
+
+/// A merchantman by herself: her planks, and her rigging and canvas.
+pub(crate) fn merchantman(furled: bool) -> EngineResult<(Mesh, Mesh)> {
+    let (mut planks, canvas) = carrack(FAR_SHORE, furled)?;
+    super::finish_oak(&mut planks, &texture_layer(MedievalLayer::Oak))?;
+    Ok((planks, canvas))
+}
+
 fn hull(m: &mut Mesh, trim: &mut Mesh, accent: Color) -> EngineResult<()> {
     let oak = rgb(198, 155, 124);
     let dark = rgb(120, 108, 99);
@@ -511,7 +525,7 @@ fn sail(
     span: f32,
     drop: f32,
     furled: bool,
-    accent: Color,
+    dyes: [Color; 10],
 ) -> EngineResult<()> {
     let v = Vec3::new;
     let point = |u: f32, t: f32| {
@@ -543,24 +557,34 @@ fn sail(
                 point(a, c),
             ];
             let n = (p[1] - p[0]).cross(p[3] - p[0]).normalize_or(Vec3::Z);
-            let tint = match i {
-                0 | 9 => accent,
-                1 | 8 => rgb(227, 195, 132),
-                2 | 4 | 6 => rgb(243, 224, 182),
-                _ => rgb(255, 244, 215),
-            };
             for normal in [n, -n] {
-                quad(m, &Mat4::IDENTITY, p, normal, tint)?;
+                quad(m, &Mat4::IDENTITY, p, normal, dyes[i])?;
             }
         }
     }
     Ok(())
 }
 
+/// The breadths of a sail from one side to the other: white with the owner's
+/// colour at the edges, or the broad stripes of the far shore, sun-bleached
+/// and patched.
+fn breadths(i: usize, accent: Color) -> [Color; 10] {
+    if i == FAR_SHORE {
+        let (teal, ochre) = (rgb(38, 108, 106), rgb(204, 146, 64));
+        let old = |c: Color, t| c.lerp(rgb(206, 188, 150), t);
+        return [
+            old(ochre, 0.1), old(teal, 0.05), old(teal, 0.16), old(ochre, 0.), rgb(158, 104, 56),
+            old(teal, 0.1), old(teal, 0.), old(ochre, 0.18), old(ochre, 0.05), old(teal, 0.12),
+        ];
+    }
+    let (sand, pale, white) = (rgb(227, 195, 132), rgb(243, 224, 182), rgb(255, 244, 215));
+    [accent, sand, pale, white, pale, white, pale, white, sand, accent]
+}
+
 fn carrack(i: usize, at_pier: bool) -> EngineResult<(Mesh, Mesh)> {
     let mut m = Mesh::new();
     let mut trim = Mesh::new();
-    let accent = [rgb(39, 81, 120), rgb(155, 52, 36), rgb(38, 99, 96)][i];
+    let accent = [rgb(39, 81, 120), rgb(155, 52, 36), rgb(38, 99, 96), rgb(44, 78, 82)][i];
     hull(&mut m, &mut trim, accent)?;
     let v = Vec3::new;
     let dark = rgb(67, 49, 32);
@@ -612,7 +636,7 @@ fn carrack(i: usize, at_pier: bool) -> EngineResult<(Mesh, Mesh)> {
                     )?;
                 }
             }
-            sail(&mut trim, yard, span, drop, at_pier, accent)?;
+            sail(&mut trim, yard, span, drop, at_pier, breadths(i, accent))?;
         }
         // Long, forked city pennants. A shared breeze across all masts.
         block(&mut trim, (0., h - 0.18, z), (0.39, 0.26, 0.39), gold())?;

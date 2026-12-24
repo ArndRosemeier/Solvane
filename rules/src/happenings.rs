@@ -5,12 +5,14 @@
 //! travels as a [`Happening`].
 mod herd;
 mod moons;
+mod ship;
 mod stag;
 mod whales;
 
 pub use herd::{Beast, Drove, Herd, HerdDef, Hunters, Stride, Way};
 pub(crate) use moons::SkyFile;
 pub use moons::{MoonNightDef, MoonPath};
+pub use ship::{Berth, Landing, ShipDef};
 pub use stag::{Leg, StagDef};
 pub use whales::{Move, Pod, PodDef, Pose, Whale};
 
@@ -42,16 +44,20 @@ pub enum Kind {
     WhiteStag,
     /// A pod of great whales passes along a coast.
     WhalePassage,
+    /// A merchant ship from far off anchors near a harbour, and its captain
+    /// sells on the strand what no one else has.
+    MerchantShip,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 6] = [
+    pub const ALL: [Kind; 7] = [
         Kind::FallenStar,
         Kind::LowTide,
         Kind::Migration,
         Kind::MoonNight,
         Kind::WhiteStag,
         Kind::WhalePassage,
+        Kind::MerchantShip,
     ];
 
     /// The word for it in ids and data.
@@ -63,6 +69,7 @@ impl Kind {
             Kind::MoonNight => "moon_night",
             Kind::WhiteStag => "white_stag",
             Kind::WhalePassage => "whale_passage",
+            Kind::MerchantShip => "merchant_ship",
         }
     }
 }
@@ -165,6 +172,7 @@ pub struct EventsFile {
     pub moons: MoonNightDef,
     pub stag: StagDef,
     pub pod: PodDef,
+    pub ship: ShipDef,
     /// The paths of the two moons, from `looks/light.json`.
     #[serde(skip)]
     pub(crate) moon_paths: Vec<MoonPath>,
@@ -372,6 +380,7 @@ impl EventsFile {
         self.moons.validate(&self.moon_paths)?;
         self.stag.validate()?;
         self.pod.validate(self.kinds[&Kind::WhalePassage].lasts_s)?;
+        self.ship.validate(self.kinds[&Kind::MerchantShip].lasts_s)?;
         self.herd.validate(self.kinds[&Kind::Migration].lasts_s, &creature)?;
         self.validate_tide(creature)
     }

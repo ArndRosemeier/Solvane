@@ -18,6 +18,8 @@ const BEACH_M: [f32; 2] = [42.0, 15.0];
 const ENTRY_S: f32 = 1.8;
 /// Before the great flower of a moon night, m.
 const GLADE_M: f32 = 11.0;
+/// Before the counter of a merchant's stall, m.
+const COUNTER_M: f32 = 5.0;
 /// Beside a herd's way, and this far ahead of the column's middle, m.
 const HERD_M: [f32; 2] = [38.0, 20.0];
 
@@ -83,6 +85,12 @@ impl EventCheck {
             self.stood = 1;
             let feet = host.players().next().map(|(_, p)| p.feet);
             (feet.filter(|_| first), Vec3::new(x, 0.0, z))
+        } else if let Some(landing) = events.ship.landing(&now).filter(|_| now.kind == Kind::MerchantShip) {
+            // Before the counter, the ship behind the stall.
+            let first = self.stood == 0;
+            self.stood = 1;
+            world.report("captain_sells", host.captain().is_some());
+            (first.then(|| flat::ahead(now.at, landing.stall[2], COUNTER_M)), Vec3::from(now.at))
         } else if now.kind == Kind::MoonNight {
             let first = self.stood == 0;
             self.stood = 1;
@@ -103,7 +111,10 @@ impl EventCheck {
         world.report("event", now.id());
         world.report("event_landed", landed);
         if landed {
-            let found = host.herd().is_some() || host.pod().is_some() || host.cache_pile(&now.id()).is_some();
+            let found = host.herd().is_some()
+                || host.pod().is_some()
+                || now.kind == Kind::MerchantShip
+                || host.cache_pile(&now.id()).is_some();
             world.check("the event has something to find", found);
         }
     }

@@ -234,7 +234,7 @@
     "note": "Pitched out of combat with one Kindling bundle; lasts 120 s; resting regeneration × campfire_mult (combat.json) for everyone within 6 m. Works in dungeons. No cooldown, but no hostile may be awake within 15 m. 04's 30–60 s recovery is canonical (06's 30–45 s is corrected)."
   },
   "trades": {
-    "note": "What each kind of vendor sells (rules/src/trade.rs). `wares`: item kinds (items.json bases' `kind`) the vendor makes or stocks; each Solvanic day it lays out `count` of them, Common, at item levels across its region's band (map.json regions' `levels`), and they are gone once sold until the next day. In a capital, a trade with `loom_forged` also carries vendors.procedural_stock Loom-Forged pieces (vendors.procedural_rarity, at vendors.procedural_price_mult). `bags`: a plain vendor bag (inventory.bag_sizes.vendor cells) at prices.bag, which never runs out. `repairs`: mends worn gear at prices.repair_full. Every vendor buys anything but quest things, at sell_ratio. A person in quests.json becomes a vendor by naming a trade.",
+    "note": "What each kind of vendor sells (rules/src/trade.rs). `wares`: item kinds (items.json bases' `kind`) the vendor makes or stocks; each Solvanic day it lays out `count` of them, Common, at item levels across its region's band (map.json regions' `levels`), and they are gone once sold until the next day. In a capital, a trade with `loom_forged` also carries vendors.procedural_stock Loom-Forged pieces (vendors.procedural_rarity, at vendors.procedural_price_mult); `rarity` rolls them by odds of the trade's own (the travelling merchant ship of data/events.json). `bags`: a plain vendor bag (inventory.bag_sizes.vendor cells) at prices.bag, which never runs out. `repairs`: mends worn gear at prices.repair_full. Every vendor buys anything but quest things, at sell_ratio. A person in quests.json becomes a vendor by naming a trade.",
     "smith": {
       "name": "Smith",
       "wares": [
@@ -283,6 +283,33 @@
       "count": 8,
       "loom_forged": false,
       "bags": false,
+      "repairs": false
+    },
+    "voyager": {
+      "name": "Captain of a Far-Shore Merchantman",
+      "wares": [
+        "jewelry",
+        "cloak",
+        "sword",
+        "dagger",
+        "bow",
+        "staff",
+        "wand",
+        "cloth",
+        "leather",
+        "chain",
+        "plate",
+        "elemental_orb",
+        "instrument",
+        "shield"
+      ],
+      "count": 0,
+      "loom_forged": true,
+      "rarity": {
+        "rare": 0.75,
+        "exquisite": 0.25
+      },
+      "bags": true,
       "repairs": false
     },
     "provisioner": {

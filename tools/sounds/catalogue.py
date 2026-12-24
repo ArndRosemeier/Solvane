@@ -401,6 +401,8 @@ S("event/whales_pass", "great whales singing far off under the open sea, long lo
 S("event/whale_blows", "a great whale breathing out at the surface of the sea, one strong hollow burst of misty breath, then a short breath in", 3, cap=4.0, level=-22, tail_db=-50.0)
 S("event/whale_dives", "a whale tail lifting out of the sea and slipping under, water pouring and dripping off it into the sea", 2, cap=5.0, level=-25, tail_db=-52.0)
 S("event/whale_falls", "a huge whale falling back into the sea after a leap, one deep heavy crash of water and then spray raining down", 2, cap=6.0, level=-18, tail_db=-50.0)
+S("event/ship_comes", "a wooden merchant ship coming in to anchor off a quiet beach, its bronze ship bell struck twice, canvas flapping softly, gulls far away", 2, cap=7.0, level=-24, tail_db=-52.0)
+S("event/ship_goes", "an old wooden sailing ship getting under way off a beach, ropes creaking, a big sail filling with a soft thump, its bronze bell struck once", 2, cap=7.0, level=-24, tail_db=-52.0)
 S("event/herd_passes", "many cattle and horses walking slowly past through dry grass close by, soft heavy hoof steps, hides brushing, a snort", 3, cap=7.0, level=-26, tail_db=-52.0)
 
 # ------------------------------------------------------------------ portals

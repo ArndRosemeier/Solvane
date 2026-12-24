@@ -8,6 +8,7 @@ mod crater;
 mod falling;
 mod herd;
 mod moonflower;
+mod ship;
 pub mod shore;
 mod stag;
 mod tide;
@@ -24,6 +25,7 @@ use herd::Herds;
 use moonflower::Moonflowers;
 use solvane_areas::continent::Continent;
 use solvane_base::crater::Crater;
+use ship::Ships;
 use solvane_rules::happenings::Kind;
 use stag::Stags;
 use std::sync::Arc;
@@ -60,6 +62,7 @@ pub fn mark(host: &Host) -> Option<EventMark<'_>> {
         // It is marked where it is just now.
         Kind::Migration => host.herd()?.middle(host.clock_s()),
         Kind::WhalePassage => host.pod()?.middle(host.clock_s()),
+        Kind::MerchantShip => [now.at[0], now.at[2]],
         // The hoard is not told: whoever follows finds it.
         Kind::WhiteStag if host.event_arrived().is_none() => host.stag()?.0,
         _ => host.cache_pile(&now.id()).map(|_| [now.at[0], now.at[2]])?,
@@ -104,6 +107,7 @@ pub struct EventShow {
     flowers: Moonflowers,
     stags: Stags,
     whales: Whales,
+    ships: Ships,
 }
 
 impl EventShow {
@@ -120,6 +124,7 @@ impl EventShow {
             flowers: Moonflowers::default(),
             stags: Stags::default(),
             whales: Whales::default(),
+            ships: Ships::default(),
         }
     }
 
@@ -140,6 +145,7 @@ impl EventShow {
         self.herds.update(world, host, sounds, &self.continent, animals, clock_s, dt)?;
         self.stags.update(world, host, sounds, &self.continent, clock_s, dt)?;
         self.whales.update(world, host, sounds, &self.continent, clock_s, dt)?;
+        self.ships.update(world, host, sounds, &self.continent, clock_s, dt)?;
         self.flowers.update(world, host, sounds, &self.continent, clock_s, dt)?;
         self.craters(world, host, eye, dt)
     }

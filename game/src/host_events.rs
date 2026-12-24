@@ -19,7 +19,7 @@ use solvane_areas::overland_cells::OverlandGuidelines;
 use solvane_base::crater::Crater;
 use solvane_base::flat;
 use solvane_base::tide::Ebb;
-use solvane_rules::happenings::{Due, EventsState, Happening, Herd, Kind, Leg, Shore};
+use solvane_rules::happenings::{Due, EventsState, Happening, Herd, Kind, Landing, Leg, Shore};
 use solvane_rules::inventory::{Goods, Thing};
 use solvane_rules::rng::Rng;
 use solvane_rules::LootSource;
@@ -84,6 +84,28 @@ impl Host {
         (along < def.way_m() - 1.0).then(|| (way.at(along), way.yaw(along), mps))
     }
 
+    /// Where the captain of a merchant ship stands and which way they look,
+    /// while they sell.
+    pub fn captain(&self) -> Option<(Pos, f32)> {
+        let now = self.events.now.as_ref().filter(|n| n.kind == Kind::MerchantShip)?;
+        let ship = &self.rules.events.ship;
+        ship.sells(now, self.clock_s()).then(|| Some((now.at, ship.landing(now)?.stall[2])))?
+    }
+
+    /// The captain can be spoken to at the stall, and nowhere else: on every
+    /// seat alike, by the clock.
+    pub(super) fn keep_captain(&mut self) {
+        let id = &self.rules.events.ship.captain;
+        let stands = self.captain().map(|(at, _)| at);
+        if self.quest_person(id) == stands {
+            return;
+        }
+        match stands {
+            Some(feet) if self.quests().is_some_and(|book| book.person(id).is_some()) => self.set_quest_person(id, feet),
+            _ => self.quest_person_gone(id),
+        }
+    }
+
     /// How bright the wonders of the land shine just now, 1 as ever.
     pub fn wonder_shine(&self) -> f32 {
         let of = &self.rules.events.moons;
@@ -146,7 +168,8 @@ impl Host {
             }
             Kind::LowTide => (&events.tide.pearls, y),
             // Its hunters carry what they carry, and whales carry nothing.
-            Kind::Migration | Kind::WhalePassage => return Ok(()),
+            // A merchant wants money for it.
+            Kind::Migration | Kind::WhalePassage | Kind::MerchantShip => return Ok(()),
             Kind::MoonNight => (&events.moons.petals, y),
             Kind::WhiteStag => (&events.stag.hoard, y),
         };
@@ -175,7 +198,7 @@ impl Host {
             Kind::FallenStar => "Open star shell",
             Kind::MoonNight => "Pick moon petals",
             Kind::WhiteStag => "Open old hoard",
-            Kind::LowTide | Kind::Migration | Kind::WhalePassage => "Open chest",
+            Kind::LowTide | Kind::Migration | Kind::WhalePassage | Kind::MerchantShip => "Open chest",
         };
         self.install_mechanism(Mechanism::find(&id, [x, foot, z], label, rewards))
     }
@@ -391,6 +414,11 @@ impl Planner {
                     let glade = &rules.events.moons;
                     (site.near(&players, glade.from_m, glade.radius_m, rules, &mut rng), [1, rules.progression.level_cap])
                 }
+                Kind::MerchantShip => {
+                    let found = landing_near(&worker, &players, &mut rng);
+                    way = found.as_ref().map(|(_, way)| way.clone()).unwrap_or_default();
+                    (found.map(|(at, _)| at), [1, rules.progression.level_cap])
+                }
                 Kind::LowTide => (shore_near(&worker, &players), [1, rules.progression.level_cap]),
                 Kind::WhalePassage => {
                     let c = &worker.continent;
@@ -445,7 +473,7 @@ fn keepers(worker: &Worker, now: &Happening) -> Result<Option<Prepared>, String>
         Kind::FallenStar => guardian(worker, now).map(Some),
         Kind::LowTide => shore_dwellers(worker, now).map(Some),
         Kind::Migration => hunters(worker, now).map(Some),
-        Kind::MoonNight | Kind::WhiteStag | Kind::WhalePassage => Ok(None),
+        Kind::MoonNight | Kind::WhiteStag | Kind::WhalePassage | Kind::MerchantShip => Ok(None),
     }
 }
 
@@ -460,6 +488,19 @@ fn shore_near(worker: &Worker, players: &[Pos]) -> Option<Pos> {
     let shore = (tide.shores.iter()).min_by(|a, b| near(a).total_cmp(&near(b)))?;
     let [x, z, _] = shore.cave;
     (near(shore) <= tide.within_m).then(|| [x, worker.continent.drawn_height(x, z), z])
+}
+
+/// One of the strands a merchant ship can lie off with a player near enough to
+/// go there, and its way to it and from it.
+fn landing_near(worker: &Worker, players: &[Pos], rng: &mut Rng) -> Option<(Pos, Vec<[f32; 2]>)> {
+    let ship = &worker.rules.events.ship;
+    let stall = |l: &Landing| [l.stall[0], l.stall[1]];
+    let near = |l: &&Landing| players.iter().any(|&p| flat::dist(p, stall(l)) <= ship.within_m);
+    let open: Vec<&Landing> = ship.landings.iter().filter(near).collect();
+    let landing = open.get((rng.next_u64() % open.len().max(1) as u64) as usize)?;
+    let [x, z] = stall(landing);
+    let way = super::ship_way::sea_way(&worker.continent, landing)?;
+    Some(([x, worker.continent.drawn_height(x, z), z], way))
 }
 
 /// What lives in a cave under the sea, spread before its mouth.

@@ -7,6 +7,7 @@
 use super::Pos;
 use solvane_areas::continent::Continent;
 use solvane_areas::life::{open_walk, LifeLand};
+use solvane_areas::world::WorldMap;
 use solvane_base::flat::{self, Frame};
 use solvane_rules::happenings::{EventsFile, Way};
 use solvane_rules::rng::Rng;
@@ -20,12 +21,19 @@ const CROSSES: i32 = 1;
 /// The column keeps this far from camps and from the pockets of the land.
 const CAMP_GAP_M: f32 = 55.0;
 const POCKET_GAP_M: f32 = 45.0;
+/// A herd's way keeps this far from every player as it sets out.
+const ROOM_M: f32 = 35.0;
 /// Headings tried before giving up for now.
-const TRIES: usize = 14;
+const TRIES: usize = 30;
+/// Animals climb no bank higher than this from one stride to the next, metres.
+const STRIDE_M: f32 = 4.0;
+const BANK_M: f32 = 2.8;
+/// Whales follow the coast within this many degrees.
+const ALONG_DEG: f32 = 38.0;
 /// The stag's hoard lies this far beside its last stand.
 const HOARD_M: f32 = 9.0;
 /// Whales keep this far from a bridge.
-const SPAN_GAP_M: f32 = 90.0;
+pub(super) const SPAN_GAP_M: f32 = 90.0;
 /// How much of the way lies before the player it passes.
 const PASSES_AT: [f32; 2] = [0.4, 0.6];
 
@@ -54,7 +62,10 @@ impl Country<'_> {
             let way = round_off(&self.line(from, heading, (long / STEP_M) as usize, &|p| self.toll(p))?);
             let start = Way::new(&way);
             let far = |p: &Pos| (0..=4).all(|i| flat::dist(*p, start.at(i as f32 * 0.25 * def.strung_m)) >= def.starts_m);
-            (start.long() >= def.way_m[0] * 0.95 && players.iter().all(far)).then_some(way)
+            // It bends as the land has it, but never right over somebody.
+            let past = |p: &Pos| (0..=(start.long() / LANE_M) as usize).all(|i| flat::dist(*p, start.at(i as f32 * LANE_M)) > ROOM_M);
+            let good = start.long() >= def.way_m[0] * 0.95 && players.iter().all(|p| far(p) && past(p)) && self.walks(&start);
+            good.then_some(way)
         })
     }
 
@@ -80,29 +91,46 @@ impl Country<'_> {
             let steps = (def.way_m() / STEP_M).ceil() as usize + 1;
             let way = self.line(from, bearing + rng.range([-50.0, 50.0]), steps, &toll)?;
             let way = round_off(&way);
-            let hoard = Way::new(&way).beside(def.leg_m * def.legs as f32, HOARD_M);
-            self.toll(hoard).is_finite().then_some((way, hoard))
+            let line = Way::new(&way);
+            let hoard = line.beside(def.leg_m * def.legs as f32, HOARD_M);
+            (self.toll(hoard).is_finite() && self.walks(&line)).then_some((way, hoard))
         })
+    }
+
+    /// No scarp and no gully lies across it: the lattice looks only every
+    /// [`STEP_M`], and a brook's bed is narrower than that.
+    fn walks(&self, way: &Way) -> bool {
+        let high = |s: usize| {
+            let [x, z] = way.at(s as f32 * STRIDE_M);
+            self.continent.height(x, z)
+        };
+        (0..(way.long() / STRIDE_M) as usize).all(|s| (high(s + 1) - high(s)).abs() < BANK_M)
+    }
+
+    /// Which way the open sea lies from `p`.
+    fn seaward(&self, [x, _, z]: Pos) -> f32 {
+        const FAR_M: f32 = 80.0;
+        let inland = |x, z| self.continent.coast_distance(x, z);
+        flat::yaw_of([inland(x - FAR_M, z) - inland(x + FAR_M, z), inland(x, z - FAR_M) - inland(x, z + FAR_M)])
     }
 
     /// A way through deep water for a pod of whales that passes one of
     /// `players`, if any of them is at the sea.
     pub fn pod_way(&self, players: &[Pos], rng: &mut Rng) -> Option<Vec<[f32; 2]>> {
         let (def, map) = (&self.events.pod, &self.continent.map);
-        // Nothing swims under the Concord span: its piers stand too close.
-        let span = ["concord_abutment", "solkara_landing"].map(|id| map.places.iter().find(|p| p.id == id).map(|p| p.at));
-        let [span_a, span_b] = span;
-        let span = span_a.zip(span_b);
         let toll = |p: [f32; 2]| {
-            let by_span = span.is_some_and(|(a, b)| from_line(a, b, p) < SPAN_GAP_M);
+            let by_span = off_span(map, p) < SPAN_GAP_M;
             let deep = map.frame.sea_level_m - self.continent.height(p[0], p[1]);
             let open = self.continent.coast_distance(p[0], p[1]) < 0.0 && deep >= def.depth_m;
             if open && !by_span && self.events.allowed(p[0], p[1]) { 0.0 } else { f32::INFINITY }
         };
-        (0..TRIES * 4).find_map(|_| {
+        (0..TRIES * 2).find_map(|_| {
             let p = players[(rng.next_u64() % players.len() as u64) as usize];
-            let (long, passes, heading) = (rng.range(def.way_m), rng.range(def.passes_m), rng.range([0.0, 360.0]));
-            let side = if rng.f32() < 0.5 { -passes } else { passes };
+            let (long, passes) = (rng.range(def.way_m), rng.range(def.passes_m));
+            // Along the coast one way or the other, with the player on its landward side.
+            let turn = if rng.f32() < 0.5 { 1.0 } else { -1.0 };
+            let heading = self.seaward(p) - 90.0 * turn + rng.range([-ALONG_DEG, ALONG_DEG]);
+            let side = passes * turn;
             let own = Frame::new(p, heading);
             let before = long * rng.range(PASSES_AT);
             // The middle first: most headings run ashore there already.
@@ -200,6 +228,14 @@ fn in_pocket(c: &Continent, p: [f32; 2]) -> bool {
         })
 }
 
+/// How far `p` is from the Concord span: its piers stand too close for
+/// anything to pass.
+pub(super) fn off_span(map: &WorldMap, p: [f32; 2]) -> f32 {
+    let end = |id| map.places.iter().find(|p| p.id == id).map(|p| p.at);
+    let span = end("concord_abutment").zip(end("solkara_landing"));
+    span.map_or(f32::INFINITY, |(a, b)| from_line(a, b, p))
+}
+
 /// How far `p` is from the line between `a` and `b`.
 fn from_line(a: [f32; 2], b: [f32; 2], p: [f32; 2]) -> f32 {
     let own = Frame::new(a, flat::yaw_to(a, b));
@@ -209,7 +245,7 @@ fn from_line(a: [f32; 2], b: [f32; 2], p: [f32; 2]) -> f32 {
 }
 
 /// The line with its corners cut, twice.
-fn round_off(line: &[[f32; 2]]) -> Vec<[f32; 2]> {
+pub(super) fn round_off(line: &[[f32; 2]]) -> Vec<[f32; 2]> {
     let mut line = line.to_vec();
     for _ in 0..2 {
         let (first, last) = (line[0], line[line.len() - 1]);

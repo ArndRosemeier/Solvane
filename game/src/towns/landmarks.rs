@@ -23,7 +23,7 @@ pub(super) use concord::Concord;
 mod grom_vash;
 mod holds;
 mod stonework;
-mod valenport;
+pub(crate) mod valenport;
 pub(crate) use valenport::shore;
 
 pub(crate) use brambleford::{clears, towpath};

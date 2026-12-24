@@ -78,6 +78,8 @@ mod save;
 pub mod events;
 #[path = "host_herd.rs"]
 mod herd_way;
+#[path = "host_ship_way.rs"]
+pub mod ship_way;
 #[path = "host_overland.rs"]
 pub mod overland;
 #[path = "host_population.rs"]

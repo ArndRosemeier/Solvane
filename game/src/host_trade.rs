@@ -105,6 +105,7 @@ impl Host {
     /// world's day and still means that day after a save is loaded.
     pub fn set_clock(&mut self, clock_s: f64) {
         self.clock_s = clock_s;
+        self.keep_captain();
     }
 
     /// The world clock as last set ([`Host::set_clock`]).
@@ -218,6 +219,10 @@ impl Host {
             let trade = p.trade.as_deref()?;
             let market = if p.underways().is_some() {
                 Market { levels: [10, 14], capital: false }
+            } else if p.event().is_some() {
+                // The wares are for whoever lives by that strand.
+                let events = &self.rules.events;
+                events.ship.market(self.events().now.as_ref().filter(|n| p.event() == Some(n.kind.id()))?)
             } else {
                 *self.trading.markets.get(&p.town)?
             };
@@ -457,6 +462,7 @@ mod tests {
     
     use std::sync::Arc;
 
+    use solvane_rules::data::Rarity;
     use solvane_rules::test_rules as rules;
 
     /// A host with the smith of Valenport at the origin and Ava before him.
@@ -480,6 +486,40 @@ mod tests {
         let me = h.join("Ava", [0.0, 0.0, 2.0], 180.0);
         h.grant_coin(me, 100_000);
         (h, me)
+    }
+
+    #[test]
+    fn the_captain_sells_only_while_the_stall_is_up() {
+        use solvane_rules::happenings::{EventsState, Happening, Kind};
+        let (mut h, me) = smithy();
+        let def = &rules().events.ship;
+        let [x, z, _] = def.landings[0].stall;
+        let now = Happening {
+            kind: Kind::MerchantShip,
+            at: [x, 1.0, z],
+            way: vec![],
+            leg: Default::default(),
+            starts_s: 100.0,
+            ends_s: 100.0 + rules().events.kinds[&Kind::MerchantShip].lasts_s,
+            level: 12,
+        };
+        let sailing = now.starts_s + 10.0;
+        let ashore = now.starts_s + def.sails_s + def.rows_s + 60.0;
+        let gone = now.ends_s - 10.0;
+        h.restore_events(&EventsState { now: Some(now), ..Default::default() });
+        h.put_player(me, [x + 1.0, 1.0, z], 0.0);
+        for (clock, sells) in [(sailing, false), (ashore, true), (gone, false)] {
+            h.set_clock(clock);
+            assert_eq!(h.counter(me, &def.captain).is_ok(), sells, "at {clock}");
+        }
+        h.set_clock(ashore);
+        let wares = &h.stall(&def.captain).unwrap().wares;
+        let fine: Vec<_> = wares.iter().filter(|w| w.loom_forged).collect();
+        assert_eq!(fine.len(), rules().economy.vendors.procedural_stock as usize);
+        for w in fine {
+            let Thing::Gear(item) = &w.thing else { panic!("{:?} is no gear", w.thing) };
+            assert!((10..=15).contains(&item.ilvl) && item.rarity >= Rarity::Rare, "{} {:?}", item.ilvl, item.rarity);
+        }
     }
 
     #[test]

@@ -94,6 +94,20 @@ They need sea at least 22 m deep all along their way (`Country::pod_way`) and ke
 Every pose follows from the clock (`Pod::pose`, `rules/src/happenings/whales.rs`): the moves are short tables of height,
 pitch and roll, in metres of a whale of 14 m. `game/src/events/whales.rs` gives them bodies, breath, white water and voices.
 
+## Merchant ship
+
+Between half past seven and one o'clock the *Magpie* from the far shore comes in under striped sails and anchors off a
+strand near one of the harbours (`ship.landings`), another each time and never in a harbour itself. Her boat rows
+ashore, a stall opens on the sand, and Captain Solenne Vantry sells there for about 25 minutes: rare and exquisite
+Loom-Forged pieces two levels under to three over the land's, by odds of her own (trade `voyager` in `economy.json`),
+which no vendor in a town has. Then the stall closes, the boat rows back and she sails.
+
+Her way in and out is looked for when the event is planned (`game/src/host_ship_way.rs`): through deep water, never under
+the Concord span, and it travels with the event. Where the ship and its boat are and whether the captain sells follow from the clock (`rules/src/happenings/ship.rs`).
+The captain is a person of `quests.json` with the post `event:merchant_ship`: `Host::keep_captain` puts them at the stall
+on every seat, `Folk::captain_near` gives them a body. A new strand needs deep water all along her way, dry sand and room
+from the Concord; the slow test `every_landing_has_deep_water_all_the_way_and_dry_sand` says what is wrong with one.
+
 ## Adding a kind
 
 A `Kind` with its lines in `data/events.json`, a place from `Planner::look`, its look in `game/src/events/`, a moment in
@@ -103,5 +117,6 @@ beside it: the calendar refuses two of a kind running, and its test refuses an e
 ## Trying it
 
 Cheat menu, World page: the button with the event's name. The tide needs one of its
-beaches within 2.6 km, a herd and the stag open country, the whales a coast with deep water before it. For the look alone, without the game:
+beaches within 2.6 km, a herd and the stag open country, the whales a coast with deep water before it, the merchant ship a
+harbour town within 2.6 km. For the look alone, without the game:
 [`calibration/world_events`](../calibration/world_events/README.md).

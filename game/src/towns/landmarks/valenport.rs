@@ -12,7 +12,7 @@ use std::f32::consts::{FRAC_PI_2, TAU};
 
 mod gate;
 mod old_empire;
-mod ships;
+pub(crate) mod ships;
 pub(crate) mod shore;
 mod street;
 use gate::compass;
@@ -33,7 +33,7 @@ fn oak_part(art: &mut Art, mut mesh: Mesh, at: Place, detail: bool) -> EngineRes
     Ok(())
 }
 
-fn finish_oak(mesh: &mut Mesh, layer: &TextureLayer) -> EngineResult<()> {
+pub(crate) fn finish_oak(mesh: &mut Mesh, layer: &TextureLayer) -> EngineResult<()> {
     mesh.set_surface_material(SurfaceMaterial {
         roughness: 1.,
         ..SurfaceMaterial::DEFAULT

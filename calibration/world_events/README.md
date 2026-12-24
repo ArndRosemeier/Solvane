@@ -1,6 +1,6 @@
 # World events, by themselves
 
-`game/examples/world_events` draws one event by itself (`SCENE=star|tide|herd|moon|stag|whales`), without the game round it.
+`game/examples/world_events` draws one event by itself (`SCENE=star|tide|herd|moon|stag|whales|ship`), without the game round it.
 
 `SCENE=star` draws the fallen star on a quick mesh of the real downs: the streak, the
 landing and the crater, with the game's own code (`game/src/events/`). It is ready in under a minute.
@@ -44,6 +44,9 @@ A view is `eye > target` in metres from it: across, up, and ahead.
 `SCENE=whales` draws the pod at the height of a move (`WHALE_DO=breath|dive|leap`, from `WHALE_BEFORE` seconds
 before it). A view is `eye > target` in metres from that whale: across, up from the sea, and ahead.
 
+`SCENE=ship` draws the merchant ship at a landing (`SHIP_AT=<id>`), `SHIP_SINCE` seconds after she came in sight. A view is
+`eye > target` in metres from the stall, or from the ship with `SHIP_BY=ship`: across, up, and ahead (inland at the stall).
+
 ## Concepts (2026-12-24, Meta Muse, `meta/muse-image-2`), from words alone
 
 Each prompt began with "In-game screenshot of a realistic high-end fantasy RPG, third-person game camera
@@ -65,3 +68,9 @@ event in [EVENTS.md](../../systems/EVENTS.md) says.
 
 `reference/crater.jpg` repaints the example's view of the crater (`40@9,3.2,17>0,-0.5,0`) with the same model:
 "Repaint this same frame, same camera, keep every shape", then the scorched crust, ash, glass and embers.
+
+`reference/merchant_stall.jpg` repaints the ship's stall (`SCENE=ship SHIP_VIEWS="1.4,1.7,4.6>-0.4,1.2,0"`) the same way: worn
+rope, faded woven cloth, salt-bleached planks, shells in the sand. From it: bleached wood, woven cloth, round glazed jars.
+
+`reference/low_tide.jpg` and `reference/moon_glade.jpg` repaint the cave and the glade. The difference that was left: more
+weed and barnacles on the rocks; the glade's grass, which the game has and the example has not.
