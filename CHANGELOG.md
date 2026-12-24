@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.870 (2026-12-24)
+
+- A moon night finds a glade for its flowers more often: it may open up to 380 m from the player instead of 260 m. The
+  new war camps had taken many of the nearer places.
+
 ## 0.869 (2026-12-24)
 
 - **A server without a terminal:** double-click `start-server.bat`. A window opens in which you name the server, choose
