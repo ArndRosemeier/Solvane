@@ -291,7 +291,12 @@ impl Section<'_> {
         const LENGTHS: usize = 10;
         for k in 0..LENGTHS {
             let (p, q) = (a.lerp(b, k as f32 / LENGTHS as f32), a.lerp(b, (k + 1) as f32 / LENGTHS as f32));
-            for (x, w, sunk) in [(-3.75, 2.3, 0.), (-2.05, 1.1, 0.014), (0., 3., 0.), (2.05, 1.1, 0.014), (3.75, 2.3, 0.)] {
+            // No two lengths end on one line: a low sun drew the ruts' edges
+            // down the whole road as two bright threads.
+            let edges = [-2.6, -1.5, 1.5, 2.6].map(|x: f32| x + rng.range([-0.11, 0.11]));
+            let strips = [(-4.9, edges[0], 0.), (edges[0], edges[1], 0.005), (edges[1], edges[2], 0.), (edges[2], edges[3], 0.005), (edges[3], 4.9, 0.)];
+            for (west, east, sunk) in strips {
+                let (x, w) = ((west + east) * 0.5, east - west);
                 let tone = rng.range([0.86, 1.]);
                 let dye = rgb((255. * tone) as u8, (240. * tone) as u8, (214. * tone) as u8);
                 let d = Vec3::X * x;
