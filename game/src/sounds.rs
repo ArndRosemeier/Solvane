@@ -526,6 +526,7 @@ pub const UI_SOUNDS: &[&str] = &[
     "error",
     "shutter",
     "lever",
+    "ratchet",
     "not_ready",
     "target",
     "coins",

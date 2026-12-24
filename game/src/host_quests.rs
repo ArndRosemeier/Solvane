@@ -1559,6 +1559,32 @@ mod tests {
             .count();
         assert_eq!(steps, 2, "both places count");
     }
+
+    #[test]
+    fn the_xp_rate_scales_what_is_earned_and_what_a_quest_tells() {
+        use solvane_rules::{quests::Reward, XpRate};
+        let mut told = vec![];
+        for rate in XpRate::ALL {
+            let mut h = Host::new(rules(), crate::host::OpenGround, "Downs", vec![]);
+            let me = h.join("Ava", [0.; 3], 0.);
+            h.set_xp_rate(rate.times());
+            h.take_events();
+            let reward = Reward { xp: 20., coin: 0, standing: vec![] };
+            h.quest_news(me, News::Completed { quest: "errand".into(), reward });
+            let events: Vec<_> = h.take_events().into_iter().map(|e| e.event).collect();
+            let note = events.iter().find_map(|e| match e {
+                Event::Quest { news: News::Completed { reward, .. }, .. } => Some(reward.xp),
+                _ => None,
+            });
+            let earned = events.iter().find_map(|e| match e {
+                Event::Xp { earned, .. } => Some(*earned),
+                _ => None,
+            });
+            assert_eq!(note, earned, "{rate:?}");
+            told.push(earned.unwrap());
+        }
+        assert_eq!(told, [4., 12., 20., 30., 40.]);
+    }
 }
 
 #[cfg(test)]

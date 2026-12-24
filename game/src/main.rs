@@ -2140,12 +2140,7 @@ fn prepare_play(
     host.set_xp_rate(world_xp_rate(&prefs.borrow()));
     // The link to the hub lives on the main thread (its transport is not Send).
     let mut peer: Option<Peer> = None;
-    let add_local: Box<dyn Fn(&mut Option<Peer>, &net::Relay, &str, CharacterSave, Host)> = Box::new(|peer: &mut Option<Peer>, relay: &net::Relay, code: &str, c: CharacterSave, copy: Host| {
-        let bg = net::BotGuest::join(net::memory_hub(relay, &c.name), code, version(), c, copy);
-        if let Peer::Guests(group) = peer.get_or_insert_with(|| Peer::Guests(Vec::new())) {
-            group.push(bg);
-        }
-    });
+    let add_local = local_guests();
     let session = if let Some(camps) = demo_host_camps {
         // The host's world runs here without a screen; this screen joins it.
         let mut h = stand_in().with_continent(area.map.continent.clone());
@@ -2246,6 +2241,16 @@ fn prepare_play(
     };
     Ok(Box::new(move |world: &mut World, frame: &Frame| play.frame(world, frame)))
     }))
+}
+
+/// Adds a friend who plays in this process: a guest of the world `code`.
+fn local_guests() -> Box<dyn Fn(&mut Option<Peer>, &net::Relay, &str, CharacterSave, Host)> {
+    Box::new(|peer, relay, code, c, copy| {
+        let bg = net::BotGuest::join(net::memory_hub(relay, &c.name), code, version(), c, copy);
+        if let Peer::Guests(group) = peer.get_or_insert_with(|| Peer::Guests(Vec::new())) {
+            group.push(bg);
+        }
+    })
 }
 
 /// SOLVANE_DEMO=look: the sweep over the world's places.
