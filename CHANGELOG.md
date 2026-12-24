@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.842 (2026-12-24)
+
+- Creatures that cast now show it. Wraiths and banshees lift both arms, skeletons and goblins hold
+  their blade high with the free hand open, shamans raise the staff, nagas and harpies spread hands
+  and wings, drakes draw the head back, stone and fire elementals raise their fists. They hold that
+  pose for as long as the cast takes and let go when the spell does. Before, every spell looked like
+  a plain blow at the end of the cast.
+- A model file listed under `casters` in `data/looks/creatures.json` gives the pose to every
+  creature and boss that wears it (27 files, AssetGenerator PR 307).
+
 ## 0.841 (2026-12-24)
 
 Trees, bushes, ferns, hedges and grass look like real plants (Engine 0.515).
