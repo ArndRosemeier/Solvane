@@ -94,7 +94,9 @@ impl EventCheck {
             let gone = host.ebb().by_m > events.tide.drops_m * 0.95;
             world.report("event_ebb_m", host.ebb().by_m);
             let stage = usize::from(gone);
-            if self.stood > stage {
+            // Whoever begins on this beach keeps their own view until the sea is gone.
+            let here = host.players().any(|(_, p)| flat::dist(p.feet, now.at) < BEACH_M[0] * 1.5);
+            if self.stood > stage || (!gone && here) {
                 (None, Vec3::from(now.at))
             } else {
                 self.stood = stage + 1;

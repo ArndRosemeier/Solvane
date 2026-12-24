@@ -289,7 +289,7 @@ impl Planner {
     pub fn sync(&mut self, host: &mut Host, players: &[Pos]) -> Result<(), String> {
         self.leaving.retain(|&c| !host.evict_sleepy_camp(c));
         if let Some(found) = self.finished()? {
-            self.begin(host, found);
+            self.begin(host, found)?;
         }
         if let Some(now) = host.events.now.clone() {
             self.attend(host, &now, players)?;
@@ -328,7 +328,7 @@ impl Planner {
         Ok(found)
     }
 
-    fn begin(&mut self, host: &mut Host, found: Found) {
+    fn begin(&mut self, host: &mut Host, found: Found) -> Result<(), String> {
         let is_new = host.events.now.as_ref().is_none_or(|now| now.id() != found.now.id());
         if is_new && self.called == Some(found.now.kind) {
             self.called = None;
@@ -342,12 +342,16 @@ impl Planner {
                 host.events.had = Some(due.day);
             }
             host.events.now = Some(found.now.clone());
+            // (A star brings its metal when it lands, the stag shows its hoard.)
+            if matches!(found.now.kind, Kind::LowTide | Kind::MoonNight) {
+                host.lay_finds()?;
+            }
         }
         let id = found.now.id();
-        if host.events.now.as_ref().map(Happening::id).as_ref() != Some(&id) {
-            return;
+        if host.events.now.as_ref().map(Happening::id).as_ref() == Some(&id) {
+            self.camp = Some((id, found.camp.map(|camp| host.install_camp(camp))));
         }
-        self.camp = Some((id, found.camp.map(|camp| host.install_camp(camp))));
+        Ok(())
     }
 
     /// An event under way: it arrives, it has its people, it ends.

@@ -4,6 +4,8 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 
 ## 0.856 (2026-12-24)
 
+- The chest of pearls in the cave of the lowest tide and the petals of a moon night were missing until a save was
+  loaded. They are there from the start.
 - An event picked in the cheat menu takes the place of one that is under way. When no place for it lies near you, the
   menu says what it needs, and it comes once you are near such a place.
 - The great migration finds a way from about six of ten places in the herds' country, twice as many as before: it goes

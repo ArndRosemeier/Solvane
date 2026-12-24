@@ -121,12 +121,13 @@ fn an_event_that_is_called_takes_the_place_of_the_one_under_way() {
         std::thread::sleep(Duration::from_millis(2));
     }
     assert_eq!(h.events().now.as_ref().map(|now| now.id()), Some(first.clone()));
-    // Another star can.
-    s.call_event(Kind::FallenStar);
+    // A glade of moonflowers can open, with its petals from the first moment.
+    s.call_event(Kind::MoonNight);
     while h.events().now.as_ref().is_some_and(|now| now.id() == first) {
         s.sync(&mut h, usize::MAX).unwrap();
-        assert!(since.elapsed() < Duration::from_secs(20), "no place was found for the second star");
+        assert!(since.elapsed() < Duration::from_secs(20), "no place was found for a glade");
         std::thread::sleep(Duration::from_millis(2));
     }
-    assert!(h.events().now.is_some() && h.cache_pile(&first).is_none());
+    let glade = h.events().now.as_ref().unwrap().id();
+    assert!(h.cache_pile(&glade).is_some() && h.cache_pile(&first).is_none());
 }
