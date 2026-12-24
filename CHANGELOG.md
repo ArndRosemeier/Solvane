@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.859 (2026-12-24)
+
+- The great migration raises no dust while it rains, its dust is paler, and the lighter cattle are brown instead of orange.
+
 ## 0.858 (2026-12-24)
 
 Our own creatures move with weight now. One system does it for all of them, so a new creature gets it too.
