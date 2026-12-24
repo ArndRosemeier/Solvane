@@ -1010,16 +1010,6 @@
         {"id": "dig_foreman", "name": "Foreman Two Hundred and Eleven", "at": [-1648, 1719], "y": 43, "mobs": [{"creature": "foreman_211", "level": 46, "at": [0, 0], "yaw_deg": -120}, {"creature": "hired_digger", "level": 45, "at": [6, -5], "yaw_deg": -130}]}
       ]
     },
-    "the_drowning_sink": {
-      "camps": [
-        {"id": "sink_clay", "name": "The Clay Shelf", "at": [1423, 2126], "y": -16, "mobs": [{"creature": "sink_light", "level": 20, "at": [0, 0], "yaw_deg": 40}, {"creature": "peat_ooze", "level": 20, "at": [-3, 3], "yaw_deg": 60}]},
-        {"id": "sink_eels", "name": "The Eel Pot", "at": [1428, 2176], "y": -21, "mobs": [{"creature": "peat_ooze", "level": 21, "at": [0, 0], "yaw_deg": 0}, {"creature": "peat_ooze", "level": 21, "at": [3, 3], "yaw_deg": -40}]},
-        {"id": "sink_floor", "name": "The Sump", "at": [1475, 2149], "y": -30, "mobs": [{"creature": "sink_light", "level": 21, "at": [0, 0], "yaw_deg": 60}, {"creature": "sink_light", "level": 22, "at": [2, -6], "yaw_deg": 30}]},
-        {"id": "sink_sleeper_camp", "name": "The Sleeper", "at": [1479, 2093], "y": -25, "mobs": [{"creature": "sink_light", "level": 22, "at": [0, 0], "yaw_deg": 0}, {"creature": "peat_ooze", "level": 21, "at": [-3, 3], "yaw_deg": 20}]},
-        {"id": "sink_jam", "name": "The Log Jam", "at": [1536, 2120], "y": -32, "mobs": [{"creature": "peat_ooze", "level": 23, "at": [0, 0], "yaw_deg": -120}, {"creature": "peat_ooze", "level": 22, "at": [-4, 2], "yaw_deg": -100}, {"creature": "sink_light", "level": 23, "at": [1, -5], "yaw_deg": -90}]},
-        {"id": "sink_mudmother", "name": "Grendis Mudmother", "at": [1609.5, 2158.1], "y": -39, "mobs": [{"creature": "grendis_mudmother", "level": 24, "at": [0, 0], "yaw_deg": -118}, {"creature": "sink_light", "level": 23, "at": [-0.1, 4.5], "yaw_deg": -118}]}
-      ]
-    },
     "pyre_field_catacombs": {
       "camps": [
         {"id": "pyre_lych", "name": "The Lych Hall", "at": [3000, 1623], "y": 39, "mobs": [{"creature": "soot_hound", "level": 26, "at": [0, 0], "yaw_deg": 180}, {"creature": "soot_hound", "level": 26, "at": [3, 2], "yaw_deg": 190}]},
@@ -1048,6 +1038,16 @@
         {"id": "barrow_song", "name": "The Song Cell", "at": [3849, 509], "y": 44, "mobs": [{"creature": "hill_keeper", "level": 30, "at": [0, 0], "yaw_deg": 90}, {"creature": "hill_keeper", "level": 29, "at": [-2, -3], "yaw_deg": 80}, {"creature": "hill_keeper", "level": 30, "at": [-3, 3], "yaw_deg": 100}]},
         {"id": "barrow_heart", "name": "The Heart", "at": [3842, 554], "y": 41, "mobs": [{"creature": "rotted_warden", "level": 30, "at": [0, 0], "yaw_deg": 150}, {"creature": "hill_keeper", "level": 30, "at": [2, 8], "yaw_deg": 160}]},
         {"id": "barrow_ansgar", "name": "Ansgar Hollow-Heart", "at": [3850, 565.5], "y": 41, "mobs": [{"creature": "ansgar_hollow_heart", "level": 32, "at": [0, 0], "yaw_deg": 180}, {"creature": "rotted_warden", "level": 31, "at": [5, -3], "yaw_deg": -150}]}
+      ]
+    },
+    "the_drowning_sink": {
+      "camps": [
+        {"id": "sink_clay", "name": "The Clay Shelf", "at": [1423, 2126], "y": -16, "mobs": [{"creature": "sink_light", "level": 20, "at": [0, 0], "yaw_deg": 40}, {"creature": "peat_ooze", "level": 20, "at": [-3, 3], "yaw_deg": 60}]},
+        {"id": "sink_eels", "name": "The Eel Pot", "at": [1428, 2176], "y": -21, "mobs": [{"creature": "peat_ooze", "level": 21, "at": [0, 0], "yaw_deg": 0}, {"creature": "peat_ooze", "level": 21, "at": [3, 3], "yaw_deg": -40}]},
+        {"id": "sink_floor", "name": "The Sump", "at": [1475, 2149], "y": -30, "mobs": [{"creature": "sink_light", "level": 21, "at": [0, 0], "yaw_deg": 60}, {"creature": "sink_light", "level": 22, "at": [2, -6], "yaw_deg": 30}]},
+        {"id": "sink_sleeper_camp", "name": "The Sleeper", "at": [1479, 2093], "y": -25, "mobs": [{"creature": "sink_light", "level": 22, "at": [0, 0], "yaw_deg": 0}, {"creature": "peat_ooze", "level": 21, "at": [-3, 3], "yaw_deg": 20}]},
+        {"id": "sink_jam", "name": "The Log Jam", "at": [1536, 2120], "y": -32, "mobs": [{"creature": "peat_ooze", "level": 23, "at": [0, 0], "yaw_deg": -120}, {"creature": "peat_ooze", "level": 22, "at": [-4, 2], "yaw_deg": -100}, {"creature": "sink_light", "level": 23, "at": [1, -5], "yaw_deg": -90}]},
+        {"id": "sink_mudmother", "name": "Grendis Mudmother", "at": [1609.5, 2158.1], "y": -39, "mobs": [{"creature": "grendis_mudmother", "level": 24, "at": [0, 0], "yaw_deg": -118}, {"creature": "sink_light", "level": 23, "at": [-0.1, 4.5], "yaw_deg": -118}]}
       ]
     },
     "gnollcrag_warrens": {

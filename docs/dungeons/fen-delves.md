@@ -12,7 +12,7 @@ Two small places under Duskhollow Fen ([#923](https://github.com/ArndRosemeier/S
 | Short way out | Cast off the ferry rope in Reeve's Court: the eel-wives' gate opens to Ferry Row | Wind up the windlass on the sinkhole's floor: the root gate opens to the rim |
 | Wonder | The Bell of Aurelia, beside a chapel up to its gables in water | The Children of the Mere: jellies under the dome |
 | Stone | `sunken_village`: peat and roots over trodden lanes | `sink_beds`: thin beds of wet slate mud, bog oak underfoot |
-| Rooms and ways | Boxes with a flat lid of peat, lanes that narrow upwards | Caves with bell and dome roofs, tall clefts |
+| Rooms and ways | Boxes with a flat lid of peat, lanes that narrow upwards | A round shaft open to the day, caves, tall clefts |
 
 **Files.** `data/dungeons/<id>.json` and `data/looks/dungeons/<id>.json`; set pieces in `game/src/dungeon/landmarks/drowned.rs` (forms `peat_roof`, `house_fronts`, `lane_bridges`, `sunken_chapel`, `bog_oaks`, `fen_eye`, `troll_isle`); the colour of the water under `water.<id>` in `data/looks/light.json`.
 

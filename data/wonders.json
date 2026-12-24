@@ -201,12 +201,6 @@
       {"part": "motes", "color": [186, 220, 255], "rate": 10.0, "spread": [4.0, 0.8, 2.0], "height_m": 3.2, "velocity": [0, -0.04, 0], "size_m": 0.02, "lifetime_s": 9.0, "glow": 2.2},
       {"part": "sound", "emitter": "wonder_seam", "height_m": 2.0}
     ]},
-    "mere_children": {"name": "Children of the mere", "about": "Jellies hang in the dark under the mere, dozens of them, opening and closing like slow hands. Their light runs down the water after them and comes back up. The dark between them is the darkest there is.", "xp": 260, "found_m": 18, "suppress_braziers": true, "parts": [
-      {"part": "jellies", "core": [60, 220, 255], "skin": [90, 200, 255], "count": 14, "lamps": 5, "size_m": 0.9, "reach": [0.8, 0.3, 0.8], "height_m": 5.0},
-      {"part": "jellies", "core": [90, 240, 214], "skin": [140, 250, 232], "count": 12, "lamps": 3, "size_m": 0.5, "reach": [0.85, 0.2, 0.85], "height_m": 2.8},
-      {"part": "jellies", "core": [255, 110, 185], "skin": [255, 160, 210], "count": 3, "lamps": 1, "size_m": 0.7, "reach": [0.5, 0.25, 0.5], "height_m": 3.6},
-      {"part": "motes", "color": [150, 220, 255], "rate": 8.0, "spread": [0.8, 0.4, 0.8], "height_m": 2.0}
-    ]},
     "burned_floor": {"name": "Burned floor", "about": "The chapel floor burned through and let its oldest dead have the daylight. Ash still comes down the hole, years after the fire, as slow as snow, and lies on their bones without weighing anything.", "xp": 290, "found_m": 17, "suppress_braziers": true, "parts": [
       {"part": "daylight_shaft", "color": [232, 222, 206], "angle_deg": 34.0, "tilt_deg": 5.0, "intensity": 110.0, "crack_radius_m": 2.2, "haze_density": 0.06, "at": [0.0, 0.42]},
       {"part": "motes", "color": [214, 206, 196], "rate": 26.0, "spread": [2.4, 0.6, 2.4], "height_m": 8.0, "velocity": [0.02, -0.32, 0.0], "size_m": 0.034, "lifetime_s": 16.0, "glow": 0.9},
@@ -222,6 +216,12 @@
       {"part": "veins", "colors": [[255, 178, 54], [150, 232, 80]], "count": 5, "length_m": 9.0, "width_m": 0.16, "glow": 0.55, "height_m": 1.8},
       {"part": "motes", "color": [255, 196, 96], "rate": 10.0, "spread": [3.0, 0.8, 3.0], "height_m": 2.6, "velocity": [0, 0.1, 0], "size_m": 0.026, "lifetime_s": 9.0, "glow": 2.6},
       {"part": "sound", "emitter": "wonder_seam", "height_m": 2.0}
+    ]},
+    "mere_children": {"name": "Children of the mere", "about": "Jellies hang in the dark under the mere, dozens of them, opening and closing like slow hands. Their light runs down the water after them and comes back up. The dark between them is the darkest there is.", "xp": 260, "found_m": 18, "suppress_braziers": true, "parts": [
+      {"part": "jellies", "core": [60, 220, 255], "skin": [90, 200, 255], "count": 14, "lamps": 5, "size_m": 0.9, "reach": [0.8, 0.3, 0.8], "height_m": 5.0},
+      {"part": "jellies", "core": [90, 240, 214], "skin": [140, 250, 232], "count": 12, "lamps": 3, "size_m": 0.5, "reach": [0.85, 0.2, 0.85], "height_m": 2.8},
+      {"part": "jellies", "core": [255, 110, 185], "skin": [255, 160, 210], "count": 3, "lamps": 1, "size_m": 0.7, "reach": [0.5, 0.25, 0.5], "height_m": 3.6},
+      {"part": "motes", "color": [150, 220, 255], "rate": 8.0, "spread": [0.8, 0.4, 0.8], "height_m": 2.0}
     ]},
     "unsetting_sun": {"name": "The Unsetting Sun", "about": "The black disc moves against the light. The gold hands count the same instant, over and over.", "xp": 380, "found_m": 22, "parts": [{"part": "wall_murals", "color": [225, 174, 90], "count": 6, "size_m": 4.5, "height_m": 4.5, "emission": 2.2, "lamp_color": [249, 164, 92]}, {"part": "wisps", "color": [255, 168, 67], "count": 6, "lamps": 2, "size_m": 0.28, "reach": [0.35, 0.12, 0.28], "height_m": 6.5, "lead_to": [-0.44, 0.34]}, {"part": "motes", "color": [255, 178, 78], "rate": 11.0, "spread": [0.62, 0.39, 0.62], "height_m": 4.2, "velocity": [0.0, 0.26, 0.0], "size_m": 0.026, "lifetime_s": 7.0, "glow": 2.6}, {"part": "sound", "emitter": "wonder_bell", "height_m": 3.5}]},
     "astrolabe_nave": {
@@ -412,10 +412,10 @@
     {"id": "grotto_blue_spring", "name": "The Blue Spring", "kind": "blue_spring", "dungeon": "caravan_pool_grotto", "chamber": "blue_spring", "seed": 421, "about": "So this is where it comes from. The palms at the rim have put their roots through the roof to reach it. I drank from my hands, after the lions, which seemed to be the custom, and it was the best water I have tasted in eleven countries."},
     {"id": "redstinger_mica_well", "name": "The Mica Well", "kind": "mica_fall", "dungeon": "redstingers_hollows", "chamber": "mica_well", "seed": 419, "about": "The desert is draining into this room, and has been for eleven years, and the heap is only twice as high as a horse. I put my hand under the thread. It was warm, and it left my glove glittering for a week."},
     {"id": "dig_sea_gate", "name": "The Sea Gate", "kind": "sea_gate_mosaic", "dungeon": "mirelles_flooded_dig", "chamber": "sea_gate", "seed": 4246, "about": "They were nine months digging down to this and had it uncovered for one afternoon before the water came. It stands with its feet in the flood, and the flood shows it upside down, so that there are two seas on the wall and a third on the floor. I stood in all of them."},
-    {"id": "sink_drowned_dome", "name": "The Children of the Mere", "kind": "mere_children", "dungeon": "the_drowning_sink", "chamber": "drowned_dome", "seed": 2324, "about": "The bottom of the mere is a roof, and under it is a second mere. Jellies hang in the dark there, dozens of them, opening and closing like slow hands. On the island somebody has set out a row of small boats, smallest first."},
     {"id": "pyre_burned_floor", "name": "The Fallen Floor", "kind": "burned_floor", "dungeon": "pyre_field_catacombs", "chamber": "burned_nave", "seed": 2630, "about": "It was snowing in the crypt. I held out my hand and it came away grey. They lie where the floor dropped them, the first dyers of Birchbury with the last, and the ash has been covering them up again for sixty years, very gently, without any help from the sexton."},
     {"id": "vane_drowned_bell", "name": "The Bell of Aurelia", "kind": "drowned_bell", "dungeon": "sunken_vanes_crossing", "chamber": "chapel_yard", "seed": 1602, "about": "The chapel stands in the water up to its gables, and its bell lies beside it. I had my hand on the bronze when it tolled. I felt it in my teeth. In the lane behind me every lamp went out, and after a moment, politely, they were lit again."},
     {"id": "barrow_fighting_sap", "name": "The Heart of the Circle", "kind": "fighting_sap", "dungeon": "star_circle_barrow", "chamber": "heart", "seed": 2832, "about": "On my left hand the stones were warm and the light ran up them. On my right they were cold and wet and nothing ran. The druids say the line has moved a hand’s breadth in forty years. I asked which way. They went on singing."},
+    {"id": "sink_drowned_dome", "name": "The Children of the Mere", "kind": "mere_children", "dungeon": "the_drowning_sink", "chamber": "drowned_dome", "seed": 2324, "about": "The bottom of the mere is a roof, and under it is a second mere. Jellies hang in the dark there, dozens of them, opening and closing like slow hands. On the island somebody has set out a row of small boats, smallest first."},
     {
       "id": "ash_censer_pale_astrolabe_nave",
       "name": "The Pale Astrolabe Nave",

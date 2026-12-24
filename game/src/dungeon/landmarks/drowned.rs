@@ -625,18 +625,18 @@ impl Casting {
         let Some(roof) = room.wall(Y * 2., Y, room.size.y * 2.2) else {
             return Err(bad("the sinkhole has no roof to open"));
         };
-        let high = roof - Y * 1.1;
+        let high = roof - Y * 0.14;
         let mut rim = Vec::with_capacity(RIM);
         for i in 0..RIM {
             let out = round(TAU * i as f32 / RIM as f32);
-            let to = room.wall(high, out, 6.).map_or(4.2, |w| (w - high).length() + 0.4);
-            let id = self.light.add_point(high + out * to.min(4.2) * rng.range([0.8, 1.]))?;
+            let rim_m = rng.range([2.9, 4.4]);
+            let id = self.light.add_point(high + out * rim_m)?;
             self.light.set_point_color(id, sky)?;
             rim.push(id);
             let long = rng.range([1.6, 6.4]);
             let r = rng.range([0.05, 0.16]);
             let c = forms::dimmed(peat_root(), rng.range([0.6, 1.1]));
-            let top = high + out * (to.min(4.2) + 0.2) + Y * 0.5;
+            let top = high + out * (rim_m + 0.1) + Y * 0.5;
             let lean = round(rng.range([0., TAU])) * 0.5;
             root(&mut self.enamel, [(top, r * 1.6), (top - out * 0.8 - Y * long * 0.4, r), (top - out * 0.7 + lean - Y * long, r * 0.2)], 0.2, c)?;
         }
