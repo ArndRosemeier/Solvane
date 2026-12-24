@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.837
+
+- Dungeon floors: every stone has things of its own lying about on it, in heaps with bare floor between them. Ore and
+  planks in the Copper Lode, rose salt in Saltwick, roots and mushrooms among the great roots, bricks in the brick
+  wings, slag and scrap in the forges, charcoal and skulls in the ash crypts, shells by the water. Before, the same
+  loose bones lay everywhere. 13 new models (`game/assets/props/litter/`), by lining in `data/looks/dungeons/strewn.json`.
+- The Emberweb Rift is one rock throughout: no more of the cliff's orange banded rock inside rooms with a stone of
+  their own (Engine 0.513).
+
 ## 0.835 (2026-12-23)
 
 - Vael Root: where a row of houses ends, the side wall wears the same carved timber, leaves and
