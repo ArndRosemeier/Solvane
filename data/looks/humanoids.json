@@ -288,6 +288,15 @@
         ]
       }
     },
+    "ossuary_court": {
+      "peoples": {"human": 1.0},
+      "women": 0.3,
+      "colours": {
+        "tailored/robe": ["#4a5566", "#59606a", "#3d4654"],
+        "tailored/mantle": ["#2f2a28", "#3a3431"],
+        "tailored/belt": ["#4a3524"]
+      }
+    },
     "dawnwarden_inquisitors": {
       "peoples": {
         "human": 1.0

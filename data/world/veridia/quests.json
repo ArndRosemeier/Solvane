@@ -2442,7 +2442,7 @@
           "history": "vanes_crossing"
         },
         "drowned causeway": {
-          "say": "Concord road a hand's breadth under the bog. Feel for it with your boots and never step off it. Past the last pole, follow the reed knots. [Duskhollow Fen]",
+          "say": "Concord road a hand's breadth under the bog. Feel for it with your boots and never step off it. Past the last pole, follow the reed knots, and do not stray south of it into the [Drowning Sink]. [Duskhollow Fen]",
           "history": "drowned_causeway"
         },
         "drowning sink": {
