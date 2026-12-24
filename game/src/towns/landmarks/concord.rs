@@ -5,10 +5,14 @@
 use super::{beam, span, Art};
 use crate::land::{add_arch, add_box};
 use engine::prelude::*;
+use engine::texgen::MedievalLayer;
 use solvane_areas::continent::Continent;
+use solvane_areas::noise::Rng;
 use std::f32::consts::{FRAC_PI_2, PI};
 
+mod mended;
 mod refuge;
+mod storm;
 mod teeth;
 
 const BAY: f32 = 40.;
@@ -64,6 +68,20 @@ impl Concord {
         crate::towns::view_distance([end.x, end.z], views) + crate::towns::NEAR_M - 450.
     }
 
+    pub(in crate::towns) fn foot(self) -> Vec3 {
+        self.foot
+    }
+
+    /// Behind the winch on the fitters' gallery, on its boards.
+    pub(in crate::towns) fn strongbox(self) -> Vec3 {
+        self.gap() + mended::STRONGBOX
+    }
+
+    /// The first pier of the iron span, at sea level under the road's middle.
+    fn gap(self) -> Vec3 {
+        Vec3::new(self.foot.x, self.sea, self.foot.z + mended::FROM as f32 * BAY)
+    }
+
     fn refuge(self) -> Vec3 {
         Vec3::new(self.foot.x, self.sea, self.foot.z + REFUGE as f32 * BAY)
     }
@@ -94,7 +112,9 @@ impl Concord {
         if dx.abs() <= HALF && (0. ..=LENGTH).contains(&s) {
             return Some(self.height(s));
         }
-        refuge::floor(dx, s - REFUGE as f32 * BAY).map(|h| self.sea + h)
+        refuge::floor(dx, s - REFUGE as f32 * BAY)
+            .or_else(|| mended::floor(dx, s - mended::FROM as f32 * BAY))
+            .map(|h| self.sea + h)
     }
 
     /// Whether the road, its walls or its foot towers stand within `margin`.
@@ -108,12 +128,9 @@ impl Concord {
         self.deck(x, z).filter(|h| y >= *h - 0.65)
     }
 
-    pub(in crate::towns) fn foot(self) -> Vec3 {
-        self.foot
-    }
-
     pub(in crate::towns) fn build(self, art: &mut Art, land: &Continent) -> EngineResult<()> {
         art.outpost(|post| self.crossing(post))?;
+        art.outpost(|post| mended::yard::build(post, land, self.foot))?;
         teeth::build(land, art)
     }
 
@@ -121,10 +138,15 @@ impl Concord {
         // Short sections have independent culling bounds when seen end-on.
         for start in (0..BAYS).step_by(4) {
             let at = Vec3::new(self.foot.x, self.sea, self.foot.z + start as f32 * BAY);
+            if start == mended::FROM {
+                mended::build(art, at)?;
+                continue;
+            }
             let mut section = Section {
                 at,
                 art,
                 stone: Mesh::new(),
+                paving: Mesh::new(),
                 trim: Mesh::new(),
                 glow: Mesh::new(),
             };
@@ -138,6 +160,11 @@ impl Concord {
                 }
                 section.pier(next, self, i + 1)?;
             }
+            if start == storm::FROM {
+                storm::wreck(&mut section)?;
+            }
+            // Fifteen hundred winters over the sea.
+            section.stone.set_growth(Growth { moss: 0.1, lichen: 0.16, stains: 0.62 })?;
             section.finish()?;
         }
         refuge::build(art, self.refuge(), self.beacon, self.temple)
@@ -148,6 +175,8 @@ struct Section<'a> {
     at: Vec3,
     art: &'a mut Art,
     stone: Mesh,
+    /// The road's own flags, darker than the walls and worn by carts.
+    paving: Mesh,
     trim: Mesh,
     glow: Mesh,
 }
@@ -170,7 +199,7 @@ impl Section<'_> {
     fn finish(mut self) -> EngineResult<()> {
         crate::towns::landmarks::limestone(&mut self.stone)?;
         self.glow.set_surface_material(SurfaceMaterial {
-            emission: 3.5,
+            emission: 1.35,
             ..SurfaceMaterial::DEFAULT
         });
         self.trim.set_surface_material(SurfaceMaterial {
@@ -184,6 +213,11 @@ impl Section<'_> {
             ..Place::default()
         };
         self.art.add(self.stone, at);
+        if self.paving.face_count() > 0 {
+            self.paving.set_surface_material(SurfaceMaterial::STONE.with_variation(48., 5.));
+            texture_layer(MedievalLayer::Flagstone).apply_triplanar(&mut self.paving)?;
+            self.art.add(self.paving, at);
+        }
         self.art.add(self.trim, at);
         Ok(())
     }
@@ -226,7 +260,12 @@ impl Section<'_> {
     }
 
     fn bay(&mut self, a: Vec3, b: Vec3, index: usize) -> EngineResult<()> {
-        self.rail(a, b, -0.6, HALF * 2., 1.2, coping(), true)?;
+        self.rail(a, b, -0.65, HALF * 2., 1.1, coping(), false)?;
+        // Feet stand on the flags laid over it.
+        let pose = span(a, b, -0.6);
+        let bed = Vec3::new(HALF * 2., 1.2, a.distance(b) + 0.014) * 0.5;
+        self.art.solid(Place { position: pose.position + self.at, ..pose }, bed);
+        self.pave(a, b, index)?;
         // The level arch springs from the lower end on either shore.
         let spring = a.y.min(b.y) - SPRING;
         let open = BAY - PIER * 2.;
@@ -241,6 +280,38 @@ impl Section<'_> {
         self.cornice(mid, b.y - a.y)?;
         for sign in [-1., 1.] {
             self.parapet_run(a, b, index, arch, open, sign)?;
+        }
+        Ok(())
+    }
+
+    /// Flags between two raised kerbs, laid in short lengths that settled
+    /// each in its own way, with two ruts where the carts go.
+    fn pave(&mut self, a: Vec3, b: Vec3, index: usize) -> EngineResult<()> {
+        let mut rng = Rng::new(index as u64 * 53 + 11);
+        const LENGTHS: usize = 10;
+        for k in 0..LENGTHS {
+            let (p, q) = (a.lerp(b, k as f32 / LENGTHS as f32), a.lerp(b, (k + 1) as f32 / LENGTHS as f32));
+            // No two lengths end on one line: a low sun drew the ruts' edges
+            // down the whole road as two bright threads.
+            let edges = [-2.6, -1.5, 1.5, 2.6].map(|x: f32| x + rng.range([-0.11, 0.11]));
+            let strips = [(-4.9, edges[0], 0.), (edges[0], edges[1], 0.005), (edges[1], edges[2], 0.), (edges[2], edges[3], 0.005), (edges[3], 4.9, 0.)];
+            for (west, east, sunk) in strips {
+                let (x, w) = ((west + east) * 0.5, east - west);
+                let tone = rng.range([0.86, 1.]);
+                let dye = rgb((255. * tone) as u8, (240. * tone) as u8, (214. * tone) as u8);
+                let d = Vec3::X * x;
+                let frame = span(p + d, q + d, -0.075 - sunk - rng.range([0., 0.008]));
+                let axes = [Vec3::X, Vec3::Y, Vec3::Z].map(|v| frame.to_matrix().transform_vector3(v));
+                let half = Vec3::new(w, 0.15, p.distance(q)) * 0.5;
+                crate::dungeon::add_turned_box(&mut self.paving, frame.position, axes, half, dye)?;
+            }
+            for sign in [-1., 1.] {
+                let d = Vec3::X * (sign * (5.07 + rng.range([-0.02, 0.02])));
+                let frame = span(p + d, q + d, 0.015 + rng.range([-0.02, 0.02]));
+                let axes = [Vec3::X, Vec3::Y, Vec3::Z].map(|v| frame.to_matrix().transform_vector3(v));
+                let half = Vec3::new(0.34, 0.2, p.distance(q) * 0.5 - 0.012);
+                crate::dungeon::add_turned_box(&mut self.stone, frame.position, axes, half - Vec3::Y * 0.08, ashlar())?;
+            }
         }
         Ok(())
     }
@@ -270,6 +341,29 @@ impl Section<'_> {
         )
     }
 
+    /// The parapet between two shares of a bay, post by post: most of it
+    /// whole, some of it down to broken courses.
+    fn wall(&mut self, a: Vec3, b: Vec3, [s, t]: [f32; 2], index: usize, sign: f32) -> EngineResult<()> {
+        for k in 0..8 {
+            let (u, w) = ((k as f32 / 8.).max(s), ((k + 1) as f32 / 8.).min(t));
+            if w - u < 0.004 {
+                continue;
+            }
+            let (from, to) = (a.lerp(b, u), a.lerp(b, w));
+            let left = storm::standing(index, k, sign);
+            if left < 1. {
+                let low = (left * 1.3 - 0.2).max(0.12);
+                self.rail(from, to, low * 0.5, 0.68, low, ashlar(), true)?;
+                let seed = (index * 16 + k * 2) as u64 + (sign > 0.) as u64;
+                storm::crumble(&mut self.stone, from, to, sign, left, seed)?;
+            } else {
+                self.rail(from, to, 0.65, 0.68, 1.3, ashlar(), true)?;
+                self.rail(from, to, 1.36, 0.84, 0.14, coping(), false)?;
+            }
+        }
+        Ok(())
+    }
+
     fn parapet_run(
         &mut self,
         a: Vec3,
@@ -284,10 +378,7 @@ impl Section<'_> {
         let [lo, hi] = refuge::opening(sign);
         for (s, t) in [(start, lo.min(start + BAY)), (hi.max(start), start + BAY)] {
             if s < t {
-                let from = a.lerp(b, (s - start) / BAY) + d;
-                let to = a.lerp(b, (t - start) / BAY) + d;
-                self.rail(from, to, 0.65, 0.68, 1.3, ashlar(), true)?;
-                self.rail(from, to, 1.36, 0.84, 0.14, coping(), false)?;
+                self.wall(a + d, b + d, [(s - start) / BAY, (t - start) / BAY], index, sign)?;
             }
         }
         // Proud of the deck's edge above it.
@@ -329,7 +420,8 @@ impl Section<'_> {
                 Vec3::new(0.94, 2.77, 0.69),
                 coping(),
             )?;
-            if k % 2 == 0 {
+            // One lamp a bay on either side, never facing each other.
+            if k == if sign < 0. { 2 } else { 6 } {
                 let light = base + Vec3::Y * 1.52;
                 block(
                     &mut self.trim,
@@ -341,7 +433,7 @@ impl Section<'_> {
                     &mut self.glow,
                     light + Vec3::Y * 0.86,
                     Vec3::new(0.39, 0.61, 0.39),
-                    rgb(255, 175, 76),
+                    rgb(255, 146, 52),
                 )?;
                 block(
                     &mut self.trim,
@@ -370,7 +462,7 @@ impl Section<'_> {
                         rgb(58, 118, 112),
                     )?;
                 }
-                if index % 4 == 0 && k == 4 && sign < 0. {
+                if index % 2 == 0 && sign < 0. {
                     self.art
                         .lanterns
                         .push(self.at + light + Vec3::Y * 1.12 + Vec3::X * 0.42);
@@ -481,12 +573,16 @@ impl Section<'_> {
             Vec3::new(1.1, 0.36, 1.1),
             coping(),
         )?;
-        block(
-            &mut self.glow,
-            p + Vec3::Y * 3.1,
-            Vec3::new(0.85, 1.9, 0.85),
-            rgb(255, 162, 63),
-        )?;
+        // A caged flame, not a lit block: glass behind four stout bars and
+        // three hoops.
+        block(&mut self.glow, p + Vec3::Y * 3.22, Vec3::new(0.62, 1.35, 0.62), rgb(255, 138, 44))?;
+        for (x, z) in [(-1., -1.), (-1., 1.), (1., -1.), (1., 1.), (0., -1.), (0., 1.), (-1., 0.), (1., 0.)] {
+            let bar = p + Vec3::new(x * 0.37, 3.1, z * 0.37);
+            block(&mut self.trim, bar, Vec3::new(0.09, 1.72, 0.09), rgb(92, 62, 42))?;
+        }
+        for (dy, w, h) in [(3.12, 0.96, 0.12), (3.9, 0.9, 0.07), (4.6, 0.96, 0.12), (4.8, 0.7, 0.16)] {
+            block(&mut self.trim, p + Vec3::Y * dy, Vec3::new(w, h, w), rgb(118, 81, 39))?;
+        }
         for k in 0..5 {
             let w = 3.6 - 0.65 * k as f32;
             block(
@@ -587,12 +683,18 @@ mod tests {
                     assert!(land.height(x, z) < deck + 0.25, "buried at {at:?}");
                     assert_eq!(towns.restore_floor([x, y, z]), deck);
                     assert!(cover.sight.blocks(at + Vec3::Y * 0.05, at - Vec3::Y * 0.05), "hole at {at:?}");
-                    assert!(!cover.sight.blocks(at + Vec3::Y * 0.35, at + Vec3::Y * 1.95), "blocked at {at:?}");
+                    // The fallen mast bars the eastern half. The west stays open.
+                    let barred = dx > -1. && storm::LIES.contains(&(z - span.foot.z));
+                    assert!(barred || !cover.sight.blocks(at + Vec3::Y * 0.35, at + Vec3::Y * 1.95), "blocked at {at:?}");
                     y = deck;
                 }
             }
         }
+        // What lives under the road stands on the gallery, not in the sea.
+        let strongbox = span.strongbox();
+        assert_eq!(towns.camp_floor(strongbox.x, strongbox.z, Some(24.)).unwrap(), span.deck(strongbox.x, strongbox.z).unwrap());
         refuge::check_walk(span, &towns, &cover);
+        refuge::walk(span, &towns, &cover, span.gap(), mended::route());
     }
 
     #[test]
@@ -606,7 +708,9 @@ mod tests {
                 let deck = span.floor([start.x, y, z]).unwrap();
                 assert!((y - deck).abs() < 0.25);
                 assert_eq!(span.floor([start.x, 0., z]), None);
-                assert_eq!(span.floor([start.x + 19., deck, z]), None);
+                // The fitters' gallery hangs beside the iron span.
+                let gallery = mended::FROM as f32 * BAY..=(mended::FROM + 4) as f32 * BAY;
+                assert!(gallery.contains(&(z - span.foot.z)) || span.floor([start.x + 19., deck, z]).is_none());
                 if (APRON..=LENGTH - APRON).contains(&(z - span.foot.z)) {
                     assert_eq!(deck, CLEARANCE);
                 }
