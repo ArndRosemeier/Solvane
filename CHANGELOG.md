@@ -4,13 +4,14 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 
 ## 0.836 (2026-12-24)
 
-Trees, bushes, ferns, hedges and grass look like real plants (Engine 0.513).
+Trees, bushes, ferns, hedges and grass look like real plants (Engine 0.515).
 
 - **Leaves, needles and bark** are made from pictures with relief: 30 kinds of twig, 12 kinds of bark. An
   oak's "leaf" was one huge drawn shape before.
 - **Trunks** spread into roots at the foot, with moss where the wood is damp.
 - **Distant trees** are masses of leaves with ragged edges, no longer smooth green balls.
 - **Ferns** are bracken, willows hang as strands of single leaves, and grass has finer blades that arch over.
+- **Hedges** have leaves inside too: from close by one saw smooth green between the twigs.
 - For builders: before and after of real places in `calibration/foliage_quality`.
 
 ## 0.835 (2026-12-23)
