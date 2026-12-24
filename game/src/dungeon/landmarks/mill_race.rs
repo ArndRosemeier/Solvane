@@ -578,6 +578,28 @@ fn eels(k: &mut Works) -> EngineResult<()> {
     k.lay(tub, places)
 }
 
+/// A trough of planks 2.7 m wide, its open end 0.7 m past `lip`: five boards
+/// for a floor, two a side, a tie across and two struts back to the wall.
+fn flume(m: &mut Mesh, lip: Vec3, [side, up, back]: [Vec3; 3], rng: &mut Rng) -> EngineResult<()> {
+    let at = |x: f32, y: f32, z: f32| lip + side * x + up * y + back * z;
+    let ax = [side, up, back];
+    for i in 0..5 {
+        let short = rng.range([0., 0.12]);
+        let c = at((i as f32 - 2.) * 0.55, -0.14 - 0.012 * (i % 2) as f32, 1.15 + short);
+        add_turned_box(m, c, ax, Vec3::new(0.262, 0.08, 1.85), dimmed(wet(), rng.range([0.8, 1.15])))?;
+    }
+    for x in BOTH {
+        for (i, y) in [0.1, 0.47].into_iter().enumerate() {
+            let c = at(x * (1.44 + 0.012 * i as f32), y, 1.2 + 0.16 * i as f32 + rng.range([0., 0.08]));
+            add_turned_box(m, c, ax, Vec3::new(0.07, 0.175, 1.86), dimmed(oak(), rng.range([0.75, 1.])))?;
+        }
+        beam(m, at(x * 1.6, -0.62, -0.1), at(x * 1.6, 0.98, -0.1), 0.17, oak())?;
+        beam(m, at(x * 1.6, -0.5, 0.02), at(x * 1.5, -2.3, 2.4), 0.2, dimmed(wet(), 0.9))?;
+    }
+    beam(m, at(-1.85, -0.36, -0.1), at(1.85, -0.36, -0.1), 0.24, oak())?;
+    beam(m, at(-1.8, 0.8, -0.1), at(1.8, 0.8, -0.1), 0.15, dimmed(oak(), 0.85))
+}
+
 /// The pool under the hill: the race falls in through the wall, and an
 /// older wheel lies where it broke.
 fn pool(k: &mut Works) -> EngineResult<()> {
@@ -587,19 +609,12 @@ fn pool(k: &mut Works) -> EngineResult<()> {
     let mid = room.place().to_matrix().inverse().transform_point3(deep.mid).with_y(0.);
     let out = mid.normalize();
     if let Some(foot) = foot_along(&room, Y * 5.4, out, 0.) {
-        // A spout of three slabs that stands out of the wall where the dome
-        // leans in over it.
+        // The end of the race: an oak flume like the wheel's own, out of the
+        // wall where the dome leans in over it. The wall is cobbles; stone
+        // would not show against it.
         let lip = foot.at + Y * 5.2 + foot.out * 1.5;
         let side = foot.out.cross(Y);
-        let back = lip - foot.out * 1.1;
-        block(&mut m.stone, back - Y * 0.3, [side, Y, -foot.out], Vec3::new(1.95, 0.26, 1.9), cobble()[1], SPLIT, &mut k.rng)?;
-        for x in BOTH {
-            let cheek = back + side * x * 1.62 + Y * 0.42;
-            block(&mut m.stone, cheek, [side, Y, -foot.out], Vec3::new(0.3, 0.5, 1.75), cobble()[0], SPLIT, &mut k.rng)?;
-            // The corbels it rests on.
-            let under = foot.at + foot.out * 0.5 + side * x * 1.3 + Y * 4.2;
-            block(&mut m.stone, under, [side, Y, -foot.out], Vec3::new(0.32, 0.44, 0.9), cobble()[0], SPLIT, &mut k.rng)?;
-        }
+        flume(&mut m.enamel, lip, [side, Y, -foot.out], &mut k.rng)?;
         k.pour(&room, "race_water", [lip + foot.out * 0.72, foot.out], 2.4, 1.5)?;
         // Well out in front and to one side: close by it burns the falling
         // water out to plain white.
