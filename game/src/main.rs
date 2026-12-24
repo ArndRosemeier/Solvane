@@ -1107,6 +1107,7 @@ fn watch_camp(
         y: None,
         patrol: None,
         sleeps: true,
+        front: None,
         active: Vec::new(),
         named: Vec::new(),
         starter: false,
@@ -2464,6 +2465,8 @@ fn prepare_land(rules: &'static Rules) -> EngineResult<Land> {
     let cloister = None;
     let thornwall_rules = thornwall_plan.rules();
     camps.extend(thornwall_rules.population_sources(&encounters));
+    let fronts = continent_fronts(&continent, &root().join("../data/world").join(&continent_id))?;
+    camps.extend(fronts.iter().enumerate().flat_map(|(n, f)| solvane_game::host::front::camps(n, f)));
     let thornwall_plan = Some(thornwall_plan);
     let overland_guidelines = build_overland_guidelines(&continent, &camps, rules, life_data, &world_life.field);
     solvane_game::gnote!(
@@ -3111,9 +3114,16 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
 fn world_books(host: &mut Host, continent: &Arc<Continent>, rules: &'static Rules, world_dir: &std::path::Path) -> EngineResult<Books> {
     let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
     let books = Books::of(&continent.map, quest_book, |x, z| continent.height(x, z)).map_err(bad)?;
+    let books = books.with_fronts(continent_fronts(continent, world_dir)?);
     host.set_books(&books);
     host.validate_passages().map_err(bad)?;
     Ok(books)
+}
+
+/// The world's war fronts.
+fn continent_fronts(continent: &Continent, world_dir: &std::path::Path) -> EngineResult<Arc<Vec<solvane_areas::fronts::Front>>> {
+    let file = solvane_areas::fronts::FrontFile::load(world_dir, &continent.map).map_err(bad)?;
+    Ok(Arc::new(file.fronts))
 }
 
 /// What `gate_and_start` hands on to the rest of the setup.

@@ -50,6 +50,8 @@ pub mod host_augments;
 mod books;
 #[path = "host_bars.rs"]
 mod host_bars;
+#[path = "host_front.rs"]
+pub mod front;
 #[path = "host_items.rs"]
 mod items;
 #[path = "host_journal.rs"]
@@ -455,6 +457,13 @@ pub enum Event {
     /// A corpse fades.
     MobGone {
         unit: UnitId,
+    },
+    /// News of a war front for `who` (host_front.rs).
+    Front {
+        who: PlayerId,
+        front: usize,
+        side: usize,
+        news: front::FrontNews,
     },
     /// A mob gave up the chase of a player (or a player's pet) and walks home.
     MobLeashed {
@@ -1130,6 +1139,9 @@ pub struct Host {
     teams: BTreeMap<String, u16>,
     /// The team of each faction's town watch (host_factions.rs).
     watch_teams: BTreeMap<String, u16>,
+    /// The war fronts and how each stands. Mutate only via host_front.rs.
+    fronts: std::sync::Arc<Vec<solvane_areas::fronts::Front>>,
+    front_states: Vec<front::State>,
     /// Mobs that warned a player off (mob unit, player unit) and when.
     warned: BTreeMap<(UnitId, UnitId), f32>,
 }
@@ -1219,6 +1231,8 @@ impl Host {
             walk_paces: BTreeMap::new(),
             teams,
             watch_teams: BTreeMap::new(),
+            fronts: Default::default(),
+            front_states: vec![],
             warned: BTreeMap::new(),
         }
     }
@@ -2600,6 +2614,7 @@ impl Host {
             (self.life_walk(m))
                 .or_else(|| self.patrol_walk(m, speed))
                 .or_else(|| self.roam_walk(m))
+                .or_else(|| self.front_walk(m))
         };
         let (want, pace) = if m.returning {
             (m.home, speed)
@@ -2689,6 +2704,7 @@ impl Host {
         self.sync_doors(&[]);
         let now = self.time_s();
         self.sleep_tick();
+        self.front_tick(now);
         self.notice();
         self.feud_notice();
         self.watch_notice();
@@ -2822,6 +2838,8 @@ impl Host {
                     || o.wild.is_some()
                     || ou.charmed()
                     || o.training()
+                    // Two bands at blows in one camp don't call each other.
+                    || self.fight.foes(mob, other)
                 {
                     continue;
                 }
@@ -2834,7 +2852,7 @@ impl Host {
                 let linked = if pacified(mob) || pacified(o.unit) {
                     // Calmed (Pacify, Harmony): only a close neighbour joins in.
                     self.fight.distance(mob, o.unit) <= calm && self.fight.sees(mob, o.unit)
-                } else if me.underground || o.underground || me.seabed || o.seabed {
+                } else if me.underground || o.underground || me.seabed || o.seabed || self.at_front(me) {
                     self.fight.distance(mob, o.unit) <= link && self.fight.sees(mob, o.unit)
                 } else {
                     camp || flat::dist(o.feet, me.feet) <= link
@@ -2924,7 +2942,9 @@ impl Host {
                     m.respawn_at = if m.wild.is_some() {
                         f32::INFINITY
                     } else {
-                        t + base
+                        (self.camps.get(m.camp).and_then(|c| c.front.as_ref()))
+                            .and_then(|p| front::wave(&self.fronts, &self.front_states, p, m.variant, now))
+                            .unwrap_or(t + base)
                     };
                     if self.named.contains_key(&m.unit) {
                         faded.push((m.unit, t));
@@ -2990,6 +3010,9 @@ impl Host {
                 FightEvent::Engaged { unit: target } | FightEvent::Hit { target, .. } => {
                     if let Some(m) = self.mobs.get_mut(target) {
                         m.hurt_at = now;
+                    }
+                    if let FightEvent::Hit { user, .. } = e {
+                        self.front_blow(user, *target);
                     }
                 }
                 FightEvent::Died { unit, killer } => {
@@ -3161,7 +3184,9 @@ impl Mob {
     /// The same clock applies before and after the corpse fades and across saves.
     /// For a named pair, ask the placeholder, the one whose turn comes next.
     fn respawn_wait(&self, r: &solvane_rules::world_rules::Respawn, camp: Option<&Camp>) -> f32 {
-        if self.boss {
+        if let Some(p) = camp.and_then(|c| c.front.as_ref()).filter(|p| self.variant < p.lanes.len()) {
+            CORPSE_S + p.wave_s
+        } else if self.boss {
             r.boss
         } else if self.underground {
             r.dungeon.get(&self.rank).copied().unwrap_or(1080.0)

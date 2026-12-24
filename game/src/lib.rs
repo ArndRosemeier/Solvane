@@ -65,6 +65,7 @@ mod faults;
 #[cfg(test)]
 mod flicker;
 pub mod front;
+pub mod front_ui;
 pub mod fx;
 pub mod fx_bodies;
 pub mod game_log;

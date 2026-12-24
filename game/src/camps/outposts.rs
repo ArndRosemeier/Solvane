@@ -1,10 +1,10 @@
 //! Permanent stations are independent of who happens to be on patrol.
 //! Every foot, including the instrument plinth, belongs to the camp plan.
 use super::layout::{Burn, Foot, Layout};
-use super::CampPlan;
+use super::{war_camp, CampPlan};
 use engine::prelude::*;
 use solvane_areas::world::{Outpost, Place as MapPlace, WorldMap};
-use solvane_base::flat::Frame;
+use solvane_base::flat::{self, Frame};
 use solvane_rules::quests::{Person, QuestBook};
 
 pub(super) fn stations<'a>(
@@ -21,13 +21,22 @@ pub(super) fn stations<'a>(
 /// Survey tents straddle the approach. A garrison instead gathers on the
 /// open side, clear of every turning.
 fn station_yaw(map: &WorldMap, p: &MapPlace, kind: Outpost) -> f32 {
+    if let Outpost::BloodFangWarCamp | Outpost::IronTuskWarCamp = kind {
+        // A war camp looks at the nearest camp of the other side.
+        let foe = |q: &&MapPlace| {
+            matches!(q.outpost, Some(Outpost::BloodFangWarCamp | Outpost::IronTuskWarCamp)) && q.outpost != p.outpost
+        };
+        let near = (map.places.iter().filter(foe))
+            .min_by(|a, b| flat::dist(a.at, p.at).total_cmp(&flat::dist(b.at, p.at)));
+        return near.map_or(0.0, |q| flat::yaw_to(p.at, q.at));
+    }
     let mut roads: Vec<_> = crate::towns::road_dirs(map, p, 18.)
         .into_iter()
         .map(|a| (90. - a.to_degrees() as f32).rem_euclid(360.))
         .collect();
     match kind {
         Outpost::Survey => roads.first().map_or(0., |a| a + 180.),
-        Outpost::FireWatch => crate::life_camps::watch_yaw(&mut roads, 0.),
+        _ => crate::life_camps::watch_yaw(&mut roads, 0.),
     }
 }
 
@@ -53,6 +62,7 @@ pub(crate) fn keepers(map: &WorldMap, book: &QuestBook, place: &MapPlace) -> Res
     let posts = match kind {
         Outpost::Survey => SURVEY_POSTS,
         Outpost::FireWatch => &[],
+        Outpost::BloodFangWarCamp | Outpost::IronTuskWarCamp => war_camp::POSTS,
     };
     let frame = Frame::new(place.at, station_yaw(map, place, kind));
     let mut taken = std::collections::BTreeSet::new();
@@ -88,6 +98,11 @@ pub(crate) fn everyone(
 }
 
 fn station(kind: Outpost, at: [f32; 2], yaw: f32, ground: &dyn Fn(f32, f32) -> f32) -> CampPlan {
+    match kind {
+        Outpost::BloodFangWarCamp => return war_camp::blood_fang(at, yaw, ground),
+        Outpost::IronTuskWarCamp => return war_camp::iron_tusk(at, yaw, ground),
+        Outpost::Survey | Outpost::FireWatch => {}
+    }
     let survey = kind == Outpost::Survey;
     let dye = if survey {
         rgb(64, 118, 173)
@@ -153,14 +168,15 @@ fn station(kind: Outpost, at: [f32; 2], yaw: f32, ground: &dyn Fn(f32, f32) -> f
 
 #[test]
 fn stations_keep_the_routes_and_arrival_point_clear() {
-    use solvane_base::flat;
     let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
     let plans: Vec<_> = stations(&map, |x, z| x * 0.2 + z * 0.1).collect();
     for key in [SKY, FLAME] {
         assert!(plans.iter().any(|p| p.props.iter().any(|q| q.key == key)));
     }
+    let mut overlaps = Vec::new();
     for p in plans {
-        assert_eq!(p.props.len(), p.solids.len());
+        // (Rugs and bones are walked over.)
+        assert!(p.props.len() >= p.solids.len());
         for (i, s) in p.solids.iter().enumerate() {
             let [x, y, z] = s.foot.map(|v| v as f32);
             assert_eq!(y, x * 0.2 + z * 0.1);
@@ -171,21 +187,24 @@ fn stations_keep_the_routes_and_arrival_point_clear() {
                     - road.width_m * 0.5;
                 assert!(
                     clear > s.radius as f32 + 0.65,
-                    "{} on {}",
-                    p.props[i].key,
+                    "thing {} on {}",
+                    i,
                     road.id
                 );
             }
-            for other in &p.solids[..i] {
-                assert!(flat::dist(s.foot, other.foot) > s.radius + other.radius);
+            for (k, other) in p.solids[..i].iter().enumerate() {
+                let gap = flat::dist(s.foot, other.foot) - s.radius - other.radius;
+                if gap <= 0.0 {
+                    overlaps.push(format!("things {k} and {i} at {:?}: {gap:.2}", p.centre));
+                }
             }
         }
     }
+    assert!(overlaps.is_empty(), "{overlaps:#?}");
 }
 
 #[test]
 fn the_people_of_a_camp_stand_clear_of_its_things() {
-    use solvane_base::flat;
     let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
     let book = solvane_rules::quests::QuestBook::load(
         &solvane_base::repo::data().join("world/veridia/quests.json"),
@@ -205,9 +224,9 @@ fn the_people_of_a_camp_stand_clear_of_its_things() {
             .iter()
             .min_by(|a, b| flat::dist(feet, a.centre).total_cmp(&flat::dist(feet, b.centre)))
             .unwrap();
-        for (s, prop) in camp.solids.iter().zip(&camp.props) {
+        for (i, s) in camp.solids.iter().enumerate() {
             let room = flat::dist(feet, s.foot) - s.radius;
-            assert!(room > 0.7, "{id} stands {room:.2} m from {}", prop.key);
+            assert!(room > 0.7, "{id} stands {room:.2} m from thing {i}");
         }
         for (other, at) in &folk {
             assert!(other == id || flat::dist(feet, at.map(f64::from)) > 4., "{id} crowds {other}");

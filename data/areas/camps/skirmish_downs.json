@@ -1,0 +1,36 @@
+{
+  "note": "Yeomen caught up with a band of Cliff-Bandits. They were fighting before you came over the rise and they will not stop on your account.",
+  "id": "skirmish_downs",
+  "name": "Skirmish on the downs",
+  "mobs": [
+    {
+      "creature": "valenport_yeoman",
+      "count": [
+        2,
+        3
+      ]
+    },
+    {
+      "creature": "yeoman_bowman",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "cliff_bandit_cutthroat",
+      "count": [
+        2,
+        3
+      ]
+    },
+    {
+      "creature": "cliff_bandit_bowman",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ],
+  "spread_m": 9.0
+}

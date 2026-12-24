@@ -693,6 +693,10 @@ impl Unit {
     pub fn threat_on(&self, other: UnitId) -> f32 {
         self.threat.on(other)
     }
+    /// Everyone it holds threat against, and how much.
+    pub fn threats(&self) -> impl Iterator<Item = (UnitId, f32)> + '_ {
+        self.threat.iter()
+    }
     /// Whether this unit holds any threat against anyone.
     pub fn has_threat(&self) -> bool {
         self.threat.top() > 0.0
@@ -835,6 +839,8 @@ pub struct Fight<'r> {
     bounds: Option<(f32, f32)>,
     /// Pairs of mob teams that fight each other (smaller team first).
     feuds: std::collections::BTreeSet<(u16, u16)>,
+    /// Player units and the mob teams their blasts pass over.
+    truces: std::collections::BTreeSet<(UnitId, u16)>,
     /// Units that may hold threat or a mob target; keeps `disengage`/`lay_dead`
     /// O(active fighters) instead of scanning every sleeping/dead unit.
     combat_refs: std::collections::BTreeSet<UnitId>,
@@ -899,6 +905,7 @@ impl<'r> Fight<'r> {
             cause: None,
             bounds: None,
             feuds: Default::default(),
+            truces: Default::default(),
             combat_refs: Default::default(),
             passages: Default::default(),
             alive_units: Default::default(),
@@ -921,6 +928,27 @@ impl<'r> Fight<'r> {
         } else {
             self.feuds.remove(&k);
         }
+    }
+
+    /// The blasts of player unit `who` (and its summons) pass over team
+    /// `team`, which it fights beside, unless aimed at one of them.
+    pub fn set_truce(&mut self, who: UnitId, team: u16, on: bool) {
+        if on {
+            self.truces.insert((who, team));
+        } else {
+            self.truces.remove(&(who, team));
+        }
+    }
+
+    /// Whether `user`'s blasts pass over `id`: it stands with a team at
+    /// truce and has not turned on them.
+    fn spares(&self, user: UnitId, id: UnitId) -> bool {
+        if self.truces.is_empty() {
+            return false;
+        }
+        let owner = self.units[user].owner.unwrap_or(user);
+        let u = &self.units[id];
+        self.truces.contains(&(owner, u.team)) && u.target != Some(owner) && u.target != Some(user)
     }
 
     /// `a` and `b` may fight: players and mobs always, two mobs when their
@@ -2535,6 +2563,7 @@ impl<'r> Fight<'r> {
                 && id != user
                 && near
                 && self.can_target_foe(user, id)
+                && !self.spares(user, id)
                 && (u.engaged || area.unengaged)
                 && self.land_part(user, ab, id, ctx, Part::Area)
             {

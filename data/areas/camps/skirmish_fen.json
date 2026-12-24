@@ -1,0 +1,36 @@
+{
+  "note": "Dawnwarden witch-hunters putting the dead of House Vane back where they belong. The dead disagree.",
+  "id": "skirmish_fen",
+  "name": "Fight on the fen",
+  "mobs": [
+    {
+      "creature": "dawnwarden_inquisitor",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "dawnwarden_witch_hunter",
+      "count": [
+        1,
+        2
+      ]
+    },
+    {
+      "creature": "dawnwarden_sun_priest",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "vane_man_at_arms",
+      "count": [
+        3,
+        3
+      ]
+    }
+  ],
+  "spread_m": 9.0
+}

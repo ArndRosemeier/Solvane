@@ -191,6 +191,8 @@ pub struct WorldSnap {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub opened_fixtures: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) fronts: Vec<super::front::FrontNet>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hoist_runs: Vec<crate::dungeon::hoist::clock::Run>,
     /// Full pulse checkpoint for a new guest, including an already drained site.
     #[serde(default)]
@@ -212,6 +214,9 @@ pub struct WorldSnap {
 pub struct NetTick {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) lane: Option<super::apprentice::Lane>,
+    /// The war fronts, when one of them changed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) fronts: Option<Vec<super::front::FrontNet>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hoist_runs: Option<Vec<crate::dungeon::hoist::clock::Run>>,
     #[serde(
@@ -355,6 +360,7 @@ const FAR_EVERY: u64 = 5;
 #[derive(Default)]
 pub struct Publisher {
     hoists_sent: Option<Vec<crate::dungeon::hoist::clock::Run>>,
+    fronts_sent: Option<Vec<super::front::FrontNet>>,
     born: usize,
     units: Vec<Option<UnitMirror>>,
     seen: BTreeMap<UnitId, Seen>,
@@ -437,6 +443,7 @@ impl Publisher {
             corpses: host.corpses.iter().map(|(u, c)| (*u, c.clone())).collect(),
             doorways: host.doorways().to_vec(),
             opened_fixtures: host.opened_fixtures().to_vec(),
+            fronts: host.fronts_net(),
             hoist_runs: host.hoist_runs.clone(),
             sluice: host.sluice(),
             pyre_deadlines: host.pyre_deadlines().clone(),
@@ -451,6 +458,7 @@ impl Publisher {
             self.last_door_sent = snap.door_signals.last().copied();
         }
         self.hoists_sent.get_or_insert_with(|| snap.hoist_runs.clone());
+        self.fronts_sent.get_or_insert_with(|| snap.fronts.clone());
         self.fixtures_sent
             .get_or_insert((snap.opened_fixtures.len(), snap.sluice));
         snap
@@ -461,6 +469,11 @@ impl Publisher {
         if *sent != host.hoist_runs {
             sent.clone_from(&host.hoist_runs);
             t.hoist_runs = Some(sent.clone());
+        }
+        let fronts = host.fronts_net();
+        if self.fronts_sent.as_ref() != Some(&fronts) {
+            self.fronts_sent = Some(fronts.clone());
+            t.fronts = Some(fronts);
         }
         let opened = host.opened_fixtures();
         let sluice = host.sluice();
@@ -843,6 +856,7 @@ impl Host {
         }
         h.corpses = snap.corpses.iter().cloned().collect();
         h.hunt.lane = snap.lane;
+        h.sync_fronts(&snap.fronts);
         h.restore_sluice(snap.sluice);
         h.sync_pyres(&snap.pyre_deadlines);
         h.sync_doors(&snap.door_signals);
@@ -1137,6 +1151,9 @@ impl Host {
         self.fight.set_difficulty(t.difficulty);
         self.sync_clock(t.tick, t.hoist_runs.as_ref());
         self.hunt.lane = t.lane;
+        if let Some(fronts) = &t.fronts {
+            self.sync_fronts(fronts);
+        }
         if let Some(sluice) = t.sluice {
             self.sync_sluice(sluice);
         }

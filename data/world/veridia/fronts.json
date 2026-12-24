@@ -1,0 +1,64 @@
+{
+ "note": "War fronts: two camps that fight over the ground between them without end (areas/src/fronts.rs, game/src/host_front.rs). The line sways by itself; a player who fights for a side pushes it. Shares are of the way from gate to gate, times in seconds of world time.",
+ "fronts": [
+  {
+   "id": "korrath_line",
+   "name": "The Korrath Line",
+   "gate_m": 17,
+   "lane_gap_m": 5.5,
+   "rank_m": [3.5, 13],
+   "sway": 0.14,
+   "sway_s": [640, 236],
+   "reach": 0.15,
+   "push": 0.035,
+   "push_half_s": 360,
+   "line_mps": 0.7,
+   "march_mps": 3.4,
+   "wave_s": 50,
+   "sworn_s": 600,
+   "broken_s": 240,
+   "pay": 0.5,
+   "least_share": 0.3,
+   "sides": [
+    {
+     "camp": "blood_fang_war_camp",
+     "faction": "blood_fang_exiles",
+     "first": [
+      {"creature": "blood_fang_raider", "level": 15},
+      {"creature": "blood_fang_raider", "level": 14},
+      {"creature": "blood_fang_raider", "level": 16},
+      {"creature": "blood_fang_raider", "level": 15}
+     ],
+     "second": [
+      {"creature": "blood_fang_bowman", "level": 14},
+      {"creature": "blood_fang_bonecaller", "level": 15}
+     ],
+     "guards": [
+      {"creature": "blood_fang_raider", "level": 16},
+      {"creature": "blood_fang_bowman", "level": 16}
+     ],
+     "champion": {"creature": "blood_fang_warlord", "level": 17}
+    },
+    {
+     "camp": "iron_tusk_war_camp",
+     "faction": "iron_tusk_clans",
+     "first": [
+      {"creature": "iron_tusk_outrider", "level": 15},
+      {"creature": "iron_tusk_outrider", "level": 16},
+      {"creature": "iron_tusk_outrider", "level": 14},
+      {"creature": "iron_tusk_outrider", "level": 15}
+     ],
+     "second": [
+      {"creature": "iron_tusk_bowman", "level": 14},
+      {"creature": "iron_tusk_war_shaman", "level": 15}
+     ],
+     "guards": [
+      {"creature": "iron_tusk_outrider", "level": 16},
+      {"creature": "iron_tusk_bowman", "level": 16}
+     ],
+     "champion": {"creature": "iron_tusk_warchief", "level": 17}
+    }
+   ]
+  }
+ ]
+}

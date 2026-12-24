@@ -34,6 +34,7 @@ mod faults;
 mod fieldwork;
 mod layout;
 pub(crate) mod outposts;
+mod war_camp;
 
 use layout::{Burn, Layout};
 
@@ -568,6 +569,12 @@ pub fn world_plans(camps: &[Camp], land: &solvane_areas::continent::Continent) -
     let height = |x, z| land.drawn_height(x, z);
     let mut result = plans(camps, height, |x, z| land.water_level(x, z));
     result.extend(outposts::stations(&land.map, height));
+    // A front's ground is laid once, from its first side's lanes.
+    result.extend(
+        (camps.iter().filter_map(|c| c.front.as_ref()))
+            .filter(|post| post.side == 0)
+            .map(|post| war_camp::field(&post.lanes, &height)),
+    );
     result
 }
 
@@ -773,6 +780,8 @@ impl CampGrounds {
 pub struct CampDress {
     /// Where the fires burn (for positional crackle audio).
     pub fires: Vec<Vec3>,
+    /// Where the war drums stand (their beat carries over the front).
+    pub drums: Vec<Vec3>,
     pub solids: usize,
 }
 
@@ -808,6 +817,7 @@ impl Batch {
 pub struct PreparedCamps {
     bivouacs: Vec<(PreparedCamp, Arc<EngineCampPlan>)>,
     fires: Vec<CampFire>,
+    drums: Vec<Vec3>,
     extra_solids: Vec<Solid>,
     batches: Vec<Batch>,
     /// Lettered signposts (prop key [`SIGNPOST`]) with their feet.
@@ -831,6 +841,7 @@ pub fn prepare(
     let mut extra_solids = Vec::new();
     let mut prop_batches: BTreeMap<&'static str, Vec<Place>> = BTreeMap::new();
     let mut sign_spots = Vec::new();
+    let mut drums = Vec::new();
     for (ci, p) in plans.iter().enumerate() {
         if let Some(bp) = &p.bivouac {
             bivouacs.push((prepare_camp(bp, height, AGE)?, Arc::clone(bp)));
@@ -838,6 +849,9 @@ pub fn prepare(
             extra_solids.extend(p.solids.iter().map(post));
         }
         for (k, prop) in p.props.iter().enumerate() {
+            if prop.key == "war_drum" {
+                drums.push(prop.place.position + Vec3::Y * 1.5);
+            }
             if prop.key == SIGNPOST {
                 sign_spots.push((format!("camp_signpost_{ci}_{k}"), prop.place.position));
             } else {
@@ -896,6 +910,7 @@ pub fn prepare(
     Ok(PreparedCamps {
         bivouacs,
         fires,
+        drums,
         extra_solids,
         batches,
         signs: prepare_signs(&sign_spots, land)?,
@@ -944,7 +959,10 @@ impl PreparedCamps {
                 }
             }
         }
-        let mut out = CampDress::default();
+        let mut out = CampDress {
+            drums: self.drums,
+            ..CampDress::default()
+        };
         for (camp, bp) in self.bivouacs {
             camp.spawn(world)?;
             out.solids += spawn_camp_solids(world, &bp)?.len();

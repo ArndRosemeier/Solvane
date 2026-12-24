@@ -77,7 +77,8 @@ soundtrack) and is only mixed here.
   speech unless it is done well). The beds have no wind in them.
 - **Things that sound where they stand** (`ambience.emitters`): forge (with hammer blows in
   working hours), oven, hearth (the fires inside a town's open buildings, the inn's too), the
-  temple bell (a toll now and then by day), campfire, cookpot, torch, fountain, brook, travel
+  temple bell (a toll now and then by day), campfire, cookpot, torch, war drum
+  (the camps of a war front, heard far off, with a horn now and then), fountain, brook, travel
   node. The nearest few in earshot play.
 - **Portals**: the channel, the doorway's hum at both ends, the step through, a fizzle.
 

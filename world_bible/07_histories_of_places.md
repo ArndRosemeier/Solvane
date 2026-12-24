@@ -563,6 +563,19 @@ There is water near the pillar, hidden between the stones, which the caravans kn
 
 > The giants' sigils on the fallen drums include one nobody has identified, a circle with seven marks inside it. A Kraghold scholar told me it was a count. "Of what?" I asked. "Of the times it has fallen," she said, and would say no more.
 
+### The Korrath Line {#korrath_line places=iron_tusk_war_camp,blood_fang_war_camp}
+*A battle south of the Shattered Pillar · Iron Tusk against Blood-Fang · since 622 AS, without a day off*
+
+Two camps face each other across two hundred paces of trampled grass south of the pillar. The Iron Tusk hold the eastern one, a ring of sharpened stakes round four straight rows of everything. The Blood-Fang hold the western one, which is made of the carts they stopped the Iron Tusk from using. Between them runs the line, and the line is wherever the fighting happens to be.
+
+It began in the winter of 622 AS over the hidden water by the pillar. The clans sent a file of outriders to hold it for a season, the exiles came to take it, and neither has found a way to leave that would not look like losing. Every few minutes a drum sounds on one side or the other and fresh fighters march out to relieve those who fell. The line moves thirty paces east, then thirty paces west. On a very bad day one side stands at the other's gate, its warlord or warchief comes out to fight in person, and if he falls the drum goes quiet until his people have settled who is next. It has never stayed quiet as long as an evening.
+
+Neither side has any quarrel with travellers, and both will let one walk right through. That lasts until the traveller hits somebody. Whoever strikes a blow here has taken a side, and both sides see it at once: one closes its shields round the newcomer and the other comes for them. It is forgotten again soon enough, if the traveller keeps their hands still for a while.
+
+Ghasha Long-Count keeps the drum for the Iron Tusk, and writes down where the line stands at each beat. Skarn Half-Oath leads the exiles, whose mothers and fathers were struck off the wall in Grom-Vash. Both pay by the day for help, and both will tell you that they are winning.
+
+> I asked Ghasha to add up eleven winters of her numbers for me, east against west. She did it twice. The line has moved four paces. She would not say in which direction, and asked me not to print it.
+
 ### The Quarry of Ur-Korrath {#ur_korrath places=quarry_of_ur_korrath}
 *Where the monoliths of the steppe were cut · First Sculpting · held by Blood-Fang exiles*
 

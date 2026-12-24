@@ -87,6 +87,10 @@
     {
       "recipe": "oakhaven_militia_watch",
       "per_km2": 0.57
+    },
+    {
+      "recipe": "skirmish_pineward",
+      "per_km2": 3.2
     }
   ]
 }

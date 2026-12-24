@@ -2410,7 +2410,7 @@
           "history": "redstingers_hollows"
         },
         "the bloodsteppe": {
-          "say": "Red earth between the Valen and the Crags. Iron-Tusk riders, Blood-Fang exiles, basilisks and dust-devils. Water only where the caravans show you. [Nomad Caravan Oasis], [Pillar of Korrath], [Ur-Korrath], [Bone-Cairn Ridge], [Grom-Vash]. [Heartland]",
+          "say": "Red earth between the Valen and the Crags. Iron-Tusk riders, Blood-Fang exiles, basilisks and dust-devils. Water only where the caravans show you. [Nomad Caravan Oasis], [Pillar of Korrath], [Korrath Line], [Ur-Korrath], [Bone-Cairn Ridge], [Grom-Vash]. [Heartland]",
           "history": "bloodsteppe"
         },
         "nomad caravan oasis": {
@@ -2420,6 +2420,10 @@
         "pillar of korrath": {
           "say": "A giants' pillar of the Storm-Tide, broken in the year Grom-Vash was founded. Two banners face each other across it. Don't touch either. [The Bloodsteppe]",
           "history": "pillar_of_korrath"
+        },
+        "korrath line": {
+          "say": "Two orc camps south of the pillar, eleven winters into the same fight. They let you walk through until you hit somebody, and then you have picked a side. Go at 12 or stronger. Both captains pay. [Pillar of Korrath]",
+          "history": "korrath_line"
         },
         "bone-cairn ridge": {
           "say": "Hunters' cairns over the beasts that nearly won. The statues among them are the hunters who lost to basilisks. Don't meet anything's eyes. [The Bloodsteppe]",
@@ -3583,6 +3587,64 @@
           "say": "Slip’s map of the orchard matches the roots under town. One house is missing from both drawings. Find the bronze dial under the Concord Span and take its bearing to Slip.",
           "offer": "my_retirement_home",
           "after": "You’ll find me in my retirement home the day I grow gills."
+        }
+      }
+    },
+    {
+      "id": "ghasha_long_count",
+      "name": "Ghasha Long-Count",
+      "title": "Drum-Captain of the Korrath Line",
+      "people": "orc",
+      "body": "f",
+      "town": "iron_tusk_war_camp",
+      "post": "camp:captain",
+      "faction": "iron_tusk_clans",
+      "hail": "Keep out of the lane, {name}, the next file goes out on the ninth beat. The [exiles] want this ground, and the clans have held the [line] here for eleven winters. If you mean to stand with us, there is [work].",
+      "topics": {
+        "line": {
+          "say": "It walks. Some days we could spit into their fire, some days they could spit into ours. I count the steps and send the numbers to Grom-Vash. Drive them back to their own gate and they run short of fighters for a while."
+        },
+        "exiles": {
+          "say": "Blood-Fang. They broke the water oath and were sent out with one skin each. They have a [warlord] now, and he has promised them our wells."
+        },
+        "work": {
+          "say": "Eight of theirs, any kind. Go up with the file and come back with it. Once you have struck one, all of them will know your face, so stay close to our shields.",
+          "offer": "eight_off_the_count",
+          "after": "I have struck them off the count. There will be eight more tomorrow. There always are."
+        },
+        "warlord": {
+          "say": "He keeps to his fire until the line stands at his gate, so push it there first. Take him down in front of his own drum. They will need some time to agree on the next one.",
+          "offer": "a_drum_without_a_hand",
+          "after": "Their drum stopped for four hundred of my beats. I counted every one, and I slept through some of them."
+        }
+      }
+    },
+    {
+      "id": "skarn_half_oath",
+      "name": "Skarn Half-Oath",
+      "title": "Captain of the Exiles",
+      "people": "orc",
+      "body": "m",
+      "town": "blood_fang_war_camp",
+      "post": "camp:captain",
+      "faction": "blood_fang_exiles",
+      "hail": "You came in by the front, {name}, and nobody bit you. Good. The [clans] threw us out to die of thirst, and here we still are, being a nuisance. Fight on this side and you eat on this side. Ask me about [work].",
+      "topics": {
+        "clans": {
+          "say": "Iron Tusk. My mother drank from the wrong well in a dry year, so her whole line was cut from the wall in Grom-Vash. Ask them how many children were on that wall. They like [counting]."
+        },
+        "counting": {
+          "say": "Their captain writes down every step the line takes. We just look which of us still has eyebrows. When their fire is close enough to singe them, we are winning."
+        },
+        "work": {
+          "say": "Drop eight of theirs. Outriders, archers, shamans, I’m not proud. If you want a harder job, ask about their [warchief]. After your first blow they will all come for you, so keep my raiders between you and the spears.",
+          "offer": "eight_for_the_wall",
+          "after": "Eight. I had their marks scratched on the cart, under my mother’s. Come again tomorrow."
+        },
+        "warchief": {
+          "say": "The big one by the great drum. He only fights when we are at his gate. Take us there, bring him down, and for one evening nobody marches.",
+          "offer": "one_quiet_evening",
+          "after": "We had soup. Somebody sang. In the morning they had a new warchief, but we did have soup."
         }
       }
     }
@@ -9058,6 +9120,116 @@
       "done": "The clocks agree now. Something still turns below us after the whistle blows. Pax at the inn knows the freight line to the Rustworks.",
       "emblem": "eye",
       "equipment": true
+    },
+    {
+      "id": "eight_off_the_count",
+      "title": "Eight Off the Count",
+      "level": 15,
+      "size": "normal",
+      "daily": true,
+      "giver": "ghasha_long_count",
+      "requires": {
+        "level": 12
+      },
+      "summary": "Daily battle. Fight beside the Iron Tusk on the Korrath Line and bring down eight Blood-Fang exiles.",
+      "offer": "Eight exiles, any kind. Walk up with the file, fight inside it, and walk back when it does.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "blood_fang_raider",
+            "blood_fang_bowman",
+            "blood_fang_bonecaller"
+          ],
+          "count": 8,
+          "text": "Kill eight Blood-Fang exiles west of the Iron Tusk war camp."
+        }
+      ],
+      "back": "Report to Ghasha Long-Count by the great drum in the Iron Tusk war camp.",
+      "done": "Eight. That moves the line eleven paces, if nobody sneezes. Here is your share.",
+      "emblem": "tower",
+      "faction": "iron_tusk_clans"
+    },
+    {
+      "id": "a_drum_without_a_hand",
+      "title": "A Drum Without a Hand",
+      "level": 17,
+      "size": "boss",
+      "giver": "ghasha_long_count",
+      "requires": {
+        "level": 14
+      },
+      "summary": "Kill the Blood-Fang warlord in his camp at the western end of the Korrath Line.",
+      "offer": "Push the line to their gate, then take their warlord in front of his own drum. Bring friends, or bring a great deal of patience.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "blood_fang_warlord"
+          ],
+          "count": 1,
+          "text": "Kill the Blood-Fang warlord in the Blood-Fang war camp."
+        }
+      ],
+      "back": "Report to Ghasha Long-Count by the great drum in the Iron Tusk war camp.",
+      "done": "Hear that? No, you don’t. That is the sound of nobody drumming at me.",
+      "emblem": "skull",
+      "faction": "iron_tusk_clans"
+    },
+    {
+      "id": "eight_for_the_wall",
+      "title": "Eight for the Wall",
+      "level": 15,
+      "size": "normal",
+      "daily": true,
+      "giver": "skarn_half_oath",
+      "requires": {
+        "level": 12
+      },
+      "summary": "Daily battle. Fight beside the Blood-Fang on the Korrath Line and bring down eight Iron Tusk soldiers.",
+      "offer": "Eight of theirs. Stay behind my raiders until you know who hits hardest, then hit that one.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "iron_tusk_outrider",
+            "iron_tusk_bowman",
+            "iron_tusk_war_shaman"
+          ],
+          "count": 8,
+          "text": "Kill eight Iron Tusk soldiers east of the Blood-Fang war camp."
+        }
+      ],
+      "back": "Report to Skarn Half-Oath by the drum in the Blood-Fang war camp.",
+      "done": "I can smell their fire from here. That’s good ground you won. Take this, it was theirs this morning.",
+      "emblem": "tower",
+      "faction": "blood_fang_exiles"
+    },
+    {
+      "id": "one_quiet_evening",
+      "title": "One Quiet Evening",
+      "level": 17,
+      "size": "boss",
+      "giver": "skarn_half_oath",
+      "requires": {
+        "level": 14
+      },
+      "summary": "Kill the Iron Tusk warchief in his camp at the eastern end of the Korrath Line.",
+      "offer": "Get us to their gate and put the warchief on his back. I want one evening without that drum.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "iron_tusk_warchief"
+          ],
+          "count": 1,
+          "text": "Kill the Iron Tusk warchief in the Iron Tusk war camp."
+        }
+      ],
+      "back": "Report to Skarn Half-Oath by the drum in the Blood-Fang war camp.",
+      "done": "He was a decent fighter. I knew his brother. Sit down, there’s soup.",
+      "emblem": "skull",
+      "faction": "blood_fang_exiles"
     }
   ]
 }

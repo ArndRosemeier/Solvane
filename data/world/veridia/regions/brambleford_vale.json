@@ -51,6 +51,10 @@
     {
       "recipe": "shire_warden_patrol",
       "per_km2": 1.15
+    },
+    {
+      "recipe": "skirmish_vale",
+      "per_km2": 3.2
     }
   ],
   "at_places": [
