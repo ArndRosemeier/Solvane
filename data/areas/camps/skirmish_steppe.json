@@ -1,0 +1,36 @@
+{
+  "note": "Iron Tusk outriders and Blood-Fang exiles, at it again. The Korrath Line is only where it never stops.",
+  "id": "skirmish_steppe",
+  "name": "Skirmish on the steppe",
+  "mobs": [
+    {
+      "creature": "iron_tusk_outrider",
+      "count": [
+        2,
+        3
+      ]
+    },
+    {
+      "creature": "iron_tusk_bowman",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "blood_fang_raider",
+      "count": [
+        2,
+        3
+      ]
+    },
+    {
+      "creature": "blood_fang_bowman",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ],
+  "spread_m": 9.0
+}

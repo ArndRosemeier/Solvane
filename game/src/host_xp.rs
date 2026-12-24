@@ -111,7 +111,7 @@ impl Host {
         };
         for (&who, xp) in sharers.iter().zip(shares) {
             if xp > 0.0 {
-                self.grant_xp(who, xp, XpFrom::Kill { unit });
+                self.grant_xp(who, xp * credit.pay(), XpFrom::Kill { unit });
             }
         }
     }

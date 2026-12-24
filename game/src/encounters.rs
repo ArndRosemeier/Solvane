@@ -91,6 +91,9 @@ pub struct Camp {
     /// puts them on the ground. Empty: its mobs have no veterans.
     #[serde(skip)]
     pub roam: Vec<[f32; 3]>,
+    /// The war front this camp fights on (host_front.rs).
+    #[serde(skip)]
+    pub front: Option<crate::host::front::FrontPost>,
 }
 
 impl Camp {
@@ -171,6 +174,7 @@ impl Camp {
             window: None,
             perches: Vec::new(),
             roam: Vec::new(),
+            front: None,
         }
     }
 

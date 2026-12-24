@@ -6,6 +6,7 @@
 
 use super::quests::{quest_places, QuestPlace};
 use super::Host;
+use solvane_areas::fronts::Front;
 use solvane_areas::world::WorldMap;
 use solvane_rules::quests::QuestBook;
 use solvane_rules::trade::Market;
@@ -19,6 +20,8 @@ pub struct Books {
     markets: BTreeMap<String, Market>,
     /// Where the people of the permanent camps stand.
     camps: Vec<(String, [f32; 3])>,
+    /// The world's war fronts (`with_fronts`).
+    fronts: Arc<Vec<Front>>,
 }
 
 impl Books {
@@ -35,13 +38,17 @@ impl Books {
             })
             .collect();
         let camps = crate::camps::outposts::everyone(map, &quests, ground)?;
-        Ok(Books { places: quest_places(map, &quests)?, quests, markets, camps })
+        Ok(Books { places: quest_places(map, &quests)?, quests, markets, camps, fronts: Default::default() })
     }
 
     /// The people alone, for a scene without a map: no vendor has a table there and no
     /// quest place can be reached.
     pub fn people_only(quests: Arc<QuestBook>) -> Books {
-        Books { quests, places: vec![], markets: BTreeMap::new(), camps: vec![] }
+        Books { quests, places: vec![], markets: BTreeMap::new(), camps: vec![], fronts: Default::default() }
+    }
+
+    pub fn with_fronts(self, fronts: Arc<Vec<Front>>) -> Books {
+        Books { fronts, ..self }
     }
 
     /// The places quests send players to.
@@ -55,6 +62,7 @@ impl Host {
         self.set_quests(books.quests.clone());
         self.set_quest_places(books.places.clone());
         self.set_markets(books.markets.clone());
+        self.set_fronts(books.fronts.clone());
         for (id, feet) in &books.camps {
             self.set_quest_person(id, *feet);
         }

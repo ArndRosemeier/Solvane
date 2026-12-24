@@ -6,6 +6,7 @@ pub mod files;
 #[cfg(not(feature = "portable"))]
 pub mod repo;
 pub mod rng;
+pub mod standing;
 pub mod tide;
 
 pub use engine_procgen::{angle, ease, flat, srgb};

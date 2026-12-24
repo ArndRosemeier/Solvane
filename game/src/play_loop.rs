@@ -1101,6 +1101,9 @@ impl PlayLoop {
             for f in &dressed.fires {
                 sounds.add_emitter("campfire", *f);
             }
+            for drum in dressed.drums {
+                sounds.add_emitter("war_drum", drum);
+            }
             *camp_fires = dressed.fires;
             towns_near_start = Some(0);
             parts.mark(world, "camp dressing");
@@ -4492,6 +4495,7 @@ impl PlayLoop {
                 gm,
                 gm_mobs: &gm_mobs,
                 people: &people,
+                fronts: &solvane_game::front_ui::marks(host, who),
                 me: [feet.x, feet.z],
                 yaw_deg: drawn_yaw,
                 party: &party,
