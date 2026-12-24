@@ -304,6 +304,7 @@ impl Rules {
             }
         }
         for r in [
+            Rarity::Worn,
             Rarity::Common,
             Rarity::Uncommon,
             Rarity::Rare,

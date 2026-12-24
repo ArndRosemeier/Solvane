@@ -19,6 +19,8 @@
 //! fall. The camera goes along (`BESTIARY_GAP` metres between them). It shows
 //! the bodies through the same calls the game makes. `BESTIARY_ACT=deaths`
 //! strikes them dead from ahead, behind, the right and the left. See `story.rs`.
+//! `BESTIARY_ARMS=<level>` puts the weapons in their hands that mobs of that level carry.
+mod arms;
 mod story;
 
 use engine::prelude::*;

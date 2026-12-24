@@ -537,13 +537,15 @@ struct MobBody {
     con: Option<Con>,
     entity: EntityId,
     model: String,
-    /// `(camp, variant, creature, veteran)` so a `UnitId` recycled within a
+    /// `(camp, variant, creature, veteran, arms)` so a `UnitId` recycled within a
     /// single frame cleanly despawns the old visual before spawning the new one.
-    identity: (usize, usize, String, Option<u64>),
+    identity: (usize, usize, String, Option<u64>, Option<u64>),
     feet: Vec3,
     stride: MobStride,
     /// What a humanoid holds (weapon meshes on its hands).
     held: Vec<EntityId>,
+    /// A weapon still on its way into its hand.
+    coming: Option<solvane_game::mob_arms::Coming>,
     /// Its medium, for a creature drawn as effect volumes (grave-wisp, dust devil).
     fx: solvane_game::fx_bodies::FxBody,
 }
@@ -2083,7 +2085,7 @@ fn prepare_play(
         prepare_character(&mut host, character, joining, feet0, &start, summon_demo, &summoning, sweep.as_ref().map(|s| s.first_kit()).or_else(|| dialog_demo.as_ref().map(|d| solvane_game::host::Kit::new(d.class.as_str(), "human", d.level))), veil_demo, spell_demo, portal_demo, gate_demo, bars_demo, items_demo, rules, &saves, &world_save, &camp_shot, &hollow_walk, &keep_walk, &map_towns, &continent, hour, &mut overland)?;
     let PlayerUi { book, rig, mut combat_hud, kit, slot_ids, items, belt_lantern, came_out,
         cheat_gate, cheat_stats, cheat_ui, crossed, crossed_at, entered_at, field_guide,
-        gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, hinges, humanoids,
+        gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, hinges, humanoids, mob_arms,
         illusion_body, illusion_menu, illusion_spells, in_hand, inv_ui, is_banker, library,
         lights_ab, my_hall, my_unit, on_from_door_m, outfit_looks, passage_duration, portal_menu,
         portal_spells, portal_step, service_ui, settings_from_bar, trade_ui, wardrobe, who, top_bar,
@@ -2194,7 +2196,7 @@ fn prepare_play(
         front_check, front_demo, gate, gate_demo, gate_sink, gate_spells, gatehouse, glade_fog,
         event_check, events_show, gravestones, ground_waits, out_of_rock: 0, grounded_after_crossing, guest_aggro_off, guest_demo, guest_god,
         harbour_walk, headless, height_m, hide_hud, hinges, hits_seen, hollow_walk, host, hour,
-        hud_check, hud_demo, hud_ms, hud_pick, hud_warm, humanoids, illusion_body, illusion_menu,
+        hud_check, hud_demo, hud_ms, hud_pick, hud_warm, humanoids, mob_arms, illusion_body, illusion_menu,
         illusion_spells, in_hand, in_process, inn_demo, inn_elapsed, inn_step, inv_ui, is_banker,
         items_check, items_demo, keep_plan, keep_walk, kills, kit, known, land_gap_told,
         land_loader: land_job, landscape, last_feet, last_fight, lens_on, levels_gained, library, light,
@@ -3650,6 +3652,7 @@ struct PlayerUi {
     guest_god: bool,
     hinges: solvane_game::doors::Doors,
     humanoids: solvane_game::humanoids::Humanoids,
+    mob_arms: solvane_game::mob_arms::MobArms,
     illusion_body: Option<solvane_game::illusion_body::IllusionBody>,
     illusion_menu: Option<String>,
     illusion_spells: BTreeSet<String>,
@@ -3810,6 +3813,7 @@ fn prepare_player_ui(character: &Option<CharacterSave>, joining: bool, who: Play
     let humanoids = solvane_game::humanoids::Humanoids::new(
         &root(), humanoid_spec, book.clone(), items.clone(), rules,
     );
+    let mob_arms = solvane_game::mob_arms::MobArms::new(&root(), items.clone());
     let item_looks = Some(items.clone());
     combat_hud.index_icons(&items, rules);
     // Items (M2): weapons in hand from what is worn, the inventory screen and the loot window.
@@ -3834,7 +3838,7 @@ fn prepare_player_ui(character: &Option<CharacterSave>, joining: bool, who: Play
     let service_ui = solvane_game::service_ui::ServiceUi::new(&root().join("ui"))?;
     let bank_book = quest_book.clone();
     let is_banker: Box<dyn Fn(&str) -> bool + Send> = Box::new(move |id: &str| bank_book.person(id).is_some_and(|p| p.serves.as_deref() == Some("banker")));
-    Ok(PlayerUi { book, rig, combat_hud, kit, slot_ids, items, belt_lantern, came_out, cheat_gate, cheat_stats, cheat_ui, crossed, crossed_at, entered_at, field_guide, gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, hinges, humanoids, illusion_body, illusion_menu, illusion_spells, in_hand, inv_ui, is_banker, library, lights_ab, my_hall, my_unit, on_from_door_m, outfit_looks, passage_duration, portal_menu, portal_spells, portal_step, service_ui, settings_from_bar, trade_ui, wardrobe, who, top_bar, memory_log })
+    Ok(PlayerUi { book, rig, combat_hud, kit, slot_ids, items, belt_lantern, came_out, cheat_gate, cheat_stats, cheat_ui, crossed, crossed_at, entered_at, field_guide, gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, hinges, humanoids, mob_arms, illusion_body, illusion_menu, illusion_spells, in_hand, inv_ui, is_banker, library, lights_ab, my_hall, my_unit, on_from_door_m, outfit_looks, passage_duration, portal_menu, portal_spells, portal_step, service_ui, settings_from_bar, trade_ui, wardrobe, who, top_bar, memory_log })
 }
 
 /// What `prepare_map_and_bot` hands on to the rest of the setup.

@@ -125,6 +125,9 @@ pub enum ArmorWeight {
 #[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[serde(rename_all = "snake_case")]
 pub enum Rarity {
+    /// Rusty, notched, cracked: what a mob carries for want of better
+    /// ([`crate::loot::LootSource::Carried`]). Nothing else drops it.
+    Worn,
     Common,
     Uncommon,
     Rare,
