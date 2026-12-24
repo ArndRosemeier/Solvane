@@ -20,6 +20,9 @@
  "gloom": {"fill": [206, 190, 172], "strength": 0.06, "mist": [150, 140, 130], "mist_strength": 0.03, "mist_per_m": 0.012},
  "landmarks": [
   {"chamber": "shelf_gallery", "form": "loculi"},
+  {"chamber": "lych_hall", "form": "loculi"},
+  {"chamber": "burned_nave", "form": "loculi"},
+  {"chamber": "sextons_cell", "form": "loculi"},
   {"chamber": "lamp_chapel", "form": "lamp_bearers"},
   {"chamber": "burned_nave", "form": "burnt_floor", "at": [0, 0.42]}
  ],

@@ -5,7 +5,7 @@
  "place": "drowned_causeway",
  "seed": 2324,
  "note": "The fen’s floor gave way here. Down through beds of mud older than the trees, past black oaks lying in them, to a dome under the mere that never saw the sun.",
- "site": {"yard": {"at": [1480, 1.6, 2216], "radius_m": 7, "wall_steep": 2.0}, "gorge": {"from": [1480, 5.5, 2250], "to": [1480, 1.6, 2216], "width_m": [14, 12], "wall_steep": 1.6}},
+ "site": {"yard": {"at": [1535, 1.6, 2190], "radius_m": 7, "wall_steep": 2.0}, "gorge": {"from": [1569, 5.5, 2190], "to": [1535, 1.6, 2190], "width_m": [14, 12], "wall_steep": 1.6}},
  "entrances": [
   {"tunnel": "root_door", "pin": "the_drowning_sink_root_door", "name": "The Drowning Sink"}
  ],
@@ -36,7 +36,7 @@
   {"id": "drowned_dome", "kind": "chamber", "at": [1598, -39, 2152], "size": [28, 16, 26], "pillars": [], "yaw_deg": -118, "form": {"plan": "cave", "roof": "dome"}},
   {"id": "dome_water_south", "kind": "chamber", "at": [1588.5, -43, 2163.4], "size": [9.5, 9, 15], "pillars": [], "yaw_deg": -118, "form": {"plan": "oval", "roof": "dome"}},
   {"id": "dome_water_north", "kind": "chamber", "at": [1602.2, -43, 2137.8], "size": [9.5, 9, 15], "pillars": [], "yaw_deg": -118, "form": {"plan": "oval", "roof": "dome"}},
-  {"id": "root_door", "kind": "tunnel", "points": [[1480, 1.6, 2213], [1480, 1.6, 2208], [1480, -12, 2169.8], [1480, -12, 2167]], "width_m": 7, "height_m": 6.5, "way": {"section": "cleft"}, "daylight": true},
+  {"id": "root_door", "kind": "tunnel", "points": [[1532, 1.6, 2190], [1526.5, 1.6, 2190], [1500, -5, 2200], [1480, -9.8, 2197], [1474, -12, 2184], [1474, -12, 2167]], "width_m": 7, "height_m": 6.5, "way": {"section": "cleft"}, "daylight": true},
   {"id": "rim_way", "kind": "tunnel", "points": [[1462.5, -12, 2150], [1457, -12, 2148], [1433, -16, 2131], [1424, -16, 2126]], "width_m": 6, "height_m": 6, "way": {"section": "cleft"}},
   {"id": "clay_way", "kind": "tunnel", "points": [[1424, -16, 2126], [1424.8, -16, 2135.5], [1427.1, -21, 2163.5], [1428, -21, 2174]], "width_m": 6, "height_m": 6, "way": {"section": "cleft"}},
   {"id": "eel_way", "kind": "tunnel", "points": [[1428, -21, 2174], [1438, -21, 2170], [1456, -21, 2154], [1462.3, -21, 2151]], "width_m": 6, "height_m": 6, "way": {"section": "cleft"}},

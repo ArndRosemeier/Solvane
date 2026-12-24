@@ -67,6 +67,7 @@ pub(super) fn build(
             m.bog_oaks(&room, &mut rng)?;
         }
         Form::TrollIsle => m.troll_isle(&room, s, &mut rng)?,
+        Form::FenEye => m.fen_eye(&room, lamps, &mut rng)?,
         other => return Err(bad(format!("{other:?} is no part of the drowned fen"))),
     }
     weather::wood().apply_scaled(&mut m.enamel, 1.4)?;
@@ -457,7 +458,7 @@ impl Casting {
             self.stops.push((c, Vec3::new(LONG * 0.36, 1.4, WIDE * 0.62)));
             self.stops.push((c + Y * 2.4, Vec3::new(LONG * 0.36, 1., WIDE * 0.28)));
         }
-        self.bell(at(LONG + 3.4, -RIDGE * 0.02, WIDE * 0.86), rng)
+        self.bell(room, at(LONG + 3.4, -RIDGE * 0.02, WIDE * 0.86), rng)
     }
 
     /// Two gable walls of worn stone, a round window in the one that shows.
@@ -521,7 +522,7 @@ impl Casting {
     }
 
     /// A bronze bell as tall as a man, half under, tipped on its shoulder.
-    fn bell(&mut self, p: Vec3, rng: &mut Rng) -> EngineResult<()> {
+    fn bell(&mut self, room: &Room, p: Vec3, rng: &mut Rng) -> EngineResult<()> {
         const SIDES: usize = 40;
         let axis = Vec3::new(0.42, 0.86, 0.3).normalize();
         let a = axis.any_orthonormal_vector();
@@ -550,9 +551,19 @@ impl Casting {
         }
         let crown = p + axis * 1.;
         hoop(&mut self.bronze, crown + axis * 0.12, axis, a, 0.16, 0.08, rgb(150, 150, 110))?;
-        // Its rope lies away over the water to the lane.
+        // Its rope runs over the water to a post on the bank.
+        let bank = (6..32).find_map(|i| {
+            let eye = Vec3::new(p.x + i as f32 * 0.5, 1.4, p.z);
+            room.wall(eye, -Y, 4.).filter(|g| g.y > -0.3)
+        });
+        let Some(bank) = bank.map(|g| g + X * 0.7) else {
+            return Err(bad("the bell has no bank to be tied to"));
+        };
+        let tied = Vec3::new(bank.x, 0.72, bank.z);
+        root(&mut self.enamel, [(bank - Y * 1.2, 0.14), (bank + Y * 0.4, 0.13), (tied + Y * 0.3, 0.11)], 0.4, bog_oak())?;
         let c = rgb(158, 136, 100);
-        root(&mut self.enamel, [(crown + axis * 0.2, 0.035), (crown + X * 0.9 - Y * 0.3, 0.035), (crown + X * 2.2 - Y * 0.86 + Z * 0.7, 0.035), (crown + X * 3.8 - Y * 1.6 + Z * 0.4, 0.03)], 0., c)?;
+        let from = crown + axis * 0.2;
+        root(&mut self.enamel, [(from, 0.035), (from.lerp(tied, 0.35) - Y * 0.42, 0.035), (from.lerp(tied, 0.7) - Y * 0.4, 0.035), (tied, 0.035)], 0., c)?;
         self.stops.push((p, Vec3::splat(0.85)));
         self.lamps.push((p + Vec3::new(1.4, 1.5, 1.4), rgb(120, 220, 170), 1.3, 6.));
         Ok(())
@@ -603,6 +614,38 @@ impl Casting {
             let c = rgb(255, 255, 255).lerp(rgb(200, 214, 222), rng.f32());
             block(&mut self.stone, wall + out * (h.z - rng.range([0.25, 0.65])), [side, Y, side.cross(Y)], h, c, hewn::SPLIT, rng)?;
         }
+        Ok(())
+    }
+
+    /// Where the fen floor gave way: a ragged hole in the roof with roots
+    /// hanging round it, and grey daylight falling down the shaft.
+    fn fen_eye(&mut self, room: &Room, lamps: &mut Vec<Lamp>, rng: &mut Rng) -> EngineResult<()> {
+        const RIM: usize = 22;
+        let sky = rgb(206, 224, 226);
+        let Some(roof) = room.wall(Y * 2., Y, room.size.y * 2.2) else {
+            return Err(bad("the sinkhole has no roof to open"));
+        };
+        let high = roof - Y * 1.1;
+        let mut rim = Vec::with_capacity(RIM);
+        for i in 0..RIM {
+            let out = round(TAU * i as f32 / RIM as f32);
+            let to = room.wall(high, out, 6.).map_or(4.2, |w| (w - high).length() + 0.4);
+            let id = self.light.add_point(high + out * to.min(4.2) * rng.range([0.8, 1.]))?;
+            self.light.set_point_color(id, sky)?;
+            rim.push(id);
+            let long = rng.range([1.6, 6.4]);
+            let r = rng.range([0.05, 0.16]);
+            let c = forms::dimmed(peat_root(), rng.range([0.6, 1.1]));
+            let top = high + out * (to.min(4.2) + 0.2) + Y * 0.5;
+            let lean = round(rng.range([0., TAU])) * 0.5;
+            root(&mut self.enamel, [(top, r * 1.6), (top - out * 0.8 - Y * long * 0.4, r), (top - out * 0.7 + lean - Y * long, r * 0.2)], 0.2, c)?;
+        }
+        for i in 1..RIM - 1 {
+            self.light.add_triangle(rim[0], rim[i], rim[i + 1])?;
+        }
+        let lit = room.place().to_matrix().transform_point3(high - Y * 0.4);
+        lamps.push(Lamp::spot(lit, Vec3::new(0.08, -1., 0.05), 44., sky, 1500., room.size.y * 2.2));
+        self.lamps.push((high - Y * 2.2, sky, 6., 18.));
         Ok(())
     }
 

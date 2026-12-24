@@ -140,6 +140,7 @@ enum Form {
     SunkenChapel,
     BogOaks,
     TrollIsle,
+    FenEye,
     // The same, in graves and digs (`graves`).
     Loculi,
     BurntFloor,
@@ -474,6 +475,7 @@ impl Casting {
             | Form::SunkenChapel
             | Form::BogOaks
             | Form::TrollIsle
+            | Form::FenEye
             | Form::Loculi
             | Form::BurntFloor
             | Form::LampBearers

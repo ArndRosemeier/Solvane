@@ -30,7 +30,9 @@ bark from one shared generated atlas, so a tree species with its own bark needs 
    where they differ least (through joints and cracks), so even regular courses meet.
    `--calm 0.6` also evens out light and dark patches a few tens of pixels wide and tames the
    brightest and darkest specks, for busy sets whose repeats catch the eye (`ash_floor`,
-   `wildfire_ash` and `ash_litter` use it).
+   `wildfire_ash` and `ash_litter` use it). `--overlap --band 0.16` keeps beds and courses level: it
+   lays the picture's own edges over each other instead (`scorched_plaster`, `sink_mudstone`,
+   `dig_strata`). Such a set also belongs in `plain` of `data/looks/ground_tiling.json`.
 
 Paving is made another way since 2026-12-23, because the switch of step 2 cut stones in half: fal.ai Patina
 draws a picture that tiles by itself, with its maps, and `tools/pbr_set.py` packs them (512 px).

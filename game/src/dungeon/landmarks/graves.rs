@@ -464,7 +464,7 @@ impl Casting {
         let mid = Vec3::new(at[0] * room.size.x, 0., at[1] * room.size.z);
         for i in 0..STONES {
             let out = round(TAU * (i as f32 + 0.5 + rng.range([-0.12, 0.12])) / STONES as f32);
-            let foot = mid + out * room.size.x.min(room.size.z) * rng.range([0.6, 0.66]);
+            let foot = mid + out * room.size.x.min(room.size.z) * rng.range([0.69, 0.74]);
             if room.on_a_way(foot, 4.8) || room.air(foot + Y * 1.4) < 1.2 {
                 continue;
             }

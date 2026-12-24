@@ -2,9 +2,9 @@
  "entrance_style": "bare",
  "note": "Wet slate mud in thin beds, black oaks sticking out of them, cold blue light on dark water.",
  "views": {
-  "approach": {"eye": [1481, 13, 2264], "look": [1480, 1.6, 2214]},
-  "yard": {"eye": [1480.5, 2.6, 2224], "look": [1480, 1, 2204]},
-  "rim": {"eye": [1481, -10.2, 2167], "look": [1476, -19, 2145]},
+  "approach": {"eye": [1580, 13, 2191], "look": [1533, 1.6, 2190]},
+  "yard": {"eye": [1545, 4.4, 2191], "look": [1526, 2.4, 2190]},
+  "rim": {"eye": [1474, -10.2, 2168], "look": [1483, -19, 2142]},
   "rim_down": {"eye": [1463, -10.2, 2152], "look": [1488, -26, 2154]},
   "clay_shelf": {"eye": [1431, -14.2, 2130], "look": [1418, -14.8, 2121]},
   "eel_pot": {"eye": [1430, -19.2, 2167], "look": [1426, -19.5, 2181]},
@@ -26,6 +26,7 @@
   {"chamber": "sleepers_cell", "form": "bog_oaks"},
   {"chamber": "log_jam", "form": "bog_oaks"},
   {"chamber": "drowned_dome", "form": "bog_oaks"},
+  {"chamber": "sinkhole", "form": "fen_eye"},
   {"chamber": "drowned_dome", "form": "troll_isle", "at": [0, -0.5]}
  ],
  "dressing": {
@@ -67,7 +68,12 @@
    {"prop": "bones", "in": "drowned_dome", "at": [0.06, -0.8], "yaw_deg": 80},
    {"prop": "skull", "in": "drowned_dome", "at": [-0.12, -0.5], "yaw_deg": 30},
    {"prop": "skull", "in": "drowned_dome", "at": [0.17, -0.46], "yaw_deg": -60},
-   {"prop": "cage", "in": "drowned_dome", "at": [-0.3, -0.8], "yaw_deg": 40}
+   {"prop": "cage", "in": "drowned_dome", "at": [-0.3, -0.8], "yaw_deg": 40},
+   {"prop": "lantern", "in": "drowned_dome", "at": [-0.34, -0.62], "yaw_deg": 0},
+   {"prop": "lantern", "in": "drowned_dome", "at": [0.36, -0.66], "yaw_deg": 0},
+   {"prop": "knees", "in": "drowned_dome", "at": [-0.16, 0.5], "yaw_deg": 20},
+   {"prop": "debris", "in": "drowned_dome", "at": [0.16, 0.3], "yaw_deg": 100},
+   {"prop": "candles", "in": "drowned_dome", "at": [0.1, -0.78], "yaw_deg": 0}
   ],
   "clusters": [[{"prop": "debris", "at": [0, 0.3], "yaw_deg": 40}], [{"prop": "knees", "at": [0, 0.2], "yaw_deg": 20}]],
   "bare": [

@@ -1,8 +1,6 @@
 {
   "note": "How each ground texture set is laid on the land (Engine GroundLayers::with_tiling). Every set not named here is laid in hex cells, each moved, turned and resized, so it never repeats in a grid. 'upright': cells moved but never turned, for sets with a direction (field rows, bedded rock). 'plain': one plain repeat, for paving whose joints must line up (hex cells smear slabs and setts).",
   "upright": [
-    "sink_mudstone",
-    "scorched_plaster",
     "peat_wall",
     "travertine_wall",
     "burrow_sand",
@@ -22,6 +20,8 @@
     "reef_wall"
   ],
   "plain": [
+    "scorched_plaster",
+    "sink_mudstone",
     "dig_strata",
     "megalith_wall",
     "ash_tiles",

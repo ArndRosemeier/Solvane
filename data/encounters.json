@@ -1001,14 +1001,13 @@
         {"id": "redstinger_mother", "name": "Old Mother Barb", "at": [4491, -1849], "y": 101.5, "mobs": [{"creature": "old_mother_barb", "level": 10, "at": [0, 0], "yaw_deg": -45}, {"creature": "barbling", "level": 9, "at": [-5, -3], "yaw_deg": -20}, {"creature": "barbling", "level": 9, "at": [4, 6], "yaw_deg": -80}]}
       ]
     },
-    "pyre_field_catacombs": {
+    "mirelles_flooded_dig": {
       "camps": [
-        {"id": "pyre_lych", "name": "The Lych Hall", "at": [3000, 1623], "y": 39, "mobs": [{"creature": "soot_hound", "level": 26, "at": [0, 0], "yaw_deg": 180}, {"creature": "soot_hound", "level": 26, "at": [3, 2], "yaw_deg": 190}]},
-        {"id": "pyre_shelves", "name": "The Shelves", "at": [3000, 1675], "y": 37, "mobs": [{"creature": "shelf_sleeper", "level": 27, "at": [0, 0], "yaw_deg": 180}, {"creature": "shelf_sleeper", "level": 27, "at": [-2, 5], "yaw_deg": 170}]},
-        {"id": "pyre_lamps", "name": "The Lamp-Bearers", "at": [2957, 1668], "y": 37.5, "mobs": [{"creature": "shelf_sleeper", "level": 27, "at": [0, 0], "yaw_deg": 90}, {"creature": "shelf_sleeper", "level": 28, "at": [3, -5], "yaw_deg": 60}]},
-        {"id": "pyre_washing", "name": "The Washing Room", "at": [3044, 1680], "y": 36.5, "mobs": [{"creature": "birchbury_hulk", "level": 28, "at": [0, 0], "yaw_deg": -90}]},
-        {"id": "pyre_nave", "name": "The Burned Nave", "at": [3000, 1727], "y": 34, "mobs": [{"creature": "soot_hound", "level": 28, "at": [-2, 0], "yaw_deg": 180}, {"creature": "soot_hound", "level": 29, "at": [3, 1], "yaw_deg": 180}]},
-        {"id": "pyre_grieve", "name": "Sexton Grieve", "at": [3000, 1736], "y": 34, "mobs": [{"creature": "sexton_grieve", "level": 30, "at": [0, 0], "yaw_deg": 180}, {"creature": "shelf_sleeper", "level": 29, "at": [-6, 3], "yaw_deg": 160}]}
+        {"id": "dig_trench", "name": "The Long Trench", "at": [-1700, 1624], "y": 53, "mobs": [{"creature": "hired_digger", "level": 42, "at": [0, 0], "yaw_deg": 180}, {"creature": "hired_digger", "level": 42, "at": [-2, 8], "yaw_deg": 170}]},
+        {"id": "dig_shed", "name": "The Finds Shed", "at": [-1666, 1642], "y": 51, "mobs": [{"creature": "drowned_scholar", "level": 43, "at": [0, 0], "yaw_deg": -60}, {"creature": "drowned_scholar", "level": 43, "at": [2, 4], "yaw_deg": -80}]},
+        {"id": "dig_columns", "name": "The Fallen Hall", "at": [-1700, 1687], "y": 44, "mobs": [{"creature": "hired_digger", "level": 43, "at": [0, 0], "yaw_deg": 180}, {"creature": "drowned_scholar", "level": 44, "at": [5, 6], "yaw_deg": -160}, {"creature": "hired_digger", "level": 44, "at": [-6, 6], "yaw_deg": 150}]},
+        {"id": "dig_breach", "name": "The Breach", "at": [-1743, 1669], "y": 42, "mobs": [{"creature": "drowned_scholar", "level": 44, "at": [0, 0], "yaw_deg": 70}, {"creature": "drowned_scholar", "level": 44, "at": [-3, -3], "yaw_deg": 60}]},
+        {"id": "dig_foreman", "name": "Foreman Two Hundred and Eleven", "at": [-1648, 1719], "y": 43, "mobs": [{"creature": "foreman_211", "level": 46, "at": [0, 0], "yaw_deg": -120}, {"creature": "hired_digger", "level": 45, "at": [6, -5], "yaw_deg": -130}]}
       ]
     },
     "star_circle_barrow": {
@@ -1017,16 +1016,7 @@
         {"id": "barrow_bones", "name": "The Bone Cell", "at": [3893, 557], "y": 45, "mobs": [{"creature": "rotted_warden", "level": 29, "at": [0, 0], "yaw_deg": -20}]},
         {"id": "barrow_song", "name": "The Song Cell", "at": [3849, 509], "y": 44, "mobs": [{"creature": "hill_keeper", "level": 30, "at": [0, 0], "yaw_deg": 90}, {"creature": "hill_keeper", "level": 29, "at": [-2, -3], "yaw_deg": 80}, {"creature": "hill_keeper", "level": 30, "at": [-3, 3], "yaw_deg": 100}]},
         {"id": "barrow_heart", "name": "The Heart", "at": [3842, 554], "y": 41, "mobs": [{"creature": "rotted_warden", "level": 30, "at": [0, 0], "yaw_deg": 150}, {"creature": "hill_keeper", "level": 30, "at": [2, 8], "yaw_deg": 160}]},
-        {"id": "barrow_ansgar", "name": "Ansgar Hollow-Heart", "at": [3850, 566.5], "y": 41, "mobs": [{"creature": "ansgar_hollow_heart", "level": 32, "at": [0, 0], "yaw_deg": 180}, {"creature": "rotted_warden", "level": 31, "at": [6, -2], "yaw_deg": -150}]}
-      ]
-    },
-    "mirelles_flooded_dig": {
-      "camps": [
-        {"id": "dig_trench", "name": "The Long Trench", "at": [-1700, 1624], "y": 53, "mobs": [{"creature": "hired_digger", "level": 42, "at": [0, 0], "yaw_deg": 180}, {"creature": "hired_digger", "level": 42, "at": [-2, 8], "yaw_deg": 170}]},
-        {"id": "dig_shed", "name": "The Finds Shed", "at": [-1666, 1642], "y": 51, "mobs": [{"creature": "drowned_scholar", "level": 43, "at": [0, 0], "yaw_deg": -60}, {"creature": "drowned_scholar", "level": 43, "at": [2, 4], "yaw_deg": -80}]},
-        {"id": "dig_columns", "name": "The Fallen Hall", "at": [-1700, 1687], "y": 44, "mobs": [{"creature": "hired_digger", "level": 43, "at": [0, 0], "yaw_deg": 180}, {"creature": "drowned_scholar", "level": 44, "at": [5, 6], "yaw_deg": -160}, {"creature": "hired_digger", "level": 44, "at": [-6, 6], "yaw_deg": 150}]},
-        {"id": "dig_breach", "name": "The Breach", "at": [-1743, 1669], "y": 42, "mobs": [{"creature": "drowned_scholar", "level": 44, "at": [0, 0], "yaw_deg": 70}, {"creature": "drowned_scholar", "level": 44, "at": [-3, -3], "yaw_deg": 60}]},
-        {"id": "dig_foreman", "name": "Foreman Two Hundred and Eleven", "at": [-1648, 1719], "y": 43, "mobs": [{"creature": "foreman_211", "level": 46, "at": [0, 0], "yaw_deg": -120}, {"creature": "hired_digger", "level": 45, "at": [6, -5], "yaw_deg": -130}]}
+        {"id": "barrow_ansgar", "name": "Ansgar Hollow-Heart", "at": [3850, 565.5], "y": 41, "mobs": [{"creature": "ansgar_hollow_heart", "level": 32, "at": [0, 0], "yaw_deg": 180}, {"creature": "rotted_warden", "level": 31, "at": [5, -3], "yaw_deg": -150}]}
       ]
     },
     "the_drowning_sink": {
@@ -1037,6 +1027,16 @@
         {"id": "sink_sleeper_camp", "name": "The Sleeper", "at": [1479, 2093], "y": -25, "mobs": [{"creature": "sink_light", "level": 22, "at": [0, 0], "yaw_deg": 0}, {"creature": "peat_ooze", "level": 21, "at": [-3, 3], "yaw_deg": 20}]},
         {"id": "sink_jam", "name": "The Log Jam", "at": [1536, 2120], "y": -32, "mobs": [{"creature": "peat_ooze", "level": 23, "at": [0, 0], "yaw_deg": -120}, {"creature": "peat_ooze", "level": 22, "at": [-4, 2], "yaw_deg": -100}, {"creature": "sink_light", "level": 23, "at": [1, -5], "yaw_deg": -90}]},
         {"id": "sink_mudmother", "name": "Grendis Mudmother", "at": [1609.5, 2158.1], "y": -39, "mobs": [{"creature": "grendis_mudmother", "level": 24, "at": [0, 0], "yaw_deg": -118}, {"creature": "sink_light", "level": 23, "at": [-0.1, 4.5], "yaw_deg": -118}]}
+      ]
+    },
+    "pyre_field_catacombs": {
+      "camps": [
+        {"id": "pyre_lych", "name": "The Lych Hall", "at": [3000, 1623], "y": 39, "mobs": [{"creature": "soot_hound", "level": 26, "at": [0, 0], "yaw_deg": 180}, {"creature": "soot_hound", "level": 26, "at": [3, 2], "yaw_deg": 190}]},
+        {"id": "pyre_shelves", "name": "The Shelves", "at": [3000, 1675], "y": 37, "mobs": [{"creature": "shelf_sleeper", "level": 27, "at": [0, 0], "yaw_deg": 180}, {"creature": "shelf_sleeper", "level": 27, "at": [-2, 5], "yaw_deg": 170}]},
+        {"id": "pyre_lamps", "name": "The Lamp-Bearers", "at": [2957, 1668], "y": 37.5, "mobs": [{"creature": "shelf_sleeper", "level": 27, "at": [0, 0], "yaw_deg": 90}, {"creature": "shelf_sleeper", "level": 28, "at": [3, -5], "yaw_deg": 60}]},
+        {"id": "pyre_washing", "name": "The Washing Room", "at": [3044, 1680], "y": 36.5, "mobs": [{"creature": "birchbury_hulk", "level": 28, "at": [0, 0], "yaw_deg": -90}]},
+        {"id": "pyre_nave", "name": "The Burned Nave", "at": [3000, 1727], "y": 34, "mobs": [{"creature": "soot_hound", "level": 28, "at": [-2, 0], "yaw_deg": 180}, {"creature": "soot_hound", "level": 29, "at": [3, 1], "yaw_deg": 180}]},
+        {"id": "pyre_grieve", "name": "Sexton Grieve", "at": [3000, 1736], "y": 34, "mobs": [{"creature": "sexton_grieve", "level": 30, "at": [0, 0], "yaw_deg": 180}, {"creature": "shelf_sleeper", "level": 29, "at": [-6, 3], "yaw_deg": 160}]}
       ]
     },
     "sunken_vanes_crossing": {

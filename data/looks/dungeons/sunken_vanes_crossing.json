@@ -2,8 +2,8 @@
  "entrance_style": "bare",
  "note": "Under the peat: a street of leaning house fronts, green lamps, wet lanes, and a chapel up to its gables in black water.",
  "views": {
-  "approach": {"eye": [1238, 12, 1545], "look": [1236, 3, 1492]},
-  "yard": {"eye": [1237, 4, 1503], "look": [1236, 3.2, 1480]},
+  "approach": {"eye": [1238, 12, 1566], "look": [1236, 3, 1514]},
+  "yard": {"eye": [1237, 3.8, 1527], "look": [1236, 2.8, 1504]},
   "ferry_row": {"eye": [1236, -13.2, 1428], "look": [1234, -14, 1408]},
   "drowned_street": {"eye": [1237, -13.7, 1399], "look": [1234, -13.6, 1368]},
   "street_back": {"eye": [1235, -13.7, 1358], "look": [1238, -13.8, 1390]},
