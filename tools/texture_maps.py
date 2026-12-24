@@ -51,25 +51,41 @@ def _cut(cost):
 
 
 def seamless(a, band):
-    """Make the image tile. Near the edges use the image shifted by half
-    (whose own edges come from the middle and so meet), in the middle the
-    original. Where one gives way to the other, the switch follows the path
-    along which the two differ least (through mortar joints and cracks,
-    as in image quilting), softened over a few pixels."""
+    """Make the image tile: left to right first, then top to bottom. One way at a time,
+    because the shifted copy laid over an edge has an edge of its own in its middle.
+    Shifted both ways at once, that one cut across the sides of nearly every set."""
+    for _ in range(2):
+        a = _joined(a, band).swapaxes(0, 1)
+    return a
+
+
+def _joined(a, band):
+    """`a` with its left edge meeting its right one. Near them stands the image shifted
+    by half its width (whose edges come from the middle and so meet), elsewhere the
+    original. Detail switches along the path where the two differ least (through mortar
+    joints and cracks, as in image quilting), tone over the whole band."""
     h, w = a.shape[:2]
-    rolled = np.roll(a, (h // 2, w // 2), (0, 1))
-    diff = ((a - rolled) ** 2).sum(-1) if a.ndim == 3 else (a - rolled) ** 2
-    bw, bh = max(int(band * w), 4), max(int(band * h), 4)
+    rolled = np.roll(a, w // 2, 1)
+    b = max(int(band * w), 4)
+    # The path runs through three copies above each other: the middle one meets itself.
+    cost = np.concatenate([((a - rolled) ** 2).sum(-1)] * 3)
+    left = _cut(cost[:, b // 2: b * 2])[h: 2 * h] + b // 2
+    right = _cut(cost[:, w - b * 2: w - b // 2])[h: 2 * h] + w - b * 2
     xs = np.arange(w)[None, :]
-    ys = np.arange(h)[:, None]
-    # Left and right: paths down the image inside the bands; top and bottom: across it.
-    left = _cut(diff[:, bw // 2: bw * 2]) + bw // 2
-    right = _cut(diff[:, w - bw * 2: w - bw // 2]) + w - bw * 2
-    top = _cut(diff[bh // 2: bh * 2, :].T) + bh // 2
-    bottom = _cut(diff[h - bh * 2: h - bh // 2, :].T) + h - bh * 2
-    inside = (xs > left[:, None]) & (xs < right[:, None]) & (ys > top[None, :]) & (ys < bottom[None, :])
-    m = np.clip(blur(inside.astype(np.float64), 1.5), 0, 1)
-    return a * m[..., None] + rolled * (1 - m[..., None]) if a.ndim == 3 else a * m + rolled * (1 - m)
+    inside = (xs > left[:, None]) & (xs < right[:, None])
+    sharp = np.clip(blur(inside.astype(np.float64), 1.5), 0, 1)[..., None]
+    t = np.clip((np.minimum(xs[0], w - 1 - xs[0]) - b * 0.25) / (b * 2), 0, 1)
+    wide = (t * t * (3 - 2 * t))[None, :, None]
+    tone, tone_rolled = _tone(a, b / 2), np.roll(_tone(a, b / 2), w // 2, 1)
+    detail = (a - tone) * sharp + (rolled - tone_rolled) * (1 - sharp)
+    return detail + tone * wide + tone_rolled * (1 - wide)
+
+
+def _tone(a, sigma):
+    """`a` blurred, with nothing of the far edge in it (mirrored there, not wrapped)."""
+    h, w = a.shape[:2]
+    m = np.concatenate([a, a[::-1]], 0)
+    return blur(np.concatenate([m, m[:, ::-1]], 1), sigma)[:h, :w]
 
 
 def meet(a, band):

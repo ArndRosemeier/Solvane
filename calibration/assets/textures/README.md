@@ -28,6 +28,10 @@ bark from one shared generated atlas, so a tree species with its own bark needs 
    (`--size 1024 --relief-blur 40 --bump 6 --band 0.1`). The tool makes the picture tile by
    laying a half-shifted copy over its edges and switching between the two along the path
    where they differ least (through joints and cracks), so even regular courses meet.
+   Until 2026-12-24 it shifted the copy both ways at once, and the copy's own border showed as a short
+   straight cut halfway along the sides of nearly every set. It joins one way at a time now. Remade with
+   the same settings and colours: `ash_floor`, `ash_litter`, `ash_tiles`, `ashlar`, `barrow_chalk`, `basalt_marble`, `bath_wall`, `bedded_limestone`, `bog_oak_floor`, `cellar_flags`, `chalk_bank`, `chalk_cliff`, `chalk_track`, `conclave_wall`, `copper_wall`, `coral_polyps`, `dig_floor`, `dragon_husk`, `ember_sandstone`, `flagstone`, `frost_floor`, `glacier_wall`, `granite`, `griffin_ledge`, `hoard_wall`, `korrath_floor`, `library_oak`, `lichen_crag`, `limestone`, `megalith_wall`, `mill_cobble`, `mill_towpath`, `mud`, `old_bone`, `peat_bank`, `red_slickrock`, `reef_floor`, `reef_rock`, `reef_wall`, `relic_bronze`, `river_beach`, `roost_chalk`, `roost_floor`, `roost_wall`, `root_wall`, `rubble`, `serpent_floor`, `serpent_wall`, `sewer_brick`, `ship_hull`, `sunken_lane`, `thane_floor`, `thornwall_brick`, `travertine_floor`, `travertine_wall`, `undercroft_bones`, `undercroft_floor`, `undercroft_ossuary_floor`, `undercroft_ossuary_wall`, `well_ash`. Repaired from the finished maps
+   (no photograph to go back to): `drowned_slate`, `sawn_pine`, `marble_face`, `fieldstone_face`, `basalt_face`, `marsh_daub`. The others hide the cut in sand, grass or litter.
    `--calm 0.6` also evens out light and dark patches a few tens of pixels wide and tames the
    brightest and darkest specks, for busy sets whose repeats catch the eye (`ash_floor`,
    `wildfire_ash` and `ash_litter` use it). `--overlap --band 0.16` keeps beds and courses level: it
