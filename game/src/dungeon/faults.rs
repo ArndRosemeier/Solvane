@@ -122,6 +122,24 @@ fn no_wonder_hangs_in_the_air_or_flickers() -> EngineResult<()> {
     Ok(())
 }
 
+/// A grown tree without its leaves: thousands of loose cards that need not
+/// touch their twigs. Anything else as it is.
+fn wood_of(mut mesh: engine::mesh::BuiltMesh) -> engine::mesh::BuiltMesh {
+    // The profile Engine gives the bark of its trees.
+    const BARK: f32 = 9.;
+    let bark = |i: u32| mesh.surface_overrides.at_or(i as usize, mesh.surface).profile == BARK;
+    let wood: Vec<u32> = (mesh.indices.chunks_exact(3))
+        .filter(|t| bark(t[0]))
+        .flatten()
+        .copied()
+        .collect();
+    if !wood.is_empty() {
+        mesh.opaque_index_count = wood.len();
+        mesh.indices = wood;
+    }
+    mesh
+}
+
 #[test]
 #[ignore = "slow: dresses every dungeon of Veridia"]
 fn nothing_of_a_dungeon_hangs_in_the_air() -> EngineResult<()> {
@@ -129,7 +147,7 @@ fn nothing_of_a_dungeon_hangs_in_the_air() -> EngineResult<()> {
     each_dungeon(|id, middle, pieces, rock, aloft| {
         let mut check = engine::floating::FloatCheck::new(move |p| rock(p));
         for (name, mesh, at) in pieces {
-            check.add_built(name, mesh, at);
+            check.add_built(name, wood_of(mesh), at);
         }
         let found = check.run();
         let magic = |p: Vec3| {

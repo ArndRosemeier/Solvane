@@ -887,6 +887,8 @@ fn start_towns_have_dense_low_level_rings() {
 
 /// The 8 m region recipes change which pockets are available. In particular
 /// Redstinger cannot rely on finding an unused outcrop after the warthogs.
+/// The game stops at its title when a story pocket's people have no room, as
+/// beside a new dungeon's mouth: run this after adding or moving a dungeon.
 #[test]
 #[ignore = "slow: builds the native continent and its whole life plan"]
 fn all_rare_hosts_survive_on_the_native_terrain() {

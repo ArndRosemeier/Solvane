@@ -2763,12 +2763,62 @@
    "ground": "keep"
   },
   {
+   "id": "griffin_shelf",
+   "name": "The Griffin Shelf",
+   "kind": "dungeon",
+   "region": "oakhaven_the_pineward_march",
+   "at": [-1300, -2857],
+   "footprint_m": 24,
+   "ground": "cut",
+   "note": "The rangers’ crawl, cut by data/dungeons/griffin_shelf.json."
+  },
+  {
+   "id": "crocodile_bend_sinkhole",
+   "name": "The Crocodile Bend Sinkhole",
+   "kind": "dungeon",
+   "region": "the_amber_riverlands",
+   "at": [1846, -1426],
+   "footprint_m": 24,
+   "ground": "cut",
+   "note": "The slide, cut by data/dungeons/crocodile_bend_sinkhole.json."
+  },
+  {
+   "id": "mist_ferry_cellars",
+   "name": "The Mist Ferry Cellars",
+   "kind": "dungeon",
+   "region": "the_amber_riverlands",
+   "at": [1686, -1500],
+   "footprint_m": 24,
+   "ground": "cut",
+   "note": "The old slip, cut by data/dungeons/mist_ferry_cellars.json."
+  },
+  {
+   "id": "the_mill_race",
+   "name": "The Mill-Race",
+   "kind": "dungeon",
+   "region": "brambleford_vale",
+   "at": [264, -1435],
+   "footprint_m": 24,
+   "ground": "cut",
+   "note": "The old mill’s leat, cut by data/dungeons/the_mill_race.json."
+  },
+  {
+   "id": "barrow_hill",
+   "name": "Barrow-Hill",
+   "kind": "dungeon",
+   "region": "brambleford_vale",
+   "at": [-248, -1051],
+   "footprint_m": 24,
+   "ground": "cut",
+   "note": "The log road into the barrow, cut by data/dungeons/barrow_hill.json."
+  },
+  {
    "id": "quarry_of_ur_korrath",
    "name": "The Quarry of Ur-Korrath",
    "kind": "dungeon",
    "region": "the_eastern_bloodsteppe",
    "at": [3955, -1560],
-   "footprint_m": 110,
+   "footprint_m": 95,
    "ground": "cut",
    "note": "The open pit is cut by data/dungeons/quarry_of_ur_korrath.json."
   },

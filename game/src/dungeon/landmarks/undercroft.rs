@@ -337,7 +337,7 @@ fn well_head(m: &mut Casting, roof: f32, rng: &mut Rng) -> EngineResult<()> {
 
 /// A round hole in a roof: three courses of stone from `y` up, a grate over
 /// it, and the sky a street up behind that.
-fn oculus(m: &mut Casting, y: f32, grate: f32, sky: Color, rng: &mut Rng) -> EngineResult<()> {
+pub(super) fn oculus(m: &mut Casting, y: f32, grate: f32, sky: Color, rng: &mut Rng) -> EngineResult<()> {
     for row in 0..3 {
         for i in 0..14 {
             let a = TAU * (i as f32 + 0.5 * (row % 2) as f32) / 14.;

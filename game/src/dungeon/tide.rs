@@ -22,6 +22,7 @@ pub(super) struct Wheel {
     clutch: String,
     period: f32,
     loose: bool,
+    axle: bool,
 }
 
 impl Mill {
@@ -68,6 +69,7 @@ impl Mill {
                 period: self.period_s,
                 loose: i == 2,
                 clutch: self.clutch.clone(),
+                axle: false,
             });
             for s in [-1., 1.] {
                 let b = Vec3::Y * (y + 2.45 * s);
@@ -130,7 +132,12 @@ impl Wheel {
     /// A thing that turns about the upright through `at`, once in `period`
     /// seconds (the other way round when negative), and that no latch stops.
     pub(super) fn turning(mesh: PreparedMesh, at: Place, period: f32) -> Self {
-        Self { mesh, at, clutch: String::new(), period, loose: false }
+        Self { mesh, at, clutch: String::new(), period, loose: false, axle: false }
+    }
+
+    /// The same on a level axle: the mesh's x, turned by the place's yaw.
+    pub(super) fn rolling(mesh: PreparedMesh, at: Place, period: f32) -> Self {
+        Self { axle: true, ..Self::turning(mesh, at, period) }
     }
 
     pub(super) fn spawn(self, world: &mut World) -> EngineResult<Rotor> {
@@ -139,6 +146,7 @@ impl Wheel {
             at: self.at,
             clutch: self.clutch,
             loose: self.loose,
+            axle: self.axle,
             period: self.period,
         })
     }
@@ -148,6 +156,7 @@ pub struct Rotor {
     at: Place,
     clutch: String,
     loose: bool,
+    axle: bool,
     period: f32,
 }
 impl Rotor {
@@ -164,13 +173,15 @@ impl Rotor {
         if self.at.position.distance_squared(eye) > 160. * 160. {
             return Ok(());
         }
-        let yaw = if self.loose && engaged {
+        let turn = if self.loose && engaged {
             0.
         } else {
             seconds.rem_euclid(self.period) * 360. / self.period
         };
-        if yaw != self.at.yaw_degrees {
-            self.at.yaw_degrees = yaw;
+        let at = &mut self.at;
+        let angle = if self.axle { &mut at.pitch_degrees } else { &mut at.yaw_degrees };
+        if turn != *angle {
+            *angle = turn;
             world.set_place(self.entity, self.at)?;
         }
         Ok(())
