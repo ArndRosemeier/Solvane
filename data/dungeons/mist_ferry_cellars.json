@@ -13,7 +13,7 @@
   ],
   "pieces": {
     "rooms": [
-      {"id": "fare_house", "at": [1770, -4, -1500], "size": [8, 8.5, 13], "yaw_deg": 90},
+      {"id": "fare_house", "at": [1770, -4, -1500], "size": [8, 7.4, 13], "yaw_deg": 90},
       {"id": "hull_row", "at": [1806, -8, -1512], "size": [9, 9, 16], "yaw_deg": 70},
       {"id": "bell_cellar", "at": [1812, -9, -1548], "size": [9, 14, 9], "form": {"plan": "octagon", "roof": "bell"}},
       {"id": "rope_walk", "at": [1842, -12, -1492], "size": [6.5, 7, 18], "yaw_deg": 10, "form": {"plan": "box", "roof": "barrel", "spring": 0.5}},

@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.853 (2026-12-24)
+## 0.854 (2026-12-24)
 
 Six more world events. As with the star there is at most one a day, told by a sound and a mark on the map, and nothing is
 lost by leaving one alone. Each has its button in the cheat menu, World page.
@@ -19,6 +19,11 @@ lost by leaving one alone. Each has its button in the cheat menu, World page.
 - **Merchant ship:** the *Magpie* from the far shore anchors off a beach near a harbour town for about 25 minutes. Her
   captain sells rare and exquisite pieces from a stall on the sand that no other vendor has.
 - The moons no longer jump back at midnight.
+
+## 0.853 (2026-12-24)
+
+- The Mist Ferry Cellars: the roof of the Fare House lies a metre lower. The Valen's new bed above it had left too
+  little rock over the room.
 
 ## 0.852 (2026-12-24)
 
