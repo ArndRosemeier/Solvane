@@ -3579,9 +3579,10 @@ fn prepare_character(host: &mut Host, character: Option<CharacterSave>, joining:
     if !joining && (gate_demo || setting("SOLVANE_GM").is_some_and(|v| v != "0")) {
         host.apply_intent(who, Intent::Gm(true));
     }
-    // A camp shot watches the camp go about its life: the waiting player
-    // walks past unnoticed (the cheat Aggro Off), so nothing near comes for it.
-    if !joining && (camp_shot.is_some() || hollow_walk.is_some() || keep_walk.is_some()) {
+    // A camp shot or a camera tour watches life go on: the waiting player goes
+    // unnoticed (the cheat Aggro Off), so nothing near comes for it.
+    let watching = camp_shot.is_some() || setting("SOLVANE_TOUR").is_some();
+    if !joining && (watching || hollow_walk.is_some() || keep_walk.is_some()) {
         host.apply_intent(who, Intent::Cheat(Cheat::AggroOff(true)));
     }
     // The saved location can be far from the character's home. Start the

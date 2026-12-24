@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.861 (2026-12-24)
+
+- **The Kettle**, the geyser of Sulfur Basin: no snow lies on its hot terraces, nothing grows through them, and bare
+  scalded earth runs out round their foot. Its water is as bright as the hour: white against the noon sky, no longer a
+  glowing pillar at dusk and at night.
+- **Solkara's sundial:** no bush or fern grows on its paving, so the shadow can be read all the way.
+- A test run that tours places with the camera is left alone by hostile guards.
+
 ## 0.860 (2026-12-24)
 
 Our own creatures stand, walk and run better, again by one system for all of them.
