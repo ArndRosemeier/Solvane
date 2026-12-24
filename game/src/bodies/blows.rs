@@ -1,0 +1,257 @@
+//! How creatures strike.  A model of our own comes with one attack clip of a
+//! hand's breadth; instead of making better ones model by model, every such
+//! creature takes its blows from one book (`data/looks/moves.json`) by how it
+//! is built: what stands on two legs and has arms is lent the players' filmed
+//! blows that fit what its hands hold ([`super::filmed`]), everything else gets
+//! the keyed moves of its body plan (Engine's `anim_moves`).  Each blow is made
+//! to land at the same moment ([`CreatureModel::hit_s`](super::CreatureModel)),
+//! so sounds, numbers and recoil need not know which one was struck.
+use super::filmed::Film;
+use crate::cliplib;
+use actors_core::ClipLibraryClips;
+use engine::anim::AnimationClip;
+use engine::anim_moves::{self, Move};
+use engine::prelude::*;
+use serde::Deserialize;
+use std::path::Path;
+use std::sync::OnceLock;
+
+/// The book as the data file has it.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Page {
+    #[allow(dead_code)]
+    note: String,
+    moves: Vec<Move>,
+    #[allow(dead_code)]
+    filmed_note: String,
+    filmed: Vec<FilmedBlows>,
+}
+
+/// The filmed blows for hands that hold one of `held` (nothing: bare hands).
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+struct FilmedBlows {
+    held: Vec<String>,
+    blows: Vec<FilmedBlow>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+struct FilmedBlow {
+    clip: String,
+    /// From and to (seconds of the clip).
+    part: [f32; 2],
+    hit_s: f32,
+    #[serde(default)]
+    both: bool,
+}
+
+/// One filmed blow, read from the clip library.
+struct Lent {
+    name: String,
+    film: Film,
+    /// Seconds the actor takes from the start of the part to the hit, and for all of it.
+    hit: f32,
+    long: f32,
+    both: bool,
+}
+
+/// Every blow a creature may be given.
+pub struct BlowBook {
+    moves: Vec<Move>,
+    filmed: Vec<(Vec<String>, Vec<Lent>)>,
+}
+
+impl BlowBook {
+    /// The book of the repository whose `assets/` folder is `licensed`, read
+    /// once for the whole run (the clip library is decrypted for it).
+    pub fn of(licensed: &Path) -> EngineResult<&'static BlowBook> {
+        static BOOK: OnceLock<Result<BlowBook, String>> = OnceLock::new();
+        BOOK.get_or_init(|| {
+            BlowBook::load(
+                &licensed.join("../data/looks/moves.json"),
+                &licensed.join(cliplib::PACK),
+            )
+        })
+        .as_ref()
+        .map_err(|e| EngineError::InvalidValue(e.clone()))
+    }
+
+    fn load(path: &Path, pack: &Path) -> Result<BlowBook, String> {
+        let page: Page = solvane_base::files::read_json(path)?;
+        let mut moves = Vec::new();
+        for m in page.moves {
+            m.check().map_err(|e| format!("{}: {e}", path.display()))?;
+            moves.extend(m.sides());
+        }
+        let source = cliplib::open(pack)?;
+        let mut library =
+            ClipLibraryClips::load(source, cliplib::INDEX).map_err(|e| e.to_string())?;
+        let mut filmed = Vec::new();
+        for row in page.filmed {
+            let mut blows = Vec::new();
+            for b in row.blows {
+                let [from, to] = b.part;
+                if !(from < b.hit_s && b.hit_s < to) {
+                    return Err(format!("{}: {:?} lands outside its part", path.display(), b.clip));
+                }
+                blows.push(Lent {
+                    film: Film::load(&mut library, &b.clip, b.part)?,
+                    name: b.clip,
+                    hit: b.hit_s - from,
+                    long: to - from,
+                    both: b.both,
+                });
+            }
+            filmed.push((row.held, blows));
+        }
+        Ok(BlowBook { moves, filmed })
+    }
+
+    /// Makes the blows that suit `model`, each landing `hit_s` seconds after
+    /// it starts, from how it stands in its clip `stand`; adds them to its
+    /// clips and gives their names.
+    pub fn teach(
+        &self,
+        model: &mut AnimatedModel,
+        rig: &LifeRig,
+        stand: &str,
+        hit_s: f32,
+    ) -> EngineResult<Vec<String>> {
+        let made = if rig.plan() == BodyPlan::Biped && rig.armed() {
+            self.lend(model, rig, stand, hit_s)?
+        } else {
+            self.moves
+                .iter()
+                .filter(|m| m.suits(rig))
+                .map(|m| m.bake(model, rig, stand, hit_s / m.hit))
+                .collect::<EngineResult<_>>()?
+        };
+        if made.is_empty() {
+            return Err(EngineError::InvalidValue(format!(
+                "no blow in looks/moves.json suits a {:?}",
+                rig.plan()
+            )));
+        }
+        let names = made.iter().map(|c| c.name.clone()).collect();
+        model.clips.extend(made);
+        Ok(names)
+    }
+
+    fn lend(
+        &self,
+        model: &AnimatedModel,
+        rig: &LifeRig,
+        stand: &str,
+        hit_s: f32,
+    ) -> EngineResult<Vec<AnimationClip>> {
+        let held: Vec<&str> = rig.held(model).collect();
+        let row = (self.filmed.iter()).find(|(with, _)| match held.is_empty() {
+            true => with.is_empty(),
+            false => with.iter().any(|w| held.contains(&w.as_str())),
+        });
+        let Some((_, blows)) = row else {
+            return Err(EngineError::InvalidValue(format!(
+                "looks/moves.json has no filmed blows for hands that hold {held:?}"
+            )));
+        };
+        let mut made = Vec::new();
+        for b in blows {
+            let long = b.long * hit_s / b.hit;
+            let mut lend = |name: &str, mirrored: bool| {
+                let posture = |t: f32| match mirrored {
+                    false => b.film.posture(t),
+                    true => b.film.posture(t).mirrored(),
+                };
+                anim_moves::lend(model, rig, name, stand, long, posture).map(|c| made.push(c))
+            };
+            lend(&b.name, false)?;
+            if b.both {
+                lend(&format!("{} (other side)", b.name), true)?;
+            }
+        }
+        Ok(made)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_book_has_blows_for_every_kind_of_body() {
+        let page: Page = solvane_base::files::read_json(&solvane_base::repo::data().join("looks/moves.json")).unwrap();
+        for m in &page.moves {
+            m.check().unwrap();
+        }
+        use BodyPlan::*;
+        for plan in [Biped, Beast, Crawler, Serpent, Floating, Blob] {
+            let n = page.moves.iter().filter(|m| m.plans.contains(&plan)).count();
+            assert!(n >= 2, "{plan:?}: {n} moves, so it strikes the same way every time");
+        }
+        assert!(page.filmed.iter().any(|r| r.held.is_empty()), "no blows for bare hands");
+        for b in page.filmed.iter().flat_map(|r| &r.blows) {
+            assert!(b.part[0] < b.hit_s && b.hit_s < b.part[1], "{} lands outside its part", b.clip);
+        }
+    }
+
+    /// What the game loads for every look: more than one blow, all landing when
+    /// the sound and the number do, and a fall for each side that ends on the ground.
+    #[test]
+    #[ignore = "slow: reads every creature model and works out its blows and falls"]
+    fn every_creature_strikes_and_dies_in_more_than_one_way() {
+        use super::super::CreatureModels;
+        use crate::encounters::CreatureLooks;
+        let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+        let (dir, licensed) = (solvane_base::repo::game().join("assets/creatures"), solvane_base::repo::assets());
+        // Looks that share a file and clips differ in tint and size only.
+        let mut files = std::collections::BTreeMap::new();
+        for (id, l) in looks.models.iter().filter(|(_, l)| l.shares_blows()) {
+            files.entry(l.path(id, &dir, &licensed)).or_insert(id);
+        }
+        assert!(files.len() > 50, "{} files", files.len());
+        let ids: Vec<&String> = files.into_values().collect();
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        let wrong = std::sync::Mutex::new(Vec::new());
+        std::thread::scope(|s| {
+            for _ in 0..std::thread::available_parallelism().map_or(2, |n| n.get()) {
+                s.spawn(|| {
+                    while let Some(id) = ids.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+                        let start = std::time::Instant::now();
+                        let said = match CreatureModels::load_one(&dir, &licensed, &looks, id) {
+                            Err(e) => Err(e.to_string()),
+                            Ok(m) => check(&m),
+                        };
+                        println!("{id}: {:.2} s", start.elapsed().as_secs_f32());
+                        if let Err(e) = said {
+                            wrong.lock().unwrap().push(format!("{id}: {e}"));
+                        }
+                    }
+                });
+            }
+        });
+        let wrong = wrong.into_inner().unwrap();
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    fn check(m: &super::super::CreatureModel) -> Result<(), String> {
+        let blob = m.lively.as_ref().is_some_and(|l| l.rig.plan() == BodyPlan::Blob);
+        if m.blows.len() < 2 {
+            return Err(format!("only strikes with {:?}", m.blows));
+        }
+        for b in &m.blows {
+            let long = m.model.find_clip(b).ok_or(format!("no clip {b}"))?.duration;
+            if !(m.hit_s < long && long < 6.0) {
+                return Err(format!("{b} takes {long} s and lands at {}", m.hit_s));
+            }
+        }
+        if m.deaths.len() != if blob { 1 } else { 4 } {
+            return Err(format!("falls in {:?}", m.deaths));
+        }
+        match m.death_s() {
+            t if (0.3..=6.0).contains(&t) => Ok(()),
+            t => Err(format!("takes {t} s to die")),
+        }
+    }
+}

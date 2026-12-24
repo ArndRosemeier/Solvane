@@ -2708,7 +2708,7 @@ impl PlayLoop {
             ref mut camp_shot, ref mut creature_models, demo, ref mut host, ref mut humanoids,
             ref mut keep_walk, ref mut kit, ref mut map_towns, ref mut mob_bodies,
             ref mut mob_states_seen, ref mut mob_units, mut patrol_walk_frames,
-            mut patrol_walk_stalls, rules, who, .. } = *self;
+            mut patrol_walk_stalls, rules, ref mut stage, who, .. } = *self;
         let Tick { ref mut parts, .. } = *t;
         let IntentsOut { frozen, .. } = *intents_out;
         // ... and the mobs, on the land (they never fall through it).
@@ -2827,7 +2827,7 @@ impl PlayLoop {
             world.set_anim_value(mb.entity, "speed", speed)?;
             let unit = host.fight().unit(u);
             let alive = unit.alive();
-            world.set_anim_flag(mb.entity, "dead", !alive)?;
+            world.set_anim_flag(mb.entity, "dead", stage.down(u, alive))?;
             let Some(m) = host.mob(u) else { continue };
             Self::mob_animation(world, frame, creature_models, mb, m, f, &o, alive, u, unit, demo, camp_shot, keep_walk, camp_acts_seen, host, &mut patrol_walk_frames, &mut patrol_walk_stalls, speed, camp_fires, mob_states_seen)?;
         }
@@ -3522,6 +3522,7 @@ impl PlayLoop {
                 Event::Fight(fe) => {
                     let played = spell_fx.played;
                     spell_fx.on_event(world, fe, &bodies, host.fight(), rifts, now);
+                    crate::bodies::moves::recoil(world, bodies, host.fight(), fe)?;
                     forms.on_event(world, fe)?;
                     objects.on_event(world, fe, bodies, host.fight(), now)?;
                     if let Some(review) = spells {
