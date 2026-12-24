@@ -74,6 +74,8 @@
     { "id": "duskhollow_keep", "name": "Duskhollow Keep, before the bars", "group": "dungeons", "where": { "place": "duskhollow_keep", "back_m": 23, "yaw_deg": 0 } },
     { "id": "duskhollow_yard", "name": "Duskhollow Keep, the yard watch", "group": "dungeons", "where": { "camp": "duskhollow_yard_watch", "back_m": 6, "yaw_deg": 0 } },
     { "id": "duskhollow_ossuary", "name": "Duskhollow Keep, the Ossuary (Baron Aldric)", "group": "dungeons", "where": { "camp": "duskhollow_ossuary", "back_m": 4 } },
+    { "id": "bel_khaz_anvil", "name": "Bel-Khaz, Thorek’s anvil and its lava", "group": "dungeons", "where": { "at": [9906, 160], "y": 39, "yaw_deg": 0 } },
+    { "id": "bel_khaz_furnace", "name": "Bel-Khaz, the slag canals of Furnace Four", "group": "dungeons", "where": { "at": [9772, 118], "y": 64, "yaw_deg": 290 } },
     { "id": "saint_veyn", "name": "Saint Veyn, end of Blight Road", "group": "dungeons", "where": { "entrance": "blighted_abbey_of_saint_veyn" } },
     { "id": "saint_veyn_kennel", "name": "Saint Veyn, the kennel yard", "group": "dungeons", "where": { "camp": "veyn_kennel", "back_m": 6 } },
     { "id": "saint_veyn_glasshouse", "name": "Saint Veyn, the glasshouse (Corvus)", "group": "dungeons", "where": { "camp": "veyn_apothecary", "back_m": 4 } },

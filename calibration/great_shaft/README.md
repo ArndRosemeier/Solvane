@@ -16,6 +16,7 @@ Set one of these variables before starting the example.
 | Variable | View |
 | --- | --- |
 | `SOLVANE_FORGE_WINGS=1` | Same frame numbers for the scales, mill, pressure line, furnace and heart. Loads the dungeon fittings, lights and a local cut of the voxel terrain for each view. These studies omit the party, live encounters and surrounding overworld. |
+| `SOLVANE_FORGE_ROOMS=moat,slag,canal,tap` | With the wings: these of the looks' `views` instead, six frames each. The walls and floors are the game's own linings, streamed as in the game. |
 | `SOLVANE_SHAFT_TOUR=1` | The four inspection cameras repeat every 16 seconds while the chain runs at game speed. |
 | `SOLVANE_SHAFT_RIDE=1` | Eye height on passenger cage zero. Add `SOLVANE_SHAFT_LAP_FRAMES=320` to fit a complete circuit into 320 frames. Only the hoist clock accelerates. |
 | `SOLVANE_SHAFT_PROBE=1` | Without a GPU, move from outside the site to the gantry and back twice. Each stop samples 1,800 updates. The probe checks live entity and physics body counts after installation and retirement. |
@@ -68,3 +69,16 @@ Both pictures are generated studies made with OpenAI image generation during the
 - [Crusher paint-over](reference/crusher.png). Prompt summary — repaint the initial Engine frame 23 at the same camera. Keep the two open doors, amber and blue chevrons, bronze wheel and circular drum. Replace the repeated church windows with industrial galleries, furnace grilles and brass machinery. Add rivets, bevels and a gilded fan motif. The follow-up pass alternates kilns, valves and lit bays, adds bracing, picks out the ironwork and carries the fan onto the gates.
 
 Review the cold water against the hot return, legibility of closed freight and open passenger gates, rail continuity on the stairs, and the contrast on the wheel from the lower station. The next visual pass should compare full dungeon lighting, a player silhouette and steam density at both landings.
+
+## Lava
+
+The slag canals of Furnaces Two to Four and the moat round Thorek’s anvil are `lava` in the [dungeon file](../../data/dungeons/sunken_forge_of_bel_khaz.json): a line, a width, the lip it pours from and the bridges over it. The bed is cut by `areas/src/dungeon/melt.rs`, dressed by `game/src/dungeon/landmarks/melt.rs`, and `game/src/dungeon/embers.rs` adds sparks and haze. The melt is the volcano’s own shader. Furnace One is cold on purpose.
+
+```sh
+SOLVANE_FORGE_WINGS=1 SOLVANE_FORGE_ROOMS=heart,moat,slag,canal,tap,furnace ENGINE_VERIFY=/tmp/lava \
+  ENGINE_VERIFY_FRAMES=36 ENGINE_VERIFY_SHOTS=5,11,17,23,29,35 cargo run --release -p solvane_game --example great_shaft
+```
+
+- Concepts, drawn by Meta Muse from words alone: [the anvil island](concept/lava-anvil.jpg), [a slag canal along a wall](concept/lava-canal.jpg), [a stream from an iron lip](concept/lava-fall.jpg). Each prompt began “In-game screenshot of a realistic high-end fantasy RPG, third-person game camera at eye height, worn dwarven masonry, oiled dark stone, cast iron and bronze, no text, no HUD, no characters.” What they teach: broad orange melt between black crusts instead of thin yellow cracks, a low kerb bound in iron, bridges with railings, and light from the lava on floor, walls and haze.
+- [Paint-over of the moat](reference/lava-moat.jpg) by the same model, over our frame: “Repaint this same frame, same camera, keep every shape in its place … black crust plates with broad orange melt between them, embers, a warm haze, soot, chipped worn stone.”
+- Ours, with the game’s own grade and eye: [the moat](shots/lava-moat.jpg), [Furnace Four pouring](shots/lava-slag.jpg), [Furnace Three’s canal](shots/lava-canal.jpg). Judge the glow only with that grade: without it the same melt looks far too dull.

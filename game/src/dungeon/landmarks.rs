@@ -32,6 +32,7 @@ pub(crate) mod hewn;
 mod drowned;
 mod graves;
 mod lairs;
+pub(super) mod melt;
 mod mill_race;
 mod quarry;
 mod relics;

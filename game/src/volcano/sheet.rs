@@ -28,7 +28,7 @@ pub fn prepare(v: &Volcano) -> EngineResult<Vec<Sheet>> {
 
 /// A point of the sheet: metres across and down the flow, how hot it is,
 /// how near the bank, how fast it runs (as `lava.wgsl` reads them).
-fn put(m: &mut Mesh, at: Vec3, uv: Vec2, [heat, bank, fast]: [f32; 3]) -> EngineResult<PointId> {
+pub(crate) fn put(m: &mut Mesh, at: Vec3, uv: Vec2, [heat, bank, fast]: [f32; 3]) -> EngineResult<PointId> {
     let id = m.add_point(at)?;
     m.set_point_uv(id, uv.to_array())?;
     let [r, g, b] = [heat, bank, fast / 8.0].map(|v| v.clamp(0.0, 1.0));
@@ -103,7 +103,7 @@ fn flow(f: &Flow) -> EngineResult<Vec<Sheet>> {
     Ok(out)
 }
 
-fn quads(m: &mut Mesh, rows: &[Vec<PointId>]) -> EngineResult<()> {
+pub(crate) fn quads(m: &mut Mesh, rows: &[Vec<PointId>]) -> EngineResult<()> {
     for w in rows.windows(2) {
         for k in 0..w[0].len() - 1 {
             m.add_quad(w[0][k], w[1][k], w[1][k + 1], w[0][k + 1])?;

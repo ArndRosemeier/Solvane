@@ -2,6 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.878 (2026-12-24)
+
+**Lava flows through the Sunken Forge of Bel-Khaz** (Arnd: "When we have working and good looking flowing lava, I wonder
+where else we could use that").
+
+- **Slag canals:** Furnaces Two, Three and Four pour molten slag into stone channels along their halls. It runs between
+  heavy kerbs bound in iron and leaves through barred culverts. Furnace One stays cold, as its name says.
+- **Thorek's anvil** stands behind a moat of lava now, fed by a stream from an iron lip. One broad stone bridge leads over it.
+- It lights its halls, throws embers, is heard from close by, and burns whoever steps in, as on the Soot Mother.
+- Two new places on the Gate's list: Thorek's anvil and the canals of Furnace Four.
+- Any dungeon can have lava now: a few lines in its file.
+
 ## 0.877 (2026-12-24)
 
 Veridia has its first active volcano: **the Soot Mother**, in the Soot-Glass Caldera, south of the Glass Road.
