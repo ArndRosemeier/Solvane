@@ -25,6 +25,7 @@ use engine::settlement::camp::{
 };
 use engine::settlement::draw::{prepare_camp, spawn_camp_solids, PreparedCamp};
 use solvane_areas::noise;
+use solvane_areas::world::WorldMap;
 use solvane_rules::world_rules::SpotKind;
 
 #[path = "encampment.rs"]
@@ -565,17 +566,23 @@ pub fn life_look(looks: &CreatureLooks, m: &Mob) -> Result<LifeLook, String> {
 }
 
 /// One ordered list for the renderer, trodden ground, collision and navigation.
-pub fn world_plans(camps: &[Camp], land: &solvane_areas::continent::Continent) -> Vec<CampPlan> {
+pub fn world_plans(
+    camps: &[Camp],
+    fronts: &[solvane_areas::fronts::Front],
+    land: &solvane_areas::continent::Continent,
+) -> Vec<CampPlan> {
     let height = |x, z| land.drawn_height(x, z);
     let mut result = plans(camps, height, |x, z| land.water_level(x, z));
     result.extend(outposts::stations(&land.map, height));
-    // A front's ground is laid once, from its first side's lanes.
-    result.extend(
-        (camps.iter().filter_map(|c| c.front.as_ref()))
-            .filter(|post| post.side == 0)
-            .map(|post| war_camp::field(&post.lanes, &height)),
-    );
+    result.extend(fronts.iter().flat_map(|f| war_camp::country(f, &land.map, &height)));
     result
+}
+
+/// What stands on one war front, its two camps first.
+pub fn front_plans(front: &solvane_areas::fronts::Front, map: &WorldMap, height: &dyn Fn(f32, f32) -> f32) -> Vec<CampPlan> {
+    let own = |p: &CampPlan| front.at.iter().any(|at| flat::dist(p.centre, [f64::from(at[0]), f64::from(at[1])]) < 1.0);
+    let camps = outposts::stations(map, height).filter(own);
+    camps.chain(war_camp::country(front, map, height)).collect()
 }
 
 /// The plans of the camps that are places, on ground `height`. Props that

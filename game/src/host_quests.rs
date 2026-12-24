@@ -334,6 +334,7 @@ impl Host {
             return;
         };
         let creature = m.creature.clone();
+        let war_camp = self.war_camp_of(m).map(str::to_string);
         for seal in &self.rules.endgame.access.seals {
             if !seal.bosses.contains(&creature) {
                 continue;
@@ -360,7 +361,7 @@ impl Host {
         let rules = self.rules;
         for &w in credit.sharers() {
             let p = self.players.get_mut(&w).expect("listed above");
-            for n in book.on_kill(&mut p.kit.quests, &creature) {
+            for n in book.on_kill_of(&mut p.kit.quests, &creature, war_camp.as_deref()) {
                 self.quest_news(w, n);
             }
             if w == credit.owner() {

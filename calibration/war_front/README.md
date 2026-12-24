@@ -1,6 +1,6 @@
 # The Korrath Line (a war front)
 
-Two orc camps fight without end south of the Shattered Pillar (`data/world/veridia/fronts.json`,
+Two orc camps fight without end just north of the Shattered Pillar (`data/world/veridia/fronts.json`,
 `areas/src/fronts.rs`, `game/src/host_front.rs`, `game/src/camps/war_camp.rs`). To look at it, start a
 run 45 m to the side of the line:
 
