@@ -5,8 +5,10 @@ landing and the crater, with the game's own code (`game/src/events/`). It is rea
 Judge shapes and light here; grass, paint and the voxel land in the game (cheat menu, World page).
 
 ```bash
+cargo build -p solvane_game --example fallen_star
 cd game && STAR_VIEWS="3@0,1.8,60>30,60,-120;40@9,3.2,17>0,-0.5,0" STAR_HOLD=12 STAR_HOUR=19.5 \
-  python <Engine>/tools/verify.py fallen_star --manifest-path Cargo.toml --shots 10,22
+  ENGINE_VERIFY=/tmp/star ENGINE_VERIFY_FRAMES=24 ENGINE_VERIFY_SHOTS=10,22 \
+  xvfb-run -a ../target/debug/examples/fallen_star
 ```
 
 A view is `seconds since the star showed @ eye > target`, in metres from the middle of the crater.
@@ -22,3 +24,8 @@ at eye height, rich natural detail, broken rock, no text, no HUD."
 | `concept/streak.jpg` | A white-blue head low over the land at dusk, and a long trail that breaks up into sparks. |
 | `concept/low_tide.jpg` | Wet rippled sand like a mirror, broken rocks hung with weed, the bare ribs of a wreck, a low sea cave under slabs. |
 | `concept/migration.jpg` | One long braided column of horned cattle and horses in low sun, dust over it, wolves behind. |
+
+## Reference (paint-over)
+
+`reference/crater.jpg` repaints the example's view of the crater (`40@9,3.2,17>0,-0.5,0`) with the same model:
+"Repaint this same frame, same camera, keep every shape", then the scorched crust, ash, glass and embers.
