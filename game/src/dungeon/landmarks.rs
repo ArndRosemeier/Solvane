@@ -24,7 +24,7 @@ pub(super) mod conclave;
 mod dock;
 pub(super) mod fang;
 mod finish;
-mod forms;
+pub(crate) mod forms;
 mod foundry;
 pub(crate) use finish::carved as pale_stone;
 mod reef;

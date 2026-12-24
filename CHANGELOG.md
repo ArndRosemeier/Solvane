@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.849 (2026-12-24)
+## 0.850 (2026-12-24)
 
 - Nothing in a dungeon hangs over a sloping floor any more. Lamps, braziers and other things were set by the height under their middle alone, so on a slope their lower edge stood in the air (266 of them in 30 dungeons). Each model's foot is measured now (`tools/prop_feet.py`), and the thing is let into the slope by it.
 - Loose stones by a dungeon's mouth lie on the ground.
@@ -14,6 +14,18 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - The broken capitals lying about in ruins are solid stone. Their model was hollow, and one looked into a black hole.
 - The lily pads of the caravan grotto float on the spring. They lay on its bank.
 - Engine 0.517.
+
+## 0.849 (2026-12-24)
+
+The big bridge at Cinderwick is broken in the middle and mended in goblin iron.
+
+- Three arches of the Concord Span are gone. Their piers stand as stumps in the surf, and an iron bow of 160 m
+  carries a plank road over the gap, with a toll board, hanging sheds, a winch and fitters' names on the rail.
+- A gate in the eastern parapet leads down to the fitters' gallery under the road: canyon drakes and their nest
+  with Rattlegut, thieves at the old winch, and a chest behind it. Farther south a ship's mast lies across the
+  parapet, with harpies.
+- On Concord Rise is the fitters' yard: spare ribs, a derrick and the small arch the gangs built first.
+- Mili Tongs at the smithy has a new job, Forty Rivets, from level 4.
 
 ## 0.848 (2026-12-24)
 
