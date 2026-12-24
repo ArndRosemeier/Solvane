@@ -490,7 +490,7 @@ impl Shop {
                     add_box(
                         &mut self.shingles,
                         &course,
-                        Vec3::new(step + 0.069, 0.19, deep * 2.),
+                        Vec3::new(step + 0.069, 0.19, deep * 2. + 0.016 * (j % 2) as f32), // no two end level
                         tint,
                     )?;
                 }
@@ -647,7 +647,8 @@ impl Shop {
                 add_box(
                     &mut self.stone,
                     &(arch * Mat4::from_translation(Vec3::Y * 1.04)),
-                    Vec3::new(if key { 0.83 } else { 0.68 }, depth, 0.32),
+                    // (Neighbours overlap inside the arch, so they are never equally wide.)
+                    Vec3::new(if key { 0.83 } else { 0.68 + 0.016 * (k % 2) as f32 }, depth, 0.32),
                     tint,
                 )?;
             }

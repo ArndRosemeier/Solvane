@@ -53,6 +53,16 @@ pub(crate) fn count_round(
     ground: &(dyn Fn(Vec3) -> bool + Sync),
     scan: WorldScan,
 ) -> usize {
+    hanging(name, world, ground, scan) + flickering(name, world, ground, scan, 0.02)
+}
+
+/// Prints what hangs in `world`, and says how much it is.
+pub(crate) fn hanging(
+    name: &str,
+    world: &World,
+    ground: &(dyn Fn(Vec3) -> bool + Sync),
+    scan: WorldScan,
+) -> usize {
     let mut faults = 0;
     let hanging = world.find_floating_with(&FloatScan {
         ground: Some(ground),
@@ -86,9 +96,22 @@ pub(crate) fn count_round(
             i.drop
         );
     }
+    faults
+}
+
+/// Prints what flickers in `world` over more than `least` square metres, and
+/// says how many such spots there are.
+pub(crate) fn flickering(
+    name: &str,
+    world: &World,
+    ground: &(dyn Fn(Vec3) -> bool + Sync),
+    scan: WorldScan,
+    least: f64,
+) -> usize {
+    let mut faults = 0;
     let flicker = world.find_z_fighting_with(&scan);
     let seen = |s: &engine::zfight::Clash| {
-        !s.same_look && s.area > 0.02 && !ground((s.at + s.normal * 0.05).as_vec3())
+        !s.same_look && s.area > least && !ground((s.at + s.normal * 0.05).as_vec3())
     };
     for s in flicker.spots(2.).iter().filter(|s| seen(s)) {
         faults += 1;

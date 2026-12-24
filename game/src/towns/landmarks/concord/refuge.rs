@@ -336,9 +336,11 @@ impl Section<'_> {
             w: DIAL.x - 2., e: DIAL.x + 2.,
             n: DIAL.z - 0.65, s: DIAL.z + 2.15, y: ROOM,
         };
+        // (The landings beside it reach in under the door: the floor's edge lies
+        // a finger inside theirs, under the walls.)
         for panel in [
-            Flat { e: pool.w, ..CHAMBER },
-            Flat { w: pool.e, ..CHAMBER },
+            Flat { w: OUTER + 0.02, e: pool.w, ..CHAMBER },
+            Flat { w: pool.e, e: INNER - 0.02, ..CHAMBER },
             Flat { s: pool.n, n: DOOR, ..pool },
             Flat { n: pool.s, s: WINDOW, ..pool },
         ] {

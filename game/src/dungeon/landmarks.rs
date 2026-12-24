@@ -601,6 +601,8 @@ impl Casting {
                 batches.push((mesh.prepare(), places.clone()));
             }
         }
+        #[cfg(test)]
+        crate::flicker::placed_all(&places);
         Ok(())
     }
 

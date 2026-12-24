@@ -357,7 +357,7 @@ impl Section<'_> {
                 let seed = (index * 16 + k * 2) as u64 + (sign > 0.) as u64;
                 storm::crumble(&mut self.stone, from, to, sign, left, seed)?;
             } else {
-                self.rail(from, to, 0.65, 0.68, 1.3, ashlar(), true)?;
+                self.rail(from, to, 0.645, 0.68, 1.29, ashlar(), true)?;
                 self.rail(from, to, 1.36, 0.84, 0.14, coping(), false)?;
             }
         }
@@ -488,7 +488,7 @@ impl Section<'_> {
             (-SPRING - 0.8, 12.2, 0.8, 7.3),
             (-SPRING, 12.6, 0.46, 7.7),
             (-2.2 - drop, 12.8, 1.1, 7.3),
-            (-1.1 - drop, 13., 1., 7.8),
+            (-1.1 - drop, 13., 0.97, 7.8), // (ends inside the deck)
         ] {
             block(
                 &mut self.stone,
