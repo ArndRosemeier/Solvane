@@ -606,6 +606,22 @@
    "take": "ambience/torch.t2",
    "mode": "loop"
   },
+  "ambience/war_gong_1.ogg": {
+   "seconds": 7.0,
+   "peak_db": -13.8,
+   "rms_db": -26.0,
+   "prompt": "The sound of a huge bronze war gong struck once with a heavy padded beater, a deep swelling shimmering roar that slowly dies away, no voices, no melody, no music",
+   "take": "ambience/war_gong.t1",
+   "mode": "one"
+  },
+  "ambience/war_gong_2.ogg": {
+   "seconds": 6.998,
+   "peak_db": -10.4,
+   "rms_db": -28.1,
+   "prompt": "The sound of a huge bronze war gong struck once with a heavy padded beater, a deep swelling shimmering roar that slowly dies away, no voices, no melody, no music",
+   "take": "ambience/war_gong.t2",
+   "mode": "one"
+  },
   "ambience/well_1.ogg": {
    "seconds": 3.0,
    "peak_db": -12.6,

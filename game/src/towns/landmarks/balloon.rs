@@ -252,7 +252,10 @@ fn winch(art: &mut Art, at: Place, drop: f32) -> EngineResult<()> {
         b.timber(c + Vec3::new(1.15, 0.2, z), c + Vec3::new(0.75, 1.02, z), 0.15, grey)?;
         boss(&mut b.brass, c + Vec3::new(0.75, 0.95, z * 1.1), 0.1, brass())?;
     }
-    // The kettle that drives it.
+    // The kettle that drives it, on two sleepers.
+    for x in [-1.28, -0.72] {
+        b.timber(c + Vec3::new(x, 0.13, -0.9), c + Vec3::new(x, 0.13, 0.9), 0.17, dimmed(grey, 0.9))?;
+    }
     let k = c + Vec3::new(-1., 0.2, 0.);
     turned(&mut b.alloy, k, [(0., 0.5, 0.), (0.08, 0.56, 0.), (0.95, 0.56, 0.), (1.2, 0.42, 0.), (1.34, 0.2, 0.)], 20, copper())?;
     for y in [0.12, 0.5, 0.88] {
@@ -262,7 +265,7 @@ fn winch(art: &mut Art, at: Place, drop: f32) -> EngineResult<()> {
     turned(&mut b.alloy, k + Vec3::Y * 1.3, [(0., 0.16, 0.), (1.05, 0.13, 0.), (1.1, 0.2, 0.), (1.2, 0.2, 0.)], 14, verdigris())?;
     b.run(&[k + Vec3::new(0.3, 1.1, 0.3), k + Vec3::new(0.8, 1.1, 0.5), k + Vec3::new(1.2, 0.8, 0.6)], 0.045, copper())?;
     b.gauge(art, at, k + Vec3::new(0., 0.72, 0.6), Vec3::Z, 0.14)?;
-    b.heap(c + Vec3::new(-2.4, -drop * 0.5, 0.5), 0.75, 0.42, 0.17, &[rgb(44, 42, 42), rgb(58, 55, 54), rgb(34, 33, 34)])?;
+    b.heap(c + Vec3::new(-2.4, -drop * 0.5 - 0.08, 0.5), 0.75, 0.42, 0.17, &[rgb(44, 42, 42), rgb(58, 55, 54), rgb(34, 33, 34)])?;
     // The rope over the edge of the stage, to the block under its middle.
     b.run(&[c + Vec3::new(0.75, 0.55, 0.), Vec3::new(-STAGE_HALF + 0.2, 0.2, 0.)], 0.032, hemp())?;
     b.publish(art, at, "fieldstone_face", 1.2)?;
