@@ -83,3 +83,24 @@ impl Spill {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn falling_water_lands_in_a_pool_or_is_refused() {
+        let pool = || StillWater::fill(1., Vec2::splat(-3.), Vec2::splat(3.), 0.5, |_, _| Some(0.)).unwrap();
+        let fall = |y: f32| Waterfall {
+            lip: Vec3::new(0., 4., y),
+            direction: Vec2::X,
+            width: 1.2,
+            drop_m: 3.,
+            speed: 1.,
+            seed: 1,
+        };
+        let mut pools = [pool()];
+        foam(&[fall(0.)], &mut pools).unwrap();
+        assert!(foam(&[fall(9.)], &mut pools).is_err());
+    }
+}

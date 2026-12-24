@@ -552,7 +552,8 @@ mod tests {
         let view = Prepared::prepare(&w, &mut vec![]).unwrap().unwrap();
         assert_eq!(view.meshes[2].triangle_count(), 6);
         assert_eq!(view.meshes[3].triangle_count(), 10);
-        let mut reveal = view.spawn(&mut world, &mut entities).unwrap();
+        let water = std::sync::Arc::new(engine_waterfalls::WaterfallMaterial::register(&mut world).unwrap());
+        let mut reveal = view.spawn(&mut world, &mut entities, water).unwrap();
         assert!(entities.len() > 4);
         let entities = &entities[..4];
         assert!(entities.iter().all(|id| world.is_unseen(*id)));

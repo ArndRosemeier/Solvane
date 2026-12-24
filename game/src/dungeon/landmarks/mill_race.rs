@@ -601,7 +601,9 @@ fn pool(k: &mut Works) -> EngineResult<()> {
             block(&mut m.stone, under, [side, Y, -foot.out], Vec3::new(0.32, 0.44, 0.9), cobble()[0], SPLIT, &mut k.rng)?;
         }
         k.pour(&room, "race_water", [lip + foot.out * 0.72, foot.out], 2.4, 1.5)?;
-        m.lamps.push((lip + foot.out * 2.8 - Y * 1.6, rgb(172, 206, 200), 18., 17.));
+        // Well out in front and to one side: close by it burns the falling
+        // water out to plain white.
+        m.lamps.push((lip + foot.out * 5.6 + side * 2.2 + Y * 0.6, rgb(172, 206, 200), 19., 17.));
     }
     // Half a wheel, leaning where the pool left it.
     let feet = k.feet(&room, 14, 1.7, 4.6);
