@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.868 (2026-12-24)
+
+- The starfall warden comes with the fallen star. It stood there before the star had come down.
+- No star falls on farmland any more.
+- An event that ends while its guardians are still on their way no longer comes back.
+
 ## 0.867 (2026-12-24)
 
 The war fronts are wars now: chains of battlefields one can level along, from 2 to 20.

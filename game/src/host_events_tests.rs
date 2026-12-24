@@ -39,6 +39,8 @@ fn a_star_falls_leaves_its_crater_and_goes_when_its_time_is_over() {
     assert!((star.from_m[0] * 0.7..=star.from_m[1]).contains(&far), "{far} m away");
     // Nothing is there while it is still in the sky.
     assert!(h.event_arrived().is_none() && h.cache_pile(&now.id()).is_none());
+    let warden = |h: &Host| h.camps.iter().any(|c| c.id == now.id());
+    assert!(!warden(&h) && !s.events.looking(), "its warden is there before it");
     let before = land.height(now.at[0], now.at[2]);
     h.set_clock(starts + star.falls_s);
     s.sync(&mut h, usize::MAX).unwrap();
@@ -48,6 +50,12 @@ fn a_star_falls_leaves_its_crater_and_goes_when_its_time_is_over() {
     assert!((deep - crater.depth_m).abs() < 0.3, "{deep} m deep");
     let pile = h.cache_pile(&now.id()).unwrap().len();
     assert!((3..=5).contains(&pile), "{pile} things");
+    let since = Instant::now();
+    while !warden(&h) {
+        s.sync(&mut h, usize::MAX).unwrap();
+        assert!(since.elapsed() < Duration::from_secs(20), "its warden never comes");
+        std::thread::sleep(Duration::from_millis(2));
+    }
     // Its time is over and nobody is by: the metal goes, the crater stays.
     h.set_clock(now.ends_s + 1.0);
     s.sync(&mut h, usize::MAX).unwrap();
@@ -99,9 +107,17 @@ fn the_calendar_brings_a_day_one_event_and_no_more() {
     h.set_clock(now.starts_s + 6.0);
     s.sync(&mut h, usize::MAX).unwrap();
     h.set_clock(now.ends_s + 1.0);
-    s.sync(&mut h, usize::MAX).unwrap();
-    s.sync(&mut h, usize::MAX).unwrap();
-    assert!(h.events().now.is_none() && !s.events.looking());
+    // Its warden may still be on the way: that does not bring the star back.
+    let since = Instant::now();
+    loop {
+        s.sync(&mut h, usize::MAX).unwrap();
+        assert!(h.events().now.is_none(), "the star is back");
+        if !s.events.looking() {
+            break;
+        }
+        assert!(since.elapsed() < Duration::from_secs(20), "it looks on and on");
+        std::thread::sleep(Duration::from_millis(2));
+    }
 }
 
 #[test]

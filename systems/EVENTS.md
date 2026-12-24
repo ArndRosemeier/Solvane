@@ -30,7 +30,8 @@ Its crater is real land (`Continent::craters`, a change of the land's height): i
 is burnt round it, and it stays after the star is gone. The last six craters are kept.
 
 In the crater lies the star's shell with 2 to 4 pieces of star metal (goods to sell) and one piece of
-treasure for the level of the land. A starfall warden stands beside it. After 25 minutes, once nobody
+treasure for the level of the land. A starfall warden comes with it and
+stands beside it. A star never falls on farmland. After 25 minutes, once nobody
 is within 120 m, the metal and the warden go.
 
 ## Lowest tide
