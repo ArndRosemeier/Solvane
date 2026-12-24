@@ -56,6 +56,9 @@
     "reader": "bench sit"
   },
   "givers": {
+    "ilse_quill": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/tunic": "#e2dccb", "tailored/mantle": "#4076ad", "tailored/hose": "#2a464b"}, "hair": "#6e3b22", "pose": "idle"},
+    "bram_ledger": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/jerkin"], "colours": {"tailored/tunic": "#d8c8a4", "tailored/jerkin": "#3c5a78"}, "hair": "#54432f", "pose": "idle"},
+    "odile_marrow": {"wear": ["briefs", "tailored/robe", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/robe": "#5b6270", "tailored/mantle": "#4076ad"}, "hair": "#a9a49a", "pose": "idle"},
     "marn_black": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/jerkin", "tailored/mantle"], "colours": {"tailored/tunic": "#5a6a3a", "tailored/jerkin": "#3a2a1c", "tailored/mantle": "#deaa38"}, "hair": "#2a1a10", "pose": "idle"},
     "sora_vell": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/tunic": "#e8e0c8", "tailored/mantle": "#c25235"}, "hair": "#5b4030", "pose": "idle"},
     "kess_way": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/jerkin", "tailored/mantle"], "colours": {"tailored/tunic": "#5a6a3a", "tailored/jerkin": "#3a2a1c", "tailored/mantle": "#268784"}, "hair": "#2a1a10", "pose": "idle"},
