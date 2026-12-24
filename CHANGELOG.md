@@ -2,13 +2,26 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.857 (2026-12-24)
+## 0.859 (2026-12-24)
 
 - Animals, monsters, guards, pets and companions stand on the ground on the rim of a bank. They hung up to a hand's breadth over it. Finding the ground for them costs a seventh of what it did.
-- Cliffs between two regions are of one rock. They showed white chalk patches between black basalt blocks.
-- Loose granite blocks and slabs have flat broken faces, chipped edges and ledges. They looked like smooth loaves.
+- A table mountain between two regions is of one rock from end to end. White chalk patches showed between its black basalt blocks.
+- Loose granite blocks and slabs have flat broken faces, chipped edges, ledges and slanted tops. They looked like smooth loaves.
 - Fen sedge grows out of mossy cushions instead of smooth green discs. Yarrow is a cushion of small white florets, and poppies are round with four petals.
 - The two guards of the Gnollcrag cistern no longer brush the rock on their round.
+- Strewing the dungeon floors while the game loads takes about a third of the time.
+
+## 0.858 (2026-12-24)
+
+Our own creatures move with weight now. One system does it for all of them, so a new creature gets it too.
+
+- **Attacks:** what walks on two legs strikes with motion-captured blows that fit the weapon in its hands. Beasts, spiders,
+  serpents, ghosts and slimes each share several attacks, such as bite, claw, pounce, sting or slam, and never use the same
+  one twice in a row.
+- **Hits:** a creature recoils away from the side a blow came from.
+- **Deaths:** a body falls by its own weight, away from the blow that killed it, and only once that blow has landed.
+- **Movement:** they lean into turns, brake, breathe and look about. Tails, ears and weapons swing after.
+- With Engine 0.522, which also brings more broken rock, rounder poppies and grass tussocks on moss.
 
 ## 0.857 (2026-12-24)
 

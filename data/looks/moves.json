@@ -1,0 +1,132 @@
+{
+  "note": "How creatures without filmed clips strike, by how they are built (Engine's BodyPlan; a biped's here are for those without arms). Every mob whose model names no clips of its own picks among the moves that suit its body; the same move fits every size. Turns are degrees about x (positive bows forward), y (positive to its left) and z (positive onto its right side); lengths are in the body's own measure (x left, y up, z ahead). A move with 'both' also comes with left and right exchanged. The blow lands at 'hit' (0 to 1).",
+  "moves": [
+    { "name": "talons", "plans": ["biped"], "both": true, "hit": 0.46, "keys": [
+      { "at": 0.18, "shift": [0, -0.12, -0.06], "turn": [10, 0, 0], "spine": [8, 0, 0], "neck": [-14, 0, 0], "wings": -30, "tail": [10, 0, 0] },
+      { "at": 0.36, "shift": [0, 0.26, 0.02], "turn": [-30, 0, 0], "spine": [-10, 0, 0], "neck": [26, 0, 0], "wings": 48, "hind_l": [0, 0.52, 0.34], "hind_r": [0, 0.40, 0.18], "tail": [-20, 0, 0] },
+      { "at": 0.46, "shift": [0, 0.20, 0.20], "turn": [-38, 0, 0], "spine": [-6, 0, 0], "neck": [32, 0, 0], "wings": 10, "hind_l": [0, 0.44, 0.66], "hind_r": [0, 0.30, 0.44], "tail": [-24, 0, 0] },
+      { "at": 0.62, "shift": [0, -0.10, 0.18], "turn": [8, 0, 0], "spine": [10, 0, 0], "neck": [-8, 0, 0], "wings": -24, "hind_l": [0, 0, 0.26], "hind_r": [0, 0, 0.10] },
+      { "at": 0.82, "shift": [0, 0, 0.05], "wings": 12, "hind_l": [0, 0.06, 0.10] }
+    ] },
+    { "name": "stoop", "plans": ["biped"], "hit": 0.44, "keys": [
+      { "at": 0.22, "shift": [0, 0.04, -0.14], "turn": [-14, 0, 0], "spine": [-14, 0, 0], "neck": [-16, 0, 0], "wings": 44, "tail": [-10, 0, 0], "hind_r": [0, 0, -0.12] },
+      { "at": 0.44, "shift": [0, -0.16, 0.30], "turn": [24, 0, 0], "spine": [22, 0, 0], "neck": [18, 0, 0], "wings": -36, "tail": [22, 0, 0], "hind_l": [0, 0, 0.34], "hind_r": [0, 0, -0.08] },
+      { "at": 0.56, "shift": [0, -0.12, 0.24], "turn": [18, 0, 0], "spine": [14, 0, 0], "neck": [24, 0, 0], "wings": -20, "hind_l": [0, 0, 0.34], "hind_r": [0, 0, -0.08] },
+      { "at": 0.80, "shift": [0, 0, 0.06], "wings": 14, "hind_l": [0, 0.07, 0.14] }
+    ] },
+
+    { "name": "bite", "plans": ["beast"], "hit": 0.42, "keys": [
+      { "at": 0.20, "shift": [0, -0.07, -0.16], "turn": [-3, 0, 0], "spine": [-6, 0, 0], "neck": [-20, 0, 0], "tail": [-12, 0, 0] },
+      { "at": 0.36, "shift": [0, 0.02, 0.24], "turn": [3, 0, 0], "spine": [2, 0, 0], "neck": [-6, 0, 0], "jaw": 32, "fore_r": [0, 0.10, 0.22], "tail": [10, 0, 0] },
+      { "at": 0.42, "shift": [0, -0.04, 0.32], "turn": [5, 0, 0], "spine": [6, 0, 0], "neck": [22, 0, 0], "jaw": 2, "fore_r": [0, 0, 0.30] },
+      { "at": 0.53, "shift": [0.02, -0.04, 0.26], "turn": [4, 3, 0], "spine": [4, 8, 4], "neck": [14, 26, 16], "fore_r": [0, 0, 0.30] },
+      { "at": 0.64, "shift": [-0.02, -0.03, 0.20], "turn": [2, -3, 0], "spine": [2, -8, -4], "neck": [10, -22, -14], "fore_r": [0, 0, 0.30] },
+      { "at": 0.80, "shift": [0, 0, 0.08], "neck": [0, 6, 0], "fore_r": [0, 0.08, 0.14] }
+    ] },
+    { "name": "claw", "both": true, "plans": ["beast"], "hit": 0.46, "keys": [
+      { "at": 0.24, "shift": [0.06, -0.03, -0.12], "turn": [-12, -12, 4], "spine": [-10, -14, 8], "neck": [6, 14, 0], "fore_r": [-0.16, 0.52, 0.02], "tail": [0, 16, 0], "wings": 14 },
+      { "at": 0.38, "shift": [0.02, 0, 0.12], "turn": [-6, 2, 0], "spine": [-4, 6, 0], "neck": [4, 0, 0], "jaw": 24, "fore_r": [-0.06, 0.48, 0.46], "tail": [0, -10, 0], "wings": 8 },
+      { "at": 0.46, "shift": [0, -0.05, 0.26], "turn": [4, 12, -4], "spine": [6, 18, -8], "neck": [8, -8, 0], "jaw": 12, "fore_r": [0.18, 0.16, 0.52], "tail": [0, -20, 0] },
+      { "at": 0.56, "shift": [0, -0.07, 0.26], "turn": [6, 14, -4], "spine": [8, 16, -6], "neck": [4, -14, 0], "fore_r": [0.24, 0, 0.36] },
+      { "at": 0.78, "shift": [0, -0.02, 0.10], "turn": [1, 4, 0], "spine": [0, 2, 0], "fore_r": [0.06, 0.08, 0.16] }
+    ] },
+    { "name": "pounce", "plans": ["beast"], "hit": 0.52, "keys": [
+      { "at": 0.16, "shift": [0, -0.16, -0.10], "turn": [3, 0, 0], "spine": [4, 0, 0], "neck": [-12, 0, 0], "tail": [-10, 0, 0] },
+      { "at": 0.38, "shift": [0, 0.10, 0.02], "turn": [-34, 0, 0], "spine": [-14, 0, 0], "neck": [30, 0, 0], "jaw": 30, "fore_l": [0.06, 0.78, 0.10], "fore_r": [-0.06, 0.84, 0.18], "tail": [20, 0, 0], "wings": 34 },
+      { "at": 0.52, "shift": [0, -0.08, 0.30], "turn": [4, 0, 0], "spine": [6, 0, 0], "neck": [14, 0, 0], "jaw": 8, "fore_l": [0, 0, 0.34], "fore_r": [0, 0, 0.38], "tail": [-14, 0, 0], "wings": -8 },
+      { "at": 0.62, "shift": [0, -0.16, 0.26], "turn": [6, 0, 0], "spine": [8, 0, 0], "neck": [4, 0, 0], "fore_l": [0, 0, 0.34], "fore_r": [0, 0, 0.38] },
+      { "at": 0.82, "shift": [0, 0, 0.08], "fore_l": [0, 0.08, 0.10], "fore_r": [0, 0, 0.20] }
+    ] },
+
+    { "name": "lunge", "plans": ["crawler"], "hit": 0.45, "keys": [
+      { "at": 0.22, "shift": [0, -0.14, -0.24], "turn": [-10, 0, 0], "arm_l": [-14, 24, 0], "arm_r": [-14, -24, 0], "tail": [-10, 0, 0] },
+      { "at": 0.38, "shift": [0, 0.08, 0.26], "turn": [-14, 0, 0], "neck": [-10, 0, 0], "jaw": 25, "arm_l": [-8, 18, 0], "arm_r": [-8, -18, 0], "fore_l": [0, 0.30, 0.18], "fore_r": [0, 0.30, 0.18] },
+      { "at": 0.46, "shift": [0, -0.10, 0.44], "turn": [14, 0, 0], "neck": [12, 0, 0], "arm_l": [8, -22, 0], "arm_r": [8, 22, 0], "fore_l": [0, 0, 0.30], "fore_r": [0, 0, 0.30] },
+      { "at": 0.60, "shift": [0, -0.06, 0.34], "turn": [8, 0, 0], "arm_l": [4, -14, 0], "arm_r": [4, 14, 0], "fore_l": [0, 0, 0.30], "fore_r": [0, 0, 0.30] },
+      { "at": 0.82, "shift": [0, 0, 0.08], "fore_l": [0, 0.10, 0.12], "fore_r": [0, 0, 0.18] }
+    ] },
+    { "name": "rear_and_stab", "plans": ["crawler"], "hit": 0.50, "keys": [
+      { "at": 0.32, "shift": [0, 0.16, -0.18], "turn": [-30, 0, 0], "fore_l": [0.10, 1.00, 0.10], "fore_r": [-0.10, 1.10, 0.16], "arm_l": [-20, 20, 0], "arm_r": [-20, -20, 0], "tail": [-14, 0, 0] },
+      { "at": 0.40, "shift": [0, 0.18, -0.12], "turn": [-32, 0, 0], "fore_l": [0.06, 1.10, 0.24], "fore_r": [-0.06, 1.16, 0.30], "arm_l": [-20, 20, 0], "arm_r": [-20, -20, 0] },
+      { "at": 0.50, "shift": [0, -0.08, 0.28], "turn": [8, 0, 0], "fore_l": [-0.14, 0.02, 0.46], "fore_r": [0.14, 0.02, 0.50], "arm_l": [6, -14, 0], "arm_r": [6, 14, 0], "tail": [10, 0, 0] },
+      { "at": 0.62, "shift": [0, -0.12, 0.24], "turn": [10, 0, 0], "fore_l": [-0.14, 0, 0.46], "fore_r": [0.14, 0, 0.50] },
+      { "at": 0.84, "shift": [0, 0, 0.06], "fore_l": [0, 0.12, 0.12], "fore_r": [0, 0, 0.22] }
+    ] },
+    { "name": "stab", "both": true, "plans": ["crawler"], "hit": 0.46, "keys": [
+      { "at": 0.26, "shift": [0.08, 0.04, -0.14], "turn": [-14, -16, 6], "fore_r": [-0.22, 0.86, 0.04], "arm_r": [-16, -40, 0], "arm_l": [0, -10, 0] },
+      { "at": 0.46, "shift": [-0.02, -0.04, 0.24], "turn": [6, 16, -4], "fore_r": [0.20, 0.04, 0.50], "arm_r": [4, 34, 0], "elbow_r": [0, 16, 0], "arm_l": [0, 12, 0] },
+      { "at": 0.58, "shift": [0, -0.06, 0.20], "turn": [6, 14, -4], "fore_r": [0.20, 0, 0.46], "arm_r": [2, 26, 0] },
+      { "at": 0.82, "fore_r": [0.04, 0.12, 0.14], "shift": [0, 0, 0.04] }
+    ] },
+    { "name": "sting", "sting": true, "plans": ["crawler", "beast"], "hit": 0.48, "keys": [
+      { "at": 0.26, "shift": [0, -0.08, -0.16], "turn": [-5, 0, 0], "tail": [-46, 0, 0], "neck": [8, 0, 0], "arm_l": [0, 22, 0], "arm_r": [0, -22, 0] },
+      { "at": 0.36, "shift": [0, -0.10, -0.12], "turn": [0, 0, 0], "tail": [-40, 0, 0], "neck": [14, 0, 0], "arm_l": [0, 22, 0], "arm_r": [0, -22, 0] },
+      { "at": 0.48, "shift": [0, -0.12, 0.24], "turn": [10, 0, 0], "tail": [88, 0, 0], "neck": [20, 0, 0], "arm_l": [0, 30, 0], "arm_r": [0, -30, 0] },
+      { "at": 0.58, "shift": [0, -0.12, 0.22], "turn": [10, 0, 0], "tail": [70, 0, 0], "neck": [18, 0, 0], "arm_l": [0, 26, 0], "arm_r": [0, -26, 0] },
+      { "at": 0.80, "shift": [0, -0.02, 0.05], "tail": [-10, 0, 0] }
+    ] },
+
+    { "name": "strike", "plans": ["serpent"], "hit": 0.45, "keys": [
+      { "at": 0.26, "spine": [-38, 0, 0], "neck": [24, 0, 0], "arm_l": [10, 0, 26], "arm_r": [10, 0, -26], "tail": [0, 14, 0] },
+      { "at": 0.45, "spine": [58, 0, 0], "neck": [-28, 0, 0], "jaw": 30, "arm_l": [-50, -10, 6], "arm_r": [-50, 10, -6], "tail": [0, -14, 0] },
+      { "at": 0.56, "spine": [50, 0, 0], "neck": [-20, 0, 0], "arm_l": [-34, -10, 4], "arm_r": [-34, 10, -4] },
+      { "at": 0.80, "spine": [-6, 0, 0], "neck": [4, 0, 0] }
+    ] },
+    { "name": "slash", "both": true, "plans": ["serpent", "floating"], "hit": 0.46, "keys": [
+      { "at": 0.26, "shift": [0, 0.03, -0.10], "turn": [-6, -10, 0], "spine": [-12, -30, 6], "neck": [6, 26, 0], "arm_r": [-120, -34, -20], "elbow_r": [-50, 0, 0], "arm_l": [16, 0, 14] },
+      { "at": 0.46, "shift": [0, -0.05, 0.22], "turn": [10, 10, 0], "spine": [22, 34, -6], "neck": [-8, -22, 0], "jaw": 20, "arm_r": [-44, 46, 10], "elbow_r": [-8, 0, 0], "arm_l": [30, 0, 22] },
+      { "at": 0.58, "shift": [0, -0.06, 0.20], "turn": [10, 12, 0], "spine": [24, 38, -6], "neck": [-6, -24, 0], "arm_r": [-8, 54, 16], "elbow_r": [-20, 0, 0], "arm_l": [24, 0, 18] },
+      { "at": 0.82, "shift": [0, 0, 0.06], "spine": [4, 6, 0], "arm_r": [-6, 8, 0] }
+    ] },
+    { "name": "rake", "plans": ["floating"], "hit": 0.48, "keys": [
+      { "at": 0.30, "shift": [0, 0.12, -0.14], "turn": [-12, 0, 0], "spine": [-18, 0, 0], "neck": [14, 0, 0], "arm_l": [-140, 26, 24], "arm_r": [-140, -26, -24], "elbow_l": [-40, 0, 0], "elbow_r": [-40, 0, 0] },
+      { "at": 0.48, "shift": [0, -0.06, 0.34], "turn": [18, 0, 0], "spine": [24, 0, 0], "neck": [-20, 0, 0], "jaw": 30, "arm_l": [-46, -14, -6], "arm_r": [-46, 14, 6], "elbow_l": [-6, 0, 0], "elbow_r": [-6, 0, 0] },
+      { "at": 0.60, "shift": [0, -0.08, 0.30], "turn": [18, 0, 0], "spine": [26, 0, 0], "neck": [-14, 0, 0], "arm_l": [-6, -20, -8], "arm_r": [-6, 20, 8] },
+      { "at": 0.84, "shift": [0, 0, 0.08], "turn": [2, 0, 0] }
+    ] },
+
+    { "name": "slam", "plans": ["blob"], "hit": 0.50, "keys": [
+      { "at": 0.22, "stretch": [0.18, -0.34, 0.18] },
+      { "at": 0.40, "shift": [0, 0.50, 0.26], "turn": [-12, 0, 0], "stretch": [-0.18, 0.40, -0.16] },
+      { "at": 0.50, "shift": [0, 0, 0.42], "turn": [6, 0, 0], "stretch": [0.26, -0.40, 0.32] },
+      { "at": 0.62, "shift": [0, 0, 0.36], "stretch": [-0.05, 0.12, -0.05] },
+      { "at": 0.76, "shift": [0, 0, 0.18], "stretch": [0.06, -0.10, 0.06] },
+      { "at": 0.88, "shift": [0, 0, 0.04], "stretch": [-0.02, 0.04, -0.02] }
+    ] },
+    { "name": "lash", "both": true, "plans": ["blob"], "hit": 0.46, "keys": [
+      { "at": 0.26, "shift": [0, 0, -0.16], "turn": [-10, -34, 10], "stretch": [-0.10, 0.22, -0.12] },
+      { "at": 0.46, "shift": [0, 0, 0.26], "turn": [22, 30, -8], "stretch": [0.04, -0.16, 0.40] },
+      { "at": 0.60, "shift": [0, 0, 0.18], "turn": [6, 14, 0], "stretch": [0.08, -0.06, 0.02] },
+      { "at": 0.80, "shift": [0, 0, 0.04], "stretch": [-0.03, 0.05, -0.03] }
+    ] }
+  ],
+  "filmed_note": "How creatures on two legs strike: parts (seconds) of the players' filmed clips, chosen by what the hands hold. The first line one of whose things is held counts, the one that names nothing is for bare hands. The blow lands at hit_s of the clip.",
+  "filmed": [
+    {"held": ["shield"], "blows": [
+      {"clip": "sns slash", "part": [0.15, 1.3], "hit_s": 0.64},
+      {"clip": "sns slash (3)", "part": [0.3, 1.45], "hit_s": 0.84},
+      {"clip": "1h melee attack downward", "part": [0.35, 1.5], "hit_s": 0.86},
+      {"clip": "sns attack (4)", "part": [0.05, 0.95], "hit_s": 0.42}
+    ]},
+    {"held": ["staff", "spear", "tree", "axe"], "blows": [
+      {"clip": "2h slash", "part": [0.15, 1.2], "hit_s": 0.65},
+      {"clip": "2h slash (3)", "part": [0.3, 1.6], "hit_s": 0.84},
+      {"clip": "2h slash (4)", "part": [0.25, 1.45], "hit_s": 0.72}
+    ]},
+    {"held": ["sword", "cleaver", "club", "thorn"], "blows": [
+      {"clip": "1h melee attack horizontal", "part": [0.45, 1.6], "hit_s": 1.0},
+      {"clip": "1h melee attack downward", "part": [0.35, 1.5], "hit_s": 0.86},
+      {"clip": "1h melee attack backhand", "part": [0.55, 1.75], "hit_s": 1.05}
+    ]},
+    {"held": ["keg"], "blows": [
+      {"clip": "1h melee attack horizontal", "part": [0.45, 1.6], "hit_s": 1.0},
+      {"clip": "1h melee attack backhand", "part": [0.55, 1.75], "hit_s": 1.05},
+      {"clip": "hook punch", "part": [0.55, 1.55], "hit_s": 0.97}
+    ]},
+    {"held": [], "blows": [
+      {"clip": "1h melee attack horizontal", "part": [0.45, 1.6], "hit_s": 1.0, "both": true},
+      {"clip": "1h melee attack downward", "part": [0.35, 1.5], "hit_s": 0.86, "both": true},
+      {"clip": "hook punch", "part": [0.55, 1.55], "hit_s": 0.97, "both": true}
+    ]}
+  ]
+}

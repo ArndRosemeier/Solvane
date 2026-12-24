@@ -8,6 +8,8 @@
 //! [`ClipBook`]) for players and `data/looks/creatures.json` for creatures.
 
 mod awakening;
+mod blows;
+mod filmed;
 pub mod moves;
 pub mod riding;
 
@@ -654,6 +656,29 @@ fn rig_locos(
     locos
 }
 
+/// A creature that dies in one clip, whatever struck it.
+pub(crate) fn one_death(clips: &crate::encounters::CreatureClips) -> Vec<(Vec3, String)> {
+    vec![(Vec3::NEG_Z, clips.death.clone())]
+}
+
+/// Works out how a creature falls when it is struck dead from ahead, from
+/// behind and from either side, and adds the clips.
+fn falls(model: &mut AnimatedModel, rig: &LifeRig, stand: &str) -> EngineResult<Vec<(Vec3, String)>> {
+    [
+        (Vec3::NEG_Z, "falls back"),
+        (Vec3::Z, "falls forward"),
+        (Vec3::X, "falls to its left"),
+        (Vec3::NEG_X, "falls to its right"),
+    ]
+    .into_iter()
+    .map(|(blow, name)| {
+        let clip = engine::anim_fall::fall(model, rig, name, stand, blow)?;
+        model.clips.push(clip);
+        Ok((blow, name.to_owned()))
+    })
+    .collect()
+}
+
 /// What `death_states` hands on to the rest of the setup.
 struct DeathStates {
     has_death: bool,
@@ -1289,6 +1314,21 @@ pub struct CreatureModel {
     pub life: Vec<(LifeAct, String)>,
     /// Its clip names (`creatures.json` model `clips`, else the file's).
     pub clips: crate::encounters::CreatureClips,
+    /// Weight, breath and follow-through over its clips, read from its body.
+    /// People have none: their clips are filmed.
+    pub lively: Option<Liveliness>,
+    /// The clips it strikes with, one of them each time.
+    pub blows: Vec<String>,
+    /// The clips it dies in, by where the last blow drives it.
+    pub deaths: Vec<(Vec3, String)>,
+}
+
+impl CreatureModel {
+    /// Seconds until it lies still, however it falls.
+    pub fn death_s(&self) -> f32 {
+        let clips = self.deaths.iter().filter_map(|(_, c)| self.model.find_clip(c));
+        clips.map(|c| c.duration).fold(0.0, f32::max)
+    }
 }
 
 /// Every creature model the camps need, by model id.
@@ -1404,7 +1444,22 @@ impl CreatureModels {
             .find_clip(&clips.attack)
             .map_or(0.4, |c| c.duration * ml.hit_at.unwrap_or(looks.hit_at));
         let height_m = ml.height_m.unwrap_or_else(|| model_height(&model)) * ml.scale;
+        let lively = Liveliness::of(&model);
+        let of_its_own = |e| bad(format!("creature model {id}: {e}"));
+        let (mut blows, mut deaths) = (vec![clips.attack.clone()], one_death(&clips));
+        if ml.shares_blows() {
+            blows = blows::BlowBook::of(licensed)?
+                .teach(&mut model, &lively.rig, &clips.idle, hit_s)
+                .map_err(of_its_own)?;
+            // A slime has nothing to fall: it goes flat in its own clip.
+            if lively.rig.plan() != BodyPlan::Blob {
+                deaths = falls(&mut model, &lively.rig, &clips.idle).map_err(of_its_own)?;
+            }
+        }
         Ok(CreatureModel {
+            lively: Some(lively),
+            blows,
+            deaths,
             model: Arc::new(model),
             walk_mps: ml.walk_mps,
             run_mps: ml.run_mps,
@@ -1427,8 +1482,8 @@ impl CreatureModels {
             .state(AnimState::looped("idle", c.idle.clone()))
             .state(AnimState::looped("walk", c.walk.clone()).match_speed("speed", m.walk_mps))
             .state(AnimState::looped("run", c.run.clone()).match_speed("speed", m.run_mps))
-            .state(AnimState::once("attack", c.attack.clone()).then("idle"))
-            .state(AnimState::once("death", c.death.clone()))
+            .state(AnimState::once("attack", m.blows[0].clone()).or(&m.blows[1..]).then("idle"))
+            .state(AnimState::struck("death", m.deaths.iter().cloned()).lifeless())
             .transition_any("death", When::flag("dead", true))
             .blend(0.2)
             .transition("death", "idle", When::flag("dead", false))
@@ -1488,6 +1543,7 @@ impl CreatureModels {
         if let Some(a) = awakening {
             g = a.install(g);
         }
+        g.life = m.lively.clone();
         moves::install(&self.looks.models[model], g)
     }
 
