@@ -24,6 +24,8 @@ mod foundry;
 pub(crate) use finish::carved as pale_stone;
 mod reef;
 mod hewn;
+mod drowned;
+mod graves;
 mod lairs;
 mod quarry;
 mod relics;
@@ -131,6 +133,22 @@ enum Form {
     RimPools,
     SevenRiders,
     Awnings,
+    // The same, under the fen (`drowned`).
+    PeatRoof,
+    HouseFronts,
+    LaneBridges,
+    SunkenChapel,
+    BogOaks,
+    TrollIsle,
+    // The same, in graves and digs (`graves`).
+    Loculi,
+    BurntFloor,
+    LampBearers,
+    StandingStones,
+    SapBasin,
+    Shoring,
+    ToppledColumns,
+    SeaGateMosaic,
 }
 
 #[derive(Default)]
@@ -301,6 +319,14 @@ pub(super) fn prepare(
         }
     }
     for s in &looks.landmarks {
+        if s.form >= Form::Loculi {
+            graves::build(w, s, batches, lamps, solids)?;
+            continue;
+        }
+        if s.form >= Form::PeatRoof {
+            drowned::build(w, s, batches, lamps, solids)?;
+            continue;
+        }
         if s.form >= Form::Burrow {
             lairs::build(w, s, batches, lamps, solids)?;
             continue;
@@ -441,7 +467,21 @@ impl Casting {
             | Form::SpringRim
             | Form::RimPools
             | Form::SevenRiders
-            | Form::Awnings => return Err(bad(format!("{form:?} needs a room to fit"))),
+            | Form::Awnings
+            | Form::PeatRoof
+            | Form::HouseFronts
+            | Form::LaneBridges
+            | Form::SunkenChapel
+            | Form::BogOaks
+            | Form::TrollIsle
+            | Form::Loculi
+            | Form::BurntFloor
+            | Form::LampBearers
+            | Form::StandingStones
+            | Form::SapBasin
+            | Form::Shoring
+            | Form::ToppledColumns
+            | Form::SeaGateMosaic => return Err(bad(format!("{form:?} needs a room to fit"))),
         }
         Ok(m)
     }

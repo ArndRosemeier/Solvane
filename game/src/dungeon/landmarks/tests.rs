@@ -321,6 +321,46 @@ fn caravan_pool_grotto_interior() {
 }
 
 #[test]
+#[ignore = "slow: walks every metre of the dressed lanes"]
+fn sunken_vanes_crossing_interior() {
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "sunken_vanes_crossing").unwrap();
+    connected(&w, 6, 1);
+    check_routes(&w, None);
+}
+
+#[test]
+#[ignore = "slow: walks every metre of the dressed sinkhole"]
+fn the_drowning_sink_interior() {
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "the_drowning_sink").unwrap();
+    connected(&w, 6, 1);
+    check_routes(&w, None);
+}
+
+#[test]
+#[ignore = "slow: walks every metre of the dressed crypt"]
+fn pyre_field_catacombs_interior() {
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "pyre_field_catacombs").unwrap();
+    connected(&w, 6, 1);
+    check_routes(&w, None);
+}
+
+#[test]
+#[ignore = "slow: walks every metre of the dressed barrow"]
+fn star_circle_barrow_interior() {
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "star_circle_barrow").unwrap();
+    connected(&w, 5, 1);
+    check_routes(&w, None);
+}
+
+#[test]
+#[ignore = "slow: walks every metre of the dressed dig"]
+fn mirelles_flooded_dig_interior() {
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "mirelles_flooded_dig").unwrap();
+    connected(&w, 5, 1);
+    check_routes(&w, None);
+}
+
+#[test]
 #[ignore = "slow: walks the dressed Underways and all six entrances"]
 fn underways_dressing_clears_the_ladder_wells_and_dry_routes() {
     let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "underways").unwrap();

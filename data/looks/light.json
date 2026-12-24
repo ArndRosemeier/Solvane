@@ -52,6 +52,9 @@
   },
   "water": {
     "caravan_pool_grotto": { "absorption": [0.24, 0.062, 0.022], "scatter": [0.003, 0.024, 0.052], "roughness": 0.06, "ripples": 0.5, "ripple_length_m": 2.6, "refraction": 1.0, "foam": 0.8, "caustics": 1.8, "reflections": 1.0 },
+    "sunken_vanes_crossing": {"absorption": [1.5, 0.9, 1.2], "scatter": [0.012, 0.03, 0.018], "roughness": 0.03, "ripples": 0.18, "ripple_length_m": 2.0, "refraction": 0.7, "foam": 0.1, "caustics": 0.1, "reflections": 1.0},
+    "the_drowning_sink": {"absorption": [0.55, 0.2, 0.12], "scatter": [0.006, 0.03, 0.045], "roughness": 0.03, "ripples": 0.2, "ripple_length_m": 2.4, "refraction": 0.9, "foam": 0.1, "caustics": 0.5, "reflections": 1.0},
+    "mirelles_flooded_dig": {"absorption": [0.2, 0.07, 0.045], "scatter": [0.004, 0.02, 0.032], "roughness": 0.03, "ripples": 0.25, "ripple_length_m": 2.2, "refraction": 1.0, "foam": 0.15, "caustics": 1.2, "reflections": 1.0},
     "sylvaris_the_alabaster_spires": { "absorption": [0.074, 0.039, 0.024], "scatter": [0.002, 0.016, 0.025], "roughness": 0.065, "ripples": 0.66, "ripple_length_m": 3.5, "refraction": 1.0, "foam": 1.15, "caustics": 1.55, "reflections": 1.0 },
     "vael_root_the_golden_canopy": { "absorption": [0.53, 0.18, 0.31], "scatter": [0.035, 0.093, 0.06], "roughness": 0.09, "ripples": 0.62, "ripple_length_m": 3.0, "refraction": 1.0, "foam": 1.1, "caustics": 1.0, "reflections": 1.0 },
     "solkara_the_ember_terraces": { "absorption": [0.064, 0.036, 0.024], "scatter": [0.002, 0.016, 0.025], "roughness": 0.07, "ripples": 0.83, "ripple_length_m": 6.0, "refraction": 1.0, "foam": 1.25, "caustics": 1.7, "reflections": 1.0 },

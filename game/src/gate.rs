@@ -1035,6 +1035,11 @@ mod tests {
                 "the_sheared_spire",
                 "redstingers_hollows",
                 "caravan_pool_grotto",
+                "sunken_vanes_crossing",
+                "the_drowning_sink",
+                "pyre_field_catacombs",
+                "star_circle_barrow",
+                "mirelles_flooded_dig",
             ]
             .map(String::from),
         );

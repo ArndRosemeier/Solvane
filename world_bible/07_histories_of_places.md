@@ -94,7 +94,7 @@ Fewer than half are lit today. The rest wait on the ridges and in the jungles fo
 
 > The Keepers say a spire hums a little before it carries you. My clerk swears each one hums a different note. He has written them down. If anyone can read music, the Athenaeum would be grateful.
 
-### The Star-Circles {#star_circles places=whispering_meadow_star_circle,blight_edged_star_circle}
+### The Star-Circles {#star_circles places=whispering_meadow_star_circle,blight_edged_star_circle,star_circle_barrow}
 *Age II, from about 2,600 BS · the druids' answer to the spires*
 
 When the mages of Mirelle began to raise the Way-Spires, the Root-Singers of Vael-Root and the druids of Sylvara objected. A spire, they said, takes the Loom where a city wants it to go. A grove lets it go where it goes. They planted their reply: rings of standing stones and silver-oaks at the old wild sanctuaries, tuned to one another by song over generations, so that a druid at one circle could step through to another.
@@ -102,6 +102,8 @@ When the mages of Mirelle began to raise the Way-Spires, the Root-Singers of Vae
 The Star-Circles were never as many as the spires, and they were never centralised. Each circle has its own keepers, its own songs and its own temper. That is why so many survived the Sundering. The Conclave's backlash ran down the spires' iron; it had nothing to run down in a ring of living oak. A few circles were scorched, but most only fell silent for a season and woke again when the ash thinned.
 
 Veridia has two. The circle of the Whispering Meadow above Brambleford is the gentlest in the world: halfling children dance in it at midsummer, which the druids allow, and leave bread in it at midwinter, which the druids eat. The Blight-Edged Star-Circle in the Ashen Marches is the opposite. Its keepers have been holding it against the blight for forty years, and the silver-oaks on its eastern side have turned the colour of old bone. When the druids there say they are tired, they mean it as a report.
+
+What the druids of that circle do not say, unless they are asked twice, is that it stands on something older. There is a barrow under the hill, a ring of great stones with a chamber in the middle, and nobody's songs say who raised it. The rot in the Marches' trees was seen there first, coming up between the stones, in 594 AS. The druids grew a warden round the place where it came up, a silver-oak that could walk, and gave him the name of the eldest of them. Ansgar Hollow-Heart held the wound shut with his own roots. He has held it for forty years. The sap runs gold on one side of him and black on the other, and the keepers who went down to sing to him have not come back up to say which side is winning.
 
 A circle still answers to druids alone. The rest of us must take the spires and pay.
 
@@ -560,7 +562,7 @@ The fen-folk say the oak has not put out a leaf since 566 AS. The Inquisitors sa
 
 > The Inquisitors' log is the most complete record of the fen since the Sundering. It is also the dullest document in the Athenaeum. I have read all of it. On page four hundred and twelve, an Inquisitor wrote in the margin, "today a heron". I treasure it.
 
-### Vane's Crossing {#vanes_crossing}
+### Vane's Crossing {#vanes_crossing places=sunken_vanes_crossing}
 *The barony's village, drowned in Year 0 AS · its people still keep house under the water*
 
 Vane's Crossing stood at the meeting of the barony's two great dykes, a village of forty houses, a mill, a chapel of Aurelia and a tavern called the Eel and Anchor. It was the busiest place in Duskhollow: the eel-markets were held there, the baron's courts sat there and the causeway north to the river began at its bridge.
@@ -568,6 +570,8 @@ Vane's Crossing stood at the meeting of the barony's two great dykes, a village 
 The surge of Year 0 put the whole village under water in an hour. Most of its people were asleep. In the morning the roofs stood out of a grey lake, and the bridge, the mill and the chapel were gone. The survivors from the outer farms rowed in to search and found nobody, and they did not stay long, because by the next night the drowned were walking in the streets under the water, carrying their lanterns from house to house.
 
 They still are. On still evenings, when the rain stops, you can see the lantern-light moving under the black water among the broken walls, and the pale shapes of the villagers going about their business: the miller at his wheel, the tavern-keeper at her door, the children in the lane. They seem to be waiting for the water to go down. Two of the baron's men-at-arms, bound to his keep, walk the old dyke above them, as if still keeping order in a village that no longer has any.
+
+In places the peat has grown right across, as it does over still water, and closed on the walls like a lid. Under it the lower street is still there, with air in it, and in 631 AS a peat-cutter's spade went through the roof of it from the dyke. There is a stair now, cut by people who meant to look for silver. They found the lamps lit in every window, the tables laid, and the chapel standing up to its gables in black water with its bell beside it. The reeve, Hollis, was calling the roll in his court. He has two hundred and six names on it, every one of them answers, and there is a line at the bottom that he has been trying to fill for six hundred years. Two of the silver-hunters came back up the stair. The third had been standing near the front.
 
 The eel-men will not fish the waters of the Crossing. They say it would be stealing from the neighbours. Scholars who have studied the village believe the drowned are not wholly Morvath's, as the keep's dead are: they did not die by the baron's bargain, only on the same night. Whether that means they could be freed, nobody has yet found out.
 
@@ -585,6 +589,17 @@ For six hundred years the causeway has been the fen's main road, and its main da
 The Dawnwarden Inquisitors have staked the causeway's edges with poles from Hanging-Tree Crossroads south as far as they dare. Beyond the last pole the fen-folk mark it their own way, with a knot of reed tied at every hundredth pace, and change the knots every spring so that no stranger can learn them.
 
 > A Concord milestone stands out of the bog at the sixth mile. Its inscription reads "Duskhollow, VI miles. Good roads, good order." The eel-men use it to tie up their boats.
+
+### The Drowning Sink {#drowning_sink places=the_drowning_sink}
+*A hole in the floor of Duskhollow Fen, beside the Drowned Causeway · it opened in Year 0 AS and has not finished*
+
+When the sea went back over the dykes it left a great weight of water behind, and the ground under the fen, which is mud over older mud, could not carry it. It gave way in many places. The largest is the one the fen-folk call the Drowning Sink, because of what it does to boats.
+
+Peat-cutters have worked its rim for generations, and they know what is in it. The mud lies in thin beds, blue and grey and black, and in the beds lie oaks: whole trees, black as iron and nearly as hard, from a forest that stood here before there was a Concord or a sea. Deeper than the oaks somebody once buried a man with a cord round his neck and a good last meal in him. He is still there, and he has kept very well. The cutters call him the Sleeper and touch their caps to him.
+
+At the bottom the water has hollowed out a dome, as wide as a market square, and jellies live in it that make their own light. No one has worked out what they eat. A fen-troll, Grendis Mudmother, came down through the mere some time after 600 AS and took the island in the middle for her own. She hauls down the boats that pass over and sets their ribs up round her in rows, the smallest first. The cutters say she sings to the jellies, and that it is not a bad voice.
+
+> A cutter gave me a piece of the black oak, the length of my hand. I have had it dated by three scholars, who disagree by two thousand years. It still smells of rain.
 
 ### The Ashen Marches {#ashen_marches}
 *Silver-birch country east of the fen · fertile until 566 AS · under quarantine since 570 AS*
@@ -612,12 +627,14 @@ Since 600 AS the Wardens and the Silver Beak have been finding out what that reg
 
 > The painter of our Saint Veyn canvas said the Matron was already standing in the picture when she turned it to the light. She never painted her. Then she went home, and has not painted since. I have not hung the picture where it catches the evening sun.
 
-### Ashbury and the Pyre-Fields {#ashbury places=pyre_fields}
+### Ashbury and the Pyre-Fields {#ashbury places=pyre_fields,pyre_field_catacombs}
 *The last living village of the Ashen Marches · dyers and weavers since the Concord · the pyres since 570 AS*
 
 Ashbury was called Birchbury until 572 AS. It was a dyers' village on the slow stream below the birch woods, famous for a blue so deep that the Valenport magistrates wore it by law. The dye-vats, the drying-greens and the weavers' sheds made it the richest village in the White Marches, and its market drew buyers from as far as the Riverlands.
 
 When the Blight came, the Cinder-Masks of Valenport chose Birchbury as their base, because it had the only road wide enough for their wagons. They burned the infected farms around it, field by field, and stacked the culled beasts on pyres in the meadows below the village. The smoke of the Pyre-Fields hung over Birchbury for three years. When it cleared, the village had a new name, given by the people who had lived through it, and nobody has called it Birchbury since.
+
+Birchbury's chapel stood in those meadows, and it burned with the rest. Under it is the crypt where the dyers had been putting their dead for four hundred years, on shelves, in good linen. The nave floor burned through and fell in on the oldest of them. The Cinder-Masks used what was left of the crypt as a wash-house for the plague dead, and then, when the washers began to fall ill, they shut the door. The sexton, a careful man named Grieve, was on the inside of it. It is not recorded whether anyone knew. He is still burying them, and has got as far as doing it twice; the roadblock keepers hear the shovel at night, and in 632 AS somebody opened the stair again to see. Ash still comes down through the broken floor there, as slow as snow.
 
 Ashbury lived on, and that is the remarkable thing. Its dyers turned their vats to tinctures and washes; its weavers made masks and oilskins for the plague doctors; its market became the place where every order of plague doctor buys, argues and spies on the others. Today the Hearth-Chirurgeons, the Cinder-Masks and the Silver Beak all keep stalls in Ashbury market within shouting distance of one another, and they shout. The village has a register of its own dead, kept by a dyer's son, Oren Vale, in rust-coloured ink, and it is the most honest document in the Marches.
 
@@ -717,12 +734,14 @@ Of all the places in this book, it is the one I most want to see and least want 
 
 > The Conclave's observatory had a public gallery where anyone could look at Orelis through the great lens for a copper. My grandmother's grandmother's grandmother did, according to the family stories, and said the Moon looked "very close". I have often thought about that.
 
-### Scholars' Cliff Camp {#scholars_cliff_camp}
+### Scholars' Cliff Camp {#scholars_cliff_camp places=mirelles_flooded_dig}
 *Expedition camp of the Arcane Scholars of Mirelle · on the Sundered Coast since 520 AS*
 
 The Arcane Scholars of Mirelle came to the Sundered Coast in 520 AS to study the Sheared Spire, and they never left. Their camp began as three tents on the clifftop and is now a small village of stone huts, a library, an observatory and a very good kitchen, perched on the edge of the cliff with the drowned shore below and the Veil-Tear hanging over the sea beyond.
 
 The Scholars are a learned order of the Spire of the Star-Weaver in Sylvaris, and the camp is their most dangerous posting. They study the spire, the vault and the tear, and they keep records of everything: every surge of the spire's hum, every flare of the tear, every light seen in the water over the wreck of the Silver Sovereign. Their records since 598 AS show the tear growing, slowly but steadily, by about a hand's breadth every Crown-Tide.
+
+They also dig. In 632 AS a cliff-fall west of the camp showed the end of a white column, lying on its side in the earth, and the Scholars followed it down. What lies under the cliff is a hall of the Concord that fell over whole in the Sundering, the sea-gate of some harbour that is not on any map. The work was done by hired constructs of star-ash and clay, who asked for nothing and never stopped, which the Scholars thought a great convenience until the day the trench broke through to the sea and they were told to stop. Their foreman, who has only a number, Foreman Two Hundred and Eleven, entered the order in the day book and went on digging. The diggers are at it still, among the drowned. On the wall at the bottom is a mosaic of the sea roads in blue glass and gold, and the Scholars saw it dry for one afternoon.
 
 The camp has another duty, which the Scholars rarely mention. They watch for the cults. The four surviving members of the Shattered Conclave have followers in the academies of Valenport, Sylvaris, Nyx-Vael and Solkara, and those followers try, now and then, to reach the vault. The Scholars stop them. They do not discuss how.
 

@@ -1,0 +1,41 @@
+{
+ "id": "pyre_field_catacombs",
+ "lining": "pyre_crypt",
+ "name": "Pyre-Field Catacombs",
+ "place": "pyre_fields",
+ "seed": 2630,
+ "note": "The crypt of Birchbury’s burned chapel. Whitewash gone brown with smoke, shelves of dyers in their shrouds, and a floor that fell in on the oldest of them.",
+ "site": {"yard": {"at": [3000, 50, 1560], "radius_m": 7, "wall_steep": 2.2}, "gorge": {"from": [3000, 53.6, 1522], "to": [3000, 50, 1560], "width_m": [14, 12], "wall_steep": 1.6}},
+ "entrances": [
+  {"tunnel": "smoke_stair", "pin": "pyre_field_catacombs_smoke_stair", "name": "Pyre-Field Catacombs"}
+ ],
+ "wings": [
+  {"name": "The Shelves", "levels": [26, 28], "pieces": ["smoke_stair", "lych_hall", "bier_way", "shelf_gallery", "lamp_way", "lamp_chapel", "water_way", "washing_room"]},
+  {"name": "The Burned Nave", "levels": [28, 30], "pieces": ["nave_way", "burned_nave", "sexton_way", "sextons_cell", "soot_way"]}
+ ],
+ "pools": [],
+ "fittings": [
+  {"kind": "mark", "id": "pyre_soot_bar", "at": [3058.6, 34.2, 1730], "name": "Sexton’s bar", "label": "Lift the bar off the soot gate", "lever": -90},
+  {"kind": "door", "id": "pyre_soot_gate", "at": [3018, 39, 1620], "name": "Soot gate", "key": "pyre_soot_bar", "yaw": 90},
+  {"kind": "cache", "id": "pyre_dyers_chest", "at": [2951, 37.5, 1660], "name": "Dyers’ Burial Chest", "yaw": 45},
+  {"kind": "cache", "id": "pyre_masks_locker", "at": [3049, 36.5, 1677.8], "name": "Cinder-Mask Locker", "yaw": -90},
+  {"kind": "cache", "id": "pyre_sexton_box", "at": [3051, 33, 1736.5], "name": "Sexton’s Box", "yaw": 180},
+  {"kind": "mark", "id": "pyre_tally", "at": [3037, 36.5, 1682.4], "name": "Washing-room tally · Two columns in one hand: Dead, and Not Yet. In the last week somebody stopped using the second.", "label": "Read the tally"}
+ ],
+ "build": {"room": {"plan": "cross", "roof": "lancet"}, "way": {"section": "barrel"}, "rock": {"kind": "dressed", "wear": 0.12}},
+ "pieces": [
+  {"id": "lych_hall", "kind": "chamber", "at": [3000, 39, 1620], "size": [11, 10, 11], "pillars": [], "form": {"plan": "cross", "roof": "lancet"}},
+  {"id": "shelf_gallery", "kind": "chamber", "at": [3000, 37, 1672], "size": [6.5, 8, 20], "pillars": [], "form": {"plan": "box", "roof": "barrel"}},
+  {"id": "lamp_chapel", "kind": "chamber", "at": [2957, 37.5, 1666], "size": [9, 9.6, 10.5], "pillars": [], "form": {"plan": "box", "roof": "lancet"}},
+  {"id": "washing_room", "kind": "chamber", "at": [3043, 36.5, 1680], "size": [9.5, 8.5, 9.5], "pillars": [], "form": {"plan": "cross", "roof": "lancet"}},
+  {"id": "burned_nave", "kind": "chamber", "at": [3000, 34, 1736], "size": [16, 15, 20], "pillars": [], "form": {"plan": "box", "roof": "lancet", "aisles": {"width_m": 4.5, "height_m": 6.5, "every_m": 8, "pier_m": 2}}},
+  {"id": "sextons_cell", "kind": "chamber", "at": [3051, 33, 1730], "size": [9, 8, 9], "pillars": [], "form": {"plan": "cross", "roof": "lancet"}},
+  {"id": "smoke_stair", "kind": "tunnel", "points": [[3000, 50, 1563], [3000, 50, 1569], [3000, 39, 1607], [3000, 39, 1620]], "width_m": 6.5, "height_m": 6.5, "daylight": true, "way": {"section": "barrel"}},
+  {"id": "bier_way", "kind": "tunnel", "points": [[3000, 39, 1620], [3000.0, 39, 1632.5], [3000.0, 37, 1650.5], [3000, 37, 1672]], "width_m": 5.5, "height_m": 5.5, "way": {"section": "barrel"}},
+  {"id": "lamp_way", "kind": "tunnel", "points": [[3000, 37, 1672], [2992.0, 37, 1670.9], [2967.5, 37.5, 1667.5], [2957, 37.5, 1666]], "width_m": 5, "height_m": 5.5, "way": {"section": "barrel"}},
+  {"id": "water_way", "kind": "tunnel", "points": [[3000, 37, 1672], [3008.0, 37, 1673.5], [3032.0, 36.5, 1678.0], [3043, 36.5, 1680]], "width_m": 5, "height_m": 5.5, "way": {"section": "barrel"}},
+  {"id": "nave_way", "kind": "tunnel", "points": [[3000, 37, 1672], [3000.0, 37, 1693.5], [3000.0, 34, 1714.5], [3000, 34, 1736]], "width_m": 6, "height_m": 6, "way": {"section": "barrel"}},
+  {"id": "sexton_way", "kind": "tunnel", "points": [[3000, 34, 1736], [3017.5, 34, 1733.9], [3040.5, 33, 1731.2], [3051, 33, 1730]], "width_m": 5.5, "height_m": 5.5, "way": {"section": "barrel"}},
+  {"id": "soot_way", "kind": "tunnel", "points": [[3051, 33, 1730], [3051, 33, 1718], [3063, 34.5, 1706], [3066, 36.5, 1690], [3060, 38.5, 1656], [3044, 39, 1634], [3026, 39, 1620], [3014, 39, 1620], [3000, 39, 1620]], "width_m": 5, "height_m": 5.5, "way": {"section": "barrel"}}
+ ]
+}

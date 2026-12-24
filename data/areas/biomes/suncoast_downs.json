@@ -317,6 +317,11 @@
         },
         "scorpion_burrow": {"walls": {"set": "burrow_sand", "tile_m": 5.0}, "floors": {"set": "mica_sand", "tile_m": 4.0}, "damp": 0.0},
         "spring_travertine": {"walls": {"set": "travertine_wall", "tile_m": 5.5}, "floors": {"set": "travertine_floor", "tile_m": 4.5}},
+        "sunken_village": {"walls": {"set": "peat_wall", "tile_m": 4.5}, "floors": {"set": "sunken_lane", "tile_m": 4.0}},
+        "flooded_dig": {"walls": {"set": "dig_strata", "tile_m": 5.0}, "floors": {"set": "dig_floor", "tile_m": 4.0}},
+        "sink_beds": {"walls": {"set": "sink_mudstone", "tile_m": 5.0}, "floors": {"set": "bog_oak_floor", "tile_m": 4.0}},
+        "pyre_crypt": {"walls": {"set": "scorched_plaster", "tile_m": 4.5}, "floors": {"set": "ash_tiles", "tile_m": 3.5}, "damp": 0.0},
+        "star_barrow": {"walls": {"set": "megalith_wall", "tile_m": 7.0}, "floors": {"set": "barrow_chalk", "tile_m": 4.0}, "damp": 0.4},
         "keepers_spire": {
           "walls": { "set": "spire_wall", "tile_m": 4.5 },
           "floors": { "set": "spire_floor", "tile_m": 4.0 }

@@ -500,6 +500,7 @@
       ]
     },
     "urgha_seventh_cup": {"style": "two_hand", "main": "greataxe", "variants": 1, "wear": [["briefs", "tailored/cuirass", "tailored/sleeves", "tailored/br_plate", "tailored/hose", "tailored/belt_plate", "tailored/mantle", "tailored/cuisse", "tailored/sabaton"]]},
+    "sexton_grieve": {"style": "two_hand", "main": "scythe", "variants": 1, "wear": [["briefs", "tailored/robe", "tailored/boots", "tailored/mantle", "tailored/belt"]]},
     "blood_fang_warlord": {
       "style": "two_hand",
       "main": "maul",
