@@ -189,8 +189,9 @@
       "seed": 401
     },
     {
-      "note": "Freshwater bank reeds (the patch's reed rule).",
+      "note": "Freshwater bank reeds (the patch's reed rule). Only here: the bank is the mud set, which is also the ruts and trodden mud of every town and camp.",
       "kind": "reed",
+      "only_here": true,
       "roles": [
         "bank"
       ],

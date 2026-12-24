@@ -1166,7 +1166,7 @@
           "id": "gnollcrag_gorge_watch",
           "name": "Gorge watch",
           "at": [505.0, -2978.0],
-          "y": 268.0,
+          "y": 265.1,
           "mobs": [
             { "creature": "redjaw_scout", "level": 8, "at": [0.0, 0.0], "yaw_deg": 230.0 },
             { "creature": "redjaw_pup", "level": 8, "at": [2.0, 1.5], "yaw_deg": 250.0 }
@@ -1324,10 +1324,10 @@
           "id": "gnollcrag_gorge_runners",
           "name": "Gorge runners",
           "at": [505.0, -2978.0],
-          "y": 268.0,
+          "y": 265.1,
           "patrol": {
             "route": [[0.0, 0.0], [16.0, -12.0], [33.0, -24.0], [45.0, -34.0]],
-            "floors": [268.0, 271.5, 274.0, 275.6],
+            "floors": [265.1, 267.4, 269.9, 272.9],
             "pause_s": [6.0, 16.0]
           },
           "mobs": [

@@ -1,8 +1,33 @@
-# The Korrath Line (a war front)
+# War fronts
 
-Two orc camps fight without end just north of the Shattered Pillar (`data/world/veridia/fronts.json`,
-`areas/src/fronts.rs`, `game/src/host_front.rs`, `game/src/camps/war_camp.rs`). To look at it, start a
-run 45 m to the side of the line:
+Two peoples fight without end, a war along a chain of stretches that each have their own levels, camps and
+ground (`data/world/veridia/fronts.json`, `areas/src/fronts.rs`, `game/src/host_front.rs`,
+`game/src/camps/war_camp.rs`):
+
+| War | Stretches (levels) |
+| --- | --- |
+| Downs: Valenport yeomanry against Cliff-Bandits | `hurdle_field` (2 to 4), `thorn_hedge` (5 to 7), `broken_wheel` (8 to 10) |
+| Korrath: Blood-Fang exiles against Iron Tusk | `cracked_wells` (5 to 7), `goat_fold` (8 to 10), `thorn_cut` (11 to 13), `korrath_line` (14 to 17), `long_grave` (18 to 20) |
+
+## One stretch by itself
+
+`game/examples/war_front.rs` draws the camps, the field and the works of a stretch on the real shape of the land,
+without soldiers and plants, in a minute. A view is `where:eye>target` in metres, `where` being a camp (`0`, `1`),
+the middle (`m`) or a work (`w3`), +z ahead of it and heights over the ground:
+
+```bash
+cargo build --release -p solvane_game --example war_front && cd game
+FRONT=hurdle_field FRONT_VIEWS="0:11,5,34>0,1,4;m:34,7,-20>0,0,8;w1:9,2.6,-14>0,1,0" FRONT_HOLD=8 \
+  ENGINE_VERIFY=/tmp/front ENGINE_VERIFY_FRAMES=25 ENGINE_VERIFY_SHOTS=7,15,23 ../target/release/examples/war_front
+```
+
+`cargo run --release -p solvane_game --example front_works` looks for level, open ground for the works of every
+stretch and prints them for `fronts.json`.
+
+## In the game
+
+The Korrath Line lies just north of the Shattered Pillar. To look at it with its soldiers, start a run 45 m to the
+side of the line:
 
 ```bash
 SOLVANE_DEMO=0 SOLVANE_AT=4276,-1602,-32 python <Engine>/tools/verify.py solvane_game \
@@ -30,6 +55,19 @@ red-earth steppe with yellow grass, low red sandstone mesas far off, warm late a
 What they teach: the smoke of both camps with the pillar between them is the landmark from afar. The camps
 must differ at a glance, one ordered, one scavenged. What makes the strip between them a battlefield is
 what lies on it: broken carts, stakes, shields and bones.
+
+The other stretches, painted the same way before their camps and fields were built (setting: "rolling green chalk
+downs with hedges and sheep far off, soft daylight" or the steppe as above):
+
+- `camp_yeomanry.webp`: straight rows of canvas wall tents, a cook spit, barrels and sacks, blue banners, a fence of
+  stakes and hurdles. `camp_bandits.webp`: a ring of stolen carts and logs, patched sacking tents, a gibbet cage, rags.
+- `pasture.webp`: a muddy lane through flowers, wicker hurdles knocked over, a cart, a trough, broken shields.
+- `thorns.webp`: felled thorn piled in long hedges to both sides, points outward, rags caught in it.
+- `wells.webp`: two stone wells, a trough, trampled mud, spears left standing.
+- `bones.webp`: antler totems, ribs and skulls, cairns, banners planted in the graves.
+
+What they teach: each field is known by one thing seen at once (hurdles, thorn, wells, totems), and what bars the
+way lies in long rows, not in single pieces.
 
 ## Paint-overs (`reference/`, meta/muse-image-2, 2026-12-24)
 

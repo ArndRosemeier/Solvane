@@ -2948,9 +2948,16 @@
       "body": "m",
       "town": "cinderwick",
       "post": "hall:2",
-      "hail": "Warriors, paladins and monks, plant your feet. Ships move.",
+      "hail": "Warriors, paladins and monks, plant your feet. Ships move. The mainland is short of [spears], if you want to learn it the quick way.",
       "serves": "trainer",
-      "hall": "arms"
+      "hall": "arms",
+      "topics": {
+        "spears": {
+          "say": "The Valenport yeomen are holding a sheep pasture on the Suncoast Downs, and losing it a hurdle at a time. Two pennies a day and all the shouting you can eat. Cross over at the way spire and ask for Posy Harrowgate, south of Millwright’s Crossing.",
+          "offer": "two_pennies_a_day",
+          "after": "Still got both arms? Then they are doing it wrong over there. Or you are doing it right."
+        }
+      }
     },
     {
       "id": "luma_wick",
@@ -3008,9 +3015,16 @@
       "body": "m",
       "town": "cinderwick",
       "post": "house",
-      "hail": "Necromancers and shadowknights pay the same as everyone else.",
+      "hail": "Necromancers and shadowknights pay the same as everyone else. I also know of some honest [robbery], if you are the outdoor sort.",
       "serves": "trainer",
-      "hall": "shadow"
+      "hall": "shadow",
+      "topics": {
+        "robbery": {
+          "say": "A cousin of mine sells carts to the Cliff-Bandits on the Suncoast Downs. The yeomen keep taking them back, so business is good for everybody. They want hands who do not ask whose cart it was. Nib Halfpenny is the one to see, south of Millwright’s Crossing.",
+          "offer": "a_cousin_in_carts",
+          "after": "Did Nib pay you? No? Then you have met Nib."
+        }
+      }
     },
     {
       "id": "erel_quay",
@@ -9913,6 +9927,64 @@
       "equipment": true
     },
     {
+      "id": "two_pennies_a_day",
+      "title": "Two Pennies a Day",
+      "level": 2,
+      "size": "small",
+      "giver": "grib_wrench",
+      "turn_in": "posy_harrowgate",
+      "requires": {
+        "level": 2,
+        "standing": {
+          "faction": "valenport_yeomanry",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Offer your services to Posy Harrowgate at the Hurdle Muster on the Suncoast Downs, south of Millwright’s Crossing.",
+      "offer": "Tell her Grib says you can stand up straight. That is most of it. The rest is not letting go of the spear.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "posy_harrowgate",
+          "text": "Offer your services to Posy Harrowgate at the Hurdle Muster on the Suncoast Downs, south of Millwright’s Crossing.",
+          "reply": "From Grib? He still owes me a helmet. Never mind, you brought your own head, that will do."
+        }
+      ],
+      "back": "Speak with Posy Harrowgate at the Hurdle Muster.",
+      "done": "Two pennies a day, as he said, and this one in advance. Stay near the hurdles until you have the feel of it.",
+      "emblem": "letter",
+      "faction": "valenport_yeomanry"
+    },
+    {
+      "id": "a_cousin_in_carts",
+      "title": "A Cousin in Carts",
+      "level": 2,
+      "size": "small",
+      "giver": "sen_soot",
+      "turn_in": "nib_halfpenny",
+      "requires": {
+        "level": 2,
+        "standing": {
+          "faction": "valenport_yeomanry",
+          "under": "amiably"
+        }
+      },
+      "summary": "Offer your services to Nib Halfpenny at the Cartwreck Camp on the Suncoast Downs, south of Millwright’s Crossing.",
+      "offer": "Say Sen sent you, and keep a hand on your purse while you say it.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "nib_halfpenny",
+          "text": "Offer your services to Nib Halfpenny at the Cartwreck Camp on the Suncoast Downs, south of Millwright’s Crossing.",
+          "reply": "Sen’s friend! Then you know carts. This one is a wall now, that one is a wall, and we sleep in the third."
+        }
+      ],
+      "back": "Speak with Nib Halfpenny at the Cartwreck Camp.",
+      "done": "Here, something to start you off. It fell off a wagon. I was standing next to it with a rope at the time.",
+      "emblem": "letter",
+      "faction": "cliff_bandits"
+    },
+    {
       "id": "six_off_the_pasture",
       "title": "Six Off the Pasture",
       "level": 3,
@@ -9926,7 +9998,7 @@
           "tier": "apprehensively"
         }
       },
-      "summary": "Daily battle. Fight beside the yeomanry on The Hurdle Field and bring down six yeomen.",
+      "summary": "Daily battle. Fight beside the yeomanry on the Hurdle Field and bring down six Cliff-Bandits.",
       "offer": "Six of them, any six. Walk behind my yeomen, and let them take the first knock. Hit one bandit and the rest will look at you for a while, so stay by our spears.",
       "steps": [
         {
@@ -9937,7 +10009,7 @@
           ],
           "place": "cartwreck_camp",
           "count": 6,
-          "text": "Kill six yeomen from the Cartwreck Camp, on The Hurdle Field or at their gate."
+          "text": "Kill six Cliff-Bandits from the Cartwreck Camp, on the Hurdle Field or at their gate."
         }
       ],
       "back": "Report to Posy Harrowgate at the Hurdle Muster.",
@@ -9958,7 +10030,7 @@
           "tier": "apprehensively"
         }
       },
-      "summary": "Defeat the Cliff-Bandit chief in the Cartwreck Camp, at the far end of The Hurdle Field.",
+      "summary": "Defeat the Cliff-Bandit chief in the Cartwreck Camp, at the far end of the Hurdle Field.",
       "offer": "He sits behind the biggest cart. When we push the fighting right up to his gate he comes out to complain. Bring a friend for that one, he is tougher than he smells.",
       "steps": [
         {
@@ -10020,7 +10092,7 @@
           "under": "amiably"
         }
       },
-      "summary": "Daily battle. Fight beside the Cliff-Bandits on The Hurdle Field and bring down six Cliff-Bandits.",
+      "summary": "Daily battle. Fight beside the Cliff-Bandits on the Hurdle Field and bring down six yeomen.",
       "offer": "Put six yeomen on the grass. Go out with my lads, stay at their elbows, and hit whoever they are already hitting. That is the whole art of it.",
       "steps": [
         {
@@ -10031,7 +10103,7 @@
           ],
           "place": "hurdle_muster",
           "count": 6,
-          "text": "Kill six Cliff-Bandits from the Hurdle Muster, on The Hurdle Field or at their gate."
+          "text": "Kill six yeomen from the Hurdle Muster, on the Hurdle Field or at their gate."
         }
       ],
       "back": "Report to Nib Halfpenny at the Cartwreck Camp.",
@@ -10052,7 +10124,7 @@
           "under": "amiably"
         }
       },
-      "summary": "Defeat the Yeomanry serjeant in the Hurdle Muster, at the far end of The Hurdle Field.",
+      "summary": "Defeat the Yeomanry serjeant in the Hurdle Muster, at the far end of the Hurdle Field.",
       "offer": "The big one with the good coat, at the back of their camp. Push the fighting to their gate and out it comes. Bring help. I would, and I am very brave.",
       "steps": [
         {
@@ -10114,7 +10186,7 @@
           "tier": "apprehensively"
         }
       },
-      "summary": "Daily battle. Fight beside the yeomanry on The Thorn Hedge and bring down eight yeomen.",
+      "summary": "Daily battle. Fight beside the yeomanry at the Thorn Hedge and bring down eight Cliff-Bandits.",
       "offer": "Eight of them. Bowmen count, and I would start with those. Keep our spears in front of you until you know who is looking your way.",
       "steps": [
         {
@@ -10125,7 +10197,7 @@
           ],
           "place": "toll_camp",
           "count": 8,
-          "text": "Kill eight yeomen from the Toll-Takers’ Camp, on The Thorn Hedge or at their gate."
+          "text": "Kill eight Cliff-Bandits from the Toll-Takers’ Camp, at the Thorn Hedge or at their gate."
         }
       ],
       "back": "Report to Aldous Thwaite at the Thornside Muster.",
@@ -10146,7 +10218,7 @@
           "tier": "apprehensively"
         }
       },
-      "summary": "Defeat the Cliff-Bandit chief in the Toll-Takers’ Camp, at the far end of The Thorn Hedge.",
+      "summary": "Defeat the Cliff-Bandit chief in the Toll-Takers’ Camp, at the far end of the Thorn Hedge.",
       "offer": "He keeps to his fire while his people hold the hedge. Drive them back to their own gate and he has to come out and lead. That is when I would want you there, and somebody with you.",
       "steps": [
         {
@@ -10208,7 +10280,7 @@
           "under": "amiably"
         }
       },
-      "summary": "Daily battle. Fight beside the Cliff-Bandits on The Thorn Hedge and bring down eight Cliff-Bandits.",
+      "summary": "Daily battle. Fight beside the Cliff-Bandits at the Thorn Hedge and bring down eight yeomen.",
       "offer": "Eight yeomen, and you are square with me. Go in behind my cutthroats and mind the longbows. The next eight, I pay you.",
       "steps": [
         {
@@ -10219,7 +10291,7 @@
           ],
           "place": "thornside_muster",
           "count": 8,
-          "text": "Kill eight Cliff-Bandits from the Thornside Muster, on The Thorn Hedge or at their gate."
+          "text": "Kill eight yeomen from the Thornside Muster, at the Thorn Hedge or at their gate."
         }
       ],
       "back": "Report to Mother Quill at the Toll-Takers’ Camp.",
@@ -10240,7 +10312,7 @@
           "under": "amiably"
         }
       },
-      "summary": "Defeat the Yeomanry serjeant in the Thornside Muster, at the far end of The Thorn Hedge.",
+      "summary": "Defeat the Yeomanry serjeant in the Thornside Muster, at the far end of the Thorn Hedge.",
       "offer": "Theirs is a stubborn one, and only comes out when we are at the gate. So be at the gate. Then be quick, and do not be alone.",
       "steps": [
         {
@@ -10303,7 +10375,7 @@
           "tier": "apprehensively"
         }
       },
-      "summary": "Daily battle. Fight beside the yeomanry on The Broken Wheel and bring down eight yeomen.",
+      "summary": "Daily battle. Fight beside the yeomanry at the Broken Wheel and bring down eight Cliff-Bandits.",
       "offer": "Eight. Go out with the file, hold where it holds. I lose people who run ahead and I lose people who run back, and I hardly ever lose the ones in between.",
       "steps": [
         {
@@ -10314,7 +10386,7 @@
           ],
           "place": "halter_camp",
           "count": 8,
-          "text": "Kill eight yeomen from the Halter Camp, on The Broken Wheel or at their gate."
+          "text": "Kill eight Cliff-Bandits from the Halter Camp, at the Broken Wheel or at their gate."
         }
       ],
       "back": "Report to Captain Idony Marsh at the Broken Wheel Muster.",
@@ -10335,7 +10407,7 @@
           "tier": "apprehensively"
         }
       },
-      "summary": "Defeat the Cliff-Bandit chief in the Halter Camp, at the far end of The Broken Wheel.",
+      "summary": "Defeat the Cliff-Bandit chief in the Halter Camp, at the far end of the Broken Wheel.",
       "offer": "Push them until they stand in their own gate. He comes out then, because he has to. Two or three of you, and nobody turns their back on him.",
       "steps": [
         {
@@ -10368,7 +10440,7 @@
           "under": "amiably"
         }
       },
-      "summary": "Daily battle. Fight beside the Cliff-Bandits on The Broken Wheel and bring down eight Cliff-Bandits.",
+      "summary": "Daily battle. Fight beside the Cliff-Bandits at the Broken Wheel and bring down eight yeomen.",
       "offer": "Eight. Do not be clever. The clever ones run round the side and meet the bowmen. Stand with my lot, hit what they hit, come back.",
       "steps": [
         {
@@ -10379,7 +10451,7 @@
           ],
           "place": "broken_wheel_muster",
           "count": 8,
-          "text": "Kill eight Cliff-Bandits from the Broken Wheel Muster, on The Broken Wheel or at their gate."
+          "text": "Kill eight yeomen from the Broken Wheel Muster, at the Broken Wheel or at their gate."
         }
       ],
       "back": "Report to Renn Twice-Hanged at the Halter Camp.",
@@ -10400,7 +10472,7 @@
           "under": "amiably"
         }
       },
-      "summary": "Defeat the Yeomanry serjeant in the Broken Wheel Muster, at the far end of The Broken Wheel.",
+      "summary": "Defeat the Yeomanry serjeant in the Broken Wheel Muster, at the far end of the Broken Wheel.",
       "offer": "Get us to their gate, then watch for the big shield. It takes three to bring that one down. Two if you are in a hurry, one if you are tired of living.",
       "steps": [
         {
@@ -10433,7 +10505,7 @@
           "under": "amiably"
         }
       },
-      "summary": "Daily battle. Fight beside the Blood-Fang on The Cracked Wells and bring down eight Blood-Fang exiles.",
+      "summary": "Daily battle. Fight beside the Blood-Fang at the Cracked Wells and bring down eight Iron Tusk soldiers.",
       "offer": "Eight of the clans, whichever stand in front of you. Start with the shaman if you can reach one, or you will be hitting the same orc all day.",
       "steps": [
         {
@@ -10445,7 +10517,7 @@
           ],
           "place": "iron_tusk_well_camp",
           "count": 8,
-          "text": "Kill eight Blood-Fang exiles from the Iron Tusk Well Camp, on The Cracked Wells or at their gate."
+          "text": "Kill eight Iron Tusk soldiers from the Iron Tusk Well Camp, at the Cracked Wells or at their gate."
         }
       ],
       "back": "Report to Mazga Dry-Cup at the Blood-Fang Well Camp.",
@@ -10466,7 +10538,7 @@
           "under": "amiably"
         }
       },
-      "summary": "Defeat the Iron Tusk warchief in the Iron Tusk Well Camp, at the far end of The Cracked Wells.",
+      "summary": "Defeat the Iron Tusk warchief in the Iron Tusk Well Camp, at the far end of the Cracked Wells.",
       "offer": "Drive them back to their stakes and the warchief comes out to shame them. Be there when it happens, with a friend or two.",
       "steps": [
         {
@@ -10528,7 +10600,7 @@
           "tier": "apprehensively"
         }
       },
-      "summary": "Daily battle. Fight beside the Iron Tusk on The Cracked Wells and bring down eight Iron Tusk soldiers.",
+      "summary": "Daily battle. Fight beside the Iron Tusk at the Cracked Wells and bring down eight Blood-Fang exiles.",
       "offer": "Eight exiles. Go out on the beat and come home on the beat. If you see a bonecaller, stop the chanting first.",
       "steps": [
         {
@@ -10540,7 +10612,7 @@
           ],
           "place": "blood_fang_well_camp",
           "count": 8,
-          "text": "Kill eight Iron Tusk soldiers from the Blood-Fang Well Camp, on The Cracked Wells or at their gate."
+          "text": "Kill eight Blood-Fang exiles from the Blood-Fang Well Camp, at the Cracked Wells or at their gate."
         }
       ],
       "back": "Report to Urrok Well-Warden at the Iron Tusk Well Camp.",
@@ -10561,7 +10633,7 @@
           "tier": "apprehensively"
         }
       },
-      "summary": "Defeat the Blood-Fang warlord in the Blood-Fang Well Camp, at the far end of The Cracked Wells.",
+      "summary": "Defeat the Blood-Fang warlord in the Blood-Fang Well Camp, at the far end of the Cracked Wells.",
       "offer": "He will not come out until his gate is behind him. So we must put it behind him. Then it is your turn, and bring somebody.",
       "steps": [
         {
@@ -10624,7 +10696,7 @@
           "under": "amiably"
         }
       },
-      "summary": "Daily battle. Fight beside the Blood-Fang on The Goat Fold and bring down eight Blood-Fang exiles.",
+      "summary": "Daily battle. Fight beside the Blood-Fang at the Goat Fold and bring down eight Iron Tusk soldiers.",
       "offer": "Eight of theirs. The fences are down on the left, so you can come at them there, if my raiders are in front. Do not hide behind a hurdle, they throw badly but often.",
       "steps": [
         {
@@ -10636,7 +10708,7 @@
           ],
           "place": "iron_tusk_fold_camp",
           "count": 8,
-          "text": "Kill eight Blood-Fang exiles from the Iron Tusk Fold Camp, on The Goat Fold or at their gate."
+          "text": "Kill eight Iron Tusk soldiers from the Iron Tusk Fold Camp, at the Goat Fold or at their gate."
         }
       ],
       "back": "Report to Dorzh Unnamed at the Blood-Fang Fold Camp.",
@@ -10657,7 +10729,7 @@
           "under": "amiably"
         }
       },
-      "summary": "Defeat the Iron Tusk warchief in the Iron Tusk Fold Camp, at the far end of The Goat Fold.",
+      "summary": "Defeat the Iron Tusk warchief in the Iron Tusk Fold Camp, at the far end of the Goat Fold.",
       "offer": "She stands by the big drum until we are close enough to kick it. Then she stops being patient. Bring two friends and a good reason.",
       "steps": [
         {
@@ -10719,7 +10791,7 @@
           "tier": "apprehensively"
         }
       },
-      "summary": "Daily battle. Fight beside the Iron Tusk on The Goat Fold and bring down eight Iron Tusk soldiers.",
+      "summary": "Daily battle. Fight beside the Iron Tusk at the Goat Fold and bring down eight Blood-Fang exiles.",
       "offer": "Eight of them. Keep between the hurdles where our shields are, and never chase one past the third fence. That is where the others wait.",
       "steps": [
         {
@@ -10731,7 +10803,7 @@
           ],
           "place": "blood_fang_fold_camp",
           "count": 8,
-          "text": "Kill eight Iron Tusk soldiers from the Blood-Fang Fold Camp, on The Goat Fold or at their gate."
+          "text": "Kill eight Blood-Fang exiles from the Blood-Fang Fold Camp, at the Goat Fold or at their gate."
         }
       ],
       "back": "Report to Brugha Goat-Reeve at the Iron Tusk Fold Camp.",
@@ -10752,7 +10824,7 @@
           "tier": "apprehensively"
         }
       },
-      "summary": "Defeat the Blood-Fang warlord in the Blood-Fang Fold Camp, at the far end of The Goat Fold.",
+      "summary": "Defeat the Blood-Fang warlord in the Blood-Fang Fold Camp, at the far end of the Goat Fold.",
       "offer": "He shows himself when his back is against his own wrecks. Push until it is. He swings wide and slow, so stand close, and do not stand there alone.",
       "steps": [
         {
@@ -10814,7 +10886,7 @@
           "under": "amiably"
         }
       },
-      "summary": "Daily battle. Fight beside the Blood-Fang on The Thorn Cut and bring down ten Blood-Fang exiles.",
+      "summary": "Daily battle. Fight beside the Blood-Fang at the Thorn Cut and bring down ten Iron Tusk soldiers.",
       "offer": "Ten of theirs, and keep to the middle. The thorns hold a cloak very well, and then you are somebody standing still in front of a bowman.",
       "steps": [
         {
@@ -10826,7 +10898,7 @@
           ],
           "place": "iron_tusk_thorn_camp",
           "count": 10,
-          "text": "Kill ten Blood-Fang exiles from the Iron Tusk Thorn Camp, on The Thorn Cut or at their gate."
+          "text": "Kill ten Iron Tusk soldiers from the Iron Tusk Thorn Camp, at the Thorn Cut or at their gate."
         }
       ],
       "back": "Report to Velka Rag-Eye at the Blood-Fang Thorn Camp.",
@@ -10847,7 +10919,7 @@
           "under": "amiably"
         }
       },
-      "summary": "Defeat the Iron Tusk warchief in the Iron Tusk Thorn Camp, at the far end of The Thorn Cut.",
+      "summary": "Defeat the Iron Tusk warchief in the Iron Tusk Thorn Camp, at the far end of the Thorn Cut.",
       "offer": "Bring the line to their stakes and the chair gets lonely. Three of you would be wise. I did it with two once, which is why I have the rag.",
       "steps": [
         {
@@ -10909,7 +10981,7 @@
           "tier": "apprehensively"
         }
       },
-      "summary": "Daily battle. Fight beside the Iron Tusk on The Thorn Cut and bring down ten Iron Tusk soldiers.",
+      "summary": "Daily battle. Fight beside the Iron Tusk at the Thorn Cut and bring down ten Blood-Fang exiles.",
       "offer": "Ten exiles. Keep our shields on your left hand and the thorns on your right. The ones who lie down in front of it are not resting, so step over them quickly.",
       "steps": [
         {
@@ -10921,7 +10993,7 @@
           ],
           "place": "blood_fang_thorn_camp",
           "count": 10,
-          "text": "Kill ten Iron Tusk soldiers from the Blood-Fang Thorn Camp, on The Thorn Cut or at their gate."
+          "text": "Kill ten Blood-Fang exiles from the Blood-Fang Thorn Camp, at the Thorn Cut or at their gate."
         }
       ],
       "back": "Report to Karg Thorn-Thumb at the Iron Tusk Thorn Camp.",
@@ -10942,7 +11014,7 @@
           "tier": "apprehensively"
         }
       },
-      "summary": "Defeat the Blood-Fang warlord in the Blood-Fang Thorn Camp, at the far end of The Thorn Cut.",
+      "summary": "Defeat the Blood-Fang warlord in the Blood-Fang Thorn Camp, at the far end of the Thorn Cut.",
       "offer": "He comes out when his people have nowhere to back up to. Make it so, then go for the branch. Three of you, if there are three of you.",
       "steps": [
         {
@@ -11004,7 +11076,7 @@
           "under": "amiably"
         }
       },
-      "summary": "Daily battle. Fight beside the Blood-Fang on The Long Grave and bring down ten Blood-Fang exiles.",
+      "summary": "Daily battle. Fight beside the Blood-Fang on the Long Grave and bring down ten Iron Tusk soldiers.",
       "offer": "Ten of the clans. These are old soldiers, and they do not make the mistakes you are used to. Wait for my raiders, and let them tire each other out.",
       "steps": [
         {
@@ -11016,7 +11088,7 @@
           ],
           "place": "iron_tusk_grave_camp",
           "count": 10,
-          "text": "Kill ten Blood-Fang exiles from the Iron Tusk Grave Camp, on The Long Grave or at their gate."
+          "text": "Kill ten Iron Tusk soldiers from the Iron Tusk Grave Camp, on the Long Grave or at their gate."
         }
       ],
       "back": "Report to Shura Third-Burial at the Blood-Fang Grave Camp.",
@@ -11037,7 +11109,7 @@
           "under": "amiably"
         }
       },
-      "summary": "Defeat the Iron Tusk warchief in the Iron Tusk Grave Camp, at the far end of The Long Grave.",
+      "summary": "Defeat the Iron Tusk warchief in the Iron Tusk Grave Camp, at the far end of the Long Grave.",
       "offer": "At their gate, when we have pushed them that far. That one is patient and hits once. Come with three, and do not be the one that is hit.",
       "steps": [
         {
@@ -11070,7 +11142,7 @@
           "tier": "apprehensively"
         }
       },
-      "summary": "Daily battle. Fight beside the Iron Tusk on The Long Grave and bring down ten Iron Tusk soldiers.",
+      "summary": "Daily battle. Fight beside the Iron Tusk on the Long Grave and bring down ten Blood-Fang exiles.",
       "offer": "Ten exiles. The bones roll, so watch your feet as much as their hands. Stay by the shields. I have written enough names.",
       "steps": [
         {
@@ -11082,7 +11154,7 @@
           ],
           "place": "blood_fang_grave_camp",
           "count": 10,
-          "text": "Kill ten Iron Tusk soldiers from the Blood-Fang Grave Camp, on The Long Grave or at their gate."
+          "text": "Kill ten Blood-Fang exiles from the Blood-Fang Grave Camp, on the Long Grave or at their gate."
         }
       ],
       "back": "Report to Old Morgash at the Iron Tusk Grave Camp.",
@@ -11103,7 +11175,7 @@
           "tier": "apprehensively"
         }
       },
-      "summary": "Defeat the Blood-Fang warlord in the Blood-Fang Grave Camp, at the far end of The Long Grave.",
+      "summary": "Defeat the Blood-Fang warlord in the Blood-Fang Grave Camp, at the far end of the Long Grave.",
       "offer": "He stands on the cairn behind his gate and tells them it is a throne. Push them to it, then take him off it. Three of you at least.",
       "steps": [
         {

@@ -555,13 +555,11 @@ mod tests {
     /// The Korrath line's own numbers on flat ground: the Blood-Fang at the
     /// origin, the Iron Tusk 204 m along +x.
     fn front() -> Front {
-        Front {
-            at: [[0.0, 0.0], [204.0, 0.0]],
-            first: 0,
-            beside: vec![],
-            works: vec![],
-            ..veridia().into_iter().find(|f| f.id == "korrath_line").unwrap()
-        }
+        alone(veridia().into_iter().find(|f| f.id == "korrath_line").unwrap())
+    }
+
+    fn alone(f: Front) -> Front {
+        Front { at: [[0.0, 0.0], [204.0, 0.0]], first: 0, beside: vec![], works: vec![], ..f }
     }
 
     fn veridia() -> Vec<Front> {
@@ -608,7 +606,7 @@ mod tests {
     }
 
     fn of_side(h: &Host, side: usize) -> Vec<&Mob> {
-        let id = format!("front_korrath_line_{side}");
+        let id = format!("front_{}_{side}", h.fronts[0].id);
         let c = h.camp_ids[&id];
         h.mobs.values().filter(|m| m.camp == c).collect()
     }
@@ -778,7 +776,15 @@ mod tests {
     #[test]
     #[ignore = "slow: ten minutes of a war front"]
     fn the_war_never_ends_and_stays_between_the_camps() {
-        let (mut h, me) = at_war();
+        for f in veridia() {
+            ten_minutes_of(alone(f));
+        }
+    }
+
+    fn ten_minutes_of(f: Front) {
+        let id = f.id.clone();
+        // Neither side of any war hunts a giantkin on sight.
+        let (mut h, me) = at_war_on(f, "warrior", "giantkin");
         let (mut fell, mut back, mut quiet, mut longest) = (0, 0, 0, 0);
         for t in 0..(600 * TICK_HZ as usize) {
             step(&mut h, me, [102.0, 0.0, 60.0]);
@@ -796,13 +802,13 @@ mod tests {
                 assert!(m.feet[2].abs() < 40.0, "{} strays to {:?} at {t}", m.creature, m.feet);
             }
         }
-        println!("{fell} fell, {back} came, longest lull {} s", longest as f32 / TICK_HZ);
-        assert!(fell > 30 && back > fell, "{fell} fell, {back} came");
-        assert!((longest as f32) < 90.0 * TICK_HZ, "a lull of {} s", longest as f32 / TICK_HZ);
+        println!("{id}: {fell} fell, {back} came, longest lull {} s", longest as f32 / TICK_HZ);
+        assert!(fell > 30 && back > fell, "{id}: {fell} fell, {back} came");
+        assert!((longest as f32) < 90.0 * TICK_HZ, "{id}: a lull of {} s", longest as f32 / TICK_HZ);
         for side in [0, 1] {
             let champion = of_side(&h, side).into_iter().max_by_key(|m| m.variant).unwrap();
-            assert!(champion.dead_since.is_none(), "side {side} lost its champion alone");
+            assert!(champion.dead_since.is_none(), "{id}: side {side} lost its champion alone");
         }
-        assert!(!h.fight.unit(h.players[&me].unit).engaged(), "the onlooker is left alone");
+        assert!(!h.fight.unit(h.players[&me].unit).engaged(), "{id}: the onlooker is left alone");
     }
 }

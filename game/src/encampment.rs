@@ -361,7 +361,8 @@ pub fn watch_camp(at: [f32; 2], yaw: f32, seed: u32, h_at: &dyn Fn(f32, f32) -> 
     camp.spot(CampSpotKind::Guard, -ROAD_M - 1.0, -16.0, 180.0);
 
     let reach = STAKE_R - WATCH_X + 2.0;
-    // A camp in the fen: its trodden ground is churned to mud.
+    // A camp in the fen: its trodden ground is churned to mud, with reeds beyond it.
+    camp.in_bog();
     camp.muddy(WATCH_MUD);
     camp.done(reach as f64, reach as f64)
 }
