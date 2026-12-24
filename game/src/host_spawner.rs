@@ -55,6 +55,8 @@ pub(super) struct CampSpec {
     pub has_site_life: bool,
     pub has_perches: bool,
     pub named_pairs: Vec<LazyNamedPair>,
+    /// The ground along each soldier's lane at a front (host_front.rs).
+    pub marches: Vec<Vec<f32>>,
     pub indexed_cells: Vec<(i32, i32)>,
 }
 
@@ -241,6 +243,10 @@ impl Host {
         }
         let named_pairs = Self::build_lazy_named_pairs(rules, &camp)?;
         Self::ground_roam(rules, &mut camp, &floor);
+        let marches = match &camp.front {
+            Some(post) => super::front::marches(&post.lanes, &floor)?,
+            None => Vec::new(),
+        };
 
         let has_site_life = spots.is_some();
         let has_perches = !has_site_life && !camp.perches.is_empty();
@@ -281,6 +287,7 @@ impl Host {
                 has_site_life,
                 has_perches,
                 named_pairs,
+                marches,
                 indexed_cells: Vec::new(),
             },
         })
@@ -497,7 +504,9 @@ impl Host {
             return 360.0;
         };
         let underground = camp.y.is_some();
-        if boss {
+        if let Some(p) = camp.front.as_ref().filter(|p| slot < p.lanes.len()) {
+            super::CORPSE_S + p.wave_s
+        } else if boss {
             r.boss
         } else if underground {
             r.dungeon.get(&rank).copied().unwrap_or(1080.0)

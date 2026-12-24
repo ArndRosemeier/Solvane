@@ -421,8 +421,11 @@ impl Planner {
     ) -> Result<(), String> {
         let (guide, land, worker) = (self.guide.clone(), self.land.clone(), self.worker.clone());
         let rules = host.rules;
+        // The ground between a front's camps is taken as well.
+        let fronts = host.fronts.iter().flat_map(|f| [0.25, 0.5, 0.75].map(|share| f.point(share, 0.0)));
         let camps: Vec<[f32; 2]> = (host.camps.iter().filter(|c| c.y.is_none() && !c.mobs.is_empty()))
             .map(|c| c.at)
+            .chain(fronts)
             .collect();
         let players = players.to_vec();
         let lasts = rules.events.kinds[&kind].lasts_s;

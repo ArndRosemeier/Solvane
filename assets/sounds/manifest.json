@@ -606,6 +606,46 @@
    "take": "ambience/torch.t2",
    "mode": "loop"
   },
+  "ambience/war_drum_1.ogg": {
+   "seconds": 6.0,
+   "peak_db": -11.9,
+   "rms_db": -28.8,
+   "prompt": "The sound of a huge hide war drum beaten slowly and heavily with two mallets outdoors, four deep booming strokes in a grim marching rhythm, no voices, no melody, no music",
+   "take": "ambience/war_drum.t1",
+   "mode": "one"
+  },
+  "ambience/war_drum_2.ogg": {
+   "seconds": 3.87,
+   "peak_db": -12.1,
+   "rms_db": -28.5,
+   "prompt": "The sound of a huge hide war drum beaten slowly and heavily with two mallets outdoors, four deep booming strokes in a grim marching rhythm, no voices, no melody, no music",
+   "take": "ambience/war_drum.t2",
+   "mode": "one"
+  },
+  "ambience/war_drum_3.ogg": {
+   "seconds": 6.0,
+   "peak_db": -16.6,
+   "rms_db": -27.6,
+   "prompt": "The sound of a huge hide war drum beaten slowly and heavily with two mallets outdoors, four deep booming strokes in a grim marching rhythm, no voices, no melody, no music",
+   "take": "ambience/war_drum.t3",
+   "mode": "one"
+  },
+  "ambience/war_drum_4.ogg": {
+   "seconds": 4.434,
+   "peak_db": -12.6,
+   "rms_db": -27.7,
+   "prompt": "The sound of a huge hide war drum beaten slowly and heavily with two mallets outdoors, four deep booming strokes in a grim marching rhythm, no voices, no melody, no music",
+   "take": "ambience/war_drum.t4",
+   "mode": "one"
+  },
+  "ambience/war_drum_5.ogg": {
+   "seconds": 6.0,
+   "peak_db": -12.9,
+   "rms_db": -28.5,
+   "prompt": "The sound of a huge hide war drum beaten slowly and heavily with two mallets outdoors, four deep booming strokes in a grim marching rhythm, no voices, no melody, no music",
+   "take": "ambience/war_drum.t5",
+   "mode": "one"
+  },
   "ambience/war_gong_1.ogg": {
    "seconds": 7.0,
    "peak_db": -13.8,
@@ -620,6 +660,30 @@
    "rms_db": -28.1,
    "prompt": "The sound of a huge bronze war gong struck once with a heavy padded beater, a deep swelling shimmering roar that slowly dies away, no voices, no melody, no music",
    "take": "ambience/war_gong.t2",
+   "mode": "one"
+  },
+  "ambience/war_horn_1.ogg": {
+   "seconds": 5.0,
+   "peak_db": -10.5,
+   "rms_db": -23.1,
+   "prompt": "The sound of a great bone war horn blown once, a long low rough blast rolling over open land, no voices, no melody, no music",
+   "take": "ambience/war_horn.t1",
+   "mode": "one"
+  },
+  "ambience/war_horn_2.ogg": {
+   "seconds": 5.0,
+   "peak_db": -11.8,
+   "rms_db": -23.0,
+   "prompt": "The sound of a great bone war horn blown once, a long low rough blast rolling over open land, no voices, no melody, no music",
+   "take": "ambience/war_horn.t2",
+   "mode": "one"
+  },
+  "ambience/war_horn_3.ogg": {
+   "seconds": 5.0,
+   "peak_db": -10.7,
+   "rms_db": -24.9,
+   "prompt": "The sound of a great bone war horn blown once, a long low rough blast rolling over open land, no voices, no melody, no music",
+   "take": "ambience/war_horn.t3",
    "mode": "one"
   },
   "ambience/well_1.ogg": {

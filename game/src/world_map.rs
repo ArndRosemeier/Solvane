@@ -586,6 +586,8 @@ pub struct MapView<'a> {
     pub event: Option<crate::events::EventMark<'a>>,
     /// Named townsfolk standing near: where, who and what they do.
     pub people: &'a [MapPerson<'a>],
+    /// The war fronts, as they stand.
+    pub fronts: &'a [crate::front_ui::FrontMark<'a>],
     /// The GM switch is on: the map shows the GM layers (`gm_ui.rs`).
     pub gm: bool,
     /// With it, every living mob (filled only while the map is open).
@@ -1524,6 +1526,9 @@ impl MapUi {
         for p in v.foes.iter().filter_map(|f| to(*f)) {
             ui.map_pin(p, MapPin::Foe, 0.9);
         }
+        if floor.is_none() {
+            crate::front_ui::on_minimap(&ui, v.fronts, &to, sym * 1.2, hover, &mut tip);
+        }
         for p in v.party.iter().filter_map(|f| to(*f)) {
             ui.map_pin(p, MapPin::Friend, 1.0);
         }
@@ -1548,27 +1553,7 @@ impl MapUi {
         if zout.clicked && *zoom + 1 < MINI_RADII_M.len() {
             *zoom += 1;
         }
-        // The plaque: where you are and the hour.
-        let name = v.site.unwrap_or(v.region);
-        let (h, mi) = (v.hour.floor() as u32 % 24, ((v.hour.fract()) * 60.0) as u32);
-        let clock = format!("Day {} · {} · {h:02}:{mi:02}", v.day, part_of_day(v.hour));
-        let content = ui
-            .text_width(name, "name")
-            .max(ui.text_width(&clock, "small"));
-        let plaque = location_plaque(c + vec2(0., r + 40.), w, content);
-        ui.glass_panel(plaque, [6.0; 4]);
-        ui.label(
-            plaque.center() + vec2(0., -8.),
-            Align2::CENTER_CENTER,
-            name,
-            "name",
-        );
-        ui.label(
-            plaque.center() + vec2(0., 11.),
-            Align2::CENTER_CENTER,
-            &clock,
-            "small",
-        );
+        let plaque = where_and_when(&ui, v, c + vec2(0., r + 40.), w);
         if floor.is_none() && self.peril_enabled {
             if let (Some(ramp), Some((_, value))) =
                 (&self.ramp, self.survey.read(v.me, self.viewer))
@@ -1592,6 +1577,9 @@ impl MapUi {
             }
         }
         destination::dial(&ui, v, c, rm, plaque, &mut tip);
+        if floor.is_none() {
+            crate::front_ui::gauge(&ui, v.fronts, v.me, plaque.center_bottom() + vec2(0.0, 6.0));
+        }
         if let Some((p, name)) = tip {
             let lines: [(&str, &str); 0] = [];
             ui.tooltip(
@@ -2052,6 +2040,12 @@ impl MapUi {
                 *use_tip = Some((p, person_tip(m)));
             }
         }
+        for f in v.fronts {
+            let p = to_ui(f.at);
+            if vp.shrink(14.).contains(p) && f.draw(ui, p, (22.0 + zoom * 2.0).min(38.0), hover) {
+                *use_tip = Some((p, f.tip()));
+            }
+        }
         // The party and you.
         for f in v.party {
             let p = to_ui(*f);
@@ -2414,6 +2408,7 @@ pub fn icon(p: &MapPlace) -> &'static str {
             _,
             "hanging_tree_crossroads" | "scholars_cliff_camp" | "nomad_caravan_oasis",
         ) => "img/map/camp.webp",
+        (_, _, "blood_fang_war_camp" | "iron_tusk_war_camp") => "img/map/camp.webp",
         ("settlement", _, "vanes_crossing") => "img/map/ruin.webp",
         ("settlement", _, _) => "img/map/village.webp",
         ("dungeon", _, _) => "img/map/dungeon.webp",
@@ -2582,6 +2577,19 @@ mod tests {
             }
         }
     }
+}
+
+/// The plaque under the minimap: where you are and the hour.
+fn where_and_when(ui: &SkinUi<'_>, v: &MapView, anchor: Pos2, screen_width: f32) -> Rect {
+    let name = v.site.unwrap_or(v.region);
+    let (h, mi) = (v.hour.floor() as u32 % 24, (v.hour.fract() * 60.0) as u32);
+    let clock = format!("Day {} · {} · {h:02}:{mi:02}", v.day, part_of_day(v.hour));
+    let content = ui.text_width(name, "name").max(ui.text_width(&clock, "small"));
+    let plaque = location_plaque(anchor, screen_width, content);
+    ui.glass_panel(plaque, [6.0; 4]);
+    ui.label(plaque.center() + vec2(0., -8.), Align2::CENTER_CENTER, name, "name");
+    ui.label(plaque.center() + vec2(0., 11.), Align2::CENTER_CENTER, &clock, "small");
+    plaque
 }
 
 /// Keep short names centred below the compass. Long names expand to the left

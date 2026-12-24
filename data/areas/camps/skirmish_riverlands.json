@@ -1,0 +1,29 @@
+{
+  "note": "Oakhaven militia sent down the river road after the Red-Briar, and the Red-Briar not minding.",
+  "id": "skirmish_riverlands",
+  "name": "Skirmish by the river",
+  "mobs": [
+    {
+      "creature": "oakhaven_militiaman",
+      "count": [
+        3,
+        4
+      ]
+    },
+    {
+      "creature": "red_briar_highwayman",
+      "count": [
+        2,
+        3
+      ]
+    },
+    {
+      "creature": "red_briar_bowman",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ],
+  "spread_m": 9.0
+}

@@ -14,6 +14,12 @@ pub struct Greeting {
     /// A quest this character can hand in now, before collecting payment.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ready: Option<String>,
+    /// How this character stands with a faction.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub standing: Option<StandingGate>,
+    /// This line is all they say: the usual hail does not follow.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub alone: bool,
     pub say: String,
 }
 
@@ -26,9 +32,12 @@ impl Greeting {
     ) -> Result<(), LoadError> {
         let err = |why: String| LoadError(format!("{person}: greeting {why}"));
         if self.say.trim().is_empty()
-            || (self.race.is_none() && self.after.is_none() && self.ready.is_none())
+            || (self.race.is_none() && self.after.is_none() && self.ready.is_none() && self.standing.is_none())
         {
-            return Err(err("needs a line and a race, ready quest or completed quest".into()));
+            return Err(err("needs a line and a race, standing, ready quest or completed quest".into()));
+        }
+        if let Some(gate) = &self.standing {
+            rules.check_gate(gate).map_err(|e| err(e.0))?;
         }
         if let Some(id) = &self.race {
             if !rules.races.contains_key(id) {
@@ -51,9 +60,10 @@ impl Person {
         book: &QuestBook,
         log: &QuestLog,
         who: &Speaker,
-        race: &str,
-    ) -> Option<&str> {
-        self.greetings.iter().find_map(|line| {
+        access: Access<'_>,
+    ) -> Option<&Greeting> {
+        let race = access.race;
+        self.greetings.iter().find(|line| {
             let named = line.race.as_deref().is_none_or(|id| {
                 // A host supplies the exact id. Plain hail() has only the displayed people.
                 if race.is_empty() {
@@ -66,7 +76,11 @@ impl Person {
             let ready = line.ready.as_ref().is_none_or(|id| {
                 log.active.get(id).zip(book.quest(id)).is_some_and(|(a, q)| a.ready(q))
             });
-            (named && paid && ready).then_some(line.say.as_str())
+            let stands = line.standing.as_ref().is_none_or(|gate| {
+                let score = access.standing.and_then(|s| s.get(&gate.faction));
+                score.is_some_and(|s| gate.lets(*s, |t| rules.tier_min(t)))
+            });
+            named && paid && ready && stands
         })
     }
 }

@@ -523,6 +523,14 @@
         ["briefs", "tailored/cuirass", "tailored/sleeves", "tailored/br_plate", "tailored/hose", "tailored/belt_plate", "tailored/helm", "tailored/mantle", "tailored/cuisse", "tailored/sabaton", "tailored/hauberk"]
       ]
     },
+    "iron_tusk_warchief": {
+      "style": "two_hand",
+      "main": "greataxe",
+      "variants": 1,
+      "wear": [
+        ["briefs", "tailored/cuirass", "tailored/sleeves", "tailored/br_plate", "tailored/hose", "tailored/belt_plate", "tailored/boots", "tailored/mantle", "tailored/cap", "tailored/hauberk"]
+      ]
+    },
     "blood_tusk_marauder": {
       "style": "dual_wield",
       "main": "axe_1h",

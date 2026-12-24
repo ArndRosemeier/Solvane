@@ -1453,6 +1453,181 @@
       "always"
     ]
   },
+  "skirmish_downs": {
+    "note": "Two bands met on open ground, off the road and out of sight of the towns.",
+    "homes": {
+      "meadow": 1.0,
+      "hedge_island": 0.6,
+      "barrow": 0.5,
+      "wall_stub": 0.5
+    },
+    "avoids": {
+      "town": 260,
+      "road": 30
+    },
+    "slope": [
+      0,
+      0.25
+    ],
+    "territory_m": 760,
+    "way": "ambush",
+    "active": [
+      "always"
+    ]
+  },
+  "skirmish_hedge": {
+    "note": "Two bands met on open ground, off the road and out of sight of the towns.",
+    "homes": {
+      "meadow": 1.0,
+      "wood_edge": 0.6,
+      "hedge_island": 0.5,
+      "wood": 0.3
+    },
+    "avoids": {
+      "town": 260,
+      "road": 30
+    },
+    "slope": [
+      0,
+      0.35
+    ],
+    "territory_m": 760,
+    "way": "ambush",
+    "active": [
+      "always"
+    ]
+  },
+  "skirmish_wood_road": {
+    "note": "Two bands met on open ground, off the road and out of sight of the towns.",
+    "homes": {
+      "wood_edge": 1.0,
+      "meadow": 1.0,
+      "wood": 0.3
+    },
+    "avoids": {
+      "town": 260,
+      "road": 30
+    },
+    "slope": [
+      0,
+      0.35
+    ],
+    "territory_m": 760,
+    "way": "ambush",
+    "active": [
+      "always"
+    ]
+  },
+  "skirmish_vale": {
+    "note": "Two bands met on open ground, off the road and out of sight of the towns.",
+    "homes": {
+      "meadow": 1.0,
+      "wood_edge": 0.6,
+      "hedge_island": 0.5,
+      "wood": 0.3
+    },
+    "avoids": {
+      "town": 260,
+      "road": 30
+    },
+    "slope": [
+      0,
+      0.35
+    ],
+    "territory_m": 760,
+    "way": "ambush",
+    "active": [
+      "always"
+    ]
+  },
+  "skirmish_pineward": {
+    "note": "Two bands met on open ground, off the road and out of sight of the towns.",
+    "homes": {
+      "wood_edge": 1.0,
+      "meadow": 1.0,
+      "wood": 0.3
+    },
+    "avoids": {
+      "town": 260,
+      "road": 30
+    },
+    "slope": [
+      0,
+      0.35
+    ],
+    "territory_m": 760,
+    "way": "ambush",
+    "active": [
+      "always"
+    ]
+  },
+  "skirmish_steppe": {
+    "note": "Two bands met on open ground, off the road and out of sight of the towns.",
+    "homes": {
+      "meadow": 1.0,
+      "cairn": 0.6,
+      "dry_wash": 0.6,
+      "acacia_island": 0.5,
+      "outcrop": 0.4
+    },
+    "avoids": {
+      "town": 260,
+      "road": 30
+    },
+    "slope": [
+      0,
+      0.25
+    ],
+    "territory_m": 760,
+    "way": "ambush",
+    "active": [
+      "always"
+    ]
+  },
+  "skirmish_fen": {
+    "note": "Two bands met on open ground, off the road and out of sight of the towns.",
+    "homes": {
+      "marsh_bank": 1.0,
+      "meadow": 0.8,
+      "wood_edge": 0.6,
+      "wood": 0.3
+    },
+    "avoids": {
+      "town": 260,
+      "road": 30
+    },
+    "slope": [
+      0,
+      0.35
+    ],
+    "territory_m": 760,
+    "way": "ambush",
+    "active": [
+      "always"
+    ]
+  },
+  "skirmish_riverlands": {
+    "note": "Two bands met on open ground, off the road and out of sight of the towns.",
+    "homes": {
+      "meadow": 1.0,
+      "wood_edge": 0.7,
+      "hedge_island": 0.5,
+      "wood": 0.3
+    },
+    "avoids": {
+      "town": 260,
+      "road": 30
+    },
+    "slope": [
+      0,
+      0.25
+    ],
+    "territory_m": 760,
+    "way": "ambush",
+    "active": [
+      "always"
+    ]
+  },
   "red_briar_ambush": {
     "note": "An ambush in hedges and thickets right by the road.",
     "homes": {

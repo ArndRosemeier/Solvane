@@ -1,0 +1,22 @@
+{
+  "note": "Oakhaven militia against Red-Briar cutpurses working the woods round the town.",
+  "id": "skirmish_wood_road",
+  "name": "Thieves in the Pineward",
+  "mobs": [
+    {
+      "creature": "oakhaven_militiaman",
+      "count": [
+        2,
+        3
+      ]
+    },
+    {
+      "creature": "red_briar_cutpurse",
+      "count": [
+        3,
+        4
+      ]
+    }
+  ],
+  "spread_m": 9.0
+}

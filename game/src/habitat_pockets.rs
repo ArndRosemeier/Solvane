@@ -81,6 +81,16 @@ pub const HABITAT_PROP_FILES: &[(&str, &str)] = &[
     ("drowned_stump", "camps/prop_drowned_stump.glb"),
     ("lily_pads", "camps/prop_lily_pads.glb"),
     ("floating_debris", "camps/prop_floating_debris.glb"),
+    // The camps of a war front and the ground between them (camps/war_camp.rs).
+    ("war_drum", "camps/prop_war_drum.glb"),
+    ("bone_pile", "pockets/prop_bone_pile.glb"),
+    ("felled_abatis", "pockets/prop_felled_abatis.glb"),
+    ("burned_cart_wreck", "pockets/prop_burned_cart_wreck.glb"),
+    ("goblin_scrap_pile", "pockets/prop_goblin_scrap_pile.glb"),
+    ("antler_totem", "pockets/prop_antler_totem.glb"),
+    ("war_banner", "camps/prop_war_banner.glb"),
+    ("spear_litter", "camps/prop_war_spears.glb"),
+    ("shield_litter", "camps/prop_war_shield.glb"),
 ];
 
 /// Any habitat/camp `.glb` prop missing under `game_root/assets/props`.

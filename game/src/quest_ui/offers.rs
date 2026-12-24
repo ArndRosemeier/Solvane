@@ -89,9 +89,18 @@ fn prerequisite(book: &QuestBook, log: &QuestLog, q: &QuestDef, access: Access<'
         }
     }
     if let Some(gate) = &r.standing {
-        return format!("Requires {} with {}", gate.tier, gate.faction);
+        return standing_reason(gate);
     }
     QuestRefusal::NotYet.message()
+}
+
+fn standing_reason(gate: &solvane_rules::quests::StandingGate) -> String {
+    let faction = gate.faction.replace('_', " ");
+    match (&gate.tier, &gate.under) {
+        (Some(tier), _) => format!("Requires {tier} with the {faction}"),
+        (None, Some(_)) => format!("Not for friends of the {faction}"),
+        (None, None) => QuestRefusal::NotYet.message(),
+    }
 }
 
 pub(super) fn rows<'a>(

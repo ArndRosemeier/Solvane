@@ -18,6 +18,7 @@ pub mod destinations;
 pub mod dungeon;
 mod excavation;
 pub mod farmland;
+pub mod fronts;
 pub mod life;
 pub mod litter;
 pub mod monuments;
