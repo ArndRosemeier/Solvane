@@ -64,6 +64,7 @@ pub fn world_snap<L: Link>(view: &View<Solvane, L>) -> Option<WorldSnap> {
         door_signals: shared.door_signals.clone(),
         clock_s: shared.clock_s as f64,
         sold_off: shared.sold_off.clone(),
+        events_state: shared.events.clone(),
     };
     for id in 0..=last {
         let w = Wired(id as u32);
@@ -120,6 +121,7 @@ impl Host {
         if shared_changed {
             t.opened_fixtures = shared.opened_fixtures.clone();
             t.sluice = Some(shared.sluice);
+            t.events_state = Some(shared.events.clone());
             t.hoist_runs = Some(shared.hoist_runs.clone());
             t.pyre_deadlines = shared.pyre_deadlines.clone();
             t.door_signals = shared.door_signals.clone();

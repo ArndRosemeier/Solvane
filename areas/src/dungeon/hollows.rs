@@ -828,7 +828,7 @@ pub fn survey(
                     .is_some_and(|r| r.distance < 60. + r.width_m * 0.5)
                 || land
                     .river_at(x, z)
-                    .is_some_and(|r| r.distance < 100. + r.width_m * 0.5)
+                    .is_some_and(|r| !r.brook && r.distance < 100. + r.width_m * 0.5)
                 || land.water_level(x, z).is_some()
             {
                 continue;

@@ -63,6 +63,8 @@ pub struct Rules {
     pub services: crate::services::ServicesFile,
     /// Veterans of the world's camps (`veterans.json`, see `crate::veterans`).
     pub veterans: crate::veterans::VeteransFile,
+    /// Gentle world events (`events.json`, see `crate::happenings`).
+    pub events: crate::happenings::EventsFile,
     /// Every status of the data by its id (see [`Rules::status`]).
     statuses: BTreeMap<String, Arc<StatusDef>>,
 }
@@ -113,6 +115,7 @@ impl Rules {
         let augments: crate::augments::AugmentsFile = read_json(&dir.join("augments.json"))?;
         let services: crate::services::ServicesFile = read_json(&dir.join("services.json"))?;
         let veterans: crate::veterans::VeteransFile = read_json(&dir.join("veterans.json"))?;
+        let events: crate::happenings::EventsFile = read_json(&dir.join("events.json"))?;
 
         let class_dir = dir.join("classes");
         let mut paths: Vec<PathBuf> = std::fs::read_dir(&class_dir)
@@ -202,6 +205,7 @@ impl Rules {
             augments,
             services,
             veterans,
+            events,
             statuses: BTreeMap::new(),
         };
         rules.bind_base_pools()?;
@@ -213,6 +217,7 @@ impl Rules {
         rules.validate()?;
         rules.validate_items()?;
         rules.validate_world()?;
+        rules.events.validate(&rules.world, |id| rules.creature(id).is_ok())?;
         rules.validate_pass3()?;
         rules.validate_services()?;
         rules.validate_society()?;

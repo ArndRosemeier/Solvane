@@ -396,6 +396,19 @@ impl Mechanism {
         }
     }
 
+    /// What a fallen star holds, for whoever breaks its shell.
+    pub(crate) fn star(id: &str, at: Pos, rewards: Vec<Thing>) -> Self {
+        Self {
+            id: id.into(),
+            at,
+            action: Action::Cache {
+                after_drain: false,
+                label: "Open star shell",
+                rewards,
+            },
+        }
+    }
+
     fn leaf(&self) -> Option<&Leaf> {
         match &self.action {
             Action::Raise(l, _)
@@ -1304,6 +1317,18 @@ impl Host {
 
     pub fn install_mechanism(&mut self, m: Mechanism) -> Result<(), String> {
         self.register_fixtures([m], None)
+    }
+
+    /// Take a cache away again: a passing event's, when it is over.
+    pub(crate) fn remove_cache(&mut self, id: &str) {
+        if let Some(m) = self.mechanisms.by_id.remove(id) {
+            debug_assert!(m.leaf().is_none(), "{id} is no cache");
+            self.mechanisms.handles.remove(&m);
+        }
+    }
+
+    pub(crate) fn has_fixture(&self, id: &str) -> bool {
+        self.mechanisms.by_id.contains_key(id)
     }
 
     /// The dungeon's level takes precedence over the country above it.

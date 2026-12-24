@@ -13,6 +13,7 @@ pub mod duel;
 pub mod endgame;
 pub mod fight;
 pub mod gear;
+pub mod happenings;
 pub mod inventory;
 pub mod items;
 pub mod load;

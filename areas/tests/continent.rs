@@ -91,6 +91,7 @@ fn rivers_run_downhill_and_hold_water() {
         );
         for (k, p) in r.line.iter().enumerate().step_by(3) {
             if r.in_lake[k]
+                || r.reach[k].isle > 0.0
                 || c.patch_at(p[0], p[1]).is_some()
                 || c.coast_distance(p[0], p[1]) < 40.0
             {
@@ -107,6 +108,62 @@ fn rivers_run_downhill_and_hold_water() {
     }
 }
 
+/// Arnd, 2026-12-24: the rivers were "mostly same width and depths and there
+/// are no brooks".
+#[test]
+#[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
+fn rivers_change_along_their_course_and_brooks_run_to_them() {
+    let c = veridia();
+    let span = |v: &[f32]| {
+        let mut v = v.to_vec();
+        v.sort_by(f32::total_cmp);
+        v[v.len() * 9 / 10] / v[v.len() / 10].max(0.01)
+    };
+    for r in c.rivers.iter().filter(|r| !r.brook && r.line.len() > 120) {
+        let width: Vec<f32> = r.reach.iter().map(|r| r.width_m).collect();
+        let depth: Vec<f32> = r.reach.iter().map(|r| r.depth_m).collect();
+        let (w, d) = (span(&width), span(&depth));
+        assert!(w > 1.3 && d > 1.5, "{}: widths vary {w:.2} fold, depths {d:.2}", r.id);
+    }
+    let brooks: Vec<_> = c.rivers.iter().filter(|r| r.brook).collect();
+    let long: f32 = brooks
+        .iter()
+        .flat_map(|r| r.line.windows(2))
+        .map(|w| flat::dist(w[0], w[1]))
+        .sum();
+    assert!(brooks.len() >= 40 && long > 30_000.0, "{} brooks, {long:.0} m", brooks.len());
+    assert!(brooks.iter().all(|r| r.reach.iter().all(|r| r.width_m < 9.0)));
+}
+
+/// A brook lies in the land it was traced on: when the land under one has
+/// changed, `game/examples/trace_brooks.rs` traces them anew.
+#[test]
+#[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
+fn every_brook_runs_down_its_own_bed() {
+    let c = veridia();
+    let mut deep = vec![];
+    for r in c.rivers.iter().filter(|r| r.brook) {
+        for (k, p) in r.line.iter().enumerate().skip(1).step_by(2) {
+            let Some(l) = c.water_level(p[0], p[1]) else {
+                panic!("{} is dry at {p:?}", r.id);
+            };
+            // Its banks a few metres off are no canyon and no dam.
+            let [a, b] = [r.line[k - 1], *p];
+            let len = flat::dist(a, b).max(1e-3);
+            let (nx, nz) = (-(b[1] - a[1]) / len, (b[0] - a[0]) / len);
+            let off = r.reach[k].width_m * 0.5 + 5.0;
+            for side in [-off, off] {
+                let q = [p[0] + nx * side, p[1] + nz * side];
+                let rise = c.height(q[0], q[1]) - l;
+                if rise > 6.5 {
+                    deep.push((r.id.clone(), q, rise));
+                }
+            }
+        }
+    }
+    assert!(deep.is_empty(), "{} spots in canyons: {:?}", deep.len(), &deep[..deep.len().min(8)]);
+}
+
 #[test]
 #[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
 fn every_river_runs_into_the_sea_at_a_gentle_grade() {
@@ -119,7 +176,7 @@ fn every_river_runs_into_the_sea_at_a_gentle_grade() {
     for r in &c.rivers {
         let n = r.line.len();
         let m = r.line[n - 1];
-        if r.surface[n - 1] > sea + 0.01 || c.coast_distance(m[0], m[1]) >= r.width_m {
+        if r.brook || r.surface[n - 1] > sea + 0.01 || c.coast_distance(m[0], m[1]) >= r.width_m {
             continue;
         }
         checked += 1;
@@ -158,17 +215,23 @@ fn every_river_is_held_by_its_banks() {
     // 2026-12-11).
     let c = veridia();
     let sea = c.map.frame.sea_level_m;
+    let mut low = vec![];
     for (ri, r) in c.rivers.iter().enumerate() {
-        let edge = r.width_m * 0.5 + 6.0;
         for k in (1..r.line.len()).step_by(2) {
+            let edge = r.reach[k].width_m * 0.5 + if r.brook { 1.3 } else { 6.0 };
+            let past = if r.brook { [0.2, 1.4] } else { [0.5, 2.0] };
             let (a, b) = (r.line[k - 1], r.line[k]);
+            // (Where a brook runs out its banks open into the other water's.)
+            if r.brook && flat::dist(b, r.line[r.line.len() - 1]) < 34.0 {
+                continue;
+            }
             if r.in_lake[k] || r.surface[k] <= sea + 0.05 || c.patch_at(b[0], b[1]).is_some() {
                 continue;
             }
             let len = flat::dist(b, a).max(1e-3);
             let across = [-(b[1] - a[1]) / len, (b[0] - a[0]) / len];
             for side in [-1.0, 1.0] {
-                for d in [edge + 0.5, edge + 2.0] {
+                for d in past.map(|d| edge + d) {
                     let q = [b[0] + across[0] * side * d, b[1] + across[1] * side * d];
                     // The river as seen from there (a bend can bring it nearer).
                     let Some(n) = c.river_at(q[0], q[1]) else {
@@ -176,7 +239,7 @@ fn every_river_is_held_by_its_banks() {
                     };
                     let water = n.surface;
                     if n.river != ri
-                        || n.distance < edge
+                        || n.from_edge() < edge - r.reach[k].width_m * 0.5
                         || c.patch_at(q[0], q[1]).is_some()
                         || c.dungeon_at(q[0], q[1]).is_some()
                         || c.coast_distance(q[0], q[1]) < 40.0
@@ -185,21 +248,22 @@ fn every_river_is_held_by_its_banks() {
                         continue; // another river, the patch, a dungeon, the shore or a lake
                     }
                     let h = c.height(q[0], q[1]);
-                    assert!(
-                        h >= water + 0.1,
-                        "{}: the bank at {q:?} is {h:.2}, under the water beside it ({water:.2})",
-                        r.id
-                    );
+                    // (A brook's bank is a low one: a hand's breadth will do.)
+                    if h < water + if r.brook { 0.05 } else { 0.1 } {
+                        low.push(format!("{}: the bank at {q:?} is {h:.2}, the water beside it {water:.2}", r.id));
+                    }
                 }
             }
         }
     }
+    assert!(low.is_empty(), "{} low banks:\n{}", low.len(), low.join("\n"));
 }
 
 #[test]
 #[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
 fn roads_keep_their_grades_and_stay_dry() {
     let c = veridia();
+    let mut steep = vec![];
     for r in &c.roads {
         let limit = max_grade(&r.class) + 0.01;
         for w in r.line.windows(2) {
@@ -213,19 +277,22 @@ fn roads_keep_their_grades_and_stay_dry() {
             }
             let ds = flat::dist(b, a);
             let g = (c.height(b[0], b[1]) - c.height(a[0], a[1])).abs() / ds;
-            assert!(
-                g <= limit,
-                "{} climbs {:.1}% at {a:?} (limit {:.0}%)",
-                r.id,
-                g * 100.0,
-                limit * 100.0
-            );
+            if g > limit {
+                steep.push(format!(
+                    "{} climbs {:.1}% at {a:?} (limit {:.0}%), {:?}",
+                    r.id,
+                    g * 100.0,
+                    limit * 100.0,
+                    c.river_at(a[0], a[1]).map(|r| (r.brook, r.from_edge()))
+                ));
+            }
             if let Some(level) = c.water_level(b[0], b[1]) {
                 let h = c.height(b[0], b[1]);
                 assert!(h > level, "{} is under water at {b:?}", r.id);
             }
         }
     }
+    assert!(steep.is_empty(), "{} steep spots:\n{}", steep.len(), steep.join("\n"));
 }
 
 #[test]

@@ -30,7 +30,7 @@ use crate::noise::{fbm2, noise2, smoothstep};
 use crate::places::HabitatPocketPlan;
 use crate::pockets::PocketPlan;
 use crate::recipes::{self, LandformSample, RegionRecipes, MAX_SETS};
-use crate::world::{inside, polyline_distance, WorldMap, P2};
+use crate::world::{inside, polyline_distance, Place, WorldMap, P2};
 use crate::{spread, Area};
 
 /// The steepest a road of a class may climb (rise per metre).
@@ -452,25 +452,6 @@ fn in_box(b: &[f32; 4], x: f32, z: f32) -> bool {
     x >= b[0] && z >= b[1] && x <= b[2] && z <= b[3]
 }
 
-/// A river as the land sees it: its line (densified inland) and the water's surface
-/// at every point, falling from source to mouth.
-/// Mutate only via Continent::bake_rivers.
-pub struct RiverLine {
-    /// The last segment continues the bed into the sea, without extending
-    /// the valley, levees or the surrounding settlement's grading.
-    sea_outlet: bool,
-    pub id: String,
-    pub line: Vec<P2>,
-    pub surface: Vec<f32>,
-    // How far the rapids sit below the original valley grade at each sample.
-    incision: Vec<f32>,
-    /// The point lies in a lake (the lake shapes the ground there).
-    pub in_lake: Vec<bool>,
-    pub width_m: f32,
-    pub depth_m: f32,
-    pub valley_m: f32,
-}
-
 /// A road as the land sees it: its line, densified, and its graded height.
 pub struct RoadLine {
     pub id: String,
@@ -501,72 +482,6 @@ pub struct Spring {
     pub level: f32,
     /// Cubic metres a second.
     pub flow: f32,
-}
-
-/// The nearest river to a point.
-#[derive(Clone, Copy, Debug)]
-pub struct RiverNear {
-    pub river: usize,
-    pub distance: f32,
-    pub surface: f32,
-    incision: f32,
-    pub width_m: f32,
-    pub in_lake: bool,
-}
-
-impl RiverLine {
-    fn section(&self, river: usize, k: usize, t: f32, distance: f32) -> RiverNear {
-        let lerp = |v: &[f32]| v[k] + (v[k + 1] - v[k]) * t;
-        RiverNear {
-            river,
-            distance,
-            surface: lerp(&self.surface),
-            incision: lerp(&self.incision),
-            width_m: self.width_m,
-            in_lake: self.in_lake[k] && self.in_lake[k + 1],
-        }
-    }
-}
-
-impl RiverNear {
-    // Keep the valley, roads and bridge approaches at their original grade.
-    fn valley_level(self) -> f32 {
-        self.surface + self.incision
-    }
-
-    fn in_channel(self) -> bool {
-        !self.in_lake && self.distance < self.bank_edge()
-    }
-
-    fn above_mouth(self, sea: f32) -> bool {
-        !self.in_lake && self.surface > sea + 0.05
-    }
-
-    fn bank_edge(self) -> f32 {
-        self.width_m * 0.5 + BANK_M
-    }
-
-    // Give each metre of extra bank height another metre of run, leaving
-    // at least half the channel open even in a steep narrow creek.
-    fn water_half_width(self) -> f32 {
-        self.width_m * 0.5 - self.incision.min(self.width_m * 0.24)
-    }
-
-    /// The same cross-section for carving, rebuilding the levee after
-    /// grading, and sizing bridge supports.
-    fn profile(self, depth: f32) -> f32 {
-        let ch = self.water_half_width();
-        let edge = self.bank_edge();
-        if self.distance < ch {
-            let t = self.distance / ch;
-            self.surface - depth * (1.0 - t * t) - 0.1
-        } else if self.distance < edge {
-            self.surface - 0.1 + (BANK_RISE + self.incision) * smoothstep(ch, edge, self.distance)
-        } else {
-            self.valley_level() + BANK_RISE
-                - LEVEE_BACK * (self.distance - edge - LEVEE_TOP_M).max(0.0)
-        }
-    }
 }
 
 /// The nearest road to a point.
@@ -690,6 +605,8 @@ impl Flood {
 /// The land of a whole continent.
 pub struct Continent {
     circle: crate::embassies::Foundations,
+    /// Where stars have come down ([`Self::craters`]).
+    craters: solvane_base::crater::Craters,
     cloister: Option<veyn::Cloister>,
     estate: Option<thornwall::Estate>,
     pub holds: Vec<holds::Hold>,
@@ -721,7 +638,10 @@ pub struct Continent {
     /// Places sunk under still water (map `ground` `flooded`): see
     /// [`Flood`].
     pub floods: Vec<Flood>,
+    /// The middles of the rivers' valleys, of their water, and the brooks.
+    valley_index: Buckets,
     river_index: Buckets,
+    brook_index: Buckets,
     road_index: Buckets,
     /// The pads under settlements and camps ([`Pad`]), once the rivers are cut.
     pads: Vec<Pad>,
@@ -929,7 +849,7 @@ struct Pad {
 /// The river and the road by a point: several layers of the land ask for
 /// them, so a height finds them once.
 struct Beside {
-    river: Option<RiverNear>,
+    waters: rivers::Waters,
     road: Option<RoadNear>,
 }
 
@@ -1096,7 +1016,9 @@ impl Continent {
             relief_grid,
             relief_fields,
             farm_cells: Default::default(),
+            valley_index: Buckets::new(map.bounds, 128.0),
             river_index: Buckets::new(map.bounds, 128.0),
+            brook_index: Buckets::new(map.bounds, 48.0),
             road_index: Buckets::new(map.bounds, 128.0),
             dungeons: vec![],
             pockets: None,
@@ -1104,6 +1026,7 @@ impl Continent {
             cloister: None,
             estate: None,
             circle: Default::default(),
+            craters: Default::default(),
             holds: Vec::new(),
             groves: Vec::new(),
             map,
@@ -1128,6 +1051,7 @@ impl Continent {
         c.bake_rivers();
         c.pads = c.bake_pads();
         c.bake_roads();
+        c.bake_brooks();
         // Roads keep their unflooded height as causeways.
         c.floods = c.bake_floods();
         c.survey_sites();
@@ -1381,7 +1305,7 @@ impl Continent {
     /// Layer 3: river valleys (not the channels).
     fn valleyed(&self, x: f32, z: f32) -> f32 {
         let mut h = self.shored(x, z);
-        if let Some(r) = self.nearest_river(x, z, false) {
+        if let Some(r) = self.valley_at(x, z) {
             if !r.in_lake {
                 let river = &self.rivers[r.river];
                 let ch = river.width_m * 0.5;
@@ -1427,7 +1351,7 @@ impl Continent {
             if d2 < outer * outer {
                 let mut level = p.level;
                 let bank = *bank.get_or_insert_with(|| {
-                    self.nearest_river(x, z, false)
+                    self.valley_at(x, z)
                         .filter(|r| !r.in_lake)
                         .map(|r| {
                             let edge = r.width_m * 0.5 + BANK_M + LEVEE_TOP_M;
@@ -1624,7 +1548,7 @@ impl Continent {
         let h = self.groves.iter().fold(h, |h, g| g.grade(x, z, h));
         let h = self.holds.iter().fold(h, |h, site| site.grade(x, z, h));
         let h = self.circle.grade(x, z, h);
-        self.decked(x, z, self.banked(h, beside.river))
+        self.decked(x, z, self.banked(h, &beside))
     }
 
     pub fn embassy_clearance(&self, x: f32, z: f32, extra: f32) -> bool {
@@ -1659,17 +1583,8 @@ impl Continent {
     /// height, which can lie under a river crossing the town: Valenport,
     /// 2026-12-11). Without this the water window spills the river over the
     /// low ground. Below the sea's level the sea holds the water anyway.
-    fn banked(&self, h: f32, river: Option<RiverNear>) -> f32 {
-        let Some(r) = river else {
-            return h;
-        };
-        if !r.above_mouth(self.map.frame.sea_level_m) {
-            return h;
-        }
-        if r.distance < r.water_half_width() {
-            return h;
-        }
-        h.max(r.profile(0.0))
+    fn banked(&self, h: f32, beside: &Beside) -> f32 {
+        beside.waters.hold(h, self.map.frame.sea_level_m)
     }
 
     /// Layer 7: river channels, on the roaded land.
@@ -1679,25 +1594,21 @@ impl Continent {
 
     fn beside(&self, x: f32, z: f32) -> Beside {
         Beside {
-            river: self.river_at(x, z),
+            waters: self.waters(x, z),
             road: self.road_at(x, z),
         }
     }
 
     fn channelled_beside(&self, x: f32, z: f32, beside: &Beside) -> f32 {
-        let mut h = self.roaded(x, z, beside.road);
+        let h = self.roaded(x, z, beside.road);
         // Layer 7: river channels.
-        if let Some(r) = beside.river {
-            if r.in_channel() {
-                let depth = if self.ford_near(x, z) {
-                    FORD_DEPTH
-                } else {
-                    self.rivers[r.river].depth_m
-                };
-                h = h.min(r.profile(depth));
+        beside.waters.carve(h, |r| {
+            if !r.brook && r.in_channel() && self.ford_near(x, z) {
+                FORD_DEPTH
+            } else {
+                r.depth_m
             }
-        }
-        h
+        })
     }
 
     /// Layer 9: dungeon sites and micro-recipe pockets.
@@ -1710,7 +1621,8 @@ impl Continent {
                 .road
                 .is_some_and(|r| r.distance < r.width_m * 0.5 + 10.0);
             let near_river = beside
-                .river
+                .waters
+                .nearer()
                 .is_some_and(|r| r.distance < r.width_m * 0.5 + 14.0);
             if !near_road && !near_river {
                 h = pockets.shape_height(x, z, h);
@@ -1725,7 +1637,7 @@ impl Continent {
                 }
             }
             if guard > 0.0 {
-                if let Some(r) = beside.river {
+                if let Some(r) = beside.waters.nearer() {
                     let edge = r.width_m * 0.5;
                     guard *= smoothstep(edge + 6.0, edge + 16.0, r.distance);
                 }
@@ -1815,7 +1727,14 @@ impl Continent {
         crate::height_memo::height(self, x, z, || match self.patch_at(x, z) {
             Some(a) => a.height(x, z),
             None => self.open_height(x, z),
-        })
+        }) + self.craters.relief(x, z)
+    }
+
+    /// The craters fallen stars have left. One can be added while the game
+    /// runs, and every height asked for from then on knows it: whoever adds
+    /// one tells the streamed world too (Engine `World::refresh_land`).
+    pub fn craters(&self) -> &solvane_base::crater::Craters {
+        &self.craters
     }
 
     /// The ground at a point as it is drawn and walked on: voxels stand a
@@ -1925,7 +1844,8 @@ impl Continent {
         best
     }
 
-    fn mapped_lake(&self, x: f32, z: f32) -> Option<f32> {
+    /// The level of the map's lake that holds a point.
+    pub fn mapped_lake(&self, x: f32, z: f32) -> Option<f32> {
         self.lakes
             .iter()
             .find(|l| in_box(&l.bbox, x, z) && inside(&l.outline, [x, z]))
@@ -2109,29 +2029,6 @@ impl Continent {
         self.regions_at(x, z)[0].0
     }
 
-    /// The channel used by the bed, water surface, vegetation and atlas.
-    pub fn river_at(&self, x: f32, z: f32) -> Option<RiverNear> {
-        self.nearest_river(x, z, true)
-    }
-
-    /// The valley and town pad follow the authored banks. All other
-    /// callers see the channel continuing through their rounded end.
-    fn nearest_river(&self, x: f32, z: f32, include_outlet: bool) -> Option<RiverNear> {
-        let mut best: Option<RiverNear> = None;
-        for &(ri, s) in self.river_index.at(x, z) {
-            let r = &self.rivers[ri as usize];
-            let s = s as usize;
-            if !include_outlet && r.sea_outlet && s + 2 == r.line.len() {
-                continue;
-            }
-            let (d, t) = seg([x, z], r.line[s], r.line[s + 1]);
-            if best.is_none_or(|b| d < b.distance) {
-                best = Some(r.section(ri as usize, s, t, d));
-            }
-        }
-        best
-    }
-
     /// The nearest road within its shoulders.
     pub fn road_at(&self, x: f32, z: f32) -> Option<RoadNear> {
         let mut best: Option<RoadNear> = None;
@@ -2155,6 +2052,7 @@ impl Continent {
     /// banks open.
     pub fn ford_or_bridge_near(&self, x: f32, z: f32) -> bool {
         self.ford_near(x, z)
+            || self.waters(x, z).brook.is_some_and(|b| b.reach.ford > 0.3 && b.distance < 16.0)
             || self.bridges.iter().any(|b| {
                 let reach = b.width_m + 14.0;
                 b.deck
@@ -2175,14 +2073,14 @@ impl Continent {
     pub fn springs(&self, min: P2, max: P2) -> Vec<Spring> {
         self.rivers
             .iter()
-            .filter(|r| !r.in_lake[0])
+            .filter(|r| !r.brook && !r.in_lake[0])
             .filter_map(|r| {
                 let at = r.line[0];
                 (at[0] >= min[0] && at[1] >= min[1] && at[0] <= max[0] && at[1] <= max[1]).then(
                     || Spring {
                         at,
                         level: r.surface[0],
-                        flow: r.width_m * r.depth_m * 0.5,
+                        flow: r.reach[0].width_m * r.reach[0].depth_m * 0.5,
                     },
                 )
             })
@@ -3211,8 +3109,12 @@ impl Continent {
     fn bank_paint(&self, x: f32, z: f32, h: f32, slope: f32) -> f32 {
         let mut bank = 1.0 - smoothstep(1.2, 2.5, h);
         if let Some(r) = self.river_at(x, z) {
-            let from_edge = r.distance - r.width_m * 0.5;
-            let near = 1.0 - smoothstep(2.0, BANK_M + 4.0, from_edge);
+            let from_edge = r.from_edge();
+            let near = if r.brook {
+                1.0 - smoothstep(0.5, 2.6, from_edge)
+            } else {
+                1.0 - smoothstep(2.0, BANK_M + 4.0, from_edge)
+            };
             bank = bank.max(near * sediment(h - r.surface));
         }
         for lake in &self.lakes {
@@ -3599,7 +3501,7 @@ impl Continent {
                 let lake = lake_of(*p);
                 let ground = match lake {
                     Some(li) => self.lakes[li].level,
-                    None => self.shored(p[0], p[1]) - if k == 0 { 1.0 } else { BANK_RISE + 0.4 },
+                    None => self.river_ground(&line, k, r.width_m) - if k == 0 { 1.0 } else { BANK_RISE + 0.4 },
                 };
                 prev = prev.min(ground);
                 surface.push(prev);
@@ -3663,6 +3565,9 @@ impl Continent {
             rivers[i] = Some(RiverLine {
                 incision,
                 sea_outlet,
+                brook: false,
+                axis: line.clone(),
+                reach: vec![Reach::plain(r.width_m, r.depth_m); line.len()],
                 id: r.id.clone(),
                 line,
                 surface,
@@ -3672,13 +3577,45 @@ impl Continent {
                 valley_m: r.valley_m,
             });
         }
-        self.rivers = rivers.into_iter().flatten().collect();
-        let mut idx = Buckets::new(self.map.bounds, 128.0);
-        for (i, r) in self.rivers.iter().enumerate() {
-            let reach = (r.valley_m * 0.5).max(r.width_m * 0.5 + BANK_M + 4.0) + 2.0;
-            idx.add(i as u16, &r.line, reach);
+        let mut rivers: Vec<RiverLine> = rivers.into_iter().flatten().collect();
+        let mut valleys = Buckets::new(self.map.bounds, 128.0);
+        let mut courses = Buckets::new(self.map.bounds, 128.0);
+        for (i, r) in rivers.iter_mut().enumerate() {
+            let reach = (r.valley_m * 0.5).max(r.width_m * 0.65 + BANK_M + 4.0) + 2.0;
+            valleys.add(i as u16, &r.axis, reach);
+            let id = r.id.clone();
+            r.course(self.map.seed ^ (i as u64 + 1) << 32, |p| self.river_calm(&id, p));
+            courses.add(i as u16, &r.line, reach);
         }
-        self.river_index = idx;
+        self.rivers = rivers;
+        self.valley_index = valleys;
+        self.river_index = courses;
+    }
+
+    /// The land a river of this width can lie in at point `k` of its line:
+    /// the lowest across its bed and banks, so that along a hillside it
+    /// cuts into the hill and does not stand over the lower side behind a
+    /// dam. (Never much below its middle: past that a low bank is raised.)
+    /// A settlement levels its own ground, so there the middle counts.
+    fn river_ground(&self, line: &[P2], k: usize, width: f32) -> f32 {
+        const DEEPEST_M: f32 = 3.0;
+        let [x, z] = line[k];
+        let middle = self.shored(x, z);
+        let in_town = |q: &Place| {
+            q.kind == "settlement"
+                && q.footprint_m.is_some_and(|r| flat::dist(q.at, line[k]) < r * 1.15)
+        };
+        if self.map.places.iter().any(in_town) {
+            return middle;
+        }
+        let [ax, az] = rivers::across(line, k);
+        let side = 0.5 * width + BANK_M;
+        [side, side + 14.0]
+            .into_iter()
+            .flat_map(|d| [d, -d])
+            .map(|d| self.shored(x + ax * d, z + az * d))
+            .fold(middle, f32::min)
+            .max(middle - DEEPEST_M)
     }
 
     /// Reach beyond the bank and the shelf in front of it. Follow the
@@ -3777,7 +3714,7 @@ impl Continent {
                 if r.distance < ch {
                     here = here.max(r.valley_level());
                     water = water.max(r.surface);
-                    bed = bed.min(r.profile(rv.depth_m));
+                    bed = bed.min(r.profile(r.depth_m));
                 }
             }
             if here > f32::MIN {
@@ -4859,6 +4796,9 @@ mod tests {
         assert!(incision[20] > 7.);
         let r = RiverLine {
             id: "rapid".into(),
+            brook: false,
+            axis: line.clone(),
+            reach: vec![Reach::plain(36., 3.); 101],
             line,
             surface,
             incision,
@@ -5132,7 +5072,7 @@ mod tests {
         // At the authored tip the channel continues, but the valley and
         // land levelling stop. Check all the way beyond the new segment.
         let wall = 280. + 18. + BANK_M;
-        assert!(c.nearest_river(wall, 0., false).unwrap().distance > 20.);
+        assert!(c.valley_at(wall, 0.).unwrap().distance > 20.);
         assert!(c.river_at(wall, 0.).unwrap().distance < 0.01);
         for x in 260..=420 {
             for z in [-9., 0., 9.] {
@@ -5152,12 +5092,12 @@ mod tests {
             .split("#[cfg(test)]")
             .next()
             .unwrap();
-        assert_eq!(code.matches("self.river_index.at(").count(), 1);
-        for layer in ["beside", "water_level"] {
+        assert!(!code.contains("river_index.at("));
+        for (layer, asks) in [("beside", "self.waters(x, z)"), ("water_level", "self.river_at(x, z)")] {
             let start = code.find(&format!("fn {layer}(")).unwrap();
             let body = code[start..].split("\n    }").next().unwrap();
             assert!(
-                body.contains("self.river_at(x, z)"),
+                body.contains(asks),
                 "{layer} bypassed the channel"
             );
         }
@@ -5300,13 +5240,13 @@ mod tests {
         let r = &c.rivers[0];
         // Beyond the cut bank, the land stands over the water (the valley's
         // own levee gives at least 0.2 m), so no water leaves the bed.
-        let edge = r.width_m * 0.5 + BANK_M;
         let mut low_town = false;
         for (k, p) in r.line.iter().enumerate() {
             if p[0].abs() > 600.0 {
                 continue;
             }
             let water = r.surface[k];
+            let edge = r.reach[k].width_m * 0.5 + BANK_M;
             low_town |= c.laked(0.0, 170.0) < water; // the town centre's own level
             for side in [-1.0, 1.0] {
                 for d in [
@@ -5314,6 +5254,9 @@ mod tests {
                     edge + LEVEE_TOP_M * 0.5,
                     edge + LEVEE_TOP_M - 0.5,
                 ] {
+                    if c.river_at(p[0], p[1] + side * d).unwrap().distance < edge {
+                        continue; // a bend brings the water nearer
+                    }
                     let h = c.height(p[0], p[1] + side * d);
                     assert!(
                         h >= water + 0.1,
@@ -5334,6 +5277,7 @@ mod tests {
             if p[0].abs() > 100.0 {
                 continue;
             }
+            let edge = r.width_m * 0.5 + BANK_M;
             for d in [edge + LEVEE_TOP_M + 2.0, edge + LEVEE_TOP_M + 10.0] {
                 let h = c.height(p[0], p[1] + d);
                 assert!(
@@ -5375,7 +5319,9 @@ fn graded_to_mouth(line: &[P2], surface: &mut [f32], end: f32, grade: f32) {
 
 mod bedrock;
 mod country;
+mod rivers;
 mod rugged;
+pub use rivers::{Reach, RiverLine, RiverNear, RiverStep};
 pub mod canopy;
 pub mod figure;
 mod district;

@@ -156,7 +156,7 @@ impl Continent {
         }
         if self
             .river_at(x, z)
-            .is_some_and(|rv| rv.distance < rv.width_m * 0.5 + 20.0)
+            .is_some_and(|rv| rv.from_edge() < if rv.brook { 6.0 } else { 20.0 })
         {
             return false;
         }
@@ -210,8 +210,11 @@ impl Continent {
             let t = k as f32 / steps as f32;
             let (x, z) = (home[0] + dx * t, home[1] + dz * t);
             let bridged = self.road_at(x, z).is_some_and(|rd| rd.distance < 30.0);
-            let river = self.river_at(x, z).is_some_and(|rv| rv.distance < rv.width_m * 0.5);
-            let wet = self.water_level(x, z).is_some() || self.height(x, z) < 0.5;
+            let water = self.river_at(x, z).filter(|rv| rv.from_edge() < 0.0);
+            // (A brook is stepped over.)
+            let brook = water.is_some_and(|rv| rv.brook);
+            let river = water.is_some() && !brook;
+            let wet = !brook && (self.water_level(x, z).is_some() || self.height(x, z) < 0.5);
             let cliff = self.landform_at(r, x, z).is_some_and(|l| l.cliff > 0.3);
             !cliff && (bridged || !(river || wet))
         })
@@ -267,7 +270,7 @@ impl Continent {
             inside *= smoothstep(edge - 0.5, edge + 0.5, rd.distance);
         }
         if let Some(rv) = self.river_at(x, z) {
-            let edge = rv.width_m * 0.5 + 10.0;
+            let edge = rv.width_m * 0.5 + if rv.brook { 3.0 } else { 10.0 };
             inside *= smoothstep(edge - 1.0, edge + 1.0, rv.distance);
         }
         (true, inside)
@@ -576,7 +579,7 @@ impl Continent {
         if self.water_level(x, z).is_some()
             || self
                 .river_at(x, z)
-                .is_some_and(|rv| rv.distance < rv.width_m * 0.5 + 8.0)
+                .is_some_and(|rv| rv.from_edge() < if rv.brook { 2.5 } else { 8.0 })
         {
             return false;
         }

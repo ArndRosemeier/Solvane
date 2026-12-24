@@ -140,6 +140,8 @@ pub(super) struct PlayLoop {
     pub(super) gate_spells: BTreeSet<String>,
     pub(super) gatehouse: Option<solvane_game::dungeon::keep::Gatehouse>,
     pub(super) glade_fog: solvane_game::habitat_pockets::GladeFogFollow,
+    pub(super) event_check: Option<solvane_game::events::check::EventCheck>,
+    pub(super) events_show: solvane_game::events::EventShow,
     pub(super) gravestones: solvane_game::gravestone::Gravestones,
     pub(super) ground_waits: u32,
     /// Times the player was taken out of the rock it went into ([`solvane_game::arrival::Arrival::rescue`]).
@@ -1434,7 +1436,7 @@ impl PlayLoop {
         intents_out: &mut IntentsOut,
     ) -> EngineResult<()> {
         let PlayLoop { aug_demo, bars_demo, ref mut bot, ref mut camp_shot, climb_demo, clock_s,
-            ref mut combat_hud, mut companion, ref mut coop_code, death_demo, demo, faction_demo, ref mut game_server,
+            ref mut combat_hud, mut companion, ref mut coop_code, death_demo, demo, ref event_check, faction_demo, ref mut game_server,
             ref mut harbour_walk, ref mut hollow_walk, ref mut host, hud_demo, inn_demo,
             items_demo, ref mut keep_walk, ref mut overland, ref mut peer, played_s, portal_demo, quest_demo,
             recovery_demo, ref mut relay, ref mut roster, rules, services_demo, ref mut session,
@@ -1502,7 +1504,7 @@ impl PlayLoop {
                 && !inn_demo
                 && camp_shot.is_none()
                 && !solids_demo
-                && !swim_demo
+                && !swim_demo && event_check.is_none()
                 && !climb_demo
                 && !death_demo
                 && !recovery_demo
@@ -4502,6 +4504,7 @@ impl PlayLoop {
                     .or_else(|| player.and_then(|p| p.site.as_deref())),
                 hour,
                 day: day as u32 + 1,
+                event: solvane_game::events::mark(host),
             };
             if map_ui.open {
                 map_ui.screen(frame, &charting, &mv);
@@ -5217,6 +5220,11 @@ impl PlayLoop {
         )?;
         t.parts.mark(world, "quest signs");
         gravestones.sync(world, &host, who)?;
+        if let (Some(check), Some(stream)) = (self.event_check.as_mut(), self.overland.as_mut()) {
+            check.step(world, host, who, stream, frame.dt);
+        }
+        self.events_show.update(world, host, &mut self.sounds, self.clock_s, frame.dt)?;
+        t.parts.mark(world, "world events");
         if let Some(i) = death_ui.draw(frame, &host, who) {
             session.act(host, who, i);
         }
@@ -5767,6 +5775,12 @@ impl PlayLoop {
                     clock_s = SkyClock::hour_later(&rules.world, clock_s);
                     cheat_ui.said =
                         format!("The time is {}", SkyClock::label(&rules.world, clock_s));
+                }
+                Some(CheatPick::Event(kind)) => {
+                    if let Some(stream) = self.overland.as_mut() {
+                        stream.call_event(kind);
+                    }
+                    cheat_ui.said = format!("{}: on its way", rules.events.kinds[&kind].name);
                 }
                 Some(CheatPick::Weather(w)) => {
                     weather_sys.set_override(w);
