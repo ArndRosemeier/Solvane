@@ -757,8 +757,7 @@ impl Wildlife {
         self.stream_cells(world, host, players, &d)?;
         mark(world, "wildlife: deal and drop");
         // 2. Walk them.
-        let c = self.land.continent.clone();
-        let stands = self.ground.clone();
+        let (c, stands) = (self.land.continent.clone(), self.ground.clone());
         let ground = |x: f32, z: f32| stands.drawn_height(x, z);
         self.herds.tick(world, dt, &ground)?;
         mark(world, "wildlife: herds walk");

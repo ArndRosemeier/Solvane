@@ -15,7 +15,8 @@
 //!   Gate's list (`towns`, `houses`, `dungeons`, `delves`, `pockets`,
 //!   `land`, `travel`, `camps`), one destination's id, `rooms` (every
 //!   chamber of every dungeon), `rooms:<dungeon>`, `wild` (a few spots of
-//!   open land in every region), `wild:<region>`, or `at:<x>/<y>/<z>`.
+//!   open land in every region), `wild:<region>`, `at:<x>/<y>/<z>`, or
+//!   `at:<x>/<z>` on the open ground there.
 //! - `SOLVANE_LOOK_PART=2/5`: only the second fifth of them.
 //! - `SOLVANE_LOOK_OUT`: the folder of `found.jsonl` (a line a place) and
 //!   the pictures (default `look-sweep`).
@@ -246,8 +247,10 @@ impl LookSweep {
             let before = stops.len();
             if let Some(at) = want.strip_prefix("at:") {
                 let p: Vec<f32> = at.split('/').filter_map(|v| v.parse().ok()).collect();
-                let [x, y, z] = p[..] else {
-                    return Err(format!("SOLVANE_LOOK {want:?}: use at:<x>/<y>/<z>"));
+                let (x, y, z) = match p[..] {
+                    [x, y, z] => (x, y, z),
+                    [x, z] => (x, continent.drawn_height(x, z), z),
+                    _ => return Err(format!("SOLVANE_LOOK {want:?}: use at:<x>/<y>/<z>, or at:<x>/<z> on the ground")),
                 };
                 stops.push(Stop {
                     id: want.clone(),

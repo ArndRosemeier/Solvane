@@ -898,6 +898,17 @@ const FOOT_REACH_M: f32 = 2.5;
 /// patches up to the second.
 const FLAT_BARE: [f32; 2] = [0.06, 0.7];
 
+/// The cliff shares of blending regions, drawn towards the heaviest: the
+/// blocks that clad a wall are all of its rock (`rock_region`), so a wall
+/// painted half in the neighbour's showed white patches between black
+/// blocks. Two regions still pass into each other, over a tenth of the way.
+fn mostly_one(cliffs: &[(usize, f32)]) -> impl Iterator<Item = (usize, f32)> + '_ {
+    let pull = |share: f32| share.powi(7);
+    let total: f32 = cliffs.iter().map(|c| c.1).sum();
+    let pulled: f32 = cliffs.iter().map(|c| pull(c.1 / total)).sum();
+    cliffs.iter().map(move |&(layer, share)| (layer, total * pull(share / total) / pulled))
+}
+
 impl Continent {
     /// Bake the continent from its map at `cell_m` (8 m in the game, coarser
     /// in fast tests), with the authored map at the origin (the Suncoast
@@ -3312,8 +3323,8 @@ impl Continent {
     /// in, a wall painted as 43 parts chalk and 56 parts of the
     /// neighbour's shore rock is neither. On a district's blocks and under
     /// its scarps the regions' cliff shares (`cliffs`: layer, weight) go
-    /// to the district's own cliff set; everywhere else each keeps its
-    /// share, as before.
+    /// to the district's own cliff set; everywhere else the heaviest takes
+    /// nearly all of it ([`mostly_one`]).
     fn one_rock(
         &self,
         out: &mut [f32; MAX_SETS],
@@ -3329,7 +3340,7 @@ impl Continent {
         let own = self.district_region(x, z).and_then(|r| roles.get(r).copied().flatten());
         match own {
             Some(idx) => out[idx[recipes::CLIFF]] += total,
-            None => cliffs.iter().for_each(|(layer, share)| out[*layer] += share),
+            None => mostly_one(cliffs).for_each(|(layer, share)| out[layer] += share),
         }
     }
 
@@ -4651,6 +4662,17 @@ mod tests {
         let drawn = |x: f32| between_voxels([x, 0.0, 3.2], |[x, _, _]| rim(x));
         assert_eq!((rim(0.5), drawn(0.5)), (5.0, 4.5));
         assert_eq!((rim(1.0), drawn(1.0)), (4.5, 4.5));
+    }
+
+    #[test]
+    fn a_wall_between_two_regions_is_mostly_of_the_heavier_ones_rock() {
+        let of = |a: f32, b: f32| mostly_one(&[(3, a), (8, b)]).map(|c| c.1).collect::<Vec<_>>();
+        let near = |a: f32, b: f32| (a - b).abs() < 1e-5;
+        let (even, tipped) = (of(0.4, 0.4), of(0.33, 0.27));
+        assert!(near(even[0], 0.4) && near(even[1], 0.4), "{even:?}");
+        assert!(tipped[0] > 0.8 * 0.6 && near(tipped[0] + tipped[1], 0.6), "{tipped:?}");
+        let alone: Vec<_> = mostly_one(&[(3, 0.7)]).collect();
+        assert!(alone[0].0 == 3 && near(alone[0].1, 0.7));
     }
 
     #[test]
