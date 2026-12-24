@@ -525,14 +525,17 @@ fn veridias_objectives_have_real_places_and_encounters() {
         }
     }
     // Both camps of a war front send their soldiers against each other.
-    for front in world_data("world/veridia/fronts.json")["fronts"].as_array().unwrap() {
-        let sides = front["sides"].as_array().unwrap();
-        for camp in sides.iter().map(|s| s["camp"].as_str().unwrap()) {
-            for side in sides {
-                let ranks = ["first", "second", "guards"].map(|r| side[r].as_array().unwrap());
-                for soldier in ranks.into_iter().flatten().chain([&side["champion"]]) {
-                    let creature = soldier["creature"].as_str().unwrap();
-                    keepers.insert((camp.to_owned(), creature.to_owned()));
+    for war in world_data("world/veridia/fronts.json")["wars"].as_array().unwrap() {
+        let mut soldiers = vec![];
+        for side in war["sides"].as_array().unwrap() {
+            let ranks = ["first", "second", "guards"].map(|r| side[r].as_array().unwrap());
+            soldiers.extend(ranks.into_iter().flatten().chain([&side["champion"]]).map(|s| s[0].as_str().unwrap()));
+        }
+        for stretch in war["stretches"].as_array().unwrap() {
+            for camp in stretch["camps"].as_array().unwrap().iter().map(|c| c.as_str().unwrap()) {
+                for kind in &soldiers {
+                    let kind = stretch["instead"].get(kind).and_then(|k| k.as_str()).unwrap_or(kind);
+                    keepers.insert((camp.to_owned(), kind.to_owned()));
                 }
             }
         }

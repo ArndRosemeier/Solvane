@@ -307,6 +307,7 @@ fn a_player_joins_a_standalone_server_and_its_mobs_walk_on_the_ground() {
     let mob = host
         .spawn_mob("redjaw_guard", 10, [40.0, 0.0, 6.0], 270.0, 0, 0)
         .unwrap();
+    host.set_xp_rate(solvane_rules::XpRate::Fast.times()); // `--xp 1.5`
     let relay = Relay::new();
     let cfg = HubConfig {
         url: String::new(),
@@ -372,6 +373,7 @@ fn a_player_joins_a_standalone_server_and_its_mobs_walk_on_the_ground() {
         m.feet
     );
     assert_eq!(world.players(), vec!["Bea".to_string()]);
+    assert_eq!(copy.xp_rate(), 1.5, "her screen knows the server's XP rate");
 }
 
 #[test]

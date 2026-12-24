@@ -2361,7 +2361,7 @@
       "name": "Cliff-Bandit bowman",
       "family": "humanoid_archer",
       "levels": [
-        3,
+        2,
         10
       ],
       "rank": "standard",
@@ -2376,7 +2376,7 @@
       "name": "Cliff-Bandit chief",
       "family": "humanoid",
       "levels": [
-        5,
+        4,
         10
       ],
       "rank": "veteran",
@@ -2391,7 +2391,7 @@
       "name": "Valenport yeoman",
       "family": "humanoid",
       "levels": [
-        3,
+        2,
         10
       ],
       "rank": "standard",
@@ -2406,7 +2406,7 @@
       "name": "Yeoman bowman",
       "family": "humanoid_archer",
       "levels": [
-        3,
+        2,
         10
       ],
       "rank": "standard",
@@ -2503,6 +2503,21 @@
       ],
       "faction": "valenport_guard",
       "note": "Town guard (townsfolk.json watch): stands at Valenport's gates, meets players by their standing with the Valenport Guard and cuts down monsters that come into the city."
+    },
+    {
+      "id": "yeomanry_serjeant",
+      "name": "Yeomanry serjeant",
+      "family": "humanoid",
+      "levels": [
+        4,
+        10
+      ],
+      "rank": "veteran",
+      "where": [
+        "suncoast_downs"
+      ],
+      "faction": "valenport_yeomanry",
+      "note": "Leads the Yeomanry at a war front (fronts.json)."
     },
     {
       "id": "yeomanry_watchman",
@@ -2689,7 +2704,7 @@
       "name": "Blood-Fang bonecaller",
       "family": "humanoid_caster",
       "levels": [
-        6,
+        5,
         20
       ],
       "rank": "standard",
@@ -2704,7 +2719,7 @@
       "name": "Blood-Fang warlord",
       "family": "humanoid",
       "levels": [
-        8,
+        7,
         20
       ],
       "rank": "veteran",
@@ -2720,11 +2735,12 @@
       "name": "Iron Tusk warchief",
       "family": "humanoid",
       "levels": [
-        8,
+        7,
         20
       ],
       "rank": "veteran",
       "where": [
+        "grom_vash_the_red_crags",
         "the_eastern_bloodsteppe"
       ],
       "faction": "iron_tusk_clans",
@@ -2927,7 +2943,8 @@
       "rank": "standard",
       "where": [
         "valenport_the_harbor_wards",
-        "cinderwick_the_brass_quays"
+        "cinderwick_the_brass_quays",
+        "suncoast_downs"
       ],
       "faction": "cliff_bandits",
       "gear_chance": 0.35,

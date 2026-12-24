@@ -24,7 +24,8 @@ fn no_camp_hangs_in_the_air_or_flickers() -> EngineResult<()> {
     let mut faults = 0;
     // The stations come after the camps and have no id of their own.
     let names = camps.iter().map(|c| c.id.as_str());
-    let plans = world_plans(&camps, &continent);
+    let fronts = solvane_areas::fronts::Front::load_all(&data.join("world/veridia"), &continent.map).unwrap();
+    let plans = world_plans(&camps, &fronts, &continent);
     println!("{} camps and stations", plans.len());
     for (plan, name) in plans.iter().zip(names.chain(std::iter::repeat("station"))) {
         let one = std::slice::from_ref(plan);

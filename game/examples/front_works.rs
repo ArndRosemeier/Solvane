@@ -1,0 +1,110 @@
+//! Finds ground for the works of the war fronts (`works` in fronts.json):
+//! pickets, lookouts, clashes, burnt trains and graves in the country round
+//! each stretch and along the way to the next one.
+//!
+//! `cargo run --release -p solvane_game --example front_works`
+//!
+//! It prints the list of each stretch to paste into the file. Run it again
+//! when a stretch, a road or a place near it moves.
+
+use solvane_areas::dungeon::Warren;
+use solvane_areas::fronts::Front;
+use solvane_areas::world::polyline_distance;
+use solvane_areas::Area;
+use solvane_base::flat;
+use solvane_game::ambient::CritterLand;
+use solvane_game::encounters::CreatureLooks;
+use solvane_rules::Rules;
+use std::sync::Arc;
+
+/// Works lie this far from each other, and at least and at most this far
+/// from a stretch's middle; to the next stretch they line the whole way,
+/// this far to either side.
+const APART_M: f32 = 120.0;
+const NEAR_M: f32 = 185.0;
+const ROUND_M: f32 = 430.0;
+const WAY_M: f32 = 150.0;
+/// The most works of one stretch.
+const MOST: usize = 14;
+
+fn main() -> Result<(), String> {
+    let data = solvane_base::repo::data();
+    let text = |e: &dyn std::fmt::Display| e.to_string();
+    let rules = Rules::load(&data).map_err(|e| text(&e))?;
+    let mut looks = CreatureLooks::load(&data.join("looks/creatures.json")).map_err(|e| text(&e))?;
+    solvane_game::humanoids::HumanoidSpec::load(&data)?.register(&mut looks);
+    let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").map_err(|e| text(&e))?);
+    let dungeons = Warren::load_all(&data.join("dungeons")).map_err(|e| text(&e))?;
+    let base = solvane_game::land::continent(&data, "veridia", Some(area.clone()), 8.0)
+        .map_err(|e| text(&e))?
+        .with_dungeons(dungeons.into_iter().map(Arc::new).collect());
+    let pockets = solvane_areas::pockets::PocketPlan::load(&data, "veridia", &base).map_err(|e| text(&e))?;
+    let continent = Arc::new(base.with_pockets(Arc::new(pockets)));
+    let land = CritterLand { area, continent: continent.clone() };
+    let life = solvane_game::life_camps::camps(&data, &land, &rules, &looks)?;
+    let c = &*continent;
+    let fronts = Front::load_all(&data.join("world/veridia"), &c.map).map_err(|e| text(&e))?;
+
+    // Level, dry and open: a work stands on it as on a table.
+    let fits = |p: [f32; 2]| {
+        let level = (0..12).all(|i| {
+            let [x, z] = flat::Frame::new(p, i as f32 * 30.0).to_world([0.0, if i % 2 == 0 { 9.0 } else { 4.5 }]);
+            c.slope(x, z) < 0.14 && c.height(x, z) > 2.5 && c.water_level(x, z).is_none()
+        });
+        let [x, z] = p;
+        level
+            && c.outside_patch(x, z) > 60.0
+            && c.road_at(x, z).is_none_or(|r| r.distance > 55.0)
+            && c.map.roads.iter().all(|r| polyline_distance(&r.line, p, false) > 55.0)
+            && c.dungeons.iter().all(|d| !d.hollow_exclusion(x, z) && flat::dist(d.file.site.yard.at, p) > 120.0)
+            && c.pockets.as_ref().is_none_or(|k| k.pockets.iter().all(|q| flat::dist(q.spec.at, p) > 90.0))
+            && life.camps.iter().all(|k| k.site.is_none() || flat::dist(k.at, p) > 90.0)
+            && life.pockets.iter().all(|k| flat::dist(k.at, p) > 60.0)
+            && (c.map.places.iter()).all(|q| {
+                let keep = if q.kind == "settlement" { 170.0 } else { 90.0 };
+                flat::dist(q.at, p) > q.footprint_m.unwrap_or(0.0) + keep
+            })
+    };
+    let mut taken: Vec<[f32; 2]> = vec![];
+    for (n, f) in fronts.iter().enumerate() {
+        let mid = f.centre();
+        let mut open: Vec<(f32, [f32; 2])> = vec![];
+        let reach = f.beside.iter().map(|&b| flat::dist(fronts[b].centre(), mid) * 0.5).fold(ROUND_M, f32::max);
+        let k = (reach / 15.0) as i32;
+        for (ix, iz) in (-k..=k).flat_map(|x| (-k..=k).map(move |z| (x, z))) {
+            let p = [mid[0] + ix as f32 * 15.0, mid[1] + iz as f32 * 15.0];
+            let d = flat::dist(p, mid);
+            let on_the_way = f.beside.iter().any(|&b| {
+                let to = fronts[b].centre();
+                d < flat::dist(p, to) && polyline_distance(&[mid, to], p, false) < WAY_M
+            });
+            let near_a_front = fronts.iter().any(|g| flat::dist(p, g.centre()) < NEAR_M);
+            if near_a_front || !(d < ROUND_M || on_the_way) || !fits(p) {
+                continue;
+            }
+            // The way to the next stretch first, then what is near.
+            open.push((if on_the_way { d * 0.45 } else { d }, p));
+        }
+        open.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut works = vec![];
+        for (_, p) in open {
+            if works.len() == MOST || taken.iter().any(|t| flat::dist(*t, p) < APART_M) {
+                continue;
+            }
+            taken.push(p);
+            let side = usize::from(flat::dist(p, f.at[1]) < flat::dist(p, f.at[0]));
+            // The enemy of a picket is the nearest camp of the other side.
+            let toward = |side: usize| flat::yaw_to(p, f.at[1 - side]).round();
+            let ahead = flat::yaw_to(f.at[0], f.at[1]).round();
+            works.push(match (works.len() + n) % 7 {
+                0 | 4 => format!(r#"{{"kind": "clash", "at": {p:?}, "yaw": {ahead}}}"#),
+                1 | 5 => format!(r#"{{"kind": "picket", "side": {side}, "at": {p:?}, "yaw": {}}}"#, toward(side)),
+                2 => format!(r#"{{"kind": "wreck", "at": {p:?}, "yaw": {}}}"#, (p[0] * 7.0).rem_euclid(360.0).round()),
+                3 => format!(r#"{{"kind": "watch", "side": {side}, "at": {p:?}, "yaw": {}}}"#, toward(side)),
+                _ => format!(r#"{{"kind": "graves", "at": {p:?}, "yaw": {ahead}}}"#),
+            });
+        }
+        println!("\"{}\": [\n  {}\n]", f.id, works.join(",\n  "));
+    }
+    Ok(())
+}
