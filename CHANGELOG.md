@@ -11,6 +11,13 @@ The sea leaves something on the beaches.
   thinner one above it with driftwood and ship's timbers.
 - Salvage Beach has the ribs of two old hulls, a bower anchor, a broken punt and a heap of salvage.
 
+- Dungeon floors: every stone has things of its own lying about on it, in heaps with bare floor between them. Ore and
+  planks in the Copper Lode, rose salt in Saltwick, roots and mushrooms among the great roots, bricks in the brick
+  wings, slag and scrap in the forges, charcoal and skulls in the ash crypts, shells by the water. Before, the same
+  loose bones lay everywhere. 13 new models (`game/assets/props/litter/`), by lining in `data/looks/dungeons/strewn.json`.
+- The Emberweb Rift is one rock throughout: no more of the cliff's orange banded rock inside rooms with a stone of
+  their own (Engine 0.513).
+
 ## 0.838 (2026-12-23)
 
 The reef tunnels are broken rock inside, and the burnt coast has a black beach.

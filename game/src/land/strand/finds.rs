@@ -106,12 +106,12 @@ pub(super) fn weed(k: u64, near: bool) -> EngineResult<Mesh> {
     let mut rng = Rng::new(0x3EED + k);
     let mut m = Mesh::new();
     let dyes = [
-        rgb(70, 50, 30),
-        rgb(92, 68, 40),
-        rgb(50, 40, 28),
-        rgb(100, 58, 38),
-        rgb(66, 62, 36),
-        rgb(150, 126, 92),
+        rgb(128, 96, 62),
+        rgb(156, 120, 76),
+        rgb(98, 80, 58),
+        rgb(164, 104, 72),
+        rgb(116, 108, 68),
+        rgb(206, 178, 134),
     ];
     let phase = rng.range([0., TAU]);
     // How high the heap stands: ragged along its length, nothing at its rim.
@@ -119,14 +119,22 @@ pub(super) fn weed(k: u64, near: bool) -> EngineResult<Mesh> {
         let off = 0.1 * (x * 4.1 + phase).sin();
         let wide = 0.3 + 0.13 * (x * 5.7 + phase * 2.).sin();
         let body = 1. - (x / 0.86).powi(2) - ((z - off) / wide).powi(2);
-        0.062 * body.max(-0.7) * (0.6 + 0.75 * (x * 9. + z * 13. + phase).sin())
+        // Close by the ribbons lie over its hollows. Far off the heap is all
+        // there is: whole in the middle, torn all round.
+        let torn = if near {
+            0.6 + 0.75 * (x * 9. + z * 13. + phase).sin()
+        } else {
+            0.8 + 0.25 * (x * 9. + z * 13. + phase).sin()
+        };
+        let rim = if near { 0. } else { 0.34 * (x * 23. + phase).sin() * (z * 19. - x * 7. + phase).cos() };
+        0.062 * (body + rim).max(-0.7) * torn
     };
     let (nx, nz) = (18, 9);
     let mut ids = vec![];
     for j in 0..=nz {
         for i in 0..=nx {
             let (x, z) = ((i as f32 / nx as f32 - 0.5) * 1.9, (j as f32 / nz as f32 - 0.5) * 1.06);
-            let dye = shade(dyes[(i * 7 + j * 3 + k as usize) % 4], if near { 0.6 } else { 0.95 });
+            let dye = shade(dyes[(i * 7 + j * 3 + k as usize) % 4], if near { 0.6 } else { [1.1, 0.8, 0.95][(i * 5 + j * 11) % 3] });
             ids.push(dot(&mut m, Vec3::new(x, heap(x, z) - 0.012, z), dye, [x, z])?);
         }
     }
@@ -136,12 +144,10 @@ pub(super) fn weed(k: u64, near: bool) -> EngineResult<Mesh> {
             m.add_quad(ids[q], ids[q + nx + 1], ids[q + nx + 2], ids[q + 1])?;
         }
     }
-    if near {
-        for i in 0..86 {
-            let (x, z) = (rng.range([-0.85, 0.85]), rng.range([-0.24, 0.24]) + 0.22 * rng.range([-1., 1.]));
-            let dye = shade(dyes[if i % 9 == 0 { 5 } else { i % 5 }], rng.range([0.75, 1.15]));
-            ribbon(&mut m, &mut rng, Vec2::new(x, z), dye, &heap)?;
-        }
+    for i in 0..if near { 86 } else { 26 } {
+        let (x, z) = (rng.range([-0.85, 0.85]), rng.range([-0.24, 0.24]) + 0.22 * rng.range([-1., 1.]));
+        let dye = shade(dyes[if i % 9 == 0 { 5 } else { i % 5 }], rng.range([0.75, 1.1]));
+        ribbon(&mut m, &mut rng, Vec2::new(x, z), dye, if near { 1. } else { 2.1 }, &heap)?;
     }
     layer(&BLADE, "kelp_blade", 0.34)?.apply_triplanar(&mut m)?;
     m.set_surface_material(SurfaceMaterial { roughness: 0.74, ..SurfaceMaterial::DEFAULT.with_variation(23., 6.) });
@@ -154,11 +160,12 @@ fn ribbon(
     rng: &mut Rng,
     root: Vec2,
     dye: Color,
+    broad: f32,
     heap: &impl Fn(f32, f32) -> f32,
 ) -> EngineResult<()> {
     const STEPS: usize = 5;
     let long = rng.range([0.18, 0.5]);
-    let wide = rng.range([0.014, 0.042]);
+    let wide = rng.range([0.014, 0.042]) * broad;
     let mut a = rng.range([-1.1, 1.1]) + if rng.chance(0.5) { TAU * 0.5 } else { 0. };
     let bend = rng.range([-0.55, 0.55]);
     let lift = rng.range([0.004, 0.022]);
