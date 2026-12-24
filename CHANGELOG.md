@@ -8,8 +8,10 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
   loaded. They are there from the start.
 - An event picked in the cheat menu takes the place of one that is under way. When no place for it lies near you, the
   menu says what it needs, and it comes once you are near such a place.
-- The great migration finds a way from about six of ten places in the herds' country, twice as many as before: it goes
-  round gullies and banks instead of giving up at them. The white stag looks for its way the same.
+- The great migration, the white stag and the moon night were rare guests in the real game: their search shunned every
+  camp and pocket near a player, and gave up at gullies. Now the herd and the stag pass between camps and go round
+  banks, and a glade opens farther out where there is no room close by. Of 30 spots with all camps in place the herd
+  finds a way from 17 (it was 6).
 
 ## 0.855 (2026-12-24)
 

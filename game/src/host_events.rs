@@ -627,8 +627,10 @@ impl Site<'_> {
         rules: &solvane_rules::Rules,
         rng: &mut Rng,
     ) -> Option<Pos> {
-        (0..TRIES).find_map(|_| {
+        (0..TRIES).find_map(|i| {
             let p = players[(rng.next_u64() % players.len() as u64) as usize];
+            // Farther and farther out where there is no room close by.
+            let to = to * (1.0 + i as f32 / TRIES as f32);
             let at = round([p[0], p[2]], rng.range([0.0, 360.0]), rng.range([from, to]));
             let clear = rules.events.allowed(at[0], at[1])
                 && players.iter().all(|&p| flat::dist(p, at) >= from * 0.7)
