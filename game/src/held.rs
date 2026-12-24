@@ -176,17 +176,80 @@ pub(crate) fn worn_grip(
     Some((bone, place_of(local)))
 }
 
+/// Held models read on threads and kept, by a key of the reader's choice.
+pub(crate) struct Shelf<K, M> {
+    here: BTreeMap<K, Arc<M>>,
+    /// Models a thread is reading now (reading one takes 80 to 95 ms: far
+    /// too long for the frame the player changes weapons in).
+    reading: BTreeMap<K, Receiver<Result<M, String>>>,
+    /// Models that could not be read (said once), so nobody reads them again.
+    unreadable: BTreeSet<K>,
+}
+
+impl<K, M> Default for Shelf<K, M> {
+    fn default() -> Self {
+        Shelf {
+            here: BTreeMap::new(),
+            reading: BTreeMap::new(),
+            unreadable: BTreeSet::new(),
+        }
+    }
+}
+
+impl<K: Ord + Clone + std::fmt::Debug, M: Send + 'static> Shelf<K, M> {
+    /// Is the model of `key` here, or known to be unreadable? If not, a thread
+    /// runs `read` (started on the first call) and this says no until it is
+    /// done. A verify run reads it at once, so its frames stay the same.
+    pub fn settled(
+        &mut self,
+        key: &K,
+        read: impl FnOnce() -> Result<M, String> + Send + 'static,
+    ) -> EngineResult<bool> {
+        if self.here.contains_key(key) || self.unreadable.contains(key) {
+            return Ok(true);
+        }
+        let got = if engine::env::verify_run() {
+            read()
+        } else if let Some(rx) = self.reading.get(key) {
+            match rx.try_recv() {
+                Ok(got) => got,
+                Err(TryRecvError::Empty) => return Ok(false),
+                Err(TryRecvError::Disconnected) => Err("the thread reading it stopped".into()),
+            }
+        } else {
+            let (tx, rx) = channel();
+            engine::parallel::spawn_background(format!("held {key:?}"), move || {
+                // (The holder may be gone by now: then nobody wants the model.)
+                let _ = tx.send(read());
+            })?;
+            self.reading.insert(key.clone(), rx);
+            return Ok(false);
+        };
+        self.reading.remove(key);
+        match got {
+            Ok(m) => {
+                self.here.insert(key.clone(), Arc::new(m));
+            }
+            Err(e) => {
+                crate::glog!("solvane: cannot load {key:?}: {e}");
+                self.unreadable.insert(key.clone());
+            }
+        }
+        Ok(true)
+    }
+
+    /// The model of `key`, once [`Shelf::settled`] (none if it was unreadable).
+    pub fn get(&self, key: &K) -> Option<Arc<M>> {
+        self.here.get(key).cloned()
+    }
+}
+
 /// What the player holds now, kept in step with their inventory.
 pub struct Held {
     glimmer: glimmer::Glimmer,
     root: PathBuf,
     looks: ItemLooks,
-    cache: BTreeMap<String, Arc<HeldModel>>,
-    /// Models a thread is reading now (reading one takes 80 to 95 ms: far
-    /// too long for the frame the player changes weapons in).
-    reading: BTreeMap<String, Receiver<Result<HeldModel, String>>>,
-    /// Models that could not be read (said once), so nobody reads them again.
-    unreadable: BTreeSet<String>,
+    shelf: Shelf<String, HeldModel>,
     /// (paperdoll index, item id) -> spawned parts. Mutate only via Held::sync.
     shown: Vec<(u8, ItemId, bool, Vec<EntityId>)>,
 }
@@ -260,9 +323,7 @@ impl Held {
             glimmer: Default::default(),
             root: root.to_path_buf(),
             looks,
-            cache: BTreeMap::new(),
-            reading: BTreeMap::new(),
-            unreadable: BTreeSet::new(),
+            shelf: Shelf::default(),
             shown: vec![],
         }
     }
@@ -271,44 +332,6 @@ impl Held {
     pub fn local(mut self) -> Self {
         self.glimmer.local = true;
         self
-    }
-
-    /// Is `file`'s model here, or known to be unreadable? If not, a thread
-    /// reads it (started on the first call) and this says no until it is
-    /// done. A verify run reads it at once, so its frames stay the same.
-    fn settled(&mut self, file: &str) -> EngineResult<bool> {
-        if self.cache.contains_key(file) || self.unreadable.contains(file) {
-            return Ok(true);
-        }
-        let read = if engine::env::verify_run() {
-            read_model(&self.root, file)
-        } else if let Some(rx) = self.reading.get(file) {
-            match rx.try_recv() {
-                Ok(read) => read,
-                Err(TryRecvError::Empty) => return Ok(false),
-                Err(TryRecvError::Disconnected) => Err("the thread reading it stopped".into()),
-            }
-        } else {
-            let (tx, rx) = channel();
-            let (root, name) = (self.root.clone(), file.to_string());
-            engine::parallel::spawn_background(format!("held {file}"), move || {
-                // (The holder may be gone by now: then nobody wants the model.)
-                let _ = tx.send(read_model(&root, &name));
-            })?;
-            self.reading.insert(file.to_string(), rx);
-            return Ok(false);
-        };
-        self.reading.remove(file);
-        match read {
-            Ok(m) => {
-                self.cache.insert(file.to_string(), Arc::new(m));
-            }
-            Err(e) => {
-                crate::glog!("solvane: cannot load {file}: {e}");
-                self.unreadable.insert(file.to_string());
-            }
-        }
-        Ok(true)
     }
 
     /// Takes everything out of the hands (the body goes away).
@@ -385,7 +408,8 @@ impl Held {
             };
             let tier = rules.tier_for(item.ilvl).tier;
             if let Some(file) = self.looks.held_model(&item.base, tier) {
-                all_here &= self.settled(&file)?;
+                let (root, name) = (self.root.clone(), file.clone());
+                all_here &= self.shelf.settled(&file, move || read_model(&root, &name))?;
             }
         }
         if !all_here {
@@ -408,7 +432,7 @@ impl Held {
                 continue;
             };
             // (Read above; an unreadable model was said there.)
-            let Some(m) = self.cache.get(&file).cloned() else {
+            let Some(m) = self.shelf.get(&file) else {
                 continue;
             };
             let Some((bone, local)) = worn_grip(model, &m.marks, i, item.block > 0.0, holds) else {

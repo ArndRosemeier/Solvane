@@ -548,6 +548,9 @@ impl Rules {
 
     fn validate_items(&self) -> Result<(), LoadError> {
         let it = &self.items;
+        if !it.rarities.contains_key(&Rarity::Worn) {
+            return err("items.json: rarities has no Worn");
+        }
         for r in crate::loot::RARITIES {
             let Some(d) = it.rarities.get(&r) else {
                 return err(format!("items.json: rarities has no {r:?}"));
@@ -658,6 +661,7 @@ impl Rules {
             }
         }
         self.validate_treasure()?;
+        self.validate_arms()?;
         self.validate_drop_tables()?;
         self.validate_affixes(&base_ids)
     }
@@ -704,6 +708,9 @@ impl Rules {
                 return err(format!(
                     "loot.json: ranks.{rank:?}.rarity must list every rarity and add up to 1 (got {sum})"
                 ));
+            }
+            if rl.rarity.contains_key(&Rarity::Worn) {
+                return err(format!("loot.json: ranks.{rank:?}: Worn is carried, never rolled"));
             }
             if rl.purse_share <= 0.0 {
                 return err(format!(

@@ -195,6 +195,7 @@ impl Rules {
         if let Ok(b) = self.boss(id) {
             let mut ctx = DropContext::new(b.level, b.rank, &b.family);
             ctx.base_weights = b.base_weights;
+            ctx.armed_kind = !self.arms_of(id).is_empty();
             ctx.guarantee_gear = b.guarantee_gear;
             ctx.region = Some(b.region.clone());
             ctx.lineage = b.lineage.clone();
@@ -215,6 +216,7 @@ impl Rules {
             return Err(LoadError(format!("invalid loot level {level} for `{id}`")));
         }
         let mut ctx = DropContext::new(level, c.rank, &c.family);
+        ctx.armed_kind = !self.arms_of(id).is_empty();
         ctx.dungeon = dungeon;
         ctx.gear_chance = c.gear_chance;
         ctx.guarantee_gear = c.guarantee_gear;

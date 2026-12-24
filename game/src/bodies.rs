@@ -7,6 +7,7 @@
 //! Which clip plays for what comes from `data/looks/clips.json` (the
 //! [`ClipBook`]) for players and `data/looks/creatures.json` for creatures.
 
+pub mod arms;
 mod awakening;
 mod blows;
 mod filmed;
@@ -1325,6 +1326,9 @@ pub struct CreatureModel {
     pub blows: Vec<String>,
     /// The clips it dies in, by where the last blow drives it.
     pub deaths: Vec<(Vec3, String)>,
+    /// How it takes a weapon of the game in hand, or none, in place of the
+    /// one its model came with. For creatures whose moves are shared.
+    pub hands: Option<arms::Hands>,
 }
 
 impl CreatureModel {
@@ -1411,6 +1415,24 @@ impl CreatureModels {
         if let Some(t) = ml.tint {
             darken(&mut model, t);
         }
+        let empty = ml.shares_blows().then(|| arms::disarmed(&model)).flatten();
+        let mut cm = Self::moving(licensed, looks, id, model)?;
+        if let Some((grip, bare)) = empty {
+            let mut armed = (*cm.model).clone();
+            arms::disarm(&mut armed);
+            cm.hands = Some(arms::Hands {
+                grip,
+                size: cm.height_m / cm.scale / arms::MAN_M,
+                armed: Arc::new(armed),
+                bare: Box::new(Self::moving(licensed, looks, id, bare)?),
+            });
+        }
+        Ok(cm)
+    }
+
+    /// `model` with its clips checked, and with the moves its kind of body shares.
+    fn moving(licensed: &Path, looks: &CreatureLooks, id: &str, mut model: AnimatedModel) -> EngineResult<CreatureModel> {
+        let ml = &looks.models[id];
         let mut clips = ml.clips.clone().unwrap_or_else(|| looks.clips.clone());
         for name in [
             &clips.idle,
@@ -1484,6 +1506,7 @@ impl CreatureModels {
             height_m,
             life: ml.life.iter().map(|(a, c)| (*a, c.clone())).collect(),
             clips,
+            hands: None,
         })
     }
 
@@ -1492,7 +1515,14 @@ impl CreatureModels {
     /// (named as the act, entered while the flag of that name is set and it
     /// stands still; see [`CreatureModels::show_act`]).
     pub fn graph(&self, model: &str) -> AnimGraph {
+        self.graph_with(model, false)
+    }
+
+    /// [`CreatureModels::graph`]; `bare`: for one that came without a weapon
+    /// ([`arms::Hands`]).
+    pub fn graph_with(&self, model: &str, bare: bool) -> AnimGraph {
         let m = &self.models[model];
+        let m = m.hands.as_ref().filter(|_| bare).map_or(m, |h| &h.bare);
         let c = &m.clips;
         let mut g = m
             .stands

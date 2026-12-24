@@ -10,7 +10,7 @@
 //! the data (systems/LOOT.md, "Tools").
 
 use super::{Drop, DropContext, Item, ItemSpec};
-use crate::data::Rarity;
+use crate::data::{Rank, Rarity};
 use crate::inventory::Inventory;
 use crate::load::{LoadError, Rules};
 use crate::quests::QuestDef;
@@ -21,6 +21,13 @@ pub enum LootSource<'a> {
     /// A kill, rolled for one looter: coin, trophies, items, augment runes and
     /// bags; a veteran's keepsake; a boss's named reward.
     Kill(&'a DropContext),
+    /// The weapon a mob comes into the world with, or none: seen in its hand,
+    /// and given to its kill ([`DropContext::carried`]). `seed` is the mob's own.
+    Carried {
+        creature: &'a str,
+        level: u32,
+        rank: Rank,
+    },
     /// A discovery chest: one enchanted item at the site's level, with the
     /// region's bias.
     Treasure { level: u32, region: &'a str },
@@ -59,7 +66,7 @@ pub enum LootSource<'a> {
 
 impl Drop {
     /// Only items, no coin or trophies.
-    fn of(items: Vec<Item>) -> Self {
+    pub fn of(items: Vec<Item>) -> Self {
         Drop {
             coin: 0,
             trophies: vec![],
@@ -86,6 +93,13 @@ impl Rules {
         let one = |item: Result<Item, LoadError>| item.map(|i| Drop::of(vec![i]));
         match *source {
             LootSource::Kill(ctx) => self.kill_drop(ctx, seed),
+            LootSource::Carried {
+                creature,
+                level,
+                rank,
+            } => self
+                .carried_weapon(creature, level, rank, seed)
+                .map(|i| Drop::of(i.into_iter().collect())),
             LootSource::Treasure { level, region } => one(self.treasure_gear(level, seed, region)),
             LootSource::Ware {
                 trade,
@@ -116,13 +130,13 @@ impl Rules {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::data::Rank;
 
     /// The overview page's section for each source (`loot_digest`). The match is
     /// exhaustive: a new source does not build until it has its section.
     fn page_section(source: &LootSource) -> Option<&'static str> {
         Some(match source {
             LootSource::Kill(_) => "kill",
+            LootSource::Carried { .. } => "carried",
             LootSource::Treasure { .. } => "treasure",
             LootSource::Ware { .. } => "vendor",
             LootSource::Quest { .. } => "quest",

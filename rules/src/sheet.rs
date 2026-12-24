@@ -64,6 +64,7 @@ pub struct GearSum {
 
 pub fn rarity_key(r: Rarity) -> &'static str {
     match r {
+        Rarity::Worn => "worn",
         Rarity::Common => "common",
         Rarity::Uncommon => "uncommon",
         Rarity::Rare => "rare",
@@ -74,6 +75,7 @@ pub fn rarity_key(r: Rarity) -> &'static str {
 
 pub fn parse_rarity(s: &str) -> Result<Rarity, LoadError> {
     Ok(match s {
+        "worn" => Rarity::Worn,
         "common" => Rarity::Common,
         "uncommon" => Rarity::Uncommon,
         "rare" => Rarity::Rare,
@@ -524,7 +526,7 @@ impl Rules {
             delay: cl.weapon.delay,
             weapon_type: cl.weapon.damage_type,
             // Uncommon or better from iLvl 15 carries the Magic/Silver tag (06 §3.2).
-            magic_weapon: gear.ilvl >= 15 && gear.rarity != Rarity::Common,
+            magic_weapon: gear.ilvl >= 15 && gear.rarity > Rarity::Common,
             ranged_weapon: matches!(cl.weapon.style, WeaponStyle::Ranged),
             weapon_skill: cl.weapon.skill.clone(),
             close: match &cl.weapon.close {
@@ -533,7 +535,7 @@ impl Rules {
                     weapon_dps: self.weapon_dps(gear.ilvl, gear.rarity, c.style)?,
                     delay: c.delay,
                     weapon_type: c.damage_type,
-                    magic_weapon: gear.ilvl >= 15 && gear.rarity != Rarity::Common,
+                    magic_weapon: gear.ilvl >= 15 && gear.rarity > Rarity::Common,
                     skill: c.skill.clone(),
                     skill_mult: 1.0,
                 }),
