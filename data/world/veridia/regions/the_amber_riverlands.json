@@ -50,6 +50,10 @@
     {
       "recipe": "red_briar_ambush",
       "per_km2": 1.03
+    },
+    {
+      "recipe": "skirmish_riverlands",
+      "per_km2": 0.5
     }
   ]
 }

@@ -1,0 +1,29 @@
+{
+  "note": "Shire wardens who found the Red-Briar's cutpurses before the cutpurses found a farmer. Low land, so the thieves are the young ones.",
+  "id": "skirmish_hedge",
+  "name": "Highway robbery",
+  "mobs": [
+    {
+      "creature": "shire_warden",
+      "count": [
+        2,
+        2
+      ]
+    },
+    {
+      "creature": "shire_warden_bowman",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "red_briar_cutpurse",
+      "count": [
+        3,
+        4
+      ]
+    }
+  ],
+  "spread_m": 9.0
+}

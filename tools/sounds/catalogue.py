@@ -382,6 +382,8 @@ LOOP("ambience/cookpot", "a stew bubbling in an iron pot over a fire", 1, level=
 SPLIT("ambience/smith_hammer", "a blacksmith hammering hot iron on an anvil, separate ringing blows, one blow every second", 6, takes=3, per_take=3, cap=0.9, level=-20)
 SPLIT("ambience/wood_chop", "an axe chopping firewood on a block, separate chops, one chop every two seconds", 5, takes=3, per_take=2, cap=0.9, level=-20)
 SPLIT("ambience/drip", "single drops of water falling into a pool in a cave, one drop every second, with echo", 6, takes=3, per_take=3, cap=1.0, level=-26)
+S("ambience/war_drum", "a huge hide war drum beaten slowly and heavily with two mallets outdoors, four deep booming strokes in a grim marching rhythm", 5, cap=6.0, level=-20, end=TONE, tail_db=-50.0)
+S("ambience/war_horn", "a great bone war horn blown once, a long low rough blast rolling over open land", 3, cap=5.0, level=-20, end=TONE, tail_db=-50.0)
 S("ambience/bell", "a bronze temple bell tolling once over a town, a single deep toll ringing out", 3, cap=5.0, level=-22, end=TONE, tail_db=-50.0)
 LOOP("ambience/steam_clock", "a tall old clock's heavy brass clockwork ticking slowly and evenly, with a soft low hiss of steam", 1, level=-27, stereo=False)
 S("ambience/steam_whistle", "a row of brass steam whistles blown together in one mellow chord over a harbour town, held for three seconds, then the steam hissing out", 2, cap=6.0, level=-21, end=TONE, tail_db=-50.0)

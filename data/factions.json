@@ -644,7 +644,8 @@
       ],
       "enemies": [
         "redjaw_gnolls",
-        "iron_tusk_clans"
+        "iron_tusk_clans",
+        "red_briar_highwaymen"
       ],
       "note": "Capital guard of Brambleford."
     },
@@ -1130,7 +1131,8 @@
       ],
       "enemies": [
         "merchant_guild_of_veridia",
-        "oakhaven_militia"
+        "oakhaven_militia",
+        "brambleford_shire_wardens"
       ],
       "start": "scowling"
     },

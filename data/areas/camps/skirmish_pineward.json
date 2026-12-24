@@ -1,0 +1,29 @@
+{
+  "note": "Pineward rangers turning back a Redjaw war-pack.",
+  "id": "skirmish_pineward",
+  "name": "Fight in the Pineward",
+  "mobs": [
+    {
+      "creature": "pineward_ranger",
+      "count": [
+        3,
+        4
+      ]
+    },
+    {
+      "creature": "redjaw_scout",
+      "count": [
+        2,
+        3
+      ]
+    },
+    {
+      "creature": "redjaw_bone_cackler",
+      "count": [
+        1,
+        1
+      ]
+    }
+  ],
+  "spread_m": 9.0
+}

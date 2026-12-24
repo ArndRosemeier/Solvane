@@ -12,7 +12,8 @@
     "umbral": "umbral",
     "elf": "elf",
     "sylvan": "sylvan",
-    "orc_fortress": "orc"
+    "orc_fortress": "orc",
+    "orc": "orc"
   },
   "colours": {
     "tailored/tunic": [
@@ -658,6 +659,8 @@
       "hair": "#3a2a20",
       "pose": "idle"
     },
+    "ghasha_long_count": {"wear": ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"], "colours": {"tailored/gambeson": "#6e5a40", "tailored/mantle": "#8a3d1e", "tailored/hose": "#33302c"}, "hair": "#4b443c", "pose": "guard"},
+    "skarn_half_oath": {"wear": ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/jerkin"], "colours": {"tailored/tunic": "#6e1416", "tailored/jerkin": "#2c231d", "tailored/hose": "#3a3029"}, "hair": "#17120f", "pose": "idle"},
     "warmaster_drogg": {
       "wear": ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"],
       "colours": {

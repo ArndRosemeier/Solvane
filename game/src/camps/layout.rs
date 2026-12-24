@@ -211,6 +211,15 @@ impl<'a> Layout<'a> {
         });
     }
 
+    /// Whether nothing solid so far reaches within `room` metres of the camp's own (x, z).
+    pub(super) fn clear_of_things(&self, lx: f32, lz: f32, room: f32) -> bool {
+        let (x, z) = self.world(lx, lz);
+        let far = |s: &CampSolid| {
+            flat::dist([x as f64, z as f64], [s.foot[0], s.foot[2]]) > s.radius + room as f64
+        };
+        self.plan.solids.iter().all(far)
+    }
+
     /// Whether nobody's spot so far is within `room` metres of the camp's own (x, z).
     pub(super) fn clear_of_people(&self, lx: f32, lz: f32, room: f32) -> bool {
         let (x, z) = self.world(lx, lz);

@@ -132,10 +132,13 @@ impl Host {
     /// How mob `m` meets player `who`: by the player's standing with its
     /// faction; a mob without one attacks.
     pub fn guards_toward(&self, m: &Mob, who: PlayerId) -> Guards {
-        self.guards_of(m.faction.as_deref(), who)
+        self.guards_of(m.faction.as_deref(), m.feet, who)
     }
 
-    fn guards_of(&self, faction: Option<&str>, who: PlayerId) -> Guards {
+    fn guards_of(&self, faction: Option<&str>, feet: [f32; 3], who: PlayerId) -> Guards {
+        if let Some(guards) = self.front_guards(faction, feet, who) {
+            return guards;
+        }
         match faction {
             Some(f) => self.rules.tier_of(self.standing_of(who, f)).guards,
             None => Guards::Attack,
@@ -160,7 +163,7 @@ impl Host {
         if m.wild.is_some() {
             return Stance::Calm;
         }
-        match self.guards_of(m.faction.as_deref(), who) {
+        match self.guards_toward(m, who) {
             Guards::Attack => Stance::Hostile,
             Guards::Warn => Stance::Wary,
             Guards::Aid => Stance::Friend,
@@ -187,7 +190,8 @@ impl Host {
         pu: UnitId,
         r: f32,
     ) -> bool {
-        match self.guards_of(faction, who) {
+        let feet = self.mobs.get(&mob).map_or([f32::MAX; 3], |m| m.feet);
+        match self.guards_of(faction, feet, who) {
             Guards::Attack => true,
             Guards::Warn => {
                 let fa = &self.rules.ai.factions;
@@ -516,6 +520,34 @@ mod tests {
         );
     }
 
+    /// Every skirmish of the open land has two sides, and they come to blows
+    /// by themselves.
+    #[test]
+    fn a_skirmish_is_two_bands_that_feud() {
+        let camps = solvane_base::repo::data().join("areas/camps");
+        let files = std::fs::read_dir(camps).unwrap().map(|f| f.unwrap().path());
+        let mut seen = 0;
+        for path in files.filter(|p| p.file_stem().unwrap().to_string_lossy().starts_with("skirmish_")) {
+            let recipe: solvane_areas::life::CampRecipe = solvane_base::files::read_json(&path).unwrap();
+            let folk = recipe.mobs.iter().flat_map(|m| std::iter::repeat_n(&m.creature, m.count[1] as usize));
+            let mobs: Vec<_> = (folk.enumerate())
+                .map(|(i, c)| serde_json::json!({"creature": c, "level": 10, "at": [i % 3 * 4, i / 3 * 4]}))
+                .collect();
+            let camp = serde_json::json!({"id": recipe.id, "name": recipe.name, "at": [0, 0], "mobs": mobs});
+            let mut h = host();
+            h.spawn_camps(vec![serde_json::from_value(camp).unwrap()], &|_, _, _| Ok(0.0)).unwrap();
+            let sides: std::collections::BTreeSet<_> = h.mobs().map(|m| m.faction.clone()).collect();
+            assert_eq!(sides.len(), 2, "{}: {sides:?}", recipe.id);
+            let blow = (0..90).any(|_| {
+                run(&mut h, TICK_HZ as usize);
+                h.take_events().iter().any(|e| matches!(e.event, Event::Fight(solvane_rules::FightEvent::Hit { .. })))
+            });
+            assert!(blow, "{}: no blow falls in 90 seconds", recipe.id);
+            seen += 1;
+        }
+        assert!(seen > 0);
+    }
+
     #[test]
     fn a_kit_gets_its_starting_standing_and_mobs_take_their_faction_team() {
         let mut h = host();
@@ -702,6 +734,7 @@ mod tests {
             y: None,
             patrol: None,
             sleeps: false,
+            front: None,
             active: vec![],
             named: vec![],
             starter: false,

@@ -693,6 +693,10 @@ impl Unit {
     pub fn threat_on(&self, other: UnitId) -> f32 {
         self.threat.on(other)
     }
+    /// Everyone it holds threat against, and how much.
+    pub fn threats(&self) -> impl Iterator<Item = (UnitId, f32)> + '_ {
+        self.threat.iter()
+    }
     /// Whether this unit holds any threat against anyone.
     pub fn has_threat(&self) -> bool {
         self.threat.top() > 0.0
@@ -835,6 +839,8 @@ pub struct Fight<'r> {
     bounds: Option<(f32, f32)>,
     /// Pairs of mob teams that fight each other (smaller team first).
     feuds: std::collections::BTreeSet<(u16, u16)>,
+    /// Player units and the mob teams their blasts pass over.
+    truces: std::collections::BTreeSet<(UnitId, u16)>,
     /// Units that may hold threat or a mob target; keeps `disengage`/`lay_dead`
     /// O(active fighters) instead of scanning every sleeping/dead unit.
     combat_refs: std::collections::BTreeSet<UnitId>,
@@ -899,6 +905,7 @@ impl<'r> Fight<'r> {
             cause: None,
             bounds: None,
             feuds: Default::default(),
+            truces: Default::default(),
             combat_refs: Default::default(),
             passages: Default::default(),
             alive_units: Default::default(),
@@ -921,6 +928,27 @@ impl<'r> Fight<'r> {
         } else {
             self.feuds.remove(&k);
         }
+    }
+
+    /// The blasts of player unit `who` (and its summons) pass over team
+    /// `team`, which it fights beside, unless aimed at one of them.
+    pub fn set_truce(&mut self, who: UnitId, team: u16, on: bool) {
+        if on {
+            self.truces.insert((who, team));
+        } else {
+            self.truces.remove(&(who, team));
+        }
+    }
+
+    /// Whether `user`'s blasts pass over `id`: it stands with a team at
+    /// truce and has not turned on them.
+    fn spares(&self, user: UnitId, id: UnitId) -> bool {
+        if self.truces.is_empty() {
+            return false;
+        }
+        let owner = self.units[user].owner.unwrap_or(user);
+        let u = &self.units[id];
+        self.truces.contains(&(owner, u.team)) && u.target != Some(owner) && u.target != Some(user)
     }
 
     /// `a` and `b` may fight: players and mobs always, two mobs when their
@@ -1093,6 +1121,13 @@ impl<'r> Fight<'r> {
     /// Takes a unit out of combat: its threat, others' threat on it and its
     /// cast go.
     pub fn disengage(&mut self, id: UnitId) {
+        self.drop_out(id, true);
+    }
+
+    /// As [`Fight::disengage`]. Without `foes_look_away`, whoever has the unit
+    /// as its target keeps it: a guest's copy, where who aims at whom is the
+    /// host's to say (it is sent once, when it changes).
+    fn drop_out(&mut self, id: UnitId, foes_look_away: bool) {
         self.end_pet_encounter(id);
         let u = &mut self.units[id];
         u.posture = None;
@@ -1110,7 +1145,7 @@ impl<'r> Fight<'r> {
         for &o in &self.combat_refs {
             if o != id {
                 self.units[o].threat.set(id, 0.0);
-                if self.units[o].side == Side::Mobs && self.units[o].target == Some(id) {
+                if foes_look_away && self.units[o].side == Side::Mobs && self.units[o].target == Some(id) {
                     self.units[o].target = None;
                 }
             }
@@ -1225,6 +1260,7 @@ impl<'r> Fight<'r> {
     /// so sleeping slots retain negligible RAM.
     pub fn park_unit(&mut self, id: UnitId) {
         self.forget_slot(id);
+        self.disengage(id);
         self.park_out_of_sight(id);
     }
 
@@ -1232,7 +1268,8 @@ impl<'r> Fight<'r> {
     /// host's world, so what others have to do with it (a wound it left, a
     /// target it is) stays as the host said.
     pub fn park_out_of_sight(&mut self, id: UnitId) {
-        self.lay_dead(id);
+        self.drop_out(id, false);
+        self.mark_dead(id);
         self.combat_refs.remove(&id);
         self.alive_units.remove(&id);
         self.units[id] = Unit::parked();
@@ -1274,7 +1311,9 @@ impl<'r> Fight<'r> {
             self.lives.resize(id + 1, 0);
         }
         self.lives[id] = self.lives[id].wrapping_add(1);
-        self.disengage(id);
+        // On a host nobody aims at a parked slot. On a guest's copy someone in
+        // sight may already be fighting the unit that now comes into it.
+        self.drop_out(id, false);
         self.combat_refs.remove(&id);
         self.units[id] = Unit::fresh(sheet, side, pos, self.engage_new);
         if side == Side::Players && !self.player_units.contains(&id) {
@@ -2535,6 +2574,7 @@ impl<'r> Fight<'r> {
                 && id != user
                 && near
                 && self.can_target_foe(user, id)
+                && !self.spares(user, id)
                 && (u.engaged || area.unengaged)
                 && self.land_part(user, ab, id, ctx, Part::Area)
             {

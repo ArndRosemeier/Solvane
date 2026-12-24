@@ -566,6 +566,15 @@ pub fn plan_for_continent(
     camps(data, &land, &rules, &looks)
 }
 
+/// The one people a group belongs to, for keeping it away from that people's
+/// enemies. A skirmish, two bands that feud, belongs to neither: as one of
+/// them it could stand nowhere near the other's camps.
+pub fn one_allegiance(factions: impl Iterator<Item = Option<String>>) -> Option<String> {
+    let mut own = factions.flatten();
+    let first = own.next()?;
+    own.all(|f| f == first).then_some(first)
+}
+
 /// A planned camp as the game keeps camps.
 pub fn camp_of(p: PlannedCamp) -> Camp {
     let yaw = ((p.seed % 360) as f32).rem_euclid(360.0);
@@ -622,6 +631,7 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
         site,
         y: None,
         sleeps: true,
+        front: None,
         active: p.active,
         named: Vec::new(),
         watch: None,
@@ -646,6 +656,19 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
                 perch_y: None,
             })
             .collect(),
+    }
+}
+
+#[cfg(test)]
+mod allegiance_tests {
+    #[test]
+    fn a_group_of_two_peoples_belongs_to_neither() {
+        let of = |f: &[&str]| {
+            super::one_allegiance(f.iter().map(|f| (!f.is_empty()).then(|| f.to_string())))
+        };
+        assert_eq!(of(&["redjaw", "", "redjaw"]).as_deref(), Some("redjaw"));
+        assert_eq!(of(&["militia", "red_briar", "red_briar"]), None);
+        assert_eq!(of(&["", ""]), None);
     }
 }
 

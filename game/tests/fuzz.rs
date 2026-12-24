@@ -7,8 +7,10 @@
 //! more of them, `FUZZ_TICKS=<n>` plays longer, `FUZZ_TELL=1` prints what everyone does.
 
 use engine::rng::SplitMix64;
+use solvane_areas::fronts::{Front, FrontFile};
 use solvane_areas::world::WorldMap;
 use solvane_game::encounters::{Camp, CampMob};
+use solvane_game::host::front;
 use solvane_game::host::server::{Brought, HostWorld, Seats, Solvane};
 use solvane_game::host::view::world_snap;
 use solvane_game::host::{
@@ -35,6 +37,7 @@ use solvane_rules::test_rules as rules;
 struct Veridia {
     map: Arc<WorldMap>,
     books: Books,
+    fronts: Arc<Vec<Front>>,
     nodes: Vec<TravelNode>,
 }
 
@@ -51,8 +54,12 @@ fn veridia() -> &'static Veridia {
             n.at = [n.at[0] + off[0], n.at[1] + off[1]];
             n.door = [n.door[0] + off[0], 0.0, n.door[2] + off[1]];
         }
-        let books = Books::of(&map, Arc::new(quests), |_, _| 0.).unwrap();
-        Veridia { map: Arc::new(map), books, nodes }
+        // The war fronts lie across the party's way.
+        let mut fronts = FrontFile::load(&data.join("world/veridia"), &map).unwrap().fronts;
+        fronts.iter_mut().for_each(|f| f.at = [[60.0, -20.0], [264.0, -20.0]]);
+        let fronts = Arc::new(fronts);
+        let books = Books::of(&map, Arc::new(quests), |_, _| 0.).unwrap().with_fronts(fronts.clone());
+        Veridia { map: Arc::new(map), books, fronts, nodes }
     })
 }
 
@@ -136,6 +143,13 @@ fn bestiary() -> Vec<(String, u32)> {
 }
 
 fn camps(rng: &mut SplitMix64, host: &mut Host) {
+    for (n, front) in veridia().fronts.iter().enumerate() {
+        for mut camp in front::camps(n, front) {
+            camp.sleeps = true;
+            let looks = vec![LifeLook { can: vec![], walk_mps: 1.4 }; camp.mobs.len()];
+            host.register_sleepy_camp(camp, None, looks, |_, _, _| Ok(0.0)).unwrap();
+        }
+    }
     let all = bestiary();
     for n in 0..14 {
         let at = [below(rng, 700) as f32 - 100.0, below(rng, 160) as f32 - 80.0];
@@ -428,7 +442,7 @@ fn facts(host: &Host, now: f32, sees: &dyn Fn(usize) -> bool) -> serde_json::Val
                 fight_map.remove("cd");
             }
         }
-        if let Some(mob) = born.pointer_mut("/Mob/mob").and_then(|m| m.as_object_mut()) {
+        if let Some(mob) = born.pointer_mut("/mob").and_then(|m| m.as_object_mut()) {
             mob.retain(|k, _| !k.starts_with("home"));
         }
         units.insert(u.to_string(), serde_json::json!({ "born": born, "fight": fight }));
@@ -437,6 +451,7 @@ fn facts(host: &Host, now: f32, sees: &dyn Fn(usize) -> bool) -> serde_json::Val
     // The tables of the vendors by the party's way, as laid out for a customer.
     serde_json::json!({
         "units": units, "corpses": corpses, "sold_off": s.sold_off, "doorways": s.doorways,
+        "fronts": s.fronts,
     })
 }
 

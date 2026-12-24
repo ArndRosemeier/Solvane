@@ -286,3 +286,19 @@ fn a_unit_out_of_a_guests_sight_keeps_its_marks_on_others() {
     assert!(copy.unit(p).status_ids().iter().any(|s| s == "bite"));
     assert_eq!(copy.unit(p).target(), Some(m));
 }
+
+/// Two mobs fight, and only one stands in a guest's sight. Whether the other
+/// goes out of it or comes into it, the one in sight goes on aiming at it: the
+/// host says so once, when the fight begins.
+#[test]
+fn a_mob_in_sight_keeps_aiming_at_one_that_goes_and_comes() {
+    let mut copy = world();
+    let here = copy.add_unit(wolf(10), Side::Mobs, 0.);
+    let there = copy.add_unit(wolf(10), Side::Mobs, 5.);
+    let told = mirror::UnitMirror { engaged: true, target: Some(there), ..copy.mirror(here) };
+    copy.apply_mirror(here, &told).unwrap();
+    copy.park_out_of_sight(there);
+    assert_eq!(copy.unit(here).target(), Some(there), "it went out of sight");
+    copy.recycle_unit(there, wolf(10), Side::Mobs, [5.0, 0.0, 0.0]);
+    assert_eq!(copy.unit(here).target(), Some(there), "it came into sight");
+}

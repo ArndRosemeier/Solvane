@@ -3549,6 +3549,12 @@ impl Land {
             })
     }
 
+    /// The ground at (x, z) as feet have left it, in its region's own layers.
+    fn trodden(&self, roles: Option<[usize; recipes::ROLES]>, x: f32, z: f32) -> Trodden {
+        let snow = self.continent.as_ref().and_then(|c| c.snow_role(c.region_index(x, z)));
+        Trodden::of(roles, snow)
+    }
+
     /// Whether (x, z) is cleared of wild trees/rocks by a micro-recipe pocket or wayfinding post.
     fn pocket_clear(&self, x: f32, z: f32) -> bool {
         self.pockets.as_ref().is_some_and(|p| p.clear_trees(x, z))
@@ -3562,13 +3568,36 @@ impl Land {
     }
 }
 
-/// Lays a camp's trodden earth over the paint (the towns' earth layer).
-fn lay_camp(w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS], worn: f32, mud: f32) {
-    for v in w.iter_mut() {
-        *v *= 1.0 - worn;
+/// What many feet leave of a piece of ground: the layer of its dry earth, the
+/// one of its mud, and how much of the usual mud there is.
+#[derive(Clone, Copy)]
+struct Trodden {
+    dry: usize,
+    wet: usize,
+    wetness: f32,
+}
+
+impl Trodden {
+    /// The region's own earth where it has one, not grey soil in a red
+    /// desert. Where snow lies (`snow`: the role of its layer), the feet have
+    /// trodden snow, down to the rock.
+    fn of(roles: Option<[usize; recipes::ROLES]>, snow: Option<usize>) -> Trodden {
+        let own = TownSets::of(roles);
+        match snow.zip(roles) {
+            Some((role, roles)) => Trodden { dry: roles[role], wet: roles[recipes::TALUS], wetness: 0.3 },
+            None => Trodden { dry: own.earth, wet: own.mud, wetness: 1.0 },
+        }
     }
-    w[recipes::EARTH] += worn * (1.0 - mud);
-    w[recipes::MUD] += worn * mud;
+
+    /// Lays it over the paint: `worn` of the ground, `mud` of that wet.
+    fn lay(self, w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS], worn: f32, mud: f32) {
+        let mud = worn * mud * self.wetness;
+        for v in w.iter_mut() {
+            *v *= 1.0 - worn;
+        }
+        w[self.dry] += worn - mud;
+        w[self.wet] += mud;
+    }
 }
 
 /// Palette layer indices for Veridia pocket ground surfaces, resolved by set
@@ -4338,25 +4367,15 @@ impl WorldGenerator for Land {
             site
         };
         if site > 0.0 {
-            let mud = site * (0.5 + 0.5 * noise::fbm2(91, x * 0.12, z * 0.12, 2)).clamp(0.0, 0.6);
-            for v in w.iter_mut() {
-                *v *= 1.0 - site;
-            }
-            // The region's own earth where it has one, not grey soil in a red
-            // desert. Where snow lies, the feet have trodden snow, down to the rock.
-            let snow = self.continent.as_ref().and_then(|c| c.snow_role(c.region_index(x, z))).zip(region_roles);
-            let own = TownSets::of(region_roles);
-            let (dry, wet) = snow.map_or((own.earth, own.mud), |(role, roles)| (roles[role], roles[recipes::TALUS]));
-            let mud = if snow.is_some() { mud * 0.3 } else { mud };
-            w[dry] += site - mud;
-            w[wet] += mud;
+            let mud = (0.5 + 0.5 * noise::fbm2(91, x * 0.12, z * 0.12, 2)).clamp(0.0, 0.6);
+            self.trodden(region_roles, x, z).lay(&mut w, site, mud);
         }
         for q in &self.quarries {
             q.lay(&mut w, x, z, self.slope(x, z));
         }
         let (worn, mud) = self.camp_wear(x, z);
         if worn > 0.0 {
-            lay_camp(&mut w, worn, mud);
+            self.trodden(region_roles, x, z).lay(&mut w, worn, mud);
         }
         // A bog camp's reed beds stand in sodden mud.
         let bed = self.camps.as_ref().map_or(0.0, |c| c.bed(x, z)) * 0.8;
