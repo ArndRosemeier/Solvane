@@ -73,6 +73,10 @@ downs with hedges and sheep far off, soft daylight" or the steppe as above):
   `marches_field.webp`, smouldering pyres, gravestones, open graves; `camp_dawnwarden.webp`, white tents round one
   great fire, a tower, sun banners; `camp_ossuary.webp`, an open book on a heap of skulls, coffins on end, barrow mouths,
   every flame pale blue. Warm light against cold light tells the two sides apart from any distance.
+- The war of the Sundered Coast (setting: "a windy limestone clifftop above a blue sea, pines, dry grass, broken old
+  terrace walls"): `coast_field.webp`, scorched ground between broken walls, bronze shields lying about;
+  `camp_vanguard.webp`, red and gold awnings on spears, sun shields in a rack, a fire bowl; `camp_shattered_fang.webp`,
+  a coiled stone serpent among leaning basalt fangs, reed huts with shed skins, green fire.
 
 What they teach: each field is known by one thing seen at once (hurdles, thorn, wells, totems), and what bars the
 way lies in long rows, not in single pieces.

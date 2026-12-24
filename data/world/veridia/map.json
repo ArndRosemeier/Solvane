@@ -3268,6 +3268,96 @@
    "note": "A camp of The Tolling Field, level 30 to 34 (fronts.json)."
   },
   {
+   "id": "sun_terrace_camp",
+   "outpost": "vanguard_war_camp",
+   "name": "Vanguard Terrace Camp",
+   "kind": "landmark",
+   "people": "drakeborn",
+   "region": "the_sundered_coast_shattered_shoals",
+   "at": [
+    -1629,
+    1177
+   ],
+   "footprint_m": 26,
+   "ground": "pad",
+   "note": "A camp of The Broken Terraces, level 36 to 40 (fronts.json)."
+  },
+  {
+   "id": "fang_hollow",
+   "outpost": "fang_war_camp",
+   "name": "Fang Hollow",
+   "kind": "landmark",
+   "people": "drakeborn",
+   "region": "the_sundered_coast_shattered_shoals",
+   "at": [
+    -1431,
+    1123
+   ],
+   "footprint_m": 26,
+   "ground": "pad",
+   "note": "A camp of The Broken Terraces, level 36 to 40 (fronts.json)."
+  },
+  {
+   "id": "sun_column_camp",
+   "outpost": "vanguard_war_camp",
+   "name": "Vanguard Column Camp",
+   "kind": "landmark",
+   "people": "drakeborn",
+   "region": "the_sundered_coast_shattered_shoals",
+   "at": [
+    -1303,
+    1730
+   ],
+   "footprint_m": 26,
+   "ground": "pad",
+   "note": "A camp of The Fallen Colonnade, level 41 to 45 (fronts.json)."
+  },
+  {
+   "id": "coil_of_reeds",
+   "outpost": "fang_war_camp",
+   "name": "Coil of Reeds",
+   "kind": "landmark",
+   "people": "drakeborn",
+   "region": "the_sundered_coast_shattered_shoals",
+   "at": [
+    -1097,
+    1730
+   ],
+   "footprint_m": 26,
+   "ground": "pad",
+   "note": "A camp of The Fallen Colonnade, level 41 to 45 (fronts.json)."
+  },
+  {
+   "id": "sunset_camp",
+   "outpost": "vanguard_war_camp",
+   "name": "Vanguard Sunset Camp",
+   "kind": "landmark",
+   "people": "drakeborn",
+   "region": "the_sundered_coast_shattered_shoals",
+   "at": [
+    -1157,
+    1403
+   ],
+   "footprint_m": 26,
+   "ground": "pad",
+   "note": "A camp of The Shedding Ground, level 46 to 50 (fronts.json)."
+  },
+  {
+   "id": "ring_of_fangs",
+   "outpost": "fang_war_camp",
+   "name": "Ring of Fangs",
+   "kind": "landmark",
+   "people": "drakeborn",
+   "region": "the_sundered_coast_shattered_shoals",
+   "at": [
+    -959,
+    1349
+   ],
+   "footprint_m": 26,
+   "ground": "pad",
+   "note": "A camp of The Shedding Ground, level 46 to 50 (fronts.json)."
+  },
+  {
    "id": "bone_cairn_ridge",
    "name": "Bone-Cairn Ridge",
    "kind": "hand_area",
