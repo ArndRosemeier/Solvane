@@ -87,10 +87,11 @@ and when it left the last (`Happening::leg`); where it is follows from that and 
 
 ## Whale passage
 
-Between half past seven and two o'clock five great whales, 13 to 22 m long, swim along a coast, 180 to 420 m from a
-player. They breathe and blow three times, dive with the fluke up, and one round in five a whale leaps clear of the water.
-They need sea at least 22 m deep all along their way (`Country::pod_way`) and keep clear of the Concord's piers. After
-25 minutes they go down and are gone. There is nothing to win: they are there to be seen.
+Between half past seven and two o'clock five great whales, 13 to 22 m long, swim along a coast, 270 to 460 m from a
+player: as near as the water is deep enough for them. They breathe and blow three times, dive with the fluke up, and
+one round in five a whale leaps clear of the water. They need sea at least 22 m deep all along their way
+(`Country::pod_way`) and keep clear of the Concord's piers. After 25 minutes they go down and are gone. There is
+nothing to win: they are there to be seen.
 
 Every pose follows from the clock (`Pod::pose`, `rules/src/happenings/whales.rs`): the moves are short tables of height,
 pitch and roll, in metres of a whale of 14 m. `game/src/events/whales.rs` gives them bodies, breath, white water and voices.

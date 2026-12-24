@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.872 (2026-12-24)
+
+- The great whales pass nearer to the beach: as near as the sea is deep enough for them, instead of anywhere up to
+  420 m out.
+- Their breath and splashes no longer glow white under a grey sky.
+
 ## 0.871 (2026-12-24)
 
 - **The Dark Galleries.** Four round floors now lie under the Grand Athenaeum in Cinderwick, down the stairs on the left as you
