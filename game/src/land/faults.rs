@@ -10,6 +10,7 @@ use solvane_areas::places::HabitatPocketPlan;
 struct Laid {
     world: World,
     continent: Arc<Continent>,
+    heights: Remembered,
     plan: Arc<HabitatPocketPlan>,
 }
 
@@ -23,16 +24,22 @@ impl Laid {
         let continent = Arc::new(unshaped.with_habitat_pockets(plan.clone()));
         let mut world = World::new();
         spawn_land(&mut world, &area, Some(&continent), None, false)?;
-        Ok(Self { world, continent, plan })
+        let heights = Remembered::new(continent.clone());
+        Ok(Self {
+            world,
+            continent,
+            heights,
+            plan,
+        })
     }
 
     /// The faults of what the land lays within `reach` metres of a spot.
     fn faults(&mut self, name: &str, at: Vec3, reach: f32) -> EngineResult<usize> {
         self.world.lay_stream_tiles(Vec2::new(at.x, at.z), reach + 12.)?;
-        let c = &self.continent;
+        let (c, heights) = (&self.continent, &self.heights);
         let ground = |p: Vec3| {
-            let water = c.water_level(p.x, p.z).unwrap_or(f32::MIN);
-            p.y <= c.drawn_height(p.x, p.z).max(water)
+            p.y <= heights.drawn_height(p.x, p.z)
+                || c.water_level(p.x, p.z).is_some_and(|w| p.y <= w)
         };
         let scan = WorldScan {
             centre: Some(at),
