@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.839 (2026-12-24)
+## 0.840 (2026-12-24)
 
 The sea leaves something on the beaches.
 
@@ -10,6 +10,8 @@ The sea leaves something on the beaches.
   broken line of weed with shells, pebbles and sticks where the last high water stood, and an older,
   thinner one above it with driftwood and ship's timbers.
 - Salvage Beach has the ribs of two old hulls, a bower anchor, a broken punt and a heap of salvage.
+
+## 0.839 (2026-12-24)
 
 - Dungeon floors: every stone has things of its own lying about on it, in heaps with bare floor between them. Ore and
   planks in the Copper Lode, rose salt in Saltwick, roots and mushrooms among the great roots, bricks in the brick
