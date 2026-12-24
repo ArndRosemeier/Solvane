@@ -4,19 +4,7 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 
 ## 0.852 (2026-12-24)
 
-A griffin of chalk, a balloon and a gong.
-
-- **The White Griffin**, a hundred and forty metres long, is cut into a hill above the King's Causeway on the
-  Suncoast Downs. It shows from the road, from the aqueduct and from far over the land.
-- **Wayfarer's Rest** has a goblin balloon on a rope. Step into the basket and wait: it goes up twenty-six metres,
-  stays for a look round and comes down again.
-- **Grom-Vash** has a war gong at the edge of the fighting ring. Pull the ram and the whole party hears it. It can be
-  struck again when it is still.
-- Tivik knows all three, and they are in the histories of their places.
-
-## 0.851 (2026-12-24)
-
-Five things to look at, and one to ride on.
+Eight things to look at in cities and on the land, two to ride on and one to strike.
 
 - **Cinderwick** has a steam clock on the market. Its four faces show the hour of the world, its works turn behind
   glass, and on the hour its whistles blow steam.
@@ -24,10 +12,29 @@ Five things to look at, and one to ride on.
   timber galleries, a winding wheel, a stamp mill and ore carts that run on their rails.
 - **Brambleford** has a merry-go-round on the green, with a goose, a pig, a snail, a hare, a trout and a pony.
   Step on and it carries you round.
+- **Wayfarer's Rest** has a goblin balloon on a rope. Step into the basket and wait: it goes up twenty-six metres,
+  stays for a look round and comes down again.
+- **Grom-Vash** has a war gong at the edge of the fighting ring. Pull the ram and the whole party hears it. It can be
+  struck again when it is still.
 - **Solkara** has a great sundial on the sun terrace. The shadow of its fin falls on the mark of the hour.
 - **Sulfur Basin** has the Kettle, a geyser with coloured terraces. It boils over every three and a half minutes, and a
   timber stand is there to watch from.
-- Tivik knows all five, and they are in the histories of their places.
+- **The White Griffin**, a hundred and forty metres long, is cut into the chalk of a hill above the King's Causeway on
+  the Suncoast Downs.
+- Tivik knows all eight, and they are in the histories of their places.
+
+## 0.850 (2026-12-24)
+
+- Nothing in a dungeon hangs over a sloping floor any more. Lamps, braziers and other things were set by the height under their middle alone, so on a slope their lower edge stood in the air (266 of them in 30 dungeons). Each model's foot is measured now (`tools/prop_feet.py`), and the thing is let into the slope by it.
+- Loose stones by a dungeon's mouth lie on the ground.
+- The chains of the king's ward and the light shafts of Ur-Korrath end at the roof as it is drawn.
+- No ferns, twigs or leaves float over the Sheared Spire's torn hall and other places where a dungeon opens the land.
+- The big cog wheels of the Mill-Race no longer shimmer while they turn.
+- Rock laid open round a tunnel's mouth shows the tunnel's own stone, not the meadow or the field above it.
+- Bushes and dense tufts in the shade are dark green, not pitch black.
+- The broken capitals lying about in ruins are solid stone. Their model was hollow, and one looked into a black hole.
+- The lily pads of the caravan grotto float on the spring. They lay on its bank.
+- Engine 0.517.
 
 ## 0.849 (2026-12-24)
 

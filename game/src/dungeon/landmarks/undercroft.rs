@@ -366,10 +366,10 @@ pub(super) fn oculus(m: &mut Casting, y: f32, grate: f32, sky: Color, rng: &mut 
     cap_down(&mut m.light, &rim)
 }
 
-/// How high the carved roof stands over a spot of a room (its own metres).
+/// How high the roof stands over a spot of a room, as it is drawn (the room's own metres).
 fn roof_over(w: &Warren, room: &Hall, x: f32, z: f32) -> f32 {
     let mut y = 2.;
-    while w.open(room.world(Vec3::new(x, y, z)).to_array()) > 0. && y < room.half.y + 4. {
+    while w.drawn_open(room.world(Vec3::new(x, y, z)).to_array()) > 0. && y < room.half.y + 4. {
         y += 0.1;
     }
     y

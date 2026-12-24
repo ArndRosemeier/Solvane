@@ -612,7 +612,8 @@
    "pool_deep",
    "wheel_house",
    "grinding_floor",
-   "trash_rack"
+   "trash_rack",
+   "mill_pool"
   ],
   "unlit": [
    "wheel_pit",
