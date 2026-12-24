@@ -647,6 +647,7 @@ fn build(
                         deaths: crate::bodies::one_death(&clips),
                         clips,
                         lively: None,
+                        stands: Default::default(),
                     },
                     held,
                 },

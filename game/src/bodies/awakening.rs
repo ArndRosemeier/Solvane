@@ -139,6 +139,7 @@ mod tests {
             life: vec![],
             clips: looks.clips.clone(),
             lively: None,
+            stands: Stands::default(),
             blows: vec![looks.clips.attack.clone()],
             deaths: one_death(&looks.clips),
         };

@@ -2,6 +2,7 @@
 //! read as what a body does (where the trunk turns, where the arms and the
 //! weapon point, how the feet step), so Engine's `anim_moves::lend` can give
 //! it to a gnoll, a skeleton or a giant with bones of quite another length.
+//! A blow is lent as a part of a clip, a stand or a walk as the whole of it.
 use actors_core::retarget::Clip;
 use actors_core::ClipLibraryClips;
 use engine::anim_moves::{ArmPosture, Posture};
@@ -125,6 +126,32 @@ impl Film {
     /// The body at `t` (0 to 1) of the blow. A creature fights where it
     /// stands, so the way the actor covers over the whole blow is left out.
     pub fn posture(&self, t: f32) -> Posture {
+        let eased = |x: f32| engine::ease::smoothstep(0.0, 1.0, x);
+        Posture {
+            weight: eased(t / GATHER) * eased((1.0 - t) / SETTLE),
+            ..self.body(t)
+        }
+    }
+
+    /// The whole clip as it goes round: a stand, a walk on the spot.
+    pub fn round(library: &mut ClipLibraryClips, clip: &str) -> Result<Film, String> {
+        let film = library.load_clip(clip).map_err(|e| e.to_string())?;
+        let long = (film.def.frame_count.max(1) - 1) as f32 / film.def.fps as f32;
+        Film::load(library, clip, [0.0, long])
+    }
+
+    pub fn seconds(&self) -> f32 {
+        self.to - self.from
+    }
+
+    /// How fast the actor goes, in leg lengths a second.
+    pub fn pace(&self) -> f32 {
+        let went = self.hips(self.to) - self.hips(self.from);
+        went.with_y(0.0).length() / self.seconds()
+    }
+
+    /// The body at `t` (0 to 1) of the clip, on the spot.
+    pub fn body(&self, t: f32) -> Posture {
         let s = self.from + (self.to - self.from) * t;
         let b = &self.bones;
         let flat = Vec3::new(1.0, 0.0, 1.0);
@@ -149,9 +176,8 @@ impl Film {
             lower: self.points(lower, s),
             held: Some(self.turned(hand, s) * GRIP),
         };
-        let eased = |x: f32| engine::ease::smoothstep(0.0, 1.0, x);
         Posture {
-            weight: eased(t / GATHER) * eased((1.0 - t) / SETTLE),
+            weight: 1.0,
             shift,
             hips,
             chest: self.turned(b.chest, s),
