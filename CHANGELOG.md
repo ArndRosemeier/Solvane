@@ -14,6 +14,21 @@ Our own creatures move with weight now. One system does it for all of them, so a
 - **Movement:** they lean into turns, brake, breathe and look about. Tails, ears and weapons swing after.
 - With Engine 0.522, which also brings more broken rock, rounder poppies and grass tussocks on moss.
 
+## 0.857 (2026-12-24)
+
+The world events put right.
+
+- Every world event began with a falling star that struck the ground with a boom, dust and flying clods. Only the fallen
+  star does now.
+- The chest of pearls in the cave of the lowest tide and the petals of a moon night were missing until a save was
+  loaded. They are there from the start.
+- An event picked in the cheat menu takes the place of one that is under way. When no place for it lies near you, the
+  menu says what it needs, and it comes once you are near such a place.
+- The great migration, the white stag and the moon night were rare guests in the real game: their search shunned every
+  camp and pocket near a player, and gave up at gullies. Now the herd and the stag pass between camps and go round
+  banks, and a glade opens farther out where there is no room close by. Of 30 spots with all camps in place the herd
+  finds a way from 17 (it was 6).
+
 ## 0.856 (2026-12-24)
 
 The first war front, and more fights on the way (#948).

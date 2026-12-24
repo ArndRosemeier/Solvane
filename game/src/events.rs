@@ -173,16 +173,14 @@ impl EventShow {
         eye: Vec3,
     ) -> EngineResult<()> {
         let star = &host.rules().events.star;
-        let now = host.events().now.as_ref();
-        let since = now.map(|n| clock_s - n.starts_s);
-        let seen = since.is_some_and(|s| (0.0..star.falls_s + falling::LINGERS_S).contains(&s));
-        if let (Some(now), true) = (now, seen) {
+        let seen = host.events().now.as_ref().and_then(|now| Some((now, falling::seen_for(now, star, clock_s)?)));
+        if let Some((now, since)) = seen {
             if self.falling.as_ref().is_none_or(|f| f.id != now.id()) {
                 if let Some(old) = self.falling.take() {
                     old.end(world)?;
                 }
                 let falling = Falling::new(now, star);
-                if since.is_some_and(|s| s < 1.0) {
+                if since < 1.0 {
                     sounds.event(world, EventMoment::StarFalls, eye, falling.at(0.3))?;
                 }
                 self.falling = Some(falling);
@@ -190,7 +188,7 @@ impl EventShow {
         } else if let Some(old) = self.falling.take() {
             old.end(world)?;
         }
-        if let (Some(f), Some(since)) = (&mut self.falling, since) {
+        if let (Some(f), Some((_, since))) = (&mut self.falling, seen) {
             if f.update(world, since as f32)? {
                 let heard = clock_s + f64::from(eye.distance(f.ground) / SOUND_MPS);
                 self.boom = Some((heard, f.ground));
