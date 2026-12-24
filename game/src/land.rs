@@ -2746,6 +2746,7 @@ impl Land {
         if self.in_patch(x, z)
             || quarried(c, x, z)
             || c.figure_lawn(x, z)
+            || c.lava_burnt(x, z) > 0.3
             || (tunnel_floor::Lies::of(rule.salt).is_none()
                 && c.old_track(x, z).is_some_and(|(off, _)| off < 3.5))
         {

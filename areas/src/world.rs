@@ -51,6 +51,9 @@ pub struct WorldMap {
     /// Figures cut into hillsides (`figures.json` beside the map).
     #[serde(skip)]
     figures: Vec<crate::continent::figure::Figure>,
+    /// Active volcanoes (`volcanoes.json` beside the map).
+    #[serde(skip)]
+    volcanoes: Vec<crate::continent::volcano::VolcanoSpec>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -359,12 +362,21 @@ impl WorldMap {
         if path.exists() {
             map.figures = crate::continent::figure::load(&path, &map.places)?;
         }
+        let path = path.with_file_name("volcanoes.json");
+        if path.exists() {
+            map.volcanoes = crate::continent::volcano::load(&path, &map.places)?;
+        }
         Ok(map)
     }
 
     /// The figures cut into its hillsides.
     pub fn figures(&self) -> &[crate::continent::figure::Figure] {
         &self.figures
+    }
+
+    /// Its volcanoes, as `volcanoes.json` has them.
+    pub fn volcanoes(&self) -> &[crate::continent::volcano::VolcanoSpec] {
+        &self.volcanoes
     }
 
     fn check_identity(&self, folder: &str) -> Result<(), AreaError> {

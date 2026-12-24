@@ -126,6 +126,7 @@ pub(super) fn clear(c: &Continent, x: f32, z: f32, reserved: &impl Fn(f32, f32) 
         || c.river_at(x, z)
             .is_some_and(|r| r.distance < REACH + r.width_m * 0.5)
         || c.gate_ease(x, z) > 0.
+        || c.lava_burnt(x, z) > 0.
         || c.map.places.iter().any(|p| {
             let r = p.footprint_m.unwrap_or(0.) + REACH;
             (x - p.at[0]).powi(2) + (z - p.at[1]).powi(2) < r * r

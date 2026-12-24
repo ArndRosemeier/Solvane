@@ -979,6 +979,8 @@ pub mod rules {
     pub const EMBASSY_M: f32 = 42.0;
     /// From a road's middle and a river's.
     pub const ROAD_M: f32 = 45.0;
+    /// No camp and no patrol nearer than this to lava.
+    pub const LAVA_M: f32 = 26.0;
     pub const RIVER_M: f32 = 40.0;
     /// From the coast.
     pub const COAST_M: f32 = 60.0;
@@ -1963,6 +1965,9 @@ fn clear_of_places(
     coast_m: f32,
     patch: OnPatch,
 ) -> bool {
+    if continent.lava_near(p, rules::LAVA_M) {
+        return false;
+    }
     use rules::*;
     let map = &continent.map;
     let [x, z] = p;

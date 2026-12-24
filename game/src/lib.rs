@@ -154,6 +154,7 @@ pub mod trade_check;
 pub mod trade_ui;
 pub mod transit;
 pub mod view;
+pub mod volcano;
 pub mod weather;
 pub mod wildlife;
 pub mod wonders;

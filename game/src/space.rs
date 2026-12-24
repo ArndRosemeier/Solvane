@@ -28,6 +28,10 @@ const EYE_M: f32 = 1.5;
 const LOW_M: f32 = 0.5;
 /// Sight passes when the ground stays this far below the line.
 const CLEAR_M: f32 = 0.3;
+/// Lava burns feet this far over it, metres.
+const LAVA_LICKS_M: f32 = 0.25;
+/// Farther below it one is in a cave.
+const LAVA_DEEP_M: f32 = 8.0;
 /// Steps along a line of sight near a dungeon (metres).
 const CAVE_STEP_M: f32 = 0.5;
 
@@ -52,6 +56,12 @@ impl LandSpace {
 }
 
 impl Space for LandSpace {
+    fn in_lava(&self, [x, y, z]: Pos) -> bool {
+        (self.continent.as_ref())
+            .and_then(|c| c.lava_at(x, z))
+            .is_some_and(|level| (-LAVA_DEEP_M..LAVA_LICKS_M).contains(&(y - level)))
+    }
+
     fn ground_y(&self, [x, y, z]: Pos) -> f32 {
         // A pursuing pet has no Engine controller to report its height.
         // Use the same floors and nominal swimming height as a companion.
@@ -114,6 +124,9 @@ struct Settled {
 }
 
 impl Space for Settled {
+    fn in_lava(&self, feet: Pos) -> bool {
+        self.land.in_lava(feet)
+    }
     fn passages(&self) -> solvane_rules::passage::Passages {
         self.towns.passages()
     }

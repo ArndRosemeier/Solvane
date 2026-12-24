@@ -102,6 +102,10 @@ pub trait Space: Send + Sync {
     fn sees(&self, _from: Pos, _to: Pos) -> bool {
         true
     }
+    /// Someone whose feet are here stands in lava.
+    fn in_lava(&self, _feet: Pos) -> bool {
+        false
+    }
 }
 
 /// The simulator's line: distance along x, everyone sees everyone.
@@ -1963,6 +1967,13 @@ impl<'r> Fight<'r> {
             return false;
         }
         self.space.as_ref().is_none_or(|s| s.sees(a, b))
+    }
+
+    /// Whether a unit stands in lava.
+    pub fn in_lava(&self, id: UnitId) -> bool {
+        self.space
+            .as_ref()
+            .is_some_and(|s| s.in_lava(self.units[id].pos))
     }
 
     /// The direction from `a` to `b` over the ground (x and z), unit length;

@@ -1,5 +1,5 @@
 //! One world event by itself, as the game draws it, on a quick mesh of the
-//! real land: `SCENE=star|tide|herd|moon|stag|whales|ship`. What each can be asked is at the
+//! real land: `SCENE=star|tide|herd|moon|stag|whales|ship|volcano`. What each can be asked is at the
 //! head of its file.
 //!
 //! Shoot: `calibration/world_events/README.md`.
@@ -10,6 +10,7 @@ mod stag;
 mod stage;
 mod star;
 mod tide;
+mod volcano;
 mod whales;
 
 fn main() -> engine::prelude::EngineResult<()> {
@@ -21,6 +22,7 @@ fn main() -> engine::prelude::EngineResult<()> {
         Some("stag") => stag::run(),
         Some("whales") => whales::run(),
         Some("ship") => ship::run(),
-        other => Err(stage::bad(format!("SCENE={}: use star, tide, herd, moon, stag, whales or ship", other.unwrap_or_default()))),
+        Some("volcano") => volcano::run(),
+        other => Err(stage::bad(format!("SCENE={}: use star, tide, herd, moon, stag, whales, ship or volcano", other.unwrap_or_default()))),
     }
 }

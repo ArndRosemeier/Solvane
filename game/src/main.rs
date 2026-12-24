@@ -2093,7 +2093,7 @@ fn prepare_play(
         veil_check, sweep, dialog_demo, } =
         demo_flags_late(items_demo, &mut host, &area)?;
     let WorldBooks { mut start, hour, books, quest_book, mut folk, world_dir, air_follow, aug_ui,
-        bar_shown, bar_ui, death_ui, event_check, events_show, gravestones, quest_ui, sky_speed, talk_near, weather_sys,
+        bar_shown, bar_ui, death_ui, event_check, events_show, volcanoes, gravestones, quest_ui, sky_speed, talk_near, weather_sys,
         wonders_ui, } =
         prepare_world_books(&light, &continent_id, &continent, rules, &mut host, &wonders_file, &area)?;
     let GateAndStart { way_in, spots, gate, gate_floor } =
@@ -2214,7 +2214,7 @@ fn prepare_play(
         face_weights, faction_demo, faction_opened, far_life, feet0, field_guide, fight_s,
         fight_started, first, flinch_n, folk, forest_start, friend_seen, friends_joined,
         front_check, front_demo, gate, gate_demo, gate_sink, gate_spells, gatehouse, glade_fog,
-        event_check, events_show, gravestones, ground_waits, out_of_rock: 0, grounded_after_crossing, guest_aggro_off, guest_demo, guest_god,
+        event_check, events_show, volcanoes, gravestones, ground_waits, out_of_rock: 0, grounded_after_crossing, guest_aggro_off, guest_demo, guest_god,
         harbour_walk, headless, height_m, hide_hud, hinges, hits_seen, hollow_walk, host, hour,
         hud_check, hud_demo, hud_ms, hud_pick, hud_warm, humanoids, mob_arms, illusion_body, illusion_menu,
         illusion_spells, in_hand, in_process, inn_demo, inn_elapsed, inn_step, inv_ui, is_banker,
@@ -3066,6 +3066,7 @@ struct WorldBooks {
     death_ui: solvane_game::death_ui::DeathUi,
     event_check: Option<solvane_game::events::check::EventCheck>,
     events_show: solvane_game::events::EventShow,
+    volcanoes: solvane_game::volcano::VolcanoShow,
     gravestones: solvane_game::gravestone::Gravestones,
     quest_ui: QuestUi,
     sky_speed: f64,
@@ -3121,6 +3122,7 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
         setting("SOLVANE_DEMO").as_deref(), setting("SOLVANE_EVENT").as_deref(),
     ).map_err(bad)?;
     let events_show = solvane_game::events::EventShow::new(continent.clone());
+    let volcanoes = solvane_game::volcano::VolcanoShow::new(continent.clone());
     // The Wonders of Veridia book (U, wonders_ui.rs).
     let wonders_ui = solvane_game::wonders_ui::WondersUi::new(
         &root().join("ui"),
@@ -3149,7 +3151,7 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
         .start
         .clone()
         .ok_or_else(|| bad("the map has no start"))?;
-    Ok(WorldBooks { start, hour, books, quest_book, folk, world_dir, air_follow, aug_ui, bar_shown, bar_ui, death_ui, event_check, events_show, gravestones, quest_ui, sky_speed, talk_near, weather_sys, wonders_ui })
+    Ok(WorldBooks { start, hour, books, quest_book, folk, world_dir, air_follow, aug_ui, bar_shown, bar_ui, death_ui, event_check, events_show, volcanoes, gravestones, quest_ui, sky_speed, talk_near, weather_sys, wonders_ui })
 }
 
 /// The world's named people's quests, the passages and the towns' markets,

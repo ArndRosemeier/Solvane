@@ -1,0 +1,22 @@
+{
+  "note": "Active volcanoes (areas/src/continent/volcano.rs raises them, game/src/volcano.rs makes them live). Each is a place of the map. Metres; heights over the sea. `crest_m`: how high the rim stands, `rim_m` how far from the middle; the cone comes down to `foot_y_m` at `foot_m`, sooner by the share `short[1]` towards the bearing `short[0]` (0 south, 90 east, 180 north). `lake`: the lava in the crater. `flows`: lava on the flanks, as [bearing, metres from the middle] down the slope; one that starts inside the lake breaches the rim there; `width_m` at its start and at its end; `thick_m`: how high its end stands over the land; `sea`: it runs into the sea. `erupts`: every so many seconds of the world's clock it throws up fire for `lasts_s`.",
+  "volcanoes": [
+    {
+      "id": "soot_mother",
+      "at": [1540, 7610],
+      "crest_m": 326,
+      "rim_m": 82,
+      "foot_y_m": 58,
+      "foot_m": 440,
+      "short": [0, 0.24],
+      "lake": {"y_m": 282, "radius_m": 48},
+      "flows": [
+        {"way": [[187, 40], [188, 84], [183, 150], [191, 215], [186, 268], [193, 312]], "width_m": [13, 30], "thick_m": 3.0},
+        {"way": [[183, 150], [172, 205], [167, 262], [160, 300]], "width_m": [8, 19], "thick_m": 2.4},
+        {"way": [[14, 112], [8, 180], [15, 245], [7, 310], [11, 372], [9, 420]], "width_m": [10, 22], "thick_m": 1.2, "sea": true},
+        {"way": [[118, 128], [111, 190], [119, 246], [112, 292]], "width_m": [6, 15], "thick_m": 2.0}
+      ],
+      "erupts": {"every_s": 540, "lasts_s": 40}
+    }
+  ]
+}

@@ -609,6 +609,8 @@ pub struct Continent {
     craters: solvane_base::crater::Craters,
     /// How low the sea is just now ([`Self::tide`]).
     tide: solvane_base::tide::Tide,
+    /// The volcanoes ([`Self::raise_volcanoes`]).
+    volcanoes: Vec<volcano::Volcano>,
     cloister: Option<veyn::Cloister>,
     estate: Option<thornwall::Estate>,
     pub holds: Vec<holds::Hold>,
@@ -1037,6 +1039,7 @@ impl Continent {
             dungeons: vec![],
             pockets: None,
             habitat_pockets: None,
+            volcanoes: vec![],
             cloister: None,
             estate: None,
             circle: Default::default(),
@@ -1062,6 +1065,7 @@ impl Continent {
             pads: vec![],
         };
         c.finish_landforms(&own);
+        c.raise_volcanoes();
         c.bake_lakes();
         c.bake_rivers();
         c.pads = c.bake_pads();
@@ -1256,7 +1260,8 @@ impl Continent {
     /// Layer 2: the coast.
     fn shored(&self, x: f32, z: f32) -> f32 {
         let dc = self.coast_distance(x, z);
-        self.coast_profile(x, z, dc) + self.strand_relief(x, z, dc)
+        let h = self.coast_profile(x, z, dc) + self.strand_relief(x, z, dc);
+        self.volcanoes.iter().fold(h, |h, v| v.raise(h, x, z))
     }
 
     fn coast_profile(&self, x: f32, z: f32, dc: f32) -> f32 {
@@ -3287,7 +3292,8 @@ impl Continent {
                     let open = (1.0 - cliff - talus - top).max(0.0);
                     // Fields on the open land, with a grass strip round them.
                     let (field, _) = self.farm_at(r, x, z);
-                    let chalk = self.figure_bare(x, z);
+                    let burnt = self.lava_burnt(x, z);
+                    let chalk = self.figure_bare(x, z).max(burnt);
                     let lawn = if self.figure_lawn(x, z) { 0.0 } else { 1.0 };
                     let field = open * field * lawn;
                     let open = open - field;
@@ -3296,7 +3302,9 @@ impl Continent {
                     let outcrop = (self.outcrop_patch(g, seed, x, z) * lawn).max(chalk);
                     let mut role = [0.0f32; recipes::ROLES];
                     role[recipes::CLIFF] = cliff;
-                    role[recipes::TALUS] = talus;
+                    // Pale scree does not last beside lava: it is all dark rock.
+                    role[recipes::CLIFF] += talus * burnt;
+                    role[recipes::TALUS] = talus * (1.0 - burnt);
                     role[recipes::TOP] = top + open * outcrop;
                     let soft = open * (1.0 - outcrop);
                     // Wet hollows lie in the bank set.
@@ -5390,3 +5398,4 @@ pub use district::{
 pub mod holds;
 pub mod thornwall;
 pub mod veyn;
+pub mod volcano;
