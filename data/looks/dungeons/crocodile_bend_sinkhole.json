@@ -1,0 +1,407 @@
+{
+ "entrance_style": "mud_slide",
+ "views": {
+  "mouth": {
+   "eye": [
+    1849,
+    14.6,
+    -1427
+   ],
+   "look": [
+    1846,
+    11,
+    -1408
+   ]
+  },
+  "slide": {
+   "eye": [
+    1847,
+    7.6,
+    -1390
+   ],
+   "look": [
+    1854,
+    0,
+    -1370
+   ]
+  },
+  "hole": {
+   "eye": [1856, 0.8, -1349],
+   "look": [1870, 3.4, -1359]
+  },
+  "hole_up": {
+   "eye": [
+    1860,
+    0.2,
+    -1347
+   ],
+   "look": [
+    1868,
+    13,
+    -1358
+   ]
+  },
+  "willow": {
+   "eye": [
+    1894,
+    -3.6,
+    -1362
+   ],
+   "look": [
+    1910,
+    -3,
+    -1375
+   ]
+  },
+  "hatchery": {
+   "eye": [
+    1897,
+    -7.2,
+    -1398
+   ],
+   "look": [
+    1884,
+    -8,
+    -1409
+   ]
+  },
+  "green": {
+   "eye": [
+    1931,
+    -7.6,
+    -1339
+   ],
+   "look": [
+    1949,
+    -8.5,
+    -1351
+   ]
+  },
+  "green_up": {
+   "eye": [
+    1934,
+    -7.8,
+    -1350
+   ],
+   "look": [
+    1950,
+    0,
+    -1346
+   ]
+  },
+  "bank": {
+   "eye": [
+    1922,
+    -13,
+    -1317
+   ],
+   "look": [
+    1903,
+    -12.5,
+    -1304
+   ]
+  },
+  "mother": {
+   "eye": [
+    1893,
+    -13.2,
+    -1313
+   ],
+   "look": [
+    1913,
+    -14,
+    -1302
+   ]
+  }
+ },
+ "lights": {
+  "torch": {
+   "color": [
+    255,
+    206,
+    140
+   ],
+   "strength": 1.0,
+   "reach_m": 6.0
+  },
+  "brazier": {
+   "color": [
+    255,
+    196,
+    120
+   ],
+   "strength": 1.6,
+   "reach_m": 7.5
+  },
+  "fire": {
+   "color": [
+    255,
+    170,
+    96
+   ],
+   "strength": 3.0,
+   "reach_m": 10.0
+  }
+ },
+ "eye_brighter_stops": 1.2,
+ "eye_compensation_stops": -0.1,
+ "landmarks": [],
+ "gloom": {
+  "fill": [
+   176,
+   206,
+   160
+  ],
+  "strength": 0.07,
+  "mist": [
+   150,
+   182,
+   138
+  ],
+  "mist_strength": 0.036,
+  "mist_per_m": 0.015
+ },
+ "dressing": {
+  "props": {
+   "torch": {
+    "file": "pockets/prop_waypost_lantern.glb",
+    "scale": 1.0,
+    "glow_m": 1.75,
+    "solid": [
+     0.2,
+     1.1,
+     0.2
+    ]
+   },
+   "brazier": {
+    "file": "gnoll/brazier.glb",
+    "scale": 1.0,
+    "fire": {
+     "at": [
+      0,
+      1.2,
+      0
+     ],
+     "bowl_m": 0.3
+    },
+    "solid": [
+     0.4,
+     0.6,
+     0.4
+    ]
+   },
+   "bones": {
+    "file": "pockets/prop_bone_pile.glb",
+    "scale": 1.0
+   },
+   "canvas": {
+    "file": "pockets/prop_canvas_bundle.glb",
+    "scale": 1.0
+   },
+   "barrel": {
+    "file": "pockets/prop_barrel.glb",
+    "scale": 1.0,
+    "solid": [
+     0.36,
+     0.45,
+     0.36
+    ]
+   },
+   "rootplate": {
+    "file": "pockets/prop_root_plate.glb",
+    "scale": 1.0,
+    "solid": [
+     1.4,
+     1.4,
+     0.8
+    ]
+   },
+   "fungi": {
+    "file": "pockets/prop_shelf_fungi.glb",
+    "scale": 1.0
+   },
+   "punt": {
+    "file": "pockets/prop_broken_ferry_punt.glb",
+    "scale": 1.0
+   }
+  },
+  "torch": "torch",
+  "brazier": "brazier",
+  "seen_m": 110,
+  "places": [
+   {
+    "prop": "rootplate",
+    "in": "sinkhole",
+    "at": [
+     -0.6,
+     -0.35
+    ],
+    "yaw_deg": 60,
+    "scale": 0.9
+   },
+   {
+    "prop": "bones",
+    "in": "sinkhole",
+    "at": [
+     0.5,
+     0.45
+    ],
+    "yaw_deg": 20,
+    "scale": 1.3
+   },
+   {
+    "prop": "fungi",
+    "in": "willow_cellar",
+    "at": [
+     -0.55,
+     0.4
+    ],
+    "yaw_deg": 30,
+    "scale": 1.7
+   },
+   {
+    "prop": "bones",
+    "in": "willow_cellar",
+    "at": [
+     0.5,
+     -0.5
+    ],
+    "yaw_deg": 80,
+    "scale": 1.2
+   },
+   {
+    "prop": "bones",
+    "in": "hatchery",
+    "at": [
+     0.5,
+     0.45
+    ],
+    "yaw_deg": 10,
+    "scale": 1.2
+   },
+   {
+    "prop": "canvas",
+    "in": "hatchery",
+    "at": [
+     -0.55,
+     -0.35
+    ],
+    "yaw_deg": 70,
+    "scale": 1.0
+   },
+   {
+    "prop": "bones",
+    "in": "green_hall",
+    "at": [
+     -0.5,
+     -0.5
+    ],
+    "yaw_deg": 140,
+    "scale": 1.5
+   },
+   {
+    "prop": "fungi",
+    "in": "green_hall",
+    "at": [
+     -0.6,
+     0.35
+    ],
+    "yaw_deg": 0,
+    "scale": 1.8
+   },
+   {
+    "prop": "bones",
+    "in": "old_bank",
+    "at": [
+     -0.5,
+     0.3
+    ],
+    "yaw_deg": 40,
+    "scale": 1.8
+   },
+   {
+    "prop": "bones",
+    "in": "old_bank",
+    "at": [
+     -0.35,
+     -0.55
+    ],
+    "yaw_deg": 200,
+    "scale": 1.5
+   }
+  ],
+  "clusters": [
+   [
+    {
+     "prop": "bones",
+     "at": [
+      -0.5,
+      0.1
+     ],
+     "yaw_deg": 30,
+     "scale": 1.3
+    },
+    {
+     "prop": "fungi",
+     "at": [
+      0.7,
+      0.1
+     ],
+     "yaw_deg": 0,
+     "scale": 1.5
+    }
+   ],
+   [
+    {
+     "prop": "bones",
+     "at": [
+      0,
+      0.1
+     ],
+     "yaw_deg": 60,
+     "scale": 1.1
+    },
+    {
+     "prop": "bones",
+     "at": [
+      1.3,
+      0.3
+     ],
+     "yaw_deg": 150,
+     "scale": 0.9
+    }
+   ],
+   [
+    {
+     "prop": "fungi",
+     "at": [
+      -0.4,
+      0
+     ],
+     "yaw_deg": 20,
+     "scale": 1.9
+    },
+    {
+     "prop": "fungi",
+     "at": [
+      0.6,
+      0.1
+     ],
+     "yaw_deg": -30,
+     "scale": 1.3
+    }
+   ]
+  ],
+  "bare": [
+   "green_deep",
+   "bank_deep"
+  ],
+  "unlit": [
+   "sinkhole",
+   "green_hall",
+   "green_deep",
+   "old_bank",
+   "bank_deep"
+  ]
+ }
+}

@@ -60,6 +60,8 @@
     "ship_deck",
     "bath_wall",
     "bath_floor",
+    "well_bands", "bog_logs", "log_road",
+    "flint_chalk", "ferry_hull", "sunk_boards",
     "spire_wall", "toppled_wall", "toppled_floor",
     "spire_floor"
   ],

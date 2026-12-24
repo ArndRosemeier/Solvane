@@ -107,8 +107,12 @@ pub struct DungeonLooks {
 impl DungeonLooks {
     /// Castings to make for it, named one by one or built by its style.
     fn has_set_pieces(&self) -> bool {
-        use landmarks::EntranceStyle::{Quarry, Undercroft};
-        !self.landmarks.is_empty() || matches!(self.entrance_style, Quarry | Undercroft)
+        use landmarks::EntranceStyle::{
+            AshWell, Barrow, FerrySlip, GriffinShelf, Mill, MudSlide, Quarry, Ravine, RoostCliff, Undercroft,
+        };
+        let own = matches!(self.entrance_style, AshWell | Barrow | Mill | Quarry | Undercroft);
+        let wild = matches!(self.entrance_style, RoostCliff | Ravine | GriffinShelf | FerrySlip | MudSlide);
+        own || wild || !self.landmarks.is_empty()
     }
 }
 
@@ -473,7 +477,7 @@ pub fn gate_ends(warren: &Warren) -> Vec<(DoorEnd, DoorEnd, [f32; 2])> {
 /// when that lies near it. An error when neither is there.
 pub fn camp_floor(continent: &Continent, x: f32, z: f32, y: f32) -> Result<f32, String> {
     continent
-        .dungeon_at(x, z)
+        .dungeon_near([x, y + 1.0, z])
         .and_then(|w| w.floor_below([x, y + 2.0, z], 8.0))
         .or_else(|| Some(continent.height(x, z)).filter(|g| (g - y).abs() < 4.0))
         .ok_or_else(|| format!("no floor near ({x:.1}, {y:.1}, {z:.1})"))
@@ -483,7 +487,7 @@ pub fn camp_floor(continent: &Continent, x: f32, z: f32, y: f32) -> Result<f32, 
 /// floor when it stands in one, else the land when that lies at its feet,
 /// else where it stood (a ledge the walk left the floor of).
 pub fn ground_under(continent: &Continent, x: f32, z: f32, y: f32) -> f32 {
-    let Some(w) = continent.dungeon_at(x, z) else {
+    let Some(w) = continent.dungeon_near([x, y + 1.0, z]) else {
         return continent.height(x, z);
     };
     if let Some(floor) = w.floor_below([x, y + 1.5, z], 5.0) {
@@ -796,12 +800,12 @@ fn light_beds(
     }
 }
 
-/// The blue fires: no coals, no smoke, no sound.
-fn light_cold(beds: &[landmarks::Bed], blazes: &mut Vec<Blaze>, lamps: &mut Vec<Lamp>) {
-    let blue = FireLight { color: COLD_FIRE, strength: 1.7, reach_m: 7.5 };
-    for &(at, r) in beds {
-        blazes.push(Blaze::over_coals(at, r, &blue));
-        lamps.push(blue.lamp(at + Vec3::Y * 0.35, 0.2, 1.));
+/// Fires of a colour of their own: no coals, no smoke, no sound.
+fn light_cold(beds: &[(landmarks::Bed, [u8; 3])], blazes: &mut Vec<Blaze>, lamps: &mut Vec<Lamp>) {
+    for &((at, r), color) in beds {
+        let light = FireLight { color, strength: 1.7, reach_m: 7.5 };
+        blazes.push(Blaze::over_coals(at, r, &light));
+        lamps.push(light.lamp(at + Vec3::Y * 0.35, 0.2, 1.));
     }
 }
 
@@ -979,10 +983,12 @@ impl DressingBatch {
         stand_turned(dress, stands_turned, &mut stands, &mut solids);
         if looks.has_set_pieces() || !warren.file().crossings.is_empty() {
             let cold = landmarks::prepare(warren, looks, land, &mut glows, &mut lamps, &mut solids)?;
-            light_cold(&cold, &mut blazes, &mut lamps);
+            let blue: Vec<_> = cold.iter().map(|&bed| (bed, COLD_FIRE)).collect();
+            light_cold(&blue, &mut blazes, &mut lamps);
         }
-        let landmarks::Art { mut rotors, live, beds } =
+        let landmarks::Art { mut rotors, live, beds, pale } =
             landmarks::built(looks.entrance_style, warren, land, &mut glows, &mut lamps, &mut solids)?;
+        light_cold(&pale, &mut blazes, &mut lamps);
         light_beds(&beds, &lights.brazier, &mut blazes, &mut coals[0], &mut fires);
         if let Some(mill) = &looks.tide_mill {
             rotors.extend(mill.prepare(warren, &mut surfaces, &mut lamps, &mut solids)?);
@@ -1621,7 +1627,10 @@ mod tests {
     /// Check the timber rules even in dungeons whose current look omits frames.
     fn frames_stand_in_carved_air(w: Warren) {
         let frames = w.frame_spots();
-        assert!(frames.len() >= 8, "{}: {} frames", w.id(), frames.len());
+        // A place with a way of building of its own (a cleft that widens at
+        // its foot) may have no wall a post could stand against.
+        let few = if w.file().build == Default::default() { 8 } else { 0 };
+        assert!(frames.len() >= few, "{}: {} frames", w.id(), frames.len());
         for f in frames {
             assert!(
                 w.open([f.at[0], f.at[1] + 1.0, f.at[2]]) > 0.0,

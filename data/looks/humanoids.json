@@ -321,6 +321,11 @@
   },
   "creatures": {
     
+    "ash_well_oathbreaker": {"style": "one_hand_shield", "main": "axe_1h", "off": "buckler", "wear": [["briefs", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots"], ["briefs", "tailored/tunic", "tailored/br_leather", "tailored/hose", "tailored/boots", "tailored/mantle"]]},
+    "urzag_twice_sworn": {"style": "two_hand", "main": "greataxe", "variants": 1, "wear": [["briefs", "tailored/cuirass", "tailored/br_plate", "tailored/hose", "tailored/belt_plate", "tailored/boots", "tailored/mantle"]]},
+    "feather_thief": {"style": "one_hand", "main": "axe_1h", "wear": [["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"], ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]]},
+    "feather_bowman": {"style": "ranged", "off": "recurve", "wear": [["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/boots", "tailored/cap"]]},
+    "halfrope": {"style": "dual_wield", "main": "axe_1h", "off": "axe_1h", "variants": 1, "wear": [["briefs", "tailored/tunic", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]]},
     "undercroft_smuggler": {"style": "dual_wield", "main": "sword_1h", "off": "sword_1h", "wear": [["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"], ["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]]},
     "undercroft_lookout": {"style": "ranged", "off": "recurve", "wear": [["briefs", "tailored/tunic", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"], ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/shoe"]]},
     "quartermaster_mags": {"style": "two_hand", "main": "spear", "variants": 1, "wear": [["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/gl_leather", "tailored/cap"]]},

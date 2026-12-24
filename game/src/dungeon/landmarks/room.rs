@@ -10,6 +10,8 @@ pub(super) struct Room<'a> {
     /// Half across, height, half along.
     pub(super) size: Vec3,
     yaw_deg: f32,
+    /// The land's height, where the room lies open to the sky: over it is air.
+    sky: Option<&'a dyn Fn(f32, f32) -> f32>,
 }
 
 impl<'a> Room<'a> {
@@ -26,11 +28,19 @@ impl<'a> Room<'a> {
             mid: Vec3::from_array(*at),
             size: Vec3::from_array(*size),
             yaw_deg: *yaw_deg,
+            sky: None,
         })
     }
 
     pub(super) fn warren(&self) -> &'a Warren {
         self.warren
+    }
+
+    /// The same room under the open sky: its walls lean back over it, and
+    /// end where the land does.
+    pub(super) fn under_sky(mut self, land: &'a dyn Fn(f32, f32) -> f32) -> Self {
+        self.sky = Some(land);
+        self
     }
 
     pub(super) fn place(&self) -> Place {
@@ -45,8 +55,16 @@ impl<'a> Room<'a> {
 
     /// How deep in the carved air a point is (0 or less: in the rock).
     pub(super) fn air(&self, p: Vec3) -> f32 {
-        self.warren
-            .open(self.place().to_matrix().transform_point3(p).to_array())
+        let p = self.place().to_matrix().transform_point3(p);
+        let carved = self.warren.open(p.to_array());
+        self.sky.map_or(carved, |land| carved.max(p.y - land(p.x, p.z)))
+    }
+
+    /// `p` on the room's floor as the voxels draw it, if there is any there.
+    pub(super) fn floor(&self, p: Vec3) -> Option<Vec3> {
+        let v = self.place().to_matrix().transform_point3(p);
+        let y = self.warren.drawn_floor(v.x, v.y, v.z)?;
+        ((y - v.y).abs() < 0.3).then(|| p + Vec3::Y * (y - v.y))
     }
 
     /// Whether a passage's own floor runs within `room` metres of `p`: what

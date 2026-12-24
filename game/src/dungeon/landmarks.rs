@@ -12,6 +12,11 @@ use solvane_base::flat;
 use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
 
+mod ash_well;
+mod barrow_hill;
+mod croc;
+mod ferry;
+mod griffin_shelf;
 mod blocks;
 pub(super) mod briar;
 mod clock;
@@ -27,6 +32,7 @@ pub(crate) mod hewn;
 mod drowned;
 mod graves;
 mod lairs;
+mod mill_race;
 mod quarry;
 mod relics;
 mod room;
@@ -38,6 +44,10 @@ mod stand;
 mod undercroft;
 pub(super) mod thane;
 mod water_clock;
+mod sea_cliff;
+mod split_tooth;
+mod wild;
+mod works;
 
 #[cfg(test)]
 pub(super) use forms::volume;
@@ -249,6 +259,22 @@ pub enum EntranceStyle {
     Drowned,
     /// A cleft in the rock, and fish in the spring behind it ([`lairs`]).
     Spring,
+    /// The first well of Grom-Vash ([`ash_well`]).
+    AshWell,
+    /// The burned mill ([`mill_race`]).
+    Mill,
+    /// The houses of bog oak ([`barrow_hill`]).
+    Barrow,
+    /// The harpies’ chalk ([`sea_cliff`]).
+    RoostCliff,
+    /// The widow’s ravine ([`split_tooth`]).
+    Ravine,
+    /// The griffins’ ledges ([`griffin_shelf`]).
+    GriffinShelf,
+    /// The hulls under the Mist Ferry ([`ferry`]).
+    FerrySlip,
+    /// The fallen bank ([`croc`]).
+    MudSlide,
     /// The estate's cellars are entered by its ladders.
     Briar,
 }
@@ -263,6 +289,8 @@ pub(super) struct Art {
     pub live: Vec<Live>,
     /// Its fires.
     pub beds: Vec<Bed>,
+    /// Its flames of a colour of their own: no coals, no smoke, no sound.
+    pub pale: Vec<(Bed, [u8; 3])>,
 }
 
 /// The rooms of the dungeons that lay out their stone whole, in modules of
@@ -293,6 +321,16 @@ pub(super) fn built(
         EntranceStyle::Spring => art.rotors = lairs::schools(w)?,
         // (The quarry and the undercroft are laid out in [`prepare`].)
         EntranceStyle::Quarry | EntranceStyle::Undercroft => {}
+        EntranceStyle::AshWell => art = ash_well::prepare(works::Works::new(w, "well_bands", 6., batches, lamps, solids))?,
+        EntranceStyle::Mill => {
+            art = mill_race::prepare(works::Works::new(w, "mill_cobble", 3., batches, lamps, solids), land)?
+        }
+        EntranceStyle::Barrow => art = barrow_hill::prepare(works::Works::new(w, "bog_logs", 4., batches, lamps, solids))?,
+        EntranceStyle::RoostCliff => art = sea_cliff::prepare(works::Works::new(w, "flint_chalk", 5., batches, lamps, solids))?,
+        EntranceStyle::Ravine => art = split_tooth::prepare(works::Works::new(w, "granite", 4., batches, lamps, solids), land)?,
+        EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
+        EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
+        EntranceStyle::MudSlide => art = croc::prepare(works::Works::new(w, "pudding_stone", 3., batches, lamps, solids))?,
         EntranceStyle::Processional
         | EntranceStyle::Root
         | EntranceStyle::Sluice
@@ -365,6 +403,14 @@ pub(super) fn prepare(
             | EntranceStyle::Thane
             | EntranceStyle::Roost
             | EntranceStyle::Spring
+            | EntranceStyle::AshWell
+            | EntranceStyle::Mill
+            | EntranceStyle::Barrow
+            | EntranceStyle::RoostCliff
+            | EntranceStyle::Ravine
+            | EntranceStyle::GriffinShelf
+            | EntranceStyle::FerrySlip
+            | EntranceStyle::MudSlide
             | EntranceStyle::Bare => continue,
             EntranceStyle::Hull => Form::HullArch,
             EntranceStyle::Root => Form::RootArch,
