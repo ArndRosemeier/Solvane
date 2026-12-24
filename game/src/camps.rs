@@ -57,27 +57,40 @@ pub struct CampFire {
     pub smoke_scale: f32,
     pub intensity: f32,
     pub range: f32,
-    /// The pale blue fire of the dead, not a warm one.
-    pub cold: bool,
+    pub hue: Hue,
+}
+
+/// What colour a camp's fires burn in.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Hue {
+    #[default]
+    Warm,
+    /// The pale blue fire of the dead.
+    Cold,
+    /// The green fire of the serpent's people.
+    Venom,
 }
 
 impl CampFire {
     fn flames(&self) -> ParticleEmitter {
         let fire = ParticleEmitter::flames(self.pos, self.flame_scale);
-        if !self.cold {
-            return fire;
+        match self.hue {
+            Hue::Warm => fire,
+            Hue::Cold => fire.with_color(rgba(120, 205, 255, 165)).with_secondary_color(rgba(26, 70, 190, 90)),
+            Hue::Venom => fire.with_color(rgba(150, 255, 130, 165)).with_secondary_color(rgba(20, 130, 60, 90)),
         }
-        fire.with_color(rgba(120, 205, 255, 165)).with_secondary_color(rgba(26, 70, 190, 90))
     }
 
     fn lamp(&self) -> Lamp {
         let at = self.pos + Vec3::Y * if self.flames { 0.75 } else { 0.0 };
-        let lamp = if self.cold {
-            Lamp::point(at, rgb(112, 190, 255), self.intensity, self.range).flicker(0.12)
-        } else {
-            Lamp::fire(at)
+        let lamp = match self.hue {
+            Hue::Warm => Lamp::fire(at),
+            Hue::Cold => Lamp::point(at, rgb(112, 190, 255), self.intensity, self.range).flicker(0.12),
+            Hue::Venom => Lamp::point(at, rgb(130, 255, 120), self.intensity, self.range).flicker(0.12),
         };
-        lamp.intensity(self.intensity).range(self.range)
+        // Green reads far brighter than fire of the same strength.
+        let share = if self.hue == Hue::Venom { 0.5 } else { 1.0 };
+        lamp.intensity(self.intensity * share).range(self.range)
     }
 }
 
@@ -185,7 +198,7 @@ pub fn plan(camp: &Camp, height: &(dyn Fn(f64, f64) -> f64 + Sync)) -> Option<Ca
                     smoke_scale: 0.5,
                     intensity: 7.0,
                     range: 11.0,
-                    cold: false,
+                    hue: Hue::Warm,
                 })
                 .collect();
             let solids = bp.solids();

@@ -175,6 +175,12 @@ pub enum Field {
     Pyres,
     /// A burial field with the bells brought out to it.
     Bells,
+    /// Old vineyard walls, taken and lost.
+    Terraces,
+    /// Columns of a road, all fallen one way.
+    Columns,
+    /// Fang-stones where the Scale-Kin leave their skins.
+    Skins,
 }
 
 /// The ground of a work reaches this far (m).
