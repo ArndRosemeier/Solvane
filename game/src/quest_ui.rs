@@ -586,6 +586,9 @@ impl QuestUi {
                         text.push_str(&format!(", choose 1 of {choice} {rarity:?} items (Lv {})", q.level));
                     }
                 }
+                if let Some(keepsake) = q.keepsake {
+                    text.push_str(&format!(", the {}", keepsake.name()));
+                }
                 // Let the page wrap the list. A single pledge can affect six factions.
                 for (i, (id, value)) in r.standing.into_iter().enumerate() {
                     let name = self

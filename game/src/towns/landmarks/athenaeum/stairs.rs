@@ -1,9 +1,5 @@
 use super::*;
 
-const INNER: f32 = 6.15;
-const EDGE: f32 = 8.91;
-const RUN: usize = 42;
-
 impl Hall<'_> {
     /// Each slice covers the same two radial lines at both ends, including the riser.
     pub(super) fn segment(
@@ -61,6 +57,9 @@ impl Hall<'_> {
 
     pub(super) fn stairs(&mut self) -> EngineResult<()> {
         let mid = (INNER + EDGE) * 0.5;
+        for level in -(plan::FLOORS as i32)..0 {
+            self.flight(plan::foot(level), level as f32 * H)?;
+        }
         for level in 0..3 {
             let start = 21 + level * 48;
             let y = level as f32 * H;
@@ -80,27 +79,34 @@ impl Hall<'_> {
                 self.rail(p(a, INNER, y), p(a, RIM, y), true)?;
                 break;
             }
-            let dy = H / RUN as f32;
-            for i in 0..RUN {
-                let a = (start + 6 + i) as f32 * STEP;
-                let b = a + STEP;
-                let h = y + i as f32 * dy;
-                self.segment(a, INNER, EDGE, h + dy, 0.37, cream())?;
-                beam(
-                    &mut self.f.metal,
-                    p(a, INNER, h + dy),
-                    p(a, EDGE, h + dy),
-                    0.032,
-                    brass(),
-                )?;
-                let (u, w) = (p(a, mid, h), p(b, mid, h + dy));
-                self.solid(
-                    span(u, w, -0.13),
-                    v((EDGE - INNER) * 0.5, 0.13, u.distance(w) * 0.61),
-                );
-                for r in [INNER, EDGE] {
-                    self.rail(p(a, r, h), p(b, r, h + dy), true)?;
-                }
+            self.flight(start + 6, y)?;
+        }
+        Ok(())
+    }
+
+    /// From one floor to the next, beginning at slice `first`.
+    fn flight(&mut self, first: usize, y: f32) -> EngineResult<()> {
+        let mid = (INNER + EDGE) * 0.5;
+        let dy = H / FLIGHT as f32;
+        for i in 0..FLIGHT {
+            let a = (first + i) as f32 * STEP;
+            let b = a + STEP;
+            let h = y + i as f32 * dy;
+            self.segment(a, INNER, EDGE, h + dy, 0.37, cream())?;
+            beam(
+                &mut self.f.metal,
+                p(a, INNER, h + dy),
+                p(a, EDGE, h + dy),
+                0.032,
+                brass(),
+            )?;
+            let (u, w) = (p(a, mid, h), p(b, mid, h + dy));
+            self.solid(
+                span(u, w, -0.13),
+                v((EDGE - INNER) * 0.5, 0.13, u.distance(w) * 0.61),
+            );
+            for r in [INNER, EDGE] {
+                self.rail(p(a, r, h), p(b, r, h + dy), true)?;
             }
         }
         Ok(())

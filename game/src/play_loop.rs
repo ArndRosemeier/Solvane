@@ -2157,6 +2157,9 @@ impl PlayLoop {
         // keeps what it had; a cave that is no dungeon has none.
         let gloom = match carved_at {
             Some(i) => Some(Some(self.dungeon_looks[i].gloom.light())),
+            None if self.continent.cellars().is_some_and(|c| c.holds((feet + Vec3::Y).to_array())) => {
+                Some(Some(solvane_game::towns::cellar_light()))
+            }
             None => (self.continent.height(feet.x, feet.z) - feet.y > 6.0).then_some(None),
         };
         if let Some(gloom) = gloom.filter(|g| *g != world.under_land_light()) {
@@ -2376,7 +2379,7 @@ impl PlayLoop {
             host.mechanism_open(solvane_game::towns::TIDE_DIAL),
             daylight,
             host.player(who),
-            solvane_game::towns::Moment { gong: host.gong_rings(), ..solvane_game::towns::Moment::of(&rules.world, clock_s) },
+            solvane_game::towns::Moment { gong: host.gong_rings(), seep: host.picture_stirs(), ..solvane_game::towns::Moment::of(&rules.world, clock_s) },
         )?;
         for (name, at) in towns.take_struck() {
             sounds.landmark(world, name, at)?;
@@ -3788,10 +3791,12 @@ impl PlayLoop {
         {
             // The belt lantern: lit under the rock and at night, or by its key.
             let feet = world.world_transform(me)?.w_axis.truncate();
-            let under_rock = (continent.dungeon_at(feet.x, feet.z).is_some()
+            // Tivik keeps the lamps lit in the cellars of the Athenaeum.
+            let kept_lit = continent.cellars().is_some_and(|c| c.holds(feet.to_array()));
+            let under_rock = !kept_lit && ((continent.dungeon_at(feet.x, feet.z).is_some()
                 && feet.y < continent.height(feet.x, feet.z) - 1.0)
                 || solvane_game::lantern::under_a_roof(world, feet)
-                || continent.rock_overhead(feet.x, feet.y, feet.z);
+                || continent.rock_overhead(feet.x, feet.y, feet.z));
             let toggle = !paused && !chatting
                 && !frame.ui.ctx().wants_keyboard_input()
                 && frame.input.pressed(keys.get(Action::Lantern));
@@ -4446,6 +4451,7 @@ impl PlayLoop {
                 None
             } else {
                 let room = veyn_rules.inside(feet)
+                    || continent.cellars().is_some_and(|c| c.holds(feet.to_array()))
                     || world.room_at(feet + Vec3::Y).is_some()
                     || (cam.indoors > 0.5 && sounds.town_at(feet).1.is_some());
                 solvane_game::world_map::Floor::at(&host, feet.to_array(), carved.map(|(w, _)| w), room)

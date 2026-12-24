@@ -574,6 +574,23 @@ fn every_character_carries_a_home_stone_and_old_saves_get_theirs() {
     assert!(inv.to_save().has_home_stone());
 }
 
+#[test]
+fn a_keepsake_is_given_once_and_stays_in_every_save() {
+    use solvane_rules::quests::Keepsake;
+    let r = rules();
+    let mut inv = Inventory::new_character(r, owner("warrior", 1), 0, 3).unwrap();
+    assert!(!inv.has_dungeonometer(), "nobody starts with one");
+    // A character saved before there was such a thing.
+    let mut json = serde_json::to_value(&inv).unwrap();
+    json.as_object_mut().unwrap().remove("dungeonometer");
+    let old: Inventory = serde_json::from_value(json).unwrap();
+    assert!(!old.has_dungeonometer());
+    assert!(inv.grant(Keepsake::Dungeonometer));
+    assert!(!inv.grant(Keepsake::Dungeonometer), "a second one is never given");
+    let back: Inventory = serde_json::from_str(&serde_json::to_string(&inv.to_save()).unwrap()).unwrap();
+    assert!(back.has_dungeonometer());
+}
+
 /// Arnd (2026-12-18): pelts from wolves of different levels lay in separate cells. One
 /// family's trophies stack whatever they are worth, the stack keeps their worth, and a pelt
 /// from a save made before (value in the id) joins the stack too.

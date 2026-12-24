@@ -2549,11 +2549,12 @@ mod tests {
         let master = pin("captain_dorran_vell", "warrior");
         assert_eq!(pin("tivik", "monk").role, Role::Quest);
         // Tivik keeps his historian pin until he has a job for this reader.
-        let mut reader = crate::host::Kit::new("monk", "human", 5);
+        let mut reader = crate::host::Kit::new("monk", "human", 1);
         let tivik = |kit: &crate::host::Kit| {
             MapPerson::live(rules, &book, "tivik", [0.; 2], None, kit, 0, None, false).unwrap().role
         };
         assert_eq!(tivik(&reader), Role::Historian);
+        reader = crate::host::Kit::new("monk", "human", 5);
         reader.quests.done.insert("lower_copper".into());
         assert_eq!(tivik(&reader), Role::Quest);
         // A guild master with a job for later is a guild master until then.
