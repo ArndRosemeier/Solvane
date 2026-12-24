@@ -319,13 +319,13 @@ const STEPS: [f32; 8] = [0.25, 0.5, 0.75, 1.1, 1.5, 2., 2.5, 3.];
 /// hung on the downhill side of a sloping floor. Where part of the foot stands
 /// over an edge it is moved back from it by a step.
 fn settled(warren: &Warren, land: &dyn Fn(f32, f32) -> f32, at: Vec3, yaw_deg: f32, foot: [f32; 3]) -> Vec3 {
-    // Sixteen points round the foot, between an ellipse and its box, and as
-    // many half way in: a gully may run right under it.
-    let round = std::array::from_fn::<_, 16, _>(|k| {
-        let (v, u) = (k as f32 * std::f32::consts::TAU / 16.).sin_cos();
+    // Points round the foot, between an ellipse and its box, and two rings of
+    // them farther in: a gully may run right under it.
+    let round = std::array::from_fn::<_, 24, _>(|k| {
+        let (v, u) = (k as f32 * std::f32::consts::TAU / 24.).sin_cos();
         [u, v].map(|c| (c * 1.15).clamp(-1., 1.))
     });
-    let under = || round.iter().flat_map(|[u, v]| [[*u, *v], [u * 0.5, v * 0.5]]);
+    let under = || round.iter().flat_map(|p| [1., 0.7, 0.35].map(|k| p.map(|c| c * k)));
     let [half_x, half_z, tall] = foot;
     let turn = flat::Turn::deg(yaw_deg);
     // (No floor near is rock, unless the spot lies over the land or in the air
