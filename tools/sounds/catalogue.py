@@ -393,6 +393,7 @@ LOOP("ambience/merry_go_round", "an old wooden merry-go-round turning steadily, 
 SPLIT("ambience/pick", "a miner's iron pick striking hard rock in a tunnel, separate blows, one blow every two seconds, small stones falling", 5, takes=3, per_take=3, cap=1.1, level=-22)
 S("ambience/war_gong", "a huge bronze war gong struck once with a heavy padded beater, a deep swelling shimmering roar that slowly dies away", 2, cap=7.0, level=-19, end=TONE, tail_db=-50.0)
 S("ambience/geyser", "a geyser erupting, a deep rumble and then a great roaring rush of water and steam into the air, dying down to pattering drops", 2, cap=9.0, level=-22, tail_db=-50.0)
+S("ambience/cold_breath", "a sudden gust of icy mountain wind blowing out of a deep cave with one huge slow breath behind it and fine snow hissing over stone, swelling and dying away", 2, cap=7.5, level=-22, tail_db=-50.0)
 S("ambience/well", "a wooden well winch cranked and a bucket splashing into water below", 2, cap=3.0, level=-23)
 S("ambience/mugs", "two pewter mugs knocked together in a toast, a single dull clink", 3, cap=0.7, level=-24)
 S("ambience/saw", "a hand saw cutting through a plank, three strokes", 2, cap=2.4, level=-24)

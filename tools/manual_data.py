@@ -271,6 +271,7 @@ def manual_data(root: Path) -> dict:
     ]
     book["bank"] = {k: v for k, v in read("economy")["bank"].items() if k.endswith("slots")}
     book["home_stone"] = _fields(read("world")["bind"]["home_stone"], "open_s", "rest_s")
+    book["dungeonometer"] = _fields(read("world")["dungeonometer"], "open_s")
     book["autosave"] = session["save"]["autosave_seconds"]
     book["meal"] = services["meal"]["status"]["duration"]
     controls = read("ui")["controls"]

@@ -370,6 +370,11 @@
     },
     "note": "One bind point per character. Pure casters bind themselves at any outdoor spot outside dungeons (04 §4.9); Clerics, Druids, Shamans and Wizards also bind others at temples, shrines and Way-Spires (01 §1.3). Everyone else binds with an NPC at towns, inns and frontier shrines. Both chapters were right."
   },
+  "dungeonometer": {
+    "open_s": 180,
+    "reach_m": 6.5,
+    "note": "Arnd 2026-12-24: a low-level quest of the historian brings a dungeonometer, a device that opens a gate to a dungeon if the player stands in front of its picture in the cellars of the Grand Athenaeum; used like the home stone, from a slot of its own. It needs no rest: the walk to the picture is the price. One gate per bearer at a time."
+  },
   "star_ash": {
     "warning_s": 300,
     "ashfall": {

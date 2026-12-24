@@ -1101,8 +1101,19 @@ impl Host {
 
     /// Seconds since the war gong was struck, while it rings.
     pub fn gong_rings(&self) -> Option<f32> {
-        let left = self.pyre_remaining(WAR_GONG);
-        (left > 0.).then(|| (GONG_RINGS_S - left).max(0.))
+        self.since_begun(WAR_GONG, GONG_RINGS_S)
+    }
+
+    /// Something the whole party sees begins and lasts `lasts_s` seconds.
+    pub(super) fn begin(&mut self, id: &str, lasts_s: f32) {
+        let end = self.tick.saturating_add((lasts_s * super::TICK_HZ) as u64);
+        self.mechanisms.pyre_deadlines.insert(id.into(), end);
+    }
+
+    /// Seconds since it [began](Host::begin), while it lasts.
+    pub(super) fn since_begun(&self, id: &str, lasts_s: f32) -> Option<f32> {
+        let left = self.pyre_remaining(id);
+        (left > 0.).then(|| (lasts_s - left).max(0.))
     }
 
     pub(super) fn pyre_deadlines(&self) -> &BTreeMap<String, u64> {
@@ -1919,10 +1930,7 @@ impl Host {
                 return;
             }
             Action::Gong => {
-                self.mechanisms
-                    .pyre_deadlines
-                    .insert(id.into(), self.tick.saturating_add((GONG_RINGS_S * super::TICK_HZ) as u64));
-                return;
+                return self.begin(id, GONG_RINGS_S);
             }
             Action::Sluice { blocked } => {
                 // Reach, line of sight, exchange and readiness were checked

@@ -23,10 +23,7 @@ fn pane(m: &mut Mesh, corners: [Vec3; 4]) -> EngineResult<()> {
 
 impl Hall<'_> {
     pub(super) fn galleries(&mut self, works: &[collection::Work]) -> EngineResult<()> {
-        self.f.enamel.append_translated(
-            &Mesh::cylinder(-UP * 0.25, UP, R + 0.52, 0.5, N as u32, rgb(48, 68, 76))?,
-            Vec3::ZERO,
-        )?;
+        self.paving()?;
         for (r, w) in [
             (3.9, 0.045),
             (4.1, 0.09),
@@ -91,8 +88,6 @@ impl Hall<'_> {
                 self.solid(frame(p(a, R + 0.28, y + H * 0.5), a), size * 0.5);
             }
             if level == 0 {
-                let r = (R + 0.4) * 0.5;
-                self.solid(frame(p(a, r, -0.23), a), v(0.6, 0.23, r + 0.01));
                 continue;
             }
             self.segment(

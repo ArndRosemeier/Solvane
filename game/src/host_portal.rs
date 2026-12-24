@@ -141,10 +141,14 @@ pub(super) struct Registry {
     last: u32,
     // Mutate only via Host::embassy_step and Host::portal_tick.
     returning: std::collections::BTreeMap<PlayerId, f32>,
+    /// Mutate only via Host::install_pictures.
+    pictures: Vec<dungeonometer::PictureGate>,
 }
 
 #[path = "host_embassy.rs"]
 mod embassy;
+#[path = "host_dungeonometer.rs"]
+pub mod dungeonometer;
 
 /// A desk preview. Buying always rebuilds it on the host.
 #[derive(Clone, Debug, PartialEq)]
@@ -578,9 +582,13 @@ impl Host {
             .map(|d| d.id)
             .collect();
         for id in shut {
-            self.portals.live.retain(|d| d.id != id);
-            self.emit(Event::DoorClosed { id });
+            self.shut_door(id);
         }
+    }
+
+    fn shut_door(&mut self, id: u32) {
+        self.portals.live.retain(|d| d.id != id);
+        self.emit(Event::DoorClosed { id });
     }
 
     /// Doorways whose time is up close; players touching a node attune it.
@@ -593,8 +601,7 @@ impl Host {
             .map(|d| d.id)
             .collect();
         for id in shut {
-            self.portals.live.retain(|d| d.id != id);
-            self.emit(Event::DoorClosed { id });
+            self.shut_door(id);
         }
         let mut touched = vec![];
         for (who, p) in &self.players {
@@ -629,6 +636,22 @@ impl Host {
             .map_or(0.0, |p| (p.kit.home_stone_ready_s - self.time_s()).max(0.0))
     }
 
+    /// Alive, at peace and standing: whoever holds a doorway open must be.
+    fn free_to_open(&self, who: PlayerId) -> Result<(), String> {
+        let p = self.players.get(&who).ok_or(Refused::UnknownPlayer.message())?;
+        let unit = self.fight.unit(p.unit);
+        if p.dead_since.is_some() || !unit.alive() {
+            return Err(Refused::Dead.message().into());
+        }
+        if unit.engaged() || unit.casting() {
+            return Err("Finish fighting or casting first".into());
+        }
+        if !p.grounded || p.swim.swimming || p.climb.climbing {
+            return Err("You need firm ground under your feet".into());
+        }
+        Ok(())
+    }
+
     /// Opens `who`'s doorway home, or says why not. Every check comes first.
     pub(super) fn use_home_stone(&mut self, who: PlayerId) -> Result<(), String> {
         if self.is_mirror() {
@@ -642,10 +665,6 @@ impl Host {
         if !p.inventory.has_home_stone() {
             return Err("You have no home stone".into());
         }
-        let unit = self.fight.unit(p.unit);
-        if p.dead_since.is_some() || !unit.alive() {
-            return Err(Refused::Dead.message().into());
-        }
         let rest = self.home_stone_rest(who);
         if rest > 0.0 {
             return Err(format!(
@@ -653,12 +672,7 @@ impl Host {
                 rest_text(rest)
             ));
         }
-        if unit.engaged() || unit.casting() {
-            return Err("Finish fighting or casting first".into());
-        }
-        if !p.grounded || p.swim.swimming || p.climb.climbing {
-            return Err("You need firm ground under your feet".into());
-        }
+        self.free_to_open(who)?;
         if flat::dist(p.feet, p.home) <= stone.here_m {
             return Err("You are already at your bind point".into());
         }

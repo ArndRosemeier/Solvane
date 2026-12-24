@@ -541,7 +541,11 @@ impl Host {
         }
         for (w, fixture) in studied {
             let p = self.players.get_mut(&w).expect("listed above");
-            for n in book.on_discovery(&mut p.kit.quests, &fixture) {
+            let news = book.on_discovery(&mut p.kit.quests, &fixture);
+            if !news.is_empty() && fixture == solvane_rules::quests::fixtures::DARK_COMPASS {
+                self.stir_picture();
+            }
+            for n in news {
                 self.quest_news(w, n);
             }
         }
@@ -579,6 +583,10 @@ impl Host {
                 }
             }
             self.change_standing(who, &reward.standing);
+            let kept = self.quest_book.as_ref().and_then(|b| b.quest(&quest)?.keepsake);
+            if let Some(keepsake) = kept {
+                self.give_keepsake(who, keepsake);
+            }
             // The note tells what the hand-in really pays in this world.
             let told = solvane_rules::quests::Reward { xp: reward.xp * self.xp_rate(), ..reward.clone() };
             self.emit(Event::Quest { who, news: News::Completed { quest: quest.clone(), reward: told } });
