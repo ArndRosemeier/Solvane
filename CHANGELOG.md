@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.865 (2026-12-24)
+## 0.867 (2026-12-24)
 
 The war fronts are wars now: chains of battlefields one can level along, from 2 to 20.
 
@@ -20,6 +20,16 @@ The war fronts are wars now: chains of battlefields one can level along, from 2 
 - The Korrath Line lies north of the Shattered Pillar, not south of it, as 0.856 said.
 - Reeds no longer grow out of the muddy ruts of towns and camps that stand far from any water.
 - A gnoll patrol in the gorge of the Gnollcrag Warrens stands on the ground again.
+
+## 0.866 (2026-12-24)
+
+- The standalone server has the XP multiplier too: `solvane-server --xp 1.5`, with the same five steps as the drum on the
+  title screen (0.2, 0.6, 1, 1.5 or 2; 1 if left out). It counts for everyone who joins, whatever their own drum says.
+
+## 0.865 (2026-12-24)
+
+- For testing: the event demo waits until an event has begun, and looks at a moon night's flowers once they are open.
+  The event survey names, for each starting place, which events find room near it.
 
 ## 0.864 (2026-12-24)
 
