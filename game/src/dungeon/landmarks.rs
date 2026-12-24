@@ -29,6 +29,9 @@ mod foundry;
 pub(crate) use finish::carved as pale_stone;
 mod reef;
 pub(crate) mod hewn;
+mod drowned;
+mod graves;
+mod lairs;
 mod mill_race;
 mod quarry;
 mod relics;
@@ -134,6 +137,32 @@ enum Form {
     SpireShaft,
     SpireRound,
     SpireCut,
+    // The same, in the lairs of the red steppe (`lairs`).
+    Burrow,
+    Brood,
+    SandWell,
+    Flowstone,
+    SpringRim,
+    RimPools,
+    SevenRiders,
+    Awnings,
+    // The same, under the fen (`drowned`).
+    PeatRoof,
+    HouseFronts,
+    LaneBridges,
+    SunkenChapel,
+    BogOaks,
+    TrollIsle,
+    FenEye,
+    // The same, in graves and digs (`graves`).
+    Loculi,
+    BurntFloor,
+    LampBearers,
+    StandingStones,
+    SapBasin,
+    Shoring,
+    ToppledColumns,
+    SeaGateMosaic,
 }
 
 #[derive(Default)]
@@ -228,6 +257,8 @@ pub enum EntranceStyle {
     Roost,
     /// The drowned academy builds its own water gate.
     Drowned,
+    /// A cleft in the rock, and fish in the spring behind it ([`lairs`]).
+    Spring,
     /// The first well of Grom-Vash ([`ash_well`]).
     AshWell,
     /// The burned mill ([`mill_race`]).
@@ -287,6 +318,7 @@ pub(super) fn built(
         EntranceStyle::Briar => art.live = briar::prepare(w, batches, lamps, solids)?,
         EntranceStyle::Thane => art.beds = thane::prepare(w, batches, lamps, solids)?,
         EntranceStyle::Roost => art.beds = roost::prepare(w, batches, lamps, solids)?,
+        EntranceStyle::Spring => art.rotors = lairs::schools(w)?,
         // (The quarry and the undercroft are laid out in [`prepare`].)
         EntranceStyle::Quarry | EntranceStyle::Undercroft => {}
         EntranceStyle::AshWell => art = ash_well::prepare(works::Works::new(w, "well_bands", 6., batches, lamps, solids))?,
@@ -329,6 +361,18 @@ pub(super) fn prepare(
         }
     }
     for s in &looks.landmarks {
+        if s.form >= Form::Loculi {
+            graves::build(w, s, batches, lamps, solids)?;
+            continue;
+        }
+        if s.form >= Form::PeatRoof {
+            drowned::build(w, s, batches, lamps, solids)?;
+            continue;
+        }
+        if s.form >= Form::Burrow {
+            lairs::build(w, s, batches, lamps, solids)?;
+            continue;
+        }
         if s.form >= Form::SpireHall {
             spire::build(w, s, batches, lamps, solids)?;
             continue;
@@ -358,6 +402,7 @@ pub(super) fn prepare(
             | EntranceStyle::Undercroft
             | EntranceStyle::Thane
             | EntranceStyle::Roost
+            | EntranceStyle::Spring
             | EntranceStyle::AshWell
             | EntranceStyle::Mill
             | EntranceStyle::Barrow
@@ -464,7 +509,30 @@ impl Casting {
             | Form::SpireHanging
             | Form::SpireShaft
             | Form::SpireRound
-            | Form::SpireCut => return Err(bad(format!("{form:?} needs a room to fit"))),
+            | Form::SpireCut
+            | Form::Burrow
+            | Form::Brood
+            | Form::SandWell
+            | Form::Flowstone
+            | Form::SpringRim
+            | Form::RimPools
+            | Form::SevenRiders
+            | Form::Awnings
+            | Form::PeatRoof
+            | Form::HouseFronts
+            | Form::LaneBridges
+            | Form::SunkenChapel
+            | Form::BogOaks
+            | Form::TrollIsle
+            | Form::FenEye
+            | Form::Loculi
+            | Form::BurntFloor
+            | Form::LampBearers
+            | Form::StandingStones
+            | Form::SapBasin
+            | Form::Shoring
+            | Form::ToppledColumns
+            | Form::SeaGateMosaic => return Err(bad(format!("{form:?} needs a room to fit"))),
         }
         Ok(m)
     }

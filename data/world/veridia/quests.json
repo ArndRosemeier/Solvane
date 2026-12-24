@@ -2273,7 +2273,7 @@
           "history": "ashen_isles"
         },
         "grom-vash": {
-          "say": "On the Bloodsteppe you can hear news from the citadel before you see its walls. Ever tried counting the drums? Listen from the east and the crags answer each strike. My first inventory was twice as long as it should have been. The city drinks from the [Ash-Well Cisterns]. [Fire and Ice], [The Bloodsteppe]",
+          "say": "On the Bloodsteppe you can hear news from the citadel before you see its walls. Ever tried counting the drums? Listen from the east and the crags answer each strike. My first inventory was twice as long as it should have been. The city drinks from the [Ash-Well Cisterns]. Keep off [Redstinger's Hollows]. [Fire and Ice], [The Bloodsteppe]",
           "history": "grom_vash"
         },
         "kraghold": {
@@ -2338,7 +2338,7 @@
           "history": "way_spires"
         },
         "the star-circles": {
-          "say": "The druids' answer to the spires: rings of stone and silver-oak that open only for druids. Veridia has two, in the Whispering Meadow and at the edge of the Blight. [The Ages]",
+          "say": "The druids' answer to the spires: rings of stone and silver-oak that open only for druids. Veridia has two, in the Whispering Meadow and at the edge of the Blight. The second stands on an old barrow where the rot came up; go down at 28 or stronger. [The Ages]",
           "history": "star_circles"
         },
         "the ashen blight": {
@@ -2405,12 +2405,16 @@
           "say": "Vash Iron-Tusk's first well, cut out into vaults by Concord masons. The city drinks from newer shafts now. The first well went dry at the bottom, and it has tenants. Swear by the Ash-Well and you'd better mean it. [Grom-Vash]",
           "history": "ash_well_cisterns"
         },
+        "redstinger's hollows": {
+          "say": "A scorpion warren under Red-Scrub Flats. A caravan fell in, eleven years ago, and the sand is still running down after it. Go at 7 or stronger, 10 for the mother of them all, and ride round any ring of scrub on the way. [Grom-Vash]",
+          "history": "redstingers_hollows"
+        },
         "the bloodsteppe": {
           "say": "Red earth between the Valen and the Crags. Iron-Tusk riders, Blood-Fang exiles, basilisks and dust-devils. Water only where the caravans show you. [Nomad Caravan Oasis], [Pillar of Korrath], [Ur-Korrath], [Bone-Cairn Ridge], [Grom-Vash]. [Heartland]",
           "history": "bloodsteppe"
         },
         "nomad caravan oasis": {
-          "say": "The caravans' spring. Nobody fights at the water, nobody drinks before the beasts, and the seventh cup is for whoever is still riding. Lions at dusk. [The Bloodsteppe]",
+          "say": "The caravans' spring. Nobody fights at the water, nobody drinks before the beasts, and the seventh cup is for whoever is still riding. Lions at dusk. The spring itself is in a cave under the mesa, and Blood-Fang are selling it by the cup: go at 17 or stronger. [The Bloodsteppe]",
           "history": "nomad_caravan_oasis"
         },
         "pillar of korrath": {
@@ -2434,19 +2438,23 @@
           "history": "hanging_tree"
         },
         "vane's crossing": {
-          "say": "The barony's village, under the water since Year 0. Lanterns still move from house to house down there. The eel-men won't fish it. Nor should you. [Duskhollow Fen]",
+          "say": "The barony's village, under the water since Year 0. Lanterns still move from house to house down there, and there is a stair cut in the dyke if you are 18 or stronger. If the reeve asks your name, don't answer. [Duskhollow Fen]",
           "history": "vanes_crossing"
         },
         "drowned causeway": {
-          "say": "Concord road a hand's breadth under the bog. Feel for it with your boots and never step off it. Past the last pole, follow the reed knots. [Duskhollow Fen]",
+          "say": "Concord road a hand's breadth under the bog. Feel for it with your boots and never step off it. Past the last pole, follow the reed knots, and do not stray south of it into the [Drowning Sink]. [Duskhollow Fen]",
           "history": "drowned_causeway"
+        },
+        "drowning sink": {
+          "say": "The hole where the fen's floor gave way, by the old causeway. Black oaks, a very old dead man, and a troll at the bottom who collects boats. Go at 20 or stronger. [Duskhollow Fen]",
+          "history": "drowning_sink"
         },
         "the ashen marches": {
           "say": "The White Marches until the Blight. Grey birch, amber fog, bells at every roadblock. Get a seal at the Wall and a mask in Ashbury. [Saint Veyn], [Ashbury], [Iron Quarantine Wall], [The Ashen Blight]. [Heartland]",
           "history": "ashen_marches"
         },
         "ashbury": {
-          "say": "Birchbury, once, a dyers' village. Now the plague doctors' market, three orders shouting across one square. The Pyre-Fields below still burn. [The Ashen Marches]",
+          "say": "Birchbury, once, a dyers' village. Now the plague doctors' market, three orders shouting across one square. The Pyre-Fields below still burn, and there is a crypt under them with a sexton who never stopped: 26 or stronger for that. [The Ashen Marches]",
           "history": "ashbury"
         },
         "iron quarantine wall": {
@@ -2474,7 +2482,7 @@
           "history": "pale_conclave"
         },
         "scholars' cliff camp": {
-          "say": "The Scholars of Mirelle, watching the spire, the vault and the tear since 520 AS. They need hands, and they keep the best kitchen on the coast. [The Sundered Coast]",
+          "say": "The Scholars of Mirelle, watching the spire, the vault and the tear since 520 AS. They need hands, above all hands that can go down their flooded dig at 42 or stronger, and they keep the best kitchen on the coast. [The Sundered Coast]",
           "history": "scholars_cliff_camp"
         },
         "concord span": {

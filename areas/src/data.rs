@@ -198,7 +198,7 @@ pub struct Paint {
     pub note: Option<String>,
 }
 
-/// A named pair of texture sets. Dampness follows the surrounding caves.
+/// A named pair of texture sets.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Lining {
@@ -208,6 +208,14 @@ pub struct Lining {
     /// makes several stones: Engine's `ground_paint::UnderTint`.
     #[serde(default)]
     pub tint: LiningTint,
+    /// Its share of the caves' damp (`under_land_damp`): 0 for a dry burrow,
+    /// without puddles or a wet sheen.
+    #[serde(default = "all_the_damp")]
+    pub damp: f32,
+}
+
+fn all_the_damp() -> f32 {
+    1.0
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]

@@ -72,6 +72,22 @@ def seamless(a, band):
     return a * m[..., None] + rolled * (1 - m[..., None]) if a.ndim == 3 else a * m + rolled * (1 - m)
 
 
+def overlapped(a, band):
+    """Make the image tile and keep its own layout: the last rows are laid over
+    the first ones (then the columns) and cut along the path where they differ
+    least. For a wall with beds, courses or a painted band, which `seamless`
+    would move by half a tile against itself. The image comes out smaller."""
+    for _ in range(2):
+        b = max(int(band * a.shape[0]), 8)
+        n = a.shape[0] - b
+        head, tail = a[:b], a[n:]
+        path = _cut(((head - tail) ** 2).sum(-1).T)
+        soft = max(b / 10, 2)
+        k = np.clip((np.arange(b)[:, None] - path[None, :]) / soft + 0.5, 0, 1)[..., None]
+        a = np.concatenate([tail * (1 - k) + head * k, a[b:n]]).transpose(1, 0, 2)
+    return a
+
+
 def calm(lin, size, k):
     """Even out patches a few tens of pixels wide and pull the outliers (a white curl of
     bark, a black char) towards the rest: what the eye finds again in every repeat."""
@@ -96,6 +112,11 @@ def main():
     ap.add_argument("--bump", type=float, default=6, help="normal strength")
     ap.add_argument("--band", type=float, default=0.1, help="share of the edge blended to tile (0: the photo tiles already)")
     ap.add_argument(
+        "--overlap",
+        action="store_true",
+        help="tile by laying the edges over each other, for walls with beds or courses that must stay level (use --band 0.16)",
+    )
+    ap.add_argument(
         "--calm",
         type=float,
         default=0.0,
@@ -104,9 +125,13 @@ def main():
     )
     args = ap.parse_args()
 
-    img = Image.open(args.photo).convert("RGB").resize((args.size, args.size), Image.LANCZOS)
+    img = Image.open(args.photo).convert("RGB")
+    if args.overlap:
+        whole = overlapped(np.asarray(img, dtype=np.float32), args.band)
+        img = Image.fromarray(np.clip(whole, 0, 255).astype(np.uint8))
+    img = img.resize((args.size, args.size), Image.LANCZOS)
     rgb = np.asarray(img, dtype=np.float64) / 255.0
-    if args.band > 0:
+    if args.band > 0 and not args.overlap:
         rgb = np.clip(seamless(rgb, args.band), 0, 1)
 
     lin = rgb ** 2.2

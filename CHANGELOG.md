@@ -2,6 +2,29 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.845 (2026-12-24)
+
+- Seven new delves, each 10 to 20 minutes long, with a stone and rooms no other place has, one key, one short way
+  out and one thing worth going for. All are in the Gate under dungeons:
+  - **Redstinger's Hollows** (level 7 to 10), a dry scorpion burrow under Red-Scrub Flats, where the
+    desert runs down into the Mica Well through a hole in the roof. Old Mother Barb lives at the bottom.
+  - **The Caravan Pool Grotto** (17 to 21) under the Nomad Oasis: honey-coloured travertine and
+    a deep blue spring with fish in it, held by Urgha Seventh-Cup and her lionesses.
+  - **Sunken Vane's Crossing** (18 to 22): the street the fen swallowed, half-timbered fronts over wet lanes and a
+    chapel up to its roof in black water, where Reeve Hollis still calls the roll.
+  - **The Drowning Sink** (20 to 24): a sinkhole through beds of mud and bog oak down to a dome under the mere, full
+    of jellies. Grendis Mudmother keeps the boats.
+  - **The Pyre-Field Catacombs** (26 to 30) under Birchbury's burned chapel: shelves of the dead in smoked plaster, and
+    a nave whose floor fell in. Sexton Grieve sweeps the ash.
+  - **The Star-Circle Barrow** (28 to 32): a ring of great stones under the hill, half of it honey, half of it rot, and
+    Ansgar Hollow-Heart in the middle.
+  - **Mirelle's Flooded Dig** (42 to 46): Lady Mirelle's trench in the shore, down to a Concord hall with a sea gate in
+    mosaic. Foreman Two Hundred and Eleven still has his orders.
+- Redstinger and Scarmane still hunt above ground.
+- Dungeon yards in dry lands have the red or pale earth of their region. They had grey mud and reeds.
+- A dungeon's stone can be dry: no puddles in a desert burrow (`damp` on a lining).
+- `tools/texture_maps.py --overlap` makes a wall with beds or courses tile without shifting them.
+
 ## 0.844 (2026-12-24)
 
 The sea leaves something on the beaches.

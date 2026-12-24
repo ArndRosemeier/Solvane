@@ -1,0 +1,51 @@
+{
+ "id": "sunken_vanes_crossing",
+ "lining": "sunken_village",
+ "name": "Sunken Vane’s Crossing",
+ "place": "vanes_crossing",
+ "seed": 1602,
+ "note": "The street under the village: the peat has closed over it like a lid. Half-timbered fronts, wet lanes, a chapel roof standing in black water, and lamps in the windows.",
+ "site": {"yard": {"at": [1236, 1.2, 1520], "radius_m": 7, "wall_steep": 2.2}, "gorge": {"from": [1236, 5, 1554], "to": [1236, 1.2, 1520], "width_m": [14, 12], "wall_steep": 1.6}},
+ "entrances": [
+  {"tunnel": "dyke_stair", "pin": "sunken_vanes_dyke_stair", "name": "Sunken Vane’s Crossing"}
+ ],
+ "wings": [
+  {"name": "The Lanes", "levels": [18, 20], "pieces": ["dyke_stair", "ferry_row", "ferry_lane", "drowned_street", "ditch_west_low", "ditch_west_high", "ditch_east_low", "tavern_lane", "eel_and_anchor", "mill_lane", "mill_house"]},
+  {"name": "The Chapel of Aurelia", "levels": [20, 22], "pieces": ["chapel_lane", "chapel_yard", "chapel_mere", "court_lane", "reeves_court", "back_lane"]}
+ ],
+ "pools": [
+  {"id": "west_ditch_low", "at": [1228, 1363], "level": -15.72, "radius_m": 9.5},
+  {"id": "west_ditch_high", "at": [1228, 1391], "level": -15.72, "radius_m": 9.5},
+  {"id": "east_ditch_low", "at": [1244, 1364], "level": -15.72, "radius_m": 10.5},
+  {"id": "chapel_water", "at": [1236, 1308.5], "level": -18.3, "radius_m": 22}
+ ],
+ "fittings": [
+  {"kind": "mark", "id": "vane_ferry_rope", "at": [1301, -15.9, 1312], "name": "Ferry rope", "label": "Cast off the ferry rope", "lever": -90},
+  {"kind": "door", "id": "vane_back_gate", "at": [1249, -15, 1420.5], "name": "Eel-wives’ gate", "key": "vane_ferry_rope", "yaw": 90},
+  {"kind": "cache", "id": "vane_strongbox", "at": [1187, -15.5, 1364], "name": "The Eel and Anchor’s Takings", "yaw": 40},
+  {"kind": "cache", "id": "vane_mill_chest", "at": [1284, -15.5, 1402], "name": "Miller’s Chest", "yaw": -140},
+  {"kind": "cache", "id": "vane_poor_box", "at": [1217, -18, 1300], "name": "Poor Box", "yaw": 40},
+  {"kind": "mark", "id": "vane_slate", "at": [1200, -15.5, 1362], "name": "Tavern slate · Everyone’s debts, wiped clean on the same night, in the same hand.", "label": "Read the slate"},
+  {"kind": "mark", "id": "vane_roll", "at": [1284, -17, 1311], "name": "Reeve’s roll · Two hundred and six names, ticked every night. One line at the foot is blank, and the ink is wet.", "label": "Read the roll"}
+ ],
+ "build": {"room": {"plan": "box", "roof": "flat"}, "way": {"section": "trapeze"}, "rock": {"kind": "earth", "jut": 0.5}},
+ "pieces": [
+  {"id": "ferry_row", "kind": "chamber", "at": [1236, -15, 1420], "size": [9, 9, 10], "pillars": [], "form": {"plan": "box", "roof": "flat"}},
+  {"id": "drowned_street", "kind": "chamber", "at": [1236, -15.5, 1378], "size": [11, 10, 24], "pillars": [], "form": {"plan": "box", "roof": "flat"}},
+  {"id": "ditch_west_low", "kind": "chamber", "at": [1228, -17.2, 1363], "size": [3, 5, 8.5], "pillars": [], "form": {"plan": "box", "roof": "flat"}},
+  {"id": "ditch_west_high", "kind": "chamber", "at": [1228, -17.2, 1391], "size": [3, 5, 8.5], "pillars": [], "form": {"plan": "box", "roof": "flat"}},
+  {"id": "ditch_east_low", "kind": "chamber", "at": [1244, -17.2, 1364], "size": [3, 5, 9.5], "pillars": [], "form": {"plan": "box", "roof": "flat"}},
+  {"id": "eel_and_anchor", "kind": "chamber", "at": [1194, -15.5, 1370], "size": [10, 9, 10], "pillars": [], "form": {"plan": "box", "roof": "flat"}},
+  {"id": "mill_house", "kind": "chamber", "at": [1278, -15.5, 1396], "size": [9, 9, 10], "pillars": [], "form": {"plan": "box", "roof": "flat"}},
+  {"id": "chapel_yard", "kind": "chamber", "at": [1236, -18, 1316], "size": [25, 13, 21], "pillars": [], "form": {"plan": "box", "roof": "flat"}},
+  {"id": "chapel_mere", "kind": "chamber", "at": [1236, -20.8, 1308.5], "size": [19.5, 7, 10.5], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
+  {"id": "reeves_court", "kind": "chamber", "at": [1291, -17, 1318], "size": [13, 10, 12], "pillars": [], "form": {"plan": "box", "roof": "flat"}},
+  {"id": "dyke_stair", "kind": "tunnel", "points": [[1236, 1.2, 1517], [1236, 1.2, 1511.5], [1236, -15, 1458], [1236, -15, 1420]], "width_m": 7, "height_m": 6.5, "daylight": true, "way": {"section": "trapeze"}},
+  {"id": "ferry_lane", "kind": "tunnel", "points": [[1236, -15, 1420], [1236.0, -15, 1408.5], [1236.0, -15.5, 1403.5], [1236, -15.5, 1378]], "width_m": 7, "height_m": 7, "way": {"section": "trapeze"}},
+  {"id": "tavern_lane", "kind": "tunnel", "points": [[1236, -15.5, 1378], [1223.5, -15.5, 1375.6], [1205.5, -15.5, 1372.2], [1194, -15.5, 1370]], "width_m": 6, "height_m": 6, "way": {"section": "trapeze"}},
+  {"id": "mill_lane", "kind": "tunnel", "points": [[1236, -15.5, 1378], [1248.4, -15.5, 1383.3], [1267.6, -15.5, 1391.6], [1278, -15.5, 1396]], "width_m": 6, "height_m": 6, "way": {"section": "trapeze"}},
+  {"id": "chapel_lane", "kind": "tunnel", "points": [[1236, -15.5, 1378], [1236, -15.5, 1352.5], [1236, -18, 1341], [1236, -18, 1333]], "width_m": 7, "height_m": 7.5, "way": {"section": "trapeze"}},
+  {"id": "court_lane", "kind": "tunnel", "points": [[1236, -18, 1333], [1257, -18, 1330], [1270, -17.5, 1322], [1291, -17, 1318]], "width_m": 6.5, "height_m": 6.5, "way": {"section": "trapeze"}},
+  {"id": "back_lane", "kind": "tunnel", "points": [[1291, -17, 1318], [1309, -17, 1326], [1314, -17, 1352], [1308, -16, 1392], [1290, -15, 1417], [1264, -15, 1424], [1247, -15, 1420], [1236, -15, 1420]], "width_m": 5, "height_m": 5.5, "way": {"section": "trapeze"}}
+ ]
+}

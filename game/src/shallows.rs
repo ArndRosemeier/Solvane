@@ -55,6 +55,12 @@ pub(crate) fn forktail() -> EngineResult<Mesh> {
     fish::mesh(0, 0)
 }
 
+/// One of the shoals' fish in one pose of its swim, a metre long, for water
+/// elsewhere.
+pub(crate) fn a_fish(species: usize, phase: usize) -> EngineResult<Mesh> {
+    fish::mesh(species, phase)
+}
+
 pub(crate) struct Shallows {
     waters: waters::Waters,
     site: Option<Site>,

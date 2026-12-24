@@ -1121,8 +1121,11 @@ fn daylight_shaft(room: &Room, at: &[f32; 2], w: &Arc<Warren>, tilt_deg: &f32, c
         f + 0.55,
         top.z + dir.z * (height / (-dir.y).max(0.3)),
     );
+    // It stands under the floor: walls and roof catch it, and the haze has no
+    // burning ball where the beam ends.
+    let below = hit_floor - Vec3::Y * 1.7;
     out.lamps.push(
-        Lamp::point(hit_floor, col(*color), intensity * 0.24, 9.0).shadows(false),
+        Lamp::point(below, col(*color), intensity * 0.32, 10.5).shadows(false),
     );
     let haze_mid = top.lerp(hit_floor, 0.5);
     let haze_size = Vec3::new(
@@ -2430,7 +2433,7 @@ mod tests {
         let file = WondersFile::load(&data).unwrap();
         assert_eq!(file.places.len(), AUTHORED + HOLLOWS + DELVES);
         assert_eq!(file.built_sites.len(), 6);
-        assert_eq!(file.total_places(), 35);
+        assert_eq!(file.total_places(), 42);
 
         // Validate phantom_stars WGSL compiles through Engine's naga validator.
         phantom_stars_material().check().unwrap();
@@ -2462,7 +2465,7 @@ mod tests {
 
     }
 
-    const AUTHORED: usize = 12;
+    const AUTHORED: usize = 19;
     const HOLLOWS: usize = 12;
     const DELVES: usize = 5;
 
@@ -2825,6 +2828,13 @@ mod tests {
                 ("amber_weir_cistern".to_string(), "room_4".to_string()),
                 ("ash_censer_reliquary".to_string(), "room_6".to_string()),
                 ("hollow_sun".to_string(), "false_dawn".to_string()),
+                ("caravan_pool_grotto".to_string(), "blue_spring".to_string()),
+                ("mirelles_flooded_dig".to_string(), "sea_gate".to_string()),
+                ("pyre_field_catacombs".to_string(), "burned_nave".to_string()),
+                ("redstingers_hollows".to_string(), "mica_well".to_string()),
+                ("star_circle_barrow".to_string(), "heart".to_string()),
+                ("sunken_vanes_crossing".to_string(), "chapel_yard".to_string()),
+                ("the_drowning_sink".to_string(), "drowned_dome".to_string()),
             ])
         );
 

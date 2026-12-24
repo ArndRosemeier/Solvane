@@ -77,13 +77,15 @@
    "group": "The Ages of the World",
    "places": [
     "whispering_meadow_star_circle",
-    "blight_edged_star_circle"
+    "blight_edged_star_circle",
+    "star_circle_barrow"
    ],
    "era": "Age II, from about 2,600 BS · the druids' answer to the spires",
    "paragraphs": [
     "When the mages of Mirelle began to raise the Way-Spires, the Root-Singers of Vael-Root and the druids of Sylvara objected. A spire, they said, takes the Loom where a city wants it to go. A grove lets it go where it goes. They planted their reply: rings of standing stones and silver-oaks at the old wild sanctuaries, tuned to one another by song over generations, so that a druid at one circle could step through to another.",
     "The Star-Circles were never as many as the spires, and they were never centralised. Each circle has its own keepers, its own songs and its own temper. That is why so many survived the Sundering. The Conclave's backlash ran down the spires' iron; it had nothing to run down in a ring of living oak. A few circles were scorched, but most only fell silent for a season and woke again when the ash thinned.",
     "Veridia has two. The circle of the Whispering Meadow above Brambleford is the gentlest in the world: halfling children dance in it at midsummer, which the druids allow, and leave bread in it at midwinter, which the druids eat. The Blight-Edged Star-Circle in the Ashen Marches is the opposite. Its keepers have been holding it against the blight for forty years, and the silver-oaks on its eastern side have turned the colour of old bone. When the druids there say they are tired, they mean it as a report.",
+    "What the druids of that circle do not say, unless they are asked twice, is that it stands on something older. There is a barrow under the hill, a ring of great stones with a chamber in the middle, and nobody's songs say who raised it. The rot in the Marches' trees was seen there first, coming up between the stones, in 594 AS. The druids grew a warden round the place where it came up, a silver-oak that could walk, and gave him the name of the eldest of them. Ansgar Hollow-Heart held the wound shut with his own roots. He has held it for forty years. The sap runs gold on one side of him and black on the other, and the keepers who went down to sing to him have not come back up to say which side is winning.",
     "A circle still answers to druids alone. The rest of us must take the spires and pay."
    ],
    "note": "I asked a druid how the circles choose where to send you. She said they send you where you were already going. I have been turning that over for nine years."
@@ -515,6 +517,22 @@
    "note": "One of the Concord masons left a little relief of a horse in a cistern vault, under the waterline, where only the cleaners see it. The orcs have kept it scrubbed for eighteen hundred years. I find this one of the most moving facts I know."
   },
   {
+   "id": "redstingers_hollows",
+   "title": "Redstinger's Hollows",
+   "group": "Veridia: the Red Crags and the Bloodsteppe",
+   "places": [
+    "redstingers_hollows"
+   ],
+   "era": "Burrows under Red-Scrub Flats, south-east of Grom-Vash · found the hard way in 623 AS",
+   "paragraphs": [
+    "The flats look like good ground for a caravan, being level and dry. They are level because the sand has filled them, and what it has filled is a scorpion warren that may be older than Grom-Vash. The Iron-Tusk riders have a rule about it which they teach to children first: if the scrub grows in a ring, ride round the ring.",
+    "In the spring of 623 AS a drover out of Cinderwick, with nine carts and thirty-one people, did not know the rule. The lead carts went through the roof of the largest chamber. The rest were lowered after them on ropes, on purpose, because there was a sandstorm coming and it was out of the wind down there. That decision was sound for about a day. Two people came back up, and the tally they had kept is still where they left it.",
+    "The hole never closed. The desert has been running down through it for eleven years, a thread at a time, and because the sand of the flats is half mica the thread shines when the sun stands over it. The riders call it the Mica Well and will tell you it is the most beautiful thing in the Crags. They will also tell you how many people have seen it, which is not many.",
+    "Everything down there comes from one mother. Redstinger, the big male that hunts the flats, is only the one that left home. Old Mother Barb never has. She lies in the lowest hall, on the husks of everything she has outgrown, and she is said to know the step of each of her children, and to be able to tell when a step belongs to somebody else."
+   ],
+   "note": "I asked the riders why they do not smoke the warren out. \"And have them where?\" said the eldest. I had no answer to that, and I have been turning it over since."
+  },
+  {
    "id": "bloodsteppe",
    "title": "The Eastern Bloodsteppe",
    "group": "Veridia: the Red Crags and the Bloodsteppe",
@@ -532,12 +550,16 @@
    "id": "nomad_caravan_oasis",
    "title": "Nomad Caravan Oasis",
    "group": "Veridia: the Red Crags and the Bloodsteppe",
-   "places": [],
+   "places": [
+    "caravan_pool_grotto"
+   ],
    "era": "Waterhole camp on the Bloodsteppe · a halt of the caravan roads since the Concord",
    "paragraphs": [
     "The oasis is a spring in a hollow of the steppe, ringed by palms that somebody planted on purpose a very long time ago. It has been a halt for caravans since the Concord at least, and probably for steppe herds long before. Whoever holds the oasis holds the caravan road from the Valen to Grom-Vash, and for most of history that has meant a tent camp, a market and a great deal of shouting.",
     "The present camp belongs to the Iron-Tusk caravans, who keep watch from the tents and set the price of water. Cinderwick traders come every season with goods from the isles; Valenport merchants come when the treaty allows; and a goblin with a cart and a good story can usually find a place by the fire. The rules of the camp are old and strict. Nobody fights at the water. Nobody drinks before the beasts. And the seventh cup at any meal is set aside for whoever is still on the road.",
     "The spring has failed twice. In 290 AS it simply stopped, and the camp moved away for a generation. In 594 AS it began to run thin again, and the camp's water-finders traced the trouble to a buried river under the steppe, choked by a collapse in an old Concord culvert that nobody knew was there. Digging it out took two summers. The orcs did the digging. The Cinderwick traders, by long custom, did the arguing about who would pay.",
+    "What the diggers found under the mesa they mostly kept to themselves. The spring rises in a cave of honey-coloured stone, in a blue pool deep enough to drown a cart, with the roots of the oasis palms hanging down through a hole in its roof. On a wall beside it somebody painted seven riders and seven cups, long before there were caravans here. The camp put a rope across the cleft on the north side of the mesa and called it a holy place.",
+    "In 633 AS the Blood-Fang cut the rope. Their water-seller, Urgha Seventh-Cup, sits at the pool with her lionesses and a price board, and takes a silver for what the oasis has given away for as long as anyone remembers. The camp has not decided yet whether going in to stop her would count as fighting at the water. The outriders say that if somebody from outside did it, nobody would have to decide.",
     "Lions come down to the waterhole at dusk. The outriders keep watch from further back then. Travellers who have not been told this learn it in one evening."
    ],
    "note": "I asked an outrider why the seventh cup is set aside. \"For the one still riding,\" she said. \"And if nobody comes?\" \"Then someone always is.\" It is the best answer to a historian's question I have ever had."
@@ -637,12 +659,15 @@
    "id": "vanes_crossing",
    "title": "Vane's Crossing",
    "group": "Veridia: Duskhollow Fen and the Ashen Marches",
-   "places": [],
+   "places": [
+    "sunken_vanes_crossing"
+   ],
    "era": "The barony's village, drowned in Year 0 AS · its people still keep house under the water",
    "paragraphs": [
     "Vane's Crossing stood at the meeting of the barony's two great dykes, a village of forty houses, a mill, a chapel of Aurelia and a tavern called the Eel and Anchor. It was the busiest place in Duskhollow: the eel-markets were held there, the baron's courts sat there and the causeway north to the river began at its bridge.",
     "The surge of Year 0 put the whole village under water in an hour. Most of its people were asleep. In the morning the roofs stood out of a grey lake, and the bridge, the mill and the chapel were gone. The survivors from the outer farms rowed in to search and found nobody, and they did not stay long, because by the next night the drowned were walking in the streets under the water, carrying their lanterns from house to house.",
     "They still are. On still evenings, when the rain stops, you can see the lantern-light moving under the black water among the broken walls, and the pale shapes of the villagers going about their business: the miller at his wheel, the tavern-keeper at her door, the children in the lane. They seem to be waiting for the water to go down. Two of the baron's men-at-arms, bound to his keep, walk the old dyke above them, as if still keeping order in a village that no longer has any.",
+    "In places the peat has grown right across, as it does over still water, and closed on the walls like a lid. Under it the lower street is still there, with air in it, and in 631 AS a peat-cutter's spade went through the roof of it from the dyke. There is a stair now, cut by people who meant to look for silver. They found the lamps lit in every window, the tables laid, and the chapel standing up to its gables in black water with its bell beside it. Reeve Hollis was calling the roll in his court. He has two hundred and six names on it, every one of them answers, and there is a line at the bottom that he has been trying to fill for six hundred years. Two of the silver-hunters came back up the stair. The third had been standing near the front.",
     "The eel-men will not fish the waters of the Crossing. They say it would be stealing from the neighbours. Scholars who have studied the village believe the drowned are not wholly Morvath's, as the keep's dead are: they did not die by the baron's bargain, only on the same night. Whether that means they could be freed, nobody has yet found out."
    ],
    "note": "The Eel and Anchor's sign was found in 497 AS, floating, miles downstream. It now hangs in Wayfarer's Rest. The innkeeper there says that on certain nights it swings when there is no wind. I have asked him to keep a record. He has asked me to stop asking."
@@ -660,6 +685,21 @@
     "The Dawnwarden Inquisitors have staked the causeway's edges with poles from Hanging-Tree Crossroads south as far as they dare. Beyond the last pole the fen-folk mark it their own way, with a knot of reed tied at every hundredth pace, and change the knots every spring so that no stranger can learn them."
    ],
    "note": "A Concord milestone stands out of the bog at the sixth mile. Its inscription reads \"Duskhollow, VI miles. Good roads, good order.\" The eel-men use it to tie up their boats."
+  },
+  {
+   "id": "drowning_sink",
+   "title": "The Drowning Sink",
+   "group": "Veridia: Duskhollow Fen and the Ashen Marches",
+   "places": [
+    "the_drowning_sink"
+   ],
+   "era": "A hole in the floor of Duskhollow Fen, beside the Drowned Causeway · it opened in Year 0 AS and has not finished",
+   "paragraphs": [
+    "When the sea went back over the dykes it left a great weight of water behind, and the ground under the fen, which is mud over older mud, could not carry it. It gave way in many places. The largest is the one the fen-folk call the Drowning Sink, because of what it does to boats.",
+    "Peat-cutters have worked its rim for generations, and they know what is in it. The mud lies in thin beds, blue and grey and black, and in the beds lie oaks: whole trees, black as iron and nearly as hard, from a forest that stood here before there was a Concord or a sea. Deeper than the oaks somebody once buried a man with a cord round his neck and a good last meal in him. He is still there, and he has kept very well. The cutters call him the Sleeper and touch their caps to him.",
+    "At the bottom the water has hollowed out a dome, as wide as a market square, and jellies live in it that make their own light. No one has worked out what they eat. A fen-troll, Grendis Mudmother, came down through the mere some time after 600 AS and took the island in the middle for her own. She hauls down the boats that pass over and sets their ribs up round her in rows, the smallest first. The cutters say she sings to the jellies, and that it is not a bad voice."
+   ],
+   "note": "A cutter gave me a piece of the black oak, the length of my hand. I have had it dated by three scholars, who disagree by two thousand years. It still smells of rain."
   },
   {
    "id": "ashen_marches",
@@ -696,12 +736,14 @@
    "title": "Ashbury and the Pyre-Fields",
    "group": "Veridia: Duskhollow Fen and the Ashen Marches",
    "places": [
-    "pyre_fields"
+    "pyre_fields",
+    "pyre_field_catacombs"
    ],
    "era": "The last living village of the Ashen Marches · dyers and weavers since the Concord · the pyres since 570 AS",
    "paragraphs": [
     "Ashbury was called Birchbury until 572 AS. It was a dyers' village on the slow stream below the birch woods, famous for a blue so deep that the Valenport magistrates wore it by law. The dye-vats, the drying-greens and the weavers' sheds made it the richest village in the White Marches, and its market drew buyers from as far as the Riverlands.",
     "When the Blight came, the Cinder-Masks of Valenport chose Birchbury as their base, because it had the only road wide enough for their wagons. They burned the infected farms around it, field by field, and stacked the culled beasts on pyres in the meadows below the village. The smoke of the Pyre-Fields hung over Birchbury for three years. When it cleared, the village had a new name, given by the people who had lived through it, and nobody has called it Birchbury since.",
+    "Birchbury's chapel stood in those meadows, and it burned with the rest. Under it is the crypt where the dyers had been putting their dead for four hundred years, on shelves, in good linen. The nave floor burned through and fell in on the oldest of them. The Cinder-Masks used what was left of the crypt as a wash-house for the plague dead, and then, when the washers began to fall ill, they shut the door. Sexton Grieve, a careful man, was on the inside of it. It is not recorded whether anyone knew. He is still burying them, and has got as far as doing it twice; the roadblock keepers hear the shovel at night, and in 632 AS somebody opened the stair again to see. Ash still comes down through the broken floor there, as slow as snow.",
     "Ashbury lived on, and that is the remarkable thing. Its dyers turned their vats to tinctures and washes; its weavers made masks and oilskins for the plague doctors; its market became the place where every order of plague doctor buys, argues and spies on the others. Today the Hearth-Chirurgeons, the Cinder-Masks and the Silver Beak all keep stalls in Ashbury market within shouting distance of one another, and they shout. The village has a register of its own dead, kept by a dyer's son, Oren Vale, in rust-coloured ink, and it is the most honest document in the Marches.",
     "The Pyre-Fields still burn when the Blight takes a farm. The meadows below the village are black ground now, crossed by ash-paths, and the bells of the roadblock toll for each cart that goes out to them."
    ],
@@ -807,11 +849,14 @@
    "id": "scholars_cliff_camp",
    "title": "Scholars' Cliff Camp",
    "group": "Veridia: the Sundered Coast",
-   "places": [],
+   "places": [
+    "mirelles_flooded_dig"
+   ],
    "era": "Expedition camp of the Arcane Scholars of Mirelle · on the Sundered Coast since 520 AS",
    "paragraphs": [
     "The Arcane Scholars of Mirelle came to the Sundered Coast in 520 AS to study the Sheared Spire, and they never left. Their camp began as three tents on the clifftop and is now a small village of stone huts, a library, an observatory and a very good kitchen, perched on the edge of the cliff with the drowned shore below and the Veil-Tear hanging over the sea beyond.",
     "The Scholars are a learned order of the Spire of the Star-Weaver in Sylvaris, and the camp is their most dangerous posting. They study the spire, the vault and the tear, and they keep records of everything: every surge of the spire's hum, every flare of the tear, every light seen in the water over the wreck of the Silver Sovereign. Their records since 598 AS show the tear growing, slowly but steadily, by about a hand's breadth every Crown-Tide.",
+    "They also dig. In 632 AS a cliff-fall west of the camp showed the end of a white column, lying on its side in the earth, and the Scholars followed it down. What lies under the cliff is a hall of the Concord that fell over whole in the Sundering, the sea-gate of some harbour that is not on any map. The work was done by hired constructs of star-ash and clay, who asked for nothing and never stopped, which the Scholars thought a great convenience until the day the trench broke through to the sea and they were told to stop. Their foreman, who has only a number, Foreman Two Hundred and Eleven, entered the order in the day book and went on digging. The diggers are at it still, among the drowned. On the wall at the bottom is a mosaic of the sea roads in blue glass and gold, and the Scholars saw it dry for one afternoon.",
     "The camp has another duty, which the Scholars rarely mention. They watch for the cults. The four surviving members of the Shattered Conclave have followers in the academies of Valenport, Sylvaris, Nyx-Vael and Solkara, and those followers try, now and then, to reach the vault. The Scholars stop them. They do not discuss how.",
     "Visitors are welcome at the camp, within reason. The Scholars are glad of help, short of hands and very interested in anyone who has been near the vault and come back. Their head of camp, by long tradition, is the youngest member of the order who volunteers. The tradition was started by someone who knew what the posting was like."
    ],

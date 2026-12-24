@@ -32,6 +32,10 @@ impl<'a> Room<'a> {
         })
     }
 
+    pub(super) fn warren(&self) -> &'a Warren {
+        self.warren
+    }
+
     /// The same room under the open sky: its walls lean back over it, and
     /// end where the land does.
     pub(super) fn under_sky(mut self, land: &'a dyn Fn(f32, f32) -> f32) -> Self {

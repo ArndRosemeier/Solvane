@@ -1,0 +1,49 @@
+{
+ "id": "the_drowning_sink",
+ "lining": "sink_beds",
+ "name": "The Drowning Sink",
+ "place": "drowned_causeway",
+ "seed": 2324,
+ "note": "The fen’s floor gave way here. Down through beds of mud older than the trees, past black oaks lying in them, to a dome under the mere that never saw the sun.",
+ "site": {"yard": {"at": [1527, 1.6, 2182], "radius_m": 7, "wall_steep": 2.0}, "gorge": {"from": [1561, 5.5, 2182], "to": [1527, 1.6, 2182], "width_m": [14, 12], "wall_steep": 1.6}},
+ "entrances": [
+  {"tunnel": "root_door", "pin": "the_drowning_sink_root_door", "name": "The Drowning Sink"}
+ ],
+ "wings": [
+  {"name": "The Sinkhole", "levels": [20, 22], "pieces": ["root_door", "sinkhole", "sinkhole_water", "rim_way", "clay_shelf", "clay_way", "eel_pot", "eel_way", "sleepers_way", "sleepers_cell", "root_stair"]},
+  {"name": "The Drowned Dome", "levels": [22, 24], "pieces": ["raft_way", "log_jam", "sump_way", "dome_way", "drowned_dome", "dome_water_south", "dome_water_north"]}
+ ],
+ "pools": [
+  {"id": "sink_water", "at": [1474.5, 2155], "level": -30.3, "radius_m": 6},
+  {"id": "dome_south", "at": [1588.5, 2163.4], "level": -39.35, "radius_m": 17},
+  {"id": "dome_north", "at": [1602.2, 2137.8], "level": -39.35, "radius_m": 17}
+ ],
+ "fittings": [
+  {"kind": "mark", "id": "sink_root_wheel", "at": [1470.5, -29.2, 2142.5], "name": "Peat-cutters’ windlass", "label": "Wind up the root gate", "lever": 50},
+  {"kind": "door", "id": "sink_root_gate", "at": [1492.5, -12, 2173], "name": "Root gate", "key": "sink_root_wheel", "yaw": 10},
+  {"kind": "cache", "id": "sink_cutters_box", "at": [1419, -16, 2121], "name": "Peat-Cutters’ Box", "yaw": 45},
+  {"kind": "cache", "id": "sink_boat_locker", "at": [1539, -32, 2112], "name": "Boat Locker", "yaw": -40},
+  {"kind": "mark", "id": "sink_sleeper", "at": [1473, -25, 2091], "name": "The sleeper · Skin like a saddle, a cord round the neck, a last meal of barley. He was put here with care, by people who wanted something back.", "label": "Look at the sleeper"}
+ ],
+ "build": {"room": {"plan": "cave", "roof": "dome"}, "way": {"section": "cleft"}, "rock": {"kind": "bedded", "bed_m": 0.9, "joint_m": 6, "jut": 0.9}},
+ "pieces": [
+  {"id": "sinkhole", "kind": "chamber", "at": [1480, -30, 2150], "size": [20, 27, 20], "pillars": [], "form": {"plan": "oval", "roof": "flat", "ledges": [{"y_m": 9, "width_m": 3.5}, {"y_m": 18, "width_m": 4}]}},
+  {"id": "sinkhole_water", "kind": "chamber", "at": [1474.5, -33, 2155], "size": [4.5, 6, 4.5], "pillars": [], "form": {"plan": "oval", "roof": "dome"}},
+  {"id": "clay_shelf", "kind": "chamber", "at": [1424, -16, 2126], "size": [9, 6.5, 8], "pillars": [], "yaw_deg": 25},
+  {"id": "eel_pot", "kind": "chamber", "at": [1428, -21, 2174], "size": [8, 8, 9], "pillars": [], "yaw_deg": -15},
+  {"id": "sleepers_cell", "kind": "chamber", "at": [1478, -25, 2094], "size": [8, 6.5, 7], "pillars": [], "yaw_deg": 10},
+  {"id": "log_jam", "kind": "chamber", "at": [1534, -32, 2118], "size": [10, 8, 9], "pillars": [], "yaw_deg": -30},
+  {"id": "drowned_dome", "kind": "chamber", "at": [1598, -39, 2152], "size": [28, 16, 26], "pillars": [], "yaw_deg": -118, "form": {"plan": "cave", "roof": "dome"}},
+  {"id": "dome_water_south", "kind": "chamber", "at": [1588.5, -43, 2163.4], "size": [9.5, 9, 15], "pillars": [], "yaw_deg": -118, "form": {"plan": "oval", "roof": "dome"}},
+  {"id": "dome_water_north", "kind": "chamber", "at": [1602.2, -43, 2137.8], "size": [9.5, 9, 15], "pillars": [], "yaw_deg": -118, "form": {"plan": "oval", "roof": "dome"}},
+  {"id": "root_door", "kind": "tunnel", "points": [[1524, 1.6, 2182], [1518.5, 1.6, 2182], [1508, -3, 2190], [1494, -7.6, 2199], [1480, -10, 2196], [1474, -12, 2184], [1474, -12, 2167]], "width_m": 7, "height_m": 6.5, "way": {"section": "cleft"}, "daylight": true},
+  {"id": "rim_way", "kind": "tunnel", "points": [[1462.5, -12, 2150], [1457, -12, 2148], [1433, -16, 2131], [1424, -16, 2126]], "width_m": 6, "height_m": 6, "way": {"section": "cleft"}},
+  {"id": "clay_way", "kind": "tunnel", "points": [[1424, -16, 2126], [1424.8, -16, 2135.5], [1427.1, -21, 2163.5], [1428, -21, 2174]], "width_m": 6, "height_m": 6, "way": {"section": "cleft"}},
+  {"id": "eel_way", "kind": "tunnel", "points": [[1428, -21, 2174], [1438, -21, 2170], [1456, -21, 2154], [1462.3, -21, 2151]], "width_m": 6, "height_m": 6, "way": {"section": "cleft"}},
+  {"id": "sleepers_way", "kind": "tunnel", "points": [[1480, -21, 2132.6], [1480, -21, 2127], [1478.5, -25, 2103], [1478, -25, 2094]], "width_m": 6, "height_m": 6, "way": {"section": "cleft"}},
+  {"id": "raft_way", "kind": "tunnel", "points": [[1478, -25, 2094], [1487.4, -25, 2098.0], [1522.6, -32, 2113.1], [1534, -32, 2118]], "width_m": 6, "height_m": 6, "way": {"section": "cleft"}},
+  {"id": "sump_way", "kind": "tunnel", "points": [[1534, -32, 2118], [1522.7, -32, 2124.7], [1501.3, -30, 2137.4], [1480, -30, 2150]], "width_m": 6.5, "height_m": 6.5, "way": {"section": "cleft"}},
+  {"id": "dome_way", "kind": "tunnel", "points": [[1534, -32, 2118], [1545.3, -32, 2124.0], [1568.7, -39, 2136.4], [1598, -39, 2152]], "width_m": 7, "height_m": 7, "way": {"section": "cleft"}},
+  {"id": "root_stair", "kind": "tunnel", "points": [[1480, -30, 2150], [1503, -30, 2158.5], [1517, -25.5, 2167], [1518, -20.5, 2185], [1505, -16.2, 2193], [1494, -12, 2178], [1490.5, -12, 2164]], "width_m": 5, "height_m": 5, "way": {"section": "cleft"}}
+ ]
+}
