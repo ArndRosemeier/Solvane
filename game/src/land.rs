@@ -44,6 +44,7 @@ mod old_roads;
 pub mod outcrops;
 mod ledge_slabs;
 pub(crate) mod seabed;
+pub mod strand;
 mod scarps;
 pub(crate) mod tunnel_floor;
 pub mod tunnel_mouths;
@@ -1519,6 +1520,7 @@ fn generate_models(crowns: &mut foliage::CrownMap) -> EngineResult<ModelSets> {
     }
     wet_rock::prepare(&mut out)?;
     seabed::prepare(&mut out)?;
+    strand::prepare(&mut out)?;
     add_hedges(&mut out)?;
     add_rocks(&mut out)?;
     Ok(out)
@@ -4411,6 +4413,14 @@ impl WorldGenerator for Land {
         if let Some(c) = &self.continent {
             self.populate_open(c, tile)?;
             seabed::stream(self, c, tile)?;
+            strand::stream(self, c, tile, &|x, z| {
+                !(self.building_clear(x, z)
+                    || self.pocket_clear(x, z)
+                    || self.habitat_clear(x, z)
+                    || self.built_paving(x, z) > 0.
+                    || self.under_deck(x, z)
+                    || self.monuments.iter().any(|m| solvane_base::flat::dist(m.middle, [x, z]) < 8.))
+            });
             outcrops::stream(c, tile, &self.roles, &self.rock_layers, |x, z| {
                 self.building_clear(x, z)
                     || self.pocket_clear(x, z)
