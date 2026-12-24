@@ -322,7 +322,7 @@
    "from": "cow.glb",
    "images": {
     "0": {
-     "white": "#b07a48"
+     "white": "#94755a"
     }
    }
   },
@@ -330,7 +330,7 @@
    "from": "cow.glb",
    "images": {
     "0": {
-     "white": "#6e4630"
+     "white": "#59453a"
     }
    }
   },
@@ -338,7 +338,7 @@
    "from": "calf.glb",
    "images": {
     "0": {
-     "white": "#c08a58"
+     "white": "#a98a6b"
     }
    }
   }
