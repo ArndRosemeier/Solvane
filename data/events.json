@@ -1,0 +1,23 @@
+{
+  "note": "Gentle world events (game/src/host_events.rs, systems/EVENTS.md): at most one at a time, announced by one sound and a mark on the map, nothing lost by leaving it alone. None may attack a town, block a road or close a shop. `deck`: the days of a round, one card a world day (72 real minutes); the calendar (rules/src/happenings.rs) shuffles it anew each round from `seed`, so host, guests and saves agree without a word. `kinds`: `hours` the sky's hours the event may begin in, `lasts_s` how long it stays (real seconds), `name` and `about` what the map says. `clear`: places no event may touch ([x, z, metres]).",
+  "seed": 61277,
+  "deck": ["fallen_star", "quiet", "fallen_star", "quiet", "quiet"],
+  "clear": [[4250, -1500, 450]],
+  "kinds": {
+    "fallen_star": {
+      "name": "Fallen star",
+      "about": "A star came down here. Whoever gets to it first may keep what it is made of.",
+      "hours": [18.0, 23.0],
+      "lasts_s": 1500
+    }
+  },
+  "star": {
+    "from_m": [420, 900],
+    "falls_s": 6.0,
+    "radius_m": [7.0, 9.5],
+    "depth_m": [2.6, 3.4],
+    "keep_craters": 6,
+    "guardian": "starfall_warden",
+    "metal": {"name": "Star metal", "pieces": [2, 4], "of_level_coin": 6.0}
+  }
+}

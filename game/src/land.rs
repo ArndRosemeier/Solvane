@@ -2709,6 +2709,11 @@ impl Land {
         self.site_floor(x, z) > 0.05 || c.on_passage(x, z, PASSAGE_MARGIN_M)
     }
 
+    /// What a fallen star has left of the turf, 0..1 ([`Continent::craters`]).
+    fn unburnt(&self, x: f32, z: f32) -> f32 {
+        (self.continent.as_ref()).map_or(1., |c| 1. - c.craters().scorch(x, z))
+    }
+
     /// Shared by individual plants and continuous distant stands. The
     /// far grid already knows the height. Only brush needs the slope back.
     fn planting_site(
@@ -2742,8 +2747,8 @@ impl Land {
         if [FOREST.salt, GROVE.salt].contains(&rule.salt) && on_bare_rock(c, x, z) {
             return None;
         }
-        // Nothing roots in the sand the sea keeps moving.
-        if c.beach(x, z, height.unwrap_or_else(|| c.height(x, z)), 0.) > 0.35 {
+        // Nothing roots where a star came down or in the sand the sea keeps moving.
+        if self.unburnt(x, z) < 0.55 || c.beach(x, z, height.unwrap_or_else(|| c.height(x, z)), 0.) > 0.35 {
             return None;
         }
         let reed = rule.salt == REED.salt;
@@ -4189,7 +4194,7 @@ impl WorldGenerator for Land {
             _ => 0.0,
         };
         Some(GroundCover {
-            green: (green * town * site * camp * pocket * hab * (1. - self.built_paving(x, z)))
+            green: (green * town * site * camp * pocket * hab * (1. - self.built_paving(x, z)) * self.unburnt(x, z))
                 .clamp(0.0, 1.0),
             snow_line: 1.0e4,
             soil,
@@ -4220,6 +4225,7 @@ impl WorldGenerator for Land {
             * (1.0 - self.camp_worn(x, z))
             * pocket
             * hab
+            * self.unburnt(x, z)
     }
 
     fn wild(&self, x: f32, z: f32) -> f32 {
@@ -4243,7 +4249,7 @@ impl WorldGenerator for Land {
             .habitat_pockets
             .as_ref()
             .map_or(1.0, |hp| hp.wild_factor(x, z));
-        (wild * (1.0 - self.camp_worn(x, z)) * pocket * hab * (1. - self.built_paving(x, z)))
+        (wild * (1.0 - self.camp_worn(x, z)) * pocket * hab * (1. - self.built_paving(x, z)) * self.unburnt(x, z))
             .clamp(0.0, 1.0)
     }
 
@@ -4359,6 +4365,11 @@ impl WorldGenerator for Land {
             self.pockets.as_ref().and_then(|p| p.paint_at(x, z)),
         ) {
             lay_pocket(&mut w, layers, kind, strength, x, z);
+        }
+        // Round a fallen star the ground is burnt and torn up.
+        let burnt = 1. - self.unburnt(x, z);
+        if let Some(layers) = self.pocket_layers.filter(|_| burnt > 0.) {
+            lay_pocket(&mut w, layers, PocketPaint::Scorched, burnt, x, z);
         }
         let paved = self.built_paving(x, z);
         if paved > 0. {
