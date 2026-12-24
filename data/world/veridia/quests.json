@@ -1,5 +1,5 @@
 {
-  "note": "Veridia's named people and quests. A person with a `serves` (services.json kinds: innkeeper, grave_keeper, banker, trainer with a `hall`) gives a town service. A person with a `trade` (economy.json trades) is a vendor: talking to them opens their wares (alpha M4, rules/src/quests.rs). Public keepers stand at an exterior station named by station:<node>. Other people stand at a post in their town (a building kind, a fixture kind, the market, harbour or a gate; the game finds it in the town's plan). The list of jobs uses offers from topics. [Keywords] lead to local lore. Steps: kill, collect (real things in the bags, taken at the hand-in: a quest thing `item` that `targets` drop with `chance` while the step is open, or with `trophy` a mob family's ordinary trophies, named as loot.json names them), explore (a place id of map.json), discover (study an opened key source at its fixture), talk. Rewards come from quests.json rewards by size at the quest's level. Daily quests reset on the next Solvanic day after payment. Named objectives run alongside the ordered steps until hand-in. An objective with bonus_xp is optional and pays only that tier of XP. Keep objective keys stable across saves. Every kill target must stand somewhere in the world (rules/tests/quests.rs checks encounters.json camps). Write directions for every step. Signs identify the people involved.",
+  "note": "Veridia's named people and quests. A person with a `serves` (services.json kinds: innkeeper, grave_keeper, banker, trainer with a `hall`) gives a town service. A person with a `trade` (economy.json trades) is a vendor: talking to them opens their wares (alpha M4, rules/src/quests.rs). Public keepers stand at an exterior station named by station:<node>. Other people stand at a post in their town (a building kind, a fixture kind, the market, harbour or a gate; the game finds it in the town's plan), and who comes with a world event has event:<kind> (data/events.json). The list of jobs uses offers from topics. [Keywords] lead to local lore. Steps: kill, collect (real things in the bags, taken at the hand-in: a quest thing `item` that `targets` drop with `chance` while the step is open, or with `trophy` a mob family's ordinary trophies, named as loot.json names them), explore (a place id of map.json), discover (study an opened key source at its fixture), talk. Rewards come from quests.json rewards by size at the quest's level. Daily quests reset on the next Solvanic day after payment. Named objectives run alongside the ordered steps until hand-in. An objective with bonus_xp is optional and pays only that tier of XP. Keep objective keys stable across saves. Every kill target must stand somewhere in the world (rules/tests/quests.rs checks encounters.json camps). Write directions for every step. Signs identify the people involved.",
   "lines": {
     "too_low": "You have the right spirit, {name}, but come back when you have seen a little more of the road. (Level {level})",
     "not_yet": "Not yet. There is something else that wants doing first.",
@@ -3650,6 +3650,28 @@
           "say": "The big one by the great drum. He only fights when we are at his gate. Take us there, bring him down, and for one evening nobody marches.",
           "offer": "one_quiet_evening",
           "after": "We had soup. Somebody sang. In the morning they had a new warchief, but we did have soup."
+        }
+      }
+    },
+    {
+      "id": "captain_solenne",
+      "name": "Solenne Vantry",
+      "title": "Captain of the Magpie",
+      "people": "human",
+      "body": "f",
+      "town": "merchant_ship",
+      "post": "event:merchant_ship",
+      "hail": "The Magpie, out of the far shore, and I'm her captain. What's on the counter nobody else in Veridia has, and it goes when I go. Ask about the [ship], the [far shore] or how long I'm [staying].",
+      "trade": "voyager",
+      "topics": {
+        "ship": {
+          "say": "She steals the best of every harbour and hangs it on her own mast. Hence the name. The sails were two awnings and a debt."
+        },
+        "far shore": {
+          "say": "Four weeks east if the wind likes you. They have orange trees, bad roads and very good smiths. They think you people are a sailor's tale, so I bring them proof."
+        },
+        "staying": {
+          "say": "Until the tide of the day turns. I never tie up in a town. A town has harbour dues, and dues have a man who comes about them. Next time it's another strand."
         }
       }
     }

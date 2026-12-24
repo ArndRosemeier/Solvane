@@ -2029,6 +2029,23 @@
       "note": "Came down with a fallen star (data/events.json) and stands by it. Its level is the land's."
     },
     {
+      "id": "ebb_crab",
+      "name": "Old ebb crab",
+      "family": "crawler",
+      "levels": [
+        1,
+        55
+      ],
+      "rank": "standard",
+      "seabed": true,
+      "where": [
+        "suncoast_downs",
+        "the_sundered_coast_shattered_shoals",
+        "cinderwick_the_brass_quays"
+      ],
+      "note": "Lives in the caves on the sea's bed that only the lowest tide bares (data/events.json). Its level is the land's."
+    },
+    {
       "id": "star_ash_golem",
       "name": "Star-ash golem",
       "family": "construct",

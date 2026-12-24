@@ -1,5 +1,5 @@
 {
- "_about": "How the game animates each farm stock (Engine engine::herd::AnimalSpec), keyed by Engine's settlement::livestock::Stock::key. Files are relative to the repository: assets/wildmesh3d (WildMesh3D, converted by tools/animals; coats by tools/animals/coats.py) and game/assets/creatures (AssetGenerator creatures). `coats`: other coats of the same animal, each with the share of the herd that wears it (the rest wear `file`). Which stock lives where comes from Engine's plan_livestock.",
+ "_about": "How the game animates each farm stock (Engine engine::herd::AnimalSpec), keyed by Engine's settlement::livestock::Stock::key. Files are relative to the repository: assets/wildmesh3d (WildMesh3D, converted by tools/animals; coats by tools/animals/coats.py) and game/assets/creatures (AssetGenerator creatures). `coats`: other coats of the same animal, each with the share of the herd that wears it (the rest wear `file`). Which stock lives where comes from Engine's plan_livestock; `aurochs` and their calves are the wild cattle of the great migration (data/events.json) and in no town.",
  "stock": {
   "cattle": {
    "file": "assets/wildmesh3d/cow-brown.glb",
@@ -59,6 +59,60 @@
      "file": "assets/wildmesh3d/calf-red.glb",
      "share": 0.25
     }
+   ]
+  },
+  "aurochs": {
+   "file": "assets/wildmesh3d/aurochs.glb",
+   "idle": "Idle_2",
+   "walk": "Walk_100",
+   "walk_mps": 1.0,
+   "idles": [
+    "Alert"
+   ],
+   "graze": [
+    "Idle",
+    "Idle_3"
+   ],
+   "rest": {
+    "lying": "Sitting02",
+    "down": "IdleToLying",
+    "up": "LyingToStand"
+   },
+   "space_m": 2.8,
+   "grazing": 0.6,
+   "scale": [
+    1.08,
+    1.28
+   ],
+   "coats": [
+    {
+     "file": "assets/wildmesh3d/aurochs-dark.glb",
+     "share": 0.45
+    }
+   ]
+  },
+  "aurochs_calves": {
+   "file": "assets/wildmesh3d/aurochs-calf.glb",
+   "idle": "Idle_2",
+   "walk": "Walk_60",
+   "walk_mps": 0.6,
+   "idles": [
+    "Alert"
+   ],
+   "graze": [
+    "Idle",
+    "Idle_3"
+   ],
+   "rest": {
+    "lying": "Sitting02",
+    "down": "IdleToLying",
+    "up": "LyingToStand"
+   },
+   "space_m": 2.2,
+   "grazing": 0.6,
+   "scale": [
+    1.0,
+    1.15
    ]
   },
   "horses": {

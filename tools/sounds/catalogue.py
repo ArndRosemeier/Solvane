@@ -400,6 +400,19 @@ S("ambience/broom", "a broom sweeping a stone floor, two strokes", 2, cap=2.0, l
 # ------------------------------------------------------------------ world events
 S("event/star_falls", "a falling star tearing slowly across the night sky far away, a soft rising airy whistle with a faint glassy shimmer, fading away", 2, cap=6.0, level=-24, end=TONE, tail_db=-52.0)
 S("event/star_lands", "a very distant heavy impact far across open country, one deep soft thud and a long low rolling rumble dying away", 2, cap=6.0, level=-22, tail_db=-52.0)
+S("event/tide_leaves", "the sea drawing far back from a pebble beach, one very long receding hiss of water and rattling shingle, growing quieter, a lone gull far away", 2, cap=8.0, level=-24, tail_db=-52.0)
+S("event/tide_returns", "the tide coming back in over sand flats, a low swelling rush of water spreading closer over wet sand, then a soft wash", 2, cap=8.0, level=-24, tail_db=-52.0)
+S("event/herd_comes", "a great herd of cattle and horses on the move far away across open grassland, a low rumble of many hooves, distant lowing, one faint neigh", 2, cap=8.0, level=-24, tail_db=-52.0)
+S("event/moons_meet", "a soft shimmering swell of tiny glass bells and a warm glowing hum rising gently in a still night, then fading into silence, no melody", 2, cap=7.0, level=-25, end=TONE, tail_db=-52.0)
+S("event/stag_calls", "a single red deer stag calling once far off in a misty open wood, one low long bell-like call with a soft echo", 2, cap=5.0, level=-24, tail_db=-52.0)
+S("event/stag_goes", "one deer bounding off through grass and dry leaves, a few light quick hoof beats going away", 3, cap=3.0, level=-25, tail_db=-52.0)
+S("event/whales_pass", "great whales singing far off under the open sea, long low moaning calls that rise and fall, deep and gentle", 2, cap=9.0, level=-23, tail_db=-52.0)
+S("event/whale_blows", "a great whale breathing out at the surface of the sea, one strong hollow burst of misty breath, then a short breath in", 3, cap=4.0, level=-22, tail_db=-50.0)
+S("event/whale_dives", "a whale tail lifting out of the sea and slipping under, water pouring and dripping off it into the sea", 2, cap=5.0, level=-25, tail_db=-52.0)
+S("event/whale_falls", "a huge whale falling back into the sea after a leap, one deep heavy crash of water and then spray raining down", 2, cap=6.0, level=-18, tail_db=-50.0)
+S("event/ship_comes", "a wooden merchant ship coming in to anchor off a quiet beach, its bronze ship bell struck twice, canvas flapping softly, gulls far away", 2, cap=7.0, level=-24, tail_db=-52.0)
+S("event/ship_goes", "an old wooden sailing ship getting under way off a beach, ropes creaking, a big sail filling with a soft thump, its bronze bell struck once", 2, cap=7.0, level=-24, tail_db=-52.0)
+S("event/herd_passes", "many cattle and horses walking slowly past through dry grass close by, soft heavy hoof steps, hides brushing, a snort", 3, cap=7.0, level=-26, tail_db=-52.0)
 
 # ------------------------------------------------------------------ portals
 S("portal/open_ley", "a magical gateway tearing open in the air, a rising crystalline shimmer, a deep resonant hum swelling and a soft whoosh of air", 2, cap=3.5, level=-20, end=TONE)

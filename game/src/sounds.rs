@@ -407,11 +407,40 @@ pub struct Ambience {
 pub struct EventSounds {
     pub star_falls: String,
     pub star_lands: String,
+    pub tide_leaves: String,
+    pub tide_returns: String,
+    pub herd_comes: String,
+    pub herd_passes: String,
+    pub moons_meet: String,
+    pub stag_calls: String,
+    pub stag_goes: String,
+    pub whales_pass: String,
+    pub whale_blows: String,
+    pub whale_dives: String,
+    pub whale_falls: String,
+    pub ship_comes: String,
+    pub ship_goes: String,
 }
 
 impl EventSounds {
     fn sets(&self) -> Vec<(&'static str, &String)> {
-        vec![("events.star_falls", &self.star_falls), ("events.star_lands", &self.star_lands)]
+        vec![
+            ("events.star_falls", &self.star_falls),
+            ("events.star_lands", &self.star_lands),
+            ("events.tide_leaves", &self.tide_leaves),
+            ("events.tide_returns", &self.tide_returns),
+            ("events.herd_comes", &self.herd_comes),
+            ("events.herd_passes", &self.herd_passes),
+            ("events.moons_meet", &self.moons_meet),
+            ("events.stag_calls", &self.stag_calls),
+            ("events.stag_goes", &self.stag_goes),
+            ("events.whales_pass", &self.whales_pass),
+            ("events.whale_blows", &self.whale_blows),
+            ("events.whale_dives", &self.whale_dives),
+            ("events.whale_falls", &self.whale_falls),
+            ("events.ship_comes", &self.ship_comes),
+            ("events.ship_goes", &self.ship_goes),
+        ]
     }
 }
 
@@ -469,6 +498,24 @@ pub struct SoundBook {
 pub enum EventMoment {
     StarFalls,
     StarLands,
+    TideLeaves,
+    TideReturns,
+    /// A great herd sets out, and its hooves close by.
+    HerdComes,
+    HerdPasses,
+    /// Both moons stand together, and the flowers open.
+    MoonsMeet,
+    /// The white stag shows itself, and goes on when followed.
+    StagCalls,
+    StagGoes,
+    /// Whales sing as they come, blow, dive and fall back from a leap.
+    WhalesPass,
+    WhaleBlows,
+    WhaleDives,
+    WhaleFalls,
+    /// A merchant ship comes to anchor, and sets sail again.
+    ShipComes,
+    ShipGoes,
 }
 
 /// Every HUD sound the game asks for by name.
@@ -2071,6 +2118,19 @@ impl Sounds {
         let set = match moment {
             EventMoment::StarFalls => &self.book.events.star_falls,
             EventMoment::StarLands => &self.book.events.star_lands,
+            EventMoment::TideLeaves => &self.book.events.tide_leaves,
+            EventMoment::TideReturns => &self.book.events.tide_returns,
+            EventMoment::HerdComes => &self.book.events.herd_comes,
+            EventMoment::HerdPasses => &self.book.events.herd_passes,
+            EventMoment::MoonsMeet => &self.book.events.moons_meet,
+            EventMoment::StagCalls => &self.book.events.stag_calls,
+            EventMoment::StagGoes => &self.book.events.stag_goes,
+            EventMoment::WhalesPass => &self.book.events.whales_pass,
+            EventMoment::WhaleBlows => &self.book.events.whale_blows,
+            EventMoment::WhaleDives => &self.book.events.whale_dives,
+            EventMoment::WhaleFalls => &self.book.events.whale_falls,
+            EventMoment::ShipComes => &self.book.events.ship_comes,
+            EventMoment::ShipGoes => &self.book.events.ship_goes,
         }
         .clone();
         let from = ear + (at - ear).normalize_or(Vec3::Y) * 12.0;

@@ -76,7 +76,8 @@ soundtrack) and is only mixed here.
   it is, never as a spot. No speech or chatter anywhere (Arnd, 2026-12-08: no attempts at
   speech unless it is done well). The beds have no wind in them.
 - **World events** (`events`, sets `event/*`): a star falling, heard overhead at once, and its
-  landing, heard from where it came down after the time sound takes to get there.
+  landing, heard from where it came down after the time sound takes to get there; the sea
+  drawing back at the lowest tide, and coming in again; a great herd setting out, and its hooves near the ear.
 - **Things that sound where they stand** (`ambience.emitters`): forge (with hammer blows in
   working hours), oven, hearth (the fires inside a town's open buildings, the inn's too), the
   temple bell (a toll now and then by day), campfire, cookpot, torch, war drum

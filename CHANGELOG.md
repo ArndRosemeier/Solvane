@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.855 (2026-12-24)
+## 0.856 (2026-12-24)
 
 The first war front, and more fights on the way (#948).
 
@@ -20,6 +20,24 @@ The first war front, and more fights on the way (#948).
   Redjaws, militia and wardens against the Red-Briar, Iron Tusk and Blood-Fang, Dawnwardens and the dead of House Vane.
 - **Co-op:** a fighter coming into a guest's sight no longer makes the others on that guest's screen forget whom they
   are fighting.
+
+## 0.855 (2026-12-24)
+
+Six more world events. As with the star there is at most one a day, told by a sound and a mark on the map, and nothing is
+lost by leaving one alone. Each has its button in the cheat menu, World page.
+
+- **Lowest tide:** the sea draws back from one of seven wild beaches for about half an hour and bares its bed: an old
+  ship on her side and a low cave with a chest of pearls, kept by two crabs. Harbours keep their water.
+- **Great migration:** 210 aurochs, calves and wild horses cross the open country, grazing as they go, with a pack of
+  hunters resting beside their way. They step aside for whoever walks among them.
+- **Moon night:** when Vespera and the Pale Crown stand together, about every ninth night, a glade of glowing moonflowers
+  opens near you and all wonders shine brighter until dawn.
+- **White stag:** it waits, runs on a little when you come near and waits again. Whoever follows it to the end finds an
+  old hoard. The map shows the stag, never the hoard.
+- **Whale passage:** five great whales swim past the coast, breathe, dive and now and then leap.
+- **Merchant ship:** the *Magpie* from the far shore anchors off a beach near a harbour town for about 25 minutes. Her
+  captain sells rare and exquisite pieces from a stall on the sand that no other vendor has.
+- The moons no longer jump back at midnight.
 
 ## 0.854 (2026-12-24)
 

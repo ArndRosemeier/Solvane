@@ -2270,6 +2270,7 @@ impl PlayLoop {
             }
             roster.sync(folk, played_s, matches!(session, Session::Solo) || companion);
             folk.camps_near(world, &continent.map, &near_towns).map_err(bad)?;
+            folk.captain_near(world, host, &near_towns).map_err(bad)?;
             folk.tick(world, &near_towns, towns.vram_pressure(), &|x, z| {
                 continent.height(x, z)
             })?;
@@ -2305,13 +2306,7 @@ impl PlayLoop {
                     let note = towns.quay_notice(host.player(who)).map(|n| n.at);
                     host.inspection_distance(who, note)
                 });
-            if world.is_verifying() {
-                world.report("quest_givers", folk.givers().len());
-                let (guards, up) = (host.mobs())
-                    .filter(|m| host.camps().get(m.camp).is_some_and(|c| c.watch.is_some()))
-                    .fold((0u32, 0u32), |(n, up), m| (n + 1, up + u32::from(!m.gone())));
-                world.report("watch_guards", format!("{up} up of {guards}"));
-            }
+            report_watch(world, host, folk.givers().len());
             if watch_demo || faction_demo {
                 // The nearest guard: a short step, on land already streamed in.
                 let first = (host.mobs())
@@ -2464,6 +2459,7 @@ impl PlayLoop {
                 .map(|(_, p)| Vec3::from_array(p.feet))
                 .chain(std::iter::once(world.camera().eye() - Vec3::Y))
                 .collect();
+            w.shine(world, host.wonder_shine())?;
             w.update(world, feet, &movers, frame.dt)?;
             let stats = w.stats();
             world.report("wonder_lights_awake", stats.drifters as u32);
@@ -5227,7 +5223,7 @@ impl PlayLoop {
         if let (Some(check), Some(stream)) = (self.event_check.as_mut(), self.overland.as_mut()) {
             check.step(world, host, who, stream, frame.dt);
         }
-        self.events_show.update(world, host, &mut self.sounds, self.clock_s, frame.dt)?;
+        self.events_show.update(world, host, self.towns.livestock(), &mut self.sounds, self.clock_s, frame.dt)?;
         t.parts.mark(world, "world events");
         if let Some(i) = death_ui.draw(frame, &host, who) {
             session.act(host, who, i);
@@ -6726,4 +6722,17 @@ fn field_note<'a>(
     observer: Option<&solvane_game::host::Avatar>,
 ) -> Option<&'a solvane_game::pockets::Inspectable> {
     towns.galley_log(observer).or_else(|| towns.quay_notice(observer)).or_else(|| reveal?.notice(observer))
+}
+
+/// For a verify run: how many people have something to give, and how many
+/// guards of the towns' watches are up.
+fn report_watch(world: &mut World, host: &Host, givers: usize) {
+    if !world.is_verifying() {
+        return;
+    }
+    world.report("quest_givers", givers);
+    let (guards, up) = (host.mobs())
+        .filter(|m| host.camps().get(m.camp).is_some_and(|c| c.watch.is_some()))
+        .fold((0u32, 0u32), |(n, up), m| (n + 1, up + u32::from(!m.gone())));
+    world.report("watch_guards", format!("{up} up of {guards}"));
 }

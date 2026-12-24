@@ -102,7 +102,6 @@ fn silver(rng: &mut Rng) -> impl Fn(f32, f32) -> Color {
 /// Weed as the tide drops it: ribbons lying over each other along a low
 /// heap, with their air bladders. Far off only the heap is left.
 pub(super) fn weed(k: u64, near: bool) -> EngineResult<Mesh> {
-    static BLADE: Layer = OnceLock::new();
     let mut rng = Rng::new(0x3EED + k);
     let mut m = Mesh::new();
     let dyes = [
@@ -149,9 +148,36 @@ pub(super) fn weed(k: u64, near: bool) -> EngineResult<Mesh> {
         let dye = shade(dyes[if i % 9 == 0 { 5 } else { i % 5 }], rng.range([0.75, 1.1]));
         ribbon(&mut m, &mut rng, Vec2::new(x, z), dye, if near { 1. } else { 2.1 }, &heap)?;
     }
-    layer(&BLADE, "kelp_blade", 0.34)?.apply_triplanar(&mut m)?;
-    m.set_surface_material(SurfaceMaterial { roughness: 0.74, ..SurfaceMaterial::DEFAULT.with_variation(23., 6.) });
+    weed_cloth(&mut m)?;
     Ok(m)
+}
+
+/// The leathery surface of weed out of the water.
+pub(crate) fn weed_cloth(m: &mut Mesh) -> EngineResult<()> {
+    static BLADE: Layer = OnceLock::new();
+    layer(&BLADE, "kelp_blade", 0.34)?.apply_triplanar(m)?;
+    m.set_surface_material(SurfaceMaterial { roughness: 0.74, ..SurfaceMaterial::DEFAULT.with_variation(23., 6.) });
+    Ok(())
+}
+
+/// A blade that hangs: a strip along `path`, seen from both sides, blunt at
+/// its end and a little frilled.
+pub(crate) fn blade(m: &mut Mesh, path: &[Vec3], wide: f32, side: Vec3, dye: Color) -> EngineResult<()> {
+    let last = path.len() - 1;
+    for turned in [1., -1.] {
+        let mut old: Option<[PointId; 2]> = None;
+        for (i, &p) in path.iter().enumerate() {
+            let t = i as f32 / last as f32;
+            let half = side * turned * wide * (1. - 0.6 * t.powi(3)) * (0.85 + 0.3 * (t * 9. + p.x * 31.).sin());
+            let tone = shade(dye, 1.05 - 0.3 * t);
+            let row = [dot(m, p - half, tone, [0.; 2])?, dot(m, p + half, tone, [0.; 2])?];
+            if let Some(o) = old {
+                m.add_quad(o[0], row[0], row[1], o[1])?;
+            }
+            old = Some(row);
+        }
+    }
+    Ok(())
 }
 
 /// One blade: a shallow roof in section, wandering, folded over the others.

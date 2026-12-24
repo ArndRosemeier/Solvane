@@ -12,8 +12,8 @@ pub(super) const LOOM_FORGED_REGION: &str = "veridia";
 
 impl Rules {
     /// A base of the trade's wares, any equally. A plain ware is Common; a
-    /// Loom-Forged piece rolls its rarity from `vendors.procedural_rarity` and
-    /// takes the Veridian bias.
+    /// Loom-Forged piece rolls its rarity by the trade's own odds, or else from
+    /// `vendors.procedural_rarity`, and takes the Veridian bias.
     pub(super) fn ware_item(
         &self,
         trade: &str,
@@ -33,7 +33,8 @@ impl Rules {
         }
         let mut rng = Rng::new(seed);
         let rarity = if loom_forged {
-            let odds: Vec<(Rarity, f32)> = (self.economy.vendors.procedural_rarity.iter())
+            let odds = t.rarity.as_ref().unwrap_or(&self.economy.vendors.procedural_rarity);
+            let odds: Vec<(Rarity, f32)> = (odds.iter())
                 .map(|(r, w)| (*r, *w))
                 .collect();
             odds[pick(&mut rng, &odds).unwrap_or(0)].0

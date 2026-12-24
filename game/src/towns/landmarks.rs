@@ -30,7 +30,7 @@ pub(super) use grom_vash::gong::handle as war_gong;
 mod holds;
 mod machines;
 mod stonework;
-mod valenport;
+pub(crate) mod valenport;
 pub(crate) use valenport::shore;
 
 pub(crate) use brambleford::towpath;

@@ -2894,6 +2894,134 @@
    "take": "combat/swing_staff.t3",
    "mode": "one"
   },
+  "event/herd_comes_1.ogg": {
+   "seconds": 8.0,
+   "peak_db": -16.6,
+   "rms_db": -30.8,
+   "prompt": "The sound of a great herd of cattle and horses on the move far away across open grassland, a low rumble of many hooves, distant lowing, one faint neigh, no voices, no music",
+   "take": "event/herd_comes.t1",
+   "mode": "one"
+  },
+  "event/herd_comes_2.ogg": {
+   "seconds": 8.0,
+   "peak_db": -16.5,
+   "rms_db": -31.3,
+   "prompt": "The sound of a great herd of cattle and horses on the move far away across open grassland, a low rumble of many hooves, distant lowing, one faint neigh, no voices, no music",
+   "take": "event/herd_comes.t2",
+   "mode": "one"
+  },
+  "event/herd_passes_1.ogg": {
+   "seconds": 7.0,
+   "peak_db": -12.4,
+   "rms_db": -36.1,
+   "prompt": "The sound of many cattle and horses walking slowly past through dry grass close by, soft heavy hoof steps, hides brushing, a snort, no voices, no music",
+   "take": "event/herd_passes.t1",
+   "mode": "one"
+  },
+  "event/herd_passes_2.ogg": {
+   "seconds": 7.0,
+   "peak_db": -13.6,
+   "rms_db": -34.6,
+   "prompt": "The sound of many cattle and horses walking slowly past through dry grass close by, soft heavy hoof steps, hides brushing, a snort, no voices, no music",
+   "take": "event/herd_passes.t2",
+   "mode": "one"
+  },
+  "event/herd_passes_3.ogg": {
+   "seconds": 7.0,
+   "peak_db": -10.3,
+   "rms_db": -35.5,
+   "prompt": "The sound of many cattle and horses walking slowly past through dry grass close by, soft heavy hoof steps, hides brushing, a snort, no voices, no music",
+   "take": "event/herd_passes.t3",
+   "mode": "one"
+  },
+  "event/moons_meet_1.ogg": {
+   "seconds": 6.998,
+   "peak_db": -13.6,
+   "rms_db": -34.5,
+   "prompt": "The sound of a soft shimmering swell of tiny glass bells and a warm glowing hum rising gently in a still night, then fading into silence, no melody, no voices, no melody, no music",
+   "take": "event/moons_meet.t1",
+   "mode": "one"
+  },
+  "event/moons_meet_2.ogg": {
+   "seconds": 6.998,
+   "peak_db": -14.4,
+   "rms_db": -31.8,
+   "prompt": "The sound of a soft shimmering swell of tiny glass bells and a warm glowing hum rising gently in a still night, then fading into silence, no melody, no voices, no melody, no music",
+   "take": "event/moons_meet.t2",
+   "mode": "one"
+  },
+  "event/ship_comes_1.ogg": {
+   "seconds": 6.579,
+   "peak_db": -11.4,
+   "rms_db": -33.1,
+   "prompt": "The sound of a wooden merchant ship coming in to anchor off a quiet beach, its bronze ship bell struck twice, canvas flapping softly, gulls far away, no voices, no music",
+   "take": "event/ship_comes.t1",
+   "mode": "one"
+  },
+  "event/ship_comes_2.ogg": {
+   "seconds": 7.0,
+   "peak_db": -13.5,
+   "rms_db": -30.8,
+   "prompt": "The sound of a wooden merchant ship coming in to anchor off a quiet beach, its bronze ship bell struck twice, canvas flapping softly, gulls far away, no voices, no music",
+   "take": "event/ship_comes.t2",
+   "mode": "one"
+  },
+  "event/ship_goes_1.ogg": {
+   "seconds": 5.097,
+   "peak_db": -14.0,
+   "rms_db": -34.4,
+   "prompt": "The sound of an old wooden sailing ship getting under way off a beach, ropes creaking, a big sail filling with a soft thump, its bronze bell struck once, no voices, no music",
+   "take": "event/ship_goes.t1",
+   "mode": "one"
+  },
+  "event/ship_goes_2.ogg": {
+   "seconds": 3.242,
+   "peak_db": -13.5,
+   "rms_db": -32.9,
+   "prompt": "The sound of an old wooden sailing ship getting under way off a beach, ropes creaking, a big sail filling with a soft thump, its bronze bell struck once, no voices, no music",
+   "take": "event/ship_goes.t2",
+   "mode": "one"
+  },
+  "event/stag_calls_1.ogg": {
+   "seconds": 5.0,
+   "peak_db": -15.9,
+   "rms_db": -32.9,
+   "prompt": "The sound of a single red deer stag calling once far off in a misty open wood, one low long bell-like call with a soft echo, no voices, no music",
+   "take": "event/stag_calls.t1",
+   "mode": "one"
+  },
+  "event/stag_calls_2.ogg": {
+   "seconds": 3.965,
+   "peak_db": -15.7,
+   "rms_db": -32.1,
+   "prompt": "The sound of a single red deer stag calling once far off in a misty open wood, one low long bell-like call with a soft echo, no voices, no music",
+   "take": "event/stag_calls.t2",
+   "mode": "one"
+  },
+  "event/stag_goes_1.ogg": {
+   "seconds": 3.0,
+   "peak_db": -10.5,
+   "rms_db": -33.7,
+   "prompt": "The sound of one deer bounding off through grass and dry leaves, a few light quick hoof beats going away, no voices, no music",
+   "take": "event/stag_goes.t1",
+   "mode": "one"
+  },
+  "event/stag_goes_2.ogg": {
+   "seconds": 1.526,
+   "peak_db": -4.9,
+   "rms_db": -31.1,
+   "prompt": "The sound of one deer bounding off through grass and dry leaves, a few light quick hoof beats going away, no voices, no music",
+   "take": "event/stag_goes.t2",
+   "mode": "one"
+  },
+  "event/stag_goes_3.ogg": {
+   "seconds": 3.0,
+   "peak_db": -6.6,
+   "rms_db": -33.9,
+   "prompt": "The sound of one deer bounding off through grass and dry leaves, a few light quick hoof beats going away, no voices, no music",
+   "take": "event/stag_goes.t3",
+   "mode": "one"
+  },
   "event/star_falls_1.ogg": {
    "seconds": 6.0,
    "peak_db": -13.4,
@@ -2924,6 +3052,110 @@
    "rms_db": -31.5,
    "prompt": "The sound of a very distant heavy impact far across open country, one deep soft thud and a long low rolling rumble dying away, no voices, no music",
    "take": "event/star_lands.t2",
+   "mode": "one"
+  },
+  "event/tide_leaves_1.ogg": {
+   "seconds": 8.0,
+   "peak_db": -10.8,
+   "rms_db": -28.5,
+   "prompt": "The sound of the sea drawing far back from a pebble beach, one very long receding hiss of water and rattling shingle, growing quieter, a lone gull far away, no voices, no music",
+   "take": "event/tide_leaves.t1",
+   "mode": "one"
+  },
+  "event/tide_leaves_2.ogg": {
+   "seconds": 8.0,
+   "peak_db": -12.8,
+   "rms_db": -28.2,
+   "prompt": "The sound of the sea drawing far back from a pebble beach, one very long receding hiss of water and rattling shingle, growing quieter, a lone gull far away, no voices, no music",
+   "take": "event/tide_leaves.t2",
+   "mode": "one"
+  },
+  "event/tide_returns_1.ogg": {
+   "seconds": 8.0,
+   "peak_db": -17.0,
+   "rms_db": -32.1,
+   "prompt": "The sound of the tide coming back in over sand flats, a low swelling rush of water spreading closer over wet sand, then a soft wash, no voices, no music",
+   "take": "event/tide_returns.t1",
+   "mode": "one"
+  },
+  "event/tide_returns_2.ogg": {
+   "seconds": 8.0,
+   "peak_db": -15.4,
+   "rms_db": -32.2,
+   "prompt": "The sound of the tide coming back in over sand flats, a low swelling rush of water spreading closer over wet sand, then a soft wash, no voices, no music",
+   "take": "event/tide_returns.t2",
+   "mode": "one"
+  },
+  "event/whale_blows_1.ogg": {
+   "seconds": 2.997,
+   "peak_db": -11.6,
+   "rms_db": -28.7,
+   "prompt": "The sound of a great whale breathing out at the surface of the sea, one strong hollow burst of misty breath, then a short breath in, no voices, no music",
+   "take": "event/whale_blows.t1",
+   "mode": "one"
+  },
+  "event/whale_blows_2.ogg": {
+   "seconds": 2.793,
+   "peak_db": -12.2,
+   "rms_db": -26.6,
+   "prompt": "The sound of a great whale breathing out at the surface of the sea, one strong hollow burst of misty breath, then a short breath in, no voices, no music",
+   "take": "event/whale_blows.t2",
+   "mode": "one"
+  },
+  "event/whale_blows_3.ogg": {
+   "seconds": 2.638,
+   "peak_db": -12.4,
+   "rms_db": -28.1,
+   "prompt": "The sound of a great whale breathing out at the surface of the sea, one strong hollow burst of misty breath, then a short breath in, no voices, no music",
+   "take": "event/whale_blows.t3",
+   "mode": "one"
+  },
+  "event/whale_dives_1.ogg": {
+   "seconds": 5.0,
+   "peak_db": -14.6,
+   "rms_db": -32.0,
+   "prompt": "The sound of a whale tail lifting out of the sea and slipping under, water pouring and dripping off it into the sea, no voices, no music",
+   "take": "event/whale_dives.t1",
+   "mode": "one"
+  },
+  "event/whale_dives_2.ogg": {
+   "seconds": 5.0,
+   "peak_db": -11.8,
+   "rms_db": -32.5,
+   "prompt": "The sound of a whale tail lifting out of the sea and slipping under, water pouring and dripping off it into the sea, no voices, no music",
+   "take": "event/whale_dives.t2",
+   "mode": "one"
+  },
+  "event/whale_falls_1.ogg": {
+   "seconds": 6.0,
+   "peak_db": -10.1,
+   "rms_db": -26.0,
+   "prompt": "The sound of a huge whale falling back into the sea after a leap, one deep heavy crash of water and then spray raining down, no voices, no music",
+   "take": "event/whale_falls.t1",
+   "mode": "one"
+  },
+  "event/whale_falls_2.ogg": {
+   "seconds": 6.0,
+   "peak_db": -10.0,
+   "rms_db": -25.7,
+   "prompt": "The sound of a huge whale falling back into the sea after a leap, one deep heavy crash of water and then spray raining down, no voices, no music",
+   "take": "event/whale_falls.t2",
+   "mode": "one"
+  },
+  "event/whales_pass_1.ogg": {
+   "seconds": 9.0,
+   "peak_db": -18.7,
+   "rms_db": -31.5,
+   "prompt": "The sound of great whales singing far off under the open sea, long low moaning calls that rise and fall, deep and gentle, no voices, no music",
+   "take": "event/whales_pass.t1",
+   "mode": "one"
+  },
+  "event/whales_pass_2.ogg": {
+   "seconds": 9.0,
+   "peak_db": -17.3,
+   "rms_db": -32.0,
+   "prompt": "The sound of great whales singing far off under the open sea, long low moaning calls that rise and fall, deep and gentle, no voices, no music",
+   "take": "event/whales_pass.t2",
    "mode": "one"
   },
   "portal/channel_1.ogg": {

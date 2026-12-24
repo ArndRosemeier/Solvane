@@ -12,14 +12,23 @@ use solvane_rules::happenings::Kind;
 
 /// How far from the middle of the crater the player stands, m.
 const STAND_M: f32 = 21.0;
+/// Before the cave on the sea's bed: while the sea is there, and once it is gone, m.
+const BEACH_M: [f32; 2] = [42.0, 15.0];
 /// The event is called when the way in has opened onto the land, s.
 const ENTRY_S: f32 = 1.8;
+/// Before the great flower of a moon night, m.
+const GLADE_M: f32 = 11.0;
+/// Before the counter of a merchant's stall, m.
+const COUNTER_M: f32 = 5.0;
+/// Beside a herd's way, and this far ahead of the column's middle, m.
+const HERD_M: [f32; 2] = [38.0, 20.0];
 
 pub struct EventCheck {
     kind: Kind,
     since_s: f32,
     called: bool,
-    stood: bool,
+    /// How many of its places the player has stood at.
+    stood: usize,
 }
 
 impl EventCheck {
@@ -31,7 +40,7 @@ impl EventCheck {
         let id = kind.unwrap_or(Kind::FallenStar.id());
         let kind = Kind::ALL.into_iter().find(|k| k.id() == id);
         let kind = kind.ok_or_else(|| format!("SOLVANE_EVENT: no event `{id}`"))?;
-        Ok(Some(Self { kind, since_s: 0.0, called: false, stood: false }))
+        Ok(Some(Self { kind, since_s: 0.0, called: false, stood: 0 }))
     }
 
     /// Once a frame.
@@ -45,20 +54,68 @@ impl EventCheck {
         let Some(now) = host.events().now.clone() else {
             return;
         };
-        if !self.stood {
+        let events = &host.rules().events;
+        let (to, look) = if let Some(shore) = events.shore(&now) {
+            let gone = host.ebb().by_m > events.tide.drops_m * 0.95;
+            world.report("event_ebb_m", host.ebb().by_m);
+            let stage = usize::from(gone);
+            if self.stood > stage {
+                (None, Vec3::from(now.at))
+            } else {
+                self.stood = stage + 1;
+                (Some(flat::ahead(now.at, shore.cave[2], BEACH_M[stage])), Vec3::from(now.at))
+            }
+        } else if let Some(herd) = host.herd() {
+            let first = self.stood == 0;
+            self.stood = 1;
+            let along = herd.middle_m(host.clock_s());
+            let [x, z] = herd.way.beside(along + HERD_M[1], HERD_M[0]);
+            let [mx, mz] = herd.way.at(along);
+            (first.then_some([x, 0.0, z]), Vec3::new(mx, 0.0, mz))
+        } else if let Some((at, yaw, _)) = host.stag() {
+            // Just out of its shyness, then beside it at every stand.
+            let near = if self.stood == 0 { 32.0 } else { 20.0 };
+            let first = self.stood == 0 || (self.since_s % 14.0) < dt;
+            self.stood = 1;
+            (first.then(|| flat::ahead([at[0], 0.0, at[1]], yaw + 180.0, near)), Vec3::new(at[0], 0.0, at[1]))
+        } else if let Some(pod) = host.pod() {
+            // Whoever stands at the coast stays there and looks out.
+            let [x, z] = pod.middle(host.clock_s());
+            let first = self.stood == 0;
+            self.stood = 1;
+            let feet = host.players().next().map(|(_, p)| p.feet);
+            (feet.filter(|_| first), Vec3::new(x, 0.0, z))
+        } else if let Some(landing) = events.ship.landing(&now).filter(|_| now.kind == Kind::MerchantShip) {
+            // Before the counter, the ship behind the stall.
+            let first = self.stood == 0;
+            self.stood = 1;
+            world.report("captain_sells", host.captain().is_some());
+            (first.then(|| flat::ahead(now.at, landing.stall[2], COUNTER_M)), Vec3::from(now.at))
+        } else if now.kind == Kind::MoonNight {
+            let first = self.stood == 0;
+            self.stood = 1;
+            (first.then_some([now.at[0], 0.0, now.at[2] + GLADE_M]), Vec3::from(now.at))
+        } else {
             // On the far side from where it comes, so that it is in view.
-            self.stood = true;
-            let from = Falling::new(&now, &host.rules().events.star).comes_from();
-            let away = flat::yaw_to(from, now.at);
-            let feet = flat::ahead(now.at, away, STAND_M);
+            let from = Falling::new(&now, &events.star).comes_from();
+            let feet = flat::ahead(now.at, flat::yaw_to(from, now.at), STAND_M);
+            let first = self.stood == 0;
+            self.stood = 1;
+            (first.then_some(feet), from)
+        };
+        if let Some(feet) = to {
             let ground = overland.ground_at(feet[0], feet[2]);
-            host.put_player(who, [feet[0], ground, feet[2]], flat::yaw_to(feet, from));
+            host.put_player(who, [feet[0], ground, feet[2]], flat::yaw_to(feet, look));
         }
         let landed = host.event_arrived().is_some();
         world.report("event", now.id());
         world.report("event_landed", landed);
         if landed {
-            world.check("the event has something to find", host.cache_pile(&now.id()).is_some());
+            let found = host.herd().is_some()
+                || host.pod().is_some()
+                || now.kind == Kind::MerchantShip
+                || host.cache_pile(&now.id()).is_some();
+            world.check("the event has something to find", found);
         }
     }
 }
