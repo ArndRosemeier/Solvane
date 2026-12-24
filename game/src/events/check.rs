@@ -88,7 +88,10 @@ impl EventCheck {
         let Some(now) = host.events().now.clone().filter(|now| last == Some(now.kind)) else {
             return;
         };
-        self.shown_s += dt;
+        // Each has its time from when it begins, not from when it was called.
+        if host.clock_s() >= now.starts_s {
+            self.shown_s += dt;
+        }
         let events = &host.rules().events;
         let (to, look) = if let Some(shore) = events.shore(&now) {
             let gone = host.ebb().by_m > events.tide.drops_m * 0.95;
