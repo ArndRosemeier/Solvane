@@ -646,6 +646,10 @@ impl MapTowns {
             if let Some(storey) = self.estate.as_ref().and_then(|e| e.floor([x, y, z])) {
                 return Ok(storey);
             }
+            // The road of the Concord Span, or the gallery that hangs under it.
+            if let Some(deck) = self.concord.and_then(|span| span.floor([x, y, z])).filter(|h| (*h - y).abs() < 3.) {
+                return Ok(deck);
+            }
             return crate::dungeon::camp_floor(&self.land, x, z, y);
         }
         let terrain = self.land.height(x, z);

@@ -685,6 +685,9 @@ mod tests {
                 }
             }
         }
+        // What lives under the road stands on the gallery, not in the sea.
+        let strongbox = span.strongbox();
+        assert_eq!(towns.camp_floor(strongbox.x, strongbox.z, Some(24.)).unwrap(), span.deck(strongbox.x, strongbox.z).unwrap());
         refuge::check_walk(span, &towns, &cover);
         refuge::walk(span, &towns, &cover, span.gap(), mended::route());
     }
