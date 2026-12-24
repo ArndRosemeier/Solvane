@@ -2,6 +2,75 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.853 (2026-12-24)
+
+The first war front, and more fights on the way (#948).
+
+- **The Korrath Line:** south of the Shattered Pillar on the Eastern Bloodsteppe the Iron Tusk and the Blood-Fang fight
+  day and night (level 14 to 17). Fresh soldiers march out of both camps in waves, and the line moves back and forth.
+- **You can take a side.** Both let a stranger walk through. Strike one of them and the other side fights beside you for
+  ten minutes, while the first hunts you. Every soldier you help bring down pushes the line, and once it stands at their
+  gate their champion can be reached. When he falls, his side stays in camp for a few minutes.
+- **Two camps:** the Iron Tusk behind a ring of stakes with a watchtower and a great drum, the Blood-Fang behind wrecked
+  carts and thorn. Their smoke and the drums carry far. Between them lie broken carts, spears and shields.
+- **A captain in each camp** has work every day and one hunt for the enemy's champion. Tivik tells the story of the line.
+- **On the map** crossed axes show where the line stands. Close to it, a gauge under the minimap shows who is winning.
+- **Skirmishes elsewhere:** in seven regions you now come across two bands already fighting, where there used to be a
+  handful of planned clashes in the whole world: yeomen and Cliff-Bandits, wardens and rangers against Redjaws, militia and
+  Red-Briar, Iron Tusk and Blood-Fang, Dawnwardens and the dead of House Vane.
+
+## 0.852 (2026-12-24)
+
+Rivers and brooks.
+
+- **Rivers change along their course.** The Valen is 13 to 47 m wide and one to five metres deep: pools, riffles,
+  gravel on the inside of a bend, islands in the broad reaches. On a hillside a river cuts into the hill now; it
+  stood behind a dam. By bridges, roads, towns and placed things the channel stays as it was.
+- **Brooks:** 67 of them, 46 km in all, two to five metres wide. They lie where rain gathers on the land and run to a
+  river, a lake or the sea, with steps and pools where it is steep and fords where a road crosses. They are on the map.
+- **Things along the water:** cobbles, boulders, shingle, driftwood, rushes and ferns.
+- **The water runs** (Engine 0.520): ripples and tongues along the current, standing waves, foam in streaks where it
+  breaks, a dark wet bed. It is amber over gravel and olive in the pools; the swimming-pool blue is gone. The current
+  is there from the first moment. River beds have a natural roughness, so the lower Valen is calm and only steep water foams.
+
+## 0.851 (2026-12-24)
+
+Gentle world events, and the first one: the fallen star.
+
+- On some evenings a star streaks across the sky and comes down somewhere wild, 400 to 900 m from a player. It leaves
+  a real crater with a glowing blade of star metal in it, treasure for the level of the land, and a starfall warden
+  standing guard. A sound and a small mark on the map tell of it, nothing else.
+- There is at most one event a day, and many days have none. Nothing is lost by leaving one alone, and none comes near a
+  town, a road or a camp. After 25 minutes the star is gone. The last six craters stay in the land, also after a reload.
+- In co-op everyone sees the same star at the same moment.
+- To try it: cheat menu, World page, "Fallen star".
+- Engine 0.518: land can change while the game runs.
+
+## 0.850 (2026-12-24)
+
+- Nothing in a dungeon hangs over a sloping floor any more. Lamps, braziers and other things were set by the height under their middle alone, so on a slope their lower edge stood in the air (266 of them in 30 dungeons). Each model's foot is measured now (`tools/prop_feet.py`), and the thing is let into the slope by it.
+- Loose stones by a dungeon's mouth lie on the ground.
+- The chains of the king's ward and the light shafts of Ur-Korrath end at the roof as it is drawn.
+- No ferns, twigs or leaves float over the Sheared Spire's torn hall and other places where a dungeon opens the land.
+- The big cog wheels of the Mill-Race no longer shimmer while they turn.
+- Rock laid open round a tunnel's mouth shows the tunnel's own stone, not the meadow or the field above it.
+- Bushes and dense tufts in the shade are dark green, not pitch black.
+- The broken capitals lying about in ruins are solid stone. Their model was hollow, and one looked into a black hole.
+- The lily pads of the caravan grotto float on the spring. They lay on its bank.
+- Engine 0.517.
+
+## 0.849 (2026-12-24)
+
+The big bridge at Cinderwick is broken in the middle and mended in goblin iron.
+
+- Three arches of the Concord Span are gone. Their piers stand as stumps in the surf, and an iron bow of 160 m
+  carries a plank road over the gap, with a toll board, hanging sheds, a winch and fitters' names on the rail.
+- A gate in the eastern parapet leads down to the fitters' gallery under the road: canyon drakes and their nest
+  with Rattlegut, thieves at the old winch, and a chest behind it. Farther south a ship's mast lies across the
+  parapet, with harpies.
+- On Concord Rise is the fitters' yard: spare ribs, a derrick and the small arch the gangs built first.
+- Mili Tongs at the smithy has a new job, Forty Rivets, from level 4.
+
 ## 0.848 (2026-12-24)
 
 - Water really falls into the last pool of the Mill-Race and from the spout of the Ash-Well Cisterns: it breaks up on

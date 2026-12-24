@@ -50,6 +50,7 @@ pub struct OverlandStreamer {
     job: Option<engine::parallel::Job<(CellPlanner, Batch)>>,
     deferred: Vec<(Cell, Prepared)>,
     worker: Arc<Worker>,
+    events: super::events::Planner,
     fixed: Option<FixedPopulation>,
     land: Arc<dyn LifeLand + Send + Sync>,
     /// Loaded overland cell -> camp indices currently registered on `Host`.
@@ -66,16 +67,19 @@ impl OverlandStreamer {
         rules: &'static solvane_rules::Rules,
         floor: impl Fn(f32, f32, Option<f32>) -> Result<f32, String> + Send + Sync + 'static,
     ) -> Self {
+        let planner = CellPlanner::new(guidelines.clone(), &continent);
+        let worker = Arc::new(Worker {
+            continent,
+            looks: Arc::new(looks),
+            rules,
+            floor: Arc::new(floor),
+        });
         Self {
-            planner: Some(CellPlanner::new(guidelines, &continent)),
+            planner: Some(planner),
             job: None,
             deferred: Vec::new(),
-            worker: Arc::new(Worker {
-                continent,
-                looks: Arc::new(looks),
-                rules,
-                floor: Arc::new(floor),
-            }),
+            events: super::events::Planner::new(guidelines, land.clone(), worker.clone()),
+            worker,
             fixed: None,
             land,
             loaded: BTreeMap::new(),
@@ -134,7 +138,18 @@ impl OverlandStreamer {
             .population_players()
             .map(|(_, p)| p.feet)
             .collect();
+        self.events.sync(host, &players)?;
         self.sync_with_players(host, &players, max_new_cells)
+    }
+
+    /// A world event now, whatever the calendar says.
+    pub fn call_event(&mut self, kind: solvane_rules::happenings::Kind) {
+        self.events.call(kind);
+    }
+
+    /// How high the open land lies there.
+    pub fn ground_at(&self, x: f32, z: f32) -> f32 {
+        self.worker.continent.height(x, z)
     }
 
     pub fn set_population(&mut self, value: Population) {
@@ -317,6 +332,9 @@ fn min_dist_sq(at: [f32; 2], players: &[[f32; 3]]) -> f32 {
 mod tests {
     mod population {
         include!("host_population_tests.rs");
+    }
+    mod events {
+        include!("host_events_tests.rs");
     }
     use super::*;
     use crate::host::OpenGround;

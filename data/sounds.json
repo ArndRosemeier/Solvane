@@ -281,6 +281,8 @@
     "ambience/drip": {"n": 6, "volume": 0.5},
     "ambience/war_drum": {"n": 5, "volume": 0.75, "near_m": 25, "range_m": 420, "pitch": [0.97, 1.03]},
     "ambience/war_horn": {"n": 3, "volume": 0.7, "near_m": 40, "range_m": 600, "pitch": [0.97, 1.03]},
+    "event/star_falls": {"n": 2, "volume": 0.6, "near_m": 40, "range_m": 200, "pitch": [0.98, 1.02]},
+    "event/star_lands": {"n": 2, "volume": 0.8, "near_m": 40, "range_m": 200, "pitch": [0.96, 1.0]},
     "ambience/bell": {"n": 3, "volume": 0.7, "near_m": 40, "range_m": 600, "pitch": [0.98, 1.02]},
     "portal/step": {"n": 3, "volume": 0.8, "pitch": [1.0, 1.0]},
     "portal/fizzle": {"n": 2, "volume": 0.8, "pitch": [1.0, 1.0]},
@@ -559,6 +561,7 @@
       "gaits": {"ride_walk": 0.6, "ride_trot": 0.8, "ride_gallop": 1.0}
     }
   },
+  "events": {"star_falls": "event/star_falls", "star_lands": "event/star_lands"},
   "ui": {
     "click": "ui/click",
     "open": "ui/open",

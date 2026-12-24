@@ -34,6 +34,7 @@ use solvane_base::flat;
 use solvane_rules::fight::mirror::UnitMirror;
 use solvane_rules::fight::{FightEvent, Space};
 use solvane_rules::inventory::Inventory;
+use solvane_rules::happenings::EventsState;
 use solvane_rules::sluice::Cycle;
 use solvane_rules::world_rules::LifeAct;
 use solvane_rules::{Rules, Side, UnitId};
@@ -207,6 +208,9 @@ pub struct WorldSnap {
     /// What players bought off the vendors' tables today.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sold_off: Vec<solvane_rules::trade::SoldOff>,
+    /// The world event under way and the craters of fallen stars.
+    #[serde(default, skip_serializing_if = "EventsState::is_empty")]
+    pub events_state: EventsState,
 }
 
 /// One rules tick of the host's world.
@@ -265,6 +269,9 @@ pub struct NetTick {
     /// The world clock, about once a second.
     #[serde(rename = "k", default, skip_serializing_if = "Option::is_none")]
     pub clock_s: Option<f64>,
+    /// The world event under way and the craters, when they change.
+    #[serde(rename = "e", default, skip_serializing_if = "Option::is_none")]
+    pub events_state: Option<EventsState>,
 }
 
 pub(super) fn avatar_net(p: &Avatar) -> AvatarNet {
@@ -376,6 +383,7 @@ pub struct Publisher {
     clock_sent: Option<u64>,
     /// Mutate only via Publisher::tick after the first snapshot sets the baseline.
     fixtures_sent: Option<(usize, Cycle)>,
+    events_sent: Option<EventsState>,
     pyres_sent: BTreeMap<String, u64>,
     last_door_sent: Option<DoorSignal>,
     /// Bytes sent so far in each part of the ticks (`ev`, `u`, `s`, ...),
@@ -450,6 +458,7 @@ impl Publisher {
             door_signals: host.door_signals().to_vec(),
             clock_s,
             sold_off: host.sold_off(),
+            events_state: host.events().clone(),
         };
         // A later snapshot may be for one new guest only. Do not consume
         // a pending cache claim or the final drain for existing guests.
@@ -459,12 +468,18 @@ impl Publisher {
         }
         self.hoists_sent.get_or_insert_with(|| snap.hoist_runs.clone());
         self.fronts_sent.get_or_insert_with(|| snap.fronts.clone());
+        self.events_sent.get_or_insert_with(|| snap.events_state.clone());
         self.fixtures_sent
             .get_or_insert((snap.opened_fixtures.len(), snap.sluice));
         snap
     }
 
     fn publish_fixtures(&mut self, host: &Host, t: &mut NetTick) {
+        if self.events_sent.as_ref() != Some(host.events()) {
+            self.events_sent = Some(host.events().clone());
+            t.events_state.clone_from(&self.events_sent);
+            self.count("e", &t.events_state);
+        }
         let sent = self.hoists_sent.get_or_insert_with(Vec::new);
         if *sent != host.hoist_runs {
             sent.clone_from(&host.hoist_runs);
@@ -863,6 +878,7 @@ impl Host {
         h.restore_fixtures(&snap.opened_fixtures);
         h.set_clock(snap.clock_s);
         h.mirror_sold_off(&snap.sold_off);
+        h.restore_events(&snap.events_state);
         let _ = h.fight.take_events();
         h.journal.clear();
         // The world as it stands: doorways open now show (their events came
@@ -1160,6 +1176,9 @@ impl Host {
         self.sync_pyres(&t.pyre_deadlines);
         self.sync_doors(&t.door_signals);
         self.restore_fixtures(&t.opened_fixtures);
+        if let Some(events) = &t.events_state {
+            self.restore_events(events);
+        }
         self.fight.set_time(t.fight_s);
         let seen: BTreeMap<UnitId, Seen> = t.seen.iter().copied().collect();
         self.apply_movement_changes(t, me);

@@ -274,7 +274,8 @@ impl Host {
         }
         base.dead = dead;
         base.sold_off = self.sold_off();
-        base.opened_fixtures = self.opened_fixtures().to_vec();
+        base.events = self.events().clone();
+        base.opened_fixtures = self.fixtures_to_keep();
         base.sluice = self.sluice();
         base.pyre_ticks = self.saved_pyres();
         base.clock_s = clock_s;
@@ -292,6 +293,7 @@ impl Host {
         self.restore_sluice(w.sluice);
         self.restore_pyres(&w.pyre_ticks);
         self.restore_fixtures(&w.opened_fixtures);
+        self.restore_events(&w.events);
         let t = self.time_s();
         let mut n = 0;
         for d in &w.dead {

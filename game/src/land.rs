@@ -45,6 +45,7 @@ pub mod outcrops;
 mod ledge_slabs;
 pub(crate) mod seabed;
 pub mod strand;
+mod streams;
 mod scarps;
 pub(crate) mod tunnel_floor;
 pub mod tunnel_mouths;
@@ -500,7 +501,7 @@ impl LandLoader {
             wall_rock: ground_layers
                 .as_ref()
                 .and_then(|g| g.layers().get(g.under_land()?.walls).cloned()),
-            cut_rock: pal.as_ref().map(cut::CutRock::from_palette).unwrap_or_default(),
+            cut_rock: pal.as_ref().map(|p| cut::CutRock::of(p, ground_layers.as_ref())).unwrap_or_default(),
             roles: pal.map_or(vec![], |p| p.roles),
             field_walls,
             looks: Arc::new(looks),
@@ -1846,6 +1847,10 @@ fn add_rocks(out: &mut ModelSets) -> EngineResult<()> {
             false,
             set.iter().map(|r| (r.lod_levels(), footing(r))).collect(),
         ));
+        if let Some(small) = streams::cobble_of(name) {
+            let levels = |r: &RockModel| r.lod_levels_scaled(streams::COBBLE);
+            out.push((small.to_string(), false, set.iter().map(|r| (levels(r), footing(r))).collect()));
+        }
         if name == "boulder" {
             out.push((
                 PEBBLE.to_string(),
@@ -2220,6 +2225,30 @@ const TALUS: OpenRule = OpenRule {
 fn bars_a_way(c: &Continent, rule: &OpenRule, x: f32, z: f32, reach: f32) -> bool {
     tunnel_floor::Lies::of(rule.salt).is_none()
         && (c.on_passage(x, z, reach) || c.old_track(x, z).is_some_and(|(off, _)| off < 2.5 + reach))
+}
+
+/// Whether a rule may plant here for what runs or stands near: bank trees
+/// near the water's edge, reeds in it, everything else clear of it.
+fn beside_water(c: &Continent, rule: &OpenRule, x: f32, z: f32) -> bool {
+    let river = c.river_at(x, z);
+    if rule.salt == BANK.salt {
+        // On the bank: near a river's edge or a lake's shore.
+        let by_river = river.is_some_and(|r| {
+            !r.in_lake && (BANK_TREE_M[0]..BANK_TREE_M[1]).contains(&r.from_edge())
+        });
+        let by_lake =
+            || (BANK_TREE_M[0]..BANK_TREE_M[1] + 4.0).contains(&c.lake_distance(x, z));
+        return (by_river || by_lake()) && !c.ford_or_bridge_near(x, z);
+    }
+    if rule.salt == REED.salt {
+        // Rushes fringe a brook, they don't fill it.
+        return !river.is_some_and(|r| r.brook && r.from_edge() < -0.25);
+    }
+    !river.is_some_and(|r| {
+        // Growth closes over a brook, down to its very edge.
+        let clear = if r.brook { 0.3 + 0.4 * rule.clear } else { rule.clear + 2.0 };
+        r.from_edge() < clear
+    })
 }
 
 impl Land {
@@ -2680,6 +2709,11 @@ impl Land {
         self.site_floor(x, z) > 0.05 || c.on_passage(x, z, PASSAGE_MARGIN_M)
     }
 
+    /// What a fallen star has left of the turf, 0..1 ([`Continent::craters`]).
+    fn unburnt(&self, x: f32, z: f32) -> f32 {
+        (self.continent.as_ref()).map_or(1., |c| 1. - c.craters().scorch(x, z))
+    }
+
     /// Shared by individual plants and continuous distant stands. The
     /// far grid already knows the height. Only brush needs the slope back.
     fn planting_site(
@@ -2713,8 +2747,8 @@ impl Land {
         if [FOREST.salt, GROVE.salt].contains(&rule.salt) && on_bare_rock(c, x, z) {
             return None;
         }
-        // Nothing roots in the sand the sea keeps moving.
-        if c.beach(x, z, height.unwrap_or_else(|| c.height(x, z)), 0.) > 0.35 {
+        // Nothing roots where a star came down or in the sand the sea keeps moving.
+        if self.unburnt(x, z) < 0.55 || c.beach(x, z, height.unwrap_or_else(|| c.height(x, z)), 0.) > 0.35 {
             return None;
         }
         let reed = rule.salt == REED.salt;
@@ -2729,24 +2763,7 @@ impl Land {
         {
             return None;
         }
-        if rule.salt == BANK.salt {
-            // On the bank: near a river's edge or a lake's shore.
-            let river = c.river_at(x, z).is_some_and(|r| {
-                let d = r.distance - r.width_m * 0.5;
-                !r.in_lake && (BANK_TREE_M[0]..BANK_TREE_M[1]).contains(&d)
-            });
-            if !river
-                && !(BANK_TREE_M[0]..BANK_TREE_M[1] + 4.0).contains(&c.lake_distance(x, z))
-            {
-                return None;
-            }
-            if c.ford_or_bridge_near(x, z) {
-                return None;
-            }
-        } else if !reed
-            && c.river_at(x, z)
-                .is_some_and(|r| r.distance < r.width_m * 0.5 + rule.clear + 2.0)
-        {
+        if !beside_water(c, rule, x, z) {
             return None;
         }
         if c.map.places.iter().any(|p| {
@@ -4206,7 +4223,7 @@ impl WorldGenerator for Land {
             _ => 0.0,
         };
         Some(GroundCover {
-            green: (green * town * site * camp * pocket * hab * (1. - self.built_paving(x, z)))
+            green: (green * town * site * camp * pocket * hab * (1. - self.built_paving(x, z)) * self.unburnt(x, z))
                 .clamp(0.0, 1.0),
             snow_line: 1.0e4,
             soil,
@@ -4237,6 +4254,7 @@ impl WorldGenerator for Land {
             * (1.0 - self.camp_worn(x, z))
             * pocket
             * hab
+            * self.unburnt(x, z)
     }
 
     fn wild(&self, x: f32, z: f32) -> f32 {
@@ -4260,7 +4278,7 @@ impl WorldGenerator for Land {
             .habitat_pockets
             .as_ref()
             .map_or(1.0, |hp| hp.wild_factor(x, z));
-        (wild * (1.0 - self.camp_worn(x, z)) * pocket * hab * (1. - self.built_paving(x, z)))
+        (wild * (1.0 - self.camp_worn(x, z)) * pocket * hab * (1. - self.built_paving(x, z)) * self.unburnt(x, z))
             .clamp(0.0, 1.0)
     }
 
@@ -4367,6 +4385,11 @@ impl WorldGenerator for Land {
         ) {
             lay_pocket(&mut w, layers, kind, strength, x, z);
         }
+        // Round a fallen star the ground is burnt and torn up.
+        let burnt = 1. - self.unburnt(x, z);
+        if let Some(layers) = self.pocket_layers.filter(|_| burnt > 0.) {
+            lay_pocket(&mut w, layers, PocketPaint::Scorched, burnt, x, z);
+        }
         let paved = self.built_paving(x, z);
         if paved > 0. {
             for v in &mut w {
@@ -4375,7 +4398,7 @@ impl WorldGenerator for Land {
             w[TownSets::of(region_roles).street] += paved;
         }
         if self.cut_rock.strewn(&w) && self.excavated(x, z) {
-            self.cut_rock.lay(&mut w, [x, self.height(x, z), z]);
+            self.cut_rock.lay(&mut w, [x, self.height(x, z), z], self.slope(x, z));
         }
         w
     }
@@ -4419,6 +4442,11 @@ impl WorldGenerator for Land {
             })
     }
 
+    fn water_width(&self, x: f32, z: f32) -> f32 {
+        let river = self.continent.as_ref().and_then(|c| c.river_at(x, z));
+        river.filter(|r| r.brook).map_or(f32::INFINITY, |r| r.width_m)
+    }
+
     fn perennial_channel(&self, x: f32, z: f32, level: f32) -> bool {
         self.continent
             .as_ref()
@@ -4448,6 +4476,12 @@ impl WorldGenerator for Land {
                     || self.built_paving(x, z) > 0.
                     || self.under_deck(x, z)
                     || self.monuments.iter().any(|m| solvane_base::flat::dist(m.middle, [x, z]) < 8.))
+            });
+            streams::stream(self, c, tile, &|x, z| {
+                !(self.building_clear(x, z)
+                    || self.pocket_clear(x, z)
+                    || self.habitat_clear(x, z)
+                    || self.built_paving(x, z) > 0.)
             });
             outcrops::stream(c, tile, &self.roles, &self.rock_layers, |x, z| {
                 self.building_clear(x, z)
@@ -5940,6 +5974,17 @@ mod tests {
             }
         }
         assert!(pads >= 6);
+
+        // Over a dungeon's cut nothing is strewn, in no region.
+        let strewn = rules.iter().fold(0, |all, r| all | r.layer_mask);
+        let cut = cut::CutRock::from_palette(&pal, strewn);
+        const SETS: usize = engine::ground_paint::MAX_GROUND_LAYERS;
+        for slot in pal.roles.iter().flatten().flatten().filter(|s| **s < SETS) {
+            let mut w = [0.; SETS];
+            w[*slot] = 1.;
+            cut.lay(&mut w, [0., 500., 0.], 0.);
+            assert!(!cut.strewn(&w), "{} keeps what lies on it over a cut", pal.sets[*slot].set);
+        }
 
         // Nothing of a wood lies on a beach: the burnt coast was painted with
         // the ash woods' floor, twigs and mushrooms down into the waves.

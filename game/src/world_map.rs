@@ -582,6 +582,8 @@ pub struct MapView<'a> {
     pub hour: f32,
     /// The day, counted from 1.
     pub day: u32,
+    /// The world event to be found out there.
+    pub event: Option<crate::events::EventMark<'a>>,
     /// Named townsfolk standing near: where, who and what they do.
     pub people: &'a [MapPerson<'a>],
     /// The war fronts, as they stand.
@@ -1026,11 +1028,29 @@ struct Mark<'p> {
 }
 
 fn grave_pin(ui: &SkinUi<'_>, at: Pos2) {
-    ui.map_pin(at, MapPin::Spot, 1.);
-    let plaque = Rect::from_center_size(at - vec2(0., 18.), vec2(60., 22.));
-    ui.glass_panel(plaque, [4.; 4]);
-    ui.label(plaque.center(), Align2::CENTER_CENTER, "Grave", "small");
+    named_spot(ui, at, "Grave", 60.);
 }
+
+/// A small mark with its name on a plaque over it.
+fn named_spot(ui: &SkinUi<'_>, at: Pos2, name: &str, wide: f32) {
+    ui.map_pin(at, MapPin::Spot, 1.);
+    let plaque = Rect::from_center_size(at - vec2(0., 18.), vec2(wide, 22.));
+    ui.glass_panel(plaque, [4.; 4]);
+    ui.label(plaque.center(), Align2::CENTER_CENTER, name, "small");
+}
+
+/// What there is one of on the minimap: the own gravestone and a world event.
+fn single_spots(ui: &SkinUi<'_>, grave: Option<Pos2>, event: Option<Pos2>) {
+    if let Some(p) = grave {
+        grave_pin(ui, p);
+    }
+    if let Some(p) = event {
+        ui.map_pin(p, MapPin::Spot, 1.3);
+    }
+}
+
+/// How wide the plaque of an event's name is.
+const EVENT_WIDE: f32 = 104.;
 
 impl MapUi {
     pub fn new(
@@ -1513,9 +1533,9 @@ impl MapUi {
             ui.map_pin(p, MapPin::Friend, 1.0);
         }
         let grave = v.grave.filter(|at| floor.is_none_or(|f| f.shows(*at)));
-        if let Some(p) = grave.and_then(|[x, _, z]| to([x, z])) {
-            grave_pin(&ui, p);
-        }
+        // Under the open sky only: an event has no place in a dungeon's plan.
+        let event = v.event.filter(|_| floor.is_none());
+        single_spots(&ui, grave.and_then(|[x, _, z]| to([x, z])), event.and_then(|e| to(e.at)));
         ui.map_pin(c, MapPin::You(bearing(v.yaw_deg)), 1.0);
         ui.dial("minimap", c, r, 0.0);
         Self::attraction_pointers(&ui, &near, rm, c, r, hover, &mut tip);
@@ -2037,6 +2057,15 @@ impl MapUi {
             let at = to_ui([x, z]);
             if vp.shrink(30.).contains(at) {
                 grave_pin(ui, at);
+            }
+        }
+        if let Some(e) = &v.event {
+            let at = to_ui(e.at);
+            if vp.shrink(30.).contains(at) {
+                named_spot(ui, at, e.name, EVENT_WIDE);
+                if hover.is_some_and(|h| (h - at).length() < 14.) {
+                    *use_tip = Some((at, format!("{}: {}", e.name, e.about)));
+                }
             }
         }
         let me = to_ui(v.me);

@@ -30,6 +30,7 @@ After moving a room, a prop, a camp or a fixture run these slow tests, each with
 
 - `walk_authored_wings`: every room and passage keeps 8 m of rock over it, and all routes and entrances can be walked. The Sheared Spire's crawlway was open to the sky for want of this run.
 - `nothing_stands_in_an_altar_or_a_chest`: no prop and no creature stands in one. It prints how far to move the altar or the chest.
+- `what_stands_in_a_dungeon_stands_on_all_of_its_foot`: no prop has air under an edge of its foot. A new or remade prop is measured first: `python3 tools/prop_feet.py`.
 - `dungeon_camps_stand_on_floors` and `dungeon_dressing_finds_its_floors`.
 
 ## The Frozen Crown

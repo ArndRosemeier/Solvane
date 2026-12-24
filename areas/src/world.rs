@@ -38,6 +38,9 @@ pub struct WorldMap {
     pub regions: Vec<Region>,
     pub ridges: Vec<Ridge>,
     pub rivers: Vec<River>,
+    /// The small streams, from `brooks.json` ([`WorldMap::load`]).
+    #[serde(skip)]
+    pub brooks: Vec<Brook>,
     pub lakes: Vec<Lake>,
     pub roads: Vec<Road>,
     pub maps: Vec<MapRef>,
@@ -137,6 +140,27 @@ pub struct River {
     pub width_m: f32,
     pub depth_m: f32,
     pub valley_m: f32,
+}
+
+/// A small stream of the land's own drainage, traced from the land by the
+/// game's example `trace_brooks` into `brooks.json` beside the map.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Brook {
+    pub id: String,
+    /// From the source to what it runs into.
+    pub line: Vec<P2>,
+    /// Its width at the source and at the mouth.
+    pub width_m: [f32; 2],
+}
+
+/// `brooks.json`. A brook that joins another is listed after it.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BrooksFile {
+    #[serde(rename = "note")]
+    _note: String,
+    brooks: Vec<Brook>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -319,7 +343,12 @@ impl WorldMap {
     pub fn load(data: &Path, continent: &str) -> Result<WorldMap, AreaError> {
         let folder = continent_folder(continent)?;
         let path = data.join("world").join(&folder).join("map.json");
-        let map: Self = crate::read(&path)?;
+        let mut map: Self = crate::read(&path)?;
+        // (A continent whose brooks were never traced has none.)
+        let brooks = path.with_file_name("brooks.json");
+        if brooks.exists() {
+            map.brooks = crate::read::<BrooksFile>(&brooks)?.brooks;
+        }
         map.check_identity(&folder)
             .and_then(|_| map.check_towns())
             .map_err(|e| AreaError(format!("{}: {e}", path.display())))?;

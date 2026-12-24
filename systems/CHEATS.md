@@ -48,6 +48,8 @@ the replay log shows them; each one answers with `Event::Cheated` (a "Cheat: ...
 
 - **Time of day** (slider and Set; "One hour on" = F8): the world clock. In co-op only the host's
   clock counts (a guest's buttons are greyed).
+- **World events**: brings one now instead of on its day (`data/events.json`, `systems/EVENTS.md`).
+  The host's world only. While another is under way it waits for that one to end.
 - **Weather**: the regions' own, or forced clear, overcast, rain, squall or star-ash (the same
   override as `SOLVANE_WEATHER`).
 - **Teleport** to map x, z: put down on the land there. The body waits out of the physics until

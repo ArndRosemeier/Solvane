@@ -119,6 +119,7 @@ pub(super) fn build(art: &mut Art, at: Vec3, beacon: Vec3, temple: Vec3) -> Engi
         at,
         art,
         stone: Mesh::new(),
+        paving: Mesh::new(),
         trim: Mesh::new(),
         glow: Mesh::new(),
     };
@@ -173,11 +174,32 @@ pub(super) fn check_walk(
     cover: &crate::towns::PreparedCover,
 ) {
     let at = span.refuge();
-    let mut path = route();
+    let path = route();
     let end = at + *path.last().unwrap();
     let dial = Vec3::from_array(towns.concord_dial().unwrap());
     assert!(end.distance(dial) < 1.8);
     let map = cover.walk.iter().find(|m| m.inside(end.x, end.z)).unwrap();
+    for (a, b) in [(at + path[0], end), (end, at + path[0])] {
+        let corners = map.path([a.x, a.z], [b.x, b.z], 40_000).expect("companion on the stair");
+        assert!(corners.len() >= FLIGHTS, "cut across a retaining wall");
+    }
+    walk(span, towns, cover, at, path);
+    for (mark, fire) in [(BENCH, span.beacon), (WINDOW_MARK, span.temple)] {
+        let eye = at + mark + Vec3::Y * EYE;
+        assert!(!cover.sight.blocks(eye, fire), "blocked sight from {eye:?}");
+    }
+}
+
+/// Along `path` (measured from `at`) and back again: a floor under every step,
+/// head room over it, and nothing that lifts a swimmer up to it.
+#[cfg(test)]
+pub(super) fn walk(
+    span: Concord,
+    towns: &crate::towns::MapTowns,
+    cover: &crate::towns::PreparedCover,
+    at: Vec3,
+    mut path: Vec<Vec3>,
+) {
     for _ in 0..2 {
         let mut y = at.y + path[0].y;
         for pair in path.windows(2) {
@@ -192,15 +214,7 @@ pub(super) fn check_walk(
                 y = p.y;
             }
         }
-        let a = at + path[0];
-        let b = at + *path.last().unwrap();
-        let corners = map.path([a.x, a.z], [b.x, b.z], 40_000).expect("companion on the stair");
-        assert!(corners.len() >= FLIGHTS, "cut across a retaining wall");
         path.reverse();
-    }
-    for (mark, fire) in [(BENCH, span.beacon), (WINDOW_MARK, span.temple)] {
-        let eye = at + mark + Vec3::Y * EYE;
-        assert!(!cover.sight.blocks(eye, fire), "blocked sight from {eye:?}");
     }
 }
 

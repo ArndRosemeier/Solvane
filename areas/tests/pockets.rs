@@ -5,6 +5,7 @@
 //! descent invariant.
 
 use solvane_areas::continent::{max_grade, Continent};
+use solvane_areas::recipes::{placed_things, RegionRecipes};
 use solvane_areas::pockets::PocketPlan;
 use solvane_areas::world::{inside, polyline_distance, WorldMap};
 use solvane_areas::Area;
@@ -17,7 +18,10 @@ fn veridia_with_pockets() -> &'static (Continent, Arc<PocketPlan>) {
         let data = solvane_base::repo::data();
         let map = WorldMap::load(&data, "veridia").expect("veridia map");
         let patch = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").expect("patch"));
-        let base = Continent::new(map, Some(patch), 32.0);
+        // (Rivers keep to the map's channel beside what was placed there.)
+        let mut recipes = RegionRecipes::flat(vec![None; map.regions.len()]);
+        recipes.placed = placed_things(&data.join("world/veridia")).expect("placed things");
+        let base = Continent::with_recipes(map, Some(patch), 32.0, recipes);
         let pockets = Arc::new(PocketPlan::load(&data, "veridia", &base).expect("pockets.json"));
         let c = base.with_pockets(pockets.clone());
         (c, pockets)
@@ -181,6 +185,10 @@ fn pockets_preserve_road_grades_and_river_descent() {
                 || c.patch_at(p[0], p[1]).is_some()
                 || c.coast_distance(p[0], p[1]) < 40.0
             {
+                continue;
+            }
+            // (An island stands out of the middle of a broad reach.)
+            if r.reach[k].isle > 0.0 {
                 continue;
             }
             let h = c.height(p[0], p[1]);

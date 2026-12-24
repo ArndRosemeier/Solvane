@@ -2490,7 +2490,7 @@
           "history": "scholars_cliff_camp"
         },
         "concord span": {
-          "say": "Half Concord stone, half goblin iron, since we mended the gap in 402 AS. Free on foot. The tide dial under the western stair is a lawful witness. [Cinderwick]",
+          "say": "Half Concord stone, half goblin iron, since we mended the gap in 402 AS. Free on foot. A gate in the parapet past the toll board leads down to the fitters’ gallery. Something nests there now. The tide dial under the western stair is a lawful witness. [Cinderwick]",
           "history": "concord_span"
         },
         "under-vaults": {
@@ -2817,8 +2817,13 @@
       "body": "f",
       "town": "cinderwick",
       "post": "smithy",
-      "hail": "Hammered cold. The work goes quicker when you have eight apprentices. Brought me any [samples]?",
+      "hail": "Hammered cold. The work goes quicker when you have eight apprentices. Brought me any [samples]? If you’re crossing the Span, ask me about the [rivets].",
       "topics": {
+        "rivets": {
+          "say": "The iron in the Concord Span is held by forty thousand rivets. Forty fewer since spring. I heat the new ones here and something swallows them before they cool. Take the gate in the bridge parapet down to the fitters’ gallery and look for a nest.",
+          "offer": "forty_rivets",
+          "after": "Not one missing this week. The carts have noticed. Their drivers have stopped closing their eyes."
+        },
         "samples": {"say": "Oona at the workshops is my best customer. Her inventions are my second best. They keep coming back in pieces."}
       },
       "trade": "smith"
@@ -6107,6 +6112,34 @@
       "emblem": "letter",
       "turn_in": "boro_rivet",
       "faction": "cinderwick_night_market"
+    },
+    {
+      "id": "forty_rivets",
+      "title": "Forty Rivets",
+      "level": 5,
+      "size": "normal",
+      "giver": "mili_tongs",
+      "requires": {
+        "level": 4
+      },
+      "summary": "Clear the drakes out of the ironwork under the Concord Span.",
+      "offer": "Something under the Concord Span eats my rivets hot. Take Concord Rise east and then the bridge south. Past the toll board a gate in the left parapet leads down to the fitters’ gallery. Thin out the drakes there before the road comes down on them.",
+      "steps": [
+        {
+          "kind": "kill",
+          "count": 3,
+          "targets": [
+            "canyon_drake_hatchling",
+            "rattlegut"
+          ],
+          "text": "Go down through the gate in the eastern parapet of the Concord Span, where the iron begins. Defeat three drakes on the gallery and in the nest under the road."
+        }
+      ],
+      "back": "Return to Mili Tongs at the smithy in Cinderwick.",
+      "done": "Shaken, were they? I can hear one of mine in there. Keep it. Mind the winch while you’re down there. Somebody hid a chest behind it and then somebody else hid the somebody.",
+      "emblem": "paw",
+      "equipment": true,
+      "faction": "cinderwick_trade_cartels"
     },
     {
       "id": "teeth_of_the_comb",

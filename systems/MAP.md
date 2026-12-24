@@ -62,6 +62,9 @@ little fainter. Map dungeons not built yet (no carved warren) and wonders (insid
 not pointed at. The hollows are map places too (found by passing their entrance, drawn as
 dungeons on the world map).
 
+A world event under way (`systems/EVENTS.md`) shows as one spot with its name, on the map and the
+minimap, from the moment it arrives until nothing is left to find there. It is not kept on the chart.
+
 ## What one can use in a town
 
 The minimap shows each town's inn, smithy, bakery, temple, town hall, market, stable and the

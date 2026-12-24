@@ -10,7 +10,7 @@ use std::path::Path;
 const GRAZE_M: f32 = 1e-4;
 
 /// The axes of a thing turned by `yaw_deg` about the upright.
-pub(super) fn axes(yaw_deg: f32) -> [Vec3; 3] {
+pub(crate) fn axes(yaw_deg: f32) -> [Vec3; 3] {
     let m = Place::new(0., 0., 0.).with_yaw_deg(yaw_deg).to_matrix();
     [X, Y, Z].map(|a| m.transform_vector3(a))
 }
@@ -75,6 +75,23 @@ impl Cut {
             self.faces.push(rim);
         }
     }
+
+    /// Into a mesh, centred on `c` along `axes`, each face in its colour.
+    fn lay(&self, m: &mut Mesh, c: Vec3, axes: [Vec3; 3], color: impl Fn(usize) -> Color) -> EngineResult<()> {
+        for (k, face) in self.faces.iter().enumerate() {
+            let ids = (face.iter())
+                .map(|p| {
+                    let id = m.add_point(c + axes[0] * p.x + axes[1] * p.y + axes[2] * p.z)?;
+                    m.set_point_color(id, color(k))?;
+                    Ok(id)
+                })
+                .collect::<EngineResult<Vec<_>>>()?;
+            for i in 1..ids.len() - 1 {
+                m.add_triangle(ids[0], ids[i], ids[i + 1])?;
+            }
+        }
+        Ok(())
+    }
 }
 
 /// How roughly a block was dressed.
@@ -86,8 +103,8 @@ pub(crate) struct Dress {
     pub worn: f32,
 }
 
-pub(super) const SAWN: Dress = Dress { chip_m: 0.05, worn: 0.5 };
-pub(super) const SPLIT: Dress = Dress { chip_m: 0.16, worn: 0.85 };
+pub(crate) const SAWN: Dress = Dress { chip_m: 0.05, worn: 0.5 };
+pub(crate) const SPLIT: Dress = Dress { chip_m: 0.16, worn: 0.85 };
 
 /// One block, half sizes `h` along `axes`, centred on `c`.
 pub(crate) fn block(
@@ -131,19 +148,36 @@ pub(crate) fn block(
         .normalize();
         s.cut(n, n.abs().dot(h) - chip(rng, 2.2));
     }
-    for face in &s.faces {
-        let ids = (face.iter())
-            .map(|p| {
-                let id = m.add_point(c + axes[0] * p.x + axes[1] * p.y + axes[2] * p.z)?;
-                m.set_point_color(id, color)?;
-                Ok(id)
-            })
-            .collect::<EngineResult<Vec<_>>>()?;
-        for i in 1..ids.len() - 1 {
-            m.add_triangle(ids[0], ids[i], ids[i + 1])?;
-        }
+    s.lay(m, c, axes, |_| color)
+}
+
+/// A long splinter snapped off at a slant, its foot at `foot` and its tip
+/// `long` metres along `axes[1]`: flat faces that narrow unevenly, each a
+/// shade of its own between `dark` and `bright`.
+pub(crate) fn splinter(
+    m: &mut Mesh,
+    foot: Vec3,
+    axes: [Vec3; 3],
+    (long, wide): (f32, f32),
+    [dark, bright]: [Color; 2],
+    rng: &mut Rng,
+) -> EngineResult<()> {
+    let h = Vec3::new(wide * rng.range([0.42, 0.55]), long * 0.5, wide * rng.range([0.3, 0.5]));
+    let mut s = Cut::boxed(h);
+    // Its long faces: leaning in towards the tip, some from halfway up only.
+    let turn = rng.range([0.0, std::f32::consts::TAU]);
+    for i in 0..7 {
+        let a = turn + (i as f32 + rng.range([-0.3, 0.3])) * std::f32::consts::TAU / 7.0;
+        let lean = rng.range([0.04, 0.2]) * wide / long * 6.0;
+        let n = Vec3::new(a.cos(), lean, a.sin()).normalize();
+        // Where the face meets the axis' side at the foot and at the tip.
+        s.cut(n, wide * rng.range([0.24, 0.4]) - n.y * h.y * rng.range([0.0, 0.7]));
     }
-    Ok(())
+    // The break across its tip.
+    let n = Vec3::new(rng.range([-1.0, 1.0]), rng.range([0.5, 0.9]), rng.range([-1.0, 1.0])).normalize();
+    s.cut(n, n.y * h.y * rng.range([0.72, 0.9]));
+    let shades: Vec<f32> = (0..s.faces.len()).map(|_| rng.f32()).collect();
+    s.lay(m, foot + axes[1] * h.y, axes, |i| dark.lerp(bright, shades[i]))
 }
 
 /// The stone of a lining (`<name>_wall` or `<name>_floor`), so that what is

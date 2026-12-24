@@ -20,6 +20,7 @@ use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use solvane_rules::fight::mirror::UnitMirror;
 use solvane_rules::fight::FightEvent;
 use solvane_rules::save::CharacterSave;
+use solvane_rules::happenings::EventsState;
 use solvane_rules::sluice::Cycle;
 use solvane_rules::UnitId;
 use solvane_server::{
@@ -110,6 +111,8 @@ pub struct WorldNet {
     /// What players bought off the vendors' tables today.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sold_off: Vec<solvane_rules::trade::SoldOff>,
+    #[serde(default, skip_serializing_if = "EventsState::is_empty")]
+    pub events: EventsState,
 }
 
 /// A player's own seat: which `PlayerId` they are in the host's world.
@@ -462,6 +465,7 @@ impl Simulation for HostWorld<'_> {
                 / 20.0,
             fight_dt: host.fight.dt(),
             sold_off: host.sold_off(),
+            events: host.events().clone(),
         }
     }
 }
