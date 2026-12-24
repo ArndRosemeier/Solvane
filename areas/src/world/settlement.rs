@@ -50,6 +50,8 @@ pub enum Outpost {
     BanditWarCamp,
     DawnwardenWarCamp,
     OssuaryWarCamp,
+    VanguardWarCamp,
+    FangWarCamp,
 }
 
 impl Outpost {

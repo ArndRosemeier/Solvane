@@ -2485,6 +2485,10 @@
           "say": "The White Marches until the Blight. Grey birch, amber fog, bells at every roadblock. Get a seal at the Wall and a mask in Ashbury. [Saint Veyn], [Ashbury], [Iron Quarantine Wall], [The Ashen Blight]. In the old linen country the Inquisitors and the dead are at war: [Marches War]. [Heartland]",
           "history": "ashen_marches"
         },
+        "coast war": {
+          "say": "The Vanguard of Solkara against the Shattered Fang, drakeborn on both sides, and both of them say the other started it. The Broken Terraces from 36, the Fallen Colonnade from 41, the Shedding Ground from 46. The first is beside the scholars' road, the second before the broken spire, and the third out on the empty cliffs between them. Solkara has a gate and a list. The Fang has a snake and no list. [The Sundered Coast]",
+          "history": "coast_war"
+        },
         "marches war": {
           "say": "The Dawnwarden against the Ossuary Court, over who may lie down and who must get up. The Linen Ponds from 20, the Pyre Rows from 25, the Tolling Field below Saint Veyn from 30. The Inquisitors want a clean conscience. The Court wants your name, spelled correctly. [The Ashen Marches]",
           "history": "marches_war"
@@ -2498,7 +2502,7 @@
           "history": "iron_quarantine_wall"
         },
         "the sundered coast": {
-          "say": "The Concord's Silver Shore, sheared by the surge of Year 0. Sirens, kraken-spawn, violet ash on the flats at night. Not a place to learn on. [Sheared Spire], [Silver Sovereign], [Siren's Arch], [Pale Conclave], [Scholars' Cliff Camp]. [Heartland]",
+          "say": "The Concord's Silver Shore, sheared by the surge of Year 0. Sirens, kraken-spawn, violet ash on the flats at night. Not a place to learn on. On the cliffs Solkara and the Shattered Fang are at war: [Coast War]. [Sheared Spire], [Silver Sovereign], [Siren's Arch], [Pale Conclave], [Scholars' Cliff Camp]. [Heartland]",
           "history": "sundered_coast"
         },
         "sheared spire": {
@@ -4550,6 +4554,242 @@
           "say": "The one who gives the orders comes to the gate when my brothers are at it. Go with companions. A procession of one is only a walk.",
           "offer": "a_procession",
           "after": "I read them a lesson afterwards. They were a very attentive congregation. They could not leave."
+        }
+      }
+    },
+    {
+      "id": "lancer_ashkara",
+      "name": "Ashkara Vell",
+      "title": "Shield-Captain of the Terraces",
+      "people": "drakeborn",
+      "body": "f",
+      "town": "sun_terrace_camp",
+      "post": "camp:captain",
+      "faction": "vanguard_of_solkara",
+      "hail": "Stand in the shade a moment, {name}, you look half cooked. These were vineyards once. Now the [Shattered Fang] sits on the lower steps and throws stones, and I throw spears. There is [work] if you can hold a shield.",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "vanguard_of_solkara",
+            "under": "dubiously"
+          },
+          "alone": true,
+          "say": "Solkara has a long memory, {name}, and you are in it. I will not hand you a spear. I might point one at you. Go."
+        }
+      ],
+      "topics": {
+        "shattered fang": {
+          "say": "Our own blood, that is the shame of it. They say the first drake did not die, that she is asleep under the sea and will wake when she smells enough of it. Their [priestess] says it best. She has a lovely voice."
+        },
+        "work": {
+          "say": "Ten of their spears off my wall. Go in with my line and stay on the uphill side of it. Everything here rolls downhill, and so will you.",
+          "offer": "the_uphill_side",
+          "after": "Ten! I have put your name on a shield. A small one. We only had a small one left."
+        },
+        "priestess": {
+          "say": "She keeps behind the huts, by the stone snake. When we are at her door she comes out to sing us back down the hill. Bring friends, and something for your ears.",
+          "offer": "a_lovely_voice",
+          "after": "No singing last night. I slept badly. One gets used to anything."
+        },
+        "colonnade": {
+          "say": "Rhazien holds the Fallen Colonnade, south-east of here, where the old spire road came down. He wants people of 41 or so. He will tell you that he wants nobody.",
+          "offer": "spears_for_rhazien",
+          "after": "He took the spears and complained about the wood? Then he is well."
+        }
+      }
+    },
+    {
+      "id": "seer_issalith",
+      "name": "Issalith",
+      "title": "Tongue of the Shattered Fang",
+      "people": "drakeborn",
+      "body": "f",
+      "town": "fang_hollow",
+      "post": "camp:captain",
+      "faction": "shattered_fang_cult",
+      "hail": "The sun-lickers would not have you, {name}? They are so proud of their gates. The Fang has no gate. She sleeps below us, and she takes [everybody], in the end. Until then there is [work].",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "vanguard_of_solkara",
+            "tier": "amiably"
+          },
+          "alone": true,
+          "say": "You smell of polish, {name}. Solkara loves you, how sad. Go back up the hill before one of my sisters gets hungry."
+        }
+      ],
+      "topics": {
+        "everybody": {
+          "say": "The Mother Drake broke a fang on the moon, and where it fell the coast sheared off. That is why there are cliffs. The shield people say it was a spire. People will believe anything. Their [captain] has a very short neck."
+        },
+        "work": {
+          "say": "Ten of the bronze ones. They cook inside it by noon, so be there at noon. My spears will walk with you. If one of them hisses, that is only good morning.",
+          "offer": "cooked_by_noon",
+          "after": "Ten little ovens, all cold. She turned over in her sleep. I felt it, or it was the tide."
+        },
+        "captain": {
+          "say": "The one in the red cloak, under the red cloth, beside the red flags. They like you to know where they are. Go when we are at the camp, and do not go alone.",
+          "offer": "the_one_in_red",
+          "after": "I kept the cloak. It is very warm. I see now why they were always so cross."
+        },
+        "colonnade": {
+          "say": "Sessuro keeps the reeds at the Fallen Colonnade, to the south-east. He remembers everything and says a third of it. Go when you are 41 or stronger.",
+          "offer": "a_skin_for_sessuro",
+          "after": "He wore it? At once? The vain old thing."
+        }
+      }
+    },
+    {
+      "id": "rhazien_korr",
+      "name": "Rhazien Korr",
+      "title": "Spear-Marshal of the Colonnade",
+      "people": "drakeborn",
+      "body": "m",
+      "town": "sun_column_camp",
+      "post": "camp:captain",
+      "faction": "vanguard_of_solkara",
+      "hail": "I asked Solkara for two hundred spears, {name}, and I get a visitor. The [columns] lie where they fell, and behind each one lies a snake. Can you fight, or did you come to [help]? It is not always the same.",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "vanguard_of_solkara",
+            "under": "dubiously"
+          },
+          "alone": true,
+          "say": "You have been on the wrong side of my shields before, {name}. I count them every evening, and I know where the dents come from. Out."
+        }
+      ],
+      "topics": {
+        "columns": {
+          "say": "A road ran here with a column every ten paces, down to the sea and the spire. In one night they all fell the same way, like grass. Good cover. For them, mostly. Their [mother] has made a nest at the end of it."
+        },
+        "help": {
+          "say": "Ten. Look behind every stone before you step over it. Then look on top of it. I lost a sergeant to “on top of it”.",
+          "offer": "behind_every_stone",
+          "after": "We walked to the ninth column and back. Nobody died. I did not know what to say to them, so I said “good”."
+        },
+        "mother": {
+          "say": "A priestess, twice as long as a horse. When we stand at their nest she comes out, and she comes out fast. Take a healer. Take two, they talk to each other and leave you alone.",
+          "offer": "twice_as_long_as_a_horse",
+          "after": "We measured. Two and a half. I have corrected the report."
+        },
+        "shedding ground": {
+          "say": "The Dawn-Lance Tiamarra has the last camp, to the north, at the Shedding Ground. It is for people of 46 and more. She laughs a great deal. I find it worrying.",
+          "offer": "something_to_laugh_at",
+          "after": "She laughed? At my letter? It was a list of the dead goats."
+        }
+      }
+    },
+    {
+      "id": "old_sessuro",
+      "name": "Old Sessuro",
+      "title": "Keeper of the Reeds",
+      "people": "drakeborn",
+      "body": "m",
+      "town": "coil_of_reeds",
+      "post": "camp:captain",
+      "faction": "shattered_fang_cult",
+      "hail": "Sit, sit, {name}, on the rush mat, not on the snake. She is cold-blooded and holds a grudge. I was a [mason] in Solkara for sixty years, and I left. You look as if you had left somewhere too. Will you be [useful]?",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "vanguard_of_solkara",
+            "tier": "amiably"
+          },
+          "alone": true,
+          "say": "Ah, {name}. Solkara sends its darlings now. I carved the gate you came out of, and I would carve it smaller today. Goodbye."
+        }
+      ],
+      "topics": {
+        "mason": {
+          "say": "I cut suns for them, thousands of suns, on every wall. One day I cut a snake, only to rest my eyes. They took my chisels. The Fang gave me new ones. Theology is simpler than people think. Their [marshal] was my neighbour."
+        },
+        "useful": {
+          "say": "Ten shield-bearers, please. They march between the columns in step, one hears them for a mile. Wait on top of a stone. They never look on top of a stone.",
+          "offer": "on_top_of_a_stone",
+          "after": "Ten shields. I am carving something on the backs, where they never put anything. A little snake each."
+        },
+        "marshal": {
+          "say": "He comes out when his camp is in danger, and only then, and grumbles about it. He is very strong. He once carried my stove. Go together.",
+          "offer": "he_carried_my_stove",
+          "after": "I am sorry about it, a little. It was a heavy stove."
+        },
+        "shedding ground": {
+          "say": "To the north, past the last columns, we shed our skins. Vashti-Of-The-Ring keeps it, and she eats with her fingers. Go at 46, not before, and bring her something.",
+          "offer": "bring_her_something",
+          "after": "She ate it in front of you. That is a compliment."
+        }
+      }
+    },
+    {
+      "id": "dawnlance_tiamarra",
+      "name": "Tiamarra Sol-Azhen",
+      "title": "Dawn-Lance of the Vanguard",
+      "people": "drakeborn",
+      "body": "f",
+      "town": "sunset_camp",
+      "post": "camp:captain",
+      "faction": "vanguard_of_solkara",
+      "hail": "Ha! {name}, you walked all the way to the end of the war! Beyond this it is only sea. They shed their [skins] here once a year and come back bigger, isn’t that terrible? There is [work], plenty, all of it large.",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "vanguard_of_solkara",
+            "under": "dubiously"
+          },
+          "alone": true,
+          "say": "Oh no, {name}, not you. I laugh at most things. Look, I am not laughing."
+        }
+      ],
+      "topics": {
+        "skins": {
+          "say": "You will see them hanging on the fangs, some as long as a ship. We burn them, and in a year there are more. The [eldest] has shed eleven times. I have only had one birthday here, and I am tired already."
+        },
+        "work": {
+          "say": "Ten! Big ones, there are no others here. Fight with the sun at your back. In the morning that is easy, and in the evening you must turn round, which many forget.",
+          "offer": "sun_at_your_back",
+          "after": "Ten great brutes, and you have not even lost your hat! Do you have a hat? You should have a hat."
+        },
+        "eldest": {
+          "say": "She lies in the ring of fangs round the stone serpent. If we are at the ring, she gets up. I have seen it twice, and I ran twice, laughing. Take your very best friends.",
+          "offer": "eleven_times",
+          "after": "No twelfth time for her. I made a song of it. It has eleven verses and then it stops."
+        }
+      }
+    },
+    {
+      "id": "vashti_of_the_ring",
+      "name": "Vashti-of-the-Ring",
+      "title": "First Among the Shed",
+      "people": "drakeborn",
+      "body": "f",
+      "town": "ring_of_fangs",
+      "post": "camp:captain",
+      "faction": "shattered_fang_cult",
+      "hail": "Come into the ring, {name}. The fangs do not bite, they only point. Here one leaves the old [skin] and goes on without it. You carry so many. If you want to give something, there are the [bronze ones].",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "vanguard_of_solkara",
+            "tier": "amiably"
+          },
+          "alone": true,
+          "say": "You shine, {name}. Somebody has rubbed the sun into you, and it does not come off. Do not step over the stones."
+        }
+      ],
+      "topics": {
+        "skin": {
+          "say": "It itches, then it splits, and then you are afraid of the wind for a day. That is all a miracle is. The [laughing one] burns our skins. She thinks they are banners."
+        },
+        "bronze ones": {
+          "say": "Ten. Peel them. That is a joke, you may laugh, she would. My guards will go before you and make a way.",
+          "offer": "peel_them",
+          "after": "Their shields make good plates. We are eleven at table now, and nobody has to share."
+        },
+        "laughing one": {
+          "say": "When my people are in her camp, she comes out in front and laughs at them, and then they are dead. I do not know how she does it. Go with others, and tell her nothing funny.",
+          "offer": "nothing_funny",
+          "after": "It is so quiet by the water. I went to look at her camp. She had written songs. They were not bad."
         }
       }
     }
@@ -12056,6 +12296,519 @@
       "done": "So that voice is stilled. I heard it every day, and I shall read it a psalm. For you there is this.",
       "emblem": "skull",
       "faction": "ossuary_court",
+      "equipment": true
+    },
+    {
+      "id": "the_uphill_side",
+      "title": "The Uphill Side",
+      "level": 38,
+      "size": "normal",
+      "daily": true,
+      "giver": "lancer_ashkara",
+      "requires": {
+        "level": 35,
+        "standing": {
+          "faction": "vanguard_of_solkara",
+          "tier": "dubiously"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Vanguard on the Broken Terraces and bring down ten of the Shattered Fang.",
+      "offer": "Ten of their spears off my wall. Go in with my line and stay on the uphill side of it. Everything here rolls downhill, and so will you.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "scale_kin_spear_guard",
+            "fang_coil_singer"
+          ],
+          "place": "fang_hollow",
+          "count": 10,
+          "text": "Kill ten of the Shattered Fang from the Fang Hollow, on the Broken Terraces or at their gate."
+        }
+      ],
+      "back": "Report to Ashkara Vell at the Vanguard Terrace Camp.",
+      "done": "Ten, and still on your feet. Here is a captain’s thanks, it is heavier than it looks.",
+      "emblem": "tower",
+      "faction": "vanguard_of_solkara"
+    },
+    {
+      "id": "a_lovely_voice",
+      "title": "A Lovely Voice",
+      "level": 40,
+      "size": "boss",
+      "giver": "lancer_ashkara",
+      "requires": {
+        "level": 36,
+        "standing": {
+          "faction": "vanguard_of_solkara",
+          "tier": "dubiously"
+        }
+      },
+      "summary": "Defeat the Matriarch of the Fang in the Fang Hollow, at the far end of the Broken Terraces.",
+      "offer": "She keeps behind the huts, by the stone snake. When we are at her door she comes out to sing us back down the hill. Bring friends, and something for your ears.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "fang_matriarch"
+          ],
+          "place": "fang_hollow",
+          "count": 1,
+          "text": "Help the Vanguard drive the line to the Fang Hollow, then defeat the Matriarch of the Fang there."
+        }
+      ],
+      "back": "Report to Ashkara Vell at the Vanguard Terrace Camp.",
+      "done": "So she is quiet. I will tell the bards at home that it was a duel, they do not pay for anything else. This is yours.",
+      "emblem": "skull",
+      "faction": "vanguard_of_solkara",
+      "equipment": true
+    },
+    {
+      "id": "spears_for_rhazien",
+      "title": "Spears for Rhazien",
+      "level": 41,
+      "size": "small",
+      "giver": "lancer_ashkara",
+      "turn_in": "rhazien_korr",
+      "requires": {
+        "level": 40,
+        "standing": {
+          "faction": "vanguard_of_solkara",
+          "tier": "dubiously"
+        }
+      },
+      "summary": "Carry a bundle of spears to Rhazien Korr at the Vanguard Column Camp, south-east of the Broken Terraces.",
+      "offer": "Twelve spears, new points. If he says that they are too few, tell him that I said the same.",
+      "carries": "a bundle of spears",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "rhazien_korr",
+          "text": "Carry a bundle of spears to Rhazien Korr at the Vanguard Column Camp, south-east of the Broken Terraces.",
+          "reply": "Ashkara sends spears. Ash wood, in this damp. They will bend like noodles. Lean them there. Yes. Thank you."
+        }
+      ],
+      "back": "Speak with Rhazien Korr at the Vanguard Column Camp.",
+      "done": "Too few, naturally. And you too. You may stay all the same. Here, for the carrying.",
+      "emblem": "letter",
+      "faction": "vanguard_of_solkara"
+    },
+    {
+      "id": "cooked_by_noon",
+      "title": "Cooked by Noon",
+      "level": 38,
+      "size": "normal",
+      "daily": true,
+      "giver": "seer_issalith",
+      "requires": {
+        "level": 35,
+        "standing": {
+          "faction": "vanguard_of_solkara",
+          "under": "amiably"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Shattered Fang on the Broken Terraces and bring down ten soldiers of the Vanguard.",
+      "offer": "Ten of the bronze ones. They cook inside it by noon, so be there at noon. My spears will walk with you. If one of them hisses, that is only good morning.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "vanguard_shieldbearer",
+            "vanguard_lancer",
+            "vanguard_sun_caller"
+          ],
+          "place": "sun_terrace_camp",
+          "count": 10,
+          "text": "Kill ten soldiers of the Vanguard from the Vanguard Terrace Camp, on the Broken Terraces or at their gate."
+        }
+      ],
+      "back": "Report to Issalith at the Fang Hollow.",
+      "done": "Ten. She thanks you, or she will when she wakes. Meanwhile this is from me.",
+      "emblem": "tower",
+      "faction": "shattered_fang_cult"
+    },
+    {
+      "id": "the_one_in_red",
+      "title": "The One in Red",
+      "level": 40,
+      "size": "boss",
+      "giver": "seer_issalith",
+      "requires": {
+        "level": 36,
+        "standing": {
+          "faction": "vanguard_of_solkara",
+          "under": "amiably"
+        }
+      },
+      "summary": "Defeat the Captain of the Vanguard in the Vanguard Terrace Camp, at the far end of the Broken Terraces.",
+      "offer": "The one in the red cloak, under the red cloth, beside the red flags. They like you to know where they are. Go when we are at the camp, and do not go alone.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "vanguard_captain"
+          ],
+          "place": "sun_terrace_camp",
+          "count": 1,
+          "text": "Help the Shattered Fang drive the line to the Vanguard Terrace Camp, then defeat the Captain of the Vanguard there."
+        }
+      ],
+      "back": "Report to Issalith at the Fang Hollow.",
+      "done": "Red all the way through, was it? I had wondered. Take this. It was given to the sea, and the sea gave it back.",
+      "emblem": "skull",
+      "faction": "shattered_fang_cult",
+      "equipment": true
+    },
+    {
+      "id": "a_skin_for_sessuro",
+      "title": "A Skin for Sessuro",
+      "level": 41,
+      "size": "small",
+      "giver": "seer_issalith",
+      "turn_in": "old_sessuro",
+      "requires": {
+        "level": 40,
+        "standing": {
+          "faction": "vanguard_of_solkara",
+          "under": "amiably"
+        }
+      },
+      "summary": "Bring a shed skin to Old Sessuro at the Coil of Reeds, south-east of the Broken Terraces.",
+      "offer": "It is my own, from the spring, and hardly worn. Do not fold it, and do not put it on. People always want to put it on.",
+      "carries": "a shed skin",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "old_sessuro",
+          "text": "Bring a shed skin to Old Sessuro at the Coil of Reeds, south-east of the Broken Terraces.",
+          "reply": "From Issalith? Oh, look at the pattern on it. No, I am not vain. Is it straight at the back?"
+        }
+      ],
+      "back": "Speak with Old Sessuro at the Coil of Reeds.",
+      "done": "It fits as if I had grown it. This is for you, and do sit down. The other mat.",
+      "emblem": "letter",
+      "faction": "shattered_fang_cult"
+    },
+    {
+      "id": "behind_every_stone",
+      "title": "Behind Every Stone",
+      "level": 43,
+      "size": "normal",
+      "daily": true,
+      "giver": "rhazien_korr",
+      "requires": {
+        "level": 40,
+        "standing": {
+          "faction": "vanguard_of_solkara",
+          "tier": "dubiously"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Vanguard at the Fallen Colonnade and bring down ten of the Shattered Fang.",
+      "offer": "Ten. Look behind every stone before you step over it. Then look on top of it. I lost a sergeant to “on top of it”.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "scale_kin_spear_guard",
+            "fang_coil_singer"
+          ],
+          "place": "coil_of_reeds",
+          "count": 10,
+          "text": "Kill ten of the Shattered Fang from the Coil of Reeds, at the Fallen Colonnade or at their gate."
+        }
+      ],
+      "back": "Report to Rhazien Korr at the Vanguard Column Camp.",
+      "done": "Ten. I had put down six for you in my head. Take this, and forget that I said so.",
+      "emblem": "tower",
+      "faction": "vanguard_of_solkara"
+    },
+    {
+      "id": "twice_as_long_as_a_horse",
+      "title": "Twice as Long as a Horse",
+      "level": 45,
+      "size": "boss",
+      "giver": "rhazien_korr",
+      "requires": {
+        "level": 41,
+        "standing": {
+          "faction": "vanguard_of_solkara",
+          "tier": "dubiously"
+        }
+      },
+      "summary": "Defeat the Matriarch of the Fang in the Coil of Reeds, at the far end of the Fallen Colonnade.",
+      "offer": "A priestess, twice as long as a horse. When we stand at their nest she comes out, and she comes out fast. Take a healer. Take two, they talk to each other and leave you alone.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "fang_matriarch"
+          ],
+          "place": "coil_of_reeds",
+          "count": 1,
+          "text": "Help the Vanguard drive the line to the Coil of Reeds, then defeat the Matriarch of the Fang there."
+        }
+      ],
+      "back": "Report to Rhazien Korr at the Vanguard Column Camp.",
+      "done": "At last something to write home about. Here. Do not thank me, I shall only have to answer.",
+      "emblem": "skull",
+      "faction": "vanguard_of_solkara",
+      "equipment": true
+    },
+    {
+      "id": "something_to_laugh_at",
+      "title": "Something to Laugh At",
+      "level": 46,
+      "size": "small",
+      "giver": "rhazien_korr",
+      "turn_in": "dawnlance_tiamarra",
+      "requires": {
+        "level": 45,
+        "standing": {
+          "faction": "vanguard_of_solkara",
+          "tier": "dubiously"
+        }
+      },
+      "summary": "Take a letter to Tiamarra Sol-Azhen at the Vanguard Sunset Camp, north of the Fallen Colonnade.",
+      "offer": "Give her this. It is a serious letter about supplies. Watch her face, and tell me what is so funny.",
+      "carries": "a letter from Rhazien",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "dawnlance_tiamarra",
+          "text": "Take a letter to Tiamarra Sol-Azhen at the Vanguard Sunset Camp, north of the Fallen Colonnade.",
+          "reply": "A letter from Rhazien! Let me see. “Goats, dead, four.” Oh, that man! Oh, I must keep this."
+        }
+      ],
+      "back": "Speak with Tiamarra Sol-Azhen at the Vanguard Sunset Camp.",
+      "done": "Goats! Tell him that we are all well, and that nobody here has eaten a goat. Take this, you good soul.",
+      "emblem": "letter",
+      "faction": "vanguard_of_solkara"
+    },
+    {
+      "id": "on_top_of_a_stone",
+      "title": "On Top of a Stone",
+      "level": 43,
+      "size": "normal",
+      "daily": true,
+      "giver": "old_sessuro",
+      "requires": {
+        "level": 40,
+        "standing": {
+          "faction": "vanguard_of_solkara",
+          "under": "amiably"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Shattered Fang at the Fallen Colonnade and bring down ten soldiers of the Vanguard.",
+      "offer": "Ten shield-bearers, please. They march between the columns in step, one hears them for a mile. Wait on top of a stone. They never look on top of a stone.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "vanguard_shieldbearer",
+            "vanguard_lancer",
+            "vanguard_sun_caller"
+          ],
+          "place": "sun_column_camp",
+          "count": 10,
+          "text": "Kill ten soldiers of the Vanguard from the Vanguard Column Camp, at the Fallen Colonnade or at their gate."
+        }
+      ],
+      "back": "Report to Old Sessuro at the Coil of Reeds.",
+      "done": "Ten, how punctual. This I made myself, in the evenings. It is not a sun.",
+      "emblem": "tower",
+      "faction": "shattered_fang_cult"
+    },
+    {
+      "id": "he_carried_my_stove",
+      "title": "He Carried My Stove",
+      "level": 45,
+      "size": "boss",
+      "giver": "old_sessuro",
+      "requires": {
+        "level": 41,
+        "standing": {
+          "faction": "vanguard_of_solkara",
+          "under": "amiably"
+        }
+      },
+      "summary": "Defeat the Captain of the Vanguard in the Vanguard Column Camp, at the far end of the Fallen Colonnade.",
+      "offer": "He comes out when his camp is in danger, and only then, and grumbles about it. He is very strong. He once carried my stove. Go together.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "vanguard_captain"
+          ],
+          "place": "sun_column_camp",
+          "count": 1,
+          "text": "Help the Shattered Fang drive the line to the Vanguard Column Camp, then defeat the Captain of the Vanguard there."
+        }
+      ],
+      "back": "Report to Old Sessuro at the Coil of Reeds.",
+      "done": "So the neighbour is gone. Take this. I carved it for his threshold once and never gave it to him.",
+      "emblem": "skull",
+      "faction": "shattered_fang_cult",
+      "equipment": true
+    },
+    {
+      "id": "bring_her_something",
+      "title": "Bring Her Something",
+      "level": 46,
+      "size": "small",
+      "giver": "old_sessuro",
+      "turn_in": "vashti_of_the_ring",
+      "requires": {
+        "level": 45,
+        "standing": {
+          "faction": "vanguard_of_solkara",
+          "under": "amiably"
+        }
+      },
+      "summary": "Bring a smoked eel to Vashti-of-the-Ring at the Ring of Fangs, north of the Fallen Colonnade.",
+      "offer": "An eel, smoked over reeds. She likes them with the head on. Hold it away from your clothes.",
+      "carries": "a smoked eel",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "vashti_of_the_ring",
+          "text": "Bring a smoked eel to Vashti-of-the-Ring at the Ring of Fangs, north of the Fallen Colonnade.",
+          "reply": "A smoked eel. From Sessuro. You did not eat it on the way, I can see that you thought about it. Good. Stay."
+        }
+      ],
+      "back": "Speak with Vashti-of-the-Ring at the Ring of Fangs.",
+      "done": "Tell the old man that it was dry. It was not, but he worries when one praises him. This is yours.",
+      "emblem": "letter",
+      "faction": "shattered_fang_cult"
+    },
+    {
+      "id": "sun_at_your_back",
+      "title": "Sun at Your Back",
+      "level": 48,
+      "size": "normal",
+      "daily": true,
+      "giver": "dawnlance_tiamarra",
+      "requires": {
+        "level": 45,
+        "standing": {
+          "faction": "vanguard_of_solkara",
+          "tier": "dubiously"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Vanguard on the Shedding Ground and bring down ten of the Shattered Fang.",
+      "offer": "Ten! Big ones, there are no others here. Fight with the sun at your back. In the morning that is easy, and in the evening you must turn round, which many forget.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "scale_kin_spear_guard",
+            "fang_coil_singer"
+          ],
+          "place": "ring_of_fangs",
+          "count": 10,
+          "text": "Kill ten of the Shattered Fang from the Ring of Fangs, on the Shedding Ground or at their gate."
+        }
+      ],
+      "back": "Report to Tiamarra Sol-Azhen at the Vanguard Sunset Camp.",
+      "done": "Ten! You are wasted on peace. Take this, it was sent to me for being brave, and I was only loud.",
+      "emblem": "tower",
+      "faction": "vanguard_of_solkara"
+    },
+    {
+      "id": "eleven_times",
+      "title": "Eleven Times",
+      "level": 50,
+      "size": "boss",
+      "giver": "dawnlance_tiamarra",
+      "requires": {
+        "level": 46,
+        "standing": {
+          "faction": "vanguard_of_solkara",
+          "tier": "dubiously"
+        }
+      },
+      "summary": "Defeat the Matriarch of the Fang in the Ring of Fangs, at the far end of the Shedding Ground.",
+      "offer": "She lies in the ring of fangs round the stone serpent. If we are at the ring, she gets up. I have seen it twice, and I ran twice, laughing. Take your very best friends.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "fang_matriarch"
+          ],
+          "place": "ring_of_fangs",
+          "count": 1,
+          "text": "Help the Vanguard drive the line to the Ring of Fangs, then defeat the Matriarch of the Fang there."
+        }
+      ],
+      "back": "Report to Tiamarra Sol-Azhen at the Vanguard Sunset Camp.",
+      "done": "She is down? Truly down? Then I must sit. Give me a moment. No, I am laughing, see? Here, take it, take it.",
+      "emblem": "skull",
+      "faction": "vanguard_of_solkara",
+      "equipment": true
+    },
+    {
+      "id": "peel_them",
+      "title": "Peel Them",
+      "level": 48,
+      "size": "normal",
+      "daily": true,
+      "giver": "vashti_of_the_ring",
+      "requires": {
+        "level": 45,
+        "standing": {
+          "faction": "vanguard_of_solkara",
+          "under": "amiably"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Shattered Fang on the Shedding Ground and bring down ten soldiers of the Vanguard.",
+      "offer": "Ten. Peel them. That is a joke, you may laugh, she would. My guards will go before you and make a way.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "vanguard_shieldbearer",
+            "vanguard_lancer",
+            "vanguard_sun_caller"
+          ],
+          "place": "sunset_camp",
+          "count": 10,
+          "text": "Kill ten soldiers of the Vanguard from the Vanguard Sunset Camp, on the Shedding Ground or at their gate."
+        }
+      ],
+      "back": "Report to Vashti-of-the-Ring at the Ring of Fangs.",
+      "done": "Ten, and you came back in the same skin. As you like. This is for you.",
+      "emblem": "tower",
+      "faction": "shattered_fang_cult"
+    },
+    {
+      "id": "nothing_funny",
+      "title": "Nothing Funny",
+      "level": 50,
+      "size": "boss",
+      "giver": "vashti_of_the_ring",
+      "requires": {
+        "level": 46,
+        "standing": {
+          "faction": "vanguard_of_solkara",
+          "under": "amiably"
+        }
+      },
+      "summary": "Defeat the Captain of the Vanguard in the Vanguard Sunset Camp, at the far end of the Shedding Ground.",
+      "offer": "When my people are in her camp, she comes out in front and laughs at them, and then they are dead. I do not know how she does it. Go with others, and tell her nothing funny.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "vanguard_captain"
+          ],
+          "place": "sunset_camp",
+          "count": 1,
+          "text": "Help the Shattered Fang drive the line to the Vanguard Sunset Camp, then defeat the Captain of the Vanguard there."
+        }
+      ],
+      "back": "Report to Vashti-of-the-Ring at the Ring of Fangs.",
+      "done": "Did she laugh? Yes. I thought she would. Here. I have carried it through nine skins, and now you may.",
+      "emblem": "skull",
+      "faction": "shattered_fang_cult",
       "equipment": true
     }
   ]

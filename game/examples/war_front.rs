@@ -91,6 +91,7 @@ fn main() -> EngineResult<()> {
     let set = match front.war.as_str() {
         "downs_war" => "clover_meadow",
         "marches_war" => "ash_floor",
+        "coast_war" => "sea_heath",
         _ => "steppe_litter",
     };
     let set = setting("FRONT_GROUND").unwrap_or_else(|| set.into());

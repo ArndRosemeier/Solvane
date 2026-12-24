@@ -1884,7 +1884,7 @@
       "family": "humanoid",
       "levels": [
         28,
-        44
+        50
       ],
       "rank": "standard",
       "where": [
@@ -1907,6 +1907,96 @@
         "ziggurat_of_the_shattered_fang"
       ],
       "faction": "shattered_fang_cult"
+    },
+    {
+      "id": "vanguard_shieldbearer",
+      "name": "Vanguard shield-bearer",
+      "family": "humanoid",
+      "levels": [
+        36,
+        50
+      ],
+      "rank": "standard",
+      "where": [
+        "the_sundered_coast_shattered_shoals"
+      ],
+      "faction": "vanguard_of_solkara",
+      "note": "The front rank of Solkara at a war front (fronts.json)."
+    },
+    {
+      "id": "vanguard_lancer",
+      "name": "Vanguard lancer",
+      "family": "humanoid",
+      "levels": [
+        36,
+        50
+      ],
+      "rank": "standard",
+      "where": [
+        "the_sundered_coast_shattered_shoals"
+      ],
+      "faction": "vanguard_of_solkara",
+      "note": "Long spears behind the shields (fronts.json)."
+    },
+    {
+      "id": "vanguard_sun_caller",
+      "name": "Vanguard sun-caller",
+      "family": "humanoid_healer",
+      "levels": [
+        36,
+        50
+      ],
+      "rank": "standard",
+      "where": [
+        "the_sundered_coast_shattered_shoals"
+      ],
+      "faction": "vanguard_of_solkara",
+      "note": "Keeps the ranks on their feet (fronts.json)."
+    },
+    {
+      "id": "vanguard_captain",
+      "name": "Captain of the Vanguard",
+      "family": "humanoid",
+      "levels": [
+        36,
+        50
+      ],
+      "rank": "veteran",
+      "where": [
+        "the_sundered_coast_shattered_shoals"
+      ],
+      "faction": "vanguard_of_solkara",
+      "note": "Leads the Vanguard at a war front (fronts.json)."
+    },
+    {
+      "id": "fang_coil_singer",
+      "name": "Coil-singer of the Fang",
+      "family": "naga",
+      "levels": [
+        36,
+        50
+      ],
+      "rank": "standard",
+      "where": [
+        "the_sundered_coast_shattered_shoals"
+      ],
+      "faction": "shattered_fang_cult",
+      "note": "A young naga who sings behind the spears of the Shattered Fang (fronts.json)."
+    },
+    {
+      "id": "fang_matriarch",
+      "name": "Matriarch of the Fang",
+      "family": "naga",
+      "levels": [
+        36,
+        50
+      ],
+      "rank": "veteran",
+      "where": [
+        "the_sundered_coast_shattered_shoals"
+      ],
+      "faction": "shattered_fang_cult",
+      "note": "A naga who has shed many times. Leads the Shattered Fang at a war front (fronts.json)."
     },
     {
       "id": "emerald_basilisk",

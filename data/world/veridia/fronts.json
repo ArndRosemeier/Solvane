@@ -345,6 +345,96 @@
           ]
         }
       ]
+    },
+    {
+      "id": "coast_war",
+      "sides": [
+        {
+          "faction": "vanguard_of_solkara",
+          "takes": {"faction": "vanguard_of_solkara", "tier": "dubiously"},
+          "first": [["vanguard_shieldbearer", 0.33], ["vanguard_shieldbearer", 0.67], ["vanguard_shieldbearer", 0], ["vanguard_shieldbearer", 0.33]],
+          "second": [["vanguard_lancer", 0], ["vanguard_sun_caller", 0.33]],
+          "guards": [["vanguard_shieldbearer", 0.67], ["vanguard_lancer", 0.67]],
+          "champion": ["vanguard_captain", 1]
+        },
+        {
+          "faction": "shattered_fang_cult",
+          "takes": {"faction": "vanguard_of_solkara", "under": "amiably"},
+          "first": [["scale_kin_spear_guard", 0.33], ["scale_kin_spear_guard", 0], ["scale_kin_spear_guard", 0.67], ["scale_kin_spear_guard", 0.33]],
+          "second": [["fang_coil_singer", 0], ["fang_coil_singer", 0.33]],
+          "guards": [["scale_kin_spear_guard", 0.67], ["fang_coil_singer", 0.67]],
+          "champion": ["fang_matriarch", 1]
+        }
+      ],
+      "stretches": [
+        {
+          "id": "broken_terraces",
+          "name": "The Broken Terraces",
+          "levels": [36, 40],
+          "camps": ["sun_terrace_camp", "fang_hollow"],
+          "field": "terraces",
+          "works": [
+            {"kind": "clash", "at": [-1440, 1235], "yaw": 135},
+            {"kind": "picket", "side": 0, "at": [-1455, 1355], "yaw": -159},
+            {"kind": "graves", "at": [-1335, 1325], "yaw": 135},
+            {"kind": "clash", "at": [-1800, 1145], "yaw": 135},
+            {"kind": "picket", "side": 1, "at": [-1425, 1115], "yaw": -61},
+            {"kind": "wreck", "at": [-1845, 1325], "yaw": 45},
+            {"kind": "watch", "side": 1, "at": [-1425, 995], "yaw": -45},
+            {"kind": "clash", "at": [-1860, 1040], "yaw": 135},
+            {"kind": "picket", "side": 0, "at": [-1905, 1220], "yaw": 106},
+            {"kind": "graves", "at": [-1320, 1190], "yaw": 135},
+            {"kind": "clash", "at": [-1830, 1445], "yaw": 135},
+            {"kind": "picket", "side": 0, "at": [-1365, 1445], "yaw": -151},
+            {"kind": "wreck", "at": [-1950, 1385], "yaw": 30},
+            {"kind": "watch", "side": 0, "at": [-1995, 1100], "yaw": 88}
+          ]
+        },
+        {
+          "id": "fallen_colonnade",
+          "name": "The Fallen Colonnade",
+          "levels": [41, 45],
+          "camps": ["sun_column_camp", "coil_of_reeds"],
+          "field": "columns",
+          "works": [
+            {"kind": "picket", "side": 0, "at": [-1245, 1550], "yaw": 39},
+            {"kind": "graves", "at": [-1350, 1610], "yaw": 90},
+            {"kind": "clash", "at": [-1035, 1625], "yaw": 90},
+            {"kind": "picket", "side": 1, "at": [-1125, 1535], "yaw": -42},
+            {"kind": "wreck", "at": [-1245, 1430], "yaw": 285},
+            {"kind": "watch", "side": 0, "at": [-1335, 1865], "yaw": 120},
+            {"kind": "clash", "at": [-990, 1775], "yaw": 90},
+            {"kind": "picket", "side": 1, "at": [-915, 1670], "yaw": -81},
+            {"kind": "graves", "at": [-1005, 1505], "yaw": 90},
+            {"kind": "clash", "at": [-1395, 1970], "yaw": 90},
+            {"kind": "picket", "side": 1, "at": [-915, 1880], "yaw": -111},
+            {"kind": "wreck", "at": [-855, 1775], "yaw": 135},
+            {"kind": "watch", "side": 1, "at": [-810, 1610], "yaw": -76},
+            {"kind": "clash", "at": [-705, 1730], "yaw": 90}
+          ]
+        },
+        {
+          "id": "shedding_ground",
+          "name": "The Shedding Ground",
+          "levels": [46, 50],
+          "camps": ["sunset_camp", "ring_of_fangs"],
+          "field": "skins",
+          "works": [
+            {"kind": "graves", "at": [-1125, 1110], "yaw": 150},
+            {"kind": "clash", "at": [-885, 1290], "yaw": 150},
+            {"kind": "picket", "side": 1, "at": [-1020, 1050], "yaw": -19},
+            {"kind": "wreck", "at": [-1245, 1095], "yaw": 285},
+            {"kind": "watch", "side": 1, "at": [-765, 1275], "yaw": -74},
+            {"kind": "clash", "at": [-1185, 990], "yaw": 150},
+            {"kind": "picket", "side": 1, "at": [-810, 1080], "yaw": -47},
+            {"kind": "graves", "at": [-1080, 930], "yaw": 150},
+            {"kind": "clash", "at": [-750, 975], "yaw": 150},
+            {"kind": "picket", "side": 0, "at": [-690, 1575], "yaw": -138},
+            {"kind": "wreck", "at": [-585, 1500], "yaw": 225},
+            {"kind": "watch", "side": 1, "at": [-615, 945], "yaw": -50}
+          ]
+        }
+      ]
     }
   ]
 }

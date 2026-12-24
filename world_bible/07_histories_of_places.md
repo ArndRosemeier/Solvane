@@ -806,6 +806,19 @@ Treasure-hunters come anyway. The Silver Shore was rich, and the sea gives some 
 
 > A Concord guidebook to the Silver Shore survives, the only copy, in Sylvaris. Its advice on bathing is still sound. Its advice on where to dine is now about two hundred feet under water.
 
+### The Coast War {#coast_war places=sun_terrace_camp,fang_hollow,sun_column_camp,coil_of_reeds,sunset_camp,ring_of_fangs}
+*The Vanguard of Solkara against the Shattered Fang · the cliffs of the Sundered Coast · since 617 AS*
+
+Both armies are drakeborn, and both say that this is the whole trouble. The Shattered Fang believes that the Mother Drake broke a tooth on the Moon in Year 0, that the coast sheared off where it fell, and that she has lain asleep under the shoals ever since. In 617 a band of them came over the sea in reed boats to wait for her. Solkara had a different use for the same cliffs. Its Ember-Blood houses hold that a dragon who sleeps is only late, and that whoever wakes her had better be standing in good order with a banner. They sent the Vanguard.
+
+The first camps faced each other across the old terraces, where the Concord grew its wine. The walls are still good, and they have changed hands so often that each side has carved its sign on the back of the other's. South-east of them, before the broken spire, lies the colonnade that once lined the road to the Way-Spire. Every column in it fell in the same direction on the same night, and soldiers of both sides have learned to look on top of them. The last field is the Shedding Ground, out on the empty cliffs north of it. The Scale-Kin go there once a year to leave their old skins on the fang-stones, and a naga matriarch is said to have done it eleven times.
+
+The Vanguard takes almost any spear that comes, though it complains, and only those whom Solkara has struck from its lists for good are sent away. The Fang asks for no papers. It does turn away Solkara's friends, and above all Solkara's own people, because it finds them conceited.
+
+The Scholars of Mirelle, who live on the same cliffs, have asked both armies to fight more quietly on weekdays. They got one answer in verse and one eel.
+
+> I am asked which side is right about the tooth. I have measured the bay. If it is the mark of a tooth, then I am glad that she broke it, and I should like her to go on sleeping.
+
 ### The Sheared Spire {#sheared_spire places=the_sheared_spire}
 *A Concord Way-Spire on the Sundered Coast · cut through on the night of Year 0 AS, lit again since 611*
 
