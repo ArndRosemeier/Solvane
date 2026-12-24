@@ -1,6 +1,11 @@
 //! Mutate only via Effects. A sleeping source owns no lamp or particle
 //! slot. Existing particles finish their lives when the source stops.
+use super::Moment;
 use engine::prelude::*;
+
+/// When a source runs, asked of the world's clock, so that everyone in a
+/// party sees the same whistle and the same geyser.
+pub(super) type When = fn(Moment) -> bool;
 
 #[derive(Default)]
 pub(super) struct Effects {
@@ -25,6 +30,8 @@ struct Light {
 struct Source {
     emitter: ParticleEmitter,
     reach: f32,
+    /// Runs only while this says so (the whistle on the hour); None: always.
+    when: Option<When>,
     room: Option<RoomId>,
     live: Option<EmitterId>,
 }
@@ -58,25 +65,39 @@ impl Effects {
         emitter: ParticleEmitter,
         reach: f32,
     ) -> EngineResult<()> {
+        self.timed(world, emitter, reach, None)
+    }
+
+    pub fn timed(
+        &mut self,
+        world: &mut World,
+        emitter: ParticleEmitter,
+        reach: f32,
+        when: Option<When>,
+    ) -> EngineResult<()> {
         let room = world.room_at(emitter.position());
         let mut source = Source {
             emitter,
             room,
             reach,
+            when,
             live: None,
         };
-        source.update(world)?;
+        // A timed source waits for the first tick, which knows the time.
+        if when.is_none() {
+            source.update(world, Moment::default())?;
+        }
         self.sources.push(source);
         Ok(())
     }
 
-    pub fn tick(&mut self, world: &mut World, daylight: f32) -> EngineResult<()> {
+    pub fn tick(&mut self, world: &mut World, daylight: f32, now: Moment) -> EngineResult<()> {
         let inside = world.room_at(world.camera().eye());
         for light in &mut self.lights {
             light.update(world, daylight, inside)?;
         }
         for source in &mut self.sources {
-            source.update(world)?;
+            source.update(world, now)?;
         }
         Ok(())
     }
@@ -128,13 +149,14 @@ impl Light {
 }
 
 impl Source {
-    fn update(&mut self, world: &mut World) -> EngineResult<()> {
+    fn update(&mut self, world: &mut World, now: Moment) -> EngineResult<()> {
         let reach = self.reach + if self.live.is_some() { 20. } else { 0. };
         let awake = world
             .camera()
             .eye()
             .distance_squared(self.emitter.position())
             <= reach * reach
+            && self.when.is_none_or(|w| w(now))
             && self.room.is_none_or(|r| world.room_visible(r));
         match (awake, self.live) {
             (true, None) => self.live = Some(world.particles_mut().start(self.emitter)?),
@@ -164,22 +186,22 @@ fn lamps_and_fire_follow_the_camera_and_visible_rooms() {
     fx.light(&mut world, Lamp::fire(Vec3::X * 6.)).unwrap();
     fx.add(&mut world, ParticleEmitter::flames(Vec3::ZERO, 0.35), 70.)
         .unwrap();
-    fx.tick(&mut world, 1.).unwrap();
+    fx.tick(&mut world, 1., Moment::default()).unwrap();
     assert_eq!(world.lamps().count(), 1);
     assert!(world.lamps().next().unwrap().1.shadows);
     assert_eq!(world.particles_mut().running(), 1);
     look(&mut world, 12.);
-    fx.tick(&mut world, 1.).unwrap();
+    fx.tick(&mut world, 1., Moment::default()).unwrap();
     assert!(!world.room_visible(room));
     assert_eq!(world.lamps().count(), 0);
     assert_eq!(world.particles_mut().running(), 0);
-    fx.tick(&mut world, 0.).unwrap();
+    fx.tick(&mut world, 0., Moment::default()).unwrap();
     assert_eq!(world.lamps().count(), 1);
     look(&mut world, 200.);
-    fx.tick(&mut world, 0.).unwrap();
+    fx.tick(&mut world, 0., Moment::default()).unwrap();
     assert_eq!(world.lamps().count(), 0);
     look(&mut world, 0.);
-    fx.tick(&mut world, 0.).unwrap();
+    fx.tick(&mut world, 0., Moment::default()).unwrap();
     assert_eq!(world.particles_mut().running(), 1);
     fx.remove(&mut world);
     assert_eq!(world.particles_mut().running(), 0);
@@ -194,15 +216,29 @@ fn covered_street_lamps_keep_their_colour_by_day_and_sleep_at_a_distance() {
     world.look_orbit(Vec3::ZERO, 0., 1., 0.);
     fx.fixture(&mut world, lamp, Exposure::Sheltered).unwrap();
     fx.light(&mut world, Lamp::fire(Vec3::X)).unwrap();
-    fx.tick(&mut world, 1.).unwrap();
+    fx.tick(&mut world, 1., Moment::default()).unwrap();
     assert_eq!(world.lamps().count(), 1);
     assert_eq!(world.lamps().next().unwrap().1, &lamp);
     world.look_orbit(Vec3::Z * 180., 0., 1., 0.);
-    fx.tick(&mut world, 1.).unwrap();
+    fx.tick(&mut world, 1., Moment::default()).unwrap();
     assert_eq!(world.lamps().count(), 0);
     world.look_orbit(Vec3::ZERO, 0., 1., 0.);
-    fx.tick(&mut world, 0.).unwrap();
+    fx.tick(&mut world, 0., Moment::default()).unwrap();
     assert_eq!(world.lamps().count(), 2);
     fx.remove(&mut world);
     assert_eq!(world.lamps().count(), 0);
+}
+
+#[test]
+fn a_timed_source_runs_only_in_its_time() {
+    let mut world = World::new();
+    let mut fx = Effects::default();
+    world.look_orbit(Vec3::ZERO, 0., 1., 0.);
+    let early: When = |now| now.hours.rem_euclid(1.) < 0.1;
+    fx.timed(&mut world, ParticleEmitter::flames(Vec3::ZERO, 0.35), 70., Some(early)).unwrap();
+    assert_eq!(world.particles_mut().running(), 0, "it waits to be told the time");
+    for (hours, running) in [(7.05, 1), (7.5, 0), (8., 1)] {
+        fx.tick(&mut world, 1., Moment { hours, seconds: 0. }).unwrap();
+        assert_eq!(world.particles_mut().running(), running, "at {hours}");
+    }
 }

@@ -3,6 +3,7 @@
 use super::super::stonework::{block, section, Palette, Workshop};
 use super::*;
 mod founders;
+pub(in crate::towns::landmarks) mod mine;
 mod mountain;
 mod pass;
 
@@ -24,6 +25,7 @@ pub(super) fn build(b: &mut Works<'_>) -> EngineResult<()> {
     nave(b, &mut shop)?;
     hearth(b, &mut shop)?;
     pass::build(b, &mut shop)?;
+    mine::build(b.art, b.at)?;
     shop.install(b.art, b.at)
 }
 
@@ -99,6 +101,9 @@ fn nave(b: &mut Works<'_>, w: &mut Workshop) -> EngineResult<()> {
     for s in SIDES {
         for i in 0..8 {
             let z = 120. + 15. * i as f32;
+            if mine::before(s, z) {
+                continue;
+            }
             let h = 16. + (i % 3) as f32 * 8.;
             b.masonry(v(s * 59., h * 0.5, z), v(7., h, 11.), d.stone)?;
             for k in 0..3 {

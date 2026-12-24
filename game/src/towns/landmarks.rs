@@ -1,7 +1,10 @@
 //! Landmarks belong to their town. Build on its worker, add a slice per
 //! frame, and keep every handle in the same eviction list as the houses.
 
-use super::{effects::Exposure, DoorSite, Here};
+use super::{
+    effects::{Exposure, When},
+    DoorSite, Here, Moment,
+};
 use engine::prelude::*;
 use engine::settlement::solids::SolidBox;
 use engine::settlement::town::TownPlan;
@@ -20,13 +23,32 @@ mod concord;
 mod solkara;
 pub(super) use solkara::step_bounds;
 pub(super) use concord::Concord;
+mod geyser;
 mod grom_vash;
 mod holds;
+mod machines;
 mod stonework;
 mod valenport;
 pub(crate) use valenport::shore;
 
-pub(crate) use brambleford::{clears, towpath};
+pub(crate) use brambleford::towpath;
+
+/// Whether a landmark keeps plants and loose stone off this spot.
+pub(crate) fn clears(x: f32, z: f32) -> bool {
+    brambleford::clears(x, z) || geyser::clears(Vec2::new(x, z))
+}
+
+/// One landmark by its name, its foot at `at`, for [`super::Sight`].
+pub(super) fn sight(name: &str, at: Place, art: &mut Art) -> EngineResult<()> {
+    match name {
+        "steam_clock" => cinderwick::clock::raise(art, at),
+        "merry_go_round" => brambleford::carousel::raise(art, at, 0.2),
+        "geyser" => geyser::raise(art, Vec2::new(at.position.x, at.position.z), |_, _| 0.),
+        "sundial" => solkara::dial::raise(art, Place { position: at.position + Vec3::Y * 0.16, ..at }, 0.16),
+        "ore_mine" => holds::forge::mine::build(art, at),
+        _ => Err(EngineError::InvalidValue(format!("no landmark {name:?}"))),
+    }
+}
 
 /// Keep the same mineral variation across new quays and ancient ruins.
 /// Each site can still apply its own weathering after this base finish.
@@ -139,8 +161,11 @@ pub(crate) struct Art {
     crowns: Vec<(Vec<(PreparedMesh, f32)>, Vec<Place>)>,
     homes: Vec<Home>,
     // Mutate only via Art::emitter and Art::spawn_some.
-    effects: Vec<ParticleEmitter>,
+    effects: Vec<(ParticleEmitter, Option<When>)>,
     fixtures: Vec<(Lamp, Exposure)>,
+    // Mutate only via Art::voice, Art::strike and Art::spawn_some.
+    voices: Vec<(&'static str, Vec3)>,
+    strikes: Vec<Strike>,
     // Install each GPU cascade after its pools. Active handles live in Here.
     falls: Vec<engine_waterfalls::PreparedFall>,
     // Still water and optional short trickles below the GPU drop minimum.
@@ -156,7 +181,8 @@ pub(crate) struct Art {
 }
 
 enum Pieces {
-    Moving(PreparedMesh),
+    /// With a solid, whoever stands on it rides along.
+    Moving(PreparedMesh, Option<SolidMesh>),
     Fixed(Vec<Part>),
 }
 
@@ -275,6 +301,7 @@ impl Art {
             }
             "grom_vash" => grom_vash::build(plan, land, &mut art)?,
             "brambleford" => brambleford::build(plan, land, &mut art)?,
+            "sulfur_basin" => geyser::build(land, &mut art)?,
             _ => return Ok(None),
         }
         Ok(Some(art))
@@ -415,7 +442,7 @@ impl Art {
             Pieces::Fixed(parts) => {
                 parts.iter().filter_map(|p| Some((p.at, &p.levels.first()?.0))).collect()
             }
-            Pieces::Moving(m) => vec![(*at, m)],
+            Pieces::Moving(m, _) => vec![(*at, m)],
         });
         let homes = self.homes.iter().flat_map(|h| {
             let [a, b] = &h.inside;
@@ -431,7 +458,7 @@ impl Art {
             .iter()
             .map(|(pieces, _, _)| match pieces {
                 Pieces::Fixed(parts) => parts.len(),
-                Pieces::Moving(_) => 1,
+                Pieces::Moving(..) => 1,
             })
             .sum()
     }
@@ -444,7 +471,7 @@ impl Art {
             .iter()
             .map(|(pieces, _, _)| match pieces {
                 Pieces::Fixed(parts) => parts.iter().map(near).sum(),
-                Pieces::Moving(m) => m.triangle_count(),
+                Pieces::Moving(m, _) => m.triangle_count(),
             })
             .sum()
     }
@@ -476,7 +503,23 @@ impl Art {
     }
 
     fn emitter(&mut self, emitter: ParticleEmitter) {
-        self.effects.push(emitter);
+        self.effects.push((emitter, None));
+    }
+
+    /// A lasting sound at `at`: a kind of `ambience.emitters` in data/sounds.json.
+    fn voice(&mut self, kind: &'static str, at: Vec3) {
+        self.voices.push((kind, at));
+    }
+
+    /// A sound each time the world's clock enters `when`: a name of
+    /// `ambience.landmarks` in data/sounds.json.
+    fn strike(&mut self, name: &'static str, at: Vec3, when: When) {
+        self.strikes.push(Strike { name, at, when, on: None });
+    }
+
+    /// A source that runs only while the world's clock says so.
+    fn emitter_when(&mut self, emitter: ParticleEmitter, when: When) {
+        self.effects.push((emitter, Some(when)));
     }
 
     fn spring(
@@ -498,7 +541,16 @@ impl Art {
         #[cfg(test)]
         crate::flicker::placed(place);
         self.meshes
-            .push((Pieces::Moving(mesh.prepare()), place, motion));
+            .push((Pieces::Moving(mesh.prepare(), None), place, motion));
+    }
+
+    /// A moving floor: `solid` is what one meets of `mesh`, in its frame.
+    fn ride(&mut self, mesh: Mesh, solid: Mesh, place: Place, motion: Motion) -> EngineResult<()> {
+        #[cfg(test)]
+        crate::flicker::placed(place);
+        let solid = SolidMesh::new(&solid.prepare(), &place)?;
+        self.meshes.push((Pieces::Moving(mesh.prepare(), Some(solid)), place, motion));
+        Ok(())
     }
 
     fn outpost(&mut self, draw: impl FnOnce(&mut Self) -> EngineResult<()>) -> EngineResult<()> {
@@ -567,6 +619,8 @@ impl Art {
         if let Some(rounds) = self.rounds.take() {
             here.rounds = Some(rounds);
         }
+        here.voices.append(&mut self.voices);
+        here.strikes.append(&mut self.strikes);
         if let Some(book) = self.galley.take() {
             here.galley = Some(book);
         }
@@ -618,8 +672,8 @@ impl Art {
             }
             return Ok(false);
         }
-        if let Some(emitter) = self.effects.pop() {
-            here.effects.add(world, emitter, 240.)?;
+        if let Some((emitter, when)) = self.effects.pop() {
+            here.effects.timed(world, emitter, 240., when)?;
             return Ok(false);
         }
         if let Some((falls, place, spray, pools)) = self.springs.pop() {
@@ -665,7 +719,7 @@ impl Art {
             if parts.is_empty() {
                 self.meshes.pop();
             }
-        } else if let Some((Pieces::Moving(mesh), place, motion)) = self.meshes.pop() {
+        } else if let Some((Pieces::Moving(mesh, solid), place, motion)) = self.meshes.pop() {
             // Until the first host snapshot, show the surveyed pose so a
             // restored sight never flicks back to the start of its travel.
             let (initial, phase) = match motion {
@@ -677,6 +731,9 @@ impl Art {
             };
             let id = world.place_prepared(mesh, initial)?;
             here.spawned.panes.push(id);
+            if let Some(solid) = solid {
+                world.add_body(id, Body::kinematic().shape(BodyShape::Solid(solid)))?;
+            }
             if let Motion::Quay(index, part) = motion {
                 here.rounds.as_mut().expect("quay without rounds").register(world, id, place, index, part)?;
             } else if let Motion::Galley(detail) = motion {
@@ -705,7 +762,32 @@ enum Motion {
     Dial(Instrument),
     Galley(galley::Detail),
     Quay(usize, quays::Part),
+    /// Where it is follows from the world's clock alone, so everyone in a
+    /// party sees the same, and it is right again after a reload. The number
+    /// tells pieces that share a course apart.
+    Timed(Course, f32),
 }
+
+/// A sound at the start of a stretch of the world's clock.
+pub(super) struct Strike {
+    name: &'static str,
+    at: Vec3,
+    when: When,
+    /// Whether it was in that stretch when last asked. A town drawn in the
+    /// middle of one does not strike.
+    on: Option<bool>,
+}
+
+impl Strike {
+    pub(super) fn heard(&mut self, now: Moment) -> Option<(&'static str, Vec3)> {
+        let on = (self.when)(now);
+        let begins = self.on.replace(on) == Some(false) && on;
+        begins.then_some((self.name, self.at))
+    }
+}
+
+/// The place of a moving piece at a moment, from the place it was built at.
+type Course = fn(Place, Moment, f32) -> Place;
 
 /// One clock for both moving parts, even when they arrive on different
 /// frames. Mutate only via TideDial::advance from the host's permanent clue.
@@ -761,7 +843,13 @@ pub(super) struct Wheel {
 }
 
 impl Wheel {
-    pub(super) fn advance(&mut self, world: &mut World, dt: f32, tide: f32) -> EngineResult<()> {
+    pub(super) fn advance(
+        &mut self,
+        world: &mut World,
+        dt: f32,
+        tide: f32,
+        now: Moment,
+    ) -> EngineResult<()> {
         let mut next = self.place;
         match self.motion {
             Motion::Dial(part) => {
@@ -777,6 +865,7 @@ impl Wheel {
                 return Ok(())
             }
             Motion::Still | Motion::Galley(_) | Motion::Quay(..) => return Ok(()),
+            Motion::Timed(course, k) => next = course(self.place, now, k),
             Motion::Float => {
                 self.phase = (self.phase + dt * 0.94).rem_euclid(std::f32::consts::TAU);
                 next.position.y += self.phase.sin() * 0.075;
@@ -806,6 +895,16 @@ impl Wheel {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_strike_sounds_once_as_its_time_begins() {
+        let at = |hours| Moment { hours, seconds: 0. };
+        let whistle = || Strike { name: "steam_whistle", at: Vec3::Y, when: Moment::striking, on: None };
+        let mut clock = whistle();
+        let heard = [9.99, 10., 10.01, 10.5, 11.].map(|h| clock.heard(at(h)).is_some());
+        assert_eq!(heard, [false, true, false, false, true]);
+        assert!(whistle().heard(at(10.01)).is_none(), "whoever arrives late hears the next one");
+    }
 
     #[test]
     fn tide_hand_aligns_before_the_glimmer_parts_and_never_replays_on_reload() {
@@ -952,6 +1051,11 @@ mod tests {
             include_str!("landmarks/solkara/relief.rs"),
             include_str!("landmarks/solkara/garden.rs"),
             include_str!("landmarks/solkara/lights.rs"),
+            include_str!("landmarks/solkara/dial.rs"),
+            include_str!("landmarks/machines.rs"),
+            include_str!("landmarks/geyser.rs"),
+            include_str!("landmarks/cinderwick/clock.rs"),
+            include_str!("landmarks/holds/forge/mine.rs"),
             include_str!("landmarks/concord.rs"),
             include_str!("landmarks/concord/refuge.rs"),
             include_str!("landmarks/concord/storm.rs"),
@@ -979,6 +1083,7 @@ mod tests {
             include_str!("landmarks/cinderwick/trail/works.rs"),
             include_str!("landmarks/brambleford.rs"),
             include_str!("landmarks/brambleford/bank.rs"),
+            include_str!("landmarks/brambleford/carousel.rs"),
             include_str!("landmarks/brambleford/garden.rs"),
             include_str!("landmarks/valenport.rs"),
             include_str!("landmarks/valenport/gate.rs"),

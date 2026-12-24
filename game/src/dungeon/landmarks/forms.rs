@@ -8,7 +8,7 @@ const CHAMFERED_FROM: f32 = 0.07;
 
 /// A bar from `a` to `b`, `size` thick, with its long edges and its ends
 /// chamfered.
-pub(super) fn beam(m: &mut Mesh, a: Vec3, b: Vec3, size: f32, color: Color) -> EngineResult<()> {
+pub(crate) fn beam(m: &mut Mesh, a: Vec3, b: Vec3, size: f32, color: Color) -> EngineResult<()> {
     if size < CHAMFERED_FROM {
         return crate::towns::landmarks::beam(m, a, b, size, color);
     }
@@ -69,7 +69,7 @@ fn point(m: &mut Mesh, p: Vec3, color: Color) -> EngineResult<PointId> {
 }
 
 /// `c` with its light cut down to `by`.
-pub(super) fn dimmed(c: Color, by: f32) -> Color {
+pub(crate) fn dimmed(c: Color, by: f32) -> Color {
     Color {
         r: c.r * by,
         g: c.g * by,
@@ -130,7 +130,7 @@ pub(crate) fn hoop(
 /// A shape turned about the upright through `foot`: `profile` holds
 /// (height, radius) from the bottom up, `flutes` grooves run up the parts
 /// whose third number is not zero (how deep, in metres).
-pub(super) fn turned<const N: usize>(
+pub(crate) fn turned<const N: usize>(
     m: &mut Mesh,
     foot: Vec3,
     profile: [(f32, f32, f32); N],
@@ -142,7 +142,7 @@ pub(super) fn turned<const N: usize>(
 
 /// [`turned`] about any axis: `axes` are the axis and a direction square to
 /// it, both one metre long, and `color` is asked for every side.
-pub(super) fn lathe(
+pub(crate) fn lathe(
     m: &mut Mesh,
     foot: Vec3,
     axes: [Vec3; 2],
@@ -192,7 +192,7 @@ fn cap(m: &mut Mesh, ring: &[PointId], top: bool) -> EngineResult<()> {
 
 /// Points along a half round or pointed arch from one spring to the other:
 /// `half` across, `rise` up, `point` 0 for round and 1 for lancet.
-pub(super) fn arc_line(n: usize, half: f32, rise: f32, point: f32) -> Vec<(f32, f32)> {
+pub(crate) fn arc_line(n: usize, half: f32, rise: f32, point: f32) -> Vec<(f32, f32)> {
     (0..=n)
         .map(|i| {
             let t = i as f32 / n as f32;
@@ -346,7 +346,7 @@ pub(super) fn toadstool(
 }
 
 /// A round boss or finial of `r` metres.
-pub(super) fn boss(m: &mut Mesh, p: Vec3, r: f32, color: Color) -> EngineResult<()> {
+pub(crate) fn boss(m: &mut Mesh, p: Vec3, r: f32, color: Color) -> EngineResult<()> {
     #[cfg(test)]
     crate::flicker::note(&[p], r);
     let (sides, rows) = if r > 0.25 { (16, 8) } else { (8, 4) };
@@ -381,7 +381,7 @@ pub(super) fn boss(m: &mut Mesh, p: Vec3, r: f32, color: Color) -> EngineResult<
 
 /// Stone or horn that tapers along `path` (centre, radius), broken in flat
 /// faces: no two rings are alike.
-pub(super) fn spike(
+pub(crate) fn spike(
     m: &mut Mesh,
     path: &[(Vec3, f32)],
     seed: u64,
@@ -448,7 +448,7 @@ fn cap_along(m: &mut Mesh, ring: &[PointId], end: bool) -> EngineResult<()> {
 
 /// A six-sided crystal that glows: every face has its own depth of colour,
 /// so it reads as cut and not as a lit paper bag.
-pub(super) fn shard(m: &mut Mesh, foot: Vec3, tip: Vec3, r: f32, color: Color) -> EngineResult<()> {
+pub(crate) fn shard(m: &mut Mesh, foot: Vec3, tip: Vec3, r: f32, color: Color) -> EngineResult<()> {
     #[cfg(test)]
     crate::flicker::note(&[foot, tip], r);
     let along = (tip - foot).normalize();

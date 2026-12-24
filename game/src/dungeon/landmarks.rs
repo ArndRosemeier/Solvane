@@ -26,7 +26,7 @@ pub(super) mod fang;
 mod finish;
 pub(crate) mod forms;
 mod foundry;
-pub(crate) use finish::carved as pale_stone;
+pub(crate) use finish::{carved as pale_stone, cloth as pale_cloth};
 mod reef;
 pub(crate) mod hewn;
 mod drowned;

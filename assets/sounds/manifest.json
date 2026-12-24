@@ -430,6 +430,78 @@
    "take": "ambience/fountain.t2",
    "mode": "loop"
   },
+  "ambience/geyser_1.ogg": {
+   "seconds": 7.677,
+   "peak_db": -15.4,
+   "rms_db": -29.4,
+   "prompt": "The sound of a geyser erupting, a deep rumble and then a great roaring rush of water and steam into the air, dying down to pattering drops, no voices, no music",
+   "take": "ambience/geyser.t1",
+   "mode": "one"
+  },
+  "ambience/geyser_2.ogg": {
+   "seconds": 8.096,
+   "peak_db": -14.9,
+   "rms_db": -29.8,
+   "prompt": "The sound of a geyser erupting, a deep rumble and then a great roaring rush of water and steam into the air, dying down to pattering drops, no voices, no music",
+   "take": "ambience/geyser.t2",
+   "mode": "one"
+  },
+  "ambience/merry_go_round_1.ogg": {
+   "seconds": 18.0,
+   "peak_db": -2.6,
+   "rms_db": -27.0,
+   "prompt": "The sound of an old wooden merry-go-round turning steadily, wooden cogs creaking in a slow rhythm and tiny brass bells jingling, continuous for twenty seconds, a steady continuous ambience, no voices, no music",
+   "take": "ambience/merry_go_round.t1",
+   "mode": "loop"
+  },
+  "ambience/ore_mine_1.ogg": {
+   "seconds": 25.5,
+   "peak_db": -3.4,
+   "rms_db": -25.0,
+   "prompt": "The sound of a row of heavy wooden ore stamps pounding rock one after another in a steady slow rhythm inside a great stone hall, timber creaking, a steady continuous ambience, no voices, no music",
+   "take": "ambience/ore_mine.t1",
+   "mode": "loop"
+  },
+  "ambience/pick_1.ogg": {
+   "seconds": 0.832,
+   "peak_db": -4.7,
+   "rms_db": -26.2,
+   "prompt": "The sound of a miner's iron pick striking hard rock in a tunnel, separate blows, one blow every two seconds, small stones falling, no voices, no music",
+   "take": "ambience/pick.t1",
+   "mode": "split"
+  },
+  "ambience/pick_2.ogg": {
+   "seconds": 0.667,
+   "peak_db": -4.6,
+   "rms_db": -25.3,
+   "prompt": "The sound of a miner's iron pick striking hard rock in a tunnel, separate blows, one blow every two seconds, small stones falling, no voices, no music",
+   "take": "ambience/pick.t2",
+   "mode": "split"
+  },
+  "ambience/pick_3.ogg": {
+   "seconds": 0.927,
+   "peak_db": -3.8,
+   "rms_db": -26.8,
+   "prompt": "The sound of a miner's iron pick striking hard rock in a tunnel, separate blows, one blow every two seconds, small stones falling, no voices, no music",
+   "take": "ambience/pick.t3",
+   "mode": "split"
+  },
+  "ambience/pick_4.ogg": {
+   "seconds": 0.862,
+   "peak_db": -7.9,
+   "rms_db": -26.4,
+   "prompt": "The sound of a miner's iron pick striking hard rock in a tunnel, separate blows, one blow every two seconds, small stones falling, no voices, no music",
+   "take": "ambience/pick.t1",
+   "mode": "split"
+  },
+  "ambience/pick_5.ogg": {
+   "seconds": 0.633,
+   "peak_db": -5.8,
+   "rms_db": -25.2,
+   "prompt": "The sound of a miner's iron pick striking hard rock in a tunnel, separate blows, one blow every two seconds, small stones falling, no voices, no music",
+   "take": "ambience/pick.t2",
+   "mode": "split"
+  },
   "ambience/saw_1.ogg": {
    "seconds": 2.4,
    "peak_db": -11.4,
@@ -493,6 +565,30 @@
    "prompt": "The sound of a blacksmith hammering hot iron on an anvil, separate ringing blows, one blow every second, no voices, no music",
    "take": "ambience/smith_hammer.t3",
    "mode": "split"
+  },
+  "ambience/steam_clock_1.ogg": {
+   "seconds": 22.1,
+   "peak_db": -1.0,
+   "rms_db": -27.2,
+   "prompt": "The sound of a tall old clock's heavy brass clockwork ticking slowly and evenly, with a soft low hiss of steam, a steady continuous ambience, no voices, no music",
+   "take": "ambience/steam_clock.t1",
+   "mode": "loop"
+  },
+  "ambience/steam_whistle_1.ogg": {
+   "seconds": 5.432,
+   "peak_db": -11.1,
+   "rms_db": -25.8,
+   "prompt": "The sound of a row of brass steam whistles blown together in one mellow chord over a harbour town, held for three seconds, then the steam hissing out, no voices, no melody, no music",
+   "take": "ambience/steam_whistle.t1",
+   "mode": "one"
+  },
+  "ambience/steam_whistle_2.ogg": {
+   "seconds": 5.412,
+   "peak_db": -9.7,
+   "rms_db": -26.1,
+   "prompt": "The sound of a row of brass steam whistles blown together in one mellow chord over a harbour town, held for three seconds, then the steam hissing out, no voices, no melody, no music",
+   "take": "ambience/steam_whistle.t2",
+   "mode": "one"
   },
   "ambience/torch_1.ogg": {
    "seconds": 10.1,

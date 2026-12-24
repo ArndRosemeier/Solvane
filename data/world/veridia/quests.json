@@ -2237,7 +2237,7 @@
           "say": "On the top floor, look for the way each people builds into the land. [Ironspine], [Khaz-Dûrn], [Gnollcrag], [Vael-Root], [Sylvaris], [Nyx-Vael]. Or turn to [The Low Roads], [Fire and Ice]."
         },
         "cinderwick": {
-          "say": "Here on the Brass Quays the foundries have their own berths. See that crane? My mother kept its books. One winter the same boiler went up the hook five times. Five owners, five receipts. Never left the quay. Under the city lie the [Under-Vaults], and over the channel the [Concord Span]. Under the market run the [Underways]. [The Low Roads], [Far Shores]",
+          "say": "Here on the Brass Quays the foundries have their own berths. See that crane? My mother kept its books. One winter the same boiler went up the hook five times. Five owners, five receipts. Never left the quay. On the market the steam clock whistles the hours, and the Cartels still argue over the coal. Under the city lie the [Under-Vaults], and over the channel the [Concord Span]. Under the market run the [Underways]. [The Low Roads], [Far Shores]",
           "history": "cinderwick"
         },
         "valenport": {
@@ -2245,7 +2245,7 @@
           "history": "valenport"
         },
         "brambleford": {
-          "say": "Follow the river to the mills, then look uphill for the burrows. I'd counted six homes. The miller counted eleven. Look for the terracotta chimneys. Two families can share a door, but seldom a kitchen. Ask me about [Cider-Press Commons] or [Briar-Hollow] too. Older things lie west along the same road, the [Mill-Race] and [Barrow-Hill]. In the hills to the west the Wardens watch the [Hollow Sun]. [The Low Roads], [Heartland]",
+          "say": "Follow the river to the mills, then look uphill for the burrows. I'd counted six homes. The miller counted eleven. Look for the terracotta chimneys. Two families can share a door, but seldom a kitchen. On the green there is a merry-go-round. Take the snail. Ask me about [Cider-Press Commons] or [Briar-Hollow] too. Older things lie west along the same road, the [Mill-Race] and [Barrow-Hill]. In the hills to the west the Wardens watch the [Hollow Sun]. [The Low Roads], [Heartland]",
           "history": "brambleford"
         },
         "oakhaven": {
@@ -2289,7 +2289,7 @@
           "history": "ironspine"
         },
         "khaz-dûrn": {
-          "say": "In the Ironspine, the two stone kings mark the gate. Inside, mirrors carry the glow of the forges. Look at the sword hilts. Each is as broad as a cart. A mason told me the hardest part was making both kings look down at the same traveller. [Beyond the Pass], [Far Shores]",
+          "say": "In the Ironspine, the two stone kings mark the gate. Inside, mirrors carry the glow of the forges, and there is a mine in the great hall. Somebody took a pick to the wall and found gold in it. Look at the sword hilts. Each is as broad as a cart. A mason told me the hardest part was making both kings look down at the same traveller. [Beyond the Pass], [Far Shores]",
           "history": "khaz_durn"
         },
         "gnollcrag": {

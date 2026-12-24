@@ -1082,7 +1082,7 @@ fn town_arrived(
         .planned_of(id)
         .ok_or_else(|| bad(format!("the town {id} was drawn without a plan")))?;
     folk.town_drawn(id, planned.clone(), towns.map().world_map()).map_err(bad)?;
-    sounds.town_drawn(&planned, towns.fires_inside(id));
+    sounds.town_drawn(&planned, towns.fires_inside(id), towns.voices_of(id));
     Ok(())
 }
 

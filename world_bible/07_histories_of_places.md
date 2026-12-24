@@ -258,6 +258,8 @@ In the Centuries of Ash the vale did something no other people managed. It disap
 
 The Great Mill on the river bend was built in 371 AS and serves as council chamber, tavern and granary at once, which tells you how halflings govern. Today the Shire-Wardens keep the bounds against gnolls and boars, and the vale welcomes almost anyone who wipes their feet. In the hills to the west the Wardens keep one more watch, over the Hollow Sun, an old clock under the ground that the vale would rather not talk about.
 
+The merry-go-round on the green is older than anyone who rides it. The carver Dilly Tumblewick made it in 402 AS for the Moot, to keep the children quiet until the vote was over. It carries a goose, a pig, a snail, a hare, a trout and one pony, because the Moot had asked for ponies and Dilly had asked who would check. By the second session the Moot was voting on it, sitting down, and the children were waiting their turn. Nobody has yet found what drives it. The miller says it is the river. The river is some way off.
+
 > I counted six homes on the hill above the mill in the painting. The miller counted eleven. We were both right: five of the doors open into the same burrow. Halflings consider this obvious.
 
 ### The Hollow Sun {#hollow_sun}
@@ -836,6 +838,8 @@ In the Centuries of Ash Cinderwick did well, and I will not pretend otherwise. T
 
 The Cinderwick of today is run by the Trade Cartels, which compete with each other in everything from salvage to steam, and govern by auction. On the Outer Isle the Brass Quays were built out over the water in the 450s AS, so that a crane could swing a ship's cargo straight from the hold into a foundry. The Grand Athenaeum, where I keep my desk, stands at the Circle of Nations between the gates of the dwarves and the giantkin, which tells you exactly how Cinderwick sees itself: at the centre of things, with a good view of everyone's door.
 
+The market tells its own time since 588 AS. Before that every Cartel kept its own hour, and a shift could end three times or not at all depending on whom you asked. The steam clock on the square settled it: one boiler, one hour, four faces so that no Cartel has to look at it from behind, and whistles on the roof for those who claim they did not see. The Cartels share the coal. They have not yet agreed whose turn it is.
+
 Those doors are open now. The nine embassies on the Circle each keep a gate that takes anyone to their capital and back for nothing, which makes Cinderwick the one city in the world where a traveller can reach every other for free. The Cartels are still working out how to charge for it. Meanwhile the town goes on as it always has. The beach hands on Salvage Beach fight the Cartel over the old galley the Good Aunt, the night shift's great wheel at Last Shift Works still turns with nobody to clock it out, and under the market the city's drains go down further than anyone has measured. We call them the Underways, and they are where most young adventurers of Cinderwick learn their trade.
 
 > See that crane in the painting? My mother kept its books. One winter the same boiler went up the hook five times. Five owners, five receipts. It never left the quay.
@@ -1077,6 +1081,8 @@ The dwarves were tempered by Vaelor from living ore and hearth-fire beneath the 
 Khaz-Dûrn swore the Silver Concord in 3,200 BS, and its runemasons cut the iron of every Way-Spire. The Concord made it rich: star-metal went out of its forges to every realm, and the bronze mirrors that carry the glow of the magma flues across whole tiers of workshops were a Concord gift, ground by elven opticians. Khaz-Dûrn's hammers paid for them in a single year.
 
 When the Sundering came, Khaz-Dûrn did what dwarves do. It shut the door. The Great Bronze Gates closed in Year 0 and did not open for a hundred and twenty years. The city lived on its forges, its mushroom farms and its cisterns, and the outside world assumed it was dead. When the gates opened again in about 121 AS, the dwarves came out, looked around, and asked what they had missed. The answer took several decades to explain.
+
+The closed gates are also why there is a mine in the great hall. In the sixtieth year of the shutting the outer shafts lay beyond the doors and the forges were going hungry, so the smiths took their picks to the side wall of their own hall, behind the anvil, where the masons had always said there was only good plain rock. There was iron as thick as a man is tall, and gold beside it. They call it the Indoor Seam. The gates have been open for five hundred years, and nobody has suggested putting the wall back.
 
 Khaz-Dûrn today is the bastion of the east: staunch ally of Valenport and Sylvaris, bitter enemy of orcs, goblins and umbrals, and the uneasy partner of the Under-Roots Accord, which it signed in 489 AS with an expression the Accord's scribe described as "like a man swallowing a bolt".
 

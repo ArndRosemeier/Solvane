@@ -2374,7 +2374,11 @@ impl PlayLoop {
             host.mechanism_open(solvane_game::towns::TIDE_DIAL),
             daylight,
             host.player(who),
+            solvane_game::towns::Moment::of(&rules.world, clock_s),
         )?;
+        for (name, at) in towns.take_struck() {
+            sounds.landmark(world, name, at)?;
+        }
         parts.mark(world, "town residents");
         if let Some(call) = towns.tick_quays(world, day * 24. + hour, self.weather_sys.file(), host.player(who))? {
             self.combat_hud.say(call, view::Tone::Quiet.style());
