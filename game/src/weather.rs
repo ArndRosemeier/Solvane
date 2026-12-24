@@ -1585,7 +1585,8 @@ impl WeatherSystem {
         let under_rock = continent.rock_above(eye.x, eye.y, eye.z)
             || continent.dungeon_near(eye.to_array()).is_some_and(|w| {
                 w.open(eye.to_array()) > 0.0 && continent.height(eye.x, eye.z) - eye.y > 4.0
-            });
+            })
+            || continent.cellars().is_some_and(|c| c.holds(eye.to_array()));
         let mut state = evaluate_at(
             &self.file,
             world_time_hours,

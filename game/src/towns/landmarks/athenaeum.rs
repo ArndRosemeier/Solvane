@@ -1,12 +1,14 @@
 //! The Grand Athenaeum. One local coordinate system for the survey, the
 //! building, its walkable surfaces, the collection and the keeper's desk.
 //! +Z looks back down the gap between the consulates towards the globe.
-use super::{beam, span, Art, Exposure, Here, Motion};
+use super::{beam, span, Art, Exposure, Here, Moment, Motion};
 use crate::land::{add_box, quad};
 use engine::prelude::*;
 use solvane_areas::embassies::{archive, ARCHIVE_BEARING, ARCHIVE_DISTANCE};
+use solvane_areas::cellars::{self as plan, Gallery, FLIGHT, SLICES as N, STOREY_M as H, WALL_M as R};
 use std::f32::consts::{PI, TAU};
 
+mod cellars;
 mod collection;
 mod desk;
 mod facade;
@@ -15,8 +17,6 @@ mod stairs;
 pub(super) use desk::Desk;
 pub(in crate::towns) use desk::Reader;
 
-const R: f32 = 16.8;
-const H: f32 = 6.2;
 const RISE: f32 = 7.6;
 
 // The short shelter probe cannot see the glass from the lower galleries.
@@ -27,13 +27,27 @@ pub fn under_dome(land: &solvane_areas::continent::Continent, eye: Vec3) -> bool
     })
 }
 
-fn inside(local: Vec3) -> bool {
-    let rise = (local.y - 3. * H).max(0.) / RISE;
-    local.y > 0. && (local.x * local.x + local.z * local.z) / (R * R) + rise * rise <= 1.
+/// What comes from everywhere in the cellars, between their lamps: a breath
+/// of the daylight down the well, and the blue of the stone.
+pub fn cellar_light() -> UnderLandLight {
+    UnderLandLight {
+        fill: rgb(150, 188, 205),
+        strength: 0.12,
+        mist: rgb(70, 104, 118),
+        mist_strength: 0.012,
+        mist_per_m: 0.006,
+    }
 }
 
-const RIM: f32 = 9.;
-const N: usize = 96;
+fn inside(local: Vec3) -> bool {
+    let rise = (local.y - 3. * H).max(0.) / RISE;
+    // The cellars lie under the same circle.
+    local.y > -(plan::FLOORS as f32) * H - 1. && (local.x * local.x + local.z * local.z) / (R * R) + rise * rise <= 1.
+}
+
+const RIM: f32 = plan::RIM_M;
+const INNER: f32 = plan::STAIR_M[0];
+const EDGE: f32 = plan::STAIR_M[1];
 const STEP: f32 = TAU / N as f32;
 const UP: Vec3 = Vec3::Y;
 fn v(x: f32, y: f32, z: f32) -> Vec3 {
@@ -66,6 +80,8 @@ fn hoop(m: &mut Mesh, r: f32, y: f32, d: f32, c: Color) -> EngineResult<()> {
     Ok(())
 }
 
+const METAL: SurfaceMaterial = SurfaceMaterial { metallic: 0.54, roughness: 0.32, ..SurfaceMaterial::METAL };
+
 #[derive(Default)]
 struct Fabric {
     stone: Mesh,
@@ -82,7 +98,7 @@ struct Hall<'a> {
 }
 
 fn hall_frame(site: [f32; 3]) -> Place {
-    frame(Vec3::from_array(site) + UP * 0.14, ARCHIVE_BEARING.to_radians())
+    frame(Vec3::from_array(site) + UP * plan::SILL_M, ARCHIVE_BEARING.to_radians())
 }
 
 /// The town worker adds ground height when the resident arrives.
@@ -105,6 +121,8 @@ pub(super) fn build(art: &mut Art, centre: [f32; 3]) -> EngineResult<()> {
     hall.approach()?;
     hall.galleries(&collection)?;
     hall.stairs()?;
+    let below = Gallery::load(&crate::game_root().join("../data"), "veridia");
+    hall.cellars(&below.map_err(EngineError::InvalidValue)?)?;
     hall.dome()?;
     hall.facade()?;
     hall.name()?;
@@ -129,26 +147,39 @@ impl Hall<'_> {
         ));
     }
     fn finish(mut self) -> EngineResult<()> {
-        self.f.metal.set_surface_material(SurfaceMaterial {
-            metallic: 0.54,
-            roughness: 0.32,
-            ..SurfaceMaterial::METAL
-        });
-        self.f.light.set_surface_material(SurfaceMaterial {
+        let fabric = std::mem::take(&mut self.f);
+        self.publish(fabric, None)
+    }
+    /// The masonry of the hall, or what is drawn only within `reach`.
+    fn publish(&mut self, mut f: Fabric, reach: Option<f32>) -> EngineResult<()> {
+        f.metal.set_surface_material(METAL);
+        f.light.set_surface_material(SurfaceMaterial {
             emission: 3.5,
             ..SurfaceMaterial::DEFAULT
         });
-        self.f.enamel.set_surface_material(SurfaceMaterial {
+        f.enamel.set_surface_material(SurfaceMaterial {
             roughness: 0.23,
             ..SurfaceMaterial::DEFAULT
         });
-        super::limestone(&mut self.f.stone)?;
-        self.art.add(self.f.stone, self.at);
-        self.art.add(self.f.enamel, self.at);
-        self.art.add(self.f.metal, self.at);
-        self.art.levels(vec![(self.f.trim, 72.)], self.at);
-        self.art.levels(vec![(self.f.light, 180.)], self.at);
-        self.art.glass(self.f.glass, self.at);
+        super::limestone(&mut f.stone)?;
+        if let Some(reach) = reach {
+            // Down there nobody has polished anything for a while.
+            for m in [&mut f.metal, &mut f.trim] {
+                super::machines::dyed_metal(m)?;
+            }
+            for m in [f.stone, f.enamel, f.metal, f.trim, f.light] {
+                if m.face_count() > 0 {
+                    self.art.levels(vec![(m, reach)], self.at);
+                }
+            }
+            return Ok(());
+        }
+        self.art.add(f.stone, self.at);
+        self.art.add(f.enamel, self.at);
+        self.art.add(f.metal, self.at);
+        self.art.levels(vec![(f.trim, 72.)], self.at);
+        self.art.levels(vec![(f.light, 180.)], self.at);
+        self.art.glass(f.glass, self.at);
         Ok(())
     }
     fn approach(&mut self) -> EngineResult<()> {

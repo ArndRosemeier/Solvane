@@ -578,6 +578,10 @@ impl Host {
                 }
             }
             self.change_standing(who, &reward.standing);
+            let kept = self.quest_book.as_ref().and_then(|b| b.quest(&quest)?.keepsake);
+            if let Some(keepsake) = kept {
+                self.give_keepsake(who, keepsake);
+            }
             // The note tells what the hand-in really pays in this world.
             let told = solvane_rules::quests::Reward { xp: reward.xp * self.xp_rate(), ..reward.clone() };
             self.emit(Event::Quest { who, news: News::Completed { quest: quest.clone(), reward: told } });

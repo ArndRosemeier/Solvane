@@ -1259,6 +1259,10 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
         Event::DoorOpened(d) if d.by == Some(who) => {
             // Only the home stone opens a doorway with no node behind it.
             let line = match d.to.as_deref() {
+                Some(_) if host.picture_of(d).is_some() => {
+                    let picture = host.picture_of(d).expect("asked just now");
+                    format!("The picture opens: a doorway to {}", picture.name)
+                }
                 Some(n) => format!("A doorway opens to {}", node_name(host, n)),
                 None => "Your home stone opens a doorway to your bind point".to_string(),
             };
@@ -1269,6 +1273,15 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
                 "A home stone now rests in your inventory: use it to open a doorway home".into(),
                 Tone::Reward,
             ));
+        }
+        Event::KeepsakeGiven { who: w, keepsake } if *w == who => {
+            return Some((
+                format!("{}: it has a slot of its own in your inventory", keepsake.name()),
+                Tone::Reward,
+            ));
+        }
+        Event::DungeonometerRefused { who: w, why } if *w == who => {
+            return Some((why.clone(), Tone::Quiet));
         }
         Event::HomeStoneRefused { who: w, why } if *w == who => {
             return Some((why.clone(), Tone::Quiet));

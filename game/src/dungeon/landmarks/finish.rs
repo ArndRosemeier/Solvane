@@ -64,7 +64,7 @@ pub(super) fn silver() -> EngineResult<Arc<TextureLayer>> {
 }
 
 /// Shelves and desks that stood in salt water.
-pub(super) fn oak() -> EngineResult<Arc<TextureLayer>> {
+pub(crate) fn oak() -> EngineResult<Arc<TextureLayer>> {
     static KEPT: Kept = Kept::new();
     kept(&KEPT, "library_oak", 1.6)
 }

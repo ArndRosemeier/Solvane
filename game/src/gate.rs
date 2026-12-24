@@ -989,6 +989,30 @@ mod tests {
         Land::new(continent, towns, &encounters)
     }
 
+    /// The dungeonometer's doorways: every picture under the Athenaeum leads
+    /// to firm ground at its dungeon, which is open to the sky or dry floor.
+    #[test]
+    #[ignore = "slow: builds the continent"]
+    fn every_picture_opens_on_firm_ground_at_its_dungeon() {
+        let land = land();
+        let hall = land.continent.cellars().expect("Veridia has the Athenaeum");
+        let gallery = solvane_areas::cellars::Gallery::load(solvane_base::repo::data(), "veridia").unwrap();
+        let gates = crate::host::picture_gates(hall, &gallery, &land).unwrap();
+        assert_eq!(gates.len(), gallery.pictures.len());
+        for g in &gates {
+            let [x, y, z] = g.far.at;
+            let ground = land.continent.height(x, z);
+            println!("{:24} {:.1?} yaw {:.0} ground {ground:.1}", g.dungeon, g.far.at, g.far.yaw_deg);
+            assert!(y - ground < 1.5, "{} opens {:.1} m in the air", g.dungeon, y - ground);
+            assert!(hall.holds(g.near.at), "{} does not hang in the cellars", g.dungeon);
+            // A wreck out in the sea is met inside its hull.
+            let within = land.continent.dungeons.iter().any(|w| w.open([x, y + 1., z]) > 0.);
+            if !within {
+                land.dry([x, z]).unwrap_or_else(|e| panic!("{}: {e}", g.dungeon));
+            }
+        }
+    }
+
     /// Found lines are short enough for the Gate's buttons.
     #[test]
     fn found_names_are_short() {

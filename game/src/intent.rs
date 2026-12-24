@@ -127,6 +127,9 @@ pub enum Intent {
     /// Use the home stone: a doorway to the player's bind point
     /// (`world.json` bind.home_stone). The host picks both ends.
     HomeStone,
+    /// Use the dungeonometer: a doorway to the dungeon whose picture the
+    /// player stands before. The host finds the picture.
+    Dungeonometer,
     /// Buy one public opening. Price only guards against a changed quote.
     OpenPassage { person: String, to: String, price: u64 },
     /// Empty choices request a preview. The host reruns the same conversation

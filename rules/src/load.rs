@@ -883,6 +883,10 @@ impl Rules {
 
     fn validate_world(&self) -> Result<(), LoadError> {
         self.ai.validate()?;
+        let meter = &self.world.dungeonometer;
+        if !(meter.open_s > 0.0 && meter.open_s.is_finite() && meter.reach_m > 0.0 && meter.reach_m.is_finite()) {
+            return err("world.json dungeonometer needs open_s > 0 and reach_m > 0");
+        }
         let stone = &self.world.bind.home_stone;
         if !(stone.open_s > 0.0 && stone.rest_s >= stone.open_s && stone.here_m >= 0.0)
             || ![stone.open_s, stone.rest_s, stone.here_m]

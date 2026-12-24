@@ -57,7 +57,7 @@ use solvane_game::front::{self, Front, FrontOut, Open, Step};
 use solvane_game::fx::{Blows, Bodies, Body, SpellFx, Stage};
 use solvane_game::gate::{Gate, GatePick};
 use solvane_game::held::Held;
-use solvane_game::host::{Books, Event, Host, Motion, TICK_HZ};
+use solvane_game::host::{Books, Event, Host, Motion, PictureGate, TICK_HZ};
 use solvane_game::intent::{Cheat, Intent, PlayerId};
 use solvane_game::inventory_ui::InventoryUi;
 use solvane_game::items_check::ItemsCheck;
@@ -1993,6 +1993,8 @@ struct WorldSites {
     coast: solvane_game::shallows::Expedition,
     stations: Arc<Vec<solvane_game::embassies::Station>>,
     opening: [f32; 2],
+    /// Where each picture under the Grand Athenaeum leads, and its compass.
+    pictures: Option<(Arc<Vec<PictureGate>>, [f32; 3])>,
 }
 
 impl WorldSites {
@@ -2015,12 +2017,31 @@ impl WorldSites {
             host.install_waterproof_book(at)?;
         }
         self.coast.install(host)?;
+        if let Some((gates, compass)) = &self.pictures {
+            host.install_pictures(gates, *compass)?;
+        }
         // Guests get the host's permanent doors with their snapshot.
         if !host.is_mirror() {
             host.install_embassies(&self.stations, self.opening)?;
         }
         Ok(())
     }
+}
+
+/// The ways out of the pictures under the Grand Athenaeum, where there is one.
+fn athenaeum_pictures(
+    continent: &Arc<Continent>,
+    towns: &Arc<solvane_game::towns::MapTowns>,
+) -> Result<Option<(Arc<Vec<PictureGate>>, [f32; 3])>, String> {
+    let Some(hall) = continent.cellars() else { return Ok(None) };
+    let gallery = solvane_areas::cellars::Gallery::load(&root().join("../data"), &continent.map.id)?;
+    let land = solvane_game::gate::Land {
+        continent: continent.clone(),
+        towns: towns.clone(),
+        camps: Default::default(),
+    };
+    let gates = solvane_game::host::picture_gates(hall, &gallery, &land)?;
+    Ok(Some((Arc::new(gates), hall.compass())))
 }
 
 fn stand_in_host(
@@ -2693,6 +2714,7 @@ fn world_host(map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Co
         gong: map_towns.war_gong(),
         book: solvane_game::shallows::book(continent),
         coast: solvane_game::shallows::Expedition::survey(continent).map_err(bad)?,
+        pictures: athenaeum_pictures(continent, map_towns).map_err(bad)?,
     };
     world_sites.install(&mut host).map_err(bad)?;
     // Way-Spires and Star-Circles: the travel nodes the portal spells go to.

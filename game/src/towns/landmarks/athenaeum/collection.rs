@@ -27,7 +27,7 @@ pub(super) const WORK_REACH: f32 = 75.;
 /// The hall's daylight and each work's lamp light the oils and plaques. The
 /// glow is only a trace, so they never shine brighter than the wall
 /// beside them (emission counts three times the surface's own colour).
-fn finish(mesh: &mut Mesh, emission: f32) {
+pub(super) fn finish(mesh: &mut Mesh, emission: f32) {
     mesh.set_surface_material(SurfaceMaterial {
         roughness: 0.87,
         emission,
@@ -35,7 +35,7 @@ fn finish(mesh: &mut Mesh, emission: f32) {
     });
 }
 
-fn painting(id: &str) -> EngineResult<Mesh> {
+pub(super) fn painting(id: &str, glow: f32) -> EngineResult<Mesh> {
     let path = crate::game_root()
         .join("assets/props/athenaeum")
         .join(format!("{id}.jpg"));
@@ -46,7 +46,7 @@ fn painting(id: &str) -> EngineResult<Mesh> {
         .curved(R - 0.18)
         .panel(Color::WHITE)?;
     m.set_albedo_rgba(pixels.width(), pixels.height(), pixels.into_raw())?;
-    finish(&mut m, 0.1);
+    finish(&mut m, glow);
     Ok(m)
 }
 
@@ -55,7 +55,7 @@ impl Hall<'_> {
         let angle = a + 1.39 / R;
         let pos = self.place(frame(p(angle, R - 0.18, y + 2.88), angle + PI));
         self.art
-            .levels(vec![(painting(&work.id)?, WORK_REACH)], pos);
+            .levels(vec![(painting(&work.id, 0.1)?, WORK_REACH)], pos);
         self.frame_art(angle, y + 2.88, 6.76, 4.44)?;
         let b = a - 3.72 / R;
         let at = |h: f32| frame(p(b, R - 0.18, y + h), b + PI);
@@ -86,7 +86,7 @@ impl Hall<'_> {
         Ok(())
     }
 
-    fn frame_art(&mut self, a: f32, h: f32, w: f32, height: f32) -> EngineResult<()> {
+    pub(super) fn frame_art(&mut self, a: f32, h: f32, w: f32, height: f32) -> EngineResult<()> {
         for (off, r, t, c) in [
             (0.08, R - 0.18, 0.20, rgb(133, 72, 35)),
             (0.018, R - 0.31, 0.06, brass()),

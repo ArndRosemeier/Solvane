@@ -126,6 +126,8 @@ pub struct InventoryView {
     pub calling: (String, String, u32, solvane_rules::data::Challenge),
     /// The home stone in its reserved slot (`None`: none carried).
     pub home_stone: Option<HomeStoneView>,
+    /// None until its quest is paid.
+    pub dungeonometer: Option<DungeonometerView>,
 }
 
 /// Things in the bags the field guide has something to say about.
@@ -172,6 +174,18 @@ pub struct HomeStoneView {
     pub rest_total_s: f32,
     pub open_s: f32,
 }
+
+/// The dungeonometer's slot: what it points at.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DungeonometerView {
+    /// The dungeon in the picture one stands before.
+    pub before: Option<String>,
+    /// How long its doorway stays open (`world.json` dungeonometer).
+    pub open_s: f32,
+}
+
+/// The same of the dungeonometer.
+pub const DUNGEONOMETER_ICON: &str = "icons/items/dungeonometer.webp";
 
 /// The game icon of the home stone, relative to the skin folder.
 pub const HOME_STONE_ICON: &str = "icons/items/home_stone.webp";
@@ -840,6 +854,10 @@ pub fn inventory(host: &Host, who: PlayerId) -> Option<InventoryView> {
             p.kit.level,
             host.fight().difficulty(),
         ),
+        dungeonometer: inv.has_dungeonometer().then(|| DungeonometerView {
+            before: host.picture_before(who).map(|p| p.name.clone()),
+            open_s: rules.world.dungeonometer.open_s,
+        }),
         home_stone: inv.has_home_stone().then(|| {
             let stone = &rules.world.bind.home_stone;
             HomeStoneView {

@@ -381,6 +381,24 @@ fn full() -> f32 {
     1.0
 }
 
+/// What a quest can leave its hero with that is no item of the bags: it is
+/// never moved, sold or lost, like the home stone.
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Keepsake {
+    /// Tivik's: opens the way into the dungeon whose picture one stands
+    /// before (`world.json` dungeonometer).
+    Dungeonometer,
+}
+
+impl Keepsake {
+    pub fn name(self) -> &'static str {
+        match self {
+            Keepsake::Dungeonometer => "Dungeonometer",
+        }
+    }
+}
+
 /// A quest.
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -398,6 +416,9 @@ pub struct QuestDef {
     /// The host additionally offers a piece of equipment for this character.
     #[serde(default)]
     pub equipment: bool,
+    /// Something the character keeps for good, in a slot of its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keepsake: Option<Keepsake>,
     /// Who gives it.
     pub giver: String,
     /// Who takes it back (default: the giver).
@@ -679,6 +700,7 @@ pub mod fixtures {
     pub const SEAL: &str = "saint_veyn/dispensary";
     pub const WATERPROOF_BOOK: &str = "shallows/waterproof_book";
     pub const TIDE_DIAL: &str = "concord/tide_dial";
+    pub const DARK_COMPASS: &str = "athenaeum/dark_compass";
     pub const WHEEL: &str = "underways/wheel";
     pub const BLOOM: &str = "underways/bloom";
     pub const FREIGHT: &str = "underways/freight";
@@ -710,7 +732,7 @@ pub mod fixtures {
     pub const ROOT_WEDGE: &str = "crocodile_bend_sinkhole/root_wedge";
     pub const GIANTS_SONG: &str = "quarry_of_ur_korrath/quarry_song";
     pub(super) const ALL: &[&str] = &[
-        NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, WATERPROOF_BOOK, WHEEL, BLOOM, FREIGHT, FERRY, TOWER,
+        NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, DARK_COMPASS, WATERPROOF_BOOK, WHEEL, BLOOM, FREIGHT, FERRY, TOWER,
         SHUTTER, SIGNAL, HEART, TALLY, OLD_SLUICE, MAGS_LEDGER, GRUULS_TALLY, GIANTS_SONG,
         HORSE_SLUICE, WELL_OATH, MILL_TALLY, FLOUR_HOIST, BARROW_ROBBER, BOG_WITHIES, FERRYMANS_RATES, BELL_ROPE, ANGLER_TALLY, ROOT_WEDGE, GATHERERS_TALLY, ROOST_CAPSTAN, SPLIT_TOOTH_SCOUT, SILK_LINE, NAMES_LOG, SHELF_LINE,
     ];

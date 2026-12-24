@@ -89,6 +89,49 @@ fn from_the_circle_to_the_crown_and_back() -> EngineResult<()> {
     Ok(())
 }
 
+/// The way down through all four galleries: round each one along its
+/// pictures, then on by the next flight.
+fn way_down() -> Vec<Vec3> {
+    const STAIRS: f32 = 7.53;
+    let ring = R - 4.2;
+    // In by the door, then left along the pictures to the head of the stairs.
+    let mut path: Vec<_> = (0..=6).map(|k| p((96 - 4 * k) as f32 * STEP, ring, 0.)).collect();
+    path.push(p(72. * STEP, STAIRS, 0.));
+    for level in (-(plan::FLOORS as i32)..0).rev() {
+        let (foot, y) = (plan::foot(level), level as f32 * H);
+        path.extend((0..=plan::FLIGHT).rev().map(|i| {
+            p((foot + i) as f32 * STEP, STAIRS, y + H * i as f32 / plan::FLIGHT as f32)
+        }));
+        let join = plan::landing(level).start + 3;
+        path.push(p(join as f32 * STEP, STAIRS, y));
+        path.extend((0..=plan::SLICES).step_by(4).map(|i| p((join + i) as f32 * STEP, ring, y)));
+        path.push(p(join as f32 * STEP, STAIRS, y));
+    }
+    path
+}
+
+#[test]
+#[ignore = "slow: builds all canvases and walks every gallery under the hall both ways in Engine"]
+fn down_to_the_last_dark_and_back_past_every_picture() -> EngineResult<()> {
+    let mut world = World::new();
+    let mut art = Art::default();
+    let centre = [-1650., 12.5, 3351.];
+    build(&mut art, centre)?;
+    for (at, h) in art.solids {
+        world.add_collider_box(at, h)?;
+    }
+    let at = hall_frame(archive(centre));
+    let pos = |q| at.to_matrix().transform_point3(q);
+    let player = world.spawn(Shape::box_at((0., 0.9, 0.), (0.6, 1.8, 0.6), cream())?);
+    world.set_place(player, frame(pos(v(0., 0.05, 12.)), 0.))?;
+    world.add_character(player, Character::default())?;
+    let path = way_down();
+    for q in path.iter().chain(path.iter().rev()) {
+        walk(&mut world, player, pos(*q));
+    }
+    Ok(())
+}
+
 #[test]
 fn shelter_follows_the_glass_and_stops_at_the_door() {
     for level in 0..3 {
@@ -97,7 +140,9 @@ fn shelter_follows_the_glass_and_stops_at_the_door() {
     assert!(inside(UP * (3. * H + RISE - 0.5)));
     assert!(!inside(v(0., 1.7, R + 0.9)));
     assert!(!inside(v(R - 0.5, 3. * H + RISE * 0.6, 0.)));
-    assert!(!inside(-UP));
+    // The cellars under it are as dry, and end with their floor.
+    assert!(inside(UP * (1.7 - plan::FLOORS as f32 * H)));
+    assert!(!inside(UP * (-(plan::FLOORS as f32) * H - 1.5)));
 }
 
 #[test]
@@ -133,7 +178,15 @@ fn tivik_can_discuss_every_canvas_from_the_desk() {
     assert_eq!(hail.keywords[..3], ["the ages", "heartland", "far shores"]);
     let volumes = &hail.keywords[3..6];
     assert_eq!(volumes, ["the low roads", "fire and ice", "beyond the pass"]);
-    assert_eq!(hail.keywords[6..], ["bell", "answer"]);
+    assert_eq!(hail.keywords[6..], ["the dark galleries", "dungeonometer", "bell", "answer"]);
+    // Under them the floors of the cellars, each by the name on its pier.
+    let below = Gallery::load(&data, "veridia").unwrap();
+    let galleries = book.say(rules, &mut log, "tivik", "the dark galleries", &who).unwrap();
+    for (i, floor) in below.floors.iter().enumerate() {
+        assert_eq!(galleries.keywords[i], floor.to_lowercase());
+        let words = book.say(rules, &mut log, "tivik", floor, &who).unwrap().keywords.len();
+        assert!(words >= plan::BAYS, "{floor} leaves out a picture");
+    }
     for (volume, floor) in volumes.iter().zip(works.chunks_exact(6)) {
         let index = book.say(rules, &mut log, "tivik", volume, &who).unwrap();
         for work in floor {

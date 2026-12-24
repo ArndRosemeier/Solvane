@@ -4018,7 +4018,10 @@ impl Land {
     fn excavated(&self, x: f32, z: f32) -> bool {
         self.continent
             .as_ref()
-            .is_some_and(|c| c.dungeons_at(x, z).any(|w| surface_cut(w, x, self.height(x, z), z)))
+            .is_some_and(|c| {
+                c.dungeons_at(x, z).any(|w| surface_cut(w, x, self.height(x, z), z))
+                    || c.cellars().is_some_and(|c| c.holds([x, self.height(x, z) - 0.3, z]))
+            })
     }
 
     /// Under rock that hangs over the land (a tunnel's roof, an overhang):
@@ -4097,7 +4100,9 @@ impl WorldGenerator for Land {
             None => d,
         };
         let dungeons = self.continent.iter().flat_map(|c| c.dungeons_at(p.x, p.z));
-        dungeons.fold(d, |d, w| w.carve([p.x, p.y, p.z], d))
+        let d = dungeons.fold(d, |d, w| w.carve([p.x, p.y, p.z], d));
+        let cellars = self.continent.as_ref().and_then(|c| c.cellars());
+        cellars.map_or(d, |c| c.carve([p.x, p.y, p.z], d))
     }
 
     fn cliff_face(&self, x: f32, z: f32) -> Option<CliffFace> {
@@ -4203,9 +4208,9 @@ impl WorldGenerator for Land {
 
     fn carved_below(&self, min: Vec2, max: Vec2) -> Option<f32> {
         let c = self.continent.as_ref()?;
-        c.dungeons
-            .iter()
-            .filter_map(|w| w.carved_below([min.x, min.y], [max.x, max.y]))
+        let (min, max) = ([min.x, min.y], [max.x, max.y]);
+        (c.dungeons.iter().filter_map(|w| w.carved_below(min, max)))
+            .chain(c.cellars().and_then(|c| c.carved_below(min, max)))
             .reduce(f32::min)
     }
 
