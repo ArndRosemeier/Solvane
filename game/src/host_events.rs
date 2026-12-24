@@ -359,6 +359,7 @@ impl Site<'_> {
         if !ground_ok(c, at, None, rules::SLOPE)
             || self.camps.iter().any(|&p| flat::dist(p, at) < CAMP_GAP_M)
             || c.craters().iter().any(|k| flat::dist(k.at, at) < CAMP_GAP_M)
+            || c.figure_lawn(at[0], at[1])
         {
             return false;
         }
@@ -377,6 +378,7 @@ impl Site<'_> {
             (0..8).all(|k| {
                 let [x, z] = round(at, k as f32 * 45.0, reach * r);
                 self.land.habitat(x, z) == Some("meadow")
+                    && !c.figure_lawn(x, z)
                     && (c.height(x, z) - y).abs() < 1.0 + reach * r * 0.2
                     && c.rock_at(x, z).is_none()
             })
