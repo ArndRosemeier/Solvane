@@ -39,7 +39,7 @@ fn canopy_towns_keep_the_upper_floor_and_release_the_river() -> EngineResult<()>
         check_banks(&district, &sites, &land);
         let cold = MapTowns::new(land.clone());
         assert!((cold.restore_floor(feet.to_array()) - feet.y).abs() < 0.05);
-        let ground = land.height(feet.x, feet.z);
+        let ground = land.drawn_height(feet.x, feet.z);
         assert!(feet.y - ground > 20.);
         assert!((cold.restore_floor([feet.x, ground, feet.z]) - ground).abs() < 0.05);
         assert_eq!(
@@ -167,7 +167,7 @@ fn check_approach(world: &World, d: &District, land: &Continent) -> EngineResult
         let (x, feet) = hits[hits.len() / 2];
         off = x;
         assert!((d.floor(feet.to_array(), false).unwrap() - feet.y).abs() < 0.05);
-        let ground = land.height(feet.x, feet.z);
+        let ground = land.drawn_height(feet.x, feet.z);
         assert!(
             ground <= feet.y + 0.25,
             "ground {ground} through ascent at {feet:?}"

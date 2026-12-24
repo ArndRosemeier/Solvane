@@ -8,7 +8,7 @@
 //! The game draws them ([`Litter::kind`] picks the model) and leaves out
 //! those that would stand in its props, fires and camps.
 
-use crate::dungeon::{chamber_to_map, PieceKind, Warren};
+use crate::dungeon::{chamber_to_map, Drawn, PieceKind, Warren};
 use crate::noise::{hash3, noise2, unit};
 use crate::spread;
 use serde::Deserialize;
@@ -17,6 +17,9 @@ use std::path::Path;
 
 /// How far apart the rules look at the floor (metres).
 pub const STEP_M: f32 = 0.45;
+
+/// How many looks share one reader of the drawn land.
+const RUN: usize = 256;
 
 /// How many such spots across a heap of one kind of thing is.
 const HEAP_CELLS: i64 = 7;
@@ -180,8 +183,9 @@ pub fn litter(w: &Warren, strewn: &Strewn) -> Vec<Litter> {
         .filter(|look| asked.insert((look.cell, look.guess_y.to_bits())))
         .collect();
     // Finding a floor is a walk down through the dug shape: that is nearly
-    // all of the work here, and each look's is its own.
-    let floors = spread::map(&looks, |l| floor_near(w, l.x, l.guess_y, l.z));
+    // all of the work here, and each look's is its own. Looks side by side
+    // ask for the same voxels, so they go in runs with one reader each.
+    let floors = in_runs(w, &looks, |drawn, l| floor_near(w, drawn, l.x, l.guess_y, l.z));
     // The floors already looked at in each cell (pieces overlap where they
     // join): one look per floor, whichever piece finds it first.
     let mut seen: BTreeMap<(i64, i64), Vec<f32>> = BTreeMap::new();
@@ -198,8 +202,19 @@ pub fn litter(w: &Warren, strewn: &Strewn) -> Vec<Litter> {
             Some((look, floor))
         })
         .collect();
-    let found = spread::map(&first, |(look, floor)| what_lies(w, &ground, seed, look, *floor));
+    let found = in_runs(w, &first, |drawn, (look, floor)| what_lies(w, drawn, &ground, seed, look, *floor));
     found.into_iter().flatten().collect()
+}
+
+/// `ask` for every item, in order, runs of neighbours sharing what they
+/// learnt of the drawn land.
+fn in_runs<T: Sync, R: Send>(w: &Warren, items: &[T], ask: impl Fn(&Drawn, &T) -> R + Sync + Send) -> Vec<R> {
+    let runs: Vec<&[T]> = items.chunks(RUN).collect();
+    let answers = spread::map(&runs, |run| {
+        let drawn = w.drawn();
+        run.iter().map(|item| ask(&drawn, item)).collect::<Vec<R>>()
+    });
+    answers.into_iter().flatten().collect()
 }
 
 /// One spot of floor the rules look at.
@@ -237,7 +252,14 @@ fn chance(seed: u64, (cx, cz): (i64, i64), k: i64) -> f32 {
 }
 
 /// What the rules lay on a spot of floor, if anything.
-fn what_lies(w: &Warren, ground: &Ground, seed: u64, look: &Look, floor: f32) -> Option<Litter> {
+fn what_lies(
+    w: &Warren,
+    drawn: &Drawn,
+    ground: &Ground,
+    seed: u64,
+    look: &Look,
+    floor: f32,
+) -> Option<Litter> {
     let Look { x, z, .. } = *look;
     let h = |k| chance(seed, look.cell, k);
     if w.water_level(x, z).is_some_and(|l| l > floor - 0.05) {
@@ -282,7 +304,7 @@ fn what_lies(w: &Warren, ground: &Ground, seed: u64, look: &Look, floor: f32) ->
             small + (large - small) * r * r // more small ones than large
         }
     };
-    let rise = floor_rise(w, [x, floor, z], (size_m * 0.5).max(0.25));
+    let rise = floor_rise(drawn, [x, floor, z], (size_m * 0.5).max(0.25));
     if rise[0].hypot(rise[1]) > REPOSE {
         return None;
     }
@@ -351,17 +373,17 @@ fn floor_guesses(k: &PieceKind) -> Vec<[f32; 3]> {
 /// `None`: rock there, a sliver too thin to lie on, or a shelf of the wall
 /// (higher than [`RAISED_MAX_M`] over the floor, or on less than
 /// [`SHELF_MIN_M`] of rock). A raised deck is a floor of its own.
-fn floor_near(w: &Warren, x: f32, y: f32, z: f32) -> Option<f32> {
+fn floor_near(w: &Warren, drawn: &Drawn, x: f32, y: f32, z: f32) -> Option<f32> {
     let start = [1.6, 0.6, 2.6]
         .into_iter()
         .map(|d| y + d)
         .find(|&s| w.open([x, s, z]) > 0.05)?;
-    let f = w.floor_below([x, start, z], start - y + 1.5)?;
+    let f = w.floor_below_by(drawn, [x, start, z], start - y + 1.5)?;
     // On a shelf the voxels do not draw it would hang in the air.
     if !w.on_raised_deck([x, f, z]) {
-        w.drawn_floor(x, f, z)?;
+        drawn.floor(x, f, z)?;
     }
-    let clear = [0.1, 0.3, 0.6].iter().all(|d| w.drawn_open([x, f + d, z]) > 0.02);
+    let clear = [0.1, 0.3, 0.6].iter().all(|d| drawn.open([x, f + d, z]) > 0.02);
     let on_rock = || {
         f <= y + RAISED_MAX_M
             && (1..=5).all(|i| w.open([x, f - SHELF_MIN_M * i as f32 / 5.0, z]) <= 0.0)
@@ -372,8 +394,8 @@ fn floor_near(w: &Warren, x: f32, y: f32, z: f32) -> Option<f32> {
 /// How far the floor as drawn rises per metre towards +x and +z, measured
 /// `reach` to either side of `at` (to one side beside a wall). Level where
 /// no rock is drawn: a raised deck.
-fn floor_rise(w: &Warren, at: [f32; 3], reach: f32) -> [f32; 2] {
-    let floor = |dx: f32, dz: f32| w.drawn_floor(at[0] + dx, at[1] + reach, at[2] + dz);
+fn floor_rise(drawn: &Drawn, at: [f32; 3], reach: f32) -> [f32; 2] {
+    let floor = |dx: f32, dz: f32| drawn.floor(at[0] + dx, at[1] + reach, at[2] + dz);
     [[1.0, 0.0], [0.0, 1.0]].map(|[ux, uz]| {
         let (up, down) = (floor(ux * reach, uz * reach), floor(-ux * reach, -uz * reach));
         match (up, down) {
@@ -453,11 +475,12 @@ mod tests {
     fn litter_lies_on_the_floor_never_on_a_shelf_of_the_wall() {
         // A deep ramp at its own floor is floor.
         let deep = shaft(3.0);
-        let f = floor_near(&deep, 0.0, -10.0, -9.5).expect("the ramp is a floor");
+        let near = |w: &Warren, x, y, z| floor_near(w, &w.drawn(), x, y, z);
+        let f = near(&deep, 0.0, -10.0, -9.5).expect("the ramp is a floor");
         assert!((f + 10.0).abs() < 0.3, "{f}");
         // The same ramp 1.5 m over the floor looked for is a shelf.
-        assert_eq!(floor_near(&deep, 0.0, -11.5, -9.5), None);
+        assert_eq!(near(&deep, 0.0, -11.5, -9.5), None);
         // A ramp too thin for the voxels to draw holds nothing.
-        assert_eq!(floor_near(&shaft(0.5), 0.0, -10.0, -9.5), None);
+        assert_eq!(near(&shaft(0.5), 0.0, -10.0, -9.5), None);
     }
 }

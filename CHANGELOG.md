@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.862 (2026-12-24)
+## 0.863 (2026-12-24)
 
 You can see what a mob is armed with, and that weapon is in its loot.
 
@@ -12,6 +12,16 @@ You can see what a mob is armed with, and that weapon is in its loot.
 - **Worn weapons:** a new quality below Common, so weapons drop often from the first level: a Rusty Short Sword early on,
   a Notched Steel one later, and so on with each metal. They hit a little softer and sell for next to nothing.
 - Now and then one carries a proper find. Veterans and bosses never carry worn ones.
+
+## 0.862 (2026-12-24)
+
+- Animals, monsters, guards, pets and companions stand on the ground on the rim of a bank. They hung up to a hand's breadth over it. Finding the ground for them costs a seventh of what it did.
+- A table mountain between two regions is of one rock from end to end. White chalk patches showed between its black basalt blocks.
+- Loose granite blocks and slabs have flat broken faces, chipped edges, ledges and slanted tops. They looked like smooth loaves.
+- Fen sedge grows out of mossy cushions instead of smooth green discs. Yarrow is a cushion of small white florets, and poppies are round with four petals.
+- The two guards of the Gnollcrag cistern no longer brush the rock on their round.
+- Strewing the dungeon floors while the game loads takes about a third of the time.
+- The travel list of the cheat menu reaches the three bosses on the sea bed off Cinderwick. It refused them as under water.
 
 ## 0.861 (2026-12-24)
 
