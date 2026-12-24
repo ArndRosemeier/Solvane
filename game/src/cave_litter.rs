@@ -1,11 +1,12 @@
 //! The litter on a dungeon's floors (`solvane_areas::litter`): rock chips,
-//! rubble and fallen blocks broken from its own walls, bones and skulls, each kind
-//! one instanced model per variant, seen only near by. Fallen blocks stop
+//! rubble and fallen blocks broken from its own walls, and the things that place is
+//! strewn with (`data/looks/dungeons/strewn.json`), each kind one instanced
+//! model per variant, seen only near by. Fallen blocks stop
 //! walkers. Litter is left out where the game put a prop, a fire or a
 //! light, so nothing lies inside a brazier or a cage.
 use engine::prelude::*;
 use solvane_areas::dungeon::Warren;
-use solvane_areas::litter::{litter, Litter, LitterKind};
+use solvane_areas::litter::{litter, Litter, LitterKind, Strewn, Thing};
 use solvane_areas::noise::Rng;
 
 use crate::land::fracture::split;
@@ -14,7 +15,7 @@ use crate::land::fracture::split;
 fn seen_m(kind: LitterKind) -> f32 {
     match kind {
         LitterKind::Chip => 22.0,
-        LitterKind::Rubble | LitterKind::Bone | LitterKind::Skull => 35.0,
+        LitterKind::Rubble | LitterKind::Thing(_) => 35.0,
         LitterKind::Block => 70.0,
     }
 }
@@ -41,7 +42,7 @@ fn stones(kind: LitterKind) -> &'static [(&'static [[f32; 2]], u64)] {
             (&[[0.68, 0.36], [0.3, 0.2]], 32),
             (&[[0.36, 0.46], [0.36, 0.16], [0.14, 0.12]], 33),
         ],
-        LitterKind::Bone | LitterKind::Skull => &[],
+        LitterKind::Thing(_) => &[],
     }
 }
 
@@ -66,12 +67,14 @@ fn stone(pieces: &[[f32; 2]], seed: u64) -> EngineResult<Mesh> {
 }
 
 /// What the loose stones of a dungeon are broken from: the walls they lie by
-/// (`data/looks/dungeons/stones.json`, by the lining of the room or the warren).
+/// (`data/looks/dungeons/stones.json`, by the lining of the room or the warren),
+/// and what lies among them (`strewn.json` beside it).
 #[derive(Clone, Debug)]
 pub struct Stones {
     natural: Color,
     /// The linings' bounds. The last one that holds a stone wins, as in the paint.
     linings: Vec<([f32; 3], [f32; 3], Color)>,
+    strewn: Strewn,
 }
 
 impl Stones {
@@ -87,7 +90,15 @@ impl Stones {
             Ok(Color { r: c.r * 2.2, g: c.g * 2.2, b: c.b * 2.2, a: 1.0 })
         };
         let linings = w.linings().into_iter().map(|(name, min, max)| Ok((min, max, of(name)?)));
-        Ok(Self { natural: of("natural")?, linings: linings.collect::<EngineResult<_>>()? })
+        let strewn = Strewn::load(&dir.join("strewn.json")).map_err(EngineError::InvalidValue)?;
+        if let Some((name, ..)) = w.linings().into_iter().find(|l| !strewn.linings.contains_key(l.0)) {
+            return Err(EngineError::InvalidValue(format!("strewn.json: nothing for the lining {name:?}")));
+        }
+        Ok(Self {
+            natural: of("natural")?,
+            linings: linings.collect::<EngineResult<_>>()?,
+            strewn,
+        })
     }
 
     fn at(&self, p: [f32; 3]) -> Color {
@@ -105,48 +116,13 @@ struct Lie {
     rolls: bool,
 }
 
-/// The bones' models, AssetGenerator's `sculpt_loose_*` (see
-/// `assets/props/README.md`).
-fn bones(kind: LitterKind) -> &'static [(&'static str, Lie)] {
-    match kind {
-        LitterKind::Bone => &[(
-            "sculpt_loose_bone",
-            Lie {
-                across: 0.486,
-                sink: 0.02,
-                rolls: false,
-            },
-        )],
-        LitterKind::Skull => &[
-            // Longer than its share of the ground: a snout is slender.
-            (
-                "sculpt_loose_beast_skull",
-                Lie {
-                    across: 0.29,
-                    sink: 0.03,
-                    rolls: false,
-                },
-            ),
-            (
-                "sculpt_loose_skull",
-                Lie {
-                    across: 0.25,
-                    sink: 0.03,
-                    rolls: true,
-                },
-            ),
-        ],
-        LitterKind::Chip | LitterKind::Rubble | LitterKind::Block => &[],
-    }
-}
-
-/// A bone's levels of detail, each with how far off it is drawn.
-fn bone_levels(name: &str) -> EngineResult<Vec<(PreparedMesh, f32)>> {
+/// A thing's levels of detail, each with how far off it is drawn.
+fn thing_levels(name: &str) -> EngineResult<Vec<(PreparedMesh, f32)>> {
     let props = crate::pockets::props_dir();
     [
         ("", 7.0),
         ("_lod1", 16.0),
-        ("_lod2", seen_m(LitterKind::Bone)),
+        ("_lod2", seen_m(LitterKind::Thing(0))),
     ]
     .into_iter()
     .map(|(level, until)| {
@@ -207,7 +183,8 @@ pub(super) fn prepare_litter(
     rock: &Stones,
     bank: &mut Models,
 ) -> EngineResult<Plan> {
-    let all: Vec<Litter> = engine::parallel::on_background_threads(|| litter(warren))
+    let things: Vec<&Thing> = rock.strewn.things.values().collect();
+    let all: Vec<Litter> = engine::parallel::on_background_threads(|| litter(warren, &rock.strewn))
         .into_iter()
         .filter(|l| {
             let p = Vec3::from_array(l.at);
@@ -217,17 +194,22 @@ pub(super) fn prepare_litter(
         })
         .collect();
     let mut plan = Plan::default();
-    for kind in LitterKind::ALL {
-        let mine: Vec<&Litter> = all.iter().filter(|l| l.kind == kind).collect();
-        if mine.is_empty() {
-            continue;
-        }
+    let mut by_kind = std::collections::BTreeMap::<LitterKind, Vec<&Litter>>::new();
+    for l in &all {
+        by_kind.entry(l.kind).or_default().push(l);
+    }
+    for (kind, mine) in by_kind {
+        let thing = match kind {
+            LitterKind::Thing(i) => Some(things[i]),
+            _ => None,
+        };
         let models = match bank.variants.entry(kind) {
             std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
             std::collections::btree_map::Entry::Vacant(e) => {
                 let mut models = vec![];
-                for (name, lie) in bones(kind) {
-                    models.push((bone_levels(name)?, *lie));
+                if let Some(t) = thing {
+                    let lie = Lie { across: t.across_m, sink: t.sink, rolls: t.rolls };
+                    models.push((thing_levels(&t.model)?, lie));
                 }
                 for &(pieces, seed) in stones(kind) {
                     let mut mesh = stone(pieces, seed)?;
@@ -262,10 +244,10 @@ pub(super) fn prepare_litter(
                         (0.0, 0.0, 0.0)
                     };
                     let (up, over) = tilt(l.yaw_deg, l.rise);
-                    // Each piece a little lighter or darker than the next. Bones
+                    // Each piece a little lighter or darker than the next. Things
                     // bring their own colour.
                     let grey = 0.8 + 0.35 * ((l.variant % 97) as f32 / 97.0);
-                    let c = if bones(kind).is_empty() { rock.at(l.at) } else { Color::WHITE };
+                    let c = if thing.is_none() { rock.at(l.at) } else { Color::WHITE };
                     Place::new(l.at[0], l.at[1] - lie.sink * l.size_m + lift * s, l.at[2])
                         .with_yaw_deg(l.yaw_deg)
                         .with_pitch_deg(pitch + up)
@@ -375,6 +357,30 @@ mod tests {
     }
 
     #[test]
+    fn every_lining_is_strewn_and_every_thing_has_its_models() {
+        let data = solvane_base::repo::data();
+        let strewn = Strewn::load(&data.join("looks/dungeons/strewn.json")).unwrap();
+        let biome: serde_json::Value =
+            solvane_base::files::read_json(&data.join("areas/biomes/suncoast_downs.json")).unwrap();
+        let linings = biome["ground"]["paint"]["linings"].as_object();
+        let linings = linings.expect("the paint's linings");
+        for name in linings.keys() {
+            assert!(strewn.linings.contains_key(name), "strewn.json: nothing for {name}");
+        }
+        for name in strewn.linings.keys() {
+            assert!(linings.contains_key(name), "strewn.json: no lining {name}");
+        }
+        for (name, thing) in &strewn.things {
+            for level in ["", "_lod1", "_lod2"] {
+                let file = crate::pockets::props_dir().join(format!("litter/{}{level}.glb", thing.model));
+                assert!(file.is_file(), "{name}: no {}", file.display());
+            }
+            let used = strewn.linings.values().chain([&strewn.natural]).any(|s| s.of.contains_key(name));
+            assert!(used, "{name} lies nowhere");
+        }
+    }
+
+    #[test]
     fn a_room_of_its_own_stone_strews_its_own() {
         use solvane_areas::dungeon::PieceKind;
         let data = solvane_base::repo::data();
@@ -394,7 +400,7 @@ mod tests {
         let mut world = World::new();
         let mut owners = Owners::default();
         let mut models = Models::default();
-        let variant = (LitterKind::Bone, 0);
+        let variant = (LitterKind::Thing(0), 0);
         models.meshes.insert(
             variant,
             vec![(

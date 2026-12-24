@@ -51,7 +51,7 @@ fn veridia() -> &'static Veridia {
             n.at = [n.at[0] + off[0], n.at[1] + off[1]];
             n.door = [n.door[0] + off[0], 0.0, n.door[2] + off[1]];
         }
-        let books = Books::of(&map, Arc::new(quests)).unwrap();
+        let books = Books::of(&map, Arc::new(quests), |_, _| 0.).unwrap();
         Veridia { map: Arc::new(map), books, nodes }
     })
 }

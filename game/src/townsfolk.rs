@@ -29,6 +29,10 @@ pub(crate) mod below_market;
 const WAKE_M: f32 = 120.;
 const SLEEP_M: f32 = 155.;
 const KEEP_M: f32 = 195.;
+/// A camp's people are dressed when somebody comes this near its middle, and
+/// leave past the second distance.
+const CAMP_IN_M: f32 = 600.;
+const CAMP_OUT_M: f32 = 800.;
 use crate::outfit::{Wardrobe, Wear};
 use crate::towns::{view_distance, Planned};
 use actors_core::ClipLibraryClips;
@@ -230,7 +234,7 @@ impl StandingPost {
     pub fn giver(
         &self,
         person: Person,
-        plan: &TownPlan,
+        plan: Option<&TownPlan>,
         ground: &dyn Fn(f32, f32) -> f32,
     ) -> EngineResult<Giver> {
         let [x, z, yaw] = self.spot;
@@ -245,11 +249,12 @@ impl StandingPost {
         })
     }
 
-    pub(crate) fn height(&self, plan: &TownPlan, ground: &dyn Fn(f32, f32) -> f32) -> EngineResult<f32> {
+    /// The floor under the post. A camp has no `plan`: its people stand on the land.
+    pub(crate) fn height(&self, plan: Option<&TownPlan>, ground: &dyn Fn(f32, f32) -> f32) -> EngineResult<f32> {
         match self.deck {
             Some(RaisedPost::Underways(y)) => Ok(y),
             Some(RaisedPost::Pineward(n)) => {
-                crate::pineward::keeper_height(plan, n, ground).ok_or_else(|| {
+                plan.and_then(|plan| crate::pineward::keeper_height(plan, n, ground)).ok_or_else(|| {
                     EngineError::InvalidValue(format!("Pineward post {n} has no floor"))
                 })
             }
@@ -257,7 +262,8 @@ impl StandingPost {
             None => {
                 let [x, z, _] = self.spot;
                 let y = ground(x as f32, z as f32);
-                Ok(plan.harbour.as_ref().and_then(|h| h.floor(x, z)).map_or(y, |h| y.max(h as f32)))
+                let quay = plan.and_then(|p| p.harbour.as_ref()).and_then(|h| h.floor(x, z));
+                Ok(quay.map_or(y, |h| y.max(h as f32)))
             }
         }
     }
@@ -724,7 +730,7 @@ pub struct NewWatch {
 struct Waiting {
     posts: Vec<(Person, StandingPost)>,
     place: String,
-    planned: Arc<Planned>,
+    planned: Option<Arc<Planned>>,
 }
 
 /// Opens a clip pack as an Actors clip library.
@@ -945,6 +951,8 @@ pub struct Folk {
     /// Towns whose watch was handed out (once: the guards stay with the
     /// host, asleep while nobody is near), and watches not yet taken.
     watched: BTreeSet<String>,
+    /// The camps whose people are in. Mutate only via Folk::camps_near.
+    camped: BTreeSet<String>,
     new_watches: Vec<NewWatch>,
     /// Seconds to dress a town, keyed by its usual people for the verify report.
     pub dressed_s: BTreeMap<String, f32>,
@@ -964,6 +972,7 @@ impl Folk {
             waiting: vec![],
             givers: vec![],
             watched: BTreeSet::new(),
+            camped: BTreeSet::new(),
             new_watches: vec![],
             dressed_s: BTreeMap::new(),
         })
@@ -1057,14 +1066,50 @@ impl Folk {
                 });
             }
         }
+        let culture = planned.plan.culture.name.clone();
+        self.arrive(place, &culture, posts, Some(planned))
+    }
+
+    /// The people of a permanent camp come in and go like a town's. A camp
+    /// has no plan, no watch and no streets.
+    pub fn camps_near(&mut self, world: &mut World, map: &WorldMap, views: &[Vec3]) -> Result<(), String> {
+        for place in map.places.iter().filter(|p| p.outpost.is_some()) {
+            if self.book.people_of(&place.id).next().is_none() {
+                continue;
+            }
+            let away = views.iter().map(|v| solvane_base::flat::dist(*v, place.at)).fold(f32::MAX, f32::min);
+            let here = self.camped.contains(&place.id);
+            if !here && away < CAMP_IN_M {
+                let posts = crate::camps::outposts::keepers(map, &self.book, place)?
+                    .into_iter()
+                    .map(|(person, spot)| (person, StandingPost { spot, deck: None }))
+                    .collect();
+                self.camped.insert(place.id.clone());
+                let people = place.people.as_deref().unwrap_or("human");
+                self.arrive(&place.id, people, posts, None)?;
+            } else if here && away > CAMP_OUT_M {
+                self.camped.remove(&place.id);
+                self.town_gone(world, &place.id);
+            }
+        }
+        Ok(())
+    }
+
+    /// Dresses the people of `place` and lets them go to their posts.
+    fn arrive(
+        &mut self,
+        place: &str,
+        culture: &str,
+        posts: Vec<(Person, StandingPost)>,
+        planned: Option<Arc<Planned>>,
+    ) -> Result<(), String> {
         if posts.is_empty() {
             return Ok(());
         }
-        let culture = planned.plan.culture.name.clone();
         let people = self
             .spec
             .peoples
-            .get(&culture)
+            .get(culture)
             .cloned()
             .ok_or_else(|| format!("townsfolk.json: unknown culture {culture} ({place})"))?;
         // Only this town's people are dressed: each is a full character
@@ -1189,7 +1234,7 @@ impl Folk {
 
     /// The town's people with a function go to their posts.
     fn put_out(&mut self, w: Waiting, ground: &dyn Fn(f32, f32) -> f32) -> EngineResult<()> {
-        let plan = &w.planned.plan;
+        let plan = w.planned.as_deref().map(|p| &p.plan);
         for (p, post) in w.posts {
             self.givers.push(post.giver(p, plan, ground)?);
         }

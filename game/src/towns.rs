@@ -791,7 +791,7 @@ impl MapTowns {
         crate::townsfolk::town_posts(&town.plan, book, id, self.world_map())?
             .into_iter().map(|(person, post)| {
                 let [x, z, _] = post.spot;
-                let y = post.height(&town.plan, &|x,z| self.land.height(x,z))
+                let y = post.height(Some(&town.plan), &|x,z| self.land.height(x,z))
                     .map_err(|e| e.to_string())?;
                 Ok((person.id, [x as f32, y, z as f32]))
             }).collect()
