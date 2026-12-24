@@ -16,6 +16,7 @@ pub(super) struct Layout<'a> {
     yaw: f32,
     h_at: &'a dyn Fn(f32, f32) -> f32,
     plan: CampPlan,
+    cold: bool,
 }
 
 /// Where a thing was put: its foot on the ground.
@@ -62,6 +63,7 @@ impl<'a> Layout<'a> {
                 props: vec![],
                 bivouac: None,
             },
+            cold: false,
         }
     }
 
@@ -190,6 +192,11 @@ impl<'a> Layout<'a> {
         self.plan.mud = share;
     }
 
+    /// From here on its fires burn pale and blue: a camp of the dead.
+    pub(super) fn burns_cold(&mut self) {
+        self.cold = true;
+    }
+
     /// An open fire at `pos`.
     pub(super) fn fire(&mut self, pos: Vec3, burn: Burn) {
         self.light(pos, true, burn);
@@ -214,6 +221,7 @@ impl<'a> Layout<'a> {
             smoke_scale: burn.smoke,
             intensity: burn.intensity,
             range: burn.range,
+            cold: self.cold,
         });
     }
 

@@ -169,6 +169,12 @@ pub enum Field {
     Bones,
     /// Wells both sides want.
     Wells,
+    /// Ponds where linen was bleached, its racks still hung.
+    Ponds,
+    /// Rows of pyres that never quite go out.
+    Pyres,
+    /// A burial field with the bells brought out to it.
+    Bells,
 }
 
 /// The ground of a work reaches this far (m).
@@ -590,6 +596,35 @@ mod tests {
             for b in &fronts[i + 1..] {
                 let d = flat::dist(a.centre(), b.centre());
                 assert!(d > 380.0, "{} and {}: {d:.0} m", a.id, b.id);
+            }
+        }
+    }
+
+    /// The door of a delve once opened in the middle of a war camp: only the
+    /// dungeons built by hand had been asked.
+    #[test]
+    fn no_front_lies_on_the_mouth_of_a_dungeon() {
+        #[derive(Deserialize)]
+        struct Sites {
+            sites: Vec<Site>,
+        }
+        #[derive(Deserialize)]
+        struct Site {
+            id: String,
+            at: [f32; 2],
+        }
+        let (_, fronts) = veridia();
+        let world = solvane_base::repo::data().join("world/veridia");
+        for file in ["delves.json", "hollows.json"] {
+            let doors: Sites = solvane_base::files::read_json(&world.join(file)).unwrap();
+            assert!(!doors.sites.is_empty(), "{file}");
+            for (f, door) in fronts.iter().flat_map(|f| doors.sites.iter().map(move |d| (f, d))) {
+                let strip = crate::world::polyline_distance(&f.at, door.at, false);
+                assert!(strip > 100.0, "{} is {strip:.0} m from the door of {}", f.id, door.id);
+                for w in &f.works {
+                    let d = flat::dist(w.at, door.at);
+                    assert!(d > 100.0, "a work of {} is {d:.0} m from the door of {}", f.id, door.id);
+                }
             }
         }
     }

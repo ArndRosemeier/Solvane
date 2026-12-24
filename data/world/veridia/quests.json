@@ -2462,8 +2462,12 @@
           "history": "drowning_sink"
         },
         "the ashen marches": {
-          "say": "The White Marches until the Blight. Grey birch, amber fog, bells at every roadblock. Get a seal at the Wall and a mask in Ashbury. [Saint Veyn], [Ashbury], [Iron Quarantine Wall], [The Ashen Blight]. [Heartland]",
+          "say": "The White Marches until the Blight. Grey birch, amber fog, bells at every roadblock. Get a seal at the Wall and a mask in Ashbury. [Saint Veyn], [Ashbury], [Iron Quarantine Wall], [The Ashen Blight]. In the old linen country the Inquisitors and the dead are at war: [Marches War]. [Heartland]",
           "history": "ashen_marches"
+        },
+        "marches war": {
+          "say": "The Dawnwarden against the Ossuary Court, over who may lie down and who must get up. The Linen Ponds from 20, the Pyre Rows from 25, the Tolling Field below Saint Veyn from 30. The Inquisitors want a clean conscience. The Court wants your name, spelled correctly. [The Ashen Marches]",
+          "history": "marches_war"
         },
         "ashbury": {
           "say": "Birchbury, once, a dyers' village. Now the plague doctors' market, three orders shouting across one square. The Pyre-Fields below still burn, and there is a crypt under them with a sexton who never stopped: 26 or stronger for that. [The Ashen Marches]",
@@ -4290,6 +4294,242 @@
         },
         "elsewhere": {
           "say": "If this is not enough for you at 20, child, nothing here will be. The Ashen Marches lie south-west of here, and there the dead get up and do it themselves. I would not like that. I like mine lying down."
+        }
+      }
+    },
+    {
+      "id": "sister_halewyn",
+      "name": "Sister Halewyn",
+      "title": "Keeper of the Linen Ponds",
+      "people": "human",
+      "body": "f",
+      "town": "dawn_pond_camp",
+      "post": "camp:captain",
+      "faction": "dawnwarden_inquisitors",
+      "hail": "Stay on the boards, {name}, the ponds are deeper than they look. The [dead] come up through them at dusk, one after another, very politely. If you have a steady hand there is [work]. If it is steadier than mine, go on to the [pyre rows].",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "dawnwarden_inquisitors",
+            "under": "apprehensively"
+          },
+          "alone": true,
+          "say": "The sun does not shine on everybody the same, {name}. I am told to say that it does not shine on you here. Please go back the way you came."
+        }
+      ],
+      "topics": {
+        "dead": {
+          "say": "They wove linen here, before the ash. The Ossuary Court has written every one of them into its book, and now it calls them up by name. A [knight] of the old barony leads them. He bows before he hits you."
+        },
+        "work": {
+          "say": "Ten of them. Bones first, then whoever is wailing. Say something kind when they fall, if you can think of anything. It costs nothing.",
+          "offer": "ten_off_the_boards",
+          "after": "Ten who can rest. I have hung out a sheet for each. It is an old custom, from before I came."
+        },
+        "knight": {
+          "say": "He waits beyond the last pond, in front of their barrow. Only when we stand at his gate does he draw. Do not go alone, and do not bow back. It takes too long.",
+          "offer": "do_not_bow_back",
+          "after": "It was very quiet on the water that night. I could hear the boards creak."
+        },
+        "pyre rows": {
+          "say": "Brother Casimir burns the dead at the Pyre Rows, south-west of here. When we hold here, fewer of ours arrive there. He needs people of 25 or so who do not mind smoke.",
+          "offer": "dry_wood_for_casimir",
+          "after": "He took the wood? Did he smile? No, he does not. I only ask in case."
+        }
+      }
+    },
+    {
+      "id": "clerk_mortlake",
+      "name": "Clerk Mortlake",
+      "title": "Under-Registrar of the Linen Ponds",
+      "people": "umbral",
+      "body": "m",
+      "town": "court_of_linen",
+      "post": "camp:captain",
+      "faction": "ossuary_court",
+      "hail": "Name? No, do not tell me, it is {name}, it is already here. The Court keeps a page for everybody. Yours is blank for now. The [Dawnwarden] are upsetting my columns. There is [work], and it is paid. For larger sums I refer you to the [pyre rows].",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "dawnwarden_inquisitors",
+            "tier": "amiably"
+          },
+          "alone": true,
+          "say": "I have you down under friends of the sun, {name}, in red. I cannot do business with a red entry. The door is behind you. So is everything else."
+        }
+      ],
+      "topics": {
+        "dawnwarden": {
+          "say": "They burn my people. Every one they burn, I must strike out by hand, with a ruler. They say it is mercy. I say it is untidy. Their [captain] does it with a hymn."
+        },
+        "work": {
+          "say": "Ten inquisitors, to balance. I do not need them brought back. I only need to know that it was ten, and not nine, and not “about ten”.",
+          "offer": "ten_to_balance",
+          "after": "Ten. The page adds up. You cannot imagine how seldom that happens in a war."
+        },
+        "captain": {
+          "say": "The officer behind their stakes, in a great deal of steel. When our side reaches the gate, the officer comes out in front. Take somebody with you, the living do that so well.",
+          "offer": "struck_out_by_hand",
+          "after": "I used the good ink for that one."
+        },
+        "pyre rows": {
+          "say": "The Widow Ansgard keeps our side of the Pyre Rows, south-west of here. Everybody there is a little singed. She takes help from 25 on, and she takes it badly if you are late.",
+          "offer": "a_page_for_the_widow",
+          "after": "She signed for it? In the margin? She always writes in the margin."
+        }
+      }
+    },
+    {
+      "id": "brother_casimir",
+      "name": "Brother Casimir",
+      "title": "Pyre-Keeper of the Dawnwarden",
+      "people": "human",
+      "body": "m",
+      "town": "dawn_pyre_camp",
+      "post": "camp:captain",
+      "faction": "dawnwarden_inquisitors",
+      "hail": "Mind your cloak, {name}, there are sparks. We burn them so that they are not called again. The [Court] waits until the fire is low, so I may not let it get low. If you can [help], stay. If you are too strong for this field, there is the [tolling field].",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "dawnwarden_inquisitors",
+            "under": "apprehensively"
+          },
+          "alone": true,
+          "say": "You smell of the other side, {name}. I have a very good nose for it, it is all I have left. Do not stand near my fires."
+        }
+      ],
+      "topics": {
+        "court": {
+          "say": "They come for the ashes now. I did not think there was anything left to take. They put them in jars and write on the jars. Their [knight] carries one at his belt."
+        },
+        "help": {
+          "say": "Ten of theirs, and quickly, while the wood lasts. Walk behind our shields. When the banshee opens her mouth, put your fingers in your ears first and think afterwards.",
+          "offer": "while_the_wood_lasts",
+          "after": "We slept for two hours, all of us, one after the other. Thank you."
+        },
+        "knight": {
+          "say": "He stands behind the last row, where it does not burn. Push them back to their gate and he will come. Bring friends. And if there is a jar, bring me the jar.",
+          "offer": "the_jar_at_his_belt",
+          "after": "I opened the jar outside, in the wind. It said Marten on it. Now it says nothing."
+        },
+        "tolling field": {
+          "say": "Mother Ilvane holds the last field below the abbey, south of here. The bells there ring by themselves. You should be 30 or stronger, and not easily frightened. She will ask if you are. Say no.",
+          "offer": "say_no",
+          "after": "You said no, and she let you stay. Then you are braver than I was."
+        }
+      }
+    },
+    {
+      "id": "widow_ansgard",
+      "name": "The Widow Ansgard",
+      "title": "Mistress of the Ash Jars",
+      "people": "umbral",
+      "body": "f",
+      "town": "court_of_jars",
+      "post": "camp:captain",
+      "faction": "ossuary_court",
+      "hail": "Do shut the lid, {name}, there is a draught. I buried four husbands in this field, and the [Dawnwarden] have burnt three of them. I mean to keep the last. You could be [useful]. Or go and be useful to the Prior, at the [tolling field].",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "dawnwarden_inquisitors",
+            "tier": "amiably"
+          },
+          "alone": true,
+          "say": "You have a very sunny face, {name}. I do not mean it as praise. Off my field, before one of my husbands sees you."
+        }
+      ],
+      "topics": {
+        "dawnwarden": {
+          "say": "Young men with torches. They weep while they do it, which is very bad manners at somebody else’s grave. Their [officer] does not weep. That is almost worse."
+        },
+        "useful": {
+          "say": "Ten of them, my dear. My people will walk in front, they do not mind the heat any more. Do try to fall over something other than the jars.",
+          "offer": "mind_the_jars",
+          "after": "Not one jar broken. I told my husband about you. He said nothing, he agrees."
+        },
+        "officer": {
+          "say": "Behind the stakes, beside that horrid big fire. When my people are at the gate, the officer steps out to be brave. You might bring somebody to be brave with.",
+          "offer": "very_bad_manners",
+          "after": "I sent flowers. One should. They burnt them."
+        },
+        "tolling field": {
+          "say": "The Prior keeps the field under the abbey, to the south, where the bells are. He has been dead for longer than any of us and he is very strict. Do not go before you are 30.",
+          "offer": "tell_the_prior",
+          "after": "Did he make you kneel? He makes everybody kneel. My knees have been dust for a century, I had to improvise."
+        }
+      }
+    },
+    {
+      "id": "mother_ilvane",
+      "name": "Mother Ilvane",
+      "title": "Marshal of the Tolling Field",
+      "people": "elf",
+      "body": "f",
+      "town": "dawn_bell_camp",
+      "post": "camp:captain",
+      "faction": "dawnwarden_inquisitors",
+      "hail": "Are you easily frightened, {name}? You may think about it. The bells of Saint Veyn ring when nobody pulls them, and each time the [Court] gets up again. I have stood here for nine years. There is [work] for anyone who stays standing.",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "dawnwarden_inquisitors",
+            "under": "apprehensively"
+          },
+          "alone": true,
+          "say": "The bells rang when you came up the road, {name}. They do that for some people. I will not have you behind my back."
+        }
+      ],
+      "topics": {
+        "court": {
+          "say": "The abbey took in the sick, and then it shut its doors, and what came out by the crypt was the Court’s. They are not angry. That is what I cannot teach the young ones. Their [marshal] is even kind, before he starts."
+        },
+        "work": {
+          "say": "Ten, between one bell and the next. You will know when it rings, everybody looks up. Do not look up. That is when they come.",
+          "offer": "do_not_look_up",
+          "after": "The bell rang and nobody rose. It was only a bell. I had forgotten how it sounds."
+        },
+        "marshal": {
+          "say": "He was the baron’s champion, and he keeps the field as he kept the lists. He comes when we are at his gate, never sooner. Take the best people you know, and be one of them.",
+          "offer": "the_last_joust",
+          "after": "He saluted, they tell me. I saluted too, from here. I do not think it is wrong."
+        }
+      }
+    },
+    {
+      "id": "prior_ambrus",
+      "name": "Prior Ambrus",
+      "title": "Reader to the Ossuary Court",
+      "people": "umbral",
+      "body": "m",
+      "town": "court_of_bells",
+      "post": "camp:captain",
+      "faction": "ossuary_court",
+      "hail": "You may kneel, {name}. No? They never do, now. I read the names when the bell rings, and those who are named get up. The [living] across the field wish me to stop. I have eleven thousand pages left. You may [assist].",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "dawnwarden_inquisitors",
+            "tier": "amiably"
+          },
+          "alone": true,
+          "say": "I turned to your page, {name}, and it was stuck to the next one with candle wax. Holy wax. You will understand that I cannot read you. Depart."
+        }
+      ],
+      "topics": {
+        "living": {
+          "say": "They have a loud belief in endings. I was prior of that abbey when it closed, and I assure you that nothing ended. Their [marshal] shouts at the bells. The bells do not mind."
+        },
+        "assist": {
+          "say": "Ten of them, before I finish this page. You may walk among my brothers. They will not speak to you. It is a rule of the house, and also they have no tongues.",
+          "offer": "before_the_page_ends",
+          "after": "Turned the page without one interruption. I nearly smiled. It would have cost me the jaw."
+        },
+        "marshal": {
+          "say": "The one who gives the orders comes to the gate when my brothers are at it. Go with companions. A procession of one is only a walk.",
+          "offer": "a_procession",
+          "after": "I read them a lesson afterwards. They were a very attentive congregation. They could not leave."
         }
       }
     }
@@ -11252,6 +11492,517 @@
       "done": "Tell him it was cold. No. Tell him I ate it. Here, for carrying it so far.",
       "emblem": "letter",
       "faction": "blood_fang_exiles"
+    },
+    {
+      "id": "ten_off_the_boards",
+      "title": "Ten off the Boards",
+      "level": 22,
+      "size": "normal",
+      "daily": true,
+      "giver": "sister_halewyn",
+      "requires": {
+        "level": 19,
+        "standing": {
+          "faction": "dawnwarden_inquisitors",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Dawnwarden at the Linen Ponds and bring down ten of the Court’s dead.",
+      "offer": "Ten of them. Bones first, then whoever is wailing. Say something kind when they fall, if you can think of anything. It costs nothing.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "court_levyman",
+            "court_mourner"
+          ],
+          "place": "court_of_linen",
+          "count": 10,
+          "text": "Kill ten of the Court’s dead from the Court of Linen, at the Linen Ponds or at their gate."
+        }
+      ],
+      "back": "Report to Sister Halewyn at the Dawnwarden Pond Camp.",
+      "done": "Ten. Sit, and dry your boots by the brazier. This is from the Order.",
+      "emblem": "tower",
+      "faction": "dawnwarden_inquisitors"
+    },
+    {
+      "id": "do_not_bow_back",
+      "title": "Do Not Bow Back",
+      "level": 24,
+      "size": "boss",
+      "giver": "sister_halewyn",
+      "requires": {
+        "level": 20,
+        "standing": {
+          "faction": "dawnwarden_inquisitors",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Defeat the Marshal of the Court in the Court of Linen, at the far end of the Linen Ponds.",
+      "offer": "He waits beyond the last pond, in front of their barrow. Only when we stand at his gate does he draw. Do not go alone, and do not bow back. It takes too long.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "court_marshal"
+          ],
+          "place": "court_of_linen",
+          "count": 1,
+          "text": "Help the Dawnwarden drive the line to the Court of Linen, then defeat the Marshal of the Court there."
+        }
+      ],
+      "back": "Report to Sister Halewyn at the Dawnwarden Pond Camp.",
+      "done": "You did not bow, I hope. Good. He was somebody once, I shall look for the name. This is for you.",
+      "emblem": "skull",
+      "faction": "dawnwarden_inquisitors",
+      "equipment": true
+    },
+    {
+      "id": "dry_wood_for_casimir",
+      "title": "Dry Wood for Casimir",
+      "level": 25,
+      "size": "small",
+      "giver": "sister_halewyn",
+      "turn_in": "brother_casimir",
+      "requires": {
+        "level": 24,
+        "standing": {
+          "faction": "dawnwarden_inquisitors",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Carry a bundle of dry birch to Brother Casimir at the Dawnwarden Pyre Camp, south-west of the Linen Ponds.",
+      "offer": "Here is birch from under my own roof, it is dry to the heart. Do not let him thank you for too long.",
+      "carries": "a bundle of dry birch",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "brother_casimir",
+          "text": "Carry a bundle of dry birch to Brother Casimir at the Dawnwarden Pyre Camp, south-west of the Linen Ponds.",
+          "reply": "Dry birch! Halewyn sent this? It has been wet for a week here. Put it down gently. No, closer to the fire."
+        }
+      ],
+      "back": "Speak with Brother Casimir at the Dawnwarden Pyre Camp.",
+      "done": "It caught at the first spark. Did you see? Here, and warm your hands before you go on.",
+      "emblem": "letter",
+      "faction": "dawnwarden_inquisitors"
+    },
+    {
+      "id": "ten_to_balance",
+      "title": "Ten to Balance",
+      "level": 22,
+      "size": "normal",
+      "daily": true,
+      "giver": "clerk_mortlake",
+      "requires": {
+        "level": 19,
+        "standing": {
+          "faction": "dawnwarden_inquisitors",
+          "under": "amiably"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Ossuary Court at the Linen Ponds and bring down ten Dawnwarden inquisitors.",
+      "offer": "Ten inquisitors, to balance. I do not need them brought back. I only need to know that it was ten, and not nine, and not “about ten”.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "dawnwarden_inquisitor",
+            "dawnwarden_witch_hunter",
+            "dawnwarden_sun_priest"
+          ],
+          "place": "dawn_pond_camp",
+          "count": 10,
+          "text": "Kill ten Dawnwarden inquisitors from the Dawnwarden Pond Camp, at the Linen Ponds or at their gate."
+        }
+      ],
+      "back": "Report to Clerk Mortlake at the Court of Linen.",
+      "done": "Exactly ten. Here is your fee, less nothing. I looked for something to take off and found nothing.",
+      "emblem": "tower",
+      "faction": "ossuary_court"
+    },
+    {
+      "id": "struck_out_by_hand",
+      "title": "Struck Out by Hand",
+      "level": 24,
+      "size": "boss",
+      "giver": "clerk_mortlake",
+      "requires": {
+        "level": 20,
+        "standing": {
+          "faction": "dawnwarden_inquisitors",
+          "under": "amiably"
+        }
+      },
+      "summary": "Defeat the Dawnwarden captain in the Dawnwarden Pond Camp, at the far end of the Linen Ponds.",
+      "offer": "The officer behind their stakes, in a great deal of steel. When our side reaches the gate, the officer comes out in front. Take somebody with you, the living do that so well.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "dawnwarden_captain"
+          ],
+          "place": "dawn_pond_camp",
+          "count": 1,
+          "text": "Help the Ossuary Court drive the line to the Dawnwarden Pond Camp, then defeat the Dawnwarden captain there."
+        }
+      ],
+      "back": "Report to Clerk Mortlake at the Court of Linen.",
+      "done": "Entered, struck out, and blotted. That was handsomely done. Please take this before I have to file it.",
+      "emblem": "skull",
+      "faction": "ossuary_court",
+      "equipment": true
+    },
+    {
+      "id": "a_page_for_the_widow",
+      "title": "A Page for the Widow",
+      "level": 25,
+      "size": "small",
+      "giver": "clerk_mortlake",
+      "turn_in": "widow_ansgard",
+      "requires": {
+        "level": 24,
+        "standing": {
+          "faction": "dawnwarden_inquisitors",
+          "under": "amiably"
+        }
+      },
+      "summary": "Bring a page of the Court’s ledger to the Widow Ansgard at the Court of Jars, south-west of the Linen Ponds.",
+      "offer": "One page, on loan. She must sign for it. If she offers you tea, look into the cup before you drink.",
+      "carries": "a page of the Court’s ledger",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "widow_ansgard",
+          "text": "Bring a page of the Court’s ledger to the Widow Ansgard at the Court of Jars, south-west of the Linen Ponds.",
+          "reply": "From Mortlake? He writes such a tidy hand and never says anything. Let me see. Yes, that is my Osric’s page. Thank you, dear."
+        }
+      ],
+      "back": "Speak with the Widow Ansgard at the Court of Jars.",
+      "done": "There, signed. He will be cross about the margin. This is for your trouble, dear, and there is more trouble to be had.",
+      "emblem": "letter",
+      "faction": "ossuary_court"
+    },
+    {
+      "id": "while_the_wood_lasts",
+      "title": "While the Wood Lasts",
+      "level": 27,
+      "size": "normal",
+      "daily": true,
+      "giver": "brother_casimir",
+      "requires": {
+        "level": 24,
+        "standing": {
+          "faction": "dawnwarden_inquisitors",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Dawnwarden at the Pyre Rows and bring down ten of the Court’s dead.",
+      "offer": "Ten of theirs, and quickly, while the wood lasts. Walk behind our shields. When the banshee opens her mouth, put your fingers in your ears first and think afterwards.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "court_levyman",
+            "court_mourner"
+          ],
+          "place": "court_of_jars",
+          "count": 10,
+          "text": "Kill ten of the Court’s dead from the Court of Jars, at the Pyre Rows or at their gate."
+        }
+      ],
+      "back": "Report to Brother Casimir at the Dawnwarden Pyre Camp.",
+      "done": "Ten, before the fire sank. This is what the Order pays. I would pay more.",
+      "emblem": "tower",
+      "faction": "dawnwarden_inquisitors"
+    },
+    {
+      "id": "the_jar_at_his_belt",
+      "title": "The Jar at His Belt",
+      "level": 29,
+      "size": "boss",
+      "giver": "brother_casimir",
+      "requires": {
+        "level": 25,
+        "standing": {
+          "faction": "dawnwarden_inquisitors",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Defeat the Marshal of the Court in the Court of Jars, at the far end of the Pyre Rows.",
+      "offer": "He stands behind the last row, where it does not burn. Push them back to their gate and he will come. Bring friends. And if there is a jar, bring me the jar.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "court_marshal"
+          ],
+          "place": "court_of_jars",
+          "count": 1,
+          "text": "Help the Dawnwarden drive the line to the Court of Jars, then defeat the Marshal of the Court there."
+        }
+      ],
+      "back": "Report to Brother Casimir at the Dawnwarden Pyre Camp.",
+      "done": "He is down? Then put him here, at the end of the row, with his jar. Take this. Stay a moment, if you like. It is warm.",
+      "emblem": "skull",
+      "faction": "dawnwarden_inquisitors",
+      "equipment": true
+    },
+    {
+      "id": "say_no",
+      "title": "Say No",
+      "level": 30,
+      "size": "small",
+      "giver": "brother_casimir",
+      "turn_in": "mother_ilvane",
+      "requires": {
+        "level": 29,
+        "standing": {
+          "faction": "dawnwarden_inquisitors",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Report to Mother Ilvane at the Dawnwarden Bell Camp, below the abbey of Saint Veyn.",
+      "offer": "Tell her the fires are burning, and that Casimir says you may be trusted with a bell.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "mother_ilvane",
+          "text": "Report to Mother Ilvane at the Dawnwarden Bell Camp, below the abbey of Saint Veyn.",
+          "reply": "Casimir sent you. So, are you easily frightened? You answered quickly. He told you what to say. Stay anyway."
+        }
+      ],
+      "back": "Speak with Mother Ilvane at the Dawnwarden Bell Camp.",
+      "done": "Then stand where I can see you. Draw your pay first, people here forget to, and then it is too late.",
+      "emblem": "letter",
+      "faction": "dawnwarden_inquisitors"
+    },
+    {
+      "id": "mind_the_jars",
+      "title": "Mind the Jars",
+      "level": 27,
+      "size": "normal",
+      "daily": true,
+      "giver": "widow_ansgard",
+      "requires": {
+        "level": 24,
+        "standing": {
+          "faction": "dawnwarden_inquisitors",
+          "under": "amiably"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Ossuary Court at the Pyre Rows and bring down ten Dawnwarden inquisitors.",
+      "offer": "Ten of them, my dear. My people will walk in front, they do not mind the heat any more. Do try to fall over something other than the jars.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "dawnwarden_inquisitor",
+            "dawnwarden_witch_hunter",
+            "dawnwarden_sun_priest"
+          ],
+          "place": "dawn_pyre_camp",
+          "count": 10,
+          "text": "Kill ten Dawnwarden inquisitors from the Dawnwarden Pyre Camp, at the Pyre Rows or at their gate."
+        }
+      ],
+      "back": "Report to the Widow Ansgard at the Court of Jars.",
+      "done": "Ten, and wiped your feet. Here you are, dear. It was my second husband’s, he was careful with money.",
+      "emblem": "tower",
+      "faction": "ossuary_court"
+    },
+    {
+      "id": "very_bad_manners",
+      "title": "Very Bad Manners",
+      "level": 29,
+      "size": "boss",
+      "giver": "widow_ansgard",
+      "requires": {
+        "level": 25,
+        "standing": {
+          "faction": "dawnwarden_inquisitors",
+          "under": "amiably"
+        }
+      },
+      "summary": "Defeat the Dawnwarden captain in the Dawnwarden Pyre Camp, at the far end of the Pyre Rows.",
+      "offer": "Behind the stakes, beside that horrid big fire. When my people are at the gate, the officer steps out to be brave. You might bring somebody to be brave with.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "dawnwarden_captain"
+          ],
+          "place": "dawn_pyre_camp",
+          "count": 1,
+          "text": "Help the Ossuary Court drive the line to the Dawnwarden Pyre Camp, then defeat the Dawnwarden captain there."
+        }
+      ],
+      "back": "Report to the Widow Ansgard at the Court of Jars.",
+      "done": "Without so much as a “pardon me”? Oh, splendid. Take this, and do sit down. Not there. That is Osric.",
+      "emblem": "skull",
+      "faction": "ossuary_court",
+      "equipment": true
+    },
+    {
+      "id": "tell_the_prior",
+      "title": "Tell the Prior",
+      "level": 30,
+      "size": "small",
+      "giver": "widow_ansgard",
+      "turn_in": "prior_ambrus",
+      "requires": {
+        "level": 29,
+        "standing": {
+          "faction": "dawnwarden_inquisitors",
+          "under": "amiably"
+        }
+      },
+      "summary": "Give the Widow’s regards to Prior Ambrus at the Court of Bells, below the abbey of Saint Veyn.",
+      "offer": "Give him my regards, and tell him the fourth one is keeping very well. He will know what I mean.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "prior_ambrus",
+          "text": "Give the Widow’s regards to Prior Ambrus at the Court of Bells, below the abbey of Saint Veyn.",
+          "reply": "The Widow is well? She was married in my chapel four times. I told her each time that it was for ever. You may stand there."
+        }
+      ],
+      "back": "Speak with Prior Ambrus at the Court of Bells.",
+      "done": "For ever, I said, and I was right all four times. Take this. It is not a wedding gift, but it was one.",
+      "emblem": "letter",
+      "faction": "ossuary_court"
+    },
+    {
+      "id": "do_not_look_up",
+      "title": "Do Not Look Up",
+      "level": 32,
+      "size": "normal",
+      "daily": true,
+      "giver": "mother_ilvane",
+      "requires": {
+        "level": 29,
+        "standing": {
+          "faction": "dawnwarden_inquisitors",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Dawnwarden on the Tolling Field and bring down ten of the Court’s dead.",
+      "offer": "Ten, between one bell and the next. You will know when it rings, everybody looks up. Do not look up. That is when they come.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "court_levyman",
+            "court_mourner"
+          ],
+          "place": "court_of_bells",
+          "count": 10,
+          "text": "Kill ten of the Court’s dead from the Court of Bells, on the Tolling Field or at their gate."
+        }
+      ],
+      "back": "Report to Mother Ilvane at the Dawnwarden Bell Camp.",
+      "done": "Ten, and you looked at your feet the whole time. Good. This is from me, the Order is late again.",
+      "emblem": "tower",
+      "faction": "dawnwarden_inquisitors"
+    },
+    {
+      "id": "the_last_joust",
+      "title": "The Last Joust",
+      "level": 34,
+      "size": "boss",
+      "giver": "mother_ilvane",
+      "requires": {
+        "level": 30,
+        "standing": {
+          "faction": "dawnwarden_inquisitors",
+          "tier": "apprehensively"
+        }
+      },
+      "summary": "Defeat the Marshal of the Court in the Court of Bells, at the far end of the Tolling Field.",
+      "offer": "He was the baron’s champion, and he keeps the field as he kept the lists. He comes when we are at his gate, never sooner. Take the best people you know, and be one of them.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "court_marshal"
+          ],
+          "place": "court_of_bells",
+          "count": 1,
+          "text": "Help the Dawnwarden drive the line to the Court of Bells, then defeat the Marshal of the Court there."
+        }
+      ],
+      "back": "Report to Mother Ilvane at the Dawnwarden Bell Camp.",
+      "done": "Nine years I have looked at that helmet. Put it down here. No, facing the other way. Take this, and thank you.",
+      "emblem": "skull",
+      "faction": "dawnwarden_inquisitors",
+      "equipment": true
+    },
+    {
+      "id": "before_the_page_ends",
+      "title": "Before the Page Ends",
+      "level": 32,
+      "size": "normal",
+      "daily": true,
+      "giver": "prior_ambrus",
+      "requires": {
+        "level": 29,
+        "standing": {
+          "faction": "dawnwarden_inquisitors",
+          "under": "amiably"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Ossuary Court on the Tolling Field and bring down ten Dawnwarden inquisitors.",
+      "offer": "Ten of them, before I finish this page. You may walk among my brothers. They will not speak to you. It is a rule of the house, and also they have no tongues.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "dawnwarden_inquisitor",
+            "dawnwarden_witch_hunter",
+            "dawnwarden_sun_priest"
+          ],
+          "place": "dawn_bell_camp",
+          "count": 10,
+          "text": "Kill ten Dawnwarden inquisitors from the Dawnwarden Bell Camp, on the Tolling Field or at their gate."
+        }
+      ],
+      "back": "Report to Prior Ambrus at the Court of Bells.",
+      "done": "Ten, and I have reached the letter C. Accept this. It is out of the poor box, and we are not poor.",
+      "emblem": "tower",
+      "faction": "ossuary_court"
+    },
+    {
+      "id": "a_procession",
+      "title": "A Procession",
+      "level": 34,
+      "size": "boss",
+      "giver": "prior_ambrus",
+      "requires": {
+        "level": 30,
+        "standing": {
+          "faction": "dawnwarden_inquisitors",
+          "under": "amiably"
+        }
+      },
+      "summary": "Defeat the Dawnwarden captain in the Dawnwarden Bell Camp, at the far end of the Tolling Field.",
+      "offer": "The one who gives the orders comes to the gate when my brothers are at it. Go with companions. A procession of one is only a walk.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "dawnwarden_captain"
+          ],
+          "place": "dawn_bell_camp",
+          "count": 1,
+          "text": "Help the Ossuary Court drive the line to the Dawnwarden Bell Camp, then defeat the Dawnwarden captain there."
+        }
+      ],
+      "back": "Report to Prior Ambrus at the Court of Bells.",
+      "done": "So that voice is stilled. I heard it every day, and I shall read it a psalm. For you there is this.",
+      "emblem": "skull",
+      "faction": "ossuary_court",
+      "equipment": true
     }
   ]
 }

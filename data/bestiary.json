@@ -3244,9 +3244,69 @@
     {"id": "heart_briar", "name": "Heart-fed spriggan", "family": "treant", "levels": [17, 20], "rank": "standard", "where": ["thornwall_estate"], "note": "Grew where the Lady's briar broke into the cellars. It flowers when she grieves."},
     {"id": "thornwall_pallbearer", "name": "Thornwall pallbearer", "family": "spectral", "levels": [18, 20], "rank": "standard", "where": ["thornwall_estate"], "faction": "ossuary_court", "note": "Four of them carried an empty coffin to an open tomb, and are carrying it still."},
     {"id": "drowned_villager", "name": "Drowned villager", "family": "spectral", "levels": [16, 24], "rank": "standard", "where": ["duskhollow_fen", "thornwall_estate"], "note": "The cursed dead of Vane's Crossing, pale shades standing in the flood at their own doors (bible 03); the spectral wraith's body."},
-    {"id": "dawnwarden_inquisitor", "name": "Dawnwarden inquisitor", "family": "humanoid", "levels": [16, 26], "rank": "standard", "where": ["duskhollow_fen"], "faction": "dawnwarden_inquisitors", "note": "Witch-hunter knight of the watch-camp at Hanging-Tree Crossroads."},
-    {"id": "dawnwarden_witch_hunter", "name": "Dawnwarden witch-hunter", "family": "humanoid_archer", "levels": [16, 26], "rank": "standard", "where": ["duskhollow_fen"], "faction": "dawnwarden_inquisitors"},
-    {"id": "dawnwarden_sun_priest", "name": "Dawnwarden sun-priest", "family": "humanoid_healer", "levels": [16, 26], "rank": "standard", "where": ["duskhollow_fen"], "faction": "dawnwarden_inquisitors"},
+    {"id": "dawnwarden_inquisitor", "name": "Dawnwarden inquisitor", "family": "humanoid", "levels": [16, 34], "rank": "standard", "where": ["duskhollow_fen", "the_ashen_marches"], "faction": "dawnwarden_inquisitors", "note": "Witch-hunter knight of the watch-camp at Hanging-Tree Crossroads."},
+    {"id": "dawnwarden_witch_hunter", "name": "Dawnwarden witch-hunter", "family": "humanoid_archer", "levels": [16, 34], "rank": "standard", "where": ["duskhollow_fen", "the_ashen_marches"], "faction": "dawnwarden_inquisitors"},
+    {"id": "dawnwarden_sun_priest", "name": "Dawnwarden sun-priest", "family": "humanoid_healer", "levels": [16, 34], "rank": "standard", "where": ["duskhollow_fen", "the_ashen_marches"], "faction": "dawnwarden_inquisitors"},
+    {
+      "id": "dawnwarden_captain",
+      "name": "Dawnwarden captain",
+      "family": "humanoid",
+      "levels": [
+        20,
+        34
+      ],
+      "rank": "veteran",
+      "where": [
+        "the_ashen_marches"
+      ],
+      "faction": "dawnwarden_inquisitors",
+      "note": "Leads the Dawnwarden at a war front (fronts.json)."
+    },
+    {
+      "id": "court_levyman",
+      "name": "Called-up levyman",
+      "family": "skeleton",
+      "levels": [
+        20,
+        34
+      ],
+      "rank": "standard",
+      "where": [
+        "the_ashen_marches"
+      ],
+      "faction": "ossuary_court",
+      "note": "The rank and file of the Ossuary Court at a war front (fronts.json)."
+    },
+    {
+      "id": "court_mourner",
+      "name": "Mourner of the Court",
+      "family": "spectral",
+      "levels": [
+        20,
+        34
+      ],
+      "rank": "standard",
+      "where": [
+        "the_ashen_marches"
+      ],
+      "faction": "ossuary_court",
+      "note": "Keens behind the ranks of the Ossuary Court (fronts.json)."
+    },
+    {
+      "id": "court_marshal",
+      "name": "Marshal of the Court",
+      "family": "skeleton",
+      "levels": [
+        20,
+        34
+      ],
+      "rank": "veteran",
+      "where": [
+        "the_ashen_marches"
+      ],
+      "faction": "ossuary_court",
+      "note": "A knight of the old barony. Leads the Ossuary Court at a war front (fronts.json)."
+    },
     {
       "id": "lumen_slime",
       "name": "Lumen slime",

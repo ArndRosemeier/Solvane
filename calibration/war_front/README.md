@@ -8,6 +8,7 @@ ground (`data/world/veridia/fronts.json`, `areas/src/fronts.rs`, `game/src/host_
 | --- | --- |
 | Downs: Valenport yeomanry against Cliff-Bandits | `hurdle_field` (2 to 4), `thorn_hedge` (5 to 7), `broken_wheel` (8 to 10) |
 | Korrath: Blood-Fang exiles against Iron Tusk | `cracked_wells` (5 to 7), `goat_fold` (8 to 10), `thorn_cut` (11 to 13), `korrath_line` (14 to 17), `long_grave` (18 to 20) |
+| Marches: Dawnwarden Inquisitors against the Ossuary Court | `linen_ponds` (20 to 24), `pyre_rows` (25 to 29), `tolling_field` (30 to 34) |
 
 ## One stretch by itself
 
@@ -22,7 +23,8 @@ FRONT=hurdle_field FRONT_VIEWS="0:11,5,34>0,1,4;m:34,7,-20>0,0,8;w1:9,2.6,-14>0,
 ```
 
 `cargo run --release -p solvane_game --example front_works` looks for level, open ground for the works of every
-stretch and prints them for `fronts.json`.
+stretch and prints them for `fronts.json`. A stretch and its works keep clear of the mouths of all dungeons, the
+small ones too (`no_front_lies_on_the_mouth_of_a_dungeon`).
 
 ## In the game
 
@@ -65,6 +67,12 @@ downs with hedges and sheep far off, soft daylight" or the steppe as above):
 - `thorns.webp`: felled thorn piled in long hedges to both sides, points outward, rags caught in it.
 - `wells.webp`: two stone wells, a trough, trampled mud, spears left standing.
 - `bones.webp`: antler totems, ribs and skulls, cairns, banners planted in the graves.
+
+- The war of the Ashen Marches (setting: "a blighted grey-ochre heath with dying birches, pale ash on the ground,
+  overcast light"): `marches_far.webp`, white banners and fires left, blue lights and a barrow right;
+  `marches_field.webp`, smouldering pyres, gravestones, open graves; `camp_dawnwarden.webp`, white tents round one
+  great fire, a tower, sun banners; `camp_ossuary.webp`, an open book on a heap of skulls, coffins on end, barrow mouths,
+  every flame pale blue. Warm light against cold light tells the two sides apart from any distance.
 
 What they teach: each field is known by one thing seen at once (hurdles, thorn, wells, totems), and what bars the
 way lies in long rows, not in single pieces.
