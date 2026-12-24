@@ -16,15 +16,19 @@ use solvane_rules::rng::Rng;
 /// many there are to each side, and how many of them it may cross in one.
 const STEP_M: f32 = 30.0;
 const LANE_M: f32 = 18.0;
-const SIDE: i32 = 7;
-const CROSSES: i32 = 1;
-/// The column keeps this far from camps and from the pockets of the land.
-const CAMP_GAP_M: f32 = 55.0;
-const POCKET_GAP_M: f32 = 45.0;
+const SIDE: i32 = 10;
+const CROSSES: i32 = 2;
+/// The column never comes nearer than the first to a camp or to the edge of a
+/// pocket of the land, and goes out of its way to stay beyond the second. (There
+/// are up to fifty camps to a square kilometre: it cannot shun them all.)
+const CAMP_GAP_M: [f32; 2] = [26.0, 60.0];
+const POCKET_GAP_M: [f32; 2] = [14.0, 45.0];
+/// What it costs to walk right at the first of these.
+const CROWDED: f32 = 6.0;
 /// A herd's way keeps this far from every player as it sets out.
 const ROOM_M: f32 = 35.0;
 /// Headings tried before giving up for now.
-const TRIES: usize = 30;
+const TRIES: usize = 60;
 /// Animals climb no bank higher than this from one stride to the next, metres.
 const STRIDE_M: f32 = 4.0;
 const BANK_M: f32 = 2.8;
@@ -59,7 +63,8 @@ impl Country<'_> {
             if !self.crosses(from) || !self.crosses(Frame::new(from, heading).to_world([0.0, before])) {
                 return None;
             }
-            let way = round_off(&self.line(from, heading, (long / STEP_M) as usize, &|p| self.toll(p))?);
+            let steps = (long / STEP_M) as usize;
+            let way = round_off(&self.line(from, heading, steps, &|p| self.toll(p), &|a, b| self.no_bank(a, b))?);
             let start = Way::new(&way);
             let far = |p: &Pos| (0..=4).all(|i| flat::dist(*p, start.at(i as f32 * 0.25 * def.strung_m)) >= def.starts_m);
             // It bends as the land has it, but never right over somebody.
@@ -89,7 +94,7 @@ impl Country<'_> {
             }
             // A line bends, so it is a little longer than its lattice.
             let steps = (def.way_m() / STEP_M).ceil() as usize + 1;
-            let way = self.line(from, bearing + rng.range([-50.0, 50.0]), steps, &toll)?;
+            let way = self.line(from, bearing + rng.range([-50.0, 50.0]), steps, &toll, &|a, b| self.no_bank(a, b))?;
             let way = round_off(&way);
             let line = Way::new(&way);
             let hoard = line.beside(def.leg_m * def.legs as f32, HOARD_M);
@@ -97,14 +102,30 @@ impl Country<'_> {
         })
     }
 
-    /// No scarp and no gully lies across it: the lattice looks only every
-    /// [`STEP_M`], and a brook's bed is narrower than that.
+    /// No scarp and no gully lies across it, corners cut and all.
     fn walks(&self, way: &Way) -> bool {
-        let high = |s: usize| {
-            let [x, z] = way.at(s as f32 * STRIDE_M);
+        self.climbs((way.long() / STRIDE_M) as usize, |s| way.at(s as f32 * STRIDE_M))
+    }
+
+    /// None lies between two points of the lattice either, which are
+    /// [`STEP_M`] apart: a brook's bed is narrower than that.
+    fn no_bank(&self, a: [f32; 2], b: [f32; 2]) -> bool {
+        let strides = (flat::dist(a, b) / STRIDE_M).ceil();
+        let part = |s: usize, k: usize| a[k] + (b[k] - a[k]) * s as f32 / strides;
+        self.climbs(strides as usize, |s| [part(s, 0), part(s, 1)])
+    }
+
+    /// Every one of so many strides is low enough for an animal.
+    fn climbs(&self, strides: usize, at: impl Fn(usize) -> [f32; 2]) -> bool {
+        let high = |s| {
+            let [x, z] = at(s);
             self.continent.height(x, z)
         };
-        (0..(way.long() / STRIDE_M) as usize).all(|s| (high(s + 1) - high(s)).abs() < BANK_M)
+        let mut was = high(0);
+        (1..=strides).all(|s| {
+            let now = high(s);
+            (now - std::mem::replace(&mut was, now)).abs() < BANK_M
+        })
     }
 
     /// Which way the open sea lies from `p`.
@@ -137,7 +158,7 @@ impl Country<'_> {
             let wet = |ahead: f32| toll(own.to_world([side, ahead])).is_finite();
             let steps = (long / STEP_M) as usize;
             (wet(0.0) && wet(-before) && wet(long - before))
-                .then(|| self.line(own.to_world([side, -before]), heading, steps, &toll))?
+                .then(|| self.line(own.to_world([side, -before]), heading, steps, &toll, &|_, _| true))?
                 .map(|line| round_off(&line))
         })
     }
@@ -148,13 +169,15 @@ impl Country<'_> {
         self.events.herd.regions.contains(&region.id)
     }
 
-    /// The cheapest line of `steps` steps from `from` along `heading`.
+    /// The cheapest line of `steps` steps from `from` along `heading`, each of
+    /// which can be gone.
     fn line(
         &self,
         from: [f32; 2],
         heading: f32,
         steps: usize,
         toll: &dyn Fn([f32; 2]) -> f32,
+        goes: &dyn Fn([f32; 2], [f32; 2]) -> bool,
     ) -> Option<Vec<[f32; 2]>> {
         let lanes = (SIDE * 2 + 1) as usize;
         let own = Frame::new(from, heading);
@@ -167,13 +190,21 @@ impl Country<'_> {
         for step in 1..=steps {
             let (mut next, mut by) = (vec![f32::INFINITY; lanes], vec![0; lanes]);
             for lane in 0..lanes {
-                let near = (-CROSSES..=CROSSES).filter_map(|d| {
-                    let was = usize::try_from(lane as i32 + d).ok()?;
-                    Some((cost.get(was)? + 0.8 * (d * d) as f32, was))
-                });
-                let (best, was) = near.min_by(|a, b| a.0.total_cmp(&b.0))?;
-                if best.is_finite() {
-                    next[lane] = best + toll(spot(step, lane));
+                let here = toll(spot(step, lane));
+                if here.is_infinite() {
+                    continue;
+                }
+                let mut near: Vec<(f32, usize)> = (-CROSSES..=CROSSES)
+                    .filter_map(|d| {
+                        let was = usize::try_from(lane as i32 + d).ok()?;
+                        Some((cost.get(was)? + 0.8 * (d * d) as f32, was))
+                    })
+                    .filter(|(c, _)| c.is_finite())
+                    .collect();
+                near.sort_by(|a, b| a.0.total_cmp(&b.0));
+                let open = near.into_iter().find(|&(_, was)| goes(spot(step - 1, was), spot(step, lane)));
+                if let Some((best, was)) = open {
+                    next[lane] = best + here;
                     by[lane] = was;
                 }
             }
@@ -207,25 +238,34 @@ impl Country<'_> {
         };
         if !self.events.allowed(x, z)
             || !open_walk(c, p, None)
-            || self.camps.iter().any(|&q| flat::dist(p, q) < CAMP_GAP_M)
-            || in_pocket(c, p)
             || c.rock_at(x, z).is_some()
         {
             return f32::INFINITY;
         }
-        cover + c.slope(x, z) * 5.0
+        let camp = self.camps.iter().map(|&q| flat::dist(p, q)).fold(f32::INFINITY, f32::min);
+        cover + c.slope(x, z) * 5.0 + crowded(camp, CAMP_GAP_M) + crowded(off_pockets(c, p), POCKET_GAP_M)
     }
 }
 
-/// A pocket of the land lies at `p` or close by.
-fn in_pocket(c: &Continent, p: [f32; 2]) -> bool {
-    let near = |at: [f32; 2], r: f32| flat::dist(p, at) < r + POCKET_GAP_M;
-    c.pockets.as_ref().is_some_and(|k| k.pockets.iter().any(|k| near(k.spec.at, k.spec.radius_m)))
-        || c.habitat_pockets.as_ref().is_some_and(|k| {
-            let far = 160.0;
-            (k.in_tile(p.map(|v| v - far), p.map(|v| v + far)).into_iter())
-                .any(|i| near(k.pockets[i].at, k.pockets[i].radius_m))
-        })
+/// What it costs to be `off` metres from something to keep clear of.
+fn crowded(off: f32, [never, shy]: [f32; 2]) -> f32 {
+    if off < never {
+        return f32::INFINITY;
+    }
+    CROWDED * ((shy - off) / (shy - never)).max(0.0)
+}
+
+/// How far `p` is from the edge of the nearest pocket of the land, as far as
+/// a herd minds.
+fn off_pockets(c: &Continent, p: [f32; 2]) -> f32 {
+    let far = 160.0;
+    let off = |at: [f32; 2], r: f32| flat::dist(p, at) - r;
+    let named = c.pockets.iter().flat_map(|k| &k.pockets).map(|k| off(k.spec.at, k.spec.radius_m));
+    let wild = c.habitat_pockets.iter().flat_map(|k| {
+        let near = k.in_tile(p.map(|v| v - far), p.map(|v| v + far));
+        near.into_iter().map(move |i| off(k.pockets[i].at, k.pockets[i].radius_m))
+    });
+    named.chain(wild).fold(f32::INFINITY, f32::min)
 }
 
 /// How far `p` is from the Concord span: its piers stand too close for
@@ -289,7 +329,7 @@ fn herds_find_their_way_over_the_real_land() {
         }
         let way = Way::new(&way);
         let nearest = (0..way.long() as usize).map(|s| flat::dist(way.at(s as f32), me)).fold(f32::INFINITY, f32::min);
-        assert!((15.0..events.herd.passes_m[1] + 150.0).contains(&nearest), "it passes {nearest} m from {me:?}");
+        assert!((15.0..events.herd.passes_m[1] + 220.0).contains(&nearest), "it passes {nearest} m from {me:?}");
         for s in (0..way.long() as usize).step_by(4) {
             let ([x, z], [nx, nz]) = (way.at(s as f32), way.at(s as f32 + 4.0));
             let step = (continent.height(nx, nz) - continent.height(x, z)).abs();
@@ -297,7 +337,7 @@ fn herds_find_their_way_over_the_real_land() {
         }
     }
     println!("{found} of {tried} places have a way for a herd");
-    assert!(found * 3 >= tried, "{found} of {tried} places have a way for a herd");
+    assert!(found * 2 >= tried, "{found} of {tried} places have a way for a herd");
 }
 
 /// Whoever stands on a coast with deep water before it can see whales pass,

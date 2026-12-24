@@ -5221,7 +5221,7 @@ impl PlayLoop {
         t.parts.mark(world, "quest signs");
         gravestones.sync(world, &host, who)?;
         if let (Some(check), Some(stream)) = (self.event_check.as_mut(), self.overland.as_mut()) {
-            check.step(world, host, who, stream, frame.dt);
+            check.step(world, host, who, stream, &mut self.clock_s, frame.dt);
         }
         self.events_show.update(world, host, self.towns.livestock(), &mut self.sounds, self.clock_s, frame.dt)?;
         t.parts.mark(world, "world events");
@@ -5702,6 +5702,7 @@ impl PlayLoop {
             }
         }
         if cheat_ui.open {
+            cheat_ui.watch_event(self.overland.as_mut(), &rules.events);
             let me_now = host.player(who);
             let my_unit = me_now.map(|p| p.unit);
             let target = my_unit
@@ -5777,10 +5778,7 @@ impl PlayLoop {
                         format!("The time is {}", SkyClock::label(&rules.world, clock_s));
                 }
                 Some(CheatPick::Event(kind)) => {
-                    if let Some(stream) = self.overland.as_mut() {
-                        stream.call_event(kind);
-                    }
-                    cheat_ui.said = format!("{}: on its way", rules.events.kinds[&kind].name);
+                    cheat_ui.call_event(self.overland.as_mut(), kind, &rules.events);
                 }
                 Some(CheatPick::Weather(w)) => {
                     weather_sys.set_override(w);
