@@ -152,7 +152,7 @@ fn dyes<'a>(
     looks: &'a ItemLooks,
     item: &solvane_rules::Item,
 ) -> Option<&'a [Srgb; 2]> {
-    if item.rarity == solvane_rules::data::Rarity::Common && item.aspect.is_none() {
+    if item.rarity <= solvane_rules::data::Rarity::Common && item.aspect.is_none() {
         return None;
     }
     let palette = &looks.enchantments;

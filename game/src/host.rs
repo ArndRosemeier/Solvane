@@ -30,6 +30,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[path = "host_apprentice.rs"]
 mod apprentice;
+#[path = "host_arms.rs"]
+mod arms;
 pub use apprentice::Trail;
 #[path = "host_cheat.rs"]
 mod cheat;
@@ -971,6 +973,8 @@ pub struct Mob {
     pub faction: Option<String>,
     /// A veteran (host_veterans.rs): the seed of its name and sheet.
     pub veteran: Option<u64>,
+    /// One that may carry a weapon (host_arms.rs): the seed of what it is.
+    pub arms: Option<u64>,
 }
 
 /// How a wild animal meets people (`data/wildlife.json` behaviour).
@@ -1080,6 +1084,8 @@ pub struct Host {
     seed: u64,
     /// What loot rolls start from (the game seed unless a demo sets it).
     loot_seed: u64,
+    /// How often each slot's mob has fallen (host_arms.rs).
+    fallen: BTreeMap<u64, u64>,
     /// Multiplies every XP gain (`XpRate`, set on the title; guests get it with the world).
     xp_rate: f32,
     /// Mutate only via the host_portal registration, expiry and replication handlers.
@@ -1211,6 +1217,7 @@ impl Host {
             log: vec![],
             seed: 0x0501_7A4E,
             loot_seed: 0x0501_7A4E,
+            fallen: BTreeMap::new(),
             xp_rate: 1.0,
             portals: portal::Registry::default(),
             mirror: false,
@@ -1591,11 +1598,13 @@ impl Host {
             life: None,
             faction,
             veteran: None,
+            arms: None,
         });
         if camp != usize::MAX {
             self.camp_mobs.entry(camp).or_default().push(unit);
         }
         self.bind_fixture_actor(creature, unit);
+        self.take_up_arms(unit);
         self.emit(Event::MobSpawned { unit });
         Ok(unit)
     }
@@ -1676,6 +1685,7 @@ impl Host {
             life: None,
             faction: None,
             veteran: None,
+            arms: None,
         });
         self.emit(Event::MobSpawned { unit });
         Ok(unit)
@@ -2996,6 +3006,7 @@ impl Host {
             }
             // Whatever it was, it may come back as a veteran (or not).
             self.veteran_turn(unit);
+            self.take_up_arms(unit);
             let camp = self.mobs[&unit].camp;
             // One whose camp sleeps comes back when the camp wakes.
             if self.camp_asleep(camp) {

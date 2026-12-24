@@ -14,6 +14,7 @@ use crate::sheet::rarity_key;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+mod carried;
 mod digest;
 mod kits;
 mod source;
@@ -21,6 +22,7 @@ mod treasure;
 mod vendor;
 mod veteran;
 
+pub(crate) use carried::Arms;
 pub use source::LootSource;
 
 /// Components eligible for this player. In-range party members receive both.
@@ -84,6 +86,10 @@ pub struct DropContext {
     pub(crate) guarantee_gear: bool,
     /// A veteran: rolled at its rank, with a keepsake named for it.
     pub veteran: Option<VeteranLoot>,
+    /// The weapon it was seen to carry ([`LootSource::Carried`]): it always lies in its loot.
+    pub carried: Option<Item>,
+    /// It is of a kind that carries its weapons: they are no part of its other finds.
+    pub(crate) armed_kind: bool,
 }
 
 /// Who a veteran was, for the keepsake it leaves (`veterans.json` → `keepsake`).
@@ -112,6 +118,8 @@ impl DropContext {
             gear_chance: 0.0,
             guarantee_gear: false,
             veteran: None,
+            carried: None,
+            armed_kind: false,
         }
     }
 
@@ -239,7 +247,7 @@ fn int_in(rng: &mut Rng, lo: i32, hi: i32) -> i32 {
 /// (a common bag is the vendor's size).
 pub fn bag_size_key(rarity: Rarity) -> &'static str {
     match rarity {
-        Rarity::Common => "vendor",
+        Rarity::Worn | Rarity::Common => "vendor",
         Rarity::Uncommon => "uncommon",
         Rarity::Rare => "rare",
         Rarity::Exquisite => "exquisite",
@@ -247,6 +255,7 @@ pub fn bag_size_key(rarity: Rarity) -> &'static str {
     }
 }
 
+/// What the rarity tables roll. [`Rarity::Worn`] is no find: only a mob carries it.
 pub(crate) const RARITIES: [Rarity; 5] = [
     Rarity::Common,
     Rarity::Uncommon,
@@ -257,6 +266,7 @@ pub(crate) const RARITIES: [Rarity; 5] = [
 
 fn next_rarity(r: Rarity) -> Rarity {
     match r {
+        Rarity::Worn => Rarity::Common,
         Rarity::Common => Rarity::Uncommon,
         Rarity::Uncommon => Rarity::Rare,
         Rarity::Rare | Rarity::Exquisite => Rarity::Exquisite,
@@ -276,6 +286,34 @@ impl RankLoot {
     fn purse(&self, family: &FamilyLoot, base: f32) -> Option<f32> {
         family.coin.then_some(base * self.purse_share)
     }
+}
+
+/// What an item is made of: its tier's stuff, or a regional one of that tier.
+/// A worn one is named for the state it is in.
+fn material_of(kind: MaterialKind, tier: &TierDef, rarity: Rarity, biases: &[&RegionDef], rng: &mut Rng) -> String {
+    if rarity == Rarity::Worn {
+        return match kind {
+            MaterialKind::Wood => tier.worn_wood.clone(),
+            _ => tier.worn_metal.clone(),
+        };
+    }
+    let default = match kind {
+        MaterialKind::Metal => tier.metal.clone(),
+        MaterialKind::Hide => tier.hide.clone(),
+        MaterialKind::Cloth => tier.cloth.clone(),
+        MaterialKind::Wood => tier.wood.clone(),
+        MaterialKind::None => String::new(),
+    };
+    let mut opts = vec![(default, 1.0)];
+    for bias in biases {
+        for m in &bias.materials {
+            if m.kind == kind && m.tier == tier.tier {
+                opts.push((m.name.clone(), m.weight));
+            }
+        }
+    }
+    let i = pick(rng, &opts).unwrap_or(0);
+    opts.swap_remove(i).0
 }
 
 impl Rules {
@@ -454,7 +492,9 @@ impl Rules {
         let mut items = vec![];
         let roll = self.equipment_roll(fam, rl, ctx.mob_level, ctx.guarantee_gear);
         let gear = ordinary && roll.carry == Carry::Gear;
-        if ordinary && rng.chance(roll.chance) {
+        let chance = if ctx.armed_kind { roll.chance * (1.0 - self.loot.arms.share) } else { roll.chance };
+        items.extend(ctx.carried.clone());
+        if ordinary && rng.chance(chance) {
             let n = int_in(&mut rng, roll.count[0] as i32, roll.count[1] as i32);
             for _ in 0..n {
                 items.push(self.roll_item(ctx, roll.carry, rng.next_u64())?);
@@ -481,7 +521,7 @@ impl Rules {
         }
         // A named reward already satisfies the guarantee. Keep the fallback
         // on its own stream so it cannot change rarity, runes or bag rolls.
-        if gear && ctx.guarantee_gear && items.is_empty() {
+        if gear && ctx.guarantee_gear && items.len() == usize::from(ctx.carried.is_some()) {
             items.push(self.roll_armour(ctx, seed ^ 0x6775_6172_6469_616e)?);
         }
         // A veteran's keepsake, on its own stream, for this looter's class.
@@ -745,25 +785,7 @@ impl Rules {
         // Material name: the tier's, or a regional material of that tier.
         let material = match seeded {
             Some(s) => s.material.clone(),
-            None => {
-                let default = match b.material {
-                    MaterialKind::Metal => tier.metal.clone(),
-                    MaterialKind::Hide => tier.hide.clone(),
-                    MaterialKind::Cloth => tier.cloth.clone(),
-                    MaterialKind::Wood => tier.wood.clone(),
-                    MaterialKind::None => String::new(),
-                };
-                let mut opts = vec![(default, 1.0)];
-                for bias in &biases {
-                    for m in &bias.materials {
-                        if m.kind == b.material && m.tier == tier.tier {
-                            opts.push((m.name.clone(), m.weight));
-                        }
-                    }
-                }
-                let i = pick(rng, &opts).unwrap_or(0);
-                opts.swap_remove(i).0
-            }
+            None => material_of(b.material, tier, spec.rarity, &biases, rng),
         };
 
         // Lines: the base's own stats, then affixes (or locked + affixes when seeded).
@@ -780,8 +802,8 @@ impl Rules {
             self.pick_affixes(spec, b.slot, sd.group, n_pre, n_suf, &biases, seeded, rng)?;
         // Plain low-level gear (items.json `mundane`): damage or armour, no lines.
         let plain = seeded.is_none()
-            && spec.rarity == Rarity::Common
-            && spec.ilvl <= self.items.mundane.max_ilvl;
+            && (spec.rarity == Rarity::Worn
+                || spec.rarity == Rarity::Common && spec.ilvl <= self.items.mundane.max_ilvl);
         let minor =
             seeded.is_none() && !plain && !b.implicit.is_empty() && rng.chance(r.minor_chance);
         // Budget shares: implicit (or locked), an optional minor, the rest to affixes.
@@ -896,7 +918,7 @@ impl Rules {
             None => None,
         };
 
-        let magic = tier.magic || (spec.ilvl >= 15 && spec.rarity != Rarity::Common);
+        let magic = tier.magic || (spec.ilvl >= 15 && spec.rarity > Rarity::Common);
         let name = match seeded {
             Some(s) => {
                 let suf = affix_ids

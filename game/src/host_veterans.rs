@@ -56,7 +56,7 @@ impl Host {
     /// Stable hash key for veteran rolls: for lazy sleepy camps, derived from
     /// `(camp.id, variant)` so recycling `UnitId` slots never changes whether
     /// a slot rolls as a veteran; for eager camps, keeps `unit as u64`.
-    fn veteran_key(&self, unit: UnitId) -> u64 {
+    pub(super) fn veteran_key(&self, unit: UnitId) -> u64 {
         if let Some(m) = self.mobs.get(&unit) {
             if self.camp_specs.contains_key(&m.camp) {
                 if let Some(camp) = self.camps.get(m.camp) {

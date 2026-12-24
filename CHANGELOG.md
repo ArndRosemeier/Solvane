@@ -2,11 +2,22 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.863 (2026-12-24)
+## 0.864 (2026-12-24)
 
 - **How fast you level is yours to set**, on a little brass drum left of the monster-density lever on the title screen: ×0.2,
   ×0.6, ×1, ×1.5 or ×2. Click the figure above or below, turn the mouse wheel over it, or drag it round. It counts for kills,
   quests and discoveries, for everyone in the worlds you host, and quests promise what they will really pay.
+
+## 0.863 (2026-12-24)
+
+You can see what a mob is armed with, and that weapon is in its loot.
+
+- **Real weapons in their hands:** gnolls, goblins, skeletons, giants, bandits and guards hold the game's own weapons
+  instead of one moulded to the model. Some have none and fight with fists and claws.
+- **What it holds, it leaves:** the very weapon you saw lies on its body, for everyone who earned the kill.
+- **Worn weapons:** a new quality below Common, so weapons drop often from the first level: a Rusty Short Sword early on,
+  a Notched Steel one later, and so on with each metal. They hit a little softer and sell for next to nothing.
+- Now and then one carries a proper find. Veterans and bosses never carry worn ones.
 
 ## 0.862 (2026-12-24)
 

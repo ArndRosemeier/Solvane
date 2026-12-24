@@ -175,6 +175,7 @@ impl Rules {
                 .one()
             })
             .collect::<Result<Vec<_>, _>>()?;
+        out.push(self.digest_carried()?);
         out.push(Source {
             id: "treasure",
             title: "Treasure chests",
@@ -203,6 +204,34 @@ impl Rules {
             samples: vec![],
         });
         Ok(out)
+    }
+
+    fn digest_carried(&self) -> Result<Source, LoadError> {
+        let arms = &self.loot.arms;
+        let mut samples = vec![];
+        for (seed, level) in [4, 9, 16, 24].into_iter().enumerate() {
+            let source = LootSource::Carried {
+                creature: "roadside_skeleton",
+                level,
+                rank: Rank::Standard,
+            };
+            samples.extend(self.loot(&source, seed as u64)?.items);
+        }
+        let worn = &self.items.rarities[&Rarity::Worn];
+        let names: Vec<&str> = self.items.tiers.iter().map(|t| t.worn_metal.as_str()).collect();
+        Ok(Source {
+            id: "carried",
+            title: "Weapons in their hands",
+            when: "A mob that uses weapons comes into the world. What it holds is what lies in its loot, for every player in the party.".into(),
+            steps: vec![
+                format!("Its kin says how many are armed at all (skeletons {}) and with what; the rest fight with bare hands.", pct(arms.kins.get("bones").map_or(1.0, |k| k.armed))),
+                format!("Most weapons are Worn: {} of a Common's damage, {} of its price, no stat lines. By level they are {}.", pct(worn.weapon), pct(worn.value), names.join(", ")),
+                format!("With {} of its rank's item chance it is a proper find instead, with the rank's rarities. Its other finds are that much rarer.", pct(arms.share)),
+                "Veterans and bosses never carry Worn weapons.".into(),
+            ],
+            code: "rules/src/loot/carried.rs",
+            samples,
+        })
     }
 
     fn digest_vendor(&self) -> Result<Source, LoadError> {
@@ -340,8 +369,8 @@ impl Rules {
 
     fn digest_rarities(&self) -> Value {
         Value::Array(
-            RARITIES
-                .iter()
+            std::iter::once(&Rarity::Worn)
+                .chain(&RARITIES)
                 .filter_map(|r| self.items.rarities.get(r).map(|d| (r, d)))
                 .map(|(r, d)| {
                     json!({

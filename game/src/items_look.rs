@@ -61,6 +61,19 @@ pub struct Held {
     pub props: BTreeMap<String, HeldBase>,
     #[serde(default)]
     pub props_note: String,
+    /// How a worn weapon has aged, by material tier.
+    pub worn: BTreeMap<u32, Aged>,
+    pub worn_note: String,
+}
+
+/// What years without care leave on a weapon ([`crate::mob_arms`]).
+#[derive(Deserialize, Clone, Copy, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Aged {
+    /// Rust, tarnish or grime.
+    pub stain: Srgb,
+    /// How much of its metal that covers, 0 to 1.
+    pub share: f32,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -205,6 +218,11 @@ impl ItemLooks {
             .get(&tier.to_string())
             .or_else(|| self.armour.tier_colours.values().last())?;
         Some((garments, *colours.get(&w.finish)?))
+    }
+
+    /// How a worn weapon of `tier` has aged.
+    pub fn aged(&self, tier: u32) -> Option<Aged> {
+        self.held.worn.range(..=tier).next_back().map(|(_, a)| *a)
     }
 
     pub fn item_icon(&self, base: &str) -> String {
