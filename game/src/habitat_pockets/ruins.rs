@@ -30,7 +30,7 @@ pub(super) fn wall_stub(d: &mut Dress) {
                 }
                 let piece = Piece {
                     part: "drystone_wall".into(),
-                    pos: [mid[0], c.height(mid[0], mid[1]) - 0.18, mid[1]],
+                    pos: [mid[0], c.drawn_height(mid[0], mid[1]) - 0.18, mid[1]],
                     yaw_deg: yaw,
                     pitch_deg: 0.0,
                     roll_deg: 0.0,
@@ -52,7 +52,7 @@ pub(super) fn wall_stub(d: &mut Dress) {
         let stub = hab.concord_stubs[pk.seed as usize % hab.concord_stubs.len()];
         // Weathered grey-brown: the bare Concord face reads as pale planks
         // in open meadow (issue 223 §6; reference wall_stub_den_ref.jpg).
-        let place = Place::new(pk.at[0], c.height(pk.at[0], pk.at[1]), pk.at[1])
+        let place = Place::new(pk.at[0], c.drawn_height(pk.at[0], pk.at[1]), pk.at[1])
             .with_yaw_deg(pk.yaw_deg)
             .with_tint(rgb(150, 142, 128));
         place_baked_structure(tile, stub, place, solid);
@@ -78,7 +78,7 @@ pub(super) fn wall_stub(d: &mut Dress) {
         let roll = if is_base { 0.0 } else { 84.0 };
         let cplace = Place::new(
             cp[0],
-            c.height(cp[0], cp[1]) + if roll > 45.0 { 0.34 * sc } else { -0.08 },
+            c.drawn_height(cp[0], cp[1]) + if roll > 45.0 { 0.34 * sc } else { -0.08 },
             cp[1],
         )
         .with_yaw_deg(rng.range([0.0, 360.0]))
@@ -101,7 +101,7 @@ pub(super) fn wall_stub(d: &mut Dress) {
             &hab.limestone_slab
         };
         let lod = pool[(pk.seed as usize + i) % pool.len()];
-        let place = Place::new(p[0], c.height(p[0], p[1]) - 0.22 * sc, p[1])
+        let place = Place::new(p[0], c.drawn_height(p[0], p[1]) - 0.22 * sc, p[1])
             .with_yaw_deg(rng.range([0.0, 360.0]))
             .with_stretch(Vec3::new(sc * 1.05, sc * 0.85, sc * 0.92));
         place_if_in_tile(tile, lod, place, None, false);
@@ -121,7 +121,7 @@ pub(super) fn wall_stub(d: &mut Dress) {
                 models,
                 "hedge_wild",
                 pk.seed as u64 + 60 + i as u64,
-                Place::new(p[0], c.height(p[0], p[1]) - 0.08, p[1])
+                Place::new(p[0], c.drawn_height(p[0], p[1]) - 0.08, p[1])
                     .with_yaw_deg(yaw)
                     .with_stretch(Vec3::new(sx, sy, sx)),
                 false,
@@ -132,7 +132,7 @@ pub(super) fn wall_stub(d: &mut Dress) {
                 models,
                 "fern",
                 pk.seed as u64 + 60 + i as u64,
-                Place::new(p[0], c.height(p[0], p[1]) - 0.06, p[1])
+                Place::new(p[0], c.drawn_height(p[0], p[1]) - 0.06, p[1])
                     .with_yaw_deg(yaw)
                     .with_scale(rng.range([0.75, 1.20])),
                 false,
@@ -150,7 +150,7 @@ pub(super) fn barrow(d: &mut Dress) {
     let rng: &mut Rng = rng;
     let door = hab.barrow_doors[pk.seed as usize % hab.barrow_doors.len()];
     let dp = pk.to_world(0.0, r * 0.54);
-    let dy = c.height(dp[0], dp[1]) - 0.30;
+    let dy = c.drawn_height(dp[0], dp[1]) - 0.30;
     let door_place = Place::new(dp[0], dy, dp[1]).with_yaw_deg(pk.yaw_deg);
     place_baked_structure(tile, door, door_place, solid);
 
@@ -177,7 +177,7 @@ pub(super) fn barrow(d: &mut Dress) {
                 0.28,
             )
         };
-        let gh = c.height(p[0], p[1]);
+        let gh = c.drawn_height(p[0], p[1]);
         let place = Place::new(p[0], gh - stretch.y * sink, p[1])
             .with_yaw_deg(pk.yaw_deg + ang.to_degrees())
             .with_pitch_deg(pitch)
@@ -198,7 +198,7 @@ pub(super) fn barrow(d: &mut Dress) {
                 models,
                 "cypress",
                 pk.seed as u64 + 40 + i as u64,
-                Place::new(p[0], c.height(p[0], p[1]) - 0.10, p[1])
+                Place::new(p[0], c.drawn_height(p[0], p[1]) - 0.10, p[1])
                     .with_yaw_deg(rng.range([0.0, 360.0]))
                     .with_scale(rng.range([0.85, 1.18])),
                 solid,

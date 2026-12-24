@@ -14,7 +14,8 @@
 //! - `SOLVANE_LOOK`: what to visit, separated by commas: a group of the
 //!   Gate's list (`towns`, `houses`, `dungeons`, `delves`, `pockets`,
 //!   `land`, `travel`, `camps`), one destination's id, `rooms` (every
-//!   chamber of every dungeon), `rooms:<dungeon>`, or `at:<x>/<y>/<z>`.
+//!   chamber of every dungeon), `rooms:<dungeon>`, `wild` (a few spots of
+//!   open land in every region), `wild:<region>`, or `at:<x>/<y>/<z>`.
 //! - `SOLVANE_LOOK_PART=2/5`: only the second fifth of them.
 //! - `SOLVANE_LOOK_OUT`: the folder of `found.jsonl` (a line a place) and
 //!   the pictures (default `look-sweep`).
@@ -37,6 +38,9 @@ use engine::world::FloatScan;
 use serde_json::{json, Value};
 use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::PieceKind;
+use solvane_areas::world::Place;
+use solvane_base::flat::dist;
+use solvane_base::rng::{name_hash, Rng};
 use std::io::Write;
 use std::path::PathBuf;
 
@@ -54,6 +58,11 @@ const WAITING_SCALE: f32 = 0.5;
 const GIVE_UP_FRAMES: u32 = 900;
 /// Most triangles a scan takes in.
 const MAX_TRIANGLES: usize = 16_000_000;
+/// Spots of open land looked at in every region, how far they keep from each
+/// other and from the edge of a place.
+const WILDS: usize = 3;
+const WILDS_APART_M: f32 = 400.0;
+const WILDS_OFF_PLACES_M: f32 = 150.0;
 /// Findings written down for a place, of each kind.
 const KEEP: usize = 60;
 const EYE_M: f32 = 1.9;
@@ -163,6 +172,15 @@ pub struct Here<'a> {
     pub me: EntityId,
 }
 
+/// Stops the start at once when `SOLVANE_LOOK` names a place there is not,
+/// not after the ten minutes that dressing the world takes without a GPU.
+pub fn check_names(continent: &Continent, gate: &Gate) -> Result<(), String> {
+    match LookSweep::from_settings()? {
+        Some(sweep) => sweep.plan(continent, gate).map(drop),
+        None => Ok(()),
+    }
+}
+
 impl LookSweep {
     /// The sweep `SOLVANE_DEMO=look` asks for.
     pub fn from_settings() -> Result<Option<Self>, String> {
@@ -207,8 +225,8 @@ impl LookSweep {
     }
 
     /// The places the settings name, in the order they were named.
-    fn plan(&self, here: &Here) -> Result<Vec<Stop>, String> {
-        let list = here.gate.destinations();
+    fn plan(&self, continent: &Continent, gate: &Gate) -> Result<Vec<Stop>, String> {
+        let list = gate.destinations();
         let mut stops: Vec<Stop> = vec![];
         for want in &self.wanted {
             let before = stops.len();
@@ -228,13 +246,16 @@ impl LookSweep {
             if want == "rooms" || want.starts_with("rooms:") {
                 let only = want.strip_prefix("rooms:");
                 for w in
-                    (here.continent.dungeons.iter()).filter(|w| only.is_none_or(|o| o == w.id()))
+                    (continent.dungeons.iter()).filter(|w| only.is_none_or(|o| o == w.id()))
                 {
                     stops.extend(rooms(w));
                 }
             }
+            if want == "wild" || want.starts_with("wild:") {
+                stops.extend(wilds(continent, want.strip_prefix("wild:")));
+            }
             for d in (list.destinations.iter()).filter(|d| d.group == *want || d.id == *want) {
-                match here.gate.land().stand(&d.spot) {
+                match gate.land().stand(&d.spot) {
                     Ok(Stand::At(end)) => stops.push(Stop {
                         id: d.id.clone(),
                         at: Vec3::from_array(end.at),
@@ -268,7 +289,7 @@ impl LookSweep {
         if self.stops.is_none() {
             host.apply_intent(who, Intent::Cheat(Cheat::AggroOff(true)));
             std::fs::create_dir_all(&self.out).map_err(|e| self.bad(e))?;
-            let stops = self.plan(here).map_err(EngineError::InvalidValue)?;
+            let stops = self.plan(here.continent, here.gate).map_err(EngineError::InvalidValue)?;
             println!("look sweep: {} places", stops.len());
             self.total = stops.len();
             self.stops = Some(stops);
@@ -556,6 +577,46 @@ fn rooms(w: &solvane_areas::dungeon::Warren) -> Vec<Stop> {
             })
         })
         .collect()
+}
+
+/// Spots of dry open land in every region (or in the one named), away from
+/// its places and not on a cliff. The same ones on every run.
+fn wilds(c: &Continent, only: Option<&str>) -> Vec<Stop> {
+    let mut stops: Vec<Stop> = vec![];
+    for r in (c.map.regions.iter()).filter(|r| only.is_none_or(|o| o == r.id)) {
+        let mut rng = Rng::raw(name_hash(0, &r.id));
+        let ([mut x0, mut z0], [mut x1, mut z1]) = ([f32::MAX; 2], [f32::MIN; 2]);
+        for [x, z] in r.outline.iter().flatten() {
+            (x0, z0, x1, z1) = (x0.min(*x), z0.min(*z), x1.max(*x), z1.max(*z));
+        }
+        let mut found = 0;
+        for _ in 0..4000 {
+            let (x, z) = (rng.range([x0, x1]), rng.range([z0, z1]));
+            let yaw_deg = rng.range([0.0, 360.0]);
+            let away = |p: &Place| {
+                dist(p.at, [x, z]) > p.footprint_m.unwrap_or(0.0) + WILDS_OFF_PLACES_M
+            };
+            if c.map.region_at([x, z]).id == r.id
+                && c.map.on_land([x, z])
+                && c.map.places.iter().all(away)
+                && stops.iter().all(|s| dist(s.at, [x, z]) > WILDS_APART_M)
+                && c.water_level(x, z).is_none()
+                && c.slope(x, z) < 0.45
+            {
+                found += 1;
+                stops.push(Stop {
+                    id: format!("wild/{}/{found}", r.id),
+                    at: Vec3::new(x, c.height(x, z), z),
+                    yaw_deg,
+                    radius: OUTSIDE_M,
+                });
+            }
+            if found == WILDS {
+                break;
+            }
+        }
+    }
+    stops
 }
 
 /// Where to see a finding from: the clearest of the ways round it, a

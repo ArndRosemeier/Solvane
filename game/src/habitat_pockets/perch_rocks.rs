@@ -44,7 +44,7 @@ pub fn settle_perches(c: &Continent, perches: &mut [PerchPoint]) -> EngineResult
             perch.at = top;
         } else if near.iter().any(|&i| rocky(&plan.pockets[i], [x, z])) {
             // Its stone is not laid (a den mouth keeps it clear): the ground.
-            perch.at = [x, c.height(x, z), z];
+            perch.at = [x, c.drawn_height(x, z), z];
         }
         // Otherwise a story pocket's own stone (a monolith) holds it as planned.
     }
@@ -79,7 +79,7 @@ struct Laid {
 /// The rocks a pocket's dressing lays on `c`.
 fn pocket_rocks(pk: &ResolvedHabitatPocket, c: &Continent) -> EngineResult<Vec<Laid>> {
     let rl = region_look(c, pk);
-    rocks_of(pk, &|x, z| c.height(x, z), rl.rock_family, rl.sprig)
+    rocks_of(pk, &|x, z| c.drawn_height(x, z), rl.rock_family, rl.sprig)
 }
 
 /// The rocks a pocket's dressing lays on ground `height` (none for kinds
