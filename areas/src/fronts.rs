@@ -1,35 +1,183 @@
-//! War fronts (`data/world/<continent>/fronts.json`): two camps that never
-//! stop fighting over the ground between them.
+//! War fronts (`data/world/<continent>/fronts.json`): camps that never stop
+//! fighting over the ground between them.
 //!
-//! A front is an axis from one camp's gate to the other's. The **line** is
-//! where the two ranks meet, 0 at side 0's gate and 1 at side 1's. It sways
-//! by the world's clock, and whoever helps a side pushes it. Each soldier
-//! keeps a lane along the axis and stands behind the line on it. This module
-//! says where; the game's host moves the line and the soldiers.
+//! A **war** has two sides and one or more **stretches**, each a [`Front`] of
+//! its own: two camps, their levels, and the axis from one gate to the other.
+//! The **line** is where the two ranks meet, 0 at side 0's gate and 1 at side
+//! 1's. It sways by the world's clock, and whoever helps a side pushes it,
+//! there and a little on the stretches beside it. Each soldier keeps a lane
+//! along the axis and stands behind the line on it. This module says where;
+//! the game's host moves the line and the soldiers.
 
 use crate::world::WorldMap;
 use crate::{bad, read, AreaError};
 use serde::Deserialize;
 use solvane_base::flat;
 use solvane_base::standing::StandingGate;
+use std::collections::BTreeMap;
 use std::path::Path;
 
 /// `fronts.json`.
-#[derive(Deserialize, Debug, Clone, Default)]
+#[derive(Deserialize, Debug, Clone)]
 #[serde(deny_unknown_fields)]
-pub struct FrontFile {
-    #[serde(default)]
-    pub note: String,
-    pub fronts: Vec<Front>,
+struct FrontFile {
+    #[serde(default, rename = "note")]
+    _note: String,
+    /// How every war is fought.
+    ways: Ways,
+    wars: Vec<War>,
 }
 
-/// One war front.
+#[derive(Deserialize, Debug, Clone)]
+#[serde(deny_unknown_fields)]
+struct War {
+    id: String,
+    sides: [Host; 2],
+    /// In order: neighbours in the list are neighbours in the war.
+    stretches: Vec<Stretch>,
+}
+
+/// The people one side sends to all its stretches.
+#[derive(Deserialize, Debug, Clone)]
+#[serde(deny_unknown_fields)]
+struct Host {
+    faction: String,
+    takes: StandingGate,
+    first: Vec<Rank>,
+    second: Vec<Rank>,
+    guards: Vec<Rank>,
+    champion: Rank,
+}
+
+/// A kind of soldier, and where its level lies between the lowest (0) and
+/// the highest (1) of the stretch it is sent to.
+#[derive(Deserialize, Debug, Clone)]
+struct Rank(String, f32);
+
+#[derive(Deserialize, Debug, Clone)]
+#[serde(deny_unknown_fields)]
+struct Stretch {
+    id: String,
+    name: String,
+    levels: [u32; 2],
+    /// The camp of each side: places of the map.
+    camps: [String; 2],
+    field: Field,
+    /// Who stands in for a kind of soldier here.
+    #[serde(default)]
+    instead: BTreeMap<String, String>,
+    /// What the war has left and posted in the country round it.
+    #[serde(default)]
+    works: Vec<Work>,
+}
+
+/// A small place of a war out in the country round a stretch and on the way
+/// to the next one (found by the `front_works` example).
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Work {
+    pub kind: WorkKind,
+    pub at: [f32; 2],
+    /// Where it looks: from side 0 to side 1, or toward the enemy of its own.
+    pub yaw: f32,
+    /// Whose it is; a clash and what lies abandoned are nobody's.
+    #[serde(default)]
+    pub side: Option<usize>,
+}
+
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum WorkKind {
+    /// A few soldiers at a fire behind stakes.
+    Picket,
+    /// Bowmen by a lookout tower.
+    Watch,
+    /// Two bands who met by chance.
+    Clash,
+    /// Where a waggon train burnt.
+    Wreck,
+    /// Where they bury their dead.
+    Graves,
+}
+
+impl Work {
+    /// The ranks of `side` who are here, and where each stands in the
+    /// work's own metres (its enemy ahead, along +z).
+    pub fn posts(&self, side: usize) -> &'static [(Post, [f32; 2])] {
+        match self.kind {
+            _ if self.side.is_some_and(|s| s != side) => &[],
+            WorkKind::Picket => &[
+                (Post::Guard(0), [-1.6, 4.6]),
+                (Post::First(0), [1.8, 4.2]),
+                (Post::Second(1), [3.4, 1.4]),
+            ],
+            WorkKind::Watch => &[(Post::Second(0), [-1.4, 3.6]), (Post::Guard(1), [1.6, 3.8])],
+            WorkKind::Clash => &[
+                (Post::First(0), [-2.6, -5.0]),
+                (Post::First(2), [2.4, -5.4]),
+                (Post::Second(0), [0.2, -11.0]),
+            ],
+            WorkKind::Wreck | WorkKind::Graves => &[],
+        }
+    }
+
+    /// The ways of those who come back to a clash with each wave; elsewhere
+    /// nobody does.
+    pub fn lanes(&self, side: usize) -> Vec<Lane> {
+        if self.kind != WorkKind::Clash {
+            return vec![];
+        }
+        let own = self.frame(side);
+        let lane = |(_, [x, z]): &(Post, [f32; 2])| Lane {
+            from: own.to_world([*x, -CLASH_M]),
+            to: own.to_world([*x, CLASH_M]),
+            behind_m: -z,
+        };
+        self.posts(side).iter().map(lane).collect()
+    }
+
+    /// The work as `side` stands in it. A clash is laid out from side 0's
+    /// end; side 1 comes from the other.
+    pub fn frame(&self, side: usize) -> flat::Frame<f32> {
+        let turned = self.side.is_none() && side == 1;
+        flat::Frame::new(self.at, if turned { self.yaw + 180.0 } else { self.yaw })
+    }
+}
+
+/// Those who come back to a clash come from this far off (m).
+const CLASH_M: f32 = 32.0;
+
+/// A soldier of a side, by rank and number.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Post {
+    First(usize),
+    Second(usize),
+    Guard(usize),
+}
+
+/// What the ground between two camps is littered and barred with.
+#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Field {
+    /// Burnt carts and stakes.
+    Wrecks,
+    /// Trampled pasture: hurdles, broken fences, few dead yet.
+    Pasture,
+    /// Felled thorn trees, the points toward each other.
+    Thorns,
+    /// Bones and totems, an old killing ground.
+    Bones,
+    /// Wells both sides want.
+    Wells,
+}
+
+/// The ground of a work reaches this far (m).
+const WORK_M: f32 = 45.0;
+
+/// How a war is fought, on every stretch alike.
 #[derive(Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct Front {
-    pub id: String,
-    pub name: String,
-    pub sides: [Side; 2],
+pub struct Ways {
     /// How far a camp's gate is from its middle (m).
     pub gate_m: f32,
     /// Metres between two lanes.
@@ -46,6 +194,10 @@ pub struct Front {
     /// the time in which half of it is lost again (s).
     pub push: f32,
     pub push_half_s: f32,
+    /// The share of a push that the stretches next to it feel, and what a
+    /// slain champion is worth there (in such pushes).
+    pub lean: f32,
+    pub champion_pushes: f32,
     /// How fast the line moves (m/s), and the soldiers march (m/s).
     pub line_mps: f32,
     pub march_mps: f32,
@@ -60,14 +212,31 @@ pub struct Front {
     pub pay: f32,
     /// The share of a soldier's wounds a player must have dealt to be paid.
     pub least_share: f32,
-    /// The camps' middles, from the map (`FrontFile::load`).
-    #[serde(skip)]
+}
+
+/// One stretch of a war, ready to be fought over.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Front {
+    pub id: String,
+    pub name: String,
+    pub war: String,
+    pub levels: [u32; 2],
+    pub field: Field,
+    pub ways: Ways,
+    pub sides: [Side; 2],
+    /// The camps' middles.
     pub at: [[f32; 2]; 2],
+    /// The first stretch of its war (an index into the continent's fronts).
+    pub first: usize,
+    /// The stretches next to this one (indices into the continent's fronts).
+    pub beside: Vec<usize>,
+    pub works: Vec<Work>,
+    /// How far from its middle anything of it lies (m).
+    pub span_m: f32,
 }
 
 /// One side of a front.
-#[derive(Deserialize, Debug, Clone, PartialEq)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Side {
     /// Its camp: a place of the map.
     pub camp: String,
@@ -84,8 +253,7 @@ pub struct Side {
     pub champion: Soldier,
 }
 
-#[derive(Deserialize, Debug, Clone, PartialEq)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Soldier {
     pub creature: String,
     pub level: u32,
@@ -100,48 +268,108 @@ pub struct Lane {
     pub behind_m: f32,
 }
 
-impl FrontFile {
-    /// The fronts of the continent whose files lie in `world`, their camps
-    /// found on its `map`. A continent without the file has none.
-    pub fn load(world: &Path, map: &WorldMap) -> Result<FrontFile, AreaError> {
-        let path = world.join("fronts.json");
-        if !path.exists() {
-            return Ok(FrontFile::default());
+impl Side {
+    fn new(host: &Host, camp: &str, s: &Stretch) -> Side {
+        let [low, high] = s.levels;
+        let soldier = |Rank(creature, at): &Rank| Soldier {
+            creature: s.instead.get(creature).unwrap_or(creature).clone(),
+            level: low + ((high - low) as f32 * at).round() as u32,
+        };
+        let all = |ranks: &[Rank]| ranks.iter().map(soldier).collect();
+        Side {
+            camp: camp.into(),
+            faction: host.faction.clone(),
+            takes: host.takes.clone(),
+            first: all(&host.first),
+            second: all(&host.second),
+            guards: all(&host.guards),
+            champion: soldier(&host.champion),
         }
-        let mut file: FrontFile = read(&path)?;
-        for f in &mut file.fronts {
-            f.place_on(map)?;
-            f.check()?;
-        }
-        Ok(file)
+    }
+
+    /// Who stands at `post`; a side with fewer of a rank sends the first.
+    pub fn at(&self, post: Post) -> &Soldier {
+        let (rank, i) = match post {
+            Post::First(i) => (&self.first, i),
+            Post::Second(i) => (&self.second, i),
+            Post::Guard(i) => (&self.guards, i),
+        };
+        rank.get(i).or(rank.first()).unwrap_or(&self.first[0])
+    }
+
+    /// Everyone this side sends.
+    pub fn soldiers(&self) -> impl Iterator<Item = &Soldier> {
+        (self.first.iter().chain(&self.second).chain(&self.guards)).chain([&self.champion])
     }
 }
 
 impl Front {
-    fn place_on(&mut self, map: &WorldMap) -> Result<(), AreaError> {
-        for (at, side) in self.at.iter_mut().zip(&self.sides) {
-            let Some(p) = map.places.iter().find(|p| p.id == side.camp) else {
-                return bad(format!("front {}: the map has no place {}", self.id, side.camp));
-            };
-            *at = p.at;
+    /// The fronts of the continent whose files lie in `world`, their camps
+    /// found on its `map`. A continent without the file has none.
+    pub fn load_all(world: &Path, map: &WorldMap) -> Result<Vec<Front>, AreaError> {
+        let path = world.join("fronts.json");
+        if !path.exists() {
+            return Ok(vec![]);
         }
-        Ok(())
+        let file: FrontFile = read(&path)?;
+        let mut all: Vec<Front> = vec![];
+        for war in &file.wars {
+            let (first, n) = (all.len(), war.stretches.len());
+            for (i, s) in war.stretches.iter().enumerate() {
+                let mut at = [[0.0; 2]; 2];
+                for (at, camp) in at.iter_mut().zip(&s.camps) {
+                    let Some(p) = map.places.iter().find(|p| p.id == *camp) else {
+                        return bad(format!("front {}: the map has no place {camp}", s.id));
+                    };
+                    *at = p.at;
+                }
+                let ranks = war.sides.iter().flat_map(|h| h.first.iter().chain(&h.second).chain(&h.guards).chain([&h.champion]));
+                if s.levels[0] < 1 || s.levels[1] < s.levels[0] || ranks.into_iter().any(|r| !(0.0..=1.0).contains(&r.1)) {
+                    return bad(format!("front {}: levels rise from 1, ranks lie between them (0 to 1)", s.id));
+                }
+                let centre = [0, 1].map(|k| (at[0][k] + at[1][k]) * 0.5);
+                let far = s.works.iter().map(|w| flat::dist(w.at, centre)).fold(flat::dist(at[0], at[1]), f32::max);
+                let front = Front {
+                    id: s.id.clone(),
+                    name: s.name.clone(),
+                    war: war.id.clone(),
+                    levels: s.levels,
+                    field: s.field,
+                    ways: file.ways.clone(),
+                    sides: [0, 1].map(|k| Side::new(&war.sides[k], &s.camps[k], s)),
+                    at,
+                    first,
+                    works: s.works.clone(),
+                    span_m: far + WORK_M,
+                    beside: [i.checked_sub(1), Some(i + 1).filter(|k| *k < n)].into_iter().flatten().map(|k| first + k).collect(),
+                };
+                front.check()?;
+                all.push(front);
+            }
+        }
+        Ok(all)
     }
 
     fn check(&self) -> Result<(), AreaError> {
+        let w = &self.ways;
         let positive = [
-            self.lane_gap_m, self.push_half_s, self.line_mps, self.march_mps, self.wave_s,
-            self.sworn_s, self.broken_s, self.sway_s[0], self.sway_s[1],
+            w.lane_gap_m, w.push_half_s, w.line_mps, w.march_mps, w.wave_s,
+            w.sworn_s, w.broken_s, w.sway_s[0], w.sway_s[1],
         ];
         let share = |v: f32| (0.0..=1.0).contains(&v);
         if positive.iter().any(|v| !v.is_finite() || *v <= 0.0)
-            || ![self.sway, self.push, self.pay, self.least_share].into_iter().all(share)
-            || !(0.02..0.5).contains(&self.reach)
+            || ![w.sway, w.push, w.lean, w.pay, w.least_share].into_iter().all(share)
+            || !(0.02..0.5).contains(&w.reach)
+            || w.champion_pushes < 0.0
         {
             return bad(format!("front {}: a number is out of range", self.id));
         }
         if self.sides.iter().any(|s| s.first.is_empty()) || self.sides[0].faction == self.sides[1].faction {
             return bad(format!("front {}: two factions with a first rank each", self.id));
+        }
+        let sided = |w: &Work| w.side.is_some() == matches!(w.kind, WorkKind::Picket | WorkKind::Watch);
+        if !self.works.iter().all(|w| sided(w) && w.side.is_none_or(|s| s < 2)) {
+            return bad(format!("front {}: pickets and watches have a side (0 or 1), nothing else has", self.id));
         }
         if self.length_m() < 60.0 {
             return bad(format!("front {}: its camps are too near each other", self.id));
@@ -162,7 +390,7 @@ impl Front {
     /// `across` metres to its right.
     pub fn point(&self, share: f32, across: f32) -> [f32; 2] {
         let a = self.ahead();
-        let d = self.gate_m + share * self.length_m();
+        let d = self.ways.gate_m + share * self.length_m();
         [
             self.at[0][0] + a[0] * d + a[1] * across,
             self.at[0][1] + a[1] * d - a[0] * across,
@@ -171,7 +399,7 @@ impl Front {
 
     /// From gate to gate (m).
     pub fn length_m(&self) -> f32 {
-        flat::dist(self.at[0], self.at[1]) - 2.0 * self.gate_m
+        flat::dist(self.at[0], self.at[1]) - 2.0 * self.ways.gate_m
     }
 
     /// The middle of the front.
@@ -181,7 +409,10 @@ impl Front {
 
     /// Whether `p` is on the front's ground: between the camps or in them.
     pub fn holds(&self, p: [f32; 2]) -> bool {
-        flat::dist(p, self.centre()) < flat::dist(self.at[0], self.at[1]) * 0.5 + self.gate_m + 25.0
+        let d = flat::dist(p, self.centre());
+        d < self.span_m
+            && (d < flat::dist(self.at[0], self.at[1]) * 0.5 + self.ways.gate_m + 25.0
+                || self.works.iter().any(|w| flat::dist(p, w.at) < WORK_M))
     }
 
     /// Which side `faction` is here.
@@ -193,15 +424,15 @@ impl Front {
     /// of the axis, negative when side 1 won it).
     pub fn line_at(&self, now: f64, push: f32) -> f32 {
         let swing = |period: f32| (now / f64::from(period) * std::f64::consts::TAU).sin() as f32;
-        let sway = self.sway * (0.7 * swing(self.sway_s[0]) + 0.3 * swing(self.sway_s[1]));
-        (0.5 + sway + push).clamp(self.reach, 1.0 - self.reach)
+        let sway = self.ways.sway * (0.7 * swing(self.ways.sway_s[0]) + 0.3 * swing(self.ways.sway_s[1]));
+        (0.5 + sway + push).clamp(self.ways.reach, 1.0 - self.ways.reach)
     }
 
     /// When the next fresh soldiers of `side` set out, at `after` or later.
     /// The two camps take turns.
     pub fn next_wave(&self, side: usize, after: f32) -> f32 {
-        let phase = self.wave_s * 0.5 * side as f32;
-        ((after - phase) / self.wave_s).ceil() * self.wave_s + phase
+        let phase = self.ways.wave_s * 0.5 * side as f32;
+        ((after - phase) / self.ways.wave_s).ceil() * self.ways.wave_s + phase
     }
 
     /// The lanes of `side`'s soldiers: the first rank, then the second,
@@ -210,7 +441,7 @@ impl Front {
         let s = &self.sides[side];
         let rank = |n: usize, behind_m: f32, shift: f32| {
             (0..n).map(move |i| {
-                let across = (i as f32 - (n as f32 - 1.0) * 0.5 + shift) * self.lane_gap_m;
+                let across = (i as f32 - (n as f32 - 1.0) * 0.5 + shift) * self.ways.lane_gap_m;
                 let gates = [self.point(0.0, across), self.point(1.0, across)];
                 Lane {
                     from: gates[side],
@@ -219,8 +450,8 @@ impl Front {
                 }
             })
         };
-        rank(s.first.len(), self.rank_m[0], 0.0)
-            .chain(rank(s.second.len(), self.rank_m[1], 0.25))
+        rank(s.first.len(), self.ways.rank_m[0], 0.0)
+            .chain(rank(s.second.len(), self.ways.rank_m[1], 0.25))
             .collect()
     }
 }
@@ -260,6 +491,14 @@ mod tests {
             id: "f".into(),
             name: "F".into(),
             sides: [side("a"), side("b")],
+            war: "w".into(),
+            levels: [15, 15],
+            field: Field::Wrecks,
+            first: 0,
+            works: vec![],
+            span_m: 300.0,
+            beside: vec![],
+            ways: Ways {
             gate_m: 16.0,
             lane_gap_m: 5.0,
             rank_m: [4.0, 13.0],
@@ -268,6 +507,8 @@ mod tests {
             reach: 0.13,
             push: 0.03,
             push_half_s: 300.0,
+            lean: 0.3,
+            champion_pushes: 5.0,
             line_mps: 0.6,
             march_mps: 3.0,
             wave_s: 50.0,
@@ -275,6 +516,7 @@ mod tests {
             broken_s: 240.0,
             pay: 0.5,
             least_share: 0.3,
+            },
             at: [[0.0, 0.0], [200.0, 0.0]],
         }
     }
@@ -289,7 +531,7 @@ mod tests {
                 for (i, lane) in f.lanes(side).iter().enumerate() {
                     let p = lane.point(lane.share(side, line));
                     let behind = (x - p[0]) * sign;
-                    let want = f.rank_m[usize::from(i >= 4)];
+                    let want = f.ways.rank_m[usize::from(i >= 4)];
                     assert!((behind - want).abs() < 0.01, "side {side} mob {i}: {behind}");
                 }
             }
@@ -318,17 +560,50 @@ mod tests {
         assert_eq!(f.next_wave(0, 150.0), 150.0);
     }
 
-    #[test]
-    fn the_fronts_of_veridia_stand_on_its_map_off_the_roads() {
+    fn veridia() -> (WorldMap, Vec<Front>) {
         let data = solvane_base::repo::data();
         let map = WorldMap::load(data, "veridia").unwrap();
-        let file = FrontFile::load(&data.join("world/veridia"), &map).unwrap();
-        assert!(!file.fronts.is_empty());
-        for f in &file.fronts {
+        let fronts = Front::load_all(&data.join("world/veridia"), &map).unwrap();
+        (map, fronts)
+    }
+
+    #[test]
+    fn the_fronts_of_veridia_stand_on_its_map_off_the_roads() {
+        let (map, fronts) = veridia();
+        assert!(!fronts.is_empty());
+        for f in &fronts {
             for r in &map.roads {
                 for share in [0.0, 0.5, 1.0] {
                     let d = crate::world::polyline_distance(&r.line, f.point(share, 0.0), false);
                     assert!(d > 120.0, "{} is {d:.0} m from {}", f.id, r.id);
+                }
+            }
+            // A camp looks at the nearest camp of another craft: its enemy's.
+            for side in [0, 1] {
+                let own = map.places.iter().find(|p| p.id == f.sides[side].camp).unwrap();
+                let foe = own.outpost.unwrap().foe_of(own, &map.places).unwrap();
+                assert_eq!(foe.id, f.sides[1 - side].camp, "{}", own.id);
+            }
+        }
+        // Neighbours stand far enough apart to be fought one at a time.
+        for (i, a) in fronts.iter().enumerate() {
+            for b in &fronts[i + 1..] {
+                let d = flat::dist(a.centre(), b.centre());
+                assert!(d > 380.0, "{} and {}: {d:.0} m", a.id, b.id);
+            }
+        }
+    }
+
+    /// Whoever outgrows one stretch finds the next: no level is left out
+    /// between the lowest and the highest of a war.
+    #[test]
+    fn a_war_has_a_stretch_for_every_level_on_its_way() {
+        let (_, fronts) = veridia();
+        for (i, f) in fronts.iter().enumerate() {
+            for &n in &f.beside {
+                assert!(fronts[n].beside.contains(&i) && fronts[n].war == f.war);
+                if n > i {
+                    assert!(fronts[n].levels[0] <= f.levels[1] + 1, "{} to {}", f.id, fronts[n].id);
                 }
             }
         }

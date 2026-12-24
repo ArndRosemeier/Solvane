@@ -74,6 +74,7 @@ pub fn hollow_map_places(dungeons: &[Arc<Warren>]) -> Vec<MapPlace> {
                 // Charting samples every 8 m. A walker reaching either lip
                 // should find it even if they stop between samples.
                 discovery_m: in_town.then_some(12.),
+                at_war: false,
             }
         })
         .collect()
@@ -162,6 +163,7 @@ mod tests {
             at,
             footprint_m: 20.0,
             discovery_m: None,
+            at_war: false,
         }
     }
 

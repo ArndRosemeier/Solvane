@@ -390,6 +390,15 @@
         ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"]
       ]
     },
+    "yeomanry_serjeant": {
+      "style": "one_hand_shield",
+      "main": "longsword_1h",
+      "off": "kite_shield",
+      "variants": 1,
+      "wear": [
+        ["briefs", "tailored/gambeson", "tailored/hauberk", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/coif"]
+      ]
+    },
     "yeoman_bowman": {
       "style": "ranged",
       "off": "longbow",

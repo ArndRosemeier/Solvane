@@ -4,7 +4,7 @@
 //! and `"culture":"coastal","palette":"harbour"`. Folk and music still
 //! use the base culture. Only the supplied details replace its defaults.
 
-use super::{Place, Quarter, WorldMap};
+use super::{dist, Place, Quarter, WorldMap};
 use crate::AreaError;
 use serde::Deserialize;
 
@@ -43,9 +43,25 @@ pub enum LocalWork {
 pub enum Outpost {
     Survey,
     FireWatch,
-    /// The two camps of the Korrath front (fronts.json).
+    /// The camps of the war fronts (fronts.json), by who built them.
     BloodFangWarCamp,
     IronTuskWarCamp,
+    YeomanryWarCamp,
+    BanditWarCamp,
+}
+
+impl Outpost {
+    /// Whether it is a camp of a war front.
+    pub fn at_war(self) -> bool {
+        !matches!(self, Outpost::Survey | Outpost::FireWatch)
+    }
+
+    /// The nearest camp of `places` that `own`, built this way, fights.
+    pub fn foe_of<'a>(self, own: &Place, places: &'a [Place]) -> Option<&'a Place> {
+        (places.iter())
+            .filter(|p| p.outpost.is_some_and(|o| o != self && o.at_war()))
+            .min_by(|a, b| dist(a.at, own.at).total_cmp(&dist(b.at, own.at)))
+    }
 }
 
 /// The construction of ordinary buildings. Independent of road layout,
