@@ -24,6 +24,7 @@
     "poison": "spore_wave",
     "disease": "spore_wave",
     "pierce": "fracture_wave",
+    "slash": "fracture_wave",
     "blunt": "fracture_wave"
   },
   "arrivals": {

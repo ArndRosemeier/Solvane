@@ -1,0 +1,50 @@
+{
+  "id": "split_tooth_ravine",
+  "lining": "split_granite",
+  "name": "Split-Tooth Ravine",
+  "place": "split_tooth_ravine",
+  "note": "A cleft in the ridge, open to the sky and roofed with fallen pines and silk. In under the wedged boulder, along the cleft to the larder where the prey hangs, past the bears’ den, and up the narrow split to the widow’s court. A second crack leads back to the wedge.",
+  "seed": 1250240,
+  "lookouts": [],
+  "build": {"way": {"section": "cleft"}, "rock": {"kind": "bedded", "bed_m": 3.2, "joint_m": 2.4, "jut": 1.0}},
+  "site": {"yard": {"at": [-1259, 227.8, -2424], "radius_m": 5, "wall_steep": 2.0}, "gorge": {"from": [-1274, 229.2, -2420], "to": [-1259, 227.8, -2424], "width_m": [8, 8], "wall_steep": 2.0}},
+  "entrances": [
+    {"tunnel": "under_the_wedge", "pin": "split_tooth_wedge", "name": "Split-Tooth Ravine · Under the Wedge"}
+  ],
+  "open_air": {"ledges": [{"piece": "first_cleft", "margin_m": 1, "wall": 5}, {"piece": "larder", "margin_m": 1, "wall": 5}, {"piece": "widows_court", "margin_m": 1, "wall": 5}, {"piece": "first_cleft_to_larder", "margin_m": 0.6, "wall": 6}, {"piece": "larder_to_widows_court", "margin_m": 0.6, "wall": 7}], "exits": ["under_the_wedge", "first_cleft_to_bears_den", "larder_to_silk_cellar", "back_crack"]},
+  "pieces": {
+    "rooms": [
+      {"id": "first_cleft", "at": [-1190, 230, -2440], "size": [14, 16, 7], "form": {"plan": "oval", "roof": "sky"}},
+      {"id": "bears_den", "at": [-1196, 226.4, -2484], "size": [10, 8, 9], "form": {"plan": "cave", "roof": "dome"}},
+      {"id": "larder", "at": [-1142, 231, -2466], "size": [14, 18, 10], "form": {"plan": "cave", "roof": "sky"}},
+      {"id": "silk_cellar", "at": [-1106, 225, -2438], "size": [9, 9, 9], "form": {"plan": "oval", "roof": "bell"}},
+      {"id": "widows_court", "at": [-1100, 235, -2534], "size": [17, 24, 19], "form": {"plan": "cave", "roof": "sky"}}
+    ],
+    "links": [
+      {"from": "first_cleft", "to": "larder", "via": [[-1166, -2450]], "bore": [5, 10]},
+      {"from": "first_cleft", "to": "bears_den", "via": [], "bore": [4.5, 5]},
+      {"from": "larder", "to": "silk_cellar", "via": [], "bore": [4.5, 5]},
+      {"from": "larder", "to": "widows_court", "via": [[-1120, -2486], [-1124, -2506]], "bore": [4.5, 12]}
+    ],
+    "fixed": [
+      {"id": "under_the_wedge", "kind": "tunnel", "points": [[-1256, 227.8, -2424], [-1249, 227.8, -2424], [-1214, 230, -2428], [-1190, 230, -2440]], "width_m": 6.8, "height_m": 5.5, "daylight": true},
+      {"id": "back_crack", "kind": "tunnel", "points": [[-1100, 235, -2534], [-1132, 234, -2546], [-1168, 232, -2530], [-1206, 229, -2508], [-1230, 229, -2470], [-1214, 230, -2428]], "width_m": 4.5, "height_m": 5}
+    ]
+  },
+  "pools": [],
+  "wings": [
+    {"name": "The First Cleft", "levels": [9, 10], "pieces": ["under_the_wedge", "first_cleft", "bears_den", "first_cleft_to_bears_den", "back_crack"]},
+    {"name": "The Larder", "levels": [10, 11], "pieces": ["larder", "silk_cellar", "first_cleft_to_larder", "larder_to_silk_cellar"]},
+    {"name": "The Widow’s Court", "levels": [11, 12], "pieces": ["widows_court", "larder_to_widows_court"]}
+  ],
+  "fittings": [
+    {"kind": "mark", "id": "silk_line", "at": [-1101, 225, -2435], "name": "The strung way", "label": "Cut the anchor line", "lever": 270},
+    {"kind": "door", "id": "strung_way", "at": [-1124, 233.6, -2506], "yaw": 0, "key": "silk_line", "name": "The strung way"},
+    {"kind": "mark", "id": "crack_log", "at": [-1112, 235, -2543], "name": "The back crack", "label": "Roll the log out", "lever": 90},
+    {"kind": "door", "id": "crack_boughs", "at": [-1230, 229, -2468], "yaw": 0, "key": "crack_log", "name": "The back crack"},
+    {"kind": "mark", "id": "split_tooth_scout", "at": [-1198, 226.4, -2489], "name": "Scratched low on the wall · Went in for the honey. It is not honey season. It is bear season.", "label": "Read the scratches"},
+    {"kind": "cache", "id": "split_den", "at": [-1190, 226.4, -2490], "name": "Ranger’s Honey Crock", "yaw": 320},
+    {"kind": "cache", "id": "split_cellar", "at": [-1108.5, 225, -2433], "name": "Wrapped Twice", "yaw": 160},
+    {"kind": "cache", "id": "split_court", "at": [-1090, 235, -2546], "name": "The Widow’s Keeping", "yaw": 330}
+  ]
+}

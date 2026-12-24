@@ -1,0 +1,609 @@
+{
+ "entrance_style": "ash_well",
+ "views": {
+  "mouth": {
+   "eye": [
+    4183,
+    157.6,
+    -2163
+   ],
+   "look": [
+    4166,
+    154,
+    -2160
+   ]
+  },
+  "stair": {
+   "eye": [
+    4148,
+    151.6,
+    -2153
+   ],
+   "look": [
+    4126,
+    148.5,
+    -2162
+   ]
+  },
+  "ring": {
+   "eye": [
+    4126,
+    148,
+    -2170.6
+   ],
+   "look": [
+    4126,
+    143,
+    -2192
+   ]
+  },
+  "up": {
+   "eye": [
+    4132,
+    135,
+    -2174
+   ],
+   "look": [
+    4123,
+    152,
+    -2186
+   ]
+  },
+  "floor": {
+   "eye": [
+    4117,
+    135,
+    -2184
+   ],
+   "look": [
+    4134,
+    136,
+    -2176
+   ]
+  },
+  "strainers": {
+   "eye": [
+    4126,
+    143.2,
+    -2217
+   ],
+   "look": [
+    4126,
+    142,
+    -2236
+   ]
+  },
+  "cistern": {
+   "eye": [
+    4091,
+    134.4,
+    -2197
+   ],
+   "look": [
+    4072,
+    135,
+    -2178
+   ]
+  },
+  "spout": {
+   "eye": [
+    4085,
+    134.4,
+    -2184
+   ],
+   "look": [
+    4066,
+    135.5,
+    -2188
+   ]
+  },
+  "little_well": {
+   "eye": [
+    4061,
+    135,
+    -2150
+   ],
+   "look": [
+    4056,
+    146,
+    -2143
+   ]
+  },
+  "horses": {
+   "eye": [
+    4093,
+    132.2,
+    -2131
+   ],
+   "look": [
+    4091,
+    131,
+    -2145
+   ]
+  },
+  "dry": {
+   "eye": [
+    4127,
+    128.4,
+    -2134
+   ],
+   "look": [
+    4144,
+    129,
+    -2116
+   ]
+  },
+  "dry_tail": {
+   "eye": [
+    4144,
+    128.6,
+    -2126
+   ],
+   "look": [
+    4128,
+    130.5,
+    -2112
+   ]
+  }
+ },
+ "lights": {
+  "torch": {
+   "color": [
+    255,
+    186,
+    118
+   ],
+   "strength": 1.5,
+   "reach_m": 7.5
+  },
+  "brazier": {
+   "color": [
+    255,
+    172,
+    96
+   ],
+   "strength": 2.4,
+   "reach_m": 8.0
+  },
+  "fire": {
+   "color": [
+    255,
+    166,
+    92
+   ],
+   "strength": 3.2,
+   "reach_m": 10.0
+  }
+ },
+ "eye_brighter_stops": 1.6,
+ "eye_compensation_stops": -0.2,
+ "landmarks": [],
+ "gloom": {
+  "fill": [
+   232,
+   204,
+   164
+  ],
+  "strength": 0.07,
+  "mist": [
+   176,
+   146,
+   108
+  ],
+  "mist_strength": 0.026,
+  "mist_per_m": 0.012
+ },
+ "dressing": {
+  "props": {
+   "torch": {
+    "file": "gnoll/torch.glb",
+    "scale": 1.0,
+    "fire": {
+     "at": [
+      0,
+      2.3,
+      0.18
+     ]
+    }
+   },
+   "brazier": {
+    "file": "gnoll/brazier.glb",
+    "scale": 1.0,
+    "fire": {
+     "at": [
+      0,
+      1.2,
+      0
+     ],
+     "bowl_m": 0.3
+    },
+    "solid": [
+     0.4,
+     0.6,
+     0.4
+    ]
+   },
+   "barrel": {
+    "file": "pockets/prop_barrel.glb",
+    "scale": 1.0,
+    "solid": [
+     0.36,
+     0.45,
+     0.36
+    ]
+   },
+   "crate": {
+    "file": "pockets/prop_crate.glb",
+    "scale": 1.0,
+    "solid": [
+     0.45,
+     0.4,
+     0.45
+    ]
+   },
+   "sacks": {
+    "file": "pockets/prop_flour_sacks.glb",
+    "scale": 1.0,
+    "solid": [
+     0.5,
+     0.3,
+     0.4
+    ]
+   },
+   "bones": {
+    "file": "pockets/prop_bone_pile.glb",
+    "scale": 1.0
+   },
+   "canvas": {
+    "file": "pockets/prop_canvas_bundle.glb",
+    "scale": 1.0
+   },
+   "bedroll": {
+    "file": "pockets/prop_bedroll.glb",
+    "scale": 1.0
+   },
+   "bench": {
+    "file": "pockets/prop_half_log_bench.glb",
+    "scale": 1.0,
+    "solid": [
+     0.8,
+     0.25,
+     0.3
+    ]
+   },
+   "fire": {
+    "file": "pockets/prop_cold_fire_ring.glb",
+    "scale": 1.0
+   },
+   "trough": {
+    "file": "pockets/prop_water_trough.glb",
+    "scale": 1.0,
+    "solid": [
+     0.9,
+     0.4,
+     0.45
+    ]
+   },
+   "cairn": {
+    "file": "pockets/prop_stone_cairn.glb",
+    "scale": 1.0,
+    "solid": [
+     0.4,
+     0.5,
+     0.3
+    ]
+   },
+   "tent": {
+    "file": "pockets/prop_tent_canvas.glb",
+    "scale": 1.0,
+    "solid": [
+     0.9,
+     0.6,
+     1.2
+    ]
+   },
+   "rags": {
+    "file": "pockets/prop_rag_stake.glb",
+    "scale": 1.0
+   },
+   "totem": {
+    "file": "pockets/prop_antler_totem.glb",
+    "scale": 1.0,
+    "solid": [
+     0.35,
+     1.6,
+     0.35
+    ]
+   }
+  },
+  "torch": "torch",
+  "brazier": "brazier",
+  "seen_m": 110,
+  "places": [
+   {
+    "prop": "tent",
+    "in": "horse_vault",
+    "at": [
+     0.62,
+     0.5
+    ],
+    "yaw_deg": -140,
+    "scale": 1.0
+   },
+   {
+    "prop": "bedroll",
+    "in": "horse_vault",
+    "at": [
+     0.42,
+     0.72
+    ],
+    "yaw_deg": 20,
+    "scale": 1.0
+   },
+   {
+    "prop": "bedroll",
+    "in": "horse_vault",
+    "at": [
+     0.72,
+     0.2
+    ],
+    "yaw_deg": 80,
+    "scale": 1.0
+   },
+   {
+    "prop": "fire",
+    "in": "horse_vault",
+    "at": [
+     0.38,
+     0.36
+    ],
+    "yaw_deg": 0,
+    "scale": 1.0
+   },
+   {
+    "prop": "canvas",
+    "in": "horse_vault",
+    "at": [
+     -0.7,
+     0.5
+    ],
+    "yaw_deg": 60,
+    "scale": 1.0
+   },
+   {
+    "prop": "crate",
+    "in": "horse_vault",
+    "at": [
+     -0.62,
+     0.62
+    ],
+    "yaw_deg": 14,
+    "scale": 1.0
+   },
+   {
+    "prop": "rags",
+    "in": "dry_cistern",
+    "at": [
+     -0.2,
+     -0.72
+    ],
+    "yaw_deg": 12,
+    "scale": 1.0
+   },
+   {
+    "prop": "rags",
+    "in": "dry_cistern",
+    "at": [
+     0.7,
+     -0.3
+    ],
+    "yaw_deg": 120,
+    "scale": 1.0
+   },
+   {
+    "prop": "bones",
+    "in": "dry_cistern",
+    "at": [
+     0.1,
+     -0.3
+    ],
+    "yaw_deg": 40,
+    "scale": 1.4
+   },
+   {
+    "prop": "bones",
+    "in": "dry_cistern",
+    "at": [
+     -0.25,
+     0.12
+    ],
+    "yaw_deg": 200,
+    "scale": 1.5
+   },
+   {
+    "prop": "bones",
+    "in": "dry_cistern",
+    "at": [
+     0.16,
+     0.36
+    ],
+    "yaw_deg": 80,
+    "scale": 1.3
+   },
+   {
+    "prop": "bones",
+    "in": "dry_cistern",
+    "at": [
+     0.02,
+     0.6
+    ],
+    "yaw_deg": 10,
+    "scale": 1.6
+   },
+   {
+    "prop": "canvas",
+    "in": "dry_cistern",
+    "at": [
+     0.62,
+     -0.62
+    ],
+    "yaw_deg": 30,
+    "scale": 1.0
+   },
+   {
+    "prop": "bedroll",
+    "in": "dry_cistern",
+    "at": [
+     0.72,
+     -0.5
+    ],
+    "yaw_deg": 110,
+    "scale": 1.0
+   },
+   {
+    "prop": "cairn",
+    "in": "ash_well",
+    "at": [
+     -0.42,
+     0.3
+    ],
+    "yaw_deg": 20,
+    "scale": 1.0
+   },
+   {
+    "prop": "trough",
+    "in": "strainers",
+    "at": [
+     -0.6,
+     -0.3
+    ],
+    "yaw_deg": 90,
+    "scale": 1.0
+   }
+  ],
+  "clusters": [
+   [
+    {
+     "prop": "trough",
+     "at": [
+      0,
+      0.1
+     ],
+     "yaw_deg": 0,
+     "scale": 1.0
+    },
+    {
+     "prop": "rags",
+     "at": [
+      1.6,
+      0.2
+     ],
+     "yaw_deg": 30,
+     "scale": 1.0
+    }
+   ],
+   [
+    {
+     "prop": "cairn",
+     "at": [
+      -0.5,
+      0.1
+     ],
+     "yaw_deg": 12,
+     "scale": 1.0
+    },
+    {
+     "prop": "bones",
+     "at": [
+      0.7,
+      0.4
+     ],
+     "yaw_deg": 60,
+     "scale": 1.3
+    }
+   ],
+   [
+    {
+     "prop": "canvas",
+     "at": [
+      -0.7,
+      0.1
+     ],
+     "yaw_deg": 20,
+     "scale": 1.0
+    },
+    {
+     "prop": "crate",
+     "at": [
+      0.5,
+      0.1
+     ],
+     "yaw_deg": -8,
+     "scale": 1.0
+    },
+    {
+     "prop": "bones",
+     "at": [
+      1.4,
+      0.5
+     ],
+     "yaw_deg": 110,
+     "scale": 1.0
+    }
+   ],
+   [
+    {
+     "prop": "cairn",
+     "at": [
+      -0.8,
+      0.1
+     ],
+     "yaw_deg": 40,
+     "scale": 1.2
+    },
+    {
+     "prop": "cairn",
+     "at": [
+      0.3,
+      0.2
+     ],
+     "yaw_deg": -10,
+     "scale": 0.8
+    }
+   ],
+   [
+    {
+     "prop": "bones",
+     "at": [
+      -0.4,
+      0.3
+     ],
+     "yaw_deg": 0,
+     "scale": 1.5
+    },
+    {
+     "prop": "rags",
+     "at": [
+      0.8,
+      0.1
+     ],
+     "yaw_deg": -20,
+     "scale": 1.0
+    }
+   ]
+  ],
+  "bare": [
+   "ash_well",
+   "strainers",
+   "first_cistern",
+   "little_well",
+   "horse_vault",
+   "horse_basin"
+  ],
+  "unlit": [
+   "ash_well",
+   "little_well",
+   "horse_basin"
+  ]
+ }
+}

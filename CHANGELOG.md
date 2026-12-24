@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.843 (2026-12-24)
+## 0.844 (2026-12-24)
 
 The sea leaves something on the beaches.
 
@@ -10,6 +10,19 @@ The sea leaves something on the beaches.
   broken line of weed with shells, pebbles and sticks where the last high water stood, and an older,
   thinner one above it with driftwood and ship's timbers.
 - Salvage Beach has the ribs of two old hulls, a bower anchor, a broken punt and a heap of salvage.
+
+## 0.843 (2026-12-24)
+
+- Eight new small dungeons in Veridia, each built of a stone of its own, in rooms no other place has, with its own
+  creatures, bosses, finds, errands and history. Tivik knows them all.
+  - The Ash-Well Cisterns (5 to 9): a round well open to the sky, with horses carved below the waterline.
+  - The Mill-Race (5 to 8): a great wheel that still turns in its pit, under a mill that burnt.
+  - Barrow-Hill (6 to 9): a street of black oak houses for the dead, lit by green flames.
+  - The Sea-Cliff Roosts (7 to 10): caves with windows in a white cliff over the sea, a nest on every ledge.
+  - Split-Tooth Ravine (9 to 12): a cleft roofed with fallen pines and webs.
+  - The Griffin Shelf (11 to 14): nests on ledges up the outside of a crag.
+  - The Mist Ferry Cellars (13 to 16): cellars roofed with whole ferries turned over, and a landing in the mist.
+  - The Crocodile Bend Sinkhole (14 to 18): willow roots hanging through a hole into green water.
 
 ## 0.842 (2026-12-24)
 

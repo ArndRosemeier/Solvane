@@ -1,6 +1,6 @@
 // The four moving faces of the drowned academy. params[0].x picks the look:
 // 0 the sea behind panes, 1 a standing sheet of water, 2 arcs and beams,
-// 3 mirrors. params[1..3].xyz are the middles of the rooms under the sea.
+// 3 mirrors. params[0].y = 1 makes the sheet plain river water. params[1..3].xyz are the middles of the rooms under the sea.
 fn t_hash(q: vec2<f32>) -> f32 {
     return fract(sin(dot(q, vec2<f32>(127.1, 311.7))) * 43758.547);
 }
@@ -134,9 +134,11 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
         let web = t_web(q * 0.62 + ripple * 0.5, t * 2.4);
         let rim = pow(1.0 - facing, 2.0);
         let foam = smoothstep(0.58, 0.86, ripple * 0.62 + fine * 0.48) + smoothstep(0.55, 0.0, q.y) * 0.75 * fine;
-        let tint = vec3<f32>(0.03, 0.33, 0.38);
+        let plain = m.params[0].y;
+        let tint = mix(vec3<f32>(0.03, 0.33, 0.38), vec3<f32>(0.13, 0.17, 0.15), plain);
         o.color = vec4<f32>(mix(tint * 0.5, vec3<f32>(0.75, 0.93, 0.95), foam * 0.6), clamp(0.60 + 0.22 * foam + 0.18 * rim, 0.0, 0.95));
-        o.emission = tint * (0.16 + 0.75 * web + 0.3 * ripple) + vec3<f32>(0.28, 0.42, 0.52) * foam * 0.32 + vec3<f32>(0.18, 0.12, 0.34) * rim * 0.5;
+        let glow = tint * (0.16 + 0.75 * web + 0.3 * ripple) + vec3<f32>(0.28, 0.42, 0.52) * foam * 0.32 + vec3<f32>(0.18, 0.12, 0.34) * rim * 0.5;
+        o.emission = glow * (1.0 - 0.94 * plain);
         o.roughness = 0.12;
         return o;
     }

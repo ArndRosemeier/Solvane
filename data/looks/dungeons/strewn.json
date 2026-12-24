@@ -66,6 +66,14 @@
     "tidal_reef": {"share": 0.14, "of": {"shells": 7, "plank": 2, "bone": 1}},
     "siren_bath": {"share": 0.1, "of": {"shells": 5, "potsherd": 4}},
     "keepers_spire": {"share": 0.12, "of": {"plank": 4, "candle": 3, "plate": 2, "gear": 1}},
-    "fallen_spire": {"share": 0.14, "of": {"plank": 4, "potsherd": 2, "candle": 2, "gear": 2, "plate": 2}}
+    "fallen_spire": {"share": 0.14, "of": {"plank": 4, "potsherd": 2, "candle": 2, "gear": 2, "plate": 2}},
+    "ash_well": {"share": 0.12, "of": {"charcoal": 5, "potsherd": 3, "bone": 2, "beast_skull": 1}},
+    "mill_race": {"share": 0.14, "of": {"plank": 6, "shells": 2, "potsherd": 2, "gear": 1}},
+    "bog_timber": {"share": 0.13, "of": {"plank": 3, "root": 4, "potsherd": 2, "bone": 2}},
+    "flint_chalk": {"share": 0.12, "of": {"shells": 5, "bone": 3, "beast_skull": 1}},
+    "split_granite": {"share": 0.15, "of": {"root": 4, "bone": 5, "mushrooms": 2, "beast_skull": 2}},
+    "lichen_limestone": {"share": 0.13, "of": {"bone": 6, "beast_skull": 3, "root": 2}},
+    "ferry_hull": {"share": 0.16, "of": {"plank": 6, "potsherd": 3, "shells": 2, "plate": 1}},
+    "pudding_stone": {"share": 0.15, "of": {"bone": 5, "beast_skull": 2, "root": 3, "shells": 2}}
   }
 }

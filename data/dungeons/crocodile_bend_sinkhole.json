@@ -1,0 +1,54 @@
+{
+  "id": "crocodile_bend_sinkhole",
+  "lining": "pudding_stone",
+  "name": "The Crocodile Bend Sinkhole",
+  "place": "crocodile_bend_sinkhole",
+  "note": "The river bank fell in one night and showed what it had been standing on: caves in pudding-stone, washed out behind the bend, warm as breath and hung with willow roots. The crocodiles had known for years.",
+  "seed": 1849132,
+  "lookouts": [],
+  "build": {"room": {"plan": "cave", "roof": "dome"}, "way": {"section": "round"}, "rock": {"kind": "earth", "jut": 0.8}},
+  "site": {"yard": {"at": [1846, 9.4, -1412], "radius_m": 5, "wall_steep": 2.0}, "gorge": {"from": [1846, 13.6, -1433], "to": [1846, 9.4, -1412], "width_m": [7, 8], "wall_steep": 2.0}},
+  "entrances": [
+    {"tunnel": "slide_way", "pin": "crocodile_bend_slide", "name": "Crocodile Bend Sinkhole · The Slide"}
+  ],
+  "pieces": {
+    "rooms": [
+      {"id": "sinkhole", "at": [1864, -1.5, -1354], "size": [13, 16, 12], "form": {"plan": "cave", "roof": "sky"}},
+      {"id": "willow_cellar", "at": [1902, -5.5, -1368], "size": [11, 10, 13], "yaw_deg": 30},
+      {"id": "hatchery", "at": [1890, -9, -1404], "size": [10, 8, 9], "form": {"plan": "oval", "roof": "dome"}},
+      {"id": "green_hall", "at": [1942, -9.5, -1346], "size": [14, 12, 13]},
+      {"id": "green_deep", "at": [1948, -12.5, -1350], "size": [7, 7, 6.5], "form": {"plan": "oval", "roof": "flat"}},
+      {"id": "old_bank", "at": [1906, -15, -1308], "size": [19, 14, 16], "form": {"plan": "cave", "roof": "bell"}},
+      {"id": "bank_deep", "at": [1908, -18.5, -1298], "size": [9, 7, 6.5], "form": {"plan": "oval", "roof": "flat"}}
+    ],
+    "links": [
+      {"from": "sinkhole", "to": "willow_cellar", "via": [], "bore": [5.5, 5.2]},
+      {"from": "willow_cellar", "to": "hatchery", "via": [[1910, -1392]], "bore": [4.5, 5]},
+      {"from": "willow_cellar", "to": "green_hall", "via": [], "bore": [5, 5.5]},
+      {"from": "green_hall", "to": "old_bank", "via": [[1952, -1318], [1936, -1314]], "bore": [6, 6.5]}
+    ],
+    "fixed": [
+      {"id": "slide_way", "kind": "tunnel", "points": [[1846, 9.4, -1409], [1846, 9.4, -1402], [1851, 1.2, -1379.5], [1856.5, -1.5, -1368], [1864, -1.5, -1354]], "width_m": 6.8, "height_m": 5, "daylight": true},
+      {"id": "mud_chute", "kind": "tunnel", "points": [[1906, -15, -1308], [1884, -15, -1298], [1854, -8.6, -1306], [1846, -4, -1326], [1850, -1.5, -1342], [1864, -1.5, -1354]], "width_m": 4.5, "height_m": 4.6}
+    ]
+  },
+  "pools": [
+    {"id": "green_water", "at": [1948, -1350], "radius_m": 9, "level": -9.9},
+    {"id": "bank_water", "at": [1908, -1298], "radius_m": 12, "level": -15.4}
+  ],
+  "wings": [
+    {"name": "The Sinkhole", "levels": [14, 15], "pieces": ["slide_way", "sinkhole", "willow_cellar", "sinkhole_to_willow_cellar"]},
+    {"name": "The Hatchery", "levels": [15, 16], "pieces": ["hatchery", "green_hall", "green_deep", "willow_cellar_to_hatchery", "willow_cellar_to_green_hall"]},
+    {"name": "The Old Bank", "levels": [16, 18], "pieces": ["old_bank", "bank_deep", "green_hall_to_old_bank", "mud_chute"]}
+  ],
+  "fittings": [
+    {"kind": "mark", "id": "root_wedge", "at": [1890, -9, -1412], "name": "The root gate", "label": "Pull the wedge from the roots", "lever": 0},
+    {"kind": "door", "id": "root_gate", "at": [1950, -10.8, -1322], "yaw": 20, "key": "root_wedge", "name": "The root gate"},
+    {"kind": "mark", "id": "chute_stake", "at": [1900, -15, -1320], "name": "The mud chute", "label": "Kick out the stake", "lever": 0},
+    {"kind": "door", "id": "chute_boards", "at": [1846.5, -3.7, -1328], "yaw": 10, "key": "chute_stake", "name": "The mud chute"},
+    {"kind": "mark", "id": "angler_tally", "at": [1857, -1.5, -1348], "name": "Notched in a willow root · Eleven caught. Twelve got away. Ten boots.", "label": "Read the notches"},
+    {"kind": "cache", "id": "croc_willow", "at": [1908, -5.5, -1361], "name": "Boot, Slightly Chewed", "yaw": 210},
+    {"kind": "cache", "id": "croc_hatchery", "at": [1884, -9, -1399], "name": "Under the Warm Mud", "yaw": 140},
+    {"kind": "cache", "id": "croc_bank", "at": [1895, -15, -1301], "name": "What Mother Couldn’t Swallow", "yaw": 120}
+  ]
+}

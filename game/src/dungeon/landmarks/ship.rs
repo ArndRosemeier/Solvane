@@ -108,7 +108,7 @@ pub(super) fn build(
 }
 
 /// A ragged cloth hung between `a` and `b`: it sags, its lower edge is torn.
-fn rag(canvas: &mut Mesh, a: Vec3, b: Vec3, drop: f32, seed: u64) -> EngineResult<()> {
+pub(super) fn rag(canvas: &mut Mesh, a: Vec3, b: Vec3, drop: f32, seed: u64) -> EngineResult<()> {
     const ACROSS: usize = 18;
     const DOWN: usize = 7;
     let side = (b - a).cross(Y).normalize_or_zero();

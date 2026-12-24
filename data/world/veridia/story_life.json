@@ -1,5 +1,5 @@
 {
-  "note": "Who lives at the story pockets (pockets.json ids): the groups that make the place, placed before the open land's life. Spec 'Pockets and life in Veridia', section 3. chance: how likely the group is there at all (the world's seed decides); active: when it is out (else its habitat's hours); off_m: how far from the pocket's middle it stands. Groups stand outside the pocket's dressing (off_m past its radius), so nobody stands inside a rock, log or prop.",
+  "note": "Who lives at the story pockets (pockets.json ids): the groups that make the place, placed before the open land's life. Spec 'Pockets and life in Veridia', section 3. chance: how likely the group is there at all (the world's seed decides); active: when it is out (else its habitat's hours); off_m: how far from the pocket's middle it stands; bearing_deg: which way (0 along +Z, 90 along +X), only where one side alone has room, since nobody camps or walks within 76 m of a dungeon's mouth. Groups stand outside the pocket's dressing (off_m past its radius), so nobody stands inside a rock, log or prop.",
   "pockets": {
     "steaming_terraces": [
       {
@@ -169,7 +169,7 @@
     "split_tooth_ravine": [
       {
         "recipe": "black_bear_foraging",
-        "off_m": 50
+        "off_m": 85, "bearing_deg": 5
       }
     ],
     "spider_hollow": [
@@ -218,7 +218,7 @@
           "dusk",
           "night"
         ],
-        "off_m": 8
+        "off_m": 60, "bearing_deg": 121
       }
     ],
     "hyena_gulch": [
