@@ -288,6 +288,34 @@ impl RankLoot {
     }
 }
 
+/// What an item is made of: its tier's stuff, or a regional one of that tier.
+/// A worn one is named for the state it is in.
+fn material_of(kind: MaterialKind, tier: &TierDef, rarity: Rarity, biases: &[&RegionDef], rng: &mut Rng) -> String {
+    if rarity == Rarity::Worn {
+        return match kind {
+            MaterialKind::Wood => tier.worn_wood.clone(),
+            _ => tier.worn_metal.clone(),
+        };
+    }
+    let default = match kind {
+        MaterialKind::Metal => tier.metal.clone(),
+        MaterialKind::Hide => tier.hide.clone(),
+        MaterialKind::Cloth => tier.cloth.clone(),
+        MaterialKind::Wood => tier.wood.clone(),
+        MaterialKind::None => String::new(),
+    };
+    let mut opts = vec![(default, 1.0)];
+    for bias in biases {
+        for m in &bias.materials {
+            if m.kind == kind && m.tier == tier.tier {
+                opts.push((m.name.clone(), m.weight));
+            }
+        }
+    }
+    let i = pick(rng, &opts).unwrap_or(0);
+    opts.swap_remove(i).0
+}
+
 impl Rules {
     /// The level a character needs to wear an item of `ilvl` (items.json
     /// `required_level`). Items made under an older rule get it again as
@@ -757,29 +785,7 @@ impl Rules {
         // Material name: the tier's, or a regional material of that tier.
         let material = match seeded {
             Some(s) => s.material.clone(),
-            None if spec.rarity == Rarity::Worn => match b.material {
-                MaterialKind::Wood => tier.worn_wood.clone(),
-                _ => tier.worn_metal.clone(),
-            },
-            None => {
-                let default = match b.material {
-                    MaterialKind::Metal => tier.metal.clone(),
-                    MaterialKind::Hide => tier.hide.clone(),
-                    MaterialKind::Cloth => tier.cloth.clone(),
-                    MaterialKind::Wood => tier.wood.clone(),
-                    MaterialKind::None => String::new(),
-                };
-                let mut opts = vec![(default, 1.0)];
-                for bias in &biases {
-                    for m in &bias.materials {
-                        if m.kind == b.material && m.tier == tier.tier {
-                            opts.push((m.name.clone(), m.weight));
-                        }
-                    }
-                }
-                let i = pick(rng, &opts).unwrap_or(0);
-                opts.swap_remove(i).0
-            }
+            None => material_of(b.material, tier, spec.rarity, &biases, rng),
         };
 
         // Lines: the base's own stats, then affixes (or locked + affixes when seeded).
