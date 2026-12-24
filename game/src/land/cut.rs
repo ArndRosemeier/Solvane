@@ -3,6 +3,8 @@
 //! in the air: there the sets that carry stones give way to the bare rock.
 
 use super::*;
+use engine::ground_paint::MAX_GROUND_LAYERS;
+use solvane_areas::recipes::DungeonLining;
 
 /// The cave rock without loose stones, by place in the palette.
 #[derive(Default)]
@@ -18,11 +20,20 @@ pub(super) struct CutRock {
 impl CutRock {
     pub fn from_palette(pal: &Palette) -> Self {
         let bare = |i: &usize| pal.sets[*i].stones.is_none();
+        // The land is painted with the palette's first sets only. A dungeon's
+        // stone past them lines its own rooms, and the caves' rock lies round
+        // its mouth.
+        let paints = |i: &usize| *i < MAX_GROUND_LAYERS;
+        let natural = pal.under_land.into_iter().flatten().find(|i| bare(i) && paints(i));
         let walls = pal.linings.iter().filter(|l| bare(&l.walls));
+        let painted = |l: &DungeonLining| {
+            let rock = Some(l.walls).filter(paints).or(natural)?;
+            Some((l.min, l.max, rock))
+        };
         Self {
-            stony: (0..pal.sets.len()).filter(|i| !bare(i)).collect(),
-            walls: walls.map(|l| (l.min, l.max, l.walls)).collect(),
-            natural: pal.under_land.into_iter().flatten().find(bare),
+            stony: (0..pal.sets.len()).filter(|i| paints(i) && !bare(i)).collect(),
+            walls: walls.filter_map(painted).collect(),
+            natural,
         }
     }
 
@@ -60,6 +71,40 @@ mod tests {
             cut.lay(&mut w, at);
             assert!(!cut.strewn(&w));
             assert_eq!((w[0], w[rock]), (0.25, 0.75));
+        }
+    }
+
+    /// Solvane 0.845 stopped at the mouths of the dungeons whose stone came
+    /// after the last set the land can be painted with.
+    #[test]
+    fn stone_past_the_paint_lines_rooms_and_never_the_land() {
+        let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
+        let area = Area::load(&solvane_base::repo::data().join("areas"), &map.maps[0].id).unwrap();
+        let mut pal = palette(&area, None).unwrap().unwrap();
+        let natural = pal.under_land.unwrap()[0];
+        let stony = pal.sets.iter().find(|s| s.stones.is_some()).unwrap().clone();
+        let bare = pal.sets[natural].clone();
+        pal.sets.resize(MAX_GROUND_LAYERS, bare.clone());
+        pal.sets.extend([bare, stony]);
+        for (k, walls) in [natural + 1, MAX_GROUND_LAYERS, MAX_GROUND_LAYERS + 1].into_iter().enumerate() {
+            let x = 10. * k as f32;
+            pal.linings.push(DungeonLining {
+                min: [x, 0., 0.],
+                max: [x + 9., 9., 9.],
+                walls,
+                floors: walls,
+                tint: Default::default(),
+                damp: 0.,
+            });
+        }
+        let cut = CutRock::from_palette(&pal);
+        let strewn = *cut.stony.first().unwrap();
+        for x in [1., 11., 21., 90.] {
+            let mut w = [0.; MAX_GROUND_LAYERS];
+            w[strewn] = 1.;
+            assert!(cut.strewn(&w));
+            cut.lay(&mut w, [x, 1., 1.]);
+            assert!(!cut.strewn(&w) && w.iter().sum::<f32>() == 1., "at {x}");
         }
     }
 }
