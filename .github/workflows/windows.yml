@@ -85,13 +85,14 @@ jobs:
             $details | Select-Object -First 10 | ForEach-Object { Write-Output "::error::$_" }
             exit 1
           }
+          Compress-Archive -Path start-server.bat, server_launcher -DestinationPath dist/Solvane-Server.zip
       - name: Stage a draft after all checks pass
         if: github.event_name == 'push' && github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $files = (Get-ChildItem dist -File).FullName
-          $notes = 'Download and open Play-Solvane.exe for 64-bit Windows 10 or 11. It installs the game, checks for updates and starts Solvane. Keep the launcher for next time. Allow 10 GB of free space. Experimental: Play-Solvane-macOS.zip does the same on a Mac with Apple silicon (M1 or later, 16 GB memory); it is not signed by Apple, so open it once through System Settings > Privacy & Security > Open Anyway. The .svpack files are game data for the launchers and retain their original licences.'
+          $notes = 'Download and open Play-Solvane.exe for 64-bit Windows 10 or 11. It installs the game, checks for updates and starts Solvane. Keep the launcher for next time. Allow 10 GB of free space. Experimental: Play-Solvane-macOS.zip does the same on a Mac with Apple silicon (M1 or later, 16 GB memory); it is not signed by Apple, so open it once through System Settings > Privacy & Security > Open Anyway. To run a server in a window on a Windows PC that has the game, unpack Solvane-Server.zip and open start-server.bat (it needs Python, and says where to get it). The .svpack files are game data for the launchers and retain their original licences.'
           gh release create $env:GITHUB_REF_NAME --draft --verify-tag --title "Solvane Alpha $env:GITHUB_REF_NAME" --notes $notes @files
   macos:
     # Experimental. Builds the game for Apple silicon (macos-latest is Apple

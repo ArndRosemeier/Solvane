@@ -24,6 +24,7 @@ use crate::host::overland::{OverlandStreamer, MAX_CELLS_PER_TICK};
 use crate::host::{Host, Mob, TICK_HZ};
 use crate::intent::PlayerId;
 use solvane_rules::save::{now_s, CharacterSave, SaveDir, WorldSave};
+use std::io::Write;
 use std::sync::mpsc::{channel, Receiver};
 use std::time::{Duration, Instant};
 
@@ -80,6 +81,14 @@ pub struct ServerLoop {
     pub keep: Option<Keep>,
 }
 
+/// A line on the console. Unlike `println!` it does not panic when nobody
+/// reads the console any more: the world must still be saved then.
+macro_rules! tell {
+    ($($line:tt)*) => {{
+        let _ = writeln!(std::io::stdout(), $($line)*);
+    }};
+}
+
 impl ServerLoop {
     /// One rules tick: the overland packs streamed round the players, the
     /// server's tick (players in, the world on, their shares out), the mobs
@@ -120,19 +129,21 @@ impl ServerLoop {
         self.host.players().map(|(_, p)| p.name.clone()).collect()
     }
 
-    /// Runs until `quit` on the console (or the console closes): 20 ticks a
-    /// second, the world saved every [`SAVE_EVERY`] and at the end.
-    pub fn run(mut self) -> Result<(), String> {
-        let console = console();
+    /// Runs until `quit` on the console: 20 ticks a second, the world saved
+    /// every [`SAVE_EVERY`] and at the end. `quit_with_console`: the console
+    /// closing counts as `quit`, so a server never outlives the program that
+    /// started it (`server_launcher/`).
+    pub fn run(mut self, quit_with_console: bool) -> Result<(), String> {
+        let console = console(quit_with_console);
         let step = Duration::from_secs_f32(1.0 / TICK_HZ);
         let mut next = Instant::now();
         let (mut saved, mut told) = (Instant::now(), Instant::now());
         let (mut ticks, mut busy, mut worst) = (0u32, Duration::ZERO, Duration::ZERO);
-        println!("Type `players`, `save` or `quit`.");
+        tell!("Type `players`, `save` or `quit`.");
         loop {
             let began = Instant::now();
             for n in self.tick()? {
-                println!("{}", notice_line(&n));
+                tell!("{}", notice_line(&n));
             }
             let took = began.elapsed();
             (ticks, busy, worst) = (ticks + 1, busy + took, worst.max(took));
@@ -140,9 +151,9 @@ impl ServerLoop {
                 match line.trim() {
                     "quit" | "stop" | "exit" => break,
                     "save" => self.say_saved(),
-                    "players" => println!("Players: {}", list(&self.players())),
+                    "players" => tell!("Players: {}", list(&self.players())),
                     "" => {}
-                    other => println!("Unknown command `{other}`: try players, save or quit."),
+                    other => tell!("Unknown command `{other}`: try players, save or quit."),
                 }
             }
             if saved.elapsed() >= SAVE_EVERY {
@@ -150,7 +161,7 @@ impl ServerLoop {
                 saved = Instant::now();
             }
             if told.elapsed() >= REPORT_EVERY {
-                println!(
+                tell!(
                     "{} players, {} mobs awake; a tick took {:.1} ms on average, {:.1} ms at most",
                     self.host.players().count(),
                     self.host.awake_mobs().len(),
@@ -169,12 +180,12 @@ impl ServerLoop {
                 next = now;
             }
         }
-        println!("Closing the game...");
+        tell!("Closing the game...");
         self.server.leave();
         // A few ticks for the goodbyes to go out.
         for _ in 0..5 {
             if let Err(e) = self.tick() {
-                eprintln!("solvane-server: while closing: {e}");
+                tell!("solvane-server: while closing: {e}");
             }
             std::thread::sleep(step);
         }
@@ -184,16 +195,17 @@ impl ServerLoop {
 
     fn say_saved(&self) {
         match self.save() {
-            Ok(Some(p)) => println!("World saved ({}).", p.display()),
+            Ok(Some(p)) => tell!("World saved ({}).", p.display()),
             Ok(None) => {}
-            Err(e) => eprintln!("The world could not be saved: {e}"),
+            Err(e) => tell!("The world could not be saved: {e}"),
         }
     }
 }
 
 /// The console's lines, read on a thread of their own. Without a console
-/// (stdin closed) the server runs until it is stopped.
-fn console() -> Receiver<String> {
+/// (stdin closed) the server runs until it is stopped, or stops there
+/// (`quit_at_end`).
+fn console(quit_at_end: bool) -> Receiver<String> {
     let (tx, rx) = channel();
     let reader = engine::parallel::spawn_background("server console", move || {
         for line in std::io::stdin().lines() {
@@ -205,8 +217,12 @@ fn console() -> Receiver<String> {
                 }
             };
             if tx.send(line).is_err() {
-                break;
+                return;
             }
+        }
+        if quit_at_end {
+            // The server may have stopped by itself: then nobody listens.
+            let _ = tx.send("quit".into());
         }
     });
     if let Err(e) = reader {

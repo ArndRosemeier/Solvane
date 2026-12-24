@@ -4,7 +4,7 @@
 Tests run where the work is done, not on GitHub (Arnd, 2026-12-17: GitHub is congested at
 times, and we run the tests anyway). Exit 0 is green; merge only on green.
 
-    python3 tools/check.py           # function length, player manual, histories, the fast tests
+    python3 tools/check.py           # function length, player manual, histories, server window, the fast tests
     python3 tools/check.py --opt1    # the fast tests at the local dev opt-levels
 
 The limits are unchanged: every fast test 100 ms or less, the fast tests 2 minutes in all
@@ -23,6 +23,7 @@ STEPS = [
     ("player manual data", ["python3", "-B", "tools/test_manual_data.py"]),
     ("player manual is current", ["python3", "-B", "tools/build_manual.py", "--check"]),
     ("Tivik's histories are current", ["python3", "-B", "tools/build_histories.py", "--check"]),
+    ("the server's window", ["python3", "-B", "server_launcher/test_server.py"]),
     ("fast tests", ["python3", "tools/fast_tests.py"]),
 ]
 
