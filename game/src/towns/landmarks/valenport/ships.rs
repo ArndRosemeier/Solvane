@@ -395,14 +395,7 @@ fn block(
 }
 
 /// The paint of the travelling merchant ship; the harbours' own come before it.
-pub(crate) const FAR_SHORE: usize = 3;
-
-/// A merchantman by herself: her planks, and her rigging and canvas.
-pub(crate) fn merchantman(furled: bool) -> EngineResult<(Mesh, Mesh)> {
-    let (mut planks, canvas) = carrack(FAR_SHORE, furled)?;
-    super::finish_oak(&mut planks, &texture_layer(MedievalLayer::Oak))?;
-    Ok((planks, canvas))
-}
+pub(super) const FAR_SHORE: usize = 3;
 
 fn hull(m: &mut Mesh, trim: &mut Mesh, accent: Color) -> EngineResult<()> {
     let oak = rgb(198, 155, 124);
@@ -581,7 +574,7 @@ fn breadths(i: usize, accent: Color) -> [Color; 10] {
     [accent, sand, pale, white, pale, white, pale, white, sand, accent]
 }
 
-fn carrack(i: usize, at_pier: bool) -> EngineResult<(Mesh, Mesh)> {
+pub(super) fn carrack(i: usize, at_pier: bool) -> EngineResult<(Mesh, Mesh)> {
     let mut m = Mesh::new();
     let mut trim = Mesh::new();
     let accent = [rgb(39, 81, 120), rgb(155, 52, 36), rgb(38, 99, 96), rgb(44, 78, 82)][i];

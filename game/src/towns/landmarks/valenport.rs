@@ -33,6 +33,13 @@ fn oak_part(art: &mut Art, mut mesh: Mesh, at: Place, detail: bool) -> EngineRes
     Ok(())
 }
 
+/// A merchantman by herself: her planks, and her rigging and canvas.
+pub(crate) fn merchantman(furled: bool) -> EngineResult<(Mesh, Mesh)> {
+    let (mut planks, canvas) = ships::carrack(ships::FAR_SHORE, furled)?;
+    finish_oak(&mut planks, &texture_layer(MedievalLayer::Oak))?;
+    Ok((planks, canvas))
+}
+
 pub(crate) fn finish_oak(mesh: &mut Mesh, layer: &TextureLayer) -> EngineResult<()> {
     mesh.set_surface_material(SurfaceMaterial {
         roughness: 1.,
