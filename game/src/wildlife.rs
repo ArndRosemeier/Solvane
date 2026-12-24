@@ -924,7 +924,7 @@ impl Wildlife {
                     };
                     // Afloat in deep water (about a metre of beast: back and head out).
                     f.y = crate::land::afloat_y(
-                        c.water_level(f.x, f.z),
+                        c.water_now(f.x, f.z),
                         c.height(f.x, f.z),
                         1.0 * b.scale,
                     );

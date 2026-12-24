@@ -23,7 +23,7 @@ mod clock;
 pub(super) mod conclave;
 mod dock;
 pub(super) mod fang;
-mod finish;
+pub(crate) mod finish;
 pub(crate) mod forms;
 mod foundry;
 pub(crate) use finish::{carved as pale_stone, cloth as pale_cloth};

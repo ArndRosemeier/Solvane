@@ -112,6 +112,11 @@ impl Host {
         self.quest_people.feet.insert(id.to_string(), feet);
     }
 
+    /// They are not to be found anywhere just now.
+    pub(super) fn quest_person_gone(&mut self, id: &str) {
+        self.quest_people.feet.remove(id);
+    }
+
     /// Guests get the same authoritative desks without spawning a second
     /// town's scenery, watch, actors or sound in the host's local world.
     pub fn guest_posts(&mut self, local: PlayerId, towns: &crate::towns::NearTowns) -> Result<(), String> {

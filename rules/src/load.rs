@@ -115,7 +115,9 @@ impl Rules {
         let augments: crate::augments::AugmentsFile = read_json(&dir.join("augments.json"))?;
         let services: crate::services::ServicesFile = read_json(&dir.join("services.json"))?;
         let veterans: crate::veterans::VeteransFile = read_json(&dir.join("veterans.json"))?;
-        let events: crate::happenings::EventsFile = read_json(&dir.join("events.json"))?;
+        let mut events: crate::happenings::EventsFile = read_json(&dir.join("events.json"))?;
+        let sky: crate::happenings::SkyFile = read_json(&dir.join("looks/light.json"))?;
+        events.moon_paths = sky.moons;
 
         let class_dir = dir.join("classes");
         let mut paths: Vec<PathBuf> = std::fs::read_dir(&class_dir)

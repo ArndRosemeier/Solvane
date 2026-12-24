@@ -1095,6 +1095,27 @@ impl Folk {
         Ok(())
     }
 
+    /// The captain of a merchant ship is at the stall while it is up.
+    pub fn captain_near(&mut self, world: &mut World, host: &crate::host::Host, views: &[Vec3]) -> Result<(), String> {
+        let id = &host.rules().events.ship.captain;
+        let Some(person) = self.book.person(id).cloned() else {
+            return Ok(());
+        };
+        let near = |at: [f32; 3]| views.iter().any(|v| solvane_base::flat::dist(*v, at) < CAMP_IN_M);
+        let stands = host.captain().filter(|(at, _)| near(*at));
+        let here = self.camped.contains(&person.town);
+        if let (Some(([x, _, z], yaw)), false) = (stands, here) {
+            let spot = [x.into(), z.into(), f64::from(90.0 - yaw).to_radians()];
+            self.camped.insert(person.town.clone());
+            let (town, people) = (person.town.clone(), person.people.clone());
+            self.arrive(&town, &people, vec![(person, StandingPost { spot, deck: None })], None)?;
+        } else if stands.is_none() && here {
+            self.camped.remove(&person.town);
+            self.town_gone(world, &person.town);
+        }
+        Ok(())
+    }
+
     /// Dresses the people of `place` and lets them go to their posts.
     fn arrive(
         &mut self,
@@ -1536,7 +1557,9 @@ mod tests {
         spec.check_givers(&book).unwrap();
         let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
         let towns = game_towns();
-        let names: BTreeSet<String> = book.all_people().map(|p| p.town.clone()).collect();
+        // (Who comes with a world event has no town.)
+        let names: BTreeSet<String> =
+            book.all_people().filter(|p| p.event().is_none()).map(|p| p.town.clone()).collect();
         for town in names {
             let place = map
                 .places

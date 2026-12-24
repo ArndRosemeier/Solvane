@@ -108,6 +108,10 @@ pub struct TradeDef {
     pub count: u32,
     /// In a capital it also carries Loom-Forged pieces.
     pub loom_forged: bool,
+    /// The odds its Loom-Forged pieces are rolled by, in place of
+    /// `vendors.procedural_rarity`.
+    #[serde(default)]
+    pub rarity: Option<BTreeMap<Rarity, f32>>,
     /// Sells the plain vendor bag.
     pub bags: bool,
     /// Mends worn gear.

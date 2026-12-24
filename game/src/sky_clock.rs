@@ -30,8 +30,12 @@ impl SkyClock {
     /// The sky's hour (0..24) and whole days gone (for the moons' phases)
     /// at `world_s` seconds of world time.
     pub fn sky_of(world: &WorldFile, world_s: f64) -> (f32, f32) {
-        let day = (world_s / world.clock.day_s).floor().max(0.0);
-        (world.hour_of(world_s) as f32, day as f32)
+        let hour = world.hour_of(world_s);
+        // The world's day begins at dawn, the sky's at midnight: counted by the
+        // world's, the moons would fall back a day in the middle of the night.
+        let after_midnight = hour < world.clock.phases[0].hours[0] - 1e-6;
+        let day = (world_s / world.clock.day_s).floor().max(0.0) + f64::from(u8::from(after_midnight));
+        (hour as f32, day as f32)
     }
 
     /// The next time after `world_s` that the sky shows `hour` (today's if
@@ -98,6 +102,21 @@ mod tests {
         assert_eq!(SkyClock::speed_from(Some("60")), Ok(60.0));
         assert_eq!(SkyClock::speed_from(None), Ok(1.0));
         assert!(SkyClock::speed_from(Some("fast")).is_err());
+    }
+
+    #[test]
+    fn the_sky_goes_on_evenly_past_midnight_and_dawn() {
+        let w = world();
+        let hours = |s: f64| {
+            let (hour, day) = SkyClock::sky_of(&w, s);
+            f64::from(day) * 24.0 + f64::from(hour)
+        };
+        let mut last = hours(w.clock.day_s);
+        for s in 1..=1440 {
+            let now = hours(w.clock.day_s + f64::from(s) * 6.0);
+            assert!((0.0..0.2).contains(&(now - last)), "{last} and then {now}");
+            last = now;
+        }
     }
 
     #[test]
