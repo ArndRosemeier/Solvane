@@ -420,6 +420,8 @@ pub struct EventSounds {
     pub whale_falls: String,
     pub ship_comes: String,
     pub ship_goes: String,
+    pub volcano_erupts: String,
+    pub volcano_throws: String,
 }
 
 impl EventSounds {
@@ -440,6 +442,8 @@ impl EventSounds {
             ("events.whale_falls", &self.whale_falls),
             ("events.ship_comes", &self.ship_comes),
             ("events.ship_goes", &self.ship_goes),
+            ("events.volcano_erupts", &self.volcano_erupts),
+            ("events.volcano_throws", &self.volcano_throws),
         ]
     }
 }
@@ -516,6 +520,9 @@ pub enum EventMoment {
     /// A merchant ship comes to anchor, and sets sail again.
     ShipComes,
     ShipGoes,
+    /// A volcano breaks out, and throws a handful of bombs.
+    VolcanoErupts,
+    VolcanoThrows,
 }
 
 /// Every HUD sound the game asks for by name.
@@ -2132,6 +2139,8 @@ impl Sounds {
             EventMoment::WhaleFalls => &self.book.events.whale_falls,
             EventMoment::ShipComes => &self.book.events.ship_comes,
             EventMoment::ShipGoes => &self.book.events.ship_goes,
+            EventMoment::VolcanoErupts => &self.book.events.volcano_erupts,
+            EventMoment::VolcanoThrows => &self.book.events.volcano_throws,
         }
         .clone();
         let from = ear + (at - ear).normalize_or(Vec3::Y) * 12.0;

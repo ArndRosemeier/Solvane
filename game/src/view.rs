@@ -690,6 +690,10 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
                 ),
             };
             let line = match what(cause) {
+                // Lava, a fall, drowning: nobody struck.
+                Some(w) if user == target => {
+                    return Some((format!("{w} hurts you for {amount}{crit}"), Tone::Taken))
+                }
                 Some(w) if *user == me => {
                     format!("Your {w} hits {} for {amount}{crit}", name(*target))
                 }
@@ -1364,6 +1368,19 @@ mod tests {
             assert_eq!(line(killer), "You have fallen");
         }
         assert_eq!(line(h.player(other).unwrap().unit), "You have been slain by Reed");
+    }
+
+    #[test]
+    fn harm_from_the_world_is_no_blow_of_ones_own() {
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let me = h.join("Ash", [0.; 3], 0.);
+        let unit = h.player(me).unwrap().unit;
+        h.take_events();
+        h.fight_mut_for_test().harm(unit, 3., Cause::Status("lava".into()));
+        h.tick();
+        let events = h.take_events();
+        let read: Vec<_> = events.iter().filter_map(|e| log_line(&h, me, &e.event)).map(|l| l.0).collect();
+        assert!(read.contains(&"Lava hurts you for 3".to_string()), "{read:?}");
     }
 
     #[test]

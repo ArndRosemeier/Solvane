@@ -1397,6 +1397,7 @@ fn avatar_from_net(a: &AvatarNet, unit: UnitId, feet: [f32; 3], yaw_deg: f32) ->
         portal: None,
         peak_y: feet[1],
         swim: Default::default(),
+        lava_s: 0.0,
         climb: a.climb,
         grip: Default::default(),
         look: a.look.clone(),

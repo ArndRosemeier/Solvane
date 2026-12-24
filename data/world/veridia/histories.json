@@ -1077,6 +1077,19 @@
    "note": "The ship that brought us the first sketch of the isles had a new reef marked on the back of it by the captain. I paid for a painting and got a chart as well. The reef is on the official charts now. It is named after our clerk, who was seasick the whole way."
   },
   {
+   "id": "soot_mother",
+   "title": "The Soot Mother",
+   "group": "The Far Shores: the Ashen Archipelago",
+   "places": [],
+   "era": "The volcano of the Soot-Glass Caldera · awake since the First Sculpting",
+   "paragraphs": [
+    "The Soot Mother stands on the south shore of the Caldera, a cone of black ash three hundred and twenty metres high with her feet in the sea. The drakeborn say that she is the last fire of the Scalebound still burning, the one nobody came back to put out. The goblins of Cinderwick say that she is a chimney, and that somebody ought to find out what the furnace is for.",
+    "Her rim broke on the north side in 431 AS, and since that year the lake of fire in her crater has spilled through the gap and down towards the Glass Road. The road was moved twice. The second time, the surveyors asked the keepers of the Way-Spire how far the lava would come, and the keepers said that it would stop where it liked. It has stopped a stone's throw short of the ditch ever since. Another stream comes out low on her south side and goes straight into the sea, where it has built a whole new shore since the first charts were drawn. The steam can be seen from Cinderwick on a clear morning.",
+    "She breaks out about every nine minutes, day and night, and has done so for as long as the keepers have kept a clock. Smoke goes black, a fountain stands up out of the lake, and burning stones as big as barrels fly over the rim and roll. It is over in less than a minute. Prospectors time their walk to the crater by it, up between two fires and down before the third, and the keepers sell them the clock."
+   ],
+   "note": "A prospector sold the Athenaeum a stone that he had caught in his hat, he said, on the rim. We have the hat as well. There is not much of it."
+  },
+  {
    "id": "shattered_fang",
    "title": "The Ziggurat of the Shattered Fang",
    "group": "The Far Shores: the Ashen Archipelago",

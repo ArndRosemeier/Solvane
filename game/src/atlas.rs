@@ -23,7 +23,7 @@ pub const TILE_PX: usize = 512;
 /// zoomed-in map, level 1 the whole map.
 pub const LEVEL_M: [f32; 2] = [2.0, 4.0];
 /// The baker's own version: raise it when its look changes.
-pub const BAKER: u32 = 5;
+pub const BAKER: u32 = 6;
 
 /// An sRGB colour, 0..1 a channel.
 pub type Rgb = [f32; 3];
@@ -96,6 +96,14 @@ pub struct PaperLook {
     pub water_ink: Rgb,
 }
 
+#[derive(Clone, Debug, Deserialize)]
+pub struct LavaPaint {
+    #[serde(deserialize_with = "de_rgb")]
+    pub melt: Rgb,
+    #[serde(deserialize_with = "de_rgb")]
+    pub glow: Rgb,
+}
+
 /// `data/looks/atlas.json`: the painted map's colours.
 #[derive(Clone, Debug, Deserialize)]
 pub struct AtlasLook {
@@ -103,6 +111,7 @@ pub struct AtlasLook {
     pub note: String,
     pub regions: BTreeMap<String, RegionPaint>,
     pub water: WaterPaint,
+    pub lava: LavaPaint,
     pub roofs: BTreeMap<String, Srgb>,
     pub roads: RoadPaint,
     pub town: TownPaintLook,
@@ -218,15 +227,18 @@ pub fn tile_path(dir: &Path, layer: &str, level: usize, col: usize, row: usize) 
 }
 
 /// A hash of everything the art is baked from (line endings ignored, so a
-/// Windows checkout agrees): map.json, knowledge.json, atlas.json and the
-/// baker's version. The fast test compares it with the baked atlas.json.
+/// Windows checkout agrees): map.json, knowledge.json, volcanoes.json (if the
+/// world has any), atlas.json and the baker's version. The fast test compares it with the baked atlas.json.
 pub fn source_hash(data: &Path, world: &str) -> Result<String, String> {
-    let mut art = vec![];
-    for p in [
+    let mut from = vec![
         data.join(format!("world/{world}/map.json")),
         data.join(format!("world/{world}/knowledge.json")),
         data.join("looks/atlas.json"),
-    ] {
+    ];
+    let volcanoes = data.join(format!("world/{world}/volcanoes.json"));
+    from.extend(volcanoes.exists().then_some(volcanoes));
+    let mut art = vec![];
+    for p in from {
         art.extend(std::fs::read(&p).map_err(|e| format!("{}: {e}", p.display()))?);
     }
     let h = engine::rng::hash_bytes(BAKER as u64, art.into_iter().filter(|b| *b != b'\r'));

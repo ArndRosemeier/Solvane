@@ -143,6 +143,7 @@ pub(super) struct PlayLoop {
     pub(super) glade_fog: solvane_game::habitat_pockets::GladeFogFollow,
     pub(super) event_check: Option<solvane_game::events::check::EventCheck>,
     pub(super) events_show: solvane_game::events::EventShow,
+    pub(super) volcanoes: solvane_game::volcano::VolcanoShow,
     pub(super) gravestones: solvane_game::gravestone::Gravestones,
     pub(super) ground_waits: u32,
     /// Times the player was taken out of the rock it went into ([`solvane_game::arrival::Arrival::rescue`]).
@@ -5239,6 +5240,8 @@ impl PlayLoop {
         }
         self.events_show.update(world, host, self.towns.livestock(), &mut self.sounds, self.clock_s, frame.dt)?;
         t.parts.mark(world, "world events");
+        self.volcanoes.update(world, Some(&mut self.sounds), self.clock_s)?;
+        t.parts.mark(world, "volcanoes");
         if let Some(i) = death_ui.draw(frame, &host, who) {
             session.act(host, who, i);
         }

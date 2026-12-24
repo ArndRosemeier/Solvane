@@ -10,6 +10,7 @@
 //!   and the run reports the frame-time spread per region. It ends at the goal.
 //! - `tour`: `CONT_STOPS` (6) stops spread along that way, `CONT_STOP_FRAMES`
 //!   (15) frames each, for shots of every stretch in one verify run.
+//! - Volcanoes are awake in every view; `CONT_CLOCK` is the world's second at the start.
 //! - `dive`: like `shot_list` with ambient life and the dive sites. See docs/TESTING.md.
 //! - `window`: six views through a chalk arch on the Suncoast road.
 //! - `window_ride`: stream continuously through the same breach at CONT_SPEED.
@@ -183,7 +184,8 @@ fn main() -> EngineResult<()> {
         &camp_pads,
     ));
     let c = Arc::new(unshaped.with_habitat_pockets(habitat_plan.clone()));
-    let camp_plans = Arc::new(solvane_game::camps::world_plans(&camps, &c));
+    let fronts = solvane_areas::fronts::Front::load_all(&data.join("world/veridia"), &c.map).map_err(bad)?;
+    let camp_plans = Arc::new(solvane_game::camps::world_plans(&camps, &fronts, &c));
     let habitat_stops: Vec<(String, [f32; 2], f32, f32)> = if view == "habitat_tour" {
         build_habitat_tour_stops(&habitat_plan, &camps)
     } else {
@@ -305,6 +307,9 @@ fn main() -> EngineResult<()> {
     let mut ambient = (view == "dive")
         .then(|| solvane_game::ambient::Ambient::new(area.clone(), c.clone(), 0x0501_7A2E))
         .transpose()?;
+    // Volcanoes live by the world's clock: CONT_CLOCK is its second at the start.
+    let mut volcanoes = solvane_game::volcano::VolcanoShow::new(c.clone());
+    let mut clock_s = f64::from(num("CONT_CLOCK", 300.0));
     Engine::run_with_settings(
         "Solvane calibration: Veridia",
         settings,
@@ -608,6 +613,8 @@ fn main() -> EngineResult<()> {
                 towns_drawn += 1;
             }
             world.report("towns_drawn", towns_drawn);
+            clock_s += f64::from(frame.dt);
+            volcanoes.update(world, None, clock_s)?;
             if let Some(life) = &mut ambient {
                 life.update(world, eye - Vec3::Y * 1.35, hour, &[], frame.dt)?;
             }
@@ -779,6 +786,7 @@ fn add_showcase_camp_stages(
             .find(|p| p.kind == "copse" || p.kind == "thicket")
         {
             camps.push(Camp {
+                front: None,
                 id: "showcase_bandit_hide".into(),
                 starter: false,
                 name: "Bandit Hide".into(),
@@ -814,6 +822,7 @@ fn add_showcase_camp_stages(
             let at = [pk.at[0] + pk.radius_m + 24.0, pk.at[1] + 12.0];
             if c.map.on_land(at) {
                 camps.push(Camp {
+                    front: None,
                     id: "showcase_waycamp".into(),
                     starter: false,
                     name: "Patrol Waycamp".into(),
@@ -853,6 +862,7 @@ fn add_showcase_camp_stages(
             let at = [pk.at[0] + pk.radius_m + 42.0, pk.at[1] - 18.0];
             if c.map.on_land(at) {
                 camps.push(Camp {
+                    front: None,
                     id: "showcase_stone_watch".into(),
                     starter: false,
                     name: "Hill Watch Post".into(),
