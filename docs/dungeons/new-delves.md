@@ -31,3 +31,4 @@ What the walk test taught, so the next layout passes sooner:
 - Passages only carve and never fill: one that goes down into a room reaches the floor's level at the room's edge, one that climbs out stays level until it has left the room.
 - No pool lies under a way through a room.
 - A room open to the sky has walls that lean back above it: ask for them with `Room::under_sky`, or what spans it ends in the air.
+- Nobody camps or walks within 76 m of a mouth under the open sky. If a story pocket lies beside a new mouth, the game stops at its title (`story pocket ... does not fit there`) and no fast test says so: run `all_rare_hosts_survive_on_the_native_terrain` (slow, 25 seconds) and move the pocket's people with `off_m` and `bearing_deg` in `story_life.json`.

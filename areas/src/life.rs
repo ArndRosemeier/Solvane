@@ -102,6 +102,11 @@ pub struct StoryLine {
     /// How far from the pocket's middle it stands (m).
     #[serde(default)]
     pub off_m: f32,
+    /// Which way from the middle it stands (degrees, 0 along +Z, 90 along
+    /// +X), where only one side has room, say beside a dungeon's mouth;
+    /// else the world's seed picks the side.
+    #[serde(default)]
+    pub bearing_deg: Option<f32>,
 }
 
 fn one() -> f32 {
@@ -1037,7 +1042,7 @@ fn story_camps(
             }
             // Round the pocket, each line a golden angle on from the last.
             let base = (hash3(seed, pid.len() as i64, 0x5707) % 360) as f32;
-            let a = (base + li as f32 * 137.5).to_radians();
+            let a = line.bearing_deg.unwrap_or(base + li as f32 * 137.5).to_radians();
             // The recipe belongs to the centre's region. If the offset
             // crosses a border, try the nearest bearings on the same ring.
             let at = (0..12).find_map(|i| {

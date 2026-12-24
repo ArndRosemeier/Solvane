@@ -367,7 +367,7 @@ Whatever split it, the ravine is the best flying school in the March. Young grif
 
 The cave at the foot of the scree has been a bear den for nearly as long. Rangers who have to go past it in winter carry honey. Rangers who forget the honey move quickly.
 
-The ravine runs on behind the den, a good deal further than it looks from the road. The pines on both lips have been falling into it for centuries, and since about 590 AS spiders have been tying them together. Under that roof the Nettlecoil family keeps a larder, a nursery, and at the far end a court, where the Dowager sits between the two halves of the tooth in a web nine metres across. The bears and the spiders have an understanding. It consists of the bears not having noticed.
+The ravine runs on behind the den, a good deal further than it looks from the road. The pines on both lips have been falling into it for centuries, and since about 590 AS spiders have been tying them together. Under that roof the Nettlecoil family keeps a larder, a nursery, and at the far end a court, where the Dowager Nettlecoil sits between the two halves of the tooth in a web nine metres across. The bears and the spiders have an understanding. It consists of the bears not having noticed.
 
 The Watch-Road climbs past the ravine on the north side, and the rangers keep a post there to watch both the road and the sky. Their log is mostly griffins and weather, with a gnoll scout now and then. Lately the gnoll scouts have outnumbered the weather.
 
