@@ -20,13 +20,13 @@ fn no_small_place_hangs_in_the_air_or_flickers() -> EngineResult<()> {
     assets.signposts = crate::signs::prepare(&plan.wayfinding.signposts, &data)?;
     let mut world = World::new();
     PocketWorld::spawn(&mut world, plan.clone(), Some(&assets), &|x, z| {
-        land.height(x, z)
+        land.drawn_height(x, z)
     })?;
     // Reeds and wreckage stand in the water.
     let ground = |p: Vec3| {
         let water = land.water_level(p.x, p.z).or(plan.water_level(p.x, p.z));
         let water = water.unwrap_or(f32::MIN);
-        p.y <= land.height(p.x, p.z).max(water)
+        p.y <= land.drawn_height(p.x, p.z).max(water)
     };
     let small = plan.pockets.iter().map(|p| {
         let reach = p.spec.radius_m * p.spec.aspect.max(1.) + 15.;

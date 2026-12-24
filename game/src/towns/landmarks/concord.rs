@@ -9,6 +9,7 @@ use solvane_areas::continent::Continent;
 use std::f32::consts::{FRAC_PI_2, PI};
 
 mod refuge;
+mod teeth;
 
 const BAY: f32 = 40.;
 const BAYS: usize = 17;
@@ -96,13 +97,24 @@ impl Concord {
         refuge::floor(dx, s - REFUGE as f32 * BAY).map(|h| self.sea + h)
     }
 
+    /// Whether the road, its walls or its foot towers stand within `margin`.
+    pub(in crate::towns) fn covers(self, x: f32, z: f32, margin: f32) -> bool {
+        (x - self.foot.x).abs() < HALF + 1.5 + margin
+            && (self.foot.z - 3. - margin..=self.landing.z + 3. + margin).contains(&z)
+    }
+
     pub(in crate::towns) fn floor(self, [x, y, z]: [f32; 3]) -> Option<f32> {
         // A swimmer or a diver below an arch stays below the road.
         self.deck(x, z).filter(|h| y >= *h - 0.65)
     }
 
-    pub(super) fn build(self, art: &mut Art) -> EngineResult<()> {
-        art.outpost(|post| self.crossing(post))
+    pub(in crate::towns) fn foot(self) -> Vec3 {
+        self.foot
+    }
+
+    pub(in crate::towns) fn build(self, art: &mut Art, land: &Continent) -> EngineResult<()> {
+        art.outpost(|post| self.crossing(post))?;
+        teeth::build(land, art)
     }
 
     fn crossing(self, art: &mut Art) -> EngineResult<()> {
@@ -604,6 +616,9 @@ mod tests {
         }
         assert!(span.road().all(|(_, _, width, open)| open && width == HALF * 2.));
         assert!(span.deck(span.foot.x, span.landing.z + 0.1).is_none());
+        // No bush in the road at the foot, but the land beside it stays green.
+        assert!(span.covers(span.foot.x, span.foot.z + 1., 0.));
+        assert!(!span.covers(span.foot.x + 14., span.foot.z + 1., 2.));
     }
 
     #[test]

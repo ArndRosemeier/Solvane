@@ -19,9 +19,10 @@ mod faults;
 pub mod hoist;
 pub mod ladder;
 mod hollow;
-mod landmarks;
+pub(crate) mod landmarks;
 pub(crate) use landmarks::pale_stone;
 pub(crate) use fires::material as burning;
+pub(crate) use landmarks::briar::moving as beating_briar;
 pub(crate) use landmarks::conclave::moving as drowned_conclave;
 pub(crate) use landmarks::fang::material as reverse_current;
 pub mod tide;
@@ -1145,9 +1146,9 @@ impl DressingBatch {
     }
 }
 
-/// A box turned to the axes `x` (across), `y` (up) and `z` (along), with
-/// `x × y = z`, half sizes `h`, centred on `c`: faces counter-clockwise
-/// seen from outside, as `Mesh::add_box` makes them.
+/// A box turned to the axes `x` (across), `y` (up) and `z` (along), half
+/// sizes `h`, centred on `c`: faces counter-clockwise seen from outside, as
+/// `Mesh::add_box` makes them, whichever way round the axes are given.
 pub(crate) fn add_turned_box(
     m: &mut Mesh,
     c: Vec3,
@@ -1180,7 +1181,10 @@ fn turned_box_faces(
     color: Color,
     faces: usize,
 ) -> EngineResult<()> {
-    let [x, y, z] = [axes[0] * h.x, axes[1] * h.y, axes[2] * h.z];
+    // Left-handed axes would show the box from inside. The same box has a
+    // right-handed set: the one with `x` the other way.
+    let hand = axes[0].cross(axes[1]).dot(axes[2]).signum();
+    let [x, y, z] = [axes[0] * hand * h.x, axes[1] * h.y, axes[2] * h.z];
     let corners = [
         c - x - y - z,
         c + x - y - z,
@@ -1415,6 +1419,16 @@ mod tests {
     /// (a circle of its radius ended in the air over a dry floor under its
     /// surface, the delves' staircase edge), and a room beside it behind dry
     /// rock stays dry. Never a coloured sheet.
+    #[test]
+    fn a_turned_box_faces_outward_whichever_way_its_axes_go() {
+        for axes in [[Vec3::X, Vec3::Y, Vec3::Z], [Vec3::X, Vec3::Y, -Vec3::Z], [Vec3::Y, Vec3::Z, -Vec3::X]] {
+            let mut m = Mesh::new();
+            add_turned_box(&mut m, Vec3::ONE, axes, Vec3::new(1., 2., 3.), rgb(9, 9, 9)).unwrap();
+            let volume = landmarks::volume(&m);
+            assert!((volume - 48.).abs() < 1e-3, "{axes:?}: {volume}");
+        }
+    }
+
     #[test]
     fn dungeon_pools_are_engine_still_water() {
         let file: solvane_areas::dungeon::WarrenFile = serde_json::from_value(serde_json::json!({

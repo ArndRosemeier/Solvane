@@ -137,9 +137,24 @@ pub(super) fn turned<const N: usize>(
     sides: usize,
     color: Color,
 ) -> EngineResult<()> {
+    lathe(m, foot, [Y, X], &profile, sides, |_| color)
+}
+
+/// [`turned`] about any axis: `axes` are the axis and a direction square to
+/// it, both one metre long, and `color` is asked for every side.
+pub(super) fn lathe(
+    m: &mut Mesh,
+    foot: Vec3,
+    axes: [Vec3; 2],
+    profile: &[(f32, f32, f32)],
+    sides: usize,
+    color: impl Fn(usize) -> Color,
+) -> EngineResult<()> {
+    let [axis, side] = axes;
+    let other = side.cross(axis);
     #[cfg(test)]
     crate::flicker::note(
-        &[foot + Y * profile[0].0, foot + Y * profile[N - 1].0],
+        &[foot + axis * profile[0].0, foot + axis * profile[profile.len() - 1].0],
         profile.iter().fold(0., |r, p| p.1.max(r)),
     );
     let ring = |m: &mut Mesh, (h, r, groove): (f32, f32, f32)| {
@@ -147,7 +162,7 @@ pub(super) fn turned<const N: usize>(
             .map(|k| {
                 let d = Vec2::from_angle(TAU * k as f32 / sides as f32);
                 let r = r - if k % 2 == 1 { groove } else { 0. };
-                point(m, foot + Vec3::new(d.x * r, h, d.y * r), color)
+                point(m, foot + side * (d.x * r) + axis * h + other * (d.y * r), color(k))
             })
             .collect::<EngineResult<Vec<_>>>()
     };
@@ -173,6 +188,22 @@ fn cap(m: &mut Mesh, ring: &[PointId], top: bool) -> EngineResult<()> {
         }
     }
     Ok(())
+}
+
+/// Points along a half round or pointed arch from one spring to the other:
+/// `half` across, `rise` up, `point` 0 for round and 1 for lancet.
+pub(super) fn arc_line(n: usize, half: f32, rise: f32, point: f32) -> Vec<(f32, f32)> {
+    (0..=n)
+        .map(|i| {
+            let t = i as f32 / n as f32;
+            let a = PI * (1. - t);
+            let (x, y) = (a.cos(), a.sin());
+            // A lancet: each side is a quarter of a wider circle.
+            let u = 1. - x.abs();
+            let sharp = 1. - (1. - u).powf(1.55);
+            (x * half, rise * (y + (sharp - y) * point))
+        })
+        .collect()
 }
 
 /// A living root or a vine along `path` (middle, radius): it bends smoothly
@@ -452,20 +483,21 @@ pub(super) fn shard(m: &mut Mesh, foot: Vec3, tip: Vec3, r: f32, color: Color) -
     Ok(())
 }
 
+/// The volume a closed mesh encloses: positive when its faces look out.
+#[cfg(test)]
+pub(crate) fn volume(m: &Mesh) -> f32 {
+    let built = m.build_smooth();
+    (built.indices.chunks_exact(3))
+        .map(|t| {
+            let [a, b, c] = [t[0], t[1], t[2]].map(|i| built.positions[i as usize]);
+            a.dot(b.cross(c)) / 6.
+        })
+        .sum()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// The volume a closed mesh encloses: positive when its faces look out.
-    fn volume(m: &Mesh) -> f32 {
-        let built = m.build_smooth();
-        (built.indices.chunks_exact(3))
-            .map(|t| {
-                let [a, b, c] = [t[0], t[1], t[2]].map(|i| built.positions[i as usize]);
-                a.dot(b.cross(c)) / 6.
-            })
-            .sum()
-    }
 
     #[test]
     fn every_part_faces_outward_and_holds_its_size() {

@@ -672,6 +672,8 @@ pub mod fixtures {
     pub const SHUTTER: &str = "underways/shutter";
     pub const SIGNAL: &str = "underways/signal";
     pub const HEART: &str = "underways/heart";
+    /// The names scratched in a cell under Thornwall.
+    pub const TALLY: &str = "thornwall/tally";
     pub const OLD_SLUICE: &str = "undercroft_cisterns/old_sluice";
     pub const MAGS_LEDGER: &str = "undercroft_cisterns/undercroft_ledger";
     pub const GRUULS_TALLY: &str = "quarry_of_ur_korrath/quarry_tally";
@@ -694,7 +696,7 @@ pub mod fixtures {
     pub const GIANTS_SONG: &str = "quarry_of_ur_korrath/quarry_song";
     pub(super) const ALL: &[&str] = &[
         NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, WATERPROOF_BOOK, WHEEL, BLOOM, FREIGHT, FERRY, TOWER,
-        SHUTTER, SIGNAL, HEART, OLD_SLUICE, MAGS_LEDGER, GRUULS_TALLY, GIANTS_SONG,
+        SHUTTER, SIGNAL, HEART, TALLY, OLD_SLUICE, MAGS_LEDGER, GRUULS_TALLY, GIANTS_SONG,
         HORSE_SLUICE, WELL_OATH, MILL_TALLY, FLOUR_HOIST, BARROW_ROBBER, BOG_WITHIES, FERRYMANS_RATES, BELL_ROPE, ANGLER_TALLY, ROOT_WEDGE, GATHERERS_TALLY, ROOST_CAPSTAN, SPLIT_TOOTH_SCOUT, SILK_LINE, NAMES_LOG, SHELF_LINE,
     ];
 }

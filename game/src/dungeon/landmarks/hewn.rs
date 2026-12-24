@@ -79,7 +79,7 @@ impl Cut {
 
 /// How roughly a block was dressed.
 #[derive(Clone, Copy)]
-pub(super) struct Dress {
+pub(crate) struct Dress {
     /// How deep its edges are broken, m.
     pub chip_m: f32,
     /// The share of its edges that are.
@@ -90,7 +90,7 @@ pub(super) const SAWN: Dress = Dress { chip_m: 0.05, worn: 0.5 };
 pub(super) const SPLIT: Dress = Dress { chip_m: 0.16, worn: 0.85 };
 
 /// One block, half sizes `h` along `axes`, centred on `c`.
-pub(super) fn block(
+pub(crate) fn block(
     m: &mut Mesh,
     c: Vec3,
     axes: [Vec3; 3],
@@ -148,7 +148,7 @@ pub(super) fn block(
 
 /// The stone of a lining (`<name>_wall` or `<name>_floor`), so that what is
 /// built of it matches the walls it stands against.
-pub(super) fn stone_of(set: &str, tile_m: f32, part: &mut Mesh) -> EngineResult<()> {
+pub(crate) fn stone_of(set: &str, tile_m: f32, part: &mut Mesh) -> EngineResult<()> {
     if part.face_count() == 0 {
         return Ok(());
     }

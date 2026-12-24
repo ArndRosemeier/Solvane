@@ -177,6 +177,8 @@ impl HumanoidSpec {
                         tint: None,
                         life: life.clone(),
                         awakening: None,
+                        casting: None,
+                        aloft: None,
                         clips: None,
                         file: None,
                         glb: None,
