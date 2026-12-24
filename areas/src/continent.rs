@@ -1574,6 +1574,11 @@ impl Continent {
         self.circle.centre()
     }
 
+    /// The shaft of the galleries under the Grand Athenaeum.
+    pub fn cellars(&self) -> Option<&crate::cellars::Cellars> {
+        self.circle.cellars()
+    }
+
     /// The very last word: under a bridge's deck the road's fill stands
     /// below the deck ([`Bridge::ground_cap`]), never the same surface
     /// (they z-fight and the road's grass grows through the deck).

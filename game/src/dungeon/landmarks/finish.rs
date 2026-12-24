@@ -34,7 +34,7 @@ pub(super) fn rimed_basalt() -> EngineResult<Arc<TextureLayer>> {
 }
 
 /// Old ice, for what the wind has carved in the Sky-Roost.
-pub(super) fn old_ice() -> EngineResult<Arc<TextureLayer>> {
+pub(crate) fn old_ice() -> EngineResult<Arc<TextureLayer>> {
     static KEPT: Kept = Kept::new();
     kept(&KEPT, "roost_wall", 3.4)
 }
@@ -64,7 +64,7 @@ pub(super) fn silver() -> EngineResult<Arc<TextureLayer>> {
 }
 
 /// Shelves and desks that stood in salt water.
-pub(super) fn oak() -> EngineResult<Arc<TextureLayer>> {
+pub(crate) fn oak() -> EngineResult<Arc<TextureLayer>> {
     static KEPT: Kept = Kept::new();
     kept(&KEPT, "library_oak", 1.6)
 }

@@ -20,7 +20,8 @@ pub const DEEP_M: f32 = -11.0;
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PodDef {
-    /// How long its way is, metres, and how near to a player it passes.
+    /// How long its way is, metres, and how near to a player it passes: the
+    /// first if the sea is deep enough there, farther out where it is not.
     pub way_m: [f32; 2],
     pub passes_m: [f32; 2],
     /// The sea is at least this deep all along it.

@@ -1,0 +1,156 @@
+{
+  "note": "The four cellar floors under the Grand Athenaeum, from the top down: one picture for every dungeon of data/bestiary.json, the more dangerous the deeper. Name and levels come from the bestiary, the picture from game/assets/props/athenaeum/cellars/<dungeon>.jpg.",
+  "floors": [
+    {
+      "name": "The Shallow Dark",
+      "works": [
+        {
+          "dungeon": "underways",
+          "exit": { "entrance": "underways_market" },
+          "history": "Cinderwick has been climbing out of its own water for two thousand years. Drowned workshops became cellars, and their roofs became streets. At the very bottom lies a marble trading town of the Concord, flooded and buried in Year 0. Our first pumps drank from its canals without knowing whose they were."
+        },
+        {
+          "dungeon": "ash_well_cisterns",
+          "history": "The orcs say Vash Iron-Tusk dug this well with her own tusks. Concord engineers then cut cisterns out from it for eleven years, in return for cheaper horses. In the Centuries of Ash the falling star-ash turned the water grey. The clans strained it through cloth and drank it anyway."
+        },
+        {
+          "dungeon": "the_mill_race",
+          "history": "Halflings wanted more fall than their river had, so they dug for it and built a mill inside the hill. In 588 AS a flour store caught a spark and the hill came down through the roof. The miller was at his second breakfast, unhurt. The springs kept running, and the wheel still turns."
+        },
+        {
+          "dungeon": "undercroft_cisterns",
+          "exit": { "entrance": "undercroft_harbour" },
+          "history": "After the surge of Year 0 the people of Valenport had no hands left to dig out their lower ward. They bricked up the doors, threw vaults over the streets and built on top. Quay Street still has its house numbers. The great cistern stands on sixteen columns from sixteen older buildings."
+        },
+        {
+          "dungeon": "hollow_sun",
+          "history": "Around 880 BS the priestess Solenne built a clock under the hill. A shaft of mirrors brought the noon sun down to a great dial. In her old age she could not bear to see the summer end, so she stopped the clock. An eclipse came the next morning all the same."
+        },
+        {
+          "dungeon": "barrow_hill",
+          "history": "About 2,500 BS a people came up the river and politely asked the halflings for a hill. Under it they built a street of oak houses for their dead, who lie in log boats with their bowls beside them. The marks on the great pot are a list of what they own. They check it."
+        },
+        {
+          "dungeon": "redstingers_hollows",
+          "history": "If the scrub grows in a ring, ride round the ring. In 623 AS a drover from Cinderwick did not know that rule, and nine carts went through the roof of a scorpion warren. Two people came back. The sand of the desert has been running in through the hole ever since, shining with mica."
+        },
+        {
+          "dungeon": "sea_cliff_roosts",
+          "history": "In the hungry years the people of the downs gathered harpy eggs here by rope. They kept one rule: leave one in every nest. When eggs came into fashion in Valenport the rule was forgotten, and in 598 AS the harpies took the stair back in a single morning. Mother Skerry nests at the top."
+        }
+      ]
+    },
+    {
+      "name": "The Middle Dark",
+      "works": [
+        {
+          "dungeon": "gnollcrag_warrens",
+          "history": "The Concord cut a cistern under this crag for a garrison that was never besieged. It stood empty for six hundred years. In the 530s AS the Redjaw gnolls came down from the ridges, found it and started to dig. War-chief Ironmaw now holds court where the soldiers kept their water."
+        },
+        {
+          "dungeon": "split_tooth_ravine",
+          "history": "Rangers say a giant caught its heel on this ridge and broke it. Dwarven geologists say it was ten thousand years of frost. Either way it is the best flying school in the March: young griffins have learned to leap from its lip since records began. The bear at the bottom prefers honey."
+        },
+        {
+          "dungeon": "griffin_shelf",
+          "history": "Griffins hatch knowing how to do almost everything except land. Here they learn it, over four hundred metres of air. In 609 AS one chick fell four times in a week, and the same ranger carried her back up four times and named her Not Again. She has the highest nest now."
+        },
+        {
+          "dungeon": "thornwall_estate",
+          "history": "A merchant prince built this villa to look down on the river. The Thornwalls bought it in 431 AS with money from boats that carried nearly everything, some of it legal. Lady Maribel, the last of them, loved her gardens too much. She tried to make them grow for ever, and they have."
+        },
+        {
+          "dungeon": "mist_ferry_cellars",
+          "history": "The ferrymen here never broke up an old boat. They dug a cellar, turned the hull over and used it as a roof, six boats deep. In 418 AS a bridge downstream was opened free of charge, and the last ferryman made his last crossing in mist with nobody aboard. The bell has gone on ringing."
+        },
+        {
+          "dungeon": "crocodile_bend_sinkhole",
+          "history": "The river could not get round this bank, so it went under. In the autumn of 610 AS a piece of the bank the size of a barn fell in overnight, willows and all. The trees are still growing. Old Mother Bend keeps the lowest cave, where it is warm as a kitchen. She does not hunt. Things are brought."
+        },
+        {
+          "dungeon": "duskhollow_keep",
+          "exit": { "place": "duskhollow_keep", "back_m": 23, "yaw_deg": 0 },
+          "history": "On the night of Year 0 Baron Aldric Vane watched the sea climb towards his walls. He went down to the crypt with a candle and an old book. The water stopped at the gate, and by morning everyone in the keep was dead. By the next night they were walking. He has kept his bargain for six centuries."
+        },
+        {
+          "dungeon": "caravan_pool_grotto",
+          "history": "In 594 AS diggers clearing the choked spring of the oasis broke into a cave of honey-coloured stone. On its wall somebody had painted seven riders and seven cups, long before there were caravans. The camp hung a rope across the way in and called it holy. In 633 AS the Blood-Fang cut the rope and put up a price board."
+        }
+      ]
+    },
+    {
+      "name": "The Deep Dark",
+      "works": [
+        {
+          "dungeon": "sunken_vanes_crossing",
+          "history": "This was the busiest village in Duskhollow, with an eel market, a mill and a tavern called the Eel and Anchor. The surge of Year 0 covered it in an hour, while most people slept. On still evenings you can see their lanterns moving under the water. They seem to be waiting for it to go down."
+        },
+        {
+          "dungeon": "quarry_of_ur_korrath",
+          "history": "Every standing stone on the Bloodsteppe came out of this hole. The last one never left. It lies finished on its rollers, inlaid with bronze and pointing at the road. The masons' orders are still on the wall: cut one for the storm, one for the sea, and the last for whoever comes after."
+        },
+        {
+          "dungeon": "sunken_forge_of_bel_khaz",
+          "history": "Clan Bel-Khaz dug down to the mountain's own fire and built a foundry around it. Their great hoist kept such good time that a smith could step off without breaking stride. When the peaks shook in Year 0, meltwater came down and magma came up. Most of the clan escaped. The runesmiths did not."
+        },
+        {
+          "dungeon": "the_drowning_sink",
+          "history": "When the sea went back over the dykes, the ground under the fen gave way. Black oaks older than the Concord stick out of its walls. The peat-cutters touch their caps to the Sleeper, a man buried here long before anyone kept count. Grendis Mudmother took the island at the bottom for herself."
+        },
+        {
+          "dungeon": "blighted_abbey_of_saint_veyn",
+          "history": "For more than a thousand years the sick of the White Marches were carried to this abbey, and its candles never went out. Then came the Blight. The doors were sealed in 571 AS with the healers still inside. The forty-first Abbot Veyn has not stopped treating his patients."
+        },
+        {
+          "dungeon": "root_maw_abyss",
+          "history": "The Concord called it the Singing Stair. Sylvans walked down the roots of the World-Boughs and sang to keep the dark below where it belonged. Then House Drath poisoned the sap with shadow, and the singers went mad one by one. Nobody sings there now, and what lived in the deep has been climbing."
+        },
+        {
+          "dungeon": "pyre_field_catacombs",
+          "history": "Ashbury was once Birchbury, famous for a deep blue dye. When the Blight came the Cinder-Masks burned the farms around it, and the pyres smoked for three years. The chapel burned too. Its floor fell in on the crypt below, where four hundred years of dyers lay on their shelves in good blue linen."
+        },
+        {
+          "dungeon": "star_circle_barrow",
+          "history": "Under the circle at the edge of the Blight lies a barrow that is older than any song. In 594 AS rot came up between its stones. The druids grew a silver-oak that could walk, and named him Ansgar. He has held the wound shut with his own roots for forty years. Nobody has come back up to say which side is winning."
+        }
+      ]
+    },
+    {
+      "name": "The Last Dark",
+      "works": [
+        {
+          "dungeon": "cinderwick_under_vaults",
+          "history": "Concord engineers bored tidal vaults beneath our caldera and never told us. A goblin digging a cellar found them in 211 AS. The Cartels took the power, and smugglers took the harbour. In 597 AS an old sealed vault gave way, and what the Concord had shut in there now shares the water with them."
+        },
+        {
+          "dungeon": "wreck_of_the_silver_sovereign",
+          "history": "She left Valenport in calm weather on the ninth of Mistrise, 602 AS, with a hundred and forty aboard. By morning she lay broken on the rocks. One ship's boy lived. He said that the stars in the sea did not match the stars above, and that the ship was following the wrong sky."
+        },
+        {
+          "dungeon": "ziggurat_of_the_shattered_fang",
+          "history": "The Scale-Kin raised this temple to the echoes of dragons and crowned it with a fang of black glass. In Year 0 a Veil-Tear opened above it, and the fang shattered. After five hundred empty years the blood-priests are back. They mean to call a god down through the tear."
+        },
+        {
+          "dungeon": "the_sheared_spire",
+          "history": "The Shattered Conclave drew on this spire on the night it broke the Moon. When the power came back it cut the tower through in one stroke. The top half lies on the cliff with its libraries still inside. It took all forty-one Keepers at whatever they were doing, and they are doing it still."
+        },
+        {
+          "dungeon": "mirelles_flooded_dig",
+          "history": "In 632 AS a cliff-fall bared the end of a white column, lying on its side. The scholars followed it down into a hall of the Concord that had fallen over whole. Hired constructs of clay did the digging. When the trench broke through to the sea they were told to stop. Their foreman wrote the order down and went on."
+        },
+        {
+          "dungeon": "vault_of_the_pale_conclave",
+          "history": "This is where the Moon was broken. Twelve mages met in secret beneath a false observatory, and on the night of Year 0 the whole headland went to the bottom of the straits. Their wards still hold the sea out. Pieces of the moment hang in the air, and some of the twelve are trying to finish."
+        },
+        {
+          "dungeon": "hall_of_the_frost_thane",
+          "history": "The Stoneborn built this hall to be seen from the dragon roosts across the fjord. When the Elder War froze they put out the braziers and slept for three thousand years. In 598 AS the fires were lit again. King Torvald is twelve metres high and has not forgotten a single insult."
+        },
+        {
+          "dungeon": "sky_roost_of_vaelryx",
+          "history": "In 3,200 BS dragons and giants sat down on this mountain to end their war. Neither side would leave the table first. Above it lives Vaelryx the Pale-Crowned, eldest of the dragons who stayed. The giants who once stormed her roost still stand in the ice where they fell."
+        }
+      ]
+    }
+  ]
+}

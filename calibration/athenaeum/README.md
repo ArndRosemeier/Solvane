@@ -26,4 +26,6 @@ This loads the Veridia plan and Cinderwick town batch in isolation, using the re
 | 28, 32, 40 | View across the middle balcony, reverse walk and suspended orrery |
 | 48 | Approach along the lamps |
 
+The floors under the hall have [a page of their own](cellars/README.md).
+
 The [concepts](concept/) set the scale and the [exterior paintover](reference/) guides the approach. For the physical route, run `cargo test -p solvane_game --lib -- athenaeum:: --include-ignored`. It drives the Engine controller in both directions and checks all three books.

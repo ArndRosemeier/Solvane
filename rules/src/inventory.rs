@@ -398,6 +398,10 @@ pub struct Inventory {
     /// ([`Inventory::grant_home_stone`] gives it when they load).
     #[serde(default)]
     home_stone: bool,
+    /// The dungeonometer beside it, once its quest is paid
+    /// ([`Inventory::grant`]). It is as little a [`Loc`] as the stone.
+    #[serde(default)]
+    dungeonometer: bool,
     /// Ids are `id_base + n` (co-op gives each player its own base).
     id_base: u64,
     next: u64,
@@ -417,6 +421,7 @@ impl Inventory {
             vault: vec![],
             heirloom: vec![],
             home_stone: true,
+            dungeonometer: false,
             id_base,
             next: 0,
         }
@@ -431,6 +436,19 @@ impl Inventory {
     /// none). True if it was not there yet.
     pub fn grant_home_stone(&mut self) -> bool {
         !std::mem::replace(&mut self.home_stone, true)
+    }
+
+    /// Whether the dungeonometer is in its slot.
+    pub fn has_dungeonometer(&self) -> bool {
+        self.dungeonometer
+    }
+
+    /// Puts a quest's keepsake in the slot that is its own. True if it was
+    /// not there yet.
+    pub fn grant(&mut self, keepsake: crate::quests::Keepsake) -> bool {
+        match keepsake {
+            crate::quests::Keepsake::Dungeonometer => !std::mem::replace(&mut self.dungeonometer, true),
+        }
     }
 
     /// Gives every piece of gear the required level the current rules give

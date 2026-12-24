@@ -17,14 +17,14 @@
 use crate::intent::{Intent, PlayerId};
 use crate::host::{rest_text, Host};
 use crate::item_view::{
-    rarity_rgb, slot_label, BagNews, Card, HomeStoneView, InventoryView, LootView, HOME_STONE_ICON,
+    rarity_rgb, slot_label, BagNews, Card, DungeonometerView, HomeStoneView, InventoryView, LootView, DUNGEONOMETER_ICON, HOME_STONE_ICON,
 };
 use crate::item_icons::ItemIcons;
 use crate::items_look::ItemLooks;
 use crate::loot_click::LootFrom;
-use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
+use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Vec2};
 use engine::prelude::*;
-use engine::ui_skin::{ButtonKind, Window};
+use engine::ui_skin::{ButtonKind, ItemHit, Window};
 use solvane_rules::Rules;
 use solvane_rules::inventory::{ItemId, ItemOp, Loc, PAPERDOLL};
 use solvane_rules::items::Slot;
@@ -66,23 +66,72 @@ fn ring_place(slot: Slot, second_ring: bool) -> Option<(bool, f32)> {
     })
 }
 
+/// The gold of what is a character's own for good.
+const KEPT: Color32 = Color32::from_rgb(214, 178, 104);
+
+/// A slot of its own for a thing that never leaves it: no drag image, no
+/// name on it, its picture dimmed while it can do nothing.
+fn kept_cell(ui: &SkinUi, id: &str, key: u64, rect: Rect, icon: &str, idle: bool) -> ItemHit {
+    let cell = SlotView { image: None, label: "", count: 0, rarity: Some(KEPT), accepts: false };
+    let hit = ui.item_cell(id, key, rect, &cell);
+    ui.picture(rect.shrink(4.0), icon, if idle { 0.35 } else { 1.0 });
+    hit
+}
+
+/// What never moves, at the end of the bag row: the home stone with its
+/// corner at `at`, the dungeonometer left of it. A click uses it. `size` is
+/// a cell and the gap between two.
+fn kept_slots(ui: &SkinUi, v: &InventoryView, at: Pos2, size: Vec2, out: &mut Vec<Intent>) {
+    let cell = |k: f32| Rect::from_min_size(at - vec2(k * (size.x + size.y), 0.0), Vec2::splat(size.x));
+    if let Some(stone) = &v.home_stone {
+        ui.label(cell(0.0).min - vec2(0.0, 26.0), Align2::LEFT_TOP, "Home", "quiet");
+        if home_stone_slot(ui, stone, cell(0.0)) {
+            out.push(Intent::HomeStone);
+        }
+    }
+    if let Some(meter) = &v.dungeonometer {
+        if dungeonometer_slot(ui, meter, cell(1.0)) {
+            out.push(Intent::Dungeonometer);
+        }
+    }
+}
+
+/// The dungeonometer's slot: lit while its bearer stands before a picture
+/// it can open. True when clicked.
+fn dungeonometer_slot(ui: &SkinUi, meter: &DungeonometerView, rect: Rect) -> bool {
+    let hit = kept_cell(ui, "dungeonometer", DUNGEONOMETER_KEY, rect, DUNGEONOMETER_ICON, meter.before.is_none());
+    if hit.hovered {
+        let open = format!(
+            "Opens a doorway into the picture of a dungeon under the Grand Athenaeum for {} minutes; walk through it either way",
+            (meter.open_s / 60.0).round()
+        );
+        let state = match &meter.before {
+            Some(name) => format!("Points to {name}: click to use"),
+            None => "Stand before a picture to use it".to_string(),
+        };
+        ui.tooltip(
+            "dungeonometer-tip",
+            rect.left_top() + vec2(-310.0, 0.0),
+            &Tooltip {
+                title: "Dungeonometer",
+                title_color: Some(KEPT),
+                lines: &[
+                    (open.as_str(), "quiet"),
+                    (state.as_str(), if meter.before.is_some() { "good" } else { "bad" }),
+                    ("Yours alone: it cannot be moved, sold or destroyed", "quiet"),
+                ],
+                width: 300.0,
+            },
+        );
+    }
+    hit.clicked
+}
+
 /// The home stone's slot in `rect`: its picture (dim while it rests, with
 /// the time left on it) and its tooltip. True when clicked.
 fn home_stone_slot(ui: &SkinUi, stone: &HomeStoneView, rect: Rect) -> bool {
     let resting = stone.rest_s > 0.0;
-    let hit = ui.item_cell(
-        "home-stone",
-        HOME_STONE_KEY,
-        rect,
-        &SlotView {
-            image: None,
-            label: "",
-            count: 0,
-            rarity: Some(Color32::from_rgb(214, 178, 104)),
-            accepts: false,
-        },
-    );
-    ui.picture(rect.shrink(4.0), HOME_STONE_ICON, if resting { 0.35 } else { 1.0 });
+    let hit = kept_cell(ui, "home-stone", HOME_STONE_KEY, rect, HOME_STONE_ICON, resting);
     if resting {
         ui.label(rect.center(), Align2::CENTER_CENTER, &rest_text(stone.rest_s), "cooldown");
     }
@@ -102,7 +151,7 @@ fn home_stone_slot(ui: &SkinUi, stone: &HomeStoneView, rect: Rect) -> bool {
             rect.left_top() + vec2(-310.0, 0.0),
             &Tooltip {
                 title: "Home Stone",
-                title_color: Some(Color32::from_rgb(214, 178, 104)),
+                title_color: Some(KEPT),
                 lines: &[
                     (open.as_str(), "quiet"),
                     (rests.as_str(), "quiet"),
@@ -121,6 +170,8 @@ fn home_stone_slot(ui: &SkinUi, stone: &HomeStoneView, rect: Rect) -> bool {
 const CELL_KEY: u64 = 100;
 const BAG_KEY: u64 = 90;
 const HOME_STONE_KEY: u64 = 89;
+/// The dungeonometer beside it, as little dragged.
+const DUNGEONOMETER_KEY: u64 = 88;
 
 fn rgb32(c: [u8; 3]) -> Color32 {
     Color32::from_rgb(c[0], c[1], c[2])
@@ -415,15 +466,7 @@ impl InventoryUi {
             }
         }
 
-        // The home stone: its own slot at the end of the bag row. It never
-        // moves (no drag image, no drag key); a click uses it.
-        if let Some(stone) = &v.home_stone {
-            let rect = Rect::from_min_size(pos2(px + 620.0 - 26.0 - cell, bags_y), vec2(cell, cell));
-            ui.label(pos2(rect.min.x, bags_y - 26.0), Align2::LEFT_TOP, "Home", "quiet");
-            if home_stone_slot(&ui, stone, rect) {
-                out.push(Intent::HomeStone);
-            }
-        }
+        kept_slots(&ui, v, pos2(px + 620.0 - 26.0 - cell, bags_y), vec2(cell, gap), out);
 
         // The character sheet, as the fight sees it (an open bag lies over it).
         let any_open = (v.bags.iter().zip(&self.bags_open)).any(|(b, o)| *o && b.card.is_some());
@@ -896,6 +939,8 @@ mod tests {
         let ui = solvane_base::repo::game().join("ui");
         assert!(ui.join(HOME_STONE_ICON).exists());
         assert!(HOME_STONE_KEY < BAG_KEY && HOME_STONE_KEY >= PAPERDOLL.len() as u64);
+        assert!(ui.join(DUNGEONOMETER_ICON).exists());
+        assert!(DUNGEONOMETER_KEY < HOME_STONE_KEY && DUNGEONOMETER_KEY >= PAPERDOLL.len() as u64);
     }
 
     fn gear(id: u64) -> Card {

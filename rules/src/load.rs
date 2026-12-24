@@ -218,6 +218,7 @@ impl Rules {
         rules.statuses = statuses;
         rules.validate()?;
         rules.validate_items()?;
+        rules.validate_dungeonometer()?;
         rules.validate_world()?;
         rules.events.validate(&rules.world, |id| rules.creature(id).is_ok())?;
         rules.validate_pass3()?;
@@ -877,6 +878,14 @@ impl Rules {
                     "{what}: rolls more affixes than its rarity has slots"
                 ));
             }
+        }
+        Ok(())
+    }
+
+    fn validate_dungeonometer(&self) -> Result<(), LoadError> {
+        let meter = &self.world.dungeonometer;
+        if !(meter.open_s > 0.0 && meter.open_s.is_finite() && meter.reach_m > 0.0 && meter.reach_m.is_finite()) {
+            return err("world.json dungeonometer needs open_s > 0 and reach_m > 0");
         }
         Ok(())
     }

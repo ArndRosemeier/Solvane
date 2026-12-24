@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.871 (2026-12-24)
+## 0.874 (2026-12-24)
 
 - **The Marches War** (levels 20 to 34): the Dawnwarden Inquisitors and the dead of the Ossuary Court fight over the
   Ashen Marches, at the Linen Ponds, on the Pyre Rows and on the Tolling Field below the abbey of Saint Veyn. The
@@ -13,6 +13,30 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - **Off the doorstep:** the Long Grave and the Cracked Wells moved to clear ground. The mouth of the Shattered Sump of
   Korrath had opened inside the Blood-Fang Grave Camp. A test now keeps every battlefield away from dungeon doors.
 - The smoke of a big fire starts at the fire, not a man's height above it.
+
+## 0.873 (2026-12-24)
+
+- The plaques of the Dark Galleries are easier to read: darker ink on paper that no longer glares under its lamp.
+- A thin brass line at the edge of three of the gallery floors no longer flickers.
+
+## 0.872 (2026-12-24)
+
+- The great whales pass nearer to the beach: as near as the sea is deep enough for them, instead of anywhere up to
+  420 m out.
+- Their breath and splashes no longer glow white under a grey sky.
+
+## 0.871 (2026-12-24)
+
+- **The Dark Galleries.** Four round floors now lie under the Grand Athenaeum in Cinderwick, down the stairs on the left as you
+  come in. All 32 dungeons hang there, eight to a floor and the most dangerous at the bottom, each with a painting, its levels
+  and a short history. A long pendulum swings down the middle over a brass compass on the deepest floor.
+- **The dungeonometer.** Tivik has a small errand from level 2: "A Needle for the Dark". It leaves you with a tool that has a
+  slot of its own beside the home stone. Stand before a picture and click it, and a doorway opens to that dungeon's entrance.
+  It stays open for three minutes, both ways, for you and your friends. It needs no rest, but holds one doorway at a time.
+- Ask Tivik about any of the four floors, and companions will follow you down.
+- **The last picture leaks.** The painting of the Sky-Roost, the deepest of all, does not hold what it shows: snow lies
+  under its frame, ice grows out of it and a little of the dragon's gold has rolled out. Tivik's errand begins with it, and
+  when you set the needles by the brass compass, it blows a gust of snow into the gallery for everyone there.
 
 ## 0.870 (2026-12-24)
 
