@@ -355,6 +355,7 @@ fn draw_run(
     for e in run.stage.due(run.now) {
         let Event::Fight(fe) = &e else { continue };
         fx.on_event(world, fe, &bodies, host.fight(), rifts, run.now);
+        crate::bodies::moves::recoil(world, &bodies, host.fight(), fe)?;
         landed(world, &run.dummies, &mut run.numbers, fe)?;
     }
     for n in &mut run.numbers {
@@ -427,7 +428,7 @@ fn sync_dummies(world: &mut World, models: &CreatureModels, run: &mut Run) -> En
             }
         };
         world.set_place(d.entity, place)?;
-        let alive = unit.alive();
+        let alive = !run.stage.down(u, unit.alive());
         if alive != d.alive {
             world.set_anim_flag(d.entity, "dead", !alive)?;
             d.alive = alive;

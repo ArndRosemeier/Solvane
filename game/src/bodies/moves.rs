@@ -2,13 +2,16 @@
 //! casts (a dragon drawing breath, a giant with the axe held high), the clip as
 //! the cast goes off, and its flight while a status keeps it off the ground.
 //! `creatures.json` names the clips (`casting`, `aloft`); a model without them
-//! behaves as before.  Every trigger of a mob's blow goes through [`CreatureModels::blow`].
+//! behaves as before.  Every trigger of a mob's blow goes through [`CreatureModels::blow`],
+//! every blow that lands on a body through [`recoil`].
 use super::*;
 use crate::encounters::ModelLook;
-use solvane_rules::fight::{Fight, FightEvent, UnitId};
+use solvane_rules::fight::{Cause, Fight, FightEvent, UnitId};
 
 /// The tag of a status that keeps its bearer in the air.
 const AIRBORNE: &str = "airborne";
+/// How hard a tick of a lasting harm shakes a body (a full blow: 1).
+const WINCE: f32 = 0.2;
 
 /// What a unit does this frame, as its clips tell it.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -114,6 +117,45 @@ impl CreatureModels {
             None => Ok(()),
         }
     }
+}
+
+/// Throws a body the way a blow that lands on it goes: from whoever dealt it,
+/// harder the more of its health the blow takes.  What wears it down from
+/// inside (a poison, a burn) makes it wince.  The blow that kills it decides
+/// which way it falls ([`AnimState::struck`]).  People take no notice, they have
+/// filmed flinches.
+pub fn recoil(
+    world: &mut World,
+    bodies: &crate::fx::Bodies,
+    fight: &Fight,
+    event: &FightEvent,
+) -> EngineResult<()> {
+    let FightEvent::Hit { user, target, amount, crit, blocked, cause, .. } = event else {
+        return Ok(());
+    };
+    let Some(body) = bodies.get(*target).filter(|_| *amount > 0.0) else {
+        return Ok(());
+    };
+    let feet = |world: &World, id| world.world_transform(id).map(|m| m.w_axis.truncate());
+    let at = feet(world, body.entity)?;
+    let from = match bodies.get(*user).filter(|_| user != target) {
+        Some(b) => feet(world, b.entity)?,
+        None => at,
+    };
+    let share = amount / fight.max_hp(*target).max(1.0);
+    let hard = match cause {
+        Cause::Status(_) => WINCE,
+        _ => (0.35 + 4.0 * share + if *crit { 0.3 } else { 0.0 }).min(1.2),
+    };
+    // Harm from nowhere in particular presses it down.
+    let toward = ((at - from) * Vec3::new(1.0, 0.0, 1.0)).normalize_or(Vec3::NEG_Y);
+    let chest = at + Vec3::Y * body.height_m * 0.7;
+    world.strike(
+        body.entity,
+        chest - toward * 0.2 * body.height_m,
+        toward,
+        if *blocked { hard * 0.5 } else { hard },
+    )
 }
 
 #[cfg(test)]

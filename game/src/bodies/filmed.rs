@@ -1,0 +1,164 @@
+//! Filmed moves for creatures on two legs: a move of the players' clip library
+//! read as what a body does (where the trunk turns, where the arms and the
+//! weapon point, how the feet step), so Engine's `anim_moves::lend` can give
+//! it to a gnoll, a skeleton or a giant with bones of quite another length.
+use actors_core::retarget::Clip;
+use actors_core::ClipLibraryClips;
+use engine::anim_moves::{ArmPosture, Posture};
+use engine::glam::{Quat, Vec3};
+use std::sync::Arc;
+
+/// The library's hand bones lie in a T-pose, palms down and thumbs ahead, so
+/// what a fist holds points ahead there.
+const GRIP: Vec3 = Vec3::Z;
+/// Shares of a blow in which a creature goes over from its own stand into the
+/// actor's, and back.
+const GATHER: f32 = 0.18;
+const SETTLE: f32 = 0.3;
+/// Hips to knee to ankle and half the hips' width, in leg lengths.
+const SHIN: f32 = 0.5;
+const HALF_HIPS: f32 = 0.1;
+
+/// The part of a filmed clip that is one blow (seconds).
+pub struct Film {
+    clip: Arc<Clip>,
+    bones: Bones,
+    from: f32,
+    to: f32,
+}
+
+/// Where the bones a posture is read from are in the clip.
+struct Bones {
+    hips: usize,
+    chest: usize,
+    neck: usize,
+    head: usize,
+    /// Left and right: upper arm, forearm, hand.
+    arms: [[usize; 3]; 2],
+    /// Left and right: thigh, calf, foot.
+    legs: [[usize; 3]; 2],
+}
+
+impl Bones {
+    fn of(clip: &Clip) -> Result<Bones, String> {
+        let find = |name: &str| {
+            clip.def
+                .bones
+                .iter()
+                .position(|b| b == name)
+                .ok_or_else(|| format!("clip {} has no bone {name}", clip.def.name))
+        };
+        let limb = |bones: [&str; 3], side: &str| -> Result<[usize; 3], String> {
+            let [a, b, c] = bones.map(|b| find(&format!("{b}_{side}")));
+            Ok([a?, b?, c?])
+        };
+        let arm = ["upperarm", "lowerarm", "hand"];
+        let leg = ["thigh", "calf", "foot"];
+        Ok(Bones {
+            hips: find("pelvis")?,
+            chest: find("spine_03")?,
+            neck: find("neck_01")?,
+            head: find("head")?,
+            arms: [limb(arm, "l")?, limb(arm, "r")?],
+            legs: [limb(leg, "l")?, limb(leg, "r")?],
+        })
+    }
+}
+
+impl Film {
+    /// Loads `clip` and keeps the blow between `from` and `to` seconds.
+    pub fn load(
+        library: &mut ClipLibraryClips,
+        clip: &str,
+        [from, to]: [f32; 2],
+    ) -> Result<Film, String> {
+        let clip = library.load_clip(clip).map_err(|e| e.to_string())?;
+        let long = (clip.def.frame_count.max(1) - 1) as f32 / clip.def.fps as f32;
+        if !(from >= 0.0 && from < to && to <= long + 0.05) {
+            return Err(format!(
+                "clip {} is {long:.2} s long, {from} to {to} s is no part of it",
+                clip.def.name
+            ));
+        }
+        let bones = Bones::of(&clip)?;
+        Ok(Film {
+            clip,
+            bones,
+            from,
+            to,
+        })
+    }
+
+    /// How far bone `k` has turned from its rest at `s` seconds.
+    fn turned(&self, k: usize, s: f32) -> Quat {
+        let (a, b, u) = self.frames(s);
+        let at = |f: usize| {
+            let o = f * self.clip.stride() + k * 4;
+            Quat::from_slice(&self.clip.data[o..o + 4]).normalize()
+        };
+        at(a).slerp(at(b), u)
+    }
+
+    fn frames(&self, s: f32) -> (usize, usize, f32) {
+        let last = self.clip.def.frame_count.max(1) - 1;
+        let t = (s * self.clip.def.fps as f32).clamp(0.0, last as f32);
+        let a = t.floor() as usize;
+        (a, (a + 1).min(last), t.fract())
+    }
+
+    /// The hips' way from their rest, in leg lengths.
+    fn hips(&self, s: f32) -> Vec3 {
+        let (a, b, u) = self.frames(s);
+        let at = |f: usize| {
+            let o = f * self.clip.stride() + self.clip.def.bones.len() * 4;
+            Vec3::from_slice(&self.clip.data[o..o + 3])
+        };
+        at(a).lerp(at(b), u)
+    }
+
+    /// Where bone `k` points at `s` seconds.
+    fn points(&self, k: usize, s: f32) -> Vec3 {
+        let r = &self.clip.def.ref_dirs[k * 3..k * 3 + 3];
+        self.turned(k, s) * Vec3::new(r[0] as f32, r[1] as f32, r[2] as f32)
+    }
+
+    /// The body at `t` (0 to 1) of the blow. A creature fights where it
+    /// stands, so the way the actor covers over the whole blow is left out.
+    pub fn posture(&self, t: f32) -> Posture {
+        let s = self.from + (self.to - self.from) * t;
+        let b = &self.bones;
+        let flat = Vec3::new(1.0, 0.0, 1.0);
+        let went = (self.hips(self.from) * flat).lerp(self.hips(self.to) * flat, t);
+        let shift = self.hips(s) - went;
+        let hips = self.turned(b.hips, s);
+        let rest = |k: usize| {
+            let r = &self.clip.def.ref_dirs[k * 3..k * 3 + 3];
+            Vec3::new(r[0] as f32, r[1] as f32, r[2] as f32)
+        };
+        let foot = |[thigh, calf, foot]: [usize; 3], side: f32| {
+            let socket = Vec3::X * (side * HALF_HIPS);
+            let stood = socket + rest(thigh) * (1.0 - SHIN) + rest(calf) * SHIN;
+            let is = shift
+                + hips * socket
+                + self.points(thigh, s) * (1.0 - SHIN)
+                + self.points(calf, s) * SHIN;
+            (is - stood, self.turned(foot, s))
+        };
+        let arm = |[upper, lower, hand]: [usize; 3]| ArmPosture {
+            upper: self.points(upper, s),
+            lower: self.points(lower, s),
+            held: Some(self.turned(hand, s) * GRIP),
+        };
+        let eased = |x: f32| engine::ease::smoothstep(0.0, 1.0, x);
+        Posture {
+            weight: eased(t / GATHER) * eased((1.0 - t) / SETTLE),
+            shift,
+            hips,
+            chest: self.turned(b.chest, s),
+            neck: self.turned(b.neck, s),
+            head: self.turned(b.head, s),
+            arms: [arm(b.arms[0]), arm(b.arms[1])],
+            feet: [foot(b.legs[0], 1.0), foot(b.legs[1], -1.0)],
+        }
+    }
+}
