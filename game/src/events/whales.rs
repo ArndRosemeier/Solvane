@@ -236,6 +236,7 @@ fn white(at: Vec3, alpha: f32) -> ParticleEmitter {
         .with_shape(ParticleShape::Sphere)
         .with_color(rgb(236, 242, 244).with_alpha(alpha))
         .with_secondary_color(rgb(214, 226, 232).with_alpha(0.0))
+        .with_lighting(0.55)
         .with_size_variation(0.55)
         .with_size_over_life(SizeOverLife::Expand)
 }
@@ -268,13 +269,13 @@ fn wash(at: Vec3, own: &Own, size: f32) -> ParticleEmitter {
 
 /// A breath: a low bushy column that hangs and drifts off.
 fn blow(at: Vec3, own: &Own, size: f32) -> [ParticleEmitter; 2] {
-    let up = Vec3::new(0.0, 7.5, 0.0) * size + (own.turn * Vec3::Z).with_y(0.0) * 0.8;
+    let up = Vec3::new(0.0, 6.2, 0.0) * size + (own.turn * Vec3::Z).with_y(0.0) * 0.8;
     [
         white(at, 0.4)
             .with_velocity(up)
             .with_velocity_jitter(Vec3::new(0.8, 3.4, 0.8) * size)
             .with_spread(Vec3::new(0.2, 0.3, 0.2) * size)
-            .with_drag(1.7)
+            .with_drag(0.95)
             .with_turbulence(0.5)
             .with_size(0.75 * size)
             .with_lifetime(3.4)
@@ -315,7 +316,7 @@ fn fountain(world: &mut World, at: Vec3, size: f32) -> EngineResult<()> {
     let ring = white(at, 0.45)
         .with_velocity_jitter(Vec3::new(6.5, 0.3, 6.5) * size)
         .with_spread(Vec3::new(3.4, 0.2, 3.4) * size)
-        .with_drag(1.2)
+        .with_drag(0.8)
         .with_size(1.7 * size)
         .with_lifetime(4.6)
         .with_burst_count(90);

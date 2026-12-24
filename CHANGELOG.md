@@ -2,6 +2,22 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.853 (2026-12-24)
+
+Five more world events. As with the star there is at most one a day, told by a sound and a mark on the map, and nothing is
+lost by leaving one alone. Each has its button in the cheat menu, World page.
+
+- **Lowest tide:** the sea draws back from one of seven wild beaches for about half an hour and bares its bed: an old
+  ship on her side and a low cave with a chest of pearls, kept by two crabs. Harbours keep their water.
+- **Great migration:** 210 aurochs, calves and wild horses cross the open country, grazing as they go, with a pack of
+  hunters resting beside their way. They step aside for whoever walks among them.
+- **Moon night:** when Vespera and the Pale Crown stand together, about every ninth night, a glade of glowing moonflowers
+  opens near you and all wonders shine brighter until dawn.
+- **White stag:** it waits, runs on a little when you come near and waits again. Whoever follows it to the end finds an
+  old hoard. The map shows the stag, never the hoard.
+- **Whale passage:** five great whales swim past the coast, breathe, dive and now and then leap.
+- The moons no longer jump back at midnight.
+
 ## 0.852 (2026-12-24)
 
 Rivers and brooks.

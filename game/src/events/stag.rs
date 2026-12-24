@@ -242,7 +242,8 @@ fn mound(land: &Continent, now: &Happening) -> EngineResult<Vec<(PreparedMesh, b
     for side in [-1.0f32, 1.0] {
         for (z, high) in [(-0.62f32, 0.86f32), (0.5, 0.78)] {
             let lean = Quat::from_rotation_z(side * rng.range([0.03, 0.12]));
-            slab(Vec3::new(side * 0.98, high - 0.22, z), Vec3::new(0.15, high, 0.6), lean, &mut rng)?;
+            // Let well into the ground, which may slope.
+            slab(Vec3::new(side * 0.98, high - 0.47, z), Vec3::new(0.15, high + 0.25, 0.6), lean, &mut rng)?;
         }
     }
     slab(Vec3::new(0.0, 0.62, -1.24), Vec3::new(0.95, 0.85, 0.14), Quat::from_rotation_x(-0.06), &mut rng)?;
