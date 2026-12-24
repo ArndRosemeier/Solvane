@@ -92,6 +92,8 @@
     "breath_s": 30,
     "drown_pct_per_tick": 0.1,
     "drown_tick_s": 2,
+    "lava_pct_per_tick": 0.18,
+    "lava_tick_s": 0.8,
     "jump_m": 1.2,
     "fall": {
       "safe_m": 8,

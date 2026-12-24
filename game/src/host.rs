@@ -60,6 +60,8 @@ pub mod front;
 mod items;
 #[path = "host_journal.rs"]
 mod journal;
+#[path = "host_lava.rs"]
+mod lava;
 #[path = "host_life.rs"]
 mod life;
 #[path = "host_mobs.rs"]
@@ -881,6 +883,8 @@ pub struct Avatar {
     peak_y: f32,
     /// Afloat, under, breath (host_swim.rs).
     pub swim: Swimming,
+    /// Seconds until lava burns them again (`host_lava.rs`).
+    lava_s: f32,
     /// On a wall, pulling up onto a ledge (host_climb.rs).
     pub climb: Climbing,
     /// Their grip on the wall: slip rolls, a slip under way (host_climb.rs).
@@ -1473,6 +1477,7 @@ impl Host {
                 portal: None,
                 peak_y: feet[1],
                 swim: Swimming::default(),
+                lava_s: 0.0,
                 climb: Climbing::default(),
                 grip: climb::Grip::default(),
                 look: None,
@@ -2749,6 +2754,7 @@ impl Host {
         self.riding_tick();
         self.follow_pets();
         self.breath_tick(1.0 / TICK_HZ);
+        self.lava_tick(1.0 / TICK_HZ);
         self.hazard_tick(now, 1.0 / TICK_HZ);
         self.sluice_tick();
         self.leash(now);

@@ -101,6 +101,9 @@ pub struct Movement {
     pub breath_s: f32,
     pub drown_pct_per_tick: f32,
     pub drown_tick_s: f32,
+    /// What standing in lava costs every `lava_tick_s`, a share of the most health.
+    pub lava_pct_per_tick: f32,
+    pub lava_tick_s: f32,
     pub jump_m: f32,
     pub fall: Fall,
     pub climb: ClimbSlip,

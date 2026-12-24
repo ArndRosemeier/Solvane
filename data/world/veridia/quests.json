@@ -2290,7 +2290,7 @@
           "history": "drowned_temple"
         },
         "ashen isles": {
-          "say": "The harbours owe their shelter to the same eruptions that made those reefs. That little ship brought us the first sketch. The captain had marked a new reef on the back of it. I paid for a painting and got a chart as well. Inland lies the [Shattered Fang]. Solkara's post on the rim is [Verdant Landing]; the reef shipwrights live at [Auntie's Acre]. [Fire and Ice], [Far Shores]",
+          "say": "The harbours owe their shelter to the same eruptions that made those reefs. That little ship brought us the first sketch. The captain had marked a new reef on the back of it. I paid for a painting and got a chart as well. Inland lies the [Shattered Fang]. Solkara's post on the rim is [Verdant Landing]; the reef shipwrights live at [Auntie's Acre]. The mountain that smokes is [The Soot Mother]. [Fire and Ice], [Far Shores]",
           "history": "ashen_isles"
         },
         "grom-vash": {
@@ -2417,6 +2417,10 @@
         "red-briar fort": {
           "say": "Smugglers turned highwaymen, off the river road. They keep ranks and a captain now, and somebody warns them before every raid. [Thornwall], [The Amber Riverlands]",
           "history": "red_briar_fort"
+        },
+        "the soot mother": {
+          "say": "The volcano of the Soot-Glass Caldera, west of the Way-Spire, and very much awake. She grumbles all day and breaks out every nine minutes. Stay off anything that glows, and off anything that glowed a moment ago. [Ashen Isles]",
+          "history": "soot_mother"
         },
         "griffin crags": {
           "say": "An old griffin queen nests on the highest crag and takes what she likes off the Causeway. Travel by day, keep the beasts close, carry nothing shiny on top. [The Amber Riverlands]",

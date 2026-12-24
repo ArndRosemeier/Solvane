@@ -1,6 +1,7 @@
 # World events, by themselves
 
 `game/examples/world_events` draws one event by itself (`SCENE=star|tide|herd|moon|stag|whales|ship`), without the game round it.
+`SCENE=volcano` draws the volcano: see [`volcano`](../volcano/README.md).
 
 `SCENE=star` draws the fallen star on a quick mesh of the real downs: the streak, the
 landing and the crater, with the game's own code (`game/src/events/`). It is ready in under a minute.
