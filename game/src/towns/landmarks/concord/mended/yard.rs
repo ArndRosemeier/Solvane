@@ -126,11 +126,13 @@ impl Iron<'_, '_> {
         let n = (long / 1.7) as usize;
         for i in 0..n {
             let (s, q) = (i as f32 / n as f32 * long, (i + 1) as f32 / n as f32 * long);
-            for e in [-1.04, 1.04] {
+            let odd = 0.012 * (i % 2) as f32;
+            // Clear of the joists' webs, and the posts clear of the lattice.
+            for e in [-1.05, 1.05] {
                 let (lo, hi) = if i % 2 == 0 { (s, q) } else { (q, s) };
                 let dye = iron(&mut self.rng);
-                bar(&mut self.metal, corner(lo, e, 0.), corner(hi, e, 1.), 0.07, 0.16, dye)?;
-                bar(&mut self.metal, corner(s + 0.1, e * 1.05, 0.), corner(s + 0.1, e * 1.05, 1.), 0.08, 0.18, dye)?;
+                cut(&mut self.metal, corner(lo, e, 0.), corner(hi, e, 1.), 0.07 + odd, 0.16, dye)?;
+                cut(&mut self.metal, corner(s + 0.1, e * 1.0136, 0.), corner(s + 0.1, e * 1.0136, 1.), 0.1, 0.18, dye)?;
             }
             let (lo, hi) = if i % 2 == 0 { (-1., 1.) } else { (1., -1.) };
             bar(&mut self.metal, corner(s, lo, 1.08), corner(q, hi, 1.08), 0.07, 0.14, iron(&mut self.rng))?;

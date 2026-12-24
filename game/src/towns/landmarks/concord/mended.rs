@@ -75,8 +75,17 @@ fn iron(rng: &mut Rng) -> Color {
     rgb(tone(r), tone(g), tone(b))
 }
 
-/// A flat bar from `a` to `b`: `w` across it and `h` through it.
+/// A flat bar from `a` to `b`: `w` across it and `h` through it, each stock a
+/// little heavier than the last, so that no two that cross share a plane.
 fn bar(m: &mut Mesh, a: Vec3, b: Vec3, w: f32, h: f32, dye: Color) -> EngineResult<()> {
+    let stock = m.face_count() / 12;
+    let heavier = |size: f32, k: usize| if size < 0.12 { size } else { size + 0.009 * (k % 9) as f32 };
+    let (w, h) = (heavier(w, stock), heavier(h, stock * 4 + 2));
+    cut(m, a, b, w, h, dye)
+}
+
+/// A bar of exactly this size, where every layer has its own plane.
+fn cut(m: &mut Mesh, a: Vec3, b: Vec3, w: f32, h: f32, dye: Color) -> EngineResult<()> {
     let frame = span(a, b, 0.).to_matrix();
     let axes = [Vec3::X, Vec3::Y, Vec3::Z].map(|d| frame.transform_vector3(d));
     let half = v(w, h, a.distance(b)) * 0.5;
@@ -102,6 +111,8 @@ struct Iron<'a, 'b> {
     wood: Mesh,
     rubble: Mesh,
     glow: Mesh,
+    /// Where the parapet is whole plate: its side, from and to.
+    plated: Vec<(f32, f32, f32)>,
     rng: Rng,
 }
 
@@ -114,6 +125,7 @@ pub(super) fn build(art: &mut Art, at: Vec3) -> EngineResult<()> {
         wood: Mesh::new(),
         rubble: Mesh::new(),
         glow: Mesh::new(),
+        plated: vec![],
         rng: Rng::new(402),
     };
     iron.ruin()?;
@@ -125,7 +137,10 @@ pub(super) fn build(art: &mut Art, at: Vec3) -> EngineResult<()> {
     iron.wind_bracing()?;
     iron.gallery()?;
     iron.works()?;
-    iron.finish()
+    iron.finish()?;
+    // The stumps' footings and the southern pier.
+    section.stone.set_growth(Growth { moss: 0.1, lichen: 0.16, stains: 0.62 })?;
+    section.finish()
 }
 
 impl Iron<'_, '_> {
@@ -212,6 +227,7 @@ impl Iron<'_, '_> {
                 // A stiffener at each joint.
                 bar(&mut self.metal, v(x, CLEARANCE - 0.9, a), v(x, RAIL_TOP - 0.02, a), 0.3, 0.13, iron(&mut self.rng))?;
                 if self.rng.chance(0.62) {
+                    self.plated.push((sign, a + 0.3, b - 0.3));
                     self.plate(x, sign, a, b)?;
                 } else {
                     let (lo, hi) = (CLEARANCE + 0.04, RAIL_TOP - 0.12);
@@ -265,7 +281,7 @@ impl Iron<'_, '_> {
             joist(&mut self.metal, v(-7.35, 30.85, z), v(7.35, 30.85, z), 0.36, 0.86, dye)?;
         }
         for sign in [-1., 1.] {
-            let x = sign * 5.35;
+            let x = sign * 5.362;
             for i in 0..PANELS {
                 let (a, b) = (i as f32 * PANEL, (i + 1) as f32 * PANEL);
                 let sag = |z: f32| 27.1 - 0.9 * (std::f32::consts::PI * z / GAP).sin();
@@ -300,18 +316,21 @@ impl Iron<'_, '_> {
                     v(x, bow(z), z) + out * (side * RIB_DEPTH * 0.5)
                 };
                 let dye = iron(&mut self.rng);
+                // Where two panels meet, each layer of the one lies 6 mm
+                // outside the same layer of the other.
+                let odd = 0.012 * (i % 2) as f32;
                 for side in [-1., 1.] {
                     let (p, q) = (edge(a, side), edge(b, side));
-                    bar(&mut self.metal, p, q, 1.16, 0.2, dye)?;
+                    cut(&mut self.metal, p, q, 1.16 + odd, 0.2 + odd, dye)?;
                     for e in [-0.42, 0.42] {
                         let in_ = (edge(a, -side) - p).normalize() * 0.25;
                         let off = Vec3::X * e + in_;
-                        bar(&mut self.metal, p + off, q + off, 0.16, 0.36, dye)?;
+                        cut(&mut self.metal, p + off, q + off, 0.16 + odd, 0.36 + odd, dye)?;
                     }
                     // A splice over the joint, now and then in brass.
                     let along = (q - p).normalize() * self.rng.range([0.5, 0.95]);
                     let splice = if self.rng.chance(0.14) { brass() } else { iron(&mut self.rng) };
-                    bar(&mut self.metal, p - along, p + along, 1.26, 0.28, splice)?;
+                    cut(&mut self.metal, p - along, p + along, 1.26, 0.28, splice)?;
                     for k in -3..=3 {
                         for e in [-0.4, 0.4] {
                             let up = (p - edge(a, -side)).normalize();
@@ -324,8 +343,8 @@ impl Iron<'_, '_> {
                     let off = Vec3::X * e;
                     let (lo, hi) = if (i + (e > 0.) as usize) % 2 == 0 { (a, b) } else { (b, a) };
                     let lace = iron(&mut self.rng);
-                    bar(&mut self.metal, edge(lo, -1.) + off, edge(hi, 1.) + off, 0.09, 0.3, lace)?;
-                    bar(&mut self.metal, edge(a, -1.) + off, edge(a, 1.) + off, 0.1, 0.36, dye)?;
+                    cut(&mut self.metal, edge(lo, -1.) + off, edge(hi, 1.) + off, 0.09 + odd, 0.3, lace)?;
+                    cut(&mut self.metal, edge(a, -1.) + off, edge(a, 1.) + off, 0.124, 0.36, dye)?;
                 }
             }
         }
@@ -360,7 +379,7 @@ impl Iron<'_, '_> {
                 let x = RIB * sign;
                 let dye = iron(&mut self.rng);
                 for e in [-0.17, 0.17] {
-                    bar(&mut self.metal, v(x + e, 31.1, z), v(x + e, top, z), 0.1, 0.1, dye)?;
+                    cut(&mut self.metal, v(x + e, 31.1, z), v(x + e, top, z), 0.1, 0.124, dye)?;
                 }
                 let grip = CLEARANCE + self.rng.range([1.5, 2.1]);
                 let nut = if i % 3 == 0 { brass() } else { tarred() };

@@ -71,13 +71,15 @@ impl Iron<'_, '_> {
         let mid = v((f.w + f.e) * 0.5, f.y - 0.32, (f.n + f.s) * 0.5);
         self.s.solid(mid, v(f.e - f.w, 0.32, f.s - f.n));
         let dye = iron(&mut self.rng);
+        // A platform's frame lies a little under the walk's, where they meet.
+        let low = if f.w == OUT { 0.016 } else { 0. };
         for x in [f.w + 0.12, f.e - 0.12] {
-            joist(&mut self.metal, v(x, f.y - 0.27, f.n), v(x, f.y - 0.27, f.s), 0.2, 0.34, dye)?;
+            joist(&mut self.metal, v(x, f.y - 0.27 - low, f.n), v(x, f.y - 0.27 - low, f.s), 0.2, 0.34, dye)?;
         }
         let ribs = ((f.s - f.n) / 2.4).ceil() as usize;
         for i in 0..=ribs {
             let z = f.n + 0.1 + (f.s - f.n - 0.2) * i as f32 / ribs as f32;
-            bar(&mut self.metal, v(f.w + 0.2, f.y - 0.24, z), v(f.e - 0.2, f.y - 0.24, z), 0.12, 0.2, dye)?;
+            bar(&mut self.metal, v(f.w + 0.2, f.y - 0.24 - low, z), v(f.e - 0.2, f.y - 0.24 - low, z), 0.12, 0.2, dye)?;
         }
         let mut z = f.n + 0.01;
         while z < f.s - 0.08 {
@@ -105,7 +107,8 @@ impl Iron<'_, '_> {
         let half = v(OUT - IN, 0.24, a.distance(b)) * 0.5;
         self.s.art.solid(Place { position: self.s.at + slab.position, ..slab }, half);
         let dye = iron(&mut self.rng);
-        for x in [IN + 0.06, OUT - 0.06] {
+        // Clear of the toe board's face.
+        for x in [IN + 0.13, OUT - 0.13] {
             joist(&mut self.metal, a.with_x(x) - Vec3::Y * 0.12, b.with_x(x) - Vec3::Y * 0.12, 0.14, 0.44, dye)?;
         }
         const TREADS: usize = 34;

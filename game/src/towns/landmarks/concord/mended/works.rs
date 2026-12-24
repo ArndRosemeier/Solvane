@@ -36,8 +36,9 @@ impl Iron<'_, '_> {
             let mut left = NAMES_A_SIDE;
             let mut z = 5.4;
             while left > 0 && z < GAP - 5. {
-                z += self.rng.range([0.5, 0.86]);
-                if gallery::gate(sign, z - 0.3) || gallery::gate(sign, z + 0.3) {
+                z += self.rng.range([0.43, 0.6]);
+                // A name needs a plate to be riveted to.
+                if !self.plated.iter().any(|&(side, a, b)| side == sign && (a..b).contains(&z)) {
                     continue;
                 }
                 let rows = self.rng.count([1, 2]) as usize;
@@ -209,7 +210,7 @@ impl Iron<'_, '_> {
             let m = place.to_matrix();
             self.shed(&mut tin, m, w, d)?;
             for (sx, sz) in [(-1., -1.), (1., -1.), (-1., 1.), (1., 1.)] {
-                let eave = m.transform_point3(v(sx * w * 0.5, 3.3, sz * d * 0.5));
+                let eave = m.transform_point3(v(sx * w * 0.5, 2.85, sz * d * 0.5));
                 let hook = v(eave.x.clamp(-7.2, 7.2) * 0.96, 26.4, eave.z);
                 bar(&mut self.metal, eave, hook, 0.08, 0.08, tarred())?;
             }
