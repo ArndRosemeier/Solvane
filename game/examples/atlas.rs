@@ -334,7 +334,11 @@ impl Bake<'_> {
                 let h = self.c.height(x, z);
                 let coast = self.c.coast_distance(x, z);
                 let wl = self.c.water_level(x, z).unwrap_or(f32::MIN);
-                let depth = (wl - h).max(0.0);
+                // Brooks are narrower than a pixel: `stamp_brooks` draws them.
+                let brook = self.c.river_at(x, z).is_some_and(|r| {
+                    r.brook && r.distance < r.width_m && !r.in_lake
+                });
+                let depth = if brook { 0.0 } else { (wl - h).max(0.0) };
                 *f = Field {
                     h,
                     depth,
@@ -529,11 +533,27 @@ impl Bake<'_> {
                 *out = mul(col, paper);
             }
         });
+        self.stamp_brooks(&mut img);
         self.stamp_patch(&mut img, f);
         self.stamp_trees(&mut img, f);
         self.stamp_towns(&mut img);
         self.stamp_crossings(&mut img);
         img
+    }
+
+    /// Every brook as a thin line of water, swelling a little downstream.
+    fn stamp_brooks(&self, img: &mut Img) {
+        let mut cov = vec![0.0; self.w * self.h];
+        for r in self.c.rivers.iter().filter(|r| r.brook) {
+            let end = r.line.len().max(2) - 1;
+            for (k, s) in r.line.windows(2).enumerate() {
+                let metres = 2.2 + 2.2 * k as f32 / end as f32;
+                let width = (metres / self.m).max(0.9);
+                let (a, b) = (self.px(s[0]), self.px(s[1]));
+                stroke_dashed(&mut cov, self.w, self.h, a, b, width, 0.8, 0.0, None);
+            }
+        }
+        lay(img, &cov, self.look.water.lake);
     }
 
     fn stamp_crossings(&self, img: &mut Img) {
