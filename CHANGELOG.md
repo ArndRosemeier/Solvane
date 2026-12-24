@@ -14,7 +14,7 @@ Rivers and brooks.
 - **Things along the water:** cobbles, boulders, shingle, driftwood, rushes and ferns.
 - **The water runs** (Engine 0.520): ripples and tongues along the current, standing waves, foam in streaks where it
   breaks, a dark wet bed. It is amber over gravel and olive in the pools; the swimming-pool blue is gone. The current
-  is there from the first moment. River beds have a natural roughness, so the lower Valen runs under 2 m/s.
+  is there from the first moment. River beds have a natural roughness, so the lower Valen is calm and only steep water foams.
 
 ## 0.850 (2026-12-24)
 
