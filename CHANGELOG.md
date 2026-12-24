@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.839 (2026-12-24)
+
+The sea leaves something on the beaches.
+
+- Every beach of pale sand or gravel has two tide lines that follow the bends of the sand: a thick,
+  broken line of weed with shells, pebbles and sticks where the last high water stood, and an older,
+  thinner one above it with driftwood and ship's timbers.
+- Salvage Beach has the ribs of two old hulls, a bower anchor, a broken punt and a heap of salvage.
+
 ## 0.838 (2026-12-23)
 
 The reef tunnels are broken rock inside, and the burnt coast has a black beach.

@@ -227,14 +227,15 @@ impl Strand<'_> {
             return None;
         }
         let d = 0.6;
-        let fall = |v: Vec2| (c.height(p.x + v.x, p.y + v.y) - c.height(p.x - v.x, p.y - v.y)) / (2. * d);
+        let fall =
+            |v: Vec2| (c.drawn_height(p.x + v.x, p.y + v.y) - c.drawn_height(p.x - v.x, p.y - v.y)) / (2. * d);
         let up = Vec3::new(-fall(Vec2::X * d), 1., -fall(Vec2::Y * d)).normalize();
         let ahead = Quat::from_rotation_y(yaw.to_radians()) * Vec3::X;
         let side = ahead.cross(up).normalize();
         let (yaw, pitch, roll) =
             Quat::from_mat3(&Mat3::from_cols(up.cross(side), up, side)).to_euler(EulerRot::YXZ);
         Some(Place {
-            position: Vec3::new(p.x, h, p.y) - up * sunk * size,
+            position: Vec3::new(p.x, c.drawn_height(p.x, p.y), p.y) - up * sunk * size,
             yaw_degrees: yaw.to_degrees(),
             pitch_degrees: pitch.to_degrees(),
             roll_degrees: roll.to_degrees(),
