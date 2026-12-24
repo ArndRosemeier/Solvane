@@ -88,7 +88,10 @@ impl EventCheck {
         let Some(now) = host.events().now.clone().filter(|now| last == Some(now.kind)) else {
             return;
         };
-        self.shown_s += dt;
+        // Each has its time from when it begins, not from when it was called.
+        if host.clock_s() >= now.starts_s {
+            self.shown_s += dt;
+        }
         let events = &host.rules().events;
         let (to, look) = if let Some(shore) = events.shore(&now) {
             let gone = host.ebb().by_m > events.tide.drops_m * 0.95;
@@ -131,6 +134,10 @@ impl EventCheck {
         } else if now.kind == Kind::MoonNight {
             let first = self.stood == 0;
             self.stood = 1;
+            if first {
+                // The flowers take their time to open: look when they have.
+                *clock_s = clock_s.max(now.starts_s + events.moons.opens_s * 1.2);
+            }
             (first.then_some([now.at[0], 0.0, now.at[2] + GLADE_M]), Vec3::from(now.at))
         } else {
             // On the far side from where it comes, so that it is in view.
