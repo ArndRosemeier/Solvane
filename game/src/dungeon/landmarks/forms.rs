@@ -209,7 +209,7 @@ pub(crate) fn arc_line(n: usize, half: f32, rise: f32, point: f32) -> Vec<(f32, 
 /// A living root or a vine along `path` (middle, radius): it bends smoothly
 /// through every point and is round. `gnarl` (0 to 1) swells and furrows it,
 /// darker in the furrows and mossy on top, as old wood is.
-pub(super) fn root<const N: usize>(
+pub(crate) fn root<const N: usize>(
     m: &mut Mesh,
     path: [(Vec3, f32); N],
     gnarl: f32,

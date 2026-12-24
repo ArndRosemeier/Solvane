@@ -832,7 +832,7 @@ mod tests {
     use super::*;
 
     fn at(seconds: f64) -> Moment {
-        Moment { hours: 0., seconds }
+        Moment { hours: 0., seconds, ..Moment::default() }
     }
 
     #[test]

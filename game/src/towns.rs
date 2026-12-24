@@ -508,6 +508,11 @@ impl MapTowns {
         self.concord.into_iter().flat_map(landmarks::Concord::road)
     }
 
+    /// Where one stands to strike the war gong, in a world with a Grom-Vash.
+    pub fn war_gong(&self) -> Option<[f32; 3]> {
+        self.land.map.places.iter().any(|p| p.id == "grom_vash").then(|| landmarks::war_gong(&self.land))
+    }
+
     /// The pointer axle used for the pilot's optional observation.
     pub fn concord_dial(&self) -> Option<[f32; 3]> {
         self.concord.map(landmarks::Concord::dial)

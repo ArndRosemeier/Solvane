@@ -24,6 +24,17 @@ JSON (market, streets, houses, fixtures, posts), to find a free place for the ne
 | `merry_go_round` | Brambleford, on the green | `towns/landmarks/brambleford/carousel.rs` |
 | `sundial` | Solkara, the Sun-Terrace, east of the road | `towns/landmarks/solkara/dial.rs` |
 | `geyser` | Sulfur Basin, west of the houses | `towns/landmarks/geyser.rs` |
+| `balloon` | Wayfarer's Rest, south of the temple | `towns/landmarks/balloon.rs` |
+| `war_gong` | Grom-Vash, north-east edge of the market | `towns/landmarks/grom_vash/gong.rs` |
+
+The balloon waits 38 seconds, climbs for 36, looks round for 40 and comes down (`SIGHT_SECONDS`
+picks the moment, of every 150). `SIGHT_GONG=1` strikes the gong as the run begins; the ram meets
+the disc after 1.55 seconds.
+
+The White Griffin on the Suncoast Downs is land, not a building: `data/world/veridia/figures.json`,
+drawn by `areas/src/continent/figure.rs` (the hill, the bared chalk, the short turf) and
+`game/src/land/hill_figure.rs` (its far look). Shoot it with the `continent` scene
+([map_landmarks](../map_landmarks/README.md)).
 
 What moves follows the world's clock (`towns::Moment`), so everyone in a party sees the same.
 
@@ -33,7 +44,14 @@ What moves follows the world's clock (`towns::Moment`), so everyone in a party s
   What they taught: the clock needs its boiler and its fire at eye height and its works behind
   glass, or it is only a tower; the mine needs the galleries for its height, one great wheel as its
   mark, and ore in bold slanting seams, never as specks; the merry-go-round lives by its animals,
-  each a different one, and by its striped canvas seen from far off.
+  each a different one, and by its striped canvas seen from far off; the balloon needs its winch and
+  its junk as much as its patches; the gong needs tusks taller than a man and real fire; a chalk
+  figure is a handful of open strokes that do not touch.
+- `concept/chalk_griffin_drawing.jpg`: the drawing the griffin's outlines were traced from (Meta Muse:
+  a hill figure of a walking griffin in the manner of the Uffington White Horse, a few separate
+  tapering white strokes on flat green, seen straight on). Traced with OpenCV contours, simplified to
+  491 points in 16 strokes.
 - `reference/`: paint-overs of our own frames (Meta Muse with the frame as input, "same camera,
   keep every shape"). They ask for brighter edges on the metal, ore that glitters in lamplight and
-  more lamplight on the rock, and dirt that runs down the canvas to its hem.
+  more lamplight on the rock, dirt that runs down the canvas to its hem, a net that runs slantwise
+  over the balloon, and flames in the gong's braziers.

@@ -12,6 +12,7 @@ use solvane_areas::continent::Continent;
 use solvane_base::flat;
 
 pub(super) mod athenaeum;
+mod balloon;
 mod bazaar;
 mod embassy;
 pub(super) mod circle;
@@ -25,6 +26,7 @@ pub(super) use solkara::step_bounds;
 pub(super) use concord::Concord;
 mod geyser;
 mod grom_vash;
+pub(super) use grom_vash::gong::handle as war_gong;
 mod holds;
 mod machines;
 mod stonework;
@@ -35,7 +37,8 @@ pub(crate) use brambleford::towpath;
 
 /// Whether a landmark keeps plants and loose stone off this spot.
 pub(crate) fn clears(x: f32, z: f32) -> bool {
-    brambleford::clears(x, z) || geyser::clears(Vec2::new(x, z))
+    let p = Vec2::new(x, z);
+    brambleford::clears(x, z) || geyser::clears(p) || balloon::clears(p)
 }
 
 /// One landmark by its name, its foot at `at`, for [`super::Sight`].
@@ -43,6 +46,8 @@ pub(super) fn sight(name: &str, at: Place, art: &mut Art) -> EngineResult<()> {
     match name {
         "steam_clock" => cinderwick::clock::raise(art, at),
         "merry_go_round" => brambleford::carousel::raise(art, at, 0.2),
+        "balloon" => balloon::raise(art, at, 0.2),
+        "war_gong" => grom_vash::gong::raise(art, at),
         "geyser" => geyser::raise(art, Vec2::new(at.position.x, at.position.z), |_, _| 0.),
         "sundial" => solkara::dial::raise(art, Place { position: at.position + Vec3::Y * 0.16, ..at }, 0.16),
         "ore_mine" => holds::forge::mine::build(art, at),
@@ -302,6 +307,7 @@ impl Art {
             "grom_vash" => grom_vash::build(plan, land, &mut art)?,
             "brambleford" => brambleford::build(plan, land, &mut art)?,
             "sulfur_basin" => geyser::build(land, &mut art)?,
+            "wayfarers_rest" => balloon::build(land, &mut art)?,
             _ => return Ok(None),
         }
         Ok(Some(art))
@@ -898,7 +904,7 @@ mod tests {
 
     #[test]
     fn a_strike_sounds_once_as_its_time_begins() {
-        let at = |hours| Moment { hours, seconds: 0. };
+        let at = |hours| Moment { hours, seconds: 0., ..Moment::default() };
         let whistle = || Strike { name: "steam_whistle", at: Vec3::Y, when: Moment::striking, on: None };
         let mut clock = whistle();
         let heard = [9.99, 10., 10.01, 10.5, 11.].map(|h| clock.heard(at(h)).is_some());

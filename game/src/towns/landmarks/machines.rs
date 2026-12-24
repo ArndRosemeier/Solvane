@@ -42,6 +42,8 @@ pub(super) struct Bench {
     pub posts: Mesh,
     /// Coal and ore, painted by the point.
     pub coal: Mesh,
+    /// Rope, leather and sacking, painted by the point.
+    pub rope: Mesh,
     /// Lamp glass and embers.
     pub lit: Mesh,
     pub rng: Rng,
@@ -50,7 +52,7 @@ pub(super) struct Bench {
 impl Bench {
     pub fn new(seed: u64) -> Self {
         let m = Mesh::new;
-        Self { stone: m(), brass: m(), alloy: m(), oak: m(), posts: m(), coal: m(), lit: m(), rng: Rng::new(seed) }
+        Self { stone: m(), brass: m(), alloy: m(), oak: m(), posts: m(), coal: m(), rope: m(), lit: m(), rng: Rng::new(seed) }
     }
 
     pub fn publish(mut self, art: &mut Art, at: Place, stone: &str, tile_m: f32) -> EngineResult<()> {
@@ -82,12 +84,15 @@ impl Bench {
         if self.coal.face_count() > 0 {
             pale_stone()?.apply_triplanar(&mut self.coal)?;
         }
+        if self.rope.face_count() > 0 {
+            crate::dungeon::landmarks::pale_cloth()?.apply_triplanar(&mut self.rope)?;
+        }
         self.lit.set_surface_material(SurfaceMaterial { emission: 3., ..SurfaceMaterial::DEFAULT });
         if self.posts.face_count() > 0 {
             self.posts.set_surface_material(SurfaceMaterial { roughness: 1., ..SurfaceMaterial::DEFAULT });
             standing_oak()?.apply_triplanar(&mut self.posts)?;
         }
-        let all = [self.posts, self.stone, self.brass, self.alloy, self.coal, self.lit];
+        let all = [self.posts, self.stone, self.brass, self.alloy, self.coal, self.rope, self.lit];
         Ok(all.into_iter().filter(|m| m.face_count() > 0))
     }
 
@@ -450,7 +455,7 @@ mod tests {
 
     #[test]
     fn hands_show_the_hour_and_the_needle_drops_with_the_whistle() {
-        let at = |hours| Moment { hours, seconds: 0. };
+        let at = |hours| Moment { hours, seconds: 0., ..Moment::default() };
         let hour = |h| hand(Place::default(), at(h), 12.).roll_degrees;
         assert_eq!((hour(3.), hour(18.)), (-90., -180.));
         let needle = |h| -pressure(Place::default(), at(h), 0.).roll_degrees;

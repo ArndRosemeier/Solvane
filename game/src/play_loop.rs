@@ -2374,7 +2374,7 @@ impl PlayLoop {
             host.mechanism_open(solvane_game::towns::TIDE_DIAL),
             daylight,
             host.player(who),
-            solvane_game::towns::Moment::of(&rules.world, clock_s),
+            solvane_game::towns::Moment { gong: host.gong_rings(), ..solvane_game::towns::Moment::of(&rules.world, clock_s) },
         )?;
         for (name, at) in towns.take_struck() {
             sounds.landmark(world, name, at)?;

@@ -416,7 +416,7 @@ mod tests {
     /// Boiling, column and steam follow each other, and it rests far longer than it plays.
     #[test]
     fn it_boils_then_plays_then_rests() {
-        let at = |seconds| Moment { hours: 12., seconds };
+        let at = |seconds| Moment { hours: 12., seconds, ..Moment::default() };
         assert!(brewing(at(3.)) && !playing(at(3.)));
         assert!(playing(at(15.)) && !towering(at(14.5)) && towering(at(20.)));
         assert!(steaming(at(38.)) && !playing(at(38.)));

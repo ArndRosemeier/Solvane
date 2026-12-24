@@ -2273,7 +2273,7 @@
           "history": "ashen_isles"
         },
         "grom-vash": {
-          "say": "On the Bloodsteppe you can hear news from the citadel before you see its walls. Ever tried counting the drums? Listen from the east and the crags answer each strike. My first inventory was twice as long as it should have been. The city drinks from the [Ash-Well Cisterns]. Keep off [Redstinger's Hollows]. [Fire and Ice], [The Bloodsteppe]",
+          "say": "On the Bloodsteppe you can hear news from the citadel before you see its walls. Ever tried counting the drums? Listen from the east and the crags answer each strike. My first inventory was twice as long as it should have been. By the fighting ring hangs the war gong. You may strike it. Stand still afterwards, they are watching who jumps. The city drinks from the [Ash-Well Cisterns]. Keep off [Redstinger's Hollows]. [Fire and Ice], [The Bloodsteppe]",
           "history": "grom_vash"
         },
         "kraghold": {
@@ -2350,7 +2350,7 @@
           "history": "lighthouse_of_solarius"
         },
         "suncoast downs": {
-          "say": "Valenport's bread-basket, east of the city. Safe by day. After dark keep clear of the barrows and the cliff edge. [Millwright's Crossing], [Broken Aqueduct], [Beacon Hill], [Old Mariner's Barrow], [Sea-Cliff Roosts]. [Heartland]",
+          "say": "Valenport's bread-basket, east of the city. Safe by day. Look for the White Griffin on the hill by the Causeway. Don't ask the Yeomanry about its feet. After dark keep clear of the barrows and the cliff edge. [Millwright's Crossing], [Broken Aqueduct], [Beacon Hill], [Old Mariner's Barrow], [Sea-Cliff Roosts]. [Heartland]",
           "history": "suncoast_downs"
         },
         "millwright's crossing": {
@@ -2386,7 +2386,7 @@
           "history": "amber_riverlands"
         },
         "wayfarer's rest": {
-          "say": "The Guild's inn where the Causeway climbs out of the valley. Bind there; you'll wake to breakfast. A Valen King died of eels there in 214 BS. They still serve the pie. Upriver lie the [Mist Ferry Cellars] and the [Crocodile Bend Sinkhole]; neither serves pie. [The Amber Riverlands]",
+          "say": "The Guild's inn where the Causeway climbs out of the valley. Bind there; you'll wake to breakfast. A Valen King died of eels there in 214 BS. They still serve the pie. At the edge of the village two goblins keep a balloon on a rope. Step into the basket and wait. Upriver lie the [Mist Ferry Cellars] and the [Crocodile Bend Sinkhole]; neither serves pie. [The Amber Riverlands]",
           "history": "wayfarers_rest"
         },
         "three-arches": {

@@ -1959,6 +1959,7 @@ struct WorldSites {
     estate: solvane_game::dungeon::thornwall::SiteRules,
     delves: solvane_game::dungeon::delves::DelveRules,
     dial: Option<[f32; 3]>,
+    gong: Option<[f32; 3]>,
     book: Option<[f32; 3]>,
     coast: solvane_game::shallows::Expedition,
     stations: Arc<Vec<solvane_game::embassies::Station>>,
@@ -1977,6 +1978,9 @@ impl WorldSites {
         }
         if let Some(at) = self.dial {
             host.install_tide_dial(at)?;
+        }
+        if let Some(at) = self.gong {
+            host.install_war_gong(at)?;
         }
         if let Some(at) = self.book {
             host.install_waterproof_book(at)?;
@@ -2647,6 +2651,7 @@ fn world_host(map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Co
         estate: thornwall_rules.clone(),
         delves: delve_rules,
         dial: map_towns.concord_dial(),
+        gong: map_towns.war_gong(),
         book: solvane_game::shallows::book(continent),
         coast: solvane_game::shallows::Expedition::survey(continent).map_err(bad)?,
     };

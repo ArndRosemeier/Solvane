@@ -2,6 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.852 (2026-12-24)
+
+A griffin of chalk, a balloon and a gong.
+
+- **The White Griffin**, a hundred and forty metres long, is cut into a hill above the King's Causeway on the
+  Suncoast Downs. It shows from the road, from the aqueduct and from far over the land.
+- **Wayfarer's Rest** has a goblin balloon on a rope. Step into the basket and wait: it goes up twenty-six metres,
+  stays for a look round and comes down again.
+- **Grom-Vash** has a war gong at the edge of the fighting ring. Pull the ram and the whole party hears it. It can be
+  struck again when it is still.
+- Tivik knows all three, and they are in the histories of their places.
+
 ## 0.851 (2026-12-24)
 
 Five things to look at, and one to ride on.

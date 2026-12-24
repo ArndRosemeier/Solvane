@@ -7,6 +7,7 @@
 //! held for `SIGHT_HOLD` frames (12). `SIGHT_HOUR` sets the clock (10.15),
 //! `SIGHT_STEP` the seconds from frame to frame (1/60), `SIGHT_SECONDS` how
 //! long the world has run (what the geyser and the merry-go-round go by).
+//! `SIGHT_GONG=1` strikes the war gong as the run begins.
 //! `SIGHT_PLAN=<town>` prints that town's plan as JSON instead: its market,
 //! streets, houses, fixtures and where its people stand.
 //! `SIGHT_GROUND=x,z,reach,step` prints the height of the drawn ground round a
@@ -62,6 +63,7 @@ fn plan(town: &str) -> EngineResult<()> {
         "houses": p.buildings.iter().map(|b| (format!("{:?}", b.kind), b.poly.clone())).collect::<Vec<_>>(),
         "fixtures": p.fixtures.iter().filter(|f| f.building.is_none())
             .map(|f| (format!("{:?}", f.kind), f.x, f.z)).collect::<Vec<_>>(),
+        "pieces": p.fortress.iter().flat_map(|f| &f.pieces).map(|c| (format!("{:?}", c.kind), c.x, c.z)).collect::<Vec<_>>(),
         "people": posts.iter().map(|(who, at)| (who.id.clone(), at.spot)).collect::<Vec<_>>(),
     });
     println!("{out}");
@@ -103,6 +105,7 @@ fn main() -> EngineResult<()> {
     let start_s = rules.world.world_s_at(3, hour);
     let mut clock_s = start_s;
     let from: Option<f64> = setting("SIGHT_SECONDS").map(|v| v.parse().map_err(bad)).transpose()?;
+    let gong = setting("SIGHT_GONG").is_some();
     let step: f32 = setting("SIGHT_STEP").map_or(Ok(1. / 60.), |v| v.parse().map_err(bad))?;
     let settings = Settings::default().window(1280, 720).quality(Quality::High).vsync(false).fixed_dt(step);
     let mut sight = None;
@@ -118,6 +121,9 @@ fn main() -> EngineResult<()> {
         let mut now = Moment::of(&rules.world, clock_s);
         if let Some(from) = from {
             now.seconds = from + clock_s - start_s;
+        }
+        if gong {
+            now.gong = Some((clock_s - start_s) as f32);
         }
         let daylight = solvane_game::town_cats::daylight(now.hours as f32);
         if let Some(sight) = &mut sight {

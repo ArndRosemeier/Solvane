@@ -12,11 +12,13 @@ pub struct Moment {
     pub hours: f64,
     /// Seconds the world has run, as a player lives them.
     pub seconds: f64,
+    /// Seconds since the war gong of Grom-Vash was struck, while it rings.
+    pub gong: Option<f32>,
 }
 
 impl Moment {
     pub fn of(world: &WorldFile, seconds: f64) -> Self {
-        Self { hours: world.hour_of(seconds), seconds }
+        Self { hours: world.hour_of(seconds), seconds, gong: None }
     }
 
     /// How far a hand has gone round that turns once in `every` hours (a whole
@@ -38,9 +40,9 @@ impl Moment {
 
 #[test]
 fn a_moment_tells_the_hour_and_strikes_at_its_start() {
-    let at = |hours| Moment { hours, seconds: 0. };
+    let at = |hours| Moment { hours, ..Moment::default() };
     assert_eq!(at(15.).round(12.), 0.25, "three in the afternoon");
     assert_eq!(at(15.5).round(1.), 0.5);
     assert!(at(15.01).striking() && !at(15.5).striking() && !at(15.99).striking());
-    assert_eq!(Moment { hours: 0., seconds: 95. }.cycle(60.), 35. / 60.);
+    assert_eq!(Moment { seconds: 95., ..Moment::default() }.cycle(60.), 35. / 60.);
 }

@@ -176,6 +176,8 @@ In the Concord the downs were crown farms, worked by tenants and crossed by thre
 
 The downs came back slowly, farm by farm, during the First Lanterns. In 380 AS the magistrates of Valenport raised the Yeomanry, freeholders who held their land in return for riding patrol, and the Yeomanry has kept the cobbles ever since. Their sergeant's tally-board at Millwright's Crossing is the nearest thing the downs have to a chronicle: every wolf, gnoll and highwayman since 380 AS has a notch on it somewhere.
 
+The White Griffin on the hill above the Causeway is younger than people like to think. The Yeomanry cut it in 412 AS, down through the turf into the chalk, a hundred and forty metres from beak to tail. The riders wanted the bandits on the coast road to know whose downs these were. Chalk goes green if it is left alone, so every seventh summer the farms send their children up with brushes and buckets to scour it, and the Yeomanry sends the cider. It has no feet. The foreman always said that they are there, and that the grass is long.
+
 Today the downs are safe enough by day and less so by night. The barrows still whisper. The harpies still scream. And the Redjaw gnolls, who once kept to the pines of the north, have started to come down to the cookfires on the downs, which the old notches on the tally-board say has happened before, and ended badly for somebody.
 
 > The Yeomanry's tally-board was replaced in 501 AS when it ran out of room. The old board is in the Crossing's inn, behind the bar, under the shelf of good cider. I have read it from the end. It is the only history I have ever had to read lying down.
@@ -401,6 +403,8 @@ The Sundering left the house standing and the road around it in ruins. For three
 
 The Rest is the Guild's house in all but name. Its innkeeper is always a Guild officer; its ledger records every caravan that passes; and its common room is where most of the deals of the Riverlands are made, over the eel pie that the kitchen still serves, out of defiance. Caravans riding the Causeway try to make the Rest by dusk. Those who cannot make cold camp half a league short, by the ring of river cobbles on the verge, and arrive at breakfast looking sorry for themselves.
 
+Since 599 AS there is a balloon at the edge of the village. Two goblin brothers, Fizzo and Brint Tatterwick, put it up over a single night, and by breakfast the Guild had forbidden it, inspected it and gone up in it, in that order. It is tied to a steam winch and goes no higher than the rope. The ride is free. The brothers sell the Guild a list of every caravan on the Causeway, a full day before it arrives, and the Guild has stopped asking when the balloon will leave.
+
 > The binding stone in the yard was a Concord milestone before it was a binding stone. The distance to Valenport is still cut into its face. It is wrong by three miles, and has been since the Causeway was re-routed in 433 AS. Nobody has ever complained.
 
 ### Three-Arches Toll Bridge {#three_arches places=three_arches_toll_bridge}
@@ -491,6 +495,8 @@ My best reckoning puts the Split Sky around 3,400 BS, which means Grom-Vash is o
 When the Sundering broke the Concord, Grom-Vash was ready. The Iron-Tusk clans spent the Centuries of Ash taking the Concord forts and mines along the steppe that nobody else could hold, and by 200 AS the citadel ruled from the Red Crags to the Valen's eastern hills. Its walls of stacked basalt and red sandstone date from that time; so do the bronze war-drums on the battlements, which can carry news across the plains faster than a rider.
 
 The arena law, which says that any dispute between orcs may be settled in the Iron-Tusk Arena and must stay settled, is the city's constitution. Those who break it are exiled. The Blood-Fang raiders of the canyons are what exile looks like after a few generations.
+
+The war gong stands beside the ring. It was cast in 212 AS from the bronze doors of a Concord toll fort, and the face on it is said to be the toll-keeper's. A fight begins when it is struck, and nobody may strike it twice while it still rings, which is the only rule in Grom-Vash that has never been broken. Visitors may pull the ram. The orcs consider it good manners, and like to see who jumps.
 
 > Listen to the drums from the east and the crags answer each strike. My first inventory of the war-drums of Grom-Vash was twice as long as it should have been.
 

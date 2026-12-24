@@ -238,7 +238,7 @@ fn a_timed_source_runs_only_in_its_time() {
     fx.timed(&mut world, ParticleEmitter::flames(Vec3::ZERO, 0.35), 70., Some(early)).unwrap();
     assert_eq!(world.particles_mut().running(), 0, "it waits to be told the time");
     for (hours, running) in [(7.05, 1), (7.5, 0), (8., 1)] {
-        fx.tick(&mut world, 1., Moment { hours, seconds: 0. }).unwrap();
+        fx.tick(&mut world, 1., Moment { hours, seconds: 0., ..Moment::default() }).unwrap();
         assert_eq!(world.particles_mut().running(), running, "at {hours}");
     }
 }

@@ -406,7 +406,7 @@ mod tests {
         let ahead = Vec3::Y.cross(Vec3::X);
         let spot = super::super::super::machines::facing(middle, Vec3::X * RING, ahead);
         for s in [0., 3.1, 11., 25.9] {
-            let now = Moment { hours: 12., seconds: s };
+            let now = Moment { hours: 12., seconds: s, ..Moment::default() };
             let deck = turning_round(middle, now, TURN_S as f32);
             let pole = deck.to_matrix().transform_point3(Vec3::X * RING);
             let animal = galloping(spot, now, 0.4).position;
@@ -427,7 +427,7 @@ mod tests {
         let mut feet = vec![];
         for tick in 0..60 * 14 {
             let seconds = f64::from(tick) / 60.;
-            ride.tick(&mut world, 1. / 60., 1., Moment { hours: 12., seconds }).unwrap();
+            ride.tick(&mut world, 1. / 60., 1., Moment { hours: 12., seconds, ..Moment::default() }).unwrap();
             world.tick_physics(1. / 60.);
             feet.push(world.world_transform(rider).unwrap().w_axis.truncate());
         }
