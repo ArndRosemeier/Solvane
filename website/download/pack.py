@@ -16,9 +16,12 @@ MAC_MANIFEST = "solvane-manifest-macos.txt"
 # to together, without including installer sources or release tooling.
 SITE = ("index.html", "mark.svg", "site.css", "site.js", "callings.js",
         "manual.html", "manual.js", "manual-data.js", "manual.css", "fonts", "media")
+# The server in a window (server_launcher/README.md), for Windows.
+SERVER_WINDOW = ("start-server.bat", *("server_launcher/" + name for name in (
+    "launcher.pyw", "server.py", "choices.json", "icon.png", *(f"banner_{size}.png" for size in (100, 125, 150, 175, 200)))))
 # Keep the executable and rules separate so a code update reuses large downloads.
 GROUPS = (
-    ("solvane.exe", "solvane-server.exe", "game/coop.json", "data"),
+    ("solvane.exe", "solvane-server.exe", *SERVER_WINDOW, "game/coop.json", "data"),
     ("game/assets", "game/ui"),
     tuple("website/" + name for name in SITE),
     ("calibration/assets/textures",),
