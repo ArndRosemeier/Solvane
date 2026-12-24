@@ -1002,7 +1002,7 @@ mod tests {
         for g in &gates {
             let [x, y, z] = g.far.at;
             let ground = land.continent.height(x, z);
-            println!("{:24} {:.1?} yaw {:.0} ground {ground:.1}", g.dungeon, g.far.at, g.far.yaw_deg);
+            println!("{:29} {:.1?} to {:.1?} yaw {:.0} ground {ground:.1}", g.dungeon, g.near.at, g.far.at, g.far.yaw_deg);
             assert!(y - ground < 1.5, "{} opens {:.1} m in the air", g.dungeon, y - ground);
             assert!(hall.holds(g.near.at), "{} does not hang in the cellars", g.dungeon);
             // A wreck out in the sea is met inside its hull.

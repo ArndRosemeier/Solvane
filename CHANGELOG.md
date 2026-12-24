@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.868 (2026-12-24)
+
+- **The Dark Galleries.** Four round floors now lie under the Grand Athenaeum in Cinderwick, down the stairs on the left as you
+  come in. All 32 dungeons hang there, eight to a floor and the most dangerous at the bottom, each with a painting, its levels
+  and a short history. A long pendulum swings down the middle over a brass compass on the deepest floor.
+- **The dungeonometer.** Tivik has a small errand from level 2: "A Needle for the Dark". It leaves you with a tool that has a
+  slot of its own beside the home stone. Stand before a picture and click it, and a doorway opens to that dungeon's entrance.
+  It stays open for three minutes, both ways, for you and your friends. It needs no rest, but holds one doorway at a time.
+- Ask Tivik about any of the four floors, and companions will follow you down.
+
 ## 0.866 (2026-12-24)
 
 - The standalone server has the XP multiplier too: `solvane-server --xp 1.5`, with the same five steps as the drum on the

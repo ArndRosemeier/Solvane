@@ -2031,8 +2031,7 @@ impl Host {
             Intent::AbandonQuest(quest) => self.abandon_quest(who, &quest),
             Intent::Trade(op) => self.trade(who, op),
             Intent::Service(op) => self.serve(who, op),
-            Intent::HomeStone => self.try_home_stone(who),
-            Intent::Dungeonometer => self.try_dungeonometer(who),
+            Intent::HomeStone | Intent::Dungeonometer => self.use_kept(who, &intent),
             Intent::OpenPassage { person, to, price } => {
                 if let Err(why) = self.open_passage(who, &person, &to, price) {
                     self.emit(Event::ServiceRefused { who, why });

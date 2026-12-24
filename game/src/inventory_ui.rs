@@ -22,7 +22,7 @@ use crate::item_view::{
 use crate::item_icons::ItemIcons;
 use crate::items_look::ItemLooks;
 use crate::loot_click::LootFrom;
-use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
+use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Vec2};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, ItemHit, Window};
 use solvane_rules::Rules;
@@ -76,6 +76,24 @@ fn kept_cell(ui: &SkinUi, id: &str, key: u64, rect: Rect, icon: &str, idle: bool
     let hit = ui.item_cell(id, key, rect, &cell);
     ui.picture(rect.shrink(4.0), icon, if idle { 0.35 } else { 1.0 });
     hit
+}
+
+/// What never moves, at the end of the bag row: the home stone with its
+/// corner at `at`, the dungeonometer left of it. A click uses it. `size` is
+/// a cell and the gap between two.
+fn kept_slots(ui: &SkinUi, v: &InventoryView, at: Pos2, size: Vec2, out: &mut Vec<Intent>) {
+    let cell = |k: f32| Rect::from_min_size(at - vec2(k * (size.x + size.y), 0.0), Vec2::splat(size.x));
+    if let Some(stone) = &v.home_stone {
+        ui.label(cell(0.0).min - vec2(0.0, 26.0), Align2::LEFT_TOP, "Home", "quiet");
+        if home_stone_slot(ui, stone, cell(0.0)) {
+            out.push(Intent::HomeStone);
+        }
+    }
+    if let Some(meter) = &v.dungeonometer {
+        if dungeonometer_slot(ui, meter, cell(1.0)) {
+            out.push(Intent::Dungeonometer);
+        }
+    }
 }
 
 /// The dungeonometer's slot: lit while its bearer stands before a picture
@@ -448,22 +466,7 @@ impl InventoryUi {
             }
         }
 
-        // The home stone: its own slot at the end of the bag row. It never
-        // moves (no drag image, no drag key); a click uses it.
-        if let Some(stone) = &v.home_stone {
-            let rect = Rect::from_min_size(pos2(px + 620.0 - 26.0 - cell, bags_y), vec2(cell, cell));
-            ui.label(pos2(rect.min.x, bags_y - 26.0), Align2::LEFT_TOP, "Home", "quiet");
-            if home_stone_slot(&ui, stone, rect) {
-                out.push(Intent::HomeStone);
-            }
-        }
-        if let Some(meter) = &v.dungeonometer {
-            let x = px + 620.0 - 26.0 - 2.0 * cell - gap;
-            let rect = Rect::from_min_size(pos2(x, bags_y), vec2(cell, cell));
-            if dungeonometer_slot(&ui, meter, rect) {
-                out.push(Intent::Dungeonometer);
-            }
-        }
+        kept_slots(&ui, v, pos2(px + 620.0 - 26.0 - cell, bags_y), vec2(cell, gap), out);
 
         // The character sheet, as the fight sees it (an open bag lies over it).
         let any_open = (v.bags.iter().zip(&self.bags_open)).any(|(b, o)| *o && b.card.is_some());

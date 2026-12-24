@@ -5,6 +5,7 @@
 use super::*;
 use solvane_areas::cellars::{Cellars, Gallery};
 use solvane_rules::quests::{fixtures::DARK_COMPASS, Keepsake};
+use crate::intent::Intent;
 
 /// How far before the picture its doorway stands (metres off the wall): clear
 /// of the bench under it, near enough that one steps into the picture.
@@ -122,7 +123,15 @@ impl Host {
         Ok(())
     }
 
-    pub(in crate::host) fn try_dungeonometer(&mut self, who: PlayerId) {
+    /// Uses what has a slot of its own beside the bags.
+    pub(in crate::host) fn use_kept(&mut self, who: PlayerId, what: &Intent) {
+        match what {
+            Intent::HomeStone => self.try_home_stone(who),
+            _ => self.try_dungeonometer(who),
+        }
+    }
+
+    fn try_dungeonometer(&mut self, who: PlayerId) {
         if let Err(why) = self.use_dungeonometer(who) {
             self.emit(Event::DungeonometerRefused { who, why });
         }
@@ -140,7 +149,6 @@ impl Host {
 mod tests {
     use super::super::super::{Kit, OpenGround};
     use super::*;
-    use crate::intent::Intent;
 
     fn end(x: f32, z: f32, yaw_deg: f32) -> DoorEnd {
         DoorEnd { at: [x, 0., z], yaw_deg }
