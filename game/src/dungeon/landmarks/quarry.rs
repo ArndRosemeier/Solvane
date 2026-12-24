@@ -623,7 +623,7 @@ fn halls(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
     for (id, [u, v]) in shafts {
         let room = Hall::of(w, id)?;
         let mut at = Vec3::new(u * room.half.x, 3., v * room.half.z);
-        while w.open(room.world(at).to_array()) > 0. && at.y < room.half.y + 3. {
+        while w.drawn_open(room.world(at).to_array()) > 0. && at.y < room.half.y + 3. {
             at.y += 0.1;
         }
         let lit = room.world(at - Y * 0.9);

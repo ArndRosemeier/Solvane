@@ -181,11 +181,17 @@ pub(super) fn prepare_litter(
     warren: &Warren,
     keep_clear: &[(Vec3, f32)],
     rock: &Stones,
+    land: &dyn Fn(f32, f32) -> f32,
     bank: &mut Models,
 ) -> EngineResult<Plan> {
     let things: Vec<&Thing> = rock.strewn.things.values().collect();
     let all: Vec<Litter> = engine::parallel::on_background_threads(|| litter(warren, &rock.strewn))
         .into_iter()
+        .map(|mut l| {
+            // At a mouth the land's own cut may lie below the carve's floor.
+            l.at[1] = l.at[1].min(land(l.at[0], l.at[2]));
+            l
+        })
         .filter(|l| {
             let p = Vec3::from_array(l.at);
             !keep_clear
