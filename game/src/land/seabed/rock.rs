@@ -132,7 +132,74 @@ pub(super) fn channel(
             },
         )?;
     }
+    if salt {
+        lining(blocks, bed, rng, length, |y, z| {
+            let t = z / length;
+            let s = ((y - 2.52) / 2.).clamp(-0.98, 0.98);
+            let half = fluted((1. - fluted(s, 1. / 0.72).powi(2)).max(0.).sqrt(), 0.71);
+            (half * (throat + 0.6 * t.powi(4)), bend * (1. - t * t))
+        });
+    }
     Ok(())
+}
+
+/// The beds of the tunnel's own rock: courses of jointed blocks along both
+/// walls and slabs hanging from the roof, so the way through is broken
+/// stone and no smooth pipe. `wall` gives the passage's half-width and
+/// middle at a height and a length, metres. Nothing stands out further than
+/// [`PROUD`], which leaves a swimmer the lane.
+fn lining(
+    out: &mut Vec<Place>,
+    bed: Place,
+    rng: &mut Rng,
+    length: f32,
+    wall: impl Fn(f32, f32) -> (f32, f32),
+) {
+    for side in [-1., 1.] {
+        let mut y = rng.range([0.7, 0.95]);
+        while y < 4.1 {
+            let tall = rng.range([0.42, 0.72]);
+            let mut z = -0.9 * length + rng.range([0., 0.6]);
+            while z < 0.9 * length {
+                let wide = rng.range([0.42, 0.95]);
+                let at = z + wide;
+                z += 2. * wide * 0.94;
+                // A block fallen out here and there leaves its bed open.
+                if rng.chance(0.24) {
+                    continue;
+                }
+                let deep = rng.range([0.42, 0.6]);
+                let (half, middle) = wall(y + 0.5 * tall, at);
+                let x = middle + side * (half + deep - rng.range([0.06, PROUD]));
+                let size = Vec3::new(wide, tall, deep);
+                out.push(block(bed, rng, Vec3::new(x, y, at), Vec3::X * -side, size, 4.));
+            }
+            y += tall * 0.97;
+        }
+    }
+    for i in 0..15 {
+        let z = (i as f32 / 7. - 1.) * 0.88 * length + rng.range([-0.3, 0.3]);
+        let (_, middle) = wall(2.52, z);
+        let at = Vec3::new(middle + rng.range([-1.5, 1.5]), 4.52 - rng.range([0.05, PROUD]), z);
+        let wide = rng.range([0.6, 1.15]);
+        let size = Vec3::new(wide, 0.6, wide * rng.range([0.6, 0.9]));
+        out.push(block(bed, rng, at, Vec3::X, size, 25.));
+    }
+}
+
+/// How far a block of the [`lining`] may stand into the passage, metres.
+const PROUD: f32 = 0.3;
+
+/// One shared [`ledge`] model set at `at`, looking along `face`, in the
+/// formation's own metres.
+fn block(bed: Place, rng: &mut Rng, at: Vec3, face: Vec3, size: Vec3, askew: f32) -> Place {
+    Place {
+        position: bed.to_matrix().transform_point3(at),
+        yaw_degrees: bed.yaw_degrees + flat::yaw_of(face) + rng.range([-askew, askew]),
+        stretch: size / LEDGE_SIZE * bed.stretch,
+        tint: rgb(150, 158, 148).lerp(rgb(250, 238, 208), rng.f32()),
+        ..Place::default()
+    }
 }
 
 /// Beds of broken limestone stand out of a formation's outer face, each a
@@ -147,20 +214,13 @@ fn ledges(
     half: [f32; 2],
     at: impl Fn(&mut Rng, usize) -> Option<(Vec3, Vec3)>,
 ) {
-    let pose = bed.to_matrix();
     for i in 0..count {
         let Some((back, face)) = at(rng, i) else {
             continue;
         };
         let wide = rng.range(half);
         let size = Vec3::new(wide, wide * rng.range([0.34, 0.62]), wide * rng.range([0.55, 0.85]));
-        out.push(Place {
-            position: pose.transform_point3(back),
-            yaw_degrees: bed.yaw_degrees + flat::yaw_of(face) + rng.range([-9., 9.]),
-            stretch: size / LEDGE_SIZE * bed.stretch,
-            tint: rgb(150, 158, 148).lerp(rgb(250, 238, 208), rng.f32()),
-            ..Place::default()
-        });
+        out.push(block(bed, rng, back, face, size, 9.));
     }
 }
 

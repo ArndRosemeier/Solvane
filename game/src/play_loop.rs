@@ -1076,7 +1076,7 @@ impl PlayLoop {
                 world,
                 pockets_plan.clone(),
                 pocket_assets.as_ref(),
-                &|x, z| continent.height(x, z),
+                &|x, z| continent.drawn_height(x, z),
             )?;
             for (kind, at) in &pw.audio_emitters {
                 sounds.add_emitter(kind, *at);

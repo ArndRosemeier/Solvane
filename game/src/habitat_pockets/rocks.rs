@@ -13,7 +13,7 @@ pub(super) fn tor(d: &mut Dress) {
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let camp_blocked = |x: f32, z: f32| camp_clear(camps, x, z, 0.0);
-    let lay = tor_rocks(pk, &|x, z| c.height(x, z), camps, r, den_pos, rng);
+    let lay = tor_rocks(pk, &|x, z| c.drawn_height(x, z), camps, r, den_pos, rng);
     for rock in &lay.rocks {
         place_piece(tile, hab, rl, rock, solid);
     }
@@ -42,7 +42,7 @@ pub(super) fn tor(d: &mut Dress) {
             models,
             rl.sprig,
             pk.seed as u64 + 90 + i as u64,
-            Place::new(p[0], c.height(p[0], p[1]) - 0.05, p[1])
+            Place::new(p[0], c.drawn_height(p[0], p[1]) - 0.05, p[1])
                 .with_yaw_deg(yaw)
                 .with_scale(sc),
             false,
@@ -139,7 +139,7 @@ pub(super) fn outcrop(d: &mut Dress) {
     let Dress { camps, pk, c, models, hab, solid, r, den_pos, ref rl, ref mut rng, ref mut tile, .. } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
-    for rock in &outcrop_rocks(pk, &|x, z| c.height(x, z), camps, r, den_pos, rng) {
+    for rock in &outcrop_rocks(pk, &|x, z| c.drawn_height(x, z), camps, r, den_pos, rng) {
         place_piece(tile, hab, rl, rock, solid);
     }
     for i in 0..6 {
@@ -151,7 +151,7 @@ pub(super) fn outcrop(d: &mut Dress) {
             models,
             rl.sprig,
             pk.seed as u64 + 70 + i as u64,
-            Place::new(p[0], c.height(p[0], p[1]) - 0.05, p[1])
+            Place::new(p[0], c.drawn_height(p[0], p[1]) - 0.05, p[1])
                 .with_yaw_deg(rng.range([0.0, 360.0]))
                 .with_scale(rng.range([0.3, 0.55])),
             false,
@@ -239,7 +239,7 @@ pub(super) fn boulder_field(d: &mut Dress) {
     let Dress { camps, pk, c, models, hab, solid, r, den_pos, ref rl, ref mut rng, ref mut tile, .. } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
-    let lay = boulder_field_rocks(pk, &|x, z| c.height(x, z), camps, r, den_pos, rl.sprig, rng);
+    let lay = boulder_field_rocks(pk, &|x, z| c.drawn_height(x, z), camps, r, den_pos, rl.sprig, rng);
     for rock in &lay.rocks {
         place_piece(tile, hab, rl, rock, solid);
     }
@@ -331,7 +331,7 @@ pub(super) fn cairn(d: &mut Dress) {
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let sc = rng.range([1.75, 2.25]);
-    let cy = c.height(pk.at[0], pk.at[1]) - 0.06;
+    let cy = c.drawn_height(pk.at[0], pk.at[1]) - 0.06;
     let cplace = Place::new(pk.at[0], cy, pk.at[1])
         .with_yaw_deg(pk.yaw_deg)
         .with_scale(sc);
@@ -341,7 +341,7 @@ pub(super) fn cairn(d: &mut Dress) {
 
     // Rag-tied marker stake beside the stacked stones.
     let sp = pk.to_world(rng.range([0.95, 1.55]), rng.range([-0.5, 0.5]));
-    let sy = c.height(sp[0], sp[1]) - 0.06;
+    let sy = c.drawn_height(sp[0], sp[1]) - 0.06;
     let stake_sc = rng.range([1.15, 1.45]);
     let splace = Place::new(sp[0], sy, sp[1])
         .with_yaw_deg(pk.yaw_deg + rng.range([-25.0, 25.0]))
@@ -352,7 +352,7 @@ pub(super) fn cairn(d: &mut Dress) {
 
     // Bleached bones at the foot of the cairn.
     let bp = pk.to_world(rng.range([-1.45, -0.75]), rng.range([0.55, 1.25]));
-    let bplace = Place::new(bp[0], c.height(bp[0], bp[1]) - 0.03, bp[1])
+    let bplace = Place::new(bp[0], c.drawn_height(bp[0], bp[1]) - 0.03, bp[1])
         .with_yaw_deg(rng.range([0.0, 360.0]))
         .with_scale(rng.range([1.05, 1.45]));
     place_prop_in_tile(tile, &hab.bone_pile, bplace, None, false);
@@ -371,7 +371,7 @@ pub(super) fn cairn(d: &mut Dress) {
             pk.seed as u64 + 10 + i as u64,
             p[0],
             p[1],
-            c.height(p[0], p[1]),
+            c.drawn_height(p[0], p[1]),
             rng.range([0.0, 360.0]),
             0.0,
             0.0,

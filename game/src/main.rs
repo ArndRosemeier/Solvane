@@ -3142,6 +3142,7 @@ fn gate_and_start(continent: &Arc<Continent>, map_towns: &Arc<solvane_game::town
     // Every hollow, delve and pocket joins the file's lines (gate.rs).
     let destinations = solvane_game::gate::with_found(destinations, &continent, encounters, &rules.bestiary.bosses);
     let gate = Gate::new(destinations, spots.clone());
+    solvane_game::look_sweep::check_names(continent, &gate).map_err(bad)?;
     // SOLVANE_START=<place id> (valenport, grom_vash, ...): start there
     // instead, on the nearest road, facing along it.
     // SOLVANE_START=<town>:inn (or :temple, :smithy, :bakery, :hall): five

@@ -565,7 +565,7 @@ pub fn life_look(looks: &CreatureLooks, m: &Mob) -> Result<LifeLook, String> {
 
 /// One ordered list for the renderer, trodden ground, collision and navigation.
 pub fn world_plans(camps: &[Camp], land: &solvane_areas::continent::Continent) -> Vec<CampPlan> {
-    let height = |x, z| land.height(x, z);
+    let height = |x, z| land.drawn_height(x, z);
     let mut result = plans(camps, height, |x, z| land.water_level(x, z));
     result.extend(outposts::stations(&land.map, height));
     result
