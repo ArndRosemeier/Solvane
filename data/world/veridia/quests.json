@@ -1,5 +1,5 @@
 {
-  "note": "Veridia's named people and quests. A person with a `serves` (services.json kinds: innkeeper, grave_keeper, banker, trainer with a `hall`) gives a town service. A person with a `trade` (economy.json trades) is a vendor: talking to them opens their wares (alpha M4, rules/src/quests.rs). Public keepers stand at an exterior station named by station:<node>. Other people stand at a post in their town (a building kind, a fixture kind, the market, harbour or a gate; the game finds it in the town's plan). The list of jobs uses offers from topics. [Keywords] lead to local lore. Steps: kill, collect (real things in the bags, taken at the hand-in: a quest thing `item` that `targets` drop with `chance` while the step is open, or with `trophy` a mob family's ordinary trophies, named as loot.json names them), explore (a place id of map.json), discover (study an opened key source at its fixture), talk. Rewards come from quests.json rewards by size at the quest's level. Daily quests reset on the next Solvanic day after payment. Named objectives run alongside the ordered steps until hand-in. An objective with bonus_xp is optional and pays only that tier of XP. Keep objective keys stable across saves. Every kill target must stand somewhere in the world (rules/tests/quests.rs checks encounters.json camps). Write directions for every step. Signs identify the people involved.",
+  "note": "Veridia's named people and quests. A person with a `serves` (services.json kinds: innkeeper, grave_keeper, banker, trainer with a `hall`) gives a town service. A person with a `trade` (economy.json trades) is a vendor: talking to them opens their wares (alpha M4, rules/src/quests.rs). Public keepers stand at an exterior station named by station:<node>. Other people stand at a post in their town (a building kind, a fixture kind, the market, harbour or a gate; the game finds it in the town's plan), and who comes with a world event has event:<kind> (data/events.json). The list of jobs uses offers from topics. [Keywords] lead to local lore. Steps: kill, collect (real things in the bags, taken at the hand-in: a quest thing `item` that `targets` drop with `chance` while the step is open, or with `trophy` a mob family's ordinary trophies, named as loot.json names them), explore (a place id of map.json), discover (study an opened key source at its fixture), talk. Rewards come from quests.json rewards by size at the quest's level. Daily quests reset on the next Solvanic day after payment. Named objectives run alongside the ordered steps until hand-in. An objective with bonus_xp is optional and pays only that tier of XP. Keep objective keys stable across saves. Every kill target must stand somewhere in the world (rules/tests/quests.rs checks encounters.json camps). Write directions for every step. Signs identify the people involved.",
   "lines": {
     "too_low": "You have the right spirit, {name}, but come back when you have seen a little more of the road. (Level {level})",
     "not_yet": "Not yet. There is something else that wants doing first.",
@@ -2237,7 +2237,7 @@
           "say": "On the top floor, look for the way each people builds into the land. [Ironspine], [Khaz-Dûrn], [Gnollcrag], [Vael-Root], [Sylvaris], [Nyx-Vael]. Or turn to [The Low Roads], [Fire and Ice]."
         },
         "cinderwick": {
-          "say": "Here on the Brass Quays the foundries have their own berths. See that crane? My mother kept its books. One winter the same boiler went up the hook five times. Five owners, five receipts. Never left the quay. Under the city lie the [Under-Vaults], and over the channel the [Concord Span]. Under the market run the [Underways]. [The Low Roads], [Far Shores]",
+          "say": "Here on the Brass Quays the foundries have their own berths. See that crane? My mother kept its books. One winter the same boiler went up the hook five times. Five owners, five receipts. Never left the quay. On the market the steam clock whistles the hours, and the Cartels still argue over the coal. Under the city lie the [Under-Vaults], and over the channel the [Concord Span]. Under the market run the [Underways]. [The Low Roads], [Far Shores]",
           "history": "cinderwick"
         },
         "valenport": {
@@ -2245,7 +2245,7 @@
           "history": "valenport"
         },
         "brambleford": {
-          "say": "Follow the river to the mills, then look uphill for the burrows. I'd counted six homes. The miller counted eleven. Look for the terracotta chimneys. Two families can share a door, but seldom a kitchen. Ask me about [Cider-Press Commons] or [Briar-Hollow] too. Older things lie west along the same road, the [Mill-Race] and [Barrow-Hill]. In the hills to the west the Wardens watch the [Hollow Sun]. [The Low Roads], [Heartland]",
+          "say": "Follow the river to the mills, then look uphill for the burrows. I'd counted six homes. The miller counted eleven. Look for the terracotta chimneys. Two families can share a door, but seldom a kitchen. On the green there is a merry-go-round. Take the snail. Ask me about [Cider-Press Commons] or [Briar-Hollow] too. Older things lie west along the same road, the [Mill-Race] and [Barrow-Hill]. In the hills to the west the Wardens watch the [Hollow Sun]. [The Low Roads], [Heartland]",
           "history": "brambleford"
         },
         "oakhaven": {
@@ -2261,7 +2261,7 @@
           "history": "saint_veyn"
         },
         "solkara": {
-          "say": "There’s a volcano’s heat under the Ember Terraces. Follow the overflow from one bath to the next. What time is it here? See the steam blowing towards the palms? By dusk the wind turns. My guide could tell the hour from the smell of the baths. [Fire and Ice], [Far Shores]",
+          "say": "There’s a volcano’s heat under the Ember Terraces. Follow the overflow from one bath to the next. What time is it here? The red fin on the Sun-Terrace knows. Stand on the mark its shadow touches. See the steam blowing towards the palms? By dusk the wind turns. My guide could tell the hour from the smell of the baths. [Fire and Ice], [Far Shores]",
           "history": "solkara"
         },
         "drowned temple": {
@@ -2273,7 +2273,7 @@
           "history": "ashen_isles"
         },
         "grom-vash": {
-          "say": "On the Bloodsteppe you can hear news from the citadel before you see its walls. Ever tried counting the drums? Listen from the east and the crags answer each strike. My first inventory was twice as long as it should have been. The city drinks from the [Ash-Well Cisterns]. Keep off [Redstinger's Hollows]. [Fire and Ice], [The Bloodsteppe]",
+          "say": "On the Bloodsteppe you can hear news from the citadel before you see its walls. Ever tried counting the drums? Listen from the east and the crags answer each strike. My first inventory was twice as long as it should have been. By the fighting ring hangs the war gong. You may strike it. Stand still afterwards, they are watching who jumps. The city drinks from the [Ash-Well Cisterns]. Keep off [Redstinger's Hollows]. [Fire and Ice], [The Bloodsteppe]",
           "history": "grom_vash"
         },
         "kraghold": {
@@ -2289,7 +2289,7 @@
           "history": "ironspine"
         },
         "khaz-dûrn": {
-          "say": "In the Ironspine, the two stone kings mark the gate. Inside, mirrors carry the glow of the forges. Look at the sword hilts. Each is as broad as a cart. A mason told me the hardest part was making both kings look down at the same traveller. [Beyond the Pass], [Far Shores]",
+          "say": "In the Ironspine, the two stone kings mark the gate. Inside, mirrors carry the glow of the forges, and there is a mine in the great hall. Somebody took a pick to the wall and found gold in it. Look at the sword hilts. Each is as broad as a cart. A mason told me the hardest part was making both kings look down at the same traveller. [Beyond the Pass], [Far Shores]",
           "history": "khaz_durn"
         },
         "gnollcrag": {
@@ -2350,7 +2350,7 @@
           "history": "lighthouse_of_solarius"
         },
         "suncoast downs": {
-          "say": "Valenport's bread-basket, east of the city. Safe by day. After dark keep clear of the barrows and the cliff edge. [Millwright's Crossing], [Broken Aqueduct], [Beacon Hill], [Old Mariner's Barrow], [Sea-Cliff Roosts]. [Heartland]",
+          "say": "Valenport's bread-basket, east of the city. Safe by day. Look for the White Griffin on the hill by the Causeway. Don't ask the Yeomanry about its feet. After dark keep clear of the barrows and the cliff edge. [Millwright's Crossing], [Broken Aqueduct], [Beacon Hill], [Old Mariner's Barrow], [Sea-Cliff Roosts]. [Heartland]",
           "history": "suncoast_downs"
         },
         "millwright's crossing": {
@@ -2386,7 +2386,7 @@
           "history": "amber_riverlands"
         },
         "wayfarer's rest": {
-          "say": "The Guild's inn where the Causeway climbs out of the valley. Bind there; you'll wake to breakfast. A Valen King died of eels there in 214 BS. They still serve the pie. Upriver lie the [Mist Ferry Cellars] and the [Crocodile Bend Sinkhole]; neither serves pie. [The Amber Riverlands]",
+          "say": "The Guild's inn where the Causeway climbs out of the valley. Bind there; you'll wake to breakfast. A Valen King died of eels there in 214 BS. They still serve the pie. At the edge of the village two goblins keep a balloon on a rope. Step into the basket and wait. Upriver lie the [Mist Ferry Cellars] and the [Crocodile Bend Sinkhole]; neither serves pie. [The Amber Riverlands]",
           "history": "wayfarers_rest"
         },
         "three-arches": {
@@ -2539,7 +2539,7 @@
           "history": "aunties_acre"
         },
         "sulfur basin": {
-          "say": "Kraghold's sulphur works in the Steam-Vent Valleys. Take your water upstream of the vents. Lately the giants say to sleep on the high road. [Kraghold]",
+          "say": "Kraghold's sulphur works in the Steam-Vent Valleys. Take your water upstream of the vents. West of the houses is the Kettle. Stand behind the rail and wait, it boils over every few minutes. Lately the giants say to sleep on the high road. [Kraghold]",
           "history": "sulfur_basin"
         }
       }
@@ -3588,6 +3588,28 @@
           "say": "Slip’s map of the orchard matches the roots under town. One house is missing from both drawings. Find the bronze dial under the Concord Span and take its bearing to Slip.",
           "offer": "my_retirement_home",
           "after": "You’ll find me in my retirement home the day I grow gills."
+        }
+      }
+    },
+    {
+      "id": "captain_solenne",
+      "name": "Solenne Vantry",
+      "title": "Captain of the Magpie",
+      "people": "human",
+      "body": "f",
+      "town": "merchant_ship",
+      "post": "event:merchant_ship",
+      "hail": "The Magpie, out of the far shore, and I'm her captain. What's on the counter nobody else in Veridia has, and it goes when I go. Ask about the [ship], the [far shore] or how long I'm [staying].",
+      "trade": "voyager",
+      "topics": {
+        "ship": {
+          "say": "She steals the best of every harbour and hangs it on her own mast. Hence the name. The sails were two awnings and a debt."
+        },
+        "far shore": {
+          "say": "Four weeks east if the wind likes you. They have orange trees, bad roads and very good smiths. They think you people are a sailor's tale, so I bring them proof."
+        },
+        "staying": {
+          "say": "Until the tide of the day turns. I never tie up in a town. A town has harbour dues, and dues have a man who comes about them. Next time it's another strand."
         }
       }
     }

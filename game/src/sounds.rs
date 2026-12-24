@@ -397,6 +397,8 @@ pub struct Ambience {
     pub scenes: BTreeMap<String, String>,
     /// By kind: `forge`, `oven` (town fixtures), `campfire`.
     pub emitters: BTreeMap<String, EmitterDef>,
+    /// What a landmark does now and then (a clock's whistles): name to set.
+    pub landmarks: BTreeMap<String, String>,
 }
 
 /// World events, set by moment.
@@ -405,11 +407,40 @@ pub struct Ambience {
 pub struct EventSounds {
     pub star_falls: String,
     pub star_lands: String,
+    pub tide_leaves: String,
+    pub tide_returns: String,
+    pub herd_comes: String,
+    pub herd_passes: String,
+    pub moons_meet: String,
+    pub stag_calls: String,
+    pub stag_goes: String,
+    pub whales_pass: String,
+    pub whale_blows: String,
+    pub whale_dives: String,
+    pub whale_falls: String,
+    pub ship_comes: String,
+    pub ship_goes: String,
 }
 
 impl EventSounds {
     fn sets(&self) -> Vec<(&'static str, &String)> {
-        vec![("events.star_falls", &self.star_falls), ("events.star_lands", &self.star_lands)]
+        vec![
+            ("events.star_falls", &self.star_falls),
+            ("events.star_lands", &self.star_lands),
+            ("events.tide_leaves", &self.tide_leaves),
+            ("events.tide_returns", &self.tide_returns),
+            ("events.herd_comes", &self.herd_comes),
+            ("events.herd_passes", &self.herd_passes),
+            ("events.moons_meet", &self.moons_meet),
+            ("events.stag_calls", &self.stag_calls),
+            ("events.stag_goes", &self.stag_goes),
+            ("events.whales_pass", &self.whales_pass),
+            ("events.whale_blows", &self.whale_blows),
+            ("events.whale_dives", &self.whale_dives),
+            ("events.whale_falls", &self.whale_falls),
+            ("events.ship_comes", &self.ship_comes),
+            ("events.ship_goes", &self.ship_goes),
+        ]
     }
 }
 
@@ -467,6 +498,24 @@ pub struct SoundBook {
 pub enum EventMoment {
     StarFalls,
     StarLands,
+    TideLeaves,
+    TideReturns,
+    /// A great herd sets out, and its hooves close by.
+    HerdComes,
+    HerdPasses,
+    /// Both moons stand together, and the flowers open.
+    MoonsMeet,
+    /// The white stag shows itself, and goes on when followed.
+    StagCalls,
+    StagGoes,
+    /// Whales sing as they come, blow, dive and fall back from a leap.
+    WhalesPass,
+    WhaleBlows,
+    WhaleDives,
+    WhaleFalls,
+    /// A merchant ship comes to anchor, and sets sail again.
+    ShipComes,
+    ShipGoes,
 }
 
 /// Every HUD sound the game asks for by name.
@@ -607,9 +656,11 @@ impl SoundBook {
         (1..=n).map(|k| format!("{set}_{k}.ogg")).collect()
     }
 
-    /// What is wrong with the book against the rules and the files in
-    /// `assets/sounds/`: unknown sets, missing files, creature families,
-    /// weapons, damage types or places without a sound. Empty when sound.
+    /// What landmarks do now and then, with where each is named.
+    fn landmark_sounds(&self) -> impl Iterator<Item = (String, &str)> {
+        self.ambience.landmarks.iter().map(|(k, s)| (format!("ambience.landmarks.{k}"), s.as_str()))
+    }
+
     /// The sets an ability's effects can call for, with where each is named.
     fn effect_sounds(&self) -> Vec<(String, &str)> {
         let sp = &self.spells;
@@ -623,6 +674,9 @@ impl SoundBook {
         v
     }
 
+    /// What is wrong with the book against the rules and the files in
+    /// `assets/sounds/`: unknown sets, missing files, creature families,
+    /// weapons, damage types or places without a sound. Empty when sound.
     pub fn problems(&self, rules: &Rules, sounds_dir: Option<&Path>) -> Vec<String> {
         let mut out = Vec::new();
         let want = |place: &str, set: &str, used: &mut BTreeSet<String>, out: &mut Vec<String>| {
@@ -793,7 +847,7 @@ impl SoundBook {
         for (t, s) in &sp.tags {
             w!(format!("spells.tags.{t}"), s);
         }
-        for (place, s) in self.effect_sounds() {
+        for (place, s) in self.effect_sounds().into_iter().chain(self.landmark_sounds()) {
             w!(place, s);
         }
         for k in sp.shot.impact_on.keys().filter(|k| !self.surfaces.contains_key(*k)) {
@@ -2049,12 +2103,34 @@ impl Sounds {
         Ok(())
     }
 
+    /// A landmark at `at` does what it does now and then (a clock's
+    /// whistles): a name of `ambience.landmarks`.
+    pub fn landmark(&mut self, world: &mut World, name: &str, at: Vec3) -> EngineResult<()> {
+        let set = self.book.ambience.landmarks.get(name).cloned().ok_or_else(|| {
+            EngineError::InvalidValue(format!("sounds: no landmark `{name}` (data/sounds.json)"))
+        })?;
+        self.play_on(world, &set, Some(at), 1.0, 1.0, true).map(|_| ())
+    }
+
     /// A moment of a world event, heard from the side it happens on however
     /// far away it is: the ear is at `ear`, the thing at `at`.
     pub fn event(&mut self, world: &mut World, moment: EventMoment, ear: Vec3, at: Vec3) -> EngineResult<()> {
         let set = match moment {
             EventMoment::StarFalls => &self.book.events.star_falls,
             EventMoment::StarLands => &self.book.events.star_lands,
+            EventMoment::TideLeaves => &self.book.events.tide_leaves,
+            EventMoment::TideReturns => &self.book.events.tide_returns,
+            EventMoment::HerdComes => &self.book.events.herd_comes,
+            EventMoment::HerdPasses => &self.book.events.herd_passes,
+            EventMoment::MoonsMeet => &self.book.events.moons_meet,
+            EventMoment::StagCalls => &self.book.events.stag_calls,
+            EventMoment::StagGoes => &self.book.events.stag_goes,
+            EventMoment::WhalesPass => &self.book.events.whales_pass,
+            EventMoment::WhaleBlows => &self.book.events.whale_blows,
+            EventMoment::WhaleDives => &self.book.events.whale_dives,
+            EventMoment::WhaleFalls => &self.book.events.whale_falls,
+            EventMoment::ShipComes => &self.book.events.ship_comes,
+            EventMoment::ShipGoes => &self.book.events.ship_goes,
         }
         .clone();
         let from = ear + (at - ear).normalize_or(Vec3::Y) * 12.0;
@@ -2258,13 +2334,21 @@ impl Sounds {
     }
 
     /// Attach the cached rooms and sources, plus the fires in this build's interiors.
-    pub fn town_drawn(&mut self, planned: &crate::towns::Planned, fires: &[Vec3]) {
+    pub fn town_drawn(
+        &mut self,
+        planned: &crate::towns::Planned,
+        fires: &[Vec3],
+        voices: &[(&'static str, Vec3)],
+    ) {
         let Some(town) = &planned.sounds else { return };
         for &(kind, at) in &town.sources {
             self.attach(kind, at, Some(town.clone()));
         }
         for &at in fires {
             self.attach("hearth", at, Some(town.clone()));
+        }
+        for &(kind, at) in voices {
+            self.attach(kind, at, Some(town.clone()));
         }
         self.towns.push(town.clone());
     }
@@ -2748,7 +2832,7 @@ mod tests {
         let mut world = World::new();
         sounds.add_emitter("campfire", at);
         for _ in 0..2 {
-            sounds.town_drawn(&oak, &[at]);
+            sounds.town_drawn(&oak, &[at], &[]);
             assert_eq!(sounds.town_at(at), (true, Some(room.kind)));
             assert_eq!(sounds.emitters.len(), town.sources.len() + 2);
             let plan = towns.plan_of("oakhaven").unwrap();

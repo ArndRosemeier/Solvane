@@ -27,6 +27,7 @@ pub(crate) fn bare(continent: Arc<Continent>, area: Arc<Area>) -> Land {
         models: Models::default(),
         bridges: vec![],
         monuments: vec![],
+        figures: vec![],
         solid: false,
         rock_layers: vec![],
         looks: Arc::new(super::Looks {

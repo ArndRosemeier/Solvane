@@ -9,7 +9,7 @@ use solvane_areas::continent::holds::{Hold, Style, END, HALL_HALF, HEART, RAMP_H
 use std::f32::consts::TAU;
 mod counters;
 mod fittings;
-mod forge;
+pub(super) mod forge;
 mod inlay;
 mod moot;
 mod underroots;
@@ -207,6 +207,12 @@ impl Works<'_> {
     // The daylight cut stays open between the wings.
     fn enclosure(&mut self, tint: Color) -> EngineResult<()> {
         for s in SIDES {
+            if self.site.style == Style::Forge && s == forge::mine::SIDE {
+                for (centre, size) in forge::mine::wall_round() {
+                    self.masonry(centre, size, tint)?;
+                }
+                continue;
+            }
             self.masonry(v(70. * s, 19., HEART), v(16., 44., 144.), tint)?;
         }
         self.masonry(v(0., 20., END), v(132., 46., 14.), tint)

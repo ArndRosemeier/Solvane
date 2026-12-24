@@ -282,6 +282,27 @@ pub(super) fn stream(land: &super::Land, c: &Continent, tile: &mut engine::strea
     });
 }
 
+/// Single finds, for a scene that lays them itself: heaps of weed, shells,
+/// pebbles, broken planks and an old hull (its keel along x).
+pub(crate) fn weed(k: u64) -> EngineResult<Mesh> {
+    finds::weed(k, true)
+}
+pub(crate) fn shells(k: u64) -> EngineResult<Mesh> {
+    finds::shells(k)
+}
+pub(crate) fn shingle(k: u64) -> EngineResult<Mesh> {
+    finds::shingle(k)
+}
+pub(crate) fn timber(k: u64) -> EngineResult<Mesh> {
+    finds::timber(k)
+}
+pub(crate) fn hulk() -> EngineResult<Mesh> {
+    finds::hulk(0)
+}
+/// A blade of weed along `path`, `side` across it, and the surface for a
+/// mesh of them.
+pub(crate) use finds::{blade, weed_cloth};
+
 /// The finds by themselves, for their calibration scene.
 pub fn spawn(world: &mut World, c: &Continent, min: Vec2, max: Vec2) -> EngineResult<usize> {
     let mut sets = vec![];

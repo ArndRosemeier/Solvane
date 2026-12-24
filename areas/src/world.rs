@@ -48,6 +48,9 @@ pub struct WorldMap {
     /// Mutate only via WorldMap::load. Resolve through WorldMap::town_recipe.
     #[serde(default)]
     town_palettes: Vec<TownPalette>,
+    /// Figures cut into hillsides (`figures.json` beside the map).
+    #[serde(skip)]
+    figures: Vec<crate::continent::figure::Figure>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -352,7 +355,16 @@ impl WorldMap {
         map.check_identity(&folder)
             .and_then(|_| map.check_towns())
             .map_err(|e| AreaError(format!("{}: {e}", path.display())))?;
+        let path = path.with_file_name("figures.json");
+        if path.exists() {
+            map.figures = crate::continent::figure::load(&path, &map.places)?;
+        }
         Ok(map)
+    }
+
+    /// The figures cut into its hillsides.
+    pub fn figures(&self) -> &[crate::continent::figure::Figure] {
+        &self.figures
     }
 
     fn check_identity(&self, folder: &str) -> Result<(), AreaError> {
