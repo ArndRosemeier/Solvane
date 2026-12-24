@@ -6,9 +6,13 @@
 //! homes: the feud between their factions does the fighting, and a soldier
 //! who fell comes back at the gate with the next wave and marches up again.
 //!
-//! On a front nobody turns on a stranger, whatever their standing: a player
-//! takes a side by striking the other one. That side then comes to their aid
-//! and the other hunts them, until `sworn_s` have passed without a blow.
+//! Each side has its own idea of whom it takes ([`Side::takes`], by the
+//! player's standing). It lets those walk through, and comes to their aid once
+//! they strike the other side, which then hunts them until `sworn_s` have
+//! passed without a blow. Everybody else it meets as its faction does
+//! anywhere, and a blow for it wins them nothing here.
+//!
+//! [`Side::takes`]: solvane_areas::fronts::Side::takes
 
 use super::{Event, Host, Mob, PlayerId};
 use crate::encounters::Camp;
@@ -54,6 +58,10 @@ pub enum FrontNews {
     Joined,
     /// This side no longer counts on this player.
     Parted,
+    /// This player struck this side, and the other does not take them.
+    Hunted,
+    /// This side no longer looks for this player.
+    Forgotten,
     /// This side's champion fell: no fresh soldiers for a while.
     Broken,
     /// This side sends soldiers again.
@@ -70,7 +78,8 @@ pub(super) struct State {
     push: f32,
     /// The side whose champion fell, and until when it sends nobody.
     broken: Option<(usize, f32)>,
-    /// Whom each player fights for, and until when.
+    /// The side each player struck a blow for, and until when it counts.
+    /// Whether that side wants them is another matter ([`Host::front_takes`]).
     sworn: BTreeMap<PlayerId, (usize, f32)>,
 }
 
@@ -201,9 +210,28 @@ impl Host {
         })
     }
 
+    /// The side `who` struck a blow for on front number `n`.
+    fn blow_for(&self, n: usize, who: PlayerId) -> Option<usize> {
+        Some(self.front_states.get(n)?.sworn.get(&who)?.0)
+    }
+
     /// The side `who` fights for on front number `n`.
     pub fn sworn_to(&self, n: usize, who: PlayerId) -> Option<usize> {
-        Some(self.front_states.get(n)?.sworn.get(&who)?.0)
+        self.blow_for(n, who).filter(|side| self.front_takes(n, *side, who))
+    }
+
+    /// The side that hunts `who` on front number `n`.
+    pub fn hunted_by(&self, n: usize, who: PlayerId) -> Option<usize> {
+        self.blow_for(n, who).map(|side| 1 - side)
+    }
+
+    /// Whether `side` of front number `n` takes `who` to fight beside it.
+    pub fn front_takes(&self, n: usize, side: usize, who: PlayerId) -> bool {
+        let Some(front) = self.fronts.get(n) else {
+            return false;
+        };
+        let gate = &front.sides[side].takes;
+        gate.lets(self.standing_of(who, &gate.faction), |tier| self.rules.tier_min(tier))
     }
 
     /// The front and side of one of `faction` standing at `feet`: read from
@@ -215,15 +243,16 @@ impl Host {
             .find_map(|(n, f)| Some((n, f.side_of(faction)?)))
     }
 
-    /// How a faction's soldier on a front meets `who`: by the side they
-    /// fight for alone. `None` off the fronts.
+    /// How a faction's soldier on a front meets `who`. `None` where the
+    /// faction's own way counts: off the fronts, and for those it does not take.
     pub(super) fn front_guards(&self, faction: Option<&str>, feet: [f32; 3], who: PlayerId) -> Option<Guards> {
         let (n, side) = self.front_side(faction, feet)?;
-        Some(match self.sworn_to(n, who) {
-            None => Guards::Watch,
-            Some(s) if s == side => Guards::Aid,
-            Some(_) => Guards::Attack,
-        })
+        match self.blow_for(n, who) {
+            Some(s) if s != side => Some(Guards::Attack),
+            _ if !self.front_takes(n, side, who) => None,
+            Some(_) => Some(Guards::Aid),
+            None => Some(Guards::Watch),
+        }
     }
 
     fn front_post(&self, m: &Mob) -> Option<&FrontPost> {
@@ -269,8 +298,12 @@ impl Host {
             }
             _ => {
                 sworn.insert(who, (1 - struck, until));
-                self.front_truce(n, who, Some(1 - struck));
-                self.front_news(n, 1 - struck, who, FrontNews::Joined);
+                let side = self.sworn_to(n, who);
+                self.front_truce(n, who, side);
+                match side {
+                    Some(side) => self.front_news(n, side, who, FrontNews::Joined),
+                    None => self.front_news(n, struck, who, FrontNews::Hunted),
+                }
             }
         }
     }
@@ -304,8 +337,8 @@ impl Host {
     }
 
     /// What killing `unit` pays its killers as a share of the usual: nothing
-    /// when players had too small a hand in it, which also says whether it
-    /// moves the line. Off the fronts: all of it.
+    /// when players had too small a hand in it. If the other side takes one
+    /// of them, it also moves the line. Off the fronts: all of it.
     pub(super) fn front_fall(&mut self, unit: UnitId) -> f32 {
         let Some((post, m)) = (self.mobs.get(&unit)).and_then(|m| Some((self.front_post(m)?, m))) else {
             return 1.0;
@@ -315,15 +348,17 @@ impl Host {
         let Some(front) = self.fronts.get(n).cloned() else {
             return 1.0;
         };
-        let (mut all, mut ours) = (0.0, 0.0);
+        let (mut all, mut ours, mut helped) = (0.0, 0.0, false);
         for (by, threat) in self.fight.unit(unit).threats() {
             all += threat;
             if self.fight.unit(by).side() == solvane_rules::Side::Players {
                 ours += threat;
+                let by = self.fight.unit(by).owner().unwrap_or(by);
+                helped |= threat > 0.0 && self.player_of(by).is_some_and(|who| self.front_takes(n, 1 - side, who));
             }
         }
         let earned = ours > 0.0 && ours >= all * front.least_share;
-        if earned {
+        if earned && helped {
             let won = if side == 1 { front.push } else { -front.push };
             let s = &mut self.front_states[n];
             // No more than the line can show, or it would stick at a gate.
@@ -374,9 +409,14 @@ impl Host {
                 self.front_cry(n, side, FrontNews::Rallied);
             }
             for (who, side) in parted {
+                let counted = self.front_takes(n, side, who);
                 self.front_states[n].sworn.remove(&who);
                 self.front_truce(n, who, None);
-                self.front_news(n, side, who, FrontNews::Parted);
+                if counted {
+                    self.front_news(n, side, who, FrontNews::Parted);
+                } else {
+                    self.front_news(n, 1 - side, who, FrontNews::Forgotten);
+                }
             }
             for side in [0, 1] {
                 if let Some(&c) = self.camp_ids.get(&format!("front_{}_{side}", f.id)) {
@@ -459,9 +499,14 @@ mod tests {
         }
     }
 
+    /// A drakeborn has no quarrel with either side: both would take one.
     fn at_war() -> (Host, PlayerId) {
+        at_war_as("warrior", "drakeborn")
+    }
+
+    fn at_war_as(class: &str, people: &str) -> (Host, PlayerId) {
         let mut h = Host::new(rules(), OpenGround, "Steppe", vec![]);
-        let me = h.join_as("Ava", Kit::new("paladin", "human", 18), [102.0, 0.0, 60.0], 0.0).unwrap();
+        let me = h.join_as("Ava", Kit::new(class, people, 18), [102.0, 0.0, 60.0], 0.0).unwrap();
         let f = front();
         for mut camp in camps(0, &f) {
             camp.sleeps = true;
@@ -518,6 +563,45 @@ mod tests {
         assert_eq!(guards(&h, 1), Guards::Watch);
     }
 
+    /// The Iron Tusk take nobody they despise, the exiles no friend of the
+    /// Iron Tusk.
+    #[test]
+    fn each_people_can_only_stand_with_a_side_that_takes_it() {
+        let (fang, tusk) = ([true, false], [false, true]);
+        let expected = [
+            ("human", fang), ("elf", fang), ("dwarf", fang), ("halfling", fang), ("sylvan", fang),
+            ("orc", tusk), ("goblin", tusk),
+            ("drakeborn", [true; 2]), ("giantkin", [true; 2]), ("umbral", [true; 2]),
+        ];
+        assert_eq!(expected.len(), rules().races.len());
+        for (people, takes) in expected {
+            let class = rules().classes_of(people).unwrap().iter().find(|c| *c != "paladin").unwrap();
+            let (h, me) = at_war_as(class, people);
+            assert_eq!([0, 1].map(|side| h.front_takes(0, side, me)), takes, "{people} {class}");
+        }
+    }
+
+    #[test]
+    fn a_side_that_does_not_take_someone_neither_helps_nor_gains_by_them() {
+        let (mut h, me) = at_war_as("warrior", "orc");
+        step(&mut h, me, [102.0, 0.0, 60.0]);
+        let guards = |h: &Host, side: usize| h.guards_toward(of_side(h, side)[0], me);
+        // An orc of the clans walks through one camp and not the other.
+        assert_eq!((guards(&h, 0), guards(&h, 1)), (Guards::Attack, Guards::Watch));
+        // Striking the clans makes no friends among the exiles.
+        blow(&mut h, me, 1);
+        assert_eq!((h.sworn_to(0, me), h.hunted_by(0, me)), (None, Some(1)));
+        assert_eq!((guards(&h, 0), guards(&h, 1)), (Guards::Attack, Guards::Attack));
+        Arc::make_mut(&mut h.fronts)[0].least_share = 0.1;
+        let soldier = of_side(&h, 1)[0].unit;
+        h.fight.aggro(soldier, h.players[&me].unit);
+        assert_eq!(h.front_fall(soldier), h.fronts[0].pay);
+        assert_eq!(h.front_states[0].push, 0.0, "the exiles gain no ground by it");
+        // A blow at the exiles sets it right.
+        blow(&mut h, me, 0);
+        assert_eq!((h.sworn_to(0, me), guards(&h, 1)), (Some(1), Guards::Aid));
+    }
+
     #[test]
     fn helping_a_side_pushes_the_line_and_a_fallen_champion_breaks_it() {
         let (mut h, me) = at_war();
@@ -565,7 +649,7 @@ mod tests {
         copy.sync_fronts(&net);
         copy.set_fronts(h.fronts.clone());
         assert_eq!(copy.fronts_net(), net);
-        assert_eq!(copy.sworn_to(0, me), Some(1));
+        assert_eq!(copy.hunted_by(0, me), Some(0));
     }
 
     /// Ten minutes of war with nobody helping: they fight, fall, come back

@@ -73,8 +73,16 @@ fn every_job_has_a_direct_preview_without_accepting() {
                 .unwrap();
             log.done.insert(prior.id.clone());
         }
+        // Somebody the giver would have.
+        let stands = q.requires.standing.iter().map(|gate| {
+            let min = |tier: &String| test_rules().tier_min(tier);
+            let score = gate.tier.as_ref().map(min).or(gate.under.as_ref().map(|t| min(t) - 1.0));
+            (gate.faction.clone(), score.unwrap_or(0.0))
+        });
+        let standing = stands.collect();
+        let access = Access { standing: Some(&standing), ..who.level.into() };
         let p = b.person(&q.giver).unwrap();
-        let list = rows(&b, &log, who.level.into(), p);
+        let list = rows(&b, &log, access, p);
         let row = list.iter().find(|r| r.quest.id == q.id).unwrap();
         let Some(Intent::Converse {
             keyword: Some(key), ..
@@ -82,7 +90,7 @@ fn every_job_has_a_direct_preview_without_accepting() {
         else {
             panic!("{}", q.id)
         };
-        let reply = b.say(test_rules(), &mut log, &p.id, &key, &who).unwrap();
+        let reply = b.say_for(test_rules(), &mut log, &p.id, &key, &who, access).unwrap();
         assert_eq!(reply.offer.as_ref(), Some(&q.id));
         assert!(log.active.is_empty());
     }

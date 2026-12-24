@@ -28,6 +28,9 @@ pub struct FrontMark<'a> {
     pub sides: [&'a str; 2],
     /// The side the player fights for.
     pub sworn: Option<usize>,
+    /// The side that hunts the player, and the sides that would take them.
+    pub hunted: Option<usize>,
+    pub takes: [bool; 2],
     /// The side whose champion lies slain.
     pub broken: Option<usize>,
 }
@@ -44,6 +47,8 @@ pub fn marks<'a>(host: &'a Host, who: PlayerId) -> Vec<FrontMark<'a>> {
             middle: v.front.centre(),
             sides: [0, 1].map(|s| name(&v.front.sides[s].faction)),
             sworn: host.sworn_to(n, who),
+            hunted: host.hunted_by(n, who),
+            takes: [0, 1].map(|side| host.front_takes(n, side, who)),
             broken: v.broken,
         })
         .collect()
@@ -59,6 +64,21 @@ impl FrontMark<'_> {
             l if l < 0.4 => format!("The {} are winning ground", self.sides[1]),
             l if l > 0.6 => format!("The {} are winning ground", self.sides[0]),
             _ => "Neither side gives way".to_string(),
+        }
+    }
+
+    /// Whom the player fights for, or could.
+    fn allegiance(&self) -> String {
+        if let Some(s) = self.sworn {
+            return format!("You fight for the {}.", self.sides[s]);
+        }
+        match self.takes {
+            [true, true] => "Either side would have you. Strike one and you fight for the other.".to_string(),
+            [false, false] => "Neither side would have you.".to_string(),
+            [first, _] => {
+                let (with, against) = if first { (0, 1) } else { (1, 0) };
+                format!("Only the {} would have you. Strike the {} to join them.", self.sides[with], self.sides[against])
+            }
         }
     }
 
@@ -84,19 +104,17 @@ impl FrontMark<'_> {
             ui.picture(ground, CLOTH[side], faded);
         }
         ui.picture(Rect::from_center_size(pos2(split, bar.center().y), vec2(21.0, 21.0)), SWORDS, 1.0);
-        let title = match self.sworn {
-            Some(s) => format!("You fight for the {}", self.sides[s]),
-            None => self.name.to_string(),
+        let title = match (self.sworn, self.hunted) {
+            (Some(s), _) => format!("You fight for the {}", self.sides[s]),
+            (None, Some(s)) => format!("The {} hunt you", self.sides[s]),
+            (None, None) => self.name.to_string(),
         };
         ui.label(plate.center_top() + vec2(0.0, 13.0), Align2::CENTER_CENTER, &title, "small");
         if ui.pointer().is_some_and(|p| plate.contains(p)) {
             let news = self.news();
             let west = format!("Left: {}", self.sides[0]);
             let east = format!("Right: {}", self.sides[1]);
-            let sworn = match self.sworn {
-                Some(s) => format!("You fight for the {}.", self.sides[s]),
-                None => "They let you be until you strike one of them. That takes a side.".to_string(),
-            };
+            let sworn = self.allegiance();
             let lines = [(news.as_str(), "tip"), (&west, "quiet"), (&east, "quiet"), (&sworn, "quiet")];
             let tip = Tooltip { title: self.name, title_color: None, lines: &lines, width: 230.0 };
             ui.tooltip(("front-tip", self.name), plate.left_top() + vec2(-244.0, 0.0), &tip);

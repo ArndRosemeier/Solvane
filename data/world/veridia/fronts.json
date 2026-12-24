@@ -1,5 +1,5 @@
 {
- "note": "War fronts: two camps that fight over the ground between them without end (areas/src/fronts.rs, game/src/host_front.rs). The line sways by itself; a player who fights for a side pushes it. Shares are of the way from gate to gate, times in seconds of world time.",
+ "note": "War fronts: two camps that fight over the ground between them without end (areas/src/fronts.rs, game/src/host_front.rs). The line sways by itself; a player who fights for a side pushes it. `takes` says whom a side has beside it, by their standing (`tier`: from this one up, `under`: below this one). Shares are of the way from gate to gate, times in seconds of world time.",
  "fronts": [
   {
    "id": "korrath_line",
@@ -23,6 +23,7 @@
     {
      "camp": "blood_fang_war_camp",
      "faction": "blood_fang_exiles",
+     "takes": {"faction": "iron_tusk_clans", "under": "amiably"},
      "first": [
       {"creature": "blood_fang_raider", "level": 15},
       {"creature": "blood_fang_raider", "level": 14},
@@ -42,6 +43,7 @@
     {
      "camp": "iron_tusk_war_camp",
      "faction": "iron_tusk_clans",
+     "takes": {"faction": "iron_tusk_clans", "tier": "apprehensively"},
      "first": [
       {"creature": "iron_tusk_outrider", "level": 15},
       {"creature": "iron_tusk_outrider", "level": 16},

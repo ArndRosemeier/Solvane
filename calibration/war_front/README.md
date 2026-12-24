@@ -9,7 +9,8 @@ SOLVANE_DEMO=0 SOLVANE_AT=4276,-1602,-32 python <Engine>/tools/verify.py solvane
   --manifest-path Cargo.toml --frames 1200 --shots 300,600,900
 ```
 
-A stranger is let be by both sides, so the player can stand and watch.
+A side lets be whom it would take (`takes` in `fronts.json`): both leave a drakeborn alone, while a human is hunted
+by the Iron Tusk within their sight. From 45 m one can stand and watch.
 
 ## Concept views (`concept/`, meta/muse-image-2, 2026-12-24)
 

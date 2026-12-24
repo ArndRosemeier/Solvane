@@ -1302,7 +1302,7 @@ fn every_offer_gate_applies_to_acceptance_too() {
     let req = &mut file.quests.iter_mut().find(|q| q.id == id).unwrap().requires;
     req.race = Some("orc".into());
     req.class = Some("warrior".into());
-    req.standing = Some(StandingGate { faction: "iron_tusk_clans".into(), tier: "indifferently".into() });
+    req.standing = Some(StandingGate { faction: "iron_tusk_clans".into(), tier: Some("indifferently".into()), under: None });
     let b = QuestBook::new(file, rules()).unwrap();
     let high = [("iron_tusk_clans".to_string(), 1000.)].into_iter().collect();
     let low = [("iron_tusk_clans".to_string(), -3000.)].into_iter().collect();

@@ -8,9 +8,12 @@ The first war front, and more fights on the way (#948).
 
 - **The Korrath Line:** south of the Shattered Pillar on the Eastern Bloodsteppe the Iron Tusk and the Blood-Fang fight
   day and night (level 14 to 17). Fresh soldiers march out of both camps in waves, and the line moves back and forth.
-- **You can take a side.** Both let a stranger walk through. Strike one of them and the other side fights beside you for
-  ten minutes, while the first hunts you. Every soldier you help bring down pushes the line, and once it stands at their
-  gate their champion can be reached. When he falls, his side stays in camp for a few minutes.
+- **You can take a side, if it takes you.** The Iron Tusk want nobody their clans despise, and the Blood-Fang nobody the
+  clans like. So orcs and goblins stand with the Iron Tusk, humans, elves, dwarves, halflings and sylvan with the
+  Blood-Fang, and drakeborn, giantkin and umbral can choose. Your standing decides, so it can change. A side that would
+  have you lets you walk through. Strike the other one and it fights beside you for ten minutes, while the first hunts
+  you. Every soldier you help bring down pushes the line, and once it stands at their gate their champion can be
+  reached. When he falls, his side stays in camp for a few minutes.
 - **Two camps:** the Iron Tusk behind a ring of stakes with a watchtower and a great drum, the Blood-Fang behind wrecked
   carts and thorn. Their smoke and the drums carry far. Between them lie broken carts, spears and shields.
 - **A captain in each camp** has work every day and one hunt for the enemy's champion. Tivik tells the story of the line.

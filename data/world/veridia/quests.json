@@ -2422,7 +2422,7 @@
           "history": "pillar_of_korrath"
         },
         "korrath line": {
-          "say": "Two orc camps south of the pillar, eleven winters into the same fight. They let you walk through until you hit somebody, and then you have picked a side. Go at 12 or stronger. Both captains pay. [Pillar of Korrath]",
+          "say": "Two orc camps south of the pillar, eleven winters into the same fight. The Iron Tusk take nobody their clans despise, and the exiles take nobody the clans like. Whoever would have you lets you walk through. Hit the others and you have joined. Go at 12 or stronger. Both captains pay. [Pillar of Korrath]",
           "history": "korrath_line"
         },
         "bone-cairn ridge": {
@@ -3605,6 +3605,9 @@
       "post": "camp:captain",
       "faction": "iron_tusk_clans",
       "hail": "Keep out of the lane, {name}, the next file goes out on the ninth beat. The [exiles] want this ground, and the clans have held the [line] here for eleven winters. If you mean to stand with us, there is [work].",
+      "greetings": [
+        {"standing": {"faction": "iron_tusk_clans", "under": "apprehensively"}, "alone": true, "say": "The drum has no beat for you, {name}. I wrote down every clan mother who told me why, and I ran out of page. Go and be counted somewhere else."}
+      ],
       "topics": {
         "line": {
           "say": "It walks. Some days we could spit into their fire, some days they could spit into ours. I count the steps and send the numbers to Grom-Vash. Drive them back to their own gate and they run short of fighters for a while."
@@ -3634,6 +3637,9 @@
       "post": "camp:captain",
       "faction": "blood_fang_exiles",
       "hail": "You came in by the front, {name}, and nobody bit you. Good. The [clans] threw us out to die of thirst, and here we still are, being a nuisance. Fight on this side and you eat on this side. Ask me about [work].",
+      "greetings": [
+        {"standing": {"faction": "iron_tusk_clans", "tier": "amiably"}, "alone": true, "say": "You smell of Iron Tusk bread, {name}. Nobody who sits at their fires eats at mine, and that goes for the soup as well. Turn round while I’m still being polite."}
+      ],
       "topics": {
         "clans": {
           "say": "Iron Tusk. My mother drank from the wrong well in a dry year, so her whole line was cut from the wall in Grom-Vash. Ask them how many children were on that wall. They like [counting]."
@@ -9184,7 +9190,8 @@
       "daily": true,
       "giver": "ghasha_long_count",
       "requires": {
-        "level": 12
+        "level": 12,
+        "standing": {"faction": "iron_tusk_clans", "tier": "apprehensively"}
       },
       "summary": "Daily battle. Fight beside the Iron Tusk on the Korrath Line and bring down eight Blood-Fang exiles.",
       "offer": "Eight exiles, any kind. Walk up with the file, fight inside it, and walk back when it does.",
@@ -9212,7 +9219,8 @@
       "size": "boss",
       "giver": "ghasha_long_count",
       "requires": {
-        "level": 14
+        "level": 14,
+        "standing": {"faction": "iron_tusk_clans", "tier": "apprehensively"}
       },
       "summary": "Kill the Blood-Fang warlord in his camp at the western end of the Korrath Line.",
       "offer": "Push the line to their gate, then take their warlord in front of his own drum. Bring friends, or bring a great deal of patience.",
@@ -9239,7 +9247,8 @@
       "daily": true,
       "giver": "skarn_half_oath",
       "requires": {
-        "level": 12
+        "level": 12,
+        "standing": {"faction": "iron_tusk_clans", "under": "amiably"}
       },
       "summary": "Daily battle. Fight beside the Blood-Fang on the Korrath Line and bring down eight Iron Tusk soldiers.",
       "offer": "Eight of theirs. Stay behind my raiders until you know who hits hardest, then hit that one.",
@@ -9267,7 +9276,8 @@
       "size": "boss",
       "giver": "skarn_half_oath",
       "requires": {
-        "level": 14
+        "level": 14,
+        "standing": {"faction": "iron_tusk_clans", "under": "amiably"}
       },
       "summary": "Kill the Iron Tusk warchief in his camp at the eastern end of the Korrath Line.",
       "offer": "Get us to their gate and put the warchief on his back. I want one evening without that drum.",

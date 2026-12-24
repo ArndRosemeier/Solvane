@@ -1226,6 +1226,8 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
             return Some(match news {
                 FrontNews::Joined => (format!("You fight for {name} on {}", f.name), Tone::Notice),
                 FrontNews::Parted => (format!("{name} no longer count on your blade"), Tone::Notice),
+                FrontNews::Hunted => (format!("{name} hunt you, and their enemies want no help from you"), Tone::Notice),
+                FrontNews::Forgotten => (format!("{name} have stopped looking for you"), Tone::Notice),
                 FrontNews::Broken => (format!("The champion of {name} has fallen. Their line breaks!"), Tone::Reward),
                 FrontNews::Rallied => (format!("{name} have a new champion and march again"), Tone::Notice),
             });

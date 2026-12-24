@@ -11,6 +11,7 @@ use crate::world::WorldMap;
 use crate::{bad, read, AreaError};
 use serde::Deserialize;
 use solvane_base::flat;
+use solvane_base::standing::StandingGate;
 use std::path::Path;
 
 /// `fronts.json`.
@@ -71,6 +72,9 @@ pub struct Side {
     /// Its camp: a place of the map.
     pub camp: String,
     pub faction: String,
+    /// Whom it takes to fight beside it. It lets them walk through, too; all
+    /// others it meets as its faction does anywhere.
+    pub takes: StandingGate,
     /// Those who hold the line; the first rank and the second.
     pub first: Vec<Soldier>,
     pub second: Vec<Soldier>,
@@ -246,6 +250,7 @@ mod tests {
         let side = |f: &str| Side {
             camp: f.into(),
             faction: f.into(),
+            takes: StandingGate { faction: f.into(), tier: None, under: None },
             first: soldiers(4),
             second: soldiers(2),
             guards: vec![],
