@@ -2,6 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.875 (2026-12-24)
+
+- **The Marches War** (levels 20 to 34): the Dawnwarden Inquisitors and the dead of the Ossuary Court fight over the
+  Ashen Marches, at the Linen Ponds, on the Pyre Rows and on the Tolling Field below the abbey of Saint Veyn. The
+  Inquisitors camp in white canvas round a pyre, the Court among headstones and open coffins, and its fires burn blue.
+- Six captains give work for every day, set you on the enemy's champion and send you on when you have outgrown their
+  field. The Inquisitors take whoever is not at odds with their order, the Court whoever is not their friend.
+- 36 smaller war places lie in the country round the three fields, and more than before in the Red Crags.
+- **Off the doorstep:** the Long Grave and the Cracked Wells moved to clear ground. The mouth of the Shattered Sump of
+  Korrath had opened inside the Blood-Fang Grave Camp. A test now keeps every battlefield away from dungeon doors.
+- The smoke of a big fire starts at the fire, not a man's height above it.
+
 ## 0.874 (2026-12-24)
 
 - **Your character stays in sight under trees:** leaves that hang between the camera and the character dissolve and come

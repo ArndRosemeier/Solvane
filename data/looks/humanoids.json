@@ -390,6 +390,12 @@
         ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"]
       ]
     },
+    "dawnwarden_captain": {
+      "style": "two_hand",
+      "main": "greatsword",
+      "variants": 1,
+      "wear": [["briefs", "tailored/gambeson", "tailored/hauberk", "tailored/cuirass", "tailored/sleeves", "tailored/hose", "tailored/belt_plate", "tailored/boots", "tailored/mantle", "tailored/helm", "tailored/gl_plate"]]
+    },
     "yeomanry_serjeant": {
       "style": "one_hand_shield",
       "main": "longsword_1h",

@@ -7,10 +7,8 @@
 //! It prints the list of each stretch to paste into the file. Run it again
 //! when a stretch, a road or a place near it moves.
 
-use solvane_areas::dungeon::Warren;
 use solvane_areas::fronts::Front;
 use solvane_areas::world::polyline_distance;
-use solvane_areas::Area;
 use solvane_base::flat;
 use solvane_game::ambient::CritterLand;
 use solvane_game::encounters::CreatureLooks;
@@ -24,6 +22,8 @@ const APART_M: f32 = 120.0;
 const NEAR_M: f32 = 185.0;
 const ROUND_M: f32 = 430.0;
 const WAY_M: f32 = 150.0;
+/// In broken country, where the near ground holds too few, up to here.
+const FAR_M: f32 = 620.0;
 /// The most works of one stretch.
 const MOST: usize = 14;
 
@@ -33,13 +33,11 @@ fn main() -> Result<(), String> {
     let rules = Rules::load(&data).map_err(|e| text(&e))?;
     let mut looks = CreatureLooks::load(&data.join("looks/creatures.json")).map_err(|e| text(&e))?;
     solvane_game::humanoids::HumanoidSpec::load(&data)?.register(&mut looks);
-    let area = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").map_err(|e| text(&e))?);
-    let dungeons = Warren::load_all(&data.join("dungeons")).map_err(|e| text(&e))?;
-    let base = solvane_game::land::continent(&data, "veridia", Some(area.clone()), 8.0)
-        .map_err(|e| text(&e))?
-        .with_dungeons(dungeons.into_iter().map(Arc::new).collect());
-    let pockets = solvane_areas::pockets::PocketPlan::load(&data, "veridia", &base).map_err(|e| text(&e))?;
-    let continent = Arc::new(base.with_pockets(Arc::new(pockets)));
+    // The game's own land: every hollow and delve has its mouth on it.
+    let area = solvane_game::land::game_area().map_err(|e| text(&e))?;
+    let continent = solvane_game::land::game_continent(&data, area.clone(), 8.0).map_err(|e| text(&e))?;
+    let pockets = solvane_areas::pockets::PocketPlan::load(&data, "veridia", &continent).map_err(|e| text(&e))?;
+    let continent = Arc::new(continent.with_pockets(Arc::new(pockets)));
     let land = CritterLand { area, continent: continent.clone() };
     let life = solvane_game::life_camps::camps(&data, &land, &rules, &looks)?;
     let c = &*continent;
@@ -69,7 +67,7 @@ fn main() -> Result<(), String> {
     for (n, f) in fronts.iter().enumerate() {
         let mid = f.centre();
         let mut open: Vec<(f32, [f32; 2])> = vec![];
-        let reach = f.beside.iter().map(|&b| flat::dist(fronts[b].centre(), mid) * 0.5).fold(ROUND_M, f32::max);
+        let reach = f.beside.iter().map(|&b| flat::dist(fronts[b].centre(), mid) * 0.5).fold(FAR_M, f32::max);
         let k = (reach / 15.0) as i32;
         for (ix, iz) in (-k..=k).flat_map(|x| (-k..=k).map(move |z| (x, z))) {
             let p = [mid[0] + ix as f32 * 15.0, mid[1] + iz as f32 * 15.0];
@@ -79,11 +77,12 @@ fn main() -> Result<(), String> {
                 d < flat::dist(p, to) && polyline_distance(&[mid, to], p, false) < WAY_M
             });
             let near_a_front = fronts.iter().any(|g| flat::dist(p, g.centre()) < NEAR_M);
-            if near_a_front || !(d < ROUND_M || on_the_way) || !fits(p) {
+            if near_a_front || !(d < FAR_M || on_the_way) || !fits(p) {
                 continue;
             }
             // The way to the next stretch first, then what is near.
-            open.push((if on_the_way { d * 0.45 } else { d }, p));
+            let far = if d < ROUND_M { 0.0 } else { FAR_M };
+            open.push((if on_the_way { d * 0.45 } else { d + far }, p));
         }
         open.sort_by(|a, b| a.0.total_cmp(&b.0));
         let mut works = vec![];

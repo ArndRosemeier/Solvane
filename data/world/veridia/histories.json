@@ -816,6 +816,27 @@
    "note": "Ashbury blue is still made, in one vat, by one family, for one buyer: the Wardens, who wear it on their cuffs. It costs a week's wages for a skein. They say it is worth it to be seen. I think they mean to be seen by the dead."
   },
   {
+   "id": "marches_war",
+   "title": "The Marches War",
+   "group": "Veridia: Duskhollow Fen and the Ashen Marches",
+   "places": [
+    "dawn_pond_camp",
+    "court_of_linen",
+    "dawn_pyre_camp",
+    "court_of_jars",
+    "dawn_bell_camp",
+    "court_of_bells"
+   ],
+   "era": "The Dawnwarden Inquisitors against the Ossuary Court · the Ashen Marches · since the winter of 621 AS",
+   "paragraphs": [
+    "The quarrel is about who may lie down. The Marches have buried more people since 568 AS than in the four hundred years before it, most of them in a hurry, and the Ossuary Court keeps a book with every one of their names in it. In the winter of 621 the Court began to read the book aloud. The dead of the linen villages got up out of the ponds, quite orderly, in the sheets they had been laid out in. The Dawnwarden Inquisitors, who had come to the Marches to look for witches, found that they had other work.",
+    "They have fought over three fields since. The Linen Ponds were the bleaching-greens of a village whose name only the Court still knows; the racks are standing and nobody has dared to take the linen in. At the Pyre Rows the Inquisitors burn whatever they can carry off, so that it cannot be called a second time, and the Court comes at night for the ashes. The last field lies below the abbey of Saint Veyn. Both sides call it the Tolling Field, because the abbey's bells ring there without a ringer, and each time they do, somebody gets up.",
+    "The Inquisitors take help from anyone who is not at odds with their order, which leaves out the drakeborn, the orcs and above all the umbral. The Court takes anyone the Inquisitors do not count as a friend. It pays on time, in old coin, and asks for nothing except the correct spelling of your name.",
+    "Neither side can win it. The Court cannot run out of soldiers while the Marches have graveyards, and the Inquisitors cannot leave while the Court has soldiers. The oldest dyers in Ashbury say that the dead do not look unhappy about it. They look like people who have been woken too early."
+   ],
+   "note": "I wrote to the Court to ask whether I was in the book. A clerk answered by return of post, in a beautiful hand, that my page was reserved. I have not slept well since, but I do admire the filing."
+  },
+  {
    "id": "iron_quarantine_wall",
    "title": "The Iron Quarantine Wall",
    "group": "Veridia: Duskhollow Fen and the Ashen Marches",

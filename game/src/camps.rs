@@ -57,6 +57,28 @@ pub struct CampFire {
     pub smoke_scale: f32,
     pub intensity: f32,
     pub range: f32,
+    /// The pale blue fire of the dead, not a warm one.
+    pub cold: bool,
+}
+
+impl CampFire {
+    fn flames(&self) -> ParticleEmitter {
+        let fire = ParticleEmitter::flames(self.pos, self.flame_scale);
+        if !self.cold {
+            return fire;
+        }
+        fire.with_color(rgba(120, 205, 255, 165)).with_secondary_color(rgba(26, 70, 190, 90))
+    }
+
+    fn lamp(&self) -> Lamp {
+        let at = self.pos + Vec3::Y * if self.flames { 0.75 } else { 0.0 };
+        let lamp = if self.cold {
+            Lamp::point(at, rgb(112, 190, 255), self.intensity, self.range).flicker(0.12)
+        } else {
+            Lamp::fire(at)
+        };
+        lamp.intensity(self.intensity).range(self.range)
+    }
 }
 
 /// One placed `.glb` or Engine-model prop in a non-bivouac camp stage.
@@ -163,6 +185,7 @@ pub fn plan(camp: &Camp, height: &(dyn Fn(f64, f64) -> f64 + Sync)) -> Option<Ca
                     smoke_scale: 0.5,
                     intensity: 7.0,
                     range: 11.0,
+                    cold: false,
                 })
                 .collect();
             let solids = bp.solids();
@@ -793,7 +816,10 @@ const PILLAR_SMOKE: f32 = 2.0;
 
 /// The smoke of a camp's fire.
 fn smoke_over(f: &CampFire) -> ParticleEmitter {
-    let at = f.pos + Vec3::Y * 0.65;
+    // Big smoke begins a hand over its fire like small smoke does, not a
+    // man's height up in the air.
+    let lift = 0.65 - 0.6 * (f.smoke_scale - 0.5).max(0.0);
+    let at = f.pos + Vec3::Y * lift;
     let smoke = ParticleEmitter::smoke(at, f.smoke_scale);
     if f.smoke_scale < PILLAR_SMOKE {
         return smoke;
@@ -1006,17 +1032,13 @@ impl PreparedCamps {
             if f.flames {
                 world
                     .particles_mut()
-                    .start(ParticleEmitter::flames(f.pos, f.flame_scale))?;
+                    .start(f.flames())?;
                 if f.smoke_scale > 0.01 {
                     world.particles_mut().start(smoke_over(&f))?;
                 }
                 out.fires.push(f.pos);
             }
-            world.add_lamp(
-                Lamp::fire(f.pos + Vec3::Y * if f.flames { 0.75 } else { 0.0 })
-                    .intensity(f.intensity)
-                    .range(f.range),
-            )?;
+            world.add_lamp(f.lamp())?;
         }
         for (sign, foot) in &self.signs {
             crate::signs::spawn_at(world, sign, foot.x, foot.y, foot.z)?;

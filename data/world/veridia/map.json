@@ -2097,6 +2097,118 @@
    "level_m": 172.2,
    "depth_m": 3,
    "area_ha": 1.7
+  },
+  {
+   "id": "linen_pond_a",
+   "name": "Linen Ponds",
+   "kind": "pond",
+   "outline": [
+    [3770, 1408],
+    [3777, 1406],
+    [3785, 1409],
+    [3788, 1413],
+    [3788, 1418],
+    [3787, 1422],
+    [3785, 1426],
+    [3781, 1429],
+    [3776, 1432],
+    [3770, 1432],
+    [3763, 1432],
+    [3757, 1430],
+    [3752, 1427],
+    [3749, 1422],
+    [3751, 1418],
+    [3755, 1414],
+    [3760, 1412],
+    [3764, 1410]
+   ],
+   "level_m": 53.6,
+   "depth_m": 2,
+   "area_ha": 0.07
+  },
+  {
+   "id": "linen_pond_b",
+   "name": null,
+   "kind": "pond",
+   "outline": [
+    [3832, 1405],
+    [3840, 1406],
+    [3845, 1410],
+    [3847, 1414],
+    [3849, 1418],
+    [3849, 1422],
+    [3848, 1426],
+    [3844, 1429],
+    [3838, 1432],
+    [3832, 1433],
+    [3825, 1433],
+    [3818, 1431],
+    [3814, 1427],
+    [3814, 1422],
+    [3817, 1418],
+    [3819, 1415],
+    [3821, 1411],
+    [3825, 1407]
+   ],
+   "level_m": 53.3,
+   "depth_m": 2,
+   "area_ha": 0.07
+  },
+  {
+   "id": "linen_pond_c",
+   "name": null,
+   "kind": "pond",
+   "outline": [
+    [3768, 1314],
+    [3774, 1317],
+    [3779, 1319],
+    [3783, 1322],
+    [3786, 1326],
+    [3786, 1330],
+    [3784, 1334],
+    [3780, 1338],
+    [3775, 1341],
+    [3768, 1342],
+    [3761, 1341],
+    [3755, 1338],
+    [3754, 1333],
+    [3753, 1330],
+    [3752, 1326],
+    [3751, 1322],
+    [3754, 1317],
+    [3760, 1314]
+   ],
+   "level_m": 54.4,
+   "depth_m": 2,
+   "area_ha": 0.07
+  },
+  {
+   "id": "linen_pond_d",
+   "name": null,
+   "kind": "pond",
+   "outline": [
+    [3830, 1316],
+    [3836, 1317],
+    [3841, 1319],
+    [3846, 1322],
+    [3848, 1326],
+    [3848, 1330],
+    [3847, 1334],
+    [3844, 1339],
+    [3838, 1342],
+    [3830, 1342],
+    [3824, 1339],
+    [3820, 1336],
+    [3817, 1333],
+    [3813, 1330],
+    [3810, 1326],
+    [3811, 1321],
+    [3816, 1317],
+    [3823, 1316]
+   ],
+   "level_m": 54.2,
+   "depth_m": 2,
+   "area_ha": 0.07
   }
  ],
  "roads": [
@@ -2953,8 +3065,8 @@
    "people": "orc",
    "region": "grom_vash_the_red_crags",
    "at": [
-    3433,
-    -2351
+    3500,
+    -2647
    ],
    "footprint_m": 26,
    "ground": "pad",
@@ -2968,8 +3080,8 @@
    "people": "orc",
    "region": "grom_vash_the_red_crags",
    "at": [
-    3487,
-    -2549
+    3500,
+    -2853
    ],
    "footprint_m": 26,
    "ground": "pad",
@@ -3043,8 +3155,8 @@
    "people": "orc",
    "region": "the_eastern_bloodsteppe",
    "at": [
-    3575,
-    29
+    3621,
+    -302
    ],
    "footprint_m": 26,
    "ground": "pad",
@@ -3058,12 +3170,102 @@
    "people": "orc",
    "region": "the_eastern_bloodsteppe",
    "at": [
-    3765,
-    -49
+    3799,
+    -198
    ],
    "footprint_m": 26,
    "ground": "pad",
    "note": "A camp of The Long Grave, level 18 to 20 (fronts.json)."
+  },
+  {
+   "id": "dawn_pond_camp",
+   "outpost": "dawnwarden_war_camp",
+   "name": "Dawnwarden Pond Camp",
+   "kind": "landmark",
+   "people": "human",
+   "region": "the_ashen_marches",
+   "at": [
+    3697,
+    1374
+   ],
+   "footprint_m": 26,
+   "ground": "pad",
+   "note": "A camp of The Linen Ponds, level 20 to 24 (fronts.json)."
+  },
+  {
+   "id": "court_of_linen",
+   "outpost": "ossuary_war_camp",
+   "name": "Court of Linen",
+   "kind": "landmark",
+   "people": "human",
+   "region": "the_ashen_marches",
+   "at": [
+    3903,
+    1374
+   ],
+   "footprint_m": 26,
+   "ground": "pad",
+   "note": "A camp of The Linen Ponds, level 20 to 24 (fronts.json)."
+  },
+  {
+   "id": "dawn_pyre_camp",
+   "outpost": "dawnwarden_war_camp",
+   "name": "Dawnwarden Pyre Camp",
+   "kind": "landmark",
+   "people": "human",
+   "region": "the_ashen_marches",
+   "at": [
+    3268,
+    1631
+   ],
+   "footprint_m": 26,
+   "ground": "pad",
+   "note": "A camp of The Pyre Rows, level 25 to 29 (fronts.json)."
+  },
+  {
+   "id": "court_of_jars",
+   "outpost": "ossuary_war_camp",
+   "name": "Court of Jars",
+   "kind": "landmark",
+   "people": "human",
+   "region": "the_ashen_marches",
+   "at": [
+    3372,
+    1809
+   ],
+   "footprint_m": 26,
+   "ground": "pad",
+   "note": "A camp of The Pyre Rows, level 25 to 29 (fronts.json)."
+  },
+  {
+   "id": "dawn_bell_camp",
+   "outpost": "dawnwarden_war_camp",
+   "name": "Dawnwarden Bell Camp",
+   "kind": "landmark",
+   "people": "human",
+   "region": "the_ashen_marches",
+   "at": [
+    3445,
+    2209
+   ],
+   "footprint_m": 26,
+   "ground": "pad",
+   "note": "A camp of The Tolling Field, level 30 to 34 (fronts.json)."
+  },
+  {
+   "id": "court_of_bells",
+   "outpost": "ossuary_war_camp",
+   "name": "Court of Bells",
+   "kind": "landmark",
+   "people": "human",
+   "region": "the_ashen_marches",
+   "at": [
+    3635,
+    2131
+   ],
+   "footprint_m": 26,
+   "ground": "pad",
+   "note": "A camp of The Tolling Field, level 30 to 34 (fronts.json)."
   },
   {
    "id": "bone_cairn_ridge",
