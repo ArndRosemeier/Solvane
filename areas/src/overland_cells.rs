@@ -194,6 +194,14 @@ pub enum Population {
 impl Population {
     pub const ALL: [Self; 3] = [Self::Low, Self::Normal, Self::High];
 
+    pub fn key(self) -> &'static str {
+        ["low", "normal", "high"][self as usize]
+    }
+
+    pub fn named(key: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|p| p.key() == key)
+    }
+
     pub fn keeps_normal_home(self, seed: u32) -> bool {
         self != Self::Low || hash3(0x5167, seed as i64, 0) % 3 == 0
     }
