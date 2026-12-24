@@ -17,6 +17,7 @@ use engine::prelude::*;
 use solvane_base::flat;
 use std::path::Path;
 mod population;
+mod xp_drum;
 
 #[path = "title_passage.rs"]
 mod passage;
@@ -559,6 +560,8 @@ struct Pictures {
     /// The menu plates' masks, by item (tools/title/plates.py).
     plates: Vec<(Item, Picture)>,
     density: [Picture; 4],
+    /// The XP drum: its name plate, then the rates, slowest first.
+    xp: [Picture; 6],
     globe: engine::parallel::Job<EngineResult<PreparedMesh>>,
     chart: Picture,
     floor: Picture,
@@ -677,6 +680,9 @@ pub struct Title {
     slide: population::Slide,
     /// The soft clunk of the density lever dropping into a notch (`ui.lever`).
     clunk: crate::sounds::UiSound,
+    drum: xp_drum::Drum,
+    /// The small click of the XP drum in its detent (`ui.ratchet`).
+    tick: crate::sounds::UiSound,
     band_yaw: f32,
     band_vel: f32,
     plates: Vec<Plate>,
@@ -948,6 +954,14 @@ impl Title {
                 pic("plate_normal.png")?,
                 pic("plate_high.png")?,
             ],
+            xp: [
+                pic("plate_xp.png")?,
+                pic("plate_xp_0.png")?,
+                pic("plate_xp_1.png")?,
+                pic("plate_xp_2.png")?,
+                pic("plate_xp_3.png")?,
+                pic("plate_xp_4.png")?,
+            ],
             plates: items
                 .iter()
                 .map(|&i| plate_pic(i))
@@ -984,6 +998,8 @@ impl Title {
             band: None,
             slide: population::Slide::default(),
             clunk: crate::sounds::UiSound::start(root, "lever")?,
+            drum: xp_drum::Drum::default(),
+            tick: crate::sounds::UiSound::start(root, "ratchet")?,
             band_yaw: 0.0,
             band_vel: 0.0,
             plates: vec![],
@@ -1056,6 +1072,7 @@ impl Title {
         self.build_orrery(world, brass, brass_plain)?;
         let band_id = self.build_band(world, brass, brass_plain)?;
         self.build_slide(world, brass_plain)?;
+        self.build_drum(world)?;
 
         let (table_at, wood) = self.build_table(world)?;
         self.build_atlas(world, table_at)?;
@@ -2290,6 +2307,7 @@ impl Title {
         self.griffin = None;
         self.plates.clear();
         self.slide = population::Slide::default();
+        self.drum = xp_drum::Drum::default();
         self.shutters.clear();
         let _ = world.set_moons(vec![]);
         let _ = world.set_light_shafts(0.0);
@@ -2688,7 +2706,7 @@ impl Title {
             .as_ref()
             .map_or(0.0, |l| ease((now - l.since) / 0.5));
         let words = ease((age - 3.6) / 1.4) * (1.0 - gone);
-        let on_slide = self.slide_input(world, frame, age)?;
+        let on_slide = self.slide_input(world, frame, age)? | self.drum_input(world, frame, age)?;
         self.wordmark(frame, now, age, gone);
         let ui = frame.ui.skin(&self.skin, now).design_height(900.0);
         let size = ui.size();
@@ -2754,7 +2772,7 @@ impl Title {
         let mut chosen = None;
         let input = &frame.input;
         let n = self.plates.len();
-        if self.leaving.is_none() && self.listening && age >= INTRO_S && n > 0 && !self.slide.dragging {
+        if self.leaving.is_none() && self.listening && age >= INTRO_S && n > 0 && !self.slide.dragging && !self.drum.dragging() {
             if input.pressed(Key::Right) || input.pressed(Key::Down) {
                 self.selected = (self.selected + 1) % n;
                 self.hovered = None;

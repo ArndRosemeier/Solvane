@@ -139,6 +139,26 @@ def density_plates():
         write_plate(key, m, border().resize(m.size, Image.LANCZOS), (512, 256))
 
 
+# The XP drum's faces: `XpRate::times` in rules/src/progress.rs, slowest first, and its name plate.
+# Small on screen, so big figures and no filigree.
+XP_RATES = ["0.2", "0.6", "1", "1.5", "2"]
+
+
+def xp_plates():
+    """The five faces of the XP drum and the plate under its window."""
+    def plate(key, text, size, px, stroke):
+        w, h = size
+        font = ImageFont.truetype(str(ROOT / "game/ui/fonts/Cinzel-Bold.ttf"), px)
+        m = Image.new("L", size, 0)
+        ImageDraw.Draw(m).text((w // 2, h // 2), text, font=font, anchor="mm", fill=255, stroke_width=stroke)
+        b = Image.new("L", size, 0)
+        ImageDraw.Draw(b).rounded_rectangle([12, 12, w - 13, h - 13], radius=22, outline=255, width=6)
+        write_plate(key, m, b.filter(ImageFilter.GaussianBlur(0.8)), (w // 2, h // 2))
+    for i, rate in enumerate(XP_RATES):
+        plate(f"xp_{i}", f"\u00d7{rate}", (768, 256), 205, 5)
+    plate("xp", "XP", (512, 192), 132, 4)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     b = border()
@@ -146,6 +166,7 @@ def main():
     for key, crop in crops:
         write_plate(key, letters(crop), b)
     density_plates()
+    xp_plates()
 
 
 if __name__ == "__main__":

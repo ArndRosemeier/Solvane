@@ -35,6 +35,32 @@ impl Progress {
     }
 }
 
+/// How fast characters level, as the host chooses on the title screen's drum:
+/// every XP gain (kills, quests, discoveries) times [`XpRate::times`]. The
+/// curve in `progression.json` is Normal.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum XpRate {
+    Slowest,
+    Slow,
+    #[default]
+    Normal,
+    Fast,
+    Fastest,
+}
+
+impl XpRate {
+    /// Slowest first, Normal in the middle.
+    pub const ALL: [Self; 5] = [Self::Slowest, Self::Slow, Self::Normal, Self::Fast, Self::Fastest];
+
+    /// What an XP gain is multiplied by (Arnd, 2026-12-24: five steps from
+    /// 0.2 to 2 with 1 in the middle). `tools/title/plates.py` engraves the
+    /// same numbers on the drum.
+    pub fn times(self) -> f32 {
+        [0.2, 0.6, 1.0, 1.5, 2.0][self as usize]
+    }
+}
+
 /// What one gain did.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Gain {

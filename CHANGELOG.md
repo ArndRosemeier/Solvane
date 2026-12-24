@@ -21,6 +21,12 @@ The war fronts are wars now: chains of battlefields one can level along, from 2 
 - Reeds no longer grow out of the muddy ruts of towns and camps that stand far from any water.
 - A gnoll patrol in the gorge of the Gnollcrag Warrens stands on the ground again.
 
+## 0.864 (2026-12-24)
+
+- **How fast you level is yours to set**, on a little brass drum left of the monster-density lever on the title screen: ×0.2,
+  ×0.6, ×1, ×1.5 or ×2. Click the figure above or below, turn the mouse wheel over it, or drag it round. It counts for kills,
+  quests and discoveries, for everyone in the worlds you host, and quests promise what they will really pay.
+
 ## 0.863 (2026-12-24)
 
 You can see what a mob is armed with, and that weapon is in its loot.

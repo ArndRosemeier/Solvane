@@ -65,16 +65,16 @@ pub(super) struct Slide {
 
 /// The lever's lean (degrees, + to the right, towards High) and its speed.
 #[derive(Clone, Copy, Default, PartialEq, Debug)]
-struct Swing {
-    deg: f32,
-    speed: f32,
+pub(super) struct Swing {
+    pub(super) deg: f32,
+    pub(super) speed: f32,
 }
 
 impl Swing {
     /// A free lever falls into the notch at `target`: it gathers speed, hits
     /// the stop hard, bounces back a little and falls in again. Returns the
     /// speed of a knock this step (0 without one).
-    fn fall(&mut self, target: f32, dt: f32) -> f32 {
+    pub(super) fn fall(&mut self, target: f32, dt: f32) -> f32 {
         let off = target - self.deg;
         if off.abs() < 0.05 && self.speed.abs() < 8.0 {
             *self = Swing { deg: target, speed: 0.0 };
@@ -105,7 +105,7 @@ impl Swing {
 /// all (Arnd: "a not so loud clunk"). The first knock of a fall always sounds,
 /// so a lever let go beside its notch still clicks in; a bounce sounds only
 /// if it is a real one, and far softer.
-fn clunk_gain(speed: f32, first: bool) -> Option<f32> {
+pub(super) fn clunk_gain(speed: f32, first: bool) -> Option<f32> {
     if speed <= 0. || (!first && speed < 30.) {
         return None;
     }
@@ -130,7 +130,7 @@ fn on_arc(deg: f32, r: f32) -> Vec2 {
     Vec2::new(a.sin() * r, HUB_Y + a.cos() * r)
 }
 
-fn cylinder(
+pub(super) fn cylinder(
     m: &mut Mesh,
     p: Vec3,
     axis: Vec3,
@@ -146,7 +146,7 @@ fn cylinder(
 
 /// A box with flat faces of its own (sharp edges), turned `roll` degrees
 /// about Z: half sizes `half`, middle `at`.
-fn block(m: &mut Mesh, at: Vec3, half: Vec3, roll: f32, color: Color) -> EngineResult<()> {
+pub(super) fn block(m: &mut Mesh, at: Vec3, half: Vec3, roll: f32, color: Color) -> EngineResult<()> {
     let q = Quat::from_rotation_z(-roll.to_radians());
     let axes = [Vec3::X, Vec3::Y, Vec3::Z];
     for (i, &n) in axes.iter().enumerate() {
@@ -175,7 +175,7 @@ fn spoke(m: &mut Mesh, deg: f32, (r0, r1): (f32, f32), w: f32, d: f32, z: f32, c
 }
 
 /// A flat face of four corners with its own normal.
-fn quad(m: &mut Mesh, pts: [Vec3; 4], normal: Vec3, color: Color) -> EngineResult<()> {
+pub(super) fn quad(m: &mut Mesh, pts: [Vec3; 4], normal: Vec3, color: Color) -> EngineResult<()> {
     let mut ids = Vec::with_capacity(4);
     for p in pts {
         let id = m.add_point(p)?;
@@ -210,7 +210,7 @@ fn arc_plate(m: &mut Mesh, r: (f32, f32), deg: (f32, f32), z: (f32, f32), color:
     Ok(())
 }
 
-fn gold() -> Color {
+pub(super) fn gold() -> Color {
     rgb(227, 174, 85)
 }
 
@@ -218,7 +218,7 @@ fn bronze() -> Color {
     rgb(126, 67, 33)
 }
 
-fn iron() -> Color {
+pub(super) fn iron() -> Color {
     rgb(29, 34, 45)
 }
 

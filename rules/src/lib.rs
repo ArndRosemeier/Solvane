@@ -43,5 +43,5 @@ pub use inventory::{Inventory, ItemOp, Loc, Refusal as ItemRefusal};
 pub use load::test_rules;
 pub use load::{LoadError, Rules};
 pub use loot::{Drop, DropContext, Item, ItemSpec, LootSource};
-pub use progress::{Gain, Progress};
+pub use progress::{Gain, Progress, XpRate};
 pub use sheet::{GearSpec, GearSum, Sheet};

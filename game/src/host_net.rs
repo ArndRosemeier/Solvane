@@ -185,6 +185,8 @@ pub struct WorldSnap {
         skip_serializing_if = "solvane_rules::data::Challenge::is_normal"
     )]
     pub difficulty: solvane_rules::data::Challenge,
+    /// The host's XP multiplier (`Host::xp_rate`), for what a guest is shown.
+    pub xp_rate: f32,
     pub tick: u64,
     pub fight_s: f32,
     pub born: Vec<Born>,
@@ -448,6 +450,7 @@ impl Publisher {
         let snap = WorldSnap {
             lane: host.hunt.lane,
             difficulty: host.fight.difficulty(),
+            xp_rate: host.xp_rate,
             tick: host.tick,
             fight_s: host.fight.time(),
             born,
@@ -856,6 +859,7 @@ impl Host {
         let mut h = Host::new(rules, space, region, sites).with_continent(continent);
         h.mirror = true;
         h.fight.set_difficulty(snap.difficulty);
+        h.xp_rate = snap.xp_rate;
         h.sync_clock(snap.tick, Some(&snap.hoist_runs));
         h.fight.set_time(snap.fight_s);
         let seen: BTreeMap<UnitId, Seen> = snap.seen.iter().copied().collect();

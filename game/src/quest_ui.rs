@@ -62,6 +62,8 @@ pub const NOTE_STEP: f32 = 34.0;
 pub struct QuestUi {
     skin: std::sync::Arc<UiSkin>,
     rules: &'static Rules,
+    /// The world's XP multiplier (`Host::xp_rate`), for the rewards shown.
+    xp_rate: f32,
     /// Map place names by id (for "asked of me by ..., <town>").
     places: std::collections::BTreeMap<String, String>,
     /// The talk page's height, from what it held last frame.
@@ -103,6 +105,7 @@ impl QuestUi {
         places: std::collections::BTreeMap<String, String>,
     ) -> EngineResult<QuestUi> {
         Ok(QuestUi {
+            xp_rate: 1.0,
             places,
             rules,
             signs: Default::default(),
@@ -291,6 +294,7 @@ impl QuestUi {
         let Some(p) = host.player(who) else {
             return vec![];
         };
+        self.xp_rate = host.xp_rate();
         let (log, access) = (&p.kit.quests, p.kit.quest_access(host.trade_day()));
         let mut out = vec![];
         let now = frame.time;
@@ -573,7 +577,7 @@ impl QuestUi {
     fn reward_text(&self, book: &QuestBook, log: &QuestLog, q: &solvane_rules::quests::QuestDef) -> String {
         match book.payout(self.rules, q, log.active.get(&q.id)) {
             Ok(r) => {
-                let mut text = format!("Reward: {:.0} XP, {}", r.xp, coin_text(r.coin));
+                let mut text = format!("Reward: {:.0} XP, {}", r.xp * self.xp_rate, coin_text(r.coin));
                 if q.daily { text.push_str(" · Daily bounty"); }
                 if q.equipment {
                     if let Some(solvane_rules::world_rules::ItemReward::Roll { choice, rarity }) =
