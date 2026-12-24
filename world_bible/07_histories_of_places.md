@@ -176,6 +176,8 @@ In the Concord the downs were crown farms, worked by tenants and crossed by thre
 
 The downs came back slowly, farm by farm, during the First Lanterns. In 380 AS the magistrates of Valenport raised the Yeomanry, freeholders who held their land in return for riding patrol, and the Yeomanry has kept the cobbles ever since. Their sergeant's tally-board at Millwright's Crossing is the nearest thing the downs have to a chronicle: every wolf, gnoll and highwayman since 380 AS has a notch on it somewhere.
 
+The White Griffin on the hill above the Causeway is younger than people like to think. The Yeomanry cut it in 412 AS, down through the turf into the chalk, a hundred and forty metres from beak to tail. The riders wanted the bandits on the coast road to know whose downs these were. Chalk goes green if it is left alone, so every seventh summer the farms send their children up with brushes and buckets to scour it, and the Yeomanry sends the cider. It has no feet. The foreman always said that they are there, and that the grass is long.
+
 Today the downs are safe enough by day and less so by night. The barrows still whisper. The harpies still scream. And the Redjaw gnolls, who once kept to the pines of the north, have started to come down to the cookfires on the downs, which the old notches on the tally-board say has happened before, and ended badly for somebody.
 
 > The Yeomanry's tally-board was replaced in 501 AS when it ran out of room. The old board is in the Crossing's inn, behind the bar, under the shelf of good cider. I have read it from the end. It is the only history I have ever had to read lying down.
@@ -257,6 +259,8 @@ Brambleford signed the Silver Concord around 2,600 BS, after four hundred years 
 In the Centuries of Ash the vale did something no other people managed. It disappeared. The druids of the Whispering Meadow drew Sylvara's mists down over the hills, the hearth-priests of Aurelia warded every door, and for two hundred years travellers on the Causeway found a fog where the vale should be and went round it. The halflings ate badly, kept warm and kept quiet. When the mists lifted in about 220 AS, Brambleford had lost fewer people than any realm in Veridia, and had invented eleven new recipes for turnip.
 
 The Great Mill on the river bend was built in 371 AS and serves as council chamber, tavern and granary at once, which tells you how halflings govern. Today the Shire-Wardens keep the bounds against gnolls and boars, and the vale welcomes almost anyone who wipes their feet. In the hills to the west the Wardens keep one more watch, over the Hollow Sun, an old clock under the ground that the vale would rather not talk about.
+
+The merry-go-round on the green is older than anyone who rides it. The carver Dilly Tumblewick made it in 402 AS for the Moot, to keep the children quiet until the vote was over. It carries a goose, a pig, a snail, a hare, a trout and one pony, because the Moot had asked for ponies and Dilly had asked who would check. By the second session the Moot was voting on it, sitting down, and the children were waiting their turn. Nobody has yet found what drives it. The miller says it is the river. The river is some way off.
 
 > I counted six homes on the hill above the mill in the painting. The miller counted eleven. We were both right: five of the doors open into the same burrow. Halflings consider this obvious.
 
@@ -399,6 +403,8 @@ The Sundering left the house standing and the road around it in ruins. For three
 
 The Rest is the Guild's house in all but name. Its innkeeper is always a Guild officer; its ledger records every caravan that passes; and its common room is where most of the deals of the Riverlands are made, over the eel pie that the kitchen still serves, out of defiance. Caravans riding the Causeway try to make the Rest by dusk. Those who cannot make cold camp half a league short, by the ring of river cobbles on the verge, and arrive at breakfast looking sorry for themselves.
 
+Since 599 AS there is a balloon at the edge of the village. Two goblin brothers, Fizzo and Brint Tatterwick, put it up over a single night, and by breakfast the Guild had forbidden it, inspected it and gone up in it, in that order. It is tied to a steam winch and goes no higher than the rope. The ride is free. The brothers sell the Guild a list of every caravan on the Causeway, a full day before it arrives, and the Guild has stopped asking when the balloon will leave.
+
 > The binding stone in the yard was a Concord milestone before it was a binding stone. The distance to Valenport is still cut into its face. It is wrong by three miles, and has been since the Causeway was re-routed in 433 AS. Nobody has ever complained.
 
 ### Three-Arches Toll Bridge {#three_arches places=three_arches_toll_bridge}
@@ -489,6 +495,8 @@ My best reckoning puts the Split Sky around 3,400 BS, which means Grom-Vash is o
 When the Sundering broke the Concord, Grom-Vash was ready. The Iron-Tusk clans spent the Centuries of Ash taking the Concord forts and mines along the steppe that nobody else could hold, and by 200 AS the citadel ruled from the Red Crags to the Valen's eastern hills. Its walls of stacked basalt and red sandstone date from that time; so do the bronze war-drums on the battlements, which can carry news across the plains faster than a rider.
 
 The arena law, which says that any dispute between orcs may be settled in the Iron-Tusk Arena and must stay settled, is the city's constitution. Those who break it are exiled. The Blood-Fang raiders of the canyons are what exile looks like after a few generations.
+
+The war gong stands beside the ring. It was cast in 212 AS from the bronze doors of a Concord toll fort, and the face on it is said to be the toll-keeper's. A fight begins when it is struck, and nobody may strike it twice while it still rings, which is the only rule in Grom-Vash that has never been broken. Visitors may pull the ram. The orcs consider it good manners, and like to see who jumps.
 
 > Listen to the drums from the east and the crags answer each strike. My first inventory of the war-drums of Grom-Vash was twice as long as it should have been.
 
@@ -849,6 +857,8 @@ In the Centuries of Ash Cinderwick did well, and I will not pretend otherwise. T
 
 The Cinderwick of today is run by the Trade Cartels, which compete with each other in everything from salvage to steam, and govern by auction. On the Outer Isle the Brass Quays were built out over the water in the 450s AS, so that a crane could swing a ship's cargo straight from the hold into a foundry. The Grand Athenaeum, where I keep my desk, stands at the Circle of Nations between the gates of the dwarves and the giantkin, which tells you exactly how Cinderwick sees itself: at the centre of things, with a good view of everyone's door.
 
+The market tells its own time since 588 AS. Before that every Cartel kept its own hour, and a shift could end three times or not at all depending on whom you asked. The steam clock on the square settled it: one boiler, one hour, four faces so that no Cartel has to look at it from behind, and whistles on the roof for those who claim they did not see. The Cartels share the coal. They have not yet agreed whose turn it is.
+
 Those doors are open now. The nine embassies on the Circle each keep a gate that takes anyone to their capital and back for nothing, which makes Cinderwick the one city in the world where a traveller can reach every other for free. The Cartels are still working out how to charge for it. Meanwhile the town goes on as it always has. The beach hands on Salvage Beach fight the Cartel over the old galley the Good Aunt, the night shift's great wheel at Last Shift Works still turns with nobody to clock it out, and under the market the city's drains go down further than anyone has measured. We call them the Underways, and they are where most young adventurers of Cinderwick learn their trade.
 
 > See that crane in the painting? My mother kept its books. One winter the same boiler went up the hook five times. Five owners, five receipts. It never left the quay.
@@ -902,6 +912,8 @@ The drakeborn are the descendants of mortal champions who swore blood-oaths with
 Solkara was one of the four realms that swore the Silver Concord in 3,200 BS, and for three thousand years it was the Concord's southern anchor, with colonies on half the islands of the Archipelago. The drakeborn built in terraces wherever they went, and they built for water: on the Ember Terraces hot springs run from pool to pool down the coils of the city, and every household draws its bath from the rock below.
 
 The Sundering hit Solkara hard. The volcanic surges of the Centuries of Ash sank its outer island colonies one by one; the Drowned Temple off the coast is all that is left of the largest. By 200 AS the drakeborn held only the city and a few ziggurat-citadels of the Archipelago, and the Scale-Kin cults of the jungle, who still worship the dragons as gods, were openly calling the Ember-Blood Houses traitors to the oath.
+
+The red fin on the Sun-Terrace is a sundial. The Houses set it up in 230 AS, after a debate that had been called for noon began at four different times. The paving was laid on nine mornings and nine afternoons: a mason stood at the tip of the shadow, somebody rang the bath bell, and a bronze mark was set down where he stood. It keeps the hours from eight to four. The drakeborn say that anything decided outside those hours was decided tired.
 
 Solkara today is proud, disciplined and divided. The Ember-Blood Houses reject the Scale-Kin and keep their oaths as a matter of honour rather than worship. But since 598 AS, when the Elder Dragons began to stir in the north, every drakeborn has felt the blood-oath burning, and the Houses argue in the Sun-Terrace about whether to answer it, negotiate it or break it. It is the oldest argument in Solkara, and for the first time in five thousand years it matters.
 
@@ -1027,6 +1039,8 @@ Since the Thaw of 598 AS the roost has been awake, and the storm-dragon Kaelithr
 
 Kraghold's alchemists need sulphur, and the Steam-Vent Valleys east of the fjord have more of it than anywhere in the north. In 522 AS a Kraghold clan built a longhouse beside the hottest springs of the basin, roofed it with whalebone, and started cutting yellow crust out of the vents. The work is miserable and pays well, which describes most of the Frozen Crown. The outpost has never grown beyond a few longhouses, a store and the springs, and it takes its water upstream of the vents, because below them it tastes of bad eggs.
 
+The largest of the vents, west of the houses, is called the Kettle. It fills, mutters and boils over every few minutes, as high as a watchtower, and the clans have never seen it miss. The first cutters built a stand with a rail to watch it from, because work stopped anyway. The stone beside the stand shows what happened to the first of them to look in. He lived. He is said to have described it as warm.
+
 The crust-cutters are free-clan giantkin, and proud of it. They came out here to work for wages instead of for a clan-hall, and the outpost has never sent a speaker to the Winter Moot, on the grounds that it would only be asked to agree with someone. In winter the hot springs keep the longhouses warm and the store full of travellers waiting out the passes, and Kraghold's alchemists, who like the sulphur and dislike the smell, pay well for loads delivered to the fjord.
 
 Since the Thaw the vents have been behaving oddly. Some have gone cold. The heat has to go somewhere, and the giantkin say a sleeping dragon is turning over under the basin. One of them came down from the hills, put his thumb against the wall of the store and said "that high", pointing above the roof. Pella Salt, who keeps the store, has asked the outpost to think about the high road.
@@ -1090,6 +1104,8 @@ The dwarves were tempered by Vaelor from living ore and hearth-fire beneath the 
 Khaz-Dûrn swore the Silver Concord in 3,200 BS, and its runemasons cut the iron of every Way-Spire. The Concord made it rich: star-metal went out of its forges to every realm, and the bronze mirrors that carry the glow of the magma flues across whole tiers of workshops were a Concord gift, ground by elven opticians. Khaz-Dûrn's hammers paid for them in a single year.
 
 When the Sundering came, Khaz-Dûrn did what dwarves do. It shut the door. The Great Bronze Gates closed in Year 0 and did not open for a hundred and twenty years. The city lived on its forges, its mushroom farms and its cisterns, and the outside world assumed it was dead. When the gates opened again in about 121 AS, the dwarves came out, looked around, and asked what they had missed. The answer took several decades to explain.
+
+The closed gates are also why there is a mine in the great hall. In the sixtieth year of the shutting the outer shafts lay beyond the doors and the forges were going hungry, so the smiths took their picks to the side wall of their own hall, behind the anvil, where the masons had always said there was only good plain rock. There was iron as thick as a man is tall, and gold beside it. They call it the Indoor Seam. The gates have been open for five hundred years, and nobody has suggested putting the wall back.
 
 Khaz-Dûrn today is the bastion of the east: staunch ally of Valenport and Sylvaris, bitter enemy of orcs, goblins and umbrals, and the uneasy partner of the Under-Roots Accord, which it signed in 489 AS with an expression the Accord's scribe described as "like a man swallowing a bolt".
 

@@ -7,6 +7,7 @@ use engine::prelude::*;
 use solvane_areas::continent::Continent;
 use std::f32::consts::TAU;
 
+pub(super) mod dial;
 mod garden;
 mod lights;
 mod relief;
@@ -47,7 +48,8 @@ pub(super) fn build(land: &Continent, art: &mut Art) -> EngineResult<()> {
     art.outpost(|art| {
         let mut s = Site::new(land, art, court);
         lights::practice(&mut s)?;
-        s.publish()
+        s.publish()?;
+        dial::build(land, art, court)
     })?;
     art.outpost(|art| {
         let mut s = Site::new(land, art, low);

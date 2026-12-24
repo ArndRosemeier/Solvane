@@ -162,12 +162,18 @@ enum Action {
         blocked: bool,
     },
     Pyre,
+    /// Rings for a while, then anyone may strike it again.
+    Gong,
     Cache {
         after_drain: bool,
         label: &'static str,
         rewards: Vec<Thing>,
     },
 }
+
+const WAR_GONG: &str = "grom_vash/war_gong";
+/// How long the gong rings before it can be struck again, seconds.
+pub(crate) const GONG_RINGS_S: f32 = 12.;
 
 /// A click on the world names a fixture this near its handle or leaf, metres.
 pub const CLICK_SLACK_M: f32 = 1.2;
@@ -415,7 +421,8 @@ impl Mechanism {
             | Action::Find { .. }
             | Action::Cache { .. }
             | Action::Sluice { .. }
-            | Action::Pyre => None,
+            | Action::Pyre
+            | Action::Gong => None,
         }
     }
 
@@ -450,7 +457,7 @@ impl Mechanism {
                     locked_hint,
                     ..
                 } => !key_source_id.trim().is_empty() && !locked_hint.trim().is_empty(),
-                Action::Cache { .. } | Action::Sluice { .. } | Action::Pyre => true,
+                Action::Cache { .. } | Action::Sluice { .. } | Action::Pyre | Action::Gong => true,
             }
     }
 
@@ -1085,6 +1092,18 @@ impl Host {
             .map_or(0.0, |&end| Pyre::remaining(end, self.tick))
     }
 
+    /// The war gong of Grom-Vash. Its deadline travels with the pyres', so a
+    /// guest hears it too.
+    pub fn install_war_gong(&mut self, at: Pos) -> Result<(), String> {
+        self.install_mechanism(Mechanism { id: WAR_GONG.into(), at, action: Action::Gong })
+    }
+
+    /// Seconds since the war gong was struck, while it rings.
+    pub fn gong_rings(&self) -> Option<f32> {
+        let left = self.pyre_remaining(WAR_GONG);
+        (left > 0.).then(|| (GONG_RINGS_S - left).max(0.))
+    }
+
     pub(super) fn pyre_deadlines(&self) -> &BTreeMap<String, u64> {
         &self.mechanisms.pyre_deadlines
     }
@@ -1678,7 +1697,7 @@ impl Host {
             Action::Hatch(_) => (feet[1] - at[1]).abs() <= 0.85
                 && self.town_entries().iter().any(|e| e.pin == m.id && e.contains(feet[0], feet[2])),
             Action::Sluice { .. } => self.sluice().can_pull(),
-            Action::Pyre => self.pyre_remaining(&m.id) == 0.0,
+            Action::Pyre | Action::Gong => self.pyre_remaining(&m.id) == 0.0,
             Action::Cache {
                 after_drain: true, ..
             } => self.sluice().revealed(),
@@ -1780,6 +1799,7 @@ impl Host {
             Action::Raise(_, hint) => *hint,
             Action::Sluice { .. } => "Release the sluice",
             Action::Pyre => "Light the pyre",
+            Action::Gong => "Strike the war gong",
             Action::Unlock(_, key) if carried_key(&self.players[&who].inventory, key).is_none() => {
                 Refused::NeedsKey.message()
             }
@@ -1895,6 +1915,12 @@ impl Host {
                 self.mechanisms
                     .pyre_deadlines
                     .insert(id.into(), self.tick.saturating_add(PYRE.ticks()));
+                return;
+            }
+            Action::Gong => {
+                self.mechanisms
+                    .pyre_deadlines
+                    .insert(id.into(), self.tick.saturating_add((GONG_RINGS_S * super::TICK_HZ) as u64));
                 return;
             }
             Action::Sluice { blocked } => {
@@ -2659,6 +2685,34 @@ mod tests {
     const PYRE_ID: &str = "abbey/pyre";
     const TAPER: Pos = [0., 0., 1.];
     const SUN: Pos = [0., 0., 12.];
+
+    #[test]
+    fn everyone_hears_the_war_gong_and_it_is_struck_again_once_it_is_still() {
+        const STAND: Pos = [3., 0., 3.];
+        let mut h = host();
+        h.install_war_gong(STAND).unwrap();
+        let ada = h.join("Ada", STAND, 0.);
+        let far = h.join("Rowan", [30., 0., 0.], 0.);
+        let strike = Intent::Interact(WAR_GONG.into());
+        h.apply_intent(far, strike.clone());
+        assert_eq!(h.gong_rings(), None, "out of reach");
+        assert_eq!(h.mechanism_hint(ada), Some("Strike the war gong"));
+        h.apply_intent(ada, strike.clone());
+        assert_eq!(h.gong_rings(), Some(0.));
+        assert!(h.opened_fixtures().is_empty(), "nothing the world keeps");
+        let snap = Publisher::new().snapshot(&h, 0.);
+        let mut guest = Host::from_snapshot(h.rules, OpenGround, "Keep", vec![], None, &snap, far).unwrap();
+        guest.install_war_gong(STAND).unwrap();
+        assert_eq!(guest.gong_rings(), h.gong_rings(), "a guest hears it");
+        let ticks = (GONG_RINGS_S * super::super::TICK_HZ) as u64;
+        h.tick += ticks / 2;
+        h.apply_intent(ada, strike.clone());
+        assert!(h.gong_rings().unwrap() > 5., "not while it rings");
+        h.tick += ticks;
+        assert_eq!(h.gong_rings(), None);
+        h.apply_intent(ada, strike);
+        assert_eq!(h.gong_rings(), Some(0.));
+    }
 
     #[test]
     fn pyre_clears_ash_for_every_seat_until_the_host_deadline() {

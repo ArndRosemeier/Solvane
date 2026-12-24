@@ -10,7 +10,7 @@ pub(super) fn bronze() -> EngineResult<Arc<TextureLayer>> {
     kept(&KEPT, "relic_bronze", 1.1)
 }
 
-pub(super) fn cloth() -> EngineResult<Arc<TextureLayer>> {
+pub(crate) fn cloth() -> EngineResult<Arc<TextureLayer>> {
     static KEPT: Kept = Kept::new();
     kept(&KEPT, "relic_cloth", 0.9)
 }

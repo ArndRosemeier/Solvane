@@ -397,6 +397,8 @@ pub struct Ambience {
     pub scenes: BTreeMap<String, String>,
     /// By kind: `forge`, `oven` (town fixtures), `campfire`.
     pub emitters: BTreeMap<String, EmitterDef>,
+    /// What a landmark does now and then (a clock's whistles): name to set.
+    pub landmarks: BTreeMap<String, String>,
 }
 
 /// World events, set by moment.
@@ -607,9 +609,11 @@ impl SoundBook {
         (1..=n).map(|k| format!("{set}_{k}.ogg")).collect()
     }
 
-    /// What is wrong with the book against the rules and the files in
-    /// `assets/sounds/`: unknown sets, missing files, creature families,
-    /// weapons, damage types or places without a sound. Empty when sound.
+    /// What landmarks do now and then, with where each is named.
+    fn landmark_sounds(&self) -> impl Iterator<Item = (String, &str)> {
+        self.ambience.landmarks.iter().map(|(k, s)| (format!("ambience.landmarks.{k}"), s.as_str()))
+    }
+
     /// The sets an ability's effects can call for, with where each is named.
     fn effect_sounds(&self) -> Vec<(String, &str)> {
         let sp = &self.spells;
@@ -623,6 +627,9 @@ impl SoundBook {
         v
     }
 
+    /// What is wrong with the book against the rules and the files in
+    /// `assets/sounds/`: unknown sets, missing files, creature families,
+    /// weapons, damage types or places without a sound. Empty when sound.
     pub fn problems(&self, rules: &Rules, sounds_dir: Option<&Path>) -> Vec<String> {
         let mut out = Vec::new();
         let want = |place: &str, set: &str, used: &mut BTreeSet<String>, out: &mut Vec<String>| {
@@ -793,7 +800,7 @@ impl SoundBook {
         for (t, s) in &sp.tags {
             w!(format!("spells.tags.{t}"), s);
         }
-        for (place, s) in self.effect_sounds() {
+        for (place, s) in self.effect_sounds().into_iter().chain(self.landmark_sounds()) {
             w!(place, s);
         }
         for k in sp.shot.impact_on.keys().filter(|k| !self.surfaces.contains_key(*k)) {
@@ -2049,6 +2056,15 @@ impl Sounds {
         Ok(())
     }
 
+    /// A landmark at `at` does what it does now and then (a clock's
+    /// whistles): a name of `ambience.landmarks`.
+    pub fn landmark(&mut self, world: &mut World, name: &str, at: Vec3) -> EngineResult<()> {
+        let set = self.book.ambience.landmarks.get(name).cloned().ok_or_else(|| {
+            EngineError::InvalidValue(format!("sounds: no landmark `{name}` (data/sounds.json)"))
+        })?;
+        self.play_on(world, &set, Some(at), 1.0, 1.0, true).map(|_| ())
+    }
+
     /// A moment of a world event, heard from the side it happens on however
     /// far away it is: the ear is at `ear`, the thing at `at`.
     pub fn event(&mut self, world: &mut World, moment: EventMoment, ear: Vec3, at: Vec3) -> EngineResult<()> {
@@ -2258,13 +2274,21 @@ impl Sounds {
     }
 
     /// Attach the cached rooms and sources, plus the fires in this build's interiors.
-    pub fn town_drawn(&mut self, planned: &crate::towns::Planned, fires: &[Vec3]) {
+    pub fn town_drawn(
+        &mut self,
+        planned: &crate::towns::Planned,
+        fires: &[Vec3],
+        voices: &[(&'static str, Vec3)],
+    ) {
         let Some(town) = &planned.sounds else { return };
         for &(kind, at) in &town.sources {
             self.attach(kind, at, Some(town.clone()));
         }
         for &at in fires {
             self.attach("hearth", at, Some(town.clone()));
+        }
+        for &(kind, at) in voices {
+            self.attach(kind, at, Some(town.clone()));
         }
         self.towns.push(town.clone());
     }
@@ -2748,7 +2772,7 @@ mod tests {
         let mut world = World::new();
         sounds.add_emitter("campfire", at);
         for _ in 0..2 {
-            sounds.town_drawn(&oak, &[at]);
+            sounds.town_drawn(&oak, &[at], &[]);
             assert_eq!(sounds.town_at(at), (true, Some(room.kind)));
             assert_eq!(sounds.emitters.len(), town.sources.len() + 2);
             let plan = towns.plan_of("oakhaven").unwrap();

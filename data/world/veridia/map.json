@@ -3152,6 +3152,7 @@
   {"id": "lost_lamp_bend", "name": "Lost Lamp Bend", "kind": "landmark", "region": "kraghold_the_south_rim_fjord", "at": [1920, -5220], "footprint_m": 20, "ground": "keep"},
   {"id": "sloughing_ground", "name": "The Sloughing Ground", "kind": "landmark", "region": "the_verdant_rim_jungles", "at": [1285, 6540], "footprint_m": 20, "ground": "keep"},
   {"id": "prism_ascent", "name": "Climb to Crown Crossing", "kind": "landmark", "region": "sylvaris_the_alabaster_spires", "at": [7002, 760], "ground": "keep"},
+  {"id": "chalk_griffin", "name": "The White Griffin", "kind": "landmark", "region": "suncoast_downs", "at": [-700, 250], "footprint_m": 90, "ground": "keep"},
   {"id": "bough_ascent", "name": "Climb to Bough Walk", "kind": "landmark", "region": "vael_root_the_golden_canopy", "at": [7662, -1240], "ground": "keep"}
  ]
 }

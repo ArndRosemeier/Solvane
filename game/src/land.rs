@@ -30,6 +30,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod chalk;
+mod hill_figure;
 mod cut;
 pub use chalk::ChalkWindow;
 #[cfg(test)]
@@ -130,6 +131,7 @@ type Kept = (
     Looks,
     Vec<BridgeParts>,
     Vec<crate::monuments::BuiltMonument>,
+    hill_figure::Sheets,
     Option<GroundLayers>,
 );
 
@@ -139,6 +141,7 @@ struct Prepared {
     models: PreparedModels,
     bridges: Vec<BridgeParts>,
     monuments: Vec<crate::monuments::BuiltMonument>,
+    figures: hill_figure::Sheets,
     ground_layers: Option<GroundLayers>,
     pocket_assets: Option<crate::pockets::PocketAssets>,
     habitat_models: Option<crate::habitat_pockets::PreparedHabitatModels>,
@@ -213,6 +216,7 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
         models: models.wait().map_err(EngineError::InvalidValue)??,
         bridges,
         monuments,
+        figures: continent.as_deref().map_or_else(|| Ok(vec![]), hill_figure::prepare)?,
         ground_layers: ground_layers.wait().map_err(EngineError::InvalidValue)??,
         pocket_assets,
         habitat_models,
@@ -440,12 +444,12 @@ impl LandLoader {
                     world, prep_hab,
                 )?);
             }
-            self.prepared = Some((p.looks, p.bridges, p.monuments, p.ground_layers));
+            self.prepared = Some((p.looks, p.bridges, p.monuments, p.figures, p.ground_layers));
             if start.elapsed() >= budget {
                 return Ok(None);
             }
         }
-        let (looks, _, _, _) = self.prepared.as_ref().expect("prepared");
+        let (looks, ..) = self.prepared.as_ref().expect("prepared");
         let models = self.models.as_ref().expect("models");
         let pieces = self.pieces.as_mut().expect("pieces");
         while !pieces.done() {
@@ -467,7 +471,7 @@ impl LandLoader {
             _ => None,
         };
         let piece_meshes = pieces.finish(world)?;
-        let (looks, bridges, monuments, ground_layers) = self.prepared.take().expect("prepared");
+        let (looks, bridges, monuments, figures, ground_layers) = self.prepared.take().expect("prepared");
         if ground_layers.is_none() {
             spawn_road(world, &self.area, &looks)?;
         }
@@ -496,6 +500,7 @@ impl LandLoader {
             models: self.models.take().expect("models"),
             bridges,
             monuments,
+            figures: hill_figure::register(world, figures)?,
             solid: self.solid,
             rock_layers: ground_layers.as_ref().map_or_else(Vec::new, |g| g.layers().to_vec()),
             wall_rock: ground_layers
@@ -1969,6 +1974,8 @@ pub struct Land {
     /// The map's built landmarks, spawned whole by the tile that holds
     /// their middle, with their solids.
     monuments: Vec<crate::monuments::BuiltMonument>,
+    /// The far sheets of the figures cut into hillsides.
+    figures: Vec<(LodId, Place)>,
     /// Scattered trees and rocks stop walkers (Engine solids on each tile).
     solid: bool,
     /// Shared references to the terrain palette, never decoded per tile.
@@ -2470,6 +2477,12 @@ impl Land {
                 }
             }
         }
+        for (model, place) in &self.figures {
+            let p = place.position;
+            if p.x >= min.x && p.x < max.x && p.z >= min.y && p.z < max.y {
+                tile.place(*model, *place);
+            }
+        }
         for m in &self.monuments {
             let [x, z] = m.middle;
             if x >= min.x && x < max.x && z >= min.y && z < max.y {
@@ -2732,6 +2745,7 @@ impl Land {
         }
         if self.in_patch(x, z)
             || quarried(c, x, z)
+            || c.figure_lawn(x, z)
             || (tunnel_floor::Lies::of(rule.salt).is_none()
                 && c.old_track(x, z).is_some_and(|(off, _)| off < 3.5))
         {

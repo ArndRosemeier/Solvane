@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.854 (2026-12-24)
+## 0.855 (2026-12-24)
 
 The first war front, and more fights on the way (#948).
 
@@ -20,6 +20,27 @@ The first war front, and more fights on the way (#948).
   Redjaws, militia and wardens against the Red-Briar, Iron Tusk and Blood-Fang, Dawnwardens and the dead of House Vane.
 - **Co-op:** a fighter coming into a guest's sight no longer makes the others on that guest's screen forget whom they
   are fighting.
+
+## 0.854 (2026-12-24)
+
+Eight things to look at in cities and on the land, two to ride on and one to strike.
+
+- **Cinderwick** has a steam clock on the market. Its four faces show the hour of the world, its works turn behind
+  glass, and on the hour its whistles blow steam.
+- **Khaz-Dûrn** has the Indoor Seam, an ore mine broken into the side of the great hall: red and gold seams, three
+  timber galleries, a winding wheel, a stamp mill and ore carts that run on their rails.
+- **Brambleford** has a merry-go-round on the green, with a goose, a pig, a snail, a hare, a trout and a pony.
+  Step on and it carries you round.
+- **Wayfarer's Rest** has a goblin balloon on a rope. Step into the basket and wait: it goes up twenty-six metres,
+  stays for a look round and comes down again.
+- **Grom-Vash** has a war gong at the edge of the fighting ring. Pull the ram and the whole party hears it. It can be
+  struck again when it is still.
+- **Solkara** has a great sundial on the sun terrace. The shadow of its fin falls on the mark of the hour.
+- **Sulfur Basin** has the Kettle, a geyser with coloured terraces. It boils over every three and a half minutes, and a
+  timber stand is there to watch from.
+- **The White Griffin**, a hundred and forty metres long, is cut into the chalk of a hill above the King's Causeway on
+  the Suncoast Downs.
+- Tivik knows all eight, and they are in the histories of their places.
 
 ## 0.853 (2026-12-24)
 

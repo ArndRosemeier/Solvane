@@ -10,6 +10,7 @@ use solvane_areas::continent::Continent;
 use solvane_base::flat;
 use std::f32::consts::TAU;
 
+pub(super) mod clock;
 pub(in crate::towns) mod galley;
 pub(in crate::towns) mod quays;
 mod roof;
@@ -408,5 +409,6 @@ pub(super) fn build(plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineR
     let winch = super::bazaar::build(plan, land, art)?;
     quays::build(plan, land, art, winch)?;
     galley::build(land, art)?;
+    clock::build(plan, land, art)?;
     trail::build(land, art)
 }
