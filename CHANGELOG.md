@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.853 (2026-12-24)
+## 0.854 (2026-12-24)
 
 The first war front, and more fights on the way (#948).
 
@@ -18,6 +18,11 @@ The first war front, and more fights on the way (#948).
 - **Skirmishes elsewhere:** in seven regions you now come across two bands already fighting, where there used to be a
   handful of planned clashes in the whole world: yeomen and Cliff-Bandits, wardens and rangers against Redjaws, militia and
   Red-Briar, Iron Tusk and Blood-Fang, Dawnwardens and the dead of House Vane.
+
+## 0.853 (2026-12-24)
+
+- The Mist Ferry Cellars: the roof of the Fare House lies a metre lower. The Valen's new bed above it had left too
+  little rock over the room.
 
 ## 0.852 (2026-12-24)
 

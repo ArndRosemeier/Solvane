@@ -29,3 +29,15 @@ red-earth steppe with yellow grass, low red sandstone mesas far off, warm late a
 What they teach: the smoke of both camps with the pillar between them is the landmark from afar. The camps
 must differ at a glance, one ordered, one scavenged. What makes the strip between them a battlefield is
 what lies on it: broken carts, stakes, shields and bones.
+
+## Paint-overs (`reference/`, meta/muse-image-2, 2026-12-24)
+
+Our own frames repainted from the same camera ("Repaint this same frame of a fantasy game, same camera,
+keep every shape and figure where it is ... rich detail at every scale: trampled brown-red earth with ruts,
+footprints, chips and litter, warm low afternoon sun, crisp contrast").
+
+- `line.webp`: the fight on the line, seen from its side.
+- `blood_fang.webp`, `iron_tusk.webp`: inside each camp, from its gate.
+
+What they ask for: the trodden ground is broken up by ruts, chips and litter instead of one flat red, and
+the smoke over a camp lets the sky through.

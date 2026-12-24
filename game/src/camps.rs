@@ -794,8 +794,8 @@ fn smoke_over(f: &CampFire) -> ParticleEmitter {
         .with_velocity_jitter(Vec3::new(0.35, 0.5, 0.35))
         .with_acceleration(Vec3::new(0.16, 0.12, 0.06))
         .with_drag(0.06)
-        .with_color(rgba(30, 27, 25, 200))
-        .with_secondary_color(rgba(78, 70, 66, 90))
+        .with_color(rgba(38, 34, 31, 130))
+        .with_secondary_color(rgba(84, 76, 71, 60))
 }
 
 /// What [`PreparedCamps::spawn`] puts into the world.
