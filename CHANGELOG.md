@@ -6,6 +6,8 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 
 - An event picked in the cheat menu takes the place of one that is under way. When no place for it lies near you, the
   menu says what it needs, and it comes once you are near such a place.
+- The great migration finds a way from about six of ten places in the herds' country, twice as many as before: it goes
+  round gullies and banks instead of giving up at them. The white stag looks for its way the same.
 
 ## 0.855 (2026-12-24)
 

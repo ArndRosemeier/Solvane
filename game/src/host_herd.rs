@@ -59,7 +59,7 @@ impl Country<'_> {
             if !self.crosses(from) || !self.crosses(Frame::new(from, heading).to_world([0.0, before])) {
                 return None;
             }
-            let way = round_off(&self.line(from, heading, (long / STEP_M) as usize, &|p| self.toll(p))?);
+            let way = round_off(&self.line(from, heading, (long / STEP_M) as usize, &|p| self.toll(p), &|a, b| self.no_bank(a, b))?);
             let start = Way::new(&way);
             let far = |p: &Pos| (0..=4).all(|i| flat::dist(*p, start.at(i as f32 * 0.25 * def.strung_m)) >= def.starts_m);
             // It bends as the land has it, but never right over somebody.
@@ -89,7 +89,7 @@ impl Country<'_> {
             }
             // A line bends, so it is a little longer than its lattice.
             let steps = (def.way_m() / STEP_M).ceil() as usize + 1;
-            let way = self.line(from, bearing + rng.range([-50.0, 50.0]), steps, &toll)?;
+            let way = self.line(from, bearing + rng.range([-50.0, 50.0]), steps, &toll, &|a, b| self.no_bank(a, b))?;
             let way = round_off(&way);
             let line = Way::new(&way);
             let hoard = line.beside(def.leg_m * def.legs as f32, HOARD_M);
@@ -97,14 +97,30 @@ impl Country<'_> {
         })
     }
 
-    /// No scarp and no gully lies across it: the lattice looks only every
-    /// [`STEP_M`], and a brook's bed is narrower than that.
+    /// No scarp and no gully lies across it, corners cut and all.
     fn walks(&self, way: &Way) -> bool {
-        let high = |s: usize| {
-            let [x, z] = way.at(s as f32 * STRIDE_M);
+        self.climbs((way.long() / STRIDE_M) as usize, |s| way.at(s as f32 * STRIDE_M))
+    }
+
+    /// None lies between two points of the lattice either, which are
+    /// [`STEP_M`] apart: a brook's bed is narrower than that.
+    fn no_bank(&self, a: [f32; 2], b: [f32; 2]) -> bool {
+        let strides = (flat::dist(a, b) / STRIDE_M).ceil();
+        let part = |s: usize, k: usize| a[k] + (b[k] - a[k]) * s as f32 / strides;
+        self.climbs(strides as usize, |s| [part(s, 0), part(s, 1)])
+    }
+
+    /// Every one of so many strides is low enough for an animal.
+    fn climbs(&self, strides: usize, at: impl Fn(usize) -> [f32; 2]) -> bool {
+        let high = |s| {
+            let [x, z] = at(s);
             self.continent.height(x, z)
         };
-        (0..(way.long() / STRIDE_M) as usize).all(|s| (high(s + 1) - high(s)).abs() < BANK_M)
+        let mut was = high(0);
+        (1..=strides).all(|s| {
+            let now = high(s);
+            (now - std::mem::replace(&mut was, now)).abs() < BANK_M
+        })
     }
 
     /// Which way the open sea lies from `p`.
@@ -137,7 +153,7 @@ impl Country<'_> {
             let wet = |ahead: f32| toll(own.to_world([side, ahead])).is_finite();
             let steps = (long / STEP_M) as usize;
             (wet(0.0) && wet(-before) && wet(long - before))
-                .then(|| self.line(own.to_world([side, -before]), heading, steps, &toll))?
+                .then(|| self.line(own.to_world([side, -before]), heading, steps, &toll, &|_, _| true))?
                 .map(|line| round_off(&line))
         })
     }
@@ -148,13 +164,15 @@ impl Country<'_> {
         self.events.herd.regions.contains(&region.id)
     }
 
-    /// The cheapest line of `steps` steps from `from` along `heading`.
+    /// The cheapest line of `steps` steps from `from` along `heading`, each of
+    /// which can be gone.
     fn line(
         &self,
         from: [f32; 2],
         heading: f32,
         steps: usize,
         toll: &dyn Fn([f32; 2]) -> f32,
+        goes: &dyn Fn([f32; 2], [f32; 2]) -> bool,
     ) -> Option<Vec<[f32; 2]>> {
         let lanes = (SIDE * 2 + 1) as usize;
         let own = Frame::new(from, heading);
@@ -167,13 +185,21 @@ impl Country<'_> {
         for step in 1..=steps {
             let (mut next, mut by) = (vec![f32::INFINITY; lanes], vec![0; lanes]);
             for lane in 0..lanes {
-                let near = (-CROSSES..=CROSSES).filter_map(|d| {
-                    let was = usize::try_from(lane as i32 + d).ok()?;
-                    Some((cost.get(was)? + 0.8 * (d * d) as f32, was))
-                });
-                let (best, was) = near.min_by(|a, b| a.0.total_cmp(&b.0))?;
-                if best.is_finite() {
-                    next[lane] = best + toll(spot(step, lane));
+                let here = toll(spot(step, lane));
+                if here.is_infinite() {
+                    continue;
+                }
+                let mut near: Vec<(f32, usize)> = (-CROSSES..=CROSSES)
+                    .filter_map(|d| {
+                        let was = usize::try_from(lane as i32 + d).ok()?;
+                        Some((cost.get(was)? + 0.8 * (d * d) as f32, was))
+                    })
+                    .filter(|(c, _)| c.is_finite())
+                    .collect();
+                near.sort_by(|a, b| a.0.total_cmp(&b.0));
+                let open = near.into_iter().find(|&(_, was)| goes(spot(step - 1, was), spot(step, lane)));
+                if let Some((best, was)) = open {
+                    next[lane] = best + here;
                     by[lane] = was;
                 }
             }
@@ -297,7 +323,7 @@ fn herds_find_their_way_over_the_real_land() {
         }
     }
     println!("{found} of {tried} places have a way for a herd");
-    assert!(found * 3 >= tried, "{found} of {tried} places have a way for a herd");
+    assert!(found * 2 >= tried, "{found} of {tried} places have a way for a herd");
 }
 
 /// Whoever stands on a coast with deep water before it can see whales pass,
