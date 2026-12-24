@@ -19,6 +19,8 @@ pub(super) struct Works<'a> {
     lamps: &'a mut Vec<Lamp>,
     solids: &'a mut Stops,
     pub art: Art,
+    /// Its timber lay in salt and sun until it went pale as bone.
+    pub bleached: bool,
 }
 
 /// A spot at a wall's foot in the room's own metres, and the way out of it.
@@ -48,7 +50,7 @@ impl<'a> Works<'a> {
         solids: &'a mut Stops,
     ) -> Self {
         let rng = Rng::new(w.file().seed);
-        Self { w, rng, stone: (set, tile_m), batches, lamps, solids, art: Art::default() }
+        Self { w, rng, stone: (set, tile_m), batches, lamps, solids, art: Art::default(), bleached: false }
     }
 
     pub fn room(&self, id: &str) -> EngineResult<Room<'a>> {
@@ -62,7 +64,11 @@ impl<'a> Works<'a> {
             return Ok(());
         }
         stone_of(self.stone.0, self.stone.1, &mut m.stone)?;
-        wooden(&mut m.enamel)?;
+        if self.bleached && m.enamel.face_count() > 0 {
+            super::finish::old_bone()?.apply_scaled(&mut m.enamel, 1.3)?;
+        } else {
+            wooden(&mut m.enamel)?;
+        }
         if m.bronze.face_count() > 0 {
             weather::metal().apply_scaled(&mut m.bronze, 1.6)?;
         }

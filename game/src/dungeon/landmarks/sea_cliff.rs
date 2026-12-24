@@ -28,6 +28,7 @@ fn shell() -> Color {
 const SURF: [u8; 3] = [112, 198, 232];
 
 pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
+    k.bleached = true;
     mouths(&mut k)?;
     landing(&mut k)?;
     for (id, n, r) in [("window_gallery", 9, 1.05), ("great_roost", 11, 1.7), ("matriarchs_bowl", 11, 1.35)] {
@@ -344,7 +345,11 @@ fn surf_light(k: &mut Works) -> EngineResult<()> {
                 continue;
             }
             let dir = Vec3::new(-t * 0.25, 1., -0.35).normalize();
-            k.light(Lamp::spot(at.transform_point3(from), at.transform_vector3(dir), room.size.y * 1.8, rgb(r, g, b), power, 38.));
+            // High up, so that it lies on the roof and no beam hangs in the air.
+            let from = from + dir * room.size.y * 0.5;
+            if room.air(from) > 0.5 {
+                k.light(Lamp::point(at.transform_point3(from), rgb(r, g, b), power * 0.045, room.size.y * 0.8));
+            }
         }
     }
     Ok(())
@@ -375,13 +380,14 @@ pub(super) fn scatter(
         let a = k.rng.range([0., TAU]);
         let t = k.rng.f32().sqrt() * 0.9;
         let p = Vec3::new(a.sin() * room.size.x, 0., a.cos() * room.size.z) * t;
-        if room.air(p + Y * 0.6) < 0.45 {
+        if room.air(p + Y * 0.6) < 0.55 {
             continue;
         }
         let Some(floor) = room.floor(p) else { continue };
         let b = k.rng.range([0., TAU]);
         let long = k.rng.range(long);
-        feather(m, floor, [Vec3::new(b.sin(), 0., b.cos()), Y], long, tints)?;
+        // Bedded a little, for the ground is never quite level.
+        feather(m, floor - Y * 0.05, [Vec3::new(b.sin(), 0., b.cos()), Y], long, tints)?;
     }
     Ok(())
 }

@@ -60,7 +60,7 @@ impl<'a> Room<'a> {
     pub(super) fn floor(&self, p: Vec3) -> Option<Vec3> {
         let v = self.place().to_matrix().transform_point3(p);
         let y = self.warren.drawn_floor(v.x, v.y, v.z)?;
-        ((y - v.y).abs() < 0.6).then(|| p + Vec3::Y * (y - v.y))
+        ((y - v.y).abs() < 0.3).then(|| p + Vec3::Y * (y - v.y))
     }
 
     /// Whether a passage's own floor runs within `room` metres of `p`: what

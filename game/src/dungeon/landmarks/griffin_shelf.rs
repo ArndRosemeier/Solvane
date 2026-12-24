@@ -28,6 +28,7 @@ fn eggshell() -> Color {
 const ROUGH: Dress = Dress { chip_m: 0.35, worn: 1. };
 
 pub(super) fn prepare(mut k: Works, land: &dyn Fn(f32, f32) -> f32) -> EngineResult<Art> {
+    k.bleached = true;
     post(&mut k)?;
     wind_hall(&mut k)?;
     for (id, n, r) in [("lower_shelf", 7, 1.5), ("flying_school", 9, 1.8), ("feather_cave", 6, 1.3)] {

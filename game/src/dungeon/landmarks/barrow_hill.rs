@@ -4,7 +4,7 @@
 use super::forms::dimmed;
 use super::hewn::{axes, block, posed, SPLIT};
 use super::room::Room;
-use super::works::{decking, foot_along, jar, roof_over, rope, wooden, Works};
+use super::works::{decking, foot_along, jar, roof_over, rope, Works};
 use super::*;
 use solvane_areas::noise::Rng;
 
@@ -13,7 +13,7 @@ fn bog_oak() -> Color {
     rgb(112, 98, 90)
 }
 fn pale_root() -> Color {
-    rgb(255, 228, 190)
+    rgb(226, 190, 146)
 }
 fn withy() -> Color {
     rgb(186, 150, 108)
@@ -433,7 +433,10 @@ fn oak(k: &mut Works) -> EngineResult<()> {
             m.stops.push((foot.at + Y * 1.4, Vec3::new(r, 1.4, r)));
         }
         let mut roots = std::mem::take(&mut m.cloth);
-        wooden(&mut roots)?;
+        if roots.face_count() > 0 {
+            // Bare living root, pale against the black timber.
+            finish::old_bone()?.apply_scaled(&mut roots, 1.6)?;
+        }
         k.show(roots, vec![room.place()]);
         k.lay(m, vec![room.place()])?;
     }

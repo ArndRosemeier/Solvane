@@ -12,7 +12,7 @@ fn granite() -> [Color; 2] {
 }
 /// Pines that fell long enough ago to lose their bark.
 fn grey_pine() -> Color {
-    rgb(122, 104, 88)
+    rgb(196, 176, 154)
 }
 fn honey() -> Color {
     rgb(206, 136, 62)
@@ -137,7 +137,8 @@ fn corridors(k: &mut Works, land: &dyn Fn(f32, f32) -> f32, silk: &mut Mesh) -> 
             for j in 0..n {
                 let c = a.lerp(b, (j as f32 + 0.5) / n as f32) + Y * (5.4 + 1.3 * ((i + j) % 3) as f32);
                 let (Some(p), Some(q)) = (room.wall(c, side, 14.), room.wall(c, -side, 14.)) else { continue };
-                if (i + j) % 2 == 0 {
+                // No web spans the wide places.
+                if (i + j) % 2 == 0 || p.distance(q) > 12. {
                     fallen(&mut logs, p + side * 0.5 + Y * k.rng.range([0., 1.4]), q - side * 0.5, k.rng.range([0.2, 0.34]), grey_pine(), &mut k.rng)?;
                 } else {
                     let size = (p.distance(q) * 0.42).min(2.4);
