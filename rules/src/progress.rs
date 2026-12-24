@@ -35,7 +35,8 @@ impl Progress {
     }
 }
 
-/// How fast characters level, as the host chooses on the title screen's drum:
+/// How fast characters level, as the host chooses on the title screen's drum
+/// (a standalone server with `--xp`):
 /// every XP gain (kills, quests, discoveries) times [`XpRate::times`]. The
 /// curve in `progression.json` is Normal.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -58,6 +59,12 @@ impl XpRate {
     /// same numbers on the drum.
     pub fn times(self) -> f32 {
         [0.2, 0.6, 1.0, 1.5, 2.0][self as usize]
+    }
+
+    /// The step written as its multiplier: `1.5`, `x1.5` or `×1.5`.
+    pub fn named(text: &str) -> Option<Self> {
+        let times: f32 = text.trim_start_matches(['x', '×']).parse().ok()?;
+        Self::ALL.into_iter().find(|r| r.times() == times)
     }
 }
 

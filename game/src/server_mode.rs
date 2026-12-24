@@ -4,6 +4,7 @@
 
 use super::*;
 use solvane_game::standalone::{Keep, ServerLoop};
+use solvane_rules::XpRate;
 use std::collections::BTreeMap;
 
 /// The world a standalone server keeps, in its own save folder.
@@ -14,20 +15,22 @@ struct ServerArgs {
     name: String,
     port: Option<u16>,
     saves: Option<std::path::PathBuf>,
+    xp: XpRate,
 }
 
-const USAGE: &str = "solvane-server [--name <game name>] [--port <UDP port>] [--saves <folder>]
+const USAGE: &str = "solvane-server [--name <game name>] [--port <UDP port>] [--saves <folder>] [--xp <multiplier>]
 
 Runs a Solvane world without a window. Players find it under Join game.
   --name   the game's name in the list of open games (default: Solvane server)
   --port   the UDP port players connect to (default: game_port in game/coop.json, 8492);
            forward it on the router when players come from outside your network
   --saves  where the world is kept (default: the save folder's `server` folder)
+  --xp     how fast everyone in this world levels: 0.2, 0.6, 1, 1.5 or 2 (default: 1)
 On the console: `players`, `save`, `quit`.";
 
 impl ServerArgs {
     fn parse(args: &[String]) -> Result<Option<Self>, String> {
-        let mut out = ServerArgs { name: "Solvane server".into(), port: None, saves: None };
+        let mut out = ServerArgs { name: "Solvane server".into(), port: None, saves: None, xp: XpRate::Normal };
         let mut it = args.iter();
         while let Some(a) = it.next() {
             let mut value = || it.next().cloned().ok_or_else(|| format!("{a} needs a value\n\n{USAGE}"));
@@ -38,6 +41,10 @@ impl ServerArgs {
                     out.port = Some(v.parse().map_err(|_| format!("--port expects a number, not `{v}`"))?);
                 }
                 "--saves" => out.saves = Some(value()?.into()),
+                "--xp" => {
+                    let v = value()?;
+                    out.xp = XpRate::named(&v).ok_or_else(|| format!("--xp expects 0.2, 0.6, 1, 1.5 or 2, not `{v}`"))?;
+                }
                 "--help" | "-h" => return Ok(None),
                 other => return Err(format!("Unknown argument `{other}`\n\n{USAGE}")),
             }
@@ -87,6 +94,8 @@ fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<ServerLoop> {
         looks, rules, floor,
     ).with_encounters(&mut host, camps, &encounters);
     let homes = homes(rules, &continent, &map_towns, &encounters, &opening_starts(&continent.map.id)?)?;
+    host.set_xp_rate(args.xp.times());
+    println!("Everyone in this world levels at ×{} (--xp).", args.xp.times());
     let (keep, clock_s) = keep(rules, args, &mut host, &area, &continent)?;
     let server = open(rules, args, &mut host)?;
     let ground = {
@@ -186,4 +195,27 @@ fn open(rules: &'static Rules, args: &ServerArgs, host: &mut Host) -> EngineResu
         );
     }
     Ok(server)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(args: &[&str]) -> Result<ServerArgs, String> {
+        let args: Vec<String> = args.iter().map(|a| a.to_string()).collect();
+        ServerArgs::parse(&args).map(|a| a.expect("not --help"))
+    }
+
+    #[test]
+    fn the_server_takes_the_five_xp_steps_of_the_title_and_no_other() {
+        assert_eq!(parse(&[]).unwrap().xp, XpRate::Normal);
+        for rate in XpRate::ALL {
+            assert_eq!(parse(&["--xp", &rate.times().to_string()]).unwrap().xp, rate);
+        }
+        assert_eq!(parse(&["--xp", "x1.5"]).unwrap().xp, XpRate::Fast);
+        for wrong in ["3", "0", "fast", "NaN"] {
+            assert!(parse(&["--xp", wrong]).is_err_and(|e| e.contains("0.2, 0.6, 1, 1.5 or 2")), "{wrong}");
+        }
+        assert!(parse(&["--xp"]).is_err());
+    }
 }

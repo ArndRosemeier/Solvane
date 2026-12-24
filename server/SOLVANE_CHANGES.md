@@ -196,7 +196,8 @@ game's own setup (`server_mode.rs`: `prepare_land`, `world_host`,
 by `standalone::ServerLoop` at 20 Hz with `GameServer::standalone` (no player
 0; joining players stand where they left this map, else in their people's
 town). Its world is saved every two minutes and on `quit` in the save
-folder's `server` folder. Options: `--name`, `--port`, `--saves`.
+folder's `server` folder. Options: `--name`, `--port`, `--saves`,
+`--xp` (how fast everyone levels, 0.866).
 
 Still open: solids (section 4), wildlife movement, the setup still building a
 few things only a screen needs (dungeon props through `world_host`'s delve
