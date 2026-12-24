@@ -50,7 +50,7 @@
     {"kind": "door", "id": "bowl_net", "at": [-600, 24.4, 1764.5], "yaw": 90, "key": "roost_capstan", "name": "Matriarch’s net"},
     {"kind": "mark", "id": "gulls_pin", "at": [-606, 31, 1792], "name": "Gulls’ walk", "label": "Pull the pin", "lever": 0},
     {"kind": "door", "id": "gulls_hatch", "at": [-571, 32, 1733], "yaw": 90, "key": "gulls_pin", "name": "Gulls’ walk"},
-    {"kind": "mark", "id": "gatherers_tally", "at": [-500.5, 32, 1752], "name": "Cut in the chalk · Leave one in every nest. She counts.", "label": "Read the gatherers’ rule"},
+    {"kind": "mark", "id": "gatherers_tally", "at": [-500.4, 32, 1752.2], "name": "Cut in the chalk · Leave one in every nest. She counts.", "label": "Read the gatherers’ rule"},
     {"kind": "cache", "id": "roost_landing", "at": [-511.5, 32, 1753], "name": "Gatherers’ Pay Tin", "yaw": 140},
     {"kind": "cache", "id": "roost_tide", "at": [-536, 2.4, 1803], "name": "Lugger’s Locker", "yaw": 270},
     {"kind": "cache", "id": "roost_bowl", "at": [-603, 31, 1809], "name": "What Shines", "yaw": 230}

@@ -25,7 +25,7 @@
   {"kind": "cache", "id": "vane_strongbox", "at": [1187, -15.5, 1364], "name": "The Eel and Anchor’s Takings", "yaw": 40},
   {"kind": "cache", "id": "vane_mill_chest", "at": [1284, -15.5, 1402], "name": "Miller’s Chest", "yaw": -140},
   {"kind": "cache", "id": "vane_poor_box", "at": [1217, -18, 1300], "name": "Poor Box", "yaw": 40},
-  {"kind": "mark", "id": "vane_slate", "at": [1200, -15.5, 1362], "name": "Tavern slate · Everyone’s debts, wiped clean on the same night, in the same hand.", "label": "Read the slate"},
+  {"kind": "mark", "id": "vane_slate", "at": [1199.9, -15.5, 1361.9], "name": "Tavern slate · Everyone’s debts, wiped clean on the same night, in the same hand.", "label": "Read the slate"},
   {"kind": "mark", "id": "vane_roll", "at": [1284, -17, 1311], "name": "Reeve’s roll · Two hundred and six names, ticked every night. One line at the foot is blank, and the ink is wet.", "label": "Read the roll"}
  ],
  "build": {"room": {"plan": "box", "roof": "flat"}, "way": {"section": "trapeze"}, "rock": {"kind": "earth", "jut": 0.5}},

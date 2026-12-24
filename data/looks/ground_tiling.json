@@ -63,7 +63,9 @@
     "well_bands", "bog_logs", "log_road",
     "flint_chalk", "ferry_hull", "sunk_boards",
     "spire_wall", "toppled_wall", "toppled_floor",
-    "spire_floor"
+    "spire_floor",
+    "undercroft_wall", "undercroft_floor", "undercroft_ossuary_wall", "undercroft_ossuary_floor",
+    "korrath_wall", "korrath_floor", "cellar_flags"
   ],
   "strata": {
     "granite": {

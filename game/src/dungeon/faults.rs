@@ -94,6 +94,101 @@ fn in_rock(w: &Warren, earth: &crate::land::Land, p: Vec3) -> bool {
     earth.solid(p) || (p.y < earth.height(p.x, p.z) && w.drawn_open(p.to_array()) <= 0.)
 }
 
+/// A box on the ground: its middle, half sizes and yaw.
+type Block = (Vec3, Vec3, f32);
+
+/// The shortest way over the ground that takes `b` out of the upright box
+/// `a`, or none where they stand apart.
+fn way_out(a: &Block, b: &Block) -> Option<Vec3> {
+    if a.1.y + b.1.y <= (a.0.y - b.0.y).abs() {
+        return None;
+    }
+    let axes = |k: &Block| [Vec3::X, Vec3::Z].map(|v| Quat::from_rotation_y(k.2.to_radians()) * v);
+    let ([ax, az], [bx, bz]) = (axes(a), axes(b));
+    let ways = [ax, az, bx, bz].map(|along| {
+        let half = |x: Vec3, z: Vec3, h: Vec3| x.dot(along).abs() * h.x + z.dot(along).abs() * h.z;
+        let off = (b.0 - a.0).dot(along);
+        along * off.signum() * (half(ax, az, a.1) + half(bx, bz, b.1) - off.abs()).max(0.)
+    });
+    let way = ways.into_iter().min_by(|a, b| a.length().total_cmp(&b.length()))?;
+    (way.length() > 0.).then_some(way)
+}
+
+#[test]
+fn a_box_is_led_out_of_another_the_short_way() {
+    let a = (Vec3::ZERO, Vec3::new(2., 1., 1.), 0.);
+    let way = way_out(&a, &(Vec3::new(0.4, 0., 1.5), Vec3::ONE, 0.)).unwrap();
+    assert!((way - Vec3::Z * 0.5).length() < 1e-5, "{way}");
+    assert!(way_out(&a, &(Vec3::new(3.3, 0., 2.3), Vec3::ONE, 45.)).is_none());
+    assert!(way_out(&a, &(Vec3::Y * 2.1, Vec3::ONE, 30.)).is_none());
+}
+
+/// Furniture and creatures keep out of the altars, chests and reliquaries of its room.
+#[test]
+#[ignore = "slow: dresses every dungeon and loads its props"]
+fn nothing_stands_in_an_altar_or_a_chest() -> EngineResult<()> {
+    use solvane_areas::dungeon::FixtureKind;
+    const DEEP_M: f32 = 0.06;
+    /// Half as wide as a stout creature.
+    const BODY_M: f32 = 0.8;
+    let only = engine::env::text("DUNGEON");
+    let data = solvane_base::repo::data();
+    let models = solvane_base::repo::game().join("assets/props");
+    let land = crate::land::game_continent(&data, crate::land::game_area()?, 8.)?;
+    let camps = crate::encounters::EncountersFile::load(&data.join("encounters.json")).map_err(|e| EngineError::InvalidValue(e.to_string()))?;
+    let mut stuck = 0;
+    for w in &land.dungeons {
+        if only.as_ref().is_some_and(|o| o != w.id()) {
+            continue;
+        }
+        let of_delve = w.delve().into_iter().flat_map(|d| &d.fixtures);
+        let fixed: Vec<(&str, Block)> = (w.fittings.fixtures.iter().chain(of_delve))
+            .filter_map(|fx| {
+                let half = match fx.kind {
+                    FixtureKind::KeySource { lever: None, .. } | FixtureKind::Reliquary { .. } => Vec3::new(0.75, 0.6, 0.4),
+                    FixtureKind::Chest { .. } => Vec3::new(0.463, 0.22, 0.284),
+                    _ => return None,
+                };
+                Some((fx.id.as_str(), (Vec3::from_array(fx.at) + Vec3::Y * half.y, half, fx.yaw_deg)))
+            })
+            .collect();
+        if fixed.is_empty() {
+            continue;
+        }
+        let looks = DungeonLooks::for_warren(&data.join("looks/dungeons"), w)?;
+        let props = DungeonProps::load(&looks, &models)?;
+        let mut batch = DressingBatch::default();
+        batch.prepare(w, &looks, &|x, z| land.height(x, z), &Default::default())?;
+        let cave = batch.pending.pop_front().expect("just prepared");
+        let mut blocks: Vec<(String, Block)> = vec![];
+        for (name, places) in &cave.stands {
+            let (lo, hi) = (props.meshes[name].iter().flat_map(|m| &m.built().positions))
+                .fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| (lo.min(*p), hi.max(*p)));
+            for at in places {
+                let size = at.stretch * at.scale;
+                let half = (hi - lo) * 0.5 * size;
+                let turn = Quat::from_rotation_y(at.yaw_degrees.to_radians());
+                let block = (at.position + turn * ((hi + lo) * 0.5 * size), half, at.yaw_degrees);
+                blocks.push((name.clone(), block));
+            }
+        }
+        for camp in camps.maps.get(w.id()).iter().flat_map(|m| &m.camps) {
+            for (i, mob) in camp.mobs.iter().enumerate() {
+                let ([x, z], Some(y)) = camp.home(i) else { continue };
+                blocks.push((mob.creature.clone(), (Vec3::new(x, y + 1., z), Vec3::new(BODY_M, 1., BODY_M), 0.)));
+            }
+        }
+        for ((name, block), (id, f)) in blocks.iter().flat_map(|b| fixed.iter().map(move |f| (b, f))) {
+            if let Some(way) = way_out(block, f).filter(|way| way.length() > DEEP_M) {
+                stuck += 1;
+                println!("{}: {name} at {:.1} stands in {id}, which is out of it {way:.2} further", w.id(), block.0);
+            }
+        }
+    }
+    assert_eq!(stuck, 0, "props that stand in an altar or a chest (printed above)");
+    Ok(())
+}
+
 #[test]
 #[ignore = "slow: carves the continent's dungeons and builds their wonders"]
 fn no_wonder_hangs_in_the_air_or_flickers() -> EngineResult<()> {

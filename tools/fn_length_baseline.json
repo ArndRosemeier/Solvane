@@ -2,8 +2,8 @@
  "note": "Functions longer than tools/fn_length.py's LIMIT that were there before the guard (2026-12-16). Each may shrink, never grow; split, don't add.",
  "functions": {
   "areas/src/dungeon/delves.rs::build_basalt_sump": 431,
-  "areas/src/dungeon/delves.rs::build_cistern": 314,
-  "areas/src/dungeon/delves.rs::build_gallery_vault": 544,
+  "areas/src/dungeon/delves.rs::build_cistern": 310,
+  "areas/src/dungeon/delves.rs::build_gallery_vault": 540,
   "areas/src/dungeon/delves/ship.rs::build": 202,
   "areas/src/dungeon/validate.rs::validate_geometry": 493,
   "areas/src/dungeon/validate.rs::validate_graph": 164,

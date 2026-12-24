@@ -260,6 +260,8 @@ fn along_walls(w: &Warren, looks: &mut DungeonLooks, camps: &[Camp]) -> EngineRe
     let clusters = std::mem::take(&mut looks.dressing.clusters);
     let file = w.file();
     let mut occupied = lit(w);
+    // Altars, chests and levers.
+    occupied.extend(w.fittings.fixtures.iter().map(|fx| (fx.at, BERTH_M)));
     for camp in camps {
         lived_in(camp, &mut occupied);
     }
