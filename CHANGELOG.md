@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.836 (2026-12-24)
+## 0.839 (2026-12-24)
 
 Trees, bushes, ferns, hedges and grass look like real plants (Engine 0.515).
 
@@ -13,6 +13,37 @@ Trees, bushes, ferns, hedges and grass look like real plants (Engine 0.515).
 - **Ferns** are bracken, willows hang as strands of single leaves, and grass has finer blades that arch over.
 - **Hedges** have leaves inside too: from close by one saw smooth green between the twigs.
 - For builders: before and after of real places in `calibration/foliage_quality`.
+
+## 0.838 (2026-12-23)
+
+The reef tunnels are broken rock inside, and the burnt coast has a black beach.
+
+- The tunnels under the reefs have walls of jointed blocks in courses and slabs hanging from the roof. They were smooth pipes.
+- The beaches of the Ashen Marches are black volcanic cinders. They were the floor of the ash woods, with twigs and mushrooms lying down into the waves.
+
+## 0.837 (2026-12-24)
+
+Things that grow and lie outdoors stand on the ground.
+
+- Ferns, stones, logs, hedges and props on the rims of banks no longer hang in the air (up to 1.45 m at the drake nest).
+  They were set on the calculated ground, which on a rim lies above the ground as it is drawn and walked on.
+- The slow checks for hanging things now compare with the drawn ground too. Before, they could not see this fault.
+- The look sweep can visit three spots of open land in every region (`SOLVANE_LOOK=wild`), and a
+  misspelt place name stops it at once.
+- A pet that follows you walks on the drawn ground as well.
+- Blocks of the ruined towers over the dungeons and drill marks in the quarry were built inside out, so one saw
+  through their fronts. A turned box now always faces outward, however its axes are given.
+
+## 0.836 (2026-12-24)
+
+Cinderwick, seen with a new player's eyes (#925).
+
+- The Brass Quays are no longer bare: groups of goods stand down their middle, each one trade's
+  (salvage, ship's stores, foundry fuel, scrap, cloth), with room for a cart on both sides.
+- The Drowned Teeth beside the Concord span are broken rock: tilted slabs with snapped tops and
+  reefs at their feet, solid to swimmers. They were smooth cones.
+- No bush grows in the road at the foot of the Concord span.
+- `concord_span` shoots the bridge alone in a minute, without the game (`calibration/concord_span`).
 
 ## 0.835 (2026-12-23)
 

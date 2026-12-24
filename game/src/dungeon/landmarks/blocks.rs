@@ -205,18 +205,8 @@ pub(super) fn heap(m: &mut Mesh, foot: Vec3, r: f32, h: f32, seed: u64, color: C
 
 #[cfg(test)]
 mod tests {
+    use super::super::forms::volume;
     use super::*;
-
-    /// The volume a closed mesh encloses: positive when its faces look out.
-    fn volume(m: &Mesh) -> f32 {
-        let built = m.build_smooth();
-        (built.indices.chunks_exact(3))
-            .map(|t| {
-                let [a, b, c] = [t[0], t[1], t[2]].map(|i| built.positions[i as usize]);
-                a.dot(b.cross(c)) / 6.
-            })
-            .sum()
-    }
 
     #[test]
     fn blocks_columns_and_heaps_face_outward() {
