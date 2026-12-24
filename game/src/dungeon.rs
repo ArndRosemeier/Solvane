@@ -1640,7 +1640,13 @@ mod tests {
 
     #[test]
     fn tunnel_frames_stand_in_carved_air() {
-        each_warren_of(|id| id != underways::ID, frames_stand_in_carved_air);
+        each_warren_of(|id| id < "n", frames_stand_in_carved_air);
+    }
+
+    /// (The second half of the alphabet: all at once take over 100 ms.)
+    #[test]
+    fn tunnel_frames_of_the_other_dungeons_stand_in_carved_air() {
+        each_warren_of(|id| id >= "n" && id != underways::ID, frames_stand_in_carved_air);
     }
 
     /// (As many tunnels as five other dungeons: a test of its own.)
