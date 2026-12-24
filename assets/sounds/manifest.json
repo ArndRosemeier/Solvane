@@ -2750,6 +2750,38 @@
    "take": "event/star_lands.t2",
    "mode": "one"
   },
+  "event/tide_leaves_1.ogg": {
+   "seconds": 8.0,
+   "peak_db": -10.8,
+   "rms_db": -28.5,
+   "prompt": "The sound of the sea drawing far back from a pebble beach, one very long receding hiss of water and rattling shingle, growing quieter, a lone gull far away, no voices, no music",
+   "take": "event/tide_leaves.t1",
+   "mode": "one"
+  },
+  "event/tide_leaves_2.ogg": {
+   "seconds": 8.0,
+   "peak_db": -12.8,
+   "rms_db": -28.2,
+   "prompt": "The sound of the sea drawing far back from a pebble beach, one very long receding hiss of water and rattling shingle, growing quieter, a lone gull far away, no voices, no music",
+   "take": "event/tide_leaves.t2",
+   "mode": "one"
+  },
+  "event/tide_returns_1.ogg": {
+   "seconds": 8.0,
+   "peak_db": -17.0,
+   "rms_db": -32.1,
+   "prompt": "The sound of the tide coming back in over sand flats, a low swelling rush of water spreading closer over wet sand, then a soft wash, no voices, no music",
+   "take": "event/tide_returns.t1",
+   "mode": "one"
+  },
+  "event/tide_returns_2.ogg": {
+   "seconds": 8.0,
+   "peak_db": -15.4,
+   "rms_db": -32.2,
+   "prompt": "The sound of the tide coming back in over sand flats, a low swelling rush of water spreading closer over wet sand, then a soft wash, no voices, no music",
+   "take": "event/tide_returns.t2",
+   "mode": "one"
+  },
   "portal/channel_1.ogg": {
    "seconds": 9.3,
    "peak_db": -12.8,

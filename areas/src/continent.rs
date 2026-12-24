@@ -692,6 +692,8 @@ pub struct Continent {
     circle: crate::embassies::Foundations,
     /// Where stars have come down ([`Self::craters`]).
     craters: solvane_base::crater::Craters,
+    /// How low the sea is just now ([`Self::tide`]).
+    tide: solvane_base::tide::Tide,
     cloister: Option<veyn::Cloister>,
     estate: Option<thornwall::Estate>,
     pub holds: Vec<holds::Hold>,
@@ -1107,6 +1109,7 @@ impl Continent {
             estate: None,
             circle: Default::default(),
             craters: Default::default(),
+            tide: Default::default(),
             holds: Vec::new(),
             groves: Vec::new(),
             map,
@@ -1951,6 +1954,20 @@ impl Continent {
                 && self.patch_at(x, z).is_none()
                 && self.mapped_lake(x, z).is_none()
         })
+    }
+
+    /// The tide: a stretch of coast the sea has drawn back from. Whoever
+    /// runs the world sets it as it goes. The land itself does not change.
+    pub fn tide(&self) -> &solvane_base::tide::Tide {
+        &self.tide
+    }
+
+    /// [`Self::water_level`] as it stands at this moment, the tide with it:
+    /// for what swims or wades now, never for shaping or planting land.
+    pub fn water_now(&self, x: f32, z: f32) -> Option<f32> {
+        let level = self.water_level(x, z)?;
+        let ebb = if level == self.map.frame.sea_level_m { self.tide.now().by([x, z]) } else { 0.0 };
+        Some(level - ebb).filter(|l| ebb == 0.0 || *l > self.height(x, z))
     }
 
     /// The water's surface at a point (sea, lake or river), `None` on dry land.

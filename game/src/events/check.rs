@@ -12,11 +12,14 @@ use solvane_rules::happenings::Kind;
 
 /// How far from the middle of the crater the player stands, m.
 const STAND_M: f32 = 21.0;
+/// Before the cave on the sea's bed: while the sea is there, and once it is gone, m.
+const BEACH_M: [f32; 2] = [42.0, 15.0];
 
 pub struct EventCheck {
     kind: Kind,
     called: bool,
-    stood: bool,
+    /// How many of its places the player has stood at.
+    stood: usize,
 }
 
 impl EventCheck {
@@ -28,7 +31,7 @@ impl EventCheck {
         let id = kind.unwrap_or(Kind::FallenStar.id());
         let kind = Kind::ALL.into_iter().find(|k| k.id() == id);
         let kind = kind.ok_or_else(|| format!("SOLVANE_EVENT: no event `{id}`"))?;
-        Ok(Some(Self { kind, called: false, stood: false }))
+        Ok(Some(Self { kind, called: false, stood: 0 }))
     }
 
     /// Once a frame.
@@ -41,14 +44,28 @@ impl EventCheck {
         let Some(now) = host.events().now.clone() else {
             return;
         };
-        if !self.stood {
+        let events = &host.rules().events;
+        let (to, look) = if let Some(shore) = events.shore(&now) {
+            let gone = host.ebb().by_m > events.tide.drops_m * 0.95;
+            world.report("event_ebb_m", host.ebb().by_m);
+            let stage = usize::from(gone);
+            if self.stood > stage {
+                (None, Vec3::from(now.at))
+            } else {
+                self.stood = stage + 1;
+                (Some(flat::ahead(now.at, shore.cave[2], BEACH_M[stage])), Vec3::from(now.at))
+            }
+        } else {
             // On the far side from where it comes, so that it is in view.
-            self.stood = true;
-            let from = Falling::new(&now, &host.rules().events.star).comes_from();
-            let away = flat::yaw_to(from, now.at);
-            let feet = flat::ahead(now.at, away, STAND_M);
+            let from = Falling::new(&now, &events.star).comes_from();
+            let feet = flat::ahead(now.at, flat::yaw_to(from, now.at), STAND_M);
+            let first = self.stood == 0;
+            self.stood = 1;
+            (first.then_some(feet), from)
+        };
+        if let Some(feet) = to {
             let ground = overland.ground_at(feet[0], feet[2]);
-            host.put_player(who, [feet[0], ground, feet[2]], flat::yaw_to(feet, from));
+            host.put_player(who, [feet[0], ground, feet[2]], flat::yaw_to(feet, look));
         }
         let landed = host.event_arrived().is_some();
         world.report("event", now.id());

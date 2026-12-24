@@ -405,11 +405,18 @@ pub struct Ambience {
 pub struct EventSounds {
     pub star_falls: String,
     pub star_lands: String,
+    pub tide_leaves: String,
+    pub tide_returns: String,
 }
 
 impl EventSounds {
     fn sets(&self) -> Vec<(&'static str, &String)> {
-        vec![("events.star_falls", &self.star_falls), ("events.star_lands", &self.star_lands)]
+        vec![
+            ("events.star_falls", &self.star_falls),
+            ("events.star_lands", &self.star_lands),
+            ("events.tide_leaves", &self.tide_leaves),
+            ("events.tide_returns", &self.tide_returns),
+        ]
     }
 }
 
@@ -467,6 +474,8 @@ pub struct SoundBook {
 pub enum EventMoment {
     StarFalls,
     StarLands,
+    TideLeaves,
+    TideReturns,
 }
 
 /// Every HUD sound the game asks for by name.
@@ -2055,6 +2064,8 @@ impl Sounds {
         let set = match moment {
             EventMoment::StarFalls => &self.book.events.star_falls,
             EventMoment::StarLands => &self.book.events.star_lands,
+            EventMoment::TideLeaves => &self.book.events.tide_leaves,
+            EventMoment::TideReturns => &self.book.events.tide_returns,
         }
         .clone();
         let from = ear + (at - ear).normalize_or(Vec3::Y) * 12.0;

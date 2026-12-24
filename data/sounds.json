@@ -281,6 +281,8 @@
     "ambience/drip": {"n": 6, "volume": 0.5},
     "event/star_falls": {"n": 2, "volume": 0.6, "near_m": 40, "range_m": 200, "pitch": [0.98, 1.02]},
     "event/star_lands": {"n": 2, "volume": 0.8, "near_m": 40, "range_m": 200, "pitch": [0.96, 1.0]},
+    "event/tide_leaves": {"n": 2, "volume": 0.7, "near_m": 40, "range_m": 200, "pitch": [0.97, 1.02]},
+    "event/tide_returns": {"n": 2, "volume": 0.7, "near_m": 40, "range_m": 200, "pitch": [0.97, 1.02]},
     "ambience/bell": {"n": 3, "volume": 0.7, "near_m": 40, "range_m": 600, "pitch": [0.98, 1.02]},
     "portal/step": {"n": 3, "volume": 0.8, "pitch": [1.0, 1.0]},
     "portal/fizzle": {"n": 2, "volume": 0.8, "pitch": [1.0, 1.0]},
@@ -559,7 +561,8 @@
       "gaits": {"ride_walk": 0.6, "ride_trot": 0.8, "ride_gallop": 1.0}
     }
   },
-  "events": {"star_falls": "event/star_falls", "star_lands": "event/star_lands"},
+  "events": {"star_falls": "event/star_falls", "star_lands": "event/star_lands",
+    "tide_leaves": "event/tide_leaves", "tide_returns": "event/tide_returns"},
   "ui": {
     "click": "ui/click",
     "open": "ui/open",

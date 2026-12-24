@@ -17,7 +17,8 @@ use solvane_areas::life::{ground_ok, rules, LifeLand};
 use solvane_areas::overland_cells::OverlandGuidelines;
 use solvane_base::crater::Crater;
 use solvane_base::flat;
-use solvane_rules::happenings::{Due, EventsState, Happening, Kind};
+use solvane_base::tide::Ebb;
+use solvane_rules::happenings::{Due, EventsState, Happening, Kind, Shore};
 use solvane_rules::inventory::{Goods, Thing};
 use solvane_rules::rng::Rng;
 use solvane_rules::LootSource;
@@ -33,6 +34,8 @@ const STAY_M: f32 = 120.0;
 /// Its guardian stands this many radii from the middle of a crater: beyond
 /// the thrown-up earth, on ground the star left as it was.
 const GUARD_RADII: f32 = 2.0;
+/// What lives in a cave under the sea sits this far before the chest.
+const DWELLERS_M: [f32; 2] = [8.0, 14.0];
 /// How far from other camps, story places and older craters a star falls.
 const CAMP_GAP_M: f32 = 70.0;
 const POCKET_GAP_M: f32 = 40.0;
@@ -44,11 +47,19 @@ impl Host {
         &self.events
     }
 
-    /// The event under way, if the star (or whatever it is) has arrived.
+    /// The event under way, if there is something to find by now: a star has
+    /// to come down first.
     pub fn event_arrived(&self) -> Option<&Happening> {
         let now = self.events.now.as_ref()?;
-        let crater = now.crater(&self.rules.events.star)?;
-        self.events.craters.contains(&crater).then_some(now)
+        match now.crater(&self.rules.events.star) {
+            Some(crater) => self.events.craters.contains(&crater).then_some(now),
+            None => Some(now),
+        }
+    }
+
+    /// How low the sea is just now, and where.
+    pub fn ebb(&self) -> Ebb {
+        self.rules.events.ebb(self.events.now.as_ref(), self.clock_s())
     }
 
     /// Put back what a save or the host says about events.
@@ -64,7 +75,7 @@ impl Host {
             // Its dead stay dead until its camp is back.
             self.cold_ids.insert(now.id());
         }
-        if let Err(e) = self.fill_star() {
+        if let Err(e) = self.lay_finds() {
             crate::gnote!("events: {e}");
         }
     }
@@ -76,14 +87,15 @@ impl Host {
         (self.opened_fixtures().iter())
             .filter(|id| {
                 let event = id.split('#').next().unwrap_or(id);
-                !event.starts_with(Kind::FallenStar.id()) || now.as_deref() == Some(event)
+                !Kind::ALL.iter().any(|k| event.starts_with(k.id())) || now.as_deref() == Some(event)
             })
             .cloned()
             .collect()
     }
 
-    /// Lay the star's metal and its find in the crater, on every seat alike.
-    fn fill_star(&mut self) -> Result<(), String> {
+    /// Lay what an event leaves to be found, on every seat alike: the star's
+    /// metal in its crater, the chest in a cave the sea has bared.
+    fn lay_finds(&mut self) -> Result<(), String> {
         let Some(now) = self.event_arrived().cloned() else {
             return Ok(());
         };
@@ -91,18 +103,24 @@ impl Host {
         if self.has_fixture(&id) {
             return Ok(());
         }
-        let star = &self.rules.events.star;
-        let crater = now.crater(star).ok_or("no star")?;
+        let events = &self.rules.events;
         let [x, y, z] = now.at;
+        let (goods, foot) = match now.kind {
+            Kind::FallenStar => {
+                let crater = now.crater(&events.star).ok_or("no star")?;
+                (&events.star.metal, y - crater.depth_m)
+            }
+            Kind::LowTide => (&events.tide.pearls, y),
+        };
         let mut rng = Rng::new(now.seed() ^ 0x3E7A);
-        let [few, many] = star.metal.pieces;
+        let [few, many] = goods.pieces;
         let pieces = few + (rng.next_u64() % u64::from(many - few + 1)) as u32;
         let coin = f64::from(self.rules.loot.coin.at(now.level as f32).max(1.0));
-        let metal = Thing::Goods(Goods {
-            id: "star_metal".into(),
-            name: star.metal.name.clone(),
+        let piece = Thing::Goods(Goods {
+            id: goods.id.clone(),
+            name: goods.name.clone(),
             kind: "material".into(),
-            value: (coin * star.metal.of_level_coin).round().max(1.0) as u64,
+            value: (coin * goods.of_level_coin).round().max(1.0) as u64,
             weight: 0.5,
         });
         let region = self.world_map.as_ref().map_or("", |map| map.region_continent(map.region_at([x, z])));
@@ -110,9 +128,13 @@ impl Host {
             .loot(&LootSource::Treasure { level: now.level, region }, now.seed())
             .and_then(|d| d.one())
             .map_err(|e| format!("{id}: {e}"))?;
-        let mut rewards = vec![metal; pieces as usize];
+        let mut rewards = vec![piece; pieces as usize];
         rewards.push(Thing::Gear(Box::new(gear)));
-        self.install_mechanism(Mechanism::star(&id, [x, y - crater.depth_m, z], rewards))
+        let label = match now.kind {
+            Kind::FallenStar => "Open star shell",
+            Kind::LowTide => "Open chest",
+        };
+        self.install_mechanism(Mechanism::find(&id, [x, foot, z], label, rewards))
     }
 
     /// The star has come down: from now on its crater is part of the land.
@@ -122,7 +144,7 @@ impl Host {
         let over = self.events.craters.len().saturating_sub(keep);
         self.events.craters.drain(..over);
         debug_assert_eq!(self.event_arrived(), Some(now));
-        self.fill_star()
+        self.lay_finds()
     }
 
     fn event_over(&mut self) {
@@ -243,20 +265,23 @@ impl Planner {
                 host.star_lands(now, crater)?;
             }
         }
-        let near = players.iter().any(|&p| flat::dist(p, now.at) < STAY_M);
+        self.worker.continent.tide().set(host.ebb());
+        // The sea comes back in its own time, whoever is there.
+        let near = now.kind != Kind::LowTide && players.iter().any(|&p| flat::dist(p, now.at) < STAY_M);
         // (A clock set back by a day ends it too.)
         if !near && (clock >= now.ends_s || clock < now.starts_s - 600.0) {
             if let Some((_, camp)) = self.camp.take() {
                 self.leaving.push(camp);
             }
             host.event_over();
+            self.worker.continent.tide().set(Ebb::default());
             return Ok(());
         }
         let has_camp = self.camp.as_ref().is_some_and(|(id, _)| *id == now.id());
         if !has_camp && self.job.is_none() {
             let (worker, now) = (self.worker.clone(), now.clone());
             self.job = Some(start(move || {
-                let camp = guardian(&worker, &now)?;
+                let camp = keepers(&worker, &now)?;
                 Ok(Some(Found { due: None, now, camp }))
             })?);
         }
@@ -280,12 +305,18 @@ impl Planner {
         let lasts = rules.events.kinds[&kind].lasts_s;
         self.job = Some(start(move || {
             let mut rng = Rng::new(clock.to_bits() ^ kind as u64);
-            let site = Site { continent: &worker.continent, land: land.as_ref(), camps: &camps };
-            let Some(at) = site.near(&players, rules, &mut rng) else {
+            let (at, [low, high]) = match kind {
+                Kind::FallenStar => {
+                    let site = Site { continent: &worker.continent, land: land.as_ref(), camps: &camps };
+                    let of = rules.creature(&rules.events.star.guardian).map_err(|e| e.to_string())?.levels;
+                    (site.near(&players, rules, &mut rng), of)
+                }
+                Kind::LowTide => (shore_near(&worker, &players), [1, rules.progression.level_cap]),
+            };
+            let Some(at) = at else {
                 return Ok(None);
             };
             let level = guide.field().at(&worker.continent, [at[0], at[2]]).round();
-            let [low, high] = rules.creature(&rules.events.star.guardian).map_err(|e| e.to_string())?.levels;
             let now = Happening {
                 kind,
                 at,
@@ -293,7 +324,7 @@ impl Planner {
                 ends_s: (clock + LEAD_S).ceil() + lasts,
                 level: (level.max(1.0) as u32).clamp(low, high),
             };
-            let camp = guardian(&worker, &now)?;
+            let camp = keepers(&worker, &now)?;
             Ok(Some(Found { due, now, camp }))
         })?);
         Ok(())
@@ -310,6 +341,53 @@ fn start(
         })
     })
     .map_err(|e| e.to_string())
+}
+
+/// Who is at an event.
+fn keepers(worker: &Worker, now: &Happening) -> Result<Prepared, String> {
+    match now.kind {
+        Kind::FallenStar => guardian(worker, now),
+        Kind::LowTide => shore_dwellers(worker, now),
+    }
+}
+
+/// The bed of the nearest shore the sea can leave, with a player near enough
+/// to go and see.
+fn shore_near(worker: &Worker, players: &[Pos]) -> Option<Pos> {
+    let tide = &worker.rules.events.tide;
+    let near = |s: &Shore| {
+        let to = |&p: &Pos| flat::dist(p, [s.cave[0], s.cave[1]]);
+        players.iter().map(to).fold(f32::INFINITY, f32::min)
+    };
+    let shore = (tide.shores.iter()).min_by(|a, b| near(a).total_cmp(&near(b)))?;
+    let [x, z, _] = shore.cave;
+    (near(shore) <= tide.within_m).then(|| [x, worker.continent.drawn_height(x, z), z])
+}
+
+/// What lives in a cave under the sea, spread before its mouth.
+fn shore_dwellers(worker: &Worker, now: &Happening) -> Result<Prepared, String> {
+    let shore = worker.rules.events.shore(now).ok_or("no shore lies there")?;
+    let [x, z, out] = shore.cave;
+    let mut rng = Rng::new(now.seed() ^ 0xC7AB);
+    let spread = |i: usize| (i as f32 - (shore.keepers.len() - 1) as f32 * 0.5) * 34.0;
+    let mut mobs = shore.keepers.iter().enumerate().map(|(i, k)| {
+        let at = round([x, z], out + spread(i), rng.range(DWELLERS_M));
+        let name = worker.rules.creature(k).map_err(|e| e.to_string())?.name.clone();
+        Ok::<_, String>((name, at, k.clone()))
+    });
+    let (name, at, first) = mobs.next().ok_or("nobody lives there")??;
+    let mut camp = Camp::post(now.id(), name, at, first, now.level);
+    for other in mobs {
+        let (_, [ox, oz], creature) = other?;
+        let mut mob = camp.mobs[0].clone();
+        mob.creature = creature;
+        mob.at = [ox - at[0], oz - at[1]];
+        camp.mobs.push(mob);
+    }
+    for mob in &mut camp.mobs {
+        mob.yaw_deg = out;
+    }
+    worker.prepare(camp)
 }
 
 /// What came down with a star: it stands beside the crater, facing it.

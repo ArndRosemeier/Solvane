@@ -391,6 +391,8 @@ S("ambience/broom", "a broom sweeping a stone floor, two strokes", 2, cap=2.0, l
 # ------------------------------------------------------------------ world events
 S("event/star_falls", "a falling star tearing slowly across the night sky far away, a soft rising airy whistle with a faint glassy shimmer, fading away", 2, cap=6.0, level=-24, end=TONE, tail_db=-52.0)
 S("event/star_lands", "a very distant heavy impact far across open country, one deep soft thud and a long low rolling rumble dying away", 2, cap=6.0, level=-22, tail_db=-52.0)
+S("event/tide_leaves", "the sea drawing far back from a pebble beach, one very long receding hiss of water and rattling shingle, growing quieter, a lone gull far away", 2, cap=8.0, level=-24, tail_db=-52.0)
+S("event/tide_returns", "the tide coming back in over sand flats, a low swelling rush of water spreading closer over wet sand, then a soft wash", 2, cap=8.0, level=-24, tail_db=-52.0)
 
 # ------------------------------------------------------------------ portals
 S("portal/open_ley", "a magical gateway tearing open in the air, a rising crystalline shimmer, a deep resonant hum swelling and a soft whoosh of air", 2, cap=3.5, level=-20, end=TONE)

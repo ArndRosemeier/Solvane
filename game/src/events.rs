@@ -5,6 +5,8 @@
 pub mod check;
 mod crater;
 mod falling;
+pub mod shore;
+mod tide;
 
 use crate::host::Host;
 use crate::sounds::{EventMoment, Sounds};
@@ -15,6 +17,7 @@ use falling::Falling;
 use solvane_areas::continent::Continent;
 use solvane_base::crater::Crater;
 use std::sync::Arc;
+use tide::Tides;
 
 /// A crater's stones and its star are there within this of the eye, and
 /// go beyond the second.
@@ -78,12 +81,13 @@ pub struct EventShow {
     falling: Option<Falling>,
     /// The boom on its way to the ear: when it is heard, and from where.
     boom: Option<(f64, Vec3)>,
+    tides: Tides,
 }
 
 impl EventShow {
     pub fn new(continent: Arc<Continent>) -> Self {
         let told = continent.craters().iter().copied().collect();
-        Self { continent, told, shown: vec![], falling: None, boom: None }
+        Self { continent, told, shown: vec![], falling: None, boom: None, tides: Tides::default() }
     }
 
     /// Once a frame.
@@ -98,6 +102,7 @@ impl EventShow {
         let eye = world.camera().eye();
         self.tell_the_land(world, host)?;
         self.fall(world, host, sounds, clock_s, eye)?;
+        self.tides.update(world, host, sounds, &self.continent, clock_s, dt)?;
         self.craters(world, host, eye, dt)
     }
 

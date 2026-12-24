@@ -390,14 +390,15 @@ impl Mechanism {
         }
     }
 
-    /// What a fallen star holds, for whoever breaks its shell.
-    pub(crate) fn star(id: &str, at: Pos, rewards: Vec<Thing>) -> Self {
+    /// What a world event leaves (a fallen star's shell, a chest on the
+    /// sea's bed), for whoever does what `label` says.
+    pub(crate) fn find(id: &str, at: Pos, label: &'static str, rewards: Vec<Thing>) -> Self {
         Self {
             id: id.into(),
             at,
             action: Action::Cache {
                 after_drain: false,
-                label: "Open star shell",
+                label,
                 rewards,
             },
         }

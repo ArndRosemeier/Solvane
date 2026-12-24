@@ -2759,6 +2759,8 @@ impl Host {
         // Who might notice whom, then the faction's word on it (which may
         // warn, and so needs the host).
         let mut sighted = vec![];
+        // On a shore the sea has left, its bottom dwellers see whoever walks there.
+        let ebb = self.ebb();
         for &unit in self.mobs.awake() {
             let m = &self.mobs[&unit];
             let u = self.fight.unit(m.unit);
@@ -2773,7 +2775,8 @@ impl Host {
                 continue;
             }
             for (who, pu, level) in &players {
-                if (m.seabed && !self.players[who].swim.under) || self.hidden_from(*pu, m.unit) {
+                let hidden_by_water = m.seabed && !self.players[who].swim.under && ebb.by([m.home[0], m.home[2]]) < 1.0;
+                if hidden_by_water || self.hidden_from(*pu, m.unit) {
                     continue;
                 }
                 let stealth = self.fight.status_stat(*pu, Stat::Stealth);
