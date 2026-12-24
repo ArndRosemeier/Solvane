@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.840 (2026-12-24)
+## 0.842 (2026-12-24)
 
 The sea leaves something on the beaches.
 
@@ -10,6 +10,35 @@ The sea leaves something on the beaches.
   broken line of weed with shells, pebbles and sticks where the last high water stood, and an older,
   thinner one above it with driftwood and ship's timbers.
 - Salvage Beach has the ribs of two old hulls, a bower anchor, a broken punt and a heap of salvage.
+
+## 0.841 (2026-12-24)
+
+Trees, bushes, ferns, hedges and grass look like real plants (Engine 0.515).
+
+- **Leaves, needles and bark** are made from pictures with relief: 30 kinds of twig, 12 kinds of bark. An
+  oak's "leaf" was one huge drawn shape before.
+- **Trunks** spread into roots at the foot, with moss where the wood is damp.
+- **Distant trees** are masses of leaves with ragged edges, no longer smooth green balls.
+- **Ferns** are bracken, willows hang as strands of single leaves, and grass has finer blades that arch over.
+- **Hedges** have leaves inside too: from close by one saw smooth green between the twigs.
+- For builders: before and after of real places in `calibration/foliage_quality`.
+
+## 0.840 (2026-12-24)
+
+The Vault of the Pale Conclave has bosses of its own, and the scholars' camp above it has people (#929).
+
+- **Arch-Librarian Seraphine**, **Magister Malveron** and the **Star-Ash Titan** have bodies, moves and
+  portraits of their own. Seraphine and Malveron hover above the floor. They raise their arms for as long
+  as a cast lasts and bring them down as it goes off. Before, they were a recoloured banshee, skeleton
+  and earth elemental.
+- **Astral sphinxes** guard the star stair in the Index and the Meridian. The rare Silent Meridian is
+  a golden one.
+- **The Scholars' Cliff Camp** has three people: Ilse Quill gives the two errands about the second sky,
+  Bram Ledger sells supplies and Odile Marrow brings back gravestones. Ysolde Varre in Valenport tells
+  you where they camp.
+- Six entries for the Vault at the GM's Gate. The entries for the Silver Sovereign and the Sheared Spire work:
+  they answered that the place has no mouth or lies out at sea.
+- The creatures in the Silver Sovereign's stokehole no longer stand against its pillars.
 
 ## 0.839 (2026-12-24)
 

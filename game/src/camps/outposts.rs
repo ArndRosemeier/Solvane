@@ -3,7 +3,9 @@
 use super::layout::{Burn, Foot, Layout};
 use super::CampPlan;
 use engine::prelude::*;
-use solvane_areas::world::{Outpost, WorldMap};
+use solvane_areas::world::{Outpost, Place as MapPlace, WorldMap};
+use solvane_base::flat::Frame;
+use solvane_rules::quests::{Person, QuestBook};
 
 pub(super) fn stations<'a>(
     map: &'a WorldMap,
@@ -11,18 +13,22 @@ pub(super) fn stations<'a>(
 ) -> impl Iterator<Item = CampPlan> + 'a {
     map.places.iter().filter_map(move |p| {
         let kind = p.outpost?;
-        // Survey tents straddle the approach. A garrison instead
-        // gathers on the open side, clear of every turning.
-        let mut roads: Vec<_> = crate::towns::road_dirs(map, p, 18.)
-            .into_iter()
-            .map(|a| (90. - a.to_degrees() as f32).rem_euclid(360.))
-            .collect();
-        let yaw = match kind {
-            Outpost::Survey => roads.first().map_or(0., |a| a + 180.),
-            Outpost::FireWatch => crate::life_camps::watch_yaw(&mut roads, 0.),
-        };
+        let yaw = station_yaw(map, p, kind);
         Some(station(kind, p.at, yaw, &ground))
     })
+}
+
+/// Survey tents straddle the approach. A garrison instead gathers on the
+/// open side, clear of every turning.
+fn station_yaw(map: &WorldMap, p: &MapPlace, kind: Outpost) -> f32 {
+    let mut roads: Vec<_> = crate::towns::road_dirs(map, p, 18.)
+        .into_iter()
+        .map(|a| (90. - a.to_degrees() as f32).rem_euclid(360.))
+        .collect();
+    match kind {
+        Outpost::Survey => roads.first().map_or(0., |a| a + 180.),
+        Outpost::FireWatch => crate::life_camps::watch_yaw(&mut roads, 0.),
+    }
 }
 
 pub(super) const SKY: &str = "__armillary";
@@ -30,6 +36,56 @@ pub(super) const FLAME: &str = "__signal";
 
 /// How deep a station's things stand in the ground (m).
 const SINK_M: f32 = 0.045;
+
+/// Where a camp's people stand, in its own metres, and the way they face
+/// (degrees from the camp): in front of what they work with, their backs
+/// to it, off the road that comes in along the middle.
+const SURVEY_POSTS: &[(&str, [f32; 2], f32)] = &[
+    ("instrument", [5.4, 1.6], -110.),
+    ("stores", [-5.2, 5.4], 135.),
+    ("fire", [-3.6, -4.6], 40.),
+];
+
+/// The named people of the camp at `place`: feet (x, z) and the plan yaw
+/// (radians from east) each faces.
+pub(crate) fn keepers(map: &WorldMap, book: &QuestBook, place: &MapPlace) -> Result<Vec<(Person, [f64; 3])>, String> {
+    let kind = place.outpost.ok_or_else(|| format!("{} is no camp", place.id))?;
+    let posts = match kind {
+        Outpost::Survey => SURVEY_POSTS,
+        Outpost::FireWatch => &[],
+    };
+    let frame = Frame::new(place.at, station_yaw(map, place, kind));
+    let mut taken = std::collections::BTreeSet::new();
+    book.people_of(&place.id)
+        .map(|p| {
+            let post = p.camp().and_then(|id| posts.iter().find(|(name, ..)| *name == id));
+            let (name, at, turn) = post.ok_or_else(|| format!("quests.json: {} has no {} at {}", p.id, p.post, place.id))?;
+            if !taken.insert(name) {
+                return Err(format!("quests.json: two keepers at {}/{name}", place.id));
+            }
+            let [x, z] = frame.to_world(*at);
+            let yaw = 90. - (station_yaw(map, place, kind) + turn);
+            Ok((p.clone(), [x.into(), z.into(), f64::from(yaw).to_radians()]))
+        })
+        .collect()
+}
+
+/// Everyone who stands at a camp, on the ground: the host knows them from
+/// the start, whoever comes there first.
+pub(crate) fn everyone(
+    map: &WorldMap,
+    book: &QuestBook,
+    ground: impl Fn(f32, f32) -> f32,
+) -> Result<Vec<(String, [f32; 3])>, String> {
+    let mut all = vec![];
+    for place in map.places.iter().filter(|p| p.outpost.is_some()) {
+        all.extend(keepers(map, book, place)?.into_iter().map(|(p, [x, z, _])| {
+            let [x, z] = [x as f32, z as f32];
+            (p.id, [x, ground(x, z), z])
+        }));
+    }
+    Ok(all)
+}
 
 fn station(kind: Outpost, at: [f32; 2], yaw: f32, ground: &dyn Fn(f32, f32) -> f32) -> CampPlan {
     let survey = kind == Outpost::Survey;
@@ -123,6 +179,38 @@ fn stations_keep_the_routes_and_arrival_point_clear() {
             for other in &p.solids[..i] {
                 assert!(flat::dist(s.foot, other.foot) > s.radius + other.radius);
             }
+        }
+    }
+}
+
+#[test]
+fn the_people_of_a_camp_stand_clear_of_its_things() {
+    use solvane_base::flat;
+    let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
+    let book = solvane_rules::quests::QuestBook::load(
+        &solvane_base::repo::data().join("world/veridia/quests.json"),
+        solvane_rules::test_rules(),
+    )
+    .unwrap();
+    let (plans, folk) = (
+        stations(&map, |_, _| 0.).collect::<Vec<_>>(),
+        everyone(&map, &book, |_, _| 0.).unwrap(),
+    );
+    for id in ["ilse_quill", "bram_ledger", "odile_marrow"] {
+        assert!(folk.iter().any(|(p, _)| p == id), "{id}");
+    }
+    for (id, feet) in &folk {
+        let feet = feet.map(f64::from);
+        let camp = plans
+            .iter()
+            .min_by(|a, b| flat::dist(feet, a.centre).total_cmp(&flat::dist(feet, b.centre)))
+            .unwrap();
+        for (s, prop) in camp.solids.iter().zip(&camp.props) {
+            let room = flat::dist(feet, s.foot) - s.radius;
+            assert!(room > 0.7, "{id} stands {room:.2} m from {}", prop.key);
+        }
+        for (other, at) in &folk {
+            assert!(other == id || flat::dist(feet, at.map(f64::from)) > 4., "{id} crowds {other}");
         }
     }
 }
