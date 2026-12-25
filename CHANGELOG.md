@@ -13,6 +13,8 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - One small red stair leads over it, from the shade beside the great stair. Whoever steps into the lava burns.
 - It has its story in the history of Solkara and a place on the Gate's list. Any town can have a run: a few lines in
   `lava_runs.json`.
+- The stones of the bridge over the moat in the forge of Bel-Khaz are no longer inside out: one saw through their
+  near sides.
 
 ## 0.883 (2026-12-25)
 

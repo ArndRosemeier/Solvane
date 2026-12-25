@@ -78,6 +78,8 @@ impl Cut {
 
     /// Into a mesh, centred on `c` along `axes`, each face in its colour.
     fn lay(&self, m: &mut Mesh, c: Vec3, axes: [Vec3; 3], color: impl Fn(usize) -> Color) -> EngineResult<()> {
+        // Left-handed axes mirror the stone: its faces are wound the other way, or it would be inside out.
+        let mirrored = axes[0].cross(axes[1]).dot(axes[2]) < 0.;
         for (k, face) in self.faces.iter().enumerate() {
             let ids = (face.iter())
                 .map(|p| {
@@ -87,7 +89,8 @@ impl Cut {
                 })
                 .collect::<EngineResult<Vec<_>>>()?;
             for i in 1..ids.len() - 1 {
-                m.add_triangle(ids[0], ids[i], ids[i + 1])?;
+                let (a, b) = if mirrored { (i + 1, i) } else { (i, i + 1) };
+                m.add_triangle(ids[0], ids[a], ids[b])?;
             }
         }
         Ok(())
@@ -339,6 +342,21 @@ mod tests {
             let (lo, hi) = m.bounds().unwrap();
             assert!((lo + h).min_element() > -0.01 && (h - hi).min_element() > -0.01, "{lo} {hi}");
             assert!(m.face_count() > 12, "no edge was knocked");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn a_block_shows_its_outside_whichever_way_its_axes_turn() -> EngineResult<()> {
+        let mut rng = Rng::new(7);
+        for axes in [[X, Y, Z], [Z, Y, X], [X, Y, -Z]] {
+            let mut m = Mesh::new();
+            block(&mut m, Vec3::ZERO, axes, Vec3::new(1.2, 0.5, 0.8), iron(), SPLIT, &mut rng)?;
+            let b = m.build();
+            for t in b.indices.chunks(3) {
+                let [p, q, r] = [t[0], t[1], t[2]].map(|i| b.positions[i as usize]);
+                assert!((q - p).cross(r - p).dot(p + q + r) >= 0., "{axes:?}: a face looks inwards");
+            }
         }
         Ok(())
     }

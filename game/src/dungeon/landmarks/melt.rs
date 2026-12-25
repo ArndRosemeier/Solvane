@@ -300,7 +300,7 @@ impl<'a> Bed<'a> {
         for i in 0..3 {
             let x = (i as f32 - 1.) * wide / 3.;
             let shade = self.rng.range([0.9, 1.1]);
-            let h = Vec3::new(wide / 6. - 0.015, 0.25, reach + self.rng.range([-0.05, 0.05]));
+            let h = Vec3::new(wide / 6. - 0.03, 0.25, reach + self.rng.range([-0.05, 0.05]));
             let at = s.at + s.down * x + Y * (BRIDGE_HIGH_M - 0.25 - self.rng.range([0., 0.02]));
             block(&mut self.stone, at, axes, h, Color::rgb01(0.88 * shade, 0.85 * shade, 0.82 * shade)?, HEAVY, &mut self.rng)?;
         }
