@@ -1730,6 +1730,15 @@ impl Continent {
         self
     }
 
+    /// The realm beyond the Veil that (x, z) is in. They lie outside the
+    /// map's bounds, so nothing on the map pays for the question.
+    pub fn realm_at(&self, x: f32, z: f32) -> Option<&Arc<Warren>> {
+        if in_box(&self.map.bounds, x, z) {
+            return None;
+        }
+        self.dungeons.iter().find(|w| w.realm().is_some_and(|r| r.holds(x, z)))
+    }
+
     /// The dungeons whose pieces lie over (x, z). One may lie under another
     /// (Barrow-Hill over the Hollow Sun).
     pub fn dungeons_at(&self, x: f32, z: f32) -> impl Iterator<Item = &Arc<Warren>> {
@@ -1788,7 +1797,8 @@ impl Continent {
     pub fn height(&self, x: f32, z: f32) -> f32 {
         crate::height_memo::height(self, x, z, || match self.patch_at(x, z) {
             Some(a) => a.height(x, z),
-            None => self.open_height(x, z),
+            None => (self.realm_at(x, z).and_then(|w| w.realm_height(x, z)))
+                .unwrap_or_else(|| self.open_height(x, z)),
         }) + self.craters.relief(x, z)
     }
 
@@ -1843,6 +1853,9 @@ impl Continent {
     /// Signed distance to the coast, metres (positive on land), with the
     /// region's ragged coastline (recipe `coast.ragged_m`): headlands and bays.
     pub fn coast_distance(&self, x: f32, z: f32) -> f32 {
+        if let Some(r) = self.realm_at(x, z).and_then(|w| w.realm()) {
+            return r.inland(x, z);
+        }
         let dc = self.grid.sample(&self.coast, x, z);
         let rag = self.grid.sample(&self.ragged, x, z);
         if rag <= 0.0 || dc.abs() > rag * 2.0 + 40.0 {
@@ -2093,6 +2106,10 @@ impl Continent {
     /// The three heaviest regions at a point and their weights (summing to 1),
     /// across a noise-warped border so it never runs in a straight line.
     pub fn regions_at(&self, x: f32, z: f32) -> [(usize, f32); 3] {
+        if let Some(r) = self.realm_at(x, z).and_then(|w| w.realm()) {
+            let ground = self.map.regions.iter().position(|b| b.biome == r.ground);
+            return [(ground.expect("a realm's ground was checked"), 1.0), (0, 0.0), (0, 0.0)];
+        }
         let s = self.map.seed ^ 0xB0DE;
         let wx = x + 70.0 * fbm2(s, x / 260.0, z / 260.0, 3);
         let wz = z + 70.0 * fbm2(s ^ 0x77, x / 260.0, z / 260.0, 3);

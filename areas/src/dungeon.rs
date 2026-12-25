@@ -28,6 +28,8 @@ mod raise;
 pub use raise::{Raise, RaiseForm};
 mod open_air;
 pub use open_air::OpenAir;
+mod realm;
+pub use realm::Realm;
 mod crossing;
 pub use crossing::{Crossing, SpanKind};
 mod town;
@@ -151,6 +153,9 @@ pub struct WarrenFile {
     /// Pieces under the sky that follow the mountain ([`OpenAir`]).
     #[serde(default)]
     pub open_air: Option<OpenAir>,
+    /// Ground of its own beyond the Veil, for a dungeon that is a realm.
+    #[serde(default)]
+    pub realm: Option<Realm>,
 }
 
 /// A rope bridge of planks over a drop (the ravine in front of a mouth):
@@ -635,6 +640,9 @@ impl Warren {
         if let Some(o) = &file.open_air {
             o.check(&file)?;
         }
+        if let Some(r) = &file.realm {
+            r.check(&file.id)?;
+        }
         for span in &file.crossings {
             span.validate()?;
         }
@@ -738,7 +746,8 @@ impl Warren {
 
     /// Whether (x, z) lies over the warren (or its site).
     pub fn covers(&self, x: f32, z: f32) -> bool {
-        x >= self.min[0] && x <= self.max[0] && z >= self.min[2] && z <= self.max[2]
+        (x >= self.min[0] && x <= self.max[0] && z >= self.min[2] && z <= self.max[2])
+            || self.realm().is_some_and(|r| r.holds(x, z))
     }
 
     /// How far inside the carved air `p` is (metres; negative in the rock).
@@ -1441,10 +1450,16 @@ impl Warren {
             let land = height(x, z);
             self.file.pit.as_ref().map_or(land, |p| p.height(x, z, land))
         };
+        // Under the sky a crossing carries as the land does.
+        let deck = |x: f32, z: f32| {
+            let over = |s: &Crossing| s.below([x, f32::MAX, z], f32::MIN);
+            self.file.crossings.iter().filter_map(over).fold(height(x, z), f32::max)
+        };
         let ids: Vec<&str> = self.file.pieces.iter().map(|p| p.id.as_str()).collect();
         for (d, pc) in self.file.pieces.iter().zip(&self.pieces) {
             let (open, exit) = (self.outdoors(&d.id), self.breaks_out(&d.id));
             match &d.kind {
+                PieceKind::Tunnel { .. } if open => tunnel_problems(d, open, exit, &deck, &mut out),
                 PieceKind::Tunnel { .. } => tunnel_problems(d, open, exit, &height, &mut out),
                 PieceKind::Chamber {
                     at,

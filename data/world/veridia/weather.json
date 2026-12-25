@@ -180,6 +180,7 @@
     "the_verdant_rim_jungles": {"climate": "coastal", "phase_offset_hours": 7.6, "rain_bias": 0.91, "mist_bias": 1.17, "wind_bias": 0.86},
     "the_soot_glass_caldera": {"climate": "arid", "phase_offset_hours": 8.3, "rain_bias": 0.91, "mist_bias": 0.92, "wind_bias": 0.86},
     "the_emerald_reef_sea_cliffs": {"climate": "coastal", "phase_offset_hours": 9.0, "rain_bias": 0.91, "mist_bias": 0.92, "wind_bias": 0.86},
+    "the_veil_of_flame": {"climate": "arid", "phase_offset_hours": 0.0, "rain_bias": 0.0, "mist_bias": 0.0, "wind_bias": 0.5},
     "the_veil_scarred_basin": {"climate": "arid", "phase_offset_hours": 9.7, "rain_bias": 0.91, "mist_bias": 0.92, "wind_bias": 0.86},
     "solkara_the_ember_terraces": { "climate": "coastal", "phase_offset_hours": 3.7, "rain_bias": 0.61, "mist_bias": 0.73, "wind_bias": 0.90 },
     "cinderwick_the_brass_quays": { "climate": "coastal", "phase_offset_hours": 2.4, "rain_bias": 0.80, "mist_bias": 0.73, "wind_bias": 0.90 },

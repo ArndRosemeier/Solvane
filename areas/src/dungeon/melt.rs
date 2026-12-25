@@ -180,12 +180,13 @@ impl Warren {
     /// The height of the melt under or round `p`, if feet at `p` are over a
     /// run of it with nothing between.
     pub fn lava_level(&self, p: [f32; 3]) -> Option<f32> {
-        self.lava.iter().find_map(|l| {
+        let run = self.lava.iter().find_map(|l| {
             let b = l.beside(p[0], p[2]);
             let on_bridge = l.bridge(p[0], p[2]).is_some_and(|y| p[1] > y - 0.5);
             let near = (b.floor - l.run.depth_m - 1.0..b.floor + 6.0).contains(&p[1]);
             (b.off_m <= l.run.width_m * 0.5 && near && !on_bridge).then_some(b.floor - LAVA_UNDER_M)
-        })
+        });
+        run.or_else(|| self.realm_lava(p))
     }
 
     /// Whether a run or its kerb lies at (x, z) near the floor height `y`,

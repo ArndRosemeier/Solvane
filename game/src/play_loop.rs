@@ -274,6 +274,7 @@ pub(super) struct PlayLoop {
     pub(super) region_grades: BTreeMap<String, solvane_game::look::GradeShift>,
     pub(super) region_mist: solvane_game::look::MistFollow,
     pub(super) region_snow: solvane_game::look::SnowFollow,
+    pub(super) realms: solvane_game::realm::Realms,
     pub(super) region_mists: BTreeMap<String, solvane_game::look::Mist>,
     pub(super) region_waters: BTreeMap<String, solvane_game::look::WaterTint>,
     pub(super) relay: net::Relay,
@@ -1630,6 +1631,23 @@ impl PlayLoop {
         Ok(())
     }
 
+    /// Beyond the Veil no clock and no weather of Solvane's turns the sky:
+    /// whether the camera is there, and that realm's own is shown.
+    fn sky_of_a_realm(&mut self, world: &mut World) -> EngineResult<bool> {
+        let PlayLoop { ref air_follow, ref continent, ref light, ref mut realms, ref mut region_snow, ref mut weather_sys, .. } = *self;
+        let eye = world.camera().eye();
+        let back = || solvane_game::realm::Outside {
+            sky: Some(PhysicalSky::at_hour(12.)),
+            atmosphere: air_follow.as_ref().map(|a| atmosphere(a.shown())),
+            clouds: clouds_of(light),
+        };
+        let Some(grade) = realms.follow(world, continent, eye, back)? else { return Ok(false) };
+        weather_sys.pause(world)?;
+        region_snow.follow(world, continent, eye)?;
+        apply_grade(world, light, 0., &grade)?;
+        Ok(true)
+    }
+
     /// The sky and regional weather follow the world clock.
     fn sky_and_weather(
         &mut self,
@@ -1637,6 +1655,10 @@ impl PlayLoop {
         frame: &Frame,
         t: &mut Tick,
     ) -> EngineResult<()> {
+        if self.sky_of_a_realm(world)? {
+            t.parts.mark(world, "realm");
+            return Ok(());
+        }
         let PlayLoop { ref mut air_follow, ref mut cam, clock_s, ref mut combat_hud,
             ref mut continent, ref mut glade_fog, ref mut light, ref mut pocket_world,
             ref mut region_airs, ref mut region_grades, ref mut region_mist, ref mut region_mists, ref mut region_snow,

@@ -1,0 +1,160 @@
+{
+  "id": "veil_of_flame",
+  "lining": "basalt_columns",
+  "name": "The Veil of Flame",
+  "place": "last_table_circle",
+  "seed": 600060,
+  "note": "A forge city on black bridges over a lake of gold. It lies far out beyond the map and nobody can sail there: the Loom-Key opens the way. Three parts, three bosses, and one gold chain overhead that leads from the gate to the anvil it is locked to.",
+  "build": {"way": {"section": "square"}, "rock": {"kind": "columns", "bed_m": 4.0, "joint_m": 2.2, "jut": 0.8}},
+  "site": {
+    "yard": {"at": [-12000, 80, 1250], "radius_m": 5, "wall_steep": 2.5},
+    "gorge": {"from": [-12000, 80, 1256], "to": [-12000, 80, 1250], "width_m": [8, 10], "wall_steep": 2.5}
+  },
+  "realm": {
+    "at": [-12000, 1000],
+    "ground": "the_veil_of_flame",
+    "lava_m": 40,
+    "basin_m": 390,
+    "crest_m": 165,
+    "ring_m": 540,
+    "foot_m": 820,
+    "crags": [
+      {"at": [-12000, 1250], "top_m": 84, "radius_m": 30, "steep": 5},
+      {"at": [-11996, 1290], "top_m": 124, "radius_m": 26, "steep": 4},
+      {"at": [-12026, 1140], "top_m": 80, "radius_m": 13, "steep": 7},
+      {"at": [-12082, 1112], "top_m": 72, "radius_m": 14, "steep": 6},
+      {"at": [-12000, 1050], "top_m": 80, "radius_m": 29, "steep": 6},
+      {"at": [-11962, 968], "top_m": 95, "radius_m": 52, "steep": 5},
+      {"at": [-11900, 988], "top_m": 122, "radius_m": 27, "steep": 5},
+      {"at": [-12006, 918], "top_m": 122, "radius_m": 25, "steep": 5},
+      {"at": [-11906, 902], "top_m": 105, "radius_m": 38, "steep": 6},
+      {"at": [-11864, 888], "top_m": 146, "radius_m": 16, "steep": 6},
+      {"at": [-11936, 819], "top_m": 104, "radius_m": 13, "steep": 7},
+      {"at": [-12002, 798], "top_m": 115, "radius_m": 18, "steep": 6},
+      {"at": [-12040, 812], "top_m": 126, "radius_m": 13, "steep": 6},
+      {"at": [-12080, 846], "top_m": 137, "radius_m": 14, "steep": 6},
+      {"at": [-12078, 928], "top_m": 137, "radius_m": 31, "steep": 7},
+      {"at": [-12196, 1014], "top_m": 84, "radius_m": 18, "steep": 5},
+      {"at": [-11794, 1096], "top_m": 104, "radius_m": 22, "steep": 5},
+      {"at": [-12184, 774], "top_m": 160, "radius_m": 22, "steep": 5},
+      {"at": [-11764, 890], "top_m": 132, "radius_m": 22, "steep": 5},
+      {"at": [-12250, 1170], "top_m": 96, "radius_m": 30, "steep": 4},
+      {"at": [-11850, 1240], "top_m": 88, "radius_m": 22, "steep": 5},
+      {"at": [-12128, 1214], "top_m": 70, "radius_m": 15, "steep": 5},
+      {"at": [-11850, 738], "top_m": 172, "radius_m": 24, "steep": 5}
+    ]
+  },
+  "open_air": {
+    "ledges": [
+      {"piece": "threshold", "margin_m": 2, "wall": 4.0, "fall": 6.0},
+      {"piece": "bucket_station", "margin_m": 2, "wall": 4.0, "fall": 6.0},
+      {"piece": "cooling_stage", "margin_m": 2, "wall": 4.0, "fall": 6.0},
+      {"piece": "toll_court", "margin_m": 2, "wall": 4.0, "fall": 6.0},
+      {"piece": "smith_square", "margin_m": 2, "wall": 4.0, "fall": 6.0},
+      {"piece": "hammer_hall", "margin_m": 2, "wall": 4.0, "fall": 6.0},
+      {"piece": "falls_landing", "margin_m": 2, "wall": 4.0, "fall": 6.0},
+      {"piece": "cold_candles", "margin_m": 2, "wall": 4.0, "fall": 6.0},
+      {"piece": "anchor_foot", "margin_m": 2, "wall": 4.0, "fall": 6.0},
+      {"piece": "anchor", "margin_m": 2, "wall": 4.0, "fall": 6.0},
+      {"piece": "bucket_station_to_cooling_stage", "margin_m": 1.2, "wall": 4.0, "fall": 6.0},
+      {"piece": "toll_court_to_smith_square", "margin_m": 1.2, "wall": 4.0, "fall": 6.0},
+      {"piece": "smith_square_to_hammer_hall", "margin_m": 1.2, "wall": 4.0, "fall": 6.0},
+      {"piece": "falls_landing_to_cold_candles", "margin_m": 1.2, "wall": 4.0, "fall": 6.0},
+      {"piece": "cold_candles_to_anchor_foot", "margin_m": 1.2, "wall": 4.0, "fall": 6.0}
+    ],
+    "spans": ["threshold_to_bucket_station", "bucket_station_to_toll_court", "hammer_hall_to_falls_landing", "anchor_foot_to_anchor"],
+    "exits": ["smith_square_to_mould_house", "smith_square_to_quench_house"]
+  },
+  "crossings": [
+    {"kind": "arch", "from": [-12005.39, 80, 1217.7], "to": [-12022.67, 80, 1152.57], "width_m": 6.5},
+    {"kind": "arch", "from": [-12022.32, 80, 1127.53], "to": [-12006.84, 80, 1075.15], "width_m": 6.5},
+    {"kind": "arch", "from": [-11918.07, 104, 871.24], "to": [-11932.37, 104, 830.38], "width_m": 6},
+    {"kind": "arch", "from": [-12079.73, 137, 859.0], "to": [-12078.7, 137, 900.01], "width_m": 6.5}
+  ],
+  "wings": [
+    {
+      "name": "The Toll Bridge",
+      "levels": [60, 60],
+      "pieces": [
+        "threshold",
+        "threshold_to_bucket_station",
+        "bucket_station",
+        "bucket_station_to_cooling_stage",
+        "cooling_stage",
+        "bucket_station_to_toll_court",
+        "toll_court"
+      ]
+    },
+    {
+      "name": "The Street of Hammers",
+      "levels": [60, 60],
+      "pieces": [
+        "toll_court_to_smith_square",
+        "smith_square",
+        "smith_square_to_mould_house",
+        "mould_house",
+        "smith_square_to_quench_house",
+        "quench_house",
+        "smith_square_to_hammer_hall",
+        "hammer_hall"
+      ]
+    },
+    {
+      "name": "The Rising Falls",
+      "levels": [60, 60],
+      "pieces": [
+        "hammer_hall_to_falls_landing",
+        "falls_landing",
+        "falls_landing_to_cold_candles",
+        "cold_candles",
+        "cold_candles_to_anchor_foot",
+        "anchor_foot",
+        "anchor_foot_to_anchor",
+        "anchor"
+      ]
+    }
+  ],
+  "pools": [],
+  "pieces": {
+    "rooms": [
+      {"id": "threshold", "at": [-12000, 80, 1238], "size": [20, 14, 20], "form": {"plan": "oval", "roof": "sky"}},
+      {"id": "bucket_station", "at": [-12026, 80, 1140], "size": [12, 12, 12], "form": {"plan": "octagon", "roof": "sky"}},
+      {"id": "cooling_stage", "at": [-12082, 72, 1112], "size": [11, 12, 11], "form": {"plan": "oval", "roof": "sky"}},
+      {"id": "toll_court", "at": [-12000, 80, 1052], "size": [25, 16, 23], "form": {"plan": "oval", "roof": "sky"}},
+      {"id": "smith_square", "at": [-11956, 98, 960], "size": [19, 16, 18], "form": {"plan": "oval", "roof": "sky"}},
+      {
+        "id": "mould_house",
+        "at": [-11909, 97, 980],
+        "size": [14, 10, 12],
+        "form": {"plan": "box", "roof": "barrel"},
+        "rock": {"kind": "dressed", "bed_m": 1.4, "joint_m": 3.0, "wear": 0.12}
+      },
+      {
+        "id": "quench_house",
+        "at": [-12002, 99, 924],
+        "size": [13, 10, 12],
+        "form": {"plan": "octagon", "roof": "dome", "ribs": 8},
+        "rock": {"kind": "dressed", "bed_m": 1.4, "joint_m": 3.0, "wear": 0.12}
+      },
+      {"id": "hammer_hall", "at": [-11908, 104, 900], "size": [26, 22, 30], "form": {"plan": "oval", "roof": "sky"}},
+      {"id": "falls_landing", "at": [-11936, 104, 820], "size": [10, 12, 10], "form": {"plan": "oval", "roof": "sky"}},
+      {"id": "cold_candles", "at": [-12000, 115, 802], "size": [14, 12, 13], "form": {"plan": "oval", "roof": "sky"}},
+      {"id": "anchor_foot", "at": [-12080, 137, 848], "size": [10, 12, 10], "form": {"plan": "oval", "roof": "sky"}},
+      {"id": "anchor", "at": [-12078, 137, 928], "size": [27, 22, 27], "form": {"plan": "oval", "roof": "sky"}}
+    ],
+    "links": [
+      {"from": "threshold", "to": "bucket_station", "bore": [7, 12]},
+      {"from": "bucket_station", "to": "cooling_stage", "bore": [5, 9], "via": [[-12054, 1132]]},
+      {"from": "bucket_station", "to": "toll_court", "bore": [7, 12]},
+      {"from": "toll_court", "to": "smith_square", "bore": [8, 12], "via": [[-11992, 1018], [-11972, 990]]},
+      {"from": "smith_square", "to": "mould_house", "bore": [5, 6]},
+      {"from": "smith_square", "to": "quench_house", "bore": [5, 6]},
+      {"from": "smith_square", "to": "hammer_hall", "bore": [9, 14], "via": [[-11936, 928]]},
+      {"from": "hammer_hall", "to": "falls_landing", "bore": [6, 12]},
+      {"from": "falls_landing", "to": "cold_candles", "bore": [5, 10], "via": [[-11966, 802]]},
+      {"from": "cold_candles", "to": "anchor_foot", "bore": [5, 10], "via": [[-12034, 812], [-12062, 828]]},
+      {"from": "anchor_foot", "to": "anchor", "bore": [7, 12]}
+    ]
+  },
+  "fittings": []
+}

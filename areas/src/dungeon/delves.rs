@@ -967,6 +967,7 @@ fn carved_warren(
         raises: vec![],
         pit: None,
         open_air: None,
+        realm: None,
         crossings: vec![],
         lookouts: None,
         fittings: vec![],

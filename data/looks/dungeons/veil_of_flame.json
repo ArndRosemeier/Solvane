@@ -1,0 +1,28 @@
+{
+  "entrance_style": "veil",
+  "views": {
+    "threshold": {"eye": [-11988, 86, 1229], "look": [-12004, 84, 1120]},
+    "bridge": {"eye": [-12003, 81.8, 1210], "look": [-12026, 81, 1140]},
+    "bridge_side": {"eye": [-11950, 72, 1230], "look": [-12014, 70, 1180]},
+    "above": {"eye": [-12040, 220, 1330], "look": [-11990, 80, 1000]}
+  },
+  "lights": {
+    "torch": {"color": [255, 186, 92], "strength": 1.5, "reach_m": 7.0},
+    "brazier": {"color": [255, 178, 84], "strength": 2.6, "reach_m": 8.0},
+    "fire": {"color": [255, 178, 84], "strength": 3.4, "reach_m": 10.0}
+  },
+  "eye_brighter_stops": 1.3,
+  "eye_compensation_stops": -0.2,
+  "landmarks": [],
+  "gloom": {"fill": [255, 200, 140], "strength": 0.1, "mist": [150, 110, 120], "mist_strength": 0.03, "mist_per_m": 0.014},
+  "dressing": {
+    "props": {
+      "torch": {"file": "lights/prop_light_giant_fire_bowl.glb", "scale": 0.5, "fire": {"at": [0, 1.07, 0], "bowl_m": 0.55}, "solid": [0.6, 0.57, 0.6]},
+      "brazier": {"file": "lights/prop_light_giant_fire_bowl.glb", "scale": 0.8, "fire": {"at": [0, 1.07, 0], "bowl_m": 0.55}, "solid": [0.6, 0.57, 0.6]}
+    },
+    "torch": "torch",
+    "brazier": "brazier",
+    "seen_m": 1200,
+    "places": []
+  }
+}
