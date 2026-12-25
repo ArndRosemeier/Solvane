@@ -66,18 +66,9 @@ impl Host {
                 "You died".to_string()
             }
             Cheat::Die => "You are already dead".to_string(),
-            Cheat::KillTarget => match self.fight.unit(unit).target() {
-                Some(t) if t != unit && self.fight.unit(t).alive() => {
-                    let hp = self.fight.unit(t).hp();
-                    let unhurt = self.fight.unhurt(t);
-                    self.fight.set_unhurt(t, false);
-                    self.fight.harm(t, hp + 1.0, Cause::Status("cheat".into()));
-                    self.fight.set_unhurt(t, unhurt);
-                    self.drain_fight();
-                    "Target killed".to_string()
-                }
-                _ => "No living target to kill".to_string(),
-            },
+            Cheat::KillTarget => self.cheat_wound(unit, 0.0, "Target killed"),
+            // (A little under: the next blow sets off what it does from half health.)
+            Cheat::HalveTarget => self.cheat_wound(unit, 0.49, "Target at half health"),
             Cheat::VeteranTarget => self.cheat_veteran(unit),
             Cheat::PutAt { feet, yaw_deg } => {
                 self.put_player(who, feet, yaw_deg);
@@ -187,6 +178,22 @@ impl Host {
             n += 1;
         }
         n
+    }
+
+    /// Brings the target of `unit` down to `share` of its health.
+    fn cheat_wound(&mut self, unit: super::UnitId, share: f32, said: &str) -> String {
+        let foe = self.fight.unit(unit).target().filter(|t| *t != unit && self.fight.unit(*t).alive());
+        let Some(foe) = foe else {
+            return "No living target to hurt".to_string();
+        };
+        let over = self.fight.unit(foe).hp() - self.fight.max_hp(foe) * share;
+        let more = if share > 0.0 { 0.0 } else { 1.0 };
+        let unhurt = self.fight.unhurt(foe);
+        self.fight.set_unhurt(foe, false);
+        self.fight.harm(foe, over + more, Cause::Status("cheat".into()));
+        self.fight.set_unhurt(foe, unhurt);
+        self.drain_fight();
+        said.to_string()
     }
 }
 

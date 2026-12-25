@@ -14,6 +14,7 @@ mod filmed;
 pub mod moves;
 pub mod riding;
 mod stands;
+pub mod wings;
 pub use stands::Stands;
 
 use crate::clipbake;

@@ -53,7 +53,7 @@ Telegraphs follow 06's rule: 1.5–3.0 s casts that an interrupt stops. Root-typ
 
 ## Named bosses (AI-11)
 
-Ranks: the last named of each dungeon is a **Boss**, the others **Veterans**; **King Torvald** and **Vaelryx** are **Sovereigns**; the four overland giants (04 §4.5) are Bosses. Phases are passives whose `on_low_hp` proc fires once a fight (the Lich heart flare, the Slag Colossus shedding plates, Vaelryx going airborne). Relic template names from the bible are listed on each boss; the three already built are in `loot.json` seeded_items, and validation checks the two agree.
+Ranks: the last named of each dungeon is a **Boss**, the others **Veterans**; **King Torvald** and **Vaelryx** are **Sovereigns**; the four overland giants (04 §4.5) are Bosses. Phases are passives whose `on_low_hp` proc fires once a fight (the Lich heart flare, the Slag Colossus shedding plates, Vaelryx taking wing to another place of her rim, under a wind mantle). Relic template names from the bible are listed on each boss; the three already built are in `loot.json` seeded_items, and validation checks the two agree.
 
 | Boss | Lv | Rank | Family | Own abilities | Phases | Tuning |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -86,7 +86,7 @@ Ranks: the last named of each dungeon is a **Boss**, the others **Veterans**; **
 | King Torvald, The Frost-Thane | 58 | Sovereign | `giant` | Glacial Sweep, Avalanche Stomp | thanes wrath | – |
 | Aurelion the Cinder-Wing | 57 | Boss | `dragonkin` | Gold-Flame Breath, Cave-In Tremor | – | – |
 | Kaelithra, Warden of the Veil-Gate | 58 | Boss | `dragonkin` | Chain-Lightning Arc | – | dmg ×0.7 |
-| Vaelryx the Pale-Crowned | 60 | Sovereign | `dragonkin` | Tempest Breath, Tail Swipe, Wing Buffet | airborne | dmg ×0.55, hp ×0.65 |
+| Vaelryx the Pale-Crowned | 60 | Sovereign | `dragonkin` | Tempest Breath, Tail Swipe, Wing Buffet | takes to the air | dmg ×0.55, hp ×0.65 |
 | Old Ironhide | 24 | Boss | `ursine` | Crushing Maul | – | – |
 | Tusk-Mother Brakk | 52 | Boss | `megafauna` | Glacial Trample | – | – |
 | The Root-Maw Sovereign | 40 | Boss | `reptile` | Crushing Coils | – | – |

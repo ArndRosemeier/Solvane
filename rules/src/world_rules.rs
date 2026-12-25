@@ -650,6 +650,7 @@ impl CampLife {
 #[serde(deny_unknown_fields)]
 pub struct Ai {
     pub lunge: crate::fight::Lunge,
+    pub flight: crate::fight::Flight,
     pub note: String,
     pub aggro: Aggro,
     pub light: AiLight,
@@ -667,6 +668,7 @@ pub struct Ai {
 impl Ai {
     pub(crate) fn validate(&self) -> Result<(), LoadError> {
         self.camp_life.validate()?;
+        self.flight.validate()?;
         self.lunge.validate()
     }
 }

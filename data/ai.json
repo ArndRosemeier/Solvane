@@ -12,6 +12,14 @@
     "front_multiplier": 0.3,
     "flank_multiplier": 1.4
   },
+  "flight": {
+    "note": "A winged body fights standing on the ground and flies only to get somewhere. A status tagged takes_wing sends its bearer over its foe to another open place of its lair, once, and lands within a few steps of the foe; until it has landed it does nothing else.",
+    "speed_mps": 6.5,
+    "way_m": [12, 34],
+    "from_foe_m": 12,
+    "round_home_m": 24,
+    "room_m": 6
+  },
   "aggro": {
     "radius": {
       "minion": 9,

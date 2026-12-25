@@ -542,6 +542,8 @@ struct MobBody {
     identity: (usize, usize, String, Option<u64>, Option<u64>),
     feet: Vec3,
     stride: MobStride,
+    /// Whether a winged one flies.
+    wings: bodies::wings::Wings,
     /// What a humanoid holds (weapon meshes on its hands).
     held: Vec<EntityId>,
     /// A weapon still on its way into its hand.
