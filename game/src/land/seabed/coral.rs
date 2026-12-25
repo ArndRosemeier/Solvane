@@ -321,7 +321,8 @@ mod tests {
         }
         println!("{} corals, {covered} of {rock} m2 covered", all.len());
         assert!(covered * 10 > rock * 9);
-        for (kind, at) in &all {
+        // (Shells and broken bits lie in the lanes on purpose.)
+        for (kind, at) in all.iter().filter(|(kind, _)| KINDS.iter().any(|k| k.0 == *kind)) {
             let p = at.position;
             // What clings to a lane's wall may reach a little over its sand.
             assert!(c.coral(p.x, p.z).unwrap().lane < 0.7, "{kind} in a lane at {p}");
