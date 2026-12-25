@@ -102,6 +102,13 @@ impl QuestBook {
                 return Err(LoadError(format!("endgame.json names unknown quest `{id}`")));
             }
         }
+        let keys: Vec<&str> = (self.file.quests.iter())
+            .filter(|q| q.keepsake == Some(Keepsake::LoomKey))
+            .map(|q| q.id.as_str())
+            .collect();
+        if keys != [access.forged_by.as_str()] {
+            return Err(LoadError(format!("endgame.json: `{}` alone must leave the Loom-Key, not {keys:?}", access.forged_by)));
+        }
         Ok(())
     }
 

@@ -3506,7 +3506,7 @@ impl PlayLoop {
         clicks_out: &mut ClicksOut,
     ) -> EngineResult<()> {
         let PlayLoop { ref mut ambient, mut arrived, ref mut bard_music, ref mut cheat_ui,
-            ref mut combat_hud, ref creature_models, ref mut face, mut fight_s, mut fight_started,
+            ref mut combat_hud, ref continent, ref creature_models, ref mut face, mut fight_s, mut fight_started,
             mut flinch_n, ref mut forms, ref mut objects,
             mut hits_seen, ref mut host, mut kills, mut levels_gained, my_unit, ref mut numbers,
             ref mut others, mut player_died, mut player_kills, ref mut rifts, ref mut rig,
@@ -3519,6 +3519,8 @@ impl PlayLoop {
         let ClicksOut { ref mut heard_at, .. } = *clicks_out;
         forms.update(world, bodies, host.fight(), creature_models, now)?;
         objects.update(world, now);
+        let foot = |[x, z]: [f32; 2]| Vec3::new(x, continent.height(x, z), z);
+        spell_fx.spire(world, host.spire_sings().map(foot));
         for e in stage.due(now) {
             if let Some((line, tone)) = view::log_line(&host, who, &e) {
                 combat_hud.say(line, tone.style());

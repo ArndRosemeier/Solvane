@@ -582,13 +582,17 @@ fn a_keepsake_is_given_once_and_stays_in_every_save() {
     assert!(!inv.has_dungeonometer(), "nobody starts with one");
     // A character saved before there was such a thing.
     let mut json = serde_json::to_value(&inv).unwrap();
-    json.as_object_mut().unwrap().remove("dungeonometer");
+    for kept in ["dungeonometer", "loom_key"] {
+        json.as_object_mut().unwrap().remove(kept);
+    }
     let old: Inventory = serde_json::from_value(json).unwrap();
     assert!(!old.has_dungeonometer());
     assert!(inv.grant(Keepsake::Dungeonometer));
     assert!(!inv.grant(Keepsake::Dungeonometer), "a second one is never given");
+    assert!(!old.has_loom_key());
+    assert!(inv.grant(Keepsake::LoomKey) && !inv.grant(Keepsake::LoomKey));
     let back: Inventory = serde_json::from_str(&serde_json::to_string(&inv.to_save()).unwrap()).unwrap();
-    assert!(back.has_dungeonometer());
+    assert!(back.has_dungeonometer() && back.has_loom_key());
 }
 
 /// Arnd (2026-12-18): pelts from wolves of different levels lay in separate cells. One

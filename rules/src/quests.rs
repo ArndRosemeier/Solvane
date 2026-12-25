@@ -397,12 +397,16 @@ pub enum Keepsake {
     /// Tivik's: opens the way into the dungeon whose picture one stands
     /// before (`world.json` dungeonometer).
     Dungeonometer,
+    /// Forged from the four pieces (`endgame.json` access). It opens the ring
+    /// of ice in the dragons' gallery.
+    LoomKey,
 }
 
 impl Keepsake {
     pub fn name(self) -> &'static str {
         match self {
             Keepsake::Dungeonometer => "Dungeonometer",
+            Keepsake::LoomKey => "Loom-Key",
         }
     }
 }

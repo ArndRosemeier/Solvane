@@ -16,6 +16,11 @@ const OFF_WALL_M: f32 = 1.45;
 const LAST_PICTURE: &str = "athenaeum/last_picture";
 const STIRS_S: f32 = 9.;
 
+/// A Way-Spire while a Loom-Key is forged in it, before the spire's id; as
+/// long as its look (`game/assets/fx/spire_voice.json`).
+const SPIRE_SINGS: &str = "loom_key/spire/";
+const SPIRE_SINGS_S: f32 = 14.;
+
 /// One picture and where its doorway leads.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PictureGate {
@@ -178,7 +183,29 @@ impl Host {
     pub(in crate::host) fn give_keepsake(&mut self, who: PlayerId, keepsake: Keepsake) {
         if self.players.get_mut(&who).is_some_and(|p| p.inventory.grant(keepsake)) {
             self.emit(Event::KeepsakeGiven { who, keepsake });
+            if keepsake == Keepsake::LoomKey {
+                self.light_spire(who);
+            }
         }
+    }
+
+    /// The four pieces become one: the Way-Spire nearest `who` sings, and
+    /// everyone sees it.
+    fn light_spire(&mut self, who: PlayerId) {
+        let Some(feet) = self.players.get(&who).map(|p| p.feet) else { return };
+        let spires = self.portals.nodes.iter().filter(|n| n.network == TravelNetwork::WaySpires);
+        let far = |n: &&TravelNode| flat::dist(feet, n.at);
+        let nearest = spires.min_by(|a, b| far(a).total_cmp(&far(b))).map(|n| n.id.clone());
+        if let Some(id) = nearest {
+            self.begin(&format!("{SPIRE_SINGS}{id}"), SPIRE_SINGS_S);
+        }
+    }
+
+    /// The middle of the Way-Spire in which a Loom-Key is being forged.
+    pub fn spire_sings(&self) -> Option<[f32; 2]> {
+        let sings = |n: &&TravelNode| self.pyre_remaining(&format!("{SPIRE_SINGS}{}", n.id)) > 0.;
+        let spires = self.portals.nodes.iter().filter(|n| n.network == TravelNetwork::WaySpires);
+        spires.clone().find(sings).map(|n| n.at)
     }
 }
 
@@ -236,6 +263,29 @@ mod tests {
         let late = h.time_s() + h.rules().world.dungeonometer.open_s + 1.;
         h.portal_tick(late);
         assert!(h.doorways().is_empty());
+    }
+
+    #[test]
+    fn forging_the_loom_key_makes_the_nearest_spire_sing_for_a_while() {
+        let (mut h, me) = gallery();
+        let spire = |id: &str, x: f32, network| TravelNode {
+            id: id.into(), name: id.into(), network, at: [x, 0.],
+            door: [x, 0., 18.], door_yaw: 180., broken: false,
+        };
+        h.set_travel_nodes(vec![
+            spire("far", 900., TravelNetwork::WaySpires),
+            spire("near", 60., TravelNetwork::WaySpires),
+            spire("circle", 20., TravelNetwork::StarCircles),
+        ]).unwrap();
+        h.give_keepsake(me, Keepsake::Dungeonometer);
+        assert_eq!(h.spire_sings(), None);
+        h.give_keepsake(me, Keepsake::LoomKey);
+        assert_eq!(h.spire_sings(), Some([60., 0.]));
+        assert!(h.player(me).unwrap().inventory.has_loom_key());
+        for _ in 0..(SPIRE_SINGS_S * crate::host::TICK_HZ) as u32 + 1 {
+            h.tick();
+        }
+        assert_eq!(h.spire_sings(), None);
     }
 
     #[test]
