@@ -62,8 +62,8 @@ impl QuestBook {
                 return Err(err("cyclic prerequisites or incompatible choices"));
             }
             for s in &q.steps {
-                if matches!(s.kind, StepKind::Talk | StepKind::Explore) && s.count != 1 {
-                    return Err(err("a talk or explore objective must count once"));
+                if matches!(s.kind, StepKind::Talk | StepKind::Explore | StepKind::Seal) && s.count != 1 {
+                    return Err(err("a talk, explore or seal objective must count once"));
                 }
                 if s.kind == StepKind::Discover
                     && !fixtures::ALL.contains(&s.fixture.as_deref().unwrap_or(""))
@@ -76,6 +76,30 @@ impl QuestBook {
                         return Err(err(&format!("{} already used by {other}", g.id)));
                     }
                 }
+            }
+        }
+        Ok(())
+    }
+
+    /// Every piece of the Loom-Key a quest waits for exists.
+    pub(super) fn check_key(&self, rules: &Rules) -> Result<(), LoadError> {
+        let access = &rules.endgame.access;
+        for (q, s) in self.file.quests.iter().flat_map(|q| q.steps.iter().map(move |s| (&q.id, s))) {
+            let known = access.seals.iter().any(|k| Some(&k.id) == s.seal.as_ref());
+            if known != (s.kind == StepKind::Seal) {
+                return Err(LoadError(format!("quest `{q}`: a seal step, and no other, names a seal; unknown seal {:?}", s.seal)));
+            }
+        }
+        Ok(())
+    }
+
+    /// The key page of the journal follows quests of this world's book.
+    pub(super) fn check_story(&self, rules: &Rules) -> Result<(), LoadError> {
+        let access = &rules.endgame.access;
+        let leads = access.seals.iter().filter_map(|s| s.lead.as_ref());
+        for id in leads.map(|l| &l.quest).chain([&access.story]) {
+            if self.quest(id).is_none() {
+                return Err(LoadError(format!("endgame.json names unknown quest `{id}`")));
             }
         }
         Ok(())

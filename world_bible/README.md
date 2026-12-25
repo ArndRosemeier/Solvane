@@ -15,6 +15,7 @@
 | **05** | [`05_visual_art_and_engine_direction.md`](./05_visual_art_and_engine_direction.md) | **"Grounded Next-Gen High Fantasy"** PBR & lighting rules, **Engine target & pipeline**, **The Pale Crown** sky law, biome/city color scripts, 10-race shader & scale bible, 7 skeletal palettes, AAA extensions beyond `Actors`, environmental archaeology & HUD/camera philosophy. | Art Direction, Lighting, Shaders, Character Tech, UI/UX |
 | **06** | [`06_classes_abilities_and_procedural_loot.md`](./06_classes_abilities_and_procedural_loot.md) | Full **14-Class Ability Kits** (solo-viable loops & 1–4 player Trinity+ synergies), **Loom-Forged Procedural Loot Engine** (5 rarity tiers *Common → Mythic/Star-Forged*, biome/faction-biased affixes, procedural aspects, salvage/reforging, and Seeded Boss/Epic Archetypes). | Class Design, Combat Engineering, Economy, Loot & Itemization |
 | **07** | [`07_histories_of_places.md`](./07_histories_of_places.md) | **Tivik's Histories of Places**: the long history of every Veridian region and place of note, the far-shore capitals and dungeons, and the Four Ages, in the voice of the Grand Athenaeum's historian. Source of the game's `histories.json` (`tools/build_histories.py`). | Lore, Quest & Dialogue Writing, UI Text |
+| **08** | [`08_the_loom_key.md`](./08_the_loom_key.md) | **The Loom-Key**: the big story from level 5 to the first realm beyond the Veil, with its secret, its seven chapters and what is built. Holds the twist. | Quest & Dialogue Writing, Endgame |
 
 ### Beyond Veridia
 

@@ -204,7 +204,7 @@ fn tivik_can_discuss_every_canvas_from_the_desk() {
     assert_eq!(hail.keywords[..3], ["the ages", "heartland", "far shores"]);
     let volumes = &hail.keywords[3..6];
     assert_eq!(volumes, ["the low roads", "fire and ice", "beyond the pass"]);
-    assert_eq!(hail.keywords[6..], ["the dark galleries", "dungeonometer", "bell", "answer"]);
+    assert_eq!(hail.keywords[6..], ["the dark galleries", "dungeonometer", "bell", "answer", "drawer"]);
     // Under them the floors of the cellars, each by the name on its pier.
     let below = Gallery::load(&data, "veridia").unwrap();
     let galleries = book.say(rules, &mut log, "tivik", "the dark galleries", &who).unwrap();

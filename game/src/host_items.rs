@@ -1558,6 +1558,40 @@ mod forge_rewards {
         assert!(old.seals.is_empty());
     }
 
+    // Over budget: it alone proves that these quests can be finished. Twenty could not.
+    #[test]
+    fn every_mark_a_quest_looks_for_can_be_read_where_it_stands() {
+        let rules = solvane_rules::test_rules();
+        let data = solvane_base::repo::data();
+        let book = solvane_rules::quests::QuestBook::load(data.join("world/veridia/quests.json"), rules).unwrap();
+        let mut h = Host::new(rules, OpenGround, "Marks", vec![]);
+        h.set_quests(Arc::new(book));
+        let book = h.quests().unwrap().clone();
+        let warrens: Vec<_> = Warren::load_all(&data.join("dungeons")).unwrap().into_iter().map(Arc::new).collect();
+        let marks: std::collections::BTreeSet<_> =
+            warrens.iter().flat_map(|w| w.fittings.fixtures.iter().map(|f| f.id.clone())).collect();
+        DelveRules::from_warrens(&warrens).install(&mut h).unwrap();
+        let mut read = 0;
+        for q in &book.file.quests {
+            for (i, step) in q.steps.iter().enumerate() {
+                let Some(id) = step.fixture.as_ref().filter(|id| marks.contains(*id)) else {
+                    assert!(step.fixture.as_ref().is_none_or(|id| id.contains('/')), "{}: no {:?}", q.id, step.fixture);
+                    continue;
+                };
+                let at = h.quest_fixture(id).unwrap_or_else(|| panic!("{}: nothing to find for `{id}`", q.id));
+                let me = h.join(&format!("Reader {read}"), at, 0.);
+                let on = solvane_rules::quests::Active { step: i, ..Default::default() };
+                h.players.get_mut(&me).unwrap().kit.quests.active.insert(q.id.clone(), on);
+                h.interact(me, id);
+                h.quest_places_reached();
+                assert_eq!(h.player(me).unwrap().kit.quests.active[&q.id].step, i + 1, "{}: {id}", q.id);
+                h.leave(me);
+                read += 1;
+            }
+        }
+        assert!(read >= 23, "{read}");
+    }
+
     #[test]
     #[ignore = "operate both independent assay gates and persist the furnace clutch"]
     fn forge_assay_and_return() {

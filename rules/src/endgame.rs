@@ -20,7 +20,20 @@ pub struct SealDef {
     pub bosses: Vec<String>,
     /// The quest item the boss drops for it, if it has a name of its own.
     pub reagent: Option<String>,
+    /// When the story tells where it is, and in which words. Without one
+    /// nobody in the world knows yet.
+    #[serde(default)]
+    pub lead: Option<SealLead>,
     pub note: String,
+}
+
+/// What the journal's key page says of a piece not yet found, once `quest`
+/// (`quests.json`) is under way or done.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SealLead {
+    pub quest: String,
+    pub text: String,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -36,6 +49,8 @@ pub struct KeyExtra {
 pub struct Access {
     pub item: String,
     pub personal: bool,
+    /// The quest that opens the story of the key.
+    pub story: String,
     pub seals: Vec<SealDef>,
     pub extra: KeyExtra,
     pub note: String,

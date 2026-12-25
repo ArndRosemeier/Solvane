@@ -3,6 +3,7 @@
   "access": {
     "item": "Loom-Key",
     "personal": true,
+    "story": "the_drawer_that_hums",
     "seals": [
       {
         "id": "seal_of_the_forge",
@@ -12,6 +13,10 @@
           "runesmith_thorek"
         ],
         "reagent": null,
+        "lead": {
+          "quest": "a_question_for_the_dwarves",
+          "text": "Somewhere far down in the Sunken Forge of Bel-Khaz, south of Khaz-Dûrn. Level 30."
+        },
         "note": "Thorek's oath-ember, re-tempered at 50+ by any Smith of Artisan rank."
       },
       {

@@ -335,23 +335,7 @@ impl Host {
         };
         let creature = m.creature.clone();
         let war_camp = self.war_camp_of(m).map(str::to_string);
-        for seal in &self.rules.endgame.access.seals {
-            if !seal.bosses.contains(&creature) {
-                continue;
-            }
-            for &who in credit.sharers() {
-                if self.is_companion(who) {
-                    continue;
-                }
-                let p = self.players.get_mut(&who).expect("kill recipient");
-                if p.kit.quests.seals.insert(seal.id.clone()) {
-                    self.emit(Event::SealEarned {
-                        who,
-                        name: seal.name.clone(),
-                    });
-                }
-            }
-        }
+        self.seals_earned(credit, &creature);
         let Some(book) = self.quest_book.clone() else {
             return;
         };
@@ -387,6 +371,34 @@ impl Host {
                     things: taken,
                 });
                 self.quest_items(w);
+            }
+        }
+    }
+
+    /// The keepers of the Loom-Key's pieces: each sharer of the kill earns
+    /// the piece once, on its quest or not.
+    fn seals_earned(&mut self, credit: &super::items::KillCredit, creature: &str) {
+        let book = self.quest_book.clone();
+        for seal in self.rules.endgame.access.seals.iter().filter(|s| s.bosses.iter().any(|b| b == creature)) {
+            for &who in credit.sharers() {
+                if self.is_companion(who) {
+                    continue;
+                }
+                let log = &mut self.players.get_mut(&who).expect("kill recipient").kit.quests;
+                if log.seals.contains(&seal.id) {
+                    continue;
+                }
+                let news = match &book {
+                    Some(book) => book.on_seal(log, &seal.id),
+                    None => {
+                        log.seals.insert(seal.id.clone());
+                        vec![]
+                    }
+                };
+                self.emit(Event::SealEarned { who, name: seal.name.clone() });
+                for n in news {
+                    self.quest_news(who, n);
+                }
             }
         }
     }

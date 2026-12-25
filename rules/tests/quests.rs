@@ -560,11 +560,12 @@ fn veridias_objectives_have_real_places_and_encounters() {
             }
             let prior = q.steps.iter().take_while(|s| !s.targets.contains(id))
                 .filter_map(|s| s.place.as_ref());
-            if std::iter::once(town).chain(prior)
-                .any(|place| keepers.contains(&(place.clone(), id.clone()))) {
+            let stops: Vec<_> = std::iter::once(town).chain(prior).collect();
+            if stops.iter().any(|place| keepers.contains(&((*place).clone(), id.clone()))) {
                 continue;
             }
-            let nearby = local.entry(town).or_insert_with(|| {
+            // Life round the giver's town, or round a place the quest led to before.
+            let mut near = |town: &String| local.entry(town.clone()).or_insert_with(|| {
                 let at = places.iter().find(|p| p["id"] == *town).unwrap();
                 let region = at["region"].as_str().unwrap();
                 let file = world_data(&format!("world/veridia/regions/{region}.json"));
@@ -589,8 +590,8 @@ fn veridias_objectives_have_real_places_and_encounters() {
                     }
                 }
                 ids
-            });
-            assert!(nearby.contains(id), "{} needs {id} near {town}", q.id);
+            }).contains(id);
+            assert!(stops.iter().any(|at| near(at)), "{} needs {id} near {stops:?}", q.id);
         }
     }
 }
@@ -1449,4 +1450,93 @@ fn tivik_knows_every_settlement_and_dungeon_as_it_is_now() {
             d.id
         );
     }
+}
+
+/// A dungeon installs its marks under the bare id its file gives them. A step
+/// that names one in any other way can never be done.
+#[test]
+fn what_a_quest_looks_for_in_a_dungeon_stands_there() {
+    let b = book();
+    let mut marks = std::collections::BTreeSet::new();
+    let mut dungeons = vec![];
+    for entry in std::fs::read_dir(solvane_base::repo::data().join("dungeons")).unwrap() {
+        let path = entry.unwrap().path();
+        let file: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        let fittings = file["fittings"].as_array().into_iter().flatten();
+        marks.extend(fittings.filter(|f| f["kind"] == "mark").map(|f| f["id"].as_str().unwrap().to_owned()));
+        dungeons.push(path.file_stem().unwrap().to_str().unwrap().to_owned());
+    }
+    let mut in_dungeons = 0;
+    for (q, id) in b.file.quests.iter().flat_map(|q| q.steps.iter().filter_map(move |s| Some((&q.id, s.fixture.as_ref()?)))) {
+        if marks.contains(id) {
+            in_dungeons += 1;
+            continue;
+        }
+        // The rest are put up by the game's own code, under a site's name.
+        let (site, _) = id.split_once('/').unwrap_or_else(|| panic!("{q}: no dungeon has a mark `{id}`"));
+        assert!(site == "underways" || !dungeons.iter().any(|d| d == site), "{q}: `{id}` is no mark of {site}");
+    }
+    assert!(in_dungeons >= 20, "{in_dungeons}");
+}
+
+/// The Loom-Key's first two chapters: what the character has done so far.
+fn before(quest: &str) -> QuestLog {
+    let b = book();
+    let mut log = QuestLog::default();
+    let mut open = b.quest(quest).unwrap().requires.done.clone();
+    while let Some(id) = open.pop() {
+        open.extend(b.quest(&id).unwrap().requires.done.iter().cloned());
+        log.done.insert(id);
+    }
+    log
+}
+
+#[test]
+fn the_loom_key_story_runs_from_the_drawer_to_the_anvil() {
+    let b = book();
+    let chain = [
+        "the_drawer_that_hums", "an_ear_on_the_line", "orders_without_a_name", "what_the_steppe_heard",
+        "a_question_for_the_dwarves", "twelve_nursery_lamps", "the_oath_on_the_anvil",
+    ];
+    assert_eq!(rules().endgame.access.story, chain[0]);
+    let mut log = QuestLog::default();
+    for (i, id) in chain.iter().enumerate() {
+        let level = b.quest(id).unwrap().level;
+        for later in &chain[i + 1..] {
+            assert_eq!(b.can_take(&log, later, 60), Err(QuestRefusal::NotYet), "{later} before {id}");
+        }
+        assert_eq!(b.can_take(&log, id, level), Ok(()), "{id}");
+        log.done.insert((*id).into());
+    }
+}
+
+#[test]
+fn a_seal_counts_whenever_it_was_earned() {
+    let b = book();
+    let (quest, seal) = ("the_oath_on_the_anvil", "seal_of_the_forge");
+    // On the quest: Thorek's fall is what it waits for, and nothing else is.
+    let mut log = before(quest);
+    b.accept(&mut log, quest, 30).unwrap();
+    assert_eq!(log.active[quest].step, 0);
+    assert_eq!(b.destination(&log, quest), Some(solvane_rules::quests::Destination::Place("sunken_forge_of_bel_khaz")));
+    assert!(b.on_seal(&mut log, "no_such_seal").is_empty());
+    assert!(!b.on_seal(&mut log, seal).is_empty());
+    assert_eq!(log.active[quest].step, 1);
+    assert!(b.on_seal(&mut log, seal).is_empty(), "a piece is earned once");
+    // Before it: nobody has to beat him twice.
+    let mut early = before(quest);
+    assert!(b.on_seal(&mut early, seal).is_empty());
+    b.accept(&mut early, quest, 30).unwrap();
+    assert_eq!(early.active[quest].step, 1);
+}
+
+#[test]
+fn a_story_step_names_a_seal_that_exists() {
+    let text = std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/quests.json")).unwrap();
+    let mut f: QuestFile = serde_json::from_str(&text).unwrap();
+    f.histories = book().file.histories;
+    let step = f.quests.iter_mut().flat_map(|q| &mut q.steps).find(|s| s.seal.is_some()).unwrap();
+    step.seal = Some("seal_of_cheese".into());
+    let e = QuestBook::new(f, rules()).expect_err("must be refused").0;
+    assert!(e.contains("unknown seal"), "{e}");
 }
