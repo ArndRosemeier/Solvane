@@ -588,8 +588,9 @@ impl Film {
     }
 
     fn end(&mut self, scene: &Scene) {
-        // Whoever makes the film of them may take the pictures away now.
-        self.wait_for_disk(0);
+        // Whoever makes the film of them may take the pictures away now. The
+        // last one is written only once this frame is over.
+        self.wait_for_disk(1);
         println!("film: {} is done", scene.name);
         self.next += 1;
         self.step = Step::Go;
