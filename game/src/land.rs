@@ -4356,6 +4356,7 @@ impl WorldGenerator for Land {
         let (min, max) = ([min.x, min.y], [max.x, max.y]);
         (c.dungeons.iter().filter_map(|w| w.carved_below(min, max)))
             .chain(c.cellars().and_then(|c| c.carved_below(min, max)))
+            .chain(c.holds.iter().filter_map(|h| h.floor_within(min, max)))
             .reduce(f32::min)
     }
 

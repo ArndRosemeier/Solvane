@@ -246,9 +246,23 @@ impl Mason {
         let point = |u: f32, t: f32, d: f32| {
             mid + x * (u.cos() * (r + t)) + Y * (u.sin() * 0.66 * (r + t)) + side * d
         };
-        for i in 0..11 {
-            if break_at.is_some_and(|k| i < k) {
-                continue;
+        let first = break_at.unwrap_or(0);
+        for i in first..11 {
+            // Mortar behind the gap: open, the sea shone through every joint.
+            if i > first {
+                let u = i as f32 * PI / 11.;
+                let ends = [u - 0.04, u + 0.04].map(|u| [-0.12, 0.155].map(|t| point(u, t, 0.) - side * 0.125));
+                let [[a, d], [b, c]] = ends;
+                let e = side * 0.25;
+                let outward = (a + b) * 0.5 - mid + e * 0.5;
+                for (p, n) in [
+                    ([a, b, c, d], -side),
+                    ([a + e, b + e, c + e, d + e], side),
+                    ([a, b, b + e, a + e], -outward),
+                    ([d, c, c + e, d + e], outward),
+                ] {
+                    quad(&mut self.blocks, &Mat4::IDENTITY, p, n, rgb(58, 66, 60))?;
+                }
             }
             let u = i as f32 * PI / 11. + 0.011;
             let v = (i + 1) as f32 * PI / 11. - 0.011;

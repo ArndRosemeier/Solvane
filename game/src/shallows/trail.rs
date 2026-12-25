@@ -173,7 +173,6 @@ impl Trail {
             air: self.air,
             bubbles: instance(w, self.bubble, &[], 38.)?,
             time: 0.,
-            elapsed: 0.,
         })
     }
 }
@@ -182,7 +181,6 @@ pub(super) struct Motion {
     bubbles: LodId,
     air: Vec<Vec3>,
     time: f32,
-    elapsed: f32,
 }
 
 impl Motion {
@@ -190,11 +188,7 @@ impl Motion {
         if (focus.z - 3855.).abs() > 91. || (focus.x + 1740.).abs() > 72. {
             return Ok(());
         }
-        self.elapsed += dt;
-        if self.elapsed < 0.05 {
-            return Ok(());
-        }
-        self.time += std::mem::take(&mut self.elapsed).min(0.15);
+        self.time += dt.min(0.15);
         let mut bubbles = Vec::with_capacity(36);
         for p in &self.air {
             for i in 0..18 {

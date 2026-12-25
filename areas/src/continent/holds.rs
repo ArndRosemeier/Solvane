@@ -46,6 +46,11 @@ pub const HALL_HALF: f32 = 64.;
 pub const RUN: f32 = 108.;
 pub const HEART: f32 = 176.;
 pub const END: f32 = 244.;
+/// How high over a hall's floor the rock counts as rock: all of the vault
+/// (its beds end 42 m up) lies in the dark, its outer side in the day.
+const VAULT_TOP: f32 = 50.;
+/// How far the day reaches in from the mouth of a buried hall.
+const DAY_REACH: f32 = 18.;
 
 impl Site {
     fn direction(&self) -> [f32; 2] {
@@ -129,6 +134,31 @@ impl Hold {
         11. + 57. * smoothstep(42., 116., z)
     }
 
+    /// The top of the rock over a buried hall, for the lighting
+    /// (`Continent::roof_top`): the vault is scenery, not land, so the sun's
+    /// haze stood under the roof of a city deep in the rock. The day fades
+    /// from the mouth inward. The moot lies under the open sky.
+    pub fn roof_top(&self, x: f32, z: f32) -> Option<f32> {
+        let [u, v] = self.local(x, z);
+        if self.style == Style::Moot || u.abs() > HALL_HALF + 8. || !(RUN..=END + 8.).contains(&v) {
+            return None;
+        }
+        Some(self.entry[1] + self.rise + 4. + (VAULT_TOP - 4.) * smoothstep(RUN, RUN + DAY_REACH, v))
+    }
+
+    /// The deepest floor within a rectangle of the land, if a buried hall
+    /// lies there.
+    pub fn floor_within(&self, min: [f32; 2], max: [f32; 2]) -> Option<f32> {
+        let corners = [(-1., RUN), (1., RUN), (-1., END), (1., END)].map(|(s, v)| self.point(s * HALL_HALF, v));
+        let span = |axis: usize| {
+            let along = corners.map(|c| c[axis]);
+            (along.into_iter().fold(f32::MAX, f32::min), along.into_iter().fold(f32::MIN, f32::max))
+        };
+        let ((x0, x1), (z0, z1)) = (span(0), span(2));
+        let meets = self.style != Style::Moot && min[0] <= x1 && max[0] >= x0 && min[1] <= z1 && max[1] >= z0;
+        meets.then_some(self.entry[1] + self.rise)
+    }
+
     pub(super) fn grade(&self, x: f32, z: f32, h: f32) -> f32 {
         let [u, v] = self.local(x, z);
         if u.abs() > 128. || !(-25. ..=END + 60.).contains(&v) {
@@ -200,6 +230,33 @@ impl Hold {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_buried_hall_shuts_the_day_out_and_the_moot_does_not() {
+        for style in [Style::Forge, Style::Moot, Style::Underroots] {
+            let site = Site { name: String::from("Test"), style, facing: Facing::East, approach_m: 96., rise_m: -24. };
+            let h = site.place(0, [100., 200.], 51.);
+            let floor = 51. - 24.;
+            let at = |u: f32, v: f32| {
+                let [x, _, z] = h.point(u, v);
+                h.roof_top(x, z)
+            };
+            // Outside, on the way down, nothing lies overhead.
+            assert_eq!(at(0., RUN - 2.), None);
+            if style == Style::Moot {
+                assert_eq!(at(0., HEART), None);
+                continue;
+            }
+            // Deep inside the whole vault is in the dark, 8 m under the top.
+            assert!(at(0., HEART).unwrap() >= floor + 42. + 8.);
+            assert!(at(HALL_HALF, END).unwrap() >= floor + 42. + 8.);
+            // At the mouth the floor still lies in the day.
+            assert!(at(0., RUN).unwrap() <= floor + 4.);
+            let [x, _, z] = h.point(10., HEART);
+            assert_eq!(h.floor_within([x - 1., z - 1.], [x + 1., z + 1.]), Some(floor));
+            assert_eq!(h.floor_within([x + 900., z], [x + 901., z + 1.]), None);
+        }
+    }
 
     #[test]
     fn addresses_follow_the_grade_in_every_direction() {

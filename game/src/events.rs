@@ -55,6 +55,14 @@ pub struct EventMark<'a> {
     pub about: &'a str,
 }
 
+/// The height of the sea without a wave in it. Whoever swims by an event's
+/// clock lies in this: the live water ([`World::water_level_at`]) also holds
+/// the ripples a body has just stirred up itself, and they threw the whales up
+/// and down five times a second.
+fn still_sea(world: &World, land: &Continent) -> f32 {
+    land.map.frame.sea_level_m + world.tide()
+}
+
 /// The event's mark on the map: from the moment it arrives until there is
 /// nothing left to find, or to see.
 pub fn mark(host: &Host) -> Option<EventMark<'_>> {

@@ -155,7 +155,7 @@ impl Ships {
         shown.launch(world)?;
         shown.sell(world, def.stall(now, clock_s))?;
         if let (Some(hull), Some(berth)) = (&mut shown.hull, def.berth(now, clock_s)) {
-            let sea = land.map.frame.sea_level_m;
+            let sea = super::still_sea(world, land);
             hull.sail(world, &berth, def.boat(now, clock_s), sea, clock_s, dt)?;
         }
         Ok(())
@@ -265,11 +265,10 @@ fn lantern(at: Vec3) -> Lamp {
 
 impl Hull {
     fn sail(&mut self, world: &mut World, berth: &Berth, ashore: f32, sea: f32, clock_s: f64, dt: f32) -> EngineResult<()> {
-        let level = |world: &World, [x, z]: [f32; 2]| world.water_level_at(x, sea, z).unwrap_or(sea);
         let still = berth.sail == 0.0;
         // She rides the swell: slow, and never quite the same twice.
         let wave = |every_s: f64, phase: f64| ((clock_s / every_s + phase) * f64::from(TAU)).sin() as f32;
-        let y = level(world, berth.at) + 0.07 * wave(5.3, 0.0) + 0.04 * wave(3.1, 0.3);
+        let y = sea + 0.07 * wave(5.3, 0.0) + 0.04 * wave(3.1, 0.3);
         let lean = 2.2 * berth.sail;
         let place = Place::new(berth.at[0], y, berth.at[1])
             .with_yaw_deg(berth.yaw_deg)
@@ -285,7 +284,7 @@ impl Hull {
         world.set_lamp(self.lamp, lantern(stern))?;
         self.wake(world, berth, y, dt)?;
         self.hold(world, place, still)?;
-        self.row(world, berth, ashore, clock_s, &level)
+        self.row(world, berth, ashore, clock_s, sea)
     }
 
     /// White water at her bow and behind her, as long as she makes way.
@@ -330,7 +329,7 @@ impl Hull {
         berth: &Berth,
         ashore: f32,
         clock_s: f64,
-        level: &impl Fn(&World, [f32; 2]) -> f32,
+        sea: f32,
     ) -> EngineResult<()> {
         let own = flat::Frame::new(berth.at, berth.yaw_deg);
         // The land is on her left.
@@ -341,7 +340,7 @@ impl Hull {
         // It lies along her side, and turns in as it leaves.
         let turned = solvane_base::ease::smoothstep(0.0, 0.18, ashore);
         let yaw = berth.yaw_deg + solvane_base::angle::turn_deg(berth.yaw_deg, flat::yaw_to(from, to)) * turned;
-        let y = level(world, at) - 0.18 + bob;
+        let y = sea - 0.18 + bob;
         world.set_place(self.boat, Place::new(at[0], y, at[1]).with_yaw_deg(yaw))
     }
 }

@@ -2201,6 +2201,9 @@ impl PlayLoop {
             None if self.continent.cellars().is_some_and(|c| c.holds((feet + Vec3::Y).to_array())) => {
                 Some(Some(solvane_game::towns::cellar_light()))
             }
+            None if solvane_game::towns::hold_light(&self.continent, feet).is_some() => {
+                Some(solvane_game::towns::hold_light(&self.continent, feet))
+            }
             None => (self.continent.height(feet.x, feet.z) - feet.y > 6.0).then_some(None),
         };
         if let Some(gloom) = gloom.filter(|g| *g != world.under_land_light()) {

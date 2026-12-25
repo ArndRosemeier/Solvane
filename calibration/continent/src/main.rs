@@ -588,6 +588,11 @@ fn main() -> EngineResult<()> {
                     colors: g.color_mix(),
                 })?;
             }
+            // Inside a buried city, its own light, as the game gives it.
+            let gloom = solvane_game::towns::hold_light(&c, eye - Vec3::Y);
+            if gloom != world.under_land_light() {
+                world.set_under_land_light(gloom)?;
+            }
             mist.follow(world, &c, &light.mist, eye)?;
             snow.follow(world, &c, eye)?;
             glade_fog.follow(world, &c, eye)?;

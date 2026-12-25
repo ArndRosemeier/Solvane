@@ -88,7 +88,6 @@ pub(super) struct Waters {
     ready: VecDeque<Pose>,
     poses: Vec<(LodId, Vec<Place>)>,
     visible: bool,
-    elapsed: f32,
     time: f32,
 }
 
@@ -137,11 +136,12 @@ impl Waters {
             }
             self.poses.push((id, vec![]));
         }
-        self.elapsed += dt;
-        if self.elapsed < 1. / 25. {
+        // In every frame: moved 25 times a second they stood still in every
+        // second frame, and the shoals stuttered.
+        if dt <= 0. {
             return Ok(());
         }
-        let step = std::mem::take(&mut self.elapsed).min(0.15);
+        let step = dt.min(0.15);
         self.time += step;
         self.bottom.update(world, focus, self.time, step)?;
         if self.poses.len() != 3 * fish::PHASES {
