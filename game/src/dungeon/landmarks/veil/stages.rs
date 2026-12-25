@@ -2,18 +2,19 @@
 //! toll gate with its scales, the drop hammers over their anvils, the anvil
 //! that holds the first chain, and the gutters in which gold runs uphill.
 use super::city::{iron, patina, Built};
+use super::hall::{anvil, arches, canals, hammer, inlay};
 use super::*;
 use crate::dungeon::landmarks::forms::{beam, hoop, lathe, turned};
 use crate::dungeon::landmarks::hewn::{axes, block, SAWN, SPLIT};
 use solvane_areas::dungeon::PieceKind;
 
 /// What light the gold gives.
-fn lit() -> Color {
+pub(super) fn lit() -> Color {
     rgb(255, 178, 84)
 }
 
 /// The gold on them, hot.
-fn poured(k: usize) -> Color {
+pub(super) fn poured(k: usize) -> Color {
     [rgb(214, 118, 28), rgb(238, 160, 58)][k % 2]
 }
 
@@ -21,16 +22,7 @@ fn poured(k: usize) -> Color {
 pub(super) fn raise(w: &Warren, realm: &Realm, batches: &mut Batch, lamps: &mut Vec<Lamp>, solids: &mut Stops) -> EngineResult<Vec<Vec3>> {
     let mut rng = Rng::new(w.file().seed ^ 0x57A6);
     let room = |id: &str| w.chamber_spot(id, [0.; 2]).map(|(p, _)| Vec3::from_array(p)).map_err(bad);
-    let mut put = |b: Built, stops: Vec<(Vec3, Vec3)>, at: Place| {
-        let m = at.to_matrix();
-        lamps.extend(b.lamps.iter().map(|&(p, c, power, reach)| Lamp::point(m.transform_point3(p), c, power, reach)));
-        solids.extend(stops.iter().map(|&(c, half)| {
-            let mut stop = at;
-            stop.position = m.transform_point3(c);
-            (stop, half)
-        }));
-        b.publish(vec![at], batches)
-    };
+    let mut put = |b: Built, stops, at: Place| set_down((b, stops), at, (&mut *batches, &mut *lamps, &mut *solids));
     // The gate stands where the way leaves the court, and looks into it.
     let (court, ahead) = (room("toll_court")?, Vec3::from_array(TOLL_AHEAD));
     let out = (ahead - court).with_y(0.).normalize();
@@ -43,6 +35,9 @@ pub(super) fn raise(w: &Warren, realm: &Realm, batches: &mut Batch, lamps: &mut 
         let (b, stops) = hammer([5.2, 7.6, 6.2][k], &mut rng)?;
         put(b, stops, Place::new(at.x, at.y, at.z).with_yaw_deg(-90. - z * 1.2))?;
     }
+    let (mut b, stops) = arches(w, hall, &mut rng)?;
+    inlay(&mut b, &mut rng)?;
+    put(b, stops, Place::new(hall.x, hall.y, hall.z))?;
     let basin = hall + v(-17., 0., 10.);
     let mut b = Built::default();
     turned(&mut b.stone, Y * -0.6, [(0., 4.4, 0.), (1.15, 4.4, 0.), (1.35, 4.1, 0.)], 14, dimmed(basalt(), 0.7))?;
@@ -51,10 +46,37 @@ pub(super) fn raise(w: &Warren, realm: &Realm, batches: &mut Batch, lamps: &mut 
     b.lamps.push((Y * 5., lit(), 60., 28.));
     put(b, vec![(Y * 0.4, v(3.6, 0.6, 3.6))], Place::new(basin.x, basin.y, basin.z))?;
     let top = room("anchor")?;
-    let (b, stops) = anvil(ANVIL_M, &mut rng)?;
+    let (mut b, stops) = anvil(ANVIL_M, &mut rng)?;
+    fetter(&mut b, ANVIL_M, &mut rng)?;
     put(b, stops, Place::new(top.x, top.y, top.z + ANVIL_BACK_M).with_yaw_deg(24.))?;
     let origin = v(realm.at[0], 0., realm.at[1]);
     Ok(vec![basin - origin + Y * 0.6])
+}
+
+/// Sets something built down at `at`: what is drawn, its lamps, and what
+/// stops who walks into it.
+fn set_down((b, stops): Piece, at: Place, (batches, lamps, solids): (&mut Batch, &mut Vec<Lamp>, &mut Stops)) -> EngineResult<()> {
+    let m = at.to_matrix();
+    lamps.extend(b.lamps.iter().map(|&(p, c, power, reach)| Lamp::point(m.transform_point3(p), c, power, reach)));
+    solids.extend(stops.iter().map(|&(c, half)| {
+        let mut stop = at;
+        stop.position = m.transform_point3(c);
+        (stop, half)
+    }));
+    b.publish(vec![at], batches)
+}
+
+/// The gold in the hall's canals and round the great anvil, with what holds
+/// it in. `gold` gets it, from the middle of the realm.
+pub(super) fn spill(w: &Warren, realm: &Realm, gold: &mut Mesh, (batches, lamps, solids): (&mut Batch, &mut Vec<Lamp>, &mut Stops)) -> EngineResult<()> {
+    let seed = w.file().seed ^ 0x5B11;
+    let mut rng = Rng::new(seed);
+    let room = |id: &str| w.chamber_spot(id, [0.; 2]).map(|(p, _)| Vec3::from_array(p)).map_err(bad);
+    let (hall, top) = (room("hammer_hall")?, room("anchor")?);
+    let place = |p: Vec3| Place::new(p.x, p.y, p.z);
+    set_down(canals(realm, hall, gold, &mut rng)?, place(hall), (&mut *batches, &mut *lamps, &mut *solids))?;
+    summit::pool(gold, top + v(-realm.at[0], 0., ANVIL_BACK_M - realm.at[1]), seed)?;
+    set_down(summit::edge(&mut rng)?, place(top), (batches, lamps, solids))
 }
 
 /// How high the anvil of the first chain is, and how far behind the middle
@@ -70,7 +92,28 @@ pub(super) fn shackle() -> Vec3 {
 /// The first bend of the street behind the court.
 const TOLL_AHEAD: [f32; 3] = [-11992., 80., 1018.];
 
-type Piece = (Built, Vec<(Vec3, Vec3)>);
+/// Something built, and what stops who walks into it: middles and halves.
+pub(super) type Piece = (Built, Vec<(Vec3, Vec3)>);
+
+/// The shackle of the chain on the great anvil, and what has run from it.
+fn fetter(b: &mut Built, t: f32, rng: &mut Rng) -> EngineResult<()> {
+    hoop(&mut b.bronze, v(-t * 0.1, t * 1.02, 0.), X, Y, t * 0.24, t * 0.1, rgb(214, 150, 66))?;
+    for s in BOTH {
+        b.lamps.push((v(-t * 0.1, t * 0.8, s * t * 0.7), lit(), 42., 24.));
+        for _ in 0..9 {
+            // Down the edge of the table, each run as long as it lasted.
+            let (x, down) = (rng.range([-0.56, 0.5]) * t, rng.range([0.05, 0.24]) * t);
+            let from = v(x, t * 1.002, s * t * 0.286);
+            block(&mut b.fire, from - Y * down * 0.5, [X, Y, Z], v(rng.range([0.05, 0.13]), down * 0.5, 0.09), poured(1), SAWN, rng)?;
+        }
+    }
+    // It lies in the hollows of the table too.
+    for _ in 0..7 {
+        let at = v(rng.range([-0.5, 0.42]) * t, t * 1.001, rng.range([-0.2, 0.2]) * t);
+        block(&mut b.fire, at, axes(rng.range([0., 180.])), v(rng.range([0.2, 0.7]), 0.035, rng.range([0.06, 0.2])), poured(1), SAWN, rng)?;
+    }
+    Ok(())
+}
 
 /// Two towers with an arm each, and a pan as big as a wagon on either arm:
 /// what one wants to bring across lies in one of them against gold.
@@ -158,93 +201,6 @@ fn small_chain(m: &mut Mesh, a: Vec3, b: Vec3, tint: Color) -> EngineResult<()> 
         }
     }
     Ok(())
-}
-
-/// What stiffens a rib from `a` to `b`: a thinner one `off` metres behind it,
-/// lacing between the two, and a row of rivets on its outer face.
-fn truss(m: &mut Mesh, a: Vec3, b: Vec3, off: f32, rng: &mut Rng) -> EngineResult<()> {
-    let run = (b - a).normalize();
-    let back = (-Z - run * (-Z).dot(run)).normalize() * off;
-    let tint = patina(rng);
-    beam(m, a + back, b + back, 0.42, dimmed(tint, 0.8))?;
-    let n = (a.distance(b) / 1.3).max(1.) as usize;
-    for k in 0..n {
-        let (from, to) = (a.lerp(b, k as f32 / n as f32), a.lerp(b, (k + 1) as f32 / n as f32));
-        let (from, to) = if k % 2 == 0 { (from, to + back) } else { (from + back, to) };
-        beam(m, from, to, 0.2, iron(rng))?;
-        let head = a.lerp(b, (k as f32 + 0.5) / n as f32) - back.normalize() * 0.5;
-        for s in BOTH {
-            block(m, head + X * s * 0.24, [X, Y, Z], Vec3::splat(0.11), iron(rng), SAWN, rng)?;
-        }
-    }
-    Ok(())
-}
-
-/// A drop hammer: a frame of bronze ribs that leans over an anvil, and the
-/// head on its shaft, `up` metres over the floor. The front looks along +z.
-fn hammer(up: f32, rng: &mut Rng) -> EngineResult<Piece> {
-    let (mut b, mut stops) = (Built::default(), vec![]);
-    const TOP_M: f32 = 17.;
-    for s in BOTH {
-        // A rib in three straight pieces, footed in basalt behind the anvil.
-        let line = [v(s * 4.6, 0.6, -5.), v(s * 4.2, 8., -5.2), v(s * 2.8, 13.8, -3.6), v(s * 0.7, TOP_M, 0.)];
-        for (k, w) in line.windows(2).enumerate() {
-            beam(&mut b.bronze, w[0], w[1], 1.1 - 0.12 * k as f32, patina(rng))?;
-            hoop(&mut b.bronze, w[1], X, (w[1] - w[0]).cross(X).normalize(), 0.62, 0.26, iron(rng))?;
-            truss(&mut b.bronze, w[0], w[1], 1.5 - 0.3 * k as f32, rng)?;
-        }
-        block(&mut b.stone, v(s * 4.6, 0.7, -5.), axes(s * 8.), v(1.25, 1.2, 1.4), dimmed(basalt(), 0.7), SPLIT, rng)?;
-        stops.push((v(s * 4.6, 3., -5.), v(1.1, 3.4, 1.2)));
-    }
-    for (y, half) in [(8., 4.2), (13.8, 2.8)] {
-        beam(&mut b.bronze, v(-half, y, -5.2 + (y - 8.) * 0.28), v(half, y, -5.2 + (y - 8.) * 0.28), 0.7, iron(rng))?;
-    }
-    turned(&mut b.bronze, v(0., TOP_M - 0.9, 0.), [(0., 1.3, 0.), (0.5, 1.6, 0.), (1.5, 1.6, 0.), (2.2, 0.8, 0.)], 12, patina(rng))?;
-    // Shaft and head.
-    lathe(&mut b.bronze, Y * (up + 2.6), [Y, X], &[(0., 0.62, 0.), (TOP_M - up - 3.2, 0.62, 0.)], 10, |k| dimmed(rgb(80, 74, 78), [1., 0.7][k % 2]))?;
-    let head = Y * (up + 1.5);
-    block(&mut b.bronze, head, [X, Y, Z], v(2.3, 1.25, 1.7), iron(rng), SPLIT, rng)?;
-    block(&mut b.bronze, head + Y * 1.35, [X, Y, Z], v(1.5, 0.4, 1.2), patina(rng), SAWN, rng)?;
-    for s in BOTH {
-        block(&mut b.bronze, head + X * s * 2.2, [X, Y, Z], v(0.45, 0.8, 1.05), patina(rng), SAWN, rng)?;
-        small_chain(&mut b.bronze, v(s * 1.4, TOP_M - 0.8, 0.5), head + v(s * 1.6, 1.25, 0.5), iron(rng))?;
-    }
-    block(&mut b.fire, head - Y * 1.27, [X, Y, Z], v(1.7, 0.08, 1.2), poured(0), SAWN, rng)?;
-    let (small, hard) = anvil(2.5, rng)?;
-    for (into, from) in [(&mut b.stone, small.stone), (&mut b.bronze, small.bronze), (&mut b.fire, small.fire)] {
-        into.append_translated(&from, Vec3::ZERO)?;
-    }
-    // What lies on it, still hot.
-    block(&mut b.fire, v(0.2, 2.62, 0.), axes(17.), v(1.1, 0.14, 0.2), poured(1), SAWN, rng)?;
-    b.lamps.push((v(0., 3.6, 1.8), lit(), 30., 17.));
-    stops.extend(hard);
-    Ok((b, stops))
-}
-
-/// An anvil `tall` metres high on a block of basalt, its horn along +x.
-fn anvil(tall: f32, rng: &mut Rng) -> EngineResult<Piece> {
-    let mut b = Built::default();
-    let t = tall;
-    let dark = dimmed(rgb(92, 84, 84), rng.range([0.8, 1.]));
-    turned(&mut b.stone, Y * -0.5, [(0., t * 0.72, 0.), (0.5 + t * 0.1, t * 0.7, 0.), (0.5 + t * 0.14, t * 0.64, 0.)], 9, dimmed(basalt(), 0.65))?;
-    block(&mut b.bronze, Y * t * 0.22, [X, Y, Z], v(t * 0.5, t * 0.1, t * 0.34), dark, SPLIT, rng)?;
-    block(&mut b.bronze, Y * t * 0.46, [X, Y, Z], v(t * 0.27, t * 0.17, t * 0.2), dimmed(dark, 0.85), SPLIT, rng)?;
-    block(&mut b.bronze, v(-t * 0.08, t * 0.81, 0.), [X, Y, Z], v(t * 0.62, t * 0.19, t * 0.27), dark, SPLIT, rng)?;
-    let horn = [(0., t * 0.24, 0.), (t * 0.3, t * 0.2, 0.), (t * 0.6, t * 0.12, 0.), (t * 0.78, t * 0.03, 0.)];
-    lathe(&mut b.bronze, v(t * 0.5, t * 0.82, 0.), [X, Y], &horn, 12, |_| dimmed(dark, 0.92))?;
-    if t > 4. {
-        // The shackle of the chain, and what has run down from it.
-        hoop(&mut b.bronze, v(-t * 0.1, t * 0.98, 0.), X, Y, t * 0.24, t * 0.1, rgb(214, 150, 66))?;
-        for s in BOTH {
-            b.lamps.push((v(-t * 0.1, t * 0.8, s * t * 0.7), lit(), 42., 24.));
-        }
-        for (x, z, down) in [(-0.4, 1., 0.3), (-0.16, 1., 0.5), (0.1, 1., 0.22), (-0.3, -1., 0.45), (0.2, -1., 0.3)] {
-            let from = v(x * t, t * 1.005, z * t * 0.275);
-            block(&mut b.fire, from - Y * down * t * 0.5, [X, Y, Z], v(0.12, down * t * 0.5, 0.07), poured(1), SAWN, rng)?;
-        }
-    }
-    let stops = vec![(Y * t * 0.5, v(t * 0.6, t * 0.5, t * 0.34)), (Y * t * 0.08, v(t * 0.66, t * 0.12, t * 0.62))];
-    Ok((b, stops))
 }
 
 /// The gutters on either side of the street from the court up to the

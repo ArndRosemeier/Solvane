@@ -183,6 +183,7 @@ pub(super) fn raise(w: &Warren, realm: &Realm, sheaf: &mut Sheaf, batches: &mut 
     let basins = super::stages::raise(w, realm, batches, lamps, solids)?;
     let mut gold = rising(realm, &houses, &basins, &mut rng)?;
     super::stages::gutters(w, realm, &mut gold, batches)?;
+    super::stages::spill(w, realm, &mut gold, (batches, lamps, solids))?;
     Ok(Live {
         mesh: gold.prepare(),
         at: Place::new(realm.at[0], 0., realm.at[1]),
@@ -660,7 +661,7 @@ fn rising(realm: &Realm, houses: &[House], basins: &[Vec3], rng: &mut Rng) -> En
     }
     // Out of a basin it goes straight up, higher than any roof.
     for &foot in basins {
-        stream(&mut m, foot, foot + v(0.4, 44., 0.2), 1.35, rng)?;
+        stream(&mut m, foot, foot + v(0.4, 52., 0.2), 1.9, rng)?;
     }
     Ok(m)
 }

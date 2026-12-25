@@ -11,7 +11,10 @@ use solvane_areas::noise::Rng;
 
 mod city;
 mod door;
+mod hall;
+mod ironwork;
 mod stages;
+mod summit;
 
 /// Half across a column of basalt, and from column to column in a row.
 const COLUMN_M: f32 = 0.6;
