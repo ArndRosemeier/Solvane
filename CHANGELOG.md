@@ -2,6 +2,26 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.885 (2026-12-25)
+
+- **The benches of the Quarry of Ur-Korrath have the colour of their own rock.** The cut blocks stood out deep red
+  against the paler stone round them. They now lie in beds of rust, rose and cream that differ mostly in how light
+  they are, like the last stone and the gate.
+
+## 0.884 (2026-12-25)
+
+**Lava leads through Solkara**, a third place for the flowing lava Arnd asked about.
+
+- **The First Flame's Run:** lava leaves the crag through a dragon's mouth, runs beside the great stair in a channel of
+  black basalt bound in bronze, and falls from reach to reach between horned pillars. A second, larger dragon spits it
+  over the cliff into the sea, 28 metres down, where it steams.
+- Barred windows low in the walls let one see the lava from beside it. At night it lights the terraces.
+- One small red stair leads over it, from the shade beside the great stair. Whoever steps into the lava burns.
+- It has its story in the history of Solkara and a place on the Gate's list. Any town can have a run: a few lines in
+  `lava_runs.json`.
+- The stones of the bridge over the moat in the forge of Bel-Khaz are no longer inside out: one saw through their
+  near sides.
+
 ## 0.883 (2026-12-25)
 
 - **Trodden ground is no longer one flat sheet.** The battlefields and camps of the Red Crags lie on trampled earth with

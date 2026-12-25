@@ -457,17 +457,18 @@ impl super::Continent {
 
     /// How high the lava stands at a point, if there is any.
     pub fn lava_at(&self, x: f32, z: f32) -> Option<f32> {
-        self.volcanoes.iter().find_map(|v| v.lava(x, z))
+        self.volcanoes.iter().find_map(|v| v.lava(x, z)).or_else(|| self.run_at(x, z))
     }
 
     /// Whether lava, or a crater, lies within `reach` metres of a point.
     pub fn lava_near(&self, [x, z]: P2, reach: f32) -> bool {
-        self.volcanoes.iter().any(|v| v.reaches(x, z))
+        let hill = self.volcanoes.iter().any(|v| v.reaches(x, z))
             && (self.lava_burnt(x, z) > 0.0
                 || (0..8).any(|k| {
                     let [dx, dz] = flat::toward(k as f32 * 45.0);
                     self.lava_burnt(x + dx * reach, z + dz * reach) > 0.0
-                }))
+                }));
+        hill || self.run_near([x, z], reach)
     }
 
     /// How burnt the ground is by lava (0..1).
@@ -475,7 +476,7 @@ impl super::Continent {
         self.volcanoes
             .iter()
             .map(|v| v.burnt(x, z))
-            .fold(0.0, f32::max)
+            .fold(self.run_burnt(x, z), f32::max)
     }
 
     /// How far up a volcano's bare cone a point lies (0..1).

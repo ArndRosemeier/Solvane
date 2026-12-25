@@ -21,13 +21,14 @@ mod cinderwick;
 pub(super) use cinderwick::{galley, quays};
 pub(crate) use cinderwick::wheel as flywheel;
 mod concord;
-mod solkara;
+pub(super) mod solkara;
 pub(super) use solkara::step_bounds;
 pub(super) use concord::Concord;
 mod geyser;
 mod grom_vash;
 pub(super) use grom_vash::gong::handle as war_gong;
 mod holds;
+mod lava_run;
 mod machines;
 mod stonework;
 pub(crate) mod valenport;
@@ -102,6 +103,7 @@ fn wet(mesh: &mut Mesh, at: Vec3, depth: f32) -> EngineResult<engine::mesh::Poin
 pub(super) struct TownMaterials {
     spring: Option<engine::texture::WaterMaterialId>,
     glass: Option<CustomMaterialId>,
+    lava: Option<CustomMaterialId>,
     pub(super) resonance: Option<u8>,
     pub(super) ascension: Option<CustomMaterialId>,
     falls: Option<engine_waterfalls::WaterfallMaterial>,
@@ -128,6 +130,15 @@ impl TownMaterials {
         }
         let id = world.add_material(engine_canopy::glass())?;
         self.glass = Some(id);
+        Ok(id)
+    }
+
+    fn lava(&mut self, world: &mut World) -> EngineResult<CustomMaterialId> {
+        if let Some(id) = self.lava {
+            return Ok(id);
+        }
+        let id = world.add_material(lava_run::skin())?;
+        self.lava = Some(id);
         Ok(id)
     }
 
@@ -168,6 +179,8 @@ pub(crate) struct Art {
     // detail. Mutate only via Art::levels.
     sets: Option<usize>,
     glass: Vec<(PreparedMesh, Place)>,
+    /// Lava in its channels, drawn by the volcano's own shader.
+    lava: Vec<(PreparedMesh, Place)>,
     crowns: Vec<(Vec<(PreparedMesh, f32)>, Vec<Place>)>,
     homes: Vec<Home>,
     // Mutate only via Art::emitter and Art::spawn_some.
@@ -669,12 +682,13 @@ impl Art {
             let material = materials.glass(world)?;
             for _ in 0..4 {
                 let Some((mesh, at)) = self.glass.pop() else { break };
-                let id = world.place_prepared(mesh, at)?;
-                here.spawned.panes.push(id);
-                world.set_custom_material(id, material)?;
-                world.set_casts_shadow(id, false)?;
-                world.set_exterior(id, true)?;
+                here.shine(world, mesh, at, material)?;
             }
+            return Ok(false);
+        }
+        if let Some((mesh, at)) = self.lava.pop() {
+            let material = materials.lava(world)?;
+            here.shine(world, mesh, at, material)?;
             return Ok(false);
         }
         if let Some((levels, at)) = self.leaves.take() {

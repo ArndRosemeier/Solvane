@@ -45,3 +45,10 @@ text.
 - The pale painted doors drew the eye. Use warm wood and bronze around the actual doorway. Keep the swing clear.
 - Put a swept emblem in the gable, edge the roofs, and finish the street corners. Fit these details to the window heads and the hoist.
 - Vary spacing along the ridge and taper to a single tip. Reserve the largest swept horns for inns and halls. Keep the finer overlays in the near mesh.
+
+## The First Flame's Run
+
+`lava-wall.jpg` and `lava-sea.jpg` are paint-overs of our own frames from the `continent` scene (10 o'clock, 2026-12-25)
+with Meta Muse Image 2: "Repaint this same frame as finished concept art for a fantasy game, same camera, keep every
+shape where it is", asking for chipped edges, soot over the windows, scorched soil and cinders along the wall, tarnish
+on the bronze, and a tall column of steam at the sea.

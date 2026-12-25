@@ -112,6 +112,55 @@ pub(crate) fn quads(m: &mut Mesh, rows: &[Vec<PointId>]) -> EngineResult<()> {
     Ok(())
 }
 
+/// A stream of melt that falls through the air, as a closed tube.
+pub(crate) struct Stream<'a> {
+    pub from: Vec3,
+    pub to: Vec3,
+    /// Half of how wide it goes over the lip.
+    pub wide: f32,
+    /// How far behind the lip it begins, nearest last.
+    pub behind: &'a [f32],
+}
+
+impl Stream<'_> {
+    /// `ragged` gives how much of its width it has at each step down.
+    pub fn draw(&self, m: &mut Mesh, mut ragged: impl FnMut() -> f32) -> EngineResult<()> {
+        const ROUND: usize = 10;
+        let Stream { from, to, wide, behind } = *self;
+        let level = (to - from).with_y(0.0);
+        let out = level.normalize_or(Vec3::Z);
+        let side = Vec3::Y.cross(out);
+        let drop = from.y - to.y + 0.25;
+        let steps = ((drop / 0.8) as usize).max(16);
+        // Down the trough behind the lip, over it, and in a bow to the foot.
+        let mut line: Vec<Vec3> = behind.iter().map(|t| from - out * *t + Vec3::Y * *t * 0.06).collect();
+        line.extend((0..=steps).map(|i| {
+            let t = i as f32 / steps as f32;
+            from + level * t - Vec3::Y * drop * t * t
+        }));
+        let mut run = 0.0;
+        let mut tube = vec![];
+        for (i, p) in line.iter().enumerate() {
+            let on = line[(i + 1).min(line.len() - 1)] - line[i.max(1) - 1];
+            let up = side.cross(on.normalize_or(out)).normalize_or(Vec3::Y);
+            let fallen = (from.y - p.y).max(0.0);
+            run += if i > 0 { p.distance(line[i - 1]) } else { 0.0 };
+            // It draws together as it falls, and breaks a little.
+            let a = wide * (1.0 - 0.4 * (fallen / 4.0).min(1.0)) * ragged();
+            let b = a * 0.34;
+            let ids = (0..=ROUND)
+                .map(|k| {
+                    let (sin, cos) = (std::f32::consts::TAU * k as f32 / ROUND as f32).sin_cos();
+                    let at = *p + side * cos * a + up * sin * b;
+                    put(m, at, Vec2::new(cos * a, run), [1.0, cos.abs().powi(3) * 0.35, 1.2 + fallen])
+                })
+                .collect::<EngineResult<Vec<_>>>()?;
+            tube.push(ids);
+        }
+        quads(m, &tube)
+    }
+}
+
 /// The lake, a round sheet that goes on under its shore.
 fn lake(v: &Volcano) -> EngineResult<Sheet> {
     let s = &v.spec;

@@ -27,7 +27,7 @@ pub(super) fn temple(land: &Continent) -> Option<Vec3> {
     Some(pin(land, "drowned_temple")?.with_y(land.map.frame.sea_level_m + 5.))
 }
 
-pub(super) fn build(land: &Continent, art: &mut Art) -> EngineResult<()> {
+pub(in crate::towns) fn build(land: &Continent, art: &mut Art) -> EngineResult<()> {
     let (Some(foot), Some(court), Some(high), Some(low)) = (
         pin(land, "solkara_landing"),
         pin(land, "sun_terrace"),
@@ -45,6 +45,9 @@ pub(super) fn build(land: &Continent, art: &mut Art) -> EngineResult<()> {
         lights::high(&mut s, high - foot)?;
         s.publish()
     })?;
+    for run in land.lava_runs() {
+        art.outpost(|art| super::lava_run::raise(run, art, &|x, z| land.drawn_height(x, z)))?;
+    }
     art.outpost(|art| {
         let mut s = Site::new(land, art, court);
         lights::practice(&mut s)?;
@@ -267,7 +270,7 @@ mod tests {
         assert_eq!(pools.len(), 6);
         assert_eq!(art.falls.len(), 4);
         assert!(art.steam.len() >= 3);
-        assert_eq!(art.outposts.len(), 3);
+        assert_eq!(art.outposts.len(), 3 + land.lava_runs().len());
         let cover = crate::space::TownCover::new(art.cover().collect());
         let clear = |x: f32, z: f32| {
             let p = v(x, land.height(x, z), z);

@@ -277,6 +277,17 @@ impl Sight {
     pub fn spawn(world: &mut World, name: &str, at: engine::prelude::Place) -> EngineResult<Self> {
         let mut art = landmarks::Art::default();
         landmarks::sight(name, at, &mut art)?;
+        Self::of(world, art)
+    }
+
+    /// What stands round Solkara's great stair, on the land it is built for.
+    pub fn solkara(world: &mut World, land: &Continent) -> EngineResult<Self> {
+        let mut art = landmarks::Art::default();
+        landmarks::solkara::build(land, &mut art)?;
+        Self::of(world, art)
+    }
+
+    fn of(world: &mut World, mut art: landmarks::Art) -> EngineResult<Self> {
         let mut here = Here::default();
         let mut materials = landmarks::TownMaterials::default();
         for p in std::mem::take(&mut art.lanterns) {
@@ -1184,6 +1195,15 @@ struct Here {
 }
 
 impl Here {
+    /// Something that glows in a shader of its own and throws no shadow.
+    fn shine(&mut self, world: &mut World, mesh: PreparedMesh, at: engine::Place, look: CustomMaterialId) -> EngineResult<()> {
+        let id = world.place_prepared(mesh, at)?;
+        self.spawned.panes.push(id);
+        world.set_custom_material(id, look)?;
+        world.set_casts_shadow(id, false)?;
+        world.set_exterior(id, true)
+    }
+
     /// Takes up to `budget` seconds' worth of the town out of the world;
     /// true once all of it is gone. Pieces go first, a slice at a time; the
     /// rest (lamps, smoke, animals) is cheap and goes in the last slice.

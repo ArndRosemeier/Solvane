@@ -13,7 +13,7 @@ use engine::prelude::*;
 use fire::Fire;
 use plume::Plume;
 use sheet::Sheet;
-pub(crate) use sheet::{put, quads};
+pub(crate) use sheet::{put, quads, Stream};
 use solvane_areas::continent::{volcano::Volcano, Continent};
 use solvane_base::flat;
 use std::sync::Arc;
