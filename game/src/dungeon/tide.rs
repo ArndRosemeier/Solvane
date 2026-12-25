@@ -132,22 +132,12 @@ impl Wheel {
     /// A thing that turns about the upright through `at`, once in `period`
     /// seconds (the other way round when negative), and that no latch stops.
     pub(super) fn turning(mesh: PreparedMesh, at: Place, period: f32) -> Self {
-        Self {
-            mesh,
-            at,
-            clutch: String::new(),
-            period,
-            loose: false,
-            axle: false,
-        }
+        Self { mesh, at, clutch: String::new(), period, loose: false, axle: false }
     }
 
     /// The same on a level axle: the mesh's x, turned by the place's yaw.
     pub(super) fn rolling(mesh: PreparedMesh, at: Place, period: f32) -> Self {
-        Self {
-            axle: true,
-            ..Self::turning(mesh, at, period)
-        }
+        Self { axle: true, ..Self::turning(mesh, at, period) }
     }
 
     /// What turns, and where (for the checks).
@@ -195,11 +185,7 @@ impl Rotor {
             seconds.rem_euclid(self.period) * 360. / self.period
         };
         let at = &mut self.at;
-        let angle = if self.axle {
-            &mut at.pitch_degrees
-        } else {
-            &mut at.yaw_degrees
-        };
+        let angle = if self.axle { &mut at.pitch_degrees } else { &mut at.yaw_degrees };
         if turn != *angle {
             *angle = turn;
             world.set_place(self.entity, self.at)?;

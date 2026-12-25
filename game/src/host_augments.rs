@@ -86,8 +86,7 @@ impl Host {
             while need > 0 {
                 let found = (out.inventory.cells().into_iter()).find_map(|(at, s)| {
                     let s = s?;
-                    matches!(&s.thing, Thing::Goods(h) if h.stacks_with(&g))
-                        .then_some((at, s.count))
+                    matches!(&s.thing, Thing::Goods(h) if h.stacks_with(&g)).then_some((at, s.count))
                 });
                 let Some((from, count)) = found else {
                     return Err(format!("{} is not in your bags.", g.name));

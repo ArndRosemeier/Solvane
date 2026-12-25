@@ -91,3 +91,4 @@ fn a_click_waits_for_the_menu_in_play_and_quits_outside_it() {
     assert_eq!(b.outside_play(), CloseNow::Nothing);
     assert_eq!(b.at_menu(), CloseNow::Nothing);
 }
+

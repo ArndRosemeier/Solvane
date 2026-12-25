@@ -38,36 +38,37 @@ mod cyclic;
 mod delves;
 mod excavation;
 mod flood;
+pub mod melt;
 mod form;
 mod hollows;
 pub mod layout;
 mod lining;
-pub mod melt;
 mod validate;
 use crate::noise::{fbm2, hash3, smoothstep, unit};
-pub use cyclic::{
-    Beat, CyclicGraph, GraphBuilder, LinkEdge, LinkKind, Pattern, RoomNode, RoomSize,
-};
-pub use delves::{
-    build_delve_checked, build_single_attempt, wall_lever, DelveArchetype, DelveFixture,
-    DelvePassage, DelvePlan, DelveRoom, DelveSpec, DoorwayFrame, DropLip, FixtureKind, HazardKind,
-    HazardPhase, HazardZone, InfillBox, LeverMount, StairFlight, SumpZone, GALLERY_RAIL_HEIGHT_M,
-    JAMB_THICKNESS_M, JAMB_TOP_M, JAMB_WING_M, LEAF_EMBED_X_M, LEAF_EMBED_Y_M, LEVER_PIVOT_M,
-    MAX_ATTEMPTS, PORTCULLIS_HEIGHT_M, PORTCULLIS_WIDTH_M,
-};
-pub use flood::{Flood, FLOOD_CELL_M, FLOOD_REACH_M};
-pub use form::{Aisles, Build, Ledge, Plan, RockForm, RockKind, Roof, RoomForm, Section, WayForm};
-pub use hollows::{survey, Hollow, HollowRole};
-use serde::Deserialize;
 use solvane_base::ease::s_curve;
 use solvane_base::flat::{self, Turn};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
-use std::path::Path;
+pub use flood::{Flood, FLOOD_CELL_M, FLOOD_REACH_M};
+pub use form::{
+    Aisles, Build, Ledge, Plan, RockForm, RockKind, Roof, RoomForm, Section, WayForm,
+};
+pub use cyclic::{Beat, CyclicGraph, GraphBuilder, LinkEdge, LinkKind, Pattern, RoomNode, RoomSize};
+pub use delves::{
+    wall_lever, LeverMount, LEVER_PIVOT_M,
+    build_delve_checked, build_single_attempt, DelveArchetype, DelveFixture, DelvePassage,
+    DelvePlan, DelveRoom, DelveSpec, DoorwayFrame, DropLip, FixtureKind, HazardKind, HazardPhase,
+    HazardZone, InfillBox, StairFlight, SumpZone, GALLERY_RAIL_HEIGHT_M, JAMB_THICKNESS_M,
+    JAMB_TOP_M, JAMB_WING_M, LEAF_EMBED_X_M, LEAF_EMBED_Y_M, MAX_ATTEMPTS, PORTCULLIS_HEIGHT_M,
+    PORTCULLIS_WIDTH_M,
+};
+pub use hollows::{survey, Hollow, HollowRole};
 pub use validate::{
     solo_can_escape, validate_geometry, validate_graph, FailureRule, SeedFailure, ValidationStage,
     CONSERVATIVE_SWIM_MPS, MAX_SUMP_SWIM_S,
 };
+use serde::Deserialize;
+use std::path::Path;
 
 /// Carved air must stand at least this high over a walkable floor (metres):
 /// room for a big character and the camera behind it.
@@ -360,11 +361,7 @@ impl WarrenFile {
     /// themselves.
     fn build_wings(&mut self) {
         for wing in &self.wings {
-            for d in self
-                .pieces
-                .iter_mut()
-                .filter(|d| wing.pieces.contains(&d.id))
-            {
+            for d in self.pieces.iter_mut().filter(|d| wing.pieces.contains(&d.id)) {
                 if let Some(build) = &wing.build {
                     if d.form.is_none() && matches!(d.kind, PieceKind::Chamber { .. }) {
                         d.form = Some(form_of(d, build));
@@ -589,13 +586,10 @@ impl Drawn<'_> {
         let (under, over) = (level(0.0), level(1.0));
         // Rock under air in this gap leaves none in the gaps beside it.
         surface_between(under, over).or_else(|| {
-            [
-                surface_between(level(-1.0), under),
-                surface_between(over, level(2.0)),
-            ]
-            .into_iter()
-            .flatten()
-            .min_by(|a, b| (a - y).abs().total_cmp(&(b - y).abs()))
+            [surface_between(level(-1.0), under), surface_between(over, level(2.0))]
+                .into_iter()
+                .flatten()
+                .min_by(|a, b| (a - y).abs().total_cmp(&(b - y).abs()))
         })
     }
 
@@ -690,9 +684,7 @@ impl Warren {
             p.survey(&mut min, &mut max);
         }
         let fittings = Fittings::build(&file)?;
-        let lava = (file.lava.iter())
-            .map(melt::Lava::new)
-            .collect::<Result<Vec<_>, _>>()?;
+        let lava = (file.lava.iter()).map(melt::Lava::new).collect::<Result<Vec<_>, _>>()?;
         for (lo, hi) in lava.iter().map(melt::Lava::bounds) {
             for k in 0..3 {
                 min[k] = min[k].min(lo[k]);
@@ -739,11 +731,7 @@ impl Warren {
         if let Some(p) = &self.file.pit {
             top[1] = top[1].max(p.top());
         }
-        let whole = self
-            .file
-            .lining
-            .as_deref()
-            .map(|name| (name, self.min, top));
+        let whole = self.file.lining.as_deref().map(|name| (name, self.min, top));
         let own = lining::boxes(&self.file, self.pieces.iter().map(|pc| (pc.min, pc.max)));
         whole.into_iter().chain(own).collect()
     }
@@ -918,9 +906,7 @@ impl Warren {
             return p.height(x, z, h);
         }
         if self.is_walk_in() {
-            let h = self
-                .mouths()
-                .fold(h, |ground, m| self.brow(m, x, z, ground));
+            let h = self.mouths().fold(h, |ground, m| self.brow(m, x, z, ground));
             return self.open_air_height(x, z, h);
         }
         let s = &self.file.site;
@@ -967,15 +953,12 @@ impl Warren {
             return p.lane(x, z);
         }
         if self.is_walk_in() {
-            return self.shaft_floor(x, z) >= 0.99
-                || self.mouths().any(|m| self.apron(m, x, z) >= 0.99);
+            return self.shaft_floor(x, z) >= 0.99 || self.mouths().any(|m| self.apron(m, x, z) >= 0.99);
         }
         self.covers(x, z)
-            && self
-                .file
-                .gates
-                .iter()
-                .any(|g| (g.outside.at[0] - x).hypot(g.outside.at[2] - z) < 16.0)
+            && self.file.gates.iter().any(|g| {
+                (g.outside.at[0] - x).hypot(g.outside.at[2] - z) < 16.0
+            })
     }
 
     /// How much of the site's trodden floor (the gorge's and the yard's) is
@@ -986,17 +969,10 @@ impl Warren {
             return 1.;
         }
         if let Some(p) = &self.file.pit {
-            return if p.covers(x, z, 0.) || p.lane(x, z) {
-                1.
-            } else {
-                0.
-            };
+            return if p.covers(x, z, 0.) || p.lane(x, z) { 1. } else { 0. };
         }
         if self.is_walk_in() {
-            return self
-                .mouths()
-                .map(|m| self.apron(m, x, z))
-                .fold(self.shaft_floor(x, z), f32::max);
+            return self.mouths().map(|m| self.apron(m, x, z)).fold(self.shaft_floor(x, z), f32::max);
         }
         let s = &self.file.site;
         let (y0, g0) = (s.yard.at, s.gorge.from);
@@ -1209,10 +1185,9 @@ impl Warren {
     }
 
     fn interior_pieces(&self) -> impl Iterator<Item = &PieceDef> {
-        self.file
-            .pieces
-            .iter()
-            .filter(|piece| !self.outdoors(&piece.id) && !self.breaks_out(&piece.id))
+        self.file.pieces.iter().filter(|piece| {
+            !self.outdoors(&piece.id) && !self.breaks_out(&piece.id)
+        })
     }
 
     fn light_spots_filtered(
@@ -1349,9 +1324,9 @@ impl Warren {
             let width_m = tunnel_profile(widths, *width_m, i, t);
             let height_m = tunnel_profile(heights, *height_m, i, t);
             let near_gate = self.file.gates.iter().any(|g| {
-                [&g.outside, &g.inside]
-                    .iter()
-                    .any(|e| flat::dist(e.at, c) < FRAME_OFF_GATE_M && (e.at[1] - c[1]).abs() < 4.0)
+                [&g.outside, &g.inside].iter().any(|e| {
+                    flat::dist(e.at, c) < FRAME_OFF_GATE_M && (e.at[1] - c[1]).abs() < 4.0
+                })
             });
             if near_gate {
                 continue;
@@ -1464,10 +1439,7 @@ impl Warren {
         // What a pit takes away covers nothing.
         let height = |x: f32, z: f32| {
             let land = height(x, z);
-            self.file
-                .pit
-                .as_ref()
-                .map_or(land, |p| p.height(x, z, land))
+            self.file.pit.as_ref().map_or(land, |p| p.height(x, z, land))
         };
         let ids: Vec<&str> = self.file.pieces.iter().map(|p| p.id.as_str()).collect();
         for (d, pc) in self.file.pieces.iter().zip(&self.pieces) {
@@ -1677,22 +1649,14 @@ fn chamber_problems(
     let domes = std::iter::once(([0.0, 0.0], size)).chain(lobes.iter().map(|l| (l.at, l.size)));
     for (mid, size) in domes {
         if size[1] < MIN_HEADROOM_M {
-            out.push(format!(
-                "{id}: {} m high, at least {MIN_HEADROOM_M}",
-                size[1]
-            ));
+            out.push(format!("{id}: {} m high, at least {MIN_HEADROOM_M}", size[1]));
         }
         let (dx, dz) = chamber_to_map(yaw_deg, mid);
         // A square room's roof goes on into its corners.
         let far = plan.reach(size[0], size[2]) / size[0].max(size[2]) * 0.7;
         let ground = [(0.0, 0.0), (1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)]
             .iter()
-            .map(|(u, v)| {
-                height(
-                    at[0] + dx + u * size[0] * far,
-                    at[2] + dz + v * size[2] * far,
-                )
-            })
+            .map(|(u, v)| height(at[0] + dx + u * size[0] * far, at[2] + dz + v * size[2] * far))
             .fold(f32::MAX, f32::min);
         if ground - (at[1] + size[1]) < MIN_COVER_M {
             out.push(format!(
@@ -1738,7 +1702,10 @@ fn form_of(d: &PieceDef, build: &Build) -> RoomForm {
 }
 
 /// The box a piece carves (with room for its noise) and whether it opens to the sky.
-pub(crate) fn bounds(d: &PieceDef, build: &Build) -> Result<([f32; 3], [f32; 3], bool), String> {
+pub(crate) fn bounds(
+    d: &PieceDef,
+    build: &Build,
+) -> Result<([f32; 3], [f32; 3], bool), String> {
     let form = form_of(d, build);
     let mut lo = [f32::MAX; 3];
     let mut hi = [f32::MIN; 3];
@@ -2215,7 +2182,13 @@ pub const PILLAR_FLARE_M: f32 = 1.12;
 const PILLAR_ROOM_M: f32 = 9.0;
 
 /// The digging facts of one piece (see [`Dig`]).
-fn dig_for(k: &PieceKind, form: &RoomForm, seed: u64, id: &str, ends: &[[f32; 3]]) -> Dig {
+fn dig_for(
+    k: &PieceKind,
+    form: &RoomForm,
+    seed: u64,
+    id: &str,
+    ends: &[[f32; 3]],
+) -> Dig {
     let key = id.bytes().fold(seed, |h, b| hash3(h, b as i64, 7));
     match k {
         PieceKind::Tunnel {
@@ -2435,14 +2408,7 @@ fn built_room(
             aisles: None,
             ledges: vec![],
             ribs: 0,
-            ..if lobes.len() > 1 {
-                RoomForm {
-                    plan: Plan::Oval,
-                    ..Default::default()
-                }
-            } else {
-                pc.form.clone()
-            }
+            ..if lobes.len() > 1 { RoomForm { plan: Plan::Oval, ..Default::default() } } else { pc.form.clone() }
         };
         let (more, over) = form.air(own, v, bay.size);
         if more > air {
@@ -2599,27 +2565,16 @@ mod tests {
         let w = Warren::new(file).unwrap();
         // The hall runs along x (yaw 90): its corner is open, past it is rock.
         assert!(w.open([12.5, 2.0, 7.5]) > 0.5 && w.open([12.5, 2.0, 10.0]) < 0.0);
-        assert!(
-            w.open([7.0, 2.0, -4.5]).min(w.open([7.0, 2.0, 4.5])) < 0.0,
-            "a pillar"
-        );
+        assert!(w.open([7.0, 2.0, -4.5]).min(w.open([7.0, 2.0, 4.5])) < 0.0, "a pillar");
         // Square to the top of the passage, the well open far up.
         assert!(w.open([26.0, 4.0, 2.0]) > 0.0 && w.open([26.0, 5.2, 0.0]) < 0.0);
         assert!(w.open([40.0, 90.0, 0.0]) > 0.0);
         for x in -10..45 {
-            let floor = w
-                .floor_below([x as f32, 1.5, 0.0], 3.0)
-                .expect("a floor all the way");
-            assert!(
-                floor.abs() < 0.5 && w.open([x as f32, floor + 2.0, 0.0]) > 0.5,
-                "at {x}"
-            );
+            let floor = w.floor_below([x as f32, 1.5, 0.0], 3.0).expect("a floor all the way");
+            assert!(floor.abs() < 0.5 && w.open([x as f32, floor + 2.0, 0.0]) > 0.5, "at {x}");
         }
         let named = w.linings();
-        assert_eq!(
-            named.iter().map(|l| l.0).collect::<Vec<_>>(),
-            ["brick", "tile"]
-        );
+        assert_eq!(named.iter().map(|l| l.0).collect::<Vec<_>>(), ["brick", "tile"]);
         assert!(named[1].1[0] > 25.0 && named[1].2[1] < 20.0);
     }
 
@@ -2632,11 +2587,7 @@ mod tests {
         let flood = w.flood(0);
         assert!(!flood.is_empty() && !flood.spilled);
         assert_eq!(w.water_level(0.0, 0.0), Some(1.2));
-        assert_eq!(
-            w.water_level(3.5, 0.0),
-            Some(1.2),
-            "past its radius, still the room"
-        );
+        assert_eq!(w.water_level(3.5, 0.0), Some(1.2), "past its radius, still the room");
         assert_eq!(w.water_level(0.0, -3.5), Some(1.2));
         assert_eq!(w.water_level(12.0, 0.0), None, "the room beside it floods");
         assert_eq!(w.water_level(0.0, 8.0), None, "water in the rock");
@@ -2644,10 +2595,7 @@ mod tests {
         // The sheet's floor: rock at the level is bank, over the level.
         assert_eq!(flood.sheet_floor(&w, 0.0, 7.0), Some(2.2));
         assert!(flood.sheet_floor(&w, 0.0, 0.0).is_some_and(|f| f < 0.3));
-        assert!(w
-            .problems(|_, _| 50.0)
-            .iter()
-            .all(|p| !p.starts_with("pool")));
+        assert!(w.problems(|_, _| 50.0).iter().all(|p| !p.starts_with("pool")));
     }
 
     /// Asked from the spot before any fill (a dungeon's chests are set on

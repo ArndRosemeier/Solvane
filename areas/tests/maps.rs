@@ -272,20 +272,12 @@ fn the_patchs_homes_are_farming_places_of_the_continent() {
     let patch: MapFile =
         serde_json::from_value(json(dir().join("maps/suncoast_patch.json"))).expect("map");
     let world = WorldMap::load(&data, "veridia").expect("veridia");
-    assert!(
-        !patch.homes.is_empty(),
-        "the patch has barley, so someone farms it"
-    );
+    assert!(!patch.homes.is_empty(), "the patch has barley, so someone farms it");
     for h in &patch.homes {
         let p = world.places.iter().find(|p| p.id == h.place);
         let p = p.unwrap_or_else(|| panic!("{} is no place of Veridia", h.place));
         assert!(p.farms(), "{} does not farm", h.place);
-        assert_eq!(
-            (p.at, p.footprint_m),
-            (h.at, Some(h.footprint_m)),
-            "{}",
-            h.place
-        );
+        assert_eq!((p.at, p.footprint_m), (h.at, Some(h.footprint_m)), "{}", h.place);
     }
     let own = json(dir().join(format!("biomes/{}.json", patch.biome)));
     let far = json(data.join(format!("world/veridia/biomes/{}.json", patch.biome)));
@@ -303,10 +295,7 @@ fn no_field_of_the_patch_lies_out_of_a_homes_reach() {
         while x <= b[2] {
             if a.cover(x, z).in_field {
                 fields += 1;
-                assert!(
-                    a.home_share(x, z) > 0.0,
-                    "a field at ({x}, {z}) with nobody near"
-                );
+                assert!(a.home_share(x, z) > 0.0, "a field at ({x}, {z}) with nobody near");
             }
             x += 10.0;
         }

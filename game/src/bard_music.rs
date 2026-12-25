@@ -296,6 +296,9 @@ mod tests {
     use super::*;
     use crate::host::{Host, Kit, OpenGround};
     use crate::intent::Intent;
+    
+    
+    
 
     use solvane_rules::test_rules as rules;
 

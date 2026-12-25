@@ -78,11 +78,7 @@ fn collar(deck: &mut Mesh, w: &Well, p: Vec3) -> EngineResult<()> {
     for a in [-1., 1.] {
         for b in [-1., 1.] {
             let at = p + Vec3::new(a, 0., b) * 3.9;
-            deck.add_box(
-                at + Vec3::Y * (0.96 - 1.2),
-                Vec3::new(0.65, 2.4, 0.65),
-                gold,
-            )?;
+            deck.add_box(at + Vec3::Y * (0.96 - 1.2), Vec3::new(0.65, 2.4, 0.65), gold)?;
             deck.add_box(at + Vec3::Y * (1.1 - 0.1), Vec3::new(0.8, 0.2, 0.8), ivory)?;
         }
     }
@@ -135,24 +131,9 @@ fn octagon_ring(
             mid.normalize()
         };
         face(deck, [rim[k], rim[n], hole[n], hole[k]], Vec3::Y, color)?;
-        face(
-            deck,
-            [rim[k] - down, rim[n] - down, hole[n] - down, hole[k] - down],
-            -Vec3::Y,
-            color,
-        )?;
-        face(
-            deck,
-            [rim[k], rim[n], rim[n] - down, rim[k] - down],
-            normal,
-            color,
-        )?;
-        face(
-            deck,
-            [hole[k], hole[n], hole[n] - down, hole[k] - down],
-            -normal,
-            color,
-        )?;
+        face(deck, [rim[k] - down, rim[n] - down, hole[n] - down, hole[k] - down], -Vec3::Y, color)?;
+        face(deck, [rim[k], rim[n], rim[n] - down, rim[k] - down], normal, color)?;
+        face(deck, [hole[k], hole[n], hole[n] - down, hole[k] - down], -normal, color)?;
     }
     Ok(())
 }

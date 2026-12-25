@@ -77,12 +77,7 @@ impl Carried {
             let film = Film::round(library, &name)?;
             Ok::<_, String>(Lent { name, film })
         };
-        let mut all = |names: Vec<String>| {
-            names
-                .into_iter()
-                .map(&mut read)
-                .collect::<Result<Vec<_>, _>>()
-        };
+        let mut all = |names: Vec<String>| names.into_iter().map(&mut read).collect::<Result<Vec<_>, _>>();
         let (looks, taunts) = (all(c.looks)?, all(c.taunts)?);
         Ok(Self {
             carry: c.carry.map(Vec3::from),
@@ -150,10 +145,7 @@ impl BlowBook {
                 fidgets.push(clip.name.clone());
                 model.clips.push(clip);
             }
-            let stands = Stands {
-                fidgets,
-                ..Stands::default()
-            };
+            let stands = Stands { fidgets, ..Stands::default() };
             return Ok((stands, None));
         }
         let c = &self.hold(model, rig)?.carried;
@@ -167,37 +159,21 @@ impl BlowBook {
                     }
                     p
                 };
-                let clip =
-                    anim_moves::lend(model, rig, &l.name, &from, l.film.seconds() * slow, body)?;
+                let clip = anim_moves::lend(model, rig, &l.name, &from, l.film.seconds() * slow, body)?;
                 model.clips.push(clip);
             }
             Ok::<_, EngineError>(l.name.clone())
         };
         clips.idle = lend(&c.stand, c.carry, slow)?;
-        let fidgets = c
-            .looks
-            .iter()
-            .map(|l| lend(l, c.carry, slow))
-            .collect::<Result<_, _>>()?;
+        let fidgets = c.looks.iter().map(|l| lend(l, c.carry, slow)).collect::<Result<_, _>>()?;
         let guard = Some(lend(&c.guard, None, slow)?);
-        let taunts = c
-            .taunts
-            .iter()
-            .map(|l| lend(l, None, slow))
-            .collect::<Result<_, _>>()?;
+        let taunts = c.taunts.iter().map(|l| lend(l, None, slow)).collect::<Result<_, _>>()?;
         clips.walk = lend(&c.walk, c.carry, 1.0)?;
         clips.run = lend(&c.run, None, 1.0)?;
         let paces = Paces {
             walk: c.walk.film.pace() * rig.leg_m(),
             run: c.run.film.pace() * rig.leg_m(),
         };
-        Ok((
-            Stands {
-                guard,
-                fidgets,
-                taunts,
-            },
-            Some(paces),
-        ))
+        Ok((Stands { guard, fidgets, taunts }, Some(paces)))
     }
 }

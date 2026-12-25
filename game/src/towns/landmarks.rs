@@ -14,16 +14,16 @@ use solvane_base::flat;
 pub(super) mod athenaeum;
 mod balloon;
 mod bazaar;
+mod embassy;
+pub(super) mod circle;
 mod brambleford;
 mod cinderwick;
-pub(super) mod circle;
-mod embassy;
-pub(crate) use cinderwick::wheel as flywheel;
 pub(super) use cinderwick::{galley, quays};
+pub(crate) use cinderwick::wheel as flywheel;
 mod concord;
 pub(super) mod solkara;
-pub(super) use concord::Concord;
 pub(super) use solkara::step_bounds;
+pub(super) use concord::Concord;
 mod geyser;
 mod grom_vash;
 pub(super) use grom_vash::gong::handle as war_gong;
@@ -55,14 +55,7 @@ pub(super) fn sight(name: &str, at: Place, art: &mut Art) -> EngineResult<()> {
         "balloon" => balloon::raise(art, at, 0.2),
         "war_gong" => grom_vash::gong::raise(art, at),
         "geyser" => geyser::raise(art, Vec2::new(at.position.x, at.position.z), |_, _| 0.),
-        "sundial" => solkara::dial::raise(
-            art,
-            Place {
-                position: at.position + Vec3::Y * 0.16,
-                ..at
-            },
-            0.16,
-        ),
+        "sundial" => solkara::dial::raise(art, Place { position: at.position + Vec3::Y * 0.16, ..at }, 0.16),
         "ore_mine" => holds::forge::mine::build(art, at),
         _ => Err(EngineError::InvalidValue(format!("no landmark {name:?}"))),
     }
@@ -125,9 +118,7 @@ impl TownMaterials {
     ) -> EngineResult<()> {
         let material = match &self.falls {
             Some(m) => m,
-            None => self
-                .falls
-                .insert(engine_waterfalls::WaterfallMaterial::register(world)?),
+            None => self.falls.insert(engine_waterfalls::WaterfallMaterial::register(world)?),
         };
         here.falls.push(material.install(world, fall)?);
         Ok(())
@@ -202,12 +193,7 @@ pub(crate) struct Art {
     // Install each GPU cascade after its pools. Active handles live in Here.
     falls: Vec<engine_waterfalls::PreparedFall>,
     // Still water and optional short trickles below the GPU drop minimum.
-    springs: Vec<(
-        Option<PreparedMesh>,
-        Place,
-        Vec<ParticleEmitter>,
-        Vec<StillWater>,
-    )>,
+    springs: Vec<(Option<PreparedMesh>, Place, Vec<ParticleEmitter>, Vec<StillWater>)>,
     leaves: Option<(Vec<(PreparedMesh, f32)>, Place)>,
     solids: Vec<(Place, Vec3)>,
     // Mutate only via outpost. Each remote cluster gets its own walk raster.
@@ -315,10 +301,7 @@ impl Home {
 
 impl Art {
     pub(super) fn canopy(build: super::canopy::Build) -> Self {
-        Self {
-            canopy: Some(Box::new(build)),
-            ..Self::default()
-        }
+        Self { canopy: Some(Box::new(build)), ..Self::default() }
     }
 
     pub(super) fn prepare(
@@ -444,12 +427,7 @@ impl Art {
             } else {
                 levels.push((part.prepare(), if detail { 95. } else { 2400. }));
             }
-            parts.push(Part {
-                at,
-                levels,
-                detail,
-                indoors,
-            });
+            parts.push(Part { at, levels, detail, indoors });
         }
         if !parts.is_empty() {
             self.meshes
@@ -464,19 +442,10 @@ impl Art {
     fn levels(&mut self, levels: Vec<(Mesh, f32)>, at: Place) {
         #[cfg(test)]
         crate::flicker::placed(at);
-        let levels = levels
-            .into_iter()
-            .map(|(m, reach)| (m.prepare(), reach))
-            .collect();
-        let part = Part {
-            at,
-            levels,
-            detail: false,
-            indoors: false,
-        };
+        let levels = levels.into_iter().map(|(m, reach)| (m.prepare(), reach)).collect();
+        let part = Part { at, levels, detail: false, indoors: false };
         let batch = *self.sets.get_or_insert_with(|| {
-            self.meshes
-                .push((Pieces::Fixed(Vec::new()), at, Motion::Still));
+            self.meshes.push((Pieces::Fixed(Vec::new()), at, Motion::Still));
             self.meshes.len() - 1
         });
         if let (Pieces::Fixed(parts), _, _) = &mut self.meshes[batch] {
@@ -495,10 +464,9 @@ impl Art {
         };
         let there = self.meshes.iter().filter(move |(_, _, m)| !instead(m));
         let fixed = there.flat_map(|(pieces, at, _)| match pieces {
-            Pieces::Fixed(parts) => parts
-                .iter()
-                .filter_map(|p| Some((p.at, &p.levels.first()?.0)))
-                .collect(),
+            Pieces::Fixed(parts) => {
+                parts.iter().filter_map(|p| Some((p.at, &p.levels.first()?.0))).collect()
+            }
             Pieces::Moving(m, _) => vec![(*at, m)],
         });
         let homes = self.homes.iter().flat_map(|h| {
@@ -536,10 +504,7 @@ impl Art {
     // One trained canopy per town, prepared with the buildings and
     // evicted through the same list as the settlement's wild ivy.
     fn ivy(&mut self, model: IvyModel, at: Place) {
-        self.leaves = Some((
-            vec![(model.near.prepare(), 50.), (model.far.prepare(), 260.)],
-            at,
-        ));
+        self.leaves = Some((vec![(model.near.prepare(), 50.), (model.far.prepare(), 260.)], at));
     }
 
     /// A finished model of the game's props, its foot at `at`, solid to
@@ -551,14 +516,7 @@ impl Art {
             let half = (b - a) * 0.5 * at.scale;
             if half.y > 0.3 {
                 let position = at.to_matrix().transform_point3((a + b) * 0.5);
-                self.solid(
-                    Place {
-                        position,
-                        scale: 1.,
-                        ..at
-                    },
-                    half * Vec3::new(0.9, 1., 0.9),
-                );
+                self.solid(Place { position, scale: 1., ..at }, half * Vec3::new(0.9, 1., 0.9));
             }
         }
         self.fixed(mesh, at, false);
@@ -581,12 +539,7 @@ impl Art {
     /// A sound each time the world's clock enters `when`: a name of
     /// `ambience.landmarks` in data/sounds.json.
     fn strike(&mut self, name: &'static str, at: Vec3, when: When) {
-        self.strikes.push(Strike {
-            name,
-            at,
-            when,
-            on: None,
-        });
+        self.strikes.push(Strike { name, at, when, on: None });
     }
 
     /// A source that runs only while the world's clock says so.
@@ -627,8 +580,7 @@ impl Art {
         #[cfg(test)]
         crate::flicker::placed(place);
         let solid = SolidMesh::new(&solid.prepare(), &place)?;
-        self.meshes
-            .push((Pieces::Moving(mesh.prepare(), Some(solid)), place, motion));
+        self.meshes.push((Pieces::Moving(mesh.prepare(), Some(solid)), place, motion));
         Ok(())
     }
 
@@ -729,9 +681,7 @@ impl Art {
         if !self.glass.is_empty() {
             let material = materials.glass(world)?;
             for _ in 0..4 {
-                let Some((mesh, at)) = self.glass.pop() else {
-                    break;
-                };
+                let Some((mesh, at)) = self.glass.pop() else { break };
                 here.shine(world, mesh, at, material)?;
             }
             return Ok(false);
@@ -749,9 +699,7 @@ impl Art {
         }
         if !self.fixtures.is_empty() {
             for _ in 0..limit.max(1) {
-                let Some((lamp, exposure)) = self.fixtures.pop() else {
-                    break;
-                };
+                let Some((lamp, exposure)) = self.fixtures.pop() else { break };
                 here.effects.fixture(world, lamp, exposure)?;
             }
             return Ok(false);
@@ -794,11 +742,7 @@ impl Art {
                     .iter()
                     .map(|(m, _)| m.vertex_count())
                     .sum::<usize>();
-                let location = if part.indoors {
-                    Location::Shared
-                } else {
-                    Location::Outside
-                };
+                let location = if part.indoors { Location::Shared } else { Location::Outside };
                 part.spawn(world, here, location)?;
                 if vertices >= 50000 || world.picture_budget_spent() {
                     break;
@@ -823,15 +767,9 @@ impl Art {
                 world.add_body(id, Body::kinematic().shape(BodyShape::Solid(solid)))?;
             }
             if let Motion::Quay(index, part) = motion {
-                here.rounds
-                    .as_mut()
-                    .expect("quay without rounds")
-                    .register(world, id, place, index, part)?;
+                here.rounds.as_mut().expect("quay without rounds").register(world, id, place, index, part)?;
             } else if let Motion::Galley(detail) = motion {
-                here.galley
-                    .as_mut()
-                    .expect("galley without log")
-                    .register(world, id, detail)?;
+                here.galley.as_mut().expect("galley without log").register(world, id, detail)?;
             } else if !matches!(motion, Motion::Still) {
                 here.wheels.push(Wheel {
                     id,
@@ -992,24 +930,12 @@ mod tests {
 
     #[test]
     fn a_strike_sounds_once_as_its_time_begins() {
-        let at = |hours| Moment {
-            hours,
-            seconds: 0.,
-            ..Moment::default()
-        };
-        let whistle = || Strike {
-            name: "steam_whistle",
-            at: Vec3::Y,
-            when: Moment::striking,
-            on: None,
-        };
+        let at = |hours| Moment { hours, seconds: 0., ..Moment::default() };
+        let whistle = || Strike { name: "steam_whistle", at: Vec3::Y, when: Moment::striking, on: None };
         let mut clock = whistle();
         let heard = [9.99, 10., 10.01, 10.5, 11.].map(|h| clock.heard(at(h)).is_some());
         assert_eq!(heard, [false, true, false, false, true]);
-        assert!(
-            whistle().heard(at(10.01)).is_none(),
-            "whoever arrives late hears the next one"
-        );
+        assert!(whistle().heard(at(10.01)).is_none(), "whoever arrives late hears the next one");
     }
 
     #[test]
@@ -1208,12 +1134,7 @@ mod tests {
         }
     }
 
-    pub(super) fn check_quay(
-        towns: &crate::towns::MapTowns,
-        plan: &TownPlan,
-        land: &Continent,
-        art: &Art,
-    ) {
+    pub(super) fn check_quay(towns: &crate::towns::MapTowns, plan: &TownPlan, land: &Continent, art: &Art) {
         use engine::settlement::solids::town_solids_on;
         let height = |x: f64, z: f64| land.height(x as f32, z as f32) as f64;
         let mut solids = town_solids_on(plan, true, &height);
@@ -1226,10 +1147,7 @@ mod tests {
         }
         let lane = plan.harbour_way().unwrap();
         if let Some(wall) = &plan.wall {
-            assert!(wall
-                .gates
-                .iter()
-                .any(|g| std::ptr::eq(&plan.streets[g.road], lane)));
+            assert!(wall.gates.iter().any(|g| std::ptr::eq(&plan.streets[g.road], lane)));
         }
         for p in lane.pts.windows(4).step_by(2) {
             for j in 0..32 {
@@ -1257,9 +1175,7 @@ mod tests {
             assert!(
                 (actual - y).abs() < 0.03,
                 "height at {at:?}, body {actual}, terrain {}, quay {}, shore {}",
-                land.height(x, z),
-                h.quay_y,
-                land.coast_distance(x, z)
+                land.height(x, z), h.quay_y, land.coast_distance(x, z)
             );
             assert!(
                 cover.blocks(at + Vec3::Y * 0.05, at - Vec3::Y * 0.05),
@@ -1320,22 +1236,14 @@ mod tests {
     #[ignore = "slow: builds the real Sylvaris inlet and harbour at walking resolution"]
     fn moon_tide_harbor_reaches_open_water_from_sylvaris_market() {
         let data = solvane_base::repo::data();
-        let land =
-            crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap();
+        let land = crate::land::game_continent(&data, crate::land::game_area().unwrap(), 8.).unwrap();
         let land = std::sync::Arc::new(land);
         let towns = crate::towns::MapTowns::new(land.clone());
         let town = towns.plan_of("sylvaris").unwrap();
         let plan = &town.plan;
         let h = plan.harbour.as_ref().expect("Moon-Tide Harbor");
-        let art = Art::prepare("sylvaris", plan, &land)
-            .unwrap()
-            .unwrap_or_default();
-        let pin = land
-            .map
-            .places
-            .iter()
-            .find(|p| p.id == "moon_tide_harbor")
-            .unwrap();
+        let art = Art::prepare("sylvaris", plan, &land).unwrap().unwrap_or_default();
+        let pin = land.map.places.iter().find(|p| p.id == "moon_tide_harbor").unwrap();
         let [a, b] = h.approach();
         println!("{} piers, approach {a:?} to {b:?}", h.piers.len());
         assert!((pin.at[0] - a[0] as f32).hypot(pin.at[1] - a[1] as f32) < 40.);
@@ -1358,11 +1266,7 @@ mod tests {
         eprintln!("Valenport shoreline {plants:?}");
         assert!(plants.contains_key("slab") && plants.contains_key("cypress"));
         assert_eq!(art.lanterns.len(), 4);
-        println!(
-            "valenport: {} pieces in {} batches",
-            art.parts(),
-            art.meshes.len()
-        );
+        println!("valenport: {} pieces in {} batches", art.parts(), art.meshes.len());
         assert!(art.meshes.len() <= 24, "harbour batch budget");
         // The old empire's stone comes as about 150 pieces with their own
         // levels in one batch, and about 130 solids (piers, columns, plinths,
@@ -1417,10 +1321,7 @@ mod tests {
                 "{name}"
             );
             assert_eq!(
-                art.meshes
-                    .iter()
-                    .filter(|(_, _, s)| matches!(s, Motion::Spin(_)))
-                    .count(),
+                art.meshes.iter().filter(|(_, _, s)| matches!(s, Motion::Spin(_))).count(),
                 usize::from(name == "brambleford")
             );
             if name == "valenport" {

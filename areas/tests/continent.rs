@@ -123,11 +123,7 @@ fn rivers_change_along_their_course_and_brooks_run_to_them() {
         let width: Vec<f32> = r.reach.iter().map(|r| r.width_m).collect();
         let depth: Vec<f32> = r.reach.iter().map(|r| r.depth_m).collect();
         let (w, d) = (span(&width), span(&depth));
-        assert!(
-            w > 1.3 && d > 1.5,
-            "{}: widths vary {w:.2} fold, depths {d:.2}",
-            r.id
-        );
+        assert!(w > 1.3 && d > 1.5, "{}: widths vary {w:.2} fold, depths {d:.2}", r.id);
     }
     let brooks: Vec<_> = c.rivers.iter().filter(|r| r.brook).collect();
     let long: f32 = brooks
@@ -135,14 +131,8 @@ fn rivers_change_along_their_course_and_brooks_run_to_them() {
         .flat_map(|r| r.line.windows(2))
         .map(|w| flat::dist(w[0], w[1]))
         .sum();
-    assert!(
-        brooks.len() >= 40 && long > 30_000.0,
-        "{} brooks, {long:.0} m",
-        brooks.len()
-    );
-    assert!(brooks
-        .iter()
-        .all(|r| r.reach.iter().all(|r| r.width_m < 9.0)));
+    assert!(brooks.len() >= 40 && long > 30_000.0, "{} brooks, {long:.0} m", brooks.len());
+    assert!(brooks.iter().all(|r| r.reach.iter().all(|r| r.width_m < 9.0)));
 }
 
 /// A brook lies in the land it was traced on: when the land under one has
@@ -171,12 +161,7 @@ fn every_brook_runs_down_its_own_bed() {
             }
         }
     }
-    assert!(
-        deep.is_empty(),
-        "{} spots in canyons: {:?}",
-        deep.len(),
-        &deep[..deep.len().min(8)]
-    );
+    assert!(deep.is_empty(), "{} spots in canyons: {:?}", deep.len(), &deep[..deep.len().min(8)]);
 }
 
 #[test]
@@ -265,21 +250,13 @@ fn every_river_is_held_by_its_banks() {
                     let h = c.height(q[0], q[1]);
                     // (A brook's bank is a low one: a hand's breadth will do.)
                     if h < water + if r.brook { 0.05 } else { 0.1 } {
-                        low.push(format!(
-                            "{}: the bank at {q:?} is {h:.2}, the water beside it {water:.2}",
-                            r.id
-                        ));
+                        low.push(format!("{}: the bank at {q:?} is {h:.2}, the water beside it {water:.2}", r.id));
                     }
                 }
             }
         }
     }
-    assert!(
-        low.is_empty(),
-        "{} low banks:\n{}",
-        low.len(),
-        low.join("\n")
-    );
+    assert!(low.is_empty(), "{} low banks:\n{}", low.len(), low.join("\n"));
 }
 
 #[test]
@@ -315,12 +292,7 @@ fn roads_keep_their_grades_and_stay_dry() {
             }
         }
     }
-    assert!(
-        steep.is_empty(),
-        "{} steep spots:\n{}",
-        steep.len(),
-        steep.join("\n")
-    );
+    assert!(steep.is_empty(), "{} steep spots:\n{}", steep.len(), steep.join("\n"));
 }
 
 #[test]
@@ -451,11 +423,7 @@ fn the_sea_is_sea_and_the_land_is_land() {
         let h = c.height(p.at[0], p.at[1]);
         let wet = c.water_level(p.at[0], p.at[1]).is_some_and(|l| l > h);
         if p.ground == "flooded" {
-            assert!(
-                wet && c.flood_level(p.at[0], p.at[1]).is_some(),
-                "{} lost its pool",
-                p.id
-            );
+            assert!(wet && c.flood_level(p.at[0], p.at[1]).is_some(), "{} lost its pool", p.id);
         } else {
             assert!(!wet, "{} at {:?} is under water", p.id, p.at);
         }
@@ -930,14 +898,7 @@ fn a_districts_wall_is_painted_in_its_own_rock_where_regions_blend() {
     let p = patch.biome.ground.paint.as_ref().expect("painted");
     let first = [&p.turf, &p.verge, &p.soil, &p.field, &p.road, &p.bank].map(|s| s.clone());
     let palette = Palette::new(first, &recipes).expect("palette");
-    let cliff_of = |r: usize| {
-        palette
-            .roles
-            .get(r)
-            .copied()
-            .flatten()
-            .map(|idx| idx[CLIFF])
-    };
+    let cliff_of = |r: usize| palette.roles.get(r).copied().flatten().map(|idx| idx[CLIFF]);
     let (mut walls, mut blends, mut mixed) = (0, 0, 0);
     let d = &c.districts[0];
     let own = cliff_of(d.region).expect("the district's region has a cliff set");
@@ -957,10 +918,7 @@ fn a_districts_wall_is_painted_in_its_own_rock_where_regions_blend() {
                 let w = c.paint(x, z, &palette.roles);
                 let s = d.sample(x, z);
                 if s.rise > 0.5 || s.shelter > 0.0 {
-                    assert!(
-                        others.iter().all(|&i| w[i] <= 0.0),
-                        "another rock in the district's wall at {x:.0}, {z:.0}"
-                    );
+                    assert!(others.iter().all(|&i| w[i] <= 0.0), "another rock in the district's wall at {x:.0}, {z:.0}");
                     walls += usize::from(w[own] > 0.3);
                 } else {
                     // The neighbour's rock counts where it leads: a wall is
@@ -975,18 +933,9 @@ fn a_districts_wall_is_painted_in_its_own_rock_where_regions_blend() {
         }
         x += 5.0;
     }
-    assert!(
-        walls > 30,
-        "only {walls} steep points of the district where another rock blends in"
-    );
-    assert!(
-        blends > 3,
-        "only {blends} steep points off the district that keep the neighbour's rock"
-    );
-    assert!(
-        mixed * 5 < blends,
-        "{mixed} of {blends} steep points off the district are half of each rock"
-    );
+    assert!(walls > 30, "only {walls} steep points of the district where another rock blends in");
+    assert!(blends > 3, "only {blends} steep points off the district that keep the neighbour's rock");
+    assert!(mixed * 5 < blends, "{mixed} of {blends} steep points off the district are half of each rock");
 }
 
 /// On a district's blocks and under its scarps the stone is the district's
@@ -1004,10 +953,7 @@ fn a_districts_stone_is_its_own_wherever_regions_blend() {
             let mut z = z0 + 5.0;
             while z < z1 {
                 let s = d.sample(x, z);
-                let others = c
-                    .regions_at(x, z)
-                    .iter()
-                    .any(|(r, w)| *r != d.region && *w > 0.02);
+                let others = c.regions_at(x, z).iter().any(|(r, w)| *r != d.region && *w > 0.02);
                 if s.rise > 0.5 || s.shelter > 0.0 {
                     assert_eq!(c.stone_region(x, z), d.region, "at {x:.0}, {z:.0}");
                     own += 1;
@@ -1020,14 +966,8 @@ fn a_districts_stone_is_its_own_wherever_regions_blend() {
             }
             x += step;
         }
-        assert!(
-            own > 1000 && dealt > 1000,
-            "{own} of the district, {dealt} dealt out"
-        );
-        assert!(
-            blended > 50,
-            "only {blended} points where another region blends in"
-        );
+        assert!(own > 1000 && dealt > 1000, "{own} of the district, {dealt} dealt out");
+        assert!(blended > 50, "only {blended} points where another region blends in");
     }
 }
 
@@ -1044,10 +984,7 @@ fn nothing_of_a_neighbour_grows_on_lava_rock() {
         for j in 0..300 {
             let (x, z) = (-1000.0 + i as f32 * 20.0, 5000.0 + j as f32 * 20.0);
             let here = c.regions_at(x, z);
-            if !here
-                .iter()
-                .any(|&(r, w)| w >= 0.3 && recipe(r).ground.glows())
-            {
+            if !here.iter().any(|&(r, w)| w >= 0.3 && recipe(r).ground.glows()) {
                 assert_eq!(c.growing_region(x, z), c.scatter_region(x, z));
                 continue;
             }
@@ -1056,17 +993,8 @@ fn nothing_of_a_neighbour_grows_on_lava_rock() {
             kept_out += usize::from(c.growing_region(x, z) != c.scatter_region(x, z));
         }
     }
-    assert!(
-        lava > 1000 && kept_out > 50,
-        "{lava} on lava rock, {kept_out} kept out"
-    );
-    for r in c
-        .recipes
-        .recipes
-        .iter()
-        .flatten()
-        .filter(|r| r.ground.cliff.set == "basalt_face")
-    {
+    assert!(lava > 1000 && kept_out > 50, "{lava} on lava rock, {kept_out} kept out");
+    for r in c.recipes.recipes.iter().flatten().filter(|r| r.ground.cliff.set == "basalt_face") {
         assert_eq!(r.ground.talus.set, "basalt_scree", "{}", r.id);
     }
 }
@@ -1087,17 +1015,13 @@ fn level_rock_of_a_district_is_turf_and_its_lips_are_bare() {
             while z < z1 {
                 let h = c.height(x, z);
                 let near = |e: f32| {
-                    [(e, 0.0), (-e, 0.0), (0.0, e), (0.0, -e)]
-                        .map(|(dx, dz)| c.height(x + dx, z + dz) - h)
+                    [(e, 0.0), (-e, 0.0), (0.0, e), (0.0, -e)].map(|(dx, dz)| c.height(x + dx, z + dz) - h)
                 };
                 let share = c.bare_share(x, z, h);
                 if near(6.0).iter().any(|s| *s < -8.0) {
                     assert!(share > 0.99, "a lip at {x:.0}, {z:.0} is {share:.2} bare");
                     lips += 1;
-                } else if [8.0, 6.0, 3.0]
-                    .iter()
-                    .flat_map(|e| near(*e))
-                    .all(|s| s.abs() < 1.0)
+                } else if [8.0, 6.0, 3.0].iter().flat_map(|e| near(*e)).all(|s| s.abs() < 1.0)
                     && !c.on_passage(x, z, 2.0)
                 {
                     // (Three rings: a slot 4 m wide, 6 m off, lies between
@@ -1110,10 +1034,7 @@ fn level_rock_of_a_district_is_turf_and_its_lips_are_bare() {
             }
             x += step;
         }
-        assert!(
-            lips > 200 && level > 2000,
-            "{lips} lips, {level} level points"
-        );
+        assert!(lips > 200 && level > 2000, "{lips} lips, {level} level points");
         let mean = bare / level as f32;
         assert!(mean < 0.25, "level rock is {mean:.2} bare on average");
         assert!(most <= 0.7 + 1e-3, "level rock is {most:.2} bare somewhere");
@@ -1127,10 +1048,7 @@ fn level_rock_of_a_district_is_turf_and_its_lips_are_bare() {
 #[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
 fn the_suncoast_district_buries_no_road_place_or_patch() {
     let c = veridia();
-    assert!(c
-        .districts
-        .iter()
-        .any(|d| c.map.regions[d.region].id == "suncoast_downs"));
+    assert!(c.districts.iter().any(|d| c.map.regions[d.region].id == "suncoast_downs"));
     for d in &c.districts {
         a_district_buries_nothing(c, d);
     }
@@ -1138,15 +1056,13 @@ fn the_suncoast_district_buries_no_road_place_or_patch() {
 
 /// (Every region's district: the first was the Suncoast's, hence the names.)
 fn a_district_buries_nothing(c: &Continent, d: &District) {
-    let inside =
-        |p: [f32; 2]| p[0] > d.bbox[0] && p[0] < d.bbox[2] && p[1] > d.bbox[1] && p[1] < d.bbox[3];
+    let inside = |p: [f32; 2]| {
+        p[0] > d.bbox[0] && p[0] < d.bbox[2] && p[1] > d.bbox[1] && p[1] < d.bbox[3]
+    };
     let clear = |p: [f32; 2], what: &str| {
         let s = d.sample(p[0], p[1]);
         assert!(s.rise < 0.05, "{:.1} m of chalk on {what} at {p:?}", s.rise);
-        assert!(
-            c.rock_at(p[0], p[1]).is_none(),
-            "rock hangs over {what} at {p:?}"
-        );
+        assert!(c.rock_at(p[0], p[1]).is_none(), "rock hangs over {what} at {p:?}");
     };
     let mut checked = 0;
     for road in &c.map.roads {
@@ -1154,10 +1070,7 @@ fn a_district_buries_nothing(c: &Continent, d: &District) {
             let len = flat::dist(w[1], w[0]);
             for k in 0..=(len / 6.0) as usize {
                 let t = (k as f32 * 6.0 / len).min(1.0);
-                let p = [
-                    w[0][0] + (w[1][0] - w[0][0]) * t,
-                    w[0][1] + (w[1][1] - w[0][1]) * t,
-                ];
+                let p = [w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t];
                 if inside(p) {
                     clear(p, &road.id);
                     checked += 1;
@@ -1165,19 +1078,13 @@ fn a_district_buries_nothing(c: &Continent, d: &District) {
             }
         }
     }
-    assert!(
-        checked > 100,
-        "only {checked} road points near the district"
-    );
+    assert!(checked > 100, "only {checked} road points near the district");
     for place in c.map.places.iter().filter(|p| inside(p.at)) {
         let r = place.footprint_m.unwrap_or(30.0);
         for k in 0..24 {
             let a = k as f32 * std::f32::consts::TAU / 24.0;
             for share in [0.0, 0.5, 1.0] {
-                let p = [
-                    place.at[0] + r * share * a.cos(),
-                    place.at[1] + r * share * a.sin(),
-                ];
+                let p = [place.at[0] + r * share * a.cos(), place.at[1] + r * share * a.sin()];
                 clear(p, &place.id);
             }
         }
@@ -1205,15 +1112,8 @@ fn a_district_buries_nothing(c: &Continent, d: &District) {
         }
     }
     // Its scarps stand to a good part of the height its recipe asks for.
-    let asked = c.recipes.recipes[d.region]
-        .as_ref()
-        .and_then(|r| r.district.as_ref())
-        .expect("its recipe")
-        .rise_m[1];
-    assert!(
-        tall > asked * 0.64,
-        "the tallest scarp is {tall:.0} m of {asked:.0}"
-    );
+    let asked = c.recipes.recipes[d.region].as_ref().and_then(|r| r.district.as_ref()).expect("its recipe").rise_m[1];
+    assert!(tall > asked * 0.64, "the tallest scarp is {tall:.0} m of {asked:.0}");
 }
 
 /// The Suncoast's tunnels can be used: a made one takes a rider (no step
@@ -1226,11 +1126,7 @@ fn the_suncoast_tunnels_take_a_rider_where_made_and_a_walker_where_natural() {
     let c = veridia();
     let ways: Vec<_> = c.districts.iter().flat_map(|d| d.ways()).collect();
     let made = ways.iter().filter(|w| w.kind == PassageKind::Made).count();
-    assert!(
-        made >= 1 && ways.len() - made >= 2,
-        "{made} made tunnels of {}",
-        ways.len()
-    );
+    assert!(made >= 1 && ways.len() - made >= 2, "{made} made tunnels of {}", ways.len());
     for way in ways {
         let rider = way.kind == PassageKind::Made;
         let (least_wide, least_high) = if rider { (7.0, 6.5) } else { (3.0, 2.8) };
@@ -1247,88 +1143,46 @@ fn the_suncoast_tunnels_take_a_rider_where_made_and_a_walker_where_natural() {
                 b - a,
                 w[1]
             );
-            assert!(
-                way.wide_m[k + 1] >= least_wide,
-                "{:.1} m wide at {:?}",
-                way.wide_m[k + 1],
-                w[1]
-            );
+            assert!(way.wide_m[k + 1] >= least_wide, "{:.1} m wide at {:?}", way.wide_m[k + 1], w[1]);
             if let Some((rock, rise)) = c.rock_at(w[1][0], w[1][1]) {
                 let low = rock.spans().iter().map(|s| s[0]).fold(f32::MAX, f32::min);
-                assert!(
-                    low - rise >= least_high,
-                    "headroom {:.1} m at {:?}",
-                    low - rise,
-                    w[1]
-                );
+                assert!(low - rise >= least_high, "headroom {:.1} m at {:?}", low - rise, w[1]);
                 roofed += len;
             }
         }
-        assert!(
-            roofed >= 40.0,
-            "only {roofed:.0} m of the way at {:?} is under rock",
-            way.line[0]
-        );
+        assert!(roofed >= 40.0, "only {roofed:.0} m of the way at {:?} is under rock", way.line[0]);
         // The day goes out inside (Arnd, 2026-12-18: daylight stood in the
         // far end of a tunnel): well in from the mouths the roof shuts the
         // sky out, 8 m or more over a walker; out in front of them it does not.
         let dark = way
             .line
             .iter()
-            .filter(|p| {
-                c.roof_top(p[0], p[1])
-                    .is_some_and(|top| top - c.height(p[0], p[1]) >= 8.0)
-            })
+            .filter(|p| c.roof_top(p[0], p[1]).is_some_and(|top| top - c.height(p[0], p[1]) >= 8.0))
             .count();
-        assert!(
-            dark >= 5,
-            "only {dark} of {} steps of the way at {:?} are out of the daylight",
-            way.line.len(),
-            way.line[0]
-        );
+        assert!(dark >= 5, "only {dark} of {} steps of the way at {:?} are out of the daylight", way.line.len(), way.line[0]);
         for end in [way.line[0], way.line[way.line.len() - 1]] {
-            assert!(
-                c.roof_top(end[0], end[1]).is_none(),
-                "no daylight at the way's end {end:?}"
-            );
+            assert!(c.roof_top(end[0], end[1]).is_none(), "no daylight at the way's end {end:?}");
         }
         // The roof counts from the mouth on, the same from wherever one
         // looks, and the day fades in under it (Arnd, 2026-12-18: a lit
         // stretch that ended in black and moved off as he walked in).
         let step = |p: &[f32; 2]| (c.rock_at(p[0], p[1]).is_some(), c.roof_top(p[0], p[1]));
-        let unroofed = way
-            .line
-            .iter()
-            .filter(|p| matches!(step(p), (true, None)))
-            .count();
-        assert_eq!(
-            unroofed, 0,
-            "steps under rock that the lighting takes for open, on the way at {:?}",
-            way.line[0]
-        );
+        let unroofed = way.line.iter().filter(|p| matches!(step(p), (true, None))).count();
+        assert_eq!(unroofed, 0, "steps under rock that the lighting takes for open, on the way at {:?}", way.line[0]);
     }
     // Under a bed that only juts from a wall one stands in daylight.
     let d = &c.districts[0];
     let (mut under_juts, mut dark) = (0, 0);
     for k in 0..600 * 600 {
-        let (x, z) = (
-            d.bbox[0] + (k % 600) as f32 * 5.0,
-            d.bbox[1] + (k / 600) as f32 * 5.0,
-        );
+        let (x, z) = (d.bbox[0] + (k % 600) as f32 * 5.0, d.bbox[1] + (k / 600) as f32 * 5.0);
         if x > d.bbox[2] || z > d.bbox[3] || c.rock_at(x, z).is_none() || c.on_passage(x, z, 12.0) {
             continue;
         }
         under_juts += 1;
         dark += c.roof_top(x, z).is_some() as usize;
     }
-    assert!(
-        under_juts > 500,
-        "only {under_juts} points under jutting beds"
-    );
-    assert!(
-        dark * 10 < under_juts,
-        "{dark} of {under_juts} points under jutting beds are shut from the sky"
-    );
+    assert!(under_juts > 500, "only {under_juts} points under jutting beds");
+    assert!(dark * 10 < under_juts, "{dark} of {under_juts} points under jutting beds are shut from the sky");
 }
 
 /// The Suncoast district's rock over the land, sampled on the far land's
@@ -1349,10 +1203,7 @@ impl RockLattice {
 
     fn of(c: &Continent, d: &District) -> RockLattice {
         let step = Self::STEP;
-        let origin = (
-            (d.bbox[0] / step).floor() as i32,
-            (d.bbox[1] / step).floor() as i32,
-        );
+        let origin = ((d.bbox[0] / step).floor() as i32, (d.bbox[1] / step).floor() as i32);
         let size = (
             ((d.bbox[2] - d.bbox[0]) / step) as i32 + 2,
             ((d.bbox[3] - d.bbox[1]) / step) as i32 + 2,
@@ -1385,18 +1236,9 @@ impl RockLattice {
                 }
             }
         }
-        let lattice = RockLattice {
-            origin,
-            size,
-            top,
-            rows,
-            crest,
-        };
+        let lattice = RockLattice { origin, size, top, rows, crest };
         let samples = lattice.samples();
-        assert!(
-            samples > 5_000,
-            "only {samples} lattice points of rock over the land"
-        );
+        assert!(samples > 5_000, "only {samples} lattice points of rock over the land");
         lattice
     }
 
@@ -1419,10 +1261,7 @@ impl RockLattice {
     /// Is the lattice point solid: in the ground, or in rock over it?
     fn solid(&self, i: i32, k: i32, n: i32) -> bool {
         self.land(i, k).is_some_and(|h| h >= n as f32 * Self::STEP)
-            || self
-                .rows
-                .get(&(i, k))
-                .is_some_and(|col| col.iter().any(|r| r.0 == n))
+            || self.rows.get(&(i, k)).is_some_and(|col| col.iter().any(|r| r.0 == n))
     }
 
     /// Mark what `seed` holds, and what such rock holds in turn along the
@@ -1430,18 +1269,11 @@ impl RockLattice {
     fn hold(&mut self, level_only: bool, seed: impl Fn(&Self, i32, i32, i32) -> bool) {
         let mut open = vec![];
         for (&(i, k), col) in &self.rows {
-            open.extend(
-                col.iter()
-                    .filter(|r| seed(self, i, k, r.0))
-                    .map(|r| (i, k, r.0)),
-            );
+            open.extend(col.iter().filter(|r| seed(self, i, k, r.0)).map(|r| (i, k, r.0)));
         }
         let mut next = open.clone();
         while let Some((i, k, n)) = next.pop() {
-            let Some(at) = self
-                .rows
-                .get_mut(&(i, k))
-                .and_then(|col| col.iter_mut().find(|r| r.0 == n))
+            let Some(at) = self.rows.get_mut(&(i, k)).and_then(|col| col.iter_mut().find(|r| r.0 == n))
             else {
                 continue;
             };
@@ -1519,9 +1351,7 @@ fn no_rock_flakes(c: &Continent, d: &District) {
         let y = n as f32 * RockLattice::STEP;
         let own = l.land(i, k).expect("inside");
         y - RockLattice::STEP <= own
-            || RockLattice::AROUND
-                .iter()
-                .any(|(a, b)| l.land(i + a, k + b).is_some_and(|h| h >= y))
+            || RockLattice::AROUND.iter().any(|(a, b)| l.land(i + a, k + b).is_some_and(|h| h >= y))
     });
     let adrift = lattice.adrift();
     if std::env::var("ADRIFT_LIST").is_ok() {
@@ -1559,9 +1389,7 @@ fn no_rock_is_a_needle(c: &Continent, d: &District) {
     let samples = lattice.samples();
     lattice.hold(true, |l, i, k, n| {
         let y = n as f32 * RockLattice::STEP;
-        RockLattice::AROUND
-            .iter()
-            .any(|(a, b)| l.land(i + a, k + b).is_some_and(|h| h >= y))
+        RockLattice::AROUND.iter().any(|(a, b)| l.land(i + a, k + b).is_some_and(|h| h >= y))
     });
     // Rock lies on rock that a wall holds: a roof is one body to its top.
     lattice.stack();
@@ -1630,21 +1458,13 @@ fn nothing_of_the_suncoast_stands_as_a_blade_or_a_needle() {
 fn nothing_stands_as_a_blade(c: &Continent, d: &District) {
     let lattice = RockLattice::of(c, d);
     let step = RockLattice::STEP;
-    let at = |i: i32, k: i32| {
-        (
-            (lattice.origin.0 + i) as f32 * step,
-            (lattice.origin.1 + k) as f32 * step,
-        )
-    };
+    let at = |i: i32, k: i32| ((lattice.origin.0 + i) as f32 * step, (lattice.origin.1 + k) as f32 * step);
     // Thin across (x) or along (z): both neighbours there lie 3 m lower.
     let lone = |i: i32, k: i32, axis: (i32, i32)| {
         let inside = i > 0 && k > 0 && i < lattice.size.0 - 1 && k < lattice.size.1 - 1;
         inside && {
             let t = lattice.sky(i, k);
-            lattice
-                .sky(i + axis.0, k + axis.1)
-                .max(lattice.sky(i - axis.0, k - axis.1))
-                < t - 3.0
+            lattice.sky(i + axis.0, k + axis.1).max(lattice.sky(i - axis.0, k - axis.1)) < t - 3.0
         }
     };
     let (mut needles, mut blades) = (vec![], vec![]);
@@ -1707,10 +1527,7 @@ fn no_rock_floats(c: &Continent, d: &District) {
     let nx = ((d.bbox[2] - d.bbox[0]) / STEP) as usize;
     let nz = ((d.bbox[3] - d.bbox[1]) / STEP) as usize;
     let at = |k: usize| {
-        (
-            d.bbox[0] + ((k % nx) as f32 + 0.5) * STEP,
-            d.bbox[1] + ((k / nx) as f32 + 0.5) * STEP,
-        )
+        (d.bbox[0] + ((k % nx) as f32 + 0.5) * STEP, d.bbox[1] + ((k / nx) as f32 + 0.5) * STEP)
     };
     // Per cell: the land's top, and the rock's spans over it, in world height.
     let mut top = vec![0.0f32; nx * nz];
@@ -1722,27 +1539,18 @@ fn no_rock_floats(c: &Continent, d: &District) {
         top[k] = h;
         if let Some((rock, rise)) = c.rock_at(x, z) {
             let base = h - rise;
-            spans[k] = rock
-                .spans()
-                .iter()
-                .map(|s| ([base + s[0], base + s[1]], false))
-                .collect();
+            spans[k] = rock.spans().iter().map(|s| ([base + s[0], base + s[1]], false)).collect();
             columns += 1;
         }
     }
-    assert!(
-        columns > 8_000,
-        "only {columns} columns of rock over the land"
-    );
+    assert!(columns > 8_000, "only {columns} columns of rock over the land");
     let around = |k: usize| {
         let (i, j) = ((k % nx) as i64, (k / nx) as i64);
-        [(1, 0), (-1, 0), (0, 1), (0, -1)]
-            .into_iter()
-            .filter_map(move |(a, b)| {
-                let (i, j) = (i + a, j + b);
-                (i >= 0 && j >= 0 && (i as usize) < nx && (j as usize) < nz)
-                    .then(|| j as usize * nx + i as usize)
-            })
+        [(1, 0), (-1, 0), (0, 1), (0, -1)].into_iter().filter_map(move |(a, b)| {
+            let (i, j) = (i + a, j + b);
+            (i >= 0 && j >= 0 && (i as usize) < nx && (j as usize) < nz)
+                .then(|| j as usize * nx + i as usize)
+        })
     };
     // Held by the land: it starts on its own ground, or the land beside it
     // reaches into it. (The land under the district slopes a little from
@@ -1782,10 +1590,7 @@ fn no_rock_floats(c: &Continent, d: &District) {
     if std::env::var("ADRIFT_LIST").is_ok() {
         println!("{columns} columns of rock");
         for a in &adrift {
-            println!(
-                "adrift {:.0} {:.0} span {:.0}..{:.0} land {:.0}",
-                a.0, a.1, a.2, a.3, a.4
-            );
+            println!("adrift {:.0} {:.0} span {:.0}..{:.0} land {:.0}", a.0, a.1, a.2, a.3, a.4);
         }
     }
     assert!(
@@ -1818,10 +1623,7 @@ fn the_suncoast_gorges_open_onto_the_land_and_ways_lead_up_to_the_tops() {
             let n = (len / 3.0).ceil().max(1.0) as usize;
             for k in 0..=n {
                 let t = k as f32 / n as f32;
-                let h = c.height(
-                    w[0][0] + (w[1][0] - w[0][0]) * t,
-                    w[0][1] + (w[1][1] - w[0][1]) * t,
-                );
+                let h = c.height(w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t);
                 if let Some(l) = last {
                     steepest = steepest.max((h - l).abs() / (len / n as f32));
                 }
@@ -1831,29 +1633,17 @@ fn the_suncoast_gorges_open_onto_the_land_and_ways_lead_up_to_the_tops() {
         (steepest, first, last.unwrap())
     };
     let mouths: Vec<_> = c.districts.iter().flat_map(|d| d.mouth_cuts()).collect();
-    assert!(
-        mouths.len() >= 3,
-        "only {} gorge mouths are cut open",
-        mouths.len()
-    );
+    assert!(mouths.len() >= 3, "only {} gorge mouths are cut open", mouths.len());
     for line in &mouths {
         let (steepest, ..) = walk(line);
-        assert!(
-            steepest <= 0.6,
-            "a step of {steepest:.2} in the mouth at {:?}",
-            line[0]
-        );
+        assert!(steepest <= 0.6, "a step of {steepest:.2} in the mouth at {:?}", line[0]);
     }
     let ways: Vec<_> = c.districts.iter().flat_map(|d| d.ways_up()).collect();
     assert!(ways.len() >= 4, "only {} ways up", ways.len());
     let mut high = 0;
     for line in &ways {
         let (steepest, foot, top) = walk(line);
-        assert!(
-            steepest <= 0.6,
-            "a step of {steepest:.2} in the way up from {:?}",
-            line[0]
-        );
+        assert!(steepest <= 0.6, "a step of {steepest:.2} in the way up from {:?}", line[0]);
         high += (top - foot >= 40.0) as usize;
     }
     assert!(high >= 3, "only {high} ways climb 40 m or more");
@@ -1870,11 +1660,7 @@ fn the_suncoast_gorges_open_onto_the_land_and_ways_lead_up_to_the_tops() {
 fn every_suncoast_cleft_mouth_leads_into_an_open_cleft() {
     let c = veridia();
     let mouths: Vec<_> = c.districts.iter().flat_map(|d| d.mouth_cuts()).collect();
-    assert!(
-        mouths.len() >= 3,
-        "only {} gorge mouths are cut open",
-        mouths.len()
-    );
+    assert!(mouths.len() >= 3, "only {} gorge mouths are cut open", mouths.len());
     let mut blind = vec![];
     for line in &mouths {
         // Walk the floor from the cut's inner end on a 2 m grid, behind the
@@ -1890,8 +1676,7 @@ fn every_suncoast_cleft_mouth_leads_into_an_open_cleft() {
         const N: i32 = 30;
         let at = |i: i32, j: i32| [a[0] + i as f32 * STEP, a[1] + j as f32 * STEP];
         let open = |p: [f32; 2]| {
-            (p[0] - mid[0]) * u[0] + (p[1] - mid[1]) * u[1] <= 0.0
-                && c.height(p[0], p[1]) <= floor + 10.0
+            (p[0] - mid[0]) * u[0] + (p[1] - mid[1]) * u[1] <= 0.0 && c.height(p[0], p[1]) <= floor + 10.0
         };
         let mut seen = std::collections::HashSet::from([(0, 0)]);
         let (mut stack, mut farthest) = (vec![(0, 0)], 0.0f32);
@@ -1957,10 +1742,7 @@ fn the_sky_stays_open_over_the_middle_of_every_suncoast_gorge() {
             }
             z += 2.0;
         }
-        assert!(
-            middles > 500,
-            "only {middles} points on the middle of a gorge: the check looks at too little"
-        );
+        assert!(middles > 500, "only {middles} points on the middle of a gorge: the check looks at too little");
         assert!(
             roofed.is_empty(),
             "rock lies over the middle of a gorge at {} of {middles} points, the first at {:?}",

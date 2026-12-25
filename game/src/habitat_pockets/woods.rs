@@ -5,19 +5,7 @@ use solvane_base::flat;
 
 /// 1. COPSE: 5-15 clustered biome trees + shrub & fern undergrowth + logs/stump + shelf fungi.
 pub(super) fn copse(d: &mut Dress) {
-    let Dress {
-        camps,
-        pk,
-        c,
-        models,
-        hab,
-        solid,
-        r,
-        ref rl,
-        ref mut rng,
-        ref mut tile,
-        ..
-    } = *d;
+    let Dress { camps, pk, c, models, hab, solid, r, ref rl, ref mut rng, ref mut tile, .. } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let camp_blocked = |x: f32, z: f32| camp_clear(camps, x, z, 0.0);
@@ -127,18 +115,7 @@ pub(super) fn copse(d: &mut Dress) {
 /// 2. THICKET: Taller, denser double-staggered 2-3 m wall of hedge_wild +
 /// tall shrubs with 1-2 walkable entry gaps around a trodden inner hollow.
 pub(super) fn thicket(d: &mut Dress) {
-    let Dress {
-        camps,
-        pk,
-        c,
-        models,
-        solid,
-        r,
-        ref rl,
-        ref mut rng,
-        ref mut tile,
-        ..
-    } = *d;
+    let Dress { camps, pk, c, models, solid, r, ref rl, ref mut rng, ref mut tile, .. } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let camp_blocked = |x: f32, z: f32| camp_clear(camps, x, z, 0.0);
@@ -225,18 +202,7 @@ pub(super) fn thicket(d: &mut Dress) {
 /// 3. HEDGE_ISLAND: Lone gnarled oak (hawthorn scale 0.62-0.82) ringed by
 /// hedge_bloom / hedge_wild arc + shrubs.
 pub(super) fn hedge_island(d: &mut Dress) {
-    let Dress {
-        camps,
-        pk,
-        c,
-        models,
-        solid,
-        r,
-        ref rl,
-        ref mut rng,
-        ref mut tile,
-        ..
-    } = *d;
+    let Dress { camps, pk, c, models, solid, r, ref rl, ref mut rng, ref mut tile, .. } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let camp_blocked = |x: f32, z: f32| camp_clear(camps, x, z, 0.0);
@@ -248,13 +214,9 @@ pub(super) fn hedge_island(d: &mut Dress) {
             models,
             "oak",
             pk.seed as u64,
-            Place::new(
-                center[0],
-                c.drawn_height(center[0], center[1]) - 0.10,
-                center[1],
-            )
-            .with_yaw_deg(pk.yaw_deg)
-            .with_scale(tree_sc),
+            Place::new(center[0], c.drawn_height(center[0], center[1]) - 0.10, center[1])
+                .with_yaw_deg(pk.yaw_deg)
+                .with_scale(tree_sc),
             solid,
         );
     }
@@ -311,16 +273,7 @@ pub(super) fn hedge_island(d: &mut Dress) {
 /// crater stones + spider funnel web & cocoon in shaded root alcoves +
 /// shelf fungi & ferns.
 pub(super) fn fallen_giant(d: &mut Dress) {
-    let Dress {
-        pk,
-        c,
-        models,
-        hab,
-        solid,
-        ref mut rng,
-        ref mut tile,
-        ..
-    } = *d;
+    let Dress { pk, c, models, hab, solid, ref mut rng, ref mut tile, .. } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let half = pk.fallen_trunk_half();
@@ -351,13 +304,7 @@ pub(super) fn fallen_giant(d: &mut Dress) {
             trunk_yaw,
         )
     });
-    place_prop_in_tile(
-        tile,
-        &hab.fallen_giant_trunk,
-        trunk_place,
-        trunk_solid,
-        solid,
-    );
+    place_prop_in_tile(tile, &hab.fallen_giant_trunk, trunk_place, trunk_solid, solid);
 
     // 1-2 sturdy forked crown boughs at the far crown end using scaled trunk segments.
     let stub_n = rng.count([1, 2]) as usize;
@@ -383,14 +330,10 @@ pub(super) fn fallen_giant(d: &mut Dress) {
                 .to_degrees()
                 .clamp(-14.0, 14.0);
         let bsc = rng.range([0.32, 0.44]);
-        let bplace = Place::new(
-            l_mid[0],
-            c.drawn_height(l_mid[0], l_mid[1]) - 0.08,
-            l_mid[1],
-        )
-        .with_yaw_deg(l_yaw)
-        .with_roll_deg(l_roll)
-        .with_stretch(Vec3::new(l_len / 10.26, bsc, bsc));
+        let bplace = Place::new(l_mid[0], c.drawn_height(l_mid[0], l_mid[1]) - 0.08, l_mid[1])
+            .with_yaw_deg(l_yaw)
+            .with_roll_deg(l_roll)
+            .with_stretch(Vec3::new(l_len / 10.26, bsc, bsc));
         place_prop_in_tile(tile, &hab.fallen_giant_trunk, bplace, None, false);
     }
 
@@ -512,26 +455,15 @@ fn trunk_ferns(
 /// 2 prominent mossy fallen logs with shelf fungi & ferns, and volumetric
 /// `LocalFog::haze` sunbeams managed by [`GladeFogFollow`].
 pub(super) fn glade(d: &mut Dress) {
-    let Dress {
-        camps,
-        pk,
-        c,
-        models,
-        hab,
-        solid,
-        r,
-        ref rl,
-        ref mut rng,
-        ref mut tile,
-        ..
-    } = *d;
+    let Dress { camps, pk, c, models, hab, solid, r, ref rl, ref mut rng, ref mut tile, .. } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let camp_blocked = |x: f32, z: f32| camp_clear(camps, x, z, 0.0);
     let stump_n = rng.count([3, 4]) as usize;
     for i in 0..stump_n {
-        let a =
-            pk.yaw_deg.to_radians() + i as f32 * (TAU / stump_n as f32) + rng.range([-0.35, 0.35]);
+        let a = pk.yaw_deg.to_radians()
+            + i as f32 * (TAU / stump_n as f32)
+            + rng.range([-0.35, 0.35]);
         let d = r * rng.range([0.34, 0.64]);
         let p = [pk.at[0] + d * a.cos(), pk.at[1] + d * a.sin()];
         place_model_in_tile(
@@ -672,18 +604,7 @@ pub(super) fn glade(d: &mut Dress) {
 /// clustered tightly for shade + prominent `prop_termite_mound.glb` on a
 /// bare red-dust patch + textured sandstone boulders & sparse rust shrubs.
 pub(super) fn acacia_island(d: &mut Dress) {
-    let Dress {
-        camps,
-        pk,
-        c,
-        models,
-        hab,
-        solid,
-        r,
-        ref mut rng,
-        ref mut tile,
-        ..
-    } = *d;
+    let Dress { camps, pk, c, models, hab, solid, r, ref mut rng, ref mut tile, .. } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let camp_blocked = |x: f32, z: f32| camp_clear(camps, x, z, 0.0);
@@ -695,7 +616,8 @@ pub(super) fn acacia_island(d: &mut Dress) {
     let tplace = Place::new(tp[0], ty, tp[1])
         .with_yaw_deg(rng.range([0.0, 360.0]))
         .with_scale(tsc);
-    let tsolid = solid.then(|| Solid::post(Vec3::new(tp[0], ty, tp[1]), 0.85 * tsc, 2.0 * tsc));
+    let tsolid =
+        solid.then(|| Solid::post(Vec3::new(tp[0], ty, tp[1]), 0.85 * tsc, 2.0 * tsc));
     place_prop_in_tile(tile, &hab.termite_mound, tplace, tsolid, solid);
 
     let tree_n = (5 + ((r - 14.0).max(0.0) * 0.25) as usize).clamp(5, 8);
@@ -762,12 +684,14 @@ pub(super) fn acacia_island(d: &mut Dress) {
         let d = r * rng.range([0.32, 0.85]);
         let p = [pk.at[0] + d * a.cos(), pk.at[1] + d * a.sin()];
         let bsc = rng.range([0.65, 1.25]);
-        let lod = hab.sandstone_boulder[(pk.seed as usize + i) % hab.sandstone_boulder.len()];
+        let lod =
+            hab.sandstone_boulder[(pk.seed as usize + i) % hab.sandstone_boulder.len()];
         let gh = c.drawn_height(p[0], p[1]);
         let place = Place::new(p[0], gh - 0.34 * bsc, p[1])
             .with_yaw_deg(rng.range([0.0, 360.0]))
             .with_stretch(Vec3::new(bsc * 1.1, bsc * 0.65, bsc));
-        let s = solid.then(|| Solid::post(Vec3::new(p[0], gh, p[1]), bsc * 0.72, bsc * 0.55));
+        let s =
+            solid.then(|| Solid::post(Vec3::new(p[0], gh, p[1]), bsc * 0.72, bsc * 0.55));
         place_if_in_tile(tile, lod, place, s, solid);
     }
 }

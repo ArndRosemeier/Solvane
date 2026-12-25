@@ -9,11 +9,7 @@ use std::sync::Arc;
 #[test]
 #[ignore = "slow: 1893 ms here, over the 100 ms fast-test limit"]
 fn gnollcrag_warrens_fits_its_hill() {
-    let w = Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "gnollcrag_warrens",
-    )
-    .expect("warren");
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "gnollcrag_warrens").expect("warren");
     let map = WorldMap::load(solvane_base::repo::data(), "veridia").expect("map");
     let place = map
         .places
@@ -22,9 +18,7 @@ fn gnollcrag_warrens_fits_its_hill() {
         .expect("its place is on the map");
     let yard = w.file.site.yard.at;
     assert!(flat::dist(place.at, yard) < 5.0, "the place is the yard");
-    let patch = Arc::new(
-        Area::load(&solvane_base::repo::data().join("areas"), "suncoast_patch").expect("patch"),
-    );
+    let patch = Arc::new(Area::load(&solvane_base::repo::data().join("areas"), "suncoast_patch").expect("patch"));
     let c = Continent::new(map, Some(patch), 8.0);
     let problems = w.problems(|x, z| w.shape_height(x, z, c.height(x, z)));
     assert!(problems.is_empty(), "{problems:#?}");
@@ -125,11 +119,7 @@ fn the_mouth_is_cut_to_its_doorway() {
 #[ignore = "slow: up to 83 ms here, too close to the 100 ms fast-test limit"]
 fn the_dug_rock_leaves_every_way_open() {
     use solvane_areas::dungeon::PieceKind;
-    let w = Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "gnollcrag_warrens",
-    )
-    .unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "gnollcrag_warrens").unwrap();
     let mut bad = vec![];
     let mut check = |what: &str, c: [f32; 3], ux: f32, uz: f32, half: f32| {
         let lane = (half - 0.9).clamp(0.4, 1.2);
@@ -215,11 +205,7 @@ fn the_dug_rock_leaves_every_way_open() {
 
 #[test]
 fn no_brazier_or_fire_stands_in_the_water() {
-    let w = Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "gnollcrag_warrens",
-    )
-    .unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "gnollcrag_warrens").unwrap();
     for s in w.light_spots() {
         if let Some(level) = w.water_level(s.at[0], s.at[2]) {
             assert!(
@@ -243,11 +229,7 @@ fn strewn() -> solvane_areas::litter::Strewn {
 #[ignore = "slow"]
 fn no_litter_of_the_pale_conclave_lies_on_a_shelf() {
     use solvane_areas::litter::{litter, SHELF_MIN_M};
-    let w = Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "vault_of_the_pale_conclave",
-    )
-    .unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "vault_of_the_pale_conclave").unwrap();
     let shelves: Vec<_> = litter(&w, &strewn())
         .into_iter()
         .filter(|l| {
@@ -262,11 +244,7 @@ fn no_litter_of_the_pale_conclave_lies_on_a_shelf() {
 #[ignore = "slow"]
 fn gnollcrag_floors_are_strewn_with_litter() {
     use solvane_areas::litter::{litter, LitterKind};
-    let w = Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "gnollcrag_warrens",
-    )
-    .unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "gnollcrag_warrens").unwrap();
     let t = std::time::Instant::now();
     let all = litter(&w, &strewn());
     let took = t.elapsed();
@@ -274,20 +252,11 @@ fn gnollcrag_floors_are_strewn_with_litter() {
     println!("{} pieces in {took:?}", all.len());
     assert!(count(LitterKind::Chip) > 1000, "chips everywhere");
     assert!(count(LitterKind::Block) > 20, "blocks at the walls");
-    let things = all
-        .iter()
-        .filter(|l| matches!(l.kind, LitterKind::Thing(_)))
-        .count();
+    let things = all.iter().filter(|l| matches!(l.kind, LitterKind::Thing(_))).count();
     assert!(things > 50, "{things} bones and the like");
     for l in &all {
-        assert!(
-            w.drawn_open([l.at[0], l.at[1] + 0.1, l.at[2]]) > 0.0,
-            "{l:?} lies in the rock"
-        );
-        assert!(
-            w.drawn_open([l.at[0], l.at[1] - 0.02, l.at[2]]) < 0.0,
-            "{l:?} hangs in the air"
-        );
+        assert!(w.drawn_open([l.at[0], l.at[1] + 0.1, l.at[2]]) > 0.0, "{l:?} lies in the rock");
+        assert!(w.drawn_open([l.at[0], l.at[1] - 0.02, l.at[2]]) < 0.0, "{l:?} hangs in the air");
         if let Some(level) = w.water_level(l.at[0], l.at[2]) {
             assert!(level < l.at[1], "{l:?} lies in water");
         }
@@ -296,11 +265,7 @@ fn gnollcrag_floors_are_strewn_with_litter() {
 
 #[test]
 fn shattered_fang_climbs_follow_daylight_both_ways() {
-    let w = Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "ziggurat_of_the_shattered_fang",
-    )
-    .unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "ziggurat_of_the_shattered_fang").unwrap();
     let t = w.file().terraces.as_ref().unwrap();
     let [x, y, z] = t.summit;
     assert_eq!(t.climbs.len(), 2);

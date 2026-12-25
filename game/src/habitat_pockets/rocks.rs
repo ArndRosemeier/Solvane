@@ -9,20 +9,7 @@ use solvane_base::flat;
 /// sharp-faceted PBR jointed blocks/slabs, clearing >= 3.2 m around any
 /// `den_mouth` and any overlapping camp stage (`watch_post`).
 pub(super) fn tor(d: &mut Dress) {
-    let Dress {
-        camps,
-        pk,
-        c,
-        models,
-        hab,
-        solid,
-        r,
-        den_pos,
-        ref rl,
-        ref mut rng,
-        ref mut tile,
-        ..
-    } = *d;
+    let Dress { camps, pk, c, models, hab, solid, r, den_pos, ref rl, ref mut rng, ref mut tile, .. } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let camp_blocked = |x: f32, z: f32| camp_clear(camps, x, z, 0.0);
@@ -86,7 +73,8 @@ pub(super) fn tor_rocks(
     for rock in &pk.tor_crown_rocks() {
         let p = rock.at;
         let stretch = Vec3::from_array(rock.stretch);
-        if camp_blocked_r(p[0], p[1], stretch.x * 1.4 + 3.0) || near_den(p, stretch.x * 0.6) {
+        if camp_blocked_r(p[0], p[1], stretch.x * 1.4 + 3.0) || near_den(p, stretch.x * 0.6)
+        {
             continue;
         }
         let crest_y = height(p[0], p[1]);
@@ -126,7 +114,8 @@ pub(super) fn tor_rocks(
         let yaw = rng.range([0.0, 360.0]);
         let pitch = rng.range([-6.0, 6.0]);
         let roll = rng.range([-6.0, 6.0]);
-        if camp_blocked_r(p[0], p[1], stretch.x * 1.3 + 2.5) || near_den(p, stretch.x * 0.5) {
+        if camp_blocked_r(p[0], p[1], stretch.x * 1.3 + 2.5) || near_den(p, stretch.x * 0.5)
+        {
             continue;
         }
         rocks.push(RockPiece {
@@ -147,20 +136,7 @@ pub(super) fn tor_rocks(
 /// 5. OUTCROP: 3-6 large jointed slabs/blocks leaning inward (16-28 deg)
 /// forming a shaded walk-in shelter gap + angular rubble blocks at feet.
 pub(super) fn outcrop(d: &mut Dress) {
-    let Dress {
-        camps,
-        pk,
-        c,
-        models,
-        hab,
-        solid,
-        r,
-        den_pos,
-        ref rl,
-        ref mut rng,
-        ref mut tile,
-        ..
-    } = *d;
+    let Dress { camps, pk, c, models, hab, solid, r, den_pos, ref rl, ref mut rng, ref mut tile, .. } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     for rock in &outcrop_rocks(pk, &|x, z| c.drawn_height(x, z), camps, r, den_pos, rng) {
@@ -260,31 +236,10 @@ pub(super) fn outcrop_rocks(
 /// 6. BOULDER_FIELD: Dense, unmistakable field of 40-56 varied angular
 /// jointed PBR Block/Slab/Boulder clusters (0.75-2.65 m) + leafy ferns.
 pub(super) fn boulder_field(d: &mut Dress) {
-    let Dress {
-        camps,
-        pk,
-        c,
-        models,
-        hab,
-        solid,
-        r,
-        den_pos,
-        ref rl,
-        ref mut rng,
-        ref mut tile,
-        ..
-    } = *d;
+    let Dress { camps, pk, c, models, hab, solid, r, den_pos, ref rl, ref mut rng, ref mut tile, .. } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
-    let lay = boulder_field_rocks(
-        pk,
-        &|x, z| c.drawn_height(x, z),
-        camps,
-        r,
-        den_pos,
-        rl.sprig,
-        rng,
-    );
+    let lay = boulder_field_rocks(pk, &|x, z| c.drawn_height(x, z), camps, r, den_pos, rl.sprig, rng);
     for rock in &lay.rocks {
         place_piece(tile, hab, rl, rock, solid);
     }
@@ -311,10 +266,7 @@ pub(super) fn boulder_field_rocks(
     rng: &mut Rng,
 ) -> BoulderField {
     let camp_blocked_r = |x: f32, z: f32, pad: f32| camp_clear(camps, x, z, pad);
-    let mut lay = BoulderField {
-        rocks: Vec::new(),
-        plants: Vec::new(),
-    };
+    let mut lay = BoulderField { rocks: Vec::new(), plants: Vec::new() };
     let count = (40 + ((r - 14.0).max(0.0) * 1.15) as usize).clamp(40, 56);
     let hero_n = (count * 2 / 5).max(16);
     for i in 0..count {
@@ -366,8 +318,7 @@ pub(super) fn boulder_field_rocks(
             let place = Place::new(sp[0], height(sp[0], sp[1]) - 0.06, sp[1])
                 .with_yaw_deg(rng.range([0.0, 360.0]))
                 .with_scale(s_sc);
-            lay.plants
-                .push((kind, pk.seed as u64 + 100 + i as u64, place));
+            lay.plants.push((kind, pk.seed as u64 + 100 + i as u64, place));
         }
     }
     lay
@@ -376,17 +327,7 @@ pub(super) fn boulder_field_rocks(
 /// 16. CAIRN: Prominent `prop_stone_cairn.glb` (~1.25x taller) +
 /// `prop_rag_stake.glb` + `prop_bone_pile.glb` + 5-8 angular base stones.
 pub(super) fn cairn(d: &mut Dress) {
-    let Dress {
-        pk,
-        c,
-        hab,
-        solid,
-        r,
-        ref rl,
-        ref mut rng,
-        ref mut tile,
-        ..
-    } = *d;
+    let Dress { pk, c, hab, solid, r, ref rl, ref mut rng, ref mut tile, .. } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let sc = rng.range([1.75, 2.25]);
@@ -394,7 +335,8 @@ pub(super) fn cairn(d: &mut Dress) {
     let cplace = Place::new(pk.at[0], cy, pk.at[1])
         .with_yaw_deg(pk.yaw_deg)
         .with_scale(sc);
-    let csolid = solid.then(|| Solid::post(Vec3::new(pk.at[0], cy, pk.at[1]), 0.45 * sc, 1.0 * sc));
+    let csolid =
+        solid.then(|| Solid::post(Vec3::new(pk.at[0], cy, pk.at[1]), 0.45 * sc, 1.0 * sc));
     place_prop_in_tile(tile, &hab.stone_cairn, cplace, csolid, solid);
 
     // Rag-tied marker stake beside the stacked stones.
@@ -404,7 +346,8 @@ pub(super) fn cairn(d: &mut Dress) {
     let splace = Place::new(sp[0], sy, sp[1])
         .with_yaw_deg(pk.yaw_deg + rng.range([-25.0, 25.0]))
         .with_scale(stake_sc);
-    let ssolid = solid.then(|| Solid::post(Vec3::new(sp[0], sy, sp[1]), 0.14, 1.7 * stake_sc));
+    let ssolid =
+        solid.then(|| Solid::post(Vec3::new(sp[0], sy, sp[1]), 0.14, 1.7 * stake_sc));
     place_prop_in_tile(tile, &hab.rag_stake, splace, ssolid, solid);
 
     // Bleached bones at the foot of the cairn.

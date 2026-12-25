@@ -133,10 +133,6 @@ impl Fight<'_> {
 impl Unit {
     /// Remaining damage absorption from this status, before the next blow.
     pub fn shield_left(&self, status: &str) -> f32 {
-        self.statuses
-            .iter()
-            .filter(|s| s.def.id == status)
-            .map(|s| s.absorb_left)
-            .sum()
+        self.statuses.iter().filter(|s| s.def.id == status).map(|s| s.absorb_left).sum()
     }
 }

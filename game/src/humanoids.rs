@@ -15,6 +15,8 @@
 //! No stand-ins: a missing base, garment, clip or weapon is an error that
 //! names it.
 
+use solvane_base::rng::{name_hash, Rng};
+use solvane_base::srgb::Srgb;
 use crate::bodies::{CreatureModel, CreatureModels};
 use crate::character::{self, Base};
 use crate::clips::{ClipBook, Hold};
@@ -24,8 +26,6 @@ use crate::items_look::ItemLooks;
 use crate::outfit::{Wardrobe, Wear};
 use engine::prelude::*;
 use serde::Deserialize;
-use solvane_base::rng::{name_hash, Rng};
-use solvane_base::srgb::Srgb;
 use solvane_rules::data::WeaponStyle;
 use solvane_rules::save::Body;
 use solvane_rules::world_rules::LifeAct;
@@ -137,8 +137,7 @@ impl HumanoidSpec {
             }
             // They come through each other (docs/GARMENTS.md).
             for (a, b) in [("mantle", "sh_plate"), ("robe", "br_leather")] {
-                let has =
-                    |w: &Vec<String>, g: &str| w.iter().any(|x| *x == format!("tailored/{g}"));
+                let has = |w: &Vec<String>, g: &str| w.iter().any(|x| *x == format!("tailored/{g}"));
                 if k.wear.iter().any(|w| has(w, a) && has(w, b)) {
                     return e(format!("{id}: {a} or {b}, not both in one outfit"));
                 }
@@ -147,9 +146,7 @@ impl HumanoidSpec {
             let arms = rules.arms_of(id);
             let shown = |b: &&str| [&k.main, &k.off].into_iter().flatten().any(|w| w == *b);
             if arms.len() != 1 || !arms.iter().all(|b| shown(&b)) {
-                return e(format!(
-                    "{id}: loot.json arms gives it {arms:?}, which is not what it holds here"
-                ));
+                return e(format!("{id}: loot.json arms gives it {arms:?}, which is not what it holds here"));
             }
             for w in [&k.main, &k.off].into_iter().flatten() {
                 if items.held_model(w, 1).is_none() {
@@ -199,14 +196,7 @@ impl HumanoidSpec {
                     },
                 );
             }
-            looks.creatures.insert(
-                id.clone(),
-                CreatureLook {
-                    models,
-                    volumes: None,
-                    ghost: None,
-                },
-            );
+            looks.creatures.insert(id.clone(), CreatureLook { models, volumes: None, ghost: None });
         }
     }
 }
@@ -386,8 +376,7 @@ impl Humanoids {
     }
 
     fn faction_of(&self, creature: &str) -> EngineResult<String> {
-        mob_faction(&self.rules, creature)
-            .ok_or_else(|| EngineError::InvalidValue(format!("{creature} has no faction")))
+        mob_faction(&self.rules, creature).ok_or_else(|| EngineError::InvalidValue(format!("{creature} has no faction")))
     }
 
     /// Puts a freshly spawned humanoid body's face and weapons on (nothing
@@ -408,10 +397,7 @@ impl Humanoids {
             world.set_morph_weight(body, m, *v)?;
         }
         let mut out = vec![];
-        for h in held
-            .iter()
-            .filter(|h| carries.is_none_or(|c| c.base != h.base))
-        {
+        for h in held.iter().filter(|h| carries.is_none_or(|c| c.base != h.base)) {
             for mesh in &h.meshes {
                 let mut mesh = mesh.clone();
                 mesh.set_sheds_snow(true);
@@ -426,9 +412,7 @@ impl Humanoids {
     /// The hand (`"r"` or `"l"`) in which this look holds a thing of `base`, and how.
     pub fn hand_for(&self, model: &str, base: &str) -> Option<(&'static str, Hold)> {
         let held = &self.extra.get(model)?.held;
-        held.iter()
-            .find(|h| h.base == base)
-            .map(|h| (h.side, h.hold))
+        held.iter().find(|h| h.base == base).map(|h| (h.side, h.hold))
     }
 
     /// Whether `creature`'s faction is being dressed now.
@@ -485,12 +469,7 @@ fn way_clips(book: &ClipBook, way: &[String]) -> Result<CreatureClips, String> {
 }
 
 /// Bakes `clips` onto a body, the made ones put together from their parts.
-pub(crate) fn bake(
-    model: &mut AnimatedModel,
-    assets: &Path,
-    book: &ClipBook,
-    clips: BTreeSet<String>,
-) -> Result<(), String> {
+pub(crate) fn bake(model: &mut AnimatedModel, assets: &Path, book: &ClipBook, clips: BTreeSet<String>) -> Result<(), String> {
     let wanted: Vec<String> = clips.into_iter().collect();
     let parts = (book.parts_of(&wanted).into_iter())
         .filter(|c| model.find_clip(c).is_none())
@@ -543,14 +522,14 @@ struct Plan {
 fn plans(spec: &HumanoidSpec, rules: &Rules, faction: &str, fl: &FactionLook) -> Vec<Plan> {
     let mut plans = vec![];
     let total: f32 = fl.peoples.values().sum::<f32>().max(1e-6);
-    for (id, k) in spec
-        .creatures
-        .iter()
-        .filter(|(id, _)| mob_faction(rules, id).as_deref() == Some(faction))
-    {
+    for (id, k) in spec.creatures.iter().filter(|(id, _)| {
+        mob_faction(rules, id).as_deref() == Some(faction)
+    }) {
         for v in 0..spec.variants_of(k) {
-            let seed = Rng::raw(name_hash(0, id) ^ (v as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15))
-                .next_u64();
+            let seed = Rng::raw(
+                name_hash(0, id) ^ (v as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15),
+            )
+            .next_u64();
             let mut d = Rng::raw(seed);
             let mut x = d.f32() * total;
             let mut people = fl.peoples.keys().next().cloned().unwrap_or_default();
@@ -561,7 +540,11 @@ fn plans(spec: &HumanoidSpec, rules: &Rules, faction: &str, fl: &FactionLook) ->
                 }
                 x -= s;
             }
-            let body = if d.f32() < fl.women { Body::F } else { Body::M };
+            let body = if d.f32() < fl.women {
+                Body::F
+            } else {
+                Body::M
+            };
             plans.push(Plan {
                 creature: id.clone(),
                 v,
@@ -617,12 +600,7 @@ fn build(
             wardrobe.check_in(moves(&clips));
             let mut pick = Rng::raw(p.seed ^ 0xc0105);
             let wear: Vec<Wear> = worn_by(k, p.v)
-                .map(|g| {
-                    Wear::plain(
-                        g.clone(),
-                        fl.colours.get(g).and_then(|c| pick.pick(c)).cloned(),
-                    )
-                })
+                .map(|g| Wear::plain(g.clone(), fl.colours.get(g).and_then(|c| pick.pick(c)).cloned()))
                 .collect();
             let mut m = wardrobe.dress(&wear).map_err(|e| e.to_string())?;
             let look = crate::townsfolk::rolled_look(&base, body, p.seed, None);
@@ -708,6 +686,7 @@ fn build(
 #[cfg(test)]
 mod tests {
     use super::*;
+    
 
     use solvane_rules::test_rules as rules;
 
@@ -721,22 +700,16 @@ mod tests {
         spec.check(rules(), &items()).unwrap();
         // Every humanoid-family creature of a faction with a look is drawn:
         // dressed from here, or with a model of its own.
-        let own =
-            CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+        let own = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
         for c in &rules().bestiary.creatures {
             let humanoid = c.family.starts_with("humanoid");
             if let (true, Some(f)) = (humanoid, &c.faction) {
                 if spec.factions.contains_key(f) {
-                    assert!(
-                        spec.has(&c.id) || own.creatures.contains_key(&c.id),
-                        "{} has no look in {FILE}",
-                        c.id
-                    );
+                    assert!(spec.has(&c.id) || own.creatures.contains_key(&c.id), "{} has no look in {FILE}", c.id);
                 }
             }
         }
-        let mut looks =
-            CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+        let mut looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
         spec.register(&mut looks);
         assert_eq!(
             looks.models_of("blood_fang_raider").unwrap(),
@@ -753,18 +726,9 @@ mod tests {
     #[ignore = "slow"]
     fn a_faction_is_dressed_with_clips_and_weapons() {
         let spec = Arc::new(HumanoidSpec::load(solvane_base::repo::data()).unwrap());
-        let book =
-            Arc::new(ClipBook::load(solvane_base::repo::data().join("looks/clips.json")).unwrap());
+        let book = Arc::new(ClipBook::load(solvane_base::repo::data().join("looks/clips.json")).unwrap());
         let f = engine::env::text("SOLVANE_TEST_FACTION").unwrap_or("cliff_bandits".into());
-        let built = build(
-            solvane_base::repo::game().to_path_buf(),
-            spec.clone(),
-            book,
-            items(),
-            rules(),
-            f.clone(),
-        )
-        .unwrap();
+        let built = build(solvane_base::repo::game().to_path_buf(), spec.clone(), book, items(), rules(), f.clone()).unwrap();
         assert!(!built.looks.is_empty());
         for (id, l) in &built.looks {
             let m = &l.model.model;
@@ -831,12 +795,7 @@ mod tests {
                     .map(|(c, t)| (c.as_str(), t.as_slice()))
                     .collect();
                 let r = engine::dress::clipping_in(&model, &layers, &at).unwrap();
-                let who = format!(
-                    "{} ({}-{})",
-                    model_id(&p.creature, p.v),
-                    p.people,
-                    p.body.id()
-                );
+                let who = format!("{} ({}-{})", model_id(&p.creature, p.v), p.people, p.body.id());
                 println!("{who}: {r}");
                 match baseline.get(&who) {
                     Some(&most) if r.total() > most => {

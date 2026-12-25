@@ -465,15 +465,9 @@ impl Inventory {
     /// Gives every piece of gear the required level the current rules give
     /// its item level, so a rule change reaches things made before it.
     pub fn refresh_requirements(&mut self, rules: &Rules) {
-        let lists = [
-            &mut self.worn,
-            &mut self.pack,
-            &mut self.bags,
-            &mut self.vault,
-            &mut self.heirloom,
-        ]
-        .into_iter()
-        .chain(self.bag_cells.iter_mut());
+        let lists = [&mut self.worn, &mut self.pack, &mut self.bags, &mut self.vault, &mut self.heirloom]
+            .into_iter()
+            .chain(self.bag_cells.iter_mut());
         for cell in lists.flatten().flatten() {
             if let Thing::Gear(item) = &mut cell.thing {
                 item.required_level = rules.required_level(item.ilvl);
@@ -491,14 +485,7 @@ impl Inventory {
     ) -> Result<Self, LoadError> {
         let mut inv = Inventory::new(rules, owner, id_base);
         let (class, ilvl) = (inv.owner.class.clone(), inv.owner.level);
-        let kit = rules.loot(
-            &LootSource::Kit {
-                class: &class,
-                ilvl,
-                rarity,
-            },
-            seed,
-        )?;
+        let kit = rules.loot(&LootSource::Kit { class: &class, ilvl, rarity }, seed)?;
         inv.wear_new(rules, kit.items);
         Ok(inv)
     }
@@ -860,7 +847,9 @@ impl Inventory {
         match at {
             Loc::Pack(i) if (i as usize) < self.pack.len() => Ok(()),
             Loc::Vault(_) | Loc::Heirloom(_) if stack.thing.conjured() => Err(Refusal::Conjured),
-            Loc::Vault(_) | Loc::Heirloom(_) if matches!(&stack.thing, Thing::Goods(g) if g.kind == crate::quests::QUEST_KIND) => {
+            Loc::Vault(_) | Loc::Heirloom(_)
+                if matches!(&stack.thing, Thing::Goods(g) if g.kind == crate::quests::QUEST_KIND) =>
+            {
                 Err(Refusal::QuestBound)
             }
             Loc::Vault(i) if (i as usize) < Self::vault_size(rules) => Ok(()),

@@ -51,9 +51,7 @@ impl Ground {
         let half = (wide_m * 0.8 / STEP_M).ceil() as usize;
         let rows = (herd.way.long() / STEP_M).ceil() as usize + 2;
         let heights = (0..rows)
-            .flat_map(|r| {
-                (0..=half * 2).map(move |c| [r as f32 * STEP_M, (c as f32 - half as f32) * STEP_M])
-            })
+            .flat_map(|r| (0..=half * 2).map(move |c| [r as f32 * STEP_M, (c as f32 - half as f32) * STEP_M]))
             .map(|[s, side]| {
                 let [x, z] = herd.way.beside(s, side);
                 land.drawn_height(x, z)
@@ -98,12 +96,7 @@ fn make(land: &Continent, shelf: &Shelf, now: &Happening, def: &HerdDef) -> Engi
             kinds.len() - 1
         }));
     }
-    Ok(Made {
-        ground: Ground::read(land, &herd, def.wide_m),
-        herd,
-        kinds,
-        of,
-    })
+    Ok(Made { ground: Ground::read(land, &herd, def.wide_m), herd, kinds, of })
 }
 
 struct Body {
@@ -147,25 +140,16 @@ impl Herds {
         dt: f32,
     ) -> EngineResult<()> {
         let eye = world.camera().eye();
-        let now = host
-            .events()
-            .now
-            .as_ref()
-            .filter(|n| n.kind == Kind::Migration);
+        let now = host.events().now.as_ref().filter(|n| n.kind == Kind::Migration);
         let def = &host.rules().events.herd;
         self.leave(world, now, eye, clock_s)?;
         if let (Some(now), None) = (now, &self.shown) {
             if flat::dist(eye, Herd::new(now, def).middle(clock_s)) < NEAR_M {
-                let animals = animals.ok_or_else(|| {
-                    EngineError::InvalidValue("a great herd needs the animals".into())
-                })?;
-                let (land, shelf, of, def) =
-                    (land.clone(), animals.shelf(), now.clone(), def.clone());
+                let animals = animals.ok_or_else(|| EngineError::InvalidValue("a great herd needs the animals".into()))?;
+                let (land, shelf, of, def) = (land.clone(), animals.shelf(), now.clone(), def.clone());
                 self.shown = Some(Shown {
                     now: now.clone(),
-                    building: Some(Job::start("great herd", move || {
-                        make(&land, &shelf, &of, &def)
-                    })?),
+                    building: Some(Job::start("great herd", move || make(&land, &shelf, &of, &def))?),
                     made: None,
                     crowds: vec![],
                     bodies: vec![],
@@ -181,10 +165,7 @@ impl Herds {
             shown.made = Some(made.map_err(EngineError::InvalidValue)??);
         }
         shown.come(world, clock_s)?;
-        let all_here = shown
-            .made
-            .as_ref()
-            .is_some_and(|m| m.herd.beasts.len() == shown.bodies.len());
+        let all_here = shown.made.as_ref().is_some_and(|m| m.herd.beasts.len() == shown.bodies.len());
         shown.dusty(world, all_here)?;
         let walkers: Vec<Vec3> = host.players().map(|(_, p)| Vec3::from(p.feet)).collect();
         shown.walk(world, &walkers, clock_s, dt)?;
@@ -192,18 +173,9 @@ impl Herds {
     }
 
     /// Take the herd away: it is far off, or it is over and out of sight.
-    fn leave(
-        &mut self,
-        world: &mut World,
-        now: Option<&Happening>,
-        eye: Vec3,
-        clock_s: f64,
-    ) -> EngineResult<()> {
+    fn leave(&mut self, world: &mut World, now: Option<&Happening>, eye: Vec3, clock_s: f64) -> EngineResult<()> {
         let gone = self.shown.as_ref().is_some_and(|s| {
-            let far = s
-                .made
-                .as_ref()
-                .map_or(f32::INFINITY, |m| flat::dist(eye, m.herd.middle(clock_s)));
+            let far = s.made.as_ref().map_or(f32::INFINITY, |m| flat::dist(eye, m.herd.middle(clock_s)));
             let over = now != Some(&s.now);
             (s.made.is_some() || over) && far > if over { LEAVES_M } else { FAR_M }
         });
@@ -219,18 +191,8 @@ impl Herds {
     }
 
     /// It is heard once when it sets out, and by its hooves while it passes.
-    fn hear(
-        &mut self,
-        world: &mut World,
-        sounds: &mut Sounds,
-        eye: Vec3,
-        clock_s: f64,
-    ) -> EngineResult<()> {
-        let Some((shown, made)) = self
-            .shown
-            .as_ref()
-            .and_then(|s| Some((s, s.made.as_ref()?)))
-        else {
+    fn hear(&mut self, world: &mut World, sounds: &mut Sounds, eye: Vec3, clock_s: f64) -> EngineResult<()> {
+        let Some((shown, made)) = self.shown.as_ref().and_then(|s| Some((s, s.made.as_ref()?))) else {
             return Ok(());
         };
         let id = shown.now.id();
@@ -249,12 +211,7 @@ impl Herds {
                 .min_by(|a, b| flat::dist(eye, *a).total_cmp(&flat::dist(eye, *b)));
             if let Some([x, z]) = near.filter(|&p| flat::dist(eye, p) < HOOVES_M) {
                 self.hooves_s = clock_s;
-                sounds.event(
-                    world,
-                    EventMoment::HerdPasses,
-                    eye,
-                    Vec3::new(x, eye.y - 1.5, z),
-                )?;
+                sounds.event(world, EventMoment::HerdPasses, eye, Vec3::new(x, eye.y - 1.5, z))?;
             }
         }
         Ok(())
@@ -282,39 +239,20 @@ impl Shown {
             return Ok(());
         }
         let from = self.bodies.len();
-        for (b, &kind) in made
-            .herd
-            .beasts
-            .iter()
-            .zip(&made.of)
-            .skip(from)
-            .take(A_FRAME)
-        {
+        for (b, &kind) in made.herd.beasts.iter().zip(&made.of).skip(from).take(A_FRAME) {
             let (crowd, (small, big)) = (self.crowds[kind], made.kinds[kind].scale);
             let scale = small + (big - small) * b.size;
             let s = made.herd.stride(b, clock_s);
             let [x, z] = made.herd.way.beside(s.along_m, s.side_m);
-            let agent = world.add_crowd_agent(
-                crowd,
-                Place::new(x, made.ground.at(s.along_m, s.side_m), z).with_scale(scale),
-            )?;
-            self.bodies.push(Body {
-                crowd,
-                agent,
-                scale,
-                aside: 0.0,
-                drifts: 0.0,
-                grazing: false,
-            });
+            let agent = world.add_crowd_agent(crowd, Place::new(x, made.ground.at(s.along_m, s.side_m), z).with_scale(scale))?;
+            self.bodies.push(Body { crowd, agent, scale, aside: 0.0, drifts: 0.0, grazing: false });
         }
         Ok(())
     }
 
     /// Dry ground gives dust, wet ground none.
     fn dusty(&mut self, world: &mut World, herd_is_here: bool) -> EngineResult<()> {
-        let rains = world
-            .physical_sky()
-            .is_some_and(|s| s.weather.rain > LAYS_DUST);
+        let rains = world.physical_sky().is_some_and(|s| s.weather.rain > LAYS_DUST);
         if rains || !herd_is_here {
             for id in self.dust.drain(..) {
                 world.particles_mut().stop(id)?;
@@ -327,13 +265,7 @@ impl Shown {
         Ok(())
     }
 
-    fn walk(
-        &mut self,
-        world: &mut World,
-        walkers: &[Vec3],
-        clock_s: f64,
-        dt: f32,
-    ) -> EngineResult<()> {
+    fn walk(&mut self, world: &mut World, walkers: &[Vec3], clock_s: f64, dt: f32) -> EngineResult<()> {
         let Some(made) = &self.made else {
             return Ok(());
         };
@@ -348,9 +280,7 @@ impl Shown {
             glide(&mut body.aside, &mut body.drifts, to, ASIDE, dt);
             let side = s.side_m + body.aside;
             let [x, z] = herd.way.beside(s.along_m, side);
-            let place = Place::new(x, ground.at(s.along_m, side), z)
-                .with_yaw_deg(s.yaw_deg)
-                .with_scale(body.scale);
+            let place = Place::new(x, ground.at(s.along_m, side), z).with_yaw_deg(s.yaw_deg).with_scale(body.scale);
             world.set_crowd_agent(body.crowd, body.agent, place, s.mps)?;
             let grazing = s.mps < GRAZES_MPS[usize::from(body.grazing)];
             if grazing != body.grazing {

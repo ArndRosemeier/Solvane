@@ -31,20 +31,14 @@ fn main() -> Result<(), String> {
     let data = solvane_base::repo::data();
     let text = |e: &dyn std::fmt::Display| e.to_string();
     let rules = Rules::load(&data).map_err(|e| text(&e))?;
-    let mut looks =
-        CreatureLooks::load(&data.join("looks/creatures.json")).map_err(|e| text(&e))?;
+    let mut looks = CreatureLooks::load(&data.join("looks/creatures.json")).map_err(|e| text(&e))?;
     solvane_game::humanoids::HumanoidSpec::load(&data)?.register(&mut looks);
     // The game's own land: every hollow and delve has its mouth on it.
     let area = solvane_game::land::game_area().map_err(|e| text(&e))?;
-    let continent =
-        solvane_game::land::game_continent(&data, area.clone(), 8.0).map_err(|e| text(&e))?;
-    let pockets = solvane_areas::pockets::PocketPlan::load(&data, "veridia", &continent)
-        .map_err(|e| text(&e))?;
+    let continent = solvane_game::land::game_continent(&data, area.clone(), 8.0).map_err(|e| text(&e))?;
+    let pockets = solvane_areas::pockets::PocketPlan::load(&data, "veridia", &continent).map_err(|e| text(&e))?;
     let continent = Arc::new(continent.with_pockets(Arc::new(pockets)));
-    let land = CritterLand {
-        area,
-        continent: continent.clone(),
-    };
+    let land = CritterLand { area, continent: continent.clone() };
     let life = solvane_game::life_camps::camps(&data, &land, &rules, &looks)?;
     let c = &*continent;
     let fronts = Front::load_all(&data.join("world/veridia"), &c.map).map_err(|e| text(&e))?;
@@ -52,28 +46,17 @@ fn main() -> Result<(), String> {
     // Level, dry and open: a work stands on it as on a table.
     let fits = |p: [f32; 2]| {
         let level = (0..12).all(|i| {
-            let [x, z] = flat::Frame::new(p, i as f32 * 30.0)
-                .to_world([0.0, if i % 2 == 0 { 9.0 } else { 4.5 }]);
+            let [x, z] = flat::Frame::new(p, i as f32 * 30.0).to_world([0.0, if i % 2 == 0 { 9.0 } else { 4.5 }]);
             c.slope(x, z) < 0.14 && c.height(x, z) > 2.5 && c.water_level(x, z).is_none()
         });
         let [x, z] = p;
         level
             && c.outside_patch(x, z) > 60.0
             && c.road_at(x, z).is_none_or(|r| r.distance > 55.0)
-            && c.map
-                .roads
-                .iter()
-                .all(|r| polyline_distance(&r.line, p, false) > 55.0)
-            && c.dungeons
-                .iter()
-                .all(|d| !d.hollow_exclusion(x, z) && flat::dist(d.file.site.yard.at, p) > 120.0)
-            && c.pockets
-                .as_ref()
-                .is_none_or(|k| k.pockets.iter().all(|q| flat::dist(q.spec.at, p) > 90.0))
-            && life
-                .camps
-                .iter()
-                .all(|k| k.site.is_none() || flat::dist(k.at, p) > 90.0)
+            && c.map.roads.iter().all(|r| polyline_distance(&r.line, p, false) > 55.0)
+            && c.dungeons.iter().all(|d| !d.hollow_exclusion(x, z) && flat::dist(d.file.site.yard.at, p) > 120.0)
+            && c.pockets.as_ref().is_none_or(|k| k.pockets.iter().all(|q| flat::dist(q.spec.at, p) > 90.0))
+            && life.camps.iter().all(|k| k.site.is_none() || flat::dist(k.at, p) > 90.0)
             && life.pockets.iter().all(|k| flat::dist(k.at, p) > 60.0)
             && (c.map.places.iter()).all(|q| {
                 let keep = if q.kind == "settlement" { 170.0 } else { 90.0 };
@@ -84,11 +67,7 @@ fn main() -> Result<(), String> {
     for (n, f) in fronts.iter().enumerate() {
         let mid = f.centre();
         let mut open: Vec<(f32, [f32; 2])> = vec![];
-        let reach = f
-            .beside
-            .iter()
-            .map(|&b| flat::dist(fronts[b].centre(), mid) * 0.5)
-            .fold(FAR_M, f32::max);
+        let reach = f.beside.iter().map(|&b| flat::dist(fronts[b].centre(), mid) * 0.5).fold(FAR_M, f32::max);
         let k = (reach / 15.0) as i32;
         for (ix, iz) in (-k..=k).flat_map(|x| (-k..=k).map(move |z| (x, z))) {
             let p = [mid[0] + ix as f32 * 15.0, mid[1] + iz as f32 * 15.0];
@@ -118,18 +97,9 @@ fn main() -> Result<(), String> {
             let ahead = flat::yaw_to(f.at[0], f.at[1]).round();
             works.push(match (works.len() + n) % 7 {
                 0 | 4 => format!(r#"{{"kind": "clash", "at": {p:?}, "yaw": {ahead}}}"#),
-                1 | 5 => format!(
-                    r#"{{"kind": "picket", "side": {side}, "at": {p:?}, "yaw": {}}}"#,
-                    toward(side)
-                ),
-                2 => format!(
-                    r#"{{"kind": "wreck", "at": {p:?}, "yaw": {}}}"#,
-                    (p[0] * 7.0).rem_euclid(360.0).round()
-                ),
-                3 => format!(
-                    r#"{{"kind": "watch", "side": {side}, "at": {p:?}, "yaw": {}}}"#,
-                    toward(side)
-                ),
+                1 | 5 => format!(r#"{{"kind": "picket", "side": {side}, "at": {p:?}, "yaw": {}}}"#, toward(side)),
+                2 => format!(r#"{{"kind": "wreck", "at": {p:?}, "yaw": {}}}"#, (p[0] * 7.0).rem_euclid(360.0).round()),
+                3 => format!(r#"{{"kind": "watch", "side": {side}, "at": {p:?}, "yaw": {}}}"#, toward(side)),
                 _ => format!(r#"{{"kind": "graves", "at": {p:?}, "yaw": {ahead}}}"#),
             });
         }

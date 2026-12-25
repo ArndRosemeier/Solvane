@@ -135,11 +135,7 @@ fn faces(
                             let p = frame.to_world([q.x, q.z]);
                             land(p[0], p[1])
                         });
-                        low.into_iter().fold(f32::MAX, f32::min)
-                            - 0.3
-                            - pit.at[1]
-                            - base
-                            - h * row as f32
+                        low.into_iter().fold(f32::MAX, f32::min) - 0.3 - pit.at[1] - base - h * row as f32
                     } else {
                         h
                     };
@@ -152,8 +148,7 @@ fn faces(
                     let y = base + rise / rows as f32 * row as f32 + h * 0.5 - 0.03 * side.x.abs()
                         + if lip { LIP_M } else { 0. };
                     // Each stands a little before or behind the next.
-                    let proud =
-                        (rng.range([-0.9, 0.75]) / 0.07).round() * 0.07 - 0.011 * row as f32;
+                    let proud = (rng.range([-0.9, 0.75]) / 0.07).round() * 0.07 - 0.011 * row as f32;
                     let freed = rng.f32() < 0.05;
                     let front = half + foot - proud - if freed { 0.9 } else { 0. };
                     let deep = if lip { 1.45 } else { 1.9 };
@@ -162,21 +157,11 @@ fn faces(
                         continue;
                     }
                     let x = along.cross(Y);
-                    let lengths =
-                        Vec3::new(deep, h * 0.5 - 0.02, long * 0.5 - rng.range([0.02, 0.07]));
+                    let lengths = Vec3::new(deep, h * 0.5 - 0.02, long * 0.5 - rng.range([0.02, 0.07]));
                     let dress = if rng.f32() < 0.3 { SPLIT } else { SAWN };
                     let face = [x, Y, along];
-                    block(
-                        &mut m.stone,
-                        c,
-                        face,
-                        lengths,
-                        bed(pit.at[1] + y, rng),
-                        dress,
-                        rng,
-                    )?;
-                    m.stops
-                        .push((c, (x * deep + Y * h * 0.5 + along * long * 0.5).abs()));
+                    block(&mut m.stone, c, face, lengths, bed(pit.at[1] + y, rng), dress, rng)?;
+                    m.stops.push((c, (x * deep + Y * h * 0.5 + along * long * 0.5).abs()));
                     if rng.f32() < 0.34 || freed {
                         drilled(&mut m, c - side * deep, side, along, [long, h], rng)?;
                     }
@@ -281,13 +266,7 @@ fn carved(
         add_turned_box(&mut m.stone, mid, [d.cross(n), d, n], half, cut_dark())?;
         if filled && rng.f32() < 0.75 {
             let left = Vec3::new(half.x * 0.62, half.y * rng.range([0.6, 0.93]), half.z);
-            add_turned_box(
-                &mut m.bronze,
-                mid + n * 0.028,
-                [d.cross(n), d, n],
-                left,
-                gold(),
-            )?;
+            add_turned_box(&mut m.bronze, mid + n * 0.028, [d.cross(n), d, n], left, gold())?;
         }
     }
     Ok(())
@@ -356,15 +335,7 @@ fn gate(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
     let pale = rgb(255, 240, 226);
     for k in BOTH {
         let c = X * (k * 7.1) + Y * 4.6;
-        block(
-            &mut m.stone,
-            c,
-            axes(k * 1.5),
-            Vec3::new(1.5, 5.1, 1.7),
-            pale,
-            SPLIT,
-            rng,
-        )?;
+        block(&mut m.stone, c, axes(k * 1.5), Vec3::new(1.5, 5.1, 1.7), pale, SPLIT, rng)?;
         m.stops.push((c, Vec3::new(1.6, 5.1, 1.8)));
         for i in 0..3 {
             let at = c + Y * (2.7 - 2.3 * i as f32) + Z * 1.75;
@@ -372,30 +343,15 @@ fn gate(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
         }
     }
     let lintel = Y * 11.1 + Z * 0.15;
-    block(
-        &mut m.stone,
-        lintel,
-        axes(0.6),
-        Vec3::new(10., 1.5, 2.),
-        pale,
-        SPLIT,
-        rng,
-    )?;
+    block(&mut m.stone, lintel, axes(0.6), Vec3::new(10., 1.5, 2.), pale, SPLIT, rng)?;
     for i in 0..5 {
         let at = lintel + X * ((i as f32 - 2.) * 3.4) + Z * 2.06;
         carved(&mut m, at, [X, Y, Z], 2., i % 2 == 0, rng)?;
     }
-    let mouth = w
-        .mouths()
-        .next()
-        .ok_or_else(|| bad("the quarry has no way in"))?;
+    let mouth = w.mouths().next().ok_or_else(|| bad("the quarry has no way in"))?;
     let p = mouth.at;
     // (The gate's front looks out, against the way in.)
-    finish(
-        m,
-        vec![Place::new(p[0], p[1], p[2]).with_yaw_deg(mouth.yaw() + 180.)],
-        out,
-    )
+    finish(m, vec![Place::new(p[0], p[1], p[2]).with_yaw_deg(mouth.yaw() + 180.)], out)
 }
 
 /// Cut blocks waiting to be hauled, in stacks of one to five.
@@ -411,10 +367,7 @@ fn stacks(w: &Warren, pit: &Pit, rng: &mut Rng, out: &mut Out) -> EngineResult<(
         let level = |dx: f32, dz: f32| ground(pit, [p[0] + dx, p[1] + dz]);
         let y = level(0., 0.);
         let flat = [(-3.4, 0.), (3.4, 0.), (0., -3.4), (0., 3.4)];
-        if flat
-            .iter()
-            .any(|&(a, b)| (level(a, b) - y).abs() > 0.3 || pit.lane(p[0] + a, p[1] + b))
-        {
+        if flat.iter().any(|&(a, b)| (level(a, b) - y).abs() > 0.3 || pit.lane(p[0] + a, p[1] + b)) {
             continue;
         }
         // The way up to a gate stays open as far as one sees it.
@@ -448,42 +401,21 @@ fn stack(kind: usize, rng: &mut Rng) -> EngineResult<Casting> {
             beam(&mut m.enamel, p - along, p + along, 0.2, timber())?;
         }
         block(&mut m.stone, c, axes(yaw), h, tone(rng), SPLIT, rng)?;
-        m.turned
-            .push((Place::new(c.x, c.y, c.z).with_yaw_deg(yaw), h));
+        m.turned.push((Place::new(c.x, c.y, c.z).with_yaw_deg(yaw), h));
         EngineResult::Ok(())
     };
     match kind {
         0 => lay(&mut m, Y * 1.05, Vec3::new(2.4, 0.95, 1.15), 0.)?,
         1 => {
-            lay(
-                &mut m,
-                Vec3::new(-0.2, 0.9, -1.1),
-                Vec3::new(1.7, 0.8, 0.95),
-                3.,
-            )?;
-            lay(
-                &mut m,
-                Vec3::new(0.1, 0.9, 1.15),
-                Vec3::new(1.8, 0.8, 0.9),
-                -4.,
-            )?;
-            lay(
-                &mut m,
-                Vec3::new(0.2, 2.5, 0.1),
-                Vec3::new(1.6, 0.7, 1.1),
-                9.,
-            )?;
+            lay(&mut m, Vec3::new(-0.2, 0.9, -1.1), Vec3::new(1.7, 0.8, 0.95), 3.)?;
+            lay(&mut m, Vec3::new(0.1, 0.9, 1.15), Vec3::new(1.8, 0.8, 0.9), -4.)?;
+            lay(&mut m, Vec3::new(0.2, 2.5, 0.1), Vec3::new(1.6, 0.7, 1.1), 9.)?;
         }
         2 => {
             for i in 0..3 {
                 let y = 0.6 + 1.1 * i as f32;
                 let h = Vec3::new(1.9 - 0.15 * i as f32, 0.45, 1.3);
-                lay(
-                    &mut m,
-                    Vec3::new(0.12 * i as f32, y, 0.),
-                    h,
-                    5. * i as f32 - 4.,
-                )?;
+                lay(&mut m, Vec3::new(0.12 * i as f32, y, 0.), h, 5. * i as f32 - 4.)?;
             }
         }
         _ => {
@@ -512,9 +444,7 @@ fn engines(w: &Warren, pit: &Pit, rng: &mut Rng, out: &mut Out) -> EngineResult<
         ([-r[0] - tread * 0.55, -r[1] * 0.3], 90.),
         ([r[0] * 0.3, r[1] + tread * 1.55], 180.),
     ];
-    let spots = (derricks.iter())
-        .map(|&(at, yaw)| on_ground(pit, at, yaw))
-        .collect();
+    let spots = (derricks.iter()).map(|&(at, yaw)| on_ground(pit, at, yaw)).collect();
     finish(derrick(rng)?, spots, out)?;
     // Ladders lean on the cut faces, one to a bench.
     let mut ladders = vec![];
@@ -551,20 +481,8 @@ fn derrick(rng: &mut Rng) -> EngineResult<Casting> {
     let (heel, tip) = (Y * 1.7 + Z * 0.3, Vec3::new(0., 12.2, 9.4));
     beam(wood, heel, tip, 0.42, timber())?;
     // The foot: two crossed sleepers, wedged with rubble.
-    beam(
-        wood,
-        Vec3::new(-2.6, 0.1, 0.),
-        Vec3::new(2.6, 0.1, 0.),
-        0.5,
-        timber(),
-    )?;
-    beam(
-        wood,
-        Vec3::new(0., 0.34, -2.6),
-        Vec3::new(0., 0.34, 2.6),
-        0.46,
-        timber(),
-    )?;
+    beam(wood, Vec3::new(-2.6, 0.1, 0.), Vec3::new(2.6, 0.1, 0.), 0.5, timber())?;
+    beam(wood, Vec3::new(0., 0.34, -2.6), Vec3::new(0., 0.34, 2.6), 0.46, timber())?;
     for (a, b) in [(X, 1.), (-X, 1.), (Z, 0.92), (-Z, 0.92)] {
         beam(wood, a * 2.1 + Y * 0.3, Y * 3.1 * b, 0.24, timber())?;
     }
@@ -572,43 +490,17 @@ fn derrick(rng: &mut Rng) -> EngineResult<Casting> {
     let drum = Vec3::new(0., 1.35, -1.9);
     for k in BOTH {
         let foot = drum + X * k * 1.25;
-        beam(
-            wood,
-            foot - Y * 1.4 - Z * 0.6,
-            foot + Y * 0.35,
-            0.24,
-            timber(),
-        )?;
-        beam(
-            wood,
-            foot - Y * 1.4 + Z * 0.6,
-            foot + Y * 0.33,
-            0.22,
-            timber(),
-        )?;
+        beam(wood, foot - Y * 1.4 - Z * 0.6, foot + Y * 0.35, 0.24, timber())?;
+        beam(wood, foot - Y * 1.4 + Z * 0.6, foot + Y * 0.33, 0.22, timber())?;
         for i in 0..4 {
             let a = PI * (i as f32 * 0.5 + 0.2);
             let d = Y * a.sin() + Z * a.cos();
-            beam(
-                wood,
-                drum + X * k * 1.55,
-                drum + X * k * 1.55 + d * 1.05,
-                0.12,
-                timber(),
-            )?;
+            beam(wood, drum + X * k * 1.55, drum + X * k * 1.55 + d * 1.05, 0.12, timber())?;
         }
     }
     beam(wood, drum - X * 1.7, drum + X * 1.7, 0.5, timber())?;
     for i in 0..9 {
-        hoop(
-            &mut m.cloth,
-            drum + X * (i as f32 * 0.13 - 0.52),
-            Y,
-            Z,
-            0.31,
-            0.11,
-            rope(),
-        )?;
+        hoop(&mut m.cloth, drum + X * (i as f32 * 0.13 - 0.52), Y, Z, 0.31, 0.11, rope())?;
     }
     for i in 0..5 {
         let y = 3.4 + 0.11 * i as f32;
@@ -620,13 +512,7 @@ fn derrick(rng: &mut Rng) -> EngineResult<Casting> {
     for (x, z) in [(8.5, -6.), (-8.5, -6.), (0., -11.)] {
         let stake = Vec3::new(x, 0., z);
         beam(line, top - Y * 0.2, stake + Y * 0.5, 0.06, rope())?;
-        beam(
-            &mut m.enamel,
-            stake - Y * 0.4 + stake * 0.04,
-            stake + Y * 0.9 - stake * 0.02,
-            0.2,
-            timber(),
-        )?;
+        beam(&mut m.enamel, stake - Y * 0.4 + stake * 0.04, stake + Y * 0.9 - stake * 0.02, 0.2, timber())?;
     }
     // The stone, its rope basket and the hook block.
     let load = Vec3::new(0., 5.2, 9.4);
@@ -653,13 +539,7 @@ fn ladder(rise: f32) -> EngineResult<Casting> {
     let at = |t: f32| foot.lerp(head, t);
     for k in BOTH {
         let x = X * k * 0.52;
-        beam(
-            &mut m.enamel,
-            foot + x * 1.15 - Y * 0.2,
-            head + x * 0.9,
-            0.17,
-            timber(),
-        )?;
+        beam(&mut m.enamel, foot + x * 1.15 - Y * 0.2, head + x * 0.9, 0.17, timber())?;
     }
     let n = (rise / 0.42) as usize;
     for i in 1..=n {
@@ -678,12 +558,8 @@ fn ladder(rise: f32) -> EngineResult<Casting> {
 /// other half stays the ramp the rest of the world has to use.
 fn giants_stair(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
     let id = "giants_stair";
-    let piece =
-        (w.file().pieces.iter().find(|p| p.id == id)).ok_or_else(|| bad("no giants' stair"))?;
-    let PieceKind::Tunnel {
-        points, width_m, ..
-    } = &piece.kind
-    else {
+    let piece = (w.file().pieces.iter().find(|p| p.id == id)).ok_or_else(|| bad("no giants' stair"))?;
+    let PieceKind::Tunnel { points, width_m, .. } = &piece.kind else {
         return Err(bad("the giants' stair is a passage"));
     };
     let home = Vec3::from_array(points[0]);
@@ -705,8 +581,7 @@ fn giants_stair(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
             let half = Vec3::new(width_m * 0.2, 1.1, run / steps * 0.5 - 0.02);
             let c = mid + ax[0] * (width_m * 0.32) + Y * (0.45 - half.y + rng.range([-0.05, 0.05]));
             block(&mut m.stone, c, ax, half, tone(rng), SPLIT, rng)?;
-            m.turned
-                .push((Place::new(c.x, c.y, c.z).with_yaw_deg(yaw), half));
+            m.turned.push((Place::new(c.x, c.y, c.z).with_yaw_deg(yaw), half));
         }
     }
     finish(m, vec![Place::new(home.x, home.y, home.z)], out)
@@ -725,13 +600,7 @@ fn halls(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
             finish(pillar(room.half.y, rng)?, spots, out)?;
         }
     }
-    for id in [
-        "first_gallery",
-        "split_hall",
-        "tally_hall",
-        "deep_pillars",
-        "stair_foot",
-    ] {
+    for id in ["first_gallery", "split_hall", "tally_hall", "deep_pillars", "stair_foot"] {
         let room = Hall::of(w, id)?;
         let mut kinds: [Vec<Place>; 3] = Default::default();
         for (i, at) in room.wall_spots(w, 7.6, 7., 0.).into_iter().enumerate() {
@@ -759,20 +628,8 @@ fn halls(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
             at.y += 0.1;
         }
         let lit = room.world(at - Y * 0.9);
-        out.1.push(Lamp::spot(
-            lit,
-            Vec3::new(0.16, -1., 0.1),
-            34.,
-            rgb(255, 246, 230),
-            2600.,
-            34.,
-        ));
-        out.1.push(Lamp::point(
-            lit - Y * (at.y * 0.55),
-            rgb(196, 212, 240),
-            11.,
-            24.,
-        ));
+        out.1.push(Lamp::spot(lit, Vec3::new(0.16, -1., 0.1), 34., rgb(255, 246, 230), 2600., 34.));
+        out.1.push(Lamp::point(lit - Y * (at.y * 0.55), rgb(196, 212, 240), 11., 24.));
         finish(shaft(rng)?, vec![room.place(at, 0.)], out)?;
     }
     Ok(())
@@ -790,33 +647,17 @@ fn pillar(tall: f32, rng: &mut Rng) -> EngineResult<Casting> {
         let out = PILLAR_M - 0.05 * (row % 2) as f32 - rng.range([0., 0.07]);
         let half = Vec3::new(out, h * 0.5 - 0.02, out - 0.02);
         let dress = if rng.f32() < 0.4 { SPLIT } else { SAWN };
-        block(
-            &mut m.stone,
-            Y * (y + h * 0.5),
-            axes(0.),
-            half,
-            tone(rng),
-            dress,
-            rng,
-        )?;
+        block(&mut m.stone, Y * (y + h * 0.5), axes(0.), half, tone(rng), dress, rng)?;
         // The kerf the saw left between two lifts, no higher than the gap.
         let kerf = Vec3::new(out - 0.12, 0.02, out - 0.12);
         add_turned_box(&mut m.stone, Y * (y + h), axes(0.), kerf, cut_dark())?;
         if h > 1.8 && rng.f32() < 0.5 {
-            drilled(
-                &mut m,
-                Y * (y + h * 0.5) + Z * (out - 0.02),
-                Z,
-                X,
-                [out * 1.7, h],
-                rng,
-            )?;
+            drilled(&mut m, Y * (y + h * 0.5) + Z * (out - 0.02), Z, X, [out * 1.7, h], rng)?;
         }
         y += h;
         row += 1;
     }
-    m.stops
-        .push((Y * tall * 0.5, Vec3::new(PILLAR_M, tall * 0.5, PILLAR_M)));
+    m.stops.push((Y * tall * 0.5, Vec3::new(PILLAR_M, tall * 0.5, PILLAR_M)));
     Ok(m)
 }
 
@@ -856,15 +697,7 @@ fn shaft(rng: &mut Rng) -> EngineResult<Casting> {
         for (a, long, y) in [(X, HALF_M, 0.), (Z, HALF_M + 0.9, 0.03)] {
             let b = Y.cross(a);
             let c = a * (k * (HALF_M + 0.45)) + Y * y;
-            block(
-                &mut m.stone,
-                c,
-                [a, Y, a.cross(Y)],
-                Vec3::new(0.45, 0.6, long),
-                tone(rng),
-                SPLIT,
-                rng,
-            )?;
+            block(&mut m.stone, c, [a, Y, a.cross(Y)], Vec3::new(0.45, 0.6, long), tone(rng), SPLIT, rng)?;
             // The rope that let the first cutters down still hangs there.
             if a == X && k > 0. {
                 let p = b * 0.7 + X * (HALF_M - 0.3);
@@ -875,9 +708,7 @@ fn shaft(rng: &mut Rng) -> EngineResult<Casting> {
     let sky = [(-1., -1.), (1., -1.), (1., 1.), (-1., 1.)]
         .iter()
         .map(|&(x, z)| {
-            let id = m
-                .light
-                .add_point(Vec3::new(x, -0.35, z) * Vec3::new(HALF_M + 0.1, 1., HALF_M + 0.1))?;
+            let id = m.light.add_point(Vec3::new(x, -0.35, z) * Vec3::new(HALF_M + 0.1, 1., HALF_M + 0.1))?;
             m.light.set_point_color(id, rgb(255, 240, 214))?;
             Ok(id)
         })
@@ -895,15 +726,7 @@ fn saw(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
     let deep = 0.62;
     // The slot is the gap between two halves that still share a foot.
     let foot = bed.y * (1. - deep);
-    block(
-        &mut m.stone,
-        Y * (0.35 + foot),
-        axes(0.),
-        Vec3::new(bed.x, foot, bed.z),
-        tone(rng),
-        SAWN,
-        rng,
-    )?;
+    block(&mut m.stone, Y * (0.35 + foot), axes(0.), Vec3::new(bed.x, foot, bed.z), tone(rng), SAWN, rng)?;
     let upper = bed.y - foot;
     for k in BOTH {
         let z = bed.z * 0.5 + 0.03;
@@ -913,91 +736,33 @@ fn saw(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
     }
     m.stops.push((c, bed));
     for x in [-2.3, 0., 2.3] {
-        beam(
-            &mut m.enamel,
-            Vec3::new(x, 0.17, -2.5),
-            Vec3::new(x, 0.17, 2.5),
-            0.36,
-            timber(),
-        )?;
+        beam(&mut m.enamel, Vec3::new(x, 0.17, -2.5), Vec3::new(x, 0.17, 2.5), 0.36, timber())?;
     }
     let blade = 0.35 + foot * 2. + 0.35;
     let reach = 5.2;
-    add_turned_box(
-        &mut m.bronze,
-        Y * blade,
-        axes(0.),
-        Vec3::new(reach, 0.3, 0.018),
-        rgb(150, 136, 124),
-    )?;
+    add_turned_box(&mut m.bronze, Y * blade, axes(0.), Vec3::new(reach, 0.3, 0.018), rgb(150, 136, 124))?;
     for i in 0..52 {
         let x = (i as f32 / 51. - 0.5) * reach * 1.94;
         let tooth = Vec3::new(x, blade - 0.3, 0.);
-        beam(
-            &mut m.bronze,
-            tooth - Y * 0.08,
-            tooth + Y * 0.05,
-            0.06,
-            rgb(176, 160, 146),
-        )?;
+        beam(&mut m.bronze, tooth - Y * 0.08, tooth + Y * 0.05, 0.06, rgb(176, 160, 146))?;
     }
     // The frame it swings in, with its stretcher rope twisted tight.
     for k in BOTH {
         let x = X * k * reach;
-        beam(
-            &mut m.enamel,
-            x + Y * (blade - 0.6),
-            x + Y * (blade + 2.4),
-            0.26,
-            timber(),
-        )?;
+        beam(&mut m.enamel, x + Y * (blade - 0.6), x + Y * (blade + 2.4), 0.26, timber())?;
         for s in BOTH {
             let post = X * k * 4.2 + Z * s * 2.6;
-            beam(
-                &mut m.enamel,
-                post - Y * 0.3,
-                X * k * 4.2 + Z * s * 0.55 + Y * 6.6,
-                0.34,
-                timber(),
-            )?;
+            beam(&mut m.enamel, post - Y * 0.3, X * k * 4.2 + Z * s * 0.55 + Y * 6.6, 0.34, timber())?;
         }
-        beam(
-            &mut m.cloth,
-            x * 0.98 + Y * (blade + 1.4),
-            X * k * 4.2 + Y * 6.4,
-            0.07,
-            rope(),
-        )?;
+        beam(&mut m.cloth, x * 0.98 + Y * (blade + 1.4), X * k * 4.2 + Y * 6.4, 0.07, rope())?;
     }
     let mid = Y * (blade + 1.2);
-    beam(
-        &mut m.enamel,
-        mid - X * reach,
-        mid + X * reach,
-        0.24,
-        timber(),
-    )?;
-    beam(
-        &mut m.cloth,
-        mid + Y * 1.05 - X * reach,
-        mid + Y * 1.05 + X * reach,
-        0.075,
-        rope(),
-    )?;
-    beam(
-        &mut m.enamel,
-        Y * 6.7 - X * 5.3,
-        Y * 6.7 + X * 5.3,
-        0.4,
-        timber(),
-    )?;
+    beam(&mut m.enamel, mid - X * reach, mid + X * reach, 0.24, timber())?;
+    beam(&mut m.cloth, mid + Y * 1.05 - X * reach, mid + Y * 1.05 + X * reach, 0.075, rope())?;
+    beam(&mut m.enamel, Y * 6.7 - X * 5.3, Y * 6.7 + X * 5.3, 0.4, timber())?;
     // In the corner no way through the room crosses.
     let (p, yaw) = w.chamber_spot("saw_floor", [0.45, -0.42]).map_err(bad)?;
-    finish(
-        m,
-        vec![Place::new(p[0], p[1], p[2]).with_yaw_deg(yaw + 24.)],
-        out,
-    )
+    finish(m, vec![Place::new(p[0], p[1], p[2]).with_yaw_deg(yaw + 24.)], out)
 }
 
 /// Those who met the thing in the grey court. Each looks where it stood.
@@ -1008,27 +773,9 @@ fn looked_at(w: &Warren, out: &mut Out) -> EngineResult<()> {
     type Caught = (&'static str, &'static str, f32, f32, &'static [[f32; 2]]);
     let caught: [Caught; 4] = [
         ("creature_hill_giant", "Attack", 0.45, 1.5, &[[-0.3, 0.42]]),
-        (
-            "creature_goblin_scavenger",
-            "Run",
-            0.2,
-            1.05,
-            &[[0.38, 0.1], [0.5, -0.22], [0.2, 0.55]],
-        ),
-        (
-            "creature_redjaw_gnoll",
-            "Attack",
-            0.35,
-            1.,
-            &[[0.12, -0.5], [-0.5, -0.12]],
-        ),
-        (
-            "creature_goblin_scavenger",
-            "Death",
-            0.3,
-            1.05,
-            &[[0.58, 0.18], [-0.1, 0.64]],
-        ),
+        ("creature_goblin_scavenger", "Run", 0.2, 1.05, &[[0.38, 0.1], [0.5, -0.22], [0.2, 0.55]]),
+        ("creature_redjaw_gnoll", "Attack", 0.35, 1., &[[0.12, -0.5], [-0.5, -0.12]]),
+        ("creature_goblin_scavenger", "Death", 0.3, 1.05, &[[0.58, 0.18], [-0.1, 0.64]]),
     ];
     for (creature, clip, at_s, scale, spots) in caught {
         let mut mesh = petrified(creature, clip, at_s, scale, grey)?;
@@ -1042,8 +789,7 @@ fn looked_at(w: &Warren, out: &mut Out) -> EngineResult<()> {
             let place = Place::new(p[0], p[1] - 0.04, p[2]).with_yaw_deg(look + 9. * i as f32 - 8.);
             let mut stop = place;
             stop.position.y += half;
-            out.2
-                .push((stop, Vec3::new(half * 0.32, half, half * 0.32)));
+            out.2.push((stop, Vec3::new(half * 0.32, half, half * 0.32)));
             places.push(place);
         }
         out.0.push((mesh.prepare(), places));

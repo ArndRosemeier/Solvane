@@ -56,17 +56,14 @@ fn nothing_an_event_puts_up_hangs_in_the_air_or_flickers() -> EngineResult<()> {
             let ship = laid(hull.into_iter().chain(made.cargo))?;
             faults += crate::faults::count(&name, &ship, &|p| p.y < 0.0);
             if k == 0 {
-                faults +=
-                    crate::faults::count(&format!("{name}: stall"), &laid(made.stall)?, &ground);
+                faults += crate::faults::count(&format!("{name}: stall"), &laid(made.stall)?, &ground);
             }
         }
         let name = format!("stag's hoard near {}", l.id);
         if wanted(&name) {
             let now = now(Kind::WhiteStag, shore);
             let foot = stag::chamber(&now, &land).0;
-            let made = stag::mound(&land, &now)?
-                .into_iter()
-                .map(|(mesh, _)| (mesh, at(foot)));
+            let made = stag::mound(&land, &now)?.into_iter().map(|(mesh, _)| (mesh, at(foot)));
             faults += crate::faults::count(&name, &laid(made)?, &ground);
         }
     }
@@ -75,10 +72,7 @@ fn nothing_an_event_puts_up_hangs_in_the_air_or_flickers() -> EngineResult<()> {
         if wanted(&name) {
             // (Weed, shells and pebbles hang and lie loosely: only what is
             // solid is asked what holds it up.)
-            let (solid, loose): (Vec<_>, Vec<_>) = shore::build(&land, shore)?
-                .parts
-                .into_iter()
-                .partition(|p| p.2);
+            let (solid, loose): (Vec<_>, Vec<_>) = shore::build(&land, shore)?.parts.into_iter().partition(|p| p.2);
             let bare = |parts: Vec<_>| parts.into_iter().map(|(mesh, place, _)| (mesh, place));
             let mut world = laid(bare(solid))?;
             faults += crate::faults::hanging(&name, &world, &afloat, WorldScan::default());
@@ -95,20 +89,10 @@ fn nothing_an_event_puts_up_hangs_in_the_air_or_flickers() -> EngineResult<()> {
             // Inland of a landing, on ground of its own.
             let [x, z, yaw] = events.ship.landings[0].stall;
             let [x, _, z] = solvane_base::flat::ahead([x, 0.0, z], yaw, 60.0 * seed as f32);
-            let crater = Crater {
-                at: [x, z],
-                radius_m: 8.0,
-                depth_m: 3.0,
-                seed,
-            };
-            land.craters()
-                .add(crater)
-                .map_err(EngineError::InvalidValue)?;
+            let crater = Crater { at: [x, z], radius_m: 8.0, depth_m: 3.0, seed };
+            land.craters().add(crater).map_err(EngineError::InvalidValue)?;
             let made = crater::build(&land, &crater)?;
-            let parts = made
-                .parts
-                .into_iter()
-                .map(|(mesh, ..)| (mesh, at(made.foot)));
+            let parts = made.parts.into_iter().map(|(mesh, ..)| (mesh, at(made.foot)));
             faults += crate::faults::count(&name, &laid(parts)?, &ground);
         }
     }

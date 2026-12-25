@@ -246,7 +246,8 @@ impl Shown {
         });
         // Strong ones redden the whole flank, from however far one looks. They hang
         // low: higher up each shows as a ball of light in the haze.
-        let wide = lamps(WIDE_EVERY, 5.0).map(|(at, size)| Lamp::point(at, red, 30.0 * size, 90.0));
+        let wide =
+            lamps(WIDE_EVERY, 5.0).map(|(at, size)| Lamp::point(at, red, 30.0 * size, 90.0));
         let lit: Vec<Lamp> = close.chain(wide).collect();
         for (k, &lamp) in lit.iter().enumerate() {
             match self.lamps.get(k) {
@@ -335,9 +336,7 @@ mod tests {
                     near += usize::from(gap.abs() < CLEAR_M);
                 }
             }
-            println!(
-                "{id}: {near} of {all} points of the lava lie within {CLEAR_M} m of the ground"
-            );
+            println!("{id}: {near} of {all} points of the lava lie within {CLEAR_M} m of the ground");
             faults += usize::from(near * 20 > all);
             let mut world = World::new();
             for b in blocks::prepare(&land, v)? {

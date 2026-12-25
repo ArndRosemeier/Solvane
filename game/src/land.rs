@@ -30,8 +30,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod chalk;
-mod cut;
 mod hill_figure;
+mod cut;
 pub use chalk::ChalkWindow;
 #[cfg(test)]
 pub(crate) mod columns;
@@ -41,13 +41,13 @@ mod foliage;
 pub(crate) mod fracture;
 mod gnollcrag;
 mod gorge;
-mod ledge_slabs;
 mod old_roads;
 pub mod outcrops;
-mod scarps;
+mod ledge_slabs;
 pub(crate) mod seabed;
 pub mod strand;
 mod streams;
+mod scarps;
 pub(crate) mod tunnel_floor;
 pub mod tunnel_mouths;
 pub(crate) mod wet_rock;
@@ -216,9 +216,7 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
         models: models.wait().map_err(EngineError::InvalidValue)??,
         bridges,
         monuments,
-        figures: continent
-            .as_deref()
-            .map_or_else(|| Ok(vec![]), hill_figure::prepare)?,
+        figures: continent.as_deref().map_or_else(|| Ok(vec![]), hill_figure::prepare)?,
         ground_layers: ground_layers.wait().map_err(EngineError::InvalidValue)??,
         pocket_assets,
         habitat_models,
@@ -331,11 +329,7 @@ impl LandLoader {
                         // turned to chalk).
                         let layers = layers
                             .with_rock_of_the_land(layer)?
-                            .with_exposed_rock_within(
-                                layer,
-                                Vec2::new(x0, z0),
-                                Vec2::new(x1, z1),
-                            )?;
+                            .with_exposed_rock_within(layer, Vec2::new(x0, z0), Vec2::new(x1, z1))?;
                         // Where that rock lies level under the open sky (a
                         // tunnel's roof across a plateau, a ledge) it grows
                         // the turf of the district's land, not a bare strip.
@@ -427,10 +421,7 @@ impl LandLoader {
                 .map_err(|_| {
                     EngineError::InvalidValue("the land loading thread panicked".into())
                 })??;
-            let mut m = Models {
-                crowns: p.models.crowns,
-                ..Models::default()
-            };
+            let mut m = Models { crowns: p.models.crowns, ..Models::default() };
             for (name, tree, set) in p.models.sets {
                 let mut ids = vec![];
                 for (levels, footing) in set {
@@ -480,8 +471,7 @@ impl LandLoader {
             _ => None,
         };
         let piece_meshes = pieces.finish(world)?;
-        let (looks, bridges, monuments, figures, ground_layers) =
-            self.prepared.take().expect("prepared");
+        let (looks, bridges, monuments, figures, ground_layers) = self.prepared.take().expect("prepared");
         if ground_layers.is_none() {
             spawn_road(world, &self.area, &looks)?;
         }
@@ -493,9 +483,7 @@ impl LandLoader {
         let ground_layers = self.rock_layers(ground_layers, pal.as_ref())?;
         let pocket_layers = pal.as_ref().map(PocketLayers::from_palette).transpose()?;
         let habitat_layers = pal.as_ref().map(HabitatLayers::from_palette);
-        let quarries = pal
-            .as_ref()
-            .map_or_else(Vec::new, |p| quarries(p, area, self.continent.as_deref()));
+        let quarries = pal.as_ref().map_or_else(Vec::new, |p| quarries(p, area, self.continent.as_deref()));
         let land = Land {
             window: self.window.take(),
             area: area.clone(),
@@ -514,16 +502,11 @@ impl LandLoader {
             monuments,
             figures: hill_figure::register(world, figures)?,
             solid: self.solid,
-            rock_layers: ground_layers
-                .as_ref()
-                .map_or_else(Vec::new, |g| g.layers().to_vec()),
+            rock_layers: ground_layers.as_ref().map_or_else(Vec::new, |g| g.layers().to_vec()),
             wall_rock: ground_layers
                 .as_ref()
                 .and_then(|g| g.layers().get(g.under_land()?.walls).cloned()),
-            cut_rock: pal
-                .as_ref()
-                .map(|p| cut::CutRock::of(p, ground_layers.as_ref()))
-                .unwrap_or_default(),
+            cut_rock: pal.as_ref().map(|p| cut::CutRock::of(p, ground_layers.as_ref())).unwrap_or_default(),
             roles: pal.map_or(vec![], |p| p.roles),
             field_walls,
             looks: Arc::new(looks),
@@ -923,10 +906,9 @@ pub fn game_area() -> EngineResult<Arc<Area>> {
 
 /// Keep the spelling used by saves. The directory uses its lower-case form.
 pub fn patch_continent(area: &Area) -> EngineResult<&str> {
-    area.map
-        .continent
-        .as_deref()
-        .ok_or_else(|| EngineError::InvalidValue(format!("{}: missing continent", area.map.id)))
+    area.map.continent.as_deref().ok_or_else(|| {
+        EngineError::InvalidValue(format!("{}: missing continent", area.map.id))
+    })
 }
 
 /// The land the game plays on, built the one way the game builds it: the
@@ -938,8 +920,8 @@ pub fn game_continent(data: &Path, area: Arc<Area>, cell_m: f32) -> EngineResult
     // (Linux file names are case-sensitive).
     let id = patch_continent(&area)?.to_lowercase();
     let land = continent(data, &id, Some(area), cell_m)?;
-    let mut warrens =
-        Warren::for_continent(data, &land).map_err(|e| EngineError::InvalidValue(e.to_string()))?;
+    let mut warrens = Warren::for_continent(data, &land)
+        .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
     if id == "veridia" {
         if let Some(site) = crate::dungeon::keep::Site::find(&land) {
             warrens.push(site.crypt()?);
@@ -962,8 +944,7 @@ fn checked_dungeons(
     for w in &warrens {
         if w.id().is_empty() || !ids.insert(w.id()) {
             return Err(EngineError::InvalidValue(format!(
-                "{id}: empty or duplicate dungeon id '{}'",
-                w.id()
+                "{id}: empty or duplicate dungeon id '{}'", w.id()
             )));
         }
         for (i, entry) in w.discovery_pins().enumerate() {
@@ -972,16 +953,14 @@ fn checked_dungeons(
             }
             if entry.id.is_empty() || has_place(entry.id) || !ids.insert(entry.id) {
                 return Err(EngineError::InvalidValue(format!(
-                    "{id}: empty or duplicate entrance id '{}'",
-                    entry.id
+                    "{id}: empty or duplicate entrance id '{}'", entry.id
                 )));
             }
         }
         let place = &w.file().place;
         if !has_place(place) {
             return Err(EngineError::InvalidValue(format!(
-                "{id}: dungeon '{}' refers to unknown place '{place}'",
-                w.id()
+                "{id}: dungeon '{}' refers to unknown place '{place}'", w.id()
             )));
         }
     }
@@ -991,14 +970,9 @@ fn checked_dungeons(
         let (min, max) = site.bounds();
         for other in warrens.iter().filter(|w| w.id() != site.id()) {
             let (lo, hi) = other.bounds();
-            if [0, 2]
-                .into_iter()
-                .all(|i| min[i] <= hi[i] && max[i] >= lo[i])
-            {
+            if [0, 2].into_iter().all(|i| min[i] <= hi[i] && max[i] >= lo[i]) {
                 return Err(EngineError::InvalidValue(format!(
-                    "{} overlaps the footprint of {}",
-                    site.id(),
-                    other.id()
+                    "{} overlaps the footprint of {}", site.id(), other.id()
                 )));
             }
         }
@@ -1051,13 +1025,7 @@ pub fn add_box(mesh: &mut Mesh, m: &Mat4, s: Vec3, color: Color) -> EngineResult
     add_box_on_wall(mesh, m, s, color)?;
     let (x, z) = (s.x * 0.5, -s.z * 0.5);
     let c = |a: f32, b: f32| Vec3::new(a, b, z);
-    quad(
-        mesh,
-        m,
-        [c(-x, 0.), c(x, 0.), c(x, s.y), c(-x, s.y)],
-        -Vec3::Z,
-        color,
-    )
+    quad(mesh, m, [c(-x, 0.), c(x, 0.), c(x, s.y), c(-x, s.y)], -Vec3::Z, color)
 }
 
 /// [`add_box`] set into a wall behind it, on its -z side: without the face
@@ -1383,9 +1351,7 @@ impl Models {
     /// the rock no larger than its kind may reach ([`tunnel_floor::Lies`]),
     /// so that the middle stays clear.
     fn fitted(&self, model: LodId, rule: &OpenRule, size: f32) -> f32 {
-        let reach = tunnel_floor::Lies::of(rule.salt)
-            .map(|l| l.reach())
-            .filter(|r| *r > 0.0);
+        let reach = tunnel_floor::Lies::of(rule.salt).map(|l| l.reach()).filter(|r| *r > 0.0);
         match (reach, self.reach(model)) {
             (Some(reach), foot) if foot > 0.0 => size.min(reach / foot),
             _ => size,
@@ -1417,11 +1383,7 @@ impl Models {
     /// [`Self::by_kind`] for what lies on the open land at a point: loose
     /// stone in the rock of the walls round it ([`fracture::under_walls`]).
     fn fallen_at(&self, c: &Continent, kind: &str, x: f32, z: f32, k: u64) -> Option<LodId> {
-        let recipe = c
-            .recipes
-            .recipes
-            .get(c.stone_region(x, z))
-            .and_then(|r| r.as_ref());
+        let recipe = c.recipes.recipes.get(c.stone_region(x, z)).and_then(|r| r.as_ref());
         let set = recipe.map_or("", |r| r.ground.cliff.set.as_str());
         self.by_kind(&fracture::under_walls(kind, set), k)
     }
@@ -1826,10 +1788,7 @@ fn add_plant_models(out: &mut ModelSets, name: &str, set: &[TreeModel]) {
     ));
     // The low sprigs over the open ground (recipe `sprigs`) are the
     // region's shrubs, shrunk: ground cover, drawn only near.
-    if matches!(
-        name,
-        "shrub" | "dry_shrub" | "rust_shrub" | "heath_shrub" | "char_shrub"
-    ) {
+    if matches!(name, "shrub" | "dry_shrub" | "rust_shrub" | "heath_shrub" | "char_shrub") {
         let sprig = format!("sprig_{name}");
         out.push((
             sprig.clone(),
@@ -1911,22 +1870,12 @@ fn add_rocks(out: &mut ModelSets) -> EngineResult<()> {
         // The same shapes in the rock of every kind of wall they fall from.
         for ((wall, _), rock) in fracture::WALLS.iter().zip(&walls) {
             let mut set = bare.clone();
-            for mesh in set
-                .iter_mut()
-                .flat_map(|r| [&mut r.near, &mut r.mid, &mut r.far])
-            {
+            for mesh in set.iter_mut().flat_map(|r| [&mut r.near, &mut r.mid, &mut r.far]) {
                 rock.apply_triplanar(mesh)?;
             }
             let mut add = |kind: &str, scale: f32| {
-                let models = set
-                    .iter()
-                    .map(|r| (r.lod_levels_scaled(scale), footing(r)))
-                    .collect();
-                out.push((
-                    fracture::under_walls(kind, wall).into_owned(),
-                    false,
-                    models,
-                ));
+                let models = set.iter().map(|r| (r.lod_levels_scaled(scale), footing(r))).collect();
+                out.push((fracture::under_walls(kind, wall).into_owned(), false, models));
             };
             add(name, 1.0);
             if let Some(small) = streams::cobble_of(name) {
@@ -1958,10 +1907,7 @@ fn add_rocks(out: &mut ModelSets) -> EngineResult<()> {
 /// it and made in the set and at the scale of its walls (the `cliff`
 /// ground of the regions that lie in it), so what falls from a wall is of
 /// the same rock.
-const FALLEN_SETS: [(&str, &str, f32); 2] = [
-    ("chalk", "chalk_cliff", 8.0),
-    ("sand", "red_sandstone", 9.0),
-];
+const FALLEN_SETS: [(&str, &str, f32); 2] = [("chalk", "chalk_cliff", 8.0), ("sand", "red_sandstone", 9.0)];
 
 /// Fallen pieces of each kind: enough that a slope of them is not one
 /// block over and over.
@@ -1971,20 +1917,15 @@ fn add_fallen(out: &mut ModelSets) -> EngineResult<()> {
     use scarps::Fallen;
     for (stone, set, tile_m) in FALLEN_SETS {
         let rock = crate::material_assets::layer(textures_dir().join(set), tile_m)?;
-        for (name, kind, seen_m) in [
-            ("block", Fallen::Block, 320.0),
-            ("slab", Fallen::Slab, 320.0),
-            ("rubble", Fallen::Rubble, 110.0),
-        ] {
+        for (name, kind, seen_m) in
+            [("block", Fallen::Block, 320.0), ("slab", Fallen::Slab, 320.0), ("rubble", Fallen::Rubble, 110.0)]
+        {
             let mut models = vec![];
             for k in 0..FALLEN_KINDS {
                 let (mut mesh, foot, height) = scarps::fallen(kind, k + 11)?;
                 rock.apply_triplanar(&mut mesh)?;
                 mesh.set_surface_material(SurfaceMaterial::STONE.with_seed(163.));
-                models.push((
-                    vec![LodLevel::new(mesh, seen_m)],
-                    Footing::Rock { foot, height },
-                ));
+                models.push((vec![LodLevel::new(mesh, seen_m)], Footing::Rock { foot, height }));
             }
             out.push((format!("{stone}_{name}"), false, models));
         }
@@ -2011,10 +1952,7 @@ fn prepare_models() -> EngineResult<PreparedModels> {
         }
         models.push((name, tree, prepared));
     }
-    Ok(PreparedModels {
-        sets: models,
-        crowns,
-    })
+    Ok(PreparedModels { sets: models, crowns })
 }
 
 /// Engine place of a model piece (a tree or a rock).
@@ -2164,14 +2102,7 @@ const BRUSH: OpenRule = OpenRule {
 };
 /// The rules that lay loose stone: theirs is the stone of the land it broke
 /// from (`Continent::stone_region`), not one dealt out between regions.
-const STONE_RULES: [u32; 6] = [
-    ROCK.salt,
-    TALUS.salt,
-    FOOT.salt,
-    RUBBLE.salt,
-    FALLEN.salt,
-    REEF.salt,
-];
+const STONE_RULES: [u32; 6] = [ROCK.salt, TALUS.salt, FOOT.salt, RUBBLE.salt, FALLEN.salt, REEF.salt];
 
 /// Standing stones: tall weathered monoliths in loose groups (recipe `monoliths`).
 const MONOLITH: OpenRule = OpenRule {
@@ -2331,8 +2262,7 @@ const TALUS: OpenRule = OpenRule {
 /// rules lay on its floor keeps to its walls: [`tunnel_floor`].)
 fn bars_a_way(c: &Continent, rule: &OpenRule, x: f32, z: f32, reach: f32) -> bool {
     tunnel_floor::Lies::of(rule.salt).is_none()
-        && (c.on_passage(x, z, reach)
-            || c.old_track(x, z).is_some_and(|(off, _)| off < 2.5 + reach))
+        && (c.on_passage(x, z, reach) || c.old_track(x, z).is_some_and(|(off, _)| off < 2.5 + reach))
 }
 
 /// Would a rock with its foot at `at` lie across a summit or a ridge like a
@@ -2343,10 +2273,7 @@ fn lies_over_a_ridge(at: Vec3, reach: f32, ground: impl Fn(f32, f32) -> f32) -> 
     const ACROSS: [[f32; 2]; 4] = [[1., 0.], [0., 1.], [0.71, 0.71], [0.71, -0.71]];
     let end = 0.75 * reach;
     let in_the_air = |x: f32, z: f32| ground(at.x + x * end, at.z + z * end) < at.y - 0.1;
-    reach >= 1.0
-        && ACROSS
-            .iter()
-            .any(|&[x, z]| in_the_air(x, z) && in_the_air(-x, -z))
+    reach >= 1.0 && ACROSS.iter().any(|&[x, z]| in_the_air(x, z) && in_the_air(-x, -z))
 }
 
 /// Whether a rule may plant here for what runs or stands near: bank trees
@@ -2358,7 +2285,8 @@ fn beside_water(c: &Continent, rule: &OpenRule, x: f32, z: f32) -> bool {
         let by_river = river.is_some_and(|r| {
             !r.in_lake && (BANK_TREE_M[0]..BANK_TREE_M[1]).contains(&r.from_edge())
         });
-        let by_lake = || (BANK_TREE_M[0]..BANK_TREE_M[1] + 4.0).contains(&c.lake_distance(x, z));
+        let by_lake =
+            || (BANK_TREE_M[0]..BANK_TREE_M[1] + 4.0).contains(&c.lake_distance(x, z));
         return (by_river || by_lake()) && !c.ford_or_bridge_near(x, z);
     }
     if rule.salt == REED.salt {
@@ -2367,11 +2295,7 @@ fn beside_water(c: &Continent, rule: &OpenRule, x: f32, z: f32) -> bool {
     }
     !river.is_some_and(|r| {
         // Growth closes over a brook, down to its very edge.
-        let clear = if r.brook {
-            0.3 + 0.4 * rule.clear
-        } else {
-            rule.clear + 2.0
-        };
+        let clear = if r.brook { 0.3 + 0.4 * rule.clear } else { rule.clear + 2.0 };
         r.from_edge() < clear
     })
 }
@@ -2478,10 +2402,7 @@ impl Land {
                     continue;
                 };
                 let key = i as u64 ^ tile.seed() as u64;
-                let Some(model) = self
-                    .models
-                    .fallen_at(c, kind, p.position.x, p.position.z, key)
-                else {
+                let Some(model) = self.models.fallen_at(c, kind, p.position.x, p.position.z, key) else {
                     continue;
                 };
                 // Fallen drums lie on their side: no upright solid.
@@ -2753,11 +2674,11 @@ impl Land {
                 {
                     // Thicker by the water: drowned trees stand round pools.
                     let snags = recipe.map_or(0.0, |r| r.snags);
-                    let wet = snags > 0.0
-                        && [(6.0, 0.0), (-6.0, 0.0), (0.0, 6.0), (0.0, -6.0)]
-                            .iter()
-                            .any(|&(dx, dz)| c.water_level(x + dx, z + dz).is_some());
-                    snags * (0.25 + 0.75 * clump(90.0, 0.5)).max(if wet { 0.8 } else { 0.0 })
+                    let wet = snags > 0.0 && [(6.0, 0.0), (-6.0, 0.0), (0.0, 6.0), (0.0, -6.0)]
+                        .iter()
+                        .any(|&(dx, dz)| c.water_level(x + dx, z + dz).is_some());
+                    snags
+                        * (0.25 + 0.75 * clump(90.0, 0.5)).max(if wet { 0.8 } else { 0.0 })
                 },
                 recipe.and_then(|r| r.snag.as_deref()).unwrap_or("fen_snag"),
             ),
@@ -2780,11 +2701,7 @@ impl Land {
                 // And on a gorge's floor too dark for trees.
                 let ferns = recipe.map_or(0.0, |r| r.gorge_ferns);
                 // And before a tunnel's mouth and under a hole in its roof.
-                let way = if c.passage_floor(x, z).is_some() {
-                    1.0
-                } else {
-                    c.gorge_shade(x, z)
-                };
+                let way = if c.passage_floor(x, z).is_some() { 1.0 } else { c.gorge_shade(x, z) };
                 (wood.max(ferns * way) * patches, "fern")
             }
             14 => (
@@ -2792,14 +2709,8 @@ impl Land {
                 fracture::foot_stone((x * 5.0 + z * 11.0).abs() as usize, stone),
             ),
             // On a tunnel's floor: how much, `planting_site` says.
-            19 => (
-                1.0,
-                fracture::rubble_stone((x * 5.0 + z * 11.0).abs() as usize, stone),
-            ),
-            20 | 21 => (
-                1.0,
-                fracture::foot_stone((x * 5.0 + z * 11.0).abs() as usize, stone),
-            ),
+            19 => (1.0, fracture::rubble_stone((x * 5.0 + z * 11.0).abs() as usize, stone)),
+            20 | 21 => (1.0, fracture::foot_stone((x * 5.0 + z * 11.0).abs() as usize, stone)),
             9 | 10 => {
                 let woods = woods(x, z, trees);
                 let kind = deadwood_kind(rule.salt, tree);
@@ -2838,8 +2749,7 @@ impl Land {
                 _ => return false,
             },
         };
-        let Some(PlantingSite { foot, brush_ground }) = self.planting_site(c, rule, x, z, None)
-        else {
+        let Some(PlantingSite { foot, brush_ground }) = self.planting_site(c, rule, x, z, None) else {
             return false;
         };
         let Some(amount) = known.or_else(|| share(rule, x, z, brush_ground).map(|s| s.0)) else {
@@ -2876,14 +2786,10 @@ impl Land {
         z: f32,
         height: Option<f32>,
     ) -> Option<PlantingSite> {
-        if c.holds.iter().any(|h| h.contains(x, z))
-            || c.groves.iter().any(|g| {
-                g.path(x, z)
-                    || (crate::towns::canopy::court_bank(g, x, z)
-                        && [FOREST.salt, GROVE.salt, LONE.salt, BANK.salt, SNAG.salt]
-                            .contains(&rule.salt))
-            })
-        {
+        if c.holds.iter().any(|h| h.contains(x, z)) || c.groves.iter().any(|g| {
+            g.path(x, z) || (crate::towns::canopy::court_bank(g, x, z)
+                && [FOREST.salt, GROVE.salt, LONE.salt, BANK.salt, SNAG.salt].contains(&rule.salt))
+        }) {
             return None;
         }
         if self.in_patch(x, z)
@@ -2933,10 +2839,7 @@ impl Land {
         }) {
             return None;
         }
-        if self
-            .towns
-            .as_ref()
-            .is_some_and(|t| t.farmed(x, z) || t.on_span(x, z, rule.clear))
+        if self.towns.as_ref().is_some_and(|t| t.farmed(x, z) || t.on_span(x, z, rule.clear))
             || self.building_clear(x, z)
             || self.pocket_clear(x, z)
             || self.habitat_clear(x, z)
@@ -3015,10 +2918,7 @@ impl Land {
         } else {
             foot
         };
-        Some(PlantingSite {
-            foot,
-            brush_ground: brush_slope.map(|s| (h, s)),
-        })
+        Some(PlantingSite { foot, brush_ground: brush_slope.map(|s| (h, s)) })
     }
 
     /// Reeds in a bog camp's beds ([`crate::camps::CampGrounds::bed`]), off
@@ -3044,14 +2944,10 @@ impl Land {
                 if bed <= 0.05 || u(3) > bed || c.slope(px, pz) > 0.45 {
                     continue;
                 }
-                if c.road_at(px, pz)
-                    .is_some_and(|r| r.distance < r.width_m * 0.5 + 2.0)
-                {
+                if c.road_at(px, pz).is_some_and(|r| r.distance < r.width_m * 0.5 + 2.0) {
                     continue;
                 }
-                let Some(model) = self.models.by_kind("reed", key) else {
-                    return;
-                };
+                let Some(model) = self.models.by_kind("reed", key) else { return };
                 let place = Place::new(px, c.drawn_height(px, pz) - 0.06, pz)
                     .with_yaw_deg(u(4) * 360.0)
                     .with_scale(0.85 + 0.6 * u(5) * bed.max(0.5));
@@ -3068,19 +2964,16 @@ impl Land {
 fn on_bare_rock(c: &Continent, x: f32, z: f32) -> bool {
     c.bedrock_at(x, z).is_some_and(|(rock, _)| {
         let bare = ((rock - BARE_ROCK[0]) / (BARE_ROCK[1] - BARE_ROCK[0])).clamp(0.0, 1.0);
-        noise::unit(noise::hash3(
-            0xBA2E_0C4,
-            (x * 0.25) as i64,
-            (z * 0.25) as i64,
-        )) < bare
+        noise::unit(noise::hash3(0xBA2E_0C4, (x * 0.25) as i64, (z * 0.25) as i64)) < bare
     })
 }
 
 /// The stump or log for an open-land deadwood rule (`salt` 9 stumps, 10 logs) under `tree`.
 pub fn deadwood_kind(salt: u32, tree: &str) -> &'static str {
     let mossy_wood = ["silver_birch", "moss_chestnut"].contains(&tree);
-    let oak =
-        mossy_wood || tree.ends_with("oak") || ["olive", "linden", "gold_maple"].contains(&tree);
+    let oak = mossy_wood
+        || tree.ends_with("oak")
+        || ["olive", "linden", "gold_maple"].contains(&tree);
     // The fen's deadwood is mossed over, and what lies in damp shade.
     let mossy = tree.starts_with("fen_") || mossy_wood;
     // Charred: the fire that killed the Ashen Marches' birches.
@@ -3520,10 +3413,7 @@ impl Land {
         }) {
             return false;
         }
-        if self
-            .towns
-            .as_ref()
-            .is_some_and(|t| t.farmed(x, z) || t.on_span(x, z, 6.))
+        if self.towns.as_ref().is_some_and(|t| t.farmed(x, z) || t.on_span(x, z, 6.))
             || self.building_clear(x, z)
             || self.pocket_clear(x, z)
         {
@@ -3670,25 +3560,16 @@ impl Land {
     }
 
     fn abbey_paving(&self, x: f32, z: f32) -> f32 {
-        self.continent
-            .as_ref()
-            .and_then(|c| c.cloister())
-            .map_or(0., |site| site.paving(x, z))
+        self.continent.as_ref().and_then(|c| c.cloister()).map_or(0., |site| site.paving(x, z))
     }
 
     fn estate_paving(&self, x: f32, z: f32) -> f32 {
-        self.continent
-            .as_ref()
-            .and_then(|c| c.estate())
-            .map_or(0., |site| site.paving(x, z))
+        self.continent.as_ref().and_then(|c| c.estate()).map_or(0., |site| site.paving(x, z))
     }
 
     /// Thornwall's buildings and walls: no wild trees or rocks inside its wall.
     fn estate_clear(&self, x: f32, z: f32) -> bool {
-        self.continent
-            .as_ref()
-            .and_then(|c| c.estate())
-            .is_some_and(|site| site.inside(x, z))
+        self.continent.as_ref().and_then(|c| c.estate()).is_some_and(|site| site.inside(x, z))
     }
 
     /// Inside one of Thornwall's roofed buildings: nothing grows through the floor.
@@ -3701,10 +3582,7 @@ impl Land {
 
     fn built_paving(&self, x: f32, z: f32) -> f32 {
         if self.towns.as_ref().is_some_and(|t| t.paved(x, z))
-            || self
-                .continent
-                .as_ref()
-                .is_some_and(|c| c.embassy_clearance(x, z, -2.))
+            || self.continent.as_ref().is_some_and(|c| c.embassy_clearance(x, z, -2.))
         {
             return 1.;
         }
@@ -3719,10 +3597,7 @@ impl Land {
     /// Keep plants and stones out of camp structures and the working mill.
     fn building_clear(&self, x: f32, z: f32) -> bool {
         self.abbey_paving(x, z) > 0.
-            || self
-                .continent
-                .as_ref()
-                .is_some_and(|c| c.embassy_clearance(x, z, 1.))
+            || self.continent.as_ref().is_some_and(|c| c.embassy_clearance(x, z, 1.))
             || self.estate_clear(x, z)
             || self.camps.as_ref().is_some_and(|c| c.clear(x, z))
             || self.towns.as_ref().is_some_and(|towns| {
@@ -3734,10 +3609,7 @@ impl Land {
 
     /// The ground at (x, z) as feet have left it, in its region's own layers.
     fn trodden(&self, roles: Option<[usize; recipes::ROLES]>, x: f32, z: f32) -> Trodden {
-        let snow = self
-            .continent
-            .as_ref()
-            .and_then(|c| c.snow_role(c.region_index(x, z)));
+        let snow = self.continent.as_ref().and_then(|c| c.snow_role(c.region_index(x, z)));
         Trodden::of(roles, snow)
     }
 
@@ -3773,21 +3645,13 @@ impl Trodden {
     fn of(roles: Option<[usize; recipes::ROLES]>, snow: Option<usize>) -> Trodden {
         let own = TownSets::of(roles);
         match snow.zip(roles) {
-            Some((role, roles)) => Trodden {
-                dry: roles[role],
-                wet: roles[recipes::TALUS],
-                wetness: 0.3,
-                dust: None,
-            },
+            Some((role, roles)) => {
+                Trodden { dry: roles[role], wet: roles[recipes::TALUS], wetness: 0.3, dust: None }
+            }
             None => {
                 let dust = roles.map(|r| r[recipes::ROAD]);
                 let dust = dust.filter(|d| own.earth != recipes::EARTH && *d != own.earth);
-                Trodden {
-                    dry: own.earth,
-                    wet: own.mud,
-                    wetness: 1.0,
-                    dust,
-                }
+                Trodden { dry: own.earth, wet: own.mud, wetness: 1.0, dust }
             }
         }
     }
@@ -3817,7 +3681,12 @@ impl Trodden {
         w[dust] += from;
     }
 
-    fn lay_even(self, w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS], worn: f32, mud: f32) {
+    fn lay_even(
+        self,
+        w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS],
+        worn: f32,
+        mud: f32,
+    ) {
         let mud = worn * mud * self.wetness;
         for v in w.iter_mut() {
             *v *= 1.0 - worn;
@@ -4058,10 +3927,7 @@ fn ashen(c: &Continent, rule: &OpenRule, x: f32, z: f32) -> bool {
     let bare = STONE_RULES.contains(&rule.salt) || rule.salt == SNAG.salt;
     !bare && {
         let ash = c.cone_ash(x, z);
-        c.on_reef(x, z)
-            || ash > 0.0
-                && (ash > 0.1 + 0.2 * noise::fbm2(0xA5E5, x * 0.03, z * 0.03, 2).abs()
-                    || c.lava_near([x, z], 12.0))
+        c.on_reef(x, z) || ash > 0.0 && (ash > 0.1 + 0.2 * noise::fbm2(0xA5E5, x * 0.03, z * 0.03, 2).abs() || c.lava_near([x, z], 12.0))
     }
 }
 
@@ -4081,11 +3947,7 @@ impl Quarry {
         let bare = if pit.covers(x, z, 0.5) || pit.lane(x, z) {
             1.
         } else if pit.covers(x, z, 5.) {
-            smoothstep(
-                0.35,
-                0.65,
-                noise::fbm2(0x51, x * 0.21, z * 0.21, 2) * 0.5 + 0.5,
-            )
+            smoothstep(0.35, 0.65, noise::fbm2(0x51, x * 0.21, z * 0.21, 2) * 0.5 + 0.5)
         } else {
             return;
         };
@@ -4266,12 +4128,12 @@ impl Land {
     // The ground is drawn from voxels a metre apart, so it falls away that far
     // beside a cut: a stone on the rim of the Root Maw's yard hung over it.
     fn excavated(&self, x: f32, z: f32) -> bool {
-        self.continent.as_ref().is_some_and(|c| {
-            c.dungeons_at(x, z)
-                .any(|w| beside_a_cut(w, x, z, |x, z| self.height(x, z)))
-                || c.cellars()
-                    .is_some_and(|c| c.holds([x, self.height(x, z) - 0.3, z]))
-        })
+        self.continent
+            .as_ref()
+            .is_some_and(|c| {
+                c.dungeons_at(x, z).any(|w| beside_a_cut(w, x, z, |x, z| self.height(x, z)))
+                    || c.cellars().is_some_and(|c| c.holds([x, self.height(x, z) - 0.3, z]))
+            })
     }
 
     /// Under rock that hangs over the land (a tunnel's roof, an overhang):
@@ -4332,11 +4194,7 @@ fn beside_a_cut(w: &Warren, x: f32, z: f32, height: impl Fn(f32, f32) -> f32) ->
     // Metres to the nearest carved room or passage: far from any there is no
     // need to look on all sides.
     let near = open > -2.5;
-    open > 0.
-        || near
-            && BESIDE
-                .iter()
-                .any(|[a, b]| surface_cut(w, x + a, height(x + a, z + b), z + b))
+    open > 0. || near && BESIDE.iter().any(|[a, b]| surface_cut(w, x + a, height(x + a, z + b), z + b))
 }
 
 impl WorldGenerator for Land {
@@ -4377,9 +4235,7 @@ impl WorldGenerator for Land {
         }
         // A second voxel bulge would push through the planar limestone.
         if self.wall_rock.is_some()
-            && c.groves
-                .iter()
-                .any(|g| g.contains(x, z) && gorge::bank(g, x, z))
+            && c.groves.iter().any(|g| g.contains(x, z) && gorge::bank(g, x, z))
         {
             return None;
         }
@@ -4401,11 +4257,7 @@ impl WorldGenerator for Land {
         let face = match c.passage_room(x, z, 4.0) {
             Some((kind, half_m)) => {
                 let face = face.depth(tunnel_floor::wall_depth(kind, half_m, spec.depth_m));
-                if kind == solvane_areas::continent::PassageKind::Made {
-                    face.rough(0.08)
-                } else {
-                    face
-                }
+                if kind == solvane_areas::continent::PassageKind::Made { face.rough(0.08) } else { face }
             }
             None => face,
         };
@@ -4484,13 +4336,7 @@ impl WorldGenerator for Land {
             .reduce(f32::min)
     }
 
-    fn far_foliage(
-        &self,
-        x: f32,
-        z: f32,
-        height: f32,
-        green: f32,
-    ) -> Option<engine::stream::FarFoliage> {
+    fn far_foliage(&self, x: f32, z: f32, height: f32, green: f32) -> Option<engine::stream::FarFoliage> {
         let _kept = self.remember();
         self.distant_cover(x, z, height, green)
     }
@@ -4502,11 +4348,7 @@ impl WorldGenerator for Land {
             _ => self.area.cover(x, z).green,
         };
         let town = self.town_paint(x, z).map_or(1.0, |t| t.green);
-        let site = if self.excavated(x, z)
-            || self.under_deck(x, z)
-            || self.estate_roofed(x, z)
-            || self.under_rock(x, z)
-        {
+        let site = if self.excavated(x, z) || self.under_deck(x, z) || self.estate_roofed(x, z) || self.under_rock(x, z) {
             0.
         } else {
             1. - self.site_floor(x, z)
@@ -4522,15 +4364,8 @@ impl WorldGenerator for Land {
             _ => 0.0,
         };
         Some(GroundCover {
-            green: (green
-                * town
-                * site
-                * camp
-                * pocket
-                * hab
-                * (1. - self.built_paving(x, z))
-                * self.unburnt(x, z))
-            .clamp(0.0, 1.0),
+            green: (green * town * site * camp * pocket * hab * (1. - self.built_paving(x, z)) * self.unburnt(x, z))
+                .clamp(0.0, 1.0),
             snow_line: 1.0e4,
             soil,
         })
@@ -4538,11 +4373,7 @@ impl WorldGenerator for Land {
 
     fn grain(&self, x: f32, z: f32) -> f32 {
         let _kept = self.remember();
-        if self.excavated(x, z)
-            || self.under_deck(x, z)
-            || self.estate_roofed(x, z)
-            || self.under_rock(x, z)
-        {
+        if self.excavated(x, z) || self.under_deck(x, z) || self.estate_roofed(x, z) || self.under_rock(x, z) {
             return 0.;
         }
         let own = match &self.continent {
@@ -4569,11 +4400,7 @@ impl WorldGenerator for Land {
 
     fn wild(&self, x: f32, z: f32) -> f32 {
         let _kept = self.remember();
-        if self.excavated(x, z)
-            || self.under_deck(x, z)
-            || self.estate_roofed(x, z)
-            || self.under_rock(x, z)
-        {
+        if self.excavated(x, z) || self.under_deck(x, z) || self.estate_roofed(x, z) || self.under_rock(x, z) {
             return 0.;
         }
         let own = match &self.continent {
@@ -4592,13 +4419,8 @@ impl WorldGenerator for Land {
             .habitat_pockets
             .as_ref()
             .map_or(1.0, |hp| hp.wild_factor(x, z));
-        (wild
-            * (1.0 - self.camp_worn(x, z))
-            * pocket
-            * hab
-            * (1. - self.built_paving(x, z))
-            * self.unburnt(x, z))
-        .clamp(0.0, 1.0)
+        (wild * (1.0 - self.camp_worn(x, z)) * pocket * hab * (1. - self.built_paving(x, z)) * self.unburnt(x, z))
+            .clamp(0.0, 1.0)
     }
 
     fn paint(&self, x: f32, z: f32) -> [f32; engine::ground_paint::MAX_GROUND_LAYERS] {
@@ -4673,16 +4495,14 @@ impl WorldGenerator for Land {
         };
         if site > 0.0 {
             let mud = (0.5 + 0.5 * noise::fbm2(91, x * 0.12, z * 0.12, 2)).clamp(0.0, 0.6);
-            self.trodden(region_roles, x, z)
-                .lay(&mut w, [x, z], site, mud);
+            self.trodden(region_roles, x, z).lay(&mut w, [x, z], site, mud);
         }
         for q in &self.quarries {
             q.lay(&mut w, x, z, self.slope(x, z));
         }
         let (worn, mud) = self.camp_wear(x, z);
         if worn > 0.0 {
-            self.trodden(region_roles, x, z)
-                .lay(&mut w, [x, z], worn, mud);
+            self.trodden(region_roles, x, z).lay(&mut w, [x, z], worn, mud);
         }
         // A bog camp's reed beds stand in sodden mud.
         let bed = self.camps.as_ref().map_or(0.0, |c| c.bed(x, z)) * 0.8;
@@ -4719,8 +4539,7 @@ impl WorldGenerator for Land {
             w[TownSets::of(region_roles).street] += paved;
         }
         if self.cut_rock.strewn(&w) && self.excavated(x, z) {
-            self.cut_rock
-                .lay(&mut w, [x, self.height(x, z), z], self.slope(x, z));
+            self.cut_rock.lay(&mut w, [x, self.height(x, z), z], self.slope(x, z));
         }
         w
     }
@@ -4748,11 +4567,7 @@ impl WorldGenerator for Land {
         let _kept = self.remember();
         // The town owns its stepped pools. The stream window would join
         // neighbouring pools across the vertical faces of the falls.
-        if self
-            .continent
-            .as_ref()
-            .is_some_and(|c| c.groves.iter().any(|g| g.water(x, z).is_some()))
-        {
+        if self.continent.as_ref().is_some_and(|c| c.groves.iter().any(|g| g.water(x, z).is_some())) {
             return None;
         }
         // (A dungeon's pools are still water drawn by `spawn_dungeon`: the
@@ -4770,9 +4585,7 @@ impl WorldGenerator for Land {
 
     fn water_width(&self, x: f32, z: f32) -> f32 {
         let river = self.continent.as_ref().and_then(|c| c.river_at(x, z));
-        river
-            .filter(|r| r.brook)
-            .map_or(f32::INFINITY, |r| r.width_m)
+        river.filter(|r| r.brook).map_or(f32::INFINITY, |r| r.width_m)
     }
 
     fn perennial_channel(&self, x: f32, z: f32, level: f32) -> bool {
@@ -4803,10 +4616,7 @@ impl WorldGenerator for Land {
                     || self.habitat_clear(x, z)
                     || self.built_paving(x, z) > 0.
                     || self.under_deck(x, z)
-                    || self
-                        .monuments
-                        .iter()
-                        .any(|m| solvane_base::flat::dist(m.middle, [x, z]) < 8.))
+                    || self.monuments.iter().any(|m| solvane_base::flat::dist(m.middle, [x, z]) < 8.))
             });
             streams::stream(self, c, tile, &|x, z| {
                 !(self.building_clear(x, z)
@@ -4842,6 +4652,7 @@ impl WorldGenerator for Land {
         }
         Ok(())
     }
+
 }
 
 fn river_sources(c: &Continent, min: Vec2, max: Vec2) -> Vec<engine::water::WaterSource> {
@@ -5816,10 +5627,7 @@ mod tests {
             spruce += usize::from(at(x, z) == "spruce");
             same += usize::from(at(x, z) == at(x + 3.0, z + 2.0));
         }
-        assert!(
-            (1150..1500).contains(&spruce),
-            "{spruce} of 2000 are spruce"
-        );
+        assert!((1150..1500).contains(&spruce), "{spruce} of 2000 are spruce");
         assert!(same > 1300, "{same} of 2000 neighbours are alike");
         assert!(super::mixed_tree(7, &[], 0.0, 0.0).is_none());
     }
@@ -5829,17 +5637,11 @@ mod tests {
         let laying = GroundTiling::load().unwrap();
         let mut seen = std::collections::HashSet::new();
         for set in laying.upright.iter().chain(&laying.plain) {
-            assert!(
-                textures_dir().join(set).join("albedo.png").exists(),
-                "no texture set {set}"
-            );
+            assert!(textures_dir().join(set).join("albedo.png").exists(), "no texture set {set}");
             assert!(seen.insert(set.clone()), "{set} is named twice");
         }
         for set in laying.strata.keys() {
-            assert!(
-                textures_dir().join(set).join("albedo.png").exists(),
-                "no texture set {set}"
-            );
+            assert!(textures_dir().join(set).join("albedo.png").exists(), "no texture set {set}");
         }
         assert_eq!(laying.of("road_flags"), Tiling::Plain);
         assert_eq!(laying.of("stubble"), Tiling::Upright);
@@ -5880,20 +5682,12 @@ mod tests {
         let same = vec![crypt.clone(), crypt.clone()];
         assert!(checked_dungeons("draft", same, |_| true).is_err());
         assert!(checked_dungeons("draft", vec![crypt.clone()], |_| false).is_err());
-        assert!(
-            checked_dungeons("veridia", vec![crypt], |p| p == crate::dungeon::keep::SITE).is_ok()
-        );
+        assert!(checked_dungeons("veridia", vec![crypt], |p| p == crate::dungeon::keep::SITE).is_ok());
 
         let source = include_str!("land.rs").split("mod tests {").next().unwrap();
-        assert_eq!(
-            source.matches("Warren::for_continent(data, &land)").count(),
-            1
-        );
+        assert_eq!(source.matches("Warren::for_continent(data, &land)").count(), 1);
         assert!(source.contains("land.with_dungeons(sites)"));
-        for caller in [
-            source,
-            concat!(include_str!("main.rs"), include_str!("play_loop.rs")),
-        ] {
+        for caller in [source, concat!(include_str!("main.rs"), include_str!("play_loop.rs"))] {
             for bypass in ["Warren::load", "Warren::hollows", "Warren::delves"] {
                 assert!(
                     !caller.contains(bypass),
@@ -5939,21 +5733,11 @@ mod tests {
         assert!(!surface_cut(&w, 0., 0., 0.));
         let flat = |x, z| beside_a_cut(&w, x, z, |_, _| 0.);
         assert!(flat(15., 0.) && !flat(0., 0.));
-        let rim = (0..300)
-            .map(|i| i as f32 * 0.05)
-            .find(|x| surface_cut(&w, *x, 0., 0.))
-            .unwrap();
-        assert!(
-            flat(rim - 0.8, 0.) && !flat(rim - 1.2, 0.),
-            "a metre beside the cut is bare too"
-        );
+        let rim = (0..300).map(|i| i as f32 * 0.05).find(|x| surface_cut(&w, *x, 0., 0.)).unwrap();
+        assert!(flat(rim - 0.8, 0.) && !flat(rim - 1.2, 0.), "a metre beside the cut is bare too");
         let code = include_str!("land.rs").split("mod tests {").next().unwrap();
         let foot = code.split_once("fn wall_foot(").unwrap().1;
-        assert!(foot
-            .split_once("\n    }")
-            .unwrap()
-            .0
-            .contains(".entrance_lane("));
+        assert!(foot.split_once("\n    }").unwrap().0.contains(".entrance_lane("));
         for entry in ["fn ground_cover(", "fn grain(", "fn wild("] {
             let body = code
                 .split_once(entry)
@@ -6143,7 +5927,8 @@ mod tests {
         let src = include_str!("land.rs").split("mod tests {").next().unwrap();
         assert!(src.contains("c.brush_at("));
         assert!(!src.contains("slope_cover("));
-        let dir = solvane_base::repo::data().join("world/veridia/biomes");
+        let dir =
+            solvane_base::repo::data().join("world/veridia/biomes");
         let mut shrubs = vec!["shrub".to_string()];
         for e in std::fs::read_dir(&dir).unwrap() {
             let v: serde_json::Value =
@@ -6167,10 +5952,7 @@ mod tests {
         }
         for s in &shrubs {
             assert!(
-                matches!(
-                    s.as_str(),
-                    "shrub" | "dry_shrub" | "rust_shrub" | "heath_shrub" | "char_shrub"
-                ),
+                matches!(s.as_str(), "shrub" | "dry_shrub" | "rust_shrub" | "heath_shrub" | "char_shrub"),
                 "a region's shrub {s} has no sprig model (generate_models makes sprig_<shrub>)"
             );
         }
@@ -6239,33 +6021,16 @@ mod tests {
         let lead = |t: Trodden, worn: f32, i: usize| {
             let mut w = [0.0; engine::ground_paint::MAX_GROUND_LAYERS];
             w[OLD] = 1.0;
-            t.lay(
-                &mut w,
-                [(i % 40) as f32 * 3.0, (i / 40) as f32 * 3.0],
-                worn,
-                0.0,
-            );
+            t.lay(&mut w, [(i % 40) as f32 * 3.0, (i / 40) as f32 * 3.0], worn, 0.0);
             assert!((w.iter().sum::<f32>() - 1.0).abs() < 1e-3 && w.iter().all(|v| *v >= 0.0));
             (0..w.len()).max_by(|a, b| w[*a].total_cmp(&w[*b])).unwrap()
         };
-        let own = Trodden {
-            dry: 10,
-            wet: 11,
-            wetness: 1.0,
-            dust: Some(12),
-        };
-        let spots =
-            |layer: usize, worn: f32| (0..1600).filter(|i| lead(own, worn, *i) == layer).count();
+        let own = Trodden { dry: 10, wet: 11, wetness: 1.0, dust: Some(12) };
+        let spots = |layer: usize, worn: f32| (0..1600).filter(|i| lead(own, worn, *i) == layer).count();
         let (earth, dust, old) = (spots(10, 1.0), spots(12, 1.0), spots(OLD, 1.0));
-        assert!(
-            earth >= 160 && dust >= 160,
-            "earth leads on {earth} of 1600 spots, dust on {dust}"
-        );
+        assert!(earth >= 160 && dust >= 160, "earth leads on {earth} of 1600 spots, dust on {dust}");
         let edge = spots(OLD, 0.7);
-        assert!(
-            old > 0 && edge > 4 * old,
-            "the old ground leads on {old} inside, {edge} at the edge"
-        );
+        assert!(old > 0 && edge > 4 * old, "the old ground leads on {old} inside, {edge} at the edge");
         let even = Trodden { dust: None, ..own };
         assert!((0..1600).all(|i| lead(even, 1.0, i) == 10));
     }
@@ -6346,10 +6111,7 @@ mod tests {
                 assert_eq!(pal.sets[stone("cooperage").walls].set, "sewer_brick");
             }
             lined += 1;
-            assert_eq!(
-                gl.under_land_at(Vec3::new(at.x, lo[1] - 1., at.z)),
-                Some(rock)
-            );
+            assert_eq!(gl.under_land_at(Vec3::new(at.x, lo[1] - 1., at.z)), Some(rock));
         }
         assert!(lined >= 2);
         eprintln!(
@@ -6385,10 +6147,7 @@ mod tests {
                     && r.layer_mask & (1 << slots[recipes::FLOOR]) != 0));
             }
             let pad = slots[recipes::TOWN_EARTH];
-            if matches!(
-                pal.sets[pad].set.as_str(),
-                "red_earth" | "red_trampled" | "earth_lane"
-            ) {
+            if matches!(pal.sets[pad].set.as_str(), "red_earth" | "red_trampled" | "earth_lane") {
                 assert!(
                     rules.iter().all(|r| r.layer_mask & (1 << pad) == 0),
                     "{}",
@@ -6407,11 +6166,7 @@ mod tests {
             let mut w = [0.; SETS];
             w[*slot] = 1.;
             cut.lay(&mut w, [0., 500., 0.], 0.);
-            assert!(
-                !cut.strewn(&w),
-                "{} keeps what lies on it over a cut",
-                pal.sets[*slot].set
-            );
+            assert!(!cut.strewn(&w), "{} keeps what lies on it over a cut", pal.sets[*slot].set);
         }
 
         // Nothing of a wood lies on a beach: the burnt coast was painted with
@@ -6424,12 +6179,7 @@ mod tests {
             let litter = rules.iter().find(|r| {
                 matches!(r.kind, Twig | Leaf | Mushroom | Fern | Tussock) && r.matches_layer(beach)
             });
-            assert!(
-                litter.is_none(),
-                "{}: {:?} on its beach",
-                region.biome,
-                litter.map(|r| r.kind)
-            );
+            assert!(litter.is_none(), "{}: {:?} on its beach", region.biome, litter.map(|r| r.kind));
         }
 
         // The fen's sedge keeps to the fen: Oakhaven's green is painted with
@@ -6450,9 +6200,7 @@ mod tests {
 
         // The mud set is the ruts of every town and camp: with it for a bank
         // in the Marches, reeds stood all over the Downs' battlefields.
-        assert!(rules
-            .iter()
-            .all(|r| r.kind != ScatterKind::Reed || !r.matches_layer(recipes::MUD)));
+        assert!(rules.iter().all(|r| r.kind != ScatterKind::Reed || !r.matches_layer(recipes::MUD)));
 
         // Count raw authored specs across Suncoast + all region recipes.
         let raw_count: usize = area.biome.gpu_scatter.len()

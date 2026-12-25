@@ -73,10 +73,6 @@ mod tests {
         assert_eq!(Rng::new(golden).next_u64(), 0xE220_A839_7B1D_CDAF);
         let mut r = Rng::new(7);
         assert!(r.chance(1.0) && !r.chance(0.0));
-        assert_eq!(
-            r.next_u64(),
-            Rng::new(7).next_u64(),
-            "sure things draw nothing"
-        );
+        assert_eq!(r.next_u64(), Rng::new(7).next_u64(), "sure things draw nothing");
     }
 }

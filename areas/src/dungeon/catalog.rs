@@ -91,9 +91,7 @@ mod tests {
         assert_eq!(inn.pin, "underways_inn");
         assert!(inn.building.is_some() && inn.barred);
         assert_eq!(outskirts.len(), 4);
-        assert!(outskirts
-            .iter()
-            .all(|e| e.clearing_m.is_some() && !e.barred));
+        assert!(outskirts.iter().all(|e| e.clearing_m.is_some() && !e.barred));
     }
 
     #[test]

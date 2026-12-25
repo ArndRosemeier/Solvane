@@ -29,10 +29,7 @@ impl CutRock {
         let rules = layers.map_or(&[][..], |l| l.scatter());
         let strewn = rules.iter().fold(0, |all, rule| all | rule.layer_mask);
         let steepest = rules.iter().map(|rule| rule.max_slope).fold(0., f32::max);
-        Self {
-            steepest,
-            ..Self::from_palette(pal, strewn)
-        }
+        Self { steepest, ..Self::from_palette(pal, strewn) }
     }
 
     /// `strewn` are the sets something grows or lies on.
@@ -43,11 +40,7 @@ impl CutRock {
         // stone past them lines its own rooms, and the caves' rock lies round
         // its mouth.
         let paints = |i: &usize| *i < MAX_GROUND_LAYERS;
-        let natural = pal
-            .under_land
-            .into_iter()
-            .flatten()
-            .find(|i| bare(i) && paints(i));
+        let natural = pal.under_land.into_iter().flatten().find(|i| bare(i) && paints(i));
         let walls = pal.linings.iter().filter(|l| bare(&l.walls));
         let painted = |l: &DungeonLining| {
             let rock = Some(l.walls).filter(paints).or(natural)?;
@@ -73,24 +66,11 @@ impl CutRock {
     /// Trades the sets that carry any of it for the rock at `p`, where the
     /// land rises by `slope`.
     pub fn lay(&self, w: &mut [f32], p: [f32; 3], slope: f32) {
-        let holds = |(min, max, _): &&([f32; 3], [f32; 3], usize)| {
-            (0..3).all(|a| (min[a]..=max[a]).contains(&p[a]))
-        };
-        let Some(rock) = self
-            .walls
-            .iter()
-            .rev()
-            .find(holds)
-            .map(|l| l.2)
-            .or(self.natural)
-        else {
+        let holds = |(min, max, _): &&([f32; 3], [f32; 3], usize)| (0..3).all(|a| (min[a]..=max[a]).contains(&p[a]));
+        let Some(rock) = self.walls.iter().rev().find(holds).map(|l| l.2).or(self.natural) else {
             return;
         };
-        let grown = if slope <= self.steepest {
-            &self.grown[..]
-        } else {
-            &[]
-        };
+        let grown = if slope <= self.steepest { &self.grown[..] } else { &[] };
         for &i in self.stony.iter().chain(grown) {
             w[rock] += std::mem::take(&mut w[i]);
         }
@@ -129,17 +109,8 @@ mod tests {
         let mut sets = vec![bare.clone(); MAX_GROUND_LAYERS + 1];
         sets[0] = stony.clone();
         sets.push(stony);
-        let mut pal = Palette {
-            sets,
-            roles: vec![],
-            under_land: Some([1, 1]),
-            under_land_damp: 0.,
-            linings: vec![],
-        };
-        for (k, walls) in [2, MAX_GROUND_LAYERS, MAX_GROUND_LAYERS + 1]
-            .into_iter()
-            .enumerate()
-        {
+        let mut pal = Palette { sets, roles: vec![], under_land: Some([1, 1]), under_land_damp: 0., linings: vec![] };
+        for (k, walls) in [2, MAX_GROUND_LAYERS, MAX_GROUND_LAYERS + 1].into_iter().enumerate() {
             let x = 10. * k as f32;
             pal.linings.push(DungeonLining {
                 min: [x, 0., 0.],
@@ -164,10 +135,7 @@ mod tests {
         w[2] = 1.;
         assert!(cut.strewn(&w));
         // The wall over a mouth is too steep for ferns and keeps its paint.
-        let cut = CutRock {
-            steepest: 1.2,
-            ..cut
-        };
+        let cut = CutRock { steepest: 1.2, ..cut };
         cut.lay(&mut w, [1.; 3], 3.);
         assert_eq!((w[1], w[2]), (0., 1.));
         cut.lay(&mut w, [1.; 3], 0.5);

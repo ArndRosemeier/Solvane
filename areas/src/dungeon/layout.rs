@@ -142,8 +142,9 @@ impl RoomShape {
     /// Whether the plan point (x, z) in the room's own frame is inside its
     /// planned outline (without the rock noise).
     pub fn inside_local(&self, x: f32, z: f32) -> bool {
-        let e =
-            |cx: f32, cz: f32, s: &[f32; 3]| self.plan.inside([x - cx, z - cz], s[0], s[2]) > 0.0;
+        let e = |cx: f32, cz: f32, s: &[f32; 3]| {
+            self.plan.inside([x - cx, z - cz], s[0], s[2]) > 0.0
+        };
         e(0.0, 0.0, &self.size) || self.lobes.iter().any(|l| e(l.at[0], l.at[1], &l.size))
     }
 

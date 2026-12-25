@@ -7,17 +7,7 @@ use solvane_base::flat;
 /// (primary look, readable from 25+ m) or taller drystone sheep-fold corner
 /// + fallen Concord column drum/base + cut-stone rubble blocks + weeds.
 pub(super) fn wall_stub(d: &mut Dress) {
-    let Dress {
-        pk,
-        c,
-        models,
-        hab,
-        field_walls,
-        solid,
-        ref mut rng,
-        ref mut tile,
-        ..
-    } = *d;
+    let Dress { pk, c, models, hab, field_walls, solid, ref mut rng, ref mut tile, .. } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let use_sheep_fold = field_walls.is_some() && pk.seed % 3 == 0;
@@ -155,17 +145,7 @@ pub(super) fn wall_stub(d: &mut Dress) {
 /// doorway flush into the mound flank + ring of 5-8 weathered PBR limestone
 /// standing-stone monoliths (some leaning/fallen) + 0-2 cypress in Downs/Vale.
 pub(super) fn barrow(d: &mut Dress) {
-    let Dress {
-        pk,
-        c,
-        models,
-        hab,
-        solid,
-        r,
-        ref mut rng,
-        ref mut tile,
-        ..
-    } = *d;
+    let Dress { pk, c, models, hab, solid, r, ref mut rng, ref mut tile, .. } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let door = hab.barrow_doors[pk.seed as usize % hab.barrow_doors.len()];
@@ -185,7 +165,8 @@ pub(super) fn barrow(d: &mut Dress) {
         let p = pk.to_world(d * ang.sin(), d * ang.cos());
         let fallen = i == stone_n - 1 && rng.chance(0.40);
         let sc = rng.range([0.85, 1.22]);
-        let lod = hab.limestone_monolith[(pk.seed as usize + i) % hab.limestone_monolith.len()];
+        let lod =
+            hab.limestone_monolith[(pk.seed as usize + i) % hab.limestone_monolith.len()];
         let (pitch, roll, stretch, sink) = if fallen {
             (0.0, 84.0, Vec3::new(sc * 0.95, sc * 2.55, sc * 0.65), -0.12)
         } else {

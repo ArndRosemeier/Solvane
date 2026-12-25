@@ -1,8 +1,8 @@
 //! Prepare a game export at load time. Lighting, eyes and hair all use the
 //! standard Engine surfaces. Each cast member shares its base's maps.
+use engine::srgb::Srgb;
 use crate::character::Base;
 use actors_core::portrait::{floor_skin_roughness, Complexion, Iris};
-use engine::srgb::Srgb;
 use engine::{anim::SkinMesh, prelude::*, AlbedoMap};
 use serde::Deserialize;
 use solvane_rules::save::Body;
@@ -102,12 +102,7 @@ impl Portrait {
     /// people without beards wears.
     pub(crate) fn shave_scan(&self, rgb: &mut [u8], w: usize, tone: [u8; 3]) {
         if self.shaved.is_some() {
-            let whiskers = Stubble {
-                body: String::new(),
-                texture: String::new(),
-                skin: tone,
-                jaw: true,
-            };
+            let whiskers = Stubble { body: String::new(), texture: String::new(), skin: tone, jaw: true };
             whiskers.soften::<3>(rgb, w, tone);
         }
     }
@@ -166,11 +161,7 @@ pub fn prepare(model: &mut AnimatedModel, profile: Option<&Portrait>) {
         if let Some(eye) = model.meshes.iter().find(|m| m.material == name) {
             // The same 2.5 mm of corneal refraction is too much on a
             // goblin's small eye and barely shows on a giantkin's.
-            let radius = eye
-                .positions
-                .iter()
-                .map(|p| p.y)
-                .fold(f32::NEG_INFINITY, f32::max)
+            let radius = eye.positions.iter().map(|p| p.y).fold(f32::NEG_INFINITY, f32::max)
                 - centre(eye).y;
             let scale = (radius / 0.012).clamp(0.55, 1.65);
             model.set_look(
@@ -258,8 +249,8 @@ fn freckles(map: &mut AlbedoMap, density: f32) {
             for x in (cx as usize).saturating_sub(2)..w.min(cx as usize + 3) {
                 let d2 = (cx - x as f32).powi(2) + (cy - y as f32).powi(2);
                 let shade = pigment * (1. - d2 / (radius * radius)).max(0.);
-                let i = (w * y + x) * 4;
-                for (c, absorb) in pixels[i..i + 3].iter_mut().zip([0.6, 0.9, 1.]) {
+                let i = (w*y+x)*4;
+                for (c, absorb) in pixels[i..i+3].iter_mut().zip([0.6, 0.9, 1.]) {
                     *c = (*c as f32 * (1. - shade * absorb)).round() as u8;
                 }
             }
@@ -339,13 +330,8 @@ fn iris_fibres(slit: bool) -> AlbedoMap {
                 rgba.extend([value, value, value, 255]);
             }
         }
-        AlbedoMap {
-            width: N,
-            height: N,
-            rgba: rgba.into(),
-        }
-    })
-    .clone()
+        AlbedoMap { width: N, height: N, rgba: rgba.into() }
+    }).clone()
 }
 
 fn eye_map(colour: [u8; 3], slit: bool) -> AlbedoMap {
@@ -393,11 +379,7 @@ fn fold_scalp(model: &mut AnimatedModel) {
         model.meshes[j].positions.iter().map(|p| p.to_array()),
         roots.into_iter().map(|index| {
             let k = index as usize;
-            (
-                cap.positions[k].to_array(),
-                cap.normals[k].to_array(),
-                cap.uvs[k][0],
-            )
+            (cap.positions[k].to_array(), cap.normals[k].to_array(), cap.uvs[k][0])
         }),
     ) else {
         return;
@@ -431,11 +413,7 @@ fn fold_scalp(model: &mut AnimatedModel) {
 /// can. Without it an iris seems to shine.
 fn shade_eye(mesh: &mut SkinMesh) {
     let middle = centre(mesh);
-    let radius = mesh
-        .positions
-        .iter()
-        .map(|p| p.y - middle.y)
-        .fold(1e-6, f32::max);
+    let radius = mesh.positions.iter().map(|p| p.y - middle.y).fold(1e-6, f32::max);
     if mesh.colors.len() != mesh.positions.len() {
         mesh.colors = vec![engine::glam::Vec4::ONE; mesh.positions.len()].into();
     }
@@ -462,10 +440,7 @@ pub(crate) fn settle_lips(map: &mut AlbedoMap, share: f32) {
     let light = |c: Vec3| c.dot(Vec3::new(0.30, 0.59, 0.11)).max(1.0);
     for y in h * 50 / 100..h * 68 / 100 {
         for x in w * 33 / 100..w * 67 / 100 {
-            let (u, v) = (
-                (x as f32 + 0.5) / w as f32 - 0.5,
-                (y as f32 + 0.5) / h as f32 - 0.586,
-            );
+            let (u, v) = ((x as f32 + 0.5) / w as f32 - 0.5, (y as f32 + 0.5) / h as f32 - 0.586);
             let near = (u / 0.098).powi(2) + (v / 0.045).powi(2);
             // Fades out over the flushed skin round them: an edge there reads as a rash.
             let amount = share * (1.0 - engine::ease::smoothstep(0.8, 2.8, near));
@@ -518,9 +493,7 @@ pub fn personalise(
                 // A face-sized shadow map cannot see the lip overhang. Bake
                 // the falloff into vertex colour once, deepest at the molars.
                 // Measure only this primitive, since glTF can share vertices.
-                let front = mesh
-                    .indices
-                    .iter()
+                let front = mesh.indices.iter()
                     .map(|&i| mesh.positions[i as usize].z)
                     .fold(f32::NEG_INFINITY, f32::max);
                 let reach = (left.distance(right) * 0.28).max(0.001);
@@ -537,8 +510,7 @@ pub fn personalise(
                     let glow = base.look.spec.eyes.glow.clamp(0., 1.);
                     if glow > 0. {
                         if let Some(dye) = eye_colour.map(|c| Vec3::from(c.linear())) {
-                            mesh.maps.emissive =
-                                Some(iris_fibres(base.look.spec.eyes.pupil == "slit"));
+                            mesh.maps.emissive = Some(iris_fibres(base.look.spec.eyes.pupil == "slit"));
                             mesh.maps.emissive_factor = (dye * (0.65 * glow)).to_array();
                         }
                     }
@@ -562,8 +534,7 @@ pub fn personalise(
                     mesh.maps.roughness = 0.69;
                 }
                 // Preserve the authored core/fringe boundary on clump atlases.
-                let authored =
-                    matches!(mesh.material.as_str(), "hair_core" | "hair" | "beard") && has_orm;
+                let authored = matches!(mesh.material.as_str(), "hair_core" | "hair" | "beard") && has_orm;
                 let is_cards = mesh.material == "hair" || mesh.material == "beard_cards";
                 let alpha_boost = if authored {
                     1.0
@@ -606,15 +577,9 @@ mod tests {
     #[test]
     fn only_elf_men_have_the_beard_shadow_taken_off_the_skins_they_wear() {
         let tone = [157, 104, 79];
-        for (people, body, shaved) in [
-            ("elf", "m", true),
-            ("elf", "f", false),
-            ("human", "m", false),
-        ] {
+        for (people, body, shaved) in [("elf", "m", true), ("elf", "f", false), ("human", "m", false)] {
             let mut scan = [70, 60, 50].repeat(10_000);
-            Portrait::for_export(people, body, "082")
-                .unwrap()
-                .shave_scan(&mut scan, 100, tone);
+            Portrait::for_export(people, body, "082").unwrap().shave_scan(&mut scan, 100, tone);
             let at = |u: usize, v: usize| scan[(v * 100 + u) * 3];
             for (u, v) in [(50, 53), (50, 68), (28, 65)] {
                 assert_eq!(at(u, v) > 110, shaved, "{people}-{body} lip, chin and jaw");
@@ -670,7 +635,7 @@ mod tests {
         let original = map.clone();
         freckles(&mut map, 0.8);
         assert!(map.rgba[..] != original.rgba[..]);
-        for (i, p) in map.rgba.chunks_exact(4).enumerate() {
+        for (i,p) in map.rgba.chunks_exact(4).enumerate() {
             assert_eq!(p[3], 77);
             if !(48..70).contains(&(i / 128)) {
                 assert_eq!(p, [190, 160, 130, 77]);
@@ -707,29 +672,22 @@ mod tests {
     fn hair_personalise_sets_strands_preserves_orm_and_boosts_scalp() {
         use engine::glam::Vec4;
         use engine::MaterialMaps;
-        let make_mesh =
-            |material: &str, pos: Vec3, nrm: Vec3, uv: [f32; 2], color: Vec4| SkinMesh {
-                positions: vec![pos].into(),
-                normals: vec![nrm].into(),
-                colors: vec![color].into(),
-                uvs: vec![uv].into(),
-                joints: vec![[0; 4]].into(),
-                weights: vec![[1.0, 0.0, 0.0, 0.0]].into(),
-                indices: vec![].into(),
-                double_sided: false,
-                albedo: None,
-                maps: MaterialMaps::default(),
-                morphs: vec![],
-                material: material.into(),
-                push: vec![].into(),
-            };
-        let mut head = make_mesh(
-            "head",
-            Vec3::new(0.0, 1.7, 0.0),
-            Vec3::Y,
-            [0.5, 0.5],
-            Vec4::ONE,
-        );
+        let make_mesh = |material: &str, pos: Vec3, nrm: Vec3, uv: [f32; 2], color: Vec4| SkinMesh {
+            positions: vec![pos].into(),
+            normals: vec![nrm].into(),
+            colors: vec![color].into(),
+            uvs: vec![uv].into(),
+            joints: vec![[0; 4]].into(),
+            weights: vec![[1.0, 0.0, 0.0, 0.0]].into(),
+            indices: vec![].into(),
+            double_sided: false,
+            albedo: None,
+            maps: MaterialMaps::default(),
+            morphs: vec![],
+            material: material.into(),
+            push: vec![].into(),
+        };
+        let mut head = make_mesh("head", Vec3::new(0.0, 1.7, 0.0), Vec3::Y, [0.5, 0.5], Vec4::ONE);
         head.albedo = Some(AlbedoMap {
             width: 1,
             height: 1,
@@ -748,40 +706,16 @@ mod tests {
         scalp.uvs.insert(0, [0.5, 0.5]);
         scalp.colors.insert(0, Vec4::ONE);
         scalp.indices = vec![1, 1, 1].into();
-        let eye_l = make_mesh(
-            "eyeL",
-            Vec3::new(-0.03, 1.65, 0.08),
-            Vec3::Z,
-            [0.5, 0.5],
-            Vec4::ONE,
-        );
-        let eye_r = make_mesh(
-            "eyeR",
-            Vec3::new(0.03, 1.65, 0.08),
-            Vec3::Z,
-            [0.5, 0.5],
-            Vec4::ONE,
-        );
-        let mut hair_orm = make_mesh(
-            "hair",
-            Vec3::new(0.0, 1.72, 0.0),
-            Vec3::Y,
-            [0.5, 0.5],
-            Vec4::ONE,
-        );
+        let eye_l = make_mesh("eyeL", Vec3::new(-0.03, 1.65, 0.08), Vec3::Z, [0.5, 0.5], Vec4::ONE);
+        let eye_r = make_mesh("eyeR", Vec3::new(0.03, 1.65, 0.08), Vec3::Z, [0.5, 0.5], Vec4::ONE);
+        let mut hair_orm = make_mesh("hair", Vec3::new(0.0, 1.72, 0.0), Vec3::Y, [0.5, 0.5], Vec4::ONE);
         hair_orm.maps.roughness = 1.0;
         hair_orm.maps.orm = Some(AlbedoMap {
             width: 1,
             height: 1,
             rgba: vec![200, 150, 0, 255].into(),
         });
-        let mut hair_plain = make_mesh(
-            "hair",
-            Vec3::new(0.0, 1.72, 0.0),
-            Vec3::Y,
-            [0.5, 0.5],
-            Vec4::ONE,
-        );
+        let mut hair_plain = make_mesh("hair", Vec3::new(0.0, 1.72, 0.0), Vec3::Y, [0.5, 0.5], Vec4::ONE);
         hair_plain.maps.roughness = 1.0;
 
         let mut model = AnimatedModel {
@@ -811,31 +745,13 @@ mod tests {
         personalise(&mut model, &base, 7, None).unwrap();
         assert!(model.meshes.iter().all(|m| m.material != "scalp"));
         // Covered scalp vertex darkened by 0.92 (leaving <= 0.12 before complexion tint).
-        let head_c = model
-            .meshes
-            .iter()
-            .find(|m| m.material == "head")
-            .unwrap()
-            .colors[0];
-        assert!(
-            head_c.x < 0.12 && head_c.y < 0.12 && head_c.z < 0.12,
-            "head_c={head_c:?}"
-        );
-        let hairs: Vec<_> = model
-            .meshes
-            .iter()
-            .filter(|m| m.material == "hair")
-            .collect();
+        let head_c = model.meshes.iter().find(|m| m.material == "head").unwrap().colors[0];
+        assert!(head_c.x < 0.12 && head_c.y < 0.12 && head_c.z < 0.12, "head_c={head_c:?}");
+        let hairs: Vec<_> = model.meshes.iter().filter(|m| m.material == "hair").collect();
         assert_eq!(hairs.len(), 2);
         assert!((hairs[0].maps.look.strands - 0.68).abs() < 1e-6);
-        assert!(
-            (hairs[0].maps.roughness - 1.0).abs() < 1e-6,
-            "ORM roughness factor must be preserved"
-        );
-        assert!(
-            (hairs[1].maps.roughness - 0.69).abs() < 1e-6,
-            "fallback roughness must stay 0.69"
-        );
+        assert!((hairs[0].maps.roughness - 1.0).abs() < 1e-6, "ORM roughness factor must be preserved");
+        assert!((hairs[1].maps.roughness - 0.69).abs() < 1e-6, "fallback roughness must stay 0.69");
     }
 
     #[test]
@@ -846,13 +762,7 @@ mod tests {
         let mut count = 0;
         let mut styles = std::collections::BTreeSet::new();
         for (name, base) in Base::all(root).unwrap() {
-            for id in base
-                .look
-                .default
-                .get("hair")
-                .into_iter()
-                .chain(base.portrait.hair.values())
-            {
+            for id in base.look.default.get("hair").into_iter().chain(base.portrait.hair.values()) {
                 assert!(!id.contains("Afro"), "{name} defaults to {id}");
             }
             let model = base.crowd_model().unwrap();
@@ -860,21 +770,12 @@ mod tests {
             for hair in base.pieces("hair").filter(|h| h.id.starts_with("Hair_")) {
                 let mut piece = load_model(base.dir.join(&hair.file), &base.dir).unwrap();
                 let label = format!("{name}/{}", hair.id);
-                assert!(
-                    piece.meshes.iter().any(|m| m.material == "scalp"),
-                    "{label}"
-                );
+                assert!(piece.meshes.iter().any(|m| m.material == "scalp"), "{label}");
                 piece.meshes.push(head.clone());
                 fold_scalp(&mut piece);
-                assert!(
-                    !piece.meshes.iter().any(|m| m.material == "scalp"),
-                    "{label}"
-                );
+                assert!(!piece.meshes.iter().any(|m| m.material == "scalp"), "{label}");
                 for material in ["hair", "hair_core"] {
-                    let mesh = piece
-                        .meshes
-                        .iter()
-                        .find(|m| m.material == material)
+                    let mesh = piece.meshes.iter().find(|m| m.material == material)
                         .unwrap_or_else(|| panic!("{label} missing {material}"));
                     assert!(!mesh.indices.is_empty(), "{label}");
                     let map = mesh.albedo.as_ref().unwrap();

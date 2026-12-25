@@ -162,12 +162,7 @@ impl Passage {
         bbox
     }
 
-    fn new(
-        kind: Kind,
-        line: Vec<Station>,
-        rooms: Vec<[Station; 2]>,
-        shafts: Vec<(P2, f32)>,
-    ) -> Passage {
+    fn new(kind: Kind, line: Vec<Station>, rooms: Vec<[Station; 2]>, shafts: Vec<(P2, f32)>) -> Passage {
         let bbox = Self::bounds(&line, &rooms);
         Passage {
             kind,
@@ -231,8 +226,7 @@ impl Passage {
                 best = Some(Opening {
                     kind: self.kind,
                     formation: self.formation,
-                    side: ((b.at[0] - a.at[0]) * (q[1] - a.at[1])
-                        - (b.at[1] - a.at[1]) * (q[0] - a.at[0]))
+                    side: ((b.at[0] - a.at[0]) * (q[1] - a.at[1]) - (b.at[1] - a.at[1]) * (q[0] - a.at[0]))
                         .signum(),
                     over,
                     off,
@@ -252,11 +246,7 @@ impl Passage {
             line: self.line.iter().map(|s| s.at).collect(),
             wide_m: self.line.iter().map(|s| 2.0 * s.half_m).collect(),
             high_m: self.line.iter().map(|s| s.height_m).collect(),
-            rooms: self
-                .rooms
-                .iter()
-                .map(|r| (r[0].at, r[1].at, r[1].half_m))
-                .collect(),
+            rooms: self.rooms.iter().map(|r| (r[0].at, r[1].at, r[1].half_m)).collect(),
             shafts: self.shafts.clone(),
             mouths: self.mouths.clone(),
         }
@@ -281,16 +271,8 @@ impl Passage {
         let o = self.at(q).filter(|o| o.over <= 0.0)?;
         let stretches = self.line.windows(2).map(|w| (w[0].at, w[1].at));
         let necks = self.rooms.iter().map(|r| (r[0].at, r[1].at));
-        let off_m = stretches
-            .chain(necks)
-            .map(|(a, b)| seg_dist(q, a, b).0)
-            .fold(o.off, f32::min);
-        Some(Floor {
-            kind: self.kind,
-            off_m,
-            half_m: o.half_m,
-            shaft: self.under_shaft(q),
-        })
+        let off_m = stretches.chain(necks).map(|(a, b)| seg_dist(q, a, b).0).fold(o.off, f32::min);
+        Some(Floor { kind: self.kind, off_m, half_m: o.half_m, shaft: self.under_shaft(q) })
     }
 
     /// Is this world point under a hole in the roof?
@@ -345,6 +327,7 @@ impl Run {
     fn lot(&self, salt: u64) -> f32 {
         unit(hash3(self.lot ^ salt, 0, 0))
     }
+
 }
 impl Passage {
     pub(super) fn made(a: P2, b: P2) -> Self {
@@ -389,21 +372,10 @@ fn runs(f: &Frame, spec: &DistrictSpec, slabs: &[Slab], located: &Located) -> Ve
             t += 4.0;
         }
         // Stop short of the next block's wall.
-        (
-            edge,
-            if stands(at(t)) {
-                edge + (t - edge) * 0.5
-            } else {
-                t
-            },
-        )
+        (edge, if stands(at(t)) { edge + (t - edge) * 0.5 } else { t })
     };
     let mut out = vec![];
-    for (i, s) in slabs
-        .iter()
-        .enumerate()
-        .filter(|(_, s)| s.stand == Stand::Cap)
-    {
+    for (i, s) in slabs.iter().enumerate().filter(|(_, s)| s.stand == Stand::Cap) {
         for way in 0..8u64 {
             let lot = hash3(f.seed ^ 0x7A55, i as i64, way as i64);
             let share = |salt: u64| 0.2 + 0.6 * unit(hash3(lot ^ salt, 0, 0));
@@ -430,11 +402,7 @@ fn runs(f: &Frame, spec: &DistrictSpec, slabs: &[Slab], located: &Located) -> Ve
             out.push(Run {
                 in_m: far(a, xz(one, e0)),
                 out_m: far(a, mid) + far(mid, xz(other, e1)),
-                pts: if way % 4 < 2 {
-                    vec![a, b]
-                } else {
-                    vec![a, mid, b]
-                },
+                pts: if way % 4 < 2 { vec![a, b] } else { vec![a, mid, b] },
                 lot,
             });
         }

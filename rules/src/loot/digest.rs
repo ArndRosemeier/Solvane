@@ -218,12 +218,7 @@ impl Rules {
             samples.extend(self.loot(&source, seed as u64)?.items);
         }
         let worn = &self.items.rarities[&Rarity::Worn];
-        let names: Vec<&str> = self
-            .items
-            .tiers
-            .iter()
-            .map(|t| t.worn_metal.as_str())
-            .collect();
+        let names: Vec<&str> = self.items.tiers.iter().map(|t| t.worn_metal.as_str()).collect();
         Ok(Source {
             id: "carried",
             title: "Weapons in their hands",

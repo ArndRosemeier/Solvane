@@ -476,14 +476,10 @@ fn a_tick_a_guest_cannot_read_ends_its_session_and_says_why() {
     ));
     run(&mut host, &mut [&mut a], |_, g| g[0].world.is_some());
     host.tick += 1;
-    host.host
-        .publish(host.tick, &[Ev::Heated { by: f32::NAN }])
-        .unwrap();
-    run(
-        &mut host,
-        &mut [&mut a],
-        |_, g| matches!(g[0].seen.last(), Some(GuestEvent::Lost { reason }) if reason.contains("tick")),
-    );
+    host.host.publish(host.tick, &[Ev::Heated { by: f32::NAN }]).unwrap();
+    run(&mut host, &mut [&mut a], |_, g| {
+        matches!(g[0].seen.last(), Some(GuestEvent::Lost { reason }) if reason.contains("tick"))
+    });
 }
 
 #[test]

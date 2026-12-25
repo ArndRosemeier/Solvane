@@ -147,31 +147,21 @@ impl Gallery {
         struct Bestiary {
             dungeons: Vec<Dungeon>,
         }
-        let file: File = solvane_base::files::read_json(
-            &data.join(format!("world/{world}/athenaeum_cellars.json")),
-        )?;
+        let file: File =
+            solvane_base::files::read_json(&data.join(format!("world/{world}/athenaeum_cellars.json")))?;
         let known: Bestiary = solvane_base::files::read_json(&data.join("bestiary.json"))?;
         if file.floors.len() != FLOORS || file.floors.iter().any(|f| f.works.len() != BAYS) {
-            return Err(format!(
-                "The Athenaeum's cellars need {FLOORS} floors of {BAYS} pictures"
-            ));
+            return Err(format!("The Athenaeum's cellars need {FLOORS} floors of {BAYS} pictures"));
         }
         let mut hung = BTreeSet::new();
-        let mut gallery = Gallery {
-            floors: vec![],
-            pictures: vec![],
-        };
+        let mut gallery = Gallery { floors: vec![], pictures: vec![] };
         for (floor, f) in file.floors.into_iter().enumerate() {
             gallery.floors.push(f.name);
             for (bay, w) in f.works.into_iter().enumerate() {
                 let d = known.dungeons.iter().find(|d| d.id == w.dungeon);
-                let d =
-                    d.ok_or_else(|| format!("athenaeum_cellars.json: no dungeon {:?}", w.dungeon))?;
+                let d = d.ok_or_else(|| format!("athenaeum_cellars.json: no dungeon {:?}", w.dungeon))?;
                 if !hung.insert(w.dungeon.clone()) {
-                    return Err(format!(
-                        "athenaeum_cellars.json: {:?} hangs twice",
-                        w.dungeon
-                    ));
+                    return Err(format!("athenaeum_cellars.json: {:?} hangs twice", w.dungeon));
                 }
                 gallery.pictures.push(Picture {
                     dungeon: w.dungeon,
@@ -209,17 +199,12 @@ impl Painting {
         let mut all: Vec<Self> =
             solvane_base::files::read_json(&data.join(format!("world/{world}/athenaeum.json")))?;
         if all.len() != PAINTINGS * (TOP as usize + 1) {
-            return Err(format!(
-                "The Athenaeum needs {PAINTINGS} paintings on each storey"
-            ));
+            return Err(format!("The Athenaeum needs {PAINTINGS} paintings on each storey"));
         }
         for (i, p) in all.iter_mut().enumerate() {
             (p.level, p.bay) = (i / PAINTINGS, i % PAINTINGS);
             if p.exit.is_none() && !crate::embassies::CITIES.contains(&p.id.as_str()) {
-                return Err(format!(
-                    "athenaeum.json: {:?} has no consulate and needs an exit",
-                    p.id
-                ));
+                return Err(format!("athenaeum.json: {:?} has no consulate and needs an exit", p.id));
             }
         }
         Ok(all)
@@ -298,14 +283,12 @@ impl Cellars {
             return None;
         }
         let over = feet[1] - self.paving();
-        if !(-(FLOORS as f32) * STOREY_M - 1. ..TOP as f32 * STOREY_M + REACH_M[0]).contains(&over)
-        {
+        if !(-(FLOORS as f32) * STOREY_M - 1. ..TOP as f32 * STOREY_M + REACH_M[0]).contains(&over) {
             return None;
         }
         let [x, z] = self.frame().to_own(feet);
         let slice = x.atan2(z).rem_euclid(std::f32::consts::TAU) / turn(1.);
-        let under =
-            Self::decks(r, slice).filter(|h| (-REACH_M[1]..REACH_M[0]).contains(&(over - h)));
+        let under = Self::decks(r, slice).filter(|h| (-REACH_M[1]..REACH_M[0]).contains(&(over - h)));
         under.max_by(f32::total_cmp).map(|h| self.paving() + h)
     }
 
@@ -315,8 +298,7 @@ impl Cellars {
         let on_stairs = (STAIR_M[0]..=STAIR_M[1]).contains(&r);
         // How far past slice `first`, going round. What meets shares its edge.
         const EDGE: f32 = 0.02;
-        let past =
-            move |first: usize| (slice - first as f32 + EDGE).rem_euclid(SLICES as f32) - EDGE;
+        let past = move |first: usize| (slice - first as f32 + EDGE).rem_euclid(SLICES as f32) - EDGE;
         let floors = (-(FLOORS as i32)..=TOP).filter(move |&level| {
             let gap = on_stairs && past(GAP[0]) < (GAP[1] - GAP[0]) as f32;
             match level {
@@ -327,8 +309,7 @@ impl Cellars {
         });
         let flights = (-(FLOORS as i32)..TOP).filter_map(move |level| {
             let up = past(foot(level)) / FLIGHT as f32;
-            (on_stairs && past(foot(level)) <= FLIGHT as f32 + EDGE)
-                .then_some((level as f32 + up) * STOREY_M)
+            (on_stairs && past(foot(level)) <= FLIGHT as f32 + EDGE).then_some((level as f32 + up) * STOREY_M)
         });
         floors.map(|l| l as f32 * STOREY_M).chain(flights)
     }
@@ -357,24 +338,14 @@ impl Cellars {
                 }
                 lanes.push(vec![at(join, mid, y), at(a, mid, y)]);
             } else {
-                lanes.push(vec![
-                    at(join, RING_M, y),
-                    at(join, mid, y),
-                    at(GAP[1], mid, y),
-                ]);
+                lanes.push(vec![at(join, RING_M, y), at(join, mid, y), at(GAP[1], mid, y)]);
                 lanes.push(vec![at(24, RING_M, y), at(24, mid, y), at(27, mid, y)]);
             }
             if level < TOP {
                 let first = foot(level);
                 lanes.push(
                     (0..=FLIGHT / 3)
-                        .map(|k| {
-                            at(
-                                first + k * 3,
-                                mid,
-                                y + k as f32 * 3. / FLIGHT as f32 * STOREY_M,
-                            )
-                        })
+                        .map(|k| at(first + k * 3, mid, y + k as f32 * 3. / FLIGHT as f32 * STOREY_M))
                         .collect(),
                 );
             }
@@ -393,8 +364,7 @@ impl Cellars {
     /// Whether these feet stand in the hall on another storey than the ground
     /// floor.
     pub fn off_the_ground(&self, feet: [f32; 3]) -> bool {
-        self.deck(feet)
-            .is_some_and(|y| (y - self.paving()).abs() > 0.4)
+        self.deck(feet).is_some_and(|y| (y - self.paving()).abs() > 0.4)
     }
 }
 
@@ -403,9 +373,7 @@ mod tests {
     use super::*;
 
     fn hall() -> Cellars {
-        Cellars {
-            centre: [-1700., 12.5, 3300.],
-        }
+        Cellars { centre: [-1700., 12.5, 3300.] }
     }
 
     #[test]
@@ -413,30 +381,19 @@ mod tests {
         let c = hall();
         let at = |i: f32, r: f32, y: f32| {
             let (s, k) = turn(i).sin_cos();
-            c.deck(c.to_world([s * r, y, k * r]))
-                .map(|y| y - c.paving())
+            c.deck(c.to_world([s * r, y, k * r])).map(|y| y - c.paving())
         };
         let near = |a: Option<f32>, b: f32| a.is_some_and(|a| (a - b).abs() < 0.02);
         for level in -(FLOORS as i32)..=TOP {
             let y = level as f32 * STOREY_M;
             assert!(near(at(50., 13., y + 0.1), y), "ring {level}");
             let l = landing(level);
-            assert!(
-                near(at(l.start as f32 + 3., 7.5, y + 0.1), y),
-                "landing {level}"
-            );
+            assert!(near(at(l.start as f32 + 3., 7.5, y + 0.1), y), "landing {level}");
             if level < TOP {
                 // The flight up leaves this landing and ends at the next.
                 let top = foot(level) + FLIGHT;
-                assert_eq!(
-                    top % SLICES,
-                    landing(level + 1).start,
-                    "flight up from {level}"
-                );
-                assert_eq!(
-                    foot(level),
-                    landing(level).end * usize::from(level != 0) + 27 * usize::from(level == 0)
-                );
+                assert_eq!(top % SLICES, landing(level + 1).start, "flight up from {level}");
+                assert_eq!(foot(level), landing(level).end * usize::from(level != 0) + 27 * usize::from(level == 0));
                 assert!(near(at((foot(level) + 21) as f32, 7.5, y + 3.1), y + 3.1));
             }
         }
@@ -462,29 +419,14 @@ mod tests {
     fn every_dungeon_hangs_once_and_the_deeper_the_worse() {
         let g = Gallery::load(&solvane_base::repo::data(), "veridia").unwrap();
         let bestiary: serde_json::Value =
-            solvane_base::files::read_json(&solvane_base::repo::data().join("bestiary.json"))
-                .unwrap();
+            solvane_base::files::read_json(&solvane_base::repo::data().join("bestiary.json")).unwrap();
         for d in bestiary["dungeons"].as_array().unwrap() {
             let id = d["id"].as_str().unwrap();
-            assert!(
-                g.pictures.iter().any(|p| p.dungeon == id),
-                "{id} has no picture"
-            );
+            assert!(g.pictures.iter().any(|p| p.dungeon == id), "{id} has no picture");
             let file = format!("props/athenaeum/cellars/{id}.jpg");
-            assert!(
-                solvane_base::repo::game()
-                    .join("assets")
-                    .join(file)
-                    .is_file(),
-                "{id}"
-            );
+            assert!(solvane_base::repo::game().join("assets").join(file).is_file(), "{id}");
         }
-        let first = |f: usize| {
-            g.pictures
-                .iter()
-                .filter(move |p| p.floor == f)
-                .map(|p| p.levels[1])
-        };
+        let first = |f: usize| g.pictures.iter().filter(move |p| p.floor == f).map(|p| p.levels[1]);
         for f in 1..FLOORS {
             assert!(first(f).sum::<u32>() > first(f - 1).sum::<u32>());
         }

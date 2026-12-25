@@ -29,12 +29,7 @@ fn item(base: &str, ilvl: u32, seed: u64) -> Thing {
         crafted: false,
         class: None,
     };
-    Thing::Gear(Box::new(
-        rules()
-            .loot(&solvane_rules::LootSource::Exact(&spec), seed)
-            .and_then(|d| d.one())
-            .unwrap(),
-    ))
+    Thing::Gear(Box::new(rules().loot(&solvane_rules::LootSource::Exact(&spec), seed).and_then(|d| d.one()).unwrap()))
 }
 
 fn sheet(inv: &Inventory, fractured: bool) -> solvane_rules::Sheet {
@@ -135,31 +130,15 @@ fn equip_checks_slot_class_and_level() {
 fn preview_follows_the_free_finger_and_both_hands() {
     let r = rules();
     let mut inv = Inventory::new(r, owner("warrior", 20), 0);
-    for (i, base) in ["band", "signet", "sword_1h", "kite_shield"]
-        .iter()
-        .enumerate()
-    {
-        inv.apply(
-            r,
-            ItemOp::Take {
-                thing: item(base, 15, i as u64),
-                count: 1,
-            },
-        )
-        .unwrap();
+    for (i, base) in ["band", "signet", "sword_1h", "kite_shield"].iter().enumerate() {
+        inv.apply(r, ItemOp::Take { thing: item(base, 15, i as u64), count: 1 }).unwrap();
         inv.apply(r, ItemOp::Equip { from: Loc::Pack(0) }).unwrap();
         if i == 0 {
             assert_eq!(inv.replaced_by(Slot::Ring), [None, None]);
         }
     }
-    assert_eq!(
-        inv.replaced_by(Slot::Ring)[0],
-        inv.worn_at(paperdoll_index(Slot::Ring))
-    );
-    assert_eq!(
-        inv.replaced_by(Slot::TwoHand),
-        [inv.worn_at(MAIN_HAND), inv.worn_at(OFF_HAND)]
-    );
+    assert_eq!(inv.replaced_by(Slot::Ring)[0], inv.worn_at(paperdoll_index(Slot::Ring)));
+    assert_eq!(inv.replaced_by(Slot::TwoHand), [inv.worn_at(MAIN_HAND), inv.worn_at(OFF_HAND)]);
 }
 
 #[test]
@@ -197,10 +176,7 @@ fn two_hander_and_shield_never_together() {
         .iter()
         .any(|(_, s)| s.is_some_and(|s| s.thing.gear().is_some_and(|i| i.block > 0.0))));
     // And the other way: the shield pushes the two-hander out.
-    assert_eq!(
-        inv.replaced_by(Slot::OffHand),
-        [None, inv.worn_at(MAIN_HAND)]
-    );
+    assert_eq!(inv.replaced_by(Slot::OffHand), [None, inv.worn_at(MAIN_HAND)]);
     let at = inv.cells().iter().find(|(_, s)| s.is_some()).unwrap().0;
     inv.apply(r, ItemOp::Equip { from: at }).unwrap();
     assert!(inv.worn_at(MAIN_HAND).is_none());
@@ -473,17 +449,7 @@ fn pin_worn_kit_matches_the_gear_model() {
             let n = 24;
             let (mut attrs, mut body_armor, mut dps) = (0.0, 0.0, 0.0);
             for s in 0..n {
-                let kit = r
-                    .loot(
-                        &solvane_rules::LootSource::Kit {
-                            class,
-                            ilvl: lv,
-                            rarity: Rarity::Uncommon,
-                        },
-                        s,
-                    )
-                    .map(|d| d.items)
-                    .unwrap();
+                let kit = r.loot(&solvane_rules::LootSource::Kit { class, ilvl: lv, rarity: Rarity::Uncommon }, s).map(|d| d.items).unwrap();
                 let worn: Vec<Worn> = kit
                     .iter()
                     .filter(|i| i.block == 0.0)
@@ -622,14 +588,10 @@ fn a_keepsake_is_given_once_and_stays_in_every_save() {
     let old: Inventory = serde_json::from_value(json).unwrap();
     assert!(!old.has_dungeonometer());
     assert!(inv.grant(Keepsake::Dungeonometer));
-    assert!(
-        !inv.grant(Keepsake::Dungeonometer),
-        "a second one is never given"
-    );
+    assert!(!inv.grant(Keepsake::Dungeonometer), "a second one is never given");
     assert!(!old.has_loom_key());
     assert!(inv.grant(Keepsake::LoomKey) && !inv.grant(Keepsake::LoomKey));
-    let back: Inventory =
-        serde_json::from_str(&serde_json::to_string(&inv.to_save()).unwrap()).unwrap();
+    let back: Inventory = serde_json::from_str(&serde_json::to_string(&inv.to_save()).unwrap()).unwrap();
     assert!(back.has_dungeonometer() && back.has_loom_key());
 }
 
@@ -704,14 +666,7 @@ fn runes_that_set_the_same_augment_stack_whatever_level_dropped_them() {
     let r = rules();
     let mut inv = Inventory::new(r, owner("wizard", 30), 0);
     let take = |inv: &mut Inventory, g: Goods| {
-        inv.apply(
-            r,
-            ItemOp::Take {
-                thing: Thing::Goods(g),
-                count: 1,
-            },
-        )
-        .unwrap();
+        inv.apply(r, ItemOp::Take { thing: Thing::Goods(g), count: 1 }).unwrap();
     };
     let low = r.graded_rune("searing", 10, Rarity::Rare).unwrap();
     let high = r.graded_rune("searing", 30, Rarity::Rare).unwrap();
@@ -720,25 +675,12 @@ fn runes_that_set_the_same_augment_stack_whatever_level_dropped_them() {
     take(&mut inv, high.clone());
     let s = inv.get(Loc::Pack(0)).unwrap();
     assert_eq!(s.count, 2, "one stack");
-    let Thing::Goods(g) = &s.thing else {
-        panic!("goods")
-    };
+    let Thing::Goods(g) = &s.thing else { panic!("goods") };
     assert_eq!(g.value, (low.value + high.value).div_ceil(2));
     assert_eq!(r.rune_grade(g), Some(Rarity::Rare), "still a rare rune");
-    assert_eq!(
-        r.rune_pick(g).and_then(|p| r.pick_rune(&p)).as_ref(),
-        Some(g),
-        "set and taken out, the same rune"
-    );
-    take(
-        &mut inv,
-        r.graded_rune("searing", 10, Rarity::Uncommon).unwrap(),
-    );
-    assert_eq!(
-        inv.get(Loc::Pack(1)).unwrap().count,
-        1,
-        "another grade, another stack"
-    );
+    assert_eq!(r.rune_pick(g).and_then(|p| r.pick_rune(&p)).as_ref(), Some(g), "set and taken out, the same rune");
+    take(&mut inv, r.graded_rune("searing", 10, Rarity::Uncommon).unwrap());
+    assert_eq!(inv.get(Loc::Pack(1)).unwrap().count, 1, "another grade, another stack");
 }
 
 /// Arnd (2026-12-21): anybody wears an item up to 5 levels above them, and
@@ -762,15 +704,7 @@ fn anybody_wears_an_item_five_levels_above_them_and_old_items_follow() {
         i.required_level = 14;
     }
     let mut saved = Inventory::new(r, owner("warrior", 10), 0);
-    saved
-        .apply(
-            r,
-            ItemOp::Take {
-                thing: old,
-                count: 1,
-            },
-        )
-        .unwrap();
+    saved.apply(r, ItemOp::Take { thing: old, count: 1 }).unwrap();
     saved.refresh_requirements(r);
     assert!(saved.apply(r, ItemOp::Equip { from: Loc::Pack(0) }).is_ok());
 }

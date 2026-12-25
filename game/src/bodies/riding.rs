@@ -7,11 +7,11 @@ mod stirrup;
 mod tack;
 #[cfg(test)]
 mod tests;
+pub use hooves::HOOFBEAT;
 use super::{bad, PlayerRig};
 use crate::host::riding::Ride;
 use engine::anim::{sample_joint_matrices, AnimationClip, JointChannels, QuatTrack, Vec3Track};
 use engine::prelude::*;
-pub use hooves::HOOFBEAT;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
@@ -77,11 +77,7 @@ impl Horse {
                     bone.w_axis.truncate() + Vec3::new(0., 0.285, -0.045)
                 })
                 .collect();
-            let hooves = if i == 0 {
-                vec![]
-            } else {
-                hooves::of_clip(&m, k)?
-            };
+            let hooves = if i == 0 { vec![] } else { hooves::of_clip(&m, k)? };
             gaits.push(Gait {
                 duration,
                 times,

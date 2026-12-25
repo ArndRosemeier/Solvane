@@ -42,10 +42,8 @@ impl Gardens {
         for seed in 1..=3 {
             out.rock.push(make(skin::coral(reef::outcrop(seed)?)?));
             out.rock.push(make(skin::coral(reef::plates(seed)?)?));
-            out.rock
-                .push(make(skin::blades(kelp::model(seed)?, 2.9, 0.42)?));
-            out.grass
-                .push(make(skin::blades(reef::grass(seed)?, 0.45, 0.09)?));
+            out.rock.push(make(skin::blades(kelp::model(seed)?, 2.9, 0.42)?));
+            out.grass.push(make(skin::blades(reef::grass(seed)?, 0.45, 0.09)?));
         }
         let p = site.bed;
         for side in [-1., 1.] {

@@ -241,6 +241,8 @@ impl ItemLooks {
 mod tests {
     use super::*;
     use solvane_rules::items::Slot;
+    
+    
 
     fn looks() -> ItemLooks {
         ItemLooks::load(solvane_base::repo::data().join("looks/items.json")).unwrap()
@@ -375,10 +377,8 @@ mod tests {
         let looks = looks();
         let rules = solvane_rules::test_rules();
         let read = |rel: String| {
-            String::from_utf8_lossy(
-                &std::fs::read(solvane_base::repo::game().join(&rel)).unwrap_or_default(),
-            )
-            .into_owned()
+            String::from_utf8_lossy(&std::fs::read(solvane_base::repo::game().join(&rel)).unwrap_or_default())
+                .into_owned()
         };
         for b in rules.items.bases.iter().filter(|b| b.kind == "instrument") {
             let text = read(
@@ -427,17 +427,14 @@ mod tests {
         for base in looks.held.bases.values().chain(looks.held.props.values()) {
             for tier in base.tiers(&looks.held) {
                 let rel = looks.model_file(base, tier).unwrap();
-                let bytes =
-                    std::fs::read(solvane_base::repo::game().join(&rel)).unwrap_or_default();
+                let bytes = std::fs::read(solvane_base::repo::game().join(&rel)).unwrap_or_default();
                 if !String::from_utf8_lossy(&bytes).contains("\"grip\"") {
                     bad.push(format!("{rel}: missing, or no grip node"));
                 } else if loaded < load {
                     loaded += 1;
-                    if let Err(e) = engine::prelude::Model::load_scene_with(
-                        &rel,
-                        solvane_base::repo::game(),
-                        &Default::default(),
-                    ) {
+                    if let Err(e) =
+                        engine::prelude::Model::load_scene_with(&rel, solvane_base::repo::game(), &Default::default())
+                    {
                         bad.push(format!("{rel}: {e}"));
                     }
                 }

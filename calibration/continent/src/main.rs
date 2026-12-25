@@ -184,8 +184,7 @@ fn main() -> EngineResult<()> {
         &camp_pads,
     ));
     let c = Arc::new(unshaped.with_habitat_pockets(habitat_plan.clone()));
-    let fronts =
-        solvane_areas::fronts::Front::load_all(&data.join("world/veridia"), &c.map).map_err(bad)?;
+    let fronts = solvane_areas::fronts::Front::load_all(&data.join("world/veridia"), &c.map).map_err(bad)?;
     let camp_plans = Arc::new(solvane_game::camps::world_plans(&camps, &fronts, &c));
     let habitat_stops: Vec<(String, [f32; 2], f32, f32)> = if view == "habitat_tour" {
         build_habitat_tour_stops(&habitat_plan, &camps)
@@ -654,7 +653,8 @@ fn main() -> EngineResult<()> {
             world.report("region", &region);
             world.report("flown_m", flown);
             world.check("camera above the ground", eye.y > ground([eye.x, eye.z]));
-            if (view == "fly" && flown >= length) || (view == "window_ride" && flown >= RIDE_LENGTH)
+            if (view == "fly" && flown >= length)
+                || (view == "window_ride" && flown >= RIDE_LENGTH)
             {
                 for (r, v) in per_region.iter_mut() {
                     v.sort_by(f32::total_cmp);

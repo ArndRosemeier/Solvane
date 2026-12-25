@@ -159,9 +159,7 @@ mod tests {
         let mut travel = Travel::default();
         assert_eq!(travel.order(), Order::Follow);
         for order in Order::ALL {
-            assert!(travel
-                .hear("Bram", &format!("Bram, {}", order.phrase()))
-                .is_some());
+            assert!(travel.hear("Bram", &format!("Bram, {}", order.phrase())).is_some());
             assert_eq!(travel.order(), order);
             let icon = solvane_base::repo::game().join("ui").join(order.icon());
             assert!(icon.is_file(), "{}", icon.display());

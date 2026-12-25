@@ -238,12 +238,7 @@ fn crane(art: &mut Art, b: &TownBuilding, front: bool) -> EngineResult<()> {
         for z in [-1., 1.] {
             let foot = crate_at + Vec3::new(x * 1.66, 0., z * 1.39);
             beam(&mut w.frame, hook, foot + Vec3::Y * 2.8, 0.087, iron())?;
-            block(
-                &mut w.oak,
-                foot - Vec3::Y * 0.03,
-                Vec3::new(0.31, 2.9, 0.32),
-                tan,
-            )?;
+            block(&mut w.oak, foot - Vec3::Y * 0.03, Vec3::new(0.31, 2.9, 0.32), tan)?;
             if x > 0. {
                 for h in [0.2, 2.6] {
                     block(

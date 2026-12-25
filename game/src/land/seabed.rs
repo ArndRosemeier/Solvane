@@ -26,12 +26,7 @@ const SUNLIT_DEPTH: f32 = 18.;
 
 pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
     for (kind, count, range, make) in [
-        (
-            GRASS,
-            3,
-            35.,
-            (|n| skin::blades(reef::grass(n)?, 0.45, 0.09)) as fn(u64) -> EngineResult<Mesh>,
-        ),
+        (GRASS, 3, 35., (|n| skin::blades(reef::grass(n)?, 0.45, 0.09)) as fn(u64) -> EngineResult<Mesh>),
         (TALUS, 3, 35., |n| {
             let mut stones = rock::talus(n)?;
             skin::rock(&mut stones)?;
@@ -286,11 +281,7 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) -> EngineResul
                     .map(|r| r[CLIFF])
                     .filter(|_| !site.water.sea);
                 let mut blocks = Vec::new();
-                site.draw(
-                    groups.entry(layer).or_insert_with(Mesh::new),
-                    &mut blocks,
-                    origin,
-                )?;
+                site.draw(groups.entry(layer).or_insert_with(Mesh::new), &mut blocks, origin)?;
                 // The sea breaks its rock. A lake's stays smooth.
                 for (k, mut block) in blocks.into_iter().enumerate().filter(|_| site.water.sea) {
                     block.position += origin;

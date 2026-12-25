@@ -48,13 +48,8 @@ fn rain(region: &str) -> f32 {
         "grom_vash_the_red_crags" | "the_eastern_bloodsteppe" => 0.3,
         "the_veil_scarred_basin" | "the_sundered_coast_shattered_shoals" => 0.5,
         "cinderwick_the_brass_quays" | "solkara_the_ember_terraces" => 0.6,
-        "oakhaven_the_pineward_march" | "the_whispering_deepwood" | "the_verdant_rim_jungles" => {
-            1.4
-        }
-        "brambleford_vale"
-        | "the_amber_riverlands"
-        | "suncoast_downs"
-        | "the_ironspine_highlands" => 1.5,
+        "oakhaven_the_pineward_march" | "the_whispering_deepwood" | "the_verdant_rim_jungles" => 1.4,
+        "brambleford_vale" | "the_amber_riverlands" | "suncoast_downs" | "the_ironspine_highlands" => 1.5,
         _ => 1.0,
     }
 }
@@ -88,26 +83,17 @@ impl Lay {
 
     fn beside(&self, k: usize) -> impl Iterator<Item = (usize, f32)> + '_ {
         let (i, j) = ((k % self.nx) as isize, (k / self.nx) as isize);
-        (-1..=1)
-            .flat_map(move |dj| (-1..=1).map(move |di| (di, dj)))
-            .filter_map(move |(di, dj)| {
-                let (a, b) = (i + di, j + dj);
-                let inside = a >= 0 && b >= 0 && a < self.nx as isize && b < self.nz as isize;
-                let step = if di != 0 && dj != 0 {
-                    CELL * std::f32::consts::SQRT_2
-                } else {
-                    CELL
-                };
-                ((di, dj) != (0, 0) && inside).then(|| (b as usize * self.nx + a as usize, step))
-            })
+        (-1..=1).flat_map(move |dj| (-1..=1).map(move |di| (di, dj))).filter_map(move |(di, dj)| {
+            let (a, b) = (i + di, j + dj);
+            let inside = a >= 0 && b >= 0 && a < self.nx as isize && b < self.nz as isize;
+            let step = if di != 0 && dj != 0 { CELL * std::f32::consts::SQRT_2 } else { CELL };
+            ((di, dj) != (0, 0) && inside).then(|| (b as usize * self.nx + a as usize, step))
+        })
     }
 
     fn survey(c: &Continent) -> Lay {
         let b = c.map.bounds;
-        let (nx, nz) = (
-            ((b[2] - b[0]) / CELL) as usize,
-            ((b[3] - b[1]) / CELL) as usize,
-        );
+        let (nx, nz) = (((b[2] - b[0]) / CELL) as usize, ((b[3] - b[1]) / CELL) as usize);
         let cells: Vec<(Kind, f32, f32, bool)> = (0..nx * nz)
             .into_par_iter()
             .map(|k| {
@@ -139,8 +125,7 @@ impl Lay {
             .filter(|&k| {
                 lay.kind[k] == Kind::Land
                     && lay.beside(k).any(|(m, step)| {
-                        lay.kind[m] == Kind::Land
-                            && (lay.height[m] - lay.height[k]).abs() > CLIFF * step
+                        lay.kind[m] == Kind::Land && (lay.height[m] - lay.height[k]).abs() > CLIFF * step
                     })
             })
             .collect();
@@ -157,10 +142,7 @@ fn ground(c: &Continent, p: P2) -> (Kind, f32) {
     let h = c.height(x, z);
     let near = |at: P2, r: f32| flat::dist(at, p) < r;
     if c.outside_patch(x, z) < 45.0
-        || c.map
-            .places
-            .iter()
-            .any(|q| near(q.at, q.footprint_m.map_or(55.0, |r| 1.55 * r + 14.0)))
+        || c.map.places.iter().any(|q| near(q.at, q.footprint_m.map_or(55.0, |r| 1.55 * r + 14.0)))
         || c.recipes.placed.iter().any(|(at, r)| near(*at, r + 24.0))
         || c.districts.iter().any(|d| {
             let b = d.bbox;
@@ -257,13 +239,7 @@ fn drain(lay: &Lay) -> (Vec<usize>, Vec<f32>) {
         }
     }
     let mut runs: Vec<f32> = (0..n)
-        .map(|k| {
-            if lay.kind[k] == Kind::Land {
-                lay.rain[k] * CELL * CELL * 1e-6
-            } else {
-                0.0
-            }
-        })
+        .map(|k| if lay.kind[k] == Kind::Land { lay.rain[k] * CELL * CELL * 1e-6 } else { 0.0 })
         .collect();
     let mut down = order;
     down.sort_by(|a, b| full[*b].total_cmp(&full[*a]));
@@ -302,11 +278,10 @@ fn trace(lay: &Lay, to: &[usize], runs: &[f32]) -> Vec<Traced> {
     let mut out: Vec<Traced> = vec![];
     while let Some((end, start, joins)) = queue.pop_front() {
         let mut cells = vec![end, start];
-        while let Some(&up) = from[cells[cells.len() - 1]].iter().max_by(|a, b| {
-            runs[**a as usize]
-                .total_cmp(&runs[**b as usize])
-                .then(b.cmp(a))
-        }) {
+        while let Some(&up) = from[cells[cells.len() - 1]]
+            .iter()
+            .max_by(|a, b| runs[**a as usize].total_cmp(&runs[**b as usize]).then(b.cmp(a)))
+        {
             cells.push(up as usize);
         }
         // Keep off the brooks already laid, past its own mouth.
@@ -317,20 +292,14 @@ fn trace(lay: &Lay, to: &[usize], runs: &[f32]) -> Vec<Traced> {
             far += flat::dist(lay.spot(w[0]), lay.spot(w[1]));
             let p = lay.spot(w[1]);
             let clear = (0.8 * far).min(APART_M);
-            if taken
-                .iter()
-                .any(|&(_, c)| flat::dist(lay.spot(c), p) < clear)
-            {
+            if taken.iter().any(|&(_, c)| flat::dist(lay.spot(c), p) < clear) {
                 keep = i + 1;
                 break;
             }
         }
         cells.truncate(keep);
         cells.truncate(clean(lay, &cells));
-        let long: f32 = cells
-            .windows(2)
-            .map(|w| flat::dist(lay.spot(w[0]), lay.spot(w[1])))
-            .sum();
+        let long: f32 = cells.windows(2).map(|w| flat::dist(lay.spot(w[0]), lay.spot(w[1]))).sum();
         if long < SHORTEST_M {
             continue;
         }
@@ -342,11 +311,7 @@ fn trace(lay: &Lay, to: &[usize], runs: &[f32]) -> Vec<Traced> {
                 }
             }
         }
-        out.push(Traced {
-            runs: [runs[cells[cells.len() - 1]], runs[start]],
-            cells,
-            joins,
-        });
+        out.push(Traced { runs: [runs[cells[cells.len() - 1]], runs[start]], cells, joins });
     }
     out
 }
@@ -391,19 +356,14 @@ fn line_of(c: &Continent, lay: &Lay, t: &Traced) -> Vec<P2> {
         .map(|i| {
             let m = 2.min(i).min(n - 1 - i);
             let near = &raw[i - m..=i + m];
-            let sum = near
-                .iter()
-                .fold([0.0; 2], |s, p| [s[0] + p[0], s[1] + p[1]]);
+            let sum = near.iter().fold([0.0; 2], |s, p| [s[0] + p[0], s[1] + p[1]]);
             sum.map(|v| (v / near.len() as f32 * 10.0).round() / 10.0)
         })
         .collect();
     let mut mouth = raw[n - 1];
     // Into the middle of the river, not to its edge.
     if !t.joins {
-        if let Some(r) = c
-            .river_at(mouth[0], mouth[1])
-            .filter(|r| r.from_edge() < 12.0)
-        {
+        if let Some(r) = c.river_at(mouth[0], mouth[1]).filter(|r| r.from_edge() < 12.0) {
             let line = &c.rivers[r.river].line;
             let near = line
                 .iter()
@@ -440,10 +400,7 @@ fn picture(c: &Continent, lay: &Lay, brooks: &[(Vec<P2>, [f32; 2])], out: &str) 
         img.put_pixel(i as u32, j as u32, image::Rgb(px));
     }
     let mut dot = |p: P2, r: i32, px: [u8; 3]| {
-        let (i, j) = (
-            ((p[0] - lay.at[0]) / CELL) as i32,
-            ((p[1] - lay.at[1]) / CELL) as i32,
-        );
+        let (i, j) = (((p[0] - lay.at[0]) / CELL) as i32, ((p[1] - lay.at[1]) / CELL) as i32);
         for (di, dj) in (-r..=r).flat_map(|a| (-r..=r).map(move |b| (a, b))) {
             let (a, b) = (i + di, j + dj);
             if a >= 0 && b >= 0 && a < lay.nx as i32 && b < lay.nz as i32 {
@@ -459,11 +416,7 @@ fn picture(c: &Continent, lay: &Lay, brooks: &[(Vec<P2>, [f32; 2])], out: &str) 
             let m = (flat::dist(w[0], w[1]) / 4.0).ceil().max(1.0);
             for i in 0..=m as i32 {
                 let t = i as f32 / m;
-                dot(
-                    [0, 1].map(|a| w[0][a] + (w[1][a] - w[0][a]) * t),
-                    1,
-                    [0, 230, 255],
-                );
+                dot([0, 1].map(|a| w[0][a] + (w[1][a] - w[0][a]) * t), 1, [0, 230, 255]);
             }
         }
     }
@@ -490,10 +443,7 @@ fn main() {
         "{\n \"note\": \"The brooks, traced from the land by game/examples/trace_brooks.rs. Do not edit by hand.\",\n \"brooks\": [\n",
     );
     for (i, (line, w)) in brooks.iter().enumerate() {
-        let points: Vec<String> = line
-            .iter()
-            .map(|p| format!("[{:.1},{:.1}]", p[0], p[1]))
-            .collect();
+        let points: Vec<String> = line.iter().map(|p| format!("[{:.1},{:.1}]", p[0], p[1])).collect();
         json += &format!(
             "  {{\"id\": \"brook_{i}\", \"width_m\": [{:.1}, {:.1}], \"line\": [{}]}}{}\n",
             w[0],
@@ -505,17 +455,8 @@ fn main() {
     json += " ]\n}\n";
     let path = data.join("world/veridia/brooks.json");
     std::fs::write(&path, json).expect("brooks.json is written");
-    let long: f32 = brooks
-        .iter()
-        .flat_map(|b| b.0.windows(2))
-        .map(|w| flat::dist(w[0], w[1]))
-        .sum();
-    println!(
-        "{} brooks, {:.1} km, into {}",
-        brooks.len(),
-        long / 1000.0,
-        path.display()
-    );
+    let long: f32 = brooks.iter().flat_map(|b| b.0.windows(2)).map(|w| flat::dist(w[0], w[1])).sum();
+    println!("{} brooks, {:.1} km, into {}", brooks.len(), long / 1000.0, path.display());
     if let Some(out) = std::env::args().nth(1) {
         picture(&c, &lay, &brooks, &out);
     }

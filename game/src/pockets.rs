@@ -90,18 +90,12 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("spider_cocoon", "pockets/prop_spider_cocoon.glb"),
     ("roost_nest", "pockets/prop_roost_nest.glb"),
     ("drake_nest", "pockets/prop_drake_nest.glb"),
-    (
-        "aqueduct_drain_mouth",
-        "pockets/prop_aqueduct_drain_mouth.glb",
-    ),
+    ("aqueduct_drain_mouth", "pockets/prop_aqueduct_drain_mouth.glb"),
     ("stone_cliff_stairs", "pockets/prop_stone_cliff_stairs.glb"),
     ("broken_ferry_punt", "pockets/prop_broken_ferry_punt.glb"),
     ("ferry_pier_ruin", "pockets/prop_ferry_pier_ruin.glb"),
     ("goblin_scrap_pile", "pockets/prop_goblin_scrap_pile.glb"),
-    (
-        "highland_shrine_altar",
-        "pockets/prop_highland_shrine_altar.glb",
-    ),
+    ("highland_shrine_altar", "pockets/prop_highland_shrine_altar.glb"),
     ("contested_pillar", "pockets/prop_contested_pillar.glb"),
     ("campfire_ring", "pockets/prop_campfire_ring.glb"),
     ("camp_banner", "pockets/prop_camp_banner.glb"),
@@ -122,10 +116,7 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("half_log_bench", "pockets/prop_half_log_bench.glb"),
     ("bedroll", "pockets/prop_bedroll.glb"),
     ("cold_fire_ring", "pockets/prop_cold_fire_ring.glb"),
-    (
-        "sandstone_windbreak",
-        "pockets/prop_sandstone_windbreak.glb",
-    ),
+    ("sandstone_windbreak", "pockets/prop_sandstone_windbreak.glb"),
     ("canvas_bundle", "pockets/prop_canvas_bundle.glb"),
     ("water_trough", "pockets/prop_water_trough.glb"),
     ("fallen_column_drum", "pockets/prop_fallen_column_drum.glb"),
@@ -344,10 +335,7 @@ pub(crate) fn load_scene_props(
     props_root: &Path,
 ) -> EngineResult<BTreeMap<&'static str, Vec<PreparedMesh>>> {
     let load = |&(key, rel): &(&'static str, &str)| {
-        Ok((
-            key,
-            load_scene_prop(&props_root.join(rel), props_root, key)?,
-        ))
+        Ok((key, load_scene_prop(&props_root.join(rel), props_root, key)?))
     };
     let props = engine::parallel::on_background_threads(|| build_all(files, load))?;
     Ok(props.into_iter().collect())
@@ -355,11 +343,7 @@ pub(crate) fn load_scene_props(
 
 /// A prop's parts as meshes, with the loader's material fixes below (the
 /// monuments place them with their masonry).
-pub(crate) fn scene_prop_meshes(
-    path: &Path,
-    props_root: &Path,
-    key: &str,
-) -> EngineResult<Vec<Mesh>> {
+pub(crate) fn scene_prop_meshes(path: &Path, props_root: &Path, key: &str) -> EngineResult<Vec<Mesh>> {
     let scene = crate::material_assets::scene(path, props_root)?;
     let mut out = Vec::with_capacity(scene.parts.len());
     for (pi, mut mesh) in scene.parts.into_iter().enumerate() {
@@ -468,9 +452,8 @@ impl PocketAssets {
         .map(|r| prepare_rock_lod(r, 1.4))
         .collect();
 
-        let mut granite_slab_raw = build_all(&[611u32, 612, 613], |&s| {
-            rock_model_with(RockShape::Slab, s, None)
-        })?;
+        let mut granite_slab_raw =
+            build_all(&[611u32, 612, 613], |&s| rock_model_with(RockShape::Slab, s, None))?;
         for r in &mut granite_slab_raw {
             apply_rock_layer(r, &granite_layer, 2.2, 0.86)?;
         }
@@ -479,9 +462,8 @@ impl PocketAssets {
             .map(|r| prepare_rock_lod(r, 1.4))
             .collect();
 
-        let mut granite_block_raw = build_all(&[621u32, 622, 623], |&s| {
-            rock_model_with(RockShape::Block, s, None)
-        })?;
+        let mut granite_block_raw =
+            build_all(&[621u32, 622, 623], |&s| rock_model_with(RockShape::Block, s, None))?;
         for r in &mut granite_block_raw {
             apply_rock_layer(r, &granite_layer, 2.0, 0.86)?;
         }
@@ -492,18 +474,13 @@ impl PocketAssets {
 
         // Pale-Rot Hollow mossy rocks: angular weathered granite Blocks & Slabs with
         // restrained muted Fen-style moss/lichen (never bright neon-green potato blobs).
-        let mut mossy_raw =
-            build_all(&[(631u32, true), (632, false), (633, true)], |&(s, blk)| {
-                rock_model_with(
-                    if blk {
-                        RockShape::Block
-                    } else {
-                        RockShape::Slab
-                    },
-                    s,
-                    None,
-                )
-            })?;
+        let mut mossy_raw = build_all(&[(631u32, true), (632, false), (633, true)], |&(s, blk)| {
+            rock_model_with(
+                if blk { RockShape::Block } else { RockShape::Slab },
+                s,
+                None,
+            )
+        })?;
         for r in &mut mossy_raw {
             apply_rock_layer(r, &granite_layer, 2.0, 0.88)?;
             apply_rock_growth(
@@ -520,9 +497,8 @@ impl PocketAssets {
             .map(|r| prepare_rock_lod(r, 1.3))
             .collect();
 
-        let mut trav_slabs_raw = build_all(&[641u32, 642, 643], |&s| {
-            rock_model_with(RockShape::Slab, s, None)
-        })?;
+        let mut trav_slabs_raw =
+            build_all(&[641u32, 642, 643], |&s| rock_model_with(RockShape::Slab, s, None))?;
         for r in &mut trav_slabs_raw {
             apply_rock_layer(r, &travertine_layer, 2.0, 0.62)?;
             apply_rock_growth(
@@ -539,9 +515,8 @@ impl PocketAssets {
             .map(|r| prepare_rock_lod(r, 1.5))
             .collect();
 
-        let mut trav_boulders_raw = build_all(&[651u32, 652, 653], |&s| {
-            rock_model_with(RockShape::Boulder, s, None)
-        })?;
+        let mut trav_boulders_raw =
+            build_all(&[651u32, 652, 653], |&s| rock_model_with(RockShape::Boulder, s, None))?;
         for r in &mut trav_boulders_raw {
             apply_rock_layer(r, &travertine_layer, 1.8, 0.64)?;
             apply_rock_growth(
@@ -578,9 +553,8 @@ impl PocketAssets {
             .collect();
 
         // Orbiting angular jointed basalt/granite stone fragments around the Crown-Scar shard.
-        let mut frags_raw = build_all(&[681u32, 682, 683], |&s| {
-            rock_model_with(RockShape::Block, s, None)
-        })?;
+        let mut frags_raw =
+            build_all(&[681u32, 682, 683], |&s| rock_model_with(RockShape::Block, s, None))?;
         let mut crown_fragment = Vec::with_capacity(frags_raw.len());
         for r in &mut frags_raw {
             apply_rock_layer(r, &granite_layer, 1.6, 0.82)?;
@@ -694,12 +668,7 @@ impl PocketAssets {
             // hollow reads hung and damp (the paint-over), not a clean park edge.
             |&(sp, v)| {
                 if sp == TreeSpecies::Oak {
-                    let decay = Decay {
-                        moss: 0.6,
-                        lichen: 0.7,
-                        sparse: 0.15,
-                        ..Decay::default()
-                    };
+                    let decay = Decay { moss: 0.6, lichen: 0.7, sparse: 0.15, ..Decay::default() };
                     tree_model_decayed(sp, v, &decay)
                 } else {
                     tree_model(sp, v)
@@ -866,9 +835,10 @@ impl InstanceBatch {
             if places.is_empty() {
                 continue;
             }
-            let parts = assets.props.get(name).ok_or_else(|| {
-                EngineError::InvalidValue(format!("missing pocket prop '{name}'"))
-            })?;
+            let parts = assets
+                .props
+                .get(name)
+                .ok_or_else(|| EngineError::InvalidValue(format!("missing pocket prop '{name}'")))?;
             if name == "star_glass_cluster" && parts.len() > 1 {
                 // Part 0 is the opaque `alkali_stone` rock base; parts 1.. are the
                 // translucent `star_glass` & `star_glass_violet` shards with Fresnel shader.
@@ -965,10 +935,7 @@ impl PocketWorld {
             Some(a) => a,
             None => {
                 let mut a = PocketAssets::prepare(&crate::land::textures_dir(), &props_dir())?;
-                a.signposts = crate::signs::prepare(
-                    &plan.wayfinding.signposts,
-                    &crate::game_root().join("../data"),
-                )?;
+                a.signposts = crate::signs::prepare(&plan.wayfinding.signposts, &crate::game_root().join("../data"))?;
                 owned = a;
                 &owned
             }
@@ -1013,16 +980,9 @@ impl PocketWorld {
 
         let mut sign_lamps = Vec::new();
         for sp in &plan.wayfinding.signposts {
-            let sign = assets
-                .signposts
-                .iter()
-                .find(|s| s.id == sp.id)
-                .ok_or_else(|| {
-                    EngineError::InvalidValue(format!(
-                        "signpost {} was not prepared with the pocket assets",
-                        sp.id
-                    ))
-                })?;
+            let sign = assets.signposts.iter().find(|s| s.id == sp.id).ok_or_else(|| {
+                EngineError::InvalidValue(format!("signpost {} was not prepared with the pocket assets", sp.id))
+            })?;
             spawn_signpost(world, sp, sign, height, &mut sign_lamps)?;
             inspectables.push(signpost_inspectable(sp, &sign.made));
         }
@@ -1440,13 +1400,7 @@ impl PocketInspectUi {
     }
 
     /// Draw the quiet bottom-center interact hint or the open parchment clue note.
-    pub fn draw(
-        &mut self,
-        frame: &Frame,
-        near: Option<&Inspectable>,
-        npc_near: bool,
-        talk_key: Key,
-    ) {
+    pub fn draw(&mut self, frame: &Frame, near: Option<&Inspectable>, npc_near: bool, talk_key: Key) {
         let key = talk_key.as_str();
         let now = frame.time;
         let skin = self.skin.clone();
@@ -1690,16 +1644,8 @@ fn build_sheared_ring_terrace(
             }
             // Omit ~15% of weathered seat blocks for authentic ruined gaps.
             if rng.f32() < 0.15 {
-                let p0 = Vec3::new(
-                    a0_raw.cos() * r_in,
-                    (y_top - 0.36).max(0.05),
-                    a0_raw.sin() * r_in,
-                );
-                let p1 = Vec3::new(
-                    a1_raw.cos() * r_in,
-                    (y_top - 0.36).max(0.05),
-                    a1_raw.sin() * r_in,
-                );
+                let p0 = Vec3::new(a0_raw.cos() * r_in, (y_top - 0.36).max(0.05), a0_raw.sin() * r_in);
+                let p1 = Vec3::new(a1_raw.cos() * r_in, (y_top - 0.36).max(0.05), a1_raw.sin() * r_in);
                 let out_in = Vec3::new(-amid.cos(), 0.0, -amid.sin());
                 ledge.edge(&[p0, p1], out_in, 0.45);
                 continue;
@@ -1728,29 +1674,13 @@ fn build_sheared_ring_terrace(
                 c,
             )?;
             // Tuck dense 3D grass & moss tufts along BOTH inner and outer step joints.
-            let p0_in = Vec3::new(
-                a0.cos() * (r_in + 0.04),
-                y_top + dy,
-                a0.sin() * (r_in + 0.04),
-            );
-            let p1_in = Vec3::new(
-                a1.cos() * (r_in + 0.04),
-                y_top + dy,
-                a1.sin() * (r_in + 0.04),
-            );
+            let p0_in = Vec3::new(a0.cos() * (r_in + 0.04), y_top + dy, a0.sin() * (r_in + 0.04));
+            let p1_in = Vec3::new(a1.cos() * (r_in + 0.04), y_top + dy, a1.sin() * (r_in + 0.04));
             let out_in = Vec3::new(-amid.cos(), 0.0, -amid.sin());
             ledge.edge(&[p0_in, p1_in], out_in, 0.32);
             if i % 2 == 0 {
-                let p0_out = Vec3::new(
-                    a0.cos() * (r_out - 0.04),
-                    y_top + dy,
-                    a0.sin() * (r_out - 0.04),
-                );
-                let p1_out = Vec3::new(
-                    a1.cos() * (r_out - 0.04),
-                    y_top + dy,
-                    a1.sin() * (r_out - 0.04),
-                );
+                let p0_out = Vec3::new(a0.cos() * (r_out - 0.04), y_top + dy, a0.sin() * (r_out - 0.04));
+                let p1_out = Vec3::new(a1.cos() * (r_out - 0.04), y_top + dy, a1.sin() * (r_out - 0.04));
                 let out_dir = Vec3::new(amid.cos(), 0.0, amid.sin());
                 ledge.edge(&[p0_out, p1_out], out_dir, 0.28);
             }
@@ -1867,12 +1797,7 @@ fn build_sheared_ring_terrace(
         (ledge_model.far.prepare(), 220.0),
     ];
 
-    Ok((
-        ashlar.prepare(),
-        blocks.prepare(),
-        flags.prepare(),
-        ledge_levels,
-    ))
+    Ok((ashlar.prepare(), blocks.prepare(), flags.prepare(), ledge_levels))
 }
 
 // --------------------------------------------------- 3D pocket builders
@@ -1953,8 +1878,7 @@ fn spawn_composed(
         let d = pose.rule;
         let Some((is_prop, key)) = dress_target(&d.what) else {
             return Err(EngineError::InvalidValue(format!(
-                "pocket {}: unknown '{}' (prop:<key> or lod:<family>)",
-                p.spec.id, d.what
+                "pocket {}: unknown '{}' (prop:<key> or lod:<family>)", p.spec.id, d.what
             )));
         };
         let (pt, yaw, s) = (pose.pt, pose.yaw, pose.scale);
@@ -2284,8 +2208,7 @@ fn spawn_steaming_terraces(
             let pt = p.world_xz(lx, lz);
             let downhill = a.sin() > -0.15;
             // Point convex cascading outer lip (+Z of prop_travertine_rim) outward from basin.
-            let outward_yaw =
-                (p.spec.yaw_deg + a.cos().atan2(a.sin()).to_degrees()).rem_euclid(360.0);
+            let outward_yaw = (p.spec.yaw_deg + a.cos().atan2(a.sin()).to_degrees()).rem_euclid(360.0);
             let sx = rng.range([0.92, 1.18]);
             let sy = if downhill {
                 rng.range([0.95, 1.25])
@@ -2299,11 +2222,7 @@ fn spawn_steaming_terraces(
                 "travertine_rim",
                 Place::new(pt[0], base_y, pt[1])
                     .with_yaw_deg(outward_yaw + rng.range([-8.0, 8.0]))
-                    .with_pitch_deg(if downhill {
-                        rng.range([3.0, 9.0])
-                    } else {
-                        rng.range([-3.0, 3.0])
-                    })
+                    .with_pitch_deg(if downhill { rng.range([3.0, 9.0]) } else { rng.range([-3.0, 3.0]) })
                     .with_stretch(Vec3::new(sx, sy, sz))
                     .with_tint(if i % 3 == 0 { trav_cream } else { trav_chalk }),
             );
@@ -2361,16 +2280,19 @@ fn spawn_steaming_terraces(
     {
         let pt = p.world_xz(lx, lz);
         let gy = height(pt[0], pt[1]);
-        let fog = engine::local_fog::LocalFog::bank((pt[0], gy + sy * 0.42, pt[1]), (sx, sy, sz))
-            .density(density)
-            .color(rgb(244, 248, 252))
-            .falloff(2.0)
-            .edge(3.2)
-            .patchiness(0.65)
-            .patch_size(4.5)
-            .wind(Vec3::new(0.25, 0.38, 0.15))
-            .forward(0.68)
-            .seed(61202 + fi as u32 * 31);
+        let fog = engine::local_fog::LocalFog::bank(
+            (pt[0], gy + sy * 0.42, pt[1]),
+            (sx, sy, sz),
+        )
+        .density(density)
+        .color(rgb(244, 248, 252))
+        .falloff(2.0)
+        .edge(3.2)
+        .patchiness(0.65)
+        .patch_size(4.5)
+        .wind(Vec3::new(0.25, 0.38, 0.15))
+        .forward(0.68)
+        .seed(61202 + fi as u32 * 31);
         world.local_fog_mut().spawn(fog)?;
     }
 
@@ -2520,17 +2442,19 @@ fn spawn_pale_rot_grove(
     }
 
     // Volumetric Engine `LocalFog::ground_mist` pooling across the shaded hollow floor.
-    let hollow_fog =
-        engine::local_fog::LocalFog::ground_mist((cx, cy - 0.6 + 2.75, cz), (32.0, 5.5, 32.0))
-            .density(0.13)
-            .color(rgb(150, 164, 152))
-            .falloff(1.8)
-            .edge(4.2)
-            .patchiness(0.56)
-            .patch_size(5.5)
-            .wind(Vec3::new(0.22, 0.04, 0.14))
-            .forward(0.58)
-            .seed(61203);
+    let hollow_fog = engine::local_fog::LocalFog::ground_mist(
+        (cx, cy - 0.6 + 2.75, cz),
+        (32.0, 5.5, 32.0),
+    )
+    .density(0.13)
+    .color(rgb(150, 164, 152))
+    .falloff(1.8)
+    .edge(4.2)
+    .patchiness(0.56)
+    .patch_size(5.5)
+    .wind(Vec3::new(0.22, 0.04, 0.14))
+    .forward(0.58)
+    .seed(61203);
     world.local_fog_mut().spawn(hollow_fog)?;
 
     // 1. 8 gnarled decaying snags (`tree_model_decayed` Engine 0.294 hand-wide bark &
@@ -2807,11 +2731,7 @@ fn spawn_pale_rot_grove(
     {
         let pt = p.world_xz(lx, lz);
         let y = height(pt[0], pt[1]);
-        for &(ox, oz, s) in &[
-            (-1.55, -0.75, 0.95),
-            (1.55, -0.75, 0.92),
-            (0.0, -1.55, 1.12),
-        ] {
+        for &(ox, oz, s) in &[(-1.55, -0.75, 0.95), (1.55, -0.75, 0.92), (0.0, -1.55, 1.12)] {
             let mp = p.world_xz(lx + ox, lz + oz);
             batch.lod(
                 "mossy_boulder",
@@ -3447,8 +3367,7 @@ fn spawn_wildfire_scar(
         let side = if clump % 2 == 0 { 1.0 } else { -1.0 };
         let mut crng = Rng::new(p.spec.seed ^ (0xF17E_0000 + clump as u64));
         let lx = side * crng.range([r * 0.22, r * 0.92]) + rng.range([-1.3, 1.3]);
-        let lz = -long_r * 0.76
-            + (clump as f32 / 31.0) * long_r * 1.52
+        let lz = -long_r * 0.76 + (clump as f32 / 31.0) * long_r * 1.52
             + crng.range([-2.2, 2.2])
             + rng.range([-1.3, 1.3]);
         let pt = p.world_xz(lx, lz);
@@ -3559,16 +3478,11 @@ impl SignLamp {
             SignLightKind::Lamp => (Lamp::point(at, color, 2.5, 7.0), None),
             SignLightKind::Glow => (Lamp::point(at, color, 1.2, 4.0), None),
         };
-        Self {
-            lamp,
-            flames,
-            live: None,
-        }
+        Self { lamp, flames, live: None }
     }
 
     fn update(&mut self, world: &mut World, eye: Vec3, daylight: f32) -> EngineResult<()> {
-        let near =
-            eye.distance_squared(self.lamp.position) < SIGN_LIGHT_REACH_M * SIGN_LIGHT_REACH_M;
+        let near = eye.distance_squared(self.lamp.position) < SIGN_LIGHT_REACH_M * SIGN_LIGHT_REACH_M;
         match (&self.live, near) {
             (None, true) => {
                 let lamp = world.add_lamp(self.lamp)?;
@@ -3625,6 +3539,7 @@ mod tests {
     use solvane_areas::world::WorldMap;
     use solvane_areas::Area;
     use solvane_rules::Rules;
+    
 
     #[test]
     fn all_pocket_prop_glbs_are_present() {
@@ -3641,26 +3556,16 @@ mod tests {
     /// LOD family, and sensible numbers (a typo would only show in a run).
     #[test]
     fn composed_pocket_dressing_names_known_props_and_families() {
-        let text =
-            std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/pockets.json"))
-                .unwrap();
+        let text = std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/pockets.json")).unwrap();
         let file: solvane_areas::pockets::PocketsFile = serde_json::from_str(&text).unwrap();
         let mut composed = 0;
         for p in &file.pockets {
             if p.kind != PocketKind::Composed {
-                assert!(
-                    p.dress.is_empty() && p.parts.is_empty(),
-                    "{}: dress/parts need kind composed",
-                    p.id
-                );
+                assert!(p.dress.is_empty() && p.parts.is_empty(), "{}: dress/parts need kind composed", p.id);
                 continue;
             }
             composed += 1;
-            assert!(
-                !p.dress.is_empty(),
-                "{}: a composed pocket needs dress",
-                p.id
-            );
+            assert!(!p.dress.is_empty(), "{}: a composed pocket needs dress", p.id);
             for (i, d) in p.dress.iter().enumerate() {
                 assert!(
                     d.what == SIGNPOST_DRESS || dress_target(&d.what).is_some(),
@@ -3668,11 +3573,7 @@ mod tests {
                     p.id,
                     d.what
                 );
-                assert!(
-                    d.count >= 1 && d.scale[0] > 0.0 && d.scale[0] <= d.scale[1],
-                    "{} dress {i}: count/scale",
-                    p.id
-                );
+                assert!(d.count >= 1 && d.scale[0] > 0.0 && d.scale[0] <= d.scale[1], "{} dress {i}: count/scale", p.id);
                 if let Some([a, b]) = d.ring {
                     assert!(0.0 <= a && a <= b, "{} dress {i}: ring from..to", p.id);
                 }
@@ -3693,11 +3594,7 @@ mod tests {
         let mut charting = Charting::new(&map, &data).unwrap();
         let extra = pocket_map_places(&plan);
         let discoverable = plan.pockets.iter().filter(|p| p.spec.discoverable).count();
-        assert_eq!(
-            extra.len(),
-            discoverable,
-            "every discoverable pocket has its pin"
-        );
+        assert_eq!(extra.len(), discoverable, "every discoverable pocket has its pin");
         charting.add_places(extra);
 
         let rules: &'static Rules = solvane_rules::test_rules();
@@ -3736,9 +3633,7 @@ mod tests {
         // Second discovery attempt (revisit / reload) must award zero additional XP.
         assert!(!host.discover_with_xp(me, "crown_scar", &crown.spec.name, reward));
         assert_eq!(host.player(me).unwrap().kit.xp, xp_after);
-        assert!(charting
-            .update_found(&[(me.0, crown.spec.at, 0.0)])
-            .is_empty());
+        assert!(charting.update_found(&[(me.0, crown.spec.at, 0.0)]).is_empty());
     }
 
     #[test]

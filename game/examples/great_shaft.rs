@@ -1,6 +1,6 @@
 //! Inspect the actual installed machine from the five cameras in dungeon data.
-use engine::grading::ColorGrade;
 use engine::ground_paint::MAX_GROUND_LAYERS;
+use engine::grading::ColorGrade;
 use engine::prelude::*;
 use engine::stream::{StreamSettings, WorldGenerator, WorldStream};
 use solvane_areas::dungeon::Warren;
@@ -31,11 +31,7 @@ impl WorldGenerator for Hill {
 
 fn land(w: &Warren) -> EngineResult<WorldStream> {
     let layers = linings(w)?;
-    let near = StreamSettings {
-        view_distance: 300.,
-        far_view_distance: 300.,
-        ..Default::default()
-    };
+    let near = StreamSettings { view_distance: 300., far_view_distance: 300., ..Default::default() };
     Ok(WorldStream::new(Hill(w.clone()), near)
         .with_terrain(move |t| t.with_ground_layers(Some(layers.clone()))))
 }
@@ -70,27 +66,17 @@ fn linings(w: &Warren) -> EngineResult<GroundLayers> {
     ];
     let layers = (sets.iter())
         .map(|&(set, tile_m)| {
-            let mut layer =
-                TextureLayer::load(solvane_game::land::textures_dir().join(set), tile_m)?;
+            let mut layer = TextureLayer::load(solvane_game::land::textures_dir().join(set), tile_m)?;
             layer.limit_texture_size(1024);
             Ok(layer)
         })
         .collect::<EngineResult<Vec<_>>>()?;
-    let forge = UnderLand {
-        walls: 0,
-        floors: 1,
-    };
+    let forge = UnderLand { walls: 0, floors: 1 };
     let mut layers = GroundLayers::new(layers)?.with_under_land(forge)?;
     for (name, min, max) in w.linings() {
         let under = match name {
-            "ember_rift" | "cold_slag" => UnderLand {
-                walls: 2,
-                floors: 3,
-            },
-            "machine_iron" => UnderLand {
-                walls: 4,
-                floors: 1,
-            },
+            "ember_rift" | "cold_slag" => UnderLand { walls: 2, floors: 3 },
+            "machine_iron" => UnderLand { walls: 4, floors: 1 },
             _ => forge,
         };
         layers = layers.with_under_land_within(under, min.into(), max.into())?;
@@ -104,8 +90,7 @@ fn main() -> EngineResult<()> {
     let w = Warren::load(&dir.join("dungeons"), id)
         .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
     let look = DungeonLooks::for_warren(&dir.join("looks/dungeons"), &w)?;
-    let light =
-        LightFile::load(&dir.join("looks/light.json")).map_err(EngineError::InvalidValue)?;
+    let light = LightFile::load(&dir.join("looks/light.json")).map_err(EngineError::InvalidValue)?;
     let grade = light.regions["suncoast_downs"].grade.clone();
     let mut shaft = Shaft::new(&w, &look)?;
     if engine::env::is_set("SOLVANE_SHAFT_PROBE") {
@@ -148,7 +133,8 @@ fn main() -> EngineResult<()> {
         .quality(Quality::High)
         .vsync(false);
     let mut n: usize = 0;
-    let lap_frames = engine::env::number::<u32>("SOLVANE_SHAFT_LAP_FRAMES").filter(|n| *n > 0);
+    let lap_frames = engine::env::number::<u32>("SOLVANE_SHAFT_LAP_FRAMES")
+        .filter(|n| *n > 0);
     let tour = engine::env::flag("SOLVANE_SHAFT_TOUR", false);
     // Keep the same camera path for a stationary machinery comparison.
     let stationary = engine::env::flag("SOLVANE_SHAFT_STATIC", false);

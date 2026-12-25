@@ -23,15 +23,7 @@ pub(super) fn key() -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     let brass = rgb(BRASS[0], BRASS[1], BRASS[2]);
     let worn = brass.lerp(rgb(70, 48, 24), 0.35);
-    super::super::landmarks::hoop(
-        &mut m,
-        Vec3::new(-0.19, 0.018, 0.),
-        Vec3::X,
-        Vec3::Z,
-        0.075,
-        0.032,
-        brass,
-    )?;
+    super::super::landmarks::hoop(&mut m, Vec3::new(-0.19, 0.018, 0.), Vec3::X, Vec3::Z, 0.075, 0.032, brass)?;
     for (mid, size, color) in [
         ([0.045, 0.018, 0.], [0.34, 0.032, 0.036], brass),
         ([-0.095, 0.02, 0.], [0.03, 0.04, 0.056], worn),
@@ -74,31 +66,18 @@ fn page(m: &mut Mesh, rng: &mut Rng, mid: Vec3, turn_deg: f32, under: bool) -> E
         let v = j as f32 / DOWN as f32;
         // A line of writing every other row, each as long as it happens to be.
         let written = j % 2 == 1 && (4..DOWN - 4).contains(&j);
-        let line = if written {
-            [3, ALONG - 3 - rng.range([0., 7.]) as usize]
-        } else {
-            [0, 0]
-        };
+        let line = if written { [3, ALONG - 3 - rng.range([0., 7.]) as usize] } else { [0, 0] };
         for i in 0..=ALONG {
             let u = i as f32 / ALONG as f32;
             // The two ends lift off the stone.
-            let lift = curl[0] * ((v - 0.78) / 0.22).max(0.).powi(2)
-                + curl[1] * ((0.16 - v) / 0.16).max(0.).powi(2);
-            let free = if under {
-                ((0.5 - u) / 0.3).clamp(0., 1.)
-            } else {
-                1.
-            };
+            let lift = curl[0] * ((v - 0.78) / 0.22).max(0.).powi(2) + curl[1] * ((0.16 - v) / 0.16).max(0.).powi(2);
+            let free = if under { ((0.5 - u) / 0.3).clamp(0., 1.) } else { 1. };
             let lift = lift * free * free;
             let wave = 0.0015 * (1. + (u * 9. + v * 5.).sin());
             // Torn a little at the edge.
             let edge = i == 0 || i == ALONG || j == 0 || j == DOWN;
             let torn = if edge { rng.range([-0.004, 0.004]) } else { 0. };
-            let p = Vec3::new(
-                (u - 0.5) * size.x + torn,
-                lift + wave,
-                (v - 0.5) * size.y + torn,
-            );
+            let p = Vec3::new((u - 0.5) * size.x + torn, lift + wave, (v - 0.5) * size.y + torn);
             let id = m.add_point(mid + turn * p)?;
             // The underside has points of its own: light falls the other way.
             let back = m.add_point(mid + turn * p - Vec3::Y * 0.001)?;
@@ -106,11 +85,7 @@ fn page(m: &mut Mesh, rng: &mut Rng, mid: Vec3, turn_deg: f32, under: bool) -> E
             below.push(back);
             let word = written && (line[0]..line[1]).contains(&i) && rng.f32() > 0.22;
             let stain = rng.range([0., 0.12]) + if edge { 0.35 } else { 0. };
-            let color = if word {
-                paper.lerp(ink, 0.85)
-            } else {
-                paper.lerp(rgb(120, 88, 52), stain)
-            };
+            let color = if word { paper.lerp(ink, 0.85) } else { paper.lerp(rgb(120, 88, 52), stain) };
             m.set_point_color(id, color)?;
             ids.push(id);
         }
@@ -149,10 +124,7 @@ mod tests {
             let up = pose(Vec3::ZERO, 0., written, false).position.y;
             assert!((SLAB_M..SLAB_M + 0.01).contains(&(up + lo.y)), "{lo}");
             // On the slab (1.45 by 0.75 m), between the candles near its ends.
-            assert!(
-                lo.x > -0.45 && hi.x < 0.45 && lo.z > -0.36 && hi.z < 0.36,
-                "{lo} {hi}"
-            );
+            assert!(lo.x > -0.45 && hi.x < 0.45 && lo.z > -0.36 && hi.z < 0.36, "{lo} {hi}");
             assert_eq!(pose(Vec3::ZERO, 0., written, true).scale == 1., written);
         }
     }

@@ -58,12 +58,7 @@ pub(super) fn build(plan: &TownPlan, art: &mut Art, keep: &[Vec3]) -> EngineResu
     };
     let mut walked = EVERY * 0.5;
     let mut turn = 0;
-    for (a, b) in h
-        .edge
-        .windows(4)
-        .step_by(2)
-        .zip(h.back.windows(4).step_by(2))
-    {
+    for (a, b) in h.edge.windows(4).step_by(2).zip(h.back.windows(4).step_by(2)) {
         let long = flat::dist([a[0], a[1]], [a[2], a[3]]);
         while walked < long {
             let t = walked / long;

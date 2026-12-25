@@ -15,10 +15,7 @@ pub(super) fn block(
     color: Color,
 ) -> EngineResult<()> {
     #[cfg(test)]
-    crate::flicker::note(
-        &[c - axes[1] * half.y, c + axes[1] * half.y],
-        half.x.max(half.z),
-    );
+    crate::flicker::note(&[c - axes[1] * half.y, c + axes[1] * half.y], half.x.max(half.z));
     let cut = cut.min(half.min_element() * 0.45);
     // Eight corners, each cut into three points: one on every face.
     let mut held = [[None; 3]; 8];
@@ -57,12 +54,7 @@ pub(super) fn block(
     for k in 0..3 {
         let (u, v) = (1 << ((k + 1) % 3), 1 << ((k + 2) % 3));
         for side in [0, 1 << k] {
-            face(&[
-                at(side, k),
-                at(side | u, k),
-                at(side | u | v, k),
-                at(side | v, k),
-            ])?;
+            face(&[at(side, k), at(side | u, k), at(side | u | v, k), at(side | v, k)])?;
         }
         // The four edges along axis k.
         let (a, b) = ((k + 1) % 3, (k + 2) % 3);
@@ -79,26 +71,14 @@ pub(super) fn block(
 
 impl Casting {
     /// A hewn block of stone, square to the casting, that stops walkers.
-    pub(super) fn stone_block(
-        &mut self,
-        c: Vec3,
-        half: Vec3,
-        rng: &mut Rng,
-        color: Color,
-    ) -> EngineResult<()> {
+    pub(super) fn stone_block(&mut self, c: Vec3, half: Vec3, rng: &mut Rng, color: Color) -> EngineResult<()> {
         block(&mut self.stone, c, [X, Y, Z], half, 0.12, rng, color)?;
         self.stops.push((c, half));
         Ok(())
     }
 
     /// A timber (or anything else of the enamel's stuff) that stops walkers.
-    pub(super) fn timber(
-        &mut self,
-        c: Vec3,
-        half: Vec3,
-        rng: &mut Rng,
-        color: Color,
-    ) -> EngineResult<()> {
+    pub(super) fn timber(&mut self, c: Vec3, half: Vec3, rng: &mut Rng, color: Color) -> EngineResult<()> {
         block(&mut self.enamel, c, [X, Y, Z], half, 0.06, rng, color)?;
         self.stops.push((c, half));
         Ok(())
@@ -106,22 +86,13 @@ impl Casting {
 
     /// Six-sided basalt standing in a cluster on `foot`: the tallest in the
     /// middle, `r` across, `h` high, leaning out by `lean`.
-    pub(super) fn columns(
-        &mut self,
-        foot: Vec3,
-        r: f32,
-        h: f32,
-        lean: Vec3,
-        rng: &mut Rng,
-        color: Color,
-    ) -> EngineResult<()> {
+    pub(super) fn columns(&mut self, foot: Vec3, r: f32, h: f32, lean: Vec3, rng: &mut Rng, color: Color) -> EngineResult<()> {
         let thick = (r * 0.42).clamp(0.45, 1.5);
         let step = thick * 1.74;
         let rows = (r / step).ceil() as i32;
         for i in -rows..=rows {
             for j in -rows..=rows {
-                let p =
-                    X * (step * (i as f32 + 0.5 * (j & 1) as f32)) + Z * (step * 0.87 * j as f32);
+                let p = X * (step * (i as f32 + 0.5 * (j & 1) as f32)) + Z * (step * 0.87 * j as f32);
                 let far = p.length() / r;
                 if far > 1. {
                     continue;
@@ -129,32 +100,16 @@ impl Casting {
                 let tall = h * (1. - 0.62 * far * far) * rng.range([0.78, 1.08]);
                 let shade = forms::dimmed(color, rng.range([0.72, 1.12]));
                 let (a, b) = (foot + p - Y * 1.2, foot + p + Y * tall + lean * (tall / h));
-                hex(
-                    &mut self.stone,
-                    a,
-                    b,
-                    thick * rng.range([0.97, 1.05]),
-                    rng,
-                    shade,
-                )?;
+                hex(&mut self.stone, a, b, thick * rng.range([0.97, 1.05]), rng, shade)?;
             }
         }
         // The block it makes at a walker's height.
-        self.stops.push((
-            foot + lean * 0.15 + Y * h * 0.3,
-            Vec3::new(r * 0.8, h * 0.3, r * 0.8),
-        ));
+        self.stops.push((foot + lean * 0.15 + Y * h * 0.3, Vec3::new(r * 0.8, h * 0.3, r * 0.8)));
         Ok(())
     }
 
     /// A hanging chain from `top` down to `end`.
-    pub(super) fn chain(
-        &mut self,
-        top: Vec3,
-        end: Vec3,
-        link: f32,
-        color: Color,
-    ) -> EngineResult<()> {
+    pub(super) fn chain(&mut self, top: Vec3, end: Vec3, link: f32, color: Color) -> EngineResult<()> {
         let d = end - top;
         let n = (d.length() / (link * 1.35)).ceil().max(1.) as usize;
         let way = d.normalize();
@@ -162,29 +117,14 @@ impl Casting {
         for i in 0..n {
             let p = top + d * ((i as f32 + 0.5) / n as f32);
             let across = if i % 2 == 0 { side } else { way.cross(side) };
-            hoop(
-                &mut self.bronze,
-                p,
-                across,
-                way,
-                link * 0.8,
-                link * 0.34,
-                color,
-            )?;
+            hoop(&mut self.bronze, p, across, way, link * 0.8, link * 0.34, color)?;
         }
         Ok(())
     }
 }
 
 /// One six-sided column, its head broken a little out of level.
-pub(super) fn hex(
-    m: &mut Mesh,
-    a: Vec3,
-    b: Vec3,
-    r: f32,
-    rng: &mut Rng,
-    color: Color,
-) -> EngineResult<()> {
+pub(super) fn hex(m: &mut Mesh, a: Vec3, b: Vec3, r: f32, rng: &mut Rng, color: Color) -> EngineResult<()> {
     #[cfg(test)]
     crate::flicker::note(&[a, b], r);
     let way = (b - a).normalize();
@@ -197,11 +137,7 @@ pub(super) fn hex(
             c + (side * d.x + other * d.y) * r + way * (d.dot(tilt) * r)
         })
     };
-    let (foot, neck, head) = (
-        ring(a, r, Vec2::ZERO),
-        ring(b - way * r * 0.12, r, tilt),
-        ring(b, r * 0.86, tilt),
-    );
+    let (foot, neck, head) = (ring(a, r, Vec2::ZERO), ring(b - way * r * 0.12, r, tilt), ring(b, r * 0.86, tilt));
     // Hard edges: every face has points of its own.
     let mut quad = |p: [Vec3; 4]| -> EngineResult<()> {
         let mut ids = [None; 4];
@@ -225,14 +161,7 @@ pub(super) fn hex(
 
 /// A heap round `foot`, `r` out and `h` high, its slope lumpy and its rim
 /// run out flat. Nothing stops a walker wading in, unless it is told to.
-pub(super) fn heap(
-    m: &mut Mesh,
-    foot: Vec3,
-    r: f32,
-    h: f32,
-    seed: u64,
-    color: Color,
-) -> EngineResult<()> {
+pub(super) fn heap(m: &mut Mesh, foot: Vec3, r: f32, h: f32, seed: u64, color: Color) -> EngineResult<()> {
     #[cfg(test)]
     crate::flicker::note(&[foot, foot + Y * h], r);
     const SIDES: usize = 36;
@@ -253,8 +182,7 @@ pub(super) fn heap(
         let ring = (0..SIDES)
             .map(|k| {
                 let d = Vec2::from_angle(TAU * k as f32 / SIDES as f32);
-                let reach =
-                    r * (1. + 0.16 * solvane_areas::noise::fbm2(seed ^ 5, d.x * 1.7, d.y * 1.7, 2));
+                let reach = r * (1. + 0.16 * solvane_areas::noise::fbm2(seed ^ 5, d.x * 1.7, d.y * 1.7, 2));
                 let out = reach * t;
                 // Angle of rest, with a rounded head and a run-out toe.
                 let fall = (1. - t).powf(1.25) + lumps(d, out) * (1. - t).min(t * 3.);
@@ -285,16 +213,7 @@ mod tests {
         let mut rng = Rng::new(4);
         let col = rgb(90, 90, 90);
         let mut m = Mesh::new();
-        block(
-            &mut m,
-            X * 3.,
-            [X, Y, Z],
-            Vec3::new(1., 2., 0.5),
-            0.05,
-            &mut rng,
-            col,
-        )
-        .unwrap();
+        block(&mut m, X * 3., [X, Y, Z], Vec3::new(1., 2., 0.5), 0.05, &mut rng, col).unwrap();
         let v = volume(&m);
         assert!((7.4..8.0).contains(&v), "{v}");
         let mut m = Mesh::new();

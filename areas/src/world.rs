@@ -6,8 +6,8 @@
 //! y up. The origin is the centre of the Suncoast patch, so its own map file
 //! keeps its coordinates.
 
-use serde::Deserialize;
 use solvane_base::srgb::Srgb;
+use serde::Deserialize;
 use std::path::Path;
 
 use crate::{AreaError, Site, SiteKind};
@@ -15,11 +15,11 @@ use crate::{AreaError, Site, SiteKind};
 mod settlement;
 mod venue;
 pub mod winding;
+pub use venue::{Venue, VenueKind};
 pub use settlement::{
     Architecture, Construction, Entrance, LocalWork, Outpost, RoofCraft, StreetStyle, TownCulture,
     TownPalette, TownRecipe, WallFabric,
 };
-pub use venue::{Venue, VenueKind};
 
 pub type P2 = [f32; 2];
 
@@ -353,9 +353,7 @@ pub struct Harbour {
 
 fn continent_folder(name: &str) -> Result<String, AreaError> {
     if name.is_empty()
-        || !name
-            .bytes()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
+        || !name.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
     {
         return crate::bad(format!("invalid continent id '{name}'"));
     }
@@ -505,21 +503,14 @@ impl WorldMap {
             }
             p.check_venues(say);
             if let Some(h) = &p.hold {
-                if p.kind != "settlement"
-                    || p.canopy.is_some()
-                    || h.name.trim().is_empty()
-                    || !(40. ..=240.).contains(&h.approach_m)
-                    || h.rise_m.abs() > 32.
-                {
+                if p.kind != "settlement" || p.canopy.is_some() || h.name.trim().is_empty()
+                    || !(40. ..=240.).contains(&h.approach_m) || h.rise_m.abs() > 32. {
                     say(format!("{}: invalid ceremonial approach", p.id));
                 }
             }
             if let Some(site) = &p.canopy {
                 if p.kind != "settlement" || site.entrance(self, p.at).is_none() {
-                    say(format!(
-                        "{}: upper town needs a market and room for the eastern approach",
-                        p.id
-                    ));
+                    say(format!("{}: upper town needs a market and room for the eastern approach", p.id));
                 }
             }
             if let Some(h) = &p.harbour {

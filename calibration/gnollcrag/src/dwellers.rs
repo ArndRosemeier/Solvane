@@ -25,18 +25,13 @@ pub struct Dwellers {
 impl Dwellers {
     /// Those `GNOLL_MOBS` names, or none.
     pub fn load(data: &Path, warren: &Warren) -> EngineResult<Option<Self>> {
-        let Some(wanted) = setting("GNOLL_MOBS") else {
-            return Ok(None);
-        };
+        let Some(wanted) = setting("GNOLL_MOBS") else { return Ok(None) };
         let wanted: Vec<&str> = wanted.split(',').map(str::trim).collect();
         let file = EncountersFile::load(&data.join("encounters.json")).map_err(bad)?;
         let looks = CreatureLooks::load(&data.join("looks/creatures.json")).map_err(bad)?;
         let (mut ids, mut all) = (vec![], vec![]);
         for camp in file.maps.values().flat_map(|m| &m.camps) {
-            let Some(y) = camp
-                .y
-                .filter(|_| wanted.iter().any(|w| camp.id.starts_with(w)))
-            else {
+            let Some(y) = camp.y.filter(|_| wanted.iter().any(|w| camp.id.starts_with(w))) else {
                 continue;
             };
             // A camp's height is a rough one: the floor within two metres of it.
@@ -58,32 +53,20 @@ impl Dwellers {
             }
         }
         if all.is_empty() {
-            return Err(bad(format!(
-                "GNOLL_MOBS: no camp of {wanted:?} under the ground"
-            )));
+            return Err(bad(format!("GNOLL_MOBS: no camp of {wanted:?} under the ground")));
         }
         let game = root().join("../../game");
-        let models = CreatureModels::load(
-            &game.join("assets/creatures"),
-            &game.join("../assets"),
-            looks,
-            &ids,
-        )?;
+        let models =
+            CreatureModels::load(&game.join("assets/creatures"), &game.join("../assets"), looks, &ids)?;
         let act = setting("GNOLL_ACT").unwrap_or_default();
-        let doing = Doing {
-            casting: act == "cast",
-            aloft: act == "aloft",
-            ..Doing::default()
-        };
+        let doing = Doing { casting: act == "cast", aloft: act == "aloft", ..Doing::default() };
         Ok(Some(Self { models, all, doing }))
     }
 
     pub fn spawn(&self, world: &mut World) -> EngineResult<()> {
         for d in &self.all {
             let m = &self.models.models[&d.model];
-            let place = Place::new(d.at.x, d.at.y, d.at.z)
-                .with_yaw_deg(d.yaw_deg)
-                .with_scale(m.scale);
+            let place = Place::new(d.at.x, d.at.y, d.at.z).with_yaw_deg(d.yaw_deg).with_scale(m.scale);
             let body = world.spawn_animated_shared(m.model.clone(), place)?;
             world.set_anim_graph(body, self.models.graph(&d.model))?;
             world.report(format!("dweller_{}", d.model), format!("{:.2?}", d.at));

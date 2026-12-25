@@ -55,13 +55,8 @@ pub(super) fn build(
     if m.stone.face_count() > 0 {
         let marble = crate::land::textures_dir().join("marble_face");
         crate::material_assets::layer(marble, 6.4)?.apply_triplanar(&mut m.stone)?;
-        m.stone
-            .set_surface_material(SurfaceMaterial::STONE.with_seed(5201.));
-        m.stone.set_growth(Growth {
-            moss: 0.,
-            lichen: 0.05,
-            stains: 0.45,
-        })?;
+        m.stone.set_surface_material(SurfaceMaterial::STONE.with_seed(5201.));
+        m.stone.set_growth(Growth { moss: 0., lichen: 0.05, stains: 0.45 })?;
     }
     m.publish(vec![room.place()], batches, lamps, solids)
 }
@@ -166,10 +161,7 @@ impl Casting {
                 .map_or(0., |low| (line[0] - low).dot(-inward).clamp(0., 0.8));
             let foot = Vec3::new(line[0].x, 0., line[0].z) + inward * (0.12 + curve);
             // A way leaves here: a pillar would stand in it.
-            if [1.2, 2.8]
-                .iter()
-                .any(|y| room.air(foot + Y * *y - inward * 0.9) > 0.)
-            {
+            if [1.2, 2.8].iter().any(|y| room.air(foot + Y * *y - inward * 0.9) > 0.) {
                 continue;
             }
             let head = line[2].y.max(room.size.y * 0.3);
@@ -546,13 +538,7 @@ impl Casting {
             self.lamps.push((foot + Z * 1.7 + Y * 0.9, storm(), 6., 8.));
         }
         let mut rng = Rng::new(5203);
-        for (x, z) in [
-            (-0.86, -0.62),
-            (-0.88, 0.16),
-            (-0.84, 0.66),
-            (0.87, -0.5),
-            (0.86, 0.6),
-        ] {
+        for (x, z) in [(-0.86, -0.62), (-0.88, 0.16), (-0.84, 0.66), (0.87, -0.5), (0.86, 0.6)] {
             let at = Vec3::new(x * wide, 0., z * long);
             if room.air(at + Y * 0.8) > 0.2 {
                 self.books(at, rng.range([1.1, 1.9]), 46, &mut rng)?;
@@ -576,10 +562,8 @@ impl Casting {
         let a = -PI * 0.08;
         let out = X * a.cos() * side + Y * a.sin();
         let floor = Vec3::new(0., LOW, eye.z);
-        let (Some(end), Some(foot)) = (
-            room.wall(eye, out, reach),
-            room.wall(floor, X * side, reach),
-        ) else {
+        let (Some(end), Some(foot)) = (room.wall(eye, out, reach), room.wall(floor, X * side, reach))
+        else {
             return Ok(());
         };
         if engine::flat::dist(end, foot) > 1.6 || room.on_a_way(foot, 2.) {
@@ -597,13 +581,8 @@ impl Casting {
 
     /// Books that slid off their shelves, `n` of them heaped at `mid`.
     fn books(&mut self, mid: Vec3, reach: f32, n: usize, rng: &mut Rng) -> EngineResult<()> {
-        const BOARDS: [(u8, u8, u8); 5] = [
-            (96, 44, 34),
-            (52, 62, 92),
-            (112, 82, 46),
-            (62, 74, 52),
-            (74, 50, 72),
-        ];
+        const BOARDS: [(u8, u8, u8); 5] =
+            [(96, 44, 34), (52, 62, 92), (112, 82, 46), (62, 74, 52), (74, 50, 72)];
         for _ in 0..n {
             let (a, q) = (rng.range([0., TAU]), rng.range([0., 1.]));
             let out = q.powf(0.7);
@@ -627,13 +606,7 @@ impl Casting {
                 add_turned_box(m, lid, axes, half.with_y(0.012), board)?;
             }
             let spine = p - axes[0] * half.x;
-            add_turned_box(
-                m,
-                spine,
-                axes,
-                Vec3::new(0.014, half.y + 0.02, half.z),
-                board,
-            )?;
+            add_turned_box(m, spine, axes, Vec3::new(0.014, half.y + 0.02, half.z), board)?;
         }
         Ok(())
     }

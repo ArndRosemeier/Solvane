@@ -21,39 +21,26 @@ impl Drill {
 
     pub(crate) fn offered_trial(&self) -> Option<&'static OpeningTrial> {
         let class = &self.original.as_ref()?.kit.class;
-        let s = self
-            .host
-            .rules()
-            .class(class)
-            .ok()?
-            .opening_trial
-            .as_ref()?;
+        let s = self.host.rules().class(class).ok()?.opening_trial.as_ref()?;
         let me = self.host.player(self.tester)?.unit;
         let knows = |id: &String| self.host.fight().unit(me).ability(id).is_some();
         (s.actions.contains(&self.ability.id) && s.actions.iter().all(knows)).then_some(s)
     }
 
     pub(crate) fn challenge(&mut self) {
-        let Some(spec) = self.offered_trial() else {
-            return;
-        };
+        let Some(spec) = self.offered_trial() else { return };
         self.restart(false);
         if self.refused.is_some() || self.practicing() {
             return;
         }
         let me = self.host.player(self.tester).unwrap().unit;
-        let count = if spec.finish == TrialFinish::Separate {
-            2
-        } else {
-            1
-        };
+        let count = if spec.finish == TrialFinish::Separate { 2 } else { 1 };
         self.cast.foes = self.bench.dummies[..count].to_vec();
         self.cast.friends.clear();
         for w in self.bench.warriors {
             self.host.put_player(w, self.at(AWAY, 0.), 0.);
         }
-        self.host
-            .put_player(self.tester, self.at(DUMMIES[0].0 - spec.gap_m, 0.), 0.);
+        self.host.put_player(self.tester, self.at(DUMMIES[0].0 - spec.gap_m, 0.), 0.);
         for (i, d) in self.bench.dummies.into_iter().enumerate() {
             let (z, x) = if i < count { DUMMIES[i] } else { (AWAY, 0.) };
             self.host.bench_move_dummy(d, self.at(z, x));
@@ -64,10 +51,8 @@ impl Drill {
         if spec.wounded {
             self.host.bench_wound(self.tester, 0.42);
         }
-        self.host
-            .apply_intent(self.tester, Intent::Target(Some(self.cast.foes[0] as u32)));
-        self.host
-            .apply_intent(self.tester, Intent::AutoAttack(false));
+        self.host.apply_intent(self.tester, Intent::Target(Some(self.cast.foes[0] as u32)));
+        self.host.apply_intent(self.tester, Intent::AutoAttack(false));
         // A new sheet starts its counted pools empty. Never use bench_ready
         // here: that supplies the resources for a Watch demonstration.
         debug_assert!(self.host.fight().unit(me).alive());
@@ -106,21 +91,13 @@ impl Drill {
             TrialFinish::Withdraw | TrialFinish::Absorb | TrialFinish::Drain
         ));
         let total = t.spec.actions.len() + extra;
-        let done = if t.verdict.as_ref().is_some_and(Result::is_ok) {
-            total
-        } else {
-            t.next
-        };
+        let done = if t.verdict.as_ref().is_some_and(Result::is_ok) { total } else { t.next };
         Some((done, total))
     }
 
     pub(crate) fn back_step(&mut self) {
-        let Some(t) = self.trial.as_mut().filter(|t| t.spec.step) else {
-            return;
-        };
-        let Some(p) = self.host.player(self.tester) else {
-            return;
-        };
+        let Some(t) = self.trial.as_mut().filter(|t| t.spec.step) else { return };
+        let Some(p) = self.host.player(self.tester) else { return };
         let fight = self.host.fight();
         let d = self.cast.foes[0];
         let mut feet = p.feet;
@@ -145,12 +122,8 @@ impl Drill {
     }
 
     pub(super) fn trial_tick(&mut self) {
-        let Some(t) = self.trial.as_mut().filter(|t| t.verdict.is_none()) else {
-            return;
-        };
-        let Some(p) = self.host.player(self.tester) else {
-            return;
-        };
+        let Some(t) = self.trial.as_mut().filter(|t| t.verdict.is_none()) else { return };
+        let Some(p) = self.host.player(self.tester) else { return };
         let fight = self.host.fight();
         let d = self.cast.foes[0];
         if t.spec.finish == TrialFinish::Withdraw && t.next == 1 && fight.distance(p.unit, d) > 2. {
@@ -167,12 +140,8 @@ impl Drill {
 
     pub(super) fn trial_event(&mut self, event: &Event) {
         let Event::Fight(e) = event else { return };
-        let Some(t) = self.trial.as_mut().filter(|t| t.verdict.is_none()) else {
-            return;
-        };
-        let Some(p) = self.host.player(self.tester) else {
-            return;
-        };
+        let Some(t) = self.trial.as_mut().filter(|t| t.verdict.is_none()) else { return };
+        let Some(p) = self.host.player(self.tester) else { return };
         let me = p.unit;
         let fight = self.host.fight();
         let spec = t.spec;
@@ -185,13 +154,7 @@ impl Drill {
             })
         };
         if spec.finish == TrialFinish::PetLead {
-            if let FightEvent::Hit {
-                user,
-                target,
-                amount,
-                ..
-            } = e
-            {
+            if let FightEvent::Hit { user, target, amount, .. } = e {
                 if *target == foe && *amount > 0. {
                     if Some(*user) == fight.pet_of(me) && fight.unit(foe).target() == Some(*user) {
                         t.pet_first = true;
@@ -206,9 +169,7 @@ impl Drill {
         let Some(action) = spec.actions.get(t.next) else {
             match spec.finish {
                 TrialFinish::Absorb => {
-                    let Some(id) = status(&spec.actions[0]) else {
-                        return;
-                    };
+                    let Some(id) = status(&spec.actions[0]) else { return };
                     if matches!(e,FightEvent::Hit {user,target,..} if *user==foe && *target==me) {
                         let blocked = t.shield - fight.unit(me).shield_left(id);
                         if blocked > 0. {
@@ -235,19 +196,11 @@ impl Drill {
             && matches!(e, FightEvent::Missed { user, cause: Cause::Ability(id), status: None, .. }
                 if *user == me && id == action)
         {
-            t.verdict = Some(Err(
-                "Your opener missed. Reset to try again from hiding.".into()
-            ));
+            t.verdict = Some(Err("Your opener missed. Reset to try again from hiding.".into()));
             return;
         }
         let lesson = class.first_lessons.iter().find(|l| l.ability == *action);
-        if let FightEvent::CastStarted {
-            unit,
-            ability,
-            target,
-            ..
-        } = e
-        {
+        if let FightEvent::CastStarted { unit, ability, target, .. } = e {
             if *unit == me && *ability == *action {
                 t.echo = lesson
                     .is_some_and(|l| l.when.iter().all(|c| fight.check(me, Some(*target), c)));
@@ -256,25 +209,15 @@ impl Drill {
         let last = t.next + 1 == spec.actions.len();
         let landed = match spec.finish {
             TrialFinish::Song => match e {
-                FightEvent::Hit {
-                    user,
-                    target,
-                    cause: Cause::Status(id),
-                    amount,
-                    ..
-                } if !last => {
+                FightEvent::Hit { user, target, cause: Cause::Status(id), amount, .. } if !last => {
                     *user == me
                         && *target == foe
                         && *amount > 0.
                         && status(action) == Some(id.as_str())
                 }
-                FightEvent::Healed {
-                    user,
-                    target,
-                    cause: Cause::Status(id),
-                    amount,
-                    ..
-                } if last => {
+                FightEvent::Healed { user, target, cause: Cause::Status(id), amount, .. }
+                    if last =>
+                {
                     *user == me
                         && *target == me
                         && *amount > 0.
@@ -312,9 +255,7 @@ impl Drill {
                     && fight.unit(me).ability(action).is_some_and(|a| a.cast > 0.)
                     && !t.echo))
         {
-            t.verdict = Some(Err(
-                "The opening passed. Reset to try a different timing.".into()
-            ));
+            t.verdict = Some(Err("The opening passed. Reset to try a different timing.".into()));
             return;
         }
         t.next += 1;
@@ -323,9 +264,7 @@ impl Drill {
         } else if last {
             match spec.finish {
                 TrialFinish::Absorb => {
-                    t.shield = fight
-                        .unit(me)
-                        .shield_left(status(action).unwrap_or_default())
+                    t.shield = fight.unit(me).shield_left(status(action).unwrap_or_default())
                 }
                 TrialFinish::Drain | TrialFinish::Withdraw => {}
                 _ => t.verdict = Some(Ok("Reset to try another approach.".into())),
@@ -338,8 +277,8 @@ impl Drill {
 mod tests {
     use super::super::tests::drill;
     use super::*;
-    use solvane_rules::fight::PetCommand;
     use solvane_rules::test_rules as rules;
+    use solvane_rules::fight::PetCommand;
 
     // Drive only the public controls. Wait for a landed effect before advancing
     // and repeat a builder when the spender isn't affordable yet.
@@ -370,29 +309,23 @@ mod tests {
                     }
                 } else if n < spec.actions.len() || spec.finish == TrialFinish::Drain {
                     let ready = |id: &&String| {
-                        f.ability_states(me)
-                            .any(|(a, s)| a.id == **id && s.usable && !s.active)
+                        f.ability_states(me).any(|(a, s)| a.id == **id && s.usable && !s.active)
                     };
                     if let Some(action) = spec
                         .actions
                         .get(n)
                         .filter(ready)
                         .or_else(|| {
-                            spec.actions
-                                .get(n.saturating_sub(1))
-                                .filter(ready)
-                                .filter(|_| {
-                                    n > 0
-                                        && !matches!(
-                                            spec.finish,
-                                            TrialFinish::Song | TrialFinish::PetLead
-                                        )
-                                })
+                            spec.actions.get(n.saturating_sub(1)).filter(ready).filter(|_| {
+                                n > 0
+                                    && !matches!(
+                                        spec.finish,
+                                        TrialFinish::Song | TrialFinish::PetLead
+                                    )
+                            })
                         })
                         .or_else(|| {
-                            (n == spec.actions.len())
-                                .then_some(&spec.actions[0])
-                                .filter(ready)
+                            (n == spec.actions.len()).then_some(&spec.actions[0]).filter(ready)
                         })
                     {
                         d.practice_input(Intent::UseAbility(action.clone()));
@@ -401,8 +334,7 @@ mod tests {
             }
             d.step(TICK_S);
         }
-        d.trial_progress()
-            .is_some_and(|(done, total)| done == total)
+        d.trial_progress().is_some_and(|(done, total)| done == total)
     }
 
     #[test]
@@ -415,11 +347,7 @@ mod tests {
                 d.step(TICK_S);
             }
         }
-        assert!(
-            d.verdict().is_some_and(|s| s.contains("Reset")),
-            "{:?}",
-            d.feedback()
-        );
+        assert!(d.verdict().is_some_and(|s| s.contains("Reset")), "{:?}", d.feedback());
         assert_eq!(d.trial.as_ref().unwrap().next, 1);
         d.reset_attempt();
         assert_eq!(d.trial.as_ref().unwrap().next, 0);
@@ -444,8 +372,7 @@ mod tests {
                 assert_eq!(d.rounds(), 0);
             }
             assert!(
-                d.trial_progress()
-                    .is_some_and(|(done, total)| done == total),
+                d.trial_progress().is_some_and(|(done, total)| done == total),
                 "{class}: {:?}",
                 d.feedback()
             );

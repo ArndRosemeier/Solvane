@@ -223,9 +223,7 @@ impl Drill {
         if picks.is_empty() {
             of.kit.augments.remove(&self.ability.id);
         } else {
-            of.kit
-                .augments
-                .insert(self.ability.id.clone(), picks.to_vec());
+            of.kit.augments.insert(self.ability.id.clone(), picks.to_vec());
         }
         let next = Self::new(self.host.rules(), &of, &self.ability.id, self.origin)?;
         self.replace(next, practice && self.can_practice());
@@ -236,29 +234,18 @@ impl Drill {
         if practice {
             next.stage();
             let ex = Expect::plan(&next.host, &next.bench, &next.ability);
-            let prompt = if next
-                .ability
-                .effects
-                .statuses
-                .iter()
-                .any(|s| s.cc == Some(Cc::Mez))
+            let prompt = if next.ability.effects.statuses.iter().any(|s| s.cc == Some(Cc::Mez))
                 && next.cast.foes.len() == 1
             {
-                let other = next
-                    .bench
-                    .dummies
-                    .iter()
-                    .copied()
-                    .find(|id| !next.cast.foes.contains(id))
-                    .expect("two spare dummies");
+                let other = next.bench.dummies.iter().copied()
+                    .find(|id| !next.cast.foes.contains(id)).expect("two spare dummies");
                 let (ahead, right) = DUMMIES[1];
                 next.host.bench_move_dummy(other, next.at(ahead, right));
                 next.cast.foes.push(other);
                 for foe in &next.cast.foes {
                     next.host.bench_provoke(*foe, next.tester);
                 }
-                next.host
-                    .apply_intent(next.tester, Intent::AutoAttack(false));
+                next.host.apply_intent(next.tester, Intent::AutoAttack(false));
                 "Sleep one dummy. Hit the other before it wakes."
             } else if ex.chant.is_some() {
                 "Stop the chant before it finishes."
@@ -282,26 +269,12 @@ impl Drill {
     }
 
     fn practice_event(&mut self, event: &Event) {
-        let Some(me) = self.host.player(self.tester).map(|p| p.unit) else {
-            return;
-        };
-        if let Event::Fight(FightEvent::Hit {
-            user,
-            target,
-            amount,
-            ..
-        }) = event
-        {
+        let Some(me) = self.host.player(self.tester).map(|p| p.unit) else { return };
+        if let Event::Fight(FightEvent::Hit { user, target, amount, .. }) = event {
             let f = self.host.fight();
-            if *user == me
-                && *amount > 0.
-                && self.cast.foes.contains(target)
-                && self.cast.foes.iter().any(|&u| {
-                    u != *target
-                        && f.unit(u)
-                            .statuses(f.time())
-                            .any(|(def, _, _, from)| from == me && def.cc == Some(Cc::Mez))
-                })
+            if *user == me && *amount > 0. && self.cast.foes.contains(target)
+                && self.cast.foes.iter().any(|&u| u != *target && f.unit(u).statuses(f.time())
+                    .any(|(def, _, _, from)| from == me && def.cc == Some(Cc::Mez)))
             {
                 self.spared_sleeper = true;
             }
@@ -315,13 +288,8 @@ impl Drill {
                 format!("Used {}", name(ability))
             }
             Event::Fight(FightEvent::StatusOff { unit, status })
-                if self.cast.foes.contains(unit)
-                    && self
-                        .ability
-                        .effects
-                        .statuses
-                        .iter()
-                        .any(|s| s.id == *status && s.cc.is_some()) =>
+                if self.cast.foes.contains(unit) && self.ability.effects.statuses.iter()
+                    .any(|s| s.id == *status && s.cc.is_some()) =>
             {
                 format!("{} ended", name(status))
             }
@@ -337,9 +305,7 @@ impl Drill {
 
     pub(crate) fn feedback(&self) -> Option<String> {
         let note = self.practice.as_ref()?;
-        if let Some(result) = self.verdict() {
-            return Some(result);
-        }
+        if let Some(result) = self.verdict() { return Some(result); }
         let fight = self.host.fight();
         let now = fight.time();
         let me = self.host.player(self.tester)?.unit;
@@ -349,15 +315,11 @@ impl Drill {
                 let who = if *id == me { "You" } else { "Dummy" };
                 return Some(format!("{who} · {} · {:.1}s", a.name, duration - elapsed));
             }
-            if let Some((s, left, _, _)) = unit
-                .statuses(now)
-                .find(|(s, _, _, from)| *from == me && s.cc.is_some())
-            {
+            if let Some((s, left, _, _)) = unit.statuses(now)
+                .find(|(s, _, _, from)| *from == me && s.cc.is_some()) {
                 let name = crate::view::ability_or_status_name(&self.host, &s.id);
                 if self.spared_sleeper && s.cc == Some(Cc::Mez) {
-                    return Some(format!(
-                        "You hit the other dummy · {name} has {left:.1}s left"
-                    ));
+                    return Some(format!("You hit the other dummy · {name} has {left:.1}s left"));
                 }
                 return Some(format!("{name} · {left:.1}s remaining"));
             }
@@ -397,8 +359,7 @@ impl Drill {
         let mut friends: Vec<UnitId> = vec![];
         // An ability on yourself alone (Feign Death, a form) is shown with no
         // dummy at all (Arnd 2026-12-20); a summon keeps one for its pet.
-        let alone =
-            ab.target == TargetKind::Caster && ab.aoe.is_none() && ab.effects.summon.is_none();
+        let alone = ab.target == TargetKind::Caster && ab.aoe.is_none() && ab.effects.summon.is_none();
         if ab.aoe.is_some() && !ex.foes.is_empty() {
             foes = self.bench.dummies.to_vec();
         } else if !alone {
@@ -582,18 +543,16 @@ impl Drill {
 #[cfg(test)]
 mod tests {
     use super::*;
+    
+    
 
     use solvane_rules::test_rules as rules;
 
     pub(super) fn drill(class: &str, level: u32, ability: &str) -> Drill {
         let r = rules();
         let mut world = Host::new(r, OpenGround, "Downs", vec![]);
-        let (people, _) = r
-            .character
-            .races
-            .iter()
-            .find(|(_, race)| race.classes.iter().any(|c| c == class))
-            .unwrap();
+        let (people, _) = r.character.races.iter()
+            .find(|(_, race)| race.classes.iter().any(|c| c == class)).unwrap();
         let me = world
             .join_as("Ava", Kit::new(class, people, level), [0.0; 3], 0.0)
             .unwrap();
@@ -630,11 +589,9 @@ mod tests {
             d.practice_input(Intent::UseAbility(action.into()));
             let mut used = false;
             for _ in 0..120 {
-                used |= d.step(TICK_S).iter().any(|e| {
-                    matches!(e,
-                        Event::Fight(FightEvent::Used { ability, .. }) if ability == action
-                    )
-                });
+                used |= d.step(TICK_S).iter().any(|e| matches!(e,
+                    Event::Fight(FightEvent::Used { ability, .. }) if ability == action
+                ));
                 if d.rounds() > 0 {
                     break;
                 }
@@ -667,12 +624,10 @@ mod tests {
         d.practice_input(Intent::UseAbility("mind_fracture".into()));
         let mut hit = false;
         for _ in 0..40 {
-            hit |= d.step(TICK_S).iter().any(|e| {
-                matches!(e,
-                    Event::Fight(FightEvent::Hit { user, target, amount, .. })
-                        if *user == me && *target == second && *amount > 0.
-                )
-            });
+            hit |= d.step(TICK_S).iter().any(|e| matches!(e,
+                Event::Fight(FightEvent::Hit { user, target, amount, .. })
+                    if *user == me && *target == second && *amount > 0.
+            ));
         }
         assert!(hit && d.host.fight().has_tag(first, "mesmerized"));
         assert!(d.feedback().unwrap().contains("other dummy"));
@@ -686,9 +641,7 @@ mod tests {
         let r = rules();
         let id = "sun_lance_smite";
         let mut world = Host::new(r, OpenGround, "Downs", vec![]);
-        let who = world
-            .join_as("Ava", Kit::new("paladin", "human", 10), [0.; 3], 0.)
-            .unwrap();
+        let who = world.join_as("Ava", Kit::new("paladin", "human", 10), [0.; 3], 0.).unwrap();
         let p = world.player(who).unwrap();
         let original = world.fight().unit(p.unit).ability(id).unwrap();
         let mut d = Drill::new(r, p, id, [0.; 3]).unwrap();
@@ -717,12 +670,7 @@ mod tests {
         let mut d = Drill::new(r, world.player(me).unwrap(), "spark_lance", [0.; 3]).unwrap();
         d.restart(true);
         assert!(!d.practicing());
-        assert!(world
-            .player(me)
-            .unwrap()
-            .kit
-            .untrained
-            .contains("spark_lance"));
+        assert!(world.player(me).unwrap().kit.untrained.contains("spark_lance"));
         let known = Drill::new(r, world.player(me).unwrap(), "glacial_shackles", [0.; 3]).unwrap();
         assert!(known.can_practice());
         assert!(known.offered_trial().is_none(), "lance is still untrained");
@@ -754,18 +702,10 @@ mod tests {
         }
         assert!(healed, "the heal landed on a wounded friend");
         let mut feign = drill("necromancer", 30, "feign_death");
-        assert!(
-            feign.cast().foes.is_empty() && feign.cast().friends.is_empty(),
-            "{:?}",
-            feign.cast()
-        );
+        assert!(feign.cast().foes.is_empty() && feign.cast().friends.is_empty(), "{:?}", feign.cast());
         for _ in 0..200 {
             feign.step(TICK_S);
         }
-        assert!(
-            feign.rounds() >= 1,
-            "alone it still goes off, refused: {:?}",
-            feign.refused()
-        );
+        assert!(feign.rounds() >= 1, "alone it still goes off, refused: {:?}", feign.refused());
     }
 }

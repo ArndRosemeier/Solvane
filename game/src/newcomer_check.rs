@@ -149,8 +149,7 @@ impl NewcomerCheck {
 
     fn shoot(&mut self, name: &str) {
         self.shots += 1;
-        self.events
-            .push_back(self.out.join(format!("{:02}-{name}.png", self.shots)));
+        self.events.push_back(self.out.join(format!("{:02}-{name}.png", self.shots)));
     }
 
     fn next(&mut self) {
@@ -182,10 +181,7 @@ impl NewcomerCheck {
         if since > GIVE_UP_S && !matches!(stage, Stage::Done | Stage::Tour) {
             crate::glog!("solvane: newcomer gives up on {stage:?}");
             self.given_up.push(format!("{stage:?}"));
-            out.push(Intent::Move {
-                forward: 0.0,
-                right: 0.0,
-            });
+            out.push(Intent::Move { forward: 0.0, right: 0.0 });
             self.next();
             return out;
         }
@@ -206,10 +202,7 @@ impl NewcomerCheck {
                 let over = since >= seconds;
                 if over || !self.asked {
                     self.asked = true;
-                    out.push(Intent::Move {
-                        forward: if over { 0.0 } else { 1.0 },
-                        right: 0.0,
-                    });
+                    out.push(Intent::Move { forward: if over { 0.0 } else { 1.0 }, right: 0.0 });
                 }
                 if over {
                     self.next();
@@ -248,10 +241,7 @@ impl NewcomerCheck {
             Stage::Fight => self.fight(host, who, now, &mut out),
             Stage::Loot => {
                 if let Some(corpse) = self.prey {
-                    out.push(Intent::Loot {
-                        corpse: corpse as u32,
-                        index: None,
-                    });
+                    out.push(Intent::Loot { corpse: corpse as u32, index: None });
                 }
                 self.next();
             }
@@ -305,9 +295,7 @@ impl NewcomerCheck {
     }
 
     fn hunt(&mut self, host: &mut Host, who: PlayerId, out: &mut Vec<Intent>) {
-        let Some(me) = host.player(who).map(|p| p.feet) else {
-            return;
-        };
+        let Some(me) = host.player(who).map(|p| p.feet) else { return };
         let near = host
             .mobs()
             .filter(|m| m.creature == PREY && m.dead_since.is_none())
@@ -328,15 +316,10 @@ impl NewcomerCheck {
 
     /// Runs up, swings, and uses whatever is ready, first slot first.
     fn fight(&mut self, host: &Host, who: PlayerId, now: f32, out: &mut Vec<Intent>) {
-        let (Some(p), Some(v)) = (host.player(who), crate::view::combat(host, who)) else {
-            return;
-        };
+        let (Some(p), Some(v)) = (host.player(who), crate::view::combat(host, who)) else { return };
         let mob = self.prey.and_then(|u| host.mob(u));
         let Some(m) = mob.filter(|m| m.dead_since.is_none()) else {
-            out.push(Intent::Move {
-                forward: 0.0,
-                right: 0.0,
-            });
+            out.push(Intent::Move { forward: 0.0, right: 0.0 });
             self.next();
             return;
         };
@@ -349,14 +332,9 @@ impl NewcomerCheck {
             self.shoot("pulled");
         }
         out.push(Intent::Target(Some(m.unit as u32)));
-        out.push(Intent::Face {
-            yaw_deg: flat::yaw_to(p.feet, m.feet),
-        });
+        out.push(Intent::Face { yaw_deg: flat::yaw_to(p.feet, m.feet) });
         let far = flat::dist(p.feet, m.feet) > 2.2;
-        out.push(Intent::Move {
-            forward: if far { 1.0 } else { 0.0 },
-            right: 0.0,
-        });
+        out.push(Intent::Move { forward: if far { 1.0 } else { 0.0 }, right: 0.0 });
         if !v.auto_attack {
             out.push(Intent::AutoAttack(true));
         }
@@ -370,9 +348,6 @@ impl NewcomerCheck {
     pub fn check(&self, world: &mut World) {
         world.report("newcomer_stage", format!("{:?}", SCRIPT[self.at]));
         world.report("newcomer_pictures", self.shots);
-        world.check(
-            "every stage of the newcomer's way went through",
-            self.given_up.is_empty(),
-        );
+        world.check("every stage of the newcomer's way went through", self.given_up.is_empty());
     }
 }

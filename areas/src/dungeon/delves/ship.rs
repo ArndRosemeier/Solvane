@@ -135,10 +135,7 @@ pub(super) fn build(
     link(
         shelf,
         stern,
-        &[
-            world(sh[0], DECK, sh[1] + 11.),
-            world(st[0], BED, st[1] - 11.),
-        ],
+        &[world(sh[0], DECK, sh[1] + 11.), world(st[0], BED, st[1] - 11.)],
         4.5,
         "shelf",
     );
@@ -210,16 +207,7 @@ pub(super) fn build(
     // The longship's hold and the boarding hall keep their planned shapes:
     // the ship and the boarding stair are fitted to them.
     let (keep, own) = ([keeper, deck], (seed, spec.build.room.plan));
-    let pieces = carved_pieces(
-        &rooms,
-        &mut passages,
-        &fixtures,
-        &keep,
-        &[],
-        &world,
-        DECK,
-        own,
-    );
+    let pieces = carved_pieces(&rooms, &mut passages, &fixtures, &keep, &[], &world, DECK, own);
     let mut warren = carved_warren(spec, seed, &world, pieces, vec![], "Ship burial")?;
     let landing = |[x, y, z]: [f32; 3], offset: f32| {
         warren
@@ -257,8 +245,9 @@ pub(super) fn build(
 /// the stair are fitted.
 #[allow(clippy::type_complexity)]
 fn side_rooms(rng: &mut Rng, inside: f32, outside: f32) -> ([[f32; 2]; 5], [[f32; 3]; 5]) {
-    let mut at =
-        |u: f32, v: f32, du: f32, dv: f32| [u + rng.range([-du, du]), v + rng.range([-dv, dv])];
+    let mut at = |u: f32, v: f32, du: f32, dv: f32| {
+        [u + rng.range([-du, du]), v + rng.range([-dv, dv])]
+    };
     let places = [
         at(inside, 60., 3., 4.),
         at(inside, 90., 4., 5.),
@@ -266,13 +255,7 @@ fn side_rooms(rng: &mut Rng, inside: f32, outside: f32) -> ([[f32; 2]; 5], [[f32
         at(inside, 123., 3., 3.),
         at(outside, 122., 4., 5.),
     ];
-    let mut grow = |h: [f32; 3]| {
-        [
-            h[0] * rng.range([0.8, 1.2]),
-            h[1],
-            h[2] * rng.range([0.8, 1.2]),
-        ]
-    };
+    let mut grow = |h: [f32; 3]| [h[0] * rng.range([0.8, 1.2]), h[1], h[2] * rng.range([0.8, 1.2])];
     let halves = [
         grow([8., 6.2, 8.]),
         grow([9., 7., 9.]),

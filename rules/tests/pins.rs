@@ -65,11 +65,7 @@ fn scratch_copy(name: &str) -> PathBuf {
     // The one look the rules read: the paths of the moons.
     let moons = "looks/light.json";
     std::fs::create_dir_all(dst.join("looks")).unwrap();
-    std::fs::write(
-        dst.join(moons),
-        std::fs::read(solvane_base::repo::data().join(moons)).unwrap(),
-    )
-    .unwrap();
+    std::fs::write(dst.join(moons), std::fs::read(solvane_base::repo::data().join(moons)).unwrap()).unwrap();
     dst
 }
 

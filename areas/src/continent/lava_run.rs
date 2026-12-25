@@ -64,28 +64,13 @@ pub struct RunBridge {
 pub(crate) fn load(path: &Path) -> Result<Vec<RunSpec>, AreaError> {
     let file: RunsFile = crate::read(path)?;
     for r in &file.runs {
-        let far = r
-            .way
-            .windows(2)
-            .map(|w| flat::dist(w[0], w[1]))
-            .sum::<f32>();
+        let far = r.way.windows(2).map(|w| flat::dist(w[0], w[1])).sum::<f32>();
         let falls = r.drops_m.windows(2).all(|d| d[0] + 3.0 < d[1]);
-        if r.way.len() < 2
-            || !(1.0..=6.0).contains(&r.width_m)
-            || !(1.0..=20.0).contains(&r.fall_out_m)
-        {
-            return bad(format!(
-                "{}: lava run {} needs a way, 1 to 6 m of width and a fall of 1 to 20 m",
-                path.display(),
-                r.id
-            ));
+        if r.way.len() < 2 || !(1.0..=6.0).contains(&r.width_m) || !(1.0..=20.0).contains(&r.fall_out_m) {
+            return bad(format!("{}: lava run {} needs a way, 1 to 6 m of width and a fall of 1 to 20 m", path.display(), r.id));
         }
         if !falls || r.drops_m.iter().any(|d| !(2.0..far - 5.0).contains(d)) {
-            return bad(format!(
-                "{}: lava run {}: drops go down its way, 3 m or more apart",
-                path.display(),
-                r.id
-            ));
+            return bad(format!("{}: lava run {}: drops go down its way, 3 m or more apart", path.display(), r.id));
         }
     }
     Ok(file.runs)
@@ -117,41 +102,23 @@ pub struct Run {
 impl Run {
     fn new(spec: RunSpec, sea: f32, height: &dyn Fn(f32, f32) -> f32) -> Self {
         let way: Vec<_> = spec.way.iter().map(|[x, z]| [*x, 0.0, *z]).collect();
-        let path: Vec<P2> = rounded(&way, spec.bend_m)
-            .into_iter()
-            .map(|[x, _, z]| [x, z])
-            .collect();
+        let path: Vec<P2> = rounded(&way, spec.bend_m).into_iter().map(|[x, _, z]| [x, z]).collect();
         let mut down = vec![0.0];
         for w in path.windows(2) {
             down.push(down[down.len() - 1] + flat::dist(w[0], w[1]));
         }
-        let mut run = Run {
-            spec,
-            path,
-            down,
-            reaches: vec![],
-            pool: [0.0; 3],
-            lo: [0.0; 2],
-            hi: [0.0; 2],
-        };
+        let mut run = Run { spec, path, down, reaches: vec![], pool: [0.0; 3], lo: [0.0; 2], hi: [0.0; 2] };
         let ends = [&[0.0], &run.spec.drops_m[..], &[run.length_m()]].concat();
         run.reaches = ends
             .windows(2)
-            .map(|w| Reach {
-                from_m: w[0],
-                to_m: w[1],
-                level: run.over_land(w[0], w[1], height),
-            })
+            .map(|w| Reach { from_m: w[0], to_m: w[1], level: run.over_land(w[0], w[1], height) })
             .collect();
         for i in (1..run.reaches.len()).rev() {
             let low = run.reaches[i].level + LEAST_DROP_M;
             run.reaches[i - 1].level = run.reaches[i - 1].level.max(low);
         }
         let (end, [dx, dz]) = run.at(run.length_m());
-        let [x, z] = [
-            end[0] + dx * run.spec.fall_out_m,
-            end[1] + dz * run.spec.fall_out_m,
-        ];
+        let [x, z] = [end[0] + dx * run.spec.fall_out_m, end[1] + dz * run.spec.fall_out_m];
         run.pool = [x, height(x, z).max(sea) + 0.3, z];
         for k in 0..2 {
             let all = || run.path.iter().map(|p| p[k]).chain([[x, z][k]]);
@@ -189,17 +156,11 @@ impl Run {
 
     /// The middle of the run `down_m` along it, and the way it runs there.
     pub fn at(&self, down_m: f32) -> (P2, P2) {
-        let i = self
-            .down
-            .partition_point(|d| *d < down_m)
-            .clamp(1, self.path.len() - 1);
+        let i = self.down.partition_point(|d| *d < down_m).clamp(1, self.path.len() - 1);
         let (a, b) = (self.path[i - 1], self.path[i]);
         let long = self.down[i] - self.down[i - 1];
         let t = (down_m - self.down[i - 1]) / long;
-        (
-            [0, 1].map(|k| a[k] + (b[k] - a[k]) * t),
-            [0, 1].map(|k| (b[k] - a[k]) / long),
-        )
+        ([0, 1].map(|k| a[k] + (b[k] - a[k]) * t), [0, 1].map(|k| (b[k] - a[k]) / long))
     }
 
     pub fn reach_at(&self, down_m: f32) -> &Reach {
@@ -222,8 +183,7 @@ impl Run {
 
     fn within(&self, [x, z]: P2, m: f32) -> bool {
         let m = m + self.outer_m().max(POOL_M);
-        (self.lo[0] - m..=self.hi[0] + m).contains(&x)
-            && (self.lo[1] - m..=self.hi[1] + m).contains(&z)
+        (self.lo[0] - m..=self.hi[0] + m).contains(&x) && (self.lo[1] - m..=self.hi[1] + m).contains(&z)
     }
 
     /// How far a point lies from the walls or the pool, less than nothing
@@ -259,20 +219,14 @@ impl super::Continent {
 
     /// Whether a built channel lies within `reach` metres of a point.
     pub(super) fn run_near(&self, p: P2, reach: f32) -> bool {
-        self.lava_runs
-            .iter()
-            .any(|r| r.within(p, reach) && r.off(p) < reach)
+        self.lava_runs.iter().any(|r| r.within(p, reach) && r.off(p) < reach)
     }
 
     /// How burnt the ground is beside a channel (0..1).
     pub(super) fn run_burnt(&self, x: f32, z: f32) -> f32 {
         let near = |r: &&Run| r.within([x, z], SCORCHED_M);
         let burnt = |r: &Run| (1.0 - r.off([x, z]) / SCORCHED_M).clamp(0.0, 1.0);
-        self.lava_runs
-            .iter()
-            .filter(near)
-            .map(burnt)
-            .fold(0.0, f32::max)
+        self.lava_runs.iter().filter(near).map(burnt).fold(0.0, f32::max)
     }
 
     /// Lay the map's channels on the finished land.

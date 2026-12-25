@@ -200,12 +200,7 @@ fn sheet(
         let (sum, count) = *corners.get(i)?;
         let floor = bed(x - origin.x);
         // A film over the bed keeps a thin edge wet rather than torn.
-        (count > 0).then(|| {
-            (
-                origin.y + (sum / count as f32).max(floor + 0.004),
-                origin.y + floor,
-            )
-        })
+        (count > 0).then(|| (origin.y + (sum / count as f32).max(floor + 0.004), origin.y + floor))
     })?;
     Ok(Some(water))
 }

@@ -22,9 +22,7 @@ pub(super) fn stations<'a>(
 /// open side, clear of every turning.
 fn station_yaw(map: &WorldMap, p: &MapPlace, kind: Outpost) -> f32 {
     if kind.at_war() {
-        return kind
-            .foe_of(p, &map.places)
-            .map_or(0.0, |q| flat::yaw_to(p.at, q.at));
+        return kind.foe_of(p, &map.places).map_or(0.0, |q| flat::yaw_to(p.at, q.at));
     }
     let mut roads: Vec<_> = crate::towns::road_dirs(map, p, 18.)
         .into_iter()
@@ -53,14 +51,8 @@ const SURVEY_POSTS: &[(&str, [f32; 2], f32)] = &[
 
 /// The named people of the camp at `place`: feet (x, z) and the plan yaw
 /// (radians from east) each faces.
-pub(crate) fn keepers(
-    map: &WorldMap,
-    book: &QuestBook,
-    place: &MapPlace,
-) -> Result<Vec<(Person, [f64; 3])>, String> {
-    let kind = place
-        .outpost
-        .ok_or_else(|| format!("{} is no camp", place.id))?;
+pub(crate) fn keepers(map: &WorldMap, book: &QuestBook, place: &MapPlace) -> Result<Vec<(Person, [f64; 3])>, String> {
+    let kind = place.outpost.ok_or_else(|| format!("{} is no camp", place.id))?;
     let posts = match kind {
         Outpost::Survey => SURVEY_POSTS,
         Outpost::FireWatch => &[],
@@ -70,12 +62,8 @@ pub(crate) fn keepers(
     let mut taken = std::collections::BTreeSet::new();
     book.people_of(&place.id)
         .map(|p| {
-            let post = p
-                .camp()
-                .and_then(|id| posts.iter().find(|(name, ..)| *name == id));
-            let (name, at, turn) = post.ok_or_else(|| {
-                format!("quests.json: {} has no {} at {}", p.id, p.post, place.id)
-            })?;
+            let post = p.camp().and_then(|id| posts.iter().find(|(name, ..)| *name == id));
+            let (name, at, turn) = post.ok_or_else(|| format!("quests.json: {} has no {} at {}", p.id, p.post, place.id))?;
             if !taken.insert(name) {
                 return Err(format!("quests.json: two keepers at {}/{name}", place.id));
             }
@@ -95,14 +83,10 @@ pub(crate) fn everyone(
 ) -> Result<Vec<(String, [f32; 3])>, String> {
     let mut all = vec![];
     for place in map.places.iter().filter(|p| p.outpost.is_some()) {
-        all.extend(
-            keepers(map, book, place)?
-                .into_iter()
-                .map(|(p, [x, z, _])| {
-                    let [x, z] = [x as f32, z as f32];
-                    (p.id, [x, ground(x, z), z])
-                }),
-        );
+        all.extend(keepers(map, book, place)?.into_iter().map(|(p, [x, z, _])| {
+            let [x, z] = [x as f32, z as f32];
+            (p.id, [x, ground(x, z), z])
+        }));
     }
     Ok(all)
 }
@@ -203,7 +187,12 @@ fn stations_keep_the_routes_and_arrival_point_clear() {
             for road in &map.roads {
                 let clear = solvane_areas::world::polyline_distance(&road.line, [x, z], false)
                     - road.width_m * 0.5;
-                assert!(clear > s.radius as f32 + 0.65, "thing {} on {}", i, road.id);
+                assert!(
+                    clear > s.radius as f32 + 0.65,
+                    "thing {} on {}",
+                    i,
+                    road.id
+                );
             }
             for (k, other) in p.solids[..i].iter().enumerate() {
                 let gap = flat::dist(s.foot, other.foot) - s.radius - other.radius;
@@ -242,10 +231,7 @@ fn the_people_of_a_camp_stand_clear_of_its_things() {
             assert!(room > 0.7, "{id} stands {room:.2} m from thing {i}");
         }
         for (other, at) in &folk {
-            assert!(
-                other == id || flat::dist(feet, at.map(f64::from)) > 4.,
-                "{id} crowds {other}"
-            );
+            assert!(other == id || flat::dist(feet, at.map(f64::from)) > 4., "{id} crowds {other}");
         }
     }
 }

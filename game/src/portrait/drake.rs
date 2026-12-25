@@ -1,8 +1,8 @@
 //! The original drakeborn horns and tail were exported with constant colours.
 //! Keep the authored hues and skinning. Wrap the sweep rings
 //! with a shared set of relief maps once as the base is loaded.
-use super::{AlbedoMap, SkinMesh, Vec3};
 use engine::ease::ease as smooth;
+use super::{AlbedoMap, SkinMesh, Vec3};
 use std::f32::consts::TAU;
 use std::sync::OnceLock;
 

@@ -50,16 +50,7 @@ impl<'a> Works<'a> {
         solids: &'a mut Stops,
     ) -> Self {
         let rng = Rng::new(w.file().seed);
-        Self {
-            w,
-            rng,
-            stone: (set, tile_m),
-            batches,
-            lamps,
-            solids,
-            art: Art::default(),
-            bleached: false,
-        }
+        Self { w, rng, stone: (set, tile_m), batches, lamps, solids, art: Art::default(), bleached: false }
     }
 
     pub fn room(&self, id: &str) -> EngineResult<Room<'a>> {
@@ -83,9 +74,7 @@ impl<'a> Works<'a> {
         }
         for p in &places {
             let at = p.to_matrix();
-            self.art
-                .beds
-                .extend(m.beds.iter().map(|&(v, r)| (at.transform_point3(v), r)));
+            self.art.beds.extend(m.beds.iter().map(|&(v, r)| (at.transform_point3(v), r)));
         }
         m.publish(places, self.batches, self.lamps, self.solids)
     }
@@ -101,14 +90,7 @@ impl<'a> Works<'a> {
 
     /// Water over the lip `lip` (in the room's metres) along `dir`, down to
     /// the level of the dungeon's pool `pool`.
-    pub fn pour(
-        &mut self,
-        room: &Room,
-        pool: &str,
-        [lip, dir]: [Vec3; 2],
-        width: f32,
-        speed: f32,
-    ) -> EngineResult<()> {
+    pub fn pour(&mut self, room: &Room, pool: &str, [lip, dir]: [Vec3; 2], width: f32, speed: f32) -> EngineResult<()> {
         let level = (self.w.file().pools.iter().find(|p| p.id == pool))
             .ok_or_else(|| super::super::bad(format!("no pool {pool} to pour into")))?
             .level;
@@ -154,13 +136,8 @@ pub(super) fn foot_along(room: &Room, from: Vec3, look: Vec3, inset: f32) -> Opt
     let hit = room.wall(from, look, 40.)?;
     let here = hit - look * 0.3;
     let slope = |a: Vec3| room.air(here + a * FEEL_M) - room.air(here - a * FEEL_M);
-    let out = Vec3::new(slope(X), 0., slope(Z))
-        .try_normalize()
-        .unwrap_or(-look);
-    Some(Foot {
-        at: (hit + out * inset).with_y(0.),
-        out,
-    })
+    let out = Vec3::new(slope(X), 0., slope(Z)).try_normalize().unwrap_or(-look);
+    Some(Foot { at: (hit + out * inset).with_y(0.), out })
 }
 
 /// How high the roof is over a spot of the room.
@@ -190,13 +167,7 @@ pub(super) fn rope(m: &mut Mesh, a: Vec3, b: Vec3, slack: f32, r: f32) -> Engine
 }
 
 /// A sealed or broken-necked jar of baked clay, `h` tall.
-pub(super) fn jar(
-    m: &mut Mesh,
-    foot: Vec3,
-    h: f32,
-    broken: bool,
-    color: Color,
-) -> EngineResult<()> {
+pub(super) fn jar(m: &mut Mesh, foot: Vec3, h: f32, broken: bool, color: Color) -> EngineResult<()> {
     let r = h * 0.36;
     let mouth = if broken { r * 0.86 } else { r * 0.52 };
     let neck = if broken { h * 0.72 } else { h * 0.88 };
@@ -223,13 +194,7 @@ const DRIFT_ROUND: usize = 22;
 const DRIFT_RINGS: usize = 7;
 
 /// A point of a drift's surface, from its middle (ring 0) out to its rim.
-pub(super) fn drift_top(
-    at: Vec3,
-    half: [f32; 2],
-    h: f32,
-    seed: u64,
-    [ring, k]: [usize; 2],
-) -> Vec3 {
+pub(super) fn drift_top(at: Vec3, half: [f32; 2], h: f32, seed: u64, [ring, k]: [usize; 2]) -> Vec3 {
     let r = ring as f32 / DRIFT_RINGS as f32;
     let d = Vec2::from_angle(TAU * k as f32 / DRIFT_ROUND as f32);
     let ragged = 1. + 0.5 * fbm2(seed, d.x * 1.7 + 9., d.y * 1.7, 2);
@@ -240,14 +205,7 @@ pub(super) fn drift_top(
 
 /// A drift of what lies about, `half` across and along and `h` high at its
 /// middle, lumpy, its rim under the floor.
-pub(super) fn drift(
-    m: &mut Mesh,
-    at: Vec3,
-    half: [f32; 2],
-    h: f32,
-    seed: u64,
-    tints: [Color; 2],
-) -> EngineResult<()> {
+pub(super) fn drift(m: &mut Mesh, at: Vec3, half: [f32; 2], h: f32, seed: u64, tints: [Color; 2]) -> EngineResult<()> {
     let spot = |ring: usize, k: usize| drift_top(at, half, h, seed, [ring, k]);
     let tint = |p: Vec3| {
         let t = (0.5 + fbm2(seed ^ 11, p.x * 0.8, p.z * 0.8, 3)).clamp(0., 1.);
@@ -261,9 +219,7 @@ pub(super) fn drift(
     let top = point(m, spot(0, 0))?;
     let mut inner: Vec<PointId> = vec![];
     for ring in 1..=DRIFT_RINGS {
-        let next = (0..DRIFT_ROUND)
-            .map(|k| point(m, spot(ring, k)))
-            .collect::<EngineResult<Vec<_>>>()?;
+        let next = (0..DRIFT_ROUND).map(|k| point(m, spot(ring, k))).collect::<EngineResult<Vec<_>>>()?;
         for k in 0..DRIFT_ROUND {
             let l = (k + 1) % DRIFT_ROUND;
             if inner.is_empty() {
@@ -298,11 +254,7 @@ pub(super) fn arch(
         let up = face.cross(run);
         // Every other stone a little proud, and the keystone most.
         let proud = 0.03 + 0.04 * (i % 2) as f32 + if i == n / 2 { 0.09 } else { 0. };
-        let h = Vec3::new(
-            a.distance(b) * 0.485,
-            deep * 0.5 + proud,
-            wide * 0.5 + proud,
-        );
+        let h = Vec3::new(a.distance(b) * 0.485, deep * 0.5 + proud, wide * 0.5 + proud);
         block(m, spot(t), [run, up, face], h, tints[i % 2], SPLIT, rng)?;
     }
     Ok(())
@@ -310,15 +262,7 @@ pub(super) fn arch(
 
 /// Planks side by side from `a` to `b`, `wide` across, none quite like the
 /// next: some short, some gone.
-pub(super) fn decking(
-    m: &mut Mesh,
-    a: Vec3,
-    b: Vec3,
-    wide: f32,
-    gone: f32,
-    tint: Color,
-    rng: &mut Rng,
-) -> EngineResult<()> {
+pub(super) fn decking(m: &mut Mesh, a: Vec3, b: Vec3, wide: f32, gone: f32, tint: Color, rng: &mut Rng) -> EngineResult<()> {
     let run = b - a;
     let n = (run.length() / 0.34).round().max(1.) as usize;
     let step = run.length() / n as f32;
@@ -336,13 +280,7 @@ pub(super) fn decking(
         let tip = dir * (rng.range([-0.11, 0.11]) * step / wide);
         let x = (side + tip + up * rng.range([-0.02, 0.02])).normalize();
         let z = x.cross(up).normalize();
-        add_turned_box(
-            m,
-            c + up * rng.range([-0.015, 0.015]),
-            [x, z.cross(x), z],
-            half,
-            dimmed(tint, rng.range([0.66, 1.05])),
-        )?;
+        add_turned_box(m, c + up * rng.range([-0.015, 0.015]), [x, z.cross(x), z], half, dimmed(tint, rng.range([0.66, 1.05])))?;
     }
     Ok(())
 }
@@ -363,8 +301,7 @@ pub(super) fn doorway(
     let deep = |k: f32| {
         let from = side * k * (jamb + 0.5) + Y * (y + 1.6);
         let hit = room.wall(from, dir, 40.);
-        hit.map(|p| p.dot(dir))
-            .ok_or_else(|| bad("a doorway needs a wall on both sides"))
+        hit.map(|p| p.dot(dir)).ok_or_else(|| bad("a doorway needs a wall on both sides"))
     };
     let depths = [deep(-1.)?, deep(1.)?];
     let axes = [side, Y, -dir];
@@ -374,43 +311,18 @@ pub(super) fn doorway(
         let mut post = Mesh::new();
         for i in 0..rows {
             let long = 0.42 + 0.12 * (i % 2) as f32;
-            let c = side * k * (jamb + long - 0.42)
-                + dir * (depth + 0.12)
-                + Y * (y - 0.06 + tall * (i as f32 + 0.5));
-            block(
-                &mut post,
-                c,
-                axes,
-                Vec3::new(long, tall * 0.5 - 0.012, 0.5),
-                tints[i % 2],
-                SPLIT,
-                rng,
-            )?;
+            let c = side * k * (jamb + long - 0.42) + dir * (depth + 0.12) + Y * (y - 0.06 + tall * (i as f32 + 0.5));
+            block(&mut post, c, axes, Vec3::new(long, tall * 0.5 - 0.012, 0.5), tints[i % 2], SPLIT, rng)?;
         }
         m.solid(&post);
         m.stone.append_translated(&post, Vec3::ZERO)?;
     }
     let c = dir * (depths[0].min(depths[1]) + 0.1) + Y * (y + high + 0.36);
-    block(
-        &mut m.stone,
-        c,
-        axes,
-        Vec3::new(jamb + 0.95, 0.44, 0.58),
-        tints[0],
-        SPLIT,
-        rng,
-    )
+    block(&mut m.stone, c, axes, Vec3::new(jamb + 0.95, 0.44, 0.58), tints[0], SPLIT, rng)
 }
 
 /// A sheet of water that leaves `lip` along `dir` and falls `drop` metres.
-pub(super) fn falling(
-    m: &mut Mesh,
-    lip: Vec3,
-    dir: Vec3,
-    wide: f32,
-    reach: f32,
-    drop: f32,
-) -> EngineResult<()> {
+pub(super) fn falling(m: &mut Mesh, lip: Vec3, dir: Vec3, wide: f32, reach: f32, drop: f32) -> EngineResult<()> {
     const DOWN: usize = 12;
     const ACROSS: usize = 6;
     let side = dir.cross(Y);

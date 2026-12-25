@@ -114,10 +114,13 @@ fn main() -> EngineResult<()> {
         .and_then(|v| v.parse().ok())
         .unwrap_or(15.5);
     let pick = |name: &str| {
-        all.iter().find(|(k, _)| k == name).cloned().ok_or_else(|| {
-            let known: Vec<&str> = all.iter().map(|v| v.0.as_str()).collect();
-            bad(format!("GNOLL_VIEW: no view {name} among {known:?}"))
-        })
+        all.iter()
+            .find(|(k, _)| k == name)
+            .cloned()
+            .ok_or_else(|| {
+                    let known: Vec<&str> = all.iter().map(|v| v.0.as_str()).collect();
+                    bad(format!("GNOLL_VIEW: no view {name} among {known:?}"))
+                })
     };
     // The views shown, in order: all of them, a list, or one held.
     let (views, tour) = match view.strip_prefix("tour") {
@@ -139,9 +142,7 @@ fn main() -> EngineResult<()> {
         .window(WIDTH, HEIGHT)
         .vsync(false)
         .quality(Quality::High);
-    let waters = solvane_game::look::LightFile::load(&data.join("looks/light.json"))
-        .map_err(bad)?
-        .water;
+    let waters = solvane_game::look::LightFile::load(&data.join("looks/light.json")).map_err(bad)?.water;
     let mut wonder = match setting("GNOLL_WONDERS").as_deref() {
         Some("0") => None,
         _ => {
@@ -287,12 +288,7 @@ fn main() -> EngineResult<()> {
                 shown_view = name.clone();
             }
             if let Some((id, _)) = waters.get_key_value(warren.id()) {
-                solvane_game::look::WaterTint::follow_with_override(
-                    world,
-                    &waters,
-                    [],
-                    Some((id, 1.)),
-                );
+                solvane_game::look::WaterTint::follow_with_override(world, &waters, [], Some((id, 1.)));
             }
             doorways.update(world, frame.time)?;
             world.report("view", &name);

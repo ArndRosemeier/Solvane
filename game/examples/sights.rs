@@ -20,10 +20,10 @@
 //!
 //! Shoot: `calibration/sights/README.md`.
 use engine::prelude::*;
-use solvane_areas::continent::Continent;
 use solvane_game::fx::SpellFx;
 use solvane_game::host::TravelNode;
 use solvane_game::portals::{spawn_monuments, PortalLooks, Stone};
+use solvane_areas::continent::Continent;
 use solvane_game::towns::{MapTowns, Moment, Sight};
 use solvane_rules::data::TravelNetwork;
 use solvane_rules::Rules;
@@ -40,10 +40,7 @@ fn bad(what: impl std::fmt::Display) -> EngineError {
 }
 
 fn point(raw: &str) -> EngineResult<Vec3> {
-    let n: Vec<f32> = raw
-        .split(',')
-        .map(|n| n.trim().parse().map_err(bad))
-        .collect::<EngineResult<_>>()?;
+    let n: Vec<f32> = raw.split(',').map(|n| n.trim().parse().map_err(bad)).collect::<EngineResult<_>>()?;
     match n[..] {
         [x, y, z] => Ok(Vec3::new(x, y, z)),
         _ => Err(bad(format!("{raw:?}: use x,y,z"))),
@@ -53,9 +50,7 @@ fn point(raw: &str) -> EngineResult<Vec3> {
 fn views(raw: &str) -> EngineResult<Vec<(Vec3, Vec3)>> {
     raw.split(';')
         .map(|v| {
-            let (eye, at) = v
-                .split_once('>')
-                .ok_or_else(|| bad(format!("{v:?}: use eye>target")))?;
+            let (eye, at) = v.split_once('>').ok_or_else(|| bad(format!("{v:?}: use eye>target")))?;
             Ok((point(eye)?, point(at)?))
         })
         .collect()
@@ -63,20 +58,12 @@ fn views(raw: &str) -> EngineResult<Vec<(Vec3, Vec3)>> {
 
 fn plan(town: &str) -> EngineResult<()> {
     let data = solvane_game::game_root().join("../data");
-    let land = Arc::new(solvane_game::land::game_continent(
-        &data,
-        solvane_game::land::game_area()?,
-        8.,
-    )?);
+    let land = Arc::new(solvane_game::land::game_continent(&data, solvane_game::land::game_area()?, 8.)?);
     let towns = MapTowns::new(land.clone());
-    let planned = towns
-        .plan_of(town)
-        .ok_or_else(|| bad(format!("no town {town}")))?;
+    let planned = towns.plan_of(town).ok_or_else(|| bad(format!("no town {town}")))?;
     let p = &planned.plan;
     let rules = Rules::load(data.clone()).map_err(bad)?;
-    let book =
-        solvane_rules::quests::QuestBook::load(data.join("world/veridia/quests.json"), &rules)
-            .map_err(bad)?;
+    let book = solvane_rules::quests::QuestBook::load(data.join("world/veridia/quests.json"), &rules).map_err(bad)?;
     let posts = solvane_game::townsfolk::town_posts(p, &book, town, &land.map).map_err(bad)?;
     let height = |x: f64, z: f64| land.height(x as f32, z as f32);
     let out = serde_json::json!({
@@ -94,25 +81,13 @@ fn plan(town: &str) -> EngineResult<()> {
 }
 
 fn ground(raw: &str) -> EngineResult<()> {
-    let n: Vec<f32> = raw
-        .split(',')
-        .map(|n| n.trim().parse().map_err(bad))
-        .collect::<EngineResult<_>>()?;
-    let [x, z, reach, step] = n[..] else {
-        return Err(bad("SIGHT_GROUND: use x,z,reach,step"));
-    };
+    let n: Vec<f32> = raw.split(',').map(|n| n.trim().parse().map_err(bad)).collect::<EngineResult<_>>()?;
+    let [x, z, reach, step] = n[..] else { return Err(bad("SIGHT_GROUND: use x,z,reach,step")) };
     let data = solvane_game::game_root().join("../data");
     let land = solvane_game::land::game_continent(&data, solvane_game::land::game_area()?, 8.)?;
     let k = (reach / step.max(0.1)) as i32;
     for j in -k..=k {
-        let row: Vec<String> = (-k..=k)
-            .map(|i| {
-                format!(
-                    "{:7.1}",
-                    land.drawn_height(x + i as f32 * step, z + j as f32 * step)
-                )
-            })
-            .collect();
+        let row: Vec<String> = (-k..=k).map(|i| format!("{:7.1}", land.drawn_height(x + i as f32 * step, z + j as f32 * step))).collect();
         println!("{:8.0} {}", z + j as f32 * step, row.join(""));
     }
     Ok(())
@@ -133,10 +108,7 @@ fn spawn_land(world: &mut World, land: &Continent, mid: Vec2) -> EngineResult<()
     let mut ids = vec![];
     for j in 0..=n {
         for i in 0..=n {
-            let (x, z) = (
-                mid.x - HALF as f32 + i as f32,
-                mid.y - HALF as f32 + j as f32,
-            );
+            let (x, z) = (mid.x - HALF as f32 + i as f32, mid.y - HALF as f32 + j as f32);
             let id = m.add_point(Vec3::new(x, land.drawn_height(x, z), z))?;
             m.set_point_color(id, rgb(150, 176, 110))?;
             ids.push(id);
@@ -149,11 +121,7 @@ fn spawn_land(world: &mut World, land: &Continent, mid: Vec2) -> EngineResult<()
     TextureLayer::load(set, 3.)?.apply_triplanar(&mut m)?;
     world.spawn(m);
     let sea = land.map.frame.sea_level_m - 0.25;
-    world.spawn(Shape::box_at(
-        (mid.x, sea, mid.y),
-        (900., 0.5, 900.),
-        rgb(38, 92, 110),
-    )?);
+    world.spawn(Shape::box_at((mid.x, sea, mid.y), (900., 0.5, 900.), rgb(38, 92, 110))?);
     Ok(())
 }
 
@@ -189,33 +157,21 @@ fn main() -> EngineResult<()> {
     let rules = Rules::load(solvane_game::game_root().join("../data")).map_err(bad)?;
     let start_s = rules.world.world_s_at(3, hour);
     let mut clock_s = start_s;
-    let from: Option<f64> = setting("SIGHT_SECONDS")
-        .map(|v| v.parse().map_err(bad))
-        .transpose()?;
+    let from: Option<f64> = setting("SIGHT_SECONDS").map(|v| v.parse().map_err(bad)).transpose()?;
     let gong = setting("SIGHT_GONG").is_some();
     let step: f32 = setting("SIGHT_STEP").map_or(Ok(1. / 60.), |v| v.parse().map_err(bad))?;
-    let settings = Settings::default()
-        .window(1280, 720)
-        .quality(Quality::High)
-        .vsync(false)
-        .fixed_dt(step);
+    let settings = Settings::default().window(1280, 720).quality(Quality::High).vsync(false).fixed_dt(step);
     let land = (name == "solkara").then(|| {
         let data = solvane_game::game_root().join("../data");
         solvane_game::land::game_continent(&data, solvane_game::land::game_area()?, 8.)
     });
     let land = land.transpose()?;
-    let round = point(&format!(
-        "{},0",
-        setting("SIGHT_ROUND").unwrap_or_else(|| "-1285,4360".into())
-    ))?;
+    let round = point(&format!("{},0", setting("SIGHT_ROUND").unwrap_or_else(|| "-1285,4360".into())))?;
     let over = |p: Vec3| match &land {
         Some(land) => p.with_y(land.drawn_height(p.x, p.z).max(land.map.frame.sea_level_m) + p.y),
         None => p,
     };
-    let views: Vec<_> = views
-        .into_iter()
-        .map(|(eye, at)| (over(eye), over(at)))
-        .collect();
+    let views: Vec<_> = views.into_iter().map(|(eye, at)| (over(eye), over(at))).collect();
     let mut sight = None;
     let mut spire = None;
     let mut n = 0;

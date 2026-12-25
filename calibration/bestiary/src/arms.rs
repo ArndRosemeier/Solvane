@@ -35,48 +35,22 @@ impl Armoury {
     }
 
     /// The `i`th creature's body, how it moves, and the weapon on its way.
-    pub fn body(
-        &self,
-        models: &CreatureModels,
-        creature: &str,
-        model: &str,
-        i: usize,
-    ) -> EngineResult<(Arc<AnimatedModel>, AnimGraph, Option<Coming>)> {
+    pub fn body(&self, models: &CreatureModels, creature: &str, model: &str, i: usize) -> EngineResult<(Arc<AnimatedModel>, AnimGraph, Option<Coming>)> {
         let may = self.level > 0 && !self.rules.arms_of(creature).is_empty();
-        let from = LootSource::Carried {
-            creature,
-            level: self.level,
-            rank: Rank::Standard,
-        };
+        let from = LootSource::Carried { creature, level: self.level, rank: Rank::Standard };
         let item = match may {
-            true => self
-                .rules
-                .loot(&from, 7 + i as u64)
-                .map_err(bad)?
-                .items
-                .into_iter()
-                .next(),
+            true => self.rules.loot(&from, 7 + i as u64).map_err(bad)?.items.into_iter().next(),
             false => None,
         };
         if may {
-            println!(
-                "{creature}: {}",
-                item.as_ref().map_or("bare hands", |i| &i.name)
-            );
+            println!("{creature}: {}", item.as_ref().map_or("bare hands", |i| &i.name));
         }
-        let b = self
-            .arms
-            .bearing(self.rules, may, item, model, models, &self.nobody)?;
+        let b = self.arms.bearing(self.rules, may, item, model, models, &self.nobody)?;
         Ok((b.model, models.graph_with(model, b.bare), b.coming))
     }
 
     /// (A film waits for the weapon: `Shelf::settled` reads it at once there.)
-    pub fn hang(
-        &mut self,
-        world: &mut World,
-        body: EntityId,
-        mut weapon: Option<Coming>,
-    ) -> EngineResult<()> {
+    pub fn hang(&mut self, world: &mut World, body: EntityId, mut weapon: Option<Coming>) -> EngineResult<()> {
         self.arms.hang(world, body, &mut weapon, &mut vec![])
     }
 }

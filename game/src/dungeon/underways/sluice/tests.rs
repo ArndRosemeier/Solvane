@@ -6,7 +6,10 @@ use crate::{
 
 fn chamber() -> (Warren, Site, Host) {
     let w = Warren::new(
-        serde_json::from_str(include_str!("../../../../../data/dungeons/underways.json")).unwrap(),
+        serde_json::from_str(include_str!(
+            "../../../../../data/dungeons/underways.json"
+        ))
+        .unwrap(),
     )
     .unwrap();
     let site = Site::locate(&w).unwrap();

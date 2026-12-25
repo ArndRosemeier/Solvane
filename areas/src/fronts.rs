@@ -341,28 +341,12 @@ impl Front {
                     };
                     *at = p.at;
                 }
-                let ranks = war.sides.iter().flat_map(|h| {
-                    h.first
-                        .iter()
-                        .chain(&h.second)
-                        .chain(&h.guards)
-                        .chain([&h.champion])
-                });
-                if s.levels[0] < 1
-                    || s.levels[1] < s.levels[0]
-                    || ranks.into_iter().any(|r| !(0.0..=1.0).contains(&r.1))
-                {
-                    return bad(format!(
-                        "front {}: levels rise from 1, ranks lie between them (0 to 1)",
-                        s.id
-                    ));
+                let ranks = war.sides.iter().flat_map(|h| h.first.iter().chain(&h.second).chain(&h.guards).chain([&h.champion]));
+                if s.levels[0] < 1 || s.levels[1] < s.levels[0] || ranks.into_iter().any(|r| !(0.0..=1.0).contains(&r.1)) {
+                    return bad(format!("front {}: levels rise from 1, ranks lie between them (0 to 1)", s.id));
                 }
                 let centre = [0, 1].map(|k| (at[0][k] + at[1][k]) * 0.5);
-                let far = s
-                    .works
-                    .iter()
-                    .map(|w| flat::dist(w.at, centre))
-                    .fold(flat::dist(at[0], at[1]), f32::max);
+                let far = s.works.iter().map(|w| flat::dist(w.at, centre)).fold(flat::dist(at[0], at[1]), f32::max);
                 let front = Front {
                     id: s.id.clone(),
                     name: s.name.clone(),
@@ -375,11 +359,7 @@ impl Front {
                     first,
                     works: s.works.clone(),
                     span_m: far + WORK_M,
-                    beside: [i.checked_sub(1), Some(i + 1).filter(|k| *k < n)]
-                        .into_iter()
-                        .flatten()
-                        .map(|k| first + k)
-                        .collect(),
+                    beside: [i.checked_sub(1), Some(i + 1).filter(|k| *k < n)].into_iter().flatten().map(|k| first + k).collect(),
                 };
                 front.check()?;
                 all.push(front);
@@ -391,51 +371,26 @@ impl Front {
     fn check(&self) -> Result<(), AreaError> {
         let w = &self.ways;
         let positive = [
-            w.lane_gap_m,
-            w.push_half_s,
-            w.line_mps,
-            w.march_mps,
-            w.wave_s,
-            w.sworn_s,
-            w.broken_s,
-            w.sway_s[0],
-            w.sway_s[1],
+            w.lane_gap_m, w.push_half_s, w.line_mps, w.march_mps, w.wave_s,
+            w.sworn_s, w.broken_s, w.sway_s[0], w.sway_s[1],
         ];
         let share = |v: f32| (0.0..=1.0).contains(&v);
         if positive.iter().any(|v| !v.is_finite() || *v <= 0.0)
-            || ![w.sway, w.push, w.lean, w.pay, w.least_share]
-                .into_iter()
-                .all(share)
+            || ![w.sway, w.push, w.lean, w.pay, w.least_share].into_iter().all(share)
             || !(0.02..0.5).contains(&w.reach)
             || w.champion_pushes < 0.0
         {
             return bad(format!("front {}: a number is out of range", self.id));
         }
-        if self.sides.iter().any(|s| s.first.is_empty())
-            || self.sides[0].faction == self.sides[1].faction
-        {
-            return bad(format!(
-                "front {}: two factions with a first rank each",
-                self.id
-            ));
+        if self.sides.iter().any(|s| s.first.is_empty()) || self.sides[0].faction == self.sides[1].faction {
+            return bad(format!("front {}: two factions with a first rank each", self.id));
         }
-        let sided =
-            |w: &Work| w.side.is_some() == matches!(w.kind, WorkKind::Picket | WorkKind::Watch);
-        if !self
-            .works
-            .iter()
-            .all(|w| sided(w) && w.side.is_none_or(|s| s < 2))
-        {
-            return bad(format!(
-                "front {}: pickets and watches have a side (0 or 1), nothing else has",
-                self.id
-            ));
+        let sided = |w: &Work| w.side.is_some() == matches!(w.kind, WorkKind::Picket | WorkKind::Watch);
+        if !self.works.iter().all(|w| sided(w) && w.side.is_none_or(|s| s < 2)) {
+            return bad(format!("front {}: pickets and watches have a side (0 or 1), nothing else has", self.id));
         }
         if self.length_m() < 60.0 {
-            return bad(format!(
-                "front {}: its camps are too near each other",
-                self.id
-            ));
+            return bad(format!("front {}: its camps are too near each other", self.id));
         }
         Ok(())
     }
@@ -487,8 +442,7 @@ impl Front {
     /// of the axis, negative when side 1 won it).
     pub fn line_at(&self, now: f64, push: f32) -> f32 {
         let swing = |period: f32| (now / f64::from(period) * std::f64::consts::TAU).sin() as f32;
-        let sway =
-            self.ways.sway * (0.7 * swing(self.ways.sway_s[0]) + 0.3 * swing(self.ways.sway_s[1]));
+        let sway = self.ways.sway * (0.7 * swing(self.ways.sway_s[0]) + 0.3 * swing(self.ways.sway_s[1]));
         (0.5 + sway + push).clamp(self.ways.reach, 1.0 - self.ways.reach)
     }
 
@@ -540,22 +494,12 @@ mod tests {
 
     pub fn front() -> Front {
         let soldiers = |n: usize| {
-            vec![
-                Soldier {
-                    creature: "x".into(),
-                    level: 15
-                };
-                n
-            ]
+            vec![Soldier { creature: "x".into(), level: 15 }; n]
         };
         let side = |f: &str| Side {
             camp: f.into(),
             faction: f.into(),
-            takes: StandingGate {
-                faction: f.into(),
-                tier: None,
-                under: None,
-            },
+            takes: StandingGate { faction: f.into(), tier: None, under: None },
             first: soldiers(4),
             second: soldiers(2),
             guards: vec![],
@@ -573,23 +517,23 @@ mod tests {
             span_m: 300.0,
             beside: vec![],
             ways: Ways {
-                gate_m: 16.0,
-                lane_gap_m: 5.0,
-                rank_m: [4.0, 13.0],
-                sway: 0.14,
-                sway_s: [600.0, 230.0],
-                reach: 0.13,
-                push: 0.03,
-                push_half_s: 300.0,
-                lean: 0.3,
-                champion_pushes: 5.0,
-                line_mps: 0.6,
-                march_mps: 3.0,
-                wave_s: 50.0,
-                sworn_s: 600.0,
-                broken_s: 240.0,
-                pay: 0.5,
-                least_share: 0.3,
+            gate_m: 16.0,
+            lane_gap_m: 5.0,
+            rank_m: [4.0, 13.0],
+            sway: 0.14,
+            sway_s: [600.0, 230.0],
+            reach: 0.13,
+            push: 0.03,
+            push_half_s: 300.0,
+            lean: 0.3,
+            champion_pushes: 5.0,
+            line_mps: 0.6,
+            march_mps: 3.0,
+            wave_s: 50.0,
+            sworn_s: 600.0,
+            broken_s: 240.0,
+            pay: 0.5,
+            least_share: 0.3,
             },
             at: [[0.0, 0.0], [200.0, 0.0]],
         }
@@ -606,10 +550,7 @@ mod tests {
                     let p = lane.point(lane.share(side, line));
                     let behind = (x - p[0]) * sign;
                     let want = f.ways.rank_m[usize::from(i >= 4)];
-                    assert!(
-                        (behind - want).abs() < 0.01,
-                        "side {side} mob {i}: {behind}"
-                    );
+                    assert!((behind - want).abs() < 0.01, "side {side} mob {i}: {behind}");
                 }
             }
             // No two of a side share a lane.
@@ -623,13 +564,8 @@ mod tests {
     fn the_line_sways_by_itself_and_only_help_takes_it_to_a_gate() {
         let f = front();
         let alone: Vec<f32> = (0..2000).map(|s| f.line_at(f64::from(s), 0.0)).collect();
-        let (lo, hi) = alone
-            .iter()
-            .fold((1f32, 0f32), |(l, h), v| (l.min(*v), h.max(*v)));
-        assert!(
-            lo > 0.33 && lo < 0.42 && hi > 0.58 && hi < 0.67,
-            "{lo} {hi}"
-        );
+        let (lo, hi) = alone.iter().fold((1f32, 0f32), |(l, h), v| (l.min(*v), h.max(*v)));
+        assert!(lo > 0.33 && lo < 0.42 && hi > 0.58 && hi < 0.67, "{lo} {hi}");
         assert_eq!(f.line_at(0.0, 0.9), 0.87);
         assert_eq!(f.line_at(0.0, -0.9), 0.13);
     }
@@ -662,11 +598,7 @@ mod tests {
             }
             // A camp looks at the nearest camp of another craft: its enemy's.
             for side in [0, 1] {
-                let own = map
-                    .places
-                    .iter()
-                    .find(|p| p.id == f.sides[side].camp)
-                    .unwrap();
+                let own = map.places.iter().find(|p| p.id == f.sides[side].camp).unwrap();
                 let foe = own.outpost.unwrap().foe_of(own, &map.places).unwrap();
                 assert_eq!(foe.id, f.sides[1 - side].camp, "{}", own.id);
             }
@@ -698,25 +630,12 @@ mod tests {
         for file in ["delves.json", "hollows.json"] {
             let doors: Sites = solvane_base::files::read_json(&world.join(file)).unwrap();
             assert!(!doors.sites.is_empty(), "{file}");
-            for (f, door) in fronts
-                .iter()
-                .flat_map(|f| doors.sites.iter().map(move |d| (f, d)))
-            {
+            for (f, door) in fronts.iter().flat_map(|f| doors.sites.iter().map(move |d| (f, d))) {
                 let strip = crate::world::polyline_distance(&f.at, door.at, false);
-                assert!(
-                    strip > 100.0,
-                    "{} is {strip:.0} m from the door of {}",
-                    f.id,
-                    door.id
-                );
+                assert!(strip > 100.0, "{} is {strip:.0} m from the door of {}", f.id, door.id);
                 for w in &f.works {
                     let d = flat::dist(w.at, door.at);
-                    assert!(
-                        d > 100.0,
-                        "a work of {} is {d:.0} m from the door of {}",
-                        f.id,
-                        door.id
-                    );
+                    assert!(d > 100.0, "a work of {} is {d:.0} m from the door of {}", f.id, door.id);
                 }
             }
         }
@@ -731,12 +650,7 @@ mod tests {
             for &n in &f.beside {
                 assert!(fronts[n].beside.contains(&i) && fronts[n].war == f.war);
                 if n > i {
-                    assert!(
-                        fronts[n].levels[0] <= f.levels[1] + 1,
-                        "{} to {}",
-                        f.id,
-                        fronts[n].id
-                    );
+                    assert!(fronts[n].levels[0] <= f.levels[1] + 1, "{} to {}", f.id, fronts[n].id);
                 }
             }
         }

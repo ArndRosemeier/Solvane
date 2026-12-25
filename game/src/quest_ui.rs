@@ -7,19 +7,19 @@
 //! Keys: F talks to the named person standing near, J opens the journal,
 //! Escape (or walking away) closes the talk.
 
-mod compass;
 #[path = "faction_ui.rs"]
 mod factions;
-#[path = "history_book.rs"]
-mod history;
-mod loom_key;
-mod overlook;
 #[path = "quest_pages.rs"]
 mod pages;
+#[path = "history_book.rs"]
+mod history;
+mod overlook;
+mod loom_key;
 mod tracker;
+mod compass;
 pub use compass::Compass;
-mod offers;
 mod progress;
+mod offers;
 mod signs;
 
 use crate::host::{Event, Host};
@@ -169,13 +169,7 @@ impl QuestUi {
     }
 
     /// Follows the host's events for `me`: answers open the talk, quest news become notes.
-    pub fn on_event(
-        &mut self,
-        ev: &Event,
-        me: PlayerId,
-        book: &QuestBook,
-        now: f32,
-    ) -> Option<String> {
+    pub fn on_event(&mut self, ev: &Event, me: PlayerId, book: &QuestBook, now: f32) -> Option<String> {
         let title = |q: &str| book.quest(q).map_or(q.to_string(), |q| q.title.clone());
         match ev {
             Event::Said { who, reply } if *who == me => {
@@ -185,9 +179,7 @@ impl QuestUi {
                 self.choices.clear();
                 self.pages.reward = None;
                 if let Some(old) = self.talk.take().filter(|t| t.person == reply.person) {
-                    if self.history.len() >= 16 {
-                        self.history.remove(0);
-                    }
+                    if self.history.len() >= 16 { self.history.remove(0); }
                     if old.reply.review.is_empty() && old.reply.offer.is_none() {
                         self.history.push(old);
                     }
@@ -219,22 +211,13 @@ impl QuestUi {
                         self.history.clear();
                         format!("Quest taken: {}", title(quest))
                     }
-                    News::Progress {
-                        quest,
-                        step,
-                        have,
-                        need,
-                    } if *need > 1 => {
+                    News::Progress { quest, step, have, need } if *need > 1 => {
                         return Some(self.show_count(book, quest, *step, *have, *need));
                     }
                     News::Progress { .. } => return None,
                     News::Advanced { quest, step } => {
                         let line = self.next_instruction(book, quest, *step);
-                        if let Some(n) = self
-                            .progress
-                            .iter_mut()
-                            .find(|n| &n.quest == quest && n.full())
-                        {
+                        if let Some(n) = self.progress.iter_mut().find(|n| &n.quest == quest && n.full()) {
                             n.detail = line;
                             return Some(n.line());
                         }
@@ -253,10 +236,7 @@ impl QuestUi {
                 self.notes.push((text, now));
             }
             Event::SealEarned { who, name } if *who == me => {
-                self.notes.push((
-                    format!("{name}: a piece of the Loom-Key ({})", self.key),
-                    now,
-                ));
+                self.notes.push((format!("{name}: a piece of the Loom-Key ({})", self.key), now));
                 return None;
             }
             Event::QuestRefused { who, why, .. } if *who == me => {
@@ -265,12 +245,9 @@ impl QuestUi {
             _ => return None,
         }
         match ev {
-            Event::Said { reply, .. } => Some(format!(
-                "{}: {}",
-                book.person(&reply.person)
-                    .map_or(reply.person.as_str(), |p| &p.name),
-                reply.text.replace(['[', ']'], "").replace('\n', " ")
-            )),
+            Event::Said { reply, .. } => Some(format!("{}: {}",
+                book.person(&reply.person).map_or(reply.person.as_str(), |p| &p.name),
+                reply.text.replace(['[', ']'], "").replace('\n', " "))),
             _ => self.notes.last().map(|(line, _)| line.clone()),
         }
     }
@@ -343,10 +320,7 @@ impl QuestUi {
             crate::key_caps::prompt(&ui, &self.talk_key, &format!("Talk to {}", p.name));
         }
         if let Some(t) = self.talk.clone() {
-            let talk_ui = frame
-                .ui
-                .skin(&skin, now)
-                .design_fit(size.x.max(1260.), 900.);
+            let talk_ui = frame.ui.skin(&skin, now).design_fit(size.x.max(1260.), 900.);
             self.talk_page(&talk_ui, book, log, access, &t, now, &p.inventory, &mut out);
         }
         if self.journal {
@@ -354,18 +328,10 @@ impl QuestUi {
         }
         self.history_book(&ui, book);
         // Leave the first two rows for counted progress during play.
-        let skip = if self.progress.is_empty() || self.open() {
-            0
-        } else {
-            2
-        };
+        let skip = if self.progress.is_empty() || self.open() { 0 } else { 2 };
         self.notes.retain(|(_, at)| now - at < 5.0);
         for (i, (text, at)) in self.notes.iter().rev().take(3 - skip).enumerate() {
-            ui.toast(
-                pos2(size.x * 0.5, NOTE_TOP + (i + skip) as f32 * NOTE_STEP),
-                text,
-                now - at,
-            );
+            ui.toast(pos2(size.x * 0.5, NOTE_TOP + (i + skip) as f32 * NOTE_STEP), text, now - at);
         }
         out
     }
@@ -386,8 +352,7 @@ impl QuestUi {
             return;
         };
         let size = ui.size();
-        let (list, later) =
-            offers::near_level(offers::rows(book, log, access, person), access.level);
+        let (list, later) = offers::near_level(offers::rows(book, log, access, person), access.level);
         let spread = !list.is_empty() && t.reply.review.is_empty();
         let rect = if spread {
             Rect::from_center_size(pos2(size.x * 0.5, 450.), vec2(1200., 770.))
@@ -432,11 +397,7 @@ impl QuestUi {
         }
         ui.ink_rule(&page, l + vec2(0.0, 80.0), l + vec2(w, 80.0), 0.15);
         // A job just taken: where it leads, in place of the offer.
-        let taken = t
-            .reply
-            .offer
-            .as_deref()
-            .filter(|q| log.active.contains_key(*q));
+        let taken = t.reply.offer.as_deref().filter(|q| log.active.contains_key(*q));
         let way = taken.and_then(|q| book.journal_line(log, q));
         let words = way.unwrap_or_else(|| offers::dialogue(&t.reply.text, person, &list));
         let said = ui.ink_words(
@@ -474,40 +435,16 @@ impl QuestUi {
             if taken.is_some() {
                 y += 8.0;
                 let go = Rect::from_min_size(pos2(l.x, y), vec2(w, 44.0));
-                if ui
-                    .button(
-                        ("go", q.id.as_str()),
-                        go,
-                        "On my way",
-                        ButtonKind::Primary,
-                        true,
-                    )
-                    .clicked
-                {
+                if ui.button(("go", q.id.as_str()), go, "On my way", ButtonKind::Primary, true).clicked {
                     self.talk = None;
                     return;
                 }
                 y += 44.0;
             } else {
-                y = self.offer_terms(
-                    ui,
-                    &page,
-                    book,
-                    log,
-                    access,
-                    q,
-                    pos2(l.x, y),
-                    w,
-                    said.end,
-                    out,
-                );
+                y = self.offer_terms(ui, &page, book, log, access, q, pos2(l.x, y), w, said.end, out);
             }
         }
-        let controls = if spread {
-            (page.right.max.y - 85.).max(y + 6.)
-        } else {
-            y + 6.
-        };
+        let controls = if spread { (page.right.max.y - 85.).max(y + 6.) } else { y + 6. };
         self.dialogue_controls(ui, t, pos2(l.x, controls), w, now, out);
         y += 50.;
         // Next frame the page fits what it holds.
@@ -531,7 +468,14 @@ impl QuestUi {
         out: &mut Vec<Intent>,
     ) -> f32 {
         let mut y = at.y;
-        let (h, _) = ui.ink_text(page, pos2(at.x, y), w, &q.summary, "ink_note", ink + 0.1);
+        let (h, _) = ui.ink_text(
+            page,
+            pos2(at.x, y),
+            w,
+            &q.summary,
+            "ink_note",
+            ink + 0.1,
+        );
         y += h + 10.0;
         let reward = self.reward_text(book, log, q);
         let (h, _) = ui.ink_text(page, pos2(at.x, y), w, &reward, "ink_note", ink + 0.2);
@@ -612,7 +556,15 @@ impl QuestUi {
             .into_iter()
             .find(|s| ui.text_width(&title, s) <= available)
             .unwrap_or("ink_place");
-        ui.ink_label(&page, l, Align2::LEFT_TOP, &title, style, 0.0, 0.0);
+        ui.ink_label(
+            &page,
+            l,
+            Align2::LEFT_TOP,
+            &title,
+            style,
+            0.0,
+            0.0,
+        );
         ui.ink_label(
             &page,
             l + vec2(0.0, 44.0),
@@ -636,30 +588,16 @@ impl QuestUi {
     }
 
     /// "Reward: 1,200 XP, 3 silver 20 copper" (a data error shows as itself).
-    fn reward_text(
-        &self,
-        book: &QuestBook,
-        log: &QuestLog,
-        q: &solvane_rules::quests::QuestDef,
-    ) -> String {
+    fn reward_text(&self, book: &QuestBook, log: &QuestLog, q: &solvane_rules::quests::QuestDef) -> String {
         match book.payout(self.rules, q, log.active.get(&q.id)) {
             Ok(r) => {
-                let mut text = format!(
-                    "Reward: {:.0} XP, {}",
-                    r.xp * self.xp_rate,
-                    coin_text(r.coin)
-                );
-                if q.daily {
-                    text.push_str(" · Daily bounty");
-                }
+                let mut text = format!("Reward: {:.0} XP, {}", r.xp * self.xp_rate, coin_text(r.coin));
+                if q.daily { text.push_str(" · Daily bounty"); }
                 if q.equipment {
                     if let Some(solvane_rules::world_rules::ItemReward::Roll { choice, rarity }) =
                         self.rules.quests.rewards.item.get(&q.size)
                     {
-                        text.push_str(&format!(
-                            ", choose 1 of {choice} {rarity:?} items (Lv {})",
-                            q.level
-                        ));
+                        text.push_str(&format!(", choose 1 of {choice} {rarity:?} items (Lv {})", q.level));
                     }
                 }
                 if let Some(keepsake) = q.keepsake {

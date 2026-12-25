@@ -34,8 +34,7 @@ fn riding_gallop_plants_each_hoof_in_turn_and_lifts_all_four() {
     let beats = &horse.gaits[3].hooves;
     assert_eq!(beats.len(), 4, "gallop beats {beats:?}");
     for want in [0., 0.14, 0.36, 0.5] {
-        let near =
-            |t: &f32| (-0.07..0.02).contains(&((t / duration - want + 0.5).rem_euclid(1.) - 0.5));
+        let near = |t: &f32| (-0.07..0.02).contains(&((t / duration - want + 0.5).rem_euclid(1.) - 0.5));
         assert!(beats.iter().any(near), "gallop beats {beats:?}");
     }
     for g in &horse.gaits[1..3] {
@@ -116,3 +115,4 @@ fn riding_boot_crosses_above_the_saddle_for_different_builds() {
         assert!(boot("settle").distance(boot("seat")) < 0.001, "{body}");
     }
 }
+

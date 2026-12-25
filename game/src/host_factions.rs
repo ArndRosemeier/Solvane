@@ -175,10 +175,7 @@ impl Host {
     /// (read from its team, which a guest's copy knows too).
     pub fn keeps_watch_for(&self, unit: UnitId, who: PlayerId) -> bool {
         let watch = |f: &String| self.watch_teams.get(f) == Some(&self.fight.unit(unit).team());
-        self.mobs
-            .get(&unit)
-            .and_then(|m| m.faction.as_ref())
-            .is_some_and(watch)
+        self.mobs.get(&unit).and_then(|m| m.faction.as_ref()).is_some_and(watch)
             && matches!(self.stance(unit, who), Stance::Calm | Stance::Friend)
     }
 
@@ -276,8 +273,7 @@ impl Host {
         // At its post and at peace a guard stands watch (its life map's
         // `watch` stance), not in its weapon's fighting stance.
         let units: Vec<UnitId> = self
-            .mobs
-            .awake()
+            .mobs.awake()
             .iter()
             .copied()
             .filter(|u| {
@@ -298,8 +294,7 @@ impl Host {
             };
         }
         let guards: Vec<(UnitId, [f32; 3], TownWatch)> = self
-            .mobs
-            .awake()
+            .mobs.awake()
             .iter()
             .filter_map(|u| {
                 let m = self.mobs.get(u)?;
@@ -313,8 +308,7 @@ impl Host {
         for (g, at, w) in guards {
             let inside = |p: [f32; 3]| flat::dist(p, w.centre) <= w.radius;
             let foe = self
-                .mobs
-                .awake()
+                .mobs.awake()
                 .iter()
                 .filter_map(|u| self.mobs.get(u))
                 .filter(|o| {
@@ -350,8 +344,7 @@ impl Host {
         let fa = &self.rules.ai.factions;
         let (feud_m, aid_m) = (fa.feud_radius, fa.aid_radius);
         let awake: Vec<(UnitId, u16, [f32; 3], bool)> = self
-            .mobs
-            .awake()
+            .mobs.awake()
             .iter()
             .filter_map(|u| self.mobs.get(u))
             .filter(|m| {
@@ -412,8 +405,7 @@ impl Host {
                 }
                 // The player's foes that are this mob's foes too.
                 let foe = self
-                    .mobs
-                    .awake()
+                    .mobs.awake()
                     .iter()
                     .filter_map(|o| self.mobs.get(o))
                     .find(|o| {
@@ -443,17 +435,16 @@ impl Host {
         let zone = self.world_map.as_ref().map_or(self.region(), |map| {
             map.region_at([m.home[0], m.home[2]]).id.as_str()
         });
-        let changes =
-            match self
-                .rules
-                .kill_standing(m.faction.as_deref(), m.rank, &m.creature, zone)
-            {
-                Ok(changes) => changes,
-                Err(e) => {
-                    crate::glog!("solvane: standing for a slain {}: {e}", m.creature);
-                    return;
-                }
-            };
+        let changes = match self
+            .rules
+            .kill_standing(m.faction.as_deref(), m.rank, &m.creature, zone)
+        {
+            Ok(changes) => changes,
+            Err(e) => {
+                crate::glog!("solvane: standing for a slain {}: {e}", m.creature);
+                return;
+            }
+        };
         for &who in credit.sharers() {
             self.change_standing(who, &changes);
         }
@@ -486,6 +477,8 @@ mod tests {
     use super::super::{Intent, Motion, OpenGround, TICK_HZ};
     use super::*;
     use solvane_rules::society::FactionEvent;
+    
+    
 
     use solvane_rules::test_rules as rules;
 
@@ -534,35 +527,20 @@ mod tests {
         let camps = solvane_base::repo::data().join("areas/camps");
         let files = std::fs::read_dir(camps).unwrap().map(|f| f.unwrap().path());
         let mut seen = 0;
-        for path in files.filter(|p| {
-            p.file_stem()
-                .unwrap()
-                .to_string_lossy()
-                .starts_with("skirmish_")
-        }) {
-            let recipe: solvane_areas::life::CampRecipe =
-                solvane_base::files::read_json(&path).unwrap();
-            let folk = recipe
-                .mobs
-                .iter()
-                .flat_map(|m| std::iter::repeat_n(&m.creature, m.count[1] as usize));
+        for path in files.filter(|p| p.file_stem().unwrap().to_string_lossy().starts_with("skirmish_")) {
+            let recipe: solvane_areas::life::CampRecipe = solvane_base::files::read_json(&path).unwrap();
+            let folk = recipe.mobs.iter().flat_map(|m| std::iter::repeat_n(&m.creature, m.count[1] as usize));
             let mobs: Vec<_> = (folk.enumerate())
                 .map(|(i, c)| serde_json::json!({"creature": c, "level": 10, "at": [i % 3 * 4, i / 3 * 4]}))
                 .collect();
             let camp = serde_json::json!({"id": recipe.id, "name": recipe.name, "at": [0, 0], "mobs": mobs});
             let mut h = host();
-            h.spawn_camps(vec![serde_json::from_value(camp).unwrap()], &|_, _, _| {
-                Ok(0.0)
-            })
-            .unwrap();
-            let sides: std::collections::BTreeSet<_> =
-                h.mobs().map(|m| m.faction.clone()).collect();
+            h.spawn_camps(vec![serde_json::from_value(camp).unwrap()], &|_, _, _| Ok(0.0)).unwrap();
+            let sides: std::collections::BTreeSet<_> = h.mobs().map(|m| m.faction.clone()).collect();
             assert_eq!(sides.len(), 2, "{}: {sides:?}", recipe.id);
             let blow = (0..90).any(|_| {
                 run(&mut h, TICK_HZ as usize);
-                h.take_events()
-                    .iter()
-                    .any(|e| matches!(e.event, Event::Fight(solvane_rules::FightEvent::Hit { .. })))
+                h.take_events().iter().any(|e| matches!(e.event, Event::Fight(solvane_rules::FightEvent::Hit { .. })))
             });
             assert!(blow, "{}: no blow falls in 90 seconds", recipe.id);
             seen += 1;
@@ -1009,23 +987,13 @@ mod tests {
         use crate::bodies::Con;
         let mut h = host();
         let guard = watched_town(&mut h);
-        let who = h
-            .join_as(
-                "Ava",
-                super::super::Kit::new("warrior", "human", 1),
-                [2., 0., 0.],
-                0.,
-            )
-            .unwrap();
+        let who = h.join_as("Ava", super::super::Kit::new("warrior", "human", 1), [2., 0., 0.], 0.).unwrap();
         assert_eq!(Con::seen(&h, who, 1, guard), Con::Watch);
         let me = h.player(who).unwrap().unit;
-        h.fight
-            .harm_from(Some(me), guard, 1., solvane_rules::Cause::Swing);
+        h.fight.harm_from(Some(me), guard, 1., solvane_rules::Cause::Swing);
         h.fight.aggro(guard, me);
         assert_eq!(Con::seen(&h, who, 1, guard), Con::Red);
-        let gnoll = h
-            .spawn_mob("redjaw_scout", 9, [90., 0., 0.], 0., 5, 0)
-            .unwrap();
+        let gnoll = h.spawn_mob("redjaw_scout", 9, [90., 0., 0.], 0., 5, 0).unwrap();
         assert_eq!(Con::seen(&h, who, 1, gnoll), Con::Red);
     }
 

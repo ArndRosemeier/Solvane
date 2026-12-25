@@ -58,27 +58,14 @@ pub(super) fn prepare(
     blue_lights(w, &mut out)
 }
 
-type Out<'a> = (
-    &'a mut Batch,
-    &'a mut Vec<Lamp>,
-    &'a mut Stops,
-    &'a mut Vec<Bed>,
-);
+type Out<'a> = (&'a mut Batch, &'a mut Vec<Lamp>, &'a mut Stops, &'a mut Vec<Bed>);
 
 /// Give the stone the walls' own texture and hand the casting over.
 fn finish(mut m: Casting, set: &str, places: Vec<Place>, out: &mut Out) -> EngineResult<()> {
     if places.is_empty() {
         return Ok(());
     }
-    stone_of(
-        set,
-        if set == TOMB {
-            TOMB_TILE_M
-        } else {
-            WALL_TILE_M
-        },
-        &mut m.stone,
-    )?;
+    stone_of(set, if set == TOMB { TOMB_TILE_M } else { WALL_TILE_M }, &mut m.stone)?;
     if m.enamel.face_count() > 0 {
         weather::wood().apply_scaled(&mut m.enamel, 2.2)?;
     }
@@ -87,8 +74,7 @@ fn finish(mut m: Casting, set: &str, places: Vec<Place>, out: &mut Out) -> Engin
     }
     for p in &places {
         let at = p.to_matrix();
-        out.3
-            .extend(m.beds.iter().map(|&(v, r)| (at.transform_point3(v), r)));
+        out.3.extend(m.beds.iter().map(|&(v, r)| (at.transform_point3(v), r)));
     }
     m.publish(places, out.0, out.1, out.2)
 }
@@ -128,26 +114,12 @@ fn cistern(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
     let (nx, nz) = (xs.len() - 1, zs.len() - 1);
     for (i, &x) in xs.iter().enumerate().take(nx).skip(1) {
         for (j, pair) in zs.windows(2).enumerate() {
-            rib_arch(
-                &mut m,
-                Vec3::new(x, SPRING_M, 0.),
-                Z,
-                [pair[0], pair[1]],
-                i + j,
-                rng,
-            )?;
+            rib_arch(&mut m, Vec3::new(x, SPRING_M, 0.), Z, [pair[0], pair[1]], i + j, rng)?;
         }
     }
     for (i, &z) in zs.iter().enumerate().take(nz).skip(1) {
         for (j, pair) in xs.windows(2).enumerate() {
-            rib_arch(
-                &mut m,
-                Vec3::new(0., SPRING_M, z),
-                X,
-                [pair[0], pair[1]],
-                i + j + 1,
-                rng,
-            )?;
+            rib_arch(&mut m, Vec3::new(0., SPRING_M, z), X, [pair[0], pair[1]], i + j + 1, rng)?;
         }
     }
     let mut vaults = Mesh::new();
@@ -162,10 +134,8 @@ fn cistern(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
     out.0.push((vaults.prepare(), vec![room.home]));
     well_head(&mut m, room.half.y, rng)?;
     let lit = room.world(Y * (room.half.y - 0.6));
-    out.1
-        .push(Lamp::spot(lit, -Y, 30., rgb(190, 226, 232), 520., 34.));
-    out.1
-        .push(Lamp::point(lit - Y * 1.6, rgb(190, 226, 232), 5., 14.));
+    out.1.push(Lamp::spot(lit, -Y, 30., rgb(190, 226, 232), 520., 34.));
+    out.1.push(Lamp::point(lit - Y * 1.6, rgb(190, 226, 232), 5., 14.));
     finish(m, WALL, vec![room.home], out)
 }
 
@@ -187,25 +157,12 @@ fn column(kind: usize, rng: &mut Rng) -> EngineResult<Casting> {
         let half = 2.05 - 0.14 * i as f32;
         let c = Y * (h * (i as f32 + 0.5) - 0.02);
         let yaw = 2.5 * kind as f32 * (i as f32 - 0.5);
-        block(
-            stone,
-            c,
-            axes(yaw),
-            Vec3::new(half, h * 0.5 + 0.02, half),
-            tint,
-            SPLIT,
-            rng,
-        )?;
+        block(stone, c, axes(yaw), Vec3::new(half, h * 0.5 + 0.02, half), tint, SPLIT, rng)?;
     }
     turned(
         stone,
         Y * foot,
-        [
-            (-0.05, r * 1.24, 0.),
-            (0.16, r * 1.27, 0.),
-            (0.3, r * 1.18, 0.),
-            (0.4, r * 1.06, 0.),
-        ],
+        [(-0.05, r * 1.24, 0.), (0.16, r * 1.27, 0.), (0.3, r * 1.18, 0.), (0.4, r * 1.06, 0.)],
         28,
         tint,
     )?;
@@ -236,50 +193,23 @@ fn column(kind: usize, rng: &mut Rng) -> EngineResult<Casting> {
     // Where an iron cramp held it, and a tide line of rust under that.
     if kind == 0 || kind == 2 {
         for t in [0.34, 0.71] {
-            hoop(
-                &mut m.bronze,
-                Y * (foot + tall * t),
-                X,
-                Z,
-                r * 0.995,
-                0.12,
-                iron(),
-            )?;
+            hoop(&mut m.bronze, Y * (foot + tall * t), X, Z, r * 0.995, 0.12, iron())?;
         }
     }
     Ok(m)
 }
 
-fn capital(
-    m: &mut Mesh,
-    kind: usize,
-    y: f32,
-    r: f32,
-    tint: Color,
-    rng: &mut Rng,
-) -> EngineResult<()> {
+fn capital(m: &mut Mesh, kind: usize, y: f32, r: f32, tint: Color, rng: &mut Rng) -> EngineResult<()> {
     let top = 1.75;
     if kind == 2 {
         // A plain block, cut to the round below.
-        turned(
-            m,
-            Y * y,
-            [(0., r * 0.9, 0.), (0.12, r * 1.02, 0.), (0.7, r * 1.36, 0.)],
-            28,
-            tint,
-        )?;
+        turned(m, Y * y, [(0., r * 0.9, 0.), (0.12, r * 1.02, 0.), (0.7, r * 1.36, 0.)], 28, tint)?;
     } else {
         let bell = [r * 0.88, r * 0.94, r * 1.02, r * 1.3];
         turned(
             m,
             Y * y,
-            [
-                (0., bell[0], 0.),
-                (0.1, bell[0] * 1.09, 0.),
-                (0.2, bell[1], 0.),
-                (0.7, bell[2], 0.),
-                (1.12, bell[3], 0.),
-            ],
+            [(0., bell[0], 0.), (0.1, bell[0] * 1.09, 0.), (0.2, bell[1], 0.), (0.7, bell[2], 0.), (1.12, bell[3], 0.)],
             28,
             tint,
         )?;
@@ -320,15 +250,7 @@ fn capital(
     }
     let h = top - 1.05;
     let c = Y * (y + 1.05 + h * 0.5);
-    block(
-        m,
-        c,
-        axes(1.5 * kind as f32),
-        Vec3::new(1.85, h * 0.5, 1.85),
-        tint,
-        SAWN,
-        rng,
-    )
+    block(m, c, axes(1.5 * kind as f32), Vec3::new(1.85, h * 0.5, 1.85), tint, SAWN, rng)
 }
 
 /// A brick arch from column to column, `from..to` along `along`.
@@ -380,20 +302,11 @@ fn vault(m: &mut Mesh, [x0, x1]: [f32; 2], [z0, z1]: [f32; 2], eye: bool) -> Eng
         let ease = |t: f32| (t * PI * 0.5).sin();
         let (u, v) = (ease(u), ease(v));
         let y = SPRING_M + arch(u).max(arch(v)) + lift;
-        Vec3::new(
-            (x0 + x1 + (x1 - x0) * u) * 0.5,
-            y,
-            (z0 + z1 + (z1 - z0) * v) * 0.5,
-        )
+        Vec3::new((x0 + x1 + (x1 - x0) * u) * 0.5, y, (z0 + z1 + (z1 - z0) * v) * 0.5)
     };
     for i in 0..N {
         for j in 0..N {
-            let p = [
-                spot(i, j),
-                spot(i + 1, j),
-                spot(i + 1, j + 1),
-                spot(i, j + 1),
-            ];
+            let p = [spot(i, j), spot(i + 1, j), spot(i + 1, j + 1), spot(i, j + 1)];
             let mid = p.iter().sum::<Vec3>() * 0.25;
             if eye && Vec2::new(mid.x - (x0 + x1) * 0.5, mid.z - (z0 + z1) * 0.5).length() < EYE_M {
                 continue;
@@ -424,13 +337,7 @@ fn well_head(m: &mut Casting, roof: f32, rng: &mut Rng) -> EngineResult<()> {
 
 /// A round hole in a roof: three courses of stone from `y` up, a grate over
 /// it, and the sky a street up behind that.
-pub(super) fn oculus(
-    m: &mut Casting,
-    y: f32,
-    grate: f32,
-    sky: Color,
-    rng: &mut Rng,
-) -> EngineResult<()> {
+pub(super) fn oculus(m: &mut Casting, y: f32, grate: f32, sky: Color, rng: &mut Rng) -> EngineResult<()> {
     for row in 0..3 {
         for i in 0..14 {
             let a = TAU * (i as f32 + 0.5 * (row % 2) as f32) / 14.;
@@ -439,15 +346,7 @@ pub(super) fn oculus(
             let up = y + 0.52 * row as f32 + 0.012 * (i % 2) as f32;
             let c = d * (EYE_M + 0.35 + 0.05 * row as f32) + Y * up;
             let half = Vec3::new(0.45, 0.25, EYE_M * PI / 14. + 0.08);
-            block(
-                &mut m.stone,
-                c,
-                [d, Y, d.cross(Y)],
-                half,
-                washed(9., rng),
-                SPLIT,
-                rng,
-            )?;
+            block(&mut m.stone, c, [d, Y, d.cross(Y)], half, washed(9., rng), SPLIT, rng)?;
         }
     }
     for i in -4..=4 {
@@ -461,9 +360,7 @@ pub(super) fn oculus(
     let rim = (0..24)
         .map(|i| {
             let a = TAU * i as f32 / 24.;
-            let id = m
-                .light
-                .add_point(Vec3::new(a.cos(), 0., a.sin()) * (EYE_M + 0.2) + Y * (grate + 0.5))?;
+            let id = m.light.add_point(Vec3::new(a.cos(), 0., a.sin()) * (EYE_M + 0.2) + Y * (grate + 0.5))?;
             m.light.set_point_color(id, sky)?;
             Ok(id)
         })
@@ -523,52 +420,36 @@ fn street(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
 /// One house front, its middle at the foot, looking out along +z.
 fn front(kind: usize, rng: &mut Rng) -> EngineResult<Casting> {
     let mut m = Casting::default();
-    let gap = |x: f32, y: f32, a: f32, b: f32, fill| Gap {
-        at: [x, y],
-        half: [a, b],
-        fill,
-    };
+    let gap = |x: f32, y: f32, a: f32, b: f32, fill| Gap { at: [x, y], half: [a, b], fill };
     use Fill::{Bricks, Dark, Door, Shutters};
     let (tall, gaps) = match kind {
-        0 => (
-            8.7,
-            vec![
-                gap(-1.9, 1.55, 0.85, 1.55, Bricks),
-                gap(1.7, 1.9, 0.65, 0.8, Shutters),
-                gap(-2.2, 5.8, 0.6, 0.95, Dark),
-                gap(0.2, 5.8, 0.6, 0.95, Shutters),
-                gap(2.6, 5.8, 0.6, 0.95, Bricks),
-            ],
-        ),
-        1 => (
-            7.9,
-            vec![
-                gap(0., 1.9, 1.7, 1.9, Bricks),
-                gap(-3., 1.8, 0.5, 0.7, Dark),
-                gap(-1.7, 5.7, 0.75, 1.05, Shutters),
-                gap(1.7, 5.7, 0.75, 1.05, Dark),
-            ],
-        ),
-        2 => (
-            9.1,
-            vec![
-                gap(2.1, 1.5, 0.8, 1.5, Door),
-                gap(-1.6, 1.8, 1.2, 0.85, Bricks),
-                gap(0., 6., 0.8, 1.35, Dark),
-                gap(-2.8, 5.9, 0.55, 0.85, Shutters),
-                gap(2.8, 5.9, 0.55, 0.85, Shutters),
-            ],
-        ),
-        _ => (
-            8.3,
-            vec![
-                gap(-2.3, 1.75, 1.05, 1.75, Dark),
-                gap(0.6, 1.75, 1.05, 1.75, Bricks),
-                gap(3.1, 1.9, 0.45, 0.7, Dark),
-                gap(-1.2, 5.8, 0.6, 0.9, Bricks),
-                gap(1.7, 5.8, 0.6, 0.9, Shutters),
-            ],
-        ),
+        0 => (8.7, vec![
+            gap(-1.9, 1.55, 0.85, 1.55, Bricks),
+            gap(1.7, 1.9, 0.65, 0.8, Shutters),
+            gap(-2.2, 5.8, 0.6, 0.95, Dark),
+            gap(0.2, 5.8, 0.6, 0.95, Shutters),
+            gap(2.6, 5.8, 0.6, 0.95, Bricks),
+        ]),
+        1 => (7.9, vec![
+            gap(0., 1.9, 1.7, 1.9, Bricks),
+            gap(-3., 1.8, 0.5, 0.7, Dark),
+            gap(-1.7, 5.7, 0.75, 1.05, Shutters),
+            gap(1.7, 5.7, 0.75, 1.05, Dark),
+        ]),
+        2 => (9.1, vec![
+            gap(2.1, 1.5, 0.8, 1.5, Door),
+            gap(-1.6, 1.8, 1.2, 0.85, Bricks),
+            gap(0., 6., 0.8, 1.35, Dark),
+            gap(-2.8, 5.9, 0.55, 0.85, Shutters),
+            gap(2.8, 5.9, 0.55, 0.85, Shutters),
+        ]),
+        _ => (8.3, vec![
+            gap(-2.3, 1.75, 1.05, 1.75, Dark),
+            gap(0.6, 1.75, 1.05, 1.75, Bricks),
+            gap(3.1, 1.9, 0.45, 0.7, Dark),
+            gap(-1.2, 5.8, 0.6, 0.9, Bricks),
+            gap(1.7, 5.8, 0.6, 0.9, Shutters),
+        ]),
     };
     let wide = FRONT_M * 0.5;
     // Courses of blocks round the openings.
@@ -591,8 +472,7 @@ fn front(kind: usize, rng: &mut Rng) -> EngineResult<Casting> {
                 if end - a - long < 0.4 {
                     long = end - a;
                 }
-                let proud =
-                    (rng.range([0., 0.12]) / 0.02).round() * 0.02 + 0.006 * (row % 3) as f32;
+                let proud = (rng.range([0., 0.12]) / 0.02).round() * 0.02 + 0.006 * (row % 3) as f32;
                 let half = Vec3::new(long * 0.5 - 0.012, row_h * 0.5 - 0.01, 0.55);
                 let c = Vec3::new(a + long * 0.5, y, proud);
                 block(&mut m.stone, c, axes(0.), half, washed(y, rng), SAWN, rng)?;
@@ -602,26 +482,14 @@ fn front(kind: usize, rng: &mut Rng) -> EngineResult<Casting> {
     }
     let top = rows as f32 * row_h;
     // String course and cornice.
-    for (y, out, h) in [
-        (3.98, 0.78, 0.15),
-        (top + 0.16, 0.95, 0.2),
-        (top + 0.5, 1.12, 0.16),
-    ] {
+    for (y, out, h) in [(3.98, 0.78, 0.15), (top + 0.16, 0.95, 0.2), (top + 0.5, 1.12, 0.16)] {
         let c = Vec3::new(0., y, out - 0.6);
         let half = Vec3::new(wide + 0.02 + out * 0.03, h, 0.6);
         block(&mut m.stone, c, axes(0.), half, washed(y, rng), SAWN, rng)?;
     }
     for i in 0..9 {
         let c = Vec3::new((i as f32 - 4.) * 0.94, top - 0.12, 0.72);
-        block(
-            &mut m.stone,
-            c,
-            axes(0.),
-            Vec3::new(0.16, 0.15, 0.24),
-            washed(7., rng),
-            SAWN,
-            rng,
-        )?;
+        block(&mut m.stone, c, axes(0.), Vec3::new(0.16, 0.15, 0.24), washed(7., rng), SAWN, rng)?;
     }
     for g in &gaps {
         opening(&mut m, g, rng)?;
@@ -636,18 +504,9 @@ fn front(kind: usize, rng: &mut Rng) -> EngineResult<Casting> {
         beam(&mut m.bronze, p - Y * 0.7, p + Z * 0.95, 0.07, iron())?;
         let board = p + Z * 0.75 - Y * 0.62;
         let turn = axes(4.);
-        add_turned_box(
-            &mut m.enamel,
-            board,
-            [turn[2], Y, -turn[0]],
-            Vec3::new(0.42, 0.34, 0.035),
-            verdigris(),
-        )?;
+        add_turned_box(&mut m.enamel, board, [turn[2], Y, -turn[0]], Vec3::new(0.42, 0.34, 0.035), verdigris())?;
     }
-    m.stops.push((
-        Vec3::new(0., tall * 0.5, 0.05),
-        Vec3::new(wide, tall * 0.5, 0.62),
-    ));
+    m.stops.push((Vec3::new(0., tall * 0.5, 0.05), Vec3::new(wide, tall * 0.5, 0.62)));
     Ok(m)
 }
 
@@ -658,55 +517,17 @@ fn opening(m: &mut Casting, g: &Gap, rng: &mut Rng) -> EngineResult<()> {
     // Jambs, a sill and a lintel with its keystone.
     for k in BOTH {
         let p = c + X * k * (a + 0.13) + Z * 0.2;
-        block(
-            &mut m.stone,
-            p,
-            axes(0.),
-            Vec3::new(0.14, b, 0.52),
-            washed(y + 2., rng),
-            SAWN,
-            rng,
-        )?;
+        block(&mut m.stone, p, axes(0.), Vec3::new(0.14, b, 0.52), washed(y + 2., rng), SAWN, rng)?;
     }
     let lintel = c + Y * (b + 0.2) + Z * 0.23;
-    block(
-        &mut m.stone,
-        lintel,
-        axes(0.),
-        Vec3::new(a + 0.43, 0.2, 0.54),
-        washed(y + 3., rng),
-        SAWN,
-        rng,
-    )?;
-    block(
-        &mut m.stone,
-        lintel + Y * 0.07 + Z * 0.06,
-        axes(0.),
-        Vec3::new(0.19, 0.31, 0.56),
-        washed(9., rng),
-        SAWN,
-        rng,
-    )?;
+    block(&mut m.stone, lintel, axes(0.), Vec3::new(a + 0.43, 0.2, 0.54), washed(y + 3., rng), SAWN, rng)?;
+    block(&mut m.stone, lintel + Y * 0.07 + Z * 0.06, axes(0.), Vec3::new(0.19, 0.31, 0.56), washed(9., rng), SAWN, rng)?;
     if y - b > 0.4 {
         let sill = c - Y * (b + 0.1) + Z * 0.27;
-        block(
-            &mut m.stone,
-            sill,
-            axes(0.),
-            Vec3::new(a + 0.34, 0.1, 0.56),
-            washed(y, rng),
-            SAWN,
-            rng,
-        )?;
+        block(&mut m.stone, sill, axes(0.), Vec3::new(a + 0.34, 0.1, 0.56), washed(y, rng), SAWN, rng)?;
     }
     let dark = rgb(26, 27, 25);
-    add_turned_box(
-        &mut m.stone,
-        c - Z * 0.42,
-        axes(0.),
-        Vec3::new(a + 0.04, b + 0.04, 0.05),
-        dark,
-    )?;
+    add_turned_box(&mut m.stone, c - Z * 0.42, axes(0.), Vec3::new(a + 0.04, b + 0.04, 0.05), dark)?;
     match g.fill {
         Fill::Dark => {
             // The frame hangs on, and one leaf of it.
@@ -728,28 +549,15 @@ fn opening(m: &mut Casting, g: &Gap, rng: &mut Rng) -> EngineResult<()> {
                     if hi - lo < 0.05 {
                         continue;
                     }
-                    let p = c
-                        + X * (lo + hi) * 0.5
-                        + Y * (h * (r as f32 + 0.5) - b)
-                        + Z * rng.range([-0.16, -0.1]);
+                    let p = c + X * (lo + hi) * 0.5 + Y * (h * (r as f32 + 0.5) - b) + Z * rng.range([-0.16, -0.1]);
                     let shade = rng.range([0.72, 1.05]);
                     let col = forms::dimmed(brick(), shade);
-                    add_turned_box(
-                        &mut m.stone,
-                        p,
-                        axes(0.),
-                        Vec3::new((hi - lo) * 0.5, h * 0.5 - 0.01, 0.14),
-                        col,
-                    )?;
+                    add_turned_box(&mut m.stone, p, axes(0.), Vec3::new((hi - lo) * 0.5, h * 0.5 - 0.01, 0.14), col)?;
                 }
             }
         }
         Fill::Door | Fill::Shutters => {
-            let leaves: &[f32] = if g.fill == Fill::Door {
-                &[0.]
-            } else {
-                &[-1., 1.]
-            };
+            let leaves: &[f32] = if g.fill == Fill::Door { &[0.] } else { &[-1., 1.] };
             for &k in leaves {
                 let half = if g.fill == Fill::Door { a } else { a * 0.5 };
                 // One shutter hangs open on its lower hinge.
@@ -762,13 +570,7 @@ fn opening(m: &mut Casting, g: &Gap, rng: &mut Rng) -> EngineResult<()> {
                     let short = rng.range([0., 0.12]);
                     let p = mid + turn[0] * u - Y * short * 0.5;
                     let size = Vec3::new(half / boards as f32 - 0.008, b - 0.03 - short, 0.035);
-                    add_turned_box(
-                        &mut m.enamel,
-                        p,
-                        turn,
-                        size,
-                        forms::dimmed(timber(), rng.range([0.75, 1.1])),
-                    )?;
+                    add_turned_box(&mut m.enamel, p, turn, size, forms::dimmed(timber(), rng.range([0.75, 1.1])))?;
                 }
                 for t in [-0.62, 0.62] {
                     let p = mid + Y * b * t + turn[2] * 0.055;
@@ -790,22 +592,10 @@ fn balcony(m: &mut Casting, y: f32, half: f32) -> EngineResult<()> {
     }
     for i in 0..6 {
         let p = Vec3::new(0., y + 0.01, 0.72 + 0.22 * i as f32);
-        add_turned_box(
-            &mut m.enamel,
-            p,
-            axes(0.),
-            Vec3::new(half + 0.03 * (i % 2) as f32, 0.03, 0.1),
-            timber(),
-        )?;
+        add_turned_box(&mut m.enamel, p, axes(0.), Vec3::new(half + 0.03 * (i % 2) as f32, 0.03, 0.1), timber())?;
     }
     let rail = Z * (0.5 + deep) + Y * (y + 1.);
-    beam(
-        &mut m.bronze,
-        rail - X * half,
-        rail + X * half,
-        0.075,
-        iron(),
-    )?;
+    beam(&mut m.bronze, rail - X * half, rail + X * half, 0.075, iron())?;
     for i in 0..15 {
         let p = rail + X * (i as f32 / 14. - 0.5) * half * 2.;
         beam(&mut m.bronze, p - Y * 0.98, p, 0.04, iron())?;
@@ -831,48 +621,20 @@ fn baths(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
         }
         let half = Vec3::new(0.42, 0.34, r * PI / 24. + 0.03);
         let c = d * r + Y * 0.26;
-        block(
-            &mut m.stone,
-            c,
-            [d, Y, d.cross(Y)],
-            half,
-            washed(1.5, rng),
-            SPLIT,
-            rng,
-        )?;
+        block(&mut m.stone, c, [d, Y, d.cross(Y)], half, washed(1.5, rng), SPLIT, rng)?;
         let yaw = 90. - a.to_degrees();
-        m.turned.push((
-            Place::new(c.x, c.y, c.z).with_yaw_deg(yaw),
-            Vec3::new(half.z, half.y, half.x),
-        ));
+        m.turned.push((Place::new(c.x, c.y, c.z).with_yaw_deg(yaw), Vec3::new(half.z, half.y, half.x)));
     }
     for (y, r, h) in [(0., 1.25, 0.5), (1.75, 1.7, 0.4)] {
         turned(
             &mut m.stone,
             Y * y,
-            [
-                (-0.1, r * 0.75, 0.),
-                (h * 0.3, r * 0.82, 0.),
-                (h * 0.8, r * 1.1, 0.),
-                (h, r * 1.12, 0.),
-                (h * 1.04, r, 0.),
-            ],
+            [(-0.1, r * 0.75, 0.), (h * 0.3, r * 0.82, 0.), (h * 0.8, r * 1.1, 0.), (h, r * 1.12, 0.), (h * 1.04, r, 0.)],
             26,
             washed(1. + y, rng),
         )?;
     }
-    turned(
-        &mut m.stone,
-        Y * 0.4,
-        [
-            (0., 0.42, 0.),
-            (0.5, 0.3, 0.),
-            (1., 0.34, 0.),
-            (1.45, 0.6, 0.),
-        ],
-        18,
-        washed(1., rng),
-    )?;
+    turned(&mut m.stone, Y * 0.4, [(0., 0.42, 0.), (0.5, 0.3, 0.), (1., 0.34, 0.), (1.45, 0.6, 0.)], 18, washed(1., rng))?;
     m.stops.push((Y * 1.1, Vec3::new(1.2, 1.1, 1.2)));
     finish(m, WALL, vec![room.home], out)?;
     let mut spots = vec![];
@@ -889,8 +651,7 @@ fn baths(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
 /// A column of the old city, 6 m tall, as they stand in the baths.
 fn slim_column(rng: &mut Rng) -> EngineResult<Casting> {
     let mut m = Casting::default();
-    m.stone
-        .add_box(Y * 0.1, Vec3::new(1.5, 0.5, 1.5), washed(0.5, rng))?;
+    m.stone.add_box(Y * 0.1, Vec3::new(1.5, 0.5, 1.5), washed(0.5, rng))?;
     turned(
         &mut m.stone,
         Y * 0.35,
@@ -908,15 +669,7 @@ fn slim_column(rng: &mut Rng) -> EngineResult<Casting> {
         24,
         washed(3., rng),
     )?;
-    block(
-        &mut m.stone,
-        Y * 6.18,
-        axes(0.),
-        Vec3::new(0.85, 0.24, 0.85),
-        washed(7., rng),
-        SAWN,
-        rng,
-    )?;
+    block(&mut m.stone, Y * 6.18, axes(0.), Vec3::new(0.85, 0.24, 0.85), washed(7., rng), SAWN, rng)?;
     m.stops.push((Y * 3., Vec3::new(0.55, 3., 0.55)));
     Ok(m)
 }
@@ -932,63 +685,27 @@ fn wharf(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
     for i in 0..n {
         let a = PI * (i as f32 + 0.5) / n as f32;
         let d = X * a.cos() + Y * a.sin();
-        let half = Vec3::new(
-            r * PI / n as f32 * 0.55,
-            0.55,
-            if i % 2 == 0 { 0.95 } else { 0.88 },
-        );
+        let half = Vec3::new(r * PI / n as f32 * 0.55, 0.55, if i % 2 == 0 { 0.95 } else { 0.88 });
         let c = Y * spring + d * (r + 0.5);
-        block(
-            &mut m.stone,
-            c,
-            [d.cross(Z), d, Z],
-            half,
-            washed(5., rng),
-            SAWN,
-            rng,
-        )?;
+        block(&mut m.stone, c, [d.cross(Z), d, Z], half, washed(5., rng), SAWN, rng)?;
     }
     for k in BOTH {
         for i in 0..5 {
             let h = spring / 5.;
             let c = X * k * (r + 0.5) + Y * h * (i as f32 + 0.5);
             let deep = if i % 2 == 0 { 0.92 } else { 0.86 };
-            block(
-                &mut m.stone,
-                c,
-                axes(0.),
-                Vec3::new(0.62, h * 0.5, deep),
-                washed(h * i as f32, rng),
-                SAWN,
-                rng,
-            )?;
+            block(&mut m.stone, c, axes(0.), Vec3::new(0.62, h * 0.5, deep), washed(h * i as f32, rng), SAWN, rng)?;
         }
     }
     for i in -6..=6 {
         let x = i as f32 * 0.68;
         let top = spring + (r * r - x * x).max(0.).sqrt();
-        beam(
-            &mut m.bronze,
-            Vec3::new(x, -0.5, 0.2),
-            Vec3::new(x, top, 0.2),
-            0.14,
-            iron(),
-        )?;
+        beam(&mut m.bronze, Vec3::new(x, -0.5, 0.2), Vec3::new(x, top, 0.2), 0.14, iron())?;
     }
     for i in 0..5 {
         let y = 1.1 + 1.55 * i as f32;
-        let x = if y > spring {
-            (r * r - (y - spring).powi(2)).max(0.).sqrt()
-        } else {
-            r
-        };
-        beam(
-            &mut m.bronze,
-            Vec3::new(-x, y, 0.3),
-            Vec3::new(x, y, 0.3),
-            0.15,
-            iron(),
-        )?;
+        let x = if y > spring { (r * r - (y - spring).powi(2)).max(0.).sqrt() } else { r };
+        beam(&mut m.bronze, Vec3::new(-x, y, 0.3), Vec3::new(x, y, 0.3), 0.15, iron())?;
     }
     let day = rgb(150, 200, 222);
     let mut rim = vec![Vec3::new(-r, -0.5, -0.5), Vec3::new(r, -0.5, -0.5)];
@@ -1023,28 +740,10 @@ fn crane() -> EngineResult<Casting> {
     beam(wood, -Y * 0.5, Y * 5.4, 0.42, timber())?;
     let tip = Vec3::new(0., 5.7, 4.9);
     beam(wood, Vec3::new(0., 5., -1.7), tip, 0.32, timber())?;
-    beam(
-        wood,
-        Vec3::new(0., 2., 0.15),
-        Vec3::new(0., 5.3, 2.9),
-        0.26,
-        timber(),
-    )?;
+    beam(wood, Vec3::new(0., 2., 0.15), Vec3::new(0., 5.3, 2.9), 0.26, timber())?;
     for k in BOTH {
-        beam(
-            wood,
-            Vec3::new(k * 1.2, 0.1, 0.),
-            Vec3::new(0., 1.7, 0.),
-            0.2,
-            timber(),
-        )?;
-        beam(
-            wood,
-            Vec3::new(0.04, 0.12, k * 1.2),
-            Vec3::new(0.04, 1.6, 0.),
-            0.19,
-            timber(),
-        )?;
+        beam(wood, Vec3::new(k * 1.2, 0.1, 0.), Vec3::new(0., 1.7, 0.), 0.2, timber())?;
+        beam(wood, Vec3::new(0.04, 0.12, k * 1.2), Vec3::new(0.04, 1.6, 0.), 0.19, timber())?;
     }
     let drum = Vec3::new(0., 1.2, -0.75);
     beam(wood, drum - X * 0.75, drum + X * 0.75, 0.34, timber())?;
@@ -1057,39 +756,17 @@ fn crane() -> EngineResult<Casting> {
         }
     }
     let rope = rgb(150, 124, 88);
-    beam(
-        &mut m.cloth,
-        drum + Y * 0.17,
-        Vec3::new(0., 5.15, -1.5),
-        0.05,
-        rope,
-    )?;
+    beam(&mut m.cloth, drum + Y * 0.17, Vec3::new(0., 5.15, -1.5), 0.05, rope)?;
     let load = Vec3::new(0., 3.1, 4.8);
     beam(&mut m.cloth, tip - Y * 0.1, load + Y * 0.8, 0.06, rope)?;
-    beam(
-        &mut m.bronze,
-        load + Y * 0.62,
-        load + Y * 0.98,
-        0.17,
-        iron(),
-    )?;
+    beam(&mut m.bronze, load + Y * 0.62, load + Y * 0.98, 0.17, iron())?;
     for i in 0..10 {
         let a = TAU * i as f32 / 10.;
         let d = Vec3::new(a.cos(), 0., a.sin());
         beam(&mut m.cloth, load + Y * 0.7, load + d * 0.72, 0.04, rope)?;
-        beam(
-            &mut m.cloth,
-            load + d * 0.72,
-            load - Y * 0.75 + d * 0.3,
-            0.04,
-            rope,
-        )?;
+        beam(&mut m.cloth, load + d * 0.72, load - Y * 0.75 + d * 0.3, 0.04, rope)?;
     }
-    for (p, axis) in [
-        (Vec3::new(-0.3, -0.3, 0.), Z),
-        (Vec3::new(0.32, -0.28, 0.1), Z),
-        (Vec3::new(0., 0.22, 0.02), X),
-    ] {
+    for (p, axis) in [(Vec3::new(-0.3, -0.3, 0.), Z), (Vec3::new(0.32, -0.28, 0.1), Z), (Vec3::new(0., 0.22, 0.02), X)] {
         cask(&mut m, load + p, axis)?;
     }
     m.stops.push((Y * 1.5, Vec3::new(0.7, 1.5, 0.7)));
@@ -1100,13 +777,7 @@ fn cask(m: &mut Casting, c: Vec3, axis: Vec3) -> EngineResult<()> {
     let at = |t: f32| c + axis * t;
     rib(
         &mut m.enamel,
-        [
-            (at(-0.4), 0.22),
-            (at(-0.2), 0.27),
-            (at(0.), 0.29),
-            (at(0.2), 0.27),
-            (at(0.4), 0.22),
-        ],
+        [(at(-0.4), 0.22), (at(-0.2), 0.27), (at(0.), 0.29), (at(0.2), 0.27), (at(0.4), 0.22)],
         timber(),
     )?;
     let u = axis.any_orthonormal_vector();
@@ -1123,45 +794,17 @@ fn bones(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
     for k in BOTH {
         for i in 0..4 {
             let c = Vec3::new(k * (half + 0.24), 0.31 + 0.62 * i as f32, 0.1);
-            block(
-                &mut m.stone,
-                c,
-                axes(0.),
-                Vec3::new(0.25, 0.3, 0.42),
-                washed(5., rng),
-                SAWN,
-                rng,
-            )?;
+            block(&mut m.stone, c, axes(0.), Vec3::new(0.25, 0.3, 0.42), washed(5., rng), SAWN, rng)?;
         }
     }
     for i in 0..9 {
         let a = PI * (i as f32 + 0.5) / 9.;
         let d = X * a.cos() + Y * a.sin();
         let c = Y * tall + d * (half + 0.24);
-        let size = Vec3::new(
-            half * PI / 9. * 0.6,
-            0.25,
-            if i % 2 == 0 { 0.44 } else { 0.4 },
-        );
-        block(
-            &mut m.stone,
-            c,
-            [d.cross(Z), d, Z],
-            size,
-            washed(6., rng),
-            SAWN,
-            rng,
-        )?;
+        let size = Vec3::new(half * PI / 9. * 0.6, 0.25, if i % 2 == 0 { 0.44 } else { 0.4 });
+        block(&mut m.stone, c, [d.cross(Z), d, Z], size, washed(6., rng), SAWN, rng)?;
     }
-    block(
-        &mut m.stone,
-        Y * 0.12 + Z * 0.2,
-        axes(0.),
-        Vec3::new(half + 0.6, 0.16, 0.56),
-        washed(4., rng),
-        SAWN,
-        rng,
-    )?;
+    block(&mut m.stone, Y * 0.12 + Z * 0.2, axes(0.), Vec3::new(half + 0.6, 0.16, 0.56), washed(4., rng), SAWN, rng)?;
     // The bones stand in their arch a hand's breadth back.
     let mut heap = Mesh::new();
     let mut rim = vec![Vec3::new(-half, 0.2, 0.16), Vec3::new(half, 0.2, 0.16)];
@@ -1169,9 +812,7 @@ fn bones(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
         let a = PI * i as f32 / 14.;
         Vec3::new(a.cos() * half, tall + a.sin() * half, 0.16)
     }));
-    let ids = (rim.iter())
-        .map(|p| heap.add_point(*p))
-        .collect::<EngineResult<Vec<_>>>()?;
+    let ids = (rim.iter()).map(|p| heap.add_point(*p)).collect::<EngineResult<Vec<_>>>()?;
     cap_down(&mut heap, &ids)?;
     stone_of("undercroft_bones", 2.2, &mut heap)?;
     let mut places = Hall::of(w, "first_ossuary")?.wall_spots(w, 4.6, 3.6, 0.15);
@@ -1198,22 +839,10 @@ fn throne(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
         block(&mut m.stone, seat + c, axes(0.), h, pale, SAWN, rng)
     };
     lay(&mut m, Vec3::new(0., 0.55, 0.), Vec3::new(1.3, 0.55, 1.05))?;
-    lay(
-        &mut m,
-        Vec3::new(0., 2.6, -1.05),
-        Vec3::new(1.38, 2.6, 0.34),
-    )?;
+    lay(&mut m, Vec3::new(0., 2.6, -1.05), Vec3::new(1.38, 2.6, 0.34))?;
     for k in BOTH {
-        lay(
-            &mut m,
-            Vec3::new(k * 1.42, 0.95, -0.02),
-            Vec3::new(0.27, 0.95, 1.12),
-        )?;
-        lay(
-            &mut m,
-            Vec3::new(k * 1.62, 2.9, -1.07),
-            Vec3::new(0.3, 2.9, 0.42),
-        )?;
+        lay(&mut m, Vec3::new(k * 1.42, 0.95, -0.02), Vec3::new(0.27, 0.95, 1.12))?;
+        lay(&mut m, Vec3::new(k * 1.62, 2.9, -1.07), Vec3::new(0.3, 2.9, 0.42))?;
     }
     for k in BOTH {
         // Waves run down the arms, a finial like a ship's lantern on each post.
@@ -1223,15 +852,7 @@ fn throne(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
         turned(
             &mut m.bronze,
             post,
-            [
-                (0., 0.3, 0.),
-                (0.12, 0.34, 0.),
-                (0.25, 0.16, 0.),
-                (0.45, 0.3, 0.),
-                (0.8, 0.33, 0.),
-                (1.1, 0.12, 0.),
-                (1.5, 0.03, 0.),
-            ],
+            [(0., 0.3, 0.), (0.12, 0.34, 0.), (0.25, 0.16, 0.), (0.45, 0.3, 0.), (0.8, 0.33, 0.), (1.1, 0.12, 0.), (1.5, 0.03, 0.)],
             16,
             verdigris(),
         )?;
@@ -1242,13 +863,7 @@ fn throne(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
         let a = PI * i as f32 / 10.;
         let d = X * a.cos() + Y * a.sin();
         let long = if i % 2 == 0 { 2. } else { 1.45 };
-        beam(
-            &mut m.bronze,
-            sun + d * 0.75,
-            sun + d * long,
-            0.13,
-            verdigris(),
-        )?;
+        beam(&mut m.bronze, sun + d * 0.75, sun + d * long, 0.13, verdigris())?;
     }
     hoop(&mut m.bronze, sun, X, Y, 0.72, 0.17, verdigris())?;
     relief(&mut m, seat - Z * 0.71, pale)?;
@@ -1258,27 +873,18 @@ fn throne(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
         let p = match (rng.f32() * 3.) as usize {
             0 => Vec3::new(rng.range([-1.2, 1.2]), rng.range([0.1, 1.]), 1.06),
             1 => Vec3::new(k * 1.7, rng.range([0.1, 1.5]), rng.range([-1., 1.])),
-            _ => Vec3::new(
-                k * 1.62 + rng.range([-0.25, 0.25]),
-                rng.range([0.4, 3.4]),
-                -0.64,
-            ),
+            _ => Vec3::new(k * 1.62 + rng.range([-0.25, 0.25]), rng.range([0.4, 3.4]), -0.64),
         };
         let size = rng.range([0.05, 0.13]);
         turned(
             &mut m.stone,
             seat + p - Y * size * 0.4,
-            [
-                (0., size, 0.),
-                (size * 0.8, size * 0.75, size * 0.12),
-                (size * 1.3, size * 0.4, 0.),
-            ],
+            [(0., size, 0.), (size * 0.8, size * 0.75, size * 0.12), (size * 1.3, size * 0.4, 0.)],
             9,
             rgb(255, 252, 240),
         )?;
     }
-    m.lamps
-        .push((seat + Vec3::new(0., 3.4, 2.8), rgb(122, 190, 226), 3., 10.));
+    m.lamps.push((seat + Vec3::new(0., 3.4, 2.8), rgb(122, 190, 226), 3., 10.));
     let back = -room.half.z * 0.56;
     finish(m, TOMB, vec![room.place(Vec3::new(0., 0., back), 0.)], out)?;
     // An old well of the upper town ends in the dome before his feet.
@@ -1288,8 +894,7 @@ fn throne(w: &Warren, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
     oculus(&mut m, roof - 0.35, roof + 0.2, rgb(150, 206, 232), rng)?;
     finish(m, TOMB, vec![room.place(shaft, 0.)], out)?;
     let lit = room.world(shaft + Y * (roof - 0.5));
-    out.1
-        .push(Lamp::spot(lit, -Y, 30., rgb(168, 216, 240), 380., 30.));
+    out.1.push(Lamp::spot(lit, -Y, 30., rgb(168, 216, 240), 380., 30.));
     chains(w, &room, out)?;
     gold_drift(w, &room, back, rng, out)?;
     tombs(w, &room, rng, out)
@@ -1304,24 +909,12 @@ fn relief(m: &mut Casting, at: Vec3, tint: Color) -> EngineResult<()> {
         for i in 0..6 {
             let x = -1.05 + 0.36 * i as f32 + 0.08 * row as f32;
             beam(&mut m.stone, p(x, y), p(x + 0.17, y + 0.12), 0.07, tint)?;
-            beam(
-                &mut m.stone,
-                p(x + 0.17, y + 0.12),
-                p(x + 0.34, y),
-                0.065,
-                tint,
-            )?;
+            beam(&mut m.stone, p(x + 0.17, y + 0.12), p(x + 0.34, y), 0.065, tint)?;
         }
     }
     let hull = [(-0.95, 3.0), (-0.62, 2.66), (0.55, 2.62), (1., 3.12)];
     for pair in hull.windows(2) {
-        beam(
-            &mut m.stone,
-            p(pair[0].0, pair[0].1),
-            p(pair[1].0, pair[1].1),
-            0.13,
-            tint,
-        )?;
+        beam(&mut m.stone, p(pair[0].0, pair[0].1), p(pair[1].0, pair[1].1), 0.13, tint)?;
     }
     beam(&mut m.stone, p(-0.95, 3.02), p(1., 3.1), 0.08, tint)?;
     beam(&mut m.stone, p(-0.02, 3.06), p(-0.02, 4.72), 0.09, tint)?;
@@ -1330,27 +923,14 @@ fn relief(m: &mut Casting, at: Vec3, tint: Color) -> EngineResult<()> {
     }
     for i in 0..5 {
         let t = i as f32 / 4. * 2. - 1.;
-        beam(
-            &mut m.stone,
-            p(t * 0.74, 3.38),
-            p(t * 0.56, 4.47),
-            0.055,
-            tint,
-        )?;
+        beam(&mut m.stone, p(t * 0.74, 3.38), p(t * 0.56, 4.47), 0.055, tint)?;
     }
     Ok(())
 }
 
 /// Chains that carried the ward's lamps, hanging from the dome.
 fn chains(w: &Warren, room: &Hall, out: &mut Out) -> EngineResult<()> {
-    let spots = [
-        (-0.52, -0.2),
-        (0.5, -0.32),
-        (-0.3, 0.42),
-        (0.36, 0.36),
-        (0.62, 0.1),
-        (-0.66, 0.16),
-    ];
+    let spots = [(-0.52, -0.2), (0.5, -0.32), (-0.3, 0.42), (0.36, 0.36), (0.62, 0.1), (-0.66, 0.16)];
     for (kind, group) in spots.chunks(3).enumerate() {
         let mut m = Casting::default();
         let links = 22 + 9 * kind;
@@ -1364,13 +944,7 @@ fn chains(w: &Warren, room: &Hall, out: &mut Out) -> EngineResult<()> {
         hoop(&mut m.bronze, hub - Y * 0.5, X, Z, 0.42, 0.07, iron())?;
         for i in 0..3 {
             let a = TAU * i as f32 / 3.;
-            beam(
-                &mut m.bronze,
-                hub,
-                hub - Y * 0.5 + Vec3::new(a.cos(), 0., a.sin()) * 0.42,
-                0.03,
-                iron(),
-            )?;
+            beam(&mut m.bronze, hub, hub - Y * 0.5 + Vec3::new(a.cos(), 0., a.sin()) * 0.42, 0.03, iron())?;
         }
         let spots = (group.iter())
             .map(|&(u, v)| {
@@ -1384,13 +958,7 @@ fn chains(w: &Warren, room: &Hall, out: &mut Out) -> EngineResult<()> {
 }
 
 /// Coins under the water round the king's steps: his people still pay him.
-fn gold_drift(
-    w: &Warren,
-    room: &Hall,
-    back: f32,
-    rng: &mut Rng,
-    out: &mut Out,
-) -> EngineResult<()> {
+fn gold_drift(w: &Warren, room: &Hall, back: f32, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
     let mut m = Casting::default();
     for i in 0..150 {
         let a = rng.f32() * PI;
@@ -1400,13 +968,7 @@ fn gold_drift(
         let floor = w.drawn_floor(at.x, at.y, at.z).unwrap_or(at.y);
         let c = p + Y * (floor - at.y + 0.012 + 0.0012 * (i % 9) as f32);
         let r = rng.range([0.05, 0.085]);
-        turned(
-            &mut m.bronze,
-            c,
-            [(0., r, 0.), (0.016, r, 0.), (0.02, r * 0.85, 0.)],
-            9,
-            gold(),
-        )?;
+        turned(&mut m.bronze, c, [(0., r, 0.), (0.016, r, 0.), (0.02, r * 0.85, 0.)], 9, gold())?;
     }
     finish(m, TOMB, vec![room.home], out)
 }
@@ -1423,16 +985,7 @@ fn blue_lights(w: &Warren, out: &mut Out) -> EngineResult<()> {
     turned(
         &mut m.bronze,
         Y * 0.55,
-        [
-            (0., 0.06, 0.),
-            (0.35, 0.045, 0.),
-            (0.4, 0.085, 0.),
-            (0.46, 0.045, 0.),
-            (0.95, 0.05, 0.),
-            (1.02, 0.2, 0.),
-            (1.14, 0.25, 0.),
-            (1.16, 0.2, 0.),
-        ],
+        [(0., 0.06, 0.), (0.35, 0.045, 0.), (0.4, 0.085, 0.), (0.46, 0.045, 0.), (0.95, 0.05, 0.), (1.02, 0.2, 0.), (1.14, 0.25, 0.), (1.16, 0.2, 0.)],
         12,
         iron(),
     )?;
@@ -1455,33 +1008,9 @@ fn blue_lights(w: &Warren, out: &mut Out) -> EngineResult<()> {
 fn tombs(w: &Warren, room: &Hall, rng: &mut Rng, out: &mut Out) -> EngineResult<()> {
     let mut m = Casting::default();
     let body = Y * 0.72;
-    block(
-        &mut m.stone,
-        Y * 0.12,
-        axes(0.),
-        Vec3::new(1.12, 0.16, 2.05),
-        washed(3., rng),
-        SPLIT,
-        rng,
-    )?;
-    block(
-        &mut m.stone,
-        body,
-        axes(0.),
-        Vec3::new(0.92, 0.5, 1.85),
-        washed(4., rng),
-        SAWN,
-        rng,
-    )?;
-    block(
-        &mut m.stone,
-        Y * 1.33,
-        axes(1.2),
-        Vec3::new(1.04, 0.13, 1.97),
-        washed(6., rng),
-        SPLIT,
-        rng,
-    )?;
+    block(&mut m.stone, Y * 0.12, axes(0.), Vec3::new(1.12, 0.16, 2.05), washed(3., rng), SPLIT, rng)?;
+    block(&mut m.stone, body, axes(0.), Vec3::new(0.92, 0.5, 1.85), washed(4., rng), SAWN, rng)?;
+    block(&mut m.stone, Y * 1.33, axes(1.2), Vec3::new(1.04, 0.13, 1.97), washed(6., rng), SPLIT, rng)?;
     for k in BOTH {
         for i in 0..4 {
             let c = body + X * k * 0.93 + Z * (i as f32 - 1.5) * 0.86;
@@ -1493,15 +1022,9 @@ fn tombs(w: &Warren, room: &Hall, rng: &mut Rng, out: &mut Out) -> EngineResult<
     let mut places = vec![];
     for i in 0..10 {
         let a = TAU * (i as f32 + 0.5) / 10.;
-        let p = Vec3::new(
-            a.cos() * room.half.x * 0.76,
-            0.,
-            a.sin() * room.half.z * 0.74,
-        );
+        let p = Vec3::new(a.cos() * room.half.x * 0.76, 0., a.sin() * room.half.z * 0.74);
         // Not in a doorway, not behind the throne.
-        let door = [1.35, 1.6]
-            .iter()
-            .any(|t| w.open(room.world(p * *t + Y * 2.).to_array()) > 0.);
+        let door = [1.35, 1.6].iter().any(|t| w.open(room.world(p * *t + Y * 2.).to_array()) > 0.);
         if door || (a.sin() < -0.6) {
             continue;
         }

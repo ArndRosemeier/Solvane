@@ -185,17 +185,9 @@ mod tests {
         let mut rough = 0;
         for i in 0..400 {
             let (x, z) = (i as f32 * 13.7 - 2000.0, i as f32 * 7.3 + 300.0);
-            let flat = Lay {
-                slope: 0.05,
-                crest: 0.0,
-                calm: 1.0,
-            };
+            let flat = Lay { slope: 0.05, crest: 0.0, calm: 1.0 };
             assert_eq!(rise(7, &s, x, z, 40.0, flat), 0.0);
-            let steep = Lay {
-                slope: 0.9,
-                crest: 0.0,
-                calm: 1.0,
-            };
+            let steep = Lay { slope: 0.9, crest: 0.0, calm: 1.0 };
             let r = rise(7, &s, x, z, 40.0 + i as f32 * 0.37, steep);
             assert!(r.is_finite() && r.abs() <= 8.0 + 5.0, "{r}");
             rough += (r.abs() > 1.0) as usize;
@@ -209,11 +201,7 @@ mod tests {
         // Continuous: no step between two points 5 cm apart is a cliff
         // taller than a riser of a bed allows at that distance.
         let s = spec();
-        let lay = Lay {
-            slope: 0.8,
-            crest: 0.0,
-            calm: 1.0,
-        };
+        let lay = Lay { slope: 0.8, crest: 0.0, calm: 1.0 };
         let mut worst = 0.0f32;
         for i in 0..4000 {
             let x = -500.0 + i as f32 * 0.25;
@@ -230,15 +218,8 @@ mod tests {
     fn steep_land_breaks_into_ledges_with_steep_risers() {
         // Walk down a straight slope of 0.5: somewhere the rock must rise
         // more steeply than Engine's cliff faces need (1.1) over a metre.
-        let s = RuggedSpec {
-            share: 1.0,
-            ..spec()
-        };
-        let lay = Lay {
-            slope: 0.5,
-            crest: 0.0,
-            calm: 1.0,
-        };
+        let s = RuggedSpec { share: 1.0, ..spec() };
+        let lay = Lay { slope: 0.5, crest: 0.0, calm: 1.0 };
         let ground = |d: f32| 100.0 - 0.5 * d + rise(11, &s, 0.0, d, 100.0 - 0.5 * d, lay);
         let steepest = (0..400)
             .map(|i| (ground(i as f32 * 0.5) - ground(i as f32 * 0.5 + 1.0)).abs())

@@ -1,8 +1,8 @@
 //! The guide and its review pages share one list. IDs survive changes to the
 //! words, the order of the pages and the player's controls.
 
-use crate::key_caps::cap;
 use crate::options::{Action as A, Keys};
+use crate::key_caps::cap;
 
 // Keep the order, saved IDs and copy together. Resolve key names when read.
 macro_rules! lessons {

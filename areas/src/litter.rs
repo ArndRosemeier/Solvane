@@ -78,20 +78,12 @@ impl Strewn {
         let bad = |why: String| Err(format!("{}: {why}", path.display()));
         for (name, t) in &all.things {
             let [small, large] = t.size_m;
-            if !(t.across_m > 0.0 && small > 0.0 && large >= small && (0.0..0.5).contains(&t.sink))
-            {
+            if !(t.across_m > 0.0 && small > 0.0 && large >= small && (0.0..0.5).contains(&t.sink)) {
                 return bad(format!("{name}: a size or sink out of range"));
             }
         }
-        for (lining, s) in all
-            .linings
-            .iter()
-            .chain([(&"natural".to_owned(), &all.natural)])
-        {
-            if !(0.0..=0.25).contains(&s.share)
-                || s.of.is_empty()
-                || s.of.values().any(|w| *w <= 0.0)
-            {
+        for (lining, s) in all.linings.iter().chain([(&"natural".to_owned(), &all.natural)]) {
+            if !(0.0..=0.25).contains(&s.share) || s.of.is_empty() || s.of.values().any(|w| *w <= 0.0) {
                 return bad(format!("{lining}: a share or weight out of range"));
             }
             if let Some(name) = s.of.keys().find(|n| !all.things.contains_key(*n)) {
@@ -112,19 +104,11 @@ struct Ground<'a> {
 
 impl<'a> Ground<'a> {
     fn new(all: &'a Strewn, w: &Warren) -> Self {
-        let of = |lining: &str| {
-            all.linings
-                .get(lining)
-                .unwrap_or_else(|| panic!("strewn.json: nothing for {lining}"))
-        };
+        let of = |lining: &str| all.linings.get(lining).unwrap_or_else(|| panic!("strewn.json: nothing for {lining}"));
         Self {
             all,
             names: all.things.keys().map(String::as_str).collect(),
-            boxes: w
-                .linings()
-                .into_iter()
-                .map(|(name, lo, hi)| (of(name), lo, hi))
-                .collect(),
+            boxes: w.linings().into_iter().map(|(name, lo, hi)| (of(name), lo, hi)).collect(),
         }
     }
 
@@ -132,11 +116,7 @@ impl<'a> Ground<'a> {
         let holds = |(_, lo, hi): &&(&Strew, [f32; 3], [f32; 3])| {
             (0..3).all(|k| (lo[k]..=hi[k]).contains(&p[k]))
         };
-        self.boxes
-            .iter()
-            .rev()
-            .find(holds)
-            .map_or(&self.all.natural, |b| b.0)
+        self.boxes.iter().rev().find(holds).map_or(&self.all.natural, |b| b.0)
     }
 
     /// The thing a throw of the dice (0..1) picks, by its place in the list.
@@ -150,9 +130,7 @@ impl<'a> Ground<'a> {
                 break;
             }
         }
-        self.names
-            .binary_search(&name)
-            .expect("checked by Strewn::load")
+        self.names.binary_search(&name).expect("checked by Strewn::load")
     }
 }
 
@@ -200,18 +178,14 @@ pub fn litter(w: &Warren, strewn: &Strewn) -> Vec<Litter> {
         .iter()
         .flat_map(|piece| {
             let chamber = matches!(piece.kind, PieceKind::Chamber { .. });
-            floor_guesses(&piece.kind)
-                .into_iter()
-                .map(move |guess| Look::new(seed, chamber, guess))
+            floor_guesses(&piece.kind).into_iter().map(move |guess| Look::new(seed, chamber, guess))
         })
         .filter(|look| asked.insert((look.cell, look.guess_y.to_bits())))
         .collect();
     // Finding a floor is a walk down through the dug shape: that is nearly
     // all of the work here, and each look's is its own. Looks side by side
     // ask for the same voxels, so they go in runs with one reader each.
-    let floors = in_runs(w, &looks, |drawn, l| {
-        floor_near(w, drawn, l.x, l.guess_y, l.z)
-    });
+    let floors = in_runs(w, &looks, |drawn, l| floor_near(w, drawn, l.x, l.guess_y, l.z));
     // The floors already looked at in each cell (pieces overlap where they
     // join): one look per floor, whichever piece finds it first.
     let mut seen: BTreeMap<(i64, i64), Vec<f32>> = BTreeMap::new();
@@ -228,19 +202,13 @@ pub fn litter(w: &Warren, strewn: &Strewn) -> Vec<Litter> {
             Some((look, floor))
         })
         .collect();
-    let found = in_runs(w, &first, |drawn, (look, floor)| {
-        what_lies(w, drawn, &ground, seed, look, *floor)
-    });
+    let found = in_runs(w, &first, |drawn, (look, floor)| what_lies(w, drawn, &ground, seed, look, *floor));
     found.into_iter().flatten().collect()
 }
 
 /// `ask` for every item, in order, runs of neighbours sharing what they
 /// learnt of the drawn land.
-fn in_runs<T: Sync, R: Send>(
-    w: &Warren,
-    items: &[T],
-    ask: impl Fn(&Drawn, &T) -> R + Sync + Send,
-) -> Vec<R> {
+fn in_runs<T: Sync, R: Send>(w: &Warren, items: &[T], ask: impl Fn(&Drawn, &T) -> R + Sync + Send) -> Vec<R> {
     let runs: Vec<&[T]> = items.chunks(RUN).collect();
     let answers = spread::map(&runs, |run| {
         let drawn = w.drawn();
@@ -322,11 +290,7 @@ fn what_lies(
     } else if pick(things) {
         // Most of a heap is one kind of thing.
         let (cx, cz) = look.cell;
-        let of_the_heap = chance(
-            seed,
-            (cx.div_euclid(HEAP_CELLS), cz.div_euclid(HEAP_CELLS)),
-            9,
-        );
+        let of_the_heap = chance(seed, (cx.div_euclid(HEAP_CELLS), cz.div_euclid(HEAP_CELLS)), 9);
         LitterKind::Thing(ground.pick(strew, if h(8) < 0.65 { of_the_heap } else { h(7) }))
     } else if pick((0.12 + 0.6 * wall) * patch) {
         LitterKind::Chip
@@ -422,9 +386,7 @@ fn floor_near(w: &Warren, drawn: &Drawn, x: f32, y: f32, z: f32) -> Option<f32> 
     if !w.on_raised_deck([x, f, z]) {
         drawn.floor(x, f, z)?;
     }
-    let clear = [0.1, 0.3, 0.6]
-        .iter()
-        .all(|d| drawn.open([x, f + d, z]) > 0.02);
+    let clear = [0.1, 0.3, 0.6].iter().all(|d| drawn.open([x, f + d, z]) > 0.02);
     let on_rock = || {
         f <= y + RAISED_MAX_M
             && (1..=5).all(|i| w.open([x, f - SHELF_MIN_M * i as f32 / 5.0, z]) <= 0.0)
@@ -438,10 +400,7 @@ fn floor_near(w: &Warren, drawn: &Drawn, x: f32, y: f32, z: f32) -> Option<f32> 
 fn floor_rise(drawn: &Drawn, at: [f32; 3], reach: f32) -> [f32; 2] {
     let floor = |dx: f32, dz: f32| drawn.floor(at[0] + dx, at[1] + reach, at[2] + dz);
     [[1.0, 0.0], [0.0, 1.0]].map(|[ux, uz]| {
-        let (up, down) = (
-            floor(ux * reach, uz * reach),
-            floor(-ux * reach, -uz * reach),
-        );
+        let (up, down) = (floor(ux * reach, uz * reach), floor(-ux * reach, -uz * reach));
         match (up, down) {
             (Some(a), Some(b)) => (a - b) / (2.0 * reach),
             (Some(a), None) => (a - at[1]) / reach,
@@ -486,35 +445,19 @@ mod tests {
             let (s, c) = (i as f32 * 0.157).sin_cos();
             for r in [2.3, 6.4, 9.7, 11.3] {
                 let (x, z) = (r * s, r * c);
-                let Some(f) = w.floor_below([x, -26.0, z], 6.0) else {
-                    continue;
-                };
-                assert!(
-                    w.drawn_open([x, f - 0.02, z]) < 0.0,
-                    "in the air at {x} {f} {z}"
-                );
-                assert!(
-                    w.drawn_open([x, f + 0.02, z]) > 0.0,
-                    "in the rock at {x} {f} {z}"
-                );
-                assert_eq!(
-                    drawn([x, f, z]),
-                    w.drawn_open([x, f, z]),
-                    "the reader remembers wrongly"
-                );
+                let Some(f) = w.floor_below([x, -26.0, z], 6.0) else { continue };
+                assert!(w.drawn_open([x, f - 0.02, z]) < 0.0, "in the air at {x} {f} {z}");
+                assert!(w.drawn_open([x, f + 0.02, z]) > 0.0, "in the rock at {x} {f} {z}");
+                assert_eq!(drawn([x, f, z]), w.drawn_open([x, f, z]), "the reader remembers wrongly");
                 off = off.max(w.open([x, f, z]).abs());
             }
         }
-        assert!(
-            off > 0.05,
-            "the carve and the voxels never differ here: {off}"
-        );
+        assert!(off > 0.05, "the carve and the voxels never differ here: {off}");
     }
 
     #[test]
     fn a_room_is_strewn_from_its_own_list_by_weight() {
-        let thing =
-            serde_json::json!({ "model": "m", "across_m": 1.0, "size_m": [0.2, 0.4], "sink": 0.0 });
+        let thing = serde_json::json!({ "model": "m", "across_m": 1.0, "size_m": [0.2, 0.4], "sink": 0.0 });
         let strewn: Strewn = serde_json::from_value(serde_json::json!({
             "things": { "bone": thing, "brick": thing, "shell": thing },
             "natural": { "share": 0.1, "of": { "bone": 1 } },
@@ -528,10 +471,7 @@ mod tests {
         };
         let at = |p, dice| ground.names[ground.pick(ground.at(p), dice)];
         assert_eq!(at([20.0, 1.0, 1.0], 0.99), "bone", "outside the room");
-        assert_eq!(
-            [0.0, 0.74, 0.76, 1.0].map(|d| at([1.0; 3], d)),
-            ["brick", "brick", "shell", "shell"]
-        );
+        assert_eq!([0.0, 0.74, 0.76, 1.0].map(|d| at([1.0; 3], d)), ["brick", "brick", "shell", "shell"]);
     }
 
     #[test]

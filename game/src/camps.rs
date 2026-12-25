@@ -78,15 +78,9 @@ impl CampFire {
         let fire = ParticleEmitter::flames(self.pos, self.flame_scale);
         match self.hue {
             Hue::Warm => fire,
-            Hue::Cold => fire
-                .with_color(rgba(120, 205, 255, 165))
-                .with_secondary_color(rgba(26, 70, 190, 90)),
-            Hue::Venom => fire
-                .with_color(rgba(150, 255, 130, 165))
-                .with_secondary_color(rgba(20, 130, 60, 90)),
-            Hue::Rift => fire
-                .with_color(rgba(196, 140, 255, 165))
-                .with_secondary_color(rgba(84, 34, 190, 90)),
+            Hue::Cold => fire.with_color(rgba(120, 205, 255, 165)).with_secondary_color(rgba(26, 70, 190, 90)),
+            Hue::Venom => fire.with_color(rgba(150, 255, 130, 165)).with_secondary_color(rgba(20, 130, 60, 90)),
+            Hue::Rift => fire.with_color(rgba(196, 140, 255, 165)).with_secondary_color(rgba(84, 34, 190, 90)),
         }
     }
 
@@ -94,15 +88,9 @@ impl CampFire {
         let at = self.pos + Vec3::Y * if self.flames { 0.75 } else { 0.0 };
         let lamp = match self.hue {
             Hue::Warm => Lamp::fire(at),
-            Hue::Cold => {
-                Lamp::point(at, rgb(112, 190, 255), self.intensity, self.range).flicker(0.12)
-            }
-            Hue::Venom => {
-                Lamp::point(at, rgb(130, 255, 120), self.intensity, self.range).flicker(0.12)
-            }
-            Hue::Rift => {
-                Lamp::point(at, rgb(178, 118, 255), self.intensity, self.range).flicker(0.12)
-            }
+            Hue::Cold => Lamp::point(at, rgb(112, 190, 255), self.intensity, self.range).flicker(0.12),
+            Hue::Venom => Lamp::point(at, rgb(130, 255, 120), self.intensity, self.range).flicker(0.12),
+            Hue::Rift => Lamp::point(at, rgb(178, 118, 255), self.intensity, self.range).flicker(0.12),
         };
         // Green reads far brighter than fire of the same strength.
         let share = if self.hue == Hue::Venom { 0.5 } else { 1.0 };
@@ -629,26 +617,13 @@ pub fn world_plans(
     let height = |x, z| land.drawn_height(x, z);
     let mut result = plans(camps, height, |x, z| land.water_level(x, z));
     result.extend(outposts::stations(&land.map, height));
-    result.extend(
-        fronts
-            .iter()
-            .flat_map(|f| war_camp::country(f, &land.map, &height)),
-    );
+    result.extend(fronts.iter().flat_map(|f| war_camp::country(f, &land.map, &height)));
     result
 }
 
 /// What stands on one war front, its two camps first.
-pub fn front_plans(
-    front: &solvane_areas::fronts::Front,
-    map: &WorldMap,
-    height: &dyn Fn(f32, f32) -> f32,
-) -> Vec<CampPlan> {
-    let own = |p: &CampPlan| {
-        front
-            .at
-            .iter()
-            .any(|at| flat::dist(p.centre, [f64::from(at[0]), f64::from(at[1])]) < 1.0)
-    };
+pub fn front_plans(front: &solvane_areas::fronts::Front, map: &WorldMap, height: &dyn Fn(f32, f32) -> f32) -> Vec<CampPlan> {
+    let own = |p: &CampPlan| front.at.iter().any(|at| flat::dist(p.centre, [f64::from(at[0]), f64::from(at[1])]) < 1.0);
     let camps = outposts::stations(map, height).filter(own);
     camps.chain(war_camp::country(front, map, height)).collect()
 }
@@ -1072,7 +1047,9 @@ impl PreparedCamps {
         }
         for f in self.fires {
             if f.flames {
-                world.particles_mut().start(f.flames())?;
+                world
+                    .particles_mut()
+                    .start(f.flames())?;
                 if f.smoke_scale > 0.01 {
                     world.particles_mut().start(smoke_over(&f))?;
                 }

@@ -14,13 +14,7 @@ pub(super) fn beating(w: &Warren) -> EngineResult<Vec3> {
 
 pub(super) fn heart(room: &mut Room) -> EngineResult<()> {
     for i in 0..4 {
-        room.arch(
-            Y * 8.,
-            round(PI * (0.25 * i as f32 + 0.125)),
-            27.,
-            [0.8, 1.],
-            false,
-        )?;
+        room.arch(Y * 8., round(PI * (0.25 * i as f32 + 0.125)), 27., [0.8, 1.], false)?;
     }
     for i in 0..16 {
         let out = round(TAU * i as f32 / 16.);
@@ -40,30 +34,10 @@ pub(super) fn heart(room: &mut Room) -> EngineResult<()> {
     taproot(room)?;
     runners(room)?;
     // What the roots hold: a bier, and over it what beats.
-    block(
-        &mut room.m.stone,
-        TAP + Y * 0.3,
-        [X, Y, Z],
-        v(1.7, 0.5, 1.05),
-        0.07,
-        &mut room.rng,
-        dimmed(limestone(), 0.7),
-    )?;
-    block(
-        &mut room.m.stone,
-        TAP + Y * 0.95,
-        [X, Y, Z],
-        v(1.5, 0.16, 0.85),
-        0.05,
-        &mut room.rng,
-        dimmed(limestone(), 0.85),
-    )?;
+    block(&mut room.m.stone, TAP + Y * 0.3, [X, Y, Z], v(1.7, 0.5, 1.05), 0.07, &mut room.rng, dimmed(limestone(), 0.7))?;
+    block(&mut room.m.stone, TAP + Y * 0.95, [X, Y, Z], v(1.5, 0.16, 0.85), 0.05, &mut room.rng, dimmed(limestone(), 0.85))?;
     flesh(room, TAP + Y * HEART_Y)?;
-    for (p, power, reach) in [
-        (TAP + v(0., HEART_Y, -3.2), 26., 20.),
-        (TAP + v(3.4, 1.6, 0.6), 7., 11.),
-        (TAP + v(-3.4, 1.6, 0.6), 7., 11.),
-    ] {
+    for (p, power, reach) in [(TAP + v(0., HEART_Y, -3.2), 26., 20.), (TAP + v(3.4, 1.6, 0.6), 7., 11.), (TAP + v(-3.4, 1.6, 0.6), 7., 11.)] {
         room.m.lamps.push((p, heart_red(), power, reach));
     }
     room.strewn(TAP - Z * 1.5, 1300, 11.5, [0.2, 0.15], rgb(190, 34, 56))?;
@@ -96,28 +70,12 @@ fn flesh(room: &mut Room, c: Vec3) -> EngineResult<()> {
             let round = (PI * t.powf(0.72)).sin().max(0.).powf(0.8);
             (long * t, 0.02 + 0.98 * wide * round, 0.035 * round)
         });
-        lathe(&mut room.veins, tip, [way, X], &profile, 40, |_| {
-            heart_red()
-        })?;
+        lathe(&mut room.veins, tip, [way, X], &profile, 40, |_| heart_red())?;
     }
-    for (a, r, out) in [
-        (0.4, 0.26, 1.7),
-        (2.3, 0.2, 1.9),
-        (4., 0.23, 1.8),
-        (5.3, 0.15, 2.),
-    ] {
+    for (a, r, out) in [(0.4, 0.26, 1.7), (2.3, 0.2, 1.9), (4., 0.23, 1.8), (5.3, 0.15, 2.)] {
         let d = round(a);
         let from = c + Y * 0.9 + d * 0.3;
-        rib(
-            &mut room.veins,
-            [
-                (from, r),
-                (from + Y * 0.8 + d * 0.15, r * 0.95),
-                (from + Y * 1.4 + d * 0.6, r * 0.7),
-                (from + Y * 1.7 + d * out, r * 0.25),
-            ],
-            heart_red(),
-        )?;
+        rib(&mut room.veins, [(from, r), (from + Y * 0.8 + d * 0.15, r * 0.95), (from + Y * 1.4 + d * 0.6, r * 0.7), (from + Y * 1.7 + d * out, r * 0.25)], heart_red())?;
     }
     Ok(())
 }
@@ -137,55 +95,19 @@ fn graves(room: &mut Room) -> EngineResult<()> {
             let c = out * (d - 0.02) + Y * y;
             let old = room.rng.range([0.62, 0.95]);
             let frame = dimmed(limestone(), old * 0.8);
-            block(
-                &mut room.m.stone,
-                c - Y * 0.7,
-                [side, Y, out],
-                v(1.2, 0.09, 0.3),
-                0.03,
-                &mut room.rng,
-                frame,
-            )?;
+            block(&mut room.m.stone, c - Y * 0.7, [side, Y, out], v(1.2, 0.09, 0.3), 0.03, &mut room.rng, frame)?;
             if room.rng.f32() < 0.2 {
                 // Only the dark behind the slab, and the briar in it.
-                add_turned_box(
-                    &mut room.m.cloth,
-                    c - out * 0.04,
-                    [side, Y, out],
-                    v(1., 0.56, 0.16),
-                    rgb(14, 10, 10),
-                )?;
+                add_turned_box(&mut room.m.cloth, c - out * 0.04, [side, Y, out], v(1., 0.56, 0.16), rgb(14, 10, 10))?;
                 let tip = c - out * 0.9 - Y * 0.5;
-                room.briar(
-                    &[
-                        (c + out * 0.3, 0.14),
-                        (c - out * 0.35 + side * 0.3, 0.12),
-                        (tip, 0.09),
-                        (tip - Y * 0.9 + side * 0.4, 0.03),
-                    ],
-                    false,
-                )?;
+                room.briar(&[(c + out * 0.3, 0.14), (c - out * 0.35 + side * 0.3, 0.12), (tip, 0.09), (tip - Y * 0.9 + side * 0.4, 0.03)], false)?;
                 room.rose(tip - out * 0.1, -out, 0.2, rgb(160, 26, 44))?;
                 continue;
             }
-            block(
-                &mut room.m.stone,
-                c,
-                [side, Y, out],
-                v(1.04, 0.58, 0.2),
-                0.05,
-                &mut room.rng,
-                dimmed(limestone(), old),
-            )?;
+            block(&mut room.m.stone, c, [side, Y, out], v(1.04, 0.58, 0.2), 0.05, &mut room.rng, dimmed(limestone(), old))?;
             for line in 0..3 {
                 let wide = room.rng.range([0.3, 0.7]);
-                add_turned_box(
-                    &mut room.m.cloth,
-                    c - out * 0.2 + Y * (0.26 - 0.2 * line as f32),
-                    [side, Y, out],
-                    v(wide, 0.028, 0.012),
-                    rgb(52, 42, 38),
-                )?;
+                add_turned_box(&mut room.m.cloth, c - out * 0.2 + Y * (0.26 - 0.2 * line as f32), [side, Y, out], v(wide, 0.028, 0.012), rgb(52, 42, 38))?;
             }
         }
     }
@@ -210,9 +132,7 @@ fn climbing(room: &mut Room, p: Vec3, out: Vec3) -> EngineResult<()> {
         let line = parts::bent(&line);
         for _ in 0..9 {
             let (q, r) = line[10 + (room.rng.f32() * 32.) as usize];
-            let way =
-                (out + round(room.rng.range([0., TAU])) * 0.6 + Y * room.rng.range([-0.2, 0.7]))
-                    .normalize();
+            let way = (out + round(room.rng.range([0., TAU])) * 0.6 + Y * room.rng.range([-0.2, 0.7])).normalize();
             let size = room.rng.range([0.13, 0.24]);
             room.rose(q + way * (r + 0.05), way, size, rgb(160, 26, 44))?;
         }
@@ -299,15 +219,9 @@ fn taproot(room: &mut Room) -> EngineResult<()> {
             let (p, _) = line[9 + 5 * k];
             let out = round(a + 0.4 * k as f32);
             let tip = p + out * 1.9 + Y * room.rng.range([-0.3, 0.9]);
-            room.briar(
-                &[(p, 0.13), (p + out * 0.9 + Y * 0.45, 0.09), (tip, 0.03)],
-                false,
-            )?;
+            room.briar(&[(p, 0.13), (p + out * 0.9 + Y * 0.45, 0.09), (tip, 0.03)], false)?;
             for _ in 0..3 {
-                let way = (out
-                    + Y * room.rng.range([-0.2, 0.9])
-                    + round(room.rng.range([0., TAU])) * 0.5)
-                    .normalize();
+                let way = (out + Y * room.rng.range([-0.2, 0.9]) + round(room.rng.range([0., TAU])) * 0.5).normalize();
                 let q = p.lerp(tip, room.rng.range([0.5, 1.])) + Y * 0.12;
                 let size = room.rng.range([0.13, 0.22]);
                 room.rose(q, way, size, rgb(150, 22, 38))?;
@@ -321,15 +235,7 @@ fn taproot(room: &mut Room) -> EngineResult<()> {
         let from = TAP + Y * (top - 1.5) + round(a) * 0.9;
         let out = (round(a) + Y * 0.12).normalize();
         let d = room.reach(from, out, 18.).min(9.);
-        room.briar(
-            &[
-                (from, 0.3),
-                (from + out * d * 0.4 - Y * 0.5, 0.24),
-                (from + out * d * 0.8, 0.16),
-                (from + out * (d + 0.5) + Y * 0.3, 0.08),
-            ],
-            true,
-        )?;
+        room.briar(&[(from, 0.3), (from + out * d * 0.4 - Y * 0.5, 0.24), (from + out * d * 0.8, 0.16), (from + out * (d + 0.5) + Y * 0.3, 0.08)], true)?;
     }
     Ok(())
 }

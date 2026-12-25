@@ -80,11 +80,7 @@ impl Site {
             let length = rng.range([0.45, 1.2]);
             let run = along - middle;
             let d = across - offset + run * rng.range([-0.16, 0.16]);
-            let shape = if flat {
-                bench(d, width)
-            } else {
-                ridge(d, width)
-            };
+            let shape = if flat { bench(d, width) } else { ridge(d, width) };
             crest = crest.max(shape * height * ease(length, 0.15, run.abs()));
             offset += spacing * rng.range([0.64, 1.38]);
         }
@@ -116,17 +112,13 @@ impl Site {
                     + 0.35 * bench(y + 0.5, 0.22) * self.beds(y + 0.5, x + 0.16, true)
             }
             // Bowl open on the downhill side, with a steep inner headwall.
-            Cirque => {
-                ease(0.24, 0.48, r) * ease(0.85, 0.5, r) * ease(0.64, 0.08, x)
-                    - 0.25 * bench(r, 0.31)
-            }
+            Cirque => ease(0.24, 0.48, r) * ease(0.85, 0.5, r) * ease(0.64, 0.08, x) - 0.25 * bench(r, 0.31),
             Spurs => {
                 (0.62 - 0.35 * x) * (0.2 + self.beds(x, y / (1.15 + 0.54 * x), false))
                     + 0.24 * ridge(x + 0.52, 0.25)
             }
             Moraine => {
-                0.62 * ridge(x + 0.45 * y * y + 0.22, 0.29)
-                    + 0.34 * ridge(x + 0.68 * y * y - 0.35, 0.2)
+                0.62 * ridge(x + 0.45 * y * y + 0.22, 0.29) + 0.34 * ridge(x + 0.68 * y * y - 0.35, 0.2)
             }
             Hogbacks => self.beds(x, y + 0.13 * x, false),
             Amphitheatre => ease(0.4, 0.57, r) * ease(0.55, -0.12, x) * (0.85 + 0.13 * crinkle),
@@ -135,17 +127,13 @@ impl Site {
                 0.52 - 0.76 * ridge(channel, 0.25)
                     - 0.41 * ridge(channel.abs() + 0.68 * x - 0.12, 0.15) * ease(0.15, -0.23, x)
             }
-            Vent => {
-                ridge(r - 0.4, 0.47) * ease(0.04, 0.27, y.abs() + 0.39 - x) * ease(0.15, 0.34, r)
-            }
+            Vent => ridge(r - 0.4, 0.47) * ease(0.04, 0.27, y.abs() + 0.39 - x) * ease(0.15, 0.34, r),
             Fault => {
                 ease(0.12, -0.06, x + if y > 0. { 0.23 } else { -0.1 }) * ease(0., 0.22, y.abs())
                     - 0.18 * ridge(y, 0.24)
             }
             Swales => 0.37 * (n * 3.1 * channel).cos() + 0.21 * (x * n).sin(),
-            Oxbow => {
-                0.38 * ridge(r - 0.58, 0.23) - 0.39 * ridge(r - 0.32, 0.16) * ease(0.43, 0., x)
-            }
+            Oxbow => 0.38 * ridge(r - 0.58, 0.23) - 0.39 * ridge(r - 0.32, 0.16) * ease(0.43, 0., x),
             Tor => {
                 let mut peak = 0.0_f32;
                 for (cx, cy, w, h) in [

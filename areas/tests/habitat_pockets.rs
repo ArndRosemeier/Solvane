@@ -58,8 +58,7 @@ fn pocket_kinds_has_all_17_habitat_kinds_and_4_camp_stages_typed() {
 #[ignore = "slow: 595 ms here, over the 100 ms fast-test limit"]
 fn spatial_buckets_match_brute_force_and_shapes_are_watertight_and_safe() {
     let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
-    let area =
-        Arc::new(Area::load(&solvane_base::repo::data().join("areas"), &map.maps[0].id).unwrap());
+    let area = Arc::new(Area::load(&solvane_base::repo::data().join("areas"), &map.maps[0].id).unwrap());
     let base = Continent::new(map, Some(area.clone()), 16.0);
     let kinds = PocketKinds::load(solvane_base::repo::data()).unwrap();
 
@@ -265,8 +264,7 @@ fn plan_pockets_never_lands_on_farmland() {
     }
 
     let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
-    let area =
-        Arc::new(Area::load(&solvane_base::repo::data().join("areas"), &map.maps[0].id).unwrap());
+    let area = Arc::new(Area::load(&solvane_base::repo::data().join("areas"), &map.maps[0].id).unwrap());
     let continent = Continent::new(map, Some(area), 16.0);
     let life = LifeData::load(solvane_base::repo::data(), &continent.map).unwrap();
     let mixes = life

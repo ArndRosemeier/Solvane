@@ -1,9 +1,9 @@
 //! A companion's choices on its own guest mirror. Threat tables never travel
 //! over the wire. The mob's actual victim is the evidence for joining a fight.
+use solvane_base::flat;
 use crate::host::Host;
 use crate::intent::{Intent, PlayerId};
 use crate::party_chat::Travel;
-use solvane_base::flat;
 use solvane_rules::data::{Ability, Cc, Periodic, Resource, TargetKind, Who};
 use solvane_rules::fight::PetCommand;
 use solvane_rules::{Fight, Pos, Side, UnitId};
@@ -427,7 +427,11 @@ impl Plan {
                     }
                 } else {
                     let offset = side * sheet.reach.min(1.0) * 0.5;
-                    let at = [enemy[0] + cos * offset, enemy[1], enemy[2] - sin * offset];
+                    let at = [
+                        enemy[0] + cos * offset,
+                        enemy[1],
+                        enemy[2] - sin * offset,
+                    ];
                     (at, sheet.reach * 0.68)
                 }
             }
@@ -442,6 +446,8 @@ mod tests {
     use crate::host::{Kit, OpenGround, Publisher, WorldSnap};
     use solvane_base::flat;
     use solvane_rules::fight::mirror::{CastMirror, StatusMirror};
+    
+    
 
     const SEAT: PlayerId = PlayerId(1);
 
@@ -528,19 +534,13 @@ mod tests {
         let pillar = [Solid::post([-2., 0., 0.5], 0.7, 4.)];
         // Blind: straight on into the pillar.
         let at = guest.player(SEAT).unwrap().feet;
-        assert_eq!(
-            Plan::Follow.waypoint(&mut guest, SEAT, &travel, false).0,
-            place
-        );
+        assert_eq!(Plan::Follow.waypoint(&mut guest, SEAT, &travel, false).0, place);
         assert!(guest.wants_land_map_at(at));
         let map = WalkMap::land(&pillar, [at[0], at[2]], LAND_MAP_HALF_M, |_, _| 0.);
         guest.add_land_map(std::sync::Arc::new(map));
         assert!(!guest.wants_land_map_at(at), "one map for the stretch");
         // Below the land (in a cave under it) the land's map does not hold.
-        assert_eq!(
-            Plan::Follow.waypoint(&mut guest, SEAT, &travel, true).0,
-            place
-        );
+        assert_eq!(Plan::Follow.waypoint(&mut guest, SEAT, &travel, true).0, place);
         let r = crate::land::BODY_RADIUS_M;
         let mut at = at;
         for _ in 0..200 {
@@ -550,16 +550,9 @@ mod tests {
             if flat::dist(at, place) < 0.3 {
                 break;
             }
-            at = if d > 0.1 {
-                [at[0] + dx / d * 0.1, 0., at[2] + dz / d * 0.1]
-            } else {
-                to
-            };
+            at = if d > 0.1 { [at[0] + dx / d * 0.1, 0., at[2] + dz / d * 0.1] } else { to };
             let c = engine::glam::Vec2::new(at[0], at[2]);
-            assert!(
-                pillar[0].push_out(c, r).is_none(),
-                "walked into the pillar at {at:?}"
-            );
+            assert!(pillar[0].push_out(c, r).is_none(), "walked into the pillar at {at:?}");
             guest.put_player(SEAT, at, 0.);
         }
         assert!(flat::dist(at, place) < 0.3, "stuck at {at:?}");

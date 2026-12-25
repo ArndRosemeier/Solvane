@@ -250,11 +250,7 @@ fn buttresses(plan: &TownPlan, at: Place, m: &mut Masonry, art: &mut Art) -> Eng
                     add_box(
                         &mut m.stone,
                         &(local * f * Mat4::from_translation(Vec3::new(0., y, reach - 0.10))),
-                        Vec3::new(
-                            width + lip * 2.,
-                            rise + if lip > 0.1 { 0.012 } else { 0. },
-                            0.20 + lip,
-                        ),
+                        Vec3::new(width + lip * 2., rise + if lip > 0.1 { 0.012 } else { 0. }, 0.20 + lip),
                         chalk(),
                     )?;
                 }

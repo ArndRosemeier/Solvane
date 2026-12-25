@@ -41,10 +41,7 @@ pub(crate) fn load(path: &Path, places: &[crate::world::Place]) -> Result<Vec<Fi
         .into_iter()
         .map(|s| match places.iter().find(|p| p.id == s.id) {
             None => Err(format!("figure {} is no place of the map", s.id)),
-            Some(p) if p.at != s.at => Err(format!(
-                "figure {} lies at {:?}, its place at {:?}",
-                s.id, s.at, p.at
-            )),
+            Some(p) if p.at != s.at => Err(format!("figure {} lies at {:?}, its place at {:?}", s.id, s.at, p.at)),
             Some(_) => Figure::new(s),
         })
         .collect::<Result<_, _>>()
@@ -84,11 +81,7 @@ impl Figure {
         let shapes: Vec<Vec<P2>> = s
             .shapes
             .iter()
-            .map(|r| {
-                r.iter()
-                    .map(|p| [p[0] * s.width_m, p[1] * s.width_m])
-                    .collect()
-            })
+            .map(|r| r.iter().map(|p| [p[0] * s.width_m, p[1] * s.width_m]).collect())
             .collect();
         if shapes.is_empty() || shapes.iter().any(|r| r.len() < 3) || s.width_m <= 0.0 {
             return Err(format!("figure {}: nothing drawn", s.id));
@@ -98,26 +91,9 @@ impl Figure {
             half = [half[0].max(p[0].abs()), half[1].max(p[1].abs())];
         }
         let pad = CELL_M * 4.0;
-        let grid = Grid::new(
-            [-half[0] - pad, -half[1] - pad, half[0] + pad, half[1] + pad],
-            CELL_M,
-        );
-        let cut = grid
-            .fill(&shapes)
-            .into_iter()
-            .map(|b| if b { 1.0 } else { 0.0 })
-            .collect();
-        Ok(Self {
-            frame: Frame::new(s.at, s.faces_deg),
-            id: s.id,
-            at: s.at,
-            faces_deg: s.faces_deg,
-            hill_m: s.hill_m,
-            half,
-            shapes,
-            grid,
-            cut,
-        })
+        let grid = Grid::new([-half[0] - pad, -half[1] - pad, half[0] + pad, half[1] + pad], CELL_M);
+        let cut = grid.fill(&shapes).into_iter().map(|b| if b { 1.0 } else { 0.0 }).collect();
+        Ok(Self { frame: Frame::new(s.at, s.faces_deg), id: s.id, at: s.at, faces_deg: s.faces_deg, hill_m: s.hill_m, half, shapes, grid, cut })
     }
 
     /// A map point in the drawing's own metres: right and up as one sees it
@@ -146,12 +122,7 @@ impl Figure {
         let v = v + wander(11, u) * 16.0 * off;
         let up = smoothstep(-foot, foot, v);
         let back = 1.0 - smoothstep(foot + BACK_M[0], foot + BACK_M[1], v + wander(12, u) * 24.0);
-        let ends = 1.0
-            - smoothstep(
-                ENDS_M[0],
-                ENDS_M[1],
-                u.abs() - self.half[0] + wander(13, v) * 14.0,
-            );
+        let ends = 1.0 - smoothstep(ENDS_M[0], ENDS_M[1], u.abs() - self.half[0] + wander(13, v) * 14.0);
         self.hill_m * up * back * ends
     }
 
@@ -168,8 +139,7 @@ impl Figure {
     /// let grow or lie that would hide it.
     pub fn lawn(&self, x: f32, z: f32) -> bool {
         let [u, v] = self.local(x, z);
-        u.abs() < self.half[0] + LAWN_M
-            && (-self.half[1] - LAWN_M * 2.0..self.half[1] + LAWN_M).contains(&v)
+        u.abs() < self.half[0] + LAWN_M && (-self.half[1] - LAWN_M * 2.0..self.half[1] + LAWN_M).contains(&v)
     }
 }
 
@@ -181,10 +151,7 @@ impl super::Continent {
 
     /// How far a figure bares the chalk at a point (0..1).
     pub fn figure_bare(&self, x: f32, z: f32) -> f32 {
-        self.figures()
-            .iter()
-            .map(|f| f.bare(x, z))
-            .fold(0.0, f32::max)
+        self.figures().iter().map(|f| f.bare(x, z)).fold(0.0, f32::max)
     }
 
     /// Whether a point lies on the short turf round a figure.
@@ -212,15 +179,9 @@ mod tests {
         let right = [vz, -vx];
         let p = f.point([10.0, 0.0]);
         let d = [p[0] - f.at[0], p[1] - f.at[1]];
-        assert!(
-            (d[0] * right[0] + d[1] * right[1] - 10.0).abs() < 1e-3,
-            "{d:?} against {right:?}"
-        );
+        assert!((d[0] * right[0] + d[1] * right[1] - 10.0).abs() < 1e-3, "{d:?} against {right:?}");
         let up = f.point([0.0, 10.0]);
-        assert!(
-            (up[0] - f.at[0]) * vx + (up[1] - f.at[1]) * vz < -9.9,
-            "up is away from the viewer"
-        );
+        assert!((up[0] - f.at[0]) * vx + (up[1] - f.at[1]) * vz < -9.9, "up is away from the viewer");
         let back = f.local(p[0], p[1]);
         assert!((back[0] - 10.0).abs() < 1e-3 && back[1].abs() < 1e-3);
     }

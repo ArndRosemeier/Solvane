@@ -408,8 +408,7 @@ impl Host {
     pub(super) fn life_tick(&mut self, now: f32) {
         let night = self.rules.ai.camp_life.is_night(self.hour);
         let units: Vec<UnitId> = self
-            .mobs
-            .awake()
+            .mobs.awake()
             .iter()
             .copied()
             .filter(|u| self.mobs.get(u).is_some_and(|m| m.life.is_some()))

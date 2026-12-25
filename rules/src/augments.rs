@@ -298,10 +298,7 @@ pub fn is_rune_pick(pick: &str) -> bool {
 /// The augment a pick puts on: a neutral augment's id, or the augment of
 /// the rune whose id the pick is.
 pub fn pick_augment(pick: &str) -> &str {
-    match pick
-        .strip_prefix("augment_")
-        .and_then(|r| r.rsplit_once('_'))
-    {
+    match pick.strip_prefix("augment_").and_then(|r| r.rsplit_once('_')) {
         Some((key, _value)) => key.split_once(':').map_or(key, |(_, id)| id),
         None => pick,
     }

@@ -2,11 +2,11 @@
 //! controls and HUD (`data/ui.json`, GAPS UI-01..05). The game reads these;
 //! the rules only check that every reference resolves.
 
+use solvane_base::srgb::Srgb;
 use crate::data::Rank;
 use crate::load::{LoadError, Rules};
 use serde::Deserialize;
 use serde_json::Value;
-use solvane_base::srgb::Srgb;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -508,9 +508,7 @@ impl Rules {
         for (id, c) in &self.classes {
             // Only the starting loadout must fit. ActionBars::settle leaves
             // later overflow in the book for the player to place manually.
-            let initial = c
-                .abilities
-                .iter()
+            let initial = c.abilities.iter()
                 .filter(|a| a.level <= self.character.start.level)
                 .count();
             if initial > slots {

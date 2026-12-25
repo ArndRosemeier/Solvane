@@ -12,10 +12,7 @@ const HUNT: &str = "escaped_apprentice";
 fn the_two_outings_keep_cinderwicks_services_and_posts() {
     let (r, book) = catalogue();
     let mut log = QuestLog::default();
-    let who = Speaker {
-        level: 4,
-        ..Default::default()
-    };
+    let who = Speaker { level: 4, ..Default::default() };
     for (id, post, word) in [
         (CORA, "stall:2", "cheese"),
         (PAX, "inn", "wheel"),
@@ -31,10 +28,7 @@ fn the_two_outings_keep_cinderwicks_services_and_posts() {
     let cora = book.person(CORA).unwrap();
     assert!(cora.independent_merchant());
     assert_eq!(cora.trade.as_deref(), Some("provisioner"));
-    assert_eq!(
-        book.person(PAX).unwrap().serves.as_deref(),
-        Some("innkeeper")
-    );
+    assert_eq!(book.person(PAX).unwrap().serves.as_deref(), Some("innkeeper"));
     let tiz = book.person(TIZ).unwrap();
     assert_eq!(tiz.serves.as_deref(), Some("trainer"));
     assert_eq!(tiz.hall.as_deref(), Some("arcane"));

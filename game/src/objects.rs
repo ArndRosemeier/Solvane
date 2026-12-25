@@ -110,15 +110,10 @@ impl Objects {
             ObjectAt::User => *unit,
             ObjectAt::Target => *target,
         };
-        let Some(m) = bodies
-            .get(by)
-            .and_then(|b| world.world_transform(b.entity).ok())
-        else {
+        let Some(m) = bodies.get(by).and_then(|b| world.world_transform(b.entity).ok()) else {
             return Ok(());
         };
-        let ahead = Vec3::new(m.z_axis.x, 0.0, m.z_axis.z)
-            .try_normalize()
-            .unwrap_or(Vec3::Z);
+        let ahead = Vec3::new(m.z_axis.x, 0.0, m.z_axis.z).try_normalize().unwrap_or(Vec3::Z);
         let right = Vec3::new(ahead.z, 0.0, -ahead.x);
         let at = m.w_axis.truncate() + right * look.offset[0] + ahead * look.offset[1];
         let yaw = flat::yaw_of(ahead);
@@ -160,6 +155,8 @@ impl Objects {
 #[cfg(test)]
 mod tests {
     use super::*;
+    
+    
 
     #[test]
     fn every_planted_object_has_a_model_and_the_banner_and_totem_are_planted() {

@@ -162,11 +162,7 @@ impl Rules {
             }
             for lesson in &c.first_lessons {
                 if !lesson.valid_for(&c) {
-                    return err(format!(
-                        "{}: invalid opening lesson for {}",
-                        p.display(),
-                        lesson.ability
-                    ));
+                    return err(format!("{}: invalid opening lesson for {}", p.display(), lesson.ability));
                 }
             }
             let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
@@ -216,23 +212,15 @@ impl Rules {
         };
         rules.bind_base_pools()?;
         let mut statuses = BTreeMap::new();
-        for s in rules
-            .status_sources()
-            .into_iter()
-            .flat_map(|(_, list)| list)
-        {
-            statuses
-                .entry(s.id.clone())
-                .or_insert_with(|| Arc::new(s.clone()));
+        for s in rules.status_sources().into_iter().flat_map(|(_, list)| list) {
+            statuses.entry(s.id.clone()).or_insert_with(|| Arc::new(s.clone()));
         }
         rules.statuses = statuses;
         rules.validate()?;
         rules.validate_items()?;
         rules.validate_dungeonometer()?;
         rules.validate_world()?;
-        rules
-            .events
-            .validate(&rules.world, |id| rules.creature(id).is_ok())?;
+        rules.events.validate(&rules.world, |id| rules.creature(id).is_ok())?;
         rules.validate_pass3()?;
         rules.validate_services()?;
         rules.validate_society()?;
@@ -260,10 +248,7 @@ impl Rules {
         }
         for (id, cl) in &self.classes {
             sources.push(kit(format!("classes/{id}.json"), &cl.abilities));
-            sources.push(kit(
-                format!("classes/{id}.json utility spells"),
-                &cl.utility_spells,
-            ));
+            sources.push(kit(format!("classes/{id}.json utility spells"), &cl.utility_spells));
             let mut v = Vec::new();
             for p in &cl.passives {
                 walk_status(&p.status, &mut v);
@@ -525,8 +510,7 @@ impl Rules {
             // on a big comeback spell is fine (Harvest of the Ley: 2 minutes,
             // Arnd 2026-12-16).
             if cl.abilities.iter().any(|a| {
-                (a.cooldown != 0. && a.cooldown < LONG_COOLDOWN_S)
-                    || !a.effects.cooldowns.is_empty()
+                (a.cooldown != 0. && a.cooldown < LONG_COOLDOWN_S) || !a.effects.cooldowns.is_empty()
             }) {
                 return err(format!(
                     "{what}: player abilities use reserves instead of cooldowns \
@@ -727,9 +711,7 @@ impl Rules {
                 ));
             }
             if rl.rarity.contains_key(&Rarity::Worn) {
-                return err(format!(
-                    "loot.json: ranks.{rank:?}: Worn is carried, never rolled"
-                ));
+                return err(format!("loot.json: ranks.{rank:?}: Worn is carried, never rolled"));
             }
             if rl.purse_share <= 0.0 {
                 return err(format!(
@@ -902,11 +884,7 @@ impl Rules {
 
     fn validate_dungeonometer(&self) -> Result<(), LoadError> {
         let meter = &self.world.dungeonometer;
-        if !(meter.open_s > 0.0
-            && meter.open_s.is_finite()
-            && meter.reach_m > 0.0
-            && meter.reach_m.is_finite())
-        {
+        if !(meter.open_s > 0.0 && meter.open_s.is_finite() && meter.reach_m > 0.0 && meter.reach_m.is_finite()) {
             return err("world.json dungeonometer needs open_s > 0 and reach_m > 0");
         }
         Ok(())
@@ -1168,10 +1146,7 @@ impl Rules {
         let pets = (self.mobs.pets.iter()).map(|p| ("pet", &p.id, &p.passives));
         for (kind, id, passives) in families.chain(pets) {
             if let Some(p) = passives.iter().find(|p| !p.toggle) {
-                return err(format!(
-                    "mobs.json {kind} `{id}`: passive `{}` must be a toggle",
-                    p.id
-                ));
+                return err(format!("mobs.json {kind} `{id}`: passive `{}` must be a toggle", p.id));
             }
         }
         let sources = self.status_sources();
@@ -1381,9 +1356,7 @@ pub(crate) fn check_kit(
                 a.id
             ));
         }
-        if a.min_range < 0.0
-            || (a.min_range > 0.0 && (a.target != TargetKind::Enemy || a.range <= a.min_range))
-        {
+        if a.min_range < 0.0 || (a.min_range > 0.0 && (a.target != TargetKind::Enemy || a.range <= a.min_range)) {
             return err(format!(
                 "{what}: ability `{}`: min_range needs an enemy target and a range beyond it",
                 a.id
@@ -1426,10 +1399,7 @@ pub(crate) fn check_kit(
     }
     for a in abilities {
         if a.pet_first && a.target != TargetKind::Ally {
-            return err(format!(
-                "{what}: `{}`: pet_first is for spells on a friend",
-                a.id
-            ));
+            return err(format!("{what}: `{}`: pet_first is for spells on a friend", a.id));
         }
     }
     for step in rotation {
@@ -1440,8 +1410,7 @@ pub(crate) fn check_kit(
             ));
         };
         // Else the step's condition stays true and it is cast without end.
-        let for_pet =
-            |c: &Condition| matches!(c, Condition::PetLacks { .. } | Condition::PetHpBelow { .. });
+        let for_pet = |c: &Condition| matches!(c, Condition::PetLacks { .. } | Condition::PetHpBelow { .. });
         if step.when.iter().any(for_pet) && a.target == TargetKind::Ally && !a.pet_first {
             return err(format!(
                 "{what}: rotation casts `{}` for the pet, so it needs `pet_first`",
@@ -1615,14 +1584,8 @@ fn check_cc_fractions(cc: &crate::data::CcRules) -> Result<(), LoadError> {
     if cc.dr_steps.is_empty() || cc.dr_steps.iter().any(|f| !(*f > 0.0 && *f <= 1.0)) {
         return err("combat.json: cc.dr_steps must be fractions in (0, 1]");
     }
-    match cc
-        .miss_share
-        .iter()
-        .find(|(_, v)| !(0.0..=1.0).contains(*v))
-    {
-        Some((k, v)) => err(format!(
-            "combat.json: cc.miss_share {k:?} = {v} must be a fraction"
-        )),
+    match cc.miss_share.iter().find(|(_, v)| !(0.0..=1.0).contains(*v)) {
+        Some((k, v)) => err(format!("combat.json: cc.miss_share {k:?} = {v} must be a fraction")),
         None => Ok(()),
     }
 }

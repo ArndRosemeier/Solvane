@@ -72,10 +72,7 @@ impl Hall<'_> {
             let a = i as f32 * STEP;
             let m = a + STEP * 0.5;
             self.segment(a, EDGE, R + 0.52, 0., DEEP, c)?;
-            self.solid(
-                frame(p(m, INNER * 0.5, -0.23), m),
-                v(0.24, 0.23, INNER * 0.5),
-            );
+            self.solid(frame(p(m, INNER * 0.5, -0.23), m), v(0.24, 0.23, INNER * 0.5));
             let out = (EDGE + R + 0.4) * 0.5;
             self.solid(frame(p(m, out, -0.23), m), v(0.6, 0.23, out - EDGE));
             if (GAP[0]..GAP[1]).contains(&i) {
@@ -84,10 +81,7 @@ impl Hall<'_> {
             } else {
                 self.segment(a, INNER, EDGE, 0., DEEP, c)?;
                 let mid = (INNER + EDGE) * 0.5;
-                self.solid(
-                    frame(p(m, mid, -0.23), m),
-                    v(0.3, 0.23, (EDGE - INNER) * 0.5 + 0.01),
-                );
+                self.solid(frame(p(m, mid, -0.23), m), v(0.3, 0.23, (EDGE - INNER) * 0.5 + 0.01));
             }
         }
         // The blind end, over the heads of those who come down.
@@ -96,14 +90,7 @@ impl Hall<'_> {
         // A collar of stone round the hall: the hill is cut away under it.
         for i in 0..N {
             if (2..N - 2).contains(&i) {
-                self.segment(
-                    i as f32 * STEP,
-                    R + 0.56,
-                    R + 2.3,
-                    -0.045,
-                    0.6,
-                    rgb(66, 82, 87),
-                )?;
+                self.segment(i as f32 * STEP, R + 0.56, R + 2.3, -0.045, 0.6, rgb(66, 82, 87))?;
             }
         }
         self.sign_to_the_cellars()
@@ -120,34 +107,16 @@ impl Hall<'_> {
         }
         self.solid(frame(foot + UP * 1.1, yaw), v(1.36, 1.1, 0.08));
         let board = frame(foot + UP * 1.72, yaw);
-        add_box(
-            &mut self.f.enamel,
-            &frame(foot + UP * 1.2, yaw).to_matrix(),
-            v(2.7, 1.04, 0.07),
-            deep(),
-        )?;
+        add_box(&mut self.f.enamel, &frame(foot + UP * 1.2, yaw).to_matrix(), v(2.7, 1.04, 0.07), deep())?;
         let lift = p(yaw, 0.045, 0.);
-        let mut name = Inscription::new(SignFont::Noble, 2.5, 0.5).raised(
-            "The Dark Galleries",
-            0.03,
-            brass(),
-        )?;
+        let mut name = Inscription::new(SignFont::Noble, 2.5, 0.5).raised("The Dark Galleries", 0.03, brass())?;
         collection::finish(&mut name, 0.1);
-        let at = self.place(Place {
-            position: board.position + lift + UP * 0.2,
-            ..board
-        });
+        let at = self.place(Place { position: board.position + lift + UP * 0.2, ..board });
         self.art.levels(vec![(name, collection::WORK_REACH)], at);
-        let mut line = Inscription::new(SignFont::Calligraphy, 2.5, 0.34).raised(
-            "Pictures of the dungeons, four floors down",
-            0.012,
-            cream(),
-        )?;
+        let mut line = Inscription::new(SignFont::Calligraphy, 2.5, 0.34)
+            .raised("Pictures of the dungeons, four floors down", 0.012, cream())?;
         collection::finish(&mut line, 0.1);
-        let at = self.place(Place {
-            position: board.position + lift - UP * 0.24,
-            ..board
-        });
+        let at = self.place(Place { position: board.position + lift - UP * 0.24, ..board });
         self.art.levels(vec![(line, collection::WORK_REACH)], at);
         Ok(())
     }
@@ -179,12 +148,7 @@ impl Hall<'_> {
     }
 
     fn lay(&mut self, rock: Rock) -> EngineResult<()> {
-        let Rock {
-            mut wall,
-            mut dressed,
-            mut flags,
-            mut wood,
-        } = rock;
+        let Rock { mut wall, mut dressed, mut flags, mut wood } = rock;
         for m in [&mut wall, &mut dressed, &mut flags] {
             m.set_surface_material(SurfaceMaterial::STONE.with_variation(9., 1.4));
         }
@@ -194,10 +158,7 @@ impl Hall<'_> {
         if wood.face_count() > 0 {
             finish::oak()?.apply_triplanar(&mut wood)?;
         }
-        for m in [wall, dressed, flags, wood]
-            .into_iter()
-            .filter(|m| m.face_count() > 0)
-        {
+        for m in [wall, dressed, flags, wood].into_iter().filter(|m| m.face_count() > 0) {
             self.art.levels(vec![(m, REACH)], self.at);
         }
         Ok(())
@@ -212,19 +173,8 @@ impl Hall<'_> {
             let m = a + STEP * 0.5;
             let r = R + 0.14;
             let (low, high) = (y - SUNK, y + H - SUNK);
-            let bed = [
-                p(a, r, low),
-                p(a + STEP, r, low),
-                p(a + STEP, r, high),
-                p(a, r, high),
-            ];
-            quad(
-                &mut rock.wall,
-                &Mat4::IDENTITY,
-                bed,
-                p(m + PI, 1., 0.),
-                rgb(44, 47, 52),
-            )?;
+            let bed = [p(a, r, low), p(a + STEP, r, low), p(a + STEP, r, high), p(a, r, high)];
+            quad(&mut rock.wall, &Mat4::IDENTITY, bed, p(m + PI, 1., 0.), rgb(44, 47, 52))?;
             let half = v((R + 0.6) * (STEP * 0.5).tan(), H * 0.5, 0.3);
             self.solid(frame(p(m, R + 0.28, y + H * 0.5), m), half);
         }
@@ -241,15 +191,7 @@ impl Hall<'_> {
                 let proud = rng.range([-0.02, 0.075]);
                 let half = v(R * wide * 0.5 - 0.011, COURSE * 0.5 - 0.009, 0.2);
                 let c = p(a, R + 0.2 - proud, h);
-                hewn::block(
-                    &mut rock.wall,
-                    c,
-                    hewn::axes(a.to_degrees()),
-                    half,
-                    basalt(rng),
-                    WALL,
-                    rng,
-                )?;
+                hewn::block(&mut rock.wall, c, hewn::axes(a.to_degrees()), half, basalt(rng), WALL, rng)?;
             }
         }
         Ok(())
@@ -267,14 +209,7 @@ impl Hall<'_> {
             let wide = [3, 4, 3, 4, 2][k];
             for i in (0..N).step_by(wide) {
                 let (a, b) = (i as f32 * STEP, (i + wide) as f32 * STEP);
-                flag(
-                    &mut rock.flags,
-                    [a, b],
-                    [ring[0], ring[1]],
-                    y,
-                    wide,
-                    slate(rng),
-                )?;
+                flag(&mut rock.flags, [a, b], [ring[0], ring[1]], y, wide, slate(rng))?;
             }
         }
         let deep_m = if deepest { 0.72 } else { 0.38 };
@@ -284,47 +219,24 @@ impl Hall<'_> {
             let mid = frame(p(m, (RIM + R) * 0.5, y - 0.19), m);
             self.solid(mid, v(0.57, 0.19, (R - RIM) * 0.5 + 0.025));
             let (low, c) = (y - deep_m, rgb(88, 92, 99));
-            let under = [
-                p(a, RIM, low),
-                p(a + STEP, RIM, low),
-                p(a + STEP, R + 0.1, low),
-                p(a, R + 0.1, low),
-            ];
-            let edge = [
-                p(a, RIM, y),
-                p(a + STEP, RIM, y),
-                p(a + STEP, RIM, low),
-                p(a, RIM, low),
-            ];
+            let under = [p(a, RIM, low), p(a + STEP, RIM, low), p(a + STEP, R + 0.1, low), p(a, R + 0.1, low)];
+            let edge = [p(a, RIM, y), p(a + STEP, RIM, y), p(a + STEP, RIM, low), p(a, RIM, low)];
             if deepest {
-                self.solid(
-                    frame(p(m, RIM * 0.5, y - 0.23), m),
-                    v(0.34, 0.23, RIM * 0.5 + 0.02),
-                );
+                self.solid(frame(p(m, RIM * 0.5, y - 0.23), m), v(0.34, 0.23, RIM * 0.5 + 0.02));
                 continue;
             }
             quad(&mut rock.wall, &Mat4::IDENTITY, under, -UP, c)?;
             quad(&mut rock.wall, &Mat4::IDENTITY, edge, p(m + PI, 1., 0.), c)?;
             let landing = landing(level);
             if landing.contains(&i) {
-                let slab = [
-                    p(a, INNER, y),
-                    p(a + STEP, INNER, y),
-                    p(a + STEP, RIM, y),
-                    p(a, RIM, y),
-                ];
+                let slab = [p(a, INNER, y), p(a + STEP, INNER, y), p(a + STEP, RIM, y), p(a, RIM, y)];
                 self.landing_slab(rock, slab, rng)?;
                 self.rail(p(a, INNER + 0.05, y), p(a + STEP, INNER + 0.05, y), true)?;
             } else {
                 self.rail(p(a, RIM + 0.07, y), p(a + STEP, RIM + 0.07, y), true)?;
             }
         }
-        for (r, dy, w) in [
-            (RIM + 0.02, -0.33, 0.13),
-            (RIM + 0.02, -0.078, 0.08),
-            (10.4, 0.004, 0.045),
-            (15.5, 0.004, 0.045),
-        ] {
+        for (r, dy, w) in [(RIM + 0.02, -0.33, 0.13), (RIM + 0.02, -0.078, 0.08), (10.4, 0.004, 0.045), (15.5, 0.004, 0.045)] {
             if !deepest || dy > 0. {
                 hoop(&mut self.f.metal, r, y + dy, w, brass())?;
             }
@@ -345,19 +257,8 @@ impl Hall<'_> {
                 if ring[0] == INNER && (GAP[0]..GAP[1]).contains(&i) {
                     continue;
                 }
-                let slab = [
-                    p(a, ring[0], y),
-                    p(b, ring[0], y),
-                    p(b, ring[1], y),
-                    p(a, ring[1], y),
-                ];
-                quad(
-                    &mut rock.wall,
-                    &Mat4::IDENTITY,
-                    slab,
-                    -UP,
-                    rgb(96, 100, 108),
-                )?;
+                let slab = [p(a, ring[0], y), p(b, ring[0], y), p(b, ring[1], y), p(a, ring[1], y)];
+                quad(&mut rock.wall, &Mat4::IDENTITY, slab, -UP, rgb(96, 100, 108))?;
             }
         }
         for k in 0..BAYS {
@@ -368,15 +269,7 @@ impl Hall<'_> {
                 for i in 0..blocks as usize {
                     let c = p(a, from + (i as f32 + 0.5) * each, y - 0.13);
                     let half = v(0.27, 0.19, each * 0.5 - 0.006);
-                    hewn::block(
-                        &mut rock.dressed,
-                        c,
-                        hewn::axes(a.to_degrees()),
-                        half,
-                        basalt(&mut rng),
-                        HEWN,
-                        &mut rng,
-                    )?;
+                    hewn::block(&mut rock.dressed, c, hewn::axes(a.to_degrees()), half, basalt(&mut rng), HEWN, &mut rng)?;
                 }
             }
         }
@@ -393,18 +286,9 @@ impl Hall<'_> {
         let out = (top[3] - top[0]).normalize();
         quad(&mut rock.flags, &Mat4::IDENTITY, top, UP, slate(rng))?;
         quad(&mut rock.wall, &Mat4::IDENTITY, low, -UP, rgb(88, 92, 99))?;
-        quad(
-            &mut rock.wall,
-            &Mat4::IDENTITY,
-            [top[0], top[1], low[1], low[0]],
-            -out,
-            rgb(96, 100, 108),
-        )?;
+        quad(&mut rock.wall, &Mat4::IDENTITY, [top[0], top[1], low[1], low[0]], -out, rgb(96, 100, 108))?;
         let a = flat_yaw(mid);
-        self.solid(
-            frame(mid - UP * DEEP * 0.5, a),
-            v(0.32, DEEP * 0.5, (RIM - INNER) * 0.5 + 0.06),
-        );
+        self.solid(frame(mid - UP * DEEP * 0.5, a), v(0.32, DEEP * 0.5, (RIM - INNER) * 0.5 + 0.06));
         Ok(())
     }
 
@@ -424,20 +308,8 @@ impl Hall<'_> {
                     self.pillar(rock, b, y, H - 0.4, rng)?;
                     // A lantern on each lights the landing.
                     let q = p(b, PILLAR - 0.72, y + 2.7);
-                    beam(
-                        &mut self.f.metal,
-                        p(b, PILLAR - 0.3, y + 3.3),
-                        q + UP * 0.6,
-                        0.05,
-                        bronze(),
-                    )?;
-                    beam(
-                        &mut self.f.metal,
-                        q + UP * 0.6,
-                        q + UP * 0.3,
-                        0.03,
-                        bronze(),
-                    )?;
+                    beam(&mut self.f.metal, p(b, PILLAR - 0.3, y + 3.3), q + UP * 0.6, 0.05, bronze())?;
+                    beam(&mut self.f.metal, q + UP * 0.6, q + UP * 0.3, 0.03, bronze())?;
                     self.lantern(q)?;
                     self.lamp(q - p(b, 0.25, 0.), 7.5, 8.);
                 }
@@ -465,18 +337,10 @@ impl Hall<'_> {
             hewn::block(&mut rock.dressed, c, axes, half, basalt(rng), HEWN, rng)?;
             h += tall;
         }
-        self.solid(
-            frame(p(a, R - PIER * 0.5, y + H * 0.5), a),
-            v(0.78, H * 0.5, PIER * 0.5 + 0.03),
-        );
+        self.solid(frame(p(a, R - PIER * 0.5, y + H * 0.5), a), v(0.78, H * 0.5, PIER * 0.5 + 0.03));
         for (up, tall) in [(1.42, 0.15), (3.62, 0.17)] {
             let face = p(a, R - PIER * 0.5 - 0.02, y + up);
-            add_box(
-                &mut self.f.metal,
-                &frame(face, a).to_matrix(),
-                v(1.6, tall, PIER + 0.12),
-                bronze(),
-            )?;
+            add_box(&mut self.f.metal, &frame(face, a).to_matrix(), v(1.6, tall, PIER + 0.12), bronze())?;
             for s in [-0.62, -0.21, 0.21, 0.62] {
                 let q = p(a, R - PIER - 0.09, y + up + tall * 0.5) + axes[0] * s;
                 self.f.trim.add_box(q, v(0.05, 0.05, 0.04), brass())?;
@@ -484,53 +348,26 @@ impl Hall<'_> {
         }
         // The lantern between the straps.
         let q = p(a, R - PIER - 0.42, y + 2.62);
-        beam(
-            &mut self.f.metal,
-            p(a, R - PIER + 0.02, y + 3.24),
-            q + UP * 0.62,
-            0.05,
-            bronze(),
-        )?;
-        beam(
-            &mut self.f.metal,
-            q + UP * 0.62,
-            q + UP * 0.3,
-            0.03,
-            bronze(),
-        )?;
+        beam(&mut self.f.metal, p(a, R - PIER + 0.02, y + 3.24), q + UP * 0.62, 0.05, bronze())?;
+        beam(&mut self.f.metal, q + UP * 0.62, q + UP * 0.3, 0.03, bronze())?;
         self.lantern(q)?;
         self.lamp(q - axes[2] * 0.25, 8.6, 9.);
         Ok(())
     }
 
     fn lantern(&mut self, q: Vec3) -> EngineResult<()> {
-        self.f
-            .light
-            .add_box(q, v(0.13, 0.3, 0.13), rgb(255, 178, 74))?;
+        self.f.light.add_box(q, v(0.13, 0.3, 0.13), rgb(255, 178, 74))?;
         for (dy, w, h) in [(-0.22, 0.32, 0.06), (0.22, 0.32, 0.06), (0.3, 0.18, 0.09)] {
             self.f.metal.add_box(q + UP * dy, v(w, h, w), bronze())?;
         }
         for (x, z) in [(-1., -1.), (-1., 1.), (1., -1.), (1., 1.)] {
             let c = q + v(x * 0.13, 0., z * 0.13);
-            beam(
-                &mut self.f.trim,
-                c - UP * 0.2,
-                c + UP * 0.2,
-                0.022,
-                bronze(),
-            )?;
+            beam(&mut self.f.trim, c - UP * 0.2, c + UP * 0.2, 0.022, bronze())?;
         }
         Ok(())
     }
 
-    fn pillar(
-        &mut self,
-        rock: &mut Rock,
-        a: f32,
-        y: f32,
-        tall: f32,
-        rng: &mut Rng,
-    ) -> EngineResult<()> {
+    fn pillar(&mut self, rock: &mut Rock, a: f32, y: f32, tall: f32, rng: &mut Rng) -> EngineResult<()> {
         let axes = hewn::axes(a.to_degrees());
         let drums = (tall / 0.8).round() as usize;
         let each = tall / drums as f32;
@@ -541,24 +378,11 @@ impl Hall<'_> {
                 _ => 0.4 + rng.range([0., 0.035]),
             };
             let c = p(a, PILLAR, y - 0.04 + (k as f32 + 0.5) * each);
-            hewn::block(
-                &mut rock.dressed,
-                c,
-                axes,
-                v(half, each * 0.5 - 0.007, half),
-                basalt(rng),
-                HEWN,
-                rng,
-            )?;
+            hewn::block(&mut rock.dressed, c, axes, v(half, each * 0.5 - 0.007, half), basalt(rng), HEWN, rng)?;
         }
         for up in [each * 1.06, tall - each * 1.1] {
             let at = frame(p(a, PILLAR, y + up), a);
-            add_box(
-                &mut self.f.metal,
-                &at.to_matrix(),
-                v(0.93, 0.11, 0.93),
-                bronze(),
-            )?;
+            add_box(&mut self.f.metal, &at.to_matrix(), v(0.93, 0.11, 0.93), bronze())?;
             for turned in 0..4 {
                 let out = axes[turned % 2 * 2] * if turned < 2 { 0.47 } else { -0.47 };
                 for s in [-0.33, 0., 0.33] {
@@ -567,10 +391,7 @@ impl Hall<'_> {
                 }
             }
         }
-        self.solid(
-            frame(p(a, PILLAR, y + tall * 0.5), a),
-            v(0.44, tall * 0.5, 0.44),
-        );
+        self.solid(frame(p(a, PILLAR, y + tall * 0.5), a), v(0.44, tall * 0.5, 0.44));
         Ok(())
     }
 
@@ -582,39 +403,18 @@ impl Hall<'_> {
         let rise = H - 0.38 - 0.26 - SPRING;
         let on = |t: f32, over: f32| {
             let w = PI * t;
-            p(
-                a,
-                mid - (wide + over) * w.cos(),
-                y + SPRING + (rise + over) * w.sin(),
-            )
+            p(a, mid - (wide + over) * w.cos(), y + SPRING + (rise + over) * w.sin())
         };
         for k in 0..STONES {
             let t = (k as f32 + 0.5) / STONES as f32;
-            let (b, c) = (
-                on(t - 0.5 / STONES as f32, 0.),
-                on(t + 0.5 / STONES as f32, 0.),
-            );
+            let (b, c) = (on(t - 0.5 / STONES as f32, 0.), on(t + 0.5 / STONES as f32, 0.));
             let along = (c - b).normalize();
             let side = p(a + PI * 0.5, 1., 0.);
             let half = v(0.36, 0.23, b.distance(c) * 0.5 - 0.006);
             let axes = [side, along.cross(side), along];
-            hewn::block(
-                &mut rock.dressed,
-                on(t, 0.02),
-                axes,
-                half,
-                basalt(rng),
-                HEWN,
-                rng,
-            )?;
+            hewn::block(&mut rock.dressed, on(t, 0.02), axes, half, basalt(rng), HEWN, rng)?;
             // The stones behind them fill the joints, which gape on a curve.
-            beam(
-                &mut rock.dressed,
-                b - along * 0.05,
-                c + along * 0.05,
-                0.36,
-                rgb(74, 78, 86),
-            )?;
+            beam(&mut rock.dressed, b - along * 0.05, c + along * 0.05, 0.36, rgb(74, 78, 86))?;
         }
         for s in [-0.3, 0.3] {
             let aside = p(a + PI * 0.5, s, 0.);
@@ -638,34 +438,20 @@ impl Hall<'_> {
         let b = Picture::bay_turn(work.bay) - PLAQUE_ASIDE / R;
         let at = |r: f32, h: f32| frame(p(b, r, y + h), b + PI);
         self.frame_art(b, y + 2.0, 2.6, 2.3)?;
-        let text = format!(
-            "Levels {} to {}\n{}",
-            work.levels[0], work.levels[1], work.history
-        );
+        let text = format!("Levels {} to {}\n{}", work.levels[0], work.levels[1], work.history);
         let mut plate = Inscription::new(SignFont::Calligraphy, 2.6, 2.3)
             .curved(R - 0.18)
             .paragraph()
             .painted(&text, rgb(34, 15, 5), rgb(214, 182, 136))?;
         collection::finish(&mut plate, 0.05);
-        self.art.levels(
-            vec![(plate, collection::WORK_REACH)],
-            self.place(at(R - 0.18, 2.0)),
-        );
+        self.art.levels(vec![(plate, collection::WORK_REACH)], self.place(at(R - 0.18, 2.0)));
         let mut name = Inscription::new(SignFont::Roman, 2.6, 0.56)
             .curved(R - 0.18)
             .raised(&work.name, 0.034, brass())?;
         collection::finish(&mut name, 0.08);
-        self.art.levels(
-            vec![(name, collection::WORK_REACH)],
-            self.place(at(R - 0.18, 3.72)),
-        );
-        let panel = Inscription::new(SignFont::Roman, 2.86, 0.86)
-            .curved(R - 0.12)
-            .panel(deep())?;
-        self.art.levels(
-            vec![(panel, collection::WORK_REACH)],
-            self.place(at(R - 0.12, 3.72)),
-        );
+        self.art.levels(vec![(name, collection::WORK_REACH)], self.place(at(R - 0.18, 3.72)));
+        let panel = Inscription::new(SignFont::Roman, 2.86, 0.86).curved(R - 0.12).panel(deep())?;
+        self.art.levels(vec![(panel, collection::WORK_REACH)], self.place(at(R - 0.12, 3.72)));
         self.lamp(p(b, R - 1.5, y + 3.3), 4.6, 2.6);
         Ok(())
     }
@@ -681,12 +467,7 @@ impl Hall<'_> {
         let at = p(a, R - 1.06, top);
         let turned = frame(at, a).to_matrix();
         add_box(&mut self.f.metal, &turned, v(2.7, 0.13, 0.3), brass())?;
-        add_box(
-            &mut self.f.light,
-            &(turned * Mat4::from_translation(-UP * 0.035)),
-            v(2.5, 0.05, 0.17),
-            rgb(255, 205, 132),
-        )?;
+        add_box(&mut self.f.light, &(turned * Mat4::from_translation(-UP * 0.035)), v(2.5, 0.05, 0.17), rgb(255, 205, 132))?;
         self.lamp(p(a, R - 1.7, top - 0.5), 8.2, 9.5);
         Ok(())
     }
@@ -697,24 +478,13 @@ impl Hall<'_> {
         let a = (landing(-(floor as i32) - 1).start + 3) as f32 * STEP;
         let r = R - PIER - 0.13;
         let at = frame(p(a, r, y + 4.42), a + PI);
-        add_box(
-            &mut self.f.enamel,
-            &frame(p(a, r + 0.06, y + 4.05), a).to_matrix(),
-            v(3.3, 0.76, 0.1),
-            deep(),
-        )?;
+        add_box(&mut self.f.enamel, &frame(p(a, r + 0.06, y + 4.05), a).to_matrix(), v(3.3, 0.76, 0.1), deep())?;
         for dy in [4.05, 4.77] {
-            add_box(
-                &mut self.f.metal,
-                &frame(p(a, r + 0.05, y + dy), a).to_matrix(),
-                v(3.42, 0.06, 0.16),
-                brass(),
-            )?;
+            add_box(&mut self.f.metal, &frame(p(a, r + 0.05, y + dy), a).to_matrix(), v(3.42, 0.06, 0.16), brass())?;
         }
         let mut text = Inscription::new(SignFont::Noble, 3.1, 0.6).raised(name, 0.04, brass())?;
         collection::finish(&mut text, 0.12);
-        self.art
-            .levels(vec![(text, collection::WORK_REACH)], self.place(at));
+        self.art.levels(vec![(text, collection::WORK_REACH)], self.place(at));
         Ok(())
     }
 
@@ -730,55 +500,23 @@ impl Hall<'_> {
                 flag(&mut stone, turn, [r, s], y, wide, slate(&mut rng))?;
             }
         }
-        self.lay(Rock {
-            flags: stone,
-            ..Rock::default()
-        })?;
-        let plate = Mesh::cylinder(
-            UP * (y - 0.1),
-            UP,
-            DIAL + 0.02,
-            0.23,
-            N as u32,
-            rgb(28, 52, 58),
-        )?;
+        self.lay(Rock { flags: stone, ..Rock::default() })?;
+        let plate = Mesh::cylinder(UP * (y - 0.1), UP, DIAL + 0.02, 0.23, N as u32, rgb(28, 52, 58))?;
         self.f.enamel.append_translated(&plate, Vec3::ZERO)?;
         let top = y + 0.017;
-        for (r, w) in [
-            (DIAL, 0.17),
-            (4.55, 0.05),
-            (3.9, 0.09),
-            (2.3, 0.05),
-            (1.05, 0.11),
-        ] {
+        for (r, w) in [(DIAL, 0.17), (4.55, 0.05), (3.9, 0.09), (2.3, 0.05), (1.05, 0.11)] {
             hoop(&mut self.f.metal, r, top, w, brass())?;
         }
         for i in 0..N {
             let a = i as f32 * STEP;
             let long = i % 3 == 0;
-            beam(
-                &mut self.f.metal,
-                p(a, if long { 3.96 } else { 4.6 }, top),
-                p(a, 4.95, top),
-                if long { 0.05 } else { 0.028 },
-                brass(),
-            )?;
+            beam(&mut self.f.metal, p(a, if long { 3.96 } else { 4.6 }, top), p(a, 4.95, top), if long { 0.05 } else { 0.028 }, brass())?;
         }
         for i in 0..16 {
             let a = i as f32 * TAU / 16.;
-            let (tip, c) = if i % 2 == 0 {
-                (3.86, brass())
-            } else {
-                (2.26, bronze())
-            };
+            let (tip, c) = if i % 2 == 0 { (3.86, brass()) } else { (2.26, bronze()) };
             for s in [-1., 1.] {
-                beam(
-                    &mut self.f.metal,
-                    p(a, tip, top),
-                    p(a + s * 0.36, 1.08, top),
-                    0.055,
-                    c,
-                )?;
+                beam(&mut self.f.metal, p(a, tip, top), p(a + s * 0.36, 1.08, top), 0.055, c)?;
             }
         }
         Ok(())
@@ -788,12 +526,8 @@ impl Hall<'_> {
     fn pendulum(&mut self) -> EngineResult<()> {
         let top = -0.52;
         let long = FLOORS as f32 * H + top - 2.75;
-        self.f
-            .metal
-            .add_box(UP * (top - 0.06), v(1.1, 0.14, 1.1), bronze())?;
-        self.f
-            .metal
-            .add_box(UP * (top - 0.2), v(0.34, 0.2, 0.34), brass())?;
+        self.f.metal.add_box(UP * (top - 0.06), v(1.1, 0.14, 1.1), bronze())?;
+        self.f.metal.add_box(UP * (top - 0.2), v(0.34, 0.2, 0.34), brass())?;
         let mut bob = Mesh::new();
         beam(&mut bob, Vec3::ZERO, -UP * (long - 0.5), 0.06, brass())?;
         for (dy, r, h, c) in [
@@ -805,10 +539,7 @@ impl Hall<'_> {
             (-0.48, 0.27, 0.2, brass()),
             (-0.68, 0.1, 0.22, bronze()),
         ] {
-            bob.append_translated(
-                &Mesh::cylinder(UP * (dy - long), UP, r, h, 24, c)?,
-                Vec3::ZERO,
-            )?;
+            bob.append_translated(&Mesh::cylinder(UP * (dy - long), UP, r, h, 24, c)?, Vec3::ZERO)?;
         }
         bob.set_surface_material(METAL);
         let at = self.place(frame(UP * (top - 0.2), 0.));
@@ -828,15 +559,7 @@ impl Hall<'_> {
                 let b = a + (k as f32 - 3.) * 1.62 / R;
                 let half = v(0.8, 0.21, 0.29);
                 let c = p(b, R - 0.19, y + 0.17);
-                hewn::block(
-                    &mut rock.wall,
-                    c,
-                    hewn::axes(b.to_degrees()),
-                    half,
-                    basalt(rng),
-                    SAWN,
-                    rng,
-                )?;
+                hewn::block(&mut rock.wall, c, hewn::axes(b.to_degrees()), half, basalt(rng), SAWN, rng)?;
             }
             self.solid(frame(p(a, R - 0.22, y + 0.19), a), v(5.6, 0.19, 0.26));
             for s in [-1., 1.] {
@@ -849,30 +572,12 @@ impl Hall<'_> {
     fn corner(&mut self, rock: &mut Rock, a: f32, y: f32, rng: &mut Rng) -> EngineResult<()> {
         for _ in 0..7 {
             let size = rng.range([0.035, 0.13]);
-            let c = p(
-                a + rng.range([-0.05, 0.05]),
-                R - rng.range([0.7, 2.1]),
-                y + size * 0.45,
-            );
+            let c = p(a + rng.range([-0.05, 0.05]), R - rng.range([0.7, 2.1]), y + size * 0.45);
             let half = v(size * rng.range([0.8, 1.6]), size * 0.55, size);
-            hewn::block(
-                &mut rock.wall,
-                c,
-                hewn::axes(rng.range([0., 360.])),
-                half,
-                basalt(rng),
-                SPLIT,
-                rng,
-            )?;
+            hewn::block(&mut rock.wall, c, hewn::axes(rng.range([0., 360.])), half, basalt(rng), SPLIT, rng)?;
         }
         let yaw = a.to_degrees() + rng.range([-14., 14.]);
-        let at = |r: f32| {
-            Place {
-                position: p(a, r, y),
-                ..Place::default()
-            }
-            .with_yaw_deg(yaw)
-        };
+        let at = |r: f32| Place { position: p(a, r, y), ..Place::default() }.with_yaw_deg(yaw);
         match rng.count([0, 5]) {
             0 | 1 => {
                 let at = self.place(at(R - 1.05));
@@ -894,43 +599,20 @@ impl Hall<'_> {
         let c = p(a, R - 1.0, y);
         let turned = frame(c, a + rng.range([-0.2, 0.2])).to_matrix();
         // Three boards a side with gaps between them, on corner posts.
-        for (x, z, w, d) in [
-            (0., -0.33, 0.92, 0.04),
-            (0., 0.33, 0.92, 0.04),
-            (-0.44, 0., 0.04, 0.61),
-            (0.44, 0., 0.04, 0.61),
-        ] {
+        for (x, z, w, d) in [(0., -0.33, 0.92, 0.04), (0., 0.33, 0.92, 0.04), (-0.44, 0., 0.04, 0.61), (0.44, 0., 0.04, 0.61)] {
             for k in 0..3 {
                 let t = rng.range([0.75, 1.1]);
                 let c = |v: f32| (v * t) as u8;
-                let at = v(x, 0.02 + k as f32 * 0.205, z)
-                    + v(rng.range([-0.012, 0.012]), 0., rng.range([-0.012, 0.012]));
-                let board = turned
-                    * Mat4::from_translation(at)
-                    * Mat4::from_rotation_y(rng.range([-0.012, 0.012]));
-                add_box(
-                    &mut rock.wood,
-                    &board,
-                    v(w, 0.185, d),
-                    rgb(c(178.), c(128.), c(88.)),
-                )?;
+                let at = v(x, 0.02 + k as f32 * 0.205, z) + v(rng.range([-0.012, 0.012]), 0., rng.range([-0.012, 0.012]));
+                let board = turned * Mat4::from_translation(at) * Mat4::from_rotation_y(rng.range([-0.012, 0.012]));
+                add_box(&mut rock.wood, &board, v(w, 0.185, d), rgb(c(178.), c(128.), c(88.)))?;
             }
         }
         for (x, z) in [(-1., -1.), (-1., 1.), (1., -1.), (1., 1.)] {
             let post = turned * Mat4::from_translation(v(x * 0.385, 0., z * 0.275));
-            add_box(
-                &mut rock.wood,
-                &post,
-                v(0.07, 0.66, 0.07),
-                rgb(140, 100, 70),
-            )?;
+            add_box(&mut rock.wood, &post, v(0.07, 0.66, 0.07), rgb(140, 100, 70))?;
         }
-        add_box(
-            &mut rock.wood,
-            &(turned * Mat4::from_translation(UP * 0.03)),
-            v(0.8, 0.05, 0.58),
-            rgb(140, 100, 70),
-        )?;
+        add_box(&mut rock.wood, &(turned * Mat4::from_translation(UP * 0.03)), v(0.8, 0.05, 0.58), rgb(140, 100, 70))?;
         self.solid(frame(c + UP * 0.4, a), v(0.45, 0.4, 0.36));
         for _ in 0..8 {
             let foot = v(rng.range([-0.3, 0.3]), 0.1, rng.range([-0.2, 0.2]));
@@ -969,15 +651,9 @@ const PLAQUE_ASIDE: f32 = 3.72;
 /// The dial on the deepest floor, m from its middle.
 const DIAL: f32 = 5.1;
 /// How the wall's blocks were dressed: split, their long edges knocked off.
-const WALL: Dress = Dress {
-    chip_m: 0.09,
-    worn: 0.8,
-};
+const WALL: Dress = Dress { chip_m: 0.09, worn: 0.8 };
 /// Squared for a pier, a pillar or an arch: true, but for a few old knocks.
-const HEWN: Dress = Dress {
-    chip_m: 0.055,
-    worn: 0.6,
-};
+const HEWN: Dress = Dress { chip_m: 0.055, worn: 0.6 };
 
 fn flat_yaw(at: Vec3) -> f32 {
     engine::flat::yaw_of(at).to_radians()
@@ -989,45 +665,24 @@ fn behind_a_picture(a: f32, up: f32, wide: f32) -> bool {
     let off = (a.rem_euclid(bay) - bay * 0.5) * R;
     let half = wide * R * 0.5;
     let hides = |mid: f32, w: f32, low: f32, high: f32| {
-        off - half > mid - w
-            && off + half < mid + w
-            && up - COURSE * 0.5 > low
-            && up + COURSE * 0.5 < high
+        off - half > mid - w && off + half < mid + w && up - COURSE * 0.5 > low && up + COURSE * 0.5 < high
     };
     hides(PICTURE_ASIDE_M, 3.4, 0.66, 5.1) || hides(-PLAQUE_ASIDE, 1.3, 0.85, 3.15)
 }
 
 /// One flagstone of a ring, its edges true to the circle, with a dark joint
 /// round it a little below its face.
-fn flag(
-    m: &mut Mesh,
-    turn: [f32; 2],
-    r: [f32; 2],
-    y: f32,
-    slices: usize,
-    c: Color,
-) -> EngineResult<()> {
+fn flag(m: &mut Mesh, turn: [f32; 2], r: [f32; 2], y: f32, slices: usize, c: Color) -> EngineResult<()> {
     for k in 0..slices {
         let at = |k: usize| turn[0] + (turn[1] - turn[0]) * k as f32 / slices as f32;
         let (a, b) = (at(k), at(k + 1));
-        let bed = [
-            p(a, r[0], y - 0.03),
-            p(b, r[0], y - 0.03),
-            p(b, r[1], y - 0.03),
-            p(a, r[1], y - 0.03),
-        ];
+        let bed = [p(a, r[0], y - 0.03), p(b, r[0], y - 0.03), p(b, r[1], y - 0.03), p(a, r[1], y - 0.03)];
         quad(m, &Mat4::IDENTITY, bed, UP, rgb(30, 31, 33))?;
         const JOINT: f32 = 0.012;
         let a = if k == 0 { a + JOINT / r[0] } else { a };
         let b = if k + 1 == slices { b - JOINT / r[0] } else { b };
         let (i, o) = (r[0] + JOINT, r[1] - JOINT);
-        quad(
-            m,
-            &Mat4::IDENTITY,
-            [p(a, i, y), p(b, i, y), p(b, o, y), p(a, o, y)],
-            UP,
-            c,
-        )?;
+        quad(m, &Mat4::IDENTITY, [p(a, i, y), p(b, i, y), p(b, o, y), p(a, o, y)], UP, c)?;
     }
     Ok(())
 }

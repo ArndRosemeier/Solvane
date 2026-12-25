@@ -220,13 +220,12 @@ impl HouseFloors {
     fn heights(&self, a: f64, b: f64) -> Vec<f64> {
         let mut out = vec![];
         for (k, st) in self.plan.storeys.iter().enumerate() {
-            let inside =
-                |q: &InteriorFixture| (a - q.a).abs() < q.w / 2. && (b - q.b).abs() < q.d / 2.;
-            let open = self
-                .plan
-                .fixtures
-                .iter()
-                .any(|f| f.storey == k && matches!(f.kind, K::Well | K::Fallen) && inside(f));
+            let inside = |q: &InteriorFixture| {
+                (a - q.a).abs() < q.w / 2. && (b - q.b).abs() < q.d / 2.
+            };
+            let open = self.plan.fixtures.iter().any(|f| {
+                f.storey == k && matches!(f.kind, K::Well | K::Fallen) && inside(f)
+            });
             if a > st.a0 && a < st.a1 && b > st.b0 && b < st.b1 && !open {
                 out.push(st.y);
             }
@@ -258,11 +257,7 @@ fn house_floors() -> Vec<HouseFloors> {
 fn floor_in(houses: &[HouseFloors], [u, y, v]: [f64; 3]) -> Option<f64> {
     houses.iter().find_map(|h| {
         let (a, b) = h.local(u, v);
-        let all: Vec<f64> = h
-            .heights(a, b)
-            .into_iter()
-            .map(|f| h.b.floor_y + f)
-            .collect();
+        let all: Vec<f64> = h.heights(a, b).into_iter().map(|f| h.b.floor_y + f).collect();
         all.iter()
             .copied()
             .filter(|&f| f <= y + 0.75)
@@ -699,10 +694,7 @@ fn every_manor_storey_is_haunted_and_its_mobs_stand_on_a_whole_floor() {
     let data = solvane_base::repo::data();
     let file = crate::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
     let houses = house_floors();
-    let manor = houses
-        .iter()
-        .find(|h| h.b.kind == BuildingKind::Hall)
-        .unwrap();
+    let manor = houses.iter().find(|h| h.b.kind == BuildingKind::Hall).unwrap();
     let mut haunted = vec![false; manor.plan.storeys.len()];
     for camp in &file.maps["thornwall_estate"].camps {
         let Some(y) = camp.y else { continue };
@@ -710,11 +702,7 @@ fn every_manor_storey_is_haunted_and_its_mobs_stand_on_a_whole_floor() {
             let [u, v] = [camp.at[0] + mob.at[0], camp.at[1] + mob.at[1]].map(f64::from);
             let y = f64::from(y);
             let floor = floor_in(&houses, [u, y, v]).unwrap_or(f64::NAN);
-            assert!(
-                (floor - y).abs() < 0.3,
-                "{} stands at {y}, its floor is {floor}",
-                camp.id
-            );
+            assert!((floor - y).abs() < 0.3, "{} stands at {y}, its floor is {floor}", camp.id);
             let (a, b) = manor.local(u, v);
             let k = manor
                 .plan
@@ -725,15 +713,10 @@ fn every_manor_storey_is_haunted_and_its_mobs_stand_on_a_whole_floor() {
             haunted[k] = true;
             for f in manor.plan.fixtures.iter().filter(|f| f.storey == k) {
                 let clear = if f.kind == K::Wreck { 2.0 } else { 0.3 };
-                let inside =
-                    (a - f.a).abs() < f.w / 2. + clear && (b - f.b).abs() < f.d / 2. + clear;
+                let inside = (a - f.a).abs() < f.w / 2. + clear && (b - f.b).abs() < f.d / 2. + clear;
                 assert!(!inside, "{} stands in a {:?}", camp.id, f.kind);
             }
         }
     }
-    assert_eq!(
-        haunted,
-        vec![true; haunted.len()],
-        "a storey of the manor stands empty"
-    );
+    assert_eq!(haunted, vec![true; haunted.len()], "a storey of the manor stands empty");
 }

@@ -457,10 +457,7 @@ impl super::Continent {
 
     /// How high the lava stands at a point, if there is any.
     pub fn lava_at(&self, x: f32, z: f32) -> Option<f32> {
-        self.volcanoes
-            .iter()
-            .find_map(|v| v.lava(x, z))
-            .or_else(|| self.run_at(x, z))
+        self.volcanoes.iter().find_map(|v| v.lava(x, z)).or_else(|| self.run_at(x, z))
     }
 
     /// Whether lava, or a crater, lies within `reach` metres of a point.

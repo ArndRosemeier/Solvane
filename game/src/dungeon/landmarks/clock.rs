@@ -54,13 +54,7 @@ impl Casting {
             };
             for i in 0..32 {
                 let [t, next] = [i, i + 1].map(|i| TAU * i as f32 / 32.);
-                beam(
-                    &mut self.bronze,
-                    sewn(t, 0.32),
-                    sewn(next, 0.32),
-                    s * 0.04,
-                    gold(),
-                )?;
+                beam(&mut self.bronze, sewn(t, 0.32), sewn(next, 0.32), s * 0.04, gold())?;
                 if i % 4 == 0 {
                     let far = if i % 8 == 0 { 0.56 } else { 0.47 };
                     for j in 0..3 {
@@ -81,15 +75,7 @@ impl Casting {
         const DOWN: usize = 10;
         let lay = |i: usize, j: usize| (i as f32 / ACROSS as f32 - 0.5, j as f32 / DOWN as f32);
         #[cfg(test)]
-        crate::flicker::note(
-            &[
-                point(-0.5, 0.),
-                point(0.5, 0.),
-                point(-0.5, 1.),
-                point(0.5, 1.),
-            ],
-            0.2,
-        );
+        crate::flicker::note(&[point(-0.5, 0.), point(0.5, 0.), point(-0.5, 1.), point(0.5, 1.)], 0.2);
         for side in BOTH {
             let mut ids = Vec::with_capacity((ACROSS + 1) * (DOWN + 1));
             for j in 0..=DOWN {
@@ -100,11 +86,7 @@ impl Casting {
                     let down = point(u, v + e) - point(u, v - e);
                     let n = across.cross(down).normalize();
                     let n = if n.dot(face) * side < 0. { -n } else { n };
-                    let base = if (4..=ACROSS - 4).contains(&i) {
-                        c
-                    } else {
-                        gold()
-                    };
+                    let base = if (4..=ACROSS - 4).contains(&i) { c } else { gold() };
                     let worn = 1. - 0.45 * v * v;
                     let id = self.cloth.add_point(point(u, v))?;
                     self.cloth.set_point_color(id, forms::dimmed(base, worn))?;

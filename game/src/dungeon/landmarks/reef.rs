@@ -75,12 +75,8 @@ impl Casting {
         if kind < 0.55 {
             // Sponges: open tubes of uneven height.
             for _ in 0..4 + (rng.f32() * 5.) as usize {
-                let at =
-                    foot + Vec3::new(rng.range([-0.4, 0.4]), 0., rng.range([-0.4, 0.4])) * size;
-                let (h, r) = (
-                    size * rng.range([0.35, 0.95]),
-                    rng.range([0.09, 0.17]) * size,
-                );
+                let at = foot + Vec3::new(rng.range([-0.4, 0.4]), 0., rng.range([-0.4, 0.4])) * size;
+                let (h, r) = (size * rng.range([0.35, 0.95]), rng.range([0.09, 0.17]) * size);
                 let tube = [
                     (0., r * 0.7, 0.),
                     (h * 0.5, r * 0.9, r * 0.1),
@@ -88,23 +84,13 @@ impl Casting {
                     (h + r * 0.2, r * 0.82, 0.),
                     (h - r * 0.9, r * 0.6, 0.),
                 ];
-                turned(
-                    &mut self.enamel,
-                    at,
-                    tube,
-                    12,
-                    dimmed(c, rng.range([0.8, 1.1])),
-                )?;
+                turned(&mut self.enamel, at, tube, 12, dimmed(c, rng.range([0.8, 1.1])))?;
             }
         } else if kind < 0.78 {
             // Tables, one over the other.
             for k in 0..2 + (rng.f32() * 2.) as usize {
-                let at =
-                    foot + Vec3::new(rng.range([-0.5, 0.5]), 0., rng.range([-0.5, 0.5])) * size;
-                let (h, r) = (
-                    size * (0.25 + 0.28 * k as f32),
-                    size * rng.range([0.4, 0.8]),
-                );
+                let at = foot + Vec3::new(rng.range([-0.5, 0.5]), 0., rng.range([-0.5, 0.5])) * size;
+                let (h, r) = (size * (0.25 + 0.28 * k as f32), size * rng.range([0.4, 0.8]));
                 let table = [
                     (0., 0.14 * size, 0.),
                     (h * 0.8, 0.1 * size, 0.),
@@ -113,26 +99,14 @@ impl Casting {
                     (h + 0.07, r * 0.96, 0.05),
                     (h + 0.03, r * 0.3, 0.),
                 ];
-                turned(
-                    &mut self.enamel,
-                    at,
-                    table,
-                    26,
-                    dimmed(c, rng.range([0.8, 1.1])),
-                )?;
+                turned(&mut self.enamel, at, table, 26, dimmed(c, rng.range([0.8, 1.1])))?;
             }
         } else {
             // Brain corals, round and close together.
             for k in 0..3 {
                 let r = size * rng.range([0.22, 0.52]) / (1. + 0.4 * k as f32);
-                let at =
-                    foot + Vec3::new(rng.range([-0.6, 0.6]), 0., rng.range([-0.6, 0.6])) * size;
-                boss(
-                    &mut self.enamel,
-                    at + Y * r * 0.35,
-                    r,
-                    dimmed(c, rng.range([0.75, 1.])),
-                )?;
+                let at = foot + Vec3::new(rng.range([-0.6, 0.6]), 0., rng.range([-0.6, 0.6])) * size;
+                boss(&mut self.enamel, at + Y * r * 0.35, r, dimmed(c, rng.range([0.75, 1.])))?;
                 if r > 0.5 {
                     self.stops.push((at + Y * r * 0.4, Vec3::splat(r * 0.75)));
                 }
@@ -163,23 +137,14 @@ impl Casting {
             for (p, way, r) in ends {
                 let forks = if step == 0 { 5 } else { 2 };
                 for i in 0..forks {
-                    let lean = if forks > 2 {
-                        i as f32 / 2. - 1.
-                    } else {
-                        i as f32 * 1.1 - 0.55
-                    };
+                    let lean = if forks > 2 { i as f32 / 2. - 1. } else { i as f32 * 1.1 - 0.55 };
                     let turn = side * (lean * 0.9 + rng.range([-0.25, 0.25]))
                         + depth * rng.range([-0.75, 0.75]);
                     let to = (way + turn * if step == 0 { 1. } else { 0.75 }).normalize();
                     let q = p + to * long * rng.range([0.7, 1.15]);
                     let pale = c.lerp(rgb(250, 226, 214), 0.16 * (step + 1) as f32);
                     let mid = p.lerp(q, 0.5) + up * long * 0.06;
-                    root(
-                        &mut self.enamel,
-                        [(p, r), (mid, r * 0.86), (q, r * 0.62)],
-                        0.,
-                        pale,
-                    )?;
+                    root(&mut self.enamel, [(p, r), (mid, r * 0.86), (q, r * 0.62)], 0., pale)?;
                     next.push((q, to, r * 0.66));
                 }
             }

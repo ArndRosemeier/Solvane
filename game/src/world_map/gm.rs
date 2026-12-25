@@ -123,26 +123,13 @@ impl GmSource {
             .collect();
         let mut marks: Vec<_> = camps.iter().map(|c| gm_camp(c, &ranks)).collect();
         for w in &continent.dungeons {
-            let levels = if let Some(d) = w.delve() {
-                d.levels
-            } else if let Some(h) = w.hollow() {
-                [h.level; 2]
-            } else {
-                continue;
-            };
-            for (id, [x, _, z]) in crate::encounters::EncountersFile::room_pins(w) {
+            let levels = if let Some(d) = w.delve() { d.levels }
+                else if let Some(h) = w.hollow() { [h.level;2] } else { continue };
+            for (id,[x,_,z]) in crate::encounters::EncountersFile::room_pins(w) {
                 marks.push(GmCamp {
-                    id,
-                    name: w.file().name.clone(),
-                    at: [x, z],
-                    levels,
-                    rank: Rank::Standard,
-                    count: 0,
-                    creatures: String::new(),
-                    route: vec![],
-                    under: true,
-                    rare: false,
-                    kind: CampKind::Wild,
+                    id, name:w.file().name.clone(), at:[x,z], levels, rank:Rank::Standard,
+                    count:0, creatures:String::new(), route:vec![], under:true, rare:false,
+                    kind:CampKind::Wild,
                 });
             }
         }

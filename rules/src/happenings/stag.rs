@@ -52,19 +52,10 @@ impl StagDef {
             return (to, 0.0);
         }
         // Half a start and half a stop more than at full pace all the way.
-        let ramp = |t: f32| {
-            (t.min(STARTS_S).powi(2) * 0.5 / STARTS_S + (t - STARTS_S).max(0.0)) * self.mps
-        };
+        let ramp = |t: f32| (t.min(STARTS_S).powi(2) * 0.5 / STARTS_S + (t - STARTS_S).max(0.0)) * self.mps;
         let half = whole * 0.5;
-        let gone = if t <= half {
-            ramp(t)
-        } else {
-            to - from - ramp(whole - t)
-        };
-        (
-            from + gone,
-            self.mps * smoothstep(0.0, STARTS_S, t.min(whole - t)),
-        )
+        let gone = if t <= half { ramp(t) } else { to - from - ramp(whole - t) };
+        (from + gone, self.mps * smoothstep(0.0, STARTS_S, t.min(whole - t)))
     }
 
     /// The stand `n`, metres along; after the last one it is gone.
@@ -85,10 +76,7 @@ impl StagDef {
         if !(rising && self.shy_m > 5.0 && self.leg_m > self.shy_m * 1.5) {
             return err("events.json stag: it is seen from farther than it is shy of, and a leg is longer still");
         }
-        if !((2..=30).contains(&self.legs)
-            && (1.5..=12.0).contains(&self.mps)
-            && self.leg_m > self.mps * STARTS_S * 2.0)
-        {
+        if !((2..=30).contains(&self.legs) && (1.5..=12.0).contains(&self.mps) && self.leg_m > self.mps * STARTS_S * 2.0) {
             return err("events.json stag: needs 2 to 30 legs and a deer's pace");
         }
         Ok(())
@@ -108,10 +96,7 @@ mod tests {
             assert_eq!(last, d.stand(to - 1));
             for i in 1..=1200 {
                 let (along, mps) = d.stride(leg, 100.0 + f64::from(i) * 0.05);
-                assert!(
-                    (-1e-3..d.mps * 0.055).contains(&(along - last)),
-                    "from {last} to {along}"
-                );
+                assert!((-1e-3..d.mps * 0.055).contains(&(along - last)), "from {last} to {along}");
                 assert!((0.0..=d.mps).contains(&mps));
                 last = along;
             }

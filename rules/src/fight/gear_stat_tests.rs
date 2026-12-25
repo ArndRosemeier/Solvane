@@ -67,11 +67,7 @@ fn bane_hurts_only_the_undead_and_dot_power_only_ticks() {
     let bones = mob(&mut f, "skeleton");
     let wolf = mob(&mut f, "beast");
     assert_eq!(f.dealt_mult(me, bones, BLOW), 1.0);
-    wear(
-        &mut f,
-        me,
-        &[(Stat::BaneDamagePct, 0.1), (Stat::PeriodicDamagePct, 0.2)],
-    );
+    wear(&mut f, me, &[(Stat::BaneDamagePct, 0.1), (Stat::PeriodicDamagePct, 0.2)]);
     assert!((f.dealt_mult(me, bones, BLOW) - 1.1).abs() < 1e-5);
     assert_eq!(f.dealt_mult(me, wolf, BLOW), 1.0);
     assert!((f.dealt_mult(me, wolf, TICK) - 1.2).abs() < 1e-5);
@@ -90,11 +86,7 @@ fn pet_power_raises_the_pets_blows_and_health() {
     wear(&mut f, me, &[(Stat::PetPowerPct, 0.25)]);
     assert!((f.dealt_mult(pet, wolf, BLOW) - 1.25).abs() < 1e-5);
     assert!((f.max_hp(pet) - hp * 1.25).abs() < 0.01);
-    assert_eq!(
-        f.dealt_mult(me, wolf, BLOW),
-        1.0,
-        "the owner's own blows stay"
-    );
+    assert_eq!(f.dealt_mult(me, wolf, BLOW), 1.0, "the owner's own blows stay");
 }
 
 #[test]
@@ -109,14 +101,7 @@ fn flat_regen_mends_in_a_fight_and_shows_on_the_gauge() {
     let before = f.unit(me).hp();
     f.regen(me);
     let natural = f.unit(me).hp() - before;
-    wear(
-        &mut f,
-        me,
-        &[
-            (Stat::Regen(Resource::Hp), 6.0),
-            (Stat::Regen(Resource::Mana), 3.0),
-        ],
-    );
+    wear(&mut f, me, &[(Stat::Regen(Resource::Hp), 6.0), (Stat::Regen(Resource::Mana), 3.0)]);
     let before = f.unit(me).hp();
     f.regen(me);
     let mended = f.unit(me).hp() - before - natural;

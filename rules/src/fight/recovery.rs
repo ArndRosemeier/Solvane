@@ -280,11 +280,7 @@ impl Fight<'_> {
                 g.add(source, v);
             }
         };
-        add(
-            Resource::Hp,
-            Source::Steady,
-            self.stat(id, Stat::Regen(Resource::Hp)).max(0.0),
-        );
+        add(Resource::Hp, Source::Steady, self.stat(id, Stat::Regen(Resource::Hp)).max(0.0));
         if let Some(r) = main {
             add(r, Source::Steady, self.stat(id, Stat::Regen(r)));
         }

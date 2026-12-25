@@ -60,31 +60,16 @@ impl Country<'_> {
             let heading = rng.range([0.0, 360.0]);
             let before = long * rng.range(PASSES_AT);
             let from = Frame::new(p, heading).to_world([side, -before]);
-            if !self.crosses(from)
-                || !self.crosses(Frame::new(from, heading).to_world([0.0, before]))
-            {
+            if !self.crosses(from) || !self.crosses(Frame::new(from, heading).to_world([0.0, before])) {
                 return None;
             }
             let steps = (long / STEP_M) as usize;
-            let way = round_off(
-                &self.line(from, heading, steps, &|p| self.toll(p), &|a, b| {
-                    self.no_bank(a, b)
-                })?,
-            );
+            let way = round_off(&self.line(from, heading, steps, &|p| self.toll(p), &|a, b| self.no_bank(a, b))?);
             let start = Way::new(&way);
-            let far = |p: &Pos| {
-                (0..=4).all(|i| {
-                    flat::dist(*p, start.at(i as f32 * 0.25 * def.strung_m)) >= def.starts_m
-                })
-            };
+            let far = |p: &Pos| (0..=4).all(|i| flat::dist(*p, start.at(i as f32 * 0.25 * def.strung_m)) >= def.starts_m);
             // It bends as the land has it, but never right over somebody.
-            let past = |p: &Pos| {
-                (0..=(start.long() / LANE_M) as usize)
-                    .all(|i| flat::dist(*p, start.at(i as f32 * LANE_M)) > ROOM_M)
-            };
-            let good = start.long() >= def.way_m[0] * 0.95
-                && players.iter().all(|p| far(p) && past(p))
-                && self.walks(&start);
+            let past = |p: &Pos| (0..=(start.long() / LANE_M) as usize).all(|i| flat::dist(*p, start.at(i as f32 * LANE_M)) > ROOM_M);
+            let good = start.long() >= def.way_m[0] * 0.95 && players.iter().all(|p| far(p) && past(p)) && self.walks(&start);
             good.then_some(way)
         })
     }
@@ -104,20 +89,12 @@ impl Country<'_> {
             let p = players[(rng.next_u64() % players.len() as u64) as usize];
             let bearing = rng.range([0.0, 360.0]);
             let from = Frame::new(p, bearing).to_world([0.0, rng.range(def.from_m)]);
-            if players.iter().any(|&q| flat::dist(q, from) < def.from_m[0])
-                || !self.toll(from).is_finite()
-            {
+            if players.iter().any(|&q| flat::dist(q, from) < def.from_m[0]) || !self.toll(from).is_finite() {
                 return None;
             }
             // A line bends, so it is a little longer than its lattice.
             let steps = (def.way_m() / STEP_M).ceil() as usize + 1;
-            let way = self.line(
-                from,
-                bearing + rng.range([-50.0, 50.0]),
-                steps,
-                &toll,
-                &|a, b| self.no_bank(a, b),
-            )?;
+            let way = self.line(from, bearing + rng.range([-50.0, 50.0]), steps, &toll, &|a, b| self.no_bank(a, b))?;
             let way = round_off(&way);
             let line = Way::new(&way);
             let hoard = line.beside(def.leg_m * def.legs as f32, HOARD_M);
@@ -127,9 +104,7 @@ impl Country<'_> {
 
     /// No scarp and no gully lies across it, corners cut and all.
     fn walks(&self, way: &Way) -> bool {
-        self.climbs((way.long() / STRIDE_M) as usize, |s| {
-            way.at(s as f32 * STRIDE_M)
-        })
+        self.climbs((way.long() / STRIDE_M) as usize, |s| way.at(s as f32 * STRIDE_M))
     }
 
     /// None lies between two points of the lattice either, which are
@@ -159,10 +134,7 @@ impl Country<'_> {
     fn seaward(&self, [x, _, z]: Pos) -> f32 {
         const FAR_M: f32 = 80.0;
         let inland = |x, z| self.continent.coast_distance(x, z);
-        flat::yaw_of([
-            inland(x - FAR_M, z) - inland(x + FAR_M, z),
-            inland(x, z - FAR_M) - inland(x, z + FAR_M),
-        ])
+        flat::yaw_of([inland(x - FAR_M, z) - inland(x + FAR_M, z), inland(x, z - FAR_M) - inland(x, z + FAR_M)])
     }
 
     /// A way through deep water for a pod of whales that passes one of
@@ -173,20 +145,13 @@ impl Country<'_> {
             let by_span = off_span(map, p) < SPAN_GAP_M;
             let deep = map.frame.sea_level_m - self.continent.height(p[0], p[1]);
             let open = self.continent.coast_distance(p[0], p[1]) < 0.0 && deep >= def.depth_m;
-            if open && !by_span && self.events.allowed(p[0], p[1]) {
-                0.0
-            } else {
-                f32::INFINITY
-            }
+            if open && !by_span && self.events.allowed(p[0], p[1]) { 0.0 } else { f32::INFINITY }
         };
         // As near as there is water enough: farther out with every heading that fails.
         let [near, far] = def.passes_m;
         (0..TRIES * 2).find_map(|i| {
             let p = players[(rng.next_u64() % players.len() as u64) as usize];
-            let (long, passes) = (
-                rng.range(def.way_m),
-                near + (far - near) * i as f32 / (TRIES * 2) as f32,
-            );
+            let (long, passes) = (rng.range(def.way_m), near + (far - near) * i as f32 / (TRIES * 2) as f32);
             // Along the coast one way or the other, with the player on its landward side.
             let turn = if rng.f32() < 0.5 { 1.0 } else { -1.0 };
             let heading = self.seaward(p) - 90.0 * turn + rng.range([-ALONG_DEG, ALONG_DEG]);
@@ -197,15 +162,7 @@ impl Country<'_> {
             let wet = |ahead: f32| toll(own.to_world([side, ahead])).is_finite();
             let steps = (long / STEP_M) as usize;
             (wet(0.0) && wet(-before) && wet(long - before))
-                .then(|| {
-                    self.line(
-                        own.to_world([side, -before]),
-                        heading,
-                        steps,
-                        &toll,
-                        &|_, _| true,
-                    )
-                })?
+                .then(|| self.line(own.to_world([side, -before]), heading, steps, &toll, &|_, _| true))?
                 .map(|line| round_off(&line))
         })
     }
@@ -228,9 +185,7 @@ impl Country<'_> {
     ) -> Option<Vec<[f32; 2]>> {
         let lanes = (SIDE * 2 + 1) as usize;
         let own = Frame::new(from, heading);
-        let spot = |step: usize, lane: usize| {
-            own.to_world([(lane as i32 - SIDE) as f32 * LANE_M, step as f32 * STEP_M])
-        };
+        let spot = |step: usize, lane: usize| own.to_world([(lane as i32 - SIDE) as f32 * LANE_M, step as f32 * STEP_M]);
         // What the best line to each lane has cost so far, and where it came from.
         let mut cost: Vec<f32> = (0..lanes)
             .map(|l| toll(spot(0, l)) + (l as i32 - SIDE).abs() as f32)
@@ -251,9 +206,7 @@ impl Country<'_> {
                     .filter(|(c, _)| c.is_finite())
                     .collect();
                 near.sort_by(|a, b| a.0.total_cmp(&b.0));
-                let open = near
-                    .into_iter()
-                    .find(|&(_, was)| goes(spot(step - 1, was), spot(step, lane)));
+                let open = near.into_iter().find(|&(_, was)| goes(spot(step - 1, was), spot(step, lane)));
                 if let Some((best, was)) = open {
                     next[lane] = best + here;
                     by[lane] = was;
@@ -280,27 +233,21 @@ impl Country<'_> {
     fn toll(&self, p: [f32; 2]) -> f32 {
         let [x, z] = p;
         let c = self.continent;
-        let on_road = c
-            .road_at(x, z)
-            .is_some_and(|r| r.distance < r.width_m + 4.0);
+        let on_road = c.road_at(x, z).is_some_and(|r| r.distance < r.width_m + 4.0);
         let cover = match self.land.habitat(x, z) {
             Some("meadow") => 0.0,
             Some("wood_edge") => 2.5,
             _ if on_road => 0.5,
             _ => return f32::INFINITY,
         };
-        if !self.events.allowed(x, z) || !open_walk(c, p, None) || c.rock_at(x, z).is_some() {
+        if !self.events.allowed(x, z)
+            || !open_walk(c, p, None)
+            || c.rock_at(x, z).is_some()
+        {
             return f32::INFINITY;
         }
-        let camp = self
-            .camps
-            .iter()
-            .map(|&q| flat::dist(p, q))
-            .fold(f32::INFINITY, f32::min);
-        cover
-            + c.slope(x, z) * 5.0
-            + crowded(camp, CAMP_GAP_M)
-            + crowded(off_pockets(c, p), POCKET_GAP_M)
+        let camp = self.camps.iter().map(|&q| flat::dist(p, q)).fold(f32::INFINITY, f32::min);
+        cover + c.slope(x, z) * 5.0 + crowded(camp, CAMP_GAP_M) + crowded(off_pockets(c, p), POCKET_GAP_M)
     }
 }
 
@@ -317,15 +264,10 @@ fn crowded(off: f32, [never, shy]: [f32; 2]) -> f32 {
 fn off_pockets(c: &Continent, p: [f32; 2]) -> f32 {
     let far = 160.0;
     let off = |at: [f32; 2], r: f32| flat::dist(p, at) - r;
-    let named = c
-        .pockets
-        .iter()
-        .flat_map(|k| &k.pockets)
-        .map(|k| off(k.spec.at, k.spec.radius_m));
+    let named = c.pockets.iter().flat_map(|k| &k.pockets).map(|k| off(k.spec.at, k.spec.radius_m));
     let wild = c.habitat_pockets.iter().flat_map(|k| {
         let near = k.in_tile(p.map(|v| v - far), p.map(|v| v + far));
-        near.into_iter()
-            .map(move |i| off(k.pockets[i].at, k.pockets[i].radius_m))
+        near.into_iter().map(move |i| off(k.pockets[i].at, k.pockets[i].radius_m))
     });
     named.chain(wild).fold(f32::INFINITY, f32::min)
 }
@@ -353,12 +295,7 @@ pub(super) fn round_off(line: &[[f32; 2]]) -> Vec<[f32; 2]> {
         let (first, last) = (line[0], line[line.len() - 1]);
         let mut next = vec![first];
         for w in line.windows(2) {
-            let mix = |t: f32| {
-                [
-                    w[0][0] + (w[1][0] - w[0][0]) * t,
-                    w[0][1] + (w[1][1] - w[0][1]) * t,
-                ]
-            };
+            let mix = |t: f32| [w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t];
             next.extend([mix(0.25), mix(0.75)]);
         }
         next.push(last);
@@ -373,20 +310,11 @@ pub(super) fn round_off(line: &[[f32; 2]]) -> Vec<[f32; 2]> {
 #[ignore = "slow: shapes the whole continent"]
 fn herds_find_their_way_over_the_real_land() {
     let area = crate::land::game_area().unwrap();
-    let continent =
-        crate::land::game_continent(&solvane_base::repo::data(), area.clone(), 8.).unwrap();
+    let continent = crate::land::game_continent(&solvane_base::repo::data(), area.clone(), 8.).unwrap();
     let continent = std::sync::Arc::new(continent);
-    let land = crate::ambient::CritterLand {
-        area,
-        continent: continent.clone(),
-    };
+    let land = crate::ambient::CritterLand { area, continent: continent.clone() };
     let events = &solvane_rules::test_rules().events;
-    let country = Country {
-        continent: &continent,
-        land: &land,
-        camps: &[],
-        events,
-    };
+    let country = Country { continent: &continent, land: &land, camps: &[], events };
     let mut rng = Rng::new(7);
     let ([mut tried, mut found], reach) = ([0; 2], 7000.0);
     while tried < 60 {
@@ -401,20 +329,11 @@ fn herds_find_their_way_over_the_real_land() {
         };
         found += 1;
         if found <= 8 {
-            println!(
-                "one at {x:.0},{z:.0}: from {:.0?} to {:.0?}",
-                way[0],
-                way[way.len() - 1]
-            );
+            println!("one at {x:.0},{z:.0}: from {:.0?} to {:.0?}", way[0], way[way.len() - 1]);
         }
         let way = Way::new(&way);
-        let nearest = (0..way.long() as usize)
-            .map(|s| flat::dist(way.at(s as f32), me))
-            .fold(f32::INFINITY, f32::min);
-        assert!(
-            (15.0..events.herd.passes_m[1] + 220.0).contains(&nearest),
-            "it passes {nearest} m from {me:?}"
-        );
+        let nearest = (0..way.long() as usize).map(|s| flat::dist(way.at(s as f32), me)).fold(f32::INFINITY, f32::min);
+        assert!((15.0..events.herd.passes_m[1] + 220.0).contains(&nearest), "it passes {nearest} m from {me:?}");
         for s in (0..way.long() as usize).step_by(4) {
             let ([x, z], [nx, nz]) = (way.at(s as f32), way.at(s as f32 + 4.0));
             let step = (continent.height(nx, nz) - continent.height(x, z)).abs();
@@ -422,10 +341,7 @@ fn herds_find_their_way_over_the_real_land() {
         }
     }
     println!("{found} of {tried} places have a way for a herd");
-    assert!(
-        found * 2 >= tried,
-        "{found} of {tried} places have a way for a herd"
-    );
+    assert!(found * 2 >= tried, "{found} of {tried} places have a way for a herd");
 }
 
 /// Whoever stands on a coast with deep water before it can see whales pass,
@@ -434,20 +350,11 @@ fn herds_find_their_way_over_the_real_land() {
 #[ignore = "slow: shapes the whole continent"]
 fn whales_find_deep_water_along_the_real_coasts() {
     let area = crate::land::game_area().unwrap();
-    let continent =
-        crate::land::game_continent(&solvane_base::repo::data(), area.clone(), 8.).unwrap();
+    let continent = crate::land::game_continent(&solvane_base::repo::data(), area.clone(), 8.).unwrap();
     let continent = std::sync::Arc::new(continent);
-    let land = crate::ambient::CritterLand {
-        area,
-        continent: continent.clone(),
-    };
+    let land = crate::ambient::CritterLand { area, continent: continent.clone() };
     let events = &solvane_rules::test_rules().events;
-    let country = Country {
-        continent: &continent,
-        land: &land,
-        camps: &[],
-        events,
-    };
+    let country = Country { continent: &continent, land: &land, camps: &[], events };
     let mut rng = Rng::new(11);
     let ([mut tried, mut found], reach) = ([0; 2], 7000.0);
     while tried < 80 {
@@ -461,25 +368,15 @@ fn whales_find_deep_water_along_the_real_coasts() {
         };
         found += 1;
         if found <= 12 {
-            println!(
-                "from {x:.0},{z:.0}: {:.0?} to {:.0?}",
-                way[0],
-                way[way.len() - 1]
-            );
+            println!("from {x:.0},{z:.0}: {:.0?} to {:.0?}", way[0], way[way.len() - 1]);
         }
         let way = Way::new(&way);
         for s in (0..way.long() as usize).step_by(10) {
             let [x, z] = way.at(s as f32);
             let deep = continent.map.frame.sea_level_m - continent.height(x, z);
-            assert!(
-                deep > events.pod.depth_m * 0.7,
-                "only {deep} m of water at {x:.0},{z:.0}"
-            );
+            assert!(deep > events.pod.depth_m * 0.7, "only {deep} m of water at {x:.0},{z:.0}");
         }
     }
     println!("{found} of {tried} places at a coast can see whales");
-    assert!(
-        found * 5 >= tried * 2,
-        "{found} of {tried} places at a coast can see whales"
-    );
+    assert!(found * 5 >= tried * 2, "{found} of {tried} places at a coast can see whales");
 }

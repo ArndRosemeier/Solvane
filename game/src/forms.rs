@@ -197,6 +197,7 @@ impl Forms {
 #[cfg(test)]
 mod tests {
     use super::*;
+    
 
     #[test]
     fn every_form_is_a_creature_with_a_body_and_the_bear_is_one() {
@@ -215,10 +216,7 @@ mod tests {
                 None => game.join(format!("assets/creatures/{id}.glb")),
             };
             assert!(file.is_file(), "form {c}: {} is missing", file.display());
-            assert!(
-                model.walk_mps > 0.0 && model.run_mps > model.walk_mps,
-                "{c}"
-            );
+            assert!(model.walk_mps > 0.0 && model.run_mps > model.walk_mps, "{c}");
         }
         // A druid's bear form names one (the ability sweep found none).
         let druid = rules.class_spells("druid");

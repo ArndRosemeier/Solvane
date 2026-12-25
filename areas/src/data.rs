@@ -1,8 +1,8 @@
 //! The files in `data/areas/`, as types. Unknown fields such as `note` are
 //! ignored; every number the code uses must be in the file.
 
-use serde::Deserialize;
 use solvane_base::srgb::Srgb;
+use serde::Deserialize;
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Deserialize)]
@@ -673,9 +673,7 @@ mod tests {
 
     #[test]
     fn a_texture_set_laid_too_wide_is_refused() {
-        let laid = |m: f32| {
-            serde_json::from_value::<PaintSet>(serde_json::json!({ "set": "granite", "tile_m": m }))
-        };
+        let laid = |m: f32| serde_json::from_value::<PaintSet>(serde_json::json!({ "set": "granite", "tile_m": m }));
         assert_eq!(laid(9.0).unwrap().tile_m, 9.0);
         for m in [20.0, 0.0, -1.0] {
             assert!(laid(m).is_err(), "{m}");

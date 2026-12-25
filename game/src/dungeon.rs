@@ -3,8 +3,8 @@
 //! streamed voxel ground takes the warren out of its density (land.rs).
 
 use crate::host::DoorEnd;
-use engine::prelude::*;
 use fires::Blaze;
+use engine::prelude::*;
 use serde::Deserialize;
 use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::{Bridge, FrameSpot, LightKind, LightSpot, Warren, FLOOD_CELL_M};
@@ -13,18 +13,18 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 pub mod delves;
+mod fires;
 #[cfg(test)]
 mod faults;
-mod fires;
 pub mod hoist;
-mod hollow;
 pub mod ladder;
+mod hollow;
 pub(crate) mod landmarks;
+pub(crate) use landmarks::pale_stone;
 pub(crate) use fires::material as burning;
 pub(crate) use landmarks::briar::moving as beating_briar;
 pub(crate) use landmarks::conclave::moving as drowned_conclave;
 pub(crate) use landmarks::fang::material as reverse_current;
-pub(crate) use landmarks::pale_stone;
 pub mod embers;
 pub mod spill;
 pub mod tide;
@@ -52,10 +52,7 @@ pub(crate) fn each_warren<T: Send>(check: impl Fn(Warren) -> T + Sync) -> Vec<T>
 
 /// [`each_warren`] of those whose id is picked.
 #[cfg(test)]
-fn each_warren_of<T: Send>(
-    pick: impl Fn(&str) -> bool,
-    check: impl Fn(Warren) -> T + Sync,
-) -> Vec<T> {
+fn each_warren_of<T: Send>(pick: impl Fn(&str) -> bool, check: impl Fn(Warren) -> T + Sync) -> Vec<T> {
     let dir = solvane_base::repo::data().join("dungeons");
     let mut ids: Vec<String> = (std::fs::read_dir(&dir).unwrap())
         .filter_map(|e| {
@@ -113,17 +110,10 @@ impl DungeonLooks {
     /// Castings to make for it, named one by one or built by its style.
     fn has_set_pieces(&self) -> bool {
         use landmarks::EntranceStyle::{
-            AshWell, Barrow, FerrySlip, GriffinShelf, Mill, MudSlide, Quarry, Ravine, RoostCliff,
-            Undercroft,
+            AshWell, Barrow, FerrySlip, GriffinShelf, Mill, MudSlide, Quarry, Ravine, RoostCliff, Undercroft,
         };
-        let own = matches!(
-            self.entrance_style,
-            AshWell | Barrow | Mill | Quarry | Undercroft
-        );
-        let wild = matches!(
-            self.entrance_style,
-            RoostCliff | Ravine | GriffinShelf | FerrySlip | MudSlide
-        );
+        let own = matches!(self.entrance_style, AshWell | Barrow | Mill | Quarry | Undercroft);
+        let wild = matches!(self.entrance_style, RoostCliff | Ravine | GriffinShelf | FerrySlip | MudSlide);
         own || wild || !self.landmarks.is_empty()
     }
 }
@@ -277,9 +267,7 @@ pub struct Dress {
 impl Dress {
     /// Whether it stands upright on the floor: not hung up, afloat, raised or leaning.
     fn stands(&self) -> bool {
-        !self.hung
-            && self.draught_m.is_none()
-            && [self.up_m, self.pitch_deg, self.roll_deg] == [0.; 3]
+        !self.hung && self.draught_m.is_none() && [self.up_m, self.pitch_deg, self.roll_deg] == [0.; 3]
     }
 
     fn pose(
@@ -314,16 +302,9 @@ impl Dress {
             return Ok(place);
         }
         let roof = roof_over(warren, at).ok_or_else(|| {
-            bad(format!(
-                "{:?} hangs at {:?}, where there is no roof",
-                self.prop, self.at
-            ))
+            bad(format!("{:?} hangs at {:?}, where there is no roof", self.prop, self.at))
         })?;
-        Ok(Place {
-            position: at.with_y(roof - self.up_m),
-            roll_degrees: 180.,
-            ..place
-        })
+        Ok(Place { position: at.with_y(roof - self.up_m), roll_degrees: 180., ..place })
     }
 }
 
@@ -338,24 +319,14 @@ const STEPS: [f32; 8] = [0.25, 0.5, 0.75, 1.1, 1.5, 2., 2.5, 3.];
 /// ([`PropLook::foot`]): set by the height under its middle alone, a wide lamp
 /// hung on the downhill side of a sloping floor. Where part of the foot stands
 /// over an edge it is moved back from it by a step.
-fn settled(
-    warren: &Warren,
-    land: &dyn Fn(f32, f32) -> f32,
-    at: Vec3,
-    yaw_deg: f32,
-    foot: [f32; 3],
-) -> Vec3 {
+fn settled(warren: &Warren, land: &dyn Fn(f32, f32) -> f32, at: Vec3, yaw_deg: f32, foot: [f32; 3]) -> Vec3 {
     // Points round the foot, between an ellipse and its box, and two rings of
     // them farther in: a gully may run right under it.
     let round = std::array::from_fn::<_, 24, _>(|k| {
         let (v, u) = (k as f32 * std::f32::consts::TAU / 24.).sin_cos();
         [u, v].map(|c| (c * 1.15).clamp(-1., 1.))
     });
-    let under = || {
-        round
-            .iter()
-            .flat_map(|p| [1., 0.7, 0.35].map(|k| p.map(|c| c * k)))
-    };
+    let under = || round.iter().flat_map(|p| [1., 0.7, 0.35].map(|k| p.map(|c| c * k)));
     let [half_x, half_z, tall] = foot;
     let turn = flat::Turn::deg(yaw_deg);
     // (No floor near is rock, unless the spot lies over the land or in the air
@@ -392,9 +363,7 @@ fn settled(
             for step in steps {
                 for [u, v] in round {
                     let (x, z) = (at.x + u * step, at.z + v * step);
-                    let Some(y) = ground(x, z).filter(|y| (y - at.y).abs() < rise) else {
-                        continue;
-                    };
+                    let Some(y) = ground(x, z).filter(|y| (y - at.y).abs() < rise) else { continue };
                     let (low, over, in_rock) = stand(Vec3::new(x, y, z), deepest);
                     if over == 0 && in_rock <= walled + rock {
                         return Vec3::new(x, low, z);
@@ -430,12 +399,7 @@ impl Dressing {
         for name in [&self.torch, &self.brazier]
             .into_iter()
             .chain(&self.frame)
-            .chain(
-                self.places
-                    .iter()
-                    .chain(self.clusters.iter().flatten())
-                    .map(|p| &p.prop),
-            )
+            .chain(self.places.iter().chain(self.clusters.iter().flatten()).map(|p| &p.prop))
         {
             if !self.props.contains_key(name) {
                 return Err(bad(format!("dressing: no prop {name:?}")));
@@ -468,9 +432,7 @@ impl DungeonProps {
             .collect();
         let wanted: Vec<_> = wanted.into_iter().collect();
         let mut files: BTreeMap<_, _> = engine::parallel::on_background_threads(|| {
-            build_all(&wanted, |(model, look)| {
-                Ok((model.clone(), look.load(dir)?))
-            })
+            build_all(&wanted, |(model, look)| Ok((model.clone(), look.load(dir)?)))
         })?
         .into_iter()
         .collect();
@@ -646,23 +608,13 @@ const COLD_FIRE: [u8; 3] = [96, 176, 255];
 /// holes in its roofs. A deep shaft holds no more of it than a room does, or
 /// its far wall would be lost in it.
 fn dust_in(lamp: &Lamp) -> Option<LocalFog> {
-    let LampShape::Spot {
-        direction,
-        angle_deg,
-        ..
-    } = lamp.shape
-    else {
+    let LampShape::Spot { direction, angle_deg, .. } = lamp.shape else {
         return None;
     };
     let tall = lamp.range * 0.7;
     let wide = (angle_deg * 0.5).to_radians().tan() * tall * 2. + 2.;
     let middle = lamp.position + direction.normalize_or(Vec3::NEG_Y) * tall * 0.5;
-    Some(
-        LocalFog::haze(middle, Vec3::new(wide, tall, wide))
-            .edge(1.6)
-            .density(0.026 * (24. / tall).min(1.))
-            .patchiness(0.4),
-    )
+    Some(LocalFog::haze(middle, Vec3::new(wide, tall, wide)).edge(1.6).density(0.026 * (24. / tall).min(1.)).patchiness(0.4))
 }
 
 /// What a dungeon put into Engine.
@@ -808,17 +760,11 @@ fn cave_lights<'a>(
             }
             LightKind::Fire => {
                 let ring = fires::hearth_ring(0.62, k as u64)?;
-                hearths
-                    .rings
-                    .push((ring.prepare(), Place::new(p.x, p.y, p.z)));
+                hearths.rings.push((ring.prepare(), Place::new(p.x, p.y, p.z)));
                 let bed = fires::coals(0.5, &lights.fire, k as u64)?;
                 let coals = p + Vec3::Y * 0.05;
-                hearths
-                    .rings
-                    .push((bed.prepare(), Place::new(coals.x, coals.y, coals.z)));
-                hearths
-                    .blazes
-                    .push(Blaze::over_coals(coals, 0.42, &lights.fire));
+                hearths.rings.push((bed.prepare(), Place::new(coals.x, coals.y, coals.z)));
+                hearths.blazes.push(Blaze::over_coals(coals, 0.42, &lights.fire));
                 hearths.fires.push(("campfire", p + Vec3::Y * 0.5));
                 let lamp = lights
                     .fire
@@ -952,11 +898,7 @@ fn light_beds(
 /// Fires of a colour of their own: no coals, no smoke, no sound.
 fn light_cold(beds: &[(landmarks::Bed, [u8; 3])], blazes: &mut Vec<Blaze>, lamps: &mut Vec<Lamp>) {
     for &((at, r), color) in beds {
-        let light = FireLight {
-            color,
-            strength: 1.7,
-            reach_m: 7.5,
-        };
+        let light = FireLight { color, strength: 1.7, reach_m: 7.5 };
         blazes.push(Blaze::over_coals(at, r, &light));
         lamps.push(light.lamp(at + Vec3::Y * 0.35, 0.2, 1.));
     }
@@ -964,11 +906,7 @@ fn light_cold(beds: &[(landmarks::Bed, [u8; 3])], blazes: &mut Vec<Blaze>, lamps
 
 /// The [`cave_spots`] with the generated fire bowls and their colliders kept
 /// off the walkable centreline.
-fn lit_spots(
-    warren: &Warren,
-    suppressed: &BTreeSet<String>,
-    unlit: &BTreeSet<String>,
-) -> Vec<LightSpot> {
+fn lit_spots(warren: &Warren, suppressed: &BTreeSet<String>, unlit: &BTreeSet<String>) -> Vec<LightSpot> {
     let mut spots = cave_spots(warren, &suppressed.union(unlit).cloned().collect());
     spots.retain(|s| !matches!(s.kind, LightKind::Brazier) || !in_route(warren, s.foot()));
     spots
@@ -980,28 +918,10 @@ fn cave_spots(warren: &Warren, suppressed: &BTreeSet<String>) -> Vec<LightSpot> 
         let mut skip = suppressed.clone();
         skip.insert(underways::ABYSS.into());
         skip.extend(underways::deep::DEEP_ROOMS.iter().map(|id| id.to_string()));
-        skip.extend(
-            [
-                "keeper",
-                "blackwater_lake",
-                "surveyor",
-                "upper_gauge",
-                "wet_prints",
-                "strongroom",
-            ]
-            .map(str::to_owned),
-        );
+        skip.extend(["keeper", "blackwater_lake", "surveyor", "upper_gauge", "wet_prints", "strongroom"].map(str::to_owned));
         // Lanterns on the ladders and the sea shelf keep each exit clear.
-        skip.extend(
-            [
-                "aqueduct_ledge",
-                "factory_landing",
-                "well_landing",
-                "tide_landing",
-                "tide_shelf",
-            ]
-            .map(str::to_owned),
-        );
+        skip.extend(["aqueduct_ledge", "factory_landing", "well_landing",
+            "tide_landing", "tide_shelf"].map(str::to_owned));
         // Wall lights keep the apprentice's lunge clear of fire bowls.
         skip.insert("salt_cellar".into());
         return warren.light_spots_without_braziers(&skip);
@@ -1051,23 +971,14 @@ fn stand_turned<'a>(
         if let (Some(h), false) = (dress.props[&d.prop].solid, d.hung) {
             let mid = place.to_matrix().transform_point3(Vec3::Y * h[1]);
             let half = Vec3::from_array(h) * place.scale;
-            solids.push((
-                Place {
-                    position: mid,
-                    scale: 1.,
-                    ..place
-                },
-                half,
-            ));
+            solids.push((Place { position: mid, scale: 1., ..place }, half));
         }
         stands.entry(d.prop.as_str()).or_default().push(place);
     }
 }
 
 fn owned(stands: BTreeMap<&str, Vec<Place>>) -> Vec<(String, Vec<Place>)> {
-    (stands.into_iter())
-        .map(|(name, places)| (name.to_owned(), places))
-        .collect()
+    (stands.into_iter()).map(|(name, places)| (name.to_owned(), places)).collect()
 }
 
 impl DressingBatch {
@@ -1109,12 +1020,7 @@ impl DressingBatch {
         let mut coals: [Vec<Place>; 2] = [vec![], vec![]];
         let spots = lit_spots(warren, suppressed_braziers, &dress.unlit);
         let mut fixtures = cave_lights(&spots, looks, &mut hearths)?;
-        let Hearths {
-            rings,
-            mut lamps,
-            mut fires,
-            mut blazes,
-        } = hearths;
+        let Hearths { rings, mut lamps, mut fires, mut blazes } = hearths;
         if let Some(frame) = &dress.frame {
             for (at, yaw_deg, fit) in tunnel_frames(warren) {
                 stand(frame, at, (yaw_deg, 0.), fit / dress.props[frame].scale);
@@ -1147,11 +1053,7 @@ impl DressingBatch {
             let at = settled(warren, land, at, yaw, dress.props[name].foot(size));
             let s = stand(name, at, (yaw, 0.), size);
             let torch = name == &dress.torch;
-            let light = if torch {
-                &lights.torch
-            } else {
-                &lights.brazier
-            };
+            let light = if torch { &lights.torch } else { &lights.brazier };
             let look = &dress.props[name];
             let lamp = if let Some(height) = look.glow_m {
                 light.lamp(at + Vec3::Y * (height * s), 0.0, size)
@@ -1171,9 +1073,7 @@ impl DressingBatch {
                             .with_scale(bowl * s / BOWL_M);
                         coals[usize::from(torch)].push(heap);
                         // (From the middle of the flames, over the rim of the bowl.)
-                        light
-                            .lamp(head + Vec3::Y * (0.2 + bowl * s), flicker, size)
-                            .shadows(shadow)
+                        light.lamp(head + Vec3::Y * (0.2 + bowl * s), flicker, size).shadows(shadow)
                     }
                 }
             };
@@ -1181,35 +1081,16 @@ impl DressingBatch {
         }
         stand_turned(dress, stands_turned, &mut stands, &mut solids);
         if looks.has_set_pieces() || !warren.file().crossings.is_empty() {
-            let cold =
-                landmarks::prepare(warren, looks, land, &mut glows, &mut lamps, &mut solids)?;
+            let cold = landmarks::prepare(warren, looks, land, &mut glows, &mut lamps, &mut solids)?;
             let blue: Vec<_> = cold.iter().map(|&bed| (bed, COLD_FIRE)).collect();
             light_cold(&blue, &mut blazes, &mut lamps);
         }
         let melt = landmarks::melt::lay(warren, &mut glows, &mut lamps, &mut solids, &mut fires)?;
-        let landmarks::Art {
-            mut rotors,
-            mut live,
-            falls,
-            beds,
-            pale,
-        } = landmarks::built(
-            looks.entrance_style,
-            warren,
-            land,
-            &mut glows,
-            &mut lamps,
-            &mut solids,
-        )?;
+        let landmarks::Art { mut rotors, mut live, falls, beds, pale } =
+            landmarks::built(looks.entrance_style, warren, land, &mut glows, &mut lamps, &mut solids)?;
         live.extend(melt);
         light_cold(&pale, &mut blazes, &mut lamps);
-        light_beds(
-            &beds,
-            &lights.brazier,
-            &mut blazes,
-            &mut coals[0],
-            &mut fires,
-        );
+        light_beds(&beds, &lights.brazier, &mut blazes, &mut coals[0], &mut fires);
         if let Some(mill) = &looks.tide_mill {
             rotors.extend(mill.prepare(warren, &mut surfaces, &mut lamps, &mut solids)?);
         }
@@ -1218,10 +1099,7 @@ impl DressingBatch {
             lamps.extend(view.lamps().chain(underways::apprentice::lamps()));
         }
         let keep_clear = litter_clearance(warren, dress, &stands, &solids, &spots, &anchors);
-        let rock = looks
-            .stone
-            .as_ref()
-            .ok_or_else(|| bad("looks need DungeonLooks::for_warren"))?;
+        let rock = looks.stone.as_ref().ok_or_else(|| bad("looks need DungeonLooks::for_warren"))?;
         let models = &mut self.models;
         let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, rock, land, models)?;
         let flames = fire_meshes(lights, &mut glows, &blazes, coals)?;
@@ -1229,17 +1107,12 @@ impl DressingBatch {
         let mut waters = pool_waters(warren)?;
         spill::foam(&falls, &mut waters)?;
         self.pending.push_back(PreparedCave {
-            ladders: warren
-                .town_entries()
-                .iter()
+            ladders: warren.town_entries().iter()
                 .map(|entry| ladder::prepare(warren, entry, &mut surfaces, &mut lamps))
                 .collect::<EngineResult<_>>()?,
             live,
             rotors,
-            spills: falls
-                .into_iter()
-                .map(spill::Prepared::new)
-                .collect::<EngineResult<_>>()?,
+            spills: falls.into_iter().map(spill::Prepared::new).collect::<EngineResult<_>>()?,
             reveal,
             grille: underways::sluice::Prepared::prepare(warren)?,
             id: warren.id().to_owned(),
@@ -1310,13 +1183,7 @@ impl DressingBatch {
             surfaces,
             waters,
         } = self.pending.pop_front().expect("checked above");
-        for landmarks::Live {
-            mesh,
-            at,
-            name,
-            material,
-        } in live
-        {
+        for landmarks::Live { mesh, at, name, material } in live {
             let id = world.place_prepared(mesh, at)?;
             let mat = shared_material(world, &mut self.materials, name, || material)?;
             world.set_custom_material(id, mat)?;
@@ -1613,9 +1480,7 @@ pub(crate) fn rope_bridge_parts(
 /// Still water in the pools (the land's water window would pour it down the
 /// tunnels): Engine's still water, drawn like the lakes and swum in.
 fn pool_waters(warren: &Warren) -> EngineResult<Vec<StillWater>> {
-    (0..warren.file().pools.len())
-        .map(|i| pool_water(warren, i))
-        .collect()
+    (0..warren.file().pools.len()).map(|i| pool_water(warren, i)).collect()
 }
 
 /// A pool's water: the warren's flood of it (the carved hollow under its
@@ -1658,7 +1523,7 @@ mod tests {
     use crate::encounters::EncountersFile;
     use solvane_areas::world::WorldMap;
     use solvane_areas::Area;
-
+    
     use std::sync::Arc;
 
     /// A flooded sump is Engine's still water at the pool's level over the
@@ -1668,11 +1533,7 @@ mod tests {
     /// rock stays dry. Never a coloured sheet.
     #[test]
     fn a_turned_box_faces_outward_whichever_way_its_axes_go() {
-        for axes in [
-            [Vec3::X, Vec3::Y, Vec3::Z],
-            [Vec3::X, Vec3::Y, -Vec3::Z],
-            [Vec3::Y, Vec3::Z, -Vec3::X],
-        ] {
+        for axes in [[Vec3::X, Vec3::Y, Vec3::Z], [Vec3::X, Vec3::Y, -Vec3::Z], [Vec3::Y, Vec3::Z, -Vec3::X]] {
             let mut m = Mesh::new();
             add_turned_box(&mut m, Vec3::ONE, axes, Vec3::new(1., 2., 3.), rgb(9, 9, 9)).unwrap();
             let volume = landmarks::volume(&m);
@@ -1751,10 +1612,7 @@ mod tests {
             for camp in camps {
                 if camp.y.is_none() {
                     let (temple, pit) = (&w.file().terraces, &w.file().pit);
-                    let lowest = temple
-                        .as_ref()
-                        .map(|t| t.lowest())
-                        .or(pit.as_ref().map(|p| p.at[1]));
+                    let lowest = temple.as_ref().map(|t| t.lowest()).or(pit.as_ref().map(|p| p.at[1]));
                     assert!(camp.patrol.is_none());
                     for i in 0..camp.mobs.len() {
                         let ([x, z], _) = camp.home(i);
@@ -1764,11 +1622,7 @@ mod tests {
                             assert!(lowest.is_none_or(|low| g >= low - 0.1));
                             // (A pit is the land itself, a temple is carved over it.)
                             let floor = w.floor_below([x, g + 1., z], 2.);
-                            assert!(
-                                pit.is_some() || (g - floor.unwrap()).abs() < 0.5,
-                                "{}",
-                                camp.id
-                            );
+                            assert!(pit.is_some() || (g - floor.unwrap()).abs() < 0.5, "{}", camp.id);
                         }
                     }
                     continue;
@@ -1874,23 +1728,11 @@ mod tests {
         let mut batch = DressingBatch::default();
         for _ in 0..100 {
             shared_material(&mut world, &mut batch.materials, "fire", fires::material).unwrap();
-            shared_material(
-                &mut world,
-                &mut batch.materials,
-                "reverse current",
-                landmarks::fang::material,
-            )
-            .unwrap();
+            shared_material(&mut world, &mut batch.materials, "reverse current", landmarks::fang::material).unwrap();
         }
         assert_eq!(world.custom_material_count(), 2);
-        let (code, _) = include_str!("dungeon.rs")
-            .split_once("mod tests {")
-            .unwrap();
-        assert_eq!(
-            code.matches(".add_material(").count(),
-            1,
-            "only through shared_material"
-        );
+        let (code, _) = include_str!("dungeon.rs").split_once("mod tests {").unwrap();
+        assert_eq!(code.matches(".add_material(").count(), 1, "only through shared_material");
     }
 
     /// Check the timber rules even in dungeons whose current look omits frames.
@@ -1898,11 +1740,7 @@ mod tests {
         let frames = w.frame_spots();
         // A place with a way of building of its own (a cleft that widens at
         // its foot) may have no wall a post could stand against.
-        let few = if w.file().build == Default::default() {
-            8
-        } else {
-            0
-        };
+        let few = if w.file().build == Default::default() { 8 } else { 0 };
         assert!(frames.len() >= few, "{}: {} frames", w.id(), frames.len());
         for f in frames {
             assert!(
@@ -1920,10 +1758,7 @@ mod tests {
     /// (The second half of the alphabet: all at once take over 100 ms.)
     #[test]
     fn tunnel_frames_of_the_other_dungeons_stand_in_carved_air() {
-        each_warren_of(
-            |id| id >= "n" && id != underways::ID,
-            frames_stand_in_carved_air,
-        );
+        each_warren_of(|id| id >= "n" && id != underways::ID, frames_stand_in_carved_air);
     }
 
     /// (As many tunnels as five other dungeons: a test of its own.)

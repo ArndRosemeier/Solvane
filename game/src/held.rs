@@ -261,8 +261,7 @@ fn mostly_metal(part: &Mesh) -> bool {
         return factor > 0.5;
     };
     let texels = orm.rgba.texels();
-    let at =
-        |v: f32, side: u32| ((v.rem_euclid(1.0) * side as f32) as usize).min(side as usize - 1);
+    let at = |v: f32, side: u32| ((v.rem_euclid(1.0) * side as f32) as usize).min(side as usize - 1);
     let mesh = part.build();
     let sum: f32 = mesh
         .uvs
@@ -312,8 +311,7 @@ fn bow_in_hand(host: &Host, player: &Avatar) -> bool {
 /// The kind of weapon (`items.json`) `player` has in the main hand, or its bow's.
 pub fn kind_in_hand<'a>(host: &'a Host, player: &Avatar) -> Option<&'a str> {
     let inv = &player.inventory;
-    let (slot, _) =
-        displayed_items(bow_in_hand(host, player), |i| inv.worn_at(i).map(|s| s.id)).next()?;
+    let (slot, _) = displayed_items(bow_in_hand(host, player), |i| inv.worn_at(i).map(|s| s.id)).next()?;
     let item = inv.worn_at(slot)?.thing.gear()?;
     host.rules().base(&item.base).ok().map(|b| b.kind.as_str())
 }
@@ -387,15 +385,14 @@ impl Held {
     ) -> EngineResult<()> {
         let rules = host.rules();
         let inv = &player.inventory;
-        let want = displayed_items(bow_in_hand(host, player), |i| inv.worn_at(i).map(|s| s.id))
-            .map(|(i, id)| {
-                (
-                    i,
-                    id,
-                    inv.worn_at(i)
-                        .is_some_and(|s| s.durability > rules.items.durability.broken_at),
-                )
-            });
+        let want = displayed_items(bow_in_hand(host, player), |i| inv.worn_at(i).map(|s| s.id)).map(|(i, id)| {
+            (
+                i,
+                id,
+                inv.worn_at(i)
+                    .is_some_and(|s| s.durability > rules.items.durability.broken_at),
+            )
+        });
         if want.clone().eq(self
             .shown
             .iter()
@@ -412,9 +409,7 @@ impl Held {
             let tier = rules.tier_for(item.ilvl).tier;
             if let Some(file) = self.looks.held_model(&item.base, tier) {
                 let (root, name) = (self.root.clone(), file.clone());
-                all_here &= self
-                    .shelf
-                    .settled(&file, move || read_model(&root, &name))?;
+                all_here &= self.shelf.settled(&file, move || read_model(&root, &name))?;
             }
         }
         if !all_here {
@@ -493,11 +488,7 @@ mod tests {
     /// How deep (m) a shaft of `model`'s length in the right hand goes into
     /// a body of plain capsules, over `clip`: at worst and on average.
     fn depth_in_body(body: &AnimatedModel, clip: &str, local: Mat4, ends: [f32; 2]) -> (f32, f32) {
-        let j = |n: &str| {
-            body.skeleton
-                .joint_index(n)
-                .unwrap_or_else(|| panic!("no {n}"))
-        };
+        let j = |n: &str| body.skeleton.joint_index(n).unwrap_or_else(|| panic!("no {n}"));
         let capsules = [
             ("pelvis", "spine_05", 0.14f32),
             ("spine_05", "head", 0.09),
@@ -508,26 +499,17 @@ mod tests {
         ]
         .map(|(a, b, r)| (j(a), j(b), r));
         let hand = j("hand_r");
-        let i = body
-            .clips
-            .iter()
-            .position(|c| c.name == clip)
-            .unwrap_or_else(|| panic!("no clip {clip}"));
+        let i = body.clips.iter().position(|c| c.name == clip).unwrap_or_else(|| panic!("no clip {clip}"));
         const STEPS: usize = 24;
         let (mut worst, mut sum) = (0f32, 0f32);
         for step in 0..STEPS {
             let time = body.clips[i].duration * (step as f32 + 0.5) / STEPS as f32;
             let skin = engine::anim::sample_joint_matrices(body, i, time);
-            let at: Vec<Mat4> = skin
-                .iter()
-                .zip(&body.skeleton.inverse_bind)
-                .map(|(m, b)| *m * b.inverse())
-                .collect();
+            let at: Vec<Mat4> = skin.iter().zip(&body.skeleton.inverse_bind).map(|(m, b)| *m * b.inverse()).collect();
             let shaft = at[hand] * local;
             let mut deep = 0f32;
             for k in 0..=48 {
-                let q = shaft
-                    .transform_point3(Vec3::Y * (ends[0] + (ends[1] - ends[0]) * k as f32 / 48.0));
+                let q = shaft.transform_point3(Vec3::Y * (ends[0] + (ends[1] - ends[0]) * k as f32 / 48.0));
                 for (a, b, r) in capsules {
                     let (a, b) = (at[a].w_axis.truncate(), at[b].w_axis.truncate());
                     let t = ((q - a).dot(b - a) / (b - a).length_squared()).clamp(0.0, 1.0);
@@ -547,27 +529,11 @@ mod tests {
     fn no_long_shaft_goes_through_the_body() {
         let game = solvane_base::repo::game();
         let looks = ItemLooks::load(solvane_base::repo::data().join("looks/items.json")).unwrap();
-        let book =
-            crate::clips::ClipBook::load(solvane_base::repo::data().join("looks/clips.json"))
-                .unwrap();
+        let book = crate::clips::ClipBook::load(solvane_base::repo::data().join("looks/clips.json")).unwrap();
         let rules = solvane_rules::test_rules();
-        let base =
-            crate::character::Base::find(game, "human", solvane_rules::save::Body::M).unwrap();
+        let base = crate::character::Base::find(game, "human", solvane_rules::save::Body::M).unwrap();
         let mut body = base.crowd_model().unwrap();
-        let calm = [
-            "calm.idle",
-            "combat.idle",
-            "calm.walk",
-            "walk.forward",
-            "walk.back",
-            "run.travel",
-            "run.forward",
-            "run.back",
-            "walk.left",
-            "walk.right",
-            "run.left",
-            "run.right",
-        ];
+        let calm = ["calm.idle", "combat.idle", "calm.walk", "walk.forward", "walk.back", "run.travel", "run.forward", "run.back", "walk.left", "walk.right", "run.left", "run.right"];
         let blows = ["attack", "strike", "heavy", "sweep"];
         // (A player's body plays every swing, and the first clip of the rest.)
         let clips = |way: &[String], slot: &str| {
@@ -575,47 +541,23 @@ mod tests {
             all[..if slot == "attack" { all.len() } else { 1 }].to_vec()
         };
         let names: BTreeSet<String> = (book.in_hand.values())
-            .flat_map(|w| {
-                calm.iter()
-                    .chain(&blows)
-                    .flat_map(|s| clips(w, s))
-                    .collect::<Vec<_>>()
-            })
+            .flat_map(|w| calm.iter().chain(&blows).flat_map(|s| clips(w, s)).collect::<Vec<_>>())
             .collect();
         crate::humanoids::bake(&mut body, &solvane_base::repo::assets(), &book, names).unwrap();
         let mut bad = vec![];
-        for base in rules
-            .items
-            .bases
-            .iter()
-            .filter(|b| book.in_hand.contains_key(&b.kind))
-        {
+        for base in rules.items.bases.iter().filter(|b| book.in_hand.contains_key(&b.kind)) {
             let way = &book.in_hand[&base.kind];
             let m = read_model(game, &looks.held_model(&base.id, 3).unwrap()).unwrap();
-            let ys = m
-                .parts
-                .iter()
-                .flat_map(|p| p.build().positions.iter().map(|p| p[1]).collect::<Vec<_>>());
+            let ys = m.parts.iter().flat_map(|p| p.build().positions.iter().map(|p| p[1]).collect::<Vec<_>>());
             let ends = ys.fold([0f32, 0f32], |e, y| [e[0].min(y), e[1].max(y)]);
             let hold = book.holds_in(way).unwrap().main.unwrap();
             let local = hand_local(&body, "r", &m.marks["grip"], &hold, None).unwrap();
             for (slots, most, usual) in [(&calm[..], 0.035, 0.01), (&blows[..], 0.13, 0.02)] {
-                for (slot, clip) in slots
-                    .iter()
-                    .flat_map(|s| clips(way, s).into_iter().map(move |c| (*s, c)))
-                {
+                for (slot, clip) in slots.iter().flat_map(|s| clips(way, s).into_iter().map(move |c| (*s, c))) {
                     let (worst, mean) = depth_in_body(&body, &clip, local, ends);
-                    println!(
-                        "{:12} {slot:12} {clip:24} worst {:4.1} cm, mean {:4.1} cm",
-                        base.id,
-                        worst * 100.0,
-                        mean * 100.0
-                    );
+                    println!("{:12} {slot:12} {clip:24} worst {:4.1} cm, mean {:4.1} cm", base.id, worst * 100.0, mean * 100.0);
                     if worst > most || mean > usual {
-                        bad.push(format!(
-                            "{} in `{clip}`: {worst:.3} m, {mean:.3} m on average",
-                            base.id
-                        ));
+                        bad.push(format!("{} in `{clip}`: {worst:.3} m, {mean:.3} m on average", base.id));
                     }
                 }
             }

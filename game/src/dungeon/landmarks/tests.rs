@@ -49,9 +49,9 @@ fn connected(w: &Warren, min_rooms: usize, mouths: usize) {
         .iter()
         .enumerate()
         .filter_map(|(i, p)| match &p.kind {
-            PieceKind::Tunnel {
-                points, daylight, ..
-            } => Some((i, points[0], *points.last().unwrap(), *daylight)),
+            PieceKind::Tunnel { points, daylight, .. } => {
+                Some((i, points[0], *points.last().unwrap(), *daylight))
+            }
             _ => None,
         })
         .collect();
@@ -85,10 +85,7 @@ fn connected(w: &Warren, min_rooms: usize, mouths: usize) {
                 })
         };
         let hall = (0..pieces.len()).find(beside);
-        links.push((
-            i,
-            hall.unwrap_or_else(|| panic!("{} is shut in", pieces[i].id)),
-        ));
+        links.push((i, hall.unwrap_or_else(|| panic!("{} is shut in", pieces[i].id))));
     }
     let gateways: Vec<_> = ways.iter().filter(|w| w.3).collect();
     assert_eq!(gateways.len(), mouths);
@@ -129,8 +126,7 @@ fn a_relic_and_a_champion_for_each_wing() {
         .unwrap();
     assert_eq!(def.levels, [5, 25]);
     let book = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
-    let models =
-        CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+    let models = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
     let camps = book.dungeon_camps(&w, rules, &models).unwrap();
     let mut champions = BTreeSet::new();
     assert_eq!(w.file().wings.len(), def.wings.len());
@@ -200,10 +196,8 @@ fn check_drops(id: &str, level: u32) {
 /// Check the same camp lookup and combat sheet used by the host.
 #[test]
 fn relic_fights_have_one_live_home_each() {
-    let quests: serde_json::Value = serde_json::from_slice(
-        &std::fs::read(solvane_base::repo::data().join("quests.json")).unwrap(),
-    )
-    .unwrap();
+    let quests: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(solvane_base::repo::data().join("quests.json")).unwrap()).unwrap();
     let targets: BTreeSet<_> = quests["relics"]["lines"]
         .as_array()
         .unwrap()
@@ -214,8 +208,7 @@ fn relic_fights_have_one_live_home_each() {
         .collect();
     assert!(targets.len() >= 14);
     let book = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
-    let mut models =
-        CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+    let mut models = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
     crate::humanoids::HumanoidSpec::load(solvane_base::repo::data())
         .unwrap()
         .register(&mut models);
@@ -269,12 +262,7 @@ fn relic_fights_have_one_live_home_each() {
 #[ignore = "slow: full terrain, carving, camp clearance and all approaches"]
 fn walk_authored_wings() {
     let only = engine::env::text("DUNGEON");
-    let c = crate::land::game_continent(
-        solvane_base::repo::data(),
-        crate::land::game_area().unwrap(),
-        8.,
-    )
-    .unwrap();
+    let c = crate::land::game_continent(solvane_base::repo::data(), crate::land::game_area().unwrap(), 8.).unwrap();
     for w in c
         .dungeons
         .iter()
@@ -303,11 +291,7 @@ fn hollow_sun_interior() {
 #[test]
 #[ignore = "slow: walks every metre of the dressed wreck"]
 fn silver_sovereign_interior() {
-    let w = Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "wreck_of_the_silver_sovereign",
-    )
-    .unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "wreck_of_the_silver_sovereign").unwrap();
     connected(&w, 13, 1);
     check_routes(&w, None);
 }
@@ -315,11 +299,7 @@ fn silver_sovereign_interior() {
 #[test]
 #[ignore = "slow: walks every metre of the dressed tower"]
 fn sheared_spire_interior() {
-    let w = Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "the_sheared_spire",
-    )
-    .unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "the_sheared_spire").unwrap();
     connected(&w, 17, 1);
     check_routes(&w, None);
 }
@@ -327,11 +307,7 @@ fn sheared_spire_interior() {
 #[test]
 #[ignore = "slow: walks every metre of the dressed burrows"]
 fn redstingers_hollows_interior() {
-    let w = Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "redstingers_hollows",
-    )
-    .unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "redstingers_hollows").unwrap();
     connected(&w, 7, 1);
     check_routes(&w, None);
 }
@@ -339,11 +315,7 @@ fn redstingers_hollows_interior() {
 #[test]
 #[ignore = "slow: walks every metre of the dressed grotto"]
 fn caravan_pool_grotto_interior() {
-    let w = Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "caravan_pool_grotto",
-    )
-    .unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "caravan_pool_grotto").unwrap();
     connected(&w, 6, 1);
     check_routes(&w, None);
 }
@@ -351,11 +323,7 @@ fn caravan_pool_grotto_interior() {
 #[test]
 #[ignore = "slow: walks every metre of the dressed lanes"]
 fn sunken_vanes_crossing_interior() {
-    let w = Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "sunken_vanes_crossing",
-    )
-    .unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "sunken_vanes_crossing").unwrap();
     connected(&w, 6, 1);
     check_routes(&w, None);
 }
@@ -363,11 +331,7 @@ fn sunken_vanes_crossing_interior() {
 #[test]
 #[ignore = "slow: walks every metre of the dressed sinkhole"]
 fn the_drowning_sink_interior() {
-    let w = Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "the_drowning_sink",
-    )
-    .unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "the_drowning_sink").unwrap();
     connected(&w, 6, 1);
     check_routes(&w, None);
 }
@@ -375,11 +339,7 @@ fn the_drowning_sink_interior() {
 #[test]
 #[ignore = "slow: walks every metre of the dressed crypt"]
 fn pyre_field_catacombs_interior() {
-    let w = Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "pyre_field_catacombs",
-    )
-    .unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "pyre_field_catacombs").unwrap();
     connected(&w, 6, 1);
     check_routes(&w, None);
 }
@@ -387,11 +347,7 @@ fn pyre_field_catacombs_interior() {
 #[test]
 #[ignore = "slow: walks every metre of the dressed barrow"]
 fn star_circle_barrow_interior() {
-    let w = Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "star_circle_barrow",
-    )
-    .unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "star_circle_barrow").unwrap();
     connected(&w, 5, 1);
     check_routes(&w, None);
 }
@@ -399,11 +355,7 @@ fn star_circle_barrow_interior() {
 #[test]
 #[ignore = "slow: walks every metre of the dressed dig"]
 fn mirelles_flooded_dig_interior() {
-    let w = Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "mirelles_flooded_dig",
-    )
-    .unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "mirelles_flooded_dig").unwrap();
     connected(&w, 5, 1);
     check_routes(&w, None);
 }
@@ -417,8 +369,7 @@ fn underways_dressing_clears_the_ladder_wells_and_dry_routes() {
 
 fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) {
     let height = |x, z| land.map_or_else(|| w.shape_height(x, z, 100.), |c| c.height(x, z));
-    let look =
-        DungeonLooks::for_warren(&solvane_base::repo::data().join("looks/dungeons"), w).unwrap();
+    let look = DungeonLooks::for_warren(&solvane_base::repo::data().join("looks/dungeons"), w).unwrap();
     let mut batch = super::super::DressingBatch::default();
     batch.prepare(w, &look, &height, &BTreeSet::new()).unwrap();
     let plan = batch.pending.front().unwrap();
@@ -439,10 +390,7 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
         .collect();
     for (name, places) in &plan.stands {
         for p in places.iter().map(|at| at.position) {
-            assert!(
-                !w.by_lava(p.x, p.y, p.z, 0.),
-                "{name} stands in lava at {p}"
-            );
+            assert!(!w.by_lava(p.x, p.y, p.z, 0.), "{name} stands in lava at {p}");
         }
     }
     let mut blocked = BTreeSet::new();
@@ -489,11 +437,7 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
             let z = m.at[2] - m.axis[1] * i as f32;
             // A mouth in a pit's sheer face lies under the bench from its sill on.
             let under = w.file().pit.is_some() && i <= 0 && height(x, z) - y > 2.;
-            let h = if under {
-                w.floor_below([x, y + 1.5, z], 3.).unwrap()
-            } else {
-                height(x, z)
-            };
+            let h = if under { w.floor_below([x, y + 1.5, z], 3.).unwrap() } else { height(x, z) };
             // A bench is a road along the pit: one turns off before its edge.
             if w.file().pit.is_some() && i >= 9 && h < y - 0.7 {
                 break;
@@ -514,11 +458,7 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
     if !blocked.is_empty() {
         // A place under a town or a house is entered by its ladders alone.
         let ladder = || w.town_entries().iter().next().unwrap().landing();
-        let reach = Reach::from(
-            w,
-            &obstacles,
-            w.mouths().next().map_or_else(ladder, |m| m.at),
-        );
+        let reach = Reach::from(w, &obstacles, w.mouths().next().map_or_else(ladder, |m| m.at));
         let ways = w.file().pieces.iter().filter_map(|p| match &p.kind {
             PieceKind::Tunnel { points, .. } => Some((p.id.as_str(), points)),
             _ => None,
@@ -528,11 +468,7 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
                 blocked.retain(|b| b.split(' ').next() != Some(id));
             }
         }
-        let shut_off = w
-            .fittings
-            .fixtures
-            .iter()
-            .filter(|f| !reach.at(Vec3::from_array(f.at)));
+        let shut_off = w.fittings.fixtures.iter().filter(|f| !reach.at(Vec3::from_array(f.at)));
         blocked.extend(shut_off.map(|f| format!("nobody gets to {}", f.id)));
     }
     assert!(blocked.is_empty(), "{blocked:#?}");
@@ -554,11 +490,7 @@ impl<'a> Reach<'a> {
     const STEP_M: f32 = 0.45;
 
     fn from(w: &'a Warren, obstacles: &'a [Obstacle], at: [f32; 3]) -> Self {
-        let mut me = Self {
-            w,
-            obstacles,
-            floors: Default::default(),
-        };
+        let mut me = Self { w, obstacles, floors: Default::default() };
         let cell = |v: f32| (v / Self::CELL_M).round() as i32;
         let mut queue = std::collections::VecDeque::from([(cell(at[0]), cell(at[2]), at[1])]);
         while let Some((i, j, y)) = queue.pop_front() {
@@ -585,9 +517,7 @@ impl<'a> Reach<'a> {
     /// The floor one stands on at `x`, `z` coming from the height `y`.
     fn step(&self, x: f32, y: f32, z: f32) -> Option<f32> {
         let mut floor = self.w.floor_below([x, y + 0.9, z], 1.7)?;
-        let near = |half: Vec3, d: Vec3, margin: f32| {
-            d.x.abs() <= half.x + margin && d.z.abs() <= half.z + margin
-        };
+        let near = |half: Vec3, d: Vec3, margin: f32| d.x.abs() <= half.x + margin && d.z.abs() <= half.z + margin;
         for (at, inverse, half) in self.obstacles {
             let top = at.y + half.y;
             let on = near(*half, inverse.transform_point3(Vec3::new(x, at.y, z)), 0.);
@@ -595,11 +525,7 @@ impl<'a> Reach<'a> {
                 floor = top;
             }
         }
-        if (floor - y).abs() >= 0.72
-            || [1., 1.8]
-                .iter()
-                .any(|h| self.w.open([x, floor + h, z]) <= 0.3)
-        {
+        if (floor - y).abs() >= 0.72 || [1., 1.8].iter().any(|h| self.w.open([x, floor + h, z]) <= 0.3) {
             return None;
         }
         self.free(x, floor, z).then_some(floor)
@@ -710,11 +636,7 @@ fn the_two_suns_share_an_axis_but_have_separate_floors() {
 #[test]
 #[ignore = "build and survey every casting and camp in the full forge"]
 fn forge_interior() {
-    let w = Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "sunken_forge_of_bel_khaz",
-    )
-    .unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "sunken_forge_of_bel_khaz").unwrap();
     check_routes(&w, None);
     for f in &w.fittings.fixtures {
         let [x, y, z] = f.at;
@@ -738,11 +660,7 @@ fn lava_keeps_to_its_beds(w: &Warren) {
             let [a, b] = [pair[0], pair[1]].map(Vec3::from_array);
             for i in 0..=20 {
                 let p = a.lerp(b, i as f32 / 20.);
-                assert!(
-                    !w.by_lava(p.x, p.y, p.z, 0.4),
-                    "{} leads into lava at {p}",
-                    piece.id
-                );
+                assert!(!w.by_lava(p.x, p.y, p.z, 0.4), "{} leads into lava at {p}", piece.id);
             }
         }
     }
@@ -755,28 +673,13 @@ fn lava_keeps_to_its_beds(w: &Warren) {
             for i in -20..=20 {
                 let c = far * i as f32 / 20.;
                 let p = [x - dz * c, y + 1., z + dx * c];
-                let floor = w
-                    .dry_floor_below(p, 3.)
-                    .or_else(|| w.floor_below(p, 3.))
-                    .unwrap();
-                assert!(
-                    w.lava_level([p[0], floor, p[2]]).is_none(),
-                    "{} burns on its bridge",
-                    lava.run.id
-                );
-                assert!(
-                    last.is_none_or(|l: f32| (l - floor).abs() < 0.45),
-                    "{}: a step at {c}",
-                    lava.run.id
-                );
+                let floor = w.dry_floor_below(p, 3.).or_else(|| w.floor_below(p, 3.)).unwrap();
+                assert!(w.lava_level([p[0], floor, p[2]]).is_none(), "{} burns on its bridge", lava.run.id);
+                assert!(last.is_none_or(|l: f32| (l - floor).abs() < 0.45), "{}: a step at {c}", lava.run.id);
                 last = Some(floor);
             }
             let ([x, y, z], _) = lava.at(bridge.at_m + bridge.width_m);
-            assert!(
-                w.lava_level([x, y - 0.5, z]).is_some(),
-                "{} is cold beside its bridge",
-                lava.run.id
-            );
+            assert!(w.lava_level([x, y - 0.5, z]).is_some(), "{} is cold beside its bridge", lava.run.id);
             bridges += 1;
         }
     }
@@ -784,11 +687,7 @@ fn lava_keeps_to_its_beds(w: &Warren) {
 }
 
 fn root_maw() -> Warren {
-    Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "root_maw_abyss",
-    )
-    .unwrap()
+    Warren::load(&solvane_base::repo::data().join("dungeons"), "root_maw_abyss").unwrap()
 }
 
 #[test]
@@ -849,11 +748,8 @@ fn walk_span(span: &solvane_areas::dungeon::Crossing, stops: Stops) {
 #[test]
 #[ignore = "slow: builds and checks every forge casting"]
 fn no_face_of_a_forge_casting_flickers() {
-    let look = DungeonLooks::load(
-        &solvane_base::repo::data().join("looks/dungeons"),
-        "sunken_forge_of_bel_khaz",
-    )
-    .unwrap();
+    let look =
+        DungeonLooks::load(&solvane_base::repo::data().join("looks/dungeons"), "sunken_forge_of_bel_khaz").unwrap();
     let mut forms: BTreeSet<Form> = look.landmarks.iter().map(|s| s.form).collect();
     forms.extend([Form::Sunrise, Form::Watch, Form::Arcade]);
     for form in forms {
@@ -871,22 +767,14 @@ fn no_face_of_a_forge_casting_flickers() {
         }
         check.run().assert_clean();
     }
-    let w = Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "sunken_forge_of_bel_khaz",
-    )
-    .unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "sunken_forge_of_bel_khaz").unwrap();
     super::melt::no_face_flickers(&w);
 }
 
 #[test]
 #[ignore = "slow: cross each dressed span and check both dry approaches"]
 fn cinderwick_walks() {
-    let w = Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "cinderwick_under_vaults",
-    )
-    .unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "cinderwick_under_vaults").unwrap();
     connected(&w, 19, 2);
     let book = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
     let mobs = || book.maps[w.id()].camps.iter().flat_map(|c| &c.mobs);
@@ -916,11 +804,7 @@ fn cinderwick_walks() {
 #[test]
 #[ignore = "slow: builds the ziggurat and walks every route"]
 fn fang_walks() {
-    let w = Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        "ziggurat_of_the_shattered_fang",
-    )
-    .unwrap();
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "ziggurat_of_the_shattered_fang").unwrap();
     let issues = w.problems(|x, z| w.shape_height(x, z, 80.));
     assert!(issues.is_empty(), "{issues:?}");
     connected(&w, 10, 1);

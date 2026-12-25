@@ -50,11 +50,7 @@ pub(super) fn build(land: &Continent, art: &mut Art) -> EngineResult<()> {
             (low, high) = (low.min(y), high.max(y));
         }
     }
-    raise(
-        art,
-        Place::new(foot.x, high + KERB, foot.y),
-        high + KERB - low,
-    )
+    raise(art, Place::new(foot.x, high + KERB, foot.y), high + KERB - low)
 }
 
 /// The dial with the top of its paving at `at`, on ground that lies up to
@@ -74,33 +70,15 @@ pub(in crate::towns::landmarks) fn raise(art: &mut Art, at: Place, drop: f32) ->
 /// Rings of wedge-shaped slabs with open joints, a darker ring among them.
 fn paving(art: &mut Art, b: &mut Bench, at: Place, drop: f32) -> EngineResult<()> {
     let deep = drop + 0.35;
-    let rings = [
-        (0.05, 1.9, 7),
-        (1.9, 3.7, 14),
-        (3.7, 5.5, 22),
-        (5.5, 7.3, 28),
-        (7.3, 8.6, 34),
-        (8.6, 9.5, 46),
-        (9.5, REACH, 38),
-    ];
+    let rings = [(0.05, 1.9, 7), (1.9, 3.7, 14), (3.7, 5.5, 22), (5.5, 7.3, 28), (7.3, 8.6, 34), (8.6, 9.5, 46), (9.5, REACH, 38)];
     for (ring, (r0, r1, n)) in rings.into_iter().enumerate() {
         let gap = 0.011;
         for i in 0..n {
             let turn = 0.37 * ring as f32;
-            let (a0, a1) = (
-                (i as f32) / n as f32 * TAU + turn,
-                (i + 1) as f32 / n as f32 * TAU + turn,
-            );
+            let (a0, a1) = ((i as f32) / n as f32 * TAU + turn, (i + 1) as f32 / n as f32 * TAU + turn);
             let shade = b.rng.range([0.8, 1.]);
             let dark = ring == 5;
-            let dye = dimmed(
-                if dark {
-                    rgb(112, 88, 80)
-                } else {
-                    rgb(255, 246, 232)
-                },
-                shade,
-            );
+            let dye = dimmed(if dark { rgb(112, 88, 80) } else { rgb(255, 246, 232) }, shade);
             let y = -b.rng.range([0., 0.007]);
             let p = |a: f32, r: f32, y: f32, side: f32| {
                 // A joint is as wide at the inner end of a slab as at the outer.
@@ -110,75 +88,24 @@ fn paving(art: &mut Art, b: &mut Bench, at: Place, drop: f32) -> EngineResult<()
             let steps = if n < 10 { 5 } else { 2 };
             for k in 0..steps {
                 let t = |k: usize| a0 + (a1 - a0) * k as f32 / steps as f32;
-                let side = |k: usize| {
-                    if k == 0 {
-                        1.
-                    } else if k == steps {
-                        -1.
-                    } else {
-                        0.
-                    }
-                };
+                let side = |k: usize| if k == 0 { 1. } else if k == steps { -1. } else { 0. };
                 let c = |k: usize, r: f32, y: f32| p(t(k), r, y, side(k));
                 let (i0, i1) = (r0 + gap, r1 - gap);
-                quad(
-                    &mut b.stone,
-                    &Mat4::IDENTITY,
-                    [c(k, i0, y), c(k + 1, i0, y), c(k + 1, i1, y), c(k, i1, y)],
-                    Vec3::Y,
-                    dye,
-                )?;
+                quad(&mut b.stone, &Mat4::IDENTITY, [c(k, i0, y), c(k + 1, i0, y), c(k + 1, i1, y), c(k, i1, y)], Vec3::Y, dye)?;
                 let out = c(k, r1, 0.) + c(k + 1, r1, 0.) - MIDDLE * 2.;
-                let foot = if ring + 1 == rings.len() {
-                    y - deep
-                } else {
-                    y - 0.05
-                };
-                quad(
-                    &mut b.stone,
-                    &Mat4::IDENTITY,
-                    [
-                        c(k, i1, y),
-                        c(k + 1, i1, y),
-                        c(k + 1, i1, foot),
-                        c(k, i1, foot),
-                    ],
-                    out,
-                    dye,
-                )?;
-                quad(
-                    &mut b.stone,
-                    &Mat4::IDENTITY,
-                    [
-                        c(k, i0, y),
-                        c(k + 1, i0, y),
-                        c(k + 1, i0, y - 0.05),
-                        c(k, i0, y - 0.05),
-                    ],
-                    -out,
-                    dye,
-                )?;
+                let foot = if ring + 1 == rings.len() { y - deep } else { y - 0.05 };
+                quad(&mut b.stone, &Mat4::IDENTITY, [c(k, i1, y), c(k + 1, i1, y), c(k + 1, i1, foot), c(k, i1, foot)], out, dye)?;
+                quad(&mut b.stone, &Mat4::IDENTITY, [c(k, i0, y), c(k + 1, i0, y), c(k + 1, i0, y - 0.05), c(k, i0, y - 0.05)], -out, dye)?;
             }
             for (a, s) in [(a0, 1.), (a1, -1.)] {
                 let want = Vec3::new(a.sin(), 0., -a.cos()) * s;
-                let face = [
-                    p(a, r0 + gap, y, s),
-                    p(a, r1 - gap, y, s),
-                    p(a, r1 - gap, y - 0.05, s),
-                    p(a, r0 + gap, y - 0.05, s),
-                ];
+                let face = [p(a, r0 + gap, y, s), p(a, r1 - gap, y, s), p(a, r1 - gap, y - 0.05, s), p(a, r0 + gap, y - 0.05, s)];
                 quad(&mut b.stone, &Mat4::IDENTITY, face, want, dye)?;
             }
         }
     }
     // The bed that shows in the joints.
-    turned(
-        &mut b.stone,
-        MIDDLE - Vec3::Y * (deep - 0.05),
-        [(0., REACH - 0.05, 0.), (deep - 0.09, REACH - 0.05, 0.)],
-        64,
-        rgb(120, 104, 88),
-    )?;
+    turned(&mut b.stone, MIDDLE - Vec3::Y * (deep - 0.05), [(0., REACH - 0.05, 0.), (deep - 0.09, REACH - 0.05, 0.)], 64, rgb(120, 104, 88))?;
     // What feet meet: strips of the round, none reaching past its edge by more than a hand.
     let strips = 14;
     for i in 0..strips {
@@ -186,10 +113,7 @@ fn paving(art: &mut Art, b: &mut Bench, at: Place, drop: f32) -> EngineResult<()
         let x = -REACH + (2 * i + 1) as f32 * wide;
         let long = (REACH * REACH - x * x).sqrt();
         let middle = at.position + MIDDLE + Vec3::new(x, -deep * 0.5, 0.);
-        art.solid(
-            Place::new(middle.x, middle.y, middle.z),
-            Vec3::new(wide, deep * 0.5, long),
-        );
+        art.solid(Place::new(middle.x, middle.y, middle.z), Vec3::new(wide, deep * 0.5, long));
     }
     Ok(())
 }
@@ -211,55 +135,19 @@ fn marks(b: &mut Bench) -> EngineResult<()> {
     for hour in HOURS {
         let p = shadow(hour as f32);
         let grand = if hour == 12 { 1.12 } else { 1. };
-        turned(
-            &mut b.brass,
-            p - Vec3::Y * 0.05,
-            [
-                (0., 0.45 * grand, 0.),
-                (0.064, 0.45 * grand, 0.),
-                (0.078, 0.43 * grand, 0.),
-                (0.078, 0.39 * grand, 0.),
-                (0.062, 0.375 * grand, 0.),
-            ],
-            32,
-            brass(),
-        )?;
+        turned(&mut b.brass, p - Vec3::Y * 0.05, [(0., 0.45 * grand, 0.), (0.064, 0.45 * grand, 0.), (0.078, 0.43 * grand, 0.), (0.078, 0.39 * grand, 0.), (0.062, 0.375 * grand, 0.)], 32, brass())?;
         // Its field of dark bronze, and the numeral read by one who faces the fin.
-        let field: Vec<Vec3> = (0..32)
-            .map(|i| {
-                let (s, c) = (TAU * i as f32 / 32.).sin_cos();
-                p + Vec3::new(c, 0., s) * 0.378 * grand + Vec3::Y * 0.021
-            })
-            .collect();
+        let field: Vec<Vec3> = (0..32).map(|i| {
+            let (s, c) = (TAU * i as f32 / 32.).sin_cos();
+            p + Vec3::new(c, 0., s) * 0.378 * grand + Vec3::Y * 0.021
+        }).collect();
         for i in 0..32 {
-            quad(
-                &mut b.alloy,
-                &Mat4::IDENTITY,
-                [
-                    p + Vec3::Y * 0.021,
-                    field[i],
-                    field[(i + 1) % 32],
-                    field[(i + 1) % 32],
-                ],
-                Vec3::Y,
-                iron(),
-            )?;
+            quad(&mut b.alloy, &Mat4::IDENTITY, [p + Vec3::Y * 0.021, field[i], field[(i + 1) % 32], field[(i + 1) % 32]], Vec3::Y, iron())?;
         }
         let ahead = (-p).normalize();
-        numeral(
-            b,
-            p + Vec3::Y * 0.014,
-            ahead,
-            (hour - 1) % 12 + 1,
-            0.42 * grand,
-        )?;
+        numeral(b, p + Vec3::Y * 0.014, ahead, (hour - 1) % 12 + 1, 0.42 * grand)?;
         if hour < *HOURS.end() {
-            boss(
-                &mut b.brass,
-                shadow(hour as f32 + 0.5) - Vec3::Y * 0.01,
-                0.055,
-                brass(),
-            )?;
+            boss(&mut b.brass, shadow(hour as f32 + 0.5) - Vec3::Y * 0.01, 0.055, brass())?;
         }
     }
     Ok(())
@@ -267,9 +155,7 @@ fn marks(b: &mut Bench) -> EngineResult<()> {
 
 /// A Roman numeral lying on the ground at `p`, its top towards `ahead`.
 fn numeral(b: &mut Bench, p: Vec3, ahead: Vec3, n: u32, tall: f32) -> EngineResult<()> {
-    let text = [
-        "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII",
-    ][n as usize - 1];
+    let text = ["I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"][n as usize - 1];
     let side = ahead.cross(Vec3::Y);
     let wide = |c: char| if c == 'I' { 0.3 } else { 0.72 };
     let all: f32 = text.chars().map(wide).sum();
@@ -310,79 +196,29 @@ fn hour_stones(art: &mut Art, b: &mut Bench, at: Place) -> EngineResult<()> {
         let foot = way * far;
         let side = Vec3::Y.cross(way);
         let half = Vec3::new(0.62, 0.3, 0.42);
-        let dress = Dress {
-            chip_m: 0.07,
-            worn: 0.8,
-        };
+        let dress = Dress { chip_m: 0.07, worn: 0.8 };
         let shade = b.rng.range([0.82, 1.]);
-        hewn::block(
-            &mut b.stone,
-            foot + Vec3::Y * (half.y - 0.06),
-            [side, Vec3::Y, way],
-            half,
-            dimmed(rgb(255, 240, 222), shade),
-            dress,
-            &mut b.rng,
-        )?;
+        hewn::block(&mut b.stone, foot + Vec3::Y * (half.y - 0.06), [side, Vec3::Y, way], half, dimmed(rgb(255, 240, 222), shade), dress, &mut b.rng)?;
         let yaw = solvane_base::flat::yaw_to(Vec3::ZERO, way);
         let q = at.position + foot + Vec3::Y * (half.y - 0.06);
         art.solid(Place::new(q.x, q.y, q.z).with_yaw_deg(yaw), half);
         // The sun on its top, risen as far as the hour's own.
         let top = foot + Vec3::Y * (half.y * 2. - 0.05);
-        hoop(
-            &mut b.alloy,
-            top + Vec3::Y * 0.01,
-            side,
-            way,
-            0.26,
-            0.04,
-            gold(),
-        )?;
+        hoop(&mut b.alloy, top + Vec3::Y * 0.01, side, way, 0.26, 0.04, gold())?;
         boss(&mut b.alloy, top, 0.13, gold())?;
         for k in 0..12 {
             let (s, c) = (TAU * k as f32 / 12.).sin_cos();
             let ray = side * c + way * s;
-            beam(
-                &mut b.alloy,
-                top + ray * 0.15,
-                top + ray * 0.23,
-                0.025,
-                gold(),
-            )?;
+            beam(&mut b.alloy, top + ray * 0.15, top + ray * 0.23, 0.025, gold())?;
         }
     }
     for (a, z) in [(8., 9.), (15., 16.)] {
         let p = rim((shadow(a) + shadow(z)) * 0.5);
-        turned(
-            &mut b.alloy,
-            p,
-            [
-                (0., 0.24, 0.),
-                (0.05, 0.24, 0.),
-                (0.1, 0.07, 0.),
-                (0.62, 0.06, 0.),
-                (0.68, 0.2, 0.),
-                (0.86, 0.36, 0.),
-                (0.9, 0.36, 0.),
-                (0.86, 0.31, 0.),
-                (0.78, 0.1, 0.),
-            ],
-            16,
-            iron(),
-        )?;
-        turned(
-            &mut b.coal,
-            p + Vec3::Y * 0.78,
-            [(0., 0.2, 0.), (0.05, 0.16, 0.), (0.08, 0.03, 0.)],
-            9,
-            rgb(60, 46, 40),
-        )?;
+        turned(&mut b.alloy, p, [(0., 0.24, 0.), (0.05, 0.24, 0.), (0.1, 0.07, 0.), (0.62, 0.06, 0.), (0.68, 0.2, 0.), (0.86, 0.36, 0.), (0.9, 0.36, 0.), (0.86, 0.31, 0.), (0.78, 0.1, 0.)], 16, iron())?;
+        turned(&mut b.coal, p + Vec3::Y * 0.78, [(0., 0.2, 0.), (0.05, 0.16, 0.), (0.08, 0.03, 0.)], 9, rgb(60, 46, 40))?;
         let fire = at.position + p + Vec3::Y * 0.86;
         art.emitter(ParticleEmitter::flames(fire, 0.3).with_seed(a as u32));
-        art.solid(
-            Place::new(fire.x, fire.y - 0.4, fire.z),
-            Vec3::new(0.26, 0.46, 0.26),
-        );
+        art.solid(Place::new(fire.x, fire.y - 0.4, fire.z), Vec3::new(0.26, 0.46, 0.26));
     }
     Ok(())
 }
@@ -411,37 +247,18 @@ fn plinth(art: &mut Art, b: &mut Bench, at: Place) -> EngineResult<()> {
         for i in 0..n {
             for s in [-1., 1.] {
                 let half = Vec3::new(wide * 0.5 - 0.004, 0.13, reach / n as f32 - 0.005);
-                let c = back * (2.85 + reach * ((2 * i + 1) as f32 / n as f32 - 1.))
-                    + side * s * wide * 0.5
-                    + Vec3::Y * (y + 0.11);
+                let c = back * (2.85 + reach * ((2 * i + 1) as f32 / n as f32 - 1.)) + side * s * wide * 0.5 + Vec3::Y * (y + 0.11);
                 let shade = b.rng.range([0.78, 0.96]);
-                hewn::block(
-                    &mut b.stone,
-                    c,
-                    [side, Vec3::Y, back],
-                    half,
-                    dimmed(rgb(244, 214, 188), shade),
-                    Dress {
-                        chip_m: 0.045,
-                        worn: 0.8,
-                    },
-                    &mut b.rng,
-                )?;
+                hewn::block(&mut b.stone, c, [side, Vec3::Y, back], half, dimmed(rgb(244, 214, 188), shade), Dress { chip_m: 0.045, worn: 0.8 }, &mut b.rng)?;
             }
         }
         let q = at.position + back * 2.85 + Vec3::Y * (y + 0.11);
-        art.solid(
-            Place::new(q.x, q.y, q.z).with_yaw_deg(yaw),
-            Vec3::new(wide, 0.13, reach),
-        );
+        art.solid(Place::new(q.x, q.y, q.z).with_yaw_deg(yaw), Vec3::new(wide, 0.13, reach));
     }
     // The fin itself, up to where nobody reaches.
     for (y, front, end, thick) in [(1.05, 0.5, 4.3, 0.2), (2.2, 0.3, 3.1, 0.15)] {
         let q = at.position + back * ((front + end) * 0.5) + Vec3::Y * y;
-        art.solid(
-            Place::new(q.x, q.y, q.z).with_yaw_deg(yaw),
-            Vec3::new(thick, 0.62, (end - front) * 0.5),
-        );
+        art.solid(Place::new(q.x, q.y, q.z).with_yaw_deg(yaw), Vec3::new(thick, 0.62, (end - front) * 0.5));
     }
     Ok(())
 }
@@ -457,16 +274,9 @@ fn blade(b: &mut Bench) -> EngineResult<()> {
     let at = |i: usize, k: usize, s: f32| {
         let (t, u) = (i as f32 / rows as f32, k as f32 / cols as f32);
         let (front, end) = edges(t);
-        let bite = if k == cols {
-            0.24 * (t * 6.5 * std::f32::consts::PI).sin().abs() * (1. - t)
-        } else {
-            0.
-        };
-        let thick =
-            (0.2 * (1. - t) + 0.02) * (1. - 0.45 * web(u)) * (1. - (2. * u - 1.).powi(6) * 0.75);
-        back * (front + (end - bite - front) * u)
-            + Vec3::Y * (0.4 + (TIP_M - 0.4) * t)
-            + side * s * thick
+        let bite = if k == cols { 0.24 * (t * 6.5 * std::f32::consts::PI).sin().abs() * (1. - t) } else { 0. };
+        let thick = (0.2 * (1. - t) + 0.02) * (1. - 0.45 * web(u)) * (1. - (2. * u - 1.).powi(6) * 0.75);
+        back * (front + (end - bite - front) * u) + Vec3::Y * (0.4 + (TIP_M - 0.4) * t) + side * s * thick
     };
     for i in 0..rows {
         for k in 0..cols {
@@ -474,42 +284,14 @@ fn blade(b: &mut Bench) -> EngineResult<()> {
             let vein = ((i * 5 + k * 3) % 7) as f32 / 6.;
             let dye = dimmed(rgb(255, 104, 74), 0.72 + 0.16 * vein + 0.12 * (1. - web(u)));
             for s in [-1., 1.] {
-                quad(
-                    &mut b.stone,
-                    &Mat4::IDENTITY,
-                    [
-                        at(i, k, s),
-                        at(i + 1, k, s),
-                        at(i + 1, k + 1, s),
-                        at(i, k + 1, s),
-                    ],
-                    side * s,
-                    dye,
-                )?;
+                quad(&mut b.stone, &Mat4::IDENTITY, [at(i, k, s), at(i + 1, k, s), at(i + 1, k + 1, s), at(i, k + 1, s)], side * s, dye)?;
             }
         }
         for (k, want) in [(0, -back), (cols, back)] {
-            quad(
-                &mut b.stone,
-                &Mat4::IDENTITY,
-                [
-                    at(i, k, -1.),
-                    at(i + 1, k, -1.),
-                    at(i + 1, k, 1.),
-                    at(i, k, 1.),
-                ],
-                want,
-                rgb(150, 52, 38),
-            )?;
+            quad(&mut b.stone, &Mat4::IDENTITY, [at(i, k, -1.), at(i + 1, k, -1.), at(i + 1, k, 1.), at(i, k, 1.)], want, rgb(150, 52, 38))?;
             // The gilded edge, thinner towards the tip.
             let mid = |i: usize| (at(i, k, -1.) + at(i, k, 1.)) * 0.5;
-            beam(
-                &mut b.alloy,
-                mid(i),
-                mid(i + 1),
-                0.15 - 0.11 * i as f32 / rows as f32,
-                gold(),
-            )?;
+            beam(&mut b.alloy, mid(i), mid(i + 1), 0.15 - 0.11 * i as f32 / rows as f32, gold())?;
         }
     }
     // The rays stand out of the skin on both sides.
@@ -525,13 +307,7 @@ fn blade(b: &mut Bench) -> EngineResult<()> {
     // Horns at the foot, as if the rest of the dragon lay under the terrace.
     for (reach, tall) in [(4.9, 0.85), (5.25, 0.55), (0.55, 0.5)] {
         let foot = back * reach + Vec3::Y * 0.1;
-        crate::dungeon::landmarks::forms::shard(
-            &mut b.stone,
-            foot,
-            foot + Vec3::Y * tall + back * 0.3,
-            0.17,
-            rgb(120, 44, 34),
-        )?;
+        crate::dungeon::landmarks::forms::shard(&mut b.stone, foot, foot + Vec3::Y * tall + back * 0.3, 0.17, rgb(120, 44, 34))?;
     }
     Ok(())
 }
@@ -550,10 +326,7 @@ mod tests {
             let sun = PhysicalSky::at_hour(hour as f32).sun();
             assert!((tip - mark).normalize().dot(sun) > 0.99999, "at {hour}");
             assert!(mark.distance(MIDDLE) < REACH - 1.2, "{hour} lies at {mark}");
-            assert!(
-                mark.distance(shadow(hour as f32 + 1.)) > 1.1,
-                "{hour} crowds the next"
-            );
+            assert!(mark.distance(shadow(hour as f32 + 1.)) > 1.1, "{hour} crowds the next");
         }
         let (front, _) = edges(1.);
         assert!(front.abs() < 1e-6, "the tip stands over the origin");

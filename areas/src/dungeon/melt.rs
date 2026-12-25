@@ -97,29 +97,18 @@ impl Lava {
             down.push(down[down.len() - 1] + long);
         }
         let long = down[down.len() - 1];
-        if (run.bridges.iter())
-            .any(|b| b.at_m - b.width_m * 0.5 < 0.0 || b.at_m + b.width_m * 0.5 > long)
-        {
+        if (run.bridges.iter()).any(|b| b.at_m - b.width_m * 0.5 < 0.0 || b.at_m + b.width_m * 0.5 > long) {
             return bad("a bridge past its end");
         }
         let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
         let r = run.width_m * 0.5 + 2.0;
         for p in &path {
-            for (k, (under, over)) in [(r, r), (run.depth_m + 2.0, 3.0), (r, r)]
-                .into_iter()
-                .enumerate()
-            {
+            for (k, (under, over)) in [(r, r), (run.depth_m + 2.0, 3.0), (r, r)].into_iter().enumerate() {
                 lo[k] = lo[k].min(p[k] - under);
                 hi[k] = hi[k].max(p[k] + over);
             }
         }
-        Ok(Self {
-            run: run.clone(),
-            path,
-            down,
-            lo,
-            hi,
-        })
+        Ok(Self { run: run.clone(), path, down, lo, hi })
     }
 
     pub fn length_m(&self) -> f32 {
@@ -138,11 +127,7 @@ impl Lava {
     }
 
     pub fn beside(&self, x: f32, z: f32) -> Beside {
-        let mut best = Beside {
-            down_m: 0.0,
-            off_m: f32::MAX,
-            floor: 0.0,
-        };
+        let mut best = Beside { down_m: 0.0, off_m: f32::MAX, floor: 0.0 };
         for (i, w) in self.path.windows(2).enumerate() {
             let (a, b) = (w[0], w[1]);
             let (ux, uz) = (b[0] - a[0], b[2] - a[2]);
@@ -208,8 +193,7 @@ impl Warren {
     pub fn by_lava(&self, x: f32, y: f32, z: f32, margin: f32) -> bool {
         self.lava.iter().any(|l| {
             let b = l.beside(x, z);
-            b.off_m <= l.run.width_m * 0.5 + KERB_M + margin
-                && (y - b.floor).abs() < l.run.depth_m + 1.5
+            b.off_m <= l.run.width_m * 0.5 + KERB_M + margin && (y - b.floor).abs() < l.run.depth_m + 1.5
         })
     }
 }
@@ -231,9 +215,7 @@ pub(crate) fn rounded(points: &[[f32; 3]], r: f32) -> Vec<[f32; 3]> {
         let turn = (u[0] * v[1] - u[1] * v[0]).atan2(u[0] * v[0] + u[1] * v[1]);
         let half_tan = (turn.abs() * 0.5).tan();
         // How far before and after the corner the arc touches the lines.
-        let off = (r * half_tan)
-            .min(la * share(i == 0))
-            .min(lc * share(i + 2 == last));
+        let off = (r * half_tan).min(la * share(i == 0)).min(lc * share(i + 2 == last));
         if off < 0.02 {
             out.push(b);
             continue;
@@ -246,11 +228,7 @@ pub(crate) fn rounded(points: &[[f32; 3]], r: f32) -> Vec<[f32; 3]> {
             // Along the first line, and square to it toward the bend's middle.
             let (on, over) = (r * sin, r * (1.0 - cos));
             let y = from[1] + (to[1] - from[1]) * t;
-            out.push([
-                from[0] + u[0] * on - u[1] * over,
-                y,
-                from[2] + u[1] * on + u[0] * over,
-            ]);
+            out.push([from[0] + u[0] * on - u[1] * over, y, from[2] + u[1] * on + u[0] * over]);
         }
     }
     out.push(points[last]);
@@ -306,17 +284,11 @@ mod tests {
     fn a_bend_is_a_smooth_arc_either_way() {
         for corner in [[8., 0., 8.], [8., 0., -8.]] {
             let line = rounded(&[[0., 0., 0.], [8., 0., 0.], corner], 3.);
-            let near = line
-                .iter()
-                .map(|p| flat::dist(*p, [8., 0., 0.]))
-                .fold(f32::MAX, f32::min);
+            let near = line.iter().map(|p| flat::dist(*p, [8., 0., 0.])).fold(f32::MAX, f32::min);
             assert!((1.1..1.4).contains(&near), "{near}");
             for w in line.windows(3) {
                 let ways = [flat::yaw_to(w[0], w[1]), flat::yaw_to(w[1], w[2])];
-                assert!(
-                    solvane_base::angle::turn_deg(ways[0], ways[1]).abs() < 16.,
-                    "{w:?}"
-                );
+                assert!(solvane_base::angle::turn_deg(ways[0], ways[1]).abs() < 16., "{w:?}");
             }
             assert_eq!(line.last(), Some(&corner));
         }

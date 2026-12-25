@@ -23,9 +23,6 @@ fn main() -> engine::prelude::EngineResult<()> {
         Some("whales") => whales::run(),
         Some("ship") => ship::run(),
         Some("volcano") => volcano::run(),
-        other => Err(stage::bad(format!(
-            "SCENE={}: use star, tide, herd, moon, stag, whales, ship or volcano",
-            other.unwrap_or_default()
-        ))),
+        other => Err(stage::bad(format!("SCENE={}: use star, tide, herd, moon, stag, whales, ship or volcano", other.unwrap_or_default()))),
     }
 }

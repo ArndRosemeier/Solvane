@@ -289,16 +289,10 @@ mod tests {
                     for turn in 0..8 {
                         let around = radial(turn as f32 * std::f32::consts::FRAC_PI_4) * 2.;
                         for y in [0.4, 1.5] {
-                            assert!(
-                                !cover.blocks(door + Vec3::Y * y, door + around + Vec3::Y * y),
-                                "{p:?}"
-                            );
+                            assert!(!cover.blocks(door + Vec3::Y * y, door + around + Vec3::Y * y), "{p:?}");
                         }
                         let rim = door + around;
-                        assert!(
-                            (rim.y - land.height(rim.x, rim.z) - 0.12).abs() < 0.3,
-                            "{p:?} at {rim:?}"
-                        );
+                        assert!((rim.y - land.height(rim.x, rim.z) - 0.12).abs() < 0.3, "{p:?} at {rim:?}");
                     }
                 }
                 for side in [-0.9, 0., 0.9] {

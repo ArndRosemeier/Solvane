@@ -154,10 +154,7 @@ pub(crate) fn lathe(
     let other = side.cross(axis);
     #[cfg(test)]
     crate::flicker::note(
-        &[
-            foot + axis * profile[0].0,
-            foot + axis * profile[profile.len() - 1].0,
-        ],
+        &[foot + axis * profile[0].0, foot + axis * profile[profile.len() - 1].0],
         profile.iter().fold(0., |r, p| p.1.max(r)),
     );
     let ring = |m: &mut Mesh, (h, r, groove): (f32, f32, f32)| {
@@ -165,11 +162,7 @@ pub(crate) fn lathe(
             .map(|k| {
                 let d = Vec2::from_angle(TAU * k as f32 / sides as f32);
                 let r = r - if k % 2 == 1 { groove } else { 0. };
-                point(
-                    m,
-                    foot + side * (d.x * r) + axis * h + other * (d.y * r),
-                    color(k),
-                )
+                point(m, foot + side * (d.x * r) + axis * h + other * (d.y * r), color(k))
             })
             .collect::<EngineResult<Vec<_>>>()
     };

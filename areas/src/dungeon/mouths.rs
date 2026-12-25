@@ -113,10 +113,7 @@ impl Warren {
                 .zip(&self.file.entrances)
                 .enumerate()
                 .map(|(i, (m, e))| Mouth {
-                    id: e
-                        .pin
-                        .as_deref()
-                        .unwrap_or(if i == 0 { self.id() } else { &e.tunnel }),
+                    id: e.pin.as_deref().unwrap_or(if i == 0 { self.id() } else { &e.tunnel }),
                     name: &e.name,
                     at: m.at,
                     axis: m.axis,

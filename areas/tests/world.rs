@@ -177,10 +177,7 @@ fn solkara_hunts_leave_the_return_roads_clear() {
     let town = pin("solkara");
     let region = m.region_at(town.at);
     let load = |folder: &str, name: &str| {
-        std::fs::read(
-            solvane_base::repo::data().join(format!("world/veridia/{folder}/{name}.json")),
-        )
-        .unwrap()
+        std::fs::read(solvane_base::repo::data().join(format!("world/veridia/{folder}/{name}.json"))).unwrap()
     };
     let biome: solvane_areas::recipes::RegionRecipe =
         serde_json::from_slice(&load("biomes", &region.biome)).unwrap();
@@ -230,11 +227,7 @@ fn far_shores_have_a_landing_and_a_destination_in_each_region() {
             assert_eq!(m.region_continent(r), homeland);
             regions.insert(&r.id);
         }
-        for r in m
-            .regions
-            .iter()
-            .filter(|r| m.region_continent(r) == homeland)
-        {
+        for r in m.regions.iter().filter(|r| m.region_continent(r) == homeland) {
             if r.label_at.and_then(|at| m.landmass(at)) == Some(mass) {
                 assert!(regions.contains(&r.id), "no destination in {}", r.id);
             }

@@ -81,10 +81,7 @@ impl Rack {
                 .and_then(|s| s.thing.gear())
                 .ok_or_else(|| bad(format!("missing starting weapon for {class}")))?;
             let kind = &rules.base(&item.base).map_err(|e| bad(e.to_string()))?.kind;
-            let holds = self
-                .book
-                .holds_in(&self.book.way(style, Some(kind)))
-                .unwrap_or_default();
+            let holds = self.book.holds_in(&self.book.way(style, Some(kind))).unwrap_or_default();
             let file = self
                 .looks
                 .held_model(&item.base, rules.tier_for(item.ilvl).tier)

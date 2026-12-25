@@ -61,9 +61,7 @@ fn the_shared_start_preserves_the_regional_destinations() {
 
 #[test]
 fn regional_woodland_arrivals_are_on_the_pineward_gate_road() {
-    let starts = Starts::load(solvane_base::repo::data(), "veridia")
-        .unwrap()
-        .regional();
+    let starts = Starts::load(solvane_base::repo::data(), "veridia").unwrap().regional();
     let map = veridia();
     for people in ["elf", "sylvan"] {
         let start = starts.of(people).unwrap();
@@ -79,8 +77,7 @@ fn regional_woodland_arrivals_are_on_the_pineward_gate_road() {
 
 #[test]
 fn the_gates_destinations_are_on_the_map() {
-    let d =
-        Destinations::load(solvane_base::repo::data(), "veridia").expect("destinations.json loads");
+    let d = Destinations::load(solvane_base::repo::data(), "veridia").expect("destinations.json loads");
     let problems = d.problems(&veridia());
     assert!(problems.is_empty(), "{problems:#?}");
     assert!(d.of_group("towns").count() >= 5);

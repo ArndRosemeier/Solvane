@@ -334,8 +334,7 @@ impl CampRecipe {
     /// before `make` so it neither requests a long patrol route nor spawns
     /// in marching order. The shared recipe still serves roaming groups.
     pub(crate) fn tends_home(&self, habitat: &Habitat, pocket: bool, seed: u64) -> bool {
-        pocket
-            && self.patrol.as_ref().is_some_and(|p| !p.road)
+        pocket && self.patrol.as_ref().is_some_and(|p| !p.road)
             && Rng::new(seed ^ 0xD311).chance(habitat.resident_chance)
     }
 
@@ -524,10 +523,7 @@ impl LifeData {
         for p in listed(&dir)? {
             let id = p.file_stem().unwrap_or_default().to_string_lossy();
             if map.region(&id).is_none() {
-                return Err(AreaError(format!(
-                    "{}: the map has no region {id}",
-                    p.display()
-                )));
+                return Err(AreaError(format!("{}: the map has no region {id}", p.display())));
             }
         }
         let mut recipes = BTreeMap::new();
@@ -786,9 +782,9 @@ struct RegionField {
 impl LevelField {
     /// Include the entire outer hunting band even for unusually large towns.
     pub fn crosses_starter(&self, a: P2, b: P2, margin: f32, band_m: f32) -> bool {
-        self.rings
-            .iter()
-            .any(|r| crate::world::seg_dist(r.at, a, b).0 < r.to_m.max(r.from_m + band_m) + margin)
+        self.rings.iter().any(|r| {
+            crate::world::seg_dist(r.at, a, b).0 < r.to_m.max(r.from_m + band_m) + margin
+        })
     }
 
     pub fn new(map: &WorldMap, life: &LifeData) -> LevelField {
@@ -1051,10 +1047,7 @@ fn story_camps(
             }
             // Round the pocket, each line a golden angle on from the last.
             let base = (hash3(seed, pid.len() as i64, 0x5707) % 360) as f32;
-            let a = line
-                .bearing_deg
-                .unwrap_or(base + li as f32 * 137.5)
-                .to_radians();
+            let a = line.bearing_deg.unwrap_or(base + li as f32 * 137.5).to_radians();
             // The recipe belongs to the centre's region. If the offset
             // crosses a border, try the nearest bearings on the same ring.
             let at = (0..12).find_map(|i| {
@@ -1138,9 +1131,7 @@ pub fn plan_camps(
     keep: &[KeepOut],
     seed: u64,
 ) -> Result<LifePlan, AreaError> {
-    plan_camps_scoped(
-        continent, life, field, land, levels, enemies, keep, seed, true,
-    )
+    plan_camps_scoped(continent, life, field, land, levels, enemies, keep, seed, true)
 }
 
 /// Plans habitat pockets and ONLY the fixed special places of `continent`:
@@ -1160,9 +1151,7 @@ pub fn plan_fixed_camps(
     keep: &[KeepOut],
     seed: u64,
 ) -> Result<LifePlan, AreaError> {
-    plan_camps_scoped(
-        continent, life, field, land, levels, enemies, keep, seed, false,
-    )
+    plan_camps_scoped(continent, life, field, land, levels, enemies, keep, seed, false)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1455,28 +1444,24 @@ fn plant_starter_rings(
                 .iter()
                 .find(|p| &p.id == town)
                 .expect("checked at load");
-            StartRing {
-                ti,
-                town,
-                ring,
-                place,
-                st,
-            }
+            StartRing { ti, town, ring, place, st }
         })
         .collect();
     let others = standing(out);
     // Rings too far apart to meet are planted side by side; one that could
     // meet a ring before it waits for that one's groups.
     let planted = spread::map(&rings, |r| {
-        let alone = rings[..r.ti]
-            .iter()
-            .all(|o| dist(o.place.at, r.place.at) > o.farthest() + r.farthest() + st.gap_m);
+        let alone = rings[..r.ti].iter().all(|o| {
+            dist(o.place.at, r.place.at) > o.farthest() + r.farthest() + st.gap_m
+        });
         alone.then(|| r.plant(continent, life, levels, seed, &others))
     });
     for (r, planted) in rings.iter().zip(planted) {
         let camps = match planted {
             Some(camps) => camps?,
-            None => r.plant(continent, life, levels, seed, &standing(out))?,
+            None => {
+                r.plant(continent, life, levels, seed, &standing(out))?
+            }
         };
         for c in camps.iter().filter(|c| c.window.is_none()) {
             taken.entry(c.recipe.clone()).or_default().push(c.at);
@@ -1495,13 +1480,7 @@ struct Standing {
 
 fn standing(camps: &[PlannedCamp]) -> Vec<Standing> {
     let top = |c: &PlannedCamp| c.mobs.iter().map(|m| m.level).max().filter(|_| !c.starter);
-    camps
-        .iter()
-        .map(|c| Standing {
-            at: c.at,
-            top: top(c),
-        })
-        .collect()
+    camps.iter().map(|c| Standing { at: c.at, top: top(c) }).collect()
 }
 
 /// What creatures of a kind may be: its levels.
@@ -1546,13 +1525,7 @@ impl StartRing<'_> {
         seed: u64,
         others: &[Standing],
     ) -> Result<Vec<PlannedCamp>, AreaError> {
-        let &StartRing {
-            ti,
-            town,
-            ring,
-            place,
-            st,
-        } = self;
+        let &StartRing { ti, town, ring, place, st } = self;
         let map = &continent.map;
         let mut out: Vec<PlannedCamp> = vec![];
         let from = self.from();
@@ -1591,10 +1564,7 @@ impl StartRing<'_> {
                 let span = band.levels[1] - band.levels[0] + 1;
                 let lvl = band.levels[0] + (t * span as f32) as u32;
                 let tough = lvl + st.tougher.levels;
-                if others
-                    .iter()
-                    .any(|o| o.top >= Some(tough) && dist(o.at, p) < st.tougher.gap_m)
-                {
+                if others.iter().any(|o| o.top >= Some(tough) && dist(o.at, p) < st.tougher.gap_m) {
                     continue;
                 }
                 // Only in the town's own region: its kinds live there (the
@@ -1690,24 +1660,19 @@ impl StartRing<'_> {
         rng: &mut Rng,
         out: &mut Vec<PlannedCamp>,
     ) -> Result<(), AreaError> {
-        let &StartRing {
-            town,
-            ring,
-            place,
-            st,
-            ..
-        } = self;
+        let &StartRing { town, ring, place, st, .. } = self;
         let keep = Some((place.at, self.from()));
         for (k, r) in ring.roamers.iter().enumerate() {
             let mid = self.mid();
             let start = rng.f32() * std::f32::consts::TAU;
-            let walk =
-                ring_circuit(continent, place, town, keep, reach, mid, start).ok_or_else(|| {
+            let walk = ring_circuit(continent, place, town, keep, reach, mid, start).ok_or_else(
+                || {
                     AreaError(format!(
                         "starter_rings.json {town}: no walkable circuit for {} round the ring",
                         r.boss
                     ))
-                })?;
+                },
+            )?;
             let at = walk[0];
             let ri = continent.region_index(at[0], at[1]);
             let region = &continent.map.regions[ri];
@@ -2102,13 +2067,7 @@ pub fn walk_ok(continent: &Continent, p: P2, home: Option<&str>) -> bool {
 /// maps, clear of towns and places, not too steep, dry.
 pub fn open_walk(continent: &Continent, p: P2, home: Option<&str>) -> bool {
     let [x, z] = p;
-    if !clear_of_places(
-        continent,
-        p,
-        home,
-        rules::COAST_M * 0.5,
-        OnPatch::ClearOfSights,
-    ) {
+    if !clear_of_places(continent, p, home, rules::COAST_M * 0.5, OnPatch::ClearOfSights) {
         return false;
     }
     let h = continent.height(x, z);
@@ -2365,7 +2324,11 @@ fn send_to_meet(
 /// The two sides of each clash step towards each other's level (each up to
 /// [`rules::CLASH_STEP`], within two of its own land and inside its
 /// creatures' bestiary range), so neither cuts the other down unopposed.
-fn even_out(camps: &mut [PlannedCamp], clashes: &[Clash], levels: LevelsOf) {
+fn even_out(
+    camps: &mut [PlannedCamp],
+    clashes: &[Clash],
+    levels: LevelsOf,
+) {
     let mean = |c: &PlannedCamp| {
         c.mobs.iter().map(|m| m.level as f32).sum::<f32>() / c.mobs.len().max(1) as f32
     };
@@ -2524,12 +2487,7 @@ pub(crate) fn make(
         } else {
             0
         };
-        SiteEquipment {
-            shelters,
-            totem,
-            stones,
-            mark: s.mark,
-        }
+        SiteEquipment { shelters, totem, stones, mark: s.mark }
     });
     let patrol = match &recipe.patrol {
         Some(p) => {

@@ -124,15 +124,7 @@ impl Front {
                 0.26,
                 self.body,
             )?;
-            self.wall_piece(
-                &mut b.frame,
-                x,
-                h - ht * 0.71,
-                w + WRAP,
-                ht * 0.15,
-                0.3,
-                self.trim,
-            )?;
+            self.wall_piece(&mut b.frame, x, h - ht * 0.71, w + WRAP, ht * 0.15, 0.3, self.trim)?;
         }
         Ok(())
     }

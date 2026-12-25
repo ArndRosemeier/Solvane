@@ -17,13 +17,8 @@ fn bad(what: impl std::fmt::Display) -> EngineError {
 fn rolls(raw: &str) -> EngineResult<Vec<(f32, i8)>> {
     raw.split(',')
         .map(|r| {
-            let (at, by) = r
-                .split_once(':')
-                .ok_or_else(|| bad(format!("{r:?}: use seconds:by")))?;
-            Ok((
-                at.trim().parse().map_err(bad)?,
-                by.trim().parse().map_err(bad)?,
-            ))
+            let (at, by) = r.split_once(':').ok_or_else(|| bad(format!("{r:?}: use seconds:by")))?;
+            Ok((at.trim().parse().map_err(bad)?, by.trim().parse().map_err(bad)?))
         })
         .collect()
 }
@@ -35,11 +30,7 @@ fn main() -> EngineResult<()> {
         title.script_drum(rolls(&raw)?);
     }
     let step = engine::env::text("TITLE_STEP").map_or(Ok(1. / 60.), |v| v.parse().map_err(bad))?;
-    let settings = Settings::default()
-        .window(1376, 768)
-        .quality(Quality::High)
-        .vsync(false)
-        .fixed_dt(step);
+    let settings = Settings::default().window(1376, 768).quality(Quality::High).vsync(false).fixed_dt(step);
     let mut rate = solvane_rules::XpRate::default();
     Engine::run_with_settings("title room", settings, move |world, frame| {
         title.sync_xp_rate(rate);

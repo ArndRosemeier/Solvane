@@ -61,8 +61,7 @@ mod tests {
                  "mobs": [ { "creature": "redjaw_guard", "level": 9, "role": "folk" } ] }"#,
         )
         .unwrap();
-        let looks =
-            CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+        let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
         let mut h = Host::new(solvane_rules::test_rules(), OpenGround, "Downs", vec![]);
         crate::camps::spawn(&mut h, vec![camp], &looks, |_, _| 0.0, |_, _, _| Ok(0.0)).unwrap();
         let me = h.join("Ava", [3.0, 0.0, 3.0], 0.0);
@@ -76,19 +75,10 @@ mod tests {
             assert_eq!(h.carried(u).as_ref(), Some(&held));
             let hp = h.fight.unit(u).hp();
             let mine = Some(h.player(me).unwrap().unit);
-            h.fight.harm_from(
-                mine,
-                u,
-                hp + 1.0,
-                solvane_rules::Cause::Status("test".into()),
-            );
+            h.fight.harm_from(mine, u, hp + 1.0, solvane_rules::Cause::Status("test".into()));
             h.tick();
-            let left = (h.corpses())
-                .filter(|(c, _)| *c == u)
-                .flat_map(|(_, c)| c.things.iter());
-            let same = left
-                .filter(|(t, _)| matches!(t, Thing::Gear(i) if **i == held))
-                .count();
+            let left = (h.corpses()).filter(|(c, _)| *c == u).flat_map(|(_, c)| c.things.iter());
+            let same = left.filter(|(t, _)| matches!(t, Thing::Gear(i) if **i == held)).count();
             assert_eq!(same, 1, "{} is not in the loot", held.name);
             h.apply_intent(me, Intent::Cheat(Cheat::Respawn));
             h.tick();

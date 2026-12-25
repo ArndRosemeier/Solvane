@@ -18,44 +18,28 @@ pub(super) struct Pages {
 }
 
 /// The host interprets the selected index in exactly this order.
-fn reward_cards(
-    rules: &Rules,
-    inv: &Inventory,
-    quest: &QuestDef,
-) -> Option<Vec<crate::item_view::Card>> {
-    let offer = solvane_rules::LootSource::Quest {
-        class: &inv.owner.class,
-        quest,
-    };
+fn reward_cards(rules: &Rules, inv: &Inventory, quest: &QuestDef) -> Option<Vec<crate::item_view::Card>> {
+    let offer = solvane_rules::LootSource::Quest { class: &inv.owner.class, quest };
     let items = rules.loot(&offer, 0).ok()?.items;
     if quest.equipment && items.is_empty() {
         return None;
     }
-    Some(
-        items
-            .iter()
-            .enumerate()
-            .map(|(i, item)| {
-                crate::item_view::gear_card(
-                    rules,
-                    inv,
-                    item,
-                    solvane_rules::inventory::ItemId(u64::MAX - i as u64),
-                    rules.items.durability.max,
-                    inv.is_upgrade(rules, item),
-                    false,
-                )
-            })
-            .collect(),
-    )
+    Some(items.iter().enumerate().map(|(i, item)| {
+        crate::item_view::gear_card(
+            rules,
+            inv,
+            item,
+            solvane_rules::inventory::ItemId(u64::MAX - i as u64),
+            rules.items.durability.max,
+            inv.is_upgrade(rules, item),
+            false,
+        )
+    }).collect())
 }
 
 /// The one line that says what a piece does: its damage or its armour.
 fn gist(card: &crate::item_view::Card) -> Option<&str> {
-    card.lines
-        .iter()
-        .find(|(_, style)| *style == "tip")
-        .map(|(text, _)| text.as_str())
+    card.lines.iter().find(|(_, style)| *style == "tip").map(|(text, _)| text.as_str())
 }
 
 /// Where a piece just earned lies in the bags, while it beats what is worn.
@@ -68,42 +52,18 @@ fn to_wear(rules: &Rules, inv: &Inventory, names: &[String]) -> Option<Loc> {
 
 impl QuestUi {
     /// The newcomer's run hands `quest` in for its first piece, as the clicks do.
-    pub(crate) fn claim_first(
-        &mut self,
-        host: &Host,
-        who: PlayerId,
-        person: &str,
-        quest: &str,
-    ) -> Intent {
+    pub(crate) fn claim_first(&mut self, host: &Host, who: PlayerId, person: &str, quest: &str) -> Intent {
         let cards = (host.quests().and_then(|b| b.quest(quest)))
             .zip(host.inventory(who))
             .and_then(|(q, inv)| reward_cards(self.rules, inv, q));
-        self.earned = (
-            person.into(),
-            cards
-                .iter()
-                .flatten()
-                .take(1)
-                .map(|c| c.name.clone())
-                .collect(),
-        );
+        self.earned = (person.into(), cards.iter().flatten().take(1).map(|c| c.name.clone()).collect());
         self.talk = None;
-        Intent::Converse {
-            person: person.into(),
-            keyword: None,
-            choices: vec![(quest.into(), 0)],
-        }
+        Intent::Converse { person: person.into(), keyword: None, choices: vec![(quest.into(), 0)] }
     }
 
     /// "Wear it now" for the gear this person just paid, until it is worn; returns where it ends.
     pub(super) fn wear_earned(
-        &mut self,
-        ui: &SkinUi,
-        t: &Talk,
-        inv: &Inventory,
-        at: Pos2,
-        w: f32,
-        out: &mut Vec<Intent>,
+        &mut self, ui: &SkinUi, t: &Talk, inv: &Inventory, at: Pos2, w: f32, out: &mut Vec<Intent>,
     ) -> f32 {
         if self.earned.0 != t.person || !t.reply.review.is_empty() || t.reply.offer.is_some() {
             return at.y;
@@ -112,16 +72,7 @@ impl QuestUi {
             return at.y;
         };
         let rect = Rect::from_min_size(at, vec2(w, 44.));
-        if ui
-            .button(
-                "wear-earned",
-                rect,
-                "Wear it now",
-                ButtonKind::Primary,
-                true,
-            )
-            .clicked
-        {
+        if ui.button("wear-earned", rect, "Wear it now", ButtonKind::Primary, true).clicked {
             out.push(Intent::Item(ItemOp::Equip { from }));
         }
         at.y + 58.
@@ -166,16 +117,7 @@ impl QuestUi {
         {
             out.push(Intent::converse(&t.person, None));
         }
-        if ui
-            .button(
-                "talk-done",
-                cell(w - 118., 118.),
-                "Close",
-                ButtonKind::Normal,
-                true,
-            )
-            .clicked
-        {
+        if ui.button("talk-done", cell(w - 118., 118.), "Close", ButtonKind::Normal, true).clicked {
             self.close_talk();
         }
     }
@@ -233,21 +175,12 @@ impl QuestUi {
             };
             let hit = ui.button(("reward", id, index), rect, "", kind, page.age > 0.35);
             if let Some(icon) = self.icons.of(&card.icon) {
-                let place = Rect::from_min_size(
-                    rect.min + vec2(8., (rect.height() - 46.) / 2.),
-                    vec2(46., 46.),
-                );
+                let place = Rect::from_min_size(rect.min + vec2(8., (rect.height() - 46.) / 2.), vec2(46., 46.));
                 ui.picture(place, &icon, 1.);
             }
             crate::inventory_ui::upgrade_mark(ui, rect, card);
             let text = rect.min + vec2(66., (rect.height() - name_h - gist_h) / 2.);
-            ui.paragraph_colored(
-                text,
-                text_w,
-                &card.name,
-                "body",
-                crate::inventory_ui::card_colour(card),
-            );
+            ui.paragraph_colored(text, text_w, &card.name, "body", crate::inventory_ui::card_colour(card));
             if let Some(g) = gist {
                 ui.paragraph(text + vec2(0., name_h), text_w, g, "small");
             }
@@ -262,19 +195,11 @@ impl QuestUi {
         if let Some(i) = hovered.or(self.pages.reward) {
             if let Some(card) = cards.get(i) {
                 crate::inventory_ui::item_tip(
-                    ui,
-                    ("reward-tip", id, i),
-                    pos2(at.x - 464., 140.),
-                    card,
-                    400.,
+                    ui, ("reward-tip", id, i), pos2(at.x - 464., 140.), card, 400.,
                 );
             }
         }
-        let choice = if cards.is_empty() {
-            Some(0)
-        } else {
-            self.pages.reward
-        };
+        let choice = if cards.is_empty() { Some(0) } else { self.pages.reward };
         let action = if choice.is_none() {
             "Choose your reward"
         } else if last {
@@ -295,9 +220,7 @@ impl QuestUi {
             if self.earned.0 != t.person || self.choices.len() == 1 {
                 self.earned = (t.person.clone(), vec![]);
             }
-            self.earned
-                .1
-                .extend(cards.get(index).map(|c| c.name.clone()));
+            self.earned.1.extend(cards.get(index).map(|c| c.name.clone()));
             if last {
                 out.push(Intent::Converse {
                     person: t.person.clone(),
@@ -438,8 +361,7 @@ impl QuestUi {
         let mut leaves = vec![
             (
                 "Journal",
-                active
-                    .and_then(|_| book.journal_line(log, &q.id))
+                active.and_then(|_| book.journal_line(log, &q.id))
                     .unwrap_or_else(|| q.completion(log).to_owned()),
             ),
             ("Reward", self.reward_text(book, log, q)),
@@ -480,14 +402,7 @@ impl QuestUi {
             0.3,
             0.,
         );
-        ui.ink_text(
-            page,
-            r + vec2(0., 130. + h),
-            w,
-            &body.replace(['[', ']'], ""),
-            "ink_note",
-            0.32,
-        );
+        ui.ink_text(page, r + vec2(0., 130. + h), w, &body.replace(['[', ']'], ""), "ink_note", 0.32);
         if self.pages.completed {
             return;
         }
@@ -584,15 +499,9 @@ mod tests {
         let rules = solvane_rules::test_rules();
         let book = QuestBook::load(data.join("world/veridia/quests.json"), &rules).unwrap();
         let quest = book.quest("one_badge_two_owners").unwrap();
-        let owner = Owner {
-            class: "warrior".into(),
-            level: 1,
-        };
+        let owner = Owner { class: "warrior".into(), level: 1 };
         let inv = Inventory::new_character(&rules, owner, 0, 11).unwrap();
-        let offer = LootSource::Quest {
-            class: &inv.owner.class,
-            quest,
-        };
+        let offer = LootSource::Quest { class: &inv.owner.class, quest };
         let items = rules.loot(&offer, 0).unwrap().items;
         let cards = reward_cards(&rules, &inv, quest).unwrap();
         assert_eq!(cards.len(), items.len());
@@ -601,14 +510,8 @@ mod tests {
             assert_eq!(card.upgrade, inv.is_upgrade(&rules, item));
         }
         let weapon = inv.worn()[0].item;
-        assert!(cards[0]
-            .lines
-            .iter()
-            .any(|(l, _)| l == &format!("Replacing {}", weapon.name)));
-        assert!(cards[1]
-            .lines
-            .iter()
-            .any(|(l, _)| l.ends_with("slot empty")));
+        assert!(cards[0].lines.iter().any(|(l, _)| l == &format!("Replacing {}", weapon.name)));
+        assert!(cards[1].lines.iter().any(|(l, _)| l.ends_with("slot empty")));
 
         // The same offer must reflect changed equipment, including lost effects.
         let mut old = items[0].clone();
@@ -623,8 +526,6 @@ mod tests {
         assert!(lines.contains(&("-12 Strength".into(), "bad")));
         assert!(lines.contains(&(format!("Lose {}", lost.name), "bad")));
         let silver = if items[0].magic { "Gain" } else { "Lose" };
-        assert!(lines
-            .iter()
-            .any(|(l, _)| l == &format!("{silver} silvered attacks")));
+        assert!(lines.iter().any(|(l, _)| l == &format!("{silver} silvered attacks")));
     }
 }

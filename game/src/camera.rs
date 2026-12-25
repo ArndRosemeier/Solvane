@@ -77,10 +77,7 @@ mod tests {
     #[test]
     fn both_player_cameras_use_the_swept_eye() {
         for (src, start) in [
-            (
-                concat!(include_str!("main.rs"), include_str!("play_loop.rs")),
-                "impl Cam {",
-            ),
+            (concat!(include_str!("main.rs"), include_str!("play_loop.rs")), "impl Cam {"),
             (include_str!("items_check.rs"), "pub fn doll_cam("),
         ] {
             let method = src

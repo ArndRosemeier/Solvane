@@ -62,16 +62,10 @@ impl DungeonLooks {
         let feet: BTreeMap<String, [f32; 3]> =
             solvane_base::files::read_json(&dir.join("feet.json")).map_err(bad)?;
         for (name, look) in &mut looks.dressing.props {
-            let file = if look.file.is_empty() {
-                prop_path(name)?
-            } else {
-                &look.file
-            };
-            let foot = feet.get(file).ok_or_else(|| {
-                bad(format!(
-                    "feet.json has no {file}: run python3 tools/prop_feet.py"
-                ))
-            })?;
+            let file = if look.file.is_empty() { prop_path(name)? } else { &look.file };
+            let foot = feet
+                .get(file)
+                .ok_or_else(|| bad(format!("feet.json has no {file}: run python3 tools/prop_feet.py")))?;
             look.foot_m = Some(*foot);
         }
         Ok(looks)

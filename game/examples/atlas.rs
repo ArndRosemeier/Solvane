@@ -335,10 +335,9 @@ impl Bake<'_> {
                 let coast = self.c.coast_distance(x, z);
                 let wl = self.c.water_level(x, z).unwrap_or(f32::MIN);
                 // Brooks are narrower than a pixel: `stamp_brooks` draws them.
-                let brook = self
-                    .c
-                    .river_at(x, z)
-                    .is_some_and(|r| r.brook && r.distance < r.width_m && !r.in_lake);
+                let brook = self.c.river_at(x, z).is_some_and(|r| {
+                    r.brook && r.distance < r.width_m && !r.in_lake
+                });
                 let depth = if brook { 0.0 } else { (wl - h).max(0.0) };
                 *f = Field {
                     h,
@@ -560,34 +559,15 @@ impl Bake<'_> {
 
     /// Lava, wider than it is so that it shows, with its light round it.
     fn stamp_lava(&self, img: &mut Img) {
-        for (wider, alpha, col) in [
-            (16.0, 0.7, self.look.lava.glow),
-            (0.0, 0.95, self.look.lava.melt),
-        ] {
+        for (wider, alpha, col) in [(16.0, 0.7, self.look.lava.glow), (0.0, 0.95, self.look.lava.melt)] {
             let mut cov = vec![0.0; self.w * self.h];
             for v in self.c.volcanoes() {
                 let mid = self.px(v.spec.at);
                 let lake = 2.0 * v.spec.lake.radius_m + wider;
-                stroke(
-                    &mut cov,
-                    self.w,
-                    self.h,
-                    mid,
-                    [mid[0] + 0.01, mid[1]],
-                    lake / self.m,
-                    alpha,
-                );
+                stroke(&mut cov, self.w, self.h, mid, [mid[0] + 0.01, mid[1]], lake / self.m, alpha);
                 for s in v.flows.iter().flat_map(|f| f.points.windows(2)) {
                     let width = ((2.0 * s[0].half_m + wider) / self.m).max(1.2);
-                    stroke(
-                        &mut cov,
-                        self.w,
-                        self.h,
-                        self.px(s[0].at),
-                        self.px(s[1].at),
-                        width,
-                        alpha,
-                    );
+                    stroke(&mut cov, self.w, self.h, self.px(s[0].at), self.px(s[1].at), width, alpha);
                 }
             }
             lay(img, &cov, col);
@@ -1063,30 +1043,12 @@ impl Bake<'_> {
     fn known_roads(&self, ink: &mut [f32], scale: f32) {
         let (w, h, m) = (self.w, self.h, self.m);
         for line in self.towns.district_walks().expect("upper streets") {
-            polyline(
-                ink,
-                w,
-                h,
-                &line,
-                |p| self.px(p),
-                1.15 * scale.sqrt(),
-                0.72,
-                None,
-            );
+            polyline(ink, w, h, &line, |p| self.px(p), 1.15 * scale.sqrt(), 0.72, None);
         }
         // The bridge is a public causeway even over unseen sea tiles.
         for (a, b, _, open) in self.towns.concord_road() {
             if open {
-                polyline(
-                    ink,
-                    w,
-                    h,
-                    &[a, b],
-                    |p| self.px(p),
-                    2.2 * scale.sqrt(),
-                    0.88,
-                    None,
-                );
+                polyline(ink, w, h, &[a, b], |p| self.px(p), 2.2 * scale.sqrt(), 0.88, None);
             }
         }
         for r in &self.c.map.roads {

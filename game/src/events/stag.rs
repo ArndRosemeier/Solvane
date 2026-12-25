@@ -81,21 +81,14 @@ impl Stags {
         dt: f32,
     ) -> EngineResult<()> {
         let eye = world.camera().eye();
-        let now = host
-            .events()
-            .now
-            .as_ref()
-            .filter(|n| n.kind == Kind::WhiteStag);
+        let now = host.events().now.as_ref().filter(|n| n.kind == Kind::WhiteStag);
         self.keep_hoard(world, now, land, eye)?;
         let chest = now.map(|n| {
             let (foot, yaw) = chamber(n, land);
             (n.id(), foot, yaw)
         });
         Chest::keep(&mut self.chest, chest, world, host, dt)?;
-        let Some((at, way_yaw, mps)) = host
-            .stag()
-            .filter(|_| now.is_some_and(|n| clock_s >= n.starts_s))
-        else {
+        let Some((at, way_yaw, mps)) = host.stag().filter(|_| now.is_some_and(|n| clock_s >= n.starts_s)) else {
             return self.gone(world);
         };
         let feet = Vec3::new(at[0], land.drawn_height(at[0], at[1]), at[1]);
@@ -126,19 +119,10 @@ impl Stags {
         if let Some(model) = job.poll() {
             self.loading = None;
             let model = Arc::new(model.map_err(EngineError::InvalidValue)??);
-            let place = Place::new(feet.x, feet.y, feet.z)
-                .with_yaw_deg(yaw)
-                .with_scale(SCALE);
+            let place = Place::new(feet.x, feet.y, feet.z).with_yaw_deg(yaw).with_scale(SCALE);
             let entity = world.spawn_animated_shared(model, place)?;
             world.play_animation(entity, "Idle")?;
-            self.body = Some(Stag {
-                entity,
-                clip: "Idle",
-                yaw,
-                pitch: 0.0,
-                turning: 0.0,
-                tipping: 0.0,
-            });
+            self.body = Some(Stag { entity, clip: "Idle", yaw, pitch: 0.0, turning: 0.0, tipping: 0.0 });
         }
         Ok(())
     }
@@ -151,14 +135,7 @@ impl Stags {
     }
 
     /// A call when it first shows, and its hooves as it goes on.
-    fn hear(
-        &mut self,
-        world: &mut World,
-        sounds: &mut Sounds,
-        eye: Vec3,
-        feet: Vec3,
-        now: Option<&Happening>,
-    ) -> EngineResult<()> {
+    fn hear(&mut self, world: &mut World, sounds: &mut Sounds, eye: Vec3, feet: Vec3, now: Option<&Happening>) -> EngineResult<()> {
         let Some(now) = now.filter(|_| self.body.is_some()) else {
             return Ok(());
         };
@@ -166,23 +143,13 @@ impl Stags {
         if self.heard != this {
             let known = self.heard.as_ref().is_some_and(|(id, _)| *id == now.id());
             self.heard = this;
-            let moment = if known {
-                EventMoment::StagGoes
-            } else {
-                EventMoment::StagCalls
-            };
+            let moment = if known { EventMoment::StagGoes } else { EventMoment::StagCalls };
             sounds.event(world, moment, eye, feet + Vec3::Y * 1.5)?;
         }
         Ok(())
     }
 
-    fn keep_hoard(
-        &mut self,
-        world: &mut World,
-        now: Option<&Happening>,
-        land: &Arc<Continent>,
-        eye: Vec3,
-    ) -> EngineResult<()> {
+    fn keep_hoard(&mut self, world: &mut World, now: Option<&Happening>, land: &Arc<Continent>, eye: Vec3) -> EngineResult<()> {
         let wanted = now.filter(|n| flat::dist(eye, n.at) < FAR_M);
         if let (None, Some(now)) = (&self.hoard, wanted) {
             let (land, of) = (land.clone(), now.clone());
@@ -208,9 +175,7 @@ impl Stags {
         }
         // It stays after the event until nobody is near to see it go.
         let over = now.is_none_or(|n| n.id() != h.event);
-        if h.building.is_none()
-            && flat::dist(eye, h.foot) > if over { NEAR_M * 0.5 } else { FAR_M * 1.1 }
-        {
+        if h.building.is_none() && flat::dist(eye, h.foot) > if over { NEAR_M * 0.5 } else { FAR_M * 1.1 } {
             for id in std::mem::take(&mut h.entities) {
                 world.despawn(id);
             }
@@ -243,26 +208,14 @@ impl Stag {
             None => way_yaw,
         };
         let to = self.yaw + angle::turn_deg(self.yaw, to);
-        let draw = TURNS[usize::from(!stands)];
-        glide(&mut self.yaw, &mut self.turning, to, draw, dt);
-        let clip = if stands {
-            "Idle"
-        } else if mps < RUNS_MPS {
-            "Walk"
-        } else {
-            "Run"
-        };
+        glide(&mut self.yaw, &mut self.turning, to, TURNS[usize::from(!stands)], dt);
+        let clip = if stands { "Idle" } else if mps < RUNS_MPS { "Walk" } else { "Run" };
         if clip != self.clip {
             self.clip = clip;
             world.play_animation(self.entity, clip)?;
         }
-        let own = world
-            .animation_ground_speed(self.entity, clip)?
-            .filter(|_| !stands);
-        world.set_animation_speed(
-            self.entity,
-            own.map_or(1.0, |v| (mps / (v * SCALE).max(0.1)).clamp(0.5, 1.8)),
-        )?;
+        let own = world.animation_ground_speed(self.entity, clip)?.filter(|_| !stands);
+        world.set_animation_speed(self.entity, own.map_or(1.0, |v| (mps / (v * SCALE).max(0.1)).clamp(0.5, 1.8)))?;
         let (height, slope) = footing(land, feet, self.yaw);
         let tip = -slope.atan().to_degrees();
         glide(&mut self.pitch, &mut self.tipping, tip, TIPS, dt);
@@ -301,8 +254,7 @@ fn footing(land: &Continent, feet: Vec3, yaw: f32) -> (f32, f32) {
 /// The floor of the chamber and the way it opens: towards the last stand.
 pub(super) fn chamber(now: &Happening, land: &Continent) -> (Vec3, f32) {
     let [x, _, z] = now.at;
-    let nearest =
-        (now.way.iter()).min_by(|a, b| flat::dist(now.at, **a).total_cmp(&flat::dist(now.at, **b)));
+    let nearest = (now.way.iter()).min_by(|a, b| flat::dist(now.at, **a).total_cmp(&flat::dist(now.at, **b)));
     let yaw = nearest.map_or(0.0, |&p| flat::yaw_to(now.at, p));
     (Vec3::new(x, land.drawn_height(x, z), z), yaw)
 }
@@ -327,33 +279,13 @@ pub(super) fn mound(land: &Continent, now: &Happening) -> EngineResult<Vec<(Prep
         for (z, high) in [(-0.62f32, 0.86f32), (0.5, 0.78)] {
             let lean = Quat::from_rotation_z(side * rng.range([0.03, 0.12]));
             // Let well into the ground, which may slope.
-            slab(
-                Vec3::new(side * 0.98, high - 0.47, z),
-                Vec3::new(0.15, high + 0.25, 0.6),
-                lean,
-                &mut rng,
-            )?;
+            slab(Vec3::new(side * 0.98, high - 0.47, z), Vec3::new(0.15, high + 0.25, 0.6), lean, &mut rng)?;
         }
     }
-    slab(
-        Vec3::new(0.0, 0.62, -1.24),
-        Vec3::new(0.95, 0.85, 0.14),
-        Quat::from_rotation_x(-0.06),
-        &mut rng,
-    )?;
-    slab(
-        Vec3::new(0.05, 1.52, -0.05),
-        Vec3::new(1.42, 0.17, 1.42),
-        Quat::from_rotation_x(0.07) * Quat::from_rotation_z(-0.05),
-        &mut rng,
-    )?;
+    slab(Vec3::new(0.0, 0.62, -1.24), Vec3::new(0.95, 0.85, 0.14), Quat::from_rotation_x(-0.06), &mut rng)?;
+    slab(Vec3::new(0.05, 1.52, -0.05), Vec3::new(1.42, 0.17, 1.42), Quat::from_rotation_x(0.07) * Quat::from_rotation_z(-0.05), &mut rng)?;
     // Its door lies where it fell.
-    slab(
-        Vec3::new(1.5, 0.14, 2.1),
-        Vec3::new(0.62, 0.1, 0.85),
-        Quat::from_rotation_y(0.5) * Quat::from_rotation_z(0.12),
-        &mut rng,
-    )?;
+    slab(Vec3::new(1.5, 0.14, 2.1), Vec3::new(0.62, 0.1, 0.85), Quat::from_rotation_y(0.5) * Quat::from_rotation_z(0.12), &mut rng)?;
     stone_of("split_granite", 1.8, &mut slabs)?;
 
     // The heap thrown against it: thick at the back and the sides, fallen
@@ -365,11 +297,7 @@ pub(super) fn mound(land: &Continent, now: &Happening) -> EngineResult<Vec<(Prep
         let up = (i as f32 / HEAP as f32).powf(0.9);
         let uneven = 1.0 + 0.16 * (turn * 2.0 + wave).sin() + 0.09 * (turn * 5.0 + lump).sin();
         // Two in five lie deeper, so nothing is seen through between the outer ones.
-        let deep = if i % 5 < 2 {
-            rng.range([0.62, 0.9])
-        } else {
-            rng.range([0.93, 1.06])
-        };
+        let deep = if i % 5 < 2 { rng.range([0.62, 0.9]) } else { rng.range([0.93, 1.06]) };
         let out = WIDE_M * uneven * (1.0 - 0.62 * up * up).max(0.0).sqrt() * deep;
         let p = Vec3::new(turn.sin() * out, 0.0, turn.cos() * out);
         // The mouth and the way to it, and the chamber itself.
@@ -380,39 +308,26 @@ pub(super) fn mound(land: &Continent, now: &Happening) -> EngineResult<Vec<(Prep
         let world = q * p;
         let c = world.with_y(ground(world).min(0.25) * (1.0 - up) + HIGH_M * up - 0.08);
         let big = rng.range([0.18, 0.32]) + if rng.f32() < 0.15 { 0.2 } else { 0.0 };
-        let half = Vec3::new(
-            big * rng.range([0.9, 1.6]),
-            big * rng.range([0.52, 0.8]),
-            big * rng.range([0.8, 1.2]),
-        );
-        let lean = Quat::from_rotation_y(turn + rng.range([-0.4, 0.4]))
-            * Quat::from_rotation_x((1.0 - up) * 0.6 + rng.range([-0.3, 0.3]));
+        let half = Vec3::new(big * rng.range([0.9, 1.6]), big * rng.range([0.52, 0.8]), big * rng.range([0.8, 1.2]));
+        let lean = Quat::from_rotation_y(turn + rng.range([-0.4, 0.4])) * Quat::from_rotation_x((1.0 - up) * 0.6 + rng.range([-0.3, 0.3]));
         let shade = grey(&mut rng);
         block(&mut heap, c, tilted(lean), half, shade, SPLIT, &mut rng)?;
     }
     // Some have rolled off into the grass.
     for _ in 0..46 {
-        let (turn, out) = (
-            rng.range([0.0, TAU]),
-            WIDE_M + 0.2 + 3.4 * rng.f32().powi(2),
-        );
+        let (turn, out) = (rng.range([0.0, TAU]), WIDE_M + 0.2 + 3.4 * rng.f32().powi(2));
         let p = Vec3::new(turn.sin() * out, 0.0, turn.cos() * out);
         let big = rng.range([0.07, 0.24]);
         let half = Vec3::new(big * 1.2, big * rng.range([0.5, 0.8]), big);
         let world = q * p;
         let c = world.with_y(ground(world) + half.y * 0.35);
-        let lean = Quat::from_rotation_y(rng.range([0.0, TAU]))
-            * Quat::from_rotation_x(rng.range([-0.3, 0.3]));
+        let lean = Quat::from_rotation_y(rng.range([0.0, TAU])) * Quat::from_rotation_x(rng.range([-0.3, 0.3]));
         let shade = grey(&mut rng);
         block(&mut heap, c, tilted(lean), half, shade, SPLIT, &mut rng)?;
     }
     stone_of("split_granite", 1.3, &mut heap)?;
     for m in [&mut slabs, &mut heap] {
-        m.set_growth(Growth {
-            moss: 0.42,
-            lichen: 0.3,
-            stains: 0.25,
-        })?;
+        m.set_growth(Growth { moss: 0.42, lichen: 0.3, stains: 0.25 })?;
     }
     Ok(vec![(slabs.prepare(), true), (heap.prepare(), true)])
 }

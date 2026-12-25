@@ -58,18 +58,8 @@ impl EventCheck {
             let kind = Kind::ALL.into_iter().find(|k| k.id() == id);
             kind.ok_or_else(|| format!("SOLVANE_EVENT: no event `{id}`"))
         };
-        let kinds = kind
-            .unwrap_or(Kind::FallenStar.id())
-            .split(',')
-            .map(named)
-            .collect::<Result<_, _>>()?;
-        Ok(Some(Self {
-            kinds,
-            since_s: 0.0,
-            called: 0,
-            shown_s: 0.0,
-            stood: 0,
-        }))
+        let kinds = kind.unwrap_or(Kind::FallenStar.id()).split(',').map(named).collect::<Result<_, _>>()?;
+        Ok(Some(Self { kinds, since_s: 0.0, called: 0, shown_s: 0.0, stood: 0 }))
     }
 
     /// One event, for a film of it (`film.rs`).
@@ -119,11 +109,7 @@ impl EventCheck {
             world.check(&format!("{} finds a place", kind.id()), false);
             self.shown_s = EACH_S * 2.0;
         }
-        let ready = if self.called == 0 {
-            self.since_s > ENTRY_S
-        } else {
-            self.shown_s > EACH_S
-        };
+        let ready = if self.called == 0 { self.since_s > ENTRY_S } else { self.shown_s > EACH_S };
         if let Some(&next) = self.kinds.get(self.called).filter(|_| ready) {
             let sky = &host.rules().world;
             let hour = sky.hour_of(host.clock_s());
@@ -138,12 +124,7 @@ impl EventCheck {
             overland.call_event(next);
         }
         let last = self.called.checked_sub(1).map(|i| self.kinds[i]);
-        let Some(now) = host
-            .events()
-            .now
-            .clone()
-            .filter(|now| last == Some(now.kind))
-        else {
+        let Some(now) = host.events().now.clone().filter(|now| last == Some(now.kind)) else {
             return;
         };
         // Each has its time from when it begins, not from when it was called.
@@ -156,17 +137,12 @@ impl EventCheck {
             world.report("event_ebb_m", host.ebb().by_m);
             let stage = usize::from(gone);
             // Whoever begins on this beach keeps their own view until the sea is gone.
-            let here = host
-                .players()
-                .any(|(_, p)| flat::dist(p.feet, now.at) < BEACH_M[0] * 1.5);
+            let here = host.players().any(|(_, p)| flat::dist(p.feet, now.at) < BEACH_M[0] * 1.5);
             if self.stood > stage || (!gone && here) {
                 (None, Vec3::from(now.at))
             } else {
                 self.stood = stage + 1;
-                (
-                    Some(flat::ahead(now.at, shore.cave[2], BEACH_M[stage])),
-                    Vec3::from(now.at),
-                )
+                (Some(flat::ahead(now.at, shore.cave[2], BEACH_M[stage])), Vec3::from(now.at))
             }
         } else if let Some(herd) = host.herd() {
             let first = self.stood == 0;
@@ -180,10 +156,7 @@ impl EventCheck {
             let near = if self.stood == 0 { 32.0 } else { 20.0 };
             let first = self.stood == 0 || (self.since_s % 14.0) < dt;
             self.stood = 1;
-            (
-                first.then(|| flat::ahead([at[0], 0.0, at[1]], yaw + 180.0, near)),
-                Vec3::new(at[0], 0.0, at[1]),
-            )
+            (first.then(|| flat::ahead([at[0], 0.0, at[1]], yaw + 180.0, near)), Vec3::new(at[0], 0.0, at[1]))
         } else if let Some(pod) = host.pod() {
             // On the shore before the place where a whale leaps nearest, and
             // a little past it, so that the player's back does not hide it.
@@ -197,29 +170,19 @@ impl EventCheck {
                     let landward = flat::yaw_to(at, feet);
                     let dry = |p: &[f32; 3]| overland.ground_at(p[0], p[2]) > now.at[1] + DRY_M;
                     let steps = (0..(flat::dist(at, feet) / 4.0) as u32).map(|i| i as f32 * 4.0);
-                    let stand = steps
-                        .map(|far| flat::ahead([at[0], 0.0, at[1]], landward, far))
-                        .find(dry)
-                        .unwrap_or(feet);
+                    let stand = steps.map(|far| flat::ahead([at[0], 0.0, at[1]], landward, far)).find(dry).unwrap_or(feet);
                     world.report("whale_leaps_at_m", flat::dist(stand, at));
                     let look = flat::ahead(stand, flat::yaw_to(stand, at) + PAST_DEG, 100.0);
                     (Some(stand), Vec3::from(look))
                 }
                 _ => (feet, Vec3::from(now.at)),
             }
-        } else if let Some(landing) = events
-            .ship
-            .landing(&now)
-            .filter(|_| now.kind == Kind::MerchantShip)
-        {
+        } else if let Some(landing) = events.ship.landing(&now).filter(|_| now.kind == Kind::MerchantShip) {
             // Before the counter, the ship behind the stall.
             let first = self.stood == 0;
             self.stood = 1;
             world.report("captain_sells", host.captain().is_some());
-            (
-                first.then(|| flat::ahead(now.at, landing.stall[2], COUNTER_M)),
-                Vec3::from(now.at),
-            )
+            (first.then(|| flat::ahead(now.at, landing.stall[2], COUNTER_M)), Vec3::from(now.at))
         } else if now.kind == Kind::MoonNight {
             let first = self.stood == 0;
             self.stood = 1;
@@ -227,10 +190,7 @@ impl EventCheck {
                 // The flowers take their time to open: look when they have.
                 *clock_s = clock_s.max(now.starts_s + events.moons.opens_s * 1.2);
             }
-            (
-                first.then_some([now.at[0], 0.0, now.at[2] + GLADE_M]),
-                Vec3::from(now.at),
-            )
+            (first.then_some([now.at[0], 0.0, now.at[2] + GLADE_M]), Vec3::from(now.at))
         } else {
             // On the far side from where it comes, so that it is in view.
             let from = Falling::new(&now, &events.star).comes_from();
@@ -259,13 +219,11 @@ impl EventCheck {
 /// When and where the leap nearest to `feet` is at its height.
 fn nearest_leap(pod: &Pod, starts_s: f64, ends_s: f64, feet: [f32; 3]) -> Option<(f64, [f32; 2])> {
     let times = (0..((ends_s - starts_s) * 2.0) as u32).map(|i| starts_s + f64::from(i) * 0.5);
-    let leaps = times
-        .flat_map(|t| pod.whales.iter().map(move |w| (t, w)))
-        .filter_map(|(t, whale)| {
-            let pose = pod.pose(whale, t);
-            let (_, since, _) = pose.act.filter(|(does, ..)| *does == Move::Leap)?;
-            let at_height = (since - Move::Leap.peak_s()).abs() < 0.3;
-            at_height.then(|| (t, pod.way.beside(pose.along_m, pose.side_m)))
-        });
+    let leaps = times.flat_map(|t| pod.whales.iter().map(move |w| (t, w))).filter_map(|(t, whale)| {
+        let pose = pod.pose(whale, t);
+        let (_, since, _) = pose.act.filter(|(does, ..)| *does == Move::Leap)?;
+        let at_height = (since - Move::Leap.peak_s()).abs() < 0.3;
+        at_height.then(|| (t, pod.way.beside(pose.along_m, pose.side_m)))
+    });
     leaps.min_by(|a, b| flat::dist(feet, a.1).total_cmp(&flat::dist(feet, b.1)))
 }

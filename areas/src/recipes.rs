@@ -1239,10 +1239,9 @@ impl Palette {
             .iter()
             .flat_map(|w| w.linings().into_iter().map(move |l| (w.id(), l)));
         for (id, (name, min, max)) in places {
-            let finish = paint
-                .linings
-                .get(name)
-                .ok_or_else(|| AreaError(format!("{id}: unknown dungeon lining '{name}'")))?;
+            let finish = paint.linings.get(name).ok_or_else(|| {
+                AreaError(format!("{id}: unknown dungeon lining '{name}'"))
+            })?;
             let [walls, floors] = self.cave_layers(&finish.walls, &finish.floors)?;
             self.linings.push(DungeonLining {
                 min,
@@ -1256,11 +1255,7 @@ impl Palette {
         Ok(self)
     }
 
-    fn cave_layers(
-        &mut self,
-        walls: &PaintSet,
-        floors: &PaintSet,
-    ) -> Result<[usize; 2], AreaError> {
+    fn cave_layers(&mut self, walls: &PaintSet, floors: &PaintSet) -> Result<[usize; 2], AreaError> {
         let mut place = |want: &PaintSet| -> usize {
             if let Some(i) = self
                 .sets
@@ -1306,8 +1301,7 @@ mod tests {
     use super::*;
 
     fn recipe(biome: &str) -> RegionRecipe {
-        let path = solvane_base::repo::data()
-            .join("world/veridia/biomes")
+        let path = solvane_base::repo::data().join("world/veridia/biomes")
             .join(format!("{biome}.json"));
         crate::read(&path).expect("recipe")
     }
@@ -1367,8 +1361,9 @@ mod tests {
         let biome: crate::data::Biome =
             crate::read(&data.join("areas/biomes/suncoast_downs.json")).unwrap();
         let mut paint = biome.ground.paint.unwrap();
-        let sites = ["underways", "gnollcrag_warrens", "cinderwick_under_vaults"]
-            .map(|id| Arc::new(crate::dungeon::Warren::load(&data.join("dungeons"), id).unwrap()));
+        let sites = ["underways", "gnollcrag_warrens", "cinderwick_under_vaults"].map(|id| {
+            Arc::new(crate::dungeon::Warren::load(&data.join("dungeons"), id).unwrap())
+        });
         let base = Palette::from_paint(&paint, &RegionRecipes::default()).unwrap();
         let pal = base.clone().with_linings(&paint, &sites).unwrap();
         assert_eq!(pal.under_land, base.under_land);
@@ -1414,9 +1409,7 @@ mod tests {
             assert_eq!(pal.under_land, Some([n, n + 1]));
             assert_eq!(pal.with_under_land(&caves).unwrap().sets.len(), n + 2);
         }
-        assert!(surface(MAX_SETS_WITH_CAVES - 1)
-            .with_under_land(&caves)
-            .is_err());
+        assert!(surface(MAX_SETS_WITH_CAVES - 1).with_under_land(&caves).is_err());
     }
 
     #[test]

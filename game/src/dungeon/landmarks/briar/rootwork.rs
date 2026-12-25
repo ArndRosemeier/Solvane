@@ -4,21 +4,9 @@ use super::parts::round;
 use super::*;
 
 /// The passages of the crypt are dressed stone, the others brick.
-const STONE_WAYS: [&str; 4] = [
-    "burial_way",
-    "ossuary_way",
-    "mourners_stair",
-    "gardeners_tunnel",
-];
+const STONE_WAYS: [&str; 4] = ["burial_way", "ossuary_way", "mourners_stair", "gardeners_tunnel"];
 /// The passages the briar has taken.
-const BRIAR_WAYS: [&str; 6] = [
-    "cellar_to_roots",
-    "cells_to_roots",
-    "well_steps",
-    "burial_way",
-    "mourners_stair",
-    "gardeners_tunnel",
-];
+const BRIAR_WAYS: [&str; 6] = ["cellar_to_roots", "cells_to_roots", "well_steps", "burial_way", "mourners_stair", "gardeners_tunnel"];
 
 pub(super) fn root_cellar(room: &mut Room) -> EngineResult<()> {
     // What is left of the larder.
@@ -64,15 +52,7 @@ fn limb(room: &mut Room, a: f32, r: f32) -> EngineResult<()> {
     if !room.free(foot, 1.2) {
         // Over a doorway it only looks down.
         let end = head * 0.7 + Y * 0.2;
-        return room.briar(
-            &[
-                (head, r),
-                (head * 0.86 - Y * 0.7, r * 0.8),
-                (end - Y * 1.1, r * 0.4),
-                (end - Y * 1.5 + round(a + 1.) * 1.2, 0.04),
-            ],
-            true,
-        );
+        return room.briar(&[(head, r), (head * 0.86 - Y * 0.7, r * 0.8), (end - Y * 1.1, r * 0.4), (end - Y * 1.5 + round(a + 1.) * 1.2, 0.04)], true);
     }
     let y = room.ground(foot).unwrap_or(0.);
     let bow = round(a + 0.25) * (wall * 0.62);
@@ -96,23 +76,7 @@ fn basket(room: &mut Room, p: Vec3, count: usize) -> EngineResult<()> {
     let straw = rgb(136, 102, 62);
     let y = room.ground(p).unwrap_or(0.);
     let c = p + Y * (y + 0.36);
-    lathe(
-        &mut room.m.cloth,
-        c,
-        [way, side],
-        &[
-            (0.05, 0.05, 0.),
-            (0., 0.27, 0.02),
-            (0.3, 0.36, 0.03),
-            (0.62, 0.4, 0.03),
-            (0.66, 0.43, 0.),
-            (0.64, 0.37, 0.),
-            (0.2, 0.3, 0.),
-            (0.1, 0.05, 0.),
-        ],
-        24,
-        |k| dimmed(straw, if k % 2 == 0 { 0.95 } else { 0.68 }),
-    )?;
+    lathe(&mut room.m.cloth, c, [way, side], &[(0.05, 0.05, 0.), (0., 0.27, 0.02), (0.3, 0.36, 0.03), (0.62, 0.4, 0.03), (0.66, 0.43, 0.), (0.64, 0.37, 0.), (0.2, 0.3, 0.), (0.1, 0.05, 0.)], 24, |k| dimmed(straw, if k % 2 == 0 { 0.95 } else { 0.68 }))?;
     room.stop(c, way, v(0.36, 0.36, 0.34));
     for _ in 0..count {
         let q = p + way * 0.7 + round(room.rng.range([0., TAU])) * room.rng.range([0., 1.1]);
@@ -121,41 +85,16 @@ fn basket(room: &mut Room, p: Vec3, count: usize) -> EngineResult<()> {
         let up = (Y + round(room.rng.range([0., TAU])) * 0.8).normalize();
         let at = v(q.x, y + r * 0.85, q.z) - up * r;
         let tones = [rgb(206, 196, 172), rgb(158, 92, 118)];
-        lathe(
-            &mut room.m.cloth,
-            at,
-            [up, up.any_orthonormal_vector()],
-            &[
-                (-r * 0.7, 0.004, 0.),
-                (0., r * 0.5, 0.),
-                (r * 0.7, r, 0.),
-                (r * 1.5, r * 0.86, 0.),
-                (r * 1.85, r * 0.2, 0.),
-            ],
-            9,
-            |k| tones[k % 3 / 2],
-        )?;
+        lathe(&mut room.m.cloth, at, [up, up.any_orthonormal_vector()], &[(-r * 0.7, 0.004, 0.), (0., r * 0.5, 0.), (r * 0.7, r, 0.), (r * 1.5, r * 0.86, 0.), (r * 1.85, r * 0.2, 0.)], 9, |k| tones[k % 3 / 2])?;
     }
     Ok(())
 }
 
 pub(super) fn well_house(room: &mut Room) -> EngineResult<()> {
     for i in 0..2 {
-        room.arch(
-            Y * 5.,
-            round(PI * 0.5 * i as f32 + PI * 0.25),
-            9.,
-            [0.5, 0.6],
-            false,
-        )?;
+        room.arch(Y * 5., round(PI * 0.5 * i as f32 + PI * 0.25), 9., [0.5, 0.6], false)?;
     }
-    room.beam_of_light(
-        v(0., 9.1, 0.),
-        v(0.5, 0.1, -0.6),
-        [2.6, 3.4],
-        daylight(),
-        0.9,
-    )?;
+    room.beam_of_light(v(0., 9.1, 0.), v(0.5, 0.1, -0.6), [2.6, 3.4], daylight(), 0.9)?;
     room.m.lamps.push((v(0., 6.4, 0.), daylight(), 6., 11.));
     room.strewn(Vec3::ZERO, 240, 4.6, [0.12, 0.06], dead_leaf())?;
     room.rubble(v(-2.6, 0., -2.4), 16, 1.6, false)?;
@@ -165,57 +104,20 @@ pub(super) fn well_house(room: &mut Room) -> EngineResult<()> {
     let way = (X * 0.5 + Z + Y * 0.1).normalize();
     let c = p + Y * (y + 0.2);
     let tone = |k: usize| dimmed(oak(), 0.6 + 0.08 * (k % 4) as f32);
-    lathe(
-        &mut room.m.enamel,
-        c,
-        [way, Y.cross(way).normalize()],
-        &[
-            (0., 0.17, 0.),
-            (0.36, 0.21, 0.01),
-            (0.37, 0.185, 0.),
-            (0.05, 0.15, 0.),
-        ],
-        16,
-        tone,
-    )?;
+    lathe(&mut room.m.enamel, c, [way, Y.cross(way).normalize()], &[(0., 0.17, 0.), (0.36, 0.21, 0.01), (0.37, 0.185, 0.), (0.05, 0.15, 0.)], 16, tone)?;
     for t in [0.07, 0.29] {
-        hoop(
-            &mut room.m.bronze,
-            c + way * t,
-            Y.cross(way).normalize(),
-            way.cross(Y.cross(way)).normalize(),
-            0.182 + t * 0.11,
-            0.03,
-            old_iron(),
-        )?;
+        hoop(&mut room.m.bronze, c + way * t, Y.cross(way).normalize(), way.cross(Y.cross(way)).normalize(), 0.182 + t * 0.11, 0.03, old_iron())?;
     }
     for i in 0..5 {
         let q = p + v(0.5 + 0.02 * i as f32, y + 0.03 + 0.035 * i as f32, 0.7);
-        hoop(
-            &mut room.m.cloth,
-            q,
-            X,
-            Z,
-            0.24 - 0.02 * i as f32,
-            0.045,
-            rgb(132, 110, 78),
-        )?;
+        hoop(&mut room.m.cloth, q, X, Z, 0.24 - 0.02 * i as f32, 0.045, rgb(132, 110, 78))?;
     }
     for a in [0.9, 3.6] {
         let out = round(a);
         let d = room.reach(Y * 5., out, 9.);
         let foot = out * (room.reach(Y, out, 9.) - 0.5);
         if d < 8.5 && room.free(foot, 0.7) {
-            room.briar(
-                &[
-                    (out * (d + 0.3) + Y * 5.4, 0.22),
-                    (out * (d - 0.4) + Y * 3.6, 0.2),
-                    (foot + Y * 1.6, 0.17),
-                    (foot + Y * 0.1, 0.13),
-                    (foot + round(a + 1.4) * 1.3 + Y * 0.04, 0.05),
-                ],
-                true,
-            )?;
+            room.briar(&[(out * (d + 0.3) + Y * 5.4, 0.22), (out * (d - 0.4) + Y * 3.6, 0.2), (foot + Y * 1.6, 0.17), (foot + Y * 0.1, 0.13), (foot + round(a + 1.4) * 1.3 + Y * 0.04, 0.05)], true)?;
         }
     }
     Ok(())
@@ -258,26 +160,11 @@ fn post(room: &mut Room, head: Vec3, out: Vec3, floor: f32) -> EngineResult<()> 
     let h = up / n as f32;
     for i in 0..n {
         let more = if i == 0 || i + 1 == n { 0.08 } else { 0. };
-        let c = dimmed(
-            limestone(),
-            room.rng.range([0.6, 0.98]) * if i == 0 { 0.82 } else { 1. },
-        );
+        let c = dimmed(limestone(), room.rng.range([0.6, 0.98]) * if i == 0 { 0.82 } else { 1. });
         let half = v(0.36 + more, h * 0.5 - 0.007, 0.27 + more);
-        block(
-            &mut room.m.stone,
-            v(head.x, floor + h * (i as f32 + 0.5) - 0.05, head.z),
-            [side, Y, out],
-            half,
-            0.045,
-            &mut room.rng,
-            c,
-        )?;
+        block(&mut room.m.stone, v(head.x, floor + h * (i as f32 + 0.5) - 0.05, head.z), [side, Y, out], half, 0.045, &mut room.rng, c)?;
     }
-    room.stop(
-        v(head.x, floor + up * 0.5, head.z),
-        out,
-        v(0.36, up * 0.5, 0.27),
-    );
+    room.stop(v(head.x, floor + up * 0.5, head.z), out, v(0.36, up * 0.5, 0.27));
     Ok(())
 }
 
@@ -288,13 +175,6 @@ fn creeper(room: &mut Room, p: Vec3, way: Vec3, to: Vec3, high: f32) -> EngineRe
         from + to * (room.reach(from, to, 5.).min(most) - 0.12)
     };
     let r = 0.16;
-    let path = [
-        (at(0.8, high * 0.9, 1.2) + Y * 0.5, r),
-        (at(1.6, high * 0.7, 2.6), r),
-        (at(2.7, high * 0.42, 3.4), r * 0.9),
-        (at(3.4, 0.7, 3.4), r * 0.8),
-        (at(4.6, 0.12, 3.4), r * 0.55),
-        (at(6., -0.1, 3.4), 0.03),
-    ];
+    let path = [(at(0.8, high * 0.9, 1.2) + Y * 0.5, r), (at(1.6, high * 0.7, 2.6), r), (at(2.7, high * 0.42, 3.4), r * 0.9), (at(3.4, 0.7, 3.4), r * 0.8), (at(4.6, 0.12, 3.4), r * 0.55), (at(6., -0.1, 3.4), 0.03)];
     room.briar(&path, true)
 }

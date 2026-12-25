@@ -85,9 +85,7 @@ const SHELVES: [&str; 3] = ["Items", "Mobs", "Abilities"];
 /// Library rows on one page.
 const LIB_ROWS: usize = 19;
 const LOGS: [&str; 4] = ["Game log", "Messages", "hitch.log", "Frame and memory"];
-const WEATHERS: [&str; 7] = [
-    "Regions", "Clear", "Overcast", "Rain", "Squall", "Storm", "Star-ash",
-];
+const WEATHERS: [&str; 7] = ["Regions", "Clear", "Overcast", "Rain", "Squall", "Storm", "Star-ash"];
 /// Log lines on one page.
 const ROWS: usize = 22;
 
@@ -153,12 +151,7 @@ impl CheatUi {
     }
 
     /// Asks the host's own world for an event.
-    pub fn call_event(
-        &mut self,
-        host: Option<&mut OverlandStreamer>,
-        kind: Kind,
-        events: &EventsFile,
-    ) {
+    pub fn call_event(&mut self, host: Option<&mut OverlandStreamer>, kind: Kind, events: &EventsFile) {
         let name = &events.kinds[&kind].name;
         let Some(host) = host else {
             self.said = format!("{name}: only the host of the game can bring it");
@@ -172,10 +165,7 @@ impl CheatUi {
     pub fn watch_event(&mut self, host: Option<&mut OverlandStreamer>, events: &EventsFile) {
         if let Some(kind) = host.and_then(OverlandStreamer::take_event_nowhere) {
             let def = &events.kinds[&kind];
-            self.said = format!(
-                "{}: no place near here yet. It needs {}.",
-                def.name, def.needs
-            );
+            self.said = format!("{}: no place near here yet. It needs {}.", def.name, def.needs);
         }
     }
 
@@ -411,26 +401,14 @@ impl CheatUi {
         if b("kill", 6.0, &kill, ButtonKind::Danger, v.target.is_some()) {
             *pick = Some(CheatPick::Cheat(Cheat::KillTarget));
         }
-        if b(
-            "die",
-            7.0,
-            "Die (try death and the gravestone)",
-            ButtonKind::Danger,
-            true,
-        ) {
+        if b("die", 7.0, "Die (try death and the gravestone)", ButtonKind::Danger, true) {
             *pick = Some(CheatPick::Cheat(Cheat::Die));
         }
         let veteran = match &v.target {
             Some(t) => format!("Make {t} a veteran"),
             None => "Make the target a veteran (none)".into(),
         };
-        if b(
-            "veteran",
-            8.0,
-            &veteran,
-            ButtonKind::Normal,
-            v.target.is_some(),
-        ) {
+        if b("veteran", 8.0, &veteran, ButtonKind::Normal, v.target.is_some()) {
             *pick = Some(CheatPick::Cheat(Cheat::VeteranTarget));
         }
         self.player_right_column(v, ui, right, pick, top, row, &b);
@@ -506,16 +484,7 @@ impl CheatUi {
                 vec2(132.0, 34.0),
             );
             let id = kind.id();
-            if ui
-                .button(
-                    id,
-                    r,
-                    &id.replace('_', " "),
-                    ButtonKind::Normal,
-                    v.owns_world,
-                )
-                .clicked
-            {
+            if ui.button(id, r, &id.replace('_', " "), ButtonKind::Normal, v.owns_world).clicked {
                 *pick = Some(CheatPick::Event(kind));
             }
         }
@@ -559,7 +528,8 @@ impl CheatUi {
         {
             *pick = Some(CheatPick::RevealMap);
         }
-        let stats_label = format!("Stats overlay: {}", if self.stats { "on" } else { "off" });
+        let stats_label =
+            format!("Stats overlay: {}", if self.stats { "on" } else { "off" });
         if ui
             .button(
                 "cheat_stats",
@@ -596,59 +566,22 @@ impl CheatUi {
             return;
         }
         self.entrance_page %= pages;
-        ui.label(
-            header.left_center(),
-            Align2::LEFT_CENTER,
-            "Teleport into a dungeon",
-            "caption",
-        );
+        ui.label(header.left_center(), Align2::LEFT_CENTER, "Teleport into a dungeon", "caption");
         if pages > 1 {
             let back = Rect::from_min_size(header.min + vec2(440.0, 3.0), vec2(200.0, 30.0));
-            if ui
-                .button(
-                    "cheat_back_entrances",
-                    back,
-                    "Back",
-                    ButtonKind::Normal,
-                    true,
-                )
-                .clicked
-            {
+            if ui.button("cheat_back_entrances", back, "Back", ButtonKind::Normal, true).clicked {
                 self.entrance_page = (self.entrance_page + pages - 1) % pages;
             }
             let next = Rect::from_min_size(header.min + vec2(650.0, 3.0), vec2(210.0, 30.0));
             let label = format!("More ({}/{pages})", self.entrance_page + 1);
-            if ui
-                .button(
-                    "cheat_more_entrances",
-                    next,
-                    &label,
-                    ButtonKind::Normal,
-                    true,
-                )
-                .clicked
-            {
+            if ui.button("cheat_more_entrances", next, &label, ButtonKind::Normal, true).clicked {
                 self.entrance_page = (self.entrance_page + 1) % pages;
             }
         }
-        for (i, d) in lines
-            .iter()
-            .skip(self.entrance_page * PAGE)
-            .take(PAGE)
-            .enumerate()
-        {
+        for (i, d) in lines.iter().skip(self.entrance_page * PAGE).take(PAGE).enumerate() {
             let offset = vec2((i % 2) as f32 * 450.0, (i / 2) as f32 * 46.0);
             let rect = Rect::from_min_size(header.left_bottom() + offset, vec2(410.0, 40.0));
-            if ui
-                .button(
-                    ("cheat_entrance", &d.id),
-                    rect,
-                    &d.name,
-                    ButtonKind::Normal,
-                    true,
-                )
-                .clicked
-            {
+            if ui.button(("cheat_entrance", &d.id), rect, &d.name, ButtonKind::Normal, true).clicked {
                 match gate.land().stand(&d.spot) {
                     Ok(crate::gate::Stand::At(end)) => {
                         *pick = Some(CheatPick::Cheat(Cheat::PutAt {
@@ -762,7 +695,8 @@ impl CheatUi {
             );
         }
         let foot = panel.max.y - 66.0;
-        let small = |k: f32| Rect::from_min_size(pos2(left + k * 150.0, foot), vec2(140.0, 40.0));
+        let small =
+            |k: f32| Rect::from_min_size(pos2(left + k * 150.0, foot), vec2(140.0, 40.0));
         if ui
             .button(
                 "cheat_older",

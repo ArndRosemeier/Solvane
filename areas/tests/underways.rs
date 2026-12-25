@@ -5,7 +5,11 @@ use solvane_base::flat;
 type Point = [f32; 3];
 
 fn underways() -> Warren {
-    Warren::load(&solvane_base::repo::data().join("dungeons"), "underways").unwrap()
+    Warren::load(
+        &solvane_base::repo::data().join("dungeons"),
+        "underways",
+    )
+    .unwrap()
 }
 
 fn tunnel<'a>(w: &'a Warren, id: &str) -> &'a [Point] {

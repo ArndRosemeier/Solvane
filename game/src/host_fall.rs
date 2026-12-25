@@ -46,6 +46,7 @@ mod tests {
     use super::*;
     use crate::host::{Climbing, Event, Kit, Motion};
     use solvane_rules::fight::FightEvent;
+    
 
     use solvane_rules::test_rules as rules;
 

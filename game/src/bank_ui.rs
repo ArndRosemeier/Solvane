@@ -96,8 +96,7 @@ impl TradeUi {
         let skin = self.skin.clone();
         let ui = frame.ui.skin(&skin, frame.time).design_height(900.0);
         let size = ui.size();
-        let win = ui
-            .window(Window::bare("bank", Rect::from_min_size(Pos2::ZERO, size)).no_close_button());
+        let win = ui.window(Window::bare("bank", Rect::from_min_size(Pos2::ZERO, size)).no_close_button());
         if win.closed {
             self.close_bank();
         }
@@ -110,14 +109,8 @@ impl TradeUi {
         let right = Rect::from_min_max(pos2(mid.max.x + 24.0, 96.0), pos2(x0 + total, 786.0));
 
         banker(&ui, v, left, &portrait);
-        let talk = Rect::from_min_size(
-            pos2(left.min.x + 24., left.max.y - 64.),
-            vec2(left.width() - 48., 38.),
-        );
-        if ui
-            .button("bank-talk", talk, "Talk", ButtonKind::Normal, true)
-            .clicked
-        {
+        let talk = Rect::from_min_size(pos2(left.min.x + 24., left.max.y - 64.), vec2(left.width() - 48., 38.));
+        if ui.button("bank-talk", talk, "Talk", ButtonKind::Normal, true).clicked {
             self.close_bank();
             out.push(Intent::converse(&v.banker, None));
             return out;
@@ -395,4 +388,5 @@ fn banker(ui: &SkinUi, v: &BankView, left: Rect, portrait: &str) {
         &v.sanctum_line,
         style,
     );
+
 }

@@ -401,11 +401,7 @@ mod tests {
         const BELL: &str = "the_second_stroke";
         const DIVERSION: &str = "where_the_pressure_goes";
         let mut h = host();
-        let book = QuestBook::load(
-            solvane_base::repo::data().join("world/veridia/quests.json"),
-            h.rules,
-        )
-        .unwrap();
+        let book = QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), h.rules).unwrap();
         h.set_quests(Arc::new(book));
         h.set_quest_person("pax_bell", INN);
         h.restore_fixtures(&[
@@ -608,11 +604,7 @@ mod tests {
     #[test]
     fn each_traveller_can_read_the_bung_repair_then_claim_gear_once() {
         let mut h = host();
-        let book = QuestBook::load(
-            solvane_base::repo::data().join("world/veridia/quests.json"),
-            h.rules,
-        )
-        .unwrap();
+        let book = QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), h.rules).unwrap();
         h.set_quests(Arc::new(book));
         h.set_quest_person("cora_cork", MARKET);
         h.set_quest_person("pax_bell", INN);

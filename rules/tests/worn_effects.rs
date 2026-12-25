@@ -20,10 +20,7 @@ fn plain(base: &str, ilvl: u32) -> solvane_rules::Item {
         crafted: false,
         class: None,
     };
-    rules()
-        .loot(&solvane_rules::LootSource::Exact(&spec), 11)
-        .and_then(|d| d.one())
-        .unwrap()
+    rules().loot(&solvane_rules::LootSource::Exact(&spec), 11).and_then(|d| d.one()).unwrap()
 }
 
 #[test]
@@ -47,14 +44,7 @@ fn a_plain_reliquary_puts_its_bane_on_the_wearer() {
     let relic = plain("reliquary", 4);
     assert_eq!(relic.slot, Slot::Trinket);
     let gear = r
-        .worn_gear(
-            "cleric",
-            &[Worn {
-                item: &relic,
-                durability: 100.0,
-            }],
-            false,
-        )
+        .worn_gear("cleric", &[Worn { item: &relic, durability: 100.0 }], false)
         .unwrap();
     let sheet = r
         .player_sheet_with("cleric", "human", 4, &gear, "normal")
@@ -64,24 +54,14 @@ fn a_plain_reliquary_puts_its_bane_on_the_wearer() {
         .iter()
         .find(|p| p.id == GEAR_STATUS)
         .expect("worn gear's fight stats are on the sheet");
-    assert!(status
-        .tags
-        .iter()
-        .any(|t| t == solvane_rules::gear::PASSIVE_TAG));
+    assert!(status.tags.iter().any(|t| t == solvane_rules::gear::PASSIVE_TAG));
     assert!(status
         .mods
         .iter()
         .any(|m| m.stat == Stat::BaneDamagePct && m.value > 0.0));
     // Broken, it does nothing.
     let gear = r
-        .worn_gear(
-            "cleric",
-            &[Worn {
-                item: &relic,
-                durability: 0.0,
-            }],
-            false,
-        )
+        .worn_gear("cleric", &[Worn { item: &relic, durability: 0.0 }], false)
         .unwrap();
     assert!(gear.passives.is_empty() && gear.stats.is_empty());
 }
@@ -105,9 +85,5 @@ fn stealth_lets_a_player_come_nearer_without_sneaking() {
         player_lit: true,
         ..quiet.clone()
     };
-    assert_eq!(
-        r.aggro_radius(&lit),
-        even,
-        "a lit light gives the player away"
-    );
+    assert_eq!(r.aggro_radius(&lit), even, "a lit light gives the player away");
 }

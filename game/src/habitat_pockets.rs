@@ -71,10 +71,7 @@ pub const HABITAT_PROP_FILES: &[(&str, &str)] = &[
     ("supply_crates", "camps/prop_supply_crates.glb"),
     ("boardwalk", "camps/prop_boardwalk.glb"),
     ("drowned_cottage", "camps/prop_drowned_cottage.glb"),
-    (
-        "drowned_cottage_fallen",
-        "camps/prop_drowned_cottage_fallen.glb",
-    ),
+    ("drowned_cottage_fallen", "camps/prop_drowned_cottage_fallen.glb"),
     ("drowned_stone_house", "camps/prop_drowned_stone_house.glb"),
     ("chapel_tower_ruin", "camps/prop_chapel_tower_ruin.glb"),
     ("stone_well", "camps/prop_stone_well.glb"),
@@ -103,14 +100,8 @@ pub const HABITAT_PROP_FILES: &[(&str, &str)] = &[
     ("crate", "pockets/prop_crate.glb"),
     ("bedroll", "pockets/prop_bedroll.glb"),
     ("stone_cairn", "pockets/prop_stone_cairn.glb"),
-    (
-        "headstone",
-        "thornwall/prop_thornwall_headstone_shoulder.glb",
-    ),
-    (
-        "headstone_round",
-        "thornwall/prop_thornwall_headstone_round.glb",
-    ),
+    ("headstone", "thornwall/prop_thornwall_headstone_shoulder.glb"),
+    ("headstone_round", "thornwall/prop_thornwall_headstone_round.glb"),
     ("pyre", "marches/prop_marches_pyre.glb"),
     ("coffin", "marches/prop_marches_coffin.glb"),
     ("coffin_open", "marches/prop_marches_coffin_open.glb"),
@@ -1016,28 +1007,18 @@ pub(crate) struct RockPiece {
 
 impl RockPiece {
     pub fn place(&self) -> Place {
-        Place::new(
-            self.at[0],
-            self.ground_y - self.stretch.y * self.sink,
-            self.at[1],
-        )
-        .with_yaw_deg(self.yaw)
-        .with_pitch_deg(self.pitch)
-        .with_roll_deg(self.roll)
-        .with_stretch(self.stretch)
+        Place::new(self.at[0], self.ground_y - self.stretch.y * self.sink, self.at[1])
+            .with_yaw_deg(self.yaw)
+            .with_pitch_deg(self.pitch)
+            .with_roll_deg(self.roll)
+            .with_stretch(self.stretch)
     }
 }
 
-fn place_piece(
-    tile: &mut Tile,
-    hab: &HabitatModels,
-    rl: &RegionLook<'_>,
-    p: &RockPiece,
-    solid: bool,
-) {
+fn place_piece(tile: &mut Tile, hab: &HabitatModels, rl: &RegionLook<'_>, p: &RockPiece, solid: bool) {
     place_rock_in_tile(
-        tile, hab, rl, p.shape, p.k, p.at[0], p.at[1], p.ground_y, p.yaw, p.pitch, p.roll,
-        p.stretch, p.sink, solid,
+        tile, hab, rl, p.shape, p.k, p.at[0], p.at[1], p.ground_y, p.yaw, p.pitch, p.roll, p.stretch,
+        p.sink, solid,
     );
 }
 
@@ -1278,45 +1259,36 @@ fn camp_clear(camps: Option<&crate::camps::CampGrounds>, x: f32, z: f32, pad: f3
 /// cleanly into the natural earth slope (`y = height - 0.18`) facing outward
 /// + `prop_bone_pile.glb` outside the mouth.
 fn den_overlay(d: &mut Dress) {
-    let Dress {
-        camps,
-        pk,
-        c,
-        hab,
-        solid,
-        ref mut rng,
-        ref mut tile,
-        ..
-    } = *d;
+    let Dress { camps, pk, c, hab, solid, ref mut rng, ref mut tile, .. } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let camp_blocked = |x: f32, z: f32| camp_clear(camps, x, z, 0.0);
-    if let Some((dp, dyaw)) = pk.den_anchor() {
-        if !camp_blocked(dp[0], dp[1]) {
-            let sc = rng.range([0.92, 1.18]);
-            let dy = c.drawn_height(dp[0], dp[1]) - 0.18;
-            let place = Place::new(dp[0], dy, dp[1])
-                .with_yaw_deg(dyaw)
-                .with_scale(sc);
-            let [sn, cs] = flat::toward(dyaw);
-            let dsolid = solid.then(|| {
-                Solid::post(
-                    Vec3::new(dp[0] - sn * 0.55 * sc, dy, dp[1] - cs * 0.55 * sc),
-                    0.78 * sc,
-                    1.05 * sc,
-                )
-            });
-            place_prop_in_tile(tile, &hab.den_mouth, place, dsolid, solid);
+if let Some((dp, dyaw)) = pk.den_anchor() {
+    if !camp_blocked(dp[0], dp[1]) {
+        let sc = rng.range([0.92, 1.18]);
+        let dy = c.drawn_height(dp[0], dp[1]) - 0.18;
+        let place = Place::new(dp[0], dy, dp[1])
+            .with_yaw_deg(dyaw)
+            .with_scale(sc);
+        let [sn, cs] = flat::toward(dyaw);
+        let dsolid = solid.then(|| {
+            Solid::post(
+                Vec3::new(dp[0] - sn * 0.55 * sc, dy, dp[1] - cs * 0.55 * sc),
+                0.78 * sc,
+                1.05 * sc,
+            )
+        });
+        place_prop_in_tile(tile, &hab.den_mouth, place, dsolid, solid);
 
-            // Gnawed bones scattered just outside the den apron.
-            let bx = dp[0] + sn * (1.45 * sc) + cs * rng.range([-0.7, 0.7]);
-            let bz = dp[1] + cs * (1.45 * sc) - sn * rng.range([-0.7, 0.7]);
-            let bplace = Place::new(bx, c.drawn_height(bx, bz) - 0.03, bz)
-                .with_yaw_deg(dyaw + rng.range([-50.0, 50.0]))
-                .with_scale(rng.range([0.9, 1.3]));
-            place_prop_in_tile(tile, &hab.bone_pile, bplace, None, false);
-        }
+        // Gnawed bones scattered just outside the den apron.
+        let bx = dp[0] + sn * (1.45 * sc) + cs * rng.range([-0.7, 0.7]);
+        let bz = dp[1] + cs * (1.45 * sc) - sn * rng.range([-0.7, 0.7]);
+        let bplace = Place::new(bx, c.drawn_height(bx, bz) - 0.03, bz)
+            .with_yaw_deg(dyaw + rng.range([-50.0, 50.0]))
+            .with_scale(rng.range([0.9, 1.3]));
+        place_prop_in_tile(tile, &hab.bone_pile, bplace, None, false);
     }
+}
 }
 
 /// Camera-tracked volumetric `LocalFog::haze` sunbeam volumes for the nearest
@@ -1329,7 +1301,12 @@ pub struct GladeFogFollow {
 }
 
 impl GladeFogFollow {
-    pub fn follow(&mut self, world: &mut World, c: &Continent, eye: Vec3) -> EngineResult<()> {
+    pub fn follow(
+        &mut self,
+        world: &mut World,
+        c: &Continent,
+        eye: Vec3,
+    ) -> EngineResult<()> {
         let Some(plan) = c.habitat_pockets.as_deref() else {
             return Ok(());
         };
@@ -1345,16 +1322,19 @@ impl GladeFogFollow {
         for g in near.into_iter().take(2) {
             let gy = c.drawn_height(g.at[0], g.at[1]);
             let w = (g.radius_m * 2.15).clamp(24.0, 48.0);
-            let fog = engine::local_fog::LocalFog::haze((g.at[0], gy + 7.0, g.at[1]), (w, 14.0, w))
-                // Thin: light shafts want a trace of haze. 0.056 filled the glade
-                // with a yellow sandstorm whenever the camera stood inside it.
-                .density(0.012)
-                .forward(0.7)
-                .edge(3.5)
-                .patchiness(0.30)
-                .patch_size(14.0)
-                .color(rgb(238, 224, 192))
-                .seed(g.seed);
+            let fog = engine::local_fog::LocalFog::haze(
+                (g.at[0], gy + 7.0, g.at[1]),
+                (w, 14.0, w),
+            )
+            // Thin: light shafts want a trace of haze. 0.056 filled the glade
+            // with a yellow sandstorm whenever the camera stood inside it.
+            .density(0.012)
+            .forward(0.7)
+            .edge(3.5)
+            .patchiness(0.30)
+            .patch_size(14.0)
+            .color(rgb(238, 224, 192))
+            .seed(g.seed);
             self.fogs.push(world.local_fog_mut().spawn(fog)?);
         }
         Ok(())

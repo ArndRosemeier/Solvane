@@ -34,8 +34,7 @@ impl SkyClock {
         // The world's day begins at dawn, the sky's at midnight: counted by the
         // world's, the moons would fall back a day in the middle of the night.
         let after_midnight = hour < world.clock.phases[0].hours[0] - 1e-6;
-        let day =
-            (world_s / world.clock.day_s).floor().max(0.0) + f64::from(u8::from(after_midnight));
+        let day = (world_s / world.clock.day_s).floor().max(0.0) + f64::from(u8::from(after_midnight));
         (hour as f32, day as f32)
     }
 
@@ -152,10 +151,7 @@ pub fn moon_spec(m: &crate::look::MoonLook) -> engine::prelude::MoonSpec {
         .color(rgb(r, g, b))
         .cracked(m.cracks)
         .shine(m.shine)
-        .glowing(
-            m.glow,
-            rgb(m.glow_color[0], m.glow_color[1], m.glow_color[2]),
-        )
+        .glowing(m.glow, rgb(m.glow_color[0], m.glow_color[1], m.glow_color[2]))
         .shedding(m.shed);
     match m.debris {
         Some([density, width]) => spec.debris(density, width),

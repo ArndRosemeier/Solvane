@@ -21,10 +21,7 @@ fn bad(what: impl std::fmt::Display) -> EngineError {
 }
 
 fn point(raw: &str) -> EngineResult<Vec3> {
-    let n: Vec<f32> = raw
-        .split(',')
-        .map(|n| n.trim().parse().map_err(bad))
-        .collect::<EngineResult<_>>()?;
+    let n: Vec<f32> = raw.split(',').map(|n| n.trim().parse().map_err(bad)).collect::<EngineResult<_>>()?;
     match n[..] {
         [x, y, z] => Ok(Vec3::new(x, y, z)),
         _ => Err(bad(format!("{raw:?}: use x,y,z"))),
@@ -34,9 +31,7 @@ fn point(raw: &str) -> EngineResult<Vec3> {
 fn views(raw: &str) -> EngineResult<Vec<(Vec3, Vec3)>> {
     raw.split(';')
         .map(|v| {
-            let (eye, at) = v
-                .split_once('>')
-                .ok_or_else(|| bad(format!("{v:?}: use eye>target")))?;
+            let (eye, at) = v.split_once('>').ok_or_else(|| bad(format!("{v:?}: use eye>target")))?;
             Ok((point(eye)?, point(at)?))
         })
         .collect()
@@ -50,17 +45,10 @@ fn ground(c: &Continent, mid: Vec2, half: Vec2, step: f32) -> EngineResult<Mesh>
     let mut ids = Vec::with_capacity((nx + 1) * (nz + 1));
     for j in 0..=nz {
         for i in 0..=nx {
-            let (x, z) = (
-                mid.x - half.x + i as f32 * step,
-                mid.y - half.y + j as f32 * step,
-            );
+            let (x, z) = (mid.x - half.x + i as f32 * step, mid.y - half.y + j as f32 * step);
             let y = c.height(x, z);
             let id = m.add_point(Vec3::new(x, y, z))?;
-            let dye = if y < sea + 2. {
-                rgb(206, 186, 148)
-            } else {
-                rgb(112, 128, 82)
-            };
+            let dye = if y < sea + 2. { rgb(206, 186, 148) } else { rgb(112, 128, 82) };
             m.set_point_color(id, dye)?;
             ids.push(id);
         }
@@ -80,10 +68,7 @@ fn main() -> EngineResult<()> {
     let views = views(&setting("CONCORD_VIEWS").unwrap_or_else(|| DEFAULT.into()))?;
     let hold: usize = setting("CONCORD_HOLD").map_or(Ok(12), |v| v.parse().map_err(bad))?;
     let hour: f32 = setting("CONCORD_HOUR").map_or(Ok(16.5), |v| v.parse().map_err(bad))?;
-    let settings = Settings::default()
-        .window(1280, 720)
-        .quality(Quality::High)
-        .vsync(false);
+    let settings = Settings::default().window(1280, 720).quality(Quality::High).vsync(false);
     let mut foot = Vec3::ZERO;
     let mut n = 0;
     Engine::run_with_settings("concord_span", settings, move |world, frame| {
@@ -96,17 +81,10 @@ fn main() -> EngineResult<()> {
             world.spawn(ground(&land, mid, Vec2::new(700., 900.), 8.)?);
             let bed = HeightMapTerrain(|x, z| land.height(x, z));
             let half = Vec2::new(192., 384.);
-            let mut water = Water::new(
-                WaterRegion::new(mid - half, mid + half, 2., -60., 120.),
-                &bed,
-            )
-            .with_look(WaterLook::ocean());
+            let mut water = Water::new(WaterRegion::new(mid - half, mid + half, 2., -60., 120.), &bed)
+                .with_look(WaterLook::ocean());
             water.flood_sea(sea);
-            water.set_sea(Some(Sea::calm(sea).with_swell(Swell {
-                height: 0.5,
-                period: 7.,
-                direction_deg: 250.,
-            })));
+            water.set_sea(Some(Sea::calm(sea).with_swell(Swell { height: 0.5, period: 7., direction_deg: 250. })));
             world.set_water(Some(water));
             foot.y = sea;
         }

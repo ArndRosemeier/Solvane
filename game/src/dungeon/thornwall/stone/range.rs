@@ -36,10 +36,7 @@ impl Builder {
         for (i, u) in [-49.4, -46.6, -43.8, -41.].into_iter().enumerate() {
             self.bedstead(at(u, 0., 77.9), i)?;
         }
-        for (i, (u, v)) in [(-50.6, 75.6), (-40.2, 75.4), (-39.6, 72.)]
-            .into_iter()
-            .enumerate()
-        {
+        for (i, (u, v)) in [(-50.6, 75.6), (-40.2, 75.4), (-39.6, 72.)].into_iter().enumerate() {
             self.chest(at(u, 0., v), 25. * i as f32 - 20.)?;
         }
         // What came down of the upper floor: joists leant from the walls
@@ -52,12 +49,7 @@ impl Builder {
         ] {
             beam(&mut self.trim, a, b, 0.22, char_black())?;
         }
-        for (u, v, n) in [
-            (-63.4, 78.2, 9),
-            (-54.9, 78.2, 7),
-            (-48.4, 74.4, 10),
-            (-41.4, 73.2, 8),
-        ] {
+        for (u, v, n) in [(-63.4, 78.2, 9), (-54.9, 78.2, 7), (-48.4, 74.4, 10), (-41.4, 73.2, 8)] {
             self.fallen_boards(at(u, 0., v), n)?;
         }
         Ok(())
@@ -68,17 +60,8 @@ impl Builder {
         let ([_, _], [v0, v1]) = SERVANTS;
         let base = RISE - 0.5;
         let (from, to) = (v0 + 0.35, v1 - 0.35);
-        for (a, b, h, top) in [
-            (from, DOOR_V - 1.2, 0., 5.5),
-            (DOOR_V - 1.2, DOOR_V + 1.2, 3.3, 2.2),
-            (DOOR_V + 1.2, to, 0., 5.5),
-        ] {
-            self.wall(
-                [BETWEEN, base + h, (a + b) * 0.5],
-                [b - a, top, 0.7],
-                90.,
-                0.5,
-            )?;
+        for (a, b, h, top) in [(from, DOOR_V - 1.2, 0., 5.5), (DOOR_V - 1.2, DOOR_V + 1.2, 3.3, 2.2), (DOOR_V + 1.2, to, 0., 5.5)] {
+            self.wall([BETWEEN, base + h, (a + b) * 0.5], [b - a, top, 0.7], 90., 0.5)?;
         }
         Ok(())
     }
@@ -96,41 +79,21 @@ impl Builder {
         beam(&mut self.iron, post, post + V::Y * 1.75, 0.07, iron())?;
         let arm = post + V::new(0.1, 1.65, 1.35);
         beam(&mut self.iron, post + V::Y * 1.65, arm, 0.06, iron())?;
-        beam(
-            &mut self.iron,
-            post + V::Y * 1.1,
-            post.lerp(arm, 0.55) + V::Y * 0.75,
-            0.04,
-            iron(),
-        )?;
+        beam(&mut self.iron, post + V::Y * 1.1, post.lerp(arm, 0.55) + V::Y * 0.75, 0.04, iron())?;
         beam(&mut self.iron, arm, arm - V::Y * 0.62, 0.03, iron())?;
         let pot = arm - V::Y * 1.2;
         self.pot(pot, 0.34)?;
         for i in 0..7 {
             let a = i as f32 * 2.4;
             let p = at(u + 0.15 + 0.3 * a.sin(), 0.07, 75. + 0.7 * a.cos());
-            beam(
-                &mut self.trim,
-                p,
-                p + V::new(0.5 * (a * 1.7).cos(), 0.06, 0.5 * (a * 1.7).sin()),
-                0.12,
-                char_black(),
-            )?;
+            beam(&mut self.trim, p, p + V::new(0.5 * (a * 1.7).cos(), 0.06, 0.5 * (a * 1.7).sin()), 0.12, char_black())?;
         }
         Ok(())
     }
 
     /// A round-bellied iron pot on its three feet.
     fn pot(&mut self, foot: V, r: f32) -> EngineResult<()> {
-        let rings = [
-            (0., 0.3),
-            (0.12, 0.72),
-            (0.4, 1.),
-            (0.8, 0.95),
-            (1.05, 0.76),
-            (1.12, 0.84),
-            (1.16, 0.84),
-        ];
+        let rings = [(0., 0.3), (0.12, 0.72), (0.4, 1.), (0.8, 0.95), (1.05, 0.76), (1.12, 0.84), (1.16, 0.84)];
         for pair in rings.windows(2) {
             for i in 0..12 {
                 let turn = |i: usize| {
@@ -138,13 +101,8 @@ impl Builder {
                     V::new(a.cos(), 0., a.sin())
                 };
                 let p = |(h, w): (f32, f32), i: usize| foot + turn(i) * (w * r) + V::Y * (h * r);
-                let ids = [
-                    p(pair[0], i),
-                    p(pair[1], i),
-                    p(pair[1], i + 1),
-                    p(pair[0], i + 1),
-                ]
-                .map(|q| self.iron.add_point(q));
+                let ids = [p(pair[0], i), p(pair[1], i), p(pair[1], i + 1), p(pair[0], i + 1)]
+                    .map(|q| self.iron.add_point(q));
                 let [a, b, c, d] = ids;
                 let ids = [a?, b?, c?, d?];
                 for id in ids {
@@ -162,54 +120,21 @@ impl Builder {
         for i in 0..5 {
             let c = shade(oak(), self.rng.range(0.7, 1.15));
             let z = v - 0.44 + 0.22 * i as f32;
-            let (a, b) = (
-                from + self.rng.range(-0.08, 0.08),
-                to + self.rng.range(-0.08, 0.08),
-            );
-            self.board(
-                [(a + b) * 0.5, 0.78, z],
-                [(b - a) * 0.5, 0.03, 0.105],
-                0.,
-                c,
-            )?;
+            let (a, b) = (from + self.rng.range(-0.08, 0.08), to + self.rng.range(-0.08, 0.08));
+            self.board([(a + b) * 0.5, 0.78, z], [(b - a) * 0.5, 0.03, 0.105], 0., c)?;
         }
         for u in [from + 0.7, (from + to) * 0.5, to - 0.7] {
             for k in [-1f32, 1.] {
-                beam(
-                    &mut self.trim,
-                    at(u, 0., v + 0.42 * k),
-                    at(u, 0.76, v + 0.26 * k),
-                    0.1,
-                    oak(),
-                )?;
+                beam(&mut self.trim, at(u, 0., v + 0.42 * k), at(u, 0.76, v + 0.26 * k), 0.1, oak())?;
             }
-            beam(
-                &mut self.trim,
-                at(u, 0.3, v - 0.36),
-                at(u, 0.3, v + 0.36),
-                0.07,
-                oak(),
-            )?;
+            beam(&mut self.trim, at(u, 0.3, v - 0.36), at(u, 0.3, v + 0.36), 0.07, oak())?;
         }
-        self.solid(
-            [(from + to) * 0.5, 0.4, v],
-            [(to - from) * 0.5, 0.4, 0.55],
-            0.,
-        );
-        for (u, z, yaw, long) in [
-            (-60.8, v - 1.05, 4., 1.5),
-            (-57.2, v - 1.35, -17., 1.5),
-            (-59., v + 1.05, 0., 3.),
-        ] {
+        self.solid([(from + to) * 0.5, 0.4, v], [(to - from) * 0.5, 0.4, 0.55], 0.);
+        for (u, z, yaw, long) in [(-60.8, v - 1.05, 4., 1.5), (-57.2, v - 1.35, -17., 1.5), (-59., v + 1.05, 0., 3.)] {
             self.board([u, 0.44, z], [long, 0.03, 0.16], yaw, shade(oak(), 0.85))?;
             for k in [-0.8f32, 0.8] {
                 let d = turned(yaw) * long * k;
-                self.board(
-                    [u + d.x, 0.21, z + d.y],
-                    [0.04, 0.21, 0.14],
-                    yaw,
-                    shade(oak(), 0.7),
-                )?;
+                self.board([u + d.x, 0.21, z + d.y], [0.04, 0.21, 0.14], yaw, shade(oak(), 0.7))?;
             }
         }
         let pewter = rgb(150, 150, 146);
@@ -220,13 +145,7 @@ impl Builder {
             self.disc(p, 0.13, 0.02, pewter)?;
             let cup = p + V::new(0.2, 0., -0.06 * k);
             if i % 4 == 3 {
-                beam(
-                    &mut self.bronze,
-                    cup + V::Y * 0.03,
-                    cup + V::new(0.1, 0.03, 0.03),
-                    0.065,
-                    pewter,
-                )?;
+                beam(&mut self.bronze, cup + V::Y * 0.03, cup + V::new(0.1, 0.03, 0.03), 0.065, pewter)?;
             } else {
                 beam(&mut self.bronze, cup, cup + V::Y * 0.11, 0.065, pewter)?;
             }
@@ -239,12 +158,7 @@ impl Builder {
     fn bells(&mut self) -> EngineResult<()> {
         let u = BETWEEN - 0.35;
         let brass = rgb(168, 128, 62);
-        self.board(
-            [u - 0.05, 2.75, 76.7],
-            [0.04, 0.14, 2.1],
-            0.,
-            shade(oak(), 0.8),
-        )?;
+        self.board([u - 0.05, 2.75, 76.7], [0.04, 0.14, 2.1], 0., shade(oak(), 0.8))?;
         for i in 0..8 {
             let v = 75. + 0.48 * i as f32;
             let low = if i == 7 { 0.3 } else { 0. };
@@ -269,23 +183,11 @@ impl Builder {
             }
             for h in [0.42, high - 0.04] {
                 let mid = p + V::new(0., h, z - 1.);
-                beam(
-                    &mut self.iron,
-                    mid - V::X * half,
-                    mid + V::X * half,
-                    0.04,
-                    rust(),
-                )?;
+                beam(&mut self.iron, mid - V::X * half, mid + V::X * half, 0.04, rust())?;
             }
             for i in 1..5 {
                 let foot = p + V::new(half * (0.4 * i as f32 - 1.), 0.42, z - 1.);
-                beam(
-                    &mut self.iron,
-                    foot,
-                    foot + V::Y * (high - 0.46),
-                    0.022,
-                    rust(),
-                )?;
+                beam(&mut self.iron, foot, foot + V::Y * (high - 0.46), 0.022, rust())?;
             }
         }
         for k in [-1f32, 1.] {
@@ -299,18 +201,9 @@ impl Builder {
             let z = -0.85 + 0.28 * i as f32;
             let drop = if (i + n) % 3 == 0 { 0.3 } else { 0. };
             let c = shade(oak(), self.rng.range(0.6, 1.));
-            beam(
-                &mut self.trim,
-                p + V::new(-half, 0.43, z),
-                p + V::new(half, 0.43 - drop, z + 0.06),
-                0.05,
-                c,
-            )?;
+            beam(&mut self.trim, p + V::new(-half, 0.43, z), p + V::new(half, 0.43 - drop, z + 0.06), 0.05, c)?;
         }
-        self.out.solids.push((
-            self.site.place(p.x, p.y + 0.3, p.z, 0.),
-            V::new(half, 0.3, 1.02),
-        ));
+        self.out.solids.push((self.site.place(p.x, p.y + 0.3, p.z, 0.), V::new(half, 0.3, 1.02)));
         Ok(())
     }
 
@@ -319,27 +212,12 @@ impl Builder {
         let along = turned(yaw);
         for i in 0..3 {
             let c = shade(oak(), self.rng.range(0.75, 1.2));
-            self.board(
-                [p.x, 0.08 + 0.145 * i as f32, p.z],
-                [0.42, 0.07, 0.24],
-                yaw,
-                c,
-            )?;
+            self.board([p.x, 0.08 + 0.145 * i as f32, p.z], [0.42, 0.07, 0.24], yaw, c)?;
         }
-        self.board(
-            [p.x, 0.47, p.z],
-            [0.45, 0.035, 0.265],
-            yaw,
-            shade(oak(), 0.9),
-        )?;
+        self.board([p.x, 0.47, p.z], [0.45, 0.035, 0.265], yaw, shade(oak(), 0.9))?;
         for k in [-0.28f32, 0.28] {
             let d = along * k;
-            self.board(
-                [p.x + d.x, 0.235, p.z + d.y],
-                [0.025, 0.24, 0.252],
-                yaw,
-                rust(),
-            )?;
+            self.board([p.x + d.x, 0.235, p.z + d.y], [0.025, 0.24, 0.252], yaw, rust())?;
         }
         self.solid([p.x, 0.25, p.z], [0.45, 0.25, 0.26], yaw);
         Ok(())
@@ -352,32 +230,15 @@ impl Builder {
             let long = self.rng.range(0.5, 1.2);
             let c = shade(char_black(), self.rng.range(0.8, 1.7));
             let d = [self.rng.range(-1., 1.), self.rng.range(-0.8, 0.8)];
-            self.board(
-                [p.x + d[0], 0.03 + 0.03 * i as f32, p.z + d[1]],
-                [long, 0.018, 0.1],
-                yaw,
-                c,
-            )?;
+            self.board([p.x + d[0], 0.03 + 0.03 * i as f32, p.z + d[1]], [long, 0.018, 0.1], yaw, c)?;
         }
         Ok(())
     }
 
     /// One squared piece of wood or iron over the range's floor.
-    fn board(
-        &mut self,
-        [u, h, v]: [f32; 3],
-        half: [f32; 3],
-        yaw: f32,
-        c: Color,
-    ) -> EngineResult<()> {
+    fn board(&mut self, [u, h, v]: [f32; 3], half: [f32; 3], yaw: f32, c: Color) -> EngineResult<()> {
         let along = V::new(turned(yaw).x, 0., turned(yaw).y);
-        crate::dungeon::add_turned_box(
-            &mut self.trim,
-            at(u, h, v),
-            [along, V::Y, along.cross(V::Y)],
-            half.into(),
-            c,
-        )
+        crate::dungeon::add_turned_box(&mut self.trim, at(u, h, v), [along, V::Y, along.cross(V::Y)], half.into(), c)
     }
 
     /// A flat round thing: a plate, the lip of a bell.
@@ -387,8 +248,6 @@ impl Builder {
     }
 
     fn solid(&mut self, [u, h, v]: [f32; 3], half: [f32; 3], yaw: f32) {
-        self.out
-            .solids
-            .push((self.site.place(u, RISE + h, v, yaw), half.into()));
+        self.out.solids.push((self.site.place(u, RISE + h, v, yaw), half.into()));
     }
 }

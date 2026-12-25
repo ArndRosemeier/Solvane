@@ -1058,11 +1058,7 @@ impl Rules {
         // A lit light gives the player away: no sneaking, and no stealth rating.
         let unlit = !(a.player_lit && ai.stealth.light_breaks);
         let sneaking = a.sneaking && unlit;
-        let edge = if unlit {
-            (a.stealth - a.detection).max(0.0)
-        } else {
-            0.0
-        };
+        let edge = if unlit { (a.stealth - a.detection).max(0.0) } else { 0.0 };
         if sneaking || edge > 0.0 {
             let s = &ai.stealth;
             let sneak = if sneaking { s.sneak_mult } else { 1.0 };

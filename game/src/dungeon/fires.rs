@@ -96,13 +96,7 @@ pub(super) fn coals(radius_m: f32, light: &FireLight, seed: u64) -> EngineResult
             a.sin() * out * radius_m * 0.9,
         );
         let share = (1.0 - out * 0.75 - rng.range([0.0, 0.85])).clamp(0.0, 1.0);
-        lump(
-            &mut m,
-            at,
-            Vec3::new(1.0, 0.75, 0.9) * size,
-            &mut rng,
-            hot(share),
-        )?;
+        lump(&mut m, at, Vec3::new(1.0, 0.75, 0.9) * size, &mut rng, hot(share))?;
     }
     // (Rough: near-black coal under its own flame must not shine grey.)
     m.set_surface_material(SurfaceMaterial {
@@ -127,13 +121,7 @@ pub(super) fn hearth_ring(radius_m: f32, seed: u64) -> EngineResult<Mesh> {
         let sooty = rgb(shade as u8, (shade * 0.94) as u8, (shade * 0.87) as u8);
         let out = radius_m + rng.range([-0.03, 0.05]);
         let at = Vec3::new(mid.cos() * out, high * 0.55, mid.sin() * out);
-        lump(
-            &mut m,
-            at,
-            Vec3::new(long, high, long * 0.85),
-            &mut rng,
-            sooty,
-        )?;
+        lump(&mut m, at, Vec3::new(long, high, long * 0.85), &mut rng, sooty)?;
         a += step;
     }
     Ok(m)

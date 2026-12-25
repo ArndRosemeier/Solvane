@@ -5,8 +5,8 @@
 //! descent invariant.
 
 use solvane_areas::continent::{max_grade, Continent};
-use solvane_areas::pockets::PocketPlan;
 use solvane_areas::recipes::{placed_things, RegionRecipes};
+use solvane_areas::pockets::PocketPlan;
 use solvane_areas::world::{inside, polyline_distance, WorldMap};
 use solvane_areas::Area;
 use solvane_base::flat;
@@ -28,11 +28,7 @@ fn veridia_with_pockets() -> &'static (Continent, Arc<PocketPlan>) {
     })
 }
 
-const LANDMARKS: [&str; 3] = [
-    "lighthouse_of_solarius",
-    "iron_quarantine_wall",
-    "three_arches_toll",
-];
+const LANDMARKS: [&str; 3] = ["lighthouse_of_solarius", "iron_quarantine_wall", "three_arches_toll"];
 
 fn near_a_river(c: &Continent, p: [f32; 2], margin: f32) -> bool {
     c.river_at(p[0], p[1])
@@ -86,19 +82,14 @@ fn all_pockets_are_dry_clear_scenic_and_non_overlapping() {
         check!(
             h > if landmark { 1.0 } else { 2.0 }
                 && c.water_level(x, z)
-                    .map_or(true, |w| (by == Some("coast") && h > w + 6.0)
-                        || (landmark && h > w + 1.0)),
+                    .map_or(true, |w| (by == Some("coast") && h > w + 6.0) || (landmark && h > w + 1.0)),
             "{}: not dry land at ({x}, {z}) (h={h:.1}, water={:?})",
             p.spec.id,
             c.water_level(x, z)
         );
         // Clear of rivers & lakes (a bank pocket only keeps off the water itself).
         if let Some(r) = c.river_at(x, z) {
-            let reach = if landmark || by == Some("water") {
-                0.0
-            } else {
-                reach
-            };
+            let reach = if landmark || by == Some("water") { 0.0 } else { reach };
             check!(
                 r.distance > r.width_m * 0.5 + reach + 8.0,
                 "{}: overlaps river (dist={:.1}, need > {:.1})",
@@ -279,10 +270,7 @@ fn wayfinding_signposts_and_milestones_are_valid_and_clear() {
         );
         // A fork's post keeps well off a river; one set by hand (at a toll
         // bridge) may stand on its bank, but not in it.
-        let by_hand = pockets
-            .pockets
-            .iter()
-            .any(|p| s.id.starts_with(&format!("signpost_{}_", p.spec.id)));
+        let by_hand = pockets.pockets.iter().any(|p| s.id.starts_with(&format!("signpost_{}_", p.spec.id)));
         let off = if by_hand { 1.0 } else { 10.0 };
         if let Some(r) = c.river_at(s.at[0], s.at[1]) {
             let dry = r.distance - r.width_m * 0.5;

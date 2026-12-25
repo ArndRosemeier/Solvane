@@ -24,10 +24,7 @@ pub(crate) const HULL_SOLIDS: [(Vec3, Vec3); 4] = [
 ];
 
 const fn hold(z: f32, w: f32, half_length: f32, deck: f32) -> (Vec3, Vec3) {
-    (
-        Vec3::new(0., (deck - DRAFT) * 0.5, z),
-        Vec3::new(w, (deck + DRAFT) * 0.5, half_length),
-    )
+    (Vec3::new(0., (deck - DRAFT) * 0.5, z), Vec3::new(w, (deck + DRAFT) * 0.5, half_length))
 }
 
 /// Sample every hull section, including the shoulders on either side of
@@ -172,12 +169,7 @@ pub(super) fn moorings(id: &str, plan: &TownPlan, land: &Continent) -> (Vec<Plac
     (moorings, moored)
 }
 
-pub(super) fn build(
-    id: &str,
-    plan: &TownPlan,
-    land: &Continent,
-    art: &mut Art,
-) -> EngineResult<()> {
+pub(super) fn build(id: &str, plan: &TownPlan, land: &Continent, art: &mut Art) -> EngineResult<()> {
     let (moorings, moored) = moorings(id, plan, land);
     if let Some(h) = &plan.harbour {
         wharf(h, &plan.fixtures, land, art)?;
@@ -574,33 +566,18 @@ fn breadths(i: usize, accent: Color) -> [Color; 10] {
         let (teal, ochre) = (rgb(38, 108, 106), rgb(204, 146, 64));
         let old = |c: Color, t| c.lerp(rgb(206, 188, 150), t);
         return [
-            old(ochre, 0.1),
-            old(teal, 0.05),
-            old(teal, 0.16),
-            old(ochre, 0.),
-            rgb(158, 104, 56),
-            old(teal, 0.1),
-            old(teal, 0.),
-            old(ochre, 0.18),
-            old(ochre, 0.05),
-            old(teal, 0.12),
+            old(ochre, 0.1), old(teal, 0.05), old(teal, 0.16), old(ochre, 0.), rgb(158, 104, 56),
+            old(teal, 0.1), old(teal, 0.), old(ochre, 0.18), old(ochre, 0.05), old(teal, 0.12),
         ];
     }
     let (sand, pale, white) = (rgb(227, 195, 132), rgb(243, 224, 182), rgb(255, 244, 215));
-    [
-        accent, sand, pale, white, pale, white, pale, white, sand, accent,
-    ]
+    [accent, sand, pale, white, pale, white, pale, white, sand, accent]
 }
 
 pub(super) fn carrack(i: usize, at_pier: bool) -> EngineResult<(Mesh, Mesh)> {
     let mut m = Mesh::new();
     let mut trim = Mesh::new();
-    let accent = [
-        rgb(39, 81, 120),
-        rgb(155, 52, 36),
-        rgb(38, 99, 96),
-        rgb(44, 78, 82),
-    ][i];
+    let accent = [rgb(39, 81, 120), rgb(155, 52, 36), rgb(38, 99, 96), rgb(44, 78, 82)][i];
     hull(&mut m, &mut trim, accent)?;
     let v = Vec3::new;
     let dark = rgb(67, 49, 32);

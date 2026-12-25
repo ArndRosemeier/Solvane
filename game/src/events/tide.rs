@@ -79,50 +79,25 @@ impl Tides {
     }
 
     /// The sea is heard as it goes and as it comes back.
-    fn hear(
-        &mut self,
-        world: &mut World,
-        host: &Host,
-        sounds: &mut Sounds,
-        eye: Vec3,
-        clock_s: f64,
-    ) -> EngineResult<()> {
-        let Some(now) = host
-            .events()
-            .now
-            .as_ref()
-            .filter(|n| n.kind == Kind::LowTide)
-        else {
+    fn hear(&mut self, world: &mut World, host: &Host, sounds: &mut Sounds, eye: Vec3, clock_s: f64) -> EngineResult<()> {
+        let Some(now) = host.events().now.as_ref().filter(|n| n.kind == Kind::LowTide) else {
             return Ok(());
         };
         let tide = &host.rules().events.tide;
         let at = Vec3::from(now.at);
         for (back, when) in [(false, now.starts_s), (true, now.ends_s - tide.turns_s)] {
             let turns = (when..when + HEARD_S).contains(&clock_s);
-            let told = self
-                .heard
-                .as_ref()
-                .is_some_and(|(id, b)| *id == now.id() && *b == back);
+            let told = self.heard.as_ref().is_some_and(|(id, b)| *id == now.id() && *b == back);
             if turns && !told && eye.distance(at) < tide.within_m {
                 self.heard = Some((now.id(), back));
-                let moment = if back {
-                    EventMoment::TideReturns
-                } else {
-                    EventMoment::TideLeaves
-                };
+                let moment = if back { EventMoment::TideReturns } else { EventMoment::TideLeaves };
                 sounds.event(world, moment, eye, at)?;
             }
         }
         Ok(())
     }
 
-    fn beds(
-        &mut self,
-        world: &mut World,
-        host: &Host,
-        land: &Arc<Continent>,
-        eye: Vec3,
-    ) -> EngineResult<()> {
+    fn beds(&mut self, world: &mut World, host: &Host, land: &Arc<Continent>, eye: Vec3) -> EngineResult<()> {
         let far = |s: &Shore| solvane_base::flat::dist(eye, [s.cave[0], s.cave[1]]);
         for shore in &host.rules().events.tide.shores {
             let up = self.bared.iter().position(|b| b.id == shore.id);

@@ -196,8 +196,7 @@ impl Shelf {
     }
 
     fn spec(&self, stock: &str) -> EngineResult<&StockSpec> {
-        let none =
-            || EngineError::InvalidValue(format!("data/animals.json has no stock `{stock}`"));
+        let none = || EngineError::InvalidValue(format!("data/animals.json has no stock `{stock}`"));
         self.specs.get(stock).ok_or_else(none)
     }
 
@@ -296,9 +295,7 @@ impl Livestock {
         if let Some(k) = self.kinds.get(&(stock, coat)) {
             return Ok(*k);
         }
-        let kind = self
-            .herds
-            .add_animal(self.shelf.animal(stock.key(), coat)?)?;
+        let kind = self.herds.add_animal(self.shelf.animal(stock.key(), coat)?)?;
         self.kinds.insert((stock, coat), kind);
         Ok(kind)
     }
@@ -388,15 +385,10 @@ mod tests {
         let root = solvane_base::repo::game();
         let specs = load_specs(root).expect("data/animals.json reads");
         // Those of no town are the wild ones of the great migration.
-        let wild = specs
-            .keys()
-            .filter(|k| Stock::ALL.iter().all(|s| s.key() != *k));
+        let wild = specs.keys().filter(|k| Stock::ALL.iter().all(|s| s.key() != *k));
         let herd = &solvane_rules::test_rules().events.herd.animals;
         for k in wild {
-            assert!(
-                herd.iter().any(|d| d.stock == *k),
-                "nothing uses the stock {k}"
-            );
+            assert!(herd.iter().any(|d| d.stock == *k), "nothing uses the stock {k}");
         }
         assert!(herd.iter().all(|d| specs.contains_key(&d.stock)));
         assert_eq!(missing_files(root), Vec::<PathBuf>::new());

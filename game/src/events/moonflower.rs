@@ -103,11 +103,7 @@ impl Moonflowers {
         clock_s: f64,
         dt: f32,
     ) -> EngineResult<()> {
-        let now = host
-            .events()
-            .now
-            .as_ref()
-            .filter(|n| n.kind == Kind::MoonNight);
+        let now = host.events().now.as_ref().filter(|n| n.kind == Kind::MoonNight);
         let Some(now) = now.filter(|n| (n.starts_s..n.ends_s).contains(&clock_s)) else {
             return self.wither(world);
         };
@@ -129,13 +125,7 @@ impl Moonflowers {
         self.shine(world, land, now, def, open)
     }
 
-    fn plant(
-        &mut self,
-        land: &Arc<Continent>,
-        now: &Happening,
-        def: &MoonNightDef,
-        eye: Vec3,
-    ) -> EngineResult<()> {
+    fn plant(&mut self, land: &Arc<Continent>, now: &Happening, def: &MoonNightDef, eye: Vec3) -> EngineResult<()> {
         if let Some(planted) = self.planting.as_ref().and_then(Job::poll) {
             self.planting = None;
             self.planted = Some(planted.map_err(EngineError::InvalidValue)?);
@@ -144,9 +134,7 @@ impl Moonflowers {
         let cell = [eye.x, eye.z].map(|v| (v / CELL_M).floor() as i32);
         if self.planting.is_none() && self.planted.as_ref().is_none_or(|p| p.cell != cell) {
             let (land, now, def) = (land.clone(), now.clone(), def.clone());
-            self.planting = Some(Job::start("moonflowers", move || {
-                planted(&land, &now, &def, cell)
-            })?);
+            self.planting = Some(Job::start("moonflowers", move || planted(&land, &now, &def, cell))?);
         }
         Ok(())
     }
@@ -164,8 +152,7 @@ impl Moonflowers {
         };
         self.meshes = None;
         let [stem, petal, heart] = made.map_err(EngineError::InvalidValue)??;
-        let glow =
-            world.add_material(CustomMaterial::new("moonflower", PETAL_WGSL).param(0, [0.0; 4]))?;
+        let glow = world.add_material(CustomMaterial::new("moonflower", PETAL_WGSL).param(0, [0.0; 4]))?;
         let stems = world.spawn_lod_prepared(vec![(stem, SEEN_M * 0.6)])?;
         let [petals, hearts] = [(petal, SEEN_M), (heart, SEEN_M * 0.5)].map(|(mesh, far)| {
             let set = world.spawn_lod_prepared(vec![(mesh, far)])?;
@@ -175,12 +162,7 @@ impl Moonflowers {
             }
             Ok::<_, EngineError>(set)
         });
-        self.parts = Some(Parts {
-            stems,
-            petals: petals?,
-            hearts: hearts?,
-            glow,
-        });
+        self.parts = Some(Parts { stems, petals: petals?, hearts: hearts?, glow });
         Ok(())
     }
 
@@ -190,10 +172,7 @@ impl Moonflowers {
             return Ok(());
         };
         let near = |a: f32, b: f32| (a - b).abs() < 0.008 && (a == b || (0.0 < a && a < 1.0));
-        if self
-            .drawn
-            .is_some_and(|(o, g)| near(o, open) && near(g, self.great))
-        {
+        if self.drawn.is_some_and(|(o, g)| near(o, open) && near(g, self.great)) {
             return Ok(());
         }
         self.drawn = Some((open, self.great));
@@ -208,19 +187,12 @@ impl Moonflowers {
                 continue;
             }
             let size = f.tall * (0.15 + 0.85 * grown);
-            let stem = Place::new(f.foot.x, f.foot.y, f.foot.z)
-                .with_yaw_deg(f.yaw)
-                .with_pitch_deg(f.lean)
-                .with_scale(size);
+            let stem = Place::new(f.foot.x, f.foot.y, f.foot.z).with_yaw_deg(f.yaw).with_pitch_deg(f.lean).with_scale(size);
             stems.push(stem);
-            let turn = Quat::from_rotation_y(f.yaw.to_radians())
-                * Quat::from_rotation_x(f.lean.to_radians());
+            let turn = Quat::from_rotation_y(f.yaw.to_radians()) * Quat::from_rotation_x(f.lean.to_radians());
             let head = f.foot + turn * HEAD * size;
             let on_head = |yaw: f32, pitch: f32| {
-                Place::new(head.x, head.y, head.z)
-                    .with_yaw_deg(yaw)
-                    .with_pitch_deg(pitch)
-                    .with_scale(size)
+                Place::new(head.x, head.y, head.z).with_yaw_deg(yaw).with_pitch_deg(pitch).with_scale(size)
             };
             hearts.push(on_head(f.yaw, 0.0));
             for k in 0..PETALS {
@@ -228,10 +200,7 @@ impl Moonflowers {
                 let inner = (k % 2) as f32;
                 let lean = LEANS[0] + (LEANS[1] - LEANS[0] - inner * 13.0) * wide;
                 let odd = ((k * 7 + i * 3) % 5) as f32 - 2.0;
-                petals.push(on_head(
-                    f.yaw + k as f32 * 360.0 / PETALS as f32 + odd * 2.0,
-                    lean + odd * 2.5 * wide,
-                ));
+                petals.push(on_head(f.yaw + k as f32 * 360.0 / PETALS as f32 + odd * 2.0, lean + odd * 2.5 * wide));
             }
         }
         world.set_lod_places(parts.stems, &stems)?;
@@ -251,13 +220,7 @@ impl Moonflowers {
         let (r, g, b) = LIGHT;
         let [x, _, z] = now.at;
         let lamp = |y: f32| {
-            Lamp::point(
-                Vec3::new(x, y + 1.9, z),
-                rgb(r, g, b),
-                5.0 * open,
-                def.radius_m * 1.7,
-            )
-            .shadows(false)
+            Lamp::point(Vec3::new(x, y + 1.9, z), rgb(r, g, b), 5.0 * open, def.radius_m * 1.7).shadows(false)
         };
         if let Some(id) = self.lamp {
             let at = world.lamp(id).map_or(now.at[1], |l| l.position.y - 1.9);
@@ -267,13 +230,8 @@ impl Moonflowers {
         self.lamp = Some(world.add_lamp(lamp(y))?);
         for i in 0..3 {
             let [dx, dz] = flat::toward(i as f32 * 120.0);
-            let at = Vec3::new(
-                x + dx * def.radius_m * 0.45,
-                y + 0.5,
-                z + dz * def.radius_m * 0.45,
-            );
-            self.motes
-                .push(world.particles_mut().start(motes(at, def.radius_m * 0.5))?);
+            let at = Vec3::new(x + dx * def.radius_m * 0.45, y + 0.5, z + dz * def.radius_m * 0.45);
+            self.motes.push(world.particles_mut().start(motes(at, def.radius_m * 0.5))?);
         }
         Ok(())
     }
@@ -309,22 +267,14 @@ fn planted(land: &Continent, now: &Happening, def: &MoonNightDef, cell: [i32; 2]
     };
     let mut rng = Rng::new(now.seed() ^ 0x3003);
     let [x, _, z] = now.at;
-    let great = Flower {
-        tall: TALL_M[1] * GREAT,
-        lean: 3.0,
-        late: 1.0,
-        ..flower(&mut rng, on(x, z))
-    };
+    let great = Flower { tall: TALL_M[1] * GREAT, lean: 3.0, late: 1.0, ..flower(&mut rng, on(x, z)) };
     let mut flowers = vec![great];
     // In twos and threes, thinner towards the edge.
     while flowers.len() < def.flowers as usize {
         let far = 1.1 + (def.radius_m - 1.1) * rng.f32().powf(0.8);
         let [dx, dz] = flat::toward(rng.range([0.0, 360.0])).map(|v| v * far);
         for _ in 0..1 + (rng.f32() * 3.0) as usize {
-            let foot = on(
-                x + dx + rng.range([-0.45, 0.45]),
-                z + dz + rng.range([-0.45, 0.45]),
-            );
+            let foot = on(x + dx + rng.range([-0.45, 0.45]), z + dz + rng.range([-0.45, 0.45]));
             flowers.push(flower(&mut rng, foot));
         }
     }
@@ -338,9 +288,7 @@ fn planted(land: &Continent, now: &Happening, def: &MoonNightDef, cell: [i32; 2]
             let grows = rng.f32() < STANDS
                 && flat::dist(mid, now.at) > def.radius_m * 2.0
                 && open_walk(land, mid, None)
-                && land
-                    .road_at(mid[0], mid[1])
-                    .is_none_or(|r| r.distance > r.width_m + 1.5)
+                && land.road_at(mid[0], mid[1]).is_none_or(|r| r.distance > r.width_m + 1.5)
                 && land.rock_at(mid[0], mid[1]).is_none();
             for _ in 0..if grows { count } else { 0 } {
                 let far = 2.2 * rng.f32().sqrt();
@@ -361,11 +309,7 @@ fn meshes() -> EngineResult<[PreparedMesh; 3]> {
 }
 
 /// A strip seen from both sides: rows of points from its foot to its tip.
-fn sheet(
-    m: &mut Mesh,
-    rows: &[Vec<(Vec3, [f32; 2])>],
-    shade: impl Fn([f32; 2]) -> Color,
-) -> EngineResult<()> {
+fn sheet(m: &mut Mesh, rows: &[Vec<(Vec3, [f32; 2])>], shade: impl Fn([f32; 2]) -> Color) -> EngineResult<()> {
     for back in [false, true] {
         let mut ids = vec![];
         for row in rows {
@@ -401,17 +345,14 @@ fn petal() -> EngineResult<Mesh> {
     let rows: Vec<Vec<_>> = (0..=ROWS)
         .map(|r| {
             let t = r as f32 / ROWS as f32;
-            let wide =
-                half * (0.16 + 0.84 * (t * 1.35).min(1.0).powf(0.75)) * (1.0 - t.powi(5) * 0.72);
+            let wide = half * (0.16 + 0.84 * (t * 1.35).min(1.0).powf(0.75)) * (1.0 - t.powi(5) * 0.72);
             (-HALF..=HALF)
                 .map(|k| {
                     let u = k as f32 / HALF as f32;
                     let notch = t * t * (0.05 * (1.0 - u * u) - 0.035 * (u * 7.0).cos().abs());
                     let y = long * (t + notch - 0.13 * t * u * u);
                     // It curls in at the sides and out at the tip.
-                    let z = half
-                        * (0.75 * (t * 2.4).sin().max(-0.2) - 0.55 * u * u * (1.0 - 0.5 * t))
-                        + 0.05 * t.powi(4);
+                    let z = half * (0.75 * (t * 2.4).sin().max(-0.2) - 0.55 * u * u * (1.0 - 0.5 * t)) + 0.05 * t.powi(4);
                     let wave = 0.012 * t * (u * 5.0 + t * 6.0).sin();
                     (Vec3::new(u * wide, y, z * 0.7 + wave), [u, t])
                 })
@@ -437,40 +378,27 @@ fn stem() -> EngineResult<Mesh> {
             (0..=5)
                 .map(|k| {
                     let a = -(k as f32) / 5.0 * TAU;
-                    (
-                        at(t) + Vec3::new(a.cos(), 0.0, a.sin()) * thick,
-                        [k as f32 / 5.0, t],
-                    )
+                    (at(t) + Vec3::new(a.cos(), 0.0, a.sin()) * thick, [k as f32 / 5.0, t])
                 })
                 .collect()
         })
         .collect();
-    sheet(&mut m, &rings, |[_, t]| {
-        rgb(62, 92, 62).lerp(rgb(150, 172, 178), t * t)
-    })?;
+    sheet(&mut m, &rings, |[_, t]| rgb(62, 92, 62).lerp(rgb(150, 172, 178), t * t))?;
     // Long leaves from the foot, arching over and folded along the middle.
     for i in 0..6 {
         let yaw = i as f32 * 1.13 + 0.4;
-        let (out, long) = (
-            Vec3::new(yaw.sin(), 0.0, yaw.cos()),
-            0.5 + 0.13 * ((i * 5) % 4) as f32,
-        );
+        let (out, long) = (Vec3::new(yaw.sin(), 0.0, yaw.cos()), 0.5 + 0.13 * ((i * 5) % 4) as f32);
         let side = Vec3::new(out.z, 0.0, -out.x);
         let rows: Vec<Vec<_>> = (0..=7)
             .map(|r| {
                 let t = r as f32 / 7.0;
-                let mid = out * long * (0.12 * t + 0.62 * t * t)
-                    + Vec3::Y * long * (1.25 * t - 0.95 * t * t);
+                let mid = out * long * (0.12 * t + 0.62 * t * t) + Vec3::Y * long * (1.25 * t - 0.95 * t * t);
                 let wide = 0.03 * (t * 3.6 + 0.35).sin().max(0.02) * (1.0 - t).powf(0.35);
-                [-1.0f32, 0.0, 1.0]
-                    .map(|u| (mid + side * wide * u + Vec3::Y * 0.012 * u.abs(), [u, t]))
-                    .to_vec()
+                [-1.0f32, 0.0, 1.0].map(|u| (mid + side * wide * u + Vec3::Y * 0.012 * u.abs(), [u, t])).to_vec()
             })
             .collect();
         sheet(&mut m, &rows, |[u, t]| {
-            rgb(38, 66, 40)
-                .lerp(rgb(104, 136, 92), t)
-                .lerp(rgb(132, 156, 122), (1.0 - u.abs()) * 0.4)
+            rgb(38, 66, 40).lerp(rgb(104, 136, 92), t).lerp(rgb(132, 156, 122), (1.0 - u.abs()) * 0.4)
         })?;
     }
     Ok(m)
@@ -486,9 +414,7 @@ fn heart() -> EngineResult<Mesh> {
         let tip = foot * 2.2 + Vec3::Y * (0.15 - 0.004 * i as f32);
         let side = Vec3::new(foot.z, 0.0, -foot.x).normalize() * 0.0028;
         let row = |p: Vec3, t: f32| vec![(p - side, [0.0, t]), (p + side, [0.0, t])];
-        sheet(&mut m, &[row(foot, 0.5), row(tip, 0.3)], |_| {
-            rgb(220, 230, 255)
-        })?;
+        sheet(&mut m, &[row(foot, 0.5), row(tip, 0.3)], |_| rgb(220, 230, 255))?;
         m.append_translated(&bead(tip)?, Vec3::ZERO)?;
     }
     Ok(m)

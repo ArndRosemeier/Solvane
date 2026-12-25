@@ -33,11 +33,10 @@ impl Rules {
         }
         let mut rng = Rng::new(seed);
         let rarity = if loom_forged {
-            let odds = t
-                .rarity
-                .as_ref()
-                .unwrap_or(&self.economy.vendors.procedural_rarity);
-            let odds: Vec<(Rarity, f32)> = (odds.iter()).map(|(r, w)| (*r, *w)).collect();
+            let odds = t.rarity.as_ref().unwrap_or(&self.economy.vendors.procedural_rarity);
+            let odds: Vec<(Rarity, f32)> = (odds.iter())
+                .map(|(r, w)| (*r, *w))
+                .collect();
             odds[pick(&mut rng, &odds).unwrap_or(0)].0
         } else {
             Rarity::Common

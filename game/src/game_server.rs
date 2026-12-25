@@ -16,12 +16,12 @@
 //! A guest's game runs no world of its own (its `Host` is a mirror): its
 //! ticks pass straight to the mirror.
 
+use solvane_base::flat;
 use crate::coop::{Hub, HubConfig, Notice};
 use crate::host::server::{Arrive, HostWorld, Mover, Seats, Solvane};
 use crate::host::Host;
 use crate::intent::PlayerId;
 use engine::parallel::Job;
-use solvane_base::flat;
 use solvane_coop::{HostOptions, Listed, ListedEvent};
 use solvane_server::transport::introduce;
 use solvane_server::transport::memory::{self, ServerEnd};
@@ -322,6 +322,8 @@ fn beside_the_host(
 mod tests {
     use super::*;
     use crate::host::OpenGround;
+    
+    
 
     #[test]
     fn alone_the_server_ticks_the_world_and_sends_nothing() {

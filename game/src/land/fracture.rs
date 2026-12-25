@@ -40,12 +40,7 @@ impl Light {
 
     pub fn color(self) -> Color {
         let v = self.0;
-        Color {
-            r: v,
-            g: v,
-            b: v,
-            a: 1.,
-        }
+        Color { r: v, g: v, b: v, a: 1. }
     }
 }
 
@@ -75,12 +70,7 @@ fn faces() -> impl Iterator<Item = [usize; 4]> {
             [a, b, b + 6, a + 6]
         })
     });
-    sides.chain([
-        [3, 2, 1, 0],
-        [5, 4, 3, 0],
-        [12, 13, 14, 15],
-        [12, 15, 16, 17],
-    ])
+    sides.chain([[3, 2, 1, 0], [5, 4, 3, 0], [12, 13, 14, 15], [12, 15, 16, 17]])
 }
 
 impl Slab {
@@ -91,10 +81,7 @@ impl Slab {
     pub fn mirrored(&self) -> bool {
         let middle = self.rings.iter().flatten().sum::<Vec3>() / 18.;
         let at = |i: usize| self.rings[i / 6][i % 6] - middle;
-        faces()
-            .map(|[a, b, c, d]| at(a).dot((at(c) - at(a)).cross(at(d) - at(b))))
-            .sum::<f32>()
-            < 0.
+        faces().map(|[a, b, c, d]| at(a).dot((at(c) - at(a)).cross(at(d) - at(b)))).sum::<f32>() < 0.
     }
 
     pub fn draw(&self, mesh: &mut Mesh) -> EngineResult<()> {
@@ -112,10 +99,7 @@ impl Slab {
             let [a, b, c, d] = p.map(|point| {
                 let id = mesh.add_point(point)?;
                 mesh.set_point_color(id, self.wash.color())?;
-                mesh.set_point_uv(
-                    id,
-                    [point.dot(u) / self.metres.0, point.dot(v) / self.metres.0],
-                )?;
+                mesh.set_point_uv(id, [point.dot(u) / self.metres.0, point.dot(v) / self.metres.0])?;
                 Ok::<_, EngineError>(id)
             });
             mesh.add_quad(a?, b?, c?, d?)
@@ -193,11 +177,7 @@ pub(super) fn foot_stone(pick: usize, stone: Stone) -> &'static str {
 /// and flat-topped along the ways up, a row of bunkers: the round of views
 /// of 2026-12-19.)
 pub(super) fn largest(kind: &str) -> f32 {
-    if kind.starts_with("chalk_") {
-        CHALK_LARGEST
-    } else {
-        f32::MAX
-    }
+    if kind.starts_with("chalk_") { CHALK_LARGEST } else { f32::MAX }
 }
 
 /// A chalk block is at most about 4 m across and a man and a half high.
@@ -216,42 +196,23 @@ pub(super) fn rubble_stone(pick: usize, stone: Stone) -> &'static str {
 /// The rock faces loose stone is made in, each at a scale that suits a stone
 /// of two metres: what falls from a wall is of the same rock. The first is
 /// what a region gets whose walls are of earth or peat.
-pub(super) const WALLS: [(&str, f32); 4] = [
-    ("granite", 3.0),
-    ("basalt_face", 1.0),
-    ("bedded_limestone", 3.0),
-    ("basalt_marble", 3.0),
-];
+pub(super) const WALLS: [(&str, f32); 4] =
+    [("granite", 3.0), ("basalt_face", 1.0), ("bedded_limestone", 3.0), ("basalt_marble", 3.0)];
 
 /// A grey kind of loose stone (`boulder`, `cobble_slab`) as it lies under
 /// walls of `set` (recipe `ground.cliff`): the name of its models. Any other
 /// kind keeps its name.
 pub(super) fn under_walls<'k>(kind: &'k str, set: &str) -> Cow<'k, str> {
-    const GREY: [&str; 7] = [
-        "boulder",
-        "block",
-        "slab",
-        "spire",
-        "cobble_block",
-        "cobble_slab",
-        super::PEBBLE,
-    ];
+    const GREY: [&str; 7] = ["boulder", "block", "slab", "spire", "cobble_block", "cobble_slab", super::PEBBLE];
     let own = WALLS[1..].iter().any(|&(wall, _)| wall == set);
-    if own && GREY.contains(&kind) {
-        Cow::Owned(format!("{set}/{kind}"))
-    } else {
-        Cow::Borrowed(kind)
-    }
+    if own && GREY.contains(&kind) { Cow::Owned(format!("{set}/{kind}")) } else { Cow::Borrowed(kind) }
 }
 
 /// Is a kind of loose stone a piece of its region's own walls, made in
 /// their set (`land::add_fallen`)? Its colour is the wall's, and a region's
 /// tint is for the grey shapes.
 pub(super) fn of_the_wall(kind: &str) -> bool {
-    ["chalk_", "sand_"]
-        .iter()
-        .any(|stone| kind.starts_with(stone))
-        && !kind.ends_with("boulder")
+    ["chalk_", "sand_"].iter().any(|stone| kind.starts_with(stone)) && !kind.ends_with("boulder")
 }
 
 #[test]
@@ -268,17 +229,11 @@ fn no_chalk_lies_about_the_size_of_a_house() {
 fn loose_stone_is_predominantly_broken() {
     for stone in [Stone::Granite, Stone::Sandstone, Stone::Chalk] {
         let rounded = (0..16).filter(|&i| loose_stone(i, stone).ends_with("boulder"));
-        assert_eq!(
-            rounded.count(),
-            usize::from(stone != Stone::Chalk),
-            "{stone:?}"
-        );
+        assert_eq!(rounded.count(), usize::from(stone != Stone::Chalk), "{stone:?}");
         assert!((0..2).all(|i| !foot_stone(i, stone).ends_with("boulder")));
         assert!((0..2).all(|i| !rubble_stone(i, stone).ends_with("boulder")));
         // Only the bedded rocks break from their own walls, never as a boulder.
-        let own = (0..16)
-            .filter(|&i| of_the_wall(loose_stone(i, stone)))
-            .count();
+        let own = (0..16).filter(|&i| of_the_wall(loose_stone(i, stone))).count();
         assert_eq!(own, [0, 15, 16][stone as usize], "{stone:?}");
     }
 }
@@ -289,21 +244,15 @@ fn loose_stone_is_predominantly_broken() {
 #[test]
 fn stones_that_wear_their_walls_rock_are_not_tinted() {
     let mut worn = 0;
-    for file in std::fs::read_dir(solvane_base::repo::data().join("world/veridia/biomes")).unwrap()
-    {
-        let r: solvane_areas::recipes::RegionRecipe =
-            solvane_base::files::read_json(&file.unwrap().path()).unwrap();
+    for file in std::fs::read_dir(solvane_base::repo::data().join("world/veridia/biomes")).unwrap() {
+        let r: solvane_areas::recipes::RegionRecipe = solvane_base::files::read_json(&file.unwrap().path()).unwrap();
         let Some(scatter) = &r.scatter else { continue };
         let set = r.ground.cliff.set.as_str();
         if scatter.stone != Stone::Granite || !WALLS.iter().any(|w| w.0 == set) {
             continue;
         }
         worn += 1;
-        assert!(
-            scatter.rock_tint.is_none(),
-            "{}: its stones wear {set}, so rock_tint has to go",
-            r.id
-        );
+        assert!(scatter.rock_tint.is_none(), "{}: its stones wear {set}, so rock_tint has to go", r.id);
         assert_eq!(under_walls("block", set) == "block", set == "granite");
     }
     assert!(worn > 15, "{worn}");

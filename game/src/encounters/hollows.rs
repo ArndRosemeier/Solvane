@@ -64,17 +64,11 @@ fn room_patrol(mobs: &mut [CampMob], yaw: f32, y: f32) -> Result<Patrol, Encount
 /// The rooms a delve leaves without a camp: the way in, the overlook, a
 /// rest and the way out.
 fn quiet_beat(b: Beat) -> bool {
-    matches!(
-        b,
-        Beat::Entrance | Beat::Foreshadow | Beat::Safe | Beat::Exit
-    )
+    matches!(b, Beat::Entrance | Beat::Foreshadow | Beat::Safe | Beat::Exit)
 }
 
 /// Where a hollow's groups stand: every room but a quiet one.
-fn hollow_homes(
-    h: &solvane_areas::dungeon::Hollow,
-    rooms: &[([f32; 3], &String)],
-) -> Vec<[f32; 3]> {
+fn hollow_homes(h: &solvane_areas::dungeon::Hollow, rooms: &[([f32; 3], &String)]) -> Vec<[f32; 3]> {
     (rooms.iter().enumerate())
         .filter(|(i, _)| h.room_role(*i) != HollowRole::Quiet)
         .map(|(_, (at, _))| *at)
@@ -83,11 +77,7 @@ fn hollow_homes(
 
 /// The way in to room `i` of a hollow: the tunnel from it toward the
 /// entrance (to a room before it), with the room it leads to.
-fn way_in(
-    w: &Warren,
-    rooms: &[([f32; 3], &String)],
-    i: usize,
-) -> Option<([f32; 3], Vec<[f32; 3]>)> {
+fn way_in(w: &Warren, rooms: &[([f32; 3], &String)], i: usize) -> Option<([f32; 3], Vec<[f32; 3]>)> {
     let at = rooms[i].0;
     w.file().pieces.iter().find_map(|piece| {
         let PieceKind::Tunnel { points, .. } = &piece.kind else {
@@ -167,14 +157,8 @@ fn delve_walk(
         let far = |q: [f32; 3]| {
             let [lx, lz] = Frame::new(other.center, other.yaw_deg).to_own(q);
             (lx.abs() < other.half[0] && lz.abs() < other.half[2])
-                || delve
-                    .hazards
-                    .iter()
-                    .any(|h| near(q, h.center) < h.radius_m + 1.0)
-                || delve
-                    .sumps
-                    .iter()
-                    .any(|s| near(q, s.center) < s.radius_m + 1.0)
+                || delve.hazards.iter().any(|h| near(q, h.center) < h.radius_m + 1.0)
+                || delve.sumps.iter().any(|s| near(q, s.center) < s.radius_m + 1.0)
                 || corridor::near_another(homes, room.center, q, keep_off)
         };
         corridor::walk(w, &way, far, room.center, mobs)
@@ -190,30 +174,18 @@ impl EncountersFile {
     /// and population index can locate an encounter without rolling its pack.
     pub fn room_pins(w: &Warren) -> Vec<(String, [f32; 3])> {
         if let Some(d) = w.delve() {
-            return d
-                .rooms
-                .iter()
-                .filter(|r| !quiet_beat(r.beat))
-                .map(|r| (room_key(w, &r.piece_id, r.beat == Beat::Climax), r.center))
-                .collect();
+            return d.rooms.iter().filter(|r| !quiet_beat(r.beat)).map(|r| {
+                (room_key(w, &r.piece_id, r.beat == Beat::Climax), r.center)
+            }).collect();
         }
-        let Some(h) = w.hollow() else {
-            return Vec::new();
-        };
-        w.file()
-            .pieces
-            .iter()
-            .filter_map(|piece| match &piece.kind {
-                PieceKind::Chamber { at, .. } => Some((*at, &piece.id)),
-                _ => None,
-            })
-            .enumerate()
-            .filter_map(|(i, (at, id))| {
-                let role = h.room_role(i);
-                (role != HollowRole::Quiet)
-                    .then(|| (room_key(w, id, role == HollowRole::Keeper), at))
-            })
-            .collect()
+        let Some(h) = w.hollow() else { return Vec::new() };
+        w.file().pieces.iter().filter_map(|piece| match &piece.kind {
+            PieceKind::Chamber { at, .. } => Some((*at, &piece.id)),
+            _ => None,
+        }).enumerate().filter_map(|(i,(at,id))| {
+            let role = h.room_role(i);
+            (role != HollowRole::Quiet).then(|| (room_key(w,id,role == HollowRole::Keeper),at))
+        }).collect()
     }
 
     /// Resolve authored dungeons, starter hollows and mid-level delves on demand.
@@ -302,26 +274,14 @@ impl EncountersFile {
                 HollowRole::Roam => {
                     // Out along the way in and back, where the carve gives
                     // room for it; otherwise to and fro across the room.
-                    let walk = walk_way_in(
-                        w,
-                        incoming.as_ref(),
-                        (&homes, keep_off),
-                        [x, y, z],
-                        &mut mobs,
-                    );
+                    let walk = walk_way_in(w, incoming.as_ref(), (&homes, keep_off), [x, y, z], &mut mobs);
                     patrol = match walk {
                         Some(p) => Some(p),
                         None => Some(room_patrol(&mut mobs, yaw, y)?),
                     };
                 }
                 HollowRole::Ward if !walker => {
-                    patrol = walk_way_in(
-                        w,
-                        incoming.as_ref(),
-                        (&homes, keep_off),
-                        [x, y, z],
-                        &mut mobs,
-                    );
+                    patrol = walk_way_in(w, incoming.as_ref(), (&homes, keep_off), [x, y, z], &mut mobs);
                     walker = patrol.is_some();
                     if !walker && mobs.len() == 2 {
                         for (m, across) in mobs.iter_mut().zip([-1.15, 1.15]) {
@@ -387,12 +347,7 @@ impl EncountersFile {
         };
 
         let mut walking = 0;
-        let homes: Vec<[f32; 3]> = delve
-            .rooms
-            .iter()
-            .filter(|r| !quiet_beat(r.beat))
-            .map(|r| r.center)
-            .collect();
+        let homes: Vec<[f32; 3]> = delve.rooms.iter().filter(|r| !quiet_beat(r.beat)).map(|r| r.center).collect();
         for room in &delve.rooms {
             // Leave the entrance vestibule and upper gallery overlook clear so
             // the player can sight the goal/hall before engaging.
@@ -435,12 +390,7 @@ impl EncountersFile {
                         Beat::Side => (&recipe.key_guards, hi_lv.saturating_sub(1).max(lo_lv)),
                         // A safe overlook can occupy room 1. Follow the encounter
                         // tag so the first fight still uses the entrance tier.
-                        Beat::Build
-                            if delve.graph.rooms[room.id]
-                                .tags
-                                .iter()
-                                .any(|t| t == "sentries") =>
-                        {
+                        Beat::Build if delve.graph.rooms[room.id].tags.iter().any(|t| t == "sentries") => {
                             (&recipe.sentries, lo_lv)
                         }
                         _ => (&recipe.packs, ((lo_lv + hi_lv) / 2).max(lo_lv)),
@@ -479,19 +429,8 @@ impl EncountersFile {
             let patrol = if room.beat == Beat::Build && recipe.patrol_build {
                 Some(room_patrol(&mut mobs, room.yaw_deg.to_radians(), y)?)
             } else {
-                let walks =
-                    walking < DELVE_WALKS && matches!(room.beat, Beat::Build | Beat::Reveal);
-                let walk = walks
-                    .then(|| {
-                        delve_walk(
-                            w,
-                            delve,
-                            room,
-                            (&homes, corridor::keep_off(rules)),
-                            &mut mobs,
-                        )
-                    })
-                    .flatten();
+                let walks = walking < DELVE_WALKS && matches!(room.beat, Beat::Build | Beat::Reveal);
+                let walk = walks.then(|| delve_walk(w, delve, room, (&homes, corridor::keep_off(rules)), &mut mobs)).flatten();
                 walking += usize::from(walk.is_some());
                 walk
             };
@@ -644,11 +583,7 @@ mod tests {
                     // Both a regular guardian and its named replacement pay on repeat.
                     for seed in 0..4 {
                         assert!(
-                            !rules
-                                .loot(&solvane_rules::LootSource::Kill(&ctx), seed)
-                                .unwrap()
-                                .items
-                                .is_empty(),
+                            !rules.loot(&solvane_rules::LootSource::Kill(&ctx), seed).unwrap().items.is_empty(),
                             "{id}"
                         );
                     }
@@ -657,9 +592,7 @@ mod tests {
                 let mut ctx = rules.drop_context(id, l, true).unwrap();
                 ctx.first_kill = true;
                 ctx.share = DropShare::SeededOnly;
-                let loot = rules
-                    .loot(&solvane_rules::LootSource::Kill(&ctx), 79)
-                    .unwrap();
+                let loot = rules.loot(&solvane_rules::LootSource::Kill(&ctx), 79).unwrap();
                 assert_eq!(loot.items.len(), 1, "{id}");
                 assert!(loot.items[0].aspect.is_some());
             }
@@ -691,13 +624,8 @@ mod tests {
             let w = sites.iter().find(|w| w.id() == site).unwrap();
             let h = w.hollow().unwrap();
             let camps = book.dungeon_camps(w, &rules, &looks).unwrap();
-            assert_eq!(
-                EncountersFile::room_pins(w),
-                camps
-                    .iter()
-                    .map(|c| (c.id.clone(), [c.at[0], c.y.unwrap(), c.at[1]]))
-                    .collect::<Vec<_>>()
-            );
+            assert_eq!(EncountersFile::room_pins(w), camps.iter().map(|c|
+                (c.id.clone(), [c.at[0], c.y.unwrap(), c.at[1]])).collect::<Vec<_>>());
             assert!(camps.len() >= 2, "{site}");
             let mut pattern = vec![];
             let mut occupied = camps.iter();
@@ -723,10 +651,7 @@ mod tests {
                 // A roaming pack always moves; a cave with none sends one
                 // ward walking its way in.
                 assert!(role != Roam || camp.patrol.is_some(), "{site} {room}");
-                assert!(
-                    camp.patrol.is_none() || matches!(role, Roam | Ward),
-                    "{site} {room}"
-                );
+                assert!(camp.patrol.is_none() || matches!(role, Roam | Ward), "{site} {room}");
                 assert!(camp.sleeps && camp.out(0., 0.) && camp.out(12., 0.));
                 pattern.push(Some((
                     camp.patrol.is_some(),
@@ -845,23 +770,14 @@ mod tests {
         for (site, expected_boss, expected_lv) in guardians {
             let delve = delves.iter().find(|w| w.id() == site).unwrap();
             let camps = book.dungeon_camps(delve, &rules, &looks).unwrap();
-            assert_eq!(
-                EncountersFile::room_pins(delve),
-                camps
-                    .iter()
-                    .map(|c| (c.id.clone(), [c.at[0], c.y.unwrap(), c.at[1]]))
-                    .collect::<Vec<_>>()
-            );
+            assert_eq!(EncountersFile::room_pins(delve), camps.iter().map(|c|
+                (c.id.clone(), [c.at[0], c.y.unwrap(), c.at[1]])).collect::<Vec<_>>());
             let ctx = rules
                 .drop_context(expected_boss, expected_lv, true)
                 .unwrap();
             for seed in 0..8 {
                 assert!(
-                    !rules
-                        .loot(&solvane_rules::LootSource::Kill(&ctx), seed)
-                        .unwrap()
-                        .items
-                        .is_empty(),
+                    !rules.loot(&solvane_rules::LootSource::Kill(&ctx), seed).unwrap().items.is_empty(),
                     "{expected_boss}"
                 );
             }
@@ -870,10 +786,7 @@ mod tests {
             } else if site == "drowned_dynamo" {
                 assert_eq!(camps.len(), 5);
                 for (id, tier) in [(2, 10), (4, 12), (3, 14), (5, 14)] {
-                    let camp = camps
-                        .iter()
-                        .find(|c| c.id == format!("{site}_room_{id}"))
-                        .unwrap();
+                    let camp = camps.iter().find(|c| c.id == format!("{site}_room_{id}")).unwrap();
                     assert!(camp.mobs.iter().all(|m| m.level == tier), "room {id}");
                 }
             } else {
@@ -941,10 +854,9 @@ mod tests {
             .unwrap();
         ctx.first_kill = true;
         ctx.share = DropShare::SeededOnly;
-        let loot = rules
-            .loot(&solvane_rules::LootSource::Kill(&ctx), 79)
-            .unwrap();
+        let loot = rules.loot(&solvane_rules::LootSource::Kill(&ctx), 79).unwrap();
         assert_eq!(loot.items.len(), 1);
         assert_eq!(loot.items[0].seeded.as_deref(), Some("haldrick_tide_ring"));
     }
 }
+

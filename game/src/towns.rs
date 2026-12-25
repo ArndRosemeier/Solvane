@@ -16,18 +16,18 @@
 //! `camp`, `ruin`) give no site.
 
 pub(crate) mod landmarks;
-pub(crate) use landmarks::athenaeum::archive_seat;
 pub use landmarks::athenaeum::{cellar_light, under_dome};
+pub(crate) use landmarks::athenaeum::archive_seat;
 pub use moment::Moment;
-pub(crate) mod architecture;
 pub(crate) mod canopy;
+pub(crate) mod architecture;
 mod courts;
-#[cfg(test)]
-mod district_tests;
 mod effects;
 mod moment;
 mod openings;
 mod wear;
+#[cfg(test)]
+mod district_tests;
 
 use engine::prelude::*;
 use engine::settlement::building::WALL_THICK;
@@ -93,8 +93,7 @@ fn culture(style: &Architecture<'_>) -> Culture {
             }
             c.covers.retain(|(_, weight)| *weight > 0.);
             if share > 0. || c.covers.is_empty() {
-                c.covers
-                    .insert(0, (RoofCover::Copper, if sum > 0. { share } else { 1. }));
+                c.covers.insert(0, (RoofCover::Copper, if sum > 0. { share } else { 1. }));
             }
         }
         c.arcades = p.arcades.unwrap_or(c.arcades);
@@ -245,10 +244,7 @@ pub(crate) fn concord_cache(
         region: land.map.region_continent(region),
     };
     let seed = solvane_areas::noise::hash3(land.map.seed ^ 0x434f4e43, at.x as i64, at.z as i64);
-    let item = rules
-        .loot(&source, seed)
-        .and_then(|d| d.one())
-        .map_err(|e| format!("concord chest: {e}"))?;
+    let item = rules.loot(&source, seed).and_then(|d| d.one()).map_err(|e| format!("concord chest: {e}"))?;
     Ok(Some(crate::dungeon::delves::treasure::Cache {
         id: "concord_strongbox".into(),
         at: at.to_array(),
@@ -295,22 +291,13 @@ impl Sight {
         let mut here = Here::default();
         let mut materials = landmarks::TownMaterials::default();
         for p in std::mem::take(&mut art.lanterns) {
-            here.effects.light(
-                world,
-                Lamp::point(p, rgb(255, 212, 170), 3.5, 9.).flicker(0.15),
-            )?;
+            here.effects.light(world, Lamp::point(p, rgb(255, 212, 170), 3.5, 9.).flicker(0.15))?;
         }
         while !art.spawn_some(world, &mut here, &mut materials, 64)? {}
         Ok(Self(here))
     }
 
-    pub fn tick(
-        &mut self,
-        world: &mut World,
-        dt: f32,
-        daylight: f32,
-        now: Moment,
-    ) -> EngineResult<()> {
+    pub fn tick(&mut self, world: &mut World, dt: f32, daylight: f32, now: Moment) -> EngineResult<()> {
         self.0.effects.tick(world, daylight, now)?;
         for wheel in &mut self.0.wheels {
             wheel.advance(world, dt, 0., now)?;
@@ -393,20 +380,14 @@ const PERCH_LIFT_M: f32 = 0.25;
 /// streets and fields into the streamed ground ([`MapTowns::paint`]).
 pub struct MapTowns {
     canopies: Vec<canopy::District>,
-    holds: Vec<(
-        solvane_areas::continent::holds::Hold,
-        crate::nav::streets::Streets,
-    )>,
+    holds: Vec<(solvane_areas::continent::holds::Hold, crate::nav::streets::Streets)>,
     pub(crate) keep: Option<crate::dungeon::keep::Site>,
     /// Thornwall's roofed buildings: their storeys and stairs.
     estate: Option<Arc<crate::dungeon::thornwall::Floors>>,
     concord: Option<landmarks::Concord>,
     galley: Option<engine::prelude::Place>,
     /// The Grand Athenaeum: its storeys, and the ways through them.
-    athenaeum: Option<(
-        solvane_areas::cellars::Cellars,
-        crate::nav::streets::Streets,
-    )>,
+    athenaeum: Option<(solvane_areas::cellars::Cellars, crate::nav::streets::Streets)>,
     land: Arc<Continent>,
     /// The ground as drawn, which everybody the game moves stands and walks on.
     ground: Arc<Remembered>,
@@ -434,8 +415,7 @@ impl MapTowns {
             .iter()
             .enumerate()
             .filter_map(|(i, p)| {
-                let recipe = land
-                    .map
+                let recipe = land.map
                     .town_recipe(p)
                     .expect("WorldMap::load checked town styles")?;
                 let r = p.footprint_m.unwrap_or(120.0) as f64;
@@ -459,51 +439,28 @@ impl MapTowns {
             let p = &land.map.places[t.place];
             (p.id == crate::pineward::TOWN).then(|| (Vec2::from_array(p.at), t.reach))
         });
-        let cellars = land
-            .dungeons
-            .iter()
-            .enumerate()
+        let cellars = land.dungeons.iter().enumerate()
             .filter(|(_, w)| !w.town_entries().is_empty())
-            .filter_map(|(i, w)| {
-                towns
-                    .iter()
-                    .position(|t| land.map.places[t.place].id == w.file().place)
-                    .map(|k| (k, i))
-            })
+            .filter_map(|(i, w)| towns.iter().position(|t| land.map.places[t.place].id == w.file().place)
+                .map(|k| (k, i)))
             .collect();
         MapTowns {
             cellars,
             grove_bounds,
-            holds: land
-                .holds
-                .iter()
-                .map(|&site| {
-                    let lanes = site
-                        .streets()
-                        .into_iter()
-                        .map(|line| line.into_iter().map(Vec3::from_array).collect())
-                        .collect();
-                    (site, crate::nav::streets::Streets::new(Vec3::ZERO, lanes))
-                })
-                .collect(),
+            holds: land.holds.iter().map(|&site| {
+                let lanes = site.streets().into_iter()
+                    .map(|line| line.into_iter().map(Vec3::from_array).collect()).collect();
+                (site, crate::nav::streets::Streets::new(Vec3::ZERO, lanes))
+            }).collect(),
             ground: Arc::new(Remembered::new(land.clone())),
-            canopies: land
-                .groves
-                .iter()
-                .map(|&g| canopy::District::new(g, &land))
-                .collect(),
+            canopies: land.groves.iter().map(|&g| canopy::District::new(g, &land)).collect(),
             keep: crate::dungeon::keep::Site::find(&land),
-            estate: land
-                .estate()
-                .map(|e| Arc::new(crate::dungeon::thornwall::Floors::new(e))),
+            estate: land.estate().map(|e| Arc::new(crate::dungeon::thornwall::Floors::new(e))),
             concord: landmarks::Concord::find(&land),
             galley: landmarks::galley::anchor(&land),
             athenaeum: land.cellars().map(|&hall| {
-                let lanes = hall
-                    .lanes()
-                    .into_iter()
-                    .map(|line| line.into_iter().map(Vec3::from_array).collect())
-                    .collect();
+                let lanes = hall.lanes().into_iter()
+                    .map(|line| line.into_iter().map(Vec3::from_array).collect()).collect();
                 (hall, crate::nav::streets::Streets::new(Vec3::ZERO, lanes))
             }),
             ports,
@@ -563,11 +520,7 @@ impl MapTowns {
             lines.extend(district.chart()?);
         }
         for (_, network) in &self.holds {
-            lines.extend(
-                network
-                    .walks()
-                    .map(|l| l.iter().map(|p| [p.x, p.z]).collect()),
-            );
+            lines.extend(network.walks().map(|l| l.iter().map(|p| [p.x, p.z]).collect()));
         }
         Ok(lines)
     }
@@ -579,12 +532,7 @@ impl MapTowns {
 
     /// Where one stands to strike the war gong, in a world with a Grom-Vash.
     pub fn war_gong(&self) -> Option<[f32; 3]> {
-        self.land
-            .map
-            .places
-            .iter()
-            .any(|p| p.id == "grom_vash")
-            .then(|| landmarks::war_gong(&self.land))
+        self.land.map.places.iter().any(|p| p.id == "grom_vash").then(|| landmarks::war_gong(&self.land))
     }
 
     /// The pointer axle used for the pilot's optional observation.
@@ -625,19 +573,11 @@ impl MapTowns {
     fn stream_distance(&self, near: &[Vec3], k: usize) -> f32 {
         let town = &self.land.map.places[self.towns[k].place];
         let mut centre = view_distance(town.at, near);
-        if let Some(d) = self
-            .canopies
-            .iter()
-            .find(|d| d.site.town == self.towns[k].place)
-        {
+        if let Some(d) = self.canopies.iter().find(|d| d.site.town == self.towns[k].place) {
             let [x, _, z] = d.site.origin;
             centre = centre.min(view_distance([x, z + 180.], near));
         }
-        if let Some((site, _)) = self
-            .holds
-            .iter()
-            .find(|(h, _)| h.town == self.towns[k].place)
-        {
+        if let Some((site, _)) = self.holds.iter().find(|(h, _)| h.town == self.towns[k].place) {
             let [x, _, z] = site.point(0., solvane_areas::continent::holds::HEART);
             centre = centre.min(view_distance([x, z], near));
         }
@@ -673,22 +613,16 @@ impl MapTowns {
     }
 
     pub(crate) fn canopy_arrival(&self, id: &str) -> Result<Vec3, String> {
-        self.canopies
-            .iter()
+        self.canopies.iter()
             .find(|d| self.land.map.places[d.site.town].id == id)
             .ok_or_else(|| format!("No upper crossing in {id}"))?
-            .arrival()
-            .map_err(|e| e.to_string())
+            .arrival().map_err(|e| e.to_string())
     }
 
     /// The player belongs to the town above the river only while they are
     /// on a built walk. The same x,z in the ravine is still wilderness.
     pub fn district_at(&self, feet: [f32; 3]) -> Option<&Place> {
-        if let Some((site, _)) = self
-            .holds
-            .iter()
-            .find(|(h, _)| h.contains(feet[0], feet[2]))
-        {
+        if let Some((site, _)) = self.holds.iter().find(|(h, _)| h.contains(feet[0], feet[2])) {
             return Some(&self.land.map.places[site.town]);
         }
         self.canopies.iter().find_map(|d| {
@@ -699,48 +633,27 @@ impl MapTowns {
 
     /// Hand off between the ordinary street map and a multilevel district
     /// at its real entrance. Never force a cold plan while steering.
-    pub(crate) fn street_route(
-        &self,
-        feet: [f32; 3],
-        goal: [f32; 3],
-    ) -> (Option<&crate::nav::streets::Streets>, [f32; 3]) {
-        let raised = self
-            .canopies
-            .iter()
-            .map(|d| (d.site.entry, d.network(feet), d.network(goal)));
+    pub(crate) fn street_route(&self, feet: [f32;3], goal: [f32;3]) -> (Option<&crate::nav::streets::Streets>, [f32;3]) {
+        let raised = self.canopies.iter().map(|d| (d.site.entry, d.network(feet), d.network(goal)));
         let ground = self.holds.iter().filter_map(|(h, net)| {
             let inside = |p: [f32; 3]| h.contains(p[0], p[2]);
             // Open plazas extend past the furthest lane. There the ordinary
             // walk raster can find a path around the hearth and piers.
-            if (inside(feet) && !net.within_reach(feet))
-                || (inside(goal) && !net.within_reach(goal))
-            {
+            if (inside(feet) && !net.within_reach(feet)) || (inside(goal) && !net.within_reach(goal)) {
                 return None;
             }
-            Some((
-                h.entry,
-                inside(feet).then_some(net),
-                inside(goal).then_some(net),
-            ))
+            Some((h.entry, inside(feet).then_some(net), inside(goal).then_some(net)))
         });
         // Up to the galleries by one stair, down to the cellars by the other.
         let hall = self.athenaeum.iter().map(|(hall, net)| {
             let off = |p| hall.off_the_ground(p);
             let up = if off(feet) { feet } else { goal }[1] > hall.paving();
-            (
-                hall.stairs_from_ground(up),
-                off(feet).then_some(net),
-                off(goal).then_some(net),
-            )
+            (hall.stairs_from_ground(up), off(feet).then_some(net), off(goal).then_some(net))
         });
         for (entry, from, to) in raised.chain(ground).chain(hall) {
             match (from, to) {
                 (Some(net), Some(_)) => return (Some(net), goal),
-                (Some(net), None)
-                    if Vec3::from_array(feet).distance(Vec3::from_array(entry)) > 1. =>
-                {
-                    return (Some(net), entry)
-                }
+                (Some(net), None) if Vec3::from_array(feet).distance(Vec3::from_array(entry)) > 1. => return (Some(net), entry),
                 (None, Some(_)) => return (None, entry),
                 _ => {}
             }
@@ -776,14 +689,9 @@ impl MapTowns {
         }
         self.keep
             .and_then(|site| site.stair_floor(feet))
-            .or_else(|| self.land.cloister()?.crypt_floor(feet[0], feet[2]))
+            .or_else(|| self.land.cloister()?.crypt_floor(feet[0],feet[2]))
             .or_else(|| self.estate.as_ref()?.floor(feet))
-            .or_else(|| {
-                self.pineward
-                    .get()
-                    .and_then(Option::as_ref)
-                    .and_then(|g| g.floor(feet))
-            })
+            .or_else(|| self.pineward.get().and_then(Option::as_ref).and_then(|g| g.floor(feet)))
             .or_else(|| self.concord.and_then(|span| span.floor(feet)))
             .or_else(|| self.athenaeum.as_ref()?.0.deck(feet))
             .or_else(|| self.canopy_floor(feet, false))
@@ -794,25 +702,15 @@ impl MapTowns {
     /// underground heights still select the camp's own carved storey.
     pub fn camp_floor(&self, x: f32, z: f32, y: Option<f32>) -> Result<f32, String> {
         if let Some(y) = y {
-            if let Some(deck) = self.canopy_floor([x, y, z], true) {
-                return Ok(deck);
-            }
-            if let Some(deck) = self
-                .keep
-                .and_then(|k| k.stair_floor([x, y, z]))
-                .filter(|h| (*h - y).abs() < 3.)
-            {
+            if let Some(deck) = self.canopy_floor([x,y,z], true) { return Ok(deck); }
+            if let Some(deck) = self.keep.and_then(|k|k.stair_floor([x,y,z])).filter(|h|(*h-y).abs()<3.) {
                 return Ok(deck);
             }
             if let Some(storey) = self.estate.as_ref().and_then(|e| e.floor([x, y, z])) {
                 return Ok(storey);
             }
             // The road of the Concord Span, or the gallery that hangs under it.
-            if let Some(deck) = self
-                .concord
-                .and_then(|span| span.floor([x, y, z]))
-                .filter(|h| (*h - y).abs() < 3.)
-            {
+            if let Some(deck) = self.concord.and_then(|span| span.floor([x, y, z])).filter(|h| (*h - y).abs() < 3.) {
                 return Ok(deck);
             }
             return crate::dungeon::camp_floor(&self.land, x, z, y);
@@ -916,10 +814,7 @@ impl MapTowns {
         // Kept masonry at working ports and refuges. At the old-town default
         // pale lichen covers even the dressed stone around the entrances.
         if self.towns[k].architecture.coiled
-            || matches!(
-                work,
-                Some(Ferry | RainGarden | Shipwrights | Hearth | HotSprings)
-            )
+            || matches!(work, Some(Ferry | RainGarden | Shipwrights | Hearth | HotSprings))
         {
             look.age = look.age.min(0.10);
         }
@@ -927,11 +822,7 @@ impl MapTowns {
         let town = prepare_town(plan, &height, look, true)?;
         let mut lights = InsideLights::of(plan);
         let id = &self.land.map.places[self.towns[k].place].id;
-        let mut art = if let Some(d) = self
-            .canopies
-            .iter()
-            .find(|d| d.site.town == self.towns[k].place)
-        {
+        let mut art = if let Some(d) = self.canopies.iter().find(|d| d.site.town == self.towns[k].place) {
             Some(landmarks::Art::canopy(d.prepare(&self.land)?))
         } else if id == crate::pineward::TOWN {
             self.pineward().map(|g| g.prepare(&self.land)).transpose()?
@@ -939,9 +830,7 @@ impl MapTowns {
             landmarks::Art::prepare(id, plan, &self.land)?
         };
         landmarks::circle::prepare(id, &self.land, &mut art)?;
-        self.towns[k]
-            .architecture
-            .prepare(plan, &planned.spans, work, &mut art)?;
+        self.towns[k].architecture.prepare(plan, &planned.spans, work, &mut art)?;
         if let Some(h) = &art {
             lights.cottage_lamps.extend_from_slice(&h.lamps);
             lights.lanterns.extend_from_slice(&h.lanterns);
@@ -955,8 +844,7 @@ impl MapTowns {
                     .and_then(|span| span.deck(x, z))
                     .unwrap_or_else(|| self.ground_under([x, self.land.height(x, z), z]))
             };
-            let mut cover = art
-                .as_ref()
+            let mut cover = art.as_ref()
                 .unwrap_or(&landmarks::Art::default())
                 .prepare_cover(solids, floor);
             self.guard_drops(k, &mut cover);
@@ -967,9 +855,9 @@ impl MapTowns {
 
     /// Never start or wait for a town build in a mob's movement order.
     pub(crate) fn walk_at(&self, [x, z]: [f32; 2]) -> Option<&Arc<crate::nav::WalkMap>> {
-        self.towns
-            .iter()
-            .find_map(|t| t.cover.get()?.walk.iter().find(|map| map.inside(x, z)))
+        self.towns.iter().find_map(|t| {
+            t.cover.get()?.walk.iter().find(|map| map.inside(x, z))
+        })
     }
 
     /// A sight query never starts or waits for town preparation.
@@ -981,43 +869,27 @@ impl MapTowns {
 
     /// Read only the stream bounds here. Planning and post resolution run
     /// on a worker even for towns outside the local rendering bubble.
-    pub(crate) fn guest_town(
-        &self,
-        guests: &[Vec3],
-        known: &std::collections::BTreeSet<String>,
-    ) -> Option<String> {
-        self.towns
-            .iter()
-            .enumerate()
+    pub(crate) fn guest_town(&self, guests: &[Vec3], known: &std::collections::BTreeSet<String>) -> Option<String> {
+        self.towns.iter().enumerate()
             .map(|(k, t)| (k, &self.land.map.places[t.place].id))
             .filter(|(_, id)| !known.contains(*id))
             .map(|(k, id)| (self.stream_distance(guests, k), id))
             .filter(|(distance, _)| *distance <= NEAR_M)
-            .min_by(|a, b| a.0.total_cmp(&b.0))
-            .map(|(_, id)| id.clone())
+            .min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, id)| id.clone())
     }
 
-    pub(crate) fn service_posts(
-        &self,
-        id: &str,
-        book: &solvane_rules::quests::QuestBook,
-    ) -> Result<Vec<(String, [f32; 3])>, String> {
-        if book.people_of(id).next().is_none() {
-            return Ok(vec![]);
-        }
-        let town = self
-            .plan_of(id)
-            .ok_or_else(|| format!("No plan for {id}"))?;
+    pub(crate) fn service_posts(&self, id: &str, book: &solvane_rules::quests::QuestBook)
+        -> Result<Vec<(String, [f32; 3])>, String>
+    {
+        if book.people_of(id).next().is_none() { return Ok(vec![]); }
+        let town = self.plan_of(id).ok_or_else(|| format!("No plan for {id}"))?;
         crate::townsfolk::town_posts(&town.plan, book, id, self.world_map())?
-            .into_iter()
-            .map(|(person, post)| {
+            .into_iter().map(|(person, post)| {
                 let [x, z, _] = post.spot;
-                let y = post
-                    .height(Some(&town.plan), &|x, z| self.land.height(x, z))
+                let y = post.height(Some(&town.plan), &|x,z| self.land.height(x,z))
                     .map_err(|e| e.to_string())?;
                 Ok((person.id, [x as f32, y, z as f32]))
-            })
-            .collect()
+            }).collect()
     }
 
     /// The plan of the town at the map place `id` (planned on first use).
@@ -1154,9 +1026,7 @@ pub struct WayIn {
 /// landing, which a walk straight at the door cannot.
 pub fn way_in(plan: &TownPlan, kind: BuildingKind, out_m: f64) -> Option<WayIn> {
     let of_kind = || open_buildings(plan).filter(|b| b.kind == kind);
-    let b = of_kind()
-        .find(|b| b.style.side_steps == 0)
-        .or_else(|| of_kind().next())?;
+    let b = of_kind().find(|b| b.style.side_steps == 0).or_else(|| of_kind().next())?;
     let inside = plan_interior(b, InteriorUse::Own);
     let door = DoorSite::framed(b, &inside)?;
     let into = Vec3::new(b.vx as f32, 0., b.vz as f32);
@@ -1326,13 +1196,7 @@ struct Here {
 
 impl Here {
     /// Something that glows in a shader of its own and throws no shadow.
-    fn shine(
-        &mut self,
-        world: &mut World,
-        mesh: PreparedMesh,
-        at: engine::Place,
-        look: CustomMaterialId,
-    ) -> EngineResult<()> {
+    fn shine(&mut self, world: &mut World, mesh: PreparedMesh, at: engine::Place, look: CustomMaterialId) -> EngineResult<()> {
         let id = world.place_prepared(mesh, at)?;
         self.spawned.panes.push(id);
         world.set_custom_material(id, look)?;
@@ -1495,8 +1359,7 @@ impl NearTowns {
                 _ => continue,
             };
             here.effects.tick(world, daylight, now)?;
-            self.struck
-                .extend(here.strikes.iter_mut().filter_map(|s| s.heard(now)));
+            self.struck.extend(here.strikes.iter_mut().filter_map(|s| s.heard(now)));
             if let Some(log) = &mut here.galley {
                 log.sync(world, observer.map(|p| &p.kit.quests))?;
             }
@@ -1526,10 +1389,7 @@ impl NearTowns {
         Ok(None)
     }
 
-    pub fn quay_notice(
-        &self,
-        observer: Option<&crate::host::Avatar>,
-    ) -> Option<&crate::pockets::Inspectable> {
+    pub fn quay_notice(&self, observer: Option<&crate::host::Avatar>) -> Option<&crate::pockets::Inspectable> {
         let p = observer.filter(|p| p.dead_since.is_none())?;
         self.stage.iter().find_map(|stage| match stage {
             Stage::Drawn(here) => here.rounds.as_ref()?.near(p.feet),
@@ -1538,10 +1398,7 @@ impl NearTowns {
     }
 
     /// Only the outside of the serving board offers the cook’s log.
-    pub fn galley_log(
-        &self,
-        observer: Option<&crate::host::Avatar>,
-    ) -> Option<&crate::pockets::Inspectable> {
+    pub fn galley_log(&self, observer: Option<&crate::host::Avatar>) -> Option<&crate::pockets::Inspectable> {
         let p = observer.filter(|p| p.dead_since.is_none())?;
         self.stage.iter().find_map(|stage| match stage {
             Stage::Drawn(here) => here.galley.as_ref()?.near(p.feet, &p.kit.quests),
@@ -2099,12 +1956,7 @@ impl NearTowns {
             Last::Livestock => {
                 if let Some(l) = self.livestock.as_mut() {
                     let ground = &self.towns.ground;
-                    l.plant(
-                        world,
-                        plan,
-                        &|x, z| ground.drawn_height(x, z),
-                        &mut here.herds,
-                    )?;
+                    l.plant(world, plan, &|x, z| ground.drawn_height(x, z), &mut here.herds)?;
                 }
             }
             Last::Cats => {
@@ -2189,9 +2041,14 @@ impl NearTowns {
 #[cfg(test)]
 mod tests {
     use super::*;
+    
 
     fn map() -> WorldMap {
-        WorldMap::load(solvane_base::repo::data(), "veridia").expect("the Veridia map loads")
+        WorldMap::load(
+            solvane_base::repo::data(),
+            "veridia",
+        )
+        .expect("the Veridia map loads")
     }
 
     #[test]
@@ -2239,8 +2096,7 @@ mod tests {
         assert!(game.contains(".body_y("));
         assert!(!game.contains("dungeon::body_y("));
         // Pets stand on the floor the game hands them: the towns' floors.
-        assert!(game
-            .contains("pets.draw(world, &host, &creature_models, &|p, h| map_towns.body_y(p, h)"));
+        assert!(game.contains("pets.draw(world, &host, &creature_models, &|p, h| map_towns.body_y(p, h)"));
         assert!(!include_str!("pet_bodies.rs").contains("dungeon::body_y("));
         let space = include_str!("space.rs");
         assert!(space.contains("self.towns.body_y(pos, 1.7)"));
@@ -2248,9 +2104,10 @@ mod tests {
 
     #[test]
     fn town_sites_use_the_same_style_for_the_whole_map() {
-        let map: WorldMap =
-            serde_json::from_str(include_str!("../../areas/tests/fixtures/town_palette.json"))
-                .unwrap();
+        let map: WorldMap = serde_json::from_str(include_str!(
+            "../../areas/tests/fixtures/town_palette.json"
+        ))
+        .unwrap();
         let site = town_site(&map, &map.places[0], &|_, _| 0.).unwrap();
         let quarter = &site.districts[0].culture;
         assert_eq!(site.culture.paints, [[25, 80, 95]]);
@@ -2416,9 +2273,7 @@ mod tests {
         assert!(world.entity_count() > entities + 100, "the town is drawn");
         let hearth = towns.fires_inside("oakhaven")[0];
         world.look_orbit(hearth, 0., 1., 0.5);
-        towns
-            .tick_landmarks(&mut world, 0., false, 0., None, Moment::default())
-            .unwrap();
+        towns.tick_landmarks(&mut world, 0., false, 0., None, Moment::default()).unwrap();
         assert!(world.lamps().count() > lamps, "its lamps are lit");
         assert_eq!(
             towns.linked_doors().filter(|(_, r)| r.is_some()).count(),
@@ -2426,10 +2281,7 @@ mod tests {
         );
         // A new settlement can fill any gap along the road. Go beyond
         // the easternmost town so the test always crosses the eviction radius.
-        let east = land
-            .map
-            .places
-            .iter()
+        let east = land.map.places.iter()
             .filter(|p| p.kind == "settlement")
             .map(|p| p.at[0])
             .fold(feet.x, f32::max);
@@ -2547,12 +2399,7 @@ mod tests {
         let towns = MapTowns::new(Arc::new(land));
         let town = towns.plan_of("solkara").unwrap();
         let houses = &town.plan.buildings;
-        let count = |kind| {
-            houses
-                .iter()
-                .filter(|b| b.style.crest == Some(kind))
-                .count()
-        };
+        let count = |kind| houses.iter().filter(|b| b.style.crest == Some(kind)).count();
         let basalt = count(Crest::Basalt);
         let sunstone = count(Crest::Sunstone);
         eprintln!(

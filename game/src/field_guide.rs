@@ -174,12 +174,8 @@ impl FieldGuide {
             Event::Quest { who, news } if *who == me => {
                 use solvane_rules::quests::News;
                 match news {
-                    News::Completed { quest, .. } if quest == BADGE_QUEST => {
-                        book.complete(Badge.id())
-                    }
-                    News::Abandoned { quest } if quest == BADGE_QUEST => {
-                        book.retire(Badge.id(), false)
-                    }
+                    News::Completed { quest, .. } if quest == BADGE_QUEST => book.complete(Badge.id()),
+                    News::Abandoned { quest } if quest == BADGE_QUEST => book.retire(Badge.id(), false),
                     _ => {}
                 }
                 Quest
@@ -191,9 +187,8 @@ impl FieldGuide {
             }
             Event::DoorOpened(door) if door.by == Some(me) => Portal,
             Event::Released { who } | Event::Raised { who, .. } if *who == me => Death,
-            Event::CacheLooted { who, .. } | Event::ProgressKeyFound { who, .. } if *who == me => {
-                Mechanism
-            }
+            Event::CacheLooted { who, .. } | Event::ProgressKeyFound { who, .. }
+                if *who == me => Mechanism,
             Event::Fight(
                 FightEvent::Used {
                     unit: actor,
@@ -357,24 +352,13 @@ impl FieldGuide {
 
     fn toggle_review(&mut self) {
         if self.review.take().is_none() {
-            self.review = Some(
-                ALL.iter()
-                    .position(|l| Some(*l) == self.showing)
-                    .unwrap_or(0),
-            );
+            self.review = Some(ALL.iter().position(|l| Some(*l) == self.showing).unwrap_or(0));
         }
     }
 
     /// The card's round picture: a click opens the reader, and an arrow on
     /// its rim shows the way when the lesson leads somewhere.
-    fn emblem(
-        &mut self,
-        ui: &SkinUi,
-        at: engine::egui::Pos2,
-        lesson: Lesson,
-        c: &Context,
-        reading: bool,
-    ) {
+    fn emblem(&mut self, ui: &SkinUi, at: engine::egui::Pos2, lesson: Lesson, c: &Context, reading: bool) {
         let icon = match lesson {
             Move | Camera | Map | Swim | Climb | Lantern => Menu::Map,
             Gear | Loot | Learn | Vendor | Bank | Inn | Exchange => Menu::Inventory,
@@ -398,17 +382,9 @@ impl FieldGuide {
             self.review = ALL.iter().position(|l| *l == lesson);
         }
         // The way to go, turning with the view, on the emblem's rim.
-        if let Some(deg) = c
-            .badge
-            .filter(|_| lesson == Badge)
-            .and_then(BadgeLead::bearing)
-        {
+        if let Some(deg) = c.badge.filter(|_| lesson == Badge).and_then(BadgeLead::bearing) {
             let (sin, cos) = deg.to_radians().sin_cos();
-            ui.map_pin(
-                at + vec2(29., 26.) + vec2(sin, -cos) * ARROW_OUT,
-                MapPin::Pointer(deg),
-                1.,
-            );
+            ui.map_pin(at + vec2(29., 26.) + vec2(sin, -cos) * ARROW_OUT, MapPin::Pointer(deg), 1.);
         }
     }
 
@@ -505,13 +481,7 @@ impl FieldGuide {
         ui.wheel_rect("guide-panel", rect);
         self.emblem(&ui, at, lesson, c, review.is_some());
         Self::draw_lesson(&ui, at, lesson, c, keys);
-        let close = ui.round_button(
-            "guide-close",
-            at + vec2(405., 24.),
-            12.,
-            Glyph::Text("x"),
-            "",
-        );
+        let close = ui.round_button("guide-close", at + vec2(405., 24.), 12., Glyph::Text("x"), "");
         if close.hovered && review.is_none() {
             ui.tooltip(
                 "guide-close-tip",
@@ -519,10 +489,7 @@ impl FieldGuide {
                 &Tooltip {
                     title: "Hide this tip",
                     title_color: None,
-                    lines: &[(
-                        "The ? button beside the portrait turns all tips off.",
-                        "quiet",
-                    )],
+                    lines: &[("The ? button beside the portrait turns all tips off.", "quiet")],
                     width: 260.,
                 },
             );
@@ -590,19 +557,17 @@ impl FieldGuide {
         if button("next", 139., 190., 44., ">") {
             self.review = Some((page + 1) % ALL.len());
         }
-        if !c.tips_off
-            && button(
-                "tips",
-                202.,
-                190.,
-                116.,
-                if b.muted() {
-                    "Unmute hero"
-                } else {
-                    "Mute hero"
-                },
-            )
-        {
+        if !c.tips_off && button(
+            "tips",
+            202.,
+            190.,
+            116.,
+            if b.muted() {
+                "Unmute hero"
+            } else {
+                "Mute hero"
+            },
+        ) {
             b.set_muted(!b.muted());
             self.showing = None;
             self.delay = 8.;
@@ -714,10 +679,7 @@ mod tests {
         assert!(drag.lesson(Gear.id()).tried && !drag.done(Gear.id()));
         FieldGuide::action(&mut b, &Intent::Item(ItemOp::Equip { from: Loc::Pack(0) }));
         assert!(b.lesson("gear").tried && !b.done("gear"));
-        let wore = |who| Event::ItemHandled {
-            who,
-            action: ItemAction::Wear,
-        };
+        let wore = |who| Event::ItemHandled { who, action: ItemAction::Wear };
         g.event(&mut b, &wore(PlayerId(2)), me, 0, |_| false);
         assert!(!b.done("gear"));
         g.event(&mut b, &wore(me), me, 0, |_| false);
@@ -739,10 +701,7 @@ mod tests {
     #[test]
     fn closing_a_card_silences_it_without_teaching_the_action() {
         let (mut g, mut b) = (ready(), GuideProgress::default());
-        let c = Context {
-            vendor: true,
-            ..Default::default()
-        };
+        let c = Context { vendor: true, ..Default::default() };
         g.advance(&mut b, &c, 0.1, false);
         assert_eq!(g.showing, Some(Vendor));
         g.retire(&mut b, true);
@@ -753,19 +712,10 @@ mod tests {
     #[test]
     fn opening_a_window_only_counts_as_trying_the_transaction() {
         let (mut g, mut b) = (ready(), GuideProgress::default());
-        g.observe(
-            &mut b,
-            &Context {
-                loot_open: true,
-                trading: true,
-                banking: true,
-                augments: true,
-                bars: true,
-                chatting: true,
-                party: true,
-                ..Default::default()
-            },
-        );
+        g.observe(&mut b, &Context {
+            loot_open: true, trading: true, banking: true, augments: true,
+            bars: true, chatting: true, party: true, ..Default::default()
+        });
         for lesson in [Loot, Vendor, Bank, Augment, Bars, Chat] {
             assert!(b.lesson(lesson.id()).tried && !b.done(lesson.id()));
         }
@@ -774,10 +724,7 @@ mod tests {
     #[test]
     fn profile_switch_hides_active_and_new_tips_without_muting_the_hero() {
         let (mut g, mut b) = (ready(), GuideProgress::default());
-        let mut c = Context {
-            swimming: true,
-            ..Default::default()
-        };
+        let mut c = Context { swimming: true, ..Default::default() };
         g.advance(&mut b, &c, 0.1, false);
         assert_eq!(g.showing, Some(Swim));
         c.tips_off = true;
@@ -814,16 +761,8 @@ mod tests {
         }
         assert!(b.quiet("loot") && !b.done("loot"));
         assert!(!b.lesson("loot").dismissed);
-        g.event(
-            &mut b,
-            &Event::ItemHandled {
-                who: PlayerId(0),
-                action: ItemAction::Loot,
-            },
-            PlayerId(0),
-            0,
-            |_| false,
-        );
+        g.event(&mut b, &Event::ItemHandled { who: PlayerId(0), action: ItemAction::Loot },
+            PlayerId(0), 0, |_| false);
         assert!(b.done("loot"));
         b.set_muted(true);
         c.swimming = true;

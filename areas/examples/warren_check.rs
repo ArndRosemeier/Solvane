@@ -79,10 +79,7 @@ fn main() {
                 p[1] += 1.0;
             }
             if worst.0 > -WALL_M * 0.5 {
-                println!(
-                    "thin rock: {} and {} at {:.0?} ({:.1})",
-                    a.id, b.id, worst.1, worst.0
-                );
+                println!("thin rock: {} and {} at {:.0?} ({:.1})", a.id, b.id, worst.1, worst.0);
             }
         }
     }

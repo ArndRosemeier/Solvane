@@ -76,18 +76,11 @@ fn every_job_has_a_direct_preview_without_accepting() {
         // Somebody the giver would have.
         let stands = q.requires.standing.iter().map(|gate| {
             let min = |tier: &String| test_rules().tier_min(tier);
-            let score = gate
-                .tier
-                .as_ref()
-                .map(min)
-                .or(gate.under.as_ref().map(|t| min(t) - 1.0));
+            let score = gate.tier.as_ref().map(min).or(gate.under.as_ref().map(|t| min(t) - 1.0));
             (gate.faction.clone(), score.unwrap_or(0.0))
         });
         let standing = stands.collect();
-        let access = Access {
-            standing: Some(&standing),
-            ..who.level.into()
-        };
+        let access = Access { standing: Some(&standing), ..who.level.into() };
         let p = b.person(&q.giver).unwrap();
         let list = rows(&b, &log, access, p);
         let row = list.iter().find(|r| r.quest.id == q.id).unwrap();
@@ -97,9 +90,7 @@ fn every_job_has_a_direct_preview_without_accepting() {
         else {
             panic!("{}", q.id)
         };
-        let reply = b
-            .say_for(test_rules(), &mut log, &p.id, &key, &who, access)
-            .unwrap();
+        let reply = b.say_for(test_rules(), &mut log, &p.id, &key, &who, access).unwrap();
         assert_eq!(reply.offer.as_ref(), Some(&q.id));
         assert!(log.active.is_empty());
     }
@@ -275,13 +266,7 @@ fn click_a_quest_in_rissas_book_without_using_a_word() {
     click(&mut panel, &mut host, Some(pos2(1100., way_y)));
     assert!(!panel.open());
     // Handing in: pick the first piece, take it, and wear it from the same page.
-    host.player_mut_for_test(me)
-        .kit
-        .quests
-        .active
-        .get_mut("one_badge_two_owners")
-        .unwrap()
-        .step = 1;
+    host.player_mut_for_test(me).kit.quests.active.get_mut("one_badge_two_owners").unwrap().step = 1;
     host.apply_intent(me, Intent::converse(person, None));
     click(&mut panel, &mut host, None);
     let row_y = |panel: &QuestUi, from_end: f32| 80. + panel.talk_h - from_end;
@@ -290,20 +275,9 @@ fn click_a_quest_in_rissas_book_without_using_a_word() {
     assert_eq!(panel.pages.reward, Some(0));
     click(&mut panel, &mut host, Some(pos2(1230., claim_y)));
     click(&mut panel, &mut host, None);
-    assert!(host
-        .player(me)
-        .unwrap()
-        .kit
-        .quests
-        .done
-        .contains("one_badge_two_owners"));
+    assert!(host.player(me).unwrap().kit.quests.done.contains("one_badge_two_owners"));
     let piece = panel.earned.1[0].clone();
-    let wears = |host: &Host| {
-        host.inventory(me)
-            .unwrap()
-            .worn_iter()
-            .any(|w| w.item.name == piece)
-    };
+    let wears = |host: &Host| host.inventory(me).unwrap().worn_iter().any(|w| w.item.name == piece);
     assert!(!wears(&host));
     click(&mut panel, &mut host, Some(pos2(1100., 412.)));
     click(&mut panel, &mut host, None);

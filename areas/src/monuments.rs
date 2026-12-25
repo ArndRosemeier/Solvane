@@ -474,8 +474,7 @@ fn check_piece(place: &str, i: usize, p: &PieceSpec) -> Result<(), AreaError> {
                 || !(8.0..=80.0).contains(&s.radius)
                 || s.crest <= s.foot
                 || s.half_length.is_some_and(|b| b < 4.)
-                || s.mouth
-                    .is_some_and(|m| !finite(&m) || s.half_length.is_none())
+                || s.mouth.is_some_and(|m| !finite(&m) || s.half_length.is_none())
             {
                 return bad("a shell of 8 to 80 m radius with its crest over its foot (a mouth only when it lies)");
             }

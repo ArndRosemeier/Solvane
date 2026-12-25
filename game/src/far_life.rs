@@ -236,13 +236,7 @@ impl FarLife {
                 };
                 let scale = models.models[id].scale;
                 let agent = world.add_crowd_agent(crowd, Place::new(0.0, -1000.0, 0.0))?;
-                let body = FarBody {
-                    gen,
-                    crowd,
-                    agent,
-                    scale,
-                    ground: None,
-                };
+                let body = FarBody { gen, crowd, agent, scale, ground: None };
                 self.shown.insert((c, variant), body);
             }
         }

@@ -15,11 +15,7 @@ pub struct ItemIcons {
 
 impl ItemIcons {
     pub fn new(ui_dir: &Path, looks: Option<ItemLooks>) -> Self {
-        ItemIcons {
-            dir: ui_dir.to_path_buf(),
-            looks,
-            found: BTreeMap::new(),
-        }
+        ItemIcons { dir: ui_dir.to_path_buf(), looks, found: BTreeMap::new() }
     }
 
     /// The icon of an item base or goods id (`item_view::Card::icon`), relative to the skin
@@ -33,11 +29,7 @@ impl ItemIcons {
                 let made = [base, of_base].map(|b| looks.as_ref().map(|l| l.item_icon(b)));
                 rune_icon(base)
                     .into_iter()
-                    .chain(
-                        made.iter()
-                            .flatten()
-                            .filter_map(|m| m.strip_prefix("ui/").map(str::to_string)),
-                    )
+                    .chain(made.iter().flatten().filter_map(|m| m.strip_prefix("ui/").map(str::to_string)))
                     .chain([format!("icons/items/{of_base}.webp")])
                     .chain(trophy_icon(base))
                     .find(|p| dir.join(p).exists())

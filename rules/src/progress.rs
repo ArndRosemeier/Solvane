@@ -52,13 +52,7 @@ pub enum XpRate {
 
 impl XpRate {
     /// Slowest first, Normal in the middle.
-    pub const ALL: [Self; 5] = [
-        Self::Slowest,
-        Self::Slow,
-        Self::Normal,
-        Self::Fast,
-        Self::Fastest,
-    ];
+    pub const ALL: [Self; 5] = [Self::Slowest, Self::Slow, Self::Normal, Self::Fast, Self::Fastest];
 
     /// What an XP gain is multiplied by (Arnd, 2026-12-24: five steps from
     /// 0.2 to 2 with 1 in the middle). `tools/title/plates.py` engraves the

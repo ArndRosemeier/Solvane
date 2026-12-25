@@ -55,7 +55,8 @@ pub(crate) fn dress(w: &Warren, d: &mut Dressing) {
                 .collect();
             for adjust in [0., 33., -33., 65., -65.] {
                 let yaw = phase + 180. * side as f32 + adjust;
-                if let Some((group, at)) = wall_group(w, id, *size, &set, yaw, &occupied, &d.props)
+                if let Some((group, at)) =
+                    wall_group(w, id, *size, &set, yaw, &occupied, &d.props)
                 {
                     occupied.push((at, BERTH_M));
                     d.places.extend(group);

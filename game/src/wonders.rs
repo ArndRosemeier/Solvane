@@ -450,10 +450,7 @@ impl WondersFile {
                 || pl.kind_name.trim().is_empty()
                 || pl.found_m <= 0.
                 || pl.xp < 0.
-                || pl
-                    .wisps
-                    .as_ref()
-                    .is_some_and(|s| s.count == 0 || s.reach_m.iter().any(|r| *r <= 0.))
+                || pl.wisps.as_ref().is_some_and(|s| s.count == 0 || s.reach_m.iter().any(|r| *r <= 0.))
             {
                 return Err(format!("invalid built Wonder {}", pl.id));
             }
@@ -472,11 +469,8 @@ impl WondersFile {
         self.places
             .iter()
             .filter(|pl| {
-                pl.suppress_braziers.unwrap_or_else(|| {
-                    self.kinds
-                        .get(&pl.kind)
-                        .is_some_and(|k| k.suppress_braziers)
-                })
+                pl.suppress_braziers
+                    .unwrap_or_else(|| self.kinds.get(&pl.kind).is_some_and(|k| k.suppress_braziers))
             })
             .map(|pl| (pl.dungeon.clone(), pl.chamber.clone()))
             .collect()
@@ -690,7 +684,7 @@ impl PreparedWonders {
                 .find(|f| f.dungeon() == w.dungeon)
                 .ok_or_else(|| format!("unknown built dungeon {}", w.dungeon))?;
             let (centre, cover) = site.wonder_frame(Vec3::from_array(w.offset_m));
-            self.built.insert(w.id.clone(), cover);
+            self.built.insert(w.id.clone(),cover);
             if let Some(s) = &w.wisps {
                 let swarm = Swarm::new(Drifter::Wisp, centre)
                     .look(LivingLook::wisp(col(s.color)))
@@ -699,8 +693,7 @@ impl PreparedWonders {
                     .lamps(s.count.min(2))
                     .seed(s.seed)
                     .lead_to(Some(site.wonder_frame(Vec3::from_array(s.lead_m)).0));
-                self.swarms
-                    .push(swarm.prepare().map_err(|e| e.to_string())?);
+                self.swarms.push(swarm.prepare().map_err(|e| e.to_string())?);
             }
             self.sites.push(Site {
                 id: w.id.clone(),
@@ -811,16 +804,7 @@ pub fn prepare_with_props(
             let seed = pl.seed.wrapping_mul(31).wrapping_add(k as u64);
             let err = |e: EngineError| format!("wonders: {} part {k}: {e}", pl.id);
             match part {
-                Part::Jellies {
-                    core,
-                    skin,
-                    count,
-                    lamps,
-                    size_m,
-                    reach,
-                    height_m,
-                    at,
-                } => {
+                Part::Jellies { core, skin, count, lamps, size_m, reach, height_m, at } => {
                     let p = room.map(*at);
                     let home = Vec3::new(p.x, room.floor(w, p) + height_m, p.z);
                     let look = LivingLook {
@@ -835,235 +819,58 @@ pub fn prepare_with_props(
                         .seed(seed);
                     out.swarms.push(s.prepare().map_err(err)?);
                 }
-                Part::Wisps {
-                    color,
-                    count,
-                    lamps,
-                    size_m,
-                    reach,
-                    height_m,
-                    at,
-                    lead_to,
-                } => {
-                    wisps(
-                        &room, at, w, height_m, lead_to, size_m, color, reach, count, lamps, seed,
-                        &mut out, &err,
-                    )?;
+                Part::Wisps { color, count, lamps, size_m, reach, height_m, at, lead_to } => {
+                    wisps(&room, at, w, height_m, lead_to, size_m, color, reach, count, lamps, seed, &mut out, &err)?;
                 }
-                Part::GlowWorms {
-                    color,
-                    spacing_m,
-                    area,
-                    glow,
-                } => {
-                    glow_worms(
-                        &room, area, spacing_m, seed, w, pl, color, glow, &mut out, &err, &mut r,
-                    )?;
+                Part::GlowWorms { color, spacing_m, area, glow } => {
+                    glow_worms(&room, area, spacing_m, seed, w, pl, color, glow, &mut out, &err, &mut r)?;
                 }
-                Part::Veins {
-                    colors,
-                    count,
-                    length_m,
-                    width_m,
-                    glow,
-                    height_m,
-                } => {
-                    veins(
-                        colors, width_m, length_m, glow, count, mid, floor, height_m, w, seed,
-                        &mut out, pl, &mut r,
-                    )?;
+                Part::Veins { colors, count, length_m, width_m, glow, height_m } => {
+                    veins(colors, width_m, length_m, glow, count, mid, floor, height_m, w, seed, &mut out, pl, &mut r)?;
                 }
-                Part::Geodes {
-                    crystal,
-                    count,
-                    size_m,
-                    spread,
-                    glow,
-                } => {
-                    geodes(
-                        crystal, size_m, glow, seed, &err, w, &room, count, spread, &mut r,
-                        &mut out,
-                    )?;
+                Part::Geodes { crystal, count, size_m, spread, glow } => {
+                    geodes(crystal, size_m, glow, seed, &err, w, &room, count, spread, &mut r, &mut out)?;
                 }
-                Part::Crystals {
-                    crystal,
-                    count,
-                    points,
-                    size_m,
-                    spread,
-                    glow,
-                } => {
-                    crystals(
-                        crystal, size_m, glow, points, seed, &err, w, &room, count, spread, &mut r,
-                        &mut out,
-                    )?;
+                Part::Crystals { crystal, count, points, size_m, spread, glow } => {
+                    crystals(crystal, size_m, glow, points, seed, &err, w, &room, count, spread, &mut r, &mut out)?;
                 }
                 Part::Motes {
-                    color,
-                    rate,
-                    spread,
-                    height_m,
-                    velocity,
-                    size_m,
-                    streak,
-                    lifetime_s,
-                    glow,
+                    color, rate, spread, height_m, velocity, size_m, streak, lifetime_s, glow,
                 } => {
-                    motes(
-                        mid, floor, height_m, streak, seed, rate, lifetime_s, spread, &room,
-                        velocity, size_m, color, glow, &err, &mut out,
-                    )?;
+                    motes(mid, floor, height_m, streak, seed, rate, lifetime_s, spread, &room, velocity, size_m, color, glow, &err, &mut out)?;
                 }
                 Part::DaylightShaft {
-                    color,
-                    angle_deg,
-                    tilt_deg,
-                    intensity,
-                    crack_radius_m,
-                    haze_density,
-                    at,
+                    color, angle_deg, tilt_deg, intensity, crack_radius_m, haze_density, at,
                 } => {
-                    daylight_shaft(
-                        &room,
-                        at,
-                        w,
-                        tilt_deg,
-                        crack_radius_m,
-                        color,
-                        seed,
-                        &err,
-                        &mut out,
-                        angle_deg,
-                        intensity,
-                        haze_density,
-                    )?;
+                    daylight_shaft(&room, at, w, tilt_deg, crack_radius_m, color, seed, &err, &mut out, angle_deg, intensity, haze_density)?;
                 }
                 Part::ShallowPool {
-                    color,
-                    roughness,
-                    bay_offset,
-                    radius_frac,
-                    depth_m,
-                    phantom_stars,
+                    color, roughness, bay_offset, radius_frac, depth_m, phantom_stars,
                 } => {
-                    let pool = PoolPart {
-                        color: *color,
-                        roughness: *roughness,
-                        bay_offset: *bay_offset,
-                        radius_frac: *radius_frac,
-                        depth_m: *depth_m,
-                        phantom_stars: *phantom_stars,
-                    };
-                    shallow_pool(&mut out, w, &room, &pool, seed, props_dir.is_some())
-                        .map_err(err)?;
+                    let pool = PoolPart { color: *color, roughness: *roughness, bay_offset: *bay_offset, radius_frac: *radius_frac, depth_m: *depth_m, phantom_stars: *phantom_stars };
+                    shallow_pool(&mut out, w, &room, &pool, seed, props_dir.is_some()).map_err(err)?;
                 }
-                Part::Mist {
-                    color,
-                    density,
-                    height_m,
-                    falloff_m,
-                    haze,
-                    glow,
-                    spread,
-                } => {
-                    mist(
-                        &room, spread, height_m, mid, floor, haze, color, density, falloff_m, seed,
-                        glow, &err, &mut out,
-                    )?;
+                Part::Mist { color, density, height_m, falloff_m, haze, glow, spread } => {
+                    mist(&room, spread, height_m, mid, floor, haze, color, density, falloff_m, seed, glow, &err, &mut out)?;
                 }
                 Part::WallProps {
-                    prop,
-                    count,
-                    scale,
-                    height_m,
-                    tint,
-                    lamp_color,
-                    lamp_intensity,
-                    lamp_range_m,
+                    prop, count, scale, height_m, tint, lamp_color, lamp_intensity, lamp_range_m,
                     lamps,
                 } => {
-                    wall_props(
-                        count,
-                        height_m,
-                        mid,
-                        floor,
-                        w,
-                        &room,
-                        scale,
-                        tint,
-                        pl,
-                        prop,
-                        lamp_color,
-                        lamps,
-                        lamp_intensity,
-                        lamp_range_m,
-                        &err,
-                        &mut out,
-                        &mut r,
-                        &mut load_prop,
-                    )?;
+                    wall_props(count, height_m, mid, floor, w, &room, scale, tint, pl, prop, lamp_color, lamps, lamp_intensity, lamp_range_m, &err, &mut out, &mut r, &mut load_prop)?;
                 }
                 Part::RootVault {
-                    arches,
-                    bark,
-                    ivy_color,
-                    thickness_m,
-                    base_prop,
-                    lamp_color,
-                    lamps,
+                    arches, bark, ivy_color, thickness_m, base_prop, lamp_color, lamps,
                 } => {
-                    root_vault(
-                        arches,
-                        &room,
-                        w,
-                        mid,
-                        pl,
-                        floor,
-                        ivy_color,
-                        seed,
-                        thickness_m,
-                        bark,
-                        &err,
-                        &mut out,
-                        base_prop,
-                        lamp_color,
-                        lamps,
-                        &mut r,
-                        &mut load_prop,
-                    )?;
+                    root_vault(arches, &room, w, mid, pl, floor, ivy_color, seed, thickness_m, bark, &err, &mut out, base_prop, lamp_color, lamps, &mut r, &mut load_prop)?;
                 }
-                Part::WallMurals {
-                    color,
-                    count,
-                    size_m,
-                    height_m,
-                    emission,
-                    lamp_color,
-                } => {
-                    wall_murals(
-                        count, mid, floor, height_m, w, &room, size_m, color, emission, lamp_color,
-                        &err, &mut out, pl, &mut r,
-                    )?;
+                Part::WallMurals { color, count, size_m, height_m, emission, lamp_color } => {
+                    wall_murals(count, mid, floor, height_m, w, &room, size_m, color, emission, lamp_color, &err, &mut out, pl, &mut r)?;
                 }
-                Part::ThermalVent {
-                    color,
-                    radius_m,
-                    height_m,
-                    period_s,
-                    shimmer,
-                    heat,
-                    at,
-                } => {
-                    thermal_vent(
-                        &room, at, w, height_m, radius_m, color, &err, &mut out, period_s, shimmer,
-                        heat, seed, &mut r,
-                    )?;
+                Part::ThermalVent { color, radius_m, height_m, period_s, shimmer, heat, at } => {
+                    thermal_vent(&room, at, w, height_m, radius_m, color, &err, &mut out, period_s, shimmer, heat, seed, &mut r)?;
                 }
-                Part::Sound {
-                    emitter,
-                    at,
-                    height_m,
-                } => {
+                Part::Sound { emitter, at, height_m } => {
                     let p = room.map(*at);
                     let f = room.floor(w, p);
                     out.sounds
@@ -1076,21 +883,7 @@ pub fn prepare_with_props(
 }
 
 /// Wisps that drift through the chamber and carry their own light.
-fn wisps(
-    room: &Room,
-    at: &[f32; 2],
-    w: &Arc<Warren>,
-    height_m: &f32,
-    lead_to: &Option<[f32; 2]>,
-    size_m: &f32,
-    color: &[u8; 3],
-    reach: &[f32; 3],
-    count: &u32,
-    lamps: &u32,
-    seed: u64,
-    out: &mut PreparedWonders,
-    err: &dyn Fn(EngineError) -> String,
-) -> Result<(), String> {
+fn wisps(room: &Room, at: &[f32; 2], w: &Arc<Warren>, height_m: &f32, lead_to: &Option<[f32; 2]>, size_m: &f32, color: &[u8; 3], reach: &[f32; 3], count: &u32, lamps: &u32, seed: u64, out: &mut PreparedWonders, err: &dyn Fn(EngineError) -> String) -> Result<(), String> {
     let p = room.map(*at);
     // Over water: the water's level is the floor.
     let base = w.water_level(p.x, p.z).unwrap_or_else(|| room.floor(w, p));
@@ -1116,19 +909,7 @@ fn wisps(
 }
 
 /// A ceiling of glow-worms with their hanging threads.
-fn glow_worms(
-    room: &Room,
-    area: &[f32; 2],
-    spacing_m: &f32,
-    seed: u64,
-    w: &Arc<Warren>,
-    pl: &WonderPlace,
-    color: &[u8; 3],
-    glow: &f32,
-    out: &mut PreparedWonders,
-    err: &dyn Fn(EngineError) -> String,
-    r: &mut dyn FnMut() -> f32,
-) -> Result<(), String> {
+fn glow_worms(room: &Room, area: &[f32; 2], spacing_m: &f32, seed: u64, w: &Arc<Warren>, pl: &WonderPlace, color: &[u8; 3], glow: &f32, out: &mut PreparedWonders, err: &dyn Fn(EngineError) -> String, r: &mut dyn FnMut() -> f32) -> Result<(), String> {
     let mut points = vec![];
     let n = [
         (room.half.x * area[0] / spacing_m).ceil() as i32,
@@ -1145,7 +926,9 @@ fn glow_worms(
             let Some(f) = w.floor_below([p.x, room.mid.y + 2.0, p.z], 6.0) else {
                 continue;
             };
-            if let Some(top) = wall_along(w, Vec3::new(p.x, f + 1.0, p.z), Vec3::Y, 30.0) {
+            if let Some(top) =
+                wall_along(w, Vec3::new(p.x, f + 1.0, p.z), Vec3::Y, 30.0)
+            {
                 if let Some((q, n)) = rock_near(w, top) {
                     if n.y < -0.4 {
                         points.push(q);
@@ -1171,21 +954,7 @@ fn glow_worms(
 }
 
 /// Glowing veins over a wall of the chamber.
-fn veins(
-    colors: &[[u8; 3]; 2],
-    width_m: &f32,
-    length_m: &f32,
-    glow: &f32,
-    count: &u32,
-    mid: Vec3,
-    floor: f32,
-    height_m: &f32,
-    w: &Arc<Warren>,
-    seed: u64,
-    out: &mut PreparedWonders,
-    pl: &WonderPlace,
-    r: &mut dyn FnMut() -> f32,
-) -> Result<(), String> {
+fn veins(colors: &[[u8; 3]; 2], width_m: &f32, length_m: &f32, glow: &f32, count: &u32, mid: Vec3, floor: f32, height_m: &f32, w: &Arc<Warren>, seed: u64, out: &mut PreparedWonders, pl: &WonderPlace, r: &mut dyn FnMut() -> f32) -> Result<(), String> {
     let look = VeinLook {
         colors: [col(colors[0]), col(colors[1])],
         width_m: *width_m,
@@ -1225,19 +994,7 @@ fn veins(
 }
 
 /// Broken geodes in the chamber's walls.
-fn geodes(
-    crystal: &[u8; 4],
-    size_m: &f32,
-    glow: &f32,
-    seed: u64,
-    err: &dyn Fn(EngineError) -> String,
-    w: &Arc<Warren>,
-    room: &Room,
-    count: &u32,
-    spread: &f32,
-    mut r: &mut dyn FnMut() -> f32,
-    out: &mut PreparedWonders,
-) -> Result<(), String> {
+fn geodes(crystal: &[u8; 4], size_m: &f32, glow: &f32, seed: u64, err: &dyn Fn(EngineError) -> String, w: &Arc<Warren>, room: &Room, count: &u32, spread: &f32, mut r: &mut dyn FnMut() -> f32, out: &mut PreparedWonders) -> Result<(), String> {
     let look = CrystalLook {
         crystal: col4(*crystal),
         size_m: *size_m,
@@ -1255,8 +1012,10 @@ fn geodes(
         })
         .collect::<Vec<_>>();
     if let Some(p) = places.first() {
-        out.lamps
-            .push(Lamp::point(p.position + Vec3::Y * 0.6, look.crystal, 0.5, 3.5).shadows(false));
+        out.lamps.push(
+            Lamp::point(p.position + Vec3::Y * 0.6, look.crystal, 0.5, 3.5)
+                .shadows(false),
+        );
     }
     out.meshes.push((g.rind, places.clone(), MeshLook::Plain));
     out.meshes.push((g.crystals, places, MeshLook::Plain));
@@ -1264,20 +1023,7 @@ fn geodes(
 }
 
 /// Clusters of crystals on the chamber's floor and walls.
-fn crystals(
-    crystal: &[u8; 4],
-    size_m: &f32,
-    glow: &f32,
-    points: &u32,
-    seed: u64,
-    err: &dyn Fn(EngineError) -> String,
-    w: &Arc<Warren>,
-    room: &Room,
-    count: &u32,
-    spread: &f32,
-    mut r: &mut dyn FnMut() -> f32,
-    out: &mut PreparedWonders,
-) -> Result<(), String> {
+fn crystals(crystal: &[u8; 4], size_m: &f32, glow: &f32, points: &u32, seed: u64, err: &dyn Fn(EngineError) -> String, w: &Arc<Warren>, room: &Room, count: &u32, spread: &f32, mut r: &mut dyn FnMut() -> f32, out: &mut PreparedWonders) -> Result<(), String> {
     let look = CrystalLook {
         crystal: col4(*crystal),
         size_m: *size_m,
@@ -1288,8 +1034,10 @@ fn crystals(
     let places = floor_spots(w, &room, *count, *spread, &mut r)
         .into_iter()
         .map(|(p, s)| {
-            out.lamps
-                .push(Lamp::point(p + Vec3::Y * size_m, look.crystal, 0.6, 4.5).shadows(false));
+            out.lamps.push(
+                Lamp::point(p + Vec3::Y * size_m, look.crystal, 0.6, 4.5)
+                    .shadows(false),
+            );
             Place::new(p.x, p.y, p.z)
                 .with_yaw_deg(360.0 * r())
                 .with_scale(s)
@@ -1300,23 +1048,7 @@ fn crystals(
 }
 
 /// Drifting motes of light in the chamber.
-fn motes(
-    mid: Vec3,
-    floor: f32,
-    height_m: &f32,
-    streak: &bool,
-    seed: u64,
-    rate: &f32,
-    lifetime_s: &f32,
-    spread: &[f32; 3],
-    room: &Room,
-    velocity: &[f32; 3],
-    size_m: &f32,
-    color: &[u8; 3],
-    glow: &f32,
-    err: &dyn Fn(EngineError) -> String,
-    out: &mut PreparedWonders,
-) -> Result<(), String> {
+fn motes(mid: Vec3, floor: f32, height_m: &f32, streak: &bool, seed: u64, rate: &f32, lifetime_s: &f32, spread: &[f32; 3], room: &Room, velocity: &[f32; 3], size_m: &f32, color: &[u8; 3], glow: &f32, err: &dyn Fn(EngineError) -> String, out: &mut PreparedWonders) -> Result<(), String> {
     let at = Vec3::new(mid.x, floor + height_m, mid.z);
     let sil = if *streak {
         ParticleSilhouette::SparkStreak
@@ -1348,20 +1080,7 @@ fn motes(
 }
 
 /// A shaft of daylight from a hole in the ceiling, with its light, dust and green below.
-fn daylight_shaft(
-    room: &Room,
-    at: &[f32; 2],
-    w: &Arc<Warren>,
-    tilt_deg: &f32,
-    crack_radius_m: &f32,
-    color: &[u8; 3],
-    seed: u64,
-    err: &dyn Fn(EngineError) -> String,
-    out: &mut PreparedWonders,
-    angle_deg: &f32,
-    intensity: &f32,
-    haze_density: &f32,
-) -> Result<(), String> {
+fn daylight_shaft(room: &Room, at: &[f32; 2], w: &Arc<Warren>, tilt_deg: &f32, crack_radius_m: &f32, color: &[u8; 3], seed: u64, err: &dyn Fn(EngineError) -> String, out: &mut PreparedWonders, angle_deg: &f32, intensity: &f32, haze_density: &f32) -> Result<(), String> {
     let p = room.map(*at);
     let f = room.floor(w, p);
     let ceil_y = wall_along(w, Vec3::new(p.x, f + 1.0, p.z), Vec3::Y, 30.0)
@@ -1371,7 +1090,12 @@ fn daylight_shaft(
     let height = (ceil_y - f).max(3.5);
     let tilt = tilt_deg.to_radians();
     let az = (room.yaw_deg + 25.0).to_radians();
-    let dir = Vec3::new(tilt.sin() * az.sin(), -tilt.cos(), tilt.sin() * az.cos()).normalize();
+    let dir = Vec3::new(
+        tilt.sin() * az.sin(),
+        -tilt.cos(),
+        tilt.sin() * az.cos(),
+    )
+    .normalize();
     let top = Vec3::new(p.x, ceil_y - 0.12, p.z);
     let crack = sky_crack_mesh(*crack_radius_m, col(*color), seed).map_err(err)?;
     let crack_place = Place::new(top.x, top.y, top.z)
@@ -1400,8 +1124,9 @@ fn daylight_shaft(
     // It stands under the floor: walls and roof catch it, and the haze has no
     // burning ball where the beam ends.
     let below = hit_floor - Vec3::Y * 1.7;
-    out.lamps
-        .push(Lamp::point(below, col(*color), intensity * 0.32, 10.5).shadows(false));
+    out.lamps.push(
+        Lamp::point(below, col(*color), intensity * 0.32, 10.5).shadows(false),
+    );
     let haze_mid = top.lerp(hit_floor, 0.5);
     let haze_size = Vec3::new(
         (*crack_radius_m * 3.4).max(3.5),
@@ -1420,21 +1145,7 @@ fn daylight_shaft(
 }
 
 /// A mist lying in the chamber.
-fn mist(
-    room: &Room,
-    spread: &f32,
-    height_m: &f32,
-    mid: Vec3,
-    floor: f32,
-    haze: &bool,
-    color: &[u8; 3],
-    density: &f32,
-    falloff_m: &f32,
-    seed: u64,
-    glow: &Option<[u8; 3]>,
-    err: &dyn Fn(EngineError) -> String,
-    out: &mut PreparedWonders,
-) -> Result<(), String> {
+fn mist(room: &Room, spread: &f32, height_m: &f32, mid: Vec3, floor: f32, haze: &bool, color: &[u8; 3], density: &f32, falloff_m: &f32, seed: u64, glow: &Option<[u8; 3]>, err: &dyn Fn(EngineError) -> String, out: &mut PreparedWonders) -> Result<(), String> {
     let size = Vec3::new(
         (room.half.x * 2.0 * *spread).max(3.0),
         height_m.max(0.5),
@@ -1460,26 +1171,7 @@ fn mist(
 }
 
 /// Props along a chamber's walls, each set on the floor against the rock.
-fn wall_props(
-    count: &u32,
-    height_m: &[f32; 2],
-    mid: Vec3,
-    floor: f32,
-    w: &Arc<Warren>,
-    room: &Room,
-    scale: &[f32; 2],
-    tint: &Option<[u8; 3]>,
-    pl: &WonderPlace,
-    prop: &String,
-    lamp_color: &Option<[u8; 3]>,
-    lamps: &u32,
-    lamp_intensity: &f32,
-    lamp_range_m: &f32,
-    err: &dyn Fn(EngineError) -> String,
-    out: &mut PreparedWonders,
-    r: &mut dyn FnMut() -> f32,
-    load_prop: &mut dyn FnMut(&str) -> Result<Option<Vec<PreparedMesh>>, String>,
-) -> Result<(), String> {
+fn wall_props(count: &u32, height_m: &[f32; 2], mid: Vec3, floor: f32, w: &Arc<Warren>, room: &Room, scale: &[f32; 2], tint: &Option<[u8; 3]>, pl: &WonderPlace, prop: &String, lamp_color: &Option<[u8; 3]>, lamps: &u32, lamp_intensity: &f32, lamp_range_m: &f32, err: &dyn Fn(EngineError) -> String, out: &mut PreparedWonders, r: &mut dyn FnMut() -> f32, load_prop: &mut dyn FnMut(&str) -> Result<Option<Vec<PreparedMesh>>, String>) -> Result<(), String> {
     let mut places: Vec<Place> = Vec::new();
     let mut normals: Vec<Vec3> = Vec::new();
     let attempts = (*count * 6).max(24);
@@ -1491,7 +1183,8 @@ fn wall_props(
         let h = height_m[0] + (height_m[1] - height_m[0]) * r();
         let from = Vec3::new(mid.x, floor + h, mid.z);
         let dir = Vec3::new(a.cos(), 0.0, a.sin());
-        let Some(hit) = wall_along(w, from, dir, room.half.x.max(room.half.z) + 3.0) else {
+        let Some(hit) = wall_along(w, from, dir, room.half.x.max(room.half.z) + 3.0)
+        else {
             continue;
         };
         let Some((pos, n)) = rock_near(w, hit) else {
@@ -1547,25 +1240,7 @@ fn wall_props(
 }
 
 /// A root vault: arches of roots from the walls to the ceiling, with ivy, props at their feet and lamps.
-fn root_vault(
-    arches: &u32,
-    room: &Room,
-    w: &Arc<Warren>,
-    mid: Vec3,
-    pl: &WonderPlace,
-    floor: f32,
-    ivy_color: &[u8; 3],
-    seed: u64,
-    thickness_m: &f32,
-    bark: &[u8; 3],
-    err: &dyn Fn(EngineError) -> String,
-    out: &mut PreparedWonders,
-    base_prop: &Option<String>,
-    lamp_color: &Option<[u8; 3]>,
-    lamps: &u32,
-    r: &mut dyn FnMut() -> f32,
-    load_prop: &mut dyn FnMut(&str) -> Result<Option<Vec<PreparedMesh>>, String>,
-) -> Result<(), String> {
+fn root_vault(arches: &u32, room: &Room, w: &Arc<Warren>, mid: Vec3, pl: &WonderPlace, floor: f32, ivy_color: &[u8; 3], seed: u64, thickness_m: &f32, bark: &[u8; 3], err: &dyn Fn(EngineError) -> String, out: &mut PreparedWonders, base_prop: &Option<String>, lamp_color: &Option<[u8; 3]>, lamps: &u32, r: &mut dyn FnMut() -> f32, load_prop: &mut dyn FnMut(&str) -> Result<Option<Vec<PreparedMesh>>, String>) -> Result<(), String> {
     let target = (*arches).clamp(6, 8);
     let mut bases: Vec<(Vec3, Vec3, f32)> = Vec::new(); // (foot, inward_dir, ceil_y)
     let candidates = target * 3;
@@ -1664,8 +1339,11 @@ fn root_vault(
         roughness: 0.9,
         ..SurfaceMaterial::DEFAULT
     });
-    out.meshes
-        .push((arch_mesh, vec![Place::new(0.0, 0.0, 0.0)], MeshLook::Plain));
+    out.meshes.push((
+        arch_mesh,
+        vec![Place::new(0.0, 0.0, 0.0)],
+        MeshLook::Plain,
+    ));
     if let Ok(ivy_model) = ivy.build() {
         out.meshes.push((
             ivy_model.near,
@@ -1687,11 +1365,7 @@ fn root_vault(
             let a = (li as f32 / n_lamps as f32) * TAU + 0.4;
             let off = Vec3::new(a.cos() * 2.2, 0.0, a.sin() * 2.2);
             let lamp = Lamp::point(
-                Vec3::new(
-                    mid.x + off.x,
-                    (apex_y - 0.6).max(floor + 4.2),
-                    mid.z + off.z,
-                ),
+                Vec3::new(mid.x + off.x, (apex_y - 0.6).max(floor + 4.2), mid.z + off.z),
                 col(*lc),
                 2.0,
                 10.5,
@@ -1705,22 +1379,7 @@ fn root_vault(
 }
 
 /// Murals on a chamber's walls: decals placed on the rock round the room.
-fn wall_murals(
-    count: &u32,
-    mid: Vec3,
-    floor: f32,
-    height_m: &f32,
-    w: &Arc<Warren>,
-    room: &Room,
-    size_m: &f32,
-    color: &[u8; 3],
-    emission: &f32,
-    lamp_color: &Option<[u8; 3]>,
-    err: &dyn Fn(EngineError) -> String,
-    out: &mut PreparedWonders,
-    pl: &WonderPlace,
-    r: &mut dyn FnMut() -> f32,
-) -> Result<(), String> {
+fn wall_murals(count: &u32, mid: Vec3, floor: f32, height_m: &f32, w: &Arc<Warren>, room: &Room, size_m: &f32, color: &[u8; 3], emission: &f32, lamp_color: &Option<[u8; 3]>, err: &dyn Fn(EngineError) -> String, out: &mut PreparedWonders, pl: &WonderPlace, r: &mut dyn FnMut() -> f32) -> Result<(), String> {
     let target = (*count).clamp(3, 5);
     let mut placed: Vec<PreparedMural> = Vec::new();
     let attempts = target * 5;
@@ -1731,7 +1390,8 @@ fn wall_murals(
         let a = (i as f32 / attempts as f32 + r() * 0.05) * TAU;
         let from = Vec3::new(mid.x, floor + *height_m, mid.z);
         let dir = Vec3::new(a.cos(), 0.0, a.sin());
-        let Some(hit) = wall_along(w, from, dir, room.half.x.max(room.half.z) + 3.0) else {
+        let Some(hit) = wall_along(w, from, dir, room.half.x.max(room.half.z) + 3.0)
+        else {
             continue;
         };
         let Some((pos, n)) = rock_near(w, hit) else {
@@ -1768,21 +1428,7 @@ fn wall_murals(
 }
 
 /// A thermal vent: its plume, glow and the warm haze over it.
-fn thermal_vent(
-    room: &Room,
-    at: &[f32; 2],
-    w: &Arc<Warren>,
-    height_m: &f32,
-    radius_m: &f32,
-    color: &[u8; 3],
-    err: &dyn Fn(EngineError) -> String,
-    out: &mut PreparedWonders,
-    period_s: &f32,
-    shimmer: &f32,
-    heat: &f32,
-    seed: u64,
-    r: &mut dyn FnMut() -> f32,
-) -> Result<(), String> {
+fn thermal_vent(room: &Room, at: &[f32; 2], w: &Arc<Warren>, height_m: &f32, radius_m: &f32, color: &[u8; 3], err: &dyn Fn(EngineError) -> String, out: &mut PreparedWonders, period_s: &f32, shimmer: &f32, heat: &f32, seed: u64, r: &mut dyn FnMut() -> f32) -> Result<(), String> {
     let p = room.map(*at);
     let f = room.floor(w, p);
     let center = Vec3::new(p.x, f + *height_m * 0.45, p.z);
@@ -1879,11 +1525,7 @@ fn vent_fissure_mesh(radius: f32, color: Color) -> EngineResult<Mesh> {
     for i in 0..sides {
         let a = i as f32 / sides as f32 * TAU;
         let wobble = if i % 2 == 0 { 1.15 } else { 0.72 };
-        let id = m.add_point(Vec3::new(
-            a.cos() * radius * wobble,
-            0.0,
-            a.sin() * radius * 0.55 * wobble,
-        ))?;
+        let id = m.add_point(Vec3::new(a.cos() * radius * wobble, 0.0, a.sin() * radius * 0.55 * wobble))?;
         m.set_point_normal(id, Vec3::Y)?;
         m.set_point_color(id, rgb(55, 22, 12))?;
         ring.push(id);
@@ -1936,16 +1578,19 @@ fn shallow_pool(
         // Rimstone is travertine: its pits, bands and crust, not a smooth band.
         travertine()?.apply_scaled(&mut lip, 1.2)?;
     }
-    out.meshes
-        .push((lip, vec![Place::new(c.x, 0.0, c.z)], MeshLook::Plain));
+    out.meshes.push((
+        lip,
+        vec![Place::new(c.x, 0.0, c.z)],
+        MeshLook::Plain,
+    ));
     if !pool.phantom_stars {
         out.waters.push(basin.water(&floor)?);
         return Ok(());
     }
     // A magic mirror, not water: its own sheet, edged by the rim.
-    let color = pool
-        .color
-        .ok_or_else(|| EngineError::InvalidValue("a phantom-star pool needs its color".into()))?;
+    let color = pool.color.ok_or_else(|| {
+        EngineError::InvalidValue("a phantom-star pool needs its color".into())
+    })?;
     out.meshes.push((
         basin.mirror(col(color), pool.roughness)?,
         vec![Place::new(c.x, level, c.z)],
@@ -2023,11 +1668,7 @@ impl Basin {
         // round a rise without a notch.
         let n = raw.len();
         let tight: Vec<f32> = (0..n)
-            .map(|k| {
-                (0..7)
-                    .map(|j| raw[(k + n + j - 3) % n])
-                    .fold(f32::INFINITY, f32::min)
-            })
+            .map(|k| (0..7).map(|j| raw[(k + n + j - 3) % n]).fold(f32::INFINITY, f32::min))
             .collect();
         self.reach = (0..n)
             .map(|k| (0..9).map(|j| tight[(k + n + j - 4) % n]).sum::<f32>() / 9.0)
@@ -2046,14 +1687,12 @@ impl Basin {
             let (k, f) = (u.floor() as usize % n, u.fract());
             self.reach[k] * (1.0 - f) + self.reach[(k + 1) % n] * f
         };
-        fit.min(
-            self.radius
-                * (1.0
-                    + 0.06 * (3.0 * angle + a).sin()
-                    + 0.035 * (5.0 * angle + b).sin()
-                    + 0.02 * (9.0 * angle + c).sin()
-                    + 0.01 * (17.0 * angle + d).sin()),
-        )
+        fit.min(self.radius
+            * (1.0
+                + 0.06 * (3.0 * angle + a).sin()
+                + 0.035 * (5.0 * angle + b).sin()
+                + 0.02 * (9.0 * angle + c).sin()
+                + 0.01 * (17.0 * angle + d).sin()))
     }
 
     /// Engine's still water inside the lip, up under its crest.
@@ -2114,9 +1753,7 @@ impl Basin {
         let mut r = rng(self.wobble[0].to_bits() as u64);
         let [a, b, c, d] = self.wobble;
         let lump = |t: f32| {
-            0.04 * (11.0 * t + a).sin()
-                + 0.022 * (23.0 * t + b).sin()
-                + 0.012 * (41.0 * t + c).sin()
+            0.04 * (11.0 * t + a).sin() + 0.022 * (23.0 * t + b).sin() + 0.012 * (41.0 * t + c).sin()
         };
         (0..Self::AROUND)
             .map(|k| {
@@ -2615,11 +2252,7 @@ impl Wonders {
         }
         self.shine = shine;
         for (look, id) in &self.pulses {
-            world.set_material_param(
-                *id,
-                0,
-                [look.glow * shine, look.pulse_speed, look.pulse_every_m, 0.0],
-            )?;
+            world.set_material_param(*id, 0, [look.glow * shine, look.pulse_speed, look.pulse_every_m, 0.0])?;
         }
         for l in &self.lamps {
             if let Some(id) = l.id {
@@ -2736,7 +2369,8 @@ impl Wonders {
                 }
             }
             if mv.shimmer.is_some() {
-                let breath = 0.5 + 0.5 * (TAU * clock / mv.spec.period_s + mv.spec.phase).sin();
+                let breath =
+                    0.5 + 0.5 * (TAU * clock / mv.spec.period_s + mv.spec.phase).sin();
                 if let Some(sid) = mv.shimmer {
                     if let Some(v) = world.fx_volumes_mut().get_mut(sid) {
                         v.heat = mv.spec.shimmer * (0.45 + 0.75 * breath);
@@ -2808,6 +2442,7 @@ mod tests {
     use super::*;
     use crate::host::{Host, OpenGround};
     use solvane_areas::dungeon::LightKind;
+    
 
     fn hollow_fixture(data: &Path) -> (WondersFile, Vec<Arc<Warren>>) {
         let hollows: Vec<_> = Warren::hollows_flat(&data.join("world/veridia/hollows.json"), 55.0)
@@ -2816,8 +2451,7 @@ mod tests {
             .map(Arc::new)
             .collect();
         let mut file = WondersFile::load(data).unwrap();
-        file.places
-            .retain(|p| hollows.iter().any(|w| w.id() == p.dungeon));
+        file.places.retain(|p| hollows.iter().any(|w| w.id() == p.dungeon));
         (file, hollows)
     }
 
@@ -2859,6 +2493,7 @@ mod tests {
                 }
             }
         }
+
     }
 
     const AUTHORED: usize = 19;
@@ -2871,10 +2506,7 @@ mod tests {
     #[test]
     #[ignore = "slow: 100 to 180 ms on a cloud container (2026-12-20)"]
     fn authored_wonders_sit_in_open_air() {
-        check_open_air(
-            Warren::load_all(&solvane_base::repo::data().join("dungeons")).unwrap(),
-            AUTHORED,
-        );
+        check_open_air(Warren::load_all(&solvane_base::repo::data().join("dungeons")).unwrap(), AUTHORED);
     }
 
     #[test]
@@ -2967,10 +2599,7 @@ mod tests {
         let (file, hollows) = hollow_fixture(&data);
         assert_eq!(file.places.len(), hollows.len());
         for h in &hollows {
-            assert_eq!(
-                file.places.iter().filter(|p| p.dungeon == h.id()).count(),
-                1
-            );
+            assert_eq!(file.places.iter().filter(|p| p.dungeon == h.id()).count(), 1);
         }
 
         let sites = resolve_sites(&file, &hollows);
@@ -3063,14 +2692,8 @@ mod tests {
             f
         };
         let briar_prep = prepare_with_props(&briar_file, &hollows, None).unwrap();
-        assert!(
-            !briar_prep.prop_anchors.is_empty(),
-            "Briarjaw wall props missing"
-        );
-        let briar_w = hollows
-            .iter()
-            .find(|w| w.id() == "briarjaw_hollow")
-            .unwrap();
+        assert!(!briar_prep.prop_anchors.is_empty(), "Briarjaw wall props missing");
+        let briar_w = hollows.iter().find(|w| w.id() == "briarjaw_hollow").unwrap();
         for (prop, places) in &briar_prep.prop_anchors {
             for p in places {
                 let fy = briar_w
@@ -3094,6 +2717,7 @@ mod tests {
     #[test]
     fn hollow_wonder_discovery_awards_xp_once_and_survives_reload() {
         use solvane_rules::save::{Body, CharacterSave, Look, NewCharacter};
+        
 
         let data = solvane_base::repo::data();
         let file = WondersFile::load(&data).unwrap();
@@ -3157,12 +2781,7 @@ mod tests {
         // Reloading into a fresh Host preserves discovery and refuses double XP.
         let mut host2 = Host::new(rules, OpenGround, "Oakhaven", vec![]);
         let who2 = host2.join_saved(&reloaded, [0.0, 0.0, 0.0], 0.0).unwrap();
-        assert!(host2
-            .player(who2)
-            .unwrap()
-            .kit
-            .discovered
-            .contains(&silk.id));
+        assert!(host2.player(who2).unwrap().kit.discovered.contains(&silk.id));
         assert!(!host2.discover_with_xp(who2, &silk.id, &silk.name, kind.xp));
         assert_eq!(host2.player(who2).unwrap().kit.xp, xp1);
     }
@@ -3188,10 +2807,7 @@ mod tests {
             let a = k as f32 / 8.0 * TAU;
             let p = c + Vec3::new(a.cos(), 0.0, a.sin()) * radius * 0.8;
             let y = room.floor(w, p);
-            assert!(
-                (y - ground).abs() < 0.25,
-                "room_2 is not flat at {a}: {y} vs {ground}"
-            );
+            assert!((y - ground).abs() < 0.25, "room_2 is not flat at {a}: {y} vs {ground}");
         }
         let floor = |_: f32, _: f32| ground;
         let water = basin.water(&floor).unwrap();
@@ -3219,10 +2835,7 @@ mod tests {
         let fitted = Basin::new(c, radius, level, 7).fitted(&rise);
         // The floor comes within 8 cm of the surface 3.03 m out.
         assert!(fitted.shore(0.0) < 3.03, "the lip stands beyond the rise");
-        assert!(
-            fitted.shore(std::f32::consts::PI) > radius * 0.8,
-            "the far side moved"
-        );
+        assert!(fitted.shore(std::f32::consts::PI) > radius * 0.8, "the far side moved");
         let water = fitted.water(&rise).unwrap();
         assert_eq!(water.surface_at(c.x + 3.1, c.z), None, "water past the lip");
     }
@@ -3248,16 +2861,10 @@ mod tests {
                 ("hollow_sun".to_string(), "false_dawn".to_string()),
                 ("caravan_pool_grotto".to_string(), "blue_spring".to_string()),
                 ("mirelles_flooded_dig".to_string(), "sea_gate".to_string()),
-                (
-                    "pyre_field_catacombs".to_string(),
-                    "burned_nave".to_string()
-                ),
+                ("pyre_field_catacombs".to_string(), "burned_nave".to_string()),
                 ("redstingers_hollows".to_string(), "mica_well".to_string()),
                 ("star_circle_barrow".to_string(), "heart".to_string()),
-                (
-                    "sunken_vanes_crossing".to_string(),
-                    "chapel_yard".to_string()
-                ),
+                ("sunken_vanes_crossing".to_string(), "chapel_yard".to_string()),
                 ("the_drowning_sink".to_string(), "drowned_dome".to_string()),
             ])
         );
@@ -3278,12 +2885,7 @@ mod tests {
                 .iter()
                 .filter(|s| s.kind == LightKind::Torch)
                 .count();
-            assert_eq!(
-                all_torches,
-                kept_torches,
-                "{}: torches must stay lit",
-                w.id()
-            );
+            assert_eq!(all_torches, kept_torches, "{}: torches must stay lit", w.id());
 
             let all_braziers = all_spots
                 .iter()
@@ -3294,12 +2896,7 @@ mod tests {
                 .filter(|s| s.kind == LightKind::Brazier)
                 .count();
             if skip.is_empty() {
-                assert_eq!(
-                    all_braziers,
-                    kept_braziers,
-                    "{}: no rooms suppressed",
-                    w.id()
-                );
+                assert_eq!(all_braziers, kept_braziers, "{}: no rooms suppressed", w.id());
             } else {
                 assert!(
                     kept_braziers < all_braziers && kept_braziers > 0,
@@ -3354,9 +2951,9 @@ mod tests {
                 .color(rgb(95, 205, 165))
                 .density(0.16),
         );
-        prepared
-            .lamps
-            .push(Lamp::point(fungal_site + Vec3::Y, rgb(110, 235, 185), 1.35, 7.5).shadows(false));
+        prepared.lamps.push(
+            Lamp::point(fungal_site + Vec3::Y, rgb(110, 235, 185), 1.35, 7.5).shadows(false),
+        );
 
         let mut world = World::new();
         let mut wonders = Wonders::spawn(&mut world, prepared, hollows).unwrap();
@@ -3375,19 +2972,10 @@ mod tests {
             .update(&mut world, vent_site, &[vent_site], 2.5)
             .unwrap();
         let awake_vent = wonders.awake_counts();
-        assert_eq!(
-            awake_vent.vents, 1,
-            "Cinder-Loom thermal vent must wake within 70 m"
-        );
-        assert_eq!(
-            awake_vent.motes, 1,
-            "Cinder-Loom motes must wake within 70 m"
-        );
+        assert_eq!(awake_vent.vents, 1, "Cinder-Loom thermal vent must wake within 70 m");
+        assert_eq!(awake_vent.motes, 1, "Cinder-Loom motes must wake within 70 m");
         assert_eq!(awake_vent.fogs, 0, "distant Briarjaw mist stays asleep");
-        assert_eq!(
-            awake_vent.static_lamps, 0,
-            "distant Briarjaw lamp stays asleep"
-        );
+        assert_eq!(awake_vent.static_lamps, 0, "distant Briarjaw lamp stays asleep");
 
         // Inside Briarjaw's Lantern-Cap Fall: mist & wall lamp wake; Emberweb sleeps.
         wonders

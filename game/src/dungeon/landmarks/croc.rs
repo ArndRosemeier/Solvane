@@ -30,20 +30,10 @@ const GREEN: [u8; 3] = [48, 255, 158];
 pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
     slide(&mut k)?;
     hole(&mut k)?;
-    for (id, n, r) in [
-        ("willow_cellar", 10, 0.42),
-        ("green_hall", 7, 0.3),
-        ("old_bank", 7, 0.36),
-    ] {
+    for (id, n, r) in [("willow_cellar", 10, 0.42), ("green_hall", 7, 0.3), ("old_bank", 7, 0.36)] {
         roots(&mut k, id, n, r)?;
     }
-    for (id, n) in [
-        ("sinkhole", 10),
-        ("willow_cellar", 7),
-        ("hatchery", 6),
-        ("green_hall", 9),
-        ("old_bank", 13),
-    ] {
+    for (id, n) in [("sinkhole", 10), ("willow_cellar", 7), ("hatchery", 6), ("green_hall", 9), ("old_bank", 13)] {
         cobbles(&mut k, id, n)?;
     }
     clutch(&mut k)?;
@@ -54,15 +44,7 @@ pub(super) fn prepare(mut k: Works) -> EngineResult<Art> {
 }
 
 /// River stones: every one round, no two of a size, half in the bank.
-fn stones(
-    m: &mut Mesh,
-    at: Vec3,
-    spread: [f32; 2],
-    n: usize,
-    size: [f32; 2],
-    rng: &mut Rng,
-    held: impl Fn(Vec3) -> bool,
-) -> EngineResult<()> {
+fn stones(m: &mut Mesh, at: Vec3, spread: [f32; 2], n: usize, size: [f32; 2], rng: &mut Rng, held: impl Fn(Vec3) -> bool) -> EngineResult<()> {
     for i in 0..n {
         let a = i as f32 * 2.4 + rng.f32() * 0.5;
         let t = ((i as f32 + 0.5) / n as f32).sqrt();
@@ -77,15 +59,7 @@ fn stones(
         turned(
             m,
             p - Y * (h * 0.32 + 0.05),
-            [
-                (0., r * 0.35, 0.),
-                (h * 0.14, r * low * 0.86, 0.),
-                (h * 0.36, r, 0.),
-                (h * 0.6, r * 0.97, 0.),
-                (h * 0.82, r * high * 0.8, 0.),
-                (h * 0.95, r * 0.42, 0.),
-                (h, 0., 0.),
-            ],
+            [(0., r * 0.35, 0.), (h * 0.14, r * low * 0.86, 0.), (h * 0.36, r, 0.), (h * 0.6, r * 0.97, 0.), (h * 0.82, r * high * 0.8, 0.), (h * 0.95, r * 0.42, 0.), (h, 0., 0.)],
             12,
             tint,
         )?;
@@ -97,21 +71,10 @@ fn stones(
 fn tress(m: &mut Mesh, top: Vec3, long: f32, green: bool, rng: &mut Rng) -> EngineResult<()> {
     let sway = Vec3::new(rng.range([-0.35, 0.35]), 0., rng.range([-0.35, 0.35]));
     let at = |t: f32| top + sway * (t * 2.6).sin() - Y * long * t;
-    let tint = if green {
-        leaf()[1]
-    } else {
-        dimmed(pale_root(), rng.range([0.7, 1.05]))
-    };
+    let tint = if green { leaf()[1] } else { dimmed(pale_root(), rng.range([0.7, 1.05])) };
     let path: [(Vec3, f32); 5] = std::array::from_fn(|i| {
         let t = i as f32 / 4.;
-        (
-            at(t),
-            if green {
-                0.014
-            } else {
-                0.034 * (1. - 0.75 * t)
-            },
-        )
+        (at(t), if green { 0.014 } else { 0.034 * (1. - 0.75 * t) })
     });
     root(m, path, 0.3, tint)?;
     if !green {
@@ -124,23 +87,15 @@ fn tress(m: &mut Mesh, top: Vec3, long: f32, green: bool, rng: &mut Rng) -> Engi
         let out = Vec3::new(a.sin(), -1.5, a.cos()).normalize();
         let p = at(t);
         let side = out.cross(Y).normalize_or(X) * 0.024;
-        let (reach, tint) = (
-            rng.range([0.17, 0.27]),
-            dimmed(leaf()[i % 2], rng.range([0.85, 1.15])),
-        );
-        let ids = [
-            p,
-            p + out * reach * 0.45 + side,
-            p + out * reach,
-            p + out * reach * 0.45 - side,
-        ]
-        .map(|q| {
-            let id = m.add_point(q)?;
-            m.set_point_color(id, tint)?;
-            Ok::<_, EngineError>(id)
-        })
-        .into_iter()
-        .collect::<EngineResult<Vec<_>>>()?;
+        let (reach, tint) = (rng.range([0.17, 0.27]), dimmed(leaf()[i % 2], rng.range([0.85, 1.15])));
+        let ids = [p, p + out * reach * 0.45 + side, p + out * reach, p + out * reach * 0.45 - side]
+            .map(|q| {
+                let id = m.add_point(q)?;
+                m.set_point_color(id, tint)?;
+                Ok::<_, EngineError>(id)
+            })
+            .into_iter()
+            .collect::<EngineResult<Vec<_>>>()?;
         m.add_quad(ids[0], ids[1], ids[2], ids[3])?;
         m.add_quad(ids[3], ids[2], ids[1], ids[0])?;
     }
@@ -173,15 +128,7 @@ fn slide(k: &mut Works) -> EngineResult<()> {
             let long = k.rng.range([0.8, 1.9]);
             tress(&mut m.cloth, top, long, false, &mut k.rng)?;
         }
-        stones(
-            &mut m.stone,
-            Vec3::new(side * 5., 0., 4.2),
-            [1.5, 1.9],
-            13,
-            [0.16, 0.46],
-            &mut k.rng,
-            |_| true,
-        )?;
+        stones(&mut m.stone, Vec3::new(side * 5., 0., 4.2), [1.5, 1.9], 13, [0.16, 0.46], &mut k.rng, |_| true)?;
     }
     wooden(&mut m.cloth)?;
     k.lay(m, places)
@@ -197,9 +144,7 @@ fn hole(k: &mut Works) -> EngineResult<()> {
     for i in 0..46 {
         let a = TAU * (i as f32 + k.rng.f32() * 0.7) / 46.;
         let look = Vec3::new(a.sin(), 0., a.cos());
-        let Some(edge) = room.wall(Y * rim, look, 30.) else {
-            continue;
-        };
+        let Some(edge) = room.wall(Y * rim, look, 30.) else { continue };
         let top = edge - look * k.rng.range([0.05, 0.5]) + Y * k.rng.range([0., 1.]);
         let green = i % 3 != 0;
         let long = k.rng.range(if green { [3.2, 7.4] } else { [5., 9.6] });
@@ -210,23 +155,9 @@ fn hole(k: &mut Works) -> EngineResult<()> {
             // Rooted in the rim, wherever that is behind it.
             if let Some(hit) = room.wall(top + off, look, 6.) {
                 let tint = if green { leaf()[1] } else { pale_root() };
-                root(
-                    mesh,
-                    [
-                        (hit + look * 0.2 + Y * 0.1, 0.05),
-                        (top + off + look * 0.02, 0.03),
-                    ],
-                    0.3,
-                    tint,
-                )?;
+                root(mesh, [(hit + look * 0.2 + Y * 0.1, 0.05), (top + off + look * 0.02, 0.03)], 0.3, tint)?;
             }
-            tress(
-                mesh,
-                top + off,
-                long * k.rng.range([0.7, 1.]),
-                green,
-                &mut k.rng,
-            )?;
+            tress(mesh, top + off, long * k.rng.range([0.7, 1.]), green, &mut k.rng)?;
         }
     }
     wooden(&mut roots)?;
@@ -235,31 +166,12 @@ fn hole(k: &mut Works) -> EngineResult<()> {
     if let Some(foot) = k.feet(&room, 12, 2.6, 4.2).first().copied() {
         let mut m = Casting::default();
         let lean = Vec3::new(0.8, 9.2, -2.9);
-        root(
-            &mut m.enamel,
-            [
-                (Y * -0.3, 0.75),
-                (Vec3::new(0.2, 2.4, -0.5), 0.6),
-                (Vec3::new(0.7, 5.4, -1.5), 0.52),
-                (lean, 0.38),
-            ],
-            1.,
-            bark(),
-        )?;
+        root(&mut m.enamel, [(Y * -0.3, 0.75), (Vec3::new(0.2, 2.4, -0.5), 0.6), (Vec3::new(0.7, 5.4, -1.5), 0.52), (lean, 0.38)], 1., bark())?;
         for i in 0..7 {
             let a = TAU * i as f32 / 7.;
             let d = Vec3::new(a.sin(), 0., a.cos());
             let long = k.rng.range([1.2, 2.3]);
-            root(
-                &mut m.enamel,
-                [
-                    (Y * 1.1, 0.34),
-                    (d * long * 0.5 + Y * 0.42, 0.24),
-                    (d * long - Y * 0.25, 0.09),
-                ],
-                0.9,
-                dimmed(bark(), 0.9),
-            )?;
+            root(&mut m.enamel, [(Y * 1.1, 0.34), (d * long * 0.5 + Y * 0.42, 0.24), (d * long - Y * 0.25, 0.09)], 0.9, dimmed(bark(), 0.9))?;
         }
         m.stops.push((Y * 1.5, Vec3::new(0.6, 1.5, 0.6)));
         k.lay(m, vec![foot.place(&room)])?;
@@ -290,19 +202,9 @@ fn roots(k: &mut Works, id: &str, n: usize, r: f32) -> EngineResult<()> {
             let a = TAU * (i as f32 + k.rng.f32()) / 4.;
             let d = Vec3::new(a.sin(), 0., a.cos());
             let long = k.rng.range([0.8, 1.9]);
-            root(
-                &mut m.enamel,
-                [
-                    (path[3].0 + Y * 0.7, thick * 0.5),
-                    (foot.at + d * long * 0.5 + Y * 0.2, thick * 0.36),
-                    (foot.at + d * long - Y * 0.2, 0.03),
-                ],
-                0.7,
-                dimmed(pale_root(), 0.88),
-            )?;
+            root(&mut m.enamel, [(path[3].0 + Y * 0.7, thick * 0.5), (foot.at + d * long * 0.5 + Y * 0.2, thick * 0.36), (foot.at + d * long - Y * 0.2, 0.03)], 0.7, dimmed(pale_root(), 0.88))?;
         }
-        m.stops
-            .push((foot.at + Y * 1.3, Vec3::new(thick, 1.3, thick)));
+        m.stops.push((foot.at + Y * 1.3, Vec3::new(thick, 1.3, thick)));
         for _ in 0..6 {
             let p = top + Vec3::new(k.rng.range([-2., 2.]), 0., k.rng.range([-2., 2.]));
             let up = roof_over(&room, p.x, p.z);
@@ -328,25 +230,10 @@ fn cobbles(k: &mut Works, id: &str, n: usize) -> EngineResult<()> {
     let mut slops = Mesh::new();
     for (i, foot) in k.feet(&room, n, 0.7, 2.6).into_iter().enumerate() {
         let wide = k.rng.range([1.1, 1.9]);
-        stones(
-            &mut heaps,
-            foot.at,
-            [wide, wide * 0.8],
-            12 + (i * 3) % 7,
-            [0.12, 0.42],
-            &mut k.rng,
-            |p| room.air(p - Y * 0.3) <= 0.,
-        )?;
+        stones(&mut heaps, foot.at, [wide, wide * 0.8], 12 + (i * 3) % 7, [0.12, 0.42], &mut k.rng, |p| room.air(p - Y * 0.3) <= 0.)?;
         if i % 2 == 0 {
             let at = foot.at + foot.out * 0.7;
-            drift(
-                &mut slops,
-                at,
-                [wide * 1.25, wide],
-                k.rng.range([0.14, 0.3]),
-                900 + i as u64,
-                mud(),
-            )?;
+            drift(&mut slops, at, [wide * 1.25, wide], k.rng.range([0.14, 0.3]), 900 + i as u64, mud())?;
         }
     }
     super::hewn::stone_of("pudding_stone", 1.4, &mut heaps)?;
@@ -360,40 +247,18 @@ fn cobbles(k: &mut Works, id: &str, n: usize) -> EngineResult<()> {
 fn clutch(k: &mut Works) -> EngineResult<()> {
     for (id, n, step) in [("hatchery", 9, 1), ("old_bank", 11, 5)] {
         let room = k.room(id)?;
-        for (i, foot) in k
-            .feet(&room, n, 1.9, 3.3)
-            .into_iter()
-            .step_by(step)
-            .enumerate()
-        {
+        for (i, foot) in k.feet(&room, n, 1.9, 3.3).into_iter().step_by(step).enumerate() {
             let mut m = Casting::default();
             let r = k.rng.range([0.95, 1.3]);
-            drift(
-                &mut m.cloth,
-                Vec3::ZERO,
-                [r, r * 0.94],
-                0.62,
-                40 + i as u64,
-                mud(),
-            )?;
+            drift(&mut m.cloth, Vec3::ZERO, [r, r * 0.94], 0.62, 40 + i as u64, mud())?;
             for j in 0..26 {
                 let a = j as f32 * 2.4;
                 let d = Vec3::new(a.sin(), 0., a.cos());
                 let t = k.rng.range([0.3, 0.92]);
                 let y = 0.62 * (1. - t).powf(1.35) - 0.04 - 0.08 * t;
                 let c = d * r * t + Y * y;
-                let along = (d.cross(Y) + d * k.rng.range([-0.5, 0.5]) - Y * 0.1).normalize()
-                    * k.rng.range([0.25, 0.5]);
-                root(
-                    &mut m.enamel,
-                    [
-                        (c - along, 0.014),
-                        (c + Y * 0.03, 0.022),
-                        (c + along - Y * 0.05, 0.008),
-                    ],
-                    0.2,
-                    dimmed(rgb(178, 164, 96), k.rng.range([0.65, 1.])),
-                )?;
+                let along = (d.cross(Y) + d * k.rng.range([-0.5, 0.5]) - Y * 0.1).normalize() * k.rng.range([0.25, 0.5]);
+                root(&mut m.enamel, [(c - along, 0.014), (c + Y * 0.03, 0.022), (c + along - Y * 0.05, 0.008)], 0.2, dimmed(rgb(178, 164, 96), k.rng.range([0.65, 1.])))?;
             }
             for j in 0..7 {
                 let a = TAU * j as f32 / 7. + i as f32;
@@ -418,10 +283,7 @@ fn timber(k: &mut Works) -> EngineResult<()> {
             let mut m = Casting::default();
             let along = foot.out.cross(Y);
             let long = k.rng.range([2.2, 3.4]);
-            let (a, b) = (
-                foot.at - along * long + Y * 0.26,
-                foot.at + along * long + foot.out * 0.5 + Y * 0.5,
-            );
+            let (a, b) = (foot.at - along * long + Y * 0.26, foot.at + along * long + foot.out * 0.5 + Y * 0.5);
             if room.air(a + Y * 0.4) < 0.3 || room.air(b + Y * 0.4) < 0.3 {
                 continue;
             }
@@ -450,53 +312,19 @@ fn larder(k: &mut Works) -> EngineResult<()> {
                 let broken = (i * 3 + (side > 0.) as usize) % 7 == 0;
                 let tip = if broken { 0.6 } else { 1. };
                 let p = |x: f32, y: f32| Vec3::new(side * x * swell, y * swell, z + 0.05 * y);
-                root(
-                    &mut mesh,
-                    [
-                        (p(0.05, 0.05), 0.04),
-                        (p(0.55, 0.32 * tip), 0.042),
-                        (p(0.62, 0.8 * tip), 0.034),
-                        (p(0.36, 1.12 * tip), 0.016),
-                    ],
-                    0.15,
-                    bone(),
-                )?;
+                root(&mut mesh, [(p(0.05, 0.05), 0.04), (p(0.55, 0.32 * tip), 0.042), (p(0.62, 0.8 * tip), 0.034), (p(0.36, 1.12 * tip), 0.016)], 0.15, bone())?;
             }
             boss(&mut mesh, Vec3::new(0., 0.06, z), 0.1, dimmed(bone(), 0.9))?;
         }
         // The skull and its horns, a little way off.
         let c = Vec3::new(0.25, 0.03, 1.7);
-        root(
-            &mut mesh,
-            [
-                (c - Z * 0.3, 0.19),
-                (c, 0.2),
-                (c + Z * 0.32 - Y * 0.06, 0.12),
-                (c + Z * 0.52 - Y * 0.1, 0.09),
-            ],
-            0.1,
-            bone(),
-        )?;
+        root(&mut mesh, [(c - Z * 0.3, 0.19), (c, 0.2), (c + Z * 0.32 - Y * 0.06, 0.12), (c + Z * 0.52 - Y * 0.1, 0.09)], 0.1, bone())?;
         for side in BOTH {
-            root(
-                &mut mesh,
-                [
-                    (c - Z * 0.24 + X * side * 0.12, 0.06),
-                    (c - Z * 0.3 + X * side * 0.45 + Y * 0.05, 0.05),
-                    (c - Z * 0.1 + X * side * 0.72 + Y * 0.3, 0.012),
-                ],
-                0.1,
-                dimmed(bone(), 0.72),
-            )?;
+            root(&mut mesh, [(c - Z * 0.24 + X * side * 0.12, 0.06), (c - Z * 0.3 + X * side * 0.45 + Y * 0.05, 0.05), (c - Z * 0.1 + X * side * 0.72 + Y * 0.3, 0.012)], 0.1, dimmed(bone(), 0.72))?;
         }
         super::hewn::stone_of("pudding_stone", 3., &mut mesh)?;
         m.stops.push((Y * 0.4, Vec3::new(0.5, 0.4, 0.8)));
-        let places: Vec<Place> = k
-            .feet(&room, n, 2.7, 3.6)
-            .iter()
-            .step_by(4)
-            .map(|f| f.place(&room))
-            .collect();
+        let places: Vec<Place> = k.feet(&room, n, 2.7, 3.6).iter().step_by(4).map(|f| f.place(&room)).collect();
         k.show(mesh, places.clone());
         k.lay(m, places)?;
     }
@@ -506,17 +334,9 @@ fn larder(k: &mut Works) -> EngineResult<()> {
 /// Green light out of the water and on the roofs over it, white down the hole.
 fn water_light(k: &mut Works) -> EngineResult<()> {
     let green = rgb(GREEN[0], GREEN[1], GREEN[2]);
-    for (id, deep, pool, reach) in [
-        ("green_hall", "green_deep", 0, 15.),
-        ("old_bank", "bank_deep", 1, 19.),
-    ] {
+    for (id, deep, pool, reach) in [("green_hall", "green_deep", 0, 15.), ("old_bank", "bank_deep", 1, 19.)] {
         let (room, deep) = (k.room(id)?, k.room(deep)?);
-        let level =
-            k.w.file()
-                .pools
-                .get(pool)
-                .map(|p| p.level)
-                .ok_or_else(|| bad("the green light needs its water"))?;
+        let level = k.w.file().pools.get(pool).map(|p| p.level).ok_or_else(|| bad("the green light needs its water"))?;
         for (x, z) in [(-0.45, -0.3), (0.4, 0.35), (0.1, -0.1)] {
             let p = deep.mid + Vec3::new(x * deep.size.x, 0., z * deep.size.z);
             k.light(Lamp::point(p.with_y(level + 0.45), green, 13., reach));
@@ -526,14 +346,7 @@ fn water_light(k: &mut Works) -> EngineResult<()> {
     }
     let room = k.room("willow_cellar")?;
     let top = roof_over(&room, 0., 0.);
-    k.light(Lamp::spot(
-        room.place().to_matrix().transform_point3(Y * (top - 0.4)),
-        -Y,
-        24.,
-        rgb(206, 236, 168),
-        300.,
-        30.,
-    ));
+    k.light(Lamp::spot(room.place().to_matrix().transform_point3(Y * (top - 0.4)), -Y, 24., rgb(206, 236, 168), 300., 30.));
     Ok(())
 }
 
@@ -544,20 +357,8 @@ mod tests {
     #[test]
     fn river_stones_lie_in_the_bank_and_stay_in_their_heap() {
         let mut m = Mesh::new();
-        stones(
-            &mut m,
-            Vec3::ZERO,
-            [1.5, 1.],
-            12,
-            [0.15, 0.4],
-            &mut Rng::new(3),
-            |_| true,
-        )
-        .unwrap();
+        stones(&mut m, Vec3::ZERO, [1.5, 1.], 12, [0.15, 0.4], &mut Rng::new(3), |_| true).unwrap();
         let (lo, hi) = m.bounds().unwrap();
-        assert!(
-            lo.y < 0. && hi.y < 0.7 && hi.x < 2.2 && hi.z < 1.7,
-            "{lo} {hi}"
-        );
+        assert!(lo.y < 0. && hi.y < 0.7 && hi.x < 2.2 && hi.z < 1.7, "{lo} {hi}");
     }
 }

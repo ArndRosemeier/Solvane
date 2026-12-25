@@ -85,8 +85,7 @@ fn from_the_sea(h: &HarbourPlan, ground: &Ground) -> Option<(Vec<usize>, Vec2)> 
     if n < 2 {
         return None;
     }
-    let past =
-        |end: usize, next: usize| (point(&h.edge, end) - point(&h.edge, next)).normalize_or_zero();
+    let past = |end: usize, next: usize| (point(&h.edge, end) - point(&h.edge, next)).normalize_or_zero();
     let depth = |end: usize, next: usize| {
         ground.height(point(&h.edge, end) + past(end, next) * 45. + point(&h.out, end) * 35.)
     };
@@ -149,12 +148,7 @@ pub(super) fn survey(plan: &TownPlan, ground: &Ground, ships: &[Place]) -> Optio
         facing = -facing;
     }
     let mouth = ((whole - broken).normalize_or_zero() + facing).normalize_or_zero();
-    Some(Sites {
-        whole,
-        broken,
-        facing,
-        head: head_bed(ground, ships, broken, mouth),
-    })
+    Some(Sites { whole, broken, facing, head: head_bed(ground, ships, broken, mouth) })
 }
 
 /// A statue's levels of detail, aged like the stone it stands on.
@@ -164,11 +158,7 @@ fn statue(id: &str) -> EngineResult<Vec<(Mesh, f32)>> {
     for (suffix, reach) in [("", NEAR_M), ("_lod1", 520.), ("_lod2", FAR_M)] {
         let file = root.join(DIR).join(format!("{id}{suffix}.glb"));
         let mut mesh = crate::material_assets::mesh(file, &root)?;
-        mesh.set_growth(Growth {
-            moss: 0.4,
-            lichen: 0.6,
-            stains: 0.9,
-        })?;
+        mesh.set_growth(Growth { moss: 0.4, lichen: 0.6, stains: 0.9 })?;
         levels.push((mesh, reach));
     }
     Ok(levels)
@@ -191,30 +181,12 @@ fn plinth(
     let (step, top) = (quay_y + STEP_RISE - base, quay_y + RISE - base);
     let mut stone = Stonework::new(seed);
     stone.ashlar(Vec3::ZERO, Vec3::new(STEP, step, STEP), &cut(0.))?;
-    stone.ashlar(
-        Vec3::Y * step,
-        Vec3::new(DIE, top - step - 1.3, DIE),
-        &cut(0.),
-    )?;
+    stone.ashlar(Vec3::Y * step, Vec3::new(DIE, top - step - 1.3, DIE), &cut(0.))?;
     let lip = if worn { 0.5 } else { 0. };
-    stone.ashlar(
-        Vec3::Y * (top - 1.3),
-        Vec3::new(DIE + 1.5, 1.3, DIE + 1.5),
-        &fine(lip),
-    )?;
-    for (out, along) in [
-        (Vec3::Z, Vec3::X),
-        (Vec3::X, Vec3::Z),
-        (Vec3::NEG_Z, Vec3::X),
-        (Vec3::NEG_X, Vec3::Z),
-    ] {
+    stone.ashlar(Vec3::Y * (top - 1.3), Vec3::new(DIE + 1.5, 1.3, DIE + 1.5), &fine(lip))?;
+    for (out, along) in [(Vec3::Z, Vec3::X), (Vec3::X, Vec3::Z), (Vec3::NEG_Z, Vec3::X), (Vec3::NEG_X, Vec3::Z)] {
         let edge = out * (STEP * 0.5) + Vec3::Y * step;
-        stone.sod(
-            edge - along * (STEP * 0.5),
-            edge + along * (STEP * 0.5),
-            out,
-            (STEP - DIE) * 0.5,
-        );
+        stone.sod(edge - along * (STEP * 0.5), edge + along * (STEP * 0.5), out, (STEP - DIE) * 0.5);
         // Ivy up the die's back and sides; the worn one wears it all round.
         if worn || out != Vec3::Z {
             let foot = out * (DIE * 0.5 + 0.08) + Vec3::Y * step;
@@ -245,37 +217,17 @@ fn stand(art: &mut Art, id: &str, at: Place, size: Vec3) -> EngineResult<()> {
     Ok(())
 }
 
-pub(super) fn build(
-    plan: &TownPlan,
-    ground: &Ground,
-    ships: &[Place],
-    art: &mut Art,
-) -> EngineResult<()> {
+pub(super) fn build(plan: &TownPlan, ground: &Ground, ships: &[Place], art: &mut Art) -> EngineResult<()> {
     let sites = survey(plan, ground, ships).ok_or_else(|| {
         EngineError::InvalidValue(
-            "the colossi need open water off the quay's end and a shore across the harbour mouth"
-                .into(),
+            "the colossi need open water off the quay's end and a shore across the harbour mouth".into(),
         )
     })?;
     let quay_y = plan.harbour.as_ref().map_or(0., |h| h.quay_y as f32);
     let seed = plan.seed ^ 0xC0_1055;
-    let whole = plinth(
-        ground,
-        (sites.whole, sites.facing),
-        quay_y,
-        false,
-        art,
-        seed,
-    )?;
+    let whole = plinth(ground, (sites.whole, sites.facing), quay_y, false, art, seed)?;
     stand(art, "prop_colossus_emperor", whole, EMPEROR)?;
-    let broken = plinth(
-        ground,
-        (sites.broken, sites.facing),
-        quay_y,
-        true,
-        art,
-        seed ^ 0x9E37,
-    )?;
+    let broken = plinth(ground, (sites.broken, sites.facing), quay_y, true, art, seed ^ 0x9E37)?;
     stand(art, "prop_colossus_legs", broken, LEGS)?;
     // The head came down face to the sky and has lain in the bay since.
     // More of it stands out of the water than in.

@@ -56,16 +56,9 @@ pub(in crate::dungeon) fn prepare(
     lamps: &mut Vec<Lamp>,
     solids: &mut Stops,
 ) -> EngineResult<Vec<super::Bed>> {
-    let (rock, frozen, skin, bone) = (
-        finish::carved()?,
-        finish::old_ice()?,
-        finish::shed_skin()?,
-        finish::old_bone()?,
-    );
-    let coins =
-        crate::material_assets::layer(crate::land::textures_dir().join("hoard_floor"), 2.6)?;
-    let drifted =
-        crate::material_assets::layer(crate::land::textures_dir().join("roost_floor"), 4.)?;
+    let (rock, frozen, skin, bone) = (finish::carved()?, finish::old_ice()?, finish::shed_skin()?, finish::old_bone()?);
+    let coins = crate::material_assets::layer(crate::land::textures_dir().join("hoard_floor"), 2.6)?;
+    let drifted = crate::material_assets::layer(crate::land::textures_dir().join("roost_floor"), 4.)?;
     let mut beds = vec![];
     let yard = Vec3::from_array(w.file().site.yard.at);
     type Build = fn(&mut Room, &Warren, Vec3) -> EngineResult<()>;
@@ -90,28 +83,12 @@ pub(in crate::dungeon) fn prepare(
             "" | "bridges" => yard,
             _ => Vec3::from_array(w.chamber_spot(id, [0., 0.]).map_err(bad)?.0),
         };
-        let mut r = Room {
-            w,
-            at: p,
-            m: Casting::default(),
-            gold: Mesh::new(),
-            husk: Mesh::new(),
-            bones: Mesh::new(),
-            snow: Mesh::new(),
-            rng: Rng::new(w.file().seed ^ i as u64),
-        };
+        let mut r = Room { w, at: p, m: Casting::default(), gold: Mesh::new(), husk: Mesh::new(), bones: Mesh::new(), snow: Mesh::new(), rng: Rng::new(w.file().seed ^ i as u64) };
         make(&mut r, w, p)?;
         if let Some(size) = room_size(w, id).filter(|_| id != "crown_rim") {
             r.skirt(w, p, size)?;
         }
-        let Room {
-            m: mut casting,
-            mut gold,
-            mut husk,
-            mut bones,
-            mut snow,
-            ..
-        } = r;
+        let Room { m: mut casting, mut gold, mut husk, mut bones, mut snow, .. } = r;
         let at = Place::new(p.x, p.y, p.z);
         beds.extend(casting.beds.iter().map(|&(q, r)| (p + q, r)));
         if casting.stone.face_count() > 0 {
@@ -122,11 +99,7 @@ pub(in crate::dungeon) fn prepare(
         }
         if gold.face_count() > 0 {
             coins.apply_triplanar(&mut gold)?;
-            gold.set_surface_material(SurfaceMaterial {
-                metallic: 0.55,
-                roughness: 0.42,
-                ..Default::default()
-            });
+            gold.set_surface_material(SurfaceMaterial { metallic: 0.55, roughness: 0.42, ..Default::default() });
             batches.push((gold.prepare(), vec![at]));
         }
         if husk.face_count() > 0 {
@@ -148,14 +121,10 @@ pub(in crate::dungeon) fn prepare(
 
 /// A chamber's half extents over the floor.
 fn room_size(w: &Warren, id: &str) -> Option<Vec2> {
-    w.file()
-        .pieces
-        .iter()
-        .find(|p| p.id == id)
-        .and_then(|p| match &p.kind {
-            PieceKind::Chamber { size, .. } => Some(Vec2::new(size[0], size[2])),
-            _ => None,
-        })
+    w.file().pieces.iter().find(|p| p.id == id).and_then(|p| match &p.kind {
+        PieceKind::Chamber { size, .. } => Some(Vec2::new(size[0], size[2])),
+        _ => None,
+    })
 }
 
 impl Room<'_> {
@@ -168,53 +137,24 @@ impl Room<'_> {
             let a = TAU * (k as f32 + self.rng.range([-0.35, 0.35])) / n as f32;
             let d = Vec2::from_angle(a);
             // Out to where the wall really is, two paces over the floor.
-            let open = |s: f32| {
-                w.open([at.x + d.x * size.x * s, at.y + 1.8, at.z + d.y * size.y * s]) > 0.
-            };
-            let Some(wall) = (0..32).map(|i| 0.5 + 0.02 * i as f32).find(|&s| !open(s)) else {
-                continue;
-            };
+            let open = |s: f32| w.open([at.x + d.x * size.x * s, at.y + 1.8, at.z + d.y * size.y * s]) > 0.;
+            let Some(wall) = (0..32).map(|i| 0.5 + 0.02 * i as f32).find(|&s| !open(s)) else { continue };
             let foot = v(d.x * size.x * wall, 0., d.y * size.y * wall);
-            if w.fittings
-                .fixtures
-                .iter()
-                .any(|f| flat::dist(f.at, at + foot) < 3.4)
-            {
+            if w.fittings.fixtures.iter().any(|f| flat::dist(f.at, at + foot) < 3.4) {
                 continue;
             }
             let seed = self.rng.range([0., 1e6]) as u64;
             if self.rng.f32() < 0.6 {
                 let r = self.rng.range([1.5, 3.2]);
-                heap(
-                    &mut self.snow,
-                    foot * 0.98 - Y * 0.1,
-                    r,
-                    r * self.rng.range([0.24, 0.42]),
-                    seed,
-                    rgb(238, 242, 250),
-                )?;
+                heap(&mut self.snow, foot * 0.98 - Y * 0.1, r, r * self.rng.range([0.24, 0.42]), seed, rgb(238, 242, 250))?;
             }
             for _ in 0..(self.rng.f32() * 3.4) as usize {
-                let half = v(
-                    self.rng.range([0.25, 1.1]),
-                    self.rng.range([0.12, 0.4]),
-                    self.rng.range([0.2, 0.75]),
-                );
-                let c = foot * self.rng.range([0.86, 0.97])
-                    + round_off(&mut self.rng, 0.8)
-                    + Y * half.y * 0.6;
+                let half = v(self.rng.range([0.25, 1.1]), self.rng.range([0.12, 0.4]), self.rng.range([0.2, 0.75]));
+                let c = foot * self.rng.range([0.86, 0.97]) + round_off(&mut self.rng, 0.8) + Y * half.y * 0.6;
                 let turn = Vec2::from_angle(self.rng.range([0., TAU]));
                 let along = v(turn.x, self.rng.range([-0.45, 0.45]), turn.y).normalize();
                 let out = along.cross(Y).normalize();
-                block(
-                    &mut self.m.enamel,
-                    c,
-                    [along, out.cross(along), out],
-                    half,
-                    0.16,
-                    &mut self.rng,
-                    ice(),
-                )?;
+                block(&mut self.m.enamel, c, [along, out.cross(along), out], half, 0.16, &mut self.rng, ice())?;
             }
         }
         Ok(())
@@ -223,12 +163,7 @@ impl Room<'_> {
     /// Gold lying in dunes over a floor of half extents `size`: `drifts` are
     /// (x, z, how far out, how high). It banks up against the wall wherever
     /// `banked` says; where it lies deep nobody walks through it.
-    fn dunes(
-        &mut self,
-        size: Vec2,
-        drifts: &[[f32; 4]],
-        banked: &dyn Fn(Vec2) -> f32,
-    ) -> EngineResult<()> {
+    fn dunes(&mut self, size: Vec2, drifts: &[[f32; 4]], banked: &dyn Fn(Vec2) -> f32) -> EngineResult<()> {
         let seed = self.rng.range([0., 1e6]) as u64;
         let deep = |x: f32, z: f32| {
             let own: f32 = drifts
@@ -236,15 +171,10 @@ impl Room<'_> {
                 .map(|&[cx, cz, r, h]| {
                     let t = 1. - flat::dist([x, z], [cx, cz]) / r;
                     // Angle of rest, its foot run out flat.
-                    if t > 0. {
-                        h * t * t * (1.7 - 0.7 * t)
-                    } else {
-                        0.
-                    }
+                    if t > 0. { h * t * t * (1.7 - 0.7 * t) } else { 0. }
                 })
                 .sum();
-            let ripple = fbm2(seed, x * 0.21, z * 0.21, 3) * 0.55
-                + fbm2(seed ^ 9, x * 0.9, z * 0.9, 2) * 0.12;
+            let ripple = fbm2(seed, x * 0.21, z * 0.21, 3) * 0.55 + fbm2(seed ^ 9, x * 0.9, z * 0.9, 2) * 0.12;
             own * (1. + ripple * 0.5) + banked(Vec2::new(x, z)) + ripple * 0.3 - 0.22
         };
         const CELL: f32 = 0.7;
@@ -255,10 +185,7 @@ impl Room<'_> {
                 let (x, z) = (i as f32 * CELL, j as f32 * CELL);
                 let y = deep(x, z);
                 let id = self.gold.add_point(v(x, y, z))?;
-                self.gold.set_point_color(
-                    id,
-                    forms::dimmed(rgb(255, 236, 200), 0.82 + 0.1 * y.clamp(0., 2.)),
-                )?;
+                self.gold.set_point_color(id, forms::dimmed(rgb(255, 236, 200), 0.82 + 0.1 * y.clamp(0., 2.)))?;
                 ids.insert((i, j), (id, y));
             }
         }
@@ -285,35 +212,20 @@ impl Room<'_> {
 
     /// Ice hanging from the roof over or under `near`, `h` long.
     fn icicle(&mut self, near: Vec3, h: f32, r: f32) -> EngineResult<()> {
-        let open = |y: f32| {
-            self.w
-                .drawn_open((self.at + v(near.x, y, near.z)).to_array())
-                > 0.
-        };
+        let open = |y: f32| self.w.drawn_open((self.at + v(near.x, y, near.z)).to_array()) > 0.;
         let up = open(near.y);
         let step = if up { 0.25 } else { -0.25 };
-        let roof = (0..80)
-            .map(|i| near.y + step * i as f32)
-            .find(|&y| open(y) != up);
+        let roof = (0..80).map(|i| near.y + step * i as f32).find(|&y| open(y) != up);
         let roof = roof.ok_or_else(|| bad(format!("no roof over an icicle at {near}")))?;
         self.hanging_ice(v(near.x, roof, near.z), h, r)
     }
 
     fn hanging_ice(&mut self, top: Vec3, h: f32, r: f32) -> EngineResult<()> {
-        let sway = v(
-            self.rng.range([-0.06, 0.06]),
-            0.,
-            self.rng.range([-0.06, 0.06]),
-        ) * h;
+        let sway = v(self.rng.range([-0.06, 0.06]), 0., self.rng.range([-0.06, 0.06])) * h;
         let seed = self.rng.range([0., 1e6]) as u64;
         spike(
             &mut self.m.enamel,
-            &[
-                (top + Y * 0.8, r * 1.25),
-                (top - Y * h * 0.3, r * 0.72),
-                (top - Y * h * 0.72 + sway * 0.5, r * 0.34),
-                (top - Y * h + sway, 0.02),
-            ],
+            &[(top + Y * 0.8, r * 1.25), (top - Y * h * 0.3, r * 0.72), (top - Y * h * 0.72 + sway * 0.5, r * 0.34), (top - Y * h + sway, 0.02)],
             seed,
             ice(),
         )
@@ -324,18 +236,11 @@ impl Room<'_> {
         let seed = self.rng.range([0., 1e6]) as u64;
         spike(
             &mut self.m.enamel,
-            &[
-                (foot - Y * 0.9, r * 1.15),
-                (foot + Y * h * 0.35 + lean * 0.25, r * 0.86),
-                (foot + Y * h * 0.75 + lean * 0.7, r * 0.45),
-                (foot + Y * h + lean, 0.05),
-            ],
+            &[(foot - Y * 0.9, r * 1.15), (foot + Y * h * 0.35 + lean * 0.25, r * 0.86), (foot + Y * h * 0.75 + lean * 0.7, r * 0.45), (foot + Y * h + lean, 0.05)],
             seed,
             ice(),
         )?;
-        self.m
-            .stops
-            .push((foot + Y * h * 0.25, v(r * 0.8, h * 0.27, r * 0.8)));
+        self.m.stops.push((foot + Y * h * 0.25, v(r * 0.8, h * 0.27, r * 0.8)));
         Ok(())
     }
 
@@ -355,10 +260,7 @@ impl Room<'_> {
             0.32,
             bone(),
         )?;
-        self.m.stops.push((
-            foot + Y * h * 0.22 + out * 0.6,
-            v(r * 1.1, h * 0.24, r * 1.1),
-        ));
+        self.m.stops.push((foot + Y * h * 0.22 + out * 0.6, v(r * 1.1, h * 0.24, r * 1.1)));
         Ok(())
     }
 }

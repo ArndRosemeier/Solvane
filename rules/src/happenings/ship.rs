@@ -54,15 +54,12 @@ pub struct Berth {
 impl ShipDef {
     /// The strand an event is on.
     pub fn landing(&self, now: &Happening) -> Option<&Landing> {
-        self.landings
-            .iter()
-            .find(|l| l.stall[0] == now.at[0] && l.stall[1] == now.at[2])
+        self.landings.iter().find(|l| l.stall[0] == now.at[0] && l.stall[1] == now.at[2])
     }
 
     /// How far its boat is, 0 at the ship and 1 on the strand.
     pub fn boat(&self, now: &Happening, clock_s: f64) -> f32 {
-        let at_anchor =
-            (clock_s - now.starts_s - self.sails_s).min(now.ends_s - self.sails_s - clock_s);
+        let at_anchor = (clock_s - now.starts_s - self.sails_s).min(now.ends_s - self.sails_s - clock_s);
         smoothstep(0.0, 1.0, (at_anchor / self.rows_s) as f32)
     }
 
@@ -81,10 +78,7 @@ impl ShipDef {
     /// What the wares are made for: the captain's stock is a capital's.
     pub fn market(&self, now: &Happening) -> Market {
         let [under, over] = self.levels;
-        Market {
-            levels: [now.level.saturating_sub(under).max(1), now.level + over],
-            capital: true,
-        }
+        Market { levels: [now.level.saturating_sub(under).max(1), now.level + over], capital: true }
     }
 
     /// Where the ship is at `clock_s`. Its way ([`Happening::way`]) is one
@@ -99,20 +93,12 @@ impl ShipDef {
         let along = lies * (1.0 - (1.0 - come).powf(1.5)) + (way.long() - lies) * go.powf(1.5);
         // As long as it is, it feels a bend before it is there.
         let [aft, fore] = [-BOW_M, BOW_M].map(|m| way.at((along + m).clamp(0.0, way.long())));
-        Some(Berth {
-            at: way.at(along),
-            yaw_deg: flat::yaw_to(aft, fore),
-            sail: ((1.0 - come + go) * 5.0).min(1.0),
-        })
+        Some(Berth { at: way.at(along), yaw_deg: flat::yaw_to(aft, fore), sail: ((1.0 - come + go) * 5.0).min(1.0) })
     }
 
     pub(super) fn validate(&self, lasts_s: f64) -> Result<(), LoadError> {
         let ashore = self.sails_s + self.rows_s;
-        if self.landings.len() < 2
-            || self.sails_s < 60.0
-            || self.rows_s < 10.0
-            || lasts_s < ashore * 4.0
-        {
+        if self.landings.len() < 2 || self.sails_s < 60.0 || self.rows_s < 10.0 || lasts_s < ashore * 4.0 {
             return err("events.json ship: needs two strands, and most of its time at anchor");
         }
         if self.captain.is_empty() || self.within_m <= 0.0 {
@@ -121,10 +107,7 @@ impl ShipDef {
         for l in &self.landings {
             let far = flat::dist([l.stall[0], l.stall[1]], [l.ship[0], l.ship[1]]);
             if !(20.0..=120.0).contains(&far) {
-                return err(format!(
-                    "events.json ship `{}`: it lies {far} m off its stall, not 20 to 120",
-                    l.id
-                ));
+                return err(format!("events.json ship `{}`: it lies {far} m off its stall, not 20 to 120", l.id));
             }
         }
         Ok(())
@@ -143,15 +126,7 @@ mod tests {
         let def = &e.ship;
         for l in &def.landings {
             let own = flat::Frame::new([l.ship[0], l.ship[1]], l.ship[2]);
-            let sea = [
-                [-700.0, -800.0],
-                [-200.0, -400.0],
-                [0.0, -70.0],
-                [0.0, 0.0],
-                [0.0, 70.0],
-                [-200.0, 400.0],
-                [-700.0, 800.0],
-            ];
+            let sea = [[-700.0, -800.0], [-200.0, -400.0], [0.0, -70.0], [0.0, 0.0], [0.0, 70.0], [-200.0, 400.0], [-700.0, 800.0]];
             let now = Happening {
                 kind: Kind::MerchantShip,
                 at: [l.stall[0], 1.0, l.stall[1]],
@@ -163,25 +138,13 @@ mod tests {
             };
             let mut was = def.berth(&now, now.starts_s).unwrap();
             let (stall, anchor) = ([l.stall[0], l.stall[1]], [l.ship[0], l.ship[1]]);
-            assert!(
-                flat::dist(was.at, stall) > flat::dist(was.at, anchor),
-                "{} is reached over land",
-                l.id
-            );
+            assert!(flat::dist(was.at, stall) > flat::dist(was.at, anchor), "{} is reached over land", l.id);
             let mut sold = 0;
             for s in 1..=(now.ends_s - now.starts_s) as i32 {
                 let clock = now.starts_s + f64::from(s);
                 let b = def.berth(&now, clock).unwrap();
-                assert!(
-                    flat::dist(b.at, was.at) < 12.0,
-                    "{} jumps at {s}: {was:?} {b:?}",
-                    l.id
-                );
-                assert!(
-                    solvane_base::angle::turn_deg(was.yaw_deg, b.yaw_deg).abs() < 8.0,
-                    "{} spins at {s}",
-                    l.id
-                );
+                assert!(flat::dist(b.at, was.at) < 12.0, "{} jumps at {s}: {was:?} {b:?}", l.id);
+                assert!(solvane_base::angle::turn_deg(was.yaw_deg, b.yaw_deg).abs() < 8.0, "{} spins at {s}", l.id);
                 if def.sells(&now, clock) {
                     sold += 1;
                     assert_eq!((b.sail, def.boat(&now, clock)), (0.0, 1.0));

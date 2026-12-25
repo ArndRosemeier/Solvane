@@ -3,9 +3,7 @@
 //! to their floors, so weather, sight, sound and wanderers need nothing of
 //! their own there. A sibling of [`Terraces`](super::Terraces), for places
 //! that follow their mountain and not a square plan.
-use super::{
-    fbm2, seg_t, smoothstep, tunnel_profile, PieceDef, PieceKind, WarrenError, WarrenFile,
-};
+use super::{fbm2, seg_t, smoothstep, tunnel_profile, PieceDef, PieceKind, WarrenError, WarrenFile};
 use serde::Deserialize;
 
 /// How far from a ledge its walls and drops still shape the land (metres).
@@ -74,19 +72,12 @@ impl OpenAir {
         let bad = |what: &str| Err(WarrenError(format!("{}: open air: {what}", file.id)));
         for l in &self.ledges {
             let fits = file.pieces.iter().any(|p| {
-                p.id == l.piece
-                    && matches!(p.kind, PieceKind::Tunnel { .. } | PieceKind::Chamber { .. })
+                p.id == l.piece && matches!(p.kind, PieceKind::Tunnel { .. } | PieceKind::Chamber { .. })
             });
             if !fits {
                 return bad(&format!("no ledge {}", l.piece));
             }
-            if l.margin_m < 0.
-                || l.wall < 0.5
-                || l.fall < 0.5
-                || l.gulf_m < 0.
-                || l.rim_m < 0.
-                || l.gulf_width_m < 4.
-            {
+            if l.margin_m < 0. || l.wall < 0.5 || l.fall < 0.5 || l.gulf_m < 0. || l.rim_m < 0. || l.gulf_width_m < 4. {
                 return bad(&format!("{} is out of measure", l.piece));
             }
         }
@@ -103,12 +94,7 @@ impl OpenAir {
         self.ledges.iter().any(|l| l.piece == id)
     }
 
-    fn near<'a>(
-        &'a self,
-        pieces: &'a [PieceDef],
-        x: f32,
-        z: f32,
-    ) -> impl Iterator<Item = Near<'a>> {
+    fn near<'a>(&'a self, pieces: &'a [PieceDef], x: f32, z: f32) -> impl Iterator<Item = Near<'a>> {
         self.ledges.iter().filter_map(move |ledge| {
             let piece = pieces.iter().find(|p| p.id == ledge.piece)?;
             let (out, floor) = footprint(&piece.kind, x, z)?;
@@ -124,18 +110,9 @@ impl OpenAir {
 
     /// The land at (x, z), `ground` before: gulfs broken out first, then the
     /// cuts into the mountain, then what holds each ledge up.
-    pub(super) fn height(
-        &self,
-        pieces: &[PieceDef],
-        seed: u64,
-        x: f32,
-        z: f32,
-        ground: f32,
-    ) -> f32 {
+    pub(super) fn height(&self, pieces: &[PieceDef], seed: u64, x: f32, z: f32, ground: f32) -> f32 {
         let near: Vec<Near> = self.near(pieces, x, z).collect();
-        if let Some(on) =
-            (near.iter().filter(|n| n.out <= 0.)).min_by(|a, b| a.out.total_cmp(&b.out))
-        {
+        if let Some(on) = (near.iter().filter(|n| n.out <= 0.)).min_by(|a, b| a.out.total_cmp(&b.out)) {
             return on.floor;
         }
         if near.is_empty() {
@@ -148,11 +125,7 @@ impl OpenAir {
         let mut h = ground;
         // A gulf ends where the next ledge stands: its rock is not undercut,
         // and a passage into the mountain starts from it.
-        let solid = near
-            .iter()
-            .filter(|n| n.ledge.gulf_m <= 0.)
-            .map(|n| n.out)
-            .fold(f32::MAX, f32::min);
+        let solid = near.iter().filter(|n| n.ledge.gulf_m <= 0.).map(|n| n.out).fold(f32::MAX, f32::min);
         let way_in = (self.exits.iter())
             .filter_map(|id| footprint(&pieces.iter().find(|p| &p.id == id)?.kind, x, z))
             .min_by(|a, b| a.0.total_cmp(&b.0))
@@ -169,8 +142,7 @@ impl OpenAir {
             // Beds of rock: the wall climbs in steps, not in one slope.
             let rise = d * n.ledge.wall;
             let bed = 5.0 + steps * 1.5;
-            let step =
-                (rise / bed).floor() * bed + bed * smoothstep(0.35, 0.8, (rise / bed).fract());
+            let step = (rise / bed).floor() * bed + bed * smoothstep(0.35, 0.8, (rise / bed).fract());
             h = h.min(n.floor + (step + steps * 2. * smoothstep(0., 5., d)).max(0.));
         }
         // The step in front of a passage is no lower than its floor.
@@ -182,11 +154,7 @@ impl OpenAir {
             let l = n.ledge;
             // Three metres of shoulder, then the drop.
             let rim = l.rim_m * smoothstep(0., 1.2, n.out) * (0.75 + 0.5 * steps.clamp(-1., 1.));
-            h = h.max(
-                n.floor + rim
-                    - (d - 3.).max(0.) * l.fall
-                    - (l.rim_m <= 0.) as u8 as f32 * d.min(3.) * 0.5,
-            );
+            h = h.max(n.floor + rim - (d - 3.).max(0.) * l.fall - (l.rim_m <= 0.) as u8 as f32 * d.min(3.) * 0.5);
         }
         h
     }
@@ -200,12 +168,7 @@ fn footprint(kind: &PieceKind, x: f32, z: f32) -> Option<(f32, f32)> {
             let q = u.hypot(v); // seam-ok: how far out on an ellipse, not a distance
             Some(((q - 1.) * size[0].min(size[2]), at[1]))
         }
-        PieceKind::Tunnel {
-            points,
-            width_m,
-            widths,
-            ..
-        } => {
+        PieceKind::Tunnel { points, width_m, widths, .. } => {
             let mut best = (f32::MAX, 0.);
             for (i, w) in points.windows(2).enumerate() {
                 let (t, d) = seg_t([w[0][0], w[0][2]], [w[1][0], w[1][2]], [x, z]);
@@ -225,11 +188,7 @@ impl super::Warren {
     pub fn outdoors(&self, id: &str) -> bool {
         let on = |t: &super::Terraces| t.open.iter().any(|o| o == id);
         self.file.terraces.as_ref().is_some_and(on)
-            || self
-                .file
-                .pit
-                .as_ref()
-                .is_some_and(|p| p.open.iter().any(|o| o == id))
+            || self.file.pit.as_ref().is_some_and(|p| p.open.iter().any(|o| o == id))
             || self.file.open_air.as_ref().is_some_and(|o| o.holds(id))
     }
 
@@ -245,17 +204,12 @@ impl super::Warren {
     pub(super) fn bare_court(&self, x: f32, z: f32) -> bool {
         let f = &self.file;
         f.terraces.as_ref().is_some_and(|t| t.distance(x, z) <= 1.)
-            || (self.covers(x, z)
-                && f.open_air
-                    .as_ref()
-                    .is_some_and(|o| o.on_ledge(&f.pieces, x, z)))
+            || (self.covers(x, z) && f.open_air.as_ref().is_some_and(|o| o.on_ledge(&f.pieces, x, z)))
     }
 
     /// The land over the pieces under the sky.
     pub(super) fn open_air_height(&self, x: f32, z: f32, h: f32) -> f32 {
-        let Some(o) = &self.file.open_air else {
-            return h;
-        };
+        let Some(o) = &self.file.open_air else { return h };
         let near = |lo: f32, hi: f32, v: f32| v > lo - REACH_M && v < hi + REACH_M;
         if !near(self.min[0], self.max[0], x) || !near(self.min[2], self.max[2], z) {
             return h;
@@ -290,38 +244,21 @@ mod tests {
 
     #[test]
     fn a_ledge_is_level_with_a_wall_above_and_a_drop_below() {
-        let o = OpenAir {
-            ledges: vec![ledge("court")],
-            exits: vec![],
-        };
+        let o = OpenAir { ledges: vec![ledge("court")], exits: vec![] };
         let land = |x: f32| 50. + x * 2.; // a steep mountainside
         let h = |x: f32| o.height(&court(), 7, x, 0., land(x));
         for x in [-20., 0., 20.] {
             assert_eq!(h(x), 50.);
         }
-        assert!(
-            h(40.) > 80. && h(40.) <= land(40.),
-            "a wall behind it: {}",
-            h(40.)
-        );
-        assert!(
-            h(-32.) < 40. && h(-32.) >= land(-32.),
-            "a drop before it: {}",
-            h(-32.)
-        );
+        assert!(h(40.) > 80. && h(40.) <= land(40.), "a wall behind it: {}", h(40.));
+        assert!(h(-32.) < 40. && h(-32.) >= land(-32.), "a drop before it: {}", h(-32.));
         assert_eq!(h(-200.), land(-200.));
     }
 
     #[test]
     fn a_bridge_of_rock_stands_over_the_gulf_it_was_cut_from() {
-        let span = Ledge {
-            gulf_m: 40.,
-            ..ledge("span")
-        };
-        let o = OpenAir {
-            ledges: vec![span],
-            exits: vec![],
-        };
+        let span = Ledge { gulf_m: 40., ..ledge("span") };
+        let o = OpenAir { ledges: vec![span], exits: vec![] };
         let h = |z: f32| o.height(&court(), 7, 40., z, 52.);
         assert_eq!(h(0.), 50.);
         assert!(h(18.) < 25. && h(-18.) < 25., "{} {}", h(18.), h(-18.));

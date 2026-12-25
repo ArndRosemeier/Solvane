@@ -18,8 +18,8 @@ use crate::rifts::Rifts;
 use engine::prelude::*;
 use serde::Deserialize;
 use solvane_rules::data::{
-    Ability, Cc, DamageType, Effects, Periodic, Proc, Stat, StatMod, StatusDef, TargetKind,
-    Trigger, Who,
+    Ability, Cc, DamageType, Effects, Periodic, Proc, Stat, StatMod, StatusDef, TargetKind, Trigger,
+    Who,
 };
 use solvane_rules::fight::{Cause, Fight, FightEvent};
 use solvane_rules::UnitId;
@@ -140,11 +140,7 @@ pub(crate) fn delivery<'a>(fight: &Fight, user: UnitId, a: &'a Ability) -> Deliv
     let bow = sheet.is_some_and(|s| s.ranged_weapon) && !fight.fights_close(user);
     if is_shot(a, bow) {
         let weapon = sheet.map_or(DamageType::Pierce, |s| s.weapon_type);
-        return Delivery::Shot(
-            fx.damage
-                .as_ref()
-                .map_or(weapon, |d| fight.damage_type(user, d)),
-        );
+        return Delivery::Shot(fx.damage.as_ref().map_or(weapon, |d| fight.damage_type(user, d)));
     }
     if let Some(d) = &fx.damage {
         return Delivery::Damage(fight.damage_type(user, d), d.use_pet_damage_type);
@@ -208,9 +204,7 @@ impl ProcLook {
     fn meets(&self, p: &Proc) -> bool {
         p.trigger == self.trigger
             && (self.kind == "any"
-                || p.effects
-                    .iter()
-                    .any(|e| effect_kind(e).as_deref() == Some(self.kind.as_str())))
+                || p.effects.iter().any(|e| effect_kind(e).as_deref() == Some(self.kind.as_str())))
     }
 }
 
@@ -228,43 +222,13 @@ fn effect_kind(e: &Effects) -> Option<String> {
 
 /// Every stat's name in the data.
 const STATS: [&str; 37] = [
-    "attr",
-    "max_hp_pct",
-    "armor_pct",
-    "damage_done_pct",
-    "damage_taken_pct",
-    "physical_taken_pct",
-    "melee_haste",
-    "spell_haste",
-    "move_speed_pct",
-    "resist",
-    "resist_all",
-    "crit_chance",
-    "crit_damage",
-    "attack_power",
-    "spell_power",
-    "healing_power",
-    "healing_done_pct",
-    "healing_taken_pct",
-    "regen_pct",
-    "hp_regen_pct",
-    "sit_hp_pct",
-    "hp_regen_combat",
-    "dodge",
-    "parry",
-    "block",
-    "threat_pct",
-    "armor_pierce",
-    "song_upkeep_pct",
-    "regen",
-    "lifesteal",
-    "periodic_damage_pct",
-    "bane_damage_pct",
-    "pet_power_pct",
-    "block_value",
-    "poise",
-    "stealth",
-    "detection",
+    "attr", "max_hp_pct", "armor_pct", "damage_done_pct", "damage_taken_pct",
+    "physical_taken_pct", "melee_haste", "spell_haste", "move_speed_pct", "resist",
+    "resist_all", "crit_chance", "crit_damage", "attack_power", "spell_power",
+    "healing_power", "healing_done_pct", "healing_taken_pct", "regen_pct", "hp_regen_pct",
+    "sit_hp_pct", "hp_regen_combat", "dodge", "parry", "block", "threat_pct", "armor_pierce",
+    "song_upkeep_pct", "regen", "lifesteal", "periodic_damage_pct", "bane_damage_pct",
+    "pet_power_pct", "block_value", "poise", "stealth", "detection",
 ];
 
 fn stat_name(s: Stat) -> &'static str {
@@ -495,10 +459,7 @@ impl FxTable {
     }
 
     fn mod_look(&self, s: &StatusDef) -> Option<&String> {
-        let rule = self
-            .mods
-            .iter()
-            .find(|r| s.mods.iter().any(|m| r.meets(m)))?;
+        let rule = self.mods.iter().find(|r| s.mods.iter().any(|m| r.meets(m)))?;
         Some(&rule.look)
     }
 
@@ -714,14 +675,7 @@ impl SpellFx {
     }
 
     /// The look of `status`, newly on `unit`: one instance per look.
-    fn aura_on(
-        &mut self,
-        world: &mut World,
-        unit: UnitId,
-        status: &str,
-        bodies: &Bodies,
-        fight: &Fight,
-    ) {
+    fn aura_on(&mut self, world: &mut World, unit: UnitId, status: &str, bodies: &Bodies, fight: &Fight) {
         let Some(body) = bodies.get(unit).filter(|b| b.alive) else {
             return;
         };
@@ -840,9 +794,7 @@ impl SpellFx {
         };
         // A play's points are chests, 0.6 of its height over the feet.
         let chest = foot + Vec3::Y * 0.6;
-        self.spire_shown = self
-            .play(world, &name, FxPlay::points(chest, chest).height(1.))
-            .is_some();
+        self.spire_shown = self.play(world, &name, FxPlay::points(chest, chest).height(1.)).is_some();
     }
 
     /// Pet dismissal can remove a unit without a death event.
@@ -1010,9 +962,7 @@ impl SpellFx {
             FightEvent::CastStarted { .. } | FightEvent::Used { .. } => {
                 self.on_use(world, event, bodies, fight, rifts, now);
             }
-            FightEvent::CastStopped {
-                unit, ability: id, ..
-            }
+            FightEvent::CastStopped { unit, ability: id, .. }
             | FightEvent::Interrupted {
                 unit, ability: id, ..
             } => {
@@ -1235,8 +1185,7 @@ impl Stage {
             self.dead.remove(&unit);
             return false;
         }
-        let died =
-            |e: &Event| matches!(e, Event::Fight(FightEvent::Died { unit: u, .. }) if *u == unit);
+        let died = |e: &Event| matches!(e, Event::Fight(FightEvent::Died { unit: u, .. }) if *u == unit);
         !self.dead.insert(unit) && !self.queue.iter().any(|(.., e)| died(e))
     }
 
@@ -1260,6 +1209,7 @@ mod tests {
     use solvane_rules::data::Periodic;
     use solvane_rules::fight::MissKind;
     use solvane_rules::Rules;
+    
 
     fn table() -> FxTable {
         FxTable::load(&solvane_base::repo::data().join("fx.json")).unwrap()
@@ -1277,9 +1227,7 @@ mod tests {
             );
         }
         let rules = solvane_rules::test_rules();
-        let planes =
-            crate::rifts::PlanesTable::load(&solvane_base::repo::data().join("planes.json"))
-                .unwrap();
+        let planes = crate::rifts::PlanesTable::load(&solvane_base::repo::data().join("planes.json")).unwrap();
         // Cover the editor's vocabulary, even types no current class uses.
         for dtype in rules.combat.damage_types.keys() {
             assert!(t.damage.contains_key(dtype), "no delivery for {dtype:?}");
@@ -1499,11 +1447,8 @@ mod tests {
             };
             bodies.units.insert(u, body);
         }
-        let mut fx = SpellFx::load(
-            &solvane_base::repo::data().join("fx.json"),
-            &solvane_base::repo::game().join("assets/fx"),
-        )
-        .unwrap();
+        let mut fx =
+            SpellFx::load(&solvane_base::repo::data().join("fx.json"), &solvane_base::repo::game().join("assets/fx")).unwrap();
         let mut rifts = Rifts::load(&solvane_base::repo::data().join("planes.json")).unwrap();
         let mut send = |fx: &mut SpellFx, world: &mut World, e: FightEvent| {
             fx.on_event(world, &e, &bodies, &f, &mut rifts, 1.0);
@@ -1542,9 +1487,7 @@ mod tests {
         let bard = f.add_unit(class_sheet(&rules, "bard"), Side::Players, 0.);
         let t = table();
         let reach = f.unit(bard).sheet().reach;
-        let book =
-            crate::clips::ClipBook::load(solvane_base::repo::data().join("looks/clips.json"))
-                .unwrap();
+        let book = crate::clips::ClipBook::load(solvane_base::repo::data().join("looks/clips.json")).unwrap();
         let mut lances = 0;
         for class in rules.classes.keys() {
             for a in rules.class_spells(class) {
@@ -1587,9 +1530,7 @@ mod tests {
     #[test]
     fn renaming_an_ability_keeps_its_delivery_and_plane() {
         let t = table();
-        let planes =
-            crate::rifts::PlanesTable::load(&solvane_base::repo::data().join("planes.json"))
-                .unwrap();
+        let planes = crate::rifts::PlanesTable::load(&solvane_base::repo::data().join("planes.json")).unwrap();
         let rules = solvane_rules::test_rules();
         let mut f = Fight::new(&rules, 1, 0.05);
         let user = f.add_unit(
@@ -1679,11 +1620,7 @@ mod tests {
     #[test]
     #[ignore = "slow"]
     fn every_effect_file_loads() {
-        let fx = SpellFx::load(
-            &solvane_base::repo::data().join("fx.json"),
-            &solvane_base::repo::game().join("assets/fx"),
-        )
-        .unwrap();
+        let fx = SpellFx::load(&solvane_base::repo::data().join("fx.json"), &solvane_base::repo::game().join("assets/fx")).unwrap();
         assert_eq!(fx.effects.len(), fx.table.names().len());
         assert!(fx.effect("tick_enchanted").is_some());
     }
@@ -1708,23 +1645,11 @@ mod tests {
     #[test]
     fn a_body_stands_until_the_blow_that_killed_it_lands() {
         let mut stage = Stage::default();
-        let bolt = |d| FightEvent::Used {
-            unit: 0,
-            ability: "bolt".into(),
-            target: 1,
-            distance: d,
-        };
+        let bolt = |d| FightEvent::Used { unit: 0, ability: "bolt".into(), target: 1, distance: d };
         assert!(!stage.down(1, true));
         // The fight has it dead; this frame's events are not on stage yet.
-        assert!(
-            !stage.down(1, false),
-            "dropped before the news of its death"
-        );
-        stage.push(
-            vec![st(bolt(20.)), st(FightEvent::Died { unit: 1, killer: 0 })],
-            10.,
-            &T,
-        );
+        assert!(!stage.down(1, false), "dropped before the news of its death");
+        stage.push(vec![st(bolt(20.)), st(FightEvent::Died { unit: 1, killer: 0 })], 10., &T);
         stage.due(10.);
         assert!(!stage.down(1, false), "dropped while the bolt flew");
         assert!(stage.due(10. + 20. / BOLT_MPS + 0.01).len() == 1);
@@ -1797,9 +1722,7 @@ mod tests {
         let bosses = rules.bestiary.bosses.iter();
         for a in bosses.flat_map(|b| &b.abilities) {
             if let Delivery::Pulse(Some(_)) = delivery(&f, user, a) {
-                let name = t
-                    .spell(&f, user, a)
-                    .unwrap_or_else(|| panic!("{} has no pulse", a.id));
+                let name = t.spell(&f, user, a).unwrap_or_else(|| panic!("{} has no pulse", a.id));
                 check_pulse_fx(name);
             }
         }
@@ -1808,8 +1731,7 @@ mod tests {
     fn check_pulse_fx(name: &str) {
         use engine::fx::{FxAnchor, FxPhase, FxWhat};
         let fx: Fx = serde_json::from_slice(
-            &std::fs::read(solvane_base::repo::game().join(format!("assets/fx/{name}.json")))
-                .unwrap(),
+            &std::fs::read(solvane_base::repo::game().join(format!("assets/fx/{name}.json"))).unwrap(),
         )
         .unwrap();
         assert_eq!(fx.travel_time(15.0), 0.0);

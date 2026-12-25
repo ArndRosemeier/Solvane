@@ -193,10 +193,7 @@ fn leads_on(land: P2, end: P2, rise: &dyn Fn(P2) -> f32) -> bool {
             return true;
         }
         for next in [(i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)] {
-            let q = [
-                land[0] + next.0 as f32 * STEP,
-                land[1] + next.1 as f32 * STEP,
-            ];
+            let q = [land[0] + next.0 as f32 * STEP, land[1] + next.1 as f32 * STEP];
             let outside = (q[0] - end[0]) * out[0] + (q[1] - end[1]) * out[1] > 0.0;
             if outside && rise(q) <= CLIMB_M && seen.insert(next) {
                 stack.push(next);
@@ -217,25 +214,18 @@ impl District {
         let rise = |q: P2| {
             let [x, z] = unbend(seed, q);
             self.column(x, z).map(|col| {
-                let stands = col.tiers[..col.n]
-                    .iter()
-                    .any(|t| t.e > 0.0 && t.full >= 0.5);
+                let stands = col.tiers[..col.n].iter().any(|t| t.e > 0.0 && t.full >= 0.5);
                 (self.uncut(&col, x, z).rise, stands)
             })
         };
         let mut seen = std::collections::HashSet::new();
         let mut out = vec![];
-        let clefts = self
-            .tiers
-            .iter()
-            .flat_map(|t| &t.edges)
-            .filter(|e| e.gap > 0.0);
+        let clefts = self.tiers.iter().flat_map(|t| &t.edges).filter(|e| e.gap > 0.0);
         for e in clefts {
             for (end, from) in [(e.p0, e.p1), (e.p1, e.p0)] {
                 let len = flat::dist(end, from);
                 let u = [(end[0] - from[0]) / len, (end[1] - from[1]) / len];
-                let key =
-                    [end[0], end[1], u[0] * 64.0, u[1] * 64.0].map(|v| (v * 2.0).round() as i64);
+                let key = [end[0], end[1], u[0] * 64.0, u[1] * 64.0].map(|v| (v * 2.0).round() as i64);
                 if len < 1.0 || !seen.insert(key) {
                     continue;
                 }
@@ -249,9 +239,7 @@ impl District {
                         let (mut t, mut rock) = (3.0, 0.0);
                         while t <= MOUTH_M {
                             // Past the rasters lies open land.
-                            let Some((h, stands)) =
-                                rise([end[0] + dir[0] * t, end[1] + dir[1] * t])
-                            else {
+                            let Some((h, stands)) = rise([end[0] + dir[0] * t, end[1] + dir[1] * t]) else {
                                 return Some((t, dir));
                             };
                             if h < 1.0 {
@@ -279,13 +267,7 @@ impl District {
                 }
                 let a = unbend(seed, [end[0] - u[0] * back, end[1] - u[1] * back]);
                 let mid = unbend(seed, end);
-                let b = unbend(
-                    seed,
-                    [
-                        end[0] + dir[0] * (reach + 6.0),
-                        end[1] + dir[1] * (reach + 6.0),
-                    ],
-                );
+                let b = unbend(seed, [end[0] + dir[0] * (reach + 6.0), end[1] + dir[1] * (reach + 6.0)]);
                 let station = |at: P2, half_m: f32| Station {
                     at,
                     half_m,
@@ -335,11 +317,7 @@ impl District {
         if side >= whole.rise {
             return whole;
         }
-        let rock = if out > 0.0 {
-            smoothstep(1.0, 4.0, whole.rise - side)
-        } else {
-            0.0
-        };
+        let rock = if out > 0.0 { smoothstep(1.0, 4.0, whole.rise - side) } else { 0.0 };
         DistrictSample {
             rise: side,
             cliff: rock,
@@ -361,21 +339,12 @@ impl District {
         let look = |q: P2| {
             let [x, z] = unbend(seed, q);
             self.column(x, z).map(|col| {
-                let on = col.tiers[..col.n]
-                    .iter()
-                    .filter(|t| t.e > 0.0 && t.full >= 0.5);
-                (
-                    self.uncut(&col, x, z).rise,
-                    on.map(|t| t.full).fold(0.0, f32::max),
-                )
+                let on = col.tiers[..col.n].iter().filter(|t| t.e > 0.0 && t.full >= 0.5);
+                (self.uncut(&col, x, z).rise, on.map(|t| t.full).fold(0.0, f32::max))
             })
         };
         let mut found = vec![];
-        let open = self
-            .tiers
-            .iter()
-            .flat_map(|t| &t.edges)
-            .filter(|e| e.gap <= 0.0);
+        let open = self.tiers.iter().flat_map(|t| &t.edges).filter(|e| e.gap <= 0.0);
         for (e, share) in open.flat_map(|e| [0.25, 0.5, 0.75].map(|t| (e, t))) {
             let on = [
                 e.p0[0] + (e.p1[0] - e.p0[0]) * share,
@@ -386,8 +355,7 @@ impl District {
                 continue;
             }
             let n = [(e.p1[1] - e.p0[1]) / len, -(e.p1[0] - e.p0[0]) / len];
-            let top =
-                |side: f32| look([on[0] + n[0] * side, on[1] + n[1] * side]).map_or(0.0, |l| l.1);
+            let top = |side: f32| look([on[0] + n[0] * side, on[1] + n[1] * side]).map_or(0.0, |l| l.1);
             // Into the higher side.
             let (a, b) = (top(12.0), top(-12.0));
             let inn = if a > b + LEAST_CLIMB_M {
@@ -403,11 +371,7 @@ impl District {
             let from_m = loop {
                 match look(at(-out)) {
                     Some((rise, shelf)) if rise > shelf + 1.0 && out < 150.0 => out += 3.0,
-                    Some((rise, shelf))
-                        if rise > shelf + 1.0 || shelf > a.max(b) - LEAST_CLIMB_M =>
-                    {
-                        break None
-                    }
+                    Some((rise, shelf)) if rise > shelf + 1.0 || shelf > a.max(b) - LEAST_CLIMB_M => break None,
                     Some((rise, _)) => break Some(rise),
                     None => break Some(0.0),
                 }
@@ -448,11 +412,7 @@ impl District {
                     from_m,
                     inn,
                     len: head - foot,
-                    lot: unit(hash3(
-                        seed ^ 0xA3B0,
-                        (on[0] * 0.5) as i64,
-                        (on[1] * 0.5) as i64,
-                    )),
+                    lot: unit(hash3(seed ^ 0xA3B0, (on[0] * 0.5) as i64, (on[1] * 0.5) as i64)),
                 });
             }
         }
@@ -462,10 +422,7 @@ impl District {
 
     /// The world point `s` metres up a way.
     fn up(&self, c: &Climb, s: f32) -> P2 {
-        unbend(
-            self.frame.seed,
-            [c.foot[0] + c.inn[0] * s, c.foot[1] + c.inn[1] * s],
-        )
+        unbend(self.frame.seed, [c.foot[0] + c.inn[0] * s, c.foot[1] + c.inn[1] * s])
     }
 
     /// Does a way up keep clear of the passages, the clefts' mouths and
@@ -510,11 +467,7 @@ impl District {
                 .map(|k| {
                     // It ends where it comes out on the top.
                     let s = (-10.0 + k as f32 * 12.0).min(c.len + 2.0);
-                    let wide = unit(hash3(
-                        self.frame.seed ^ 0xA3B1,
-                        (c.lot * 1.0e6) as i64,
-                        k as i64,
-                    ));
+                    let wide = unit(hash3(self.frame.seed ^ 0xA3B1, (c.lot * 1.0e6) as i64, k as i64));
                     Station {
                         at: self.up(c, s),
                         half_m: 3.0 + 2.5 * wide,

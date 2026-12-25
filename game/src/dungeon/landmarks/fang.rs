@@ -48,18 +48,9 @@ pub(in crate::dungeon) fn prepare(
     weather::ruin().apply_scaled(&mut m.stone, 5.3)?;
     weather::metal().apply_scaled(&mut m.bronze, 2.4)?;
     weather::canvas().apply_scaled(&mut m.enamel, 1.8)?;
-    let beds = m
-        .beds
-        .iter()
-        .map(|&(at, r)| (site.position + at, r))
-        .collect();
+    let beds = m.beds.iter().map(|&(at, r)| (site.position + at, r)).collect();
     m.publish(vec![site], batches, lamps, solids)?;
-    let flow = Live {
-        mesh: flow.prepare(),
-        at: site,
-        name: "reverse current",
-        material: material(),
-    };
+    let flow = Live { mesh: flow.prepare(), at: site, name: "reverse current", material: material() };
     Ok((flow, beds))
 }
 
@@ -234,9 +225,7 @@ fn ivy(m: &mut Casting, edge: Vec3, rng: &mut Rng, side: Vec3) -> EngineResult<(
         let mut a = edge + side * (j as f32 * 0.35);
         for i in 0..count {
             // (In and out by the link: strands that cross would lie in one plane.)
-            let b = a - Y * 0.38
-                + side * rng.range([-0.22, 0.22])
-                + out * (0.03 * ((i + j) % 3) as f32 - 0.03);
+            let b = a - Y * 0.38 + side * rng.range([-0.22, 0.22]) + out * (0.03 * ((i + j) % 3) as f32 - 0.03);
             let d = side * if i % 2 == 0 { 1. } else { -1. };
             let color = if rng.f32() < 0.4 {
                 rgb(137, 153, 49)
@@ -264,11 +253,7 @@ fn maw(m: &mut Casting, p: Vec3) -> EngineResult<()> {
             m.stone.add_box(a, v(8., 3.6, 7.3 + 0.88 * h), lava())?;
             for i in 0..3 {
                 // (The scales overlap: the middle one lies out over its neighbours.)
-                let out = if i == 1 {
-                    Y * 0.02 - X * 0.012
-                } else {
-                    Vec3::ZERO
-                };
+                let out = if i == 1 { Y * 0.02 - X * 0.012 } else { Vec3::ZERO };
                 let b = a - X * 4.1 + s * (i as f32 - 1.) * 2.35 + out;
                 rib(
                     &mut m.enamel,

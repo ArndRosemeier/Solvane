@@ -10,8 +10,7 @@ pub(super) const FROM: usize = 12;
 const MAST_Z: f32 = 58.;
 /// The stretch of road, from the northern foot, whose eastern half it bars.
 #[cfg(test)]
-pub(super) const LIES: std::ops::Range<f32> =
-    FROM as f32 * BAY + MAST_Z - 16. ..FROM as f32 * BAY + MAST_Z + 5.;
+pub(super) const LIES: std::ops::Range<f32> = FROM as f32 * BAY + MAST_Z - 16. ..FROM as f32 * BAY + MAST_Z + 5.;
 
 /// How much of a five metre length of parapet still stands (1 is all).
 pub(super) fn standing(index: usize, k: usize, sign: f32) -> f32 {
@@ -23,11 +22,7 @@ pub(super) fn standing(index: usize, k: usize, sign: f32) -> f32 {
     }
     let roll = Rng::new(index as u64 * 31 + k as u64 * 7 + (sign > 0.) as u64 * 131).f32();
     // The northern bays are kept up, the southern ones less each year.
-    let decay = if index >= mended::TO {
-        0.1 + 0.02 * (index - mended::TO) as f32
-    } else {
-        0.05
-    };
+    let decay = if index >= mended::TO { 0.1 + 0.02 * (index - mended::TO) as f32 } else { 0.05 };
     if roll < decay {
         0.45 + roll / decay * 0.4
     } else {
@@ -37,54 +32,19 @@ pub(super) fn standing(index: usize, k: usize, sign: f32) -> f32 {
 
 /// Broken courses on a length of wall that lost its coping, and what fell
 /// off it lying at its foot.
-pub(super) fn crumble(
-    stone: &mut Mesh,
-    a: Vec3,
-    b: Vec3,
-    sign: f32,
-    left: f32,
-    seed: u64,
-) -> EngineResult<()> {
+pub(super) fn crumble(stone: &mut Mesh, a: Vec3, b: Vec3, sign: f32, left: f32, seed: u64) -> EngineResult<()> {
     let mut rng = Rng::new(seed * 97 + 5);
     let n = 7;
     for i in 0..n {
         let p = a.lerp(b, (i as f32 + 0.5) / n as f32);
         let tall = (left * 1.3 + rng.range([-0.12, 0.2])).max(0.2);
-        let half = Vec3::new(
-            rng.range([0.29, 0.35]),
-            0.2,
-            a.distance(b) / n as f32 * 0.49,
-        );
+        let half = Vec3::new(rng.range([0.29, 0.35]), 0.2, a.distance(b) / n as f32 * 0.49);
         let at = p + Vec3::Y * (tall - 0.1);
-        hewn::block(
-            stone,
-            at,
-            hewn::axes(rng.range([-7., 7.])),
-            half,
-            ashlar(),
-            SPLIT,
-            &mut rng,
-        )?;
+        hewn::block(stone, at, hewn::axes(rng.range([-7., 7.])), half, ashlar(), SPLIT, &mut rng)?;
         if rng.chance(0.6) {
-            let size = Vec3::new(
-                rng.range([0.14, 0.4]),
-                rng.range([0.1, 0.24]),
-                rng.range([0.16, 0.44]),
-            );
-            let lie = p + Vec3::new(
-                -sign * rng.range([0.6, 1.7]),
-                size.y * 0.8,
-                rng.range([-0.3, 0.3]),
-            );
-            hewn::block(
-                stone,
-                lie,
-                hewn::axes(rng.range([0., 180.])),
-                size,
-                coping(),
-                SPLIT,
-                &mut rng,
-            )?;
+            let size = Vec3::new(rng.range([0.14, 0.4]), rng.range([0.1, 0.24]), rng.range([0.16, 0.44]));
+            let lie = p + Vec3::new(-sign * rng.range([0.6, 1.7]), size.y * 0.8, rng.range([-0.3, 0.3]));
+            hewn::block(stone, lie, hewn::axes(rng.range([0., 180.])), size, coping(), SPLIT, &mut rng)?;
         }
     }
     Ok(())
@@ -110,44 +70,25 @@ pub(super) fn wreck(section: &mut Section) -> EngineResult<()> {
     // Solid as laid: a walker goes round its head.
     let lie = span(heel, head, 0.);
     section.art.solid(
-        Place {
-            position: section.at + lie.position,
-            ..lie
-        },
+        Place { position: section.at + lie.position, ..lie },
         Vec3::new(0.42, 0.42, heel.distance(head) * 0.5),
     );
     let cross = heel.lerp(head, 0.66);
-    let yard = [
-        cross + Vec3::new(-1.2, 0.5, -6.6),
-        cross + Vec3::new(1.4, 0.3, 6.),
-    ];
+    let yard = [cross + Vec3::new(-1.2, 0.5, -6.6), cross + Vec3::new(1.4, 0.3, 6.)];
     spar(&mut wood, cross, yard[0], 0.2, 0.1, old)?;
     spar(&mut wood, cross, yard[1], 0.2, 0.12, old)?;
     canvas(&mut sail, yard, cross, deck)?;
-    for (a, b) in [
-        (heel.lerp(head, 0.8), yard[0]),
-        (heel.lerp(head, 0.8), yard[1]),
-        (heel.lerp(head, 0.3), yard[1]),
-    ] {
+    for (a, b) in [(heel.lerp(head, 0.8), yard[0]), (heel.lerp(head, 0.8), yard[1]), (heel.lerp(head, 0.3), yard[1])] {
         beam(&mut wood, a, b, 0.045, rgb(176, 150, 108))?;
     }
     texture_layer(MedievalLayer::Canvas).apply_scaled(&mut sail, 1.4)?;
-    let at = Place {
-        position: section.at,
-        ..Place::default()
-    };
+    let at = Place { position: section.at, ..Place::default() };
     crate::towns::landmarks::valenport::add_oak(section.art, wood, at)?;
     section.art.add(sail, at);
     let root = crate::pockets::props_dir();
     let nest = crate::material_assets::mesh(root.join("sovereign/prop_siren_nest.glb"), &root)?;
     let top = section.at + Vec3::new(5.55, deck + 7.6, 0.);
-    section.art.fixed(
-        nest,
-        Place::new(top.x, top.y, top.z)
-            .with_scale(1.5)
-            .with_yaw_deg(24.),
-        false,
-    );
+    section.art.fixed(nest, Place::new(top.x, top.y, top.z).with_scale(1.5).with_yaw_deg(24.), false);
     Ok(())
 }
 
@@ -190,8 +131,7 @@ fn canvas(m: &mut Mesh, yard: [Vec3; 2], cross: Vec3, deck: f32) -> EngineResult
     let mut at = Vec::with_capacity((ACROSS + 1) * (DOWN + 1));
     for i in 0..=ACROSS {
         let u = i as f32 / ACROSS as f32;
-        let long =
-            7.4 - 2.6 * ((u * 9.1).sin() * (u * 23.7 + 1.).sin()).abs() - rng.range([0., 1.4]);
+        let long = 7.4 - 2.6 * ((u * 9.1).sin() * (u * 23.7 + 1.).sin()).abs() - rng.range([0., 1.4]);
         for j in 0..=DOWN {
             let t = j as f32 / DOWN as f32;
             let top = yard[0].lerp(yard[1], u);

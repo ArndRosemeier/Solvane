@@ -648,15 +648,7 @@ impl Shop {
                     &mut self.stone,
                     &(arch * Mat4::from_translation(Vec3::Y * 1.04)),
                     // (Neighbours overlap inside the arch, so they are never equally wide.)
-                    Vec3::new(
-                        if key {
-                            0.83
-                        } else {
-                            0.68 + 0.016 * (k % 2) as f32
-                        },
-                        depth,
-                        0.32,
-                    ),
+                    Vec3::new(if key { 0.83 } else { 0.68 + 0.016 * (k % 2) as f32 }, depth, 0.32),
                     tint,
                 )?;
             }

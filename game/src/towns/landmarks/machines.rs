@@ -4,10 +4,10 @@
 use super::{bazaar::pipe, Art, Moment, Motion};
 use crate::dungeon::landmarks::forms::{beam, boss, hoop, lathe, turned};
 use crate::dungeon::landmarks::{hewn, pale_stone};
-use engine::mesh::MapBytes;
 use engine::prelude::*;
-use engine::texgen::{layer, MedievalLayer};
 use solvane_areas::noise::Rng;
+use engine::mesh::MapBytes;
+use engine::texgen::{layer, MedievalLayer};
 use std::f32::consts::{PI, TAU};
 use std::sync::{Arc, OnceLock};
 
@@ -52,26 +52,10 @@ pub(super) struct Bench {
 impl Bench {
     pub fn new(seed: u64) -> Self {
         let m = Mesh::new;
-        Self {
-            stone: m(),
-            brass: m(),
-            alloy: m(),
-            oak: m(),
-            posts: m(),
-            coal: m(),
-            rope: m(),
-            lit: m(),
-            rng: Rng::new(seed),
-        }
+        Self { stone: m(), brass: m(), alloy: m(), oak: m(), posts: m(), coal: m(), rope: m(), lit: m(), rng: Rng::new(seed) }
     }
 
-    pub fn publish(
-        mut self,
-        art: &mut Art,
-        at: Place,
-        stone: &str,
-        tile_m: f32,
-    ) -> EngineResult<()> {
+    pub fn publish(mut self, art: &mut Art, at: Place, stone: &str, tile_m: f32) -> EngineResult<()> {
         hewn::stone_of(stone, tile_m, &mut self.stone)?;
         super::valenport::add_oak(art, std::mem::take(&mut self.oak), at)?;
         for mesh in self.finished()? {
@@ -103,37 +87,19 @@ impl Bench {
         if self.rope.face_count() > 0 {
             crate::dungeon::landmarks::pale_cloth()?.apply_triplanar(&mut self.rope)?;
         }
-        self.lit.set_surface_material(SurfaceMaterial {
-            emission: 3.,
-            ..SurfaceMaterial::DEFAULT
-        });
+        self.lit.set_surface_material(SurfaceMaterial { emission: 3., ..SurfaceMaterial::DEFAULT });
         if self.posts.face_count() > 0 {
-            self.posts.set_surface_material(SurfaceMaterial {
-                roughness: 1.,
-                ..SurfaceMaterial::DEFAULT
-            });
+            self.posts.set_surface_material(SurfaceMaterial { roughness: 1., ..SurfaceMaterial::DEFAULT });
             standing_oak()?.apply_triplanar(&mut self.posts)?;
         }
-        let all = [
-            self.posts, self.stone, self.brass, self.alloy, self.coal, self.rope, self.lit,
-        ];
+        let all = [self.posts, self.stone, self.brass, self.alloy, self.coal, self.rope, self.lit];
         Ok(all.into_iter().filter(|m| m.face_count() > 0))
     }
 
     /// A squared timber from `a` to `b`, its grain along it.
     pub fn timber(&mut self, a: Vec3, b: Vec3, size: f32, dye: Color) -> EngineResult<()> {
         let d = (b - a).normalize();
-        beam(
-            if d.y.abs() > 0.7 {
-                &mut self.posts
-            } else {
-                &mut self.oak
-            },
-            a,
-            b,
-            size,
-            dye,
-        )
+        beam(if d.y.abs() > 0.7 { &mut self.posts } else { &mut self.oak }, a, b, size, dye)
     }
 
     /// Rivets in a ring round the upright through `p`.
@@ -154,119 +120,40 @@ impl Bench {
     /// The same without a lamp of its own, for rows of them.
     pub fn lantern_shape(&mut self, p: Vec3) -> EngineResult<()> {
         let b = |m: &mut Mesh, y: f32, prof: &[(f32, f32, f32)]| {
-            lathe(m, p + Vec3::Y * y, [Vec3::Y, Vec3::X], prof, 12, |_| {
-                brass()
-            })
+            lathe(m, p + Vec3::Y * y, [Vec3::Y, Vec3::X], prof, 12, |_| brass())
         };
-        b(
-            &mut self.brass,
-            -0.25,
-            &[
-                (0., 0.05, 0.),
-                (0.03, 0.15, 0.),
-                (0.07, 0.15, 0.),
-                (0.1, 0.11, 0.),
-            ],
-        )?;
-        b(
-            &mut self.brass,
-            0.16,
-            &[
-                (0., 0.13, 0.),
-                (0.03, 0.18, 0.),
-                (0.06, 0.17, 0.),
-                (0.16, 0.07, 0.),
-                (0.24, 0.06, 0.),
-                (0.27, 0.02, 0.),
-            ],
-        )?;
-        turned(
-            &mut self.lit,
-            p - Vec3::Y * 0.17,
-            [(0., 0.06, 0.), (0.12, 0.085, 0.), (0.34, 0.05, 0.)],
-            10,
-            rgb(255, 190, 96),
-        )?;
+        b(&mut self.brass, -0.25, &[(0., 0.05, 0.), (0.03, 0.15, 0.), (0.07, 0.15, 0.), (0.1, 0.11, 0.)])?;
+        b(&mut self.brass, 0.16, &[(0., 0.13, 0.), (0.03, 0.18, 0.), (0.06, 0.17, 0.), (0.16, 0.07, 0.), (0.24, 0.06, 0.), (0.27, 0.02, 0.)])?;
+        turned(&mut self.lit, p - Vec3::Y * 0.17, [(0., 0.06, 0.), (0.12, 0.085, 0.), (0.34, 0.05, 0.)], 10, rgb(255, 190, 96))?;
         for i in 0..6 {
             let (s, c) = (TAU * i as f32 / 6.).sin_cos();
             let q = p + Vec3::new(c, 0., s) * 0.118;
-            beam(
-                &mut self.alloy,
-                q - Vec3::Y * 0.17,
-                q + Vec3::Y * 0.18,
-                0.018,
-                iron(),
-            )?;
+            beam(&mut self.alloy, q - Vec3::Y * 0.17, q + Vec3::Y * 0.18, 0.018, iron())?;
         }
-        hoop(
-            &mut self.brass,
-            p + Vec3::Y * 0.44,
-            Vec3::X,
-            Vec3::Y,
-            0.05,
-            0.016,
-            brass(),
-        )
+        hoop(&mut self.brass, p + Vec3::Y * 0.44, Vec3::X, Vec3::Y, 0.05, 0.016, brass())
     }
 
     /// A round gauge on a wall whose outside is `out`; its needle moves with `course`.
-    pub fn gauge(
-        &mut self,
-        art: &mut Art,
-        at: Place,
-        p: Vec3,
-        out: Vec3,
-        r: f32,
-    ) -> EngineResult<()> {
+    pub fn gauge(&mut self, art: &mut Art, at: Place, p: Vec3, out: Vec3, r: f32) -> EngineResult<()> {
         let side = Vec3::Y.cross(out).normalize();
         lathe(
             &mut self.brass,
             p,
             [out, side],
-            &[
-                (-0.12, r * 0.5, 0.),
-                (0., r * 0.98, 0.),
-                (0.07, r * 1.1, 0.),
-                (0.1, r * 1.04, 0.),
-                (0.1, r * 0.9, 0.),
-                (0.075, r * 0.89, 0.),
-            ],
+            &[(-0.12, r * 0.5, 0.), (0., r * 0.98, 0.), (0.07, r * 1.1, 0.), (0.1, r * 1.04, 0.), (0.1, r * 0.9, 0.), (0.075, r * 0.89, 0.)],
             28,
             |_| brass(),
         )?;
-        lathe(
-            &mut self.stone,
-            p,
-            [out, side],
-            &[(0.02, r * 0.88, 0.), (0.082, r * 0.88, 0.)],
-            28,
-            |_| rgb(252, 244, 222),
-        )?;
+        lathe(&mut self.stone, p, [out, side], &[(0.02, r * 0.88, 0.), (0.082, r * 0.88, 0.)], 28, |_| rgb(252, 244, 222))?;
         for i in 0..=10 {
             let a = (i as f32 - 5.) * 0.46;
             let n = Vec3::Y * a.cos() + side * a.sin();
             let foot = p + out * 0.088;
-            let dye = if i > 7 {
-                rgb(176, 40, 24)
-            } else {
-                rgb(36, 28, 26)
-            };
-            beam(
-                &mut self.alloy,
-                foot + n * r * 0.62,
-                foot + n * r * 0.8,
-                r * 0.06,
-                dye,
-            )?;
+            let dye = if i > 7 { rgb(176, 40, 24) } else { rgb(36, 28, 26) };
+            beam(&mut self.alloy, foot + n * r * 0.62, foot + n * r * 0.8, r * 0.06, dye)?;
         }
         let mut needle = Mesh::new();
-        beam(
-            &mut needle,
-            Vec3::Y * -0.2 * r,
-            Vec3::Y * 0.68 * r,
-            r * 0.07,
-            rgb(140, 26, 18),
-        )?;
+        beam(&mut needle, Vec3::Y * -0.2 * r, Vec3::Y * 0.68 * r, r * 0.07, rgb(140, 26, 18))?;
         boss(&mut needle, Vec3::ZERO, r * 0.1, brass())?;
         let spot = facing(at, p + out * 0.1, out);
         art.animate(needle, spot, Motion::Timed(pressure, 0.));
@@ -277,46 +164,13 @@ impl Bench {
     /// cap at its foot. Returns its mouth.
     pub fn whistle(&mut self, foot: Vec3, tall: f32) -> EngineResult<Vec3> {
         let r = 0.05 + tall * 0.085;
-        turned(
-            &mut self.brass,
-            foot,
-            [
-                (0., r * 1.5, 0.),
-                (0.05, r * 1.5, 0.),
-                (0.07, r * 0.7, 0.),
-                (0.14, r * 0.7, 0.),
-                (0.17, r * 1.25, 0.),
-                (0.22, r * 1.25, 0.),
-                (0.25, r * 0.6, 0.),
-            ],
-            16,
-            brass(),
-        )?;
+        turned(&mut self.brass, foot, [(0., r * 1.5, 0.), (0.05, r * 1.5, 0.), (0.07, r * 0.7, 0.), (0.14, r * 0.7, 0.), (0.17, r * 1.25, 0.), (0.22, r * 1.25, 0.), (0.25, r * 0.6, 0.)], 16, brass())?;
         let bell = foot + Vec3::Y * 0.31;
-        turned(
-            &mut self.brass,
-            bell,
-            [
-                (0., r, 0.),
-                (tall * 0.62, r, 0.),
-                (tall * 0.66, r * 1.12, 0.),
-                (tall * 0.7, r * 1.12, 0.),
-                (tall * 0.8, r * 0.55, 0.),
-                (tall * 0.86, r * 0.2, 0.),
-            ],
-            16,
-            brass(),
-        )?;
+        turned(&mut self.brass, bell, [(0., r, 0.), (tall * 0.62, r, 0.), (tall * 0.66, r * 1.12, 0.), (tall * 0.7, r * 1.12, 0.), (tall * 0.8, r * 0.55, 0.), (tall * 0.86, r * 0.2, 0.)], 16, brass())?;
         for i in 0..4 {
             let (s, c) = (TAU * i as f32 / 4.).sin_cos();
             let q = foot + Vec3::new(c, 0., s) * r * 0.5;
-            beam(
-                &mut self.alloy,
-                q + Vec3::Y * 0.2,
-                q + Vec3::Y * 0.36,
-                0.02,
-                iron(),
-            )?;
+            beam(&mut self.alloy, q + Vec3::Y * 0.2, q + Vec3::Y * 0.36, 0.02, iron())?;
         }
         Ok(foot + Vec3::Y * 0.29)
     }
@@ -333,31 +187,16 @@ impl Bench {
     }
 
     /// A heap of broken lumps on the ground round `p`.
-    pub fn heap(
-        &mut self,
-        p: Vec3,
-        r: f32,
-        high: f32,
-        lump: f32,
-        dyes: &[Color],
-    ) -> EngineResult<()> {
+    pub fn heap(&mut self, p: Vec3, r: f32, high: f32, lump: f32, dyes: &[Color]) -> EngineResult<()> {
         let n = ((r / lump).powi(2) * 5.) as usize;
         for i in 0..n {
             let (a, d) = (self.rng.range([0., TAU]), self.rng.f32().sqrt());
             let y = high * (1. - d).powf(0.8) * self.rng.range([0.55, 1.]);
             let c = p + Vec3::new(a.cos() * d * r, y + lump * 0.2, a.sin() * d * r);
-            let h = Vec3::new(
-                self.rng.range([0.6, 1.2]),
-                self.rng.range([0.45, 0.9]),
-                self.rng.range([0.6, 1.2]),
-            ) * lump
-                * 0.5;
+            let h = Vec3::new(self.rng.range([0.6, 1.2]), self.rng.range([0.45, 0.9]), self.rng.range([0.6, 1.2])) * lump * 0.5;
             let axes = hewn::axes(self.rng.range([0., 360.]));
             let dye = dyes[i % dyes.len()];
-            let dress = hewn::Dress {
-                chip_m: lump * 0.35,
-                worn: 0.8,
-            };
+            let dress = hewn::Dress { chip_m: lump * 0.35, worn: 0.8 };
             hewn::block(&mut self.coal, c, axes, h, dye, dress, &mut self.rng)?;
         }
         Ok(())
@@ -374,29 +213,18 @@ pub(super) fn worn_brass(m: &mut Mesh) -> EngineResult<()> {
     metal(&KEPT, "aged_brass", 0.9)?.apply_triplanar(m)
 }
 
-const BARE_METAL: SurfaceMaterial = SurfaceMaterial {
-    roughness: 1.,
-    metallic: 1.,
-    ..SurfaceMaterial::DEFAULT
-};
+const BARE_METAL: SurfaceMaterial = SurfaceMaterial { roughness: 1., metallic: 1., ..SurfaceMaterial::DEFAULT };
 
 /// A photographed set as metal: the sets know no metal of their own. Where the
 /// photograph is bright the metal is bare and shines, in the dark hollows it is
 /// tarnished and dull.
-fn metal(
-    kept: &OnceLock<Arc<TextureLayer>>,
-    set: &str,
-    tile_m: f32,
-) -> EngineResult<Arc<TextureLayer>> {
+fn metal(kept: &OnceLock<Arc<TextureLayer>>, set: &str, tile_m: f32) -> EngineResult<Arc<TextureLayer>> {
     if let Some(kept) = kept.get() {
         return Ok(kept.clone());
     }
     let mut layer = crate::material_assets::layer(crate::land::textures_dir().join(set), tile_m)?;
     let mut orm = layer.orm.texels().to_vec();
-    for (o, a) in orm
-        .chunks_exact_mut(4)
-        .zip(layer.albedo.texels().chunks_exact(4))
-    {
+    for (o, a) in orm.chunks_exact_mut(4).zip(layer.albedo.texels().chunks_exact(4)) {
         let light = (f32::from(a[0]) + f32::from(a[1])) / 510.;
         let bare = solvane_areas::noise::smoothstep(0.3, 0.62, light);
         o[1] = (255. * (0.68 - 0.36 * bare)) as u8;
@@ -477,13 +305,7 @@ pub(super) fn gear(teeth: usize, thick: f32, dye: Color) -> EngineResult<Mesh> {
     let (root, tip) = (r - MODULE * 1.15, r + MODULE * 0.95);
     let inner = (r * 0.8).min(root - 0.03);
     // Each tooth: root, flank, tip, tip, flank, as a share of the pitch.
-    let shape = [
-        (0.02, root),
-        (0.27, root),
-        (0.37, tip),
-        (0.63, tip),
-        (0.73, root),
-    ];
+    let shape = [(0.02, root), (0.27, root), (0.37, tip), (0.63, tip), (0.73, root)];
     let outline: Vec<Vec3> = (0..teeth)
         .flat_map(|t| shape.map(|(f, r)| round(TAU * (t as f32 + f - 0.5) / teeth as f32) * r))
         .collect();
@@ -510,28 +332,10 @@ pub(super) fn gear(teeth: usize, thick: f32, dye: Color) -> EngineResult<Mesh> {
     let spokes = if teeth > 28 { 6 } else { 4 };
     for i in 0..spokes {
         let d = round(TAU * i as f32 / spokes as f32);
-        beam(
-            &mut m,
-            d * 0.03,
-            d * (inner + 0.012),
-            (thick * 0.78).min(0.055),
-            dye,
-        )?;
+        beam(&mut m, d * 0.03, d * (inner + 0.012), (thick * 0.78).min(0.055), dye)?;
     }
     let hub = r * 0.16 + 0.02;
-    lathe(
-        &mut m,
-        -half * 1.5,
-        [Vec3::Z, Vec3::X],
-        &[
-            (0., hub * 0.8, 0.),
-            (thick * 0.3, hub, 0.),
-            (thick * 1.2, hub, 0.),
-            (thick * 1.5, hub * 0.8, 0.),
-        ],
-        14,
-        |_| dye,
-    )?;
+    lathe(&mut m, -half * 1.5, [Vec3::Z, Vec3::X], &[(0., hub * 0.8, 0.), (thick * 0.3, hub, 0.), (thick * 1.2, hub, 0.), (thick * 1.5, hub * 0.8, 0.)], 14, |_| dye)?;
     Ok(m)
 }
 
@@ -551,9 +355,7 @@ pub(super) struct Train {
 
 impl Train {
     pub fn new(first: Vec3, teeth: usize, rate: f32) -> Self {
-        Self {
-            wheels: vec![(first, teeth, 0., rate)],
-        }
+        Self { wheels: vec![(first, teeth, 0., rate)] }
     }
 
     /// A gear driven by wheel `by`, standing off it at `angle` degrees.
@@ -565,12 +367,7 @@ impl Train {
         // At the touching point one has a tooth where the other has a gap.
         let phase = (a - stands.to_radians()) / one;
         let mine = a + PI - two * (0.5 - phase);
-        self.wheels.push((
-            at,
-            teeth,
-            mine.to_degrees(),
-            -rate * n as f32 / teeth as f32,
-        ));
+        self.wheels.push((at, teeth, mine.to_degrees(), -rate * n as f32 / teeth as f32));
     }
 
     /// A gear fast on the same arbor as wheel `on`, `dz` further out.
@@ -651,21 +448,14 @@ mod tests {
                 let a = d.y.atan2(d.x).to_degrees();
                 // Mirrored at the touching point: the shares add up to a half.
                 let sum = (share(one, a) + share(two, a + 180.)).rem_euclid(1.);
-                assert!(
-                    (sum - 0.5).abs() < 0.01,
-                    "wheels {one} and {two} after {s} s: {sum}"
-                );
+                assert!((sum - 0.5).abs() < 0.01, "wheels {one} and {two} after {s} s: {sum}");
             }
         }
     }
 
     #[test]
     fn hands_show_the_hour_and_the_needle_drops_with_the_whistle() {
-        let at = |hours| Moment {
-            hours,
-            seconds: 0.,
-            ..Moment::default()
-        };
+        let at = |hours| Moment { hours, seconds: 0., ..Moment::default() };
         let hour = |h| hand(Place::default(), at(h), 12.).roll_degrees;
         assert_eq!((hour(3.), hour(18.)), (-90., -180.));
         let needle = |h| -pressure(Place::default(), at(h), 0.).roll_degrees;

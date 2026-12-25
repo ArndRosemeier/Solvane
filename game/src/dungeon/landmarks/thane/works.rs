@@ -8,19 +8,8 @@ use halls::barrel;
 pub(super) fn skull_gate(r: &mut Room) -> EngineResult<()> {
     let Room { m, rng, bones, .. } = r;
     for k in BOTH {
-        for (x, z, wide, h) in [
-            (3.4, 9.4, 3.2, 14.),
-            (0.2, 12.2, 2.4, 8.5),
-            (6.8, 12.6, 3.4, 17.),
-        ] {
-            m.columns(
-                v(x, -0.5, k * z),
-                wide,
-                h,
-                v(0., 0., k * 0.8),
-                rng,
-                basalt(),
-            )?;
+        for (x, z, wide, h) in [(3.4, 9.4, 3.2, 14.), (0.2, 12.2, 2.4, 8.5), (6.8, 12.6, 3.4, 17.)] {
+            m.columns(v(x, -0.5, k * z), wide, h, v(0., 0., k * 0.8), rng, basalt())?;
         }
         for i in 0..4 {
             let x = -3.4 - 3.7 * i as f32;
@@ -54,46 +43,16 @@ pub(super) fn gate_of_skulls(r: &mut Room, _: &Warren, _: Place) -> EngineResult
         let Room { m, rng, .. } = r;
         for i in -5..=5 {
             let z = i as f32 * 0.98;
-            beam(
-                &mut m.bronze,
-                v(-13.2, 17.4, z),
-                v(-13.2, 9.6, z),
-                0.34,
-                steel(),
-            )?;
-            spike(
-                &mut m.bronze,
-                &[(v(-13.2, 9.7, z), 0.24), (v(-13.2, 8.7, z), 0.02)],
-                (i + 9) as u64,
-                steel(),
-            )?;
+            beam(&mut m.bronze, v(-13.2, 17.4, z), v(-13.2, 9.6, z), 0.34, steel())?;
+            spike(&mut m.bronze, &[(v(-13.2, 9.7, z), 0.24), (v(-13.2, 8.7, z), 0.02)], (i + 9) as u64, steel())?;
         }
         for y in [10.8, 13., 15.2] {
-            beam(
-                &mut m.bronze,
-                v(-13.2, y, -5.4),
-                v(-13.2, y, 5.4),
-                0.42,
-                steel(),
-            )?;
+            beam(&mut m.bronze, v(-13.2, y, -5.4), v(-13.2, y, 5.4), 0.42, steel())?;
         }
         for k in BOTH {
-            m.chain(
-                v(-12.4, 17.6, k * 5.8),
-                v(-12.4, 2.2, k * 7.6),
-                0.36,
-                steel(),
-            )?;
+            m.chain(v(-12.4, 17.6, k * 5.8), v(-12.4, 2.2, k * 7.6), 0.36, steel())?;
             m.stone_block(v(-12.6, 0.8, k * 7.9), v(1.1, 1., 0.9), rng, dark())?;
-            hoop(
-                &mut m.bronze,
-                v(-12.4, 2.1, k * 7.9),
-                X,
-                Y,
-                0.55,
-                0.2,
-                steel(),
-            )?;
+            hoop(&mut m.bronze, v(-12.4, 2.1, k * 7.9), X, Y, 0.55, 0.2, steel())?;
         }
         // The rack: three shelves of basalt on brackets.
         for (j, y) in [1.5, 5.1, 8.7].into_iter().enumerate() {
@@ -102,15 +61,7 @@ pub(super) fn gate_of_skulls(r: &mut Room, _: &Warren, _: Place) -> EngineResult
             for i in -2..=2 {
                 let x = 1.5 + i as f32 * (4. - 0.7 * j as f32);
                 let low = v(x, y - 1.5, 11.9);
-                rib(
-                    &mut m.stone,
-                    [
-                        (low, 0.2),
-                        (v(x, y - 0.5, 11.3), 0.42),
-                        (v(x, y - 0.1, 10.), 0.3),
-                    ],
-                    dark(),
-                )?;
+                rib(&mut m.stone, [(low, 0.2), (v(x, y - 0.5, 11.3), 0.42), (v(x, y - 0.1, 10.), 0.3)], dark())?;
             }
         }
         for (x, z) in [(-7.5, -10.3), (9.5, -10.2)] {
@@ -124,10 +75,7 @@ pub(super) fn gate_of_skulls(r: &mut Room, _: &Warren, _: Place) -> EngineResult
 /// The line of the wall walk, west to east.
 fn walk(w: &Warren) -> Vec<Vec3> {
     let mut line = vec![];
-    for id in [
-        "west_bastion_to_middle_bastion",
-        "middle_bastion_to_east_bastion",
-    ] {
+    for id in ["west_bastion_to_middle_bastion", "middle_bastion_to_east_bastion"] {
         for p in w.file().pieces.iter().filter(|p| p.id == id) {
             if let PieceKind::Tunnel { points, .. } = &p.kind {
                 line.extend(points.iter().map(|p| Vec3::from_array(*p)));
@@ -209,15 +157,7 @@ pub(super) fn ramparts(r: &mut Room, w: &Warren, yard: Vec3) -> EngineResult<()>
         let p = p - yard;
         let merlon = i % 2 == 0;
         // Weather and dragons have taken a few of the tops.
-        let top = if merlon {
-            if rng.f32() < 0.16 {
-                1.5
-            } else {
-                rng.range([2.7, 3.1])
-            }
-        } else {
-            rng.range([1., 1.15])
-        };
+        let top = if merlon { if rng.f32() < 0.16 { 1.5 } else { rng.range([2.7, 3.1]) } } else { rng.range([1., 1.15]) };
         let axes = [along, Y, out];
         // Feet at depths of their own, so no two undersides share a plane.
         let foot = 1.6 + 0.07 * (i % 5) as f32;
@@ -225,18 +165,9 @@ pub(super) fn ramparts(r: &mut Room, w: &Warren, yard: Vec3) -> EngineResult<()>
         let h = v(half - 0.03, (top + foot) * 0.5, 0.72);
         let shade = forms::dimmed(basalt(), rng.range([0.8, 1.1]));
         block(&mut m.stone, c, axes, h, 0.13, rng, shade)?;
-        m.turned
-            .push((Place::new(c.x, c.y, c.z).with_yaw_deg(flat::yaw_of(out)), h));
+        m.turned.push((Place::new(c.x, c.y, c.z).with_yaw_deg(flat::yaw_of(out)), h));
         if merlon && top > 2. {
-            block(
-                &mut m.stone,
-                p + Y * (top + 0.1),
-                axes,
-                v(half + 0.1, 0.2, 0.92),
-                0.09,
-                rng,
-                dark(),
-            )?;
+            block(&mut m.stone, p + Y * (top + 0.1), axes, v(half + 0.1, 0.2, 0.92), 0.09, rng, dark())?;
         }
     }
     Ok(())
@@ -254,23 +185,8 @@ pub(super) fn barracks(r: &mut Room, _: &Warren, _: Place) -> EngineResult<()> {
                     let c = v(k * 12.9, y, z);
                     m.timber(c, v(1.75, 0.17, 2.85), rng, oak())?;
                     let fur = furs[(i + 2 + j as i32) as usize % 3];
-                    heap(
-                        &mut m.cloth,
-                        c + v(0., 0.12, 0.3),
-                        1.7,
-                        0.42,
-                        (i + 20 + j as i32 * 7) as u64,
-                        fur,
-                    )?;
-                    block(
-                        &mut m.enamel,
-                        c + v(k * 0.2, 0.45, -2.2),
-                        [X, Y, Z],
-                        v(1.1, 0.3, 0.42),
-                        0.12,
-                        rng,
-                        rgb(146, 128, 104),
-                    )?;
+                    heap(&mut m.cloth, c + v(0., 0.12, 0.3), 1.7, 0.42, (i + 20 + j as i32 * 7) as u64, fur)?;
+                    block(&mut m.enamel, c + v(k * 0.2, 0.45, -2.2), [X, Y, Z], v(1.1, 0.3, 0.42), 0.12, rng, rgb(146, 128, 104))?;
                 }
                 for z2 in [-2.7, 2.7] {
                     m.timber(v(k * 11.35, 2.4, z + z2), v(0.2, 2.6, 0.2), rng, oak())?;
@@ -282,20 +198,11 @@ pub(super) fn barracks(r: &mut Room, _: &Warren, _: Place) -> EngineResult<()> {
         }
         // The whetstone: a wheel as tall as a man, in its trough.
         m.stone_block(v(0., 0.35, 0.), v(0.9, 0.6, 1.9), rng, dark())?;
-        m.stone.append_translated(
-            &Shape::cylinder((0., 1.7, 0.), (1., 0., 0.), 1.55, 0.84, 28, basalt())?,
-            Vec3::ZERO,
-        )?;
+        m.stone.append_translated(&Shape::cylinder((0., 1.7, 0.), (1., 0., 0.), 1.55, 0.84, 28, basalt())?, Vec3::ZERO)?;
         for k in BOTH {
             m.timber(v(k * 1.05, 0.95, 0.), v(0.22, 1.1, 0.3), rng, oak())?;
         }
-        beam(
-            &mut m.bronze,
-            v(-1.5, 1.7, 0.),
-            v(1.9, 1.7, 0.),
-            0.24,
-            steel(),
-        )?;
+        beam(&mut m.bronze, v(-1.5, 1.7, 0.), v(1.9, 1.7, 0.), 0.24, steel())?;
     }
     r.fire_basket(v(-5.4, 0., -15.2), 3.4, 1.15)?;
     r.fire_basket(v(5.4, 0., 15.2), 3.4, 1.15)
@@ -304,56 +211,25 @@ pub(super) fn barracks(r: &mut Room, _: &Warren, _: Place) -> EngineResult<()> {
 fn rack(m: &mut Casting, foot: Vec3, side: f32, rng: &mut Rng) -> EngineResult<()> {
     for z in [-2.6, 2.6] {
         m.timber(foot + v(0., 1.7, z), v(0.24, 1.9, 0.24), rng, oak())?;
-        beam(
-            &mut m.enamel,
-            foot + v(-side * 1.5, 0., z),
-            foot + v(0., 2.6, z),
-            0.26,
-            oak(),
-        )?;
+        beam(&mut m.enamel, foot + v(-side * 1.5, 0., z), foot + v(0., 2.6, z), 0.26, oak())?;
     }
-    beam(
-        &mut m.enamel,
-        foot + v(0., 3.3, -3.1),
-        foot + v(0., 3.3, 3.1),
-        0.36,
-        oak(),
-    )?;
-    beam(
-        &mut m.enamel,
-        foot + v(-side * 0.8, 0.5, -3.),
-        foot + v(-side * 0.8, 0.5, 3.),
-        0.26,
-        oak(),
-    )?;
+    beam(&mut m.enamel, foot + v(0., 3.3, -3.1), foot + v(0., 3.3, 3.1), 0.36, oak())?;
+    beam(&mut m.enamel, foot + v(-side * 0.8, 0.5, -3.), foot + v(-side * 0.8, 0.5, 3.), 0.26, oak())?;
     for i in 0..3 {
         let z = (i as f32 - 1.) * 1.75;
-        let (low, high) = (
-            foot + v(-side * 1.35, 0.1, z),
-            foot + v(-side * 0.16, 5., z),
-        );
+        let (low, high) = (foot + v(-side * 1.35, 0.1, z), foot + v(-side * 0.16, 5., z));
         beam(&mut m.enamel, low, high, 0.2, rgb(88, 70, 56))?;
         let way = (high - low).normalize();
         let out = way.cross(Z);
         let head = high - way * 0.7;
         for k in if i == 1 { &BOTH[..] } else { &BOTH[1..] } {
-            for (reach, tall, thick) in [(0.42, 0.42, 0.15), (0.86, 0.74, 0.1), (1.2, 1.02, 0.045)]
-            {
+            for (reach, tall, thick) in [(0.42, 0.42, 0.15), (0.86, 0.74, 0.1), (1.2, 1.02, 0.045)] {
                 let c = head + Z * (*k * reach);
-                block(
-                    &mut m.bronze,
-                    c,
-                    [out, way, Z],
-                    v(thick, tall, 0.24),
-                    0.02,
-                    rng,
-                    rgb(128, 134, 146),
-                )?;
+                block(&mut m.bronze, c, [out, way, Z], v(thick, tall, 0.24), 0.02, rng, rgb(128, 134, 146))?;
             }
         }
     }
-    m.stops
-        .push((foot + v(-side * 0.6, 1.6, 0.), v(0.95, 1.7, 3.)));
+    m.stops.push((foot + v(-side * 0.6, 1.6, 0.), v(0.95, 1.7, 3.)));
     Ok(())
 }
 
@@ -368,24 +244,9 @@ pub(super) fn foundry(r: &mut Room, _: &Warren, _: Place) -> EngineResult<()> {
     for k in 0..4 {
         let d = Vec2::from_angle(PI * 0.25 + TAU * k as f32 / 4.) * 10.4;
         let c = v(d.x, 0., d.y);
-        turned(
-            &mut m.stone,
-            c - Y * 0.5,
-            [
-                (0., 3., 0.),
-                (0.72, 2.95, 0.),
-                (0.86, 2.8, 0.),
-                (0.86, 2.2, 0.),
-                (0.9, 2.1, 0.),
-            ],
-            8,
-            basalt(),
-        )?;
+        turned(&mut m.stone, c - Y * 0.5, [(0., 3., 0.), (0.72, 2.95, 0.), (0.86, 2.8, 0.), (0.86, 2.2, 0.), (0.9, 2.1, 0.)], 8, basalt())?;
         for turn in [0f32, 45.] {
-            m.turned.push((
-                Place::new(c.x, 0.2, c.z).with_yaw_deg(turn),
-                v(2.1, 0.2, 2.1),
-            ));
+            m.turned.push((Place::new(c.x, 0.2, c.z).with_yaw_deg(turn), v(2.1, 0.2, 2.1)));
         }
     }
     // The crucible.
@@ -393,26 +254,11 @@ pub(super) fn foundry(r: &mut Room, _: &Warren, _: Place) -> EngineResult<()> {
     turned(
         &mut m.bronze,
         pot,
-        [
-            (0., 0.9, 0.),
-            (0.3, 1.5, 0.),
-            (1.4, 2.15, 0.),
-            (3., 2.4, 0.),
-            (3.2, 2.62, 0.),
-            (3.5, 2.6, 0.),
-            (3.5, 2.3, 0.),
-            (2.9, 2.15, 0.),
-        ],
+        [(0., 0.9, 0.), (0.3, 1.5, 0.), (1.4, 2.15, 0.), (3., 2.4, 0.), (3.2, 2.62, 0.), (3.5, 2.6, 0.), (3.5, 2.3, 0.), (2.9, 2.15, 0.)],
         28,
         steel(),
     )?;
-    turned(
-        &mut m.light,
-        pot + Y * 2.76,
-        [(0., 2.1, 0.), (0.18, 2.12, 0.), (0.2, 0.4, 0.)],
-        28,
-        rgb(255, 150, 52),
-    )?;
+    turned(&mut m.light, pot + Y * 2.76, [(0., 2.1, 0.), (0.18, 2.12, 0.), (0.2, 0.4, 0.)], 28, rgb(255, 150, 52))?;
     m.lamps.push((pot + Y * 5., fire(), 16., 20.));
     // What the pot spills over the anvil, and the anvil's own cold runes.
     m.lamps.push((v(0., 8.2, 5.2), fire(), 26., 17.));
@@ -423,32 +269,12 @@ pub(super) fn foundry(r: &mut Room, _: &Warren, _: Place) -> EngineResult<()> {
         m.chain(v(d.x * 0.5, 23.6, d.y * 0.5), grip, 0.4, steel())?;
     }
     for z in [-1.4, 1.4] {
-        beam(
-            &mut m.bronze,
-            v(-14.5, 23.4, z),
-            v(14.5, 23.4, z),
-            0.9,
-            steel(),
-        )?;
+        beam(&mut m.bronze, v(-14.5, 23.4, z), v(14.5, 23.4, z), 0.9, steel())?;
     }
     // Drifts of chips swept against the wall.
-    for (a, out, wide) in [
-        (75f32, 16.4, 3.4),
-        (128., 16.8, 4.),
-        (182., 17., 3.2),
-        (-86., 16.8, 3.4),
-        (-32., 17., 3.6),
-        (50., 17.2, 3.),
-    ] {
+    for (a, out, wide) in [(75f32, 16.4, 3.4), (128., 16.8, 4.), (182., 17., 3.2), (-86., 16.8, 3.4), (-32., 17., 3.6), (50., 17.2, 3.)] {
         let d = Vec2::from_angle(a.to_radians()) * out;
-        heap(
-            loose,
-            v(d.x, -0.1, d.y),
-            wide,
-            wide * rng.range([0.34, 0.48]),
-            a.to_bits() as u64,
-            rgb(214, 206, 200),
-        )?;
+        heap(loose, v(d.x, -0.1, d.y), wide, wide * rng.range([0.34, 0.48]), a.to_bits() as u64, rgb(214, 206, 200))?;
     }
     // The quenching trough.
     let t = v(-13.2, 0., 4.8);
@@ -471,71 +297,24 @@ fn furnace(r: &mut Room, d: Vec3) -> EngineResult<()> {
         let Room { m, rng, .. } = r;
         for k in BOTH {
             for j in 0..4 {
-                let at =
-                    c + side * (k * 3.3) + Y * (0.6 + j as f32 * 1.36) + d * rng.range([-0.1, 0.1]);
-                block(
-                    &mut m.stone,
-                    at,
-                    axes,
-                    v(1.15, 0.69, 2.2),
-                    0.14,
-                    rng,
-                    if j % 2 == 0 { basalt() } else { dark() },
-                )?;
+                let at = c + side * (k * 3.3) + Y * (0.6 + j as f32 * 1.36) + d * rng.range([-0.1, 0.1]);
+                block(&mut m.stone, at, axes, v(1.15, 0.69, 2.2), 0.14, rng, if j % 2 == 0 { basalt() } else { dark() })?;
             }
             let at = c + side * (k * 3.3) + Y * 2.8;
-            m.turned.push((
-                Place::new(at.x, at.y, at.z).with_yaw_deg(flat::yaw_of(d)),
-                v(1.15, 2.9, 2.2),
-            ));
+            m.turned.push((Place::new(at.x, at.y, at.z).with_yaw_deg(flat::yaw_of(d)), v(1.15, 2.9, 2.2)));
         }
-        block(
-            &mut m.stone,
-            c + Y * 6.4 - d * 0.15,
-            axes,
-            v(4.8, 0.95, 2.4),
-            0.2,
-            rng,
-            basalt(),
-        )?;
+        block(&mut m.stone, c + Y * 6.4 - d * 0.15, axes, v(4.8, 0.95, 2.4), 0.2, rng, basalt())?;
         for j in 0..7 {
             let t = j as f32 / 6.;
             let half = v(4. - 1.9 * t, 1.22, 2.1 - 0.6 * t);
-            block(
-                &mut m.stone,
-                c + Y * (8.3 + 2.4 * j as f32) + d * (0.5 + 0.7 * t),
-                axes,
-                half,
-                0.2,
-                rng,
-                if j % 2 == 0 { dark() } else { basalt() },
-            )?;
+            block(&mut m.stone, c + Y * (8.3 + 2.4 * j as f32) + d * (0.5 + 0.7 * t), axes, half, 0.2, rng, if j % 2 == 0 { dark() } else { basalt() })?;
         }
-        block(
-            &mut m.stone,
-            c + Y * 0.1,
-            axes,
-            v(2.4, 0.4, 2.3),
-            0.1,
-            rng,
-            dark(),
-        )?;
+        block(&mut m.stone, c + Y * 0.1, axes, v(2.4, 0.4, 2.3), 0.1, rng, dark())?;
         let hearth = c + Y * 0.3;
-        m.turned.push((
-            Place::new(hearth.x, 1.5, hearth.z).with_yaw_deg(flat::yaw_of(d)),
-            v(2.3, 1.5, 2.),
-        ));
+        m.turned.push((Place::new(hearth.x, 1.5, hearth.z).with_yaw_deg(flat::yaw_of(d)), v(2.3, 1.5, 2.)));
         m.beds.push((c + Y * 0.62 - d * 0.3, 1.75));
         // The back of the hearth glows.
-        block(
-            &mut m.light,
-            c + Y * 2.2 + d * 1.9,
-            axes,
-            v(2.1, 1.7, 0.2),
-            0.3,
-            rng,
-            rgb(232, 92, 28),
-        )?;
+        block(&mut m.light, c + Y * 2.2 + d * 1.9, axes, v(2.1, 1.7, 0.2), 0.3, rng, rgb(232, 92, 28))?;
         m.lamps.push((c - d * 3.2 + Y * 3.2, fire(), 17., 21.));
     }
     r.runes(c + Y * 6.5 - d * 2.56, side, Y, -d, 0.95, 4)
@@ -549,33 +328,13 @@ pub(super) fn vault(r: &mut Room, _: &Warren, _: Place) -> EngineResult<()> {
             let across = j % 2 == 0;
             for i in 0..3 {
                 let off = (i as f32 - 1.) * 0.78;
-                let (dx, dz, half) = if across {
-                    (0., off, v(1.2, 0.2, 0.33))
-                } else {
-                    (off, 0., v(0.33, 0.2, 1.2))
-                };
+                let (dx, dz, half) = if across { (0., off, v(1.2, 0.2, 0.33)) } else { (off, 0., v(0.33, 0.2, 1.2)) };
                 let c = v(x + dx, 0.24 + j as f32 * 0.43, z + dz);
-                block(
-                    &mut m.bronze,
-                    c,
-                    [X, Y, Z],
-                    half,
-                    0.07,
-                    rng,
-                    rgb(120, 134, 158),
-                )?;
+                block(&mut m.bronze, c, [X, Y, Z], half, 0.07, rng, rgb(120, 134, 158))?;
             }
             let y = 0.45 + j as f32 * 0.43;
             if j + 1 < rows {
-                block(
-                    &mut m.light,
-                    v(x, y, z),
-                    [X, Y, Z],
-                    v(0.8, 0.02, 0.8),
-                    0.01,
-                    rng,
-                    rune(),
-                )?;
+                block(&mut m.light, v(x, y, z), [X, Y, Z], v(0.8, 0.02, 0.8), 0.01, rng, rune())?;
             }
         }
         m.stops.push((v(x, 1., z), v(1.25, 1.1, 1.25)));
@@ -587,18 +346,10 @@ pub(super) fn vault(r: &mut Room, _: &Warren, _: Place) -> EngineResult<()> {
 /// The cellar under the hall: barrels a man could live in.
 pub(super) fn undercroft(r: &mut Room, _: &Warren, _: Place) -> EngineResult<()> {
     let Room { m, rng, .. } = r;
-    for (x, z) in [
-        (1.5, -6.2),
-        (5., -6.4),
-        (8.6, -6.1),
-        (-10., 6.),
-        (-6.6, 6.3),
-        (9.6, 6.1),
-    ] {
+    for (x, z) in [(1.5, -6.2), (5., -6.4), (8.6, -6.1), (-10., 6.), (-6.6, 6.3), (9.6, 6.1)] {
         let (wide, h) = (rng.range([1.3, 1.5]), rng.range([2.9, 3.4]));
         barrel(m, v(x, -0.05, z), wide, h)?;
-        m.stops
-            .push((v(x, h * 0.5, z), v(wide * 0.85, h * 0.5, wide * 0.85)));
+        m.stops.push((v(x, h * 0.5, z), v(wide * 0.85, h * 0.5, wide * 0.85)));
     }
     Ok(())
 }

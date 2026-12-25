@@ -19,15 +19,15 @@ mod whales;
 use crate::host::Host;
 use crate::livestock::Livestock;
 use crate::sounds::{EventMoment, Sounds};
-use engine::minerals::{vein_material, VeinLook};
 use engine::parallel::Job;
 use engine::prelude::*;
+use engine::minerals::{vein_material, VeinLook};
 use falling::Falling;
 use herd::Herds;
 use moonflower::Moonflowers;
-use ship::Ships;
 use solvane_areas::continent::Continent;
 use solvane_base::crater::Crater;
+use ship::Ships;
 use solvane_rules::happenings::Kind;
 use stag::Stags;
 use std::sync::Arc;
@@ -58,12 +58,7 @@ pub struct EventMark<'a> {
 /// The event's mark on the map: from the moment it arrives until there is
 /// nothing left to find, or to see.
 pub fn mark(host: &Host) -> Option<EventMark<'_>> {
-    let now = host
-        .events()
-        .now
-        .as_ref()
-        .filter(|n| n.kind == Kind::WhiteStag)
-        .or(host.event_arrived())?;
+    let now = host.events().now.as_ref().filter(|n| n.kind == Kind::WhiteStag).or(host.event_arrived())?;
     let kind = &host.rules().events.kinds[&now.kind];
     let at = match now.kind {
         // It is marked where it is just now.
@@ -74,20 +69,13 @@ pub fn mark(host: &Host) -> Option<EventMark<'_>> {
         Kind::WhiteStag if host.event_arrived().is_none() => host.stag()?.0,
         _ => host.cache_pile(&now.id()).map(|_| [now.at[0], now.at[2]])?,
     };
-    Some(EventMark {
-        at,
-        name: &kind.name,
-        about: &kind.about,
-    })
+    Some(EventMark { at, name: &kind.name, about: &kind.about })
 }
 
 /// The craters `host` remembers, into the land: before it is streamed.
 pub fn lay_craters(continent: &Continent, host: &Host) -> EngineResult<()> {
     for crater in &host.events().craters {
-        continent
-            .craters()
-            .add(*crater)
-            .map_err(EngineError::InvalidValue)?;
+        continent.craters().add(*crater).map_err(EngineError::InvalidValue)?;
     }
     Ok(())
 }
@@ -155,18 +143,12 @@ impl EventShow {
         let eye = world.camera().eye();
         self.tell_the_land(world, host)?;
         self.fall(world, host, sounds, clock_s, eye)?;
-        self.tides
-            .update(world, host, sounds, &self.continent, clock_s, dt)?;
-        self.herds
-            .update(world, host, sounds, &self.continent, animals, clock_s, dt)?;
-        self.stags
-            .update(world, host, sounds, &self.continent, clock_s, dt)?;
-        self.whales
-            .update(world, host, sounds, &self.continent, clock_s, dt)?;
-        self.ships
-            .update(world, host, sounds, &self.continent, clock_s, dt)?;
-        self.flowers
-            .update(world, host, sounds, &self.continent, clock_s, dt)?;
+        self.tides.update(world, host, sounds, &self.continent, clock_s, dt)?;
+        self.herds.update(world, host, sounds, &self.continent, animals, clock_s, dt)?;
+        self.stags.update(world, host, sounds, &self.continent, clock_s, dt)?;
+        self.whales.update(world, host, sounds, &self.continent, clock_s, dt)?;
+        self.ships.update(world, host, sounds, &self.continent, clock_s, dt)?;
+        self.flowers.update(world, host, sounds, &self.continent, clock_s, dt)?;
         self.craters(world, host, eye, dt)
     }
 
@@ -193,11 +175,7 @@ impl EventShow {
         eye: Vec3,
     ) -> EngineResult<()> {
         let star = &host.rules().events.star;
-        let seen = host
-            .events()
-            .now
-            .as_ref()
-            .and_then(|now| Some((now, falling::seen_for(now, star, clock_s)?)));
+        let seen = host.events().now.as_ref().and_then(|now| Some((now, falling::seen_for(now, star, clock_s)?)));
         if let Some((now, since)) = seen {
             if self.falling.as_ref().is_none_or(|f| f.id != now.id()) {
                 if let Some(old) = self.falling.take() {
@@ -269,12 +247,7 @@ impl Shown {
         };
         self.building = None;
         let made = made.map_err(EngineError::InvalidValue)??;
-        let look = VeinLook {
-            glow: 0.0,
-            pulse_speed: 0.5,
-            pulse_every_m: 6.0,
-            ..Default::default()
-        };
+        let look = VeinLook { glow: 0.0, pulse_speed: 0.5, pulse_every_m: 6.0, ..Default::default() };
         let glow = world.add_material(vein_material(&look))?;
         self.foot = made.foot;
         let place = Place::new(made.foot.x, made.foot.y, made.foot.z);
@@ -298,32 +271,19 @@ impl Shown {
         let Some(glow) = self.glow else {
             return Ok(());
         };
-        self.lit = if burns {
-            1.0
-        } else {
-            (self.lit - dt / COOLS_S).max(0.0)
-        };
+        self.lit = if burns { 1.0 } else { (self.lit - dt / COOLS_S).max(0.0) };
         world.set_material_param(glow, 0, [GLOW * self.lit, 0.5, 6.0, 0.0])?;
         if self.lit <= 0.0 {
             return self.put_out(world);
         }
         let (r, g, b) = STARLIGHT;
         let at = self.foot + Vec3::Y * 3.0;
-        let lamp = Lamp::point(
-            at,
-            rgb(r, g, b),
-            16.0 * self.lit,
-            self.crater.radius_m * 3.4,
-        )
-        .flicker(0.12);
+        let lamp = Lamp::point(at, rgb(r, g, b), 16.0 * self.lit, self.crater.radius_m * 3.4).flicker(0.12);
         match self.lamp {
             Some(id) => world.set_lamp(id, lamp)?,
             None => {
                 self.lamp = Some(world.add_lamp(lamp)?);
-                for air in [
-                    crater::smoke(self.foot),
-                    crater::embers(self.foot, &self.crater),
-                ] {
+                for air in [crater::smoke(self.foot), crater::embers(self.foot, &self.crater)] {
                     self.air.push(world.particles_mut().start(air)?);
                 }
             }

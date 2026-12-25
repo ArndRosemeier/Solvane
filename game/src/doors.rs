@@ -1,11 +1,11 @@
 //! Manually opened doors use the same moving kinematic body as the visible leaf.
 //! Sites come from the streamed building plans and the carved dungeon mouths.
+pub(crate) use engine::ease::s_curve as ease;
 use crate::{
     host::Host,
     intent::Intent,
     towns::{DoorSite, NearTowns},
 };
-pub(crate) use engine::ease::s_curve as ease;
 use engine::prelude::*;
 use solvane_areas::dungeon::Warren;
 use std::collections::BTreeMap;

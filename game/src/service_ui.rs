@@ -59,10 +59,7 @@ impl ServiceUi {
         // should never trigger a per-frame filesystem check at the counter.
         let folder = ui_dir.join("img/portraits/services");
         let portraits = std::fs::read_dir(&folder)
-            .and_then(|list| {
-                list.map(|f| Ok(f?.file_name().to_string_lossy().into_owned()))
-                    .collect()
-            })
+            .and_then(|list| list.map(|f| Ok(f?.file_name().to_string_lossy().into_owned())).collect())
             .unwrap_or_else(|e: std::io::Error| {
                 crate::glog!("solvane: no portraits from {}: {e}", folder.display());
                 Default::default()
@@ -194,28 +191,15 @@ impl ServiceUi {
             ui.label(
                 pos2(button.center().x, row.min.y + 9.),
                 Align2::CENTER_TOP,
-                &if passage.price == 0 {
-                    "Free".into()
-                } else {
-                    coin_text(passage.price)
-                },
+                &if passage.price == 0 { "Free".into() } else { coin_text(passage.price) },
                 "body",
             );
             let available = passage.not_now.is_none();
             if ui
                 .button(
-                    (
-                        "service-gate",
-                        d.person.as_str(),
-                        passage.to.as_str(),
-                        passage.price,
-                    ),
+                    ("service-gate", d.person.as_str(), passage.to.as_str(), passage.price),
                     button,
-                    if available {
-                        "Open gate"
-                    } else {
-                        "Unavailable"
-                    },
+                    if available { "Open gate" } else { "Unavailable" },
                     ButtonKind::Primary,
                     available,
                 )
@@ -258,14 +242,8 @@ impl ServiceUi {
         );
         if d.talk {
             page.max.y -= 50.;
-            let button = Rect::from_min_size(
-                left.left_bottom() + vec2(24., -40.),
-                vec2(left.width() - 48., 40.),
-            );
-            if ui
-                .button("service-talk", button, "Talk", ButtonKind::Normal, true)
-                .clicked
-            {
+            let button = Rect::from_min_size(left.left_bottom() + vec2(24., -40.), vec2(left.width() - 48., 40.));
+            if ui.button("service-talk", button, "Talk", ButtonKind::Normal, true).clicked {
                 return true;
             }
         }
@@ -291,10 +269,7 @@ impl ServiceUi {
         let size = ui.size();
         let w = 1040.0_f32.min(size.x - 60.0);
         let r = Rect::from_min_size(pos2((size.x - w) * 0.5, 120.0), vec2(w, 600.0));
-        if ui
-            .window(Window::titled("service", r, &d.kind).margin(30.0))
-            .closed
-        {
+        if ui.window(Window::titled("service", r, &d.kind).margin(30.0)).closed {
             self.close();
             return None;
         }

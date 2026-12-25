@@ -446,9 +446,14 @@ fn silhouette() -> EngineResult<Mesh> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    
 
     fn prototype() -> Warren {
-        Warren::load(&solvane_base::repo::data().join("dungeons"), "underways").unwrap()
+        Warren::load(
+            &solvane_base::repo::data().join("dungeons"),
+            "underways",
+        )
+        .unwrap()
     }
 
     #[test]
@@ -547,9 +552,7 @@ mod tests {
         let view = Prepared::prepare(&w, &mut vec![]).unwrap().unwrap();
         assert_eq!(view.meshes[2].triangle_count(), 6);
         assert_eq!(view.meshes[3].triangle_count(), 10);
-        let water = std::sync::Arc::new(
-            engine_waterfalls::WaterfallMaterial::register(&mut world).unwrap(),
-        );
+        let water = std::sync::Arc::new(engine_waterfalls::WaterfallMaterial::register(&mut world).unwrap());
         let mut reveal = view.spawn(&mut world, &mut entities, water).unwrap();
         assert!(entities.len() > 4);
         let entities = &entities[..4];

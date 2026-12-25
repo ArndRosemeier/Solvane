@@ -57,8 +57,7 @@ impl<'a> Room<'a> {
     pub(super) fn air(&self, p: Vec3) -> f32 {
         let p = self.place().to_matrix().transform_point3(p);
         let carved = self.warren.open(p.to_array());
-        self.sky
-            .map_or(carved, |land| carved.max(p.y - land(p.x, p.z)))
+        self.sky.map_or(carved, |land| carved.max(p.y - land(p.x, p.z)))
     }
 
     /// `p` on the room's floor as the voxels draw it, if there is any there.

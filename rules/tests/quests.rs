@@ -8,11 +8,8 @@ use solvane_rules::quests::{
 use solvane_rules::test_rules as rules;
 
 fn book() -> QuestBook {
-    QuestBook::load(
-        solvane_base::repo::data().join("world/veridia/quests.json"),
-        rules(),
-    )
-    .expect("Veridia's quests load")
+    QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), rules())
+        .expect("Veridia's quests load")
 }
 
 fn me(level: u32) -> Speaker {
@@ -55,15 +52,8 @@ fn the_current_stop_never_points_to_a_hunt_or_an_arbitrary_choice() {
     let mut log = QuestLog::default();
     let crabs = "teeth_of_the_comb";
     let badge = "one_badge_two_owners";
-    for id in [
-        crabs,
-        badge,
-        "brass_in_the_bilge",
-        "soundings_at_salvage_beach",
-        "great_cheese_robbery",
-        "a_runners_boots",
-        "the_empty_skin",
-    ] {
+    for id in [crabs, badge, "brass_in_the_bilge", "soundings_at_salvage_beach",
+               "great_cheese_robbery", "a_runners_boots", "the_empty_skin"] {
         log.active.insert(id.into(), Default::default());
     }
     assert_eq!(b.destination(&log, crabs), None);
@@ -75,19 +65,10 @@ fn the_current_stop_never_points_to_a_hunt_or_an_arbitrary_choice() {
     log.active.get_mut(badge).unwrap().step = 1;
     assert_eq!(b.destination(&log, badge), Some(Person("rissa_brass")));
     assert_eq!(b.destination(&log, "brass_in_the_bilge"), None);
-    assert_eq!(
-        b.destination(&log, "soundings_at_salvage_beach"),
-        Some(Place("salvage_beach"))
-    );
-    assert_eq!(
-        b.destination(&log, "great_cheese_robbery"),
-        Some(Fixture("underways/wheel"))
-    );
+    assert_eq!(b.destination(&log, "soundings_at_salvage_beach"), Some(Place("salvage_beach")));
+    assert_eq!(b.destination(&log, "great_cheese_robbery"), Some(Fixture("underways/wheel")));
     log.active.get_mut("a_runners_boots").unwrap().step = 1;
-    assert!(matches!(
-        b.destination(&log, "a_runners_boots"),
-        Some(Place(_))
-    ));
+    assert!(matches!(b.destination(&log, "a_runners_boots"), Some(Place(_))));
     assert_eq!(b.destination(&log, "the_empty_skin"), None);
 }
 
@@ -428,9 +409,7 @@ fn the_abbot_contract_is_independent_of_the_evidence_choice() {
 
 #[test]
 fn broken_content_is_refused_with_a_reason() {
-    let text =
-        std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/quests.json"))
-            .unwrap();
+    let text = std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/quests.json")).unwrap();
     let mut base: QuestFile = serde_json::from_str(&text).unwrap();
     base.histories = book().file.histories;
     let refused = |f: QuestFile, needle: &str| {
@@ -441,10 +420,7 @@ fn broken_content_is_refused_with_a_reason() {
     f.people[0].hail.push_str(" Ask me about [nothing here].");
     refused(f, "no topic `nothing here`");
     let mut f = base.clone();
-    let hunt = f
-        .quests
-        .iter_mut()
-        .flat_map(|q| &mut q.steps)
+    let hunt = f.quests.iter_mut().flat_map(|q| &mut q.steps)
         .find(|s| s.kind == solvane_rules::quests::StepKind::Kill)
         .expect("a hunt");
     hunt.targets = vec!["unicorn".into()];
@@ -531,11 +507,7 @@ fn veridias_objectives_have_real_places_and_encounters() {
     let occupied = city["occupied"].as_array().unwrap();
     let sylvaris = places.iter().find(|p| p["id"] == "sylvaris").unwrap();
     for post in occupied {
-        assert!(sylvaris["venues"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|v| v["id"] == post["venue"]));
+        assert!(sylvaris["venues"].as_array().unwrap().iter().any(|v| v["id"] == post["venue"]));
     }
     for camp in city["camps"].as_array().unwrap().iter().chain(occupied) {
         if timed.contains(&camp["id"]) || night.contains(&camp["id"]) {
@@ -553,33 +525,16 @@ fn veridias_objectives_have_real_places_and_encounters() {
         }
     }
     // Both camps of a war front send their soldiers against each other.
-    for war in world_data("world/veridia/fronts.json")["wars"]
-        .as_array()
-        .unwrap()
-    {
+    for war in world_data("world/veridia/fronts.json")["wars"].as_array().unwrap() {
         let mut soldiers = vec![];
         for side in war["sides"].as_array().unwrap() {
             let ranks = ["first", "second", "guards"].map(|r| side[r].as_array().unwrap());
-            soldiers.extend(
-                ranks
-                    .into_iter()
-                    .flatten()
-                    .chain([&side["champion"]])
-                    .map(|s| s[0].as_str().unwrap()),
-            );
+            soldiers.extend(ranks.into_iter().flatten().chain([&side["champion"]]).map(|s| s[0].as_str().unwrap()));
         }
         for stretch in war["stretches"].as_array().unwrap() {
-            for camp in stretch["camps"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|c| c.as_str().unwrap())
-            {
+            for camp in stretch["camps"].as_array().unwrap().iter().map(|c| c.as_str().unwrap()) {
                 for kind in &soldiers {
-                    let kind = stretch["instead"]
-                        .get(kind)
-                        .and_then(|k| k.as_str())
-                        .unwrap_or(kind);
+                    let kind = stretch["instead"].get(kind).and_then(|k| k.as_str()).unwrap_or(kind);
                     keepers.insert((camp.to_owned(), kind.to_owned()));
                 }
             }
@@ -591,12 +546,7 @@ fn veridias_objectives_have_real_places_and_encounters() {
             solvane_rules::quests::Goal::Kill { target, .. } => Some(target),
             _ => None,
         });
-        for id in q
-            .steps
-            .iter()
-            .flat_map(|step| &step.targets)
-            .chain(additional)
-        {
+        for id in q.steps.iter().flat_map(|step| &step.targets).chain(additional) {
             if creatures.contains(id.as_str()) {
                 continue;
             }
@@ -604,66 +554,44 @@ fn veridias_objectives_have_real_places_and_encounters() {
             // A named replacement counts only as an alternative to the
             // guaranteed guardian of that very hollow, on the same step.
             if let Some(base) = substitutes.get(&(town.clone(), id.clone())) {
-                if q.steps
-                    .iter()
-                    .any(|s| s.targets.contains(id) && s.targets.contains(base))
-                {
+                if q.steps.iter().any(|s| s.targets.contains(id) && s.targets.contains(base)) {
                     continue;
                 }
             }
-            let prior = q
-                .steps
-                .iter()
-                .take_while(|s| !s.targets.contains(id))
-                .filter_map(|s| {
-                    s.place
-                        .as_ref()
-                        .or_else(|| s.to.as_ref().map(|to| &b.person(to).unwrap().town))
-                });
+            let prior = q.steps.iter().take_while(|s| !s.targets.contains(id))
+                .filter_map(|s| s.place.as_ref().or_else(|| s.to.as_ref().map(|to| &b.person(to).unwrap().town)));
             let stops: Vec<_> = std::iter::once(town).chain(prior).collect();
-            if stops
-                .iter()
-                .any(|place| keepers.contains(&((*place).clone(), id.clone())))
-            {
+            if stops.iter().any(|place| keepers.contains(&((*place).clone(), id.clone()))) {
                 continue;
             }
             // Life round the giver's town, or round a place or a person the quest led to before.
-            let mut near = |town: &String| {
-                local
-                    .entry(town.clone())
-                    .or_insert_with(|| {
-                        let at = places.iter().find(|p| p["id"] == *town).unwrap();
-                        let region = at["region"].as_str().unwrap();
-                        let file = world_data(&format!("world/veridia/regions/{region}.json"));
-                        let mut ids = std::collections::BTreeSet::new();
-                        let rings = world_data("world/veridia/starter_rings.json");
-                        let local_groups = rings["towns"][town]["groups"]
-                            .as_array()
-                            .into_iter()
-                            .flatten();
-                        let fixed = file["at_places"].as_array().into_iter().flatten();
-                        for camp in file["life"]
-                            .as_array()
-                            .unwrap()
-                            .iter()
-                            .chain(local_groups)
-                            .chain(fixed)
-                        {
-                            let name = camp["recipe"].as_str().unwrap();
-                            let recipe = world_data(&format!("areas/camps/{name}.json"));
-                            for m in recipe["mobs"].as_array().unwrap() {
-                                ids.insert(m["creature"].as_str().unwrap().to_owned());
-                            }
-                        }
-                        ids
-                    })
-                    .contains(id)
-            };
-            assert!(
-                stops.iter().any(|at| near(at)),
-                "{} needs {id} near {stops:?}",
-                q.id
-            );
+            let mut near = |town: &String| local.entry(town.clone()).or_insert_with(|| {
+                let at = places.iter().find(|p| p["id"] == *town).unwrap();
+                let region = at["region"].as_str().unwrap();
+                let file = world_data(&format!("world/veridia/regions/{region}.json"));
+                let mut ids = std::collections::BTreeSet::new();
+                let rings = world_data("world/veridia/starter_rings.json");
+                let local_groups = rings["towns"][town]["groups"]
+                    .as_array()
+                    .into_iter()
+                    .flatten();
+                let fixed = file["at_places"].as_array().into_iter().flatten();
+                for camp in file["life"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .chain(local_groups)
+                    .chain(fixed)
+                {
+                    let name = camp["recipe"].as_str().unwrap();
+                    let recipe = world_data(&format!("areas/camps/{name}.json"));
+                    for m in recipe["mobs"].as_array().unwrap() {
+                        ids.insert(m["creature"].as_str().unwrap().to_owned());
+                    }
+                }
+                ids
+            }).contains(id);
+            assert!(stops.iter().any(|at| near(at)), "{} needs {id} near {stops:?}", q.id);
         }
     }
 }
@@ -1067,36 +995,19 @@ fn far_shores_errands_take_a_traveller_inland_and_home() {
     let (r, b) = (rules(), book());
     let routes: [(&str, &str, &[&str], &str); 3] = [
         ("tor_skell", "bowl", &[], "pella_salt"),
-        (
-            "eilin_silver",
-            "fish",
-            &["watch_tree_circle"],
-            "whittle_post",
-        ),
-        (
-            "kett_shard",
-            "shard",
-            &["soot_glass_spire", "third_fire_circle"],
-            "auntie_mer",
-        ),
+        ("eilin_silver", "fish", &["watch_tree_circle"], "whittle_post"),
+        ("kett_shard", "shard", &["soot_glass_spire", "third_fire_circle"], "auntie_mer"),
     ];
     for (giver, word, places, witness) in routes {
         let mut log = QuestLog::default();
-        let offer = b
-            .say(r, &mut log, giver, word, &me(1))
-            .unwrap()
-            .offer
-            .unwrap();
+        let offer = b.say(r, &mut log, giver, word, &me(1)).unwrap().offer.unwrap();
         b.accept(&mut log, &offer, 1).unwrap();
         for place in places {
             assert!(!b.on_reach(&mut log, place).is_empty());
         }
         b.hail(r, &mut log, witness, &me(1)).unwrap();
         let end = b.hail(r, &mut log, giver, &me(1)).unwrap();
-        assert!(
-            end.news.iter().any(|n| matches!(n, News::Completed { .. })),
-            "{end:?}"
-        );
+        assert!(end.news.iter().any(|n| matches!(n, News::Completed { .. })), "{end:?}");
     }
 }
 
@@ -1104,24 +1015,13 @@ fn far_shores_errands_take_a_traveller_inland_and_home() {
 fn far_shores_have_a_direct_gate_and_a_sponsored_return() {
     let book = book();
     let fares = |id: &str| {
-        let keeper = book
-            .file
-            .people
-            .iter()
-            .find(|p| p.station() == Some(id))
-            .unwrap();
+        let keeper = book.file.people.iter().find(|p| p.station() == Some(id)).unwrap();
         &keeper.passages.as_ref().unwrap().fares
     };
     let home = "valenport_way_spire";
-    for port in [
-        "kraghold_way_spire",
-        "sylvaris_way_spire",
-        "verdant_way_spire",
-    ] {
+    for port in ["kraghold_way_spire", "sylvaris_way_spire", "verdant_way_spire"] {
         assert!(fares(home).iter().any(|f| f.to == port && f.copper > 0));
-        assert!(fares(port)
-            .iter()
-            .any(|f| f.to == home && f.sponsored && f.copper == 0));
+        assert!(fares(port).iter().any(|f| f.to == home && f.sponsored && f.copper == 0));
     }
 }
 
@@ -1165,11 +1065,7 @@ fn the_fjord_and_jungle_stories_work_through_local_desks() {
         ("nemi_scale", "skins", 12, Some("sevi_ash")),
     ] {
         assert!(b.has_talk(giver));
-        let id = b
-            .say(r, &mut log, giver, word, &me(level))
-            .unwrap()
-            .offer
-            .unwrap();
+        let id = b.say(r, &mut log, giver, word, &me(level)).unwrap().offer.unwrap();
         b.accept(&mut log, &id, level).unwrap();
         if word == "lamp" {
             assert!(!b.on_kill(&mut log, "lamp_wolf").is_empty());
@@ -1224,51 +1120,18 @@ fn quest_paths_must_be_playable_from_a_clean_log() {
         change(&mut f);
         assert!(QuestBook::new(f, rules()).is_err());
     };
+    reject(|f| f.people.iter_mut().find(|p| p.id == "rath_pilot").unwrap().hail = "[frame]".into());
+    reject(|f| f.quests.iter_mut().flat_map(|q| &mut q.steps).find(|s| s.fixture.is_some()).unwrap().fixture = Some("typo".into()));
+    reject(|f| f.quests.iter_mut().flat_map(|q| &mut q.steps).find(|s| s.to.is_some()).unwrap().count = 2);
+    reject(|f| f.quests.iter_mut().flat_map(|q| &mut q.steps).find(|s| s.place.is_some()).unwrap().count = 2);
     reject(|f| {
-        f.people
-            .iter_mut()
-            .find(|p| p.id == "rath_pilot")
-            .unwrap()
-            .hail = "[frame]".into()
-    });
-    reject(|f| {
-        f.quests
-            .iter_mut()
-            .flat_map(|q| &mut q.steps)
-            .find(|s| s.fixture.is_some())
-            .unwrap()
-            .fixture = Some("typo".into())
-    });
-    reject(|f| {
-        f.quests
-            .iter_mut()
-            .flat_map(|q| &mut q.steps)
-            .find(|s| s.to.is_some())
-            .unwrap()
-            .count = 2
-    });
-    reject(|f| {
-        f.quests
-            .iter_mut()
-            .flat_map(|q| &mut q.steps)
-            .find(|s| s.place.is_some())
-            .unwrap()
-            .count = 2
-    });
-    reject(|f| {
-        let (a, b) = f.quests.split_at_mut(1);
+        let (a,b) = f.quests.split_at_mut(1);
         a[0].requires.done.push(b[0].id.clone());
         b[0].requires.done.push(a[0].id.clone());
     });
+    reject(|f| f.quests[0].requires.done = vec!["the_long_speech".into(), "the_public_frame".into()]);
     reject(|f| {
-        f.quests[0].requires.done = vec!["the_long_speech".into(), "the_public_frame".into()]
-    });
-    reject(|f| {
-        let mut goods = f
-            .quests
-            .iter_mut()
-            .flat_map(|q| &mut q.steps)
-            .filter(|s| s.quest_thing().is_some());
+        let mut goods = f.quests.iter_mut().flat_map(|q| &mut q.steps).filter(|s| s.quest_thing().is_some());
         let name = goods.next().unwrap().item.clone();
         goods.next().unwrap().item = name;
     });
@@ -1280,26 +1143,15 @@ fn quest_gear_matches_the_class_and_quest_even_for_late_returns() {
     let b = book();
     for class in r.classes.keys() {
         for id in [
-            "the_linnet_by_land",
-            "clocking_off",
-            "a_proper_sunset",
-            "the_empty_skin",
-            "the_errant_star",
-            "the_fourth_place",
-            "a_kettle_for_the_sky",
+            "the_linnet_by_land", "clocking_off", "a_proper_sunset", "the_empty_skin",
+            "the_errant_star", "the_fourth_place", "a_kettle_for_the_sky",
         ] {
             let q = b.quest(id).unwrap();
-            let items = r
-                .loot(&solvane_rules::LootSource::Quest { class, quest: q }, 0)
-                .map(|d| d.items)
-                .unwrap();
+            let items = r.loot(&solvane_rules::LootSource::Quest { class, quest: q }, 0).map(|d| d.items).unwrap();
             assert_eq!(items.len(), 3);
             for item in items {
                 assert_eq!(item.ilvl, q.level);
-                assert_eq!(
-                    format!("{:?}", item.rarity),
-                    if q.level == 1 { "Uncommon" } else { "Rare" }
-                );
+                assert_eq!(format!("{:?}", item.rarity), if q.level == 1 { "Uncommon" } else { "Rare" });
                 assert!(r.can_use(class, r.base(&item.base).unwrap()).unwrap());
             }
         }
@@ -1413,16 +1265,10 @@ fn the_patrol_is_parallel_optional_and_paid_once_per_world_day() {
     let id = "a_runners_boots";
     let p = "vek_sixcups";
     let q = b.quest(id).unwrap();
-    let at = |day| Access {
-        day,
-        level: 6,
-        ..Default::default()
-    };
+    let at = |day| Access { day, level: 6, ..Default::default() };
     let mut log = QuestLog::default();
     for day in [4, 5] {
-        let offer = b
-            .say_for(r, &mut log, p, "bounty", &me(6), at(day))
-            .unwrap();
+        let offer = b.say_for(r, &mut log, p, "bounty", &me(6), at(day)).unwrap();
         assert_eq!(offer.offer.as_deref(), Some(id));
         b.accept(&mut log, id, at(day)).unwrap();
         if day == 4 {
@@ -1435,19 +1281,13 @@ fn the_patrol_is_parallel_optional_and_paid_once_per_world_day() {
             b.on_kill(&mut log, "war_hyena");
         }
         if day == 5 {
-            assert!(b
-                .hail_for(r, &mut log, p, &me(6), at(day))
-                .unwrap()
-                .news
-                .is_empty());
+            assert!(b.hail_for(r, &mut log, p, &me(6), at(day)).unwrap().news.is_empty());
             assert!(!log.active[id].ready(q));
             b.on_reach(&mut log, "red_scrub_flats");
         }
         assert!(log.active[id].ready(q));
         let reply = b.hail_for(r, &mut log, p, &me(6), at(day)).unwrap();
-        let [News::Completed { reward, .. }] = reply.news.as_slice() else {
-            panic!("{reply:?}")
-        };
+        let [News::Completed { reward, .. }] = reply.news.as_slice() else { panic!("{reply:?}") };
         let base = b.reward(r, q).unwrap();
         assert_eq!(reward.xp, base.xp * if day == 4 { 2. } else { 1. });
         assert_eq!(reward.coin, base.coin);
@@ -1463,51 +1303,21 @@ fn every_offer_gate_applies_to_acceptance_too() {
     use solvane_rules::quests::{Access, StandingGate};
     let mut file = book().file;
     let id = "a_runners_boots";
-    let req = &mut file
-        .quests
-        .iter_mut()
-        .find(|q| q.id == id)
-        .unwrap()
-        .requires;
+    let req = &mut file.quests.iter_mut().find(|q| q.id == id).unwrap().requires;
     req.race = Some("orc".into());
     req.class = Some("warrior".into());
-    req.standing = Some(StandingGate {
-        faction: "iron_tusk_clans".into(),
-        tier: Some("indifferently".into()),
-        under: None,
-    });
+    req.standing = Some(StandingGate { faction: "iron_tusk_clans".into(), tier: Some("indifferently".into()), under: None });
     let b = QuestBook::new(file, rules()).unwrap();
-    let high = [("iron_tusk_clans".to_string(), 1000.)]
-        .into_iter()
-        .collect();
-    let low = [("iron_tusk_clans".to_string(), -3000.)]
-        .into_iter()
-        .collect();
-    let eligible = Access {
-        level: 6,
-        day: 0,
-        class: "warrior",
-        race: "orc",
-        standing: Some(&high),
-    };
+    let high = [("iron_tusk_clans".to_string(), 1000.)].into_iter().collect();
+    let low = [("iron_tusk_clans".to_string(), -3000.)].into_iter().collect();
+    let eligible = Access { level: 6, day: 0, class: "warrior", race: "orc", standing: Some(&high) };
     let mut log = QuestLog::default();
     for blocked in [
-        Access {
-            race: "elf",
-            ..eligible
-        },
-        Access {
-            class: "wizard",
-            ..eligible
-        },
-        Access {
-            standing: Some(&low),
-            ..eligible
-        },
+        Access { race: "elf", ..eligible },
+        Access { class: "wizard", ..eligible },
+        Access { standing: Some(&low), ..eligible },
     ] {
-        let reply = b
-            .say_for(rules(), &mut log, "vek_sixcups", "bounty", &me(6), blocked)
-            .unwrap();
+        let reply = b.say_for(rules(), &mut log, "vek_sixcups", "bounty", &me(6), blocked).unwrap();
         assert!(reply.offer.is_none());
         assert_eq!(b.accept(&mut log, id, blocked), Err(QuestRefusal::NotYet));
     }
@@ -1541,9 +1351,7 @@ fn the_four_expeditions_pay_in_either_order_and_the_hunts_are_optional() {
         assert_eq!(kills.len(), 3);
         for reverse in [false, true] {
             let mut log = QuestLog::default();
-            let reply = b
-                .say_for(r, &mut log, &q.giver, word, &me(60), 60.into())
-                .unwrap();
+            let reply = b.say_for(r, &mut log, &q.giver, word, &me(60), 60.into()).unwrap();
             assert_eq!(reply.offer.as_deref(), Some(id));
             b.accept(&mut log, id, 60).unwrap();
             if reverse {
@@ -1557,12 +1365,8 @@ fn the_four_expeditions_pay_in_either_order_and_the_hunts_are_optional() {
             if let (true, Some(extra)) = (reverse, hunt) {
                 b.on_kill(&mut log, extra);
             }
-            let reply = b
-                .hail_for(r, &mut log, &q.giver, &me(60), 60.into())
-                .unwrap();
-            let [News::Completed { reward, .. }] = reply.news.as_slice() else {
-                panic!("{reply:?}")
-            };
+            let reply = b.hail_for(r, &mut log, &q.giver, &me(60), 60.into()).unwrap();
+            let [News::Completed { reward, .. }] = reply.news.as_slice() else { panic!("{reply:?}") };
             assert_eq!(reward.xp > base.xp, reverse && hunt.is_some());
             assert_eq!(reward.coin, base.coin);
             assert!(log.done.contains(id));
@@ -1574,21 +1378,14 @@ fn the_four_expeditions_pay_in_either_order_and_the_hunts_are_optional() {
 fn tivik_links_a_long_history_for_every_place_he_names() {
     let b = book();
     let tivik = b.person("tivik").expect("the historian");
-    let linked: Vec<_> = tivik
-        .topics
-        .iter()
-        .filter(|(_, t)| t.history.is_some())
-        .collect();
+    let linked: Vec<_> = tivik.topics.iter().filter(|(_, t)| t.history.is_some()).collect();
     assert!(linked.len() >= 60, "{} histories linked", linked.len());
     let mut log = QuestLog::default();
     for (k, t) in linked {
         let r = b.say(rules(), &mut log, "tivik", k, &me(10)).unwrap();
         assert_eq!(r.history, t.history, "{k}");
         let h = b.history(t.history.as_deref().unwrap()).unwrap();
-        assert!(
-            !h.era.is_empty() && h.paragraphs.len() >= 3,
-            "{k}: the long history is thin"
-        );
+        assert!(!h.era.is_empty() && h.paragraphs.len() >= 3, "{k}: the long history is thin");
     }
     // A topic may only link a history the continent has.
     let mut file = b.file.clone();
@@ -1597,10 +1394,7 @@ fn tivik_links_a_long_history_for_every_place_he_names() {
     assert!(QuestBook::new(file, rules()).is_err());
     let mut bare = b.file.clone();
     bare.histories = Default::default();
-    assert!(
-        QuestBook::new(bare, rules()).is_err(),
-        "links need the histories"
-    );
+    assert!(QuestBook::new(bare, rules()).is_err(), "links need the histories");
 }
 
 /// Tivik is the one to ask about history (Arnd, 2026-12-21), so he must know the world as the game
@@ -1613,15 +1407,11 @@ fn tivik_knows_every_settlement_and_dungeon_as_it_is_now() {
     let histories = b.histories();
     let tivik = b.person("tivik").expect("the historian");
     for h in histories.iter() {
-        let opened = tivik
-            .topics
-            .values()
-            .any(|t| t.history.as_deref() == Some(h.id.as_str()));
+        let opened = tivik.topics.values().any(|t| t.history.as_deref() == Some(h.id.as_str()));
         assert!(opened, "no topic of Tivik's opens the history `{}`", h.id);
     }
     let map: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/map.json"))
-            .expect("map.json"),
+        &std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/map.json")).expect("map.json"),
     )
     .expect("map.json parses");
     let mut places: Vec<String> = map["places"]
@@ -1641,30 +1431,19 @@ fn tivik_knows_every_settlement_and_dungeon_as_it_is_now() {
     }
     let short = |name: &str| {
         let name = name.split(',').next().unwrap_or(name).trim().to_lowercase();
-        name.strip_prefix("the ")
-            .map(str::to_string)
-            .unwrap_or(name)
+        name.strip_prefix("the ").map(str::to_string).unwrap_or(name)
     };
     for d in &bestiary.dungeons {
-        let bosses: Vec<_> = bestiary
-            .bosses
-            .iter()
-            .filter(|x| x.dungeon.as_deref() == Some(d.id.as_str()))
-            .collect();
-        let Some(top) = bosses.iter().map(|x| x.level).max() else {
-            continue;
-        };
+        let bosses: Vec<_> =
+            bestiary.bosses.iter().filter(|x| x.dungeon.as_deref() == Some(d.id.as_str())).collect();
+        let Some(top) = bosses.iter().map(|x| x.level).max() else { continue };
         let told: String = histories
             .iter()
             .filter(|h| h.covers(&d.id))
             .map(|h| h.text().to_lowercase())
             .collect::<Vec<_>>()
             .join("\n");
-        let deepest: Vec<_> = bosses
-            .iter()
-            .filter(|x| x.level == top)
-            .map(|x| x.name.as_str())
-            .collect();
+        let deepest: Vec<_> = bosses.iter().filter(|x| x.level == top).map(|x| x.name.as_str()).collect();
         assert!(
             deepest.iter().any(|name| told.contains(&short(name))),
             "Tivik's history of `{}` does not name {deepest:?}, who holds it now",
@@ -1682,34 +1461,20 @@ fn what_a_quest_looks_for_in_a_dungeon_stands_there() {
     let mut dungeons = vec![];
     for entry in std::fs::read_dir(solvane_base::repo::data().join("dungeons")).unwrap() {
         let path = entry.unwrap().path();
-        let file: serde_json::Value =
-            serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        let file: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
         let fittings = file["fittings"].as_array().into_iter().flatten();
-        marks.extend(
-            fittings
-                .filter(|f| f["kind"] == "mark")
-                .map(|f| f["id"].as_str().unwrap().to_owned()),
-        );
+        marks.extend(fittings.filter(|f| f["kind"] == "mark").map(|f| f["id"].as_str().unwrap().to_owned()));
         dungeons.push(path.file_stem().unwrap().to_str().unwrap().to_owned());
     }
     let mut in_dungeons = 0;
-    for (q, id) in b.file.quests.iter().flat_map(|q| {
-        q.steps
-            .iter()
-            .filter_map(move |s| Some((&q.id, s.fixture.as_ref()?)))
-    }) {
+    for (q, id) in b.file.quests.iter().flat_map(|q| q.steps.iter().filter_map(move |s| Some((&q.id, s.fixture.as_ref()?)))) {
         if marks.contains(id) {
             in_dungeons += 1;
             continue;
         }
         // The rest are put up by the game's own code, under a site's name.
-        let (site, _) = id
-            .split_once('/')
-            .unwrap_or_else(|| panic!("{q}: no dungeon has a mark `{id}`"));
-        assert!(
-            site == "underways" || !dungeons.iter().any(|d| d == site),
-            "{q}: `{id}` is no mark of {site}"
-        );
+        let (site, _) = id.split_once('/').unwrap_or_else(|| panic!("{q}: no dungeon has a mark `{id}`"));
+        assert!(site == "underways" || !dungeons.iter().any(|d| d == site), "{q}: `{id}` is no mark of {site}");
     }
     assert!(in_dungeons >= 20, "{in_dungeons}");
 }
@@ -1730,39 +1495,20 @@ fn before(quest: &str) -> QuestLog {
 fn the_loom_key_story_runs_from_the_drawer_to_the_forged_key() {
     let b = book();
     let chain = [
-        "the_drawer_that_hums",
-        "an_ear_on_the_line",
-        "orders_without_a_name",
-        "what_the_steppe_heard",
-        "a_question_for_the_dwarves",
-        "twelve_nursery_lamps",
-        "the_oath_on_the_anvil",
-        "names_in_the_choir",
-        "leave_this_one_out",
-        "what_orelian_was_promised",
-        "sold_by_the_pound",
-        "a_tree_round_a_nail",
-        "eleven_returned_it",
-        "the_unfinished_sentence",
-        "the_best_watched_table",
+        "the_drawer_that_hums", "an_ear_on_the_line", "orders_without_a_name", "what_the_steppe_heard",
+        "a_question_for_the_dwarves", "twelve_nursery_lamps", "the_oath_on_the_anvil", "names_in_the_choir",
+        "leave_this_one_out", "what_orelian_was_promised", "sold_by_the_pound", "a_tree_round_a_nail",
+        "eleven_returned_it", "the_unfinished_sentence", "the_best_watched_table",
     ];
     assert_eq!(rules().endgame.access.story, chain[0]);
     let mut log = QuestLog::default();
     for (i, id) in chain.iter().enumerate() {
         let level = b.quest(id).unwrap().level;
         for later in &chain[i + 1..] {
-            assert_eq!(
-                b.can_take(&log, later, 60),
-                Err(QuestRefusal::NotYet),
-                "{later} before {id}"
-            );
+            assert_eq!(b.can_take(&log, later, 60), Err(QuestRefusal::NotYet), "{later} before {id}");
         }
         if *id == "what_orelian_was_promised" {
-            assert_eq!(
-                b.can_take(&log, id, level),
-                Err(QuestRefusal::NotYet),
-                "his desk comes down after him"
-            );
+            assert_eq!(b.can_take(&log, id, level), Err(QuestRefusal::NotYet), "his desk comes down after him");
             log.done.insert("the_last_address".into());
         }
         assert_eq!(b.can_take(&log, id, level), Ok(()), "{id}");
@@ -1774,21 +1520,12 @@ fn the_loom_key_story_runs_from_the_drawer_to_the_forged_key() {
         assert_eq!(b.can_take(&log, mine, 58), Ok(()), "{mine}");
         let mut log = log.clone();
         b.accept(&mut log, mine, 58).unwrap();
-        assert!(
-            b.can_take(&log, other, 58).is_err(),
-            "{other} beside {mine}"
-        );
-        assert!(
-            !b.on_seal(&mut log, "seal_of_the_crown").is_empty(),
-            "{mine}"
-        );
+        assert!(b.can_take(&log, other, 58).is_err(), "{other} beside {mine}");
+        assert!(!b.on_seal(&mut log, "seal_of_the_crown").is_empty(), "{mine}");
         assert!(log.active[mine].ready(b.quest(mine).unwrap()), "{mine}");
         // Four pieces in hand, whoever had the last one: now they can be one.
         let forged = &rules().endgame.access.forged_by;
-        assert!(
-            b.can_take(&log, forged, 60).is_err(),
-            "{mine} is not paid yet"
-        );
+        assert!(b.can_take(&log, forged, 60).is_err(), "{mine} is not paid yet");
         log.active.remove(mine);
         log.done.insert(mine.into());
         assert_eq!(b.can_take(&log, forged, 60), Ok(()), "after {mine}");
@@ -1799,17 +1536,9 @@ fn the_loom_key_story_runs_from_the_drawer_to_the_forged_key() {
 fn every_piece_of_the_loom_key_has_a_quest_and_a_lead_before_it() {
     let b = book();
     for s in &rules().endgame.access.seals {
-        let lead = &s
-            .lead
-            .as_ref()
-            .unwrap_or_else(|| panic!("{}: no lead", s.id))
-            .quest;
-        let takes: Vec<_> = b
-            .file
-            .quests
-            .iter()
-            .filter(|q| q.steps.iter().any(|t| t.seal.as_ref() == Some(&s.id)))
-            .collect();
+        let lead = &s.lead.as_ref().unwrap_or_else(|| panic!("{}: no lead", s.id)).quest;
+        let takes: Vec<_> =
+            b.file.quests.iter().filter(|q| q.steps.iter().any(|t| t.seal.as_ref() == Some(&s.id))).collect();
         assert!(!takes.is_empty(), "{}: nobody asks for it", s.id);
         for q in takes {
             // Walk the story back from the quest: the lead is known by then.
@@ -1832,19 +1561,11 @@ fn a_seal_counts_whenever_it_was_earned() {
     let mut log = before(quest);
     b.accept(&mut log, quest, 30).unwrap();
     assert_eq!(log.active[quest].step, 0);
-    assert_eq!(
-        b.destination(&log, quest),
-        Some(solvane_rules::quests::Destination::Place(
-            "sunken_forge_of_bel_khaz"
-        ))
-    );
+    assert_eq!(b.destination(&log, quest), Some(solvane_rules::quests::Destination::Place("sunken_forge_of_bel_khaz")));
     assert!(b.on_seal(&mut log, "no_such_seal").is_empty());
     assert!(!b.on_seal(&mut log, seal).is_empty());
     assert_eq!(log.active[quest].step, 1);
-    assert!(
-        b.on_seal(&mut log, seal).is_empty(),
-        "a piece is earned once"
-    );
+    assert!(b.on_seal(&mut log, seal).is_empty(), "a piece is earned once");
     // Before it: nobody has to beat him twice.
     let mut early = before(quest);
     assert!(b.on_seal(&mut early, seal).is_empty());
@@ -1854,17 +1575,10 @@ fn a_seal_counts_whenever_it_was_earned() {
 
 #[test]
 fn a_story_step_names_a_seal_that_exists() {
-    let text =
-        std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/quests.json"))
-            .unwrap();
+    let text = std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/quests.json")).unwrap();
     let mut f: QuestFile = serde_json::from_str(&text).unwrap();
     f.histories = book().file.histories;
-    let step = f
-        .quests
-        .iter_mut()
-        .flat_map(|q| &mut q.steps)
-        .find(|s| s.seal.is_some())
-        .unwrap();
+    let step = f.quests.iter_mut().flat_map(|q| &mut q.steps).find(|s| s.seal.is_some()).unwrap();
     step.seal = Some("seal_of_cheese".into());
     let e = QuestBook::new(f, rules()).expect_err("must be refused").0;
     assert!(e.contains("unknown seal"), "{e}");

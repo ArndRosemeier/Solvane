@@ -2,8 +2,8 @@
 //! player's log and the same placed posts and Talk target as conversation.
 use crate::host::{interaction_distance, Host, TALK_M};
 use crate::intent::PlayerId;
-use crate::key_caps::cap;
 use crate::options::{Action, Keys};
+use crate::key_caps::cap;
 use solvane_base::flat;
 use solvane_rules::quests::QuestBook;
 
@@ -68,11 +68,7 @@ impl BadgeLead {
             .then(|| crate::view::toward_deg(p.feet, yaw, to))
             .flatten()
             .map(|deg| deg.round() as i16);
-        Some(Self {
-            visit,
-            approach,
-            bearing,
-        })
+        Some(Self { visit, approach, bearing })
     }
 
     /// Which way the card's arrow points (degrees clockwise from ahead).
@@ -119,7 +115,10 @@ impl BadgeLead {
             ],
             Approach::Click => [format!("Click {name} to talk."), action.into()],
             Approach::Talk => [
-                format!("Press {} to talk to {name}.", cap(keys.get(Action::Talk))),
+                format!(
+                    "Press {} to talk to {name}.",
+                    cap(keys.get(Action::Talk))
+                ),
                 action.into(),
             ],
         };
@@ -274,12 +273,7 @@ mod tests {
                 Approach::Click,
                 Approach::Talk,
             ] {
-                let (title, lines) = BadgeLead {
-                    visit,
-                    approach,
-                    bearing: None,
-                }
-                .copy(&keys);
+                let (title, lines) = BadgeLead { visit, approach, bearing: None }.copy(&keys);
                 assert!(title.chars().count() <= 24);
                 assert!(lines.iter().all(|l| l.chars().count() <= 44));
                 match approach {

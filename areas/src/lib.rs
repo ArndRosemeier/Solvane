@@ -11,16 +11,15 @@
 //! degrees where 0 faces +Z and 90 faces +X.
 
 pub mod bridges;
-pub mod cellars;
 pub mod continent;
+pub mod cellars;
+pub mod embassies;
 pub mod data;
 pub mod destinations;
 pub mod dungeon;
-pub mod embassies;
 mod excavation;
 pub mod farmland;
 pub mod fronts;
-pub mod height_memo;
 pub mod life;
 pub mod litter;
 pub mod monuments;
@@ -29,6 +28,7 @@ pub mod overland_cells;
 pub mod places;
 pub mod pockets;
 pub mod recipes;
+pub mod height_memo;
 mod spread;
 pub mod world;
 
@@ -215,12 +215,7 @@ impl Area {
             .cell_range()
             .filter(|&(u, v)| area.field_cell(u, v))
             .collect();
-        if let Some(p) = area
-            .map
-            .fields_at
-            .iter()
-            .find(|p| area.home_share(p[0], p[1]) <= 0.0)
-        {
+        if let Some(p) = area.map.fields_at.iter().find(|p| area.home_share(p[0], p[1]) <= 0.0) {
             return bad(format!(
                 "fields_at ({}, {}) has no home of the map within reach to work it",
                 p[0], p[1]
@@ -1500,7 +1495,10 @@ impl Area {
 
     /// The colour of the rock on steep banks as sRGB bytes.
     pub fn rock_rgb(&self) -> [u8; 3] {
-        self.biome.ground.chalk.map_or([150, 140, 128], |c| c.0)
+        self.biome
+            .ground
+            .chalk
+            .map_or([150, 140, 128], |c| c.0)
     }
 
     /// The biome's dry ground colour as sRGB bytes.

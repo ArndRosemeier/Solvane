@@ -8,10 +8,7 @@ use crate::host::Host;
 use crate::land::{add_box, quad};
 use crate::sounds::{EventMoment, Sounds};
 use crate::towns::landmarks::valenport::ships::HULL_SOLIDS;
-use crate::towns::landmarks::{
-    beam,
-    valenport::{finish_oak, merchantman},
-};
+use crate::towns::landmarks::{beam, valenport::{finish_oak, merchantman}};
 use engine::mesh::PreparedMesh;
 use engine::parallel::Job;
 use engine::prelude::*;
@@ -53,11 +50,7 @@ const CARGO: &[(&str, [f32; 3], f32)] = &[
     ("pockets/prop_canvas_bundle.glb", [1.3, 2.35, -3.9], 4.0),
     ("pockets/prop_crate.glb", [-1.5, 2.35, -3.6], 14.0),
     ("sovereign/prop_rope_coil.glb", [-0.2, 2.95, 9.0], 50.0),
-    (
-        "sovereign/prop_light_ship_lantern.glb",
-        [0.0, 4.79, -12.6],
-        180.0,
-    ),
+    ("sovereign/prop_light_ship_lantern.glb", [0.0, 4.79, -12.6], 180.0),
 ];
 /// What lies about the stall: file, across, along (towards who comes to buy)
 /// and its turn.
@@ -134,16 +127,9 @@ impl Ships {
         dt: f32,
     ) -> EngineResult<()> {
         let eye = world.camera().eye();
-        let now = host
-            .events()
-            .now
-            .as_ref()
-            .filter(|n| n.kind == Kind::MerchantShip);
+        let now = host.events().now.as_ref().filter(|n| n.kind == Kind::MerchantShip);
         let far = |n: &Happening| flat::dist(eye, n.at);
-        if let Some(old) = self
-            .shown
-            .take_if(|s| now != Some(&s.now) || far(&s.now) > FAR_M)
-        {
+        if let Some(old) = self.shown.take_if(|s| now != Some(&s.now) || far(&s.now) > FAR_M) {
             old.take_down(world);
         }
         let Some(now) = now.filter(|n| clock_s < n.ends_s) else {
@@ -155,9 +141,7 @@ impl Ships {
             let (land, def, of) = (land.clone(), def.clone(), now.clone());
             self.shown = Some(Shown {
                 now: now.clone(),
-                building: Some(Job::start("merchant ship", move || {
-                    build(&land, &def, &of)
-                })?),
+                building: Some(Job::start("merchant ship", move || build(&land, &def, &of))?),
                 hull: None,
                 waiting: vec![],
                 stall: vec![],
@@ -188,20 +172,10 @@ impl Ships {
         clock_s: f64,
     ) -> EngineResult<()> {
         for (leaves, when) in [(false, now.starts_s), (true, now.ends_s - def.sails_s)] {
-            let told = self
-                .heard
-                .as_ref()
-                .is_some_and(|(id, l)| *id == now.id() && *l == leaves);
-            if (when..when + HEARD_S).contains(&clock_s)
-                && !told
-                && flat::dist(eye, now.at) < def.within_m
-            {
+            let told = self.heard.as_ref().is_some_and(|(id, l)| *id == now.id() && *l == leaves);
+            if (when..when + HEARD_S).contains(&clock_s) && !told && flat::dist(eye, now.at) < def.within_m {
                 self.heard = Some((now.id(), leaves));
-                let moment = if leaves {
-                    EventMoment::ShipGoes
-                } else {
-                    EventMoment::ShipComes
-                };
+                let moment = if leaves { EventMoment::ShipGoes } else { EventMoment::ShipComes };
                 sounds.event(world, moment, eye, Vec3::from(now.at))?;
             }
         }
@@ -218,10 +192,7 @@ impl Shown {
         let made = made.map_err(EngineError::InvalidValue)??;
         let planks = world.place_prepared(made.planks, Place::default())?;
         let [furled, set] = made.canvas;
-        let canvas = [
-            world.place_prepared(furled, Place::default())?,
-            world.place_prepared(set, Place::default())?,
-        ];
+        let canvas = [world.place_prepared(furled, Place::default())?, world.place_prepared(set, Place::default())?];
         let boat = world.place_prepared(made.boat, Place::default())?;
         let mut cargo = vec![];
         for (mesh, local) in made.cargo {
@@ -231,17 +202,7 @@ impl Shown {
         }
         let lamp = world.add_lamp(lantern(Vec3::from(self.now.at)))?;
         let lands = made.lands;
-        self.hull = Some(Hull {
-            planks,
-            canvas,
-            boat,
-            cargo,
-            lands,
-            lamp,
-            solids: vec![],
-            was: None,
-            stirs_s: 0.0,
-        });
+        self.hull = Some(Hull { planks, canvas, boat, cargo, lands, lamp, solids: vec![], was: None, stirs_s: 0.0 });
         self.waiting = made.stall;
         self.foot = made.foot;
         Ok(())
@@ -252,8 +213,7 @@ impl Shown {
         // It is laid out of sight, and grows out of the sand it is carried to.
         let from = self.waiting.len().saturating_sub(A_FRAME);
         for (mesh, place) in self.waiting.drain(from..) {
-            self.stall
-                .push((world.place_prepared(mesh, place.with_scale(0.01))?, place));
+            self.stall.push((world.place_prepared(mesh, place.with_scale(0.01))?, place));
         }
         for (id, place) in &self.stall {
             world.set_unseen(*id, up <= 0.0)?;
@@ -267,8 +227,7 @@ impl Shown {
                 let [dx, dz] = flat::toward(yaw);
                 let at = self.foot + Vec3::new(dx, 0.0, dz) * z + Vec3::Y * y * 0.5;
                 let place = Place::new(at.x, at.y, at.z).with_yaw_deg(yaw);
-                self.counter =
-                    Some(world.add_collider_box(place, Vec3::new(HALF_W, y * 0.5, deep * 0.5))?);
+                self.counter = Some(world.add_collider_box(place, Vec3::new(HALF_W, y * 0.5, deep * 0.5))?);
             }
             Some(id) if up < 1.0 => {
                 world.remove_collider_box(id);
@@ -293,12 +252,7 @@ impl Shown {
             world.remove_collider_box(id);
         }
         world.remove_lamp(hull.lamp);
-        for id in hull
-            .cargo
-            .into_iter()
-            .chain(hull.canvas)
-            .chain([hull.boat, hull.planks])
-        {
+        for id in hull.cargo.into_iter().chain(hull.canvas).chain([hull.boat, hull.planks]) {
             world.despawn(id);
         }
     }
@@ -306,27 +260,15 @@ impl Shown {
 
 /// The lantern at her stern.
 fn lantern(at: Vec3) -> Lamp {
-    Lamp::point(at, rgb(255, 190, 110), 3.0, 14.0)
-        .flicker(0.06)
-        .shadows(false)
+    Lamp::point(at, rgb(255, 190, 110), 3.0, 14.0).flicker(0.06).shadows(false)
 }
 
 impl Hull {
-    fn sail(
-        &mut self,
-        world: &mut World,
-        berth: &Berth,
-        ashore: f32,
-        sea: f32,
-        clock_s: f64,
-        dt: f32,
-    ) -> EngineResult<()> {
-        let level =
-            |world: &World, [x, z]: [f32; 2]| world.water_level_at(x, sea, z).unwrap_or(sea);
+    fn sail(&mut self, world: &mut World, berth: &Berth, ashore: f32, sea: f32, clock_s: f64, dt: f32) -> EngineResult<()> {
+        let level = |world: &World, [x, z]: [f32; 2]| world.water_level_at(x, sea, z).unwrap_or(sea);
         let still = berth.sail == 0.0;
         // She rides the swell: slow, and never quite the same twice.
-        let wave =
-            |every_s: f64, phase: f64| ((clock_s / every_s + phase) * f64::from(TAU)).sin() as f32;
+        let wave = |every_s: f64, phase: f64| ((clock_s / every_s + phase) * f64::from(TAU)).sin() as f32;
         let y = level(world, berth.at) + 0.07 * wave(5.3, 0.0) + 0.04 * wave(3.1, 0.3);
         let lean = 2.2 * berth.sail;
         let place = Place::new(berth.at[0], y, berth.at[1])
@@ -339,9 +281,7 @@ impl Hull {
             world.set_place(*id, place)?;
             world.set_unseen(*id, !shown)?;
         }
-        let stern = place
-            .to_matrix()
-            .transform_point3(Vec3::new(0.0, 5.3, -12.7));
+        let stern = place.to_matrix().transform_point3(Vec3::new(0.0, 5.3, -12.7));
         world.set_lamp(self.lamp, lantern(stern))?;
         self.wake(world, berth, y, dt)?;
         self.hold(world, place, still)?;
@@ -376,13 +316,8 @@ impl Hull {
             let level = place.with_pitch_deg(0.0).with_roll_deg(0.0);
             for (centre, half) in HULL_SOLIDS {
                 let at = level.to_matrix().transform_point3(centre);
-                let rigid = Place {
-                    position: at,
-                    scale: 1.0,
-                    ..level
-                };
-                self.solids
-                    .push(world.add_collider_box(rigid, half * SCALE)?);
+                let rigid = Place { position: at, scale: 1.0, ..level };
+                self.solids.push(world.add_collider_box(rigid, half * SCALE)?);
             }
         }
         Ok(())
@@ -401,34 +336,25 @@ impl Hull {
         // The land is on her left.
         let from = own.to_world([BOARDS_M, 0.0]);
         let to = self.lands;
-        let at = [
-            from[0] + (to[0] - from[0]) * ashore,
-            from[1] + (to[1] - from[1]) * ashore,
-        ];
+        let at = [from[0] + (to[0] - from[0]) * ashore, from[1] + (to[1] - from[1]) * ashore];
         let bob = 0.05 * ((clock_s / 2.7 * f64::from(TAU)).sin() as f32) * (1.0 - ashore);
         // It lies along her side, and turns in as it leaves.
         let turned = solvane_base::ease::smoothstep(0.0, 0.18, ashore);
-        let yaw = berth.yaw_deg
-            + solvane_base::angle::turn_deg(berth.yaw_deg, flat::yaw_to(from, to)) * turned;
+        let yaw = berth.yaw_deg + solvane_base::angle::turn_deg(berth.yaw_deg, flat::yaw_to(from, to)) * turned;
         let y = level(world, at) - 0.18 + bob;
         world.set_place(self.boat, Place::new(at[0], y, at[1]).with_yaw_deg(yaw))
     }
 }
 
 pub(super) fn build(land: &Continent, def: &ShipDef, now: &Happening) -> EngineResult<Built> {
-    let landing = def
-        .landing(now)
-        .ok_or_else(|| EngineError::InvalidValue("no such strand".into()))?;
+    let landing = def.landing(now).ok_or_else(|| EngineError::InvalidValue("no such strand".into()))?;
     let props = crate::pockets::props_dir();
     let model = |file: &str| crate::material_assets::mesh(props.join(file), &props);
     let (planks, furled) = merchantman(true)?;
     let (_, set) = merchantman(false)?;
     let mut cargo = vec![];
     for &(file, [x, y, z], turn) in CARGO {
-        cargo.push((
-            model(file)?.prepare(),
-            Place::new(x, y, z).with_yaw_deg(turn),
-        ));
+        cargo.push((model(file)?.prepare(), Place::new(x, y, z).with_yaw_deg(turn)));
     }
     let [x, z, yaw] = landing.stall;
     let own = flat::Frame::new([x, z], yaw);
@@ -453,9 +379,7 @@ pub(super) fn build(land: &Continent, def: &ShipDef, now: &Happening) -> EngineR
     let lands = (0..60)
         .map(|i| flat::ahead([x, foot.y, z], to_ship, LANDS_M + i as f32 * 0.5))
         .find(|p| land.height(p[0], p[2]) < sea - AGROUND_M)
-        .ok_or_else(|| {
-            EngineError::InvalidValue(format!("{}: no water before the stall", landing.id))
-        })?;
+        .ok_or_else(|| EngineError::InvalidValue(format!("{}: no water before the stall", landing.id)))?;
     Ok(Built {
         planks: planks.prepare(),
         canvas: [furled.prepare(), set.prepare()],
@@ -482,41 +406,17 @@ fn booth(ground: &impl Fn(f32, f32) -> f32) -> EngineResult<[Mesh; 3]> {
         for (z, high) in POSTS.into_iter().zip(HIGH) {
             // No two of them stand quite straight.
             let top = v(x + side * 0.05 * z, high, z + 0.04 * side);
-            beam(
-                &mut oak,
-                v(x, ground(x, z) - 0.35, z),
-                top + Vec3::Y * 0.12,
-                0.11,
-                wood,
-            )?;
+            beam(&mut oak, v(x, ground(x, z) - 0.35, z), top + Vec3::Y * 0.12, 0.11, wood)?;
             // A stay to a peg in the sand.
             let peg = v(x + side * 0.9, 0.0, z + 0.55 * z.signum());
             let peg = peg.with_y(ground(peg.x, peg.z));
             beam(&mut cloth, top, peg + Vec3::Y * 0.1, 0.025, rope)?;
-            beam(
-                &mut oak,
-                peg - Vec3::Y * 0.25,
-                peg + v(side * 0.05, 0.16, 0.0),
-                0.05,
-                worn,
-            )?;
+            beam(&mut oak, peg - Vec3::Y * 0.25, peg + v(side * 0.05, 0.16, 0.0), 0.05, worn)?;
         }
-        beam(
-            &mut oak,
-            v(x, HIGH[0] - 0.06, POSTS[0]),
-            v(x, HIGH[1] - 0.06, POSTS[1]),
-            0.08,
-            worn,
-        )?;
+        beam(&mut oak, v(x, HIGH[0] - 0.06, POSTS[0]), v(x, HIGH[1] - 0.06, POSTS[1]), 0.08, worn)?;
     }
     for (z, high) in POSTS.into_iter().zip(HIGH) {
-        beam(
-            &mut oak,
-            v(-HALF_W - 0.2, high, z),
-            v(HALF_W + 0.2, high, z),
-            0.085,
-            wood,
-        )?;
+        beam(&mut oak, v(-HALF_W - 0.2, high, z), v(HALF_W + 0.2, high, z), 0.085, wood)?;
     }
     counter(&mut oak, &mut cloth, ground, wood, worn)?;
     awning(&mut cloth)?;
@@ -525,55 +425,25 @@ fn booth(ground: &impl Fn(f32, f32) -> f32) -> EngineResult<[Mesh; 3]> {
     finish_oak(&mut oak, &texture_layer(MedievalLayer::Oak))?;
     finish::cloth()?.apply_triplanar(&mut cloth)?;
     glazed.smooth_normals(40.0);
-    glazed.set_surface_material(SurfaceMaterial {
-        roughness: 0.34,
-        ..SurfaceMaterial::DEFAULT.with_variation(31.0, 9.0)
-    });
+    glazed.set_surface_material(SurfaceMaterial { roughness: 0.34, ..SurfaceMaterial::DEFAULT.with_variation(31.0, 9.0) });
     Ok([oak, cloth, glazed])
 }
 
 /// Planks over two trestles, with gaps between them and ends of any length.
-fn counter(
-    oak: &mut Mesh,
-    cloth: &mut Mesh,
-    ground: &impl Fn(f32, f32) -> f32,
-    wood: Color,
-    worn: Color,
-) -> EngineResult<()> {
+fn counter(oak: &mut Mesh, cloth: &mut Mesh, ground: &impl Fn(f32, f32) -> f32, wood: Color, worn: Color) -> EngineResult<()> {
     let [z, high, deep] = COUNTER;
     let v = Vec3::new;
     for (i, off) in [-1.0f32, 0.0, 1.0].into_iter().enumerate() {
         let ends = [0.06, -0.04, 0.09][i];
-        let at = Mat4::from_translation(v(
-            ends * 0.5,
-            high - 0.05 + 0.006 * i as f32,
-            z + off * deep / 3.0,
-        ));
-        add_box(
-            oak,
-            &at,
-            v(HALF_W * 2.0 - 0.15 + ends, 0.05, deep / 3.0 - 0.012),
-            if i == 1 { worn } else { wood },
-        )?;
+        let at = Mat4::from_translation(v(ends * 0.5, high - 0.05 + 0.006 * i as f32, z + off * deep / 3.0));
+        add_box(oak, &at, v(HALF_W * 2.0 - 0.15 + ends, 0.05, deep / 3.0 - 0.012), if i == 1 { worn } else { wood })?;
     }
     for x in [-HALF_W * 0.72, HALF_W * 0.72] {
         for s in [-1.0f32, 1.0] {
             let foot = v(x, 0.0, z + s * deep * 0.52);
-            beam(
-                oak,
-                foot.with_y(ground(foot.x, foot.z) - 0.12),
-                v(x, high - 0.06, z + s * deep * 0.12),
-                0.075,
-                worn,
-            )?;
+            beam(oak, foot.with_y(ground(foot.x, foot.z) - 0.12), v(x, high - 0.06, z + s * deep * 0.12), 0.075, worn)?;
         }
-        beam(
-            oak,
-            v(x, high * 0.4, z - deep * 0.34),
-            v(x, high * 0.4, z + deep * 0.34),
-            0.05,
-            wood,
-        )?;
+        beam(oak, v(x, high * 0.4, z - deep * 0.34), v(x, high * 0.4, z + deep * 0.34), 0.05, wood)?;
     }
     // A carpet over the front: a border, a field and a row of lozenges.
     let front = z + deep * 0.5 + 0.012;
@@ -582,57 +452,26 @@ fn counter(
     let mid = 0.35;
     let wide = 0.62;
     let mut flat_on = |[x0, y0, x1, y1]: [f32; 4], out: f32, dye: Color| {
-        let p = [
-            v(x0, y0, front + out),
-            v(x1, y0, front + out),
-            v(x1, y1, front + out),
-            v(x0, y1, front + out),
-        ];
+        let p = [v(x0, y0, front + out), v(x1, y0, front + out), v(x1, y1, front + out), v(x0, y1, front + out)];
         quad(cloth, &Mat4::IDENTITY, p, Vec3::Z, dye)
     };
     flat_on([mid - wide, low, mid + wide, top], 0.0, night)?;
-    flat_on(
-        [mid - wide + 0.07, low + 0.07, mid + wide - 0.07, top - 0.02],
-        0.006,
-        madder,
-    )?;
+    flat_on([mid - wide + 0.07, low + 0.07, mid + wide - 0.07, top - 0.02], 0.006, madder)?;
     for i in 0..5 {
         let x = mid + (i as f32 - 2.0) * 0.22;
         let y = (low + top) * 0.5;
         let r = [0.085, 0.15];
-        let p = [
-            v(x - r[0], y, 0.0),
-            v(x, y - r[1], 0.0),
-            v(x + r[0], y, 0.0),
-            v(x, y + r[1], 0.0),
-        ];
+        let p = [v(x - r[0], y, 0.0), v(x, y - r[1], 0.0), v(x + r[0], y, 0.0), v(x, y + r[1], 0.0)];
         let dye = if i % 2 == 0 { sand } else { night };
-        quad(
-            cloth,
-            &Mat4::from_translation(Vec3::Z * (front + 0.012)),
-            p,
-            Vec3::Z,
-            dye,
-        )?;
+        quad(cloth, &Mat4::from_translation(Vec3::Z * (front + 0.012)), p, Vec3::Z, dye)?;
     }
     for i in 0..18 {
         let x = mid - wide + 0.035 + i as f32 * (wide * 2.0 - 0.07) / 17.0;
-        beam(
-            cloth,
-            v(x, low, front),
-            v(x + 0.01, low - 0.07, front + 0.01),
-            0.018,
-            sand,
-        )?;
+        beam(cloth, v(x, low, front), v(x + 0.01, low - 0.07, front + 0.01), 0.018, sand)?;
     }
     // The part that lies on the planks.
     let y = top + 0.004;
-    let lies = [
-        v(mid - wide, y, front),
-        v(mid + wide, y, front),
-        v(mid + wide, y, z - deep * 0.3),
-        v(mid - wide, y, z - deep * 0.3),
-    ];
+    let lies = [v(mid - wide, y, front), v(mid + wide, y, front), v(mid + wide, y, z - deep * 0.3), v(mid - wide, y, z - deep * 0.3)];
     quad(cloth, &Mat4::IDENTITY, lies, Vec3::Y, madder)
 }
 
@@ -645,22 +484,14 @@ fn awning(m: &mut Mesh) -> EngineResult<()> {
     let [z0, z1] = [POSTS[0] - 0.16, POSTS[1] + 0.5];
     let at = |u: f32, t: f32| {
         let sag = 0.13 * (t * TAU * 0.5).sin() + 0.05 * (u * TAU * 1.5).cos().abs() * t;
-        let y = HIGH[0]
-            + 0.07
-            + (HIGH[1] - HIGH[0]) * (z0 + (z1 - z0) * t - POSTS[0]) / (POSTS[1] - POSTS[0]);
+        let y = HIGH[0] + 0.07 + (HIGH[1] - HIGH[0]) * (z0 + (z1 - z0) * t - POSTS[0]) / (POSTS[1] - POSTS[0]);
         Vec3::new((u * 2.0 - 1.0) * half, y - sag, z0 + (z1 - z0) * t)
     };
     let both = |m: &mut Mesh, p: [Vec3; 4], dye: Color| {
         let n = (p[1] - p[0]).cross(p[3] - p[0]).normalize_or(Vec3::Y);
         let under = p.map(|q| q - n * n.y.signum() * 0.012);
         quad(m, &Mat4::IDENTITY, p, n * n.y.signum(), dye)?;
-        quad(
-            m,
-            &Mat4::IDENTITY,
-            under,
-            -n * n.y.signum(),
-            dye.lerp(rgb(40, 34, 28), 0.25),
-        )
+        quad(m, &Mat4::IDENTITY, under, -n * n.y.signum(), dye.lerp(rgb(40, 34, 28), 0.25))
     };
     for i in 0..STRIPES {
         let (a, b) = (i as f32 / STRIPES as f32, (i + 1) as f32 / STRIPES as f32);
@@ -669,10 +500,7 @@ fn awning(m: &mut Mesh) -> EngineResult<()> {
         for j in 0..ALONG {
             let (s, t) = (j as f32 / ALONG as f32, (j + 1) as f32 / ALONG as f32);
             // Sun and salt have bleached it unevenly.
-            let faded = dye.lerp(
-                rgb(222, 204, 168),
-                0.10 + 0.05 * ((i * 5 + j * 3) % 4) as f32,
-            );
+            let faded = dye.lerp(rgb(222, 204, 168), 0.10 + 0.05 * ((i * 5 + j * 3) % 4) as f32);
             both(m, [at(a, s), at(b, s), at(b, t), at(a, t)], faded)?;
         }
         let drop = |k: usize| {
@@ -687,21 +515,9 @@ fn awning(m: &mut Mesh) -> EngineResult<()> {
             }
         }
     }
-    for (u, t, r, dye) in [
-        (0.21f32, 0.42f32, 0.045f32, rgb(150, 92, 44)),
-        (0.71, 0.66, 0.06, rgb(92, 112, 84)),
-    ] {
+    for (u, t, r, dye) in [(0.21f32, 0.42f32, 0.045f32, rgb(150, 92, 44)), (0.71, 0.66, 0.06, rgb(92, 112, 84))] {
         let lift = Vec3::Y * 0.016;
-        both(
-            m,
-            [
-                at(u - r, t - 0.1) + lift,
-                at(u + r, t - 0.08) + lift,
-                at(u + r, t + 0.1) + lift,
-                at(u - r, t + 0.09) + lift,
-            ],
-            dye,
-        )?;
+        both(m, [at(u - r, t - 0.1) + lift, at(u + r, t - 0.08) + lift, at(u + r, t + 0.1) + lift, at(u - r, t + 0.09) + lift], dye)?;
     }
     Ok(())
 }
@@ -709,13 +525,7 @@ fn awning(m: &mut Mesh) -> EngineResult<()> {
 /// Rugs for sale over the beam behind the captain, in folds.
 fn hangings(m: &mut Mesh) -> EngineResult<()> {
     let rugs = [
-        (
-            -1.55f32,
-            0.82f32,
-            1.55f32,
-            rgb(140, 44, 38),
-            rgb(214, 176, 112),
-        ),
+        (-1.55f32, 0.82f32, 1.55f32, rgb(140, 44, 38), rgb(214, 176, 112)),
         (-0.62, 0.5, 1.2, rgb(40, 62, 104), rgb(196, 146, 66)),
         (1.02, 0.62, 1.4, rgb(48, 100, 92), rgb(226, 208, 170)),
     ];
@@ -723,22 +533,18 @@ fn hangings(m: &mut Mesh) -> EngineResult<()> {
         const FOLDS: usize = 12;
         let at = |i: usize, y: f32| {
             let u = i as f32 / FOLDS as f32;
-            let deep =
-                0.035 * (u * TAU * 2.5 + x).sin() * (1.0 - (y - HIGH[0] + long) / long * 0.6);
+            let deep = 0.035 * (u * TAU * 2.5 + x).sin() * (1.0 - (y - HIGH[0] + long) / long * 0.6);
             Vec3::new(x + u * wide, y, POSTS[0] + 0.07 + deep)
         };
         // Bands across it, woven ones and plain.
-        let rows = [
-            0.0f32, 0.05, 0.12, 0.16, 0.5, 0.56, 0.62, 0.86, 0.9, 0.96, 1.0,
-        ];
+        let rows = [0.0f32, 0.05, 0.12, 0.16, 0.5, 0.56, 0.62, 0.86, 0.9, 0.96, 1.0];
         for (k, w) in rows.windows(2).enumerate() {
             let [top, low] = [w[0], w[1]].map(|t| HIGH[0] + 0.03 - long * t);
             for i in 0..FOLDS {
                 let figure = k == 4 && i % 4 < 2;
                 let c = if k % 2 == 1 || figure { band } else { dye };
                 for s in [1.0f32, -1.0] {
-                    let p = [at(i, low), at(i + 1, low), at(i + 1, top), at(i, top)]
-                        .map(|p| p + Vec3::Z * 0.005 * s);
+                    let p = [at(i, low), at(i + 1, low), at(i + 1, top), at(i, top)].map(|p| p + Vec3::Z * 0.005 * s);
                     quad(m, &Mat4::IDENTITY, p, Vec3::Z * s, c)?;
                 }
             }
@@ -752,12 +558,7 @@ fn hangings(m: &mut Mesh) -> EngineResult<()> {
 fn wares(m: &mut Mesh) -> EngineResult<()> {
     let [z, high, _] = COUNTER;
     let top = high + 0.02;
-    let glaze = [
-        rgb(36, 84, 120),
-        rgb(172, 74, 46),
-        rgb(52, 118, 104),
-        rgb(204, 156, 72),
-    ];
+    let glaze = [rgb(36, 84, 120), rgb(172, 74, 46), rgb(52, 118, 104), rgb(204, 156, 72)];
     let mut turned = |at: Vec3, rings: &[(f32, f32)], dye: Color| -> EngineResult<()> {
         const SIDES: usize = 20;
         let p = |k: usize, (r, y): (f32, f32)| {
@@ -768,91 +569,31 @@ fn wares(m: &mut Mesh) -> EngineResult<()> {
             // The shoulder wears a band of figures under the glaze.
             let band = rings.len() == 7 && ring == 2;
             for k in 0..SIDES {
-                let q = [
-                    p(k, pair[0]),
-                    p(k + 1, pair[0]),
-                    p(k + 1, pair[1]),
-                    p(k, pair[1]),
-                ];
-                let out = ((q[0] + q[2]) * 0.5 - at).with_y(0.0)
-                    + Vec3::Y * 0.2 * (pair[0].0 - pair[1].0).signum();
-                let dye = if band && k % 4 < 2 {
-                    rgb(222, 206, 170)
-                } else {
-                    dye
-                };
+                let q = [p(k, pair[0]), p(k + 1, pair[0]), p(k + 1, pair[1]), p(k, pair[1])];
+                let out = ((q[0] + q[2]) * 0.5 - at).with_y(0.0) + Vec3::Y * 0.2 * (pair[0].0 - pair[1].0).signum();
+                let dye = if band && k % 4 < 2 { rgb(222, 206, 170) } else { dye };
                 // Glaze runs, and pools darker toward the foot.
-                let shade = 0.1 * ((k * 7 + ring * 3) % 5) as f32 / 4.0
-                    + if ring == 0 { 0.22 } else { 0.0 };
+                let shade = 0.1 * ((k * 7 + ring * 3) % 5) as f32 / 4.0 + if ring == 0 { 0.22 } else { 0.0 };
                 quad(m, &Mat4::IDENTITY, q, out, dye.lerp(rgb(30, 24, 20), shade))?;
             }
         }
         Ok(())
     };
-    let jar = [
-        (0.05, 0.0),
-        (0.095, 0.07),
-        (0.1, 0.14),
-        (0.06, 0.21),
-        (0.045, 0.24),
-        (0.062, 0.265),
-        (0.0, 0.25),
-    ];
-    for (i, (x, off, s)) in [
-        (-1.45f32, 0.1f32, 1.15f32),
-        (-1.2, -0.12, 0.9),
-        (-0.98, 0.12, 0.75),
-        (1.3, 0.02, 1.2),
-        (1.52, -0.16, 0.8),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        turned(
-            Vec3::new(x, top, z + off),
-            &jar.map(|(r, y)| (r * s, y * s)),
-            glaze[i % glaze.len()],
-        )?;
+    let jar = [(0.05, 0.0), (0.095, 0.07), (0.1, 0.14), (0.06, 0.21), (0.045, 0.24), (0.062, 0.265), (0.0, 0.25)];
+    for (i, (x, off, s)) in [(-1.45f32, 0.1f32, 1.15f32), (-1.2, -0.12, 0.9), (-0.98, 0.12, 0.75), (1.3, 0.02, 1.2), (1.52, -0.16, 0.8)].into_iter().enumerate() {
+        turned(Vec3::new(x, top, z + off), &jar.map(|(r, y)| (r * s, y * s)), glaze[i % glaze.len()])?;
     }
-    let bowl = [
-        (0.04, 0.0),
-        (0.05, 0.02),
-        (0.12, 0.075),
-        (0.11, 0.07),
-        (0.0, 0.03),
-    ];
+    let bowl = [(0.04, 0.0), (0.05, 0.02), (0.12, 0.075), (0.11, 0.07), (0.0, 0.03)];
     for (x, off) in [(-0.62f32, 0.03f32), (1.08, -0.14)] {
         turned(Vec3::new(x, top, z + off), &bowl, rgb(196, 146, 66))?;
     }
-    let lamp = [
-        (0.0, 0.3),
-        (0.05, 0.25),
-        (0.085, 0.2),
-        (0.085, 0.06),
-        (0.05, 0.02),
-        (0.0, 0.0),
-    ];
-    let hung = [-1.25f32, -0.45, 0.55, 1.35]
-        .map(|x| Vec3::new(x, HIGH[1] - 0.34 - 0.07 * x.abs(), POSTS[1]));
+    let lamp = [(0.0, 0.3), (0.05, 0.25), (0.085, 0.2), (0.085, 0.06), (0.05, 0.02), (0.0, 0.0)];
+    let hung = [-1.25f32, -0.45, 0.55, 1.35].map(|x| Vec3::new(x, HIGH[1] - 0.34 - 0.07 * x.abs(), POSTS[1]));
     for (i, at) in hung.into_iter().enumerate() {
-        turned(
-            at - Vec3::Y * 0.3,
-            &lamp,
-            if i % 2 == 0 {
-                rgb(206, 154, 70)
-            } else {
-                glaze[2]
-            },
-        )?;
+        turned(at - Vec3::Y * 0.3, &lamp, if i % 2 == 0 { rgb(206, 154, 70) } else { glaze[2] })?;
     }
     for at in hung {
-        beam(
-            m,
-            at - Vec3::Y * 0.02,
-            at.with_y(HIGH[1]),
-            0.014,
-            rgb(150, 122, 84),
-        )?;
+        beam(m, at - Vec3::Y * 0.02, at.with_y(HIGH[1]), 0.014, rgb(150, 122, 84))?;
     }
     Ok(())
 }
@@ -879,18 +620,10 @@ mod tests {
                 let [x, z] = own.to_world([across, ahead]);
                 land.drawn_height(x, z) - sea
             };
-            let round: Vec<f32> = (-3..=3)
-                .flat_map(|a| (-2..=3).map(move |b| (a, b)))
-                .map(|(a, b)| high(a as f32, b as f32))
-                .collect();
-            let (low, top) = round
-                .iter()
-                .fold((f32::MAX, f32::MIN), |(l, t), h| (l.min(*h), t.max(*h)));
+            let round: Vec<f32> = (-3..=3).flat_map(|a| (-2..=3).map(move |b| (a, b))).map(|(a, b)| high(a as f32, b as f32)).collect();
+            let (low, top) = round.iter().fold((f32::MAX, f32::MIN), |(l, t), h| (l.min(*h), t.max(*h)));
             if low < 0.5 || top - low > 1.1 {
-                wrong.push(format!(
-                    "{}: the stall's sand lies {low:.2} to {top:.2} m over the sea",
-                    l.id
-                ));
+                wrong.push(format!("{}: the stall's sand lies {low:.2} to {top:.2} m over the sea", l.id));
             }
             let Some(way) = crate::host::ship_way::sea_way(&land, l) else {
                 wrong.push(format!("{}: no way through the sea", l.id));
@@ -905,17 +638,13 @@ mod tests {
                 ends_s: lasts_s,
                 level: 1,
             };
-            let [shoal, off_span, turns] =
-                crate::host::ship_way::sailed(&land, def, l, now.way.clone(), lasts_s);
+            let [shoal, off_span, turns] = crate::host::ship_way::sailed(&land, def, l, now.way.clone(), lasts_s);
             println!("{}: sand {low:.2} to {top:.2} m, least water {shoal:.1} m, {off_span:.0} m off the span, turns {turns:.1}", l.id);
             if shoal < 2.4 {
                 wrong.push(format!("{}: only {shoal:.1} m of water on her way", l.id));
             }
             if turns > 5.0 {
-                wrong.push(format!(
-                    "{}: she turns by {turns:.1} degrees a second",
-                    l.id
-                ));
+                wrong.push(format!("{}: she turns by {turns:.1} degrees a second", l.id));
             }
             if off_span < 60.0 {
                 wrong.push(format!("{}: {off_span:.0} m from the Concord", l.id));
