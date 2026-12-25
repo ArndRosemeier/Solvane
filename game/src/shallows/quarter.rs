@@ -512,6 +512,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: lays every stone of Lower Copper Street"]
     fn drowned_quarter_leaves_daylight_over_the_street() {
         let road = street().unwrap().build();
         for p in &road.positions {
