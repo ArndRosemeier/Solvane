@@ -234,7 +234,7 @@ impl Survey<'_> {
                         c.map.places.iter().any(|t| {
                             t.kind == "settlement"
                                 && dist(t.at, p) < t.footprint_m.unwrap_or(0.) + gap
-                        })
+                        }) || c.holds.iter().any(|h| h.off_walls(x, z) < gap)
                     })
                     || h.avoids
                         .get("camp")
