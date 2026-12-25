@@ -49,7 +49,11 @@ pub(in super::super) fn section(
         ]
         .map(|(x, z)| p + v(x, 0., z))
     };
-    let (lo, hi) = (rim(a, bottom), rim(b, top));
+    let (mut lo, mut hi) = (rim(a, bottom), rim(b, top));
+    if b.y < a.y {
+        // Built from the top down, its faces would all look inward.
+        std::mem::swap(&mut lo, &mut hi);
+    }
     #[cfg(test)]
     crate::flicker::note(&[lo, hi].concat(), 0.);
     for i in 0..8 {
