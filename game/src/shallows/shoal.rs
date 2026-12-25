@@ -135,6 +135,60 @@ pub(super) fn street(bed: Vec3) -> Vec<Fish> {
     out
 }
 
+/// The round a stream of fish takes over a great reef, m along x and z.
+pub(super) const ROUND: [f32; 2] = [5.6, 4.2];
+
+/// Over a great reef: a ribbon of hand-long fish, orange or blue, that winds
+/// on without an end and pours past the corals, a few larger ones behind it,
+/// and some bright ones that hang over one head.
+pub(super) fn stream(seed: u64, middle: Vec3) -> Vec<Fish> {
+    const SMALL: usize = 220;
+    let mut rng = super::Rng::new(seed);
+    // Orange shows far through the blue; every third stream is blue.
+    let colour = if rng.chance(0.67) { 3 } else { 4 };
+    let start = rng.range([0., TAU]);
+    let mut out: Vec<Fish> = (0..SMALL)
+        .map(|i| {
+            let [file, tier] = [rng.range([-1., 1.]), rng.range([-1., 1.])];
+            // Thick in the middle of the ribbon, thin at its ends.
+            let along = i as f32 / SMALL as f32;
+            let thick = (along * std::f32::consts::PI).sin().sqrt();
+            Fish {
+                species: 0,
+                variant: colour,
+                center: middle + Vec3::Y * (0.1 + 0.6 * tier * thick),
+                radii: [ROUND[0] + 1.1 * file * thick, ROUND[1] + 0.8 * file * thick],
+                phase: start + along * 3.7,
+                side: if file < 0. { -1. } else { 1. },
+                length: rng.range([0.17, 0.28]),
+                flight: 0.,
+            }
+        })
+        .collect();
+    out.extend((0..3).map(|i| Fish {
+        species: 0,
+        variant: 0,
+        center: middle + Vec3::Y * rng.range([0.1, 0.6]),
+        radii: [ROUND[0] * 0.8, ROUND[1] * 0.8],
+        phase: start + 4.5 + i as f32 * 0.2,
+        side: if i % 2 == 0 { -1. } else { 1. },
+        length: rng.range([0.3, 0.42]),
+        flight: 0.,
+    }));
+    let head = middle + Vec3::new(rng.range([-3., 3.]), -0.2, rng.range([-2., 2.]));
+    out.extend((0..9).map(|i| Fish {
+        species: 1,
+        variant: 7 - colour,
+        center: head + Vec3::new(rng.range([-1.2, 1.2]), rng.range([-0.3, 0.6]), rng.range([-1.2, 1.2])),
+        radii: [rng.range([0.25, 0.7]), rng.range([0.2, 0.6])],
+        phase: rng.range([0., TAU]),
+        side: if i % 2 == 0 { -1. } else { 1. },
+        length: rng.range([0.12, 0.2]),
+        flight: 0.,
+    }));
+    out
+}
+
 pub(super) fn wild(seed: u64, water: crate::land::seabed::Water) -> Vec<Fish> {
     let mut rng = super::Rng::new(seed);
     let species = if water.sea {
