@@ -96,3 +96,13 @@ footprints, chips and litter, warm low afternoon sun, crisp contrast").
 
 What they ask for: the trodden ground is broken up by ruts, chips and litter instead of one flat red, and
 the smoke over a camp lets the sky through.
+
+`trampled_field.webp` and `trampled_camp.webp` (2026-12-25) repaint two frames of the Goat Fold on the real land. Prompt:
+"Repaint this same frame, same camera, keep every shape ... the flat dark red sheet of ground becomes real trampled desert
+ground of a battlefield: pale orange dust scuffed over rust-brown earth, churned patches, dragged ruts, cracked clods,
+broken red stones, splinters and dry straw, fading raggedly into the surrounding orange sand". The ground is `Trodden::lay`
+in `game/src/land.rs` with the sets `red_trampled` and `red_ruts`. The example has no regions, so look at the ground of a
+stretch with the continent scene, from `calibration/continent` (about three minutes):
+
+    CONT_VIEW=shot_list CONT_AIR=off CONT_HERO_FRAMES=6 \
+    CONT_SHOTS="3470,-1985,3,3440,-2030,0.5;3405,-2050,3,3361,-2072,1" ../../target/release/continent
