@@ -954,6 +954,8 @@ pub struct Folk {
     watched: BTreeSet<String>,
     /// The camps whose people are in. Mutate only via Folk::camps_near.
     camped: BTreeSet<String>,
+    /// What a keeper holds on to, right hand and left.
+    holds: BTreeMap<String, [Vec3; 2]>,
     new_watches: Vec<NewWatch>,
     /// Seconds to dress a town, keyed by its usual people for the verify report.
     pub dressed_s: BTreeMap<String, f32>,
@@ -974,6 +976,7 @@ impl Folk {
             givers: vec![],
             watched: BTreeSet::new(),
             camped: BTreeSet::new(),
+            holds: BTreeMap::new(),
             new_watches: vec![],
             dressed_s: BTreeMap::new(),
         })
@@ -1127,6 +1130,7 @@ impl Folk {
                 let [x, _, z] = end.at;
                 let spot = [x.into(), z.into(), f64::from(90.0 - end.yaw_deg).to_radians()];
                 self.camped.insert(person.town.clone());
+                self.holds.insert(person.id.clone(), [-1., 1.].map(|side| crate::realm::hand(end, side)));
                 self.arrive(&person.town, &person.people, vec![(person.clone(), StandingPost { spot, deck: None })], None)?;
             } else if here && away > CAMP_OUT_M {
                 self.camped.remove(&person.town);
@@ -1262,6 +1266,10 @@ impl Folk {
         let place = Place::new(feet.x, feet.y, feet.z).with_yaw_deg(post.yaw_deg);
         let clip = self.spec.clip_of(&self.spec.givers[&post.id].pose);
         let e = g.spawn(world, place, &clip)?;
+        if let Some([right, left]) = self.holds.get(&post.id) {
+            world.set_hand_ik(e, Hand::Right, Some(HandIk::to_point(*right)))?;
+            world.set_hand_ik(e, Hand::Left, Some(HandIk::to_point(*left)))?;
+        }
         world.set_label(
             e,
             Label::new(post.name.clone())

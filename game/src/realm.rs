@@ -223,6 +223,13 @@ mod tests {
     }
 }
 
+/// Where a hand of the one who holds the door is, arms held out to the
+/// chains: -1 the right one, 1 the left.
+pub fn hand(keeper: RingEnd, side: f32) -> Vec3 {
+    let turn = Quat::from_rotation_y(keeper.yaw_deg.to_radians());
+    Vec3::from_array(keeper.at) + turn * Vec3::new(side * 0.56, 1.2, 0.17)
+}
+
 /// Those who hold the realms' doors, and where each stands.
 pub fn keepers<'a>(dungeons: &'a [Arc<Warren>], book: &'a QuestBook) -> impl Iterator<Item = (&'a Person, RingEnd)> {
     dungeons.iter().filter_map(|w| Some((w.id(), w.realm()?.keeper))).flat_map(|(id, end)| {

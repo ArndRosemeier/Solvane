@@ -11,11 +11,10 @@ const MIDDLE_M: f32 = 5.;
 /// The chains bow this far up on their way, so that one can walk under them.
 const HIGH_M: f32 = 30.;
 
-/// One of Ysmere's hands: -1 her right, 1 her left, as she faces the ring.
+/// Where a chain begins in one of Ysmere's fists: -1 her right, 1 her left.
 pub(super) fn hand(realm: &Realm, side: f32) -> Vec3 {
-    let at = realm.keeper;
-    let turn = Quat::from_rotation_y(at.yaw_deg.to_radians());
-    Vec3::from_array(at.at) + turn * v(side * 0.52, 0.94, 0.12)
+    let wrist = crate::realm::hand(realm.keeper, side);
+    wrist + (wrist - Vec3::from_array(realm.keeper.at)).with_y(0.).normalize() * 0.05 - Y * 0.07
 }
 
 pub(super) fn raise(w: &Warren, realm: &Realm, batches: &mut Batch, lamps: &mut Vec<Lamp>, solids: &mut Stops) -> EngineResult<()> {
@@ -24,9 +23,9 @@ pub(super) fn raise(w: &Warren, realm: &Realm, batches: &mut Batch, lamps: &mut 
     let [x, z] = realm.at;
     let far = |dx: f32, y: f32, dz: f32| v(x + dx, y, z + dz);
     // Tide is wet, and things have grown on it.
-    grown(hand(realm, -1.) - Y * 0.14, far(-352., 66., 236.), rgb(112, 132, 112), Some(rgb(206, 200, 176)), &mut rng, batches)?;
+    grown(hand(realm, -1.) - Y * 0.05, far(-352., 66., 236.), rgb(112, 132, 112), Some(rgb(206, 200, 176)), &mut rng, batches)?;
     // Stone, the patient one.
-    grown(hand(realm, 1.) - Y * 0.14, far(336., 62., 262.), rgb(176, 170, 164), None, &mut rng, batches)?;
+    grown(hand(realm, 1.) - Y * 0.05, far(336., 62., 262.), rgb(176, 170, 164), None, &mut rng, batches)?;
     storm(hand(realm, 1.), far(372., 128., 96.), &mut rng, batches)
 }
 
