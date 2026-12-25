@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.893 (2026-12-25)
+
+- **Gold everywhere in the Veil of Flame.** The lake lay far below the city and could only be seen from the ring of ice. Now
+  lakes of gold stand in the rock beside the hammers, the landing and the toll court and in a ring round the great anvil.
+  Broad falls climb from one to the next, streams climb the great tower, and rivers of gold run in the mountains.
+- Whoever steps into one of the new lakes burns, as in the great one.
+
 ## 0.892 (2026-12-25)
 
 - The cheat menu (Ctrl+Shift+F12) and the Gate list the Veil of Flame, so one can look at it without the key: the first

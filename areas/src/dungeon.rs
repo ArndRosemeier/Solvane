@@ -29,7 +29,7 @@ pub use raise::{Raise, RaiseForm};
 mod open_air;
 pub use open_air::OpenAir;
 mod realm;
-pub use realm::{Realm, RingEnd};
+pub use realm::{Pan, Realm, RingEnd};
 mod crossing;
 pub use crossing::{Crossing, SpanKind};
 mod town;

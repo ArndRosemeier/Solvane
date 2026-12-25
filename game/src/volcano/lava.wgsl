@@ -4,7 +4,8 @@
 // near the bank it lies (green) and how fast it runs (blue, in 8 m/s).
 // Params: 0 = glow, metres of a plate, 1 on a lake, how much more of the melt
 // lies open than on a hillside; 1 = whether it is gold and not rock, and whether the
-// gold runs clean, as a stream does (uv.y is then metres along it).
+// gold runs clean, as a stream does (uv.y is then metres along it), and how
+// far its threads are drawn out: less is longer, 0 is as on a chain.
 
 fn lava_hash(c: vec2<f32>) -> vec2<f32> {
     let q = vec2<f32>(dot(c, vec2<f32>(127.1, 311.7)), dot(c, vec2<f32>(269.5, 183.3)));
@@ -127,7 +128,8 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
     let sb = lava_skin(p - run * (b - 0.5) * every + 17.3, heat, open);
     let skin = mix(sa, sb, smoothstep(0.25, 0.75, abs(2.0 * a - 1.0)));
     if (m.params[1].x > 0.5 && max(lake, m.params[1].y) > 0.5) {
-        let drawn = m.uv * vec2<f32>(1.0, 0.16) - vec2<f32>(0.0, m.time * speed * 0.16);
+        let threads = select(0.16, m.params[1].z, m.params[1].z > 0.0);
+        let drawn = m.uv * vec2<f32>(1.0, threads) - vec2<f32>(0.0, m.time * speed * threads);
         let run = gold_run(mix(drawn, m.uv, lake) / plate, m.time);
         let hot = run.x * (0.85 + 0.3 * lava_noise(m.uv * 0.02 + m.time * 0.03));
         o.emission = gold_colour(hot) * (pow(hot, 1.8) * m.params[0].x);
