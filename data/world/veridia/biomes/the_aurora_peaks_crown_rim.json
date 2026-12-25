@@ -73,7 +73,7 @@
     "tree": "fir",
     "trees": 0.045,
     "shrub": "dry_shrub",
-    "rock_tint": "#8193a6",
+    "rock_tint": "#EBF4FF",
     "talus_rocks": 0.89,
     "outcrop_rocks": 0.49,
     "brush": 0.04,
