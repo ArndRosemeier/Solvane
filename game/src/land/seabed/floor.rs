@@ -26,6 +26,17 @@ const SALT: u64 = 0xF1_00_12;
 /// Sea grass keeps out of the breakers and stops where the light does.
 const MEADOW_DEPTH: [f32; 2] = [1.7, 19.];
 
+/// Sea grass and what crawls in it stay out of the sun's shadow maps: under
+/// the dancing light nobody misses their shadows, and they are many.
+pub(in crate::land) fn spare_shadows(world: &mut World, name: &str, set: LodId) -> EngineResult<()> {
+    if [MEADOW, CRAWLERS].contains(&name) {
+        for level in world.lod_levels(set)? {
+            world.set_casts_shadow(level, false)?;
+        }
+    }
+    Ok(())
+}
+
 /// Every model of the floor that only the floor uses. The shells, pebbles
 /// and wood are those of the tide line.
 pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {

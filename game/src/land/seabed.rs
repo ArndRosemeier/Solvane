@@ -1,6 +1,7 @@
 //! Submerged habitat on the same streaming tiles as dry land. Locations
 //! depend on the world grid, never on a camera, tile size or load order.
 mod floor;
+pub(super) use floor::spare_shadows;
 mod garden;
 mod rock;
 #[cfg(test)]
