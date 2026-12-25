@@ -25,7 +25,7 @@
       "tile_m": 1.65
     },
     "talus": {
-      "set": "granite_scree",
+      "set": "basalt_scree",
       "tile_m": 3.0
     },
     "road": {"set": "forest_track", "tile_m": 3.0},
@@ -63,7 +63,6 @@
     "tree_mix": ["moss_chestnut", "moss_chestnut", "palm", "acacia"],
     "trees": 2.09,
     "shrub": "shrub",
-    "rock_tint": "#957D68",
     "talus_rocks": 0.89,
     "outcrop_rocks": 0.49,
     "brush": 0.86,

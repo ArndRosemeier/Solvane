@@ -980,6 +980,11 @@ impl GroundRecipe {
             self.beach.as_ref().unwrap_or(&BEACH_SAND),
         ]
     }
+
+    /// Whether this is ground of lava rock, with molten rock in its cracks.
+    pub fn glows(&self) -> bool {
+        self.sets().iter().any(|s| s.glow.is_some())
+    }
 }
 
 /// The ground sets a continent paints with: the Suncoast roles first (turf,

@@ -129,7 +129,6 @@
   "scatter": {
     "tree": "stone_pine",
     "shrub": "dry_shrub",
-    "rock_tint": "#ECE8DC",
     "talus_rocks": 0.7,
     "outcrop_rocks": 0.8,
     "brush": 0.6,

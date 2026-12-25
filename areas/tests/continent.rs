@@ -971,6 +971,34 @@ fn a_districts_stone_is_its_own_wherever_regions_blend() {
     }
 }
 
+/// Between two regions plants are dealt out from both, but not onto lava rock:
+/// ferns and palms of the Verdant Rim stood between the Soot Glass Caldera's
+/// glowing cracks. And what lies under a wall is of the wall's own stone.
+#[test]
+#[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
+fn nothing_of_a_neighbour_grows_on_lava_rock() {
+    let c = veridia();
+    let recipe = |r: usize| c.recipes.recipes[r].as_ref().expect("a recipe");
+    let (mut lava, mut kept_out) = (0, 0);
+    for i in 0..300 {
+        for j in 0..300 {
+            let (x, z) = (-1000.0 + i as f32 * 20.0, 5000.0 + j as f32 * 20.0);
+            let here = c.regions_at(x, z);
+            if !here.iter().any(|&(r, w)| w >= 0.3 && recipe(r).ground.glows()) {
+                assert_eq!(c.growing_region(x, z), c.scatter_region(x, z));
+                continue;
+            }
+            assert!(recipe(c.growing_region(x, z)).ground.glows(), "at {x}, {z}");
+            lava += 1;
+            kept_out += usize::from(c.growing_region(x, z) != c.scatter_region(x, z));
+        }
+    }
+    assert!(lava > 1000 && kept_out > 50, "{lava} on lava rock, {kept_out} kept out");
+    for r in c.recipes.recipes.iter().flatten().filter(|r| r.ground.cliff.set == "basalt_face") {
+        assert_eq!(r.ground.talus.set, "basalt_scree", "{}", r.id);
+    }
+}
+
 /// Level rock of a district away from its walls is turf with patches of
 /// chalk; at a wall's lip the rock is bare. (A way up and a bench were
 /// level bands of white, seen from a top.)

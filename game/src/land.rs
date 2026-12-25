@@ -2537,7 +2537,7 @@ impl Land {
             1..=3 => tree_region(c, x, z),
             // Stone is of the land it broke from.
             salt if STONE_RULES.contains(&salt) => c.stone_region(x, z),
-            _ => c.scatter_region(x, z),
+            _ => c.growing_region(x, z),
         };
         self.regional_share(c, region, rule, x, z, ground)
     }
@@ -2712,7 +2712,7 @@ impl Land {
         ));
         let known = match rule.salt {
             // (Its share needs the slope: what it could be at most.)
-            7 if c.brush_most(c.scatter_region(x, z), x, z) <= throw && !self.crowds(c, x, z) => {
+            7 if c.brush_most(c.growing_region(x, z), x, z) <= throw && !self.crowds(c, x, z) => {
                 return false;
             }
             7 | 5 => None,
@@ -5512,6 +5512,9 @@ fn mixed_tree(seed: u64, kinds: &[String], x: f32, z: f32) -> Option<&str> {
 /// more trees than the sparse region it reaches into (Valenport's stone
 /// pines), far from the border.
 pub fn tree_region(c: &Continent, x: f32, z: f32) -> usize {
+    if let Some(lava) = c.lava_rock_region(x, z) {
+        return lava;
+    }
     let t = c.regions_at(x, z);
     let w = t.map(|(_, w)| if w < TREE_BLEND_FLOOR { 0.0 } else { w * w * w });
     let sum: f32 = w.iter().sum();

@@ -14,7 +14,7 @@
     "outcrops": 0.27,
     "cliff": {"set": "basalt_face", "tile_m": 1.65, "glow": {"strength": 1.8, "cover": 0.22}},
     "talus": {
-      "set": "granite_scree",
+      "set": "basalt_scree",
       "tile_m": 3.0
     },
     "road": {"set": "trodden_earth", "tile_m": 3.0},
@@ -50,7 +50,6 @@
     "tree_mix": ["burnt_pine", "burnt_pine", "birch_snag"],
     "trees": 1.0,
     "shrub": "char_shrub",
-    "rock_tint": "#857175",
     "talus_rocks": 0.89,
     "outcrop_rocks": 0.7,
     "brush": 0.23,
