@@ -306,7 +306,7 @@ still load and play, unheard, so a missing file still fails. Do not mute in any 
 - **CI runs locally.** GitHub CI delays became a bottleneck. Fetch `origin/main`,
   integrate it into the PR branch and check the version and changelog. Run
   `python3 tools/check.py` from the repository root on the exact revision to merge.
-  It checks function length, the player manual and the fast tests. Only exit 0 is green.
+  It checks that no file is missing from git, function length, the player manual and the fast tests. Only exit 0 is green.
   Record the local result in the PR. GitHub's CI workflow is manual only.
 - **Merge when the work is ready.** After a green local check, squash-merge the PR
   directly into `main` with `gh pr merge <number> --squash --match-head-commit <tested-sha>`.
