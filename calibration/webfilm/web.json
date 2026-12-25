@@ -14,9 +14,12 @@
  "brambleford": {"from": 0, "to": 9, "still": 4.5},
  "kraghold": {"from": 0, "to": 9, "still": 2.5},
  "bel-khaz": {"from": 0, "to": 9, "still": 4.5},
- "saint-veyn": {"from": 0, "to": 10, "still": 8.5},
+ "saint-veyn": {"from": 0, "to": 10, "still": 3.6},
  "sheared-spire": {"from": 0, "to": 10, "still": 6.4},
  "cistern": {"from": 0, "to": 9, "still": 7.4},
  "pale-conclave": {"from": 0, "to": 10, "still": 5},
- "sovereign": {"from": 0, "to": 6.5, "still": 3.3}
+ "sovereign": {"from": 0, "to": 6.5, "still": 3.3},
+ "fight-dragon": {"master": "fight-dragon-red", "from": 0, "to": 5.2, "still": 1.2},
+ "fight-frost": {"master": "fight-dragon-wide", "from": 0, "to": 5.6, "still": 2.5},
+ "fight-fire": {"master": "fight-fire-close", "from": 0, "to": 6, "still": 3}
 }

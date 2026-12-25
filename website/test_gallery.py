@@ -45,16 +45,6 @@ def exercise(page, base):
         page.keyboard.press("ArrowRight")
     page.keyboard.press("Escape")
 
-    sliders = page.locator(".split-view input")
-    assert sliders.count() == 1
-    for slider, labels in zip(sliders.all(), ["68% first pass, 32% later pass"]):
-        slider.evaluate("""e => {
-            e.value = 68;
-            e.dispatchEvent(new Event('input'));
-        }""")
-        assert slider.get_attribute("aria-valuetext") == labels
-        assert slider.evaluate("e => e.parentElement.style.getPropertyValue('--split')") == "68%"
-
     page.click("#sound")
     page.wait_for_selector('#sound[aria-pressed="true"]')
     page.locator("#game-shots a[data-track]").first.click()

@@ -131,29 +131,11 @@ Three.js 0.186.0 available at `node_modules/three` and the game GLB at
 use **Save flight atlas** and replace `website/media/griffin.webp`.
 These build dependencies stay out of both the website ZIP and the launcher.
 
-## Behind the game
+## What the page says
 
-The Engine chapter shows the eight starter hollows from Solvane 0.383.
-These are schematic plans of real layouts, with the two mines first for
-comparison. The star marks the entrance. To refresh the data in `site.js`,
-use `Warren::hollows_flat` with `data/world/veridia/hollows.json`. Subtract
-the entrance yard's X and Z from each chamber centre and tunnel point and
-round to metres. The room symbols use the mean of the two horizontal radii.
-Each diagram scales to fit, so distances across diagrams are not comparable.
-
-The feature notes describe Engine revision `5c599c4e`. Check them against
-`engine/src/proc_terrain.rs`, `voxel_terrain.rs`, `render/instance_cull.rs`,
-`render/gi.rs`, `water/sim.rs` and `nav.rs` when updating the engine.
-
-The development chapter follows Toolbox's `docs/WAY-OF-WORKING.md` and
-rule 7 of `scaffold/AGENTS.md.template`. The Red Crags illustrate the
-general scene workflow. Under `calibration/regions/red_crags/`, the AI
-references are `concept/c1.webp` and `reference/road2-paintover.webp`,
-copied as `crags-concept.webp` and `crags-target.webp` respectively.
-The In engine slider in this chapter compares game captures at the same
-camera. Its left side uses `shots/road2-v1.png` encoded as
-`crags-first.webp`. Its right side uses `crags.webp`
-from `shots/road2-haze.png`.
+Arnd (2026-12-25): show the graphics, never talk about them. The films and pictures carry the
+variety. The words say why the game is fun to play: what one does, what can go wrong, what one
+takes home. No lines about stones, light, engine features or how scenes are made.
 
 ## Gnollcrag camera tour
 

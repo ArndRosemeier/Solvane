@@ -52,22 +52,6 @@ sound.onclick = async () => {
   catch { sound.lastElementChild.textContent = "Audio unavailable"; }
 };
 
-// All carousels use the same buttons, wraparound and keyboard controls.
-function carousel(root, count, render) {
-  let index = 0;
-  function show(i) {
-    index = (i + count) % count;
-    render(index);
-  }
-  root.querySelector(".prev").onclick = () => show(index - 1);
-  root.querySelector(".next").onclick = () => show(index + 1);
-  root.onkeydown = e => {
-    if (e.key === "ArrowLeft") show(index - 1);
-    if (e.key === "ArrowRight") show(index + 1);
-  };
-  return show;
-}
-
 // The gallery viewer.
 const viewer = $("#viewer");
 const theme = $("#theme");
@@ -164,63 +148,6 @@ viewer.ontouchend = e => {
   if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 2)) showPhoto(current + Math.sign(dx));
   touch = null;
 };
-
-// Plan views from Solvane's Warren::hollows_flat, relative to each entrance yard.
-// The two mines come first so visitors can compare the same recipe with two seeds.
-const hollows = [
-  {"name":"Saltwick Cut","seed":920,"town":"Valenport","rooms":[[47,32,8.8],[65,7,9.6],[82,-16,9.4],[112,-3,8.3],[136,15,8.2]],"path":"M2,2 7,4 36,24 47,32M47,32 54,22 65,7M65,7 72,-1 82,-16M82,-16 96,-9 112,-3M112,-3 125,8 136,15"},
-  {"name":"The Copper Lode","seed":916,"town":"Brambleford","rooms":[[54,-26,8.2],[78,-41,8.3],[65,1,9.3],[94,-11,8.6],[121,-24,9.5]],"path":"M3,-1 7,-4 39,-19 54,-26M54,-26 68,-36 78,-41M78,-41 87,-24 94,-11M94,-11 110,-18 121,-24M94,-11 81,-5 65,1M54,-26 63,-7 65,1M78,-41 101,-40 121,-24"},
-  {"name":"Bellkeeper's Rest","seed":475,"town":"Valenport","rooms":[[42,42,9.9],[22,63,9.5],[63,21,9.9],[85,-2,8.7]],"path":"M2,2 6,6 30,30 42,42M42,42 33,52 22,63M42,42 50,33 63,21M63,21 74,11 85,-2"},
-  {"name":"Briarjaw Hollow","seed":917,"town":"Brambleford","rooms":[[-58,11,9.0],[-50,40,8.6],[-45,75,8.1],[-74,81,8.8]],"path":"M-3,1 -8,2 -42,8 -58,11M-58,11 -54,28 -50,40M-50,40 -50,61 -45,75M-45,75 -57,76 -74,81M-50,40 -68,56 -74,81"},
-  {"name":"Silkroot Grotto","seed":149,"town":"Oakhaven","rooms":[[-15,-56,9.9],[-20,-86,10.1],[4,-95,9.5],[-29,-116,9.4]],"path":"M-1,-3 -2,-8 -11,-42 -15,-56M-15,-56 -20,-68 -20,-86M-20,-86 -8,-88 4,-95M-20,-86 -26,-103 -29,-116M-15,-56 -1,-72 4,-95M4,-95 -10,-112 -29,-116"},
-  {"name":"Greybough Deep","seed":736,"town":"Oakhaven","rooms":[[-21,53,9.2],[-51,41,7.9],[-35,80,8.3],[-81,31,8.0]],"path":"M-1,3 -3,7 -16,40 -21,53M-21,53 -35,47 -51,41M-51,41 -67,36 -81,31M-21,53 -29,68 -35,80"},
-  {"name":"The Ash Vault","seed":815,"town":"Grom-Vash","rooms":[[53,22,9.3],[83,35,9.1],[112,46,9.3],[139,59,10.0],[149,32,10.4]],"path":"M3,1 7,3 40,17 53,22M53,22 67,30 83,35M83,35 99,43 112,46M112,46 123,52 139,59M139,59 141,48 149,32"},
-  {"name":"Emberweb Rift","seed":781,"town":"Grom-Vash","rooms":[[-58,10,9.0],[-64,-20,8.3],[-89,13,9.0]],"path":"M-3,1 -8,1 -42,7 -58,10M-58,10 -60,-2 -64,-20M-58,10 -79,15 -89,13M-64,-20 -82,-8 -89,13"},
-];
-const plans = $("#plans");
-plans.hidden = false;
-const changePlan = carousel(plans, hollows.length, i => {
-  const {name, seed, town, rooms, path} = hollows[i];
-  const passages = $("#passages");
-  passages.setAttribute("d", path);
-  $("#rooms").replaceChildren(...rooms.map(([x, y, radius]) => {
-    const room = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-    room.setAttribute("cx", x);
-    room.setAttribute("cy", y);
-    room.setAttribute("r", radius);
-    return room;
-  }));
-  const start = passages.getPointAtLength(0);
-  $("#entrance").setAttribute("transform", "translate(" + start.x + " " + start.y + ")");
-  const bounds = $("#drawing").getBBox();
-  const scale = Math.min(290 / bounds.width, 200 / bounds.height);
-  const x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
-  $("#drawing").setAttribute("transform", `translate(180 130) scale(${scale}) translate(${-x} ${-y})`);
-  $("#plan-desc").textContent = `${name}, ${rooms.length} chambers. The star marks the entrance.`;
-  $("#plans strong").textContent = name;
-  $("#plans span").textContent = `${town} · Seed ${seed} · ${i+1} / ${hollows.length}`;
-});
-changePlan(0);
-
-const stages = all(".study-tabs button");
-for (const stage of stages) {
-  stage.onclick = () => {
-    for (const button of stages) {
-      button.setAttribute("aria-pressed", button === stage);
-      document.getElementById(button.getAttribute("aria-controls")).hidden = button !== stage;
-    }
-  };
-}
-
-for (const compare of all(".split-view input")) {
-  function reveal() {
-    const {left, right} = compare.dataset;
-    compare.parentElement.style.setProperty("--split", compare.value + "%");
-    compare.setAttribute("aria-valuetext", compare.value + "% " + left + ", " + (100 - compare.value) + "% " + right);
-  }
-  compare.oninput = reveal;
-  reveal();
-}
 
 // Films. A screen shows a picture at once and lays the film over it when it can
 // play, so a page without films (the copy inside the game) still has every scene.
