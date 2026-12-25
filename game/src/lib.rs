@@ -61,6 +61,7 @@ pub mod dungeon_props;
 pub mod encounters;
 pub mod face;
 pub mod far_life;
+pub mod film;
 #[cfg(test)]
 mod faults;
 #[cfg(test)]
