@@ -64,7 +64,13 @@ pub(super) fn model(kind: &str) -> EngineResult<Mesh> {
     });
     if glow.point_count() > 0 {
         glow.set_surface_material(SurfaceMaterial {
-            emission: if kind == "light" { 5.4 } else { 0.67 },
+            // Glass takes its light from the water: more of its own burnt out
+            // to a white disc in the bright shallows.
+            emission: match kind {
+                "light" => 5.4,
+                "lens" | "glass" => 0.06,
+                _ => 0.67,
+            },
             roughness: 0.19,
             metallic: 0.42,
             ..SurfaceMaterial::DEFAULT
@@ -359,9 +365,9 @@ fn dial(m: &mut Mesh, glow: &mut Mesh, kind: &str) -> EngineResult<()> {
         }
     } else {
         let c = if kind == "lens" {
-            rgb(71, 220, 125)
+            rgb(38, 132, 78)
         } else {
-            rgb(157, 219, 251)
+            rgb(62, 112, 128)
         };
         disk(glow, p - Z * 0.083, 0.255, 0.038, c)?;
         bar(

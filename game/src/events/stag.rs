@@ -29,6 +29,9 @@ const RUNS_MPS: f32 = 2.6;
 /// turned to the side, so the pull grows with its pace: at full strength from
 /// the first step it spun round in a fifth of a second.
 const TURNS: [f32; 2] = [12.0, 80.0];
+/// It never comes round faster than this, degrees a second: a quarter turn
+/// in under half a second looked as if it spun on a plate.
+const TURNS_DPS: f32 = 110.0;
 /// One clip runs over into the next this long: up from grazing to a walk.
 const FADES_S: f32 = 0.6;
 /// And how hard it is tipped to the slope of the ground.
@@ -215,7 +218,10 @@ impl Stag {
         };
         let to = self.yaw + angle::turn_deg(self.yaw, to);
         let pull = TURNS[0] + (TURNS[1] - TURNS[0]) * smoothstep(0.0, RUNS_MPS * 1.5, mps);
+        let before = self.yaw;
         glide(&mut self.yaw, &mut self.turning, to, pull, dt);
+        self.turning = self.turning.clamp(-TURNS_DPS, TURNS_DPS);
+        self.yaw = before + (self.yaw - before).clamp(-TURNS_DPS * dt, TURNS_DPS * dt);
         let clip = if stands { "Idle" } else if mps < RUNS_MPS { "Walk" } else { "Run" };
         if clip != self.clip {
             self.clip = clip;

@@ -3,6 +3,7 @@
 //! route planning and a cold arrival agree before the meshes are streamed.
 use super::{beam, stonework::taper, Art};
 use crate::land::quad;
+use engine::lamps::UnderLandLight;
 use engine::prelude::*;
 use engine::texgen::{layer, FacadeLayer, MedievalLayer, NaturalLayer};
 use solvane_areas::continent::holds::{Hold, Style, END, HALL_HALF, HEART, RAMP_HALF, RUN};
@@ -18,6 +19,20 @@ mod vault;
 const SIDES: [f32; 2] = [-1., 1.];
 fn v(x: f32, y: f32, z: f32) -> Vec3 {
     Vec3::new(x, y, z)
+}
+
+/// What comes from everywhere inside a buried city, where no lamp reaches:
+/// no day gets in, so it is the same at every hour. The Under-Roots have the
+/// violet of their fungus, the forge halls the warmth of their hearths. It
+/// is there from the start of the way in, so the gate shows what waits.
+pub fn hold_light(land: &solvane_areas::continent::Continent, feet: Vec3) -> Option<UnderLandLight> {
+    let hold = land.holds.iter().find(|h| h.contains(feet.x, feet.z))?;
+    let (fill, strength, mist, mist_strength, mist_per_m) = match hold.style {
+        Style::Forge => (rgb(224, 204, 184), 0.36, rgb(128, 104, 84), 0.02, 0.004),
+        Style::Underroots => (rgb(178, 168, 226), 0.16, rgb(92, 78, 140), 0.03, 0.006),
+        Style::Moot => return None,
+    };
+    Some(UnderLandLight { fill, strength, mist, mist_strength, mist_per_m })
 }
 
 struct Works<'a> {

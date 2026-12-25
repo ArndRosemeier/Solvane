@@ -27,7 +27,7 @@ pub(super) use concord::Concord;
 mod geyser;
 mod grom_vash;
 pub(super) use grom_vash::gong::handle as war_gong;
-mod holds;
+pub(crate) mod holds;
 mod lava_run;
 mod machines;
 mod stonework;
