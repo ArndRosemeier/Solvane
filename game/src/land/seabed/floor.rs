@@ -37,8 +37,8 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
         true,
         set(3, &|k| {
             Ok(vec![
-                LodLevel::new(skin::blades(life::meadow(k, true)?, 0.5, 0.1)?, 17.),
-                LodLevel::new(skin::blades(life::meadow(k, false)?, 0.5, 0.1)?, 58.),
+                LodLevel::new(skin::blades(life::meadow(k, true)?, 0.5, 0.1)?, 12.),
+                LodLevel::new(skin::blades(life::meadow(k, false)?, 0.5, 0.1)?, 46.),
             ])
         })?,
     ));
@@ -52,7 +52,7 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
             set(count, &|k| {
                 let mesh = skin::coral(make(k)?)?;
                 let far = mesh.simplified(0.3);
-                Ok(vec![LodLevel::new(mesh, 24.), LodLevel::new(far, 56.)])
+                Ok(vec![LodLevel::new(mesh, 17.), LodLevel::new(far, 52.)])
             })?,
         ));
     }
