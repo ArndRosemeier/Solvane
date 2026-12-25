@@ -5,9 +5,9 @@
 //! living rock hide the steps of the terraces. The pictures it follows are
 //! in `calibration/seabed/concept/views`.
 
-use super::floor::{lattice, HEAD};
+use super::floor::{lattice, CRAWLERS, HEAD};
 use super::*;
-use crate::land::strand;
+use crate::land::strand::{self, SHELLS, SHINGLE};
 use engine::solids::Solid;
 use solvane_areas::noise::fbm2;
 
@@ -38,6 +38,8 @@ const BIG: f32 = 4.6;
 const SMALL: f32 = 1.4;
 /// And of what clings to the steps and to the wall at the end.
 const CLING: f32 = 0.85;
+/// And of what lies in the lanes.
+const STREWN: f32 = 1.2;
 const SALT: u64 = 0xC0_7A1_5;
 
 pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
@@ -52,7 +54,9 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
                 _ => return Err(EngineError::InvalidValue(format!("{}: one part expected", path.display()))),
             }
         }
-        let far = out[2].mesh.simplified(0.3);
+        // Few faces, but a tube stays round and a head a head.
+        let faces = out[2].mesh.face_count() as f32;
+        let far = out[2].mesh.simplified((320. / faces).min(1_f32));
         out.push(LodLevel::new(far, until[3]));
         Ok(out)
     };
@@ -63,9 +67,21 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
     Ok(())
 }
 
-/// Is a spot the reef's own, so that all other dressing (the open floor's,
-/// the blocks and slabs of the land's steep ground) keeps off?
-pub(in crate::land) fn holds(c: &Continent, x: f32, z: f32) -> bool {
+/// How many levels of a kind, nearest first, cast the sun's shadow: far
+/// off only the big shapes' shadows are missed.
+pub(super) fn shadowed(kind: &str) -> Option<usize> {
+    let kind = KINDS.iter().find(|k| k.0 == kind)?.0;
+    Some(if [TABLE, BOULDER, PINNACLE].contains(&kind) { 3 } else { 2 })
+}
+
+/// Does the reef or its wall reach this near? The blocks and slabs that the
+/// land lays on steep ground keep off.
+pub(in crate::land) fn near(c: &Continent, x: f32, z: f32) -> bool {
+    [[0., 0.], [5., 0.], [-5., 0.], [0., 5.], [0., -5.]].iter().any(|d| c.coral(x + d[0], z + d[1]).is_some())
+}
+
+/// Is a spot the reef's own, so that the open floor's dressing keeps off?
+pub(super) fn holds(c: &Continent, x: f32, z: f32) -> bool {
     c.coral(x, z).is_some_and(|r| r.share > 0.15)
 }
 
@@ -77,8 +93,13 @@ struct Growth<'a> {
 impl Growth<'_> {
     /// Rock a coral `radius` wide can stand on, clear of the lanes.
     fn stands(&self, p: Vec2, radius: f32) -> bool {
+        self.stands_by(p, radius, 0.45)
+    }
+
+    /// The same, with as much of a lane as `sand` allowed.
+    fn stands_by(&self, p: Vec2, radius: f32, sand: f32) -> bool {
         let clear = |d: Vec2| {
-            self.c.coral(p.x + d.x, p.y + d.y).is_some_and(|r| r.share > 0.35 && r.lane < 0.45)
+            self.c.coral(p.x + d.x, p.y + d.y).is_some_and(|r| r.share > 0.2 && r.lane < sand)
         };
         clear(Vec2::ZERO) && [Vec2::X, -Vec2::X, Vec2::Y, -Vec2::Y].iter().all(|d| clear(*d * radius))
     }
@@ -143,8 +164,27 @@ impl Growth<'_> {
         (kind, place)
     }
 
+    /// What gathers in the lanes: broken coral and shells where the rock
+    /// ends, a starfish or an urchin, and hardly anything in the middle.
+    fn strewn(&self, p: Vec2, rng: &mut Rng) -> Option<(&'static str, Place)> {
+        let r = self.c.coral(p.x, p.y).filter(|r| r.share > 0.3 && r.lane > 0.25)?;
+        let edge = 1. - solvane_base::ease::smoothstep(0.75, 1., r.lane);
+        if rng.f32() > 0.09 + 0.75 * edge {
+            return None;
+        }
+        let (kind, size, sunk) = match rng.f32() {
+            v if v < 0.46 => (SHINGLE, [0.8, 1.6], 0.),
+            v if v < 0.6 => (TALUS, [0.3, 0.7], 0.03),
+            v if v < 0.76 => (SHELLS, [0.8, 1.5], 0.),
+            v if v < 0.88 => (CRAWLERS, [0.8, 1.4], 0.),
+            _ if edge > 0.5 => (HEAD, [0.5, 1.], 0.05),
+            _ => return None,
+        };
+        Some((kind, strand::rest(self.c, p, rng.range([-180., 180.]), rng.range(size), sunk)))
+    }
+
     fn clings(&self, p: Vec2, rng: &mut Rng) -> Option<(&'static str, Place)> {
-        if self.step(p) < 1. || !self.stands(p, 0.) {
+        if self.step(p) < 1. || !self.stands_by(p, 0., 0.7) {
             return None;
         }
         let (kind, size) = CLINGING[(rng.next_u64() % CLINGING.len() as u64) as usize];
@@ -172,7 +212,7 @@ fn tint(rng: &mut Rng) -> Color {
 /// Grow the reef between `min` and `max`, on the world's own lattice.
 pub(super) fn grow(c: &Continent, min: Vec2, max: Vec2, put: &mut dyn FnMut(&'static str, u64, Place)) {
     let g = Growth { c, seed: c.map.seed };
-    for (side, salt) in [(BIG, 1u64), (SMALL, 2), (CLING, 3)] {
+    for (side, salt) in [(BIG, 1u64), (SMALL, 2), (CLING, 3), (STREWN, 4)] {
         let (a, b) = lattice(min, max, side);
         for i in a.x - 1..=b.x {
             for j in a.y - 1..=b.y {
@@ -183,6 +223,8 @@ pub(super) fn grow(c: &Continent, min: Vec2, max: Vec2, put: &mut dyn FnMut(&'st
                 }
                 let place = if side == CLING {
                     g.clings(p, &mut rng)
+                } else if side == STREWN {
+                    g.strewn(p, &mut rng)
                 } else {
                     let some = if side == BIG { g.big(p, &mut rng) } else { g.small(p, &mut rng) };
                     some.map(|some| g.stood(p, some, &mut rng))
@@ -195,22 +237,32 @@ pub(super) fn grow(c: &Continent, min: Vec2, max: Vec2, put: &mut dyn FnMut(&'st
     }
 }
 
-/// Where a stream of fish winds over a reef, round a corner of the lattice
-/// the shoals live on: the middle of its round, clear of the tallest table
-/// under `reach` (m along x and z).
-pub(crate) fn stream_of_fish(c: &Continent, i: i64, j: i64, reach: [f32; 2]) -> Option<(u64, Vec3)> {
-    let (x, z) = (i as f32 * CELL, j as f32 * CELL);
-    c.coral(x, z)?;
-    let level = water(c, x, z)?.level;
-    let mut top = f32::MIN;
-    for k in 0..24 {
-        let (s, co) = (k as f32 * std::f32::consts::TAU / 24.).sin_cos();
-        for share in [0.75, 1., 1.25] {
-            top = top.max(c.drawn_height(x + co * share * reach[0], z + s * share * reach[1]));
-        }
-    }
-    let y = top + 1.35;
-    (y < level - 0.8).then(|| (hash3(c.map.seed ^ SALT, i, j), Vec3::new(x, y, z)))
+/// Where streams of fish wind over a reef, up to four round a corner of the
+/// lattice the shoals live on: the middle of each round, clear of the
+/// corals under `reach` (m along x and z).
+pub(crate) fn streams_of_fish(c: &Continent, i: i64, j: i64, reach: [f32; 2]) -> Vec<(u64, Vec3)> {
+    let corner = Vec2::new(i as f32, j as f32) * CELL;
+    [[-1., -1.], [1., -1.], [-1., 1.], [1., 1.]]
+        .into_iter()
+        .enumerate()
+        .filter_map(|(k, [a, b])| {
+            let seed = hash3(c.map.seed ^ SALT ^ (k as u64 + 1), i, j);
+            let mut rng = Rng::new(seed);
+            let off = Vec2::new(a, b) * Vec2::new(rng.range([5., 11.]), rng.range([5., 11.]));
+            let p = corner + off;
+            c.coral(p.x, p.y)?;
+            let level = water(c, p.x, p.y)?.level;
+            let mut top = f32::MIN;
+            for k in 0..16 {
+                let (s, co) = (k as f32 * std::f32::consts::TAU / 16.).sin_cos();
+                for share in [0.8, 1.2] {
+                    top = top.max(c.drawn_height(p.x + co * share * reach[0], p.y + s * share * reach[1]));
+                }
+            }
+            let y = top + 1.2;
+            (y < level - 0.7).then_some((seed, Vec3::new(p.x, y, p.y)))
+        })
+        .collect()
 }
 
 /// What stops a swimmer: the living rock, not the branches on it.

@@ -42,8 +42,8 @@ impl Survey {
                     bottom.corner(c, [i, j], seed, water);
                     schools.insert(Some([i, j]), shoal::wild(seed, water));
                 }
-                if let Some((seed, middle)) = coral::stream_of_fish(c, i, j, shoal::ROUND) {
-                    schools.insert(Some([i, j]), shoal::stream(seed, middle));
+                for (seed, middle) in coral::streams_of_fish(c, i, j, shoal::ROUND) {
+                    schools.entry(Some([i, j])).or_default().extend(shoal::stream(seed, middle));
                 }
                 if let Some(spots) = feeding_spots(c, i, j) {
                     let school = schools.entry(Some([i, j])).or_default();

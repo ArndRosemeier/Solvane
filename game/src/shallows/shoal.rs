@@ -136,15 +136,15 @@ pub(super) fn street(bed: Vec3) -> Vec<Fish> {
 }
 
 /// The round a stream of fish takes over a great reef, m along x and z.
-pub(super) const ROUND: [f32; 2] = [11.5, 7.];
+pub(super) const ROUND: [f32; 2] = [5.6, 4.2];
 
-/// Over a great reef: a long ribbon of finger-long fish, orange or blue,
-/// that winds on without an end and pours past the corals, a few larger
-/// ones among them, and a cloud of bright ones that hangs over one head.
+/// Over a great reef: a ribbon of hand-long fish, orange or blue, that winds
+/// on without an end and pours past the corals, a few larger ones behind it,
+/// and some bright ones that hang over one head.
 pub(super) fn stream(seed: u64, middle: Vec3) -> Vec<Fish> {
-    const SMALL: usize = 170;
+    const SMALL: usize = 72;
     let mut rng = super::Rng::new(seed);
-    let school = 3 + rng.count([0, 1]) as usize;
+    let colour = 3 + rng.count([0, 1]) as usize;
     let start = rng.range([0., TAU]);
     let mut out: Vec<Fish> = (0..SMALL)
         .map(|i| {
@@ -154,36 +154,35 @@ pub(super) fn stream(seed: u64, middle: Vec3) -> Vec<Fish> {
             let thick = (along * std::f32::consts::PI).sin().sqrt();
             Fish {
                 species: 0,
-                variant: school,
-                center: middle + Vec3::Y * (0.1 + 0.65 * tier * thick),
-                radii: [ROUND[0] + 1.7 * file * thick, ROUND[1] + 1.4 * file * thick],
-                phase: start + along * 2.4,
+                variant: colour,
+                center: middle + Vec3::Y * (0.1 + 0.6 * tier * thick),
+                radii: [ROUND[0] + 1.1 * file * thick, ROUND[1] + 0.8 * file * thick],
+                phase: start + along * 2.3,
                 side: if file < 0. { -1. } else { 1. },
-                length: rng.range([0.1, 0.17]),
+                length: rng.range([0.14, 0.23]),
                 flight: 0.,
             }
         })
         .collect();
-    out.extend((0..9).map(|i| Fish {
+    out.extend((0..3).map(|i| Fish {
         species: 0,
         variant: 0,
-        center: middle + Vec3::Y * rng.range([0.1, 0.8]),
-        radii: [ROUND[0] * 0.8 + rng.range([-0.8, 0.8]), ROUND[1] * 0.8],
-        phase: start + 3.4 + i as f32 * 0.12,
+        center: middle + Vec3::Y * rng.range([0.1, 0.6]),
+        radii: [ROUND[0] * 0.8, ROUND[1] * 0.8],
+        phase: start + 3.6 + i as f32 * 0.2,
         side: if i % 2 == 0 { -1. } else { 1. },
-        length: rng.range([0.28, 0.4]),
+        length: rng.range([0.3, 0.42]),
         flight: 0.,
     }));
-    let head = middle + Vec3::new(rng.range([-5., 5.]), -0.2, rng.range([-3., 3.]));
-    let bright = 3 + rng.count([0, 1]) as usize;
-    out.extend((0..24).map(|i| Fish {
+    let head = middle + Vec3::new(rng.range([-3., 3.]), -0.2, rng.range([-2., 2.]));
+    out.extend((0..9).map(|i| Fish {
         species: 1,
-        variant: bright,
-        center: head + Vec3::new(rng.range([-1.6, 1.6]), rng.range([-0.35, 0.6]), rng.range([-1.6, 1.6])),
-        radii: [rng.range([0.25, 0.8]), rng.range([0.2, 0.6])],
+        variant: 7 - colour,
+        center: head + Vec3::new(rng.range([-1.2, 1.2]), rng.range([-0.3, 0.6]), rng.range([-1.2, 1.2])),
+        radii: [rng.range([0.25, 0.7]), rng.range([0.2, 0.6])],
         phase: rng.range([0., TAU]),
         side: if i % 2 == 0 { -1. } else { 1. },
-        length: rng.range([0.09, 0.16]),
+        length: rng.range([0.12, 0.2]),
         flight: 0.,
     }));
     out

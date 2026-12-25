@@ -3460,13 +3460,7 @@ impl Continent {
             }
         }
         self.one_rock(&mut out, cliffs, x, z, roles);
-        // A coral reef is alive all over, but for the sand in its lanes.
-        if let Some(c) = self.coral(x, z) {
-            let crust = smoothstep(0.02, 0.2, c.share) * (1.0 - c.lane);
-            let sum: f32 = out.iter().sum();
-            out.iter_mut().for_each(|v| *v *= 1.0 - crust);
-            out[recipes::CORAL] += crust * sum;
-        }
+        self.coral_paint(&mut out, x, z, roles);
         let sum: f32 = out.iter().sum();
         out.map(|v| v / sum.max(1e-6))
     }

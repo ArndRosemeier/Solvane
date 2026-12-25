@@ -7,6 +7,7 @@
 
 use super::{bedrock, seg, Continent};
 use crate::noise::fbm2;
+use crate::recipes;
 use crate::world::P2;
 use crate::AreaError;
 use serde::Deserialize;
@@ -143,6 +144,25 @@ impl Continent {
 
     pub(super) fn reefs_raise(&self, h: f32, x: f32, z: f32) -> f32 {
         self.reefs.iter().fold(h, |h, r| r.raise(h, x, z))
+    }
+
+    /// A great reef is alive all over, but for the sand in its lanes, and
+    /// nothing of the region's own rock shows, however steep it stands.
+    pub(super) fn coral_paint(
+        &self,
+        out: &mut [f32; recipes::MAX_SETS],
+        x: f32,
+        z: f32,
+        roles: &[Option<[usize; recipes::ROLES]>],
+    ) {
+        let Some(c) = self.coral(x, z) else { return };
+        let Some(own) = roles.get(self.region_index(x, z)).copied().flatten() else { return };
+        let reef = smoothstep(0.02, 0.2, c.share);
+        let crust = reef * (1.0 - smoothstep(0.74, 0.97, c.lane));
+        let sum: f32 = out.iter().sum();
+        out.iter_mut().for_each(|v| *v *= 1.0 - reef);
+        out[recipes::CORAL] += crust * sum;
+        out[own[recipes::BEACH]] += (reef - crust) * sum;
     }
 
     /// The great reef that stands here, if one does.

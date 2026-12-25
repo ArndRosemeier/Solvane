@@ -4471,7 +4471,7 @@ impl WorldGenerator for Land {
         ) = (&self.continent, region_roles, self.habitat_layers)
         {
             let beach = roles[recipes::BEACH];
-            if w[beach] > 0. && c.coast_distance(x, z) < 0. {
+            if w[beach] > 0. && c.coast_distance(x, z) < 0. && c.coral(x, z).is_none() {
                 let depth = c.map.frame.sea_level_m - c.height(x, z);
                 sea_sediment(&mut w, beach, [gravel, rock], depth, x, z);
             }
@@ -4633,7 +4633,7 @@ impl WorldGenerator for Land {
                     || self.built_paving(x, z) > 0.)
             });
             outcrops::stream(c, tile, &self.roles, &self.rock_layers, |x, z| {
-                seabed::coral::holds(c, x, z)
+                seabed::coral::near(c, x, z)
                     || self.building_clear(x, z)
                     || self.pocket_clear(x, z)
                     || self.habitat_clear(x, z)
@@ -4641,7 +4641,7 @@ impl WorldGenerator for Land {
                     || self.under_deck(x, z)
             })?;
             ledge_slabs::stream(c, tile, &self.roles, &self.rock_layers, |x, z| {
-                seabed::coral::holds(c, x, z)
+                seabed::coral::near(c, x, z)
                     || self.building_clear(x, z)
                     || self.pocket_clear(x, z)
                     || self.habitat_clear(x, z)
@@ -4649,7 +4649,7 @@ impl WorldGenerator for Land {
                     || self.under_deck(x, z)
             })?;
             scarps::stream(c, tile, &self.roles, &self.rock_layers, |x, z| {
-                seabed::coral::holds(c, x, z)
+                seabed::coral::near(c, x, z)
                     || self.building_clear(x, z)
                     || self.pocket_clear(x, z)
                     || self.habitat_clear(x, z)
