@@ -1492,7 +1492,7 @@ fn before(quest: &str) -> QuestLog {
 }
 
 #[test]
-fn the_loom_key_story_runs_from_the_drawer_to_the_last_piece() {
+fn the_loom_key_story_runs_from_the_drawer_to_the_forged_key() {
     let b = book();
     let chain = [
         "the_drawer_that_hums", "an_ear_on_the_line", "orders_without_a_name", "what_the_steppe_heard",
@@ -1523,6 +1523,12 @@ fn the_loom_key_story_runs_from_the_drawer_to_the_last_piece() {
         assert!(b.can_take(&log, other, 58).is_err(), "{other} beside {mine}");
         assert!(!b.on_seal(&mut log, "seal_of_the_crown").is_empty(), "{mine}");
         assert!(log.active[mine].ready(b.quest(mine).unwrap()), "{mine}");
+        // Four pieces in hand, whoever had the last one: now they can be one.
+        let forged = &rules().endgame.access.forged_by;
+        assert!(b.can_take(&log, forged, 60).is_err(), "{mine} is not paid yet");
+        log.active.remove(mine);
+        log.done.insert(mine.into());
+        assert_eq!(b.can_take(&log, forged, 60), Ok(()), "after {mine}");
     }
 }
 

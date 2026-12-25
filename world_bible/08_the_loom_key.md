@@ -30,7 +30,7 @@ and their leads in `data/endgame.json`.
 | 4 The empty skin | 40–48 | The Ziggurat: Azzaroth has grown round the second piece. | in the game |
 | 5 The unfinished sentence | 48–52 | Malveron. Twelve chairs, one of them turned to face the door. Third piece, and the truth about Ysmere. | in the game |
 | 6 The last table | 52–58 | Giants and dragons each own a last piece. The player chooses King Torvald or Kaelithra. Both fit. | in the game |
-| 7 The door | 60 | The key is forged at a Way-Spire. The ring of ice in the dragons' gallery opens. | planned |
+| 7 The door | 60 | The key is forged at a Way-Spire. The ring of ice in the dragons' gallery opens. | the key is forged in the game, the ring is planned |
 
 ## Where the three fetched pieces went
 
@@ -55,4 +55,4 @@ Orelian was to have the empty chair, the twelfth, for finding the pieces. The pa
 
 A forge city on black bridges over rivers of gold lava, where the sparks fall upwards. Level 60, three parts and three
 bosses, about an hour. Ysmere stands inside the gate and holds the four chains. Winning lets her drop the first one.
-The other three elements come later.
+The other three elements come later. Concept pictures and what they teach: `calibration/veil_of_flame/concept/`.

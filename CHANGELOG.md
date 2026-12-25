@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.889 (2026-12-25)
+
+- **The Loom-Key can be forged.** With all four pieces and level 60, ask Tivik what to do with them. A last quest, *Four
+  Pieces, One Voice*, leads to the Way-Spire of Cinderwick. The spire sings while the pieces become one, and everybody near
+  sees and hears it. There is nothing to gather for it: no Star-Ash Shards and no smith.
+- **The key has a slot of its own** in the inventory, beside the home stone and the dungeonometer, and the journal's page
+  says that it is whole. The door it opens is still shut. That comes next.
+
 ## 0.888 (2026-12-25)
 
 - **The Loom-Key: chapters three to six.** Ten more quests lead from the first piece of the key (level 30) to the fourth

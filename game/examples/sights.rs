@@ -13,14 +13,19 @@
 //! `SIGHT_GROUND=x,z,reach,step` prints the height of the drawn ground round a
 //! place of the world, row by row northwards to southwards, to find level ground.
 //!
+//! `SIGHT=way_spire` forges a Loom-Key in a Way-Spire from the first frame on.
 //! `SIGHT=solkara` shows Solkara's great stair and its lava on a quick mesh of
 //! the real land round `SIGHT_ROUND=x,z` (-1285,4360). Views are places of the
 //! world then, with y over the ground under them.
 //!
 //! Shoot: `calibration/sights/README.md`.
 use engine::prelude::*;
+use solvane_game::fx::SpellFx;
+use solvane_game::host::TravelNode;
+use solvane_game::portals::{spawn_monuments, PortalLooks, Stone};
 use solvane_areas::continent::Continent;
 use solvane_game::towns::{MapTowns, Moment, Sight};
+use solvane_rules::data::TravelNetwork;
 use solvane_rules::Rules;
 use std::sync::Arc;
 
@@ -120,6 +125,24 @@ fn spawn_land(world: &mut World, land: &Continent, mid: Vec2) -> EngineResult<()
     Ok(())
 }
 
+/// A Way-Spire on the square, and the effects to forge a Loom-Key in it with.
+fn way_spire(world: &mut World) -> EngineResult<SpellFx> {
+    let game = solvane_game::game_root();
+    let looks = PortalLooks::load(&game.join("../data/looks/portals.json")).map_err(bad)?;
+    let stone = Stone::load(&solvane_game::land::textures_dir())?;
+    let node = TravelNode {
+        id: "way_spire".into(),
+        name: "Way-Spire".into(),
+        network: TravelNetwork::WaySpires,
+        at: [0., 0.],
+        door: [0., 0., 18.],
+        door_yaw: 180.,
+        broken: false,
+    };
+    spawn_monuments(world, &looks, &stone, &[node], |_, _| 0.)?;
+    SpellFx::load(&game.join("../data/fx.json"), &game.join("assets/fx")).map_err(bad)
+}
+
 fn main() -> EngineResult<()> {
     if let Some(town) = setting("SIGHT_PLAN") {
         return plan(&town);
@@ -150,6 +173,7 @@ fn main() -> EngineResult<()> {
     };
     let views: Vec<_> = views.into_iter().map(|(eye, at)| (over(eye), over(at))).collect();
     let mut sight = None;
+    let mut spire = None;
     let mut n = 0;
     Engine::run_with_settings("sights", settings, move |world, frame| {
         if frame.first {
@@ -160,8 +184,15 @@ fn main() -> EngineResult<()> {
                 Sight::solkara(world, land)?
             } else {
                 world.spawn(paving()?);
+                if name == "way_spire" {
+                    spire = Some(way_spire(world)?);
+                    return Ok(());
+                }
                 Sight::spawn(world, &name, Place::default())?
             });
+        }
+        if let Some(fx) = &mut spire {
+            fx.spire(world, Some(Vec3::ZERO));
         }
         clock_s += f64::from(frame.dt);
         let mut now = Moment::of(&rules.world, clock_s);

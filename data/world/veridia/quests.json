@@ -2282,12 +2282,16 @@
       "post": "archive",
       "greetings": [
         {
+          "after": "four_pieces_one_voice",
+          "say": "I heard it from up here, {name}. Every pane in the dome sang. So it is one key again, and there is one lock. I have found the gallery of the titans on two maps, and what lies behind its ring of ice on none. Give me a little longer."
+        },
+        {
           "after": "the_kings_end",
-          "say": "I am still reading, {name}. A ring of ice, a gallery of titans. She has waited six hundred years, and I am a slow reader. It is very hard on both of us."
+          "say": "I have finished reading, {name}. Four pieces do not need a smith. They need [one voice]."
         },
         {
           "after": "the_dragons_end",
-          "say": "I am still reading, {name}. A ring of ice, a gallery of titans. She has waited six hundred years, and I am a slow reader. It is very hard on both of us."
+          "say": "I have finished reading, {name}. Four pieces do not need a smith. They need [one voice]."
         },
         {
           "after": "the_unfinished_sentence",
@@ -2706,7 +2710,12 @@
         "last table": {
           "say": "The giants and the dragons stared at each other across the Last Table for three thousand years. If you had to leave a thing where nobody could steal it, where would you leave it?",
           "offer": "the_best_watched_table",
-          "after": "Two pieces, and both of them fit. Helka will tell you the price of each. It does not matter to the lock whose door you knock at."
+          "after": "Two pieces, and both of them fit. Helka will tell you the price of each. It does not matter to the lock whose door you knock at. When you have the fourth, ask me how to put them together. It takes [one voice]."
+        },
+        "one voice": {
+          "say": "Thorek poured the four so that no hammer would ever join them. They hold together in one voice, or not at all. I know of nothing louder than a Way-Spire, except all of them.",
+          "offer": "four_pieces_one_voice",
+          "after": "Ell tells everyone that it was nothing. She has polished the step three times since."
         }
       }
     },
@@ -2909,6 +2918,12 @@
       "town": "cinderwick",
       "post": "station:cinderwick_way_spire",
       "hail": "Kraghold for the fjord, Valenport for the mainland, Solkara for the terraces. One fare opens the gate for everyone nearby.",
+      "greetings": [
+        {
+          "after": "four_pieces_one_voice",
+          "say": "Did you bring it? Let me see. No, don’t turn round, it pulls the other way then. The passages are open as ever."
+        }
+      ],
       "serves": "way_keeper",
       "passages": {
         "yaw_deg": 0,
@@ -14298,6 +14313,45 @@
       "emblem": "tower",
       "faction": "way_spire_keepers",
       "equipment": true
+    },
+    {
+      "id": "four_pieces_one_voice",
+      "title": "Four Pieces, One Voice",
+      "level": 60,
+      "size": "big",
+      "giver": "tivik",
+      "turn_in": "ell_quayside",
+      "requires": {
+        "level": 58,
+        "after_choice": "the_last_piece"
+      },
+      "summary": "Have the keepers hold their Way-Spires to one note, and let Ell Quayside make the four pieces one key.",
+      "offer": "I have finished reading, {name}, and there is no smith in it anywhere. Thorek poured the four so that no hammer would ever join them. They only hold together in one voice, and it has to be a loud one. I know of nothing louder than a Way-Spire, except all of them. Ell can play ours. Ask Darra in Valenport, Siv Horn at Kraghold and Tessar in Solkara to hold theirs to the same note. Tessar will say that she has been expecting you. She says that to everybody.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "darra_coil",
+          "text": "Ask Darra Coil to hold her spire to Ell’s note. The Valenport Way-Spire stands 290 m south and 90 m east of the city. Ell Quayside opens a passage there.",
+          "reply": "One note? For how long? Never mind, don’t tell me. I had an ear screwed to this spire once, and now you want its voice as well. Go on, then. When Ell plays, I’ll have both hands on it, and the lid on my bucket."
+        },
+        {
+          "kind": "talk",
+          "to": "siv_horn",
+          "text": "Ask Siv Horn at the Kraghold Way-Spire, 190 m west of Kraghold. Darra Coil in Valenport and Ell Quayside in Cinderwick both open a passage there.",
+          "reply": "The spire up here has been humming toward the Crown since autumn. The night you came down from there it stopped, and I slept for the first time in weeks. I can hold a note. It is the quiet afterwards that I don’t trust."
+        },
+        {
+          "kind": "talk",
+          "to": "tessar",
+          "text": "Ask Tessar the Far-Sighted at the Solkara Way-Spire, 200 m west of Solkara. Ell Quayside in Cinderwick opens a passage there.",
+          "reply": "I have been expecting you. No, truly, this time I have. I saw a key with nobody holding it, and a hand on the other side of the door. The hand was open. Tell Ell that I will come in on the second beat. I always do."
+        }
+      ],
+      "back": "Take the four pieces to Ell Quayside at the Cinderwick Way-Spire, 200 m west of Cinderwick.",
+      "done": "Four pieces. On the step, please, teeth down. All spires, this is Ell. Now. … Oh, listen to them! Even Tessar was on time. Look at it, {name}. Nobody lit a fire and nobody struck a blow, and I can’t find where it was ever four. Take it, quickly, before I grow fond of it. And hold it by the ring. Do you feel that? It pulls. North, and up. That is not a spire. I know what it is like when somebody has taken hold of the other end.",
+      "emblem": "tower",
+      "faction": "way_spire_keepers",
+      "keepsake": "loom_key"
     }
   ]
 }

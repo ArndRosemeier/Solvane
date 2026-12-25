@@ -85,7 +85,7 @@
   "game/src/world_map.rs::MapUi::minimap": 186,
   "rules/src/augments.rs::Rules::validate_augments": 183,
   "rules/src/bestiary.rs::Rules::validate_bestiary": 176,
-  "rules/src/endgame.rs::Rules::validate_endgame_ui": 162,
+  "rules/src/endgame.rs::Rules::validate_endgame_ui": 160,
   "rules/src/fight.rs::Fight::apply_status": 185,
   "rules/src/fight.rs::Fight::deal": 185,
   "rules/src/fight/recovery.rs::Fight::recovery_rates": 160,

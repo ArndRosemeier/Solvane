@@ -4,11 +4,11 @@ Systems pass 3 (0.024). Fills END-01..04 and UI-01..05 from [`GAPS.md`](./GAPS.m
 
 ## Access: the Loom-Key (END-01)
 
-One access path. Four personal **Sovereign Veil-Seals** together forge the character's **Loom-Key** at any Way-Spire, with Kindly standing with the Way-Spire Keepers and 20 Star-Ash Shards:
+One access path. Four personal **Sovereign Veil-Seals** together forge the character's **Loom-Key** in a Way-Spire. The quest `access.forged_by` does it (*Four Pieces, One Voice*, level 60), and the key is its keepsake:
 
 | Seal | Where | Boss | Reagent |
 | --- | --- | --- | --- |
-| Seal of the Crucible | Sunken Forge of Bel-Khaz | Runesmith Thorek | (re-tempered at 50+ by an Artisan Smith) |
+| Seal of the Crucible | Sunken Forge of Bel-Khaz | Runesmith Thorek | none |
 | Seal of the Shattered Fang | Ziggurat of the Shattered Fang | Azzaroth | a shard of his heart |
 | Seal of the Astrolabe | Vault of the Pale Conclave | Magister Malveron | Astrolabe Key of the Outer Veils |
 | Seal of the Frozen Crown | Frozen Crown | King Torvald or Kaelithra | Veil-Touched Dragon-Tear (dragon side) |
@@ -17,7 +17,7 @@ The bible's Astrolabe Key and Dragon-Tear were separate keys; they are now reage
 
 **The story leads to the seals** ([chapter 08](../world_bible/08_the_loom_key.md), Arnd 2026-12-25). `access.story` in `data/endgame.json` is its first quest, and each seal may have a `lead`: the quest from which on the character knows where the piece lies, and what the journal then says of it. A quest waits for a piece with a step of kind `seal`; a piece earned before counts, and that step is passed over. The journal's **Loom-Key page** (`game/src/quest_ui/loom_key.rs`) is there from the first story quest or the first piece on. It draws the key in its four parts and inks in what is found.
 
-The 20 Star-Ash Shards and the smith's re-tempering go when the forging is built: crafting is parked, and the story itself earns the standing with the Way-Spire Keepers.
+There is nothing to gather or craft for it (Arnd, 2026-12-25). The key has a slot of its own in the bags, beside the home stone and the dungeonometer. When it is forged the nearest Way-Spire sings for everyone near (`Host::spire_sings`, `game/assets/fx/spire_voice.json`).
 
 ## Tether (END-02)
 

@@ -128,6 +128,8 @@ pub struct InventoryView {
     pub home_stone: Option<HomeStoneView>,
     /// None until its quest is paid.
     pub dungeonometer: Option<DungeonometerView>,
+    /// Whether the Loom-Key is forged.
+    pub loom_key: bool,
 }
 
 /// Things in the bags the field guide has something to say about.
@@ -186,6 +188,8 @@ pub struct DungeonometerView {
 
 /// The same of the dungeonometer.
 pub const DUNGEONOMETER_ICON: &str = "icons/items/dungeonometer.webp";
+
+pub const LOOM_KEY_ICON: &str = "icons/items/loom_key.webp";
 
 /// The game icon of the home stone, relative to the skin folder.
 pub const HOME_STONE_ICON: &str = "icons/items/home_stone.webp";
@@ -858,6 +862,7 @@ pub fn inventory(host: &Host, who: PlayerId) -> Option<InventoryView> {
             before: host.picture_before(who).map(|p| p.name.clone()),
             open_s: rules.world.dungeonometer.open_s,
         }),
+        loom_key: inv.has_loom_key(),
         home_stone: inv.has_home_stone().then(|| {
             let stone = &rules.world.bind.home_stone;
             HomeStoneView {
