@@ -144,7 +144,8 @@ fn terrace(h: &mut Hall, tier: Tier, level: usize) -> EngineResult<()> {
                 add_box(
                     stone,
                     &(f * Mat4::from_translation(Vec3::new(x, y - 0.47, -dx))),
-                    Vec3::new(span - 0.045, 0.93, 0.72),
+                    // (Two sides' belts cross at the corners.)
+                    Vec3::new(span - 0.045, 0.93 + 0.016 * (side % 2) as f32, 0.72),
                     color,
                 )?;
             }

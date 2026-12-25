@@ -71,15 +71,15 @@ const POSTS: [f32; 2] = [-1.0, 1.55];
 const HIGH: [f32; 2] = [2.85, 2.35];
 const COUNTER: [f32; 3] = [0.95, 0.96, 0.62];
 
-struct Built {
-    planks: PreparedMesh,
+pub(super) struct Built {
+    pub(super) planks: PreparedMesh,
     /// Rigging and canvas: furled, and set.
-    canvas: [PreparedMesh; 2],
+    pub(super) canvas: [PreparedMesh; 2],
     boat: PreparedMesh,
-    cargo: Vec<(PreparedMesh, Place)>,
+    pub(super) cargo: Vec<(PreparedMesh, Place)>,
     /// What the stall is of, where it stands, and whether it is spread
     /// (its awning) rather than carried out.
-    stall: Vec<(PreparedMesh, Place)>,
+    pub(super) stall: Vec<(PreparedMesh, Place)>,
     foot: Vec3,
     /// Where the boat runs up the sand.
     lands: [f32; 2],
@@ -346,7 +346,7 @@ impl Hull {
     }
 }
 
-fn build(land: &Continent, def: &ShipDef, now: &Happening) -> EngineResult<Built> {
+pub(super) fn build(land: &Continent, def: &ShipDef, now: &Happening) -> EngineResult<Built> {
     let landing = def.landing(now).ok_or_else(|| EngineError::InvalidValue("no such strand".into()))?;
     let props = crate::pockets::props_dir();
     let model = |file: &str| crate::material_assets::mesh(props.join(file), &props);

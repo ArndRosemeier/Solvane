@@ -102,7 +102,8 @@ impl Bay {
                     self.wall((p - self.foot).dot(self.along)) + Y * (p.y - self.foot.y)
                         - face * 0.16
                 };
-                sheet(&mut b.masonry, [a, d, back(d), back(a)], dark)?;
+                // (A finger below the storey's own underside.)
+                sheet(&mut b.masonry, [a, d, back(d), back(a)].map(|p| p - Y * 0.012), dark)?;
                 border(b, a, d, face)?;
             }
         }

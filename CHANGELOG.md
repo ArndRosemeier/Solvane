@@ -2,6 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.879 (2026-12-24)
+
+- **A scan for flickering surfaces** over everything built: 23 towns, 30 dungeons, the keep, the abbey, the estate, camps
+  and war fronts, wonders, embassies, the volcano and the world events. Fixed where two surfaces lay in one plane:
+  - Dungeons: the stone collars of the pillars in the wine cellar under Thornwall, the Frost-Thane's throne, the jaws of
+    the Shattered Fang, the sea chests of the Silver Sovereign, the plank ways of Vane's Crossing and Mirelle's dig,
+    openings and lintels in the cisterns, the saw cuts of the quarry and a root in the Root-Maw.
+  - Towns: the eye on the great seal of Grom-Vash (it was half covered), roofs and an arch of Brambleford, street fronts of
+    Valenport, gables, posts and awnings in most towns, small things in Cinderwick and Solkara, the piers of the Concord.
+- The cave reefs of the bared shores no longer have rocks that hang in the air.
+- The finder now also sees two surfaces of one colour but different stuff, and new slow tests watch the volcano and
+  everything a world event puts up.
+
 ## 0.878 (2026-12-24)
 
 - **The Coast War** (levels 36 to 50): the Vanguard of Solkara and the Shattered Fang, drakeborn on both sides, fight over

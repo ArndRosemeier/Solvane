@@ -848,7 +848,7 @@ fn local_work_reaches_each_street_and_clears_the_walk() -> EngineResult<()> {
 }
 
 /// A town's pieces round its middle: what they are, their meshes and places.
-type Pieces = Vec<(String, engine::mesh::BuiltMesh, Mat4)>;
+type Pieces = Vec<(String, engine::mesh::PreparedMesh, Place)>;
 
 /// Each town as the game draws it: Engine's houses, rooms and walls, this
 /// module's trim, the landmarks and the outposts of its country, handed to
@@ -878,7 +878,7 @@ fn each_town(
             let [px, py, pz] = p.origin;
             let at = Place::new((px - x) as f32, py as f32 - y, (pz - z) as f32);
             let mesh = engine_mesh(&p.near, p.mat, 0.)?;
-            pieces.push((format!("house {:?}", p.mat), mesh.build(), at.to_matrix()));
+            pieces.push((format!("house {:?}", p.mat), mesh.prepare(), at));
         }
         crate::flicker::notes();
         let mut art = Art::prepare(&place.id, &town.plan, &land)?;
@@ -887,7 +887,7 @@ fn each_town(
         for (k, (mut at, mesh)) in art.iter().flat_map(Art::near).enumerate() {
             at.position -= middle;
             let name = if k < landmarks { "landmark" } else { "trim" };
-            pieces.push((name.into(), mesh.built().clone(), at.to_matrix()));
+            pieces.push((name.into(), mesh.clone(), at));
         }
         check(&place.id, middle, pieces, &earth)?;
     }
@@ -898,14 +898,17 @@ fn each_town(
 #[ignore = "slow: builds every town twice over"]
 fn no_face_of_a_town_flickers() -> EngineResult<()> {
     use crate::flicker;
+    // The feet of piers and quays, well down in the sea.
+    const UNDER_WATER: f32 = -1.;
     let mut causes = 0;
     each_town(|id, middle, pieces, earth| {
         let notes = flicker::notes();
-        let mut check = engine::zfight::ZFightCheck::new();
+        let mut world = World::new();
         for (name, mesh, at) in pieces {
-            check.add_built(name, &mesh, at);
+            let piece = world.place_prepared(mesh, at)?;
+            world.set_name(piece, name);
         }
-        let found = flicker::Flickers::new(&check, &notes, middle, "house", |p| earth.solid(p));
+        let found = flicker::Flickers::in_world(&world, &notes, middle, "house", |p| earth.solid(p) || p.y < UNDER_WATER);
         causes += found.print(id, (60, 0.9));
         Ok(())
     })?;
@@ -923,7 +926,7 @@ fn nothing_of_a_town_hangs_in_the_air() -> EngineResult<()> {
         let earth = earth.clone();
         let mut check = engine::floating::FloatCheck::new(move |p| earth.solid(p + middle));
         for (name, mesh, at) in pieces {
-            check.add_built(name, mesh, at);
+            check.add_built(name, mesh.built().clone(), at.to_matrix());
         }
         let found = check.run();
         for i in found.hanging().filter(|i| i.size() > 0.1) {

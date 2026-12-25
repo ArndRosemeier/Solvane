@@ -16,7 +16,7 @@ pub(super) fn high(s: &mut Site<'_>, fire: Vec3) -> EngineResult<()> {
         for dz in [-8.7, 8.7] {
             let corner = base + v(dx, 0., dz);
             for k in 0..12 {
-                let w = 2.4 - (k as f32 * 0.12);
+                let w = 2.42 - (k as f32 * 0.12);
                 let p = corner + Vec3::Y * (k as f32 * 2. - 4.);
                 block(&mut s.basalt, p, v(w, 1.982, w), rgb(154, 143, 142))?;
             }
