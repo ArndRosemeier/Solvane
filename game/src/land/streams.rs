@@ -63,7 +63,7 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile, free: &dyn Fn(
             if !tile.contains(x, z) || !free(x, z) || !open(c, x, z) {
                 continue;
             }
-            let Some(model) = land.models.by_kind(f.kind, f.key) else {
+            let Some(model) = land.models.fallen_at(c, f.kind, x, z, f.key) else {
                 continue;
             };
             let y = c.drawn_height(x, z) - f.sunk * f.size;

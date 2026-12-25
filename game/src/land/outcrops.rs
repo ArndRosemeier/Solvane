@@ -1,7 +1,7 @@
 //! Large, solid facets where the smooth terrain would otherwise round
 //! over a crag. Build only on steep high ground, once on its tile worker.
 //! An entire tile shares one mesh per rock material, including collision.
-use super::fracture::split;
+use super::fracture::{split, Light};
 use engine::{prelude::*, stream::Tile};
 use solvane_areas::{
     continent::Continent,
@@ -195,8 +195,7 @@ fn cluster(
             *pt = centre + local(*pt);
         }
         slab.grain = local(slab.grain);
-        // The set is the rock's own colour: a slab only varies in lightness.
-        slab.color = rgb(176, 176, 176).lerp(rgb(244, 244, 244), rng.range([0., 1.]));
+        slab.light = Light::new(rng.range([0., 1.]));
         slab.draw(mesh)?;
     }
     Ok(())

@@ -1380,6 +1380,14 @@ impl Models {
         (!set.is_empty()).then(|| set[(k % set.len() as u64) as usize])
     }
 
+    /// [`Self::by_kind`] for what lies on the open land at a point: loose
+    /// stone in the rock of the walls round it ([`fracture::under_walls`]).
+    fn fallen_at(&self, c: &Continent, kind: &str, x: f32, z: f32, k: u64) -> Option<LodId> {
+        let recipe = c.recipes.recipes.get(c.stone_region(x, z)).and_then(|r| r.as_ref());
+        let set = recipe.map_or("", |r| r.ground.cliff.set.as_str());
+        self.by_kind(&fracture::under_walls(kind, set), k)
+    }
+
     /// A tree or a rock model by its kind (`oak`, `pine`, `boulder` ...).
     pub fn by_kind(&self, kind: &str, k: u64) -> Option<LodId> {
         let set = self.trees.get(kind).or_else(|| self.rocks.get(kind))?;
@@ -1841,6 +1849,10 @@ fn add_rocks(out: &mut ModelSets) -> EngineResult<()> {
             )],
         ));
     }
+    let walls = fracture::WALLS
+        .iter()
+        .map(|&(set, tile_m)| crate::material_assets::layer(textures_dir().join(set), tile_m))
+        .collect::<EngineResult<Vec<_>>>()?;
     for (name, shape) in [
         ("boulder", RockShape::Boulder),
         ("block", RockShape::Block),
@@ -1854,24 +1866,24 @@ fn add_rocks(out: &mut ModelSets) -> EngineResult<()> {
         // All of a granite region's stone, whatever its shape: left to its
         // shape, a slab came in red banded beds among grey blocks.
         let granite = Some(NaturalLayer::RockFace);
-        let set = build_all(&[0u32, 1, 2], |&k| rock_model_with(shape, k + 11, granite))?;
-        out.push((
-            name.to_string(),
-            false,
-            set.iter().map(|r| (r.lod_levels(), footing(r))).collect(),
-        ));
-        if let Some(small) = streams::cobble_of(name) {
-            let levels = |r: &RockModel| r.lod_levels_scaled(streams::COBBLE);
-            out.push((small.to_string(), false, set.iter().map(|r| (levels(r), footing(r))).collect()));
-        }
-        if name == "boulder" {
-            out.push((
-                PEBBLE.to_string(),
-                false,
-                set.iter()
-                    .map(|r| (r.lod_levels_scaled(PEBBLE_SCALE), footing(r)))
-                    .collect(),
-            ));
+        let bare = build_all(&[0u32, 1, 2], |&k| rock_model_with(shape, k + 11, granite))?;
+        // The same shapes in the rock of every kind of wall they fall from.
+        for ((wall, _), rock) in fracture::WALLS.iter().zip(&walls) {
+            let mut set = bare.clone();
+            for mesh in set.iter_mut().flat_map(|r| [&mut r.near, &mut r.mid, &mut r.far]) {
+                rock.apply_triplanar(mesh)?;
+            }
+            let mut add = |kind: &str, scale: f32| {
+                let models = set.iter().map(|r| (r.lod_levels_scaled(scale), footing(r))).collect();
+                out.push((fracture::under_walls(kind, wall).into_owned(), false, models));
+            };
+            add(name, 1.0);
+            if let Some(small) = streams::cobble_of(name) {
+                add(small, streams::COBBLE);
+            }
+            if name == "boulder" {
+                add(PEBBLE, PEBBLE_SCALE);
+            }
         }
         // The water-worn exception in warm banded sandstone (recipe
         // `stone`); what breaks from a sandstone wall is in `add_fallen`.
@@ -2367,7 +2379,8 @@ impl Land {
                 let Some((_, kind)) = share(rule, p.position.x, p.position.z, None) else {
                     continue;
                 };
-                let Some(model) = self.models.by_kind(kind, i as u64 ^ tile.seed() as u64) else {
+                let key = i as u64 ^ tile.seed() as u64;
+                let Some(model) = self.models.fallen_at(c, kind, p.position.x, p.position.z, key) else {
                     continue;
                 };
                 // Fallen drums lie on their side: no upright solid.

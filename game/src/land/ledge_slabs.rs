@@ -8,7 +8,7 @@
 //! Built on the tile worker; one mesh per rock material per tile, with
 //! collision. The lattice is the world's, so a slab is the same whichever
 //! tile streams it, at any tile size.
-use super::{fracture::{Slab, Span}, outcrops::clear};
+use super::{fracture::{Light, Slab, Span}, outcrops::clear};
 use engine::{prelude::*, stream::Tile};
 use solvane_areas::{
     continent::Continent,
@@ -63,9 +63,16 @@ pub fn stream(
             if !clear(land, lip.at.x, lip.at.z, &reserved) {
                 continue;
             }
-            let mesh = groups.entry(indices[CLIFF]).or_insert_with(Mesh::new);
-            let centre = lip.at - Vec3::new(origin.x, 0., origin.y);
-            plate(&mut rng, centre, lip.out, spec.bed_m).draw(mesh)?;
+            let corner = Vec3::new(origin.x, 0., origin.y);
+            let ground = |p: Vec3| land.drawn_height(p.x + corner.x, p.z + corner.z);
+            // A lip that bends away carries a shorter one, or none.
+            let slab = [1., 0.7, 0.45].into_iter().find_map(|long| {
+                let slab = plate(&mut rng.clone(), lip.at - corner, lip.out, spec.bed_m, long);
+                carried(&slab, ground).then_some(slab)
+            });
+            if let Some(slab) = slab {
+                slab.draw(groups.entry(indices[CLIFF]).or_insert_with(Mesh::new))?;
+            }
         }
     }
     for (layer, mut mesh) in groups {
@@ -121,13 +128,25 @@ fn find_lip(c: &Continent, x: f32, z: f32) -> Option<Lip> {
     None
 }
 
+/// Does the land carry a plate? Its ends and its back have to lie in the
+/// shelf: on the narrow top of a hill a long one stuck out into the air on
+/// both sides, a board laid over a summit (the Ironspine, 2026-12-25).
+fn carried(slab: &Slab, ground: impl Fn(Vec3) -> f32) -> bool {
+    // The corners of `plate`'s shape at its two ends and along its back.
+    [0, 3, 4, 5].into_iter().all(|k| {
+        let (under, top) = (slab.rings[0][k], slab.rings[2][k]);
+        let land = ground(slab.rings[1][k]);
+        land > under.y + 0.15 && land < top.y + 2.
+    })
+}
+
 /// A plate of the bed: its top a little above the shelf, its back buried
 /// in it, its front standing out past the lip. Thick as a good part of a
-/// bed, as wide along the lip as a joint block.
-fn plate(rng: &mut Rng, centre: Vec3, out: Vec3, bed_m: f32) -> Slab {
+/// bed, as wide along the lip as a joint block (`long` is a share of that).
+fn plate(rng: &mut Rng, centre: Vec3, out: Vec3, bed_m: f32, long: f32) -> Slab {
     let right = Vec3::Y.cross(out);
     let thick = (bed_m * rng.range([0.22, 0.38])).clamp(0.7, 2.4);
-    let half_len = rng.range([2.4, 5.5]);
+    let half_len = rng.range([2.4, 5.5]) * long;
     let half_depth = rng.range([2.0, 3.4]);
     // How far it stands out past the lip; the rest lies in the shelf.
     let reach = half_depth * rng.range([0.55, 0.85]);
@@ -155,7 +174,7 @@ fn plate(rng: &mut Rng, centre: Vec3, out: Vec3, bed_m: f32) -> Slab {
     }
     Slab {
         rings,
-        color: rgb(120, 122, 128).lerp(rgb(176, 174, 168), rng.range([0., 1.])),
+        light: Light::new(rng.range([0., 1.])),
         grain: (Vec3::Y + right * tilt).normalize(),
         metres: Span::new(rng.range([0., 1.])),
     }
@@ -166,7 +185,7 @@ fn a_plate_stands_out_past_its_lip_and_keeps_its_top_near_the_shelf() -> EngineR
     for k in 0..12 {
         let a = k as f32 * 0.55;
         let out = Vec3::new(a.sin(), 0., a.cos());
-        let slab = plate(&mut Rng::new(k), Vec3::ZERO, out, 6.0);
+        let slab = plate(&mut Rng::new(k), Vec3::ZERO, out, 6.0, 1.0);
         let tops: Vec<Vec3> = slab.rings[2].to_vec();
         // Some of it lies out over the drop, some back in the shelf.
         assert!(tops.iter().any(|p| p.dot(out) > 1.0));
@@ -182,4 +201,16 @@ fn a_plate_stands_out_past_its_lip_and_keeps_its_top_near_the_shelf() -> EngineR
         assert!(model.indices.chunks(3).map(room).sum::<f32>() > 0., "slab {k} is inside out");
     }
     Ok(())
+}
+
+#[test]
+fn a_plate_needs_the_shelf_under_its_back_and_both_its_ends() {
+    for k in 0..12 {
+        let slab = plate(&mut Rng::new(k), Vec3::ZERO, Vec3::X, 6.0, 1.0);
+        // A level shelf behind a straight lip carries it.
+        assert!(carried(&slab, |p| if p.x < 0. { 0. } else { -p.x * 1.5 }), "{k}");
+        // A summit falls away to both sides of it, a ridge behind it too.
+        assert!(!carried(&slab, |p| -p.z.abs() * 1.5), "{k}");
+        assert!(!carried(&slab, |p| -p.x.abs() * 1.5), "{k}");
+    }
 }
