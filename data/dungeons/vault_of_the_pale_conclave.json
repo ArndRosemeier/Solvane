@@ -26,6 +26,7 @@
     {"kind": "mark", "id": "conclave_index_card", "at": [-1929.5, -18, 1621.5], "label": "Read the open drawer", "name": "Index card · Twelve borrowed one chart of the moon. Eleven returned it"},
     {"kind": "mark", "id": "conclave_minutes", "at": [-2000.5, -34, 1650.5], "label": "Read the minutes", "name": "Minutes · The twelfth seat voted against, and was asked to hold the glass"},
     {"kind": "mark", "id": "conclave_lens_log", "at": [-2007.5, -50, 1787], "label": "Read the lens log", "name": "Lens log · Second moon sighted in the lens. No second moon in the sky"},
+    {"kind": "mark", "id": "conclave_chair", "at": [-2123.4, -54.5, 1780.9], "label": "Read what lies before the twelfth chair", "name": "Page before the twelfth chair · “They will finish it if I stay”"},
     {"kind": "cache", "id": "conclave_proctor_cache", "at": [-1983.5, -12, 1621], "name": "Proctor's Strongbox", "yaw": 0},
     {"kind": "cache", "id": "conclave_dais_cache", "at": [-1938, -25.5, 1544], "name": "Reading-Room Reliquary", "yaw": 0},
     {"kind": "cache", "id": "conclave_mirror_cache", "at": [-1979.5, -34, 1700.8], "name": "Mirror-Backed Casket", "yaw": 180},
@@ -33,7 +34,7 @@
     {"kind": "cache", "id": "conclave_gallery_cache", "at": [-1916.5, -24, 1724], "name": "Gardener's Chest", "yaw": 110},
     {"kind": "cache", "id": "conclave_still_cache", "at": [-1849.5, -37, 1710.5], "name": "Sealed Still-Head", "yaw": 180},
     {"kind": "cache", "id": "conclave_lens_cache", "at": [-2001.5, -50, 1787], "name": "Lens-Grinder's Case", "yaw": 180},
-    {"kind": "cache", "id": "conclave_seat_cache", "at": [-2144.6, -54.5, 1748], "name": "Coffer of the Twelfth Seat", "yaw": 90}
+    {"kind": "cache", "id": "conclave_seat_cache", "at": [-2144.6, -54.5, 1748], "name": "Coffer of the First Seat", "yaw": 90}
   ],
   "pieces": [
     {"id": "air_lock", "kind": "tunnel", "points": [[-2067, 1, 1630], [-2060, 1, 1630], [-2020, -12, 1630], [-1995, -12, 1630]], "width_m": 10, "height_m": 7, "daylight": true},

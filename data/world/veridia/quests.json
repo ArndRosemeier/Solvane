@@ -141,9 +141,27 @@
       "body": "f",
       "town": "kraghold",
       "post": "venue:helka",
-      "hail": "Before the first snow, we sit here and listen. When you can hear the sea through the wind, you are ready.",
+      "greetings": [
+        {
+          "after": "the_best_watched_table",
+          "say": "The storm is patient, {name}. The [king] or the [dragon]?"
+        }
+      ],
+      "hail": "Before the first snow, we sit here and listen. When you can hear the sea through the wind, you are ready. On a still night I can hear a [king] and a [dragon] not speaking to each other.",
       "serves": "trainer",
-      "hall": "faith"
+      "hall": "faith",
+      "topics": {
+        "king": {
+          "say": "Torvald wears it on the chain of his crown and calls it a tooth. He is twelve metres of king, and everybody in that hall eats when he eats. Do not go without friends.",
+          "offer": "the_kings_end",
+          "after": "The storm says there is an empty chair in the Frost-Thane’s hall, and that nobody has moved it."
+        },
+        "dragon": {
+          "say": "Kaelithra keeps it under her tongue, so that nobody can ask her about it. She never sleeps. Go quietly and dress warm.",
+          "offer": "the_dragons_end",
+          "after": "The thunder over the Crown is late this year. It is waiting for somebody to tell it when."
+        }
+      }
     },
     {
       "id": "korm",
@@ -754,6 +772,12 @@
       "body": "m",
       "town": "verdant_landing",
       "post": "market",
+      "greetings": [
+        {
+          "after": "sold_by_the_pound",
+          "say": "Another skin this morning. It had a hole in it from the inside. That will be the [nail]."
+        }
+      ],
       "hail": "A cloak for the wet side, stout boots for the glass. I have a [shard] that won’t cool. Have you seen the [scales] on the tide?",
       "trade": "outfitter",
       "topics": {
@@ -765,7 +789,12 @@
         "scales": {
           "say": "Every day a bigger skin washes up on the beach. Yesterday we cut six cloaks out of one. Ssketh is feeding something up there. Take the priest, the keeper of the sluice and whatever comes out of the last skin.",
           "offer": "the_empty_skin",
-          "after": "No skins this morning. Just a little scrap of green. I cut you a clasp from it."
+          "after": "No skins this morning. Just a little scrap of green. I cut you a clasp from it. There was something in the middle of it, like a [nail] in a tree."
+        },
+        "nail": {
+          "say": "The metal grows and the snake grows round it, like a tree round a nail. Somebody ought to take it out.",
+          "offer": "a_tree_round_a_nail",
+          "after": "No more ladders. I am back to making boots, and they stay where I put them."
         }
       }
     },
@@ -1166,6 +1195,20 @@
       "body": "f",
       "town": "scholars_cliff_camp",
       "post": "camp:instrument",
+      "greetings": [
+        {
+          "after": "the_unfinished_sentence",
+          "say": "It is very quiet down there now. I read her page to the new volunteers on the first day, before the banner."
+        },
+        {
+          "after": "eleven_returned_it",
+          "say": "I can hear him from the cliff when the wind is right, {name}. He is still on the same [sentence]."
+        },
+        {
+          "after": "a_tree_round_a_nail",
+          "say": "Tivik has written about [chairs]. He underlined it twice."
+        }
+      ],
       "hail": "Mind the brass, {name}, it has just settled. I’m the youngest volunteer, so I’m in charge. That is the rule, and nobody will say who made it. We watch a [second sky] from here. We have found out who hung it there, with an [astrolabe].",
       "topics": {
         "second sky": {
@@ -1176,7 +1219,17 @@
         "astrolabe": {
           "say": "The Admiralty’s cutter came back with its log written backwards. The arch-librarian is copying our charts into her glass and the Titan gives her light to work by. Break their hold and silence the magister who turns the stars.",
           "offer": "the_errant_star",
-          "after": "I set a bowl of water on the plinth. One moon in the bowl, one in the sky. The cook cried into the soup."
+          "after": "I set a bowl of water on the plinth. One moon in the bowl, one in the sky. The cook cried into the soup. Nobody has sat down in those [chairs] since."
+        },
+        "chairs": {
+          "say": "Tivik writes that I am to count the chairs. There are twelve, everybody knows that. But he wants to know whether all twelve agreed.",
+          "offer": "eleven_returned_it",
+          "after": "I have unpicked the banner. It says “eleven” now. Ask me about his [sentence]."
+        },
+        "sentence": {
+          "say": "Malveron is still casting it. The same sentence, over and over, and he always stops at the same word. I think I know now why he stops there.",
+          "offer": "the_unfinished_sentence",
+          "after": "The word was her name, {name}. He was about to say her name, and she had gone."
         }
       }
     },
@@ -2227,6 +2280,28 @@
       "body": "m",
       "town": "cinderwick",
       "post": "archive",
+      "greetings": [
+        {
+          "after": "the_kings_end",
+          "say": "I am still reading, {name}. A ring of ice, a gallery of titans. She has waited six hundred years, and I am a slow reader. It is very hard on both of us."
+        },
+        {
+          "after": "the_dragons_end",
+          "say": "I am still reading, {name}. A ring of ice, a gallery of titans. She has waited six hundred years, and I am a slow reader. It is very hard on both of us."
+        },
+        {
+          "after": "the_unfinished_sentence",
+          "say": "I have crossed out four pages of my own this morning, {name}. The fourth piece was left on the [last table]."
+        },
+        {
+          "after": "what_orelian_was_promised",
+          "say": "Two pieces I can point to on a map, {name}. The [serpent] has one of them."
+        },
+        {
+          "after": "the_oath_on_the_anvil",
+          "say": "The first piece hums when you come up the stairs, {name}. I have been thinking about those twelve [names]."
+        }
+      ],
       "hail": "Mind the wet ink, {name}. History is my trade. Name a place and I'll tell you what a traveller should know, and lend you the long account if you've an evening. Start with [The Ages], the [Heartland] of Veridia or the [Far Shores]. The paintings upstairs follow three volumes: [The Low Roads], [Fire and Ice] and [Beyond the Pass]. Down the other stair hang [The Dark Galleries], a picture for every dungeon, and I need young legs for my [dungeonometer]. Have you heard the drowned [bell] or its [answer]? No? Then you may hear the other thing. It is in my [drawer].",
       "topics": {
         "drawer": {
@@ -2242,7 +2317,7 @@
         "dwarves": {
           "say": "I have written to Khaz-Dûrn four times about Bel-Khaz. They answer by return, very politely, and say nothing at all. I think they would rather be asked by somebody who is standing there.",
           "offer": "a_question_for_the_dwarves",
-          "after": "Brakka has the Great Hammer in Khaz-Dûrn. Her people came up out of Bel-Khaz on the last cage. Whatever she asks of you down there, do it."
+          "after": "Brakka has the Great Hammer in Khaz-Dûrn. Her people came up out of Bel-Khaz on the last cage. Whatever she asks of you down there, do it. And when you are up again, we must talk about twelve [names]."
         },
         "bell": {
           "say": "Tilda’s address appears in an old warning register. Bring me the bell’s stamp and a reading from the mirror beside it.",
@@ -2617,6 +2692,21 @@
         "sulfur basin": {
           "say": "Kraghold's sulphur works in the Steam-Vent Valleys. Take your water upstream of the vents. West of the houses is the Kettle. Stand behind the rail and wait, it boils over every few minutes. Lately the giants say to sleep on the high road. [Kraghold]",
           "history": "sulfur_basin"
+        },
+        "names": {
+          "say": "My twelve names are a copy of a copy. The real list is a class roll, and Sael in Sylvaris keeps it. He writes that the choir has been at it with scissors.",
+          "offer": "names_in_the_choir",
+          "after": "Eleven names and a hole. Sael sent the page to Erel on the quay. She will want to talk to you about the hand that made it. While you are about it, the splinter of fang in the same drawer has begun to turn round. I have a theory about a [serpent]."
+        },
+        "serpent": {
+          "say": "Under the Third Fire stands a stepped temple with a serpent in it. I believe the serpent has swallowed a piece of the Loom-Key.",
+          "offer": "sold_by_the_pound",
+          "after": "Kett Shard has the measure of it. Whatever he asks of you up there, do it before the next skin comes off. And there is a [last table] I should like to look at, when I know what I am looking for."
+        },
+        "last table": {
+          "say": "The giants and the dragons stared at each other across the Last Table for three thousand years. If you had to leave a thing where nobody could steal it, where would you leave it?",
+          "offer": "the_best_watched_table",
+          "after": "Two pieces, and both of them fit. Helka will tell you the price of each. It does not matter to the lock whose door you knock at."
         }
       }
     },
@@ -3110,6 +3200,16 @@
       "body": "f",
       "town": "sylvaris",
       "post": "harbour",
+      "greetings": [
+        {
+          "after": "leave_this_one_out",
+          "say": "His [desk], yes. I have a boathook ready."
+        },
+        {
+          "after": "names_in_the_choir",
+          "say": "Sael sent me a page. I have turned it to the wall. It is about a [hand]."
+        }
+      ],
       "hail": "Hold this corner down for me. The wind has a taste for [letters]. Seen the [lights] yet? Mind the [fish] in that basket. The [copies] go upstairs. The [original] stays with me.",
       "topics": {
         "lights": {
@@ -3148,12 +3248,22 @@
         "copies": {
           "say": "Every mirror in the archive shows a different hand holding the pen. One of them shows mine. The Curator is filing false copies under my seal. Find him before he gets to the harbour rolls.",
           "offer": "a_stranger_in_the_glass",
-          "after": "That little hook at the end of the signature is how I wrote my name as a girl. He copied it from my first letter home."
+          "after": "That little hook at the end of the signature is how I wrote my name as a girl. He copied it from my first letter home. There is another [hand] in those letters, and that one I cannot copy at all."
         },
         "original": {
           "say": "Here is the order Orelian keeps reading to the city. Preserve every name. It was meant for the copyists. He has made a prison out of it. Get to the Crown Observatory and stop the tuning.",
           "offer": "the_last_address",
           "after": "This morning a wooden fish came down with no address at all. Inside was a shopping list. Eggs, thread, two pears. I have never been so glad to go to market."
+        },
+        "hand": {
+          "say": "I copy hands for a living, and this one I cannot do. It makes every letter the way they were made before the Moon broke. Somebody in the archive gets a letter from it every week.",
+          "offer": "leave_this_one_out",
+          "after": "The answers were at the top of the spire, with the [original]. His [desk] came down later. Everything does."
+        },
+        "desk": {
+          "say": "When Orelian is quiet they will throw out his furniture. They always do. Everything that comes off that tower ends up in my harbour.",
+          "offer": "what_orelian_was_promised",
+          "after": "It makes a good sorting table. I have left the hairpin in the lock, as a warning to the next one."
         }
       },
       "faction": "high_council_of_sylvaris"
@@ -13851,9 +13961,342 @@
         }
       ],
       "back": "Take Thorek’s piece of the Loom-Key to Tivik in the Grand Athenaeum in Cinderwick.",
-      "done": "Put it down here, by the shard. There. Do you hear that? No more do I. Thirty years quiet, a season of humming, and now it lies beside that bit of metal like a cat by a stove. The first piece of the Loom-Key, {name}, and you shall carry it, because I would only look at it all day. One of my twelve went down to Thorek and had second thoughts at the counter. I wonder which. Three pieces more. I have begun to look, and so has he.",
+      "done": "Put it down here, by the shard. There. Do you hear that? No more do I. Thirty years quiet, a season of humming, and now it lies beside that bit of metal like a cat by a stove. The first piece of the Loom-Key, {name}, and you shall carry it, because I would only look at it all day. One of my twelve went down to Thorek and had second thoughts at the counter. I wonder which. Three pieces more. I have begun to look, and so has he. Ask me about the [names].",
       "emblem": "tower",
       "faction": "high_thanes_of_khaz_durn",
+      "equipment": true
+    },
+    {
+      "id": "names_in_the_choir",
+      "title": "Names in the Choir",
+      "level": 31,
+      "size": "big",
+      "giver": "tivik",
+      "turn_in": "sael_ink",
+      "requires": {
+        "level": 28,
+        "done": [
+          "the_oath_on_the_anvil"
+        ]
+      },
+      "summary": "Put the old class roll of Sylvaris together before the choir cuts out the twelfth name.",
+      "offer": "I have twelve names in my drawer, and one of them stood at Thorek’s counter. But my list is a copy of a copy. The real one is a class roll. Half the twelve learned their letters in Sylvaris, and Sael keeps the names there. He writes that the choir has been at the roll with scissors. Go and help him, {name}, before they cut out the one I want.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "sael_ink",
+          "text": "Go to Sylvaris and ask Sael at the inn for the old class roll.",
+          "reply": "The roll of the Star-Weaver? I had it until the spring. Then the choir came down and took it leaf by leaf. They cut the names into strips, and each singer keeps one under the tongue so that nobody else can say it. I had to write that down twice. I want those strips back. Dry, if you can."
+        },
+        {
+          "kind": "collect",
+          "targets": [
+            "hollow_cantor"
+          ],
+          "count": 5,
+          "chance": 0.6,
+          "item": "Strip of the Class Roll",
+          "text": "Take five strips of the class roll from the Hollow Cantors. They sing in the upper galleries round Crown Crossing. Take the orange well of Echoes east of the crossing."
+        }
+      ],
+      "back": "Bring the strips to Sael at the inn in Sylvaris.",
+      "done": "Eleven names fit. Malveron, first in his year, of course. And here is the twelfth. This one was not cut. Somebody scratched it out, and leaned on the pen so hard that it went through three pages. When the choir takes out a name it is housekeeping. This was personal. Look at the margin, too. “Leave this one out.” Very neat, very old. I am sending the page to Erel on the quay. She knows every hand that ever held a pen.",
+      "emblem": "letter",
+      "faction": "way_spire_keepers",
+      "equipment": true
+    },
+    {
+      "id": "leave_this_one_out",
+      "title": "Leave This One Out",
+      "level": 36,
+      "size": "big",
+      "giver": "erel_quay",
+      "requires": {
+        "level": 32,
+        "done": [
+          "names_in_the_choir"
+        ]
+      },
+      "summary": "Find out who writes to the cult in Sylvaris, and what about.",
+      "offer": "I copy hands for a living. Give me a week and I can sign for your mother. This one I cannot do. It makes every letter the way they were made before the Moon broke, and it isn’t putting it on. Somebody in the archive gets a letter from this hand every week. The sentinels carry the post between the galleries. Bring me three.",
+      "steps": [
+        {
+          "kind": "collect",
+          "targets": [
+            "orrery_sentinel"
+          ],
+          "count": 3,
+          "chance": 0.5,
+          "item": "Letter in an Old Hand",
+          "text": "Take three letters from the Orrery Sentinels. They walk the archive galleries on both sides of the gorge. Climb the well of Stars on the eastern edge of the city and follow the high walks west."
+        }
+      ],
+      "back": "Bring the letters to Erel on the quay at Moon-Tide Harbor.",
+      "done": "“Not that piece. The next.” “You have looked there before.” “The chair is yours when I have all four.” He writes to Orelian the way one writes to a slow clerk. So Orelian has been finding something for him, and there will be answers. They are at the top of the spire with the [original]. Once Orelian is quiet, come and ask me about his [desk]. Everything they throw off that tower ends up in my harbour.",
+      "emblem": "letter",
+      "faction": "way_spire_keepers",
+      "equipment": true
+    },
+    {
+      "id": "what_orelian_was_promised",
+      "title": "What Orelian Was Promised",
+      "level": 40,
+      "size": "normal",
+      "giver": "erel_quay",
+      "turn_in": "tivik",
+      "requires": {
+        "level": 36,
+        "done": [
+          "leave_this_one_out",
+          "the_last_address"
+        ]
+      },
+      "summary": "Have Orelian’s last letter read, both the top and the bottom of it.",
+      "offer": "They threw his desk off the Observatory and it floated. Elven joinery. One drawer was locked, and I am a respectable woman, so I used a hairpin. This is a letter he never finished. He wrote it across somebody else’s page. Sael reads what is underneath for a living. Take it to him, and then take both halves to your goblin.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "sael_ink",
+          "text": "Take Orelian’s letter to Sael at the inn in Sylvaris.",
+          "reply": "Hold the lamp lower. On top it says, “You promised me her chair.” Underneath is the leaf we were missing. Twelve names, twelve chairs, and beside the last one a teacher has written, “Asks what the door is for.” The name is gone. I have tried vinegar and I have tried praying. But it ends in an e, {name}. I can give you an e."
+        }
+      ],
+      "back": "Take the letter to Tivik in the Grand Athenaeum in Cinderwick.",
+      "done": "“Asks what the door is for.” Oh, I should have liked her. And look whom he is writing to. Malveron, first of the twelve. So that is whose silver it is. I had hoped very much for a forger. Now, the pieces. One was sold in the Verdant Rim, by an exile who wanted his horns back, to people who keep a serpent. One Malveron has himself. One was left on a table in the far north. Let us begin with the [serpent]. It is the only one that is getting bigger.",
+      "emblem": "letter",
+      "faction": "way_spire_keepers"
+    },
+    {
+      "id": "sold_by_the_pound",
+      "title": "Sold by the Pound",
+      "level": 44,
+      "size": "big",
+      "giver": "tivik",
+      "turn_in": "kett_shard",
+      "requires": {
+        "level": 41,
+        "done": [
+          "what_orelian_was_promised"
+        ]
+      },
+      "summary": "Find out what became of the piece that was sold in the Verdant Rim.",
+      "offer": "Under the Third Fire stands a stepped temple with a serpent in it, and I believe the serpent has swallowed a piece of the Loom-Key. I have read a good deal, and that was not on any list. Kett Shard in Verdant Landing cuts cloaks out of its old skins. Ask him how big it was last year. Then see what they wrote on their walls up there. People who feed a thing always write down what.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "kett_shard",
+          "text": "Go to Verdant Landing and ask Kett Shard at the market about the serpent.",
+          "reply": "Last year one skin made one pair of boots. Now I need a ladder. It began when the exile with the broken horns came through, with a bit of old metal wrapped in wet leaves. It hummed. He wanted it weighed. I said I buy leather. So he went up the steps and sold it to the priest by the pound, and the priest gave it to the baby."
+        },
+        {
+          "kind": "discover",
+          "fixture": "fang_writ",
+          "text": "From the Third Fire Star-Circle walk 100 m east to the Ziggurat. At the forecourt take the south fork to the jade locks, then the salt drain further south. Read the exile writ in the shale room at its end."
+        },
+        {
+          "kind": "discover",
+          "fixture": "fang_rule",
+          "text": "Go on to the Split Stair and climb north to the winding house. Read the keeper’s warning there."
+        }
+      ],
+      "back": "Return to Kett Shard at the market in Verdant Landing.",
+      "done": "“Pour no libation beneath the split sky.” They poured one every night, and it drank. So the metal grows, and the snake grows round it, like a tree round a [nail]. That’s why the skins come off so fast. It isn’t hungry, {name}. It wants to get out from around the thing.",
+      "emblem": "eye",
+      "faction": "way_spire_keepers",
+      "equipment": true
+    },
+    {
+      "id": "a_tree_round_a_nail",
+      "title": "A Tree Round a Nail",
+      "level": 48,
+      "size": "boss",
+      "giver": "kett_shard",
+      "turn_in": "tivik",
+      "requires": {
+        "level": 44,
+        "done": [
+          "sold_by_the_pound"
+        ]
+      },
+      "summary": "Take the second piece of the Loom-Key out of Azzaroth.",
+      "offer": "I cut leather. I have never felt sorry for leather before. Go up and take the nail out of it, {name}. If you were going up for the [scales] anyway, it is the same snake. Then bring the thing to whoever sent you. I don’t want it in the shop. The boots turn round to look at it.",
+      "steps": [
+        {
+          "kind": "seal",
+          "seal": "seal_of_the_fang",
+          "place": "third_fire_circle",
+          "text": "Defeat Azzaroth on the open summit of the Ziggurat, 100 m east of the Third Fire Star-Circle, and take the second piece of the Loom-Key. From the Split Stair climb north through the winding house. Outside, follow either wall to a rising stream and climb beside it."
+        }
+      ],
+      "back": "Take the second piece of the Loom-Key to Tivik in the Grand Athenaeum in Cinderwick.",
+      "done": "You washed it. Thank you. Now watch, I lay it beside Thorek’s. There! They turned, {name}. Like two people in one bed. And here on the rim is the open hand again, and under it a smith’s note, very small. “For the lady.” So one of the twelve ordered a key, and had it made so that nobody could use it alone. Who does that? Somebody who does not trust the other eleven. Ilse Quill has her camp on the cliff above the Conclave’s vault. I have written to her about the chairs.",
+      "emblem": "tower",
+      "faction": "way_spire_keepers",
+      "equipment": true
+    },
+    {
+      "id": "eleven_returned_it",
+      "title": "Eleven Returned It",
+      "level": 50,
+      "size": "big",
+      "giver": "ilse_quill",
+      "requires": {
+        "level": 47,
+        "done": [
+          "a_tree_round_a_nail"
+        ]
+      },
+      "summary": "Find out whether all twelve of the Conclave agreed to break the Moon.",
+      "offer": "Tivik writes that I am to count the chairs. There are twelve, everybody knows that. But he wants to know whether all twelve agreed, and nobody has ever asked me that. The Conclave kept minutes. Of course they did, they were scholars. The catalogue is just past the door of water. The minutes will be with the copyists, behind the mirrors. Please don’t bring me the originals. They dissolve.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "conclave_index_card",
+          "text": "From the Scholars’ camp go 470 m west and 80 m south, down to the shore. Follow the broken colonnade, walk through the door of water in the cliff and on to the index. Read the open drawer of the catalogue."
+        },
+        {
+          "kind": "discover",
+          "fixture": "conclave_minutes",
+          "text": "From the index take the south stair down to the Hall of Fractured Mirrors. Read the minutes in the copyists’ room on its north side."
+        }
+      ],
+      "back": "Return to Ilse Quill at the Scholars’ Cliff Camp.",
+      "done": "She voted against it. Oh. We teach that in the first year. Twelve mages, one will. It is on a banner. I embroidered the banner. So they gave her the glass to hold, to have her standing right beside the door when it opened. And eleven gave back their charts, and she kept hers. She knew exactly where that door was, {name}. There is one person left who saw what she did, and he has been in the middle of a [sentence] for six hundred years.",
+      "emblem": "letter",
+      "faction": "arcane_scholars_of_mirelle",
+      "equipment": true
+    },
+    {
+      "id": "the_unfinished_sentence",
+      "title": "The Unfinished Sentence",
+      "level": 52,
+      "size": "boss",
+      "giver": "ilse_quill",
+      "turn_in": "tivik",
+      "requires": {
+        "level": 48,
+        "done": [
+          "eleven_returned_it"
+        ]
+      },
+      "summary": "Stop Magister Malveron and find out what the twelfth of them did.",
+      "offer": "He is still casting it. The same sentence, over and over, and he always stops at the same word. Tivik thinks he carries the third piece up his sleeve. I should like you to stop him, {name}. And then, please, look at the chairs. Somebody sat in the twelfth until that night. People leave things.",
+      "steps": [
+        {
+          "kind": "seal",
+          "seal": "seal_of_the_conclave",
+          "place": "vault_of_the_pale_conclave",
+          "text": "Defeat Magister Malveron under the dome at the bottom of the Vault and take the third piece of the Loom-Key. From the index either branch goes down to the glass gallery on the sea floor. Follow the brass line west."
+        },
+        {
+          "kind": "discover",
+          "fixture": "conclave_chair",
+          "text": "Look for the twelfth chair on the ring walk, on the south side of Malveron’s dome. Ten chairs face the Moon and one has fallen in. The twelfth is turned to the door. Read what lies in front of it."
+        },
+        {
+          "kind": "talk",
+          "to": "ilse_quill",
+          "text": "Take the page to Ilse Quill at the Scholars’ Cliff Camp.",
+          "reply": "“If I stay, they will finish it. If I run, they will finish it. So I shall go through and pull it shut behind me, and hold it. There is no lock on this side. I have had a key cut in four, so that none of us can open it alone again. If you have all four of them, you are more than one, and I hope you are kind. I am so sorry about the Moon. Ysmere.” I need to sit down. Not on that chair."
+        }
+      ],
+      "back": "Take the page and the third piece of the Loom-Key to Tivik in the Grand Athenaeum in Cinderwick.",
+      "done": "Once more, please. No, I heard you. For six hundred years we have thanked the Thrones for slamming that door. It is in four of my books. And it was Ysmere, from the back row, with her foot against it. Ell said so, do you remember? It sounds like somebody holding their breath. She is holding it still. The tears have been growing since 598 because she is tired. Malveron wanted the key to finish his sentence. I want it so that she can go home. One piece more, {name}. Ask me about the [last table].",
+      "emblem": "tower",
+      "faction": "way_spire_keepers",
+      "equipment": true
+    },
+    {
+      "id": "the_best_watched_table",
+      "title": "The Best-Watched Table",
+      "level": 55,
+      "size": "big",
+      "giver": "tivik",
+      "turn_in": "helka",
+      "requires": {
+        "level": 52,
+        "done": [
+          "the_unfinished_sentence"
+        ]
+      },
+      "summary": "Find out who has the piece that Ysmere left on the Last Table.",
+      "offer": "Long before the Moon broke, the giants and the dragons sat down at the Last Table to end their war, and neither would get up first. They stared at each other for three thousand years. Now, if you had to leave a thing where nobody could steal it? Ysmere walked in between them and put it on the table. I could kiss her. But both sides have got up since, and both sides say they have it. Read their walls, and then ask Helka in Kraghold. She speaks for the storm, and the storm does not take sides.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "hall_toll",
+          "text": "From The Last Fire head 100 m east and 120 m north to Skull Gate. Read the porter’s tally in the first hall inside, the Gate of Skulls."
+        },
+        {
+          "kind": "discover",
+          "fixture": "sky_guest_rule",
+          "text": "From Kraghold travel 590 m east and 2.21 km north to the Last Table Star-Circle. The Sky-Roost opens 22 m north. Read the guest-law in the second hall inside, beyond the moulted skins."
+        }
+      ],
+      "back": "Go to Helka at the Wind Seats of the Winter Moot in Kraghold.",
+      "done": "The giants write down who came. The dragons write down how to behave. Neither writes down that they were fooled, so I will say it. The smith poured the hard piece twice, as a careful smith does. She put one at the giants’ end and one at the dragons’ end. Each side saw the other’s and called it false. Both are true, {name}, and both fit. Choose whose door you knock at. The [king] has a full hall behind him, so bring friends. The [dragon] is alone, and you may go to her alone.",
+      "emblem": "eye",
+      "faction": "way_spire_keepers",
+      "equipment": true
+    },
+    {
+      "id": "the_kings_end",
+      "title": "The King’s End of the Table",
+      "level": 58,
+      "size": "boss",
+      "giver": "helka",
+      "turn_in": "tivik",
+      "requires": {
+        "level": 55,
+        "done": [
+          "the_best_watched_table"
+        ],
+        "choice": "the_last_piece"
+      },
+      "summary": "Win the last piece of the Loom-Key from King Torvald.",
+      "offer": "Torvald wears it on the chain of his crown and calls it a tooth. He is twelve metres of king, and everybody in that hall eats when he eats. Do not go without friends. I will ask the storm to be loud that night, so that the porters keep their hoods up.",
+      "steps": [
+        {
+          "kind": "seal",
+          "seal": "seal_of_the_crown",
+          "place": "the_last_fire",
+          "text": "Defeat King Torvald in the throne hall of the Frost-Thane and take the last piece of the Loom-Key. Bring a full company. From The Last Fire head 100 m east and 120 m north to Skull Gate. Both wings meet at the oath table. The throne lies south of it."
+        }
+      ],
+      "back": "Take the last piece of the Loom-Key to Tivik in the Grand Athenaeum in Cinderwick.",
+      "done": "A tooth! He has been wearing it next to his face for six hundred years and never once wondered why a tooth should have a keyway in it. That makes four. Give me a moment. … Do you hear it? No. Nobody does. Ell has written, and Darra, in the same hour. The hum has stopped in every spire there is. It is not the old quiet, {name}. It is the quiet of somebody behind a door who has heard you on the stairs. Four pieces are not yet a key, and I know only one thing in the world that looks like that lock, a ring of ice in a gallery of dead titans. I have a great many pages to read. Keep them safe, and keep them together.",
+      "emblem": "tower",
+      "faction": "way_spire_keepers",
+      "equipment": true
+    },
+    {
+      "id": "the_dragons_end",
+      "title": "The Dragon’s End of the Table",
+      "level": 58,
+      "size": "boss",
+      "giver": "helka",
+      "turn_in": "tivik",
+      "requires": {
+        "level": 55,
+        "done": [
+          "the_best_watched_table"
+        ],
+        "choice": "the_last_piece"
+      },
+      "summary": "Win the last piece of the Loom-Key from Kaelithra.",
+      "offer": "Kaelithra keeps it under her tongue, so that nobody can ask her about it. They made her warden of the gate up there because she never sleeps. Go quietly and dress warm. When her wings go up, stand away from your friends. The storm does as she says, and it will not listen to me that night.",
+      "steps": [
+        {
+          "kind": "seal",
+          "seal": "seal_of_the_crown",
+          "place": "last_table_circle",
+          "text": "Defeat Kaelithra among the fallen titans in the Sky-Roost and take the last piece of the Loom-Key. The Sky-Roost opens 22 m north of the Last Table Star-Circle, which lies 590 m east and 2.21 km north of Kraghold. Turn east at the aerie and pass the broken wing."
+        }
+      ],
+      "back": "Take the last piece of the Loom-Key to Tivik in the Grand Athenaeum in Cinderwick.",
+      "done": "Under her tongue! Then it is the only piece that has been kept properly wet, and the only one without a speck of rust. Put it down, put it down. It is freezing to the blotter. That makes four. Give me a moment. … Do you hear it? No. Nobody does. Ell has written, and Darra, in the same hour. The hum has stopped in every spire there is. It is not the old quiet, {name}. It is the quiet of somebody behind a door who has heard you on the stairs. Four pieces are not yet a key, and I know only one thing in the world that looks like that lock, a ring of ice in a gallery of dead titans. I have a great many pages to read. Keep them safe, and keep them together.",
+      "emblem": "tower",
+      "faction": "way_spire_keepers",
       "equipment": true
     }
   ]

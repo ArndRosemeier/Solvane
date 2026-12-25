@@ -27,6 +27,10 @@
           "azzaroth"
         ],
         "reagent": null,
+        "lead": {
+          "quest": "what_orelian_was_promised",
+          "text": "Swallowed by the serpent in the Ziggurat of the Shattered Fang, in the Verdant Rim. Level 48."
+        },
         "note": "A shard of Azzaroth's emerald heart."
       },
       {
@@ -37,6 +41,10 @@
           "magister_malveron"
         ],
         "reagent": "Astrolabe Key of the Outer Veils",
+        "lead": {
+          "quest": "what_orelian_was_promised",
+          "text": "Malveron has it, in the drowned Vault of the Pale Conclave off the Sundered Coast. Level 52."
+        },
         "note": "The Astrolabe Key is this seal's reagent (03 §3.8)."
       },
       {
@@ -48,6 +56,10 @@
           "kaelithra"
         ],
         "reagent": "Veil-Touched Dragon-Tear",
+        "lead": {
+          "quest": "the_unfinished_sentence",
+          "text": "Left on the Last Table, in the far north. The Frost-Thane and the dragons each say they have it. Level 58."
+        },
         "note": "Either the Frost-Thane (giant side) or Kaelithra (dragon side, her Dragon-Tear); the faction triangle decides which the player can reach."
       }
     ],

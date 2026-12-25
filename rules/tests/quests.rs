@@ -559,12 +559,12 @@ fn veridias_objectives_have_real_places_and_encounters() {
                 }
             }
             let prior = q.steps.iter().take_while(|s| !s.targets.contains(id))
-                .filter_map(|s| s.place.as_ref());
+                .filter_map(|s| s.place.as_ref().or_else(|| s.to.as_ref().map(|to| &b.person(to).unwrap().town)));
             let stops: Vec<_> = std::iter::once(town).chain(prior).collect();
             if stops.iter().any(|place| keepers.contains(&((*place).clone(), id.clone()))) {
                 continue;
             }
-            // Life round the giver's town, or round a place the quest led to before.
+            // Life round the giver's town, or round a place or a person the quest led to before.
             let mut near = |town: &String| local.entry(town.clone()).or_insert_with(|| {
                 let at = places.iter().find(|p| p["id"] == *town).unwrap();
                 let region = at["region"].as_str().unwrap();
@@ -1492,11 +1492,13 @@ fn before(quest: &str) -> QuestLog {
 }
 
 #[test]
-fn the_loom_key_story_runs_from_the_drawer_to_the_anvil() {
+fn the_loom_key_story_runs_from_the_drawer_to_the_last_piece() {
     let b = book();
     let chain = [
         "the_drawer_that_hums", "an_ear_on_the_line", "orders_without_a_name", "what_the_steppe_heard",
-        "a_question_for_the_dwarves", "twelve_nursery_lamps", "the_oath_on_the_anvil",
+        "a_question_for_the_dwarves", "twelve_nursery_lamps", "the_oath_on_the_anvil", "names_in_the_choir",
+        "leave_this_one_out", "what_orelian_was_promised", "sold_by_the_pound", "a_tree_round_a_nail",
+        "eleven_returned_it", "the_unfinished_sentence", "the_best_watched_table",
     ];
     assert_eq!(rules().endgame.access.story, chain[0]);
     let mut log = QuestLog::default();
@@ -1505,8 +1507,43 @@ fn the_loom_key_story_runs_from_the_drawer_to_the_anvil() {
         for later in &chain[i + 1..] {
             assert_eq!(b.can_take(&log, later, 60), Err(QuestRefusal::NotYet), "{later} before {id}");
         }
+        if *id == "what_orelian_was_promised" {
+            assert_eq!(b.can_take(&log, id, level), Err(QuestRefusal::NotYet), "his desk comes down after him");
+            log.done.insert("the_last_address".into());
+        }
         assert_eq!(b.can_take(&log, id, level), Ok(()), "{id}");
         log.done.insert((*id).into());
+    }
+    // The last piece lies at both ends of the table: one door, not both.
+    let (king, dragon) = ("the_kings_end", "the_dragons_end");
+    for (mine, other) in [(king, dragon), (dragon, king)] {
+        assert_eq!(b.can_take(&log, mine, 58), Ok(()), "{mine}");
+        let mut log = log.clone();
+        b.accept(&mut log, mine, 58).unwrap();
+        assert!(b.can_take(&log, other, 58).is_err(), "{other} beside {mine}");
+        assert!(!b.on_seal(&mut log, "seal_of_the_crown").is_empty(), "{mine}");
+        assert!(log.active[mine].ready(b.quest(mine).unwrap()), "{mine}");
+    }
+}
+
+#[test]
+fn every_piece_of_the_loom_key_has_a_quest_and_a_lead_before_it() {
+    let b = book();
+    for s in &rules().endgame.access.seals {
+        let lead = &s.lead.as_ref().unwrap_or_else(|| panic!("{}: no lead", s.id)).quest;
+        let takes: Vec<_> =
+            b.file.quests.iter().filter(|q| q.steps.iter().any(|t| t.seal.as_ref() == Some(&s.id))).collect();
+        assert!(!takes.is_empty(), "{}: nobody asks for it", s.id);
+        for q in takes {
+            // Walk the story back from the quest: the lead is known by then.
+            let mut before = vec![q];
+            let mut found = false;
+            while let Some(q) = before.pop() {
+                found |= &q.id == lead;
+                before.extend(q.requires.done.iter().map(|d| b.quest(d).unwrap()));
+            }
+            assert!(found, "{} before {}", lead, q.id);
+        }
     }
 }
 
