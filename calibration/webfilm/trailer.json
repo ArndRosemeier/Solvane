@@ -22,7 +22,7 @@
   {"clip": "fight-dragon-red", "from": 0.4, "beats": 7, "card": "Pull one.\nNot five."},
   {"clip": "fight-fire-close", "from": 1, "beats": 4},
   {"clip": "fight-steel", "from": 2, "beats": 4},
-  {"clip": "long-war-flats", "from": 4, "beats": 4},
+  {"clip": "long-war-flats", "from": 11, "beats": 4},
   {"clip": "fight-dragon-wide", "from": 1.5, "beats": 5}
  ],
  "end": {"clip": "sylvaris-bay", "from": 1, "card": "Alone, or with three friends.\nPlay free."}

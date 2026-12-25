@@ -29,5 +29,5 @@
  "war-korrath": {"master": "long-war-korrath", "from": 36.3, "to": 41.6, "still": 39},
  "war-marches": {"master": "long-war-marches", "from": 2, "to": 11, "still": 10.3},
  "war-coast": {"master": "long-war-coast", "from": 0, "to": 7.2, "still": 4.4},
- "war-flats": {"master": "long-war-flats", "from": 3.9, "to": 10, "still": 4.4}
+ "war-flats": {"master": "long-war-flats", "from": 8.7, "to": 13.3, "still": 11.35}
 }
