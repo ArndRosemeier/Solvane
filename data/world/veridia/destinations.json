@@ -68,6 +68,8 @@
     { "id": "brambleford_inn", "name": "Brambleford, the inn", "group": "houses", "where": { "place": "brambleford", "spot": "inn" } },
     { "id": "millwrights_inn", "name": "Millwright's Crossing, the inn", "group": "houses", "where": { "place": "millwrights_crossing", "spot": "inn" } },
 
+    { "id": "veil_first_view", "name": "Veil of Flame, the first view", "group": "dungeons", "where": { "at": [-12000, 1232], "y": 80, "yaw_deg": 180, "note": "The realm beyond the ring of ice, level 60. The ring behind you opens from this side without the key." } },
+    { "id": "veil_ring_of_ice", "name": "Sky-Roost, before the ring of ice", "group": "dungeons", "where": { "at": [2442, -7428.6], "y": 222, "yaw_deg": 180, "back_m": 9, "note": "Opens for whoever carries the Loom-Key." } },
     { "id": "gnollcrag_yard", "name": "Gnollcrag Warrens, before the mouth", "group": "dungeons", "where": { "at": [586.9, -3042.9], "yaw_deg": 131, "back_m": 22, "note": "The mouth is the dungeon's own see-through doorway (data/dungeons/gnollcrag_warrens.json gates): walk in through it." } },
     { "id": "gnollcrag_inside", "name": "Gnollcrag Warrens, inside the mouth", "group": "dungeons", "where": { "at": [620.4, -3073.0], "y": 394.0, "yaw_deg": 131 } },
     { "id": "gnollcrag_cistern", "name": "Gnollcrag Warrens, flooded cistern", "group": "dungeons", "where": { "camp": "gnollcrag_cistern", "back_m": 6 } },

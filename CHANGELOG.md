@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.892 (2026-12-25)
+
+- The cheat menu (Ctrl+Shift+F12) and the Gate list the Veil of Flame, so one can look at it without the key: the first
+  view, the place before the ring of ice and the rooms of its three bosses.
+
 ## 0.891 (2026-12-25)
 
 - **The door opens: the Veil of Flame.** The first realm beyond the Veil, for level 60. Take the Loom-Key to the ring of ice
