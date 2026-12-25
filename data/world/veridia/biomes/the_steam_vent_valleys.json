@@ -68,7 +68,6 @@
     "tree_mix": ["spruce", "ponderosa", "silver_birch", "fir"],
     "trees": 1.22,
     "shrub": "dry_shrub",
-    "rock_tint": "#F8F7FF",
     "talus_rocks": 0.89,
     "outcrop_rocks": 0.49,
     "brush": 0.55,

@@ -1380,6 +1380,14 @@ impl Models {
         (!set.is_empty()).then(|| set[(k % set.len() as u64) as usize])
     }
 
+    /// [`Self::by_kind`] for what lies on the open land at a point: loose
+    /// stone in the rock of the walls round it ([`fracture::under_walls`]).
+    fn fallen_at(&self, c: &Continent, kind: &str, x: f32, z: f32, k: u64) -> Option<LodId> {
+        let recipe = c.recipes.recipes.get(c.stone_region(x, z)).and_then(|r| r.as_ref());
+        let set = recipe.map_or("", |r| r.ground.cliff.set.as_str());
+        self.by_kind(&fracture::under_walls(kind, set), k)
+    }
+
     /// A tree or a rock model by its kind (`oak`, `pine`, `boulder` ...).
     pub fn by_kind(&self, kind: &str, k: u64) -> Option<LodId> {
         let set = self.trees.get(kind).or_else(|| self.rocks.get(kind))?;
@@ -1841,6 +1849,10 @@ fn add_rocks(out: &mut ModelSets) -> EngineResult<()> {
             )],
         ));
     }
+    let walls = fracture::WALLS
+        .iter()
+        .map(|&(set, tile_m)| crate::material_assets::layer(textures_dir().join(set), tile_m))
+        .collect::<EngineResult<Vec<_>>>()?;
     for (name, shape) in [
         ("boulder", RockShape::Boulder),
         ("block", RockShape::Block),
@@ -1854,24 +1866,24 @@ fn add_rocks(out: &mut ModelSets) -> EngineResult<()> {
         // All of a granite region's stone, whatever its shape: left to its
         // shape, a slab came in red banded beds among grey blocks.
         let granite = Some(NaturalLayer::RockFace);
-        let set = build_all(&[0u32, 1, 2], |&k| rock_model_with(shape, k + 11, granite))?;
-        out.push((
-            name.to_string(),
-            false,
-            set.iter().map(|r| (r.lod_levels(), footing(r))).collect(),
-        ));
-        if let Some(small) = streams::cobble_of(name) {
-            let levels = |r: &RockModel| r.lod_levels_scaled(streams::COBBLE);
-            out.push((small.to_string(), false, set.iter().map(|r| (levels(r), footing(r))).collect()));
-        }
-        if name == "boulder" {
-            out.push((
-                PEBBLE.to_string(),
-                false,
-                set.iter()
-                    .map(|r| (r.lod_levels_scaled(PEBBLE_SCALE), footing(r)))
-                    .collect(),
-            ));
+        let bare = build_all(&[0u32, 1, 2], |&k| rock_model_with(shape, k + 11, granite))?;
+        // The same shapes in the rock of every kind of wall they fall from.
+        for ((wall, _), rock) in fracture::WALLS.iter().zip(&walls) {
+            let mut set = bare.clone();
+            for mesh in set.iter_mut().flat_map(|r| [&mut r.near, &mut r.mid, &mut r.far]) {
+                rock.apply_triplanar(mesh)?;
+            }
+            let mut add = |kind: &str, scale: f32| {
+                let models = set.iter().map(|r| (r.lod_levels_scaled(scale), footing(r))).collect();
+                out.push((fracture::under_walls(kind, wall).into_owned(), false, models));
+            };
+            add(name, 1.0);
+            if let Some(small) = streams::cobble_of(name) {
+                add(small, streams::COBBLE);
+            }
+            if name == "boulder" {
+                add(PEBBLE, PEBBLE_SCALE);
+            }
         }
         // The water-worn exception in warm banded sandstone (recipe
         // `stone`); what breaks from a sandstone wall is in `add_fallen`.
@@ -2090,7 +2102,7 @@ const BRUSH: OpenRule = OpenRule {
 };
 /// The rules that lay loose stone: theirs is the stone of the land it broke
 /// from (`Continent::stone_region`), not one dealt out between regions.
-const STONE_RULES: [u32; 5] = [ROCK.salt, TALUS.salt, FOOT.salt, RUBBLE.salt, FALLEN.salt];
+const STONE_RULES: [u32; 6] = [ROCK.salt, TALUS.salt, FOOT.salt, RUBBLE.salt, FALLEN.salt, REEF.salt];
 
 /// Standing stones: tall weathered monoliths in loose groups (recipe `monoliths`).
 const MONOLITH: OpenRule = OpenRule {
@@ -2221,6 +2233,17 @@ const FALLEN: OpenRule = OpenRule {
     clear: 2.0,
     sink: 0.1,
 };
+/// Broken blocks on a rock in the surf ([`Continent::on_reef`]): the ground's
+/// own shape is a metre coarse, and without them it lies there like a whale.
+const REEF: OpenRule = OpenRule {
+    salt: 21,
+    spacing: 2.3,
+    density: 0.9,
+    scale: [0.8, 2.6],
+    max_slope: f32::MAX,
+    clear: 2.0,
+    sink: 0.4,
+};
 /// Fallen blocks on the talus under cliffs (regions with landforms).
 const TALUS: OpenRule = OpenRule {
     salt: 6,
@@ -2240,6 +2263,17 @@ const TALUS: OpenRule = OpenRule {
 fn bars_a_way(c: &Continent, rule: &OpenRule, x: f32, z: f32, reach: f32) -> bool {
     tunnel_floor::Lies::of(rule.salt).is_none()
         && (c.on_passage(x, z, reach) || c.old_track(x, z).is_some_and(|(off, _)| off < 2.5 + reach))
+}
+
+/// Would a rock with its foot at `at` lie across a summit or a ridge like a
+/// board, both its ends out in the air? One that reaches out over a slope on
+/// one side only is held by the hill on the other. Rocks that reach less than
+/// a metre are let lie.
+fn lies_over_a_ridge(at: Vec3, reach: f32, ground: impl Fn(f32, f32) -> f32) -> bool {
+    const ACROSS: [[f32; 2]; 4] = [[1., 0.], [0., 1.], [0.71, 0.71], [0.71, -0.71]];
+    let end = 0.75 * reach;
+    let in_the_air = |x: f32, z: f32| ground(at.x + x * end, at.z + z * end) < at.y - 0.1;
+    reach >= 1.0 && ACROSS.iter().any(|&[x, z]| in_the_air(x, z) && in_the_air(-x, -z))
 }
 
 /// Whether a rule may plant here for what runs or stands near: bank trees
@@ -2353,7 +2387,7 @@ impl Land {
             |rule: &OpenRule, x: f32, z: f32| self.open_allowed(c, seed, &share, rule, x, z);
         for rule in [
             &FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP, &LOG, &SPRIG,
-            &FERN, &REED, &FOOT, &BANK, &SNAG, &RUIN, &RUBBLE, &FALLEN,
+            &FERN, &REED, &FOOT, &BANK, &SNAG, &RUIN, &RUBBLE, &FALLEN, &REEF,
         ] {
             let places = Scatter::new(tile.seed() ^ rule.salt.wrapping_mul(0x2F6B_3A1D))
                 .rect(min.x, min.y, max.x, max.y)
@@ -2367,7 +2401,8 @@ impl Land {
                 let Some((_, kind)) = share(rule, p.position.x, p.position.z, None) else {
                     continue;
                 };
-                let Some(model) = self.models.by_kind(kind, i as u64 ^ tile.seed() as u64) else {
+                let key = i as u64 ^ tile.seed() as u64;
+                let Some(model) = self.models.fallen_at(c, kind, p.position.x, p.position.z, key) else {
                     continue;
                 };
                 // Fallen drums lie on their side: no upright solid.
@@ -2410,10 +2445,13 @@ impl Land {
                 } else if rule.sink > 0.0 {
                     let size = (p.scale * 1.4).min(fracture::largest(kind));
                     let s = self.models.fitted(model, rule, size);
-                    if bars_a_way(c, rule, p.position.x, p.position.z, self.models.reach(model) * s) {
+                    let reach = self.models.reach(model) * s;
+                    let at = p.position - Vec3::Y * s * rule.sink;
+                    if bars_a_way(c, rule, at.x, at.z, reach)
+                        || lies_over_a_ridge(at, reach, |x, z| c.drawn_height(x, z))
+                    {
                         continue;
                     }
-                    let at = p.position - Vec3::Y * s * rule.sink;
                     let place = Place::new(at.x, at.y, at.z)
                         .with_yaw_deg(p.yaw_degrees)
                         .with_stretch(Vec3::new(s, s * 0.7, s));
@@ -2520,11 +2558,14 @@ impl Land {
         z: f32,
         ground: Option<(f32, f32)>,
     ) -> Option<(f32, &'c str)> {
+        if rule.salt == REEF.salt && !c.on_reef(x, z) {
+            return None;
+        }
         let region = match rule.salt {
             1..=3 => tree_region(c, x, z),
             // Stone is of the land it broke from.
             salt if STONE_RULES.contains(&salt) => c.stone_region(x, z),
-            _ => c.scatter_region(x, z),
+            _ => c.growing_region(x, z),
         };
         self.regional_share(c, region, rule, x, z, ground)
     }
@@ -2669,7 +2710,7 @@ impl Land {
             ),
             // On a tunnel's floor: how much, `planting_site` says.
             19 => (1.0, fracture::rubble_stone((x * 5.0 + z * 11.0).abs() as usize, stone)),
-            20 => (1.0, fracture::foot_stone((x * 5.0 + z * 11.0).abs() as usize, stone)),
+            20 | 21 => (1.0, fracture::foot_stone((x * 5.0 + z * 11.0).abs() as usize, stone)),
             9 | 10 => {
                 let woods = woods(x, z, trees);
                 let kind = deadwood_kind(rule.salt, tree);
@@ -2699,7 +2740,7 @@ impl Land {
         ));
         let known = match rule.salt {
             // (Its share needs the slope: what it could be at most.)
-            7 if c.brush_most(c.scatter_region(x, z), x, z) <= throw && !self.crowds(c, x, z) => {
+            7 if c.brush_most(c.growing_region(x, z), x, z) <= throw && !self.crowds(c, x, z) => {
                 return false;
             }
             7 | 5 => None,
@@ -2771,7 +2812,10 @@ impl Land {
             return None;
         }
         // Nothing roots where a star came down or in the sand the sea keeps moving.
-        if self.unburnt(x, z) < 0.55 || c.beach(x, z, height.unwrap_or_else(|| c.height(x, z)), 0.) > 0.35 {
+        let reef = rule.salt == REEF.salt;
+        if self.unburnt(x, z) < 0.55
+            || (!reef && c.beach(x, z, height.unwrap_or_else(|| c.height(x, z)), 0.) > 0.35)
+        {
             return None;
         }
         let reed = rule.salt == REED.salt;
@@ -2822,6 +2866,11 @@ impl Land {
         } else if rule.salt == TALUS.salt && h < 1.0 {
             // Fallen blocks lie in the shallows under sea-cliffs too.
             if !(-2.5..1.0).contains(&h) || c.sea_cliff_foot(x, z) < 0.2 {
+                return None;
+            }
+        } else if reef {
+            // Where the rock comes up to the waves and out of them.
+            if h < -1.5 {
                 return None;
             }
         } else if rule.salt == RUIN.salt && h < 1.0 {
@@ -3870,7 +3919,7 @@ fn quarries(pal: &Palette, area: &Area, continent: Option<&Continent>) -> Vec<Qu
 
 /// Nothing lies where lava has burnt the ground, and hardly anything green
 /// grows under the ash of a volcano, less and less the higher up. Its stones
-/// and dead trees stand there.
+/// and dead trees stand there. Nor does anything root on a rock in the surf.
 fn ashen(c: &Continent, rule: &OpenRule, x: f32, z: f32) -> bool {
     if c.lava_burnt(x, z) > 0.3 {
         return true;
@@ -3878,7 +3927,7 @@ fn ashen(c: &Continent, rule: &OpenRule, x: f32, z: f32) -> bool {
     let bare = STONE_RULES.contains(&rule.salt) || rule.salt == SNAG.salt;
     !bare && {
         let ash = c.cone_ash(x, z);
-        ash > 0.0 && (ash > 0.1 + 0.2 * noise::fbm2(0xA5E5, x * 0.03, z * 0.03, 2).abs() || c.lava_near([x, z], 12.0))
+        c.on_reef(x, z) || ash > 0.0 && (ash > 0.1 + 0.2 * noise::fbm2(0xA5E5, x * 0.03, z * 0.03, 2).abs() || c.lava_near([x, z], 12.0))
     }
 }
 
@@ -4076,11 +4125,13 @@ impl Land {
 
     // Scatter and all three grass channels start at the uncut height map.
     // Probe just beneath the roots so intact ground above a tunnel stays green.
+    // The ground is drawn from voxels a metre apart, so it falls away that far
+    // beside a cut: a stone on the rim of the Root Maw's yard hung over it.
     fn excavated(&self, x: f32, z: f32) -> bool {
         self.continent
             .as_ref()
             .is_some_and(|c| {
-                c.dungeons_at(x, z).any(|w| surface_cut(w, x, self.height(x, z), z))
+                c.dungeons_at(x, z).any(|w| beside_a_cut(w, x, z, |x, z| self.height(x, z)))
                     || c.cellars().is_some_and(|c| c.holds([x, self.height(x, z) - 0.3, z]))
             })
     }
@@ -4123,7 +4174,7 @@ impl Land {
 
     /// [`Self::height`] as the voxels draw it: what is laid on the ground
     /// stands on this ([`Continent::drawn_height`]).
-    fn drawn_height(&self, x: f32, z: f32) -> f32 {
+    pub(crate) fn drawn_height(&self, x: f32, z: f32) -> f32 {
         let _kept = self.remember();
         match &self.continent {
             Some(c) => c.drawn_height(x, z),
@@ -4134,6 +4185,16 @@ impl Land {
 
 fn surface_cut(w: &Warren, x: f32, h: f32, z: f32) -> bool {
     w.open([x, h - 0.3, z]) > 0.
+}
+
+/// Whether the ground at (x, z) is cut away, or drawn lower for a cut next to it.
+fn beside_a_cut(w: &Warren, x: f32, z: f32, height: impl Fn(f32, f32) -> f32) -> bool {
+    const BESIDE: [[f32; 2]; 4] = [[0.9, 0.], [-0.9, 0.], [0., 0.9], [0., -0.9]];
+    let open = w.open([x, height(x, z) - 0.3, z]);
+    // Metres to the nearest carved room or passage: far from any there is no
+    // need to look on all sides.
+    let near = open > -2.5;
+    open > 0. || near && BESIDE.iter().any(|[a, b]| surface_cut(w, x + a, height(x + a, z + b), z + b))
 }
 
 impl WorldGenerator for Land {
@@ -5499,6 +5560,9 @@ fn mixed_tree(seed: u64, kinds: &[String], x: f32, z: f32) -> Option<&str> {
 /// more trees than the sparse region it reaches into (Valenport's stone
 /// pines), far from the border.
 pub fn tree_region(c: &Continent, x: f32, z: f32) -> usize {
+    if let Some(lava) = c.lava_rock_region(x, z) {
+        return lava;
+    }
     let t = c.regions_at(x, z);
     let w = t.map(|(_, w)| if w < TREE_BLEND_FLOOR { 0.0 } else { w * w * w });
     let sum: f32 = w.iter().sum();
@@ -5650,11 +5714,27 @@ mod tests {
     }
 
     #[test]
+    fn no_rock_lies_over_a_ridge_like_a_board() {
+        let at = Vec3::new(0., -0.4, 0.);
+        // Level ground and an even slope carry it, however steep.
+        assert!(!lies_over_a_ridge(at, 3., |_, _| 0.));
+        assert!(!lies_over_a_ridge(at, 3., |x, z| 1.4 * x - 0.5 * z));
+        // A ridge and a summit fall away at both its ends.
+        assert!(lies_over_a_ridge(at, 3., |x, _| -0.8 * x.abs()));
+        assert!(lies_over_a_ridge(at, 3., |x, z| -0.6 * x.hypot(z)));
+        assert!(!lies_over_a_ridge(at, 0.6, |x, z| -0.6 * x.hypot(z)));
+    }
+
+    #[test]
     fn excavated_surface_rejects_all_foliage_but_keeps_the_tunnel_roof() {
         let w = crate::dungeon::keep::crypt::test_crypt();
         assert!(surface_cut(&w, 15., 0., 0.));
         assert!(!surface_cut(&w, 15., 0., -30.));
         assert!(!surface_cut(&w, 0., 0., 0.));
+        let flat = |x, z| beside_a_cut(&w, x, z, |_, _| 0.);
+        assert!(flat(15., 0.) && !flat(0., 0.));
+        let rim = (0..300).map(|i| i as f32 * 0.05).find(|x| surface_cut(&w, *x, 0., 0.)).unwrap();
+        assert!(flat(rim - 0.8, 0.) && !flat(rim - 1.2, 0.), "a metre beside the cut is bare too");
         let code = include_str!("land.rs").split("mod tests {").next().unwrap();
         let foot = code.split_once("fn wall_foot(").unwrap().1;
         assert!(foot.split_once("\n    }").unwrap().0.contains(".entrance_lane("));

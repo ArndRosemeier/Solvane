@@ -178,12 +178,13 @@ impl CritterGround for MemoLand {
     }
 }
 
-/// A [`MemoLand`] with the ground as it is, not between the grid's corners.
+/// A [`MemoLand`] with the ground as it is drawn, not between the grid's
+/// corners: what sits on [`Continent::height`] hangs over the rim of a bank.
 struct Exactly<'a>(&'a MemoLand);
 
 impl CritterGround for Exactly<'_> {
     fn height(&self, x: f32, z: f32) -> f32 {
-        self.0.land.height(x, z)
+        self.0.land.continent.drawn_height(x, z)
     }
 
     fn habitat(&self, x: f32, z: f32) -> Habitat {

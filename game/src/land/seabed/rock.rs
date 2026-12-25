@@ -231,7 +231,7 @@ const LEDGE_SIZE: Vec3 = Vec3::new(1., 0.48, 0.7);
 pub(super) fn ledge(seed: u64) -> EngineResult<Mesh> {
     let mut mesh = Mesh::new();
     let mut slab = crate::land::fracture::split(&mut Rng::new(seed), Vec3::ZERO, LEDGE_SIZE, Vec3::ZERO);
-    slab.color = rgb(255, 255, 255);
+    slab.wash = crate::land::fracture::Wash::Plain(rgb(255, 255, 255));
     slab.draw(&mut mesh)?;
     mesh.set_surface_material(SurfaceMaterial::STONE.with_seed(seed as f32));
     Ok(mesh)
@@ -312,7 +312,7 @@ pub(super) fn talus(seed: u64) -> EngineResult<Mesh> {
             size,
             Vec3::X * r * 0.21,
         );
-        slab.color = rgb(110, 108, 89).lerp(rgb(233, 203, 148), rng.f32());
+        slab.wash = crate::land::fracture::Wash::Plain(rgb(110, 108, 89).lerp(rgb(233, 203, 148), rng.f32()));
         slab.draw(&mut mesh)?;
     }
     mesh.set_surface_material(SurfaceMaterial::STONE.with_seed(seed as f32));

@@ -23,7 +23,7 @@
         "on_slopes": 0.44
       }
     },
-    "talus": {"set": "granite_scree", "tile_m": 3.0},
+    "talus": {"set": "basalt_scree", "tile_m": 3.0, "stones": {"amount": 0.8, "size": 0.45, "color": "#5E5B5A"}},
     "road": {"set": "basalt_setts", "tile_m": 3.2},
     "ruts": {"set": "lane_ruts", "tile_m": 3.0},
     "verge": {"set": "verge", "tile_m": 2.0},
@@ -44,7 +44,6 @@
     "tree_mix": ["pine", "pine", "stone_pine"],
     "trees": 1.25,
     "shrub": "heath_shrub",
-    "rock_tint": "#7E7A86",
     "talus_rocks": 0.94,
     "outcrop_rocks": 0.46,
     "brush": 0.84,

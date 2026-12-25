@@ -4,7 +4,7 @@
 Tests run where the work is done, not on GitHub (Arnd, 2026-12-17: GitHub is congested at
 times, and we run the tests anyway). Exit 0 is green; merge only on green.
 
-    python3 tools/check.py           # function length, player manual, histories, server window, the fast tests
+    python3 tools/check.py           # no file git doesn't know, function length, player manual, histories, server window, the fast tests
     python3 tools/check.py --opt1    # the fast tests at the local dev opt-levels
 
 The limits are unchanged: every fast test 100 ms or less, the fast tests 2 minutes in all
@@ -18,6 +18,14 @@ import subprocess
 import sys
 import time
 
+
+def forgotten() -> list[str]:
+    """Files that lie in the checkout but were never added to git (.gitignore counts): a new
+    module among them builds here and nowhere else (Engine 0.532 went to main without one)."""
+    out = subprocess.run(["git", "ls-files", "--others", "--exclude-standard"], capture_output=True, text=True, check=True)
+    return out.stdout.splitlines()
+
+
 STEPS = [
     ("function length guard", ["python3", "-B", "tools/fn_length.py"]),
     ("player manual data", ["python3", "-B", "tools/test_manual_data.py"]),
@@ -30,6 +38,9 @@ STEPS = [
 
 def main() -> int:
     extra = sys.argv[1:]
+    if new := forgotten():
+        print("check: FAILED, git doesn't know these files (add, ignore or remove them): " + ", ".join(new), file=sys.stderr)
+        return 1
     for name, cmd in STEPS:
         if name == "fast tests":
             cmd = cmd + extra
