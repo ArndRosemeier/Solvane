@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.901 (2026-12-26)
+- Breaking waves tumble and melt into their froth: a front no longer rolls in as one stiff shape (Engine 0.551).
+- The wall round the gate of Khaz-Dûrn and Nyx-Vael has its own stone colour seen from inside, no longer a flat pale blue, and no glow of sun hangs inside Nyx-Vael (Engine 0.553).
+- Wolves and boars keep out of the mountain halls.
+
 ## 0.900 (2026-12-25)
 - No creature's limbs snap from one frame to the next any more when it changes what it does: every joint carries its motion over into the new move, knees stay on their own side, and jerks in the recordings are smoothed (Engine 0.552). In a rough minute of fighting for each of the 92 creatures, 59 small jumps are left of 3,722.
 - A dragon that lands comes down in almost a second instead of dropping the last metres.

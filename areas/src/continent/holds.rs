@@ -50,7 +50,7 @@ pub const END: f32 = 244.;
 /// (its beds end 42 m up) lies in the dark, its outer side in the day.
 const VAULT_TOP: f32 = 50.;
 /// How far the day reaches in from the mouth of a buried hall.
-const DAY_REACH: f32 = 18.;
+const DAY_REACH: f32 = 6.;
 
 impl Site {
     fn direction(&self) -> [f32; 2] {
@@ -128,6 +128,16 @@ impl Hold {
     pub fn contains(&self, x: f32, z: f32) -> bool {
         let [u, v] = self.local(x, z);
         (0. ..=END).contains(&v) && u.abs() <= self.width(v)
+    }
+
+    /// Metres over the ground to the nearest wall of the hall or edge of its
+    /// ramp, 0 inside. The hall lies far outside its town's `footprint_m`.
+    pub fn off_walls(&self, x: f32, z: f32) -> f32 {
+        let [u, v] = self.local(x, z);
+        let off = |half: f32, from: f32, to: f32| {
+            (u.abs() - half).max(0.).hypot((from - v).max(v - to).max(0.))
+        };
+        off(HALL_HALF, RUN, END).min(off(RAMP_HALF, 0., RUN))
     }
 
     fn width(&self, z: f32) -> f32 {
@@ -230,6 +240,22 @@ impl Hold {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_hall_keeps_wild_animals_as_far_off_as_its_town_does() {
+        let site = Site { name: String::from("Test"), style: Style::Forge, facing: Facing::East, approach_m: 96., rise_m: -24. };
+        let h = site.place(0, [100., 200.], 51.);
+        let off = |u: f32, v: f32| {
+            let [x, _, z] = h.point(u, v);
+            h.off_walls(x, z)
+        };
+        for (u, v) in [(0., 10.), (0., HEART), (-HALL_HALF + 1., END - 1.)] {
+            assert_eq!(off(u, v), 0.);
+        }
+        assert!((off(HALL_HALF + 50., HEART) - 50.).abs() < 0.01);
+        assert!((off(0., END + 80.) - 80.).abs() < 0.01);
+        assert!((off(RAMP_HALF + 30., 20.) - 30.).abs() < 0.01);
+    }
 
     #[test]
     fn a_buried_hall_shuts_the_day_out_and_the_moot_does_not() {
