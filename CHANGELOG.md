@@ -2,6 +2,30 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.890 (2026-12-25)
+
+- **Loose rocks are of the same stone as the cliffs above them.** A brown boulder under grey granite, or a grey one
+  under basalt, is gone: they wear their walls' own rock instead of a tint picked by eye.
+- The gravel under basalt walls is of black basalt (six regions; it was pale granite), and no ferns, palms or shrubs of the
+  Verdant Rim grow between the glowing cracks of the Soot Glass Caldera.
+- Reef rocks in the surf of ragged coasts have flat broken faces, steps and loose blocks (they lay there like whales),
+  and no trees grow on them.
+- Slabs of rock on ledges and mountain tops need the shelf under their back and both their ends. Some stood out into
+  the air like a board. No loose rock lies across a summit or a ridge that way either.
+- Birds that sit or walk on open land stand on the ground as it is drawn.
+- Where snow lies, it snows: rain falls as flakes there (Engine 0.531).
+- Small stones on snowy ground carry snow like the boulders beside them, and none hangs over the brow of a cliff (Engine
+  0.533).
+- Twigs, small stones, grass and ferns fade into mist and haze like the ground under them. They stood out of it as black
+  specks.
+- Ferns on the forest floor have real fronds, without pitch black pieces.
+- After a sudden turn of the camera no bright patches of the old picture are left between the trees.
+- A gorge in the Bloodsteppe's chalk no longer has a mouth cut into a dead end. New battlefields had moved the rock there.
+- The great roots at the entrance of the Root Maw go into the ground (their ends hung above it), and the land lays no
+  rocks over the rim of a cut.
+- A broken moon that is small in the picture shows its face instead of a heap of dots.
+- Two flickers are gone: the bronze frames on Solkara's lava run and the creepers on the Ziggurat of the Shattered Fang.
+
 ## 0.889 (2026-12-25)
 
 - **The Loom-Key can be forged.** With all four pieces and level 60, ask Tivik what to do with them. A last quest, *Four
