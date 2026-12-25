@@ -1,8 +1,10 @@
 //! The gold over the lake: it stands in pans of rock beside the ways, climbs
 //! from one to the next, and runs in the clefts of the mountains, so that one
 //! sees it from everywhere in the city.
+use super::city::Sheets;
 use super::stages::lit;
 use super::*;
+use crate::dungeon::embers::Embers;
 use solvane_areas::dungeon::Pan;
 use solvane_areas::noise::noise2;
 
@@ -67,6 +69,19 @@ pub(super) fn runs(realm: &Realm, seed: u64) -> Vec<(Vec2, f32)> {
     mountains.flat_map(|c| c.line).map(|(p, half)| (p - Vec2::from(realm.at), half)).collect()
 }
 
+/// The drops that fly at the falls, each from the foot of its wall to its lip.
+pub(super) fn drops(w: &Warren, realm: &Realm) -> Vec<Embers> {
+    let mut out = vec![];
+    for f in &realm.falls {
+        let line: Vec<Vec2> = steps(f.low.into(), f.high.into()).collect();
+        let first = |over: f32| line.iter().copied().find(|p| w.realm_height(p.x, p.y).is_some_and(|h| h > over));
+        if let (Some(foot), Some(lip)) = (first(f.low_m + 1.5), first(f.high_m - 2.5)) {
+            out.push(Embers::fall(v(foot.x, f.low_m, foot.y), v(lip.x, f.high_m, lip.y), f.half_m));
+        }
+    }
+    out
+}
+
 /// Keeps the columns out of whatever climbs.
 pub(super) fn reserve(realm: &Realm, seed: u64, sheaf: &mut Sheaf) {
     const WIDE_M: f32 = 2.5;
@@ -110,9 +125,9 @@ pub(super) fn pan(m: &mut Mesh, realm: &Realm, seed: u64, pan: &Pan) -> EngineRe
     Ok(())
 }
 
-/// Whatever climbs, into `gold`, from the middle of the realm, and the light
-/// of the pans.
-pub(super) fn climb(w: &Warren, realm: &Realm, gold: &mut Mesh, lamps: &mut Vec<Lamp>) -> EngineResult<()> {
+/// Whatever climbs, from the middle of the realm, with what tears off it, and
+/// the light of the pans.
+pub(super) fn climb(w: &Warren, realm: &Realm, (gold, spray): Sheets, lamps: &mut Vec<Lamp>) -> EngineResult<()> {
     let seed = w.file().seed;
     let ground = |p: Vec2| w.realm_height(p.x, p.y).unwrap_or(realm.lava_m);
     // The land is drawn coarser than it is: over a lip the gold clears it.
@@ -125,14 +140,14 @@ pub(super) fn climb(w: &Warren, realm: &Realm, gold: &mut Mesh, lamps: &mut Vec<
         let above = realm.pans.iter().find(|pan| pan.level_m == c.high_m);
         let sunk = |q: Vec2| above.map_or(0., |pan| (0.05 - pan.out(seed, q.x, q.y) * 0.15).clamp(0., 0.4));
         let mut tops = [c.low_m - 0.3; ACROSS];
-        let (mut rows, mut down, mut last) = (vec![], 0., c.line[0].0);
+        let (mut rows, mut coat, mut down, mut last) = (vec![], vec![], 0., c.line[0].0);
         for k in 0..c.line.len() {
             let (p, half) = c.line[k];
             let run = (c.line[(k + 1).min(c.line.len() - 1)].0 - c.line[k.saturating_sub(1)].0).normalize();
             let before = tops[ACROSS / 2];
             let place = |j: usize| {
                 let u = 1. - j as f32 / (ACROSS - 1) as f32 * 2.;
-                let ragged = 0.82 + 0.36 * noise2(seed ^ 0x77, down * 0.13 + u.signum() * 40., 5.);
+                let ragged = 0.55 + 0.45 * noise2(seed ^ 0x77, down * 0.13 + u.signum() * 40., 5.);
                 (u, p + run.perp() * (u * half * ragged))
             };
             // It rises as one sheet, before the first rock beside a point does,
@@ -152,10 +167,20 @@ pub(super) fn climb(w: &Warren, realm: &Realm, gold: &mut Mesh, lamps: &mut Vec<
             }
             down += (tops[ACROSS / 2] - before).hypot(p.distance(last));
             last = p;
+            // The coat hangs a hand off it and reaches past its edges.
+            let (off, torn) = (Y * 0.25 - v(run.x, 0., run.y) * 0.4, k as f32 / c.line.len() as f32);
+            let coated = row.iter().enumerate().map(|(j, &(at, u))| {
+                let share = u / half;
+                let wide = at + v(run.perp().x, 0., run.perp().y) * (u * 0.7) + off;
+                let edge = if j == 0 || j + 1 == ACROSS { 1. } else { share.abs() };
+                put(spray, wide, Vec2::new(u * 1.7, down), [1., edge, torn])
+            });
+            coat.push(coated.collect::<EngineResult<Vec<_>>>()?);
             let row = row.into_iter().map(|(at, u)| put(gold, at, Vec2::new(u, down), [1., 0., 1.6]));
             rows.push(row.collect::<EngineResult<Vec<_>>>()?);
         }
         quads(gold, &rows)?;
+        quads(spray, &coat)?;
     }
     for f in &realm.falls {
         let foot = Vec2::from(f.low).lerp(f.high.into(), 0.25);

@@ -2,6 +2,25 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.898 (2026-12-25)
+- Breaking waves no longer flicker: mesh, lumps and foam travel with the wave instead of standing in the world while it runs through them. Water runs up a flat beach no faster than a man (Engine 0.537).
+- Foam keeps its lumps and hollows in the noon sun instead of burning out to one white, and no net of light lies on the sea bed under a grey sky (Engine 0.540).
+- In rain, far islands and the end of the sea take the colour of the rainy sky; before, they stood white against it (Engine 0.536).
+- Far along a beach a breaking wave is one smooth white line instead of a row of lumps, and the thin water on the sand ends without straight edges (Engine 0.540).
+- Far columns of smoke fade in the air like the hills beside them; before, a war camp's fire a few kilometres away stood as a sharp streak in the sky above hills already lost in the haze (Engine 0.536).
+- Under a grey sky no bright strip lies along the horizon of the sea, and far hills are grey like the sky behind them: the clouds shade the air all the way out, not only for eight kilometres (Engine 0.536).
+- Burnt pines, snags and logs are the colour of soot with their bark still showing, no longer black holes in the picture (Engine 0.536).
+- Basalt has its form back: the picture of its broken faces is two and a half times lighter, so loose rocks, cliffs and sea stacks of it no longer sink to pitch black.
+- Fallen logs lie along the slope under them and bed in; before they were laid level and stood out of banks. A log with no room to lie is left out.
+- No moon shines through a cloud, and a lagoon mirrors the cliff that stands far beyond it instead of open sky with a hard upright edge (Engine 0.536).
+- No stones or twigs lie over the rim of a dungeon's mouth.
+- Trodden dark earth instead of white sand beside Cinderwick's black paving.
+
+## 0.897 (2026-12-25)
+
+- **The falls of gold in the Veil of Flame spray.** They were smooth sheets. Now they tear into strands and drops on their way
+  up, foam where they run fast, splash where they leave a lake and throw drops over the lip, in a warm haze.
+
 ## 0.896 (2026-12-25)
 
 - Dragons fight standing on the ground and fly only to get somewhere. Vaelryx hovered on the spot through her whole fight;

@@ -37,6 +37,7 @@ pub use chalk::ChalkWindow;
 pub(crate) mod columns;
 #[cfg(test)]
 mod faults;
+mod fallen_log;
 mod foliage;
 pub(crate) mod fracture;
 mod gnollcrag;
@@ -105,8 +106,9 @@ pub fn spawn_land(
 pub enum Footing {
     /// Walked through: a shrub.
     None,
-    /// A fallen log, stepped over: from its middle line to its bark (m).
-    Log { radius: f32 },
+    /// A fallen log, stepped over: from its middle line to its bark, and
+    /// from its middle to its ends (m).
+    Log { radius: f32, half: f32 },
     /// A tree: its trunk's radius, and how high the trunk counts (m).
     Trunk { radius: f32, height: f32 },
     /// A rock: how far it reaches from its middle near the ground, and its top (m).
@@ -1315,8 +1317,17 @@ impl Models {
     /// scale 1); `None` for anything else.
     pub fn log_radius(&self, model: LodId) -> Option<f32> {
         match *self.footing.get(&model)? {
-            Footing::Log { radius } => Some(radius),
+            Footing::Log { radius, .. } => Some(radius),
             _ => None,
+        }
+    }
+
+    /// `p` with the log `model` lying along the ground there; `None` where
+    /// the ground has no room for it. Anything but a log stays as it is.
+    fn laid_down(&self, model: LodId, p: Place, ground: impl Fn(f32, f32) -> f32) -> Option<Place> {
+        match self.footing.get(&model) {
+            Some(&Footing::Log { radius, half }) => fallen_log::lay(p, half, radius, ground),
+            _ => Some(p),
         }
     }
 
@@ -1768,6 +1779,7 @@ fn add_plant_models(out: &mut ModelSets, name: &str, set: &[TreeModel]) {
         // One steps over a log (and the trunk solid is upright).
         "pine_log" | "oak_log" | "mossy_oak_log" | "birch_log" => Footing::Log {
             radius: t.trunk_radius,
+            half: t.near.bounds().map_or(0.0, |(min, max)| 0.5 * (max.x - min.x)),
         },
         "shrub" | "dry_shrub" | "rust_shrub" | "heath_shrub" | "char_shrub" | "fern" | "reed" => {
             Footing::None
@@ -2469,7 +2481,10 @@ impl Land {
                         None => place,
                     }
                 } else {
-                    p
+                    match self.models.laid_down(model, p, |x, z| c.drawn_height(x, z)) {
+                        Some(place) => place,
+                        None => continue,
+                    }
                 };
                 if lying {
                     tile.place(model, place);
