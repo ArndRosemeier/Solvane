@@ -1,6 +1,7 @@
 //! What a creature shows beyond walking and biting: the pose it holds while it
 //! casts (a dragon drawing breath, a giant with the axe held high), the clip as
-//! the cast goes off, and its flight while a status keeps it off the ground.
+//! the cast goes off, and its flight while it covers ground on the wing (`wings.rs`:
+//! it fights standing).
 //! `creatures.json` names the clips (`casting`, `aloft`); a model without them
 //! behaves as before.  Every trigger of a mob's blow goes through [`CreatureModels::blow`],
 //! every blow that lands on a body through [`recoil`].
@@ -8,8 +9,6 @@ use super::*;
 use crate::encounters::ModelLook;
 use solvane_rules::fight::{Cause, Fight, FightEvent, UnitId};
 
-/// The tag of a status that keeps its bearer in the air.
-const AIRBORNE: &str = "airborne";
 /// How hard a tick of a lasting harm shakes a body (a full blow: 1).
 const WINCE: f32 = 0.2;
 
@@ -23,23 +22,22 @@ pub struct Doing {
 }
 
 impl Doing {
-    pub fn of(fight: &Fight, unit: UnitId) -> Self {
+    /// `aloft`: as [`super::wings::Wings::carry`] says.
+    pub fn of(fight: &Fight, unit: UnitId, aloft: bool) -> Self {
         let u = fight.unit(unit);
         Self {
             casting: u.alive() && u.casting(),
-            aloft: u.alive() && fight.has_tag(unit, AIRBORNE),
+            aloft: u.alive() && aloft,
             fighting: u.alive() && u.engaged(),
         }
     }
 }
 
-/// The trigger for a blow, if it shows one: in the air it keeps flying, a weapon
-/// swing never breaks the pose of a cast, and what was cast goes off as such.
+/// The trigger for a blow, if it shows one: a weapon swing never breaks the pose of a cast, and what was cast goes off as such.
 fn blow_of(look: &ModelLook, doing: Doing, was_cast: bool) -> Option<&'static str> {
-    match (&look.aloft, &look.casting) {
-        (Some(_), _) if doing.aloft => None,
-        (_, Some(_)) if was_cast => Some("release"),
-        (_, Some(_)) if doing.casting => None,
+    match &look.casting {
+        Some(_) if was_cast => Some("release"),
+        Some(_) if doing.casting => None,
         _ => Some("attack"),
     }
 }
@@ -123,7 +121,7 @@ impl CreatureModels {
             _ => None,
         };
         let was_cast = used.is_some_and(|a| a.cast > 0.0);
-        match blow_of(&self.looks.models[model], Doing::of(fight, unit), was_cast) {
+        match blow_of(&self.looks.models[model], Doing::of(fight, unit, false), was_cast) {
             Some(trigger) => world.anim_trigger(entity, trigger),
             None => Ok(()),
         }
@@ -180,15 +178,12 @@ mod tests {
     #[test]
     fn a_cast_holds_its_pose_and_goes_off_as_a_cast() {
         let plain = look("");
-        let mage = look(r#", "casting": {"hold": "Breath", "release": "Breathe"}, "aloft": "Fly""#);
+        let mage = look(r#", "casting": {"hold": "Breath", "release": "Breathe"}"#);
         let (still, casting) = (Doing::default(), Doing { casting: true, ..Doing::default() });
-        let aloft = Doing { casting: true, aloft: true, fighting: true };
         // Without the clips everything stays the one attack.
         assert_eq!(blow_of(&plain, casting, true), Some("attack"));
-        assert_eq!(blow_of(&plain, aloft, false), Some("attack"));
         assert_eq!(blow_of(&mage, still, false), Some("attack"));
         assert_eq!(blow_of(&mage, still, true), Some("release"));
         assert_eq!(blow_of(&mage, casting, false), None, "a swing breaks no cast");
-        assert_eq!(blow_of(&mage, aloft, true), None, "in the air it keeps flying");
     }
 }

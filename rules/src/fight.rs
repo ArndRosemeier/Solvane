@@ -20,7 +20,9 @@
 //! never steps and takes every unit's state from the host instead.
 
 mod lessons;
+mod flight;
 mod lunge;
+pub use flight::{Flight, TAKES_WING};
 pub use lunge::{Lunge, Posture};
 
 use crate::data::*;
