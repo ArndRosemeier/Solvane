@@ -69,7 +69,9 @@ impl Loco {
         // Centre that range on the running gait even for a goblin's short
         // stride or a giant's long one. The rate still equals speed / mps.
         let reference = self.mps.clamp(RUN_MPS, 2.0 * RUN_MPS);
-        state.speed(reference / self.mps).match_speed("speed", reference)
+        state
+            .speed(reference / self.mps)
+            .match_speed("speed", reference)
     }
 }
 
@@ -149,9 +151,18 @@ impl Arms {
     pub fn of(rules: &Rules, book: &ClipBook, class: &str) -> EngineResult<Arms> {
         let weapon = &rules.class(class).map_err(bad)?.weapon;
         let kinds = (rules.items.class_use.get(class).into_iter())
-            .flat_map(|c| c.weapons.iter().filter(|k| book.in_hand.contains_key(*k)).cloned())
+            .flat_map(|c| {
+                c.weapons
+                    .iter()
+                    .filter(|k| book.in_hand.contains_key(*k))
+                    .cloned()
+            })
             .collect();
-        Ok(Arms { style: weapon.style, close: weapon.close.as_ref().map(|c| c.style), kinds })
+        Ok(Arms {
+            style: weapon.style,
+            close: weapon.close.as_ref().map(|c| c.style),
+            kinds,
+        })
     }
 }
 
@@ -183,7 +194,17 @@ pub fn player_rig(
     style: WeaponStyle,
     abilities: &[Ability],
 ) -> EngineResult<PlayerRig> {
-    player_rig_as(root, book, &Arms { style, close: None, kinds: vec![] }, abilities, None)
+    player_rig_as(
+        root,
+        book,
+        &Arms {
+            style,
+            close: None,
+            kinds: vec![],
+        },
+        abilities,
+        None,
+    )
 }
 
 /// [`player_rig`] for a made character: its people's base body
@@ -224,13 +245,36 @@ pub fn player_rig_as(
     let saddle = riding::Saddle::fit(root, &mut model)?;
     let travel_of = climb_travel(
         &own.climb_hang,
-        &[&own.climb_up, &own.climb_down, &own.climb_left, &own.climb_right],
+        &[
+            &own.climb_up,
+            &own.climb_down,
+            &own.climb_left,
+            &own.climb_right,
+        ],
         &[&own.climb_over, &own.climb_onto],
     );
-    let BakedClips { library, baked, started, } =
-        bake_library_clips(&pack, book, &mut wanted, &mut model, &mut speeds, &own.sit_up, &travel_of)?;
+    let BakedClips {
+        library,
+        baked,
+        started,
+    } = bake_library_clips(
+        &pack,
+        book,
+        &mut wanted,
+        &mut model,
+        &mut speeds,
+        &own.sit_up,
+        &travel_of,
+    )?;
     let scale = character.map_or(1.0, |(base, look)| base.scale(look));
-    let body = Baked { model: &model, saddle: &saddle, speeds: &speeds, library, scale, file: &file };
+    let body = Baked {
+        model: &model,
+        saddle: &saddle,
+        speeds: &speeds,
+        library,
+        scale,
+        file: &file,
+    };
     let own = own.moves(book, &body)?;
     let in_hand = (in_hand.into_iter())
         .map(|(kinds, set)| Ok((kinds, set.moves(book, &body)?)))
@@ -301,19 +345,31 @@ struct ClipSet {
 impl ClipSet {
     /// The clips of a class's own style, a bow class's shots and close arms
     /// with them, added to the clips to bake.
-    fn of_class(book: &ClipBook, arms: &Arms, abilities: &[Ability], wanted: &mut Vec<String>) -> ClipSet {
+    fn of_class(
+        book: &ClipBook,
+        arms: &Arms,
+        abilities: &[Ability],
+        wanted: &mut Vec<String>,
+    ) -> ClipSet {
         let (style, close) = (arms.style, arms.close);
         ClipSet {
             close_holds: close.and_then(|c| book.holds_in(&book.way(c, None))),
             close_attacks: close_attack_clips(book, close, wanted),
-            ability_clips: ability_clips_of(abilities, wanted, |a| book.ability(ability_style(style, close, a), a)),
+            ability_clips: ability_clips_of(abilities, wanted, |a| {
+                book.ability(ability_style(style, close, a), a)
+            }),
             shot_plan: shot_plan(book, style, close, abilities, wanted),
             ..ClipSet::of(book, book.way(style, None), &[], wanted)
         }
     }
 
     /// The clips of a [`ClipBook::way`], added to the clips to bake.
-    fn of(book: &ClipBook, way: Vec<String>, abilities: &[Ability], wanted: &mut Vec<String>) -> ClipSet {
+    fn of(
+        book: &ClipBook,
+        way: Vec<String>,
+        abilities: &[Ability],
+        wanted: &mut Vec<String>,
+    ) -> ClipSet {
         let mut slot = |name: &str, n: usize| -> Vec<String> {
             let v: Vec<String> = book
                 .slot_in(&way, name)
@@ -357,14 +413,21 @@ impl ClipSet {
             climb_over: slot("climb.over", 1),
             climb_onto: slot("climb.onto", 1),
             close_attacks: vec![],
-            ability_clips: ability_clips_of(abilities, wanted, |a| book.slot_in(&way, book.ability_slot(a)?)),
+            ability_clips: ability_clips_of(abilities, wanted, |a| {
+                book.slot_in(&way, book.ability_slot(a)?)
+            }),
             shot_plan: None,
         }
     }
 
     /// The graph over these clips on a baked body.
     fn moves(self, book: &ClipBook, body: &Baked) -> EngineResult<Moves> {
-        let Baked { model, library, file, .. } = *body;
+        let Baked {
+            model,
+            library,
+            file,
+            ..
+        } = *body;
         let has = |c: &str| model.find_clip(c).is_some();
         let first = |v: &[String]| v.first().filter(|c| has(c)).cloned();
         let mps = |c: &str, fallback: f32| {
@@ -382,10 +445,22 @@ impl ClipSet {
             has("jog").then(|| ("jog".to_string(), 3.2))
         };
         let walk = first(&self.walk).or_else(|| has("walk").then(|| "walk".to_string()));
-        let locos = rig_locos(travel, walk, &self.ready, &self.fwalk, &self.frun, &self.walk_back, &self.run_back, &mps, &first);
+        let locos = rig_locos(
+            travel,
+            walk,
+            &self.ready,
+            &self.fwalk,
+            &self.frun,
+            &self.walk_back,
+            &self.run_back,
+            &mps,
+            &first,
+        );
 
         let idle = first(&self.idle).unwrap_or_else(|| "idle".into());
-        let mut g = body.saddle.states(AnimGraph::new("idle").state(AnimState::looped("idle", idle)));
+        let mut g = body
+            .saddle
+            .states(AnimGraph::new("idle").state(AnimState::looped("idle", idle)));
         let stand_fight = first(&self.ready);
         if let Some(c) = &stand_fight {
             g = g.state(AnimState::looped("ready", c.clone()));
@@ -397,13 +472,49 @@ impl ClipSet {
         // and abilities on "upper", so a running player keeps running while the
         // arms swing; standing still the whole body takes the clip (footwork).
         // Flinches add on top of whatever plays ("flinch", additive).
-        let RigOverlays { swings, close_swings, abilities_t, flinches, swing_hit_s, shot, g, } =
-            rig_overlays(&self.attacks, &self.close_attacks, g, &has, model, &self.ability_clips, &self.flinch, self.shot_plan)?;
-        let DeathStates { has_death, g, } =
-            death_states(&self.death, g, &self.get_up, &first)?;
-        let MeditationStates { meditates, g, } =
+        let RigOverlays {
+            swings,
+            close_swings,
+            abilities_t,
+            flinches,
+            swing_hit_s,
+            shot,
+            g,
+        } = rig_overlays(
+            &self.attacks,
+            &self.close_attacks,
+            g,
+            &has,
+            model,
+            &self.ability_clips,
+            &self.flinch,
+            self.shot_plan,
+        )?;
+        let DeathStates { has_death, g } = death_states(&self.death, g, &self.get_up, &first)?;
+        let MeditationStates { meditates, g } =
             meditation_states(&self.sit, &self.sit_up, library, g, &has, &first)?;
-        let mut g = moving_states(meditates, &stand_fight, &locos, has_death, &self.get_up, g, &self.tread, &self.swim_on, &self.swim_under, library, model, &mps, &self.climb_hang, &self.climb_up, &self.climb_down, &self.climb_left, &self.climb_right, &self.climb_over, &self.climb_onto, &first)?;
+        let mut g = moving_states(
+            meditates,
+            &stand_fight,
+            &locos,
+            has_death,
+            &self.get_up,
+            g,
+            &self.tread,
+            &self.swim_on,
+            &self.swim_under,
+            library,
+            model,
+            &mps,
+            &self.climb_hang,
+            &self.climb_up,
+            &self.climb_down,
+            &self.climb_left,
+            &self.climb_right,
+            &self.climb_over,
+            &self.climb_onto,
+            &first,
+        )?;
         // Footstep events share the clip's playback clock even at a different stride.
         let mut footfalls: Vec<(String, Vec<f32>)> = Vec::new();
         for l in &locos {
@@ -411,7 +522,9 @@ impl ClipSet {
             if footfalls.iter().any(|(clip, _)| *clip == l.clip) {
                 continue;
             }
-            let clip = model.find_clip(&l.clip).expect("locomotion only uses loaded clips");
+            let clip = model
+                .find_clip(&l.clip)
+                .expect("locomotion only uses loaded clips");
             let at = book.footfalls(&l.clip, clip.duration, || model.footfalls(&l.clip));
             if at.is_empty() {
                 return Err(EngineError::InvalidValue(format!(
@@ -455,15 +568,27 @@ impl PlayerRig {
     /// How the hands hold what they hold now: the close arms' grip at close
     /// quarters, else the weapon style's.
     pub fn holds_now(&self, close: bool) -> Option<&crate::clips::StyleHolds> {
-        self.close_holds.as_ref().filter(|_| close).or(self.holds.as_ref())
+        self.close_holds
+            .as_ref()
+            .filter(|_| close)
+            .or(self.holds.as_ref())
     }
 
     /// Moves the body the way what is now in hand is carried and swung: a
     /// halberd or a staff its own way, everything else in the class's style.
     /// `kind` is the weapon kind in the main hand
     /// ([`crate::held::kind_in_hand`]). Cheap when nothing changed.
-    pub fn take_up(&mut self, world: &mut World, body: EntityId, kind: Option<&str>) -> EngineResult<()> {
-        let now = kind.and_then(|k| self.in_hand.iter().position(|(kinds, _)| kinds.iter().any(|x| x == k)));
+    pub fn take_up(
+        &mut self,
+        world: &mut World,
+        body: EntityId,
+        kind: Option<&str>,
+    ) -> EngineResult<()> {
+        let now = kind.and_then(|k| {
+            self.in_hand
+                .iter()
+                .position(|(kinds, _)| kinds.iter().any(|x| x == k))
+        });
         if now == self.taken_up {
             return Ok(());
         }
@@ -482,13 +607,15 @@ struct PlayerModel {
 }
 
 /// The player's model: the chosen base (or SOLVANE_CHARACTER) with its fit and look.
-fn load_player_model(character: Option<(&crate::character::Base, &solvane_rules::save::Look)>, root: &Path) -> EngineResult<PlayerModel> {
+fn load_player_model(
+    character: Option<(&crate::character::Base, &solvane_rules::save::Look)>,
+    root: &Path,
+) -> EngineResult<PlayerModel> {
     let (dir, file) = match character {
         Some((b, _)) => (b.dir.clone(), b.file.clone()),
         None => (
             metahumans(root),
-            engine::env::text("SOLVANE_CHARACTER")
-                .unwrap_or_else(|| "actors-player.glb".into()),
+            engine::env::text("SOLVANE_CHARACTER").unwrap_or_else(|| "actors-player.glb".into()),
         ),
     };
     if !dir.join(&file).is_file() {
@@ -541,8 +668,14 @@ struct BakedClips {
 /// How each clip's travel is played: Engine moves a climber, so the wall
 /// clips (`hang` and `wall`) and the pull-ups (`pulls`) give up their own
 /// rise, and the wall clips hold where the hanging one holds.
-fn climb_travel(hang: &[String], wall: &[&Vec<String>], pulls: &[&Vec<String>]) -> impl Fn(&str) -> clipbake::Travel {
-    let names = |slots: &[&Vec<String>]| -> Vec<String> { slots.iter().flat_map(|v| v.iter().cloned()).collect() };
+fn climb_travel(
+    hang: &[String],
+    wall: &[&Vec<String>],
+    pulls: &[&Vec<String>],
+) -> impl Fn(&str) -> clipbake::Travel {
+    let names = |slots: &[&Vec<String>]| -> Vec<String> {
+        slots.iter().flat_map(|v| v.iter().cloned()).collect()
+    };
     let (hang, wall, pulls) = (hang.to_vec(), names(wall), names(pulls));
     move |name: &str| {
         if hang.iter().any(|c| c == name) {
@@ -558,7 +691,15 @@ fn climb_travel(hang: &[String], wall: &[&Vec<String>], pulls: &[&Vec<String>]) 
 }
 
 /// Bake the combat clips the rig wants from the encrypted library, and make the sit-down clip from the rise.
-fn bake_library_clips(pack: &PathBuf, book: &ClipBook, wanted: &mut Vec<String>, model: &mut AnimatedModel, speeds: &mut BTreeMap<String, f32>, sit_up: &Vec<String>, travel_of: &dyn Fn(&str) -> clipbake::Travel) -> EngineResult<BakedClips> {
+fn bake_library_clips(
+    pack: &PathBuf,
+    book: &ClipBook,
+    wanted: &mut Vec<String>,
+    model: &mut AnimatedModel,
+    speeds: &mut BTreeMap<String, f32>,
+    sit_up: &Vec<String>,
+    travel_of: &dyn Fn(&str) -> clipbake::Travel,
+) -> EngineResult<BakedClips> {
     let started = std::time::Instant::now();
     let mut baked: usize = 0;
     // SOLVANE_CLIPS=off leaves the library out on purpose (reported as
@@ -579,7 +720,8 @@ fn bake_library_clips(pack: &PathBuf, book: &ClipBook, wanted: &mut Vec<String>,
         parts.retain(|c| model.find_clip(c).is_none());
         let names: Vec<&str> = parts.iter().map(String::as_str).collect();
         for (name, mps) in
-            clipbake::add_library_clips_as(&mut *model, &mut lib, &names, 30.0, travel_of).map_err(bad)?
+            clipbake::add_library_clips_as(&mut *model, &mut lib, &names, 30.0, travel_of)
+                .map_err(bad)?
         {
             speeds.insert(name, mps);
             baked += 1;
@@ -600,7 +742,11 @@ fn bake_library_clips(pack: &PathBuf, book: &ClipBook, wanted: &mut Vec<String>,
         let down = crate::clipbake::reversed(&crate::clipbake::cut_at(up, rise + 0.1), SIT_DOWN);
         model.clips.push(down);
     }
-    Ok(BakedClips { library, baked, started })
+    Ok(BakedClips {
+        library,
+        baked,
+        started,
+    })
 }
 
 /// Retargeting already accounts for the skeleton. The entity's uniform
@@ -629,7 +775,14 @@ fn rig_locos(
     let calm = first(ready).map(|_| false);
     let mut locos = vec![];
     if let Some((clip, mps)) = travel {
-        locos.push(Loco { state: "run", clip, mps, fight: calm, back: false, run: true });
+        locos.push(Loco {
+            state: "run",
+            clip,
+            mps,
+            fight: calm,
+            back: false,
+            run: true,
+        });
     }
     let mut add = |state: &'static str,
                    clip: Option<String>,
@@ -666,7 +819,11 @@ pub(crate) fn one_death(clips: &crate::encounters::CreatureClips) -> Vec<(Vec3, 
 
 /// Works out how a creature falls when it is struck dead from ahead, from
 /// behind and from either side, and adds the clips.
-fn falls(model: &mut AnimatedModel, rig: &LifeRig, stand: &str) -> EngineResult<Vec<(Vec3, String)>> {
+fn falls(
+    model: &mut AnimatedModel,
+    rig: &LifeRig,
+    stand: &str,
+) -> EngineResult<Vec<(Vec3, String)>> {
     [
         (Vec3::NEG_Z, "falls back"),
         (Vec3::Z, "falls forward"),
@@ -689,7 +846,12 @@ struct DeathStates {
 }
 
 /// Death, and getting up again when the clip is there.
-fn death_states(death: &Vec<String>, mut g: AnimGraph, get_up: &Vec<String>, first: &dyn Fn(&[String]) -> Option<String>) -> EngineResult<DeathStates> {
+fn death_states(
+    death: &Vec<String>,
+    mut g: AnimGraph,
+    get_up: &Vec<String>,
+    first: &dyn Fn(&[String]) -> Option<String>,
+) -> EngineResult<DeathStates> {
     let death_clip = first(&death);
     let has_death = death_clip.is_some();
     if let Some(c) = death_clip {
@@ -719,7 +881,14 @@ struct MeditationStates {
 }
 
 /// Meditation: down into the kneel while the flag is on, up again when it goes off (an error when the library lacks the clips).
-fn meditation_states(sit: &Vec<String>, sit_up: &Vec<String>, library: bool, mut g: AnimGraph, has: &dyn Fn(&str) -> bool, first: &dyn Fn(&[String]) -> Option<String>) -> EngineResult<MeditationStates> {
+fn meditation_states(
+    sit: &Vec<String>,
+    sit_up: &Vec<String>,
+    library: bool,
+    mut g: AnimGraph,
+    has: &dyn Fn(&str) -> bool,
+    first: &dyn Fn(&[String]) -> Option<String>,
+) -> EngineResult<MeditationStates> {
     // Meditation: from standing into the kneel while the flag is on; getting
     // up when it goes off (moving or casting ends it in the fight).
     let (hold, up) = (first(&sit), first(&sit_up));
@@ -758,7 +927,28 @@ fn meditation_states(sit: &Vec<String>, sit_up: &Vec<String>, library: bool, mut
 }
 
 /// Locomotion from every state but death, then swimming and climbing (each whole, or an error when the library lacks a clip).
-fn moving_states(meditates: bool, stand_fight: &Option<String>, locos: &Vec<Loco>, has_death: bool, get_up: &Vec<String>, mut g: AnimGraph, tread: &Vec<String>, swim_on: &Vec<String>, swim_under: &Vec<String>, library: bool, model: &AnimatedModel, mps: &dyn Fn(&str, f32) -> f32, climb_hang: &Vec<String>, climb_up: &Vec<String>, climb_down: &Vec<String>, climb_left: &Vec<String>, climb_right: &Vec<String>, climb_over: &Vec<String>, climb_onto: &Vec<String>, first: &dyn Fn(&[String]) -> Option<String>) -> EngineResult<AnimGraph> {
+fn moving_states(
+    meditates: bool,
+    stand_fight: &Option<String>,
+    locos: &Vec<Loco>,
+    has_death: bool,
+    get_up: &Vec<String>,
+    mut g: AnimGraph,
+    tread: &Vec<String>,
+    swim_on: &Vec<String>,
+    swim_under: &Vec<String>,
+    library: bool,
+    model: &AnimatedModel,
+    mps: &dyn Fn(&str, f32) -> f32,
+    climb_hang: &Vec<String>,
+    climb_up: &Vec<String>,
+    climb_down: &Vec<String>,
+    climb_left: &Vec<String>,
+    climb_right: &Vec<String>,
+    climb_over: &Vec<String>,
+    climb_onto: &Vec<String>,
+    first: &dyn Fn(&[String]) -> Option<String>,
+) -> EngineResult<AnimGraph> {
     // Locomotion from every state but death: standing, then the moving ones.
     let mut from: Vec<String> = vec!["idle".into()];
     if meditates {
@@ -853,7 +1043,11 @@ fn shot_plan(
         .map(|a| a.id.clone())
         .collect();
     wanted.extend([hold.clone(), release.clone()]);
-    Some(ShotPlan { hold, release, shots })
+    Some(ShotPlan {
+        hold,
+        release,
+        shots,
+    })
 }
 
 /// The held draw and the loosing as overlays on the upper body, timed by
@@ -873,7 +1067,13 @@ fn shot_overlays(
         .map_or(0.6, |c| (c.duration * 0.8).clamp(0.2, 1.2));
     g = g.overlay(
         Overlay::new(UPPER, plan.hold.clone(), When::trigger("shot_hold"))
-            .play(LayerPlay::once().hold().upper_body().fade_in(0.1).fade_out(0.25))
+            .play(
+                LayerPlay::once()
+                    .hold()
+                    .upper_body()
+                    .fade_in(0.1)
+                    .fade_out(0.25),
+            )
             .whole_body_below("speed", WHOLE_BODY_MPS),
     );
     g = g.overlay(
@@ -892,7 +1092,16 @@ fn shot_overlays(
 
 /// One-shots on layers over the stance: swings and abilities on the upper body, flinches added on top.
 #[allow(clippy::too_many_arguments)]
-fn rig_overlays(attacks: &Vec<String>, close_attacks: &[String], mut g: AnimGraph, has: &dyn Fn(&str) -> bool, model: &AnimatedModel, ability_clips: &BTreeMap<String, String>, flinch: &Vec<String>, shot_plan: Option<ShotPlan>) -> EngineResult<RigOverlays> {
+fn rig_overlays(
+    attacks: &Vec<String>,
+    close_attacks: &[String],
+    mut g: AnimGraph,
+    has: &dyn Fn(&str) -> bool,
+    model: &AnimatedModel,
+    ability_clips: &BTreeMap<String, String>,
+    flinch: &Vec<String>,
+    shot_plan: Option<ShotPlan>,
+) -> EngineResult<RigOverlays> {
     let upper = |clip: &str, trigger: &str| {
         Overlay::new(UPPER, clip, When::trigger(trigger))
             .play(LayerPlay::once().upper_body().fade_in(0.1).fade_out(0.25))
@@ -945,7 +1154,15 @@ fn rig_overlays(attacks: &Vec<String>, close_attacks: &[String], mut g: AnimGrap
         Some(plan) => shot_overlays(plan, g, has, model, ability_clips),
         None => (None, g),
     };
-    Ok(RigOverlays { swings, close_swings, abilities_t, flinches, swing_hit_s, shot, g })
+    Ok(RigOverlays {
+        swings,
+        close_swings,
+        abilities_t,
+        flinches,
+        swing_hit_s,
+        shot,
+        g,
+    })
 }
 
 /// Each ability's clip (by id), added to the clips to bake.
@@ -969,11 +1186,21 @@ fn ability_clips_of<'a>(
 
 /// A bow class's swing clips with its close arms (none without them),
 /// added to the clips to bake.
-fn close_attack_clips(book: &ClipBook, close: Option<WeaponStyle>, wanted: &mut Vec<String>) -> Vec<String> {
+fn close_attack_clips(
+    book: &ClipBook,
+    close: Option<WeaponStyle>,
+    wanted: &mut Vec<String>,
+) -> Vec<String> {
     let Some(clips) = close.and_then(|c| book.slot(c, "attack")) else {
         return vec![];
     };
-    let v: Vec<String> = clips.all().iter().filter(|c| !c.starts_with("pack:")).take(5).cloned().collect();
+    let v: Vec<String> = clips
+        .all()
+        .iter()
+        .filter(|c| !c.starts_with("pack:"))
+        .take(5)
+        .cloned()
+        .collect();
     wanted.extend(v.iter().cloned());
     v
 }
@@ -988,7 +1215,12 @@ pub fn ability_style(style: WeaponStyle, close: Option<WeaponStyle>, a: &Ability
 }
 
 /// Locomotion: from every state but death into each moving state, and back to standing.
-fn loco_transitions(mut g: AnimGraph, from: &[String], locos: &[Loco], stand_fight: &Option<String>) -> AnimGraph {
+fn loco_transitions(
+    mut g: AnimGraph,
+    from: &[String],
+    locos: &[Loco],
+    stand_fight: &Option<String>,
+) -> AnimGraph {
     for f in from {
         let is_once = matches!(f.as_str(), "get_up" | "sit_down" | "meditate" | "stand_up");
         for l in locos {
@@ -1064,7 +1296,14 @@ fn loco_transitions(mut g: AnimGraph, from: &[String], locos: &[Loco], stand_fig
 }
 
 /// Swimming: the water's states, the ways between them and out, and the stroke sounds, when every clip is there.
-fn swim_states(mut g: AnimGraph, swims: &[(&'static str, Option<String>)], from: &[String], every: &mut Vec<String>, model: &AnimatedModel, mps: &dyn Fn(&str, f32) -> f32) -> AnimGraph {
+fn swim_states(
+    mut g: AnimGraph,
+    swims: &[(&'static str, Option<String>)],
+    from: &[String],
+    every: &mut Vec<String>,
+    model: &AnimatedModel,
+    mps: &dyn Fn(&str, f32) -> f32,
+) -> AnimGraph {
     if swims.iter().all(|(_, c)| c.is_some()) {
         for (state, clip) in swims {
             let clip = clip.clone().expect("checked");
@@ -1122,7 +1361,15 @@ fn swim_states(mut g: AnimGraph, swims: &[(&'static str, Option<String>)], from:
 }
 
 /// Climbing: the wall's states, the pull-ups and the ways on and off, when every clip is there.
-fn climb_states(mut g: AnimGraph, missing: bool, on_wall: &[(&'static str, Option<String>)], pulls: &[(&'static str, Option<String>)], every: &[String], model: &AnimatedModel, mps: &dyn Fn(&str, f32) -> f32) -> AnimGraph {
+fn climb_states(
+    mut g: AnimGraph,
+    missing: bool,
+    on_wall: &[(&'static str, Option<String>)],
+    pulls: &[(&'static str, Option<String>)],
+    every: &[String],
+    model: &AnimatedModel,
+    mps: &dyn Fn(&str, f32) -> f32,
+) -> AnimGraph {
     if !missing {
         for (state, clip) in on_wall {
             let clip = clip.clone().expect("checked");
@@ -1334,7 +1581,10 @@ pub struct CreatureModel {
 impl CreatureModel {
     /// Seconds until it lies still, however it falls.
     pub fn death_s(&self) -> f32 {
-        let clips = self.deaths.iter().filter_map(|(_, c)| self.model.find_clip(c));
+        let clips = self
+            .deaths
+            .iter()
+            .filter_map(|(_, c)| self.model.find_clip(c));
         clips.map(|c| c.duration).fold(0.0, f32::max)
     }
 }
@@ -1401,13 +1651,18 @@ impl CreatureModels {
         let mut models = BTreeMap::new();
         for (id, model) in ids.into_iter().zip(loaded) {
             let model = model.ok_or_else(|| bad(format!("creature model {id} not loaded")))??;
-            models.insert(id.clone(),model);
+            models.insert(id.clone(), model);
         }
         Ok(CreatureModels { models, looks })
     }
 
     /// The same rig, tint and clip checks for pinned and streamed models.
-    pub(crate) fn load_one(dir: &Path, licensed: &Path, looks: &CreatureLooks, id: &str) -> EngineResult<CreatureModel> {
+    pub(crate) fn load_one(
+        dir: &Path,
+        licensed: &Path,
+        looks: &CreatureLooks,
+        id: &str,
+    ) -> EngineResult<CreatureModel> {
         let ml = &looks.models[id];
         let path = ml.path(id, dir, licensed);
         let root = if ml.file.is_some() { licensed } else { dir };
@@ -1431,7 +1686,12 @@ impl CreatureModels {
     }
 
     /// `model` with its clips checked, and with the moves its kind of body shares.
-    fn moving(licensed: &Path, looks: &CreatureLooks, id: &str, mut model: AnimatedModel) -> EngineResult<CreatureModel> {
+    fn moving(
+        licensed: &Path,
+        looks: &CreatureLooks,
+        id: &str,
+        mut model: AnimatedModel,
+    ) -> EngineResult<CreatureModel> {
         let ml = &looks.models[id];
         let mut clips = ml.clips.clone().unwrap_or_else(|| looks.clips.clone());
         for name in [
@@ -1529,7 +1789,11 @@ impl CreatureModels {
             .install(AnimGraph::new("idle"), &m.model, &c.idle)
             .state(AnimState::looped("walk", c.walk.clone()).match_speed("speed", m.walk_mps))
             .state(AnimState::looped("run", c.run.clone()).match_speed("speed", m.run_mps))
-            .state(AnimState::once("attack", m.blows[0].clone()).or(&m.blows[1..]).then("idle"))
+            .state(
+                AnimState::once("attack", m.blows[0].clone())
+                    .or(&m.blows[1..])
+                    .then("idle"),
+            )
             .state(AnimState::struck("death", m.deaths.iter().cloned()).lifeless())
             .transition_any("death", When::flag("dead", true))
             .blend(0.2)
@@ -1537,7 +1801,11 @@ impl CreatureModels {
             .blend(0.1)
             .transition_any("attack", When::trigger("attack"))
             .blend(0.1)
-            .transition("attack", "guard", When::all([When::Finished, When::flag("fighting", true)]))
+            .transition(
+                "attack",
+                "guard",
+                When::all([When::Finished, When::flag("fighting", true)]),
+            )
             .blend(0.15);
         // Into an act from anywhere (also from another act: sitting to
         // talking without standing up), out of it to idle when it ends.
@@ -1588,7 +1856,10 @@ impl CreatureModels {
                     .transition(
                         from,
                         "guard",
-                        When::all([When::below("speed", STAND_MPS), When::flag("fighting", true)]),
+                        When::all([
+                            When::below("speed", STAND_MPS),
+                            When::flag("fighting", true),
+                        ]),
                     )
                     .blend(0.25)
                     .transition(from, "idle", When::below("speed", STAND_MPS))
@@ -1696,7 +1967,11 @@ impl Con {
         if host.keeps_watch_for(unit, who) {
             return Self::Watch;
         }
-        Self::between(host.rules(), observer, host.fight().unit(unit).sheet().level)
+        Self::between(
+            host.rules(),
+            observer,
+            host.fight().unit(unit).sheet().level,
+        )
     }
 
     pub fn between(rules: &solvane_rules::Rules, observer: u32, target: u32) -> Self {
@@ -1793,7 +2068,11 @@ impl NewBodies {
     pub fn for_frame(all_at_once: bool) -> Self {
         Self {
             made: 0,
-            limit: if all_at_once { u32::MAX } else { MOB_BODIES_PER_FRAME },
+            limit: if all_at_once {
+                u32::MAX
+            } else {
+                MOB_BODIES_PER_FRAME
+            },
         }
     }
 
@@ -1830,8 +2109,12 @@ mod tests {
     fn short_and_tall_runners_cover_the_same_ground() {
         for mps in [2.15, 2.4, 4.32, 7.29] {
             let mut loco = Loco {
-                state: "run", clip: "example".into(), mps,
-                fight: Some(false), back: false, run: true,
+                state: "run",
+                clip: "example".into(),
+                mps,
+                fight: Some(false),
+                back: false,
+                run: true,
             };
             let state = loco.animation();
             let (_, reference) = state.match_speed.unwrap();
@@ -1881,21 +2164,29 @@ mod tests {
             let pose = |time| {
                 let mut global = Vec::new();
                 engine::anim::write_joint_matrices(
-                    &model, ci, time, &mut Vec::new(), &mut global, &mut Vec::new(),
+                    &model,
+                    ci,
+                    time,
+                    &mut Vec::new(),
+                    &mut global,
+                    &mut Vec::new(),
                 );
                 global
             };
             let h = base.height_m();
             let heights = (0..40).map(|i| pose(duration * i as f32 / 40.)[hips].w_axis.y);
-            let bounce = heights.clone().fold(f32::MIN, f32::max) - heights.fold(f32::MAX, f32::min);
+            let bounce =
+                heights.clone().fold(f32::MIN, f32::max) - heights.fold(f32::MAX, f32::min);
             eprintln!("{id}: {speed:.2} m/s, hip travel {:.1} cm", bounce * 100.);
             assert!(bounce < h * 0.08, "{id} rises {bounce} m");
             let at = book.footfalls(run, duration, || model.footfalls(run));
             for (time, foot, other) in [(at[0], left, right), (at[1], right, left)] {
                 let joints = pose(time);
                 let ankle = joints[foot].w_axis.y;
-                assert!(ankle < 0.08 * h && ankle < joints[other].w_axis.y,
-                    "{id}: foot at {ankle} m at {time} s");
+                assert!(
+                    ankle < 0.08 * h && ankle < joints[other].w_axis.y,
+                    "{id}: foot at {ankle} m at {time} s"
+                );
             }
         }
     }
@@ -1916,7 +2207,11 @@ mod tests {
         ] {
             let rig = player_rig(&root, &book, style, &[]).unwrap();
             let state = |name| rig.graph.states.iter().find(|s| s.name == name).unwrap();
-            for (name, slot) in [("run", "run.travel"), ("frun", "run.forward"), ("run_back", "run.back")] {
+            for (name, slot) in [
+                ("run", "run.travel"),
+                ("frun", "run.forward"),
+                ("run_back", "run.back"),
+            ] {
                 assert_eq!(state(name).clip, book.slot(style, slot).unwrap().pick(0));
             }
             for (clip, at) in &rig.footfalls {
@@ -1946,7 +2241,15 @@ mod tests {
             let abilities: Vec<Ability> = rules.class_spells(class).cloned().collect();
             let rig = player_rig_as(root, &book, &arms, &abilities, None).unwrap();
             println!("{class}: {} clips in {:.1} s", rig.baked, rig.bake_s);
-            let idle = |m: &Moves| m.graph.states.iter().find(|s| s.name == "idle").unwrap().clip.clone();
+            let idle = |m: &Moves| {
+                m.graph
+                    .states
+                    .iter()
+                    .find(|s| s.name == "idle")
+                    .unwrap()
+                    .clip
+                    .clone()
+            };
             assert_eq!(idle(&rig.own), "idle");
             for (kinds, shaft) in &rig.in_hand {
                 assert_eq!(idle(shaft), "stand with a shaft", "{kinds:?}");

@@ -825,7 +825,6 @@ pub(crate) fn portal_network(ab: &Ability) -> Option<TravelNetwork> {
 mod tests {
     use super::*;
     use crate::host::OpenGround;
-    
 
     use solvane_rules::test_rules as rules;
 

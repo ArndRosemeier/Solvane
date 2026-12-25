@@ -89,7 +89,10 @@ fn first_breath(now: Moment) -> bool {
 
 impl Hall<'_> {
     pub(super) fn seep(&mut self, work: &Picture) -> EngineResult<()> {
-        let bay = Bay { turn: work.turn(), floor: -((work.floor + 1) as f32) * H };
+        let bay = Bay {
+            turn: work.turn(),
+            floor: -((work.floor + 1) as f32) * H,
+        };
         self.drift(&bay)?;
         self.frost(&bay)?;
         self.spilled_gold(&bay)?;
@@ -99,7 +102,9 @@ impl Hall<'_> {
             (2.5, 1.5, 1.3, rgb(104, 170, 255), 5., 9.),
         ] {
             let at = self.at.to_matrix().transform_point3(bay.at(along, out, up));
-            self.art.fixtures.push((Lamp::point(at, color, radius, power), Exposure::Sheltered));
+            self.art
+                .fixtures
+                .push((Lamp::point(at, color, radius, power), Exposure::Sheltered));
         }
         Ok(())
     }
@@ -115,7 +120,10 @@ impl Hall<'_> {
                 let (along, out) = (i as f32 * CELL, j as f32 * CELL);
                 let y = deep(along, out);
                 let id = snow.add_point(bay.at(along, out - 0.02, y))?;
-                snow.set_point_color(id, dimmed(rgb(216, 233, 255), 0.88 + 0.3 * y.clamp(0., 0.4)))?;
+                snow.set_point_color(
+                    id,
+                    dimmed(rgb(216, 233, 255), 0.88 + 0.3 * y.clamp(0., 0.4)),
+                )?;
                 ids.insert((i, j), (id, y));
             }
         }
@@ -128,9 +136,11 @@ impl Hall<'_> {
             }
         }
         self.ledge_snow(&mut snow, bay)?;
-        let set = crate::material_assets::layer(crate::land::textures_dir().join("roost_floor"), 1.7)?;
+        let set =
+            crate::material_assets::layer(crate::land::textures_dir().join("roost_floor"), 1.7)?;
         set.apply_triplanar(&mut snow)?;
-        self.art.levels(vec![(snow, collection::WORK_REACH)], self.at);
+        self.art
+            .levels(vec![(snow, collection::WORK_REACH)], self.at);
         Ok(())
     }
 
@@ -141,15 +151,27 @@ impl Hall<'_> {
         for k in 0..=150 {
             let along = (HALF - 0.05) * (k as f32 / 75. - 1.);
             let ends = smoothstep(HALF - 0.05, HALF - 0.6, along.abs());
-            let high = (0.075 + 0.11 * fbm2(0x5e_eb, along * 1.6, 0., 3) + 0.03 * fbm2(0x5e_ec, along * 9., 0., 2)) * ends;
+            let high = (0.075
+                + 0.11 * fbm2(0x5e_eb, along * 1.6, 0., 3)
+                + 0.03 * fbm2(0x5e_ec, along * 9., 0., 2))
+                * ends;
             let mut lay = |(out, share): (f32, f32)| {
-                let y = if share < 0. { -0.035 } else { high * share - 0.01 };
+                let y = if share < 0. {
+                    -0.035
+                } else {
+                    high * share - 0.01
+                };
                 let out = out + 0.012 * fbm2(0x5e_ed, along * 7., out * 9., 2);
                 let id = snow.add_point(bay.at(along, out, LOW + 0.2 + y))?;
                 snow.set_point_color(id, rgb(222, 236, 255))?;
                 EngineResult::Ok(id)
             };
-            let ids = [lay((0.185, 0.6))?, lay((0.25, 1.))?, lay((0.325, 0.62))?, lay((0.372, -0.6))?];
+            let ids = [
+                lay((0.185, 0.6))?,
+                lay((0.25, 1.))?,
+                lay((0.325, 0.62))?,
+                lay((0.372, -0.6))?,
+            ];
             if let Some(last) = before.replace(ids) {
                 for n in 0..3 {
                     snow.add_quad(last[n], last[n + 1], ids[n + 1], ids[n])?;
@@ -169,13 +191,30 @@ impl Hall<'_> {
             // Along the lower edge, thickest under the ice of the picture;
             // the last hang into the canvas from above.
             let under = k < 34;
-            let along = if under { rng.range([-0.4, HALF]) } else { rng.range([1.9, HALF - 0.3]) };
-            let most = if under { 0.1 + 0.34 * smoothstep(-0.4, 3., along) } else { 0.42 };
+            let along = if under {
+                rng.range([-0.4, HALF])
+            } else {
+                rng.range([1.9, HALF - 0.3])
+            };
+            let most = if under {
+                0.1 + 0.34 * smoothstep(-0.4, 3., along)
+            } else {
+                0.42
+            };
             let long = most * rng.range([0.35, 1.]);
             let r = 0.014 + long * 0.055;
             let up = if under { LOW + 0.06 } else { TOP - 0.17 };
             let top = bay.at(along, rng.range([0.24, 0.36]), up);
-            spike(&mut ice, &[(top, r * 1.5), (top - UP * long * 0.35, r), (top - UP * long, 0.003)], 900 + k, blue(&mut rng))?;
+            spike(
+                &mut ice,
+                &[
+                    (top, r * 1.5),
+                    (top - UP * long * 0.35, r),
+                    (top - UP * long, 0.003),
+                ],
+                900 + k,
+                blue(&mut rng),
+            )?;
         }
         // The frozen fall comes over the frame's right edge and down to the floor.
         for k in 0..96 {
@@ -186,7 +225,17 @@ impl Hall<'_> {
             let top = bay.at(along, rng.range([0.1, 0.4]), up);
             let [x, _, z] = bay.axes(along);
             let tip = top - UP * long + x * rng.range([-0.04, 0.05]) + z * rng.range([0., 0.1]);
-            spike(&mut ice, &[(top + UP * 0.12, r * 0.4), (top, r), (top.lerp(tip, 0.45), r * 0.72), (tip, 0.004)], 1700 + k, blue(&mut rng))?;
+            spike(
+                &mut ice,
+                &[
+                    (top + UP * 0.12, r * 0.4),
+                    (top, r),
+                    (top.lerp(tip, 0.45), r * 0.72),
+                    (tip, 0.004),
+                ],
+                1700 + k,
+                blue(&mut rng),
+            )?;
         }
         // Where it reaches the flagstones it has built up, spike by spike.
         for k in 0..60 {
@@ -196,15 +245,22 @@ impl Hall<'_> {
             let r = 0.05 + long * 0.2;
             let [x, _, z] = bay.axes(along);
             let foot = bay.at(along, out, -0.04);
-            let tip = foot + UP * long + x * rng.range([-0.12, 0.12]) + z * rng.range([-0.02, 0.16]);
-            spike(&mut ice, &[(foot, r), (foot.lerp(tip, 0.4), r * 0.75), (tip, 0.004)], 2600 + k, blue(&mut rng))?;
+            let tip =
+                foot + UP * long + x * rng.range([-0.12, 0.12]) + z * rng.range([-0.02, 0.16]);
+            spike(
+                &mut ice,
+                &[(foot, r), (foot.lerp(tip, 0.4), r * 0.75), (tip, 0.004)],
+                2600 + k,
+                blue(&mut rng),
+            )?;
         }
         for _ in 0..230 {
             self.fern(&mut ice, bay, &mut rng)?;
         }
         let set = crate::dungeon::landmarks::finish::old_ice()?;
         set.apply_triplanar(&mut ice)?;
-        self.art.levels(vec![(ice, collection::WORK_REACH)], self.at);
+        self.art
+            .levels(vec![(ice, collection::WORK_REACH)], self.at);
         Ok(())
     }
 
@@ -230,7 +286,13 @@ impl Hall<'_> {
             let from = foot.lerp(tip, k as f32 / 9.5);
             let side = long * 0.36 * (1. - k as f32 / 10.);
             for s in [-1., 1.] {
-                needle(ice, from, from + (grows * 0.75 + across * s + z * 0.25) * side, 0.005 + long * 0.009, white)?;
+                needle(
+                    ice,
+                    from,
+                    from + (grows * 0.75 + across * s + z * 0.25) * side,
+                    0.005 + long * 0.009,
+                    white,
+                )?;
             }
         }
         Ok(())
@@ -244,18 +306,35 @@ impl Hall<'_> {
             let far = (k as f32 / 210.).powf(0.8);
             // On the frame's ledge first, then down the drift in a fan.
             let on_ledge = k < 34;
-            let along = if on_ledge { rng.range([-2.7, -1.5]) } else { -2.1 - 0.35 * far + rng.range([-0.7, 0.7]) * (0.3 + far) };
-            let out = if on_ledge { rng.range([0.24, 0.33]) } else { 0.34 + far * rng.range([0.9, 2.1]) };
+            let along = if on_ledge {
+                rng.range([-2.7, -1.5])
+            } else {
+                -2.1 - 0.35 * far + rng.range([-0.7, 0.7]) * (0.3 + far)
+            };
+            let out = if on_ledge {
+                rng.range([0.24, 0.33])
+            } else {
+                0.34 + far * rng.range([0.9, 2.1])
+            };
             let r = rng.range([0.028, 0.044]);
-            let lies = if on_ledge { LOW + rng.range([0.27, 0.34]) } else { deep(along, out).max(0.) + rng.range([0.004, 0.02]) };
+            let lies = if on_ledge {
+                LOW + rng.range([0.27, 0.34])
+            } else {
+                deep(along, out).max(0.) + rng.range([0.004, 0.02])
+            };
             let [x, y, z] = bay.axes(along);
             let tilt = if on_ledge { 0.25 } else { 0.55 };
-            let face = (y + x * rng.range([-tilt, tilt]) + z * rng.range([-tilt, tilt])).normalize();
+            let face =
+                (y + x * rng.range([-tilt, tilt]) + z * rng.range([-tilt, tilt])).normalize();
             let c = dimmed(rgb(255, 172, 44), rng.range([0.7, 1.]));
             let coin = Mesh::cylinder(bay.at(along, out, lies), face, r, 0.009, 12, c)?;
             gold.append_translated(&coin, Vec3::ZERO)?;
         }
-        gold.set_surface_material(SurfaceMaterial { metallic: 0.55, roughness: 0.3, ..SurfaceMaterial::DEFAULT });
+        gold.set_surface_material(SurfaceMaterial {
+            metallic: 0.55,
+            roughness: 0.3,
+            ..SurfaceMaterial::DEFAULT
+        });
         self.art.levels(vec![(gold, 40.)], self.at);
         Ok(())
     }
@@ -317,7 +396,8 @@ impl Hall<'_> {
             .with_size(1.1)
             .with_color(rgba(214, 230, 250, 120))
             .with_seed(8);
-        let lights = flakes.clone()
+        let lights = flakes
+            .clone()
             .with_blend(ParticleBlend::Additive)
             .with_velocity(inward * 3.4 + UP * 0.7)
             .with_turbulence(1.9)
@@ -331,7 +411,8 @@ impl Hall<'_> {
         self.art.emitter_when(gale.with_rate(900.), blowing);
         self.art.emitter_when(cloud.with_rate(26.), blowing);
         self.art.emitter_when(lights.with_rate(90.), blowing);
-        self.art.strike("cold_breath", at(0., 0.4, 2.8), first_breath);
+        self.art
+            .strike("cold_breath", at(0., 0.4, 2.8), first_breath);
     }
 }
 
@@ -339,17 +420,26 @@ impl Hall<'_> {
 fn the_deepest_picture_leaks_and_one_can_wade_through_its_snow() {
     let below = Gallery::load(&solvane_base::repo::data(), "veridia").unwrap();
     let last = below.pictures.last().unwrap();
-    assert_eq!((last.dungeon.as_str(), last.floor), (LEAKS, solvane_areas::cellars::FLOORS - 1));
+    assert_eq!(
+        (last.dungeon.as_str(), last.floor),
+        (LEAKS, solvane_areas::cellars::FLOORS - 1)
+    );
     for i in -40..=40 {
         let along = i as f32 * 0.1;
         assert!(deep(along, OUT) < 0., "the drift ends in a step at {along}");
         for k in 0..29 {
             let out = k as f32 * 0.1;
             let most = if out < 0.9 { 0.75 } else { 0.4 };
-            assert!(deep(along, out) < most, "too deep to wade at {along}, {out}");
+            assert!(
+                deep(along, out) < most,
+                "too deep to wade at {along}, {out}"
+            );
         }
     }
-    let after = |t| Moment { seep: Some(t), ..Moment::default() };
+    let after = |t| Moment {
+        seep: Some(t),
+        ..Moment::default()
+    };
     assert!(first_breath(after(0.1)) && blowing(after(5.)) && !blowing(after(BLOWS_S)));
     assert!(!blowing(Moment::default()));
 }

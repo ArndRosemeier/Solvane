@@ -30,8 +30,15 @@ type Kind = (String, Option<u32>);
 
 /// How a body's hand holds its weapon.
 enum Hand {
-    Fist { grip: Grip, size: f32 },
-    Fingers { body: Arc<AnimatedModel>, side: &'static str, hold: Hold },
+    Fist {
+        grip: Grip,
+        size: f32,
+    },
+    Fingers {
+        body: Arc<AnimatedModel>,
+        side: &'static str,
+        hold: Hold,
+    },
 }
 
 impl Hand {
@@ -79,13 +86,36 @@ impl MobArms {
     }
 
     /// The body for mob `unit`, wearing `model`.
-    pub fn bearer(&self, host: &Host, unit: UnitId, mob: &Mob, model: &str, models: &CreatureModels, people: &Humanoids) -> EngineResult<Bearer> {
+    pub fn bearer(
+        &self,
+        host: &Host,
+        unit: UnitId,
+        mob: &Mob,
+        model: &str,
+        models: &CreatureModels,
+        people: &Humanoids,
+    ) -> EngineResult<Bearer> {
         let carries = host.carried(unit);
-        self.bearing(host.rules(), mob.arms.is_some(), carries, model, models, people)
+        self.bearing(
+            host.rules(),
+            mob.arms.is_some(),
+            carries,
+            model,
+            models,
+            people,
+        )
     }
 
     /// [`MobArms::bearer`] for a body that `may` have a weapon and `carries` this one.
-    pub fn bearing(&self, rules: &solvane_rules::Rules, may: bool, carries: Option<Item>, model: &str, models: &CreatureModels, people: &Humanoids) -> EngineResult<Bearer> {
+    pub fn bearing(
+        &self,
+        rules: &solvane_rules::Rules,
+        may: bool,
+        carries: Option<Item>,
+        model: &str,
+        models: &CreatureModels,
+        people: &Humanoids,
+    ) -> EngineResult<Bearer> {
         let cm = &models.models[model];
         let hands = cm.hands.as_ref().filter(|_| may);
         let bare = hands.is_some() && carries.is_none();
@@ -95,41 +125,65 @@ impl MobArms {
             None => &cm.model,
         };
         let hand = |item: &Item| match hands {
-            Some(h) => Some(Hand::Fist { grip: h.grip.clone(), size: h.size }),
-            None => people.hand_for(model, &item.base).map(|(side, hold)| Hand::Fingers {
-                body: cm.model.clone(),
-                side,
-                hold,
+            Some(h) => Some(Hand::Fist {
+                grip: h.grip.clone(),
+                size: h.size,
             }),
+            None => people
+                .hand_for(model, &item.base)
+                .map(|(side, hold)| Hand::Fingers {
+                    body: cm.model.clone(),
+                    side,
+                    hold,
+                }),
         };
         let coming = match &carries {
             None => None,
             Some(item) => {
                 let tier = rules.tier_for(item.ilvl).tier;
-                let refuse = |why| EngineError::InvalidValue(format!("{model} carries {}, but {why}", item.base));
+                let refuse = |why| {
+                    EngineError::InvalidValue(format!("{model} carries {}, but {why}", item.base))
+                };
                 Some(Coming {
                     kind: (
-                        self.looks.held_model(&item.base, tier).ok_or_else(|| refuse("nothing shows it"))?,
+                        self.looks
+                            .held_model(&item.base, tier)
+                            .ok_or_else(|| refuse("nothing shows it"))?,
                         (item.rarity == Rarity::Worn).then_some(tier),
                     ),
                     hand: hand(item).ok_or_else(|| refuse("has no hand for it"))?,
                 })
             }
         };
-        Ok(Bearer { model: body.clone(), bare, carries, coming })
+        Ok(Bearer {
+            model: body.clone(),
+            bare,
+            carries,
+            coming,
+        })
     }
 
     /// Hangs a weapon in the hand of `body` as soon as its model is here, and
     /// adds its parts to `held` (despawn them with the body).
-    pub fn hang(&mut self, world: &mut World, body: EntityId, coming: &mut Option<Coming>, held: &mut Vec<EntityId>) -> EngineResult<()> {
+    pub fn hang(
+        &mut self,
+        world: &mut World,
+        body: EntityId,
+        coming: &mut Option<Coming>,
+        held: &mut Vec<EntityId>,
+    ) -> EngineResult<()> {
         let Some(c) = coming else { return Ok(()) };
         let (root, looks, kind) = (self.root.clone(), self.looks.clone(), c.kind.clone());
-        if !self.shelf.settled(&c.kind, move || ready(&root, &looks, &kind))? {
+        if !self
+            .shelf
+            .settled(&c.kind, move || ready(&root, &looks, &kind))?
+        {
             return Ok(());
         }
         if let Some(weapon) = self.shelf.get(&c.kind) {
-            let (bone, local) = (c.hand.hang(&weapon.grip))
-                .ok_or_else(|| EngineError::InvalidValue(format!("no hand to hold {}", c.kind.0)))?;
+            let (bone, local) = (c.hand.hang(&weapon.grip)).ok_or_else(|| {
+                EngineError::InvalidValue(format!("no hand to hold {}", c.kind.0))
+            })?;
             for part in &weapon.parts {
                 let e = world.spawn_prepared(part.clone());
                 world.attach_to_bone(e, body, &bone, local)?;
@@ -145,8 +199,14 @@ impl MobArms {
 /// texels: not for the main thread).
 fn ready(root: &Path, looks: &ItemLooks, (file, worn): &Kind) -> Result<Ready, String> {
     let model = read_model(root, file)?;
-    let grip = model.marks.get("grip").ok_or_else(|| format!("{file} has no grip mark"))?.clone();
-    let aged = worn.map(|tier| looks.aged(tier).ok_or("looks/items.json: nothing worn")).transpose()?;
+    let grip = model
+        .marks
+        .get("grip")
+        .ok_or_else(|| format!("{file} has no grip mark"))?
+        .clone();
+    let aged = worn
+        .map(|tier| looks.aged(tier).ok_or("looks/items.json: nothing worn"))
+        .transpose()?;
     let mut parts = vec![];
     for mut part in model.parts {
         part.set_sheds_snow(true);
@@ -164,7 +224,9 @@ const BLOTCHES: f32 = 7.0;
 /// Years without care: stains eat into the metal and leave it dull, and what
 /// is not metal goes grey and dark.
 fn age(part: &mut Mesh, aged: Aged) -> EngineResult<()> {
-    let Some(mut albedo) = part.albedo().cloned() else { return Ok(()) };
+    let Some(mut albedo) = part.albedo().cloned() else {
+        return Ok(());
+    };
     let mut maps = part.material_maps().cloned().unwrap_or_default();
     let stain = Vec3::from_array(aged.stain.0.map(f32::from));
     let noise = Noise::new(0x0052_5553);
@@ -198,7 +260,9 @@ fn age(part: &mut Mesh, aged: Aged) -> EngineResult<()> {
         for (i, px) in texels.chunks_exact_mut(4).enumerate() {
             let (u, v) = centre(i, w, h);
             let s = stained(u, v);
-            let toward = |own: u8, to: f32, k: f32| (f32::from(own) + (to * 255.0 - f32::from(own)) * k).round() as u8;
+            let toward = |own: u8, to: f32, k: f32| {
+                (f32::from(own) + (to * 255.0 - f32::from(own)) * k).round() as u8
+            };
             px[1] = toward(px[1], 0.95, 0.35 + 0.6 * s);
             px[2] = toward(px[2], 0.1, 0.9 * s);
         }
@@ -235,12 +299,23 @@ mod tests {
         let data = solvane_base::repo::data();
         let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
         let people = HumanoidSpec::load(data).unwrap();
-        let (dir, licensed) = (solvane_base::repo::game().join("assets/creatures"), solvane_base::repo::assets());
+        let (dir, licensed) = (
+            solvane_base::repo::game().join("assets/creatures"),
+            solvane_base::repo::assets(),
+        );
         let mut models = std::collections::BTreeMap::<String, Vec<&str>>::new();
-        let all = rules.bestiary.creatures.iter().map(|c| &c.id).chain(rules.bestiary.bosses.iter().map(|b| &b.id));
+        let all = rules
+            .bestiary
+            .creatures
+            .iter()
+            .map(|c| &c.id)
+            .chain(rules.bestiary.bosses.iter().map(|b| &b.id));
         for id in all.filter(|id| !people.has(id) && !rules.arms_of(id).is_empty()) {
             for m in looks.models_of(id).unwrap() {
-                models.entry(m.clone()).or_default().extend(rules.arms_of(id));
+                models
+                    .entry(m.clone())
+                    .or_default()
+                    .extend(rules.arms_of(id));
             }
         }
         assert!(models.len() > 10, "{}", models.len());
@@ -259,7 +334,10 @@ mod tests {
                 }
             }
             // (One with a shield goes on fighting behind it.)
-            let shield = cm.lively.as_ref().is_some_and(|l| l.rig.held(&cm.model).any(|h| h == "shield"));
+            let shield = cm
+                .lively
+                .as_ref()
+                .is_some_and(|l| l.rig.held(&cm.model).any(|h| h == "shield"));
             if !shield && hands.bare.blows == cm.blows {
                 wrong.push(format!("{id} strikes with bare hands as with a weapon"));
             }
@@ -279,10 +357,21 @@ mod tests {
             age(&mut old, looks.aged(tier).unwrap()).unwrap();
             let mean = |m: &Mesh, c: usize| {
                 let t = &m.material_maps().unwrap().orm.as_ref().unwrap().rgba;
-                t.iter().skip(c).step_by(4).map(|v| f64::from(*v)).sum::<f64>() / (t.len() / 4) as f64
+                t.iter()
+                    .skip(c)
+                    .step_by(4)
+                    .map(|v| f64::from(*v))
+                    .sum::<f64>()
+                    / (t.len() / 4) as f64
             };
-            assert!(mean(&old, 1) > mean(&blade, 1) + 25.0, "tier {tier} is as smooth as ever");
-            assert!(mean(&old, 2) < mean(&blade, 2) * 0.85, "tier {tier} is as bright as ever");
+            assert!(
+                mean(&old, 1) > mean(&blade, 1) + 25.0,
+                "tier {tier} is as smooth as ever"
+            );
+            assert!(
+                mean(&old, 2) < mean(&blade, 2) * 0.85,
+                "tier {tier} is as bright as ever"
+            );
         }
     }
 }

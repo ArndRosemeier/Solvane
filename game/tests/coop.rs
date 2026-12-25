@@ -654,8 +654,7 @@ fn a_full_world_opens_once_and_a_late_guest_keeps_up() {
 
     let relay = Relay::new();
     let live = engine::env::flag("SOLVANE_TEST_LIVE_HUB", false);
-    let config =
-        live.then(|| HubConfig::load(solvane_base::repo::game()).unwrap());
+    let config = live.then(|| HubConfig::load(solvane_base::repo::game()).unwrap());
     let connect = |name| match &config {
         Some(cfg) => cfg.connect(name),
         None => memory_hub(&relay, name),

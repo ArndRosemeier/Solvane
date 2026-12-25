@@ -23,8 +23,12 @@ function trackSection() {
   const section = links.filter(a => $(a.hash).getBoundingClientRect().top <= innerHeight * .42).pop();
   links.forEach(a => a === section ? a.setAttribute("aria-current", "location") : a.removeAttribute("aria-current"));
 }
-addEventListener("scroll", trackSection, {passive:true});
-trackSection();
+function onScroll() {
+  $("header").classList.toggle("solid", scrollY > innerHeight * .6);
+  trackSection();
+}
+addEventListener("scroll", onScroll, {passive:true});
+onScroll();
 
 for (const d of all("dialog")) {
   d.querySelector(".close").onclick = () => d.close();
@@ -64,31 +68,7 @@ function carousel(root, count, render) {
   return show;
 }
 
-const thumbs = all("[data-art]");
-let latest;
-const changeArt = carousel($(".slides"), thumbs.length, i => {
-  const choice = latest = thumbs[i];
-  const art = $(".art");
-  const path = "media/" + choice.dataset.art + ".webp";
-  const activate = img => {
-    if (choice !== latest) return;
-    if (!img.parentNode) art.append(img);
-    art.classList.toggle("alternate", i !== 0);
-    thumbs.forEach(b => b.setAttribute("aria-pressed", b === choice));
-    // Keep the previous picture until the new one has decoded.
-    void art.offsetWidth;
-    for (const other of art.children) other.classList.toggle("active", other === img);
-  };
-  const existing = [...art.children].find(img => img.getAttribute("src") === path);
-  if (existing) return activate(existing);
-  const img = new Image();
-  img.alt = "Concept art — " + choice.firstChild.alt;
-  img.onload = () => activate(img);
-  img.src = path;
-});
-thumbs.forEach((b,i) => b.onclick = () => changeArt(i));
-
-// The same photos power the opening strip and the three gallery collections.
+// The gallery viewer.
 const viewer = $("#viewer");
 const theme = $("#theme");
 const listen = $("#listen");
@@ -161,11 +141,11 @@ function openPhoto(photo) {
   showPhoto(pictures.indexOf(photo));
   viewer.showModal();
 }
-for (const link of all(".grid a, [data-city]")) {
+for (const link of all(".grid a")) {
   link.onclick = event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    openPhoto(link.dataset.city ? document.getElementById(link.dataset.city) : link);
+    openPhoto(link);
   };
 }
 $("#viewer .prev").onclick = () => showPhoto(current - 1);
@@ -242,23 +222,134 @@ for (const compare of all(".split-view input")) {
   reveal();
 }
 
+// Films. A screen shows a picture at once and lays the film over it when it can
+// play, so a page without films (the copy inside the game) still has every scene.
+const small = matchMedia("(max-width: 900px)");
+let paused = reduced.matches || navigator.connection?.saveData === true;
+const screens = [];
+class Screen {
+  constructor(root, ended) {
+    Object.assign(this, {root, ended, seen: false, video: null});
+    new IntersectionObserver(([entry]) => {
+      this.seen = entry.isIntersecting;
+      this.play();
+    }, {threshold: .15}).observe(root);
+    screens.push(this);
+  }
+  show(clip, folder = "scenes") {
+    if (this.clip === clip) return;
+    this.clip = clip;
+    const old = [...this.root.children];
+    if (!(old.length === 1 && !this.video && old[0].getAttribute("src") === `media/${folder}/${clip}.webp`)) {
+      const still = new Image();
+      still.alt = "";
+      still.className = old.length ? "off" : "";
+      still.onload = () => {
+        still.classList.remove("off");
+        setTimeout(() => old.forEach(e => e.remove()), reduced.matches ? 0 : 900);
+      };
+      still.src = `media/${folder}/${clip}.webp`;
+      this.root.append(still);
+    }
+    this.video?.pause();
+    this.video = null;
+    this.play();
+  }
+  play() {
+    if (paused || !this.seen || document.hidden) return this.video?.pause();
+    if (!this.video && this.ended !== null) {
+      const video = this.video = document.createElement("video");
+      Object.assign(video, {muted: true, playsInline: true, loop: !this.ended, className: "off"});
+      video.src = `video/${this.clip}${small.matches ? "-small" : ""}.mp4`;
+      video.onplaying = () => video.classList.remove("off");
+      video.onended = () => this.video === video && this.ended?.();
+      video.onerror = () => video.remove();
+      this.root.append(video);
+    }
+    this.video?.play().catch(() => {});
+  }
+}
+new Screen($("#home .screen")).show("hero");
+
+for (const stage of all(".stage")) {
+  const clips = [...stage.querySelectorAll(".reel a")];
+  let now = 0;
+  const pick = i => {
+    now = (i + clips.length) % clips.length;
+    clips.forEach((a, k) => {
+      if (k === now) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+      a.style.setProperty("--at", 0);
+    });
+    screen.show(clips[now].dataset.clip);
+  };
+  const screen = new Screen(stage.querySelector(".screen"), () => pick(now + 1));
+  clips.forEach((a, i) => a.onclick = event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    pick(i);
+  });
+  setInterval(() => {
+    const film = screen.seen && screen.video;
+    if (film?.duration) clips[now].style.setProperty("--at", film.currentTime / film.duration);
+  }, 200);
+  pick(0);
+}
+
+const still = $("#still");
+function showFilms() {
+  still.setAttribute("aria-pressed", paused);
+  still.textContent = paused ? "Play the films" : "Pause the films";
+  screens.forEach(s => s.play());
+}
+still.onclick = () => { paused = !paused; showFilms(); };
+document.addEventListener("visibilitychange", () => screens.forEach(s => s.play()));
+showFilms();
+
+const trailer = $("#trailer");
+$("#watch").onclick = () => {
+  resumeTitle ||= !music.paused;
+  music.pause();
+  screens.forEach(s => s.video?.pause());
+  trailer.showModal();
+  trailer.querySelector("video").play().catch(() => {});
+};
+trailer.onclose = () => {
+  trailer.querySelector("video").pause();
+  stopTheme();
+  screens.forEach(s => s.play());
+};
+
+const hall = new Screen($("#classes .screen"), null);
 for (const [name, description] of Object.entries(CALLINGS)) {
   const button = document.createElement("button");
+  const id = name.toLowerCase();
   const img = new Image();
   img.loading = "lazy";
-  img.alt = button.title = name;
-  img.src = "media/sigil_" + name.toLowerCase() + ".webp";
-  button.append(img);
-  button.setAttribute("aria-pressed", name === "Enchanter");
+  img.alt = "";
+  img.src = "media/sigil_" + id + ".webp";
+  const label = document.createElement("span");
+  label.textContent = button.title = name;
+  button.append(img, label);
   button.onclick = () => {
     for (const other of $("#sigils").children) other.setAttribute("aria-pressed", other === button);
-    $("#crest").src = img.src;
-    $("h3").textContent = name;
+    $(".detail h2").textContent = name;
     $(".detail p").textContent = description;
-    $("#class-guide").href = "manual.html#classes/" + name.toLowerCase();
-    if (!reduced.matches) $(".detail").animate([{opacity:.3,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{duration:350});
+    $("#class-guide").href = "manual.html#classes/" + id;
+    hall.show(id, "classes");
+    if (!reduced.matches) $(".detail").animate([{opacity:.2,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:450});
   };
   $("#sigils").append(button);
+  if (name === "Enchanter") button.click();
+}
+
+const rising = new IntersectionObserver(entries => entries.forEach(entry => {
+  if (!entry.isIntersecting) return;
+  entry.target.classList.add("in");
+  rising.unobserve(entry.target);
+}), {threshold: .12});
+for (const e of all(".copy, #facts > *, #story > *, .lore, .orrery, #gallery > h2, .spread > *, .process, .end > *")) {
+  e.classList.add("rise");
+  rising.observe(e);
 }
 
 // Animate visible scenes only. Frame limits keep the idle cost low on high refresh displays.
@@ -281,90 +372,6 @@ function animate(canvas, fps, draw) {
   document.addEventListener("visibilitychange",refresh);
   reduced.addEventListener("change",refresh);
 }
-
-// Follow the moon in the cover's own coordinates, including its mobile crop.
-function flightOverCastle() {
-  const cover = $(".art img");
-  const frames = new Image();
-  frames.fetchPriority = "low";
-  let elapsed = 0, moonX, moonY, scale;
-  function align() {
-    const rect = cover.getBoundingClientRect();
-    const art = $(".art");
-    scale = Math.max(rect.height, rect.width * 941/1672);
-    const width = scale * 1672/941;
-    const anchor = parseFloat(getComputedStyle(cover).objectPosition) / 100;
-    moonX = art.offsetLeft + cover.offsetLeft + (rect.width-width)*anchor + width*.746;
-    moonY = art.offsetTop + scale*.133;
-  }
-  new ResizeObserver(align).observe(cover);
-  addEventListener("resize", align);
-  return (ctx, dt) => {
-    if (reduced.matches || !cover.classList.contains("active")) {
-      elapsed = 0;
-      return;
-    }
-    if (!frames.src) frames.src = "media/griffin.webp";
-    if (!frames.complete || !frames.naturalWidth || !scale) return;
-    elapsed = (elapsed + dt) % 22;
-    const t = elapsed - .7;
-    if (t < 0 || t >= 6) return;
-    // Cross the moon in a glide, then climb past the camera on the downstroke.
-    const size = scale * (.098 + .028*t + .31*(t/6)**5);
-    const x = moonX + scale * (.34 - .106*t);
-    const y = moonY + scale * (.044*(3.2-t) + .025*Math.sin(t*1.35-4.32)
-                              - .074*Math.max(t-4.2,0)**3);
-    const i = Math.floor(t * 24);
-    ctx.globalAlpha = Math.min(1,t/1.35);
-    ctx.drawImage(frames, i%12*224, Math.floor(i/12)*224, 224,224, x-size/2,y-size/2,size,size);
-    ctx.globalAlpha = 1;
-  };
-}
-
-function nightSky(canvas) {
-  const flight = flightOverCastle();
-  const ctx = canvas.getContext("2d");
-  const stars = Array.from({length:95}, () => [Math.random(), Math.random()*.54, Math.random()*6]);
-  const sparks = Array.from({length:82}, () => ({
-    x:Math.random(), y:Math.random(), depth:.35+Math.random(), spin:Math.random()*6
-  }));
-  function draw(dt,t) {
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
-    ctx.clearRect(0,0,w,h);
-    ctx.fillStyle = "#d3ebff";
-    for (const [x,y,a] of stars) {
-      ctx.globalAlpha = .35 + .34*Math.sin(a+t*1.1);
-      const r = a>.9 ? 1 : 2;
-      ctx.fillRect(x*w, y*h,r,r);
-      if (a<.45) {
-        ctx.fillRect(x*w-3,y*h+.5,8,1);
-        ctx.fillRect(x*w+.5,y*h-3,1,8);
-      }
-    }
-    flight(ctx, dt);
-    ctx.fillStyle = "#ffd181";
-    ctx.shadowColor = "#ff7319";
-    ctx.shadowBlur = 6;
-    for (const p of sparks) {
-      p.y = (p.y + dt*p.depth*.077) % 1;
-      p.x = (p.x + dt*.012*p.depth + 1) % 1;
-      ctx.globalAlpha = Math.sin(p.y*Math.PI)*(.54+.3*Math.sin(p.spin+t*3));
-      const x = p.x*w + 12*Math.sin(p.spin+t*.64);
-      const y = h*(1-p.y*.49);
-      ctx.beginPath();
-      ctx.ellipse(x,y,p.depth*.85,p.depth*2,.7+.3*Math.cos(t+p.spin),0,Math.PI*2);
-      ctx.fill();
-    }
-    ctx.shadowBlur = 0;
-  }
-  animate(canvas,30,draw);
-  addEventListener("resize",() => { if (reduced.matches) draw(0,0); });
-}
-nightSky($("#sky"));
 
 // Orthographic projection of the title atlas. Cache the spherical UVs and lighting,
 // so spinning the globe only shifts longitude. Local file previews can block pixel reads.

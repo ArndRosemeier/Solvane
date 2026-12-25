@@ -217,7 +217,12 @@ impl Roster {
     pub fn away(&self, played: f64) -> Vec<(&CharacterSave, f64)> {
         let mut away: Vec<_> = (self.people.iter())
             .filter(|p| p.started.is_none())
-            .filter_map(|p| p.save.return_at.filter(|&t| t > played).map(|t| (&p.save, t - played)))
+            .filter_map(|p| {
+                p.save
+                    .return_at
+                    .filter(|&t| t > played)
+                    .map(|t| (&p.save, t - played))
+            })
             .collect();
         away.sort_by(|a, b| a.1.total_cmp(&b.1));
         away
@@ -225,10 +230,19 @@ impl Roster {
 
     /// What happens if `name` falls, in two short lines (orders panel).
     pub fn falls(&self, name: &str, delay: u32) -> Option<[String; 2]> {
-        let p = self.people.iter().find(|p| p.save.name == name && p.started.is_some())?;
+        let p = self
+            .people
+            .iter()
+            .find(|p| p.save.name == name && p.started.is_some())?;
         Some([
-            format!("If they fall, they go home and return at level {}", p.spawn.level),
-            format!("after {} min of play, without earned XP or gear.", delay / 60),
+            format!(
+                "If they fall, they go home and return at level {}",
+                p.spawn.level
+            ),
+            format!(
+                "after {} min of play, without earned XP or gear.",
+                delay / 60
+            ),
         ])
     }
 
@@ -237,7 +251,10 @@ impl Roster {
         if let Some(p) = self.people.iter_mut().find(|p| p.save.name == name) {
             p.started = None;
         }
-        if self.pending.is_some_and(|(i, ..)| self.people[i].save.name == name) {
+        if self
+            .pending
+            .is_some_and(|(i, ..)| self.people[i].save.name == name)
+        {
             self.pending = None;
         }
     }
@@ -449,7 +466,10 @@ impl Roster {
                 return Some(MenuPick::Recruit);
             }
             caption(242., "Nearby kills share XP. We can level together.");
-            caption(274., "The ... on my party frame gives orders. Parting keeps my progress.");
+            caption(
+                274.,
+                "The ... on my party frame gives orders. Parting keeps my progress.",
+            );
             caption(
                 306.,
                 &format!(
@@ -458,7 +478,10 @@ impl Roster {
                     party_rules.companion_return_s / 60
                 ),
             );
-            caption(338., "I lose my earned XP and return with my starting gear.");
+            caption(
+                338.,
+                "I lose my earned XP and return with my starting gear.",
+            );
         }
         None
     }
@@ -467,9 +490,9 @@ impl Roster {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_rules as rules;
     use solvane_base::flat;
     use solvane_game::host::{OpenGround, XpFrom};
-    use crate::test_rules as rules;
 
     fn load(saves: &SaveDir, hero: &CharacterSave) -> Roster {
         let world = root().join("../data/world/veridia");
@@ -512,7 +535,8 @@ mod tests {
             assert!(hubs.entry(&mentor.town).or_default().insert(r.level));
         }
         assert_eq!(classes, rules().classes.keys().collect());
-        let trainer_towns: BTreeSet<_> = book.all_people()
+        let trainer_towns: BTreeSet<_> = book
+            .all_people()
             .filter(|p| p.serves.as_deref() == Some("trainer"))
             .map(|p| &p.town)
             .collect();
@@ -590,9 +614,7 @@ mod tests {
         host.join_saved(&hero, [0.; 3], 0.).unwrap();
         let i = roster.at("recruit_bram").unwrap();
         roster.show(i);
-        let c = roster
-            .recruit(&host, &[post("recruit_bram")], 10.)
-            .unwrap();
+        let c = roster.recruit(&host, &[post("recruit_bram")], 10.).unwrap();
         assert_eq!(c.level, 1);
         let guest = host.join_saved(&c, [0.; 3], 0.).unwrap();
         roster.joined(&mut host, guest, &c.name);

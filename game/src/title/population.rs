@@ -77,7 +77,10 @@ impl Swing {
     pub(super) fn fall(&mut self, target: f32, dt: f32) -> f32 {
         let off = target - self.deg;
         if off.abs() < 0.05 && self.speed.abs() < 8.0 {
-            *self = Swing { deg: target, speed: 0.0 };
+            *self = Swing {
+                deg: target,
+                speed: 0.0,
+            };
             return 0.0;
         }
         self.speed = (self.speed + off.signum() * THROW_ACCEL * dt).clamp(-THROW_TOP, THROW_TOP);
@@ -97,7 +100,13 @@ impl Swing {
 
     /// A lever held by the grip trails the hand: it is heavy.
     fn drag(&mut self, to: f32, dt: f32) {
-        glide(&mut self.deg, &mut self.speed, to.clamp(-STOP - 7.0, STOP + 7.0), 90.0, dt);
+        glide(
+            &mut self.deg,
+            &mut self.speed,
+            to.clamp(-STOP - 7.0, STOP + 7.0),
+            90.0,
+            dt,
+        );
     }
 }
 
@@ -146,7 +155,13 @@ pub(super) fn cylinder(
 
 /// A box with flat faces of its own (sharp edges), turned `roll` degrees
 /// about Z: half sizes `half`, middle `at`.
-pub(super) fn block(m: &mut Mesh, at: Vec3, half: Vec3, roll: f32, color: Color) -> EngineResult<()> {
+pub(super) fn block(
+    m: &mut Mesh,
+    at: Vec3,
+    half: Vec3,
+    roll: f32,
+    color: Color,
+) -> EngineResult<()> {
     let q = Quat::from_rotation_z(-roll.to_radians());
     let axes = [Vec3::X, Vec3::Y, Vec3::Z];
     for (i, &n) in axes.iter().enumerate() {
@@ -169,9 +184,23 @@ pub(super) fn block(m: &mut Mesh, at: Vec3, half: Vec3, roll: f32, color: Color)
 }
 
 /// A block along the arc from `r0` to `r1` at `deg`, `w` wide and `d` deep.
-fn spoke(m: &mut Mesh, deg: f32, (r0, r1): (f32, f32), w: f32, d: f32, z: f32, color: Color) -> EngineResult<()> {
+fn spoke(
+    m: &mut Mesh,
+    deg: f32,
+    (r0, r1): (f32, f32),
+    w: f32,
+    d: f32,
+    z: f32,
+    color: Color,
+) -> EngineResult<()> {
     let mid = on_arc(deg, (r0 + r1) * 0.5);
-    block(m, mid.extend(z), Vec3::new(w * 0.5, (r1 - r0) * 0.5, d * 0.5), deg, color)
+    block(
+        m,
+        mid.extend(z),
+        Vec3::new(w * 0.5, (r1 - r0) * 0.5, d * 0.5),
+        deg,
+        color,
+    )
 }
 
 /// A flat face of four corners with its own normal.
@@ -188,13 +217,24 @@ pub(super) fn quad(m: &mut Mesh, pts: [Vec3; 4], normal: Vec3, color: Color) -> 
 
 /// A solid ring sector about the pivot: radii `r`, leans `deg` (degrees),
 /// from `z.0` back to `z.1` front.
-fn arc_plate(m: &mut Mesh, r: (f32, f32), deg: (f32, f32), z: (f32, f32), color: Color) -> EngineResult<()> {
+fn arc_plate(
+    m: &mut Mesh,
+    r: (f32, f32),
+    deg: (f32, f32),
+    z: (f32, f32),
+    color: Color,
+) -> EngineResult<()> {
     let n = ((deg.1 - deg.0) / 2.0).ceil().max(1.0) as usize;
     let at = |k: usize, r: f32, z: f32| {
         on_arc(deg.0 + (deg.1 - deg.0) * k as f32 / n as f32, r).extend(z)
     };
     for k in 0..n {
-        let (i0, i1, o0, o1) = (at(k, r.0, z.1), at(k + 1, r.0, z.1), at(k, r.1, z.1), at(k + 1, r.1, z.1));
+        let (i0, i1, o0, o1) = (
+            at(k, r.0, z.1),
+            at(k + 1, r.0, z.1),
+            at(k, r.1, z.1),
+            at(k + 1, r.1, z.1),
+        );
         quad(m, [i0, i1, o1, o0], Vec3::Z, color)?;
         let out = (at(k, 1.0, 0.) + at(k + 1, 1.0, 0.) - Vec3::Y * HUB_Y * 2.).normalize();
         let back = |p: Vec3| Vec3::new(p.x, p.y, z.0);
@@ -205,7 +245,12 @@ fn arc_plate(m: &mut Mesh, r: (f32, f32), deg: (f32, f32), z: (f32, f32), color:
         let a = (if k == 0 { deg.0 } else { deg.1 }).to_radians();
         let normal = Vec3::new(a.cos(), -a.sin(), 0.) * side;
         let (i, o) = (at(k, r.0, z.1), at(k, r.1, z.1));
-        quad(m, [i, o, Vec3::new(o.x, o.y, z.0), Vec3::new(i.x, i.y, z.0)], normal, color)?;
+        quad(
+            m,
+            [i, o, Vec3::new(o.x, o.y, z.0), Vec3::new(i.x, i.y, z.0)],
+            normal,
+            color,
+        )?;
     }
     Ok(())
 }
@@ -228,22 +273,64 @@ fn stand() -> EngineResult<Mesh> {
     // The lever frame: an iron block between a brass foot and a brass cap,
     // with the slot the lever comes up through.
     let mid = FRAME_Y * 0.5;
-    block(&mut m, Vec3::new(0., mid, 0.), Vec3::new(0.76, mid, 0.17), 0., iron())?;
-    block(&mut m, Vec3::new(0., 0.015, 0.), Vec3::new(0.79, 0.015, 0.19), 0., bronze())?;
-    block(&mut m, Vec3::new(0., FRAME_Y + 0.012, 0.), Vec3::new(0.78, 0.012, 0.185), 0., gold())?;
-    block(&mut m, Vec3::new(0., FRAME_Y + 0.025, LEVER_Z), Vec3::new(0.3, 0.002, 0.03), 0., rgb(8, 9, 12))?;
+    block(
+        &mut m,
+        Vec3::new(0., mid, 0.),
+        Vec3::new(0.76, mid, 0.17),
+        0.,
+        iron(),
+    )?;
+    block(
+        &mut m,
+        Vec3::new(0., 0.015, 0.),
+        Vec3::new(0.79, 0.015, 0.19),
+        0.,
+        bronze(),
+    )?;
+    block(
+        &mut m,
+        Vec3::new(0., FRAME_Y + 0.012, 0.),
+        Vec3::new(0.78, 0.012, 0.185),
+        0.,
+        gold(),
+    )?;
+    block(
+        &mut m,
+        Vec3::new(0., FRAME_Y + 0.025, LEVER_Z),
+        Vec3::new(0.3, 0.002, 0.03),
+        0.,
+        rgb(8, 9, 12),
+    )?;
     // The title plate's frame on the front.
-    block(&mut m, Vec3::new(0., TITLE_Y, 0.172), Vec3::new(0.505, 0.072, 0.005), 0., bronze())?;
+    block(
+        &mut m,
+        Vec3::new(0., TITLE_Y, 0.172),
+        Vec3::new(0.505, 0.072, 0.005),
+        0.,
+        bronze(),
+    )?;
     for x in [-0.72, 0.72] {
         for z in [-0.14, 0.14] {
-            m.append_translated(&Shape::ball(Vec3::ZERO, 0.02, gold())?, Vec3::new(x, FRAME_Y + 0.026, z))?;
+            m.append_translated(
+                &Shape::ball(Vec3::ZERO, 0.02, gold())?,
+                Vec3::new(x, FRAME_Y + 0.026, z),
+            )?;
         }
         for y in [0.09, FRAME_Y - 0.06] {
-            m.append_translated(&Shape::ball(Vec3::ZERO, 0.018, gold())?, Vec3::new(x, y, 0.172))?;
+            m.append_translated(
+                &Shape::ball(Vec3::ZERO, 0.018, gold())?,
+                Vec3::new(x, y, 0.172),
+            )?;
         }
     }
     // The quadrant: an iron plate, and a brass rim cut by three notches.
-    arc_plate(&mut m, PLATE, (-SPAN, SPAN), (-0.07, -0.035), rgb(50, 52, 58))?;
+    arc_plate(
+        &mut m,
+        PLATE,
+        (-SPAN, SPAN),
+        (-0.07, -0.035),
+        rgb(50, 52, 58),
+    )?;
     let mut edges = vec![-SPAN];
     for v in Population::ALL {
         edges.extend([stop(v) - NOTCH, stop(v) + NOTCH]);
@@ -254,33 +341,70 @@ fn stand() -> EngineResult<Mesh> {
     }
     // End stops: iron bosses at both ends of the rim.
     for deg in [-SPAN, SPAN] {
-        spoke(&mut m, deg, (RIM.0 - 0.02, RIM.1 + 0.02), 0.06, 0.07, -0.01, iron())?;
+        spoke(
+            &mut m,
+            deg,
+            (RIM.0 - 0.02, RIM.1 + 0.02),
+            0.06,
+            0.07,
+            -0.01,
+            iron(),
+        )?;
     }
     // The crown above: a bronze arch carrying the three tabs in brass frames.
     let half = (TAB.0 * 0.5 / TAB_R).atan().to_degrees();
     let crown = (TAB_R - TAB.1 * 0.5 - 0.022, TAB_R + TAB.1 * 0.5 + 0.022);
-    arc_plate(&mut m, crown, (-STOP - half - 3., STOP + half + 3.), (-0.06, -0.02), bronze())?;
+    arc_plate(
+        &mut m,
+        crown,
+        (-STOP - half - 3., STOP + half + 3.),
+        (-0.06, -0.02),
+        bronze(),
+    )?;
     for v in Population::ALL {
         let at = on_arc(stop(v), TAB_R).extend(-0.016);
-        block(&mut m, at, Vec3::new(TAB.0 * 0.5 + 0.014, TAB.1 * 0.5 + 0.014, 0.008), stop(v), gold())?;
+        block(
+            &mut m,
+            at,
+            Vec3::new(TAB.0 * 0.5 + 0.014, TAB.1 * 0.5 + 0.014, 0.008),
+            stop(v),
+            gold(),
+        )?;
         let q = Quat::from_rotation_z(-stop(v).to_radians());
         for (sx, sy) in [(-1., -1.), (1., -1.), (1., 1.), (-1., 1.)] {
             let corner = Vec3::new(sx * (TAB.0 * 0.5 + 0.005), sy * (TAB.1 * 0.5 + 0.005), 0.0);
-            m.append_translated(&Shape::ball(Vec3::ZERO, 0.011, bronze())?, at + q * corner + Vec3::Z * 0.008)?;
+            m.append_translated(
+                &Shape::ball(Vec3::ZERO, 0.011, bronze())?,
+                at + q * corner + Vec3::Z * 0.008,
+            )?;
         }
     }
     // Rivets along the crown and ribs cast on the rim.
     let mut deg = -STOP - half;
     while deg <= STOP + half + 0.01 {
         for r in [crown.0 + 0.01, crown.1 - 0.01] {
-            m.append_translated(&Shape::ball(Vec3::ZERO, 0.009, gold())?, on_arc(deg, r).extend(-0.02))?;
+            m.append_translated(
+                &Shape::ball(Vec3::ZERO, 0.009, gold())?,
+                on_arc(deg, r).extend(-0.02),
+            )?;
         }
         deg += 4.0;
     }
     let mut deg = -SPAN + 2.0;
     while deg < SPAN - 1.0 {
-        if Population::ALL.into_iter().all(|v| (deg - stop(v)).abs() > NOTCH + 1.5) {
-            spoke(&mut m, deg, (RIM.0 + 0.012, RIM.1 - 0.012), 0.012, 0.008, 0.002, bronze())?;
+        if Population::ALL
+            .into_iter()
+            .all(|v| (deg - stop(v)).abs() > NOTCH + 1.5)
+        {
+            spoke(
+                &mut m,
+                deg,
+                (RIM.0 + 0.012, RIM.1 - 0.012),
+                0.012,
+                0.008,
+                0.002,
+                bronze(),
+            )?;
         }
         deg += 5.0;
     }
@@ -295,27 +419,87 @@ fn lever() -> EngineResult<Mesh> {
     let top = GRIP_R - 0.05;
     // A cast bar, wider at the foot, with a brass ferrule under the grip.
     let steel = rgb(104, 104, 108);
-    block(&mut m, Vec3::new(0., top * 0.5, z), Vec3::new(0.044, top * 0.5, 0.024), 0., steel)?;
-    block(&mut m, Vec3::new(0., 0.36, z + 0.026), Vec3::new(0.03, 0.04, 0.004), 0., gold())?;
-    cylinder(&mut m, Vec3::new(0., GRIP_R - 0.085, z), Vec3::Y, 0.05, 0.05, gold())?;
-    cylinder(&mut m, Vec3::new(0., GRIP_R - 0.115, z), Vec3::Y, 0.056, 0.014, bronze())?;
-    m.append_translated(&Shape::ball(Vec3::ZERO, 0.075, brass_colour())?, Vec3::new(0., GRIP_R, z))?;
+    block(
+        &mut m,
+        Vec3::new(0., top * 0.5, z),
+        Vec3::new(0.044, top * 0.5, 0.024),
+        0.,
+        steel,
+    )?;
+    block(
+        &mut m,
+        Vec3::new(0., 0.36, z + 0.026),
+        Vec3::new(0.03, 0.04, 0.004),
+        0.,
+        gold(),
+    )?;
+    cylinder(
+        &mut m,
+        Vec3::new(0., GRIP_R - 0.085, z),
+        Vec3::Y,
+        0.05,
+        0.05,
+        gold(),
+    )?;
+    cylinder(
+        &mut m,
+        Vec3::new(0., GRIP_R - 0.115, z),
+        Vec3::Y,
+        0.056,
+        0.014,
+        bronze(),
+    )?;
+    m.append_translated(
+        &Shape::ball(Vec3::ZERO, 0.075, brass_colour())?,
+        Vec3::new(0., GRIP_R, z),
+    )?;
     // Latch rod beside the bar, a coil spring on it, the squeeze handle.
     let x = 0.06;
     cylinder(&mut m, Vec3::new(x, 0.45, z), Vec3::Y, 0.01, 0.3, gold())?;
     for i in 0..8 {
-        cylinder(&mut m, Vec3::new(x, 0.36 + i as f32 * 0.014, z), Vec3::Y, 0.02, 0.006, iron())?;
+        cylinder(
+            &mut m,
+            Vec3::new(x, 0.36 + i as f32 * 0.014, z),
+            Vec3::Y,
+            0.02,
+            0.006,
+            iron(),
+        )?;
     }
-    block(&mut m, Vec3::new(0.05, GRIP_R - 0.13, z + 0.014), Vec3::new(0.055, 0.012, 0.015), -14., gold())?;
-    block(&mut m, Vec3::new(x, 0.31, z - 0.01), Vec3::new(0.015, 0.015, 0.035), 0., iron())?;
+    block(
+        &mut m,
+        Vec3::new(0.05, GRIP_R - 0.13, z + 0.014),
+        Vec3::new(0.055, 0.012, 0.015),
+        -14.,
+        gold(),
+    )?;
+    block(
+        &mut m,
+        Vec3::new(x, 0.31, z - 0.01),
+        Vec3::new(0.015, 0.015, 0.035),
+        0.,
+        iron(),
+    )?;
     Ok(m)
 }
 
 /// The latch block that drops into a notch.
 fn latch() -> EngineResult<Mesh> {
     let mut m = Mesh::new();
-    block(&mut m, Vec3::ZERO, Vec3::new(0.026, 0.034, 0.048), 0., iron())?;
-    block(&mut m, Vec3::new(0., 0.0, 0.05), Vec3::new(0.036, 0.04, 0.007), 0., gold())?;
+    block(
+        &mut m,
+        Vec3::ZERO,
+        Vec3::new(0.026, 0.034, 0.048),
+        0.,
+        iron(),
+    )?;
+    block(
+        &mut m,
+        Vec3::new(0., 0.0, 0.05),
+        Vec3::new(0.036, 0.04, 0.007),
+        0.,
+        gold(),
+    )?;
     Ok(m)
 }
 
@@ -375,7 +559,10 @@ impl Title {
                 self.slide.plates.push(mat);
             }
         }
-        self.slide.swing = Swing { deg: stop(self.slide.value), speed: 0. };
+        self.slide.swing = Swing {
+            deg: stop(self.slide.value),
+            speed: 0.,
+        };
         let id = world.spawn(lever()?);
         world.set_custom_material(id, brass)?;
         world.attach(id, case, lever_place(self.slide.swing.deg))?;
@@ -403,7 +590,9 @@ impl Title {
         age: f32,
     ) -> EngineResult<bool> {
         use engine::egui::{CursorIcon, Key};
-        let (Some(case), Some(lever), Some(latch)) = (self.slide.case, self.slide.lever, self.slide.latch) else {
+        let (Some(case), Some(lever), Some(latch)) =
+            (self.slide.case, self.slide.lever, self.slide.latch)
+        else {
             return Ok(false);
         };
         let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.);
@@ -433,9 +622,12 @@ impl Title {
                 - i.key_pressed(Key::Minus) as i8
         });
         // The pointer's lean about the pivot, as the lever would point at it.
-        let aimed = ui
-            .pointer()
-            .map(|q| (q.x - hub.x).atan2(hub.y - q.y).to_degrees().clamp(-SPAN, SPAN));
+        let aimed = ui.pointer().map(|q| {
+            (q.x - hub.x)
+                .atan2(hub.y - q.y)
+                .to_degrees()
+                .clamp(-SPAN, SPAN)
+        });
         if hover || captured {
             frame.ui.ctx().set_cursor_icon(if captured {
                 CursorIcon::Grabbing
@@ -511,14 +703,18 @@ mod tests {
     use super::*;
 
     fn throw(from: f32, to: f32) -> (Swing, Vec<f32>, f32) {
-        let mut s = Swing { deg: from, speed: 0. };
+        let mut s = Swing {
+            deg: from,
+            speed: 0.,
+        };
         let (mut knocks, mut furthest) = (vec![], 0f32);
         for _ in 0..240 {
             let k = s.fall(to, 1. / 60.);
             if k > 0. {
                 knocks.push(k);
             }
-            furthest = furthest.max((s.deg - to).abs() * (s.deg - to).signum() * (to - from).signum());
+            furthest =
+                furthest.max((s.deg - to).abs() * (s.deg - to).signum() * (to - from).signum());
         }
         (s, knocks, furthest)
     }

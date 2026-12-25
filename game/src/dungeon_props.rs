@@ -9,8 +9,8 @@
 //! holds every entry to its file (size, triangles, material slots), so a
 //! rebuilt model that changed shape cannot slip in unnoticed.
 
-use solvane_base::files::read_json;
 use serde::Deserialize;
+use solvane_base::files::read_json;
 use std::collections::BTreeMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -335,8 +335,14 @@ mod tests {
                 "{id} missing from the catalogue"
             );
         }
-        assert_eq!(missing_files(solvane_base::repo::game()), Vec::<PathBuf>::new());
-        assert_eq!(cat.check_files(solvane_base::repo::game()), Vec::<String>::new());
+        assert_eq!(
+            missing_files(solvane_base::repo::game()),
+            Vec::<PathBuf>::new()
+        );
+        assert_eq!(
+            cat.check_files(solvane_base::repo::game()),
+            Vec::<String>::new()
+        );
         // Every lid and the grate move apart from what holds them.
         for (id, part) in [
             ("strongbox", "lid"),

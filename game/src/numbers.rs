@@ -173,7 +173,17 @@ impl Numbers {
         if !self.on || word.is_empty() || !head.is_finite() {
             return;
         }
-        self.add(unit, own, head, word.into(), true, Note::None, cause, kind, false);
+        self.add(
+            unit,
+            own,
+            head,
+            word.into(),
+            true,
+            Note::None,
+            cause,
+            kind,
+            false,
+        );
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -354,8 +364,26 @@ mod tests {
             NumberKind::Dealt,
             true,
         );
-        n.push(7, false, head, 43.0, 0.0, "Attack", NumberKind::Dealt, false);
-        n.push(7, false, head, 12.0, 0.0, "Burning", NumberKind::Dealt, false);
+        n.push(
+            7,
+            false,
+            head,
+            43.0,
+            0.0,
+            "Attack",
+            NumberKind::Dealt,
+            false,
+        );
+        n.push(
+            7,
+            false,
+            head,
+            12.0,
+            0.0,
+            "Burning",
+            NumberKind::Dealt,
+            false,
+        );
         n.push(
             3,
             false,
@@ -384,7 +412,16 @@ mod tests {
         assert!(s.at.y > head.y + 0.7 && s.at.y < head.y + 1.0, "{}", s.at.y);
         assert_eq!(s.alpha, 1.0);
         // A later hit on the same body takes the middle lane again.
-        n.push(7, false, head, 20.0, 0.0, "Attack", NumberKind::Dealt, false);
+        n.push(
+            7,
+            false,
+            head,
+            20.0,
+            0.0,
+            "Attack",
+            NumberKind::Dealt,
+            false,
+        );
         assert_eq!(n.now().last().unwrap().number.lane, 0);
         assert_eq!(n.len(), 4, "the oldest made room (4 at most)");
         // Near the end: fading; then gone.
@@ -460,17 +497,49 @@ mod tests {
         let mut n = Numbers::new(&rules(), true);
         let head = Vec3::new(0.0, 1.8, 0.0);
         // 60 landed of 100: 40 resisted shows.
-        n.push(4, false, head, 60.0, 40.0, "Sun-Lance Smite", NumberKind::Dealt, false);
+        n.push(
+            4,
+            false,
+            head,
+            60.0,
+            40.0,
+            "Sun-Lance Smite",
+            NumberKind::Dealt,
+            false,
+        );
         // 95 of 100: a twentieth is the usual run of things, no line.
-        n.push(4, false, head, 95.0, 5.0, "Attack", NumberKind::Dealt, false);
+        n.push(
+            4,
+            false,
+            head,
+            95.0,
+            5.0,
+            "Attack",
+            NumberKind::Dealt,
+            false,
+        );
         // A weakness added 25 to 100.
-        n.push(4, false, head, 125.0, -25.0, "Smite", NumberKind::Dealt, true);
+        n.push(
+            4,
+            false,
+            head,
+            125.0,
+            -25.0,
+            "Smite",
+            NumberKind::Dealt,
+            true,
+        );
         // Heals have no resistance.
         n.push(1, true, head, 50.0, 30.0, "Mend", NumberKind::Heal, false);
         let notes: Vec<_> = n.now().map(|s| s.number.note.text()).collect();
         assert_eq!(
             notes,
-            [Some("40 resisted".into()), None, Some("+25 vulnerable".into()), None]
+            [
+                Some("40 resisted".into()),
+                None,
+                Some("+25 vulnerable".into()),
+                None
+            ]
         );
         // A spell resisted whole: a word, with what it was.
         n.push_word(4, false, head, "Resisted", "Mesmerize", NumberKind::Dealt);

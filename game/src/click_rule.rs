@@ -18,7 +18,6 @@
 //! by hand (`ui.block`) or reads the Escape key itself: the game asks
 //! `frame.ui.escape_for_game()`.
 
-
 /// egui pointer calls that read a button, whoever is on top.
 const RAW: [&str; 14] = [
     "primary_clicked(",

@@ -56,7 +56,10 @@ pub(super) fn install(look: &ModelLook, mut g: AnimGraph) -> AnimGraph {
     if let Some(fly) = &look.aloft {
         g = g
             .state(AnimState::looped("aloft", fly.clone()))
-            .transition_any("aloft", When::all([When::flag("aloft", true), When::flag("dead", false)]))
+            .transition_any(
+                "aloft",
+                When::all([When::flag("aloft", true), When::flag("dead", false)]),
+            )
             .blend(0.7)
             .transition("aloft", "guard", on_guard(When::flag("aloft", false)))
             .blend(0.8)
@@ -141,7 +144,16 @@ pub fn recoil(
     fight: &Fight,
     event: &FightEvent,
 ) -> EngineResult<()> {
-    let FightEvent::Hit { user, target, amount, crit, blocked, cause, .. } = event else {
+    let FightEvent::Hit {
+        user,
+        target,
+        amount,
+        crit,
+        blocked,
+        cause,
+        ..
+    } = event
+    else {
         return Ok(());
     };
     let Some(body) = bodies.get(*target).filter(|_| *amount > 0.0) else {
@@ -181,14 +193,32 @@ mod tests {
     fn a_cast_holds_its_pose_and_goes_off_as_a_cast() {
         let plain = look("");
         let mage = look(r#", "casting": {"hold": "Breath", "release": "Breathe"}, "aloft": "Fly""#);
-        let (still, casting) = (Doing::default(), Doing { casting: true, ..Doing::default() });
-        let aloft = Doing { casting: true, aloft: true, fighting: true };
+        let (still, casting) = (
+            Doing::default(),
+            Doing {
+                casting: true,
+                ..Doing::default()
+            },
+        );
+        let aloft = Doing {
+            casting: true,
+            aloft: true,
+            fighting: true,
+        };
         // Without the clips everything stays the one attack.
         assert_eq!(blow_of(&plain, casting, true), Some("attack"));
         assert_eq!(blow_of(&plain, aloft, false), Some("attack"));
         assert_eq!(blow_of(&mage, still, false), Some("attack"));
         assert_eq!(blow_of(&mage, still, true), Some("release"));
-        assert_eq!(blow_of(&mage, casting, false), None, "a swing breaks no cast");
-        assert_eq!(blow_of(&mage, aloft, true), None, "in the air it keeps flying");
+        assert_eq!(
+            blow_of(&mage, casting, false),
+            None,
+            "a swing breaks no cast"
+        );
+        assert_eq!(
+            blow_of(&mage, aloft, true),
+            None,
+            "in the air it keeps flying"
+        );
     }
 }

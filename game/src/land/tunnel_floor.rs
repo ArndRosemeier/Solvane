@@ -90,7 +90,11 @@ pub fn share(floor: &PassageFloor, what: Lies, roofed: bool, clump: f32) -> f32 
         Lies::Rubble | Lies::Blocks if floor.shaft => 0.9,
         Lies::Rubble | Lies::Blocks => {
             let wall = floor.half_m - floor.off_m;
-            let band = if what == Lies::Blocks { 2.0 * BY_THE_WALL_M } else { BY_THE_WALL_M };
+            let band = if what == Lies::Blocks {
+                2.0 * BY_THE_WALL_M
+            } else {
+                BY_THE_WALL_M
+            };
             (1.0 - smoothstep(band * 0.4, band, wall)) * heaps
         }
     }
@@ -101,7 +105,12 @@ mod tests {
     use super::*;
 
     fn floor(kind: PassageKind, off_m: f32, half_m: f32, shaft: bool) -> PassageFloor {
-        PassageFloor { kind, off_m, half_m, shaft }
+        PassageFloor {
+            kind,
+            off_m,
+            half_m,
+            shaft,
+        }
     }
 
     #[test]
@@ -117,7 +126,10 @@ mod tests {
                             let s = share(&f, what, !shaft, 1.0);
                             assert!((0.0..=1.0).contains(&s));
                             // Whatever lies there ends short of the lane.
-                            assert!(s == 0.0 || off - what.reach() >= clear, "{what:?} at {off} of {half} ({kind:?})");
+                            assert!(
+                                s == 0.0 || off - what.reach() >= clear,
+                                "{what:?} at {off} of {half} ({kind:?})"
+                            );
                         }
                     }
                 }
@@ -126,22 +138,40 @@ mod tests {
         // The walls' own blocks leave the lane too, in the narrowest squeeze.
         for half in [1.5, 1.8, 2.5, 6.0] {
             let out = wall_depth(Natural, half, 1.8);
-            assert!(half - out >= LANE_M && out > 0.0, "{out} m out into a way {half} m to a side");
+            assert!(
+                half - out >= LANE_M && out > 0.0,
+                "{out} m out into a way {half} m to a side"
+            );
         }
         assert_eq!(wall_depth(Natural, 11.5, 1.8), 1.8);
         assert!(wall_depth(Made, 4.0, 1.8) <= 0.3);
         // A squeeze holds nothing a walker must step round.
-        assert_eq!(share(&floor(Natural, 1.5, 1.5, false), Lies::Rubble, true, 1.0), 0.0);
+        assert_eq!(
+            share(&floor(Natural, 1.5, 1.5, false), Lies::Rubble, true, 1.0),
+            0.0
+        );
         // A wide chamber has stone by its walls and a bare middle.
         assert!(share(&floor(Natural, 11.0, 11.5, false), Lies::Blocks, true, 1.0) > 0.8);
-        assert_eq!(share(&floor(Natural, 5.0, 11.5, false), Lies::Blocks, true, 1.0), 0.0);
+        assert_eq!(
+            share(&floor(Natural, 5.0, 11.5, false), Lies::Blocks, true, 1.0),
+            0.0
+        );
         // But a heap under a hole in its roof, with ferns in the light.
         assert!(share(&floor(Natural, 5.0, 11.5, true), Lies::Blocks, false, 0.0) > 0.8);
         assert!(share(&floor(Natural, 5.0, 11.5, true), Lies::Ferns, false, 1.0) > 0.5);
-        assert_eq!(share(&floor(Natural, 5.0, 11.5, false), Lies::Ferns, true, 1.0), 0.0);
+        assert_eq!(
+            share(&floor(Natural, 5.0, 11.5, false), Lies::Ferns, true, 1.0),
+            0.0
+        );
         // A made tunnel is swept: rubble at the wall's foot, no blocks.
         assert!(share(&floor(Made, 4.0, 4.1, false), Lies::Rubble, true, 1.0) > 0.8);
-        assert_eq!(share(&floor(Made, 2.5, 4.1, false), Lies::Rubble, true, 1.0), 0.0);
-        assert_eq!(share(&floor(Made, 4.0, 4.1, false), Lies::Blocks, true, 1.0), 0.0);
+        assert_eq!(
+            share(&floor(Made, 2.5, 4.1, false), Lies::Rubble, true, 1.0),
+            0.0
+        );
+        assert_eq!(
+            share(&floor(Made, 4.0, 4.1, false), Lies::Blocks, true, 1.0),
+            0.0
+        );
     }
 }

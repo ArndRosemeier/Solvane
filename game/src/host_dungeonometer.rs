@@ -4,9 +4,9 @@
 //! pictures hang is `solvane_areas::cellars`; the ways into the dungeons are
 //! the Gate's (`crate::gate::Land::entrance`).
 use super::*;
+use crate::intent::Intent;
 use solvane_areas::cellars::{Cellars, Gallery, Painting};
 use solvane_rules::quests::{fixtures::DARK_COMPASS, Keepsake};
-use crate::intent::Intent;
 
 /// How far before the picture its doorway stands (metres off the wall): clear
 /// of the bench under it, near enough that one steps into the picture.
@@ -44,15 +44,22 @@ pub fn picture_gates(
     };
     let near = |before: [f32; 3]| {
         let at = hall.to_world(before);
-        DoorEnd { at, yaw_deg: flat::yaw_to(at, hall.centre).rem_euclid(360.) }
+        DoorEnd {
+            at,
+            yaw_deg: flat::yaw_to(at, hall.centre).rem_euclid(360.),
+        }
     };
     let consulates = solvane_areas::embassies::stations(&land.continent);
     let consulate = |city: &str| {
         let s = consulates.iter().find(|s| !s.hub && s.city == city);
-        s.map(beside_consulate).ok_or_else(|| "no consulate".to_string())
+        s.map(beside_consulate)
+            .ok_or_else(|| "no consulate".to_string())
     };
     let below = gallery.pictures.iter().map(|p| {
-        let far = p.exit.as_ref().map_or_else(|| land.entrance(&p.dungeon, None), stand);
+        let far = p
+            .exit
+            .as_ref()
+            .map_or_else(|| land.entrance(&p.dungeon, None), stand);
         (&p.dungeon, &p.name, p.before(OFF_WALL_M), far)
     });
     let above = paintings.iter().map(|p| {
@@ -62,7 +69,12 @@ pub fn picture_gates(
     let (mut gates, mut lost) = (vec![], vec![]);
     for (id, name, before, far) in below.chain(above) {
         match far {
-            Ok(far) => gates.push(PictureGate { id: id.clone(), name: name.clone(), near: near(before), far }),
+            Ok(far) => gates.push(PictureGate {
+                id: id.clone(),
+                name: name.clone(),
+                near: near(before),
+                far,
+            }),
             Err(e) => lost.push(format!("the picture of {id}: {e}")),
         }
     }
@@ -80,7 +92,11 @@ pub(crate) fn beside_consulate(s: &solvane_areas::embassies::Station) -> DoorEnd
     const ASIDE_M: f32 = 5.;
     let [x, y, z] = s.feet;
     let [sin, cos] = flat::toward(s.yaw);
-    let at = [x + sin * BEFORE_M + cos * ASIDE_M, y, z + cos * BEFORE_M - sin * ASIDE_M];
+    let at = [
+        x + sin * BEFORE_M + cos * ASIDE_M,
+        y,
+        z + cos * BEFORE_M - sin * ASIDE_M,
+    ];
     DoorEnd { at, yaw_deg: s.yaw }
 }
 
@@ -92,7 +108,11 @@ fn way_into(id: &str) -> String {
 impl Host {
     /// The pictures of the Athenaeum, and the brass compass under them that
     /// a new dungeonometer is set by.
-    pub fn install_pictures(&mut self, gates: &[PictureGate], compass: [f32; 3]) -> Result<(), String> {
+    pub fn install_pictures(
+        &mut self,
+        gates: &[PictureGate],
+        compass: [f32; 3],
+    ) -> Result<(), String> {
         self.portals.pictures = gates.to_vec();
         self.install_mechanism(super::super::Mechanism::key_source(
             DARK_COMPASS,
@@ -133,7 +153,10 @@ impl Host {
         if self.is_mirror() {
             return Err("Only the host can open a doorway".into());
         }
-        let p = self.players.get(&who).ok_or(Refused::UnknownPlayer.message())?;
+        let p = self
+            .players
+            .get(&who)
+            .ok_or(Refused::UnknownPlayer.message())?;
         if !p.inventory.has_dungeonometer() {
             return Err("You have no dungeonometer".into());
         }
@@ -146,8 +169,16 @@ impl Host {
             return Err(format!("The way to {} is open already", picture.name));
         }
         // The needle holds one way open at a time.
-        let mine = |d: &Doorway| d.by == Some(who) && d.to.as_deref().is_some_and(|t| t.starts_with("picture:"));
-        let old: Vec<u32> = self.portals.live.iter().filter(|d| mine(d)).map(|d| d.id).collect();
+        let mine = |d: &Doorway| {
+            d.by == Some(who) && d.to.as_deref().is_some_and(|t| t.starts_with("picture:"))
+        };
+        let old: Vec<u32> = self
+            .portals
+            .live
+            .iter()
+            .filter(|d| mine(d))
+            .map(|d| d.id)
+            .collect();
         for id in old {
             self.shut_door(id);
         }
@@ -181,7 +212,11 @@ impl Host {
 
     /// What a paid quest leaves its hero with for good.
     pub(in crate::host) fn give_keepsake(&mut self, who: PlayerId, keepsake: Keepsake) {
-        if self.players.get_mut(&who).is_some_and(|p| p.inventory.grant(keepsake)) {
+        if self
+            .players
+            .get_mut(&who)
+            .is_some_and(|p| p.inventory.grant(keepsake))
+        {
             self.emit(Event::KeepsakeGiven { who, keepsake });
             if keepsake == Keepsake::LoomKey {
                 self.light_spire(who);
@@ -192,10 +227,18 @@ impl Host {
     /// The four pieces become one: the Way-Spire nearest `who` sings, and
     /// everyone sees it.
     fn light_spire(&mut self, who: PlayerId) {
-        let Some(feet) = self.players.get(&who).map(|p| p.feet) else { return };
-        let spires = self.portals.nodes.iter().filter(|n| n.network == TravelNetwork::WaySpires);
+        let Some(feet) = self.players.get(&who).map(|p| p.feet) else {
+            return;
+        };
+        let spires = self
+            .portals
+            .nodes
+            .iter()
+            .filter(|n| n.network == TravelNetwork::WaySpires);
         let far = |n: &&TravelNode| flat::dist(feet, n.at);
-        let nearest = spires.min_by(|a, b| far(a).total_cmp(&far(b))).map(|n| n.id.clone());
+        let nearest = spires
+            .min_by(|a, b| far(a).total_cmp(&far(b)))
+            .map(|n| n.id.clone());
         if let Some(id) = nearest {
             self.begin(&format!("{SPIRE_SINGS}{id}"), SPIRE_SINGS_S);
         }
@@ -204,7 +247,11 @@ impl Host {
     /// The middle of the Way-Spire in which a Loom-Key is being forged.
     pub fn spire_sings(&self) -> Option<[f32; 2]> {
         let sings = |n: &&TravelNode| self.pyre_remaining(&format!("{SPIRE_SINGS}{}", n.id)) > 0.;
-        let spires = self.portals.nodes.iter().filter(|n| n.network == TravelNetwork::WaySpires);
+        let spires = self
+            .portals
+            .nodes
+            .iter()
+            .filter(|n| n.network == TravelNetwork::WaySpires);
         spires.clone().find(sings).map(|n| n.at)
     }
 }
@@ -215,7 +262,10 @@ mod tests {
     use super::*;
 
     fn end(x: f32, z: f32, yaw_deg: f32) -> DoorEnd {
-        DoorEnd { at: [x, 0., z], yaw_deg }
+        DoorEnd {
+            at: [x, 0., z],
+            yaw_deg,
+        }
     }
 
     fn gallery() -> (Host, PlayerId) {
@@ -231,7 +281,9 @@ mod tests {
             gate("the_mill_race", end(12., 10., 180.), end(0., 900., 0.)),
         ];
         h.install_pictures(&gates, [0., 0., 0.]).unwrap();
-        let me = h.join_as("Ava", Kit::new("ranger", "elf", 3), [0., 0., 6.], 0.).unwrap();
+        let me = h
+            .join_as("Ava", Kit::new("ranger", "elf", 3), [0., 0., 6.], 0.)
+            .unwrap();
         h.take_events();
         (h, me)
     }
@@ -269,14 +321,20 @@ mod tests {
     fn forging_the_loom_key_makes_the_nearest_spire_sing_for_a_while() {
         let (mut h, me) = gallery();
         let spire = |id: &str, x: f32, network| TravelNode {
-            id: id.into(), name: id.into(), network, at: [x, 0.],
-            door: [x, 0., 18.], door_yaw: 180., broken: false,
+            id: id.into(),
+            name: id.into(),
+            network,
+            at: [x, 0.],
+            door: [x, 0., 18.],
+            door_yaw: 180.,
+            broken: false,
         };
         h.set_travel_nodes(vec![
             spire("far", 900., TravelNetwork::WaySpires),
             spire("near", 60., TravelNetwork::WaySpires),
             spire("circle", 20., TravelNetwork::StarCircles),
-        ]).unwrap();
+        ])
+        .unwrap();
         h.give_keepsake(me, Keepsake::Dungeonometer);
         assert_eq!(h.spire_sings(), None);
         h.give_keepsake(me, Keepsake::LoomKey);
@@ -299,10 +357,20 @@ mod tests {
         let mut h = Host::new(rules, OpenGround, "Downs", vec![]);
         let book = std::sync::Arc::new(book);
         h.set_quests(book.clone());
-        h.install_mechanism(Mechanism::key_source(DARK_COMPASS, BY_IT, "Set the needles", "Set")).unwrap();
+        h.install_mechanism(Mechanism::key_source(
+            DARK_COMPASS,
+            BY_IT,
+            "Set the needles",
+            "Set",
+        ))
+        .unwrap();
         let me = h.join("Ava", BY_IT, 0.);
         h.quest_places_reached();
-        assert_eq!(h.picture_stirs(), None, "a look at the compass is not enough");
+        assert_eq!(
+            h.picture_stirs(),
+            None,
+            "a look at the compass is not enough"
+        );
         let quest = "a_needle_for_the_dark";
         let step = &book.quest(quest).unwrap().steps[0];
         let needles = solvane_rules::inventory::Thing::Goods(step.quest_thing().unwrap());
@@ -321,7 +389,10 @@ mod tests {
         h.give_keepsake(me, Keepsake::Dungeonometer);
         for at in [[0., 0., -30.], [0., 6.2, 9.]] {
             h.put_player(me, at, 0.);
-            assert!(refusal(&mut h, me).unwrap().contains("hangs still"), "{at:?}");
+            assert!(
+                refusal(&mut h, me).unwrap().contains("hangs still"),
+                "{at:?}"
+            );
         }
         assert!(h.doorways().is_empty());
     }

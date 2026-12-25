@@ -127,7 +127,14 @@ impl<'a> Room<'a> {
     }
 
     /// One brick or one dressed stone: `half` along each of `axes`.
-    fn lay(&mut self, p: Vec3, axes: [Vec3; 3], half: Vec3, brick: bool, shade: f32) -> EngineResult<()> {
+    fn lay(
+        &mut self,
+        p: Vec3,
+        axes: [Vec3; 3],
+        half: Vec3,
+        brick: bool,
+        shade: f32,
+    ) -> EngineResult<()> {
         if brick {
             return add_turned_box(&mut self.brick, p, axes, half, dimmed(red_brick(), shade));
         }
@@ -184,10 +191,7 @@ impl<'a> Room<'a> {
                 });
             }
         }
-        for (mut mesh, stuff) in [
-            (self.brick, finish::brick()?),
-            (self.bark, finish::bark()?),
-        ] {
+        for (mut mesh, stuff) in [(self.brick, finish::brick()?), (self.bark, finish::bark()?)] {
             if mesh.face_count() > 0 {
                 stuff.apply_triplanar(&mut mesh)?;
                 batches.push((mesh.prepare(), vec![self.at]));

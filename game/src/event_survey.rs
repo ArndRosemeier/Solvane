@@ -16,8 +16,19 @@ const SPOTS: usize = 30;
 #[ignore = "slow: builds the world and its camps"]
 fn events_find_their_places_among_the_real_camps() {
     let rules = test_rules();
-    let Land { continent, area, camps, overland_guidelines, encounters, looks, .. } = prepare_land(rules).unwrap();
-    let land = Arc::new(CritterLand { area, continent: continent.clone() });
+    let Land {
+        continent,
+        area,
+        camps,
+        overland_guidelines,
+        encounters,
+        looks,
+        ..
+    } = prepare_land(rules).unwrap();
+    let land = Arc::new(CritterLand {
+        area,
+        continent: continent.clone(),
+    });
     let mut host = Host::new(rules, OpenGround, "Event survey", vec![]);
     let floor = continent.clone();
     let mut stream = OverlandStreamer::new(
@@ -32,7 +43,12 @@ fn events_find_their_places_among_the_real_camps() {
     host.set_clock(1000.0);
     let who = host.join("Ava", [0.0; 3], 0.0);
     let mut rng = Rng::new(3);
-    let kinds = [Kind::FallenStar, Kind::MoonNight, Kind::Migration, Kind::WhiteStag];
+    let kinds = [
+        Kind::FallenStar,
+        Kind::MoonNight,
+        Kind::Migration,
+        Kind::WhiteStag,
+    ];
     let mut found = [0; 4];
     let mut slowest = Duration::ZERO;
     let mut spots = 0;
@@ -53,12 +69,21 @@ fn events_find_their_places_among_the_real_camps() {
                 if stream.take_event_nowhere() == Some(kind) {
                     break;
                 }
-                if host.events().now.as_ref().is_some_and(|now| now.kind == kind) {
+                if host
+                    .events()
+                    .now
+                    .as_ref()
+                    .is_some_and(|now| now.kind == kind)
+                {
                     *found += 1;
                     here.push(kind.id());
                     break;
                 }
-                assert!(since.elapsed() < Duration::from_secs(60), "{} is looked for too long", kind.id());
+                assert!(
+                    since.elapsed() < Duration::from_secs(60),
+                    "{} is looked for too long",
+                    kind.id()
+                );
                 std::thread::sleep(Duration::from_millis(1));
             }
             slowest = slowest.max(since.elapsed());
@@ -66,9 +91,16 @@ fn events_find_their_places_among_the_real_camps() {
         // A start for a run of the game that looks at them (`SOLVANE_AT`).
         println!("{x:.0},{z:.0} in {region}: {here:?}");
     }
-    let share = kinds.map(Kind::id).into_iter().zip(found).collect::<Vec<_>>();
+    let share = kinds
+        .map(Kind::id)
+        .into_iter()
+        .zip(found)
+        .collect::<Vec<_>>();
     println!("of {SPOTS} places: {share:?}, the slowest look took {slowest:.1?}");
     for (kind, found) in share {
-        assert!(found * 2 >= SPOTS, "{kind} finds a place from {found} of {SPOTS}");
+        assert!(
+            found * 2 >= SPOTS,
+            "{kind} finds a place from {found} of {SPOTS}"
+        );
     }
 }

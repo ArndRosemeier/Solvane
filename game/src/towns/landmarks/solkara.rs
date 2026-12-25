@@ -141,7 +141,11 @@ impl<'a> Site<'a> {
             if mesh.face_count() > 0 {
                 mesh.set_surface_material(SurfaceMaterial::STONE.with_variation(48., 5.));
                 texture_layer(rock).apply_scaled(&mut mesh, pitch)?;
-                mesh.set_growth(Growth { moss, lichen: 0.064, stains: 0.58 })?;
+                mesh.set_growth(Growth {
+                    moss,
+                    lichen: 0.064,
+                    stains: 0.58,
+                })?;
                 self.art.add(mesh, self.at);
             }
         }
@@ -213,7 +217,12 @@ fn processional(s: &mut Site<'_>, length: f32) -> EngineResult<()> {
             };
             let dye = rgb(188, 80, 52).lerp(rgb(239, 157, 97), ((row + j * 3) % 7) as f32 * 0.088);
             let block_at = centre + v((left + right) * 0.5, -0.39, 0.);
-            block(&mut s.red, block_at, v(right - left - 0.014, 0.39, end - start - 0.009), dye)?;
+            block(
+                &mut s.red,
+                block_at,
+                v(right - left - 0.014, 0.39, end - start - 0.009),
+                dye,
+            )?;
             left = right;
         }
         if row % 4 == 0 && start + 4.72 < stop {
@@ -225,7 +234,12 @@ fn processional(s: &mut Site<'_>, length: f32) -> EngineResult<()> {
                     let p = s.ground(sign * 6.35, z);
                     let h = if row % 20 == 0 { 1.28 } else { 0.74 };
                     s.masonry(p - Vec3::Y * 1.4, v(0.82, 1.4 + h, 4.69), oxblood())?;
-                    block(&mut s.red, p + Vec3::Y * h, v(0.99, 0.16, 4.71), rgb(243, 163, 106))?;
+                    block(
+                        &mut s.red,
+                        p + Vec3::Y * h,
+                        v(0.99, 0.16, 4.71),
+                        rgb(243, 163, 106),
+                    )?;
                     if h > 1. {
                         lights::lantern(s, p + Vec3::Y * (h + 0.16))?;
                     }
@@ -274,7 +288,10 @@ mod tests {
         let cover = crate::space::TownCover::new(art.cover().collect());
         let clear = |x: f32, z: f32| {
             let p = v(x, land.height(x, z), z);
-            assert!(!cover.blocks(p + Vec3::Y * 0.30, p + Vec3::Y * 2.3), "blocked at {p:?}");
+            assert!(
+                !cover.blocks(p + Vec3::Y * 0.30, p + Vec3::Y * 2.3),
+                "blocked at {p:?}"
+            );
         };
         let landing = pin(&land, "solkara_landing").unwrap();
         let court = pin(&land, "sun_terrace").unwrap();

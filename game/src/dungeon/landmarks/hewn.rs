@@ -79,7 +79,13 @@ impl Cut {
     /// Into a mesh, centred on `c` along `axes`, each face in its colour.
     /// Laid along left-handed axes the block stands mirrored: every face is
     /// then walked the other way, or it would look in.
-    fn lay(&self, m: &mut Mesh, c: Vec3, axes: [Vec3; 3], color: impl Fn(usize) -> Color) -> EngineResult<()> {
+    fn lay(
+        &self,
+        m: &mut Mesh,
+        c: Vec3,
+        axes: [Vec3; 3],
+        color: impl Fn(usize) -> Color,
+    ) -> EngineResult<()> {
         let mirrored = axes[0].cross(axes[1]).dot(axes[2]) < 0.;
         for (k, face) in self.faces.iter().enumerate() {
             let ids = (face.iter())
@@ -107,8 +113,14 @@ pub(crate) struct Dress {
     pub worn: f32,
 }
 
-pub(crate) const SAWN: Dress = Dress { chip_m: 0.05, worn: 0.5 };
-pub(crate) const SPLIT: Dress = Dress { chip_m: 0.16, worn: 0.85 };
+pub(crate) const SAWN: Dress = Dress {
+    chip_m: 0.05,
+    worn: 0.5,
+};
+pub(crate) const SPLIT: Dress = Dress {
+    chip_m: 0.16,
+    worn: 0.85,
+};
 
 /// One block, half sizes `h` along `axes`, centred on `c`.
 pub(crate) fn block(
@@ -127,14 +139,16 @@ pub(crate) fn block(
     }
     let mut s = Cut::boxed(h);
     let most = h.min_element() * 0.45;
-    let chip = |rng: &mut Rng, share: f32| (dress.chip_m * rng.range([0.35, 1.3]) * share).min(most);
+    let chip =
+        |rng: &mut Rng, share: f32| (dress.chip_m * rng.range([0.35, 1.3]) * share).min(most);
     // The twelve edges: a slanting break along each that was knocked.
     for (a, b, c) in [(X, Y, Z), (Y, Z, X), (Z, X, Y)] {
         for (sa, sb) in [(-1., -1.), (-1., 1.), (1., -1.), (1., 1.)] {
             if rng.f32() > dress.worn {
                 continue;
             }
-            let n = (a * sa + b * sb * rng.range([0.6, 1.5]) + c * rng.range([-0.03, 0.03])).normalize();
+            let n = (a * sa + b * sb * rng.range([0.6, 1.5]) + c * rng.range([-0.03, 0.03]))
+                .normalize();
             let corner = n.abs().dot(h);
             s.cut(n, corner - chip(rng, 0.7));
         }
@@ -166,7 +180,11 @@ pub(crate) fn splinter(
     [dark, bright]: [Color; 2],
     rng: &mut Rng,
 ) -> EngineResult<()> {
-    let h = Vec3::new(wide * rng.range([0.42, 0.55]), long * 0.5, wide * rng.range([0.3, 0.5]));
+    let h = Vec3::new(
+        wide * rng.range([0.42, 0.55]),
+        long * 0.5,
+        wide * rng.range([0.3, 0.5]),
+    );
     let mut s = Cut::boxed(h);
     // Its long faces: leaning in towards the tip, some from halfway up only.
     let turn = rng.range([0.0, std::f32::consts::TAU]);
@@ -175,13 +193,23 @@ pub(crate) fn splinter(
         let lean = rng.range([0.04, 0.2]) * wide / long * 6.0;
         let n = Vec3::new(a.cos(), lean, a.sin()).normalize();
         // Where the face meets the axis' side at the foot and at the tip.
-        s.cut(n, wide * rng.range([0.24, 0.4]) - n.y * h.y * rng.range([0.0, 0.7]));
+        s.cut(
+            n,
+            wide * rng.range([0.24, 0.4]) - n.y * h.y * rng.range([0.0, 0.7]),
+        );
     }
     // The break across its tip.
-    let n = Vec3::new(rng.range([-1.0, 1.0]), rng.range([0.5, 0.9]), rng.range([-1.0, 1.0])).normalize();
+    let n = Vec3::new(
+        rng.range([-1.0, 1.0]),
+        rng.range([0.5, 0.9]),
+        rng.range([-1.0, 1.0]),
+    )
+    .normalize();
     s.cut(n, n.y * h.y * rng.range([0.72, 0.9]));
     let shades: Vec<f32> = (0..s.faces.len()).map(|_| rng.f32()).collect();
-    s.lay(m, foot + axes[1] * h.y, axes, |i| dark.lerp(bright, shades[i]))
+    s.lay(m, foot + axes[1] * h.y, axes, |i| {
+        dark.lerp(bright, shades[i])
+    })
 }
 
 /// The stone of a lining (`<name>_wall` or `<name>_floor`), so that what is
@@ -190,7 +218,8 @@ pub(crate) fn stone_of(set: &str, tile_m: f32, part: &mut Mesh) -> EngineResult<
     if part.face_count() == 0 {
         return Ok(());
     }
-    crate::material_assets::layer(crate::land::textures_dir().join(set), tile_m)?.apply_triplanar(part)
+    crate::material_assets::layer(crate::land::textures_dir().join(set), tile_m)?
+        .apply_triplanar(part)
 }
 
 /// A creature caught in the middle of `clip` and turned to stone.
@@ -248,7 +277,11 @@ fn without_scraps(points: &[Vec3], indices: &[u32]) -> Vec<u32> {
     // Points in one place belong together, whatever their normals and uvs.
     let mut first = std::collections::HashMap::new();
     let mut parent: Vec<usize> = (0..points.len())
-        .map(|i| *first.entry((points[i] * 1e4).round().as_ivec3()).or_insert(i))
+        .map(|i| {
+            *first
+                .entry((points[i] * 1e4).round().as_ivec3())
+                .or_insert(i)
+        })
         .collect();
     fn root(parent: &mut [usize], mut i: usize) -> usize {
         while parent[i] != i {
@@ -268,7 +301,9 @@ fn without_scraps(points: &[Vec3], indices: &[u32]) -> Vec<u32> {
     for t in indices.chunks_exact(3) {
         size[root(&mut parent, t[0] as usize)] += 1;
     }
-    let kept = indices.chunks_exact(3).filter(|t| size[root(&mut parent, t[0] as usize)] >= SCRAP);
+    let kept = indices
+        .chunks_exact(3)
+        .filter(|t| size[root(&mut parent, t[0] as usize)] >= SCRAP);
     kept.flatten().copied().collect()
 }
 
@@ -284,7 +319,14 @@ impl Hall {
     pub fn of(w: &Warren, id: &str) -> EngineResult<Self> {
         let piece = (w.file().pieces.iter().find(|p| p.id == id))
             .ok_or_else(|| bad(format!("{}: no room {id:?}", w.id())))?;
-        let PieceKind::Chamber { at, size, yaw_deg, pillars, .. } = &piece.kind else {
+        let PieceKind::Chamber {
+            at,
+            size,
+            yaw_deg,
+            pillars,
+            ..
+        } = &piece.kind
+        else {
             return Err(bad(format!("{id:?} is not a room")));
         };
         Ok(Self {
@@ -341,7 +383,10 @@ mod tests {
             let h = Vec3::new(1.2, 0.5, 0.8);
             block(&mut m, Vec3::ZERO, [X, Y, Z], h, iron(), SPLIT, &mut rng)?;
             let (lo, hi) = m.bounds().unwrap();
-            assert!((lo + h).min_element() > -0.01 && (h - hi).min_element() > -0.01, "{lo} {hi}");
+            assert!(
+                (lo + h).min_element() > -0.01 && (h - hi).min_element() > -0.01,
+                "{lo} {hi}"
+            );
             assert!(m.face_count() > 12, "no edge was knocked");
         }
         Ok(())
@@ -353,7 +398,14 @@ mod tests {
             let mut m = Mesh::new();
             let h = Vec3::new(1.2, 0.5, 0.8);
             block(&mut m, Vec3::ZERO, ax, h, iron(), SPLIT, &mut Rng::new(7))?;
-            splinter(&mut m, Vec3::X * 9., ax, (3., 0.6), [iron(); 2], &mut Rng::new(8))?;
+            splinter(
+                &mut m,
+                Vec3::X * 9.,
+                ax,
+                (3., 0.6),
+                [iron(); 2],
+                &mut Rng::new(8),
+            )?;
             assert_eq!(engine::inside_out::find(&m.build()), [], "{ax:?}");
         }
         Ok(())
@@ -379,7 +431,9 @@ mod tests {
                 "split_tooth_ravine",
                 "the_mill_race",
                 "undercroft_cisterns",
-            ].contains(&w.id()) {
+            ]
+            .contains(&w.id())
+            {
                 continue;
             }
             let looks = crate::dungeon::DungeonLooks::load(&data.join("looks/dungeons"), w.id())?;
@@ -389,7 +443,10 @@ mod tests {
             super::super::prepare(&w, &looks, &land, &mut batches, &mut lamps, &mut stops)?;
             let mut clear = |what: String, at: [f32; 3], berth: f32| {
                 for (place, half) in &stops {
-                    let q = place.to_matrix().inverse().transform_point3(Vec3::from_array(at) + Y);
+                    let q = place
+                        .to_matrix()
+                        .inverse()
+                        .transform_point3(Vec3::from_array(at) + Y);
                     let out = (q.abs() - *half).max(Vec3::ZERO);
                     if out.y < 0.6 && out.x.hypot(out.z) < berth {
                         stuck.push(format!("{what} at {at:?} in {place:?} {half}"));

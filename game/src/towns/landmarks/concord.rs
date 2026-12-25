@@ -79,7 +79,11 @@ impl Concord {
 
     /// The first pier of the iron span, at sea level under the road's middle.
     fn gap(self) -> Vec3 {
-        Vec3::new(self.foot.x, self.sea, self.foot.z + mended::FROM as f32 * BAY)
+        Vec3::new(
+            self.foot.x,
+            self.sea,
+            self.foot.z + mended::FROM as f32 * BAY,
+        )
     }
 
     fn refuge(self) -> Vec3 {
@@ -164,7 +168,11 @@ impl Concord {
                 storm::wreck(&mut section)?;
             }
             // Fifteen hundred winters over the sea.
-            section.stone.set_growth(Growth { moss: 0.1, lichen: 0.16, stains: 0.62 })?;
+            section.stone.set_growth(Growth {
+                moss: 0.1,
+                lichen: 0.16,
+                stains: 0.62,
+            })?;
             section.finish()?;
         }
         refuge::build(art, self.refuge(), self.beacon, self.temple)
@@ -214,7 +222,8 @@ impl Section<'_> {
         };
         self.art.add(self.stone, at);
         if self.paving.face_count() > 0 {
-            self.paving.set_surface_material(SurfaceMaterial::STONE.with_variation(48., 5.));
+            self.paving
+                .set_surface_material(SurfaceMaterial::STONE.with_variation(48., 5.));
             texture_layer(MedievalLayer::Flagstone).apply_triplanar(&mut self.paving)?;
             self.art.add(self.paving, at);
         }
@@ -264,7 +273,13 @@ impl Section<'_> {
         // Feet stand on the flags laid over it.
         let pose = span(a, b, -0.6);
         let bed = Vec3::new(HALF * 2., 1.2, a.distance(b) + 0.014) * 0.5;
-        self.art.solid(Place { position: pose.position + self.at, ..pose }, bed);
+        self.art.solid(
+            Place {
+                position: pose.position + self.at,
+                ..pose
+            },
+            bed,
+        );
         self.pave(a, b, index)?;
         // The level arch springs from the lower end on either shore.
         let spring = a.y.min(b.y) - SPRING;
@@ -290,27 +305,48 @@ impl Section<'_> {
         let mut rng = Rng::new(index as u64 * 53 + 11);
         const LENGTHS: usize = 10;
         for k in 0..LENGTHS {
-            let (p, q) = (a.lerp(b, k as f32 / LENGTHS as f32), a.lerp(b, (k + 1) as f32 / LENGTHS as f32));
+            let (p, q) = (
+                a.lerp(b, k as f32 / LENGTHS as f32),
+                a.lerp(b, (k + 1) as f32 / LENGTHS as f32),
+            );
             // No two lengths end on one line: a low sun drew the ruts' edges
             // down the whole road as two bright threads.
             let edges = [-2.6, -1.5, 1.5, 2.6].map(|x: f32| x + rng.range([-0.11, 0.11]));
-            let strips = [(-4.9, edges[0], 0.), (edges[0], edges[1], 0.005), (edges[1], edges[2], 0.), (edges[2], edges[3], 0.005), (edges[3], 4.9, 0.)];
+            let strips = [
+                (-4.9, edges[0], 0.),
+                (edges[0], edges[1], 0.005),
+                (edges[1], edges[2], 0.),
+                (edges[2], edges[3], 0.005),
+                (edges[3], 4.9, 0.),
+            ];
             for (west, east, sunk) in strips {
                 let (x, w) = ((west + east) * 0.5, east - west);
                 let tone = rng.range([0.86, 1.]);
-                let dye = rgb((255. * tone) as u8, (240. * tone) as u8, (214. * tone) as u8);
+                let dye = rgb(
+                    (255. * tone) as u8,
+                    (240. * tone) as u8,
+                    (214. * tone) as u8,
+                );
                 let d = Vec3::X * x;
                 let frame = span(p + d, q + d, -0.075 - sunk - rng.range([0., 0.008]));
-                let axes = [Vec3::X, Vec3::Y, Vec3::Z].map(|v| frame.to_matrix().transform_vector3(v));
+                let axes =
+                    [Vec3::X, Vec3::Y, Vec3::Z].map(|v| frame.to_matrix().transform_vector3(v));
                 let half = Vec3::new(w, 0.15, p.distance(q)) * 0.5;
                 crate::dungeon::add_turned_box(&mut self.paving, frame.position, axes, half, dye)?;
             }
             for sign in [-1., 1.] {
                 let d = Vec3::X * (sign * (5.07 + rng.range([-0.02, 0.02])));
                 let frame = span(p + d, q + d, 0.015 + rng.range([-0.02, 0.02]));
-                let axes = [Vec3::X, Vec3::Y, Vec3::Z].map(|v| frame.to_matrix().transform_vector3(v));
+                let axes =
+                    [Vec3::X, Vec3::Y, Vec3::Z].map(|v| frame.to_matrix().transform_vector3(v));
                 let half = Vec3::new(0.34, 0.2, p.distance(q) * 0.5 - 0.012);
-                crate::dungeon::add_turned_box(&mut self.stone, frame.position, axes, half - Vec3::Y * 0.08, ashlar())?;
+                crate::dungeon::add_turned_box(
+                    &mut self.stone,
+                    frame.position,
+                    axes,
+                    half - Vec3::Y * 0.08,
+                    ashlar(),
+                )?;
             }
         }
         Ok(())
@@ -343,7 +379,14 @@ impl Section<'_> {
 
     /// The parapet between two shares of a bay, post by post: most of it
     /// whole, some of it down to broken courses.
-    fn wall(&mut self, a: Vec3, b: Vec3, [s, t]: [f32; 2], index: usize, sign: f32) -> EngineResult<()> {
+    fn wall(
+        &mut self,
+        a: Vec3,
+        b: Vec3,
+        [s, t]: [f32; 2],
+        index: usize,
+        sign: f32,
+    ) -> EngineResult<()> {
         for k in 0..8 {
             let (u, w) = ((k as f32 / 8.).max(s), ((k + 1) as f32 / 8.).min(t));
             if w - u < 0.004 {
@@ -378,7 +421,13 @@ impl Section<'_> {
         let [lo, hi] = refuge::opening(sign);
         for (s, t) in [(start, lo.min(start + BAY)), (hi.max(start), start + BAY)] {
             if s < t {
-                self.wall(a + d, b + d, [(s - start) / BAY, (t - start) / BAY], index, sign)?;
+                self.wall(
+                    a + d,
+                    b + d,
+                    [(s - start) / BAY, (t - start) / BAY],
+                    index,
+                    sign,
+                )?;
             }
         }
         // Proud of the deck's edge above it.
@@ -452,9 +501,7 @@ impl Section<'_> {
                         )?;
                     }
                 }
-                for (y, width, rise) in
-                    [(0.8, 0.53, 0.1), (1.63, 0.40, 0.12), (1.75, 0.17, 0.17)]
-                {
+                for (y, width, rise) in [(0.8, 0.53, 0.1), (1.63, 0.40, 0.12), (1.75, 0.17, 0.17)] {
                     block(
                         &mut self.trim,
                         light + Vec3::Y * y,
@@ -482,7 +529,9 @@ impl Section<'_> {
         // A level pier cap must clear the *lower* edge of the sloped
         // deck, including the first level pier after either approach.
         let s = index as f32 * BAY;
-        let lip = bridge.height((s - 3.9).max(0.)).min(bridge.height((s + 3.9).min(LENGTH)));
+        let lip = bridge
+            .height((s - 3.9).max(0.))
+            .min(bridge.height((s + 3.9).min(LENGTH)));
         let drop = bridge.height(s) - lip;
         for (dy, w, h, z) in [
             (-SPRING - 0.8, 12.2, 0.8, 7.3),
@@ -513,7 +562,11 @@ impl Section<'_> {
         for sign in [-1., 1.] {
             let side = Vec3::X * 5.55 * sign;
             let top = p + side;
-            let end = if index == REFUGE && sign > 0. { -0.2 } else { 1.6 };
+            let end = if index == REFUGE && sign > 0. {
+                -0.2
+            } else {
+                1.6
+            };
             block(
                 &mut self.stone,
                 top - Vec3::Y * SPRING,
@@ -575,13 +628,42 @@ impl Section<'_> {
         )?;
         // A caged flame, not a lit block: glass behind four stout bars and
         // three hoops.
-        block(&mut self.glow, p + Vec3::Y * 3.22, Vec3::new(0.62, 1.35, 0.62), rgb(255, 138, 44))?;
-        for (x, z) in [(-1., -1.), (-1., 1.), (1., -1.), (1., 1.), (0., -1.), (0., 1.), (-1., 0.), (1., 0.)] {
+        block(
+            &mut self.glow,
+            p + Vec3::Y * 3.22,
+            Vec3::new(0.62, 1.35, 0.62),
+            rgb(255, 138, 44),
+        )?;
+        for (x, z) in [
+            (-1., -1.),
+            (-1., 1.),
+            (1., -1.),
+            (1., 1.),
+            (0., -1.),
+            (0., 1.),
+            (-1., 0.),
+            (1., 0.),
+        ] {
             let bar = p + Vec3::new(x * 0.37, 3.1, z * 0.37);
-            block(&mut self.trim, bar, Vec3::new(0.09, 1.72, 0.09), rgb(92, 62, 42))?;
+            block(
+                &mut self.trim,
+                bar,
+                Vec3::new(0.09, 1.72, 0.09),
+                rgb(92, 62, 42),
+            )?;
         }
-        for (dy, w, h) in [(3.12, 0.96, 0.12), (3.9, 0.9, 0.07), (4.6, 0.96, 0.12), (4.8, 0.7, 0.16)] {
-            block(&mut self.trim, p + Vec3::Y * dy, Vec3::new(w, h, w), rgb(118, 81, 39))?;
+        for (dy, w, h) in [
+            (3.12, 0.96, 0.12),
+            (3.9, 0.9, 0.07),
+            (4.6, 0.96, 0.12),
+            (4.8, 0.7, 0.16),
+        ] {
+            block(
+                &mut self.trim,
+                p + Vec3::Y * dy,
+                Vec3::new(w, h, w),
+                rgb(118, 81, 39),
+            )?;
         }
         for k in 0..5 {
             let w = 3.6 - 0.65 * k as f32;
@@ -682,17 +764,28 @@ mod tests {
                     let at = Vec3::new(x, deck, z);
                     assert!(land.height(x, z) < deck + 0.25, "buried at {at:?}");
                     assert_eq!(towns.restore_floor([x, y, z]), deck);
-                    assert!(cover.sight.blocks(at + Vec3::Y * 0.05, at - Vec3::Y * 0.05), "hole at {at:?}");
+                    assert!(
+                        cover.sight.blocks(at + Vec3::Y * 0.05, at - Vec3::Y * 0.05),
+                        "hole at {at:?}"
+                    );
                     // The fallen mast bars the eastern half. The west stays open.
                     let barred = dx > -1. && storm::LIES.contains(&(z - span.foot.z));
-                    assert!(barred || !cover.sight.blocks(at + Vec3::Y * 0.35, at + Vec3::Y * 1.95), "blocked at {at:?}");
+                    assert!(
+                        barred || !cover.sight.blocks(at + Vec3::Y * 0.35, at + Vec3::Y * 1.95),
+                        "blocked at {at:?}"
+                    );
                     y = deck;
                 }
             }
         }
         // What lives under the road stands on the gallery, not in the sea.
         let strongbox = span.strongbox();
-        assert_eq!(towns.camp_floor(strongbox.x, strongbox.z, Some(24.)).unwrap(), span.deck(strongbox.x, strongbox.z).unwrap());
+        assert_eq!(
+            towns
+                .camp_floor(strongbox.x, strongbox.z, Some(24.))
+                .unwrap(),
+            span.deck(strongbox.x, strongbox.z).unwrap()
+        );
         refuge::check_walk(span, &towns, &cover);
         refuge::walk(span, &towns, &cover, span.gap(), mended::route());
     }
@@ -710,7 +803,10 @@ mod tests {
                 assert_eq!(span.floor([start.x, 0., z]), None);
                 // The fitters' gallery hangs beside the iron span.
                 let gallery = mended::FROM as f32 * BAY..=(mended::FROM + 4) as f32 * BAY;
-                assert!(gallery.contains(&(z - span.foot.z)) || span.floor([start.x + 19., deck, z]).is_none());
+                assert!(
+                    gallery.contains(&(z - span.foot.z))
+                        || span.floor([start.x + 19., deck, z]).is_none()
+                );
                 if (APRON..=LENGTH - APRON).contains(&(z - span.foot.z)) {
                     assert_eq!(deck, CLEARANCE);
                 }
@@ -718,7 +814,9 @@ mod tests {
             }
             assert_eq!(y, end.y);
         }
-        assert!(span.road().all(|(_, _, width, open)| open && width == HALF * 2.));
+        assert!(span
+            .road()
+            .all(|(_, _, width, open)| open && width == HALF * 2.));
         assert!(span.deck(span.foot.x, span.landing.z + 0.1).is_none());
         // No bush in the road at the foot, but the land beside it stays green.
         assert!(span.covers(span.foot.x, span.foot.z + 1., 0.));
@@ -737,7 +835,10 @@ mod tests {
         }
         let town = include_str!("../../towns.rs");
         assert!(town.contains("span.floor(feet)") && town.contains("span.deck(x, z)"));
-        assert_eq!(town.matches("self.towns.stream_distance(near, k)").count(), 2);
+        assert_eq!(
+            town.matches("self.towns.stream_distance(near, k)").count(),
+            2
+        );
         assert!(!town.contains("concord_abutment") && !town.contains("solkara_landing"));
         assert!(!town.contains("refuge::") && !town.contains("span.height("));
     }

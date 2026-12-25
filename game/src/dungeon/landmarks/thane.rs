@@ -77,38 +77,60 @@ pub(in crate::dungeon) fn prepare(
         ("mead_hall", halls::mead_hall),
         ("oath_table", halls::oath_table),
     ];
-    let mut build = |at: Place, seed: u64, build: &dyn Fn(&mut Room) -> EngineResult<()>| -> EngineResult<()> {
-        let mut room = Room { m: Casting::default(), loose: Mesh::new(), bones: Mesh::new(), rng: Rng::new(w.file().seed ^ seed) };
-        build(&mut room)?;
-        let Room { m: mut casting, mut loose, mut bones, .. } = room;
-        beds.extend(casting.beds.iter().map(|&(p, r)| (at.to_matrix().transform_point3(p), r)));
-        if casting.stone.face_count() > 0 {
-            stuff.stone.apply_triplanar(&mut casting.stone)?;
-        }
-        if casting.enamel.face_count() > 0 {
-            stuff.timber.apply_triplanar(&mut casting.enamel)?;
-        }
-        if loose.face_count() > 0 {
-            stuff.chips.apply_triplanar(&mut loose)?;
-            batches.push((loose.prepare(), vec![at]));
-        }
-        if bones.face_count() > 0 {
-            stuff.bone.apply_triplanar(&mut bones)?;
-            batches.push((bones.prepare(), vec![at]));
-        }
-        casting.publish(vec![at], batches, lamps, solids)
-    };
+    let mut build =
+        |at: Place, seed: u64, build: &dyn Fn(&mut Room) -> EngineResult<()>| -> EngineResult<()> {
+            let mut room = Room {
+                m: Casting::default(),
+                loose: Mesh::new(),
+                bones: Mesh::new(),
+                rng: Rng::new(w.file().seed ^ seed),
+            };
+            build(&mut room)?;
+            let Room {
+                m: mut casting,
+                mut loose,
+                mut bones,
+                ..
+            } = room;
+            beds.extend(
+                casting
+                    .beds
+                    .iter()
+                    .map(|&(p, r)| (at.to_matrix().transform_point3(p), r)),
+            );
+            if casting.stone.face_count() > 0 {
+                stuff.stone.apply_triplanar(&mut casting.stone)?;
+            }
+            if casting.enamel.face_count() > 0 {
+                stuff.timber.apply_triplanar(&mut casting.enamel)?;
+            }
+            if loose.face_count() > 0 {
+                stuff.chips.apply_triplanar(&mut loose)?;
+                batches.push((loose.prepare(), vec![at]));
+            }
+            if bones.face_count() > 0 {
+                stuff.bone.apply_triplanar(&mut bones)?;
+                batches.push((bones.prepare(), vec![at]));
+            }
+            casting.publish(vec![at], batches, lamps, solids)
+        };
     for (i, (id, make)) in rooms.into_iter().enumerate() {
         let (p, yaw) = w.chamber_spot(id, [0., 0.]).map_err(bad)?;
         let at = Place::new(p[0], p[1], p[2]).with_yaw_deg(yaw);
         build(at, i as u64 + 1, &|room| make(room, w, at))?;
     }
     let (p, yaw) = w.chamber_spot("throne", [0., 0.]).map_err(bad)?;
-    build(Place::new(p[0], p[1], p[2]).with_yaw_deg(yaw), 31, &|r| halls::throne(r))?;
+    build(Place::new(p[0], p[1], p[2]).with_yaw_deg(yaw), 31, &|r| {
+        halls::throne(r)
+    })?;
     // The gate and the wall walks stand in the world's own axes.
     let yard = Vec3::from_array(w.file().site.yard.at);
-    build(Place::new(yard.x, yard.y, yard.z), 32, &|r| works::skull_gate(r))?;
-    build(Place::new(yard.x, yard.y, yard.z), 33, &|r| works::ramparts(r, w, yard))?;
+    build(Place::new(yard.x, yard.y, yard.z), 32, &|r| {
+        works::skull_gate(r)
+    })?;
+    build(Place::new(yard.x, yard.y, yard.z), 33, &|r| {
+        works::ramparts(r, w, yard)
+    })?;
     Ok(beds)
 }
 
@@ -120,34 +142,80 @@ impl Room {
         for k in 0..3 {
             let d = Vec2::from_angle(TAU * k as f32 / 3. + 0.4);
             let out = v(d.x, 0., d.y);
-            beam(&mut m.bronze, foot + out * r * 1.25 - Y * 0.3, foot + out * r * 0.62 + Y * h * 0.62, r * 0.2, steel())?;
-            beam(&mut m.bronze, foot + out * r * 0.62 + Y * h * 0.6, foot + out * r * 1.06 + Y * h * 1.08, r * 0.16, steel())?;
+            beam(
+                &mut m.bronze,
+                foot + out * r * 1.25 - Y * 0.3,
+                foot + out * r * 0.62 + Y * h * 0.62,
+                r * 0.2,
+                steel(),
+            )?;
+            beam(
+                &mut m.bronze,
+                foot + out * r * 0.62 + Y * h * 0.6,
+                foot + out * r * 1.06 + Y * h * 1.08,
+                r * 0.16,
+                steel(),
+            )?;
         }
         let bowl = foot + Y * h * 0.56;
         turned(
             &mut m.bronze,
             bowl,
-            [(0., r * 0.3, 0.), (h * 0.1, r * 0.72, 0.), (h * 0.22, r * 0.86, 0.), (h * 0.24, r * 0.8, 0.), (h * 0.17, r * 0.5, 0.)],
+            [
+                (0., r * 0.3, 0.),
+                (h * 0.1, r * 0.72, 0.),
+                (h * 0.22, r * 0.86, 0.),
+                (h * 0.24, r * 0.8, 0.),
+                (h * 0.17, r * 0.5, 0.),
+            ],
             16,
             steel(),
         )?;
         for (y, wide) in [(h * 0.32, 0.92), (h * 0.44, 1.02)] {
-            hoop(&mut m.bronze, bowl + Y * y, X, Z, r * wide, r * 0.13, steel())?;
+            hoop(
+                &mut m.bronze,
+                bowl + Y * y,
+                X,
+                Z,
+                r * wide,
+                r * 0.13,
+                steel(),
+            )?;
         }
         for k in 0..9 {
             let d = Vec2::from_angle(TAU * k as f32 / 9.);
             let out = v(d.x, 0., d.y);
-            beam(&mut m.bronze, bowl + out * r * 0.8 + Y * h * 0.2, bowl + out * r * 1.04 + Y * h * 0.5, r * 0.09, steel())?;
+            beam(
+                &mut m.bronze,
+                bowl + out * r * 0.8 + Y * h * 0.2,
+                bowl + out * r * 1.04 + Y * h * 0.5,
+                r * 0.09,
+                steel(),
+            )?;
         }
         m.beds.push((bowl + Y * h * 0.3, r * 0.74));
-        m.lamps.push((bowl + Y * (h * 0.44 + r * 1.2), fire(), 7. * r, 13. + 5. * r));
-        m.stops.push((foot + Y * h * 0.5, v(r * 0.95, h * 0.5, r * 0.95)));
+        m.lamps.push((
+            bowl + Y * (h * 0.44 + r * 1.2),
+            fire(),
+            7. * r,
+            13. + 5. * r,
+        ));
+        m.stops
+            .push((foot + Y * h * 0.5, v(r * 0.95, h * 0.5, r * 0.95)));
         Ok(())
     }
 
     /// Angular runes cut into a face at `at`, glowing: `along` runs with the
     /// line, `up` with the staves, `out` away from the stone.
-    fn runes(&mut self, at: Vec3, along: Vec3, up: Vec3, out: Vec3, size: f32, n: usize) -> EngineResult<()> {
+    fn runes(
+        &mut self,
+        at: Vec3,
+        along: Vec3,
+        up: Vec3,
+        out: Vec3,
+        size: f32,
+        n: usize,
+    ) -> EngineResult<()> {
         for i in 0..n {
             let c = at + along * (size * 1.15 * (i as f32 - (n as f32 - 1.) * 0.5)) + out * 0.03;
             let p = |x: f32, y: f32| c + along * (x * size) + up * (y * size);

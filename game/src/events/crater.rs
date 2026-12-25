@@ -49,11 +49,23 @@ pub fn build(land: &Continent, crater: &Crater) -> EngineResult<Made> {
         let yaw = turn(&mut rng);
         let out = rng.range([0.7, 2.6]);
         let foot = Vec3::new(yaw.sin(), 0.0, yaw.cos()) * out;
-        let half = Vec3::new(rng.range([0.14, 0.5]), rng.range([0.16, 0.55]), rng.range([0.05, 0.12]));
+        let half = Vec3::new(
+            rng.range([0.14, 0.5]),
+            rng.range([0.16, 0.55]),
+            rng.range([0.05, 0.12]),
+        );
         let lean = rng.range([0.8, 1.5]);
         let foot = foot.with_y(ground(foot) + half.y * lean.cos() * 0.5 + half.z * 0.4);
         let shade = rgb(58, 54, 60).lerp(rgb(104, 98, 104), rng.f32());
-        block(&mut crust, foot, leaning(yaw, lean, rng.range([-0.6, 0.6])), half, shade, SPLIT, &mut rng)?;
+        block(
+            &mut crust,
+            foot,
+            leaning(yaw, lean, rng.range([-0.6, 0.6])),
+            half,
+            shade,
+            SPLIT,
+            &mut rng,
+        )?;
     }
     stone_of("basalt_face", 1.6, &mut crust)?;
 
@@ -63,13 +75,24 @@ pub fn build(land: &Continent, crater: &Crater) -> EngineResult<Made> {
         let yaw = (i as f32 + rng.range([-0.4, 0.4])) * std::f32::consts::TAU / SLABS as f32;
         // Most are small; a few big ones break the line of the rim.
         let big = rng.f32().powi(3);
-        let half = Vec3::new(0.22 + 0.85 * big, 0.2 + 0.7 * big, rng.range([0.06, 0.12]) + 0.1 * big)
-            * Vec3::new(rng.range([0.7, 1.4]), rng.range([0.7, 1.4]), 1.0);
+        let half = Vec3::new(
+            0.22 + 0.85 * big,
+            0.2 + 0.7 * big,
+            rng.range([0.06, 0.12]) + 0.1 * big,
+        ) * Vec3::new(rng.range([0.7, 1.4]), rng.range([0.7, 1.4]), 1.0);
         let foot = on(yaw, rng.range([0.84, 1.3]));
         let lean = rng.range([0.7, 1.45]);
         let shade = rgb(120, 112, 104).lerp(rgb(186, 178, 168), rng.f32());
         let at = foot + Vec3::Y * (half.y * lean.cos() * rng.range([0.15, 0.6]));
-        block(&mut slabs, at, leaning(yaw, lean, rng.range([-0.5, 0.5])), half, shade, SPLIT, &mut rng)?;
+        block(
+            &mut slabs,
+            at,
+            leaning(yaw, lean, rng.range([-0.5, 0.5])),
+            half,
+            shade,
+            SPLIT,
+            &mut rng,
+        )?;
     }
     stone_of("split_granite", 2.0, &mut slabs)?;
 
@@ -78,12 +101,32 @@ pub fn build(land: &Continent, crater: &Crater) -> EngineResult<Made> {
     for i in 0..CLODS + CRUMBS {
         let big = i < CLODS;
         let yaw = turn(&mut rng);
-        let out = if big { rng.range([0.8, 1.6]) } else { 0.5 + 2.4 * rng.f32() * rng.f32() + rng.f32() * 0.5 };
-        let s = if big { rng.range([0.18, 0.46]) } else { rng.range([0.035, 0.14]) };
-        let half = Vec3::new(s * rng.range([0.7, 1.4]), s * rng.range([0.5, 0.9]), s * rng.range([0.6, 1.2]));
+        let out = if big {
+            rng.range([0.8, 1.6])
+        } else {
+            0.5 + 2.4 * rng.f32() * rng.f32() + rng.f32() * 0.5
+        };
+        let s = if big {
+            rng.range([0.18, 0.46])
+        } else {
+            rng.range([0.035, 0.14])
+        };
+        let half = Vec3::new(
+            s * rng.range([0.7, 1.4]),
+            s * rng.range([0.5, 0.9]),
+            s * rng.range([0.6, 1.2]),
+        );
         let shade = rgb(62, 47, 36).lerp(rgb(118, 100, 82), rng.f32());
         let at = on(yaw, out) + Vec3::Y * half.y * 0.45;
-        block(&mut clods, at, leaning(turn(&mut rng), rng.range([0.0, 0.5]), 0.0), half, shade, SPLIT, &mut rng)?;
+        block(
+            &mut clods,
+            at,
+            leaning(turn(&mut rng), rng.range([0.0, 0.5]), 0.0),
+            half,
+            shade,
+            SPLIT,
+            &mut rng,
+        )?;
     }
     stone_of("trodden_earth", 1.2, &mut clods)?;
 
@@ -97,7 +140,10 @@ pub fn build(land: &Continent, crater: &Crater) -> EngineResult<Made> {
     if cracks.face_count() > 0 {
         parts.push((cracks.prepare(), false, true));
     }
-    Ok(Made { foot: Vec3::new(x, floor, z), parts })
+    Ok(Made {
+        foot: Vec3::new(x, floor, z),
+        parts,
+    })
 }
 
 /// The star itself: one leaning blade of crystal with a flank like a saw,
@@ -119,13 +165,27 @@ fn star(rng: &mut Rng) -> EngineResult<Mesh> {
         let at = foot + body[1] * (LONG * up) + out * 0.26 * (1.0 - up);
         // Along the blade, splayed a little away from it.
         let splay = Quat::from_axis_angle(Vec3::Y.cross(out).normalize(), rng.range([0.12, 0.5]));
-        splinter(&mut m, at, body.map(|a| splay * a), (0.5 + 1.9 * size, 0.14 + 0.54 * size), shades, rng)?;
+        splinter(
+            &mut m,
+            at,
+            body.map(|a| splay * a),
+            (0.5 + 1.9 * size, 0.14 + 0.54 * size),
+            shades,
+            rng,
+        )?;
     }
     for i in 0..13 {
         let yaw = i as f32 * 0.483 + rng.range([-0.2, 0.2]);
         let foot = Vec3::new(yaw.sin(), 0.0, yaw.cos()) * rng.range([0.5, 1.5]) - Vec3::Y * 0.12;
         let size = (rng.range([0.25, 1.1]), rng.range([0.1, 0.34]));
-        splinter(&mut m, foot, leaning(yaw, rng.range([0.3, 1.2]), 0.0), size, shades, rng)?;
+        splinter(
+            &mut m,
+            foot,
+            leaning(yaw, rng.range([0.3, 1.2]), 0.0),
+            size,
+            shades,
+            rng,
+        )?;
     }
     Ok(m)
 }
@@ -149,7 +209,13 @@ fn cracks(crater: &Crater, ground: &dyn Fn(Vec3) -> f32, rng: &mut Rng) -> Engin
             let yaw = (i as f32 + rng.range([-0.35, 0.35])) * std::f32::consts::TAU / 9.0;
             let from = Vec3::new(yaw.sin(), 0.0, yaw.cos()) * rng.range([0.6, 1.6]);
             let long = crater.radius_m * rng.range([0.25, 0.6]);
-            Crack { from, yaw, long, wide: rng.range([0.05, 0.1]), forks: 0 }
+            Crack {
+                from,
+                yaw,
+                long,
+                wide: rng.range([0.05, 0.1]),
+                forks: 0,
+            }
         })
         .collect();
     let lift = |p: Vec3| p.with_y(ground(p) + 0.035);
@@ -162,7 +228,8 @@ fn cracks(crater: &Crater, ground: &dyn Fn(Vec3) -> f32, rng: &mut Rng) -> Engin
             yaw = c.yaw + (yaw - c.yaw) * 0.4 + rng.range([-0.85, 0.85]);
             let step = rng.range([0.12, 0.5]);
             let ahead = Vec3::new(yaw.sin(), 0.0, yaw.cos());
-            let side = Vec3::new(ahead.z, 0.0, -ahead.x) * c.wide * 0.5 * left * rng.range([0.6, 1.3]);
+            let side =
+                Vec3::new(ahead.z, 0.0, -ahead.x) * c.wide * 0.5 * left * rng.range([0.6, 1.3]);
             let shade = rgb(60, 120, 230).lerp(rgb(200, 228, 255), left);
             let here = [m.add_point(lift(at - side))?, m.add_point(lift(at + side))?];
             for id in here {

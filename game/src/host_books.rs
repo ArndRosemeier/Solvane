@@ -27,24 +27,46 @@ pub struct Books {
 impl Books {
     /// The books of the world `map` shows: a quest that sends players to a place the map
     /// does not have is an error.
-    pub fn of(map: &WorldMap, quests: Arc<QuestBook>, ground: impl Fn(f32, f32) -> f32) -> Result<Books, String> {
+    pub fn of(
+        map: &WorldMap,
+        quests: Arc<QuestBook>,
+        ground: impl Fn(f32, f32) -> f32,
+    ) -> Result<Books, String> {
         // Every town's market: its region's level band, and whether it is a capital.
         let markets = (map.places.iter())
             .filter(|p| p.culture.is_some())
             .filter_map(|p| {
                 let r = map.regions.iter().find(|r| r.id == p.region)?;
                 let capital = p.size.as_deref() == Some("capital");
-                Some((p.id.clone(), Market { levels: r.levels, capital }))
+                Some((
+                    p.id.clone(),
+                    Market {
+                        levels: r.levels,
+                        capital,
+                    },
+                ))
             })
             .collect();
         let camps = crate::camps::outposts::everyone(map, &quests, ground)?;
-        Ok(Books { places: quest_places(map, &quests)?, quests, markets, camps, fronts: Default::default() })
+        Ok(Books {
+            places: quest_places(map, &quests)?,
+            quests,
+            markets,
+            camps,
+            fronts: Default::default(),
+        })
     }
 
     /// The people alone, for a scene without a map: no vendor has a table there and no
     /// quest place can be reached.
     pub fn people_only(quests: Arc<QuestBook>) -> Books {
-        Books { quests, places: vec![], markets: BTreeMap::new(), camps: vec![], fronts: Default::default() }
+        Books {
+            quests,
+            places: vec![],
+            markets: BTreeMap::new(),
+            camps: vec![],
+            fronts: Default::default(),
+        }
     }
 
     pub fn with_fronts(self, fronts: Arc<Vec<Front>>) -> Books {

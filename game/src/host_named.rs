@@ -235,8 +235,6 @@ mod tests {
     use super::super::{Host, OpenGround};
     use crate::encounters::Camp;
     use solvane_rules::Rules;
-    
-    
 
     /// The game's rules with the named chance set to `chance`.
     fn rules(chance: f32) -> &'static Rules {

@@ -99,10 +99,8 @@ mod tests {
     // Exercise the real graph with a three-joint rig, without loading assets or a map.
     #[test]
     fn sentry_wakes_once_yields_to_combat_and_resets_only_at_home() -> EngineResult<()> {
-        let looks = CreatureLooks::load(
-            &solvane_base::repo::data().join("looks/creatures.json"),
-        )
-        .unwrap();
+        let looks =
+            CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
         let id = looks.models_of("stone_gargoyle").unwrap()[0].clone();
         let a = looks.models[&id].awakening.as_ref().unwrap();
         for model in looks.models_of("stone_gargoyle").unwrap() {
@@ -149,7 +147,10 @@ mod tests {
             models: BTreeMap::from([(id.clone(), cm)]),
             looks,
         };
-        assert_eq!(models.watch_graph(&id, false, Watch::Fighting).start, "idle");
+        assert_eq!(
+            models.watch_graph(&id, false, Watch::Fighting).start,
+            "idle"
+        );
         let a = models.looks.models[&id].awakening.as_ref().unwrap();
         let mut world = World::new();
         let e = world.spawn_animated_shared(model, Place::new(0.0, 0.0, 0.0))?;

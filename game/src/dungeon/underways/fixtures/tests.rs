@@ -5,11 +5,7 @@ use crate::{
 };
 
 fn site() -> Warren {
-    Warren::load(
-        &solvane_base::repo::data().join("dungeons"),
-        ID,
-    )
-    .unwrap()
+    Warren::load(&solvane_base::repo::data().join("dungeons"), ID).unwrap()
 }
 
 #[test]

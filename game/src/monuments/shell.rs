@@ -260,8 +260,16 @@ fn course(face: &Face, m: &mut Mesh, a: f32, bay: f32, h: f32) -> EngineResult<(
         let axes = face.axes(q, h);
         // Neighbours lap on the curve: every other one is a hair thicker.
         let hair = if k % 2 == 1 { 0.008 } else { 0. };
-        for (up, out, [w, tall, deep]) in [(0., 0.4, [0.06, 0.34, 0.62]), (0.55, 0.2, [0.03, 0.22, 0.4])] {
-            face.lay(m, face.at(q, h + up, out), axes, Vec3::new(half + w, tall + hair, deep + hair))?;
+        for (up, out, [w, tall, deep]) in [
+            (0., 0.4, [0.06, 0.34, 0.62]),
+            (0.55, 0.2, [0.03, 0.22, 0.4]),
+        ] {
+            face.lay(
+                m,
+                face.at(q, h + up, out),
+                axes,
+                Vec3::new(half + w, tall + hair, deep + hair),
+            )?;
         }
     }
     for k in 0..CORBELS {
@@ -426,7 +434,8 @@ fn torn_floor(face: &Face, m: &mut Mesh, rng: &mut Rng) -> EngineResult<()> {
         p.with_z(face.end(0.) + (spec.crest - p.y) * (spec.batter + 0.17) + proud)
     };
     let open = |p: Vec3, room: f32| {
-        spec.mouth.is_none_or(|[x, y, r]| (p.x - x).hypot(p.y - y) > r + room)
+        spec.mouth
+            .is_none_or(|[x, y, r]| (p.x - x).hypot(p.y - y) > r + room)
     };
     let edge = spec.radius - 4.6;
     for ring in 0..(edge / RING_M) as usize {
@@ -445,7 +454,12 @@ fn torn_floor(face: &Face, m: &mut Mesh, rng: &mut Rng) -> EngineResult<()> {
             let tilt = rng.range([-0.05, 0.05]);
             let across = Vec3::new(out.y, -out.x, tilt).normalize();
             let half = Vec3::new(PI * r / n as f32 - 0.04, RING_M * 0.5 - 0.04, 2.6);
-            face.lay(m, at(out * r, proud - 2.2), [across, out, across.cross(out)], half)?;
+            face.lay(
+                m,
+                at(out * r, proud - 2.2),
+                [across, out, across.cross(out)],
+                half,
+            )?;
         }
     }
     for i in 0..RIBS {
@@ -473,7 +487,12 @@ fn torn_floor(face: &Face, m: &mut Mesh, rng: &mut Rng) -> EngineResult<()> {
         let p = Vec3::new(x, y, 0.) - mid + out * (r + 0.5);
         let half = Vec3::new(PI * r / STONES as f32, rng.range([0.8, 1.15]), 1.2);
         let proud = rng.range([0.9, 1.5]);
-        face.lay(m, at(p, proud), [Vec3::new(out.y, -out.x, 0.), out, Vec3::Z], half)?;
+        face.lay(
+            m,
+            at(p, proud),
+            [Vec3::new(out.y, -out.x, 0.), out, Vec3::Z],
+            half,
+        )?;
     }
     Ok(())
 }
@@ -488,7 +507,11 @@ pub fn solids(spec: &ShellSpec, place: &Place, carved: Carved) -> Vec<Solid> {
         let turn = Quat::from_rotation_y(yaw.to_radians());
         let clear = (0..9).all(|i| {
             let [u, v] = [i % 3, i / 3].map(|k| k as f32 - 1.);
-            let long = if half.x > half.z { Vec3::X * half.x } else { Vec3::Z * half.z };
+            let long = if half.x > half.z {
+                Vec3::X * half.x
+            } else {
+                Vec3::Z * half.z
+            };
             face.shut(&[mid + turn * long * u + Vec3::Y * half.y * v])
         });
         if clear {
@@ -501,7 +524,10 @@ pub fn solids(spec: &ShellSpec, place: &Place, carved: Carved) -> Vec<Solid> {
         let n = (b * 2. / TALL_M).ceil();
         for i in 0..n as usize {
             let z = -b + (i as f32 + 0.5) * b * 2. / n;
-            for (s, k) in [-1., 1.].into_iter().flat_map(|s| (0..6).map(move |k| (s, k))) {
+            for (s, k) in [-1., 1.]
+                .into_iter()
+                .flat_map(|s| (0..6).map(move |k| (s, k)))
+            {
                 let mid = Vec3::new(s * spec.radius, low + (k as f32 + 0.5) * TALL_M, z);
                 wall(mid, Vec3::new(OFF_M + 0.1, TALL_M * 0.5, b / n), 0.);
             }
@@ -543,11 +569,14 @@ mod tests {
     fn no_face_of_a_shell_flickers() {
         use solvane_areas::monuments::{MonumentsFile, Shape};
         let path = crate::game_root().join("../data/world/veridia/monuments.json");
-        let file: MonumentsFile = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let file: MonumentsFile =
+            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
         let mut causes = 0;
         for m in &file.monuments {
             for (i, p) in m.pieces.iter().enumerate() {
-                let Shape::Shell(spec) = &p.shape else { continue };
+                let Shape::Shell(spec) = &p.shape else {
+                    continue;
+                };
                 crate::flicker::notes();
                 let skin = build(spec, m.seed + i as u32, &|_| -9.).unwrap();
                 crate::flicker::placed(Place::default());
@@ -555,11 +584,15 @@ mod tests {
                 check.add("stone", &skin.stone, Place::default());
                 check.add("glow", &skin.glow, Place::default());
                 let notes = crate::flicker::notes();
-                let found = crate::flicker::Flickers::new(&check, &notes, Vec3::ZERO, "glow", |_| false);
+                let found =
+                    crate::flicker::Flickers::new(&check, &notes, Vec3::ZERO, "glow", |_| false);
                 causes += found.print(&format!("{} {i}", m.place), (60, 0.9));
             }
         }
-        assert_eq!(causes, 0, "causes of faces that fight over the same place (printed above)");
+        assert_eq!(
+            causes, 0,
+            "causes of faces that fight over the same place (printed above)"
+        );
     }
 
     #[test]
@@ -581,7 +614,10 @@ mod tests {
             assert!(hi.y < if half.is_some() { 63. } else { 72. }, "{hi}");
             assert!(skin.glow.face_count() > 100);
         }
-        let face = Face { spec: &spec(None), carved: &|_| -9. };
+        let face = Face {
+            spec: &spec(None),
+            carved: &|_| -9.,
+        };
         assert!((face.end(0.) - 50.25).abs() < 0.01 && (face.end(PI) - 70.25).abs() < 0.01);
     }
 }

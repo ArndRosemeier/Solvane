@@ -32,7 +32,11 @@ pub(super) struct Reading {
 
 impl Reading {
     fn new(id: &str) -> Reading {
-        Reading { id: id.to_string(), spread: 0, pages: vec![] }
+        Reading {
+            id: id.to_string(),
+            spread: 0,
+            pages: vec![],
+        }
     }
 }
 
@@ -62,7 +66,10 @@ fn split_to_fit(ui: &SkinUi, text: &str, w: f32, room: f32) -> Option<(String, S
         .map(|(i, _)| i + 1)
         .collect();
     ends.sort_unstable();
-    let cut = ends.into_iter().take_while(|&i| ui.paragraph_height(w, &text[..i], "ink_body") <= room).last();
+    let cut = ends
+        .into_iter()
+        .take_while(|&i| ui.paragraph_height(w, &text[..i], "ink_body") <= room)
+        .last();
     cut.map(|i| (text[..i].to_string(), text[i..].trim_start().to_string()))
 }
 
@@ -109,7 +116,15 @@ fn lay_out(ui: &SkinUi, h: &History, w: f32, tall: f32) -> Vec<Vec<Block>> {
 
 impl QuestUi {
     /// The link under an answer that names a history; returns the height it took.
-    pub(super) fn history_link(&mut self, ui: &SkinUi, page: &Book, book: &QuestBook, t: &Talk, at: Pos2, start: f32) -> f32 {
+    pub(super) fn history_link(
+        &mut self,
+        ui: &SkinUi,
+        page: &Book,
+        book: &QuestBook,
+        t: &Talk,
+        at: Pos2,
+        start: f32,
+    ) -> f32 {
         let Some(h) = t.reply.history.as_deref().and_then(|id| book.history(id)) else {
             return 0.;
         };
@@ -119,15 +134,37 @@ impl QuestUi {
         let ready = page.age > start;
         let hit = ui.hit_rect(("history-link", h.id.as_str()), row);
         if ready {
-            ui.picture(Rect::from_center_size(row.left_center() + vec2(14., 0.), vec2(28., 28.)), ICON, 0.9);
+            ui.picture(
+                Rect::from_center_size(row.left_center() + vec2(14., 0.), vec2(28., 28.)),
+                ICON,
+                0.9,
+            );
         }
-        ui.ink_label(page, row.left_center() + vec2(36., 0.), Align2::LEFT_CENTER, &text, "ink_note", start, 0.);
+        ui.ink_label(
+            page,
+            row.left_center() + vec2(36., 0.),
+            Align2::LEFT_CENTER,
+            &text,
+            "ink_note",
+            start,
+            0.,
+        );
         if ready && hit.hovered {
-            ui.ink_rule(page, row.left_bottom() + vec2(36., -4.), row.right_bottom() + vec2(-8., -4.), 0.);
+            ui.ink_rule(
+                page,
+                row.left_bottom() + vec2(36., -4.),
+                row.right_bottom() + vec2(-8., -4.),
+                0.,
+            );
             ui.tooltip(
                 ("history-tip", h.id.as_str()),
                 row.right_top() + vec2(12., -8.),
-                &Tooltip { title: &h.title, title_color: None, lines: &[("Open the long history in a book", "quiet")], width: 280. },
+                &Tooltip {
+                    title: &h.title,
+                    title_color: None,
+                    lines: &[("Open the long history in a book", "quiet")],
+                    width: 280.,
+                },
             );
         }
         if ready && hit.clicked {
@@ -138,7 +175,9 @@ impl QuestUi {
 
     /// The open history book, over everything else.
     pub(super) fn history_book(&mut self, ui: &SkinUi, book: &QuestBook) {
-        let Some(r) = self.reading.as_mut() else { return };
+        let Some(r) = self.reading.as_mut() else {
+            return;
+        };
         let Some(h) = book.history(&r.id) else {
             self.reading = None;
             return;
@@ -157,11 +196,24 @@ impl QuestUi {
         }
         let spreads = r.pages.len().div_ceil(2).max(1);
         let wheel = ui.wheel_rect("history-pages", page.rect).wheel.y;
-        let prev = ui.button("history-prev", Rect::from_min_size(pos2(l.x, page.left.max.y - 78.), vec2(114., 37.)),
-            "Previous", ButtonKind::Normal, r.spread > 0);
+        let prev = ui.button(
+            "history-prev",
+            Rect::from_min_size(pos2(l.x, page.left.max.y - 78.), vec2(114., 37.)),
+            "Previous",
+            ButtonKind::Normal,
+            r.spread > 0,
+        );
         let (rl, rw) = column(page.right);
-        let next = ui.button("history-next", Rect::from_min_size(pos2(rl.x + rw - 114., page.right.max.y - 78.), vec2(114., 37.)),
-            "Next", ButtonKind::Normal, r.spread + 1 < spreads);
+        let next = ui.button(
+            "history-next",
+            Rect::from_min_size(
+                pos2(rl.x + rw - 114., page.right.max.y - 78.),
+                vec2(114., 37.),
+            ),
+            "Next",
+            ButtonKind::Normal,
+            r.spread + 1 < spreads,
+        );
         if (prev.clicked || wheel > 0.) && r.spread > 0 {
             r.spread -= 1;
         }
@@ -181,7 +233,15 @@ impl QuestUi {
                     y += draw_block(ui, &page, b, pos2(at.x, y), w);
                 }
                 let foot = pos2(leaf.center().x, leaf.max.y - 60.);
-                ui.ink_label(&page, foot, Align2::CENTER_CENTER, &format!("{} / {}", n + 1, r.pages.len()), "ink_sub", 0., 0.);
+                ui.ink_label(
+                    &page,
+                    foot,
+                    Align2::CENTER_CENTER,
+                    &format!("{} / {}", n + 1, r.pages.len()),
+                    "ink_sub",
+                    0.,
+                    0.,
+                );
             }
         }
     }
@@ -189,7 +249,15 @@ impl QuestUi {
 
 /// Title, era line and rule at the head of the first page; returns their height.
 fn heading(ui: &SkinUi, page: &Book, h: &History, at: Pos2, w: f32) -> f32 {
-    ui.ink_label(page, at, Align2::LEFT_TOP, &h.title, title_style(ui, &h.title, w), 0., 0.);
+    ui.ink_label(
+        page,
+        at,
+        Align2::LEFT_TOP,
+        &h.title,
+        title_style(ui, &h.title, w),
+        0.,
+        0.,
+    );
     let era = ui.paragraph(at + vec2(0., 48.), w, &h.era, "ink_sub");
     let y = 48. + era + 12.;
     ui.ink_rule(page, at + vec2(0., y), at + vec2(w, y), 0.15);

@@ -42,12 +42,21 @@ fn each_dungeon(
         let props = DungeonProps::load(&looks, &models)?;
         crate::flicker::notes();
         let mut batch = DressingBatch::default();
-        batch.prepare(w, &looks, &|x, z| land.drawn_height(x, z), &Default::default())?;
+        batch.prepare(
+            w,
+            &looks,
+            &|x, z| land.drawn_height(x, z),
+            &Default::default(),
+        )?;
         let cave = batch.pending.pop_front().expect("just prepared");
         let mut all: Vec<(String, &PreparedMesh, Place)> = vec![];
         for (name, places) in &cave.stands {
             for mesh in &props.meshes[name] {
-                all.extend(places.iter().map(|at| (called(name, w, at.position), mesh, *at)));
+                all.extend(
+                    places
+                        .iter()
+                        .map(|at| (called(name, w, at.position), mesh, *at)),
+                );
             }
         }
         for (k, (mesh, places)) in cave.glows.iter().enumerate() {
@@ -98,8 +107,14 @@ fn each_dungeon(
 /// floor near, is `afloat`.
 fn called(name: &str, w: &Warren, p: Vec3) -> String {
     let deep = w.drawn_open([p.x, p.y - 0.3, p.z]) > 0.;
-    let floats = w.water_level(p.x, p.z).is_some_and(|l| deep && (-0.05..0.5).contains(&(l - p.y)));
-    if floats { format!("afloat {name}") } else { name.to_owned() }
+    let floats = w
+        .water_level(p.x, p.z)
+        .is_some_and(|l| deep && (-0.05..0.5).contains(&(l - p.y)));
+    if floats {
+        format!("afloat {name}")
+    } else {
+        name.to_owned()
+    }
 }
 
 /// Under the land the voxels' own surface counts, over it the land's.
@@ -123,7 +138,9 @@ fn way_out(a: &Block, b: &Block) -> Option<Vec3> {
         let off = (b.0 - a.0).dot(along);
         along * off.signum() * (half(ax, az, a.1) + half(bx, bz, b.1) - off.abs()).max(0.)
     });
-    let way = ways.into_iter().min_by(|a, b| a.length().total_cmp(&b.length()))?;
+    let way = ways
+        .into_iter()
+        .min_by(|a, b| a.length().total_cmp(&b.length()))?;
     (way.length() > 0.).then_some(way)
 }
 
@@ -148,7 +165,8 @@ fn nothing_stands_in_an_altar_or_a_chest() -> EngineResult<()> {
     let data = solvane_base::repo::data();
     let models = solvane_base::repo::game().join("assets/props");
     let land = crate::land::game_continent(&data, crate::land::game_area()?, 8.)?;
-    let camps = crate::encounters::EncountersFile::load(&data.join("encounters.json")).map_err(|e| EngineError::InvalidValue(e.to_string()))?;
+    let camps = crate::encounters::EncountersFile::load(&data.join("encounters.json"))
+        .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
     let mut stuck = 0;
     for w in &land.dungeons {
         if only.as_ref().is_some_and(|o| o != w.id()) {
@@ -158,11 +176,16 @@ fn nothing_stands_in_an_altar_or_a_chest() -> EngineResult<()> {
         let fixed: Vec<(&str, Block)> = (w.fittings.fixtures.iter().chain(of_delve))
             .filter_map(|fx| {
                 let half = match fx.kind {
-                    FixtureKind::KeySource { lever: None, .. } | FixtureKind::Reliquary { .. } => Vec3::new(0.75, 0.6, 0.4),
+                    FixtureKind::KeySource { lever: None, .. } | FixtureKind::Reliquary { .. } => {
+                        Vec3::new(0.75, 0.6, 0.4)
+                    }
                     FixtureKind::Chest { .. } => Vec3::new(0.463, 0.22, 0.284),
                     _ => return None,
                 };
-                Some((fx.id.as_str(), (Vec3::from_array(fx.at) + Vec3::Y * half.y, half, fx.yaw_deg)))
+                Some((
+                    fx.id.as_str(),
+                    (Vec3::from_array(fx.at) + Vec3::Y * half.y, half, fx.yaw_deg),
+                ))
             })
             .collect();
         if fixed.is_empty() {
@@ -171,34 +194,60 @@ fn nothing_stands_in_an_altar_or_a_chest() -> EngineResult<()> {
         let looks = DungeonLooks::for_warren(&data.join("looks/dungeons"), w)?;
         let props = DungeonProps::load(&looks, &models)?;
         let mut batch = DressingBatch::default();
-        batch.prepare(w, &looks, &|x, z| land.drawn_height(x, z), &Default::default())?;
+        batch.prepare(
+            w,
+            &looks,
+            &|x, z| land.drawn_height(x, z),
+            &Default::default(),
+        )?;
         let cave = batch.pending.pop_front().expect("just prepared");
         let mut blocks: Vec<(String, Block)> = vec![];
         for (name, places) in &cave.stands {
             let (lo, hi) = (props.meshes[name].iter().flat_map(|m| &m.built().positions))
-                .fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| (lo.min(*p), hi.max(*p)));
+                .fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| {
+                    (lo.min(*p), hi.max(*p))
+                });
             for at in places {
                 let size = at.stretch * at.scale;
                 let half = (hi - lo) * 0.5 * size;
                 let turn = Quat::from_rotation_y(at.yaw_degrees.to_radians());
-                let block = (at.position + turn * ((hi + lo) * 0.5 * size), half, at.yaw_degrees);
+                let block = (
+                    at.position + turn * ((hi + lo) * 0.5 * size),
+                    half,
+                    at.yaw_degrees,
+                );
                 blocks.push((name.clone(), block));
             }
         }
         for camp in camps.maps.get(w.id()).iter().flat_map(|m| &m.camps) {
             for (i, mob) in camp.mobs.iter().enumerate() {
-                let ([x, z], Some(y)) = camp.home(i) else { continue };
-                blocks.push((mob.creature.clone(), (Vec3::new(x, y + 1., z), Vec3::new(BODY_M, 1., BODY_M), 0.)));
+                let ([x, z], Some(y)) = camp.home(i) else {
+                    continue;
+                };
+                blocks.push((
+                    mob.creature.clone(),
+                    (Vec3::new(x, y + 1., z), Vec3::new(BODY_M, 1., BODY_M), 0.),
+                ));
             }
         }
-        for ((name, block), (id, f)) in blocks.iter().flat_map(|b| fixed.iter().map(move |f| (b, f))) {
+        for ((name, block), (id, f)) in blocks
+            .iter()
+            .flat_map(|b| fixed.iter().map(move |f| (b, f)))
+        {
             if let Some(way) = way_out(block, f).filter(|way| way.length() > DEEP_M) {
                 stuck += 1;
-                println!("{}: {name} at {:.1} stands in {id}, which is out of it {way:.2} further", w.id(), block.0);
+                println!(
+                    "{}: {name} at {:.1} stands in {id}, which is out of it {way:.2} further",
+                    w.id(),
+                    block.0
+                );
             }
         }
     }
-    assert_eq!(stuck, 0, "props that stand in an altar or a chest (printed above)");
+    assert_eq!(
+        stuck, 0,
+        "props that stand in an altar or a chest (printed above)"
+    );
     Ok(())
 }
 
@@ -235,7 +284,12 @@ fn no_wonder_hangs_in_the_air_or_flickers() -> EngineResult<()> {
 fn wood_of(mut mesh: engine::mesh::BuiltMesh) -> engine::mesh::BuiltMesh {
     // The profile Engine gives the bark of its trees.
     const BARK: f32 = 9.;
-    let bark = |i: u32| mesh.surface_overrides.at_or(i as usize, mesh.surface).profile == BARK;
+    let bark = |i: u32| {
+        mesh.surface_overrides
+            .at_or(i as usize, mesh.surface)
+            .profile
+            == BARK
+    };
     let wood: Vec<u32> = (mesh.indices.chunks_exact(3))
         .filter(|t| bark(t[0]))
         .flatten()
@@ -263,7 +317,10 @@ fn nothing_of_a_dungeon_hangs_in_the_air() -> EngineResult<()> {
         let magic = |p: Vec3| {
             (aloft.iter()).any(|(at, half)| (p + middle - *at).abs().cmple(*half + 1.).all())
         };
-        for i in found.hanging().filter(|i| i.size() > 0.1 && !magic(i.centre())) {
+        for i in found
+            .hanging()
+            .filter(|i| i.size() > 0.1 && !magic(i.centre()))
+        {
             hanging += usize::from(i.nearest.is_none_or(|n| n > 0.15));
             let mut of: Vec<_> = i.sources.iter().map(|s| found.source_name(*s)).collect();
             of.dedup();
@@ -295,7 +352,10 @@ fn what_stands_in_a_dungeon_stands_on_all_of_its_foot() -> EngineResult<()> {
             }
             let mesh = mesh.built();
             let spot = at.w_axis.truncate().to_array().map(f32::to_bits);
-            things.entry((name, spot)).or_default().extend(mesh.positions.iter().map(|p| at.transform_point3(*p)));
+            things
+                .entry((name, spot))
+                .or_default()
+                .extend(mesh.positions.iter().map(|p| at.transform_point3(*p)));
         }
         for ((name, spot), all) in things {
             let foot = all.iter().map(|p| p.y).fold(f32::MAX, f32::min);
@@ -306,7 +366,9 @@ fn what_stands_in_a_dungeon_stands_on_all_of_its_foot() -> EngineResult<()> {
                 })
                 .collect();
             // (Nothing under it for 60 cm: it floats or stands on something else.)
-            let Some(most) = gaps.iter().copied().reduce(f32::max) else { continue };
+            let Some(most) = gaps.iter().copied().reduce(f32::max) else {
+                continue;
+            };
             let least = gaps.iter().copied().fold(f32::MAX, f32::min);
             // (A dip narrower than the measuring points may stay under it.)
             if most > 0.15 {
@@ -317,7 +379,10 @@ fn what_stands_in_a_dungeon_stands_on_all_of_its_foot() -> EngineResult<()> {
         }
         Ok(())
     })?;
-    assert_eq!(hanging, 0, "things with air under their foot (printed above)");
+    assert_eq!(
+        hanging, 0,
+        "things with air under their foot (printed above)"
+    );
     Ok(())
 }
 
@@ -341,7 +406,8 @@ fn no_face_of_a_dungeon_flickers() -> EngineResult<()> {
         let found = world.find_z_fighting_with(&scan);
         assert!(found.notes.is_empty(), "{id}: {:?}", found.notes);
         println!("{id}, places from {middle}: {}", found.summary(25));
-        causes += crate::flicker::Flickers::in_world(&world, &notes, middle, "-", |_| false).print(id, (120, 0.9));
+        causes += crate::flicker::Flickers::in_world(&world, &notes, middle, "-", |_| false)
+            .print(id, (120, 0.9));
         causes += crate::faults::inside_out(id, &world, &scan, (&notes, middle));
         for s in found.spots(2.) {
             if s.area > worst.0 {
@@ -353,7 +419,10 @@ fn no_face_of_a_dungeon_flickers() -> EngineResult<()> {
     // (A strip a hand high between two terrace stones may stay.)
     assert!(worst.0 < 0.3, "{:.2} m² flickers in {}", worst.0, worst.1);
     // (Many small ones of one cause: the collars round every pillar of a cellar.)
-    assert_eq!(causes, 0, "causes with too many flickering pairs, and bodies inside out, listed above");
+    assert_eq!(
+        causes, 0,
+        "causes with too many flickering pairs, and bodies inside out, listed above"
+    );
     Ok(())
 }
 

@@ -154,8 +154,8 @@ pub fn hud(host: &Host, who: PlayerId) -> Option<HudView> {
 
 use solvane_rules::data::Resource;
 use solvane_rules::fight::{Cause, FightEvent, MissKind};
-use solvane_rules::UnitId;
 use solvane_rules::gear::PASSIVE_TAG;
+use solvane_rules::UnitId;
 
 /// What the combat HUD shows.
 #[derive(Clone, Debug, PartialEq)]
@@ -716,9 +716,7 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
         }
         FightEvent::Missed {
             user, target, kind, ..
-        } if involves(*user, *target) => {
-            Some(miss_line(host, me, *user, *target, *kind))
-        }
+        } if involves(*user, *target) => Some(miss_line(host, me, *user, *target, *kind)),
         FightEvent::Healed {
             user,
             target,
@@ -749,18 +747,34 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
                 Tone::Notice,
             ))
         }
-        FightEvent::Interrupted { unit, by, ability, .. }
-            if involves(*unit, *by) || host.fight().unit(*unit).target() == Some(me)
-                || host.fight().unit(*by).owner() == Some(me) =>
+        FightEvent::Interrupted {
+            unit, by, ability, ..
+        } if involves(*unit, *by)
+            || host.fight().unit(*unit).target() == Some(me)
+            || host.fight().unit(*by).owner() == Some(me) =>
         {
-            let caster = if *unit == me { "your".into() } else { format!("{}'s", name(*unit)) };
+            let caster = if *unit == me {
+                "your".into()
+            } else {
+                format!("{}'s", name(*unit))
+            };
             let verb = if *by == me { "interrupt" } else { "interrupts" };
             let spell = ability_or_status_name(host, ability);
-            Some((format!("{} {verb} {caster} {spell}", name(*by)), Tone::Notice))
+            Some((
+                format!("{} {verb} {caster} {spell}", name(*by)),
+                Tone::Notice,
+            ))
         }
-        FightEvent::CastStopped { unit, ability, reason } if *unit == me => {
+        FightEvent::CastStopped {
+            unit,
+            ability,
+            reason,
+        } if *unit == me => {
             let why = stopped_reason(*reason)?;
-            Some((format!("{} stopped — {why}", ability_or_status_name(host, ability)), Tone::Notice))
+            Some((
+                format!("{} stopped — {why}", ability_or_status_name(host, ability)),
+                Tone::Notice,
+            ))
         }
         FightEvent::Died { unit, killer } if *unit == me => {
             // Unattributed harm uses the victim's own id.
@@ -792,7 +806,13 @@ pub fn log_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
     }
 }
 
-fn miss_line(host: &Host, me: UnitId, user: UnitId, target: UnitId, kind: MissKind) -> (String, Tone) {
+fn miss_line(
+    host: &Host,
+    me: UnitId,
+    user: UnitId,
+    target: UnitId,
+    kind: MissKind,
+) -> (String, Tone) {
     let how = match kind {
         MissKind::Miss => "misses",
         MissKind::Dodge => "is dodged by",
@@ -806,7 +826,10 @@ fn miss_line(host: &Host, me: UnitId, user: UnitId, target: UnitId, kind: MissKi
             } else {
                 format!("{} is", host.unit_name(target))
             };
-            return (format!("{caster} hardened against interrupts for now"), Tone::Notice);
+            return (
+                format!("{caster} hardened against interrupts for now"),
+                Tone::Notice,
+            );
         }
     };
     let line = if user == me {
@@ -875,8 +898,11 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
             if hp_gain.round() > 0. {
                 line.push_str(&format!(" +{hp_gain:.0} max health."));
             }
-            if host.player(who).is_some_and(|p| host.rules().augment_levels(&p.kit.class, *level)
-                .is_ok_and(|levels| levels.contains(level))) {
+            if host.player(who).is_some_and(|p| {
+                host.rules()
+                    .augment_levels(&p.kit.class, *level)
+                    .is_ok_and(|levels| levels.contains(level))
+            }) {
                 line.push_str(" You earned an augment point.");
             }
             for id in learned {
@@ -887,10 +913,14 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
             }
             // Scrolls bought ahead are scribed from the bags; the rest wait
             // at the hall master.
-            let (bags, hall): (Vec<&String>, Vec<&String>) =
-                to_train.iter().partition(|id| carries_scroll(host, who, id));
+            let (bags, hall): (Vec<&String>, Vec<&String>) = to_train
+                .iter()
+                .partition(|id| carries_scroll(host, who, id));
             let names = |ids: &[&String]| -> String {
-                let n: Vec<String> = ids.iter().map(|id| class_ability(host, who, id).0).collect();
+                let n: Vec<String> = ids
+                    .iter()
+                    .map(|id| class_ability(host, who, id).0)
+                    .collect();
                 n.join(", ")
             };
             if !hall.is_empty() {
@@ -996,7 +1026,9 @@ fn death_and_magic_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String
             return Some((format!("{name} raises you from death"), Tone::Reward));
         }
         Event::Called { who: w, by } if *w == who => {
-            let name = host.player(*by).map_or("Someone".into(), |p| p.name.clone());
+            let name = host
+                .player(*by)
+                .map_or("Someone".into(), |p| p.name.clone());
             return Some((format!("{name} calls you to their side"), Tone::Reward));
         }
         Event::Called { who: w, by } if *by == who => {
@@ -1004,11 +1036,19 @@ fn death_and_magic_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String
             return Some((format!("You call {name} to your side"), Tone::Reward));
         }
         Event::Conjured { who: w, by, item } if *w == who && *by == who => {
-            return Some((format!("You conjure a {item}. It fades when you leave the world"), Tone::Reward));
+            return Some((
+                format!("You conjure a {item}. It fades when you leave the world"),
+                Tone::Reward,
+            ));
         }
         Event::Conjured { who: w, by, item } if *w == who => {
-            let name = host.player(*by).map_or("Someone".into(), |p| p.name.clone());
-            return Some((format!("{name} conjures you a {item}. It fades when you leave the world"), Tone::Reward));
+            let name = host
+                .player(*by)
+                .map_or("Someone".into(), |p| p.name.clone());
+            return Some((
+                format!("{name} conjures you a {item}. It fades when you leave the world"),
+                Tone::Reward,
+            ));
         }
         Event::Conjured { who: w, by, item } if *by == who => {
             let name = host.player(*w).map_or("them".into(), |p| p.name.clone());
@@ -1027,24 +1067,38 @@ fn death_and_magic_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String
             return Some(("You step home to your bind point".into(), Tone::Reward));
         }
         Event::SentHome { who: w, by } if *w == who => {
-            let name = host.player(*by).map_or("Someone".into(), |p| p.name.clone());
-            return Some((format!("{name} sends you home to your bind point"), Tone::Reward));
+            let name = host
+                .player(*by)
+                .map_or("Someone".into(), |p| p.name.clone());
+            return Some((
+                format!("{name} sends you home to your bind point"),
+                Tone::Reward,
+            ));
         }
         Event::SentHome { who: w, by } if *by == who => {
             let name = host.player(*w).map_or("them".into(), |p| p.name.clone());
             return Some((format!("You send {name} home"), Tone::Reward));
         }
         Event::RemainsSummoned { who: w, by, .. } if *w == who && *by != who => {
-            let name = host.player(*by).map_or("Someone".into(), |p| p.name.clone());
-            return Some((format!("{name} brings your gravestone to them"), Tone::Reward));
+            let name = host
+                .player(*by)
+                .map_or("Someone".into(), |p| p.name.clone());
+            return Some((
+                format!("{name} brings your gravestone to them"),
+                Tone::Reward,
+            ));
         }
         Event::RemainsSummoned { who: w, by, .. } if *by == who => {
             let whose = if *w == who {
                 "your".into()
             } else {
-                host.player(*w).map_or("their".into(), |p| format!("{}'s", p.name))
+                host.player(*w)
+                    .map_or("their".into(), |p| format!("{}'s", p.name))
             };
-            return Some((format!("You bring {whose} gravestone to your feet"), Tone::Reward));
+            return Some((
+                format!("You bring {whose} gravestone to your feet"),
+                Tone::Reward,
+            ));
         }
         Event::LockPicked { who: w } if *w == who => {
             return Some(("You pick the lock".into(), Tone::Reward));
@@ -1143,7 +1197,13 @@ fn service_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
             pulled,
             fixture_id,
         } => {
-            use crate::dungeon::underways::{cheese::{KING, WHEEL}, fixtures::{procession::{ONE, TWO, THREE}, FLUMES, GROWERS, SHUTTER}};
+            use crate::dungeon::underways::{
+                cheese::{KING, WHEEL},
+                fixtures::{
+                    procession::{ONE, THREE, TWO},
+                    FLUMES, GROWERS, SHUTTER,
+                },
+            };
             let text = match (*w == who, *pulled, fixture_id.as_str()) {
                 (_, true, TWO) => "One brass catch seats. The first plinth glows.".into(),
                 (_, true, THREE) => "A second catch seats. One plinth remains dark.".into(),
@@ -1224,16 +1284,35 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
             }
             return Some((format!("You loot {}", got.join(", ")), Tone::Reward));
         }
-        Event::Front { who: w, front, side, news } if *w == who => {
+        Event::Front {
+            who: w,
+            front,
+            side,
+            news,
+        } if *w == who => {
             let f = host.front_views().nth(*front)?.front;
             let name = &host.rules().faction(&f.sides[*side].faction).ok()?.name;
             return Some(match news {
                 FrontNews::Joined => (format!("You fight for {name} on {}", f.name), Tone::Notice),
-                FrontNews::Parted => (format!("{name} no longer count on your blade"), Tone::Notice),
-                FrontNews::Hunted => (format!("{name} hunt you, and their enemies want no help from you"), Tone::Notice),
-                FrontNews::Forgotten => (format!("{name} have stopped looking for you"), Tone::Notice),
-                FrontNews::Broken => (format!("The champion of {name} has fallen. Their line breaks!"), Tone::Reward),
-                FrontNews::Rallied => (format!("{name} have a new champion and march again"), Tone::Notice),
+                FrontNews::Parted => (
+                    format!("{name} no longer count on your blade"),
+                    Tone::Notice,
+                ),
+                FrontNews::Hunted => (
+                    format!("{name} hunt you, and their enemies want no help from you"),
+                    Tone::Notice,
+                ),
+                FrontNews::Forgotten => {
+                    (format!("{name} have stopped looking for you"), Tone::Notice)
+                }
+                FrontNews::Broken => (
+                    format!("The champion of {name} has fallen. Their line breaks!"),
+                    Tone::Reward,
+                ),
+                FrontNews::Rallied => (
+                    format!("{name} have a new champion and march again"),
+                    Tone::Notice,
+                ),
             });
         }
         Event::Warned { unit, who: w } if *w == who => {
@@ -1280,7 +1359,10 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
         }
         Event::KeepsakeGiven { who: w, keepsake } if *w == who => {
             return Some((
-                format!("{}: it has a slot of its own in your inventory", keepsake.name()),
+                format!(
+                    "{}: it has a slot of its own in your inventory",
+                    keepsake.name()
+                ),
                 Tone::Reward,
             ));
         }
@@ -1347,9 +1429,6 @@ fn node_name(host: &Host, id: &str) -> String {
 mod tests {
     use super::*;
     use crate::host::OpenGround;
-    
-    
-    
 
     use solvane_rules::test_rules as rules;
 
@@ -1367,7 +1446,10 @@ mod tests {
         for killer in [unit, h.player(blank).unwrap().unit, usize::MAX] {
             assert_eq!(line(killer), "You have fallen");
         }
-        assert_eq!(line(h.player(other).unwrap().unit), "You have been slain by Reed");
+        assert_eq!(
+            line(h.player(other).unwrap().unit),
+            "You have been slain by Reed"
+        );
     }
 
     #[test]
@@ -1376,11 +1458,19 @@ mod tests {
         let me = h.join("Ash", [0.; 3], 0.);
         let unit = h.player(me).unwrap().unit;
         h.take_events();
-        h.fight_mut_for_test().harm(unit, 3., Cause::Status("lava".into()));
+        h.fight_mut_for_test()
+            .harm(unit, 3., Cause::Status("lava".into()));
         h.tick();
         let events = h.take_events();
-        let read: Vec<_> = events.iter().filter_map(|e| log_line(&h, me, &e.event)).map(|l| l.0).collect();
-        assert!(read.contains(&"Lava hurts you for 3".to_string()), "{read:?}");
+        let read: Vec<_> = events
+            .iter()
+            .filter_map(|e| log_line(&h, me, &e.event))
+            .map(|l| l.0)
+            .collect();
+        assert!(
+            read.contains(&"Lava hurts you for 3".to_string()),
+            "{read:?}"
+        );
     }
 
     #[test]
@@ -1395,8 +1485,14 @@ mod tests {
             cause: None,
             status: None,
         });
-        assert_eq!(log_line(&h, a, &event).unwrap().0, "You interrupt Reed's Test Spell");
-        assert_eq!(log_line(&h, b, &event).unwrap().0, "Ash interrupts your Test Spell");
+        assert_eq!(
+            log_line(&h, a, &event).unwrap().0,
+            "You interrupt Reed's Test Spell"
+        );
+        assert_eq!(
+            log_line(&h, b, &event).unwrap().0,
+            "Ash interrupts your Test Spell"
+        );
     }
 
     #[test]
@@ -1419,7 +1515,9 @@ mod tests {
         }
         let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
         let me = h.join("Ash", [0.; 3], 0.);
-        let u = h.spawn_mob("redjaw_scout", 9, [0., 0., 4.], 0., 0, 0).unwrap();
+        let u = h
+            .spawn_mob("redjaw_scout", 9, [0., 0., 4.], 0., 0, 0)
+            .unwrap();
         h.apply_intent(me, crate::intent::Intent::Target(Some(u as u32)));
         for level in [8, 9, 10, 12, 16] {
             h.player_mut_for_test(me).kit.level = level;
@@ -1486,14 +1584,34 @@ mod tests {
     fn a_hidden_rogue_sees_the_buff_and_can_end_it_but_not_a_passive() {
         let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
         let shown = |h: &Host, me| combat(h, me).unwrap().buffs;
-        let rogue = h.join_as("Ava", crate::host::Kit::new("rogue", "human", 20), [0.; 3], 0.).unwrap();
+        let rogue = h
+            .join_as(
+                "Ava",
+                crate::host::Kit::new("rogue", "human", 20),
+                [0.; 3],
+                0.,
+            )
+            .unwrap();
         h.apply_intent(rogue, crate::intent::Intent::UseAbility("hide".into()));
         h.tick();
-        let hide = shown(&h, rogue).into_iter().find(|b| b.status == "stealth").expect("Hide has an icon");
+        let hide = shown(&h, rogue)
+            .into_iter()
+            .find(|b| b.status == "stealth")
+            .expect("Hide has an icon");
         assert!(hide.good && hide.can_end);
-        let warrior = h.join_as("Brannoc", crate::host::Kit::new("warrior", "human", 20), [1.; 3], 0.).unwrap();
+        let warrior = h
+            .join_as(
+                "Brannoc",
+                crate::host::Kit::new("warrior", "human", 20),
+                [1.; 3],
+                0.,
+            )
+            .unwrap();
         let buffs = shown(&h, warrior);
-        let iron = buffs.iter().find(|b| b.status == "iron_constitution").unwrap();
+        let iron = buffs
+            .iter()
+            .find(|b| b.status == "iron_constitution")
+            .unwrap();
         assert!(iron.good && !iron.can_end);
     }
 
@@ -1522,9 +1640,19 @@ mod tests {
             ("monk", Resource::Ki),
             ("warrior", Resource::Endurance),
         ] {
-            let seat = h.join_as(class, crate::host::Kit::new(class, "human", 1), [2., 0., 0.], 0.).unwrap();
+            let seat = h
+                .join_as(
+                    class,
+                    crate::host::Kit::new(class, "human", 1),
+                    [2., 0., 0.],
+                    0.,
+                )
+                .unwrap();
             let group = party(&h, me);
-            let mate = group.iter().find(|m| m.unit == h.player(seat).unwrap().unit).unwrap();
+            let mate = group
+                .iter()
+                .find(|m| m.unit == h.player(seat).unwrap().unit)
+                .unwrap();
             let own = combat(&h, seat).unwrap();
             let pool = mate.power.unwrap();
             assert_eq!(mate.hp, own.hp);

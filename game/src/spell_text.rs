@@ -320,7 +320,10 @@ impl Ctx<'_> {
             ThreatPct => ("threat".into(), false),
             ArmorPierce => ("armour ignored".into(), false),
             SongUpkeepPct => ("song upkeep".into(), false),
-            Regen(r) => (format!("{} per second", crate::augment_ui::resource_name(r)), true),
+            Regen(r) => (
+                format!("{} per second", crate::augment_ui::resource_name(r)),
+                true,
+            ),
             Lifesteal => ("of weapon damage returned as health".into(), false),
             PeriodicDamagePct => ("damage over time".into(), false),
             BaneDamagePct => ("damage to the undead and the Blighted".into(), false),
@@ -739,7 +742,10 @@ impl Ctx<'_> {
             ));
         }
         if e.call_ally {
-            out.push("Calls the party member you target, wherever they are in this world, to your side".into());
+            out.push(
+                "Calls the party member you target, wherever they are in this world, to your side"
+                    .into(),
+            );
         }
         if let Some(r) = e.summon_remains {
             out.push(format!(
@@ -904,7 +910,12 @@ pub fn pet_details(
     let def = rules.pet(pet).ok()?;
     let sheet = rules.pet_sheet(pet, level.max(1)).ok()?;
     let (caster, names, cost_level) = (Some(&sheet), names(rules), sheet.level);
-    let cx = Ctx { rules, caster, names, cost_level };
+    let cx = Ctx {
+        rules,
+        caster,
+        names,
+        cost_level,
+    };
     let cv = &rules.mobs.curves;
     let hit = rules.avg_weapon_hit(&sheet);
     let mut stats = vec![
@@ -1138,7 +1149,6 @@ pub fn sheet_lines(rules: &Rules, s: &Sheet, max_hp: f32) -> Vec<(String, String
 #[cfg(test)]
 mod tests {
     use super::*;
-    
 
     use solvane_rules::test_rules as rules;
 

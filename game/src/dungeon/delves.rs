@@ -588,7 +588,10 @@ impl PreparedFixture {
                 if let Some(m) = lever {
                     scenery.push(lever_bracket(Vec3::from_array(fx.at), m)?);
                 }
-                PreparedFixtureKind::KeySource { lever: *lever, written: *written }
+                PreparedFixtureKind::KeySource {
+                    lever: *lever,
+                    written: *written,
+                }
             }
             FixtureKind::ProgressDoor { .. } => {
                 let f = fx.frame.as_ref();
@@ -816,14 +819,21 @@ impl DelveSetPlan {
                     mount(world, &self.lever_mesh, Motion::Slide(handle), false)?;
                     0.6
                 }
-                PreparedFixtureKind::KeySource { lever: None, written } => {
+                PreparedFixtureKind::KeySource {
+                    lever: None,
+                    written,
+                } => {
                     world.place_prepared(self.altar.clone(), base)?;
                     world.add_collider_box(
                         Place::new(at.x, at.y + 0.6, at.z).with_yaw_deg(yaw),
                         Vec3::new(0.75, 0.6, 0.4),
                     )?;
                     let lies = [false, true].map(|taken| offering::pose(at, yaw, written, taken));
-                    let mesh = if written { &self.pages } else { &self.key_relic };
+                    let mesh = if written {
+                        &self.pages
+                    } else {
+                        &self.key_relic
+                    };
                     mount(world, mesh, Motion::Slide(lies), false)?;
                     0.28
                 }
@@ -1103,7 +1113,11 @@ fn lever_bracket(at: Vec3, m: &LeverMount) -> EngineResult<(PreparedMesh, Place)
         // plate sunk a little into the floor; a short arm out to the pivot.
         let post = -0.22;
         let pivot = LEVER_PIVOT_M;
-        mesh.add_box([0.0, -pivot * 0.5 + 0.06, post], [0.16, pivot + 0.12, 0.16], iron)?;
+        mesh.add_box(
+            [0.0, -pivot * 0.5 + 0.06, post],
+            [0.16, pivot + 0.12, 0.16],
+            iron,
+        )?;
         mesh.add_box([0.0, -pivot + 0.02, post], [0.5, 0.08, 0.5], iron)?;
         mesh.add_box([0.0, 0.0, post * 0.5], [0.12, 0.12, -post + 0.1], iron)?;
         let pose = Place::new(at.x, at.y + pivot, at.z).with_yaw_deg(m.yaw_deg);
@@ -1141,19 +1155,17 @@ fn hazard_fissure_geometry(radius_m: f32) -> EngineResult<Mesh> {
 
 #[cfg(test)]
 mod tests {
-    use solvane_base::flat;
     use super::*;
     use crate::intent::Intent;
+    use solvane_base::flat;
     use solvane_rules::fight::{Pos, Space};
-    
-    
-    
 
     /// Frames, stairs, ledges and brackets of every dungeon and delve.
     #[test]
     #[ignore = "slow: carves every dungeon and lays its fitted masonry"]
     fn no_fitted_masonry_flickers() -> EngineResult<()> {
-        let land = crate::land::game_continent(solvane_base::repo::data(), crate::land::game_area()?, 8.)?;
+        let land =
+            crate::land::game_continent(solvane_base::repo::data(), crate::land::game_area()?, 8.)?;
         let plan = DelveSetPlan::prepare(&land, &solvane_base::repo::game().join("assets/props"))?;
         let mut check = engine::zfight::ZFightCheck::new();
         for (i, (mesh, at)) in plan.scenery.iter().enumerate() {
@@ -1168,7 +1180,10 @@ mod tests {
                 continue;
             }
             faults += 1;
-            println!("{:.2} m² at {:.2} facing {:.2}, {:?}", s.area, s.at, s.normal, s.sources);
+            println!(
+                "{:.2} m² at {:.2} facing {:.2}, {:?}",
+                s.area, s.at, s.normal, s.sources
+            );
         }
         assert_eq!(faults, 0, "faults printed above");
         Ok(())
@@ -1344,7 +1359,10 @@ mod tests {
         // try before it is pulled says so.
         let door_outside = flat::ahead(door.at, door.yaw_deg, -1.4);
         host.put_player(ada, door_outside, door.yaw_deg);
-        assert_eq!(host.mechanism_hint(ada), Some("Opened by the sluice-gate lever"));
+        assert_eq!(
+            host.mechanism_hint(ada),
+            Some("Opened by the sluice-gate lever")
+        );
         host.take_events();
         host.apply_intent(ada, Intent::Interact(door.id.clone()));
         assert!(host.take_events().iter().any(|e| matches!(
@@ -1363,15 +1381,22 @@ mod tests {
         else {
             panic!("the cistern's key source is a wall lever");
         };
-        assert!(mount.gap_m < 1.0, "lever bracket reaches the rock ({})", mount.gap_m);
-        assert!(!cistern.clear_line(
-            [key_src.at[0], key_src.at[1] + 1.15, key_src.at[2]],
-            {
+        assert!(
+            mount.gap_m < 1.0,
+            "lever bracket reaches the rock ({})",
+            mount.gap_m
+        );
+        assert!(
+            !cistern.clear_line([key_src.at[0], key_src.at[1] + 1.15, key_src.at[2]], {
                 let [s, c] = flat::toward(mount.yaw_deg);
                 let back = mount.gap_m + 0.3;
-                [key_src.at[0] - s * back, key_src.at[1] + 1.15, key_src.at[2] - c * back]
-            },
-        ));
+                [
+                    key_src.at[0] - s * back,
+                    key_src.at[1] + 1.15,
+                    key_src.at[2] - c * back,
+                ]
+            },)
+        );
         host.put_player(ada, [key_src.at[0], key_src.at[1], key_src.at[2]], 0.0);
         assert_eq!(host.near_mechanism(ada), Some(key_src.id.as_str()));
         assert_eq!(host.mechanism_hint(ada), Some("Pull the sluice-gate lever"));
@@ -1439,9 +1464,16 @@ mod tests {
         else {
             panic!("the return lever is on the wall");
         };
-        assert!(wall.gap_m < 1.0, "return lever bracket reaches the rock ({})", wall.gap_m);
+        assert!(
+            wall.gap_m < 1.0,
+            "return lever bracket reaches the rock ({})",
+            wall.gap_m
+        );
         let off_axis = ((lever[0] - ret.at[0]) * rc - (lever[2] - ret.at[2]) * rs).abs();
-        assert!(off_axis > 1.2, "return lever stands beside the passage, {off_axis} m off its axis");
+        assert!(
+            off_axis > 1.2,
+            "return lever stands beside the passage, {off_axis} m off its axis"
+        );
         host.put_player(ada, lever, ret.yaw_deg);
         assert_eq!(host.mechanism_hint(ada), Some("Pull lever"));
         host.apply_intent(ada, Intent::Interact(ret.id.clone()));
@@ -1987,7 +2019,9 @@ mod tests {
             "The Drowned Dynamo",
             vec![],
         );
-        DelveRules::from_warrens(std::slice::from_ref(&w)).install(&mut host).unwrap();
+        DelveRules::from_warrens(std::slice::from_ref(&w))
+            .install(&mut host)
+            .unwrap();
         let switch = plan.fixture("drowned_dynamo/key_source_0").unwrap();
         let gate = plan.fixture("drowned_dynamo/keyed_door_0").unwrap();
         let outside = flat::ahead(gate.at, gate.yaw_deg, -1.4);

@@ -602,7 +602,9 @@ impl Wildlife {
                 continue;
             }
             let ground = self.ground.clone();
-            let id_ = self.herds.add_herd(world, herd, &|x, z| ground.drawn_height(x, z))?;
+            let id_ = self
+                .herds
+                .add_herd(world, herd, &|x, z| ground.drawn_height(x, z))?;
             // The herd lists its animals in the order they were added.
             for (b, v) in beasts.iter_mut().zip(self.herds.animals(id_)) {
                 b.index = v.index;
@@ -1210,7 +1212,11 @@ impl Wildlife {
         for g in self.groups.values() {
             for a in self.herds.animals(g.herd) {
                 if a.state == AnimalState::Fleeing {
-                    v.push(Vec3::new(a.at.x, self.ground.drawn_height(a.at.x, a.at.y), a.at.y));
+                    v.push(Vec3::new(
+                        a.at.x,
+                        self.ground.drawn_height(a.at.x, a.at.y),
+                        a.at.y,
+                    ));
                 }
             }
         }
@@ -1334,7 +1340,10 @@ mod tests {
                     let far = frame as f32 / 60.0 * 1.4;
                     [-0.8f32, 0.0, 0.8].map(|half| {
                         let (s, c) = way.sin_cos();
-                        (900.0 + home + c * (far + half), 2300.0 - home + s * (far + half))
+                        (
+                            900.0 + home + c * (far + half),
+                            2300.0 - home + s * (far + half),
+                        )
                     })
                 })
             })
@@ -1354,7 +1363,9 @@ mod tests {
                 continent.height(x, z) - y
             })
             .fold(0.0, f32::max);
-        println!("30 animals: {exact:.3} ms a frame before, {drawn:.3} now, hung up to {hung:.2} m");
+        println!(
+            "30 animals: {exact:.3} ms a frame before, {drawn:.3} now, hung up to {hung:.2} m"
+        );
         assert!(drawn < exact, "{drawn} ms against {exact}");
     }
 

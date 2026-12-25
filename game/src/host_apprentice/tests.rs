@@ -79,7 +79,13 @@ fn the_host_locks_the_warning_before_any_hit_and_late_guests_see_it() {
             }
             // Regeneration can tick in the same step. Count actual hits.
             for e in h.take_events() {
-                if let Event::Fight(FightEvent::Hit { user, target, amount, .. }) = e.event {
+                if let Event::Fight(FightEvent::Hit {
+                    user,
+                    target,
+                    amount,
+                    ..
+                }) = e.event
+                {
                     assert!(t.travel > 0. && t.recovery == 0.);
                     assert_eq!((user, target), (id, other));
                     assert_eq!(amount, h.rules.ai.lunge.impact);

@@ -76,11 +76,16 @@ impl FrontMark<'_> {
             return format!("You fight for the {}.", self.sides[s]);
         }
         match self.takes {
-            [true, true] => "Either side would have you. Strike one and you fight for the other.".to_string(),
+            [true, true] => {
+                "Either side would have you. Strike one and you fight for the other.".to_string()
+            }
             [false, false] => "Neither side would have you.".to_string(),
             [first, _] => {
                 let (with, against) = if first { (0, 1) } else { (1, 0) };
-                format!("Only the {} would have you. Strike the {} to join them.", self.sides[with], self.sides[against])
+                format!(
+                    "Only the {} would have you. Strike the {} to join them.",
+                    self.sides[with], self.sides[against]
+                )
             }
         }
     }
@@ -92,36 +97,67 @@ impl FrontMark<'_> {
     }
 
     pub fn tip(&self) -> String {
-        format!("{}, levels {} to {}. {}.", self.name, self.levels[0], self.levels[1], self.news())
+        format!(
+            "{}, levels {} to {}. {}.",
+            self.name,
+            self.levels[0],
+            self.levels[1],
+            self.news()
+        )
     }
 
     /// The gauge of the line below `top`: who holds how much of the ground.
     fn gauge(&self, ui: &SkinUi<'_>, top: Pos2) {
         let plate = Rect::from_min_size(top - vec2(GAUGE.x * 0.5, 0.0), GAUGE);
         ui.glass_panel(plate, [6.0; 4]);
-        let bar = Rect::from_center_size(plate.center() + vec2(0.0, 9.0), vec2(GAUGE.x - 28.0, 7.0));
+        let bar =
+            Rect::from_center_size(plate.center() + vec2(0.0, 9.0), vec2(GAUGE.x - 28.0, 7.0));
         let split = bar.left() + bar.width() * self.line;
         for (side, from, to) in [(0, bar.left(), split), (1, split, bar.right())] {
             let ground = Rect::from_min_max(pos2(from, bar.top()), pos2(to, bar.bottom()));
             let faded = if self.broken == Some(side) { 0.35 } else { 1.0 };
             ui.picture(ground, &self.cloth[side], faded);
         }
-        ui.picture(Rect::from_center_size(pos2(split, bar.center().y), vec2(21.0, 21.0)), SWORDS, 1.0);
+        ui.picture(
+            Rect::from_center_size(pos2(split, bar.center().y), vec2(21.0, 21.0)),
+            SWORDS,
+            1.0,
+        );
         let title = match (self.sworn, self.hunted) {
             (Some(s), _) => format!("You fight for the {}", self.sides[s]),
             (None, Some(s)) => format!("The {} hunt you", self.sides[s]),
             (None, None) => self.name.to_string(),
         };
-        ui.label(plate.center_top() + vec2(0.0, 13.0), Align2::CENTER_CENTER, &title, "small");
+        ui.label(
+            plate.center_top() + vec2(0.0, 13.0),
+            Align2::CENTER_CENTER,
+            &title,
+            "small",
+        );
         if ui.pointer().is_some_and(|p| plate.contains(p)) {
             let news = self.news();
             let west = format!("Left: {}", self.sides[0]);
             let east = format!("Right: {}", self.sides[1]);
             let sworn = self.allegiance();
             let levels = format!("Levels {} to {}", self.levels[0], self.levels[1]);
-            let lines = [(levels.as_str(), "quiet"), (news.as_str(), "tip"), (&west, "quiet"), (&east, "quiet"), (&sworn, "quiet")];
-            let tip = Tooltip { title: self.name, title_color: None, lines: &lines, width: 230.0 };
-            ui.tooltip(("front-tip", self.name), plate.left_top() + vec2(-244.0, 0.0), &tip);
+            let lines = [
+                (levels.as_str(), "quiet"),
+                (news.as_str(), "tip"),
+                (&west, "quiet"),
+                (&east, "quiet"),
+                (&sworn, "quiet"),
+            ];
+            let tip = Tooltip {
+                title: self.name,
+                title_color: None,
+                lines: &lines,
+                width: 230.0,
+            };
+            ui.tooltip(
+                ("front-tip", self.name),
+                plate.left_top() + vec2(-244.0, 0.0),
+                &tip,
+            );
         }
     }
 }
@@ -156,9 +192,11 @@ mod tests {
     fn every_side_of_a_war_has_its_cloth() {
         let data = solvane_base::repo::data();
         let map = solvane_areas::world::WorldMap::load(data, "veridia").unwrap();
-        for f in solvane_areas::fronts::Front::load_all(&data.join("world/veridia"), &map).unwrap() {
+        for f in solvane_areas::fronts::Front::load_all(&data.join("world/veridia"), &map).unwrap()
+        {
             for s in &f.sides {
-                let cloth = solvane_base::repo::game().join(format!("ui/img/map/front_{}.webp", s.faction));
+                let cloth =
+                    solvane_base::repo::game().join(format!("ui/img/map/front_{}.webp", s.faction));
                 assert!(cloth.is_file(), "{} is missing", cloth.display());
             }
         }

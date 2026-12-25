@@ -91,7 +91,10 @@ impl Mound {
     fn smooth(d: Vec2) -> f32 {
         let r = d.length();
         // Water has run further on one side than on the other.
-        let r = r * (1. + 0.2 * noise2(71, d.x * 0.23, d.y * 0.23) + 0.05 * noise2(72, d.x * 0.9, d.y * 0.9));
+        let r = r
+            * (1.
+                + 0.2 * noise2(71, d.x * 0.23, d.y * 0.23)
+                + 0.05 * noise2(72, d.x * 0.9, d.y * 0.9));
         let cone = HIGH * 0.62 * (-(r / 2.9).powi(2)).exp();
         let skirt = HIGH * 0.38 * (1. - r / REACH).max(0.).powf(1.25);
         cone + skirt
@@ -134,7 +137,11 @@ impl Mound {
                     let t = (u - 1.) / 0.3;
                     (level + 0.055) * (1. - t) + h * t
                 };
-                h = if u < 1. { bowl } else { h.max(bowl.min(h + 0.3)) };
+                h = if u < 1. {
+                    bowl
+                } else {
+                    h.max(bowl.min(h + 0.3))
+                };
             }
         }
         // The throat.
@@ -161,7 +168,8 @@ impl Mound {
         }
         // Runnels carry the colours outwards in tongues.
         let a = d.y.atan2(d.x);
-        let tongue = noise2(74, a.cos() * 3.4, a.sin() * 3.4) + 0.5 * noise2(75, d.x * 0.7, d.y * 0.7);
+        let tongue =
+            noise2(74, a.cos() * 3.4, a.sin() * 3.4) + 0.5 * noise2(75, d.x * 0.7, d.y * 0.7);
         let t = (r / REACH + 0.26 * tongue).clamp(0., 1.);
         let bands = [
             (0., rgb(252, 246, 234)),
@@ -171,10 +179,17 @@ impl Mound {
             (0.8, rgb(150, 90, 62)),
             (1., rgb(120, 104, 92)),
         ];
-        let k = bands.iter().rposition(|b| b.0 <= t).unwrap_or(0).min(bands.len() - 2);
+        let k = bands
+            .iter()
+            .rposition(|b| b.0 <= t)
+            .unwrap_or(0)
+            .min(bands.len() - 2);
         let (a, b) = (bands[k], bands[k + 1]);
         let dye = a.1.lerp(b.1, (t - a.0) / (b.0 - a.0));
-        dimmed(dye, 0.86 + 0.14 * fbm2(76, d.x * 2.2, d.y * 2.2, 3).abs().min(1.))
+        dimmed(
+            dye,
+            0.86 + 0.14 * fbm2(76, d.x * 2.2, d.y * 2.2, 3).abs().min(1.),
+        )
     }
 }
 
@@ -183,7 +198,11 @@ pub(super) fn build(land: &Continent, art: &mut Art) -> EngineResult<()> {
 }
 
 /// The geyser with its vent at `vent`, on ground as high as `ground` says.
-pub(super) fn raise(art: &mut Art, vent: Vec2, ground: impl Fn(f32, f32) -> f32) -> EngineResult<()> {
+pub(super) fn raise(
+    art: &mut Art,
+    vent: Vec2,
+    ground: impl Fn(f32, f32) -> f32,
+) -> EngineResult<()> {
     let foot = ground(vent.x, vent.y);
     let at = Place::new(vent.x, foot, vent.y);
     // The ground under the mound, evened out towards the vent so its steps are level.
@@ -234,11 +253,18 @@ fn sinter(art: &mut Art, at: Place, bed: &impl Fn(Vec2) -> f32) -> EngineResult<
     // One walks up the mound over rounds of its own height; the vent is shut off.
     for (r, h) in [(7.5, 0.42), (5.2, 0.72), (3.4, 1.05), (2.2, 1.5)] {
         for k in 0..4 {
-            let pose = Place::new(at.position.x, at.position.y + h * 0.5 - 0.5, at.position.z).with_yaw_deg(k as f32 * 45.);
+            let pose = Place::new(at.position.x, at.position.y + h * 0.5 - 0.5, at.position.z)
+                .with_yaw_deg(k as f32 * 45.);
             art.solid(pose, Vec3::new(r * 0.92, h * 0.5 + 0.5, r * 0.38));
         }
     }
-    art.solid(Place { position: at.position + Vec3::Y * 2., ..at }, Vec3::new(0.95, 1.4, 0.95));
+    art.solid(
+        Place {
+            position: at.position + Vec3::Y * 2.,
+            ..at
+        },
+        Vec3::new(0.95, 1.4, 0.95),
+    );
     Ok(())
 }
 
@@ -253,9 +279,16 @@ fn pools(art: &mut Art, at: Place, bed: &impl Fn(Vec2) -> f32) -> EngineResult<(
             let d = Vec2::new(x - at.position.x, z - at.position.z);
             (d.distance(c) < r * 1.2).then(|| at.position.y + bed(d) + Mound::height(d))
         };
-        still.push(StillWater::fill(level, middle - Vec2::splat(reach), middle + Vec2::splat(reach), CELL, floor)?);
+        still.push(StillWater::fill(
+            level,
+            middle - Vec2::splat(reach),
+            middle + Vec2::splat(reach),
+            CELL,
+            floor,
+        )?);
         if i % 3 == 0 {
-            art.steam.push(at.position + Vec3::new(c.x, bed(c) + Mound::pool_level(i), c.y));
+            art.steam
+                .push(at.position + Vec3::new(c.x, bed(c) + Mound::pool_level(i), c.y));
         }
     }
     art.spring(Mesh::new(), at, Vec::new(), still);
@@ -269,7 +302,14 @@ const THROUGH: f32 = 1.7;
 const BODY: f32 = 1.35;
 
 /// A jet of torn water: `up` metres a second, `wide` how far it feathers out.
-fn jet(vent: Vec3, up: f32, wide: f32, rate: f32, life: f32, [r, g, b]: [u8; 3]) -> ParticleEmitter {
+fn jet(
+    vent: Vec3,
+    up: f32,
+    wide: f32,
+    rate: f32,
+    life: f32,
+    [r, g, b]: [u8; 3],
+) -> ParticleEmitter {
     ParticleEmitter::new(vent)
         .with_silhouette(ParticleSilhouette::Puff)
         .with_blend(ParticleBlend::Alpha)
@@ -338,11 +378,26 @@ fn water(art: &mut Art, at: Place) {
             .with_secondary_color(rgba(255, 255, 255, 0))
             .with_lighting(0.3)
     };
-    art.emitter(cloud(Vec3::ZERO, 0.7, Vec3::new(0.3, 1.1, 0.2), 2.4, 6., 80));
-    art.spray_when(cloud(Vec3::Y * 0.5, 1.1, Vec3::new(1.4, 1.6, 0.7), 4., 6., 90), 1.4, steaming);
+    art.emitter(cloud(
+        Vec3::ZERO,
+        0.7,
+        Vec3::new(0.3, 1.1, 0.2),
+        2.4,
+        6.,
+        80,
+    ));
+    art.spray_when(
+        cloud(Vec3::Y * 0.5, 1.1, Vec3::new(1.4, 1.6, 0.7), 4., 6., 90),
+        1.4,
+        steaming,
+    );
     for (y, size) in [(6., 1.9), (12., 2.6), (18., 3.3)] {
         let off = Vec3::new(1.2, y, 0.6);
-        art.spray_when(cloud(off, size, Vec3::new(3.4, 1.4, 1.7), 7., 8., 125), 1.4, towering);
+        art.spray_when(
+            cloud(off, size, Vec3::new(3.4, 1.4, 1.7), 7., 8., 125),
+            1.4,
+            towering,
+        );
     }
     // The roar of one take is shorter than the column stands.
     art.strike("geyser", vent, playing);
@@ -363,35 +418,103 @@ fn watchers(art: &mut Art, b: &mut Bench, at: Place, p: Vec3) -> EngineResult<()
     for i in 0..n {
         let x = -wide + 2. * wide * (i as f32 + 0.5) / n as f32;
         let sag = b.rng.range([-0.008, 0.008]);
-        let half = Vec3::new(wide / n as f32 - 0.008, 0.028, long + b.rng.range([-0.02, 0.06]));
+        let half = Vec3::new(
+            wide / n as f32 - 0.008,
+            0.028,
+            long + b.rng.range([-0.02, 0.06]),
+        );
         let shade = b.rng.range([0.72, 1.]);
-        hewn::block(&mut b.oak, on(x, floor + sag, 0.), [side, Vec3::Y, out], half, dimmed(grey, shade), Dress { chip_m: 0.015, worn: 0.5 }, &mut b.rng)?;
+        hewn::block(
+            &mut b.oak,
+            on(x, floor + sag, 0.),
+            [side, Vec3::Y, out],
+            half,
+            dimmed(grey, shade),
+            Dress {
+                chip_m: 0.015,
+                worn: 0.5,
+            },
+            &mut b.rng,
+        )?;
     }
     for z in [-1.25, 1.25] {
-        b.timber(on(-wide - 0.1, floor - 0.1, z), on(wide + 0.1, floor - 0.1, z), 0.15, dimmed(grey, 0.7))?;
+        b.timber(
+            on(-wide - 0.1, floor - 0.1, z),
+            on(wide + 0.1, floor - 0.1, z),
+            0.15,
+            dimmed(grey, 0.7),
+        )?;
         for x in [-2.3, 0., 2.3] {
-            b.timber(on(x, -0.9, z), on(x, floor - 0.12, z), 0.2, dimmed(grey, 0.66))?;
+            b.timber(
+                on(x, -0.9, z),
+                on(x, floor - 0.12, z),
+                0.2,
+                dimmed(grey, 0.66),
+            )?;
         }
     }
     let q = at.position + on(0., floor * 0.5 - 0.3, 0.);
-    art.solid(Place::new(q.x, q.y, q.z).with_yaw_deg(STAND_YAW), Vec3::new(wide, floor * 0.5 + 0.328, long));
+    art.solid(
+        Place::new(q.x, q.y, q.z).with_yaw_deg(STAND_YAW),
+        Vec3::new(wide, floor * 0.5 + 0.328, long),
+    );
     // The rail on the side of the vent and round both ends.
-    let posts = [(-wide + 0.1, long - 0.15), (-wide + 0.1, -long + 0.1), (-0.9, -long + 0.1), (0.9, -long + 0.1), (wide - 0.1, -long + 0.1), (wide - 0.1, long - 0.15)];
+    let posts = [
+        (-wide + 0.1, long - 0.15),
+        (-wide + 0.1, -long + 0.1),
+        (-0.9, -long + 0.1),
+        (0.9, -long + 0.1),
+        (wide - 0.1, -long + 0.1),
+        (wide - 0.1, long - 0.15),
+    ];
     for (x, z) in posts {
-        b.timber(on(x, floor - 0.05, z), on(x, floor + 1.12, z), 0.15, dimmed(grey, 0.8))?;
-        hoop(&mut b.coal, on(x, floor + 1., z), side, out, 0.095, 0.03, rgb(176, 148, 104))?;
+        b.timber(
+            on(x, floor - 0.05, z),
+            on(x, floor + 1.12, z),
+            0.15,
+            dimmed(grey, 0.8),
+        )?;
+        hoop(
+            &mut b.coal,
+            on(x, floor + 1., z),
+            side,
+            out,
+            0.095,
+            0.03,
+            rgb(176, 148, 104),
+        )?;
     }
     for pair in posts.windows(2) {
         let ((x0, z0), (x1, z1)) = (pair[0], pair[1]);
         for y in [0.55, 1.02] {
-            b.timber(on(x0, floor + y, z0), on(x1, floor + y, z1), 0.1, dimmed(grey, 0.92))?;
+            b.timber(
+                on(x0, floor + y, z0),
+                on(x1, floor + y, z1),
+                0.1,
+                dimmed(grey, 0.92),
+            )?;
         }
         let q = at.position + (on(x0, floor + 0.6, z0) + on(x1, floor + 0.6, z1)) * 0.5;
-        let half = Vec3::new((x1 - x0).abs() * 0.5 + 0.06, 0.6, (z1 - z0).abs() * 0.5 + 0.06);
+        let half = Vec3::new(
+            (x1 - x0).abs() * 0.5 + 0.06,
+            0.6,
+            (z1 - z0).abs() * 0.5 + 0.06,
+        );
         art.solid(Place::new(q.x, q.y, q.z).with_yaw_deg(STAND_YAW), half);
     }
     // A step up at the open side.
-    hewn::block(&mut b.stone, on(0., 0.08, long + 0.35), [side, Vec3::Y, out], Vec3::new(0.7, 0.2, 0.28), rgb(206, 204, 200), Dress { chip_m: 0.05, worn: 0.8 }, &mut b.rng)?;
+    hewn::block(
+        &mut b.stone,
+        on(0., 0.08, long + 0.35),
+        [side, Vec3::Y, out],
+        Vec3::new(0.7, 0.2, 0.28),
+        rgb(206, 204, 200),
+        Dress {
+            chip_m: 0.05,
+            worn: 0.8,
+        },
+        &mut b.rng,
+    )?;
     warning(art, b, at, on(-wide - 1.7, 0., 0.3), out)
 }
 
@@ -402,17 +525,44 @@ fn warning(art: &mut Art, b: &mut Bench, at: Place, foot: Vec3, out: Vec3) -> En
     let front = side.cross(up);
     let middle = foot + up * 0.72;
     let half = Vec3::new(0.62, 1.05, 0.2);
-    hewn::block(&mut b.stone, middle, [side, up, front], half, rgb(188, 190, 194), Dress { chip_m: 0.14, worn: 0.95 }, &mut b.rng)?;
+    hewn::block(
+        &mut b.stone,
+        middle,
+        [side, up, front],
+        half,
+        rgb(188, 190, 194),
+        Dress {
+            chip_m: 0.14,
+            worn: 0.95,
+        },
+        &mut b.rng,
+    )?;
     let q = at.position + middle;
-    art.solid(Place::new(q.x, q.y, q.z).with_yaw_deg(flat::yaw_to(Vec3::ZERO, out)), half + Vec3::new(0., 0., 0.06));
+    art.solid(
+        Place::new(q.x, q.y, q.z).with_yaw_deg(flat::yaw_to(Vec3::ZERO, out)),
+        half + Vec3::new(0., 0., 0.06),
+    );
     let on = |x: f32, y: f32| middle + front * (half.z + 0.004) + side * x + up * y;
     let mut line = |pts: &[(f32, f32)]| -> EngineResult<()> {
         for w in pts.windows(2) {
-            beam(&mut b.alloy, on(w[0].0, w[0].1), on(w[1].0, w[1].1), 0.036, rgb(255, 206, 120))?;
+            beam(
+                &mut b.alloy,
+                on(w[0].0, w[0].1),
+                on(w[1].0, w[1].1),
+                0.036,
+                rgb(255, 206, 120),
+            )?;
         }
         Ok(())
     };
-    line(&[(-0.42, -0.2), (-0.16, 0.), (-0.08, -0.06), (0.08, -0.06), (0.16, 0.), (0.42, -0.2)])?;
+    line(&[
+        (-0.42, -0.2),
+        (-0.16, 0.),
+        (-0.08, -0.06),
+        (0.08, -0.06),
+        (0.16, 0.),
+        (0.42, -0.2),
+    ])?;
     line(&[(0., 0.), (0., 0.36)])?;
     line(&[(-0.06, 0.), (-0.12, 0.28), (-0.26, 0.34), (-0.32, 0.22)])?;
     line(&[(0.06, 0.), (0.12, 0.28), (0.26, 0.34), (0.32, 0.22)])?;
@@ -421,7 +571,15 @@ fn warning(art: &mut Art, b: &mut Bench, at: Place, foot: Vec3, out: Vec3) -> En
     line(&[(0., 0.5), (0., 0.7)])?;
     line(&[(-0.1, 0.82), (0., 0.7), (0.1, 0.82)])?;
     let head = on(0., 0.46);
-    hoop(&mut b.alloy, head, side, up, 0.045, 0.024, rgb(255, 206, 120))?;
+    hoop(
+        &mut b.alloy,
+        head,
+        side,
+        up,
+        0.045,
+        0.024,
+        rgb(255, 206, 120),
+    )?;
     beam(&mut b.coal, on(-0.5, -0.36), on(0.5, -0.36), 0.03, iron())
 }
 
@@ -432,11 +590,17 @@ mod tests {
     /// Boiling, column and steam follow each other, and it rests far longer than it plays.
     #[test]
     fn it_boils_then_plays_then_rests() {
-        let at = |seconds| Moment { hours: 12., seconds, ..Moment::default() };
+        let at = |seconds| Moment {
+            hours: 12.,
+            seconds,
+            ..Moment::default()
+        };
         assert!(brewing(at(3.)) && !playing(at(3.)));
         assert!(playing(at(15.)) && !towering(at(14.5)) && towering(at(20.)));
         assert!(steaming(at(38.)) && !playing(at(38.)));
-        let playing_s = (0..PERIOD_S as u32).filter(|s| playing(at(f64::from(*s)))).count();
+        let playing_s = (0..PERIOD_S as u32)
+            .filter(|s| playing(at(f64::from(*s))))
+            .count();
         assert_eq!(playing_s, 17);
         assert!(playing(at(PERIOD_S * 7. + 20.)));
     }
@@ -449,8 +613,12 @@ mod tests {
             assert!(Mound::height(c) < level - 0.2, "pool {i} is shallow");
             for k in 0..32 {
                 let (s, co) = (TAU * k as f32 / 32.).sin_cos();
-                let rim = (30..63).map(|t| Mound::height(c + Vec2::new(co, s) * r * t as f32 / 50.));
-                assert!(rim.fold(f32::MIN, f32::max) > level + 0.02, "pool {i} spills at {k}");
+                let rim =
+                    (30..63).map(|t| Mound::height(c + Vec2::new(co, s) * r * t as f32 / 50.));
+                assert!(
+                    rim.fold(f32::MIN, f32::max) > level + 0.02,
+                    "pool {i} spills at {k}"
+                );
             }
         }
     }

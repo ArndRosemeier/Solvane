@@ -5,11 +5,11 @@
 //! tabs along them and fights; a companion targets another Redjaw (the
 //! party's target ring), another burns the player's (its debuff row). Checks that the HUD had what it draws.
 
-use solvane_base::flat;
 use crate::host::{Host, Kit};
 use crate::intent::{Intent, PlayerId};
 use crate::view;
 use engine::prelude::*;
+use solvane_base::flat;
 use solvane_rules::UnitId;
 
 /// The companions: name, people, class, level.

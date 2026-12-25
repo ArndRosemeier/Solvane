@@ -31,8 +31,12 @@ pub fn prepare(land: &Continent) -> EngineResult<Sheets> {
                 let sheet = sheet(f, from, at, &|x, z| land.drawn_height(x, z))?;
                 if sheet.face_count() > 0 {
                     // Up close there is only the paint: a grain under the ground.
-                    let none = Shape::box_at((0.0, -3.0, 0.0), (0.01, 0.01, 0.01), rgb(200, 200, 194))?;
-                    let levels = vec![LodLevel::new(none, NEAR_M), LodLevel::new(sheet, f32::INFINITY)];
+                    let none =
+                        Shape::box_at((0.0, -3.0, 0.0), (0.01, 0.01, 0.01), rgb(200, 200, 194))?;
+                    let levels = vec![
+                        LodLevel::new(none, NEAR_M),
+                        LodLevel::new(sheet, f32::INFINITY),
+                    ];
                     out.push((levels, Place::new(at.x, at.y, at.z)));
                 }
             }
@@ -42,7 +46,12 @@ pub fn prepare(land: &Continent) -> EngineResult<Sheets> {
 }
 
 /// One piece of a figure round `at`: every square cut along the outline.
-fn sheet(f: &Figure, from: [f32; 2], at: Vec3, ground: &dyn Fn(f32, f32) -> f32) -> EngineResult<Mesh> {
+fn sheet(
+    f: &Figure,
+    from: [f32; 2],
+    at: Vec3,
+    ground: &dyn Fn(f32, f32) -> f32,
+) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     let n = (PIECE_M / STEP_M) as i32;
     let chalk = |p: [f32; 2]| {
@@ -51,7 +60,12 @@ fn sheet(f: &Figure, from: [f32; 2], at: Vec3, ground: &dyn Fn(f32, f32) -> f32)
     };
     for j in 0..n {
         for i in 0..n {
-            let c = |a: i32, b: i32| [from[0] + (i + a) as f32 * STEP_M, from[1] + (j + b) as f32 * STEP_M];
+            let c = |a: i32, b: i32| {
+                [
+                    from[0] + (i + a) as f32 * STEP_M,
+                    from[1] + (j + b) as f32 * STEP_M,
+                ]
+            };
             // Counter-clockwise as seen from above the slope.
             let ring = [c(0, 0), c(1, 0), c(1, 1), c(0, 1)].map(|p| (p, chalk(p)));
             let mut cut = vec![];
@@ -72,7 +86,9 @@ fn sheet(f: &Figure, from: [f32; 2], at: Vec3, ground: &dyn Fn(f32, f32) -> f32)
                 .iter()
                 .map(|&p| {
                     let [x, z] = f.point(p);
-                    let worn = 1.0 + 0.09 * noise2(5, p[0] / 3.1, p[1] / 3.1) + 0.06 * noise2(6, p[0] / 0.9, p[1] / 0.9);
+                    let worn = 1.0
+                        + 0.09 * noise2(5, p[0] / 3.1, p[1] / 3.1)
+                        + 0.06 * noise2(6, p[0] / 0.9, p[1] / 0.9);
                     let v = |c: f32| (c * worn).clamp(0.0, 255.0) as u8;
                     let y = ground(x, z) + PROUD_M;
                     let id = m.add_point(Vec3::new(x, y, z) - at)?;
@@ -86,14 +102,20 @@ fn sheet(f: &Figure, from: [f32; 2], at: Vec3, ground: &dyn Fn(f32, f32) -> f32)
         }
     }
     if m.face_count() > 0 {
-        m.set_surface_material(SurfaceMaterial { roughness: 0.95, ..SurfaceMaterial::DEFAULT });
+        m.set_surface_material(SurfaceMaterial {
+            roughness: 0.95,
+            ..SurfaceMaterial::DEFAULT
+        });
     }
     Ok(m)
 }
 
 /// On the owner's thread: the pieces as models the tiles can place.
 pub fn register(world: &mut World, sheets: Sheets) -> EngineResult<Vec<(LodId, Place)>> {
-    sheets.into_iter().map(|(levels, place)| Ok((world.spawn_lod(levels)?, place))).collect()
+    sheets
+        .into_iter()
+        .map(|(levels, place)| Ok((world.spawn_lod(levels)?, place)))
+        .collect()
 }
 
 #[cfg(test)]
@@ -115,7 +137,10 @@ mod tests {
             let [a, b, c] = [0, 1, 2].map(|k| Vec3::from(built.positions[t[k] as usize]));
             assert!((b - a).cross(c - a).y >= 0.0);
             let mid = (a + b + c) / 3.0 + at;
-            assert!(f.bare(mid.x, mid.z) > 0.2, "chalk outside the outline at {mid}");
+            assert!(
+                f.bare(mid.x, mid.z) > 0.2,
+                "chalk outside the outline at {mid}"
+            );
         }
     }
 }

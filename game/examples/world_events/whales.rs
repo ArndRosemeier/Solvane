@@ -25,8 +25,16 @@ pub fn run() -> EngineResult<()> {
     let root = solvane_game::game_root();
     let data = root.join("../data");
     let rules = &*Box::leak(Box::new(solvane_rules::Rules::load(&data).map_err(bad)?));
-    let land = Arc::new(solvane_game::land::game_continent(&data, solvane_game::land::game_area()?, 8.0)?);
-    let Vec3 { x, y: z, z: heading } = point(&setting("WHALE_AT").unwrap_or_else(|| AT.into()))?;
+    let land = Arc::new(solvane_game::land::game_continent(
+        &data,
+        solvane_game::land::game_area()?,
+        8.0,
+    )?);
+    let Vec3 {
+        x,
+        y: z,
+        z: heading,
+    } = point(&setting("WHALE_AT").unwrap_or_else(|| AT.into()))?;
     let line = solvane_base::flat::Frame::new([x, z], heading);
     let sea = land.map.frame.sea_level_m;
     let half = rules.events.pod.way_m[0] * 0.5;
@@ -47,13 +55,17 @@ pub fn run() -> EngineResult<()> {
         Some(other) => return Err(bad(format!("WHALE_DO={other}: use breath, dive or leap"))),
     };
     let pod = rules.events.pod(&now).ok_or_else(|| bad("no pod"))?;
-    let at_height = (0..14_000).map(|i| STARTS + 60.0 + f64::from(i) * 0.1).find_map(|clock| {
-        pod.whales.iter().find_map(|w| {
-            let pose = pod.pose(w, clock);
-            let here = pose.act.is_some_and(|(m, t, _)| m == act && (0.0..0.1).contains(&(t - act.peak_s())));
-            here.then_some((clock, pose))
-        })
-    });
+    let at_height = (0..14_000)
+        .map(|i| STARTS + 60.0 + f64::from(i) * 0.1)
+        .find_map(|clock| {
+            pod.whales.iter().find_map(|w| {
+                let pose = pod.pose(w, clock);
+                let here = pose
+                    .act
+                    .is_some_and(|(m, t, _)| m == act && (0.0..0.1).contains(&(t - act.peak_s())));
+                here.then_some((clock, pose))
+            })
+        });
     let (clock, pose) = at_height.ok_or_else(|| bad("none does that"))?;
     let mid = pod.way.beside(pose.along_m, pose.side_m);
     let own = solvane_base::flat::Frame::new(mid, heading);
@@ -73,33 +85,67 @@ pub fn run() -> EngineResult<()> {
     let mut host = Host::new(rules, OpenGround, "Coast", vec![]);
     let mut save = WorldSave::new("Coast", "example", 0);
     save.clock_s = clock;
-    save.events = EventsState { now: Some(now), had: None, craters: vec![] };
+    save.events = EventsState {
+        now: Some(now),
+        had: None,
+        craters: vec![],
+    };
     host.restore_world(&save);
     let mut show = EventShow::new(land.clone());
     let mut sounds = None;
     let mut n = 0;
-    let settings = Settings::default().window(1280, 720).quality(Quality::High).vsync(false).audio(false);
+    let settings = Settings::default()
+        .window(1280, 720)
+        .quality(Quality::High)
+        .vsync(false)
+        .audio(false);
     Engine::run_with_settings("whale passage", settings, move |world, frame| {
         if frame.first {
             world.set_physical_sky(Some(PhysicalSky::at_hour(hour).with_weather(weather)));
             // The game's own air and grade: spray tuned under a plainer sky glows in the game.
-            world.set_atmosphere(Some(Atmosphere::earth().haze(12.0).haze_height(320.0).distance_scale(11.0)))?;
-            world.set_color_grade(ColorGrade { exposure: 0.77, contrast: 1.6, temperature: 0.45, ..ColorGrade::default() })?;
+            world.set_atmosphere(Some(
+                Atmosphere::earth()
+                    .haze(12.0)
+                    .haze_height(320.0)
+                    .distance_scale(11.0),
+            ))?;
+            world.set_color_grade(ColorGrade {
+                exposure: 0.77,
+                contrast: 1.6,
+                temperature: 0.45,
+                ..ColorGrade::default()
+            })?;
             world.set_view_distance(3000.0)?;
             sounds = Some(Sounds::load(&solvane_game::game_root())?);
             world.spawn(ground(&land, mid, HALF, 4.0, |_| rgb(120, 116, 96))?);
             let bed = HeightMapTerrain(|x, z| land.drawn_height(x, z));
             let mid = Vec2::from(mid);
-            let mut water = Water::new(WaterRegion::new(mid - HALF, mid + HALF, 1.0, -80.0, 60.0), &bed)
-                .with_look(WaterLook::ocean());
+            let mut water = Water::new(
+                WaterRegion::new(mid - HALF, mid + HALF, 1.0, -80.0, 60.0),
+                &bed,
+            )
+            .with_look(WaterLook::ocean());
             water.flood_sea(sea);
-            water.set_sea(Some(Sea::calm(sea).with_swell(Swell { height: 0.5, period: 7.0, direction_deg: 250.0 })));
+            water.set_sea(Some(Sea::calm(sea).with_swell(Swell {
+                height: 0.5,
+                period: 7.0,
+                direction_deg: 250.0,
+            })));
             world.set_water(Some(water));
         }
         let (eye, to) = views[(n / hold.max(1)).min(views.len() - 1)];
-        let Some(sounds) = sounds.as_mut() else { return Ok(()) };
+        let Some(sounds) = sounds.as_mut() else {
+            return Ok(());
+        };
         world.look_at_up(eye, to, Vec3::Y);
-        show.update(world, &host, None, sounds, clock + n as f64 / 60.0, frame.dt)?;
+        show.update(
+            world,
+            &host,
+            None,
+            sounds,
+            clock + n as f64 / 60.0,
+            frame.dt,
+        )?;
         n += 1;
         Ok(())
     })

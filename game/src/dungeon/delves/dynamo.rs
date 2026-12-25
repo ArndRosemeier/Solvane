@@ -1,12 +1,12 @@
 //! The hoist downstairs is the same casting visible on the Cinderwick roofs.
 //! Twelve glass hour marks still burn on its stopped wheel. The axle and twin
 //! feed pipes enter rock overhead, leaving the full fighting floor open.
-use solvane_base::flat;
 use super::DelvePlan;
 use crate::towns::landmarks::{beam, flywheel};
 use engine::masonry::masonry_box;
 use engine::prelude::*;
 use solvane_areas::dungeon::DelveArchetype;
+use solvane_base::flat;
 use std::f32::consts::TAU;
 
 pub(super) const RADIUS: f32 = 1.84;

@@ -27,8 +27,14 @@ const LEDGES: usize = 13;
 /// The wreck is this many times the old hulls of Salvage Beach.
 const SHIP: f32 = 2.5;
 /// Rock the sea works on, and where the block above has gone: one rough break.
-const TORN: Dress = Dress { chip_m: 0.16, worn: 0.7 };
-const SNAPPED: Dress = Dress { chip_m: 0.55, worn: 0.9 };
+const TORN: Dress = Dress {
+    chip_m: 0.16,
+    worn: 0.7,
+};
+const SNAPPED: Dress = Dress {
+    chip_m: 0.55,
+    worn: 0.9,
+};
 
 /// One mesh in the world, and whether it stops walkers.
 pub type Part = (PreparedMesh, Place, bool);
@@ -74,11 +80,20 @@ pub fn build(land: &Continent, shore: &Shore) -> EngineResult<Built> {
     let mut rng = Rng::new(solvane_base::rng::name_hash(0x5EA, &shore.id));
     let [ox, oz] = solvane_base::flat::toward(yaw);
     let out = Vec3::new(ox, 0., oz);
-    let frame = Frame { foot: Vec3::new(x, land.drawn_height(x, z), z), across: Vec3::Y.cross(out), out };
+    let frame = Frame {
+        foot: Vec3::new(x, land.drawn_height(x, z), z),
+        across: Vec3::Y.cross(out),
+        out,
+    };
     let ground = |p: Vec3| land.drawn_height(x + p.x, z + p.z) - frame.foot.y;
 
     let mut bed = Bed::default();
-    let cave = Reef { mid: Vec3::ZERO, reach: [8.4, 8.8], high: 5.6, hollow: true };
+    let cave = Reef {
+        mid: Vec3::ZERO,
+        reach: [8.4, 8.8],
+        high: 5.6,
+        hollow: true,
+    };
     reef(&mut bed, &frame, &cave, &ground, &mut rng)?;
     let wreck = Vec3::new(shore.wreck[0] - x, 0., shore.wreck[1] - z);
     for i in 0..LEDGES {
@@ -98,11 +113,18 @@ pub fn build(land: &Continent, shore: &Shore) -> EngineResult<Built> {
         reef(&mut bed, &frame, &low, &ground, &mut rng)?;
     }
     stone_of("granite", 2.4, &mut bed.rock)?;
-    bed.rock.set_growth(Growth { moss: 0.16, lichen: 0.16, stains: 0.55 })?;
+    bed.rock.set_growth(Growth {
+        moss: 0.16,
+        lichen: 0.16,
+        stains: 0.55,
+    })?;
     strand::weed_cloth(&mut bed.weed)?;
 
     let here = Place::new(frame.foot.x, frame.foot.y, frame.foot.z);
-    let mut parts = vec![(bed.rock.prepare(), here, true), (bed.weed.prepare(), here, false)];
+    let mut parts = vec![
+        (bed.rock.prepare(), here, true),
+        (bed.weed.prepare(), here, false),
+    ];
     ship(&mut parts, land, shore, &mut rng)?;
     litter(&mut parts, land, &frame, &mut rng)?;
     let (r, g, b) = LIGHT;
@@ -114,8 +136,18 @@ pub fn build(land: &Continent, shore: &Shore) -> EngineResult<Built> {
         ..GlowCeiling::new(bed.roof.iter().map(|&p| frame.foot + p).collect())
     }
     .prepare()?;
-    let lamp = Lamp::point(frame.foot + frame.at(Vec3::new(0.3, HIGH - 0.7, 0.4)), rgb(r, g, b), 1.6, 9.0).shadows(false);
-    Ok(Built { parts, lights, lamp })
+    let lamp = Lamp::point(
+        frame.foot + frame.at(Vec3::new(0.3, HIGH - 0.7, 0.4)),
+        rgb(r, g, b),
+        1.6,
+        9.0,
+    )
+    .shadows(false);
+    Ok(Built {
+        parts,
+        lights,
+        lamp,
+    })
 }
 
 /// A heap of rock on the bed: sheets standing on edge along the one strike
@@ -154,7 +186,13 @@ struct Sheet {
     keeps: Vec<f32>,
 }
 
-fn reef(bed: &mut Bed, f: &Frame, r: &Reef, ground: &dyn Fn(Vec3) -> f32, rng: &mut Rng) -> EngineResult<()> {
+fn reef(
+    bed: &mut Bed,
+    f: &Frame,
+    r: &Reef,
+    ground: &dyn Fn(Vec3) -> f32,
+    rng: &mut Rng,
+) -> EngineResult<()> {
     let axes = f.turned(Quat::from_rotation_z(LEAN));
     // The same axes seen from the cave, to work in its own metres.
     let own = [Vec3::X, Vec3::Y, Vec3::Z].map(|a| Quat::from_rotation_z(LEAN) * a);
@@ -166,7 +204,11 @@ fn reef(bed: &mut Bed, f: &Frame, r: &Reef, ground: &dyn Fn(Vec3) -> f32, rng: &
     while from < wide {
         let half = rng.range([0.2, 0.52]);
         // A hard sheet is left standing where its neighbours broke away.
-        let proud = if rng.f32() < 0.4 { [0.85, 1.12] } else { [0.45, 0.85] };
+        let proud = if rng.f32() < 0.4 {
+            [0.85, 1.12]
+        } else {
+            [0.45, 0.85]
+        };
         sheets.push(Sheet {
             mid: from + half,
             half,
@@ -189,17 +231,32 @@ fn reef(bed: &mut Bed, f: &Frame, r: &Reef, ground: &dyn Fn(Vec3) -> f32, rng: &
     let rows = -2..=(r.high / JOINT[1]) as i32 + 3;
     // What no other block holds up came down long ago.
     let mut held = HashSet::new();
-    let mut next: Vec<_> = (0..sheets.len()).flat_map(|k| (0..lengths).map(move |u| (k, u, -2))).collect();
+    let mut next: Vec<_> = (0..sheets.len())
+        .flat_map(|k| (0..lengths).map(move |u| (k, u, -2)))
+        .collect();
     while let Some((k, u, v)) = next.pop() {
         if !rows.contains(&v) || !stood(k, u, v) || !held.insert((k, u, v)) {
             continue;
         }
-        next.extend([(k, u.wrapping_sub(1), v), (k, u + 1, v), (k, u, v - 1), (k, u, v + 1)]);
+        next.extend([
+            (k, u.wrapping_sub(1), v),
+            (k, u + 1, v),
+            (k, u, v - 1),
+            (k, u, v + 1),
+        ]);
         // Sheets lie shifted: a block bears on those it really lies against.
         let [z, y] = sheets[k].shift;
-        next.extend([k.wrapping_sub(1), k + 1].into_iter().filter(|k| {
-            sheets.get(*k).is_some_and(|s| (s.shift[0] - z).abs() < JOINT[0] * 0.7 && (s.shift[1] - y).abs() < JOINT[1] * 0.7)
-        }).map(|k| (k, u, v)));
+        next.extend(
+            [k.wrapping_sub(1), k + 1]
+                .into_iter()
+                .filter(|k| {
+                    sheets.get(*k).is_some_and(|s| {
+                        (s.shift[0] - z).abs() < JOINT[0] * 0.7
+                            && (s.shift[1] - y).abs() < JOINT[1] * 0.7
+                    })
+                })
+                .map(|k| (k, u, v)),
+        );
     }
     let rock = |k: usize, u: usize, v: i32| held.contains(&(k, u, v));
     for (k, s) in sheets.iter().enumerate() {
@@ -208,27 +265,55 @@ fn reef(bed: &mut Bed, f: &Frame, r: &Reef, ground: &dyn Fn(Vec3) -> f32, rng: &
                 if !rock(k, u, v) {
                     continue;
                 }
-                let (top, side) = (!rock(k, u, v + 1), [k.wrapping_sub(1), k + 1].map(|k| !rock(k, u, v)));
+                let (top, side) = (
+                    !rock(k, u, v + 1),
+                    [k.wrapping_sub(1), k + 1].map(|k| !rock(k, u, v)),
+                );
                 // (And the one below the top, which bears it: the sheets' joints open on it.)
-                let ends = !rock(k, u.wrapping_sub(1), v) || !rock(k, u + 1, v) || !rock(k, u, v - 1) || !rock(k, u, v + 2);
+                let ends = !rock(k, u.wrapping_sub(1), v)
+                    || !rock(k, u + 1, v)
+                    || !rock(k, u, v - 1)
+                    || !rock(k, u, v + 2);
                 if !(top || side[0] || side[1] || ends) {
                     continue;
                 }
                 // Each joint is open, and no face lies in the plane of the one above.
                 let odd = (u as i32 + v).rem_euclid(2) as f32;
                 let under = v > 0 && r.open(spot(s, u, v - 1));
-                let h = Vec3::new(s.half * 1.04, JOINT[1] * rng.range([0.5, 0.54]), JOINT[0] * (rng.range([0.485, 0.497]) - 0.01 * odd));
-                let p = spot(s, u, v) + own[1] * rng.range([-0.08, 0.08]) + own[0] * ((odd - 0.5) * 0.07);
+                let h = Vec3::new(
+                    s.half * 1.04,
+                    JOINT[1] * rng.range([0.5, 0.54]),
+                    JOINT[0] * (rng.range([0.485, 0.497]) - 0.01 * odd),
+                );
+                let p = spot(s, u, v)
+                    + own[1] * rng.range([-0.08, 0.08])
+                    + own[0] * ((odd - 0.5) * 0.07);
                 let c = r.mid + f.at(p) + Vec3::Y * foot;
                 let dye = rgb(150, 146, 140).lerp(rgb(214, 206, 194), rng.f32());
-                block(&mut bed.rock, c, axes, h, dye, if top { SNAPPED } else { TORN }, rng)?;
+                block(
+                    &mut bed.rock,
+                    c,
+                    axes,
+                    h,
+                    dye,
+                    if top { SNAPPED } else { TORN },
+                    rng,
+                )?;
                 for _ in 0..if under { 7 } else { 0 } {
                     let on = axes[0] * rng.range([-h.x, h.x]) + axes[2] * rng.range([-h.z, h.z]);
                     bed.roof.push(c + on * 0.7 - axes[1] * h.y);
                 }
                 for (out, bare) in [(-1f32, side[0]), (1., side[1])] {
                     if top && bare && p.y > 0.3 && rng.f32() < 0.6 {
-                        fringe(&mut bed.weed, c + axes[1] * h.y * 0.86, axes[0] * out, axes[2], [h.x, h.z * 0.85], p.y.min(1.3), rng)?;
+                        fringe(
+                            &mut bed.weed,
+                            c + axes[1] * h.y * 0.86,
+                            axes[0] * out,
+                            axes[2],
+                            [h.x, h.z * 0.85],
+                            p.y.min(1.3),
+                            rng,
+                        )?;
                     }
                 }
             }
@@ -238,7 +323,11 @@ fn reef(bed: &mut Bed, f: &Frame, r: &Reef, ground: &dyn Fn(Vec3) -> f32, rng: &
     for _ in 0..(r.reach[0] * 5.) as usize {
         let turn = rng.range([0., TAU]);
         let far = rng.range([0.75, 1.35]);
-        let p = Vec3::new(turn.sin() * r.reach[1] * far, 0., turn.cos() * r.reach[0] * far);
+        let p = Vec3::new(
+            turn.sin() * r.reach[1] * far,
+            0.,
+            turn.cos() * r.reach[0] * far,
+        );
         if r.hollow && p.z > 0. && p.x.abs() < HALF_W * 0.7 {
             continue;
         }
@@ -248,20 +337,49 @@ fn reef(bed: &mut Bed, f: &Frame, r: &Reef, ground: &dyn Fn(Vec3) -> f32, rng: &
 }
 
 /// A stone lying where it fell.
-fn rubble(bed: &mut Bed, p: Vec3, s: f32, ground: &dyn Fn(Vec3) -> f32, rng: &mut Rng) -> EngineResult<()> {
-    let q = Quat::from_rotation_y(rng.range([0., TAU])) * Quat::from_rotation_x(rng.range([-0.4, 0.4]));
+fn rubble(
+    bed: &mut Bed,
+    p: Vec3,
+    s: f32,
+    ground: &dyn Fn(Vec3) -> f32,
+    rng: &mut Rng,
+) -> EngineResult<()> {
+    let q =
+        Quat::from_rotation_y(rng.range([0., TAU])) * Quat::from_rotation_x(rng.range([-0.4, 0.4]));
     let h = Vec3::new(s * rng.range([0.8, 1.5]), s * rng.range([0.35, 0.7]), s);
     let dye = rgb(140, 138, 134).lerp(rgb(200, 192, 182), rng.f32());
     let c = p.with_y(ground(p) + h.y * 0.5);
-    block(&mut bed.rock, c, [Vec3::X, Vec3::Y, Vec3::Z].map(|a| q * a), h, dye, SPLIT, rng)
+    block(
+        &mut bed.rock,
+        c,
+        [Vec3::X, Vec3::Y, Vec3::Z].map(|a| q * a),
+        h,
+        dye,
+        SPLIT,
+        rng,
+    )
 }
 
 /// Weed on the top edge of a rock, hanging down its face: `face` looks out
 /// of the rock, the edge runs `reach[1]` each way along `along` and lies
 /// `reach[0]` out from `top`. It hangs limp, as weed does out of the water.
-fn fringe(m: &mut Mesh, top: Vec3, face: Vec3, along: Vec3, reach: [f32; 2], drop: f32, rng: &mut Rng) -> EngineResult<()> {
+fn fringe(
+    m: &mut Mesh,
+    top: Vec3,
+    face: Vec3,
+    along: Vec3,
+    reach: [f32; 2],
+    drop: f32,
+    rng: &mut Rng,
+) -> EngineResult<()> {
     let flat = face.with_y(0.).normalize_or(Vec3::X);
-    let dyes = [rgb(128, 98, 58), rgb(96, 84, 46), rgb(150, 116, 66), rgb(84, 92, 52), rgb(118, 74, 56)];
+    let dyes = [
+        rgb(128, 98, 58),
+        rgb(96, 84, 46),
+        rgb(150, 116, 66),
+        rgb(84, 92, 52),
+        rgb(118, 74, 56),
+    ];
     let count = (reach[1] * 2. * 13.) as usize;
     let thick = rng.range([0.35, 1.]);
     for _ in 0..count {
@@ -269,7 +387,9 @@ fn fringe(m: &mut Mesh, top: Vec3, face: Vec3, along: Vec3, reach: [f32; 2], dro
             continue;
         }
         let dye = dyes[(rng.next_u64() % 5) as usize].lerp(rgb(40, 34, 22), rng.range([0., 0.5]));
-        let root = top + along * rng.range([-reach[1], reach[1]]) + face * reach[0] * rng.range([0.2, 0.9]);
+        let root = top
+            + along * rng.range([-reach[1], reach[1]])
+            + face * reach[0] * rng.range([0.2, 0.9]);
         let long = drop.min(1.5) * rng.range([0.25, 1.]);
         let wide = rng.range([0.02, 0.055]);
         let over = top + face * (reach[0] + rng.range([0.03, 0.12]));
@@ -291,11 +411,17 @@ fn ship(parts: &mut Vec<Part>, land: &Continent, shore: &Shore, rng: &mut Rng) -
     let [x, z, yaw] = shore.wreck;
     let on = |x: f32, z: f32| land.drawn_height(x, z);
     // The hull is built along its own x.
-    let at = Place::new(x, on(x, z) + 0.1, z).with_yaw_deg(yaw - 90.).with_roll_deg(3.).with_pitch_deg(17.).with_scale(SHIP);
+    let at = Place::new(x, on(x, z) + 0.1, z)
+        .with_yaw_deg(yaw - 90.)
+        .with_roll_deg(3.)
+        .with_pitch_deg(17.)
+        .with_scale(SHIP);
     parts.push((strand::hulk()?.prepare(), at, true));
     for k in 0..9 {
         let p = Vec3::new(x, 0., z) + Vec3::new(rng.range([-11., 11.]), 0., rng.range([-9., 9.]));
-        let place = Place::new(p.x, on(p.x, p.z), p.z).with_yaw_deg(rng.range([0., 360.])).with_scale(rng.range([1.2, 2.]));
+        let place = Place::new(p.x, on(p.x, p.z), p.z)
+            .with_yaw_deg(rng.range([0., 360.]))
+            .with_scale(rng.range([1.2, 2.]));
         parts.push((strand::timber(k)?.prepare(), place, false));
     }
     Ok(())
@@ -306,7 +432,11 @@ fn litter(parts: &mut Vec<Part>, land: &Continent, f: &Frame, rng: &mut Rng) -> 
     for k in 0..64 {
         let near = k < 22;
         let p = if near {
-            f.at(Vec3::new(rng.range([-2.3, 2.3]), 0., rng.range([-BACK, 9.5])))
+            f.at(Vec3::new(
+                rng.range([-2.3, 2.3]),
+                0.,
+                rng.range([-BACK, 9.5]),
+            ))
         } else {
             let turn = rng.range([0., TAU]);
             Vec3::new(turn.sin(), 0., turn.cos()) * rng.range([5., 32.])
@@ -318,7 +448,13 @@ fn litter(parts: &mut Vec<Part>, land: &Continent, f: &Frame, rng: &mut Rng) -> 
             _ => strand::weed(k)?,
         };
         let size = rng.range([0.9, 1.6]);
-        parts.push((mesh.prepare(), Place::new(x, land.drawn_height(x, z), z).with_yaw_deg(rng.range([0., 360.])).with_scale(size), false));
+        parts.push((
+            mesh.prepare(),
+            Place::new(x, land.drawn_height(x, z), z)
+                .with_yaw_deg(rng.range([0., 360.]))
+                .with_scale(size),
+            false,
+        ));
     }
     Ok(())
 }
@@ -329,7 +465,12 @@ fn litter(parts: &mut Vec<Part>, land: &Continent, f: &Frame, rng: &mut Rng) -> 
 #[test]
 #[ignore = "slow: shapes the whole continent"]
 fn every_shore_falls_dry_at_the_lowest_tide_and_no_harbour_does() {
-    let land = crate::land::game_continent(&solvane_base::repo::data(), crate::land::game_area().unwrap(), 8.).unwrap();
+    let land = crate::land::game_continent(
+        &solvane_base::repo::data(),
+        crate::land::game_area().unwrap(),
+        8.,
+    )
+    .unwrap();
     let tide = &solvane_rules::test_rules().events.tide;
     let sea = land.map.frame.sea_level_m;
     let height = |p: [f32; 2]| land.drawn_height(p[0], p[1]) - sea;
@@ -338,22 +479,42 @@ fn every_shore_falls_dry_at_the_lowest_tide_and_no_harbour_does() {
         for (what, [x, z, _]) in [("cave", s.cave), ("wreck", s.wreck)] {
             let h = height([x, z]);
             assert!(h < -0.9, "{id}: the {what} is never under water ({h})");
-            assert!(h > 0.35 - tide.drops_m, "{id}: the {what} stays under water ({h})");
-            assert_eq!(land.water_level(x, z), Some(sea), "{id}: the {what} is not in the sea");
+            assert!(
+                h > 0.35 - tide.drops_m,
+                "{id}: the {what} stays under water ({h})"
+            );
+            assert_eq!(
+                land.water_level(x, z),
+                Some(sea),
+                "{id}: the {what} is not in the sea"
+            );
         }
         let [x, z, yaw] = s.cave;
         let way = solvane_base::flat::toward(yaw);
         let mut last = height([x, z]);
         for step in 1..=60 {
             let h = height([x + way[0] * step as f32, z + way[1] * step as f32]);
-            assert!((h - last).abs() < 0.7, "{id}: a step of {} m, {step} m out of the cave", h - last);
-            assert!(h > 0.2 - tide.drops_m, "{id}: the way out goes under water after {step} m");
+            assert!(
+                (h - last).abs() < 0.7,
+                "{id}: a step of {} m, {step} m out of the cave",
+                h - last
+            );
+            assert!(
+                h > 0.2 - tide.drops_m,
+                "{id}: the way out goes under water after {step} m"
+            );
             last = h;
         }
-        assert!(last > 0.3, "{id}: the way out does not reach the beach ({last})");
+        assert!(
+            last > 0.3,
+            "{id}: the way out does not reach the beach ({last})"
+        );
         let town = (land.map.places.iter().filter(|p| p.kind == "settlement"))
             .map(|p| solvane_base::flat::dist(p.at, [x, z]) - p.footprint_m.unwrap_or(0.))
             .fold(f32::INFINITY, f32::min);
-        assert!(town > tide.reach_m[1], "{id}: a harbour {town} m away would lose its water");
+        assert!(
+            town > tide.reach_m[1],
+            "{id}: a harbour {town} m away would lose its water"
+        );
     }
 }

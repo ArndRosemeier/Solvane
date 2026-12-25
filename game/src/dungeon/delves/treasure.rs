@@ -341,7 +341,10 @@ impl DelveSetPlan {
                 id: id.clone(),
                 at: source,
                 yaw_deg: 0.,
-                kind: PreparedFixtureKind::KeySource { lever: None, written: false },
+                kind: PreparedFixtureKind::KeySource {
+                    lever: None,
+                    written: false,
+                },
             });
             self.fixtures.push(PreparedFixture {
                 id: door.clone(),

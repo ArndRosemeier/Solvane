@@ -1,7 +1,7 @@
 //! The chest an event leaves to be found. It is there while the event is,
 //! and stands open once it is empty, on every seat alike.
-use crate::host::Host;
 use crate::dungeon::landmarks::hewn;
+use crate::host::Host;
 use engine::mesh::PreparedMesh;
 use engine::parallel::Job;
 use engine::prelude::*;
@@ -23,13 +23,20 @@ pub struct Chest {
 pub fn parts(foot: Vec3, yaw_deg: f32) -> EngineResult<Parts> {
     let props = crate::pockets::props_dir();
     let model = |part: &str| {
-        crate::material_assets::mesh(props.join(format!("dungeon/prop_dungeon_chest_{part}.glb")), &props).map(|m| m.prepare())
+        crate::material_assets::mesh(
+            props.join(format!("dungeon/prop_dungeon_chest_{part}.glb")),
+            &props,
+        )
+        .map(|m| m.prepare())
     };
     let turn = hewn::axes(yaw_deg);
     let base = Place::new(foot.x, foot.y, foot.z).with_yaw_deg(yaw_deg);
     let hinge = foot + Vec3::Y * 0.44 - turn[2] * 0.275;
     let shut = Place::new(hinge.x, hinge.y, hinge.z).with_yaw_deg(yaw_deg);
-    Ok([(model("base")?, [base; 2]), (model("lid")?, [shut, shut.with_pitch_deg(-100.)])])
+    Ok([
+        (model("base")?, [base; 2]),
+        (model("lid")?, [shut, shut.with_pitch_deg(-100.)]),
+    ])
 }
 
 impl Chest {
@@ -48,7 +55,12 @@ impl Chest {
             }
             if let Some((event, foot, yaw)) = event {
                 let building = Some(Job::start("chest", move || parts(foot, yaw))?);
-                *kept = Some(Self { event, building, parts: vec![], open: 0.0 });
+                *kept = Some(Self {
+                    event,
+                    building,
+                    parts: vec![],
+                    open: 0.0,
+                });
             }
         }
         kept.as_mut().map_or(Ok(()), |c| c.tick(world, host, dt))
@@ -58,15 +70,21 @@ impl Chest {
         if let Some(made) = self.building.as_ref().and_then(Job::poll) {
             self.building = None;
             for (mesh, places) in made.map_err(EngineError::InvalidValue)?? {
-                self.parts.push((world.place_prepared(mesh, places[0])?, places));
+                self.parts
+                    .push((world.place_prepared(mesh, places[0])?, places));
             }
         }
-        let to = if host.cache_pile(&self.event).is_none() { 1.0 } else { 0.0 };
+        let to = if host.cache_pile(&self.event).is_none() {
+            1.0
+        } else {
+            0.0
+        };
         let was = self.open;
         self.open += (to - was).clamp(-dt / LID_S, dt / LID_S);
         if self.open != was {
             for (id, [shut, open]) in &self.parts {
-                let pitch = shut.pitch_degrees + (open.pitch_degrees - shut.pitch_degrees) * self.open;
+                let pitch =
+                    shut.pitch_degrees + (open.pitch_degrees - shut.pitch_degrees) * self.open;
                 world.set_place(*id, shut.with_pitch_deg(pitch))?;
             }
         }

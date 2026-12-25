@@ -24,14 +24,28 @@ pub fn run() -> EngineResult<()> {
     let root = solvane_game::game_root();
     let data = root.join("../data");
     let rules = &*Box::leak(Box::new(solvane_rules::Rules::load(&data).map_err(bad)?));
-    let land = Arc::new(solvane_game::land::game_continent(&data, solvane_game::land::game_area()?, 8.0)?);
-    let Vec3 { x, y: z, z: heading } = point(&setting("STAG_AT").unwrap_or_else(|| AT.into()))?;
+    let land = Arc::new(solvane_game::land::game_continent(
+        &data,
+        solvane_game::land::game_area()?,
+        8.0,
+    )?);
+    let Vec3 {
+        x,
+        y: z,
+        z: heading,
+    } = point(&setting("STAG_AT").unwrap_or_else(|| AT.into()))?;
     let line = solvane_base::flat::Frame::new([x, z], heading);
     let def = &rules.events.stag;
     let steps = (def.way_m() / 15.0).ceil() as i32 + 1;
-    let way: Vec<[f32; 2]> = (0..=steps).map(|i| line.to_world([(i as f32 * 0.5).sin() * 6.0, i as f32 * 15.0])).collect();
+    let way: Vec<[f32; 2]> = (0..=steps)
+        .map(|i| line.to_world([(i as f32 * 0.5).sin() * 6.0, i as f32 * 15.0]))
+        .collect();
     let by_hoard = setting("STAG_BY").is_some_and(|v| v == "hoard");
-    let to = if by_hoard { def.legs } else { number("STAG_LEG", 3)? };
+    let to = if by_hoard {
+        def.legs
+    } else {
+        number("STAG_LEG", 3)?
+    };
     let since: f64 = number("STAG_SINCE", 60.0)?;
     let mut now = Happening {
         kind: Kind::WhiteStag,
@@ -47,13 +61,21 @@ pub fn run() -> EngineResult<()> {
     let mut host = Host::new(rules, OpenGround, "Downs", vec![]);
     let mut save = WorldSave::new("Downs", "example", 0);
     save.clock_s = STARTS + since;
-    save.events = EventsState { now: Some(now), had: None, craters: vec![] };
+    save.events = EventsState {
+        now: Some(now),
+        had: None,
+        craters: vec![],
+    };
     host.restore_world(&save);
     let (stag, yaw, _) = host.stag().ok_or_else(|| bad("the stag is gone"))?;
     let mid = if by_hoard { hoard } else { stag };
     // Somebody stands by, as always in the game: it turns to them.
     let beside = solvane_base::flat::Frame::new(stag, yaw).to_world([14.0, 4.0]);
-    host.join("Ava", [beside[0], land.height(beside[0], beside[1]), beside[1]], 0.0);
+    host.join(
+        "Ava",
+        [beside[0], land.height(beside[0], beside[1]), beside[1]],
+        0.0,
+    );
     // The hoard is looked at by its mouth, which opens towards the way.
     let mouth = way_near(&host, hoard);
     let own = solvane_base::flat::Frame::new(mid, if by_hoard { mouth } else { yaw });
@@ -67,7 +89,11 @@ pub fn run() -> EngineResult<()> {
     let mut show = EventShow::new(land.clone());
     let mut sounds = None;
     let mut n = 0;
-    let settings = Settings::default().window(1280, 720).quality(Quality::High).vsync(false).audio(false);
+    let settings = Settings::default()
+        .window(1280, 720)
+        .quality(Quality::High)
+        .vsync(false)
+        .audio(false);
     Engine::run_with_settings("white stag", settings, move |world, frame| {
         if frame.first {
             world.set_physical_sky(Some(PhysicalSky::at_hour(hour)));
@@ -76,9 +102,18 @@ pub fn run() -> EngineResult<()> {
             world.spawn(ground(&land, mid, HALF, 0.5, |_| rgb(86, 112, 58))?);
         }
         let (eye, to) = views[(n / hold.max(1)).min(views.len() - 1)];
-        let Some(sounds) = sounds.as_mut() else { return Ok(()) };
+        let Some(sounds) = sounds.as_mut() else {
+            return Ok(());
+        };
         world.look_at_up(eye, to, Vec3::Y);
-        show.update(world, &host, None, sounds, STARTS + since + n as f64 / 60.0, frame.dt)?;
+        show.update(
+            world,
+            &host,
+            None,
+            sounds,
+            STARTS + since + n as f64 / 60.0,
+            frame.dt,
+        )?;
         n += 1;
         Ok(())
     })
@@ -88,5 +123,6 @@ pub fn run() -> EngineResult<()> {
 fn way_near(host: &Host, hoard: [f32; 2]) -> f32 {
     let far = |p: &&[f32; 2]| solvane_base::flat::dist(hoard, **p);
     let way = host.events().now.iter().flat_map(|n| &n.way);
-    way.min_by(|a, b| far(a).total_cmp(&far(b))).map_or(0.0, |&p| solvane_base::flat::yaw_to(hoard, p))
+    way.min_by(|a, b| far(a).total_cmp(&far(b)))
+        .map_or(0.0, |&p| solvane_base::flat::yaw_to(hoard, p))
 }

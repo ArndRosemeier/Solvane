@@ -3,7 +3,9 @@
 //! flash and the thrown-up earth where it comes down.
 use engine::fx_lines::{FxLine, FxLineId};
 use engine::fx_volumes::{FxVolume, FxVolumeId};
-use engine::particles::{ParticleBlend, ParticleCollision, ParticleShape, ParticleSilhouette, SizeOverLife};
+use engine::particles::{
+    ParticleBlend, ParticleCollision, ParticleShape, ParticleSilhouette, SizeOverLife,
+};
 use engine::prelude::*;
 use solvane_base::ease::smoothstep;
 use solvane_base::flat;
@@ -39,7 +41,8 @@ pub struct Falling {
 /// event is one and it can still be seen.
 pub fn seen_for(now: &Happening, star: &StarDef, clock_s: f64) -> Option<f64> {
     let since = clock_s - now.starts_s;
-    (now.kind == Kind::FallenStar && (0.0..star.falls_s + LINGERS_S).contains(&since)).then_some(since)
+    (now.kind == Kind::FallenStar && (0.0..star.falls_s + LINGERS_S).contains(&since))
+        .then_some(since)
 }
 
 impl Falling {
@@ -108,12 +111,19 @@ impl Falling {
             let age = i as f32 / PIECES as f32;
             let gone = ends[0] - ends[1] < 1e-4;
             let line = FxLine::open(
-                vec![self.at(ends[0]), self.at(if gone { ends[0] - 1e-3 } else { ends[1] })],
+                vec![
+                    self.at(ends[0]),
+                    self.at(if gone { ends[0] - 1e-3 } else { ends[1] }),
+                ],
                 rgb(255, 250, 240).lerp(rgb(110, 170, 255), age.sqrt()),
             )
             .width(3.4 * (1.0 - age) + 0.5)
             .glow(7.0 * (1.0 - age).powi(2) + 0.6)
-            .opacity(if gone { 0.0 } else { rise * self.pieces[i] * (1.0 - age * 0.8) });
+            .opacity(if gone {
+                0.0
+            } else {
+                rise * self.pieces[i] * (1.0 - age * 0.8)
+            });
             match self.lines.get(i) {
                 Some(&id) => {
                     if let Some(old) = world.fx_lines_mut().get_mut(id) {
@@ -156,13 +166,20 @@ impl Falling {
             self.dark(world);
             return Ok(());
         }
-        let at = if share < 1.0 { self.at(share) } else { self.ground + Vec3::Y * 4.0 };
+        let at = if share < 1.0 {
+            self.at(share)
+        } else {
+            self.ground + Vec3::Y * 4.0
+        };
         let (size, strength) = if share < 1.0 {
             (5.0, smoothstep(0.0, 0.1, share))
         } else {
             (9.0 + 16.0 * (1.0 - flash), flash * flash)
         };
-        let glow = FxVolume::glow(at, size, rgb(190, 218, 255)).density(0.5).heat(5.0).opacity(strength);
+        let glow = FxVolume::glow(at, size, rgb(190, 218, 255))
+            .density(0.5)
+            .heat(5.0)
+            .opacity(strength);
         match self.head {
             Some(id) => world.fx_volumes_mut().set(id, glow)?,
             None => self.head = Some(world.fx_volumes_mut().spawn(glow)?),
@@ -189,7 +206,10 @@ impl Falling {
             .with_secondary_color(rgb(112, 100, 86))
             .with_size(0.34)
             .with_size_variation(0.7)
-            .with_collision(ParticleCollision { bounce: 0.2, friction: 0.7 })
+            .with_collision(ParticleCollision {
+                bounce: 0.2,
+                friction: 0.7,
+            })
             .with_lifetime(6.0)
             .with_burst_count(150);
         let dust = ParticleEmitter::new(at)
@@ -258,7 +278,15 @@ fn a_star_falls_for_a_fallen_star_alone() {
             ends_s: 900.0,
             level: 1,
         };
-        assert_eq!(seen_for(&now, star, 101.0).is_some(), kind == Kind::FallenStar, "{}", kind.id());
-        assert_eq!(seen_for(&now, star, 99.0).or(seen_for(&now, star, 700.0)), None);
+        assert_eq!(
+            seen_for(&now, star, 101.0).is_some(),
+            kind == Kind::FallenStar,
+            "{}",
+            kind.id()
+        );
+        assert_eq!(
+            seen_for(&now, star, 99.0).or(seen_for(&now, star, 700.0)),
+            None
+        );
     }
 }

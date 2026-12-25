@@ -24,20 +24,62 @@ pub(super) fn hoard(r: &mut Room, _: &Warren, _: Vec3) -> EngineResult<()> {
     })?;
     // Slag that ran and set: low ridges out of the big drifts.
     for path in [
-        [v(-13.6, 0.1, -7.), v(-9.4, 0.12, -8.2), v(-5.6, 0.04, -7.2), v(-2.6, -0.12, -8.4)],
-        [v(-15., 0.1, 9.6), v(-11.6, 0.14, 10.4), v(-8.4, 0.06, 9.2), v(-5., -0.12, 9.4)],
-        [v(4.6, 0.1, 13.), v(5.4, 0.1, 10.6), v(8.2, 0.04, 9.4), v(10., -0.12, 7.6)],
+        [
+            v(-13.6, 0.1, -7.),
+            v(-9.4, 0.12, -8.2),
+            v(-5.6, 0.04, -7.2),
+            v(-2.6, -0.12, -8.4),
+        ],
+        [
+            v(-15., 0.1, 9.6),
+            v(-11.6, 0.14, 10.4),
+            v(-8.4, 0.06, 9.2),
+            v(-5., -0.12, 9.4),
+        ],
+        [
+            v(4.6, 0.1, 13.),
+            v(5.4, 0.1, 10.6),
+            v(8.2, 0.04, 9.4),
+            v(10., -0.12, 7.6),
+        ],
     ] {
-        root(&mut r.m.bronze, [(path[0], 0.62), (path[1], 0.5), (path[2], 0.34), (path[3], 0.12)], 0.5, rgb(232, 170, 78))?;
+        root(
+            &mut r.m.bronze,
+            [
+                (path[0], 0.62),
+                (path[1], 0.5),
+                (path[2], 0.34),
+                (path[3], 0.12),
+            ],
+            0.5,
+            rgb(232, 170, 78),
+        )?;
     }
-    for (a, out, h) in [(100f32, 0.86, 9.), (168., 0.9, 11.), (196., 0.88, 8.), (-112., 0.86, 10.), (-20., 0.88, 6.)] {
+    for (a, out, h) in [
+        (100f32, 0.86, 9.),
+        (168., 0.9, 11.),
+        (196., 0.88, 8.),
+        (-112., 0.86, 10.),
+        (-20., 0.88, 6.),
+    ] {
         let d = round(a, 1.);
         r.ice_fang(v(d.x * 29. * out, 0., d.z * 22. * out), h, 1.7, -d * 1.2)?;
     }
-    for (x, y, z, h) in [(-10., 14.4, 3., 3.6), (-3., 14.8, -5., 4.4), (6., 14.6, 4., 3.), (-15., 12.6, -3., 3.2), (12., 13.4, -4., 3.4)] {
+    for (x, y, z, h) in [
+        (-10., 14.4, 3., 3.6),
+        (-3., 14.8, -5., 4.4),
+        (6., 14.6, 4., 3.),
+        (-15., 12.6, -3., 3.2),
+        (12., 13.4, -4., 3.4),
+    ] {
         r.icicle(v(x, y, z), h, 0.6)?;
     }
-    for (x, z, power) in [(-15.5, 0., 17.), (-6., -9.5, 11.), (-2., 9.5, 11.), (13., -3., 8.)] {
+    for (x, z, power) in [
+        (-15.5, 0., 17.),
+        (-6., -9.5, 11.),
+        (-2., 9.5, 11.),
+        (13., -3., 8.),
+    ] {
         r.m.lamps.push((v(x, 4., z), treasure(), power, 17.));
     }
     Ok(())
@@ -50,14 +92,33 @@ pub(super) fn fallen_titans(r: &mut Room, _: &Warren, _: Vec3) -> EngineResult<(
         let Room { m, rng, .. } = r;
         for (x, z, wide) in [(10.2, 13.5, 4.2), (11.6, -1., 4.4), (9.8, -15.5, 4.)] {
             for (j, y) in [0.18, 0.62].into_iter().enumerate() {
-                let half = v(wide - 0.5 * j as f32, 0.24 + 0.1 * (1 - j) as f32, wide - 0.5 * j as f32);
+                let half = v(
+                    wide - 0.5 * j as f32,
+                    0.24 + 0.1 * (1 - j) as f32,
+                    wide - 0.5 * j as f32,
+                );
                 m.stone_block(v(x, y, z), half, rng, slate())?;
             }
         }
         // What broke off them.
-        for (x, z, s) in [(-5.6, 20.8, 0.9), (-3.8, 11., 0.6), (4.6, 6.4, 0.7), (5., -8., 0.55), (3.2, 22., 0.8), (-6.6, -20., 0.7)] {
+        for (x, z, s) in [
+            (-5.6, 20.8, 0.9),
+            (-3.8, 11., 0.6),
+            (4.6, 6.4, 0.7),
+            (5., -8., 0.55),
+            (3.2, 22., 0.8),
+            (-6.6, -20., 0.7),
+        ] {
             let turn = round(x * 57., 1.);
-            block(&mut m.stone, v(x, s * 0.4, z), [turn, Y, v(-turn.z, 0., turn.x)], v(s, s * 0.7, s * 0.8), 0.2, rng, rgb(128, 128, 134))?;
+            block(
+                &mut m.stone,
+                v(x, s * 0.4, z),
+                [turn, Y, v(-turn.z, 0., turn.x)],
+                v(s, s * 0.7, s * 0.8),
+                0.2,
+                rng,
+                rgb(128, 128, 134),
+            )?;
             m.stops.push((v(x, s * 0.4, z), Vec3::splat(s * 0.75)));
         }
     }
@@ -67,9 +128,23 @@ pub(super) fn fallen_titans(r: &mut Room, _: &Warren, _: Vec3) -> EngineResult<(
         let a = TAU * i as f32 / 22.;
         let d = X * a.cos() + Y * a.sin();
         let Room { m, rng, .. } = r;
-        block(&mut m.enamel, gate + d * 5.6, [d, v(-d.y, d.x, 0.), Z], v(0.72, 0.74, 0.8 + 0.12 * (i % 2) as f32), 0.14, rng, ice())?;
+        block(
+            &mut m.enamel,
+            gate + d * 5.6,
+            [d, v(-d.y, d.x, 0.), Z],
+            v(0.72, 0.74, 0.8 + 0.12 * (i % 2) as f32),
+            0.14,
+            rng,
+            ice(),
+        )?;
         if i % 2 == 0 {
-            shard(&mut m.light, gate + d * 4.7 + Z * 0.3, gate + d * (2.9 + 0.5 * (i % 4) as f32) + Z * 0.2, 0.2, violet())?;
+            shard(
+                &mut m.light,
+                gate + d * 4.7 + Z * 0.3,
+                gate + d * (2.9 + 0.5 * (i % 4) as f32) + Z * 0.2,
+                0.2,
+                violet(),
+            )?;
         }
     }
     r.m.stops.push((v(0., 2.6, -30.4), v(6., 3.2, 0.9)));
@@ -93,15 +168,38 @@ pub(super) fn winter_eye(r: &mut Room, _: &Warren, _: Vec3) -> EngineResult<()> 
     for i in 0..16 {
         let a = TAU * i as f32 / 16.;
         let d = X * a.cos() + Y * a.sin();
-        shard(&mut r.m.light, eye + d * 3.3, eye + d * (1.5 + 0.35 * (i % 2) as f32), 0.27, if i % 4 == 0 { violet() } else { rgb(120, 206, 255) })?;
+        shard(
+            &mut r.m.light,
+            eye + d * 3.3,
+            eye + d * (1.5 + 0.35 * (i % 2) as f32),
+            0.27,
+            if i % 4 == 0 {
+                violet()
+            } else {
+                rgb(120, 206, 255)
+            },
+        )?;
     }
     boss(&mut r.m.light, eye, 0.72, rgb(20, 24, 48))?;
     for a in [38f32, 90., 142.] {
         let d = v(a.to_radians().cos(), a.to_radians().sin(), 0.);
-        r.m.chain(eye + d * 4.6 + Y * 7.5, eye + d * 4.6, 0.3, rgb(120, 116, 126))?;
+        r.m.chain(
+            eye + d * 4.6 + Y * 7.5,
+            eye + d * 4.6,
+            0.3,
+            rgb(120, 116, 126),
+        )?;
     }
-    r.m.lamps.push((eye + Z * 2.4 - Y * 2., rgb(140, 206, 255), 16., 20.));
-    for (a, h) in [(-90f32, 6.), (-60., 8.), (-118., 5.), (-30., 5.4), (3., 6.6), (150., 5.)] {
+    r.m.lamps
+        .push((eye + Z * 2.4 - Y * 2., rgb(140, 206, 255), 16., 20.));
+    for (a, h) in [
+        (-90f32, 6.),
+        (-60., 8.),
+        (-118., 5.),
+        (-30., 5.4),
+        (3., 6.6),
+        (150., 5.),
+    ] {
         r.ice_fang(round(a, 11.4), h, 1.3, round(a, -1.))?;
     }
     r.m.crystal(round(-75., 9.), 1.3, rgb(120, 206, 255))?;
@@ -110,20 +208,47 @@ pub(super) fn winter_eye(r: &mut Room, _: &Warren, _: Vec3) -> EngineResult<()> 
 
 /// Eight shoulders of basalt round the crater, and the bed of the dragon.
 pub(super) fn crown_rim(r: &mut Room, _: &Warren, _: Vec3) -> EngineResult<()> {
-    for (a, wide, h) in [(78f32, 4.2, 13.), (112., 3.4, 9.), (152., 4., 12.), (190., 4.6, 15.), (228., 3.8, 11.), (264., 4.4, 14.), (300., 3.6, 9.5), (340., 4., 12.)] {
+    for (a, wide, h) in [
+        (78f32, 4.2, 13.),
+        (112., 3.4, 9.),
+        (152., 4., 12.),
+        (190., 4.6, 15.),
+        (228., 3.8, 11.),
+        (264., 4.4, 14.),
+        (300., 3.6, 9.5),
+        (340., 4., 12.),
+    ] {
         let d = round(a, 1.);
         let Room { m, rng, .. } = r;
         // Each a sheaf of broken slabs that the frost has pushed outward.
         let side = v(-d.z, 0., d.x);
-        for (across, back, share, lean) in [(0., 0., 1., 0.42), (0.8, 1.6, 0.72, 0.5), (-0.85, 1., 0.55, 0.34), (0.3, -1.7, 0.34, 0.2)] {
+        for (across, back, share, lean) in [
+            (0., 0., 1., 0.42),
+            (0.8, 1.6, 0.72, 0.5),
+            (-0.85, 1., 0.55, 0.34),
+            (0.3, -1.7, 0.34, 0.2),
+        ] {
             let foot = d * (31. + back) + side * (across * wide);
-            let half = v(wide * 0.62 * rng.range([0.8, 1.1]), h * share * 0.5, wide * rng.range([0.26, 0.4]));
+            let half = v(
+                wide * 0.62 * rng.range([0.8, 1.1]),
+                h * share * 0.5,
+                wide * rng.range([0.26, 0.4]),
+            );
             let up = (Y + d * lean + side * rng.range([-0.12, 0.12])).normalize();
             let out = up.cross(side).normalize();
             let shade = forms::dimmed(slate(), rng.range([0.8, 1.05]));
-            block(&mut m.stone, foot + up * (half.y - 1.4), [out.cross(up).normalize(), up, out], half, 0.35, rng, shade)?;
+            block(
+                &mut m.stone,
+                foot + up * (half.y - 1.4),
+                [out.cross(up).normalize(), up, out],
+                half,
+                0.35,
+                rng,
+                shade,
+            )?;
         }
-        m.stops.push((d * 31.4 + Y * h * 0.3, v(wide * 0.8, h * 0.32, wide * 0.8)));
+        m.stops
+            .push((d * 31.4 + Y * h * 0.3, v(wide * 0.8, h * 0.32, wide * 0.8)));
         let p = d * 26.8;
         r.m.crystal(p, 1.2, violet())?;
         if a as i32 % 4 == 0 {
@@ -132,7 +257,12 @@ pub(super) fn crown_rim(r: &mut Room, _: &Warren, _: Vec3) -> EngineResult<()> {
     }
     // The bed: gold trodden flat, ringed with ribs, a perch behind it.
     let bed = v(-13., 0., -6.);
-    let drifts = [[bed.x, bed.z, 10.5, 2.9], [bed.x + 4., bed.z + 8.5, 6.5, 2.], [bed.x + 3., bed.z - 9., 7., 2.3], [bed.x - 8., bed.z + 5., 6., 2.]];
+    let drifts = [
+        [bed.x, bed.z, 10.5, 2.9],
+        [bed.x + 4., bed.z + 8.5, 6.5, 2.],
+        [bed.x + 3., bed.z - 9., 7., 2.3],
+        [bed.x - 8., bed.z + 5., 6., 2.],
+    ];
     r.dunes(Vec2::new(28., 24.), &drifts, &|_| 0.)?;
     for a in [120f32, 150., 180., 210., 240., 270.] {
         let d = round(a, 1.);

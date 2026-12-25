@@ -21,9 +21,20 @@ impl Section<'_> {
         }
         for i in 0..6 {
             let (x, z) = (TAU * i as f32 / 6.).sin_cos();
-            block(&mut self.trim, p + v(x * 0.2, 0.11, z * 0.2), v(0.04, 0.42, 0.04), bronze())?;
+            block(
+                &mut self.trim,
+                p + v(x * 0.2, 0.11, z * 0.2),
+                v(0.04, 0.42, 0.04),
+                bronze(),
+            )?;
         }
-        boss(&mut self.glow, p + Vec3::Y * 0.12, 0.18, 0.41, rgb(255, 156, 49))?;
+        boss(
+            &mut self.glow,
+            p + Vec3::Y * 0.12,
+            0.18,
+            0.41,
+            rgb(255, 156, 49),
+        )?;
         if lit {
             self.art.lanterns.push(self.at + p + Vec3::Y * 0.3);
         }
@@ -33,7 +44,13 @@ impl Section<'_> {
     pub(super) fn fork(mesh: &mut Mesh, foot: Vec3, across: Vec3, width: f32) -> EngineResult<()> {
         let neck = foot + Vec3::Y * width * 1.2;
         beam(mesh, foot, neck, width * 0.54, bronze())?;
-        boss(mesh, neck - Vec3::Y * width * 0.24, width * 0.4, width * 0.2, gold())?;
+        boss(
+            mesh,
+            neck - Vec3::Y * width * 0.24,
+            width * 0.4,
+            width * 0.2,
+            gold(),
+        )?;
         for sign in [-1., 1.] {
             let knee = neck + (across * sign * 0.77 + Vec3::Y * 0.48) * width;
             let tip = neck + (across * sign + Vec3::Y * 1.55) * width;
@@ -63,12 +80,23 @@ impl Section<'_> {
         beam(&mut self.trim, top, tip, 0.05, bronze())?;
         for k in 0..8 {
             let r = 0.035 + (4 - (k as i32 - 4).abs()) as f32 * 0.042;
-            boss(&mut self.trim, tip + Vec3::Y * (0.12 * k as f32), r, 0.125, gold())?;
+            boss(
+                &mut self.trim,
+                tip + Vec3::Y * (0.12 * k as f32),
+                r,
+                0.125,
+                gold(),
+            )?;
         }
         // The small hood faces back into the shelter.
         let lamp = base + v(0., 0.78, -0.5);
         self.pilot_lamp(lamp, true)?;
-        block(&mut self.trim, lamp + Vec3::Z * 0.24, v(0.68, 0.83, 0.095), patina())?;
+        block(
+            &mut self.trim,
+            lamp + Vec3::Z * 0.24,
+            v(0.68, 0.83, 0.095),
+            patina(),
+        )?;
         self.footmark(BENCH)?;
         let seat = BENCH + Vec3::X * 3.1;
         for side in [-1., 1.] {
@@ -78,7 +106,12 @@ impl Section<'_> {
         }
         self.solid(seat, v(0.85, 0.64, 2.6));
         for i in -1..=1 {
-            block(&mut self.trim, seat + v(0.28 * i as f32, 0.44, 0.), v(0.265, 0.17, 2.6), bronze())?;
+            block(
+                &mut self.trim,
+                seat + v(0.28 * i as f32, 0.44, 0.),
+                v(0.265, 0.17, 2.6),
+                bronze(),
+            )?;
         }
         Ok(())
     }
@@ -92,18 +125,38 @@ impl Section<'_> {
             let band = |r| frame * Mat4::from_translation(Vec3::Y * r);
             // Neighbours overlap: every other plate stands a finger prouder.
             let depth = 0.62 + (i % 2) as f32 * 0.014;
-            add_box(&mut self.trim, &band(RADIUS - 0.39), v(0.48, 0.78, depth), tint)?;
+            add_box(
+                &mut self.trim,
+                &band(RADIUS - 0.39),
+                v(0.48, 0.78, depth),
+                tint,
+            )?;
             for r in [RADIUS - 0.4, RADIUS + 0.33] {
                 add_box(&mut self.trim, &band(r), v(0.49, 0.08, 0.73), gold())?;
             }
             if i % 4 == 0 {
-                add_box(&mut self.trim, &band(RADIUS - 0.42), v(0.095, 0.82, 0.75), bronze())?;
-                add_box(&mut self.trim, &band(RADIUS - 0.075), v(0.17, 0.15, 0.84), gold())?;
+                add_box(
+                    &mut self.trim,
+                    &band(RADIUS - 0.42),
+                    v(0.095, 0.82, 0.75),
+                    bronze(),
+                )?;
+                add_box(
+                    &mut self.trim,
+                    &band(RADIUS - 0.075),
+                    v(0.17, 0.15, 0.84),
+                    gold(),
+                )?;
                 if angle.cos() > -0.15 {
                     for k in 0..4 {
                         let w = 0.39 - k as f32 * 0.097;
                         let h = if i % 8 == 0 { 0.28 } else { 0.17 };
-                        add_box(&mut self.trim, &band(RADIUS + 0.41 + h * k as f32), v(w, h, w), gold())?;
+                        add_box(
+                            &mut self.trim,
+                            &band(RADIUS + 0.41 + h * k as f32),
+                            v(w, h, w),
+                            gold(),
+                        )?;
                     }
                 }
             }
@@ -151,7 +204,10 @@ impl Section<'_> {
         hand.set_surface_material(SurfaceMaterial::METAL.with_variation(71., 3.5));
         self.art.animate(
             hand,
-            Place { position: self.at + hub, ..Place::default() },
+            Place {
+                position: self.at + hub,
+                ..Place::default()
+            },
             Motion::Dial(Instrument::Hand),
         );
 
@@ -159,7 +215,11 @@ impl Section<'_> {
         // ray through the fork conceals it in the true fire until it parts.
         let start = bearing(WINDOW_MARK, temple, WINDOW + 6.);
         let mut light = Mesh::new();
-        for (dy, r, h) in [(-0.09, 0.07, 0.16), (-0.15, 0.023, 0.39), (-0.27, 0.014, 0.08)] {
+        for (dy, r, h) in [
+            (-0.09, 0.07, 0.16),
+            (-0.15, 0.023, 0.39),
+            (-0.27, 0.014, 0.08),
+        ] {
             boss(&mut light, Vec3::Y * dy, r, h, rgb(255, 171, 83))?;
         }
         light.set_surface_material(SurfaceMaterial {
@@ -168,7 +228,10 @@ impl Section<'_> {
         });
         self.art.animate(
             light,
-            Place { position: self.at + start, ..Place::default() },
+            Place {
+                position: self.at + start,
+                ..Place::default()
+            },
             Motion::Dial(Instrument::Glimmer),
         );
         Ok(())

@@ -66,12 +66,20 @@ impl Iron<'_, '_> {
                         continue;
                     }
                     let loose = c + 1 == courses;
-                    let turn = if loose { self.rng.range([-14., 14.]) } else { self.rng.range([-0.8, 0.8]) };
+                    let turn = if loose {
+                        self.rng.range([-14., 14.])
+                    } else {
+                        self.rng.range([-0.8, 0.8])
+                    };
                     let bond = if c % 2 == 0 { 0.22 } else { -0.22 };
                     let out = self.rng.range([-0.06, 0.06]);
                     // Neighbours overlap a little, never in one plane.
                     let bed = FOOTING + (c as f32 + 0.5) * COURSE + 0.014 * ((i + j) % 2) as f32;
-                    let at = v(x + if rim { bond * 0.2 } else { 0. } + out, bed, z + dz + out);
+                    let at = v(
+                        x + if rim { bond * 0.2 } else { 0. } + out,
+                        bed,
+                        z + dz + out,
+                    );
                     let half = v(LONG * 0.5 + 0.03, COURSE * 0.5 - 0.012, DEEP * 0.5 + 0.03);
                     self.stone(at, hewn::axes(turn), half, SPLIT)?;
                 }
@@ -95,7 +103,8 @@ impl Iron<'_, '_> {
             let inner = reach * (1. - (1. - up * up).sqrt());
             for i in 0..6 {
                 let x = (i as f32 - 2.5) * LONG;
-                let bite = self.rng.range([-1.3, 1.5]) + (i as f32 * 1.9 + c as f32 * 0.35).sin() * 0.9;
+                let bite =
+                    self.rng.range([-1.3, 1.5]) + (i as f32 * 1.9 + c as f32 * 0.35).sin() * 0.9;
                 let end = inner * 0.55 + 0.5 + bite;
                 let mut d = (inner - 1.3).max(0.);
                 held[i] &= d < end;
@@ -106,7 +115,12 @@ impl Iron<'_, '_> {
                     let turn = self.rng.range([-2.5, 2.5]);
                     let bed = y + 0.014 * ((i + (d / DEEP) as usize) % 2) as f32;
                     let at = v(x, bed, face + way * (d + DEEP * 0.2));
-                    self.stone(at, hewn::axes(turn), v(LONG * 0.5 + 0.02, COURSE * 0.5, DEEP * 0.5), SPLIT)?;
+                    self.stone(
+                        at,
+                        hewn::axes(turn),
+                        v(LONG * 0.5 + 0.02, COURSE * 0.5, DEEP * 0.5),
+                        SPLIT,
+                    )?;
                     d += DEEP;
                 }
             }
@@ -130,9 +144,17 @@ impl Iron<'_, '_> {
             let at = v(c * (far + 2.6), 0., z + s * far);
             let big = n % 4 == 0;
             let half = if big {
-                v(self.rng.range([2., 3.9]), self.rng.range([1.2, 1.9]), self.rng.range([1.4, 2.4]))
+                v(
+                    self.rng.range([2., 3.9]),
+                    self.rng.range([1.2, 1.9]),
+                    self.rng.range([1.4, 2.4]),
+                )
             } else {
-                v(self.rng.range([0.6, 1.3]), self.rng.range([0.5, 0.9]), self.rng.range([0.6, 1.2]))
+                v(
+                    self.rng.range([0.6, 1.3]),
+                    self.rng.range([0.5, 0.9]),
+                    self.rng.range([0.6, 1.2]),
+                )
             };
             let at = if big {
                 heap = (at.with_y(self.rng.range([-0.2, 1.3])), half);
@@ -151,10 +173,21 @@ impl Iron<'_, '_> {
             let axes = [Vec3::X, Vec3::Y, Vec3::Z].map(|a| m.transform_vector3(a));
             self.stone(at, axes, half, SPLIT)?;
             if big {
-                self.s.art.solid(Place { position: self.s.at + at, ..pose }, half * 0.94);
+                self.s.art.solid(
+                    Place {
+                        position: self.s.at + at,
+                        ..pose
+                    },
+                    half * 0.94,
+                );
                 // What it lies on.
                 let under = at - Vec3::Y * 6.3;
-                self.stone(under, hewn::axes(round.to_degrees()), v(half.x * 1.1, 5.5, half.z * 1.3), SPLIT)?;
+                self.stone(
+                    under,
+                    hewn::axes(round.to_degrees()),
+                    v(half.x * 1.1, 5.5, half.z * 1.3),
+                    SPLIT,
+                )?;
             }
         }
         Ok(())

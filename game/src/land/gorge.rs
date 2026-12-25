@@ -1,6 +1,9 @@
 //! Fractured limestone on the canopy rivers. The terrain carries the
 //! continuous bank. Solid, flat-shaded facets break its silhouette.
-use super::{fracture::{Light, Slab, Span, Wash}, wet_rock, Models};
+use super::{
+    fracture::{Light, Slab, Span, Wash},
+    wet_rock, Models,
+};
 use engine::{prelude::*, stream::Tile};
 use solvane_areas::{
     continent::canopy::{Grove, FALLS, MOUTH, SOURCE},

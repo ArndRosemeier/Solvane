@@ -39,8 +39,18 @@ const HULKS: [([f32; 2], f32); 2] = [([43., -62.], 79.), ([14., 52.], 41.)];
 
 /// Every find as made. One steps over all of them but a hulk (`hulk_solids`).
 pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
-    for (kind, count) in [(WEED, 4), (SHELLS, 4), (SHINGLE, 3), (STICKS, 3), (DRIFTWOOD, 4), (TIMBER, 3), (HULK, 1)] {
-        let variants = (0..count).map(|k| variant(kind, k)).collect::<EngineResult<Vec<_>>>()?;
+    for (kind, count) in [
+        (WEED, 4),
+        (SHELLS, 4),
+        (SHINGLE, 3),
+        (STICKS, 3),
+        (DRIFTWOOD, 4),
+        (TIMBER, 3),
+        (HULK, 1),
+    ] {
+        let variants = (0..count)
+            .map(|k| variant(kind, k))
+            .collect::<EngineResult<Vec<_>>>()?;
         out.push((kind.into(), true, variants));
     }
     Ok(())
@@ -62,13 +72,19 @@ fn variant(kind: &str, k: u64) -> EngineResult<(Vec<LodLevel>, Footing)> {
         DRIFTWOOD => {
             let mesh = finds::driftwood(k)?;
             let far = mesh.simplified(0.3);
-            (vec![LodLevel::new(mesh, 45.), LodLevel::new(far, 210.)], Footing::None)
+            (
+                vec![LodLevel::new(mesh, 45.), LodLevel::new(far, 210.)],
+                Footing::None,
+            )
         }
         TIMBER => near(finds::timber(k)?, 90.),
         _ => {
             let mesh = finds::hulk(k)?;
             let far = mesh.simplified(0.35);
-            (vec![LodLevel::new(mesh, 80.), LodLevel::new(far, 420.)], Footing::None)
+            (
+                vec![LodLevel::new(mesh, 80.), LodLevel::new(far, 420.)],
+                Footing::None,
+            )
         }
     })
 }
@@ -103,7 +119,11 @@ pub fn lay(
 ) {
     let a = (min / CELL).floor().as_i64vec2();
     let b = (max / CELL).ceil().as_i64vec2();
-    let strand = Strand { c, free, sea: c.map.frame.sea_level_m };
+    let strand = Strand {
+        c,
+        free,
+        sea: c.map.frame.sea_level_m,
+    };
     let inside = |p: Vec3| p.x >= min.x && p.x < max.x && p.z >= min.y && p.z < max.y;
     let mut put = |kind, key, at: Place| {
         if inside(at.position) {
@@ -130,14 +150,17 @@ impl Strand<'_> {
         let c = self.c;
         let corner = Vec2::new(i as f32, j as f32) * CELL;
         let mid = corner + CELL * 0.5;
-        if !(INLAND[0]..INLAND[1]).contains(&c.coast_distance(mid.x, mid.y)) || !self.washes_pale(mid) {
+        if !(INLAND[0]..INLAND[1]).contains(&c.coast_distance(mid.x, mid.y))
+            || !self.washes_pale(mid)
+        {
             return;
         }
         let corners = [Vec2::ZERO, Vec2::X, Vec2::ONE, Vec2::Y].map(|d| corner + d * CELL);
         let heights = corners.map(|p| c.height(p.x, p.y) - self.sea);
         let seed = c.map.seed;
         for line in 0..2 {
-            let over = std::array::from_fn(|k| heights[k] - stood(seed, line, corners[k].x, corners[k].y));
+            let over =
+                std::array::from_fn(|k| heights[k] - stood(seed, line, corners[k].x, corners[k].y));
             if let Some(run) = crossing(corners, over) {
                 let mut rng = Rng::new(hash3(seed ^ SALT.rotate_left(line as u32 * 9), i, j));
                 self.dress(line, run, &mut rng, put);
@@ -148,7 +171,12 @@ impl Strand<'_> {
     /// Pale sand and gravel gather finds. Fen silt, ash and cinders have
     /// their own shores.
     fn washes_pale(&self, p: Vec2) -> bool {
-        let recipe = self.c.recipes.recipes.get(self.c.scatter_region(p.x, p.y)).and_then(|r| r.as_ref());
+        let recipe = self
+            .c
+            .recipes
+            .recipes
+            .get(self.c.scatter_region(p.x, p.y))
+            .and_then(|r| r.as_ref());
         recipe.is_none_or(|r| r.ground.beach.as_ref().is_none_or(|b| b.set == "gravel"))
     }
 
@@ -179,7 +207,9 @@ impl Strand<'_> {
             let yaw = heading + rng.range([-turn, turn]);
             let size = rng.range(size);
             let sunk = if kind == DRIFTWOOD { 0.07 } else { 0. };
-            if [DRIFTWOOD, TIMBER].contains(&kind) && self.hulls().any(|(at, _)| at.distance(p) < HULK_ROOM_M) {
+            if [DRIFTWOOD, TIMBER].contains(&kind)
+                && self.hulls().any(|(at, _)| at.distance(p) < HULK_ROOM_M)
+            {
                 return;
             }
             if let Some(at) = self.on_sand(p, yaw, size, sunk) {
@@ -223,12 +253,15 @@ impl Strand<'_> {
         if h < self.sea + 0.42 || c.beach(p.x, p.y, h, 0.) < 0.5 || !(self.free)(p.x, p.y) {
             return None;
         }
-        if c.road_at(p.x, p.y).is_some_and(|r| r.distance < r.width_m * 0.5 + 0.6) {
+        if c.road_at(p.x, p.y)
+            .is_some_and(|r| r.distance < r.width_m * 0.5 + 0.6)
+        {
             return None;
         }
         let d = 0.6;
-        let fall =
-            |v: Vec2| (c.drawn_height(p.x + v.x, p.y + v.y) - c.drawn_height(p.x - v.x, p.y - v.y)) / (2. * d);
+        let fall = |v: Vec2| {
+            (c.drawn_height(p.x + v.x, p.y + v.y) - c.drawn_height(p.x - v.x, p.y - v.y)) / (2. * d)
+        };
         let up = Vec3::new(-fall(Vec2::X * d), 1., -fall(Vec2::Y * d)).normalize();
         let ahead = Quat::from_rotation_y(yaw.to_radians()) * Vec3::X;
         let side = ahead.cross(up).normalize();
@@ -246,7 +279,9 @@ impl Strand<'_> {
 
     fn hulls(&self) -> impl Iterator<Item = (Vec2, f32)> + '_ {
         let beach = self.c.map.places.iter().find(|p| p.id == "salvage_beach");
-        beach.into_iter().flat_map(|b| HULKS.map(|(off, yaw)| (Vec2::from(b.at) + Vec2::from(off), yaw)))
+        beach
+            .into_iter()
+            .flat_map(|b| HULKS.map(|(off, yaw)| (Vec2::from(b.at) + Vec2::from(off), yaw)))
     }
 
     fn hulks(&self, put: &mut dyn FnMut(&'static str, u64, Place)) {
@@ -261,13 +296,20 @@ impl Strand<'_> {
 /// A hull's sides stop a walker, the way between its ribs stays open.
 fn hulk_solids(at: &Place) -> [Solid; 2] {
     [-1., 1.].map(|side| {
-        let mid = at.to_matrix().transform_point3(Vec3::new(0., 0.45, side * finds::BEAM * 0.86));
+        let mid = at
+            .to_matrix()
+            .transform_point3(Vec3::new(0., 0.45, side * finds::BEAM * 0.86));
         Solid::cuboid(mid, Vec3::new(finds::KEEL * 0.4, 0.6, 0.16), at.yaw_degrees)
     })
 }
 
 /// The finds of one tile of the streamed land.
-pub(super) fn stream(land: &super::Land, c: &Continent, tile: &mut engine::stream::Tile, free: &dyn Fn(f32, f32) -> bool) {
+pub(super) fn stream(
+    land: &super::Land,
+    c: &Continent,
+    tile: &mut engine::stream::Tile,
+    free: &dyn Fn(f32, f32) -> bool,
+) {
     let (min, max) = (tile.min(), tile.max());
     lay(c, min, max, free, &mut |kind, key, at| {
         let Some(model) = land.models.by_kind(kind, key) else {
@@ -329,7 +371,10 @@ fn a_line_crosses_its_cell_where_the_sand_is_as_high_as_the_water_stood() {
     let corners = [Vec2::ZERO, Vec2::X, Vec2::ONE, Vec2::Y].map(|p| p * CELL);
     // Rising toward +x: the line runs straight along z.
     let [a, b] = crossing(corners, [-1., 3., 3., -1.]).unwrap();
-    assert!((a.x - 1.).abs() < 1e-5 && (b.x - 1.).abs() < 1e-5, "{a} {b}");
+    assert!(
+        (a.x - 1.).abs() < 1e-5 && (b.x - 1.).abs() < 1e-5,
+        "{a} {b}"
+    );
     assert!((a.y - b.y).abs() > 3.9);
     assert!(crossing(corners, [1.; 4]).is_none());
     assert!(crossing(corners, [-1.; 4]).is_none());
@@ -340,11 +385,21 @@ fn a_line_crosses_its_cell_where_the_sand_is_as_high_as_the_water_stood() {
 #[test]
 #[ignore = "slow: shapes the whole continent"]
 fn the_tide_lines_of_salvage_beach_lie_on_its_sand() {
-    let c = super::game_continent(&solvane_base::repo::data(), super::game_area().unwrap(), 8.).unwrap();
-    let beach = Vec2::from(c.map.places.iter().find(|p| p.id == "salvage_beach").unwrap().at);
+    let c = super::game_continent(&solvane_base::repo::data(), super::game_area().unwrap(), 8.)
+        .unwrap();
+    let beach = Vec2::from(
+        c.map
+            .places
+            .iter()
+            .find(|p| p.id == "salvage_beach")
+            .unwrap()
+            .at,
+    );
     let gather = |min: Vec2, max: Vec2| {
         let mut finds = vec![];
-        lay(&c, min, max, &|_, _| true, &mut |kind, key, at| finds.push((kind, key, at.position)));
+        lay(&c, min, max, &|_, _| true, &mut |kind, key, at| {
+            finds.push((kind, key, at.position))
+        });
         finds
     };
     let all = gather(beach - 96., beach + 96.);
@@ -353,13 +408,27 @@ fn the_tide_lines_of_salvage_beach_lie_on_its_sand() {
     assert!(count(SHELLS) > 40 && count(DRIFTWOOD) > 1);
     assert_eq!(count(HULK), HULKS.len(), "both hulls lie on dry sand");
     for (kind, _, p) in &all {
-        assert!(p.y > 0.3 && c.beach(p.x, p.z, c.height(p.x, p.z), 0.) >= 0.5, "{kind} at {p}");
+        assert!(
+            p.y > 0.3 && c.beach(p.x, p.z, c.height(p.x, p.z), 0.) >= 0.5,
+            "{kind} at {p}"
+        );
     }
     // The same shore in four pieces.
-    let quarters = [Vec2::new(-96., -96.), Vec2::new(0., -96.), Vec2::new(-96., 0.), Vec2::ZERO];
-    let mut pieces: Vec<_> = quarters.iter().flat_map(|q| gather(beach + *q, beach + *q + 96.)).collect();
+    let quarters = [
+        Vec2::new(-96., -96.),
+        Vec2::new(0., -96.),
+        Vec2::new(-96., 0.),
+        Vec2::ZERO,
+    ];
+    let mut pieces: Vec<_> = quarters
+        .iter()
+        .flat_map(|q| gather(beach + *q, beach + *q + 96.))
+        .collect();
     let order = |a: &(&str, u64, Vec3), b: &(&str, u64, Vec3)| {
-        a.2.x.total_cmp(&b.2.x).then(a.2.z.total_cmp(&b.2.z)).then(a.1.cmp(&b.1))
+        a.2.x
+            .total_cmp(&b.2.x)
+            .then(a.2.z.total_cmp(&b.2.z))
+            .then(a.1.cmp(&b.1))
     };
     let mut whole = all.clone();
     whole.sort_by(order);

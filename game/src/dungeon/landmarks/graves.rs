@@ -35,8 +35,9 @@ pub(super) fn build(
     solids: &mut Stops,
 ) -> EngineResult<()> {
     let room = Room::of(w, &s.chamber)?;
-    let seed = (s.chamber.bytes())
-        .fold(w.file().seed ^ s.form as u64, |a, b| a.wrapping_mul(131).wrapping_add(b as u64));
+    let seed = (s.chamber.bytes()).fold(w.file().seed ^ s.form as u64, |a, b| {
+        a.wrapping_mul(131).wrapping_add(b as u64)
+    });
     let mut rng = Rng::new(seed);
     let mut m = Casting::default();
     // A picture on the wall, or on the faces of standing stones.
@@ -87,7 +88,8 @@ pub(super) fn build(
         weather::wood().apply_scaled(&mut m.enamel, 1.4)?;
     }
     if picture.face_count() > 0 {
-        crate::material_assets::layer(crate::land::textures_dir().join(painted), 1.)?.apply_uv(&mut picture)?;
+        crate::material_assets::layer(crate::land::textures_dir().join(painted), 1.)?
+            .apply_uv(&mut picture)?;
         batches.push((picture.prepare(), vec![room.place()]));
     }
     m.publish(vec![room.place()], batches, lamps, solids)
@@ -102,19 +104,28 @@ fn mural(m: &mut Mesh, room: &Room, size: [f32; 2], up: f32, end: f32) -> Engine
         for i in 0..=N[0] {
             let (u, v) = (i as f32 / N[0] as f32, j as f32 / N[1] as f32);
             let eye = Vec3::new((0.5 - u) * size[0] * end, up + v * size[1], 0.);
-            let hit = (room.wall(eye, Z * end, room.size.z * 1.6)).ok_or_else(|| bad("a mural needs a wall"))?;
+            let hit = (room.wall(eye, Z * end, room.size.z * 1.6))
+                .ok_or_else(|| bad("a mural needs a wall"))?;
             hits.push((hit, u, v));
         }
     }
     // It was laid flat: it stands on the wall's foremost stones.
-    let face = hits.iter().map(|(h, ..)| h.z * end).fold(f32::MAX, f32::min);
+    let face = hits
+        .iter()
+        .map(|(h, ..)| h.z * end)
+        .fold(f32::MAX, f32::min);
     let mut ids = vec![];
     for (hit, u, v) in hits {
         let edge = (u.min(1. - u) * size[0]).min(v.min(1. - v) * size[1]);
         let k = smoothstep(0., 0.45, edge);
         let rock = hit.z * end + 0.5;
         let z = rock + (face - 0.06 - 0.03 * fbm2(3, u * 9., v * 5., 2) - rock) * k;
-        ids.push(point(m, Vec3::new(hit.x, hit.y, z * end), [u, 1. - v], rgb(255, 255, 255))?);
+        ids.push(point(
+            m,
+            Vec3::new(hit.x, hit.y, z * end),
+            [u, 1. - v],
+            rgb(255, 255, 255),
+        )?);
     }
     let wide = N[0] + 1;
     for j in 0..N[1] {
@@ -153,7 +164,11 @@ impl Casting {
                     continue;
                 };
                 let foot = Vec3::new(wall.x, 0., z);
-                if BOTH.iter().any(|e| room.on_a_way(foot + Z * *e * 1.2 - X * side, 4.)) || room.air(foot - X * side * 1.4 + Y * 3.2) < 0.3 {
+                if BOTH
+                    .iter()
+                    .any(|e| room.on_a_way(foot + Z * *e * 1.2 - X * side, 4.))
+                    || room.air(foot - X * side * 1.4 + Y * 3.2) < 0.3
+                {
                     continue;
                 }
                 self.shelf_bay(foot, side, BAY, rng)?;
@@ -169,30 +184,71 @@ impl Casting {
         let lime = |rng: &mut Rng| plaster().lerp(rgb(196, 184, 170), rng.f32());
         for e in BOTH {
             let c = lime(rng);
-            block(&mut self.stone, mid + Z * e * (long * 0.5 - 0.17) + Y * 1.62, [X, Y, Z], Vec3::new(DEEP + 0.07, 1.62, 0.17), c, SAWN, rng)?;
+            block(
+                &mut self.stone,
+                mid + Z * e * (long * 0.5 - 0.17) + Y * 1.62,
+                [X, Y, Z],
+                Vec3::new(DEEP + 0.07, 1.62, 0.17),
+                c,
+                SAWN,
+                rng,
+            )?;
         }
         let c = lime(rng);
-        block(&mut self.stone, mid + Y * 3.32, [X, Y, Z], Vec3::new(DEEP + 0.12, 0.16, long * 0.5 - 0.01), c, SAWN, rng)?;
+        block(
+            &mut self.stone,
+            mid + Y * 3.32,
+            [X, Y, Z],
+            Vec3::new(DEEP + 0.12, 0.16, long * 0.5 - 0.01),
+            c,
+            SAWN,
+            rng,
+        )?;
         for (n, y) in [0.42, 1.42, 2.42].into_iter().enumerate() {
             let whole = rng.f32() < 0.88 || n == 0;
             let c = lime(rng);
             if whole {
-                block(&mut self.stone, mid + Y * (y - 0.075), [X, Y, Z], Vec3::new(DEEP, 0.075, long * 0.5 - 0.35), c, SAWN, rng)?;
+                block(
+                    &mut self.stone,
+                    mid + Y * (y - 0.075),
+                    [X, Y, Z],
+                    Vec3::new(DEEP, 0.075, long * 0.5 - 0.35),
+                    c,
+                    SAWN,
+                    rng,
+                )?;
             } else {
                 let turned = [X, (Y + Z * 0.5).normalize(), (Z - Y * 0.5).normalize()];
-                block(&mut self.stone, mid + Y * (y - 0.4), turned, Vec3::new(DEEP * 0.9, 0.07, long * 0.3), c, SPLIT, rng)?;
+                block(
+                    &mut self.stone,
+                    mid + Y * (y - 0.4),
+                    turned,
+                    Vec3::new(DEEP * 0.9, 0.07, long * 0.3),
+                    c,
+                    SPLIT,
+                    rng,
+                )?;
                 continue;
             }
             if rng.f32() < 0.8 {
                 self.sleeper(mid + Y * y, long - 1., rng)?;
             } else {
                 for _ in 0..4 {
-                    let at = mid + Y * (y + 0.13) + Z * rng.range([-0.8, 0.8]) + X * rng.range([-0.3, 0.3]);
-                    boss(&mut self.cloth, at, rng.range([0.11, 0.15]), rgb(214, 196, 164))?;
+                    let at = mid
+                        + Y * (y + 0.13)
+                        + Z * rng.range([-0.8, 0.8])
+                        + X * rng.range([-0.3, 0.3]);
+                    boss(
+                        &mut self.cloth,
+                        at,
+                        rng.range([0.11, 0.15]),
+                        rgb(214, 196, 164),
+                    )?;
                 }
             }
         }
-        self.stops.push((mid + Y * 1.7, Vec3::new(DEEP, 1.7, long * 0.5)));
+        self.stops
+            .push((mid + Y * 1.7, Vec3::new(DEEP, 1.7, long * 0.5)));
         Ok(())
     }
 
@@ -203,9 +259,24 @@ impl Casting {
         let c = rgb(236, 226, 204).lerp(rgb(150, 134, 112), rng.f32() * 0.8);
         let seed = (rng.f32() * 1e6) as u64;
         // Feet, knees, hips, chest, shoulders, neck, head.
-        let profile = [(0., 0.05), (0.04, 0.13), (0.1, 0.12), (0.3, 0.15), (0.5, 0.2), (0.7, 0.23), (0.8, 0.24), (0.86, 0.13), (0.93, 0.15), (0.985, 0.1), (1., 0.02)];
+        let profile = [
+            (0., 0.05),
+            (0.04, 0.13),
+            (0.1, 0.12),
+            (0.3, 0.15),
+            (0.5, 0.2),
+            (0.7, 0.23),
+            (0.8, 0.24),
+            (0.86, 0.13),
+            (0.93, 0.15),
+            (0.985, 0.1),
+            (1., 0.02),
+        ];
         let wide = |t: f32| {
-            let k = profile.windows(2).find(|w| t <= w[1].0).unwrap_or(&profile[9..11]);
+            let k = profile
+                .windows(2)
+                .find(|w| t <= w[1].0)
+                .unwrap_or(&profile[9..11]);
             k[0].1 + (k[1].1 - k[0].1) * smoothstep(0., 1., (t - k[0].0) / (k[1].0 - k[0].0))
         };
         let mut under: Vec<PointId> = vec![];
@@ -218,7 +289,12 @@ impl Casting {
                     let fold = 1. + 0.16 * fbm2(seed, a.cos() * 2. + t * 9., a.sin() * 2., 3);
                     let y = (a.sin() * r * 0.82 * fold + r * 0.62).max(0.004);
                     let p = bed + Vec3::new(a.cos() * r * 1.2 * fold, y, (t - 0.5) * long * head);
-                    point(&mut self.cloth, p, [0., 0.], forms::dimmed(c, 0.86 + 0.3 * fbm2(seed ^ 4, t * 8., a, 2)))
+                    point(
+                        &mut self.cloth,
+                        p,
+                        [0., 0.],
+                        forms::dimmed(c, 0.86 + 0.3 * fbm2(seed ^ 4, t * 8., a, 2)),
+                    )
                 })
                 .collect::<EngineResult<Vec<_>>>()?;
             if !under.is_empty() {
@@ -262,11 +338,22 @@ impl Casting {
                 let l = rng.range([0.16, 0.36]);
                 let r = rng.range([0.018, 0.034]);
                 let q = p + Y * (y + 0.05);
-                root(&mut self.stone, [(q - way * l, r * 1.9), (q - way * l * 0.75, r), (q + way * l * 0.75, r), (q + way * l, r * 1.8)], 0., c)?;
+                root(
+                    &mut self.stone,
+                    [
+                        (q - way * l, r * 1.9),
+                        (q - way * l * 0.75, r),
+                        (q + way * l * 0.75, r),
+                        (q + way * l, r * 1.8),
+                    ],
+                    0.,
+                    c,
+                )?;
             }
         }
         for (y, r) in [(0.4, 2.6), (1.1, 1.4)] {
-            self.stops.push((mid + Y * y, Vec3::new(r * 0.75, 0.4, r * 0.75)));
+            self.stops
+                .push((mid + Y * y, Vec3::new(r * 0.75, 0.4, r * 0.75)));
         }
         let Some(roof) = room.wall(mid + Y * 2.5, Y, room.size.y * 1.4) else {
             return Err(bad("a burned floor needs a roof it fell from"));
@@ -278,7 +365,12 @@ impl Casting {
                 continue;
             }
             let leans = i % 3 != 0;
-            let top = if leans { mid + round(a + PI + rng.range([-0.7, 0.7])) * rng.range([0.6, 3.]) + Y * rng.range([2.6, roof.y * 0.75]) } else { foot + round(a + 1.4) * rng.range([2.2, 4.]) + Y * 0.35 };
+            let top = if leans {
+                mid + round(a + PI + rng.range([-0.7, 0.7])) * rng.range([0.6, 3.])
+                    + Y * rng.range([2.6, roof.y * 0.75])
+            } else {
+                foot + round(a + 1.4) * rng.range([2.2, 4.]) + Y * 0.35
+            };
             self.burnt_joist(foot - Y * 0.5, top, rng.range([0.16, 0.27]), rng)?;
         }
         // What still hangs round the hole.
@@ -289,13 +381,24 @@ impl Casting {
                 continue;
             };
             let tip = hit - round(a) * rng.range([0.8, 2.2]) - Y * rng.range([0.2, 1.5]);
-            self.burnt_joist(hit + round(a) * 0.8 + Y * 0.5, tip, rng.range([0.14, 0.24]), rng)?;
+            self.burnt_joist(
+                hit + round(a) * 0.8 + Y * 0.5,
+                tip,
+                rng.range([0.14, 0.24]),
+                rng,
+            )?;
         }
         Ok(())
     }
 
     /// What the bones lie in: ash and crumbled plaster, `high` metres deep.
-    fn ash_heap(&mut self, mid: Vec3, reach: f32, high: &dyn Fn(Vec3) -> f32, rng: &mut Rng) -> EngineResult<()> {
+    fn ash_heap(
+        &mut self,
+        mid: Vec3,
+        reach: f32,
+        high: &dyn Fn(Vec3) -> f32,
+        rng: &mut Rng,
+    ) -> EngineResult<()> {
         const RINGS: usize = 14;
         const SIDES: usize = 40;
         let mut inner: Vec<PointId> = vec![];
@@ -304,10 +407,17 @@ impl Casting {
             let row = (0..SIDES)
                 .map(|k| {
                     let p = mid + round(TAU * k as f32 / SIDES as f32) * r;
-                    let rough = if ring == 0 { 0. } else { 0.09 * fbm2(31, p.x * 1.9, p.z * 1.9, 3) };
+                    let rough = if ring == 0 {
+                        0.
+                    } else {
+                        0.09 * fbm2(31, p.x * 1.9, p.z * 1.9, 3)
+                    };
                     let y = if ring == RINGS { -0.3 } else { high(p) + rough };
                     let id = self.stone.add_point(p + Y * y)?;
-                    self.stone.set_point_color(id, forms::dimmed(rgb(186, 180, 172), rng.range([0.8, 1.05])))?;
+                    self.stone.set_point_color(
+                        id,
+                        forms::dimmed(rgb(186, 180, 172), rng.range([0.8, 1.05])),
+                    )?;
                     Ok(id)
                 })
                 .collect::<EngineResult<Vec<_>>>()?;
@@ -338,10 +448,27 @@ impl Casting {
             let turned = [side, along.cross(side), along];
             let half = run.length() / parts as f32 * 0.5;
             let mid = a + run * (t(i) + t(i + 1)) * 0.5 + side * rng.range([-0.012, 0.012]);
-            block(&mut self.enamel, mid, turned, Vec3::new(size * 0.5 * burnt, size * 0.5 * burnt * rng.range([0.85, 1.]), half + 0.004), c, SPLIT, rng)?;
+            block(
+                &mut self.enamel,
+                mid,
+                turned,
+                Vec3::new(
+                    size * 0.5 * burnt,
+                    size * 0.5 * burnt * rng.range([0.85, 1.]),
+                    half + 0.004,
+                ),
+                c,
+                SPLIT,
+                rng,
+            )?;
         }
         if rng.f32() < 0.3 {
-            boss(&mut self.light, b - along * 0.02, size * 0.13, rgb(255, 84, 24))?;
+            boss(
+                &mut self.light,
+                b - along * 0.02,
+                size * 0.13,
+                rgb(255, 84, 24),
+            )?;
         }
         Ok(())
     }
@@ -349,7 +476,12 @@ impl Casting {
     /// Tall slabs shoulder to shoulder round the wall, capstones from one to
     /// the next, dry stones between them. Sap climbs the left of the room,
     /// rot has the right.
-    fn standing_stones(&mut self, room: &Room, picture: &mut Mesh, rng: &mut Rng) -> EngineResult<()> {
+    fn standing_stones(
+        &mut self,
+        room: &Room,
+        picture: &mut Mesh,
+        rng: &mut Rng,
+    ) -> EngineResult<()> {
         let around = TAU * (room.size.x + room.size.z) * 0.5;
         let n = (around / 3.3) as usize;
         let reach = room.size.x.max(room.size.z) * 1.6;
@@ -372,7 +504,13 @@ impl Casting {
             let up = (Y - out * lean + Y.cross(out) * rng.range([-0.05, 0.05])).normalize();
             let side = Y.cross(out);
             let inward = up.cross(side).normalize();
-            let slab = Slab { foot, side: up.cross(inward).normalize(), up, out: inward, h: Vec3::new(rng.range([0.85, 1.25]), high * 0.5, rng.range([0.32, 0.46])) };
+            let slab = Slab {
+                foot,
+                side: up.cross(inward).normalize(),
+                up,
+                out: inward,
+                h: Vec3::new(rng.range([0.85, 1.25]), high * 0.5, rng.range([0.32, 0.46])),
+            };
             self.orthostat(&slab, picture, rng)?;
             let head = foot + up * high;
             if let Some((before, from)) = last {
@@ -393,8 +531,17 @@ impl Casting {
     fn orthostat(&mut self, s: &Slab, picture: &mut Mesh, rng: &mut Rng) -> EngineResult<()> {
         let mid = s.foot + s.up * (s.h.y - 0.3);
         let grey = rgb(255, 255, 250).lerp(rgb(206, 212, 192), rng.f32());
-        block(&mut self.stone, mid, [s.side, s.up, s.out], s.h + Y * 0.3, grey, SPLIT, rng)?;
-        self.stops.push((mid, Vec3::new(s.h.x * 0.9, s.h.y, s.h.x * 0.9)));
+        block(
+            &mut self.stone,
+            mid,
+            [s.side, s.up, s.out],
+            s.h + Y * 0.3,
+            grey,
+            SPLIT,
+            rng,
+        )?;
+        self.stops
+            .push((mid, Vec3::new(s.h.x * 0.9, s.h.y, s.h.x * 0.9)));
         if rng.f32() < 0.62 {
             const N: [usize; 2] = [6, 10];
             let (hx, hy) = (s.h.x * 0.74, (s.h.x * 0.74 * 16. / 9.).min(s.h.y * 0.8));
@@ -407,7 +554,10 @@ impl Casting {
                     let edge = (u.min(1. - u) * 2. * hx).min(v.min(1. - v) * 2. * hy);
                     let stands = -0.05 + 0.075 * smoothstep(0., 0.16, edge);
                     // `side` runs to the right for one who faces the stone.
-                    let p = s.foot + s.side * (u - 0.5) * 2. * hx + s.up * (up_m + (v - 0.5) * 2. * hy) + s.out * (s.h.z + stands);
+                    let p = s.foot
+                        + s.side * (u - 0.5) * 2. * hx
+                        + s.up * (up_m + (v - 0.5) * 2. * hy)
+                        + s.out * (s.h.z + stands);
                     let u = if flip > 0. { u } else { 1. - u };
                     ids.push(point(picture, p, [u, 1. - v], grey)?);
                 }
@@ -427,39 +577,82 @@ impl Casting {
         let run = b - a;
         let along = run.normalize();
         let face = along.cross(Y).normalize();
-        let h = Vec3::new(run.length() * 0.5 + rng.range([0.1, 0.5]), rng.range([0.24, 0.36]), rng.range([0.6, 0.85]));
+        let h = Vec3::new(
+            run.length() * 0.5 + rng.range([0.1, 0.5]),
+            rng.range([0.24, 0.36]),
+            rng.range([0.6, 0.85]),
+        );
         let c = rgb(245, 248, 236);
-        block(&mut self.stone, (a + b) * 0.5 + Y * h.y * 0.75, [along, face.cross(along), face], h, c, SPLIT, rng)
+        block(
+            &mut self.stone,
+            (a + b) * 0.5 + Y * h.y * 0.75,
+            [along, face.cross(along), face],
+            h,
+            c,
+            SPLIT,
+            rng,
+        )
     }
 
     /// A root up a slab's edge: veined with burning sap, or black and dead.
     fn climber(&mut self, s: &Slab, living: bool, rng: &mut Rng) -> EngineResult<()> {
         let edge = if rng.f32() < 0.5 { 1. } else { -1. };
-        let c = if living { rgb(140, 118, 84) } else { rgb(44, 40, 44) };
+        let c = if living {
+            rgb(140, 118, 84)
+        } else {
+            rgb(44, 40, 44)
+        };
         for k in 0..4 {
             let off = rng.range([0.75, 1.1]);
             let wander = |t: f32, rng: &mut Rng| {
-                s.foot + s.side * edge * s.h.x * (off - 0.35 * t * k as f32 * 0.3 + rng.range([-0.12, 0.12])) + s.up * t * s.h.y * 2. + s.out * (s.h.z + 0.04 + rng.range([0., 0.12]))
+                s.foot
+                    + s.side
+                        * edge
+                        * s.h.x
+                        * (off - 0.35 * t * k as f32 * 0.3 + rng.range([-0.12, 0.12]))
+                    + s.up * t * s.h.y * 2.
+                    + s.out * (s.h.z + 0.04 + rng.range([0., 0.12]))
             };
             let r = rng.range([0.05, 0.13]);
-            let splay = s.foot + s.out * rng.range([0.8, 1.7]) + s.side * edge * rng.range([0.4, 1.6]) + Y * 0.02;
+            let splay = s.foot
+                + s.out * rng.range([0.8, 1.7])
+                + s.side * edge * rng.range([0.4, 1.6])
+                + Y * 0.02;
             let top = rng.range([0.6, 0.98]);
-            let path = [(splay, r * 0.5), (wander(0.06, rng), r * 1.3), (wander(0.3 * top, rng), r), (wander(0.6 * top, rng), r * 0.8), (wander(top, rng), r * 0.35)];
+            let path = [
+                (splay, r * 0.5),
+                (wander(0.06, rng), r * 1.3),
+                (wander(0.3 * top, rng), r),
+                (wander(0.6 * top, rng), r * 0.8),
+                (wander(top, rng), r * 0.35),
+            ];
             root(&mut self.enamel, path, if living { 0.6 } else { 0.2 }, c)?;
             if living && k < 2 {
                 // The sap runs in a split along its outer side.
-                let lit = path.map(|(p, q)| (p + s.out * q * 0.78 + Y * 0.01, (q * 0.36).max(0.012)));
+                let lit =
+                    path.map(|(p, q)| (p + s.out * q * 0.78 + Y * 0.01, (q * 0.36).max(0.012)));
                 root(&mut self.light, lit, 0., rgb(255, 164, 38))?;
             }
         }
         if living {
-            self.lamps.push((s.foot + s.up * s.h.y + s.out * (s.h.z + 0.9), rgb(255, 168, 64), 1.6, 7.));
+            self.lamps.push((
+                s.foot + s.up * s.h.y + s.out * (s.h.z + 0.9),
+                rgb(255, 168, 64),
+                1.6,
+                7.,
+            ));
         }
         Ok(())
     }
 
     /// Stones twice as tall as those at the wall, leaning in over the basin.
-    fn leaning_circle(&mut self, room: &Room, at: [f32; 2], picture: &mut Mesh, rng: &mut Rng) -> EngineResult<()> {
+    fn leaning_circle(
+        &mut self,
+        room: &Room,
+        at: [f32; 2],
+        picture: &mut Mesh,
+        rng: &mut Rng,
+    ) -> EngineResult<()> {
         const STONES: usize = 11;
         let mid = Vec3::new(at[0] * room.size.x, 0., at[1] * room.size.z);
         for i in 0..STONES {
@@ -472,10 +665,17 @@ impl Casting {
                 continue;
             };
             let high = (roof.y * 0.85).min(rng.range([6.4, 8.8]));
-            let up = (Y - out * rng.range([0.1, 0.24]) + Y.cross(out) * rng.range([-0.08, 0.08])).normalize();
+            let up = (Y - out * rng.range([0.1, 0.24]) + Y.cross(out) * rng.range([-0.08, 0.08]))
+                .normalize();
             let inward = up.cross(Y.cross(out)).normalize();
             let h = Vec3::new(rng.range([1.15, 1.6]), high * 0.5, rng.range([0.45, 0.65]));
-            let slab = Slab { foot, side: up.cross(inward).normalize(), up, out: inward, h };
+            let slab = Slab {
+                foot,
+                side: up.cross(inward).normalize(),
+                up,
+                out: inward,
+                h,
+            };
             self.orthostat(&slab, picture, rng)?;
             for _ in 0..2 {
                 self.climber(&slab, foot.x < mid.x, rng)?;
@@ -488,7 +688,10 @@ impl Casting {
     /// with antlers laid about it.
     fn sap_basin(&mut self, room: &Room, at: [f32; 2], rng: &mut Rng) -> EngineResult<()> {
         let mid = Vec3::new(at[0] * room.size.x, 0., at[1] * room.size.z);
-        for (n, (r, y, wide)) in [(3.5, 0.07, 0.75), (2.7, 0.24, 0.6), (2.0, 0.45, 0.42)].into_iter().enumerate() {
+        for (n, (r, y, wide)) in [(3.5, 0.07, 0.75), (2.7, 0.24, 0.6), (2.0, 0.45, 0.42)]
+            .into_iter()
+            .enumerate()
+        {
             let stones = (r * 5.) as usize;
             for i in 0..stones {
                 let out = round(TAU * (i as f32 + n as f32 * 0.4) / stones as f32);
@@ -498,13 +701,25 @@ impl Casting {
                 block(&mut self.stone, p, [Y.cross(out), Y, out], h, c, SPLIT, rng)?;
             }
         }
-        turned(&mut self.lens, mid, [(0.02, 1.86, 0.), (0.33, 1.84, 0.), (0.34, 1.7, 0.), (0.34, 0.01, 0.)], 40, rgb(8, 12, 9))?;
+        turned(
+            &mut self.lens,
+            mid,
+            [
+                (0.02, 1.86, 0.),
+                (0.33, 1.84, 0.),
+                (0.34, 1.7, 0.),
+                (0.34, 0.01, 0.),
+            ],
+            40,
+            rgb(8, 12, 9),
+        )?;
         self.stops.push((mid + Y * 0.3, Vec3::new(1.9, 0.3, 1.9)));
         for i in 0..7 {
             let out = round(i as f32 * 2.399);
             self.antler(mid + out * rng.range([3.9, 4.9]), rng)?;
         }
-        self.lamps.push((mid + Y * 1.8, rgb(238, 224, 150), 1.6, 9.));
+        self.lamps
+            .push((mid + Y * 1.8, rgb(238, 224, 150), 1.6, 9.));
         Ok(())
     }
 
@@ -513,11 +728,34 @@ impl Casting {
         let side = Y.cross(way);
         let bone = rgb(214, 190, 150);
         for e in BOTH {
-            let at = |t: f32| p + way * (t * 0.95) + side * e * (0.1 + 0.55 * (t * 2.2).sin()) + Y * (0.07 + 0.75 * t * t);
-            root(&mut self.enamel, [(at(0.), 0.05), (at(0.35), 0.042), (at(0.7), 0.034), (at(1.), 0.012)], 0., bone)?;
+            let at = |t: f32| {
+                p + way * (t * 0.95)
+                    + side * e * (0.1 + 0.55 * (t * 2.2).sin())
+                    + Y * (0.07 + 0.75 * t * t)
+            };
+            root(
+                &mut self.enamel,
+                [
+                    (at(0.), 0.05),
+                    (at(0.35), 0.042),
+                    (at(0.7), 0.034),
+                    (at(1.), 0.012),
+                ],
+                0.,
+                bone,
+            )?;
             for t in [0.3, 0.52, 0.74] {
                 let from = at(t);
-                root(&mut self.enamel, [(from, 0.03), (from + Y * 0.16 + side * e * 0.12, 0.022), (from + Y * 0.36 + side * e * 0.1 + way * 0.06, 0.008)], 0., bone)?;
+                root(
+                    &mut self.enamel,
+                    [
+                        (from, 0.03),
+                        (from + Y * 0.16 + side * e * 0.12, 0.022),
+                        (from + Y * 0.36 + side * e * 0.1 + way * 0.06, 0.008),
+                    ],
+                    0.,
+                    bone,
+                )?;
             }
         }
         Ok(())
@@ -532,8 +770,14 @@ impl Casting {
             let mut last: Option<Vec3> = None;
             for i in 0..=n {
                 let z = i as f32 * STEP - n as f32 * STEP * 0.5;
-                let wall = room.wall(Vec3::new(0., 1.2, z.clamp(-room.size.z + 0.6, room.size.z - 0.6)), X * side, room.size.x * 1.6);
-                let foot = wall.map(|w| Vec3::new(w.x - side * 0.55, 0., w.z)).filter(|f| !room.on_a_way(*f, 4.));
+                let wall = room.wall(
+                    Vec3::new(0., 1.2, z.clamp(-room.size.z + 0.6, room.size.z - 0.6)),
+                    X * side,
+                    room.size.x * 1.6,
+                );
+                let foot = wall
+                    .map(|w| Vec3::new(w.x - side * 0.55, 0., w.z))
+                    .filter(|f| !room.on_a_way(*f, 4.));
                 let Some(foot) = foot else {
                     last = None;
                     continue;
@@ -541,9 +785,15 @@ impl Casting {
                 let high = rng.range([3., 3.9]);
                 let c = forms::dimmed(pine(), rng.range([0.75, 1.]));
                 self.plank(foot - Y * 0.6, foot + Y * high + X * side * 0.08, 0.2, c)?;
-                self.stops.push((foot + Y * high * 0.5, Vec3::new(0.25, high * 0.5, 0.25)));
+                self.stops
+                    .push((foot + Y * high * 0.5, Vec3::new(0.25, high * 0.5, 0.25)));
                 if i % 2 == 0 {
-                    self.plank(foot + Y * high * 0.62 - X * side * 0.06, foot - X * side * 1.35 - Y * 0.1, 0.13, c)?;
+                    self.plank(
+                        foot + Y * high * 0.62 - X * side * 0.06,
+                        foot - X * side * 1.35 - Y * 0.1,
+                        0.13,
+                        c,
+                    )?;
                 }
                 if let Some(from) = last {
                     // Two bays share a post: their boards lie at two depths.
@@ -576,16 +826,34 @@ impl Casting {
             let wide = rng.range([0.09, 0.14]);
             z += wide;
             if rng.f32() < 0.93 {
-                let mid = Vec3::new((z * 0.17).sin() * 0.7 + rng.range([-0.08, 0.08]), 0.048 + up + rng.range([-0.004, 0.004]), z);
+                let mid = Vec3::new(
+                    (z * 0.17).sin() * 0.7 + rng.range([-0.08, 0.08]),
+                    0.048 + up + rng.range([-0.004, 0.004]),
+                    z,
+                );
                 let c = forms::dimmed(pine(), rng.range([0.42, 0.8]));
-                block(&mut self.enamel, mid, axes(rng.range([-5., 5.])), Vec3::new(rng.range([0.8, 1.]), 0.045, wide - 0.014), c, SAWN, rng)?;
+                block(
+                    &mut self.enamel,
+                    mid,
+                    axes(rng.range([-5., 5.])),
+                    Vec3::new(rng.range([0.8, 1.]), 0.045, wide - 0.014),
+                    c,
+                    SAWN,
+                    rng,
+                )?;
             }
             z += wide;
         }
         Ok(())
     }
 
-    fn boards(&mut self, [a, b]: [Vec3; 2], side: f32, deep: f32, rng: &mut Rng) -> EngineResult<()> {
+    fn boards(
+        &mut self,
+        [a, b]: [Vec3; 2],
+        side: f32,
+        deep: f32,
+        rng: &mut Rng,
+    ) -> EngineResult<()> {
         let run = b - a;
         let along = run.normalize();
         let face = Y.cross(along);
@@ -596,7 +864,19 @@ impl Casting {
             if rng.f32() < 0.9 {
                 let c = forms::dimmed(pine(), rng.range([0.55, 1.]));
                 let mid = (a + b) * 0.5 + Y * y + X * side * (deep + rng.range([0., 0.016]));
-                block(&mut self.enamel, mid, [face, Y, along], Vec3::new(0.025, high - 0.008, run.length() * 0.5 + rng.range([0., 0.12])), c, SAWN, rng)?;
+                block(
+                    &mut self.enamel,
+                    mid,
+                    [face, Y, along],
+                    Vec3::new(
+                        0.025,
+                        high - 0.008,
+                        run.length() * 0.5 + rng.range([0., 0.12]),
+                    ),
+                    c,
+                    SAWN,
+                    rng,
+                )?;
             }
             y += high;
         }
@@ -605,12 +885,30 @@ impl Casting {
 
     fn tagged_string(&mut self, a: Vec3, b: Vec3, rng: &mut Rng) -> EngineResult<()> {
         let at = |t: f32| a.lerp(b, t) - Y * (0.5 * (t * PI).sin());
-        root(&mut self.enamel, [0f32, 0.25, 0.5, 0.75, 1.].map(|t| (at(t), 0.012)), 0., rgb(255, 120, 60))?;
+        root(
+            &mut self.enamel,
+            [0f32, 0.25, 0.5, 0.75, 1.].map(|t| (at(t), 0.012)),
+            0.,
+            rgb(255, 120, 60),
+        )?;
         for i in 1..7 {
             let p = at((i as f32 + rng.range([-0.3, 0.3])) / 7.);
             let [x, _, z] = axes(rng.range([-60., 60.]));
-            block(&mut self.enamel, p - Y * 0.27, [x, Y, z], Vec3::new(0.09, 0.14, 0.006), rgb(255, 246, 220), SAWN, rng)?;
-            root(&mut self.enamel, [(p, 0.006), (p - Y * 0.07, 0.006), (p - Y * 0.14, 0.006)], 0., rgb(220, 200, 160))?;
+            block(
+                &mut self.enamel,
+                p - Y * 0.27,
+                [x, Y, z],
+                Vec3::new(0.09, 0.14, 0.006),
+                rgb(255, 246, 220),
+                SAWN,
+                rng,
+            )?;
+            root(
+                &mut self.enamel,
+                [(p, 0.006), (p - Y * 0.07, 0.006), (p - Y * 0.14, 0.006)],
+                0.,
+                rgb(220, 200, 160),
+            )?;
         }
         Ok(())
     }
@@ -633,7 +931,10 @@ impl Casting {
             let long = rng.range([0.45, 1.]) * room.size.x.min(room.size.z);
             let tip = (wall + way * long).with_y(r * rng.range([0.3, 0.8]));
             let way = (tip - wall).normalize();
-            if [0.3, 0.65, 1.].iter().any(|t| room.on_a_way(wall.lerp(tip, *t) * Vec3::new(1., 0., 1.), r + 2.7)) {
+            if [0.3, 0.65, 1.]
+                .iter()
+                .any(|t| room.on_a_way(wall.lerp(tip, *t) * Vec3::new(1., 0., 1.), r + 2.7))
+            {
                 continue;
             }
             self.shaft(wall - way * 1.9, tip, r, rng)?;
@@ -648,8 +949,20 @@ impl Casting {
                 continue;
             }
             let [x, y, z] = axes(rng.range([0., 360.]));
-            let h = Vec3::new(rng.range([0.2, 0.55]), rng.range([0.14, 0.34]), rng.range([0.2, 0.5]));
-            block(&mut self.stone, p + Y * h.y * 0.5, [(x + y * 0.25).normalize(), (y - x * 0.25).normalize(), z], h, rgb(255, 250, 240), SPLIT, rng)?;
+            let h = Vec3::new(
+                rng.range([0.2, 0.55]),
+                rng.range([0.14, 0.34]),
+                rng.range([0.2, 0.5]),
+            );
+            block(
+                &mut self.stone,
+                p + Y * h.y * 0.5,
+                [(x + y * 0.25).normalize(), (y - x * 0.25).normalize(), z],
+                h,
+                rgb(255, 250, 240),
+                SPLIT,
+                rng,
+            )?;
         }
         Ok(())
     }
@@ -667,16 +980,32 @@ impl Casting {
         for j in 0..=steps {
             let t = j as f32 / steps as f32;
             // A joint between the drums.
-            let joint = if (t * long / 1.5).fract() < 0.06 { 0.97 } else { 1. };
+            let joint = if (t * long / 1.5).fract() < 0.06 {
+                0.97
+            } else {
+                1.
+            };
             let ring = (0..SIDES)
                 .map(|k| {
                     let angle = TAU * k as f32 / SIDES as f32;
                     let flute = 0.055 * (0.5 - 0.5 * (angle * 20.).cos()).sqrt();
-                    let chip = (fbm2(seed, angle.cos() * 2.5 + t * long, angle.sin() * 2.5, 3) - 0.28).max(0.) * 0.4;
+                    let chip = (fbm2(seed, angle.cos() * 2.5 + t * long, angle.sin() * 2.5, 3)
+                        - 0.28)
+                        .max(0.)
+                        * 0.4;
                     let q = r * joint * (1. - flute - chip);
-                    let ragged = if j == steps { 0.28 * fbm2(seed ^ 8, angle.cos() * 2., angle.sin() * 2., 3) } else { 0. };
+                    let ragged = if j == steps {
+                        0.28 * fbm2(seed ^ 8, angle.cos() * 2., angle.sin() * 2., 3)
+                    } else {
+                        0.
+                    };
                     let c = rgb(255, 252, 244).lerp(rgb(206, 190, 164), (chip * 6.).min(1.));
-                    point(&mut self.stone, a + along * (t * long + ragged) + (u * angle.cos() + v * angle.sin()) * q, [0., 0.], c)
+                    point(
+                        &mut self.stone,
+                        a + along * (t * long + ragged) + (u * angle.cos() + v * angle.sin()) * q,
+                        [0., 0.],
+                        c,
+                    )
                 })
                 .collect::<EngineResult<Vec<_>>>()?;
             if !under.is_empty() {
@@ -687,9 +1016,15 @@ impl Casting {
             }
             under = ring;
         }
-        let end = point(&mut self.stone, b - along * 0.12, [0., 0.], rgb(230, 216, 192))?;
+        let end = point(
+            &mut self.stone,
+            b - along * 0.12,
+            [0., 0.],
+            rgb(230, 216, 192),
+        )?;
         for k in 0..SIDES {
-            self.stone.add_triangle(under[k], under[(k + 1) % SIDES], end)?;
+            self.stone
+                .add_triangle(under[k], under[(k + 1) % SIDES], end)?;
         }
         let n = (long / (r * 1.4)).ceil() as usize;
         for i in 0..n {
@@ -709,7 +1044,12 @@ impl Casting {
             let at = |i: f32, y: f32, d: f32| Vec3::new(x + i * 1.1, y, wall.z - 0.5 - d);
             for i in BOTH {
                 for d in [0., 1.5] {
-                    self.plank(at(i, -0.4, d), at(i + rng.range([-0.03, 0.03]), 6.6, d), 0.13, pine())?;
+                    self.plank(
+                        at(i, -0.4, d),
+                        at(i + rng.range([-0.03, 0.03]), 6.6, d),
+                        0.13,
+                        pine(),
+                    )?;
                 }
                 self.stops.push((at(i, 2., 0.75), Vec3::new(0.12, 2., 0.8)));
             }
@@ -719,17 +1059,36 @@ impl Casting {
                 }
                 for k in 0..7 {
                     let c = forms::dimmed(pine(), rng.range([0.6, 1.]));
-                    block(&mut self.enamel, at(0., y + 0.09, k as f32 * 0.25), [X, Y, Z], Vec3::new(1.32 + rng.range([0., 0.12]), 0.03, 0.115), c, SAWN, rng)?;
+                    block(
+                        &mut self.enamel,
+                        at(0., y + 0.09, k as f32 * 0.25),
+                        [X, Y, Z],
+                        Vec3::new(1.32 + rng.range([0., 0.12]), 0.03, 0.115),
+                        c,
+                        SAWN,
+                        rng,
+                    )?;
                 }
             }
             for e in BOTH {
-                self.plank(at(e * 0.24 - 0.2, 0., 2.25), at(e * 0.24 - 0.2, 3.3, 1.62), 0.08, pine())?;
+                self.plank(
+                    at(e * 0.24 - 0.2, 0., 2.25),
+                    at(e * 0.24 - 0.2, 3.3, 1.62),
+                    0.08,
+                    pine(),
+                )?;
             }
             for k in 0..9 {
                 let t = k as f32 / 9.;
-                self.plank(at(-0.46, 0.3 + t * 2.9, 2.2 - t * 0.56), at(0.06, 0.3 + t * 2.9, 2.2 - t * 0.56), 0.05, pine())?;
+                self.plank(
+                    at(-0.46, 0.3 + t * 2.9, 2.2 - t * 0.56),
+                    at(0.06, 0.3 + t * 2.9, 2.2 - t * 0.56),
+                    0.05,
+                    pine(),
+                )?;
             }
-            self.lamps.push((at(-side * 2.4, 4.4, 2.6), rgb(150, 200, 255), 3.4, 13.));
+            self.lamps
+                .push((at(-side * 2.4, 4.4, 2.6), rgb(150, 200, 255), 3.4, 13.));
         }
         Ok(())
     }

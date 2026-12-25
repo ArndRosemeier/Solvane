@@ -164,7 +164,16 @@ fn frame(h: &mut Hall, base: Vec3, half: f32, top: f32) -> EngineResult<()> {
         gold,
     )?;
     let hub = at(0., lintel + 0.62, 0.58);
-    block(&mut h.iron, 0., lintel + 0.62, 0.345, 1.45, 1.22, 0.44, iron)?;
+    block(
+        &mut h.iron,
+        0.,
+        lintel + 0.62,
+        0.345,
+        1.45,
+        1.22,
+        0.44,
+        iron,
+    )?;
     seal(h, hub, 1.12, true)?;
     for side in [-1., 1.] {
         let x = side * (half + 0.61);

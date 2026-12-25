@@ -6,7 +6,19 @@ use solvane_base::flat;
 /// 7. GULLY: Textured angular bed & embedded inner-bank rock slabs along
 /// the winding trough + leafy foliage-card hedge_wild & fern rims.
 pub(super) fn gully(d: &mut Dress) {
-    let Dress { camps, pk, c, models, hab, solid, den_pos, ref rl, ref mut rng, ref mut tile, .. } = *d;
+    let Dress {
+        camps,
+        pk,
+        c,
+        models,
+        hab,
+        solid,
+        den_pos,
+        ref rl,
+        ref mut rng,
+        ref mut tile,
+        ..
+    } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let camp_blocked = |x: f32, z: f32| camp_clear(camps, x, z, 0.0);
@@ -118,7 +130,16 @@ pub(super) fn gully(d: &mut Dress) {
 /// 8. DRY_WASH: Open cobble-and-gravel desert channel framed by dry un-mossed
 /// sandstone boulders/cobble bars, driftwood logs, and outer-rim dry scrub.
 pub(super) fn dry_wash(d: &mut Dress) {
-    let Dress { camps, pk, c, models, hab, ref mut rng, ref mut tile, .. } = *d;
+    let Dress {
+        camps,
+        pk,
+        c,
+        models,
+        hab,
+        ref mut rng,
+        ref mut tile,
+        ..
+    } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let camp_blocked = |x: f32, z: f32| camp_clear(camps, x, z, 0.0);
@@ -223,7 +244,17 @@ pub(super) fn dry_wash(d: &mut Dress) {
 /// 9. POND: Ring of Engine reeds in the shallows, ferns & 1-2 willows/shrubs
 /// on one bank, textured mossy granite rim rocks, leaving 1-2 muddy access edges.
 pub(super) fn pond(d: &mut Dress) {
-    let Dress { pk, c, models, hab, solid, ref rl, ref mut rng, ref mut tile, .. } = *d;
+    let Dress {
+        pk,
+        c,
+        models,
+        hab,
+        solid,
+        ref rl,
+        ref mut rng,
+        ref mut tile,
+        ..
+    } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let br = pk.bowl_radius();
@@ -323,7 +354,16 @@ pub(super) fn pond(d: &mut Dress) {
 /// lush wet mossy 12-25 m downhill seep (purely ground paint + ferns +
 /// mossy stones — zero narrow square-celled runnel water planes!).
 pub(super) fn spring(d: &mut Dress) {
-    let Dress { pk, c, models, hab, solid, ref mut rng, ref mut tile, .. } = *d;
+    let Dress {
+        pk,
+        c,
+        models,
+        hab,
+        solid,
+        ref mut rng,
+        ref mut tile,
+        ..
+    } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let br = pk.bowl_radius();
@@ -438,7 +478,16 @@ pub(super) fn spring(d: &mut Dress) {
 /// 11. WATERHOLE: Wide bare trampled mud/dust ring, 1-2 sparse reed tufts,
 /// 2-3 textured sandstone blocks, 1-2 bone piles near rim, 1-2 acacias/shrubs.
 pub(super) fn waterhole(d: &mut Dress) {
-    let Dress { pk, c, models, hab, solid, ref mut rng, ref mut tile, .. } = *d;
+    let Dress {
+        pk,
+        c,
+        models,
+        hab,
+        solid,
+        ref mut rng,
+        ref mut tile,
+        ..
+    } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let br = pk.bowl_radius();
@@ -469,8 +518,7 @@ pub(super) fn waterhole(d: &mut Dress) {
         let d = br * rng.range([0.84, 1.12]);
         let p = [pk.at[0] + d * a.cos(), pk.at[1] + d * a.sin()];
         let sc = rng.range([0.8, 1.4]);
-        let lod =
-            hab.sandstone_boulder[(pk.seed as usize + i) % hab.sandstone_boulder.len()];
+        let lod = hab.sandstone_boulder[(pk.seed as usize + i) % hab.sandstone_boulder.len()];
         let gh = c.drawn_height(p[0], p[1]);
         let place = Place::new(p[0], gh - 0.34 * sc, p[1])
             .with_yaw_deg(rng.range([0.0, 360.0]))

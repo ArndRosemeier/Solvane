@@ -102,7 +102,9 @@ impl BlowBook {
         }
         let mut fidgets = Vec::new();
         for f in page.stands {
-            f.r#move.check().map_err(|e| format!("{}: {e}", path.display()))?;
+            f.r#move
+                .check()
+                .map_err(|e| format!("{}: {e}", path.display()))?;
             fidgets.extend(f.sides());
         }
         let source = cliplib::open(pack)?;
@@ -114,7 +116,11 @@ impl BlowBook {
             for b in row.blows {
                 let [from, to] = b.part;
                 if !(from < b.hit_s && b.hit_s < to) {
-                    return Err(format!("{}: {:?} lands outside its part", path.display(), b.clip));
+                    return Err(format!(
+                        "{}: {:?} lands outside its part",
+                        path.display(),
+                        b.clip
+                    ));
                 }
                 blows.push(Lent {
                     film: Film::load(&mut library, &b.clip, b.part)?,
@@ -125,9 +131,17 @@ impl BlowBook {
                 });
             }
             let carried = Carried::load(&mut library, row.carriage)?;
-            filmed.push(Hold { held: row.held, carried, blows });
+            filmed.push(Hold {
+                held: row.held,
+                carried,
+                blows,
+            });
         }
-        Ok(BlowBook { moves, fidgets, filmed })
+        Ok(BlowBook {
+            moves,
+            fidgets,
+            filmed,
+        })
     }
 
     /// Makes the blows that suit `model`, each landing `hit_s` seconds after
@@ -207,23 +221,43 @@ mod tests {
 
     #[test]
     fn the_book_has_blows_for_every_kind_of_body() {
-        let page: Page = solvane_base::files::read_json(&solvane_base::repo::data().join("looks/moves.json")).unwrap();
+        let page: Page =
+            solvane_base::files::read_json(&solvane_base::repo::data().join("looks/moves.json"))
+                .unwrap();
         for m in &page.moves {
             m.check().unwrap();
         }
         use BodyPlan::*;
         for plan in [Biped, Beast, Crawler, Serpent, Floating, Blob] {
-            let n = page.moves.iter().filter(|m| m.plans.contains(&plan)).count();
-            assert!(n >= 2, "{plan:?}: {n} moves, so it strikes the same way every time");
-            let n = page.stands.iter().filter(|f| f.r#move.plans.contains(&plan)).count();
+            let n = page
+                .moves
+                .iter()
+                .filter(|m| m.plans.contains(&plan))
+                .count();
+            assert!(
+                n >= 2,
+                "{plan:?}: {n} moves, so it strikes the same way every time"
+            );
+            let n = page
+                .stands
+                .iter()
+                .filter(|f| f.r#move.plans.contains(&plan))
+                .count();
             assert!(n >= 2, "{plan:?}: does {n} things as it stands");
         }
         for f in &page.stands {
             f.r#move.check().unwrap();
         }
-        assert!(page.filmed.iter().any(|r| r.held.is_empty()), "no blows for bare hands");
+        assert!(
+            page.filmed.iter().any(|r| r.held.is_empty()),
+            "no blows for bare hands"
+        );
         for b in page.filmed.iter().flat_map(|r| &r.blows) {
-            assert!(b.part[0] < b.hit_s && b.hit_s < b.part[1], "{} lands outside its part", b.clip);
+            assert!(
+                b.part[0] < b.hit_s && b.hit_s < b.part[1],
+                "{} lands outside its part",
+                b.clip
+            );
         }
     }
 
@@ -234,8 +268,12 @@ mod tests {
     fn every_creature_strikes_and_dies_in_more_than_one_way() {
         use super::super::CreatureModels;
         use crate::encounters::CreatureLooks;
-        let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
-        let (dir, licensed) = (solvane_base::repo::game().join("assets/creatures"), solvane_base::repo::assets());
+        let looks =
+            CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+        let (dir, licensed) = (
+            solvane_base::repo::game().join("assets/creatures"),
+            solvane_base::repo::assets(),
+        );
         // Looks that share a file and clips differ in tint and size only.
         let mut files = std::collections::BTreeMap::new();
         for (id, l) in looks.models.iter().filter(|(_, l)| l.shares_blows()) {
@@ -248,7 +286,9 @@ mod tests {
         std::thread::scope(|s| {
             for _ in 0..std::thread::available_parallelism().map_or(2, |n| n.get()) {
                 s.spawn(|| {
-                    while let Some(id) = ids.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+                    while let Some(id) =
+                        ids.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
+                    {
                         let start = std::time::Instant::now();
                         let said = match CreatureModels::load_one(&dir, &licensed, &looks, id) {
                             Err(e) => Err(e.to_string()),
@@ -267,7 +307,10 @@ mod tests {
     }
 
     fn check(m: &super::super::CreatureModel) -> Result<(), String> {
-        let blob = m.lively.as_ref().is_some_and(|l| l.rig.plan() == BodyPlan::Blob);
+        let blob = m
+            .lively
+            .as_ref()
+            .is_some_and(|l| l.rig.plan() == BodyPlan::Blob);
         if m.blows.len() < 2 {
             return Err(format!("only strikes with {:?}", m.blows));
         }
@@ -284,7 +327,9 @@ mod tests {
         if m.lively.is_some() && s.fidgets.is_empty() {
             return Err("only stands".into());
         }
-        if let Some(c) = (s.fidgets.iter().chain(&s.taunts).chain(&s.guard)).find(|c| m.model.find_clip(c).is_none()) {
+        if let Some(c) = (s.fidgets.iter().chain(&s.taunts).chain(&s.guard))
+            .find(|c| m.model.find_clip(c).is_none())
+        {
             return Err(format!("no clip {c}"));
         }
         match m.death_s() {

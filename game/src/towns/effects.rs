@@ -172,7 +172,9 @@ impl Source {
         match (awake, self.live) {
             (true, None) => {
                 let emitter = match self.spray {
-                    Some(white) => self.emitter.with_emissive_intensity(white * scattered(world.light())),
+                    Some(white) => self
+                        .emitter
+                        .with_emissive_intensity(white * scattered(world.light())),
                     None => self.emitter,
                 };
                 self.live = Some(world.particles_mut().start(emitter)?);
@@ -252,10 +254,30 @@ fn a_timed_source_runs_only_in_its_time() {
     let mut fx = Effects::default();
     world.look_orbit(Vec3::ZERO, 0., 1., 0.);
     let early: When = |now| now.hours.rem_euclid(1.) < 0.1;
-    fx.timed(&mut world, ParticleEmitter::flames(Vec3::ZERO, 0.35), 70., Some(early), None).unwrap();
-    assert_eq!(world.particles_mut().running(), 0, "it waits to be told the time");
+    fx.timed(
+        &mut world,
+        ParticleEmitter::flames(Vec3::ZERO, 0.35),
+        70.,
+        Some(early),
+        None,
+    )
+    .unwrap();
+    assert_eq!(
+        world.particles_mut().running(),
+        0,
+        "it waits to be told the time"
+    );
     for (hours, running) in [(7.05, 1), (7.5, 0), (8., 1)] {
-        fx.tick(&mut world, 1., Moment { hours, seconds: 0., ..Moment::default() }).unwrap();
+        fx.tick(
+            &mut world,
+            1.,
+            Moment {
+                hours,
+                seconds: 0.,
+                ..Moment::default()
+            },
+        )
+        .unwrap();
         assert_eq!(world.particles_mut().running(), running, "at {hours}");
     }
 }

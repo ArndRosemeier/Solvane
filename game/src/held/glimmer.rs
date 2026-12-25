@@ -129,7 +129,12 @@ fn seeker_works_on_real_blades_at_every_tier() {
                 local: true,
                 ..Default::default()
             };
-            for (part, _) in model.parts.iter_mut().zip(&model.metal).filter(|(_, m)| **m) {
+            for (part, _) in model
+                .parts
+                .iter_mut()
+                .zip(&model.metal)
+                .filter(|(_, m)| **m)
+            {
                 glimmer.finish(&rules, &looks.enchantments, &item, part);
             }
             assert!(

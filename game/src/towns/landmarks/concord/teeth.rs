@@ -13,9 +13,15 @@ const JOINT: [f32; 2] = [5.6, 6.8];
 const REACH: f32 = 38.;
 /// Rock is laid from below the lowest wave up, and never over deep water.
 const FOOT: f32 = -4.5;
-const SEA_WORN: Dress = Dress { chip_m: 0.3, worn: 0.6 };
+const SEA_WORN: Dress = Dress {
+    chip_m: 0.3,
+    worn: 0.6,
+};
 /// Where the block above has gone, the top is one rough break.
-const SNAPPED: Dress = Dress { chip_m: 1.3, worn: 0.85 };
+const SNAPPED: Dress = Dress {
+    chip_m: 1.3,
+    worn: 0.85,
+};
 
 pub(super) fn build(land: &Continent, art: &mut Art) -> EngineResult<()> {
     let Some(ridge) = land.map.ridges.iter().find(|r| r.id == RIDGE) else {
@@ -42,13 +48,19 @@ fn sheets(rng: &mut Rng) -> Vec<Sheet> {
     while from < REACH {
         let half = rng.range([0.9, 2.3]);
         // A hard sheet is left standing where its neighbours broke away.
-        let proud = if rng.f32() < 0.35 { rng.range([5., 11.]) } else { rng.range([0., 2.5]) };
+        let proud = if rng.f32() < 0.35 {
+            rng.range([5., 11.])
+        } else {
+            rng.range([0., 2.5])
+        };
         let lengths = (2. * REACH / JOINT[0]) as usize + 3;
         all.push(Sheet {
             mid: from + half,
             half,
             shift: [rng.range([0., JOINT[0]]), rng.range([0., JOINT[1]])],
-            stands: (0..lengths).map(|_| proud * rng.range([0.4, 1.]) + rng.range([1.4, 4.])).collect(),
+            stands: (0..lengths)
+                .map(|_| proud * rng.range([0.4, 1.]) + rng.range([1.4, 4.]))
+                .collect(),
         });
         from += half * 2.;
     }
@@ -60,7 +72,9 @@ fn tooth(art: &mut Art, land: &Continent, x: f32, z: f32, seed: u64) -> EngineRe
     let sea = land.map.frame.sea_level_m;
     let at = Place::new(x, sea, z);
     // One strike for the whole reef, a little out from tooth to tooth.
-    let lie = Place::default().with_yaw_deg(rng.range([28., 44.])).with_pitch_deg(rng.range([17., 25.]));
+    let lie = Place::default()
+        .with_yaw_deg(rng.range([28., 44.]))
+        .with_pitch_deg(rng.range([17., 25.]));
     let frame = lie.to_matrix();
     let axes = [Vec3::X, Vec3::Y, Vec3::Z].map(|d| frame.transform_vector3(d));
     let sheets = sheets(&mut rng);
@@ -104,17 +118,31 @@ fn tooth(art: &mut Art, land: &Continent, x: f32, z: f32, seed: u64) -> EngineRe
                 // Black where the sea keeps it wet, pale where birds sit.
                 let wet = ((c.y - 0.6) / 2.4).clamp(0., 1.);
                 let tone = rng.range([0.84, 1.12]) * (0.55 + 0.45 * wet);
-                let dye = rgb((206. * tone) as u8, (194. * tone) as u8, (200. * tone) as u8);
+                let dye = rgb(
+                    (206. * tone) as u8,
+                    (194. * tone) as u8,
+                    (200. * tone) as u8,
+                );
                 let dress = if top { SNAPPED } else { SEA_WORN };
                 hewn::block(&mut stone, c, axes, half, dye, dress, &mut rng)?;
                 if c.y + half.y > -2. {
-                    art.solid(Place { position: at.position + c, ..lie }, half);
+                    art.solid(
+                        Place {
+                            position: at.position + c,
+                            ..lie
+                        },
+                        half,
+                    );
                 }
             }
         }
     }
     hewn::stone_of("granite", 3.4, &mut stone)?;
-    stone.set_growth(Growth { moss: 0.14, lichen: 0.2, stains: 0.45 })?;
+    stone.set_growth(Growth {
+        moss: 0.14,
+        lichen: 0.2,
+        stains: 0.45,
+    })?;
     art.add(stone, at);
     Ok(())
 }

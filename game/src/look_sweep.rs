@@ -250,7 +250,11 @@ impl LookSweep {
                 let (x, y, z) = match p[..] {
                     [x, y, z] => (x, y, z),
                     [x, z] => (x, continent.drawn_height(x, z), z),
-                    _ => return Err(format!("SOLVANE_LOOK {want:?}: use at:<x>/<y>/<z>, or at:<x>/<z> on the ground")),
+                    _ => {
+                        return Err(format!(
+                        "SOLVANE_LOOK {want:?}: use at:<x>/<y>/<z>, or at:<x>/<z> on the ground"
+                    ))
+                    }
                 };
                 stops.push(Stop {
                     id: want.clone(),
@@ -262,9 +266,7 @@ impl LookSweep {
             }
             if want == "rooms" || want.starts_with("rooms:") {
                 let only = want.strip_prefix("rooms:");
-                for w in
-                    (continent.dungeons.iter()).filter(|w| only.is_none_or(|o| o == w.id()))
-                {
+                for w in (continent.dungeons.iter()).filter(|w| only.is_none_or(|o| o == w.id())) {
                     stops.extend(rooms(w));
                 }
             }
@@ -306,7 +308,9 @@ impl LookSweep {
         if self.stops.is_none() {
             host.apply_intent(who, Intent::Cheat(Cheat::AggroOff(true)));
             std::fs::create_dir_all(&self.out).map_err(|e| self.bad(e))?;
-            let stops = self.plan(here.continent, here.gate).map_err(EngineError::InvalidValue)?;
+            let stops = self
+                .plan(here.continent, here.gate)
+                .map_err(EngineError::InvalidValue)?;
             println!("look sweep: {} places", stops.len());
             self.total = stops.len();
             self.stops = Some(stops);
@@ -384,7 +388,10 @@ impl LookSweep {
                 let fell = self.away >= FELL_FRAMES;
                 if fell {
                     self.away = 0;
-                    println!("look sweep: nobody can stand at {}, the player is at {:?}", stop.id, here.feet);
+                    println!(
+                        "look sweep: nobody can stand at {}, the player is at {:?}",
+                        stop.id, here.feet
+                    );
                 }
                 self.step = Step::Settle(waited + 1, settled);
                 if waited % 50 == 49 {
@@ -408,11 +415,16 @@ impl LookSweep {
                 );
                 let name = file_name(&stop.id);
                 let frames = lit + 1;
-                world.set_debug_shading(if frames > SHOT_FRAMES { self.shading } else { 0 });
+                world.set_debug_shading(if frames > SHOT_FRAMES {
+                    self.shading
+                } else {
+                    0
+                });
                 if frames == SHOT_FRAMES {
                     self.picture(world, &format!("{name}-{k}.png"));
                 }
-                self.step = if frames < SHOT_FRAMES || (self.shading != 0 && frames < SHADED_FRAMES) {
+                self.step = if frames < SHOT_FRAMES || (self.shading != 0 && frames < SHADED_FRAMES)
+                {
                     Step::Shoot(k, frames)
                 } else {
                     if self.shading != 0 {
@@ -635,9 +647,8 @@ fn wilds(c: &Continent, only: Option<&str>) -> Vec<Stop> {
         for _ in 0..4000 {
             let (x, z) = (rng.range([x0, x1]), rng.range([z0, z1]));
             let yaw_deg = rng.range([0.0, 360.0]);
-            let away = |p: &Place| {
-                dist(p.at, [x, z]) > p.footprint_m.unwrap_or(0.0) + WILDS_OFF_PLACES_M
-            };
+            let away =
+                |p: &Place| dist(p.at, [x, z]) > p.footprint_m.unwrap_or(0.0) + WILDS_OFF_PLACES_M;
             if c.map.region_at([x, z]).id == r.id
                 && c.map.on_land([x, z])
                 && c.map.places.iter().all(away)

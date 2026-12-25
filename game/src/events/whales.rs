@@ -62,7 +62,11 @@ impl Whales {
         dt: f32,
     ) -> EngineResult<()> {
         let eye = world.camera().eye();
-        let now = host.events().now.as_ref().filter(|n| n.kind == Kind::WhalePassage);
+        let now = host
+            .events()
+            .now
+            .as_ref()
+            .filter(|n| n.kind == Kind::WhalePassage);
         let far = |s: &Shown| flat::dist(eye, s.pod.middle(clock_s)) > FAR_M;
         if let Some(s) = self.shown.take_if(|s| now != Some(&s.now) || far(s)) {
             for b in s.bodies {
@@ -70,12 +74,23 @@ impl Whales {
             }
         }
         if let (Some(now), None) = (now.filter(|n| clock_s < n.ends_s), &self.shown) {
-            let pod = host.rules().events.pod(now).ok_or_else(|| EngineError::InvalidValue("whales with no way".into()))?;
+            let pod = host
+                .rules()
+                .events
+                .pod(now)
+                .ok_or_else(|| EngineError::InvalidValue("whales with no way".into()))?;
             if flat::dist(eye, pod.middle(clock_s)) < NEAR_M {
                 let dir = crate::game_root().join("assets/creatures");
-                let load = move || crate::character::load_model(dir.join("creature_great_whale.glb"), &dir);
+                let load = move || {
+                    crate::character::load_model(dir.join("creature_great_whale.glb"), &dir)
+                };
                 let loading = Some(Job::start("great whale", load)?);
-                self.shown = Some(Shown { now: now.clone(), pod, loading, bodies: vec![] });
+                self.shown = Some(Shown {
+                    now: now.clone(),
+                    pod,
+                    loading,
+                    bodies: vec![],
+                });
             }
         }
         let Some(shown) = &mut self.shown else {
@@ -87,7 +102,13 @@ impl Whales {
             for _ in &shown.pod.whales {
                 let entity = world.spawn_animated_shared(model.clone(), Place::default())?;
                 world.play_animation(entity, "Swim")?;
-                shown.bodies.push(Body { entity, clip: "Swim", done: None, was: None, stirs_s: 0.0 });
+                shown.bodies.push(Body {
+                    entity,
+                    clip: "Swim",
+                    done: None,
+                    was: None,
+                    stirs_s: 0.0,
+                });
             }
             let id = shown.now.id();
             if self.heard.as_ref() != Some(&id) {
@@ -126,7 +147,13 @@ impl Own {
             -pose.pitch_deg.to_radians(),
             pose.roll_deg.to_radians(),
         );
-        Self { middle: Vec3::new(x, sea + pose.up_m, z), turn, yaw, scale: whale.long_m / MODEL_LONG_M, sea }
+        Self {
+            middle: Vec3::new(x, sea + pose.up_m, z),
+            turn,
+            yaw,
+            scale: whale.long_m / MODEL_LONG_M,
+            sea,
+        }
     }
 
     /// `p`, metres of the model from its middle, in the world.
@@ -141,7 +168,13 @@ impl Own {
 }
 
 impl Body {
-    fn swim(&mut self, world: &mut World, whale: &Whale, pose: &Pose, own: &Own) -> EngineResult<()> {
+    fn swim(
+        &mut self,
+        world: &mut World,
+        whale: &Whale,
+        pose: &Pose,
+        own: &Own,
+    ) -> EngineResult<()> {
         let clip = match pose.act {
             Some((Move::Dive, t, _)) if t > DIVES_AT_S => "Dive",
             Some((Move::Leap, t, _)) if t > 1.6 => "Breach",
@@ -151,7 +184,11 @@ impl Body {
             self.clip = clip;
             world.play_animation(self.entity, clip)?;
             // The greater the slower.
-            let pace = if clip == "Swim" { 14.0 / whale.long_m } else { 1.0 };
+            let pace = if clip == "Swim" {
+                14.0 / whale.long_m
+            } else {
+                1.0
+            };
             world.set_animation_speed(self.entity, pace)?;
         }
         let foot = own.point(Vec3::NEG_Y * MODEL_MIDDLE_M);
@@ -202,7 +239,9 @@ impl Body {
         let heard = eye.distance(own.middle) < HEARD_M;
         let (moment, at) = match act {
             Move::Breath => {
-                let at = own.point(BLOWS_AT).max(Vec3::new(f32::MIN, own.sea, f32::MIN));
+                let at = own
+                    .point(BLOWS_AT)
+                    .max(Vec3::new(f32::MIN, own.sea, f32::MIN));
                 throw(world, blow(at, own, size))?;
                 (EventMoment::WhaleBlows, at)
             }
@@ -228,10 +267,14 @@ impl Body {
 /// the sea round it shows, so it is lifted less the less sun there is, or it
 /// glows in the rain.
 fn throw(world: &mut World, water: impl IntoIterator<Item = ParticleEmitter>) -> EngineResult<()> {
-    let sun = world.physical_sky().map_or(1.0, |s| s.weather.sun.clamp(0.0, 1.0));
+    let sun = world
+        .physical_sky()
+        .map_or(1.0, |s| s.weather.sun.clamp(0.0, 1.0));
     let lift = 0.18 + 0.82 * sun;
     for e in water {
-        world.particles_mut().burst(e.with_emissive_intensity(e.emissive_intensity() * lift))?;
+        world
+            .particles_mut()
+            .burst(e.with_emissive_intensity(e.emissive_intensity() * lift))?;
     }
     Ok(())
 }
@@ -293,7 +336,10 @@ fn blow(at: Vec3, own: &Own, size: f32) -> [ParticleEmitter; 2] {
             .with_size(0.4 * size)
             .with_lifetime(3.2)
             .with_burst_count(130),
-        drops(at, 90, size * 0.6).with_velocity(up).with_velocity_jitter(Vec3::new(1.6, 3.5, 1.6) * size).with_lifetime(1.6),
+        drops(at, 90, size * 0.6)
+            .with_velocity(up)
+            .with_velocity_jitter(Vec3::new(1.6, 3.5, 1.6) * size)
+            .with_lifetime(1.6),
     ]
 }
 
@@ -328,12 +374,14 @@ fn crown(at: Vec3, size: f32) -> Vec<ParticleEmitter> {
         .with_lifetime(4.6)
         .with_burst_count(170)];
     for i in 0..TONGUES {
-        let turn = (i as f32 + 0.3 * (i as f32 * 2.4).sin()) / TONGUES as f32 * std::f32::consts::TAU;
+        let turn =
+            (i as f32 + 0.3 * (i as f32 * 2.4).sin()) / TONGUES as f32 * std::f32::consts::TAU;
         let out = Vec3::new(turn.sin(), 0.0, turn.cos());
         let high = 2.6 + 6.4 * (i as f32 * 1.9).sin().powi(2);
         let throw = (out * (2.4 + 2.6 * (i as f32 * 2.7).cos().abs()) + Vec3::Y * high) * size;
         let from = at + out * 1.7 * size;
-        let falls = |e: ParticleEmitter| e.with_velocity(throw).with_acceleration(Vec3::NEG_Y * 8.6);
+        let falls =
+            |e: ParticleEmitter| e.with_velocity(throw).with_acceleration(Vec3::NEG_Y * 8.6);
         all.push(
             falls(white(from, 0.17))
                 .with_velocity_jitter(Vec3::new(0.7, 3.2, 0.7) * size)

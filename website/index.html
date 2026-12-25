@@ -3,11 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Solvane Alpha — A high fantasy RPG</title>
-  <meta name="description" content="Explore Veridia alone or in a party of up to four. Discover Solvane, a free, open-source high fantasy RPG for Windows, now in alpha.">
-  <meta name="theme-color" content="#060f19">
+  <title>Solvane | A high fantasy RPG for one to four players</title>
+  <meta name="description" content="Cities, wars, dungeons and dragons under a shattered moon. Solvane is a free, open-source high fantasy RPG for Windows. Play Veridia alone or with three friends.">
+  <meta name="theme-color" content="#04080d">
+  <meta property="og:title" content="Solvane">
+  <meta property="og:description" content="A free high fantasy RPG for one to four players, under a shattered moon.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://apps.futuremagic.de/solvane/media/scenes/hero.webp">
   <link rel="icon" href="mark.svg">
-  <link rel="preload" href="media/crown.webp" as="image">
+  <link rel="preload" href="media/scenes/hero.webp" as="image">
   <link rel="stylesheet" href="site.css">
   <script defer src="callings.js"></script>
   <script defer src="site.js"></script>
@@ -25,60 +29,145 @@
   <symbol id="github" viewBox="0 0 24 24">
     <path fill="currentColor" d="M12 .7a11.5 11.5 0 0 0-3.63 22.41c.58.1.79-.25.79-.56v-2.14c-3.2.7-3.87-1.35-3.87-1.35-.52-1.33-1.28-1.68-1.28-1.68-1.05-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.7 1.25 3.36.96.1-.74.4-1.25.73-1.53-2.55-.29-5.24-1.28-5.24-5.69 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.76 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.73.8 1.18 1.83 1.18 3.08 0 4.42-2.69 5.4-5.25 5.68.41.36.78 1.06.78 2.14v3.13c0 .31.21.67.79.56A11.5 11.5 0 0 0 12 .7Z"/>
   </symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4l13 8-13 8z"/></symbol>
 </svg>
 <header>
   <a href="#home" aria-label="Solvane home"><img src="mark.svg" width="56" height="56" alt=""></a>
   <nav id="navigation" aria-label="Main">
-    <a href="#home" aria-current="location">Home</a><a href="#gallery">Gallery</a><a href="#world">World</a><a href="#classes">Classes</a>
-    <a href="#engine">Engine</a><a href="#development">Development</a><a href="manual.html">Manual</a>
+    <a href="#cities">World</a><a href="#wars">Wars</a><a href="#depths">Dungeons</a><a href="#classes">Classes</a>
+    <a href="#gallery">Gallery</a><a href="#engine">Making of</a><a href="manual.html">Manual</a>
   </nav>
   <button id="sound" aria-pressed="false" aria-label="Title music">
     <span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
     <span>Music off</span>
   </button>
   <audio loop preload="none" src="media/orrery.ogg"></audio>
-  <a class="outline" href="https://github.com/ArndRosemeier/Solvane/releases/latest/download/Play-Solvane.exe" download><svg><use href="#down"/></svg>Download</a>
+  <a class="outline" href="https://github.com/ArndRosemeier/Solvane/releases/latest/download/Play-Solvane.exe" download><svg><use href="#down"/></svg>Play free</a>
   <button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="navigation"><svg viewBox="0 0 24 24"><path d="M1 5h22M1 12h22M1 19h22"/></svg></button>
 </header>
 <main>
 <section id="home" aria-label="Solvane">
-  <div class="art"><img class="active" src="media/crown.webp" fetchpriority="high" alt="Cover art of a red-cloaked traveller facing a castle beneath the shattered moon"></div>
-  <canvas id="sky" aria-hidden="true"></canvas>
-  <div class="poster">
-    <div class="intro">
-      <h1><img src="media/logo.webp" alt="Solvane" width="1457" height="501" fetchpriority="high"><span class="alpha">Open Alpha</span></h1>
-      <p>A high fantasy RPG for 1–4 players</p>
-      <a class="gold" href="https://github.com/ArndRosemeier/Solvane/releases/latest/download/Play-Solvane.exe" download><svg><use href="#windows"/></svg>Download for Windows</a>
-      <small>Free · Windows 10/11 x64 · 10 GB free space</small>
+  <div class="screen" data-clip="hero"><img src="media/scenes/hero.webp" fetchpriority="high" alt=""></div>
+  <div class="intro">
+    <h1><img src="media/logo.webp" alt="Solvane" width="1457" height="501" fetchpriority="high"></h1>
+    <p>The moon broke. The world went on.</p>
+    <div class="calls">
+      <a class="gold" href="https://github.com/ArndRosemeier/Solvane/releases/latest/download/Play-Solvane.exe" download><svg aria-hidden="true"><use href="#windows"/></svg>Play free on Windows</a>
+      <button class="ghost" id="watch"><svg aria-hidden="true"><use href="#play"/></svg>Watch the trailer</button>
     </div>
+    <small>Open alpha · One to four players · Free and open source</small>
   </div>
-  <div class="controls">
-    <div class="slides" role="group" aria-label="Concept art">
-      <button class="prev" aria-label="Previous artwork"><svg><use href="#next"/></svg></button>
-      <button data-art="crown" aria-pressed="true"><img src="media/crown-small.webp" alt="The Pale Crown"></button>
-      <button data-art="veridia" aria-pressed="false"><img src="media/veridia-small.webp" alt="Veridia"></button>
-      <button data-art="reach" aria-pressed="false"><img src="media/reach-small.webp" alt="Emerald Reach"></button>
-      <button data-art="frost" aria-pressed="false"><img src="media/frost-small.webp" alt="The Frozen Crown"></button>
-      <button class="next" aria-label="Next artwork"><svg><use href="#next"/></svg></button>
-    </div>
+  <button id="still" class="pause" aria-pressed="false">Pause the films</button>
+</section>
+<section id="facts" aria-label="Veridia in numbers">
+  <p>One continent without a border between its regions. Every film on this page was shot in the game.</p>
+  <dl>
+    <div><dt>dungeons</dt><dd>32</dd></div><div><dt>creatures</dt><dd>318</dd></div><div><dt>bosses</dt><dd>194</dd></div>
+    <div><dt>quests</dt><dd>324</dd></div><div><dt>wars</dt><dd>5</dd></div><div><dt>pieces of music</dt><dd>107</dd></div>
+  </dl>
+</section>
+<section class="stage " id="cities" aria-labelledby="cities-title">
+  <div class="screen"></div>
+  <div class="copy">
+    <small>The cities of Veridia</small>
+    <h2 id="cities-title">Ten peoples.<br>No two cities alike.</h2>
+    <p>Dwarves cut theirs into a mountain. Elves hung one over a waterfall and another in the crowns of trees. Walk in through the gate, or pay a mage to send you.</p>
   </div>
-  <div class="cities" role="group" aria-label="Featured in-game screenshots">
-    <div class="city-rule"><a href="#gallery"><span>In-game screenshots</span></a></div>
-    <div class="strip">
-      <a href="#view-sylvaris" data-city="view-sylvaris"><img src="media/views/sylvaris-small.webp" alt=""><span>Sylvaris</span><svg aria-hidden="true"><use href="#expand"/></svg></a>
-      <a href="#view-khaz-durn" data-city="view-khaz-durn"><img src="media/views/khaz-durn-small.webp" alt=""><span>Khaz-Dûrn</span><svg aria-hidden="true"><use href="#expand"/></svg></a>
-      <a href="#view-vael-root" data-city="view-vael-root"><img src="media/views/vael-root-small.webp" alt=""><span>Vael-Root</span><svg aria-hidden="true"><use href="#expand"/></svg></a>
-      <a href="#view-nyx-vael" data-city="view-nyx-vael"><img src="media/views/nyx-vael-small.webp" alt=""><span>Nyx-Vael</span><svg aria-hidden="true"><use href="#expand"/></svg></a>
-      <a href="#view-cinderwick" data-city="view-cinderwick"><img src="media/views/cinderwick-small.webp" alt=""><span>Cinderwick</span><svg aria-hidden="true"><use href="#expand"/></svg></a>
-    </div>
+  <div class="reel" role="group" aria-label="The cities of Veridia">
+    <a href="media/scenes/cinderwick.webp" data-clip="cinderwick"><img loading="lazy" src="media/scenes/cinderwick-small.webp" width="480" height="270" alt=""><strong>Cinderwick</strong><span>The free port where every road begins</span></a>
+    <a href="media/scenes/solkara.webp" data-clip="solkara"><img loading="lazy" src="media/scenes/solkara-small.webp" width="480" height="270" alt=""><strong>Solkara</strong><span>The city that keeps the First Flame</span></a>
+    <a href="media/scenes/sylvaris.webp" data-clip="sylvaris"><img loading="lazy" src="media/scenes/sylvaris-small.webp" width="480" height="270" alt=""><strong>Sylvaris</strong><span>Crystal bridges above the falls</span></a>
+    <a href="media/scenes/vael-root.webp" data-clip="vael-root"><img loading="lazy" src="media/scenes/vael-root-small.webp" width="480" height="270" alt=""><strong>Vael-Root</strong><span>A town in the crowns of great trees</span></a>
+    <a href="media/scenes/khaz-durn.webp" data-clip="khaz-durn"><img loading="lazy" src="media/scenes/khaz-durn-small.webp" width="480" height="270" alt=""><strong>Khaz-Dûrn</strong><span>Two stone founders guard the gate</span></a>
+    <a href="media/scenes/nyx-vael.webp" data-clip="nyx-vael"><img loading="lazy" src="media/scenes/nyx-vael-small.webp" width="480" height="270" alt=""><strong>Nyx-Vael</strong><span>Black towers that never see the sun</span></a>
+    <a href="media/scenes/grom-vash.webp" data-clip="grom-vash"><img loading="lazy" src="media/scenes/grom-vash-small.webp" width="480" height="270" alt=""><strong>Grom-Vash</strong><span>Basalt, bone and watch fires</span></a>
   </div>
+</section>
+<section class="stage " id="fight" aria-labelledby="fight-title">
+  <div class="screen"></div>
+  <div class="copy">
+    <small>Combat</small>
+    <h2 id="fight-title">Magic with<br>weight</h2>
+    <p>Choose your target, mind your mana and time your cast. Every spell throws its own light on the walls. Alone you can win most fights with something in reserve. Then the second one hears you.</p>
+  </div>
+  <div class="reel" role="group" aria-label="Combat">
+    <a href="media/scenes/fight-dragon.webp" data-clip="fight-dragon"><img loading="lazy" src="media/scenes/fight-dragon-small.webp" width="480" height="270" alt=""><strong>Against a dragon</strong><span>Bring friends</span></a>
+    <a href="media/scenes/fight-fire.webp" data-clip="fight-fire"><img loading="lazy" src="media/scenes/fight-fire-small.webp" width="480" height="270" alt=""><strong>Fire and falling stars</strong><span>The wizard’s answer to a crowd</span></a>
+    <a href="media/scenes/fight-steel.webp" data-clip="fight-steel"><img loading="lazy" src="media/scenes/fight-steel-small.webp" width="480" height="270" alt=""><strong>Steel and sunlight</strong><span>A paladin holds the line</span></a>
+  </div>
+</section>
+<section class="stage " id="wars" aria-labelledby="wars-title">
+  <div class="screen"></div>
+  <div class="copy">
+    <small>Five wars without end</small>
+    <h2 id="wars-title">Pick a side.<br>Push the line.</h2>
+    <p>From your second level to your last there is a front that needs you. Two armies meet, fall and march again. Help one and its line moves forward. Bring down a champion and the enemy falters.</p>
+  </div>
+  <div class="reel" role="group" aria-label="Five wars without end">
+    <a href="media/scenes/war-downs.webp" data-clip="war-downs"><img loading="lazy" src="media/scenes/war-downs-small.webp" width="480" height="270" alt=""><strong>The Broken Wheel</strong><span>Suncoast Downs · Levels 8 to 10</span></a>
+    <a href="media/scenes/war-korrath.webp" data-clip="war-korrath"><img loading="lazy" src="media/scenes/war-korrath-small.webp" width="480" height="270" alt=""><strong>The Korrath Line</strong><span>Under the pillar · Levels 14 to 17</span></a>
+    <a href="media/scenes/war-flats.webp" data-clip="war-flats"><img loading="lazy" src="media/scenes/war-flats-small.webp" width="480" height="270" alt=""><strong>The Cold Clutch</strong><span>War of the Flats · Levels 55 to 60</span></a>
+  </div>
+</section>
+<section class="stage " id="depths" aria-labelledby="depths-title">
+  <div class="screen"></div>
+  <div class="copy">
+    <small>Thirty-two dungeons</small>
+    <h2 id="depths-title">Every one built<br>by other hands</h2>
+    <p>A forge with lava in its canals. An abbey that prays to the wrong thing. A library a tower fell on. Each dungeon has its own stone, its own light and its own reason to be feared.</p>
+  </div>
+  <div class="reel" role="group" aria-label="Thirty-two dungeons">
+    <a href="media/scenes/bel-khaz.webp" data-clip="bel-khaz"><img loading="lazy" src="media/scenes/bel-khaz-small.webp" width="480" height="270" alt=""><strong>The Sunken Forge</strong><span>Bel-Khaz still burns</span></a>
+    <a href="media/scenes/saint-veyn.webp" data-clip="saint-veyn"><img loading="lazy" src="media/scenes/saint-veyn-small.webp" width="480" height="270" alt=""><strong>Saint Veyn</strong><span>The Blighted Abbey</span></a>
+    <a href="media/scenes/pale-conclave.webp" data-clip="pale-conclave"><img loading="lazy" src="media/scenes/pale-conclave-small.webp" width="480" height="270" alt=""><strong>The Pale Conclave</strong><span>A vault of twelve chairs</span></a>
+    <a href="media/scenes/sheared-spire.webp" data-clip="sheared-spire"><img loading="lazy" src="media/scenes/sheared-spire-small.webp" width="480" height="270" alt=""><strong>The Sheared Spire</strong><span>Books, dust and open sky</span></a>
+    <a href="media/scenes/sky-roost.webp" data-clip="sky-roost"><img loading="lazy" src="media/scenes/sky-roost-small.webp" width="480" height="270" alt=""><strong>The Sky-Roost</strong><span>Where Vaelryx waits</span></a>
+  </div>
+</section>
+<section class="stage " id="living" aria-labelledby="living-title">
+  <div class="screen"></div>
+  <div class="copy">
+    <small>Under an open sky</small>
+    <h2 id="living-title">The world keeps<br>its own time</h2>
+    <p>A star falls and leaves a crater. The sea draws back from a cave nobody has seen dry. Whales pass the headland. Nobody hands you a quest for it. You hear it, look up and go.</p>
+  </div>
+  <div class="reel" role="group" aria-label="Under an open sky">
+    <a href="media/scenes/volcano.webp" data-clip="volcano"><img loading="lazy" src="media/scenes/volcano-small.webp" width="480" height="270" alt=""><strong>The Soot Mother</strong><span>Erupts by the clock, day and night</span></a>
+    <a href="media/scenes/whales.webp" data-clip="whales"><img loading="lazy" src="media/scenes/whales-small.webp" width="480" height="270" alt=""><strong>The whales</strong><span>A pod on its way along the coast</span></a>
+    <a href="media/scenes/migration.webp" data-clip="migration"><img loading="lazy" src="media/scenes/migration-small.webp" width="480" height="270" alt=""><strong>The great migration</strong><span>A herd that crosses the plains</span></a>
+    <a href="media/scenes/stag.webp" data-clip="stag"><img loading="lazy" src="media/scenes/stag-small.webp" width="480" height="270" alt=""><strong>The white stag</strong><span>Follow it, but do not hurry it</span></a>
+    <a href="media/scenes/reef.webp" data-clip="reef"><img loading="lazy" src="media/scenes/reef-small.webp" width="480" height="270" alt=""><strong>Salvage Beach</strong><span>Kelp, coral and an old wreck</span></a>
+  </div>
+</section>
+<section id="story">
+  <small>The Loom-Key</small>
+  <h2>A key in four pieces.<br>A door in the sky.</h2>
+  <p>Six centuries ago the moon Orelis shattered, and somebody shut a door. It starts with a drawer that hums in a goblin historian’s study. It ends at the last level, with a key that sings.</p>
+</section>
+<section id="classes">
+  <div class="screen"></div>
+  <div class="detail" aria-live="polite">
+    <small>Ten peoples · Fourteen classes</small>
+    <h2>Enchanter</h2><p>Turn one battle into several smaller ones. Lull a foe, beguile another and send a glass duelist into the fray.</p>
+    <a id="class-guide" class="textlink" href="manual.html#classes/enchanter">Abilities and guide <svg aria-hidden="true"><use href="#next"/></svg></a>
+  </div>
+  <div id="sigils" role="group" aria-label="Choose a class"></div>
+</section>
+<section id="world">
+  <div class="lore">
+    <small>The world of Solvane</small>
+    <h2>Under the<br>Pale Crown</h2>
+    <p>Six centuries ago, Orelis shattered. Its silver fragments still circle the sky. On a clear night in Veridia, you can follow their light all the way from Valenport’s harbour to the redwoods of the Pineward.</p>
+    <p>Take the road alone or bring three friends. The creatures beyond the city walls keep their level, so a cave you flee today could be tomorrow’s hunting ground.</p>
+    <a class="textlink" href="https://github.com/ArndRosemeier/Solvane/tree/main/world_bible">Read the world lore <svg aria-hidden="true"><use href="#external"/></svg></a>
+  </div>
+  <div class="orrery"><canvas id="atlas" tabindex="0" role="slider" aria-label="Rotate the globe" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" width="840" height="840"></canvas><span>Drag to turn</span></div>
 </section>
 <section id="gallery">
   <small>Gallery</small>
-  <h2>Across Solvane</h2>
+  <h2>Stand here<br>yourself</h2>
   <div class="filters stages" role="group" aria-label="Gallery collections" hidden>
     <button aria-pressed="true" aria-controls="game-shots">In game</button>
-    <button aria-pressed="false" aria-controls="city-shots">City studies</button>
     <button aria-pressed="false" aria-controls="art-shots">Concept art</button>
   </div>
   <div id="game-shots" class="collection" data-kind="In-game screenshot">
@@ -127,32 +216,6 @@
       </a>
     </div>
   </div>
-  <div id="city-shots" class="collection" data-kind="Engine preview">
-    <p>Rendered in the game engine with simplified surroundings and no residents. Open a view to play the city’s music.</p>
-    <figure class="comparison gate-light">
-      <div class="split-view">
-        <img loading="lazy" src="media/gate-dusk.webp" width="1440" height="810" alt="The bridge to Ironspine Gate at dusk">
-        <img loading="lazy" src="media/ironspine.webp" width="1440" height="810" alt="The same bridge in afternoon light">
-        <span aria-hidden="true"></span>
-        <input type="range" min="0" max="100" value="50" aria-label="Change the light at Ironspine Gate" aria-describedby="gate-help" data-left="day" data-right="dusk">
-      </div>
-      <figcaption id="gate-help">Day <span>Drag across Ironspine Gate</span> Dusk</figcaption>
-    </figure>
-    <div class="grid">
-      <a id="ironspine" href="media/ironspine.webp" data-track="khaz_durn_day" data-place="Khaz-Dûrn"><img loading="lazy" src="media/ironspine-small.webp" alt="Two stone founders guard the bridge into the mountain."><span>Ironspine Gate</span></a>
-      <a id="boughs" href="media/boughs.webp" data-track="vael_root_day" data-place="Vael-Root"><img loading="lazy" src="media/boughs-small.webp" alt="Vines hang from arched bridges on the way to the glowing heart tree."><span>Bough Walk</span></a>
-      <a id="needle" href="media/needle.webp" data-track="morrow_night" data-place="Nyx-Vael"><img loading="lazy" src="media/needle-small.webp" alt="A ring of gold frames the black monolith under the cavern roof."><span>The Needle</span></a>
-      <a id="cascade" href="media/cascade.webp" data-track="sylvaris_day" data-place="Sylvaris"><img loading="lazy" src="media/cascade-small.webp" alt="From above the crystal spire, two waterfalls are visible between the bridges."><span>Above Sylvaris</span></a>
-      <a id="hearth" href="media/hearth.webp" data-track="kraghold_day" data-place="Kraghold"><img loading="lazy" src="media/hearth-small.webp" alt="Runestones flank a circle of ivory ribs on the far side of the inlaid square."><span>The gathering grounds</span></a>
-      <a id="gate-dusk" href="media/gate-dusk.webp" data-track="khaz_durn_night" data-place="Khaz-Dûrn"><img loading="lazy" src="media/gate-dusk.webp" alt="Braziers light the road between the founders as the mountain falls into shade."><span>The gate at dusk</span></a>
-      <a id="founder" href="media/founder.webp" data-track="khaz_durn_day" data-place="Khaz-Dûrn"><img loading="lazy" src="media/founder.webp" alt="A crowned guardian rests both hands on the haft of his hammer."><span>A founder in stone</span></a>
-      <a id="root-falls" href="media/root-falls.webp" data-track="vael_root_day" data-place="Vael-Root"><img loading="lazy" src="media/root-falls.webp" alt="Water pours over mossy limestone beneath the high bridges."><span>The lower falls</span></a>
-      <a id="lanterns" href="media/lanterns.webp" data-track="morrow_night" data-place="Nyx-Vael"><img loading="lazy" src="media/lanterns.webp" alt="Violet lanterns line the bridge through the pointed arch."><span>Lantern road</span></a>
-      <a id="crown-crossing" href="media/crown-crossing.webp" data-track="sylvaris_day" data-place="Sylvaris"><img loading="lazy" src="media/crown-crossing.webp" alt="A luminous crystal spire rises where the bridges meet above the gorge."><span>Crown Crossing</span></a>
-      <a id="ribs" href="media/ribs.webp" data-track="kraghold_day" data-place="Kraghold"><img loading="lazy" src="media/ribs.webp" alt="Firelight catches the clan banners that hang around the hearth."><span>The great hearth</span></a>
-      <a id="iron-hall" href="media/iron-hall.webp" data-track="khaz_durn_day" data-place="Khaz-Dûrn"><img loading="lazy" src="media/iron-hall.webp" alt="Bands of gold trace the raised vaults of the inner hall."><span>Under Ironspine</span></a>
-    </div>
-  </div>
   <div id="art-shots" class="collection" data-kind="Concept art">
     <p>Illustrations from the cover and world bible.</p>
     <div class="grid">
@@ -162,26 +225,6 @@
       <a href="media/frost.webp"><img loading="lazy" src="media/frost.webp" alt="The Frozen Crown"><span>The Frozen Crown</span></a>
     </div>
   </div>
-</section>
-<section id="world">
-  <div class="lore">
-    <small>The world of Solvane</small>
-    <h2>Under the<br>Pale Crown</h2>
-    <p>Six centuries ago, Orelis shattered. Its silver fragments still circle the sky. On a clear night in Veridia, you can follow their light all the way from Valenport’s harbour to the redwoods of the Pineward.</p>
-    <p>Take the road alone or bring three friends. The creatures beyond the city walls keep their level, so a cave you flee today could be tomorrow’s hunting ground.</p>
-    <a class="textlink" href="https://github.com/ArndRosemeier/Solvane/tree/main/world_bible">Read the world lore <svg aria-hidden="true"><use href="#external"/></svg></a>
-  </div>
-  <div class="orrery"><canvas id="atlas" tabindex="0" role="slider" aria-label="Rotate the globe" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" width="840" height="840"></canvas><span>Drag to turn</span></div>
-</section>
-<section id="classes">
-  <small>Ten peoples · Fourteen classes</small>
-  <h2>Choose your path</h2>
-  <div id="sigils" role="group" aria-label="Choose a class"></div>
-  <div class="detail" aria-live="polite">
-    <img id="crest" width="112" height="112" loading="lazy" src="media/sigil_enchanter.webp" alt="">
-    <h3>Enchanter</h3><p>Turn one battle into several smaller ones. Lull a foe, beguile another and send a glass duelist into the fray.</p>
-  </div>
-  <a id="class-guide" class="textlink" href="manual.html#classes/enchanter">Class guide &amp; abilities <svg aria-hidden="true"><use href="#next"/></svg></a>
 </section>
 <section class="chapter" id="engine" aria-labelledby="engine-title">
   <div class="spread">
@@ -317,6 +360,10 @@
   <a href="https://github.com/ArndRosemeier/Solvane/issues">Report a bug</a>
   <a href="https://github.com/ArndRosemeier/Solvane/blob/main/assets/README.md">Asset credits</a>
 </footer>
+<dialog id="trailer" aria-label="Solvane trailer">
+  <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
+  <video controls playsinline preload="none" poster="media/scenes/hero.webp" src="video/trailer.mp4"></video>
+</dialog>
 <dialog id="viewer" aria-label="Gallery viewer">
   <button class="close" aria-label="Close"><svg><use href="#close"/></svg></button>
   <figure>

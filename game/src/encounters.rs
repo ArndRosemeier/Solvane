@@ -123,7 +123,10 @@ impl Camp {
     /// the mob and its place.
     pub fn floor_error(&self, i: usize, why: String) -> String {
         let m = &self.mobs[i];
-        format!("camp {}: mob {i} ({}, place {:?}): {why}", self.id, m.creature, m.at)
+        format!(
+            "camp {}: mob {i} ({}, place {:?}): {why}",
+            self.id, m.creature, m.at
+        )
     }
 
     /// A single fixed post. Formation and site details are optional.
@@ -816,7 +819,8 @@ mod tests {
 
     #[test]
     fn thornwall_watch_fire_and_patrol_turn_with_the_estate() {
-        let file = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
+        let file =
+            EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
         let turned = |id: &str| {
             let mut camp = file.maps["thornwall_estate"]
                 .camps
@@ -841,7 +845,8 @@ mod tests {
     #[test]
     #[ignore = "slow: reading both full adult dragon skeletons and clips reached 121 ms in CI"]
     fn adult_drakes_keep_their_wings_and_timed_bite() {
-        let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+        let looks =
+            CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
         let dir = solvane_base::repo::game().join("assets/creatures");
         let mut checked = std::collections::BTreeSet::new();
         for kind in [
@@ -886,7 +891,8 @@ mod tests {
     #[test]
     #[ignore = "slow: reads the headers of every caster's file"]
     fn every_caster_ships_its_casting_clips() {
-        let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+        let looks =
+            CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
         let dir = solvane_base::repo::game().join("assets/creatures");
         let mut seen = std::collections::BTreeSet::new();
         for (id, look) in looks.models.iter().filter(|(_, l)| l.casting.is_some()) {
@@ -896,16 +902,30 @@ mod tests {
             }
         }
         assert!(seen.len() >= 30, "{} casters", seen.len());
-        assert!(looks.models["vane-knight"].casting.is_some(), "a look of a caster's file needs no line of its own");
+        assert!(
+            looks.models["vane-knight"].casting.is_some(),
+            "a look of a caster's file needs no line of its own"
+        );
     }
 
     fn check_motions(looks: &CreatureLooks, id: &str, doc: &serde_json::Value) {
         let look = &looks.models[id];
         let clips = look.clips.as_ref().unwrap_or(&looks.clips);
         let animations = doc["animations"].as_array().unwrap();
-        let core = [&clips.idle, &clips.walk, &clips.run, &clips.attack, &clips.death];
+        let core = [
+            &clips.idle,
+            &clips.walk,
+            &clips.run,
+            &clips.attack,
+            &clips.death,
+        ];
         let cast = look.casting.iter().flat_map(|c| [&c.hold, &c.release]);
-        for name in core.into_iter().chain(look.life.values()).chain(cast).chain(&look.aloft) {
+        for name in core
+            .into_iter()
+            .chain(look.life.values())
+            .chain(cast)
+            .chain(&look.aloft)
+        {
             assert!(
                 animations.iter().any(|a| a["name"] == name.as_str()),
                 "{id} missing {name}"
@@ -916,7 +936,8 @@ mod tests {
     #[test]
     #[ignore = "slow: reads four full animated GLB headers including their skin and clip data"]
     fn relic_expeditions_ship_distinct_bodies_with_their_own_rigs() {
-        let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+        let looks =
+            CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
         let dir = solvane_base::repo::game().join("assets/creatures");
         let mut files = std::collections::BTreeSet::new();
         for (kind, joints) in [
@@ -933,9 +954,12 @@ mod tests {
                 assert!(files.insert(path), "{kind} reuses another creature's model");
                 let bones = doc["skins"][0]["joints"].as_array().unwrap();
                 for joint in joints {
-                    assert!(bones.iter().any(|i| {
-                        doc["nodes"][i.as_u64().unwrap() as usize]["name"] == joint
-                    }), "{kind} missing {joint}");
+                    assert!(
+                        bones.iter().any(|i| {
+                            doc["nodes"][i.as_u64().unwrap() as usize]["name"] == joint
+                        }),
+                        "{kind} missing {joint}"
+                    );
                 }
                 check_motions(&looks, id, &doc);
             }
@@ -944,7 +968,8 @@ mod tests {
 
     #[test]
     fn mirror_thrall_ships_glass_and_all_pet_motions() {
-        let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+        let looks =
+            CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
         let id = "creature_mirror_thrall";
         assert_eq!(looks.models_of("mirror_thrall").unwrap(), &[id]);
         let look = &looks.models[id];
@@ -971,7 +996,8 @@ mod tests {
     #[ignore = "slow: full Engine GLB import measured up to 158 ms in cloud"]
     fn mirror_thrall_imports_as_moving_translucent_glass() {
         use engine::prelude::{AnimatedModel, EngineLimits};
-        let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+        let looks =
+            CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
         let id = "creature_mirror_thrall";
         assert_eq!(looks.models_of("mirror_thrall").unwrap(), &[id]);
         let look = &looks.models[id];
@@ -1018,9 +1044,12 @@ mod tests {
 
     #[test]
     fn summoned_elementals_have_their_own_timed_models() {
-        let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
-        let summons =
-            crate::element_body::Summons::load(&solvane_base::repo::data().join("looks/summons.json")).unwrap();
+        let looks =
+            CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+        let summons = crate::element_body::Summons::load(
+            &solvane_base::repo::data().join("looks/summons.json"),
+        )
+        .unwrap();
         for element in ["earth", "fire", "air", "water"] {
             let kind = format!("{element}_elemental");
             let id = &looks.models_of(&kind).unwrap()[0];
@@ -1044,8 +1073,14 @@ mod tests {
             assert_eq!(looks.models_of(mob).unwrap(), &[model.as_str()]);
             assert!(looks.models[&model].figure.is_none());
         }
-        assert!(!looks.medium_of("spirit_wolf", "grey-wolf").volumes.is_empty());
-        assert!(looks.medium_of("grey_timber_wolf", "grey-wolf").volumes.is_empty());
+        assert!(!looks
+            .medium_of("spirit_wolf", "grey-wolf")
+            .volumes
+            .is_empty());
+        assert!(looks
+            .medium_of("grey_timber_wolf", "grey-wolf")
+            .volumes
+            .is_empty());
     }
 
     fn glb_metadata(path: &Path) -> Option<serde_json::Value> {
@@ -1147,7 +1182,8 @@ mod tests {
     #[test]
     #[ignore = "slow: reads the JSON of every creature file (40 MB)"]
     fn every_creature_with_a_head_faces_forward() {
-        let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+        let looks =
+            CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
         let assets = solvane_base::repo::game().join("assets/creatures");
         let licensed = solvane_base::repo::assets();
         let files: std::collections::BTreeSet<_> = looks
@@ -1165,8 +1201,10 @@ mod tests {
     #[test]
     fn every_camp_is_valid_and_every_model_is_in_the_game() {
         let rules = solvane_rules::test_rules();
-        let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
-        let file = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
+        let looks =
+            CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+        let file =
+            EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
         // Humanoids (Thornwall's highwaymen) are dressed at run time from
         // their own looks file; the game registers them the same way.
         let mut with_humanoids = looks.clone();

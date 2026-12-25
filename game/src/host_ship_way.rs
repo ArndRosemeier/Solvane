@@ -64,8 +64,13 @@ impl Sea {
         sea.deep = cells
             .map(|c| {
                 let [x, z] = sea.at(c);
-                let open = continent.coast_distance(x, z) < 0.0 && off_span(&continent.map, [x, z]) > SPAN_GAP_M;
-                if open { level - continent.height(x, z) } else { 0.0 }
+                let open = continent.coast_distance(x, z) < 0.0
+                    && off_span(&continent.map, [x, z]) > SPAN_GAP_M;
+                if open {
+                    level - continent.height(x, z)
+                } else {
+                    0.0
+                }
             })
             .collect();
         sea
@@ -93,7 +98,11 @@ impl Sea {
         let toll = |c: [i32; 2]| {
             let by_anchor = c[0].abs().max(c[1].abs()) as f32 * CELL_M < TRUE_M * 3.0;
             let back = by_anchor && c[1] * first[1].signum() < first[1].abs();
-            if back { None } else { self.toll(c) }
+            if back {
+                None
+            } else {
+                self.toll(c)
+            }
         };
         toll(first)?;
         let mut cost = vec![u32::MAX; (WIDE * WIDE) as usize];
@@ -107,9 +116,14 @@ impl Sea {
             if (cell[0] as f32).hypot(cell[1] as f32) * CELL_M >= FAR_M {
                 return Some(self.trace(cell, &came));
             }
-            for (a, b) in (-1..=1).flat_map(|a| (-1..=1).map(move |b| (a, b))).filter(|&d| d != (0, 0)) {
+            for (a, b) in (-1..=1)
+                .flat_map(|a| (-1..=1).map(move |b| (a, b)))
+                .filter(|&d| d != (0, 0))
+            {
                 let to = [cell[0] + a, cell[1] + b];
-                let Some((n, toll)) = index(to).zip(toll(to)) else { continue };
+                let Some((n, toll)) = index(to).zip(toll(to)) else {
+                    continue;
+                };
                 let step = so_far + toll * if a == 0 || b == 0 { 10 } else { 14 };
                 if step < cost[n] {
                     cost[n] = step;
@@ -129,7 +143,10 @@ impl Sea {
         }
         cells.reverse();
         let last = cells.len() - 1;
-        let kept = cells.iter().enumerate().filter(|(i, _)| i % THIN == 0 && i + THIN <= last || *i == last);
+        let kept = cells
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| i % THIN == 0 && i + THIN <= last || *i == last);
         let mut line = vec![self.at([0, 0])];
         line.extend(kept.map(|(_, &c)| self.at(c)));
         line
@@ -139,7 +156,13 @@ impl Sea {
 /// What she meets on her way: the least water under her hull and how near she
 /// comes to the Concord span, metres, and how fast she turns, degrees a second.
 #[cfg(test)]
-pub(crate) fn sailed(c: &Continent, def: &ShipDef, landing: &Landing, way: Vec<[f32; 2]>, lasts_s: f64) -> [f32; 3] {
+pub(crate) fn sailed(
+    c: &Continent,
+    def: &ShipDef,
+    landing: &Landing,
+    way: Vec<[f32; 2]>,
+    lasts_s: f64,
+) -> [f32; 3] {
     const EVERY_S: usize = 4;
     let now = Happening {
         kind: Kind::MerchantShip,
@@ -150,12 +173,16 @@ pub(crate) fn sailed(c: &Continent, def: &ShipDef, landing: &Landing, way: Vec<[
         ends_s: lasts_s,
         level: 1,
     };
-    let def = ShipDef { landings: vec![landing.clone()], ..def.clone() };
+    let def = ShipDef {
+        landings: vec![landing.clone()],
+        ..def.clone()
+    };
     let [mut water, mut span, mut turns] = [f32::MAX, f32::MAX, 0.0f32];
     let mut was = def.berth(&now, 0.0).unwrap();
     for s in (0..lasts_s as usize).step_by(EVERY_S) {
         let b = def.berth(&now, s as f64).unwrap();
-        turns = turns.max(solvane_base::angle::turn_deg(was.yaw_deg, b.yaw_deg).abs() / EVERY_S as f32);
+        turns =
+            turns.max(solvane_base::angle::turn_deg(was.yaw_deg, b.yaw_deg).abs() / EVERY_S as f32);
         was = b;
         let hull = Frame::new(b.at, b.yaw_deg);
         for own in [[0.0, 14.0], [0.0, -14.0], [3.1, 0.0], [-3.1, 0.0]] {

@@ -18,12 +18,12 @@
 //!
 //! No stand-ins: a missing base, garment, clip or post is an error that names it.
 
-use solvane_base::rng::{name_hash, Rng};
-use solvane_base::srgb::Srgb;
 use crate::character::{self, Base};
 use crate::clipbake;
 use crate::cliplib;
 use solvane_base::flat;
+use solvane_base::rng::{name_hash, Rng};
+use solvane_base::srgb::Srgb;
 pub(crate) mod below_market;
 // Full animated shopkeepers. Keep a hysteresis band even under pressure.
 const WAKE_M: f32 = 120.;
@@ -213,8 +213,15 @@ impl StandingPost {
         let venue = place.venue(id)?;
         let [x, rise, z] = place.venue_position(venue);
         Some(Self {
-            spot: [x.into(), z.into(), f64::from(place.venue_yaw(venue)).to_radians()],
-            deck: Some(RaisedPost::Platform { ground_at: place.at, rise }),
+            spot: [
+                x.into(),
+                z.into(),
+                f64::from(place.venue_yaw(venue)).to_radians(),
+            ],
+            deck: Some(RaisedPost::Platform {
+                ground_at: place.at,
+                rise,
+            }),
         })
     }
 
@@ -222,9 +229,12 @@ impl StandingPost {
     fn beside(&self, taken: &[[f64; 3]]) -> Option<Self> {
         let [x, z, yaw] = self.spot;
         for side in [1.8, -1.8] {
-            let (a,b) = (x - side * yaw.sin(), z + side * yaw.cos());
+            let (a, b) = (x - side * yaw.sin(), z + side * yaw.cos());
             if taken.iter().all(|p| (p[0] - a).hypot(p[1] - b) >= 1.5) {
-                return Some(Self { spot: [a, b, yaw], deck: self.deck });
+                return Some(Self {
+                    spot: [a, b, yaw],
+                    deck: self.deck,
+                });
             }
         }
         None
@@ -250,19 +260,28 @@ impl StandingPost {
     }
 
     /// The floor under the post. A camp has no `plan`: its people stand on the land.
-    pub(crate) fn height(&self, plan: Option<&TownPlan>, ground: &dyn Fn(f32, f32) -> f32) -> EngineResult<f32> {
+    pub(crate) fn height(
+        &self,
+        plan: Option<&TownPlan>,
+        ground: &dyn Fn(f32, f32) -> f32,
+    ) -> EngineResult<f32> {
         match self.deck {
             Some(RaisedPost::Underways(y)) => Ok(y),
-            Some(RaisedPost::Pineward(n)) => {
-                plan.and_then(|plan| crate::pineward::keeper_height(plan, n, ground)).ok_or_else(|| {
+            Some(RaisedPost::Pineward(n)) => plan
+                .and_then(|plan| crate::pineward::keeper_height(plan, n, ground))
+                .ok_or_else(|| {
                     EngineError::InvalidValue(format!("Pineward post {n} has no floor"))
-                })
-            }
-            Some(RaisedPost::Platform { ground_at: [x, z], rise }) => Ok(ground(x, z) + rise),
+                }),
+            Some(RaisedPost::Platform {
+                ground_at: [x, z],
+                rise,
+            }) => Ok(ground(x, z) + rise),
             None => {
                 let [x, z, _] = self.spot;
                 let y = ground(x as f32, z as f32);
-                let quay = plan.and_then(|p| p.harbour.as_ref()).and_then(|h| h.floor(x, z));
+                let quay = plan
+                    .and_then(|p| p.harbour.as_ref())
+                    .and_then(|h| h.floor(x, z));
                 Ok(quay.map_or(y, |h| y.max(h as f32)))
             }
         }
@@ -336,14 +355,22 @@ impl<'a> PostSites<'a> {
                 .is_some_and(|w| town_wall::wall_blocks(w, x, z, 0.8))
     }
 
-    fn people(&self, book: &QuestBook, town: &str, map: &WorldMap) -> Result<Vec<(Person, StandingPost)>, String> {
+    fn people(
+        &self,
+        book: &QuestBook,
+        town: &str,
+        map: &WorldMap,
+    ) -> Result<Vec<(Person, StandingPost)>, String> {
         let mut posts = Vec::new();
         let mut venues = std::collections::BTreeSet::new();
         let mut taken = Vec::new();
         for p in book.people_of(town) {
             let at = if p.post == "diving_society" {
-                let [x,z] = crate::shallows::SHED;
-                Some(StandingPost { spot: [(x+2.6).into(), (z-1.6).into(), 0.], deck:None })
+                let [x, z] = crate::shallows::SHED;
+                Some(StandingPost {
+                    spot: [(x + 2.6).into(), (z - 1.6).into(), 0.],
+                    deck: None,
+                })
             } else if let Some(id) = p.underways() {
                 below_market::post(id)
             } else if p.station().is_some() {
@@ -359,8 +386,15 @@ impl<'a> PostSites<'a> {
                 crate::towns::archive_seat(map).map(|seat| {
                     let [x, rise, z] = seat.position.to_array();
                     StandingPost {
-                        spot: [x.into(), z.into(), f64::from(90. - seat.yaw_degrees).to_radians()],
-                        deck: Some(RaisedPost::Platform { ground_at: [x, z], rise }),
+                        spot: [
+                            x.into(),
+                            z.into(),
+                            f64::from(90. - seat.yaw_degrees).to_radians(),
+                        ],
+                        deck: Some(RaisedPost::Platform {
+                            ground_at: [x, z],
+                            rise,
+                        }),
                     }
                 })
             } else if let Some(id) = p.venue() {
@@ -370,9 +404,8 @@ impl<'a> PostSites<'a> {
                 StandingPost::venue(map, town, id)
             } else {
                 self.resolve_post(&p.post, &taken)
-            }.ok_or_else(|| {
-                format!("quests.json: {} has no clear {} in {town}", p.id, p.post)
-            })?;
+            }
+            .ok_or_else(|| format!("quests.json: {} has no clear {} in {town}", p.id, p.post))?;
             if at.deck.is_none() {
                 taken.push(at.spot);
             }
@@ -707,7 +740,10 @@ impl Giver {
     /// see the market below, even directly over a keeper's post.
     fn viewer_distance(&self, views: &[Vec3]) -> f32 {
         if self.in_underways() {
-            views.iter().filter(|eye| eye.y < 0.).map(|eye| eye.distance(self.feet))
+            views
+                .iter()
+                .filter(|eye| eye.y < 0.)
+                .map(|eye| eye.distance(self.feet))
                 .fold(f32::INFINITY, f32::min)
         } else {
             view_distance([self.feet.x, self.feet.z], views)
@@ -1047,7 +1083,12 @@ impl Folk {
 
     /// A town was drawn: its people with a function stand at their posts as
     /// soon as they are dressed. A town with nobody in it dresses nothing.
-    pub fn town_drawn(&mut self, place: &str, planned: Arc<Planned>, map: &WorldMap) -> Result<(), String> {
+    pub fn town_drawn(
+        &mut self,
+        place: &str,
+        planned: Arc<Planned>,
+        map: &WorldMap,
+    ) -> Result<(), String> {
         let posts = self.posts(&planned.plan, place, map)?;
         if let Some(w) = self.spec.watch.get(place) {
             if self.watched.insert(place.to_string()) {
@@ -1072,12 +1113,20 @@ impl Folk {
 
     /// The people of a permanent camp come in and go like a town's. A camp
     /// has no plan, no watch and no streets.
-    pub fn camps_near(&mut self, world: &mut World, map: &WorldMap, views: &[Vec3]) -> Result<(), String> {
+    pub fn camps_near(
+        &mut self,
+        world: &mut World,
+        map: &WorldMap,
+        views: &[Vec3],
+    ) -> Result<(), String> {
         for place in map.places.iter().filter(|p| p.outpost.is_some()) {
             if self.book.people_of(&place.id).next().is_none() {
                 continue;
             }
-            let away = views.iter().map(|v| solvane_base::flat::dist(*v, place.at)).fold(f32::MAX, f32::min);
+            let away = views
+                .iter()
+                .map(|v| solvane_base::flat::dist(*v, place.at))
+                .fold(f32::MAX, f32::min);
             let here = self.camped.contains(&place.id);
             if !here && away < CAMP_IN_M {
                 let posts = crate::camps::outposts::keepers(map, &self.book, place)?
@@ -1096,19 +1145,33 @@ impl Folk {
     }
 
     /// The captain of a merchant ship is at the stall while it is up.
-    pub fn captain_near(&mut self, world: &mut World, host: &crate::host::Host, views: &[Vec3]) -> Result<(), String> {
+    pub fn captain_near(
+        &mut self,
+        world: &mut World,
+        host: &crate::host::Host,
+        views: &[Vec3],
+    ) -> Result<(), String> {
         let id = &host.rules().events.ship.captain;
         let Some(person) = self.book.person(id).cloned() else {
             return Ok(());
         };
-        let near = |at: [f32; 3]| views.iter().any(|v| solvane_base::flat::dist(*v, at) < CAMP_IN_M);
+        let near = |at: [f32; 3]| {
+            views
+                .iter()
+                .any(|v| solvane_base::flat::dist(*v, at) < CAMP_IN_M)
+        };
         let stands = host.captain().filter(|(at, _)| near(*at));
         let here = self.camped.contains(&person.town);
         if let (Some(([x, _, z], yaw)), false) = (stands, here) {
             let spot = [x.into(), z.into(), f64::from(90.0 - yaw).to_radians()];
             self.camped.insert(person.town.clone());
             let (town, people) = (person.town.clone(), person.people.clone());
-            self.arrive(&town, &people, vec![(person, StandingPost { spot, deck: None })], None)?;
+            self.arrive(
+                &town,
+                &people,
+                vec![(person, StandingPost { spot, deck: None })],
+                None,
+            )?;
         } else if stands.is_none() && here {
             self.camped.remove(&person.town);
             self.town_gone(world, &person.town);
@@ -1304,11 +1367,12 @@ impl Folk {
     /// Dressing runs on workers, but sync_models places only one resident
     /// per frame. A landing can be shown when every nearby post is visible.
     pub fn ready_near(&self, feet: Vec3) -> bool {
-        !self.dressing() && self.givers.iter().all(|post| {
-            post.entity.is_some()
-                || self.absent.contains(&post.id)
-                || post.viewer_distance(&[feet]) > WAKE_M
-        })
+        !self.dressing()
+            && self.givers.iter().all(|post| {
+                post.entity.is_some()
+                    || self.absent.contains(&post.id)
+                    || post.viewer_distance(&[feet]) > WAKE_M
+            })
     }
 
     /// True while a people's persons are being dressed.
@@ -1325,13 +1389,24 @@ mod tests {
     #[ignore = "slow: dress the goblin historian and sample his seated animation"]
     fn tivik_uses_the_town_rig() {
         let rules = solvane_rules::test_rules();
-        let book = QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), &rules).unwrap();
+        let book = QuestBook::load(
+            solvane_base::repo::data().join("world/veridia/quests.json"),
+            &rules,
+        )
+        .unwrap();
         let person = book.person("tivik").unwrap().clone();
         assert_eq!(person.people, "goblin");
         let spec = Arc::new(FolkSpec::load(solvane_base::repo::game()).unwrap());
         let clip = spec.clip_of(&spec.givers["tivik"].pose);
         assert_eq!(clip, "bench sit");
-        let built = build(solvane_base::repo::game().to_path_buf(), spec, person.people.clone(), vec![person], BTreeMap::new()).unwrap();
+        let built = build(
+            solvane_base::repo::game().to_path_buf(),
+            spec,
+            person.people.clone(),
+            vec![person],
+            BTreeMap::new(),
+        )
+        .unwrap();
         let g = &built.givers[0];
         let mut world = World::new();
         let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
@@ -1341,12 +1416,16 @@ mod tests {
         let front = Mat4::from_rotation_y(bearing).transform_vector3(Vec3::Z);
         for _ in 0..60 {
             world.tick_animations(0.05);
-            let joint = |name| world.bone_transform(id, name).unwrap().w_axis.truncate() - seat.position;
+            let joint =
+                |name| world.bone_transform(id, name).unwrap().w_axis.truncate() - seat.position;
             let hip = joint("pelvis");
             assert!((0.20..0.32).contains(&hip.y));
             assert!(joint("head").y > 0.45);
             for side in ["calf_l", "calf_r"] {
-                assert!((joint(side) - hip).dot(front) > 0.12, "knees must face the books");
+                assert!(
+                    (joint(side) - hip).dot(front) > 0.12,
+                    "knees must face the books"
+                );
             }
         }
     }
@@ -1356,9 +1435,18 @@ mod tests {
         use engine::anim::{AnimationClip, Skeleton};
         let rules = solvane_rules::test_rules();
         let book = Arc::new(
-            QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), &rules).unwrap(),
+            QuestBook::load(
+                solvane_base::repo::data().join("world/veridia/quests.json"),
+                &rules,
+            )
+            .unwrap(),
         );
-        let mut folk = Folk::new(solvane_base::repo::game(), FolkSpec::load(solvane_base::repo::game()).unwrap(), book.clone()).unwrap();
+        let mut folk = Folk::new(
+            solvane_base::repo::game(),
+            FolkSpec::load(solvane_base::repo::game()).unwrap(),
+            book.clone(),
+        )
+        .unwrap();
         let mut world = World::default();
         // Just inside the 900 m town trigger on the Oakhaven road. Use the
         // real roster, with simple rigs and synthetic posts near the centre.
@@ -1440,10 +1528,17 @@ mod tests {
     #[test]
     fn leaving_a_town_disconnects_its_dressing_job_before_a_return() {
         let rules = solvane_rules::test_rules();
-        let book =
-            QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), &rules).unwrap();
-        let mut folk =
-            Folk::new(solvane_base::repo::game(), FolkSpec::load(solvane_base::repo::game()).unwrap(), Arc::new(book)).unwrap();
+        let book = QuestBook::load(
+            solvane_base::repo::data().join("world/veridia/quests.json"),
+            &rules,
+        )
+        .unwrap();
+        let mut folk = Folk::new(
+            solvane_base::repo::game(),
+            FolkSpec::load(solvane_base::repo::game()).unwrap(),
+            Arc::new(book),
+        )
+        .unwrap();
         let mut world = World::default();
         let (old, pending) = channel();
         let (other, neighbour) = channel();
@@ -1517,8 +1612,10 @@ mod tests {
 
     #[test]
     fn pineward_merchants_share_a_town_but_keep_their_own_bases() {
-        let file: solvane_rules::quests::QuestFile =
-            solvane_base::files::read_json(&solvane_base::repo::data().join("world/veridia/quests.json")).unwrap();
+        let file: solvane_rules::quests::QuestFile = solvane_base::files::read_json(
+            &solvane_base::repo::data().join("world/veridia/quests.json"),
+        )
+        .unwrap();
         let spec = FolkSpec::load(solvane_base::repo::game()).unwrap();
         let groups = by_base(&file.people);
         for (id, race, body, deck, trade) in [
@@ -1567,14 +1664,20 @@ mod tests {
     fn every_quest_person_has_a_look_and_a_post_in_their_town() {
         let spec = FolkSpec::load(solvane_base::repo::game()).unwrap();
         let rules = solvane_rules::test_rules();
-        let book =
-            QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), &rules).unwrap();
+        let book = QuestBook::load(
+            solvane_base::repo::data().join("world/veridia/quests.json"),
+            &rules,
+        )
+        .unwrap();
         spec.check_givers(&book).unwrap();
         let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
         let towns = game_towns();
         // (Who comes with a world event has no town.)
-        let names: BTreeSet<String> =
-            book.all_people().filter(|p| p.event().is_none()).map(|p| p.town.clone()).collect();
+        let names: BTreeSet<String> = book
+            .all_people()
+            .filter(|p| p.event().is_none())
+            .map(|p| p.town.clone())
+            .collect();
         for town in names {
             let place = map
                 .places
@@ -1633,8 +1736,11 @@ mod tests {
             let _ = place;
             let planned = towns.plan_of(town).expect("the game plans the town");
             let plan = &planned.plan;
-            let book =
-                QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), &rules).unwrap();
+            let book = QuestBook::load(
+                solvane_base::repo::data().join("world/veridia/quests.json"),
+                &rules,
+            )
+            .unwrap();
             let taken: Vec<[f64; 2]> = town_posts(plan, &book, town, &map)
                 .unwrap()
                 .into_iter()

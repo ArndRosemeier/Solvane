@@ -21,7 +21,11 @@ pub struct Embers {
 }
 
 pub(super) fn of(warren: &Warren) -> Vec<Embers> {
-    warren.lava().iter().map(|l| Embers::over(warren, l)).collect()
+    warren
+        .lava()
+        .iter()
+        .map(|l| Embers::over(warren, l))
+        .collect()
 }
 
 /// The middle of every stretch about `every` metres long that lies in a hall.
@@ -64,15 +68,23 @@ impl Embers {
         let haze = along(warren, lava, HAZE_EVERY_M)
             .into_iter()
             .map(|(at, yaw)| {
-                LocalFog::haze(at + Vec3::Y * 1.9, Vec3::new(half * 2. + 3.5, 4.4, HAZE_EVERY_M + 2.))
-                    .yaw(yaw)
-                    .edge(1.6)
-                    .density(0.018)
-                    .patchiness(0.6)
-                    .rising(1.8)
+                LocalFog::haze(
+                    at + Vec3::Y * 1.9,
+                    Vec3::new(half * 2. + 3.5, 4.4, HAZE_EVERY_M + 2.),
+                )
+                .yaw(yaw)
+                .edge(1.6)
+                .density(0.018)
+                .patchiness(0.6)
+                .rising(1.8)
             })
             .collect();
-        Self { path: path.into_iter().map(|(at, _)| at).collect(), embers, haze, shown: None }
+        Self {
+            path: path.into_iter().map(|(at, _)| at).collect(),
+            embers,
+            haze,
+            shown: None,
+        }
     }
 
     /// Once a frame.

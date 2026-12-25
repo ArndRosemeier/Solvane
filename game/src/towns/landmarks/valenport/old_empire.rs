@@ -51,8 +51,14 @@ mod tests {
         let land = Arc::new(crate::land::game_continent(&data, area, 8.).unwrap());
         let towns = MapTowns::new(land.clone());
         let town = towns.plan_of("valenport").unwrap();
-        let ground = fit::Ground::new(&town.plan, &land, town.plan.radius as f32 + aqueduct::BEYOND + 20.);
-        for b in town.plan.buildings.iter().filter(|b| b.kind == engine::settlement::town::BuildingKind::Temple || b.trade == "ruler") {
+        let ground = fit::Ground::new(
+            &town.plan,
+            &land,
+            town.plan.radius as f32 + aqueduct::BEYOND + 20.,
+        );
+        for b in town.plan.buildings.iter().filter(|b| {
+            b.kind == engine::settlement::town::BuildingKind::Temple || b.trade == "ruler"
+        }) {
             println!(
                 "{:?} {}: at ({:.0},{:.0}) hu {:.1} hv {:.1} floors {} x {:.1} floor_y {:.1} angle {:.2} door {:?} sanctuary {:?} clear {:.1}",
                 b.kind, b.trade, b.cx, b.cz, b.hu, b.hv, b.floors, b.floor_h, b.floor_y, b.angle, b.door, b.sanctuary,
@@ -69,18 +75,34 @@ mod tests {
             site.centre.distance(Vec2::new(town.plan.centre[0] as f32, town.plan.centre[1] as f32))
         );
         assert!(site.apothem > 14. && ground.clear(site.centre) >= site.reach());
-        let gate = seagate::survey(&town.plan, &ground).expect("the Sea Gate finds room outside the harbour gate");
-        println!("sea gate: at ({:.0},{:.0}), opening {:.1} m, out {:?}", gate.at.x, gate.at.y, gate.opening, gate.out);
+        let gate = seagate::survey(&town.plan, &ground)
+            .expect("the Sea Gate finds room outside the harbour gate");
+        println!(
+            "sea gate: at ({:.0},{:.0}), opening {:.1} m, out {:?}",
+            gate.at.x, gate.at.y, gate.opening, gate.out
+        );
         let lengths = rampart::survey(&town.plan, &ground);
         let old: Vec<String> = lengths
             .iter()
-            .map(|l| format!("({:.0},{:.0}) {:?}", l.at.x, l.at.y, l.bays.iter().map(|h| h.round()).collect::<Vec<_>>()))
+            .map(|l| {
+                format!(
+                    "({:.0},{:.0}) {:?}",
+                    l.at.x,
+                    l.at.y,
+                    l.bays.iter().map(|h| h.round()).collect::<Vec<_>>()
+                )
+            })
             .collect();
         println!("old wall: {} lengths: {}", lengths.len(), old.join(" "));
-        assert!(lengths.len() >= 3, "lengths of the old wall stand outside today's");
+        assert!(
+            lengths.len() >= 3,
+            "lengths of the old wall stand outside today's"
+        );
         if let Some(w) = &town.plan.wall {
             println!("wall: {:?} height {} thick {} tower_h {} half {}, {} towers, {} gates, {} ring points", w.kind, w.height, w.thick, w.tower_h, w.tower_half, w.towers.len(), w.gates.len(), w.ring.len() / 2);
-            for g in &w.gates { println!("  gate {g:?}"); }
+            for g in &w.gates {
+                println!("  gate {g:?}");
+            }
         }
         let course = aqueduct::survey(&town.plan, &ground).unwrap();
         let (piers, bays) = aqueduct::erode(&course, town.plan.seed as u64);
@@ -107,8 +129,15 @@ mod tests {
             .map(|s| format!("{:.0}:{:.1}", s.t, ground.height(course.at(s.t))))
             .collect();
         let centre = Vec2::new(town.plan.centre[0] as f32, town.plan.centre[1] as f32);
-        println!("market {:.1}, ground {}", ground.height(centre), heights.join(" "));
-        assert!(standing >= 12 && arcades >= 6, "the aqueduct is the skyline");
+        println!(
+            "market {:.1}, ground {}",
+            ground.height(centre),
+            heights.join(" ")
+        );
+        assert!(
+            standing >= 12 && arcades >= 6,
+            "the aqueduct is the skyline"
+        );
         // Every pier keeps clear of the town it stands in.
         for (slot, share) in course.slots.iter().zip(&piers) {
             assert!(*share <= 0. || aqueduct::fits(&ground, course.at(slot.t), course.dir));
@@ -121,8 +150,15 @@ mod tests {
                 .filter(|b| b.form == BuildingForm::Framed && door_risers(b) >= 5);
             let (along, straight): (Vec<_>, Vec<_>) = tall.partition(|b| b.style.side_steps != 0);
             let kinds: Vec<_> = straight.iter().map(|b| (b.kind, door_risers(b))).collect();
-            println!("door steps: {} flights along the walls, straight {kinds:?}", along.len());
-            assert!(along.len() >= 30, "only {} flights along the walls", along.len());
+            println!(
+                "door steps: {} flights along the walls, straight {kinds:?}",
+                along.len()
+            );
+            assert!(
+                along.len() >= 30,
+                "only {} flights along the walls",
+                along.len()
+            );
             assert!(straight.iter().all(|b| b.kind == BuildingKind::Smithy));
         }
         let (columns, gate) = colonnade::census(&town.plan, &ground).unwrap();
@@ -130,9 +166,13 @@ mod tests {
         assert!(columns.iter().sum::<usize>() >= 10 && columns[0] >= 3);
         assert!(gate.is_some(), "the arch finds its place off the market");
         let (ships, _) = super::super::ships::moorings("valenport", &town.plan, &land);
-        let at: Vec<_> = ships.iter().map(|s| (s.position.x.round(), s.position.z.round(), s.scale)).collect();
+        let at: Vec<_> = ships
+            .iter()
+            .map(|s| (s.position.x.round(), s.position.z.round(), s.scale))
+            .collect();
         println!("ships: {at:?}");
-        let sites = colossi::survey(&town.plan, &ground, &ships).expect("the colossi find the harbour mouth");
+        let sites = colossi::survey(&town.plan, &ground, &ships)
+            .expect("the colossi find the harbour mouth");
         println!(
             "colossi: whole {:?} ({:.1}), broken {:?} ({:.1}), head {:?} ({:.1}), facing {:?}",
             sites.whole,
@@ -143,12 +183,26 @@ mod tests {
             ground.height(sites.head),
             sites.facing
         );
-        let harbour = colossi::Harbour { plan: town.plan.harbour.as_ref().unwrap(), ships: &ships };
-        assert!(colossi::open(&harbour, &ground, sites.whole) && colossi::open(&harbour, &ground, sites.broken));
-        assert!((sites.whole - sites.broken).length() > 40., "ships pass between them");
+        let harbour = colossi::Harbour {
+            plan: town.plan.harbour.as_ref().unwrap(),
+            ships: &ships,
+        };
+        assert!(
+            colossi::open(&harbour, &ground, sites.whole)
+                && colossi::open(&harbour, &ground, sites.broken)
+        );
+        assert!(
+            (sites.whole - sites.broken).length() > 40.,
+            "ships pass between them"
+        );
         assert!(ground.height(sites.head) < 0., "the head lies in the water");
         let mut art = Art::default();
         build(&town.plan, &land, &mut art).unwrap();
-        println!("{} pieces, {} solids, {} faces near", art.parts(), art.solids.len(), art.faces());
+        println!(
+            "{} pieces, {} solids, {} faces near",
+            art.parts(),
+            art.solids.len(),
+            art.faces()
+        );
     }
 }

@@ -36,7 +36,11 @@ const HEIGHT: f32 = 20.;
 /// How wide a piece is drawn, with the gap beside a key.
 fn width(ui: &SkinUi, (text, key): (&str, bool), style: &str) -> f32 {
     let w = ui.text_width(text, style);
-    if key { (w + 2. * PAD).max(HEIGHT) + 2. } else { w }
+    if key {
+        (w + 2. * PAD).max(HEIGHT) + 2.
+    } else {
+        w
+    }
 }
 
 /// Draws `line` from its left end `at` (middle of its height).
@@ -63,7 +67,12 @@ pub fn prompt(ui: &SkinUi, key: &str, action: &str) {
     let line = format!("[{key}]  {action}");
     let wide: f32 = pieces(&line).into_iter().map(|p| width(ui, p, "tip")).sum();
     let size = ui.size();
-    draw(ui, Pos2::new((size.x - wide) * 0.5, size.y - 190.), &line, "tip");
+    draw(
+        ui,
+        Pos2::new((size.x - wide) * 0.5, size.y - 190.),
+        &line,
+        "tip",
+    );
 }
 
 #[cfg(test)]
@@ -74,9 +83,18 @@ mod tests {
     fn a_line_splits_into_words_and_keys_and_keeps_bracket_keys() {
         assert_eq!(
             pieces("Hold [W] or [S]."),
-            [("Hold ", false), ("W", true), (" or ", false), ("S", true), (".", false)]
+            [
+                ("Hold ", false),
+                ("W", true),
+                (" or ", false),
+                ("S", true),
+                (".", false)
+            ]
         );
-        assert_eq!(pieces("Press [[] now"), [("Press ", false), ("[", true), (" now", false)]);
+        assert_eq!(
+            pieces("Press [[] now"),
+            [("Press ", false), ("[", true), (" now", false)]
+        );
         assert_eq!(pieces("Press []]"), [("Press ", false), ("]", true)]);
         assert_eq!(pieces("No key [here"), [("No key [here", false)]);
         assert_eq!(pieces(&cap(Key::W)), [("W", true)]);

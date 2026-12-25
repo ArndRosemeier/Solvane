@@ -18,11 +18,11 @@ pub(crate) mod long_hair;
 pub(crate) mod tailored;
 
 use crate::items_look::ItemLooks;
-use engine::AlbedoMap;
 use engine::dress::{DressStyle, Dresser, Layered};
 use engine::glam::Vec4;
 use engine::prelude::*;
 use engine::srgb::{self, Srgb};
+use engine::AlbedoMap;
 use serde::Deserialize;
 use solvane_rules::inventory::Inventory;
 use solvane_rules::items::Slot;
@@ -682,7 +682,9 @@ impl Closet {
         masks: &[(usize, &[u32])],
         wear: &[Wear],
     ) {
-        let gloves = masks.iter().position(|&(gi, _)| GLOVES.contains(&wear[gi].id.as_str()));
+        let gloves = masks
+            .iter()
+            .position(|&(gi, _)| GLOVES.contains(&wear[gi].id.as_str()));
         let mut worn = Vec::with_capacity(masks.len());
         let body = &self.body.meshes[b];
         for &(gi, mask) in masks {
@@ -728,7 +730,8 @@ impl Closet {
         }
         if self.dresser.is_none() {
             let steps = if self.player { 24 } else { CROWD_STEPS };
-            let mut style = DressStyle::skin(SKIN_MATERIALS).checked_in(&self.check_clips()?, steps);
+            let mut style =
+                DressStyle::skin(SKIN_MATERIALS).checked_in(&self.check_clips()?, steps);
             if !self.player {
                 // Its skirts do not swing out of the way of the legs.
                 style = style.tucked();
@@ -1181,11 +1184,9 @@ mod tests {
         let looks = ItemLooks::load(solvane_base::repo::data().join("looks/items.json")).unwrap();
         let inv = starting_inventory(&rules, "enchanter", 1, PlayerId(0), 1).unwrap();
         let wear = outfit(&rules, &looks, &inv);
-        assert!(
-            ["tailored/tunic", "tailored/hose"]
-                .iter()
-                .all(|id| wear.iter().any(|w| w.id == *id))
-        );
+        assert!(["tailored/tunic", "tailored/hose"]
+            .iter()
+            .all(|id| wear.iter().any(|w| w.id == *id)));
         let limits: BTreeMap<String, [usize; 2]> =
             serde_json::from_str(include_str!("../clipping-baseline.json")).unwrap();
         let mut bad = vec![];
@@ -1275,7 +1276,8 @@ mod tests {
             let from = inv.find(added).unwrap();
             inv.apply(&rules, ItemOp::Equip { from }).unwrap();
         }
-        let base = crate::character::Base::find(solvane_base::repo::game(), "human", Body::M).unwrap();
+        let base =
+            crate::character::Base::find(solvane_base::repo::game(), "human", Body::M).unwrap();
         let look = Look {
             body: Body::M,
             height_m: base.height_m(),

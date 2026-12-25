@@ -43,7 +43,7 @@ impl BuiltCover {
     /// Walls contain ground hazards. Test above the planter or brazier,
     /// on the same segment for the prepared rim, warning and hit.
     pub(crate) fn contains_spread(&self, source: Pos, at: Pos) -> bool {
-        !self.blocks(eye(source),eye(at))
+        !self.blocks(eye(source), eye(at))
     }
 
     /// Only accept points within this site's footprint. Outside it the
@@ -129,7 +129,11 @@ enum Action {
     /// A consequence at another site, readable but never directly actuated.
     Evidence,
     /// Personal finds can precede their quests. A siphon remains usable after discovery.
-    Find { label: &'static str, wet: bool, passage: Option<Pos> },
+    Find {
+        label: &'static str,
+        wet: bool,
+        passage: Option<Pos>,
+    },
     /// Dedicated shared world-progress key source (never touches player inventory).
     KeySource {
         label: String,
@@ -261,11 +265,22 @@ impl Mechanism {
     }
 
     fn evidence(id: &str, at: Pos) -> Self {
-        Self { id: id.into(), at, action: Action::Evidence }
+        Self {
+            id: id.into(),
+            at,
+            action: Action::Evidence,
+        }
     }
 
-    fn records(mut self, evidence: &'static str, needed: &'static [(&'static str, &'static str)]) -> Self {
-        if let Action::KeySource { record, requires, .. } = &mut self.action {
+    fn records(
+        mut self,
+        evidence: &'static str,
+        needed: &'static [(&'static str, &'static str)],
+    ) -> Self {
+        if let Action::KeySource {
+            record, requires, ..
+        } = &mut self.action
+        {
             *record = Some(evidence);
             *requires = needed;
         }
@@ -434,7 +449,8 @@ impl Mechanism {
                 l.at.into_iter().all(f32::is_finite)
                     && l.yaw.is_finite()
                     && (0.25..=64.).contains(&l.width)
-                    && l.half_depth.is_finite() && l.half_depth > 0.
+                    && l.half_depth.is_finite()
+                    && l.half_depth > 0.
                     && if matches!(self.action, Action::Hatch(_)) {
                         l.height == 2. * ladder::LID_HALF
                     } else {
@@ -446,11 +462,17 @@ impl Mechanism {
                     !hint.trim().is_empty() && l.side(self.at) > Self::HALF_DEPTH
                 }
                 Action::Unlock(_, key) => !key.trim().is_empty(),
-                Action::Grate(_) | Action::Hatch(_) | Action::Evidence | Action::Find { .. } => true,
+                Action::Grate(_) | Action::Hatch(_) | Action::Evidence | Action::Find { .. } => {
+                    true
+                }
                 Action::KeySource {
-                    label, key_name, display, ..
+                    label,
+                    key_name,
+                    display,
+                    ..
                 } => {
-                    !label.trim().is_empty() && !key_name.trim().is_empty()
+                    !label.trim().is_empty()
+                        && !key_name.trim().is_empty()
                         && Vec3::from_array(*display).is_finite()
                 }
                 Action::ProgressDoor {
@@ -467,7 +489,9 @@ impl Mechanism {
     fn click_distance(&self, point: Pos, feet: Pos) -> f32 {
         let handle = Vec3::from_array(self.handle(feet)).distance(Vec3::from_array(point));
         match &self.action {
-            Action::Hatch(l) | Action::Unlock(l, _) | Action::ProgressDoor { leaf: l, .. } => handle.min(l.distance(point)),
+            Action::Hatch(l) | Action::Unlock(l, _) | Action::ProgressDoor { leaf: l, .. } => {
+                handle.min(l.distance(point))
+            }
             Action::KeySource { display, .. } => {
                 handle.min(Vec3::from_array(*display).distance(Vec3::from_array(point)))
             }
@@ -1099,7 +1123,11 @@ impl Host {
     /// The war gong of Grom-Vash. Its deadline travels with the pyres', so a
     /// guest hears it too.
     pub fn install_war_gong(&mut self, at: Pos) -> Result<(), String> {
-        self.install_mechanism(Mechanism { id: WAR_GONG.into(), at, action: Action::Gong })
+        self.install_mechanism(Mechanism {
+            id: WAR_GONG.into(),
+            at,
+            action: Action::Gong,
+        })
     }
 
     /// Seconds since the war gong was struck, while it rings.
@@ -1456,11 +1484,14 @@ impl Host {
                 height,
                 half_depth: e.depth_m * 0.5,
             };
-            self.register_fixtures([Mechanism {
-                id: e.pin.clone(),
-                at: [x, y - ladder::CLEARANCE, z],
-                action: Action::Hatch(lid),
-            }], None)?;
+            self.register_fixtures(
+                [Mechanism {
+                    id: e.pin.clone(),
+                    at: [x, y - ladder::CLEARANCE, z],
+                    action: Action::Hatch(lid),
+                }],
+                None,
+            )?;
         }
         self.mechanisms.town_entries = entries.to_vec();
         Ok(())
@@ -1511,7 +1542,11 @@ impl Host {
             if !self.mechanism_open(id) {
                 self.mechanisms.opened.push(id.clone());
                 // Caches and other non-door fixtures cannot alter any route.
-                changed |= self.mechanisms.by_id.get(id).is_some_and(|m| m.leaf().is_some());
+                changed |= self
+                    .mechanisms
+                    .by_id
+                    .get(id)
+                    .is_some_and(|m| m.leaf().is_some());
             }
         }
         if changed {
@@ -1531,7 +1566,10 @@ impl Host {
             }
             if let Some(l) = m.leaf() {
                 closed.push(l.bounds());
-                if matches!(m.action, Action::Hatch(_) | Action::Unlock(..) | Action::ProgressDoor { .. }) {
+                if matches!(
+                    m.action,
+                    Action::Hatch(_) | Action::Unlock(..) | Action::ProgressDoor { .. }
+                ) {
                     opaque.push(l.bounds());
                 }
             }
@@ -1552,7 +1590,8 @@ impl Host {
                         b.half.map(|v| v as f32),
                         b.yaw_deg as f32,
                     );
-                    s.stops_feet_at(room.walk.floor_at(p[0], p[2], room.floor)).then_some(s)
+                    s.stops_feet_at(room.walk.floor_at(p[0], p[2], room.floor))
+                        .then_some(s)
                 });
                 (room.floor, Arc::new(room.walk.with_gates(gates)))
             })
@@ -1652,13 +1691,28 @@ impl Host {
         self.install_mechanism(Mechanism {
             id: solvane_rules::quests::fixtures::WATERPROOF_BOOK.into(),
             at,
-            action: Action::Find { label: "Inspect the brass-bound book", wet: true, passage: None },
+            action: Action::Find {
+                label: "Inspect the brass-bound book",
+                wet: true,
+                passage: None,
+            },
         })
     }
 
-    pub(crate) fn install_find(&mut self, f: &'static solvane_rules::quests::dives::Find, at: Pos, passage: Option<Pos>) -> Result<(), String> {
+    pub(crate) fn install_find(
+        &mut self,
+        f: &'static solvane_rules::quests::dives::Find,
+        at: Pos,
+        passage: Option<Pos>,
+    ) -> Result<(), String> {
         self.install_mechanism(Mechanism {
-            id: f.id.clone(), at, action: Action::Find { label: &f.label, wet: f.wet, passage },
+            id: f.id.clone(),
+            at,
+            action: Action::Find {
+                label: &f.label,
+                wet: f.wet,
+                passage,
+            },
         })
     }
 
@@ -1680,10 +1734,16 @@ impl Host {
         };
         // An impression taken before hearing about the job is still good in town.
         if matches!(m.action, Action::Find { .. }) {
-            return self.players.get(&who).is_some_and(|p| p.kit.discovered.contains(id));
+            return self
+                .players
+                .get(&who)
+                .is_some_and(|p| p.kit.discovered.contains(id));
         }
         self.mechanism_open(id)
-            && matches!(m.action, Action::KeySource { .. } | Action::Evidence | Action::Raise(..))
+            && matches!(
+                m.action,
+                Action::KeySource { .. } | Action::Evidence | Action::Raise(..)
+            )
             && self
                 .reach_handle(who, |p| m.handle(p))
                 .is_ok_and(|(feet, at, _)| self.fixture_clear(feet, at))
@@ -1704,13 +1764,24 @@ impl Host {
         let ready = match &m.action {
             Action::Find { wet, passage, .. } => {
                 let p = &self.players[&who];
-                (!wet || p.swim.under) && d <= if *wet { solvane_rules::quests::dives::survey_reach(&p.kit.quests) } else { 2. }
+                (!wet || p.swim.under)
+                    && d <= if *wet {
+                        solvane_rules::quests::dives::survey_reach(&p.kit.quests)
+                    } else {
+                        2.
+                    }
                     && (passage.is_some() || !p.kit.discovered.contains(&m.id))
-                    && (m.id != "coast/echo" || self.mechanism_open(solvane_rules::quests::fixtures::SHUTTER))
+                    && (m.id != "coast/echo"
+                        || self.mechanism_open(solvane_rules::quests::fixtures::SHUTTER))
                     && (m.id != "coast/hatch" || !self.fight.unit(p.unit).engaged())
             }
-            Action::Hatch(_) => (feet[1] - at[1]).abs() <= 0.85
-                && self.town_entries().iter().any(|e| e.pin == m.id && e.contains(feet[0], feet[2])),
+            Action::Hatch(_) => {
+                (feet[1] - at[1]).abs() <= 0.85
+                    && self
+                        .town_entries()
+                        .iter()
+                        .any(|e| e.pin == m.id && e.contains(feet[0], feet[2]))
+            }
             Action::Sluice { .. } => self.sluice().can_pull(),
             Action::Pyre | Action::Gong => self.pyre_remaining(&m.id) == 0.0,
             Action::Cache {
@@ -1762,7 +1833,8 @@ impl Host {
     fn nearest_fixture(&self, who: PlayerId) -> Option<(f32, &Mechanism)> {
         let feet = self.players.get(&who)?.feet;
         // A door handle lies just to one side of the leaf's centre.
-        self.mechanisms.near(feet, super::LOOT_RANGE_M + Mechanism::HALF_DEPTH + 0.05)
+        self.mechanisms
+            .near(feet, super::LOOT_RANGE_M + Mechanism::HALF_DEPTH + 0.05)
             .filter_map(|m| Some((self.reach_fixture(who, m).ok()?, m)))
             .min_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.id.cmp(&b.1.id)))
     }
@@ -1789,7 +1861,13 @@ impl Host {
 
     /// The available action, or the hint explaining its unmet prerequisite.
     fn key_action<'a>(&self, m: &'a Mechanism) -> Result<&'a str, &'a str> {
-        let Action::KeySource { label, alternatives, requires, .. } = &m.action else {
+        let Action::KeySource {
+            label,
+            alternatives,
+            requires,
+            ..
+        } = &m.action
+        else {
             unreachable!("key source checked by caller")
         };
         if let Some((_, hint)) = requires.iter().find(|(id, _)| !self.mechanism_open(id)) {
@@ -1798,7 +1876,9 @@ impl Host {
         if alternatives.is_empty() {
             return Ok(label);
         }
-        alternatives.iter().find_map(|(id, action)| self.mechanism_open(id).then_some(*action))
+        alternatives
+            .iter()
+            .find_map(|(id, action)| self.mechanism_open(id).then_some(*action))
             .ok_or(label)
     }
 
@@ -1845,7 +1925,11 @@ impl Host {
             return true;
         };
         self.mechanism_open(key_source_id)
-            || (*from_behind && self.players.get(&who).is_some_and(|p| leaf.side(p.feet) < 0.))
+            || (*from_behind
+                && self
+                    .players
+                    .get(&who)
+                    .is_some_and(|p| leaf.side(p.feet) < 0.))
     }
 
     /// Standing at a shut barred return on the side without the lever: the
@@ -1888,7 +1972,10 @@ impl Host {
         // who sent an interaction before the prerequisite reached their mirror.
         let record = if let Action::KeySource { record, .. } = m.action {
             if self.key_action(m).is_err() {
-                return self.emit(Event::Refused { who, why: Refused::NotReady });
+                return self.emit(Event::Refused {
+                    who,
+                    why: Refused::NotReady,
+                });
             }
             record
         } else {
@@ -2002,7 +2089,6 @@ mod tests {
         intent::Intent,
     };
     use solvane_rules::{inventory::Goods, save::WorldSave};
-    
 
     fn host() -> Host {
         let r = solvane_rules::test_rules();
@@ -2044,12 +2130,24 @@ mod tests {
         let mut h = host();
         let who = h.join("Ada", [0., 0., 2.], 0.);
         h.install_mechanism(barred()).unwrap();
-        h.install_mechanism(Mechanism::keyed("keep/door", [6., 0., 0.], 0., 2., 3., "iron_key")).unwrap();
-        h.install_mechanism(Mechanism::grate("keep/grate", [-6., 0., 0.], 0., 2., 3.)).unwrap();
+        h.install_mechanism(Mechanism::keyed(
+            "keep/door",
+            [6., 0., 0.],
+            0.,
+            2.,
+            3.,
+            "iron_key",
+        ))
+        .unwrap();
+        h.install_mechanism(Mechanism::grate("keep/grate", [-6., 0., 0.], 0., 2., 3.))
+            .unwrap();
         // The lever, from inside: named and in reach.
         assert_eq!(h.mechanism_at(who, [0.3, 0.6, 1.2]), Some((BAR, true)));
         // A click on the door's leaf far from its handle names the door, out of reach.
-        assert_eq!(h.mechanism_at(who, [6.9, 2.5, 0.]), Some(("keep/door", false)));
+        assert_eq!(
+            h.mechanism_at(who, [6.9, 2.5, 0.]),
+            Some(("keep/door", false))
+        );
         // Open ground, a grate and a bad point name nothing.
         for miss in [[3., 0., 3.], [-6., 1., 0.], [f32::NAN, 0., 0.]] {
             assert_eq!(h.mechanism_at(who, miss), None);
@@ -2125,7 +2223,11 @@ mod tests {
             "barrier blocks the straight walk"
         );
         assert_eq!(h.near_mechanism(outside), None);
-        assert_eq!(h.mechanism_hint(outside), Some(BARRED_OUTSIDE), "say why it won't open");
+        assert_eq!(
+            h.mechanism_hint(outside),
+            Some(BARRED_OUTSIDE),
+            "say why it won't open"
+        );
         h.apply_intent(outside, Intent::Interact(BAR.into()));
         assert!(!h.mechanism_open(BAR));
         assert_eq!(h.mechanism_hint(inside), Some("Pull lever"));
@@ -2137,7 +2239,11 @@ mod tests {
             "overhead masonry must not block a return"
         );
         assert_eq!(h.near_mechanism(inside), None);
-        assert_eq!(h.mechanism_hint(outside), None, "an open return needs no word");
+        assert_eq!(
+            h.mechanism_hint(outside),
+            None,
+            "an open return needs no word"
+        );
         h.put_player(outside, [0.; 3], 0.);
         h.apply_intent(inside, Intent::Interact(BAR.into()));
         assert!(h.mechanism_open(BAR), "never close on the second player");
@@ -2170,7 +2276,8 @@ mod tests {
         let mut net = Publisher::new();
         let mirror = |h: &Host, net: &mut Publisher| {
             let snap = net.snapshot(h, 0.);
-            let mut guest = Host::from_snapshot(h.rules, OpenGround, "Keep", vec![], None, &snap, who).unwrap();
+            let mut guest =
+                Host::from_snapshot(h.rules, OpenGround, "Keep", vec![], None, &snap, who).unwrap();
             guest.install_town_entries(entries).unwrap();
             guest
         };
@@ -2197,8 +2304,7 @@ mod tests {
         use crate::dungeon::delves::DelveRules;
         use solvane_areas::dungeon::{FixtureKind, Warren};
 
-        let path =
-            solvane_base::repo::data().join("world/veridia/delves.json");
+        let path = solvane_base::repo::data().join("world/veridia/delves.json");
         let tomb = Arc::new(
             Warren::delves_flat(&path, 55.)
                 .unwrap()
@@ -2351,7 +2457,10 @@ mod tests {
         assert_eq!(click.open(), Some(&LootFrom::Cache("box".into())));
         assert_eq!(h.players[&a].inventory, before);
         let view = crate::item_view::loot(&h, a, &LootFrom::Cache("box".into())).unwrap();
-        assert_eq!((view.title.as_str(), view.places.as_slice()), ("Chest", &[0, 1][..]));
+        assert_eq!(
+            (view.title.as_str(), view.places.as_slice()),
+            ("Chest", &[0, 1][..])
+        );
         let bar = Intent::Interact(BAR.into());
         assert_eq!(click.fixture(&h, a, bar.clone()), Fixture::Send(bar));
         // A pack with one free cell takes the relic and leaves the gear.
@@ -2368,7 +2477,13 @@ mod tests {
         assert_eq!(h.treasure_distance(feet, 1.), Some(1.));
         let view = crate::item_view::loot(&h, a, &LootFrom::Cache("box".into())).unwrap();
         assert_eq!(view.places, [1]);
-        assert_eq!(view.from.take(Some(1)), Intent::LootCache { id: "box".into(), index: Some(1) });
+        assert_eq!(
+            view.from.take(Some(1)),
+            Intent::LootCache {
+                id: "box".into(),
+                index: Some(1)
+            }
+        );
         // Half a chest is saved, reloaded and sent to a guest as it is.
         let saved = h.world_save(WorldSave::new("Keep", "test", 0), 0., 0, "test");
         let mut resumed = host();
@@ -2384,9 +2499,21 @@ mod tests {
         assert_eq!(guest.treasure_distance(feet, 1.), Some(1.));
         // The relic is gone for everyone; the gear goes to whoever takes it.
         let gear_before = h.players[&b].inventory.clone();
-        h.apply_intent(b, Intent::LootCache { id: "box".into(), index: Some(0) });
+        h.apply_intent(
+            b,
+            Intent::LootCache {
+                id: "box".into(),
+                index: Some(0),
+            },
+        );
         assert_eq!(h.players[&b].inventory, gear_before);
-        h.apply_intent(b, Intent::LootCache { id: "box".into(), index: Some(1) });
+        h.apply_intent(
+            b,
+            Intent::LootCache {
+                id: "box".into(),
+                index: Some(1),
+            },
+        );
         h.apply_intent(a, Intent::Interact("box".into()));
         guest.apply_tick(&net.tick(&h, &[], 0.), b).unwrap();
         assert_eq!(guest.treasure_distance(feet, 1.), None);
@@ -2394,14 +2521,21 @@ mod tests {
         assert!(h.mechanism_open("box"));
         let inv = &h.players[&b].inventory;
         assert!(inv.cells().into_iter().any(|(_, slot)| slot
-            .and_then(|s| s.thing.gear()).is_some_and(|i| i.aspect.is_some())));
+            .and_then(|s| s.thing.gear())
+            .is_some_and(|i| i.aspect.is_some())));
         assert_eq!(h.treasure_distance(feet, 50.), None);
         // An empty chest opens no window: the host says there is nothing to loot.
         let mut late = LootClick::default();
         let again = Intent::Interact("box".into());
-        assert_eq!(late.fixture(&h, a, again.clone()), Fixture::Send(again.clone()));
+        assert_eq!(
+            late.fixture(&h, a, again.clone()),
+            Fixture::Send(again.clone())
+        );
         assert_eq!(late.open(), None);
-        assert_eq!((h.near_mechanism(a), h.emptied_cache_near(a)), (None, Some("box")));
+        assert_eq!(
+            (h.near_mechanism(a), h.emptied_cache_near(a)),
+            (None, Some("box"))
+        );
         h.take_events();
         h.apply_intent(a, again);
         assert!(h.take_events().iter().any(|e| matches!(e.event,
@@ -2671,7 +2805,11 @@ mod tests {
         h.tick();
         assert!(matches!(h.hazard_phase(west), Some(HazardPhase::Active(_))));
         assert!(hp(&h, a) < dry_a);
-        assert_eq!(hp(&h, behind), sheltered, "mist crossed the herb store wall");
+        assert_eq!(
+            hp(&h, behind),
+            sheltered,
+            "mist crossed the herb store wall"
+        );
         assert_eq!(hp(&h, b), dry_b);
         guest.apply_tick(&net.tick(&h, &[], 0.), b).unwrap();
         assert_eq!(guest.hazard_phase(west), h.hazard_phase(west));
@@ -2713,7 +2851,8 @@ mod tests {
         assert_eq!(h.gong_rings(), Some(0.));
         assert!(h.opened_fixtures().is_empty(), "nothing the world keeps");
         let snap = Publisher::new().snapshot(&h, 0.);
-        let mut guest = Host::from_snapshot(h.rules, OpenGround, "Keep", vec![], None, &snap, far).unwrap();
+        let mut guest =
+            Host::from_snapshot(h.rules, OpenGround, "Keep", vec![], None, &snap, far).unwrap();
         guest.install_war_gong(STAND).unwrap();
         assert_eq!(guest.gong_rings(), h.gong_rings(), "a guest hears it");
         let ticks = (GONG_RINGS_S * super::super::TICK_HZ) as u64;
@@ -3054,10 +3193,15 @@ mod tests {
         h.install_built_cover(jambs);
 
         assert!(h.fight.sees(p, q), "permanent grate must transmit sight");
-        assert_eq!(h.near_mechanism(ada), None, "grate shows no prompt and blocks reach behind it");
+        assert_eq!(
+            h.near_mechanism(ada),
+            None,
+            "grate shows no prompt and blocks reach behind it"
+        );
         assert_eq!(h.mechanism_hint(ada), None);
         assert_ne!(
-            h.routes.steer(p, outside_pos, inside_pos, inside_pos, false),
+            h.routes
+                .steer(p, outside_pos, inside_pos, inside_pos, false),
             inside_pos,
             "grate blocks direct crossing"
         );
@@ -3070,7 +3214,8 @@ mod tests {
         // Even if restored data contained the grate ID, the grate stays closed.
         h.restore_fixtures(&["delve/grate".into()]);
         assert_ne!(
-            h.routes.steer(p, outside_pos, inside_pos, inside_pos, false),
+            h.routes
+                .steer(p, outside_pos, inside_pos, inside_pos, false),
             inside_pos,
             "permanent grate must never open"
         );
@@ -3143,7 +3288,10 @@ mod tests {
         assert!(!h.mechanism_open(SRC));
         assert!(!h.mechanism_open(DOOR));
         assert!(!h.mechanism_open(RET));
-        assert!(!h.fight.sees(u_open, u_in), "locked progress door blocks sight");
+        assert!(
+            !h.fight.sees(u_open, u_in),
+            "locked progress door blocks sight"
+        );
         assert_eq!(h.mechanism_hint(opener), Some("Requires Sluice Gate Key"));
         h.apply_intent(opener, Intent::Interact(DOOR.into()));
         assert!(!h.mechanism_open(DOOR));
@@ -3189,7 +3337,10 @@ mod tests {
             .iter()
             .all(|e| !matches!(e.event, Event::ProgressKeyFound { .. })));
         assert_eq!(
-            h.opened_fixtures().iter().filter(|id| id.as_str() == SRC).count(),
+            h.opened_fixtures()
+                .iter()
+                .filter(|id| id.as_str() == SRC)
+                .count(),
             1
         );
 
@@ -3200,7 +3351,10 @@ mod tests {
         assert_eq!(h.mechanism_hint(opener), Some("Unlock door"));
         h.apply_intent(opener, Intent::Interact(DOOR.into()));
         assert!(h.mechanism_open(DOOR));
-        assert!(h.fight.sees(u_open, u_in), "opened progress door admits sight");
+        assert!(
+            h.fight.sees(u_open, u_in),
+            "opened progress door admits sight"
+        );
 
         // 3. Replay / double-interact on door and reliquary cannot duplicate rewards.
         h.apply_intent(opener, Intent::Interact(DOOR.into()));

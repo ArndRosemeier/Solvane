@@ -227,12 +227,20 @@ impl Casting {
         // From the foot over the turn of the bilge up to the keel.
         let spot = |s: f32, t: f32, z: f32| {
             let a = t * PI * 0.5;
-            Vec3::new(s * 5.3 * a.cos().max(0.).powf(0.62), 8.6 * a.sin().powf(0.9), z)
+            Vec3::new(
+                s * 5.3 * a.cos().max(0.).powf(0.62),
+                8.6 * a.sin().powf(0.9),
+                z,
+            )
         };
         for (z, whole, thick) in [(0.9, 1., 0.62), (-1.1, 1., 0.52), (-2.7, 0.72, 0.46)] {
             for s in BOTH {
                 // The last frame broke off on one side.
-                let n = if s > 0. { PARTS } else { (PARTS as f32 * whole) as usize };
+                let n = if s > 0. {
+                    PARTS
+                } else {
+                    (PARTS as f32 * whole) as usize
+                };
                 for i in 0..n {
                     let [a, b] = [i, i + 1].map(|k| spot(s, k as f32 / PARTS as f32, z));
                     beam(&mut self.enamel, a - Y * 0.2, b - Y * 0.2, thick, oak())?;
@@ -265,7 +273,13 @@ impl Casting {
         }
         // Her keel along the crown.
         let crown = Y * 8.62;
-        beam(&mut self.enamel, crown + Z * 2.3, crown - Z * 4.2, 0.6, tarred())?;
+        beam(
+            &mut self.enamel,
+            crown + Z * 2.3,
+            crown - Z * 4.2,
+            0.6,
+            tarred(),
+        )?;
         // The board, hung from the frame on two ropes.
         let board = Vec3::new(0., 5.75, 1.42);
         let half = Vec3::new(3.0, 0.46, 0.08);
@@ -275,13 +289,23 @@ impl Casting {
             let hold = Vec3::new(end.x * 0.9, 7.6, 1.2);
             beam(&mut self.enamel, end + Y * 0.4, hold, 0.07, hemp())?;
             let rim = board + Y * s * 0.46 + Z * 0.05;
-            beam(&mut self.bronze, rim - X * 3.02, rim + X * 3.02, 0.09, gold())?;
+            beam(
+                &mut self.bronze,
+                rim - X * 3.02,
+                rim + X * 3.02,
+                0.09,
+                gold(),
+            )?;
             let hook = Vec3::new(s * 3.6, 4.5, 1.9);
             let post = spot(s, 0.32, 0.9);
             beam(&mut self.bronze, post, hook, 0.1, iron())?;
             self.dock_lantern(hook - Y * 0.52, warm())?;
         }
-        let name = Inscription::new(SignFont::Noble, 5.5, 0.56).raised("Silver Sovereign", 0.03, gold())?;
+        let name = Inscription::new(SignFont::Noble, 5.5, 0.56).raised(
+            "Silver Sovereign",
+            0.03,
+            gold(),
+        )?;
         self.bronze.append_translated(&name, board + Z * 0.085)?;
         self.foremast()?;
         weather::wood().apply_scaled(&mut self.enamel, 2.1)
@@ -303,11 +327,25 @@ impl Casting {
             let a = TAU * i as f32 / 7.;
             let at = head + (side * a.cos() + along.cross(side) * a.sin()) * 0.24;
             let long = 0.7 + 1.3 * (i as f32 * 2.3).sin().abs();
-            beam(&mut self.enamel, at - along * 0.4, at + along * long, 0.17, rgb(170, 142, 108))?;
+            beam(
+                &mut self.enamel,
+                at - along * 0.4,
+                at + along * long,
+                0.17,
+                rgb(170, 142, 108),
+            )?;
         }
         for d in [0.3, 0.44, 0.58, 0.74, 0.9] {
             let p = foot.lerp(head, d);
-            hoop(&mut self.bronze, p, side, along.cross(side), 0.62, 0.12, iron())?;
+            hoop(
+                &mut self.bronze,
+                p,
+                side,
+                along.cross(side),
+                0.62,
+                0.12,
+                iron(),
+            )?;
         }
         for (d, r, tilt) in [(0.56, 7.5, 0.24), (0.84, 5.2, -0.3)] {
             let at = foot.lerp(head, d) + Z * 0.55;
@@ -315,8 +353,20 @@ impl Casting {
             let (a, b) = (at - arm * r * 0.8, at + arm * r);
             beam(&mut self.enamel, a, b, 0.32, tarred())?;
             let seed = (d * 100.) as u64;
-            rag(&mut self.cloth, a.lerp(at, 0.1), at - arm * 0.5, r * 0.62, seed)?;
-            rag(&mut self.cloth, at + arm * 0.7, b.lerp(at, 0.12), r * 0.4, seed + 7)?;
+            rag(
+                &mut self.cloth,
+                a.lerp(at, 0.1),
+                at - arm * 0.5,
+                r * 0.62,
+                seed,
+            )?;
+            rag(
+                &mut self.cloth,
+                at + arm * 0.7,
+                b.lerp(at, 0.12),
+                r * 0.4,
+                seed + 7,
+            )?;
             for (end, hold) in [(a, Vec3::new(-6.2, 6., 0.6)), (b, Vec3::new(5.6, 6.4, 0.6))] {
                 beam(&mut self.enamel, end, hold, 0.07, hemp())?;
             }
@@ -497,7 +547,13 @@ impl Casting {
             rag(canvas, a, b, 2.3, 41 + i as u64)?;
             for end in [a, b] {
                 if let Some(roof) = room.wall(end, Y, room.size.y) {
-                    beam(&mut self.enamel, end - Y * 0.1, roof + Y * 0.4, 0.06, hemp())?;
+                    beam(
+                        &mut self.enamel,
+                        end - Y * 0.1,
+                        roof + Y * 0.4,
+                        0.06,
+                        hemp(),
+                    )?;
                 }
             }
         }
@@ -888,14 +944,24 @@ impl Casting {
                         let toward = (eye - at).normalize();
                         let u = toward.cross(Y).normalize();
                         let r = 0.03 + 0.34 * rng.f32().powi(8);
-                        self.spark(at + toward * 0.12, u, u.cross(toward), r, rgb(226, 220, 255))?;
+                        self.spark(
+                            at + toward * 0.12,
+                            u,
+                            u.cross(toward),
+                            r,
+                            rgb(226, 220, 255),
+                        )?;
                     }
                 }
             }
             let a = (from + to) * 0.5;
             let out = X * a.sin() + Z * a.cos();
-            self.lamps
-                .push((out * room.size.x * 0.62 + Y * 6., rgb(128, 96, 255), 95., 30.));
+            self.lamps.push((
+                out * room.size.x * 0.62 + Y * 6.,
+                rgb(128, 96, 255),
+                95.,
+                30.,
+            ));
         }
         Ok(())
     }
@@ -904,7 +970,11 @@ impl Casting {
     fn spark(&mut self, at: Vec3, u: Vec3, v: Vec3, long: f32, c: Color) -> EngineResult<()> {
         for [a, b] in [[u, v], [v, -u], [-u, -v], [-v, u]] {
             let waist = |a: Vec3, b: Vec3| at + (a + b) * long * 0.11;
-            sheet(&mut self.light, [at, waist(b, a), at + a * long, waist(a, -b)], c)?;
+            sheet(
+                &mut self.light,
+                [at, waist(b, a), at + a * long, waist(a, -b)],
+                c,
+            )?;
         }
         Ok(())
     }
@@ -935,7 +1005,11 @@ impl Casting {
         for i in 0..5 {
             let x = -wide + 1.55 + i as f32 * 2.7;
             let lit = i != 3;
-            let glass = if lit { rgb(255, 176, 92) } else { rgb(30, 34, 52) };
+            let glass = if lit {
+                rgb(255, 176, 92)
+            } else {
+                rgb(30, 34, 52)
+            };
             if x > wide - 2.2 {
                 // The door between the last frames stands open on the dark.
                 break;
@@ -948,10 +1022,27 @@ impl Casting {
             }
             for s in BOTH {
                 let jamb = Vec3::new(x + s * 0.92, 2.5, z - 0.24);
-                add_turned_box(&mut self.enamel, jamb, facing, Vec3::new(0.13, 1.32, 0.16), oak())?;
+                add_turned_box(
+                    &mut self.enamel,
+                    jamb,
+                    facing,
+                    Vec3::new(0.13, 1.32, 0.16),
+                    oak(),
+                )?;
                 let bar = Vec3::new(x, 2.5 + s * 1.24, z - 0.3);
-                add_turned_box(&mut self.enamel, bar, facing, Vec3::new(1.12, 0.13, 0.22), oak())?;
-                boss(&mut self.bronze, bar + X * s * 1.02 - Z * 0.24, 0.12, gold())?;
+                add_turned_box(
+                    &mut self.enamel,
+                    bar,
+                    facing,
+                    Vec3::new(1.12, 0.13, 0.22),
+                    oak(),
+                )?;
+                boss(
+                    &mut self.bronze,
+                    bar + X * s * 1.02 - Z * 0.24,
+                    0.12,
+                    gold(),
+                )?;
             }
         }
         self.lamps
@@ -960,7 +1051,13 @@ impl Casting {
         for i in 0..4 {
             let x = -wide + 0.2 + i as f32 * 2.7;
             let at = Vec3::new(x, HIGH * 0.46, z - 0.22);
-            add_turned_box(&mut self.enamel, at, facing, Vec3::new(0.2, HIGH * 0.46, 0.2), tarred())?;
+            add_turned_box(
+                &mut self.enamel,
+                at,
+                facing,
+                Vec3::new(0.2, HIGH * 0.46, 0.2),
+                tarred(),
+            )?;
         }
         let rail = |x: f32| HIGH + 1.1 + 0.06 * x;
         beam(
@@ -987,11 +1084,23 @@ impl Casting {
                 (0.9, 0.06, 0.),
                 (1.0, 0.1, 0.),
             ];
-            turned(&mut self.enamel, Vec3::new(x, HIGH + 0.1, z - 0.1), post, 8, oak())?;
+            turned(
+                &mut self.enamel,
+                Vec3::new(x, HIGH + 0.1, z - 0.1),
+                post,
+                8,
+                oak(),
+            )?;
         }
         for (x, y) in [(-wide + 0.3, 7.7), (-wide * 0.5, 8.4), (0.2, 7.9)] {
             let at = Vec3::new(x, y, z - 0.1);
-            beam(&mut self.bronze, at.with_y(rail(x)), at - Y * 0.4, 0.14, gold())?;
+            beam(
+                &mut self.bronze,
+                at.with_y(rail(x)),
+                at - Y * 0.4,
+                0.14,
+                gold(),
+            )?;
             self.dock_lantern(at, warm())?;
         }
         Ok(())

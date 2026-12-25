@@ -270,7 +270,11 @@ fn underways_openings_clear_the_town_floors_and_restore_the_right_storey() -> En
             let after_load = [x, towns.restore_floor(old) + 0.05, z];
             assert_eq!(towns.safe_arrival(after_load), safe);
             if let Some(walk) = towns.walk_at([x, z]) {
-                assert!(walk.blocked(x, z), "street routing crosses a {} pier", e.pin);
+                assert!(
+                    walk.blocked(x, z),
+                    "street routing crosses a {} pier",
+                    e.pin
+                );
             }
         }
         assert_eq!(towns.safe_arrival([x, top + 0.05, z]), safe);

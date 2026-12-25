@@ -4,7 +4,7 @@ use super::*;
 use crate::test_rules as rules;
 use solvane_base::flat;
 use solvane_game::field_guide::BadgeLead;
-use solvane_game::host::{Books, services::Lore, DoorEnd, OpenGround, Stance, XpFrom};
+use solvane_game::host::{services::Lore, Books, DoorEnd, OpenGround, Stance, XpFrom};
 use solvane_rules::{quests::Reply, services::Offer};
 
 const TOWN: &str = "cinderwick";
@@ -64,7 +64,10 @@ impl Visits {
     fn claim(&self, h: &mut Host, word: &str, quest: &str, faction: &str) {
         let badge = "one_badge_two_owners";
         let (_, lines) = lead(h, 0., Some(RISSA)).unwrap();
-        assert!(lines[0].contains("Press [F]") && lines[1].contains("One Badge, Two Owners"), "{lines:?}");
+        assert!(
+            lines[0].contains("Press [F]") && lines[1].contains("One Badge, Two Owners"),
+            "{lines:?}"
+        );
         assert!(lead(h, 0., Some(BORO)).unwrap().1[0].contains("Click Rissa Brass"));
         let hello = self.talk(h, RISSA, None, None);
         let race = &h.player(ME).unwrap().kit.race;
@@ -216,9 +219,7 @@ fn round_trip(h: &mut Host) {
     let coin = h.inventory(ME).unwrap().coin();
     let door = &h.doorways()[0];
     let (near, far) = (door.near, door.far);
-    let offset = |end: DoorEnd, m: f32| {
-        flat::ahead(end.at, end.yaw_deg, m)
-    };
+    let offset = |end: DoorEnd, m: f32| flat::ahead(end.at, end.yaw_deg, m);
     h.put_player(ME, offset(near, 0.2), 180.);
     h.move_order(ME);
     for (from, to) in [(near, far), (far, near)] {
@@ -347,7 +348,9 @@ fn every_new_character_is_welcome_on_both_sides_of_the_comb_claim() {
         .unwrap()
         .into_iter()
         .map(|(p, at)| {
-            let mut giver = at.giver(p, Some(&plan.plan), &|x, z| land.height(x, z)).unwrap();
+            let mut giver = at
+                .giver(p, Some(&plan.plan), &|x, z| land.height(x, z))
+                .unwrap();
             giver.entity = Some(EntityId::from_raw(1));
             giver
         })

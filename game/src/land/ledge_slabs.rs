@@ -8,7 +8,10 @@
 //! Built on the tile worker; one mesh per rock material per tile, with
 //! collision. The lattice is the world's, so a slab is the same whichever
 //! tile streams it, at any tile size.
-use super::{fracture::{Light, Slab, Span, Wash}, outcrops::clear};
+use super::{
+    fracture::{Light, Slab, Span, Wash},
+    outcrops::clear,
+};
 use engine::{prelude::*, stream::Tile};
 use solvane_areas::{
     continent::Continent,
@@ -169,7 +172,8 @@ fn plate(rng: &mut Rng, centre: Vec3, out: Vec3, bed_m: f32, long: f32) -> Slab 
         let top = middle + flat + Vec3::Y * (lift + rise);
         // The underside is cut back: the bed broke along it.
         rings[0][k] = middle + flat * 0.82 + Vec3::Y * (lift + rise - thick);
-        rings[1][k] = middle + flat * 1.0 + Vec3::Y * (lift + rise - thick * rng.range([0.35, 0.6]));
+        rings[1][k] =
+            middle + flat * 1.0 + Vec3::Y * (lift + rise - thick * rng.range([0.35, 0.6]));
         rings[2][k] = top - flat * rng.range([0.03, 0.1]);
     }
     Slab {
@@ -198,7 +202,10 @@ fn a_plate_stands_out_past_its_lip_and_keeps_its_top_near_the_shelf() -> EngineR
         // Its faces look out, whichever way its frame turns the rings.
         let corner = |i: &u32| model.positions[*i as usize];
         let room = |t: &[u32]| corner(&t[0]).dot(corner(&t[1]).cross(corner(&t[2])));
-        assert!(model.indices.chunks(3).map(room).sum::<f32>() > 0., "slab {k} is inside out");
+        assert!(
+            model.indices.chunks(3).map(room).sum::<f32>() > 0.,
+            "slab {k} is inside out"
+        );
     }
     Ok(())
 }
@@ -208,7 +215,10 @@ fn a_plate_needs_the_shelf_under_its_back_and_both_its_ends() {
     for k in 0..12 {
         let slab = plate(&mut Rng::new(k), Vec3::ZERO, Vec3::X, 6.0, 1.0);
         // A level shelf behind a straight lip carries it.
-        assert!(carried(&slab, |p| if p.x < 0. { 0. } else { -p.x * 1.5 }), "{k}");
+        assert!(
+            carried(&slab, |p| if p.x < 0. { 0. } else { -p.x * 1.5 }),
+            "{k}"
+        );
         // A summit falls away to both sides of it, a ridge behind it too.
         assert!(!carried(&slab, |p| -p.z.abs() * 1.5), "{k}");
         assert!(!carried(&slab, |p| -p.x.abs() * 1.5), "{k}");

@@ -375,7 +375,15 @@ impl Spot {
     /// Follow the same city from the market to the far side of the district,
     /// even if the road changes biome or leads beneath a vault.
     pub fn at(rules: &Rules, land: &Continent, region: &str, feet: Vec3, roofed: bool) -> Spot {
-        Self::in_map(rules, &land.map, &land.groves, &land.holds, region, feet, roofed)
+        Self::in_map(
+            rules,
+            &land.map,
+            &land.groves,
+            &land.holds,
+            region,
+            feet,
+            roofed,
+        )
     }
 
     fn in_map(
@@ -393,7 +401,12 @@ impl Spot {
             .iter()
             .find(|g| g.contains(feet.x, feet.z) || g.path(feet.x, feet.z))
             .map(|g| g.town)
-            .or_else(|| holds.iter().find(|h| h.contains(feet.x, feet.z)).map(|h| h.town));
+            .or_else(|| {
+                holds
+                    .iter()
+                    .find(|h| h.contains(feet.x, feet.z))
+                    .map(|h| h.town)
+            });
         let town = map
             .places
             .iter()
@@ -1399,7 +1412,10 @@ mod tests {
             .unwrap()
             .world;
         rules.check_world(&map, &world).unwrap();
-        assert_eq!(missing_files(solvane_base::repo::game()), Vec::<PathBuf>::new());
+        assert_eq!(
+            missing_files(solvane_base::repo::game()),
+            Vec::<PathBuf>::new()
+        );
         // Every culture a town of the map has is either given music or left
         // to the land on purpose.
         let quiet = ["camp", "ruin"];
@@ -1586,7 +1602,10 @@ mod tests {
             let at = |feet| Spot::in_map(rules, &map, &[], &[h], &p.region, feet, true);
             let market = at(Vec3::new(p.at[0], 0., p.at[1]));
             for time in ["day", "night"] {
-                assert_eq!(rules.scene(&market, time).calm[0], format!("{}_{}", p.id, time));
+                assert_eq!(
+                    rules.scene(&market, time).calm[0],
+                    format!("{}_{}", p.id, time)
+                );
             }
             for point in h.streets().into_iter().flatten() {
                 assert_eq!(at(Vec3::from_array(point)), market);

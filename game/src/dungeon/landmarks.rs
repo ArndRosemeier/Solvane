@@ -14,39 +14,39 @@ use std::f32::consts::{PI, TAU};
 
 mod ash_well;
 mod barrow_hill;
-mod croc;
-mod ferry;
-mod griffin_shelf;
 mod blocks;
 pub(super) mod briar;
 mod clock;
 pub(super) mod conclave;
+mod croc;
 mod dock;
 pub(super) mod fang;
+mod ferry;
 pub(crate) mod finish;
 pub(crate) mod forms;
 mod foundry;
+mod griffin_shelf;
 pub(crate) use finish::{carved as pale_stone, cloth as pale_cloth};
-mod reef;
-pub(crate) mod hewn;
 mod drowned;
 mod graves;
+pub(crate) mod hewn;
 mod lairs;
 pub(super) mod melt;
 mod mill_race;
 mod quarry;
+mod reef;
 mod relics;
 mod room;
 pub(super) mod roost;
 mod roots;
+mod sea_cliff;
 mod ship;
 mod spire;
-mod stand;
-mod undercroft;
-pub(super) mod thane;
-mod water_clock;
-mod sea_cliff;
 mod split_tooth;
+mod stand;
+pub(super) mod thane;
+mod undercroft;
+mod water_clock;
 mod wild;
 mod works;
 
@@ -80,8 +80,11 @@ impl Setting {
     /// The room, where the ley holds the stones up or the rock itself is a sky:
     /// what hangs in the air there is meant to.
     pub(super) fn weightless(&self) -> Option<&str> {
-        matches!(self.form, Form::SpireHanging | Form::SpireShaft | Form::ShipKeel)
-            .then_some(self.chamber.as_str())
+        matches!(
+            self.form,
+            Form::SpireHanging | Form::SpireShaft | Form::ShipKeel
+        )
+        .then_some(self.chamber.as_str())
     }
 }
 
@@ -325,16 +328,68 @@ pub(super) fn built(
         EntranceStyle::Spring => art.rotors = lairs::schools(w)?,
         // (The quarry and the undercroft are laid out in [`prepare`].)
         EntranceStyle::Quarry | EntranceStyle::Undercroft => {}
-        EntranceStyle::AshWell => art = ash_well::prepare(works::Works::new(w, "well_bands", 6., batches, lamps, solids))?,
-        EntranceStyle::Mill => {
-            art = mill_race::prepare(works::Works::new(w, "mill_cobble", 3., batches, lamps, solids), land)?
+        EntranceStyle::AshWell => {
+            art = ash_well::prepare(works::Works::new(
+                w,
+                "well_bands",
+                6.,
+                batches,
+                lamps,
+                solids,
+            ))?
         }
-        EntranceStyle::Barrow => art = barrow_hill::prepare(works::Works::new(w, "bog_logs", 4., batches, lamps, solids))?,
-        EntranceStyle::RoostCliff => art = sea_cliff::prepare(works::Works::new(w, "flint_chalk", 5., batches, lamps, solids))?,
-        EntranceStyle::Ravine => art = split_tooth::prepare(works::Works::new(w, "granite", 4., batches, lamps, solids), land)?,
-        EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
-        EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
-        EntranceStyle::MudSlide => art = croc::prepare(works::Works::new(w, "pudding_stone", 3., batches, lamps, solids))?,
+        EntranceStyle::Mill => {
+            art = mill_race::prepare(
+                works::Works::new(w, "mill_cobble", 3., batches, lamps, solids),
+                land,
+            )?
+        }
+        EntranceStyle::Barrow => {
+            art =
+                barrow_hill::prepare(works::Works::new(w, "bog_logs", 4., batches, lamps, solids))?
+        }
+        EntranceStyle::RoostCliff => {
+            art = sea_cliff::prepare(works::Works::new(
+                w,
+                "flint_chalk",
+                5.,
+                batches,
+                lamps,
+                solids,
+            ))?
+        }
+        EntranceStyle::Ravine => {
+            art = split_tooth::prepare(
+                works::Works::new(w, "granite", 4., batches, lamps, solids),
+                land,
+            )?
+        }
+        EntranceStyle::GriffinShelf => {
+            art = griffin_shelf::prepare(
+                works::Works::new(w, "lichen_crag", 5., batches, lamps, solids),
+                land,
+            )?
+        }
+        EntranceStyle::FerrySlip => {
+            art = ferry::prepare(works::Works::new(
+                w,
+                "ferry_hull",
+                4.,
+                batches,
+                lamps,
+                solids,
+            ))?
+        }
+        EntranceStyle::MudSlide => {
+            art = croc::prepare(works::Works::new(
+                w,
+                "pudding_stone",
+                3.,
+                batches,
+                lamps,
+                solids,
+            ))?
+        }
         EntranceStyle::Processional
         | EntranceStyle::Root
         | EntranceStyle::Sluice

@@ -28,7 +28,12 @@ pub fn prepare(v: &Volcano) -> EngineResult<Vec<Sheet>> {
 
 /// A point of the sheet: metres across and down the flow, how hot it is,
 /// how near the bank, how fast it runs (as `lava.wgsl` reads them).
-pub(crate) fn put(m: &mut Mesh, at: Vec3, uv: Vec2, [heat, bank, fast]: [f32; 3]) -> EngineResult<PointId> {
+pub(crate) fn put(
+    m: &mut Mesh,
+    at: Vec3,
+    uv: Vec2,
+    [heat, bank, fast]: [f32; 3],
+) -> EngineResult<PointId> {
     let id = m.add_point(at)?;
     m.set_point_uv(id, uv.to_array())?;
     let [r, g, b] = [heat, bank, fast / 8.0].map(|v| v.clamp(0.0, 1.0));
@@ -126,14 +131,22 @@ impl Stream<'_> {
     /// `ragged` gives how much of its width it has at each step down.
     pub fn draw(&self, m: &mut Mesh, mut ragged: impl FnMut() -> f32) -> EngineResult<()> {
         const ROUND: usize = 10;
-        let Stream { from, to, wide, behind } = *self;
+        let Stream {
+            from,
+            to,
+            wide,
+            behind,
+        } = *self;
         let level = (to - from).with_y(0.0);
         let out = level.normalize_or(Vec3::Z);
         let side = Vec3::Y.cross(out);
         let drop = from.y - to.y + 0.25;
         let steps = ((drop / 0.8) as usize).max(16);
         // Down the trough behind the lip, over it, and in a bow to the foot.
-        let mut line: Vec<Vec3> = behind.iter().map(|t| from - out * *t + Vec3::Y * *t * 0.06).collect();
+        let mut line: Vec<Vec3> = behind
+            .iter()
+            .map(|t| from - out * *t + Vec3::Y * *t * 0.06)
+            .collect();
         line.extend((0..=steps).map(|i| {
             let t = i as f32 / steps as f32;
             from + level * t - Vec3::Y * drop * t * t
@@ -152,7 +165,12 @@ impl Stream<'_> {
                 .map(|k| {
                     let (sin, cos) = (std::f32::consts::TAU * k as f32 / ROUND as f32).sin_cos();
                     let at = *p + side * cos * a + up * sin * b;
-                    put(m, at, Vec2::new(cos * a, run), [1.0, cos.abs().powi(3) * 0.35, 1.2 + fallen])
+                    put(
+                        m,
+                        at,
+                        Vec2::new(cos * a, run),
+                        [1.0, cos.abs().powi(3) * 0.35, 1.2 + fallen],
+                    )
                 })
                 .collect::<EngineResult<Vec<_>>>()?;
             tube.push(ids);

@@ -125,10 +125,18 @@ impl TradeUi {
             self.asking_card(frame, v, &mut out);
             return out;
         }
-        let mine_icons: Vec<Option<String>> =
-            v.mine.things.iter().map(|c| self.icons.of(&c.icon)).collect();
-        let theirs_icons: Vec<Option<String>> =
-            v.theirs.things.iter().map(|c| self.icons.of(&c.icon)).collect();
+        let mine_icons: Vec<Option<String>> = v
+            .mine
+            .things
+            .iter()
+            .map(|c| self.icons.of(&c.icon))
+            .collect();
+        let theirs_icons: Vec<Option<String>> = v
+            .theirs
+            .things
+            .iter()
+            .map(|c| self.icons.of(&c.icon))
+            .collect();
         let cell_icons: Vec<Option<String>> = (v.cells.iter())
             .map(|c| c.card.as_ref().and_then(|c| self.icons.of(&c.icon)))
             .collect();
@@ -536,7 +544,12 @@ impl TradeUi {
             (false, false) => (String::new(), "quiet"),
         };
         if !line.is_empty() {
-            ui.label(pos2(mid.center().x, y - 40.0), Align2::CENTER_BOTTOM, &line, style);
+            ui.label(
+                pos2(mid.center().x, y - 40.0),
+                Align2::CENTER_BOTTOM,
+                &line,
+                style,
+            );
         }
     }
 

@@ -16,9 +16,9 @@
 //!
 //! Looks (colours, sizes) are data: `data/looks/summons.json`.
 
-use solvane_base::flat;
 use engine::prelude::*;
 use serde::Deserialize;
+use solvane_base::flat;
 use std::collections::BTreeMap;
 use std::f32::consts::PI;
 
@@ -148,7 +148,8 @@ impl Summons {
     }
 
     pub fn load(path: &std::path::Path) -> EngineResult<Self> {
-        let summons: Self = solvane_base::files::read_json(path).map_err(EngineError::InvalidValue)?;
+        let summons: Self =
+            solvane_base::files::read_json(path).map_err(EngineError::InvalidValue)?;
         for (name, body) in &summons.bodies {
             if body.height_m <= 0. || body.pose_fraction <= 0. || body.pose_fraction > 1. {
                 return Err(EngineError::InvalidValue(format!(
@@ -2099,8 +2100,7 @@ mod tests {
 
     #[test]
     fn elemental_height_is_independent_of_the_source_and_other_pets_keep_their_scale() {
-        let path =
-            solvane_base::repo::data().join("looks/summons.json");
+        let path = solvane_base::repo::data().join("looks/summons.json");
         let looks = Summons::load(&path).unwrap();
         for reference in looks.bodies.values().map(|b| b.height_m).chain([2.12]) {
             for (level, height) in [(1, 1.2), (25, 1.2 + 1.2 * 24. / 49.), (50, 2.4)] {
@@ -2116,8 +2116,7 @@ mod tests {
 
     #[test]
     fn earth_heaves_once_at_contact_and_leaves_no_emitter_running() {
-        let path =
-            solvane_base::repo::data().join("looks/summons.json");
+        let path = solvane_base::repo::data().join("looks/summons.json");
         let looks = Summons::load(&path).unwrap();
         let mut world = World::new();
         let mut earth = EarthFx::default();
@@ -2132,8 +2131,7 @@ mod tests {
 
     #[test]
     fn element_bodies_load_and_their_motion_never_repeats() {
-        let path =
-            solvane_base::repo::data().join("looks/summons.json");
+        let path = solvane_base::repo::data().join("looks/summons.json");
         let file = Summons::load(&path).unwrap();
         assert_eq!(file.size.at(1), 1.0);
         assert!((file.size.at(50) - 2.0).abs() < 1e-5);
@@ -2206,8 +2204,7 @@ mod tests {
 
     #[test]
     fn persistent_spray_and_dust_scale_with_the_caster_during_the_rise() {
-        let path =
-            solvane_base::repo::data().join("looks/summons.json");
+        let path = solvane_base::repo::data().join("looks/summons.json");
         let looks = Summons::load(&path).unwrap();
         for look in looks.bodies.values() {
             // Keep the anchors identical to isolate emitter profiles from motion.
@@ -2231,8 +2228,7 @@ mod tests {
 
     #[test]
     fn effects_stay_bounded_from_rise_through_strike_and_removal() {
-        let path =
-            solvane_base::repo::data().join("looks/summons.json");
+        let path = solvane_base::repo::data().join("looks/summons.json");
         let looks = Summons::load(&path).unwrap();
         let mut world = World::new();
         for look in looks.bodies.values() {

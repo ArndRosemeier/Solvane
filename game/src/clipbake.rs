@@ -466,9 +466,17 @@ fn take_out_travel(how: Travel, root: &mut [Vec3], stand: f32) -> Option<f32> {
 
 /// Gives the joints from `root` down in `clip` the pose `from` begins with
 /// (`root` itself only with `whole`).
-fn pose_from(model: &AnimatedModel, clip: &mut AnimationClip, from: &AnimationClip, root: &str, whole: bool) -> Result<(), String> {
+fn pose_from(
+    model: &AnimatedModel,
+    clip: &mut AnimationClip,
+    from: &AnimationClip,
+    root: &str,
+    whole: bool,
+) -> Result<(), String> {
     let sk = &model.skeleton;
-    let root = sk.joint_index(root).ok_or_else(|| format!("the body has no {root}"))?;
+    let root = sk
+        .joint_index(root)
+        .ok_or_else(|| format!("the body has no {root}"))?;
     let mut channels = clip.channels.to_vec();
     for j in 0..sk.parents.len() {
         let below = std::iter::successors(sk.parents[j], |p| sk.parents[*p]).any(|p| p == root);
@@ -479,7 +487,10 @@ fn pose_from(model: &AnimatedModel, clip: &mut AnimationClip, from: &AnimationCl
             .and_then(|c| c.rotation.as_ref()?.values.first().copied())
             .unwrap_or(model.bind_local[j].1);
         if let Some(c) = channels.get_mut(j) {
-            c.rotation = Some(QuatTrack { times: vec![0.0].into(), values: vec![q].into() });
+            c.rotation = Some(QuatTrack {
+                times: vec![0.0].into(),
+                values: vec![q].into(),
+            });
         }
     }
     clip.channels = channels.into();
@@ -491,10 +502,16 @@ fn pose_from(model: &AnimatedModel, clip: &mut AnimationClip, from: &AnimationCl
 /// that were recorded open.
 pub fn finish(model: &mut AnimatedModel, book: &ClipBook, wanted: &[String]) -> Result<(), String> {
     let find = |m: &AnimatedModel, name: &str| {
-        m.find_clip(name).cloned().ok_or_else(|| format!("no clip {name} to put together from"))
+        m.find_clip(name)
+            .cloned()
+            .ok_or_else(|| format!("no clip {name} to put together from"))
     };
     for name in wanted {
-        let Some(made) = book.made.get(name).filter(|_| model.find_clip(name).is_none()) else {
+        let Some(made) = book
+            .made
+            .get(name)
+            .filter(|_| model.find_clip(name).is_none())
+        else {
             continue;
         };
         let (mut clip, arm) = (find(model, &made.body)?, find(model, &made.arm)?);
@@ -769,7 +786,10 @@ mod tests {
             .collect();
         let rise = take_out_travel(Travel::Wall, &mut closed, 0.95).unwrap();
         assert!((rise - 1.2).abs() < 1e-4, "{rise}");
-        assert!(closed.iter().all(|p| (p.y - 1.0).abs() < 1e-4), "{closed:?}");
+        assert!(
+            closed.iter().all(|p| (p.y - 1.0).abs() < 1e-4),
+            "{closed:?}"
+        );
         // A pull-up from hanging (root 1.2 m over the hanging feet) to
         // standing 1.8 m up and 0.6 m on: it ends over its feet, standing.
         let mut pull: Vec<Vec3> = (0..=30)
@@ -780,7 +800,10 @@ mod tests {
             .collect();
         take_out_travel(Travel::PullUp, &mut pull, 0.95);
         let (start, end) = (pull[0], pull[30]);
-        assert!((start - Vec3::new(0.0, 1.2, 0.0)).length() < 1e-4, "{start}");
+        assert!(
+            (start - Vec3::new(0.0, 1.2, 0.0)).length() < 1e-4,
+            "{start}"
+        );
         assert!((end - Vec3::new(0.0, 0.95, 0.0)).length() < 1e-4, "{end}");
         // Ground clips keep what Actors made of them.
         let mut walk = vec![Vec3::new(0.0, 0.9, 0.0), Vec3::new(0.0, 1.0, 0.0)];
@@ -800,9 +823,15 @@ mod tests {
         )
         .unwrap();
         let slot = |s: &str| book.shared[s].pick(0).to_string();
-        let walls: Vec<String> = ["climb.hang", "climb.up", "climb.down", "climb.left", "climb.right"]
-            .map(slot)
-            .into();
+        let walls: Vec<String> = [
+            "climb.hang",
+            "climb.up",
+            "climb.down",
+            "climb.left",
+            "climb.right",
+        ]
+        .map(slot)
+        .into();
         let pulls: Vec<String> = ["climb.over", "climb.onto"].map(slot).into();
         let names: Vec<&str> = walls.iter().chain(&pulls).map(String::as_str).collect();
         let (_, base) = Base::all(root).unwrap().into_iter().next().unwrap();
@@ -822,7 +851,14 @@ mod tests {
             let i = model.clips.iter().position(|c| c.name == name).unwrap();
             let mut global = Vec::new();
             let at = model.clips[i].duration * share;
-            engine::anim::write_joint_matrices(&model, i, at, &mut Vec::new(), &mut global, &mut Vec::new());
+            engine::anim::write_joint_matrices(
+                &model,
+                i,
+                at,
+                &mut Vec::new(),
+                &mut global,
+                &mut Vec::new(),
+            );
             global[pelvis].w_axis.y
         };
         // On the wall the pelvis stays within a hand's reach of where it
@@ -831,13 +867,20 @@ mod tests {
         for w in &walls {
             for k in 0..20 {
                 let y = height(w, k as f32 / 20.0);
-                assert!((y - hang).abs() < 0.6, "{w} at {k}/20: pelvis {y} m, hanging {hang} m");
+                assert!(
+                    (y - hang).abs() < 0.6,
+                    "{w} at {k}/20: pelvis {y} m, hanging {hang} m"
+                );
             }
         }
         // A pull-up starts where the wall clips hang and ends standing over
         // the feet that Engine puts on the ledge (it climbed 1.5 m before).
         let stand = height(&pulls[0], 1.0);
-        assert!((0.75..1.15).contains(&stand), "{} ends with the pelvis {stand} m over the feet", pulls[0]);
+        assert!(
+            (0.75..1.15).contains(&stand),
+            "{} ends with the pelvis {stand} m over the feet",
+            pulls[0]
+        );
         assert!((height(&pulls[0], 0.0) - hang).abs() < 0.45);
     }
 }

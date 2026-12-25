@@ -29,12 +29,20 @@
 //! - `act`: intents (`intent.rs`) at `t` seconds of the film; with a `t`
 //!   below zero while the scene is still settling.
 //! - `clock`: how fast the world's day runs (1; 0 stands, 60 for a time lapse).
+//!   It begins at `hour` of `day` when the scene settles; `beat` moves it on
+//!   to the next `[period, offset]` in seconds (`[540, -4]`: four seconds
+//!   before the volcano erupts).
+//! - `event`: calls that world event (`events.json`) and films it: the
+//!   camera's frame is then what happens there (the herd, the stag, the
+//!   whales), as it moves.
 
+use crate::events::check::EventCheck;
 use crate::gate::{Gate, Stand};
+use crate::host::overland::OverlandStreamer;
 use crate::host::{Host, Kit};
 use crate::intent::{Cheat, Intent, PlayerId};
 use crate::look_sweep::Here;
-use crate::weather::WeatherOverride;
+use crate::weather::{WeatherOverride, WeatherSystem};
 use engine::flat::Frame as Heading;
 use engine::prelude::*;
 use serde::Deserialize;
@@ -87,9 +95,15 @@ struct Scene {
     #[serde(default)]
     hour: Option<f64>,
     #[serde(default)]
+    day: Option<u64>,
+    #[serde(default)]
+    beat: Option<[f64; 2]>,
+    #[serde(default)]
     weather: Option<String>,
     #[serde(default = "one")]
     clock: f64,
+    #[serde(default)]
+    event: Option<String>,
     #[serde(default)]
     seconds: f32,
     keys: Vec<Key>,
@@ -142,7 +156,11 @@ struct View {
 
 impl Key {
     fn view(&self) -> View {
-        View { eye: self.eye.into(), look: self.look.into(), fov: self.fov.unwrap_or(FOV_DEG) }
+        View {
+            eye: self.eye.into(),
+            look: self.look.into(),
+            fov: self.fov.unwrap_or(FOV_DEG),
+        }
     }
 }
 
@@ -186,6 +204,22 @@ impl Scene {
         }
     }
 
+    fn event(&self) -> Result<Option<EventCheck>, String> {
+        self.event.as_deref().map(EventCheck::of).transpose()
+    }
+
+    /// The world's clock at the scene's day, hour and beat.
+    fn set_clock(&self, host: &Host, clock_s: &mut f64) {
+        let sky = &host.rules().world;
+        if let Some(hour) = self.hour {
+            let today = (*clock_s / sky.clock.day_s).max(0.0) as u64;
+            *clock_s = sky.world_s_at(self.day.unwrap_or(today), hour);
+        }
+        if let Some([period, offset]) = self.beat {
+            *clock_s = ((*clock_s - offset) / period).ceil() * period + offset;
+        }
+    }
+
     fn check(&self, place: &impl Fn(&Spot) -> Result<(Vec3, f32), String>) -> Result<(), String> {
         let wrong = |why: String| Err(format!("film scene {:?}: {why}", self.name));
         if self.keys.is_empty() || self.name.is_empty() || self.name.contains(['/', '\\', '.']) {
@@ -198,6 +232,10 @@ impl Scene {
             return wrong("the keys' times must rise".into());
         }
         WeatherOverride::from_setting(self.weather.as_deref())?;
+        self.event()?;
+        if self.beat.is_some_and(|[period, _]| period <= 0.0) {
+            return wrong("a beat needs a period".into());
+        }
         place(&self.at).map(drop).or_else(wrong)
     }
 }
@@ -214,12 +252,13 @@ enum Step {
     Still(usize, u32),
 }
 
-/// What the world's clock, weather and HUD must be from now on.
-pub struct Stage {
-    pub hour: Option<f64>,
-    pub weather: Option<WeatherOverride>,
-    pub clock: f64,
-    pub hud: bool,
+/// What of the game a film sets.
+pub struct Stage<'a> {
+    pub clock_s: &'a mut f64,
+    pub sky_speed: &'a mut f64,
+    pub hide_hud: &'a mut bool,
+    pub weather: &'a mut WeatherSystem,
+    pub overland: Option<&'a mut OverlandStreamer>,
 }
 
 pub struct Film {
@@ -233,6 +272,7 @@ pub struct Film {
     acted: usize,
     hidden: bool,
     written: Vec<PathBuf>,
+    event: Option<EventCheck>,
 }
 
 fn asked() -> bool {
@@ -258,7 +298,9 @@ fn place(continent: &Continent, gate: &Gate, at: &Spot) -> Result<(Vec3, f32), S
 
 /// Stops the start at once when the script names a place there is not.
 pub fn check(continent: &Continent, gate: &Gate) -> Result<(), String> {
-    let Some(film) = Film::from_settings()? else { return Ok(()) };
+    let Some(film) = Film::from_settings()? else {
+        return Ok(());
+    };
     let find = |at: &Spot| place(continent, gate, at);
     film.script.scenes.iter().try_for_each(|s| s.check(&find))
 }
@@ -281,17 +323,21 @@ impl Film {
             acted: 0,
             hidden: false,
             written: vec![],
+            event: None,
         }))
     }
 
     /// Who the player is in the film.
     pub fn kit(&self) -> Option<Kit> {
         let hero = self.script.hero.as_ref()?;
-        Some(Kit::new(hero.class.as_str(), hero.people.as_str(), hero.level))
+        Some(Kit::new(
+            hero.class.as_str(),
+            hero.people.as_str(),
+            hero.level,
+        ))
     }
 
-    /// One frame, after the game's own camera. Says what the clock, the
-    /// weather and the HUD must be when a scene begins.
+    /// One frame, after the game's own camera.
     pub fn frame(
         &mut self,
         world: &mut World,
@@ -299,15 +345,22 @@ impl Film {
         host: &mut Host,
         who: PlayerId,
         here: &Here,
-    ) -> EngineResult<Option<Stage>> {
+        stage: &mut Stage,
+    ) -> EngineResult<()> {
         let Some(scene) = self.script.scenes.get(self.next).cloned() else {
             world.request_exit();
-            return Ok(None);
+            return Ok(());
         };
         world.report("film_scene", scene.name.as_str());
         self.show_hero(world, here.me, scene.hero);
+        if let (Some(event), Some(overland)) = (self.event.as_mut(), stage.overland.as_mut()) {
+            event.step(world, host, who, overland, stage.clock_s, frame.dt);
+            if let Some((at, yaw)) = EventCheck::subject(host, here.continent) {
+                (self.at, self.yaw_deg) = (at, yaw);
+            }
+        }
         match self.step {
-            Step::Go => return self.go(world, host, who, here, &scene).map(Some),
+            Step::Go => self.go(world, host, who, here, &scene, stage)?,
             Step::Load(k, waited) => {
                 self.look(world, here, &scene, scene.keys[k].view());
                 let still = (world.stream())
@@ -317,18 +370,28 @@ impl Film {
                 // A view that was just turned to has not asked for its land yet.
                 let done = (still && waited > 8) || waited >= GIVE_UP_FRAMES;
                 if waited >= GIVE_UP_FRAMES {
-                    println!("film: {} key {k} never came in: {:?}", scene.name, here.missing);
+                    println!(
+                        "film: {} key {k} never came in: {:?}",
+                        scene.name, here.missing
+                    );
                 }
                 self.step = match (done, k) {
                     (false, _) => Step::Load(k, waited + 1),
                     (true, 0) => Step::Settle(scene.settle.unwrap_or(SETTLE_S)),
                     (true, _) => Step::Load(k - 1, 0),
                 };
+                if matches!(self.step, Step::Settle(_)) {
+                    *stage.sky_speed = scene.clock;
+                    scene.set_clock(host, stage.clock_s);
+                    self.event = scene.event().map_err(EngineError::InvalidValue)?;
+                }
             }
             Step::Settle(left) => {
                 self.act(host, who, &scene, -left);
                 self.look(world, here, &scene, scene.keys[0].view());
-                self.step = match left > 0.0 {
+                let waits = self.event.is_some() && host.event_arrived().is_none();
+                self.step = match left > 0.0 || waits {
+                    true if waits => Step::Settle(scene.settle.unwrap_or(SETTLE_S)),
                     true => Step::Settle(left - frame.dt),
                     false if scene.still => Step::Still(0, 0),
                     false => Step::Film(0),
@@ -356,7 +419,7 @@ impl Film {
                 }
             }
         }
-        Ok(None)
+        Ok(())
     }
 
     fn go(
@@ -366,7 +429,8 @@ impl Film {
         who: PlayerId,
         here: &Here,
         scene: &Scene,
-    ) -> EngineResult<Stage> {
+        stage: &mut Stage,
+    ) -> EngineResult<()> {
         let bad = EngineError::InvalidValue;
         if self.next == 0 {
             // A slow machine must not fall back to coarser forms.
@@ -379,15 +443,23 @@ impl Film {
         (self.at, self.yaw_deg) = (at, scene.yaw.unwrap_or(yaw));
         self.acted = 0;
         let feet = at.to_array();
-        host.apply_intent(who, Intent::Cheat(Cheat::PutAt { feet, yaw_deg: self.yaw_deg }));
+        host.apply_intent(
+            who,
+            Intent::Cheat(Cheat::PutAt {
+                feet,
+                yaw_deg: self.yaw_deg,
+            }),
+        );
         self.step = Step::Load(scene.keys.len() - 1, 0);
         println!("film: {} at {feet:?}, yaw {}", scene.name, self.yaw_deg);
-        Ok(Stage {
-            hour: scene.hour,
-            weather: WeatherOverride::from_setting(scene.weather.as_deref()).map_err(bad)?,
-            clock: scene.clock,
-            hud: scene.hud,
-        })
+        // The hour stands while the place comes in: the light is ready when it is.
+        *stage.sky_speed = 0.0;
+        *stage.hide_hud = !scene.hud;
+        scene.set_clock(host, stage.clock_s);
+        let weather = WeatherOverride::from_setting(scene.weather.as_deref()).map_err(bad)?;
+        stage.weather.set_override(weather);
+        self.event = None;
+        Ok(())
     }
 
     fn end(&mut self, scene: &Scene) {
@@ -407,7 +479,9 @@ impl Film {
         };
         let (mut eye, look) = (to_world(view.eye), to_world(view.look));
         if !scene.under_land {
-            eye.y = eye.y.max(here.continent.drawn_height(eye.x, eye.z) + CLEAR_M);
+            eye.y = eye
+                .y
+                .max(here.continent.drawn_height(eye.x, eye.z) + CLEAR_M);
         }
         world.set_camera_lens(view.fov, world.camera().near());
         world.look_at_up(eye, look, Vec3::Y);
@@ -479,14 +553,27 @@ mod tests {
     #[test]
     fn a_scene_that_cannot_be_filmed_is_refused() {
         let here = |_: &Spot| Ok((Vec3::ZERO, 0.0));
-        let ok = scene(r#"{"name":"a","at":"x","still":true,"keys":[{"eye":[0,1,0],"look":[0,1,5]}]}"#);
+        let ok =
+            scene(r#"{"name":"a","at":"x","still":true,"keys":[{"eye":[0,1,0],"look":[0,1,5]}]}"#);
         assert!(ok.check(&here).is_ok());
         assert!(ok.check(&|_: &Spot| Err("nowhere".into())).is_err());
         for bad in [
-            Scene { still: false, ..ok.clone() },
-            Scene { keys: vec![], ..ok.clone() },
-            Scene { name: "a/b".into(), ..ok.clone() },
-            Scene { weather: Some("hail".into()), ..ok.clone() },
+            Scene {
+                still: false,
+                ..ok.clone()
+            },
+            Scene {
+                keys: vec![],
+                ..ok.clone()
+            },
+            Scene {
+                name: "a/b".into(),
+                ..ok.clone()
+            },
+            Scene {
+                weather: Some("hail".into()),
+                ..ok.clone()
+            },
         ] {
             assert!(bad.check(&here).is_err());
         }

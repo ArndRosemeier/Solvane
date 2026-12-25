@@ -172,7 +172,14 @@ fn lining(
                 let (half, middle) = wall(y + 0.5 * tall, at);
                 let x = middle + side * (half + deep - rng.range([0.06, PROUD]));
                 let size = Vec3::new(wide, tall, deep);
-                out.push(block(bed, rng, Vec3::new(x, y, at), Vec3::X * -side, size, 4.));
+                out.push(block(
+                    bed,
+                    rng,
+                    Vec3::new(x, y, at),
+                    Vec3::X * -side,
+                    size,
+                    4.,
+                ));
             }
             y += tall * 0.97;
         }
@@ -180,7 +187,11 @@ fn lining(
     for i in 0..15 {
         let z = (i as f32 / 7. - 1.) * 0.88 * length + rng.range([-0.3, 0.3]);
         let (_, middle) = wall(2.52, z);
-        let at = Vec3::new(middle + rng.range([-1.5, 1.5]), 4.52 - rng.range([0.05, PROUD]), z);
+        let at = Vec3::new(
+            middle + rng.range([-1.5, 1.5]),
+            4.52 - rng.range([0.05, PROUD]),
+            z,
+        );
         let wide = rng.range([0.6, 1.15]);
         let size = Vec3::new(wide, 0.6, wide * rng.range([0.6, 0.9]));
         out.push(block(bed, rng, at, Vec3::X, size, 25.));
@@ -219,7 +230,11 @@ fn ledges(
             continue;
         };
         let wide = rng.range(half);
-        let size = Vec3::new(wide, wide * rng.range([0.34, 0.62]), wide * rng.range([0.55, 0.85]));
+        let size = Vec3::new(
+            wide,
+            wide * rng.range([0.34, 0.62]),
+            wide * rng.range([0.55, 0.85]),
+        );
         out.push(block(bed, rng, back, face, size, 9.));
     }
 }
@@ -230,7 +245,8 @@ const LEDGE_SIZE: Vec3 = Vec3::new(1., 0.48, 0.7);
 /// One block of a formation's broken beds.
 pub(super) fn ledge(seed: u64) -> EngineResult<Mesh> {
     let mut mesh = Mesh::new();
-    let mut slab = crate::land::fracture::split(&mut Rng::new(seed), Vec3::ZERO, LEDGE_SIZE, Vec3::ZERO);
+    let mut slab =
+        crate::land::fracture::split(&mut Rng::new(seed), Vec3::ZERO, LEDGE_SIZE, Vec3::ZERO);
     slab.wash = crate::land::fracture::Wash::Plain(rgb(255, 255, 255));
     slab.draw(&mut mesh)?;
     mesh.set_surface_material(SurfaceMaterial::STONE.with_seed(seed as f32));
@@ -312,7 +328,9 @@ pub(super) fn talus(seed: u64) -> EngineResult<Mesh> {
             size,
             Vec3::X * r * 0.21,
         );
-        slab.wash = crate::land::fracture::Wash::Plain(rgb(110, 108, 89).lerp(rgb(233, 203, 148), rng.f32()));
+        slab.wash = crate::land::fracture::Wash::Plain(
+            rgb(110, 108, 89).lerp(rgb(233, 203, 148), rng.f32()),
+        );
         slab.draw(&mut mesh)?;
     }
     mesh.set_surface_material(SurfaceMaterial::STONE.with_seed(seed as f32));

@@ -120,16 +120,26 @@ fn way_down() -> Vec<Vec3> {
     const STAIRS: f32 = 7.53;
     let ring = R - 4.2;
     // In by the door, then left along the pictures to the head of the stairs.
-    let mut path: Vec<_> = (0..=6).map(|k| p((96 - 4 * k) as f32 * STEP, ring, 0.)).collect();
+    let mut path: Vec<_> = (0..=6)
+        .map(|k| p((96 - 4 * k) as f32 * STEP, ring, 0.))
+        .collect();
     path.push(p(72. * STEP, STAIRS, 0.));
     for level in (-(plan::FLOORS as i32)..0).rev() {
         let (foot, y) = (plan::foot(level), level as f32 * H);
         path.extend((0..=plan::FLIGHT).rev().map(|i| {
-            p((foot + i) as f32 * STEP, STAIRS, y + H * i as f32 / plan::FLIGHT as f32)
+            p(
+                (foot + i) as f32 * STEP,
+                STAIRS,
+                y + H * i as f32 / plan::FLIGHT as f32,
+            )
         }));
         let join = plan::landing(level).start + 3;
         path.push(p(join as f32 * STEP, STAIRS, y));
-        path.extend((0..=plan::SLICES).step_by(4).map(|i| p((join + i) as f32 * STEP, ring, y)));
+        path.extend(
+            (0..=plan::SLICES)
+                .step_by(4)
+                .map(|i| p((join + i) as f32 * STEP, ring, y)),
+        );
         path.push(p(join as f32 * STEP, STAIRS, y));
     }
     path
@@ -203,14 +213,32 @@ fn tivik_can_discuss_every_canvas_from_the_desk() {
     // His hail opens three doors into history, then the three painted volumes.
     assert_eq!(hail.keywords[..3], ["the ages", "heartland", "far shores"]);
     let volumes = &hail.keywords[3..6];
-    assert_eq!(volumes, ["the low roads", "fire and ice", "beyond the pass"]);
-    assert_eq!(hail.keywords[6..], ["the dark galleries", "dungeonometer", "bell", "answer", "drawer"]);
+    assert_eq!(
+        volumes,
+        ["the low roads", "fire and ice", "beyond the pass"]
+    );
+    assert_eq!(
+        hail.keywords[6..],
+        [
+            "the dark galleries",
+            "dungeonometer",
+            "bell",
+            "answer",
+            "drawer"
+        ]
+    );
     // Under them the floors of the cellars, each by the name on its pier.
     let below = Gallery::load(&data, "veridia").unwrap();
-    let galleries = book.say(rules, &mut log, "tivik", "the dark galleries", &who).unwrap();
+    let galleries = book
+        .say(rules, &mut log, "tivik", "the dark galleries", &who)
+        .unwrap();
     for (i, floor) in below.floors.iter().enumerate() {
         assert_eq!(galleries.keywords[i], floor.to_lowercase());
-        let words = book.say(rules, &mut log, "tivik", floor, &who).unwrap().keywords.len();
+        let words = book
+            .say(rules, &mut log, "tivik", floor, &who)
+            .unwrap()
+            .keywords
+            .len();
         assert!(words >= plan::BAYS, "{floor} leaves out a picture");
     }
     for (volume, floor) in volumes.iter().zip(works.chunks_exact(6)) {

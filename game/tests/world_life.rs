@@ -16,7 +16,8 @@ use std::sync::{Arc, OnceLock};
 use solvane_rules::test_rules as rules;
 
 fn looks() -> CreatureLooks {
-    let mut looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+    let mut looks =
+        CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
     // Humanoid mobs are registered as creature looks the way the game does.
     solvane_game::humanoids::HumanoidSpec::load(solvane_base::repo::data())
         .unwrap()
@@ -32,10 +33,13 @@ fn land() -> &'static CritterLand {
 
 fn build_land(with_hollows: bool) -> CritterLand {
     let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
-    let area = Arc::new(Area::load(&solvane_base::repo::data().join("areas"), &map.maps[0].id).unwrap());
+    let area =
+        Arc::new(Area::load(&solvane_base::repo::data().join("areas"), &map.maps[0].id).unwrap());
     let mut terrain = Continent::new(map, Some(area.clone()), 16.0);
     if with_hollows {
-        let hollows = solvane_areas::dungeon::Warren::starter_hollows(solvane_base::repo::data(), &terrain).unwrap();
+        let hollows =
+            solvane_areas::dungeon::Warren::starter_hollows(solvane_base::repo::data(), &terrain)
+                .unwrap();
         terrain = terrain.with_dungeons(hollows.into_iter().map(Arc::new).collect());
     }
     CritterLand {
@@ -180,7 +184,8 @@ fn check_camp_sites(land: &CritterLand, life: &life_camps::WorldLife) {
             // Nor does a beginners' group stand beside a landmark's hard ones.
             let top = |c: &Camp| c.mobs.iter().map(|m| m.level).max().unwrap_or(0);
             for (s, o) in [(a, b), (b, a)] {
-                if s.starter && !o.starter && o.id.contains("_at_") && top(o) >= top(s) + tougher.0 {
+                if s.starter && !o.starter && o.id.contains("_at_") && top(o) >= top(s) + tougher.0
+                {
                     assert!(d >= tougher.1, "{} is only {d:.0} m from {}", s.id, o.id);
                 }
             }
@@ -191,18 +196,26 @@ fn check_camp_sites(land: &CritterLand, life: &life_camps::WorldLife) {
 /// Least metres between two groups of a start town's ring.
 fn ring_gaps() -> (f32, (u32, f32)) {
     let rings: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/starter_rings.json")).unwrap(),
+        &std::fs::read_to_string(
+            solvane_base::repo::data().join("world/veridia/starter_rings.json"),
+        )
+        .unwrap(),
     )
     .unwrap();
     let gap = |v: &serde_json::Value| v["gap_m"].as_f64().unwrap() as f32 - 0.01;
     let tougher = &rings["tougher"];
-    (gap(&rings), (tougher["levels"].as_u64().unwrap() as u32, gap(tougher)))
+    (
+        gap(&rings),
+        (tougher["levels"].as_u64().unwrap() as u32, gap(tougher)),
+    )
 }
 
 /// The world's plan, made once for all the tests here.
 fn plan() -> &'static life_camps::WorldLife {
     static P: OnceLock<life_camps::WorldLife> = OnceLock::new();
-    P.get_or_init(|| life_camps::camps(solvane_base::repo::data(), land(), rules(), &looks()).unwrap())
+    P.get_or_init(|| {
+        life_camps::camps(solvane_base::repo::data(), land(), rules(), &looks()).unwrap()
+    })
 }
 
 #[test]
@@ -279,7 +292,8 @@ fn habitat_pockets_keep_to_dry_open_land() {
 #[ignore = "slow: needs the shared critter land (built with the world life plan); over the 100 ms fast-test limit"]
 fn the_level_field_is_lowest_at_the_town_and_rises_outwards() {
     let land = land();
-    let life = solvane_areas::life::LifeData::load(solvane_base::repo::data(), &land.continent.map).unwrap();
+    let life = solvane_areas::life::LifeData::load(solvane_base::repo::data(), &land.continent.map)
+        .unwrap();
     let field = solvane_areas::life::LevelField::new(&land.continent.map, &life);
     let map = &land.continent.map;
     let rank = |s: Option<&str>| match s {
@@ -583,8 +597,15 @@ fn story_pockets_have_their_people() {
         .unwrap();
     assert_eq!(springs.active, ["dawn", "dusk"]);
     // The Griffin Crags' eyrie holds the full-grown griffin at its own level.
-    let eyrie = life.camps.iter().find(|c| c.id == "griffin_crags_0").unwrap();
-    assert!(eyrie.mobs.iter().any(|m| m.creature == "apex_griffin" && m.level == 28));
+    let eyrie = life
+        .camps
+        .iter()
+        .find(|c| c.id == "griffin_crags_0")
+        .unwrap();
+    assert!(eyrie
+        .mobs
+        .iter()
+        .any(|m| m.creature == "apex_griffin" && m.level == 28));
 }
 
 /// The plan's rhythm target (spec, "rhythm"): running through the land a
@@ -696,11 +717,17 @@ fn every_alpha_region_has_its_named_rares() {
         assert_eq!(c.mobs[p].creature, r.stands_in_for);
         assert_eq!(c.mobs[n].at, c.mobs[p].at, "{} stands on its spot", r.named);
     }
-    let alpha = solvane_areas::life::LifeData::load(solvane_base::repo::data(), &land().continent.map).unwrap();
+    let alpha =
+        solvane_areas::life::LifeData::load(solvane_base::repo::data(), &land().continent.map)
+            .unwrap();
     // The regions opened later (0.6) have life but no named rares yet.
     assert_eq!(per_region.len(), 13);
     for (region, n) in per_region {
-        let expected = if region == "cinderwick_the_brass_quays" { 7 } else { 2 };
+        let expected = if region == "cinderwick_the_brass_quays" {
+            7
+        } else {
+            2
+        };
         assert_eq!(n, expected, "{region}");
         assert!(!alpha.regions[region].life.is_empty(), "{region}");
     }
@@ -718,7 +745,10 @@ fn start_town_gates_open_onto_their_rings() {
     let life = plan();
     let c = &land.continent;
     let rings: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/starter_rings.json")).unwrap(),
+        &std::fs::read_to_string(
+            solvane_base::repo::data().join("world/veridia/starter_rings.json"),
+        )
+        .unwrap(),
     )
     .unwrap();
     let inner = rings["inner_m"].as_f64().unwrap() as f32;
@@ -777,11 +807,15 @@ fn start_towns_have_dense_low_level_rings() {
     let life = plan();
     let map = &land.continent.map;
     let rings: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/starter_rings.json")).unwrap(),
+        &std::fs::read_to_string(
+            solvane_base::repo::data().join("world/veridia/starter_rings.json"),
+        )
+        .unwrap(),
     )
     .unwrap();
     let starts: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/starts.json")).unwrap(),
+        &std::fs::read_to_string(solvane_base::repo::data().join("world/veridia/starts.json"))
+            .unwrap(),
     )
     .unwrap();
     let inner = rings["inner_m"].as_f64().unwrap() as f32;
@@ -1030,7 +1064,9 @@ fn native() -> &'static (CritterLand, life_camps::WorldLife) {
         use solvane_game::land::{game_area, game_continent};
         let area = game_area().unwrap();
         let base = game_continent(solvane_base::repo::data(), area.clone(), 8.).unwrap();
-        let story = solvane_areas::pockets::PocketPlan::load(solvane_base::repo::data(), "veridia", &base).unwrap();
+        let story =
+            solvane_areas::pockets::PocketPlan::load(solvane_base::repo::data(), "veridia", &base)
+                .unwrap();
         let continent = Arc::new(base.with_pockets(Arc::new(story)));
         let land = CritterLand { area, continent };
         let life = life_camps::camps(solvane_base::repo::data(), &land, rules(), &looks()).unwrap();
@@ -1121,14 +1157,23 @@ fn far_shores_have_dry_roads_there_and_back() {
         land.area.clone(),
         c.clone(),
         0x3117_D11F,
-    ).unwrap();
-    for id in ["kraghold_way_spire", "sylvaris_way_spire", "verdant_way_spire"] {
+    )
+    .unwrap();
+    for id in [
+        "kraghold_way_spire",
+        "sylvaris_way_spire",
+        "verdant_way_spire",
+    ] {
         let start = c.map.places.iter().find(|p| p.id == id).unwrap().at;
         let mass = c.map.landmass(start).expect("a dry arrival");
-        let near = ["wild_boar", "rabbits", "red_deer", "pheasants", "fox"].iter().any(|kind| {
-            wildlife.find(kind, start.into(), 1500.).unwrap()
-                .is_some_and(|p| c.map.landmass([p.x, p.y]) == Some(mass))
-        });
+        let near = ["wild_boar", "rabbits", "red_deer", "pheasants", "fox"]
+            .iter()
+            .any(|kind| {
+                wildlife
+                    .find(kind, start.into(), 1500.)
+                    .unwrap()
+                    .is_some_and(|p| c.map.landmass([p.x, p.y]) == Some(mass))
+            });
         assert!(near, "no wildlife within walking distance of {id}");
         for p in &c.map.places {
             if p.at == start || c.map.landmass(p.at) != Some(mass) {
@@ -1202,7 +1247,10 @@ fn solkara_solo_hunts_and_safe_return() {
                 && c.water_level(a.at[0], a.at[1])
                     .is_none_or(|y| y < c.height(a.at[0], a.at[1]))
         });
-        assert!(solo, "no independent day and night pull for {mob} near {place}");
+        assert!(
+            solo,
+            "no independent day and night pull for {mob} near {place}"
+        );
     }
     for id in ["solkara_landing", "solkara_way_spire"] {
         assert!(c.route(town, pin(id)).is_some(), "no return route to {id}");
@@ -1218,9 +1266,27 @@ fn far_shores_have_solo_hunts_and_safe_spire_approaches() {
     let c = &land.continent;
     let pin = |id: &str| c.map.places.iter().find(|p| p.id == id).unwrap().at;
     for (town, gate, site, foe, level) in [
-        ("sylvaris", "sylvaris_way_spire", "glade_of_fallen_leaves", "glade_poacher", 3u32),
-        ("kraghold", "kraghold_way_spire", "lost_lamp_bend", "lamp_wolf", 3),
-        ("verdant_landing", "verdant_way_spire", "sloughing_ground", "moulting_basilisk", 12),
+        (
+            "sylvaris",
+            "sylvaris_way_spire",
+            "glade_of_fallen_leaves",
+            "glade_poacher",
+            3u32,
+        ),
+        (
+            "kraghold",
+            "kraghold_way_spire",
+            "lost_lamp_bend",
+            "lamp_wolf",
+            3,
+        ),
+        (
+            "verdant_landing",
+            "verdant_way_spire",
+            "sloughing_ground",
+            "moulting_basilisk",
+            12,
+        ),
     ] {
         let arrival = [pin(gate), pin(town)];
         let [x, z] = pin(site);
@@ -1230,13 +1296,19 @@ fn far_shores_have_solo_hunts_and_safe_spire_approaches() {
             let at = |[dx, dz]: [f32; 2]| [camp.at[0] + dx, camp.at[1] + dz];
             for mob in &camp.mobs {
                 let p = at(mob.at);
-                assert!(polyline_distance(&arrival, p, false) > 40., "{} at {gate}", camp.id);
+                assert!(
+                    polyline_distance(&arrival, p, false) > 40.,
+                    "{} at {gate}",
+                    camp.id
+                );
                 if mob.creature == foe {
                     assert!(camp.patrol.is_none() && camp.mobs.len() == 1);
                     assert!(mob.level.abs_diff(level) <= 1);
                     assert!(camp.out(12., 0.) && camp.out(0., 0.));
                     assert!((p[0] - x).hypot(p[1] - z) < 70.);
-                    assert!(c.water_level(p[0], p[1]).is_none_or(|h| h < c.height(p[0], p[1])));
+                    assert!(c
+                        .water_level(p[0], p[1])
+                        .is_none_or(|h| h < c.height(p[0], p[1])));
                     singles += 1;
                 }
             }
@@ -1245,7 +1317,11 @@ fn far_shores_have_solo_hunts_and_safe_spire_approaches() {
                 for i in 0..=20 {
                     let [a, b] = arrival;
                     let p = std::array::from_fn(|j| a[j] + (b[j] - a[j]) * i as f32 / 20.);
-                    assert!(polyline_distance(&path, p, false) > 40., "{} crosses {gate}", camp.id);
+                    assert!(
+                        polyline_distance(&path, p, false) > 40.,
+                        "{} crosses {gate}",
+                        camp.id
+                    );
                 }
             }
         }
@@ -1257,11 +1333,15 @@ fn far_shores_have_solo_hunts_and_safe_spire_approaches() {
 #[ignore = "slow: plans Veridia fixed special places vs full continent"]
 fn fixed_camps_plan_all_special_places_and_skip_whole_continent_overland() {
     let full = plan();
-    let (fixed, life_data) = life_camps::fixed_camps(solvane_base::repo::data(), land(), rules(), &looks()).unwrap();
+    let (fixed, life_data) =
+        life_camps::fixed_camps(solvane_base::repo::data(), land(), rules(), &looks()).unwrap();
     let rares = life_camps::load_rares(solvane_base::repo::data(), "veridia").unwrap();
     // Sylvaris brings named ones of its own besides those of rares.json.
     for r in &rares {
-        let hosts = fixed.camps.iter().filter(|c| c.named.iter().any(|&[n, _]| c.mobs[n].creature == r.named));
+        let hosts = fixed
+            .camps
+            .iter()
+            .filter(|c| c.named.iter().any(|&[n, _]| c.mobs[n].creature == r.named));
         assert_eq!(hosts.count(), 1, "{} needs one fixed host", r.named);
     }
     let fixed_named: usize = fixed.camps.iter().map(|c| c.named.len()).sum();
@@ -1271,7 +1351,10 @@ fn fixed_camps_plan_all_special_places_and_skip_whole_continent_overland() {
         fixed_sites >= full_sites,
         "all terrain-coupled camp sites must stay fixed ({fixed_sites} < {full_sites})"
     );
-    assert!(!fixed.clashes.is_empty(), "road patrol clashes must stay fixed");
+    assert!(
+        !fixed.clashes.is_empty(),
+        "road patrol clashes must stay fixed"
+    );
     let full_mobs: usize = full.camps.iter().map(|c| c.mobs.len()).sum();
     let fixed_mobs: usize = fixed.camps.iter().map(|c| c.mobs.len()).sum();
     eprintln!(
@@ -1302,7 +1385,8 @@ fn seabed_hunters_stand_below_the_water_clear_of_the_dive_lane() {
     let (land, _) = native();
     let towns = solvane_game::towns::MapTowns::new(land.continent.clone());
     let data = solvane_base::repo::data();
-    let file = solvane_game::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
+    let file =
+        solvane_game::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
     let mut host = Host::new(rules(), OpenGround, "Dive", vec![]);
     let mut count = 0;
     for c in file.camps(&land.area.map.id, rules(), &looks()).unwrap() {
@@ -1317,7 +1401,10 @@ fn seabed_hunters_stand_below_the_water_clear_of_the_dive_lane() {
         assert!(flat::dist(c.at, solvane_game::shallows::book(&land.continent).unwrap()) > 50.);
         // The channel bends west after the wreck. Check each surveyed stop
         // and the narrower margin at the outlying optional finds.
-        for marker in solvane_rules::quests::dives::finds().iter().filter(|f| f.wet) {
+        for marker in solvane_rules::quests::dives::finds()
+            .iter()
+            .filter(|f| f.wet)
+        {
             let buffer = match marker.id.as_str() {
                 "coast/wreck" | "coast/reeds" | "coast/bell" => 5.,
                 _ => 1.,
@@ -1332,7 +1419,9 @@ fn seabed_hunters_stand_below_the_water_clear_of_the_dive_lane() {
         assert_eq!(c.named, [[1, 0]]);
         for m in c.mobs {
             let at = [x, bed, z];
-            let u = host.spawn_mob(&m.creature, m.level, at, m.yaw_deg, count, 0).unwrap();
+            let u = host
+                .spawn_mob(&m.creature, m.level, at, m.yaw_deg, count, 0)
+                .unwrap();
             let mob = host.mob(u).unwrap();
             assert!(mob.seabed);
             assert!((towns.mob_y(mob, at, 1.6) - bed).abs() < 0.01);
@@ -1340,7 +1429,14 @@ fn seabed_hunters_stand_below_the_water_clear_of_the_dive_lane() {
             assert_eq!(towns.mob_y(mob, away, 1.6), towns.ground_under(away));
             assert!(towns.body_y(away, 1.6) > towns.mob_y(mob, away, 1.6));
             if mob.boss {
-                assert_eq!(rules().drop_context(&m.creature, m.level, false).unwrap().seeded_pool.len(), 1);
+                assert_eq!(
+                    rules()
+                        .drop_context(&m.creature, m.level, false)
+                        .unwrap()
+                        .seeded_pool
+                        .len(),
+                    1
+                );
             }
         }
     }

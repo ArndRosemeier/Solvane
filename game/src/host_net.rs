@@ -33,8 +33,8 @@ use solvane_areas::Site;
 use solvane_base::flat;
 use solvane_rules::fight::mirror::UnitMirror;
 use solvane_rules::fight::{FightEvent, Space};
-use solvane_rules::inventory::Inventory;
 use solvane_rules::happenings::EventsState;
+use solvane_rules::inventory::Inventory;
 use solvane_rules::sluice::Cycle;
 use solvane_rules::world_rules::LifeAct;
 use solvane_rules::{Rules, Side, UnitId};
@@ -474,9 +474,11 @@ impl Publisher {
             self.pyres_sent.clone_from(&snap.pyre_deadlines);
             self.last_door_sent = snap.door_signals.last().copied();
         }
-        self.hoists_sent.get_or_insert_with(|| snap.hoist_runs.clone());
+        self.hoists_sent
+            .get_or_insert_with(|| snap.hoist_runs.clone());
         self.fronts_sent.get_or_insert_with(|| snap.fronts.clone());
-        self.events_sent.get_or_insert_with(|| snap.events_state.clone());
+        self.events_sent
+            .get_or_insert_with(|| snap.events_state.clone());
         self.fixtures_sent
             .get_or_insert((snap.opened_fixtures.len(), snap.sluice));
         snap
@@ -546,7 +548,9 @@ impl Publisher {
         check.extend(old_born..n);
         for s in events {
             match s.event {
-                Event::MobGone { unit } | Event::MobSpawned { unit } | Event::MobLeashed { unit } => {
+                Event::MobGone { unit }
+                | Event::MobSpawned { unit }
+                | Event::MobLeashed { unit } => {
                     check.insert(unit);
                 }
                 _ => {}
@@ -686,11 +690,11 @@ impl Publisher {
                 self.pending_units.remove(&u);
                 continue;
             }
-            if self
-                .mobs
-                .get(&u)
-                .is_some_and(|old| host.mobs.get(&u).is_some_and(|cur| mob_identity_changed(old, cur)))
-            {
+            if self.mobs.get(&u).is_some_and(|old| {
+                host.mobs
+                    .get(&u)
+                    .is_some_and(|cur| mob_identity_changed(old, cur))
+            }) {
                 self.units[u] = None;
                 self.seen.remove(&u);
             }
@@ -945,7 +949,11 @@ impl Host {
     }
 
     /// Adds the unit `b` describes; it must get the next unit id.
-    pub(super) fn add_born(&mut self, b: &Born, seen: &BTreeMap<UnitId, Seen>) -> Result<(), String> {
+    pub(super) fn add_born(
+        &mut self,
+        b: &Born,
+        seen: &BTreeMap<UnitId, Seen>,
+    ) -> Result<(), String> {
         // Nothing the copy does on its own is news: the host's events say it.
         let aside = self.journal.hush();
         let added = self.put_born(b, seen);
@@ -1055,13 +1063,11 @@ impl Host {
 
     fn recycle_mirror_camp_mob(&mut self, m: &MobNet) -> Result<(), String> {
         let u = m.unit;
-        let (sheet, name, rank, faction, boss, seabed) = self.build_mob_sheet(&m.creature, m.level)?;
+        let (sheet, name, rank, faction, boss, seabed) =
+            self.build_mob_sheet(&m.creature, m.level)?;
         let level = sheet.level;
         let team = if m.watch {
-            faction
-                .as_deref()
-                .map(|f| self.watch_team(f))
-                .unwrap_or(0)
+            faction.as_deref().map(|f| self.watch_team(f)).unwrap_or(0)
         } else {
             self.team_of(faction.as_deref())
         };
@@ -1128,7 +1134,8 @@ impl Host {
             match m.wild {
                 Some(way) => {
                     let aside = self.journal.hush();
-                    let made = self.wild_unit(Some(m.unit), &m.creature, m.level, m.home, m.home_yaw, way);
+                    let made =
+                        self.wild_unit(Some(m.unit), &m.creature, m.level, m.home, m.home_yaw, way);
                     self.journal.unhush(aside);
                     made?;
                 }
@@ -1155,7 +1162,11 @@ impl Host {
 
     // Deck protection is a function of host time, even between
     // checkpoints. Late join and ordinary deltas use the same ordering.
-    fn sync_clock(&mut self, tick: u64, checkpoint: Option<&Vec<crate::dungeon::hoist::clock::Run>>) {
+    fn sync_clock(
+        &mut self,
+        tick: u64,
+        checkpoint: Option<&Vec<crate::dungeon::hoist::clock::Run>>,
+    ) {
         self.tick = tick;
         if let Some(runs) = checkpoint {
             self.hoist_runs.clone_from(runs);
@@ -1198,9 +1209,12 @@ impl Host {
             if let Some(p) = self.players.get_mut(w) {
                 // Keep this aligned with sheet_for. Journal ticks, discovery
                 // and standing changes do not alter any combat inputs.
-                let refit = p.inventory != a.inventory || p.name != a.name
-                    || p.kit.race != a.kit.race || p.kit.gm != a.kit.gm
-                    || p.kit.untrained != a.kit.untrained || p.kit.augments != a.kit.augments
+                let refit = p.inventory != a.inventory
+                    || p.name != a.name
+                    || p.kit.race != a.kit.race
+                    || p.kit.gm != a.kit.gm
+                    || p.kit.untrained != a.kit.untrained
+                    || p.kit.augments != a.kit.augments
                     || p.kit.gravestone.is_some() != a.kit.gravestone.is_some();
                 p.name = a.name.clone();
                 p.kit = a.kit.clone();
@@ -1467,9 +1481,8 @@ mod tests {
         static LOOKS: std::sync::OnceLock<CreatureLooks> = std::sync::OnceLock::new();
         let data = solvane_base::repo::data();
         let rules = solvane_rules::test_rules();
-        let looks = LOOKS.get_or_init(|| {
-            CreatureLooks::load(&data.join("looks/creatures.json")).unwrap()
-        });
+        let looks =
+            LOOKS.get_or_init(|| CreatureLooks::load(&data.join("looks/creatures.json")).unwrap());
 
         let mut all_camps = Vec::new();
         // Camp 0: near-ish camp that starts asleep and will be woken, fought, and slept.
@@ -1512,8 +1525,14 @@ mod tests {
             host.tick();
             let ev = host.take_net_events();
             let tick = publisher.tick(&host, &ev, 0.0);
-            assert!(tick.mobs.is_empty(), "steady sleepers must emit no mob deltas");
-            assert!(tick.units.is_empty(), "steady sleepers must emit no unit deltas");
+            assert!(
+                tick.mobs.is_empty(),
+                "steady sleepers must emit no mob deltas"
+            );
+            assert!(
+                tick.units.is_empty(),
+                "steady sleepers must emit no unit deltas"
+            );
             guest.apply_tick(&tick, me).unwrap();
         }
 
@@ -1541,11 +1560,18 @@ mod tests {
         host.tick();
         let ev = host.take_net_events();
         let tick = publisher.tick(&host, &ev, 0.0);
-        assert_eq!(tick.mobs.len(), 2, "dematerializing camp parks 2 slots immediately");
+        assert_eq!(
+            tick.mobs.len(),
+            2,
+            "dematerializing camp parks 2 slots immediately"
+        );
         guest.apply_tick(&tick, me).unwrap();
         assert!(host.awake_mobs().is_empty());
         assert_eq!(guest.awake_mobs(), host.awake_mobs());
-        assert!(!guest.fight().unit(u0).alive(), "parked unit is dead on guest");
+        assert!(
+            !guest.fight().unit(u0).alive(),
+            "parked unit is dead on guest"
+        );
         assert!(guest.mob(u0).is_none(), "parked slot leaves guest.mobs");
 
         // Second wake recycles the exact same 2 slots (0 new born, 2 remade MobNets).
@@ -1567,9 +1593,8 @@ mod tests {
         static LOOKS: std::sync::OnceLock<CreatureLooks> = std::sync::OnceLock::new();
         let data = solvane_base::repo::data();
         let rules = solvane_rules::test_rules();
-        let looks = LOOKS.get_or_init(|| {
-            CreatureLooks::load(&data.join("looks/creatures.json")).unwrap()
-        });
+        let looks =
+            LOOKS.get_or_init(|| CreatureLooks::load(&data.join("looks/creatures.json")).unwrap());
 
         let mut camp_a: Camp = serde_json::from_str(
             r#"{ "id": "camp_a", "name": "Camp A", "at": [0.0, 0.0],
@@ -1633,7 +1658,10 @@ mod tests {
                 .unwrap();
         assert_eq!(parked_guest.mobs().count(), 0);
         assert_eq!(parked_guest.unit_identity(u), None);
-        assert_eq!(parked_guest.fight().units().len(), host.fight().units().len());
+        assert_eq!(
+            parked_guest.fight().units().len(),
+            host.fight().units().len()
+        );
 
         // Materialize Camp B (razorback_boar Lv 9) reusing the EXACT same UnitId `u`!
         host.put_player(me, [1050.0, 0.0, 0.0], 0.0);
@@ -1646,13 +1674,19 @@ mod tests {
 
         let hm = host.mob(u).unwrap();
         let gm = guest.mob(u).unwrap();
-        assert_eq!((gm.creature.as_str(), gm.level, gm.camp), ("razorback_boar", 9, 1));
+        assert_eq!(
+            (gm.creature.as_str(), gm.level, gm.camp),
+            ("razorback_boar", 9, 1)
+        );
         assert_eq!(gm.name, hm.name);
         for h in [&host, &guest] {
             assert_eq!(h.unit_identity(u), Some((hm.name.as_str(), 9)));
         }
         assert_eq!(guest.awake_mobs(), host.awake_mobs());
-        assert_eq!(guest.fight().unit(u).sheet().name, host.fight().unit(u).sheet().name);
+        assert_eq!(
+            guest.fight().unit(u).sheet().name,
+            host.fight().unit(u).sheet().name
+        );
         assert!((guest.fight().unit(u).hp() - host.fight().unit(u).hp()).abs() < 0.2);
         assert_eq!(guest.fight().unit(u).pos(), host.fight().unit(u).pos());
 
@@ -1661,7 +1695,10 @@ mod tests {
         let late =
             Host::from_snapshot(rules, OpenGround, "Downs", vec![], None, &snap2, me).unwrap();
         let lm = late.mob(u).unwrap();
-        assert_eq!((lm.creature.as_str(), lm.level, lm.camp), ("razorback_boar", 9, 1));
+        assert_eq!(
+            (lm.creature.as_str(), lm.level, lm.camp),
+            ("razorback_boar", 9, 1)
+        );
         assert_eq!(late.awake_mobs(), host.awake_mobs());
         assert!((late.fight().unit(u).hp() - host.fight().unit(u).hp()).abs() < 0.2);
     }

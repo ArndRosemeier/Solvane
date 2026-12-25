@@ -51,10 +51,7 @@ impl QuestCheck {
                     // In front of them, a little to the side (so the camera
                     // behind the player sees them), facing them.
                     let [sin, cos] = flat::toward(g.yaw_deg);
-                    let (ahead, side) = (
-                        Vec3::new(sin, 0.0, cos),
-                        Vec3::new(cos, 0.0, -sin),
-                    );
+                    let (ahead, side) = (Vec3::new(sin, 0.0, cos), Vec3::new(cos, 0.0, -sin));
                     let at = g.feet + ahead * TALK_FRONT_M as f32 + side * 0.9;
                     let to = g.feet - at;
                     host.put_player(who, at.to_array(), flat::yaw_of(to));
@@ -65,7 +62,10 @@ impl QuestCheck {
             }
             // A moment to settle (the camera follows), then hail.
             1 if now > self.at + 2.0 => {
-                out.push(Intent::converse(self.giver.as_deref().expect("set in step 0"), None));
+                out.push(Intent::converse(
+                    self.giver.as_deref().expect("set in step 0"),
+                    None,
+                ));
                 (self.step, self.at) = (2, now);
             }
             2 => {

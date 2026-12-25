@@ -33,7 +33,11 @@ pub(super) fn crossing(
             return Ok(to);
         }
         let world = place.to_matrix();
-        let anchor = super::super::underways::anchor(w, world.transform_point3(from), world.transform_point3(to))?;
+        let anchor = super::super::underways::anchor(
+            w,
+            world.transform_point3(from),
+            world.transform_point3(to),
+        )?;
         Ok(world.inverse().transform_point3(anchor))
     })?;
     let boards = worn_boards(span.length(), span.width_m)?;

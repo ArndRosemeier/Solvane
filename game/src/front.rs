@@ -18,8 +18,6 @@ mod arrival;
 mod names;
 mod persona;
 mod preview;
-use solvane_base::rng::Rng;
-use solvane_base::srgb::Srgb;
 use crate::character::{self, Base, PEOPLES};
 use crate::outfit::{Wardrobe, Wear};
 use crate::scrying::{Anchor, Chamber, Homelands};
@@ -27,6 +25,8 @@ use engine::egui::{pos2, vec2, Align2, Color32, Rect};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, Glyph, Tooltip};
 use serde::Deserialize;
+use solvane_base::rng::Rng;
+use solvane_base::srgb::Srgb;
 use solvane_rules::save::{
     check_name, default_save_root, now_s, Body, CharacterSave, Listed, Look, NewCharacter, SaveDir,
 };
@@ -175,7 +175,10 @@ pub fn difficulty_choice(
             &engine::ui_skin::Tooltip {
                 title: name,
                 title_color: None,
-                lines: &[(&stats, "body"), (locked.unwrap_or(&d.description), "quiet")],
+                lines: &[
+                    (&stats, "body"),
+                    (locked.unwrap_or(&d.description), "quiet"),
+                ],
                 width: 270.,
             },
         );
@@ -308,7 +311,11 @@ pub enum Step {
     NewCharacter,
     People(String),
     Preview(String, Option<[f32; 5]>),
-    Persona(String, solvane_rules::save::Disposition, Option<crate::face::Expression>),
+    Persona(
+        String,
+        solvane_rules::save::Disposition,
+        Option<crate::face::Expression>,
+    ),
     Body(Body),
     Class(String),
     Name(String),
@@ -406,7 +413,8 @@ impl Front {
         let bad = |e: String| EngineError::InvalidValue(e);
         let skin = UiSkin::load(root.join("ui/skin.json"))?;
         let looks: PeoplesFile =
-            solvane_base::files::read_json(&root.join("../data/looks/peoples.json")).map_err(bad)?;
+            solvane_base::files::read_json(&root.join("../data/looks/peoples.json"))
+                .map_err(bad)?;
         let saves = SaveDir::new(default_save_root(), rules);
         let list = saves.characters(game);
         let screen = if list.is_empty() {
@@ -654,7 +662,8 @@ impl Front {
             }
             let activity = if editing && (st.section == 0 || st.still) {
                 Activity::Still
-            } else if editing && glide >= 1.0 && zoom > 0.7 && st.show.yaw.to_radians().cos() > 0.88 {
+            } else if editing && glide >= 1.0 && zoom > 0.7 && st.show.yaw.to_radians().cos() > 0.88
+            {
                 Activity::Portrait
             } else {
                 Activity::Idle
@@ -761,8 +770,12 @@ impl State {
                     self.random_face();
                 }
                 Step::Overview(level, ability, pet) => {
-                    self.overview
-                        .open(self.rules, &self.draft.class, &self.draft.people, self.draft.difficulty);
+                    self.overview.open(
+                        self.rules,
+                        &self.draft.class,
+                        &self.draft.people,
+                        self.draft.difficulty,
+                    );
                     self.overview.set_level(level);
                     if let Some(a) = ability {
                         self.overview.pick(&a);
@@ -1008,7 +1021,11 @@ impl State {
                     return Ok(());
                 }
                 .map_err(EngineError::InvalidValue)?;
-            let Fitted { body, model, weapons } = ready.map_err(|e| {
+            let Fitted {
+                body,
+                model,
+                weapons,
+            } = ready.map_err(|e| {
                 EngineError::InvalidValue(format!("dressing {} failed: {e}", fitting.body))
             })?;
             self.show.cache.insert(fitting.body, body);
@@ -1037,7 +1054,8 @@ impl State {
                 }
             };
             for weapon in weapons {
-                self.rack.mount(world, figure, weapon, &mut self.show.held)?;
+                self.rack
+                    .mount(world, figure, weapon, &mut self.show.held)?;
             }
             self.show.base = Some(base);
             self.show.dressed = Some(key.clone());
@@ -1315,7 +1333,8 @@ impl State {
             .peoples
             .get(&self.draft.people)
             .map_or(String::new(), |p| p.name.clone());
-        self.arrival.crest(ui, c, self.rules, &self.draft.people, &pname);
+        self.arrival
+            .crest(ui, c, self.rules, &self.draft.people, &pname);
         let mut body = self.draft.body;
         if ui.choice(
             "body",
@@ -1335,15 +1354,22 @@ impl State {
     }
 
     fn deity_picker(&mut self, ui: &SkinUi, left: Rect) {
-        ui.label(pos2(left.center().x, 742.), Align2::CENTER_TOP, "Deity", "caption");
-        let ds = self.rules
+        ui.label(
+            pos2(left.center().x, 742.),
+            Align2::CENTER_TOP,
+            "Deity",
+            "caption",
+        );
+        let ds = self
+            .rules
             .deities_of(&self.draft.people, &self.draft.class)
             .unwrap_or_default();
         let names: Vec<String> = ds
             .iter()
             .map(|d| match d {
                 None => "None".to_string(),
-                Some(id) => self.rules
+                Some(id) => self
+                    .rules
                     .character
                     .deities
                     .iter()
@@ -1427,7 +1453,10 @@ impl State {
             ButtonKind::Primary,
             ok,
         );
-        if !self.arrival.open && !self.overview.is_open() && (begin.clicked || (field.submitted && ok)) {
+        if !self.arrival.open
+            && !self.overview.is_open()
+            && (begin.clicked || (field.submitted && ok))
+        {
             self.begin(now);
         }
         if !self.list.is_empty()
@@ -1445,24 +1474,44 @@ impl State {
         }
         if !self.draft.name.trim().is_empty() {
             if let Err(e) = check_name(self.draft.name.trim()) {
-                ui.label(pos2(cx - 85.0, yb + 54.0), Align2::CENTER_CENTER, &e.0, "bad");
+                ui.label(
+                    pos2(cx - 85.0, yb + 54.0),
+                    Align2::CENTER_CENTER,
+                    &e.0,
+                    "bad",
+                );
             }
         }
     }
 
     /// The die beside the name: a name of the hero's people.
     fn name_die(&mut self, ui: &SkinUi, at: engine::egui::Pos2) {
-        let die = ui.medallion("name-die", at, 19.0, Glyph::Image("icons/menu/dice.webp"), "", false, true);
+        let die = ui.medallion(
+            "name-die",
+            at,
+            19.0,
+            Glyph::Image("icons/menu/dice.webp"),
+            "",
+            false,
+            true,
+        );
         if die.hovered {
             ui.tooltip(
                 "name-die-tip",
                 at + vec2(-90.0, -78.0),
-                &Tooltip { title: "Roll a name", title_color: None, lines: &[], width: 180.0 },
+                &Tooltip {
+                    title: "Roll a name",
+                    title_color: None,
+                    lines: &[],
+                    width: 180.0,
+                },
             );
         }
         if die.clicked {
             let d = &mut self.draft;
-            d.name = self.names.roll(&d.people, d.look.body, d.name.trim(), &mut self.dice);
+            d.name = self
+                .names
+                .roll(&d.people, d.look.body, d.name.trim(), &mut self.dice);
         }
     }
 
@@ -1471,7 +1520,9 @@ impl State {
     fn surprise(&mut self) {
         let p = self.draft.people.clone();
         if self.draft.name.trim().is_empty() {
-            self.draft.name = self.names.roll(&p, self.draft.look.body, "", &mut self.dice);
+            self.draft.name = self
+                .names
+                .roll(&p, self.draft.look.body, "", &mut self.dice);
         }
         let Some(r) = self.rules.character.races.get(&p) else {
             return;
@@ -1486,7 +1537,11 @@ impl State {
             &mut self.draft.look,
             std::array::from_fn(|_| d.normal() * 0.36),
         );
-        let hairs: Vec<String> = base.creator_pieces("hair").into_iter().map(|h| h.id.clone()).collect();
+        let hairs: Vec<String> = base
+            .creator_pieces("hair")
+            .into_iter()
+            .map(|h| h.id.clone())
+            .collect();
         if let Some(h) = d.pick(&hairs) {
             self.draft.look.hair = h.clone();
         }

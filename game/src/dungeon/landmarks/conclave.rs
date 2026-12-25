@@ -98,7 +98,12 @@ pub(super) fn waterfall(mesh: Mesh, at: Place) -> Live {
     let material = CustomMaterial::new("falling water", include_str!("conclave/tide.wgsl"))
         .param(0, [Look::Curtain as u32 as f32, 1., 0., 0.])
         .see_through();
-    Live { mesh: mesh.prepare(), at, name: "falling water", material }
+    Live {
+        mesh: mesh.prepare(),
+        at,
+        name: "falling water",
+        material,
+    }
 }
 
 /// The moving shader, to be checked before play.

@@ -32,9 +32,21 @@ pub(super) fn high(s: &mut Site<'_>, fire: Vec3) -> EngineResult<()> {
     ] {
         let p = base + Vec3::Y * h;
         s.masonry(p, v(w, rise, w - 4.), dye)?;
-        block(&mut s.bronze, p + Vec3::Y * 0.02, v(w + 0.12, 0.115, w - 3.88), gold())?;
+        block(
+            &mut s.bronze,
+            p + Vec3::Y * 0.02,
+            v(w + 0.12, 0.115, w - 3.88),
+            gold(),
+        )?;
     }
-    drum(&mut s.basalt, base + Vec3::Y * 25., Vec3::Y, 5.3, 2.6, rgb(137, 128, 116))?;
+    drum(
+        &mut s.basalt,
+        base + Vec3::Y * 25.,
+        Vec3::Y,
+        5.3,
+        2.6,
+        rgb(137, 128, 116),
+    )?;
     for i in 0..16 {
         let a = TAU * i as f32 / 16.;
         let p = base + v(a.sin() * 5.21, 25., a.cos() * 5.21);
@@ -52,17 +64,43 @@ pub(super) fn drowned(s: &mut Site<'_>) -> EngineResult<()> {
         let w = 15. - k as f32 * 2.3;
         let p = v(0., -4.11 + 0.55 * k as f32, 0.);
         s.masonry(p, v(w, 0.55, w - 3.), rgb(185, 87, 48))?;
-        block(&mut s.bronze, p + Vec3::Y * 0.015, v(w + 0.15, 0.09, w - 2.85), rgb(67, 144, 131))?;
+        block(
+            &mut s.bronze,
+            p + Vec3::Y * 0.015,
+            v(w + 0.15, 0.09, w - 2.85),
+            rgb(67, 144, 131),
+        )?;
     }
     for i in 0..7 {
         let p = v(10.2, 0., -3.2 + i as f32 * 4.5);
         let y = s.ground(p.x, p.z).y.min(-9.) - 2.;
         let tip = -1.5 - i as f32 * 0.78 - ((i * 3) % 4) as f32 * 0.75;
         s.solid(p.with_y(y), v(1.33, tip - y, 1.33));
-        drum(&mut s.basalt, p.with_y((tip + y) * 0.5), Vec3::Y, 0.78, tip - y, rgb(153, 162, 135))?;
-        drum(&mut s.bronze, p.with_y(tip), Vec3::Y, 0.87, 0.21, rgb(58, 117, 106))?;
+        drum(
+            &mut s.basalt,
+            p.with_y((tip + y) * 0.5),
+            Vec3::Y,
+            0.78,
+            tip - y,
+            rgb(153, 162, 135),
+        )?;
+        drum(
+            &mut s.bronze,
+            p.with_y(tip),
+            Vec3::Y,
+            0.87,
+            0.21,
+            rgb(58, 117, 106),
+        )?;
     }
-    drum(&mut s.basalt, v(0., -1.78, 0.), Vec3::Y, 1.68, 0.76, rgb(195, 160, 95))?;
+    drum(
+        &mut s.basalt,
+        v(0., -1.78, 0.),
+        Vec3::Y,
+        1.68,
+        0.76,
+        rgb(195, 160, 95),
+    )?;
     bowl(s, Vec3::ZERO, 2.25, 29)
 }
 
@@ -84,7 +122,11 @@ fn bowl(s: &mut Site<'_>, fire: Vec3, r: f32, seed: u32) -> EngineResult<()> {
             &Mat4::IDENTITY,
             [p(a), p(b), q(b), q(a)],
             (a + b) * 0.46 - Vec3::Y * 1.08,
-            if k % 2 == 0 { rgb(155, 73, 34) } else { rgb(107, 53, 42) },
+            if k % 2 == 0 {
+                rgb(155, 73, 34)
+            } else {
+                rgb(107, 53, 42)
+            },
         )?;
         beam(&mut s.bronze, p(a), q(a), r * 0.017, gold())?;
         beam(&mut s.bronze, q(a), q(b), r * 0.036, gold())?;
@@ -93,7 +135,14 @@ fn bowl(s: &mut Site<'_>, fire: Vec3, r: f32, seed: u32) -> EngineResult<()> {
         drum(&mut s.bronze, stud, n, r * 0.036, r * 0.038, gold())?;
     }
     drum(&mut s.bronze, heel, Vec3::Y, 0.48 * r, 0.09 * r, gold())?;
-    drum(&mut s.lit, rim, Vec3::Y, 0.972 * r, 0.068 * r, rgb(255, 91, 13))?;
+    drum(
+        &mut s.lit,
+        rim,
+        Vec3::Y,
+        0.972 * r,
+        0.068 * r,
+        rgb(255, 91, 13),
+    )?;
     for k in 0..9 {
         let n = axis(k * 13);
         let p = rim + n * (r * (k % 3) as f32 * 0.24);
@@ -106,14 +155,27 @@ fn bowl(s: &mut Site<'_>, fire: Vec3, r: f32, seed: u32) -> EngineResult<()> {
             quad(
                 &mut s.lit,
                 &Mat4::IDENTITY,
-                [p + a * stout, p + b * stout, tip + b * 0.01 * r, tip + a * 0.01 * r],
+                [
+                    p + a * stout,
+                    p + b * stout,
+                    tip + b * 0.01 * r,
+                    tip + a * 0.01 * r,
+                ],
                 a + b + Vec3::Y,
-                if k % 2 == 0 { rgb(255, 121, 13) } else { rgb(255, 63, 9) },
+                if k % 2 == 0 {
+                    rgb(255, 121, 13)
+                } else {
+                    rgb(255, 63, 9)
+                },
             )?;
         }
     }
     let at = s.at.position + rim;
-    s.art.emitter(ParticleEmitter::flames(at, r * 1.48).with_rate(97.).with_seed(seed));
+    s.art.emitter(
+        ParticleEmitter::flames(at, r * 1.48)
+            .with_rate(97.)
+            .with_seed(seed),
+    );
     s.art.lanterns.push(s.at.position + fire);
     Ok(())
 }
@@ -128,7 +190,13 @@ pub(super) fn lantern(s: &mut Site<'_>, foot: Vec3) -> EngineResult<()> {
         let a = TAU * i as f32 / 8.;
         let n = v(a.sin(), 0., a.cos());
         let p = c + 0.29 * n;
-        beam(&mut s.bronze, p - Vec3::Y * 0.34, p + Vec3::Y * 0.34, 0.035, rgb(80, 57, 34))?;
+        beam(
+            &mut s.bronze,
+            p - Vec3::Y * 0.34,
+            p + Vec3::Y * 0.34,
+            0.035,
+            rgb(80, 57, 34),
+        )?;
     }
     s.art.lanterns.push(s.at.position + c);
     Ok(())
@@ -138,7 +206,11 @@ pub(super) fn lantern(s: &mut Site<'_>, foot: Vec3) -> EngineResult<()> {
 // the two real navigation lights that line up only out among the reefs.
 fn marks(eye: Vec3) -> [Vec3; 3] {
     let axis = v(0., 0.075, -1.);
-    [eye + axis * 7., eye + axis * 14., eye + axis * 10. - Vec3::Y * 0.61]
+    [
+        eye + axis * 7.,
+        eye + axis * 14.,
+        eye + axis * 10. - Vec3::Y * 0.61,
+    ]
 }
 
 pub(super) fn practice(s: &mut Site<'_>) -> EngineResult<()> {
@@ -151,7 +223,13 @@ pub(super) fn practice(s: &mut Site<'_>) -> EngineResult<()> {
         let post = centre + Vec3::X * sign * 0.57;
         let base = s.ground(post.x, post.z) - Vec3::Y * 0.25;
         s.masonry(base, v(0.39, post.y - base.y - 0.45, 0.49), oxblood())?;
-        beam(&mut s.bronze, post - Vec3::Y * 0.48, post + Vec3::Y * 0.72, 0.092, gold())?;
+        beam(
+            &mut s.bronze,
+            post - Vec3::Y * 0.48,
+            post + Vec3::Y * 0.72,
+            0.092,
+            gold(),
+        )?;
         for i in 0..9 {
             let p = post + Vec3::Y * (i as f32 * 0.125 - 0.36);
             beam(&mut s.bronze, p, p - Vec3::X * sign * 0.17, 0.028, gold())?;
@@ -169,10 +247,15 @@ pub(super) fn practice(s: &mut Site<'_>) -> EngineResult<()> {
         let h = fire.y - support.y;
         s.masonry(support, v(0.39, h, 0.39), oxblood())?;
         beam(&mut s.bronze, support + Vec3::Y * h, fire, 0.05, gold())?;
-        let dye = if i == 2 { rgb(93, 34, 18) } else { rgb(255, 157, 36) };
+        let dye = if i == 2 {
+            rgb(93, 34, 18)
+        } else {
+            rgb(255, 157, 36)
+        };
         drum(&mut s.lit, fire, Vec3::Z, 0.115, 0.095, dye)?;
         let size = if i == 2 { 0.12 } else { 0.28 };
-        s.art.emitter(ParticleEmitter::flames(s.at.position + fire, size).with_seed(51 + i as u32));
+        s.art
+            .emitter(ParticleEmitter::flames(s.at.position + fire, size).with_seed(51 + i as u32));
     }
     Ok(())
 }
@@ -185,7 +268,8 @@ mod tests {
     fn one_pair_overlaps_at_the_mark_and_separates_one_step_away() {
         let eye = v(-10., 33.65, 0.);
         let [a, b, faint] = marks(eye);
-        let gap = |p: Vec3, q: Vec3, from: Vec3| (p - from).normalize().distance((q - from).normalize());
+        let gap =
+            |p: Vec3, q: Vec3, from: Vec3| (p - from).normalize().distance((q - from).normalize());
         assert!(gap(a, b, eye) < 1e-5);
         assert!(gap(a, faint, eye) > 0.05);
         assert!(gap(a, b, eye + Vec3::X) > 0.06);

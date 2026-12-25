@@ -103,7 +103,11 @@ impl Bay {
                         - face * 0.16
                 };
                 // (A finger below the storey's own underside.)
-                sheet(&mut b.masonry, [a, d, back(d), back(a)].map(|p| p - Y * 0.012), dark)?;
+                sheet(
+                    &mut b.masonry,
+                    [a, d, back(d), back(a)].map(|p| p - Y * 0.012),
+                    dark,
+                )?;
                 border(b, a, d, face)?;
             }
         }

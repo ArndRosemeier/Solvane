@@ -35,7 +35,16 @@ fn main() -> Result<(), String> {
                 let h = land.height(px, pz);
                 let road = land.road_at(px, pz).is_some_and(|r| r.distance < r.width_m);
                 let wet = land.water_level(px, pz).is_some_and(|l| l > h);
-                print!("{h:5.0}{}", if wet { '~' } else if road { '#' } else { ' ' });
+                print!(
+                    "{h:5.0}{}",
+                    if wet {
+                        '~'
+                    } else if road {
+                        '#'
+                    } else {
+                        ' '
+                    }
+                );
             }
             println!();
         }
@@ -54,11 +63,24 @@ fn main() -> Result<(), String> {
     near(cx as f32, cz as f32, 500.);
     for s in &plan.streets {
         let ends = (s.pts.first(), s.pts.last());
-        println!("street w{:.1} closed {} {:?} n{}", s.width, s.closed, ends, s.pts.len());
+        println!(
+            "street w{:.1} closed {} {:?} n{}",
+            s.width,
+            s.closed,
+            ends,
+            s.pts.len()
+        );
     }
     for b in &plan.buildings {
-        println!("building {} {:?} {:.0} {:.0} floor {:.1} terrain {:.1}", b.id, b.kind, b.cx, b.cz,
-            b.floor_y, land.height(b.cx as f32, b.cz as f32));
+        println!(
+            "building {} {:?} {:.0} {:.0} floor {:.1} terrain {:.1}",
+            b.id,
+            b.kind,
+            b.cx,
+            b.cz,
+            b.floor_y,
+            land.height(b.cx as f32, b.cz as f32)
+        );
     }
     let posts = town_posts(plan, &book, &place, &land.map)?;
     for (k, p) in &posts {
@@ -71,12 +93,19 @@ fn main() -> Result<(), String> {
             let (x, z) = (cx + i as f64 * 2., cz + j as f64 * 2.);
             let (fx, fz) = (x as f32, z as f32);
             let h = land.height(fx, fz);
-            if land.water_level(fx, fz).is_some_and(|y| y >= h) || h < 1. || land.embassy_clearance(fx, fz, 4.) {
+            if land.water_level(fx, fz).is_some_and(|y| y >= h)
+                || h < 1.
+                || land.embassy_clearance(fx, fz, 4.)
+            {
                 continue;
             }
             let mut r = 12f64;
             for s in &plan.streets {
-                let d = if s.closed { dist_point_poly_edge(&s.pts, x, z) } else { dist_to_line(&s.pts, x, z) };
+                let d = if s.closed {
+                    dist_point_poly_edge(&s.pts, x, z)
+                } else {
+                    dist_to_line(&s.pts, x, z)
+                };
                 r = r.min(d - s.width * 0.5);
             }
             if let Some(road) = land.road_at(fx, fz) {
@@ -86,10 +115,13 @@ fn main() -> Result<(), String> {
                 r = r.min((p.spot[0] - x).hypot(p.spot[1] - z) - 1.);
             }
             for s in &solids {
-                if r < 2. { break; }
+                if r < 2. {
+                    break;
+                }
                 let [sin, cos] = flat::toward(s.yaw_deg);
                 let (dx, dz) = (x - s.center[0], z - s.center[2]);
-                let g = ((dx * cos - dz * sin).abs() - s.half[0]).max(0.)
+                let g = ((dx * cos - dz * sin).abs() - s.half[0])
+                    .max(0.)
                     .hypot(((dx * sin + dz * cos).abs() - s.half[2]).max(0.));
                 r = r.min(g);
             }

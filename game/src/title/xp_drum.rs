@@ -139,18 +139,36 @@ fn roller() -> EngineResult<Mesh> {
     let edge = FACE_R / half.cos();
     for k in 0..SIDES {
         let mid = (k as f32 - 2.0) * STEP;
-        let (n, lo, hi) = (spoke(mid), spoke(mid - STEP * 0.5) * edge, spoke(mid + STEP * 0.5) * edge);
+        let (n, lo, hi) = (
+            spoke(mid),
+            spoke(mid - STEP * 0.5) * edge,
+            spoke(mid + STEP * 0.5) * edge,
+        );
         let x = Vec3::X * HALF_W;
         quad(&mut m, [lo - x, lo + x, hi + x, hi - x], n, aged())?;
         cylinder(&mut m, hi, Vec3::X, 0.006, HALF_W * 2.0, gold())?;
         if k >= XpRate::ALL.len() {
             for i in -4..=4 {
-                cylinder(&mut m, n * FACE_R + Vec3::X * i as f32 * 0.021, spoke(mid + 90.0), 0.004, 0.06, gold())?;
+                cylinder(
+                    &mut m,
+                    n * FACE_R + Vec3::X * i as f32 * 0.021,
+                    spoke(mid + 90.0),
+                    0.004,
+                    0.06,
+                    gold(),
+                )?;
             }
         }
     }
     for side in [-1.0f32, 1.0] {
-        cylinder(&mut m, Vec3::X * side * (HALF_W + 0.003), Vec3::X, edge + 0.008, 0.008, gold())?;
+        cylinder(
+            &mut m,
+            Vec3::X * side * (HALF_W + 0.003),
+            Vec3::X,
+            edge + 0.008,
+            0.008,
+            gold(),
+        )?;
     }
     // The axle through both cheeks, a cap on the left, the wheel on the right.
     cylinder(&mut m, Vec3::ZERO, Vec3::X, 0.016, 0.33, brass_colour())?;
@@ -160,7 +178,14 @@ fn roller() -> EngineResult<Mesh> {
     cylinder(&mut m, wheel, Vec3::X, 0.05, 0.036, gold())?;
     cylinder(&mut m, wheel, Vec3::X, 0.02, 0.046, brass_colour())?;
     for k in 0..36 {
-        cylinder(&mut m, wheel + spoke(k as f32 * 10.0) * 0.061, Vec3::X, 0.0035, 0.028, gold())?;
+        cylinder(
+            &mut m,
+            wheel + spoke(k as f32 * 10.0) * 0.061,
+            Vec3::X,
+            0.0035,
+            0.028,
+            gold(),
+        )?;
     }
     Ok(m)
 }
@@ -202,12 +227,30 @@ fn cheek(m: &mut Mesh, x: f32, r: f32, t: f32, color: Color) -> EngineResult<()>
 fn stand() -> EngineResult<Mesh> {
     let all = |_: f32, _: f32| true;
     let h = AT.y;
-    let top = [(0.225, h), (0.235, h - 0.008), (0.235, h - 0.02), (0.215, h - 0.03), (0.06, h - 0.04)];
+    let top = [
+        (0.225, h),
+        (0.235, h - 0.008),
+        (0.235, h - 0.02),
+        (0.215, h - 0.03),
+        (0.06, h - 0.04),
+    ];
     let mut m = lathe(&[(0.0, h), (0.225, h)], 40, aged(), Facing::Up, &all)?;
     m.append_translated(&lathe(&top, 40, gold(), Facing::Out, &all)?, Vec3::ZERO)?;
     let column = [
-        (0.06, h - 0.04), (0.034, h - 0.07), (0.028, h - 0.1), (0.044, h - 0.115), (0.044, h - 0.13), (0.026, h - 0.15),
-        (0.022, 0.42), (0.03, 0.34), (0.05, 0.27), (0.054, 0.24), (0.04, 0.2), (0.03, 0.18), (0.05, 0.165), (0.05, 0.12),
+        (0.06, h - 0.04),
+        (0.034, h - 0.07),
+        (0.028, h - 0.1),
+        (0.044, h - 0.115),
+        (0.044, h - 0.13),
+        (0.026, h - 0.15),
+        (0.022, 0.42),
+        (0.03, 0.34),
+        (0.05, 0.27),
+        (0.054, 0.24),
+        (0.04, 0.2),
+        (0.03, 0.18),
+        (0.05, 0.165),
+        (0.05, 0.12),
         (0.0, 0.09),
     ];
     m.append_translated(&lathe(&column, 28, aged(), Facing::Out, &all)?, Vec3::ZERO)?;
@@ -221,7 +264,14 @@ fn stand() -> EngineResult<Mesh> {
         for j in 0..8 {
             let (a, b) = (at(j as f32 / 8.0), at((j + 1) as f32 / 8.0));
             let r = 0.017 - 0.0009 * j as f32;
-            cylinder(&mut m, (a + b) * 0.5, b - a, r, a.distance(b) + 0.004, aged())?;
+            cylinder(
+                &mut m,
+                (a + b) * 0.5,
+                b - a,
+                r,
+                a.distance(b) + 0.004,
+                aged(),
+            )?;
         }
         m.append_translated(&Shape::ball(Vec3::ZERO, 0.02, gold())?, at(1.0))?;
     }
@@ -232,11 +282,34 @@ fn stand() -> EngineResult<Mesh> {
 /// and top with a brass lip, and the apron under the window.
 fn case() -> EngineResult<Mesh> {
     let mut m = Mesh::new();
-    block(&mut m, Vec3::new(0.0, 0.014, 0.0), Vec3::new(0.172, 0.008, 0.158), 0.0, gold())?;
-    block(&mut m, Vec3::new(0.0, 0.03, 0.0), Vec3::new(0.16, 0.012, 0.147), 0.0, iron())?;
-    for (x, z) in [(-0.15, -0.135), (0.15, -0.135), (0.15, 0.135), (-0.15, 0.135)] {
-        m.append_translated(&Shape::ball(Vec3::ZERO, 0.014, brass_colour())?, Vec3::new(x, 0.012, z))?;
-        m.append_translated(&Shape::ball(Vec3::ZERO, 0.007, gold())?, Vec3::new(x * 1.02, 0.042, z * 1.04))?;
+    block(
+        &mut m,
+        Vec3::new(0.0, 0.014, 0.0),
+        Vec3::new(0.172, 0.008, 0.158),
+        0.0,
+        gold(),
+    )?;
+    block(
+        &mut m,
+        Vec3::new(0.0, 0.03, 0.0),
+        Vec3::new(0.16, 0.012, 0.147),
+        0.0,
+        iron(),
+    )?;
+    for (x, z) in [
+        (-0.15, -0.135),
+        (0.15, -0.135),
+        (0.15, 0.135),
+        (-0.15, 0.135),
+    ] {
+        m.append_translated(
+            &Shape::ball(Vec3::ZERO, 0.014, brass_colour())?,
+            Vec3::new(x, 0.012, z),
+        )?;
+        m.append_translated(
+            &Shape::ball(Vec3::ZERO, 0.007, gold())?,
+            Vec3::new(x * 1.02, 0.042, z * 1.04),
+        )?;
     }
     for side in [-1.0f32, 1.0] {
         // A brass plate with a smaller bronze one proud of it on both faces.
@@ -244,11 +317,17 @@ fn case() -> EngineResult<Mesh> {
         cheek(&mut m, side * CHEEK_X, CHEEK_R - 0.014, 0.02, aged())?;
         for k in 0..7 {
             let at = Vec3::Y * AXLE_Y + spoke(k as f32 * 30.0) * (CHEEK_R - 0.026);
-            m.append_translated(&Shape::ball(Vec3::ZERO, 0.0055, gold())?, at + Vec3::X * side * (CHEEK_X + 0.01))?;
+            m.append_translated(
+                &Shape::ball(Vec3::ZERO, 0.0055, gold())?,
+                at + Vec3::X * side * (CHEEK_X + 0.01),
+            )?;
         }
         // A bead at each side of the window marks the face that counts.
         let bead = Vec3::Y * AXLE_Y + spoke(TILT) * (CHEEK_R + 0.004);
-        m.append_translated(&Shape::ball(Vec3::ZERO, 0.011, gold())?, bead + Vec3::X * side * CHEEK_X)?;
+        m.append_translated(
+            &Shape::ball(Vec3::ZERO, 0.011, gold())?,
+            bead + Vec3::X * side * CHEEK_X,
+        )?;
     }
     // The hood, from above the window over the top and down the back.
     let axle = Vec3::Y * AXLE_Y;
@@ -256,23 +335,72 @@ fn case() -> EngineResult<Mesh> {
     let x = Vec3::X * (CHEEK_X - 0.006);
     let at = |k: usize| from + (to - from) * k as f32 / n as f32;
     for k in 0..n {
-        let (a, b, out) = (spoke(at(k)), spoke(at(k + 1)), spoke((at(k) + at(k + 1)) * 0.5));
+        let (a, b, out) = (
+            spoke(at(k)),
+            spoke(at(k + 1)),
+            spoke((at(k) + at(k + 1)) * 0.5),
+        );
         for (r, normal) in [(CHEEK_R - 0.006, out), (CHEEK_R - 0.012, -out)] {
-            quad(&mut m, [axle + a * r - x, axle + a * r + x, axle + b * r + x, axle + b * r - x], normal, aged())?;
+            quad(
+                &mut m,
+                [
+                    axle + a * r - x,
+                    axle + a * r + x,
+                    axle + b * r + x,
+                    axle + b * r - x,
+                ],
+                normal,
+                aged(),
+            )?;
         }
     }
     for deg in [from, 90.0, 112.0] {
-        cylinder(&mut m, axle + spoke(deg) * (CHEEK_R - 0.007), Vec3::X, 0.008, CHEEK_X * 2.0, gold())?;
+        cylinder(
+            &mut m,
+            axle + spoke(deg) * (CHEEK_R - 0.007),
+            Vec3::X,
+            0.008,
+            CHEEK_X * 2.0,
+            gold(),
+        )?;
     }
     // The apron, with the frame of the name plate.
-    block(&mut m, Vec3::new(0.0, 0.074, CHEEK_R - 0.012), Vec3::new(CHEEK_X, 0.034, 0.006), 0.0, aged())?;
-    block(&mut m, Vec3::new(0.0, 0.107, CHEEK_R - 0.01), Vec3::new(CHEEK_X, 0.005, 0.01), 0.0, gold())?;
-    block(&mut m, Vec3::new(0.0, 0.073, CHEEK_R - 0.006), Vec3::new(0.066, 0.0265, 0.005), 0.0, gold())?;
+    block(
+        &mut m,
+        Vec3::new(0.0, 0.074, CHEEK_R - 0.012),
+        Vec3::new(CHEEK_X, 0.034, 0.006),
+        0.0,
+        aged(),
+    )?;
+    block(
+        &mut m,
+        Vec3::new(0.0, 0.107, CHEEK_R - 0.01),
+        Vec3::new(CHEEK_X, 0.005, 0.01),
+        0.0,
+        gold(),
+    )?;
+    block(
+        &mut m,
+        Vec3::new(0.0, 0.073, CHEEK_R - 0.006),
+        Vec3::new(0.066, 0.0265, 0.005),
+        0.0,
+        gold(),
+    )?;
     for x in [-0.1, 0.1] {
-        m.append_translated(&Shape::ball(Vec3::ZERO, 0.0065, gold())?, Vec3::new(x, 0.073, CHEEK_R - 0.006))?;
+        m.append_translated(
+            &Shape::ball(Vec3::ZERO, 0.0065, gold())?,
+            Vec3::new(x, 0.073, CHEEK_R - 0.006),
+        )?;
     }
     // The collar the moonstone sits in.
-    cylinder(&mut m, axle + Vec3::Y * CHEEK_R, Vec3::Y, 0.03, 0.02, gold())?;
+    cylinder(
+        &mut m,
+        axle + Vec3::Y * CHEEK_R,
+        Vec3::Y,
+        0.03,
+        0.02,
+        gold(),
+    )?;
     Ok(m)
 }
 
@@ -316,18 +444,30 @@ impl Title {
         world.attach(plate, id, Place::new(0.0, 0.073, CHEEK_R + 0.0005))?;
         self.entities.push(plate);
 
-        self.drum.swing = Swing { deg: rest(self.drum.value), speed: 0.0 };
+        self.drum.swing = Swing {
+            deg: rest(self.drum.value),
+            speed: 0.0,
+        };
         let roller = world.spawn(roller()?);
         world.set_custom_material(roller, brass)?;
         world.attach(roller, id, roller_place(self.drum.swing.deg))?;
         self.entities.push(roller);
         self.drum.roller = Some(roller);
         for (rate, pic) in XpRate::ALL.into_iter().zip(&self.pictures.xp[1..]) {
-            let mat = plate_material(world, format!("title_xp_{}", rate as u8), 0.0, 0.37 * rate as u8 as f32)?;
+            let mat = plate_material(
+                world,
+                format!("title_xp_{}", rate as u8),
+                0.0,
+                0.37 * rate as u8 as f32,
+            )?;
             let face = world.spawn(panel(PLATE.0, PLATE.1, pic, 0.0)?);
             world.set_custom_material(face, mat)?;
             let at = spoke(rest(rate)) * (FACE_R + 0.003);
-            world.attach(face, roller, Place::new(0.0, at.y, at.z).with_pitch_deg(-rest(rate)))?;
+            world.attach(
+                face,
+                roller,
+                Place::new(0.0, at.y, at.z).with_pitch_deg(-rest(rate)),
+            )?;
             self.entities.push(face);
             self.drum.faces.push(mat);
         }
@@ -344,34 +484,62 @@ impl Title {
     /// The case on screen: its box, and the axle's height and a face's
     /// distance from it in the same units.
     fn drum_on_screen(&self, world: &World, size: Vec2) -> EngineResult<Option<(Rect, f32, f32)>> {
-        let Some(id) = self.drum.case else { return Ok(None) };
+        let Some(id) = self.drum.case else {
+            return Ok(None);
+        };
         let t = world.world_transform(id)?;
-        let see = |p: Vec3| world.screen_point(t.transform_point3(p), size.x, size.y).map(|q| pos2(q.x, q.y));
+        let see = |p: Vec3| {
+            world
+                .screen_point(t.transform_point3(p), size.x, size.y)
+                .map(|q| pos2(q.x, q.y))
+        };
         let mut hit: Option<Rect> = None;
         for x in [-BOX.x, BOX.x] {
             for y in [0.0, BOX.y] {
                 for z in [-BOX.z, BOX.z] {
-                    let Some(q) = see(Vec3::new(x, y, z)) else { return Ok(None) };
-                    hit = Some(hit.map_or(Rect::from_min_max(q, q), |r| r.union(Rect::from_min_max(q, q))));
+                    let Some(q) = see(Vec3::new(x, y, z)) else {
+                        return Ok(None);
+                    };
+                    hit = Some(hit.map_or(Rect::from_min_max(q, q), |r| {
+                        r.union(Rect::from_min_max(q, q))
+                    }));
                 }
             }
         }
         let front = |deg: f32| see(Vec3::Y * AXLE_Y + spoke(deg) * FACE_R);
-        let (Some(hit), Some(mid), Some(up)) = (hit, front(TILT), front(TILT + STEP)) else { return Ok(None) };
+        let (Some(hit), Some(mid), Some(up)) = (hit, front(TILT), front(TILT + STEP)) else {
+            return Ok(None);
+        };
         Ok(Some((hit, mid.y, (mid.y - up.y).abs().max(1.0))))
     }
 
     /// Rolls the drum by the pointer, the wheel, Page Up and Page Down.
     /// True while the pointer is on it, so the plates behind take no hover.
-    pub(super) fn drum_input(&mut self, world: &mut World, frame: &Frame, age: f32) -> EngineResult<bool> {
+    pub(super) fn drum_input(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        age: f32,
+    ) -> EngineResult<bool> {
         use engine::egui::{CursorIcon, Key};
-        let Some(roller) = self.drum.roller else { return Ok(false) };
+        let Some(roller) = self.drum.roller else {
+            return Ok(false);
+        };
         let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
         let size = Vec2::new(ui.size().x, ui.size().y);
-        let Some((hit, mid_y, face_px)) = self.drum_on_screen(world, size)? else { return Ok(false) };
+        let Some((hit, mid_y, face_px)) = self.drum_on_screen(world, size)? else {
+            return Ok(false);
+        };
         let enabled = self.listening && self.leaving.is_none() && age >= INTRO_S;
-        let contact = enabled.then(|| (ui.hit_rect("title-xp-drum", hit), ui.wheel_rect("title-xp-wheel", hit)));
-        let (hover, down, turned) = contact.map_or((false, false, 0.0), |(h, w)| (h.hovered, h.pressed, w.wheel.y));
+        let contact = enabled.then(|| {
+            (
+                ui.hit_rect("title-xp-drum", hit),
+                ui.wheel_rect("title-xp-wheel", hit),
+            )
+        });
+        let (hover, down, turned) = contact.map_or((false, false, 0.0), |(h, w)| {
+            (h.hovered, h.pressed, w.wheel.y)
+        });
         let pointer = ui.pointer();
         let dt = frame.dt.min(0.1);
         let drum = &mut self.drum;
@@ -385,7 +553,13 @@ impl Title {
             if moved {
                 let to = from + (q.y - y0) / face_px * STEP;
                 let ends = (rest(XpRate::Slowest) - GIVE, rest(XpRate::Fastest) + GIVE);
-                glide(&mut drum.swing.deg, &mut drum.swing.speed, to.clamp(ends.0, ends.1), 700.0, dt);
+                glide(
+                    &mut drum.swing.deg,
+                    &mut drum.swing.speed,
+                    to.clamp(ends.0, ends.1),
+                    700.0,
+                    dt,
+                );
             }
         } else if let Some((y0, _, moved)) = drum.grabbed.take() {
             if !moved {
@@ -398,18 +572,33 @@ impl Title {
             drum.wheel = 0.0;
         }
         if enabled {
-            by += frame.ui.ctx().input(|i| i.key_pressed(Key::PageUp) as i8 - i.key_pressed(Key::PageDown) as i8);
+            by += frame
+                .ui
+                .ctx()
+                .input(|i| i.key_pressed(Key::PageUp) as i8 - i.key_pressed(Key::PageDown) as i8);
         }
         if drum.steps.first().is_some_and(|s| age >= s.0) {
             by = drum.steps.remove(0).1;
         }
 
         let held = drum.grabbed.is_some_and(|g| g.2);
-        let next = if held { nearest(drum.swing.deg) } else { drum.step(by) };
-        let knock = if held { 0.0 } else { drum.swing.fall(rest(next), dt) };
+        let next = if held {
+            nearest(drum.swing.deg)
+        } else {
+            drum.step(by)
+        };
+        let knock = if held {
+            0.0
+        } else {
+            drum.swing.fall(rest(next), dt)
+        };
         // A face rolled into the window by hand clicks past its detent.
         let passed = held && next != drum.value;
-        let ring = if passed { Some(0.35) } else { clunk_gain(knock, !drum.rang) };
+        let ring = if passed {
+            Some(0.35)
+        } else {
+            clunk_gain(knock, !drum.rang)
+        };
         drum.rang = (drum.rang || knock > 0.0) && !held && next == drum.value;
         drum.changed |= next != drum.value;
         drum.value = next;
@@ -419,22 +608,37 @@ impl Title {
         drum.knock *= (-dt * 6.0).exp();
         world.set_place(roller, roller_place(drum.swing.deg))?;
         for (rate, &mat) in XpRate::ALL.into_iter().zip(&drum.faces) {
-            let glow = if rate == next { 0.32 + 0.35 * hover as u8 as f32 + 0.8 * drum.knock } else { 0.0 };
+            let glow = if rate == next {
+                0.32 + 0.35 * hover as u8 as f32 + 0.8 * drum.knock
+            } else {
+                0.0
+            };
             world.set_material_param(mat, 0, [glow, rate as u8 as f32 * 0.37, 0.0, 0.0])?;
         }
         if hover || held {
-            frame.ui.ctx().set_cursor_icon(if held { CursorIcon::Grabbing } else { CursorIcon::Grab });
+            frame.ui.ctx().set_cursor_icon(if held {
+                CursorIcon::Grabbing
+            } else {
+                CursorIcon::Grab
+            });
             let title = format!("Experience \u{00d7}{}", next.times());
             let lines = [
                 (meaning(next), "body"),
-                ("Kills, quests and discoveries, for everyone in the worlds you host.", "quiet"),
+                (
+                    "Kills, quests and discoveries, for everyone in the worlds you host.",
+                    "quiet",
+                ),
             ];
-            ui.tooltip("title-xp-tip", pos2(hit.center().x - 215.0, hit.top() - 104.0), &engine::ui_skin::Tooltip {
-                title: &title,
-                title_color: None,
-                lines: &lines,
-                width: 270.0,
-            });
+            ui.tooltip(
+                "title-xp-tip",
+                pos2(hit.center().x - 215.0, hit.top() - 104.0),
+                &engine::ui_skin::Tooltip {
+                    title: &title,
+                    title_color: None,
+                    lines: &lines,
+                    width: 270.0,
+                },
+            );
         }
         self.tick.poll()?;
         if let Some(gain) = ring {
@@ -462,7 +666,13 @@ mod tests {
             for _ in 0..120 {
                 drum.swing.fall(rest(next), 1.0 / 60.0);
             }
-            assert_eq!(drum.swing, Swing { deg: rest(next), speed: 0.0 });
+            assert_eq!(
+                drum.swing,
+                Swing {
+                    deg: rest(next),
+                    speed: 0.0
+                }
+            );
             assert_eq!(nearest(drum.swing.deg), next);
             drum.value = next;
             seen.push(next.times());

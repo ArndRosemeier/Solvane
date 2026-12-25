@@ -166,7 +166,11 @@ impl Route {
         let (x, z) = (dx / len, dz / len);
         let mut turn = 0.;
         let mut near = 46.;
-        for m in self.h.mobs().filter(|m| !m.gone() && m.dead_since.is_none()) {
+        for m in self
+            .h
+            .mobs()
+            .filter(|m| !m.gone() && m.dead_since.is_none())
+        {
             let (rx, rz) = (m.feet[0] - at[0], m.feet[2] - at[2]);
             let ahead = rx * x + rz * z;
             let side = rx * z - rz * x;
@@ -343,8 +347,14 @@ impl Route {
     /// newcomer with a crab at their feet presses what is lit.
     fn any_strike(&self, me: UnitId, foe_m: f32) -> Option<String> {
         (foe_m < 5.).then(|| {
-            self.h.fight().ability_states(me)
-                .find(|(a, s)| s.usable && a.target == solvane_rules::data::TargetKind::Enemy && a.effects.damage.is_some())
+            self.h
+                .fight()
+                .ability_states(me)
+                .find(|(a, s)| {
+                    s.usable
+                        && a.target == solvane_rules::data::TargetKind::Enemy
+                        && a.effects.damage.is_some()
+                })
                 .map(|(a, _)| a.id.clone())
         })?
     }
@@ -681,7 +691,10 @@ impl Route {
             let result = self
                 .pilot_break(self.log.quests.len() >= line.len())
                 .and_then(|_| {
-                    if let Some(id) = line.iter().find(|id| !self.log.quests.iter().any(|q| q == *id)) {
+                    if let Some(id) = line
+                        .iter()
+                        .find(|id| !self.log.quests.iter().any(|q| q == *id))
+                    {
                         self.quest(id)
                     } else {
                         self.hunt(&[])

@@ -425,7 +425,13 @@ impl WaterTint {
                 ..want
             });
             let same = WaterTint::of(water.look()).near(&want)
-                && now.is_some_and(|b| b.near(&WaterTint { absorption: inland.absorption, scatter: inland.scatter, ..want }));
+                && now.is_some_and(|b| {
+                    b.near(&WaterTint {
+                        absorption: inland.absorption,
+                        scatter: inland.scatter,
+                        ..want
+                    })
+                });
             if !same {
                 water.set_look(want.look());
                 water.set_inland(Some(inland.look().body()));
@@ -847,7 +853,9 @@ mod tests {
                 id == super::WaterTint::FRESH
                     || map.regions.iter().any(|g| &g.biome == id)
                     || pockets.pockets.iter().any(|p| &p.id == id)
-                    || solvane_base::repo::data().join(format!("dungeons/{id}.json")).is_file(),
+                    || solvane_base::repo::data()
+                        .join(format!("dungeons/{id}.json"))
+                        .is_file(),
                 "light.json water names no region, pocket or dungeon: {id}"
             );
         }

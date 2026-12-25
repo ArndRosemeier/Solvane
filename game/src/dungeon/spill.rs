@@ -17,11 +17,20 @@ pub(super) struct Prepared {
 
 impl Prepared {
     pub(super) fn new(recipe: Waterfall) -> EngineResult<Self> {
-        Ok(Self { recipe, fall: recipe.prepare()? })
+        Ok(Self {
+            recipe,
+            fall: recipe.prepare()?,
+        })
     }
 
     pub(super) fn spawn(self, water: Arc<WaterfallMaterial>) -> Spill {
-        Spill { recipe: self.recipe, water, ready: Some(self.fall), active: None, loading: None }
+        Spill {
+            recipe: self.recipe,
+            water,
+            ready: Some(self.fall),
+            active: None,
+            loading: None,
+        }
     }
 }
 
@@ -32,11 +41,18 @@ pub(super) fn foam(falls: &[Waterfall], pools: &mut [StillWater]) -> EngineResul
     for fall in falls {
         let at = fall.impact()?;
         let k = (pools.iter())
-            .position(|p| p.surface_at(at.x, at.z).is_some_and(|y| (y - at.y).abs() <= 0.05))
+            .position(|p| {
+                p.surface_at(at.x, at.z)
+                    .is_some_and(|y| (y - at.y).abs() <= 0.05)
+            })
             .ok_or_else(|| bad(format!("water falls to {at} and no pool lies there")))?;
         into[k].push(*fall);
     }
-    for (pool, falls) in pools.iter_mut().zip(into).filter(|(_, falls)| !falls.is_empty()) {
+    for (pool, falls) in pools
+        .iter_mut()
+        .zip(into)
+        .filter(|(_, falls)| !falls.is_empty())
+    {
         *pool = Waterfall::join_pool(pool.clone(), &falls, &[], |_| (Vec2::ZERO, 0.))?;
     }
     Ok(())
@@ -90,7 +106,9 @@ mod tests {
 
     #[test]
     fn falling_water_lands_in_a_pool_or_is_refused() {
-        let pool = || StillWater::fill(1., Vec2::splat(-3.), Vec2::splat(3.), 0.5, |_, _| Some(0.)).unwrap();
+        let pool = || {
+            StillWater::fill(1., Vec2::splat(-3.), Vec2::splat(3.), 0.5, |_, _| Some(0.)).unwrap()
+        };
         let fall = |y: f32| Waterfall {
             lip: Vec3::new(0., 4., y),
             direction: Vec2::X,

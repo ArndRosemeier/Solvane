@@ -4,8 +4,10 @@
 use super::{beam, span, Art, Exposure, Here, Moment, Motion};
 use crate::land::{add_box, quad};
 use engine::prelude::*;
+use solvane_areas::cellars::{
+    self as plan, Gallery, FLIGHT, SLICES as N, STOREY_M as H, WALL_M as R,
+};
 use solvane_areas::embassies::{archive, ARCHIVE_BEARING, ARCHIVE_DISTANCE};
-use solvane_areas::cellars::{self as plan, Gallery, FLIGHT, SLICES as N, STOREY_M as H, WALL_M as R};
 use std::f32::consts::{PI, TAU};
 
 mod cellars;
@@ -43,7 +45,8 @@ pub fn cellar_light() -> UnderLandLight {
 fn inside(local: Vec3) -> bool {
     let rise = (local.y - 3. * H).max(0.) / RISE;
     // The cellars lie under the same circle.
-    local.y > -(plan::FLOORS as f32) * H - 1. && (local.x * local.x + local.z * local.z) / (R * R) + rise * rise <= 1.
+    local.y > -(plan::FLOORS as f32) * H - 1.
+        && (local.x * local.x + local.z * local.z) / (R * R) + rise * rise <= 1.
 }
 
 const RIM: f32 = plan::RIM_M;
@@ -81,7 +84,11 @@ fn hoop(m: &mut Mesh, r: f32, y: f32, d: f32, c: Color) -> EngineResult<()> {
     Ok(())
 }
 
-const METAL: SurfaceMaterial = SurfaceMaterial { metallic: 0.54, roughness: 0.32, ..SurfaceMaterial::METAL };
+const METAL: SurfaceMaterial = SurfaceMaterial {
+    metallic: 0.54,
+    roughness: 0.32,
+    ..SurfaceMaterial::METAL
+};
 
 #[derive(Default)]
 struct Fabric {
@@ -99,7 +106,10 @@ struct Hall<'a> {
 }
 
 fn hall_frame(site: [f32; 3]) -> Place {
-    frame(Vec3::from_array(site) + UP * plan::SILL_M, ARCHIVE_BEARING.to_radians())
+    frame(
+        Vec3::from_array(site) + UP * plan::SILL_M,
+        ARCHIVE_BEARING.to_radians(),
+    )
 }
 
 /// The town worker adds ground height when the resident arrives.

@@ -69,7 +69,8 @@ impl Bench {
     }
 
     fn run(&mut self, views: &mut [&mut View<Solvane, ClientEnd>], ticks: usize) {
-        let arrive = |_: &Host, _: PlayerId, _: &solvane_rules::save::CharacterSave| ([0.0, 0.0, 5.0], 0.0);
+        let arrive =
+            |_: &Host, _: PlayerId, _: &solvane_rules::save::CharacterSave| ([0.0, 0.0, 5.0], 0.0);
         for _ in 0..ticks {
             let mut world = HostWorld {
                 host: &mut self.host,
@@ -363,8 +364,15 @@ fn a_player_joins_a_standalone_server_and_its_mobs_walk_on_the_ground() {
         .iter()
         .any(|n| matches!(n, Notice::Joined { name, .. } if name == "Bea")));
     let bea = world.host.player(PlayerId(1)).expect("Bea is in the world");
-    assert_eq!(bea.feet, [30.0, 2.0, 6.0], "she stands where the arrival said");
-    assert!(world.host.player(PlayerId(0)).is_none(), "nobody plays at a screen");
+    assert_eq!(
+        bea.feet,
+        [30.0, 2.0, 6.0],
+        "she stands where the arrival said"
+    );
+    assert!(
+        world.host.player(PlayerId(0)).is_none(),
+        "nobody plays at a screen"
+    );
     assert!(copy.player(PlayerId(0)).is_none());
     let m = world.host.mob(mob).unwrap();
     assert!(

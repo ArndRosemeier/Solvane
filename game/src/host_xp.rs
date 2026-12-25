@@ -185,9 +185,9 @@ impl Host {
 
 #[cfg(test)]
 mod relic_visits {
-    use solvane_base::flat;
     use crate::host::{Host, Kit, OpenGround};
     use solvane_areas::{dungeon::Warren, world::WorldMap};
+    use solvane_base::flat;
     use std::sync::Arc;
     #[test]
     #[ignore = "slow: discover the Under-Vaults and open the tide clutch as a party"]

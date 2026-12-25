@@ -46,7 +46,9 @@ pub(crate) fn placed(at: Place) {
 /// [`placed`], of meshes that stand in several places.
 pub(crate) fn placed_all(places: &[Place]) {
     let loose = LOOSE.take();
-    let each = places.iter().flat_map(|at| loose.iter().map(|n| (at.to_matrix(), n.clone())));
+    let each = places
+        .iter()
+        .flat_map(|at| loose.iter().map(|n| (at.to_matrix(), n.clone())));
     let moved = each.map(|(m, (lo, hi, line))| {
         let (lo, hi) = (corners(&m, lo, hi).into_iter())
             .fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| (lo.min(p), hi.max(p)));
@@ -118,7 +120,14 @@ impl Flickers {
             ..Default::default()
         });
         assert!(report.notes.is_empty(), "{:?}", report.notes);
-        Self::of(&report, |_| Default::default(), notes, shift, others, buried)
+        Self::of(
+            &report,
+            |_| Default::default(),
+            notes,
+            shift,
+            others,
+            buried,
+        )
     }
 
     fn of(

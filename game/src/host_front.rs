@@ -124,33 +124,55 @@ pub struct FrontView<'a> {
 /// camps, then its works.
 pub fn camps(n: usize, front: &Front) -> Vec<Camp> {
     let works = front.works.iter().enumerate();
-    main_camps(n, front).into_iter().chain(works.flat_map(|(i, w)| work_camps(n, front, i, w))).collect()
+    main_camps(n, front)
+        .into_iter()
+        .chain(works.flat_map(|(i, w)| work_camps(n, front, i, w)))
+        .collect()
 }
 
 /// The soldiers at a work: one camp for each side that has some there.
-fn work_camps<'a>(n: usize, front: &'a Front, i: usize, work: &'a Work) -> impl Iterator<Item = Camp> + 'a {
-    [0, 1].into_iter().filter(|side| !work.posts(*side).is_empty()).map(move |side| {
-        let stands = work.frame(side);
-        let mob = |(post, at): &(solvane_areas::fronts::Post, [f32; 2])| {
-            let soldier = front.sides[side].at(*post);
-            crate::encounters::CampMob {
-                creature: soldier.creature.clone(),
-                level: soldier.level,
-                at: stands.turn.to_world(*at),
-                yaw_deg: work.yaw + if work.side.is_none() && side == 1 { 180.0 } else { 0.0 },
-                role: "folk".into(),
-                perch_y: None,
+fn work_camps<'a>(
+    n: usize,
+    front: &'a Front,
+    i: usize,
+    work: &'a Work,
+) -> impl Iterator<Item = Camp> + 'a {
+    [0, 1]
+        .into_iter()
+        .filter(|side| !work.posts(*side).is_empty())
+        .map(move |side| {
+            let stands = work.frame(side);
+            let mob = |(post, at): &(solvane_areas::fronts::Post, [f32; 2])| {
+                let soldier = front.sides[side].at(*post);
+                crate::encounters::CampMob {
+                    creature: soldier.creature.clone(),
+                    level: soldier.level,
+                    at: stands.turn.to_world(*at),
+                    yaw_deg: work.yaw
+                        + if work.side.is_none() && side == 1 {
+                            180.0
+                        } else {
+                            0.0
+                        },
+                    role: "folk".into(),
+                    perch_y: None,
+                }
+            };
+            Camp {
+                id: work_camp(front, i, side),
+                name: front.name.clone(),
+                at: work.at,
+                mobs: work.posts(side).iter().map(mob).collect(),
+                front: Some(FrontPost {
+                    front: n,
+                    side,
+                    lanes: work.lanes(side),
+                    leads: false,
+                    wave_s: front.ways.wave_s,
+                }),
+                ..Camp::empty()
             }
-        };
-        Camp {
-            id: work_camp(front, i, side),
-            name: front.name.clone(),
-            at: work.at,
-            mobs: work.posts(side).iter().map(mob).collect(),
-            front: Some(FrontPost { front: n, side, lanes: work.lanes(side), leads: false, wave_s: front.ways.wave_s }),
-            ..Camp::empty()
-        }
-    })
+        })
 }
 
 /// The camp of `side` at work number `i` of a front.
@@ -165,13 +187,15 @@ fn main_camps(n: usize, front: &Front) -> [Camp; 2] {
         let at = front.at[side];
         let ahead = flat::yaw_to(front.at[side], front.at[1 - side]);
         let gate = flat::Frame::new(at, ahead);
-        let mob = |soldier: &solvane_areas::fronts::Soldier, stands: [f32; 2]| crate::encounters::CampMob {
-            creature: soldier.creature.clone(),
-            level: soldier.level,
-            at: [stands[0] - at[0], stands[1] - at[1]],
-            yaw_deg: ahead,
-            role: "folk".into(),
-            perch_y: None,
+        let mob = |soldier: &solvane_areas::fronts::Soldier, stands: [f32; 2]| {
+            crate::encounters::CampMob {
+                creature: soldier.creature.clone(),
+                level: soldier.level,
+                at: [stands[0] - at[0], stands[1] - at[1]],
+                yaw_deg: ahead,
+                role: "folk".into(),
+                perch_y: None,
+            }
         };
         let mut mobs: Vec<_> = (s.first.iter().chain(&s.second))
             .zip(&lanes)
@@ -180,15 +204,27 @@ fn main_camps(n: usize, front: &Front) -> [Camp; 2] {
         // The guards flank the gate; the champion stands behind it.
         for (i, soldier) in s.guards.iter().enumerate() {
             let across = if i % 2 == 0 { -1.0 } else { 1.0 } * (4.0 + (i / 2) as f32 * 2.5);
-            mobs.push(mob(soldier, gate.to_world([across, front.ways.gate_m + 1.0])));
+            mobs.push(mob(
+                soldier,
+                gate.to_world([across, front.ways.gate_m + 1.0]),
+            ));
         }
-        mobs.push(mob(&s.champion, gate.to_world([0.0, front.ways.gate_m - 8.0])));
+        mobs.push(mob(
+            &s.champion,
+            gate.to_world([0.0, front.ways.gate_m - 8.0]),
+        ));
         Camp {
             id: format!("front_{}_{side}", front.id),
             name: front.name.clone(),
             at,
             mobs,
-            front: Some(FrontPost { front: n, side, lanes, leads: true, wave_s: front.ways.wave_s }),
+            front: Some(FrontPost {
+                front: n,
+                side,
+                lanes,
+                leads: true,
+                wave_s: front.ways.wave_s,
+            }),
             ..Camp::empty()
         }
     })
@@ -222,7 +258,13 @@ fn place(lane: &Lane, heights: &[f32], share: f32) -> [f32; 3] {
 
 /// The next wave a soldier fallen on `post` comes with, at `now` or later;
 /// `None` for those who keep the camp.
-pub(super) fn wave(fronts: &[Front], states: &[State], post: &FrontPost, variant: usize, now: f32) -> Option<f32> {
+pub(super) fn wave(
+    fronts: &[Front],
+    states: &[State],
+    post: &FrontPost,
+    variant: usize,
+    now: f32,
+) -> Option<f32> {
     let (front, state) = (fronts.get(post.front)?, states.get(post.front)?);
     if variant >= post.lanes.len() {
         return None;
@@ -238,7 +280,9 @@ pub(super) fn wave(fronts: &[Front], states: &[State], post: &FrontPost, variant
 /// champion lies slain.
 pub(super) fn held_back(states: &[State], post: &FrontPost, variant: usize, now: f32) -> bool {
     let broken = states.get(post.front).and_then(|s| s.broken);
-    post.leads && variant < post.lanes.len() && broken.is_some_and(|(side, until)| side == post.side && now < until)
+    post.leads
+        && variant < post.lanes.len()
+        && broken.is_some_and(|(side, until)| side == post.side && now < until)
 }
 
 impl Host {
@@ -251,21 +295,30 @@ impl Host {
 
     /// Every front as it stands now.
     pub fn front_views(&self) -> impl Iterator<Item = FrontView<'_>> {
-        (self.fronts.iter()).zip(&self.front_states).map(|(front, s)| FrontView {
-            front,
-            line: s.line,
-            broken: s.broken.map(|(side, _)| side),
-        })
+        (self.fronts.iter())
+            .zip(&self.front_states)
+            .map(|(front, s)| FrontView {
+                front,
+                line: s.line,
+                broken: s.broken.map(|(side, _)| side),
+            })
     }
 
     /// The side `who` struck a blow for on front number `n`.
     fn blow_for(&self, n: usize, who: PlayerId) -> Option<usize> {
-        Some(self.front_states.get(self.fronts.get(n)?.first)?.sworn.get(&who)?.0)
+        Some(
+            self.front_states
+                .get(self.fronts.get(n)?.first)?
+                .sworn
+                .get(&who)?
+                .0,
+        )
     }
 
     /// The side `who` fights for on front number `n`.
     pub fn sworn_to(&self, n: usize, who: PlayerId) -> Option<usize> {
-        self.blow_for(n, who).filter(|side| self.front_takes(n, *side, who))
+        self.blow_for(n, who)
+            .filter(|side| self.front_takes(n, *side, who))
     }
 
     /// The side that hunts `who` on front number `n`.
@@ -279,7 +332,9 @@ impl Host {
             return false;
         };
         let gate = &front.sides[side].takes;
-        gate.lets(self.standing_of(who, &gate.faction), |tier| self.rules.tier_min(tier))
+        gate.lets(self.standing_of(who, &gate.faction), |tier| {
+            self.rules.tier_min(tier)
+        })
     }
 
     /// The front and side of one of `faction` standing at `feet`: read from
@@ -293,7 +348,12 @@ impl Host {
 
     /// How a faction's soldier on a front meets `who`. `None` where the
     /// faction's own way counts: off the fronts, and for those it does not take.
-    pub(super) fn front_guards(&self, faction: Option<&str>, feet: [f32; 3], who: PlayerId) -> Option<Guards> {
+    pub(super) fn front_guards(
+        &self,
+        faction: Option<&str>,
+        feet: [f32; 3],
+        who: PlayerId,
+    ) -> Option<Guards> {
         let (n, side) = self.front_side(faction, feet)?;
         match self.blow_for(n, who) {
             Some(s) if s != side => Some(Guards::Attack),
@@ -374,7 +434,12 @@ impl Host {
     }
 
     fn front_news(&mut self, n: usize, side: usize, who: PlayerId, news: FrontNews) {
-        self.emit(Event::Front { who, front: n, side, news });
+        self.emit(Event::Front {
+            who,
+            front: n,
+            side,
+            news,
+        });
     }
 
     /// Everyone near enough hears it.
@@ -394,10 +459,12 @@ impl Host {
     /// when players had too small a hand in it. If the other side takes one
     /// of them, it also moves the line. Off the fronts: all of it.
     pub(super) fn front_fall(&mut self, unit: UnitId) -> f32 {
-        let Some((post, m)) = (self.mobs.get(&unit)).and_then(|m| Some((self.front_post(m)?, m))) else {
+        let Some((post, m)) = (self.mobs.get(&unit)).and_then(|m| Some((self.front_post(m)?, m)))
+        else {
             return 1.0;
         };
-        let (n, side, lanes, variant, camp) = (post.front, post.side, post.lanes.len(), m.variant, m.camp);
+        let (n, side, lanes, variant, camp) =
+            (post.front, post.side, post.lanes.len(), m.variant, m.camp);
         let champion = post.leads && variant + 1 == self.camps[camp].mobs.len();
         let Some(front) = self.fronts.get(n).cloned() else {
             return 1.0;
@@ -408,12 +475,24 @@ impl Host {
             if self.fight.unit(by).side() == solvane_rules::Side::Players {
                 ours += threat;
                 let by = self.fight.unit(by).owner().unwrap_or(by);
-                helped |= threat > 0.0 && self.player_of(by).is_some_and(|who| self.front_takes(n, 1 - side, who));
+                helped |= threat > 0.0
+                    && self
+                        .player_of(by)
+                        .is_some_and(|who| self.front_takes(n, 1 - side, who));
             }
         }
         let earned = ours > 0.0 && ours >= all * front.ways.least_share;
         if earned && helped {
-            self.front_push(&front, n, side, if champion { front.ways.champion_pushes } else { 1.0 });
+            self.front_push(
+                &front,
+                n,
+                side,
+                if champion {
+                    front.ways.champion_pushes
+                } else {
+                    1.0
+                },
+            );
         }
         if champion {
             let until = self.time_s() + front.ways.broken_s;
@@ -481,7 +560,12 @@ impl Host {
                 if let Some(&c) = self.camp_ids.get(&format!("front_{}_{side}", f.id)) {
                     self.front_ranks(c, side, self.front_states[n].dressed, dress);
                 }
-                for (i, _) in f.works.iter().enumerate().filter(|(_, w)| w.kind == WorkKind::Clash) {
+                for (i, _) in f
+                    .works
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, w)| w.kind == WorkKind::Clash)
+                {
                     if let Some(&c) = self.camp_ids.get(&work_camp(f, i, side)) {
                         self.front_ranks(c, side, 0.5, false);
                     }
@@ -528,7 +612,11 @@ impl Host {
             .map(|s| FrontNet {
                 line: (s.line * 100.0).round() as u8,
                 broken: s.broken.map(|(side, until)| (side as u8, until)),
-                sworn: s.sworn.iter().map(|(w, (side, t))| (*w, *side as u8, *t)).collect(),
+                sworn: s
+                    .sworn
+                    .iter()
+                    .map(|(w, (side, t))| (*w, *side as u8, *t))
+                    .collect(),
             })
             .collect()
     }
@@ -539,7 +627,11 @@ impl Host {
             .map(|f| State {
                 line: f32::from(f.line) / 100.0,
                 broken: f.broken.map(|(side, until)| (side as usize, until)),
-                sworn: f.sworn.iter().map(|&(w, side, t)| (w, (side as usize, t))).collect(),
+                sworn: f
+                    .sworn
+                    .iter()
+                    .map(|&(w, side, t)| (w, (side as usize, t)))
+                    .collect(),
                 ..State::default()
             })
             .collect();
@@ -555,11 +647,22 @@ mod tests {
     /// The Korrath line's own numbers on flat ground: the Blood-Fang at the
     /// origin, the Iron Tusk 204 m along +x.
     fn front() -> Front {
-        alone(veridia().into_iter().find(|f| f.id == "korrath_line").unwrap())
+        alone(
+            veridia()
+                .into_iter()
+                .find(|f| f.id == "korrath_line")
+                .unwrap(),
+        )
     }
 
     fn alone(f: Front) -> Front {
-        Front { at: [[0.0, 0.0], [204.0, 0.0]], first: 0, beside: vec![], works: vec![], ..f }
+        Front {
+            at: [[0.0, 0.0], [204.0, 0.0]],
+            first: 0,
+            beside: vec![],
+            works: vec![],
+            ..f
+        }
     }
 
     fn veridia() -> Vec<Front> {
@@ -579,19 +682,29 @@ mod tests {
 
     fn at_war_on(f: Front, class: &str, people: &str) -> (Host, PlayerId) {
         let mut h = Host::new(rules(), OpenGround, "Steppe", vec![]);
-        let me = h.join_as("Ava", Kit::new(class, people, 18), [102.0, 0.0, 60.0], 0.0).unwrap();
+        let me = h
+            .join_as("Ava", Kit::new(class, people, 18), [102.0, 0.0, 60.0], 0.0)
+            .unwrap();
         for mut camp in camps(0, &f) {
             camp.sleeps = true;
-            let look = super::super::LifeLook { can: vec![], walk_mps: 1.4 };
+            let look = super::super::LifeLook {
+                can: vec![],
+                walk_mps: 1.4,
+            };
             let looks = vec![look; camp.mobs.len()];
-            h.register_sleepy_camp(camp, None, looks, |_, _, _| Ok(0.0)).unwrap();
+            h.register_sleepy_camp(camp, None, looks, |_, _, _| Ok(0.0))
+                .unwrap();
         }
         h.set_fronts(Arc::new(vec![f]));
         (h, me)
     }
 
     fn step(h: &mut Host, me: PlayerId, feet: [f32; 3]) {
-        let motion = Motion { feet, grounded: true, ..Default::default() };
+        let motion = Motion {
+            feet,
+            grounded: true,
+            ..Default::default()
+        };
         h.report_motion(me, motion);
         h.tick();
         let dt = 1.0 / TICK_HZ;
@@ -600,7 +713,11 @@ mod tests {
             if let Some(o) = h.mob_order(u, dt) {
                 let m = h.mob(u).unwrap();
                 let f = o.teleport.unwrap_or(m.feet);
-                h.report_mob(u, [f[0] + o.velocity[0] * dt, 0.0, f[2] + o.velocity[2] * dt], false);
+                h.report_mob(
+                    u,
+                    [f[0] + o.velocity[0] * dt, 0.0, f[2] + o.velocity[2] * dt],
+                    false,
+                );
             }
         }
     }
@@ -622,13 +739,22 @@ mod tests {
         let (mut h, me) = at_war();
         step(&mut h, me, [102.0, 0.0, 60.0]);
         let guards = |h: &Host, side: usize| h.guards_toward(of_side(h, side)[0], me);
-        assert_eq!((guards(&h, 0), guards(&h, 1)), (Guards::Watch, Guards::Watch));
+        assert_eq!(
+            (guards(&h, 0), guards(&h, 1)),
+            (Guards::Watch, Guards::Watch)
+        );
         blow(&mut h, me, 0);
         assert_eq!(h.sworn_to(0, me), Some(1));
-        assert_eq!((guards(&h, 0), guards(&h, 1)), (Guards::Attack, Guards::Aid));
+        assert_eq!(
+            (guards(&h, 0), guards(&h, 1)),
+            (Guards::Attack, Guards::Aid)
+        );
         // A blow at one's own side is one for the other.
         blow(&mut h, me, 1);
-        assert_eq!((guards(&h, 0), guards(&h, 1)), (Guards::Aid, Guards::Attack));
+        assert_eq!(
+            (guards(&h, 0), guards(&h, 1)),
+            (Guards::Aid, Guards::Attack)
+        );
         let later = h.time_s() + h.fronts[0].ways.sworn_s + 1.0;
         h.front_tick(later);
         assert_eq!(h.sworn_to(0, me), None);
@@ -642,21 +768,40 @@ mod tests {
         let (fang, tusk, either) = ([true, false], [false, true], [true; 2]);
         let (yeomen, bandits) = (fang, tusk);
         let expected = [
-            ("human", fang, yeomen), ("elf", fang, yeomen), ("dwarf", fang, yeomen), ("halfling", fang, yeomen),
-            ("sylvan", fang, either), ("orc", tusk, bandits), ("goblin", tusk, either),
-            ("drakeborn", either, bandits), ("giantkin", either, either), ("umbral", either, bandits),
+            ("human", fang, yeomen),
+            ("elf", fang, yeomen),
+            ("dwarf", fang, yeomen),
+            ("halfling", fang, yeomen),
+            ("sylvan", fang, either),
+            ("orc", tusk, bandits),
+            ("goblin", tusk, either),
+            ("drakeborn", either, bandits),
+            ("giantkin", either, either),
+            ("umbral", either, bandits),
         ];
         let fronts = Arc::new(veridia());
         let [korrath, downs] = ["korrath_line", "hurdle_field"]
             .map(|id| fronts.iter().position(|f| f.id == id).unwrap());
         assert_eq!(expected.len(), rules().races.len());
         for (people, on_the_steppe, on_the_downs) in expected {
-            let class = rules().classes_of(people).unwrap().iter().find(|c| *c != "paladin").unwrap();
+            let class = rules()
+                .classes_of(people)
+                .unwrap()
+                .iter()
+                .find(|c| *c != "paladin")
+                .unwrap();
             let mut h = Host::new(rules(), OpenGround, "Steppe", vec![]);
-            let me = h.join_as("Ava", Kit::new(class, people, 3), [0.0; 3], 0.0).unwrap();
+            let me = h
+                .join_as("Ava", Kit::new(class, people, 3), [0.0; 3], 0.0)
+                .unwrap();
             h.set_fronts(fronts.clone());
             for (n, takes) in [(korrath, on_the_steppe), (downs, on_the_downs)] {
-                assert_eq!([0, 1].map(|side| h.front_takes(n, side, me)), takes, "{people} {class} on {}", fronts[n].id);
+                assert_eq!(
+                    [0, 1].map(|side| h.front_takes(n, side, me)),
+                    takes,
+                    "{people} {class} on {}",
+                    fronts[n].id
+                );
             }
         }
     }
@@ -667,16 +812,25 @@ mod tests {
         step(&mut h, me, [102.0, 0.0, 60.0]);
         let guards = |h: &Host, side: usize| h.guards_toward(of_side(h, side)[0], me);
         // An orc of the clans walks through one camp and not the other.
-        assert_eq!((guards(&h, 0), guards(&h, 1)), (Guards::Attack, Guards::Watch));
+        assert_eq!(
+            (guards(&h, 0), guards(&h, 1)),
+            (Guards::Attack, Guards::Watch)
+        );
         // Striking the clans makes no friends among the exiles.
         blow(&mut h, me, 1);
         assert_eq!((h.sworn_to(0, me), h.hunted_by(0, me)), (None, Some(1)));
-        assert_eq!((guards(&h, 0), guards(&h, 1)), (Guards::Attack, Guards::Attack));
+        assert_eq!(
+            (guards(&h, 0), guards(&h, 1)),
+            (Guards::Attack, Guards::Attack)
+        );
         Arc::make_mut(&mut h.fronts)[0].ways.least_share = 0.1;
         let soldier = of_side(&h, 1)[0].unit;
         h.fight.aggro(soldier, h.players[&me].unit);
         assert_eq!(h.front_fall(soldier), h.fronts[0].ways.pay);
-        assert_eq!(h.front_states[0].push, 0.0, "the exiles gain no ground by it");
+        assert_eq!(
+            h.front_states[0].push, 0.0,
+            "the exiles gain no ground by it"
+        );
         // A blow at the exiles sets it right.
         blow(&mut h, me, 0);
         assert_eq!((h.sworn_to(0, me), guards(&h, 1)), (Some(1), Guards::Aid));
@@ -712,7 +866,10 @@ mod tests {
             h.front_tick(s as f32 / TICK_HZ);
         }
         let f = &h.fronts[0];
-        assert!((h.front_states[0].line - (1.0 - f.ways.reach)).abs() < 0.01, "driven to its gate");
+        assert!(
+            (h.front_states[0].line - (1.0 - f.ways.reach)).abs() < 0.01,
+            "driven to its gate"
+        );
         h.front_tick(until);
         assert_eq!(h.front_states[0].broken, None);
     }
@@ -725,14 +882,24 @@ mod tests {
         let at = |id: &str| fronts.iter().position(|f| f.id == id).unwrap();
         let (mut h, me) = at_war();
         h.set_fronts(fronts.clone());
-        let (fold, cut, line, grave) = (at("goat_fold"), at("thorn_cut"), at("korrath_line"), at("long_grave"));
+        let (fold, cut, line, grave) = (
+            at("goat_fold"),
+            at("thorn_cut"),
+            at("korrath_line"),
+            at("long_grave"),
+        );
         h.front_push(&fronts[cut], cut, 1, 2.0);
         let push = |n: usize| h.front_states[n].push;
         assert!(push(cut) > push(line) && push(line) > 0.0 && push(fold) == push(line));
         assert_eq!((push(grave), push(at("broken_wheel"))), (0.0, 0.0));
         let until = h.time_s() + 60.0;
-        h.front_states[fronts[line].first].sworn.insert(me, (0, until));
-        assert_eq!((h.sworn_to(cut, me), h.hunted_by(grave, me)), (Some(0), Some(1)));
+        h.front_states[fronts[line].first]
+            .sworn
+            .insert(me, (0, until));
+        assert_eq!(
+            (h.sworn_to(cut, me), h.hunted_by(grave, me)),
+            (Some(0), Some(1))
+        );
         assert_eq!(h.sworn_to(at("hurdle_field"), me), None);
     }
 
@@ -742,18 +909,27 @@ mod tests {
     fn a_clash_flares_up_again_and_again() {
         let mut f = front();
         f.at = [[0.0, 900.0], [204.0, 900.0]];
-        f.works = vec![Work { kind: WorkKind::Clash, at: [102.0, 0.0], yaw: 40.0, side: None }];
+        f.works = vec![Work {
+            kind: WorkKind::Clash,
+            at: [102.0, 0.0],
+            yaw: 40.0,
+            side: None,
+        }];
         let (mut h, me) = at_war_on(f, "warrior", "drakeborn");
         let (mut fell, mut fought) = (0, 0);
         for _ in 0..(300 * TICK_HZ as usize) {
             step(&mut h, me, [102.0, 0.0, 60.0]);
-            let died = |e: &Event| matches!(e, Event::Fight(solvane_rules::FightEvent::Died { .. }));
+            let died =
+                |e: &Event| matches!(e, Event::Fight(solvane_rules::FightEvent::Died { .. }));
             fell += h.take_events().iter().filter(|e| died(&e.event)).count();
             fought += usize::from(h.mobs.awake().iter().any(|u| h.fight.unit(*u).engaged()));
         }
         let share = fought as f32 / (300.0 * TICK_HZ);
         println!("{fell} fell, fighting {share:.2} of the time");
-        assert!(fell > 12 && share > 0.4, "{fell} fell, fighting {share:.2} of the time");
+        assert!(
+            fell > 12 && share > 0.4,
+            "{fell} fell, fighting {share:.2} of the time"
+        );
     }
 
     #[test]
@@ -799,16 +975,37 @@ mod tests {
             quiet = if fighting { 0 } else { quiet + 1 };
             longest = longest.max(quiet);
             for m in h.mobs.values().filter(|m| !m.gone()) {
-                assert!(m.feet[2].abs() < 40.0, "{} strays to {:?} at {t}", m.creature, m.feet);
+                assert!(
+                    m.feet[2].abs() < 40.0,
+                    "{} strays to {:?} at {t}",
+                    m.creature,
+                    m.feet
+                );
             }
         }
-        println!("{id}: {fell} fell, {back} came, longest lull {} s", longest as f32 / TICK_HZ);
+        println!(
+            "{id}: {fell} fell, {back} came, longest lull {} s",
+            longest as f32 / TICK_HZ
+        );
         assert!(fell > 30 && back > fell, "{id}: {fell} fell, {back} came");
-        assert!((longest as f32) < 90.0 * TICK_HZ, "{id}: a lull of {} s", longest as f32 / TICK_HZ);
+        assert!(
+            (longest as f32) < 90.0 * TICK_HZ,
+            "{id}: a lull of {} s",
+            longest as f32 / TICK_HZ
+        );
         for side in [0, 1] {
-            let champion = of_side(&h, side).into_iter().max_by_key(|m| m.variant).unwrap();
-            assert!(champion.dead_since.is_none(), "{id}: side {side} lost its champion alone");
+            let champion = of_side(&h, side)
+                .into_iter()
+                .max_by_key(|m| m.variant)
+                .unwrap();
+            assert!(
+                champion.dead_since.is_none(),
+                "{id}: side {side} lost its champion alone"
+            );
         }
-        assert!(!h.fight.unit(h.players[&me].unit).engaged(), "{id}: the onlooker is left alone");
+        assert!(
+            !h.fight.unit(h.players[&me].unit).engaged(),
+            "{id}: the onlooker is left alone"
+        );
     }
 }

@@ -101,8 +101,11 @@ fn bombs(v: &Volcano, k: i64) -> Vec<Bomb> {
 /// Where the fountain plays: on the windward side of the lake, clear of the smoke.
 fn vent(v: &Volcano) -> Vec3 {
     let [x, z] = v.spec.at;
-    let [x, y, z] =
-        solvane_base::flat::ahead([x, v.spec.lake.y_m, z], plume::WIND_DEG + 180.0, v.spec.lake.radius_m * 0.42);
+    let [x, y, z] = solvane_base::flat::ahead(
+        [x, v.spec.lake.y_m, z],
+        plume::WIND_DEG + 180.0,
+        v.spec.lake.radius_m * 0.42,
+    );
     Vec3::new(x, y, z)
 }
 
@@ -241,14 +244,18 @@ impl Fire {
             let ((low, _), (high, r)) = (plume::at(v, LIT[k]), plume::at(v, LIT[k + 1]));
             let way = high - low;
             let far = LIT[k] / LIT[LIT.len() - 1];
-            let light = FxVolume::glow((low + high) * 0.5 - Vec3::Y * r * 0.3, r * 0.85, rgb(255, 70, 20))
-                .capsule(way, way.length())
-                .density(0.5)
-                .heat(0.3 * hard * (1.0 - far).powf(1.5))
-                .flow(way.normalize_or(Vec3::Y) * 11.0)
-                .turbulence(0.7)
-                .erosion(0.5)
-                .seed(80 + k as u32);
+            let light = FxVolume::glow(
+                (low + high) * 0.5 - Vec3::Y * r * 0.3,
+                r * 0.85,
+                rgb(255, 70, 20),
+            )
+            .capsule(way, way.length())
+            .density(0.5)
+            .heat(0.3 * hard * (1.0 - far).powf(1.5))
+            .flow(way.normalize_or(Vec3::Y) * 11.0)
+            .turbulence(0.7)
+            .erosion(0.5)
+            .seed(80 + k as u32);
             match self.under.get(k) {
                 Some(&id) => world.fx_volumes_mut().set(id, light)?,
                 None => self.under.push(world.fx_volumes_mut().spawn(light)?),

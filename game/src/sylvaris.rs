@@ -258,7 +258,11 @@ pub(crate) fn near_a_well_foot(land: &Continent, x: f32, z: f32) -> bool {
         return false;
     };
     plan().wells.iter().filter(|w| w.guard.is_some()).any(|w| {
-        let reach = if w.mounting == Mounting::Promenade { REACH } else { 0. };
+        let reach = if w.mounting == Mounting::Promenade {
+            REACH
+        } else {
+            0.
+        };
         let fx = g.origin[0] + w.rim[0] + w.outward[0] * reach;
         let fz = g.origin[2] + w.rim[2] + w.outward[1] * reach;
         (x - fx).hypot(z - fz) < WILD_CLEAR_M

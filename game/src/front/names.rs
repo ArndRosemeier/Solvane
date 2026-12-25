@@ -25,7 +25,10 @@ impl Names {
             for body in [Body::F, Body::M] {
                 let list = names.of(people, body);
                 if list.len() < 2 {
-                    return Err(format!("names.json: {people} needs names for body {}", body.id()));
+                    return Err(format!(
+                        "names.json: {people} needs names for body {}",
+                        body.id()
+                    ));
                 }
                 for n in list {
                     solvane_rules::save::check_name(n)
@@ -37,19 +40,25 @@ impl Names {
     }
 
     fn of(&self, people: &str, body: Body) -> &[String] {
-        self.peoples.get(people).and_then(|b| b.get(body.id())).map_or(&[], Vec::as_slice)
+        self.peoples
+            .get(people)
+            .and_then(|b| b.get(body.id()))
+            .map_or(&[], Vec::as_slice)
     }
 
     /// Another name than `now`.
     pub(super) fn roll(&self, people: &str, body: Body, now: &str, dice: &mut Rng) -> String {
         let others: Vec<_> = self.of(people, body).iter().filter(|n| *n != now).collect();
-        dice.pick(&others).map_or_else(|| now.to_owned(), |n| n.to_string())
+        dice.pick(&others)
+            .map_or_else(|| now.to_owned(), |n| n.to_string())
     }
 }
 
 /// Puts the capital on a name as it is typed; the rest stays the player's.
 pub(super) fn capitalise(name: &mut String) {
-    let Some(first) = name.chars().next().filter(|c| c.is_lowercase()) else { return };
+    let Some(first) = name.chars().next().filter(|c| c.is_lowercase()) else {
+        return;
+    };
     let upper: String = first.to_uppercase().collect();
     name.replace_range(..first.len_utf8(), &upper);
 }
@@ -75,7 +84,13 @@ mod tests {
 
     #[test]
     fn a_typed_name_gets_its_capital_and_keeps_the_rest() {
-        for (typed, want) in [("ysolde", "Ysolde"), ("élan", "Élan"), ("O'Neil", "O'Neil"), ("", ""), ("7", "7")] {
+        for (typed, want) in [
+            ("ysolde", "Ysolde"),
+            ("élan", "Élan"),
+            ("O'Neil", "O'Neil"),
+            ("", ""),
+            ("7", "7"),
+        ] {
             let mut name = typed.to_owned();
             capitalise(&mut name);
             assert_eq!(name, want);

@@ -18,9 +18,11 @@ fn distance(a: [f32; 2], b: [f32; 2]) -> f32 {
 #[test]
 fn separate_singles_cover_the_quays_and_the_wreck() {
     let rules = solvane_rules::test_rules();
-    let book =
-        solvane_rules::quests::QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), &rules)
-            .unwrap();
+    let book = solvane_rules::quests::QuestBook::load(
+        solvane_base::repo::data().join("world/veridia/quests.json"),
+        &rules,
+    )
+    .unwrap();
     let q = book.quest("teeth_of_the_comb").unwrap();
     let camps = crabs("suncoast_patch");
     for shore in [

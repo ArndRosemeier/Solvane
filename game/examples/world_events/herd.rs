@@ -29,11 +29,21 @@ pub fn run() -> EngineResult<()> {
     let root = solvane_game::game_root();
     let data = root.join("../data");
     let rules = &*Box::leak(Box::new(solvane_rules::Rules::load(&data).map_err(bad)?));
-    let land = Arc::new(solvane_game::land::game_continent(&data, solvane_game::land::game_area()?, 8.0)?);
-    let Vec3 { x, y: z, z: heading } = point(&setting("HERD_AT").unwrap_or_else(|| AT.into()))?;
+    let land = Arc::new(solvane_game::land::game_continent(
+        &data,
+        solvane_game::land::game_area()?,
+        8.0,
+    )?);
+    let Vec3 {
+        x,
+        y: z,
+        z: heading,
+    } = point(&setting("HERD_AT").unwrap_or_else(|| AT.into()))?;
     let line = solvane_base::flat::Frame::new([x, z], heading);
     let lasts = rules.events.kinds[&Kind::Migration].lasts_s;
-    let way: Vec<[f32; 2]> = (-28..=28).map(|i| line.to_world([(i as f32 * 0.4).sin() * 14.0, i as f32 * 30.0])).collect();
+    let way: Vec<[f32; 2]> = (-28..=28)
+        .map(|i| line.to_world([(i as f32 * 0.4).sin() * 14.0, i as f32 * 30.0]))
+        .collect();
     let now = Happening {
         kind: Kind::Migration,
         at: [way[0][0], land.height(way[0][0], way[0][1]), way[0][1]],
@@ -57,13 +67,21 @@ pub fn run() -> EngineResult<()> {
     let mut host = Host::new(rules, OpenGround, "Steppe", vec![]);
     let mut save = WorldSave::new("Steppe", "example", 0);
     save.clock_s = STARTS + since;
-    save.events = EventsState { now: Some(now), had: None, craters: vec![] };
+    save.events = EventsState {
+        now: Some(now),
+        had: None,
+        craters: vec![],
+    };
     host.restore_world(&save);
     let animals = Livestock::load(&root)?;
     let mut show = EventShow::new(land.clone());
     let mut sounds = None;
     let mut n = 0;
-    let settings = Settings::default().window(1280, 720).quality(Quality::High).vsync(false).audio(false);
+    let settings = Settings::default()
+        .window(1280, 720)
+        .quality(Quality::High)
+        .vsync(false)
+        .audio(false);
     Engine::run_with_settings("great herd", settings, move |world, frame| {
         if frame.first {
             world.set_physical_sky(Some(PhysicalSky::at_hour(hour)));
@@ -72,9 +90,18 @@ pub fn run() -> EngineResult<()> {
             world.spawn(ground(&land, mid, HALF, 2.0, |_| rgb(158, 142, 84))?);
         }
         let (eye, to) = views[(n / hold.max(1)).min(views.len() - 1)];
-        let Some(sounds) = sounds.as_mut() else { return Ok(()) };
+        let Some(sounds) = sounds.as_mut() else {
+            return Ok(());
+        };
         world.look_at_up(eye, to, Vec3::Y);
-        show.update(world, &host, Some(&animals), sounds, STARTS + since + f64::from(n as u32) / 60.0, frame.dt)?;
+        show.update(
+            world,
+            &host,
+            Some(&animals),
+            sounds,
+            STARTS + since + f64::from(n as u32) / 60.0,
+            frame.dt,
+        )?;
         n += 1;
         Ok(())
     })

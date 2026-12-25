@@ -32,8 +32,14 @@ fn main() -> EngineResult<()> {
         "cellars" => (100, 4),
         _ => (0, 4),
     };
-    let below = solvane_areas::cellars::Gallery::load(&solvane_base::repo::data(), "veridia").map_err(EngineError::InvalidValue)?;
-    let leaks = below.pictures.last().expect("pictures hang there").turn().to_degrees();
+    let below = solvane_areas::cellars::Gallery::load(&solvane_base::repo::data(), "veridia")
+        .map_err(EngineError::InvalidValue)?;
+    let leaks = below
+        .pictures
+        .last()
+        .expect("pictures hang there")
+        .turn()
+        .to_degrees();
     let settings = Settings::default()
         .window(1200, 675)
         .quality(Quality::High)
@@ -59,9 +65,11 @@ fn main() -> EngineResult<()> {
             }
             world.check(
                 "historian at desk",
-                cellars || folk.givers()
-                    .iter()
-                    .any(|g| g.id == "tivik" && g.entity.is_some()),
+                cellars
+                    || folk
+                        .givers()
+                        .iter()
+                        .any(|g| g.id == "tivik" && g.entity.is_some()),
             );
         }
         let i = frame_no / hold;
@@ -77,18 +85,45 @@ fn main() -> EngineResult<()> {
         let (eye, target) = match i + first {
             100 => (pos(-10.6, 1.7, 4.2), pos(-7.2, 0.4, -3.)),
             101 => (polar(7.5, 212., -3.0), polar(9., 120., down(1.))),
-            102 => (polar(12.6, 95., down(1.) + 1.7), polar(9.5, 10., down(1.) + 1.2)),
-            103 => (polar(11., 205., down(1.) + 1.7), polar(16., 160., down(1.) + 2.6)),
-            104 => (polar(11.4, 118., down(2.) + 1.7), polar(16.8, 118., down(2.) + 2.4)),
+            102 => (
+                polar(12.6, 95., down(1.) + 1.7),
+                polar(9.5, 10., down(1.) + 1.2),
+            ),
+            103 => (
+                polar(11., 205., down(1.) + 1.7),
+                polar(16., 160., down(1.) + 2.6),
+            ),
+            104 => (
+                polar(11.4, 118., down(2.) + 1.7),
+                polar(16.8, 118., down(2.) + 2.4),
+            ),
             105 => (polar(10.2, 300., down(2.) + 1.75), pos(2., down(4.), 1.)),
-            106 => (polar(12.4, 20., down(3.) + 1.7), polar(10., 100., down(3.) + 1.4)),
-            107 => (polar(8., 150., down(4.) + 1.7), polar(3., 320., down(4.) + 1.2)),
+            106 => (
+                polar(12.4, 20., down(3.) + 1.7),
+                polar(10., 100., down(3.) + 1.4),
+            ),
+            107 => (
+                polar(8., 150., down(4.) + 1.7),
+                polar(3., 320., down(4.) + 1.2),
+            ),
             108 => (polar(5.4, 215., down(4.) + 1.6), polar(2., 40., down(1.))),
-            109 => (polar(14.6, 9., down(4.) + 1.7), polar(16.6, 9.5, down(4.) + 1.9)),
-            110 => (polar(12.4, 250., down(4.) + 1.7), polar(12., 330., down(4.) + 1.6)),
+            109 => (
+                polar(14.6, 9., down(4.) + 1.7),
+                polar(16.6, 9.5, down(4.) + 1.9),
+            ),
+            110 => (
+                polar(12.4, 250., down(4.) + 1.7),
+                polar(12., 330., down(4.) + 1.6),
+            ),
             // The picture that leaks: from the walk, from the side, and while it blows.
-            111 | 113.. => (polar(9.6, leaks + 14., down(4.) + 1.75), polar(16.8, leaks, down(4.) + 2.1)),
-            112 => (polar(14.2, leaks + 13., down(4.) + 1.6), polar(16.4, leaks - 3., down(4.) + 0.8)),
+            111 | 113.. => (
+                polar(9.6, leaks + 14., down(4.) + 1.75),
+                polar(16.8, leaks, down(4.) + 2.1),
+            ),
+            112 => (
+                polar(14.2, leaks + 13., down(4.) + 1.6),
+                polar(16.4, leaks - 3., down(4.) + 0.8),
+            ),
             0 => (pos(0., 1.65, 60.), pos(0., 10., 0.)),
             1 => (pos(0.7, 1.65, 14.2), pos(0., 5., 0.)),
             2 => (polar(11.25, 19., 14.14), polar(12., 102., 14.3)),
@@ -103,7 +138,19 @@ fn main() -> EngineResult<()> {
             _ => (pos(1.6, 1.6, 30.), pos(0., 7.4, 10.)),
         };
         let seep = (i + first >= 113).then(|| (frame_no - (113 - first) * hold) as f32 / 60.);
-        towns.tick_landmarks(world, 0.12, false, 0.6, None, Moment { hours: 14., seconds: 3. + frame_no as f64 * 0.1, gong: None, seep })?;
+        towns.tick_landmarks(
+            world,
+            0.12,
+            false,
+            0.6,
+            None,
+            Moment {
+                hours: 14.,
+                seconds: 3. + frame_no as f64 * 0.1,
+                gong: None,
+                seep,
+            },
+        )?;
         world.look_at_up(eye, target, Vec3::Y);
         frame_no += 1;
         Ok(())

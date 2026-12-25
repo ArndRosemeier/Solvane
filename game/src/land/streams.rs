@@ -88,29 +88,54 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile, free: &dyn Fn(
 /// The colour of a stone the water has washed: half its region's own, paler
 /// and greyer than what weathers on a hill, and no two quite alike.
 fn washed(c: &Continent, x: f32, z: f32, key: u64) -> Color {
-    let recipe = c.recipes.recipes.get(c.stone_region(x, z)).and_then(|r| r.as_ref());
-    let own = recipe.and_then(|r| r.scatter.as_ref()?.rock_tint).map_or(Color::WHITE, Color::from);
+    let recipe = c
+        .recipes
+        .recipes
+        .get(c.stone_region(x, z))
+        .and_then(|r| r.as_ref());
+    let own = recipe
+        .and_then(|r| r.scatter.as_ref()?.rock_tint)
+        .map_or(Color::WHITE, Color::from);
     let light = 1.0 + 0.5 * unit(key.rotate_left(17));
     let grey = unit(key.rotate_left(31));
     let part = |own: f32, wash: f32| 0.5 * (1.0 + own) * light * (1.0 + grey * (wash - 1.0));
-    Color { r: part(own.r, 0.96), g: part(own.g, 1.1), b: part(own.b, 1.32), a: 1.0 }
+    Color {
+        r: part(own.r, 0.96),
+        g: part(own.g, 1.1),
+        b: part(own.b, 1.32),
+        a: 1.0,
+    }
 }
 
 /// Off the roads, their bridges and fords, and off the authored patch.
 fn open(c: &Continent, x: f32, z: f32) -> bool {
     c.patch_at(x, z).is_none()
-        && c.road_at(x, z).is_none_or(|r| r.distance > r.width_m * 0.5 + 1.2)
+        && c.road_at(x, z)
+            .is_none_or(|r| r.distance > r.width_m * 0.5 + 1.2)
         && !c.under_deck(x, z)
         && c.mapped_lake(x, z).is_none()
 }
 
 fn finds(c: &Continent, step: &RiverStep) -> Vec<Find> {
-    let mut rng = Rng::new(hash3(c.map.seed ^ SALT, step.key.0 as i64, step.key.1 as i64));
+    let mut rng = Rng::new(hash3(
+        c.map.seed ^ SALT,
+        step.key.0 as i64,
+        step.key.1 as i64,
+    ));
     let region = c.stone_region(step.at[0], step.at[1]);
-    let scatter = c.recipes.recipes.get(region).and_then(|r| r.as_ref()?.scatter.as_ref());
+    let scatter = c
+        .recipes
+        .recipes
+        .get(region)
+        .and_then(|r| r.as_ref()?.scatter.as_ref());
     let stone = scatter.map(|s| s.stone).unwrap_or_default();
     let mut out = vec![];
-    let mut lay = Lay { step, rng: &mut rng, stone, out: &mut out };
+    let mut lay = Lay {
+        step,
+        rng: &mut rng,
+        stone,
+        out: &mut out,
+    };
     if step.brook {
         lay.brook(scatter.map_or(0.0, |s| s.ferns));
     } else {
@@ -135,8 +160,21 @@ impl Lay<'_> {
         let [ax, az] = s.along;
         let at = [s.at[0] + ax * run - az * off, s.at[1] + az * run + ax * off];
         let (key, yaw) = (self.rng.next_u64(), self.rng.range([0.0, 360.0]));
-        let size = if kind.ends_with("_rubble") { size * 2.0 / RUBBLE_M } else { size };
-        self.out.push(Find { kind, key, at, size, flat, sunk, yaw, stone });
+        let size = if kind.ends_with("_rubble") {
+            size * 2.0 / RUBBLE_M
+        } else {
+            size
+        };
+        self.out.push(Find {
+            kind,
+            key,
+            at,
+            size,
+            flat,
+            sunk,
+            yaw,
+            stone,
+        });
     }
 
     /// A stone the water has had for a while: rounder than what lies on a
@@ -145,7 +183,9 @@ impl Lay<'_> {
         let roll = self.rng.next_u64();
         if size <= COBBLE {
             return match self.stone {
-                Stone::Granite => ["cobble_block", "cobble_slab", "cobble_slab", PEBBLE][(roll % 4) as usize],
+                Stone::Granite => {
+                    ["cobble_block", "cobble_slab", "cobble_slab", PEBBLE][(roll % 4) as usize]
+                }
                 bedded => fracture::rubble_stone(roll as usize, bedded),
             };
         }
@@ -216,7 +256,9 @@ impl Lay<'_> {
         let shallow = smoothstep(0.1, 0.5, s.riffle).max(steep);
         for _ in 0..self.some(0.3 * wide.min(26.0) * shallow) {
             let t = self.rng.range([-0.95, 0.95]);
-            let size = self.size([0.25, 0.75]) * (1.0 + 0.8 * steep) * s.reach.depth_m.clamp(0.5, 1.5).sqrt();
+            let size = self.size([0.25, 0.75])
+                * (1.0 + 0.8 * steep)
+                * s.reach.depth_m.clamp(0.5, 1.5).sqrt();
             let kind = self.worn(size);
             self.put(kind, t, size, 0.85, 0.2, true);
         }

@@ -128,7 +128,10 @@ fn model(family: RockFamily, shape: &str, k: u64) -> EngineResult<Arc<Vec<[Vec3;
     };
     let seeds = ROCK_SEEDS[family as usize][s];
     let seed = seeds[(k as usize) % seeds.len()];
-    let mut cache = MODELS.get_or_init(Default::default).lock().unwrap_or_else(|e| e.into_inner());
+    let mut cache = MODELS
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     if let Some(m) = cache.get(&seed) {
         return Ok(m.clone());
     }
@@ -158,7 +161,10 @@ fn top_near(rocks: &[&Laid], at: [f32; 2], reach: f32) -> Option<[f32; 3]> {
     for ring in [0.5, 1.0] {
         for i in 0..8 {
             let a = i as f32 * TAU / 8.0;
-            look(at[0] + reach * ring * a.cos(), at[1] + reach * ring * a.sin());
+            look(
+                at[0] + reach * ring * a.cos(),
+                at[1] + reach * ring * a.sin(),
+            );
         }
     }
     best
@@ -203,7 +209,12 @@ mod tests {
 
     #[test]
     fn the_top_of_a_box_is_found_and_air_is_not() {
-        let corners = [Vec3::new(0., 2., 0.), Vec3::new(2., 2., 0.), Vec3::new(2., 2., 2.), Vec3::new(0., 2., 2.)];
+        let corners = [
+            Vec3::new(0., 2., 0.),
+            Vec3::new(2., 2., 0.),
+            Vec3::new(2., 2., 2.),
+            Vec3::new(0., 2., 2.),
+        ];
         let floor = corners.map(|p| p - Vec3::Y * 2.);
         let tris = vec![
             [corners[0], corners[1], corners[2]],
@@ -211,7 +222,11 @@ mod tests {
             [floor[0], floor[1], floor[2]],
             [floor[0], floor[2], floor[3]],
         ];
-        let rock = Laid { tris, min: Vec3::ZERO, max: Vec3::splat(2.) };
+        let rock = Laid {
+            tris,
+            min: Vec3::ZERO,
+            max: Vec3::splat(2.),
+        };
         assert_eq!(top_at(&[&rock], 1., 1.), Some(2.));
         assert_eq!(top_at(&[&rock], 3., 1.), None);
         // From beside the box, the perch moves onto it.
@@ -247,7 +262,11 @@ mod tests {
     #[test]
     #[ignore = "slow: lays a tor of every kind of rock, 0.2 s"]
     fn harpies_perch_on_the_top_of_a_tor_of_any_rock() -> EngineResult<()> {
-        perches_hold(&[RockFamily::Granite, RockFamily::Limestone, RockFamily::Sandstone])
+        perches_hold(&[
+            RockFamily::Granite,
+            RockFamily::Limestone,
+            RockFamily::Sandstone,
+        ])
     }
 
     fn perches_hold(families: &[RockFamily]) -> EngineResult<()> {
@@ -264,7 +283,10 @@ mod tests {
                 let [sx, sy, sz] = top_near(&rocks, [x, z], reach).unwrap();
                 // On the stone: nothing of it above the feet, and stone under them.
                 assert_eq!(top_at(&rocks, sx, sz), Some(sy));
-                assert!(sy >= top - 1e-4 && sy > 1.5, "a perch stands up on the crown: {sy}");
+                assert!(
+                    sy >= top - 1e-4 && sy > 1.5,
+                    "a perch stands up on the crown: {sy}"
+                );
             }
         }
         Ok(())

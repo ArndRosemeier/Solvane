@@ -59,8 +59,20 @@ struct Flat {
     y: f32,
 }
 
-const LOOKOUT: Flat = Flat { w: HALF, e: 18., n: -11., s: 8., y: CLEARANCE };
-const CHAMBER: Flat = Flat { w: OUTER, e: INNER, n: DOOR, s: WINDOW, y: ROOM };
+const LOOKOUT: Flat = Flat {
+    w: HALF,
+    e: 18.,
+    n: -11.,
+    s: 8.,
+    y: CLEARANCE,
+};
+const CHAMBER: Flat = Flat {
+    w: OUTER,
+    e: INNER,
+    n: DOOR,
+    s: WINDOW,
+    y: ROOM,
+};
 
 impl Flat {
     fn contains(self, x: f32, z: f32) -> bool {
@@ -92,7 +104,11 @@ fn landing(i: usize) -> Flat {
 /// take a companion to the dial and back without guessing a storey.
 fn flight(i: usize) -> (Vec3, Vec3) {
     let x = INNER - WIDTH * (i as f32 + 0.5);
-    let (a, b) = if i % 2 == 0 { (NORTH, SOUTH) } else { (SOUTH, NORTH) };
+    let (a, b) = if i % 2 == 0 {
+        (NORTH, SOUTH)
+    } else {
+        (SOUTH, NORTH)
+    };
     (v(x, landing(i).y, a), v(x, landing(i + 1).y, b))
 }
 
@@ -111,7 +127,10 @@ pub(super) fn floor(x: f32, z: f32) -> Option<f32> {
         let (a, b) = flight(i);
         return Some(a.lerp(b, (z - a.z) / (b.z - a.z)).y);
     }
-    (0..=FLIGHTS).map(landing).find(|p| p.contains(x, z)).map(|p| p.y)
+    (0..=FLIGHTS)
+        .map(landing)
+        .find(|p| p.contains(x, z))
+        .map(|p| p.y)
 }
 
 pub(super) fn build(art: &mut Art, at: Vec3, beacon: Vec3, temple: Vec3) -> EngineResult<()> {
@@ -126,7 +145,11 @@ pub(super) fn build(art: &mut Art, at: Vec3, beacon: Vec3, temple: Vec3) -> Engi
     pier.lookout(beacon - at)?;
     pier.staircase()?;
     pier.chamber(temple - at)?;
-    pier.stone.set_growth(Growth { moss: 0.07, lichen: 0.04, stains: 0.42 })?;
+    pier.stone.set_growth(Growth {
+        moss: 0.07,
+        lichen: 0.04,
+        stains: 0.42,
+    })?;
     pier.finish()
 }
 
@@ -180,7 +203,9 @@ pub(super) fn check_walk(
     assert!(end.distance(dial) < 1.8);
     let map = cover.walk.iter().find(|m| m.inside(end.x, end.z)).unwrap();
     for (a, b) in [(at + path[0], end), (end, at + path[0])] {
-        let corners = map.path([a.x, a.z], [b.x, b.z], 40_000).expect("companion on the stair");
+        let corners = map
+            .path([a.x, a.z], [b.x, b.z], 40_000)
+            .expect("companion on the stair");
         assert!(corners.len() >= FLIGHTS, "cut across a retaining wall");
     }
     walk(span, towns, cover, at, path);
@@ -206,10 +231,19 @@ pub(super) fn walk(
             for i in 0..=80 {
                 let p = at + pair[0].lerp(pair[1], i as f32 / 80.);
                 let feet = [p.x, y, p.z];
-                assert!((towns.restore_floor(feet) - p.y).abs() < 0.003, "restore {p:?}");
+                assert!(
+                    (towns.restore_floor(feet) - p.y).abs() < 0.003,
+                    "restore {p:?}"
+                );
                 assert!((towns.body_y(feet, 1.7) - p.y).abs() < 0.003, "walk {p:?}");
-                assert!(cover.sight.blocks(p + Vec3::Y * 0.07, p - Vec3::Y * 0.07), "hole {p:?}");
-                assert!(!cover.sight.blocks(p + Vec3::Y * 0.32, p + Vec3::Y * 2.), "blocked {p:?}");
+                assert!(
+                    cover.sight.blocks(p + Vec3::Y * 0.07, p - Vec3::Y * 0.07),
+                    "hole {p:?}"
+                );
+                assert!(
+                    !cover.sight.blocks(p + Vec3::Y * 0.32, p + Vec3::Y * 2.),
+                    "blocked {p:?}"
+                );
                 assert!(span.floor([p.x, span.sea, p.z]).is_none());
                 y = p.y;
             }
@@ -226,7 +260,12 @@ impl Section<'_> {
 
     fn parapet(&mut self, at: Vec3, dx: f32, dz: f32) -> EngineResult<()> {
         self.masonry(at, v(dx, 1.15, dz), ashlar())?;
-        block(&mut self.stone, at + Vec3::Y * 1.15, v(dx + 0.14, 0.16, dz + 0.14), coping())
+        block(
+            &mut self.stone,
+            at + Vec3::Y * 1.15,
+            v(dx + 0.14, 0.16, dz + 0.14),
+            coping(),
+        )
     }
 
     fn lookout(&mut self, beacon: Vec3) -> EngineResult<()> {
@@ -237,7 +276,12 @@ impl Section<'_> {
             (-2.1, 0.1, 0.7, shadow()),
             (-1.47, 0.64, 0.3, ashlar()),
         ] {
-            block(&mut self.stone, p + Vec3::Y * dy, LOOKOUT.size(h) + v(grow, 0., grow), dye)?;
+            block(
+                &mut self.stone,
+                p + Vec3::Y * dy,
+                LOOKOUT.size(h) + v(grow, 0., grow),
+                dye,
+            )?;
         }
         let size = LOOKOUT.size(0.);
         for z in [LOOKOUT.n, LOOKOUT.s] {
@@ -255,7 +299,12 @@ impl Section<'_> {
             for z in [-9.55, 6.55] {
                 let base = v(p.x + side * 4.85, 2.3, z);
                 self.masonry(base, v(1.38, 27.5, 1.47), ashlar())?;
-                block(&mut self.stone, base + Vec3::Y * 26., v(2., 1.2, 2.1), coping())?;
+                block(
+                    &mut self.stone,
+                    base + Vec3::Y * 26.,
+                    v(2., 1.2, 2.1),
+                    coping(),
+                )?;
             }
         }
         self.sight(beacon)
@@ -298,21 +347,35 @@ impl Section<'_> {
         for k in 0..STEPS {
             let p = a.lerp(b, (k as f32 + 0.5) / STEPS as f32);
             let dye = if k % 7 == 1 { ashlar() } else { coping() };
-            block(&mut self.stone, p - Vec3::Y * 0.35, v(WIDTH - 0.02, 0.44, run - 0.009), dye)?;
+            block(
+                &mut self.stone,
+                p - Vec3::Y * 0.35,
+                v(WIDTH - 0.02, 0.44, run - 0.009),
+                dye,
+            )?;
         }
         // Leave the return ends free. Above the lower lane the retaining wall
         // reaches all the way up to the neighbouring guard rail.
         let length = SOUTH - NORTH;
         for k in 0..8 {
             let p = a.lerp(b, (k as f32 + 0.5) / 8.);
-            self.masonry(v(p.x, -34., p.z), v(WIDTH, p.y + 33.48, length / 8.), ashlar())?;
+            self.masonry(
+                v(p.x, -34., p.z),
+                v(WIDTH, p.y + 33.48, length / 8.),
+                ashlar(),
+            )?;
             for sign in [-1., 1.] {
                 if sign > 0. && i != 0 {
                     continue;
                 }
                 let x = p.x + sign * WIDTH * 0.5;
                 self.masonry(v(x, -3., p.z), v(0.35, p.y + 4.14, length / 8.), shadow())?;
-                block(&mut self.stone, v(x, p.y + 1.14, p.z), v(0.42, 0.12, length / 8.), coping())?;
+                block(
+                    &mut self.stone,
+                    v(x, p.y + 1.14, p.z),
+                    v(0.42, 0.12, length / 8.),
+                    coping(),
+                )?;
             }
         }
         for sign in [-1., 1.] {
@@ -320,7 +383,13 @@ impl Section<'_> {
             beam(&mut self.trim, a + offset, b + offset, 0.09, bronze())?;
             for k in 0..=7 {
                 let stud = a.lerp(b, k as f32 / 7.) + offset;
-                beam(&mut self.trim, stud, stud + Vec3::X * sign * 0.33, 0.07, gold())?;
+                beam(
+                    &mut self.trim,
+                    stud,
+                    stud + Vec3::X * sign * 0.33,
+                    0.07,
+                    gold(),
+                )?;
             }
         }
         Ok(())
@@ -333,40 +402,85 @@ impl Section<'_> {
         // A broad dry ledge on all four sides. The grate keeps the entire wet
         // rectangle out of the walk raster, even with no water material bound.
         let pool = Flat {
-            w: DIAL.x - 2., e: DIAL.x + 2.,
-            n: DIAL.z - 0.65, s: DIAL.z + 2.15, y: ROOM,
+            w: DIAL.x - 2.,
+            e: DIAL.x + 2.,
+            n: DIAL.z - 0.65,
+            s: DIAL.z + 2.15,
+            y: ROOM,
         };
         // (The landings beside it reach in under the door: the floor's edge lies
         // a finger inside theirs, under the walls.)
         for panel in [
-            Flat { w: OUTER + 0.02, e: pool.w, ..CHAMBER },
-            Flat { w: pool.e, e: INNER - 0.02, ..CHAMBER },
-            Flat { s: pool.n, n: DOOR, ..pool },
-            Flat { n: pool.s, s: WINDOW, ..pool },
+            Flat {
+                w: OUTER + 0.02,
+                e: pool.w,
+                ..CHAMBER
+            },
+            Flat {
+                w: pool.e,
+                e: INNER - 0.02,
+                ..CHAMBER
+            },
+            Flat {
+                s: pool.n,
+                n: DOOR,
+                ..pool
+            },
+            Flat {
+                n: pool.s,
+                s: WINDOW,
+                ..pool
+            },
         ] {
             self.masonry(panel.mid() - Vec3::Y * 1.3, panel.size(1.3), ashlar())?;
         }
         self.grate(pool)?;
         for x in [INNER, OUTER] {
             // The walls overhang the pier: each course ends at its own depth below.
-            self.masonry(v(x, ROOM - 0.3, mid.z), v(0.7, room.y + 0.3, room.z), shadow())?;
+            self.masonry(
+                v(x, ROOM - 0.3, mid.z),
+                v(0.7, room.y + 0.3, room.z),
+                shadow(),
+            )?;
             for z in [DOOR + 0.8, mid.z, WINDOW - 0.8] {
                 self.masonry(v(x, ROOM - 0.46, z), v(1.12, room.y + 0.51, 0.84), ashlar())?;
                 for dy in [0., 3.8, 4.12] {
-                    block(&mut self.stone, v(x, ROOM + dy, z), v(1.4, 0.28, 1.08), coping())?;
+                    block(
+                        &mut self.stone,
+                        v(x, ROOM + dy, z),
+                        v(1.4, 0.28, 1.08),
+                        coping(),
+                    )?;
                 }
             }
         }
         // From the last return the open north door is the width of one lane.
-        let north = Flat { w: OUTER + WIDTH, ..CHAMBER };
-        self.masonry(v(north.mid().x, ROOM, DOOR), v(north.e - north.w, room.y, 0.63), ashlar())?;
+        let north = Flat {
+            w: OUTER + WIDTH,
+            ..CHAMBER
+        };
+        self.masonry(
+            v(north.mid().x, ROOM, DOOR),
+            v(north.e - north.w, room.y, 0.63),
+            ashlar(),
+        )?;
         let lintel = v(OUTER + WIDTH * 0.5, ROOM + 3., DOOR);
-        add_arch(&mut self.stone, &Mat4::from_translation(lintel), v(WIDTH, 3., 0.63), coping())?;
+        add_arch(
+            &mut self.stone,
+            &Mat4::from_translation(lintel),
+            v(WIDTH, 3., 0.63),
+            coping(),
+        )?;
         self.skylight()?;
         self.sea_window(temple)?;
         for x in [OUTER + WIDTH + 0.38, INNER - 1.6] {
             let p = v(x, ROOM + 1.84, DOOR + 0.65);
-            block(&mut self.trim, p - v(0., 0.11, 0.23), v(0.55, 0.11, 0.61), bronze())?;
+            block(
+                &mut self.trim,
+                p - v(0., 0.11, 0.23),
+                v(0.55, 0.11, 0.61),
+                bronze(),
+            )?;
             self.pilot_lamp(p, true)?;
         }
         self.dial(temple)
@@ -374,14 +488,31 @@ impl Section<'_> {
 
     fn skylight(&mut self) -> EngineResult<()> {
         let hole = Flat {
-            w: DIAL.x - 1.75, e: DIAL.x + 1.75,
-            n: DIAL.z - 1.75, s: DIAL.z + 1.75, y: ROOM + 6.,
+            w: DIAL.x - 1.75,
+            e: DIAL.x + 1.75,
+            n: DIAL.z - 1.75,
+            s: DIAL.z + 1.75,
+            y: ROOM + 6.,
         };
         for slab in [
-            Flat { e: hole.w, ..CHAMBER },
-            Flat { w: hole.e, ..CHAMBER },
-            Flat { n: DOOR, s: hole.n, ..hole },
-            Flat { n: hole.s, s: WINDOW, ..hole },
+            Flat {
+                e: hole.w,
+                ..CHAMBER
+            },
+            Flat {
+                w: hole.e,
+                ..CHAMBER
+            },
+            Flat {
+                n: DOOR,
+                s: hole.n,
+                ..hole
+            },
+            Flat {
+                n: hole.s,
+                s: WINDOW,
+                ..hole
+            },
         ] {
             self.masonry(slab.mid().with_y(hole.y), slab.size(0.83), ashlar())?;
         }
@@ -391,13 +522,31 @@ impl Section<'_> {
                 let start = v(x, ROOM + 3.8, z);
                 let end = v(rim, hole.y, z);
                 beam(&mut self.stone, start, end, 0.46, coping())?;
-                beam(&mut self.trim, start - Vec3::Y * 0.24, end - Vec3::Y * 0.24, 0.12, bronze())?;
+                beam(
+                    &mut self.trim,
+                    start - Vec3::Y * 0.24,
+                    end - Vec3::Y * 0.24,
+                    0.12,
+                    bronze(),
+                )?;
             }
-            beam(&mut self.trim, v(rim, hole.y, DOOR), v(rim, hole.y, WINDOW), 0.3, bronze())?;
+            beam(
+                &mut self.trim,
+                v(rim, hole.y, DOOR),
+                v(rim, hole.y, WINDOW),
+                0.3,
+                bronze(),
+            )?;
         }
         for i in -3..=3 {
             let z = DIAL.z + i as f32 * 0.5;
-            beam(&mut self.trim, v(hole.w, hole.y, z), v(hole.e, hole.y, z), 0.065, patina())?;
+            beam(
+                &mut self.trim,
+                v(hole.w, hole.y, z),
+                v(hole.e, hole.y, z),
+                0.065,
+                patina(),
+            )?;
         }
         Ok(())
     }
@@ -408,14 +557,20 @@ impl Section<'_> {
         for (a, b) in [(OUTER, centre.x - half), (centre.x + half, INNER)] {
             let p = v((a + b) * 0.5, ROOM, WINDOW);
             self.masonry(p - Vec3::Y * 0.3, v(b - a, 6.3, 0.92), ashlar())?;
-            block(&mut self.stone, p - Vec3::Y * 0.36, v(b - a + 0.03, 0.91, 1.1), shadow())?;
+            block(
+                &mut self.stone,
+                p - Vec3::Y * 0.36,
+                v(b - a + 0.03, 0.91, 1.1),
+                shadow(),
+            )?;
         }
         self.masonry(centre - Vec3::Y * 0.42, v(half * 2., 1.37, 1.05), coping())?;
         let spring = centre + Vec3::Y * 2.55;
         let arch = Mat4::from_translation(spring);
         add_arch(&mut self.stone, &arch, v(half * 2., 3.45, 0.92), ashlar())?;
         for i in 0..17 {
-            let frame = arch * Mat4::from_rotation_z(PI * (i as f32 - 8.) / 17.)
+            let frame = arch
+                * Mat4::from_rotation_z(PI * (i as f32 - 8.) / 17.)
                 * Mat4::from_translation(Vec3::Y * half);
             add_box(&mut self.stone, &frame, v(0.56, 0.41, 1.26), coping())?;
         }
@@ -430,25 +585,57 @@ impl Section<'_> {
         let p = pool.mid();
         self.solid(p, pool.size(0.82));
         for x in [pool.w, pool.e] {
-            block(&mut self.trim, v(x, ROOM, p.z), v(0.12, 0.24, pool.s - pool.n), bronze())?;
+            block(
+                &mut self.trim,
+                v(x, ROOM, p.z),
+                v(0.12, 0.24, pool.s - pool.n),
+                bronze(),
+            )?;
         }
         for z in [pool.n, pool.s] {
-            block(&mut self.trim, v(p.x, ROOM, z), v(pool.e - pool.w, 0.24, 0.12), bronze())?;
+            block(
+                &mut self.trim,
+                v(p.x, ROOM, z),
+                v(pool.e - pool.w, 0.24, 0.12),
+                bronze(),
+            )?;
         }
         for i in 1..16 {
             let x = pool.w + (pool.e - pool.w) * i as f32 / 16.;
-            block(&mut self.trim, v(x, ROOM - 0.05, p.z), v(0.037, 0.08, pool.s - pool.n), patina())?;
+            block(
+                &mut self.trim,
+                v(x, ROOM - 0.05, p.z),
+                v(0.037, 0.08, pool.s - pool.n),
+                patina(),
+            )?;
         }
         // A contained surge well under the grate: Engine still water over a
         // floor that shelves from the kerbs to 0.79 m, never a body of water
         // in the terrain simulation.
         let level = self.at.y + ROOM - 0.34;
-        let (min, max) = (v(pool.w, 0., pool.n) + self.at, v(pool.e, 0., pool.s) + self.at);
-        let well = StillWater::fill(level, Vec2::new(min.x, min.z), Vec2::new(max.x, max.z), 0.1, |x, z| {
-            let edge = (x - min.x).min(max.x - x).min(z - min.z).min(max.z - z);
-            Some(level - (edge + 0.04).min(0.79))
-        })?;
-        self.art.spring(Mesh::new(), Place { position: self.at, ..Place::default() }, Vec::new(), vec![well]);
+        let (min, max) = (
+            v(pool.w, 0., pool.n) + self.at,
+            v(pool.e, 0., pool.s) + self.at,
+        );
+        let well = StillWater::fill(
+            level,
+            Vec2::new(min.x, min.z),
+            Vec2::new(max.x, max.z),
+            0.1,
+            |x, z| {
+                let edge = (x - min.x).min(max.x - x).min(z - min.z).min(max.z - z);
+                Some(level - (edge + 0.04).min(0.79))
+            },
+        )?;
+        self.art.spring(
+            Mesh::new(),
+            Place {
+                position: self.at,
+                ..Place::default()
+            },
+            Vec::new(),
+            vec![well],
+        );
         Ok(())
     }
 }

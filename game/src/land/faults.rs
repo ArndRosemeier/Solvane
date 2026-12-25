@@ -36,7 +36,8 @@ impl Laid {
 
     /// The faults of what the land lays within `reach` metres of a spot.
     fn faults(&mut self, name: &str, at: Vec3, reach: f32) -> EngineResult<usize> {
-        self.world.lay_stream_tiles(Vec2::new(at.x, at.z), reach + 12.)?;
+        self.world
+            .lay_stream_tiles(Vec2::new(at.x, at.z), reach + 12.)?;
         let (c, heights) = (&self.continent, &self.heights);
         let ground = |p: Vec3| {
             p.y <= heights.drawn_height(p.x, p.z)
@@ -67,7 +68,10 @@ fn nothing_the_land_lays_hangs_in_the_air_or_flickers() -> EngineResult<()> {
     let mut laid = Laid::new()?;
     let (only, from, every) = chosen();
     let plan = laid.plan.clone();
-    let places = plan.pockets.iter().filter(|p| p.kind.contains(&only) || p.id.contains(&only));
+    let places = plan
+        .pockets
+        .iter()
+        .filter(|p| p.kind.contains(&only) || p.id.contains(&only));
     let mut faults = 0;
     for p in places.skip(from).step_by(every) {
         let at = Vec3::new(p.at[0], p.center_y, p.at[1]);

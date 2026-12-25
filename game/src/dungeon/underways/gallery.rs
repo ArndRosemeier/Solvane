@@ -37,7 +37,11 @@ pub(in crate::dungeon) fn build(
         } else {
             rgb(185, 173, 149)
         };
-        m.add_box(p - Y * 0.04, [stride - 0.018, 0.08, span.width_m + 0.04], shade)?;
+        m.add_box(
+            p - Y * 0.04,
+            [stride - 0.018, 0.08, span.width_m + 0.04],
+            shade,
+        )?;
         for side in [-1., 1.] {
             let at = p + Z * side * (half - 0.15);
             m.add_box(at + Y * 0.58, [0.25, 1.22, 0.25], slate)?;

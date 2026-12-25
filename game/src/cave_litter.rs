@@ -80,19 +80,36 @@ pub struct Stones {
 impl Stones {
     pub(super) fn load(dir: &std::path::Path, w: &Warren) -> EngineResult<Self> {
         let stones: std::collections::BTreeMap<String, [u8; 3]> =
-            solvane_base::files::read_json(&dir.join("stones.json")).map_err(EngineError::InvalidValue)?;
+            solvane_base::files::read_json(&dir.join("stones.json"))
+                .map_err(EngineError::InvalidValue)?;
         let of = |lining: &str| -> EngineResult<Color> {
             let [r, g, b] = stones.get(lining).ok_or_else(|| {
-                EngineError::InvalidValue(format!("stones.json: no stone for the lining {lining:?}"))
+                EngineError::InvalidValue(format!(
+                    "stones.json: no stone for the lining {lining:?}"
+                ))
             })?;
             // (Their pale map and its hollows take light away: given back here.)
             let c = rgb(*r, *g, *b);
-            Ok(Color { r: c.r * 2.2, g: c.g * 2.2, b: c.b * 2.2, a: 1.0 })
+            Ok(Color {
+                r: c.r * 2.2,
+                g: c.g * 2.2,
+                b: c.b * 2.2,
+                a: 1.0,
+            })
         };
-        let linings = w.linings().into_iter().map(|(name, min, max)| Ok((min, max, of(name)?)));
+        let linings = w
+            .linings()
+            .into_iter()
+            .map(|(name, min, max)| Ok((min, max, of(name)?)));
         let strewn = Strewn::load(&dir.join("strewn.json")).map_err(EngineError::InvalidValue)?;
-        if let Some((name, ..)) = w.linings().into_iter().find(|l| !strewn.linings.contains_key(l.0)) {
-            return Err(EngineError::InvalidValue(format!("strewn.json: nothing for the lining {name:?}")));
+        if let Some((name, ..)) = w
+            .linings()
+            .into_iter()
+            .find(|l| !strewn.linings.contains_key(l.0))
+        {
+            return Err(EngineError::InvalidValue(format!(
+                "strewn.json: nothing for the lining {name:?}"
+            )));
         }
         Ok(Self {
             natural: of("natural")?,
@@ -102,8 +119,14 @@ impl Stones {
     }
 
     fn at(&self, p: [f32; 3]) -> Color {
-        let holds = |(min, max, _): &&([f32; 3], [f32; 3], Color)| (0..3).all(|a| (min[a]..=max[a]).contains(&p[a]));
-        self.linings.iter().rev().find(holds).map_or(self.natural, |l| l.2)
+        let holds = |(min, max, _): &&([f32; 3], [f32; 3], Color)| {
+            (0..3).all(|a| (min[a]..=max[a]).contains(&p[a]))
+        };
+        self.linings
+            .iter()
+            .rev()
+            .find(holds)
+            .map_or(self.natural, |l| l.2)
     }
 }
 
@@ -214,7 +237,11 @@ pub(super) fn prepare_litter(
             std::collections::btree_map::Entry::Vacant(e) => {
                 let mut models = vec![];
                 if let Some(t) = thing {
-                    let lie = Lie { across: t.across_m, sink: t.sink, rolls: t.rolls };
+                    let lie = Lie {
+                        across: t.across_m,
+                        sink: t.sink,
+                        rolls: t.rolls,
+                    };
                     models.push((thing_levels(&t.model)?, lie));
                 }
                 for &(pieces, seed) in stones(kind) {
@@ -253,7 +280,11 @@ pub(super) fn prepare_litter(
                     // Each piece a little lighter or darker than the next. Things
                     // bring their own colour.
                     let grey = 0.8 + 0.35 * ((l.variant % 97) as f32 / 97.0);
-                    let c = if thing.is_none() { rock.at(l.at) } else { Color::WHITE };
+                    let c = if thing.is_none() {
+                        rock.at(l.at)
+                    } else {
+                        Color::WHITE
+                    };
                     Place::new(l.at[0], l.at[1] - lie.sink * l.size_m + lift * s, l.at[2])
                         .with_yaw_deg(l.yaw_deg)
                         .with_pitch_deg(pitch + up)
@@ -371,17 +402,25 @@ mod tests {
         let linings = biome["ground"]["paint"]["linings"].as_object();
         let linings = linings.expect("the paint's linings");
         for name in linings.keys() {
-            assert!(strewn.linings.contains_key(name), "strewn.json: nothing for {name}");
+            assert!(
+                strewn.linings.contains_key(name),
+                "strewn.json: nothing for {name}"
+            );
         }
         for name in strewn.linings.keys() {
             assert!(linings.contains_key(name), "strewn.json: no lining {name}");
         }
         for (name, thing) in &strewn.things {
             for level in ["", "_lod1", "_lod2"] {
-                let file = crate::pockets::props_dir().join(format!("litter/{}{level}.glb", thing.model));
+                let file =
+                    crate::pockets::props_dir().join(format!("litter/{}{level}.glb", thing.model));
                 assert!(file.is_file(), "{name}: no {}", file.display());
             }
-            let used = strewn.linings.values().chain([&strewn.natural]).any(|s| s.of.contains_key(name));
+            let used = strewn
+                .linings
+                .values()
+                .chain([&strewn.natural])
+                .any(|s| s.of.contains_key(name));
             assert!(used, "{name} lies nowhere");
         }
     }

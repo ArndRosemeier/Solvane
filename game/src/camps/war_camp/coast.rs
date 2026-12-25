@@ -11,7 +11,11 @@ pub(super) const CRIMSON: [u8; 3] = [168, 44, 34];
 pub(super) const SHED: [u8; 3] = [96, 120, 88];
 
 /// The Vanguard's camp: walls that were a vineyard's, shields along them.
-pub(in crate::camps) fn vanguard(at: [f32; 2], yaw: f32, h_at: &dyn Fn(f32, f32) -> f32) -> CampPlan {
+pub(in crate::camps) fn vanguard(
+    at: [f32; 2],
+    yaw: f32,
+    h_at: &dyn Fn(f32, f32) -> f32,
+) -> CampPlan {
     let mut camp = Layout::new(at, yaw, h_at);
     let mut j = jitter(0x501 ^ at[0].to_bits() ^ at[1].to_bits());
     // Broken terrace walls for a ring, stakes where the stones ran out.
@@ -20,14 +24,38 @@ pub(in crate::camps) fn vanguard(at: [f32; 2], yaw: f32, h_at: &dyn Fn(f32, f32)
         let a = GATE_DEG + 5.0 + i as f32 * (350.0 - 2.0 * GATE_DEG) / (n - 1) as f32;
         if i % 4 == 2 {
             for off in [-6.0, 6.0] {
-                stand(&mut camp, "stake_palisade", round(a + off, RING_M), a + off + 90.0 + j(3.0), (1.44, 1.8), |p| p);
+                stand(
+                    &mut camp,
+                    "stake_palisade",
+                    round(a + off, RING_M),
+                    a + off + 90.0 + j(3.0),
+                    (1.44, 1.8),
+                    |p| p,
+                );
             }
         } else {
-            stand(&mut camp, "terrace_wall", round(a, RING_M + 0.3), a + 180.0 + j(5.0), (2.0, 1.7), |p| p.with_scale(0.94));
+            stand(
+                &mut camp,
+                "terrace_wall",
+                round(a, RING_M + 0.3),
+                a + 180.0 + j(5.0),
+                (2.0, 1.7),
+                |p| p.with_scale(0.94),
+            );
         }
     }
-    let bowl = stand(&mut camp, "sun_bowl", [0.4, -5.3], 0.0, (0.8, 1.3), |p| p.with_scale(1.35));
-    camp.fire(bowl.over(1.75), Burn { flame: 1.2, smoke: 2.4, intensity: 15.0, range: 24.0 });
+    let bowl = stand(&mut camp, "sun_bowl", [0.4, -5.3], 0.0, (0.8, 1.3), |p| {
+        p.with_scale(1.35)
+    });
+    camp.fire(
+        bowl.over(1.75),
+        Burn {
+            flame: 1.2,
+            smoke: 2.4,
+            intensity: 15.0,
+            range: 24.0,
+        },
+    );
     camp.trod(bowl, 5.0);
     for (x, z, turn) in [(-8.2, -3.4, 76.0), (0.2, -10.2, 0.0), (8.4, -4.4, -70.0)] {
         let shade = stand(&mut camp, "sun_awning", [x, z], turn, (2.5, 3.0), |p| p);
@@ -48,13 +76,31 @@ pub(in crate::camps) fn vanguard(at: [f32; 2], yaw: f32, h_at: &dyn Fn(f32, f32)
     }
     let Banner(key, cloth, size) = banner(Outpost::VanguardWarCamp);
     for side in [-1.0, 1.0] {
-        let b = stand(&mut camp, "sun_bowl", [side * 5.2, 11.2], 0.0, (0.6, 1.3), |p| p);
+        let b = stand(
+            &mut camp,
+            "sun_bowl",
+            [side * 5.2, 11.2],
+            0.0,
+            (0.6, 1.3),
+            |p| p,
+        );
         camp.fire(b.over(1.3), BRAZIER);
-        for (x, z, turn) in [(side * 7.2, 10.2, side * 14.0), (side * 4.2, -11.4, side * 165.0), (side * 11.0, -0.6, side * 90.0)] {
-            stand(&mut camp, key, [x, z], turn, (0.35, 4.4), |p| p.with_scale(size).with_tint(tint(cloth)));
+        for (x, z, turn) in [
+            (side * 7.2, 10.2, side * 14.0),
+            (side * 4.2, -11.4, side * 165.0),
+            (side * 11.0, -0.6, side * 90.0),
+        ] {
+            stand(&mut camp, key, [x, z], turn, (0.35, 4.4), |p| {
+                p.with_scale(size).with_tint(tint(cloth))
+            });
         }
     }
-    strew(&mut camp, &mut j, 16, &["spear_litter", "bedroll", "sun_shield", "crate"]);
+    strew(
+        &mut camp,
+        &mut j,
+        16,
+        &["spear_litter", "bedroll", "sun_shield", "crate"],
+    );
     camp.trod(camp.foot(0.0, 0.0), 9.5);
     camp.trod(camp.foot(0.0, 14.0), 5.5);
     camp.done(17.0, OWN_M)
@@ -68,20 +114,58 @@ pub(in crate::camps) fn fang(at: [f32; 2], yaw: f32, h_at: &dyn Fn(f32, f32) -> 
     let n = 17;
     for i in 0..n {
         let a = GATE_DEG + 4.0 + i as f32 * (352.0 - 2.0 * GATE_DEG) / (n - 1) as f32;
-        let size = if i == 0 || i == n - 1 { 1.25 } else { 0.86 + j(0.32) };
+        let size = if i == 0 || i == n - 1 {
+            1.25
+        } else {
+            0.86 + j(0.32)
+        };
         // The point is on its front, and the front looks at the middle.
-        stand(&mut camp, "fang_stone", round(a + j(3.0), RING_M + 0.5 + j(0.8)), a + 180.0 + j(16.0), (0.85, 3.6), |p| {
-            p.with_scale(size).with_pitch_deg(j(5.0))
-        });
+        stand(
+            &mut camp,
+            "fang_stone",
+            round(a + j(3.0), RING_M + 0.5 + j(0.8)),
+            a + 180.0 + j(16.0),
+            (0.85, 3.6),
+            |p| p.with_scale(size).with_pitch_deg(j(5.0)),
+        );
     }
-    let idol = stand(&mut camp, "serpent_idol", [0.3, -6.2], 0.0, (2.0, 3.6), |p| p.with_scale(1.1));
+    let idol = stand(
+        &mut camp,
+        "serpent_idol",
+        [0.3, -6.2],
+        0.0,
+        (2.0, 3.6),
+        |p| p.with_scale(1.1),
+    );
     camp.trod(idol, 6.0);
     for side in [-1.0, 1.0] {
-        let bowl = stand(&mut camp, "serpent_bowl", [0.3 + side * 3.1, -4.0], side * 20.0, (0.5, 1.2), |p| p);
-        camp.fire(bowl.over(1.2), Burn { flame: 0.8, smoke: 1.6, intensity: 10.0, range: 17.0 });
+        let bowl = stand(
+            &mut camp,
+            "serpent_bowl",
+            [0.3 + side * 3.1, -4.0],
+            side * 20.0,
+            (0.5, 1.2),
+            |p| p,
+        );
+        camp.fire(
+            bowl.over(1.2),
+            Burn {
+                flame: 0.8,
+                smoke: 1.6,
+                intensity: 10.0,
+                range: 17.0,
+            },
+        );
     }
-    for (x, z, turn) in [(-8.3, -3.8, 66.0), (8.4, -3.6, -66.0), (-5.6, -9.4, 28.0), (6.2, -9.4, -30.0)] {
-        let hut = stand(&mut camp, "scale_hut", [x, z], turn, (2.1, 2.8), |p| p.with_scale(0.96));
+    for (x, z, turn) in [
+        (-8.3, -3.8, 66.0),
+        (8.4, -3.6, -66.0),
+        (-5.6, -9.4, 28.0),
+        (6.2, -9.4, -30.0),
+    ] {
+        let hut = stand(&mut camp, "scale_hut", [x, z], turn, (2.1, 2.8), |p| {
+            p.with_scale(0.96)
+        });
         camp.trod(hut, 3.4);
     }
     for (key, x, z, turn, r, h) in [
@@ -96,15 +180,32 @@ pub(in crate::camps) fn fang(at: [f32; 2], yaw: f32, h_at: &dyn Fn(f32, f32) -> 
     }
     let Banner(key, cloth, size) = banner(Outpost::FangWarCamp);
     for side in [-1.0, 1.0] {
-        let b = stand(&mut camp, "serpent_bowl", [side * 4.6, 11.8], 0.0, (0.5, 1.2), |p| p);
+        let b = stand(
+            &mut camp,
+            "serpent_bowl",
+            [side * 4.6, 11.8],
+            0.0,
+            (0.5, 1.2),
+            |p| p,
+        );
         camp.fire(b.over(1.2), BRAZIER);
-        for (x, z, turn) in [(side * 6.8, 10.6, side * 18.0), (side * 2.4, -11.2, side * 170.0)] {
+        for (x, z, turn) in [
+            (side * 6.8, 10.6, side * 18.0),
+            (side * 2.4, -11.2, side * 170.0),
+        ] {
             stand(&mut camp, key, [x, z], turn, (0.35, 5.0), |p| {
-                p.with_scale(size).with_roll_deg(side * 3.0).with_tint(tint(cloth))
+                p.with_scale(size)
+                    .with_roll_deg(side * 3.0)
+                    .with_tint(tint(cloth))
             });
         }
     }
-    strew(&mut camp, &mut j, 24, &["bone_pile", "spear_litter", "bone_pile", "shield_litter"]);
+    strew(
+        &mut camp,
+        &mut j,
+        24,
+        &["bone_pile", "spear_litter", "bone_pile", "shield_litter"],
+    );
     camp.trod(camp.foot(0.0, 0.0), 10.0);
     camp.trod(camp.foot(0.0, 15.0), 6.0);
     camp.done(17.0, OWN_M)
@@ -136,8 +237,18 @@ pub(super) fn ground_of(field: Field) -> Ground {
                 ("terrace_wall", 2.0, 1.7),
                 ("broken_fence", 1.0, 1.4),
             ],
-            fallen: &["sun_shield", "spear_litter", "shield_litter", "spear_litter", "bone_pile"],
-            marks: &[("terrace_wall", 1.1, 2.2, 1.9), ("burned_cart_wreck", 1.0, 1.75, 1.5), ("terrace_wall", 1.0, 2.0, 1.7)],
+            fallen: &[
+                "sun_shield",
+                "spear_litter",
+                "shield_litter",
+                "spear_litter",
+                "bone_pile",
+            ],
+            marks: &[
+                ("terrace_wall", 1.1, 2.2, 1.9),
+                ("burned_cart_wreck", 1.0, 1.75, 1.5),
+                ("terrace_wall", 1.0, 2.0, 1.7),
+            ],
             mud: 0.1,
         },
         Field::Columns => Ground {
@@ -149,7 +260,11 @@ pub(super) fn ground_of(field: Field) -> Ground {
                 ("terrace_wall", 2.0, 1.7),
             ],
             fallen: &["sun_shield", "spear_litter", "bone_pile", "spear_litter"],
-            marks: &[("fallen_column", 1.2, 2.1, 1.5), ("column_base", 1.25, 1.15, 5.8), ("fallen_column", 1.05, 1.8, 1.3)],
+            marks: &[
+                ("fallen_column", 1.2, 2.1, 1.5),
+                ("column_base", 1.25, 1.15, 5.8),
+                ("fallen_column", 1.05, 1.8, 1.3),
+            ],
             mud: 0.05,
         },
         _ => Ground {
@@ -159,8 +274,18 @@ pub(super) fn ground_of(field: Field) -> Ground {
                 ("stake_palisade", 1.44, 1.8),
                 ("fang_stone", 0.9, 3.6),
             ],
-            fallen: &["bone_pile", "sun_shield", "spear_litter", "bone_pile", "sun_shield"],
-            marks: &[("fang_stone", 1.35, 1.2, 4.8), ("scale_hut", 0.9, 2.1, 2.7), ("fang_stone", 1.2, 1.1, 4.3)],
+            fallen: &[
+                "bone_pile",
+                "sun_shield",
+                "spear_litter",
+                "bone_pile",
+                "sun_shield",
+            ],
+            marks: &[
+                ("fang_stone", 1.35, 1.2, 4.8),
+                ("scale_hut", 0.9, 2.1, 2.7),
+                ("fang_stone", 1.2, 1.1, 4.3),
+            ],
             mud: 0.1,
         },
     }
