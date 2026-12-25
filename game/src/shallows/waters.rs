@@ -6,6 +6,9 @@ use std::collections::{BTreeMap, VecDeque};
 
 /// One moment of a stroke: the fish close by, and one with few faces.
 type Pose = [PreparedMesh; 2];
+/// How far off a fish is drawn, and how near with all its faces, m.
+const SEEN_M: f32 = 44.;
+const CLOSE_M: f32 = 8.;
 type Schools = BTreeMap<Option<[i64; 2]>, Vec<shoal::Fish>>;
 
 struct Survey {
@@ -86,7 +89,8 @@ pub(super) struct Waters {
     centre: Option<[i64; 2]>,
     schools: Schools,
     ready: VecDeque<Pose>,
-    poses: Vec<(LodId, Vec<Place>)>,
+    /// The fish close by and the others, each by pose.
+    poses: [Vec<(LodId, Vec<Place>)>; 2],
     visible: bool,
     time: f32,
 }
@@ -120,7 +124,7 @@ impl Waters {
         if self.loading.is_none() && self.centre != Some(nearby(focus)) {
             let land = c.clone();
             let load_bottom = self.bottom.needs_kit();
-            let make = self.ready.is_empty() && self.poses.is_empty();
+            let make = self.ready.is_empty() && self.poses[1].is_empty();
             self.loading = Some(
                 Job::start("nearby shoals", move || {
                     Survey::prepare(&land, beach, focus, make, load_bottom)
@@ -128,13 +132,18 @@ impl Waters {
                 .map_err(|e| EngineError::InvalidValue(e.to_string()))?,
             );
         }
-        for [near, far] in self.ready.drain(..self.ready.len().min(3)) {
-            let id = instance_levels(world, vec![(near, 7.), (far, 40.)], &[])?;
-            // They swim: nothing for the finder of hanging things.
-            for level in world.lod_levels(id)? {
-                world.set_airborne(level, true)?;
+        for pose in self.ready.drain(..self.ready.len().min(3)) {
+            for (mesh, batches) in pose.into_iter().zip(&mut self.poses) {
+                // Drawn farther than any fish is put: a fish that faded at
+                // its last distance would have the card's tables sorted anew
+                // in every frame.
+                let id = instance(world, mesh, &[], 2. * SEEN_M)?;
+                // They swim: nothing for the finder of hanging things.
+                for level in world.lod_levels(id)? {
+                    world.set_airborne(level, true)?;
+                }
+                batches.push((id, vec![]));
             }
-            self.poses.push((id, vec![]));
         }
         // In every frame: moved 25 times a second they stood still in every
         // second frame, and the shoals stuttered.
@@ -144,16 +153,17 @@ impl Waters {
         let step = dt.min(0.15);
         self.time += step;
         self.bottom.update(world, focus, self.time, step)?;
-        if self.poses.len() != 3 * fish::PHASES {
+        if self.poses[1].len() != 3 * fish::PHASES {
             return Ok(());
         }
         let mut visible = false;
         for school in self.schools.values_mut() {
             for f in school {
                 let (index, place) = f.swim(self.time, step, focus);
-                if focus.distance_squared(place.position) < 48. * 48. {
+                let away = focus.distance(place.position);
+                if away < SEEN_M {
                     visible = true;
-                    self.poses[index].1.push(place);
+                    self.poses[usize::from(away > CLOSE_M)][index].1.push(place);
                 }
             }
         }
@@ -161,7 +171,7 @@ impl Waters {
             return Ok(());
         }
         self.visible = visible;
-        for (id, batch) in &mut self.poses {
+        for (id, batch) in self.poses.iter_mut().flatten() {
             world.set_lod_places(*id, batch)?;
             batch.clear();
         }
@@ -189,7 +199,7 @@ pub(super) fn check_schools(c: &Arc<Continent>) -> EngineResult<()> {
             std::thread::sleep(std::time::Duration::from_millis(2));
         }
         assert_eq!(waters.centre, Some(nearby(focus)));
-        assert_eq!(waters.poses.len(), 3 * fish::PHASES);
+        assert_eq!(waters.poses[1].len(), 3 * fish::PHASES);
         assert_eq!(waters.visible, focus.y < 0.);
         assert_eq!(waters.schools.contains_key(&None), focus == beach.bed);
     }

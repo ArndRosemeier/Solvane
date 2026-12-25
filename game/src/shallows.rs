@@ -120,11 +120,7 @@ fn instance(
     places: &[Place],
     range: f32,
 ) -> EngineResult<LodId> {
-    instance_levels(world, vec![(mesh, range)], places)
-}
-
-fn instance_levels(world: &mut World, levels: Vec<(PreparedMesh, f32)>, places: &[Place]) -> EngineResult<LodId> {
-    let id = world.spawn_lod_prepared(levels)?;
+    let id = world.spawn_lod_prepared(vec![(mesh, range)])?;
     for entity in world.lod_levels(id)? {
         world.set_casts_shadow(entity, false)?;
     }
