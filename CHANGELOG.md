@@ -2,10 +2,32 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.894 (2026-12-25)
+## 0.896 (2026-12-25)
 
 - **The falls of gold in the Veil of Flame spray.** They were smooth sheets. Now they tear into strands and drops on their way
   up, foam where they run fast, splash where they leave a lake and throw drops over the lip, in a warm haze.
+
+## 0.895 (2026-12-25)
+
+- **The drowned street looks lived in once more.** Two ruined houses one can swim through stand along Lower Copper
+  Street, with a toppled consul, a cart, crates, jars and a sunken boat, all overgrown with coral and weed.
+- No flame burns under water any more: jellies and anemones that glow have moved into the lanterns and lead to the bell.
+- **The sea floor is lively almost everywhere.** Meadows of sea grass, coral heads, sea whips, shells, starfish, urchins and
+  now and then an old hull lie on what was bare sand, and the schools of fish are larger.
+- Eight pictures of what the sea should become are kept in `calibration/seabed/concept/views`.
+
+## 0.894 (2026-12-25)
+
+- **The Concord's gatehouses are real little buildings.** The four boxes at the ends of the iron span are lantern houses now:
+  masonry in laid courses, columns, arches, a corbelled cornice, a curved copper roof and a hanging lantern that glows.
+- **The White Stag, the migrating herd, horses and bears walk without jerks.** Some walk clips carried the animal along and
+  jumped back each round, some animals were moved in steps that did not fit their legs. The clips stay in place now, and a slow
+  test holds every walk and run to it.
+- The White Stag turns round in a second when it sets off, not in a blink.
+- A whale's breath is a thin mist instead of a white block.
+- The winch under the Concord hangs its load on ropes one can see.
+- New for making films: `SOLVANE_DEMO=film` flies a camera along a written path and saves every picture
+  ([how](calibration/webfilm/README.md)).
 
 ## 0.893 (2026-12-25)
 

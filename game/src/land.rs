@@ -426,6 +426,7 @@ impl LandLoader {
                 let mut ids = vec![];
                 for (levels, footing) in set {
                     let id = world.spawn_lod_prepared(levels)?;
+                    seabed::spare_shadows(world, &name, id)?;
                     m.footing.insert(id, footing);
                     ids.push(id);
                 }

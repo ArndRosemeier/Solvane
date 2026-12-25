@@ -1,0 +1,103 @@
+{
+ "hero": {
+  "class": "necromancer",
+  "people": "human",
+  "level": 60
+ },
+ "scenes": [
+  {
+   "name": "class-necromancer",
+   "at": "barrow_hill_oak",
+   "hour": 13,
+   "weather": "clear",
+   "hero": true,
+   "follow": true,
+   "settle": 5,
+   "seconds": 6.5,
+   "under_land": true,
+   "keys": [
+    {
+     "eye": [
+      -3.4,
+      1.5,
+      4.4
+     ],
+     "look": [
+      -0.9,
+      1.35,
+      0.9
+     ],
+     "fov": 44
+    },
+    {
+     "eye": [
+      -4.4,
+      1.7,
+      2.6
+     ],
+     "look": [
+      -0.7,
+      1.35,
+      1.2
+     ],
+     "fov": 42
+    }
+   ],
+   "act": [
+    {
+     "t": -3.4,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "bark_warden",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -2.4,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -2.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": -2,
+     "intent": {
+      "Cheat": "Heal"
+     }
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "ossuary_apotheosis"
+     }
+    },
+    {
+     "t": 0.4,
+     "intent": {
+      "UseAbility": "blood_boil"
+     }
+    },
+    {
+     "t": 2.3,
+     "intent": {
+      "UseAbility": "bone_spike"
+     }
+    },
+    {
+     "t": 3,
+     "intent": {
+      "UseAbility": "plague_of_morvath"
+     }
+    }
+   ]
+  }
+ ]
+}

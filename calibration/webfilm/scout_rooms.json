@@ -1,0 +1,4244 @@
+{
+ "scenes": [
+  {
+   "name": "ash_well_cisterns-dry_cistern",
+   "at": "ash_well_cisterns/dry_cistern",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -13.7
+     ],
+     "look": [
+      0,
+      3.6,
+      7.6
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      13.7,
+      4.5,
+      0
+     ],
+     "look": [
+      -7.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      13.7
+     ],
+     "look": [
+      0,
+      3.6,
+      -7.6
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -13.7,
+      4.5,
+      0
+     ],
+     "look": [
+      7.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "ash_well_cisterns-first_cistern",
+   "at": "ash_well_cisterns/first_cistern",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.0,
+      -11.5
+     ],
+     "look": [
+      0,
+      3.2,
+      6.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      11.5,
+      4.0,
+      0
+     ],
+     "look": [
+      -6.4,
+      3.2,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.0,
+      11.5
+     ],
+     "look": [
+      0,
+      3.2,
+      -6.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -11.5,
+      4.0,
+      0
+     ],
+     "look": [
+      6.4,
+      3.2,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "barrow_hill-chiefs_house",
+   "at": "barrow_hill/chiefs_house",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -13.0
+     ],
+     "look": [
+      0,
+      3.6,
+      7.2
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      8.6,
+      4.5,
+      0
+     ],
+     "look": [
+      -4.8,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      13.0
+     ],
+     "look": [
+      0,
+      3.6,
+      -7.2
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -8.6,
+      4.5,
+      0
+     ],
+     "look": [
+      4.8,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "barrow_hill-long_house",
+   "at": "barrow_hill/long_house",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.0,
+      -13.7
+     ],
+     "look": [
+      0,
+      3.2,
+      7.6
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      6.5,
+      4.0,
+      0
+     ],
+     "look": [
+      -3.6,
+      3.2,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.0,
+      13.7
+     ],
+     "look": [
+      0,
+      3.2,
+      -7.6
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -6.5,
+      4.0,
+      0
+     ],
+     "look": [
+      3.6,
+      3.2,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "caravan_pool_grotto-blue_spring",
+   "at": "caravan_pool_grotto/blue_spring",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -15.8
+     ],
+     "look": [
+      0,
+      3.6,
+      8.8
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      18.0,
+      4.5,
+      0
+     ],
+     "look": [
+      -10.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      15.8
+     ],
+     "look": [
+      0,
+      3.6,
+      -8.8
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -18.0,
+      4.5,
+      0
+     ],
+     "look": [
+      10.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "caravan_pool_grotto-pride_den",
+   "at": "caravan_pool_grotto/pride_den",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -11.5
+     ],
+     "look": [
+      0,
+      3.6,
+      6.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      10.8,
+      4.5,
+      0
+     ],
+     "look": [
+      -6.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      11.5
+     ],
+     "look": [
+      0,
+      3.6,
+      -6.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -10.8,
+      4.5,
+      0
+     ],
+     "look": [
+      6.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "cinderwick_under_vaults-keel",
+   "at": "cinderwick_under_vaults/keel",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -24.5
+     ],
+     "look": [
+      0,
+      3.6,
+      13.6
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      31.7,
+      4.5,
+      0
+     ],
+     "look": [
+      -17.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      24.5
+     ],
+     "look": [
+      0,
+      3.6,
+      -13.6
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -31.7,
+      4.5,
+      0
+     ],
+     "look": [
+      17.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "cinderwick_under_vaults-axle",
+   "at": "cinderwick_under_vaults/axle",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -20.2
+     ],
+     "look": [
+      0,
+      3.6,
+      11.2
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      19.4,
+      4.5,
+      0
+     ],
+     "look": [
+      -10.8,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      20.2
+     ],
+     "look": [
+      0,
+      3.6,
+      -11.2
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -19.4,
+      4.5,
+      0
+     ],
+     "look": [
+      10.8,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "crocodile_bend_sinkhole-old_bank",
+   "at": "crocodile_bend_sinkhole/old_bank",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -11.5
+     ],
+     "look": [
+      0,
+      3.6,
+      6.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      13.7,
+      4.5,
+      0
+     ],
+     "look": [
+      -7.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      11.5
+     ],
+     "look": [
+      0,
+      3.6,
+      -6.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -13.7,
+      4.5,
+      0
+     ],
+     "look": [
+      7.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "crocodile_bend_sinkhole-green_hall",
+   "at": "crocodile_bend_sinkhole/green_hall",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -9.4
+     ],
+     "look": [
+      0,
+      3.6,
+      5.2
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      10.1,
+      4.5,
+      0
+     ],
+     "look": [
+      -5.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      9.4
+     ],
+     "look": [
+      0,
+      3.6,
+      -5.2
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -10.1,
+      4.5,
+      0
+     ],
+     "look": [
+      5.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "gnollcrag_warrens-war_hall",
+   "at": "gnollcrag_warrens/war_hall",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -14.4
+     ],
+     "look": [
+      0,
+      3.6,
+      8.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      12.2,
+      4.5,
+      0
+     ],
+     "look": [
+      -6.8,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      14.4
+     ],
+     "look": [
+      0,
+      3.6,
+      -8.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -12.2,
+      4.5,
+      0
+     ],
+     "look": [
+      6.8,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "gnollcrag_warrens-cistern_vault",
+   "at": "gnollcrag_warrens/cistern_vault",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -17.3
+     ],
+     "look": [
+      0,
+      3.6,
+      9.6
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      8.6,
+      4.5,
+      0
+     ],
+     "look": [
+      -4.8,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      17.3
+     ],
+     "look": [
+      0,
+      3.6,
+      -9.6
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -8.6,
+      4.5,
+      0
+     ],
+     "look": [
+      4.8,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "griffin_shelf-crown_nest",
+   "at": "griffin_shelf/crown_nest",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -7.9
+     ],
+     "look": [
+      0,
+      3.6,
+      4.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      7.9,
+      4.5,
+      0
+     ],
+     "look": [
+      -4.4,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      7.9
+     ],
+     "look": [
+      0,
+      3.6,
+      -4.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -7.9,
+      4.5,
+      0
+     ],
+     "look": [
+      4.4,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "griffin_shelf-feather_cave",
+   "at": "griffin_shelf/feather_cave",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      3.2,
+      -7.2
+     ],
+     "look": [
+      0,
+      2.6,
+      4.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      7.9,
+      3.2,
+      0
+     ],
+     "look": [
+      -4.4,
+      2.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      3.2,
+      7.2
+     ],
+     "look": [
+      0,
+      2.6,
+      -4.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -7.9,
+      3.2,
+      0
+     ],
+     "look": [
+      4.4,
+      2.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "hall_of_the_frost_thane-throne",
+   "at": "hall_of_the_frost_thane/throne",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -20.2
+     ],
+     "look": [
+      0,
+      3.6,
+      11.2
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      20.2,
+      4.5,
+      0
+     ],
+     "look": [
+      -11.2,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      20.2
+     ],
+     "look": [
+      0,
+      3.6,
+      -11.2
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -20.2,
+      4.5,
+      0
+     ],
+     "look": [
+      11.2,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "hall_of_the_frost_thane-rune_anvil",
+   "at": "hall_of_the_frost_thane/rune_anvil",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -18.0
+     ],
+     "look": [
+      0,
+      3.6,
+      10.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      18.0,
+      4.5,
+      0
+     ],
+     "look": [
+      -10.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      18.0
+     ],
+     "look": [
+      0,
+      3.6,
+      -10.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -18.0,
+      4.5,
+      0
+     ],
+     "look": [
+      10.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "hollow_sun-black_sun",
+   "at": "hollow_sun/black_sun",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -22.3
+     ],
+     "look": [
+      0,
+      3.6,
+      12.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      25.9,
+      4.5,
+      0
+     ],
+     "look": [
+      -14.4,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      22.3
+     ],
+     "look": [
+      0,
+      3.6,
+      -12.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -25.9,
+      4.5,
+      0
+     ],
+     "look": [
+      14.4,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "hollow_sun-water_clock",
+   "at": "hollow_sun/water_clock",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -18.7
+     ],
+     "look": [
+      0,
+      3.6,
+      10.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      24.5,
+      4.5,
+      0
+     ],
+     "look": [
+      -13.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      18.7
+     ],
+     "look": [
+      0,
+      3.6,
+      -10.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -24.5,
+      4.5,
+      0
+     ],
+     "look": [
+      13.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "mirelles_flooded_dig-sea_gate",
+   "at": "mirelles_flooded_dig/sea_gate",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -12.2
+     ],
+     "look": [
+      0,
+      3.6,
+      6.8
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      11.5,
+      4.5,
+      0
+     ],
+     "look": [
+      -6.4,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      12.2
+     ],
+     "look": [
+      0,
+      3.6,
+      -6.8
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -11.5,
+      4.5,
+      0
+     ],
+     "look": [
+      6.4,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "mirelles_flooded_dig-column_hall",
+   "at": "mirelles_flooded_dig/column_hall",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.2,
+      -11.5
+     ],
+     "look": [
+      0,
+      3.4,
+      6.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      10.8,
+      4.2,
+      0
+     ],
+     "look": [
+      -6.0,
+      3.4,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.2,
+      11.5
+     ],
+     "look": [
+      0,
+      3.4,
+      -6.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -10.8,
+      4.2,
+      0
+     ],
+     "look": [
+      6.0,
+      3.4,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "mist_ferry_cellars-dry_landing",
+   "at": "mist_ferry_cellars/dry_landing",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -11.5
+     ],
+     "look": [
+      0,
+      3.6,
+      6.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      13.7,
+      4.5,
+      0
+     ],
+     "look": [
+      -7.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      11.5
+     ],
+     "look": [
+      0,
+      3.6,
+      -6.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -13.7,
+      4.5,
+      0
+     ],
+     "look": [
+      7.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "mist_ferry_cellars-hull_row",
+   "at": "mist_ferry_cellars/hull_row",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      3.6,
+      -11.5
+     ],
+     "look": [
+      0,
+      2.9,
+      6.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      6.5,
+      3.6,
+      0
+     ],
+     "look": [
+      -3.6,
+      2.9,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      3.6,
+      11.5
+     ],
+     "look": [
+      0,
+      2.9,
+      -6.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -6.5,
+      3.6,
+      0
+     ],
+     "look": [
+      3.6,
+      2.9,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "pyre_field_catacombs-burned_nave",
+   "at": "pyre_field_catacombs/burned_nave",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -14.4
+     ],
+     "look": [
+      0,
+      3.6,
+      8.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      11.5,
+      4.5,
+      0
+     ],
+     "look": [
+      -6.4,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      14.4
+     ],
+     "look": [
+      0,
+      3.6,
+      -8.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -11.5,
+      4.5,
+      0
+     ],
+     "look": [
+      6.4,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "pyre_field_catacombs-shelf_gallery",
+   "at": "pyre_field_catacombs/shelf_gallery",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      3.2,
+      -14.4
+     ],
+     "look": [
+      0,
+      2.6,
+      8.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      4.7,
+      3.2,
+      0
+     ],
+     "look": [
+      -2.6,
+      2.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      3.2,
+      14.4
+     ],
+     "look": [
+      0,
+      2.6,
+      -8.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -4.7,
+      3.2,
+      0
+     ],
+     "look": [
+      2.6,
+      2.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "quarry_of_ur_korrath-deep_pillars",
+   "at": "quarry_of_ur_korrath/deep_pillars",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -21.6
+     ],
+     "look": [
+      0,
+      3.6,
+      12.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      24.5,
+      4.5,
+      0
+     ],
+     "look": [
+      -13.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      21.6
+     ],
+     "look": [
+      0,
+      3.6,
+      -12.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -24.5,
+      4.5,
+      0
+     ],
+     "look": [
+      13.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "quarry_of_ur_korrath-first_gallery",
+   "at": "quarry_of_ur_korrath/first_gallery",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -15.8
+     ],
+     "look": [
+      0,
+      3.6,
+      8.8
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      19.4,
+      4.5,
+      0
+     ],
+     "look": [
+      -10.8,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      15.8
+     ],
+     "look": [
+      0,
+      3.6,
+      -8.8
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -19.4,
+      4.5,
+      0
+     ],
+     "look": [
+      10.8,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "redstingers_hollows-mica_well",
+   "at": "redstingers_hollows/mica_well",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -10.8
+     ],
+     "look": [
+      0,
+      3.6,
+      6.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      11.5,
+      4.5,
+      0
+     ],
+     "look": [
+      -6.4,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      10.8
+     ],
+     "look": [
+      0,
+      3.6,
+      -6.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -11.5,
+      4.5,
+      0
+     ],
+     "look": [
+      6.4,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "redstingers_hollows-barb_hall",
+   "at": "redstingers_hollows/barb_hall",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      3.6,
+      -9.4
+     ],
+     "look": [
+      0,
+      2.9,
+      5.2
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      10.8,
+      3.6,
+      0
+     ],
+     "look": [
+      -6.0,
+      2.9,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      3.6,
+      9.4
+     ],
+     "look": [
+      0,
+      2.9,
+      -5.2
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -10.8,
+      3.6,
+      0
+     ],
+     "look": [
+      6.0,
+      2.9,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "root_maw_abyss-great_root",
+   "at": "root_maw_abyss/great_root",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -22.3
+     ],
+     "look": [
+      0,
+      3.6,
+      12.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      25.2,
+      4.5,
+      0
+     ],
+     "look": [
+      -14.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      22.3
+     ],
+     "look": [
+      0,
+      3.6,
+      -12.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -25.2,
+      4.5,
+      0
+     ],
+     "look": [
+      14.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "root_maw_abyss-black_pool",
+   "at": "root_maw_abyss/black_pool",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -12.2
+     ],
+     "look": [
+      0,
+      3.6,
+      6.8
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      17.3,
+      4.5,
+      0
+     ],
+     "look": [
+      -9.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      12.2
+     ],
+     "look": [
+      0,
+      3.6,
+      -6.8
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -17.3,
+      4.5,
+      0
+     ],
+     "look": [
+      9.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "sea_cliff_roosts-great_roost",
+   "at": "sea_cliff_roosts/great_roost",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -11.5
+     ],
+     "look": [
+      0,
+      3.6,
+      6.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      11.5,
+      4.5,
+      0
+     ],
+     "look": [
+      -6.4,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      11.5
+     ],
+     "look": [
+      0,
+      3.6,
+      -6.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -11.5,
+      4.5,
+      0
+     ],
+     "look": [
+      6.4,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "sea_cliff_roosts-matriarchs_bowl",
+   "at": "sea_cliff_roosts/matriarchs_bowl",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -9.4
+     ],
+     "look": [
+      0,
+      3.6,
+      5.2
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      9.4,
+      4.5,
+      0
+     ],
+     "look": [
+      -5.2,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      9.4
+     ],
+     "look": [
+      0,
+      3.6,
+      -5.2
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -9.4,
+      4.5,
+      0
+     ],
+     "look": [
+      5.2,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "sky_roost_of_vaelryx-crown_rim",
+   "at": "sky_roost_of_vaelryx/crown_rim",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -23.8
+     ],
+     "look": [
+      0,
+      3.6,
+      13.2
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      23.8,
+      4.5,
+      0
+     ],
+     "look": [
+      -13.2,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      23.8
+     ],
+     "look": [
+      0,
+      3.6,
+      -13.2
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -23.8,
+      4.5,
+      0
+     ],
+     "look": [
+      13.2,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "sky_roost_of_vaelryx-frozen_gold",
+   "at": "sky_roost_of_vaelryx/frozen_gold",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -15.8
+     ],
+     "look": [
+      0,
+      3.6,
+      8.8
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      20.9,
+      4.5,
+      0
+     ],
+     "look": [
+      -11.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      15.8
+     ],
+     "look": [
+      0,
+      3.6,
+      -8.8
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -20.9,
+      4.5,
+      0
+     ],
+     "look": [
+      11.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "split_tooth_ravine-widows_court",
+   "at": "split_tooth_ravine/widows_court",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -13.7
+     ],
+     "look": [
+      0,
+      3.6,
+      7.6
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      12.2,
+      4.5,
+      0
+     ],
+     "look": [
+      -6.8,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      13.7
+     ],
+     "look": [
+      0,
+      3.6,
+      -7.6
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -12.2,
+      4.5,
+      0
+     ],
+     "look": [
+      6.8,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "split_tooth_ravine-larder",
+   "at": "split_tooth_ravine/larder",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -7.2
+     ],
+     "look": [
+      0,
+      3.6,
+      4.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      10.1,
+      4.5,
+      0
+     ],
+     "look": [
+      -5.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      7.2
+     ],
+     "look": [
+      0,
+      3.6,
+      -4.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -10.1,
+      4.5,
+      0
+     ],
+     "look": [
+      5.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "star_circle_barrow-heart",
+   "at": "star_circle_barrow/heart",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -13.3
+     ],
+     "look": [
+      0,
+      3.6,
+      7.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      13.3,
+      4.5,
+      0
+     ],
+     "look": [
+      -7.4,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      13.3
+     ],
+     "look": [
+      0,
+      3.6,
+      -7.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -13.3,
+      4.5,
+      0
+     ],
+     "look": [
+      7.4,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "star_circle_barrow-song_cell",
+   "at": "star_circle_barrow/song_cell",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      3.6,
+      -6.8
+     ],
+     "look": [
+      0,
+      2.9,
+      3.8
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      6.8,
+      3.6,
+      0
+     ],
+     "look": [
+      -3.8,
+      2.9,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      3.6,
+      6.8
+     ],
+     "look": [
+      0,
+      2.9,
+      -3.8
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -6.8,
+      3.6,
+      0
+     ],
+     "look": [
+      3.8,
+      2.9,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "sunken_forge_of_bel_khaz-great_shaft",
+   "at": "sunken_forge_of_bel_khaz/great_shaft",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -24.5
+     ],
+     "look": [
+      0,
+      3.6,
+      13.6
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      25.2,
+      4.5,
+      0
+     ],
+     "look": [
+      -14.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      24.5
+     ],
+     "look": [
+      0,
+      3.6,
+      -13.6
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -25.2,
+      4.5,
+      0
+     ],
+     "look": [
+      14.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "sunken_forge_of_bel_khaz-anvil",
+   "at": "sunken_forge_of_bel_khaz/anvil",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -22.3
+     ],
+     "look": [
+      0,
+      3.6,
+      12.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      25.2,
+      4.5,
+      0
+     ],
+     "look": [
+      -14.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      22.3
+     ],
+     "look": [
+      0,
+      3.6,
+      -12.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -25.2,
+      4.5,
+      0
+     ],
+     "look": [
+      14.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "sunken_vanes_crossing-chapel_yard",
+   "at": "sunken_vanes_crossing/chapel_yard",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -15.1
+     ],
+     "look": [
+      0,
+      3.6,
+      8.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      18.0,
+      4.5,
+      0
+     ],
+     "look": [
+      -10.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      15.1
+     ],
+     "look": [
+      0,
+      3.6,
+      -8.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -18.0,
+      4.5,
+      0
+     ],
+     "look": [
+      10.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "sunken_vanes_crossing-drowned_street",
+   "at": "sunken_vanes_crossing/drowned_street",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.0,
+      -17.3
+     ],
+     "look": [
+      0,
+      3.2,
+      9.6
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      7.9,
+      4.0,
+      0
+     ],
+     "look": [
+      -4.4,
+      3.2,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.0,
+      17.3
+     ],
+     "look": [
+      0,
+      3.2,
+      -9.6
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -7.9,
+      4.0,
+      0
+     ],
+     "look": [
+      4.4,
+      3.2,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "the_drowning_sink-drowned_dome",
+   "at": "the_drowning_sink/drowned_dome",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -18.7
+     ],
+     "look": [
+      0,
+      3.6,
+      10.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      20.2,
+      4.5,
+      0
+     ],
+     "look": [
+      -11.2,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      18.7
+     ],
+     "look": [
+      0,
+      3.6,
+      -10.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -20.2,
+      4.5,
+      0
+     ],
+     "look": [
+      11.2,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "the_drowning_sink-sinkhole",
+   "at": "the_drowning_sink/sinkhole",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -14.4
+     ],
+     "look": [
+      0,
+      3.6,
+      8.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      14.4,
+      4.5,
+      0
+     ],
+     "look": [
+      -8.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      14.4
+     ],
+     "look": [
+      0,
+      3.6,
+      -8.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -14.4,
+      4.5,
+      0
+     ],
+     "look": [
+      8.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "the_mill_race-mill_pool",
+   "at": "the_mill_race/mill_pool",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.1,
+      -11.5
+     ],
+     "look": [
+      0,
+      3.3,
+      6.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      10.1,
+      4.1,
+      0
+     ],
+     "look": [
+      -5.6,
+      3.3,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.1,
+      11.5
+     ],
+     "look": [
+      0,
+      3.3,
+      -6.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -10.1,
+      4.1,
+      0
+     ],
+     "look": [
+      5.6,
+      3.3,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "the_mill_race-wheel_house",
+   "at": "the_mill_race/wheel_house",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -8.6
+     ],
+     "look": [
+      0,
+      3.6,
+      4.8
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      9.4,
+      4.5,
+      0
+     ],
+     "look": [
+      -5.2,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      8.6
+     ],
+     "look": [
+      0,
+      3.6,
+      -4.8
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -9.4,
+      4.5,
+      0
+     ],
+     "look": [
+      5.2,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "the_sheared_spire-the_cut",
+   "at": "the_sheared_spire/the_cut",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -18.7
+     ],
+     "look": [
+      0,
+      3.6,
+      10.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      19.4,
+      4.5,
+      0
+     ],
+     "look": [
+      -10.8,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      18.7
+     ],
+     "look": [
+      0,
+      3.6,
+      -10.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -19.4,
+      4.5,
+      0
+     ],
+     "look": [
+      10.8,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "the_sheared_spire-chapter_house",
+   "at": "the_sheared_spire/chapter_house",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -10.8
+     ],
+     "look": [
+      0,
+      3.6,
+      6.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      9.4,
+      4.5,
+      0
+     ],
+     "look": [
+      -5.2,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      10.8
+     ],
+     "look": [
+      0,
+      3.6,
+      -6.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -9.4,
+      4.5,
+      0
+     ],
+     "look": [
+      5.2,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "thornwall_undercroft-heart",
+   "at": "thornwall_undercroft/heart",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -13.7
+     ],
+     "look": [
+      0,
+      3.6,
+      7.6
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      13.7,
+      4.5,
+      0
+     ],
+     "look": [
+      -7.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      13.7
+     ],
+     "look": [
+      0,
+      3.6,
+      -7.6
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -13.7,
+      4.5,
+      0
+     ],
+     "look": [
+      7.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "thornwall_undercroft-cells",
+   "at": "thornwall_undercroft/cells",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -10.8
+     ],
+     "look": [
+      0,
+      3.6,
+      6.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      10.8,
+      4.5,
+      0
+     ],
+     "look": [
+      -6.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      10.8
+     ],
+     "look": [
+      0,
+      3.6,
+      -6.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -10.8,
+      4.5,
+      0
+     ],
+     "look": [
+      6.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "undercroft_cisterns-great_cistern",
+   "at": "undercroft_cisterns/great_cistern",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -20.2
+     ],
+     "look": [
+      0,
+      3.6,
+      11.2
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      25.9,
+      4.5,
+      0
+     ],
+     "look": [
+      -14.4,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      20.2
+     ],
+     "look": [
+      0,
+      3.6,
+      -11.2
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -25.9,
+      4.5,
+      0
+     ],
+     "look": [
+      14.4,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "undercroft_cisterns-quay_street",
+   "at": "undercroft_cisterns/quay_street",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -33.1
+     ],
+     "look": [
+      0,
+      3.6,
+      18.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      6.5,
+      4.5,
+      0
+     ],
+     "look": [
+      -3.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      33.1
+     ],
+     "look": [
+      0,
+      3.6,
+      -18.4
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -6.5,
+      4.5,
+      0
+     ],
+     "look": [
+      3.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "underways-abyss",
+   "at": "underways/abyss",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -8.6
+     ],
+     "look": [
+      0,
+      3.6,
+      4.8
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      57.6,
+      4.5,
+      0
+     ],
+     "look": [
+      -32.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      8.6
+     ],
+     "look": [
+      0,
+      3.6,
+      -4.8
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -57.6,
+      4.5,
+      0
+     ],
+     "look": [
+      32.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "underways-blackwater_lake",
+   "at": "underways/blackwater_lake",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -20.2
+     ],
+     "look": [
+      0,
+      3.6,
+      11.2
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      14.4,
+      4.5,
+      0
+     ],
+     "look": [
+      -8.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      20.2
+     ],
+     "look": [
+      0,
+      3.6,
+      -11.2
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -14.4,
+      4.5,
+      0
+     ],
+     "look": [
+      8.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "vault_of_the_pale_conclave-astrolabe",
+   "at": "vault_of_the_pale_conclave/astrolabe",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -24.5
+     ],
+     "look": [
+      0,
+      3.6,
+      13.6
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      24.5,
+      4.5,
+      0
+     ],
+     "look": [
+      -13.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      24.5
+     ],
+     "look": [
+      0,
+      3.6,
+      -13.6
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -24.5,
+      4.5,
+      0
+     ],
+     "look": [
+      13.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "vault_of_the_pale_conclave-conservatory",
+   "at": "vault_of_the_pale_conclave/conservatory",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -20.2
+     ],
+     "look": [
+      0,
+      3.6,
+      11.2
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      20.2,
+      4.5,
+      0
+     ],
+     "look": [
+      -11.2,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      20.2
+     ],
+     "look": [
+      0,
+      3.6,
+      -11.2
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -20.2,
+      4.5,
+      0
+     ],
+     "look": [
+      11.2,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "wreck_of_the_silver_sovereign-second_sky",
+   "at": "wreck_of_the_silver_sovereign/second_sky",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -20.2
+     ],
+     "look": [
+      0,
+      3.6,
+      11.2
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      24.5,
+      4.5,
+      0
+     ],
+     "look": [
+      -13.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      20.2
+     ],
+     "look": [
+      0,
+      3.6,
+      -11.2
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -24.5,
+      4.5,
+      0
+     ],
+     "look": [
+      13.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "wreck_of_the_silver_sovereign-siren_bath",
+   "at": "wreck_of_the_silver_sovereign/siren_bath",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -15.8
+     ],
+     "look": [
+      0,
+      3.6,
+      8.8
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      16.6,
+      4.5,
+      0
+     ],
+     "look": [
+      -9.2,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      15.8
+     ],
+     "look": [
+      0,
+      3.6,
+      -8.8
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -16.6,
+      4.5,
+      0
+     ],
+     "look": [
+      9.2,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "ziggurat_of_the_shattered_fang-rift_altar",
+   "at": "ziggurat_of_the_shattered_fang/rift_altar",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -21.6
+     ],
+     "look": [
+      0,
+      3.6,
+      12.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      21.6,
+      4.5,
+      0
+     ],
+     "look": [
+      -12.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      21.6
+     ],
+     "look": [
+      0,
+      3.6,
+      -12.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -21.6,
+      4.5,
+      0
+     ],
+     "look": [
+      12.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "ziggurat_of_the_shattered_fang-sluice_vault",
+   "at": "ziggurat_of_the_shattered_fang/sluice_vault",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -17.3
+     ],
+     "look": [
+      0,
+      3.6,
+      9.6
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      18.0,
+      4.5,
+      0
+     ],
+     "look": [
+      -10.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      17.3
+     ],
+     "look": [
+      0,
+      3.6,
+      -9.6
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -18.0,
+      4.5,
+      0
+     ],
+     "look": [
+      10.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "front-thorn_hedge",
+   "at": [
+    -1000.0,
+    490.0
+   ],
+   "hour": 16.8,
+   "weather": "clear",
+   "still": true,
+   "settle": 14,
+   "keys": [
+    {
+     "eye": [
+      7.1,
+      2.2,
+      -12.1
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      -7.1,
+      2.2,
+      12.1
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      17.2,
+      9,
+      -29.4
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    }
+   ]
+  },
+  {
+   "name": "front-broken_wheel",
+   "at": [
+    -1620.0,
+    640.0
+   ],
+   "hour": 16.8,
+   "weather": "clear",
+   "still": true,
+   "settle": 14,
+   "keys": [
+    {
+     "eye": [
+      12.1,
+      2.2,
+      -7.1
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      -12.1,
+      2.2,
+      7.1
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      29.4,
+      9,
+      -17.2
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    }
+   ]
+  },
+  {
+   "name": "front-korrath_line",
+   "at": [
+    4252.5,
+    -1562.5
+   ],
+   "hour": 16.8,
+   "weather": "clear",
+   "still": true,
+   "settle": 14,
+   "keys": [
+    {
+     "eye": [
+      7.4,
+      2.2,
+      -11.9
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      -7.4,
+      2.2,
+      11.9
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      17.9,
+      9,
+      -28.9
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    }
+   ]
+  },
+  {
+   "name": "front-long_grave",
+   "at": [
+    3710.0,
+    -250.0
+   ],
+   "hour": 16.8,
+   "weather": "clear",
+   "still": true,
+   "settle": 14,
+   "keys": [
+    {
+     "eye": [
+      7.1,
+      2.2,
+      -12.1
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      -7.1,
+      2.2,
+      12.1
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      17.2,
+      9,
+      -29.4
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    }
+   ]
+  },
+  {
+   "name": "front-pyre_rows",
+   "at": [
+    3320.0,
+    1720.0
+   ],
+   "hour": 16.8,
+   "weather": "clear",
+   "still": true,
+   "settle": 14,
+   "keys": [
+    {
+     "eye": [
+      12.1,
+      2.2,
+      -7.1
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      -12.1,
+      2.2,
+      7.1
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      29.4,
+      9,
+      -17.2
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    }
+   ]
+  },
+  {
+   "name": "front-tolling_field",
+   "at": [
+    3540.0,
+    2170.0
+   ],
+   "hour": 16.8,
+   "weather": "clear",
+   "still": true,
+   "settle": 14,
+   "keys": [
+    {
+     "eye": [
+      -5.3,
+      2.2,
+      -13.0
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      5.3,
+      2.2,
+      13.0
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      -12.9,
+      9,
+      -31.5
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    }
+   ]
+  },
+  {
+   "name": "front-fallen_colonnade",
+   "at": [
+    -1200.0,
+    1730.0
+   ],
+   "hour": 16.8,
+   "weather": "clear",
+   "still": true,
+   "settle": 14,
+   "keys": [
+    {
+     "eye": [
+      0.0,
+      2.2,
+      -14.0
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      -0.0,
+      2.2,
+      14.0
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      0.0,
+      9,
+      -34.0
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    }
+   ]
+  },
+  {
+   "name": "front-shedding_ground",
+   "at": [
+    -1058.0,
+    1376.0
+   ],
+   "hour": 16.8,
+   "weather": "clear",
+   "still": true,
+   "settle": 14,
+   "keys": [
+    {
+     "eye": [
+      -3.7,
+      2.2,
+      -13.5
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      3.7,
+      2.2,
+      13.5
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      -8.9,
+      9,
+      -32.8
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    }
+   ]
+  },
+  {
+   "name": "front-the_furrows",
+   "at": [
+    4540.0,
+    -5980.0
+   ],
+   "hour": 16.8,
+   "weather": "clear",
+   "still": true,
+   "settle": 14,
+   "keys": [
+    {
+     "eye": [
+      0.0,
+      2.2,
+      -14.0
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      -0.0,
+      2.2,
+      14.0
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      0.0,
+      9,
+      -34.0
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    }
+   ]
+  },
+  {
+   "name": "front-cold_clutch",
+   "at": [
+    2480.0,
+    -6850.0
+   ],
+   "hour": 16.8,
+   "weather": "clear",
+   "still": true,
+   "settle": 14,
+   "keys": [
+    {
+     "eye": [
+      7.1,
+      2.2,
+      -12.1
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      -7.1,
+      2.2,
+      12.1
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      17.2,
+      9,
+      -29.4
+     ],
+     "look": [
+      0,
+      1.5,
+      0
+     ],
+     "fov": 50
+    }
+   ]
+  }
+ ]
+}

@@ -246,7 +246,7 @@ fn white(at: Vec3, alpha: f32) -> ParticleEmitter {
         .with_shape(ParticleShape::Sphere)
         .with_color(rgb(255, 255, 255).with_alpha(alpha))
         .with_secondary_color(rgb(240, 247, 252).with_alpha(0.0))
-        .with_emissive_intensity(2.1)
+        .with_emissive_intensity(1.35)
         .with_lighting(1.0)
         .with_size_variation(0.7)
         .with_size_over_life(SizeOverLife::Expand)
@@ -269,31 +269,36 @@ fn drops(at: Vec3, count: u32, size: f32) -> ParticleEmitter {
         .with_burst_count(count)
 }
 
-/// Foam along a body that breaks the surface.
+/// Foam along a body that breaks the surface. Some 150 of these puffs lie on
+/// each other all the time, so each is thin and barely lifted: brighter ones
+/// pile up into cotton wool.
 fn wash(at: Vec3, own: &Own, size: f32) -> ParticleEmitter {
     let back = own.turn * Vec3::NEG_Z;
-    white(at, 0.3)
+    white(at, 0.07)
+        .with_emissive_intensity(1.25)
         .with_velocity(Vec3::new(back.x, 0.2, back.z) * 0.5)
         .with_spread(Vec3::new(1.3, 0.1, 1.3) * size)
-        .with_size(0.7 * size)
-        .with_lifetime(2.6)
+        .with_size(0.5 * size)
+        .with_lifetime(2.2)
         .with_burst_count(5)
 }
 
-/// A breath: a bushy column that hangs and drifts off.
+/// A breath: a bushy column that hangs and drifts off, a mist one sees the
+/// sky through.
 fn blow(at: Vec3, own: &Own, size: f32) -> [ParticleEmitter; 2] {
     let up = Vec3::new(0.0, 7.5, 0.0) * size + (own.turn * Vec3::Z).with_y(0.0) * 0.8;
     [
-        white(at, 0.22)
+        white(at, 0.035)
+            .with_emissive_intensity(0.85)
             .with_velocity(up)
-            .with_velocity_jitter(Vec3::new(1.0, 5.5, 1.0) * size)
-            .with_spread(Vec3::new(0.15, 0.3, 0.15) * size)
+            .with_velocity_jitter(Vec3::new(1.5, 5.5, 1.5) * size)
+            .with_spread(Vec3::new(0.2, 0.3, 0.2) * size)
             .with_drag(0.9)
             .with_turbulence(0.7)
             .with_size(0.4 * size)
             .with_lifetime(3.2)
             .with_burst_count(130),
-        drops(at, 90, size * 0.6).with_velocity(up).with_velocity_jitter(Vec3::new(1.6, 3.5, 1.6) * size).with_lifetime(1.6),
+        drops(at, 90, size * 0.35).with_velocity(up).with_velocity_jitter(Vec3::new(1.6, 3.5, 1.6) * size).with_lifetime(1.6),
     ]
 }
 
