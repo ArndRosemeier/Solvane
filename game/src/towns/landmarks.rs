@@ -63,7 +63,7 @@ pub(super) fn sight(name: &str, at: Place, art: &mut Art) -> EngineResult<()> {
 
 /// Keep the same mineral variation across new quays and ancient ruins.
 /// Each site can still apply its own weathering after this base finish.
-fn limestone(mesh: &mut Mesh) -> EngineResult<()> {
+pub(crate) fn limestone(mesh: &mut Mesh) -> EngineResult<()> {
     mesh.set_surface_material(SurfaceMaterial::STONE.with_variation(48., 5.));
     texture_layer(FacadeLayer::Limestone).apply_triplanar(mesh)
 }

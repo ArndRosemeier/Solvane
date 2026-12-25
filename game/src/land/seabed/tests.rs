@@ -250,3 +250,87 @@ fn export(c: &Continent, site: Site, path: &std::path::Path) -> EngineResult<()>
     write(&ground, Place::default());
     Ok(())
 }
+
+/// How far it is from random spots of the sea floor to the nearest thing on
+/// it, and how much lies about them.
+#[test]
+#[ignore = "slow: looks round two thousand spots of the whole sea of Veridia"]
+fn the_sea_floor_is_lively_almost_everywhere() -> EngineResult<()> {
+    let data = solvane_base::repo::data();
+    let c = crate::land::game_continent(data, crate::land::game_area()?, 8.)?;
+    let pockets = solvane_areas::pockets::PocketPlan::load(data, "veridia", &c).unwrap();
+    let c = c.with_pockets(std::sync::Arc::new(pockets));
+    let c = &c;
+    let [x0, z0, x1, z1] = c.map.bounds;
+    let mut rng = Rng::new(5);
+    let free = |_: f32, _: f32| true;
+    let mut spots = vec![];
+    // Half of them where players dive first, half anywhere.
+    while spots.len() < 600 {
+        let near = spots.len() % 2 == 0;
+        let (x, z) = if near {
+            (rng.range([-1900., -1600.]), rng.range([3760., 4020.]))
+        } else {
+            (rng.range([x0, x1]), rng.range([z0, z1]))
+        };
+        if let Some(w) = water(c, x, z).filter(|w| w.sea && w.depth() > 2.5 && w.depth() < 30.) {
+            spots.push((near, w));
+        }
+    }
+    let t = std::time::Instant::now();
+    let looked: Vec<_> = spots
+        .iter()
+        .map(|(near, w)| {
+            let at = Vec2::new(w.bed.x, w.bed.z);
+            let (mut reefs, mut all) = (f32::MAX, f32::MAX);
+            let mut count = 0;
+            for i in -1..=1 {
+                for j in -1..=1 {
+                    let cell = (at / CELL).floor().as_i64vec2() + engine::glam::I64Vec2::new(i, j);
+                    let (seed, p) = anchor(c.map.seed, cell.x, cell.y);
+                    if let Some(site) = survey(c, seed, p, &|_, _| false) {
+                        site.plant(c, |_, _, place| reefs = reefs.min(flat::dist(place.position, w.bed)));
+                    }
+                }
+            }
+            floor::lay(c, at - 6., at + 6., &free, &mut |_, _, place| {
+                let d = flat::dist(place.position, w.bed);
+                all = all.min(d);
+                count += usize::from(d < 6.);
+            });
+            (*near, w.bed, reefs, all.min(reefs), count)
+        })
+        .collect();
+    let took = t.elapsed();
+    for near in [true, false] {
+        let of = |k: usize| {
+            let mut v: Vec<f32> =
+                looked.iter().filter(|l| l.0 == near).map(|l| if k == 0 { l.2 } else { l.3 }).collect();
+            v.sort_by(f32::total_cmp);
+            let empty = v.iter().filter(|d| **d > 5.).count() * 100 / v.len();
+            (v[v.len() / 2], v[v.len() * 9 / 10], empty)
+        };
+        let things: usize = looked.iter().filter(|l| l.0 == near).map(|l| l.4).sum();
+        println!(
+            "near the brass coast {near}: nearest thing (median, 9 in 10, % over 5 m): reefs alone {:?}, with the floor {:?}; {} things within 6 m",
+            of(0),
+            of(1),
+            things / 300
+        );
+        assert!(of(1).2 <= 4, "too much bare sand");
+    }
+    println!("{took:?} for {} looks", looked.len());
+    for (_, bed, reefs, ..) in looked.iter().filter(|l| l.0 && l.2 > 9.).take(12) {
+        println!("bare before: {bed:?}, {reefs:.1} m");
+    }
+    let t = std::time::Instant::now();
+    let mut n = std::collections::BTreeMap::new();
+    for i in -4..4 {
+        for j in -4..4 {
+            let min = Vec2::new(-1750. + i as f32 * 64., 3900. + j as f32 * 64.);
+            floor::lay(c, min, min + 64., &free, &mut |k, _, _| *n.entry(k).or_insert(0) += 1);
+        }
+    }
+    println!("64 tiles of 64 m round the drowned street: {:?}, {n:?}", t.elapsed());
+    Ok(())
+}

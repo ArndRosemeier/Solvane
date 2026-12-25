@@ -29,3 +29,7 @@ OpenAI image generation. Put the roost above the bend in the road. Repeat the co
 ## [The Good Aunt](good-aunt.md)
 
 The striped sail marks the galley beside the boiler. Compare the auction notice and closed shutters with the serving hatch after the vote.
+
+## [The drowned street](drowned_street.webp)
+
+Meta Muse (`meta/muse-image-2`, 2026-12-25), from a description alone: a trading street of a drowned goblin port, a bell-tower at its end, lanterns that something living has moved into. What it teaches: houses on both sides make it a street, not a row of columns. Something large lies fallen across the view (a statue). Goods stand where they were left (a cart, jars, crates). Corals and weed grow on every edge, thickest at the foot of the walls. The light is cold, blue-green, and comes from jellies and anemones.
