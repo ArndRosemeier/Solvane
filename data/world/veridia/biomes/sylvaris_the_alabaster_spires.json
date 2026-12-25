@@ -78,7 +78,7 @@
     "tree_mix": ["silver_birch", "silver_birch", "linden", "oak"],
     "trees": 1.95,
     "shrub": "shrub",
-    "rock_tint": "#978b73",
+    "rock_tint": "#FFECC6",
     "talus_rocks": 0.89,
     "outcrop_rocks": 0.49,
     "brush": 0.82,

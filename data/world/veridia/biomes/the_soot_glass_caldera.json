@@ -50,7 +50,7 @@
     "tree_mix": ["burnt_pine", "burnt_pine", "birch_snag"],
     "trees": 1.0,
     "shrub": "char_shrub",
-    "rock_tint": "#4f4245",
+    "rock_tint": "#857175",
     "talus_rocks": 0.89,
     "outcrop_rocks": 0.7,
     "brush": 0.23,
