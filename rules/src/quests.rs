@@ -286,6 +286,9 @@ pub enum StepKind {
     Discover,
     /// Talk to the person `to` (and say `keyword`, when given).
     Talk,
+    /// Hold the piece of the Loom-Key `seal` (`endgame.json`). One earned
+    /// before the quest was taken counts: such a step is never waited on.
+    Seal,
 }
 
 /// One step of a quest.
@@ -318,6 +321,9 @@ pub struct Step {
     /// Stable key-source identifier in the shared world.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fixture: Option<String>,
+    /// A seal step's piece of the Loom-Key.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seal: Option<String>,
     /// A talk step's person.
     #[serde(default)]
     pub to: Option<String>,
@@ -451,6 +457,13 @@ pub struct QuestDef {
 }
 
 impl QuestDef {
+    /// The first step from `step` on that still asks something of a character
+    /// who holds `seals`.
+    fn open_from(&self, step: usize, seals: &BTreeSet<String>) -> usize {
+        let held = |s: &&Step| s.kind == StepKind::Seal && s.seal.as_ref().is_some_and(|id| seals.contains(id));
+        step + self.steps.iter().skip(step).take_while(held).count()
+    }
+
     /// Stable subject of a Continue row, also replayed when confirming a
     /// reward. Several errands at one speaker can share the same spoken word.
     pub fn step_subject(&self, step: usize) -> String {
@@ -713,27 +726,32 @@ pub mod fixtures {
     pub const HEART: &str = "underways/heart";
     /// The names scratched in a cell under Thornwall.
     pub const TALLY: &str = "thornwall/tally";
-    pub const OLD_SLUICE: &str = "undercroft_cisterns/old_sluice";
-    pub const MAGS_LEDGER: &str = "undercroft_cisterns/undercroft_ledger";
-    pub const GRUULS_TALLY: &str = "quarry_of_ur_korrath/quarry_tally";
-    pub const HORSE_SLUICE: &str = "ash_well_cisterns/horse_sluice";
-    pub const WELL_OATH: &str = "ash_well_cisterns/ash_well_oath";
-    pub const MILL_TALLY: &str = "the_mill_race/mill_tally";
-    pub const FLOUR_HOIST: &str = "the_mill_race/flour_hoist";
-    pub const BARROW_ROBBER: &str = "barrow_hill/barrow_robber";
-    pub const BOG_WITHIES: &str = "barrow_hill/bog_withies";
-    pub const GATHERERS_TALLY: &str = "sea_cliff_roosts/gatherers_tally";
-    pub const ROOST_CAPSTAN: &str = "sea_cliff_roosts/roost_capstan";
-    pub const SPLIT_TOOTH_SCOUT: &str = "split_tooth_ravine/split_tooth_scout";
-    pub const SILK_LINE: &str = "split_tooth_ravine/silk_line";
-    pub const NAMES_LOG: &str = "griffin_shelf/names_log";
-    pub const SHELF_LINE: &str = "griffin_shelf/shelf_line";
-    pub const FERRYMANS_RATES: &str = "mist_ferry_cellars/ferrymans_rates";
-    pub const BELL_ROPE: &str = "mist_ferry_cellars/bell_rope";
-    pub const ANGLER_TALLY: &str = "crocodile_bend_sinkhole/angler_tally";
-    pub const ROOT_WEDGE: &str = "crocodile_bend_sinkhole/root_wedge";
-    pub const GIANTS_SONG: &str = "quarry_of_ur_korrath/quarry_song";
+    pub const OLD_SLUICE: &str = "old_sluice";
+    pub const MAGS_LEDGER: &str = "undercroft_ledger";
+    pub const GRUULS_TALLY: &str = "quarry_tally";
+    pub const HORSE_SLUICE: &str = "horse_sluice";
+    pub const WELL_OATH: &str = "ash_well_oath";
+    pub const MILL_TALLY: &str = "mill_tally";
+    pub const FLOUR_HOIST: &str = "flour_hoist";
+    pub const BARROW_ROBBER: &str = "barrow_robber";
+    pub const BOG_WITHIES: &str = "bog_withies";
+    pub const GATHERERS_TALLY: &str = "gatherers_tally";
+    pub const ROOST_CAPSTAN: &str = "roost_capstan";
+    pub const SPLIT_TOOTH_SCOUT: &str = "split_tooth_scout";
+    pub const SILK_LINE: &str = "silk_line";
+    pub const NAMES_LOG: &str = "names_log";
+    pub const SHELF_LINE: &str = "shelf_line";
+    pub const FERRYMANS_RATES: &str = "ferrymans_rates";
+    pub const BELL_ROPE: &str = "bell_rope";
+    pub const ANGLER_TALLY: &str = "angler_tally";
+    pub const ROOT_WEDGE: &str = "root_wedge";
+    pub const GIANTS_SONG: &str = "quarry_song";
+    /// The books of Bel-Khaz: an order for twelve nursery lamps.
+    pub const LAMP_DOCKET: &str = "khaz_docket";
+    pub const VALVE_LEDGER: &str = "khaz_ledger";
+    pub const LAMP_MOLD: &str = "khaz_pattern";
     pub(super) const ALL: &[&str] = &[
+        LAMP_DOCKET, VALVE_LEDGER, LAMP_MOLD,
         NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, DARK_COMPASS, WATERPROOF_BOOK, WHEEL, BLOOM, FREIGHT, FERRY, TOWER,
         SHUTTER, SIGNAL, HEART, TALLY, OLD_SLUICE, MAGS_LEDGER, GRUULS_TALLY, GIANTS_SONG,
         HORSE_SLUICE, WELL_OATH, MILL_TALLY, FLOUR_HOIST, BARROW_ROBBER, BOG_WITHIES, FERRYMANS_RATES, BELL_ROPE, ANGLER_TALLY, ROOT_WEDGE, GATHERERS_TALLY, ROOST_CAPSTAN, SPLIT_TOOTH_SCOUT, SILK_LINE, NAMES_LOG, SHELF_LINE,
@@ -912,9 +930,9 @@ impl QuestBook {
                             return Err(at("a discovery needs one fixture and no map place"));
                         }
                     }
-                    StepKind::Explore => {
+                    StepKind::Explore | StepKind::Seal => {
                         if s.place.is_none() {
-                            return Err(at("an explore step needs a place"));
+                            return Err(at("an explore or seal step needs a place"));
                         }
                     }
                     StepKind::Talk => match &s.to {
@@ -964,6 +982,7 @@ impl QuestBook {
         book.check_histories()?;
         book.check_dialogue(rules)?;
         book.check_paths(rules)?;
+        book.check_key(rules)?;
         book.check_objectives(rules)?;
         Ok(book)
     }
@@ -1398,10 +1417,10 @@ impl QuestBook {
     }
 
     fn advance(&self, log: &mut QuestLog, id: &str) -> Vec<News> {
-        let a = log.active.get_mut(id).expect("advancing an active quest");
-        a.step += 1;
-        a.have = 0;
         let q = self.quest(id).expect("advancing a known quest");
+        let a = log.active.get_mut(id).expect("advancing an active quest");
+        a.step = q.open_from(a.step + 1, &log.seals);
+        a.have = 0;
         if a.step >= q.steps.len() && !a.ready(q) {
             return vec![News::Progress { quest: id.into(), step: a.step, have: 1, need: 1 }];
         }
@@ -1419,7 +1438,9 @@ impl QuestBook {
         level: impl Into<Access<'a>>,
     ) -> Result<News, QuestRefusal> {
         self.can_take(log, quest, level)?;
-        log.active.insert(quest.to_string(), Active::default());
+        let q = self.quest(quest).expect("checked by can_take");
+        let step = q.open_from(0, &log.seals);
+        log.active.insert(quest.to_string(), Active { step, ..Active::default() });
         Ok(News::Accepted {
             quest: quest.to_string(),
         })
@@ -1574,6 +1595,19 @@ impl QuestBook {
         });
         events.extend(self.credit_parallel(log, |g| matches!(g, Goal::Explore { place: id } if id == place)));
         events
+    }
+
+    /// The character earned the piece of the Loom-Key `seal`.
+    pub fn on_seal(&self, log: &mut QuestLog, seal: &str) -> Vec<News> {
+        if !log.seals.insert(seal.to_owned()) {
+            return vec![];
+        }
+        self.visit(log, |s| s.kind == StepKind::Seal && s.seal.as_deref() == Some(seal))
+    }
+
+    /// Whether `log` has taken `quest`, now or before.
+    pub fn begun(&self, log: &QuestLog, quest: &str) -> bool {
+        log.active.contains_key(quest) || log.done.contains(quest)
     }
 
     /// Only ask the host to check clues a character currently needs.

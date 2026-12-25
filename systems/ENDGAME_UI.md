@@ -15,6 +15,10 @@ One access path. Four personal **Sovereign Veil-Seals** together forge the chara
 
 The bible's Astrolabe Key and Dragon-Tear were separate keys; they are now reagents of two seals, so there is one key. "Crafted or earned" (01 §4.1) is the same key. The faction triangle decides which side of the Frozen Crown seal a player can reach.
 
+**The story leads to the seals** ([chapter 08](../world_bible/08_the_loom_key.md), Arnd 2026-12-25). `access.story` in `data/endgame.json` is its first quest, and each seal may have a `lead`: the quest from which on the character knows where the piece lies, and what the journal then says of it. A quest waits for a piece with a step of kind `seal`; a piece earned before counts, and that step is passed over. The journal's **Loom-Key page** (`game/src/quest_ui/loom_key.rs`) is there from the first story quest or the first piece on. It draws the key in its four parts and inks in what is found.
+
+The 20 Star-Ash Shards and the smith's re-tempering go when the forging is built: crafting is parked, and the story itself earns the standing with the Way-Spire Keepers.
+
 ## Tether (END-02)
 
 Any one sealed party member opens the portal. Unsealed friends enter as **Tethered Companions** with boss participation, loot rolls, quest credit and seal progress. If the anchor leaves or dies out of the realm, companions are pulled out after 60 s.

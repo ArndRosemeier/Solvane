@@ -109,7 +109,7 @@ impl QuestBook {
         }
         let step = q.steps.get(a.step)?;
         match step.kind {
-            StepKind::Explore | StepKind::Kill => step.place.as_deref().map(Destination::Place),
+            StepKind::Explore | StepKind::Kill | StepKind::Seal => step.place.as_deref().map(Destination::Place),
             StepKind::Discover => step.fixture.as_deref().map(Destination::Fixture),
             _ => None,
         }
