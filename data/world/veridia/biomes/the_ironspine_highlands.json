@@ -68,7 +68,7 @@
     "tree_mix": ["spruce", "pine", "pine"],
     "trees": 0.85,
     "shrub": "heath_shrub",
-    "rock_tint": "#717572",
+    "rock_tint": "#F2F9F4",
     "talus_rocks": 0.89,
     "outcrop_rocks": 0.49,
     "brush": 0.46,

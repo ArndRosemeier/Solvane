@@ -599,6 +599,11 @@ pub fn ground_layers(
             layers = layers.with_glow(i, glow_of(g)?)?;
         }
     }
+    // Where a cold land's cliffs run out onto gentle ground their rock wears
+    // snow too: bare, it drew a dark rim round every patch of it.
+    for roles in palette.roles.iter().flatten() {
+        layers = layers.with_snowed_over(roles[recipes::CLIFF])?;
+    }
     if let Some([walls, floors]) = palette.under_land {
         layers = layers.with_under_land(UnderLand { walls, floors })?;
         if palette.under_land_damp > 0.0 {
@@ -1846,7 +1851,10 @@ fn add_rocks(out: &mut ModelSets) -> EngineResult<()> {
             foot: r.foot,
             height: r.height,
         };
-        let set = build_all(&[0u32, 1, 2], |&k| rock_model(shape, k + 11))?;
+        // All of a granite region's stone, whatever its shape: left to its
+        // shape, a slab came in red banded beds among grey blocks.
+        let granite = Some(NaturalLayer::RockFace);
+        let set = build_all(&[0u32, 1, 2], |&k| rock_model_with(shape, k + 11, granite))?;
         out.push((
             name.to_string(),
             false,

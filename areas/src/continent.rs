@@ -649,6 +649,8 @@ pub struct Continent {
     river_index: Buckets,
     brook_index: Buckets,
     road_index: Buckets,
+    /// The level of each of the map's `flats`.
+    flats: Vec<f32>,
     /// The pads under settlements and camps ([`Pad`]), once the rivers are cut.
     pads: Vec<Pad>,
     /// Dungeons carved into the land (`data/dungeons`): their sites shape
@@ -1065,17 +1067,25 @@ impl Continent {
             roads: vec![],
             bridges: vec![],
             floods: vec![],
+            flats: vec![],
             pads: vec![],
         };
         c.finish_landforms(&own);
-        c.bake_lakes();
-        c.bake_rivers();
-        c.pads = c.bake_pads();
-        c.bake_roads();
-        c.bake_brooks();
-        c.floods = c.bake_floods();
+        c.bake_waters_and_ways();
         c.survey_sites();
         c
+    }
+
+    /// What is cut into the finished landforms, each step on the ground the
+    /// one before it left.
+    fn bake_waters_and_ways(&mut self) {
+        self.bake_lakes();
+        self.bake_rivers();
+        self.flats = self.bake_flats();
+        self.pads = self.bake_pads();
+        self.bake_roads();
+        self.bake_brooks();
+        self.floods = self.bake_floods();
     }
 
     /// These foundations depend on the finished road and flood heights.
@@ -1355,7 +1365,31 @@ impl Continent {
         for l in &self.lakes {
             h = l.shape(h, x, z);
         }
-        h
+        self.flattened(x, z, h)
+    }
+
+    /// The map's level strips ([`crate::world::Flat`]), with a ragged edge
+    /// and a seventh of the land's own rise and fall left in them.
+    fn flattened(&self, x: f32, z: f32, h: f32) -> f32 {
+        // `flats` holds the levels, empty while they are worked out.
+        self.map.flats.iter().zip(&self.flats).fold(h, |h, (f, level)| {
+            let d = polyline_distance(&f.line, [x, z], false);
+            if d > f.half_m + f.fade_m * 1.3 {
+                return h;
+            }
+            let edge = d + f.fade_m * 0.3 * fbm2(self.map.seed ^ 0xF1A7, x / 34.0, z / 34.0, 3);
+            h + (level - h) * 0.86 * (1.0 - smoothstep(f.half_m, f.half_m + f.fade_m, edge))
+        })
+    }
+
+    fn bake_flats(&self) -> Vec<f32> {
+        let mean = |f: &crate::world::Flat| {
+            let [a, b] = f.line;
+            let along = |k: i32| k as f32 / 12.0;
+            let at = |t: f32| self.laked(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t);
+            (0..=12).map(|k| at(along(k))).sum::<f32>() / 13.0
+        };
+        self.map.flats.iter().map(mean).collect()
     }
 
     /// Layer 5: pads under settlements and camps.

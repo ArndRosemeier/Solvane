@@ -297,6 +297,30 @@
         "tailored/belt": ["#4a3524"]
       }
     },
+    "stoneborn_thanes": {
+      "peoples": { "giantkin": 1.0 },
+      "women": 0.4,
+      "colours": {
+        "tailored/gambeson": ["#4a5260", "#5c5348"],
+        "tailored/tunic": ["#59636f", "#6a5c4a"],
+        "tailored/jerkin": ["#4a3726", "#3a2c20"],
+        "tailored/mantle": ["#8a7a64", "#6b7480", "#5a4632"],
+        "tailored/hose": ["#3a3630"],
+        "tailored/robe": ["#4e5a6c", "#6a5a48"]
+      }
+    },
+    "scalebound_broods": {
+      "peoples": { "drakeborn": 1.0 },
+      "women": 0.5,
+      "colours": {
+        "tailored/gambeson": ["#4a4a7a", "#3c4a6a"],
+        "tailored/tunic": ["#5a5690", "#4a6a86"],
+        "tailored/jerkin": ["#2e2c3a"],
+        "tailored/mantle": ["#8a90d8", "#5c4e9a", "#a8c4d8"],
+        "tailored/hose": ["#2c2c38"],
+        "tailored/robe": ["#6a5ea8", "#7fa6c4"]
+      }
+    },
     "vanguard_of_solkara": {
       "peoples": { "drakeborn": 1.0 },
       "women": 0.5,
@@ -401,6 +425,26 @@
         ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/coif"],
         ["briefs", "tailored/gambeson", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/cap"]
       ]
+    },
+    "kraghold_exile": {
+      "style": "two_hand",
+      "main": "greataxe",
+      "wear": [["briefs", "tailored/gambeson", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle", "tailored/gl_leather"], ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]]
+    },
+    "thane_horn_singer": {
+      "style": "staff",
+      "main": "quarterstaff",
+      "wear": [["briefs", "tailored/robe", "tailored/belt", "tailored/boots", "tailored/mantle"]]
+    },
+    "brood_warden": {
+      "style": "two_hand",
+      "main": "spear",
+      "wear": [["briefs", "tailored/gambeson", "tailored/cuirass", "tailored/hose", "tailored/belt_plate", "tailored/boots", "tailored/mantle"], ["briefs", "tailored/tunic", "tailored/jerkin", "tailored/br_leather", "tailored/hose", "tailored/belt", "tailored/boots", "tailored/mantle"]]
+    },
+    "brood_wind_caller": {
+      "style": "staff",
+      "main": "staff",
+      "wear": [["briefs", "tailored/robe", "tailored/belt", "tailored/boots", "tailored/mantle"]]
     },
     "vanguard_shieldbearer": {
       "style": "one_hand_shield",

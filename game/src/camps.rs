@@ -69,6 +69,8 @@ pub enum Hue {
     Cold,
     /// The green fire of the serpent's people.
     Venom,
+    /// The violet fire dragons breathe on stones.
+    Rift,
 }
 
 impl CampFire {
@@ -78,6 +80,7 @@ impl CampFire {
             Hue::Warm => fire,
             Hue::Cold => fire.with_color(rgba(120, 205, 255, 165)).with_secondary_color(rgba(26, 70, 190, 90)),
             Hue::Venom => fire.with_color(rgba(150, 255, 130, 165)).with_secondary_color(rgba(20, 130, 60, 90)),
+            Hue::Rift => fire.with_color(rgba(196, 140, 255, 165)).with_secondary_color(rgba(84, 34, 190, 90)),
         }
     }
 
@@ -87,6 +90,7 @@ impl CampFire {
             Hue::Warm => Lamp::fire(at),
             Hue::Cold => Lamp::point(at, rgb(112, 190, 255), self.intensity, self.range).flicker(0.12),
             Hue::Venom => Lamp::point(at, rgb(130, 255, 120), self.intensity, self.range).flicker(0.12),
+            Hue::Rift => Lamp::point(at, rgb(178, 118, 255), self.intensity, self.range).flicker(0.12),
         };
         // Green reads far brighter than fire of the same strength.
         let share = if self.hue == Hue::Venom { 0.5 } else { 1.0 };
