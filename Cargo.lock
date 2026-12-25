@@ -1240,7 +1240,9 @@ version = "0.1.0"
 dependencies = [
  "engine",
  "solvane_areas",
+ "solvane_base",
  "solvane_game",
+ "solvane_rules",
 ]
 
 [[package]]

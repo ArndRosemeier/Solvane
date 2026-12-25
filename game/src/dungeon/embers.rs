@@ -7,7 +7,10 @@ use solvane_areas::dungeon::Warren;
 use solvane_base::flat;
 
 const NEAR_M: f32 = 46.;
-const FAR_M: f32 = 54.;
+/// What flies at a great fall is seen from further off.
+const FALL_NEAR_M: f32 = 150.;
+/// So much further off they go out again.
+const LINGER_M: f32 = 8.;
 /// Embers rise from one place in so many metres of a run.
 const EVERY_M: f32 = 5.5;
 const HAZE_EVERY_M: f32 = 11.;
@@ -15,9 +18,26 @@ const HAZE_EVERY_M: f32 = 11.;
 pub struct Embers {
     /// Along the run, where nearness is asked.
     path: Vec<Vec3>,
+    near_m: f32,
     embers: Vec<ParticleEmitter>,
     haze: Vec<LocalFog>,
     shown: Option<(Vec<EmitterId>, Vec<LocalFogId>)>,
+}
+
+/// Drops of gold that fly up from a box round `at`.
+fn drops(at: Vec3, spread: Vec3, up: f32) -> ParticleEmitter {
+    ParticleEmitter::embers(at, 1.)
+        .with_silhouette(ParticleSilhouette::Animated(engine::particles::ParticleMask::Droplet))
+        .with_spread(spread)
+        .with_velocity(Vec3::Y * up)
+        .with_velocity_jitter(Vec3::new(1.6, up * 0.35, 1.6))
+        .with_acceleration(Vec3::Y * 0.6)
+        .with_drag(0.)
+        .with_size(0.3)
+        .with_size_variation(0.75)
+        .with_velocity_stretch(0.05)
+        .with_color(rgb(255, 214, 118))
+        .with_secondary_color(rgb(255, 150, 44))
 }
 
 pub(super) fn of(warren: &Warren) -> Vec<Embers> {
@@ -72,7 +92,37 @@ impl Embers {
                     .rising(1.8)
             })
             .collect();
-        Self { path: path.into_iter().map(|(at, _)| at).collect(), embers, haze, shown: None }
+        Self { path: path.into_iter().map(|(at, _)| at).collect(), embers, haze, near_m: NEAR_M, shown: None }
+    }
+
+    /// Gold that climbs a wall, `half` its width to either side: it splashes at
+    /// its foot, throws drops on its way and lets go of more at the lip.
+    pub(super) fn fall(foot: Vec3, lip: Vec3, half: f32) -> Self {
+        let tall = lip.y - foot.y;
+        let mid = (foot + lip) * 0.5;
+        let on_the_way = drops(mid, Vec3::new(half * 1.1, tall * 0.5, half * 1.1), 5.).with_rate(tall * 1.6).with_lifetime(1.8);
+        let mut out = Self::rising(foot, 0., half);
+        out.embers.push(on_the_way);
+        out.embers.push(drops(lip, Vec3::new(half, 0.3, half), 7.).with_rate(half * 10.).with_lifetime(2.6));
+        out.path.push(lip);
+        out
+    }
+
+    /// Gold that goes up free out of `foot`, `tall` metres high.
+    pub(super) fn rising(foot: Vec3, tall: f32, half: f32) -> Self {
+        // What the lake throws up falls back into it.
+        let splash = drops(foot, Vec3::new(half, 0.1, half), 6.5)
+            .with_rate(half * 24.)
+            .with_velocity_jitter(Vec3::new(3.2, 3., 3.2))
+            .with_acceleration(Vec3::NEG_Y * 9.)
+            .with_lifetime(1.5);
+        let mut embers = vec![splash];
+        if tall > 0. {
+            let mid = foot + Vec3::Y * tall * 0.5;
+            embers.push(drops(mid, Vec3::new(half * 1.3, tall * 0.5, half * 1.3), 8.).with_rate(tall * 2.2).with_lifetime(2.4));
+        }
+        let haze = LocalFog::haze(foot + Vec3::Y * 2.5, Vec3::new(half * 3.2, 7., half * 3.2)).edge(2.4).density(0.03).patchiness(0.6).rising(2.4);
+        Self { path: vec![foot], near_m: FALL_NEAR_M, embers, haze: vec![haze], shown: None }
     }
 
     /// Once a frame.
@@ -80,14 +130,14 @@ impl Embers {
         let eye = world.camera().eye();
         let within = |m: f32| self.path.iter().any(|p| p.distance_squared(eye) < m * m);
         match self.shown.take() {
-            Some(shown) if within(FAR_M) => self.shown = Some(shown),
+            Some(shown) if within(self.near_m + LINGER_M) => self.shown = Some(shown),
             Some((embers, haze)) => {
                 world.particles_mut().stop_all(&embers);
                 for id in haze {
                     world.local_fog_mut().remove(id);
                 }
             }
-            None if within(NEAR_M) => {
+            None if within(self.near_m) => {
                 let start = |e: &ParticleEmitter| world.particles_mut().start(e.clone());
                 let embers = self.embers.iter().map(start).collect::<EngineResult<_>>()?;
                 let haze = (self.haze.iter())

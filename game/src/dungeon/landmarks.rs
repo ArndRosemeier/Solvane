@@ -294,6 +294,8 @@ pub(super) struct Art {
     pub live: Vec<Live>,
     /// The same, seen only until the local character has done a quest.
     pub until: Vec<(Live, &'static str)>,
+    /// What flies at its falls of lava.
+    pub drops: Vec<super::embers::Embers>,
     /// Water that falls into its pools.
     pub falls: Vec<engine_waterfalls::Waterfall>,
     /// Its fires.

@@ -30,6 +30,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[path = "host_apprentice.rs"]
 mod apprentice;
+#[path = "host_flight.rs"]
+mod flight;
 #[path = "host_arms.rs"]
 mod arms;
 pub use apprentice::Trail;
@@ -994,6 +996,8 @@ pub struct Mob {
     pub veteran: Option<u64>,
     /// One that may carry a weapon (host_arms.rs): the seed of what it is.
     pub arms: Option<u64>,
+    /// On the wing to another place (host_flight.rs).
+    pub aloft: bool,
 }
 
 /// How a wild animal meets people (`data/wildlife.json` behaviour).
@@ -1056,6 +1060,7 @@ pub struct MobOrder {
 
 pub struct Host {
     hunt: apprentice::Hunt,
+    flights: flight::Flights,
     /// Mutate only in host_events.rs.
     events: solvane_rules::happenings::EventsState,
     rooms: std::sync::Arc<population::rooms::Rooms>,
@@ -1205,6 +1210,7 @@ impl Host {
         Host {
             rules,
             hunt: Default::default(),
+            flights: Default::default(),
             events: Default::default(),
             speeds: Speeds::from_rules(rules),
             region: region.into(),
@@ -1619,6 +1625,7 @@ impl Host {
             faction,
             veteran: None,
             arms: None,
+            aloft: false,
         });
         if camp != usize::MAX {
             self.camp_mobs.entry(camp).or_default().push(unit);
@@ -1706,6 +1713,7 @@ impl Host {
             faction: None,
             veteran: None,
             arms: None,
+            aloft: false,
         });
         self.emit(Event::MobSpawned { unit });
         Ok(unit)
@@ -2629,6 +2637,9 @@ impl Host {
                 return Some(order);
             }
         }
+        if let Some(order) = self.flight_order(unit, dt) {
+            return Some(order);
+        }
         let m = self.mobs.get(&unit)?;
         let u = self.fight.unit(unit);
         // The game moves wild animals, except one that stood its ground
@@ -2751,6 +2762,7 @@ impl Host {
         self.watch_notice();
         self.forget_warnings();
         self.hunt_tick();
+        self.flight_tick();
         self.fight.step();
         self.riding_tick();
         self.follow_pets();

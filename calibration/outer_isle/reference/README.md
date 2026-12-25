@@ -38,3 +38,7 @@ Frame 355 at `-1375,14.1,2879,-1368,16.5,2873`. Read the bearings against the ro
 Original OpenAI illustration for the discovery panel, stored as game/ui/img/wonders/brine_furnace.webp. It illustrates the story and is not a game capture.
 
 > 16:9 horizontal landscape, edge-to-edge gorgeous richly illustrated location discovery picture for a fantasy RPG. The Brine Furnace in the Drowned Dynamo, below a coastal goblin pump works. Inside a brooding high vaulted roughly hewn volcanic cave, luminous electric turquoise mineral veins forming long sinuous streaks climb halfway up an old stone gallery stair. A single warm golden shaft of light falls through a crack in the rock, illuminating tiny motes and glimmering crystals. Thin patinated copper pipework lashed to the rock, a broken copper pressure gauge and old salt-encrusted red iron wheel in foreground, squat masonry piers, dark seawater glints beneath the stair. Strong silhouette and readable lighting. A sense of quiet discovery. Painterly, lavish fantasy realism, no figures, no text, no frame, no logos or HUD.
+
+## drowned_street.webp
+
+Meta Muse (`meta/muse-image-2`, 2026-12-25), painted over a dive frame at `-1750,3891` looking south along Lower Copper Street, with the camera and every shape kept. It asked for flames that could not burn under water to become glowing sea life, for stone that has lain in the sea for generations, and for the sand around the street to be overgrown and strewn with ruins. Arnd had seen a film of the street: no props in it, and burning lights.

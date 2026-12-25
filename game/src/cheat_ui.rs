@@ -394,12 +394,19 @@ impl CheatUi {
         ) {
             *pick = Some(CheatPick::Cheat(Cheat::Heal));
         }
+        // The target, killed or brought to half health, side by side.
         let kill = match &v.target {
             Some(t) => format!("Kill {t}"),
-            None => "Kill the target (none)".into(),
+            None => "Kill the target".into(),
         };
-        if b("kill", 6.0, &kill, ButtonKind::Danger, v.target.is_some()) {
+        let half = row(left, 6.0, 200.0);
+        let halve = half.translate(vec2(210.0, 0.0));
+        let (some, danger) = (v.target.is_some(), ButtonKind::Danger);
+        if ui.button(("cheat", "kill"), half, &kill, danger, some).clicked {
             *pick = Some(CheatPick::Cheat(Cheat::KillTarget));
+        }
+        if ui.button(("cheat", "halve"), halve, "Halve its health", danger, some).clicked {
+            *pick = Some(CheatPick::Cheat(Cheat::HalveTarget));
         }
         if b("die", 7.0, "Die (try death and the gravestone)", ButtonKind::Danger, true) {
             *pick = Some(CheatPick::Cheat(Cheat::Die));

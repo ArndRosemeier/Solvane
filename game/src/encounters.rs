@@ -574,7 +574,7 @@ pub struct ModelLook {
     /// How it shows a cast; without it a cast has no pose and ends in the attack clip.
     #[serde(default)]
     pub casting: Option<CastClips>,
-    /// The clip it flies with while a status tagged `airborne` is on it.
+    /// The clip it flies with when it covers ground on the wing (`bodies::wings`).
     #[serde(default)]
     pub aloft: Option<String>,
     pub walk_mps: f32,

@@ -207,7 +207,7 @@ Applying `deform("giant")` (`2.6×` dungeon elites up to `6×–12×` overland w
 - **Classic EQ Dragon Encounter Grammar (Small-Group & Solo-Mastery Pinnacle):**
   - *Draconic Fear Aura:* Periodic encounter-wide dread requiring Cleric/Paladin/Bard *Courage* wards, personal resist tonics/procedural Magic Resist affixes, or timed self-cleanses.
   - *Sacred Positional Discipline:* **Front** = lethal *Tempest Breath Cone* (resist check + defensive cooldowns); **Rear** = punishing *Tail Swipe* stun/knockback; **Flanks** = the melee sweet spot.
-  - *Wing Buffet & Aerial Strafes:* Knockbacks near cliff edges; during airborne phases, small groups or solo heroes duck behind shattered spires while burning down swooping **Wyverns** and **Drakeborn Wyrm-Guard**.
+  - *Wing Buffet & Aerial Strafes:* Knockbacks near cliff edges; dragons fight with their feet on the ground and fly only to get somewhere (Arnd, 2026-12-25): at half health Vaelryx sweeps over her foes and lands behind them, while small groups or solo heroes duck behind shattered spires while burning down swooping **Wyverns** and **Drakeborn Wyrm-Guard**.
   - *The Giant vs. Dragon Blood-Feud:* Echoing Velious's iconic faction war, allying with **Hall of the Frost-Thane** makes you Kill-on-Sight to the **Scalebound Broods** (and vice versa)—unlocking mutually exclusive Seeded Epic armor templates, draconic/giantish languages, and lair shortcuts.
 
 ### 4. Veil-Tear Planar Outsiders (`[New Bespoke Rig]`)
