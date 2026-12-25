@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.881 (2026-12-24)
+
+- **Trunks under hanging leaves have light.** Some were still pitch black in 0.874: a willow's leaves counted as solid walls for the light that comes from all round.
+- **No grain on surfaces close to the camera** out in the far regions, on the ground, leaves, stones and people.
+- **Snow on cliffs lies in drifts**, not in hard white triangles, and without a dark rim where it meets the snow on the ground.
+- **Loose rocks are no longer much darker than their cliffs.** In nineteen regions their tint made them up to nine times darker. A tint that would make rocks black is refused when the game loads its data. Granite slabs no longer come in red beds.
+- **Folds in the ground near the camera** are no longer drawn as dark lines.
+- Engine 0.527.
+
 ## 0.879 (2026-12-24)
 
 - **A scan for flickering surfaces** over everything built: 23 towns, 30 dungeons, the keep, the abbey, the estate, camps
