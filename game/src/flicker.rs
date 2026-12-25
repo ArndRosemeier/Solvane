@@ -9,7 +9,7 @@ use engine::{
 use std::{backtrace::Backtrace, cell::RefCell, collections::BTreeMap, rc::Rc};
 
 /// A box and the calls that led to it (looked up only when it clashes).
-type Note = (Vec3, Vec3, Rc<Backtrace>);
+pub(crate) type Note = (Vec3, Vec3, Rc<Backtrace>);
 
 thread_local! {
     /// Boxes in the frame of a mesh still in the making.

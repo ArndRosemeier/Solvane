@@ -55,20 +55,33 @@ pub(crate) fn count_round(
 ) -> usize {
     hanging(name, world, ground, scan)
         + flickering(name, world, ground, scan, 0.02)
-        + inside_out(name, world, &scan)
+        + inside_out(name, world, &scan, (&[], Vec3::ZERO))
 }
 
 /// Prints which closed bodies in `world` are drawn inside out (one looks
-/// through their front into a hollow), and says how many.
-pub(crate) fn inside_out(name: &str, world: &World, scan: &WorldScan) -> usize {
+/// through their front into a hollow), a line for each cause with the biggest
+/// of its bodies, and says how many bodies. `notes` know who drew what was
+/// built on the spot; their frame is the world's plus `shift`.
+pub(crate) fn inside_out(
+    name: &str,
+    world: &World,
+    scan: &WorldScan,
+    (notes, shift): (&[crate::flicker::Note], Vec3),
+) -> usize {
     let found = world.find_inside_out(scan);
+    let mut causes = std::collections::BTreeMap::<String, (usize, _)>::new();
+    // (Biggest first.)
     for s in &found.shells {
+        let makers = crate::flicker::makers(notes, s.lo + shift, s.hi + shift);
+        let cause = format!("{} [{makers}]", found.source_name(s.source));
+        causes.entry(cause).or_insert((0, *s)).0 += 1;
+    }
+    for (cause, (many, s)) in causes {
         println!(
-            "{name}: {:.2} is inside out at {:.1}, {} triangles of {}",
+            "{name}: {many} inside out, {:.2} at {:.1}, {} triangles of {cause}",
             s.hi - s.lo,
-            s.centre(),
+            s.centre() + shift,
             s.triangles,
-            found.source_name(s.source),
         );
     }
     found.shells.len()

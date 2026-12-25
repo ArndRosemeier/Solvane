@@ -443,7 +443,7 @@ pub(super) fn driftwood(k: u64) -> EngineResult<Mesh> {
 fn board(m: &mut Mesh, a: Vec3, b: Vec3, flat: Vec3, size: [f32; 2], rng: &mut Rng, dye: Color) -> EngineResult<()> {
     let along = (b - a).normalize();
     let up = (flat - along * flat.dot(along)).normalize();
-    let side = along.cross(up);
+    let side = up.cross(along);
     let [w, h] = size.map(|s| s * 0.5);
     let corners = [(1., 1.), (-1., 1.), (-1., -1.), (1., -1.)];
     let far = a.distance(b);
@@ -597,4 +597,14 @@ pub(super) fn hulk(k: u64) -> EngineResult<Mesh> {
     wooden(&mut m)?;
     m.set_growth(Growth { moss: 0.12, lichen: 0.3, stains: 0.4 })?;
     Ok(m)
+}
+
+#[test]
+fn a_board_looks_out_whichever_way_it_lies() -> EngineResult<()> {
+    for (to, flat) in [(Vec3::X, Y), (-Vec3::X, Y), (Vec3::Z, Vec3::X), (Vec3::new(1., 0.4, 2.), Y)] {
+        let mut m = Mesh::new();
+        board(&mut m, Vec3::ZERO, to * 2., flat, [0.24, 0.1], &mut Rng::new(5), Color::WHITE)?;
+        assert_eq!(engine::inside_out::find(&m.build()), [], "{to} {flat}");
+    }
+    Ok(())
 }

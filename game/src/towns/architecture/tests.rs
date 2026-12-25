@@ -911,7 +911,7 @@ fn no_face_of_a_town_flickers() -> EngineResult<()> {
         let found = flicker::Flickers::in_world(&world, &notes, middle, "house", |p| earth.solid(p) || p.y < UNDER_WATER);
         causes += found.print(id, (60, 0.9));
         let all = engine::world::WorldScan { max_triangles: 60_000_000, ..Default::default() };
-        causes += crate::faults::inside_out(id, &world, &all);
+        causes += crate::faults::inside_out(id, &world, &all, (&notes, middle));
         Ok(())
     })?;
     assert_eq!(causes, 0, "causes of faces that fight over the same place, and bodies inside out (printed above)");
