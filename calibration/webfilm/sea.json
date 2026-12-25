@@ -420,6 +420,88 @@
      "fov": 56
     }
    ]
+  },
+  {
+   "name": "drowned-lanterns",
+   "at": [
+    -1750,
+    0.0,
+    3890
+   ],
+   "hour": 12.5,
+   "weather": "clear",
+   "settle": 4,
+   "under_land": false,
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      -1.6,
+      -3.4,
+      9.5
+     ],
+     "look": [
+      17,
+      -3.9,
+      21.1
+     ],
+     "fov": 60
+    },
+    {
+     "eye": [
+      1.1,
+      -3.6,
+      11.2
+     ],
+     "look": [
+      19,
+      -4.0,
+      22.4
+     ],
+     "fov": 57
+    }
+   ]
+  },
+  {
+   "name": "drowned-statue",
+   "at": [
+    -1750,
+    0.0,
+    3890
+   ],
+   "hour": 12.5,
+   "weather": "clear",
+   "settle": 4,
+   "under_land": false,
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      8.6,
+      -3.5,
+      -5.6
+     ],
+     "look": [
+      4,
+      -5.0,
+      5
+     ],
+     "fov": 60
+    },
+    {
+     "eye": [
+      6.7,
+      -4.0,
+      -1.2
+     ],
+     "look": [
+      3.6,
+      -5.5,
+      6
+     ],
+     "fov": 57
+    }
+   ]
   }
  ]
 }
