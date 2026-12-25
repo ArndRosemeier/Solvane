@@ -7,7 +7,7 @@ use std::borrow::Cow;
 
 pub(crate) struct Slab {
     pub rings: [[Vec3; 6]; 3],
-    pub light: Light,
+    pub wash: Wash,
     pub grain: Vec3,
     pub metres: Span,
 }
@@ -41,6 +41,24 @@ impl Light {
     pub fn color(self) -> Color {
         let v = self.0;
         Color { r: v, g: v, b: v, a: 1. }
+    }
+}
+
+/// What the points of a slab carry.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Wash {
+    /// It wears a rock's picture, which has the colour.
+    Light(Light),
+    /// It wears no picture (Engine's plain stone): this is its colour.
+    Plain(Color),
+}
+
+impl Wash {
+    fn color(self) -> Color {
+        match self {
+            Self::Light(light) => light.color(),
+            Self::Plain(color) => color,
+        }
     }
 }
 
@@ -80,7 +98,7 @@ impl Slab {
             let v = n.cross(u);
             let [a, b, c, d] = p.map(|point| {
                 let id = mesh.add_point(point)?;
-                mesh.set_point_color(id, self.light.color())?;
+                mesh.set_point_color(id, self.wash.color())?;
                 mesh.set_point_uv(id, [point.dot(u) / self.metres.0, point.dot(v) / self.metres.0])?;
                 Ok::<_, EngineError>(id)
             });
@@ -121,7 +139,7 @@ pub(crate) fn split(rng: &mut Rng, foot: Vec3, size: Vec3, drift: Vec3) -> Slab 
     }
     Slab {
         rings,
-        light: Light::new(rng.range([0., 1.])),
+        wash: Wash::Light(Light::new(rng.range([0., 1.]))),
         grain: Vec3::new(-dip, 1., twist * 0.42).normalize(),
         metres: Span::new(rng.range([0., 1.])),
     }

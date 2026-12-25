@@ -176,6 +176,32 @@ const MOUTH_M: f32 = 150.0;
 /// A cleft that ends against this much standing rock is a blind end, not
 /// a mouth, metres.
 const PLUG_M: f32 = 14.0;
+/// The land outside a mouth leads on this far, climbing no more than
+/// [`CLIMB_M`] over its base, metres.
+const LEADS_M: f32 = 24.0;
+const CLIMB_M: f32 = 4.0;
+
+/// Does the land lead on from `land`, away from the cleft's end? `rise` is
+/// the blocks' height over it.
+fn leads_on(land: P2, end: P2, rise: &dyn Fn(P2) -> f32) -> bool {
+    const STEP: f32 = 2.0;
+    let out = [land[0] - end[0], land[1] - end[1]];
+    let mut seen = std::collections::HashSet::from([(0i32, 0i32)]);
+    let mut stack = vec![(0, 0)];
+    while let Some((i, j)) = stack.pop() {
+        if (i as f32).hypot(j as f32) * STEP > LEADS_M {
+            return true;
+        }
+        for next in [(i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)] {
+            let q = [land[0] + next.0 as f32 * STEP, land[1] + next.1 as f32 * STEP];
+            let outside = (q[0] - end[0]) * out[0] + (q[1] - end[1]) * out[1] > 0.0;
+            if outside && rise(q) <= CLIMB_M && seen.insert(next) {
+                stack.push(next);
+            }
+        }
+    }
+    false
+}
 
 impl District {
     /// Where a cleft ends at the open, the wall it splits runs across its
@@ -234,6 +260,11 @@ impl District {
                     continue;
                 };
                 let back = e.gap.min(len * 0.5) + FLOOR_M;
+                // A dip in the block, no way out: its cut would be a niche.
+                let land = [end[0] + dir[0] * reach, end[1] + dir[1] * reach];
+                if !leads_on(land, end, &|q| rise(q).map_or(0.0, |r| r.0)) {
+                    continue;
+                }
                 let a = unbend(seed, [end[0] - u[0] * back, end[1] - u[1] * back]);
                 let mid = unbend(seed, end);
                 let b = unbend(seed, [end[0] + dir[0] * (reach + 6.0), end[1] + dir[1] * (reach + 6.0)]);

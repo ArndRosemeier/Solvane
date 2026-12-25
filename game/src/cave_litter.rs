@@ -9,7 +9,7 @@ use solvane_areas::dungeon::Warren;
 use solvane_areas::litter::{litter, Litter, LitterKind, Strewn, Thing};
 use solvane_areas::noise::Rng;
 
-use crate::land::fracture::split;
+use crate::land::fracture::{split, Wash};
 
 /// How far off each kind is still drawn (metres).
 fn seen_m(kind: LitterKind) -> f32 {
@@ -60,7 +60,7 @@ fn stone(pieces: &[[f32; 2]], seed: u64) -> EngineResult<Mesh> {
         };
         let drift = Vec3::new(rng.range([-0.06, 0.06]), 0., rng.range([-0.06, 0.06]));
         let mut slab = split(&mut rng, foot, Vec3::new(half, high, deep), drift);
-        slab.color = rgb(255, 255, 255);
+        slab.wash = Wash::Plain(rgb(255, 255, 255));
         slab.draw(&mut mesh)?;
     }
     Ok(mesh)

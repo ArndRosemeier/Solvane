@@ -8,7 +8,7 @@
 //! Built on the tile worker; one mesh per rock material per tile, with
 //! collision. The lattice is the world's, so a slab is the same whichever
 //! tile streams it, at any tile size.
-use super::{fracture::{Light, Slab, Span}, outcrops::clear};
+use super::{fracture::{Light, Slab, Span, Wash}, outcrops::clear};
 use engine::{prelude::*, stream::Tile};
 use solvane_areas::{
     continent::Continent,
@@ -174,7 +174,7 @@ fn plate(rng: &mut Rng, centre: Vec3, out: Vec3, bed_m: f32, long: f32) -> Slab 
     }
     Slab {
         rings,
-        light: Light::new(rng.range([0., 1.])),
+        wash: Wash::Light(Light::new(rng.range([0., 1.]))),
         grain: (Vec3::Y + right * tilt).normalize(),
         metres: Span::new(rng.range([0., 1.])),
     }
