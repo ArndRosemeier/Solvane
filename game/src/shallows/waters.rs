@@ -29,6 +29,11 @@ impl Survey {
             bottom.beach(c, site);
             schools.insert(None, shoal::stock(site));
         }
+        // (No corner of the lattice has this name.)
+        const STREET: Option<[i64; 2]> = Some([i64::MAX; 2]);
+        if let Some([x, z]) = quarter::bell_at(c).filter(|at| solvane_base::flat::dist(focus, *at) < 95.) {
+            schools.insert(STREET, shoal::street(Vec3::new(x, c.height(x, z), z)));
+        }
         for i in a - 2..=a + 2 {
             for j in b - 2..=b + 2 {
                 if let Some((seed, water)) = nursery(c, i, j) {

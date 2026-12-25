@@ -17,6 +17,30 @@ fn stand(p: Vec3) -> Place {
     Place::new(p.x, p.y, p.z)
 }
 
+/// The drowned street's goods: each file once, with its places.
+fn wares(goods: Vec<quarter::ruins::Prop>) -> EngineResult<Vec<(Mesh, Vec<Place>, f32)>> {
+    let root = crate::pockets::props_dir();
+    let mut files = BTreeMap::<&str, (Vec<Place>, f32)>::new();
+    for p in goods {
+        let file = files.entry(p.file).or_insert((vec![], p.range));
+        file.0.push(p.place);
+    }
+    let mut out = vec![];
+    for (file, (places, range)) in files {
+        if file.starts_with("statues/") {
+            let mut mesh = crate::material_assets::mesh(root.join(file), &root)?;
+            crate::towns::landmarks::limestone(&mut mesh)?;
+            mesh.set_growth(Growth { moss: 0.7, lichen: 0.6, stains: 1. })?;
+            out.push((mesh, places, range));
+            continue;
+        }
+        for part in crate::material_assets::scene(&root.join(file), &root)?.parts {
+            out.push((part, places.clone(), range));
+        }
+    }
+    Ok(out)
+}
+
 impl Trail {
     pub(super) fn prepare(c: &Continent) -> EngineResult<Self> {
         let land = Expedition::survey(c).map_err(EngineError::InvalidValue)?;
@@ -33,6 +57,7 @@ impl Trail {
             ))
         };
         add(divers::shed()?, Vec3::new(x, c.height(x, z), z), 155.);
+        let mut goods = Vec::new();
         let mut small = BTreeMap::<&str, Vec<Place>>::new();
         for m in &land.0 {
             let at = m.bed;
@@ -41,6 +66,8 @@ impl Trail {
                 "bell" => {
                     add(quarter::belfry()?, at, 86.);
                     add(quarter::street()?, at, 86.);
+                    add(quarter::ruins::masonry(&|x, z| c.height(x, z), at)?, at, 86.);
+                    goods.extend(quarter::ruins::props(&|x, z| c.height(x, z), at));
                 }
                 "dome" => {
                     add(divers::dome(m.find.id == "coast/lease")?, at, 68.);
@@ -52,6 +79,9 @@ impl Trail {
                     small.entry(key).or_default().push(stand(at));
                 }
             }
+        }
+        for (model, places, range) in wares(goods)? {
+            models.push((Batch { mesh: model.prepare(), places }, range));
         }
         for (kind, places) in small {
             let model = if kind == "hatch" {
