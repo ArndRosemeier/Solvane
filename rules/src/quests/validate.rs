@@ -81,8 +81,7 @@ impl QuestBook {
         Ok(())
     }
 
-    /// Every piece of the Loom-Key a quest waits for exists, and the key
-    /// page of the journal follows quests of this book.
+    /// Every piece of the Loom-Key a quest waits for exists.
     pub(super) fn check_key(&self, rules: &Rules) -> Result<(), LoadError> {
         let access = &rules.endgame.access;
         for (q, s) in self.file.quests.iter().flat_map(|q| q.steps.iter().map(move |s| (&q.id, s))) {
@@ -91,6 +90,12 @@ impl QuestBook {
                 return Err(LoadError(format!("quest `{q}`: a seal step, and no other, names a seal; unknown seal {:?}", s.seal)));
             }
         }
+        Ok(())
+    }
+
+    /// The key page of the journal follows quests of this world's book.
+    pub(super) fn check_story(&self, rules: &Rules) -> Result<(), LoadError> {
+        let access = &rules.endgame.access;
         let leads = access.seals.iter().filter_map(|s| s.lead.as_ref());
         for id in leads.map(|l| &l.quest).chain([&access.story]) {
             if self.quest(id).is_none() {

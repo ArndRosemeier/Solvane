@@ -768,7 +768,8 @@ impl QuestBook {
     fn load_path(path: &Path, rules: &Rules) -> Result<QuestBook, LoadError> {
         let mut file: QuestFile = solvane_base::files::read_json(path).map_err(LoadError)?;
         file.histories = Histories::load(&path.with_file_name("histories.json"))?;
-        Self::new(file, rules).map_err(|e| LoadError(format!("{}: {}", path.display(), e.0)))
+        (Self::new(file, rules).and_then(|book| book.check_story(rules).map(|()| book)))
+            .map_err(|e| LoadError(format!("{}: {}", path.display(), e.0)))
     }
 
     /// Checks a file's content (and the histories its topics link) against the rules.

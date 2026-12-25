@@ -1558,6 +1558,7 @@ mod forge_rewards {
         assert!(old.seals.is_empty());
     }
 
+    // Over budget: it alone proves that these quests can be finished. Twenty could not.
     #[test]
     fn every_mark_a_quest_looks_for_can_be_read_where_it_stands() {
         let rules = solvane_rules::test_rules();

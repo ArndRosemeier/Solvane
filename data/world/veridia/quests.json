@@ -13742,8 +13742,7 @@
           "targets": [
             "blood_fang_raider",
             "blood_fang_bowman",
-            "blood_fang_bonecaller",
-            "blood_fang_warlord"
+            "blood_fang_bonecaller"
           ],
           "count": 1,
           "chance": 0.25,
