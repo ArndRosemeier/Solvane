@@ -20,6 +20,7 @@ JSON (market, streets, houses, fixtures, posts), to find a free place for the ne
 | `SIGHT` | Where it stands | Code |
 | --- | --- | --- |
 | `steam_clock` | Cinderwick, south-west corner of the market | `towns/landmarks/cinderwick/clock.rs` |
+| `solkara` | The great stair and its lava, on the real land (`SIGHT_ROUND=x,z`, views in the world's metres, y over the ground) | `towns/landmarks/solkara.rs`, `lava_run.rs` |
 | `ore_mine` | Khaz-Dûrn, side wall of the great hall | `towns/landmarks/holds/forge/mine.rs` |
 | `merry_go_round` | Brambleford, on the green | `towns/landmarks/brambleford/carousel.rs` |
 | `sundial` | Solkara, the Sun-Terrace, east of the road | `towns/landmarks/solkara/dial.rs` |
