@@ -2254,6 +2254,17 @@ fn bars_a_way(c: &Continent, rule: &OpenRule, x: f32, z: f32, reach: f32) -> boo
         && (c.on_passage(x, z, reach) || c.old_track(x, z).is_some_and(|(off, _)| off < 2.5 + reach))
 }
 
+/// Would a rock with its foot at `at` lie across a summit or a ridge like a
+/// board, both its ends out in the air? One that reaches out over a slope on
+/// one side only is held by the hill on the other. Rocks that reach less than
+/// a metre are let lie.
+fn lies_over_a_ridge(at: Vec3, reach: f32, ground: impl Fn(f32, f32) -> f32) -> bool {
+    const ACROSS: [[f32; 2]; 4] = [[1., 0.], [0., 1.], [0.71, 0.71], [0.71, -0.71]];
+    let end = 0.75 * reach;
+    let in_the_air = |x: f32, z: f32| ground(at.x + x * end, at.z + z * end) < at.y - 0.1;
+    reach >= 1.0 && ACROSS.iter().any(|&[x, z]| in_the_air(x, z) && in_the_air(-x, -z))
+}
+
 /// Whether a rule may plant here for what runs or stands near: bank trees
 /// near the water's edge, reeds in it, everything else clear of it.
 fn beside_water(c: &Continent, rule: &OpenRule, x: f32, z: f32) -> bool {
@@ -2423,10 +2434,13 @@ impl Land {
                 } else if rule.sink > 0.0 {
                     let size = (p.scale * 1.4).min(fracture::largest(kind));
                     let s = self.models.fitted(model, rule, size);
-                    if bars_a_way(c, rule, p.position.x, p.position.z, self.models.reach(model) * s) {
+                    let reach = self.models.reach(model) * s;
+                    let at = p.position - Vec3::Y * s * rule.sink;
+                    if bars_a_way(c, rule, at.x, at.z, reach)
+                        || lies_over_a_ridge(at, reach, |x, z| c.drawn_height(x, z))
+                    {
                         continue;
                     }
-                    let at = p.position - Vec3::Y * s * rule.sink;
                     let place = Place::new(at.x, at.y, at.z)
                         .with_yaw_deg(p.yaw_degrees)
                         .with_stretch(Vec3::new(s, s * 0.7, s));
@@ -4089,11 +4103,13 @@ impl Land {
 
     // Scatter and all three grass channels start at the uncut height map.
     // Probe just beneath the roots so intact ground above a tunnel stays green.
+    // The ground is drawn from voxels a metre apart, so it falls away that far
+    // beside a cut: a stone on the rim of the Root Maw's yard hung over it.
     fn excavated(&self, x: f32, z: f32) -> bool {
         self.continent
             .as_ref()
             .is_some_and(|c| {
-                c.dungeons_at(x, z).any(|w| surface_cut(w, x, self.height(x, z), z))
+                c.dungeons_at(x, z).any(|w| beside_a_cut(w, x, z, |x, z| self.height(x, z)))
                     || c.cellars().is_some_and(|c| c.holds([x, self.height(x, z) - 0.3, z]))
             })
     }
@@ -4147,6 +4163,16 @@ impl Land {
 
 fn surface_cut(w: &Warren, x: f32, h: f32, z: f32) -> bool {
     w.open([x, h - 0.3, z]) > 0.
+}
+
+/// Whether the ground at (x, z) is cut away, or drawn lower for a cut next to it.
+fn beside_a_cut(w: &Warren, x: f32, z: f32, height: impl Fn(f32, f32) -> f32) -> bool {
+    const BESIDE: [[f32; 2]; 4] = [[0.9, 0.], [-0.9, 0.], [0., 0.9], [0., -0.9]];
+    let open = w.open([x, height(x, z) - 0.3, z]);
+    // Metres to the nearest carved room or passage: far from any there is no
+    // need to look on all sides.
+    let near = open > -2.5;
+    open > 0. || near && BESIDE.iter().any(|[a, b]| surface_cut(w, x + a, height(x + a, z + b), z + b))
 }
 
 impl WorldGenerator for Land {
@@ -5666,11 +5692,27 @@ mod tests {
     }
 
     #[test]
+    fn no_rock_lies_over_a_ridge_like_a_board() {
+        let at = Vec3::new(0., -0.4, 0.);
+        // Level ground and an even slope carry it, however steep.
+        assert!(!lies_over_a_ridge(at, 3., |_, _| 0.));
+        assert!(!lies_over_a_ridge(at, 3., |x, z| 1.4 * x - 0.5 * z));
+        // A ridge and a summit fall away at both its ends.
+        assert!(lies_over_a_ridge(at, 3., |x, _| -0.8 * x.abs()));
+        assert!(lies_over_a_ridge(at, 3., |x, z| -0.6 * x.hypot(z)));
+        assert!(!lies_over_a_ridge(at, 0.6, |x, z| -0.6 * x.hypot(z)));
+    }
+
+    #[test]
     fn excavated_surface_rejects_all_foliage_but_keeps_the_tunnel_roof() {
         let w = crate::dungeon::keep::crypt::test_crypt();
         assert!(surface_cut(&w, 15., 0., 0.));
         assert!(!surface_cut(&w, 15., 0., -30.));
         assert!(!surface_cut(&w, 0., 0., 0.));
+        let flat = |x, z| beside_a_cut(&w, x, z, |_, _| 0.);
+        assert!(flat(15., 0.) && !flat(0., 0.));
+        let rim = (0..300).map(|i| i as f32 * 0.05).find(|x| surface_cut(&w, *x, 0., 0.)).unwrap();
+        assert!(flat(rim - 0.8, 0.) && !flat(rim - 1.2, 0.), "a metre beside the cut is bare too");
         let code = include_str!("land.rs").split("mod tests {").next().unwrap();
         let foot = code.split_once("fn wall_foot(").unwrap().1;
         assert!(foot.split_once("\n    }").unwrap().0.contains(".entrance_lane("));

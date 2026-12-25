@@ -93,7 +93,7 @@ pub(super) fn crossing(
         }
         m.lamps.push((base - Y * 4., cold(), 28., 16.));
         if i % 5 == 0 {
-            m.crown(X * x, width * 0.5 + 1., false)?;
+            m.crown(X * x, width * 0.5 + 1., 0., false)?;
         }
     }
     let layer = bark()?;
@@ -353,14 +353,16 @@ impl Casting {
         Ok(())
     }
 
-    fn crown(&mut self, p: Vec3, r: f32, bound: bool) -> EngineResult<()> {
+    /// An arch of roots over `p`. Its ends go on `foot` metres into the ground.
+    fn crown(&mut self, p: Vec3, r: f32, foot: f32, bound: bool) -> EngineResult<()> {
         for j in 0..5 {
             let path: [_; 21] = std::array::from_fn(|i| {
                 let a = PI * i as f32 / 20.;
                 let warp = (a * 3. + p.x + j as f32 * 0.43).cos();
+                let sunk = if i % 20 == 0 { foot } else { 0. };
                 (
                     p + Z * (r + 0.22 * j as f32 + 0.48 * warp) * a.cos()
-                        + Y * ((r + 1.6 + warp) * a.sin())
+                        + Y * ((r + 1.6 + warp) * a.sin() - sunk)
                         + X * ((j as f32 - 2.) * 0.51 + 0.61 * (a * 5. + j as f32).sin()),
                     if j == 1 { 0.11 } else { 0.53 },
                 )
@@ -382,7 +384,8 @@ impl Casting {
     pub(super) fn grove(&mut self, form: Form) -> EngineResult<()> {
         if form == Form::RootArch {
             // Mouth convention is local Z forward. The living arch faces local X.
-            self.crown(Vec3::ZERO, 5., false)?;
+            // The land beside a way in lies up to two metres lower than its floor.
+            self.crown(Vec3::ZERO, 5., 3., false)?;
             self.lamps.push((Y * 3., honey(), 30., 12.));
         } else {
             let bound = form == Form::Tangle;
