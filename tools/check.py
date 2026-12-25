@@ -19,7 +19,6 @@ import sys
 import time
 
 
-
 def forgotten() -> list[str]:
     """Files that lie in the checkout but were never added to git (.gitignore counts): a new
     module among them builds here and nowhere else (Engine 0.532 went to main without one)."""
