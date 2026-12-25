@@ -9,7 +9,7 @@
       "spring": [-1321, 46, 4400],
       "drops_m": [11, 51, 60, 73, 92, 106, 128],
       "bridges": [{"at_m": 83, "width_m": 2.6}],
-      "fall_out_m": 10
+      "fall_out_m": 19
     }
   ]
 }

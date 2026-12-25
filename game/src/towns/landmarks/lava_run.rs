@@ -177,9 +177,30 @@ impl Works<'_> {
 
     /// Stone by stone, the shade of each its own.
     fn stone(&mut self, at: Vec3, axes: [Vec3; 3], h: Vec3) -> EngineResult<()> {
+        self.sooted(at, axes, h, 0.)
+    }
+
+    /// [`Self::stone`], blackened by as much `soot` (0..1).
+    fn sooted(&mut self, at: Vec3, axes: [Vec3; 3], h: Vec3, soot: f32) -> EngineResult<()> {
         let t = self.rng.f32();
-        let dye = rgb(104, 97, 101).lerp(rgb(168, 154, 146), t);
+        let dye = rgb(104, 97, 101).lerp(rgb(168, 154, 146), t).lerp(rgb(30, 26, 27), soot);
         block(&mut self.basalt, at, axes, h, dye, CUT, &mut self.rng)
+    }
+
+    /// How many bays the bronze bands part a wall into. A window comes
+    /// between every two of them.
+    fn bays([from, to]: [f32; 2]) -> usize {
+        ((to - from) / STRAP_EVERY_M).round().max(1.) as usize
+    }
+
+    /// How black the smoke of the next window has made a stone `d` metres
+    /// down the run, its middle `up` metres over the lava.
+    fn soot(ends: [f32; 2], d: f32, up: f32) -> f32 {
+        let bay = (ends[1] - ends[0]) / Self::bays(ends) as f32;
+        let k = ((d - ends[0]) / bay).round();
+        let off = (d - ends[0] - k * bay).abs();
+        let there = k > 0. && k < Self::bays(ends) as f32 && up > -0.45;
+        if there { (1. - off / 0.95).max(0.) * 0.9 } else { 0. }
     }
 
     /// How a wall `high` metres over its foundation is coursed: the top of
@@ -238,10 +259,12 @@ impl Works<'_> {
                     }
                     let thick = WALL_M * 0.5 * self.rng.range([0.95, 1.07]) + if heavy { 0.05 } else { 0. };
                     let h = Vec3::new(thick, high * 0.5 - 0.008, long * 0.5 - 0.007);
-                    self.stone(mid.with_y(y), [Y.cross(down), Y, down], h)?;
+                    let soot = Self::soot([from, to], d - long * 0.5, y - r.level);
+                    self.sooted(mid.with_y(y), [Y.cross(down), Y, down], h, soot)?;
                 }
             }
             self.bind(side, r, [from, to])?;
+            self.cinders(side, [from, to])?;
         }
         Ok(())
     }
@@ -259,7 +282,7 @@ impl Works<'_> {
             let y = top + self.rng.range([0.015, 0.035]) - 0.07;
             add_turned(&mut self.bronze, mid.with_y(y), axes, Vec3::new(0.075, 0.1, long * 0.5 - 0.015), worn_bronze())?;
         }
-        let n = ((to - from) / STRAP_EVERY_M).round().max(1.) as usize;
+        let n = Self::bays([from, to]);
         for i in 0..n {
             let d = from + (to - from) * (i as f32 + 0.5) / n as f32;
             let s = self.spot(d);
@@ -288,6 +311,24 @@ impl Works<'_> {
             if i > 0 {
                 self.grille(side, d, r.level)?;
             }
+        }
+        Ok(())
+    }
+
+    /// What the lava spits over the wall: cinders in heaps along its foot.
+    fn cinders(&mut self, side: f32, [from, to]: [f32; 2]) -> EngineResult<()> {
+        let mut d = from;
+        while d < to {
+            d += self.rng.range([0.1, 0.62]);
+            let near = self.rng.f32();
+            let s = self.spot(d);
+            let out = self.outer() + 0.12 + near * near * 1.1;
+            let at = s.at + s.across * side * out;
+            let size = self.rng.range([0.05, 0.13]) * (1.3 - near * 0.7);
+            let on = self.land(at) + size * 0.2;
+            let axes = crate::dungeon::landmarks::hewn::axes(self.rng.range([0., 360.]));
+            let h = Vec3::new(size, size * self.rng.range([0.5, 0.9]), size * self.rng.range([0.7, 1.2]));
+            block(&mut self.basalt, at.with_y(on), axes, h, rgb(46, 42, 44), SPLIT, &mut self.rng)?;
         }
         Ok(())
     }
