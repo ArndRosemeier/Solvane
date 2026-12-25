@@ -5933,26 +5933,26 @@ mod tests {
     /// 1..=MAX_SCATTER_RULES valid coalesced rules, keeps Red Crags bank
     /// distinct from its desert floor, and attaches cleanly to GroundLayers.
     /// Ground trodden bare in a land with an earth and a road dust of its own
-    /// is never one even sheet: earth, dust and the ground from before all
-    /// lead somewhere on it. A region without them keeps its even earth.
+    /// is never one even sheet: earth and dust lie in patches, and the ground
+    /// from before shows through, most of all towards the edge. A region without them keeps its even earth.
     #[test]
     fn trodden_ground_is_broken_up_where_the_land_has_its_own_dust() {
         const OLD: usize = 40;
-        let lead = |t: Trodden, i: usize| {
+        let lead = |t: Trodden, worn: f32, i: usize| {
             let mut w = [0.0; engine::ground_paint::MAX_GROUND_LAYERS];
             w[OLD] = 1.0;
-            t.lay(&mut w, [(i % 40) as f32 * 3.0, (i / 40) as f32 * 3.0], 1.0, 0.0);
+            t.lay(&mut w, [(i % 40) as f32 * 3.0, (i / 40) as f32 * 3.0], worn, 0.0);
             assert!((w.iter().sum::<f32>() - 1.0).abs() < 1e-3 && w.iter().all(|v| *v >= 0.0));
             (0..w.len()).max_by(|a, b| w[*a].total_cmp(&w[*b])).unwrap()
         };
         let own = Trodden { dry: 10, wet: 11, wetness: 1.0, dust: Some(12) };
-        let leads: Vec<usize> = (0..1600).map(|i| lead(own, i)).collect();
-        for layer in [10, 12, OLD] {
-            let n = leads.iter().filter(|l| **l == layer).count();
-            assert!(n >= 40, "layer {layer} leads on {n} of 1600 spots");
-        }
+        let spots = |layer: usize, worn: f32| (0..1600).filter(|i| lead(own, worn, *i) == layer).count();
+        let (earth, dust, old) = (spots(10, 1.0), spots(12, 1.0), spots(OLD, 1.0));
+        assert!(earth >= 160 && dust >= 160, "earth leads on {earth} of 1600 spots, dust on {dust}");
+        let edge = spots(OLD, 0.7);
+        assert!(old > 0 && edge > 4 * old, "the old ground leads on {old} inside, {edge} at the edge");
         let even = Trodden { dust: None, ..own };
-        assert!((0..1600).all(|i| lead(even, i) == 10));
+        assert!((0..1600).all(|i| lead(even, 1.0, i) == 10));
     }
 
     /// Grom-Vash's lanes are the Red Crags' own red dust and ruts, not the
