@@ -7,6 +7,11 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - **The falls of gold in the Veil of Flame spray.** They were smooth sheets. Now they tear into strands and drops on their way
   up, foam where they run fast, splash where they leave a lake and throw drops over the lip, in a warm haze.
 
+- Dragons fight standing on the ground and fly only to get somewhere. Vaelryx hovered on the spot through her whole fight;
+  now at half health she sweeps over you, lands a few steps behind you and fights on. The four great dragons also take
+  wing when you are far off and there is room for their wings, and land before they reach you.
+- The cheat menu can bring your target to half health, to see what a boss does then.
+
 ## 0.895 (2026-12-25)
 
 - **The drowned street looks lived in once more.** Two ruined houses one can swim through stand along Lower Copper
