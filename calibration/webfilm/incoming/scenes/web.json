@@ -5,7 +5,7 @@
  "reef": {"from": 0, "to": 6.2, "still": 4.7},
  "kelp": {"from": 0, "to": 6.8, "still": 5},
  "stag": {"from": 0, "to": 7.1, "still": 5.8},
- "whales": {"master": "whales-valenport", "from": 1, "to": 11.5, "still": 7.2},
+ "whales": {"master": "whales-valenport", "from": 1.9, "to": 11.5, "still": 7.2},
  "cinderwick": {"from": 5.2, "to": 10, "still": 9.2},
  "sylvaris": {"from": 3, "to": 10, "still": 8.5},
  "vael-root": {"from": 0, "to": 10, "still": 9},
