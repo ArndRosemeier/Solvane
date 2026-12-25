@@ -14,7 +14,7 @@
     "top": {"set": "red_slickrock", "tile_m": 4.5},
     "outcrops": 0.27,
     "cliff": {"set": "basalt_face", "tile_m": 1.65},
-    "talus": {"set": "basalt_scree", "tile_m": 3.0},
+    "talus": {"set": "basalt_scree", "tile_m": 3.0, "stones": {"amount": 0.8, "size": 0.45, "color": "#5E5B5A"}},
     "road": {"set": "red_track", "tile_m": 3.0},
     "ruts": {"set": "red_ruts", "tile_m": 3.0},
     "verge": {"set": "terra_rossa", "tile_m": 3.0},

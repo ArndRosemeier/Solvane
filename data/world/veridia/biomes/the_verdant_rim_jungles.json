@@ -26,7 +26,8 @@
     },
     "talus": {
       "set": "basalt_scree",
-      "tile_m": 3.0
+      "tile_m": 3.0,
+      "stones": {"amount": 0.8, "size": 0.45, "color": "#5E5B5A"}
     },
     "road": {"set": "forest_track", "tile_m": 3.0},
     "ruts": {"set": "forest_ruts", "tile_m": 3.0},

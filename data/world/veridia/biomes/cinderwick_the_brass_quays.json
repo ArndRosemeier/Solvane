@@ -23,7 +23,7 @@
         "on_slopes": 0.44
       }
     },
-    "talus": {"set": "basalt_scree", "tile_m": 3.0},
+    "talus": {"set": "basalt_scree", "tile_m": 3.0, "stones": {"amount": 0.8, "size": 0.45, "color": "#5E5B5A"}},
     "road": {"set": "basalt_setts", "tile_m": 3.2},
     "ruts": {"set": "lane_ruts", "tile_m": 3.0},
     "verge": {"set": "verge", "tile_m": 2.0},

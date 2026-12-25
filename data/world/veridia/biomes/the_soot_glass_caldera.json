@@ -15,7 +15,8 @@
     "cliff": {"set": "basalt_face", "tile_m": 1.65, "glow": {"strength": 1.8, "cover": 0.22}},
     "talus": {
       "set": "basalt_scree",
-      "tile_m": 3.0
+      "tile_m": 3.0,
+      "stones": {"amount": 0.8, "size": 0.45, "color": "#5E5B5A"}
     },
     "road": {"set": "trodden_earth", "tile_m": 3.0},
     "ruts": {"set": "forest_ruts", "tile_m": 3.0},
