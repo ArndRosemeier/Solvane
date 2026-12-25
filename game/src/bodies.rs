@@ -11,11 +11,14 @@ pub mod arms;
 mod awakening;
 mod blows;
 mod filmed;
+pub mod heading;
 #[cfg(test)]
 mod in_place;
 pub mod moves;
 pub mod riding;
 mod stands;
+#[cfg(test)]
+mod unrest;
 pub mod wings;
 pub use stands::Stands;
 
@@ -1469,7 +1472,7 @@ impl CreatureModels {
                 )));
             }
         }
-        let hit_s = model
+        let mut hit_s = model
             .find_clip(&clips.attack)
             .map_or(0.4, |c| c.duration * ml.hit_at.unwrap_or(looks.hit_at));
         let height_m = ml.height_m.unwrap_or_else(|| model_height(&model)) * ml.scale;
@@ -1488,6 +1491,7 @@ impl CreatureModels {
             }
             // A blow starts and ends in the stand it fights from.
             let guard = stands.guard.as_ref().unwrap_or(&clips.idle);
+            hit_s *= blows::weight(height_m);
             blows = book
                 .teach(&mut model, &lively.rig, guard, hit_s)
                 .map_err(of_its_own)?;
@@ -1495,6 +1499,11 @@ impl CreatureModels {
             if lively.rig.plan() != BodyPlan::Blob {
                 deaths = falls(&mut model, &lively.rig, &clips.idle).map_err(of_its_own)?;
             }
+        }
+        let round: Vec<&String> = [&clips.idle, &clips.walk, &clips.run].into_iter().chain(&stands.guard).chain(&ml.aloft)
+            .chain(ml.casting.iter().map(|c| &c.hold)).chain(ml.life.values()).collect();
+        for clip in model.clips.iter().map(|c| c.name.clone()).collect::<Vec<_>>() {
+            model.smooth_clip(&clip, round.contains(&&clip))?;
         }
         Ok(CreatureModel {
             lively: Some(lively),

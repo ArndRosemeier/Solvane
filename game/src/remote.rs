@@ -85,7 +85,7 @@ struct Other {
     wardrobe: Option<Wardrobe>,
     held: Held,
     feet: Vec3,
-    yaw: f32,
+    heading: crate::bodies::heading::Heading,
     swing_n: usize,
     casting: crate::ability_pose::AbilityPose,
 }
@@ -352,12 +352,11 @@ impl Others {
             }
             let rose_mps = (f.y - o.feet.y) / dt.max(1e-3);
             o.feet = f;
-            let turn = crate::bot::angle_diff(yaw, o.yaw);
-            o.yaw += turn.clamp(-720.0 * dt, 720.0 * dt);
+            o.heading.turn(yaw, dt);
             world.set_place(
                 o.entity,
                 Place::new(f.x, f.y, f.z)
-                    .with_yaw_deg(o.yaw)
+                    .with_yaw_deg(o.heading.deg())
                     .with_scale(o.scale),
             )?;
             let u = host.fight().unit(p.unit);
@@ -478,7 +477,7 @@ impl Others {
                 wardrobe: b.wardrobe,
                 held: Held::new(&self.root, self.looks.clone()),
                 feet: at,
-                yaw,
+                heading: crate::bodies::heading::Heading::new(yaw),
                 swing_n: 0,
                 casting: Default::default(),
             },
