@@ -558,7 +558,7 @@ fn main() -> EngineResult<()> {
             if let Some(pw) = pocket_world.as_mut() {
                 pw.update(world, eye, hour, wx.state.star_ash_intensity, frame.dt)?;
             }
-            let pocket_water = pockets_plan.water_tint_at(eye.x, eye.z);
+            let pocket_water = pockets_plan.water_tint_at(eye.x, eye.z).or_else(|| c.reef_water(eye.x, eye.z));
             solvane_game::look::WaterTint::follow_with_override(
                 world,
                 &light.water,

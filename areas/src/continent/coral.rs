@@ -65,6 +65,9 @@ pub struct Coral {
     pub share: f32,
     /// How much of a sand lane it is, 1 on the lane's floor.
     pub lane: f32,
+    /// How bare its sand lies: 1 in the middle of a lane, nothing where the
+    /// rock begins to climb (the ground is painted too coarsely for a wall).
+    pub sand: f32,
     /// How far out it lies: 0 on the reef's own line, 1 at its edge.
     pub out: f32,
 }
@@ -87,30 +90,39 @@ impl Reef {
         Self { spec, seed, bbox: b }
     }
 
+    /// Metres from the reef's own line.
+    fn from_line(&self, x: f32, z: f32) -> f32 {
+        self.spec.line.windows(2).map(|w| seg([x, z], w[0], w[1]).0).fold(f32::MAX, f32::min)
+    }
+
     fn at(&self, x: f32, z: f32) -> Option<Coral> {
         if !super::in_box(&self.bbox, x, z) {
             return None;
         }
-        let near = self.spec.line.windows(2).map(|w| seg([x, z], w[0], w[1]).0).fold(f32::MAX, f32::min);
         let wander = fbm2(self.seed, x / 38.0, z / 38.0, 3) * 2.0 * WANDER;
-        let out = (near / self.spec.half_m + wander).max(0.0);
+        let out = (self.from_line(x, z) / self.spec.half_m + wander).max(0.0);
         let share = 1.0 - smoothstep(1.0 - WALL, 1.0, out);
-        (share > 0.0).then(|| Coral { share, lane: self.lane(x, z), out })
+        (share > 0.0).then(|| {
+            let [lane, sand] = self.lane(x, z);
+            Coral { share, lane, sand, out }
+        })
     }
 
     /// The lanes run where slow noise crosses zero: such lines wind, part
     /// and meet, and never stop short in the coral.
-    fn lane(&self, x: f32, z: f32) -> f32 {
+    /// (The lane, and the sand in it.)
+    fn lane(&self, x: f32, z: f32) -> [f32; 2] {
         let along = |salt: u64, scale: f32, half: f32| {
             let n = |x: f32, z: f32| fbm2(self.seed ^ salt, x / scale, z / scale, 2);
             let here = n(x, z);
             // Over its steepness the noise is metres from the line.
             let (dx, dz) = (n(x + 1.0, z) - here, n(x, z + 1.0) - here);
             let off = here.abs() / (dx * dx + dz * dz).sqrt().max(0.7 / scale);
-            1.0 - smoothstep(half, half + 0.9, off)
+            [1.0 - smoothstep(half, half + 0.9, off), 1.0 - smoothstep(half - 0.9, half, off)]
         };
         let half = self.spec.lane_m;
-        along(0x1A9E, 58.0, half * 1.2).max(along(0x2B, 41.0, half * 0.7))
+        let ([a, b], [c, d]) = (along(0x1A9E, 58.0, half * 1.2), along(0x2B, 41.0, half * 0.7));
+        [a.max(c), b.max(d)]
     }
 
     /// How high its rock stands: terraces of flat beds, broken by joints.
@@ -136,7 +148,19 @@ impl Reef {
     }
 }
 
+/// The light file's name for the clear water over a reef, and how far past
+/// the reef it fades into the region's own.
+pub const REEF_WATER: &str = "coral_gardens";
+const CLEAR_M: f32 = 90.0;
+
 impl Continent {
+    /// The clear water over a great reef, by its share.
+    pub fn reef_water(&self, x: f32, z: f32) -> Option<(&'static str, f32)> {
+        let off = |r: &Reef| r.from_line(x, z) - r.spec.half_m;
+        let share = 1.0 - smoothstep(0.0, CLEAR_M, self.reefs.iter().map(off).fold(f32::MAX, f32::min));
+        (share > 0.01).then_some((REEF_WATER, share))
+    }
+
     /// The land's last word on the bed of the sea: its great reefs.
     pub(super) fn raise_reefs(&mut self) {
         self.reefs = self.map.reefs().iter().map(|r| Reef::new(r.clone(), self.map.seed)).collect();
@@ -158,7 +182,7 @@ impl Continent {
         let Some(c) = self.coral(x, z) else { return };
         let Some(own) = roles.get(self.region_index(x, z)).copied().flatten() else { return };
         let reef = smoothstep(0.02, 0.2, c.share);
-        let crust = reef * (1.0 - smoothstep(0.74, 0.97, c.lane));
+        let crust = reef * (1.0 - c.sand);
         let sum: f32 = out.iter().sum();
         out.iter_mut().for_each(|v| *v *= 1.0 - reef);
         out[recipes::CORAL] += crust * sum;

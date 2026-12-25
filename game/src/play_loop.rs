@@ -1753,6 +1753,7 @@ impl PlayLoop {
                 let pocket_water = pocket_world
                     .as_ref()
                     .and_then(|pw| pw.plan().water_tint_at(eye.x, eye.z))
+                    .or_else(|| continent.reef_water(eye.x, eye.z))
                     .or_else(|| {
                         // A dungeon's water where the light file names it.
                         let here = |w: &&Arc<solvane_areas::dungeon::Warren>| region_waters.contains_key(w.id()) && w.open(eye.to_array()) > 0.;

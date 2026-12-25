@@ -203,7 +203,7 @@ fn survey_water(
     occupied: &impl Fn(f32, f32) -> bool,
 ) -> Option<Site> {
     let p = w.bed;
-    if protected(c, p.x, p.z, 2.) || occupied(p.x, p.z) {
+    if protected(c, p.x, p.z, 2.) || coral::within(c, p.x, p.z, 11.) || occupied(p.x, p.z) {
         return None;
     }
     let mut rng = Rng::new(seed);

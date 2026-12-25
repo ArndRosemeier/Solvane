@@ -142,9 +142,10 @@ pub(super) const ROUND: [f32; 2] = [5.6, 4.2];
 /// on without an end and pours past the corals, a few larger ones behind it,
 /// and some bright ones that hang over one head.
 pub(super) fn stream(seed: u64, middle: Vec3) -> Vec<Fish> {
-    const SMALL: usize = 72;
+    const SMALL: usize = 220;
     let mut rng = super::Rng::new(seed);
-    let colour = 3 + rng.count([0, 1]) as usize;
+    // Orange shows far through the blue; every third stream is blue.
+    let colour = if rng.chance(0.67) { 3 } else { 4 };
     let start = rng.range([0., TAU]);
     let mut out: Vec<Fish> = (0..SMALL)
         .map(|i| {
@@ -157,9 +158,9 @@ pub(super) fn stream(seed: u64, middle: Vec3) -> Vec<Fish> {
                 variant: colour,
                 center: middle + Vec3::Y * (0.1 + 0.6 * tier * thick),
                 radii: [ROUND[0] + 1.1 * file * thick, ROUND[1] + 0.8 * file * thick],
-                phase: start + along * 2.3,
+                phase: start + along * 3.7,
                 side: if file < 0. { -1. } else { 1. },
-                length: rng.range([0.14, 0.23]),
+                length: rng.range([0.17, 0.28]),
                 flight: 0.,
             }
         })
@@ -169,7 +170,7 @@ pub(super) fn stream(seed: u64, middle: Vec3) -> Vec<Fish> {
         variant: 0,
         center: middle + Vec3::Y * rng.range([0.1, 0.6]),
         radii: [ROUND[0] * 0.8, ROUND[1] * 0.8],
-        phase: start + 3.6 + i as f32 * 0.2,
+        phase: start + 4.5 + i as f32 * 0.2,
         side: if i % 2 == 0 { -1. } else { 1. },
         length: rng.range([0.3, 0.42]),
         flight: 0.,

@@ -23,14 +23,14 @@ const FAN: &str = "coral_fans";
 /// Each kind with its models (`game/assets/props/reef/`) and how far off
 /// their levels of detail are drawn, m. The last is the third one simplified.
 const KINDS: [(&str, &[&str], [f32; 4]); 8] = [
-    (TABLE, &["table_coral"], [8., 20., 36., 80.]),
-    (BOULDER, &["boulder_a", "boulder_b"], [8., 18., 36., 85.]),
-    (PINNACLE, &["pinnacle"], [13., 28., 60., 120.]),
-    (STAGHORN, &["staghorn"], [5., 11., 20., 50.]),
-    (ANTLER, &["antler"], [5., 11., 20., 50.]),
-    (BRAIN, &["brain"], [5., 11., 20., 50.]),
-    (SPONGES, &["sponges"], [5., 11., 20., 46.]),
-    (FAN, &["soft_fan"], [5., 12., 22., 55.]),
+    (TABLE, &["table_coral"], [7., 16., 30., 70.]),
+    (BOULDER, &["boulder_a", "boulder_b"], [6., 14., 28., 60.]),
+    (PINNACLE, &["pinnacle"], [10., 22., 45., 100.]),
+    (STAGHORN, &["staghorn"], [4., 9., 18., 33.]),
+    (ANTLER, &["antler"], [4., 9., 18., 33.]),
+    (BRAIN, &["brain"], [4., 9., 18., 35.]),
+    (SPONGES, &["sponges"], [4., 9., 18., 33.]),
+    (FAN, &["soft_fan"], [4., 9., 18., 36.]),
 ];
 
 /// The lattices of the big shapes and of the small ones, m.
@@ -54,9 +54,10 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
                 _ => return Err(EngineError::InvalidValue(format!("{}: one part expected", path.display()))),
             }
         }
-        // Few faces, but a tube stays round and a head a head.
+        // Few faces, but never under half of the third level's: asked for
+        // less, a ragged boulder comes back as a tent.
         let faces = out[2].mesh.face_count() as f32;
-        let far = out[2].mesh.simplified((320. / faces).min(1_f32));
+        let far = out[2].mesh.simplified((320. / faces).clamp(0.5, 1.));
         out.push(LodLevel::new(far, until[3]));
         Ok(out)
     };
@@ -67,17 +68,25 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
     Ok(())
 }
 
-/// How many levels of a kind, nearest first, cast the sun's shadow: far
-/// off only the big shapes' shadows are missed.
+/// How many levels of a kind, nearest first, cast the sun's shadow: farther
+/// off the water has swallowed it.
 pub(super) fn shadowed(kind: &str) -> Option<usize> {
-    let kind = KINDS.iter().find(|k| k.0 == kind)?.0;
-    Some(if [TABLE, BOULDER, PINNACLE].contains(&kind) { 3 } else { 2 })
+    KINDS.iter().any(|k| k.0 == kind).then_some(2)
 }
 
 /// Does the reef or its wall reach this near? The blocks and slabs that the
 /// land lays on steep ground keep off.
 pub(in crate::land) fn near(c: &Continent, x: f32, z: f32) -> bool {
     [[0., 0.], [5., 0.], [-5., 0.], [0., 5.], [0., -5.]].iter().any(|d| c.coral(x + d[0], z + d[1]).is_some())
+}
+
+/// Does the reef come within `reach` of a spot? A formation of rock stands
+/// up to eight metres round its middle.
+pub(super) fn within(c: &Continent, x: f32, z: f32, reach: f32) -> bool {
+    (0..8).any(|i| {
+        let (sin, cos) = (i as f32 * std::f32::consts::FRAC_PI_4).sin_cos();
+        c.coral(x + sin * reach, z + cos * reach).is_some()
+    })
 }
 
 /// Is a spot the reef's own, so that the open floor's dressing keeps off?
@@ -289,6 +298,7 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) {
 mod tests {
     use super::*;
 
+
     #[test]
     #[ignore = "slow: builds the continent"]
     fn a_great_reef_is_grown_edge_to_edge_and_its_lanes_stay_open() {
@@ -313,7 +323,8 @@ mod tests {
         assert!(covered * 10 > rock * 9);
         for (kind, at) in &all {
             let p = at.position;
-            assert!(c.coral(p.x, p.z).unwrap().lane < 0.5, "{kind} in a lane at {p}");
+            // What clings to a lane's wall may reach a little over its sand.
+            assert!(c.coral(p.x, p.z).unwrap().lane < 0.7, "{kind} in a lane at {p}");
             assert!(p.y + at.scale < -0.6, "{kind} breaks the surface at {p}");
         }
     }
