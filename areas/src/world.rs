@@ -42,6 +42,9 @@ pub struct WorldMap {
     #[serde(skip)]
     pub brooks: Vec<Brook>,
     pub lakes: Vec<Lake>,
+    /// Level strips in broken country, where an army finds room to stand.
+    #[serde(default)]
+    pub flats: Vec<Flat>,
     pub roads: Vec<Road>,
     pub maps: Vec<MapRef>,
     pub places: Vec<Place>,
@@ -167,6 +170,17 @@ struct BrooksFile {
     #[serde(rename = "note")]
     _note: String,
     brooks: Vec<Brook>,
+}
+
+/// A strip of ground ice and meltwater have worn level. The land comes down
+/// (or up) to it over `fade_m`; its height is the mean of the land it had.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Flat {
+    pub id: String,
+    pub line: [P2; 2],
+    /// Level this far to either side of the line.
+    pub half_m: f32,
+    pub fade_m: f32,
 }
 
 #[derive(Debug, Clone, Deserialize)]

@@ -77,6 +77,10 @@ downs with hedges and sheep far off, soft daylight" or the steppe as above):
   terrace walls"): `coast_field.webp`, scorched ground between broken walls, bronze shields lying about;
   `camp_vanguard.webp`, red and gold awnings on spears, sun shields in a rack, a fire bowl; `camp_shattered_fang.webp`,
   a coiled stone serpent among leaning basalt fangs, reed huts with shed skins, green fire.
+- The War of the Flats (setting: "a frozen valley of blue ice and trampled snow under jagged peaks, low cold sun"):
+  `north_field.webp`, a mammoth's skeleton, claw furrows as long as a cart, spires of ice, a giant's hammer;
+  `camp_thanes.webp`, slabs of slate on props, tusks and a horn, everything in a giant's size, orange fire;
+  `camp_broods.webp`, a nest of eggs under a sail, no wall but blades of ice, violet fire.
 
 What they teach: each field is known by one thing seen at once (hurdles, thorn, wells, totems), and what bars the
 way lies in long rows, not in single pieces.

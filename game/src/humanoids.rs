@@ -698,12 +698,14 @@ mod tests {
     fn the_humanoid_looks_fit_the_bestiary_factions_and_items() {
         let spec = HumanoidSpec::load(solvane_base::repo::data()).unwrap();
         spec.check(rules(), &items()).unwrap();
-        // Every humanoid-family creature of a faction with a look is drawn.
+        // Every humanoid-family creature of a faction with a look is drawn:
+        // dressed from here, or with a model of its own.
+        let own = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
         for c in &rules().bestiary.creatures {
             let humanoid = c.family.starts_with("humanoid");
             if let (true, Some(f)) = (humanoid, &c.faction) {
                 if spec.factions.contains_key(f) {
-                    assert!(spec.has(&c.id), "{} has no look in {FILE}", c.id);
+                    assert!(spec.has(&c.id) || own.creatures.contains_key(&c.id), "{} has no look in {FILE}", c.id);
                 }
             }
         }

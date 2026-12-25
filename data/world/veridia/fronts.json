@@ -434,6 +434,69 @@
           ]
         }
       ]
+    },
+    {
+      "id": "frozen_war",
+      "sides": [
+        {
+          "faction": "stoneborn_thanes",
+          "takes": {"faction": "scalebound_broods", "under": "indifferently"},
+          "first": [["kraghold_exile", 0.33], ["frost_giant", 0], ["kraghold_exile", 0.67], ["kraghold_exile", 0]],
+          "second": [["frost_giant", 0.33], ["thane_horn_singer", 0.33]],
+          "guards": [["kraghold_exile", 0.67], ["frost_giant", 0.67]],
+          "champion": ["war_thane", 1]
+        },
+        {
+          "faction": "scalebound_broods",
+          "takes": {"faction": "stoneborn_thanes", "under": "indifferently"},
+          "first": [["brood_warden", 0.33], ["frost_drake", 0], ["brood_warden", 0.67], ["brood_warden", 0]],
+          "second": [["crystal_wyrm", 0.33], ["brood_wind_caller", 0.33]],
+          "guards": [["brood_warden", 0.67], ["frost_drake", 0.67]],
+          "champion": ["brood_elder", 1]
+        }
+      ],
+      "stretches": [
+        {
+          "id": "skirmish_flats",
+          "name": "The Skirmish Flats",
+          "levels": [44, 48],
+          "camps": ["kettle_camp", "first_perch"],
+          "field": "furrows",
+          "works": [
+            {"kind": "clash", "at": [4145, -6610], "yaw": 90},
+            {"kind": "picket", "side": 1, "at": [4235, -6700], "yaw": -75},
+            {"kind": "wreck", "at": [4265, -6385], "yaw": 335}
+          ]
+        },
+        {
+          "id": "the_furrows",
+          "name": "The Furrows",
+          "levels": [49, 54],
+          "camps": ["bell_camp_of_the_thanes", "windward_perch"],
+          "field": "mammoths",
+          "works": [
+            {"kind": "picket", "side": 0, "at": [4180, -6265], "yaw": 58},
+            {"kind": "wreck", "at": [4795, -5665], "yaw": 85},
+            {"kind": "watch", "side": 0, "at": [4525, -5485], "yaw": 167},
+            {"kind": "clash", "at": [4780, -5545], "yaw": 90},
+            {"kind": "picket", "side": 0, "at": [4360, -5500], "yaw": 149},
+            {"kind": "graves", "at": [4900, -5575], "yaw": 90},
+            {"kind": "clash", "at": [4240, -5500], "yaw": 90},
+            {"kind": "picket", "side": 0, "at": [4120, -5545], "yaw": 130},
+            {"kind": "wreck", "at": [4675, -5380], "yaw": 325}
+          ]
+        },
+        {
+          "id": "cold_clutch",
+          "name": "The Cold Clutch",
+          "levels": [55, 60],
+          "camps": ["anvil_camp", "cold_nest"],
+          "field": "clutch",
+          "works": [
+            {"kind": "wreck", "at": [2480, -6280], "yaw": 80}
+          ]
+        }
+      ]
     }
   ]
 }

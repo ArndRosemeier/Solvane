@@ -2490,6 +2490,10 @@
           "say": "The White Marches until the Blight. Grey birch, amber fog, bells at every roadblock. Get a seal at the Wall and a mask in Ashbury. [Saint Veyn], [Ashbury], [Iron Quarantine Wall], [The Ashen Blight]. In the old linen country the Inquisitors and the dead are at war: [Marches War]. [Heartland]",
           "history": "ashen_marches"
         },
+        "frozen war": {
+          "say": "The Stoneborn against the Scalebound, giants against dragons, in the far north. The Skirmish Flats in the Glacial Spine from 44, the Furrows near the Last Fire from 49, the Cold Clutch below the Aurora Peaks from 55. The giants take anybody the dragons dislike. The dragons take anybody who is not a giant, and they count giantkin. Wear a hat. [Hall of the Frost-Thane], [Sky-Roost of Vaelryx]",
+          "history": "frozen_war"
+        },
         "coast war": {
           "say": "The Vanguard of Solkara against the Shattered Fang, drakeborn on both sides, and both of them say the other started it. The Broken Terraces from 36, the Fallen Colonnade from 41, the Shedding Ground from 46. The first is beside the scholars' road, the second before the broken spire, and the third out on the empty cliffs between them. Solkara has a gate and a list. The Fang has a snake and no list. [The Sundered Coast]",
           "history": "coast_war"
@@ -2560,7 +2564,7 @@
           "history": "hollow_sun"
         },
         "hall of the frost-thane": {
-          "say": "The Stoneborn fortress above the Last Fire, for the strongest in the world. The smith keeps the north, the jarlkona the south, the king the throne. Eat at the village first. They'll set a bowl for you. [The Last Fire], [Kraghold]",
+          "say": "The Stoneborn fortress above the Last Fire, for the strongest in the world. The smith keeps the north, the jarlkona the south, the king the throne. Eat at the village first. They'll set a bowl for you. Its giants fight the dragons on three snowfields: [Frozen War]. [The Last Fire], [Kraghold]",
           "history": "hall_of_the_frost_thane"
         },
         "sky-roost of vaelryx": {
@@ -4795,6 +4799,242 @@
           "say": "When my people are in her camp, she comes out in front and laughs at them, and then they are dead. I do not know how she does it. Go with others, and tell her nothing funny.",
           "offer": "nothing_funny",
           "after": "It is so quiet by the water. I went to look at her camp. She had written songs. They were not bad."
+        }
+      }
+    },
+    {
+      "id": "hadr_long_ladle",
+      "name": "Hadr Long-Ladle",
+      "title": "Quartermaster of the Thanes",
+      "people": "giantkin",
+      "body": "m",
+      "town": "kettle_camp",
+      "post": "camp:captain",
+      "faction": "stoneborn_thanes",
+      "hail": "Mind the kettle, {name}, it is older than your house. I feed forty giants and nine who only came for a day, ten years ago. My son is in the [front rank]. If you want soup there is [work], and if you want work there is soup.",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "scalebound_broods",
+            "tier": "indifferently"
+          },
+          "alone": true,
+          "say": "There is a dragon’s breath on you, {name}, and I have a kettle to keep warm. We were kind once to somebody who smelled like that. No soup."
+        }
+      ],
+      "topics": {
+        "front rank": {
+          "say": "He limps on the left. He says that it is nothing. From up here one sees everything, that is the worst of being large. The thing that bit him still sits on its [perch] and preens."
+        },
+        "work": {
+          "say": "Ten of the winged people’s fighters, whatever stands on two legs or four. Walk behind my big ones and step where they step. The ice holds them, so it will hold you. And if you outgrow us, which would be new, ask me about the [Furrows].",
+          "offer": "step_where_they_step",
+          "after": "Ten, and dry feet. Sit. That bowl is a small one here. You may bathe in it afterwards."
+        },
+        "perch": {
+          "say": "Their eldest lies up at First Perch, beside the nest, with one eye open. When our line stands at her door she gets up. Go with friends, and go round the tail.",
+          "offer": "one_eye_open",
+          "after": "Both eyes shut now? Then I shall tell the boy that he may limp as much as he likes."
+        },
+        "furrows": {
+          "say": "East of here, down in the fjord, they call the field the Furrows. Brunna rings the bell there. She takes nobody under 49. She has my good ladle, too.",
+          "offer": "the_good_ladle",
+          "after": "She gave it back? With a dent? That is a love letter, where we come from."
+        }
+      }
+    },
+    {
+      "id": "ire_of_noon",
+      "name": "Ire-of-Noon",
+      "title": "Voice of the Scalebound Broods",
+      "people": "drakeborn",
+      "body": "f",
+      "town": "first_perch",
+      "post": "camp:captain",
+      "faction": "scalebound_broods",
+      "hail": "Stand where the shadow falls, {name}, or she will think that you are weather. I speak for those who find your language small. My sister’s [eggs] lie under that sail. There is [service], if you want to be remembered by somebody who lives nine hundred years.",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "stoneborn_thanes",
+            "tier": "indifferently"
+          },
+          "alone": true,
+          "say": "You have eaten with the stone people, {name}. It sits in your clothes. She has smelled it already, and I am being polite to you very quickly. Go."
+        }
+      ],
+      "topics": {
+        "eggs": {
+          "say": "Four, and one that knocks. The sail was a ship’s once, the ship did not need it any more. A nest wants shade at noon and wind at night. The stone people want it to be [quiet]."
+        },
+        "service": {
+          "say": "Ten of theirs. The great ones are slow and the small ones are sorry, so begin with whichever you like better. Our people will be beside you, and above. Later there will be the [Furrows], for those whom this no longer frightens.",
+          "offer": "slow_ones_and_sorry_ones",
+          "after": "Ten. The one that knocks has stopped to listen. That is the highest praise we have."
+        },
+        "quiet": {
+          "say": "Their thane beats a drum with his foot so that the ice will carry it here. He wants to frighten the eggs. When we stand before his tusks he comes out. Do not go to him alone.",
+          "offer": "the_foot_on_the_ice",
+          "after": "It is quiet. The one that knocks has begun again. Listen."
+        },
+        "furrows": {
+          "say": "In the fjord, to the east, our claws have written on the ice, and people call it the Furrows. Ash-Before-Rain holds the perch there. Go when you are 49, he is easily bored.",
+          "offer": "a_warm_stone",
+          "after": "He kept it under his tongue? Then he likes you. He has eaten other gifts."
+        }
+      }
+    },
+    {
+      "id": "brunna_bell_warden",
+      "name": "Brunna Two-Rope",
+      "title": "Warden of the Bell",
+      "people": "giantkin",
+      "body": "f",
+      "town": "bell_camp_of_the_thanes",
+      "post": "camp:captain",
+      "faction": "stoneborn_thanes",
+      "hail": "Shout, {name}, I have rung this bell for ten years! WHAT? Yes, the [mammoths], they lie where they fell. If you want [something to do], stand on this side of the clapper.",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "scalebound_broods",
+            "tier": "indifferently"
+          },
+          "alone": true,
+          "say": "WHAT? No! I heard you very well, {name}. You are the dragons’ friend. That I hear in both ears."
+        }
+      ],
+      "topics": {
+        "mammoths": {
+          "say": "Eleven of them, with all our winter on their backs. One flight came down out of the sun, and there was no winter. We leave the bones standing. The [grey one] who did it likes to look at them."
+        },
+        "something to do": {
+          "say": "Ten! When I ring once you go forward, when I ring twice you go forward too. We never thought of a signal for going back. If you are still here at 55, ask me about the [Cold Clutch]!",
+          "offer": "two_rings",
+          "after": "Ten! I rang it for you, did you hear? The whole fjord heard. Somebody in the village has complained."
+        },
+        "grey one": {
+          "say": "She lies at the Windward Perch with her back to the wind. If the line gets that far I ring until my arms fall off, and she comes out, because she cannot stand it. Then hit her. ALL of you.",
+          "offer": "all_of_you",
+          "after": "She has stopped! No, wait, that is my ear. No. She has stopped."
+        },
+        "cold clutch": {
+          "say": "The last field is the Cold Clutch, a long way west, up under the northern lights. Old Skarn has the anvil there. 55, he says, and no children. He means everybody under two hundred.",
+          "offer": "a_new_clapper",
+          "after": "He mended it? And said what? NOTHING? That is him, yes!"
+        }
+      }
+    },
+    {
+      "id": "ash_before_rain",
+      "name": "Ash-Before-Rain",
+      "title": "Warden of the Windward Perch",
+      "people": "drakeborn",
+      "body": "m",
+      "town": "windward_perch",
+      "post": "camp:captain",
+      "faction": "scalebound_broods",
+      "hail": "At last, somebody who walks, {name}. Everyone here lands. I count the days by the [bell] over there, and it is never on time. If you are looking for [employment], I am looking for a story.",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "stoneborn_thanes",
+            "tier": "indifferently"
+          },
+          "alone": true,
+          "say": "I had hoped for somebody interesting, {name}, and it is a friend of the giants. How dull. Leave while I am still only bored."
+        }
+      ],
+      "topics": {
+        "bell": {
+          "say": "A woman hangs on it and thinks that she makes the hours. The old ones hear it in their teeth. We could take it, but then the giants would have to [talk], and that is slower still."
+        },
+        "employment": {
+          "say": "Ten of them, and tell me afterwards how each one fell. Leave out the numbers. Say “like a barn” or “like a bad cook”. I have nothing to read up here. And should you ever bore of me, which I would not forgive, there is the [Cold Clutch].",
+          "offer": "like_a_barn",
+          "after": "“Like a barn, but surprised.” Oh, that is good. That will last me until spring."
+        },
+        "talk": {
+          "say": "Their thane has made a speech every winter for nine years, always the same one. If we get as far as the tusks he comes out in the middle of it. Bring company. It is a long speech.",
+          "offer": "the_same_speech",
+          "after": "He stopped in the middle of a word? Which word? Never mind. I shall wonder about it for a hundred years, that is a real gift."
+        },
+        "cold clutch": {
+          "say": "There is one more field, the Cold Clutch, far to the west beneath the lights. Vael-Under-Ice sits there with what is left. She is not bored, and she is not talkative. Go when you are 55.",
+          "offer": "the_unfinished_poem",
+          "after": "She read it to the end? Did she say anything? Did her face do anything? No. Well. It was unfinished."
+        }
+      }
+    },
+    {
+      "id": "skarn_cold_hand",
+      "name": "Skarn Cold-Hand",
+      "title": "Smith of the Last Anvil",
+      "people": "giantkin",
+      "body": "m",
+      "town": "anvil_camp",
+      "post": "camp:captain",
+      "faction": "stoneborn_thanes",
+      "hail": "Hm. {name}. Put that down. No, there. I make [hammers]. They break. I make them again. If you can swing something, there is [enough].",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "scalebound_broods",
+            "tier": "indifferently"
+          },
+          "alone": true,
+          "say": "No. You have wings on your side, {name}. I will not say it twice."
+        }
+      ],
+      "topics": {
+        "hammers": {
+          "say": "Slate for the head, and a young tree. Good for eleven blows on a dragon. On the twelfth it goes, or he does. The [old mother] up there has had thirty-one of mine."
+        },
+        "enough": {
+          "say": "Ten. The eggs are cold already, leave them alone. It is the big ones that stand up again. Hit low.",
+          "offer": "hit_low",
+          "after": "Ten. Hm. I had put your hammer with the broken ones. I have taken it out again."
+        },
+        "old mother": {
+          "say": "She does not leave the Cold Nest. There is nothing in it any more. If we stand before it she gets up all the same. Take many people, and be quick. I do not like this one.",
+          "offer": "nothing_in_it",
+          "after": "I went up there. I have set a stone. Do not tell the others."
+        }
+      }
+    },
+    {
+      "id": "vael_under_ice",
+      "name": "Vael-Under-Ice",
+      "title": "Keeper of the Cold Nest",
+      "people": "drakeborn",
+      "body": "f",
+      "town": "cold_nest",
+      "post": "camp:captain",
+      "faction": "scalebound_broods",
+      "hail": "Quietly, {name}. Here lay eleven eggs, and it was the warmest place in the north. Then they [came through] with the hammers. I keep the nest swept. If you wish to help, there are [ten].",
+      "greetings": [
+        {
+          "standing": {
+            "faction": "stoneborn_thanes",
+            "tier": "indifferently"
+          },
+          "alone": true,
+          "say": "You have walked with those who trod here, {name}. I will not raise my voice. She sleeps badly. Go back down the way you came."
+        }
+      ],
+      "topics": {
+        "came through": {
+          "say": "They say that they did not see them, for the snow. I believe it. That is what is wrong with giants. Their [smith] sends me a stone every spring, well cut. I do not know what to do with them all."
+        },
+        "ten": {
+          "say": "Ten of those who walk in front. Do not chase them further than the skull. I do not want anybody lost in the snow, not even them.",
+          "offer": "no_further_than_the_skull",
+          "after": "Ten, and you came back at the skull. You listen. Few do, up here."
+        },
+        "smith": {
+          "say": "Not he. He makes the hammers, and another one swings them, their last thane, who sits before the anvil and is proud. When we come to the tusks he will stand up. Do not go alone.",
+          "offer": "who_swings_them",
+          "after": "Then it is only the smith now, and his stones. This year I shall put them round the nest. They keep the wind off."
         }
       }
     }
@@ -12814,6 +13054,525 @@
       "done": "Did she laugh? Yes. I thought she would. Here. I have carried it through nine skins, and now you may.",
       "emblem": "skull",
       "faction": "shattered_fang_cult",
+      "equipment": true
+    },
+    {
+      "id": "step_where_they_step",
+      "title": "Step Where They Step",
+      "level": 46,
+      "size": "normal",
+      "daily": true,
+      "giver": "hadr_long_ladle",
+      "requires": {
+        "level": 43,
+        "standing": {
+          "faction": "scalebound_broods",
+          "under": "indifferently"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Thanes on the Skirmish Flats and bring down ten fighters of the Broods.",
+      "offer": "Ten of the winged people’s fighters, whatever stands on two legs or four. Walk behind my big ones and step where they step. The ice holds them, so it will hold you. And if you outgrow us, which would be new, ask me about the [Furrows].",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "brood_warden",
+            "frost_drake",
+            "crystal_wyrm",
+            "brood_wind_caller"
+          ],
+          "place": "first_perch",
+          "count": 10,
+          "text": "Kill ten fighters of the Broods from the First Perch, on the Skirmish Flats or at their gate."
+        }
+      ],
+      "back": "Report to Hadr Long-Ladle at the Kettle Camp.",
+      "done": "Ten. My wife would have given you a cow. I have this, it is easier to carry.",
+      "emblem": "tower",
+      "faction": "stoneborn_thanes"
+    },
+    {
+      "id": "one_eye_open",
+      "title": "One Eye Open",
+      "level": 48,
+      "size": "boss",
+      "giver": "hadr_long_ladle",
+      "requires": {
+        "level": 44,
+        "standing": {
+          "faction": "scalebound_broods",
+          "under": "indifferently"
+        }
+      },
+      "summary": "Defeat the Elder of the Broods in the First Perch, at the far end of the Skirmish Flats.",
+      "offer": "Their eldest lies up at First Perch, beside the nest, with one eye open. When our line stands at her door she gets up. Go with friends, and go round the tail.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "brood_elder"
+          ],
+          "place": "first_perch",
+          "count": 1,
+          "text": "Help the Thanes drive the line to the First Perch, then defeat the Elder of the Broods there."
+        }
+      ],
+      "back": "Report to Hadr Long-Ladle at the Kettle Camp.",
+      "done": "Down, the old one. We shall sing for her too, she was here before the kettle. This is yours, take it with both hands.",
+      "emblem": "skull",
+      "faction": "stoneborn_thanes",
+      "equipment": true
+    },
+    {
+      "id": "the_good_ladle",
+      "title": "The Good Ladle",
+      "level": 49,
+      "size": "small",
+      "giver": "hadr_long_ladle",
+      "turn_in": "brunna_bell_warden",
+      "requires": {
+        "level": 48,
+        "standing": {
+          "faction": "scalebound_broods",
+          "under": "indifferently"
+        }
+      },
+      "summary": "Bring a giant’s ladle to Brunna Two-Rope at the Bell Camp in the Sundered Fjord, east of the Skirmish Flats.",
+      "offer": "Take her the other ladle, then she has a pair and I have an excuse to come and fetch them. Both hands, {name}. It was made for me.",
+      "carries": "a giant’s ladle",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "brunna_bell_warden",
+          "text": "Bring a giant’s ladle to Brunna Two-Rope at the Bell Camp in the Sundered Fjord, east of the Skirmish Flats.",
+          "reply": "IS THAT THE LADLE? He sent it? No, I had it. Did I? Then this is the other one! That man!"
+        }
+      ],
+      "back": "Speak with Brunna Two-Rope at the Bell Camp.",
+      "done": "Two ladles, and no soup! He could have sent soup. This is for you, for the long way.",
+      "emblem": "letter",
+      "faction": "stoneborn_thanes"
+    },
+    {
+      "id": "slow_ones_and_sorry_ones",
+      "title": "Slow Ones and Sorry Ones",
+      "level": 46,
+      "size": "normal",
+      "daily": true,
+      "giver": "ire_of_noon",
+      "requires": {
+        "level": 43,
+        "standing": {
+          "faction": "stoneborn_thanes",
+          "under": "indifferently"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Broods on the Skirmish Flats and bring down ten fighters of the Thanes.",
+      "offer": "Ten of theirs. The great ones are slow and the small ones are sorry, so begin with whichever you like better. Our people will be beside you, and above. Later there will be the [Furrows], for those whom this no longer frightens.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "kraghold_exile",
+            "frost_giant",
+            "thane_horn_singer"
+          ],
+          "place": "kettle_camp",
+          "count": 10,
+          "text": "Kill ten fighters of the Thanes from the Kettle Camp, on the Skirmish Flats or at their gate."
+        }
+      ],
+      "back": "Report to Ire-of-Noon at the First Perch.",
+      "done": "Ten, as you said that you would. We do not write such things down. We simply never forget them. This is for your shorter memory.",
+      "emblem": "tower",
+      "faction": "scalebound_broods"
+    },
+    {
+      "id": "the_foot_on_the_ice",
+      "title": "The Foot on the Ice",
+      "level": 48,
+      "size": "boss",
+      "giver": "ire_of_noon",
+      "requires": {
+        "level": 44,
+        "standing": {
+          "faction": "stoneborn_thanes",
+          "under": "indifferently"
+        }
+      },
+      "summary": "Defeat the Thane of the Flats in the Kettle Camp, at the far end of the Skirmish Flats.",
+      "offer": "Their thane beats a drum with his foot so that the ice will carry it here. He wants to frighten the eggs. When we stand before his tusks he comes out. Do not go to him alone.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "war_thane"
+          ],
+          "place": "kettle_camp",
+          "count": 1,
+          "text": "Help the Broods drive the line to the Kettle Camp, then defeat the Thane of the Flats there."
+        }
+      ],
+      "back": "Report to Ire-of-Noon at the First Perch.",
+      "done": "He is down? I felt it in my feet. Take this. It was meant for whoever should do it, and she chose it before you were born.",
+      "emblem": "skull",
+      "faction": "scalebound_broods",
+      "equipment": true
+    },
+    {
+      "id": "a_warm_stone",
+      "title": "A Warm Stone",
+      "level": 49,
+      "size": "small",
+      "giver": "ire_of_noon",
+      "turn_in": "ash_before_rain",
+      "requires": {
+        "level": 48,
+        "standing": {
+          "faction": "stoneborn_thanes",
+          "under": "indifferently"
+        }
+      },
+      "summary": "Bring a warm stone to Ash-Before-Rain at the Windward Perch in the Sundered Fjord, east of the Skirmish Flats.",
+      "offer": "It has lain under the eggs since autumn. Carry it inside your coat. If it goes cold on the way, do not tell him, he will know.",
+      "carries": "a warm stone",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "ash_before_rain",
+          "text": "Bring a warm stone to Ash-Before-Rain at the Windward Perch in the Sundered Fjord, east of the Skirmish Flats.",
+          "reply": "A stone from her own nest, still warm. Thank you. Turn round, please. I do not like to be watched when I am pleased."
+        }
+      ],
+      "back": "Speak with Ash-Before-Rain at the Windward Perch.",
+      "done": "Still warm. You walked quickly, then, or you have a warm heart, and I shall find out which. This is yours.",
+      "emblem": "letter",
+      "faction": "scalebound_broods"
+    },
+    {
+      "id": "two_rings",
+      "title": "Two Rings",
+      "level": 51,
+      "size": "normal",
+      "daily": true,
+      "giver": "brunna_bell_warden",
+      "requires": {
+        "level": 48,
+        "standing": {
+          "faction": "scalebound_broods",
+          "under": "indifferently"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Thanes in the Furrows and bring down ten fighters of the Broods.",
+      "offer": "Ten! When I ring once you go forward, when I ring twice you go forward too. We never thought of a signal for going back. If you are still here at 55, ask me about the [Cold Clutch]!",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "brood_warden",
+            "frost_drake",
+            "crystal_wyrm",
+            "brood_wind_caller"
+          ],
+          "place": "windward_perch",
+          "count": 10,
+          "text": "Kill ten fighters of the Broods from the Windward Perch, in the Furrows or at their gate."
+        }
+      ],
+      "back": "Report to Brunna Two-Rope at the Bell Camp.",
+      "done": "TEN! Good! Here, this came off a wagon that nobody came back for. Put it to use!",
+      "emblem": "tower",
+      "faction": "stoneborn_thanes"
+    },
+    {
+      "id": "all_of_you",
+      "title": "All of You",
+      "level": 54,
+      "size": "boss",
+      "giver": "brunna_bell_warden",
+      "requires": {
+        "level": 49,
+        "standing": {
+          "faction": "scalebound_broods",
+          "under": "indifferently"
+        }
+      },
+      "summary": "Defeat the Elder of the Broods in the Windward Perch, at the far end of the Furrows.",
+      "offer": "She lies at the Windward Perch with her back to the wind. If the line gets that far I ring until my arms fall off, and she comes out, because she cannot stand it. Then hit her. ALL of you.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "brood_elder"
+          ],
+          "place": "windward_perch",
+          "count": 1,
+          "text": "Help the Thanes drive the line to the Windward Perch, then defeat the Elder of the Broods there."
+        }
+      ],
+      "back": "Report to Brunna Two-Rope at the Bell Camp.",
+      "done": "Let me ring it out. There. That was for the mammoths. And THIS is for you.",
+      "emblem": "skull",
+      "faction": "stoneborn_thanes",
+      "equipment": true
+    },
+    {
+      "id": "a_new_clapper",
+      "title": "A New Clapper",
+      "level": 55,
+      "size": "small",
+      "giver": "brunna_bell_warden",
+      "turn_in": "skarn_cold_hand",
+      "requires": {
+        "level": 54,
+        "standing": {
+          "faction": "scalebound_broods",
+          "under": "indifferently"
+        }
+      },
+      "summary": "Carry a cracked bell clapper to Skarn Cold-Hand at the Anvil Camp, below the Aurora Peaks, west along the Rune-Road.",
+      "offer": "It has a crack, and now it goes “donk”! A bell must not go “donk”! Tell him a new one, and tell him PLEASE, he is not used to it.",
+      "carries": "a cracked bell clapper",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "skarn_cold_hand",
+          "text": "Carry a cracked bell clapper to Skarn Cold-Hand at the Anvil Camp, below the Aurora Peaks, west along the Rune-Road.",
+          "reply": "Hm. Cracked. She rings too hard. Leave it. Tuesday."
+        }
+      ],
+      "back": "Speak with Skarn Cold-Hand at the Anvil Camp.",
+      "done": "She said please? Hm. Here. For you. For the way.",
+      "emblem": "letter",
+      "faction": "stoneborn_thanes"
+    },
+    {
+      "id": "like_a_barn",
+      "title": "Like a Barn",
+      "level": 51,
+      "size": "normal",
+      "daily": true,
+      "giver": "ash_before_rain",
+      "requires": {
+        "level": 48,
+        "standing": {
+          "faction": "stoneborn_thanes",
+          "under": "indifferently"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Broods in the Furrows and bring down ten fighters of the Thanes.",
+      "offer": "Ten of them, and tell me afterwards how each one fell. Leave out the numbers. Say “like a barn” or “like a bad cook”. I have nothing to read up here. And should you ever bore of me, which I would not forgive, there is the [Cold Clutch].",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "kraghold_exile",
+            "frost_giant",
+            "thane_horn_singer"
+          ],
+          "place": "bell_camp_of_the_thanes",
+          "count": 10,
+          "text": "Kill ten fighters of the Thanes from the Bell Camp, in the Furrows or at their gate."
+        }
+      ],
+      "back": "Report to Ash-Before-Rain at the Windward Perch.",
+      "done": "Ten endings, all different. You spoil me. Take this, I have had two of them for sixty years.",
+      "emblem": "tower",
+      "faction": "scalebound_broods"
+    },
+    {
+      "id": "the_same_speech",
+      "title": "The Same Speech",
+      "level": 54,
+      "size": "boss",
+      "giver": "ash_before_rain",
+      "requires": {
+        "level": 49,
+        "standing": {
+          "faction": "stoneborn_thanes",
+          "under": "indifferently"
+        }
+      },
+      "summary": "Defeat the Thane of the Flats in the Bell Camp, at the far end of the Furrows.",
+      "offer": "Their thane has made a speech every winter for nine years, always the same one. If we get as far as the tusks he comes out in the middle of it. Bring company. It is a long speech.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "war_thane"
+          ],
+          "place": "bell_camp_of_the_thanes",
+          "count": 1,
+          "text": "Help the Broods drive the line to the Bell Camp, then defeat the Thane of the Flats there."
+        }
+      ],
+      "back": "Report to Ash-Before-Rain at the Windward Perch.",
+      "done": "So the winter speech is over. I find that I miss it already. Here, for your trouble and mine.",
+      "emblem": "skull",
+      "faction": "scalebound_broods",
+      "equipment": true
+    },
+    {
+      "id": "the_unfinished_poem",
+      "title": "The Unfinished Poem",
+      "level": 55,
+      "size": "small",
+      "giver": "ash_before_rain",
+      "turn_in": "vael_under_ice",
+      "requires": {
+        "level": 54,
+        "standing": {
+          "faction": "stoneborn_thanes",
+          "under": "indifferently"
+        }
+      },
+      "summary": "Take a poem to Vael-Under-Ice at the Cold Nest, below the Aurora Peaks, west along the Rune-Road.",
+      "offer": "It lacks an ending. I have put that down to modesty. Do not read it on the way, and if you do, tell me at once what you think.",
+      "carries": "an unfinished poem",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "vael_under_ice",
+          "text": "Take a poem to Vael-Under-Ice at the Cold Nest, below the Aurora Peaks, west along the Rune-Road.",
+          "reply": "A poem. He has rhymed “ice” with “ice” again. Leave it here, by the lamp."
+        }
+      ],
+      "back": "Speak with Vael-Under-Ice at the Cold Nest.",
+      "done": "Tell him that it is long. He will take it for praise. This is for the messenger, who had the harder part.",
+      "emblem": "letter",
+      "faction": "scalebound_broods"
+    },
+    {
+      "id": "hit_low",
+      "title": "Hit Low",
+      "level": 57,
+      "size": "normal",
+      "daily": true,
+      "giver": "skarn_cold_hand",
+      "requires": {
+        "level": 54,
+        "standing": {
+          "faction": "scalebound_broods",
+          "under": "indifferently"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Thanes on the Cold Clutch and bring down ten fighters of the Broods.",
+      "offer": "Ten. The eggs are cold already, leave them alone. It is the big ones that stand up again. Hit low.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "brood_warden",
+            "frost_drake",
+            "crystal_wyrm",
+            "brood_wind_caller"
+          ],
+          "place": "cold_nest",
+          "count": 10,
+          "text": "Kill ten fighters of the Broods from the Cold Nest, on the Cold Clutch or at their gate."
+        }
+      ],
+      "back": "Report to Skarn Cold-Hand at the Anvil Camp.",
+      "done": "Ten. This is from the good shelf. I do not say that it is good. I say which shelf.",
+      "emblem": "tower",
+      "faction": "stoneborn_thanes"
+    },
+    {
+      "id": "nothing_in_it",
+      "title": "Nothing in It",
+      "level": 60,
+      "size": "boss",
+      "giver": "skarn_cold_hand",
+      "requires": {
+        "level": 55,
+        "standing": {
+          "faction": "scalebound_broods",
+          "under": "indifferently"
+        }
+      },
+      "summary": "Defeat the Elder of the Broods in the Cold Nest, at the far end of the Cold Clutch.",
+      "offer": "She does not leave the Cold Nest. There is nothing in it any more. If we stand before it she gets up all the same. Take many people, and be quick. I do not like this one.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "brood_elder"
+          ],
+          "place": "cold_nest",
+          "count": 1,
+          "text": "Help the Thanes drive the line to the Cold Nest, then defeat the Elder of the Broods there."
+        }
+      ],
+      "back": "Report to Skarn Cold-Hand at the Anvil Camp.",
+      "done": "Hm. Yes. It had to be somebody. Take this. I shall make nothing tomorrow.",
+      "emblem": "skull",
+      "faction": "stoneborn_thanes",
+      "equipment": true
+    },
+    {
+      "id": "no_further_than_the_skull",
+      "title": "No Further Than the Skull",
+      "level": 57,
+      "size": "normal",
+      "daily": true,
+      "giver": "vael_under_ice",
+      "requires": {
+        "level": 54,
+        "standing": {
+          "faction": "stoneborn_thanes",
+          "under": "indifferently"
+        }
+      },
+      "summary": "Daily battle. Fight beside the Broods on the Cold Clutch and bring down ten fighters of the Thanes.",
+      "offer": "Ten of those who walk in front. Do not chase them further than the skull. I do not want anybody lost in the snow, not even them.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "kraghold_exile",
+            "frost_giant",
+            "thane_horn_singer"
+          ],
+          "place": "anvil_camp",
+          "count": 10,
+          "text": "Kill ten fighters of the Thanes from the Anvil Camp, on the Cold Clutch or at their gate."
+        }
+      ],
+      "back": "Report to Vael-Under-Ice at the Cold Nest.",
+      "done": "Ten. I do not thank you, it is not a thing for thanks. But take this. It was warm once.",
+      "emblem": "tower",
+      "faction": "scalebound_broods"
+    },
+    {
+      "id": "who_swings_them",
+      "title": "Who Swings Them",
+      "level": 60,
+      "size": "boss",
+      "giver": "vael_under_ice",
+      "requires": {
+        "level": 55,
+        "standing": {
+          "faction": "stoneborn_thanes",
+          "under": "indifferently"
+        }
+      },
+      "summary": "Defeat the Thane of the Flats in the Anvil Camp, at the far end of the Cold Clutch.",
+      "offer": "Not he. He makes the hammers, and another one swings them, their last thane, who sits before the anvil and is proud. When we come to the tusks he will stand up. Do not go alone.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "war_thane"
+          ],
+          "place": "anvil_camp",
+          "count": 1,
+          "text": "Help the Broods drive the line to the Anvil Camp, then defeat the Thane of the Flats there."
+        }
+      ],
+      "back": "Report to Vael-Under-Ice at the Cold Nest.",
+      "done": "She has slept, the whole night through. I had forgotten how she looks. This is for you. Go softly.",
+      "emblem": "skull",
+      "faction": "scalebound_broods",
       "equipment": true
     }
   ]
