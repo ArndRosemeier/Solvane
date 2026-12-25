@@ -77,7 +77,10 @@ impl Cut {
     }
 
     /// Into a mesh, centred on `c` along `axes`, each face in its colour.
+    /// Laid along left-handed axes the block stands mirrored: every face is
+    /// then walked the other way, or it would look in.
     fn lay(&self, m: &mut Mesh, c: Vec3, axes: [Vec3; 3], color: impl Fn(usize) -> Color) -> EngineResult<()> {
+        let mirrored = axes[0].cross(axes[1]).dot(axes[2]) < 0.;
         for (k, face) in self.faces.iter().enumerate() {
             let ids = (face.iter())
                 .map(|p| {
@@ -87,7 +90,8 @@ impl Cut {
                 })
                 .collect::<EngineResult<Vec<_>>>()?;
             for i in 1..ids.len() - 1 {
-                m.add_triangle(ids[0], ids[i], ids[i + 1])?;
+                let (a, b) = if mirrored { (i + 1, i) } else { (i, i + 1) };
+                m.add_triangle(ids[0], ids[a], ids[b])?;
             }
         }
         Ok(())
@@ -339,6 +343,18 @@ mod tests {
             let (lo, hi) = m.bounds().unwrap();
             assert!((lo + h).min_element() > -0.01 && (h - hi).min_element() > -0.01, "{lo} {hi}");
             assert!(m.face_count() > 12, "no edge was knocked");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn a_block_looks_out_along_any_axes() -> EngineResult<()> {
+        for ax in [[X, Y, Z], [X, Y, -Z], [Z, Y, X]] {
+            let mut m = Mesh::new();
+            let h = Vec3::new(1.2, 0.5, 0.8);
+            block(&mut m, Vec3::ZERO, ax, h, iron(), SPLIT, &mut Rng::new(7))?;
+            splinter(&mut m, Vec3::X * 9., ax, (3., 0.6), [iron(); 2], &mut Rng::new(8))?;
+            assert_eq!(engine::inside_out::find(&m.build()), [], "{ax:?}");
         }
         Ok(())
     }
