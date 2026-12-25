@@ -27,3 +27,13 @@ Original Solvane fantasy RPG asset design reference. One sheet of richly colored
 ## The open reef
 
 [Meta Muse concept](open_reef.webp) (2026-12-23), drawn from the description alone before the second light pass. Slanting shafts fall from a bright window of sky. The surface is a moving, wavy ceiling. Specks drift near the eye, corals and kelp have a texture of their own, and the distance closes in blue with only silhouettes left.
+
+## The open floor
+
+[Meta Muse concept](open_floor.webp) (`meta/muse-image-2`, 2026-12-25), drawn from a description alone: an ordinary stretch of sunlit sea floor, eight metres down, far from any reef or ruin, with nothing special about it. What it teaches:
+
+- The sand is never bare for more than a few steps, and never covered from edge to edge either. Sea grass lies in long meadows with sandy lanes between.
+- Coral heads stand singly, each on a stone the sand half covers, a few metres apart and all different.
+- The small things make it live: starfish, black urchins, a sea cucumber, shells and rubble in patches, a waterlogged timber.
+
+Built in `game/src/land/seabed/floor.rs`. The slow test `the_sea_floor_is_lively_almost_everywhere` measures it: with the reefs alone, 6 spots in 10 had nothing within 5 m.

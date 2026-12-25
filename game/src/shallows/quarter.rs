@@ -2,17 +2,26 @@
 //! +Z leads down the street. The crown broke away on the approach side,
 //! which leaves the whole lane open to daylight, even over the bell pull.
 use crate::{
+    dungeon::landmarks::hewn,
     land::quad,
     title::{lathe, torus, Facing},
     towns::architecture::rib,
 };
 use engine::prelude::*;
+use solvane_base::rng::Rng;
 use std::f32::consts::{PI, TAU};
+
+pub(crate) mod ruins;
 
 const X: Vec3 = Vec3::X;
 const Y: Vec3 = Vec3::Y;
 const Z: Vec3 = Vec3::Z;
 
+/// Where the bell of the drowned street hangs, if this is its world.
+pub(super) fn bell_at(c: &solvane_areas::continent::Continent) -> Option<[f32; 2]> {
+    let finds = solvane_rules::quests::dives::finds();
+    finds.iter().find(|f| c.map.id == "veridia" && f.kind == "bell").map(|f| f.at)
+}
 pub(super) fn gold() -> Color {
     rgb(223, 155, 64)
 }
@@ -24,12 +33,20 @@ pub(super) fn oxide() -> Color {
 }
 fn limestone(i: usize) -> Color {
     [
-        rgb(86, 125, 109),
-        rgb(96, 139, 123),
-        rgb(74, 114, 106),
-        rgb(119, 139, 112),
-        rgb(83, 111, 101),
+        rgb(142, 176, 156),
+        rgb(156, 188, 166),
+        rgb(126, 160, 146),
+        rgb(178, 188, 158),
+        rgb(136, 158, 142),
     ][i % 5]
+}
+/// Copper that has lain in the sea: brown where the current scours it.
+fn worn_copper(i: usize) -> Color {
+    [rgb(158, 96, 58), rgb(92, 134, 112), rgb(134, 88, 60), rgb(74, 126, 110)][i % 4]
+}
+/// The light of the things that moved into the lanterns.
+fn living_light() -> Color {
+    rgb(58, 214, 206)
 }
 pub(super) fn radial(a: f32) -> Vec3 {
     Vec3::new(a.sin(), 0., a.cos())
@@ -49,6 +66,9 @@ struct Mason {
     blocks: Mesh,
     trim: Mesh,
     lights: Mesh,
+    /// Arms and tentacles: they glow less than the body and trail in the
+    /// current.
+    fronds: Mesh,
 }
 
 impl Mason {
@@ -57,18 +77,28 @@ impl Mason {
             roughness: 0.92,
             ..SurfaceMaterial::DEFAULT.with_variation(93., 3.75)
         });
+        if self.blocks.face_count() > 0 {
+            crate::towns::landmarks::limestone(&mut self.blocks)?;
+            self.blocks.set_growth(Growth { moss: 0.55, lichen: 0.5, stains: 0.9 })?;
+        }
         self.trim.set_surface_material(SurfaceMaterial {
             metallic: 0.54,
             roughness: 0.43,
             ..SurfaceMaterial::DEFAULT.with_variation(27., 4.7)
         });
         self.lights.set_surface_material(SurfaceMaterial {
-            emission: 2.55,
+            emission: 1.05,
             roughness: 0.33,
+            ..SurfaceMaterial::DEFAULT
+        });
+        self.fronds.set_surface_material(SurfaceMaterial {
+            emission: 0.55,
+            roughness: 0.45,
             ..SurfaceMaterial::DEFAULT
         });
         self.blocks.append_translated(&self.trim, Vec3::ZERO)?;
         self.blocks.append_translated(&self.lights, Vec3::ZERO)?;
+        self.blocks.append_translated(&self.fronds, Vec3::ZERO)?;
         Ok(self.blocks)
     }
 
@@ -92,7 +122,7 @@ impl Mason {
         for h in [0.34, height - 0.18] {
             post(m, at(h), 0.313, 0.275, bronze())?;
             for d in [-1., 1.] {
-                post(m, at(h + 0.135 * d), 0.354, 0.049, gold())?;
+                post(m, at(h + 0.135 * d), 0.354, 0.049, worn_copper(n + (h > 1.) as usize))?;
             }
             for i in 0..8 {
                 let d = radial(i as f32 * TAU / 8.);
@@ -123,24 +153,18 @@ impl Mason {
         Ok(())
     }
 
-    /// Hanging cages, with a bright, inset lens between the uprights.
+    /// Hanging cages. The oil burned out when the sea came. Now a lantern
+    /// jelly sits in each, and glowing anemones have settled on the frame.
     fn lamp(&mut self, socket: Vec3, dir: Vec3) -> EngineResult<()> {
         let m = &mut self.trim;
         let hook = socket + dir * 0.682;
         bar(m, socket, hook, 0.042, bronze())?;
-        bar(
-            m,
-            socket + dir * 0.22 - Y * 0.26,
-            hook - dir * 0.086,
-            0.029,
-            gold(),
-        )?;
+        bar(m, socket + dir * 0.22 - Y * 0.26, hook - dir * 0.086, 0.029, worn_copper(0))?;
         let c = hook - Y * 0.486;
-        post(m, hook - Y * 0.124, 0.018, 0.32, gold())?;
-        post(&mut self.lights, c, 0.124, 0.352, rgb(255, 176, 53))?;
+        post(m, hook - Y * 0.124, 0.018, 0.32, worn_copper(1))?;
         for s in [-1., 1.] {
-            post(m, c + Y * s * 0.196, 0.193, 0.058, gold())?;
-            post(m, c + Y * s * 0.248, 0.097, 0.066, bronze())?;
+            post(m, c + Y * s * 0.196, 0.193, 0.058, worn_copper(2))?;
+            post(m, c + Y * s * 0.248, 0.097, 0.066, worn_copper(1))?;
         }
         for i in 0..6 {
             let d = radial(i as f32 * TAU / 6.);
@@ -153,6 +177,61 @@ impl Mason {
                 ],
                 bronze(),
             )?;
+        }
+        self.jelly(c)?;
+        for (at, r) in [(c + Y * 0.225, 0.15), (hook + Y * 0.03, 0.1), (c - Y * 0.23, 0.13)] {
+            self.anemone(at, r, at.y < c.y)?;
+        }
+        Ok(())
+    }
+
+    /// A bell of light with its arms hanging down through the cage.
+    fn jelly(&mut self, c: Vec3) -> EngineResult<()> {
+        let glow = living_light();
+        let pale = glow.lerp(Color::WHITE, 0.2);
+        let bell = [(0.004, 0.13), (0.07, 0.115), (0.112, 0.06), (0.118, 0.005), (0.092, -0.03), (0.004, 0.01)];
+        let profile: Vec<_> = bell.iter().rev().map(|&(r, y)| (r, y, if y > 0.05 { pale } else { glow })).collect();
+        super::reef::turned(&mut self.lights, 12, &profile, |p, a| {
+            c + Vec3::new(p.x, p.y + 0.008 * (a * 6.).cos() * p.x.hypot(p.z) * 9., p.z)
+        })?;
+        for i in 0..7 {
+            let a = i as f32 * TAU / 7. + c.x * 3.;
+            let d = radial(a);
+            let long = 0.3 + 0.16 * (i as f32 * 2.7).sin().abs();
+            let root = c + d * 0.075 - Y * 0.02;
+            rib(
+                &mut self.fronds,
+                [
+                    (root, 0.011),
+                    (root + d * 0.014 - Y * long * 0.35 + X * 0.02, 0.008),
+                    (root - d * 0.02 - Y * long * 0.7 - X * 0.012, 0.006),
+                    (root + d * 0.02 - Y * long + X * 0.03, 0.002),
+                ],
+                glow.lerp(rgb(150, 170, 255), 0.4),
+            )?;
+        }
+        Ok(())
+    }
+
+    /// A crown of arms round a bare mouth, `under` a ledge or on top of it.
+    fn anemone(&mut self, at: Vec3, r: f32, under: bool) -> EngineResult<()> {
+        let up = if under { -Y } else { Y };
+        for ring in 0..2 {
+            let count = 11 - ring * 3;
+            for i in 0..count {
+                let d = radial((i as f32 + 0.5 * ring as f32) * TAU / count as f32);
+                let root = at + d * r * 0.36;
+                let out = r * (1. - 0.3 * ring as f32);
+                rib(
+                    &mut self.fronds,
+                    [
+                        (root - up * 0.02, 0.013),
+                        (root + d * out * 0.45 + up * r * 0.6, 0.011),
+                        (root + d * out * 0.8 + up * r * (0.95 + 0.3 * ring as f32) + X * 0.02, 0.006),
+                    ],
+                    living_light().lerp(if ring == 0 { rgb(70, 150, 236) } else { Color::WHITE }, 0.32),
+                )?;
+            }
         }
         Ok(())
     }
@@ -199,7 +278,7 @@ impl Mason {
                     point(u, -0.084, s * (depth + 0.012)),
                     point(v, -0.084, s * (depth + 0.012)),
                     0.024,
-                    gold(),
+                    worn_copper(i / 2),
                 )?;
             }
         }
@@ -209,22 +288,27 @@ impl Mason {
 
 pub(super) fn street() -> EngineResult<Mesh> {
     let mut m = Mason::default();
+    let mut rng = Rng::new(0x57_12EE);
     // The shore slopes away south here. Offset each course for the
     // surveyed bed and let the silt swallow the broken outer edge.
     for row in 0..10 {
         for col in 0..6 {
-            if (row == 2 && col == 0) || (row == 8 && col == 5) {
+            if [(2, 0), (8, 5), (9, 1), (0, 4), (5, 5), (6, 0)].contains(&(row, col)) {
                 continue;
             }
             let n = row * 7 + col * 3;
-            let top = 0.746 - 0.041 * row as f32 + 0.013 * (n % 3) as f32;
+            // The sea has lifted some and drawn the sand from under others.
+            let sunk = if rng.chance(0.24) { rng.range([0.03, 0.13]) } else { 0. };
+            let top = 0.746 - 0.041 * row as f32 + 0.013 * (n % 3) as f32 - sunk;
             let p = Vec3::new(
                 (col as f32 - 2.5) * 0.777,
                 top - 0.41,
                 -10.61 + row as f32 * 0.743,
             );
-            m.blocks
-                .add_box(p, Vec3::new(0.749, 0.82, 0.708), limestone(n))?;
+            let tilt = |rng: &mut Rng| rng.range([-0.022, 0.022]);
+            let lean = Quat::from_euler(engine::glam::EulerRot::YXZ, tilt(&mut rng), tilt(&mut rng), tilt(&mut rng));
+            let half = Vec3::new(0.375, 0.41, 0.354) * rng.range([0.955, 0.99]);
+            hewn::block(&mut m.blocks, p, [lean * X, lean * Y, lean * Z], half, limestone(n), hewn::SAWN, &mut rng)?;
         }
     }
     for (i, s) in [-1., 1.].into_iter().enumerate() {
@@ -367,7 +451,7 @@ fn bell(m: &mut Mason, center: Vec3) -> EngineResult<()> {
         grip - Z * 0.048,
         grip - Z * 0.081,
         0.089,
-        rgb(250, 173, 68),
+        living_light(),
     )
 }
 

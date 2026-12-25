@@ -1,5 +1,6 @@
 //! Submerged habitat on the same streaming tiles as dry land. Locations
 //! depend on the world grid, never on a camera, tile size or load order.
+mod floor;
 mod garden;
 mod rock;
 #[cfg(test)]
@@ -48,7 +49,7 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
         }
         out.push((kind.into(), true, variants));
     }
-    Ok(())
+    floor::prepare(out)
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -67,13 +68,18 @@ impl Water {
 /// Respect the authored water columns, including the ascent at the bell,
 /// the diver's first trip out from the beach, and the siphon route.
 fn protected(c: &Continent, x: f32, z: f32, radius: f32) -> bool {
-    if c.map.id == "veridia"
+    near_find(c, x, z, |_| 22. + radius) || reserved(c, x, z, radius)
+}
+
+fn near_find(c: &Continent, x: f32, z: f32, room_m: impl Fn(&str) -> f32) -> bool {
+    c.map.id == "veridia"
         && solvane_rules::quests::dives::finds()
             .iter()
-            .any(|f| f.wet && flat::dist(f.at, [x, z]) < 22. + radius)
-    {
-        return true;
-    }
+            .any(|f| f.wet && flat::dist(f.at, [x, z]) < room_m(&f.kind))
+}
+
+/// What the land above keeps for itself: decks, dungeons, roads and places.
+fn reserved(c: &Continent, x: f32, z: f32, radius: f32) -> bool {
     c.under_deck(x, z)
         || c.dungeon_at(x, z).is_some()
         || c.flood_level(x, z).is_some()
@@ -316,6 +322,7 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) -> EngineResul
         })?;
         tile.spawn_solid(mesh, Place::new(origin.x, 0., origin.z));
     }
+    floor::stream(land, c, tile, &|x, z| !occupied(x, z));
     Ok(())
 }
 
@@ -350,7 +357,9 @@ pub(crate) fn nursery(c: &Continent, i: i64, j: i64) -> Option<(u64, Water)> {
     let seed = hash3(c.map.seed ^ 0x501EA, i, j);
     let mut w = water(c, x, z)?;
     let level = w.level;
-    if (w.sea && seed % 3 == 0) || protected(c, x, z, 4.) {
+    // Fish may pass over a find. The drowned street has a school of its own.
+    let find = near_find(c, x, z, |kind| if kind == "bell" { 24. } else { 5. });
+    if (w.sea && seed % 5 == 0) || find || reserved(c, x, z, 4.) {
         return None;
     }
     for dx in [-3., 0., 3.] {
