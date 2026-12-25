@@ -521,6 +521,7 @@ impl LookSweep {
             .filter(|f| engine::zfight::hex(f.color) != PANE)
             .collect();
         self.pick(&hanging, &spots, &backs);
+        let turned = world.find_inside_out(&scan);
         self.behind += backs.len();
         self.flickers += spots.len();
         self.hanging += hanging.len();
@@ -538,6 +539,11 @@ impl LookSweep {
             "hanging": hanging.len(),
             "eyes": b.eyes,
             "behind": backs.len(),
+            "inside_out": turned.shells.iter().take(KEEP).map(|s| json!({
+                "at": p(s.centre()),
+                "size": p(s.hi - s.lo),
+                "of": turned.source_name(s.source),
+            })).collect::<Vec<Value>>(),
             "backs": backs.iter().take(KEEP).map(|f| json!({
                 "at": p(f.at.as_vec3()),
                 "eye": p(f.eye.as_vec3()),
@@ -565,12 +571,13 @@ impl LookSweep {
             })).collect::<Vec<Value>>(),
         });
         println!(
-            "look sweep {}/{}: {} · {} flickering spots, {} things hang in the air, {} seen from behind by {} eyes{} ({:.1} s)",
+            "look sweep {}/{}: {} · {} flickering spots, {} things hang in the air, {} are inside out, {} seen from behind by {} eyes{} ({:.1} s)",
             self.next + 1,
             self.total,
             stop.id,
             spots.len(),
             hanging.len(),
+            turned.shells.len(),
             backs.len(),
             b.eyes,
             match (ready, b.eyes < FEW_EYES) {

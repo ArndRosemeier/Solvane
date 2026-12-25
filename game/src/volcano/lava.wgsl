@@ -118,8 +118,8 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
     o.metallic = 0.0;
     // The relief of the crust, for as long as its edges are wider than pixels.
     let slope = vec2<f32>(dpdx(skin.y), dpdy(skin.y));
-    let dx = dpdx(m.world_pos);
-    let dy = dpdy(m.world_pos);
+    let dx = dpdx(m.seen_pos);
+    let dy = dpdy(m.seen_pos);
     let n = m.normal;
     let r1 = cross(dy, n);
     let r2 = cross(n, dx);

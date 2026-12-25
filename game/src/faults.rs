@@ -39,7 +39,7 @@ pub(crate) fn living_land() -> EngineResult<(Arc<Area>, Arc<Continent>, WorldLif
 /// How far something must be from everything else to hang in the air (m).
 const GAP_M: f32 = 0.07;
 
-/// Prints what hangs or flickers in `world` and returns how much of it nobody
+/// Prints what hangs, flickers or is inside out in `world` and returns how much of it nobody
 /// could overlook. `ground` says whether a point lies in the ground (or on
 /// water that carries).
 pub(crate) fn count(name: &str, world: &World, ground: &(dyn Fn(Vec3) -> bool + Sync)) -> usize {
@@ -53,7 +53,25 @@ pub(crate) fn count_round(
     ground: &(dyn Fn(Vec3) -> bool + Sync),
     scan: WorldScan,
 ) -> usize {
-    hanging(name, world, ground, scan) + flickering(name, world, ground, scan, 0.02)
+    hanging(name, world, ground, scan)
+        + flickering(name, world, ground, scan, 0.02)
+        + inside_out(name, world, &scan)
+}
+
+/// Prints which closed bodies in `world` are drawn inside out (one looks
+/// through their front into a hollow), and says how many.
+pub(crate) fn inside_out(name: &str, world: &World, scan: &WorldScan) -> usize {
+    let found = world.find_inside_out(scan);
+    for s in &found.shells {
+        println!(
+            "{name}: {:.2} is inside out at {:.1}, {} triangles of {}",
+            s.hi - s.lo,
+            s.centre(),
+            s.triangles,
+            found.source_name(s.source),
+        );
+    }
+    found.shells.len()
 }
 
 /// Prints what hangs in `world`, and says how much it is.
