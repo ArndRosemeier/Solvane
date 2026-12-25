@@ -338,6 +338,7 @@ pub(super) struct PlayLoop {
     /// SOLVANE_DEMO=abilities: every ability of every class on the bench.
     pub(super) sweep: Option<solvane_game::ability_sweep::Sweep>,
     pub(super) look_sweep: Option<solvane_game::look_sweep::LookSweep>,
+    pub(super) film: Option<solvane_game::film::Film>,
     pub(super) veil_demo: bool,
     pub(super) veyn_plan: Option<solvane_game::dungeon::veyn::Plan>,
     pub(super) veyn_rules: solvane_game::dungeon::veyn::SiteRules,
@@ -707,6 +708,7 @@ impl PlayLoop {
         )?;
         self.gate_and_menus(world, frame, t, intents_out, levels_out)?;
         self.demo_checks(world, frame, t, move_player_out)?;
+        self.film(world, frame, t.me, move_player_out.feet)?;
         self.portal_demo(world, frame, t, move_player_out, report_motion_out)?;
         let mut loot_and_trade_out = self.loot_and_trade(
             world,
@@ -1524,6 +1526,7 @@ impl PlayLoop {
                 && sweep.is_none()
                 && self.dialog_demo.is_none()
                 && self.look_sweep.is_none()
+                && self.film.is_none()
             {
                 if let (Some(p), Some(v)) = (host.player(who).cloned(), view::combat(&host, who)) {
                     let at = v
@@ -4699,6 +4702,38 @@ impl PlayLoop {
             }
         }
         self.cheat_gate = cheat_gate;
+        Ok(())
+    }
+
+    /// SOLVANE_DEMO=film: the film's camera, its clock, weather and HUD.
+    fn film(
+        &mut self,
+        world: &mut World,
+        frame: &Frame,
+        me: EntityId,
+        feet: Vec3,
+    ) -> EngineResult<()> {
+        let Some(film) = self.film.as_mut() else {
+            return Ok(());
+        };
+        self.towns.hurried = true;
+        let missing = (self.arrival.waiting().then(|| "the land".to_owned()))
+            .or_else(|| self.towns.missing_near(feet));
+        let here = solvane_game::look_sweep::Here {
+            continent: &self.continent,
+            gate: &self.gate,
+            missing,
+            feet,
+            me,
+        };
+        let mut stage = solvane_game::film::Stage {
+            clock_s: &mut self.clock_s,
+            sky_speed: &mut self.sky_speed,
+            hide_hud: &mut self.hide_hud,
+            weather: &mut self.weather_sys,
+            overland: self.overland.as_mut(),
+        };
+        film.frame(world, frame, &mut self.host, self.who, &here, &mut stage)?;
         Ok(())
     }
 

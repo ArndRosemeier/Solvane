@@ -50,6 +50,7 @@ pub mod cliplib;
 pub mod clips;
 pub mod combat_hud;
 pub mod field_guide;
+pub mod film;
 pub mod companion_ui;
 pub mod coop;
 pub mod coop_menu;

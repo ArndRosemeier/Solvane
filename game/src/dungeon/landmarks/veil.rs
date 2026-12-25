@@ -12,6 +12,7 @@ use solvane_areas::noise::Rng;
 mod city;
 mod door;
 mod hall;
+mod heights;
 mod ironwork;
 mod stages;
 mod summit;
@@ -47,9 +48,10 @@ fn gold_skin(name: &str, glow: f32, look: [f32; 3]) -> CustomMaterial {
 pub(super) fn prepare(w: &Warren, batches: &mut Batch, lamps: &mut Vec<Lamp>, solids: &mut Stops) -> EngineResult<Art> {
     let realm = w.realm().ok_or_else(|| bad("the Veil of Flame is a realm"))?;
     let mut art = Art::default();
-    art.live.push(lake(realm)?);
+    art.live.push(lake(realm, w.file().seed)?);
     let room = |id: &str| w.chamber_spot(id, [0.; 2]).map(|(p, _)| Vec3::from_array(p)).map_err(bad);
     let mut sheaf = Sheaf::default();
+    heights::reserve(realm, w.file().seed, &mut sheaf);
     pave(w, realm, batches)?;
     art.live.push(city::raise(w, realm, &mut sheaf, batches, lamps, solids)?);
     clad(w, realm, &sheaf, batches)?;
@@ -63,8 +65,8 @@ fn v(x: f32, y: f32, z: f32) -> Vec3 {
     Vec3::new(x, y, z)
 }
 
-/// The whole lake, out under the feet of the mountains.
-fn lake(realm: &Realm) -> EngineResult<Live> {
+/// The whole lake, out under the feet of the mountains, and the pans over it.
+fn lake(realm: &Realm, seed: u64) -> EngineResult<Live> {
     const ROUND: usize = 72;
     const RINGS: usize = 20;
     let mut m = Mesh::new();
@@ -76,6 +78,9 @@ fn lake(realm: &Realm) -> EngineResult<Live> {
         })
         .collect::<EngineResult<Vec<Vec<_>>>>()?;
     quads(&mut m, &rows)?;
+    for pan in &realm.pans {
+        heights::pan(&mut m, realm, seed, pan)?;
+    }
     let [x, z] = realm.at;
     Ok(Live {
         mesh: m.prepare(),
@@ -238,7 +243,7 @@ fn clad(w: &Warren, realm: &Realm, sheaf: &Sheaf, batches: &mut Batch) -> Engine
             let (dx, dz) = (i as f32 * across + shift, j as f32 * down);
             let away = dx.hypot(dz);
             let (x, z) = (realm.at[0] + dx, realm.at[1] + dz);
-            let crag = realm.crags.iter().any(|c| flat::dist(c.at, [x, z]) < c.radius_m * 1.5 + 26.);
+            let crag = realm.crags.iter().any(|c| flat::dist(c.at, [x, z]) < c.radius_m * 1.5 + 26.) || realm.off_high_lava(seed, x, z) < 26.;
             if away > reach || crag == shore || shore && away < realm.basin_m - 50. || rng.f32() < 0.06 {
                 continue;
             }
