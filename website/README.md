@@ -7,9 +7,14 @@ the server. Serve .webp as image/webp, .ogg as audio/ogg, .svg as image/svg+xml
 and .ttf as font/ttf. For local preview, use
 `python -m http.server 8080 --directory website --bind 127.0.0.1`.
 
+The films (`website/video/`, H.264 without sound but for the trailer) are in that ZIP only. The
+game's own packages carry the page without them: it shows each film's picture
+(`media/scenes/<clip>.webp`) instead. How the films and pictures are made:
+[`calibration/webfilm`](../calibration/webfilm/README.md). Serve .mp4 as video/mp4 with range requests.
+
 Run `python3 -B website/test_gallery.py` with Playwright and Chromium to
-check the homepage at eight viewport sizes, gallery navigation, both image
-comparisons and music playback. Pass an extracted website directory as the
+check the homepage at eight viewport sizes, every place and class on the screens,
+the films, gallery navigation, the image comparison and music playback. Pass an extracted website directory as the
 argument to test a packaged copy.
 
 ## Player manual
