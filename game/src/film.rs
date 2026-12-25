@@ -57,6 +57,9 @@ const SETTLE_S: f32 = 2.0;
 const LIT_FRAMES: u32 = 24;
 /// Give a view up after this many frames of loading, and film it as it is.
 const GIVE_UP_FRAMES: u32 = 2400;
+/// Skip a scene whose event has not come after this many seconds: the game
+/// found no place for it.
+const EVENT_WAIT_S: f32 = 45.0;
 /// Pictures on their way to the disk: past this the game waits for them.
 const PENDING: usize = 12;
 const FOV_DEG: f32 = 55.0;
@@ -273,6 +276,8 @@ pub struct Film {
     hidden: bool,
     written: Vec<PathBuf>,
     event: Option<EventCheck>,
+    /// How long the scene has waited for its event.
+    event_wait_s: f32,
 }
 
 fn asked() -> bool {
@@ -327,6 +332,7 @@ impl Film {
             hidden: false,
             written: vec![],
             event: None,
+            event_wait_s: 0.0,
         }))
     }
 
@@ -392,7 +398,18 @@ impl Film {
             Step::Settle(left) => {
                 self.act(host, who, &scene, -left);
                 self.look(world, here, &scene, scene.keys[0].view());
-                let waits = self.event.is_some() && host.event_arrived().is_none();
+                // A stag has only arrived once it was followed all the way: seen is enough.
+                let waits = self.event.is_some()
+                    && host.event_arrived().is_none()
+                    && host.stag().is_none();
+                if waits {
+                    self.event_wait_s += frame.dt;
+                    if self.event_wait_s > EVENT_WAIT_S {
+                        println!("film: {} never came: no place for its event", scene.name);
+                        self.end(&scene);
+                        return Ok(());
+                    }
+                }
                 self.step = match left > 0.0 || waits {
                     true if waits => Step::Settle(scene.settle.unwrap_or(SETTLE_S)),
                     true => Step::Settle(left - frame.dt),
@@ -462,6 +479,7 @@ impl Film {
         let weather = WeatherOverride::from_setting(scene.weather.as_deref()).map_err(bad)?;
         stage.weather.set_override(weather);
         self.event = None;
+        self.event_wait_s = 0.0;
         Ok(())
     }
 
