@@ -2136,7 +2136,7 @@ fn prepare_play(
     let CharacterPrep { who, base, played_s, clock_s, drawn_scale, face_weights, front_check,
         height_m, menu_skin, paused, saved_at, scale, since_save, towns, towns_arrive, writer,
         character, } =
-        prepare_character(&mut host, character, joining, feet0, &start, summon_demo, &summoning, sweep.as_ref().map(|s| s.first_kit()).or_else(|| dialog_demo.as_ref().map(|d| solvane_game::host::Kit::new(d.class.as_str(), "human", d.level))), veil_demo, spell_demo, portal_demo, gate_demo, bars_demo, items_demo, rules, &saves, &world_save, &camp_shot, &hollow_walk, &keep_walk, &map_towns, &continent, hour, &mut overland)?;
+        prepare_character(&mut host, character, joining, feet0, &start, summon_demo, &summoning, sweep.as_ref().map(|s| s.first_kit()).or_else(|| dialog_demo.as_ref().map(|d| solvane_game::host::Kit::new(d.class.as_str(), "human", d.level))).or(film_kit()?), veil_demo, spell_demo, portal_demo, gate_demo, bars_demo, items_demo, rules, &saves, &world_save, &camp_shot, &hollow_walk, &keep_walk, &map_towns, &continent, hour, &mut overland)?;
     let PlayerUi { book, rig, mut combat_hud, kit, slot_ids, items, belt_lantern, came_out,
         cheat_gate, cheat_stats, cheat_ui, crossed, crossed_at, entered_at, field_guide,
         gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, hinges, humanoids, mob_arms,
@@ -2269,7 +2269,7 @@ fn prepare_play(
         towns_arrive, towns_left, towns_near_start, trade_check, trade_demo, trade_ui, travel,
         ui_open, sweep, veil_check, veil_demo, veyn_plan, veyn_rules, veyn_walk, walk_step, wardrobe,
         was_airborne, watch_demo, watch_stood, way_in, weather_sys, who, wildlife, wonders,
-        wonders_job, wonders_ui, world_save, writer, ability_dialog, dojo, dialog_demo, look_sweep: look_sweep()?, newcomer: solvane_game::newcomer_check::NewcomerCheck::from_setting(),
+        wonders_job, wonders_ui, world_save, writer, ability_dialog, dojo, dialog_demo, look_sweep: look_sweep()?, film: solvane_game::film::Film::from_settings().map_err(bad)?, newcomer: solvane_game::newcomer_check::NewcomerCheck::from_setting(),
     };
     Ok(Box::new(move |world: &mut World, frame: &Frame| play.frame(world, frame)))
     }))
@@ -2283,6 +2283,11 @@ fn local_guests() -> Box<dyn Fn(&mut Option<Peer>, &net::Relay, &str, CharacterS
             group.push(bg);
         }
     })
+}
+
+/// SOLVANE_DEMO=film: who the player is in it.
+fn film_kit() -> EngineResult<Option<solvane_game::host::Kit>> {
+    Ok(solvane_game::film::Film::from_settings().map_err(bad)?.and_then(|f| f.kit()))
 }
 
 /// SOLVANE_DEMO=look: the sweep over the world's places.
@@ -3235,6 +3240,7 @@ fn gate_and_start(continent: &Arc<Continent>, map_towns: &Arc<solvane_game::town
     let destinations = solvane_game::gate::with_found(destinations, &continent, encounters, &rules.bestiary.bosses);
     let gate = Gate::new(destinations, spots.clone());
     solvane_game::look_sweep::check_names(continent, &gate).map_err(bad)?;
+    solvane_game::film::check(continent, &gate).map_err(bad)?;
     // SOLVANE_START=<place id> (valenport, grom_vash, ...): start there
     // instead, on the nearest road, facing along it.
     // SOLVANE_START=<town>:inn (or :temple, :smithy, :bakery, :hall): five

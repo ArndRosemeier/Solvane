@@ -9,6 +9,7 @@ use crate::host::overland::OverlandStreamer;
 use crate::host::Host;
 use crate::intent::{Cheat, Intent, PlayerId};
 use engine::prelude::*;
+use solvane_areas::continent::Continent;
 use solvane_base::flat;
 use solvane_rules::happenings::{Kind, Move, Pod};
 
@@ -59,6 +60,37 @@ impl EventCheck {
         };
         let kinds = kind.unwrap_or(Kind::FallenStar.id()).split(',').map(named).collect::<Result<_, _>>()?;
         Ok(Some(Self { kinds, since_s: 0.0, called: 0, shown_s: 0.0, stood: 0 }))
+    }
+
+    /// One event, for a film of it (`film.rs`).
+    pub fn of(kind: &str) -> Result<Self, String> {
+        Self::from_settings(Some("event"), Some(kind))?.ok_or_else(|| format!("no event `{kind}`"))
+    }
+
+    /// Where what happens is now, and the way it faces: the herd's middle,
+    /// the stag, the first whale, or the place itself.
+    pub fn subject(host: &Host, land: &Continent) -> Option<(Vec3, f32)> {
+        let now = host.events().now.as_ref()?;
+        let clock_s = host.clock_s();
+        let ground = |[x, z]: [f32; 2]| Vec3::new(x, land.drawn_height(x, z), z);
+        if let Some(herd) = host.herd() {
+            let along = herd.middle_m(clock_s);
+            let at = herd.way.at(along);
+            return Some((ground(at), flat::yaw_to(at, herd.way.at(along + 5.0))));
+        }
+        if let Some((at, yaw, _)) = host.stag() {
+            return Some((ground(at), yaw));
+        }
+        if let Some((pod, whale)) = host
+            .pod()
+            .and_then(|p| p.whales.first().cloned().map(|w| (p, w)))
+        {
+            let pose = pod.pose(&whale, clock_s);
+            let [x, z] = pod.way.beside(pose.along_m, pose.side_m);
+            let ahead = pod.way.beside(pose.along_m + 5.0, pose.side_m);
+            return Some((Vec3::new(x, now.at[1], z), flat::yaw_to([x, z], ahead)));
+        }
+        Some((now.at.into(), 0.0))
     }
 
     /// Once a frame. `clock_s` is the world clock, which it may set.

@@ -40,3 +40,20 @@ sheets standing on edge along one strike, jointed into blocks, hard ones left pr
 rough break. Two first tries laid level beds and looked like cushions, then like stacked cubes.
 `reference/teeth.jpg` is a paint-over (Meta Muse) of the first: take its sharp edges, the dark wet
 band at the waterline and the fallen blocks at the foot, not its level courses.
+
+## The lantern houses (2026-12-25)
+
+Arnd, about the film of the bridge: "The 2 buildings look a bit like voxel graphics." They were
+boxes with a roof of five green slabs. `towns/landmarks/concord/lantern_house.rs` builds them anew:
+a rusticated foot, turned columns with arches, a bracketed cornice and one curved tent of copper
+sheets with standing seams. The same caged lamp, smaller, stands on the parapet.
+
+`reference/lantern_house.jpg` is a paint-over (Meta Muse, `meta/muse-image-2`) of the film's own
+frame, asked for with "repaint this same frame, same camera", rusticated limestone with a moulded
+plinth, four slender turned columns with round arches on all four sides, a cornice on small
+brackets, a steep curved tent roof of verdigris copper with standing seams and flared eaves, a
+bronze finial and a big glazed lantern hanging inside.
+
+```bash
+CONCORD_VIEWS="-1,34,146>-3.2,37,161;-3,35.5,152>-5.6,37.6,160" CONCORD_HOLD=10 CONCORD_HOUR=17.2
+```

@@ -2,6 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.894 (2026-12-25)
+
+- **The Concord's gatehouses are real little buildings.** The four boxes at the ends of the iron span are lantern houses now:
+  masonry in laid courses, columns, arches, a corbelled cornice, a curved copper roof and a hanging lantern that glows.
+- **The White Stag, the migrating herd, horses and bears walk without jerks.** Some walk clips carried the animal along and
+  jumped back each round, some animals were moved in steps that did not fit their legs. The clips stay in place now, and a slow
+  test holds every walk and run to it.
+- The White Stag turns round in a second when it sets off, not in a blink.
+- A whale's breath is a thin mist instead of a white block.
+- The winch under the Concord hangs its load on ropes one can see.
+- New for making films: `SOLVANE_DEMO=film` flies a camera along a written path and saves every picture
+  ([how](calibration/webfilm/README.md)).
+
 ## 0.893 (2026-12-25)
 
 - **Gold everywhere in the Veil of Flame.** The lake lay far below the city and could only be seen from the ring of ice. Now

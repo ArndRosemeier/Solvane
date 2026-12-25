@@ -22,6 +22,15 @@ const RESTS_S: f32 = 40.0;
 /// never carry one past the end of the way.
 const SPARE_M: f32 = 26.0;
 
+/// A way's heading is taken over this far to both sides of a place, and the line
+/// across it, on which others walk beside it, over the second: the lattice it
+/// was found on has corners of 50 degrees, and in a corner taken faster those
+/// on the inside would walk backwards and those outside would shoot ahead.
+const ROUNDS_M: f32 = 9.0;
+const ACROSS_M: f32 = 30.0;
+/// A beast's own heading and pace are taken over this far to both sides.
+const GAIT_M: f32 = 3.0;
+
 /// One kind of animal of the herd.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -91,13 +100,17 @@ impl Way {
 
     /// The heading there, its corners rounded off.
     pub fn yaw(&self, s: f32) -> f32 {
+        self.heading(s, ROUNDS_M)
+    }
+
+    fn heading(&self, s: f32, over_m: f32) -> f32 {
         let s = s.clamp(0.0, self.long());
-        flat::yaw_to(self.at((s - 9.0).max(0.0)), self.at((s + 9.0).min(self.long())))
+        flat::yaw_to(self.at((s - over_m).max(0.0)), self.at((s + over_m).min(self.long())))
     }
 
     /// The point `s` metres along and `side` metres to the right of it.
     pub fn beside(&self, s: f32, side: f32) -> [f32; 2] {
-        flat::Frame::new(self.at(s), self.yaw(s)).to_world([-side, 0.0])
+        flat::Frame::new(self.at(s), self.heading(s, ACROSS_M)).to_world([-side, 0.0])
     }
 }
 
@@ -115,13 +128,13 @@ pub struct Beast {
     phase: f32,
 }
 
-/// Where a beast is along the way and beside it, how it is headed against
-/// the way there, and its pace.
+/// Where a beast is along the way and beside it, how it is headed, and its
+/// pace over the ground.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Stride {
     pub along_m: f32,
     pub side_m: f32,
-    pub turn_deg: f32,
+    pub yaw_deg: f32,
     pub mps: f32,
 }
 
@@ -190,8 +203,18 @@ impl Herd {
             let braid = beast.braid * 0.3 + 0.1 * (s / 41.0 + beast.braid * 2.1).sin();
             braid * self.wide_m + beast.side_m + 0.9 * (s / 15.0 + beast.phase).sin()
         };
-        let (side_m, next) = (side(along_m), side(along_m + 1.0));
-        Stride { along_m, side_m, turn_deg: -(next - side_m).atan().to_degrees(), mps }
+        // Outside in a bend it goes farther than the way does, inside less far.
+        let (from, to) = (
+            (along_m - GAIT_M).max(0.0),
+            (along_m + GAIT_M).min(self.way.long()),
+        );
+        let [a, b] = [from, to].map(|s| self.way.beside(s, side(s)));
+        Stride {
+            along_m,
+            side_m: side(along_m),
+            yaw_deg: flat::yaw_to(a, b),
+            mps: mps * flat::dist(a, b) / (to - from),
+        }
     }
 
     /// How far along its way the middle of the column is.
@@ -275,12 +298,27 @@ mod tests {
     }
 
     #[test]
-    fn a_beast_moves_as_fast_as_it_says() {
-        let (herd, _) = herd();
+    fn a_beast_moves_as_fast_as_it_says_and_never_backwards_in_a_bend() {
+        let (mut herd, _) = herd();
+        // The sharpest corners the lattice of `host_herd.rs` can have, cut once.
+        let lanes = [0.0, 2.0, 0.0, 1.0, 1.0, -1.0, 0.0, 2.0, 2.0, 0.0];
+        let sharp = |i: usize| [lanes[i % lanes.len()] * 18.0, i as f32 * 30.0];
+        let cut = |i: usize| {
+            let (a, b, t) = (sharp(i / 2), sharp(i / 2 + 1), [0.25, 0.75][i % 2]);
+            [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+        };
+        herd.way = Way::new(&(0..120).map(cut).collect::<Vec<_>>());
         for b in herd.beasts.iter().step_by(9) {
-            for clock in [600.0, 1111.0, 2000.0] {
-                let far = herd.stride(b, clock + 0.5).along_m - herd.stride(b, clock - 0.5).along_m;
-                assert!((far - herd.stride(b, clock).mps).abs() < 0.03, "{far}");
+            for i in 0..60 {
+                let clock = 600.0 + f64::from(i) * 7.0;
+                let at = |clock| {
+                    let s = herd.stride(b, clock);
+                    herd.way.beside(s.along_m, s.side_m)
+                };
+                let s = herd.stride(b, clock);
+                let step = flat::Frame::new(at(clock - 0.5), s.yaw_deg).to_own(at(clock + 0.5));
+                assert!(step[1] > 0.0, "{step:?} at {clock}");
+                assert!((step[1] - s.mps).abs() < 0.25, "{step:?} at {} m/s", s.mps);
             }
         }
     }

@@ -32,6 +32,7 @@
    }
   },
   "horse": {
+   "stay": ["G0_Walk", "G1_Trot"],
    "dropMaterials": [
     "M_Saddle"
    ],
@@ -315,6 +316,7 @@
    }
   },
   "brown-bear": {
+   "stay": ["Walk", "Trot", "Run", "Attack_Run_01_AttackF"],
    "partTextures": { "1": "brown-bear-head.jpg", "2": "brown-bear-mouth.jpg" },
    "clips": {
     "Idle": "",

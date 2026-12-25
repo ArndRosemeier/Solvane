@@ -2,6 +2,7 @@
 //! the host's walk surface and the feet restored after a save.
 //! Two ramps cradle a level shipping lane. The pilot pier stays off the road.
 
+use super::stonework::taper;
 use super::{beam, span, Art};
 use crate::land::{add_arch, add_box};
 use engine::prelude::*;
@@ -10,6 +11,7 @@ use solvane_areas::continent::Continent;
 use solvane_areas::noise::Rng;
 use std::f32::consts::{FRAC_PI_2, PI};
 
+mod lantern_house;
 mod mended;
 mod refuge;
 mod storm;
@@ -423,45 +425,9 @@ impl Section<'_> {
             // One lamp a bay on either side, never facing each other.
             if k == if sign < 0. { 2 } else { 6 } {
                 let light = base + Vec3::Y * 1.52;
-                block(
-                    &mut self.trim,
-                    light,
-                    Vec3::new(0.22, 0.86, 0.22),
-                    rgb(77, 57, 38),
-                )?;
-                block(
-                    &mut self.glow,
-                    light + Vec3::Y * 0.86,
-                    Vec3::new(0.39, 0.61, 0.39),
-                    rgb(255, 146, 52),
-                )?;
-                block(
-                    &mut self.trim,
-                    light + Vec3::Y * 1.47,
-                    Vec3::new(0.59, 0.16, 0.59),
-                    rgb(118, 81, 39),
-                )?;
-                // Shade the bulb with bronze mullions and a stepped cap.
-                for x in [-0.20, 0.20] {
-                    for z in [-0.20, 0.20] {
-                        block(
-                            &mut self.trim,
-                            light + Vec3::new(x, 0.81, z),
-                            Vec3::new(0.054, 0.68, 0.054),
-                            rgb(75, 47, 37),
-                        )?;
-                    }
-                }
-                for (y, width, rise) in
-                    [(0.8, 0.53, 0.1), (1.63, 0.40, 0.12), (1.75, 0.17, 0.17)]
-                {
-                    block(
-                        &mut self.trim,
-                        light + Vec3::Y * y,
-                        Vec3::new(width, rise, width),
-                        rgb(58, 118, 112),
-                    )?;
-                }
+                taper(&mut self.trim, light, light + Vec3::Y * 0.14, 0.2, 0.09, rgb(77, 57, 38), 8)?;
+                taper(&mut self.trim, light + Vec3::Y * 0.14, light + Vec3::Y * 0.7, 0.07, 0.055, rgb(77, 57, 38), 8)?;
+                lantern_house::cage(&mut self.trim, &mut self.glow, light + Vec3::Y * 0.7, 0.74)?;
                 if index % 2 == 0 && sign < 0. {
                     self.art
                         .lanterns
@@ -536,63 +502,9 @@ impl Section<'_> {
                 )?;
             }
             if index % 4 == 0 || index == BAYS {
-                self.tower(top)?;
+                lantern_house::raise(self, top, (index * 2) as u64 + (sign > 0.) as u64)?;
             }
         }
-        Ok(())
-    }
-
-    fn tower(&mut self, p: Vec3) -> EngineResult<()> {
-        for (h, w, t) in [
-            (-0.2, 3.2, 2.6),
-            (2.4, 3.6, 0.38),
-            (5.5, 3.95, 0.48),
-            (6., 3.45, 0.32),
-        ] {
-            block(
-                &mut self.stone,
-                p + Vec3::Y * h,
-                Vec3::new(w, t, w),
-                coping(),
-            )?;
-        }
-        for dx in [-1.22, 1.22] {
-            for dz in [-1.22, 1.22] {
-                block(
-                    &mut self.stone,
-                    p + Vec3::new(dx, 2.74, dz),
-                    Vec3::new(0.67, 2.8, 0.67),
-                    ashlar(),
-                )?;
-            }
-        }
-        // The lamp's foot on the gallery's floor.
-        block(
-            &mut self.stone,
-            p + Vec3::Y * 2.76,
-            Vec3::new(1.1, 0.36, 1.1),
-            coping(),
-        )?;
-        // A caged flame, not a lit block: glass behind four stout bars and
-        // three hoops.
-        block(&mut self.glow, p + Vec3::Y * 3.22, Vec3::new(0.62, 1.35, 0.62), rgb(255, 138, 44))?;
-        for (x, z) in [(-1., -1.), (-1., 1.), (1., -1.), (1., 1.), (0., -1.), (0., 1.), (-1., 0.), (1., 0.)] {
-            let bar = p + Vec3::new(x * 0.37, 3.1, z * 0.37);
-            block(&mut self.trim, bar, Vec3::new(0.09, 1.72, 0.09), rgb(92, 62, 42))?;
-        }
-        for (dy, w, h) in [(3.12, 0.96, 0.12), (3.9, 0.9, 0.07), (4.6, 0.96, 0.12), (4.8, 0.7, 0.16)] {
-            block(&mut self.trim, p + Vec3::Y * dy, Vec3::new(w, h, w), rgb(118, 81, 39))?;
-        }
-        for k in 0..5 {
-            let w = 3.6 - 0.65 * k as f32;
-            block(
-                &mut self.trim,
-                p + Vec3::Y * (6.32 + k as f32 * 0.37),
-                Vec3::new(w, 0.38, w),
-                rgb(61, 131, 119),
-            )?;
-        }
-        self.solid(p, Vec3::new(3.2, 6.32, 3.2));
         Ok(())
     }
 }
