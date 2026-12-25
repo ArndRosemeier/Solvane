@@ -6648,7 +6648,7 @@
       ],
       "passives": [
         {
-          "id": "airborne",
+          "id": "takes_to_the_air",
           "duration": 0,
           "toggle": true,
           "tags": [
@@ -6663,12 +6663,12 @@
               "effects": {
                 "statuses": [
                   {
-                    "id": "airborne",
+                    "id": "wind_mantle",
                     "duration": 15,
                     "on": "self",
                     "tags": [
                       "phase",
-                      "airborne"
+                      "takes_wing"
                     ],
                     "mods": [
                       {
@@ -6685,7 +6685,7 @@
       ],
       "unsupported": [
         "Positional breath (front) and tail (rear) need facing; the simulator uses both at the target.",
-        "Airborne phase: wyvern and wyrm-guard adds while it takes half damage for 15 s."
+        "At half health she flies to another place of the rim and lands there (ai.json flight); the simulator has no room to fly in and keeps only the wind mantle: half damage for 15 s. Wyvern and wyrm-guard adds."
       ],
       "note": "The pinnacle (03 §3.10, 04 §4.5).",
       "region": "frozen_crown",
