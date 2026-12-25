@@ -164,6 +164,8 @@ enum Action {
     Pyre,
     /// Rings for a while, then anyone may strike it again.
     Gong,
+    /// A ring of ice before a realm beyond the Veil (`host_realm.rs`).
+    Ring { keyed: bool },
     Cache {
         after_drain: bool,
         label: &'static str,
@@ -180,6 +182,9 @@ pub const CLICK_SLACK_M: f32 = 1.2;
 
 /// The prompt at a shut barred return seen from the side without its lever.
 pub const BARRED_OUTSIDE: &str = "Barred: opened from the other side";
+
+/// The prompt before a ring of ice for whoever has no Loom-Key.
+pub const RING_SHUT: &str = "The ring is shut. It has a keyhole of four parts";
 
 /// Host-installed data. Clients send only the stable site/object id.
 pub struct Mechanism {
@@ -258,6 +263,10 @@ impl Mechanism {
                 lever: false,
             },
         }
+    }
+
+    pub(super) fn ring(id: &str, at: Pos, keyed: bool) -> Self {
+        Self { id: id.into(), at, action: Action::Ring { keyed } }
     }
 
     fn evidence(id: &str, at: Pos) -> Self {
@@ -423,6 +432,7 @@ impl Mechanism {
             | Action::Cache { .. }
             | Action::Sluice { .. }
             | Action::Pyre
+            | Action::Ring { .. }
             | Action::Gong => None,
         }
     }
@@ -458,7 +468,7 @@ impl Mechanism {
                     locked_hint,
                     ..
                 } => !key_source_id.trim().is_empty() && !locked_hint.trim().is_empty(),
-                Action::Cache { .. } | Action::Sluice { .. } | Action::Pyre | Action::Gong => true,
+                Action::Cache { .. } | Action::Sluice { .. } | Action::Pyre | Action::Ring { .. } | Action::Gong => true,
             }
     }
 
@@ -1713,6 +1723,7 @@ impl Host {
                 && self.town_entries().iter().any(|e| e.pin == m.id && e.contains(feet[0], feet[2])),
             Action::Sluice { .. } => self.sluice().can_pull(),
             Action::Pyre | Action::Gong => self.pyre_remaining(&m.id) == 0.0,
+            Action::Ring { .. } => !self.ring_open(&m.id),
             Action::Cache {
                 after_drain: true, ..
             } => self.sluice().revealed(),
@@ -1815,6 +1826,9 @@ impl Host {
             Action::Sluice { .. } => "Release the sluice",
             Action::Pyre => "Light the pyre",
             Action::Gong => "Strike the war gong",
+            Action::Ring { keyed: true } if !self.players[&who].inventory.has_loom_key() => RING_SHUT,
+            Action::Ring { keyed: true } => "Turn the Loom-Key",
+            Action::Ring { keyed: false } => "Open the ring from this side",
             Action::Unlock(_, key) if carried_key(&self.players[&who].inventory, key).is_none() => {
                 Refused::NeedsKey.message()
             }
@@ -1934,6 +1948,12 @@ impl Host {
             }
             Action::Gong => {
                 return self.begin(id, GONG_RINGS_S);
+            }
+            Action::Ring { keyed } => {
+                if *keyed && !p.inventory.has_loom_key() {
+                    return self.emit(Event::Refused { who, why: Refused::NeedsKey });
+                }
+                return self.open_ring(who, id);
             }
             Action::Sluice { blocked } => {
                 // Reach, line of sight, exchange and readiness were checked

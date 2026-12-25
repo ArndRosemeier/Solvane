@@ -6,6 +6,7 @@
 
 use super::quests::{quest_places, QuestPlace};
 use super::Host;
+use solvane_areas::dungeon::Warren;
 use solvane_areas::fronts::Front;
 use solvane_areas::world::WorldMap;
 use solvane_rules::quests::QuestBook;
@@ -45,6 +46,12 @@ impl Books {
     /// quest place can be reached.
     pub fn people_only(quests: Arc<QuestBook>) -> Books {
         Books { quests, places: vec![], markets: BTreeMap::new(), camps: vec![], fronts: Default::default() }
+    }
+
+    /// And those who hold the doors of the realms, inside them.
+    pub fn with_realms(mut self, dungeons: &[Arc<Warren>]) -> Books {
+        self.camps.extend(crate::realm::keepers(dungeons, &self.quests).map(|(p, end)| (p.id.clone(), end.at)));
+        self
     }
 
     pub fn with_fronts(self, fronts: Arc<Vec<Front>>) -> Books {

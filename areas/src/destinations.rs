@@ -137,7 +137,8 @@ impl Spot {
         }
         if let Some(at) = self.at {
             let [x0, z0, x1, z1] = map.bounds;
-            if !(x0..=x1).contains(&at[0]) || !(z0..=z1).contains(&at[1]) {
+            let on_map = (x0..=x1).contains(&at[0]) && (z0..=z1).contains(&at[1]);
+            if !on_map && !map.in_a_realm(at) {
                 out.push(format!("{what}: at {at:?} is off the map"));
             }
         }

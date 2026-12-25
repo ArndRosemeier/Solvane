@@ -130,6 +130,7 @@ impl Site {
             raises: vec![],
             pit: None,
             open_air: None,
+            realm: None,
             crossings: vec![],
             lookouts: None,
             fittings: vec![],

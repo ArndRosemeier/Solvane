@@ -95,8 +95,7 @@ impl Charting {
             })
             .collect();
         let regions = map
-            .regions
-            .iter()
+            .charted()
             .map(|r| {
                 let at = r.label_at.unwrap_or_else(|| {
                     let o = &r.outline[0];

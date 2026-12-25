@@ -150,6 +150,11 @@ impl Person {
         self.named_post("event:")
     }
 
+    /// Who holds the door of a realm beyond the Veil, inside it.
+    pub fn realm(&self) -> Option<&str> {
+        self.named_post("realm:")
+    }
+
     fn named_post(&self, prefix: &str) -> Option<&str> {
         self.post.strip_prefix(prefix).filter(|id| {
             !id.is_empty() && id.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
@@ -181,6 +186,9 @@ impl Person {
                 return Err(LoadError(format!("{}: invalid Underways post", self.id)));
             }
             if self.event().is_some_and(|e| e == self.town && rules.events.ship.captain == self.id) {
+                return Ok(());
+            }
+            if self.realm().is_some_and(|r| r == self.town) {
                 return Ok(());
             }
             if self.venue().is_some() || self.camp().is_some() || post_kind(&self.post).is_some() {
@@ -762,8 +770,10 @@ pub mod fixtures {
     pub const TWELFTH_CHAIR: &str = "conclave_chair";
     pub const PORTERS_TALLY: &str = "hall_toll";
     pub const GUEST_LAW: &str = "sky_guest_rule";
+    /// The sill of the ring of ice, on the far side.
+    pub const VEIL_SILL: &str = "veil_sill";
     pub(super) const ALL: &[&str] = &[
-        EXILE_WRIT, KEEPERS_WARNING, INDEX_CARD, CONCLAVE_MINUTES, TWELFTH_CHAIR, PORTERS_TALLY, GUEST_LAW,
+        EXILE_WRIT, KEEPERS_WARNING, INDEX_CARD, CONCLAVE_MINUTES, TWELFTH_CHAIR, PORTERS_TALLY, GUEST_LAW, VEIL_SILL,
         LAMP_DOCKET, VALVE_LEDGER, LAMP_MOLD,
         NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, DARK_COMPASS, WATERPROOF_BOOK, WHEEL, BLOOM, FREIGHT, FERRY, TOWER,
         SHUTTER, SIGNAL, HEART, TALLY, OLD_SLUICE, MAGS_LEDGER, GRUULS_TALLY, GIANTS_SONG,

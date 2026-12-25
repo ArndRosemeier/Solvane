@@ -1,0 +1,61 @@
+{
+  "id": "the_veil_of_flame",
+  "note": "Black basalt in columns, worn paving and soot, over a lake of gold. Nothing grows.",
+  "ground": {
+    "floor": {"set": "forge_flags", "tile_m": 3.4, "stones": {"amount": 0.05, "size": 0.16, "color": "#1B191E"}},
+    "scrub": {"set": "scorched_earth", "tile_m": 3.0},
+    "scrub_share": 0.2,
+    "scrub_m": 20.0,
+    "scrub_edge": 0.15,
+    "tufts": 0.0,
+    "green": 0.0,
+    "soil": 0.97,
+    "top": {"set": "basalt_face", "tile_m": 2.4},
+    "outcrops": 0.2,
+    "cliff": {"set": "basalt_face", "tile_m": 4.6},
+    "talus": {"set": "granite_scree", "tile_m": 3.0},
+    "road": {"set": "forge_flags", "tile_m": 3.4},
+    "ruts": {"set": "forest_ruts", "tile_m": 3.0},
+    "verge": {"set": "scorched_earth", "tile_m": 3.0},
+    "town_earth": {"set": "forge_flags", "tile_m": 3.4},
+    "town_street": {"set": "basalt_setts", "tile_m": 3.2},
+    "beach": {"set": "cinder_field", "tile_m": 3.0},
+    "bank": {"set": "cinder_field", "tile_m": 3.0},
+    "steep": [0.36, 0.76]
+  },
+  "relief": {
+    "rugged": {"slope": [0.188, 0.552], "share": 0.85, "patch_m": 260, "crag_m": [7, 30], "bed_m": 5, "hard": 0.35, "strike_deg": 28, "dip": 0.08, "ridges": 0.6, "slabs": 0.35},
+    "crags_m": [65, 64, 78],
+    "swell_m": 3.7,
+    "swell_scale_m": 147.0,
+    "knoll_m": 2.1,
+    "knoll_scale_m": 63.0,
+    "knoll_cover": 0.49
+  },
+  "scatter": {
+    "tree": "burnt_pine",
+    "tree_mix": ["burnt_pine", "burnt_pine", "birch_snag"],
+    "trees": 0.0,
+    "shrub": "char_shrub",
+    "talus_rocks": 0.5,
+    "outcrop_rocks": 0.4,
+    "brush": 0.0,
+    "sprigs": 0.0,
+    "ferns": 0.0,
+    "ruins": 0.0,
+    "deadwood": 0.0,
+    "snags": 0.0,
+    "snag": "burnt_pine"
+  },
+  "cliffs": {
+    "amount": 1.0,
+    "bed_m": 7.0,
+    "depth_m": 2.2,
+    "joint_m": 1.6,
+    "rough_m": 0.29
+  },
+  "coast": {
+    "shore_m": 72,
+    "ragged_m": 9.0
+  }
+}

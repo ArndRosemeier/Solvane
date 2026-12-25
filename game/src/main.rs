@@ -765,11 +765,22 @@ fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()
     };
     world.set_physical_sky(Some(PhysicalSky::at_hour(hour).with_weather(weather)));
     world.set_atmosphere(air.map(atmosphere))?;
+    world.set_volumetric_clouds(clouds_of(l))?;
+    apply_grade(world, l, 0.0, &solvane_game::look::GradeShift::NONE)?;
+    world.set_ambient_occlusion(Some(AmbientOcclusion::new(
+        l.ambient_occlusion.radius_m,
+        l.ambient_occlusion.intensity,
+    )?));
+    Ok(())
+}
+
+/// The clouds of the region's light.
+fn clouds_of(l: &RegionLight) -> Option<VolumetricClouds> {
     let shapes = l
         .cloud_shapes
         .as_ref()
         .filter(|_| engine::env::text("SOLVANE_CLOUDS").as_deref() != Some("flat"));
-    world.set_volumetric_clouds(shapes.map(|c| {
+    shapes.map(|c| {
         let clouds = VolumetricClouds::cumulus()
             .bottom(c.bottom_m)
             .thickness(c.thickness_m)
@@ -780,13 +791,7 @@ fn apply_light(world: &mut World, l: &RegionLight, hour: f32) -> EngineResult<()
             Some([x, z]) => clouds.wind(x, z),
             None => clouds,
         }
-    }))?;
-    apply_grade(world, l, 0.0, &solvane_game::look::GradeShift::NONE)?;
-    world.set_ambient_occlusion(Some(AmbientOcclusion::new(
-        l.ambient_occlusion.radius_m,
-        l.ambient_occlusion.intensity,
-    )?));
-    Ok(())
+    })
 }
 
 /// Engine's atmosphere for an air from `data/looks/light.json`.
@@ -1995,6 +2000,8 @@ struct WorldSites {
     opening: [f32; 2],
     /// Where each picture under the Grand Athenaeum leads, and its compass.
     pictures: Option<(Arc<Vec<PictureGate>>, [f32; 3])>,
+    /// The rings before the realms beyond the Veil.
+    rings: Vec<solvane_game::host::Ring>,
 }
 
 impl WorldSites {
@@ -2020,6 +2027,7 @@ impl WorldSites {
         if let Some((gates, compass)) = &self.pictures {
             host.install_pictures(gates, *compass)?;
         }
+        host.install_rings(&self.rings)?;
         // Guests get the host's permanent doors with their snapshot.
         if !host.is_mirror() {
             host.install_embassies(&self.stations, self.opening)?;
@@ -2110,7 +2118,7 @@ fn prepare_play(
     let LateDemos { light, veil_demo, bars_demo, aug_demo, aug_demo_from, aug_demo_rune,
         aug_demo_set, bars_demo_from, climb_check, climb_demo, death_check, death_demo, glade_fog,
         hud_check, hud_ms, moons, quest_check, recovery_check, recovery_demo, region_airs,
-        region_grades, region_mist, region_mists, region_snow, region_waters, services_check, services_demo,
+        region_grades, region_mist, region_mists, region_snow, realms, region_waters, services_check, services_demo,
         solids_check, solids_demo, stepped_out, swim_check, swim_demo, trade_check, trade_demo,
         veil_check, sweep, dialog_demo, } =
         demo_flags_late(items_demo, &mut host, &area)?;
@@ -2231,7 +2239,7 @@ fn prepare_play(
         click, clicks_right, clicks_tried, climb_check, climb_demo, clock_s, close: Default::default(), cloister, code_file,
         combat_hud, companion, companion_ui, continent, continuing, controls, coop_code, coop_demo,
         coop_menu: Default::default(), game_server, creature_models, forms: Default::default(), objects: planted_objects()?, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
-        ladders: vec![], rotors: vec![], spills: vec![], embers: vec![], reveal: None, grille: None, slime: None, shafts, delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw,
+        ladders: vec![], rotors: vec![], spills: vec![], until_done: vec![], embers: vec![], reveal: None, grille: None, slime: None, shafts, delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw,
         dressing_job, dungeon_looks, dungeon_props, enter_text, entered_at, entry, face, face_shot,
         face_weights, faction_demo, faction_opened, far_life, feet0, field_guide, fight_s,
         fight_started, first, flinch_n, folk, forest_start, friend_seen, friends_joined,
@@ -2251,7 +2259,7 @@ fn prepare_play(
         planned_pocket_count, played_s, player_died, player_kills, pocket_inspect, pocket_world,
         pockets_plan, portal_demo, portal_from_behind, portal_menu, portal_spells, portal_step,
         portal_stone, prefs, prepared_caves, quest_book, quest_check, quest_demo,
-        recovery_check, recovery_demo, region_airs, region_grades, region_mist, region_mists, region_snow,
+        recovery_check, recovery_demo, region_airs, region_grades, region_mist, region_mists, region_snow, realms,
         region_waters, relay, rifts, rig, roster, rules, saved_at, saves, scale, service_ui,
         services_check, services_demo, session, session_start_played_s, settings_from_bar, shot_cat,
         shot_herd, shot_view, shot_wild, since_save, sky_speed, slot_ids, solids_check, solids_demo,
@@ -2721,6 +2729,7 @@ fn world_host(map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Co
         book: solvane_game::shallows::book(continent),
         coast: solvane_game::shallows::Expedition::survey(continent).map_err(bad)?,
         pictures: athenaeum_pictures(continent, map_towns).map_err(bad)?,
+        rings: continent.dungeons.iter().filter_map(|w| solvane_game::host::Ring::of(w)).collect(),
     };
     world_sites.install(&mut host).map_err(bad)?;
     // Way-Spires and Star-Circles: the travel nodes the portal spells go to.
@@ -2993,6 +3002,7 @@ struct LateDemos {
     region_grades: BTreeMap<String, solvane_game::look::GradeShift>,
     region_mist: solvane_game::look::MistFollow,
     region_snow: solvane_game::look::SnowFollow,
+    realms: solvane_game::realm::Realms,
     region_mists: BTreeMap<String, solvane_game::look::Mist>,
     region_waters: BTreeMap<String, solvane_game::look::WaterTint>,
     services_check: solvane_game::services_check::ServicesCheck,
@@ -3074,9 +3084,10 @@ fn demo_flags_late(items_demo: bool, host: &mut Host, area: &Arc<solvane_areas::
     let region_mists = light.mist.clone();
     let region_mist = solvane_game::look::MistFollow::default();
     let region_snow = solvane_game::look::SnowFollow::new(light.snow.clone());
+    let realms = solvane_game::realm::Realms::load(&root().join("../data/looks/realms.json")).map_err(bad)?;
     let glade_fog = solvane_game::habitat_pockets::GladeFogFollow::default();
     let light = light.region(&area.biome.id).map_err(bad)?.clone();
-    Ok(LateDemos { light, veil_demo, bars_demo, aug_demo, aug_demo_from, aug_demo_rune, aug_demo_set, bars_demo_from, climb_check, climb_demo, death_check, death_demo, glade_fog, hud_check, hud_ms, moons, quest_check, recovery_check, recovery_demo, region_airs, region_grades, region_mist, region_mists, region_snow, region_waters, services_check, services_demo, solids_check, solids_demo, stepped_out, swim_check, swim_demo, trade_check, trade_demo, veil_check, sweep, dialog_demo })
+    Ok(LateDemos { light, veil_demo, bars_demo, aug_demo, aug_demo_from, aug_demo_rune, aug_demo_set, bars_demo_from, climb_check, climb_demo, death_check, death_demo, glade_fog, hud_check, hud_ms, moons, quest_check, recovery_check, recovery_demo, region_airs, region_grades, region_mist, region_mists, region_snow, realms, region_waters, services_check, services_demo, solids_check, solids_demo, stepped_out, swim_check, swim_demo, trade_check, trade_demo, veil_check, sweep, dialog_demo })
 }
 
 /// What `prepare_world_books` hands on to the rest of the setup.
@@ -3187,7 +3198,7 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
 fn world_books(host: &mut Host, continent: &Arc<Continent>, rules: &'static Rules, world_dir: &std::path::Path) -> EngineResult<Books> {
     let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
     let books = Books::of(&continent.map, quest_book, |x, z| continent.height(x, z)).map_err(bad)?;
-    let books = books.with_fronts(continent_fronts(continent, rules, world_dir)?);
+    let books = books.with_realms(&continent.dungeons).with_fronts(continent_fronts(continent, rules, world_dir)?);
     host.set_books(&books);
     host.validate_passages().map_err(bad)?;
     Ok(books)
