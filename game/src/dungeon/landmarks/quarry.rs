@@ -33,16 +33,17 @@ fn tone(rng: &mut Rng) -> Color {
 }
 
 /// The bed a stone was cut from, by its height in the world: rust, rose and
-/// cream lie on one another down the whole pit.
+/// cream lie on one another down the whole pit. The stone is red by itself, and
+/// a tint multiplies it: these stay near white, or the faces leave their rock.
 fn bed(y: f32, rng: &mut Rng) -> Color {
     let beds = [
-        rgb(236, 196, 176),
-        rgb(255, 222, 204),
-        rgb(214, 166, 146),
-        rgb(255, 236, 214),
-        rgb(228, 180, 158),
-        rgb(250, 208, 184),
-        rgb(204, 156, 138),
+        rgb(246, 233, 229),
+        rgb(255, 248, 245),
+        rgb(232, 212, 206),
+        rgb(255, 251, 248),
+        rgb(240, 223, 217),
+        rgb(252, 241, 236),
+        rgb(224, 202, 195),
     ];
     let at = (y + rng.range([-0.35, 0.35])) / 2.6;
     beds[at.floor().rem_euclid(beds.len() as f32) as usize]

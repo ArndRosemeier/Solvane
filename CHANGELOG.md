@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.885 (2026-12-25)
+
+- **The benches of the Quarry of Ur-Korrath have the colour of their own rock.** The cut blocks stood out deep red
+  against the paler stone round them. They now lie in beds of rust, rose and cream that differ mostly in how light
+  they are, like the last stone and the gate.
+
 ## 0.884 (2026-12-25)
 
 **Lava leads through Solkara**, a third place for the flowing lava Arnd asked about.
