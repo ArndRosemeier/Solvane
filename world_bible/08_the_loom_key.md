@@ -14,6 +14,7 @@ and their leads in `data/endgame.json`.
 - She had prepared it. Before the ritual she ordered a key from **Runesmith Thorek** in Bel-Khaz, in four pieces, so
   that no one of the twelve could ever open the door again alone. In the freight book it is written as *twelve nursery
   lamps*, because the smith could not write what it was. Her sign is an **open hand**: it is where the customer signs.
+- The hard piece was poured **twice**, one to keep and one to spare, as a careful smith does.
 - Three pieces were fetched. Thorek swore on his anvil to keep the fourth until the hand came back for it. It never
   did, the mountain fell in, and he is still waiting.
 - **Magister Malveron**, first of the twelve, holds one piece and wants the others, to open the door and finish the
@@ -25,11 +26,23 @@ and their leads in `data/endgame.json`.
 | --- | --- | --- | --- |
 | 1 The drawer | 5–20 | Tivik keeps a list of twelve names and a black shard that has begun to hum. Brass ears on the Way-Spires show that somebody else listens too, and pays in silver from before the Moon broke. | in the game |
 | 2 The oath | 20–30 | Bel-Khaz: the twelve lamps, the open hand, Thorek's word. First piece. | in the game |
-| 3 The order | 30–40 | The cult that holds Sylvaris writes to the same hand. Its papers say where the pieces went. One of the twelve names is scratched out, very hard. | planned |
-| 4 The empty skin | 40–48 | The Ziggurat: Azzaroth has grown round the second piece. | planned |
-| 5 The unfinished sentence | 48–52 | Malveron. Twelve chairs, one of them turned to face the door. Third piece, and the truth about Ysmere. | planned |
-| 6 The last table | 52–60 | Giants and dragons each own a last piece. The player chooses King Torvald or Kaelithra. Both fit. | planned |
+| 3 The order | 30–40 | The cult that holds Sylvaris writes to the same hand. Its papers say where the pieces went. One of the twelve names is scratched out, very hard. | in the game |
+| 4 The empty skin | 40–48 | The Ziggurat: Azzaroth has grown round the second piece. | in the game |
+| 5 The unfinished sentence | 48–52 | Malveron. Twelve chairs, one of them turned to face the door. Third piece, and the truth about Ysmere. | in the game |
+| 6 The last table | 52–58 | Giants and dragons each own a last piece. The player chooses King Torvald or Kaelithra. Both fit. | in the game |
 | 7 The door | 60 | The key is forged at a Way-Spire. The ring of ice in the dragons' gallery opens. | planned |
+
+## Where the three fetched pieces went
+
+- **Azzaroth.** Kaelor, an exile whose horns the Ash-Throne broke, sold a piece to the priests of the Shattered Fang.
+  They fed it to the serpent, and it has grown round the metal ever since.
+- **Malveron** carries one in his sleeve. He never finishes the spell because the word he stops at is her name.
+- **The Last Table.** In Year 0 giants and dragons had been staring at each other across it since 3,200 BS, which
+  made it the best-watched table in the world. Ysmere walked in between and put one of the twin pieces at each end.
+  Each side saw the other's and called it false. Torvald wears his on the chain of his crown and calls it a tooth.
+  Kaelithra keeps hers under her tongue.
+
+Orelian was to have the empty chair, the twelfth, for finding the pieces. The page before that chair is Ysmere's own.
 
 ## Things to keep straight
 

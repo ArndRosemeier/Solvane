@@ -2,6 +2,17 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.888 (2026-12-25)
+
+- **The Loom-Key: chapters three to six.** Ten more quests lead from the first piece of the key (level 30) to the fourth
+  (level 58): to the choir of Sylvaris and its scissors, the serpent in the Ziggurat, Magister Malveron under the sea and
+  the table where giants and dragons stared at each other for three thousand years. Ask Tivik about the names once Thorek
+  has been laid to rest. The people who tell it have been there all along.
+- **You choose who gives you the last piece.** King Torvald needs a full company, Kaelithra can be met alone. Helka in
+  Kraghold tells you the price of each. Pieces you earned before still count.
+- **One chair under Malveron's dome is turned to the door**, and a page lies before it. The journal's page for the key now
+  has a hint for each of the four pieces.
+
 ## 0.887 (2026-12-25)
 
 - **The Loom-Key: the big story begins.** Ask Tivik in the Grand Athenaeum about his drawer, from level 5. Two chapters

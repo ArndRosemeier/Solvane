@@ -297,8 +297,9 @@ fn shattered_moon(at: Place, wheels: &mut Vec<tide::Wheel>) -> EngineResult<()> 
     Ok(())
 }
 
-/// The seats of the twelve on the walk, each with its brazier of candles; the
-/// eleventh and the twelfth are overturned.
+/// The seats of the twelve on the walk, each with its brazier of candles. All
+/// face the moon but two: the eleventh has fallen in, and the twelfth is turned
+/// to the door Ysmere went through (world_bible/08_the_loom_key.md).
 fn seats(room: &mut Room) -> EngineResult<()> {
     let mut rng = Rng::new(308);
     for i in 0..12 {
@@ -308,8 +309,10 @@ fn seats(room: &mut Room) -> EngineResult<()> {
         if !room.free(p, 2.) {
             continue;
         }
-        let axes = [Y.cross(out), Y, out];
-        if i < 10 {
+        // Where the back of the seat points; the way in lies along +x.
+        let back = if i == 11 { -X } else { out };
+        let axes = [Y.cross(back), Y, back];
+        if i != 10 {
             add_turned_box(
                 &mut room.m.stone,
                 p + Y * 0.45,
@@ -319,7 +322,7 @@ fn seats(room: &mut Room) -> EngineResult<()> {
             )?;
             add_turned_box(
                 &mut room.m.stone,
-                p + Y * 1.7 + out * 0.5,
+                p + Y * 1.7 + back * 0.5,
                 axes,
                 v(0.84, 1.73, 0.16),
                 worn_marble(),
@@ -334,14 +337,14 @@ fn seats(room: &mut Room) -> EngineResult<()> {
                 )?;
                 boss(
                     &mut room.m.bronze,
-                    p + axes[0] * (k * 0.76) + Y * 3.45 + out * 0.5,
+                    p + axes[0] * (k * 0.76) + Y * 3.45 + back * 0.5,
                     0.16,
                     silver(),
                 )?;
             }
             hoop(
                 &mut room.m.bronze,
-                p + Y * 2.6 + out * 0.3,
+                p + Y * 2.6 + back * 0.3,
                 axes[0],
                 Y,
                 0.42,
@@ -349,7 +352,7 @@ fn seats(room: &mut Room) -> EngineResult<()> {
                 brass(),
             )?;
             room.m.turned.push((
-                Place::new(p.x, p.y + 1., p.z).with_yaw_deg(a.to_degrees()),
+                Place::new(p.x, p.y + 1., p.z).with_yaw_deg(engine::flat::yaw_of(back)),
                 v(0.95, 1., 0.7),
             ));
         } else {
@@ -357,9 +360,9 @@ fn seats(room: &mut Room) -> EngineResult<()> {
             rubble(&mut room.m, p, &mut own, 6, 0.8)?;
         }
         if i % 2 == 0 {
-            candles(&mut room.m, p + axes[0] * 1.7, &mut rng, 7)?;
+            candles(&mut room.m, p + Y.cross(out) * 1.7, &mut rng, 7)?;
         } else {
-            spilt_books(&mut room.m, p - axes[0] * 1.9, &mut rng, 7, 0.6)?;
+            spilt_books(&mut room.m, p - Y.cross(out) * 1.9, &mut rng, 7, 0.6)?;
         }
     }
     Ok(())
