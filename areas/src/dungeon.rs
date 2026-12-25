@@ -544,7 +544,7 @@ const SITE_REACH_M: f32 = 260.0;
 const PAD_M: f32 = 3.5;
 
 /// What the voxels round `p` say of it, with straight lines between them.
-pub(crate) fn between_voxels(p: [f32; 3], voxel: impl Fn([f32; 3]) -> f32) -> f32 {
+fn between_voxels(p: [f32; 3], voxel: impl Fn([f32; 3]) -> f32) -> f32 {
     let q = p.map(|c| c / VOXEL_M);
     let low = q.map(f32::floor);
     let [u, h, v] = [q[0] - low[0], q[1] - low[1], q[2] - low[2]];
@@ -557,6 +557,12 @@ pub(crate) fn between_voxels(p: [f32; 3], voxel: impl Fn([f32; 3]) -> f32) -> f3
         return face(0.0);
     }
     face(0.0) * (1.0 - h) + face(1.0) * h
+}
+
+/// Ground of the given `height` as it is drawn and walked on. Heights are read
+/// at the voxels' corners only, so over a brow it lies under `height`.
+pub fn as_drawn(x: f32, z: f32, height: impl Fn(f32, f32) -> f32) -> f32 {
+    between_voxels([x, 0.0, z], |[x, _, z]| height(x, z))
 }
 
 /// Where the drawn land goes from rock to air between two voxel levels
