@@ -5,7 +5,7 @@ use super::city::{iron, patina, Built};
 use super::ironwork::{cast_body, post, slack};
 use super::stages::{lit, poured, Piece};
 use super::*;
-use crate::dungeon::landmarks::forms::hoop;
+use crate::dungeon::landmarks::forms::{beam, hoop};
 use crate::dungeon::landmarks::hewn::{block, SAWN, SPLIT};
 use solvane_areas::noise::noise2;
 
@@ -134,6 +134,11 @@ fn brazier(b: &mut Built, foot: Vec3, [x, z]: [Vec3; 2], rng: &mut Rng) -> Engin
     cast_body(&mut b.bronze, foot, &[([0., 0.22, 0.22], iron(rng)), ([0.2, 0.3, 0.3], iron(rng)), ([0.45, 0.62, 0.62], patina(rng)), ([0.6, 0.62, 0.62], patina(rng))])?;
     for r in [0.62, 0.74] {
         hoop(&mut b.bronze, foot + Y * (r * 2. - 0.6), x, z, r * 0.95, 0.08, iron(rng))?;
+    }
+    for k in 0..7 {
+        let d = Vec2::from_angle(TAU * k as f32 / 7.);
+        let out = x * d.x + z * d.y;
+        beam(&mut b.bronze, foot + out * 0.6 + Y * 0.52, foot + out * 0.71 + Y * 0.98, 0.075, iron(rng))?;
     }
     for _ in 0..9 {
         let d = Vec2::from_angle(rng.range([0., TAU])) * rng.range([0., 0.36]);

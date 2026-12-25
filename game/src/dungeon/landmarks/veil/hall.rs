@@ -34,8 +34,7 @@ pub(super) fn hammer(up: f32, rng: &mut Rng) -> EngineResult<Piece> {
         let line: Vec<Vec3> = std::iter::once(v(s * 4.3, 0.9, -6.9)).chain((0..=6).map(|k| k as f32 / 6.).map(|t| bow(t) + spread(t))).collect();
         for (k, w) in line.windows(2).enumerate() {
             let half = Vec2::new(0.62, 0.92 - 0.07 * k as f32);
-            let run = (w[1] - w[0]).normalize();
-            girder(&mut b.bronze, w[0] - run * 0.2, w[1] + run * 0.2, half, -Z + Y * 0.2, rng)?;
+            girder(&mut b.bronze, w[0], w[1], half, -Z + Y * 0.2, rng)?;
         }
         let foot = v(s * 4.3, 0., -6.9);
         block(&mut b.stone, foot + Y * 0.45, axes(s * 6.), v(1.5, 0.95, 1.8), dimmed(basalt(), 0.7), SPLIT, rng)?;
@@ -127,7 +126,8 @@ pub(super) fn anvil(tall: f32, rng: &mut Rng) -> EngineResult<Piece> {
     let dark = |by: f32, rng: &mut Rng| dimmed(rgb(100, 90, 88), by * rng.range([0.85, 1.05]));
     for (k, (out, top)) in [(0.98, 0.04), (0.86, 0.09)].into_iter().enumerate() {
         let shade = dimmed(basalt(), 0.6 + 0.12 * k as f32);
-        turned(&mut b.stone, Y * -0.5, [(0., t * out, 0.), (0.5 + t * (top - 0.02), t * out, 0.), (0.5 + t * top, t * (out - 0.03), 0.)], 11 - k, shade)?;
+        let low = 0.5 - 0.15 * k as f32;
+        turned(&mut b.stone, Y * -low, [(0., t * out, 0.), (low + t * (top - 0.02), t * out, 0.), (low + t * top, t * (out - 0.03), 0.)], 11 - k, shade)?;
     }
     let foot = Y * t * 0.07;
     let body = [
@@ -172,9 +172,8 @@ pub(super) fn arches(w: &Warren, hall: Vec3, rng: &mut Rng) -> EngineResult<Piec
         for (deep, tall, by, off) in [(0.5, 0.75, 1., 1.15), (0.5, 0.75, 1., -1.15), (0.26, 0.3, 0.9, 0.)] {
             for k in 0..16 {
                 let (p, q) = (rib(k, by, z + off), rib(k + 1, by, z + off));
-                let run = (q - p).normalize() * 0.12;
                 let out = ((p + q) * 0.5 - v(0., SPRING_M, z + off)).normalize();
-                girder(&mut b.bronze, p - run, q + run, Vec2::new(deep, tall), out, rng)?;
+                girder(&mut b.bronze, p, q, Vec2::new(deep, tall), out, rng)?;
             }
         }
         for k in 1..16 {

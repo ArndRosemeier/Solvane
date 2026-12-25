@@ -13,7 +13,8 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - Two quests end the first big story: *The Ring of Ice* and *The First Chain*. Somebody has waited 612 years behind that
   ring, and when you win, one of the four chains is gone for you from then on.
 - Tivik knows the realm and has written its history. The world map shows no part of it, because it lies on no map.
-- A lake of gold lights everything over it from below (Engine 0.534).
+- A lake of gold lights everything over it from below (Engine 0.534). In the hall of the hammers it runs in canals under
+  great iron arches, and round the anvil it has burst the floor.
 
 ## 0.890 (2026-12-25)
 

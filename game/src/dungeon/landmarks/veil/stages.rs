@@ -154,7 +154,7 @@ fn scales(rng: &mut Rng) -> EngineResult<Piece> {
         cast_body(&mut b.bronze, hinge + Y * 0.45, &[([0., 0.95, 0.95], patina(rng)), ([0.35, 0.95, 0.95], patina(rng)), ([0.6, 0.6, 0.6], bronze(rng)), ([1.2, 0.34, 0.34], bronze(rng)), ([1.6, 0.42, 0.42], patina(rng))])?;
         // Bronze runs up the corners of either tower.
         for (x, z) in [(-1., 1.), (1., 1.)] {
-            let at = foot + v(x * 2.72, 0.2, z * 2.42);
+            let at = foot + v(x * 2.86, 0.2, z * 2.72);
             girder(&mut b.bronze, at, at + Y * 5.7, Vec2::splat(0.34), -Z, rng)?;
         }
         beam(&mut b.bronze, hinge + Y * 1.7, tip.lerp(hinge, 0.2) + Y * 0.3, 0.3, iron(rng))?;

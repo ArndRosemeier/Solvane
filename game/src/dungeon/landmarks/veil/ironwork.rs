@@ -13,7 +13,7 @@ pub(super) fn bronze(rng: &mut Rng) -> Color {
 
 /// A box girder from `a` to `b`, `half` across and deep, `back` roughly the
 /// way its back looks: plates of their own height and colour, a chord along
-/// every edge, and a strap with rivets over every joint.
+/// every edge, and a strap with rivets over every joint and where it begins.
 pub(super) fn girder(m: &mut Mesh, a: Vec3, b: Vec3, half: Vec2, back: Vec3, rng: &mut Rng) -> EngineResult<()> {
     const PLATE_M: f32 = 1.5;
     let run = (b - a).normalize();
@@ -26,21 +26,20 @@ pub(super) fn girder(m: &mut Mesh, a: Vec3, b: Vec3, half: Vec2, back: Vec3, rng
     for k in 0..n as usize {
         let mid = a + run * plate * (k as f32 + 0.5);
         let thin = rng.range([0.8, 0.88]);
-        block(m, mid, axes, v(half.x * thin, plate * 0.5 + 0.02, half.y * thin), bronze(rng), SAWN, rng)?;
+        block(m, mid, axes, v(half.x * thin, plate * 0.497, half.y * thin), bronze(rng), SAWN, rng)?;
         // A raised field on the faces one sees, now and then a hatch.
         for (n, wide) in [(deep, half.x), (-deep, half.x), (side, half.y), (-side, half.y)] {
             if rng.f32() < 0.55 {
                 let out = if n.dot(deep).abs() > 0.5 { half.y } else { half.x };
                 let across = n.cross(run);
-                let size = v(wide * rng.range([0.34, 0.5]), plate * rng.range([0.2, 0.34]), out * 0.05);
-                block(m, mid + n * out * 0.88, [across, run, n], size, iron(rng), SAWN, rng)?;
+                let size = v(wide * rng.range([0.34, 0.5]), plate * rng.range([0.2, 0.34]), out * 0.06);
+                block(m, mid + n * out * thin, [across, run, n], size, iron(rng), SAWN, rng)?;
             }
         }
-        if k > 0 {
-            strap(m, a + run * plate * k as f32, axes, half, rng)?;
-        }
+        strap(m, a + run * plate * k as f32, axes, half, if k > 0 { 0.13 } else { 0.21 }, rng)?;
     }
-    let chord = half.min_element() * 0.34;
+    // Two girders that meet end to end have chords of their own thickness.
+    let chord = half.min_element() * rng.range([0.27, 0.4]);
     for (x, z) in [(-1., -1.), (-1., 1.), (1., -1.), (1., 1.)] {
         let off = side * x * half.x * 0.86 + deep * z * half.y * 0.86;
         beam(m, a + off, b + off, chord, if rng.f32() < 0.4 { patina(rng) } else { bronze(rng) })?;
@@ -48,17 +47,17 @@ pub(super) fn girder(m: &mut Mesh, a: Vec3, b: Vec3, half: Vec2, back: Vec3, rng
     Ok(())
 }
 
-/// A band of green bronze round a girder, with its rivets.
-fn strap(m: &mut Mesh, c: Vec3, [side, run, deep]: [Vec3; 3], half: Vec2, rng: &mut Rng) -> EngineResult<()> {
-    let grow = rng.range([1.05, 1.1]);
-    let tall = rng.range([0.11, 0.17]);
+/// A band of green bronze round a girder, `tall` up and down from `c`, with its
+/// rivets.
+fn strap(m: &mut Mesh, c: Vec3, [side, run, deep]: [Vec3; 3], half: Vec2, tall: f32, rng: &mut Rng) -> EngineResult<()> {
+    let grow = rng.range([1.1, 1.16]);
     block(m, c, [side, run, deep], v(half.x * grow, tall, half.y * grow), patina(rng), SAWN, rng)?;
     for s in BOTH {
         for x in [-0.55, 0., 0.55] {
             let head = c + deep * s * half.y * grow + side * x * half.x;
-            block(m, head, [side, run, deep], Vec3::splat(tall * 0.42), iron(rng), SAWN, rng)?;
+            block(m, head, [side, run, deep], Vec3::splat(0.06), iron(rng), SAWN, rng)?;
             let head = c + side * s * half.x * grow + deep * x * half.y;
-            block(m, head, [side, run, deep], Vec3::splat(tall * 0.42), iron(rng), SAWN, rng)?;
+            block(m, head, [side, run, deep], Vec3::splat(0.06), iron(rng), SAWN, rng)?;
         }
     }
     Ok(())
