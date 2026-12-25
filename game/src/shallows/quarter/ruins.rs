@@ -114,7 +114,9 @@ pub(in crate::shallows) fn masonry(land: Land, bed: Vec3) -> EngineResult<Mesh> 
     let mut m = Mesh::new();
     let mut rng = Rng::new(0xC0_99E2);
     for w in &WALLS {
-        let sand = w.sand(land, bed) - bed.y;
+        // Walls that run down lie a little higher, so no two faces meet in
+        // one plane where a corner's stones overlap.
+        let sand = w.sand(land, bed) - bed.y + if w.down { 0.016 } else { 0. };
         let run = if w.down { Z } else { X };
         let axes = [run, Y, run.cross(Y)];
         let rows = ((w.crest.iter().copied().fold(0., f32::max) + SUNK) / COURSE).ceil() as usize + 1;
