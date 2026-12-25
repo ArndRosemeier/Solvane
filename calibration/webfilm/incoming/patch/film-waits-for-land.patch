@@ -1,0 +1,84 @@
+diff --git a/game/src/film.rs b/game/src/film.rs
+index 8d761ab8..ea3052d0 100644
+--- a/game/src/film.rs
++++ b/game/src/film.rs
+@@ -62,8 +62,19 @@ const GIVE_UP_FRAMES: u32 = 2400;
+ const EVENT_WAIT_S: f32 = 45.0;
+ /// Pictures on their way to the disk: past this the game waits for them.
+ const PENDING: usize = 12;
++/// The pause in every frame while a place loads, about the step of a frame.
++const LOAD_PAUSE: std::time::Duration = std::time::Duration::from_millis(33);
++/// The pause between two looks at the land while a settled scene waits for it.
++const LAND_WAIT: std::time::Duration = std::time::Duration::from_millis(100);
+ const FOV_DEG: f32 = 55.0;
+ 
++/// Whether everything the camera sees of the land has come in.
++fn land_is_in(world: &World, here: &Here) -> bool {
++    (world.stream()).is_none_or(|s| s.stats().jobs + s.stats().waiting == 0)
++        && !world.land_pending()
++        && here.missing.is_none()
++}
++
+ #[derive(Clone, Debug, Deserialize)]
+ #[serde(deny_unknown_fields)]
+ struct Script {
+@@ -278,6 +289,8 @@ pub struct Film {
+     event: Option<EventCheck>,
+     /// How long the scene has waited for its event.
+     event_wait_s: f32,
++    /// Frames the scene has waited for the land after it settled.
++    land_waits: u32,
+ }
+ 
+ fn asked() -> bool {
+@@ -333,6 +346,7 @@ impl Film {
+             written: vec![],
+             event: None,
+             event_wait_s: 0.0,
++            land_waits: 0,
+         }))
+     }
+ 
+@@ -372,10 +386,12 @@ impl Film {
+             Step::Go => self.go(world, host, who, here, &scene, stage)?,
+             Step::Load(k, waited) => {
+                 self.look(world, here, &scene, scene.keys[k].view());
+-                let still = (world.stream())
+-                    .is_none_or(|s| s.stats().jobs + s.stats().waiting == 0)
+-                    && !world.land_pending()
+-                    && here.missing.is_none();
++                let still = land_is_in(world, here);
++                if !still {
++                    // A frame counts a fixed step of game time however fast it was:
++                    // waits in game time (the ground's, on arrival) must not run out early.
++                    std::thread::sleep(LOAD_PAUSE);
++                }
+                 // A view that was just turned to has not asked for its land yet.
+                 let done = (still && waited > 8) || waited >= GIVE_UP_FRAMES;
+                 if waited >= GIVE_UP_FRAMES {
+@@ -410,6 +426,17 @@ impl Film {
+                         return Ok(());
+                     }
+                 }
++                // An event picks its own place: the land there has to come in as well.
++                let loads = left <= 0.0 && !waits && self.land_waits < GIVE_UP_FRAMES;
++                if loads && !land_is_in(world, here) {
++                    self.land_waits += 1;
++                    if self.land_waits == GIVE_UP_FRAMES {
++                        println!("film: {} never came in: {:?}", scene.name, here.missing);
++                    }
++                    // Hardly any game time passes meanwhile, so the event is still there.
++                    std::thread::sleep(LAND_WAIT);
++                    return Ok(());
++                }
+                 self.step = match left > 0.0 || waits {
+                     true if waits => Step::Settle(scene.settle.unwrap_or(SETTLE_S)),
+                     true => Step::Settle(left - frame.dt),
+@@ -480,6 +507,7 @@ impl Film {
+         stage.weather.set_override(weather);
+         self.event = None;
+         self.event_wait_s = 0.0;
++        self.land_waits = 0;
+         Ok(())
+     }
+ 
