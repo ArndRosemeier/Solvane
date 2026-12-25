@@ -2,12 +2,21 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.895 (2026-12-25)
+## 0.896 (2026-12-25)
 
 - Dragons fight standing on the ground and fly only to get somewhere. Vaelryx hovered on the spot through her whole fight;
   now at half health she sweeps over you, lands a few steps behind you and fights on. The four great dragons also take
   wing when you are far off and there is room for their wings, and land before they reach you.
 - The cheat menu can bring your target to half health, to see what a boss does then.
+
+## 0.895 (2026-12-25)
+
+- **The drowned street looks lived in once more.** Two ruined houses one can swim through stand along Lower Copper
+  Street, with a toppled consul, a cart, crates, jars and a sunken boat, all overgrown with coral and weed.
+- No flame burns under water any more: jellies and anemones that glow have moved into the lanterns and lead to the bell.
+- **The sea floor is lively almost everywhere.** Meadows of sea grass, coral heads, sea whips, shells, starfish, urchins and
+  now and then an old hull lie on what was bare sand, and the schools of fish are larger.
+- Eight pictures of what the sea should become are kept in `calibration/seabed/concept/views`.
 
 ## 0.894 (2026-12-25)
 

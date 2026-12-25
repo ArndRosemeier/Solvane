@@ -62,7 +62,7 @@ pub(crate) fn turned(
 /// Reef organisms keep a faint trace of their own pigment in the shade.
 /// Set this *after* joining the ribs, so the tips inherit it too. Stone and
 /// weed stay unlit, preserving the silhouette of the reef in deep water.
-pub(super) fn living(mesh: &mut Mesh) {
+pub(crate) fn living(mesh: &mut Mesh) {
     mesh.set_surface_material(SurfaceMaterial {
         roughness: 0.57,
         emission: 0.046,

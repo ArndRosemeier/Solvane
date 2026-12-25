@@ -18,12 +18,12 @@ use solvane_areas::{
 };
 
 const WEED: &str = "strand_weed";
-const SHELLS: &str = "strand_shells";
-const SHINGLE: &str = "strand_shingle";
+pub(super) const SHELLS: &str = "strand_shells";
+pub(super) const SHINGLE: &str = "strand_shingle";
 const STICKS: &str = "strand_sticks";
-const DRIFTWOOD: &str = "strand_driftwood";
-const TIMBER: &str = "strand_timber";
-const HULK: &str = "strand_hulk";
+pub(super) const DRIFTWOOD: &str = "strand_driftwood";
+pub(super) const TIMBER: &str = "strand_timber";
+pub(super) const HULK: &str = "strand_hulk";
 
 /// The lattice the lines are traced on, m.
 const CELL: f32 = 4.;
@@ -117,6 +117,27 @@ pub fn lay(
         }
     }
     strand.hulks(&mut put);
+}
+
+/// Flat on the drawn ground at `p`, with its length (x) turned to `yaw` and
+/// `sunk` metres (at scale 1) into the sand.
+pub(super) fn rest(c: &Continent, p: Vec2, yaw: f32, size: f32, sunk: f32) -> Place {
+    let d = 0.6;
+    let fall =
+        |v: Vec2| (c.drawn_height(p.x + v.x, p.y + v.y) - c.drawn_height(p.x - v.x, p.y - v.y)) / (2. * d);
+    let up = Vec3::new(-fall(Vec2::X * d), 1., -fall(Vec2::Y * d)).normalize();
+    let ahead = Quat::from_rotation_y(yaw.to_radians()) * Vec3::X;
+    let side = ahead.cross(up).normalize();
+    let (yaw, pitch, roll) =
+        Quat::from_mat3(&Mat3::from_cols(up.cross(side), up, side)).to_euler(EulerRot::YXZ);
+    Place {
+        position: Vec3::new(p.x, c.drawn_height(p.x, p.y), p.y) - up * sunk * size,
+        yaw_degrees: yaw.to_degrees(),
+        pitch_degrees: pitch.to_degrees(),
+        roll_degrees: roll.to_degrees(),
+        scale: size,
+        ..Place::default()
+    }
 }
 
 struct Strand<'a> {
@@ -226,22 +247,7 @@ impl Strand<'_> {
         if c.road_at(p.x, p.y).is_some_and(|r| r.distance < r.width_m * 0.5 + 0.6) {
             return None;
         }
-        let d = 0.6;
-        let fall =
-            |v: Vec2| (c.drawn_height(p.x + v.x, p.y + v.y) - c.drawn_height(p.x - v.x, p.y - v.y)) / (2. * d);
-        let up = Vec3::new(-fall(Vec2::X * d), 1., -fall(Vec2::Y * d)).normalize();
-        let ahead = Quat::from_rotation_y(yaw.to_radians()) * Vec3::X;
-        let side = ahead.cross(up).normalize();
-        let (yaw, pitch, roll) =
-            Quat::from_mat3(&Mat3::from_cols(up.cross(side), up, side)).to_euler(EulerRot::YXZ);
-        Some(Place {
-            position: Vec3::new(p.x, c.drawn_height(p.x, p.y), p.y) - up * sunk * size,
-            yaw_degrees: yaw.to_degrees(),
-            pitch_degrees: pitch.to_degrees(),
-            roll_degrees: roll.to_degrees(),
-            scale: size,
-            ..Place::default()
-        })
+        Some(rest(c, p, yaw, size, sunk))
     }
 
     fn hulls(&self) -> impl Iterator<Item = (Vec2, f32)> + '_ {
@@ -259,7 +265,7 @@ impl Strand<'_> {
 }
 
 /// A hull's sides stop a walker, the way between its ribs stays open.
-fn hulk_solids(at: &Place) -> [Solid; 2] {
+pub(super) fn hulk_solids(at: &Place) -> [Solid; 2] {
     [-1., 1.].map(|side| {
         let mid = at.to_matrix().transform_point3(Vec3::new(0., 0.45, side * finds::BEAM * 0.86));
         Solid::cuboid(mid, Vec3::new(finds::KEEL * 0.4, 0.6, 0.16), at.yaw_degrees)

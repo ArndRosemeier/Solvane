@@ -61,7 +61,7 @@ impl Expedition {
             sites.retain(|m| m.find.id != "coast/hatch");
         }
         let [x, z] = SHED;
-        let walls = walls(Vec3::new(x, c.height(x, z), z), &sites);
+        let walls = walls(c, Vec3::new(x, c.height(x, z), z), &sites);
         Ok(Self(sites, walls))
     }
 
@@ -79,7 +79,7 @@ impl Expedition {
 
 /// Matching walk and line-of-sight boxes. Keep the shed open to the
 /// east and the wreck split along its keel. No ceiling crosses a dive.
-pub(super) fn walls(shed: Vec3, markers: &[Marker]) -> Vec<(Vec3, Vec<(Place, Vec3)>)> {
+pub(super) fn walls(c: &Continent, shed: Vec3, markers: &[Marker]) -> Vec<(Vec3, Vec<(Place, Vec3)>)> {
     let mut groups = Vec::new();
     let mut parts = Vec::new();
     let mut piece = |base: Vec3, x, y, z, w, h, d| {
@@ -142,6 +142,9 @@ pub(super) fn walls(shed: Vec3, markers: &[Marker]) -> Vec<(Vec3, Vec<(Place, Ve
                 }
             }
             _ => continue,
+        }
+        if m.find.id == "coast/bell" {
+            parts.extend(quarter::ruins::solids(&|x, z| c.height(x, z), m.bed));
         }
         groups.push((m.bed, parts));
     }

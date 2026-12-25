@@ -110,6 +110,31 @@ impl Fish {
     }
 }
 
+/// Over the drowned street: a silver school round the arches, and pairs of
+/// buttonfish that keep to the light of the lanterns. Nothing swims lower
+/// than the broken walls.
+pub(super) fn street(bed: Vec3) -> Vec<Fish> {
+    let mut out: Vec<Fish> = (0..22)
+        .map(|i| {
+            let file = (i % 4) as f32 - 1.5;
+            Fish {
+                species: 0,
+                variant: usize::from(i % 9 == 4),
+                center: bed + Vec3::new(0., 4.1 + file * 0.15, -7.5),
+                radii: [5.6 + file * 0.4, 6.4 + file * 0.45],
+                phase: (i / 4) as f32 * 0.11 + file * 0.03,
+                side: file.signum(),
+                length: 0.26 + 0.02 * (i % 5) as f32,
+                flight: 0.,
+            }
+        })
+        .collect();
+    for (i, [x, y, z]) in [[-1.4, 1.9, -8.3], [1.3, 2.1, -6.2], [-6.8, 3.4, -4.], [7., 3.6, -9.4]].into_iter().enumerate() {
+        out.extend(pair(bed + Vec3::new(x, y, z), i));
+    }
+    out
+}
+
 pub(super) fn wild(seed: u64, water: crate::land::seabed::Water) -> Vec<Fish> {
     let mut rng = super::Rng::new(seed);
     let species = if water.sea {
@@ -119,7 +144,7 @@ pub(super) fn wild(seed: u64, water: crate::land::seabed::Water) -> Vec<Fish> {
     } else {
         2
     };
-    let count = [9, 4, 3][species];
+    let count = [17, 6, 3][species];
     let variant = rng.count([0, 2]) as usize;
     let depth = water.level - water.bed.y;
     let y = if species == 2 {
@@ -141,10 +166,10 @@ pub(super) fn wild(seed: u64, water: crate::land::seabed::Water) -> Vec<Fish> {
                     0
                 },
                 center: water.bed.with_y(y + 0.09 * side),
-                radii: [rng.range([1., 1.66]), rng.range([0.68, 1.24])],
+                radii: [rng.range([1., 2.3]), rng.range([0.68, 1.6])],
                 phase: phase + 0.34 * k as f32,
                 side,
-                length: rng.range([0.21, 0.36]),
+                length: rng.range([0.25, 0.42]),
                 flight: 0.,
             }
         })

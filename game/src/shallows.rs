@@ -6,7 +6,7 @@ mod divers;
 mod expedition;
 mod gardens;
 pub(crate) mod kelp;
-mod quarter;
+pub(crate) mod quarter;
 mod trail;
 pub use expedition::Expedition;
 mod fish;
