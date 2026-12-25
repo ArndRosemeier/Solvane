@@ -2,6 +2,22 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.886 (2026-12-25)
+
+- **Things that were drawn inside out are solid again.** One looked through their front into a hollow. It was every hedge
+  (in the fields, the gardens and at Thornwall), slabs of rock on cliffs, in gorges and in the scree of the high peaks,
+  driftwood planks and old hulls on the beaches, and the log boat in Barrow Hill. The cut blocks of the Quarry of
+  Ur-Korrath, the Undercroft Cisterns and the Sunken Forge were turned the right way round with 0.885.
+- The slow checks of camps, towns, dungeons, small places and the open land look for this now, by a finder in Engine that
+  needs no eye near the thing. It names the code that built it.
+- Molten lava far from the middle of the world has no grain in its cracks.
+- A mountain's view over the sea melts into the sky, without a hard white edge (Engine 0.529).
+- The ribs of rock on the mountainsides, the ledges and the gorge walls are sharp from close by. Their picture was
+  stretched over up to 26 metres; no slab can be laid wider than 7 metres now.
+- The bark of a tree goes round its trunk without an upright cut, and a raindrop right before the eye is no longer a
+  line over the whole screen (Engine 0.530).
+- The look sweep shoots one spot of open land again (`wild:<region>/2`).
+
 ## 0.885 (2026-12-25)
 
 - **The benches of the Quarry of Ur-Korrath have the colour of their own rock.** The cut blocks stood out deep red
