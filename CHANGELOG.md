@@ -2,6 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.887 (2026-12-25)
+
+- **The Loom-Key: the big story begins.** Ask Tivik in the Grand Athenaeum about his drawer, from level 5. Two chapters
+  with seven quests lead from there past three Way-Spires and down into the Sunken Forge of Bel-Khaz (level 30), to the
+  first of the key's four pieces. More chapters follow.
+- **The journal has a page for the key.** It draws the key in its four parts, inks in the pieces you have, and says what
+  you know of the others. A small key at the top of the journal opens it, once you have begun the story or have a piece.
+  Pieces you earned before count, and nobody has to beat their keeper again.
+- **Twenty older quests can be finished again.** Their step "find this in the dungeon" looked for the thing under a name
+  that no dungeon used, so reading it did nothing. Among them are Twice Is Enough, What Settled, The Twelfth Cask and Ten
+  Boots. A quest you have already taken goes on from where it stands.
+- For developers: the example `journal` shows the quest book by itself, a quest's words or the key's page, in a minute.
+
 ## 0.886 (2026-12-25)
 
 - **Things that were drawn inside out are solid again.** One looked through their front into a hollow. It was every hedge

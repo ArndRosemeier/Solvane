@@ -95,7 +95,19 @@
       "body": "f",
       "town": "khaz_durn",
       "post": "venue:brakka",
-      "hail": "Set your feet to the ringing of the great hammer. Three strokes to close the gap, one to break a guard.",
+      "hail": "Set your feet to the ringing of the great hammer. Three strokes to close the gap, one to break a guard. If you come about Bel-Khaz, ask me about the [lamps] first.",
+      "topics": {
+        "lamps": {
+          "say": "My grandmother’s grandmother kept the freight book at Bel-Khaz. She used to say the last order before the Moon broke was for twelve nursery lamps. There was no nursery at Bel-Khaz. We have laughed about it at table for six hundred years, and I have stopped laughing.",
+          "offer": "twelve_nursery_lamps",
+          "after": "No lamps. A mold, and a smith who kept it. If you are ready for him, ask me about his [oath]."
+        },
+        "oath": {
+          "say": "Thorek Ash-Beard swore on his anvil, and the clan went up the hoist without him. We tell it to the children, how a dwarf keeps his word. Nobody tells them what the word was. I think we did not ask. Go down to the Magma-Heart, {name}, and take the hammer out of his hand. Gently, if he lets you.",
+          "offer": "the_oath_on_the_anvil",
+          "after": "His name is cut in the wall now, with the others who came up. I put the open hand under it. It seemed only right."
+        }
+      },
       "serves": "trainer",
       "hall": "arms"
     },
@@ -2215,8 +2227,23 @@
       "body": "m",
       "town": "cinderwick",
       "post": "archive",
-      "hail": "Mind the wet ink, {name}. History is my trade. Name a place and I'll tell you what a traveller should know, and lend you the long account if you've an evening. Start with [The Ages], the [Heartland] of Veridia or the [Far Shores]. The paintings upstairs follow three volumes: [The Low Roads], [Fire and Ice] and [Beyond the Pass]. Down the other stair hang [The Dark Galleries], a picture for every dungeon, and I need young legs for my [dungeonometer]. Have you heard the drowned [bell] or its [answer]?",
+      "hail": "Mind the wet ink, {name}. History is my trade. Name a place and I'll tell you what a traveller should know, and lend you the long account if you've an evening. Start with [The Ages], the [Heartland] of Veridia or the [Far Shores]. The paintings upstairs follow three volumes: [The Low Roads], [Fire and Ice] and [Beyond the Pass]. Down the other stair hang [The Dark Galleries], a picture for every dungeon, and I need young legs for my [dungeonometer]. Have you heard the drowned [bell] or its [answer]? No? Then you may hear the other thing. It is in my [drawer].",
       "topics": {
+        "drawer": {
+          "say": "I keep a list of twelve names in there, and I do not open it after dark. The twelve who broke the Moon. With them lies a splinter of black glass out of a lock nobody has ever found. For thirty years it was the quietest thing I owned. Eight nights ago it began to hum.",
+          "offer": "the_drawer_that_hums",
+          "after": "It hums a little higher when the wind is in the north. Darra Coil at the Valenport Way-Spire heard the same note. Go and ask her about the ear on her spire, and come back to me about the [steppe] when you know who is paying."
+        },
+        "steppe": {
+          "say": "Twelve ears, and one of them a long way from any town. The Bloodsteppe Way-Spire stands by itself, and the exiles camp all round it. If I wanted to listen in peace, I would do it there.",
+          "offer": "what_the_steppe_heard",
+          "after": "All those lines cross under Bel-Khaz. The people to ask are the [dwarves]."
+        },
+        "dwarves": {
+          "say": "I have written to Khaz-Dûrn four times about Bel-Khaz. They answer by return, very politely, and say nothing at all. I think they would rather be asked by somebody who is standing there.",
+          "offer": "a_question_for_the_dwarves",
+          "after": "Brakka has the Great Hammer in Khaz-Dûrn. Her people came up out of Bel-Khaz on the last cage. Whatever she asks of you down there, do it."
+        },
         "bell": {
           "say": "Tilda’s address appears in an old warning register. Bring me the bell’s stamp and a reading from the mirror beside it.",
           "offer": "bell_beneath",
@@ -2819,7 +2846,19 @@
       "body": "f",
       "town": "valenport",
       "post": "station:valenport_way_spire",
-      "hail": "North to Kraghold, east to Sylvaris, south to Cinderwick or the Verdant Rim. The three far shores keep a free gate home.",
+      "hail": "North to Kraghold, east to Sylvaris, south to Cinderwick or the Verdant Rim. The three far shores keep a free gate home. And if you have a moment, tell me whose [ear] this is.",
+      "topics": {
+        "ear": {
+          "say": "Brass. So big. Somebody screwed it to the back of my spire, in the night, with four good screws. I put my own ear to it and heard Cinderwick, as clear as you. A spire has no secrets worth that much brass.",
+          "offer": "an_ear_on_the_line",
+          "after": "I keep them in a bucket with a lid on. Next they tried the spire in the Riverlands. The [briars] have that road."
+        },
+        "briars": {
+          "say": "The West Way-Spire, above Wayfarer's Rest. The Keepers there took three ears off it, and next morning there were three more. That is no bandit’s patience. Somebody writes them orders.",
+          "offer": "orders_without_a_name",
+          "after": "Not a name on it anywhere. I looked at the back too. Tivik will want to talk about the steppe."
+        }
+      },
       "serves": "way_keeper",
       "passages": {
         "yaw_deg": 0,
@@ -5041,30 +5080,30 @@
   ],
   "quests": [
     {"id": "grey_ale", "title": "Grey Ale", "level": 6, "size": "normal", "giver": "grukka_ashbelly", "requires": {"level": 5}, "summary": "Clear the scorpions out of the first well.", "offer": "My water-carriers went down the Ash-Well stair with twelve jars and came up with nine and no trousers. Scorpions, {name}. Ash-coloured, so you find them with your feet. Kill some and I can send the boys back down. In new trousers.", "steps": [{"kind": "kill", "targets": ["ash_scorpion"], "count": 5, "text": "From Grom-Vash go 490 m south and a little east to the cut in the red rock, and take the water-carriers’ stair down. Defeat five ash scorpions in the Ash-Well."}], "back": "Return to Grukka Ashbelly at the Smoke Hall in Grom-Vash.", "done": "Good. Drink. No, that one’s from the old barrel. Drink this one.", "emblem": "skull", "faction": "iron_tusk_clans"},
-    {"id": "old_dry_tail_goes", "title": "Old Dry-Tail", "level": 9, "size": "boss", "giver": "grukka_ashbelly", "requires": {"level": 8, "done": ["grey_ale"]}, "summary": "Defeat the pale scorpion in the dry cistern.", "offer": "There’s a cistern under the well that never holds water. The masons built it round, with four fat pillars, and it leaked from the first day. The old scorpion has it. Nobody has seen its front end and come back, so I can only tell you about the tail.", "steps": [{"kind": "discover", "fixture": "ash_well_cisterns/horse_sluice", "text": "From the well floor go west through the first cistern to the little well, then south to the horse vault. Turn the masons’ sluice on its wall."}, {"kind": "kill", "targets": ["old_dry_tail"], "count": 1, "text": "Go through the open gate to the dry cistern. Defeat Old Dry-Tail."}], "back": "Return to Grukka Ashbelly at the Smoke Hall in Grom-Vash.", "done": "White as a tooth, was it? My grandmother said it was red when she was a girl. It must have been down there longer than the recipe.", "emblem": "eye", "faction": "iron_tusk_clans", "equipment": true},
-    {"id": "sworn_twice", "title": "Sworn Twice", "level": 8, "size": "boss", "giver": "bone_mother_shazra", "requires": {"level": 7}, "summary": "Find the oath cut in the well wall and the orc who broke it.", "offer": "Urzag swore by the Ash-Well that he would not raise a hand to his brother. Then he swore by it that he had not. The arena gave him to me, and he ran, and he has gone to hide in the one place his name is written down. Read what he swore. Then find him.", "steps": [{"kind": "discover", "fixture": "ash_well_cisterns/ash_well_oath", "text": "Go down the water-carriers’ stair south of Grom-Vash and round to the floor of the Ash-Well. Read the oath cut in the west wall."}, {"kind": "kill", "targets": ["urzag_twice_sworn"], "count": 1, "text": "Go west through the first cistern and the little well to the horse vault. Defeat Urzag Twice-Sworn."}], "back": "Return to Bone-Mother Shazra in Grom-Vash.", "done": "He sat under the masons’ horse? The cleaners told him nobody looks there. They look there every week. They were being kind.", "emblem": "skull", "faction": "iron_tusk_clans", "equipment": true},
-    {"id": "fourteen_sacks", "title": "Fourteen Sacks", "level": 5, "size": "normal", "giver": "tilly_goodbarrel", "requires": {"level": 4}, "summary": "Find out who is taking the old mill’s flour.", "offer": "There were fourteen sacks in the old mill’s loft when it burned. I know because I was meant to fetch them that morning and had a second breakfast instead. It’s the only time it ever saved my life. Would you see how many are left, and be stern with whoever’s got the rest?", "steps": [{"kind": "discover", "fixture": "the_mill_race/mill_tally", "text": "From Brambleford go 350 m west and a little north, and follow the dry leat down into the hill. Go through the wheel house to the grinding floor and read the tally on the wall."}, {"kind": "kill", "targets": ["flour_thief"], "count": 5, "text": "Defeat five flour thieves in the old mill."}], "back": "Return to Tilly Goodbarrel at the Laughing Kettle in Brambleford.", "done": "“WHO.” Well, them! They’ve been robbing themselves, the poor daft things. One of them’s been counting and the rest have been eating.", "emblem": "letter", "faction": "brambleford_shire_wardens"},
-    {"id": "the_other_millstone", "title": "The Other Millstone", "level": 8, "size": "boss", "giver": "tilly_goodbarrel", "requires": {"level": 7, "done": ["fourteen_sacks"]}, "summary": "Defeat Old Grindstone in the mill pool.", "offer": "The miller lost one of his stones down the tail race in his grandfather’s day. Every spring he’d say he had seen it, lower down, facing the other way. We thought it was the cider. Stones don’t turn round, {name}. Snapping turtles do.", "steps": [{"kind": "discover", "fixture": "the_mill_race/flour_hoist", "text": "In the old mill go through the grinding floor to the flour loft. Haul the gate chain on the far wall."}, {"kind": "kill", "targets": ["old_grindstone"], "count": 1, "text": "From the wheel house follow the tail race down to the mill pool. Defeat Old Grindstone."}], "back": "Return to Tilly Goodbarrel at the Laughing Kettle in Brambleford.", "done": "You could have ground corn on it? Oh, he’d have loved that. He always said a mill ought to be able to look after itself.", "emblem": "eye", "faction": "brambleford_shire_wardens", "equipment": true},
-    {"id": "the_pot_is_a_list", "title": "The Pot Is a List", "level": 7, "size": "normal", "giver": "elder_bramwell_hollis", "requires": {"level": 6}, "summary": "Read what the barrow robber scratched on the wall.", "offer": "The fellow who dug into Barrow-Hill came to me afterwards. He wanted to give something back and he wouldn’t say what. He said he had written it down, inside, for the next one. Then he went to sea, which is a long way from here. I’d like to know what he wrote. Some of the sleepers are up, so do be careful.", "steps": [{"kind": "discover", "fixture": "barrow_hill/barrow_robber", "text": "From Brambleford go 890 m west and a little south to the log road into Barrow-Hill. Read the scratches on the wall of the offering house."}, {"kind": "kill", "targets": ["barrow_sleeper"], "count": 5, "text": "Lay five barrow sleepers to rest in the houses of the dead."}], "back": "Return to Elder Bramwell Hollis in Brambleford.", "done": "The pot is a list. Oh, dear me. Everything she was sent off with, pressed into the clay, and somebody has taken one thing off the list.", "emblem": "letter", "faction": "brambleford_shire_wardens"},
-    {"id": "the_serving_ring", "title": "The Serving Ring", "level": 9, "size": "boss", "giver": "elder_bramwell_hollis", "requires": {"level": 8, "done": ["the_pot_is_a_list"]}, "summary": "Settle the account of Ulwen Bog-Crowned.", "offer": "Her name was Ulwen. She has the last house, behind a door tied up with withies, and she has counted what’s left every night since the robbery. It never comes out right, so she wakes another servant and counts again. She won’t stop, {name}. Somebody has to close the book.", "steps": [{"kind": "discover", "fixture": "barrow_hill/bog_withies", "text": "Go through the long house to the hall under the oak, then south to the bog eye. Untie the withies on its wall."}, {"kind": "kill", "targets": ["ulwen_bog_crowned"], "count": 1, "text": "Go back to the oak and on west to the chief’s house. Defeat Ulwen Bog-Crowned."}], "back": "Return to Elder Bramwell Hollis in Brambleford.", "done": "A serving ring! He took a serving ring. Three thousand years of good order, and it was the spoons. Keep it. I’ll cross it off.", "emblem": "eye", "faction": "brambleford_shire_wardens", "equipment": true},
-    {"id": "one_in_every_nest", "title": "One in Every Nest", "level": 8, "size": "normal", "giver": "tobin_marsh", "requires": {"level": 7}, "summary": "Read the gatherers’ rule and thin out the harpies.", "offer": "My brother went down that stair every spring till his knees went, and never had so much as a scratch from a harpy. He kept the rule, see. Go and read it, {name}. It’s only short. And if they come at you, well. You’re not him, and they don’t take messages.", "steps": [{"kind": "discover", "fixture": "sea_cliff_roosts/gatherers_tally", "text": "Follow the coast to the white cliffs 2,000 m south and a little east of Millwright’s Crossing. Take the egg-gatherers’ stair down and read the rule cut in the chalk of the first cave."}, {"kind": "kill", "targets": ["chalk_harpy"], "count": 5, "text": "Defeat five chalk harpies in the Sea-Cliff Roosts."}], "back": "Return to Old Tobin Marsh at the well in Millwright’s Crossing.", "done": "“She counts.” He never told me that part. He just used to come home, sit down and say “Eleven.”", "emblem": "letter", "faction": "valenport_yeomanry"},
-    {"id": "she_counts", "title": "She Counts", "level": 10, "size": "boss", "giver": "tobin_marsh", "requires": {"level": 9, "done": ["one_in_every_nest"]}, "summary": "Let go the capstan and defeat Mother Skerry.", "offer": "There’s a net across the way to the top cave. The gatherers hauled it up between them and the matriarch, with the old boat capstan, down where the tide comes in. A sensible net. I’d not ask you to drop it if she stayed behind it, but she’s learned to use the window.", "steps": [{"kind": "discover", "fixture": "sea_cliff_roosts/roost_capstan", "text": "Go down through the great roost and the surf stair to the tide cave. Let go the capstan on its north wall."}, {"kind": "kill", "targets": ["mother_skerry"], "count": 1, "text": "Climb back to the great roost and take the open way up to the matriarch’s bowl. Defeat Mother Skerry."}], "back": "Return to Old Tobin Marsh at the well in Millwright’s Crossing.", "done": "Buttons? Give them here. One, two, three. My brother’s coat had a button like that. He always said he’d lost it in the wash.", "emblem": "eye", "faction": "valenport_yeomanry", "equipment": true},
-    {"id": "honey_season", "title": "Honey Season", "level": 10, "size": "boss", "giver": "bryn_pine", "requires": {"level": 9}, "summary": "Find out what happened to the scout who went for the honey.", "offer": "I sent a lad to Split-Tooth with a full crock, and the crock came back empty and the lad came back in a tree. He won’t say what he saw. He says he wrote it down. Would you look in the bears’ den, {name}? And if Old Honeycomb is past reasoning with, be quick about it. I was fond of him.", "steps": [{"kind": "discover", "fixture": "split_tooth_ravine/split_tooth_scout", "text": "Go 1,100 m west of Oakhaven and in under the wedged boulder. The bears’ den opens on the left of the first cleft. Read the scratches on its wall."}, {"kind": "kill", "targets": ["old_honeycomb"], "count": 1, "text": "Defeat Old Honeycomb in the den."}], "back": "Return to Bryn Pine at Oakhaven market.", "done": "“It is bear season.” That’s the finest report any of them has ever filed. I’m having it carved over the pantry.", "emblem": "paw", "faction": "pineward_rangers", "equipment": true},
-    {"id": "family_recipe", "title": "Family Recipe", "level": 12, "size": "boss", "giver": "aldric_thorne", "requires": {"level": 11}, "summary": "Cut the strung way and defeat the Dowager Nettlecoil.", "offer": "Nettlecoil’s mother-in-law sits at the end of the ravine with a web you could net a barn in. Every strand in the place is tied to every other. Pull one in the cellar and she knows. So don’t pull it. Cut it.", "steps": [{"kind": "discover", "fixture": "split_tooth_ravine/silk_line", "text": "In Split-Tooth Ravine go through the first cleft to the larder, then down into the silk cellar. Cut the anchor line on its wall."}, {"kind": "kill", "targets": ["dowager_nettlecoil"], "count": 1, "text": "Go back to the larder and up the narrow cleft to the widow’s court. Defeat the Dowager Nettlecoil."}], "back": "Return to Ranger-Captain Aldric Thorne at Oakhaven’s gate.", "done": "Mittens. She was knitting. I’ve hunted that ravine for thirty years, and tonight I’ll lie awake wondering who for.", "emblem": "eye", "faction": "pineward_rangers", "equipment": true},
-    {"id": "dropped_four_times", "title": "Dropped Four Times", "level": 12, "size": "normal", "giver": "aldric_thorne", "requires": {"level": 11}, "summary": "Read the rangers’ log on the Griffin Shelf and clear out the feather thieves.", "offer": "Every griffin that fledged on the Shelf since 540 has a name in our log. I want to know who’s missing. The way in is the rangers’ crawl. Ring the bell so the birds know it’s one of us. Then there are the thieves. They won’t have rung.", "steps": [{"kind": "discover", "fixture": "griffin_shelf/names_log", "text": "From Oakhaven go 1,150 m west and 500 m north to the rangers’ crawl above the sea cliff. Read the log in the wind hall."}, {"kind": "kill", "targets": ["feather_thief"], "count": 4, "text": "Defeat four feather thieves on the Griffin Shelf."}], "back": "Return to Ranger-Captain Aldric Thorne at Oakhaven’s gate.", "done": "“Not Again Again.” That’ll be Bryn’s. We don’t let him name them any more.", "emblem": "letter", "faction": "pineward_rangers"},
-    {"id": "the_other_half_of_the_rope", "title": "The Other Half of the Rope", "level": 13, "size": "boss", "giver": "aldric_thorne", "requires": {"level": 12, "done": ["dropped_four_times"]}, "summary": "Stop Corin Halfrope in the feather cave.", "offer": "Halfrope means to go up to the crown for the eggs. If he hasn’t gone yet, it’s because he’s met the hen. Stop him in the feather cave below, {name}. You needn’t go up yourself. If you do, and she comes at you, don’t take it personally. She was dropped as a chick.", "steps": [{"kind": "kill", "targets": ["halfrope"], "count": 1, "text": "On the Griffin Shelf go along the cliff from the lower shelf to the flying school and through to the feather cave. Defeat Corin Halfrope."}, {"kind": "discover", "fixture": "griffin_shelf/shelf_line", "text": "Let down his rope ladder on the wall of the feather cave, so the rangers can reach the crown."}], "back": "Return to Ranger-Captain Aldric Thorne at Oakhaven’s gate.", "done": "Half a rope. He kept it so short that nobody would steal it, and then he had to jump the last bit. I’ll put it in the log.", "emblem": "skull", "faction": "pineward_rangers", "equipment": true},
-    {"id": "the_two_oclock_crossing", "title": "The Two O’Clock Crossing", "level": 15, "size": "normal", "giver": "hester_fenn", "requires": {"level": 13}, "summary": "Read the ferryman’s rates and move the waiting passengers along.", "offer": "They’re not wicked. They paid, and they’re waiting. But a person who waits two hundred years stops being careful about who they take hold of. Read them the rates, {name}. It says there that the dead go free, and I think nobody ever pointed it out.", "steps": [{"kind": "discover", "fixture": "mist_ferry_cellars/ferrymans_rates", "text": "From Wayfarer’s Rest go 750 m north and a little west to the old slip at the Mist Ferry. Read the rates painted on the hull in the fare house."}, {"kind": "kill", "targets": ["ferry_passenger"], "count": 5, "text": "Defeat five waiting passengers in the Mist Ferry Cellars."}], "back": "Return to Hester Fenn at Wayfarer’s Rest.", "done": "“And only the one way.” Well. That’s honest. You don’t often see it on a price list.", "emblem": "letter", "faction": "order_of_the_dawnwarden"},
-    {"id": "the_dead_go_free", "title": "The Dead Go Free", "level": 16, "size": "boss", "giver": "hester_fenn", "requires": {"level": 14, "done": ["the_two_oclock_crossing"]}, "summary": "Ring for the ferry and defeat the Last Ferryman.", "offer": "The gate to the landing opens for the bell and for nothing else. There’s a fellow who rings it, on the hour, and he won’t want you doing it at twenty past. Do it anyway. Then go down and tell the ferryman his shift is over.", "steps": [{"kind": "discover", "fixture": "mist_ferry_cellars/bell_rope", "text": "In the cellars go through the fare house to the long hulls, and left to the bell cellar. Ring for the ferry at the rope on its far wall."}, {"kind": "kill", "targets": ["the_last_ferryman"], "count": 1, "text": "Go back to the hulls, down the rope walk and through the landing gate. Defeat the Last Ferryman."}], "back": "Return to Hester Fenn at Wayfarer’s Rest.", "done": "He gave you his penny? Then that’s his fare paid. Thank you, {name}. I’ll go up there tonight and listen to nothing at all.", "emblem": "skull", "faction": "order_of_the_dawnwarden", "equipment": true},
-    {"id": "ten_boots", "title": "Ten Boots", "level": 16, "size": "normal", "giver": "jory_penhallow", "requires": {"level": 14}, "summary": "Read the angler’s notches and thin out the crocodiles under the bend.", "offer": "I don’t mind selling boots. But I like to sell them to a man who’ll wear them out. Go and see what he’s written down there, {name}, and make the place a bit less hungry. And lace yours up tight.", "steps": [{"kind": "discover", "fixture": "crocodile_bend_sinkhole/angler_tally", "text": "From Wayfarer’s Rest go 650 m north along the river to the slide at Crocodile Bend. Follow it down and read the notches in the willow root at the bottom of the sinkhole."}, {"kind": "kill", "targets": ["sink_crocodile"], "count": 4, "text": "Defeat four sinkhole crocodiles."}], "back": "Return to Jory Penhallow at his stall in Millwright’s Crossing.", "done": "“Twelve got away.” He told me that one was a trout.", "emblem": "paw", "faction": "valenport_yeomanry"},
-    {"id": "his_mother", "title": "His Mother", "level": 18, "size": "boss", "giver": "jory_penhallow", "requires": {"level": 16, "done": ["ten_boots"]}, "summary": "Open the root gate and defeat Old Mother Bend.", "offer": "She’s at the bottom, on a mudbank, behind a gate of roots that somebody sensible wedged shut. The wedge is in the nursery. I don’t say they planned it that way, {name}, but I’ve noticed that a crocodile never hurries, and it’s always early.", "steps": [{"kind": "discover", "fixture": "crocodile_bend_sinkhole/root_wedge", "text": "From the bottom of the sinkhole go through the willow roots and right into the hatchery. Pull the wedge on its far wall."}, {"kind": "kill", "targets": ["old_mother_bend"], "count": 1, "text": "Go back and through the green hall, past the root gate and down to the old bank. Defeat Old Mother Bend."}], "back": "Return to Jory Penhallow at his stall in Millwright’s Crossing.", "done": "Initials on it? Let me see. Oh, no. No, that’s only the maker’s mark. That’s one of my boots.", "emblem": "eye", "faction": "valenport_yeomanry", "equipment": true},
+    {"id": "old_dry_tail_goes", "title": "Old Dry-Tail", "level": 9, "size": "boss", "giver": "grukka_ashbelly", "requires": {"level": 8, "done": ["grey_ale"]}, "summary": "Defeat the pale scorpion in the dry cistern.", "offer": "There’s a cistern under the well that never holds water. The masons built it round, with four fat pillars, and it leaked from the first day. The old scorpion has it. Nobody has seen its front end and come back, so I can only tell you about the tail.", "steps": [{"kind": "discover", "fixture": "horse_sluice", "text": "From the well floor go west through the first cistern to the little well, then south to the horse vault. Turn the masons’ sluice on its wall."}, {"kind": "kill", "targets": ["old_dry_tail"], "count": 1, "text": "Go through the open gate to the dry cistern. Defeat Old Dry-Tail."}], "back": "Return to Grukka Ashbelly at the Smoke Hall in Grom-Vash.", "done": "White as a tooth, was it? My grandmother said it was red when she was a girl. It must have been down there longer than the recipe.", "emblem": "eye", "faction": "iron_tusk_clans", "equipment": true},
+    {"id": "sworn_twice", "title": "Sworn Twice", "level": 8, "size": "boss", "giver": "bone_mother_shazra", "requires": {"level": 7}, "summary": "Find the oath cut in the well wall and the orc who broke it.", "offer": "Urzag swore by the Ash-Well that he would not raise a hand to his brother. Then he swore by it that he had not. The arena gave him to me, and he ran, and he has gone to hide in the one place his name is written down. Read what he swore. Then find him.", "steps": [{"kind": "discover", "fixture": "ash_well_oath", "text": "Go down the water-carriers’ stair south of Grom-Vash and round to the floor of the Ash-Well. Read the oath cut in the west wall."}, {"kind": "kill", "targets": ["urzag_twice_sworn"], "count": 1, "text": "Go west through the first cistern and the little well to the horse vault. Defeat Urzag Twice-Sworn."}], "back": "Return to Bone-Mother Shazra in Grom-Vash.", "done": "He sat under the masons’ horse? The cleaners told him nobody looks there. They look there every week. They were being kind.", "emblem": "skull", "faction": "iron_tusk_clans", "equipment": true},
+    {"id": "fourteen_sacks", "title": "Fourteen Sacks", "level": 5, "size": "normal", "giver": "tilly_goodbarrel", "requires": {"level": 4}, "summary": "Find out who is taking the old mill’s flour.", "offer": "There were fourteen sacks in the old mill’s loft when it burned. I know because I was meant to fetch them that morning and had a second breakfast instead. It’s the only time it ever saved my life. Would you see how many are left, and be stern with whoever’s got the rest?", "steps": [{"kind": "discover", "fixture": "mill_tally", "text": "From Brambleford go 350 m west and a little north, and follow the dry leat down into the hill. Go through the wheel house to the grinding floor and read the tally on the wall."}, {"kind": "kill", "targets": ["flour_thief"], "count": 5, "text": "Defeat five flour thieves in the old mill."}], "back": "Return to Tilly Goodbarrel at the Laughing Kettle in Brambleford.", "done": "“WHO.” Well, them! They’ve been robbing themselves, the poor daft things. One of them’s been counting and the rest have been eating.", "emblem": "letter", "faction": "brambleford_shire_wardens"},
+    {"id": "the_other_millstone", "title": "The Other Millstone", "level": 8, "size": "boss", "giver": "tilly_goodbarrel", "requires": {"level": 7, "done": ["fourteen_sacks"]}, "summary": "Defeat Old Grindstone in the mill pool.", "offer": "The miller lost one of his stones down the tail race in his grandfather’s day. Every spring he’d say he had seen it, lower down, facing the other way. We thought it was the cider. Stones don’t turn round, {name}. Snapping turtles do.", "steps": [{"kind": "discover", "fixture": "flour_hoist", "text": "In the old mill go through the grinding floor to the flour loft. Haul the gate chain on the far wall."}, {"kind": "kill", "targets": ["old_grindstone"], "count": 1, "text": "From the wheel house follow the tail race down to the mill pool. Defeat Old Grindstone."}], "back": "Return to Tilly Goodbarrel at the Laughing Kettle in Brambleford.", "done": "You could have ground corn on it? Oh, he’d have loved that. He always said a mill ought to be able to look after itself.", "emblem": "eye", "faction": "brambleford_shire_wardens", "equipment": true},
+    {"id": "the_pot_is_a_list", "title": "The Pot Is a List", "level": 7, "size": "normal", "giver": "elder_bramwell_hollis", "requires": {"level": 6}, "summary": "Read what the barrow robber scratched on the wall.", "offer": "The fellow who dug into Barrow-Hill came to me afterwards. He wanted to give something back and he wouldn’t say what. He said he had written it down, inside, for the next one. Then he went to sea, which is a long way from here. I’d like to know what he wrote. Some of the sleepers are up, so do be careful.", "steps": [{"kind": "discover", "fixture": "barrow_robber", "text": "From Brambleford go 890 m west and a little south to the log road into Barrow-Hill. Read the scratches on the wall of the offering house."}, {"kind": "kill", "targets": ["barrow_sleeper"], "count": 5, "text": "Lay five barrow sleepers to rest in the houses of the dead."}], "back": "Return to Elder Bramwell Hollis in Brambleford.", "done": "The pot is a list. Oh, dear me. Everything she was sent off with, pressed into the clay, and somebody has taken one thing off the list.", "emblem": "letter", "faction": "brambleford_shire_wardens"},
+    {"id": "the_serving_ring", "title": "The Serving Ring", "level": 9, "size": "boss", "giver": "elder_bramwell_hollis", "requires": {"level": 8, "done": ["the_pot_is_a_list"]}, "summary": "Settle the account of Ulwen Bog-Crowned.", "offer": "Her name was Ulwen. She has the last house, behind a door tied up with withies, and she has counted what’s left every night since the robbery. It never comes out right, so she wakes another servant and counts again. She won’t stop, {name}. Somebody has to close the book.", "steps": [{"kind": "discover", "fixture": "bog_withies", "text": "Go through the long house to the hall under the oak, then south to the bog eye. Untie the withies on its wall."}, {"kind": "kill", "targets": ["ulwen_bog_crowned"], "count": 1, "text": "Go back to the oak and on west to the chief’s house. Defeat Ulwen Bog-Crowned."}], "back": "Return to Elder Bramwell Hollis in Brambleford.", "done": "A serving ring! He took a serving ring. Three thousand years of good order, and it was the spoons. Keep it. I’ll cross it off.", "emblem": "eye", "faction": "brambleford_shire_wardens", "equipment": true},
+    {"id": "one_in_every_nest", "title": "One in Every Nest", "level": 8, "size": "normal", "giver": "tobin_marsh", "requires": {"level": 7}, "summary": "Read the gatherers’ rule and thin out the harpies.", "offer": "My brother went down that stair every spring till his knees went, and never had so much as a scratch from a harpy. He kept the rule, see. Go and read it, {name}. It’s only short. And if they come at you, well. You’re not him, and they don’t take messages.", "steps": [{"kind": "discover", "fixture": "gatherers_tally", "text": "Follow the coast to the white cliffs 2,000 m south and a little east of Millwright’s Crossing. Take the egg-gatherers’ stair down and read the rule cut in the chalk of the first cave."}, {"kind": "kill", "targets": ["chalk_harpy"], "count": 5, "text": "Defeat five chalk harpies in the Sea-Cliff Roosts."}], "back": "Return to Old Tobin Marsh at the well in Millwright’s Crossing.", "done": "“She counts.” He never told me that part. He just used to come home, sit down and say “Eleven.”", "emblem": "letter", "faction": "valenport_yeomanry"},
+    {"id": "she_counts", "title": "She Counts", "level": 10, "size": "boss", "giver": "tobin_marsh", "requires": {"level": 9, "done": ["one_in_every_nest"]}, "summary": "Let go the capstan and defeat Mother Skerry.", "offer": "There’s a net across the way to the top cave. The gatherers hauled it up between them and the matriarch, with the old boat capstan, down where the tide comes in. A sensible net. I’d not ask you to drop it if she stayed behind it, but she’s learned to use the window.", "steps": [{"kind": "discover", "fixture": "roost_capstan", "text": "Go down through the great roost and the surf stair to the tide cave. Let go the capstan on its north wall."}, {"kind": "kill", "targets": ["mother_skerry"], "count": 1, "text": "Climb back to the great roost and take the open way up to the matriarch’s bowl. Defeat Mother Skerry."}], "back": "Return to Old Tobin Marsh at the well in Millwright’s Crossing.", "done": "Buttons? Give them here. One, two, three. My brother’s coat had a button like that. He always said he’d lost it in the wash.", "emblem": "eye", "faction": "valenport_yeomanry", "equipment": true},
+    {"id": "honey_season", "title": "Honey Season", "level": 10, "size": "boss", "giver": "bryn_pine", "requires": {"level": 9}, "summary": "Find out what happened to the scout who went for the honey.", "offer": "I sent a lad to Split-Tooth with a full crock, and the crock came back empty and the lad came back in a tree. He won’t say what he saw. He says he wrote it down. Would you look in the bears’ den, {name}? And if Old Honeycomb is past reasoning with, be quick about it. I was fond of him.", "steps": [{"kind": "discover", "fixture": "split_tooth_scout", "text": "Go 1,100 m west of Oakhaven and in under the wedged boulder. The bears’ den opens on the left of the first cleft. Read the scratches on its wall."}, {"kind": "kill", "targets": ["old_honeycomb"], "count": 1, "text": "Defeat Old Honeycomb in the den."}], "back": "Return to Bryn Pine at Oakhaven market.", "done": "“It is bear season.” That’s the finest report any of them has ever filed. I’m having it carved over the pantry.", "emblem": "paw", "faction": "pineward_rangers", "equipment": true},
+    {"id": "family_recipe", "title": "Family Recipe", "level": 12, "size": "boss", "giver": "aldric_thorne", "requires": {"level": 11}, "summary": "Cut the strung way and defeat the Dowager Nettlecoil.", "offer": "Nettlecoil’s mother-in-law sits at the end of the ravine with a web you could net a barn in. Every strand in the place is tied to every other. Pull one in the cellar and she knows. So don’t pull it. Cut it.", "steps": [{"kind": "discover", "fixture": "silk_line", "text": "In Split-Tooth Ravine go through the first cleft to the larder, then down into the silk cellar. Cut the anchor line on its wall."}, {"kind": "kill", "targets": ["dowager_nettlecoil"], "count": 1, "text": "Go back to the larder and up the narrow cleft to the widow’s court. Defeat the Dowager Nettlecoil."}], "back": "Return to Ranger-Captain Aldric Thorne at Oakhaven’s gate.", "done": "Mittens. She was knitting. I’ve hunted that ravine for thirty years, and tonight I’ll lie awake wondering who for.", "emblem": "eye", "faction": "pineward_rangers", "equipment": true},
+    {"id": "dropped_four_times", "title": "Dropped Four Times", "level": 12, "size": "normal", "giver": "aldric_thorne", "requires": {"level": 11}, "summary": "Read the rangers’ log on the Griffin Shelf and clear out the feather thieves.", "offer": "Every griffin that fledged on the Shelf since 540 has a name in our log. I want to know who’s missing. The way in is the rangers’ crawl. Ring the bell so the birds know it’s one of us. Then there are the thieves. They won’t have rung.", "steps": [{"kind": "discover", "fixture": "names_log", "text": "From Oakhaven go 1,150 m west and 500 m north to the rangers’ crawl above the sea cliff. Read the log in the wind hall."}, {"kind": "kill", "targets": ["feather_thief"], "count": 4, "text": "Defeat four feather thieves on the Griffin Shelf."}], "back": "Return to Ranger-Captain Aldric Thorne at Oakhaven’s gate.", "done": "“Not Again Again.” That’ll be Bryn’s. We don’t let him name them any more.", "emblem": "letter", "faction": "pineward_rangers"},
+    {"id": "the_other_half_of_the_rope", "title": "The Other Half of the Rope", "level": 13, "size": "boss", "giver": "aldric_thorne", "requires": {"level": 12, "done": ["dropped_four_times"]}, "summary": "Stop Corin Halfrope in the feather cave.", "offer": "Halfrope means to go up to the crown for the eggs. If he hasn’t gone yet, it’s because he’s met the hen. Stop him in the feather cave below, {name}. You needn’t go up yourself. If you do, and she comes at you, don’t take it personally. She was dropped as a chick.", "steps": [{"kind": "kill", "targets": ["halfrope"], "count": 1, "text": "On the Griffin Shelf go along the cliff from the lower shelf to the flying school and through to the feather cave. Defeat Corin Halfrope."}, {"kind": "discover", "fixture": "shelf_line", "text": "Let down his rope ladder on the wall of the feather cave, so the rangers can reach the crown."}], "back": "Return to Ranger-Captain Aldric Thorne at Oakhaven’s gate.", "done": "Half a rope. He kept it so short that nobody would steal it, and then he had to jump the last bit. I’ll put it in the log.", "emblem": "skull", "faction": "pineward_rangers", "equipment": true},
+    {"id": "the_two_oclock_crossing", "title": "The Two O’Clock Crossing", "level": 15, "size": "normal", "giver": "hester_fenn", "requires": {"level": 13}, "summary": "Read the ferryman’s rates and move the waiting passengers along.", "offer": "They’re not wicked. They paid, and they’re waiting. But a person who waits two hundred years stops being careful about who they take hold of. Read them the rates, {name}. It says there that the dead go free, and I think nobody ever pointed it out.", "steps": [{"kind": "discover", "fixture": "ferrymans_rates", "text": "From Wayfarer’s Rest go 750 m north and a little west to the old slip at the Mist Ferry. Read the rates painted on the hull in the fare house."}, {"kind": "kill", "targets": ["ferry_passenger"], "count": 5, "text": "Defeat five waiting passengers in the Mist Ferry Cellars."}], "back": "Return to Hester Fenn at Wayfarer’s Rest.", "done": "“And only the one way.” Well. That’s honest. You don’t often see it on a price list.", "emblem": "letter", "faction": "order_of_the_dawnwarden"},
+    {"id": "the_dead_go_free", "title": "The Dead Go Free", "level": 16, "size": "boss", "giver": "hester_fenn", "requires": {"level": 14, "done": ["the_two_oclock_crossing"]}, "summary": "Ring for the ferry and defeat the Last Ferryman.", "offer": "The gate to the landing opens for the bell and for nothing else. There’s a fellow who rings it, on the hour, and he won’t want you doing it at twenty past. Do it anyway. Then go down and tell the ferryman his shift is over.", "steps": [{"kind": "discover", "fixture": "bell_rope", "text": "In the cellars go through the fare house to the long hulls, and left to the bell cellar. Ring for the ferry at the rope on its far wall."}, {"kind": "kill", "targets": ["the_last_ferryman"], "count": 1, "text": "Go back to the hulls, down the rope walk and through the landing gate. Defeat the Last Ferryman."}], "back": "Return to Hester Fenn at Wayfarer’s Rest.", "done": "He gave you his penny? Then that’s his fare paid. Thank you, {name}. I’ll go up there tonight and listen to nothing at all.", "emblem": "skull", "faction": "order_of_the_dawnwarden", "equipment": true},
+    {"id": "ten_boots", "title": "Ten Boots", "level": 16, "size": "normal", "giver": "jory_penhallow", "requires": {"level": 14}, "summary": "Read the angler’s notches and thin out the crocodiles under the bend.", "offer": "I don’t mind selling boots. But I like to sell them to a man who’ll wear them out. Go and see what he’s written down there, {name}, and make the place a bit less hungry. And lace yours up tight.", "steps": [{"kind": "discover", "fixture": "angler_tally", "text": "From Wayfarer’s Rest go 650 m north along the river to the slide at Crocodile Bend. Follow it down and read the notches in the willow root at the bottom of the sinkhole."}, {"kind": "kill", "targets": ["sink_crocodile"], "count": 4, "text": "Defeat four sinkhole crocodiles."}], "back": "Return to Jory Penhallow at his stall in Millwright’s Crossing.", "done": "“Twelve got away.” He told me that one was a trout.", "emblem": "paw", "faction": "valenport_yeomanry"},
+    {"id": "his_mother", "title": "His Mother", "level": 18, "size": "boss", "giver": "jory_penhallow", "requires": {"level": 16, "done": ["ten_boots"]}, "summary": "Open the root gate and defeat Old Mother Bend.", "offer": "She’s at the bottom, on a mudbank, behind a gate of roots that somebody sensible wedged shut. The wedge is in the nursery. I don’t say they planned it that way, {name}, but I’ve noticed that a crocodile never hurries, and it’s always early.", "steps": [{"kind": "discover", "fixture": "root_wedge", "text": "From the bottom of the sinkhole go through the willow roots and right into the hatchery. Pull the wedge on its far wall."}, {"kind": "kill", "targets": ["old_mother_bend"], "count": 1, "text": "Go back and through the green hall, past the root gate and down to the old bank. Defeat Old Mother Bend."}], "back": "Return to Jory Penhallow at his stall in Millwright’s Crossing.", "done": "Initials on it? Let me see. Oh, no. No, that’s only the maker’s mark. That’s one of my boots.", "emblem": "eye", "faction": "valenport_yeomanry", "equipment": true},
     {"id": "good_teeth", "title": "Rats With Good Teeth", "level": 5, "size": "normal", "giver": "pell_harrow", "requires": {"level": 4}, "summary": "Clear the storm drains under the harbour.", "offer": "Something is chewing through my lamp stock from below. I put a crate over the hole. They ate the crate. Take the ladder in the harbour drain and thin them out, and I’ll stop charging people for the smell.", "steps": [{"kind": "kill", "targets": ["cistern_rat"], "count": 6, "text": "Find the grate at the harbour drain, 180 m west of the market and a little north, and climb down. Defeat six cistern rats in the storm drains."}], "back": "Return to Pell Harrow in Valenport.", "done": "Six? I counted nine on the stair this morning. Never mind. Three is a number I can live with.", "emblem": "skull", "faction": "valenport_merchant_senate"},
-    {"id": "what_settled", "title": "What Settled", "level": 8, "size": "boss", "giver": "pell_harrow", "requires": {"level": 7, "done": ["good_teeth"]}, "summary": "Defeat Mother Silt and find what she sits on.", "offer": "My grandfather was the last man paid to keep the great cistern. He used to say the water was fine, it was what settled that worried him. There’s a lever in the silt trap that he never found. Something was sitting on it.", "steps": [{"kind": "kill", "targets": ["mother_silt"], "count": 1, "text": "From the storm drains take the weir stair down to the great cistern. Follow the ledge to the grate in the east wall and defeat Mother Silt."}, {"kind": "discover", "fixture": "undercroft_cisterns/old_sluice", "text": "Pull the sluice lever on the far side of the silt trap."}], "back": "Return to Pell Harrow in Valenport.", "done": "So that’s what it does. He told my grandmother it opened a wine cellar. She married him for that.", "emblem": "eye", "faction": "valenport_merchant_senate", "equipment": true},
-    {"id": "the_twelfth_cask", "title": "The Twelfth Cask", "level": 10, "size": "boss", "giver": "ysolde_varre", "requires": {"level": 9}, "summary": "Put Quartermaster Mags out of business.", "offer": "Eleven casks in twelve pay duty at my gate. I have wondered for two years where the twelfth goes. It goes downhill. There is a wharf under Quay Street with its own water gate, and a woman called Mags who keeps better books than I do. Close them.", "steps": [{"kind": "discover", "fixture": "undercroft_cisterns/undercroft_ledger", "text": "From the great cistern go through the old baths to Quay Street, then through the chandlery to the wharf. Read the ledger on the ledge."}, {"kind": "kill", "targets": ["quartermaster_mags"], "count": 1, "text": "Defeat Quartermaster Mags at the south end of the wharf."}], "back": "Return to Ysolde Varre at the land gate in Valenport.", "done": "She had my signature on file. A very good one. I may keep it.", "emblem": "letter", "faction": "valenport_admiralty", "equipment": true},
+    {"id": "what_settled", "title": "What Settled", "level": 8, "size": "boss", "giver": "pell_harrow", "requires": {"level": 7, "done": ["good_teeth"]}, "summary": "Defeat Mother Silt and find what she sits on.", "offer": "My grandfather was the last man paid to keep the great cistern. He used to say the water was fine, it was what settled that worried him. There’s a lever in the silt trap that he never found. Something was sitting on it.", "steps": [{"kind": "kill", "targets": ["mother_silt"], "count": 1, "text": "From the storm drains take the weir stair down to the great cistern. Follow the ledge to the grate in the east wall and defeat Mother Silt."}, {"kind": "discover", "fixture": "old_sluice", "text": "Pull the sluice lever on the far side of the silt trap."}], "back": "Return to Pell Harrow in Valenport.", "done": "So that’s what it does. He told my grandmother it opened a wine cellar. She married him for that.", "emblem": "eye", "faction": "valenport_merchant_senate", "equipment": true},
+    {"id": "the_twelfth_cask", "title": "The Twelfth Cask", "level": 10, "size": "boss", "giver": "ysolde_varre", "requires": {"level": 9}, "summary": "Put Quartermaster Mags out of business.", "offer": "Eleven casks in twelve pay duty at my gate. I have wondered for two years where the twelfth goes. It goes downhill. There is a wharf under Quay Street with its own water gate, and a woman called Mags who keeps better books than I do. Close them.", "steps": [{"kind": "discover", "fixture": "undercroft_ledger", "text": "From the great cistern go through the old baths to Quay Street, then through the chandlery to the wharf. Read the ledger on the ledge."}, {"kind": "kill", "targets": ["quartermaster_mags"], "count": 1, "text": "Defeat Quartermaster Mags at the south end of the wharf."}], "back": "Return to Ysolde Varre at the land gate in Valenport.", "done": "She had my signature on file. A very good one. I may keep it.", "emblem": "letter", "faction": "valenport_admiralty", "equipment": true},
     {"id": "out_of_order", "title": "Out of Order", "level": 12, "size": "boss", "giver": "brother_anselm", "requires": {"level": 11}, "summary": "Lay the First Warden to rest.", "offer": "The wardens of the first ossuary swore to keep the bones of the lower ward in order. Nobody told them to stop. Now they are putting the living in order too, {name}, and there is only one way to file us. Go down by Quay Street and the pilgrims’ way.", "steps": [{"kind": "kill", "targets": ["ossuary_warden"], "count": 4, "text": "Beyond the drowned market take the pilgrims’ way down to the first ossuary. Defeat four ossuary wardens."}, {"kind": "kill", "targets": ["the_first_warden"], "count": 1, "text": "Defeat the First Warden in the round chapel east of the nave."}], "back": "Return to Brother Anselm in Valenport.", "done": "I found his name in our own roll. Warden Emmer, first of his office. The column for the day he was relieved is blank. I have filled it in.", "emblem": "skull", "faction": "order_of_the_dawnwarden", "equipment": true},
     {"id": "the_king_is_in", "title": "The King Is Still In", "level": 13, "size": "boss", "giver": "brother_anselm", "requires": {"level": 12, "done": ["out_of_order"]}, "summary": "Find Aurel the Fourth in the ward he would not leave.", "offer": "Aurel the Fourth was in the lower ward the night the sea came. The histories say it as if it were bad luck. His own steward wrote that he had walked down there and sat, and said he would go up when everyone else had. Somebody ought to tell him they have.", "steps": [{"kind": "kill", "targets": ["aurel_the_drowned"], "count": 1, "text": "Pull the sluice lever in the silt trap to open the ossuary seal, then go south to north through the first ossuary to the King’s Ward. Defeat the Drowned King."}], "back": "Return to Brother Anselm in Valenport.", "done": "Six hundred years, and he waited for the last of them. They carved him such a small line on the memorial. I think I will speak to the masons.", "emblem": "eye", "faction": "order_of_the_dawnwarden", "equipment": true},
     {"id": "counted_down", "title": "Counted Down", "level": 18, "size": "big", "giver": "vorg_tallybone", "requires": {"level": 17}, "summary": "Break the Blood-Fang watch at the old quarry.", "offer": "Forty-one of our people went down into Ur-Korrath with a rope on. Nine came up. The exiles have the pit now and they work it. I count things, {name}. I want you to take some away from their side.", "steps": [{"kind": "explore", "place": "quarry_of_ur_korrath", "text": "From Grom-Vash go 1,090 m south and a little west, to the pit 300 m west of the Shattered Pillar of Korrath."}, {"kind": "kill", "targets": ["quarry_driver"], "count": 5, "text": "Follow the haul road down. Defeat five Blood-Fang slave-drivers on the benches or in the galleries."}], "back": "Return to Vorg Tallybone in Grom-Vash.", "done": "Five. Good. It does not come out even. It never will.", "emblem": "skull", "faction": "iron_tusk_clans"},
-    {"id": "twice_is_enough", "title": "Twice Is Enough", "level": 20, "size": "boss", "giver": "warmaster_drogg", "requires": {"level": 19, "done": ["counted_down"]}, "summary": "Defeat Overseer Gruul Twice-Branded.", "offer": "I branded Gruul myself, the first time. Iron-Tusk throws a man out once and he goes and thinks about it. He went to the Red Scrub clans and they branded him too. Same crime. He never could leave a tired man alone.", "steps": [{"kind": "discover", "fixture": "quarry_of_ur_korrath/quarry_tally", "text": "Enter the galleries from the north side of the pit floor. Go through the first gallery to the tally hall below and read what Gruul wrote."}, {"kind": "kill", "targets": ["overseer_gruul"], "count": 1, "text": "Defeat Overseer Gruul in the tally hall."}], "back": "Return to Warmaster Drogg in Grom-Vash.", "done": "No third brand then. Pity. I had it in the fire.", "emblem": "eye", "faction": "iron_tusk_clans", "equipment": true},
-    {"id": "leave_it_lying", "title": "Leave It Lying", "level": 21, "size": "normal", "giver": "seer_kaltha", "requires": {"level": 20, "done": ["counted_down"]}, "summary": "Trace the giants’ runes in the splitting hall.", "offer": "The exiles are cutting up the last stone for its bronze. Before they finish I want to know what it was for. The giants wrote it down once, for their own masons, in the hall where the stone was split from the hill. Put your hand in the letters. You will hear it better than you read it.", "steps": [{"kind": "discover", "fixture": "quarry_of_ur_korrath/quarry_song", "text": "In the galleries take the east passage from the first gallery to the splitting hall. Trace the giant-script on the far wall."}], "back": "Return to Seer Kaltha in Grom-Vash.", "done": "Cut the last for whoever comes after. That is us, {name}. They left us a stone and we have been arguing about whose it is.", "emblem": "eye", "faction": "iron_tusk_clans", "equipment": true},
+    {"id": "twice_is_enough", "title": "Twice Is Enough", "level": 20, "size": "boss", "giver": "warmaster_drogg", "requires": {"level": 19, "done": ["counted_down"]}, "summary": "Defeat Overseer Gruul Twice-Branded.", "offer": "I branded Gruul myself, the first time. Iron-Tusk throws a man out once and he goes and thinks about it. He went to the Red Scrub clans and they branded him too. Same crime. He never could leave a tired man alone.", "steps": [{"kind": "discover", "fixture": "quarry_tally", "text": "Enter the galleries from the north side of the pit floor. Go through the first gallery to the tally hall below and read what Gruul wrote."}, {"kind": "kill", "targets": ["overseer_gruul"], "count": 1, "text": "Defeat Overseer Gruul in the tally hall."}], "back": "Return to Warmaster Drogg in Grom-Vash.", "done": "No third brand then. Pity. I had it in the fire.", "emblem": "eye", "faction": "iron_tusk_clans", "equipment": true},
+    {"id": "leave_it_lying", "title": "Leave It Lying", "level": 21, "size": "normal", "giver": "seer_kaltha", "requires": {"level": 20, "done": ["counted_down"]}, "summary": "Trace the giants’ runes in the splitting hall.", "offer": "The exiles are cutting up the last stone for its bronze. Before they finish I want to know what it was for. The giants wrote it down once, for their own masons, in the hall where the stone was split from the hill. Put your hand in the letters. You will hear it better than you read it.", "steps": [{"kind": "discover", "fixture": "quarry_song", "text": "In the galleries take the east passage from the first gallery to the splitting hall. Trace the giant-script on the far wall."}], "back": "Return to Seer Kaltha in Grom-Vash.", "done": "Cut the last for whoever comes after. That is us, {name}. They left us a stone and we have been arguing about whose it is.", "emblem": "eye", "faction": "iron_tusk_clans", "equipment": true},
     {"id": "do_not_look", "title": "Do Not Look", "level": 24, "size": "boss", "giver": "seer_kaltha", "requires": {"level": 23, "done": ["twice_is_enough"]}, "summary": "Close the eyes of the Long Stare.", "offer": "Below the pillars there is a court the exiles do not count, because everyone they send to count it stays. The hunters call it the Long Stare. When it lifts its head, put one of its statues between you. They were people. They would not mind.", "steps": [{"kind": "kill", "targets": ["the_long_stare"], "count": 1, "text": "From the tally hall go down through the deep pillars and on to the grey court. Defeat the Long Stare."}], "back": "Return to Seer Kaltha in Grom-Vash.", "done": "They are still stone. I had hoped. Take this. I will send people with small stones to put at their feet.", "emblem": "eye", "faction": "iron_tusk_clans", "equipment": true},
     {
       "id": "the_fourth_stroke",
@@ -13573,6 +13612,248 @@
       "done": "She has slept, the whole night through. I had forgotten how she looks. This is for you. Go softly.",
       "emblem": "skull",
       "faction": "scalebound_broods",
+      "equipment": true
+    },
+    {
+      "id": "the_drawer_that_hums",
+      "title": "The Drawer That Hums",
+      "level": 5,
+      "size": "normal",
+      "giver": "tivik",
+      "requires": {
+        "level": 5
+      },
+      "summary": "Find out why the black glass in Tivik’s drawer has begun to hum.",
+      "offer": "I keep a list of twelve names in there, and I do not open it after dark. The twelve who broke the Moon. With them lies a splinter of black glass out of a lock nobody has ever found. For thirty years it was the quietest thing I owned. Eight nights ago it began to hum. A Way-Spire hums before it carries you, so ask at the spire. Ask Ell Quayside whether hers has changed its tune.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "ell_quayside",
+          "text": "Go to the Cinderwick Way-Spire, 200 m west of the market, and ask Ell Quayside about the hum.",
+          "reply": "So he hears it too? I thought it was my teeth. The low note is the spire, I would know her anywhere. The high one came eight nights ago, and it comes down the line from Valenport. It isn’t a spire, my dear. Spires sing out. This one sounds like somebody holding their breath."
+        }
+      ],
+      "back": "Return to Tivik at his desk in the Grand Athenaeum, northwest of the Circle of Nations in Cinderwick.",
+      "done": "Holding their breath! Yes. That is just what it is. Listen, {name}. The twelve meant to open a door that night, and they had a key made for it, the Loom-Key. My splinter is out of the lock. A lock has no reason to hum unless somebody, somewhere, has begun to look for the key. And if I can hear it in a drawer, so can they. Darra Coil keeps the spire at Valenport. She has written to me about an ear. A brass one. Do go and see.",
+      "emblem": "eye",
+      "faction": "way_spire_keepers"
+    },
+    {
+      "id": "an_ear_on_the_line",
+      "title": "An Ear on the Line",
+      "level": 9,
+      "size": "normal",
+      "giver": "darra_coil",
+      "requires": {
+        "level": 8,
+        "done": [
+          "the_drawer_that_hums"
+        ]
+      },
+      "summary": "Take the brass ears from the Cliff-Bandits who screw them to the Way-Spires.",
+      "offer": "Brass. So big. Somebody screwed it to the back of my spire, in the night, with four good screws. I put my own ear to it and heard Cinderwick, as clear as you. A spire has no secrets worth that much brass. The yeomen at the Broken Wheel say the bandits carry them about in sacks. Bring me a few, before they find their way up my spire.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "broken_wheel_muster",
+          "text": "From the Valenport Way-Spire go 690 m east and 780 m south to the yeomanry’s Broken Wheel Muster."
+        },
+        {
+          "kind": "collect",
+          "targets": [
+            "cliff_bandit_cutthroat",
+            "cliff_bandit_bowman",
+            "cliff_bandit_chief"
+          ],
+          "count": 4,
+          "chance": 0.6,
+          "item": "Brass Listening Ear",
+          "text": "Loot four Brass Listening Ears from Cliff-Bandits. The nearest come from the Halter Camp, 200 m south-east of the muster, and fight at the Broken Wheel between the two."
+        }
+      ],
+      "back": "Return to Darra Coil at the Valenport Way-Spire.",
+      "done": "Look at the rims. Four, seven, nine, eleven. They are numbered, {name}, and the box they came in says one to twelve. One for every spire that can still hum. Bandits don’t count that high for fun. They have a customer.",
+      "emblem": "eye",
+      "faction": "way_spire_keepers",
+      "equipment": true
+    },
+    {
+      "id": "orders_without_a_name",
+      "title": "Orders Without a Name",
+      "level": 14,
+      "size": "big",
+      "giver": "darra_coil",
+      "turn_in": "tivik",
+      "requires": {
+        "level": 13,
+        "done": [
+          "an_ear_on_the_line"
+        ]
+      },
+      "summary": "Find out who writes to the Red-Briar about the Way-Spires.",
+      "offer": "The West Way-Spire, above Wayfarer's Rest. The Keepers there took three ears off it, and next morning there were three more. That is no bandit’s patience. Somebody writes them orders. The Red-Briar hold that road, and a highwayman keeps his papers in his boot. Take what you find to Tivik. He reads other people’s letters for a living.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "west_way_spire",
+          "text": "Go to the West Way-Spire in the Amber Riverlands, 490 m north and a little east of Wayfarer's Rest."
+        },
+        {
+          "kind": "collect",
+          "targets": [
+            "red_briar_highwayman",
+            "red_briar_bowman",
+            "red_briar_captain"
+          ],
+          "count": 1,
+          "chance": 0.35,
+          "item": "Order Without a Name",
+          "text": "Take the order from a Red-Briar highwayman, bowman or captain. They watch the gate of Thornwall Estate, 535 m west and 370 m south of Wayfarer's Rest, and lie in wait along the Riverlands’ roads."
+        }
+      ],
+      "back": "Take the order to Tivik in the Grand Athenaeum in Cinderwick.",
+      "done": "“Listen for the note that belongs to no spire. Write down where it comes from. Do not go there.” And a whole purse of silver for the asking. Old silver, {name}, with the Moon on it, and she is still round. Nobody has struck such a coin for six hundred years. I should very much like to know who still has a purse of them. No, I should not. Ask me about the [steppe].",
+      "emblem": "letter",
+      "faction": "way_spire_keepers",
+      "equipment": true
+    },
+    {
+      "id": "what_the_steppe_heard",
+      "title": "What the Steppe Heard",
+      "level": 17,
+      "size": "big",
+      "giver": "tivik",
+      "requires": {
+        "level": 16,
+        "done": [
+          "orders_without_a_name"
+        ]
+      },
+      "summary": "Take the listeners’ tally from the exiles at the Bloodsteppe Way-Spire.",
+      "offer": "Twelve ears, and one of them a long way from any town. The Bloodsteppe Way-Spire stands by itself, and the exiles camp all round it. If I wanted to listen in peace, I would do it there. They were told to write down where the note comes from. I would like to read that before the man with the silver does.",
+      "steps": [
+        {
+          "kind": "explore",
+          "place": "bloodsteppe_way_spire",
+          "text": "Go to the Bloodsteppe Way-Spire, 1,700 m south and 400 m east of Grom-Vash."
+        },
+        {
+          "kind": "collect",
+          "targets": [
+            "blood_fang_raider",
+            "blood_fang_bowman",
+            "blood_fang_bonecaller"
+          ],
+          "count": 1,
+          "chance": 0.25,
+          "item": "Listener’s Tally",
+          "text": "Take the Listener’s Tally from one of the Blood-Fang exiles. Their war parties cross the steppe round the spire. Their Thorn Camp lies 480 m west of it and their war camp 730 m north-west."
+        }
+      ],
+      "back": "Take the tally to Tivik in the Grand Athenaeum in Cinderwick.",
+      "done": "They drew it! Every night a line, from the spire towards the note. Bless them, they have a better hand than my clerk. Now I lay his list beside it, and Ell’s, and Darra’s. Look where they all cross. Not a spire, not a town. The Ironspine, and a long way down. That is Bel-Khaz, {name}. There is a piece of the key in Bel-Khaz, and I can draw four lines on a map, so he can too. Let us ask the [dwarves].",
+      "emblem": "eye",
+      "faction": "way_spire_keepers",
+      "equipment": true
+    },
+    {
+      "id": "a_question_for_the_dwarves",
+      "title": "A Question for the Dwarves",
+      "level": 20,
+      "size": "small",
+      "giver": "tivik",
+      "turn_in": "brakka",
+      "requires": {
+        "level": 18,
+        "done": [
+          "what_the_steppe_heard"
+        ]
+      },
+      "summary": "Ask Brakka in Khaz-Dûrn what was made at Bel-Khaz before the Moon broke.",
+      "offer": "I have written to Khaz-Dûrn four times about Bel-Khaz. They answer by return, very politely, and say nothing at all. I think they would rather be asked by somebody who is standing there. Ask for Brakka, who has the Great Hammer. Her people came up out of Bel-Khaz on the last cage. Say it was a key, and watch her face.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "brakka",
+          "text": "Go to Khaz-Dûrn. The dwarves’ gate in the Circle of Nations in Cinderwick leads there for nothing. Ask Brakka at the great hammer about the key.",
+          "reply": "A key. Who told you that? No, let me sit."
+        }
+      ],
+      "back": "Speak to Brakka at the great hammer in Khaz-Dûrn.",
+      "done": "We do not talk about it because we do not know, and a dwarf would sooner be thought rude than ignorant. Tell your goblin that. There was one odd order at the end. It is a family joke, about some [lamps].",
+      "emblem": "letter",
+      "faction": "high_thanes_of_khaz_durn"
+    },
+    {
+      "id": "twelve_nursery_lamps",
+      "title": "Twelve Nursery Lamps",
+      "level": 23,
+      "size": "big",
+      "giver": "brakka",
+      "requires": {
+        "level": 20,
+        "done": [
+          "a_question_for_the_dwarves"
+        ]
+      },
+      "summary": "Follow the last order through the books of Bel-Khaz.",
+      "offer": "My grandmother’s grandmother kept the freight book at Bel-Khaz. She used to say the last order before the Moon broke was for twelve nursery lamps. There was no nursery at Bel-Khaz. We have laughed about it at table for six hundred years, and I have stopped laughing. The docket will be on the freight turntable. What was really poured will be in the valve ledger, because nobody lies to a valve. Copy both.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "khaz_docket",
+          "text": "From Khaz-Dûrn go 1,020 m south and 320 m east to the Ore Trace of Bel-Khaz. Climb the freight tunnel and take the slag chute, the side passage on the left before the great shaft. Rub the freight docket at the turntable, about 70 m down."
+        },
+        {
+          "kind": "discover",
+          "fixture": "khaz_ledger",
+          "text": "Back at the great shaft take the workers’ stair, or the cage, down to the crusher gallery. Walk west off the landing and turn south to the wheel house. Follow the cold rail east through the steam bays and the pressure main to the valve room, and copy the ledger."
+        }
+      ],
+      "back": "Return to Brakka at the great hammer in Khaz-Dûrn.",
+      "done": "Twelve lamps, ordered under an open hand. And copper for twelve lamps, gone to Furnace Four, where they poured star-metal. So he wrote “lamps” because he could not write what it was. That open hand is no smith’s mark, {name}. It is where the customer signs. Somebody came down there in person, and Thorek gave them his word. Ask me about his [oath].",
+      "emblem": "letter",
+      "faction": "high_thanes_of_khaz_durn",
+      "equipment": true
+    },
+    {
+      "id": "the_oath_on_the_anvil",
+      "title": "The Oath on the Anvil",
+      "level": 30,
+      "size": "boss",
+      "giver": "brakka",
+      "turn_in": "tivik",
+      "requires": {
+        "level": 27,
+        "done": [
+          "twelve_nursery_lamps"
+        ]
+      },
+      "summary": "Lay Runesmith Thorek to rest and find out what he swore.",
+      "offer": "Thorek Ash-Beard swore on his anvil, and the clan went up the hoist without him. We tell it to the children, how a dwarf keeps his word. Nobody tells them what the word was. I think we did not ask. Go down to the Magma-Heart, {name}, and take the hammer out of his hand. Gently, if he lets you. Then look at his mold.",
+      "steps": [
+        {
+          "kind": "seal",
+          "seal": "seal_of_the_forge",
+          "place": "sunken_forge_of_bel_khaz",
+          "text": "Defeat Runesmith Thorek Ash-Beard at the anvil in the Magma-Heart, the lowest hall of Bel-Khaz. From Furnace Four take the bucket line down past the casting shelves and follow the hammer road."
+        },
+        {
+          "kind": "discover",
+          "fixture": "khaz_pattern",
+          "text": "Take a cast of the lamp mold beside Thorek’s anvil, before the bridge over the lava."
+        },
+        {
+          "kind": "talk",
+          "to": "brakka",
+          "text": "Tell Brakka in Khaz-Dûrn what was in the mold.",
+          "reply": "That is no lamp. That is a key, in four parts, and three of them were fetched. He cut it round the edge, look. “The fourth stays until the hand comes back for it.” So that was the word. He was never working, {name}. He was waiting for a customer. And nobody came, and the mountain fell in, and he waited. Take his piece to your goblin. I have a name to cut."
+        }
+      ],
+      "back": "Take Thorek’s piece of the Loom-Key to Tivik in the Grand Athenaeum in Cinderwick.",
+      "done": "Put it down here, by the shard. There. Do you hear that? No more do I. Thirty years quiet, a season of humming, and now it lies beside that bit of metal like a cat by a stove. The first piece of the Loom-Key, {name}, and you shall carry it, because I would only look at it all day. One of my twelve went down to Thorek and had second thoughts at the counter. I wonder which. Three pieces more. I have begun to look, and so has he.",
+      "emblem": "tower",
+      "faction": "high_thanes_of_khaz_durn",
       "equipment": true
     }
   ]

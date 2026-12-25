@@ -669,6 +669,7 @@ impl Route {
                     self.tick("travel")?;
                     talks += 1;
                 }
+                StepKind::Seal => return Err(format!("{id} asks for a seal in the first hour")),
                 StepKind::Collect | StepKind::Kill => self.hunt(&s.targets)?,
             }
         }

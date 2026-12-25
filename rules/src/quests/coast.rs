@@ -44,6 +44,9 @@ fn do_step(b: &QuestBook, log: &mut QuestLog, who: &Speaker, s: &Step) {
         StepKind::Discover => {
             b.on_discovery(log, s.fixture.as_deref().unwrap());
         }
+        StepKind::Seal => {
+            b.on_seal(log, s.seal.as_deref().unwrap());
+        }
         StepKind::Collect => {
             for target in &s.targets {
                 let drops = b.drops(log, target, &|_| 0);

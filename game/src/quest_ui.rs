@@ -14,6 +14,7 @@ mod pages;
 #[path = "history_book.rs"]
 mod history;
 mod overlook;
+mod loom_key;
 mod tracker;
 mod compass;
 pub use compass::Compass;
@@ -77,6 +78,8 @@ pub struct QuestUi {
     picked: Option<String>,
     pages: pages::Pages,
     sketch: overlook::Sketch,
+    /// The journal shows the Loom-Key.
+    key_open: bool,
     talk_key: String,
     offer_page: usize,
     choices: Vec<(String, u32)>,
@@ -118,6 +121,7 @@ impl QuestUi {
             picked: None,
             pages: Default::default(),
             sketch: Default::default(),
+            key_open: false,
             talk_key: crate::top_bar::key_name(crate::options::Action::Talk.default_key()),
             offer_page: 0,
             choices: vec![],
@@ -231,6 +235,10 @@ impl QuestUi {
                 };
                 self.notes.push((text, now));
             }
+            Event::SealEarned { who, name } if *who == me => {
+                self.notes.push((format!("{name}: a piece of the Loom-Key ({})", self.key), now));
+                return None;
+            }
             Event::QuestRefused { who, why, .. } if *who == me => {
                 self.notes.push((refusal_text(why), now));
             }
@@ -280,6 +288,12 @@ impl QuestUi {
     pub fn show_faction(&mut self, id: &str) {
         self.journal = true;
         self.factions.select(self.rules, id);
+    }
+
+    /// Open the journal at the page of the Loom-Key.
+    pub fn show_key(&mut self) {
+        self.journal = true;
+        self.key_open = true;
     }
 
     /// Draws the hint, the talk, the journal and the notes; returns intents.
@@ -533,7 +547,7 @@ impl QuestUi {
             self.factions.draw(ui, &page, host, who, &self.key);
             return;
         }
-        if self.sketch.draw(ui, &page, switch) {
+        if self.key_page(ui, &page, switch, book, log) || self.sketch.draw(ui, &page, switch) {
             return;
         }
         let title = crate::top_bar::titled("Quests", &self.key);
