@@ -1,5 +1,6 @@
 //! Submerged habitat on the same streaming tiles as dry land. Locations
 //! depend on the world grid, never on a camera, tile size or load order.
+pub(crate) mod coral;
 mod floor;
 pub(super) use floor::spare_shadows;
 mod garden;
@@ -50,6 +51,7 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
         }
         out.push((kind.into(), true, variants));
     }
+    coral::prepare(out)?;
     floor::prepare(out)
 }
 
@@ -79,9 +81,11 @@ fn near_find(c: &Continent, x: f32, z: f32, room_m: impl Fn(&str) -> f32) -> boo
             .any(|f| f.wet && flat::dist(f.at, [x, z]) < room_m(&f.kind))
 }
 
-/// What the land above keeps for itself: decks, dungeons, roads and places.
+/// What the land above keeps for itself (decks, dungeons, roads and places),
+/// and the great reefs, which grow their own.
 fn reserved(c: &Continent, x: f32, z: f32, radius: f32) -> bool {
     c.under_deck(x, z)
+        || coral::holds(c, x, z)
         || c.dungeon_at(x, z).is_some()
         || c.flood_level(x, z).is_some()
         || c.road_at(x, z)
@@ -323,7 +327,8 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) -> EngineResul
         })?;
         tile.spawn_solid(mesh, Place::new(origin.x, 0., origin.z));
     }
-    floor::stream(land, c, tile, &|x, z| !occupied(x, z));
+    floor::stream(land, c, tile, &|x, z| !occupied(x, z) && !coral::holds(c, x, z));
+    coral::stream(land, c, tile);
     Ok(())
 }
 

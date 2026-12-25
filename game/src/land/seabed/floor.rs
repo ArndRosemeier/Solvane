@@ -163,7 +163,7 @@ fn growing(kind: ruins::Growing) -> &'static str {
 }
 
 /// The cells of a lattice of `m` metres between two corners.
-fn lattice(min: Vec2, max: Vec2, m: f32) -> (engine::glam::I64Vec2, engine::glam::I64Vec2) {
+pub(super) fn lattice(min: Vec2, max: Vec2, m: f32) -> (engine::glam::I64Vec2, engine::glam::I64Vec2) {
     ((min / m).floor().as_i64vec2(), (max / m).ceil().as_i64vec2())
 }
 

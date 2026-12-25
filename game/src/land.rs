@@ -4633,21 +4633,26 @@ impl WorldGenerator for Land {
                     || self.built_paving(x, z) > 0.)
             });
             outcrops::stream(c, tile, &self.roles, &self.rock_layers, |x, z| {
-                self.building_clear(x, z)
+                seabed::coral::holds(c, x, z)
+                    || self.building_clear(x, z)
                     || self.pocket_clear(x, z)
                     || self.habitat_clear(x, z)
                     || self.built_paving(x, z) > 0.
                     || self.under_deck(x, z)
             })?;
             ledge_slabs::stream(c, tile, &self.roles, &self.rock_layers, |x, z| {
-                self.building_clear(x, z)
+                seabed::coral::holds(c, x, z)
+                    || self.building_clear(x, z)
                     || self.pocket_clear(x, z)
                     || self.habitat_clear(x, z)
                     || self.built_paving(x, z) > 0.
                     || self.under_deck(x, z)
             })?;
             scarps::stream(c, tile, &self.roles, &self.rock_layers, |x, z| {
-                self.building_clear(x, z) || self.pocket_clear(x, z) || self.habitat_clear(x, z)
+                seabed::coral::holds(c, x, z)
+                    || self.building_clear(x, z)
+                    || self.pocket_clear(x, z)
+                    || self.habitat_clear(x, z)
             })?;
             tunnel_mouths::stream(c, tile, &self.looks)?;
             old_roads::stream(self, c, tile)?;

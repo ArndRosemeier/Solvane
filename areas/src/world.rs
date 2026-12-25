@@ -60,6 +60,9 @@ pub struct WorldMap {
     /// Lava led through built channels (`lava_runs.json` beside the map).
     #[serde(skip)]
     lava_runs: Vec<crate::continent::lava_run::RunSpec>,
+    /// Great coral reefs (`reefs.json` beside the map).
+    #[serde(skip)]
+    reefs: Vec<crate::continent::coral::ReefSpec>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -387,6 +390,10 @@ impl WorldMap {
         if path.exists() {
             map.lava_runs = crate::continent::lava_run::load(&path)?;
         }
+        let path = path.with_file_name("reefs.json");
+        if path.exists() {
+            map.reefs = crate::continent::coral::load(&path)?;
+        }
         Ok(map)
     }
 
@@ -403,6 +410,11 @@ impl WorldMap {
     /// Its built lava channels, as `lava_runs.json` has them.
     pub fn lava_runs(&self) -> &[crate::continent::lava_run::RunSpec] {
         &self.lava_runs
+    }
+
+    /// Its great coral reefs, as `reefs.json` has them.
+    pub fn reefs(&self) -> &[crate::continent::coral::ReefSpec] {
+        &self.reefs
     }
 
     fn check_identity(&self, folder: &str) -> Result<(), AreaError> {

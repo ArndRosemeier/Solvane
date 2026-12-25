@@ -1,16 +1,18 @@
 //! One set of animated fish meshes for the entire world, including the
 //! original Salvage Beach school. Keep flight state across tile crossings.
 use super::*;
-use crate::land::seabed::{feeding_spots, nearby, nursery};
+use crate::land::seabed::{coral, feeding_spots, nearby, nursery};
 use std::collections::{BTreeMap, VecDeque};
 
+/// One moment of a stroke: the fish close by, and one with few faces.
+type Pose = [PreparedMesh; 2];
 type Schools = BTreeMap<Option<[i64; 2]>, Vec<shoal::Fish>>;
 
 struct Survey {
     bottom: tide::Plan,
     centre: [i64; 2],
     schools: Schools,
-    poses: VecDeque<PreparedMesh>,
+    poses: VecDeque<Pose>,
 }
 
 impl Survey {
@@ -40,6 +42,9 @@ impl Survey {
                     bottom.corner(c, [i, j], seed, water);
                     schools.insert(Some([i, j]), shoal::wild(seed, water));
                 }
+                if let Some((seed, middle)) = coral::stream_of_fish(c, i, j, shoal::ROUND) {
+                    schools.insert(Some([i, j]), shoal::stream(seed, middle));
+                }
                 if let Some(spots) = feeding_spots(c, i, j) {
                     let school = schools.entry(Some([i, j])).or_default();
                     for (n, spot) in spots.into_iter().enumerate() {
@@ -58,7 +63,9 @@ impl Survey {
         if make && !schools.is_empty() {
             for species in 0..3 {
                 for phase in 0..fish::PHASES {
-                    poses.push_back(fish::mesh(species, phase)?.prepare());
+                    let near = fish::mesh(species, phase)?;
+                    let far = near.simplified(0.22);
+                    poses.push_back([near.prepare(), far.prepare()]);
                 }
             }
         }
@@ -78,7 +85,7 @@ pub(super) struct Waters {
     loading: Option<Job<EngineResult<Survey>>>,
     centre: Option<[i64; 2]>,
     schools: Schools,
-    ready: VecDeque<PreparedMesh>,
+    ready: VecDeque<Pose>,
     poses: Vec<(LodId, Vec<Place>)>,
     visible: bool,
     elapsed: f32,
@@ -122,8 +129,8 @@ impl Waters {
                 .map_err(|e| EngineError::InvalidValue(e.to_string()))?,
             );
         }
-        for mesh in self.ready.drain(..self.ready.len().min(3)) {
-            let id = instance(world, mesh, &[], 40.)?;
+        for [near, far] in self.ready.drain(..self.ready.len().min(3)) {
+            let id = instance_levels(world, vec![(near, 7.), (far, 40.)], &[])?;
             // They swim: nothing for the finder of hanging things.
             for level in world.lod_levels(id)? {
                 world.set_airborne(level, true)?;
