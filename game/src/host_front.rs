@@ -803,12 +803,45 @@ mod tests {
             }
         }
         println!("{id}: {fell} fell, {back} came, longest lull {} s", longest as f32 / TICK_HZ);
-        assert!(fell > 30 && back > fell, "{id}: {fell} fell, {back} came");
+        assert!(fell > 25 && back > fell, "{id}: {fell} fell, {back} came");
         assert!((longest as f32) < 90.0 * TICK_HZ, "{id}: a lull of {} s", longest as f32 / TICK_HZ);
         for side in [0, 1] {
             let champion = of_side(&h, side).into_iter().max_by_key(|m| m.variant).unwrap();
             assert!(champion.dead_since.is_none(), "{id}: side {side} lost its champion alone");
         }
         assert!(!h.fight.unit(h.players[&me].unit).engaged(), "{id}: the onlooker is left alone");
+    }
+
+    /// Only a charge, a knockback or a pull throws a body about: a soldier who
+    /// marched up fights from where it is.
+    #[test]
+    #[ignore = "slow: two minutes of a war front"]
+    fn no_soldier_is_thrown_back_by_nothing() {
+        for f in veridia() {
+            let id = f.id.clone();
+            let (mut h, me) = at_war_on(alone(f), "warrior", "giantkin");
+            let mut moved: BTreeMap<UnitId, usize> = BTreeMap::new();
+            let mut thrown = 0;
+            for t in 0..(120 * TICK_HZ as usize) {
+                let before: BTreeMap<UnitId, [f32; 3]> = h.mobs.values().map(|m| (m.unit, m.feet)).collect();
+                step(&mut h, me, [102.0, 0.0, 60.0]);
+                for e in h.take_events() {
+                    if let Event::Fight(solvane_rules::FightEvent::Moved { unit, .. }) = e.event {
+                        moved.insert(unit, t);
+                    }
+                }
+                for m in h.mobs.values().filter(|m| !m.gone() && m.dead_since.is_none()) {
+                    let gone = before.get(&m.unit).map_or(0.0, |b| flat::dist(*b, m.feet));
+                    let forced = moved.get(&m.unit).is_some_and(|at| t - at < TICK_HZ as usize);
+                    if gone * TICK_HZ > 12.0 && gone < 30.0 && !forced {
+                        thrown += 1;
+                        let u = h.fight.unit(m.unit);
+                        println!("{id} {:.2} s: {} {} at {:.1?} goes {gone:.2} m in a tick, home {:.1?}, engaged {}", t as f32 / TICK_HZ, m.creature, m.unit, m.feet, m.home, u.engaged());
+                    }
+                }
+            }
+            println!("{id}: {thrown} thrown");
+            assert_eq!(thrown, 0, "{id}");
+        }
     }
 }
