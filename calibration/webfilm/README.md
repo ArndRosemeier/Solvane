@@ -10,3 +10,5 @@ SOLVANE_DEMO=film SOLVANE_FILM=../calibration/webfilm/scout.json SOLVANE_FILM_OU
 ```
 
 - `scout.py` writes `scout.json`: a few stills of every place worth a look, to choose from.
+- `sea.json`, `events.json`, `places.json`, `fight_*.json`, `classes/`: the films themselves.
+- `web.py` cuts the finished films into the page's videos and stills, as `web.json` says.
