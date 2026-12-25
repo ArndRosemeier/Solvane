@@ -261,7 +261,7 @@ struct Body {
     cell: (i32, i32),
     index: usize,
     feet: Vec3,
-    yaw: f32,
+    heading: crate::bodies::heading::Heading,
     scale: f32,
     /// Seconds since it died (it topples or plays its death clip).
     dead_s: Option<f32>,
@@ -901,7 +901,7 @@ impl Wildlife {
                     world.set_place(
                         b.entity,
                         Place::new(b.feet.x, b.feet.y, b.feet.z)
-                            .with_yaw_deg(b.yaw)
+                            .with_yaw_deg(b.heading.deg())
                             .with_roll_deg(roll)
                             .with_scale(b.scale),
                     )?;
@@ -933,11 +933,11 @@ impl Wildlife {
                         1.0 * b.scale,
                     );
                     b.feet = f;
-                    b.yaw = o.yaw_deg;
+                    b.heading.turn(o.yaw_deg, dt);
                     world.set_place(
                         b.entity,
                         Place::new(f.x, f.y, f.z)
-                            .with_yaw_deg(o.yaw_deg)
+                            .with_yaw_deg(b.heading.deg())
                             .with_scale(b.scale),
                     )?;
                     host.report_mob(u, f.to_array(), held);
@@ -950,7 +950,7 @@ impl Wildlife {
                 }
                 None => {
                     // Back home and calm: it rejoins its herd.
-                    let (cell, index, at, yaw) = (b.cell, b.index, b.feet, b.yaw);
+                    let (cell, index, at, yaw) = (b.cell, b.index, b.feet, b.heading.deg());
                     world.despawn(b.entity);
                     self.bodies.remove(&u);
                     if let Some(g) = self.groups.iter_mut().find_map(|(k, g)| {
@@ -1039,7 +1039,7 @@ impl Wildlife {
                 cell: (key.0, key.1),
                 index,
                 feet,
-                yaw: v.yaw,
+                heading: crate::bodies::heading::Heading::new(v.yaw),
                 scale: v.scale,
                 dead_s: None,
             },
@@ -1112,7 +1112,7 @@ impl Wildlife {
                         cell: (i32::MIN, i32::MIN),
                         index: 0,
                         feet,
-                        yaw,
+                        heading: crate::bodies::heading::Heading::new(yaw),
                         scale: 1.0,
                         dead_s: None,
                     },
@@ -1129,7 +1129,7 @@ impl Wildlife {
                     world.set_place(
                         b.entity,
                         Place::new(b.feet.x, b.feet.y, b.feet.z)
-                            .with_yaw_deg(b.yaw)
+                            .with_yaw_deg(b.heading.deg())
                             .with_roll_deg(roll)
                             .with_scale(b.scale),
                     )?;
@@ -1151,11 +1151,11 @@ impl Wildlife {
             f.z += o.velocity[2] * dt;
             f.y = self.ground.drawn_height(f.x, f.z);
             b.feet = f;
-            b.yaw = o.yaw_deg;
+            b.heading.turn(o.yaw_deg, dt);
             world.set_place(
                 b.entity,
                 Place::new(f.x, f.y, f.z)
-                    .with_yaw_deg(o.yaw_deg)
+                    .with_yaw_deg(b.heading.deg())
                     .with_scale(b.scale),
             )?;
             world.set_anim_value(b.entity, "speed", o.velocity[0].hypot(o.velocity[2]))?;

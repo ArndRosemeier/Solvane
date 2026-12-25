@@ -2860,10 +2860,13 @@ impl PlayLoop {
                 .advance(f - mb.feet, play_dt, o.velocity, o.teleport.is_some());
             mb.feet = f;
             let scale = creature_models.models[&mb.model].scale * grow;
+            if o.teleport.is_some() {
+                mb.heading = bodies::heading::Heading::new(o.yaw_deg);
+            }
             world.set_place(
                 mb.entity,
                 Place::new(f.x, f.y, f.z)
-                    .with_yaw_deg(o.yaw_deg)
+                    .with_yaw_deg(mb.heading.turn(o.yaw_deg, play_dt))
                     .with_scale(scale),
             )?;
             if !host.is_mirror() {
@@ -2930,6 +2933,7 @@ impl PlayLoop {
                 model,
                 identity: (m.camp, m.variant, m.creature.clone(), m.veteran, m.arms),
                 feet: at,
+                heading: bodies::heading::Heading::new(m.yaw_deg),
                 stride: MobStride::default(),
                 wings: Default::default(),
                 held,

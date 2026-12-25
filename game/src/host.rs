@@ -163,7 +163,16 @@ pub const TARGET_DROP_M: f32 = 100.0;
 
 /// How fast Engine may carry out a forced move (charge, knockback), m/s.
 pub const FORCED_MPS: f32 = 24.0;
+
+/// A body a step or two behind its fight place hurries after it by this much;
+/// only what a charge, a knockback or a pull moved, or one this far off (m),
+/// flies there at [`FORCED_MPS`].
+const CATCH_UP: f32 = 1.5;
+const LOST_M: f32 = 8.0;
 const FORCED_ARRIVAL_M: f32 = 0.3;
+/// How fast a mob gathers speed (m/s each second): a run is reached in a
+/// few frames, not in one.
+const SETS_OFF_MPS2: f32 = 60.0;
 
 /// Mobs keep their centre this far from whoever they fight, so bodies don't
 /// overlap (well inside melee reach).
@@ -998,6 +1007,8 @@ pub struct Mob {
     pub arms: Option<u64>,
     /// On the wing to another place (host_flight.rs).
     pub aloft: bool,
+    /// A charge, a knockback or a pull moved it and its body is on the way there.
+    pub(super) flung: bool,
 }
 
 /// How a wild animal meets people (`data/wildlife.json` behaviour).
@@ -1626,6 +1637,7 @@ impl Host {
             veteran: None,
             arms: None,
             aloft: false,
+            flung: false,
         });
         if camp != usize::MAX {
             self.camp_mobs.entry(camp).or_default().push(unit);
@@ -1714,6 +1726,7 @@ impl Host {
             veteran: None,
             arms: None,
             aloft: false,
+            flung: false,
         });
         self.emit(Event::MobSpawned { unit });
         Ok(unit)
@@ -2572,13 +2585,14 @@ impl Host {
             if !m.gone() && m.dead_since.is_none() {
                 let u = self.fight.unit(unit);
                 let p = u.pos();
-                // Out of combat the body leads a patrol, camp life and the
-                // walk home. Otherwise, when the leash releases, an idle
-                // guard walks back to its last fight position.
+                // Out of combat the body leads a patrol, camp life, a march
+                // to the front and the walk home. Otherwise, when the leash
+                // releases, an idle guard walks back to its last fight position.
                 let own_way = m.returning
                     || (!u.engaged()
                         && !u.charmed()
                         && (m.life.is_some()
+                            || self.camps.get(m.camp).is_some_and(|c| c.front.is_some())
                             || self.patrols.contains_key(&m.camp)
                             || self.roaming(unit)));
                 // Held back until the fight's place is well ahead (the far
@@ -2676,9 +2690,11 @@ impl Host {
             to
         } else {
             let p = u.pos();
-            // A jump in its fight place is a forced move (knockback, pull).
-            let pace = if flat::dist(p, m.feet) > speed * 0.25 + 0.5 {
+            let behind = flat::dist(p, m.feet);
+            let pace = if (m.flung || behind > LOST_M) && behind > speed * 0.25 + 0.5 {
                 FORCED_MPS
+            } else if behind > speed * 0.25 + 0.5 {
+                speed * CATCH_UP
             } else {
                 speed
             };
@@ -2722,7 +2738,9 @@ impl Host {
         };
         let yaw = face(m);
         let v = if d > 0.05 {
-            let s = pace.min(d / dt.max(1e-3));
+            // A body gathers speed over a few frames, unless it is thrown.
+            let gathers = if m.flung { pace } else { m.speed_mps + SETS_OFF_MPS2 * dt };
+            let s = pace.min(d / dt.max(1e-3)).min(gathers);
             [
                 (want[0] - m.feet[0]) / d * s,
                 0.0,
@@ -2735,6 +2753,7 @@ impl Host {
             let turn = crate::bot::angle_diff(yaw, m.yaw_deg);
             m.yaw_deg += turn.clamp(-540.0 * dt, 540.0 * dt);
             m.speed_mps = v[0].hypot(v[2]);
+            m.flung &= d > speed * 0.25 + 0.5;
             return Some(MobOrder {
                 velocity: v,
                 yaw_deg: m.yaw_deg,
@@ -3102,6 +3121,8 @@ impl Host {
                     let to = self.fight.unit(*unit).pos();
                     if let Some(p) = self.players.values_mut().find(|p| p.unit == *unit) {
                         p.forced = Some(to);
+                    } else if let Some(m) = self.mobs.get_mut(unit) {
+                        m.flung = true;
                     }
                 }
                 _ => {}
@@ -3259,6 +3280,10 @@ impl Mob {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "host_motion_tests.rs"]
+mod motion_tests;
 
 #[cfg(test)]
 mod tests {

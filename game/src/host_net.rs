@@ -1101,6 +1101,7 @@ impl Host {
             veteran: None,
             arms: m.arms,
             aloft: m.aloft,
+            flung: false,
         });
         if m.camp != usize::MAX {
             self.camp_mobs.entry(m.camp).or_default().push(u);

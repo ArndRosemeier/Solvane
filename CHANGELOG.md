@@ -2,12 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.900 (2026-12-25)
+## 0.901 (2026-12-25)
 
 - **The Copper Gardens, a sprawling coral reef** west of Salvage Beach, about 500 m long: terraces of rock under coral that
   grows edge to edge, lanes of sand that wind through it for a swimmer, and a wall where it ends. Nine new corals, from
   tables one can hide under to fans and sponges, and a living crust on the rock between them.
 - Streams of small orange and blue fish pass over the reef, and the water above it is clearer and bluer.
+
+## 0.900 (2026-12-25)
+- No creature's limbs snap from one frame to the next any more when it changes what it does: every joint carries its motion over into the new move, knees stay on their own side, and jerks in the recordings are smoothed (Engine 0.552). In a rough minute of fighting for each of the 92 creatures, 59 small jumps are left of 3,722.
+- A dragon that lands comes down in almost a second instead of dropping the last metres.
+- Mobs, pets, wild animals and other players turn with weight, all by one rule, and a mob gathers speed over a few frames.
+- Soldiers in the wars are no longer pulled back to their gate when a fight begins; only a charge, a knockback or a pull throws a body.
+- Giants swing slower than men, by their height.
 
 ## 0.899 (2026-12-25)
 - The breaching whale and the ship with the trader no longer jitter: they swim by the clock alone, not by the ripples they stir up themselves.
