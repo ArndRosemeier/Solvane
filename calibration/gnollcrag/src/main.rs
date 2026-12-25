@@ -154,6 +154,7 @@ fn main() -> EngineResult<()> {
         }
     };
     let mut wonders: Option<Wonders> = None;
+    let mut realms = solvane_game::realm::Realms::load(&data.join("looks/realms.json")).map_err(bad)?;
     let mut rotors = vec![];
     let mut spills = vec![];
     let dwellers = dwellers::Dwellers::load(&data, &warren)?;
@@ -241,6 +242,12 @@ fn main() -> EngineResult<()> {
             let yaw = flat::yaw_of(d);
             let pitch = d.y.atan2(Vec2::new(d.x, d.z).length()).to_degrees();
             world.look_first_person(eye, yaw, pitch);
+            let solvane = || solvane_game::realm::Outside {
+                sky: Some(PhysicalSky::at_hour(hour)),
+                atmosphere: None,
+                clouds: None,
+            };
+            realms.follow(world, &c, eye, solvane)?;
             if let Some(w) = &mut wonders {
                 w.update(world, eye, &[eye - Vec3::Y * 2.], frame.dt)?;
             }

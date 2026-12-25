@@ -92,6 +92,7 @@ impl Warren {
             || !self.town_entries().is_empty()
             || self.hollow.is_some()
             || self.delve.is_some()
+            || self.realm().is_some()
     }
 
     /// The original pin keeps its save key. Other mouths are discovered independently.

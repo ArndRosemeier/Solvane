@@ -460,7 +460,7 @@ mod tests {
             );
         }
         let look = AtlasLook::load(solvane_base::repo::data()).unwrap();
-        for r in &map.regions {
+        for r in map.charted() {
             assert!(
                 look.regions.contains_key(&r.id),
                 "looks/atlas.json: no colours for region {}",

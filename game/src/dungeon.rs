@@ -622,6 +622,8 @@ pub struct DungeonShown {
     pub ladders: Vec<ladder::Ladder>,
     pub rotors: Vec<tide::Rotor>,
     pub spills: Vec<spill::Spill>,
+    /// What a quest takes away, for whoever has done it.
+    pub until: Vec<(EntityId, &'static str)>,
     /// What rises from its lava.
     pub embers: Vec<embers::Embers>,
     pub reveal: Option<underways::Reveal>,
@@ -705,6 +707,7 @@ struct PreparedCave {
     ladders: Vec<ladder::Prepared>,
     /// Surfaces with a moving material of their own.
     live: Vec<landmarks::Live>,
+    until: Vec<(landmarks::Live, &'static str)>,
     rotors: Vec<tide::Wheel>,
     spills: Vec<spill::Prepared>,
     reveal: Option<underways::Prepared>,
@@ -1086,7 +1089,7 @@ impl DressingBatch {
             light_cold(&blue, &mut blazes, &mut lamps);
         }
         let melt = landmarks::melt::lay(warren, &mut glows, &mut lamps, &mut solids, &mut fires)?;
-        let landmarks::Art { mut rotors, mut live, falls, beds, pale } =
+        let landmarks::Art { mut rotors, mut live, until, falls, beds, pale } =
             landmarks::built(looks.entrance_style, warren, land, &mut glows, &mut lamps, &mut solids)?;
         live.extend(melt);
         light_cold(&pale, &mut blazes, &mut lamps);
@@ -1111,6 +1114,7 @@ impl DressingBatch {
                 .map(|entry| ladder::prepare(warren, entry, &mut surfaces, &mut lamps))
                 .collect::<EngineResult<_>>()?,
             live,
+            until,
             rotors,
             spills: falls.into_iter().map(spill::Prepared::new).collect::<EngineResult<_>>()?,
             reveal,
@@ -1152,6 +1156,7 @@ impl DressingBatch {
         let mut shown = DungeonShown {
             ladders: vec![],
             rotors: vec![],
+            until: vec![],
             spills: vec![],
             embers: embers::of(warren),
             reveal: None,
@@ -1165,6 +1170,7 @@ impl DressingBatch {
         let PreparedCave {
             ladders,
             live,
+            until,
             rotors,
             spills,
             reveal,
@@ -1183,12 +1189,14 @@ impl DressingBatch {
             surfaces,
             waters,
         } = self.pending.pop_front().expect("checked above");
-        for landmarks::Live { mesh, at, name, material } in live {
+        let always = live.into_iter().map(|l| (l, None));
+        for (landmarks::Live { mesh, at, name, material }, quest) in always.chain(until.into_iter().map(|(l, q)| (l, Some(q)))) {
             let id = world.place_prepared(mesh, at)?;
             let mat = shared_material(world, &mut self.materials, name, || material)?;
             world.set_custom_material(id, mat)?;
             world.set_casts_shadow(id, false)?;
             shown.entities.push(id);
+            shown.until.extend(quest.map(|q| (id, q)));
         }
         if let Some(gate) = grille {
             shown.grille = Some(gate.spawn(world, &mut shown.entities)?);

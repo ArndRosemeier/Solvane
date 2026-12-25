@@ -15,6 +15,8 @@ pub enum SpanKind {
     Gallery,
     /// A solid raised ledge extending into a dry chamber.
     Shelf,
+    /// A stone bridge on piers and arches under the open sky.
+    Arch,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -42,7 +44,7 @@ impl Crossing {
             || match self.kind {
                 SpanKind::HollowRoot => !(8.0..=18.0).contains(&self.depth_m),
                 SpanKind::Brig => self.depth_m != 0. || self.length() < 55. || self.width_m < 7.,
-                SpanKind::Gantry | SpanKind::Gallery | SpanKind::Shelf => self.depth_m != 0.,
+                SpanKind::Gantry | SpanKind::Gallery | SpanKind::Shelf | SpanKind::Arch => self.depth_m != 0.,
             }
         {
             return Err(WarrenError(format!("invalid crossing {self:?}")));

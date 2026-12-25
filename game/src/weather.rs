@@ -1974,6 +1974,25 @@ impl WeatherSystem {
         })
     }
 
+    /// Nothing of Solvane's weather falls where a realm beyond the Veil has a
+    /// sky of its own.
+    pub fn pause(&mut self, world: &mut World) -> EngineResult<()> {
+        self.pending_thunder.clear();
+        world.set_rain_particles(false);
+        world.set_rain_breaches_rain(0.0);
+        self.end_star_ash(world)
+    }
+
+    fn end_star_ash(&mut self, world: &mut World) -> EngineResult<()> {
+        for id in self.star_ash_motes.take().into_iter().chain(self.star_ash_glints.take()) {
+            if world.particles_mut().is_running(id) {
+                world.particles_mut().stop(id)?;
+            }
+        }
+        self.star_ash_level = 0.0;
+        Ok(())
+    }
+
     fn update_star_ash(
         &mut self,
         world: &mut World,
@@ -1983,17 +2002,7 @@ impl WeatherSystem {
     ) -> EngineResult<()> {
         let intensity = state.star_ash_intensity;
         if intensity <= 0.05 || state.sheltered {
-            if let Some(id) = self.star_ash_motes.take() {
-                if world.particles_mut().is_running(id) {
-                    let _ = world.particles_mut().stop(id);
-                }
-            }
-            if let Some(id) = self.star_ash_glints.take() {
-                if world.particles_mut().is_running(id) {
-                    let _ = world.particles_mut().stop(id);
-                }
-            }
-            self.star_ash_level = 0.0;
+            self.end_star_ash(world)?;
             return Ok(());
         }
 

@@ -2,6 +2,20 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.891 (2026-12-25)
+
+- **The door opens: the Veil of Flame.** The first realm beyond the Veil, for level 60. Take the Loom-Key to the ring of ice
+  at the end of the dragons' gallery in the Sky-Roost and turn it. The ring stands open for a minute, so up to three
+  friends can follow, and from the far side it opens for everyone.
+- A forge city stands there on black columns in a lake of gold, where the gold falls upwards. The way leads over the long
+  bridge, up the Street of Hammers and to the great anvil, past three bosses: Orrun, the Tollkeeper, Kharn Four-Hammers and
+  Aurkath, Keeper of the Chain. Five new kinds of enemies keep the way between them.
+- Two quests end the first big story: *The Ring of Ice* and *The First Chain*. Somebody has waited 612 years behind that
+  ring, and when you win, one of the four chains is gone for you from then on.
+- Tivik knows the realm and has written its history. The world map shows no part of it, because it lies on no map.
+- A lake of gold lights everything over it from below (Engine 0.534). In the hall of the hammers it runs in canals under
+  great iron arches, and round the anvil it has burst the floor.
+
 ## 0.890 (2026-12-25)
 
 - **Loose rocks are of the same stone as the cliffs above them.** A brown boulder under grey granite, or a grey one

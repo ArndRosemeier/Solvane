@@ -420,7 +420,8 @@ mod tests {
         let g = Gallery::load(&solvane_base::repo::data(), "veridia").unwrap();
         let bestiary: serde_json::Value =
             solvane_base::files::read_json(&solvane_base::repo::data().join("bestiary.json")).unwrap();
-        for d in bestiary["dungeons"].as_array().unwrap() {
+        // A realm beyond the Veil hangs nowhere: its door has a key.
+        for d in bestiary["dungeons"].as_array().unwrap().iter().filter(|d| d["realm"] != true) {
             let id = d["id"].as_str().unwrap();
             assert!(g.pictures.iter().any(|p| p.dungeon == id), "{id} has no picture");
             let file = format!("props/athenaeum/cellars/{id}.jpg");

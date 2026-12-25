@@ -2283,7 +2283,7 @@
       "greetings": [
         {
           "after": "four_pieces_one_voice",
-          "say": "I heard it from up here, {name}. Every pane in the dome sang. So it is one key again, and there is one lock. I have found the gallery of the titans on two maps, and what lies behind its ring of ice on none. Give me a little longer."
+          "say": "I heard it from up here, {name}. Every pane in the dome sang. So it is one key again, and there is one lock. I have found the gallery of the titans on two maps, and what lies behind its ring of ice on none. Sit down. This is about the [door]."
         },
         {
           "after": "the_kings_end",
@@ -2308,6 +2308,15 @@
       ],
       "hail": "Mind the wet ink, {name}. History is my trade. Name a place and I'll tell you what a traveller should know, and lend you the long account if you've an evening. Start with [The Ages], the [Heartland] of Veridia or the [Far Shores]. The paintings upstairs follow three volumes: [The Low Roads], [Fire and Ice] and [Beyond the Pass]. Down the other stair hang [The Dark Galleries], a picture for every dungeon, and I need young legs for my [dungeonometer]. Have you heard the drowned [bell] or its [answer]? No? Then you may hear the other thing. It is in my [drawer].",
       "topics": {
+          "door": {
+            "say": "Six hundred years, and it is a ring of ice at the end of a dragon’s gallery. I have checked it three times, because I wanted it to be somewhere warmer. The Conclave had a [lens] on what is behind it.",
+            "offer": "the_ring_of_ice",
+            "after": "You have been through it. I have started a new book, {name}, and the first page has her name on it, spelled the way she spells it."
+          },
+          "lens": {
+            "say": "The Veil of Flame, they called it. Four drawings, and that one is the gold one. Black bridges, a city of smiths, and everything falling upward. Mind the tollkeeper, a scale is only honest if you let it finish. I have written down the rest.",
+            "history": "veil_of_flame"
+          },
         "drawer": {
           "say": "I keep a list of twelve names in there, and I do not open it after dark. The twelve who broke the Moon. With them lies a splinter of black glass out of a lock nobody has ever found. For thirty years it was the quietest thing I owned. Eight nights ago it began to hum.",
           "offer": "the_drawer_that_hums",
@@ -2715,7 +2724,7 @@
         "one voice": {
           "say": "Thorek poured the four so that no hammer would ever join them. They hold together in one voice, or not at all. I know of nothing louder than a Way-Spire, except all of them.",
           "offer": "four_pieces_one_voice",
-          "after": "Ell tells everyone that it was nothing. She has polished the step three times since."
+          "after": "Ell tells everyone that it was nothing. She has polished the step three times since. And now there is a [door] to think about."
         }
       }
     },
@@ -5199,6 +5208,43 @@
           "say": "Not he. He makes the hammers, and another one swings them, their last thane, who sits before the anvil and is proud. When we come to the tusks he will stand up. Do not go alone.",
           "offer": "who_swings_them",
           "after": "Then it is only the smith now, and his stones. This year I shall put them round the nest. They keep the wind off."
+        }
+      }
+    },
+    {
+      "id": "ysmere",
+      "name": "Ysmere",
+      "title": "The Twelfth of the Conclave",
+      "people": "elf",
+      "body": "f",
+      "town": "veil_of_flame",
+      "post": "realm:veil_of_flame",
+      "hail": "Mind the chains, they swing when I breathe. Ask me anything, I have been alone with my own answers for a very long time. The [Moon]? The [gold] chain? The other [three]? If you want to go home, the ring opens from this side to anybody’s hand.",
+      "greetings": [
+        {
+          "ready": "the_first_chain",
+          "say": "I felt it. It went slack all at once, like a tooth coming out. Come here, quickly, I want somebody to see this."
+        },
+        {
+          "after": "the_first_chain",
+          "say": "{name}! Look, I can wave. I have been practising."
+        },
+        {
+          "after": "the_ring_of_ice",
+          "say": "Still here. That was a joke. I have had time to work on it."
+        }
+      ],
+      "topics": {
+        "moon": {
+          "say": "In pieces? All this time? I told them, I stood up in the eleventh hour and said that it would break. Nobody looks at the back row. … And people live under it, and quarrel, and have dinner? Then I should do it again. Don’t tell them I needed to hear that."
+        },
+        "gold": {
+          "say": "Flame. It wants to go up, everything here does, look at the sparks. It is not wicked. It is only very sure of itself.",
+          "offer": "the_first_chain",
+          "after": "Gone up, where it always wanted to be. The smiths below have stopped to look at their hands as well. Perhaps nobody ever told them that they could."
+        },
+        "three": {
+          "say": "The wet one is tide, and there are things growing on it that I have given names. The one that bites is storm. The grey one is stone, and it is the worst, because it is patient. Each has a country of its own at the far end, like this. I do not know the way to them yet. When I have a hand free, I shall look."
         }
       }
     }
@@ -14352,6 +14398,79 @@
       "emblem": "tower",
       "faction": "way_spire_keepers",
       "keepsake": "loom_key"
+    },
+    {
+      "id": "the_ring_of_ice",
+      "title": "The Ring of Ice",
+      "level": 60,
+      "size": "big",
+      "giver": "tivik",
+      "turn_in": "ysmere",
+      "requires": {
+        "level": 58,
+        "done": [
+          "four_pieces_one_voice"
+        ]
+      },
+      "summary": "Turn the Loom-Key in the ring of ice at the end of the dragons’ gallery, and see who is holding the door.",
+      "offer": "The Gallery of Fallen Titans, high in the Sky-Roost. At its far end stands a ring of ice that no dragon has ever lain down in front of. Your key pulls toward it. I should tell you to be careful, but you have been careful the whole way here and look where it has brought you. Turn the key. The ring will stand open for a minute, so take friends if you have any. And {name}, if she is there, knock first. She has had a bad year.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "veil_sill",
+          "text": "From Kraghold travel 590 m east and 2.21 km north to the Last Table Star-Circle. The Sky-Roost opens 22 m north. Climb to Kaelithra’s Gallery of Fallen Titans, turn the Loom-Key in the ring of ice at its north end and walk through. Read what is cut into the sill on the far side. Friends can follow you while the ring is open."
+        }
+      ],
+      "back": "Speak to Ysmere, who holds the four chains a few steps from the ring, in the Veil of Flame.",
+      "done": "You knocked. In six hundred and twelve years nobody has knocked. They push. … I can’t shake your hand, I am sorry, you see how it is. Four chains, four winds’ worth of door, and I have only the two arms. I am Ysmere. I made the order for that key in a hurry and my writing was dreadful. Did he say so, the smith? Is he well? No. Don’t tell me yet. Stay a moment, and tell me what they have done with the [Moon]. Then I will tell you about the [gold] one.",
+      "emblem": "tower",
+      "faction": "way_spire_keepers"
+    },
+    {
+      "id": "the_first_chain",
+      "title": "The First Chain",
+      "level": 60,
+      "size": "boss",
+      "giver": "ysmere",
+      "requires": {
+        "level": 58,
+        "done": [
+          "the_ring_of_ice"
+        ]
+      },
+      "summary": "Free Ysmere of the gold chain that is anchored above the forge city.",
+      "offer": "This one is flame. Its other end is up there, over the city, on an anvil where a drake lies curled round it. As long as the anvil is kept, the chain pulls, and if I let go of it the door goes with it. So they keep it. They are smiths, they were told to keep a chain, and nobody ever came to tell them to stop. The tollkeeper on the bridge weighs whoever wants to pass. The master in the hammer hall made the links. And the keeper sleeps on the last one. Break the three of them, and I can open this hand. You can’t think how I should like to open this hand.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "veil_tollkeeper"
+          ],
+          "count": 1,
+          "text": "Defeat Orrun, the Tollkeeper, at the scales in the middle of the great bridge, 190 m north of the ring of ice."
+        },
+        {
+          "kind": "kill",
+          "targets": [
+            "veil_master_smith"
+          ],
+          "count": 1,
+          "text": "Defeat Kharn Four-Hammers in the Hammer Hall, up the Street of Hammers, 90 m east and 150 m north of the toll gate."
+        },
+        {
+          "kind": "kill",
+          "targets": [
+            "veil_chain_keeper"
+          ],
+          "count": 1,
+          "text": "Follow the rising falls from the back of the Hammer Hall to the great anvil above the city, 80 m west of the toll gate and 57 m over it, and defeat Aurkath, Keeper of the Chain."
+        }
+      ],
+      "back": "Return to Ysmere by the ring of ice, 310 m south of the great anvil.",
+      "done": "There. … Oh. It does not even make a noise. I had imagined a noise. Look, {name}, fingers. All five, I counted them so often from the inside. The door holds, do you see? Three chains are enough for three winds, and the fourth wind has gone home. The tears that burn will close now, one after another. You will notice it. Your lamps will stop leaning. Go and tell your historian that he may cross out “slammed”. There are three doors’ worth still to go, tide and storm and stone, and I am not tired any more. I am only busy.",
+      "emblem": "tower",
+      "faction": "way_spire_keepers",
+      "equipment": true
     }
   ]
 }

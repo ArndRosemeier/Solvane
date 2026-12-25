@@ -49,6 +49,10 @@ pub struct DungeonDef {
     /// `loot.json` lineage (kind `lineage`) every drop inside carries, if any.
     #[serde(default)]
     pub lineage: Option<String>,
+    /// A realm beyond the Veil: one gets there by a key, never by a picture
+    /// of the Athenaeum or a road.
+    #[serde(default)]
+    pub realm: bool,
     pub wings: Vec<WingDef>,
 }
 

@@ -56,8 +56,6 @@ pub struct Tether {
     pub anchor: String,
     pub party_max: u32,
     pub companions_get: Vec<String>,
-    pub companions_lose_on: String,
-    pub pull_out_s: f32,
     pub note: String,
 }
 

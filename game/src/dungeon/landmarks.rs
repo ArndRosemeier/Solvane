@@ -43,6 +43,7 @@ mod ship;
 mod spire;
 mod stand;
 mod undercroft;
+mod veil;
 pub(super) mod thane;
 mod water_clock;
 mod sea_cliff;
@@ -279,6 +280,8 @@ pub enum EntranceStyle {
     MudSlide,
     /// The estate's cellars are entered by its ladders.
     Briar,
+    /// The Loom-Key opens it from afar ([`veil`]).
+    Veil,
 }
 
 /// A burning bowl in the world: the middle of its coals and half across them.
@@ -289,6 +292,8 @@ pub(super) type Bed = (Vec3, f32);
 pub(super) struct Art {
     pub rotors: Vec<super::tide::Wheel>,
     pub live: Vec<Live>,
+    /// The same, seen only until the local character has done a quest.
+    pub until: Vec<(Live, &'static str)>,
     /// Water that falls into its pools.
     pub falls: Vec<engine_waterfalls::Waterfall>,
     /// Its fires.
@@ -334,6 +339,7 @@ pub(super) fn built(
         EntranceStyle::Ravine => art = split_tooth::prepare(works::Works::new(w, "granite", 4., batches, lamps, solids), land)?,
         EntranceStyle::GriffinShelf => art = griffin_shelf::prepare(works::Works::new(w, "lichen_crag", 5., batches, lamps, solids), land)?,
         EntranceStyle::FerrySlip => art = ferry::prepare(works::Works::new(w, "ferry_hull", 4., batches, lamps, solids))?,
+        EntranceStyle::Veil => art = veil::prepare(w, batches, lamps, solids)?,
         EntranceStyle::MudSlide => art = croc::prepare(works::Works::new(w, "pudding_stone", 3., batches, lamps, solids))?,
         EntranceStyle::Processional
         | EntranceStyle::Root
@@ -361,6 +367,7 @@ pub(super) fn prepare(
             SpanKind::HollowRoot => roots::crossing(span, batches, lamps, solids)?,
             SpanKind::Gallery => super::underways::gallery::build(span, batches, solids)?,
             SpanKind::Shelf => super::underways::gallery::shelf(span, batches, solids)?,
+            SpanKind::Arch => veil::bridge(w, span, batches, solids)?,
             SpanKind::Brig | SpanKind::Gantry => dock::crossing(w, span, batches, lamps, solids)?,
         }
     }
@@ -415,6 +422,7 @@ pub(super) fn prepare(
             | EntranceStyle::GriffinShelf
             | EntranceStyle::FerrySlip
             | EntranceStyle::MudSlide
+            | EntranceStyle::Veil
             | EntranceStyle::Bare => continue,
             EntranceStyle::Hull => Form::HullArch,
             EntranceStyle::Root => Form::RootArch,

@@ -143,12 +143,16 @@ pub(super) struct Registry {
     returning: std::collections::BTreeMap<PlayerId, f32>,
     /// Mutate only via Host::install_pictures.
     pictures: Vec<dungeonometer::PictureGate>,
+    /// Mutate only via Host::install_rings.
+    rings: Vec<realm::Ring>,
 }
 
 #[path = "host_embassy.rs"]
 mod embassy;
 #[path = "host_dungeonometer.rs"]
 pub mod dungeonometer;
+#[path = "host_realm.rs"]
+pub mod realm;
 
 /// A desk preview. Buying always rebuilds it on the host.
 #[derive(Clone, Debug, PartialEq)]

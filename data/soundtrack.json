@@ -167,6 +167,15 @@
         "combat": ["combat_dark", "combat"],
         "under_combat": ["combat_dark", "combat"]
       },
+      "the_veil_of_flame": {
+        "dawn": ["ashen", "crags"],
+        "day": ["ashen", "crags"],
+        "dusk": ["ashen", "crags"],
+        "night": ["ashen", "crags"],
+        "under": ["vault"],
+        "combat": ["combat_dark", "combat"],
+        "under_combat": ["combat_dark", "combat"]
+      },
       "the_emerald_reef_sea_cliffs": {
         "dawn": ["suncoast", "dawn"],
         "day": ["suncoast", "sundered"],

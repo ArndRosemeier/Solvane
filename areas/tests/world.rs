@@ -32,7 +32,7 @@ fn regions_are_the_bestiary_zones() {
         let id = z["id"].as_str().unwrap();
         assert!(m.region(id).is_some(), "no region for zone {id}");
     }
-    for r in &m.regions {
+    for r in m.charted() {
         let id = &r.id;
         let z = zones
             .iter()
@@ -260,7 +260,7 @@ fn every_region_lives_at_every_level_of_its_band() {
             })
             .unwrap_or_else(|| panic!("{id} is not in the bestiary"))
     };
-    for r in &m.regions {
+    for r in m.charted() {
         let rl = life
             .regions
             .get(&r.id)
