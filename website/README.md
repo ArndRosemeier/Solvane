@@ -7,9 +7,14 @@ the server. Serve .webp as image/webp, .ogg as audio/ogg, .svg as image/svg+xml
 and .ttf as font/ttf. For local preview, use
 `python -m http.server 8080 --directory website --bind 127.0.0.1`.
 
+The films (`website/video/`, H.264 without sound but for the trailer) are in that ZIP only. The
+game's own packages carry the page without them: it shows each film's picture
+(`media/scenes/<clip>.webp`) instead. How the films and pictures are made:
+[`calibration/webfilm`](../calibration/webfilm/README.md). Serve .mp4 as video/mp4 with range requests.
+
 Run `python3 -B website/test_gallery.py` with Playwright and Chromium to
-check the homepage at eight viewport sizes, gallery navigation, both image
-comparisons and music playback. Pass an extracted website directory as the
+check the homepage at eight viewport sizes, every place and class on the screens,
+the films, gallery navigation, the image comparison and music playback. Pass an extracted website directory as the
 argument to test a packaged copy.
 
 ## Player manual
@@ -126,29 +131,11 @@ Three.js 0.186.0 available at `node_modules/three` and the game GLB at
 use **Save flight atlas** and replace `website/media/griffin.webp`.
 These build dependencies stay out of both the website ZIP and the launcher.
 
-## Behind the game
+## What the page says
 
-The Engine chapter shows the eight starter hollows from Solvane 0.383.
-These are schematic plans of real layouts, with the two mines first for
-comparison. The star marks the entrance. To refresh the data in `site.js`,
-use `Warren::hollows_flat` with `data/world/veridia/hollows.json`. Subtract
-the entrance yard's X and Z from each chamber centre and tunnel point and
-round to metres. The room symbols use the mean of the two horizontal radii.
-Each diagram scales to fit, so distances across diagrams are not comparable.
-
-The feature notes describe Engine revision `5c599c4e`. Check them against
-`engine/src/proc_terrain.rs`, `voxel_terrain.rs`, `render/instance_cull.rs`,
-`render/gi.rs`, `water/sim.rs` and `nav.rs` when updating the engine.
-
-The development chapter follows Toolbox's `docs/WAY-OF-WORKING.md` and
-rule 7 of `scaffold/AGENTS.md.template`. The Red Crags illustrate the
-general scene workflow. Under `calibration/regions/red_crags/`, the AI
-references are `concept/c1.webp` and `reference/road2-paintover.webp`,
-copied as `crags-concept.webp` and `crags-target.webp` respectively.
-The In engine slider in this chapter compares game captures at the same
-camera. Its left side uses `shots/road2-v1.png` encoded as
-`crags-first.webp`. Its right side uses `crags.webp`
-from `shots/road2-haze.png`.
+Arnd (2026-12-25): show the graphics, never talk about them. The films and pictures carry the
+variety. The words say why the game is fun to play: what one does, what can go wrong, what one
+takes home. No lines about stones, light, engine features or how scenes are made.
 
 ## Gnollcrag camera tour
 
