@@ -2102,7 +2102,7 @@ const BRUSH: OpenRule = OpenRule {
 };
 /// The rules that lay loose stone: theirs is the stone of the land it broke
 /// from (`Continent::stone_region`), not one dealt out between regions.
-const STONE_RULES: [u32; 5] = [ROCK.salt, TALUS.salt, FOOT.salt, RUBBLE.salt, FALLEN.salt];
+const STONE_RULES: [u32; 6] = [ROCK.salt, TALUS.salt, FOOT.salt, RUBBLE.salt, FALLEN.salt, REEF.salt];
 
 /// Standing stones: tall weathered monoliths in loose groups (recipe `monoliths`).
 const MONOLITH: OpenRule = OpenRule {
@@ -2232,6 +2232,17 @@ const FALLEN: OpenRule = OpenRule {
     max_slope: f32::MAX,
     clear: 2.0,
     sink: 0.1,
+};
+/// Broken blocks on a rock in the surf ([`Continent::on_reef`]): the ground's
+/// own shape is a metre coarse, and without them it lies there like a whale.
+const REEF: OpenRule = OpenRule {
+    salt: 21,
+    spacing: 2.3,
+    density: 0.9,
+    scale: [0.8, 2.6],
+    max_slope: f32::MAX,
+    clear: 2.0,
+    sink: 0.4,
 };
 /// Fallen blocks on the talus under cliffs (regions with landforms).
 const TALUS: OpenRule = OpenRule {
@@ -2376,7 +2387,7 @@ impl Land {
             |rule: &OpenRule, x: f32, z: f32| self.open_allowed(c, seed, &share, rule, x, z);
         for rule in [
             &FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP, &LOG, &SPRIG,
-            &FERN, &REED, &FOOT, &BANK, &SNAG, &RUIN, &RUBBLE, &FALLEN,
+            &FERN, &REED, &FOOT, &BANK, &SNAG, &RUIN, &RUBBLE, &FALLEN, &REEF,
         ] {
             let places = Scatter::new(tile.seed() ^ rule.salt.wrapping_mul(0x2F6B_3A1D))
                 .rect(min.x, min.y, max.x, max.y)
@@ -2547,6 +2558,9 @@ impl Land {
         z: f32,
         ground: Option<(f32, f32)>,
     ) -> Option<(f32, &'c str)> {
+        if rule.salt == REEF.salt && !c.on_reef(x, z) {
+            return None;
+        }
         let region = match rule.salt {
             1..=3 => tree_region(c, x, z),
             // Stone is of the land it broke from.
@@ -2696,7 +2710,7 @@ impl Land {
             ),
             // On a tunnel's floor: how much, `planting_site` says.
             19 => (1.0, fracture::rubble_stone((x * 5.0 + z * 11.0).abs() as usize, stone)),
-            20 => (1.0, fracture::foot_stone((x * 5.0 + z * 11.0).abs() as usize, stone)),
+            20 | 21 => (1.0, fracture::foot_stone((x * 5.0 + z * 11.0).abs() as usize, stone)),
             9 | 10 => {
                 let woods = woods(x, z, trees);
                 let kind = deadwood_kind(rule.salt, tree);
@@ -2798,7 +2812,10 @@ impl Land {
             return None;
         }
         // Nothing roots where a star came down or in the sand the sea keeps moving.
-        if self.unburnt(x, z) < 0.55 || c.beach(x, z, height.unwrap_or_else(|| c.height(x, z)), 0.) > 0.35 {
+        let reef = rule.salt == REEF.salt;
+        if self.unburnt(x, z) < 0.55
+            || (!reef && c.beach(x, z, height.unwrap_or_else(|| c.height(x, z)), 0.) > 0.35)
+        {
             return None;
         }
         let reed = rule.salt == REED.salt;
@@ -2849,6 +2866,11 @@ impl Land {
         } else if rule.salt == TALUS.salt && h < 1.0 {
             // Fallen blocks lie in the shallows under sea-cliffs too.
             if !(-2.5..1.0).contains(&h) || c.sea_cliff_foot(x, z) < 0.2 {
+                return None;
+            }
+        } else if reef {
+            // Where the rock comes up to the waves and out of them.
+            if h < -1.5 {
                 return None;
             }
         } else if rule.salt == RUIN.salt && h < 1.0 {

@@ -384,8 +384,8 @@ impl Casting {
     pub(super) fn grove(&mut self, form: Form) -> EngineResult<()> {
         if form == Form::RootArch {
             // Mouth convention is local Z forward. The living arch faces local X.
-            // The land beside a way in lies up to two metres lower than its floor.
-            self.crown(Vec3::ZERO, 5., 3., false)?;
+            // The land beside a way in falls away: 3 m were not enough at the Root Maw.
+            self.crown(Vec3::ZERO, 5., 5., false)?;
             self.lamps.push((Y * 3., honey(), 30., 12.));
         } else {
             let bound = form == Form::Tangle;

@@ -43,7 +43,7 @@ fn each_dungeon(
         let props = DungeonProps::load(&looks, &models)?;
         crate::flicker::notes();
         let mut batch = DressingBatch::default();
-        batch.prepare(w, &looks, &|x, z| land.height(x, z), &Default::default())?;
+        batch.prepare(w, &looks, &|x, z| land.drawn_height(x, z), &Default::default())?;
         let cave = batch.pending.pop_front().expect("just prepared");
         let mut all: Vec<(String, &PreparedMesh, Place)> = vec![];
         for (name, places) in &cave.stands {
@@ -105,7 +105,7 @@ fn called(name: &str, w: &Warren, p: Vec3) -> String {
 
 /// Under the land the voxels' own surface counts, over it the land's.
 fn in_rock(w: &Warren, earth: &crate::land::Land, p: Vec3) -> bool {
-    earth.solid(p) || (p.y < earth.height(p.x, p.z) && w.drawn_open(p.to_array()) <= 0.)
+    earth.solid(p) || (p.y < earth.drawn_height(p.x, p.z) && w.drawn_open(p.to_array()) <= 0.)
 }
 
 /// A box on the ground: its middle, half sizes and yaw.
@@ -172,7 +172,7 @@ fn nothing_stands_in_an_altar_or_a_chest() -> EngineResult<()> {
         let looks = DungeonLooks::for_warren(&data.join("looks/dungeons"), w)?;
         let props = DungeonProps::load(&looks, &models)?;
         let mut batch = DressingBatch::default();
-        batch.prepare(w, &looks, &|x, z| land.height(x, z), &Default::default())?;
+        batch.prepare(w, &looks, &|x, z| land.drawn_height(x, z), &Default::default())?;
         let cave = batch.pending.pop_front().expect("just prepared");
         let mut blocks: Vec<(String, Block)> = vec![];
         for (name, places) in &cave.stands {
@@ -401,7 +401,7 @@ fn no_built_site_hangs_in_the_air_or_flickers() -> EngineResult<()> {
                 .cast_ray(p, Vec3::Y, 0.01)
                 .is_some_and(|hit| hit.distance == 0.)
         };
-        let ground = |p: Vec3| p.y <= land.height(p.x, p.z);
+        let ground = |p: Vec3| p.y <= land.drawn_height(p.x, p.z);
         faults += report(site, &world, &walled, &ground);
     }
     assert_eq!(faults, 0, "faults printed above");
