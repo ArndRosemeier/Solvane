@@ -6,7 +6,6 @@
 use super::*;
 use crate::land::quad;
 use crate::towns::landmarks::stonework::section;
-use engine::masonry::{masonry_box, Masonry};
 use std::f32::consts::TAU;
 
 /// Half the way between two columns, and half the opening under an arch.
@@ -25,21 +24,6 @@ fn bronze() -> Color {
 fn toned(c: Color, rng: &mut Rng, by: f32) -> Color {
     let k = 1. - rng.range([0., by]);
     Color { r: c.r * k, g: c.g * k, b: c.b * k, a: c.a }
-}
-
-fn cut() -> Masonry {
-    Masonry {
-        course: [0.38, 0.5],
-        block: [0.62, 1.1],
-        depth: 0.3,
-        joint: 0.022,
-        chamfer: 0.035,
-        proud: 0.014,
-        chipped: 0.55,
-        missing: 0.,
-        variation: 0.4,
-        ruin: 0.,
-    }
 }
 
 /// A flat piece with six faces: `p` runs round its back, then round its front.
@@ -133,8 +117,26 @@ fn build([stone, trim, glow]: [&mut Mesh; 3], p: Vec3, seed: u64) -> EngineResul
 
 fn foot(m: &mut Mesh, p: Vec3, rng: &mut Rng) -> EngineResult<()> {
     courses(m, p, &[(-0.2, 3.44, 0.3, 3.44), (0.3, 3.44, 0.44, 3.14)], 0.05, coping())?;
-    let body = masonry_box(Vec3::new(2.95, 1.78, 2.95), &cut(), rng.range([0., 9e5]) as u32)?;
-    m.append_translated(&body, p + Vec3::Y * 0.43)?;
+    // The joints lie in the shade of a core behind the face.
+    section(m, p + Vec3::Y * 0.43, [2.88; 2], p + Vec3::Y * 2.21, [2.88; 2], 0.02, shadow())?;
+    for (side, [along, out]) in sides().into_iter().enumerate() {
+        for k in 0..4 {
+            // Between the corner stones, which lie long on every other course.
+            let half = if (k + side) % 2 == 0 { 0.93 } else { 1.13 } - 0.012;
+            let y = 0.44 + k as f32 * 0.4425;
+            let mut from = -half;
+            for i in 0..3 {
+                let to = if i == 2 { half } else { -half + half * 2. * (i + 1) as f32 / 3. + rng.range([-0.14, 0.14]) };
+                let long = to - from - 0.022;
+                let proud = rng.range([0.03, 0.055]);
+                let foot = p + along * ((from + to) * 0.5) + out * (1.44 + proud - 0.15) + Vec3::Y * (y + 0.011);
+                let size = along.abs() * long + out.abs() * 0.3;
+                let dye = toned(ashlar(), rng, 0.22);
+                section(m, foot, [size.x, size.z], foot + Vec3::Y * 0.4205, [size.x, size.z], 0.022, dye)?;
+                from = to;
+            }
+        }
+    }
     // Long and short stones up each corner.
     for (x, z) in [(-1., -1.), (-1., 1.), (1., -1.), (1., 1.)] {
         let mut y = 0.44;

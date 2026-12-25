@@ -188,11 +188,11 @@ impl Iron<'_, '_> {
         bar(&mut self.metal, v(19.6, LOW, 99.), head, 0.26, 0.3, iron(&mut self.rng))?;
         bar(&mut self.metal, v(16.2, LOW + 3.6, 97.), head, 0.09, 0.09, tarred())?;
         bar(&mut self.metal, v(16.2, LOW, 97.), v(16.2, LOW + 3.7, 97.), 0.2, 0.2, tarred())?;
-        bar(&mut self.wood, axle + Vec3::Y * 0.5, head, 0.05, 0.05, rgb(190, 160, 112))?;
-        bar(&mut self.wood, head, v(head.x, 10.4, head.z), 0.05, 0.05, rgb(190, 160, 112))?;
+        bar(&mut self.wood, axle + Vec3::Y * 0.5, head, 0.12, 0.12, rgb(190, 160, 112))?;
+        bar(&mut self.wood, head, v(head.x, 10.4, head.z), 0.12, 0.12, rgb(190, 160, 112))?;
         block(&mut self.wood, v(head.x, 8.2, head.z), v(1.7, 1.5, 1.7), rgb(150, 118, 84))?;
         for (x, z) in [(-0.8, -0.8), (0.8, -0.8), (-0.8, 0.8), (0.8, 0.8)] {
-            bar(&mut self.wood, v(head.x, 10.45, head.z), v(head.x + x, 9.6, head.z + z), 0.04, 0.04, rgb(190, 160, 112))?;
+            bar(&mut self.wood, v(head.x, 10.45, head.z), v(head.x + x, 9.6, head.z + z), 0.08, 0.08, rgb(190, 160, 112))?;
         }
         Ok(())
     }
