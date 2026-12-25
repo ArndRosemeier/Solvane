@@ -1252,9 +1252,12 @@ impl Continent {
     }
 
     /// How high a rock of a ragged coast stands over the sea's bed, metres:
-    /// flat ledges with short steps between them, 0 off the rocks.
+    /// flat faces meeting at joints, stepped by its beds, 0 off the rocks.
+    /// (Of smooth noise the rocks lay in the surf like whales.)
     fn reef(&self, x: f32, z: f32, dc: f32) -> f32 {
         const LEDGE_M: f32 = 0.55;
+        /// The bearing of the joints, as cosine and sine.
+        const STRIKE: [f32; 2] = [0.848, 0.53];
         if !(-30.0..0.0).contains(&dc) {
             return 0.0;
         }
@@ -1262,13 +1265,25 @@ impl Continent {
         if ragged <= 0.0 {
             return 0.0;
         }
-        let n = fbm2(self.map.seed ^ 0x5EEF, x / 9.0, z / 9.0, 2);
-        let rise = (n - 0.05).max(0.0) * 3.2 * smoothstep(-30.0, -12.0, dc) * ragged / LEDGE_M;
-        if rise <= 0.0 {
-            return 0.0;
+        let seed = self.map.seed ^ 0x5EEF;
+        let stands = 3.2 * smoothstep(-30.0, -12.0, dc) * ragged / LEDGE_M;
+        let rise = |n: f32| (n - 0.05).max(0.0) * stands;
+        let (u, v) = (x * STRIKE[0] + z * STRIKE[1], z * STRIKE[0] - x * STRIKE[1]);
+        let faces = 0.95 * bedrock::plane(seed, u / 8.0, v / 11.0)
+            + 0.35 * bedrock::plane(seed ^ 0x1D, u / 3.4, v / 4.6);
+        let broken = rise(faces);
+        let ledges = broken.floor() + smoothstep(0.7, 1.0, broken.fract());
+        let open = self.off_towns(x, z);
+        if open >= 1.0 {
+            return LEDGE_M * ledges;
         }
-        let ledges = rise.floor() + smoothstep(0.6, 1.0, rise.fract());
-        LEDGE_M * (rise + (ledges - rise) * self.off_towns(x, z))
+        let round = rise(fbm2(seed, x / 9.0, z / 9.0, 2));
+        LEDGE_M * (round + (ledges - round) * open)
+    }
+
+    /// Whether a rock of the reef stands here: nothing grows on it.
+    pub fn on_reef(&self, x: f32, z: f32) -> bool {
+        self.reef(x, z, self.coast_distance(x, z)) > 0.1
     }
 
     /// Layer 2: the coast.

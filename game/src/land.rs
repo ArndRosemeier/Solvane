@@ -3883,7 +3883,7 @@ fn quarries(pal: &Palette, area: &Area, continent: Option<&Continent>) -> Vec<Qu
 
 /// Nothing lies where lava has burnt the ground, and hardly anything green
 /// grows under the ash of a volcano, less and less the higher up. Its stones
-/// and dead trees stand there.
+/// and dead trees stand there. Nor does anything root on a rock in the surf.
 fn ashen(c: &Continent, rule: &OpenRule, x: f32, z: f32) -> bool {
     if c.lava_burnt(x, z) > 0.3 {
         return true;
@@ -3891,7 +3891,7 @@ fn ashen(c: &Continent, rule: &OpenRule, x: f32, z: f32) -> bool {
     let bare = STONE_RULES.contains(&rule.salt) || rule.salt == SNAG.salt;
     !bare && {
         let ash = c.cone_ash(x, z);
-        ash > 0.0 && (ash > 0.1 + 0.2 * noise::fbm2(0xA5E5, x * 0.03, z * 0.03, 2).abs() || c.lava_near([x, z], 12.0))
+        c.on_reef(x, z) || ash > 0.0 && (ash > 0.1 + 0.2 * noise::fbm2(0xA5E5, x * 0.03, z * 0.03, 2).abs() || c.lava_near([x, z], 12.0))
     }
 }
 
