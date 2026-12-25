@@ -22,7 +22,7 @@ def cut(master, clip, part):
     span = ["-ss", part["from"], "-t", part["to"] - part["from"], "-i", master]
     for name, width, crf, rate in ((clip, 1920, 25, "6M"), (f"{clip}-small", 960, 27, "2M")):
         ffmpeg(*span, "-vf", f"scale={width}:-2:flags=lanczos", *H264, "-crf", crf, "-maxrate", rate, "-bufsize", "12M", video / f"{name}.mp4")
-    for name, width, quality in ((clip, 2560, 82), (f"{clip}-small", 480, 80)):
+    for name, width, quality in ((clip, 1920, 84), (f"{clip}-small", 480, 80)):
         ffmpeg("-ss", part["still"], "-i", master, "-frames:v", 1, "-vf", f"scale={width}:-2:flags=lanczos",
                "-quality", quality, scenes / f"{name}.webp")
 
