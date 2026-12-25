@@ -6,6 +6,7 @@
 use crate::host::Host;
 use crate::livestock::{Livestock, Shelf};
 use crate::sounds::{EventMoment, Sounds};
+use crate::title::glide;
 use engine::herd::Animal;
 use engine::parallel::Job;
 use engine::particles::{ParticleBlend, ParticleShape, ParticleSilhouette, SizeOverLife};
@@ -28,9 +29,10 @@ const A_FRAME: usize = 14;
 const STEP_M: f32 = 2.0;
 /// A beast slower than this grazes; one faster than the second walks.
 const GRAZES_MPS: [f32; 2] = [0.22, 0.34];
-/// Room it gives whoever walks among them, and how fast it steps aside.
+/// Room it gives whoever walks among them, and how hard it is drawn aside
+/// ([`glide`]).
 const ROOM_M: f32 = 4.5;
-const ASIDE_MPS: f32 = 1.4;
+const ASIDE: f32 = 1.2;
 /// Clouds of dust along the column, and how often its hooves are heard.
 const CLOUDS: usize = 5;
 /// Rain from this strength on keeps the dust down.
@@ -102,6 +104,8 @@ struct Body {
     agent: CrowdAgentId,
     scale: f32,
     aside: f32,
+    /// Metres a second it moves aside.
+    drifts: f32,
     grazing: bool,
 }
 
@@ -241,7 +245,7 @@ impl Shown {
             let s = made.herd.stride(b, clock_s);
             let [x, z] = made.herd.way.beside(s.along_m, s.side_m);
             let agent = world.add_crowd_agent(crowd, Place::new(x, made.ground.at(s.along_m, s.side_m), z).with_scale(scale))?;
-            self.bodies.push(Body { crowd, agent, scale, aside: 0.0, grazing: false });
+            self.bodies.push(Body { crowd, agent, scale, aside: 0.0, drifts: 0.0, grazing: false });
         }
         Ok(())
     }
@@ -268,18 +272,15 @@ impl Shown {
         let (herd, ground) = (&made.herd, &made.ground);
         for ((beast, body), &kind) in herd.beasts.iter().zip(&mut self.bodies).zip(&made.of) {
             let s = herd.stride(beast, clock_s);
-            let side = s.side_m + body.aside;
-            let yaw = herd.way.yaw(s.along_m);
-            let [x, z] = herd.way.beside(s.along_m, side);
-            let own = flat::Frame::new([x, z], yaw);
-            let push: f32 = (walkers.iter())
-                .filter(|&&w| flat::dist(w, [x, z]) < ROOM_M)
-                .map(|&w| (ROOM_M - flat::dist(w, [x, z])).copysign(own.to_own(w)[0]))
+            let home = flat::Frame::new(herd.way.beside(s.along_m, s.side_m), s.yaw_deg);
+            let to: f32 = (walkers.iter())
+                .map(|&w| gives_way(home.to_own(w), body.aside))
                 .sum();
-            let to = if push == 0.0 { 0.0 } else { (body.aside + push).clamp(-ROOM_M, ROOM_M) };
-            let slow = if push == 0.0 { 0.25 } else { 1.0 };
-            body.aside += (to - body.aside).clamp(-ASIDE_MPS * slow * dt, ASIDE_MPS * slow * dt);
-            let place = Place::new(x, ground.at(s.along_m, side), z).with_yaw_deg(yaw + s.turn_deg).with_scale(body.scale);
+            let to = to.clamp(-ROOM_M, ROOM_M);
+            glide(&mut body.aside, &mut body.drifts, to, ASIDE, dt);
+            let side = s.side_m + body.aside;
+            let [x, z] = herd.way.beside(s.along_m, side);
+            let place = Place::new(x, ground.at(s.along_m, side), z).with_yaw_deg(s.yaw_deg).with_scale(body.scale);
             world.set_crowd_agent(body.crowd, body.agent, place, s.mps)?;
             let grazing = s.mps < GRAZES_MPS[usize::from(body.grazing)];
             if grazing != body.grazing {
@@ -299,6 +300,21 @@ impl Shown {
     }
 }
 
+/// How far aside a beast wants to go for somebody at `[across, ahead]` of its
+/// place in the column, when it is `aside` of that place already: so far that
+/// they pass at arm's length. It asks from the place, not from where it has
+/// gone, or it would come back as soon as it was out of the way.
+fn gives_way([across, ahead]: [f32; 2], aside: f32) -> f32 {
+    let room = (ROOM_M * ROOM_M - ahead * ahead).max(0.0).sqrt();
+    // Right in its way it goes on to the side it chose.
+    let from = if across.abs() < 1.0 && aside != 0.0 {
+        aside
+    } else {
+        across
+    };
+    (room - across.abs()).max(0.0).copysign(from)
+}
+
 /// Dust over the backs of the herd.
 fn dust() -> ParticleEmitter {
     ParticleEmitter::new(Vec3::ZERO)
@@ -316,4 +332,26 @@ fn dust() -> ParticleEmitter {
         .with_turbulence(0.4)
         .with_lifetime(7.0)
         .with_rate(5.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_beast_steps_aside_once_and_stays_there_while_somebody_passes() {
+        let (mut aside, mut speed) = (0.0, 0.0);
+        let mut moved = vec![];
+        // Somebody stands still, a little to its left, and it walks past.
+        for i in 0..900 {
+            let ahead = 8.0 - i as f32 / 60.0;
+            let to = gives_way([0.6, ahead], aside);
+            glide(&mut aside, &mut speed, to, ASIDE, 1.0 / 60.0);
+            moved.push(speed);
+        }
+        let turns = moved.windows(2).filter(|w| w[0] * w[1] < 0.0).count();
+        assert_eq!(turns, 1, "out and back, no more");
+        assert!(moved.iter().all(|v| v.abs() < 1.6));
+        assert_eq!(gives_way([5.0, 0.0], 0.0), 0.0);
+    }
 }

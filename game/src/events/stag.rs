@@ -5,11 +5,13 @@ use super::chest::Chest;
 use crate::dungeon::landmarks::hewn::{block, stone_of, SPLIT};
 use crate::host::Host;
 use crate::sounds::{EventMoment, Sounds};
+use crate::title::glide;
 use engine::mesh::PreparedMesh;
 use engine::parallel::Job;
 use engine::prelude::*;
 use solvane_areas::continent::Continent;
 use solvane_areas::noise::Rng;
+use solvane_base::ease::smoothstep;
 use solvane_base::{angle, flat};
 use solvane_rules::happenings::{Happening, Kind};
 use std::f32::consts::TAU;
@@ -22,12 +24,24 @@ const FAR_M: f32 = 380.0;
 const SCALE: f32 = 1.22;
 /// It runs with this clip from this pace on, and walks below it.
 const RUNS_MPS: f32 = 2.6;
-/// How fast it turns, degrees a second.
-const TURNS: f32 = 260.0;
+/// How hard it is drawn round to where it wants to face, standing and at a
+/// run ([`glide`]): it gathers its turn and lets it run out. It sets off
+/// turned to the side, so the pull grows with its pace: at full strength from
+/// the first step it spun round in a fifth of a second.
+const TURNS: [f32; 2] = [12.0, 80.0];
+/// One clip runs over into the next this long: up from grazing to a walk.
+const FADES_S: f32 = 0.6;
+/// And how hard it is tipped to the slope of the ground.
+const TIPS: f32 = 200.0;
+/// Its feet are on the ground over this much of it, metres: the drawn ground
+/// has a corner every metre, and one point of it would jolt the whole body.
+const FEET_M: [f32; 5] = [-1.2, -0.6, 0.0, 0.6, 1.2];
 /// How far it stands turned towards whoever follows, and from how far it
 /// keeps an eye on them.
 const SIDEWAYS_DEG: f32 = 62.0;
 const LOOKS_M: f32 = 90.0;
+/// Whoever is farther round than this is behind it.
+const BEHIND_DEG: f32 = 140.0;
 /// The heap over its hoard: how many stones, how wide and how high.
 const HEAP: usize = 460;
 const WIDE_M: f32 = 3.0;
@@ -37,6 +51,10 @@ struct Stag {
     entity: EntityId,
     clip: &'static str,
     yaw: f32,
+    pitch: f32,
+    /// How fast these two change, degrees a second.
+    turning: f32,
+    tipping: f32,
 }
 
 #[derive(Default)]
@@ -109,7 +127,8 @@ impl Stags {
             let place = Place::new(feet.x, feet.y, feet.z).with_yaw_deg(yaw).with_scale(SCALE);
             let entity = world.spawn_animated_shared(model, place)?;
             world.play_animation(entity, "Idle")?;
-            self.body = Some(Stag { entity, clip: "Idle", yaw });
+            world.set_animation_blend(entity, FADES_S)?;
+            self.body = Some(Stag { entity, clip: "Idle", yaw, pitch: 0.0, turning: 0.0, tipping: 0.0 });
         }
         Ok(())
     }
@@ -189,12 +208,14 @@ impl Stag {
         let to = match follower.filter(|_| stands) {
             Some(p) => {
                 let back = angle::turn_deg(way_yaw, flat::yaw_to(feet, p));
-                way_yaw + back.clamp(-SIDEWAYS_DEG, SIDEWAYS_DEG)
+                let faced = angle::turn_deg(way_yaw, self.yaw);
+                way_yaw + looks_round(back, faced)
             }
             None => way_yaw,
         };
-        let turn = angle::turn_deg(self.yaw, to);
-        self.yaw += turn.clamp(-TURNS * dt, TURNS * dt) * if stands { 0.35 } else { 1.0 };
+        let to = self.yaw + angle::turn_deg(self.yaw, to);
+        let pull = TURNS[0] + (TURNS[1] - TURNS[0]) * smoothstep(0.0, RUNS_MPS * 1.5, mps);
+        glide(&mut self.yaw, &mut self.turning, to, pull, dt);
         let clip = if stands { "Idle" } else if mps < RUNS_MPS { "Walk" } else { "Run" };
         if clip != self.clip {
             self.clip = clip;
@@ -202,15 +223,39 @@ impl Stag {
         }
         let own = world.animation_ground_speed(self.entity, clip)?.filter(|_| !stands);
         world.set_animation_speed(self.entity, own.map_or(1.0, |v| (mps / (v * SCALE).max(0.1)).clamp(0.5, 1.8)))?;
-        let ahead = flat::ahead(feet.to_array(), self.yaw, 0.8);
-        let behind = flat::ahead(feet.to_array(), self.yaw, -0.8);
-        let rise = land.drawn_height(behind[0], behind[2]) - land.drawn_height(ahead[0], ahead[2]);
-        let place = Place::new(feet.x, feet.y, feet.z)
+        let (height, slope) = footing(land, feet, self.yaw);
+        let tip = -slope.atan().to_degrees();
+        glide(&mut self.pitch, &mut self.tipping, tip, TIPS, dt);
+        let place = Place::new(feet.x, height, feet.z)
             .with_yaw_deg(self.yaw)
-            .with_pitch_deg((rise / 1.6).atan().to_degrees())
+            .with_pitch_deg(self.pitch)
             .with_scale(SCALE);
         world.set_place(self.entity, place)
     }
+}
+
+/// How far it stands turned from its way towards somebody `back` degrees
+/// round from it, when it has turned `faced` already. Who follows is nearly
+/// straight behind, where a step to the side changes left into right: it
+/// keeps the side it chose until they are clearly on the other.
+fn looks_round(back: f32, faced: f32) -> f32 {
+    let behind = back.abs() > BEHIND_DEG && faced.abs() > 1.0;
+    let side = if behind { faced } else { back };
+    back.abs().min(SIDEWAYS_DEG).copysign(side)
+}
+
+/// The ground under the whole of its body: how high, and how much it rises
+/// ahead (metres a metre).
+fn footing(land: &Continent, feet: Vec3, yaw: f32) -> (f32, f32) {
+    let (mut sum, mut lean, mut arms) = (0.0, 0.0, 0.0);
+    for d in FEET_M {
+        let p = flat::ahead(feet.to_array(), yaw, d);
+        let h = land.drawn_height(p[0], p[2]) - feet.y;
+        sum += h;
+        lean += h * d;
+        arms += d * d;
+    }
+    (feet.y + sum / FEET_M.len() as f32, lean / arms)
 }
 
 /// The floor of the chamber and the way it opens: towards the last stand.
@@ -292,4 +337,20 @@ pub(super) fn mound(land: &Continent, now: &Happening) -> EngineResult<Vec<(Prep
         m.set_growth(Growth { moss: 0.42, lichen: 0.3, stains: 0.25 })?;
     }
     Ok(vec![(slabs.prepare(), true), (heap.prepare(), true)])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn it_keeps_its_side_while_somebody_walks_straight_behind() {
+        let first = looks_round(179.9, 0.0);
+        assert_eq!(first, SIDEWAYS_DEG);
+        for back in [-179.9, 179.9, -178.0, -150.0] {
+            assert_eq!(looks_round(back, first * 0.5), first);
+        }
+        assert_eq!(looks_round(-120.0, first), -SIDEWAYS_DEG);
+        assert_eq!(looks_round(20.0, first), 20.0);
+    }
 }
