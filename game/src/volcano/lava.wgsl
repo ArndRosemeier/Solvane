@@ -5,7 +5,8 @@
 // Params: 0 = glow, metres of a plate, 1 on a lake, how much more of the melt
 // lies open than on a hillside; 1 = whether it is gold and not rock, and whether the
 // gold runs clean, as a stream does (uv.y is then metres along it), and how
-// far its threads are drawn out: less is longer, 0 is as on a chain.
+// far its threads are drawn out: less is longer, 0 is as on a chain; last,
+// how much of it foams where it runs fast.
 
 fn lava_hash(c: vec2<f32>) -> vec2<f32> {
     let q = vec2<f32>(dot(c, vec2<f32>(127.1, 311.7)), dot(c, vec2<f32>(269.5, 183.3)));
@@ -131,7 +132,11 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
         let threads = select(0.16, m.params[1].z, m.params[1].z > 0.0);
         let drawn = m.uv * vec2<f32>(1.0, threads) - vec2<f32>(0.0, m.time * speed * threads);
         let run = gold_run(mix(drawn, m.uv, lake) / plate, m.time);
-        let hot = run.x * (0.85 + 0.3 * lava_noise(m.uv * 0.02 + m.time * 0.03));
+        let rush = m.uv - vec2<f32>(0.0, m.time * speed);
+        let foam = lava_noise(rush * vec2<f32>(1.3, 0.34)) * 0.5 + lava_noise(rush * vec2<f32>(4.1, 1.1) + 3.7) * 0.32 + lava_noise(rush * vec2<f32>(11.0, 3.1) + 8.2) * 0.18;
+        let foams = m.params[1].w * smoothstep(0.7, 1.0, base.color.b);
+        let smooth_hot = run.x * (0.85 + 0.3 * lava_noise(m.uv * 0.02 + m.time * 0.03));
+        let hot = mix(smooth_hot, clamp(smooth_hot * 0.45 + smoothstep(0.34, 0.78, foam) * 0.85, 0.0, 1.0), foams);
         o.emission = gold_colour(hot) * (pow(hot, 1.8) * m.params[0].x);
         o.color = vec4<f32>(0.004, 0.002, 0.001, 1.0);
         o.roughness = 1.0;

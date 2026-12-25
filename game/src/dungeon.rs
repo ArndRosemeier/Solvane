@@ -708,6 +708,8 @@ struct PreparedCave {
     /// Surfaces with a moving material of their own.
     live: Vec<landmarks::Live>,
     until: Vec<(landmarks::Live, &'static str)>,
+    /// What flies at its falls of lava.
+    drops: Vec<embers::Embers>,
     rotors: Vec<tide::Wheel>,
     spills: Vec<spill::Prepared>,
     reveal: Option<underways::Prepared>,
@@ -896,6 +898,11 @@ fn light_beds(
         coals.push(Place::new(at.x, at.y, at.z).with_scale(r / BOWL_M));
         fires.push(("campfire", at));
     }
+}
+
+/// The ladders down from every town that has a way in.
+fn town_ladders(warren: &Warren, surfaces: &mut Vec<(PreparedMesh, Place)>, lamps: &mut Vec<Lamp>) -> EngineResult<Vec<ladder::Prepared>> {
+    warren.town_entries().iter().map(|entry| ladder::prepare(warren, entry, surfaces, lamps)).collect()
 }
 
 /// Fires of a colour of their own: no coals, no smoke, no sound.
@@ -1089,7 +1096,7 @@ impl DressingBatch {
             light_cold(&blue, &mut blazes, &mut lamps);
         }
         let melt = landmarks::melt::lay(warren, &mut glows, &mut lamps, &mut solids, &mut fires)?;
-        let landmarks::Art { mut rotors, mut live, until, falls, beds, pale } =
+        let landmarks::Art { mut rotors, mut live, until, drops, falls, beds, pale } =
             landmarks::built(looks.entrance_style, warren, land, &mut glows, &mut lamps, &mut solids)?;
         live.extend(melt);
         light_cold(&pale, &mut blazes, &mut lamps);
@@ -1110,11 +1117,10 @@ impl DressingBatch {
         let mut waters = pool_waters(warren)?;
         spill::foam(&falls, &mut waters)?;
         self.pending.push_back(PreparedCave {
-            ladders: warren.town_entries().iter()
-                .map(|entry| ladder::prepare(warren, entry, &mut surfaces, &mut lamps))
-                .collect::<EngineResult<_>>()?,
+            ladders: town_ladders(warren, &mut surfaces, &mut lamps)?,
             live,
             until,
+            drops,
             rotors,
             spills: falls.into_iter().map(spill::Prepared::new).collect::<EngineResult<_>>()?,
             reveal,
@@ -1171,6 +1177,7 @@ impl DressingBatch {
             ladders,
             live,
             until,
+            drops,
             rotors,
             spills,
             reveal,
@@ -1189,6 +1196,7 @@ impl DressingBatch {
             surfaces,
             waters,
         } = self.pending.pop_front().expect("checked above");
+        shown.embers.extend(drops);
         let always = live.into_iter().map(|l| (l, None));
         for (landmarks::Live { mesh, at, name, material }, quest) in always.chain(until.into_iter().map(|(l, q)| (l, Some(q)))) {
             let id = world.place_prepared(mesh, at)?;

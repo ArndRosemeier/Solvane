@@ -53,7 +53,9 @@ pub(super) fn prepare(w: &Warren, batches: &mut Batch, lamps: &mut Vec<Lamp>, so
     let mut sheaf = Sheaf::default();
     heights::reserve(realm, w.file().seed, &mut sheaf);
     pave(w, realm, batches)?;
-    art.live.push(city::raise(w, realm, &mut sheaf, batches, lamps, solids)?);
+    let (sheets, drops) = city::raise(w, realm, &mut sheaf, batches, lamps, solids)?;
+    art.live.extend(sheets);
+    art.drops = drops;
     clad(w, realm, &sheaf, batches)?;
     // It goes when it has been let go of.
     art.until.push((gold_chain(door::hand(realm, -1.), room("anchor")? + stages::shackle())?, FREED));
