@@ -257,7 +257,9 @@ dialog[open]{animation:arrive .3s ease-out}
 }
 @media(max-width:640px),(max-aspect-ratio:9/10){
   h1 img{width:min(100%,560px)}
-  .stage .screen:after{background:linear-gradient(0deg,var(--ink) 4%,#04080dd0 38%,transparent 68%),linear-gradient(180deg,var(--ink),transparent 16%)}
+  /* The picture takes the upper part, so that its middle is not behind the text. */
+  .stage .screen>*{bottom:auto;height:64%}
+  .stage .screen:after{background:linear-gradient(0deg,var(--ink) 36%,#04080d99 48%,transparent 66%),linear-gradient(180deg,var(--ink),transparent 14%)}
   .pause{top:calc(var(--bar) + 6px);bottom:auto}
   .detail{align-self:end}
   #classes .screen:after{background:linear-gradient(0deg,var(--ink) 18%,#04080dd0 48%,transparent 74%),linear-gradient(180deg,var(--ink),transparent 16%)}
