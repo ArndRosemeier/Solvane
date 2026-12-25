@@ -117,7 +117,8 @@ pub fn hud(host: &Host, who: PlayerId) -> Option<HudView> {
             {
                 banner = Some(Banner {
                     title: site.clone(),
-                    subtitle: Some(host.region_of(who).to_string()),
+                    // A realm is a region of its own: its name is not said twice.
+                    subtitle: Some(host.region_of(who).to_string()).filter(|r| r != site),
                     age_s: a,
                 });
             }

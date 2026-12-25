@@ -20,7 +20,10 @@ impl Lookup {
             labels: file
                 .wings
                 .iter()
-                .map(|w| format!("{} · {}–{}", w.name, w.levels[0], w.levels[1]))
+                .map(|w| match w.levels {
+                    [low, high] if low == high => format!("{} · {low}", w.name),
+                    [low, high] => format!("{} · {low}–{high}", w.name),
+                })
                 .collect(),
             wings: file
                 .pieces

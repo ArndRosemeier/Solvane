@@ -398,7 +398,7 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
         for (position, inverse, half) in &obstacles {
             let d = inverse.transform_point3(p).abs() - *half;
             if d.x <= 0.38 && d.z <= 0.38 && d.y <= 0.85 {
-                blocked.insert(format!("{id} blocked at {position:?}"));
+                blocked.insert(format!("{id} at {p:?} blocked by {position:?}, {half:?} half"));
             }
         }
     };
@@ -456,8 +456,10 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
     // A table or a pillar may stand on the line through a room if one can
     // walk round it: then every free point of the line is still reached.
     if !blocked.is_empty() {
-        // A place under a town or a house is entered by its ladders alone.
-        let ladder = || w.town_entries().iter().next().unwrap().landing();
+        // A place under a town or a house is entered by its ladders alone,
+        // a realm by its ring.
+        let ring = w.realm().map(|r| r.back.at);
+        let ladder = || ring.unwrap_or_else(|| w.town_entries().iter().next().unwrap().landing());
         let reach = Reach::from(w, &obstacles, w.mouths().next().map_or_else(ladder, |m| m.at));
         let ways = w.file().pieces.iter().filter_map(|p| match &p.kind {
             PieceKind::Tunnel { points, .. } => Some((p.id.as_str(), points)),

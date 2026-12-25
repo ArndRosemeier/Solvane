@@ -75,6 +75,10 @@ with their mist and glowing eyes as `volumes` beside it.
 | `creature_snapping_turtle.glb` | snapping_turtle | AssetGenerator main 57f40bd (PR 256), built 2026-12-10 |
 | `creature_grave_wisp.glb` | grave_wisp (carrier: heart-light; the veil is `volumes`) | AssetGenerator PR 258, built 2026-12-10 |
 | `creature_dust_devil.glb` | dust_devil (carrier: whirling stones; the column is `volumes`) | AssetGenerator PR 258, built 2026-12-10 |
+| `creature_veil_tollkeeper.glb` | veil_tollkeeper, veil_toll_warden | AssetGenerator, `specs/creature_veil_tollkeeper.json`, built 2026-12-25 (PR 321) |
+| `creature_veil_master_smith.glb` | veil_master_smith | AssetGenerator, `specs/creature_veil_master_smith.json`, built 2026-12-25 (PR 321) |
+| `creature_veil_chain_keeper.glb` | veil_chain_keeper, veil_link_whelp | AssetGenerator, `specs/creature_veil_chain_keeper.json`, built 2026-12-25 (PR 321) |
+| `creature_veil_forge_hand.glb` | veil_forge_hand | AssetGenerator, `specs/creature_veil_forge_hand.json`, built 2026-12-25 (PR 321) |
 
 ## Casting clips
 

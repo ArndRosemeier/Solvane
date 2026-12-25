@@ -3,7 +3,8 @@
 // flow (on a lake: from its middle); its colour is how hot it is (red), how
 // near the bank it lies (green) and how fast it runs (blue, in 8 m/s).
 // Params: 0 = glow, metres of a plate, 1 on a lake, how much more of the melt
-// lies open than on a hillside.
+// lies open than on a hillside; 1 = whether it is gold and not rock, and whether the
+// gold runs clean, as a stream does (uv.y is then metres along it).
 
 fn lava_hash(c: vec2<f32>) -> vec2<f32> {
     let q = vec2<f32>(dot(c, vec2<f32>(127.1, 311.7)), dot(c, vec2<f32>(269.5, 183.3)));
@@ -77,6 +78,31 @@ fn lava_colour(t: f32) -> vec3<f32> {
     return mix(mix(dark, red, smoothstep(0.0, 0.35, t)), mix(orange, yellow, smoothstep(0.65, 1.0, t)), smoothstep(0.3, 0.7, t));
 }
 
+fn gold_colour(t: f32) -> vec3<f32> {
+    let dark = vec3<f32>(0.22, 0.07, 0.008);
+    let old = vec3<f32>(0.85, 0.34, 0.035);
+    let gold = vec3<f32>(1.0, 0.60, 0.13);
+    let white = vec3<f32>(1.0, 0.84, 0.42);
+    return mix(mix(dark, old, smoothstep(0.0, 0.3, t)), mix(gold, white, smoothstep(0.7, 1.0, t)), smoothstep(0.25, 0.65, t));
+}
+
+// Gold runs clean, without a crust: skins of colder metal drawn out into
+// threads and eddies over a melt that shines through. x: how hot, 0..1,
+// y: height, for its relief.
+fn gold_run(at: vec2<f32>, t: f32) -> vec2<f32> {
+    var p = at;
+    let slow = t * 0.05;
+    for (var k = 1; k <= 3; k++) {
+        let f = f32(k);
+        p += vec2<f32>(lava_noise(p.yx * 0.7 * f + slow + f * 5.1), lava_noise(p * 0.7 * f - slow + f * 2.3)) * 1.7 / f - 0.85 / f;
+    }
+    let broad = lava_noise(p * 0.8);
+    let ridge = 1.0 - abs(2.0 * lava_noise(p * vec2<f32>(1.6, 2.6) + 7.7) - 1.0);
+    let hair = 1.0 - abs(2.0 * lava_noise(p * vec2<f32>(4.3, 6.9) + 1.9) - 1.0);
+    let hot = 0.10 + 0.46 * broad * broad + 0.46 * pow(ridge, 6.0) + 0.18 * pow(hair, 6.0) * broad;
+    return vec2<f32>(clamp(hot, 0.0, 1.0), broad + 0.4 * ridge);
+}
+
 fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
     var o = base;
     let plate = m.params[0].y;
@@ -100,20 +126,31 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
     let sa = lava_skin(p - run * (a - 0.5) * every, heat, open);
     let sb = lava_skin(p - run * (b - 0.5) * every + 17.3, heat, open);
     let skin = mix(sa, sb, smoothstep(0.25, 0.75, abs(2.0 * a - 1.0)));
+    if (m.params[1].x > 0.5 && max(lake, m.params[1].y) > 0.5) {
+        let drawn = m.uv * vec2<f32>(1.0, 0.16) - vec2<f32>(0.0, m.time * speed * 0.16);
+        let run = gold_run(mix(drawn, m.uv, lake) / plate, m.time);
+        let hot = run.x * (0.85 + 0.3 * lava_noise(m.uv * 0.02 + m.time * 0.03));
+        o.emission = gold_colour(hot) * (pow(hot, 1.8) * m.params[0].x);
+        o.color = vec4<f32>(0.004, 0.002, 0.001, 1.0);
+        o.roughness = 1.0;
+        o.metallic = 0.0;
+        return o;
+    }
     // Too far away to see plates, their mean is what is left.
     let px = max(length(fwidth(p)), 1e-4);
     let far = smoothstep(0.2, 0.7, px);
     let glow = mix(skin.x, 0.16 + 0.75 * open, far);
     let breath = 0.75 + 0.5 * lava_noise(m.world_pos.xz * 0.06 + m.time * 0.11);
     // Where much lies open it has cooled: orange, with darker skins on it.
-    let tame = m.params[0].w;
+    let gold = m.params[1].x;
+    let tame = m.params[0].w * (1.0 - gold);
     let skins = mix(1.0, 0.42 + 0.62 * lava_noise((p - run * m.time) * 4.3), min(tame * 1.4, 1.0));
     let hot = clamp(glow * (0.34 + 0.4 * heat + 0.34 * open) * breath * skins, 0.0, 1.0);
     // The crust over the melt still shines dully.
     let warm = (0.05 + 0.01 * tame) * heat * open;
-    o.emission = lava_colour(hot) * vec3<f32>(1.0, 1.0 - 0.42 * tame, 1.0) * (pow(hot, 1.5) * m.params[0].x) + vec3<f32>(1.0, 0.06, 0.0) * warm;
+    o.emission = mix(lava_colour(hot), gold_colour(hot), gold) * vec3<f32>(1.0, 1.0 - 0.42 * tame, 1.0) * (pow(hot, 1.5) * m.params[0].x) + mix(vec3<f32>(1.0, 0.06, 0.0), vec3<f32>(1.0, 0.42, 0.05), gold) * warm;
     let ash = lava_noise(m.world_pos.xz * 0.9);
-    o.color = vec4<f32>(mix(vec3<f32>(0.010, 0.009, 0.010), vec3<f32>(0.040, 0.036, 0.036), ash * skin.y), 1.0);
+    o.color = vec4<f32>(mix(vec3<f32>(0.010, 0.009, 0.010), vec3<f32>(0.040, 0.036, 0.036), ash * skin.y) * mix(vec3<f32>(1.0), vec3<f32>(5.0, 3.0, 1.2), gold), 1.0);
     o.roughness = mix(0.68, 0.96, ash);
     o.metallic = 0.0;
     // The relief of the crust, for as long as its edges are wider than pixels.

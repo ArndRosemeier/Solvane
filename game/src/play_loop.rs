@@ -98,6 +98,8 @@ pub(super) struct PlayLoop {
     pub(super) delve_plan: Option<solvane_game::dungeon::delves::DelveSetPlan>,
     pub(super) rotors: Vec<solvane_game::dungeon::tide::Rotor>,
     pub(super) spills: Vec<solvane_game::dungeon::spill::Spill>,
+    /// What a quest takes away for whoever has done it (the chains of the realms).
+    pub(super) until_done: Vec<(EntityId, &'static str)>,
     pub(super) embers: Vec<solvane_game::dungeon::embers::Embers>,
     pub(super) reveal: Option<solvane_game::dungeon::underways::Reveal>,
     pub(super) grille: Option<solvane_game::dungeon::underways::sluice::Grille>,
@@ -274,6 +276,7 @@ pub(super) struct PlayLoop {
     pub(super) region_grades: BTreeMap<String, solvane_game::look::GradeShift>,
     pub(super) region_mist: solvane_game::look::MistFollow,
     pub(super) region_snow: solvane_game::look::SnowFollow,
+    pub(super) realms: solvane_game::realm::Realms,
     pub(super) region_mists: BTreeMap<String, solvane_game::look::Mist>,
     pub(super) region_waters: BTreeMap<String, solvane_game::look::WaterTint>,
     pub(super) relay: net::Relay,
@@ -1220,6 +1223,7 @@ impl PlayLoop {
                 let shown = caves.spawn_next(world, w, &dungeon_props[cave_cursor])?;
                 self.rotors.extend(shown.rotors);
                 self.spills.extend(shown.spills);
+                self.until_done.extend(shown.until);
                 self.embers.extend(shown.embers);
                 if shown.grille.is_some() {
                     self.grille = shown.grille;
@@ -1615,6 +1619,11 @@ impl PlayLoop {
         for spill in &mut self.spills {
             spill.sync(world)?;
         }
+        if let Some(me) = host.player(self.who) {
+            for &(id, quest) in &self.until_done {
+                world.set_unseen(id, me.kit.quests.done.contains(quest))?;
+            }
+        }
         for embers in &mut self.embers {
             embers.sync(world)?;
         }
@@ -1630,6 +1639,24 @@ impl PlayLoop {
         Ok(())
     }
 
+    /// Beyond the Veil no clock and no weather of Solvane's turns the sky:
+    /// whether the camera is there, and that realm's own is shown.
+    fn sky_of_a_realm(&mut self, world: &mut World) -> EngineResult<bool> {
+        let PlayLoop { ref air_follow, ref continent, ref light, ref mut realms, ref mut region_snow, ref mut weather_sys, .. } = *self;
+        let eye = world.camera().eye();
+        let back = || solvane_game::realm::Outside {
+            sky: Some(PhysicalSky::at_hour(12.)),
+            atmosphere: air_follow.as_ref().map(|a| atmosphere(a.shown())),
+            clouds: clouds_of(light),
+        };
+        if !realms.follow(world, continent, eye, back)? {
+            return Ok(false);
+        }
+        weather_sys.pause(world)?;
+        region_snow.follow(world, continent, eye)?;
+        Ok(true)
+    }
+
     /// The sky and regional weather follow the world clock.
     fn sky_and_weather(
         &mut self,
@@ -1637,6 +1664,10 @@ impl PlayLoop {
         frame: &Frame,
         t: &mut Tick,
     ) -> EngineResult<()> {
+        if self.sky_of_a_realm(world)? {
+            t.parts.mark(world, "realm");
+            return Ok(());
+        }
         let PlayLoop { ref mut air_follow, ref mut cam, clock_s, ref mut combat_hud,
             ref mut continent, ref mut glade_fog, ref mut light, ref mut pocket_world,
             ref mut region_airs, ref mut region_grades, ref mut region_mist, ref mut region_mists, ref mut region_snow,
@@ -2282,6 +2313,7 @@ impl PlayLoop {
             roster.sync(folk, played_s, matches!(session, Session::Solo) || companion);
             folk.camps_near(world, &continent.map, &near_towns).map_err(bad)?;
             folk.captain_near(world, host, &near_towns).map_err(bad)?;
+            folk.realms_near(world, &continent.dungeons, &near_towns).map_err(bad)?;
             folk.tick(world, &near_towns, towns.vram_pressure(), &|x, z| {
                 continent.height(x, z)
             })?;

@@ -19,6 +19,9 @@ pub struct OpenAir {
     /// Passages that start under rock and come out on a ledge.
     #[serde(default)]
     pub exits: Vec<String>,
+    /// Ways through the open air that a crossing carries, not the land.
+    #[serde(default)]
+    pub spans: Vec<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -87,11 +90,16 @@ impl OpenAir {
                 return bad(&format!("no way out {id}"));
             }
         }
+        for id in &self.spans {
+            if file.crossings.is_empty() || !file.pieces.iter().any(|p| &p.id == id) {
+                return bad(&format!("nothing carries {id}"));
+            }
+        }
         Ok(())
     }
 
     pub(super) fn holds(&self, id: &str) -> bool {
-        self.ledges.iter().any(|l| l.piece == id)
+        self.ledges.iter().any(|l| l.piece == id) || self.spans.iter().any(|s| s == id)
     }
 
     fn near<'a>(&'a self, pieces: &'a [PieceDef], x: f32, z: f32) -> impl Iterator<Item = Near<'a>> {
@@ -244,7 +252,7 @@ mod tests {
 
     #[test]
     fn a_ledge_is_level_with_a_wall_above_and_a_drop_below() {
-        let o = OpenAir { ledges: vec![ledge("court")], exits: vec![] };
+        let o = OpenAir { ledges: vec![ledge("court")], ..Default::default() };
         let land = |x: f32| 50. + x * 2.; // a steep mountainside
         let h = |x: f32| o.height(&court(), 7, x, 0., land(x));
         for x in [-20., 0., 20.] {
@@ -258,7 +266,7 @@ mod tests {
     #[test]
     fn a_bridge_of_rock_stands_over_the_gulf_it_was_cut_from() {
         let span = Ledge { gulf_m: 40., ..ledge("span") };
-        let o = OpenAir { ledges: vec![span], exits: vec![] };
+        let o = OpenAir { ledges: vec![span], ..Default::default() };
         let h = |z: f32| o.height(&court(), 7, 40., z, 52.);
         assert_eq!(h(0.), 50.);
         assert!(h(18.) < 25. && h(-18.) < 25., "{} {}", h(18.), h(-18.));

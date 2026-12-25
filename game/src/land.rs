@@ -932,6 +932,13 @@ pub fn game_continent(data: &Path, area: Arc<Area>, cell_m: f32) -> EngineResult
     let sites = checked_dungeons(&id, warrens, |place| {
         land.map.places.iter().any(|p| p.id == place)
     })?;
+    for w in &sites {
+        if let Some(r) = w.realm().filter(|r| !land.map.regions.iter().any(|b| b.biome == r.ground)) {
+            return Err(EngineError::InvalidValue(format!(
+                "{id}: the realm '{}' has the unknown ground '{}'", w.id(), r.ground
+            )));
+        }
+    }
     Ok(land.with_dungeons(sites))
 }
 

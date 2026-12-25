@@ -92,8 +92,7 @@ impl GmSource {
     ) -> Self {
         let map = &continent.map;
         let regions = map
-            .regions
-            .iter()
+            .charted()
             .map(|r| GmRegion {
                 name: r.name.clone(),
                 levels: r.levels,

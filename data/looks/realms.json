@@ -1,0 +1,22 @@
+{
+  "veil_of_flame": {
+    "note": "Plum sky, pale ash clouds, and one warm light that comes from below (calibration/veil_of_flame/concept).",
+    "hour": 16.4,
+    "scatters": [8.0, 5.9, 14],
+    "swallows": [0.6, 7, 1.2],
+    "haze": 8,
+    "haze_height_m": 900,
+    "distance_scale": 9,
+    "sun": 0.8,
+    "ground": [0.85, 0.66, 0.68],
+    "cover": 0.56,
+    "clouds_m": [700, 420, 900],
+    "density": 0.45,
+    "grade": {"exposure": -0.25, "contrast": 1.18, "saturation": 1.08},
+    "glow": "#FFAC48",
+    "glow_strength": 3.2,
+    "glow_rise_m": 21,
+    "glow_air": 0.0003,
+    "sparks": 5
+  }
+}

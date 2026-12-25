@@ -530,6 +530,22 @@
         {"id": "hall_throne", "name": "Throne", "at": [4898.0, -6300.5], "y": 104, "mobs": [{"creature": "king_torvald", "level": 58, "at": [0.0, 0.0], "yaw_deg": -180}]}
       ]
     },
+    "veil_of_flame": {
+      "camps": [
+        {"id": "veil_bucket_line", "name": "The Bucket Line", "at": [-12026, 1140], "y": 80, "mobs": [{"creature": "veil_forge_hand", "level": 60, "at": [-3, -2], "yaw_deg": 30}, {"creature": "veil_forge_hand", "level": 60, "at": [3, -4], "yaw_deg": -20}, {"creature": "veil_rising_spark", "level": 60, "at": [0, 3], "yaw_deg": 0}]},
+        {"id": "veil_cooling_stage", "name": "Cooling Stage", "at": [-12082, 1112], "y": 72, "mobs": [{"creature": "veil_gilded_golem", "level": 60, "at": [0, -1], "yaw_deg": 70}, {"creature": "veil_forge_hand", "level": 60, "at": [4, 3], "yaw_deg": 40}]},
+        {"id": "veil_toll_walk", "name": "Toll Watch", "at": [-12020, 1118], "y": 80, "patrol": {"route": [[0, 0], [12, -32]], "floors": [80, 80], "pause_s": [3, 7]}, "mobs": [{"creature": "veil_toll_warden", "level": 60, "at": [0, 0]}, {"creature": "veil_forge_hand", "level": 60, "at": [0, 3]}]},
+        {"id": "veil_scales", "name": "The Scales", "at": [-12000, 1046], "y": 80, "mobs": [{"creature": "veil_tollkeeper", "level": 60, "at": [0, 0], "yaw_deg": 0}]},
+        {"id": "veil_smith_square", "name": "Smiths’ Square", "at": [-11956, 960], "y": 98, "mobs": [{"creature": "veil_forge_hand", "level": 60, "at": [-4, 1], "yaw_deg": 10}, {"creature": "veil_forge_hand", "level": 60, "at": [3, 4], "yaw_deg": -30}, {"creature": "veil_toll_warden", "level": 60, "at": [0, -4], "yaw_deg": 0}]},
+        {"id": "veil_mould_house", "name": "The Mould House", "at": [-11909, 980], "y": 97, "mobs": [{"creature": "veil_gilded_golem", "level": 60, "at": [1, 0], "yaw_deg": -90}, {"creature": "veil_forge_hand", "level": 60, "at": [-3, 4], "yaw_deg": -120}]},
+        {"id": "veil_quench_house", "name": "The Quench House", "at": [-12002, 924], "y": 99, "mobs": [{"creature": "veil_rising_spark", "level": 60, "at": [-3, 0], "yaw_deg": 60}, {"creature": "veil_rising_spark", "level": 60, "at": [2, -3], "yaw_deg": 90}, {"creature": "veil_forge_hand", "level": 60, "at": [3, 3], "yaw_deg": 90}]},
+        {"id": "veil_street_watch", "name": "Street Watch", "at": [-11946, 944], "y": 98, "patrol": {"route": [[0, 0], [5, -8], [10, -16], [18, -24]], "floors": [98, 99.9, 101.7, 103.9], "pause_s": [3, 7]}, "mobs": [{"creature": "veil_toll_warden", "level": 60, "at": [0, 0]}, {"creature": "veil_rising_spark", "level": 60, "at": [0, 3]}]},
+        {"id": "veil_hammer_hall", "name": "The Hammer Hall", "at": [-11908, 894], "y": 104, "mobs": [{"creature": "veil_master_smith", "level": 60, "at": [0, 0], "yaw_deg": 0}]},
+        {"id": "veil_falls_landing", "name": "The Falls Landing", "at": [-11936, 820], "y": 104, "mobs": [{"creature": "veil_gilded_golem", "level": 60, "at": [-3, 0], "yaw_deg": 60}, {"creature": "veil_rising_spark", "level": 60, "at": [3, -3], "yaw_deg": 40}, {"creature": "veil_rising_spark", "level": 60, "at": [4, 3], "yaw_deg": 70}]},
+        {"id": "veil_anchor_foot", "name": "The Foot of the Chain", "at": [-12080, 848], "y": 137, "mobs": [{"creature": "veil_link_whelp", "level": 60, "at": [-4, 0], "yaw_deg": 90}, {"creature": "veil_link_whelp", "level": 60, "at": [4, -3], "yaw_deg": 60}]},
+        {"id": "veil_anchor", "name": "The Anvil of the First Chain", "at": [-12078, 920], "y": 137, "mobs": [{"creature": "veil_chain_keeper", "level": 60, "at": [0, 0], "yaw_deg": 180}]}
+      ]
+    },
     "sky_roost_of_vaelryx": {
       "camps": [
         {"id": "sky_moult_hall", "name": "Shed Skins", "at": [2352.0, -7203.0], "y": 187, "mobs": [{"creature": "frost_drake", "level": 52, "at": [-4.5, -6.0], "yaw_deg": 30}, {"creature": "frost_drake", "level": 52, "at": [4.5, 6.0], "yaw_deg": -10}]},
