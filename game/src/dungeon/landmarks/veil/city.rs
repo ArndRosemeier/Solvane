@@ -115,6 +115,9 @@ fn plan(realm: &Realm, seed: u64, clear: impl Fn(Vec2, f32) -> bool) -> Vec<Hous
         if far > 0.93 || off_spire < r * 0.8 || rng.f32() < far * 0.55 {
             continue;
         }
+        if realm.off_high_lava(seed, realm.at[0] + local.x, realm.at[1] + local.y) < r + 5. {
+            continue;
+        }
         let apart = rng.range([0.7, 1.05]);
         if out.iter().any(|h| h.at.distance(local) < (h.radius() + r) * apart) || !clear(local, r + BERTH_M) {
             continue;
@@ -153,6 +156,9 @@ pub(super) fn raise(w: &Warren, realm: &Realm, sheaf: &mut Sheaf, batches: &mut 
         })
     };
     let mut houses = plan(realm, seed, clear);
+    // No rock stands under a house in the way of a mountain's gold.
+    let runs = heights::runs(realm, seed);
+    houses.retain(|h| runs.iter().all(|(p, half)| p.distance(h.at) > h.radius() + half));
     let mut rng = Rng::new(seed ^ 0xF0F0);
     let looks = || (0..KINDS.len()).flat_map(|k| (0..TAKES).map(move |t| (k, t)));
     let mut built = vec![];
@@ -183,12 +189,13 @@ pub(super) fn raise(w: &Warren, realm: &Realm, sheaf: &mut Sheaf, batches: &mut 
     let basins = super::stages::raise(w, realm, batches, lamps, solids)?;
     let mut gold = rising(realm, &houses, &basins, &mut rng)?;
     super::stages::gutters(w, realm, &mut gold, batches)?;
+    heights::climb(w, realm, &mut gold, lamps)?;
     super::stages::spill(w, realm, &mut gold, (batches, lamps, solids))?;
     Ok(Live {
         mesh: gold.prepare(),
         at: Place::new(realm.at[0], 0., realm.at[1]),
         name: "gold rise",
-        material: skin("gold rise", 3.4, [2.4, 0., 0.75]).param(1, [1., 1., 0., 0.]),
+        material: skin("gold rise", 3.4, [2.4, 0., 0.75]).param(1, [1., 1., 0.07, 0.]),
     })
 }
 
@@ -648,6 +655,7 @@ fn spire(realm: &Realm, batches: &mut Batch, rng: &mut Rng) -> EngineResult<()> 
 /// and past them, out of the lake, to break into drops far overhead.
 fn rising(realm: &Realm, houses: &[House], basins: &[Vec3], rng: &mut Rng) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
+    let origin = Vec2::from(realm.at);
     for h in houses {
         let up = h.floor - realm.lava_m;
         if rng.f32() > 0.72 || !(9. ..110.).contains(&up) {
@@ -658,6 +666,15 @@ fn rising(realm: &Realm, houses: &[House], basins: &[Vec3], rng: &mut Rng) -> En
         let foot = v(h.at.x, realm.lava_m - 0.5, h.at.y) + out * (h.radius() + POST_M * 2.6);
         let mouth = v(h.at.x, h.floor + 1.5, h.at.y) + out * h.radius() * 0.8;
         stream(&mut m, foot, mouth, rng.range([0.8, 2.4]), rng)?;
+    }
+    // The spire drinks from the pan at its foot.
+    if let Some(pan) = realm.pans.iter().find(|p| p.line.iter().any(|q| (Vec2::from(*q) - origin).distance(SPIRE.into()) < SPIRE_R)) {
+        let to = (-Vec2::from(SPIRE) - Vec2::Y * 72.).normalize();
+        for (turn, mouth, half) in [(-0.62, 163., 2.3), (0.05, 166., 3.4), (0.7, 160., 2.7)] {
+            let d = to.rotate(Vec2::from_angle(turn));
+            let at = |r: f32, y: f32| v(SPIRE[0] + d.x * r, y, SPIRE[1] + d.y * r);
+            stream(&mut m, at(SPIRE_R * 0.94, pan.level_m - 0.5), at(SPIRE_R * 0.7, mouth), half, rng)?;
+        }
     }
     // Out of a basin it goes straight up, higher than any roof.
     for &foot in basins {
@@ -683,7 +700,7 @@ fn stream(m: &mut Mesh, foot: Vec3, mouth: Vec3, half: f32, rng: &mut Rng) -> En
         let y = foot.y + tall * (t / 0.9).min(1.) + 0.8 * (bend * std::f32::consts::PI).sin();
         let c = v(foot.x, y, foot.z) + out * bend * bend + side * (0.25 * (t * 9. + sway).sin());
         let splash = 1. + 1.9 * (-t * tall / 2.2).exp();
-        let wide = half * splash * (1. + 0.16 * (t * tall * 0.9 + sway).sin());
+        let wide = half * splash * (1. + 0.16 / half.max(1.) * (t * tall * 0.9 + sway).sin());
         let row = (0..=SIDES).map(|k| {
             let a = TAU * (k % SIDES) as f32 / SIDES as f32;
             let p = c + side * (a.cos() * wide) + front * (a.sin() * wide * 0.45);

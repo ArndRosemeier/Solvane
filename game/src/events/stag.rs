@@ -11,6 +11,7 @@ use engine::parallel::Job;
 use engine::prelude::*;
 use solvane_areas::continent::Continent;
 use solvane_areas::noise::Rng;
+use solvane_base::ease::smoothstep;
 use solvane_base::{angle, flat};
 use solvane_rules::happenings::{Happening, Kind};
 use std::f32::consts::TAU;
@@ -23,9 +24,13 @@ const FAR_M: f32 = 380.0;
 const SCALE: f32 = 1.22;
 /// It runs with this clip from this pace on, and walks below it.
 const RUNS_MPS: f32 = 2.6;
-/// How hard it is drawn round to where it wants to face, standing and on the
-/// way ([`glide`]): it gathers its turn and lets it run out.
+/// How hard it is drawn round to where it wants to face, standing and at a
+/// run ([`glide`]): it gathers its turn and lets it run out. It sets off
+/// turned to the side, so the pull grows with its pace: at full strength from
+/// the first step it spun round in a fifth of a second.
 const TURNS: [f32; 2] = [12.0, 80.0];
+/// One clip runs over into the next this long: up from grazing to a walk.
+const FADES_S: f32 = 0.6;
 /// And how hard it is tipped to the slope of the ground.
 const TIPS: f32 = 200.0;
 /// Its feet are on the ground over this much of it, metres: the drawn ground
@@ -122,6 +127,7 @@ impl Stags {
             let place = Place::new(feet.x, feet.y, feet.z).with_yaw_deg(yaw).with_scale(SCALE);
             let entity = world.spawn_animated_shared(model, place)?;
             world.play_animation(entity, "Idle")?;
+            world.set_animation_blend(entity, FADES_S)?;
             self.body = Some(Stag { entity, clip: "Idle", yaw, pitch: 0.0, turning: 0.0, tipping: 0.0 });
         }
         Ok(())
@@ -208,7 +214,8 @@ impl Stag {
             None => way_yaw,
         };
         let to = self.yaw + angle::turn_deg(self.yaw, to);
-        glide(&mut self.yaw, &mut self.turning, to, TURNS[usize::from(!stands)], dt);
+        let pull = TURNS[0] + (TURNS[1] - TURNS[0]) * smoothstep(0.0, RUNS_MPS * 1.5, mps);
+        glide(&mut self.yaw, &mut self.turning, to, pull, dt);
         let clip = if stands { "Idle" } else if mps < RUNS_MPS { "Walk" } else { "Run" };
         if clip != self.clip {
             self.clip = clip;
