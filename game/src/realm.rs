@@ -101,15 +101,16 @@ impl Realms {
         Ok(Self { looks, inside: None, sparks: vec![] })
     }
 
-    /// Once a frame: shows the sky of the realm `eye` is in and gives the turn
-    /// of its grade. `None` outside, once `back` has given Solvane its own again.
+    /// Once a frame: shows the sky and the colours of the realm `eye` is in, its
+    /// own alone, with nothing of Solvane's grade under them. False outside, once
+    /// `back` has given Solvane its sky again.
     pub fn follow(
         &mut self,
         world: &mut World,
         land: &Continent,
         eye: Vec3,
         back: impl FnOnce() -> Outside,
-    ) -> EngineResult<Option<GradeShift>> {
+    ) -> EngineResult<bool> {
         let Some(w) = land.realm_at(eye.x, eye.z) else {
             if self.inside.take().is_some() {
                 let was = back();
@@ -119,7 +120,7 @@ impl Realms {
                 world.set_floor_glow(None)?;
                 self.quench(world);
             }
-            return Ok(None);
+            return Ok(false);
         };
         let look = (self.looks.get(w.id()))
             .ok_or_else(|| EngineError::InvalidValue(format!("realms.json has no sky for {}", w.id())))?
@@ -145,7 +146,17 @@ impl Realms {
             };
             self.rise(world, eye, look.sparks, r.lava_m, on_lava)?;
         }
-        Ok(Some(look.grade))
+        let g = &look.grade;
+        world.set_color_grade(ColorGrade {
+            exposure: g.exposure,
+            contrast: g.contrast,
+            saturation: g.saturation,
+            temperature: g.temperature,
+            shadows: Vec3::from_array(g.shadows),
+            highlights: Vec3::from_array(g.highlights),
+            ..Default::default()
+        })?;
+        Ok(true)
     }
 
     /// Sparks and drops of gold go up round the eye, from the lava to over
@@ -179,7 +190,7 @@ impl Realms {
                     .with_acceleration(Vec3::Y * 0.5)
                     .with_drag(0.)
                     .with_lifetime(4.5)
-                    .with_size(0.42)
+                    .with_size(0.32)
                     .with_velocity_stretch(0.14)
                     .with_color(rgb(255, 205, 104))
                     .with_secondary_color(rgb(255, 142, 40));

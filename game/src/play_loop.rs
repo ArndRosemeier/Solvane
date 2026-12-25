@@ -1649,10 +1649,11 @@ impl PlayLoop {
             atmosphere: air_follow.as_ref().map(|a| atmosphere(a.shown())),
             clouds: clouds_of(light),
         };
-        let Some(grade) = realms.follow(world, continent, eye, back)? else { return Ok(false) };
+        if !realms.follow(world, continent, eye, back)? {
+            return Ok(false);
+        }
         weather_sys.pause(world)?;
         region_snow.follow(world, continent, eye)?;
-        apply_grade(world, light, 0., &grade)?;
         Ok(true)
     }
 

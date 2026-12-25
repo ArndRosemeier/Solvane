@@ -387,7 +387,6 @@
       }
     },
     "creatures": {
-      "veil_forge_hand": "hammer_1h",
       "arch_weaver_vexis": "staff",
       "ash_well_oathbreaker": "axe_1h",
       "bilge_baron_skrixx": "scimitar",

@@ -247,17 +247,7 @@ fn main() -> EngineResult<()> {
                 atmosphere: None,
                 clouds: None,
             };
-            if let Some(g) = realms.follow(world, &c, eye, solvane)? {
-                world.set_color_grade(ColorGrade {
-                    exposure: g.exposure,
-                    contrast: g.contrast,
-                    saturation: g.saturation,
-                    temperature: g.temperature,
-                    shadows: Vec3::from_array(g.shadows),
-                    highlights: Vec3::from_array(g.highlights),
-                    ..Default::default()
-                })?;
-            }
+            realms.follow(world, &c, eye, solvane)?;
             if let Some(w) = &mut wonders {
                 w.update(world, eye, &[eye - Vec3::Y * 2.], frame.dt)?;
             }
