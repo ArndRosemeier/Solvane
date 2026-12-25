@@ -196,6 +196,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9e1b586273c5702936fe7b7d6896644d8be71e6314cfe09d3167c95f712589e8"
 
 [[package]]
+name = "base64"
+version = "0.22.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
+
+[[package]]
 name = "bestiary"
 version = "0.1.0"
 dependencies = [
@@ -455,6 +461,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4ca0197aee26d1ae37445ee532fefce43251d24cc7c166799f4d46817f1d3973"
 dependencies = [
  "crossbeam-utils",
+]
+
+[[package]]
+name = "console_error_panic_hook"
+version = "0.1.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a06aeb73f470f66dcdbf7223caeebb85984942f22f1adb2a088cf9668146bbbc"
+dependencies = [
+ "cfg-if",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -830,13 +846,15 @@ dependencies = [
 
 [[package]]
 name = "engine"
-version = "0.540.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=4c18770c58b2f8d0ce5a06ef046daa362f53a001#4c18770c58b2f8d0ce5a06ef046daa362f53a001"
+version = "0.549.0"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=458a39f2c5aa4daf777154fb64943bf274b41fad#458a39f2c5aa4daf777154fb64943bf274b41fad"
 dependencies = [
  "ab_glyph",
  "ash",
+ "base64 0.22.1",
  "bytemuck",
  "clipper2-rust",
+ "console_error_panic_hook",
  "egui",
  "egui-wgpu",
  "egui-winit",
@@ -848,8 +866,10 @@ dependencies = [
  "gpu-alloc",
  "half",
  "image",
+ "js-sys",
  "libc",
  "meshopt",
+ "meshopt-web",
  "naga",
  "noise",
  "pollster",
@@ -861,6 +881,10 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.21",
  "tiny-skia",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "web-time",
  "wgpu",
  "wgpu-core",
  "windows-sys 0.59.0",
@@ -870,7 +894,7 @@ dependencies = [
 [[package]]
 name = "engine_canopy"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=4c18770c58b2f8d0ce5a06ef046daa362f53a001#4c18770c58b2f8d0ce5a06ef046daa362f53a001"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=458a39f2c5aa4daf777154fb64943bf274b41fad#458a39f2c5aa4daf777154fb64943bf274b41fad"
 dependencies = [
  "engine",
  "engine_seams",
@@ -879,7 +903,7 @@ dependencies = [
 [[package]]
 name = "engine_procgen"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=4c18770c58b2f8d0ce5a06ef046daa362f53a001#4c18770c58b2f8d0ce5a06ef046daa362f53a001"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=458a39f2c5aa4daf777154fb64943bf274b41fad#458a39f2c5aa4daf777154fb64943bf274b41fad"
 dependencies = [
  "engine_seams",
  "glam 0.33.12",
@@ -889,12 +913,12 @@ dependencies = [
 [[package]]
 name = "engine_seams"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=4c18770c58b2f8d0ce5a06ef046daa362f53a001#4c18770c58b2f8d0ce5a06ef046daa362f53a001"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=458a39f2c5aa4daf777154fb64943bf274b41fad#458a39f2c5aa4daf777154fb64943bf274b41fad"
 
 [[package]]
 name = "engine_waterfalls"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=4c18770c58b2f8d0ce5a06ef046daa362f53a001#4c18770c58b2f8d0ce5a06ef046daa362f53a001"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=458a39f2c5aa4daf777154fb64943bf274b41fad#458a39f2c5aa4daf777154fb64943bf274b41fad"
 dependencies = [
  "engine",
  "engine_seams",
@@ -1192,7 +1216,7 @@ version = "1.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3ce1918195723ce6ac74e80542c5a96a40c2b26162c1957a5cd70799b8cacf7"
 dependencies = [
- "base64",
+ "base64 0.13.1",
  "byteorder",
  "gltf-json",
  "image",
@@ -1248,7 +1272,7 @@ dependencies = [
 [[package]]
 name = "gpu-alloc"
 version = "0.6.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=4c18770c58b2f8d0ce5a06ef046daa362f53a001#4c18770c58b2f8d0ce5a06ef046daa362f53a001"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=458a39f2c5aa4daf777154fb64943bf274b41fad#458a39f2c5aa4daf777154fb64943bf274b41fad"
 dependencies = [
  "bitflags 2.13.2",
  "gpu-alloc-types",
@@ -1818,6 +1842,17 @@ name = "meshopt"
 version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a403c16e3ca5752600e1d4c5ba3ba2a6496f407ded66e767f05279514363f461"
+dependencies = [
+ "bitflags 2.13.2",
+ "cc",
+ "float-cmp",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "meshopt-web"
+version = "0.7.0"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=458a39f2c5aa4daf777154fb64943bf274b41fad#458a39f2c5aa4daf777154fb64943bf274b41fad"
 dependencies = [
  "bitflags 2.13.2",
  "cc",
@@ -4112,7 +4147,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wgpu"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=4c18770c58b2f8d0ce5a06ef046daa362f53a001#4c18770c58b2f8d0ce5a06ef046daa362f53a001"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=458a39f2c5aa4daf777154fb64943bf274b41fad#458a39f2c5aa4daf777154fb64943bf274b41fad"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.2",
@@ -4139,7 +4174,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=4c18770c58b2f8d0ce5a06ef046daa362f53a001#4c18770c58b2f8d0ce5a06ef046daa362f53a001"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=458a39f2c5aa4daf777154fb64943bf274b41fad#458a39f2c5aa4daf777154fb64943bf274b41fad"
 dependencies = [
  "arrayvec",
  "bit-set",

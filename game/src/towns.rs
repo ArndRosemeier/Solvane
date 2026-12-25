@@ -17,6 +17,7 @@
 
 pub(crate) mod landmarks;
 pub use landmarks::athenaeum::{cellar_light, under_dome};
+pub use landmarks::holds::hold_light;
 pub(crate) use landmarks::athenaeum::archive_seat;
 pub use moment::Moment;
 pub(crate) mod canopy;

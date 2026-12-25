@@ -2657,6 +2657,9 @@ impl Continent {
     /// a wall, and the lips that close over a cleft, count as no roof: the
     /// ground under one is lit from the side. `None` there and in the open.
     pub fn roof_top(&self, x: f32, z: f32) -> Option<f32> {
+        if let Some(top) = self.holds.iter().find_map(|h| h.roof_top(x, z)) {
+            return Some(top);
+        }
         let (rock, rise) = self.rock_at(x, z)?;
         let h = self.height(x, z);
         let base = h - rise;
