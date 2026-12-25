@@ -13,6 +13,7 @@ use engine::prelude::*;
 use fire::Fire;
 use plume::Plume;
 use sheet::Sheet;
+pub(crate) use sheet::{put, quads};
 use solvane_areas::continent::{volcano::Volcano, Continent};
 use solvane_base::flat;
 use std::sync::Arc;
@@ -41,10 +42,14 @@ fn skins() -> [CustomMaterial; 2] {
         ("lava flow", PLATE_M, 0.0),
         ("lava lake", LAKE_PLATE_M, 1.0),
     ]
-    .map(|(name, plate, lake)| {
-        CustomMaterial::new(name, include_str!("volcano/lava.wgsl"))
-            .param(0, [GLOW, plate, lake, 0.0])
-    })
+    .map(|(name, plate, lake)| skin(name, GLOW, [plate, lake, 0.0]))
+}
+
+/// The skin of lava that runs (or lies in a `lake`, 1), in plates of crust
+/// `plate` metres across, with so much of it `open` between them (0..1): the
+/// one way lava looks, wherever it is. `glow` is how brightly it shines.
+pub(crate) fn skin(name: &str, glow: f32, [plate, lake, open]: [f32; 3]) -> CustomMaterial {
+    CustomMaterial::new(name, include_str!("volcano/lava.wgsl")).param(0, [glow, plate, lake, open])
 }
 
 /// The one keeper of what volcanoes add to the drawn world.

@@ -38,6 +38,7 @@ mod cyclic;
 mod delves;
 mod excavation;
 mod flood;
+pub mod melt;
 mod form;
 mod hollows;
 pub mod layout;
@@ -128,6 +129,9 @@ pub struct WarrenFile {
     pub pieces: Vec<PieceDef>,
     #[serde(default)]
     pub pools: Vec<Pool>,
+    /// Lava running in beds cut into its floors.
+    #[serde(default)]
+    pub lava: Vec<melt::LavaRun>,
     #[serde(default)]
     pub gates: Vec<Gate>,
     #[serde(default)]
@@ -523,6 +527,7 @@ pub struct Warren {
     /// Where each pool's water stands, in the order of the file's pools:
     /// each filled on the first question that needs it.
     floods: Vec<flood::Water>,
+    lava: Vec<melt::Lava>,
 }
 
 /// Wall roughness (metres) and how deep the floor noise goes.
@@ -679,6 +684,13 @@ impl Warren {
             p.survey(&mut min, &mut max);
         }
         let fittings = Fittings::build(&file)?;
+        let lava = (file.lava.iter()).map(melt::Lava::new).collect::<Result<Vec<_>, _>>()?;
+        for (lo, hi) in lava.iter().map(melt::Lava::bounds) {
+            for k in 0..3 {
+                min[k] = min[k].min(lo[k]);
+                max[k] = max[k].max(hi[k]);
+            }
+        }
         let floods = file.pools.iter().map(|_| Default::default()).collect();
         let mut warren = Self {
             fittings: Fittings::default(),
@@ -691,6 +703,7 @@ impl Warren {
             min,
             max,
             floods,
+            lava,
         };
         warren.check_landings()?;
         warren.fittings = fittings.mounted(&warren)?;
@@ -741,6 +754,9 @@ impl Warren {
         for entry in self.town_entries() {
             best = best.max(entry.air(p));
         }
+        for run in &self.lava {
+            best = best.max(run.air(p));
+        }
         // At a gate's ends the rock is cut to the doorway's own outline.
         for g in &self.file.gates {
             for end in [&g.outside, &g.inside] {
@@ -772,6 +788,11 @@ impl Warren {
             }
             let y = pc.min[1] - 2.0;
             lo = Some(lo.map_or(y, |l: f32| l.min(y)));
+        }
+        for (from, to) in self.lava.iter().map(melt::Lava::bounds) {
+            if to[0] >= min[0] && from[0] <= max[0] && to[2] >= min[1] && from[2] <= max[1] {
+                lo = Some(lo.map_or(from[1], |l| l.min(from[1])));
+            }
         }
         lo
     }
@@ -807,9 +828,13 @@ impl Warren {
     }
 
     /// The floor under `q` (as [`Self::floor_below`]) where no pool's water
-    /// stands on it: a brazier or a fire is never set in the water.
+    /// stands on it and no lava runs: a brazier or a fire is never set in
+    /// the water, nor on the kerb of a canal.
     pub fn dry_floor_below(&self, q: [f32; 3], reach: f32) -> Option<f32> {
         let f = self.floor_below(q, reach)?;
+        if self.by_lava(q[0], f, q[2], 0.6) {
+            return None;
+        }
         // No pool stands that high: no water to ask about.
         if self.file.pools.iter().all(|p| p.level <= f - 0.05) {
             return Some(f);
@@ -993,6 +1018,11 @@ impl Warren {
             .crossings
             .iter()
             .filter_map(|s| s.below(p, end))
+            .chain(
+                (self.lava.iter())
+                    .filter_map(|l| l.bridge(p[0], p[2]))
+                    .filter(|y| (end..=p[1]).contains(y)),
+            )
             .reduce(f32::max);
         let end = deck.unwrap_or(end);
         while y > end {

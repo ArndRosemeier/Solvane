@@ -98,6 +98,7 @@ pub(super) struct PlayLoop {
     pub(super) delve_plan: Option<solvane_game::dungeon::delves::DelveSetPlan>,
     pub(super) rotors: Vec<solvane_game::dungeon::tide::Rotor>,
     pub(super) spills: Vec<solvane_game::dungeon::spill::Spill>,
+    pub(super) embers: Vec<solvane_game::dungeon::embers::Embers>,
     pub(super) reveal: Option<solvane_game::dungeon::underways::Reveal>,
     pub(super) grille: Option<solvane_game::dungeon::underways::sluice::Grille>,
     pub(super) slime: Option<solvane_game::dungeon::underways::slime::Warning>,
@@ -1219,6 +1220,7 @@ impl PlayLoop {
                 let shown = caves.spawn_next(world, w, &dungeon_props[cave_cursor])?;
                 self.rotors.extend(shown.rotors);
                 self.spills.extend(shown.spills);
+                self.embers.extend(shown.embers);
                 if shown.grille.is_some() {
                     self.grille = shown.grille;
                 }
@@ -1612,6 +1614,9 @@ impl PlayLoop {
         }
         for spill in &mut self.spills {
             spill.sync(world)?;
+        }
+        for embers in &mut self.embers {
+            embers.sync(world)?;
         }
         for shaft in &mut self.shafts {
             shaft.sync(world, host, t.me, if intents_out.frozen { 0. } else { frame.dt })?;

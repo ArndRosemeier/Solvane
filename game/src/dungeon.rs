@@ -25,6 +25,7 @@ pub(crate) use fires::material as burning;
 pub(crate) use landmarks::briar::moving as beating_briar;
 pub(crate) use landmarks::conclave::moving as drowned_conclave;
 pub(crate) use landmarks::fang::material as reverse_current;
+pub mod embers;
 pub mod spill;
 pub mod tide;
 pub mod underways;
@@ -621,6 +622,8 @@ pub struct DungeonShown {
     pub ladders: Vec<ladder::Ladder>,
     pub rotors: Vec<tide::Rotor>,
     pub spills: Vec<spill::Spill>,
+    /// What rises from its lava.
+    pub embers: Vec<embers::Embers>,
     pub reveal: Option<underways::Reveal>,
     pub grille: Option<underways::sluice::Grille>,
     pub lamps: Vec<LampId>,
@@ -1082,8 +1085,10 @@ impl DressingBatch {
             let blue: Vec<_> = cold.iter().map(|&bed| (bed, COLD_FIRE)).collect();
             light_cold(&blue, &mut blazes, &mut lamps);
         }
-        let landmarks::Art { mut rotors, live, falls, beds, pale } =
+        let melt = landmarks::melt::lay(warren, &mut glows, &mut lamps, &mut solids, &mut fires)?;
+        let landmarks::Art { mut rotors, mut live, falls, beds, pale } =
             landmarks::built(looks.entrance_style, warren, land, &mut glows, &mut lamps, &mut solids)?;
+        live.extend(melt);
         light_cold(&pale, &mut blazes, &mut lamps);
         light_beds(&beds, &lights.brazier, &mut blazes, &mut coals[0], &mut fires);
         if let Some(mill) = &looks.tide_mill {
@@ -1148,6 +1153,7 @@ impl DressingBatch {
             ladders: vec![],
             rotors: vec![],
             spills: vec![],
+            embers: embers::of(warren),
             reveal: None,
             grille: None,
             lamps: vec![],
