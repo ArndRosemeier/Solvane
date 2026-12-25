@@ -16,6 +16,7 @@
 //! - `window_ride`: stream continuously through the same breach at CONT_SPEED.
 //! - `place`: from `CONT_FROM`'s road, looking at the place (`CONT_TO`).
 //! - `CONT_EYE` / `CONT_LOOK` = "x,z,height above ground": any camera.
+//! - `CONT_FAR`: metres of view distance (6000; a look sweep of the game draws 1500).
 //!
 //! Run: `cargo run --release -p continent`; a frame log on a real GPU:
 //! `cargo run --release -p continent` and read `target/continent/frames.csv`.
@@ -341,7 +342,7 @@ fn main() -> EngineResult<()> {
                 world.set_view_distance(if view == "habitat_tour" {
                     1400.0
                 } else {
-                    6000.0
+                    num("CONT_FAR", 6000.0)
                 })?;
                 world.set_camera_lens(FOV_Y, 0.1);
                 let mut loader = solvane_game::land::LandLoader::new(
