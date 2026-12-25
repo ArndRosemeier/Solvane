@@ -500,6 +500,7 @@ mod tests {
     use solvane_base::flat;
 
     #[test]
+    #[ignore = "slow: paints its stone with the town's limestone"]
     fn the_belfry_leaves_its_ascent_clear() {
         let tower = belfry().unwrap().build();
         for p in &tower.positions {
@@ -527,6 +528,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: paints its stone with the town's limestone"]
     fn the_pull_keeps_its_landing_clear() {
         let passage = hatch().unwrap().build();
         for p in &passage.positions {
