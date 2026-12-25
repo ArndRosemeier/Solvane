@@ -130,7 +130,10 @@ section#gallery{background:radial-gradient(ellipse at 50% 20%,#10273688,transpar
 .orrery span{color:var(--brass);font-size:12px}
 #atlas{display:block;width:100%;height:auto;touch-action:pan-y;cursor:grab}
 #atlas:active{cursor:grabbing}
-#gallery .filters{max-width:620px;margin:1.55em auto 1.3em}
+#gallery .filters{display:flex;justify-content:center;gap:clamp(24px,2.6vw,48px);margin:1.55em auto 1.3em}
+#gallery .filters[hidden]{display:none}
+#gallery .filters button{padding:.5em .2em;color:#b9c0cc;border-bottom:1px solid transparent}
+#gallery .filters button[aria-pressed=true]{color:var(--brass);border-color:var(--brass)}
 #gallery [hidden],#viewer [hidden]{display:none}
 #gallery p{max-width:62ch;text-wrap:balance;font-size:clamp(17px,1.25vw,23px)}
 .grid{margin:2em auto 0;max-width:1650px;display:grid;grid-template-columns:repeat(3,1fr);gap:1.4vw}
@@ -144,7 +147,7 @@ section#gallery{background:radial-gradient(ellipse at 50% 20%,#10273688,transpar
   #game-shots .wide span{font-size:clamp(23px,2.1vw,38px)}
 }
 @media(max-width:580px){
-  #game-shots .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #game-shots .grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense;gap:10px}
   #game-shots .grid a{aspect-ratio:1.35}
   #game-shots .grid .wide{grid-column:span 2;aspect-ratio:16/9}
   #game-shots .grid a:not(.wide) span{font-size:clamp(10px,2.9vw,15px);letter-spacing:.015em}

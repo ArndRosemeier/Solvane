@@ -3473,6 +3473,130 @@
    ]
   },
   {
+   "name": "veil_of_flame-hammer_hall",
+   "at": "veil_of_flame/hammer_hall",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -21.6
+     ],
+     "look": [
+      0,
+      3.6,
+      12.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      18.7,
+      4.5,
+      0
+     ],
+     "look": [
+      -10.4,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      21.6
+     ],
+     "look": [
+      0,
+      3.6,
+      -12.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -18.7,
+      4.5,
+      0
+     ],
+     "look": [
+      10.4,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "veil_of_flame-anchor",
+   "at": "veil_of_flame/anchor",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -19.4
+     ],
+     "look": [
+      0,
+      3.6,
+      10.8
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      19.4,
+      4.5,
+      0
+     ],
+     "look": [
+      -10.8,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      4.5,
+      19.4
+     ],
+     "look": [
+      0,
+      3.6,
+      -10.8
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -19.4,
+      4.5,
+      0
+     ],
+     "look": [
+      10.8,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
    "name": "wreck_of_the_silver_sovereign-second_sky",
    "at": "wreck_of_the_silver_sovereign/second_sky",
    "hour": 13,
