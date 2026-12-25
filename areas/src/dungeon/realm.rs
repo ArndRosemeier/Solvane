@@ -16,6 +16,14 @@ use solvane_base::flat;
 const BED_UNDER_M: f32 = 5.0;
 /// How many faces a crag has.
 const FACES: usize = 7;
+/// How deep a pan is, and how high its rim stands over what lies in it.
+const PAN_DEEP_M: f32 = 3.0;
+const PAN_RIM_M: f32 = 0.8;
+/// How wide the rim is, and the sides of a pan, as a rise per metre.
+const RIM_WIDE_M: f32 = 3.0;
+const PAN_STEEP: f32 = 5.0;
+/// How far the lava lies under the lip it runs over.
+const LIP_M: f32 = 0.5;
 /// The sea's bed round the ring.
 const SEA_BED_M: f32 = -35.0;
 
@@ -36,6 +44,11 @@ pub struct Realm {
     pub foot_m: f32,
     /// What stands in the lava.
     pub crags: Vec<Crag>,
+    /// Lava that stands higher than the lake, and what joins one to the next.
+    #[serde(default)]
+    pub pans: Vec<Pan>,
+    #[serde(default)]
+    pub falls: Vec<Fall>,
     /// The two ends of the ring one comes by: in Solvane, and in here.
     pub gate: RingEnd,
     pub back: RingEnd,
@@ -64,7 +77,80 @@ pub struct Crag {
     pub steep: f32,
 }
 
+/// Lava in a pan of rock over the lake: so far to either side of a line, or
+/// round a single point.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Pan {
+    pub line: Vec<P2>,
+    pub half_m: f32,
+    pub level_m: f32,
+}
+
+/// Lava between two levels, over a lip cut into the higher one's rim.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Fall {
+    /// Where it lies in the lower lava, and where in the higher.
+    pub low: P2,
+    pub high: P2,
+    pub half_m: f32,
+    pub low_m: f32,
+    pub high_m: f32,
+}
+
+/// How far (x, z) lies from the way from `a` to `b`.
+fn off_way([x, z]: P2, a: P2, b: P2) -> f32 {
+    let (run, to) = ([b[0] - a[0], b[1] - a[1]], [x - a[0], z - a[1]]);
+    let long = run[0] * run[0] + run[1] * run[1];
+    let t = ((to[0] * run[0] + to[1] * run[1]) / long.max(1e-6)).clamp(0., 1.);
+    flat::dist([x, z], [a[0] + run[0] * t, a[1] + run[1] * t])
+}
+
+impl Pan {
+    /// Metres outside its shore, which wanders; negative over the lava.
+    pub fn out(&self, seed: u64, x: f32, z: f32) -> f32 {
+        let first = self.line.first().map_or(f32::MAX, |a| flat::dist([x, z], *a));
+        let near = self.line.windows(2).fold(first, |d, w| d.min(off_way([x, z], w[0], w[1])));
+        if near > self.half_m + 60. {
+            return near - self.half_m;
+        }
+        near - self.half_m + fbm2(seed ^ 0x54, x * 0.07, z * 0.07, 3) * 6.
+    }
+
+    /// The bed, the rim and the sides, which fall away to the lake.
+    fn height(&self, seed: u64, x: f32, z: f32, rough: f32, bed: f32) -> f32 {
+        let out = self.out(seed, x, z);
+        let rim = self.level_m + PAN_RIM_M;
+        if out < RIM_WIDE_M {
+            return self.level_m - PAN_DEEP_M + (rim - self.level_m + PAN_DEEP_M) * smoothstep(-2.5, 1., out);
+        }
+        let tall = rim - bed;
+        let down = ((out - RIM_WIDE_M + rough * 5.).max(0.) * PAN_STEEP / tall).min(1.);
+        rim - tall * in_beds(down, (tall / 9.).round().max(1.))
+    }
+}
+
+impl Fall {
+    /// Metres outside the strip it runs in.
+    pub fn out(&self, x: f32, z: f32) -> f32 {
+        off_way([x, z], self.low, self.high) - self.half_m
+    }
+
+    /// The land under it: no rim stands in its way at either end.
+    fn cut(&self, h: f32) -> f32 {
+        let low = self.low_m + PAN_RIM_M + 0.3;
+        if h < low { h.min(self.low_m - LIP_M) } else { h.min(self.high_m - LIP_M) }
+    }
+}
+
 impl Realm {
+    /// Metres from (x, z) to the nearest lava over the lake; negative in it.
+    pub fn off_high_lava(&self, seed: u64, x: f32, z: f32) -> f32 {
+        let pans = self.pans.iter().map(|p| p.out(seed, x, z));
+        pans.chain(self.falls.iter().map(|f| f.out(x, z))).fold(f32::MAX, f32::min)
+    }
+
     pub(super) fn check(&self, id: &str) -> Result<(), WarrenError> {
         let rings = [0., self.basin_m, self.ring_m, self.foot_m];
         let fine = rings.windows(2).all(|r| r[1] > r[0] + 20.)
@@ -72,7 +158,9 @@ impl Realm {
             && self.holds(self.back.at[0], self.back.at[2])
             && !self.holds(self.gate.at[0], self.gate.at[2])
             && self.lava_m > BED_UNDER_M
-            && self.crags.iter().all(|c| c.radius_m > 0. && c.steep >= 0.5);
+            && self.crags.iter().all(|c| c.radius_m > 0. && c.steep >= 0.5)
+            && self.pans.iter().all(|p| !p.line.is_empty() && p.half_m > 3. && p.level_m > self.lava_m + 8.)
+            && self.falls.iter().all(|f| f.half_m > 0. && f.high_m > f.low_m + 4. && f.low_m >= self.lava_m);
         if fine {
             Ok(())
         } else {
@@ -103,7 +191,14 @@ impl Realm {
         let up = ((far - self.basin_m) / (self.ring_m - self.basin_m)).clamp(0., 1.);
         let ring = bed + (self.crest_m + teeth * 40. - bed) * in_beds(up, 7.);
         let rough = fbm2(seed ^ 0x53, x * 0.05, z * 0.05, 3);
-        (self.crags.iter()).map(|c| c.height(seed, x, z, rough, bed)).fold(ring, f32::max)
+        let rock = (self.crags.iter()).map(|c| c.height(seed, x, z, rough, bed)).fold(ring, f32::max);
+        // A pan is cut into whatever stands in its way, and no blade of rock
+        // is left standing on its rim.
+        let rock = (self.pans.iter()).fold(rock, |h, p| {
+            let (out, own) = (p.out(seed, x, z), p.height(seed, x, z, rough, bed));
+            if out < 0. || (out < RIM_WIDE_M && h > p.level_m + PAN_RIM_M + 2.) { own } else { h.max(own) }
+        });
+        (self.falls.iter()).filter(|f| f.out(x, z) < 0.).fold(rock, |h, f| f.cut(h))
     }
 }
 
@@ -154,6 +249,10 @@ impl Warren {
     /// The realm's lava, for feet at `p` that no bridge carries.
     pub(super) fn realm_lava(&self, p: [f32; 3]) -> Option<f32> {
         let r = self.realm()?;
+        let level = |pan: &Pan| (pan.level_m - PAN_DEEP_M - 1. ..pan.level_m + 1.).contains(&p[1]);
+        if let Some(pan) = r.pans.iter().find(|pan| level(pan) && pan.out(self.file.seed, p[0], p[2]) < 0.) {
+            return Some(pan.level_m);
+        }
         let over = p[1] < r.lava_m + 1. && flat::dist([p[0], p[2]], r.at) < r.ring_m;
         over.then_some(r.lava_m)
     }
@@ -186,6 +285,23 @@ mod tests {
             assert!(crest > r.crest_m - 30., "{k}: {crest}");
             assert!((r.height(5, x * 699., z * 699.) - SEA_BED_M).abs() < 4., "{k}");
         }
+    }
+
+    /// A pan holds its lava behind a rim all round, but for where it runs over.
+    #[test]
+    fn a_pan_holds_its_lava_and_a_fall_opens_its_rim() {
+        let mut r = realm();
+        r.crags.clear();
+        r.pans = vec![Pan { line: vec![[-100., 0.], [-60., 0.]], half_m: 14., level_m: 80. }];
+        r.falls = vec![Fall { low: [-80., 60.], high: [-80., 6.], half_m: 5., low_m: 40., high_m: 80. }];
+        r.check("r").unwrap();
+        assert!((r.height(5, -80., 0.) - 77.).abs() < 0.1);
+        let crest = |x: f32, s: f32| (0..60).map(|k| r.height(5, x, s * k as f32)).fold(0., f32::max);
+        for x in [-100., -90., -70., -60.] {
+            assert!(crest(x, 1.) > 80.5 && crest(x, -1.) > 80.5, "{x}");
+        }
+        assert!(crest(-80., -1.) > 80.5 && crest(-80., 1.) < 79.6);
+        assert!(r.off_high_lava(5, -80., 30.) < 0. && r.off_high_lava(5, 100., 0.) > 20.);
     }
 
     /// Whoever comes through a ring stands on a floor on either side, with
