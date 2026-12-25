@@ -202,7 +202,8 @@ impl Bay {
                         tone,
                     )?;
                 } else {
-                    beam(&mut b.wood, foot, ridge, 0.23, tone)?;
+                    // (They cross at the ridge and on the tie: no two equally thick.)
+                    beam(&mut b.wood, foot, ridge, if s > 0. { 0.23 } else { 0.243 }, tone)?;
                     let join = foot.lerp(ridge, 0.54);
                     beam(&mut b.wood, join, self.at(s * 0.22, 0., z), 0.15, tone)?;
                 }
@@ -211,11 +212,11 @@ impl Bay {
                 &mut b.wood,
                 self.at(-1., 0., z),
                 self.at(1., 0., z),
-                0.23,
+                0.256,
                 tone,
             )?;
             if i == 0 || i == n {
-                beam(&mut b.wood, ridge, self.at(0., 0., z), 0.21, tone)?;
+                beam(&mut b.wood, ridge - Y * 0.02, self.at(0., 0., z), 0.21, tone)?;
                 let out = self.into.normalize() * z.signum();
                 let at = self.at(0., rise * 0.39, z) + out * 0.1;
                 roundel(&mut b.frame, at, out, if bone { 0.42 } else { 0.27 })?;

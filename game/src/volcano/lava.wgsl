@@ -2,7 +2,8 @@
 // glow in the cracks between them. The mesh's uv is metres across and down the
 // flow (on a lake: from its middle); its colour is how hot it is (red), how
 // near the bank it lies (green) and how fast it runs (blue, in 8 m/s).
-// Params: 0 = glow, metres of a plate, 1 on a lake, 0.
+// Params: 0 = glow, metres of a plate, 1 on a lake, how much more of the melt
+// lies open than on a hillside.
 
 fn lava_hash(c: vec2<f32>) -> vec2<f32> {
     let q = vec2<f32>(dot(c, vec2<f32>(127.1, 311.7)), dot(c, vec2<f32>(269.5, 183.3)));
@@ -95,7 +96,7 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
     // Threads of open melt in the stream, where it runs fast and deep; the
     // rest is crust with hair cracks.
     let thread = lava_noise(vec2<f32>(m.uv.x * 0.34, m.uv.y * 0.06 - m.time * speed * 0.06) + lake * m.uv * 0.02);
-    let open = clamp(heat * (1.0 - bank * bank) * (smoothstep(0.38, 0.85, thread) * 1.1 + speed * 0.07), 0.0, 1.0) * mix(1.0, 0.45, lake);
+    let open = clamp(heat * (1.0 - bank * bank) * (smoothstep(0.38, 0.85, thread) * 1.1 + speed * 0.07 + m.params[0].w), 0.0, 1.0) * mix(1.0, 0.45, lake);
     let sa = lava_skin(p - run * (a - 0.5) * every, heat, open);
     let sb = lava_skin(p - run * (b - 0.5) * every + 17.3, heat, open);
     let skin = mix(sa, sb, smoothstep(0.25, 0.75, abs(2.0 * a - 1.0)));
@@ -104,10 +105,13 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
     let far = smoothstep(0.2, 0.7, px);
     let glow = mix(skin.x, 0.16 + 0.75 * open, far);
     let breath = 0.75 + 0.5 * lava_noise(m.world_pos.xz * 0.06 + m.time * 0.11);
-    let hot = clamp(glow * (0.34 + 0.4 * heat + 0.34 * open) * breath, 0.0, 1.0);
+    // Where much lies open it has cooled: orange, with darker skins on it.
+    let tame = m.params[0].w;
+    let skins = mix(1.0, 0.42 + 0.62 * lava_noise((p - run * m.time) * 4.3), min(tame * 1.4, 1.0));
+    let hot = clamp(glow * (0.34 + 0.4 * heat + 0.34 * open) * breath * skins, 0.0, 1.0);
     // The crust over the melt still shines dully.
-    let warm = 0.05 * heat * open;
-    o.emission = lava_colour(hot) * (pow(hot, 1.5) * m.params[0].x) + vec3<f32>(1.0, 0.06, 0.0) * warm;
+    let warm = (0.05 + 0.01 * tame) * heat * open;
+    o.emission = lava_colour(hot) * vec3<f32>(1.0, 1.0 - 0.42 * tame, 1.0) * (pow(hot, 1.5) * m.params[0].x) + vec3<f32>(1.0, 0.06, 0.0) * warm;
     let ash = lava_noise(m.world_pos.xz * 0.9);
     o.color = vec4<f32>(mix(vec3<f32>(0.010, 0.009, 0.010), vec3<f32>(0.040, 0.036, 0.036), ash * skin.y), 1.0);
     o.roughness = mix(0.68, 0.96, ash);

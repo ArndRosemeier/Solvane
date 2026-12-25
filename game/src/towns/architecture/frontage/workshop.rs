@@ -75,7 +75,8 @@ impl Front {
             metal,
         )?;
         for level in &shell.storeys {
-            let y = level.y1 as f32 - 0.21;
+            // (Above the undersides of the eaves and of the storey's band.)
+            let y = level.y1 as f32 - 0.2;
             rib(
                 &mut b.frame,
                 [(pipe(y), 0.181), (pipe(y + 0.13), 0.181)],

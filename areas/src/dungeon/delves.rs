@@ -990,6 +990,7 @@ fn carved_warren(
         },
         pieces,
         pools,
+        lava: vec![],
         gates: vec![],
         wings: vec![],
         entrances: vec![],

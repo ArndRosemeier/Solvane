@@ -767,6 +767,7 @@ impl SiteSpec {
             gates: vec![],
             bridges: vec![],
             pools: vec![],
+            lava: vec![],
         })?;
         w.hollow = Some(Hollow {
             theme: self.theme.clone(),

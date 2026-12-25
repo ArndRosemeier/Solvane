@@ -265,7 +265,7 @@ fn carved(
         add_turned_box(&mut m.stone, mid, [d.cross(n), d, n], half, cut_dark())?;
         if filled && rng.f32() < 0.75 {
             let left = Vec3::new(half.x * 0.62, half.y * rng.range([0.6, 0.93]), half.z);
-            add_turned_box(&mut m.bronze, mid + n * 0.024, [d.cross(n), d, n], left, gold())?;
+            add_turned_box(&mut m.bronze, mid + n * 0.028, [d.cross(n), d, n], left, gold())?;
         }
     }
     Ok(())
@@ -647,8 +647,8 @@ fn pillar(tall: f32, rng: &mut Rng) -> EngineResult<Casting> {
         let half = Vec3::new(out, h * 0.5 - 0.02, out - 0.02);
         let dress = if rng.f32() < 0.4 { SPLIT } else { SAWN };
         block(&mut m.stone, Y * (y + h * 0.5), axes(0.), half, tone(rng), dress, rng)?;
-        // The kerf the saw left between two lifts.
-        let kerf = Vec3::new(out - 0.12, 0.03, out - 0.12);
+        // The kerf the saw left between two lifts, no higher than the gap.
+        let kerf = Vec3::new(out - 0.12, 0.02, out - 0.12);
         add_turned_box(&mut m.stone, Y * (y + h), axes(0.), kerf, cut_dark())?;
         if h > 1.8 && rng.f32() < 0.5 {
             drilled(&mut m, Y * (y + h * 0.5) + Z * (out - 0.02), Z, X, [out * 1.7, h], rng)?;

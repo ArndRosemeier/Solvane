@@ -13,6 +13,7 @@ use engine::prelude::*;
 use fire::Fire;
 use plume::Plume;
 use sheet::Sheet;
+pub(crate) use sheet::{put, quads};
 use solvane_areas::continent::{volcano::Volcano, Continent};
 use solvane_base::flat;
 use std::sync::Arc;
@@ -41,10 +42,14 @@ fn skins() -> [CustomMaterial; 2] {
         ("lava flow", PLATE_M, 0.0),
         ("lava lake", LAKE_PLATE_M, 1.0),
     ]
-    .map(|(name, plate, lake)| {
-        CustomMaterial::new(name, include_str!("volcano/lava.wgsl"))
-            .param(0, [GLOW, plate, lake, 0.0])
-    })
+    .map(|(name, plate, lake)| skin(name, GLOW, [plate, lake, 0.0]))
+}
+
+/// The skin of lava that runs (or lies in a `lake`, 1), in plates of crust
+/// `plate` metres across, with so much of it `open` between them (0..1): the
+/// one way lava looks, wherever it is. `glow` is how brightly it shines.
+pub(crate) fn skin(name: &str, glow: f32, [plate, lake, open]: [f32; 3]) -> CustomMaterial {
+    CustomMaterial::new(name, include_str!("volcano/lava.wgsl")).param(0, [glow, plate, lake, open])
 }
 
 /// The one keeper of what volcanoes add to the drawn world.
@@ -309,5 +314,41 @@ mod tests {
     #[test]
     fn the_lavas_skin_is_a_valid_material() {
         skins()[0].check().unwrap();
+    }
+
+    /// The lava keeps clear of the ground it runs over (it meets it at its
+    /// banks alone), and the blocks beside it lie on theirs.
+    #[test]
+    #[ignore = "slow: shapes the whole continent"]
+    fn no_lava_and_no_block_of_it_flickers() -> EngineResult<()> {
+        const CLEAR_M: f32 = 0.05;
+        let area = crate::land::game_area()?;
+        let land = crate::land::game_continent(&solvane_base::repo::data(), area, 8.0)?;
+        let mut faults = 0;
+        for v in land.volcanoes() {
+            let id = &v.spec.id;
+            let (mut all, mut near) = (0, 0);
+            for s in sheet::prepare(v)? {
+                for p in &s.mesh.built().positions {
+                    let p = s.at + *p;
+                    let gap = p.y - land.drawn_height(p.x, p.z);
+                    all += 1;
+                    near += usize::from(gap.abs() < CLEAR_M);
+                }
+            }
+            println!("{id}: {near} of {all} points of the lava lie within {CLEAR_M} m of the ground");
+            faults += usize::from(near * 20 > all);
+            let mut world = World::new();
+            for b in blocks::prepare(&land, v)? {
+                world.place_prepared(b.mesh, Place::new(b.at.x, b.at.y, b.at.z))?;
+            }
+            let ground = |p: Vec3| {
+                let lava = land.lava_at(p.x, p.z).unwrap_or(f32::MIN);
+                p.y <= land.drawn_height(p.x, p.z).max(lava)
+            };
+            faults += crate::faults::count(id, &world, &ground);
+        }
+        assert_eq!(faults, 0, "faults printed above");
+        Ok(())
     }
 }

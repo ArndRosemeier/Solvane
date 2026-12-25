@@ -41,7 +41,7 @@ fn logbook(art: &mut Art, at: Place, pages: &[String; 2]) -> EngineResult<()> {
             rgb(55, 24, 12),
             paper,
         )?;
-        let position = (at.to_matrix() * frame).transform_point3(v(x, 0., 0.001));
+        let position = (at.to_matrix() * frame).transform_point3(v(x, 0., 0.004));
         art.levels(vec![(page, 9.)], Place { position, ..at }.with_pitch_deg(pitch));
     }
     // A ribbon runs down the gutter and over the counter's front edge.
@@ -249,7 +249,7 @@ fn dishes(m: &mut Mesh) -> EngineResult<()> {
     m.append_translated(&ware, Vec3::ZERO)?;
     // A striped cloth drapes over the edge below the stack.
     let mut cloth = Mesh::new();
-    block(&mut cloth, v(0.2, 1.029, 0.862), v(0.296, 0.004, 0.3), cream)?;
+    block(&mut cloth, v(0.2, 1.033, 0.862), v(0.296, 0.008, 0.3), cream)?;
     block(&mut cloth, v(0.2, 0.782, 1.007), v(0.296, 0.251, 0.012), cream)?;
     for y in [0.812, 0.848] {
         block(&mut cloth, v(0.2, y, 1.014), v(0.297, 0.016, 0.004), rgb(185, 65, 41))?;

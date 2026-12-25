@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.879 (2026-12-25)
+## 0.881 (2026-12-25)
 
 - **The War of the Flats** (levels 44 to 60): giants against dragons in the Frozen Crown, on the Skirmish Flats in the
   Glacial Spine, in the Furrows of the Sundered Fjord and on the Cold Clutch below the Aurora Peaks. The Stoneborn camp
@@ -14,6 +14,31 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
   the frost drakes, and a champion for each side.
 - The three fields are level strips between the mountains (`flats` in `map.json`), with 13 smaller war places round them.
 - With this war, fronts reach from level 2 to 60, apart from a gap at 35.
+
+## 0.880 (2026-12-24)
+
+**Lava flows through the Sunken Forge of Bel-Khaz** (Arnd: "When we have working and good looking flowing lava, I wonder
+where else we could use that").
+
+- **Slag canals:** Furnaces Two, Three and Four pour molten slag into stone channels along their halls. It runs between
+  heavy kerbs bound in iron and leaves through barred culverts. Furnace One stays cold, as its name says.
+- **Thorek's anvil** stands behind a moat of lava now, fed by a stream from an iron lip. One broad stone bridge leads over it.
+- It lights its halls, throws embers, is heard from close by, and burns whoever steps in, as on the Soot Mother.
+- Two new places on the Gate's list: Thorek's anvil and the canals of Furnace Four.
+- Any dungeon can have lava now: a few lines in its file.
+
+## 0.879 (2026-12-24)
+
+- **A scan for flickering surfaces** over everything built: 23 towns, 30 dungeons, the keep, the abbey, the estate, camps
+  and war fronts, wonders, embassies, the volcano and the world events. Fixed where two surfaces lay in one plane:
+  - Dungeons: the stone collars of the pillars in the wine cellar under Thornwall, the Frost-Thane's throne, the jaws of
+    the Shattered Fang, the sea chests of the Silver Sovereign, the plank ways of Vane's Crossing and Mirelle's dig,
+    openings and lintels in the cisterns, the saw cuts of the quarry and a root in the Root-Maw.
+  - Towns: the eye on the great seal of Grom-Vash (it was half covered), roofs and an arch of Brambleford, street fronts of
+    Valenport, gables, posts and awnings in most towns, small things in Cinderwick and Solkara, the piers of the Concord.
+- The cave reefs of the bared shores no longer have rocks that hang in the air.
+- The finder now also sees two surfaces of one colour but different stuff, and new slow tests watch the volcano and
+  everything a world event puts up.
 
 ## 0.878 (2026-12-24)
 

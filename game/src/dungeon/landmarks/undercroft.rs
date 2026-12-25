@@ -342,7 +342,9 @@ pub(super) fn oculus(m: &mut Casting, y: f32, grate: f32, sky: Color, rng: &mut 
         for i in 0..14 {
             let a = TAU * (i as f32 + 0.5 * (row % 2) as f32) / 14.;
             let d = Vec3::new(a.cos(), 0., a.sin());
-            let c = d * (EYE_M + 0.35 + 0.05 * row as f32) + Y * (y + 0.52 * row as f32);
+            // (Neighbours overlap inside the ring: every other one lies higher.)
+            let up = y + 0.52 * row as f32 + 0.012 * (i % 2) as f32;
+            let c = d * (EYE_M + 0.35 + 0.05 * row as f32) + Y * up;
             let half = Vec3::new(0.45, 0.25, EYE_M * PI / 14. + 0.08);
             block(&mut m.stone, c, [d, Y, d.cross(Y)], half, washed(9., rng), SPLIT, rng)?;
         }
@@ -518,7 +520,7 @@ fn opening(m: &mut Casting, g: &Gap, rng: &mut Rng) -> EngineResult<()> {
         block(&mut m.stone, p, axes(0.), Vec3::new(0.14, b, 0.52), washed(y + 2., rng), SAWN, rng)?;
     }
     let lintel = c + Y * (b + 0.2) + Z * 0.23;
-    block(&mut m.stone, lintel, axes(0.), Vec3::new(a + 0.42, 0.2, 0.54), washed(y + 3., rng), SAWN, rng)?;
+    block(&mut m.stone, lintel, axes(0.), Vec3::new(a + 0.43, 0.2, 0.54), washed(y + 3., rng), SAWN, rng)?;
     block(&mut m.stone, lintel + Y * 0.07 + Z * 0.06, axes(0.), Vec3::new(0.19, 0.31, 0.56), washed(9., rng), SAWN, rng)?;
     if y - b > 0.4 {
         let sill = c - Y * (b + 0.1) + Z * 0.27;

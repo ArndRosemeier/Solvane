@@ -32,6 +32,7 @@ pub(crate) mod hewn;
 mod drowned;
 mod graves;
 mod lairs;
+pub(super) mod melt;
 mod mill_race;
 mod quarry;
 mod relics;
@@ -601,6 +602,8 @@ impl Casting {
                 batches.push((mesh.prepare(), places.clone()));
             }
         }
+        #[cfg(test)]
+        crate::flicker::placed_all(&places);
         Ok(())
     }
 

@@ -580,7 +580,8 @@ pub(super) fn hulk(k: u64) -> EngineResult<Mesh> {
             let flat = Vec3::new(0., -0.25, side).normalize();
             board(&mut m, out(x), out(next), flat, [0.23, 0.05], &mut rng, shade(dye, 1. - 0.05 * (x * 3.).sin()))?;
             let red = rust(&mut rng);
-            bolt(&mut m, out(x + 0.2) + flat * 0.025, flat, 0.022, red)?;
+            // (The last plank of a strake may be a hand long.)
+            bolt(&mut m, out(x + ((next - x) * 0.5).min(0.2)) + flat * 0.025, flat, 0.022, red)?;
             x = next;
         }
     }

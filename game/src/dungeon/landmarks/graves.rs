@@ -546,7 +546,8 @@ impl Casting {
                     self.plank(foot + Y * high * 0.62 - X * side * 0.06, foot - X * side * 1.35 - Y * 0.1, 0.13, c)?;
                 }
                 if let Some(from) = last {
-                    self.boards(from, foot, side, rng)?;
+                    // Two bays share a post: their boards lie at two depths.
+                    self.boards([from, foot], side, 0.12 + 0.024 * (i % 2) as f32, rng)?;
                 }
                 last = Some(foot);
             }
@@ -568,12 +569,14 @@ impl Casting {
 
     /// A plank way down the middle of the mud, on sleepers.
     fn duckboards(&mut self, half: f32, rng: &mut Rng) -> EngineResult<()> {
-        let mut z = -half * 0.96;
+        // They lie askew over one another: every other one lies higher.
+        let (mut z, mut up) = (-half * 0.96, 0.);
         while z < half * 0.96 {
+            up = 0.014 - up;
             let wide = rng.range([0.09, 0.14]);
             z += wide;
             if rng.f32() < 0.93 {
-                let mid = Vec3::new((z * 0.17).sin() * 0.7 + rng.range([-0.08, 0.08]), 0.055 + rng.range([-0.012, 0.012]), z);
+                let mid = Vec3::new((z * 0.17).sin() * 0.7 + rng.range([-0.08, 0.08]), 0.048 + up + rng.range([-0.004, 0.004]), z);
                 let c = forms::dimmed(pine(), rng.range([0.42, 0.8]));
                 block(&mut self.enamel, mid, axes(rng.range([-5., 5.])), Vec3::new(rng.range([0.8, 1.]), 0.045, wide - 0.014), c, SAWN, rng)?;
             }
@@ -582,7 +585,7 @@ impl Casting {
         Ok(())
     }
 
-    fn boards(&mut self, a: Vec3, b: Vec3, side: f32, rng: &mut Rng) -> EngineResult<()> {
+    fn boards(&mut self, [a, b]: [Vec3; 2], side: f32, deep: f32, rng: &mut Rng) -> EngineResult<()> {
         let run = b - a;
         let along = run.normalize();
         let face = Y.cross(along);
@@ -592,7 +595,7 @@ impl Casting {
             y += high;
             if rng.f32() < 0.9 {
                 let c = forms::dimmed(pine(), rng.range([0.55, 1.]));
-                let mid = (a + b) * 0.5 + Y * y + X * side * (0.13 + rng.range([0., 0.02]));
+                let mid = (a + b) * 0.5 + Y * y + X * side * (deep + rng.range([0., 0.016]));
                 block(&mut self.enamel, mid, [face, Y, along], Vec3::new(0.025, high - 0.008, run.length() * 0.5 + rng.range([0., 0.12])), c, SAWN, rng)?;
             }
             y += high;

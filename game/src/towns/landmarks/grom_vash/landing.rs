@@ -30,10 +30,11 @@ fn seal(h: &mut Hall, centre: Vec3, size: f32, metal: bool) -> EngineResult<()> 
         patch(
             mesh,
             [
-                at(0., 0.39),
+                // (Split from outer to inner corner: the eye stays open.)
                 at(0.18 * side, 0.13),
                 at(0., -0.12),
                 at(0.09 * side, 0.13),
+                at(0., 0.39),
             ],
             gold,
         )?;
