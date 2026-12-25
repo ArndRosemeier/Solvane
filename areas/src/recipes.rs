@@ -521,9 +521,11 @@ pub struct ScatterRecipe {
     /// The shrub kind (shrub, dry_shrub).
     #[serde(default)]
     pub shrub: Option<String>,
-    /// Colour laid on the region's rocks, "#rrggbb" (sRGB). It multiplies the
-    /// rock's own picture (as dark as a granite cliff), so it is no colour of a
-    /// rock: near white for the grey of the granite walls, a mid grey for basalt.
+    /// Colour laid on the region's rocks, "#rrggbb" (sRGB). Only for regions
+    /// whose walls are earth (their rocks stay granite): elsewhere the loose
+    /// rocks wear the rock of the region's own cliffs and need none. It
+    /// multiplies the rock's own picture, so it is no colour of a rock: near
+    /// white leaves the granite as it is.
     #[serde(default, deserialize_with = "rock_tint")]
     pub rock_tint: Option<Srgb>,
     /// The stone of its loose rocks.
@@ -977,6 +979,11 @@ impl GroundRecipe {
             self.slope_cover.as_ref().map_or(&self.scrub, |c| &c.mat),
             self.beach.as_ref().unwrap_or(&BEACH_SAND),
         ]
+    }
+
+    /// Whether this is ground of lava rock, with molten rock in its cracks.
+    pub fn glows(&self) -> bool {
+        self.sets().iter().any(|s| s.glow.is_some())
     }
 }
 

@@ -141,7 +141,9 @@ fn dress(
             caves.prepare(
                 w,
                 look,
-                &|x, z| map.height(x, z),
+                // As the voxels draw it: a stone set on the calculated height
+                // hung 0.4 m over the rim of the Root Maw's mouth.
+                &|x, z| map.drawn_height(x, z),
                 &wonders.suppressed_chambers_for(w.id()),
             )?;
         }

@@ -23,8 +23,9 @@
       "tile_m": 1.65
     },
     "talus": {
-      "set": "granite_scree",
-      "tile_m": 3.0
+      "set": "basalt_scree",
+      "tile_m": 3.0,
+      "stones": {"amount": 0.8, "size": 0.45, "color": "#5E5B5A"}
     },
     "road": {"set": "earth_lane", "tile_m": 3.0},
     "ruts": {"set": "lane_ruts", "tile_m": 3.0},
@@ -61,7 +62,6 @@
     "tree_mix": ["stone_pine", "stone_pine", "palm"],
     "trees": 1.31,
     "shrub": "shrub",
-    "rock_tint": "#847A77",
     "talus_rocks": 0.89,
     "outcrop_rocks": 0.49,
     "brush": 0.76,

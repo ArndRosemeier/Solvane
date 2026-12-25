@@ -219,11 +219,13 @@ fn outer_rib(m: &mut Casting, a: Vec3, c: Color) -> EngineResult<()> {
 }
 
 fn ivy(m: &mut Casting, edge: Vec3, rng: &mut Rng, side: Vec3) -> EngineResult<()> {
+    let out = side.cross(Y);
     for j in 0..4 {
         let count = rng.range([4., 19.]) as usize;
         let mut a = edge + side * (j as f32 * 0.35);
         for i in 0..count {
-            let b = a - Y * 0.38 + side * rng.range([-0.22, 0.22]);
+            // (In and out by the link: strands that cross would lie in one plane.)
+            let b = a - Y * 0.38 + side * rng.range([-0.22, 0.22]) + out * (0.03 * ((i + j) % 3) as f32 - 0.03);
             let d = side * if i % 2 == 0 { 1. } else { -1. };
             let color = if rng.f32() < 0.4 {
                 rgb(137, 153, 49)

@@ -75,7 +75,6 @@
     "tree_mix": ["gold_maple", "gold_maple", "gold_maple", "silver_birch", "oak"],
     "trees": 2.45,
     "shrub": "shrub",
-    "rock_tint": "#FFEDBC",
     "talus_rocks": 0.89,
     "outcrop_rocks": 0.49,
     "brush": 0.78,

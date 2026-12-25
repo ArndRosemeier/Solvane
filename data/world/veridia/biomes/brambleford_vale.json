@@ -117,7 +117,6 @@
     "tree": "oak",
     "tree_mix": ["oak", "oak", "linden", "silver_birch"],
     "shrub": "shrub",
-    "rock_tint": "#B8B4A8",
     "talus_rocks": 0.0,
     "brush": 0.35,
     "sprigs": 0.3,

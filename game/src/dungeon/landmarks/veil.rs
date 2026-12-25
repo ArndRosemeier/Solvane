@@ -244,12 +244,15 @@ fn clad(w: &Warren, realm: &Realm, sheaf: &Sheaf, batches: &mut Batch) -> Engine
             }
             let ground = |x: f32, z: f32| w.realm_height(x, z).unwrap_or(realm.lava_m);
             let h = ground(x, z);
-            let near = |d: f32| ground(x + d, z).max(ground(x, z + d));
-            let fall = (near(r * 1.5) - near(-r * 1.5)).abs().max((h - ground(x - r, z - r)).abs());
-            if h < realm.lava_m - 4. || shore && h > realm.lava_m + 46. || fall < r * 1.1 {
+            let d = r * 1.5;
+            let round = [[d, 0.], [-d, 0.], [0., d], [0., -d], [-r, -r]].map(|[a, b]| ground(x + a, z + b));
+            let high = round.iter().copied().fold(h, f32::max);
+            let fall = high - round.iter().copied().fold(h, f32::min);
+            if high < realm.lava_m - 4. || shore && h > realm.lava_m + 46. || fall < r * 1.1 {
                 continue;
             }
-            let mut top = h + rng.range([0.1, 1.9]) * r;
+            // On a sheer face they climb it, each to a step of its own.
+            let mut top = h + (rng.range([0.1, 1.9]) * r).max((high - h) * rng.range([0.35, 1.]));
             if !bare(x, z) {
                 top = top.min(ceiling(x, z, r));
             }

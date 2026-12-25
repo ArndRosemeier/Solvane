@@ -3,10 +3,11 @@
 //! The grain belongs to the bed, independent of which face is exposed.
 use engine::prelude::*;
 use solvane_areas::{noise::Rng, recipes::Stone};
+use std::borrow::Cow;
 
 pub(crate) struct Slab {
     pub rings: [[Vec3; 6]; 3],
-    pub color: Color,
+    pub wash: Wash,
     pub grain: Vec3,
     pub metres: Span,
 }
@@ -21,6 +22,43 @@ impl Span {
     /// `share` from 0 (finest) to 1 (broadest), so neighbours differ.
     pub fn new(share: f32) -> Self {
         Self(4.5 + 2.5 * share.clamp(0., 1.))
+    }
+}
+
+/// How light a slab is beside its neighbours. The picture it wears is the
+/// rock's own colour already, so this only varies it a little. Private, so no
+/// colour of a rock is laid over a rock's picture: ledge slabs were two to
+/// five times darker than the cliff they broke from (2026-12-25).
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Light(f32);
+
+impl Light {
+    /// `share` from 0 (a little darker) to 1 (the picture as it is).
+    pub fn new(share: f32) -> Self {
+        Self(0.68 + 0.32 * share.clamp(0., 1.))
+    }
+
+    pub fn color(self) -> Color {
+        let v = self.0;
+        Color { r: v, g: v, b: v, a: 1. }
+    }
+}
+
+/// What the points of a slab carry.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Wash {
+    /// It wears a rock's picture, which has the colour.
+    Light(Light),
+    /// It wears no picture (Engine's plain stone): this is its colour.
+    Plain(Color),
+}
+
+impl Wash {
+    fn color(self) -> Color {
+        match self {
+            Self::Light(light) => light.color(),
+            Self::Plain(color) => color,
+        }
     }
 }
 
@@ -60,7 +98,7 @@ impl Slab {
             let v = n.cross(u);
             let [a, b, c, d] = p.map(|point| {
                 let id = mesh.add_point(point)?;
-                mesh.set_point_color(id, self.color)?;
+                mesh.set_point_color(id, self.wash.color())?;
                 mesh.set_point_uv(id, [point.dot(u) / self.metres.0, point.dot(v) / self.metres.0])?;
                 Ok::<_, EngineError>(id)
             });
@@ -101,7 +139,7 @@ pub(crate) fn split(rng: &mut Rng, foot: Vec3, size: Vec3, drift: Vec3) -> Slab 
     }
     Slab {
         rings,
-        color: rgb(63, 83, 114).lerp(rgb(146, 162, 183), rng.range([0., 1.])),
+        wash: Wash::Light(Light::new(rng.range([0., 1.]))),
         grain: Vec3::new(-dip, 1., twist * 0.42).normalize(),
         metres: Span::new(rng.range([0., 1.])),
     }
@@ -155,6 +193,21 @@ pub(super) fn rubble_stone(pick: usize, stone: Stone) -> &'static str {
     }
 }
 
+/// The rock faces loose stone is made in, each at a scale that suits a stone
+/// of two metres: what falls from a wall is of the same rock. The first is
+/// what a region gets whose walls are of earth or peat.
+pub(super) const WALLS: [(&str, f32); 4] =
+    [("granite", 3.0), ("basalt_face", 1.0), ("bedded_limestone", 3.0), ("basalt_marble", 3.0)];
+
+/// A grey kind of loose stone (`boulder`, `cobble_slab`) as it lies under
+/// walls of `set` (recipe `ground.cliff`): the name of its models. Any other
+/// kind keeps its name.
+pub(super) fn under_walls<'k>(kind: &'k str, set: &str) -> Cow<'k, str> {
+    const GREY: [&str; 7] = ["boulder", "block", "slab", "spire", "cobble_block", "cobble_slab", super::PEBBLE];
+    let own = WALLS[1..].iter().any(|&(wall, _)| wall == set);
+    if own && GREY.contains(&kind) { Cow::Owned(format!("{set}/{kind}")) } else { Cow::Borrowed(kind) }
+}
+
 /// Is a kind of loose stone a piece of its region's own walls, made in
 /// their set (`land::add_fallen`)? Its colour is the wall's, and a region's
 /// tint is for the grey shapes.
@@ -183,4 +236,25 @@ fn loose_stone_is_predominantly_broken() {
         let own = (0..16).filter(|&i| of_the_wall(loose_stone(i, stone))).count();
         assert_eq!(own, [0, 15, 16][stone as usize], "{stone:?}");
     }
+}
+
+/// A tint is for stones whose walls have no picture of their own to wear
+/// (earth, peat). Laid over the right picture it only spoils the colour:
+/// brown boulders lay among the blue-grey cliffs of the Ironspine.
+#[test]
+fn stones_that_wear_their_walls_rock_are_not_tinted() {
+    let mut worn = 0;
+    for file in std::fs::read_dir(solvane_base::repo::data().join("world/veridia/biomes")).unwrap() {
+        let r: solvane_areas::recipes::RegionRecipe = solvane_base::files::read_json(&file.unwrap().path()).unwrap();
+        let Some(scatter) = &r.scatter else { continue };
+        let set = r.ground.cliff.set.as_str();
+        if scatter.stone != Stone::Granite || !WALLS.iter().any(|w| w.0 == set) {
+            continue;
+        }
+        worn += 1;
+        assert!(scatter.rock_tint.is_none(), "{}: its stones wear {set}, so rock_tint has to go", r.id);
+        assert_eq!(under_walls("block", set) == "block", set == "granite");
+    }
+    assert!(worn > 15, "{worn}");
+    assert_eq!(under_walls("chalk_block", "basalt_face"), "chalk_block");
 }

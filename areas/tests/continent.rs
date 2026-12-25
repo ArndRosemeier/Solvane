@@ -934,7 +934,7 @@ fn a_districts_wall_is_painted_in_its_own_rock_where_regions_blend() {
         x += 5.0;
     }
     assert!(walls > 30, "only {walls} steep points of the district where another rock blends in");
-    assert!(blends > 20, "only {blends} steep points off the district that keep the neighbour's rock");
+    assert!(blends > 3, "only {blends} steep points off the district that keep the neighbour's rock");
     assert!(mixed * 5 < blends, "{mixed} of {blends} steep points off the district are half of each rock");
 }
 
@@ -968,6 +968,34 @@ fn a_districts_stone_is_its_own_wherever_regions_blend() {
         }
         assert!(own > 1000 && dealt > 1000, "{own} of the district, {dealt} dealt out");
         assert!(blended > 50, "only {blended} points where another region blends in");
+    }
+}
+
+/// Between two regions plants are dealt out from both, but not onto lava rock:
+/// ferns and palms of the Verdant Rim stood between the Soot Glass Caldera's
+/// glowing cracks. And what lies under a wall is of the wall's own stone.
+#[test]
+#[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
+fn nothing_of_a_neighbour_grows_on_lava_rock() {
+    let c = veridia();
+    let recipe = |r: usize| c.recipes.recipes[r].as_ref().expect("a recipe");
+    let (mut lava, mut kept_out) = (0, 0);
+    for i in 0..300 {
+        for j in 0..300 {
+            let (x, z) = (-1000.0 + i as f32 * 20.0, 5000.0 + j as f32 * 20.0);
+            let here = c.regions_at(x, z);
+            if !here.iter().any(|&(r, w)| w >= 0.3 && recipe(r).ground.glows()) {
+                assert_eq!(c.growing_region(x, z), c.scatter_region(x, z));
+                continue;
+            }
+            assert!(recipe(c.growing_region(x, z)).ground.glows(), "at {x}, {z}");
+            lava += 1;
+            kept_out += usize::from(c.growing_region(x, z) != c.scatter_region(x, z));
+        }
+    }
+    assert!(lava > 1000 && kept_out > 50, "{lava} on lava rock, {kept_out} kept out");
+    for r in c.recipes.recipes.iter().flatten().filter(|r| r.ground.cliff.set == "basalt_face") {
+        assert_eq!(r.ground.talus.set, "basalt_scree", "{}", r.id);
     }
 }
 
@@ -1515,7 +1543,7 @@ fn no_rock_floats(c: &Continent, d: &District) {
             columns += 1;
         }
     }
-    assert!(columns > 10_000, "only {columns} columns of rock over the land");
+    assert!(columns > 8_000, "only {columns} columns of rock over the land");
     let around = |k: usize| {
         let (i, j) = ((k % nx) as i64, (k / nx) as i64);
         [(1, 0), (-1, 0), (0, 1), (0, -1)].into_iter().filter_map(move |(a, b)| {

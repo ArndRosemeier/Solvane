@@ -357,7 +357,8 @@ impl Works<'_> {
         let sheet = [row(&mut self.melt, -HALF[1])?, row(&mut self.melt, HALF[1])?];
         quads(&mut self.melt, &sheet)?;
         for k in BOTH {
-            add_turned(&mut self.bronze, at(0., k * HALF[1], 0.), axes, Vec3::new(0.09, 0.055, HALF[0] + 0.1), bronze())?;
+            // (Its top a finger over the bed joint of the stones it is let into.)
+            add_turned(&mut self.bronze, at(0., k * HALF[1], 0.), axes, Vec3::new(0.09, 0.067, HALF[0] + 0.1), bronze())?;
             add_turned(&mut self.bronze, at(k * HALF[0], 0., 0.028), axes, Vec3::new(0.055, HALF[1] - 0.05, 0.05), worn_bronze())?;
         }
         for k in -2..=2 {
