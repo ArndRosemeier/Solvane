@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.899 (2026-12-25)
+- The breaching whale and the ship with the trader no longer jitter: they swim by the clock alone, not by the ripples they stir up themselves.
+- The great stag turns its head and walks its curves without small jumps.
+- Fish and bubbles near the shore move in every frame instead of every second one.
+- The drowned street is lit by glowing sea life instead of burning lamps, with goods, wreckage and growth between its houses.
+- Nyx-Vael and Khaz-Dûrn have light of their own under the mountain, and the sun no longer shines through their roofs of rock. Seen from the gate, the day's haze ends at the cave's mouth (Engine 0.549).
+- No sunlight lies on a cave's floor before a camera that looks far ahead (Engine 0.549).
+- The drowned arches have mortar between their stones, and their glass no longer burns out to white.
+- `SOLVANE_DEMO=film` flies a camera through written scenes and writes every picture, for trailers and for finding faults (`calibration/webfilm`).
+
 ## 0.898 (2026-12-25)
 - Breaking waves no longer flicker: mesh, lumps and foam travel with the wave instead of standing in the world while it runs through them. Water runs up a flat beach no faster than a man (Engine 0.537).
 - Foam keeps its lumps and hollows in the noon sun instead of burning out to one white, and no net of light lies on the sea bed under a grey sky (Engine 0.540).

@@ -8,13 +8,10 @@ sys.path.insert(0, str(site.parent / "tools"))
 from build_manual import script
 from download.pack import SITE
 
-# The films are for the web only: the copy of this page inside the game shows their pictures.
-WEB = SITE + ("video",)
-
 
 def package(output):
     with ZipFile(output, "w", ZIP_DEFLATED) as archive:
-        for name in WEB:
+        for name in SITE:
             if name == "manual-data.js":
                 archive.writestr(name, script(packaged=True))
                 continue
