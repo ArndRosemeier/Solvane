@@ -155,11 +155,7 @@ impl World {
             bells: 0,
         };
         for i in 0..mobs {
-            let pos = [
-                (w.rng.f32() - 0.5) * size,
-                0.0,
-                (w.rng.f32() - 0.5) * size,
-            ];
+            let pos = [(w.rng.f32() - 0.5) * size, 0.0, (w.rng.f32() - 0.5) * size];
             let yaw = w.rng.f32() * 360.0;
             let timer = w.rng.f32() * 4.0;
             w.add(Body {

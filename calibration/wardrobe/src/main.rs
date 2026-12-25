@@ -39,7 +39,11 @@ fn bad(e: impl std::fmt::Display) -> EngineError {
 fn plain_look(base: &Base) -> Look {
     let piece = |kind: &str| base.look.default.get(kind).cloned().unwrap_or_default();
     let mut look = Look {
-        body: if base.look.body == "f" { Body::F } else { Body::M },
+        body: if base.look.body == "f" {
+            Body::F
+        } else {
+            Body::M
+        },
         height_m: base.height_m(),
         face_seed: 1,
         persona: Default::default(),

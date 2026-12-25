@@ -8,7 +8,7 @@
   {
    "name": "fight-dragon",
    "at": "front_cold_clutch",
-   "hour": 17.8,
+   "hour": 16.4,
    "weather": "clear",
    "hero": true,
    "follow": true,
@@ -102,7 +102,7 @@
   {
    "name": "fight-drake",
    "at": "iron_gate",
-   "hour": 18.2,
+   "hour": 17.2,
    "weather": "clear",
    "hero": true,
    "follow": true,
@@ -183,7 +183,7 @@
   {
    "name": "fight-fire",
    "at": "quarry_pillars",
-   "hour": 22,
+   "hour": 13,
    "weather": "clear",
    "hero": true,
    "follow": true,
@@ -281,7 +281,8 @@
       "UseAbility": "ember_dart"
      }
     }
-   ]
+   ],
+   "under_land": true
   }
  ]
 }

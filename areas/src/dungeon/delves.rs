@@ -161,7 +161,13 @@ impl InfillBox {
 
 /// The left jamb, the right jamb and the lintel round an `opening` (width and
 /// height) in a passage carved this wide and high, on the floor `y`.
-fn masonry(frame: Frame<f32>, y: f32, yaw_deg: f32, opening: [f32; 2], carved: [f32; 2]) -> [InfillBox; 3] {
+fn masonry(
+    frame: Frame<f32>,
+    y: f32,
+    yaw_deg: f32,
+    opening: [f32; 2],
+    carved: [f32; 2],
+) -> [InfillBox; 3] {
     let slab = |x: f32, half_w: f32, from: f32, to: f32, half_t: f32| InfillBox {
         center: at_height(frame, [x, 0.], y + (from + to) * 0.5),
         half: [half_w, (to - from) * 0.5, half_t],
@@ -171,11 +177,25 @@ fn masonry(frame: Frame<f32>, y: f32, yaw_deg: f32, opening: [f32; 2], carved: [
     let wing = JAMB_WING_M.max(carved[0] * 0.5 - half_open + 2.5);
     let top = JAMB_TOP_M.max(carved[1] + 1.8);
     let half_t = JAMB_THICKNESS_M * 0.5;
-    let jamb = |side: f32| slab(side * (half_open + wing * 0.5), wing * 0.5, -0.6, top, half_t);
+    let jamb = |side: f32| {
+        slab(
+            side * (half_open + wing * 0.5),
+            wing * 0.5,
+            -0.6,
+            top,
+            half_t,
+        )
+    };
     // The lintel lies on both jambs and stands proud of them: in one plane
     // with them it flickered. It ends below their top for the same reason.
     let lintel_top = (top - LINTEL_PROUD_M).max(opening[1] + 1.);
-    let lintel = slab(0., half_open + LINTEL_BEARING_M, opening[1], lintel_top, half_t + LINTEL_PROUD_M);
+    let lintel = slab(
+        0.,
+        half_open + LINTEL_BEARING_M,
+        opening[1],
+        lintel_top,
+        half_t + LINTEL_PROUD_M,
+    );
     [jamb(-1.), jamb(1.), lintel]
 }
 
@@ -211,7 +231,13 @@ impl DoorwayFrame {
             carved_width_m,
             carved_height_m,
             thickness_m: JAMB_THICKNESS_M,
-            infill: masonry(Frame::new(at, yaw_deg), at[1], yaw_deg, [opening_width_m, opening_height_m], carved),
+            infill: masonry(
+                Frame::new(at, yaw_deg),
+                at[1],
+                yaw_deg,
+                [opening_width_m, opening_height_m],
+                carved,
+            ),
         }
     }
 
@@ -229,7 +255,14 @@ impl DoorwayFrame {
         // both through and above the 1.1 m parapet/grille rail.
         Self {
             opening_height_m: GALLERY_RAIL_HEIGHT_M,
-            ..Self::fitted(at, yaw_deg, opening_width_m, 3.6, carved_width_m, carved_height_m)
+            ..Self::fitted(
+                at,
+                yaw_deg,
+                opening_width_m,
+                3.6,
+                carved_width_m,
+                carved_height_m,
+            )
         }
     }
 
@@ -468,7 +501,12 @@ pub enum FixtureKind {
 impl FixtureKind {
     /// A key that rests on a shrine altar.
     fn key(label: String, key_name: &str) -> Self {
-        Self::KeySource { label, key_name: key_name.to_string(), lever: None, written: false }
+        Self::KeySource {
+            label,
+            key_name: key_name.to_string(),
+            lever: None,
+            written: false,
+        }
     }
 }
 
@@ -495,7 +533,11 @@ pub fn wall_lever(
 ) -> Result<([f32; 3], LeverMount), WarrenError> {
     let m = warren
         .wall_mount(from, dir, LEVER_PIVOT_M, 0.45, 16.0)
-        .ok_or_else(|| WarrenError(format!("no rock wall for a lever from {from:?} along {dir:?}")))?;
+        .ok_or_else(|| {
+            WarrenError(format!(
+                "no rock wall for a lever from {from:?} along {dir:?}"
+            ))
+        })?;
     Ok((
         m.at,
         LeverMount {
@@ -727,12 +769,12 @@ impl Warren {
                 let ground = land.height(x, z);
                 let (warren, _) = build_delve_checked(spec, ground, |qx, qz| land.height(qx, qz))
                     .map_err(|fails| {
-                        let first = fails
-                            .first()
-                            .map(ToString::to_string)
-                            .unwrap_or_else(|| "unknown failure".into());
-                        WarrenError(format!("{}: delve validation failed: {first}", spec.id))
-                    })?;
+                    let first = fails
+                        .first()
+                        .map(ToString::to_string)
+                        .unwrap_or_else(|| "unknown failure".into());
+                    WarrenError(format!("{}: delve validation failed: {first}", spec.id))
+                })?;
                 Ok(warren)
             })
             .collect()
@@ -745,13 +787,17 @@ impl Warren {
         book.sites
             .iter()
             .map(|spec| {
-                let (warren, _) = build_delve_checked(spec, ground, |_, _| ground).map_err(|fails| {
-                    let first = fails
-                        .first()
-                        .map(ToString::to_string)
-                        .unwrap_or_else(|| "unknown failure".into());
-                    WarrenError(format!("{}: flat delve validation failed: {first}", spec.id))
-                })?;
+                let (warren, _) =
+                    build_delve_checked(spec, ground, |_, _| ground).map_err(|fails| {
+                        let first = fails
+                            .first()
+                            .map(ToString::to_string)
+                            .unwrap_or_else(|| "unknown failure".into());
+                        WarrenError(format!(
+                            "{}: flat delve validation failed: {first}",
+                            spec.id
+                        ))
+                    })?;
                 Ok(warren)
             })
             .collect()
@@ -767,9 +813,9 @@ pub fn build_delve_checked(
 ) -> Result<(Warren, Vec<SeedFailure>), Vec<SeedFailure>> {
     let mut rejected = Vec::new();
     for attempt in 0..MAX_ATTEMPTS {
-        let attempt_seed = spec.seed.wrapping_add(
-            (attempt as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15),
-        );
+        let attempt_seed = spec
+            .seed
+            .wrapping_add((attempt as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15));
         let warren = match build_single_attempt(spec, ground, attempt_seed, attempt) {
             Ok(w) => w,
             Err(e) => {
@@ -840,10 +886,16 @@ fn settle_fixtures(warren: &mut Warren) {
             continue;
         }
         let [x, y, z] = fx.at;
-        let low = [(0., 0.), (FOOT_M, 0.), (-FOOT_M, 0.), (0., FOOT_M), (0., -FOOT_M)]
-            .iter()
-            .filter_map(|(dx, dz)| warren.floor_below([x + dx, y + 0.5, z + dz], 0.5 + REACH_M))
-            .fold(f32::INFINITY, f32::min);
+        let low = [
+            (0., 0.),
+            (FOOT_M, 0.),
+            (-FOOT_M, 0.),
+            (0., FOOT_M),
+            (0., -FOOT_M),
+        ]
+        .iter()
+        .filter_map(|(dx, dz)| warren.floor_below([x + dx, y + 0.5, z + dz], 0.5 + REACH_M))
+        .fold(f32::INFINITY, f32::min);
         if low.is_finite() && low < y {
             fx.at[1] = low;
         }
@@ -882,25 +934,33 @@ fn carved_pieces(
     // No new roof comes nearer the ground at the yard than the rock cover
     // asks, with room to spare where the land dips.
     let roof_limit = world(0.0, 0.0, 0.0)[1] + 5.0 - super::MIN_COVER_M - 1.5;
-    let variety = vary::vary(rooms, passages, fixtures, keep, &ways, roof_limit, seed, plan);
+    let variety = vary::vary(
+        rooms, passages, fixtures, keep, &ways, roof_limit, seed, plan,
+    );
     let mut pieces = Vec::with_capacity(rooms.len() + passages.len() + 1);
     for (room, lobes) in rooms.iter().zip(variety.lobes) {
-        pieces.push(PieceDef::new(room.piece_id.clone(), PieceKind::Chamber {
+        pieces.push(PieceDef::new(
+            room.piece_id.clone(),
+            PieceKind::Chamber {
                 at: room.center,
                 size: room.half,
                 yaw_deg: room.yaw_deg,
                 pillars: Some(Vec::new()),
                 lobes,
-            }));
+            },
+        ));
     }
-    pieces.push(PieceDef::new("mouth", PieceKind::Tunnel {
+    pieces.push(PieceDef::new(
+        "mouth",
+        PieceKind::Tunnel {
             points: mouth.to_vec(),
             width_m: 8.5,
             height_m: 5.2,
             daylight: true,
             widths: vec![],
             heights: vec![],
-        }));
+        },
+    ));
     for (p, route) in passages.iter_mut().zip(variety.routes) {
         let (widths, heights) = match route {
             Some(r) => {
@@ -911,14 +971,17 @@ fn carved_pieces(
             }
             None => (vec![], vec![]),
         };
-        pieces.push(PieceDef::new(format!("link_{}", p.link_id), PieceKind::Tunnel {
+        pieces.push(PieceDef::new(
+            format!("link_{}", p.link_id),
+            PieceKind::Tunnel {
                 points: p.points.clone(),
                 width_m: p.width_m,
                 height_m: p.height_m,
                 daylight: false,
                 widths,
                 heights,
-            }));
+            },
+        ));
     }
 
     pieces
@@ -927,14 +990,17 @@ fn carved_pieces(
 /// Clear the lower floor beneath a stair or cantilever independently of the
 /// cavern's noisy perimeter. Leave the rounded end beyond the upper threshold.
 fn landing_bay(id: &str, bottom: [f32; 3], head: [f32; 3], height_m: f32) -> PieceDef {
-    PieceDef::new(id, PieceKind::Tunnel {
+    PieceDef::new(
+        id,
+        PieceKind::Tunnel {
             points: vec![bottom, head],
             width_m: 5.6,
             height_m,
             daylight: false,
             widths: vec![],
             heights: vec![],
-        })
+        },
+    )
 }
 
 /// Cut the floor beyond the rail along the sightline to the lower hall.
@@ -1022,11 +1088,46 @@ fn build_cistern(
 
     // 1. Construct the abstract cyclic graph using the shared pattern builders.
     let mut gb = GraphBuilder::new();
-    let r0 = gb.room("room_0", Beat::Entrance, RoomSize::Medium, 0, 1, &["entrance", "vestibule"]);
-    let r1 = gb.room("room_1", Beat::Build, RoomSize::Medium, 0, 1, &["basin", "sentries"]);
-    let r2 = gb.room("room_2", Beat::Build, RoomSize::Medium, 0, 1, &["gallery", "pack"]);
-    let r3 = gb.room("room_3", Beat::Side, RoomSize::Small, 0, 1, &["shrine", "key"]);
-    let r4 = gb.room("room_4", Beat::Climax, RoomSize::Large, 0, 1, &["goal", "vault", "wonder"]);
+    let r0 = gb.room(
+        "room_0",
+        Beat::Entrance,
+        RoomSize::Medium,
+        0,
+        1,
+        &["entrance", "vestibule"],
+    );
+    let r1 = gb.room(
+        "room_1",
+        Beat::Build,
+        RoomSize::Medium,
+        0,
+        1,
+        &["basin", "sentries"],
+    );
+    let r2 = gb.room(
+        "room_2",
+        Beat::Build,
+        RoomSize::Medium,
+        0,
+        1,
+        &["gallery", "pack"],
+    );
+    let r3 = gb.room(
+        "room_3",
+        Beat::Side,
+        RoomSize::Small,
+        0,
+        1,
+        &["shrine", "key"],
+    );
+    let r4 = gb.room(
+        "room_4",
+        Beat::Climax,
+        RoomSize::Large,
+        0,
+        1,
+        &["goal", "vault", "wonder"],
+    );
 
     let l_grate = gb.apply_seen_goal(r0, r4);
     let l_01 = gb.link(r0, r1, LinkKind::Open, &["long-route"]);
@@ -1045,8 +1146,16 @@ fn build_cistern(
 
     let c0 = world(0.0, GALLERY_DROP_M, 60.0);
     let c4 = world(0.0, GALLERY_DROP_M, 90.0);
-    let r0_half = [rng.range([8.2, 8.8]), rng.range([6.2, 6.8]), rng.range([8.2, 8.8])];
-    let r4_half = [rng.range([9.4, 10.2]), rng.range([7.4, 8.0]), rng.range([9.4, 10.2])];
+    let r0_half = [
+        rng.range([8.2, 8.8]),
+        rng.range([6.2, 6.8]),
+        rng.range([8.2, 8.8]),
+    ];
+    let r4_half = [
+        rng.range([9.4, 10.2]),
+        rng.range([7.4, 8.0]),
+        rng.range([9.4, 10.2]),
+    ];
     let (c1, c2, c3, r1_half, r2_half, r3_half) =
         cistern_route(&mut rng, side, &world, GALLERY_DROP_M);
 
@@ -1109,11 +1218,7 @@ fn build_cistern(
     let grate_pts = vec![c0, grate_at, c4];
 
     // Locked door passage: straight along v = 90 from room_2 to room_4.
-    let lock_mid = [
-        (c2[0] + c4[0]) * 0.5,
-        floor_y,
-        (c2[2] + c4[2]) * 0.5,
-    ];
+    let lock_mid = [(c2[0] + c4[0]) * 0.5, floor_y, (c2[2] + c4[2]) * 0.5];
     let lock_dx = c4[0] - c2[0];
     let lock_dz = c4[2] - c2[2];
     let lock_yaw = flat::yaw_of([lock_dx, lock_dz]);
@@ -1303,15 +1408,29 @@ fn build_cistern(
         GALLERY_DROP_M,
         (attempt_seed, spec.build.room.plan),
     );
-    let mut warren = carved_warren(spec, attempt_seed, &world, pieces, vec![], "Cyclic mid-level delve")?;
+    let mut warren = carved_warren(
+        spec,
+        attempt_seed,
+        &world,
+        pieces,
+        vec![],
+        "Cyclic mid-level delve",
+    )?;
 
     // 6. Fix both levers to the carved rock: the sluice-gate lever on room_3's
     // far wall (away from room_2), the return lever on the throat's flank.
     mount_key_lever(&warren, &mut fixtures, [c3[0], floor_y, c3[2]], ahead)?;
     let back = frame.turn.to_world([-side, 0.0]);
-    mount_return_levers(&warren, &mut fixtures, world(ret_u, GALLERY_DROP_M, 77.4), back)?;
+    mount_return_levers(
+        &warren,
+        &mut fixtures,
+        world(ret_u, GALLERY_DROP_M, 77.4),
+        back,
+    )?;
 
-    let plan = DelvePlan::base(spec, attempt, ahead, floor_y, graph, rooms, passages, fixtures);
+    let plan = DelvePlan::base(
+        spec, attempt, ahead, floor_y, graph, rooms, passages, fixtures,
+    );
     warren.delve = Some(plan);
     Ok(warren)
 }
@@ -1332,13 +1451,29 @@ fn cistern_route(
     let fixed = [([0.0, 60.0], 8.8), ([0.0, 90.0], 10.2)];
     let mut last = None;
     for _ in 0..32 {
-        let r1 = [rng.range([7.0, 11.0]), rng.range([6.2, 7.0]), rng.range([6.5, 10.5])];
-        let r2 = [rng.range([7.5, 10.0]), rng.range([6.4, 7.2]), rng.range([7.5, 10.0])];
-        let r3 = [rng.range([5.6, 8.4]), rng.range([5.8, 6.8]), rng.range([5.6, 8.4])];
+        let r1 = [
+            rng.range([7.0, 11.0]),
+            rng.range([6.2, 7.0]),
+            rng.range([6.5, 10.5]),
+        ];
+        let r2 = [
+            rng.range([7.5, 10.0]),
+            rng.range([6.4, 7.2]),
+            rng.range([7.5, 10.0]),
+        ];
+        let r3 = [
+            rng.range([5.6, 8.4]),
+            rng.range([5.8, 6.8]),
+            rng.range([5.6, 8.4]),
+        ];
         let p1 = [side * rng.range([27.0, 42.0]), rng.range([44.0, 72.0])];
         let p2 = [side * rng.range([28.0, 44.0]), rng.range([82.0, 100.0])];
         let p3 = [side * rng.range([12.0, 40.0]), rng.range([114.0, 140.0])];
-        let free = [(p1, r1[0].max(r1[2])), (p2, r2[0].max(r2[2])), (p3, r3[0].max(r3[2]))];
+        let free = [
+            (p1, r1[0].max(r1[2])),
+            (p2, r2[0].max(r2[2])),
+            (p3, r3[0].max(r3[2])),
+        ];
         let all: Vec<([f32; 2], f32)> = free.iter().chain(&fixed).copied().collect();
         let apart = all.iter().enumerate().all(|(i, (a, ra))| {
             all[i + 1..]
@@ -1371,8 +1506,16 @@ fn basalt_far_rooms(rng: &mut Rng, side: f32) -> ([f32; 4], [f32; 3], [f32; 3]) 
     const ROCK_M: f32 = 7.0;
     let mut last = None;
     for _ in 0..32 {
-        let r3 = [rng.range([7.5, 10.5]), rng.range([6.5, 7.2]), rng.range([7.0, 10.5])];
-        let r4 = [rng.range([9.5, 12.0]), rng.range([7.4, 8.2]), rng.range([9.0, 12.0])];
+        let r3 = [
+            rng.range([7.5, 10.5]),
+            rng.range([6.5, 7.2]),
+            rng.range([7.0, 10.5]),
+        ];
+        let r4 = [
+            rng.range([9.5, 12.0]),
+            rng.range([7.4, 8.2]),
+            rng.range([9.0, 12.0]),
+        ];
         let p = [
             side * rng.range([32.0, 44.0]),
             rng.range([100.0, 118.0]),
@@ -1419,12 +1562,54 @@ fn build_basalt_sump(
 
     // 1. Cyclic multi-storey graph.
     let mut gb = GraphBuilder::new();
-    let r0 = gb.room("room_0", Beat::Entrance, RoomSize::Medium, 1, 1, &["entrance", "upper"]);
-    let r1 = gb.room("room_1", Beat::Foreshadow, RoomSize::Small, 1, 1, &["gallery", "upper"]);
-    let r2 = gb.room("room_2", Beat::Build, RoomSize::Large, 0, 2, &["basalt-hall", "sentries"]);
-    let r3 = gb.room("room_3", Beat::Side, RoomSize::Medium, 0, 1, &["hazard", "thermal-fissure"]);
-    let r4 = gb.room("room_4", Beat::Climax, RoomSize::Large, 0, 1, &["goal", "fire-well", "wonder"]);
-    let r5 = gb.room("room_5", Beat::Build, RoomSize::Large, 0, 2, &["stairwell", "pack"]);
+    let r0 = gb.room(
+        "room_0",
+        Beat::Entrance,
+        RoomSize::Medium,
+        1,
+        1,
+        &["entrance", "upper"],
+    );
+    let r1 = gb.room(
+        "room_1",
+        Beat::Foreshadow,
+        RoomSize::Small,
+        1,
+        1,
+        &["gallery", "upper"],
+    );
+    let r2 = gb.room(
+        "room_2",
+        Beat::Build,
+        RoomSize::Large,
+        0,
+        2,
+        &["basalt-hall", "sentries"],
+    );
+    let r3 = gb.room(
+        "room_3",
+        Beat::Side,
+        RoomSize::Medium,
+        0,
+        1,
+        &["hazard", "thermal-fissure"],
+    );
+    let r4 = gb.room(
+        "room_4",
+        Beat::Climax,
+        RoomSize::Large,
+        0,
+        1,
+        &["goal", "fire-well", "wonder"],
+    );
+    let r5 = gb.room(
+        "room_5",
+        Beat::Build,
+        RoomSize::Large,
+        0,
+        2,
+        &["stairwell", "pack"],
+    );
 
     let l_01 = gb.link(r0, r1, LinkKind::Open, &["upper-approach"]);
     let l_gallery = gb.apply_gallery(r1, r2);
@@ -1448,7 +1633,11 @@ fn build_basalt_sump(
     let c4 = world(u4, LOWER_DROP_M, v4);
     let c5 = world(-side * 32.0, LOWER_DROP_M, 96.0);
 
-    let r0_half = [rng.range([8.0, 8.6]), rng.range([6.0, 6.5]), rng.range([8.0, 8.5])];
+    let r0_half = [
+        rng.range([8.0, 8.6]),
+        rng.range([6.0, 6.5]),
+        rng.range([8.0, 8.5]),
+    ];
     let r1_half = [10.4, 5.8, 4.4];
     let r2_half = [15.0, rng.range([11.2, 11.8]), 14.2];
     let r5_half = [10.2, rng.range([11.2, 11.7]), 11.2];
@@ -1875,14 +2064,66 @@ fn build_gallery_vault(
     // 1. Cyclic 7-room multi-storey graph.
     let dynamo = spec.archetype == DelveArchetype::Dynamo;
     let mut gb = GraphBuilder::new();
-    let r0 = gb.room("room_0", Beat::Entrance, RoomSize::Medium, 1, 1, &["entrance", "narthex"]);
-    let r1 = gb.room("room_1", Beat::Foreshadow, RoomSize::Small, 1, 1, &["gallery", "upper"]);
-    let r2 = gb.room("room_2", Beat::Build, RoomSize::Large, 0, 2, &["nave", "sentries"]);
-    let r3 = gb.room("room_3", Beat::Side, RoomSize::Small, 1, 1, &["chancel", "key"]);
-    let r4 = gb.room("room_4", Beat::Build, RoomSize::Medium, 0, 1, &["transept", "pack"]);
-    let r5 = gb.room("room_5", Beat::Side, RoomSize::Medium, 0, 1, &["hazard", "flooded-sump"]);
-    let r6 = gb.room("room_6", Beat::Climax, RoomSize::Large, 0, 1,
-        if dynamo { &["goal", "flywheel"] } else { &["goal", "astrolabe", "wonder"] });
+    let r0 = gb.room(
+        "room_0",
+        Beat::Entrance,
+        RoomSize::Medium,
+        1,
+        1,
+        &["entrance", "narthex"],
+    );
+    let r1 = gb.room(
+        "room_1",
+        Beat::Foreshadow,
+        RoomSize::Small,
+        1,
+        1,
+        &["gallery", "upper"],
+    );
+    let r2 = gb.room(
+        "room_2",
+        Beat::Build,
+        RoomSize::Large,
+        0,
+        2,
+        &["nave", "sentries"],
+    );
+    let r3 = gb.room(
+        "room_3",
+        Beat::Side,
+        RoomSize::Small,
+        1,
+        1,
+        &["chancel", "key"],
+    );
+    let r4 = gb.room(
+        "room_4",
+        Beat::Build,
+        RoomSize::Medium,
+        0,
+        1,
+        &["transept", "pack"],
+    );
+    let r5 = gb.room(
+        "room_5",
+        Beat::Side,
+        RoomSize::Medium,
+        0,
+        1,
+        &["hazard", "flooded-sump"],
+    );
+    let r6 = gb.room(
+        "room_6",
+        Beat::Climax,
+        RoomSize::Large,
+        0,
+        1,
+        if dynamo {
+            &["goal", "flywheel"]
+        } else {
+            &["goal", "astrolabe", "wonder"]
+        },
+    );
 
     let l_seen_key = gb.apply_seen_key(r0, r3);
     let l_01 = gb.link(r0, r1, LinkKind::Open, &["upper-approach"]);
@@ -1907,13 +2148,29 @@ fn build_gallery_vault(
     let c5 = world(col, SUMP_DROP_M, 126.0);
     let c6 = world(u6, LOWER_DROP_M, v6);
 
-    let r0_half = [rng.range([8.2, 8.6]), rng.range([6.2, 6.6]), rng.range([8.0, 8.5])];
+    let r0_half = [
+        rng.range([8.2, 8.6]),
+        rng.range([6.2, 6.6]),
+        rng.range([8.0, 8.5]),
+    ];
     let r1_half = [10.4, 5.8, 4.4];
     let r2_half = [15.0, rng.range([11.4, 12.0]), 14.2];
-    let r3_half = [rng.range([6.5, 9.0]), rng.range([6.0, 6.5]), rng.range([6.5, 9.0])];
-    let r4_half = [rng.range([7.5, 10.5]), rng.range([6.6, 7.1]), rng.range([7.5, 10.5])];
+    let r3_half = [
+        rng.range([6.5, 9.0]),
+        rng.range([6.0, 6.5]),
+        rng.range([6.5, 9.0]),
+    ];
+    let r4_half = [
+        rng.range([7.5, 10.5]),
+        rng.range([6.6, 7.1]),
+        rng.range([7.5, 10.5]),
+    ];
     let r5_half = [8.8, 7.4, 8.8];
-    let r6_half = [rng.range([9.5, 12.0]), rng.range([7.6, 8.1]), rng.range([9.0, 12.0])];
+    let r6_half = [
+        rng.range([9.5, 12.0]),
+        rng.range([7.6, 8.1]),
+        rng.range([9.0, 12.0]),
+    ];
 
     let rooms = vec![
         DelveRoom {
@@ -2116,7 +2373,12 @@ fn build_gallery_vault(
 
     // 4. Stable fixtures.
     let key_source_id = format!("{}/key_source_0", spec.id);
-    let key_name = if dynamo { "trip lever" } else { "Censer Sanctum Key" }.to_string();
+    let key_name = if dynamo {
+        "trip lever"
+    } else {
+        "Censer Sanctum Key"
+    }
+    .to_string();
     let key_at = world(u3 - side * 2.5, UPPER_DROP_M, 60.0);
     let key_yaw = (grate_yaw + 180.0).rem_euclid(360.0);
     let reliquary_at = world(u6, LOWER_DROP_M, v6 + 4.5);
@@ -2168,7 +2430,14 @@ fn build_gallery_vault(
             link_id: None,
             at: key_at,
             yaw_deg: key_yaw,
-            kind: FixtureKind::key(if dynamo { format!("Pull the {key_name}") } else { format!("Take {key_name}") }, &key_name),
+            kind: FixtureKind::key(
+                if dynamo {
+                    format!("Pull the {key_name}")
+                } else {
+                    format!("Take {key_name}")
+                },
+                &key_name,
+            ),
             frame: None,
         },
         DelveFixture {
@@ -2264,14 +2533,17 @@ fn build_gallery_vault(
         (attempt_seed, spec.build.room.plan),
     );
     // Dry chest shelf rising gently out of the far side of the flooded sump.
-    pieces.push(PieceDef::new("sump_shelf", PieceKind::Tunnel {
+    pieces.push(PieceDef::new(
+        "sump_shelf",
+        PieceKind::Tunnel {
             points: vec![c5, sump_chest_end],
             width_m: 5.0,
             height_m: 5.2,
             daylight: false,
             widths: vec![],
             heights: vec![],
-        }));
+        },
+    ));
     // Level double-height stair bay carved out along the flank of r2 so both
     // stair flights and the mid-landing have guaranteed >= 4.5 m headroom
     // independent of dome wall noise while leaving solid rock under top landing.
@@ -2291,7 +2563,14 @@ fn build_gallery_vault(
         level: sump_water_level,
     }];
 
-    let mut warren = carved_warren(spec, attempt_seed, &world, pieces, pools, "Cyclic multi-storey delve")?;
+    let mut warren = carved_warren(
+        spec,
+        attempt_seed,
+        &world,
+        pieces,
+        pools,
+        "Cyclic multi-storey delve",
+    )?;
     // The operator's cut-out is visible through the grille, opposite the entry.
     // The optional paybox branch vents before the swim. Leave dry standing
     // room at its swim-out point and a safe retreat towards the fork.
@@ -2417,7 +2696,10 @@ mod tests {
         let path = solvane_base::repo::data().join("world/veridia/delves.json");
         let sites = DelveBook::read(&path).unwrap().sites;
         for spec in sites {
-            let gallery = matches!(spec.archetype, DelveArchetype::Reliquary | DelveArchetype::Dynamo);
+            let gallery = matches!(
+                spec.archetype,
+                DelveArchetype::Reliquary | DelveArchetype::Dynamo
+            );
             if gallery != galleries {
                 continue;
             }
@@ -2425,16 +2707,23 @@ mod tests {
             let w = build_single_attempt(&spec, 55., spec.seed, 0).unwrap();
             let spots = w.light_spots();
             let torches = spots.iter().filter(|s| s.kind == LightKind::Torch);
-            assert!(torches.clone().next().is_some(), "{} lost all its torches", w.id());
+            assert!(
+                torches.clone().next().is_some(),
+                "{} lost all its torches",
+                w.id()
+            );
             for s in torches {
                 let foot = s.foot();
                 let rock = w.dry_floor_below(s.at, 4.0).expect("torch above a void");
                 assert!((rock - foot[1]).abs() < 0.002, "{}: {s:?}", w.id());
-                assert!((s.at[1] - rock - TORCH_HIGH_M).abs() <= 0.651, "{}: {s:?}", w.id());
+                assert!(
+                    (s.at[1] - rock - TORCH_HIGH_M).abs() <= 0.651,
+                    "{}: {s:?}",
+                    w.id()
+                );
             }
         }
     }
-
 
     /// Builds all delves, asserts bit-identical repeatability, verifies all 6 `#385`
     /// spatial beats, and passes full Stage 1 + Stage 2 validation.
@@ -2446,7 +2735,11 @@ mod tests {
         // Same seed, same delve: rebuilt for two builders only (the cistern's free rooms and
         // the wreck), which keeps the test under its 100 ms.
         let book = DelveBook::read(&path).unwrap();
-        let again = |i: usize| build_delve_checked(&book.sites[i], 55.0, |_, _| 55.0).unwrap().0;
+        let again = |i: usize| {
+            build_delve_checked(&book.sites[i], 55.0, |_, _| 55.0)
+                .unwrap()
+                .0
+        };
         let b = [(0, again(0)), (5, again(5))];
         let expected_ids = [
             "amber_weir_cistern",
@@ -2463,9 +2756,15 @@ mod tests {
             if let Some((_, w)) = b.iter().find(|(k, _)| *k == i) {
                 assert_eq!(a[i].bounds(), w.bounds());
                 let pb = w.delve().expect("delve plan");
-                assert_eq!(pa, pb, "{id}: same seed must produce bit-identical DelvePlan");
+                assert_eq!(
+                    pa, pb,
+                    "{id}: same seed must produce bit-identical DelvePlan"
+                );
             }
-            assert_eq!(pa.attempt, 0, "{id}: authored seed should pass on attempt 0");
+            assert_eq!(
+                pa.attempt, 0,
+                "{id}: authored seed should pass on attempt 0"
+            );
             assert!(
                 validate_graph(&pa.graph, &pa.id, pa.seed, pa.attempt).is_empty(),
                 "{id}: Stage 1 failed"
@@ -2484,7 +2783,10 @@ mod tests {
             assert!(!w.entrance_lane(x + c * 9., z - s * 9.));
         }
         let switch = works.fixture("drowned_dynamo/key_source_0").unwrap();
-        assert!(matches!(switch.kind, FixtureKind::KeySource { lever: Some(_), .. }));
+        assert!(matches!(
+            switch.kind,
+            FixtureKind::KeySource { lever: Some(_), .. }
+        ));
         assert_eq!(works.sumps.len(), 1);
         assert_eq!(works.hazards.len(), 1);
         assert_eq!(works.hazards[0].room, works.sumps[0].room);
@@ -2610,11 +2912,18 @@ mod tests {
         let pool = &w.file().pools[0];
         let sump = &plan.sumps[0];
         let water_depth = pool.level - sump.center[1];
-        assert!(water_depth >= 1.4, "expected swimmable sump depth, got {water_depth:.2} m");
+        assert!(
+            water_depth >= 1.4,
+            "expected swimmable sump depth, got {water_depth:.2} m"
+        );
         // Dry swim-out ramp exits onto dry carved floor well within 12 s (breath_s = 30 s).
         assert!(w
             .dry_floor_below(
-                [sump.escape_at[0], sump.escape_at[1] + 1.6, sump.escape_at[2]],
+                [
+                    sump.escape_at[0],
+                    sump.escape_at[1] + 1.6,
+                    sump.escape_at[2]
+                ],
                 3.5
             )
             .is_some());
@@ -2646,7 +2955,9 @@ mod tests {
                 retries += w.delve().unwrap().attempt;
                 logged_failures += rejects.len();
                 for reject in rejects {
-                    let entry = cases.entry(format!("{:?}", reject.rule)).or_insert((0, reject));
+                    let entry = cases
+                        .entry(format!("{:?}", reject.rule))
+                        .or_insert((0, reject));
                     entry.0 += 1;
                 }
             }

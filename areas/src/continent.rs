@@ -250,7 +250,11 @@ impl Grid {
     /// Only run the distance transform over cells that can reach the blend
     /// threshold. Keep the original scanlines so fractional cell sizes and
     /// polygons crossing map edges rasterize identically to the full map.
-    fn region_distances(&self, rings: &[Vec<P2>], reach: f32) -> impl Iterator<Item = (usize, f32)> {
+    fn region_distances(
+        &self,
+        rings: &[Vec<P2>],
+        reach: f32,
+    ) -> impl Iterator<Item = (usize, f32)> {
         let mask = self.fill(rings);
         let mut left = self.nx;
         let mut top = self.nz;
@@ -275,10 +279,15 @@ impl Grid {
             let start = j * stride + x;
             cells.extend_from_slice(&mask[start..start + nx]);
         }
-        let distances = if right == 0 { Vec::new() } else { local.distance(&cells) };
-        distances.into_iter().enumerate().map(move |(k, d)| {
-            ((y + k / nx) * stride + x + k % nx, d)
-        })
+        let distances = if right == 0 {
+            Vec::new()
+        } else {
+            local.distance(&cells)
+        };
+        distances
+            .into_iter()
+            .enumerate()
+            .map(move |(k, d)| ((y + k / nx) * stride + x + k % nx, d))
     }
 
     /// Metres to the shore from the middle of each cell: positive on land.
@@ -310,7 +319,10 @@ impl Grid {
             let line: Vec<f64> = columns.iter().map(|c| c[j]).collect();
             edt_1d(&line)
         });
-        rows.iter().flatten().map(|d| (d.sqrt() as f32) * self.cell).collect()
+        rows.iter()
+            .flatten()
+            .map(|d| (d.sqrt() as f32) * self.cell)
+            .collect()
     }
 }
 
@@ -580,7 +592,9 @@ impl Flood {
         }
         let flat = 1.0 - smoothstep(r * FLOOD_RIM[1], r * FLOOD_LEVEE[0], d);
         let h = h + (self.pad - self.dig(x, z) - h) * flat;
-        let levee = self.pad - 0.05 - FLOOD_LEVEE_FALL_M * smoothstep(r * FLOOD_LEVEE[0], r * FLOOD_LEVEE[1], d);
+        let levee = self.pad
+            - 0.05
+            - FLOOD_LEVEE_FALL_M * smoothstep(r * FLOOD_LEVEE[0], r * FLOOD_LEVEE[1], d);
         if d < r * FLOOD_RIM[1] {
             h
         } else {
@@ -917,7 +931,9 @@ fn mostly_one(rocks: &[(usize, f32)]) -> impl Iterator<Item = (usize, f32)> + '_
     let pull = |share: f32| share.powi(7);
     let total: f32 = rocks.iter().map(|c| c.1).sum();
     let pulled: f32 = rocks.iter().map(|c| pull(c.1 / total)).sum();
-    rocks.iter().map(move |&(layer, share)| (layer, pull(share / total) / pulled))
+    rocks
+        .iter()
+        .map(move |&(layer, share)| (layer, pull(share / total) / pulled))
 }
 
 impl Continent {
@@ -956,16 +972,27 @@ impl Continent {
         let mut coast_w = vec![0.0f32; n];
         let mut own: Vec<(usize, Vec<f32>)> = vec![];
         for (ri, r) in map.regions.iter().enumerate() {
-            let coast = recipes.recipes.get(ri).and_then(Option::as_ref)
+            let coast = recipes
+                .recipes
+                .get(ri)
+                .and_then(Option::as_ref)
                 .and_then(|recipe| recipe.coast.as_ref());
-            let default_shore = if r.cliffs { map.land.cliff_shore_m } else { map.land.shore_m };
+            let default_shore = if r.cliffs {
+                map.land.cliff_shore_m
+            } else {
+                map.land.shore_m
+            };
             let width = coast.map_or(default_shore, |c| c.shore_m);
             let variation = coast.map_or(0.0, |c| c.ragged_m);
             // Shaped regions consume even the tiny tails when normalising
             // their masks. All other regions have an exact cutoff.
             const MIN_WEIGHT: f32 = 1e-4;
             let mut weights = shaped(ri).then(|| vec![0.0; n]);
-            let reach = if weights.is_some() { f32::INFINITY } else { -blend * MIN_WEIGHT.ln() };
+            let reach = if weights.is_some() {
+                f32::INFINITY
+            } else {
+                -blend * MIN_WEIGHT.ln()
+            };
             for (k, distance) in grid.region_distances(&r.outline, reach) {
                 let w = (-distance / blend).exp();
                 if let Some(values) = &mut weights {
@@ -1182,7 +1209,16 @@ impl Continent {
     /// region's relief, and how near a ridge's crest it lies (0..1).
     fn broad(&self, x: f32, z: f32) -> (f32, f32) {
         let m = &self.map;
-        broad_at(&m.land, m.seed, &self.grid, &self.base, &self.relief, &self.ridges, x, z)
+        broad_at(
+            &m.land,
+            m.seed,
+            &self.grid,
+            &self.base,
+            &self.relief,
+            &self.ridges,
+            x,
+            z,
+        )
     }
 
     /// The broad land's slope at a point (over a few metres), for where
@@ -1239,7 +1275,11 @@ impl Continent {
     /// first line of surf stands on. No beach is a ruled plane.
     fn strand_relief(&self, x: f32, z: f32, dc: f32) -> f32 {
         let near = smoothstep(-70.0, -45.0, dc) * (1.0 - smoothstep(6.0, 26.0, dc));
-        let near = if near > 0.0 { near * self.off_towns(x, z) } else { 0.0 };
+        let near = if near > 0.0 {
+            near * self.off_towns(x, z)
+        } else {
+            0.0
+        };
         if near <= 0.0 {
             return 0.0;
         }
@@ -1389,14 +1429,18 @@ impl Continent {
     /// and a seventh of the land's own rise and fall left in them.
     fn flattened(&self, x: f32, z: f32, h: f32) -> f32 {
         // `flats` holds the levels, empty while they are worked out.
-        self.map.flats.iter().zip(&self.flats).fold(h, |h, (f, level)| {
-            let d = polyline_distance(&f.line, [x, z], false);
-            if d > f.half_m + f.fade_m * 1.3 {
-                return h;
-            }
-            let edge = d + f.fade_m * 0.3 * fbm2(self.map.seed ^ 0xF1A7, x / 34.0, z / 34.0, 3);
-            h + (level - h) * 0.86 * (1.0 - smoothstep(f.half_m, f.half_m + f.fade_m, edge))
-        })
+        self.map
+            .flats
+            .iter()
+            .zip(&self.flats)
+            .fold(h, |h, (f, level)| {
+                let d = polyline_distance(&f.line, [x, z], false);
+                if d > f.half_m + f.fade_m * 1.3 {
+                    return h;
+                }
+                let edge = d + f.fade_m * 0.3 * fbm2(self.map.seed ^ 0xF1A7, x / 34.0, z / 34.0, 3);
+                h + (level - h) * 0.86 * (1.0 - smoothstep(f.half_m, f.half_m + f.fade_m, edge))
+            })
     }
 
     fn bake_flats(&self) -> Vec<f32> {
@@ -1424,13 +1468,11 @@ impl Continent {
             if d2 < outer * outer {
                 let mut level = p.level;
                 let bank = *bank.get_or_insert_with(|| {
-                    self.valley_at(x, z)
-                        .filter(|r| !r.in_lake)
-                        .map(|r| {
-                            let edge = r.width_m * 0.5 + BANK_M + LEVEE_TOP_M;
-                            let k = 1.0 - smoothstep(edge, edge + TOWN_RISE_M, r.distance);
-                            (r.valley_level() + BANK_RISE, k)
-                        })
+                    self.valley_at(x, z).filter(|r| !r.in_lake).map(|r| {
+                        let edge = r.width_m * 0.5 + BANK_M + LEVEE_TOP_M;
+                        let k = 1.0 - smoothstep(edge, edge + TOWN_RISE_M, r.distance);
+                        (r.valley_level() + BANK_RISE, k)
+                    })
                 });
                 if let Some((top, k)) = bank {
                     level += (top - level) * k;
@@ -1953,7 +1995,11 @@ impl Continent {
     /// for what swims or wades now, never for shaping or planting land.
     pub fn water_now(&self, x: f32, z: f32) -> Option<f32> {
         let level = self.water_level(x, z)?;
-        let ebb = if level == self.map.frame.sea_level_m { self.tide.now().by([x, z]) } else { 0.0 };
+        let ebb = if level == self.map.frame.sea_level_m {
+            self.tide.now().by([x, z])
+        } else {
+            0.0
+        };
         Some(level - ebb).filter(|l| ebb == 0.0 || *l > self.height(x, z))
     }
 
@@ -2017,7 +2063,14 @@ impl Continent {
 
     /// How deep in one region's wet hollows a point lies, 0..1 (none
     /// outside them).
-    fn wetness(&self, ri: usize, spec: &recipes::ReliefSpec, w: &[f32], x: f32, z: f32) -> Option<f32> {
+    fn wetness(
+        &self,
+        ri: usize,
+        spec: &recipes::ReliefSpec,
+        w: &[f32],
+        x: f32,
+        z: f32,
+    ) -> Option<f32> {
         if spec.hollows <= 0.0 || spec.hollow_m <= 0.0 {
             return None;
         }
@@ -2145,7 +2198,10 @@ impl Continent {
     /// banks open.
     pub fn ford_or_bridge_near(&self, x: f32, z: f32) -> bool {
         self.ford_near(x, z)
-            || self.waters(x, z).brook.is_some_and(|b| b.reach.ford > 0.3 && b.distance < 16.0)
+            || self
+                .waters(x, z)
+                .brook
+                .is_some_and(|b| b.reach.ford > 0.3 && b.distance < 16.0)
             || self.bridges.iter().any(|b| {
                 let reach = b.width_m + 14.0;
                 b.deck
@@ -2222,7 +2278,10 @@ impl Continent {
     /// what feet tread there is snow over rock, not earth and mud.
     pub fn snow_role(&self, region: usize) -> Option<usize> {
         let g = &self.recipes.recipes.get(region)?.as_ref()?.ground;
-        [(recipes::FLOOR, &g.floor), (recipes::SCRUB, &g.scrub)].into_iter().find(|(_, l)| l.set == SNOW).map(|(role, _)| role)
+        [(recipes::FLOOR, &g.floor), (recipes::SCRUB, &g.scrub)]
+            .into_iter()
+            .find(|(_, l)| l.set == SNOW)
+            .map(|(role, _)| role)
     }
 
     /// How much of a region's open ground lies under its `snow` set here.
@@ -2238,7 +2297,11 @@ impl Continent {
             _ => {
                 let seed = self.map.seed ^ (region as u64 * 0x9E37);
                 let patch = self.scrub_patch(g, seed, x, z);
-                if scrub { patch } else { 1.0 - patch }
+                if scrub {
+                    patch
+                } else {
+                    1.0 - patch
+                }
             }
         }
     }
@@ -2257,7 +2320,11 @@ impl Continent {
                     let t = g.tufts.min(1.0);
                     let patch = self.scrub_patch(g, seed, x, z);
                     (t * 1.3).min(1.0)
-                        * if g.scrub.set == SNOW { 1.0 - patch } else { patch }
+                        * if g.scrub.set == SNOW {
+                            1.0 - patch
+                        } else {
+                            patch
+                        }
                         * smoothstep(0.62 - 0.22 * t, 0.74 - 0.22 * t, c)
                 }
                 _ => l.wild,
@@ -2297,7 +2364,11 @@ impl Continent {
             let stand = fbm2(self.map.seed ^ 0xD0F, x / 19.0, z / 19.0, 2);
             let marram = edge * smoothstep(0.15, 0.4, tussock) * smoothstep(-0.05, 0.25, stand);
             // Nor does a meadow root on the rocks the sea washes over.
-            let bare = beach.max(smoothstep(0.05, 0.3, self.reef(x, z, self.coast_distance(x, z))));
+            let bare = beach.max(smoothstep(
+                0.05,
+                0.3,
+                self.reef(x, z, self.coast_distance(x, z)),
+            ));
             out.0 = (out.0 * (1.0 - bare)).max(0.6 * marram);
             out.1 = out.1.max(0.2 * marram);
             out.2 = (out.2 * (1.0 - bare)).max(marram);
@@ -2328,7 +2399,12 @@ impl Continent {
     /// survive the coarse distant grid. Finer gaps break up their edges
     /// near the player. A crag keeps its exposed vertical rock.
     fn slope_cover(
-        spec: &recipes::SlopeCover, seed: u64, x: f32, z: f32, h: f32, slope: f32,
+        spec: &recipes::SlopeCover,
+        seed: u64,
+        x: f32,
+        z: f32,
+        h: f32,
+        slope: f32,
     ) -> f32 {
         if h <= 3. || slope <= 0.25 || slope >= 3.4 || spec.share <= 0. {
             return 0.;
@@ -2379,7 +2455,11 @@ impl Continent {
         }
         let seed = self.map.seed ^ (region as u64 * 0x9E37);
         let plain = brush * thicket(seed, x, z) * self.scrub_patch(&rc.ground, seed, x, z);
-        let ledge = rc.ground.slope_cover.as_ref().map_or(0., |_| (brush * 2.).min(1.));
+        let ledge = rc
+            .ground
+            .slope_cover
+            .as_ref()
+            .map_or(0., |_| (brush * 2.).min(1.));
         plain.max(ledge)
     }
 
@@ -2669,7 +2749,9 @@ impl Continent {
         if !self.on_passage(x, z, 1.0) {
             return None;
         }
-        let rings = (1..=4).take_while(|k| shut(*k as f32 * MOUTH_STEP_M)).count();
+        let rings = (1..=4)
+            .take_while(|k| shut(*k as f32 * MOUTH_STEP_M))
+            .count();
         if rings == 4 {
             return Some(top);
         }
@@ -2750,9 +2832,12 @@ impl Continent {
             return 1.0;
         }
         let around = |e: f32| {
-            [(e, 0.0), (-e, 0.0), (0.0, e), (0.0, -e)].map(|(dx, dz)| self.height(x + dx, z + dz) - h)
+            [(e, 0.0), (-e, 0.0), (0.0, e), (0.0, -e)]
+                .map(|(dx, dz)| self.height(x + dx, z + dz) - h)
         };
-        let drop = around(LIP_REACH_M).into_iter().fold(0.0, |d: f32, step| d.max(-step));
+        let drop = around(LIP_REACH_M)
+            .into_iter()
+            .fold(0.0, |d: f32, step| d.max(-step));
         let rise = around(FOOT_REACH_M).into_iter().fold(0.0, f32::max);
         let wall = smoothstep(2.5, 6.0, drop).max(smoothstep(1.5, 4.0, rise));
         let patch = fbm2(self.map.seed ^ 0xBA2E, x / 11.0, z / 11.0, 3) * 0.5 + 0.5;
@@ -2895,8 +2980,12 @@ impl Continent {
         let [bx0, bz0, bx1, bz1] = f.bbox;
         let i0 = ((bx0 - g.x0) / g.cell).floor().max(0.0) as usize;
         let j0 = ((bz0 - g.z0) / g.cell).floor().max(0.0) as usize;
-        let bnx = (((bx1 - g.x0) / g.cell).ceil() as usize + 1).min(g.nx).saturating_sub(i0);
-        let bnz = (((bz1 - g.z0) / g.cell).ceil() as usize + 1).min(g.nz).saturating_sub(j0);
+        let bnx = (((bx1 - g.x0) / g.cell).ceil() as usize + 1)
+            .min(g.nx)
+            .saturating_sub(i0);
+        let bnz = (((bz1 - g.z0) / g.cell).ceil() as usize + 1)
+            .min(g.nz)
+            .saturating_sub(j0);
         let mut buttes = Buttes {
             i0,
             j0,
@@ -2958,7 +3047,9 @@ impl Continent {
                         buttes.id[(j - j0) * bnx + i - i0] = id;
                     }
                 }
-                buttes.level.push(if count > 0.0 { sum / count } else { f32::NAN });
+                buttes
+                    .level
+                    .push(if count > 0.0 { sum / count } else { f32::NAN });
             }
         }
         f.buttes = Some(buttes);
@@ -2987,15 +3078,19 @@ impl Continent {
                     .iter()
                     .any(|d| in_box(&d.bbox, x, z) && d.sample(x, z).rise > 0.5)
             };
-            on(x, z) || [(clear, 0.0), (-clear, 0.0), (0.0, clear), (0.0, -clear)]
-                .iter()
-                .any(|(dx, dz)| on(x + dx, z + dz))
+            on(x, z)
+                || [(clear, 0.0), (-clear, 0.0), (0.0, clear), (0.0, -clear)]
+                    .iter()
+                    .any(|(dx, dz)| on(x + dx, z + dz))
         };
         for (k, b) in f.bias.iter_mut().enumerate() {
             if *b <= CLEAR_BIAS + 0.01 {
                 continue;
             }
-            let (x, z) = (g.x0 + (k % g.nx) as f32 * g.cell, g.z0 + (k / g.nx) as f32 * g.cell);
+            let (x, z) = (
+                g.x0 + (k % g.nx) as f32 * g.cell,
+                g.z0 + (k / g.nx) as f32 * g.cell,
+            );
             if raised(x, z) {
                 *b = CLEAR_BIAS;
             }
@@ -3266,7 +3361,9 @@ impl Continent {
         }
         let inland = self.coast_distance(x, z);
         let seed = self.map.seed ^ 0xBEAC;
-        let edge = BEACH_TOP_M + 0.35 * fbm2(seed, x / 31.0, z / 31.0, 2) + 0.4 * fbm2(seed ^ 0x3, x / 4.7, z / 4.7, 2);
+        let edge = BEACH_TOP_M
+            + 0.35 * fbm2(seed, x / 31.0, z / 31.0, 2)
+            + 0.4 * fbm2(seed ^ 0x3, x / 4.7, z / 4.7, 2);
         (1.0 - smoothstep(edge - 0.16, edge + 0.16, h - self.map.frame.sea_level_m))
             * (1.0 - smoothstep(BEACH_REACH_M, 1.4 * BEACH_REACH_M, inland))
             * (1.0 - smoothstep(0.4, 0.8, slope))
@@ -3303,7 +3400,12 @@ impl Continent {
     /// [`recipes::Palette`]: the Suncoast roles (turf, verge, soil, field,
     /// road, bank) where a region has no recipe, its own sets where it has
     /// (`roles`, from the palette), blended across borders. Sums to 1.
-    pub fn paint(&self, x: f32, z: f32, roles: &[Option<[usize; recipes::ROLES]>]) -> [f32; MAX_SETS] {
+    pub fn paint(
+        &self,
+        x: f32,
+        z: f32,
+        roles: &[Option<[usize; recipes::ROLES]>],
+    ) -> [f32; MAX_SETS] {
         let h = self.height(x, z);
         let slope = self.slope(x, z);
         let (road, verge, ruts) = self.road_paint(x, z);
@@ -3324,11 +3426,19 @@ impl Continent {
             0.0
         };
         // So are the rocks that stand off it.
-        let sea_face = sea_face.max(smoothstep(0.05, 0.3, self.reef(x, z, self.coast_distance(x, z))));
+        let sea_face = sea_face.max(smoothstep(
+            0.05,
+            0.3,
+            self.reef(x, z, self.coast_distance(x, z)),
+        ));
         // Under a sea-cliff the shore is scree, not the beach's stones.
         let foot = self.sea_cliff_foot(x, z);
         let beach = self.beach(x, z, h, slope);
-        let bank = bank.max(beach).min(1.0 - road).min(1.0 - sea_face).min(1.0 - foot);
+        let bank = bank
+            .max(beach)
+            .min(1.0 - road)
+            .min(1.0 - sea_face)
+            .min(1.0 - foot);
         let beach = beach.min(bank);
         let rest = (1.0 - road) * (1.0 - bank);
         let mut out = [0.0f32; MAX_SETS];
@@ -3351,7 +3461,11 @@ impl Continent {
                     } else {
                         0.0
                     };
-                    let bare = if lf.cliff > 0.0 { self.bare_share(x, z, h) } else { 1.0 };
+                    let bare = if lf.cliff > 0.0 {
+                        self.bare_share(x, z, h)
+                    } else {
+                        1.0
+                    };
                     let cliff = (lf.cliff * bare)
                         .max(face)
                         .max(smoothstep(g.steep[1] * 0.8, g.steep[1], slope))
@@ -3400,7 +3514,8 @@ impl Continent {
                         // Transfer rock only, before roads, shores and town
                         // surfaces take their usual priority.
                         let cover = Self::slope_cover(spec, seed, x, z, h, slope)
-                            * (1. - gate_rock) * (1. - sea_face);
+                            * (1. - gate_rock)
+                            * (1. - sea_face);
                         role[recipes::SLOPE_COVER] = (cliff + talus) * cover;
                         role[recipes::CLIFF] *= 1. - cover;
                         role[recipes::TALUS] *= 1. - cover;
@@ -3462,7 +3577,13 @@ impl Continent {
         if cliffs <= 0.0 {
             return;
         }
-        let set = |region: usize| roles.get(region).copied().flatten().map(|idx| idx[recipes::CLIFF]);
+        let set = |region: usize| {
+            roles
+                .get(region)
+                .copied()
+                .flatten()
+                .map(|idx| idx[recipes::CLIFF])
+        };
         if let Some(own) = self.raised_by(x, z).and_then(set) {
             out[own] += cliffs;
             return;
@@ -3639,7 +3760,10 @@ impl Continent {
                 let lake = lake_of(*p);
                 let ground = match lake {
                     Some(li) => self.lakes[li].level,
-                    None => self.river_ground(&line, k, r.width_m) - if k == 0 { 1.0 } else { BANK_RISE + 0.4 },
+                    None => {
+                        self.river_ground(&line, k, r.width_m)
+                            - if k == 0 { 1.0 } else { BANK_RISE + 0.4 }
+                    }
                 };
                 prev = prev.min(ground);
                 surface.push(prev);
@@ -3722,7 +3846,9 @@ impl Continent {
             let reach = (r.valley_m * 0.5).max(r.width_m * 0.65 + BANK_M + 4.0) + 2.0;
             valleys.add(i as u16, &r.axis, reach);
             let id = r.id.clone();
-            r.course(self.map.seed ^ (i as u64 + 1) << 32, |p| self.river_calm(&id, p));
+            r.course(self.map.seed ^ (i as u64 + 1) << 32, |p| {
+                self.river_calm(&id, p)
+            });
             courses.add(i as u16, &r.line, reach);
         }
         self.rivers = rivers;
@@ -3741,7 +3867,8 @@ impl Continent {
         let middle = self.shored(x, z);
         let in_town = |q: &Place| {
             q.kind == "settlement"
-                && q.footprint_m.is_some_and(|r| flat::dist(q.at, line[k]) < r * 1.15)
+                && q.footprint_m
+                    .is_some_and(|r| flat::dist(q.at, line[k]) < r * 1.15)
         };
         if self.map.places.iter().any(in_town) {
             return middle;
@@ -3883,7 +4010,11 @@ impl Continent {
         for r in &self.map.roads {
             // A wound road already has its points at most a step apart, on
             // the drawn road's own points where it keeps its line.
-            let line = if r.wind_m > 0.0 { r.line.clone() } else { densify(&r.line, STEP_M) };
+            let line = if r.wind_m > 0.0 {
+                r.line.clone()
+            } else {
+                densify(&r.line, STEP_M)
+            };
             // Over a lake the road runs on an earthen causeway above the water.
             let raw: Vec<f32> = line
                 .iter()
@@ -4249,15 +4380,24 @@ fn laid_out(map: &WorldMap, patch: Option<&Patch>, recipes: &RegionRecipes) -> V
     // over a different line would reach the edge at another height.
     let boxes = patch.map(|p| {
         let b = p.bounds;
-        (vec![[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]], PATCH_ROAD_KEEP_M)
+        (
+            vec![[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]],
+            PATCH_ROAD_KEEP_M,
+        )
     });
     let canopies = canopy::grounds(map).into_iter().map(|ring| (ring, 30.0));
     // A district reaches past its region's outline as far as the region's
     // weight does (the land's blend).
     let reach = map.land.blend_m * 3.0;
     let districts = map.regions.iter().enumerate().flat_map(|(ri, r)| {
-        let district = recipes.recipes.get(ri).and_then(Option::as_ref).and_then(|s| s.district.as_ref());
-        district.map_or(vec![], |_| r.outline.iter().map(|ring| (ring.clone(), reach)).collect())
+        let district = recipes
+            .recipes
+            .get(ri)
+            .and_then(Option::as_ref)
+            .and_then(|s| s.district.as_ref());
+        district.map_or(vec![], |_| {
+            r.outline.iter().map(|ring| (ring.clone(), reach)).collect()
+        })
     });
     boxes.into_iter().chain(canopies).chain(districts).collect()
 }
@@ -4796,11 +4936,18 @@ mod tests {
 
     #[test]
     fn a_wall_between_two_regions_is_mostly_of_the_heavier_ones_rock() {
-        let of = |a: f32, b: f32| mostly_one(&[(3, a), (8, b)]).map(|c| c.1).collect::<Vec<_>>();
+        let of = |a: f32, b: f32| {
+            mostly_one(&[(3, a), (8, b)])
+                .map(|c| c.1)
+                .collect::<Vec<_>>()
+        };
         let near = |a: f32, b: f32| (a - b).abs() < 1e-5;
         let (even, tipped) = (of(0.4, 0.4), of(0.33, 0.27));
         assert!(near(even[0], 0.5) && near(even[1], 0.5), "{even:?}");
-        assert!(tipped[0] > 0.8 && near(tipped[0] + tipped[1], 1.0), "{tipped:?}");
+        assert!(
+            tipped[0] > 0.8 && near(tipped[0] + tipped[1], 1.0),
+            "{tipped:?}"
+        );
         let alone: Vec<_> = mostly_one(&[(3, 0.7)]).collect();
         assert!(alone[0].0 == 3 && near(alone[0].1, 1.0));
     }
@@ -4835,24 +4982,32 @@ mod tests {
 
     #[test]
     fn bushes_stand_in_thickets_with_gaps_between() {
-        let at: Vec<f32> =
-            (0..4096).map(|i| thicket(7, (i % 64) as f32 * 5., (i / 64) as f32 * 5.)).collect();
+        let at: Vec<f32> = (0..4096)
+            .map(|i| thicket(7, (i % 64) as f32 * 5., (i / 64) as f32 * 5.))
+            .collect();
         let share = |f: &dyn Fn(f32) -> bool| at.iter().filter(|v| f(**v)).count() as f32 / 4096.;
         assert!((0.15..0.6).contains(&share(&|v| v < 0.1)), "gaps");
         assert!((0.1..0.5).contains(&share(&|v| v > 1.4)), "thickets");
         let mean = at.iter().sum::<f32>() / 4096.;
-        assert!((0.6..1.05).contains(&mean), "about as many bushes as before: {mean}");
+        assert!(
+            (0.6..1.05).contains(&mean),
+            "about as many bushes as before: {mean}"
+        );
     }
 
     #[test]
     fn ground_and_brush_share_patchy_rock_cover() {
         let spec: recipes::SlopeCover = serde_json::from_str(
             r#"{"mat":{"set":"pine_moss","tile_m":2.5},"spread_m":65,"share":0.5}"#,
-        ).unwrap();
+        )
+        .unwrap();
         let mut samples = 0;
         for i in 0..96 {
             let at = |slope| Continent::slope_cover(&spec, 43, i as f32 * 6., 35., 54., slope);
-            assert_eq!(Continent::slope_cover(&spec, 43, i as f32, 35., 2., 0.8), 0.);
+            assert_eq!(
+                Continent::slope_cover(&spec, 43, i as f32, 35., 2., 0.8),
+                0.
+            );
             assert_eq!(at(0.2), 0.);
             assert_eq!(at(4.), 0.);
             assert!((0.0..=1.0).contains(&at(0.8)));
@@ -4860,7 +5015,10 @@ mod tests {
             samples += usize::from(at(0.8) > 0.5);
         }
         assert!((8..89).contains(&samples));
-        let src = include_str!("continent.rs").split("mod tests {").next().unwrap();
+        let src = include_str!("continent.rs")
+            .split("mod tests {")
+            .next()
+            .unwrap();
         assert_eq!(src.matches("Self::slope_cover(").count(), 2);
     }
 
@@ -4892,7 +5050,10 @@ mod tests {
             assert_eq!(crag(&spec, seed, x, z, 30.).weathering, 0.);
             let rock = crag(&spec, seed, x, z, 110.);
             assert!((0.0..=1.0).contains(&rock.weathering));
-            assert_eq!(110. + rock.rise, relieve(42, 0, &spec, 1., 110., x, z, None));
+            assert_eq!(
+                110. + rock.rise,
+                relieve(42, 0, &spec, 1., 110., x, z, None)
+            );
             bare += (rock.weathering < 0.1) as usize;
             worn += (rock.weathering > 0.55) as usize;
             relief[0] = relief[0].min(rock.rise);
@@ -4909,8 +5070,7 @@ mod tests {
 
     #[test]
     fn crags_keep_the_valley_floor_and_fade_at_the_border() {
-        let s: recipes::ReliefSpec =
-            serde_json::from_str(r#"{"crags_m":[30,45,57]}"#).unwrap();
+        let s: recipes::ReliefSpec = serde_json::from_str(r#"{"crags_m":[30,45,57]}"#).unwrap();
         let plain: recipes::ReliefSpec = serde_json::from_str("{}").unwrap();
         let mut range = 0.0_f32;
         for i in 0..50 {
@@ -5008,11 +5168,22 @@ mod tests {
             let h = land(x);
             h + 8.0 + f.level(&g, x, 48.0, h, 8.0)
         };
-        assert!((top(47.0) - 28.0).abs() < 1e-4, "top at its level: {}", top(47.0));
-        assert!((top(49.0) - 28.0).abs() < 1e-4, "level across: {}", top(49.0));
+        assert!(
+            (top(47.0) - 28.0).abs() < 1e-4,
+            "top at its level: {}",
+            top(47.0)
+        );
+        assert!(
+            (top(49.0) - 28.0).abs() < 1e-4,
+            "level across: {}",
+            top(49.0)
+        );
         // Higher land than the level: the face keeps a third of its rise.
         let up = land(80.0) + 8.0 + f.level(&g, 48.0, 48.0, land(80.0), 8.0);
-        assert!((up - (land(80.0) + 8.0 * 0.3)).abs() < 1e-4, "uphill face: {up}");
+        assert!(
+            (up - (land(80.0) + 8.0 * 0.3)).abs() < 1e-4,
+            "uphill face: {up}"
+        );
         // At the foot nothing changes, and off the butte nothing either.
         assert_eq!(f.level(&g, 48.0, 48.0, 15.0, 0.0), 0.0);
         assert_eq!(f.level(&g, 20.0, 20.0, 15.0, 8.0), 0.0);
@@ -5080,7 +5251,10 @@ mod tests {
         assert_eq!(reef_weight(leaked), 0.);
         assert!((0.4..0.6).contains(&reef_weight(0.5)));
         assert_eq!(reef_weight(75.), 1.);
-        let src = include_str!("continent.rs").split("mod tests {").next().unwrap();
+        let src = include_str!("continent.rs")
+            .split("mod tests {")
+            .next()
+            .unwrap();
         assert_eq!(src.matches("reef_weight(self.grid.sample(").count(), 2);
     }
 
@@ -5107,7 +5281,10 @@ mod tests {
             assert_eq!(c.coast_distance(x, 0.) > 0., land);
             assert_eq!(c.height(x, 0.) > 0., land);
         }
-        let source = include_str!("continent.rs").split("mod tests {").next().unwrap();
+        let source = include_str!("continent.rs")
+            .split("mod tests {")
+            .next()
+            .unwrap();
         assert!(source.contains("map.land_mask(") && source.contains("self.shorelines()"));
         assert!(!source.contains("map.coast") && !source.contains("map.islands"));
     }
@@ -5186,7 +5363,10 @@ mod tests {
                     }
                 }
                 if d > 60.0 * FLOOD_RIM[1] {
-                    assert!(c.flood_level(x, z).is_none(), "water past the rim at {x},{z}");
+                    assert!(
+                        c.flood_level(x, z).is_none(),
+                        "water past the rim at {x},{z}"
+                    );
                     assert!(h > f.level, "the rim at {x},{z} ({h}) is below the water");
                 }
             }
@@ -5242,13 +5422,13 @@ mod tests {
             .next()
             .unwrap();
         assert!(!code.contains("river_index.at("));
-        for (layer, asks) in [("beside", "self.waters(x, z)"), ("water_level", "self.river_at(x, z)")] {
+        for (layer, asks) in [
+            ("beside", "self.waters(x, z)"),
+            ("water_level", "self.river_at(x, z)"),
+        ] {
             let start = code.find(&format!("fn {layer}(")).unwrap();
             let body = code[start..].split("\n    }").next().unwrap();
-            assert!(
-                body.contains(asks),
-                "{layer} bypassed the channel"
-            );
+            assert!(body.contains(asks), "{layer} bypassed the channel");
         }
     }
 
@@ -5473,10 +5653,11 @@ mod rivers;
 mod rugged;
 pub use rivers::{Reach, RiverLine, RiverNear, RiverStep};
 pub mod canopy;
-pub mod figure;
 mod district;
+pub mod figure;
 pub use district::{
-    District, DistrictSample, Edge as DistrictEdge, OldRoad, PassageFloor, PassageKind, Rock, RockPeaks, Way,
+    District, DistrictSample, Edge as DistrictEdge, OldRoad, PassageFloor, PassageKind, Rock,
+    RockPeaks, Way,
 };
 pub mod holds;
 pub mod thornwall;

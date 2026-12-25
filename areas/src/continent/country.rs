@@ -98,7 +98,10 @@ fn survey(c: &Continent, mask: &[u8], seed: u64) -> Vec<Site> {
         candidates.sort_unstable();
         for (lot, i, j) in candidates {
             let mut rng = Rng::new(lot);
-            let p = [(i as f32 + rng.f32()) * pitch, (j as f32 + rng.f32()) * pitch];
+            let p = [
+                (i as f32 + rng.f32()) * pitch,
+                (j as f32 + rng.f32()) * pitch,
+            ];
             let [x, z] = p;
             if x < x0 || x > x1 || z < z0 || z > z1 {
                 continue;
@@ -118,7 +121,12 @@ fn survey(c: &Continent, mask: &[u8], seed: u64) -> Vec<Site> {
                 continue;
             }
             let h = c.shape(x, z);
-            if h < 2. || c.map.lakes.iter().any(|l| crate::world::inside(&l.outline, p)) {
+            if h < 2.
+                || c.map
+                    .lakes
+                    .iter()
+                    .any(|l| crate::world::inside(&l.outline, p))
+            {
                 continue;
             }
             let slope = [
@@ -136,7 +144,11 @@ fn survey(c: &Continent, mask: &[u8], seed: u64) -> Vec<Site> {
             let angle = bearing + rng.range([-0.53, 0.53]);
             let forms = profile::habitat(region, recipe, c.coast[k] < radius);
             let mut form = forms[(rng.next_u64() as usize) % forms.len()];
-            let repeats = |f: Form| near().filter(|s| s.form == f && dist(p, s.centre) < 900.).count();
+            let repeats = |f: Form| {
+                near()
+                    .filter(|s| s.form == f && dist(p, s.centre) < 900.)
+                    .count()
+            };
             for _ in 0..4 {
                 if repeats(form) == 0 {
                     break;
@@ -177,10 +189,18 @@ pub(super) fn bake(c: &mut Continent) {
     let sites = survey(c, &mask, c.map.seed);
     if std::env::var_os("SOLVANE_LAND_SURVEY").is_some() {
         for s in &sites {
-            let [x,z] = s.centre;
-            let region = &c.map.regions[c.region_index(x,z)];
-            eprintln!("terrain {} {} {:?} {x:.0} {z:.0} radius={:.0} lift={:.0} axis={:.2},{:.2}",
-                c.map.region_continent(region), region.id, s.form, s.radius, s.lift, s.axis[0], s.axis[1]);
+            let [x, z] = s.centre;
+            let region = &c.map.regions[c.region_index(x, z)];
+            eprintln!(
+                "terrain {} {} {:?} {x:.0} {z:.0} radius={:.0} lift={:.0} axis={:.2},{:.2}",
+                c.map.region_continent(region),
+                region.id,
+                s.form,
+                s.radius,
+                s.lift,
+                s.axis[0],
+                s.axis[1]
+            );
         }
     }
     for s in &sites {

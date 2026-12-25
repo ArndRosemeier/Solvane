@@ -1,0 +1,114 @@
+{
+ "hero": {
+  "class": "bard",
+  "people": "halfling",
+  "level": 60
+ },
+ "scenes": [
+  {
+   "name": "class-bard",
+   "at": "brambleford",
+   "hour": 16.8,
+   "weather": "clear",
+   "hero": true,
+   "follow": true,
+   "settle": 5,
+   "seconds": 6.5,
+   "under_land": false,
+   "keys": [
+    {
+     "eye": [
+      -3.4,
+      1.5,
+      4.4
+     ],
+     "look": [
+      -0.9,
+      1.35,
+      0.9
+     ],
+     "fov": 44
+    },
+    {
+     "eye": [
+      -4.4,
+      1.7,
+      2.6
+     ],
+     "look": [
+      -0.7,
+      1.35,
+      1.2
+     ],
+     "fov": 42
+    }
+   ],
+   "act": [
+    {
+     "t": -3.4,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "grey_wolf",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -3.1999999999999997,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "grey_wolf",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -2.4,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -2.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": -2,
+     "intent": {
+      "Cheat": "Heal"
+     }
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "symphony_of_the_silver_concord"
+     }
+    },
+    {
+     "t": 1.2,
+     "intent": {
+      "UseAbility": "discordant_strike"
+     }
+    },
+    {
+     "t": 2.6,
+     "intent": {
+      "UseAbility": "resonant_thrust"
+     }
+    },
+    {
+     "t": 4,
+     "intent": {
+      "UseAbility": "vexing_chord"
+     }
+    }
+   ]
+  }
+ ]
+}

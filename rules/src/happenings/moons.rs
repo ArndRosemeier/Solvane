@@ -58,16 +58,26 @@ pub struct MoonNightDef {
 impl MoonNightDef {
     /// How far the flowers are open, 0..1, on an evening from `starts_s` to `ends_s`.
     pub fn open(&self, starts_s: f64, ends_s: f64, clock_s: f64) -> f32 {
-        smoothstep(0.0, 1.0, ((clock_s - starts_s).min(ends_s - clock_s) / self.opens_s) as f32)
+        smoothstep(
+            0.0,
+            1.0,
+            ((clock_s - starts_s).min(ends_s - clock_s) / self.opens_s) as f32,
+        )
     }
 
     pub(super) fn validate(&self, moons: &[MoonPath]) -> Result<(), LoadError> {
         let rising = 0.0 < self.from_m[0] && self.from_m[0] <= self.from_m[1];
-        if !(rising && self.radius_m > 2.0 && (5..=400).contains(&self.flowers) && self.opens_s > 1.0) {
+        if !(rising
+            && self.radius_m > 2.0
+            && (5..=400).contains(&self.flowers)
+            && self.opens_s > 1.0)
+        {
             return err("events.json moons: the glade needs a distance, a size, 5 to 400 flowers and time to open");
         }
         if !((0.0..1.0).contains(&self.lit) && (1.0..=3.0).contains(&self.wonders)) {
-            return err("events.json moons: `lit` is a share, and the wonders shine 1 to 3 times as bright");
+            return err(
+                "events.json moons: `lit` is a share, and the wonders shine 1 to 3 times as bright",
+            );
         }
         if moons.len() != 2 || moons.iter().any(|m| m.period_days <= 0.0) {
             return err("light.json: the calendar knows a night of two moons, with a period each");
@@ -86,6 +96,8 @@ impl MoonNightDef {
             gap.min(1.0 - gap)
         };
         let d = day as f64;
-        apart(d) < apart(d - 1.0) && apart(d) <= apart(d + 1.0) && a.lit_on(d).min(b.lit_on(d)) >= self.lit
+        apart(d) < apart(d - 1.0)
+            && apart(d) <= apart(d + 1.0)
+            && a.lit_on(d).min(b.lit_on(d)) >= self.lit
     }
 }

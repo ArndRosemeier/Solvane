@@ -372,7 +372,9 @@ fn room_shapes(
             }
             let mut shape = kind[cell].shape(rng, yaw, ROOF_OVER_FLOOR_M + 6.0);
             if let Some(tall) = site.tall {
-                for h in std::iter::once(&mut shape.size).chain(shape.lobes.iter_mut().map(|l| &mut l.size)) {
+                for h in std::iter::once(&mut shape.size)
+                    .chain(shape.lobes.iter_mut().map(|l| &mut l.size))
+                {
                     h[1] = (h[1] * tall).clamp(MIN_HEADROOM_M + 0.2, ROOF_OVER_FLOOR_M + 6.0);
                 }
             }
@@ -440,15 +442,20 @@ fn emit(
     let mut pieces = vec![];
     for (i, &cell) in order.iter().enumerate() {
         let shape = &shapes[cell];
-        pieces.push(PieceDef::new(format!("room_{i}"), PieceKind::Chamber {
+        pieces.push(PieceDef::new(
+            format!("room_{i}"),
+            PieceKind::Chamber {
                 at: mid[cell],
                 size: shape.size,
                 yaw_deg: shape.yaw_deg,
                 pillars: Some(shape.pillars.clone()),
                 lobes: shape.lobes.clone(),
-            }));
+            },
+        ));
     }
-    pieces.push(PieceDef::new("mouth", PieceKind::Tunnel {
+    pieces.push(PieceDef::new(
+        "mouth",
+        PieceKind::Tunnel {
             points: vec![
                 world(0., 0., 3.),
                 world(0., 0., foot - MOUTH_RUN_M),
@@ -460,7 +467,8 @@ fn emit(
             daylight: true,
             widths: vec![],
             heights: vec![],
-        }));
+        },
+    ));
     for (i, (_, _, route)) in routes.into_iter().enumerate() {
         pieces.push(tunnel_piece(format!("link_{i}"), route));
     }
@@ -472,14 +480,17 @@ fn emit(
 
 /// A routed passage as a carved tunnel.
 fn tunnel_piece(id: String, route: layout::Route) -> PieceDef {
-    PieceDef::new(id, PieceKind::Tunnel {
+    PieceDef::new(
+        id,
+        PieceKind::Tunnel {
             width_m: route.width_m(),
             height_m: route.height_m(),
             points: route.points,
             widths: route.widths,
             heights: route.heights,
             daylight: false,
-        })
+        },
+    )
 }
 #[derive(Deserialize, Clone)]
 #[serde(deny_unknown_fields)]

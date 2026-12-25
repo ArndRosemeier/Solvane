@@ -385,10 +385,9 @@ fn every_class_spends_reserves_and_passive_pools_slow_down_together() {
     let mut seen = Vec::new();
     for (class, def) in &r.classes {
         assert!(
-            def.abilities
-                .iter()
-                .all(|a| (a.cooldown == 0. || a.cooldown >= crate::load::LONG_COOLDOWN_S)
-                    && a.effects.cooldowns.is_empty()),
+            def.abilities.iter().all(|a| (a.cooldown == 0.
+                || a.cooldown >= crate::load::LONG_COOLDOWN_S)
+                && a.effects.cooldowns.is_empty()),
             "{class}"
         );
         for p in &def.pools {
@@ -466,7 +465,9 @@ fn bear_can_leave_form_at_zero_mana_without_casting_a_spell() {
 fn health_never_stays_above_the_most_one_can_have() {
     let r = rules();
     let mut f = Fight::new(r, 13, r.combat.tick);
-    let sheet = r.player_sheet("cleric", "human", 30, gear(30), "normal").unwrap();
+    let sheet = r
+        .player_sheet("cleric", "human", 30, gear(30), "normal")
+        .unwrap();
     let p = f.add_unit(sheet, Side::Players, 0.);
     let most = f.max_hp(p);
     f.units[p].hp = most * 1.3;
@@ -656,8 +657,17 @@ fn interrupts_lock_out_the_spell_and_harden_the_caster() {
     let late = Condition::TargetCastEndsWithin { s: 0.6 };
     f.enable_events();
     let ctx = test_ctx();
-    let cooldown = r.mobs.families.iter().find(|x| x.id == "humanoid_caster").unwrap()
-        .abilities.iter().find(|a| a.id == "fire_bolt").unwrap().cooldown;
+    let cooldown = r
+        .mobs
+        .families
+        .iter()
+        .find(|x| x.id == "humanoid_caster")
+        .unwrap()
+        .abilities
+        .iter()
+        .find(|a| a.id == "fire_bolt")
+        .unwrap()
+        .cooldown;
     for n in 0..4 {
         f.units[m].ready_at.clear();
         f.use_ability(m, "fire_bolt", Some(p)).unwrap();
@@ -672,8 +682,14 @@ fn interrupts_lock_out_the_spell_and_harden_the_caster() {
             assert!((left - cooldown.max(r.combat.cc.interrupt_lockout)).abs() < 1e-3);
             assert!(f.use_ability(m, "fire_bolt", Some(p)).is_err());
         } else {
-            assert!(f.unit(m).casting(), "a hardened caster gets the bolt through");
-            assert!(f.take_events().iter().any(|e| matches!(e, FightEvent::Missed {
+            assert!(
+                f.unit(m).casting(),
+                "a hardened caster gets the bolt through"
+            );
+            assert!(f
+                .take_events()
+                .iter()
+                .any(|e| matches!(e, FightEvent::Missed {
                 user, target, kind: MissKind::InterruptHardened, ..
             } if *user == p && *target == m)));
         }
@@ -715,12 +731,16 @@ fn winding_up() -> (Fight<'static>, UnitId, UnitId) {
     let mut f = Fight::new(r, 13, r.combat.tick);
     f.enable_events();
     let p = f.add_unit(
-        r.player_sheet("warrior", "human", 20, gear(20), "normal").unwrap(),
-        Side::Players, 0.,
+        r.player_sheet("warrior", "human", 20, gear(20), "normal")
+            .unwrap(),
+        Side::Players,
+        0.,
     );
     let m = f.add_unit(
-        r.mob_sheet("humanoid_caster", Rank::Standard, 20, "normal").unwrap(),
-        Side::Mobs, 1.,
+        r.mob_sheet("humanoid_caster", Rank::Standard, 20, "normal")
+            .unwrap(),
+        Side::Mobs,
+        1.,
     );
     f.set_controlled(p, true);
     f.set_controlled(m, true);
@@ -733,10 +753,13 @@ fn winding_up() -> (Fight<'static>, UnitId, UnitId) {
 #[test]
 fn stun_and_interrupt_credit_one_stop_and_fire_one_proc() {
     let (mut f, p, m) = winding_up();
-    let gear: StatusDef = serde_json::from_str(r#"{
+    let gear: StatusDef = serde_json::from_str(
+        r#"{
         "id":"reward", "duration":60,
         "procs":[{"trigger":"on_interrupt","effects":{"heal":{"amount":{"max_hp_pct":0.06}}}}]
-    }"#).unwrap();
+    }"#,
+    )
+    .unwrap();
     f.give_status(p, &gear);
     f.harm(p, f.max_hp(p) * 0.5, Cause::Swing);
     let hp = f.unit(p).hp();
@@ -746,17 +769,33 @@ fn stun_and_interrupt_credit_one_stop_and_fire_one_proc() {
     assert!(f.has_cc(m, Cc::Stun));
     assert!(f.unit(m).cooldown_left("fire_bolt", f.t) >= rules().combat.cc.interrupt_lockout);
     let events = f.take_events();
-    let stops: Vec<_> = events.iter().filter(|e| matches!(e,
-        FightEvent::Interrupted { .. } | FightEvent::CastStopped { .. })).collect();
-    assert!(matches!(stops.as_slice(), [FightEvent::Interrupted {
+    let stops: Vec<_> = events
+        .iter()
+        .filter(|e| {
+            matches!(
+                e,
+                FightEvent::Interrupted { .. } | FightEvent::CastStopped { .. }
+            )
+        })
+        .collect();
+    assert!(
+        matches!(stops.as_slice(), [FightEvent::Interrupted {
         unit, by, ability, cause: Some(Cause::Ability(source)), status: Some(status)
-    }] if *unit == m && *by == p && ability == "fire_bolt" && source == "bash" && status == "bashed"), "{events:?}");
+    }] if *unit == m && *by == p && ability == "fire_bolt" && source == "bash" && status == "bashed"),
+        "{events:?}"
+    );
 }
 
 #[test]
 fn lost_cast_reports_why_without_crediting_an_interrupt() {
-    for reason in [CastStop::Cancelled, CastStop::Movement, CastStop::Disengaged,
-                   CastStop::Death, CastStop::TargetDead, CastStop::OutOfRange] {
+    for reason in [
+        CastStop::Cancelled,
+        CastStop::Movement,
+        CastStop::Disengaged,
+        CastStop::Death,
+        CastStop::TargetDead,
+        CastStop::OutOfRange,
+    ] {
         let (mut f, p, m) = winding_up();
         match reason {
             CastStop::Cancelled => f.stop_cast(m),
@@ -770,10 +809,15 @@ fn lost_cast_reports_why_without_crediting_an_interrupt() {
         f.t += 10.;
         f.finish_cast(m);
         let events = f.take_events();
-        assert!(events.iter().any(|e| matches!(e, FightEvent::CastStopped {
+        assert!(
+            events.iter().any(|e| matches!(e, FightEvent::CastStopped {
             unit, reason: r, ability
-        } if *unit == m && *r == reason && ability == "fire_bolt")), "{reason:?}: {events:?}");
-        assert!(!events.iter().any(|e| matches!(e, FightEvent::Interrupted { .. })));
+        } if *unit == m && *r == reason && ability == "fire_bolt")),
+            "{reason:?}: {events:?}"
+        );
+        assert!(!events
+            .iter()
+            .any(|e| matches!(e, FightEvent::Interrupted { .. })));
     }
 }
 
@@ -783,7 +827,11 @@ fn defensive_swings_spare_a_sleeper_until_the_player_attacks() {
     f.set_pos(foe, [1., 0., 0.]);
     f.aggro(foe, me);
     assert_eq!(f.unit(me).swings, Swings::Defend);
-    let sleep = &rules().class_ability("enchanter", "mesmerize").unwrap().effects.statuses[0];
+    let sleep = &rules()
+        .class_ability("enchanter", "mesmerize")
+        .unwrap()
+        .effects
+        .statuses[0];
     f.give_status(foe, sleep);
     assert!(f.has_cc(foe, Cc::Mez));
     f.auto_attack(me);
@@ -798,12 +846,22 @@ fn mesmerize_lands_reliably_on_a_mob_a_level_below() {
     let r = rules();
     let mut f = Fight::new(r, 21, r.combat.tick);
     let me = f.add_unit(
-        r.player_sheet("enchanter", "human", 20, gear(20), "normal").unwrap(),
+        r.player_sheet("enchanter", "human", 20, gear(20), "normal")
+            .unwrap(),
         Side::Players,
         0.,
     );
-    let foe = f.add_unit(r.mob_sheet("gnoll", Rank::Standard, 19, "normal").unwrap(), Side::Mobs, 12.);
-    let sleep = r.class_ability("enchanter", "mesmerize").unwrap().effects.statuses[0].clone();
+    let foe = f.add_unit(
+        r.mob_sheet("gnoll", Rank::Standard, 19, "normal").unwrap(),
+        Side::Mobs,
+        12.,
+    );
+    let sleep = r
+        .class_ability("enchanter", "mesmerize")
+        .unwrap()
+        .effects
+        .statuses[0]
+        .clone();
     let mut plain = sleep.clone();
     plain.cc = None;
     let mut misses = |def: &StatusDef| {
@@ -817,5 +875,8 @@ fn mesmerize_lands_reliably_on_a_mob_a_level_below() {
     let (mez, other) = (misses(&sleep), misses(&plain));
     // Another arcane spell misses about one cast in seven here; Mesmerize a fifth as often.
     assert!(mez <= 24, "Mesmerize missed {mez} of 400");
-    assert!(other >= 40 && other > 3 * mez, "a plain arcane status missed {other}, Mesmerize {mez}");
+    assert!(
+        other >= 40 && other > 3 * mez,
+        "a plain arcane status missed {other}, Mesmerize {mez}"
+    );
 }

@@ -92,7 +92,9 @@ impl QuestBook {
     pub fn destination(&self, log: &QuestLog, id: &str) -> Option<Destination<'_>> {
         let q = self.quest(id)?;
         let a = log.active.get(id)?;
-        let mut parallel = q.objectives.iter()
+        let mut parallel = q
+            .objectives
+            .iter()
             .filter(|(key, obj)| obj.bonus_xp.is_none() && !a.met(key, obj));
         if let Some((_, obj)) = parallel.next() {
             if a.step < q.steps.len() || parallel.next().is_some() {
@@ -109,7 +111,9 @@ impl QuestBook {
         }
         let step = q.steps.get(a.step)?;
         match step.kind {
-            StepKind::Explore | StepKind::Kill | StepKind::Seal => step.place.as_deref().map(Destination::Place),
+            StepKind::Explore | StepKind::Kill | StepKind::Seal => {
+                step.place.as_deref().map(Destination::Place)
+            }
             StepKind::Discover => step.fixture.as_deref().map(Destination::Fixture),
             _ => None,
         }

@@ -74,10 +74,14 @@ pub struct Fare {
 impl PassageList {
     fn valid(&self) -> bool {
         let mut seen = BTreeSet::new();
-        self.yaw_deg.is_finite() && !self.fares.is_empty() && self.fares.iter().all(|fare| {
-            (fare.copper == 0) == fare.sponsored && !fare.to.trim().is_empty()
-                && !fare.to.starts_with("gate:") && seen.insert(&fare.to)
-        })
+        self.yaw_deg.is_finite()
+            && !self.fares.is_empty()
+            && self.fares.iter().all(|fare| {
+                (fare.copper == 0) == fare.sponsored
+                    && !fare.to.trim().is_empty()
+                    && !fare.to.starts_with("gate:")
+                    && seen.insert(&fare.to)
+            })
     }
 }
 
@@ -152,20 +156,33 @@ impl Person {
 
     fn named_post(&self, prefix: &str) -> Option<&str> {
         self.post.strip_prefix(prefix).filter(|id| {
-            !id.is_empty() && id.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
+            !id.is_empty()
+                && id
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
         })
     }
 
     fn check_post(&self, rules: &Rules) -> Result<(), LoadError> {
-        let keeper = self.serves.as_deref().map(|s| rules.service(s)).transpose()
+        let keeper = self
+            .serves
+            .as_deref()
+            .map(|s| rules.service(s))
+            .transpose()
             .map_err(|e| LoadError(format!("person `{}`: {}", self.id, e.0)))?
             .is_some_and(|s| s.gate.is_some());
         if keeper {
             let station = self.station().ok_or_else(|| {
-                LoadError(format!("person `{}`: a public keeper needs station:<node>", self.id))
+                LoadError(format!(
+                    "person `{}`: a public keeper needs station:<node>",
+                    self.id
+                ))
             })?;
             if self.trade.is_some() || self.faction.is_some() {
-                return Err(LoadError(format!("person `{}`: a public keeper must be independent and sell only passage", self.id)));
+                return Err(LoadError(format!(
+                    "person `{}`: a public keeper must be independent and sell only passage",
+                    self.id
+                )));
             }
             if self.passages.as_ref().is_some_and(|list| {
                 list.valid() && list.fares.iter().all(|fare| fare.to != station)
@@ -173,14 +190,20 @@ impl Person {
                 return Ok(());
             }
         } else if self.passages.is_none() {
-            if self.town == "cinderwick" && self.post == "diving_society" && self.id=="tilda_tin" { return Ok(()); }
+            if self.town == "cinderwick" && self.post == "diving_society" && self.id == "tilda_tin"
+            {
+                return Ok(());
+            }
             if let Some(id) = self.underways() {
                 if self.town == "cinderwick" && self.id == id {
                     return Ok(());
                 }
                 return Err(LoadError(format!("{}: invalid Underways post", self.id)));
             }
-            if self.event().is_some_and(|e| e == self.town && rules.events.ship.captain == self.id) {
+            if self
+                .event()
+                .is_some_and(|e| e == self.town && rules.events.ship.captain == self.id)
+            {
                 return Ok(());
             }
             if self.venue().is_some() || self.camp().is_some() || post_kind(&self.post).is_some() {
@@ -191,7 +214,10 @@ impl Person {
                 self.id, self.post
             )));
         }
-        Err(LoadError(format!("person `{}`: invalid or misplaced gate fares", self.id)))
+        Err(LoadError(format!(
+            "person `{}`: invalid or misplaced gate fares",
+            self.id
+        )))
     }
 
     /// An independent stall has no standing check. Both maps and refusals point there.
@@ -346,7 +372,9 @@ pub const QUEST_KIND: &str = "quest";
 
 impl Step {
     pub fn witness(&self, person: &str, class: &str) -> Option<&Witness> {
-        self.witnesses.iter().find(|w| w.to == person && w.class == class)
+        self.witnesses
+            .iter()
+            .find(|w| w.to == person && w.class == class)
     }
 
     /// The quest thing this step drops: a collect step without `trophy`.
@@ -464,7 +492,9 @@ impl QuestDef {
     /// The first step from `step` on that still asks something of a character
     /// who holds `seals`.
     fn open_from(&self, step: usize, seals: &BTreeSet<String>) -> usize {
-        let held = |s: &&Step| s.kind == StepKind::Seal && s.seal.as_ref().is_some_and(|id| seals.contains(id));
+        let held = |s: &&Step| {
+            s.kind == StepKind::Seal && s.seal.as_ref().is_some_and(|id| seals.contains(id))
+        };
         step + self.steps.iter().skip(step).take_while(held).count()
     }
 
@@ -689,13 +719,13 @@ pub struct QuestBook {
     givers: BTreeSet<String>,
 }
 
-mod validate;
 pub mod below_market;
 mod greetings;
+mod validate;
 pub use greetings::Greeting;
+mod histories;
 #[cfg(test)]
 mod underways;
-mod histories;
 pub use histories::{Histories, History};
 mod objectives;
 pub use objectives::{Access, Destination, Goal, Objective, StandingGate};
@@ -763,11 +793,52 @@ pub mod fixtures {
     pub const PORTERS_TALLY: &str = "hall_toll";
     pub const GUEST_LAW: &str = "sky_guest_rule";
     pub(super) const ALL: &[&str] = &[
-        EXILE_WRIT, KEEPERS_WARNING, INDEX_CARD, CONCLAVE_MINUTES, TWELFTH_CHAIR, PORTERS_TALLY, GUEST_LAW,
-        LAMP_DOCKET, VALVE_LEDGER, LAMP_MOLD,
-        NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, DARK_COMPASS, WATERPROOF_BOOK, WHEEL, BLOOM, FREIGHT, FERRY, TOWER,
-        SHUTTER, SIGNAL, HEART, TALLY, OLD_SLUICE, MAGS_LEDGER, GRUULS_TALLY, GIANTS_SONG,
-        HORSE_SLUICE, WELL_OATH, MILL_TALLY, FLOUR_HOIST, BARROW_ROBBER, BOG_WITHIES, FERRYMANS_RATES, BELL_ROPE, ANGLER_TALLY, ROOT_WEDGE, GATHERERS_TALLY, ROOST_CAPSTAN, SPLIT_TOOTH_SCOUT, SILK_LINE, NAMES_LOG, SHELF_LINE,
+        EXILE_WRIT,
+        KEEPERS_WARNING,
+        INDEX_CARD,
+        CONCLAVE_MINUTES,
+        TWELFTH_CHAIR,
+        PORTERS_TALLY,
+        GUEST_LAW,
+        LAMP_DOCKET,
+        VALVE_LEDGER,
+        LAMP_MOLD,
+        NICHE,
+        REGISTER,
+        BOOK,
+        SEAL,
+        TIDE_DIAL,
+        DARK_COMPASS,
+        WATERPROOF_BOOK,
+        WHEEL,
+        BLOOM,
+        FREIGHT,
+        FERRY,
+        TOWER,
+        SHUTTER,
+        SIGNAL,
+        HEART,
+        TALLY,
+        OLD_SLUICE,
+        MAGS_LEDGER,
+        GRUULS_TALLY,
+        GIANTS_SONG,
+        HORSE_SLUICE,
+        WELL_OATH,
+        MILL_TALLY,
+        FLOUR_HOIST,
+        BARROW_ROBBER,
+        BOG_WITHIES,
+        FERRYMANS_RATES,
+        BELL_ROPE,
+        ANGLER_TALLY,
+        ROOT_WEDGE,
+        GATHERERS_TALLY,
+        ROOST_CAPSTAN,
+        SPLIT_TOOTH_SCOUT,
+        SILK_LINE,
+        NAMES_LOG,
+        SHELF_LINE,
     ];
 }
 
@@ -1009,7 +1080,8 @@ impl QuestBook {
         for q in &file.quests {
             self.givers.insert(q.giver.clone());
             self.givers.extend(q.turn_in.iter().cloned());
-            self.speakers.extend(q.steps.iter().filter_map(|s| s.to.clone()));
+            self.speakers
+                .extend(q.steps.iter().filter_map(|s| s.to.clone()));
         }
         // Every keyword a person says is one of their topics; offers name quests of theirs.
         for p in &file.people {
@@ -1018,7 +1090,9 @@ impl QuestBook {
                 greeting.check(&p.id, rules, quests)?;
                 texts.push(&greeting.say);
             }
-            let mut alternate: Vec<_> = p.topics.values()
+            let mut alternate: Vec<_> = p
+                .topics
+                .values()
                 .filter_map(|t| t.say_after.as_ref())
                 .collect();
             texts.extend(p.topics.values().map(|t| t.say.as_str()));
@@ -1048,7 +1122,10 @@ impl QuestBook {
             }
             for line in alternate {
                 if !quests.contains_key(&line.quest) || line.say.trim().is_empty() {
-                    return err(format!("{}: invalid line after quest `{}`", p.id, line.quest));
+                    return err(format!(
+                        "{}: invalid line after quest `{}`",
+                        p.id, line.quest
+                    ));
                 }
                 texts.push(&line.say);
             }
@@ -1115,14 +1192,23 @@ impl QuestBook {
 
     /// Current speakers and ready hand-ins take priority over service pins,
     /// even if the person has no new work to offer.
-    pub fn quest_pin<'a>(&self, log: &QuestLog, level: impl Into<Access<'a>>, person: &str) -> bool {
+    pub fn quest_pin<'a>(
+        &self,
+        log: &QuestLog,
+        level: impl Into<Access<'a>>,
+        person: &str,
+    ) -> bool {
         self.quest_mark(log, level.into(), person, false).is_some()
     }
 
     /// Hand-ins outrank conversations (including this calling's witnesses),
     /// then open offers. Grey follows the locked rows in the speaker’s list.
     pub fn quest_mark(
-        &self, log: &QuestLog, access: Access<'_>, person: &str, show_locked: bool,
+        &self,
+        log: &QuestLog,
+        access: Access<'_>,
+        person: &str,
+        show_locked: bool,
     ) -> Option<QuestMark> {
         let mut talk = false;
         for (id, active) in &log.active {
@@ -1132,7 +1218,8 @@ impl QuestBook {
                     return Some(QuestMark::Return);
                 }
             } else if let Some(step) = q.steps.get(active.step) {
-                talk |= step.to.as_deref() == Some(person) || step.witness(person, access.class).is_some();
+                talk |= step.to.as_deref() == Some(person)
+                    || step.witness(person, access.class).is_some();
             }
         }
         if talk {
@@ -1142,7 +1229,12 @@ impl QuestBook {
             return None;
         }
         let mut locked = None;
-        for id in self.person(person)?.topics.values().filter_map(|t| t.offer.as_deref()) {
+        for id in self
+            .person(person)?
+            .topics
+            .values()
+            .filter_map(|t| t.offer.as_deref())
+        {
             match self.can_take(log, id, access) {
                 Ok(()) => return Some(QuestMark::Offer),
                 Err(QuestRefusal::TooLow(_) | QuestRefusal::NotYet) if show_locked => {
@@ -1161,11 +1253,14 @@ impl QuestBook {
     /// Every place an explore step names (the game checks them against its map).
     pub fn places(&self) -> BTreeSet<String> {
         (self.file.quests.iter())
-            .flat_map(|q| q.steps.iter().filter_map(|s| s.place.clone())
-                .chain(q.objectives.values().filter_map(|o| match &o.goal {
-                    Goal::Explore { place } => Some(place.clone()),
-                    _ => None,
-                })))
+            .flat_map(|q| {
+                q.steps.iter().filter_map(|s| s.place.clone()).chain(
+                    q.objectives.values().filter_map(|o| match &o.goal {
+                        Goal::Explore { place } => Some(place.clone()),
+                        _ => None,
+                    }),
+                )
+            })
             .collect()
     }
 
@@ -1196,7 +1291,12 @@ impl QuestBook {
     }
 
     /// Whether `log` may take `quest` at `level`.
-    pub fn can_take<'a>(&self, log: &QuestLog, quest: &str, level: impl Into<Access<'a>>) -> Result<(), QuestRefusal> {
+    pub fn can_take<'a>(
+        &self,
+        log: &QuestLog,
+        quest: &str,
+        level: impl Into<Access<'a>>,
+    ) -> Result<(), QuestRefusal> {
         let q = self.quest(quest).ok_or(QuestRefusal::Unknown)?;
         self.eligible(log, q, level.into())?;
         if q.requires.done.iter().any(|d| !log.done.contains(d)) {
@@ -1271,7 +1371,11 @@ impl QuestBook {
             return self.then_hand_in(rules, log, p, r, who, access.day);
         }
         if let Some(line) = p.greeting(rules, self, log, who, access) {
-            let words = if line.alone { line.say.clone() } else { format!("{} {}", line.say, p.hail) };
+            let words = if line.alone {
+                line.say.clone()
+            } else {
+                format!("{} {}", line.say, p.hail)
+            };
             return Ok(self.reply(p, &words, who));
         }
         Ok(self.reply(p, &p.hail, who))
@@ -1347,7 +1451,8 @@ impl QuestBook {
             let s = q.steps.get(a.step)?;
             // The named route is bound to this exact journal step. Validate
             // the recipient and the witness's class just as for spoken topics.
-            let selected = keyword.is_some_and(|k| k.starts_with("quest/") && k == q.step_subject(a.step));
+            let selected =
+                keyword.is_some_and(|k| k.starts_with("quest/") && k == q.step_subject(a.step));
             let fits = s.kind == StepKind::Talk
                 && s.to.as_deref() == Some(p.id.as_str())
                 && (selected || s.keyword.as_deref() == keyword);
@@ -1436,7 +1541,12 @@ impl QuestBook {
         a.step = q.open_from(a.step + 1, &log.seals);
         a.have = 0;
         if a.step >= q.steps.len() && !a.ready(q) {
-            return vec![News::Progress { quest: id.into(), step: a.step, have: 1, need: 1 }];
+            return vec![News::Progress {
+                quest: id.into(),
+                step: a.step,
+                have: 1,
+                need: 1,
+            }];
         }
         vec![News::Advanced {
             quest: id.to_string(),
@@ -1454,7 +1564,13 @@ impl QuestBook {
         self.can_take(log, quest, level)?;
         let q = self.quest(quest).expect("checked by can_take");
         let step = q.open_from(0, &log.seals);
-        log.active.insert(quest.to_string(), Active { step, ..Active::default() });
+        log.active.insert(
+            quest.to_string(),
+            Active {
+                step,
+                ..Active::default()
+            },
+        );
         Ok(News::Accepted {
             quest: quest.to_string(),
         })
@@ -1488,7 +1604,10 @@ impl QuestBook {
                 news.extend(self.count(log, &id, s));
             }
         }
-        news.extend(self.credit_parallel(log, |g| matches!(g, Goal::Kill { target, .. } if target == creature)));
+        news.extend(self.credit_parallel(
+            log,
+            |g| matches!(g, Goal::Kill { target, .. } if target == creature),
+        ));
         news
     }
 
@@ -1607,7 +1726,10 @@ impl QuestBook {
         let mut events = self.visit(log, |s| {
             s.kind == StepKind::Explore && s.place.as_deref() == Some(place)
         });
-        events.extend(self.credit_parallel(log, |g| matches!(g, Goal::Explore { place: id } if id == place)));
+        events.extend(self.credit_parallel(
+            log,
+            |g| matches!(g, Goal::Explore { place: id } if id == place),
+        ));
         events
     }
 
@@ -1616,7 +1738,9 @@ impl QuestBook {
         if !log.seals.insert(seal.to_owned()) {
             return vec![];
         }
-        self.visit(log, |s| s.kind == StepKind::Seal && s.seal.as_deref() == Some(seal))
+        self.visit(log, |s| {
+            s.kind == StepKind::Seal && s.seal.as_deref() == Some(seal)
+        })
     }
 
     /// Whether `log` has taken `quest`, now or before.
@@ -1628,11 +1752,20 @@ impl QuestBook {
     pub fn clues<'a>(&'a self, log: &'a QuestLog) -> impl Iterator<Item = &'a str> {
         log.active.iter().flat_map(move |(id, active)| {
             self.quest(id).into_iter().flat_map(move |q| {
-                q.steps.get(active.step).and_then(|s| s.fixture.as_deref()).into_iter()
-                    .chain(q.objectives.iter().filter_map(move |(key, obj)| match &obj.goal {
-                        Goal::Discover { fixture } if !active.met(key, obj) => Some(fixture.as_str()),
-                        _ => None,
-                    }))
+                q.steps
+                    .get(active.step)
+                    .and_then(|s| s.fixture.as_deref())
+                    .into_iter()
+                    .chain(
+                        q.objectives
+                            .iter()
+                            .filter_map(move |(key, obj)| match &obj.goal {
+                                Goal::Discover { fixture } if !active.met(key, obj) => {
+                                    Some(fixture.as_str())
+                                }
+                                _ => None,
+                            }),
+                    )
             })
         })
     }
@@ -1642,7 +1775,10 @@ impl QuestBook {
         let mut events = self.visit(log, |s| {
             s.kind == StepKind::Discover && s.fixture.as_deref() == Some(fixture)
         });
-        events.extend(self.credit_parallel(log, |g| matches!(g, Goal::Discover { fixture: id } if id == fixture)));
+        events.extend(self.credit_parallel(
+            log,
+            |g| matches!(g, Goal::Discover { fixture: id } if id == fixture),
+        ));
         events
     }
 
@@ -1698,7 +1834,9 @@ impl QuestBook {
         Some(match q.steps.get(a.step) {
             Some(s) if s.count > 1 => format!("{} ({}/{})", s.text, a.have, s.count),
             Some(s) => s.text.clone(),
-            None if !a.ready(q) => q.objectives.iter()
+            None if !a.ready(q) => q
+                .objectives
+                .iter()
                 .find(|(key, o)| o.bonus_xp.is_none() && !a.met(key, o))
                 .map_or_else(|| q.back.clone(), |(_, o)| o.text.clone()),
             None => q.back.clone(),

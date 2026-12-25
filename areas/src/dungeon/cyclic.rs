@@ -204,7 +204,12 @@ impl GraphBuilder {
         self.push_pattern(Pattern::DropIn);
         self.tag_room(from_upper, "drop-in-lip");
         self.tag_room(to_lower, "drop-in-landing");
-        self.link(from_upper, to_lower, LinkKind::Drop { height_m }, &["drop-in"])
+        self.link(
+            from_upper,
+            to_lower,
+            LinkKind::Drop { height_m },
+            &["drop-in"],
+        )
     }
 
     /// Pattern `gallery`: upper carved alcove (`upper_alcove`) overlooking a

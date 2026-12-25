@@ -33,14 +33,22 @@ pub struct Tide([AtomicU32; 5]);
 impl Tide {
     pub fn set(&self, ebb: Ebb) {
         let Ebb { at, by_m, reach_m } = ebb;
-        for (slot, v) in self.0.iter().zip([at[0], at[1], by_m, reach_m[0], reach_m[1]]) {
+        for (slot, v) in self
+            .0
+            .iter()
+            .zip([at[0], at[1], by_m, reach_m[0], reach_m[1]])
+        {
             slot.store(v.to_bits(), Relaxed);
         }
     }
 
     pub fn now(&self) -> Ebb {
         let v = |i: usize| f32::from_bits(self.0[i].load(Relaxed));
-        Ebb { at: [v(0), v(1)], by_m: v(2), reach_m: [v(3), v(4)] }
+        Ebb {
+            at: [v(0), v(1)],
+            by_m: v(2),
+            reach_m: [v(3), v(4)],
+        }
     }
 }
 
@@ -48,7 +56,11 @@ impl Tide {
 fn a_tide_is_low_round_its_middle_and_a_harbour_keeps_its_water() {
     let tide = Tide::default();
     assert_eq!(tide.now().by([5.0, 5.0]), 0.0);
-    let ebb = Ebb { at: [100.0, 50.0], by_m: 2.4, reach_m: [300.0, 800.0] };
+    let ebb = Ebb {
+        at: [100.0, 50.0],
+        by_m: 2.4,
+        reach_m: [300.0, 800.0],
+    };
     tide.set(ebb);
     assert_eq!(tide.now(), ebb);
     assert_eq!(ebb.by([380.0, 50.0]), 2.4);

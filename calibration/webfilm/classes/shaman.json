@@ -1,0 +1,103 @@
+{
+ "hero": {
+  "class": "shaman",
+  "people": "giantkin",
+  "level": 60
+ },
+ "scenes": [
+  {
+   "name": "class-shaman",
+   "at": "front_cold_clutch",
+   "hour": 15.4,
+   "weather": "clear",
+   "hero": true,
+   "follow": true,
+   "settle": 5,
+   "seconds": 6.5,
+   "under_land": false,
+   "keys": [
+    {
+     "eye": [
+      -3.4,
+      1.5,
+      4.4
+     ],
+     "look": [
+      -0.9,
+      1.35,
+      0.9
+     ],
+     "fov": 44
+    },
+    {
+     "eye": [
+      -4.4,
+      1.7,
+      2.6
+     ],
+     "look": [
+      -0.7,
+      1.35,
+      1.2
+     ],
+     "fov": 42
+    }
+   ],
+   "act": [
+    {
+     "t": -3.4,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "frost_troll",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -2.4,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -2.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": -2,
+     "intent": {
+      "Cheat": "Heal"
+     }
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "wrath_of_the_storm_tusk"
+     }
+    },
+    {
+     "t": 1,
+     "intent": {
+      "UseAbility": "thunder_totem_slam"
+     }
+    },
+    {
+     "t": 2.2,
+     "intent": {
+      "UseAbility": "storm_spark"
+     }
+    },
+    {
+     "t": 3.2,
+     "intent": {
+      "UseAbility": "frost_bite_lance"
+     }
+    }
+   ]
+  }
+ ]
+}

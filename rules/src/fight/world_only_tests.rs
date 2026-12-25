@@ -236,7 +236,12 @@ fn a_player_ends_their_own_buff_but_not_a_foes_debuff() {
     f.give_status(me, &def("invisibility", "invisible"));
     f.give_status(me, &def("curse", "curse"));
     // The curse came from the wolf.
-    f.units[me].statuses.iter_mut().find(|s| s.def.id == "curse").unwrap().source = wolf;
+    f.units[me]
+        .statuses
+        .iter_mut()
+        .find(|s| s.def.id == "curse")
+        .unwrap()
+        .source = wolf;
     assert!(!f.cancel_buff(me, "curse"), "a foe's debuff stays");
     assert!(f.cancel_buff(me, "invisibility"));
     assert!(!f.has_tag(me, "invisible") && f.has_tag(me, "curse"));
@@ -247,10 +252,18 @@ fn a_player_ends_their_own_buff_but_not_a_foes_debuff() {
 fn a_click_never_takes_a_class_passive_away() {
     let mut f = world();
     let me = f.add_unit(player("warrior", 20), Side::Players, 0.);
-    let has = |f: &Fight| f.unit(me).status_ids().iter().any(|s| s == "iron_constitution");
+    let has = |f: &Fight| {
+        f.unit(me)
+            .status_ids()
+            .iter()
+            .any(|s| s == "iron_constitution")
+    };
     assert!(has(&f));
     assert!(!f.cancel_buff(me, "iron_constitution"));
-    assert!(has(&f), "gone for good until the next death or change of gear");
+    assert!(
+        has(&f),
+        "gone for good until the next death or change of gear"
+    );
 }
 
 /// Everything an effects record gives a friend: by status id, by heal, by pool.
@@ -558,7 +571,10 @@ fn a_hit_says_what_resistance_took_off_it_and_what_a_weakness_added() {
     // A fire elemental resists fire: what it took adds back to the plain blow.
     let (light, resisted) = blow_on("elemental_fire", "fire");
     assert!(light < plain * 0.75, "{light} of {plain}");
-    assert!((light + resisted - plain).abs() < 0.01, "{light} + {resisted} vs {plain}");
+    assert!(
+        (light + resisted - plain).abs() < 0.01,
+        "{light} + {resisted} vs {plain}"
+    );
     // A fungus burns: the extra comes as a negative resist.
     let (heavy, added) = blow_on("fungal", "fire");
     assert!(heavy > plain && added < 0.0, "{heavy} ({added}) vs {plain}");

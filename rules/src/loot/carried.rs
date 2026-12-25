@@ -72,7 +72,11 @@ impl Rules {
         let family = &self.loot.mob_families[&ctx.family];
         let find = self.equipment_roll(family, rl, level, false).chance * arms.share;
         // Whoever leads the others takes the good ones.
-        let plain = if rank > Rank::Standard { Rarity::Common } else { Rarity::Worn };
+        let plain = if rank > Rank::Standard {
+            Rarity::Common
+        } else {
+            Rarity::Worn
+        };
         let rarity = if !rng.chance(find) {
             plain
         } else if level <= self.items.mundane.max_mob_level {
@@ -106,11 +110,15 @@ impl Rules {
         let weapon = |id: &str| self.base(id).is_ok_and(|b| b.weapon.is_some());
         for (id, kin) in &arms.kins {
             if !(0.0..=1.0).contains(&kin.armed) || kin.bases.is_empty() || weapon(id) {
-                return err(format!("kin `{id}` needs armed in 0..1, bases, and a name that is no weapon's"));
+                return err(format!(
+                    "kin `{id}` needs armed in 0..1, bases, and a name that is no weapon's"
+                ));
             }
             for (base, w) in &kin.bases {
                 if !weapon(base) || !(w.is_finite() && *w > 0.0) {
-                    return err(format!("kin `{id}`: `{base}` must be a weapon with a weight above 0"));
+                    return err(format!(
+                        "kin `{id}`: `{base}` must be a weapon with a weight above 0"
+                    ));
                 }
             }
         }
@@ -132,8 +140,18 @@ mod tests {
     use crate::loot::{DropShare, LootSource};
     use crate::Rules;
 
-    fn carried(r: &Rules, creature: &str, level: u32, rank: Rank, seed: u64) -> Option<crate::Item> {
-        let from = LootSource::Carried { creature, level, rank };
+    fn carried(
+        r: &Rules,
+        creature: &str,
+        level: u32,
+        rank: Rank,
+        seed: u64,
+    ) -> Option<crate::Item> {
+        let from = LootSource::Carried {
+            creature,
+            level,
+            rank,
+        };
         let items = r.loot(&from, seed).unwrap().items;
         assert!(items.len() < 2);
         items.into_iter().next()
@@ -143,26 +161,46 @@ mod tests {
     fn most_carry_worn_weapons_and_higher_levels_carry_better_ones() {
         let r = crate::test_rules();
         let many = |level| -> Vec<Option<crate::Item>> {
-            (0..300).map(|s| carried(&r, "roadside_skeleton", level, Rank::Standard, s)).collect()
+            (0..300)
+                .map(|s| carried(&r, "roadside_skeleton", level, Rank::Standard, s))
+                .collect()
         };
         let (low, high) = (many(4), many(24));
         for mobs in [&low, &high] {
             let armed: Vec<_> = mobs.iter().flatten().collect();
-            assert!((150..300).contains(&armed.len()), "{} of 300 armed", armed.len());
+            assert!(
+                (150..300).contains(&armed.len()),
+                "{} of 300 armed",
+                armed.len()
+            );
             let worn = armed.iter().filter(|i| i.rarity == Rarity::Worn).count();
-            assert!(worn * 10 > armed.len() * 8 && worn < armed.len(), "{worn} of {}", armed.len());
-            assert!(armed.iter().all(|i| i.rarity > Rarity::Worn || i.stats.is_empty()));
+            assert!(
+                worn * 10 > armed.len() * 8 && worn < armed.len(),
+                "{worn} of {}",
+                armed.len()
+            );
+            assert!(armed
+                .iter()
+                .all(|i| i.rarity > Rarity::Worn || i.stats.is_empty()));
         }
         assert!(low.iter().flatten().any(|i| i.name.starts_with("Rusty ")));
-        assert!(high.iter().flatten().any(|i| i.name.starts_with("Notched Steel ")));
+        assert!(high
+            .iter()
+            .flatten()
+            .any(|i| i.name.starts_with("Notched Steel ")));
         let dps = |v: &[Option<crate::Item>]| -> f32 {
-            let d: Vec<f32> = v.iter().flatten().map(|i| i.weapon.as_ref().unwrap().dps).collect();
+            let d: Vec<f32> = v
+                .iter()
+                .flatten()
+                .map(|i| i.weapon.as_ref().unwrap().dps)
+                .collect();
             d.iter().sum::<f32>() / d.len() as f32
         };
         assert!(dps(&high) > 1.5 * dps(&low), "{} {}", dps(&high), dps(&low));
         // A leader never shows up with rust, and a beast with nothing at all.
         for s in 0..60 {
-            assert!(carried(&r, "roadside_skeleton", 9, Rank::Veteran, s).is_none_or(|i| i.rarity > Rarity::Worn));
+            assert!(carried(&r, "roadside_skeleton", 9, Rank::Veteran, s)
+                .is_none_or(|i| i.rarity > Rarity::Worn));
             assert_eq!(carried(&r, "mill_rat", 3, Rank::Standard, s), None);
         }
     }

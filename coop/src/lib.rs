@@ -495,7 +495,8 @@ impl<G: Game, T: Transport> Host<G, T> {
     /// Turns away the guest at `seat` after [`HostEvent::GuestJoined`]: its
     /// character does not fit into this world. The guest hears `reason`.
     pub fn refuse(&mut self, seat: Seat, reason: String) {
-        let Some(id) = (self.guests.iter()).find_map(|(id, g)| (g.seat == seat).then_some(*id)) else {
+        let Some(id) = (self.guests.iter()).find_map(|(id, g)| (g.seat == seat).then_some(*id))
+        else {
             return;
         };
         self.guests.remove(&id);

@@ -452,20 +452,31 @@ impl Rules {
     /// gear for its level (the model kit, Uncommon at its level), before its
     /// people's points: what `pct_of_base` costs are measured against, so a
     /// player with that much pays the listed share and more mana buys more.
-    pub fn reference_pool(&self, class: &str, resource: Resource, level: u32) -> Result<f32, LoadError> {
+    pub fn reference_pool(
+        &self,
+        class: &str,
+        resource: Resource,
+        level: u32,
+    ) -> Result<f32, LoadError> {
         let cl = self.class(class)?;
         let Some(p) = cl.pools.iter().find(|p| p.resource == resource) else {
-            return Err(LoadError(format!("class `{class}` has no {resource:?} pool")));
+            return Err(LoadError(format!(
+                "class `{class}` has no {resource:?} pool"
+            )));
         };
         let lv = level.max(1) as f32;
         let mut pool = p.max + p.max_per_level * (lv - 1.0);
         if resource == Resource::Mana {
-            let spec = GearSpec { ilvl: level, rarity: Rarity::Uncommon };
+            let spec = GearSpec {
+                ilvl: level,
+                rarity: Rarity::Uncommon,
+            };
             let gear = self.model_gear(class, level, spec)?;
             let baseline = self.combat.attributes.baseline;
             for (a, d, rate) in self.class_attr_rates(class, level)? {
                 if d == Derived::MaxMana {
-                    let points = cl.attributes[&a] + cl.attribute_growth[&a] * (lv - 1.0) + gear.attrs[&a];
+                    let points =
+                        cl.attributes[&a] + cl.attribute_growth[&a] * (lv - 1.0) + gear.attrs[&a];
                     pool += (points - baseline).max(0.0) * rate;
                 }
             }
@@ -481,8 +492,9 @@ impl Rules {
         for cl in self.classes.values() {
             let mut pools = BTreeMap::new();
             for p in &cl.pools {
-                let by_level: Result<Vec<f32>, LoadError> =
-                    (1..=cap).map(|l| self.reference_pool(&cl.id, p.resource, l)).collect();
+                let by_level: Result<Vec<f32>, LoadError> = (1..=cap)
+                    .map(|l| self.reference_pool(&cl.id, p.resource, l))
+                    .collect();
                 pools.insert(p.resource, BasePool(by_level?.into()));
             }
             tables.insert(cl.id.clone(), pools);

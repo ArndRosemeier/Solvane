@@ -628,6 +628,14 @@ fn rooms(w: &solvane_areas::dungeon::Warren) -> Vec<Stop> {
         .collect()
 }
 
+/// Where one stands in the chamber `<dungeon>/<piece>`, and the way one faces.
+pub fn room(continent: &Continent, id: &str) -> Option<(Vec3, f32)> {
+    let (dungeon, _) = id.split_once('/')?;
+    let warren = continent.dungeons.iter().find(|w| w.id() == dungeon)?;
+    let stop = rooms(warren).into_iter().find(|s| s.id == id)?;
+    Some((stop.at, stop.yaw_deg))
+}
+
 /// Spots of dry open land in every region (or in the one named), away from
 /// its places and not on a cliff. The same ones on every run.
 fn wilds(c: &Continent, only: Option<&str>) -> Vec<Stop> {

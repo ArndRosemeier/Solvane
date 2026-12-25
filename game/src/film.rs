@@ -20,8 +20,8 @@
 //!       "keys": [ { "eye": [0, 2, 0], "look": [0, 3, 10] } ] } ] }
 //! ```
 //!
-//! - `at`: a destination of the Gate's list, `[x, z]` on the open ground or
-//!   `[x, y, z]`. `yaw` turns the player (and the camera's frame) there.
+//! - `at`: a destination of the Gate's list, a chamber
+//!   (`<dungeon>/<piece>`), `[x, z]` on the open ground or `[x, y, z]`. `yaw` turns the player (and the camera's frame) there.
 //! - `keys`: the camera at evenly spaced times (or at `t` seconds), in
 //!   metres right of, above and ahead of the place; with `follow` of the
 //!   player as it moves. `under_land` lets the eye go below the ground.
@@ -41,7 +41,7 @@ use crate::gate::{Gate, Stand};
 use crate::host::overland::OverlandStreamer;
 use crate::host::{Host, Kit};
 use crate::intent::{Cheat, Intent, PlayerId};
-use crate::look_sweep::Here;
+use crate::look_sweep::{self, Here};
 use crate::weather::{WeatherOverride, WeatherSystem};
 use engine::flat::Frame as Heading;
 use engine::prelude::*;
@@ -284,6 +284,9 @@ fn place(continent: &Continent, gate: &Gate, at: &Spot) -> Result<(Vec3, f32), S
     match at {
         Spot::Ground([x, z]) => Ok((Vec3::new(*x, continent.drawn_height(*x, *z), *z), 0.0)),
         Spot::Exact(p) => Ok(((*p).into(), 0.0)),
+        Spot::Place(id) if id.contains('/') => {
+            look_sweep::room(continent, id).ok_or_else(|| format!("no chamber is called {id:?}"))
+        }
         Spot::Place(id) => {
             let all = &gate.destinations().destinations;
             let d = (all.iter().find(|d| d.id == *id))

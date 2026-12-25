@@ -131,7 +131,6 @@ mod tests {
     use crate::fight::Space;
     use crate::Side;
     use solvane_base::flat;
-    
 
     #[test]
     fn only_direct_front_hits_meet_the_plate_and_reset_releases_it() {

@@ -290,7 +290,13 @@ impl RankLoot {
 
 /// What an item is made of: its tier's stuff, or a regional one of that tier.
 /// A worn one is named for the state it is in.
-fn material_of(kind: MaterialKind, tier: &TierDef, rarity: Rarity, biases: &[&RegionDef], rng: &mut Rng) -> String {
+fn material_of(
+    kind: MaterialKind,
+    tier: &TierDef,
+    rarity: Rarity,
+    biases: &[&RegionDef],
+    rng: &mut Rng,
+) -> String {
     if rarity == Rarity::Worn {
         return match kind {
             MaterialKind::Wood => tier.worn_wood.clone(),
@@ -492,7 +498,11 @@ impl Rules {
         let mut items = vec![];
         let roll = self.equipment_roll(fam, rl, ctx.mob_level, ctx.guarantee_gear);
         let gear = ordinary && roll.carry == Carry::Gear;
-        let chance = if ctx.armed_kind { roll.chance * (1.0 - self.loot.arms.share) } else { roll.chance };
+        let chance = if ctx.armed_kind {
+            roll.chance * (1.0 - self.loot.arms.share)
+        } else {
+            roll.chance
+        };
         items.extend(ctx.carried.clone());
         if ordinary && rng.chance(chance) {
             let n = int_in(&mut rng, roll.count[0] as i32, roll.count[1] as i32);
@@ -1061,12 +1071,7 @@ impl Rules {
         pick(rng, &opts).map(|i| opts[i].0)
     }
 
-    fn pick_aspect(
-        &self,
-        base: &BaseDef,
-        biases: &[&RegionDef],
-        rng: &mut Rng,
-    ) -> Option<String> {
+    fn pick_aspect(&self, base: &BaseDef, biases: &[&RegionDef], rng: &mut Rng) -> Option<String> {
         let opts: Vec<(&AspectDef, f32)> = self
             .loot
             .aspects

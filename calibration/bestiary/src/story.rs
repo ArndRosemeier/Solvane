@@ -32,7 +32,9 @@ const LIES: f32 = 3.1;
 fn dying(t: f32, dt: f32) -> (Option<f32>, bool) {
     let k = (t / DEATH_EVERY) as usize;
     let since = t - k as f32 * DEATH_EVERY - 0.4;
-    let Some(from) = DEATHS_FROM.get(k).filter(|_| since >= 0.0) else { return (None, false) };
+    let Some(from) = DEATHS_FROM.get(k).filter(|_| since >= 0.0) else {
+        return (None, false);
+    };
     ((since < dt).then_some(*from), since < LIES)
 }
 
@@ -79,51 +81,70 @@ pub fn film(models: CreatureModels, ids: &[String], deaths: bool) -> EngineResul
     };
     let paces = [pace(0.0), pace(1.0), pace(2.0)];
     let ids = ids.to_vec();
-    Engine::run_with_settings("bestiary", Settings::default().vsync(false), move |world, frame| {
-        if frame.first {
-            ground(world, 80.0)?;
-            for (i, (model, lane)) in actors.iter().enumerate() {
-                let m = &models.models[model];
-                let (body, graph, weapon) = armoury.body(&models, &ids[i], model, i)?;
-                let e = world.spawn_animated_shared(body, Place::new(lane - width * 0.5, 0.0, 0.0).with_scale(m.scale))?;
-                world.set_anim_graph(e, graph)?;
-                armoury.hang(world, e, weapon)?;
-                cast.push(Actor { entity: e, model: model.clone(), lane: lane - width * 0.5 });
+    Engine::run_with_settings(
+        "bestiary",
+        Settings::default().vsync(false),
+        move |world, frame| {
+            if frame.first {
+                ground(world, 80.0)?;
+                for (i, (model, lane)) in actors.iter().enumerate() {
+                    let m = &models.models[model];
+                    let (body, graph, weapon) = armoury.body(&models, &ids[i], model, i)?;
+                    let e = world.spawn_animated_shared(
+                        body,
+                        Place::new(lane - width * 0.5, 0.0, 0.0).with_scale(m.scale),
+                    )?;
+                    world.set_anim_graph(e, graph)?;
+                    armoury.hang(world, e, weapon)?;
+                    cast.push(Actor {
+                        entity: e,
+                        model: model.clone(),
+                        lane: lane - width * 0.5,
+                    });
+                }
             }
-        }
-        // They stand about for a while first (BESTIARY_STAND seconds).
-        let t = (frame.time - num("BESTIARY_STAND", 0.0)).max(0.0);
-        let now = |when: f32| t >= when && t - frame.dt < when;
-        let (yaw, gait) = if deaths { (0.0, 0.0) } else { way(t) };
-        let (blow, dead) = dying(t, frame.dt);
-        let speed = paces[gait as usize];
-        let dir = Vec3::new(yaw.to_radians().sin(), 0.0, yaw.to_radians().cos());
-        at += dir * speed * frame.dt;
-        for a in &cast {
-            let m = &models.models[&a.model];
-            let place = at + Vec3::X * a.lane;
-            world.set_place(a.entity, Place::new(place.x, 0.0, place.z).with_yaw_deg(yaw).with_scale(m.scale))?;
-            world.set_anim_value(a.entity, "speed", speed / m.scale)?;
-            world.set_anim_flag(a.entity, "fighting", !deaths && t > STOP)?;
-            if !deaths && BLOWS.into_iter().any(now) {
-                world.anim_trigger(a.entity, "attack")?;
+            // They stand about for a while first (BESTIARY_STAND seconds).
+            let t = (frame.time - num("BESTIARY_STAND", 0.0)).max(0.0);
+            let now = |when: f32| t >= when && t - frame.dt < when;
+            let (yaw, gait) = if deaths { (0.0, 0.0) } else { way(t) };
+            let (blow, dead) = dying(t, frame.dt);
+            let speed = paces[gait as usize];
+            let dir = Vec3::new(yaw.to_radians().sin(), 0.0, yaw.to_radians().cos());
+            at += dir * speed * frame.dt;
+            for a in &cast {
+                let m = &models.models[&a.model];
+                let place = at + Vec3::X * a.lane;
+                world.set_place(
+                    a.entity,
+                    Place::new(place.x, 0.0, place.z)
+                        .with_yaw_deg(yaw)
+                        .with_scale(m.scale),
+                )?;
+                world.set_anim_value(a.entity, "speed", speed / m.scale)?;
+                world.set_anim_flag(a.entity, "fighting", !deaths && t > STOP)?;
+                if !deaths && BLOWS.into_iter().any(now) {
+                    world.anim_trigger(a.entity, "attack")?;
+                }
+                let struck = HITS.into_iter().find(|h| now(h.0)).map(|h| h.1);
+                if let Some(from) = if deaths { blow } else { struck } {
+                    let side = yaw + from;
+                    let out = Vec3::new(side.to_radians().sin(), 0.0, side.to_radians().cos());
+                    let hit = place + out * (m.height_m * 0.2) + Vec3::Y * (m.height_m * 0.7);
+                    world.strike(a.entity, hit, -out, 0.8)?;
+                }
+                world.set_anim_flag(a.entity, "dead", if deaths { dead } else { t > FALL })?;
             }
-            let struck = HITS.into_iter().find(|h| now(h.0)).map(|h| h.1);
-            if let Some(from) = if deaths { blow } else { struck } {
-                let side = yaw + from;
-                let out = Vec3::new(side.to_radians().sin(), 0.0, side.to_radians().cos());
-                let hit = place + out * (m.height_m * 0.2) + Vec3::Y * (m.height_m * 0.7);
-                world.strike(a.entity, hit, -out, 0.8)?;
-            }
-            world.set_anim_flag(a.entity, "dead", if deaths { dead } else { t > FALL })?;
-        }
-        let tall = cast.iter().map(|a| models.models[&a.model].height_m).fold(0.5, f32::max);
-        world.look_orbit(
-            at + Vec3::Y * (tall * 0.5),
-            num("BESTIARY_DIST", (width * 0.4).max(tall * 1.15) + 0.4),
-            num("BESTIARY_YAW", 65.0),
-            num("BESTIARY_PITCH", 10.0),
-        );
-        Ok(())
-    })
+            let tall = cast
+                .iter()
+                .map(|a| models.models[&a.model].height_m)
+                .fold(0.5, f32::max);
+            world.look_orbit(
+                at + Vec3::Y * (tall * 0.5),
+                num("BESTIARY_DIST", (width * 0.4).max(tall * 1.15) + 0.4),
+                num("BESTIARY_YAW", 65.0),
+                num("BESTIARY_PITCH", 10.0),
+            );
+            Ok(())
+        },
+    )
 }

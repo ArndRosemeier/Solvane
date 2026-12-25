@@ -54,7 +54,13 @@ impl Survey<'_> {
 
     /// Probe parallel lines along the journey. Only bore between the
     /// toes of the obstruction, leaving the approaches on existing land.
-    fn alignment(&self, d: &District, a: P2, place: &Place, offset: f32) -> Option<(f32, Passage, [P2; 4])> {
+    fn alignment(
+        &self,
+        d: &District,
+        a: P2,
+        place: &Place,
+        offset: f32,
+    ) -> Option<(f32, Passage, [P2; 4])> {
         let end = place.at;
         let len = distance(a, end);
         let normal = [(end[1] - a[1]) / len, (a[0] - end[0]) / len];
@@ -64,10 +70,12 @@ impl Survey<'_> {
         };
         let apron = place.footprint_m.unwrap_or(15.).max(10.);
         let last = len - apron;
-        let mut rock = (0..=(last / 8.) as usize).map(|i| i as f32 * 8.).filter(|&s| {
-            let [x, z] = at(s);
-            d.as_cut(x, z).rise > 0.1
-        });
+        let mut rock = (0..=(last / 8.) as usize)
+            .map(|i| i as f32 * 8.)
+            .filter(|&s| {
+                let [x, z] = at(s);
+                d.as_cut(x, z).rise > 0.1
+            });
         let start = rock.next()? - 16.;
         let finish = rock.next_back()? + 16.;
         if start < 6. || finish > last - 6. || finish - start > 2.5 * d.spec.passage_m[1] {
@@ -247,7 +255,10 @@ impl Continent {
         } else {
             0.
         };
-        Some(((flags * (1. - smoothstep(1.45, 2.7, off))).max(wheels), wheels))
+        Some((
+            (flags * (1. - smoothstep(1.45, 2.7, off))).max(wheels),
+            wheels,
+        ))
     }
 }
 

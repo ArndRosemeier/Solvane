@@ -330,7 +330,8 @@ impl Rules {
     /// [`Rules::check_gate`] has read.
     pub fn tier_min(&self, id: &str) -> f32 {
         let tier = self.factions.tiers.iter().find(|t| t.id == id);
-        tier.unwrap_or_else(|| panic!("no standing tier `{id}`")).min
+        tier.unwrap_or_else(|| panic!("no standing tier `{id}`"))
+            .min
     }
 
     /// Whether a gate in a data file names a faction and tiers there are.

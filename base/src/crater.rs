@@ -168,7 +168,9 @@ mod tests {
         for k in 0..72 {
             let (s, c) = (k as f32 * 5.0).to_radians().sin_cos();
             let along = |r: f32| ONE.relief(x + s * r, z + c * r);
-            let top = (0..200).map(|i| along(i as f32 * 0.1)).fold(f32::MIN, f32::max);
+            let top = (0..200)
+                .map(|i| along(i as f32 * 0.1))
+                .fold(f32::MIN, f32::max);
             rims.push(top);
             assert!(top > 0.3 && top < 1.6, "rim {top}");
             // Climbable: no wall between two voxels.
@@ -180,7 +182,10 @@ mod tests {
             assert_eq!(ONE.scorch(x + s * 4.0, z + c * 4.0), 1.0);
             assert_eq!(ONE.scorch(x + s * 26.0, z + c * 26.0), 0.0);
         }
-        let (low, high) = (rims.iter().copied().fold(9.0, f32::min), rims.iter().copied().fold(0.0, f32::max));
+        let (low, high) = (
+            rims.iter().copied().fold(9.0, f32::min),
+            rims.iter().copied().fold(0.0, f32::max),
+        );
         assert!(high - low > 0.4, "an even rim: {low} to {high}");
     }
 
@@ -192,7 +197,14 @@ mod tests {
         assert_eq!(land.add(ONE), Ok(false));
         assert_eq!(land.relief(100.0, -50.0), -3.0);
         for seed in 100..163 {
-            assert_eq!(land.add(Crater { at: [0.0, 0.0], seed, ..ONE }), Ok(true));
+            assert_eq!(
+                land.add(Crater {
+                    at: [0.0, 0.0],
+                    seed,
+                    ..ONE
+                }),
+                Ok(true)
+            );
         }
         assert!(land.add(Crater { seed: 9, ..ONE }).is_err());
         assert_eq!(land.iter().count(), HELD);

@@ -24,7 +24,8 @@ impl StandingGate {
 
     /// Whether a standing of `score` is let in; `min` is where a tier begins.
     pub fn lets(&self, score: f32, min: impl Fn(&str) -> f32) -> bool {
-        self.tier.as_ref().is_none_or(|t| score >= min(t)) && self.under.as_ref().is_none_or(|t| score < min(t))
+        self.tier.as_ref().is_none_or(|t| score >= min(t))
+            && self.under.as_ref().is_none_or(|t| score < min(t))
     }
 }
 
@@ -43,6 +44,9 @@ mod tests {
         let let_in = |g: StandingGate| [-900.0, -499.0, 0.0, 100.0].map(|s| g.lets(s, min));
         assert_eq!(let_in(gate(Some("low"), None)), [false, true, true, true]);
         assert_eq!(let_in(gate(None, Some("high"))), [true, true, true, false]);
-        assert_eq!(let_in(gate(Some("low"), Some("high"))), [false, true, true, false]);
+        assert_eq!(
+            let_in(gate(Some("low"), Some("high"))),
+            [false, true, true, false]
+        );
     }
 }

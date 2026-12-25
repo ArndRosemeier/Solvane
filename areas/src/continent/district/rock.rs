@@ -108,19 +108,26 @@ impl District {
     /// The kind of the passage whose floor this point lies on or within
     /// `margin` metres of, and half its floor's width there.
     pub fn passage_room(&self, x: f32, z: f32, margin: f32) -> Option<(super::PassageKind, f32)> {
-        self.passage_at([x, z]).filter(|o| o.over < margin).map(|o| (o.kind, o.half_m))
+        self.passage_at([x, z])
+            .filter(|o| o.over < margin)
+            .map(|o| (o.kind, o.half_m))
     }
 
     /// The floor of the way through the blocks that this point lies on (a
     /// tunnel, a side room, a mouth's gully): none beside it.
     pub fn passage_floor(&self, x: f32, z: f32) -> Option<super::PassageFloor> {
-        self.passages.iter().filter_map(|p| p.floor([x, z])).min_by(|a, b| a.off_m.total_cmp(&b.off_m))
+        self.passages
+            .iter()
+            .filter_map(|p| p.floor([x, z]))
+            .min_by(|a, b| a.off_m.total_cmp(&b.off_m))
     }
 
     /// The kind of the passage whose floor this point lies on, or within
     /// `margin` metres of.
     pub fn passage_kind_at(&self, x: f32, z: f32, margin: f32) -> Option<super::PassageKind> {
-        self.passage_at([x, z]).filter(|o| o.over < margin).map(|o| o.kind)
+        self.passage_at([x, z])
+            .filter(|o| o.over < margin)
+            .map(|o| o.kind)
     }
 
     /// The gully may end in deep scree. Carry it down the fan to
@@ -242,7 +249,11 @@ impl District {
                         let at = (*at)?;
                         let (m, e) = (p.line[at].at, p.line[*end].at);
                         // From the mouth to the open end; at the very end, on along the line.
-                        let e = if at == *end { p.line[if at == 0 { 1 } else { n - 2 }].at } else { e };
+                        let e = if at == *end {
+                            p.line[if at == 0 { 1 } else { n - 2 }].at
+                        } else {
+                            e
+                        };
                         let sign = if at == *end { -1.0 } else { 1.0 };
                         let (dx, dz) = ((e[0] - m[0]) * sign, (e[1] - m[1]) * sign);
                         let len = dx.hypot(dz).max(1e-3);
@@ -324,13 +335,19 @@ impl District {
         let mut roofs: HashMap<(i32, i32), ([f32; 2], bool)> = HashMap::new();
         let mut slivers = vec![];
         const CORNER_M: f32 = 0.45 * District::JUT_CELL_M;
-        const CORNERS: [(f32, f32); 4] =
-            [(CORNER_M, CORNER_M), (-CORNER_M, CORNER_M), (CORNER_M, -CORNER_M), (-CORNER_M, -CORNER_M)];
+        const CORNERS: [(f32, f32); 4] = [
+            (CORNER_M, CORNER_M),
+            (-CORNER_M, CORNER_M),
+            (CORNER_M, -CORNER_M),
+            (-CORNER_M, -CORNER_M),
+        ];
         for p in &self.passages {
             let b = p.bbox();
             let (i0, k0) = Self::jut_cell(b[0], b[1]);
             let (i1, k1) = Self::jut_cell(b[2], b[3]);
-            let cells: Vec<_> = (k0..=k1).flat_map(|k| (i0..=i1).map(move |i| (i, k))).collect();
+            let cells: Vec<_> = (k0..=k1)
+                .flat_map(|k| (i0..=i1).map(move |i| (i, k)))
+                .collect();
             let found = spread::map(&cells, |&cell| {
                 let (x, z) = at(cell);
                 if roofs.contains_key(&cell) || p.at([x, z]).is_none() {
@@ -341,7 +358,10 @@ impl District {
                     return Some(Some([base + low, base + high]));
                 }
                 // A sliver: a roof over less than the cell's middle.
-                (CORNERS.iter().any(|(a, b)| self.roof_over(x + a, z + b).is_some())).then_some(None)
+                (CORNERS
+                    .iter()
+                    .any(|(a, b)| self.roof_over(x + a, z + b).is_some()))
+                .then_some(None)
             });
             for (cell, found) in cells.into_iter().zip(found) {
                 match found {
@@ -359,7 +379,10 @@ impl District {
         };
         let mut open = vec![];
         for (k, (span, held)) in roofs.iter_mut() {
-            if AROUND.iter().any(|(a, b)| top((k.0 + a, k.1 + b)) >= span[0] + 0.5) {
+            if AROUND
+                .iter()
+                .any(|(a, b)| top((k.0 + a, k.1 + b)) >= span[0] + 0.5)
+            {
                 *held = true;
                 open.push(*k);
             }
@@ -376,7 +399,10 @@ impl District {
                 }
             }
         }
-        let loose = roofs.into_iter().filter(|(_, (_, held))| !held).map(|(k, _)| k);
+        let loose = roofs
+            .into_iter()
+            .filter(|(_, (_, held))| !held)
+            .map(|(k, _)| k);
         loose.chain(slivers).collect()
     }
 
@@ -396,7 +422,12 @@ impl District {
         };
         col.tiers[..col.n]
             .iter()
-            .filter(|t| t.e < 0.0 && t.gap < OPEN_GAP * 0.5 && (-t.e - t.gap).abs() <= within && t.full >= LEAST_SCARP_M)
+            .filter(|t| {
+                t.e < 0.0
+                    && t.gap < OPEN_GAP * 0.5
+                    && (-t.e - t.gap).abs() <= within
+                    && t.full >= LEAST_SCARP_M
+            })
             .map(|t| t.full)
             .collect()
     }
@@ -405,7 +436,10 @@ impl District {
     /// round the grid's points, so every point of the far land's lattice is
     /// the middle of one.
     fn jut_cell(x: f32, z: f32) -> (i32, i32) {
-        ((x / Self::JUT_CELL_M).round() as i32, (z / Self::JUT_CELL_M).round() as i32)
+        (
+            (x / Self::JUT_CELL_M).round() as i32,
+            (z / Self::JUT_CELL_M).round() as i32,
+        )
     }
 
     /// The beds that jut are laid on a grid of this many metres, once, and
@@ -453,8 +487,14 @@ impl District {
         }
         let step = Self::JUT_CELL_M * Self::LATTICE_CELLS as f32;
         let at = |k: (i32, i32)| [k.0 as f32 * step, k.1 as f32 * step];
-        let (i0, k0) = ((self.bbox[0] / step).floor() as i32, (self.bbox[1] / step).floor() as i32);
-        let (i1, k1) = ((self.bbox[2] / step).ceil() as i32, (self.bbox[3] / step).ceil() as i32);
+        let (i0, k0) = (
+            (self.bbox[0] / step).floor() as i32,
+            (self.bbox[1] / step).floor() as i32,
+        );
+        let (i1, k1) = (
+            (self.bbox[2] / step).ceil() as i32,
+            (self.bbox[3] / step).ceil() as i32,
+        );
         // The land's top at a lattice point, the district's rise with it.
         let mut tops: HashMap<(i32, i32), f32> = HashMap::new();
         let top_at = |k: (i32, i32)| {
@@ -500,8 +540,17 @@ impl District {
             asked = finds
                 .into_iter()
                 .flat_map(|(i, k)| {
-                    [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)]
-                        .map(|(a, b)| (i + a, k + b))
+                    [
+                        (1, 0),
+                        (-1, 0),
+                        (0, 1),
+                        (0, -1),
+                        (1, 1),
+                        (1, -1),
+                        (-1, 1),
+                        (-1, -1),
+                    ]
+                    .map(|(a, b)| (i + a, k + b))
                 })
                 .filter(|n| !rows.contains_key(n))
                 .collect();
@@ -516,7 +565,13 @@ impl District {
             let roots = self.keep_held(&mut rows, &mut top, step);
             let mut juts = self.cut_to_held(&rows, &roots, land, step);
             self.drop_loose(&mut juts, land);
-            if Self::forget_lost(&mut rows, &juts, &mut |k| (land(at(k)[0], at(k)[1]), top(k)), step) == 0 {
+            if Self::forget_lost(
+                &mut rows,
+                &juts,
+                &mut |k| (land(at(k)[0], at(k)[1]), top(k)),
+                step,
+            ) == 0
+            {
                 return juts;
             }
         }
@@ -538,7 +593,10 @@ impl District {
             let before = col.len();
             col.retain(|r| {
                 let y = r.0 as f32 * step;
-                spans.is_some_and(|s| s.iter().any(|s| (base + s[0]).max(own) < y && y < base + s[1]))
+                spans.is_some_and(|s| {
+                    s.iter()
+                        .any(|s| (base + s[0]).max(own) < y && y < base + s[1])
+                })
             });
             lost += before - col.len();
         }
@@ -557,7 +615,12 @@ impl District {
         // most lie beside several, so each is worked out once.
         let mut near: Vec<(i32, i32)> = juts
             .keys()
-            .flat_map(|k| AROUND.map(|(a, b)| (k.0 + a, k.1 + b)).into_iter().chain([*k]))
+            .flat_map(|k| {
+                AROUND
+                    .map(|(a, b)| (k.0 + a, k.1 + b))
+                    .into_iter()
+                    .chain([*k])
+            })
             .collect();
         near.sort_unstable();
         near.dedup();
@@ -606,7 +669,11 @@ impl District {
             let held = &cells[k];
             if held.iter().any(|s| !s.1) {
                 let mut at = held.iter();
-                *spans = spans.iter().copied().filter(|_| at.next().is_some_and(|s| s.1)).collect();
+                *spans = spans
+                    .iter()
+                    .copied()
+                    .filter(|_| at.next().is_some_and(|s| s.1))
+                    .collect();
             }
             !spans.is_empty()
         });
@@ -655,7 +722,9 @@ impl District {
             while let Some((k, n)) = open.pop() {
                 for (a, b) in AROUND {
                     let k = (k.0 + a, k.1 + b);
-                    let Some(row) = rows.get_mut(&k).and_then(|col| col.iter_mut().find(|r| r.0 == n))
+                    let Some(row) = rows
+                        .get_mut(&k)
+                        .and_then(|col| col.iter_mut().find(|r| r.0 == n))
                     else {
                         continue;
                     };
@@ -676,7 +745,9 @@ impl District {
                     let mut solid = |a: i32, b: i32| {
                         let at = (k.0 + a, k.1 + b);
                         top(at) >= n as f32 * step
-                            || rows.get(&at).is_some_and(|col| col.iter().any(|r| r.0 == n))
+                            || rows
+                                .get(&at)
+                                .is_some_and(|col| col.iter().any(|r| r.0 == n))
                     };
                     if !((solid(1, 0) || solid(-1, 0)) && (solid(0, 1) || solid(0, -1))) {
                         thin.push((k, n));
@@ -710,7 +781,10 @@ impl District {
                     // point, a row of bunkers along a gorge.)
                     let wall = top(at);
                     if wall >= y {
-                        roots.entry(at).or_default().push([level[0], level[1].min(wall)]);
+                        roots
+                            .entry(at)
+                            .or_default()
+                            .push([level[0], level[1].min(wall)]);
                     }
                 }
             }
@@ -730,8 +804,11 @@ impl District {
     ) -> Juts {
         let cells = Self::LATTICE_CELLS;
         let none = vec![];
-        let points: Vec<(i32, i32)> =
-            rows.keys().chain(roots.keys().filter(|k| !rows.contains_key(k))).copied().collect();
+        let points: Vec<(i32, i32)> = rows
+            .keys()
+            .chain(roots.keys().filter(|k| !rows.contains_key(k)))
+            .copied()
+            .collect();
         let laid = spread::map(&points, |&k| {
             let mut juts = vec![];
             let levels: Vec<[f32; 2]> = rows
@@ -749,7 +826,10 @@ impl District {
                 // The cells from half a step before the point to half a step after.
                 let cell = (k.0 * cells + a - cells / 2, k.1 * cells + b - cells / 2);
                 let at_point = (k.0 * cells, k.1 * cells);
-                let (x, z) = (cell.0 as f32 * Self::JUT_CELL_M, cell.1 as f32 * Self::JUT_CELL_M);
+                let (x, z) = (
+                    cell.0 as f32 * Self::JUT_CELL_M,
+                    cell.1 as f32 * Self::JUT_CELL_M,
+                );
                 let base = land(x, z);
                 // A root stands in for the land where the wall's face has
                 // fallen back from the lattice's point; where the land
@@ -764,7 +844,11 @@ impl District {
                     .filter(|r| r[1] - r[0] >= LEAST_SLICE_M)
                     .map(|r| [r[0] - base, r[1] - base])
                     .collect();
-                let rule = if levels.is_empty() { Rock::default() } else { self.juts_at(x, z) };
+                let rule = if levels.is_empty() {
+                    Rock::default()
+                } else {
+                    self.juts_at(x, z)
+                };
                 for s in rule.spans() {
                     for l in &levels {
                         let (low, high) = ((base + s[0]).max(l[0]), (base + s[1]).min(l[1]));
@@ -804,7 +888,9 @@ impl District {
             return rock;
         };
         // A cleft's mouth and a way up stand open to the sky.
-        if self.cut_at([x, z]).is_some_and(|o| o.over < 2.0) || self.ramp_at([x, z]).is_some_and(|o| o.over < 4.0) {
+        if self.cut_at([x, z]).is_some_and(|o| o.over < 2.0)
+            || self.ramp_at([x, z]).is_some_and(|o| o.over < 4.0)
+        {
             return rock;
         }
         // So does the way to a passage's mouth: a bed left across the
@@ -849,7 +935,16 @@ impl District {
                 .filter(|u| u.full < t.full - 1.0 && u.e < 0.0 && u.gap < OPEN_GAP * 0.5)
                 .map(|u| u.full)
                 .fold(f32::MIN, f32::max);
-            self.juts(-t.e, t, col.room(t), (reach * here, kept), (lips, rims), x, z, &mut rock);
+            self.juts(
+                -t.e,
+                t,
+                col.room(t),
+                (reach * here, kept),
+                (lips, rims),
+                x,
+                z,
+                &mut rock,
+            );
         }
         rock
     }
@@ -895,7 +990,11 @@ impl District {
                         // than a cell of the lattice is none: narrow slots
                         // stand between plain walls.
                         let most = (LIPS_REACH * t.gap).min(t.gap - LEAST_SKY_M * 0.5);
-                        if most >= Self::JUT_CELL_M { open.min(most) * share } else { 0.0 }
+                        if most >= Self::JUT_CELL_M {
+                            open.min(most) * share
+                        } else {
+                            0.0
+                        }
                     }
                     (_, Some(_)) => 0.0,
                     _ => open,
@@ -939,7 +1038,9 @@ impl RockPeaks {
         let nx = ((x1 - x0) / PEAK_CELL_M).ceil().max(1.0) as usize;
         let nz = ((z1 - z0) / PEAK_CELL_M).ceil().max(1.0) as usize;
         let mut top = vec![f32::MIN; nx * nz];
-        let cell = |v: f32, o: f32, n: usize| ((v - o) / PEAK_CELL_M).floor().clamp(0.0, n as f32 - 1.0) as usize;
+        let cell = |v: f32, o: f32, n: usize| {
+            ((v - o) / PEAK_CELL_M).floor().clamp(0.0, n as f32 - 1.0) as usize
+        };
         // Rock of height `high` within `reach` metres of a point.
         let mut note = |x: f32, z: f32, reach: f32, high: f32| {
             for j in cell(z - reach, z0, nz)..=cell(z + reach, z0, nz) {
@@ -965,9 +1066,17 @@ impl RockPeaks {
         // a survey cell, straight as a saw (Arnd, 2026-12-18: "clear
         // remnants of cutting").
         for (k, spans) in &d.juts {
-            let (x, z) = (k.0 as f32 * District::JUT_CELL_M, k.1 as f32 * District::JUT_CELL_M);
+            let (x, z) = (
+                k.0 as f32 * District::JUT_CELL_M,
+                k.1 as f32 * District::JUT_CELL_M,
+            );
             let high = spans.iter().map(|s| s[1]).fold(f32::MIN, f32::max);
-            note(x, z, District::JUT_CELL_M, height(x, z) - d.sample(x, z).rise + high);
+            note(
+                x,
+                z,
+                District::JUT_CELL_M,
+                height(x, z) - d.sample(x, z).rise + high,
+            );
         }
         RockPeaks {
             x0,
@@ -990,8 +1099,14 @@ impl RockPeaks {
         if max[0] < self.x0 || max[1] < self.z0 || min[0] > end[0] || min[1] > end[1] {
             return None;
         }
-        let (i0, i1) = (cell(min[0], self.x0, self.nx), cell(max[0], self.x0, self.nx));
-        let (j0, j1) = (cell(min[1], self.z0, self.nz), cell(max[1], self.z0, self.nz));
+        let (i0, i1) = (
+            cell(min[0], self.x0, self.nx),
+            cell(max[0], self.x0, self.nx),
+        );
+        let (j0, j1) = (
+            cell(min[1], self.z0, self.nz),
+            cell(max[1], self.z0, self.nz),
+        );
         let mut best = f32::MIN;
         for j in j0..=j1 {
             for i in i0..=i1 {

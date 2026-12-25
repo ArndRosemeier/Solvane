@@ -32,9 +32,14 @@ impl Greeting {
     ) -> Result<(), LoadError> {
         let err = |why: String| LoadError(format!("{person}: greeting {why}"));
         if self.say.trim().is_empty()
-            || (self.race.is_none() && self.after.is_none() && self.ready.is_none() && self.standing.is_none())
+            || (self.race.is_none()
+                && self.after.is_none()
+                && self.ready.is_none()
+                && self.standing.is_none())
         {
-            return Err(err("needs a line and a race, standing, ready quest or completed quest".into()));
+            return Err(err(
+                "needs a line and a race, standing, ready quest or completed quest".into(),
+            ));
         }
         if let Some(gate) = &self.standing {
             rules.check_gate(gate).map_err(|e| err(e.0))?;
@@ -74,7 +79,10 @@ impl Person {
             });
             let paid = line.after.as_ref().is_none_or(|id| log.done.contains(id));
             let ready = line.ready.as_ref().is_none_or(|id| {
-                log.active.get(id).zip(book.quest(id)).is_some_and(|(a, q)| a.ready(q))
+                log.active
+                    .get(id)
+                    .zip(book.quest(id))
+                    .is_some_and(|(a, q)| a.ready(q))
             });
             let stands = line.standing.as_ref().is_none_or(|gate| {
                 let score = access.standing.and_then(|s| s.get(&gate.faction));
@@ -129,7 +137,10 @@ mod tests {
     #[test]
     fn boro_sends_you_back_in_person_until_rissa_pays() {
         let (r, b) = catalogue();
-        let who = Speaker { level: 1, ..Default::default() };
+        let who = Speaker {
+            level: 1,
+            ..Default::default()
+        };
         let mut log = QuestLog::default();
         let ordinary = b.hail(r, &mut log, BORO, &who).unwrap();
         let directions = |text: &str| {
@@ -188,14 +199,21 @@ mod tests {
     #[test]
     fn rissa_only_sends_you_for_a_missing_sounding_in_either_quest_order() {
         let (r, b) = catalogue();
-        let who = Speaker { level: 4, ..Default::default() };
+        let who = Speaker {
+            level: 4,
+            ..Default::default()
+        };
         let plates = "brass_in_the_bilge";
         let sounding = "soundings_at_salvage_beach";
         for order in [[sounding, plates], [plates, sounding]] {
             let mut log = QuestLog::default();
             log.done.insert("the_crews_mark".into());
             for job in order {
-                let (npc, word) = if job == plates { (RISSA, "plates") } else { (BORO, "beach") };
+                let (npc, word) = if job == plates {
+                    (RISSA, "plates")
+                } else {
+                    (BORO, "beach")
+                };
                 let offer = b.say(r, &mut log, npc, word, &who).unwrap();
                 assert_eq!(offer.offer.as_deref(), Some(job));
                 b.accept(&mut log, job, who.level).unwrap();
@@ -215,8 +233,13 @@ mod tests {
                     assert_eq!(paid.keywords, ["auction"]);
                 }
             }
-            let restored: QuestLog = serde_json::from_slice(&serde_json::to_vec(&log).unwrap()).unwrap();
-            assert!(!b.quest(plates).unwrap().completion(&restored).contains("[beach]"));
+            let restored: QuestLog =
+                serde_json::from_slice(&serde_json::to_vec(&log).unwrap()).unwrap();
+            assert!(!b
+                .quest(plates)
+                .unwrap()
+                .completion(&restored)
+                .contains("[beach]"));
             let auction = b.say(r, &mut log, RISSA, "auction", &who).unwrap();
             assert_eq!(auction.offer.as_deref(), Some("the_price_of_a_kitchen"));
         }
@@ -228,7 +251,11 @@ mod tests {
         let mut copy = b.clone();
         let at = copy.quests["brass_in_the_bilge"];
         copy.file.quests[at].done_after.as_mut().unwrap().quest = "missing_sounding".into();
-        assert!(copy.check_dialogue(r).unwrap_err().0.contains("missing_sounding"));
+        assert!(copy
+            .check_dialogue(r)
+            .unwrap_err()
+            .0
+            .contains("missing_sounding"));
 
         let mut copy = b.clone();
         let at = copy.people[RISSA];
@@ -258,7 +285,11 @@ mod tests {
         take(&mut log, RISSA, "auction");
         let papers = b.say(r, &mut log, BORO, "auction", who).unwrap();
         assert!(papers.text.contains("stranded boiler"));
-        assert!(!b.hail(r, &mut log, BORO, who).unwrap().text.contains("cook's log"));
+        assert!(!b
+            .hail(r, &mut log, BORO, who)
+            .unwrap()
+            .text
+            .contains("cook's log"));
         let paid = b.hail(r, &mut log, RISSA, who).unwrap();
         assert_eq!(paid.keywords, ["assay", "invoice", "passage"]);
         assert!(log.done.contains("the_price_of_a_kitchen"));
@@ -268,12 +299,18 @@ mod tests {
     #[test]
     fn both_claims_reopen_the_good_aunt_and_each_spoon_choice_survives_reload() {
         let (r, b) = catalogue();
-        let who = Speaker { name: "Rill".into(), level: 15, ..Default::default() };
+        let who = Speaker {
+            name: "Rill".into(),
+            level: 15,
+            ..Default::default()
+        };
         for claim in ["charter", "crew"] {
             let mut log = save_kitchen(claim, &who);
             for (npc, lead) in [(RISSA, "invoice"), (BORO, "sink")] {
                 let hello = b.hail(r, &mut log, npc, &who).unwrap();
-                assert!(hello.text.contains("stranded boiler") && hello.text.contains("Salvage Beach"));
+                assert!(
+                    hello.text.contains("stranded boiler") && hello.text.contains("Salvage Beach")
+                );
                 assert_eq!(hello.keywords[0], lead);
                 assert!(b.say(r, &mut log, npc, lead, &who).unwrap().offer.is_some());
             }
@@ -289,7 +326,8 @@ mod tests {
             let lead = b.hail(r, &mut log, RISSA, &who).unwrap();
             assert_eq!(lead.keywords[0], "overtime");
             let offer = b.say(r, &mut log, RISSA, "overtime", &who).unwrap();
-            b.accept(&mut log, offer.offer.as_deref().unwrap(), who.level).unwrap();
+            b.accept(&mut log, offer.offer.as_deref().unwrap(), who.level)
+                .unwrap();
             b.on_kill(&mut log, "old_overtime");
             let paid = b.hail(r, &mut log, RISSA, &who).unwrap();
             assert_eq!(paid.keywords, ["hall", "galley"]);
@@ -298,7 +336,11 @@ mod tests {
                 ("galley", ["night crew", "riveted"]),
             ] {
                 let mut personal = log.clone();
-                let job = b.say(r, &mut personal, RISSA, word, &who).unwrap().offer.unwrap();
+                let job = b
+                    .say(r, &mut personal, RISSA, word, &who)
+                    .unwrap()
+                    .offer
+                    .unwrap();
                 b.accept(&mut personal, &job, who.level).unwrap();
                 let prompt = b.hail(r, &mut personal, BORO, &who).unwrap();
                 assert!(prompt.keywords.iter().any(|k| k == word));
@@ -309,8 +351,14 @@ mod tests {
                     serde_json::from_slice(&serde_json::to_vec(&personal).unwrap()).unwrap();
                 for (npc, sign) in [RISSA, BORO].into_iter().zip(signs) {
                     let hello = b.hail(r, &mut restored, npc, &who).unwrap();
-                    assert!(hello.news.is_empty() && hello.text.contains(sign), "{hello:?}");
-                    assert!(hello.text.contains("Salvage Beach") && hello.text.contains("stranded boiler"));
+                    assert!(
+                        hello.news.is_empty() && hello.text.contains(sign),
+                        "{hello:?}"
+                    );
+                    assert!(
+                        hello.text.contains("Salvage Beach")
+                            && hello.text.contains("stranded boiler")
+                    );
                     assert_eq!(hello, b.hail(r, &mut personal, npc, &who).unwrap());
                 }
                 assert_eq!(restored, personal);
@@ -324,7 +372,11 @@ mod tests {
         let mut copy = b.clone();
         let boro = copy.people[BORO];
         copy.file.people[boro].greetings[0].ready = Some("missing_badge".into());
-        assert!(copy.check_dialogue(r).unwrap_err().0.contains("missing_badge"));
+        assert!(copy
+            .check_dialogue(r)
+            .unwrap_err()
+            .0
+            .contains("missing_badge"));
 
         let mut copy = b.clone();
         let at = copy.people[RISSA];

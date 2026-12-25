@@ -9,8 +9,14 @@ use solvane_areas::Area;
 use std::sync::Arc;
 
 fn main() {
-    let a: Vec<f32> = std::env::args().skip(1).map(|v| v.parse().expect("a number")).collect();
-    assert!(!a.is_empty() && a.len() % 4 == 0, "<x> <z> <half_m> <step_m> ...");
+    let a: Vec<f32> = std::env::args()
+        .skip(1)
+        .map(|v| v.parse().expect("a number"))
+        .collect();
+    assert!(
+        !a.is_empty() && a.len() % 4 == 0,
+        "<x> <z> <half_m> <step_m> ..."
+    );
     let data = solvane_base::repo::data();
     let map = WorldMap::load(&data, "veridia").expect("map");
     let patch = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").expect("patch"));
@@ -39,7 +45,16 @@ fn main() {
                 let h = c.height(px, pz);
                 let road = c.road_at(px, pz).is_some_and(|r| r.distance < r.width_m);
                 let wet = c.water_level(px, pz).is_some_and(|l| l > h);
-                print!("{h:5.1}{}", if wet { '~' } else if road { '#' } else { ' ' });
+                print!(
+                    "{h:5.1}{}",
+                    if wet {
+                        '~'
+                    } else if road {
+                        '#'
+                    } else {
+                        ' '
+                    }
+                );
             }
             println!();
         }

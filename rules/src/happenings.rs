@@ -266,12 +266,21 @@ impl EventsFile {
     /// and one with two alike in a row is shuffled again (`validate` sees to
     /// it that some order is fine).
     pub fn of_day(&self, world: &WorldFile, day: u64) -> Option<Due> {
-        let kind = if self.moons.meet(&self.moon_paths, day) { Kind::MoonNight } else { self.dealt(day)? };
+        let kind = if self.moons.meet(&self.moon_paths, day) {
+            Kind::MoonNight
+        } else {
+            self.dealt(day)?
+        };
         let def = &self.kinds[&kind];
         let mut rng = Rng::new(self.seed ^ 0xDA1 ^ day.wrapping_mul(0xD1B5_4A32_D192_ED03));
         let [from, to] = def.hours.map(|h| world.world_s_at(day, h));
         let starts_s = from + (to - from) * f64::from(rng.f32());
-        Some(Due { day, kind, starts_s, ends_s: starts_s + def.lasts_s })
+        Some(Due {
+            day,
+            kind,
+            starts_s,
+            ends_s: starts_s + def.lasts_s,
+        })
     }
 
     /// The card the deck deals to a day.
@@ -342,9 +351,15 @@ impl EventsFile {
         }
     }
 
-    pub(crate) fn validate(&self, world: &WorldFile, creature: impl Fn(&str) -> bool) -> Result<(), LoadError> {
+    pub(crate) fn validate(
+        &self,
+        world: &WorldFile,
+        creature: impl Fn(&str) -> bool,
+    ) -> Result<(), LoadError> {
         let of = |card: Card| self.deck.iter().filter(|&&c| c == card).count();
-        if of(Card::Quiet) == 0 || (self.deck.iter()).any(|&c| c != Card::Quiet && of(c) * 2 > self.deck.len()) {
+        if of(Card::Quiet) == 0
+            || (self.deck.iter()).any(|&c| c != Card::Quiet && of(c) * 2 > self.deck.len())
+        {
             return err("events.json: the deck needs a quiet day, and no event on more than half of its days");
         }
         for kind in Kind::ALL {
@@ -352,8 +367,14 @@ impl EventsFile {
                 return err(format!("events.json: no `{}` among the kinds", kind.id()));
             };
             let [from, to] = d.hours.map(|h| world.world_s_at(0, h));
-            if [&d.name, &d.about, &d.needs].iter().any(|text| text.trim().is_empty()) {
-                return err(format!("events.json `{}`: needs a name and words", kind.id()));
+            if [&d.name, &d.about, &d.needs]
+                .iter()
+                .any(|text| text.trim().is_empty())
+            {
+                return err(format!(
+                    "events.json `{}`: needs a name and words",
+                    kind.id()
+                ));
             }
             // Over before the next day's can begin: one at a time.
             if !(from < to && d.lasts_s > 60.0 && d.lasts_s < world.clock.day_s * 0.8) {
@@ -371,9 +392,21 @@ impl EventsFile {
         if !(1..=32).contains(&s.keep_craters) {
             return err("events.json star: keeps 1 to 32 craters");
         }
-        for r in [&s.metal, &self.tide.pearls, &self.moons.petals, &self.stag.hoard] {
-            if !(1..=r.pieces[1]).contains(&r.pieces[0]) || r.of_level_coin <= 0.0 || r.id.is_empty() || r.name.is_empty() {
-                return err(format!("events.json: `{}` needs an id, a name, pieces and a worth", r.name));
+        for r in [
+            &s.metal,
+            &self.tide.pearls,
+            &self.moons.petals,
+            &self.stag.hoard,
+        ] {
+            if !(1..=r.pieces[1]).contains(&r.pieces[0])
+                || r.of_level_coin <= 0.0
+                || r.id.is_empty()
+                || r.name.is_empty()
+            {
+                return err(format!(
+                    "events.json: `{}` needs an id, a name, pieces and a worth",
+                    r.name
+                ));
             }
         }
         if !creature(&s.guardian) {
@@ -382,8 +415,10 @@ impl EventsFile {
         self.moons.validate(&self.moon_paths)?;
         self.stag.validate()?;
         self.pod.validate(self.kinds[&Kind::WhalePassage].lasts_s)?;
-        self.ship.validate(self.kinds[&Kind::MerchantShip].lasts_s)?;
-        self.herd.validate(self.kinds[&Kind::Migration].lasts_s, &creature)?;
+        self.ship
+            .validate(self.kinds[&Kind::MerchantShip].lasts_s)?;
+        self.herd
+            .validate(self.kinds[&Kind::Migration].lasts_s, &creature)?;
         self.validate_tide(creature)
     }
 
@@ -401,7 +436,10 @@ impl EventsFile {
         }
         for s in &t.shores {
             if solvane_base::flat::dist([s.cave[0], s.cave[1]], [s.wreck[0], s.wreck[1]]) > 120.0 {
-                return err(format!("events.json tide `{}`: the wreck lies far from the cave", s.id));
+                return err(format!(
+                    "events.json tide `{}`: the wreck lies far from the cave",
+                    s.id
+                ));
             }
             if let Some(odd) = s.keepers.iter().find(|k| !creature(k)) {
                 return err(format!("events.json tide `{}`: no creature `{odd}`", s.id));
@@ -422,7 +460,12 @@ mod tests {
         for pair in days.windows(2) {
             if let [Some(a), Some(b)] = pair {
                 assert_ne!(a.kind, b.kind, "day {} and the next", a.day);
-                assert!(a.ends_s <= b.starts_s, "{:?} runs into {:?} of the next day", a, b);
+                assert!(
+                    a.ends_s <= b.starts_s,
+                    "{:?} runs into {:?} of the next day",
+                    a,
+                    b
+                );
             }
         }
         let busy = days.iter().flatten().count();
@@ -439,15 +482,28 @@ mod tests {
     #[test]
     fn the_moons_meet_now_and_then_and_never_two_nights_running() {
         let r = test_rules();
-        let nights: Vec<u64> = (0..400).filter(|&d| r.events.moons.meet(&r.events.moon_paths, d)).collect();
+        let nights: Vec<u64> = (0..400)
+            .filter(|&d| r.events.moons.meet(&r.events.moon_paths, d))
+            .collect();
         assert!((12..=40).contains(&nights.len()), "{nights:?}");
         assert!(nights.windows(2).all(|p| p[1] - p[0] >= 8), "{nights:?}");
         // The night is over before the next day's event may begin.
         let due = r.events.of_day(&r.world, nights[0]).unwrap();
         assert_eq!(due.kind, super::Kind::MoonNight);
-        assert!((4.0..6.0).contains(&r.world.hour_of(due.ends_s)), "until {}", r.world.hour_of(due.ends_s));
+        assert!(
+            (4.0..6.0).contains(&r.world.hour_of(due.ends_s)),
+            "until {}",
+            r.world.hour_of(due.ends_s)
+        );
         let open = |s: f64| r.events.moons.open(due.starts_s, due.ends_s, s);
-        assert_eq!([open(due.starts_s), open(due.starts_s + 300.0), open(due.ends_s)], [0.0, 1.0, 0.0]);
+        assert_eq!(
+            [
+                open(due.starts_s),
+                open(due.starts_s + 300.0),
+                open(due.ends_s)
+            ],
+            [0.0, 1.0, 0.0]
+        );
     }
 
     #[test]

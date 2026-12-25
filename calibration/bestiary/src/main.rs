@@ -80,24 +80,32 @@ fn show_files(files: &str) -> EngineResult<()> {
     let each = num("BESTIARY_TOUR", 8.0).max(1.0) as usize;
     let mut frames = 0usize;
     let place = |i: usize| Vec3::new(i as f32 * TOUR_GAP_M, 0.0, 0.0);
-    Engine::run_with_settings("bestiary", Settings::default().vsync(false), move |world, frame| {
-        if frame.first {
-            ground(world, models.len() as f32 * TOUR_GAP_M)?;
-            for (i, m) in models.iter().enumerate() {
-                let at = place(i);
-                let e = world.spawn_animated_shared(m.clone(), Place::new(at.x, at.y, at.z))?;
-                let idle = m.clips.iter().find(|c| c.name.to_lowercase().starts_with("idle"));
-                if let Some(name) = clip.as_ref().or(idle.or(m.clips.first()).map(|c| &c.name)) {
-                    world.play_animation(e, name)?;
+    Engine::run_with_settings(
+        "bestiary",
+        Settings::default().vsync(false),
+        move |world, frame| {
+            if frame.first {
+                ground(world, models.len() as f32 * TOUR_GAP_M)?;
+                for (i, m) in models.iter().enumerate() {
+                    let at = place(i);
+                    let e = world.spawn_animated_shared(m.clone(), Place::new(at.x, at.y, at.z))?;
+                    let idle = m
+                        .clips
+                        .iter()
+                        .find(|c| c.name.to_lowercase().starts_with("idle"));
+                    if let Some(name) = clip.as_ref().or(idle.or(m.clips.first()).map(|c| &c.name))
+                    {
+                        world.play_animation(e, name)?;
+                    }
                 }
+                world.report("creatures", models.len());
             }
-            world.report("creatures", models.len());
-        }
-        let at = (frames.saturating_sub(1) / each).min(models.len() - 1);
-        look_at_model(world, &models[at], 1.0, place(at));
-        frames += 1;
-        Ok(())
-    })
+            let at = (frames.saturating_sub(1) / each).min(models.len() - 1);
+            look_at_model(world, &models[at], 1.0, place(at));
+            frames += 1;
+            Ok(())
+        },
+    )
 }
 
 fn main() -> EngineResult<()> {
@@ -183,7 +191,11 @@ fn main() -> EngineResult<()> {
             if act == "release" && (frame.time % 2.0) < frame.dt {
                 world.anim_trigger(*e, "release")?;
             }
-            let doing = Doing { casting: act == "cast", aloft: act == "aloft", ..Doing::default() };
+            let doing = Doing {
+                casting: act == "cast",
+                aloft: act == "aloft",
+                ..Doing::default()
+            };
             models.show_doing(world, *e, model, doing)?;
             let look = &models.looks.models[model.as_str()];
             fx.update(

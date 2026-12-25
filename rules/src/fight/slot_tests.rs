@@ -130,9 +130,9 @@ fn a_slot_given_to_another_unit_leaves_nothing_of_the_old_one() {
     assert_eq!(f.unit(p).target(), None);
     assert!(!f.unit(p).casting());
     let events = f.take_events();
-    assert!(events
-        .iter()
-        .any(|e| matches!(e, FightEvent::StatusOff { unit, status } if *unit == p && status == "bite")));
+    assert!(events.iter().any(
+        |e| matches!(e, FightEvent::StatusOff { unit, status } if *unit == p && status == "bite")
+    ));
 }
 
 #[test]
@@ -155,7 +155,10 @@ fn a_cast_that_can_no_longer_be_paid_says_so() {
     f.finish_cast(p);
     assert!(f.take_events().iter().any(|e| matches!(
         e,
-        FightEvent::CastStopped { reason: CastStop::OutOfPower, .. }
+        FightEvent::CastStopped {
+            reason: CastStop::OutOfPower,
+            ..
+        }
     )));
 }
 
@@ -204,7 +207,11 @@ fn the_dead_do_not_mend_and_a_tick_never_comes_early() {
         s.next_tick = if s.def.id == "c" { late } else { f.t };
     }
     f.tick_statuses(p);
-    let c = f.units[p].statuses.iter().find(|s| s.def.id == "c").unwrap();
+    let c = f.units[p]
+        .statuses
+        .iter()
+        .find(|s| s.def.id == "c")
+        .unwrap();
     assert_eq!(c.next_tick, late);
     f.disengage(p);
     f.units[p].hp = 0.01;
@@ -223,7 +230,14 @@ fn a_copy_keeps_a_friend_resting_while_the_body_eases_in() {
     assert!(f.toggle_meditation(p));
     let mut copy = world();
     copy.add_unit_at(player("wizard", 10), Side::Players, [2.0, 0.0, 0.0]);
-    copy.apply_mirror(p, &mirror::UnitMirror { pos: [2.0, 0.0, 0.0], ..f.mirror(p) }).unwrap();
+    copy.apply_mirror(
+        p,
+        &mirror::UnitMirror {
+            pos: [2.0, 0.0, 0.0],
+            ..f.mirror(p)
+        },
+    )
+    .unwrap();
     copy.set_pos(p, [0.0; 3]);
     assert!(copy.unit(p).meditating());
     // On the host a walk still ends it.
@@ -245,8 +259,21 @@ fn a_cast_ends_when_the_new_sheet_lacks_its_ability() {
     assert!(f.unit(p).casting());
     let same = f.unit(p).sheet().clone();
     f.set_sheet(p, same.clone());
-    assert!(f.unit(p).casting(), "a refit that keeps the ability keeps the cast");
-    f.set_sheet(p, Sheet { abilities: same.abilities.into_iter().filter(|a| a.id != slow).collect(), ..same });
+    assert!(
+        f.unit(p).casting(),
+        "a refit that keeps the ability keeps the cast"
+    );
+    f.set_sheet(
+        p,
+        Sheet {
+            abilities: same
+                .abilities
+                .into_iter()
+                .filter(|a| a.id != slow)
+                .collect(),
+            ..same
+        },
+    );
     assert!(!f.unit(p).casting());
 }
 
@@ -268,7 +295,10 @@ fn a_copy_knows_a_status_whose_giver_it_does_not_see() {
         stacks: 1,
         absorb_left: 0.0,
     };
-    let told = mirror::UnitMirror { statuses: vec![on], ..copy.mirror(p) };
+    let told = mirror::UnitMirror {
+        statuses: vec![on],
+        ..copy.mirror(p)
+    };
     copy.apply_mirror(p, &told).unwrap();
     assert!(copy.mirror(p).statuses.iter().any(|s| s.id == wound.id));
 }
@@ -295,10 +325,18 @@ fn a_mob_in_sight_keeps_aiming_at_one_that_goes_and_comes() {
     let mut copy = world();
     let here = copy.add_unit(wolf(10), Side::Mobs, 0.);
     let there = copy.add_unit(wolf(10), Side::Mobs, 5.);
-    let told = mirror::UnitMirror { engaged: true, target: Some(there), ..copy.mirror(here) };
+    let told = mirror::UnitMirror {
+        engaged: true,
+        target: Some(there),
+        ..copy.mirror(here)
+    };
     copy.apply_mirror(here, &told).unwrap();
     copy.park_out_of_sight(there);
-    assert_eq!(copy.unit(here).target(), Some(there), "it went out of sight");
+    assert_eq!(
+        copy.unit(here).target(),
+        Some(there),
+        "it went out of sight"
+    );
     copy.recycle_unit(there, wolf(10), Side::Mobs, [5.0, 0.0, 0.0]);
     assert_eq!(copy.unit(here).target(), Some(there), "it came into sight");
 }

@@ -74,7 +74,10 @@ impl Way {
             far += flat::dist(w[0], w[1]);
             arcs.push(far);
         }
-        Self { points: points.to_vec(), arcs }
+        Self {
+            points: points.to_vec(),
+            arcs,
+        }
     }
 
     pub fn long(&self) -> f32 {
@@ -83,8 +86,14 @@ impl Way {
 
     /// The point `s` metres along.
     pub fn at(&self, s: f32) -> [f32; 2] {
-        let i = self.arcs.partition_point(|&a| a <= s).clamp(1, self.points.len() - 1);
-        let ([a, b], [from, to]) = ([self.points[i - 1], self.points[i]], [self.arcs[i - 1], self.arcs[i]]);
+        let i = self
+            .arcs
+            .partition_point(|&a| a <= s)
+            .clamp(1, self.points.len() - 1);
+        let ([a, b], [from, to]) = (
+            [self.points[i - 1], self.points[i]],
+            [self.arcs[i - 1], self.arcs[i]],
+        );
         let t = ((s - from) / (to - from).max(1e-3)).clamp(0.0, 1.0);
         [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
     }
@@ -92,7 +101,10 @@ impl Way {
     /// The heading there, its corners rounded off.
     pub fn yaw(&self, s: f32) -> f32 {
         let s = s.clamp(0.0, self.long());
-        flat::yaw_to(self.at((s - 9.0).max(0.0)), self.at((s + 9.0).min(self.long())))
+        flat::yaw_to(
+            self.at((s - 9.0).max(0.0)),
+            self.at((s + 9.0).min(self.long())),
+        )
     }
 
     /// The point `s` metres along and `side` metres to the right of it.
@@ -166,7 +178,15 @@ impl Herd {
             })
             .collect();
         let pace = (way.long() - def.strung_m).max(0.0) / (lasts_s - RESTS_S * 0.5).max(1.0);
-        Self { way, beasts, strung_m: def.strung_m, wide_m: def.wide_m, starts_s: now.starts_s, lasts_s, pace }
+        Self {
+            way,
+            beasts,
+            strung_m: def.strung_m,
+            wide_m: def.wide_m,
+            starts_s: now.starts_s,
+            lasts_s,
+            pace,
+        }
     }
 
     /// How long the herd has walked at its full pace by `clock_s`, seconds,
@@ -175,7 +195,10 @@ impl Herd {
         let t = ((clock_s - self.starts_s) as f32).clamp(0.0, self.lasts_s);
         let slows = self.lasts_s - RESTS_S;
         let u = (t - slows).max(0.0);
-        (t.min(slows) + u - u * u / (2.0 * RESTS_S), 1.0 - u / RESTS_S)
+        (
+            t.min(slows) + u - u * u / (2.0 * RESTS_S),
+            1.0 - u / RESTS_S,
+        )
     }
 
     /// Where `beast` is at `clock_s`.
@@ -184,14 +207,21 @@ impl Herd {
         let turn = TAU / WAVE_S;
         let sway = WAVE * self.pace / turn;
         let wave = beast.phase + turn * t;
-        let along_m = self.strung_m - beast.behind_m + self.pace * t + sway * (wave.sin() - beast.phase.sin());
+        let along_m = self.strung_m - beast.behind_m
+            + self.pace * t
+            + sway * (wave.sin() - beast.phase.sin());
         let mps = pace * self.pace * (1.0 + WAVE * wave.cos());
         let side = |s: f32| {
             let braid = beast.braid * 0.3 + 0.1 * (s / 41.0 + beast.braid * 2.1).sin();
             braid * self.wide_m + beast.side_m + 0.9 * (s / 15.0 + beast.phase).sin()
         };
         let (side_m, next) = (side(along_m), side(along_m + 1.0));
-        Stride { along_m, side_m, turn_deg: -(next - side_m).atan().to_degrees(), mps }
+        Stride {
+            along_m,
+            side_m,
+            turn_deg: -(next - side_m).atan().to_degrees(),
+            mps,
+        }
     }
 
     /// How far along its way the middle of the column is.
@@ -208,12 +238,22 @@ impl Herd {
 impl HerdDef {
     /// Who hunts it where the land's level is `level`.
     pub fn hunters_at(&self, level: u32) -> Option<&Hunters> {
-        self.hunters.iter().find(|h| (h.levels[0]..=h.levels[1]).contains(&level))
+        self.hunters
+            .iter()
+            .find(|h| (h.levels[0]..=h.levels[1]).contains(&level))
     }
 
-    pub(super) fn validate(&self, lasts_s: f64, creature: impl Fn(&str) -> bool) -> Result<(), LoadError> {
+    pub(super) fn validate(
+        &self,
+        lasts_s: f64,
+        creature: impl Fn(&str) -> bool,
+    ) -> Result<(), LoadError> {
         let rising = |r: [f32; 2]| 0.0 < r[0] && r[0] <= r[1];
-        if !(rising(self.way_m) && rising(self.passes_m) && self.starts_m > self.passes_m[1] && self.wide_m > 0.0) {
+        if !(rising(self.way_m)
+            && rising(self.passes_m)
+            && self.starts_m > self.passes_m[1]
+            && self.wide_m > 0.0)
+        {
             return err("events.json herd: distances must be more than 0 and rise, and it sets out beyond where it passes");
         }
         if !(self.strung_m > 4.0 * SPARE_M && self.way_m[0] > self.strung_m * 2.0) {
@@ -221,7 +261,9 @@ impl HerdDef {
         }
         let pace = f64::from(self.way_m[1]) / lasts_s;
         if !(0.3..=1.2).contains(&pace) {
-            return err(format!("events.json herd: {pace:.2} m a second is no pace for a grazing herd"));
+            return err(format!(
+                "events.json herd: {pace:.2} m a second is no pace for a grazing herd"
+            ));
         }
         let count: u32 = self.animals.iter().map(|d| d.count).sum();
         if !(20..=600).contains(&count) || self.regions.is_empty() {
@@ -229,7 +271,10 @@ impl HerdDef {
         }
         for h in &self.hunters {
             if !creature(&h.creature) || !(1..=8).contains(&h.pack) || h.levels[0] > h.levels[1] {
-                return err(format!("events.json herd: `{}` needs to be a creature, 1 to 8 of them", h.creature));
+                return err(format!(
+                    "events.json herd: `{}` needs to be a creature, 1 to 8 of them",
+                    h.creature
+                ));
             }
         }
         Ok(())
@@ -247,7 +292,9 @@ mod tests {
         let now = Happening {
             kind: Kind::Migration,
             at: [0.0; 3],
-            way: (0..=60).map(|i| [i as f32 * 28.0, (i as f32 * 0.3).sin() * 40.0]).collect(),
+            way: (0..=60)
+                .map(|i| [i as f32 * 28.0, (i as f32 * 0.3).sin() * 40.0])
+                .collect(),
             leg: Default::default(),
             starts_s: 500.0,
             ends_s: 500.0 + e.kinds[&Kind::Migration].lasts_s,
@@ -264,9 +311,21 @@ mod tests {
             for step in 1..=80 {
                 let clock = 500.0 + (ends_s - 500.0) * f64::from(step) / 80.0;
                 let s = herd.stride(b, clock);
-                assert!(s.along_m >= was - 1e-2, "one walks backwards: {was} to {}", s.along_m);
-                assert!((0.0..=herd.way.long()).contains(&s.along_m), "one is off the way at {}", s.along_m);
-                assert!(s.side_m.abs() < herd.wide_m * 0.7, "one strays {} m", s.side_m);
+                assert!(
+                    s.along_m >= was - 1e-2,
+                    "one walks backwards: {was} to {}",
+                    s.along_m
+                );
+                assert!(
+                    (0.0..=herd.way.long()).contains(&s.along_m),
+                    "one is off the way at {}",
+                    s.along_m
+                );
+                assert!(
+                    s.side_m.abs() < herd.wide_m * 0.7,
+                    "one strays {} m",
+                    s.side_m
+                );
                 was = s.along_m;
             }
             assert_eq!(herd.stride(b, ends_s).mps, 0.0);

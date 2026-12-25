@@ -494,7 +494,11 @@ fn runes_are_things_set_into_abilities() {
     let pick = r.rune_pick(&rare).unwrap();
     assert_eq!(pick_augment(&pick), priced.as_str());
     assert_eq!(pick_grade(&pick), Rarity::Rare);
-    assert_eq!(r.pick_rune(&pick), Some(rare.clone()), "out comes the same rune");
+    assert_eq!(
+        r.pick_rune(&pick),
+        Some(rare.clone()),
+        "out comes the same rune"
+    );
     assert_eq!(r.pick_rune(free), None, "a neutral pick holds no rune");
     assert_eq!(pick_augment(free), free.as_str());
     let legacy = r.rune(priced, 12).unwrap();
@@ -774,7 +778,8 @@ fn picks_past_a_lower_level_are_dropped() {
         .collect();
     for level in [1, 4, 10, 30] {
         let now = r.drop_misfits("magician", level, &old);
-        r.apply_augments(&mut sheet(&r, "magician", level), "magician", &now).unwrap();
+        r.apply_augments(&mut sheet(&r, "magician", level), "magician", &now)
+            .unwrap();
         let points = r.augment_points("magician", level).unwrap() as usize;
         assert!(now.values().map(Vec::len).sum::<usize>() <= points);
     }
