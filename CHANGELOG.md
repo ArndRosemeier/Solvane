@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.899 (2026-12-25)
+
+- **The Copper Gardens, a sprawling coral reef** west of Salvage Beach, about 500 m long: terraces of rock under coral that
+  grows edge to edge, lanes of sand that wind through it for a swimmer, and a wall where it ends. Nine new corals, from
+  tables one can hide under to fans and sponges, and a living crust on the rock between them.
+- Streams of small orange and blue fish pass over the reef, and the water above it is clearer and bluer.
+
 ## 0.898 (2026-12-25)
 - Breaking waves no longer flicker: mesh, lumps and foam travel with the wave instead of standing in the world while it runs through them. Water runs up a flat beach no faster than a man (Engine 0.537).
 - Foam keeps its lumps and hollows in the noon sun instead of burning out to one white, and no net of light lies on the sea bed under a grey sky (Engine 0.540).
