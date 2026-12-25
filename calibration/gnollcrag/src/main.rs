@@ -157,6 +157,7 @@ fn main() -> EngineResult<()> {
     let mut realms = solvane_game::realm::Realms::load(&data.join("looks/realms.json")).map_err(bad)?;
     let mut rotors = vec![];
     let mut spills = vec![];
+    let mut embers = vec![];
     let dwellers = dwellers::Dwellers::load(&data, &warren)?;
     let mut frame_no = 0u64;
     let mut shown_view = String::new();
@@ -193,6 +194,7 @@ fn main() -> EngineResult<()> {
                 world.report("dungeon_props", shown.props);
                 rotors = shown.rotors;
                 spills = shown.spills;
+                embers = shown.embers;
                 if let Some(made) = wonder.take() {
                     wonders = Some(Wonders::spawn(world, made, vec![warren.clone()])?);
                 }
@@ -256,6 +258,9 @@ fn main() -> EngineResult<()> {
             }
             for s in &mut spills {
                 s.sync(world)?;
+            }
+            for e in &mut embers {
+                e.sync(world)?;
             }
             // GNOLL_LANTERN=1: the player's lantern at the camera's hip;
             // GNOLL_LANTERN=<metres>: a bright white work light that far.

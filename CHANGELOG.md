@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.894 (2026-12-25)
+
+- **The falls of gold in the Veil of Flame spray.** They were smooth sheets. Now they tear into strands and drops on their way
+  up, foam where they run fast, splash where they leave a lake and throw drops over the lip, in a warm haze.
+
 ## 0.893 (2026-12-25)
 
 - **Gold everywhere in the Veil of Flame.** The lake lay far below the city and could only be seen from the ring of ice. Now

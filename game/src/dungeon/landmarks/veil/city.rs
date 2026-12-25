@@ -2,6 +2,7 @@
 //! that stand in the gold, heaped up towards one great spire. All of it is
 //! scenery beside the ways; nobody walks into these houses.
 use super::*;
+use crate::dungeon::embers::Embers;
 use crate::dungeon::landmarks::forms::{arc_line, beam, hoop, lathe, turned};
 use crate::dungeon::landmarks::hewn::{axes, block, SAWN};
 use solvane_areas::dungeon::PieceKind;
@@ -133,7 +134,7 @@ fn plan(realm: &Realm, seed: u64, clear: impl Fn(Vec2, f32) -> bool) -> Vec<Hous
 }
 
 /// The whole city: its houses, their foundations in the gold and the spire.
-pub(super) fn raise(w: &Warren, realm: &Realm, sheaf: &mut Sheaf, batches: &mut Batch, lamps: &mut Vec<Lamp>, solids: &mut Stops) -> EngineResult<Live> {
+pub(super) fn raise(w: &Warren, realm: &Realm, sheaf: &mut Sheaf, batches: &mut Batch, lamps: &mut Vec<Lamp>, solids: &mut Stops) -> EngineResult<([Live; 2], Vec<Embers>)> {
     let seed = w.file().seed;
     let clear = |at: Vec2, r: f32| {
         let spots = (0..12).map(|k| Vec2::from_angle(TAU * k as f32 / 12.) * r);
@@ -187,16 +188,24 @@ pub(super) fn raise(w: &Warren, realm: &Realm, sheaf: &mut Sheaf, batches: &mut 
     }
     spire(realm, batches, &mut rng)?;
     let basins = super::stages::raise(w, realm, batches, lamps, solids)?;
-    let mut gold = rising(realm, &houses, &basins, &mut rng)?;
+    let mut gold = Mesh::new();
+    let mut spray = Mesh::new();
+    rising(realm, &houses, &basins, (&mut gold, &mut spray), &mut rng)?;
     super::stages::gutters(w, realm, &mut gold, batches)?;
-    heights::climb(w, realm, &mut gold, lamps)?;
+    heights::climb(w, realm, (&mut gold, &mut spray), lamps)?;
     super::stages::spill(w, realm, &mut gold, (batches, lamps, solids))?;
-    Ok(Live {
-        mesh: gold.prepare(),
-        at: Place::new(realm.at[0], 0., realm.at[1]),
-        name: "gold rise",
-        material: skin("gold rise", 3.4, [2.4, 0., 0.75]).param(1, [1., 1., 0.07, 0.]),
-    })
+    let live = |mesh: Mesh, name, material| Live { mesh: mesh.prepare(), at: Place::new(realm.at[0], 0., realm.at[1]), name, material };
+    let sheets = [
+        live(gold, "gold rise", skin("gold rise", 3.4, [2.4, 0., 0.75]).param(1, [1., 1., 0.07, 0.8])),
+        live(spray, "gold spray", torn()),
+    ];
+    let spouts = basins.iter().map(|b| Embers::rising(*b + v(realm.at[0], 0., realm.at[1]), SPOUT_M, SPOUT_HALF_M));
+    Ok((sheets, heights::drops(w, realm).into_iter().chain(spouts).collect()))
+}
+
+/// What tears off a stream, see-through between its strands and drops.
+fn torn() -> CustomMaterial {
+    CustomMaterial::new("gold spray", include_str!("spray.wgsl")).see_through().param(0, [3.6, 7.5, 0., 0.])
 }
 
 /// How far two level faces have to lie apart to be told apart from afar.
@@ -653,8 +662,7 @@ fn spire(realm: &Realm, batches: &mut Batch, rng: &mut Rng) -> EngineResult<()> 
 
 /// Gold goes up: from the lake into the mouths of the houses that drink it,
 /// and past them, out of the lake, to break into drops far overhead.
-fn rising(realm: &Realm, houses: &[House], basins: &[Vec3], rng: &mut Rng) -> EngineResult<Mesh> {
-    let mut m = Mesh::new();
+fn rising(realm: &Realm, houses: &[House], basins: &[Vec3], (m, spray): Sheets, rng: &mut Rng) -> EngineResult<()> {
     let origin = Vec2::from(realm.at);
     for h in houses {
         let up = h.floor - realm.lava_m;
@@ -665,7 +673,7 @@ fn rising(realm: &Realm, houses: &[House], basins: &[Vec3], rng: &mut Rng) -> En
         let out = v(a.sin(), 0., a.cos());
         let foot = v(h.at.x, realm.lava_m - 0.5, h.at.y) + out * (h.radius() + POST_M * 2.6);
         let mouth = v(h.at.x, h.floor + 1.5, h.at.y) + out * h.radius() * 0.8;
-        stream(&mut m, foot, mouth, rng.range([0.8, 2.4]), rng)?;
+        stream((&mut *m, &mut *spray), foot, mouth, rng.range([0.8, 2.4]), rng)?;
     }
     // The spire drinks from the pan at its foot.
     if let Some(pan) = realm.pans.iter().find(|p| p.line.iter().any(|q| (Vec2::from(*q) - origin).distance(SPIRE.into()) < SPIRE_R)) {
@@ -673,49 +681,81 @@ fn rising(realm: &Realm, houses: &[House], basins: &[Vec3], rng: &mut Rng) -> En
         for (turn, mouth, half) in [(-0.62, 163., 2.3), (0.05, 166., 3.4), (0.7, 160., 2.7)] {
             let d = to.rotate(Vec2::from_angle(turn));
             let at = |r: f32, y: f32| v(SPIRE[0] + d.x * r, y, SPIRE[1] + d.y * r);
-            stream(&mut m, at(SPIRE_R * 0.94, pan.level_m - 0.5), at(SPIRE_R * 0.7, mouth), half, rng)?;
+            stream((&mut *m, &mut *spray), at(SPIRE_R * 0.94, pan.level_m - 0.5), at(SPIRE_R * 0.7, mouth), half, rng)?;
         }
     }
     // Out of a basin it goes straight up, higher than any roof.
     for &foot in basins {
-        stream(&mut m, foot, foot + v(0.4, 52., 0.2), 1.9, rng)?;
+        stream((&mut *m, &mut *spray), foot, foot + v(0.4, SPOUT_M, 0.2), SPOUT_HALF_M, rng)?;
     }
-    Ok(m)
+    Ok(())
 }
 
-/// One stream from `foot` up to `mouth`, wide where it leaves the lake.
-fn stream(m: &mut Mesh, foot: Vec3, mouth: Vec3, half: f32, rng: &mut Rng) -> EngineResult<()> {
+/// The solid gold, and what tears off it.
+pub(super) type Sheets<'a> = (&'a mut Mesh, &'a mut Mesh);
+
+/// How high the gold goes out of a basin, and half its width.
+const SPOUT_M: f32 = 52.;
+const SPOUT_HALF_M: f32 = 1.9;
+
+/// One stream from `foot` up to `mouth`, wide where it leaves the lake: a core
+/// that thins on its way, in torn curtains that cross in its middle, so it
+/// frays whichever side one sees it from.
+fn stream((gold, spray): Sheets, foot: Vec3, mouth: Vec3, half: f32, rng: &mut Rng) -> EngineResult<()> {
     const SIDES: usize = 10;
+    const CURTAINS: usize = 3;
+    /// Points across a curtain, and how much wider than the core it is.
+    const ACROSS: usize = 5;
+    const WIDER: f32 = 2.1;
     let tall = mouth.y - foot.y;
     let out = v(mouth.x - foot.x, 0., mouth.z - foot.z);
     let front = out.normalize();
     let side = Y.cross(front);
-    let rows = (tall / 1.6) as usize + 8;
+    let rows = (tall / 1.2) as usize + 8;
     let sway = rng.range([0., TAU]);
-    let mut made = Vec::with_capacity(rows + 1);
+    let seed = (sway * 1e6) as u64;
+    let mut core = vec![];
+    let mut curtains = vec![vec![]; CURTAINS];
     for i in 0..=rows {
         let t = i as f32 / rows as f32;
         // Straight up, then over the lip and in.
         let bend = ((t - 0.86) / 0.14).clamp(0., 1.);
         let y = foot.y + tall * (t / 0.9).min(1.) + 0.8 * (bend * std::f32::consts::PI).sin();
         let c = v(foot.x, y, foot.z) + out * bend * bend + side * (0.25 * (t * 9. + sway).sin());
-        let splash = 1. + 1.9 * (-t * tall / 2.2).exp();
-        let wide = half * splash * (1. + 0.16 / half.max(1.) * (t * tall * 0.9 + sway).sin());
-        let row = (0..=SIDES).map(|k| {
-            let a = TAU * (k % SIDES) as f32 / SIDES as f32;
-            let p = c + side * (a.cos() * wide) + front * (a.sin() * wide * 0.45);
-            put(m, p, Vec2::new(wide * TAU * k as f32 / SIDES as f32, t * tall), [1., 0., 1.])
+        let wide = half * (1. + 1.9 * (-t * tall / 2.2).exp()) * (0.8 + 0.4 * noise2(seed, t * tall * 0.16, 1.));
+        let ring = (0..=SIDES).map(|k| {
+            let round = TAU / SIDES as f32;
+            let a = round * (k % SIDES) as f32;
+            let r = wide * (0.8 - 0.4 * t);
+            put(gold, c + side * (a.cos() * r) + front * (a.sin() * r * 0.6), Vec2::new(half * round * k as f32, t * tall), [1., 0., 1.])
         });
-        made.push(row.collect::<EngineResult<Vec<_>>>()?);
+        core.push(ring.collect::<EngineResult<Vec<_>>>()?);
+        for (n, curtain) in curtains.iter_mut().enumerate() {
+            let (sin, cos) = (TAU * 0.5 * n as f32 / CURTAINS as f32).sin_cos();
+            let along = side * cos + front * sin;
+            let row = (0..ACROSS).map(|k| {
+                let u = 2. * k as f32 / (ACROSS - 1) as f32 - 1.;
+                let at = Vec2::new(wide * WIDER * u + 31. * n as f32, t * tall);
+                put(spray, c + along * (wide * WIDER * u), at, [1., u.abs(), t])
+            });
+            curtain.push(row.collect::<EngineResult<Vec<_>>>()?);
+        }
     }
-    quads(m, &made)
+    quads(gold, &core)?;
+    curtains.iter().try_for_each(|c| quads(spray, c))
 }
+
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
     /// Each kind of house is closed and looks out, wherever it stands.
+    #[test]
+    fn what_tears_off_the_gold_is_a_valid_material() {
+        torn().check().unwrap();
+    }
+
     #[test]
     #[ignore = "slow: builds every kind of house and looks through all its faces"]
     fn every_house_of_the_forge_city_looks_out() {
