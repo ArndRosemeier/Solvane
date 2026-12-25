@@ -37,7 +37,6 @@
     "tree_mix": ["burnt_pine", "burnt_pine", "birch_snag"],
     "trees": 0.0,
     "shrub": "char_shrub",
-    "rock_tint": "#7D7588",
     "talus_rocks": 0.5,
     "outcrop_rocks": 0.4,
     "brush": 0.0,

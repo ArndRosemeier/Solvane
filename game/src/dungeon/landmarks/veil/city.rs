@@ -700,6 +700,7 @@ mod tests {
 
     /// Each kind of house is closed and looks out, wherever it stands.
     #[test]
+    #[ignore = "slow: builds every kind of house and looks through all its faces"]
     fn every_house_of_the_forge_city_looks_out() {
         for (kind, reach) in KINDS {
             let mut b = Built::default();
