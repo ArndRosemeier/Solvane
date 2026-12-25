@@ -3,7 +3,6 @@
 //! `DUNGEON=<id>` checks one alone.
 use super::{DressingBatch, DungeonLooks, DungeonProps, Warren};
 use engine::prelude::*;
-use engine::stream::WorldGenerator as _;
 use solvane_areas::dungeon::PieceKind;
 use std::collections::BTreeMap;
 use std::sync::Arc;

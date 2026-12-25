@@ -4174,7 +4174,7 @@ impl Land {
 
     /// [`Self::height`] as the voxels draw it: what is laid on the ground
     /// stands on this ([`Continent::drawn_height`]).
-    fn drawn_height(&self, x: f32, z: f32) -> f32 {
+    pub(crate) fn drawn_height(&self, x: f32, z: f32) -> f32 {
         let _kept = self.remember();
         match &self.continent {
             Some(c) => c.drawn_height(x, z),
