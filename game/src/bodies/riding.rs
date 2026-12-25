@@ -39,17 +39,21 @@ fn joint(m: &AnimatedModel, name: &str) -> EngineResult<usize> {
         .ok_or_else(|| bad(format!("Riding needs joint {name}")))
 }
 
+/// The horse's clips and how fast each one's hooves go over the ground (m/s).
+const CLIPS: [(&str, f32); 4] = [
+    ("Idle", 0.0),
+    ("G0_Walk", 1.271),
+    ("G1_Trot", 2.986),
+    ("ride_gallop", gallop::SPEED),
+];
+
 impl Horse {
     fn load(root: &Path) -> EngineResult<Self> {
         let dir = super::assets(root).join("wildmesh3d");
         let mut m = crate::character::load_model(dir.join("horse.glb"), &dir)?;
-        let root = joint(&m, "root")?;
         let spine = joint(&m, "spine_03")?;
         let mut gaits: Vec<Gait> = vec![];
-        for (i, name) in ["Idle", "G0_Walk", "G1_Trot", "ride_gallop"]
-            .iter()
-            .enumerate()
-        {
+        for (i, (name, speed)) in CLIPS.iter().enumerate() {
             if i == 3 {
                 gallop::add(&mut m)?;
             }
@@ -61,22 +65,6 @@ impl Horse {
             let c = &mut m.clips[k];
             c.name = GAITS[i].into();
             let duration = c.duration;
-            // WildMesh's locomotion is authored with displacement and the
-            // walk starts part-way up the track. Preserve vertical travel.
-            let speed = if i == 3 {
-                gallop::SPEED
-            } else {
-                let t = c.channels[root]
-                    .translation
-                    .as_mut()
-                    .ok_or_else(|| bad("Missing horse root track"))?;
-                let travel = t.values.last().unwrap().distance(t.values[0]);
-                for v in &mut t.values {
-                    v.x = 0.;
-                    v.y = 0.;
-                }
-                travel / duration
-            };
             let n = (duration * 24.).ceil() as usize;
             let times: Vec<_> = (0..=n).map(|j| duration * j as f32 / n as f32).collect();
             let mut reins = Vec::with_capacity(times.len());
@@ -99,7 +87,7 @@ impl Horse {
                 times,
                 back,
                 reins,
-                speed,
+                speed: *speed,
                 hooves,
             });
         }

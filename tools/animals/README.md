@@ -29,7 +29,12 @@ cd tools/animals
 npm ci
 node convert.mjs <PrivateAssets>/wildmesh3d ../../assets/wildmesh3d          # all in animals.json
 node convert.mjs <PrivateAssets>/wildmesh3d ../../assets/wildmesh3d cow goat # just these
+cd ../.. && python tools/animals/stay.py                                      # walks that travel stay in place
 ```
+
+Some clips of the library carry the animal along and start again from the back (the horse's
+walk, the bear's walk and run). The game moves its animals itself, so such a clip jumps back at
+every round. Name them under `"stay"` in `animals.json`; `stay.py` holds their root joint still.
 
 PrivateAssets lives on Arnd's PCs (`C:\Projekte\PrivateAssets`). Add an animal by adding
 an entry to `animals.json` (the clips it plays: look at them first), converting it

@@ -3296,7 +3296,7 @@ const PLATE_H: f32 = 0.3;
 
 /// Exact critically damped spring step. An Euler step at 100 ms could
 /// launch the selected plate out of the room on a slow frame.
-fn glide(value: &mut f32, velocity: &mut f32, target: f32, stiffness: f32, dt: f32) {
+pub(crate) fn glide(value: &mut f32, velocity: &mut f32, target: f32, stiffness: f32, dt: f32) {
     let w = stiffness.sqrt();
     let offset = *value - target;
     let k = *velocity + w * offset;

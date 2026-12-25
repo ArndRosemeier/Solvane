@@ -11,6 +11,8 @@ pub mod arms;
 mod awakening;
 mod blows;
 mod filmed;
+#[cfg(test)]
+mod in_place;
 pub mod moves;
 pub mod riding;
 mod stands;

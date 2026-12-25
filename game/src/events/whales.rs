@@ -312,14 +312,17 @@ fn drops(at: Vec3, count: u32, size: f32) -> ParticleEmitter {
         .with_burst_count(count)
 }
 
-/// Foam along a body that breaks the surface.
+/// Foam along a body that breaks the surface. Some 150 of these puffs lie on
+/// each other all the time, so each is thin and barely lifted: brighter ones
+/// pile up into cotton wool.
 fn wash(at: Vec3, own: &Own, size: f32) -> ParticleEmitter {
     let back = own.turn * Vec3::NEG_Z;
-    white(at, 0.3)
+    white(at, 0.07)
+        .with_emissive_intensity(1.25)
         .with_velocity(Vec3::new(back.x, 0.2, back.z) * 0.5)
         .with_spread(Vec3::new(1.3, 0.1, 1.3) * size)
-        .with_size(0.7 * size)
-        .with_lifetime(2.6)
+        .with_size(0.5 * size)
+        .with_lifetime(2.2)
         .with_burst_count(5)
 }
 
