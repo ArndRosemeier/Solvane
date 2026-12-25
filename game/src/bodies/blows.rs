@@ -4,8 +4,9 @@
 //! is built: what stands on two legs and has arms is lent the players' filmed
 //! blows that fit what its hands hold ([`super::filmed`]), everything else gets
 //! the keyed moves of its body plan (Engine's `anim_moves`).  Each blow is made
-//! to land at the same moment ([`CreatureModel::hit_s`](super::CreatureModel)),
-//! so sounds, numbers and recoil need not know which one was struck.
+//! to land at the same moment ([`CreatureModel::hit_s`](super::CreatureModel),
+//! later for a big body: [`weight`]), so sounds, numbers and recoil need not
+//! know which one was struck.
 //! The same book says how they stand and walk ([`super::stands`]).
 use super::filmed::Film;
 use super::stands::{Carriage, Carried, Fidget};
@@ -17,6 +18,13 @@ use engine::prelude::*;
 use serde::Deserialize;
 use std::path::Path;
 use std::sync::OnceLock;
+
+/// How much longer a body this high takes over a blow than one of a person's
+/// height: the same swing at the same speed makes a giant look like a toy.
+/// Never so long that the next blow (2.5 s later) finds it still striking.
+pub(super) fn weight(height_m: f32) -> f32 {
+    (height_m / 2.0).powf(0.35).clamp(1.0, 1.5)
+}
 
 /// The book as the data file has it.
 #[derive(Deserialize)]
@@ -204,6 +212,14 @@ impl BlowBook {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_giant_strikes_slower_than_a_man_and_is_done_before_its_next_blow() {
+        assert_eq!((weight(0.6), weight(1.8)), (1.0, 1.0));
+        assert!(weight(6.0) > 1.4 && weight(6.0) > weight(3.5));
+        // The longest filmed blow lands at 0.65 s of a person's 1.4 s.
+        assert!(weight(40.0) * 1.6 < 2.5);
+    }
 
     #[test]
     fn the_book_has_blows_for_every_kind_of_body() {

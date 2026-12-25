@@ -20,7 +20,9 @@ struct PetBody {
     hit_s: f32,
     strike_left: f32,
     feet: Vec3,
-    yaw: f32,
+    /// Where it looks, and where it means to.
+    heading: crate::bodies::heading::Heading,
+    faces: f32,
     owner: UnitId,
     speed: f32,
     fading: Option<f32>,
@@ -207,7 +209,8 @@ impl Pets {
                         hit_s: cm.hit_s,
                         strike_left: 0.,
                         feet: at,
-                        yaw: owner.yaw_deg,
+                        heading: crate::bodies::heading::Heading::new(owner.yaw_deg),
+                        faces: owner.yaw_deg,
                         owner: owner.unit,
                         speed: 0.,
                         fading: None,
@@ -250,15 +253,15 @@ impl Pets {
                 .map(|t| Vec3::from_array(fight.unit(t).pos()) - at)
                 .unwrap_or(delta);
             if face.x.hypot(face.z) > 0.03 {
-                let yaw = flat::yaw_of(face);
-                b.yaw += crate::bot::angle_diff(yaw, b.yaw).clamp(-540.0 * dt, 540.0 * dt);
+                b.faces = flat::yaw_of(face);
             }
+            b.heading.turn(b.faces, dt);
             let mut model_feet = b.feet;
             if kind == "earth_elemental" {
                 b.figure_time += dt;
                 model_feet = EarthFx::emerge(b.feet, height_m, b.figure_time);
             }
-            world.set_place(b.entity, place(model_feet, b.yaw))?;
+            world.set_place(b.entity, place(model_feet, b.heading.deg()))?;
             // The final interpolated step must not cancel an attack the
             // host already committed. Let movement take over after contact.
             if kind == "earth_elemental" && b.fading.is_none() {
@@ -301,7 +304,7 @@ impl Pets {
                     &self.1.bodies[figure.as_str()],
                     &Drive {
                         feet: b.feet,
-                        yaw_deg: b.yaw,
+                        yaw_deg: b.heading.deg(),
                         size: b.size,
                         alive: b.fading.is_none(),
                         strike_s: b.strike_age,
@@ -319,7 +322,7 @@ impl Pets {
                 b.entity,
                 models.looks.medium_of(&b.kind, &b.model),
                 b.feet,
-                b.yaw,
+                b.heading.deg(),
                 look.scale * b.size,
                 b.fading.is_none(),
                 host.time_s(),

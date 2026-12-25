@@ -1,0 +1,121 @@
+//! Every creature through a minute of the worst a fight can do to its
+//! animation: struck while it bites, called off a cast into a run, dead and
+//! up again, always before the last move is over. No bone may be somewhere
+//! else from one frame to the next ([`engine::jitter`]).
+use super::*;
+use engine::jitter::{JitterCheck, Line};
+use engine::rng::SplitMix64;
+
+const DT: f32 = 1.0 / 60.0;
+/// Small jumps left in an hour and a half of unrest (a paw, an ear or a tail,
+/// for a frame, when a blow is broken off for a run; 3,722 before Engine
+/// carried each joint's motion over). Lower it when one goes, never raise it.
+const LEFT: u32 = 59;
+
+/// What happens to a body next.
+fn upset(world: &mut World, e: EntityId, cm: &CreatureModel, look: &crate::encounters::ModelLook, rng: &mut SplitMix64, does: &mut Does) -> EngineResult<()> {
+    let one_in = |rng: &mut SplitMix64, n: u64| rng.next_u64() % n == 0;
+    if one_in(rng, 2) {
+        world.anim_trigger(e, if look.casting.is_some() && one_in(rng, 3) { "release" } else { "attack" })?;
+    }
+    if one_in(rng, 2) {
+        does.speed = [0.0, 0.0, cm.walk_mps, cm.run_mps][(one_in(rng, 2) as usize) * 2 + one_in(rng, 2) as usize];
+    }
+    if one_in(rng, 2) {
+        does.fighting = !does.fighting;
+    }
+    does.casting = one_in(rng, 4);
+    does.aloft = one_in(rng, 6);
+    does.dead = one_in(rng, 9);
+    does.turning = [0.0, 0.0, 180.0, -120.0][(one_in(rng, 2) as usize) * 2 + one_in(rng, 2) as usize];
+    if one_in(rng, 2) {
+        let side = (rng.next_u64() % 360) as f32;
+        let out = Vec3::new(side.to_radians().sin(), 0.0, side.to_radians().cos());
+        let at = world.world_transform(e)?.w_axis.truncate();
+        world.strike(e, at + (out * 0.2 + Vec3::Y * 0.7) * cm.height_m, -out, 1.2)?;
+    }
+    Ok(())
+}
+
+#[derive(Default)]
+struct Does {
+    speed: f32,
+    turning: f32,
+    fighting: bool,
+    casting: bool,
+    aloft: bool,
+    dead: bool,
+}
+
+/// `seconds` of unrest for one creature; what jumped.
+fn unrest(models: &CreatureModels, id: &str, seconds: f32) -> EngineResult<Vec<Line>> {
+    let (cm, look) = (&models.models[id], &models.looks.models[id]);
+    let mut world = World::new();
+    let born = |world: &mut World, check: &mut JitterCheck| -> EngineResult<EntityId> {
+        let e = world.spawn_animated_shared(cm.model.clone(), Place::default().with_scale(cm.scale))?;
+        world.set_anim_graph(e, models.graph(id))?;
+        check.name(e, id);
+        Ok(e)
+    };
+    let mut check = JitterCheck::new(None);
+    let mut e = born(&mut world, &mut check)?;
+    let mut rng = SplitMix64::new(engine::rng::name_hash(0, id));
+    let (mut does, mut next_s, mut yaw, mut at) = (Does::default(), 1.0, 0.0f32, Vec3::ZERO);
+    for i in 0..(seconds / DT) as usize {
+        let t = i as f32 * DT;
+        if t >= next_s {
+            next_s = t + 0.15 + (rng.next_u64() % 1000) as f32 * 0.0012;
+            let was_dead = does.dead;
+            upset(&mut world, e, cm, look, &mut rng, &mut does)?;
+            if was_dead && !does.dead {
+                // The dead do not get up: another comes in its place.
+                world.despawn(e);
+                e = born(&mut world, &mut check)?;
+            }
+        }
+        yaw += does.turning * DT;
+        at = Vec3::from(engine::flat::ahead(at.to_array(), yaw, does.speed * DT));
+        world.set_place(e, Place::new(at.x, 0.0, at.z).with_yaw_deg(yaw).with_scale(cm.scale))?;
+        world.set_anim_value(e, "speed", does.speed / cm.scale)?;
+        world.set_anim_flag(e, "dead", does.dead)?;
+        let doing = moves::Doing { casting: does.casting, aloft: does.aloft, fighting: does.fighting };
+        models.show_doing(&mut world, e, id, doing)?;
+        world.tick_animations(DT);
+        check.look(&world, DT);
+    }
+    Ok(check.report())
+}
+
+#[test]
+#[ignore = "slow: a minute of fighting for every creature model"]
+fn no_bone_of_any_creature_teleports() {
+    let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
+    let (dir, licensed) = (solvane_base::repo::game().join("assets/creatures"), solvane_base::repo::assets());
+    let only = engine::env::text("CREATURE");
+    // Looks that share a file and clips differ in tint and size only.
+    let mut files = std::collections::BTreeMap::new();
+    for (id, l) in looks.models.iter().filter(|(id, _)| only.as_ref().is_none_or(|o| id.contains(o.as_str()))) {
+        files.entry((l.path(id, &dir, &licensed), format!("{:?}{:?}{:?}", l.clips, l.casting, l.aloft))).or_insert(id.clone());
+    }
+    let ids: Vec<String> = files.into_values().collect();
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let wrong = std::sync::Mutex::new(Vec::new());
+    std::thread::scope(|s| {
+        for _ in 0..std::thread::available_parallelism().map_or(2, |n| n.get()) {
+            s.spawn(|| {
+                while let Some(id) = ids.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+                    let one = CreatureModels::load_one(&dir, &licensed, &looks, id).unwrap();
+                    let models = CreatureModels { models: BTreeMap::from([(id.clone(), one)]), looks: looks.clone() };
+                    let found = unrest(&models, id, 60.0).unwrap();
+                    wrong.lock().unwrap().extend(found.iter().map(|l| (l.find.times, l.to_string())));
+                }
+            });
+        }
+    });
+    let mut wrong: Vec<(u32, String)> = wrong.into_inner().unwrap();
+    wrong.sort_by(|a, b| b.cmp(a));
+    let times: u32 = wrong.iter().map(|w| w.0).sum();
+    let list = wrong.into_iter().map(|w| w.1).collect::<Vec<_>>().join("\n");
+    println!("{} creatures, {times} jumps:\n{list}", ids.len());
+    assert!(times <= LEFT || only.is_some(), "{times} jumps, {LEFT} before:\n{list}");
+}

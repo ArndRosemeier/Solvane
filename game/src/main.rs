@@ -541,6 +541,7 @@ struct MobBody {
     /// single frame cleanly despawns the old visual before spawning the new one.
     identity: (usize, usize, String, Option<u64>, Option<u64>),
     feet: Vec3,
+    heading: bodies::heading::Heading,
     stride: MobStride,
     /// Whether a winged one flies.
     wings: bodies::wings::Wings,
