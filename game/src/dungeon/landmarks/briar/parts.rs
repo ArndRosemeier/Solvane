@@ -636,7 +636,8 @@ pub(super) fn leaf(m: &mut Mesh, p: Vec3, way: Vec3, size: [f32; 2], c: Color) -
             })
             .collect::<EngineResult<Vec<_>>>()?;
         if flip {
-            m.add_quad(ids[3], ids[2], ids[1], ids[0])?;
+            // Folded along the same line as the front, from stem to tip.
+            m.add_quad(ids[0], ids[3], ids[2], ids[1])?;
         } else {
             m.add_quad(ids[0], ids[1], ids[2], ids[3])?;
         }
