@@ -39,7 +39,7 @@ pub(crate) fn living_land() -> EngineResult<(Arc<Area>, Arc<Continent>, WorldLif
 /// How far something must be from everything else to hang in the air (m).
 const GAP_M: f32 = 0.07;
 
-/// Prints what hangs or flickers in `world` and returns how much of it nobody
+/// Prints what hangs, flickers or is inside out in `world` and returns how much of it nobody
 /// could overlook. `ground` says whether a point lies in the ground (or on
 /// water that carries).
 pub(crate) fn count(name: &str, world: &World, ground: &(dyn Fn(Vec3) -> bool + Sync)) -> usize {
@@ -53,7 +53,38 @@ pub(crate) fn count_round(
     ground: &(dyn Fn(Vec3) -> bool + Sync),
     scan: WorldScan,
 ) -> usize {
-    hanging(name, world, ground, scan) + flickering(name, world, ground, scan, 0.02)
+    hanging(name, world, ground, scan)
+        + flickering(name, world, ground, scan, 0.02)
+        + inside_out(name, world, &scan, (&[], Vec3::ZERO))
+}
+
+/// Prints which closed bodies in `world` are drawn inside out (one looks
+/// through their front into a hollow), a line for each cause with the biggest
+/// of its bodies, and says how many bodies. `notes` know who drew what was
+/// built on the spot; their frame is the world's plus `shift`.
+pub(crate) fn inside_out(
+    name: &str,
+    world: &World,
+    scan: &WorldScan,
+    (notes, shift): (&[crate::flicker::Note], Vec3),
+) -> usize {
+    let found = world.find_inside_out(scan);
+    let mut causes = std::collections::BTreeMap::<String, (usize, _)>::new();
+    // (Biggest first.)
+    for s in &found.shells {
+        let makers = crate::flicker::makers(notes, s.lo + shift, s.hi + shift);
+        let cause = format!("{} [{makers}]", found.source_name(s.source));
+        causes.entry(cause).or_insert((0, *s)).0 += 1;
+    }
+    for (cause, (many, s)) in causes {
+        println!(
+            "{name}: {many} inside out, {:.2} at {:.1}, {} triangles of {cause}",
+            s.hi - s.lo,
+            s.centre() + shift,
+            s.triangles,
+        );
+    }
+    found.shells.len()
 }
 
 /// Prints what hangs in `world`, and says how much it is.

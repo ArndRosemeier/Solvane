@@ -196,7 +196,7 @@ fn log_boat(m: &mut Mesh, long: f32) -> EngineResult<()> {
                 Ok::<_, EngineError>(id)
             });
             let [a, b, c, d] = ids;
-            m.add_quad(d?, c?, b?, a?)?;
+            m.add_quad(a?, b?, c?, d?)?;
         }
     }
     for (row, turn) in [(&rows[0], false), (&rows[ALONG], true)] {

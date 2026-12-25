@@ -1,6 +1,6 @@
 //! Fractured limestone on the canopy rivers. The terrain carries the
 //! continuous bank. Solid, flat-shaded facets break its silhouette.
-use super::{fracture::Slab, wet_rock, Models};
+use super::{fracture::{Slab, Span}, wet_rock, Models};
 use engine::{prelude::*, stream::Tile};
 use solvane_areas::{
     continent::canopy::{Grove, FALLS, MOUTH, SOURCE},
@@ -195,9 +195,8 @@ impl Joint {
         }
         Slab {
             rings,
-            side,
             grain: Vec3::new(-side * slip, 1., -rake).normalize(),
-            metres: 7. + 0.95 * reach,
+            metres: Span::new((reach - 1.2) / 3.4),
             color: rgb(247, 253, 255).lerp(rgb(25, 30, 40), 1. - shade),
         }
     }
@@ -206,7 +205,7 @@ impl Joint {
 impl Slab {
     fn plants(&self, g: &Grove, plant: impl FnMut(&'static str, u64, Place)) {
         let origin = Vec3::from_array(g.origin);
-        let [a, b] = if self.side > 0. { [1, 2] } else { [2, 1] };
+        let [a, b] = if self.mirrored() { [2, 1] } else { [1, 2] };
         let edge = [a, b].map(|i| origin + self.rings[1][i]);
         let foot = origin + (self.rings[0][1] + self.rings[0][2]) * 0.5;
         wet_rock::colonise(edge, foot, g.level(foot.z), plant);

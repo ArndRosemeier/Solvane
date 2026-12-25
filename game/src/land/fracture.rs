@@ -1,21 +1,55 @@
-//! A jointed rock with a foot, broken shoulder and crown. Rings are ordered
-//! counterclockwise from above. A reflected bank reverses the winding.
+//! A jointed rock with a foot, broken shoulder and crown. Its rings may run
+//! round either way: a slab finds out by itself which side of a face is out.
 //! The grain belongs to the bed, independent of which face is exposed.
 use engine::prelude::*;
 use solvane_areas::{noise::Rng, recipes::Stone};
 
 pub(crate) struct Slab {
     pub rings: [[Vec3; 6]; 3],
-    pub side: f32,
     pub color: Color,
     pub grain: Vec3,
-    pub metres: f32,
+    pub metres: Span,
+}
+
+/// How many metres of rock one round of its picture covers. Private, so
+/// nobody lays a picture too wide: at 13 to 26 metres the ribs on every
+/// mountainside were a smear from close by (2026-12-25).
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Span(f32);
+
+impl Span {
+    /// `share` from 0 (finest) to 1 (broadest), so neighbours differ.
+    pub fn new(share: f32) -> Self {
+        Self(4.5 + 2.5 * share.clamp(0., 1.))
+    }
+}
+
+/// The faces of a slab, by its rings' points: the sides, the foot, the crown.
+fn faces() -> impl Iterator<Item = [usize; 4]> {
+    let sides = [0, 6].into_iter().flat_map(|start| {
+        (0..6).map(move |i| {
+            let (a, b) = (start + i, start + (i + 1) % 6);
+            [a, b, b + 6, a + 6]
+        })
+    });
+    sides.chain([[3, 2, 1, 0], [5, 4, 3, 0], [12, 13, 14, 15], [12, 15, 16, 17]])
 }
 
 impl Slab {
+    /// Do the rings run the other way round? The room inside, added up over
+    /// the faces, is then below zero. A frame whose `right` is mirrored turns
+    /// them, and nobody notices while writing one: every ledge's slab was
+    /// drawn inside out, a hollow shell one looked into (2026-12-25).
+    pub fn mirrored(&self) -> bool {
+        let middle = self.rings.iter().flatten().sum::<Vec3>() / 18.;
+        let at = |i: usize| self.rings[i / 6][i % 6] - middle;
+        faces().map(|[a, b, c, d]| at(a).dot((at(c) - at(a)).cross(at(d) - at(b)))).sum::<f32>() < 0.
+    }
+
     pub fn draw(&self, mesh: &mut Mesh) -> EngineResult<()> {
-        let mut quad = |mut f: [usize; 4]| -> EngineResult<()> {
-            if self.side < 0. {
+        let mirrored = self.mirrored();
+        let quad = |mut f: [usize; 4]| -> EngineResult<()> {
+            if mirrored {
                 f.reverse();
             }
             let p = f.map(|i| self.rings[i / 6][i % 6]);
@@ -27,22 +61,12 @@ impl Slab {
             let [a, b, c, d] = p.map(|point| {
                 let id = mesh.add_point(point)?;
                 mesh.set_point_color(id, self.color)?;
-                mesh.set_point_uv(id, [point.dot(u) / self.metres, point.dot(v) / self.metres])?;
+                mesh.set_point_uv(id, [point.dot(u) / self.metres.0, point.dot(v) / self.metres.0])?;
                 Ok::<_, EngineError>(id)
             });
             mesh.add_quad(a?, b?, c?, d?)
         };
-        for start in [0, 6] {
-            for i in 0..6 {
-                let a = start + i;
-                let b = start + (i + 1) % 6;
-                quad([a, b, b + 6, a + 6])?;
-            }
-        }
-        quad([3, 2, 1, 0])?;
-        quad([5, 4, 3, 0])?;
-        quad([12, 13, 14, 15])?;
-        quad([12, 15, 16, 17])
+        faces().try_for_each(quad)
     }
 }
 
@@ -77,10 +101,9 @@ pub(crate) fn split(rng: &mut Rng, foot: Vec3, size: Vec3, drift: Vec3) -> Slab 
     }
     Slab {
         rings,
-        side: 1.,
         color: rgb(63, 83, 114).lerp(rgb(146, 162, 183), rng.range([0., 1.])),
         grain: Vec3::new(-dip, 1., twist * 0.42).normalize(),
-        metres: rng.range([13., 26.]),
+        metres: Span::new(rng.range([0., 1.])),
     }
 }
 

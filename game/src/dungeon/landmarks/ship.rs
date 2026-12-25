@@ -141,7 +141,9 @@ pub(super) fn rag(canvas: &mut Mesh, a: Vec3, b: Vec3, drop: f32, seed: u64) -> 
                 let quad = [ids[k], ids[k + 1], ids[k + ACROSS + 2], ids[k + ACROSS + 1]];
                 let [p, q, r, s] = quad;
                 if back {
-                    canvas.add_quad(s, r, q, p)?;
+                    // Halved along the same line as the front, or the two
+                    // sides of a deep fold stand apart.
+                    canvas.add_quad(p, s, r, q)?;
                 } else {
                     canvas.add_quad(p, q, r, s)?;
                 }

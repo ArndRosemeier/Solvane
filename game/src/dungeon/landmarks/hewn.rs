@@ -77,8 +77,9 @@ impl Cut {
     }
 
     /// Into a mesh, centred on `c` along `axes`, each face in its colour.
+    /// Laid along left-handed axes the block stands mirrored: every face is
+    /// then walked the other way, or it would look in.
     fn lay(&self, m: &mut Mesh, c: Vec3, axes: [Vec3; 3], color: impl Fn(usize) -> Color) -> EngineResult<()> {
-        // Left-handed axes mirror the stone: its faces are wound the other way, or it would be inside out.
         let mirrored = axes[0].cross(axes[1]).dot(axes[2]) < 0.;
         for (k, face) in self.faces.iter().enumerate() {
             let ids = (face.iter())
@@ -347,16 +348,13 @@ mod tests {
     }
 
     #[test]
-    fn a_block_shows_its_outside_whichever_way_its_axes_turn() -> EngineResult<()> {
-        let mut rng = Rng::new(7);
-        for axes in [[X, Y, Z], [Z, Y, X], [X, Y, -Z]] {
+    fn a_block_looks_out_along_any_axes() -> EngineResult<()> {
+        for ax in [[X, Y, Z], [X, Y, -Z], [Z, Y, X]] {
             let mut m = Mesh::new();
-            block(&mut m, Vec3::ZERO, axes, Vec3::new(1.2, 0.5, 0.8), iron(), SPLIT, &mut rng)?;
-            let b = m.build();
-            for t in b.indices.chunks(3) {
-                let [p, q, r] = [t[0], t[1], t[2]].map(|i| b.positions[i as usize]);
-                assert!((q - p).cross(r - p).dot(p + q + r) >= 0., "{axes:?}: a face looks inwards");
-            }
+            let h = Vec3::new(1.2, 0.5, 0.8);
+            block(&mut m, Vec3::ZERO, ax, h, iron(), SPLIT, &mut Rng::new(7))?;
+            splinter(&mut m, Vec3::X * 9., ax, (3., 0.6), [iron(); 2], &mut Rng::new(8))?;
+            assert_eq!(engine::inside_out::find(&m.build()), [], "{ax:?}");
         }
         Ok(())
     }

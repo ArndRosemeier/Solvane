@@ -343,6 +343,7 @@ fn no_face_of_a_dungeon_flickers() -> EngineResult<()> {
         assert!(found.notes.is_empty(), "{id}: {:?}", found.notes);
         println!("{id}, places from {middle}: {}", found.summary(25));
         causes += crate::flicker::Flickers::in_world(&world, &notes, middle, "-", |_| false).print(id, (120, 0.9));
+        causes += crate::faults::inside_out(id, &world, &scan, (&notes, middle));
         for s in found.spots(2.) {
             if s.area > worst.0 {
                 worst = (s.area, id.to_owned());
@@ -353,7 +354,7 @@ fn no_face_of_a_dungeon_flickers() -> EngineResult<()> {
     // (A strip a hand high between two terrace stones may stay.)
     assert!(worst.0 < 0.3, "{:.2} m² flickers in {}", worst.0, worst.1);
     // (Many small ones of one cause: the collars round every pillar of a cellar.)
-    assert_eq!(causes, 0, "causes with too many flickering pairs, listed above");
+    assert_eq!(causes, 0, "causes with too many flickering pairs, and bodies inside out, listed above");
     Ok(())
 }
 
@@ -445,6 +446,7 @@ fn report(
             s.gap * 1000.
         );
     }
+    faults += crate::faults::inside_out(site, world, &scan, (&[], Vec3::ZERO));
     let hanging = world.find_floating_with(&FloatScan {
         ground: Some(ground),
         world: scan,
