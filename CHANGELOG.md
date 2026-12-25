@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.883 (2026-12-25)
+## 0.884 (2026-12-25)
 
 **Lava leads through Solkara**, a third place for the flowing lava Arnd asked about.
 
@@ -13,6 +13,14 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - One small red stair leads over it, from the shade beside the great stair. Whoever steps into the lava burns.
 - It has its story in the history of Solkara and a place on the Gate's list. Any town can have a run: a few lines in
   `lava_runs.json`.
+
+## 0.883 (2026-12-25)
+
+- **Trodden ground is no longer one flat sheet.** The battlefields and camps of the Red Crags lie on trampled earth with
+  clods, scrapes, splinters and straw, with drifts of road dust and loose stones on it, and the sand shows through where
+  fewer feet go. Its edge runs out raggedly. Grom-Vash's lanes have the same earth.
+- Camps in every other land with an earth of its own get the same drifts of road dust. Wheel ruts in the red lands are
+  crushed crumbs and clods, not a smooth red strip.
 
 ## 0.882 (2026-12-24)
 

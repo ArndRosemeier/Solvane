@@ -83,7 +83,7 @@
       "tile_m": 3.0
     },
     "town_earth": {
-      "set": "red_earth",
+      "set": "red_trampled",
       "tile_m": 3.0
     }
   },

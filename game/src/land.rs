@@ -3584,6 +3584,9 @@ struct Trodden {
     dry: usize,
     wet: usize,
     wetness: f32,
+    /// What lies over the dry earth in patches: the dust of the region's
+    /// roads, where it has an earth of its own.
+    dust: Option<usize>,
 }
 
 impl Trodden {
@@ -3593,13 +3596,48 @@ impl Trodden {
     fn of(roles: Option<[usize; recipes::ROLES]>, snow: Option<usize>) -> Trodden {
         let own = TownSets::of(roles);
         match snow.zip(roles) {
-            Some((role, roles)) => Trodden { dry: roles[role], wet: roles[recipes::TALUS], wetness: 0.3 },
-            None => Trodden { dry: own.earth, wet: own.mud, wetness: 1.0 },
+            Some((role, roles)) => {
+                Trodden { dry: roles[role], wet: roles[recipes::TALUS], wetness: 0.3, dust: None }
+            }
+            None => {
+                let dust = roles.map(|r| r[recipes::ROAD]);
+                let dust = dust.filter(|d| own.earth != recipes::EARTH && *d != own.earth);
+                Trodden { dry: own.earth, wet: own.mud, wetness: 1.0, dust }
+            }
         }
     }
 
-    /// Lays it over the paint: `worn` of the ground, `mud` of that wet.
-    fn lay(self, w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS], worn: f32, mud: f32) {
+    /// Lays it over the paint at `at` (x, z): `worn` of the ground, `mud` of
+    /// that wet. Never one even sheet: where the region has dust of its own,
+    /// it lies on the earth in drifts, and the ground that was there before
+    /// shows through where fewer feet go, most of all towards the edge.
+    fn lay(
+        self,
+        w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS],
+        at: [f32; 2],
+        worn: f32,
+        mud: f32,
+    ) {
+        let [x, z] = at;
+        let Some(dust) = self.dust else {
+            return self.lay_even(w, worn, mud);
+        };
+        let spared = noise::fbm2(0x51D3, x * 0.2, z * 0.2, 5);
+        let worn = worn * (1.0 - 0.8 * smoothstep(0.14, 0.6, spared + 0.4 * (1.0 - worn)));
+        let drift = noise::fbm2(0x2E8B, x * 0.11, z * 0.11, 4);
+        let share = 0.8 * smoothstep(-0.2, 0.3, drift);
+        self.lay_even(w, worn, mud * (1.0 - share));
+        let from = w[self.dry] * share * worn;
+        w[self.dry] -= from;
+        w[dust] += from;
+    }
+
+    fn lay_even(
+        self,
+        w: &mut [f32; engine::ground_paint::MAX_GROUND_LAYERS],
+        worn: f32,
+        mud: f32,
+    ) {
         let mud = worn * mud * self.wetness;
         for v in w.iter_mut() {
             *v *= 1.0 - worn;
@@ -4396,14 +4434,14 @@ impl WorldGenerator for Land {
         };
         if site > 0.0 {
             let mud = (0.5 + 0.5 * noise::fbm2(91, x * 0.12, z * 0.12, 2)).clamp(0.0, 0.6);
-            self.trodden(region_roles, x, z).lay(&mut w, site, mud);
+            self.trodden(region_roles, x, z).lay(&mut w, [x, z], site, mud);
         }
         for q in &self.quarries {
             q.lay(&mut w, x, z, self.slope(x, z));
         }
         let (worn, mud) = self.camp_wear(x, z);
         if worn > 0.0 {
-            self.trodden(region_roles, x, z).lay(&mut w, worn, mud);
+            self.trodden(region_roles, x, z).lay(&mut w, [x, z], worn, mud);
         }
         // A bog camp's reed beds stand in sodden mud.
         let bed = self.camps.as_ref().map_or(0.0, |c| c.bed(x, z)) * 0.8;
@@ -5894,6 +5932,29 @@ mod tests {
     /// Data-driven GPU biome scatter compiles across Veridia + Suncoast into
     /// 1..=MAX_SCATTER_RULES valid coalesced rules, keeps Red Crags bank
     /// distinct from its desert floor, and attaches cleanly to GroundLayers.
+    /// Ground trodden bare in a land with an earth and a road dust of its own
+    /// is never one even sheet: earth and dust lie in patches, and the ground
+    /// from before shows through, most of all towards the edge. A region without them keeps its even earth.
+    #[test]
+    fn trodden_ground_is_broken_up_where_the_land_has_its_own_dust() {
+        const OLD: usize = 40;
+        let lead = |t: Trodden, worn: f32, i: usize| {
+            let mut w = [0.0; engine::ground_paint::MAX_GROUND_LAYERS];
+            w[OLD] = 1.0;
+            t.lay(&mut w, [(i % 40) as f32 * 3.0, (i / 40) as f32 * 3.0], worn, 0.0);
+            assert!((w.iter().sum::<f32>() - 1.0).abs() < 1e-3 && w.iter().all(|v| *v >= 0.0));
+            (0..w.len()).max_by(|a, b| w[*a].total_cmp(&w[*b])).unwrap()
+        };
+        let own = Trodden { dry: 10, wet: 11, wetness: 1.0, dust: Some(12) };
+        let spots = |layer: usize, worn: f32| (0..1600).filter(|i| lead(own, worn, *i) == layer).count();
+        let (earth, dust, old) = (spots(10, 1.0), spots(12, 1.0), spots(OLD, 1.0));
+        assert!(earth >= 160 && dust >= 160, "earth leads on {earth} of 1600 spots, dust on {dust}");
+        let edge = spots(OLD, 0.7);
+        assert!(old > 0 && edge > 4 * old, "the old ground leads on {old} inside, {edge} at the edge");
+        let even = Trodden { dust: None, ..own };
+        assert!((0..1600).all(|i| lead(even, 1.0, i) == 10));
+    }
+
     /// Grom-Vash's lanes are the Red Crags' own red dust and ruts, not the
     /// grey earth and mud of the green lands' towns, which keep theirs.
     #[test]
@@ -5919,7 +5980,7 @@ mod tests {
         let region = |biome: &str| map.regions.iter().position(|r| r.biome == biome).unwrap();
         let crags = pal.roles[region("grom_vash_the_red_crags")];
         let town = TownSets::of(crags);
-        assert_eq!(pal.sets[town.earth].set, "red_earth");
+        assert_eq!(pal.sets[town.earth].set, "red_trampled");
         assert_eq!(pal.sets[town.mud].set, "red_ruts");
         assert_eq!(pal.sets[town.street].set, "red_track");
         // The crags' road has loose stones; their town streets do not.
@@ -6006,7 +6067,7 @@ mod tests {
                     && r.layer_mask & (1 << slots[recipes::FLOOR]) != 0));
             }
             let pad = slots[recipes::TOWN_EARTH];
-            if matches!(pal.sets[pad].set.as_str(), "red_earth" | "earth_lane") {
+            if matches!(pal.sets[pad].set.as_str(), "red_earth" | "red_trampled" | "earth_lane") {
                 assert!(
                     rules.iter().all(|r| r.layer_mask & (1 << pad) == 0),
                     "{}",
