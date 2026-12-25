@@ -96,11 +96,10 @@ impl Whales {
                 sounds.event(world, EventMoment::WhalesPass, eye, Vec3::new(x, eye.y, z))?;
             }
         }
-        let sea = land.map.frame.sea_level_m;
+        let sea = super::still_sea(world, land);
         for (whale, body) in shown.pod.whales.iter().zip(&mut shown.bodies) {
             let pose = shown.pod.pose(whale, clock_s);
             let at = shown.pod.way.beside(pose.along_m, pose.side_m);
-            let sea = world.water_level_at(at[0], sea, at[1]).unwrap_or(sea);
             let own = Own::new(whale, &pose, at, shown.pod.way.yaw(pose.along_m), sea);
             body.swim(world, whale, &pose, &own)?;
             body.show(world, sounds, &pose, &own, eye, dt)?;
