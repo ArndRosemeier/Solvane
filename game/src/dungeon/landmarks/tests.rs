@@ -388,6 +388,11 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
         .chain(&fixed)
         .map(|(pose, half)| (pose.position, pose.to_matrix().inverse(), *half))
         .collect();
+    for (name, places) in &plan.stands {
+        for p in places.iter().map(|at| at.position) {
+            assert!(!w.by_lava(p.x, p.y, p.z, 0.), "{name} stands in lava at {p}");
+        }
+    }
     let mut blocked = BTreeSet::new();
     let mut solid_free = |id: &str, p: Vec3| {
         for (position, inverse, half) in &obstacles {
@@ -406,6 +411,7 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
                 (None, Some(h)) => w.floor_below([x, h + 2., z], 8.).unwrap(),
                 (_, None) => height(x, z),
             };
+            assert!(!w.by_lava(x, y, z, 0.5), "{} stands in lava", camp.id);
             solid_free(&camp.id, Vec3::new(x, y + 1., z));
         }
         if let Some(patrol) = &camp.patrol {
@@ -638,7 +644,46 @@ fn forge_interior() {
             .floor_below([x, y + 1., z], 2.)
             .unwrap_or_else(|| panic!("no floor {}", f.id));
         assert!((y - floor).abs() < 0.45, "{}: {floor}", f.id);
+        assert!(!w.by_lava(x, y, z, 0.5), "{} lies in lava", f.id);
     }
+    lava_keeps_to_its_beds(&w);
+}
+
+/// Nobody has to wade: no passage leads through lava but over a bridge, one
+/// can walk each bridge from bank to bank, and the melt burns beside it.
+fn lava_keeps_to_its_beds(w: &Warren) {
+    for piece in &w.file().pieces {
+        let PieceKind::Tunnel { points, .. } = &piece.kind else {
+            continue;
+        };
+        for pair in points.windows(2) {
+            let [a, b] = [pair[0], pair[1]].map(Vec3::from_array);
+            for i in 0..=20 {
+                let p = a.lerp(b, i as f32 / 20.);
+                assert!(!w.by_lava(p.x, p.y, p.z, 0.4), "{} leads into lava at {p}", piece.id);
+            }
+        }
+    }
+    let mut bridges = 0;
+    for lava in w.lava() {
+        for bridge in &lava.run.bridges {
+            let ([x, y, z], [dx, dz]) = lava.at(bridge.at_m);
+            let far = lava.run.width_m * 0.5 + 1.8;
+            let mut last = None;
+            for i in -20..=20 {
+                let c = far * i as f32 / 20.;
+                let p = [x - dz * c, y + 1., z + dx * c];
+                let floor = w.dry_floor_below(p, 3.).or_else(|| w.floor_below(p, 3.)).unwrap();
+                assert!(w.lava_level([p[0], floor, p[2]]).is_none(), "{} burns on its bridge", lava.run.id);
+                assert!(last.is_none_or(|l: f32| (l - floor).abs() < 0.45), "{}: a step at {c}", lava.run.id);
+                last = Some(floor);
+            }
+            let ([x, y, z], _) = lava.at(bridge.at_m + bridge.width_m);
+            assert!(w.lava_level([x, y - 0.5, z]).is_some(), "{} is cold beside its bridge", lava.run.id);
+            bridges += 1;
+        }
+    }
+    assert!(bridges > 0);
 }
 
 fn root_maw() -> Warren {
@@ -722,6 +767,8 @@ fn no_face_of_a_forge_casting_flickers() {
         }
         check.run().assert_clean();
     }
+    let w = Warren::load(&solvane_base::repo::data().join("dungeons"), "sunken_forge_of_bel_khaz").unwrap();
+    super::melt::no_face_flickers(&w);
 }
 
 #[test]

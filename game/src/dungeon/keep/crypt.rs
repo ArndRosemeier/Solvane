@@ -155,6 +155,7 @@ impl Site {
             },
             pieces,
             pools: vec![],
+            lava: vec![],
             gates: vec![],
             wings: vec![],
             entrances: vec![],

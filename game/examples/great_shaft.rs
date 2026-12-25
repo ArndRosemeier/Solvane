@@ -1,21 +1,104 @@
 //! Inspect the actual installed machine from the five cameras in dungeon data.
+use engine::ground_paint::MAX_GROUND_LAYERS;
+use engine::grading::ColorGrade;
 use engine::prelude::*;
+use engine::stream::{StreamSettings, WorldGenerator, WorldStream};
 use solvane_areas::dungeon::Warren;
 use solvane_game::dungeon::{hoist::Shaft, DungeonLooks};
+use solvane_game::look::{Grade, LightFile};
 #[path = "great_shaft/lifecycle.rs"]
 mod lifecycle;
-const ROOMS: [&str; 5] = ["scales", "mill", "pressure", "furnace", "heart"];
+/// The rooms shot with `SOLVANE_FORGE_WINGS`, six frames each, unless
+/// `SOLVANE_FORGE_ROOMS` names others of the looks' views (with commas).
+const ROOMS: &str = "scales,mill,pressure,furnace,heart";
+/// A plain with the forge under it: the rooms as the streamed land draws them.
+struct Hill(Warren);
+
+impl WorldGenerator for Hill {
+    fn height(&self, _: f32, _: f32) -> f32 {
+        160.
+    }
+    fn density(&self, p: Vec3, ground: f32) -> f32 {
+        self.0.carve(p.to_array(), ground - p.y)
+    }
+    fn carved_below(&self, min: Vec2, max: Vec2) -> Option<f32> {
+        self.0.carved_below(min.into(), max.into())
+    }
+    fn paint(&self, _: f32, _: f32) -> [f32; MAX_GROUND_LAYERS] {
+        std::array::from_fn(|i| f32::from(u8::from(i == 0)))
+    }
+}
+
+fn land(w: &Warren) -> EngineResult<WorldStream> {
+    let layers = linings(w)?;
+    let near = StreamSettings { view_distance: 300., far_view_distance: 300., ..Default::default() };
+    Ok(WorldStream::new(Hill(w.clone()), near)
+        .with_terrain(move |t| t.with_ground_layers(Some(layers.clone()))))
+}
+
+/// The game's grade by day, and its eye as far open as this place lets it.
+fn as_the_eye_sees(world: &mut World, look: &DungeonLooks, grade: &Grade) -> EngineResult<()> {
+    let eye = EyeAdaptation::default().range(1., look.eye_brighter_stops)?;
+    let settled = eye.compensation_stops() + look.eye_compensation_stops;
+    world.set_eye_adaptation(Some(eye.compensation(settled)?));
+    world.set_color_grade(ColorGrade {
+        exposure: grade.exposure,
+        contrast: grade.contrast,
+        saturation: grade.saturation,
+        temperature: grade.temperature,
+        shadows: Vec3::from_array(grade.shadows),
+        highlights: Vec3::from_array(grade.highlights),
+        vignette: grade.vignette,
+        colors: grade.color_mix(),
+        ..ColorGrade::default()
+    })
+}
+
+/// The game's own walls and floors for this place and its wings, by the boxes
+/// of the warren (the last that holds a point wins).
+fn linings(w: &Warren) -> EngineResult<GroundLayers> {
+    let sets = [
+        ("forge_basalt", 4.),
+        ("forge_flags", 4.),
+        ("clinker_wall", 3.),
+        ("scorched_earth", 3.),
+        ("boiler_plate", 3.5),
+    ];
+    let layers = (sets.iter())
+        .map(|&(set, tile_m)| {
+            let mut layer = TextureLayer::load(solvane_game::land::textures_dir().join(set), tile_m)?;
+            layer.limit_texture_size(1024);
+            Ok(layer)
+        })
+        .collect::<EngineResult<Vec<_>>>()?;
+    let forge = UnderLand { walls: 0, floors: 1 };
+    let mut layers = GroundLayers::new(layers)?.with_under_land(forge)?;
+    for (name, min, max) in w.linings() {
+        let under = match name {
+            "ember_rift" | "cold_slag" => UnderLand { walls: 2, floors: 3 },
+            "machine_iron" => UnderLand { walls: 4, floors: 1 },
+            _ => forge,
+        };
+        layers = layers.with_under_land_within(under, min.into(), max.into())?;
+    }
+    Ok(layers)
+}
+
 fn main() -> EngineResult<()> {
     let dir = solvane_game::game_root().join("../data");
     let id = "sunken_forge_of_bel_khaz";
     let w = Warren::load(&dir.join("dungeons"), id)
         .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
     let look = DungeonLooks::for_warren(&dir.join("looks/dungeons"), &w)?;
+    let light = LightFile::load(&dir.join("looks/light.json")).map_err(EngineError::InvalidValue)?;
+    let grade = light.regions["suncoast_downs"].grade.clone();
     let mut shaft = Shaft::new(&w, &look)?;
     if engine::env::is_set("SOLVANE_SHAFT_PROBE") {
         return lifecycle::measure(shaft);
     }
     let wings = engine::env::flag("SOLVANE_FORGE_WINGS", false);
+    let rooms = engine::env::text("SOLVANE_FORGE_ROOMS").unwrap_or_else(|| ROOMS.into());
+    let rooms: Vec<String> = rooms.split(',').map(str::to_owned).collect();
     let ride = !wings && engine::env::flag("SOLVANE_SHAFT_RIDE", false);
     let props = if wings {
         Some(solvane_game::dungeon::DungeonProps::load(
@@ -25,9 +108,8 @@ fn main() -> EngineResult<()> {
     } else {
         None
     };
-    // Carve just the camera neighbourhoods with the game's own density
-    // field. Keep the shaft cutaway mode free of rock for inspection.
-    let mut rock = if wings || ride {
+    // Keep the shaft cutaway mode free of rock for inspection.
+    let mut rock = if ride {
         let mut terrain = VoxelTerrain::new(engine::advanced::Volume::new(1.0));
         if ride {
             // Include the sump floor and vault behind the two open turns.
@@ -37,19 +119,6 @@ fn main() -> EngineResult<()> {
                 |p| w.carve(p.to_array(), 160. - p.y),
             );
         }
-        for name in ROOMS.into_iter().filter(|_| wings) {
-            let camera = &look.views[name];
-            let eye = Vec3::from_array(camera.eye);
-            let target = Vec3::from_array(camera.look);
-            let pad = Vec3::new(21., 6., 21.);
-            terrain.generate(
-                eye.min(target) - pad,
-                eye.max(target) + pad + Vec3::Y * 26.,
-                |p| w.carve(p.to_array(), 160. - p.y),
-            );
-        }
-        // The small cutaway has no surface biome or ground paint tiles.
-        // Apply the same cave stone to the extracted chambers directly.
         let mut stone = terrain.volume().extract_mesh(rgb(169, 166, 164));
         let path = solvane_game::land::textures_dir().join("bedded_limestone");
         let mut layer = TextureLayer::load(path, 4.)?;
@@ -70,22 +139,33 @@ fn main() -> EngineResult<()> {
     // Keep the same camera path for a stationary machinery comparison.
     let stationary = engine::env::flag("SOLVANE_SHAFT_STATIC", false);
     let mut time = 0.;
+    let mut embers = vec![];
     Engine::run_with_settings("Great Shaft", settings, move |world, frame| {
         if frame.first {
             world.set_sun((-0.35, 0.68, 0.9), 0.18);
+            if wings {
+                // The rooms lie deep under the land, out of the sun.
+                world.set_sun_color(Vec3::ZERO);
+                as_the_eye_sees(world, &look, &grade)?;
+            }
             world.set_camera_lens(68., 0.04);
             if let Some(terrain) = rock.take() {
                 world.place_prepared(terrain, Place::new(0., 0., 0.))?;
             }
+            if wings {
+                world.set_stream(Some(land(&w)?))?;
+                world.set_under_land_light(Some(look.gloom.light()))?;
+            }
             if let Some(props) = &props {
-                solvane_game::dungeon::spawn_dungeon(
+                embers = solvane_game::dungeon::spawn_dungeon(
                     world,
                     &w,
                     &look,
                     props,
                     &|_, _| 160.,
                     &Default::default(),
-                )?;
+                )?
+                .embers;
             } else {
                 shaft.draw_now(world)?;
             }
@@ -97,7 +177,7 @@ fn main() -> EngineResult<()> {
         };
         time += dt;
         let name = if wings {
-            ROOMS[(n / 6).min(4)]
+            rooms[(n / 6).min(rooms.len() - 1)].as_str()
         } else if tour {
             match time % 16. {
                 t if t < 3. => "crusher",
@@ -130,6 +210,12 @@ fn main() -> EngineResult<()> {
                 Vec3::from_array(camera.look),
                 Vec3::Y,
             );
+        }
+        if wings && n % 6 == 0 {
+            world.prepare_stream(60.);
+        }
+        for e in &mut embers {
+            e.sync(world)?;
         }
         n += 1;
         Ok(())

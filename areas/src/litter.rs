@@ -265,6 +265,9 @@ fn what_lies(
     if w.water_level(x, z).is_some_and(|l| l > floor - 0.05) {
         return None;
     }
+    if w.by_lava(x, floor, z, 0.1) {
+        return None;
+    }
     // Near a wall the open air a metre up is less than a metre.
     let wall = (1.0 - w.open([x, floor + 1.0, z]).clamp(0.0, 1.0)).powf(1.5);
     // Fall drifts in patches, not an even sprinkle.

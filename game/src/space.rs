@@ -57,9 +57,11 @@ impl LandSpace {
 
 impl Space for LandSpace {
     fn in_lava(&self, [x, y, z]: Pos) -> bool {
-        (self.continent.as_ref())
-            .and_then(|c| c.lava_at(x, z))
-            .is_some_and(|level| (-LAVA_DEEP_M..LAVA_LICKS_M).contains(&(y - level)))
+        self.continent.as_ref().is_some_and(|c| {
+            let deep = |level: f32| (-LAVA_DEEP_M..LAVA_LICKS_M).contains(&(y - level));
+            c.lava_at(x, z).is_some_and(deep)
+                || c.dungeons_at(x, z).any(|w| w.lava_level([x, y, z]).is_some_and(deep))
+        })
     }
 
     fn ground_y(&self, [x, y, z]: Pos) -> f32 {

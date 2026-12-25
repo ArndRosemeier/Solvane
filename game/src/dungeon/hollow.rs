@@ -262,6 +262,9 @@ fn lived_in(camp: &Camp, occupied: &mut Vec<([f32; 3], f32)>) {
     }
 }
 
+/// Kept free of dressing round a bridge, past the width of its lava.
+const BRIDGE_CLEAR_M: f32 = 12.;
+
 /// An authored dungeon's groups along the walls of its chambers: what its
 /// people stored, broke or left there. The hand-placed pieces, the set
 /// pieces, the gates, the ways through and whoever lives here stay clear.
@@ -287,6 +290,10 @@ fn along_walls(w: &Warren, looks: &mut DungeonLooks, camps: &[Camp]) -> EngineRe
             .iter()
             .flat_map(|g| [(g.outside.at, 5.), (g.inside.at, 5.)]),
     );
+    // The way onto a bridge over lava, and the sight of it.
+    occupied.extend(w.lava().iter().flat_map(|l| {
+        (l.run.bridges.iter()).map(|b| (l.at(b.at_m).0, l.run.width_m + BRIDGE_CLEAR_M))
+    }));
     let mut rng = Rng::new(file.seed ^ 0xa10e_3a11);
     let mut index = rng.next_u64() as usize % clusters.len();
     for p in &file.pieces {
@@ -369,6 +376,7 @@ fn place_group(
                 .iter()
                 .any(|(q, berth)| (q[1] - y).abs() < 4. && flat::dist(*q, [x, y, z]) < *berth)
             || in_route(w, [x, y, z])
+            || w.by_lava(x, y, z, 1.2)
         {
             return None;
         }

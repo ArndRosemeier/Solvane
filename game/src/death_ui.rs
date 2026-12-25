@@ -112,7 +112,7 @@ impl Recap {
                 ]),
                 Cause::Status(id) if id == "lava" => Some(vec![
                     "You burned in lava.".into(),
-                    "Keep to the black banks, or go round.".into(),
+                    "Keep to the stone banks, or go round.".into(),
                 ]),
                 Cause::Status(id) if id == "drowning" => Some(vec![
                     "You drowned.".into(),
