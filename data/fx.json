@@ -4,7 +4,8 @@
   "power": [1.0, 1.65],
   "moments": {
     "level_up": "level_up",
-    "enchanted_hit": "tick_enchanted"
+    "enchanted_hit": "tick_enchanted",
+    "loom_key_forged": "spire_voice"
   },
   "summons": {
     "earth_elemental": "call_earth",

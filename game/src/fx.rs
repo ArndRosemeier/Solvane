@@ -634,6 +634,8 @@ pub struct SpellFx {
     pub played: u32,
     /// The named space they play in (the dojo's); none: the world's.
     space: Option<SpaceId>,
+    /// Mutate only via SpellFx::spire: whether the one that sings was shown.
+    spire_shown: bool,
 }
 
 impl SpellFx {
@@ -653,6 +655,7 @@ impl SpellFx {
             spreads: BTreeMap::new(),
             played: 0,
             space: None,
+            spire_shown: false,
         })
     }
 
@@ -667,6 +670,7 @@ impl SpellFx {
             spreads: BTreeMap::new(),
             played: 0,
             space: Some(space),
+            spire_shown: false,
         }
     }
 
@@ -772,6 +776,25 @@ impl SpellFx {
         };
         let play = FxPlay::on(body.entity).height(body.height_m.max(0.3));
         self.play(world, &name, play).is_some()
+    }
+
+    /// The Way-Spire a Loom-Key is being forged in (`foot`, the middle of its
+    /// plinth on the ground), shown once for each time it sings.
+    pub fn spire(&mut self, world: &mut World, foot: Option<Vec3>) {
+        const NEAR_M: f32 = 250.;
+        let Some(foot) = foot else {
+            self.spire_shown = false;
+            return;
+        };
+        if self.spire_shown || viewer_m(world, foot) > NEAR_M {
+            return;
+        }
+        let Some(name) = self.table.moments.get("loom_key_forged").cloned() else {
+            return;
+        };
+        // A play's points are chests, 0.6 of its height over the feet.
+        let chest = foot + Vec3::Y * 0.6;
+        self.spire_shown = self.play(world, &name, FxPlay::points(chest, chest).height(1.)).is_some();
     }
 
     /// Pet dismissal can remove a unit without a death event.

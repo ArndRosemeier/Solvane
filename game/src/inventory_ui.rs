@@ -17,7 +17,7 @@
 use crate::intent::{Intent, PlayerId};
 use crate::host::{rest_text, Host};
 use crate::item_view::{
-    rarity_rgb, slot_label, BagNews, Card, DungeonometerView, HomeStoneView, InventoryView, LootView, DUNGEONOMETER_ICON, HOME_STONE_ICON,
+    rarity_rgb, slot_label, BagNews, Card, DungeonometerView, HomeStoneView, InventoryView, LootView, DUNGEONOMETER_ICON, HOME_STONE_ICON, LOOM_KEY_ICON,
 };
 use crate::item_icons::ItemIcons;
 use crate::items_look::ItemLooks;
@@ -79,7 +79,7 @@ fn kept_cell(ui: &SkinUi, id: &str, key: u64, rect: Rect, icon: &str, idle: bool
 }
 
 /// What never moves, at the end of the bag row: the home stone with its
-/// corner at `at`, the dungeonometer left of it. A click uses it. `size` is
+/// corner at `at`, the dungeonometer and the Loom-Key left of it. A click uses it. `size` is
 /// a cell and the gap between two.
 fn kept_slots(ui: &SkinUi, v: &InventoryView, at: Pos2, size: Vec2, out: &mut Vec<Intent>) {
     let cell = |k: f32| Rect::from_min_size(at - vec2(k * (size.x + size.y), 0.0), Vec2::splat(size.x));
@@ -94,6 +94,29 @@ fn kept_slots(ui: &SkinUi, v: &InventoryView, at: Pos2, size: Vec2, out: &mut Ve
             out.push(Intent::Dungeonometer);
         }
     }
+    if v.loom_key {
+        loom_key_slot(ui, cell(2.0));
+    }
+}
+
+/// The Loom-Key's slot. A click does nothing yet: the door it opens is shut.
+fn loom_key_slot(ui: &SkinUi, rect: Rect) {
+    if !kept_cell(ui, "loom-key", LOOM_KEY_KEY, rect, LOOM_KEY_ICON, false).hovered {
+        return;
+    }
+    ui.tooltip(
+        "loom-key-tip",
+        rect.left_top() + vec2(-310.0, 0.0),
+        &Tooltip {
+            title: "Loom-Key",
+            title_color: Some(KEPT),
+            lines: &[
+                ("Four pieces in one again. It is warm, and it pulls a little to the north", "quiet"),
+                ("Yours alone: it cannot be moved, sold or destroyed", "quiet"),
+            ],
+            width: 300.0,
+        },
+    );
 }
 
 /// The dungeonometer's slot: lit while its bearer stands before a picture
@@ -172,6 +195,12 @@ const BAG_KEY: u64 = 90;
 const HOME_STONE_KEY: u64 = 89;
 /// The dungeonometer beside it, as little dragged.
 const DUNGEONOMETER_KEY: u64 = 88;
+/// The Loom-Key left of them.
+const LOOM_KEY_KEY: u64 = 87;
+
+/// A cell of the bag row, where the bags' slots and the [kept](kept_slots)
+/// ones stand side by side, 10 apart, in the 568 the satchel is wide.
+const BAG_ROW_CELL: f32 = 72.0;
 
 fn rgb32(c: [u8; 3]) -> Color32 {
     Color32::from_rgb(c[0], c[1], c[2])
@@ -356,7 +385,7 @@ impl InventoryUi {
         let px = (size.x - 620.0 - 60.0).max(centre.x + 360.0);
         let stats_rows = v.stats.len().div_ceil(3);
         let bags_y = 200.0 + rows as f32 * (cell + gap) + 30.0;
-        let sy = bags_y + cell + 24.0;
+        let sy = bags_y + BAG_ROW_CELL + 24.0;
         // The attributes in a row of their own over the sheet's numbers.
         let attr_h = if v.attributes.is_empty() {
             0.0
@@ -422,8 +451,8 @@ impl InventoryUi {
         self.bags_open.resize(v.bags.len(), false);
         for (b, bag) in v.bags.iter().enumerate() {
             let rect = Rect::from_min_size(
-                pos2(x0 + b as f32 * (cell + gap), bags_y),
-                vec2(cell, cell),
+                pos2(x0 + b as f32 * (BAG_ROW_CELL + gap), bags_y),
+                Vec2::splat(BAG_ROW_CELL),
             );
             let c = bag.card.as_ref();
             if c.is_none() {
@@ -466,7 +495,7 @@ impl InventoryUi {
             }
         }
 
-        kept_slots(&ui, v, pos2(px + 620.0 - 26.0 - cell, bags_y), vec2(cell, gap), out);
+        kept_slots(&ui, v, pos2(px + 620.0 - 26.0 - BAG_ROW_CELL, bags_y), vec2(BAG_ROW_CELL, gap), out);
 
         // The character sheet, as the fight sees it (an open bag lies over it).
         let any_open = (v.bags.iter().zip(&self.bags_open)).any(|(b, o)| *o && b.card.is_some());
@@ -532,7 +561,7 @@ impl InventoryUi {
         let (bcols, bcell, bgap) = (8usize, 56.0, 6.0);
         let bw = 2.0 * 22.0 + bcols as f32 * bcell + (bcols - 1) as f32 * bgap;
         let floor = 892.0;
-        let (mut wx, mut wy, mut top) = (x0 - 4.0, bags_y + cell + 12.0, bags_y + cell + 12.0);
+        let (mut wx, mut wy, mut top) = (x0 - 4.0, bags_y + BAG_ROW_CELL + 12.0, bags_y + BAG_ROW_CELL + 12.0);
         for (b, bag) in v.bags.iter().enumerate() {
             let Some(c) = bag.card.as_ref().filter(|_| self.bags_open[b]) else {
                 continue;
@@ -935,12 +964,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_home_stone_has_its_icon_and_no_drag_key_of_a_place() {
+    fn what_is_kept_has_its_icon_no_drag_key_of_a_place_and_room_beside_the_bags() {
         let ui = solvane_base::repo::game().join("ui");
         assert!(ui.join(HOME_STONE_ICON).exists());
         assert!(HOME_STONE_KEY < BAG_KEY && HOME_STONE_KEY >= PAPERDOLL.len() as u64);
         assert!(ui.join(DUNGEONOMETER_ICON).exists());
         assert!(DUNGEONOMETER_KEY < HOME_STONE_KEY && DUNGEONOMETER_KEY >= PAPERDOLL.len() as u64);
+        assert!(ui.join(LOOM_KEY_ICON).exists());
+        assert!(LOOM_KEY_KEY < DUNGEONOMETER_KEY && LOOM_KEY_KEY >= PAPERDOLL.len() as u64);
+        // The three of them fit beside the bags.
+        let cells = solvane_rules::test_rules().economy.inventory.bag_slots + 3;
+        assert!(cells as f32 * (BAG_ROW_CELL + 10.0) - 10.0 <= 568.0);
     }
 
     fn gear(id: u64) -> Card {

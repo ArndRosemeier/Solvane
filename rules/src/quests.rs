@@ -397,12 +397,16 @@ pub enum Keepsake {
     /// Tivik's: opens the way into the dungeon whose picture one stands
     /// before (`world.json` dungeonometer).
     Dungeonometer,
+    /// Forged from the four pieces (`endgame.json` access). It opens the ring
+    /// of ice in the dragons' gallery.
+    LoomKey,
 }
 
 impl Keepsake {
     pub fn name(self) -> &'static str {
         match self {
             Keepsake::Dungeonometer => "Dungeonometer",
+            Keepsake::LoomKey => "Loom-Key",
         }
     }
 }
@@ -750,7 +754,16 @@ pub mod fixtures {
     pub const LAMP_DOCKET: &str = "khaz_docket";
     pub const VALVE_LEDGER: &str = "khaz_ledger";
     pub const LAMP_MOLD: &str = "khaz_pattern";
+    /// What the exiles, the Conclave, the giants and the dragons wrote about the other pieces of the key.
+    pub const EXILE_WRIT: &str = "fang_writ";
+    pub const KEEPERS_WARNING: &str = "fang_rule";
+    pub const INDEX_CARD: &str = "conclave_index_card";
+    pub const CONCLAVE_MINUTES: &str = "conclave_minutes";
+    pub const TWELFTH_CHAIR: &str = "conclave_chair";
+    pub const PORTERS_TALLY: &str = "hall_toll";
+    pub const GUEST_LAW: &str = "sky_guest_rule";
     pub(super) const ALL: &[&str] = &[
+        EXILE_WRIT, KEEPERS_WARNING, INDEX_CARD, CONCLAVE_MINUTES, TWELFTH_CHAIR, PORTERS_TALLY, GUEST_LAW,
         LAMP_DOCKET, VALVE_LEDGER, LAMP_MOLD,
         NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, DARK_COMPASS, WATERPROOF_BOOK, WHEEL, BLOOM, FREIGHT, FERRY, TOWER,
         SHUTTER, SIGNAL, HEART, TALLY, OLD_SLUICE, MAGS_LEDGER, GRUULS_TALLY, GIANTS_SONG,

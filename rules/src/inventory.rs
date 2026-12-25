@@ -402,6 +402,9 @@ pub struct Inventory {
     /// ([`Inventory::grant`]). It is as little a [`Loc`] as the stone.
     #[serde(default)]
     dungeonometer: bool,
+    /// The Loom-Key left of that, once it is forged. Kept in the same way.
+    #[serde(default)]
+    loom_key: bool,
     /// Ids are `id_base + n` (co-op gives each player its own base).
     id_base: u64,
     next: u64,
@@ -422,6 +425,7 @@ impl Inventory {
             heirloom: vec![],
             home_stone: true,
             dungeonometer: false,
+            loom_key: false,
             id_base,
             next: 0,
         }
@@ -443,12 +447,19 @@ impl Inventory {
         self.dungeonometer
     }
 
+    /// Whether the forged Loom-Key is in its slot.
+    pub fn has_loom_key(&self) -> bool {
+        self.loom_key
+    }
+
     /// Puts a quest's keepsake in the slot that is its own. True if it was
     /// not there yet.
     pub fn grant(&mut self, keepsake: crate::quests::Keepsake) -> bool {
-        match keepsake {
-            crate::quests::Keepsake::Dungeonometer => !std::mem::replace(&mut self.dungeonometer, true),
-        }
+        let slot = match keepsake {
+            crate::quests::Keepsake::Dungeonometer => &mut self.dungeonometer,
+            crate::quests::Keepsake::LoomKey => &mut self.loom_key,
+        };
+        !std::mem::replace(slot, true)
     }
 
     /// Gives every piece of gear the required level the current rules give

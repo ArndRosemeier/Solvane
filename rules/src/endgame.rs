@@ -38,21 +38,15 @@ pub struct SealLead {
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct KeyExtra {
-    pub faction: String,
-    pub tier: String,
-    pub star_ash_shards: u32,
-}
-
-#[derive(Deserialize, Clone, Debug, PartialEq)]
-#[serde(deny_unknown_fields)]
 pub struct Access {
     pub item: String,
     pub personal: bool,
     /// The quest that opens the story of the key.
     pub story: String,
     pub seals: Vec<SealDef>,
-    pub extra: KeyExtra,
+    /// The quest that makes one key of the four pieces, and leaves it with
+    /// the character for good ([`crate::quests::Keepsake::LoomKey`]).
+    pub forged_by: String,
     pub note: String,
 }
 
@@ -451,12 +445,10 @@ impl Rules {
                 }
             }
         }
-        self.faction(&a.extra.faction)?;
         let tiers: BTreeSet<&str> = self.factions.tiers.iter().map(|t| t.id.as_str()).collect();
-        for t in [&a.extra.tier, &self.endgame.post_cap.faction_capstones.tier] {
-            if !tiers.contains(t.as_str()) {
-                return e(format!("endgame.json: unknown faction tier `{t}`"));
-            }
+        let t = &self.endgame.post_cap.faction_capstones.tier;
+        if !tiers.contains(t.as_str()) {
+            return e(format!("endgame.json: unknown faction tier `{t}`"));
         }
         let p = &self.endgame.planes;
         if p.level != self.progression.level_cap {

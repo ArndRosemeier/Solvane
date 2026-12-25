@@ -8,6 +8,7 @@ use solvane_rules::endgame::SealDef;
 
 const NUMERALS: [&str; 4] = ["I", "II", "III", "IV"];
 const FOUND: &str = "In your keeping.";
+const WHOLE: &str = "Forged. It is one key again.";
 const UNKNOWN: &str = "Nobody has found out yet where this one lies.";
 
 /// The page is there from the first step of the story, or from the first
@@ -23,6 +24,16 @@ fn word<'a>(seal: &'a SealDef, book: &QuestBook, log: &QuestLog) -> &'a str {
     }
     let lead = seal.lead.as_ref().filter(|l| book.begun(log, &l.quest));
     lead.map_or(UNKNOWN, |l| &l.text)
+}
+
+/// How far the key is, under its name.
+fn state(rules: &Rules, log: &QuestLog) -> String {
+    let access = &rules.endgame.access;
+    if log.done.contains(&access.forged_by) {
+        return WHOLE.into();
+    }
+    let have = access.seals.iter().filter(|s| log.seals.contains(&s.id)).count();
+    format!("{have} of {} pieces", access.seals.len())
 }
 
 impl QuestUi {
@@ -54,9 +65,7 @@ impl QuestUi {
         let l = page.left.min + vec2(56., 44.);
         let w = page.left.width() - 112.;
         ui.ink_label(page, l, Align2::LEFT_TOP, "The Loom-Key", "ink_region", 0., 0.);
-        let have = seals.iter().filter(|s| log.seals.contains(&s.id)).count();
-        let count = format!("{have} of {} pieces", seals.len());
-        ui.ink_label(page, l + vec2(0., 48.), Align2::LEFT_TOP, &count, "ink_sub", 0.1, 0.);
+        ui.ink_label(page, l + vec2(0., 48.), Align2::LEFT_TOP, &state(self.rules, log), "ink_sub", 0.1, 0.);
         let mut y = 100.;
         for (seal, numeral) in seals.iter().zip(NUMERALS) {
             let at = l + vec2(0., y);
@@ -143,5 +152,8 @@ mod tests {
         book.on_seal(&mut stray, &forge.id);
         assert!(known(rules, &book, &stray));
         assert_eq!(word(forge, &book, &stray), FOUND);
+        assert_eq!(state(rules, &stray), "1 of 4 pieces");
+        stray.done.insert(rules.endgame.access.forged_by.clone());
+        assert_eq!(state(rules, &stray), WHOLE);
     }
 }

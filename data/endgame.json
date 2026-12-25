@@ -17,7 +17,7 @@
           "quest": "a_question_for_the_dwarves",
           "text": "Somewhere far down in the Sunken Forge of Bel-Khaz, south of Khaz-Dûrn. Level 30."
         },
-        "note": "Thorek's oath-ember, re-tempered at 50+ by any Smith of Artisan rank."
+        "note": "The bit of the key. Thorek kept it on his anvil."
       },
       {
         "id": "seal_of_the_fang",
@@ -27,6 +27,10 @@
           "azzaroth"
         ],
         "reagent": null,
+        "lead": {
+          "quest": "what_orelian_was_promised",
+          "text": "Swallowed by the serpent in the Ziggurat of the Shattered Fang, in the Verdant Rim. Level 48."
+        },
         "note": "A shard of Azzaroth's emerald heart."
       },
       {
@@ -37,6 +41,10 @@
           "magister_malveron"
         ],
         "reagent": "Astrolabe Key of the Outer Veils",
+        "lead": {
+          "quest": "what_orelian_was_promised",
+          "text": "Malveron has it, in the drowned Vault of the Pale Conclave off the Sundered Coast. Level 52."
+        },
         "note": "The Astrolabe Key is this seal's reagent (03 §3.8)."
       },
       {
@@ -48,15 +56,15 @@
           "kaelithra"
         ],
         "reagent": "Veil-Touched Dragon-Tear",
+        "lead": {
+          "quest": "the_unfinished_sentence",
+          "text": "Left on the Last Table, in the far north. The Frost-Thane and the dragons each say they have it. Level 58."
+        },
         "note": "Either the Frost-Thane (giant side) or Kaelithra (dragon side, her Dragon-Tear); the faction triangle decides which the player can reach."
       }
     ],
-    "extra": {
-      "faction": "way_spire_keepers",
-      "tier": "kindly",
-      "star_ash_shards": 20
-    },
-    "note": "Four seals plus Kindly standing with the Way-Spire Keepers and 20 Star-Ash Shards forge the Loom-Key at any Way-Spire (01 §4.1 'crafted or earned' are the same key)."
+    "forged_by": "four_pieces_one_voice",
+    "note": "The four pieces become one key at the Way-Spire of Cinderwick, in the hands of its keeper (Arnd, 2026-12-25: no shards to gather, no smith to find; the story itself earns the Keepers' standing)."
   },
   "tether": {
     "anchor": "any_sealed_member",
