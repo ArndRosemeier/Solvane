@@ -51,6 +51,8 @@ pub enum Posture {
     /// Fixed horizontal heading of the plate, in world coordinates.
     Plated([f32; 2]),
     Exposed,
+    /// On the wing (`flight.rs`): hurt like any other, but it does nothing itself.
+    Aloft,
 }
 
 impl Fight<'_> {
@@ -76,7 +78,7 @@ impl Fight<'_> {
         let p = self.unit(target);
         let spec = &self.rules.ai.lunge;
         match p.posture {
-            None => 1.,
+            None | Some(Posture::Aloft) => 1.,
             Some(Posture::Exposed) => spec.flank_multiplier,
             Some(Posture::Plated([x, z])) => {
                 let from = self.unit(user).pos();

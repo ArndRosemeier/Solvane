@@ -234,7 +234,7 @@ fn main() -> EngineResult<()> {
                     }
                 }
                 mob.fx.update(
-                    world, mob.id, &eyes, mob.at, mob.yaw, m.scale, true, frame.time, frame.dt,
+                    world, mob.id, solvane_game::fx_bodies::Medium { volumes: &eyes, ghost: None }, mob.at, mob.yaw, m.scale, true, frame.time, frame.dt,
                     i as u32,
                 )?;
             }

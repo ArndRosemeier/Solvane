@@ -167,6 +167,9 @@ pub enum Cheat {
     Die,
     /// The current target dies at once (no XP: nobody killed it).
     KillTarget,
+    /// The current target drops to half its health at once (to try what a
+    /// boss does then).
+    HalveTarget,
     /// The current target (an ordinary mob of a camp with a ring) becomes a
     /// veteran, out on its round (to try veterans without waiting for one).
     VeteranTarget,

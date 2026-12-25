@@ -67,7 +67,7 @@ def check():
         ("game/src/host_swim.rs", "breath_tick", "harm"),
         ("game/src/host_fall.rs", "fall_hurts", "harm"),
         ("game/src/host_lava.rs", "lava_tick", "harm"),
-        ("game/src/host_cheat.rs", "cheat", "harm"),
+        ("game/src/host_cheat.rs", "cheat_wound", "harm"),
         # The ability sweep's bench (SOLVANE_DEMO=abilities): wounds before a
         # heal, a fall before a resurrection, a worn-down dummy.
         ("game/src/host_training.rs", "bench_wound", "harm"),

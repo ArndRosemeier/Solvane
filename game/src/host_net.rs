@@ -118,6 +118,9 @@ pub struct MobNet {
     /// The seed of the weapon it carries.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub arms: Option<u64>,
+    /// On the wing to another place (host_flight.rs).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub aloft: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub underground: bool,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -322,6 +325,7 @@ pub(super) fn mob_net(host: &Host, m: &Mob) -> MobNet {
         act: m.act,
         veteran: m.veteran,
         arms: m.arms,
+        aloft: m.aloft,
         underground: m.underground,
         watch: host.camps.get(m.camp).is_some_and(|c| c.watch.is_some()),
     }
@@ -346,6 +350,7 @@ fn parked_mob_net(unit: UnitId, now: f32) -> MobNet {
         act: LifeAct::Idle,
         veteran: None,
         arms: None,
+        aloft: false,
         underground: false,
         watch: false,
     }
@@ -1095,6 +1100,7 @@ impl Host {
             faction,
             veteran: None,
             arms: m.arms,
+            aloft: m.aloft,
         });
         if m.camp != usize::MAX {
             self.camp_mobs.entry(m.camp).or_default().push(u);
@@ -1361,6 +1367,7 @@ pub fn follow(body: [f32; 3], to: [f32; 3], yaw_deg: f32, speed: f32, dt: f32) -
 fn apply_mob(m: &mut Mob, n: &MobNet) {
     m.act = n.act;
     m.arms = n.arms;
+    m.aloft = n.aloft;
     m.dead_since = n.dead_since;
     m.returning = n.returning;
     m.respawn_at = if n.wild.is_some() && n.respawn_at == PARKED {

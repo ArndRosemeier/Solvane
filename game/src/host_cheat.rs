@@ -57,27 +57,13 @@ impl Host {
                 format!("Health and power at {:.0} %", share * 100.0)
             }
             Cheat::Die if self.fight.unit(unit).alive() => {
-                let hp = self.fight.unit(unit).hp();
-                let unhurt = self.fight.unhurt(unit);
-                self.fight.set_unhurt(unit, false);
-                self.fight.harm(unit, hp + 1.0, Cause::Status("cheat".into()));
-                self.fight.set_unhurt(unit, unhurt);
-                self.drain_fight();
+                self.cheat_wound(unit, 0.0);
                 "You died".to_string()
             }
             Cheat::Die => "You are already dead".to_string(),
-            Cheat::KillTarget => match self.fight.unit(unit).target() {
-                Some(t) if t != unit && self.fight.unit(t).alive() => {
-                    let hp = self.fight.unit(t).hp();
-                    let unhurt = self.fight.unhurt(t);
-                    self.fight.set_unhurt(t, false);
-                    self.fight.harm(t, hp + 1.0, Cause::Status("cheat".into()));
-                    self.fight.set_unhurt(t, unhurt);
-                    self.drain_fight();
-                    "Target killed".to_string()
-                }
-                _ => "No living target to kill".to_string(),
-            },
+            Cheat::KillTarget => self.cheat_target(unit, 0.0, "Target killed"),
+            // (A little under: the next blow sets off what it does from half health.)
+            Cheat::HalveTarget => self.cheat_target(unit, 0.49, "Target at half health"),
             Cheat::VeteranTarget => self.cheat_veteran(unit),
             Cheat::PutAt { feet, yaw_deg } => {
                 self.put_player(who, feet, yaw_deg);
@@ -187,6 +173,28 @@ impl Host {
             n += 1;
         }
         n
+    }
+
+    /// [`Self::cheat_wound`] for the target of `unit`, if it has one.
+    fn cheat_target(&mut self, unit: super::UnitId, share: f32, said: &str) -> String {
+        match self.fight.unit(unit).target() {
+            Some(t) if t != unit && self.fight.unit(t).alive() => {
+                self.cheat_wound(t, share);
+                said.to_string()
+            }
+            _ => "No living target".to_string(),
+        }
+    }
+
+    /// Brings a unit down to `share` of its health (0: dead), god mode or not.
+    fn cheat_wound(&mut self, id: super::UnitId, share: f32) {
+        let over = self.fight.unit(id).hp() - self.fight.max_hp(id) * share;
+        let more = if share > 0.0 { 0.0 } else { 1.0 };
+        let unhurt = self.fight.unhurt(id);
+        self.fight.set_unhurt(id, false);
+        self.fight.harm(id, over + more, Cause::Status("cheat".into()));
+        self.fight.set_unhurt(id, unhurt);
+        self.drain_fight();
     }
 }
 

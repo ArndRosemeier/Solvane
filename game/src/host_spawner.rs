@@ -689,6 +689,7 @@ impl Host {
             faction,
             veteran: None,
             arms: None,
+            aloft: false,
         });
         self.camp_mobs.entry(c).or_default().push(unit);
         self.bind_fixture_actor(&cm.creature, unit);

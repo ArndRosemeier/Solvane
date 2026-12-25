@@ -14,11 +14,12 @@
 //! `GNOLL_LANTERN=1` carries the player's lantern at the camera (`=<metres>`: a
 //! bright work light reaching that far). `GNOLL_LAND=0` leaves the rock away: a
 //! quick look at the stonework and the lamps alone. `GNOLL_MOBS=<camp>,...` puts
-//! the creatures of these camps in their rooms (`dwellers.rs`). The dungeon's wonders
+//! the creatures of these camps in their rooms (`dwellers.rs`), `GNOLL_FIGHT=<camp>` lets one fight there (`fight.rs`). The dungeon's wonders
 //! are there as in the game; `GNOLL_WONDERS=0` leaves them out.
 //!
 //! Run: `cargo run --release -p gnollcrag`; shots: see `calibration/README.md`.
 mod dwellers;
+mod fight;
 
 use engine::flat;
 use engine::glam::Vec2;
@@ -157,7 +158,9 @@ fn main() -> EngineResult<()> {
     let mut realms = solvane_game::realm::Realms::load(&data.join("looks/realms.json")).map_err(bad)?;
     let mut rotors = vec![];
     let mut spills = vec![];
+    let mut embers = vec![];
     let dwellers = dwellers::Dwellers::load(&data, &warren)?;
+    let mut bout = fight::Bout::load(&data, &warren, &area, &c)?;
     let mut frame_no = 0u64;
     let mut shown_view = String::new();
     let mut lantern: Option<LampId> = None;
@@ -193,6 +196,7 @@ fn main() -> EngineResult<()> {
                 world.report("dungeon_props", shown.props);
                 rotors = shown.rotors;
                 spills = shown.spills;
+                embers = shown.embers;
                 if let Some(made) = wonder.take() {
                     wonders = Some(Wonders::spawn(world, made, vec![warren.clone()])?);
                 }
@@ -242,6 +246,11 @@ fn main() -> EngineResult<()> {
             let yaw = flat::yaw_of(d);
             let pitch = d.y.atan2(Vec2::new(d.x, d.z).length()).to_degrees();
             world.look_first_person(eye, yaw, pitch);
+            if let Some(b) = &mut bout {
+                // The camera stands at the eye and keeps the beast in view.
+                let at = b.play(world, frame.dt)? + Vec3::Y * 3.0;
+                world.look_at_up(eye, at, Vec3::Y);
+            }
             let solvane = || solvane_game::realm::Outside {
                 sky: Some(PhysicalSky::at_hour(hour)),
                 atmosphere: None,
@@ -256,6 +265,9 @@ fn main() -> EngineResult<()> {
             }
             for s in &mut spills {
                 s.sync(world)?;
+            }
+            for e in &mut embers {
+                e.sync(world)?;
             }
             // GNOLL_LANTERN=1: the player's lantern at the camera's hip;
             // GNOLL_LANTERN=<metres>: a bright white work light that far.
