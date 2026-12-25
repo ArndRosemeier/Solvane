@@ -177,6 +177,21 @@ pub(super) struct Plan {
     blocks: Vec<(Place, Vec3)>,
 }
 
+/// Whether something `size` metres across at `p` lies over the rim of a
+/// mouth, where the land falls away beside it: the voxels round such a rim
+/// off, so it would hang in the air.
+fn over_a_rim(p: Vec3, size: f32, land: &dyn Fn(f32, f32) -> f32) -> bool {
+    // (Under the land there is no rim.)
+    if land(p.x, p.z) > p.y + 3. {
+        return false;
+    }
+    let reach = 0.5 + size * 0.5;
+    (0..8).any(|k| {
+        let to = Vec2::from_angle(k as f32 * std::f32::consts::FRAC_PI_4) * reach;
+        land(p.x + to.x, p.z + to.y) < p.y - 0.8 * reach
+    })
+}
+
 pub(super) fn prepare_litter(
     warren: &Warren,
     keep_clear: &[(Vec3, f32)],
@@ -194,9 +209,10 @@ pub(super) fn prepare_litter(
         })
         .filter(|l| {
             let p = Vec3::from_array(l.at);
-            !keep_clear
-                .iter()
-                .any(|(c, r)| c.distance(p) < r + l.size_m * 0.5)
+            !over_a_rim(p, l.size_m, land)
+                && !keep_clear
+                    .iter()
+                    .any(|(c, r)| c.distance(p) < r + l.size_m * 0.5)
         })
         .collect();
     let mut plan = Plan::default();
@@ -334,6 +350,16 @@ mod tests {
                 assert!((p.y - ground).abs() < 0.015, "{yaw}: {p} over {ground}");
             }
         }
+    }
+    #[test]
+    fn litter_keeps_off_a_mouths_rim_but_lies_on_slopes_and_under_the_land() {
+        let brow = |x: f32, _: f32| if x < 0. { 10. } else { 7. };
+        assert!(over_a_rim(Vec3::new(-0.3, 10., 0.), 0.4, &brow));
+        assert!(!over_a_rim(Vec3::new(-2., 10., 0.), 0.4, &brow));
+        // Deep inside, the land's own edge far above means nothing.
+        assert!(!over_a_rim(Vec3::new(-0.3, 2., 0.), 0.4, &brow));
+        let slope = |x: f32, _: f32| x * 0.6;
+        assert!(!over_a_rim(Vec3::new(1., 0.6, 0.), 0.4, &slope));
     }
     #[test]
     fn a_broken_stone_is_closed_flat_faced_and_of_its_size() {
