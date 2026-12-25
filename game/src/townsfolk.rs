@@ -43,6 +43,7 @@ use engine::settlement::town::{BuildingForm, BuildingKind, FixtureKind, TownBuil
 use engine::settlement::town_wall;
 use engine::townsfolk::plan_yaw_deg;
 use serde::Deserialize;
+use solvane_areas::dungeon::Warren;
 use solvane_areas::world::WorldMap;
 use solvane_rules::quests::{Person, QuestBook};
 use solvane_rules::save::{Body, Look};
@@ -1112,6 +1113,25 @@ impl Folk {
         } else if stands.is_none() && here {
             self.camped.remove(&person.town);
             self.town_gone(world, &person.town);
+        }
+        Ok(())
+    }
+
+    /// Whoever holds the door of a realm is there while somebody is near.
+    pub fn realms_near(&mut self, world: &mut World, dungeons: &[Arc<Warren>], views: &[Vec3]) -> Result<(), String> {
+        let book = self.book.clone();
+        for (person, end) in crate::realm::keepers(dungeons, &book) {
+            let away = views.iter().map(|v| solvane_base::flat::dist(*v, end.at)).fold(f32::MAX, f32::min);
+            let here = self.camped.contains(&person.town);
+            if !here && away < CAMP_IN_M {
+                let [x, _, z] = end.at;
+                let spot = [x.into(), z.into(), f64::from(90.0 - end.yaw_deg).to_radians()];
+                self.camped.insert(person.town.clone());
+                self.arrive(&person.town, &person.people, vec![(person.clone(), StandingPost { spot, deck: None })], None)?;
+            } else if here && away > CAMP_OUT_M {
+                self.camped.remove(&person.town);
+                self.town_gone(world, &person.town);
+            }
         }
         Ok(())
     }

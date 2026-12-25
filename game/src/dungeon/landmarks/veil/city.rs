@@ -4,6 +4,9 @@
 use super::*;
 use crate::dungeon::landmarks::forms::{arc_line, beam, hoop, lathe, turned};
 use crate::dungeon::landmarks::hewn::{axes, block, SAWN};
+use solvane_areas::dungeon::PieceKind;
+use solvane_areas::noise::noise2;
+use std::collections::BTreeMap;
 use std::f32::consts::FRAC_PI_2;
 
 /// The spire the city climbs to, from the middle of the realm, and how wide.
@@ -18,12 +21,12 @@ const POST_M: f32 = 2.1;
 const BERTH_M: f32 = 3.5;
 const TRIES: usize = 2600;
 
-fn patina(rng: &mut Rng) -> Color {
-    dimmed(rgb(96, 158, 132), rng.range([0.7, 1.05]))
+pub(super) fn patina(rng: &mut Rng) -> Color {
+    dimmed(rgb(88, 128, 114), rng.range([0.62, 1.]))
 }
 
-fn iron(rng: &mut Rng) -> Color {
-    dimmed(rgb(150, 104, 72), rng.range([0.6, 1.]))
+pub(super) fn iron(rng: &mut Rng) -> Color {
+    dimmed(rgb(82, 70, 68), rng.range([0.6, 1.]))
 }
 
 /// One kind of house, built round its own middle with its front to +z.
@@ -59,17 +62,27 @@ impl House {
 
 /// What a house is made of while it is being built.
 #[derive(Default)]
-struct Built {
-    stone: Mesh,
+pub(super) struct Built {
+    pub stone: Mesh,
     /// Green bronze, and rusted iron.
-    bronze: Mesh,
-    fire: Mesh,
+    pub bronze: Mesh,
+    pub fire: Mesh,
+    /// Where it lights what stands round it: colour, power and reach.
+    pub lamps: Vec<(Vec3, Color, f32, f32)>,
 }
 
 /// How high the city stands at a place, over the gold.
 fn heap(at: Vec2) -> f32 {
     let hill = |c: [f32; 2], high: f32, wide: f32| high * (-(at.distance(c.into()) / wide).powf(1.35)).exp();
     13. + hill(SPIRE, 104., 104.).max(hill(HEAP, 52., 92.))
+}
+
+/// Whether the gold lies open at a place, from the middle of the realm: wide
+/// bends of it, and all of it round the gate, so that one sees what the
+/// bridge crosses.
+fn river(seed: u64, at: Vec2) -> bool {
+    let bend = |k: u64, wide: f32| (noise2(seed ^ k, at.x / wide, at.y / wide) - 0.5).abs();
+    bend(0x51, 105.) < 0.085 || bend(0x52, 160.) < 0.05 || at.distance(Vec2::new(38., 186.)) < 100.
 }
 
 /// Where the houses stand: thick round the spire, thin at the shores, and
@@ -82,7 +95,11 @@ fn plan(realm: &Realm, seed: u64, clear: impl Fn(Vec2, f32) -> bool) -> Vec<Hous
         // Thicker towards the heaps than an even throw would be.
         let from = Vec2::from(if rng.f32() < 0.6 { SPIRE } else { HEAP }) * 0.55;
         let local = from + Vec2::from_angle(a) * (realm.basin_m - 30.) * rng.f32();
-        let kind = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 4][(rng.f32() * 10.99) as usize];
+        // Rivers of gold run between the islands of houses.
+        if river(seed, local) {
+            continue;
+        }
+        let kind = [0, 0, 0, 1, 1, 2, 2, 2, 3, 3, 4][(rng.f32() * 10.99) as usize];
         let size = rng.range([0.8, 1.3]);
         let house = House {
             at: local,
@@ -98,7 +115,7 @@ fn plan(realm: &Realm, seed: u64, clear: impl Fn(Vec2, f32) -> bool) -> Vec<Hous
         if far > 0.93 || off_spire < r * 0.8 || rng.f32() < far * 0.55 {
             continue;
         }
-        let apart = rng.range([0.72, 1.25]);
+        let apart = rng.range([0.7, 1.05]);
         if out.iter().any(|h| h.at.distance(local) < (h.radius() + r) * apart) || !clear(local, r + BERTH_M) {
             continue;
         }
@@ -113,7 +130,7 @@ fn plan(realm: &Realm, seed: u64, clear: impl Fn(Vec2, f32) -> bool) -> Vec<Hous
 }
 
 /// The whole city: its houses, their foundations in the gold and the spire.
-pub(super) fn raise(w: &Warren, realm: &Realm, batches: &mut Batch, solids: &mut Stops) -> EngineResult<Live> {
+pub(super) fn raise(w: &Warren, realm: &Realm, sheaf: &mut Sheaf, batches: &mut Batch, lamps: &mut Vec<Lamp>, solids: &mut Stops) -> EngineResult<Live> {
     let seed = w.file().seed;
     let clear = |at: Vec2, r: f32| {
         let spots = (0..12).map(|k| Vec2::from_angle(TAU * k as f32 / 12.) * r);
@@ -121,15 +138,31 @@ pub(super) fn raise(w: &Warren, realm: &Realm, batches: &mut Batch, solids: &mut
             let (x, z) = (realm.at[0] + at.x + d.x, realm.at[1] + at.y + d.y);
             w.realm_height(x, z).is_some_and(|h| (h - realm.height(seed, x, z)).abs() < 0.05)
         });
-        kept && w.file().crossings.iter().all(|c| {
+        // A roofed room stands in the land without showing in its height.
+        let rooms = w.file().pieces.iter().all(|p| match &p.kind {
+            PieceKind::Chamber { at: c, size, .. } => {
+                let off = (at - Vec2::new(c[0] - realm.at[0], c[2] - realm.at[1])).abs() - Vec2::new(size[0], size[2]);
+                off.max(Vec2::ZERO).length() > r
+            }
+            _ => true,
+        });
+        kept && rooms && w.file().crossings.iter().all(|c| {
             let [a, b] = [c.from, c.to].map(|p| Vec2::new(p[0] - realm.at[0], p[2] - realm.at[1]));
             let t = ((at - a).dot(b - a) / (b - a).length_squared()).clamp(0., 1.);
             at.distance(a + (b - a) * t) > r + c.width_m * 0.5
         })
     };
-    let houses = plan(realm, seed, clear);
+    let mut houses = plan(realm, seed, clear);
     let mut rng = Rng::new(seed ^ 0xF0F0);
-    for (kind, take) in (0..KINDS.len()).flat_map(|k| (0..TAKES).map(move |t| (k, t))) {
+    let looks = || (0..KINDS.len()).flat_map(|k| (0..TAKES).map(move |t| (k, t)));
+    let mut built = vec![];
+    for (kind, _) in looks() {
+        let mut b = Built::default();
+        b.build(KINDS[kind].0, &mut rng)?;
+        built.push(b);
+    }
+    let levels = settle(&mut houses, &built.iter().map(Built::levels).collect::<Vec<_>>());
+    for ((kind, take), b) in looks().zip(built) {
         let places: Vec<Place> = (houses.iter())
             .filter(|h| h.kind == kind && h.take == take)
             .map(|h| {
@@ -137,27 +170,71 @@ pub(super) fn raise(w: &Warren, realm: &Realm, batches: &mut Batch, solids: &mut
             })
             .collect();
         if !places.is_empty() {
-            let mut b = Built::default();
-            b.build(KINDS[kind].0, &mut rng)?;
             b.publish(places, batches)?;
         }
     }
-    foundations(realm, &houses, batches, &mut rng)?;
+    foundations(realm, (&houses, &levels), sheaf, batches, &mut rng)?;
     for h in &houses {
         let (r, tall) = (h.radius() * 0.72, h.floor - realm.lava_m + 14.);
         let at = Place::new(realm.at[0] + h.at.x, realm.lava_m + tall * 0.5, realm.at[1] + h.at.y);
         solids.push((at.with_yaw_deg(h.yaw), v(r, tall * 0.5, r)));
     }
     spire(realm, batches, &mut rng)?;
-    rising(realm, &houses, &mut rng)
+    let basins = super::stages::raise(w, realm, batches, lamps, solids)?;
+    let mut gold = rising(realm, &houses, &basins, &mut rng)?;
+    super::stages::gutters(w, realm, &mut gold, batches)?;
+    Ok(Live {
+        mesh: gold.prepare(),
+        at: Place::new(realm.at[0], 0., realm.at[1]),
+        name: "gold rise",
+        material: skin("gold rise", 3.4, [2.4, 0., 0.75]).param(1, [1., 1., 0., 0.]),
+    })
 }
 
+/// How far two level faces have to lie apart to be told apart from afar.
+const APART_M: f32 = 0.012;
+
+/// Raises or lowers houses, by less than a metre, until no floor, course or sill
+/// of one lies level with one of a neighbour it runs into. Gives back the
+/// levels of every house, over the world's zero.
+fn settle(houses: &mut [House], levels: &[Vec<f32>]) -> Vec<Vec<f32>> {
+    let mut out: Vec<Vec<f32>> = vec![];
+    for i in 0..houses.len() {
+        let h = &houses[i];
+        let near: Vec<f32> = (houses[..i].iter().zip(&out))
+            .filter(|(n, _)| n.at.distance(h.at) < (n.radius() + h.radius()) * 1.3)
+            .flat_map(|(_, l)| l.iter().copied())
+            .collect();
+        let own = |floor: f32| -> Vec<f32> {
+            levels[h.kind * TAKES + h.take].iter().map(|y| floor + y * h.size).chain([floor + SLAB_UP_M]).collect()
+        };
+        let clash = |floor: &f32| own(*floor).iter().filter(|a| near.iter().any(|b| (*a - b).abs() < APART_M)).count();
+        let steps = (0..160).map(|k| h.floor + (k / 2 + k % 2) as f32 * 0.011 * if k % 2 == 0 { 1. } else { -1. });
+        let floor = steps.min_by_key(clash).unwrap_or(h.floor);
+        out.push(own(floor));
+        houses[i].floor = floor;
+    }
+    out
+}
+
+/// How high the slab under a house stands over its floor.
+const SLAB_UP_M: f32 = 0.15;
+
 /// The sheaves of columns the houses stand on, down into the gold.
-fn foundations(realm: &Realm, houses: &[House], batches: &mut Batch, rng: &mut Rng) -> EngineResult<()> {
+fn foundations(realm: &Realm, (houses, levels): (&[House], &[Vec<f32>]), sheaf: &mut Sheaf, batches: &mut Batch, rng: &mut Rng) -> EngineResult<()> {
     const PARTS: usize = 6;
     let mut parts: Vec<Mesh> = (0..PARTS).map(|_| Mesh::new()).collect();
     let (across, down) = (POST_M * 1.75, POST_M * 1.52);
-    for h in houses {
+    // The highest first: its columns carry it down through its neighbours,
+    // which stand against them.
+    let mut order: Vec<&House> = houses.iter().collect();
+    order.sort_by(|a, b| b.floor.total_cmp(&a.floor));
+    for h in order {
+        let near: Vec<f32> = (houses.iter().zip(levels))
+            .filter(|(n, _)| n.at.distance(h.at) < (n.radius() + h.radius()) * 1.3)
+            .flat_map(|(_, l)| l.iter().copied())
+            .collect();
+        let mut own = vec![];
         let part = ((h.at.to_angle() / TAU + 0.5) * PARTS as f32) as usize % PARTS;
         let r = h.radius();
         let n = (r * 1.5 / down) as i32 + 1;
@@ -166,32 +243,61 @@ fn foundations(realm: &Realm, houses: &[House], batches: &mut Batch, rng: &mut R
             let d = Vec2::new(i as f32 * across + shift, j as f32 * down);
             // Past the house's edge the columns break off lower and lower.
             let out = (d.length() - r) / POST_M;
-            let top = if out < 0. { rng.range([-0.5, -0.05]) } else { -out.powf(1.5) * rng.range([2., 9.]) };
+            let mut head = || if out < 0. { rng.range([-0.5, -0.05]) } else { -out.powf(1.5) * rng.range([2., 9.]) };
+            let level = |top: &f32| near.iter().any(|l| (l - h.floor - top).abs() < APART_M);
+            let mut top = head();
+            for _ in 0..12 {
+                if level(&top) {
+                    top = head();
+                }
+            }
             if out > 3.2 || h.floor + top < realm.lava_m + 1. || out < -4.5 {
                 continue;
             }
             let p = h.at + d;
+            if sheaf.taken(p, POST_M * 0.9) {
+                continue;
+            }
+            own.push(p);
             let shade = dimmed(basalt(), rng.range([0.55, 1.05]));
-            column(&mut parts[part], v(p.x, realm.lava_m - 3., p.y), h.floor + top, POST_M, shade, rng)?;
+            column(&mut parts[part], v(p.x, realm.lava_m - 7., p.y), h.floor + top, POST_M, shade, rng)?;
+        }
+        for p in own {
+            sheaf.add(p, POST_M * 0.9);
         }
         // Its floor closes over the columns in the middle.
         let slab = v(r * 0.78, 0.7, r * 0.78);
         let ax = axes(h.yaw);
-        block(&mut parts[part], v(h.at.x, h.floor - 0.55, h.at.y), ax, slab, dimmed(basalt(), 0.8), SAWN, rng)?;
+        block(&mut parts[part], v(h.at.x, h.floor + SLAB_UP_M - 0.7, h.at.y), ax, slab, dimmed(basalt(), 0.8), SAWN, rng)?;
     }
     for mut m in parts.into_iter().filter(|m| m.face_count() > 0) {
-        stone_of("basalt_face", 3.1, &mut m)?;
+        stone_of(STONE, 3.1, &mut m)?;
         batches.push((m.prepare(), vec![Place::new(realm.at[0], 0., realm.at[1])]));
     }
     Ok(())
 }
 
 impl Built {
-    fn publish(mut self, places: Vec<Place>, batches: &mut Batch) -> EngineResult<()> {
-        stone_of("basalt_face", 2.6, &mut self.stone)?;
+    /// The heights of its level faces, those one can see from afar.
+    fn levels(&self) -> Vec<f32> {
+        let mut found: BTreeMap<i32, f32> = BTreeMap::new();
+        for m in [&self.stone, &self.bronze].map(Mesh::build) {
+            for t in m.indices.chunks_exact(3) {
+                let [a, b, c] = [t[0], t[1], t[2]].map(|i| m.positions[i as usize]);
+                let face = (b - a).cross(c - a) * 0.5;
+                if face.y.abs() > 0.02 && face.y.abs() > face.length() * 0.999 {
+                    *found.entry((a.y * 200.).round() as i32).or_default() += face.y.abs();
+                }
+            }
+        }
+        found.into_iter().filter(|(_, area)| *area > 0.8).map(|(y, _)| y as f32 / 200.).collect()
+    }
+
+    pub(super) fn publish(mut self, places: Vec<Place>, batches: &mut Batch) -> EngineResult<()> {
+        stone_of(STONE, 2.6, &mut self.stone)?;
         finish::bronze()?.apply_triplanar(&mut self.bronze)?;
         self.bronze.set_surface_material(SurfaceMaterial { metallic: 0.5, roughness: 0.6, ..Default::default() });
-        self.fire.set_surface_material(glow(4.2));
+        self.fire.set_surface_material(glow(2.3));
         for m in [self.stone, self.bronze, self.fire] {
             if m.face_count() > 0 {
                 batches.push((m.prepare(), places.clone()));
@@ -243,7 +349,14 @@ impl Built {
                     y += tall;
                     r *= if k == 2 { 0.62 } else { 0.84 };
                 }
-                self.roof(v(0., y, 0.), r + 1.6, 9., rng)
+                // A crown of fire bowls, with a stack through the middle.
+                for (x, z) in BOTH.into_iter().flat_map(|x| BOTH.map(|z| (x * r, z * r))) {
+                    let bowl = [(0., 0.4, 0.), (1.2, 0.45, 0.), (1.7, 1., 0.), (2.1, 1.05, 0.)];
+                    turned(&mut self.bronze, v(x, y + 0.3, z), bowl, 10, iron(rng))?;
+                    turned(&mut self.fire, v(x, y + 0.3, z), [(1.9, 0.85, 0.), (2.16, 0.85, 0.)], 10, rgb(255, 140, 44))?;
+                }
+                self.chimney(v(0., y, 0.), r * 0.5, rng.range([9., 15.]), rng)?;
+                self.pipes(v(0., 9., 6.6), 5.2, rng)
             }
         }
     }
@@ -274,9 +387,9 @@ impl Built {
             for k in 0..n {
                 let c = foot + side * ((k as f32 + 0.5) * bay - wide) + dir * reach;
                 let w = (bay - 2.2).clamp(0.9, 3.2);
-                for (low, high) in [(1.6, tall * 0.56 - 0.5), (tall * 0.56 + 0.7, tall - 1.1)] {
+                for (low, high, lit) in [(1.6, tall * 0.56 - 0.5, 0.55), (tall * 0.56 + 0.7, tall - 1.1, 0.34)] {
                     if high - low > 1.5 {
-                        self.mouth(c + Y * low, dir, [w, high - low], rng.f32() < 0.66, rng)?;
+                        self.mouth(c + Y * low, dir, [w, high - low], rng.f32() < lit, rng)?;
                     }
                 }
             }
@@ -305,7 +418,7 @@ impl Built {
         let at = |(x, y): (f32, f32), d: f32| sill + side * x + Y * y + out * d;
         let pane = if lit { &mut self.fire } else { &mut self.bronze };
         let shade = |y: f32| match lit {
-            true => rgb(255, 214, 120).lerp(rgb(255, 122, 34), (y / tall).clamp(0., 1.)),
+            true => rgb(255, 176, 66).lerp(rgb(226, 82, 16), (y / tall).clamp(0., 1.)),
             false => dimmed(rgb(70, 92, 84), 0.5),
         };
         let mut ids = vec![];
@@ -384,7 +497,7 @@ impl Built {
             }
         }
         hoop(&mut self.bronze, foot + Y * 1.5, X, Z, r, 0.4, dimmed(green, 0.8))?;
-        let top = foot + Y * (line[9].0 - 0.2);
+        let top = foot + Y * (line[9].0 - 0.2 - r * 0.05);
         let n = r * 0.2;
         turned(&mut self.fire, top, [(0., n * 0.8, 0.), (n * 1.7, n * 0.8, 0.)], 8, rgb(255, 176, 74))?;
         for k in 0..8 {
@@ -466,6 +579,10 @@ impl Built {
         block(&mut self.stone, head - arm * 3.6 - Y * 0.9, axes(30.), v(1., 0.8, 0.9), basalt(), SAWN, rng)?;
         let hook = tip - arm * 0.4 - Y * rng.range([5., 8.]);
         beam(&mut self.bronze, tip - arm * 0.4, hook, 0.1, rust)?;
+        // The bail it hangs by.
+        for s in BOTH {
+            beam(&mut self.bronze, hook, hook + X * s * 1. - Y * 0.35, 0.1, rust)?;
+        }
         turned(&mut self.bronze, hook - Y * 1.9, [(0., 0.7, 0.), (1.4, 1., 0.), (1.5, 1.1, 0.), (1.7, 1.1, 0.)], 12, rust)?;
         turned(&mut self.fire, hook - Y * 1.9, [(1.5, 0.9, 0.), (1.76, 0.9, 0.)], 12, rgb(255, 190, 90))
     }
@@ -528,25 +645,24 @@ fn spire(realm: &Realm, batches: &mut Batch, rng: &mut Rng) -> EngineResult<()> 
 
 /// Gold goes up: from the lake into the mouths of the houses that drink it,
 /// and past them, out of the lake, to break into drops far overhead.
-fn rising(realm: &Realm, houses: &[House], rng: &mut Rng) -> EngineResult<Live> {
+fn rising(realm: &Realm, houses: &[House], basins: &[Vec3], rng: &mut Rng) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     for h in houses {
         let up = h.floor - realm.lava_m;
-        if rng.f32() > 0.42 || !(14. ..90.).contains(&up) {
+        if rng.f32() > 0.72 || !(9. ..110.).contains(&up) {
             continue;
         }
         let a = h.yaw.to_radians() + rng.range([-0.5, 0.5]);
         let out = v(a.sin(), 0., a.cos());
         let foot = v(h.at.x, realm.lava_m - 0.5, h.at.y) + out * (h.radius() + POST_M * 2.6);
         let mouth = v(h.at.x, h.floor + 1.5, h.at.y) + out * h.radius() * 0.8;
-        stream(&mut m, foot, mouth, rng.range([0.7, 1.5]), rng)?;
+        stream(&mut m, foot, mouth, rng.range([0.8, 2.4]), rng)?;
     }
-    Ok(Live {
-        mesh: m.prepare(),
-        at: Place::new(realm.at[0], 0., realm.at[1]),
-        name: "gold rise",
-        material: skin("gold rise", 3.4, [2.4, 0., 0.75]).param(1, [1., 1., 0., 0.]),
-    })
+    // Out of a basin it goes straight up, higher than any roof.
+    for &foot in basins {
+        stream(&mut m, foot, foot + v(0.4, 44., 0.2), 1.35, rng)?;
+    }
+    Ok(m)
 }
 
 /// One stream from `foot` up to `mouth`, wide where it leaves the lake.

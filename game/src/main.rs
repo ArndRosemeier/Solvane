@@ -2000,6 +2000,8 @@ struct WorldSites {
     opening: [f32; 2],
     /// Where each picture under the Grand Athenaeum leads, and its compass.
     pictures: Option<(Arc<Vec<PictureGate>>, [f32; 3])>,
+    /// The rings before the realms beyond the Veil.
+    rings: Vec<solvane_game::host::Ring>,
 }
 
 impl WorldSites {
@@ -2025,6 +2027,7 @@ impl WorldSites {
         if let Some((gates, compass)) = &self.pictures {
             host.install_pictures(gates, *compass)?;
         }
+        host.install_rings(&self.rings)?;
         // Guests get the host's permanent doors with their snapshot.
         if !host.is_mirror() {
             host.install_embassies(&self.stations, self.opening)?;
@@ -2236,7 +2239,7 @@ fn prepare_play(
         click, clicks_right, clicks_tried, climb_check, climb_demo, clock_s, close: Default::default(), cloister, code_file,
         combat_hud, companion, companion_ui, continent, continuing, controls, coop_code, coop_demo,
         coop_menu: Default::default(), game_server, creature_models, forms: Default::default(), objects: planted_objects()?, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
-        ladders: vec![], rotors: vec![], spills: vec![], embers: vec![], reveal: None, grille: None, slime: None, shafts, delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw,
+        ladders: vec![], rotors: vec![], spills: vec![], until_done: vec![], embers: vec![], reveal: None, grille: None, slime: None, shafts, delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw,
         dressing_job, dungeon_looks, dungeon_props, enter_text, entered_at, entry, face, face_shot,
         face_weights, faction_demo, faction_opened, far_life, feet0, field_guide, fight_s,
         fight_started, first, flinch_n, folk, forest_start, friend_seen, friends_joined,
@@ -2721,6 +2724,7 @@ fn world_host(map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Co
         book: solvane_game::shallows::book(continent),
         coast: solvane_game::shallows::Expedition::survey(continent).map_err(bad)?,
         pictures: athenaeum_pictures(continent, map_towns).map_err(bad)?,
+        rings: continent.dungeons.iter().filter_map(|w| solvane_game::host::Ring::of(w)).collect(),
     };
     world_sites.install(&mut host).map_err(bad)?;
     // Way-Spires and Star-Circles: the travel nodes the portal spells go to.
@@ -3189,7 +3193,7 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
 fn world_books(host: &mut Host, continent: &Arc<Continent>, rules: &'static Rules, world_dir: &std::path::Path) -> EngineResult<Books> {
     let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
     let books = Books::of(&continent.map, quest_book, |x, z| continent.height(x, z)).map_err(bad)?;
-    let books = books.with_fronts(continent_fronts(continent, rules, world_dir)?);
+    let books = books.with_realms(&continent.dungeons).with_fronts(continent_fronts(continent, rules, world_dir)?);
     host.set_books(&books);
     host.validate_passages().map_err(bad)?;
     Ok(books)

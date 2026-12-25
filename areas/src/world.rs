@@ -420,6 +420,11 @@ impl WorldMap {
         self.rivers.iter().find(|r| r.id == id)
     }
 
+    /// The regions a map of Solvane shows: all but the realms beyond the Veil.
+    pub fn charted(&self) -> impl Iterator<Item = &Region> {
+        self.regions.iter().filter(|r| self.region_continent(r) != "beyond_the_veil")
+    }
+
     /// A neighbouring island can share the playable grid while retaining its homeland.
     pub fn region_continent<'a>(&'a self, region: &'a Region) -> &'a str {
         region.continent.as_deref().unwrap_or(&self.id)

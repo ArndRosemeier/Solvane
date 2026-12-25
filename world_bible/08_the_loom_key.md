@@ -30,7 +30,7 @@ and their leads in `data/endgame.json`.
 | 4 The empty skin | 40–48 | The Ziggurat: Azzaroth has grown round the second piece. | in the game |
 | 5 The unfinished sentence | 48–52 | Malveron. Twelve chairs, one of them turned to face the door. Third piece, and the truth about Ysmere. | in the game |
 | 6 The last table | 52–58 | Giants and dragons each own a last piece. The player chooses King Torvald or Kaelithra. Both fit. | in the game |
-| 7 The door | 60 | The key is forged at a Way-Spire. The ring of ice in the dragons' gallery opens. | the key is forged in the game, the ring is planned |
+| 7 The door | 60 | The key is forged at a Way-Spire. The ring of ice in the dragons' gallery opens. | in the game: the ring of ice opens with the key, and the first chain can fall |
 
 ## Where the three fetched pieces went
 

@@ -1,6 +1,7 @@
 //! The Veil of Flame: black bridges of basalt columns over a lake of gold,
 //! and the one gold chain that leads from the gate to the anvil. Down is not
 //! where it was here: the chain hangs upward.
+use std::collections::HashMap;
 use super::forms::dimmed;
 use super::hewn::stone_of;
 use super::*;
@@ -9,6 +10,8 @@ use solvane_areas::dungeon::{Crossing, Realm};
 use solvane_areas::noise::Rng;
 
 mod city;
+mod door;
+mod stages;
 
 /// Half across a column of basalt, and from column to column in a row.
 const COLUMN_M: f32 = 0.6;
@@ -23,8 +26,14 @@ const RISE_M: f32 = 12.;
 const LINK_M: f32 = 4.4;
 const CHAIN_UP_M: f32 = 27.;
 
+/// The quest that takes the first chain off its keeper's hand.
+const FREED: &str = "the_first_chain";
+
+/// What everything here is hewn of: basalt, cool where no gold shines.
+const STONE: &str = "flame_basalt";
+
 fn basalt() -> Color {
-    rgb(236, 226, 248)
+    rgb(172, 167, 188)
 }
 
 /// How the gold is drawn: the lava's own surface, poured of another metal.
@@ -32,14 +41,18 @@ fn gold_skin(name: &str, glow: f32, look: [f32; 3]) -> CustomMaterial {
     skin(name, glow, look).param(1, [1., 0., 0., 0.])
 }
 
-pub(super) fn prepare(w: &Warren, batches: &mut Batch, solids: &mut Stops) -> EngineResult<Art> {
+pub(super) fn prepare(w: &Warren, batches: &mut Batch, lamps: &mut Vec<Lamp>, solids: &mut Stops) -> EngineResult<Art> {
     let realm = w.realm().ok_or_else(|| bad("the Veil of Flame is a realm"))?;
     let mut art = Art::default();
     art.live.push(lake(realm)?);
     let room = |id: &str| w.chamber_spot(id, [0.; 2]).map(|(p, _)| Vec3::from_array(p)).map_err(bad);
-    clad(w, realm, batches)?;
-    art.live.push(city::raise(w, realm, batches, solids)?);
-    art.live.push(chain(room("threshold")? + v(0., 1.3, 5.), room("anchor")? + Y * 4.)?);
+    let mut sheaf = Sheaf::default();
+    pave(w, realm, batches)?;
+    art.live.push(city::raise(w, realm, &mut sheaf, batches, lamps, solids)?);
+    clad(w, realm, &sheaf, batches)?;
+    // It goes when it has been let go of.
+    art.until.push((gold_chain(door::hand(realm, -1.), room("anchor")? + stages::shackle())?, FREED));
+    door::raise(w, realm, batches, lamps, solids)?;
     Ok(art)
 }
 
@@ -69,15 +82,15 @@ fn lake(realm: &Realm) -> EngineResult<Live> {
     })
 }
 
-/// From a pair of hands to the anvil: links that grow from a finger's length
-/// to a wagon's, rising in a bow over the city.
-fn chain(from: Vec3, to: Vec3) -> EngineResult<Live> {
+/// From a pair of hands to `to`: links that grow from a finger's length to a
+/// wagon's, along a line that bows `bow` metres up (or sags) in its middle.
+/// `each` gets the middle, the run and the half length of every one.
+fn chain(m: &mut Mesh, from: Vec3, to: Vec3, bow: f32, mut each: impl FnMut(&mut Mesh, Vec3, [Vec3; 2], f32) -> EngineResult<()>) -> EngineResult<()> {
     let long = from.distance(to);
     let at = |s: f32| {
         let t = (s / long).clamp(0., 1.);
-        (to - from) * t + Y * CHAIN_UP_M * 4. * t * (1. - t)
+        (to - from) * t + Y * bow * 4. * t * (1. - t)
     };
-    let mut m = Mesh::new();
     let (mut s, mut half, mut k) = (0., 0.16, 0);
     while s < long {
         let (a, b) = (at(s), at(s + half * 1.5));
@@ -86,21 +99,29 @@ fn chain(from: Vec3, to: Vec3) -> EngineResult<Live> {
         let up = side.cross(run);
         // Each link stands square to the last.
         let lean = if k % 2 == 0 { side + up * 0.25 } else { up - side * 0.25 }.normalize();
-        link(&mut m, (a + b) * 0.5, [run, lean], half)?;
+        each(m, (a + b) * 0.5, [run, lean], half)?;
         s += half * 1.5;
         half = (half * 1.13).min(LINK_M);
         k += 1;
     }
+    Ok(())
+}
+
+/// The chain of flame, rising in a bow over the city to the anvil.
+fn gold_chain(from: Vec3, to: Vec3) -> EngineResult<Live> {
+    let mut m = Mesh::new();
+    let mut rng = Rng::new(0x601D);
+    chain(&mut m, from, to, CHAIN_UP_M, |m, mid, axes, half| link(m, mid, axes, half, rng.range([0.55, 1.])))?;
     Ok(Live {
         mesh: m.prepare(),
         at: Place::new(from.x, from.y, from.z),
         name: "gold chain",
-        material: gold_skin("gold chain", 2.4, [2.6, 0., 0.45]),
+        material: skin("gold chain", 3.4, [0.8, 0., 0.7]).param(1, [1., 1., 0., 0.]),
     })
 }
 
 /// A long ring: two straight sides and two round ends.
-fn link(m: &mut Mesh, mid: Vec3, [run, wide]: [Vec3; 2], half: f32) -> EngineResult<()> {
+fn link(m: &mut Mesh, mid: Vec3, [run, wide]: [Vec3; 2], half: f32, heat: f32) -> EngineResult<()> {
     const ROUND: usize = 28;
     const SIDES: usize = 8;
     let (r, thick) = (half * 0.42, half * 0.17);
@@ -114,7 +135,7 @@ fn link(m: &mut Mesh, mid: Vec3, [run, wide]: [Vec3; 2], half: f32) -> EngineRes
         let row = (0..=SIDES).map(|j| {
             let n = Vec2::from_angle(TAU * (j % SIDES) as f32 / SIDES as f32);
             let n = out * n.x + through * n.y;
-            let id = put(m, c + n * thick, Vec2::new(thick * TAU * j as f32 / SIDES as f32, down), [0.8, 0., 0.05])?;
+            let id = put(m, c + n * thick, Vec2::new(thick * TAU * j as f32 / SIDES as f32, down), [heat, 0., 0.05])?;
             m.set_point_normal(id, n)?;
             Ok(id)
         });
@@ -156,24 +177,53 @@ pub(super) fn column(m: &mut Mesh, foot: Vec3, top: f32, r: f32, color: Color, r
     Ok(())
 }
 
+/// Where columns stand already, from the middle of the realm, and how thick.
+#[derive(Default)]
+struct Sheaf(HashMap<[i32; 2], Vec<(Vec2, f32)>>);
+
+impl Sheaf {
+    const CELL_M: f32 = 7.;
+
+    fn cell(at: Vec2) -> [i32; 2] {
+        at.to_array().map(|v| (v / Self::CELL_M).floor() as i32)
+    }
+
+    fn add(&mut self, at: Vec2, r: f32) {
+        self.0.entry(Self::cell(at)).or_default().push((at, r));
+    }
+
+    /// Whether one of radius `r` would run through another here: where two
+    /// do, their faces flicker.
+    fn taken(&self, at: Vec2, r: f32) -> bool {
+        let [x, z] = Self::cell(at);
+        let near = (-1..=1).flat_map(|i| (-1..=1).map(move |j| [x + i, z + j]));
+        near.filter_map(|c| self.0.get(&c)).flatten().any(|(p, thick)| p.distance(at) < r + thick)
+    }
+}
+
 /// Columns stand up the sides of the crags and the feet of the mountains, in
 /// steps, wherever no way of the dungeon has shaped the ground.
-fn clad(w: &Warren, realm: &Realm, batches: &mut Batch) -> EngineResult<()> {
+fn clad(w: &Warren, realm: &Realm, sheaf: &Sheaf, batches: &mut Batch) -> EngineResult<()> {
     const PARTS: usize = 8;
     let seed = w.file().seed;
     let mut parts: Vec<Mesh> = (0..PARTS).map(|_| Mesh::new()).collect();
     let mut rng = Rng::new(seed ^ 0xBA5A);
     let bare = |x: f32, z: f32| {
-        let kept = [[0., 0.], [2.6, 0.], [-2.6, 0.], [0., 2.6], [0., -2.6]].iter().all(|d| {
+        [[0., 0.], [2.6, 0.], [-2.6, 0.], [0., 2.6], [0., -2.6]].iter().all(|d| {
             let (x, z) = (x + d[0], z + d[1]);
             (w.realm_height(x, z)).is_some_and(|h| (h - realm.height(seed, x, z)).abs() < 0.05)
-        });
-        let under_way = w.file().crossings.iter().any(|c| {
+        })
+    };
+    // Beside a way they stay under its floor, and under every bridge.
+    let ceiling = |x: f32, z: f32, r: f32| {
+        let round = (0..8).map(|k| Vec2::from_angle(TAU * k as f32 / 8.) * r * 1.9);
+        let floor = round.filter_map(|d| w.realm_height(x + d.x, z + d.y)).fold(f32::MIN, f32::max);
+        w.file().crossings.iter().fold(floor - 0.35, |low, c| {
             let (a, b) = (Vec3::from_array(c.from), Vec3::from_array(c.to));
             let t = ((v(x, a.y, z) - a).dot(b - a) / (b - a).length_squared()).clamp(-0.08, 1.08);
-            flat::dist(a + (b - a) * t, [x, z]) < c.width_m * 0.5 + 3.
-        });
-        kept && !under_way
+            let near = flat::dist(a + (b - a) * t, [x, z]) < c.width_m * 0.5 + 3.;
+            if near { low.min(a.y - 0.4) } else { low }
+        })
     };
     // Slim ones on the crags near by, stout ones on the mountains' feet.
     for (r, shore) in [(1.3, false), (3.1, true)] {
@@ -189,20 +239,69 @@ fn clad(w: &Warren, realm: &Realm, batches: &mut Batch) -> EngineResult<()> {
             if away > reach || crag == shore || shore && away < realm.basin_m - 50. || rng.f32() < 0.06 {
                 continue;
             }
-            let h = realm.height(seed, x, z);
-            let near = |d: f32| realm.height(seed, x + d, z).max(realm.height(seed, x, z + d));
-            let fall = (near(r * 1.5) - near(-r * 1.5)).abs().max((h - realm.height(seed, x - r, z - r)).abs());
-            if h < realm.lava_m - 4. || shore && h > realm.lava_m + 46. || fall < r * 1.1 || !bare(x, z) {
+            if sheaf.taken(Vec2::new(dx, dz), r) {
                 continue;
             }
-            let top = h + rng.range([0.1, 1.9]) * r;
+            let ground = |x: f32, z: f32| w.realm_height(x, z).unwrap_or(realm.lava_m);
+            let h = ground(x, z);
+            let near = |d: f32| ground(x + d, z).max(ground(x, z + d));
+            let fall = (near(r * 1.5) - near(-r * 1.5)).abs().max((h - ground(x - r, z - r)).abs());
+            if h < realm.lava_m - 4. || shore && h > realm.lava_m + 46. || fall < r * 1.1 {
+                continue;
+            }
+            let mut top = h + rng.range([0.1, 1.9]) * r;
+            if !bare(x, z) {
+                top = top.min(ceiling(x, z, r));
+            }
             let part = ((dz.atan2(dx) / TAU + 0.5) * PARTS as f32) as usize % PARTS;
             let shade = dimmed(basalt(), rng.range([0.5, 1.]));
             column(&mut parts[part], v(dx, h - fall * 1.5 - 4. * r, dz), top, r, shade, &mut rng)?;
         }
     }
     for mut m in parts {
-        stone_of("basalt_face", 3.1, &mut m)?;
+        stone_of(STONE, 3.1, &mut m)?;
+        batches.push((m.prepare(), vec![Place::new(realm.at[0], 0., realm.at[1])]));
+    }
+    Ok(())
+}
+
+/// The floors: the heads of worn columns, side by side, wherever a way of the
+/// dungeon has levelled the rock. Each stands a finger's breadth out of it.
+fn pave(w: &Warren, realm: &Realm, batches: &mut Batch) -> EngineResult<()> {
+    const PARTS: usize = 6;
+    const HEAD_M: f32 = 0.86;
+    const SUNK_M: f32 = 0.7;
+    let seed = w.file().seed;
+    let mut rng = Rng::new(seed ^ 0xF1A6);
+    let mut parts: Vec<Mesh> = (0..PARTS).map(|_| Mesh::new()).collect();
+    let (across, down) = (HEAD_M * 1.75, HEAD_M * 1.52);
+    let ground = |x: f32, z: f32| w.realm_height(x, z).unwrap_or(realm.lava_m);
+    for c in &realm.crags {
+        let n = ((c.radius_m + 4.) / down) as i32;
+        for (j, i) in (-n..=n).flat_map(|j| (-n..=n).map(move |i| (j, i))) {
+            let shift = if j % 2 == 0 { 0. } else { across * 0.5 };
+            let (x, z) = (c.at[0] + i as f32 * across + shift, c.at[1] + j as f32 * down);
+            // Where two crags meet, the first one lays the floor.
+            let first = realm.crags.iter().find(|c| flat::dist(c.at, [x, z]) < c.radius_m + 3.);
+            if first.is_none_or(|f| f.at != c.at) {
+                continue;
+            }
+            let h = ground(x, z);
+            let slope = [[HEAD_M, 0.], [-HEAD_M, 0.], [0., HEAD_M], [0., -HEAD_M]].map(|d| ground(x + d[0], z + d[1]) - h);
+            let level = slope.iter().all(|d| d.abs() < 0.5);
+            if !level || h < realm.lava_m + 8. {
+                continue;
+            }
+            // On a slope it is a step: its head reaches the higher side.
+            let rise = slope.iter().fold(0f32, |a, d| a.max(*d)) * 0.4;
+            let part = ((x - realm.at[0]).atan2(z - realm.at[1]) / TAU + 0.5) * PARTS as f32;
+            let shade = dimmed(basalt(), rng.range([0.58, 0.95]));
+            let foot = v(x - realm.at[0], h - SUNK_M, z - realm.at[1]);
+            column(&mut parts[part as usize % PARTS], foot, h + rise + rng.range([0.015, 0.06]), HEAD_M, shade, &mut rng)?;
+        }
+    }
+    for mut m in parts {
+        stone_of(STONE, 2.3, &mut m)?;
         batches.push((m.prepare(), vec![Place::new(realm.at[0], 0., realm.at[1])]));
     }
     Ok(())
@@ -264,7 +363,7 @@ pub(super) fn bridge(w: &Warren, span: &Crossing, batches: &mut Batch, solids: &
             }
         }
     }
-    stone_of("basalt_face", 2.6, &mut stone)?;
+    stone_of(STONE, 2.6, &mut stone)?;
     batches.push((stone.prepare(), vec![place]));
     let world = |p: Vec3| Place { position: place.to_matrix().transform_point3(p), ..place };
     solids.push((world(-Y * 0.6), v(long * 0.5, 0.6, wide * 0.5 + 0.8)));
@@ -277,6 +376,7 @@ pub(super) fn bridge(w: &Warren, span: &Crossing, batches: &mut Batch, solids: &
 #[cfg(test)]
 mod tests {
     use super::*;
+    use solvane_rules::quests::QuestBook;
 
     #[test]
     fn a_column_is_closed_and_looks_out() {
@@ -289,9 +389,14 @@ mod tests {
     /// Thick at the crown, open between the piers, and a pier at both ends.
     #[test]
     fn a_bridge_stands_on_piers_and_opens_between_them() {
-        let low = |x: f32| underside(x, 57., 44.);
+        let low = |x: f32| underside(x, 69., 44.);
         assert!((low(0.) + CROWN_M).abs() < 0.01);
-        assert_eq!([low(-28.4), low(28.4), low(9.5)], [-44.; 3]);
+        assert_eq!([low(-34.4), low(34.4), low(11.5)], [-44.; 3]);
         assert!(low(5.) < low(0.) && low(5.) > -CROWN_M - RISE_M);
+    }
+    #[test]
+    fn the_first_chain_goes_with_a_quest_of_the_book() {
+        let book = QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), solvane_rules::test_rules()).unwrap();
+        assert!(book.quest(FREED).is_some());
     }
 }

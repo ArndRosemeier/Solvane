@@ -6,9 +6,15 @@ use crate::look::GradeShift;
 use engine::prelude::*;
 use serde::Deserialize;
 use solvane_areas::continent::Continent;
+use solvane_areas::dungeon::{RingEnd, Warren};
 use solvane_base::flat;
+use solvane_rules::quests::{Person, QuestBook};
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::Arc;
+
+/// How high over the lava sparks still go up, in metres.
+const RISE_M: f32 = 110.;
 
 /// Sparks rise in squares this wide, in those round the eye.
 const SQUARE_M: f32 = 42.;
@@ -24,6 +30,10 @@ pub struct RealmLook {
     pub hour: f32,
     /// What the air scatters per million metres (red, green, blue): its colour.
     pub scatters: [f32; 3],
+    /// What it swallows on the way down, in the same measure: the tint of its
+    /// sun and so of its clouds (a violet air that takes no green gives a
+    /// green sun).
+    pub swallows: [f32; 3],
     pub haze: f32,
     pub haze_height_m: f32,
     pub distance_scale: f32,
@@ -33,6 +43,8 @@ pub struct RealmLook {
     /// where the ground itself glows.
     pub ground: [f32; 3],
     pub cover: f32,
+    /// How high its clouds begin, how thick they are and how wide, m.
+    pub clouds_m: [f32; 3],
     pub density: f32,
     pub grade: GradeShift,
     /// The light its lava throws up at everything over it: its colour, how
@@ -61,6 +73,7 @@ impl RealmLook {
             .haze_height(self.haze_height_m)
             .distance_scale(self.distance_scale);
         air.rayleigh = Vec3::from_array(self.scatters) * 1e-6;
+        air.ozone = Vec3::from_array(self.swallows) * 1e-6;
         air.sun_illuminance = self.sun;
         air.ground_albedo = Vec3::from_array(self.ground);
         air
@@ -115,7 +128,8 @@ impl Realms {
             self.inside = Some(w.id().to_owned());
             world.set_physical_sky(Some(look.sky()));
             world.set_atmosphere(Some(look.air()))?;
-            world.set_volumetric_clouds(None)?;
+            let clouds = VolumetricClouds::cumulus().bottom(look.clouds_m[0]).thickness(look.clouds_m[1]);
+            world.set_volumetric_clouds(Some(clouds.size(look.clouds_m[2]).wind(5., 2.)))?;
             world.set_floor_glow(w.realm().map(|r| FloorGlow {
                 center: Vec3::new(r.at[0], r.lava_m, r.at[1]),
                 radius_m: r.basin_m,
@@ -134,7 +148,8 @@ impl Realms {
         Ok(Some(look.grade))
     }
 
-    /// Sparks and drops of gold go up out of the lava round the eye.
+    /// Sparks and drops of gold go up round the eye, from the lava to over
+    /// the roofs. They begin at every height, so the air is never empty.
     fn rise(
         &mut self,
         world: &mut World,
@@ -155,16 +170,17 @@ impl Realms {
                 if self.sparks.iter().any(|(s, _)| *s == c) || !on_lava(mid[0], mid[1]) {
                     continue;
                 }
-                let up = ParticleEmitter::embers(Vec3::new(mid[0], lava_m + 1., mid[1]), 1.)
+                let up = ParticleEmitter::embers(Vec3::new(mid[0], lava_m + RISE_M * 0.5, mid[1]), 1.)
+                    .with_silhouette(ParticleSilhouette::SparkStreak)
                     .with_rate(rate)
-                    .with_spread(Vec3::new(SQUARE_M * 0.5, 0.5, SQUARE_M * 0.5))
+                    .with_spread(Vec3::new(SQUARE_M * 0.5, RISE_M * 0.5, SQUARE_M * 0.5))
                     .with_velocity(Vec3::Y * 9.)
                     .with_velocity_jitter(Vec3::new(1.2, 4., 1.2))
                     .with_acceleration(Vec3::Y * 0.5)
                     .with_drag(0.)
-                    .with_lifetime(9.)
-                    .with_size(0.13)
-                    .with_velocity_stretch(0.5)
+                    .with_lifetime(4.5)
+                    .with_size(0.42)
+                    .with_velocity_stretch(0.14)
                     .with_color(rgb(255, 205, 104))
                     .with_secondary_color(rgb(255, 142, 40));
                 self.sparks.push((c, world.particles_mut().start(up)?));
@@ -194,4 +210,11 @@ mod tests {
         let w = solvane_areas::dungeon::Warren::load(&data.join("dungeons"), "veil_of_flame").unwrap();
         assert!(w.realm().is_some() && realms.looks.contains_key(w.id()));
     }
+}
+
+/// Those who hold the realms' doors, and where each stands.
+pub fn keepers<'a>(dungeons: &'a [Arc<Warren>], book: &'a QuestBook) -> impl Iterator<Item = (&'a Person, RingEnd)> {
+    dungeons.iter().filter_map(|w| Some((w.id(), w.realm()?.keeper))).flat_map(|(id, end)| {
+        book.people_of(id).filter(|p| p.realm().is_some()).map(move |p| (p, end))
+    })
 }

@@ -1,13 +1,14 @@
 {
   "note": "Caves keep a live view. A travelling gate and its flight share a journey style. Embassy keys name the outward destination. The return shifts towards the hub. Optional routes map a spell destination node ID to a style. Rate is forward speed, twist is signed rotation.",
   "journeys": {
-    "routes": {},
+    "routes": {"realm:veil_of_flame": "veil_of_flame"},
     "styles": {
       "ley":         {"form":"prism", "rays":6,  "twist":0.44,  "rate":1.1,  "ink":[10,12,53], "light":[70,137,255], "spark":[215,249,255]},
       "grove":       {"form":"vine",  "rays":5,  "twist":0.26,  "rate":0.88, "ink":[5,30,29],  "light":[95,202,99],  "spark":[252,239,131]},
       "valenport":   {"form":"tide",  "rays":4,  "twist":-0.18, "rate":0.94, "ink":[5,23,56],  "light":[23,174,207], "spark":[208,249,255]},
       "oakhaven":    {"form":"seal",  "rays":12, "twist":0.12,  "rate":0.78, "ink":[8,18,57],  "light":[75,125,235], "spark":[255,214,119]},
       "brambleford": {"form":"leaf",  "rays":5,  "twist":-0.22, "rate":0.74, "ink":[49,20,19], "light":[232,122,41], "spark":[255,235,121]},
+      "veil_of_flame": {"form":"scale", "rays":12, "twist":0.7, "rate":1.6, "ink":[38,14,58], "light":[255,166,58], "spark":[255,240,196]},
       "solkara":     {"form":"scale", "rays":9,  "twist":0.32,  "rate":1.1,  "ink":[48,10,19], "light":[229,74,16],  "spark":[255,200,74]},
       "grom_vash":   {"form":"rift",  "rays":7,  "twist":-0.48, "rate":1.45, "ink":[32,4,10],  "light":[198,30,15],  "spark":[255,149,58]},
       "kraghold":    {"form":"ice",   "rays":5,  "twist":0.14,  "rate":0.8,  "ink":[12,15,56], "light":[83,122,242], "spark":[132,255,231]},

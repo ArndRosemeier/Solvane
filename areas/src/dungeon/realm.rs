@@ -36,6 +36,21 @@ pub struct Realm {
     pub foot_m: f32,
     /// What stands in the lava.
     pub crags: Vec<Crag>,
+    /// The two ends of the ring one comes by: in Solvane, and in here.
+    pub gate: RingEnd,
+    pub back: RingEnd,
+    /// Where the one who holds its door stands (a person with the post
+    /// `realm:<id>`), and which way they face.
+    pub keeper: RingEnd,
+}
+
+/// Where one side of a realm's ring stands: the middle of its sill, and
+/// which way its opening faces (0 is +z).
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RingEnd {
+    pub at: [f32; 3],
+    pub yaw_deg: f32,
 }
 
 /// A stump of rock: level ground on top and steep sides in beds.
@@ -54,6 +69,8 @@ impl Realm {
         let rings = [0., self.basin_m, self.ring_m, self.foot_m];
         let fine = rings.windows(2).all(|r| r[1] > r[0] + 20.)
             && self.crest_m > self.lava_m + 20.
+            && self.holds(self.back.at[0], self.back.at[2])
+            && !self.holds(self.gate.at[0], self.gate.at[2])
             && self.lava_m > BED_UNDER_M
             && self.crags.iter().all(|c| c.radius_m > 0. && c.steep >= 0.5);
         if fine {
@@ -149,7 +166,8 @@ mod tests {
     fn realm() -> Realm {
         serde_json::from_value(serde_json::json!({
             "at": [0, 0], "ground": "g", "lava_m": 40, "basin_m": 300, "crest_m": 180, "ring_m": 420, "foot_m": 700,
-            "crags": [{"at": [50, 0], "top_m": 90, "radius_m": 30, "steep": 4}]
+            "crags": [{"at": [50, 0], "top_m": 90, "radius_m": 30, "steep": 4}],
+            "gate": {"at": [2000, 0, 0], "yaw_deg": 0}, "back": {"at": [50, 90, 9], "yaw_deg": 180}, "keeper": {"at": [50, 90, 0], "yaw_deg": 0}
         }))
         .unwrap()
     }
@@ -168,5 +186,26 @@ mod tests {
             assert!(crest > r.crest_m - 30., "{k}: {crest}");
             assert!((r.height(5, x * 699., z * 699.) - SEA_BED_M).abs() < 4., "{k}");
         }
+    }
+
+    /// Whoever comes through a ring stands on a floor on either side, with
+    /// room before the one who holds the door.
+    #[test]
+    fn both_ends_of_the_ring_of_flame_open_onto_a_floor() {
+        let dir = solvane_base::repo::data().join("dungeons");
+        let [veil, roost] = ["veil_of_flame", "sky_roost_of_vaelryx"].map(|id| Warren::load(&dir, id).unwrap());
+        let r = veil.realm().unwrap();
+        let ahead = |e: &RingEnd, d: f32| flat::ahead(e.at, e.yaw_deg, d);
+        for d in [0.5, 2.5, 4.] {
+            let [x, _, z] = ahead(&r.back, d);
+            let floor = veil.realm_height(x, z).unwrap();
+            assert!((floor - r.back.at[1]).abs() < 0.2, "within, {d} m: {floor}");
+            let [x, _, z] = ahead(&r.gate, d);
+            let floor = roost.dry_floor_below([x, r.gate.at[1] + 1., z], 3.);
+            assert!(floor.is_some_and(|f| (f - r.gate.at[1]).abs() < 0.6), "in the gallery, {d} m: {floor:?}");
+        }
+        let [x, _, z] = r.keeper.at;
+        assert!((veil.realm_height(x, z).unwrap() - r.keeper.at[1]).abs() < 0.2);
+        assert!(flat::dist(r.keeper.at, r.back.at) > 8.);
     }
 }

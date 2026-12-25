@@ -98,6 +98,8 @@ pub(super) struct PlayLoop {
     pub(super) delve_plan: Option<solvane_game::dungeon::delves::DelveSetPlan>,
     pub(super) rotors: Vec<solvane_game::dungeon::tide::Rotor>,
     pub(super) spills: Vec<solvane_game::dungeon::spill::Spill>,
+    /// What a quest takes away for whoever has done it (the chains of the realms).
+    pub(super) until_done: Vec<(EntityId, &'static str)>,
     pub(super) embers: Vec<solvane_game::dungeon::embers::Embers>,
     pub(super) reveal: Option<solvane_game::dungeon::underways::Reveal>,
     pub(super) grille: Option<solvane_game::dungeon::underways::sluice::Grille>,
@@ -1221,6 +1223,7 @@ impl PlayLoop {
                 let shown = caves.spawn_next(world, w, &dungeon_props[cave_cursor])?;
                 self.rotors.extend(shown.rotors);
                 self.spills.extend(shown.spills);
+                self.until_done.extend(shown.until);
                 self.embers.extend(shown.embers);
                 if shown.grille.is_some() {
                     self.grille = shown.grille;
@@ -1615,6 +1618,11 @@ impl PlayLoop {
         }
         for spill in &mut self.spills {
             spill.sync(world)?;
+        }
+        if let Some(me) = host.player(self.who) {
+            for &(id, quest) in &self.until_done {
+                world.set_unseen(id, me.kit.quests.done.contains(quest))?;
+            }
         }
         for embers in &mut self.embers {
             embers.sync(world)?;
@@ -2304,6 +2312,7 @@ impl PlayLoop {
             roster.sync(folk, played_s, matches!(session, Session::Solo) || companion);
             folk.camps_near(world, &continent.map, &near_towns).map_err(bad)?;
             folk.captain_near(world, host, &near_towns).map_err(bad)?;
+            folk.realms_near(world, &continent.dungeons, &near_towns).map_err(bad)?;
             folk.tick(world, &near_towns, towns.vram_pressure(), &|x, z| {
                 continent.height(x, z)
             })?;

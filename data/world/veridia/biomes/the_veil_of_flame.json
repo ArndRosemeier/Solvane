@@ -2,7 +2,7 @@
   "id": "the_veil_of_flame",
   "note": "Black basalt in columns, worn paving and soot, over a lake of gold. Nothing grows.",
   "ground": {
-    "floor": {"set": "forge_flags", "tile_m": 3.4, "stones": {"amount": 0.12, "size": 0.22, "color": "#2C2930"}},
+    "floor": {"set": "forge_flags", "tile_m": 3.4, "stones": {"amount": 0.05, "size": 0.16, "color": "#1B191E"}},
     "scrub": {"set": "scorched_earth", "tile_m": 3.0},
     "scrub_share": 0.2,
     "scrub_m": 20.0,

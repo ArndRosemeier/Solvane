@@ -18,8 +18,11 @@
     "crest_m": 165,
     "ring_m": 540,
     "foot_m": 820,
+    "gate": {"at": [2442, 222, -7428.6], "yaw_deg": 0},
+    "back": {"at": [-11998, 80, 1250.6], "yaw_deg": 180},
+    "keeper": {"at": [-12000, 80, 1240], "yaw_deg": 0},
     "crags": [
-      {"at": [-12000, 1250], "top_m": 84, "radius_m": 30, "steep": 5},
+      {"at": [-12000, 1250], "top_m": 80, "radius_m": 30, "steep": 6},
       {"at": [-11996, 1290], "top_m": 124, "radius_m": 26, "steep": 4},
       {"at": [-12026, 1140], "top_m": 80, "radius_m": 13, "steep": 7},
       {"at": [-12082, 1112], "top_m": 72, "radius_m": 14, "steep": 6},
@@ -156,5 +159,7 @@
       {"from": "anchor_foot", "to": "anchor", "bore": [7, 12]}
     ]
   },
-  "fittings": []
+  "fittings": [
+    {"kind": "mark", "id": "veil_sill", "at": [-12004.2, 80, 1246.4], "name": "The sill of the ring · Twelve names, cut small and in a hurry. Below them, much later and by another hand: “Please wipe your feet.”", "label": "Read the sill"}
+  ]
 }
