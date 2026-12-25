@@ -1388,7 +1388,7 @@ mod tests {
             let pal = Palette::new(first, &RegionRecipes::flat(list)).unwrap();
             let floor = pal.roles[usize::from(swap)].unwrap()[FLOOR];
             let pad = pal.roles[usize::from(!swap)].unwrap()[TOWN_EARTH];
-            assert_eq!(pal.sets[pad].set, "red_earth");
+            assert_eq!(pal.sets[pad].set, "red_trampled");
             assert_ne!(floor, pad);
             assert!(pal.sets[floor].stones.is_some() && pal.sets[pad].stones.is_none());
         }
