@@ -15,7 +15,7 @@
 //!   Gate's list (`towns`, `houses`, `dungeons`, `delves`, `pockets`,
 //!   `land`, `travel`, `camps`), one destination's id, `rooms` (every
 //!   chamber of every dungeon), `rooms:<dungeon>`, `wild` (a few spots of
-//!   open land in every region), `wild:<region>`, `at:<x>/<y>/<z>`, or
+//!   open land in every region), `wild:<region>`, `wild:<region>/<n>` for one of them, `at:<x>/<y>/<z>`, or
 //!   `at:<x>/<z>` on the open ground there.
 //! - `SOLVANE_LOOK_PART=2/5`: only the second fifth of them.
 //! - `SOLVANE_LOOK_OUT`: the folder of `found.jsonl` (a line a place) and
@@ -620,7 +620,12 @@ fn rooms(w: &solvane_areas::dungeon::Warren) -> Vec<Stop> {
 /// its places and not on a cliff. The same ones on every run.
 fn wilds(c: &Continent, only: Option<&str>) -> Vec<Stop> {
     let mut stops: Vec<Stop> = vec![];
-    for r in (c.map.regions.iter()).filter(|r| only.is_none_or(|o| o == r.id)) {
+    // `<region>/<n>` is one spot of it, to shoot the same view again.
+    let (region, spot) = only.map_or((None, None), |o| match o.split_once('/') {
+        Some((region, _)) => (Some(region), Some(format!("wild/{o}"))),
+        None => (Some(o), None),
+    });
+    for r in (c.map.regions.iter()).filter(|r| region.is_none_or(|o| o == r.id)) {
         let mut rng = Rng::raw(name_hash(0, &r.id));
         let ([mut x0, mut z0], [mut x1, mut z1]) = ([f32::MAX; 2], [f32::MIN; 2]);
         for [x, z] in r.outline.iter().flatten() {
@@ -653,6 +658,7 @@ fn wilds(c: &Continent, only: Option<&str>) -> Vec<Stop> {
             }
         }
     }
+    stops.retain(|s| spot.as_ref().is_none_or(|id| *id == s.id));
     stops
 }
 
