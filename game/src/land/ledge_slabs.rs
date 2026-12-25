@@ -155,7 +155,6 @@ fn plate(rng: &mut Rng, centre: Vec3, out: Vec3, bed_m: f32) -> Slab {
     }
     Slab {
         rings,
-        side: 1.,
         color: rgb(120, 122, 128).lerp(rgb(176, 174, 168), rng.range([0., 1.])),
         grain: (Vec3::Y + right * tilt).normalize(),
         metres: rng.range([9., 16.]),
@@ -175,7 +174,12 @@ fn a_plate_stands_out_past_its_lip_and_keeps_its_top_near_the_shelf() -> EngineR
         assert!(tops.iter().all(|p| p.y.abs() < 1.2));
         let mut mesh = Mesh::new();
         slab.draw(&mut mesh)?;
-        assert!(mesh.build().positions.iter().all(|p| p.is_finite()));
+        let model = mesh.build();
+        assert!(model.positions.iter().all(|p| p.is_finite()));
+        // Its faces look out, whichever way its frame turns the rings.
+        let corner = |i: &u32| model.positions[*i as usize];
+        let room = |t: &[u32]| corner(&t[0]).dot(corner(&t[1]).cross(corner(&t[2])));
+        assert!(model.indices.chunks(3).map(room).sum::<f32>() > 0., "slab {k} is inside out");
     }
     Ok(())
 }
