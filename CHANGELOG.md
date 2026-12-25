@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.893 (2026-12-25)
+
+- **The drowned street looks lived in once more.** Two ruined houses one can swim through stand along Lower Copper
+  Street, with a toppled consul, a cart, crates, jars and a sunken boat, all overgrown with coral and weed.
+- No flame burns under water any more: jellies and anemones that glow have moved into the lanterns and lead to the bell.
+- **The sea floor is lively almost everywhere.** Meadows of sea grass, coral heads, sea whips, shells, starfish, urchins and
+  now and then an old hull lie on what was bare sand, and the schools of fish are larger.
+- Eight pictures of what the sea should become are kept in `calibration/seabed/concept/views`.
+
 ## 0.892 (2026-12-25)
 
 - The cheat menu (Ctrl+Shift+F12) and the Gate list the Veil of Flame, so one can look at it without the key: the first

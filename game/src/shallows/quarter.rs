@@ -542,6 +542,7 @@ mod tests {
         let mut scan = engine::zfight::ZFightCheck::new();
         scan.add("belfry", &belfry().unwrap(), Place::default());
         scan.add("street", &street().unwrap(), Place::default());
+        scan.add("ruins", &ruins::masonry(&|_, _| 0., Vec3::ZERO).unwrap(), Place::default());
         scan.add("siphon", &hatch().unwrap(), Place::new(6., 0.28, 3.));
         scan.add("return", &hatch().unwrap(), Place::new(24., -35., 0.));
         scan.run().assert_clean();
