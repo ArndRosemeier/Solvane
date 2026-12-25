@@ -16,17 +16,18 @@ const POSTS: usize = 22;
 const WAY_DEG: f32 = -91.;
 const WAY_HALF_DEG: f32 = 21.;
 /// Over the heads of the paving.
-const OVER_M: f32 = 0.085;
+const OVER_M: f32 = 0.11;
 
 /// A sheet of gold round `mid`, thin and cooler at its ragged shore, and the
-/// cracks it runs away in. Both lie on the floor.
-pub(super) fn pool(m: &mut Mesh, mid: Vec3, seed: u64) -> EngineResult<()> {
+/// cracks it runs away in. Both lie on the floor, whose height `ground` tells.
+pub(super) fn pool(m: &mut Mesh, mid: Vec2, seed: u64, ground: impl Fn(Vec2) -> f32) -> EngineResult<()> {
+    let lie = |p: Vec2, over: f32| v(mid.x + p.x, ground(mid + p) + over, mid.y + p.y);
     const ROUND: usize = 72;
-    const RINGS: usize = 7;
+    const RINGS: usize = 12;
     let shore = |k: usize| {
         let d = Vec2::from_angle(-TAU * (k % ROUND) as f32 / ROUND as f32);
         let rough = noise2(seed, d.x * 2.1 + 9., d.y * 2.1) * 0.75 + noise2(seed ^ 5, d.x * 7. + 9., d.y * 7.) * 0.35;
-        d * (6.4 + 6.2 * rough)
+        d * (10.6 + 4. * rough)
     };
     let rows = (0..=RINGS)
         .map(|r| {
@@ -34,7 +35,7 @@ pub(super) fn pool(m: &mut Mesh, mid: Vec3, seed: u64) -> EngineResult<()> {
             (0..=ROUND)
                 .map(|k| {
                     let p = shore(k) * t;
-                    put(m, mid + v(p.x, OVER_M, p.y), p, [1. - 0.35 * t.powi(6), t.powi(5), 0.05])
+                    put(m, lie(p, OVER_M), p, [1. - 0.35 * t.powi(6), t.powi(5), 0.05])
                 })
                 .collect()
         })
@@ -44,14 +45,14 @@ pub(super) fn pool(m: &mut Mesh, mid: Vec3, seed: u64) -> EngineResult<()> {
     for k in 0..13 {
         let from = shore(k * ROUND / 13 + 2) * 0.93;
         let long = rng.range([5., 12.]);
-        crack(m, mid, from, from.normalize(), long, rng.range([0.16, 0.34]), &mut rng)?;
+        crack(m, &lie, from, from.normalize(), long, rng.range([0.16, 0.34]), &mut rng)?;
     }
     Ok(())
 }
 
 /// One crack from `from` along `run`, in jags, thinner and cooler to its end;
 /// the longer ones fork.
-fn crack(m: &mut Mesh, mid: Vec3, from: Vec2, run: Vec2, long: f32, half: f32, rng: &mut Rng) -> EngineResult<()> {
+fn crack(m: &mut Mesh, lie: &impl Fn(Vec2, f32) -> Vec3, from: Vec2, run: Vec2, long: f32, half: f32, rng: &mut Rng) -> EngineResult<()> {
     const STEP_M: f32 = 0.7;
     let n = (long / STEP_M) as usize + 2;
     let mut p = from;
@@ -63,12 +64,12 @@ fn crack(m: &mut Mesh, mid: Vec3, from: Vec2, run: Vec2, long: f32, half: f32, r
         let down = k as f32 * STEP_M;
         let row = [side, -side].map(|s| {
             let q = p + s;
-            put(m, mid + v(q.x, OVER_M - 0.012, q.y), Vec2::new(s.dot(turn.perp()), down), [1. - 0.6 * t, 0.6, 0.05])
+            put(m, lie(q, OVER_M - 0.012 - half * 0.03), Vec2::new(s.dot(turn.perp()), down), [1. - 0.6 * t, 0.6, 0.05])
         });
         rows.push(row.into_iter().collect::<EngineResult<Vec<_>>>()?);
         if k == n / 2 && long > 7. {
             let off = run.rotate(Vec2::from_angle(if rng.f32() < 0.5 { 0.8 } else { -0.8 }));
-            crack(m, mid - Y * 0.01, p, off, long * 0.45, half * 0.6, rng)?;
+            crack(m, lie, p, off, long * 0.45, half * 0.6, rng)?;
         }
         p += turn * STEP_M;
     }

@@ -3,6 +3,7 @@
 //! that holds the first chain, and the gutters in which gold runs uphill.
 use super::city::{iron, patina, Built};
 use super::hall::{anvil, arches, canals, hammer, inlay};
+use super::ironwork::{bronze, cast_body, girder};
 use super::*;
 use crate::dungeon::landmarks::forms::{beam, hoop, lathe, turned};
 use crate::dungeon::landmarks::hewn::{axes, block, SAWN, SPLIT};
@@ -75,7 +76,9 @@ pub(super) fn spill(w: &Warren, realm: &Realm, gold: &mut Mesh, (batches, lamps,
     let (hall, top) = (room("hammer_hall")?, room("anchor")?);
     let place = |p: Vec3| Place::new(p.x, p.y, p.z);
     set_down(canals(realm, hall, gold, &mut rng)?, place(hall), (&mut *batches, &mut *lamps, &mut *solids))?;
-    summit::pool(gold, top + v(-realm.at[0], 0., ANVIL_BACK_M - realm.at[1]), seed)?;
+    summit::pool(gold, Vec2::new(top.x, top.z) - Vec2::from(realm.at) + Vec2::Y * ANVIL_BACK_M, seed, |p| {
+        w.realm_height(p.x + realm.at[0], p.y + realm.at[1]).unwrap_or(top.y)
+    })?;
     set_down(summit::edge(&mut rng)?, place(top), (batches, lamps, solids))
 }
 
@@ -97,7 +100,7 @@ pub(super) type Piece = (Built, Vec<(Vec3, Vec3)>);
 
 /// The shackle of the chain on the great anvil, and what has run from it.
 fn fetter(b: &mut Built, t: f32, rng: &mut Rng) -> EngineResult<()> {
-    hoop(&mut b.bronze, v(-t * 0.1, t * 1.02, 0.), X, Y, t * 0.24, t * 0.1, rgb(214, 150, 66))?;
+    hoop(&mut b.bronze, v(-t * 0.1, t * 1.02, 0.), X, Y, t * 0.24, t * 0.1, rgb(150, 106, 52))?;
     for s in BOTH {
         b.lamps.push((v(-t * 0.1, t * 0.8, s * t * 0.7), lit(), 42., 24.));
         for _ in 0..9 {
@@ -146,7 +149,14 @@ fn scales(rng: &mut Rng) -> EngineResult<Piece> {
         let hinge = foot + v(0., 13.6, 1.);
         let tip = hinge + v(s * 7.4, 1.4 - low, 4.2);
         let tail = hinge - (tip - hinge) * 0.42;
-        beam(&mut b.bronze, tail, tip, 0.95, patina(rng))?;
+        girder(&mut b.bronze, tail, tip, Vec2::new(0.42, 0.52), Y, rng)?;
+        // A shield over the hinge, green with age.
+        cast_body(&mut b.bronze, hinge + Y * 0.45, &[([0., 0.95, 0.95], patina(rng)), ([0.35, 0.95, 0.95], patina(rng)), ([0.6, 0.6, 0.6], bronze(rng)), ([1.2, 0.34, 0.34], bronze(rng)), ([1.6, 0.42, 0.42], patina(rng))])?;
+        // Bronze runs up the corners of either tower.
+        for (x, z) in [(-1., 1.), (1., 1.)] {
+            let at = foot + v(x * 2.72, 0.2, z * 2.42);
+            girder(&mut b.bronze, at, at + Y * 5.7, Vec2::splat(0.34), -Z, rng)?;
+        }
         beam(&mut b.bronze, hinge + Y * 1.7, tip.lerp(hinge, 0.2) + Y * 0.3, 0.3, iron(rng))?;
         beam(&mut b.bronze, hinge + Y * 1.7, tail + Y * 0.3, 0.3, iron(rng))?;
         turned(&mut b.bronze, hinge - Y * 1.4, [(0., 0.9, 0.), (2.6, 0.7, 0.), (3.3, 0.35, 0.)], 10, iron(rng))?;
@@ -255,7 +265,7 @@ pub(super) fn gutters(w: &Warren, realm: &Realm, gold: &mut Mesh, batches: &mut 
                 }
                 let at = p - origin;
                 down += STEP_M;
-                let wide = [-0.3, -0.1, 0.1, 0.3];
+                let wide = [0.3, 0.1, -0.1, -0.3];
                 let ribbon = wide.map(|d| {
                     let q = at + side * d;
                     put(gold, v(q.x, h + 0.17, q.y), Vec2::new(d, down), [1., d.abs(), 0.6])

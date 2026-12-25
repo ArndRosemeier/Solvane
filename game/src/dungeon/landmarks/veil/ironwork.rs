@@ -8,7 +8,7 @@ use crate::dungeon::landmarks::hewn::{block, SAWN};
 
 /// Bronze that has been handled and heated for ages: brown, going black.
 pub(super) fn bronze(rng: &mut Rng) -> Color {
-    dimmed(rgb(104, 78, 58), rng.range([0.55, 1.]))
+    dimmed(rgb(70, 62, 58), rng.range([0.5, 1.]))
 }
 
 /// A box girder from `a` to `b`, `half` across and deep, `back` roughly the

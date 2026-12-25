@@ -230,7 +230,8 @@ pub(super) fn inlay(b: &mut Built, rng: &mut Rng) -> EngineResult<()> {
 /// Gold in canals along the rim, between kerbs with a rail on the far side.
 /// `gold` gets what runs in them, from the middle of the realm.
 pub(super) fn canals(realm: &Realm, hall: Vec3, gold: &mut Mesh, rng: &mut Rng) -> EngineResult<Piece> {
-    const HALF_M: f32 = 1.35;
+    const HALF_M: f32 = 1.6;
+    const GOLD_M: f32 = 0.36;
     let (mut b, mut stops) = (Built::default(), vec![]);
     let origin = v(realm.at[0], 0., realm.at[1]);
     let spot = |deg: f32, out: f32| {
@@ -247,10 +248,10 @@ pub(super) fn canals(realm: &Realm, hall: Vec3, gold: &mut Mesh, rng: &mut Rng) 
                 down += spot(deg(k), 0.).distance(spot(deg(k - 1), 0.));
             }
             let row = [-1., -0.5, 0., 0.5, 1.].map(|d: f32| {
-                let p = hall - origin + spot(deg(k), d * HALF_M) + Y * 0.3;
+                let p = hall - origin + spot(deg(k), d * HALF_M) + Y * GOLD_M;
                 put(gold, p, Vec2::new(-d * HALF_M, down), [1., d.abs(), 0.5])
             });
-            rows.push(row.into_iter().rev().collect::<EngineResult<Vec<_>>>()?);
+            rows.push(row.into_iter().collect::<EngineResult<Vec<_>>>()?);
         }
         quads(gold, &rows)?;
         for k in 0..n {
@@ -260,11 +261,11 @@ pub(super) fn canals(realm: &Realm, hall: Vec3, gold: &mut Mesh, rng: &mut Rng) 
             let long = spot(c, 0.).distance(spot(a, 0.)) * 0.5;
             for s in BOTH {
                 let mid = (spot(a, s * (HALF_M + 0.3)) + spot(c, s * (HALF_M + 0.3))) * 0.5;
-                let tall = rng.range([0.42, 0.58]) + if k % 4 == 0 { 0.2 } else { 0. };
+                let tall = rng.range([0.4, 0.52]) + if k % 4 == 0 { 0.2 } else { 0. };
                 block(&mut b.stone, mid + Y * (tall - 0.45), [side, Y, run], v(0.42, 0.45, long * 1.03), dimmed(basalt(), rng.range([0.5, 0.8])), SPLIT, rng)?;
             }
             if k % 3 == 1 {
-                stops.push(((spot(a, 0.) + spot(c, 0.)) * 0.5 + Y * 0.3, v(1.9, 0.55, 1.9)));
+                stops.push(((spot(a, 0.) + spot(c, 0.)) * 0.5 + Y * 0.3, v(2.1, 0.55, 2.1)));
             }
             let rail = |deg: f32, y: f32| spot(deg, HALF_M + 1.1) + Y * y;
             for (y, size) in [(0.95, 0.24), (0.5, 0.17)] {
