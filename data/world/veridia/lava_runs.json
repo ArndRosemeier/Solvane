@@ -1,0 +1,15 @@
+{
+  "note": "Lava led through the land in built channels (areas/src/continent/lava_run.rs lays them out, game/src/towns/landmarks/lava_run.rs builds them). Metres. `way`: x, z down the flow; bends are rounded by `bend_m`. `drops_m`: how far down the way the channel steps down to a lower reach; every reach lies level, as low as the land under it lets its walls be. `spring`: where the lava comes out of the rock above the head of the way, x, height, z. `bridges`: steps over it, `at_m` down the way, `width_m` to walk on. At its end it goes over the edge from a dragon's mouth and falls into the sea `fall_out_m` farther out.",
+  "runs": [
+    {
+      "id": "first_flame_run",
+      "width_m": 2.0,
+      "bend_m": 4.0,
+      "way": [[-1319, 4400], [-1272, 4400], [-1272, 4357], [-1281, 4347], [-1281, 4302], [-1296, 4302]],
+      "spring": [-1321, 46, 4400],
+      "drops_m": [11, 51, 60, 73, 92, 106, 128],
+      "bridges": [{"at_m": 83, "width_m": 2.6}],
+      "fall_out_m": 10
+    }
+  ]
+}

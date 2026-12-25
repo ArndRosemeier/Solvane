@@ -200,7 +200,7 @@ impl Warren {
 
 /// The line through `points` with its bends taken round by an arc of `r`
 /// metres (less where they lie close), so that the inner kerb never folds.
-fn rounded(points: &[[f32; 3]], r: f32) -> Vec<[f32; 3]> {
+pub(crate) fn rounded(points: &[[f32; 3]], r: f32) -> Vec<[f32; 3]> {
     let mix = |a: [f32; 3], b: [f32; 3], t: f32| [0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * t);
     let long = |a: [f32; 3], b: [f32; 3]| flat::dist(a, b).max(0.01);
     let last = points.len() - 1;

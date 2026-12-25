@@ -54,6 +54,9 @@ pub struct WorldMap {
     /// Active volcanoes (`volcanoes.json` beside the map).
     #[serde(skip)]
     volcanoes: Vec<crate::continent::volcano::VolcanoSpec>,
+    /// Lava led through built channels (`lava_runs.json` beside the map).
+    #[serde(skip)]
+    lava_runs: Vec<crate::continent::lava_run::RunSpec>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -366,6 +369,10 @@ impl WorldMap {
         if path.exists() {
             map.volcanoes = crate::continent::volcano::load(&path, &map.places)?;
         }
+        let path = path.with_file_name("lava_runs.json");
+        if path.exists() {
+            map.lava_runs = crate::continent::lava_run::load(&path)?;
+        }
         Ok(map)
     }
 
@@ -377,6 +384,11 @@ impl WorldMap {
     /// Its volcanoes, as `volcanoes.json` has them.
     pub fn volcanoes(&self) -> &[crate::continent::volcano::VolcanoSpec] {
         &self.volcanoes
+    }
+
+    /// Its built lava channels, as `lava_runs.json` has them.
+    pub fn lava_runs(&self) -> &[crate::continent::lava_run::RunSpec] {
+        &self.lava_runs
     }
 
     fn check_identity(&self, folder: &str) -> Result<(), AreaError> {

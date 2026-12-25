@@ -611,6 +611,8 @@ pub struct Continent {
     tide: solvane_base::tide::Tide,
     /// The volcanoes ([`Self::raise_volcanoes`]).
     volcanoes: Vec<volcano::Volcano>,
+    /// Lava in built channels ([`Self::lay_lava_runs`]).
+    lava_runs: Vec<lava_run::Run>,
     cloister: Option<veyn::Cloister>,
     estate: Option<thornwall::Estate>,
     pub holds: Vec<holds::Hold>,
@@ -1040,6 +1042,7 @@ impl Continent {
             pockets: None,
             habitat_pockets: None,
             volcanoes: vec![],
+            lava_runs: vec![],
             cloister: None,
             estate: None,
             circle: Default::default(),
@@ -1070,7 +1073,6 @@ impl Continent {
         c.pads = c.bake_pads();
         c.bake_roads();
         c.bake_brooks();
-        // Roads keep their unflooded height as causeways.
         c.floods = c.bake_floods();
         c.survey_sites();
         c
@@ -1078,6 +1080,7 @@ impl Continent {
 
     /// These foundations depend on the finished road and flood heights.
     fn survey_sites(&mut self) {
+        self.lay_lava_runs();
         self.cloister = veyn::Cloister::survey(self);
         self.estate = thornwall::Estate::survey(self);
         self.groves = canopy::Grove::survey(self);
@@ -1413,6 +1416,7 @@ impl Continent {
     /// `flooded`, its basin dug into its pad and the still water in it,
     /// kept below the lowest point of the land round it, so it never runs
     /// out.
+    /// Roads keep their unflooded height as causeways.
     fn bake_floods(&self) -> Vec<Flood> {
         let mut out = vec![];
         for (i, p) in self.map.places.iter().enumerate() {
@@ -5393,6 +5397,7 @@ fn graded_to_mouth(line: &[P2], surface: &mut [f32], end: f32, grade: f32) {
 
 mod bedrock;
 mod country;
+pub mod lava_run;
 mod rivers;
 mod rugged;
 pub use rivers::{Reach, RiverLine, RiverNear, RiverStep};

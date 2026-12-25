@@ -37,6 +37,7 @@
     { "id": "soot_glass_spire", "name": "Soot-Glass Way-Spire", "group": "travel", "where": { "place": "soot_glass_spire", "back_m": 15 } },
     { "id": "third_fire_circle", "name": "Third Fire Star-Circle", "group": "travel", "where": { "place": "third_fire_circle", "back_m": 15 } },
     { "id": "solkara", "name": "Solkara, pilot court", "group": "towns", "where": { "place": "solkara", "spot": "market" } },
+    { "id": "first_flame_run", "name": "Solkara, the First Flame’s Run (lava)", "group": "towns", "where": { "at": [-1256, 4362], "yaw_deg": 270, "back_m": 0 } },
     { "id": "ember_spire", "name": "Solkara Way-Spire", "group": "travel", "where": { "place": "solkara_way_spire", "back_m": 15 } },
     { "id": "cinderwick", "name": "Cinderwick, auction market", "group": "towns", "where": { "place": "cinderwick", "spot": "market" } },
     { "id": "outer_span", "name": "Outer Isle, Concord span", "group": "land", "where": { "place": "concord_abutment", "yaw_deg": 0, "back_m": 12 } },

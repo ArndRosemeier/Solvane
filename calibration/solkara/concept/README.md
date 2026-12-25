@@ -25,3 +25,18 @@ sunny afternoon, painterly fantasy game environment.
 
 Keep the crest at both mesh distances. Reserve the horns for major buildings
 so the street still has a hierarchy. Break up the scales near the player.
+
+## The First Flame's Run (lava beside the stair, 2026-12-25)
+
+`lava-stair.jpg`, `lava-bridge.jpg` and `lava-sea.jpg` were drawn with Meta Muse Image 2 from a description alone: a
+raised channel of black basalt bound in bronze beside the red stair, falls from reach to reach, a small red bridge, and
+a dragon's mouth that pours into the sea at dusk. What they teach:
+
+- The channel is a wall one looks over, not a ditch: the lava lies at chest height and lights what stands beside it.
+- Black, bronze and red only. The glow is the brightest thing in the view, so nothing else is.
+- Every step down is a fall between two pillars. A long level channel is dull.
+- The end is the landmark: one great head over the shore, and steam as tall as the cliff.
+
+Built by `game/src/towns/landmarks/lava_run.rs` from `data/world/veridia/lava_runs.json`. To shoot it, use the
+`continent` scene with `CONT_FROM=solkara_landing CONT_TO=solkara CONT_VIEW=shot_list`, and `CONT_SHOTS` round
+(-1272, 4360) and (-1296, 4302).

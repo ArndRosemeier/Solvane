@@ -5,7 +5,7 @@
 use super::hewn::{block, Dress};
 use super::*;
 use crate::dungeon::weather;
-use crate::volcano::{put, quads, skin};
+use crate::volcano::{put, quads, skin, Stream};
 use solvane_areas::dungeon::melt::{Lava, BRIDGE_HIGH_M, CULVERT_HIGH_M, KERB_HIGH_M, KERB_M, LAVA_UNDER_M};
 use solvane_areas::noise::Rng;
 
@@ -355,41 +355,13 @@ impl<'a> Bed<'a> {
 
     /// The stream from the iron lip down into the head of the run.
     fn pour(&mut self, m: &mut Mesh, lip: Vec3, lamps: &mut Vec<Lamp>) -> EngineResult<()> {
-        const ROUND: usize = 10;
-        const ROWS: usize = 16;
         let from = lip - self.foot;
         let to = self.spot(0.35).at - Y * LAVA_UNDER_M;
-        let level = Vec3::new(to.x - from.x, 0., to.z - from.z);
-        let out = level.normalize_or(Z);
+        let out = Vec3::new(to.x - from.x, 0., to.z - from.z).normalize_or(Z);
         let side = Y.cross(out);
         let wide = self.half() * 0.46;
-        // Down the trough behind the lip, over it, and in a bow into the bed.
-        let mut line: Vec<Vec3> = [-1.7, -0.9, -0.25].map(|t| from + out * t - Y * t * 0.06).to_vec();
-        line.extend((0..=ROWS).map(|i| {
-            let t = i as f32 / ROWS as f32;
-            from + level * t - Y * (from.y - to.y + 0.25) * t * t
-        }));
-        let mut run = 0.;
-        let mut tube = vec![];
-        for (i, p) in line.iter().enumerate() {
-            let on = line[(i + 1).min(line.len() - 1)] - line[i.max(1) - 1];
-            let on = on.normalize_or(out);
-            let up = on.cross(side).normalize_or(Y) * -1.;
-            let fallen = (from.y - p.y).max(0.);
-            run += if i > 0 { p.distance(line[i - 1]) } else { 0. };
-            // It draws together as it falls, and breaks a little.
-            let a = wide * (1. - 0.4 * (fallen / 4.).min(1.)) * self.rng.range([0.95, 1.05]);
-            let b = a * 0.34;
-            let ids = (0..=ROUND)
-                .map(|k| {
-                    let (sin, cos) = (TAU * k as f32 / ROUND as f32).sin_cos();
-                    let at = *p + side * cos * a + up * sin * b;
-                    put(m, at, Vec2::new(cos * a, run), [1., cos.abs().powi(3) * 0.35, 1.2 + fallen])
-                })
-                .collect::<EngineResult<Vec<_>>>()?;
-            tube.push(ids);
-        }
-        quads(m, &tube)?;
+        let rng = &mut self.rng;
+        Stream { from, to, wide, behind: &[1.7, 0.9, 0.25] }.draw(m, || rng.range([0.95, 1.05]))?;
         let axes = [side, Y, out];
         let trough = from - out * 1.0 - Y * 0.24;
         add_turned_box(&mut self.iron, trough, axes, Vec3::new(wide + 0.22, 0.12, 1.12), iron())?;

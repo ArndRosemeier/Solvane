@@ -13,8 +13,13 @@
 //! `SIGHT_GROUND=x,z,reach,step` prints the height of the drawn ground round a
 //! place of the world, row by row northwards to southwards, to find level ground.
 //!
+//! `SIGHT=solkara` shows Solkara's great stair and its lava on a quick mesh of
+//! the real land round `SIGHT_ROUND=x,z` (-1285,4360). Views are places of the
+//! world then, with y over the ground under them.
+//!
 //! Shoot: `calibration/sights/README.md`.
 use engine::prelude::*;
+use solvane_areas::continent::Continent;
 use solvane_game::towns::{MapTowns, Moment, Sight};
 use solvane_rules::Rules;
 use std::sync::Arc;
@@ -90,6 +95,31 @@ fn paving() -> EngineResult<Mesh> {
     Ok(m)
 }
 
+/// The land and the sea round `mid`, a metre a cell.
+fn spawn_land(world: &mut World, land: &Continent, mid: Vec2) -> EngineResult<()> {
+    const HALF: usize = 95;
+    let n = HALF * 2;
+    let mut m = Mesh::new();
+    let mut ids = vec![];
+    for j in 0..=n {
+        for i in 0..=n {
+            let (x, z) = (mid.x - HALF as f32 + i as f32, mid.y - HALF as f32 + j as f32);
+            let id = m.add_point(Vec3::new(x, land.drawn_height(x, z), z))?;
+            m.set_point_color(id, rgb(150, 176, 110))?;
+            ids.push(id);
+        }
+    }
+    for k in (0..n * (n + 1)).filter(|k| k % (n + 1) < n) {
+        m.add_quad(ids[k], ids[k + n + 1], ids[k + n + 2], ids[k + 1])?;
+    }
+    let set = solvane_game::land::textures_dir().join("mossy_flags");
+    TextureLayer::load(set, 3.)?.apply_triplanar(&mut m)?;
+    world.spawn(m);
+    let sea = land.map.frame.sea_level_m - 0.25;
+    world.spawn(Shape::box_at((mid.x, sea, mid.y), (900., 0.5, 900.), rgb(38, 92, 110))?);
+    Ok(())
+}
+
 fn main() -> EngineResult<()> {
     if let Some(town) = setting("SIGHT_PLAN") {
         return plan(&town);
@@ -108,14 +138,30 @@ fn main() -> EngineResult<()> {
     let gong = setting("SIGHT_GONG").is_some();
     let step: f32 = setting("SIGHT_STEP").map_or(Ok(1. / 60.), |v| v.parse().map_err(bad))?;
     let settings = Settings::default().window(1280, 720).quality(Quality::High).vsync(false).fixed_dt(step);
+    let land = (name == "solkara").then(|| {
+        let data = solvane_game::game_root().join("../data");
+        solvane_game::land::game_continent(&data, solvane_game::land::game_area()?, 8.)
+    });
+    let land = land.transpose()?;
+    let round = point(&format!("{},0", setting("SIGHT_ROUND").unwrap_or_else(|| "-1285,4360".into())))?;
+    let over = |p: Vec3| match &land {
+        Some(land) => p.with_y(land.drawn_height(p.x, p.z).max(land.map.frame.sea_level_m) + p.y),
+        None => p,
+    };
+    let views: Vec<_> = views.into_iter().map(|(eye, at)| (over(eye), over(at))).collect();
     let mut sight = None;
     let mut n = 0;
     Engine::run_with_settings("sights", settings, move |world, frame| {
         if frame.first {
             world.set_physical_sky(Some(PhysicalSky::at_hour(hour as f32)));
             world.set_view_distance(600.)?;
-            world.spawn(paving()?);
-            sight = Some(Sight::spawn(world, &name, Place::default())?);
+            sight = Some(if let Some(land) = &land {
+                spawn_land(world, land, Vec2::new(round.x, round.y))?;
+                Sight::solkara(world, land)?
+            } else {
+                world.spawn(paving()?);
+                Sight::spawn(world, &name, Place::default())?
+            });
         }
         clock_s += f64::from(frame.dt);
         let mut now = Moment::of(&rules.world, clock_s);
