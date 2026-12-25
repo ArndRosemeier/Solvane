@@ -126,7 +126,8 @@ pub(super) fn anvil(tall: f32, rng: &mut Rng) -> EngineResult<Piece> {
     let dark = |by: f32, rng: &mut Rng| dimmed(rgb(100, 90, 88), by * rng.range([0.85, 1.05]));
     for (k, (out, top)) in [(0.98, 0.04), (0.86, 0.09)].into_iter().enumerate() {
         let shade = dimmed(basalt(), 0.6 + 0.12 * k as f32);
-        let low = 0.5 - 0.15 * k as f32;
+        // (Deeper than any stone of the paving.)
+        let low = 1.15 - 0.15 * k as f32;
         turned(&mut b.stone, Y * -low, [(0., t * out, 0.), (low + t * (top - 0.02), t * out, 0.), (low + t * top, t * (out - 0.03), 0.)], 11 - k, shade)?;
     }
     let foot = Y * t * 0.07;

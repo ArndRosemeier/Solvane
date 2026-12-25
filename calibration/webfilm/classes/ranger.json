@@ -1,0 +1,103 @@
+{
+ "hero": {
+  "class": "ranger",
+  "people": "elf",
+  "level": 60
+ },
+ "scenes": [
+  {
+   "name": "class-ranger",
+   "at": "vael_root",
+   "hour": 17,
+   "weather": "clear",
+   "hero": true,
+   "follow": true,
+   "settle": 5,
+   "seconds": 6.5,
+   "under_land": false,
+   "keys": [
+    {
+     "eye": [
+      -3.4,
+      1.5,
+      4.4
+     ],
+     "look": [
+      -0.9,
+      1.35,
+      0.9
+     ],
+     "fov": 44
+    },
+    {
+     "eye": [
+      -4.4,
+      1.7,
+      2.6
+     ],
+     "look": [
+      -0.7,
+      1.35,
+      1.2
+     ],
+     "fov": 42
+    }
+   ],
+   "act": [
+    {
+     "t": -3.4,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "crystal_wyrm",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -2.4,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -2.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": -2,
+     "intent": {
+      "Cheat": "Heal"
+     }
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "sylvaras_gale_quiver"
+     }
+    },
+    {
+     "t": 0.6,
+     "intent": {
+      "UseAbility": "piercing_volley"
+     }
+    },
+    {
+     "t": 2.6,
+     "intent": {
+      "UseAbility": "quick_shot"
+     }
+    },
+    {
+     "t": 3.6,
+     "intent": {
+      "UseAbility": "flame_fletched_shot"
+     }
+    }
+   ]
+  }
+ ]
+}
