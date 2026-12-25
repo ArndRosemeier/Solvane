@@ -8,7 +8,20 @@ pub(crate) struct Slab {
     pub rings: [[Vec3; 6]; 3],
     pub color: Color,
     pub grain: Vec3,
-    pub metres: f32,
+    pub metres: Span,
+}
+
+/// How many metres of rock one round of its picture covers. Private, so
+/// nobody lays a picture too wide: at 13 to 26 metres the ribs on every
+/// mountainside were a smear from close by (2026-12-25).
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Span(f32);
+
+impl Span {
+    /// `share` from 0 (finest) to 1 (broadest), so neighbours differ.
+    pub fn new(share: f32) -> Self {
+        Self(4.5 + 2.5 * share.clamp(0., 1.))
+    }
 }
 
 /// The faces of a slab, by its rings' points: the sides, the foot, the crown.
@@ -48,7 +61,7 @@ impl Slab {
             let [a, b, c, d] = p.map(|point| {
                 let id = mesh.add_point(point)?;
                 mesh.set_point_color(id, self.color)?;
-                mesh.set_point_uv(id, [point.dot(u) / self.metres, point.dot(v) / self.metres])?;
+                mesh.set_point_uv(id, [point.dot(u) / self.metres.0, point.dot(v) / self.metres.0])?;
                 Ok::<_, EngineError>(id)
             });
             mesh.add_quad(a?, b?, c?, d?)
@@ -90,7 +103,7 @@ pub(crate) fn split(rng: &mut Rng, foot: Vec3, size: Vec3, drift: Vec3) -> Slab 
         rings,
         color: rgb(63, 83, 114).lerp(rgb(146, 162, 183), rng.range([0., 1.])),
         grain: Vec3::new(-dip, 1., twist * 0.42).normalize(),
-        metres: rng.range([13., 26.]),
+        metres: Span::new(rng.range([0., 1.])),
     }
 }
 
