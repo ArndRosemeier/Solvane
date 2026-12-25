@@ -7,9 +7,9 @@
 //! it turns, changes pace or stops ([`Drift`]), and at least every
 //! `max_age_s` to keep slopes and steps honest.
 
+use crate::wire::{Reader, Wire, WireError, Writer};
 use solvane_base::angle::turn_deg;
 use solvane_base::flat;
-use crate::wire::{Reader, Wire, WireError, Writer};
 
 /// A body's place and movement.
 #[derive(Clone, Copy, Debug, PartialEq)]

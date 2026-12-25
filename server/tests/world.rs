@@ -232,11 +232,7 @@ fn load_table() {
         run(&mut s, &mut refs, 1);
         let mut rng = solvane_base::rng::Rng::raw(players as u64);
         for v in &views {
-            let pos = [
-                (rng.f32() - 0.5) * spread,
-                0.0,
-                (rng.f32() - 0.5) * spread,
-            ];
+            let pos = [(rng.f32() - 0.5) * spread, 0.0, (rng.f32() - 0.5) * spread];
             s.sim.put(a_client(v), pos);
         }
         s.net.bytes.clear();

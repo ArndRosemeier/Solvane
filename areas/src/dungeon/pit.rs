@@ -178,7 +178,8 @@ impl Pit {
         let bad = |why: String| Err(WarrenError(format!("{}: pit {why}", file.id)));
         if self.benches.is_empty()
             || self.half_m.iter().any(|h| *h < 10.)
-            || (self.benches.iter()).any(|b| b.rise_m <= 0. || b.tread_m < SET_BACK_M + BATTER_M + 4.)
+            || (self.benches.iter())
+                .any(|b| b.rise_m <= 0. || b.tread_m < SET_BACK_M + BATTER_M + 4.)
         {
             return bad("needs a floor of 20 m and benches one can walk along".into());
         }
@@ -223,12 +224,19 @@ mod tests {
         assert_eq!(p.height(38., 0., 40.), 19., "the first bench");
         assert_eq!(p.height(50., 0., 40.), 28., "the second bench");
         assert_eq!(p.height(56., 0., 40.), 40., "the land beyond the rim");
-        assert_eq!(p.height(50., 0., 22.), 22., "a bench ends where the land is lower");
+        assert_eq!(
+            p.height(50., 0., 22.),
+            22.,
+            "a bench ends where the land is lower"
+        );
         assert_eq!(p.height(0., 0., 40.), 17., "the block left standing");
         // No strip of uncut land is left between a bench and the wall behind it.
         for i in 0..240 {
             let (at, z) = (30. + i as f32 * 0.1, i as f32 * 0.1 - 12.);
-            assert!(p.height(at, z, 40.) <= 28., "land stands in the pit at {at} {z}");
+            assert!(
+                p.height(at, z, 40.) <= 28.,
+                "land stands in the pit at {at} {z}"
+            );
         }
         assert!((p.height(-5., 22., 40.) - 14.5).abs() < 0.01, "the road");
         assert!(p.lane(-5., 22.) && !p.lane(0., 0.));

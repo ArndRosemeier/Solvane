@@ -213,8 +213,10 @@ impl Rules {
             (_, Some(r), None) => (Some(r), true),
             _ => (None, false),
         };
-        let (dps, delay, dtype, magic, weapon_skill) =
-            self.hands_arms(weapon, off_weapon.filter(|_| !ranged_weapon && cu.dual_wield))?;
+        let (dps, delay, dtype, magic, weapon_skill) = self.hands_arms(
+            weapon,
+            off_weapon.filter(|_| !ranged_weapon && cu.dual_wield),
+        )?;
         // A bow class with blades too: what it swings at a foe up close. Bare
         // hands when the hands are empty; nothing when it has no bow at all.
         let close = match (&cl.weapon.close, ranged_weapon) {
@@ -292,7 +294,8 @@ impl Rules {
             ),
         };
         if let Some(off) = off {
-            dps += off.weapon.as_ref().expect("filtered on weapon").dps * self.items.off_hand_weapon;
+            dps +=
+                off.weapon.as_ref().expect("filtered on weapon").dps * self.items.off_hand_weapon;
         }
         Ok((dps, delay, dtype, magic, skill))
     }

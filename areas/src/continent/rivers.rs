@@ -46,7 +46,14 @@ impl Reach {
     }
 
     pub(super) fn plain(width_m: f32, depth_m: f32) -> Reach {
-        Reach { width_m, depth_m, bend: 0., isle: 0., lay: 0., ford: 0. }
+        Reach {
+            width_m,
+            depth_m,
+            bend: 0.,
+            isle: 0.,
+            lay: 0.,
+            ford: 0.,
+        }
     }
 }
 
@@ -128,11 +135,7 @@ impl RiverLine {
 
     /// The nearest of the segments `at` to a point, by how far the point
     /// lies from the water's edge.
-    pub(super) fn nearest(
-        rivers: &[RiverLine],
-        at: &[(u16, u32)],
-        p: P2,
-    ) -> Option<RiverNear> {
+    pub(super) fn nearest(rivers: &[RiverLine], at: &[(u16, u32)], p: P2) -> Option<RiverNear> {
         let mut best: Option<(f32, usize, usize, f32, f32)> = None;
         for &(ri, s) in at {
             let r = &rivers[ri as usize];
@@ -165,14 +168,24 @@ impl RiverLine {
         let arcs = arc_lengths(&self.axis);
         let total = arcs[n - 1].max(1.0);
         let mut held: Vec<f32> = (0..n)
-            .map(|k| if self.in_lake[k] { 1.0 } else { calm(self.axis[k]) })
+            .map(|k| {
+                if self.in_lake[k] {
+                    1.0
+                } else {
+                    calm(self.axis[k])
+                }
+            })
             .collect();
         // Calm ends: the source as mapped, and the mouth with its passage
         // through the shore.
         for (k, h) in held.iter_mut().enumerate() {
             let end = 1.0 - smoothstep(1.5 * w0, 4.0 * w0 + 30.0, arcs[k]);
             let mouth = 1.0 - smoothstep(60.0 + 3.0 * w0, 160.0 + 6.0 * w0, total - arcs[k]);
-            *h = h.max(mouth).max(if self.in_lake[0] || end < 1.0 { end * 0.5 } else { 0.0 });
+            *h = h.max(mouth).max(if self.in_lake[0] || end < 1.0 {
+                end * 0.5
+            } else {
+                0.0
+            });
         }
         soften(&mut held, &arcs, 40.0);
         let noise = |salt: u64, s: f32| noise2(seed ^ salt, s, 0.37) * 1.4;
@@ -185,8 +198,10 @@ impl RiverLine {
             let s = arcs[k];
             // Pool and riffle every six or seven widths, the swings about
             // twice as long, neither in step with a ruler.
-            beat += std::f32::consts::TAU * ds / (6.5 * w0) * (1.0 + 0.45 * noise(0xBEA7, s / (9.0 * w0)));
-            swing += std::f32::consts::TAU * ds / (12.0 * w0) * (1.0 + 0.4 * noise(0x5716, s / (15.0 * w0)));
+            beat += std::f32::consts::TAU * ds / (6.5 * w0)
+                * (1.0 + 0.45 * noise(0xBEA7, s / (9.0 * w0)));
+            swing += std::f32::consts::TAU * ds / (12.0 * w0)
+                * (1.0 + 0.4 * noise(0x5716, s / (15.0 * w0)));
             let riffle = beat.sin();
             let slow = noise(0x510, s / (13.0 * w0));
             let share = s / total;
@@ -198,9 +213,19 @@ impl RiverLine {
             let d = d0 * (0.65 + 0.4 * share) * (1.0 - 0.5 * riffle) * (w0 * grown / w).sqrt();
             let d = d.clamp((0.28 * d0).max(0.3_f32.min(d0)), 1.75 * d0);
             let free = 1.0 - held[k];
-            let broad = if w0 > 12.0 { smoothstep(1.0, 1.2, w / w0) } else { 0.0 };
+            let broad = if w0 > 12.0 {
+                smoothstep(1.0, 1.2, w / w0)
+            } else {
+                0.0
+            };
             let isle = broad * smoothstep(0.0, 0.35, noise(0x151E, s / (3.2 * w0)));
-            let mut here = Reach::plain(w0, d0).mix(Reach { isle, ..Reach::plain(w, d) }, free);
+            let mut here = Reach::plain(w0, d0).mix(
+                Reach {
+                    isle,
+                    ..Reach::plain(w, d)
+                },
+                free,
+            );
             here.isle = isle * smoothstep(0.7, 1.0, free);
             reach.push(here);
             let room = (w0 - here.width_m).max(0.0) * 0.5 + 0.22 * w0;
@@ -209,7 +234,10 @@ impl RiverLine {
         self.line = (0..n)
             .map(|k| {
                 let [x, z] = across(&self.axis, k);
-                [self.axis[k][0] + x * offset[k], self.axis[k][1] + z * offset[k]]
+                [
+                    self.axis[k][0] + x * offset[k],
+                    self.axis[k][1] + z * offset[k],
+                ]
             })
             .collect();
         self.reach = reach;
@@ -221,7 +249,10 @@ impl RiverLine {
         let n = arcs.len();
         (0..n)
             .map(|k| {
-                let a = (0..k).rev().find(|&i| arcs[k] - arcs[i] >= over).unwrap_or(0);
+                let a = (0..k)
+                    .rev()
+                    .find(|&i| arcs[k] - arcs[i] >= over)
+                    .unwrap_or(0);
                 let b = (k..n).find(|&i| arcs[i] - arcs[k] >= over).unwrap_or(n - 1);
                 (self.surface[a] - self.surface[b]) / (arcs[b] - arcs[a]).max(1.0)
             })
@@ -242,7 +273,8 @@ impl RiverLine {
                 }
                 let (a, b, c) = (self.line[k - m], self.line[k], self.line[k + m]);
                 let (u, v) = ([b[0] - a[0], b[1] - a[1]], [c[0] - b[0], c[1] - b[1]]);
-                let sin = (u[0] * v[1] - u[1] * v[0]) / (flat::dist(a, b) * flat::dist(b, c)).max(1e-3);
+                let sin =
+                    (u[0] * v[1] - u[1] * v[0]) / (flat::dist(a, b) * flat::dist(b, c)).max(1e-3);
                 // Turning towards side 1 throws the water against side -1.
                 (-2.6 * sin).clamp(-1.0, 1.0)
             })
@@ -339,7 +371,11 @@ impl RiverNear {
         let Reach { bend, isle, .. } = self.reach;
         let out = t * self.side * bend.signum();
         let hard = bend.abs();
-        let bowl = if self.brook { 1.0 - t.powi(4) } else { 1.0 - t * t };
+        let bowl = if self.brook {
+            1.0 - t.powi(4)
+        } else {
+            1.0 - t * t
+        };
         let skew = (1.0 + 0.9 * hard * out) * (1.0 - 0.6 * hard * smoothstep(0.0, 0.9, -out));
         let mut deep = depth * bowl * skew;
         // The bar's crest, with a chute between it and the bank behind it.
@@ -433,7 +469,10 @@ impl Continent {
             }
             let (d, t) = seg([x, z], r.axis[s], r.axis[s + 1]);
             if best.is_none_or(|b| d < b.distance) {
-                best = Some(RiverNear { width_m: r.width_m, ..r.section(ri as usize, s, t, d) });
+                best = Some(RiverNear {
+                    width_m: r.width_m,
+                    ..r.section(ri as usize, s, t, d)
+                });
             }
         }
         best
@@ -513,7 +552,8 @@ impl Continent {
         let arcs = arc_lengths(&line);
         let n = line.len();
         let total = arcs[n - 1].max(1.0);
-        let seed = self.map.seed ^ crate::noise::hash3(0xB700C, b.line[0][0] as i64, b.line[0][1] as i64);
+        let seed =
+            self.map.seed ^ crate::noise::hash3(0xB700C, b.line[0][0] as i64, b.line[0][1] as i64);
         let width: Vec<f32> = arcs
             .iter()
             .map(|s| b.width_m[0] + (b.width_m[1] - b.width_m[0]) * (s / total))
@@ -532,9 +572,11 @@ impl Continent {
                 let (a, c) = (k.saturating_sub(5), (k + 5).min(n - 1));
                 let grade = (straight[a] - straight[c]).abs() / (arcs[c] - arcs[a]).max(1.0);
                 let ends = smoothstep(0.0, 24.0, arcs[k]) * smoothstep(4.0, 30.0, total - arcs[k]);
-                let free = ends * (1.0 - ford_at(line[k])) * (1.0 - 0.8 * smoothstep(0.06, 0.2, grade));
+                let free =
+                    ends * (1.0 - ford_at(line[k])) * (1.0 - 0.8 * smoothstep(0.06, 0.2, grade));
                 let s = arcs[k];
-                let bends = noise2(seed, s / 17.0, 0.5) * 2.4 + noise2(seed ^ 0x9, s / 41.0, 0.5) * 2.0;
+                let bends =
+                    noise2(seed, s / 17.0, 0.5) * 2.4 + noise2(seed ^ 0x9, s / 41.0, 0.5) * 2.0;
                 let o = bends * (1.0 + width[k]) * free;
                 let [x, z] = across(&line, k);
                 [line[k][0] + x * o, line[k][1] + z * o]
@@ -564,7 +606,12 @@ fn rounded(line: &[P2]) -> Vec<P2> {
     for _ in 0..2 {
         let mut next = vec![out[0]];
         for w in out.windows(2) {
-            let mix = |t: f32| [w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t];
+            let mix = |t: f32| {
+                [
+                    w[0][0] + (w[1][0] - w[0][0]) * t,
+                    w[0][1] + (w[1][1] - w[0][1]) * t,
+                ]
+            };
             next.push(mix(0.25));
             next.push(mix(0.75));
         }
@@ -616,9 +663,11 @@ fn brook_line(
         .map(|k| {
             let s = arcs[k];
             let w = width[k];
-            let riffle = (std::f32::consts::TAU * s / (7.0 * w + 6.0) + 2.0 * noise(0x3, s / 40.0)).sin();
+            let riffle =
+                (std::f32::consts::TAU * s / (7.0 * w + 6.0) + 2.0 * noise(0x3, s / 40.0)).sin();
             let steep = smoothstep(0.05, 0.2, grade[k]);
-            let wide = w * (1.0 + 0.28 * noise(0x7, s / 23.0) - 0.14 * riffle) * (1.0 - 0.15 * steep);
+            let wide =
+                w * (1.0 + 0.28 * noise(0x7, s / 23.0) - 0.14 * riffle) * (1.0 - 0.15 * steep);
             let deep = (0.24 + 0.075 * w) * (1.0 - 0.45 * riffle);
             let f = ford[k];
             Reach {
@@ -626,7 +675,8 @@ fn brook_line(
                 depth_m: deep + (BROOK_FORD_M - deep) * f,
                 bend: 0.0,
                 isle: 0.0,
-                lay: (0.42 + 0.3 * noise(0xB, s / 31.0) + 0.3 * steep).clamp(0.24, 0.9) * (1.0 - f) + 0.12 * f,
+                lay: (0.42 + 0.3 * noise(0xB, s / 31.0) + 0.3 * steep).clamp(0.24, 0.9) * (1.0 - f)
+                    + 0.12 * f,
                 ford: f,
             }
         })
@@ -697,7 +747,11 @@ impl Continent {
                     return None;
                 }
                 let n = r.line.len();
-                let span = if r.brook { 6 } else { ((4.0 * r.width_m / STEP_M) as usize).max(4) };
+                let span = if r.brook {
+                    6
+                } else {
+                    ((4.0 * r.width_m / STEP_M) as usize).max(4)
+                };
                 let near = &r.reach[s.saturating_sub(span)..(s + span + 1).min(n)];
                 let mean = near.iter().map(|r| r.depth_m).sum::<f32>() / near.len() as f32;
                 let reach = r.reach[s].mix(r.reach[s + 1], 0.5);

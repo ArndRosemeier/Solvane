@@ -22,10 +22,10 @@ use std::collections::{HashMap, HashSet};
 
 mod cuts;
 mod passage;
-mod rock;
 mod roads;
-use passage::{Opening, Passage};
+mod rock;
 pub use passage::{Floor as PassageFloor, Kind as PassageKind, Way};
+use passage::{Opening, Passage};
 pub use roads::OldRoad;
 pub use rock::{Rock, RockPeaks};
 
@@ -556,7 +556,9 @@ impl District {
         let levels = d.levels(&mut slabs, groups);
         let located = Located::new(&slabs, &rows, &d.frame);
         for (tier, drop_m) in [(Stand::Cap, 0.0), (Stand::Bench, spec.bench_m)] {
-            let on = |s: &Slab| s.stand == Stand::Cap || (tier == Stand::Bench && s.stand == Stand::Bench);
+            let on = |s: &Slab| {
+                s.stand == Stand::Cap || (tier == Stand::Bench && s.stand == Stand::Bench)
+            };
             let edges = tier_edges(&d.frame, spec, &slabs, &joints, &levels, &on);
             if edges.is_empty() {
                 continue;
@@ -566,9 +568,15 @@ impl District {
         }
         d.cuts = d.open_mouths();
         let crossings = d.crossings(ground);
-        d.passages = passage::trace(&d.frame, spec, &slabs, &located, crossings, ground.stone, &|p| {
-            d.open_approaches(p) && d.roofs(p) && p.keeps_off_cliffs(ground.shored)
-        });
+        d.passages = passage::trace(
+            &d.frame,
+            spec,
+            &slabs,
+            &located,
+            crossings,
+            ground.stone,
+            &|p| d.open_approaches(p) && d.roofs(p) && p.keeps_off_cliffs(ground.shored),
+        );
         let road_points: Vec<_> = d.old_roads().flat_map(|r| r.line).collect();
         d.road_bounds = super::bbox(&road_points, 6.);
         d.lay_ramps();
@@ -659,7 +667,9 @@ impl District {
         let mut gap = vec![OPEN_GAP; n];
         for e in &edges {
             let reach = REACH_M + e.gap;
-            let lo = |a: f32, b: f32, o: f32| (((a.min(b) - reach - o) / r.cell).floor().max(0.0)) as usize;
+            let lo = |a: f32, b: f32, o: f32| {
+                (((a.min(b) - reach - o) / r.cell).floor().max(0.0)) as usize
+            };
             let hi = |a: f32, b: f32, o: f32, m: usize| {
                 ((((a.max(b) + reach - o) / r.cell).ceil().max(0.0)) as usize + 1).min(m)
             };
@@ -675,7 +685,8 @@ impl District {
                         best[k] = reach;
                         gap[k] = e.room;
                         if !within[k] {
-                            let side = (p[0] - e.p0[0]) * e.normal[0] + (p[1] - e.p0[1]) * e.normal[1];
+                            let side =
+                                (p[0] - e.p0[0]) * e.normal[0] + (p[1] - e.p0[1]) * e.normal[1];
                             level[k] = e.level[(side > 0.0) as usize];
                         }
                     }
@@ -774,7 +785,11 @@ impl District {
             return rise;
         };
         let most = self.cap_raster.lerp(&self.cap, cell);
-        if rise > most + THIN_SLACK_M { most } else { rise }
+        if rise > most + THIN_SLACK_M {
+            most
+        } else {
+            rise
+        }
     }
 
     /// The district at a point as its blocks, cuts and ways leave it,
@@ -832,7 +847,9 @@ impl District {
                 .zip(&cap)
                 .map(|(v, c)| if *v > c + THIN_SLACK_M { *c } else { *v })
                 .collect();
-            if take_down_lone(r, &stands, &mut cap) + take_down_bars(r, &stands, &roofed, &mut cap) == 0 {
+            if take_down_lone(r, &stands, &mut cap) + take_down_bars(r, &stands, &roofed, &mut cap)
+                == 0
+            {
                 break;
             }
         }
@@ -884,10 +901,18 @@ impl District {
         // The ground is painted by the column, and a cut wall's lowest
         // metres stand in the columns of its floor: by a wall of rock the
         // floor is bare rock, or the wall would wear the floor's rubble.
-        let foot = if rock { 1.0 - smoothstep(FOOT_M * 0.4, FOOT_M, -o.over) } else { 0.0 };
+        let foot = if rock {
+            1.0 - smoothstep(FOOT_M * 0.4, FOOT_M, -o.over)
+        } else {
+            0.0
+        };
         DistrictSample {
             rise: (whole.rise * open).max(o.bank().min(whole.rise)),
-            cliff: if rock && open > 0.02 { 1.0 } else { (whole.cliff * open).max(foot) },
+            cliff: if rock && open > 0.02 {
+                1.0
+            } else {
+                (whole.cliff * open).max(foot)
+            },
             talus: if rock && open > 0.02 { 0.0 } else { 1.0 - foot },
             ..whole
         }
@@ -927,7 +952,11 @@ impl District {
                 out.shade = out.shade.max(shade);
                 out.shelter = out.shelter.max(at.shelter);
                 // Whatever the profile says, nothing stands on what is kept clear.
-                (at.rise.min((col.clear - 2.0).max(0.0) * 1.5), at.cliff, at.talus)
+                (
+                    at.rise.min((col.clear - 2.0).max(0.0) * 1.5),
+                    at.cliff,
+                    at.talus,
+                )
             };
             // A floor at a wall's foot keeps the wall's paint.
             if rise > out.rise || (out.rise == 0.0 && cliff > out.cliff) {
@@ -954,7 +983,10 @@ impl District {
         let share = (spec.cliff + 0.12 * noise2(self.frame.seed ^ 0x5CA, x / 170.0, z / 170.0))
             .clamp(0.3, 0.95);
         let face = full * share;
-        let face_run: f32 = self.beds(depth0, face).map(|(hard, t)| bed_run(hard, t)).sum();
+        let face_run: f32 = self
+            .beds(depth0, face)
+            .map(|(hard, t)| bed_run(hard, t))
+            .sum();
         let talus_run = (full - face) / spec.talus * 1.35;
         let whole = face_run + talus_run;
         let mut k = ((REACH_M - 12.0) / whole).min(1.0);
@@ -1007,7 +1039,12 @@ impl District {
         // rock lies: it is the wall's own foot, and painted as rubble it
         // is a wall of rubble.
         let wall = 0.8 * smoothstep(STANDS[0], STANDS[1], (full - face) / run);
-        Scarp::new(rise, foot.max(wall), scree * (1.0 - foot) * (1.0 - wall / 0.8), lee * (1.0 - foot))
+        Scarp::new(
+            rise,
+            foot.max(wall),
+            scree * (1.0 - foot) * (1.0 - wall / 0.8),
+            lee * (1.0 - foot),
+        )
     }
 
     /// The beds between `from` and `from + height` metres down the column:
@@ -1138,7 +1175,11 @@ impl<'a> Blocked<'a> {
         let near = |p: P2, r: f32| {
             p[0] > bbox[0] - r && p[0] < bbox[2] + r && p[1] > bbox[1] - r && p[1] < bbox[3] + r
         };
-        let clear = if tight { FOOT_CLEAR_M } else { spec.place_clear_m };
+        let clear = if tight {
+            FOOT_CLEAR_M
+        } else {
+            spec.place_clear_m
+        };
         let mut rounds: Vec<(P2, f32)> = c
             .map
             .places
@@ -1234,9 +1275,11 @@ impl<'a> Blocked<'a> {
             }
         }
         let clear = if self.tight { 2.0 } else { spec.place_clear_m };
-        if c.map.rivers.iter().any(|r| {
-            crate::world::polyline_distance(&r.line, p, false) < r.valley_m * 0.5 + clear
-        }) {
+        if c.map
+            .rivers
+            .iter()
+            .any(|r| crate::world::polyline_distance(&r.line, p, false) < r.valley_m * 0.5 + clear)
+        {
             return true;
         }
         c.map.lakes.iter().any(|l| {
@@ -1299,8 +1342,14 @@ fn take_down_bars(r: &Raster, stands: &[f32], roofed: &[bool], cap: &mut [f32]) 
             if !roofed[k] {
                 continue;
             }
-            let beside = [stands[k - 1].max(stands[k + 1]), stands[k - nx].max(stands[k + nx])];
-            let to = beside.into_iter().filter(|b| *b < stands[k] - LONE_M).fold(f32::MAX, f32::min);
+            let beside = [
+                stands[k - 1].max(stands[k + 1]),
+                stands[k - nx].max(stands[k + nx]),
+            ];
+            let to = beside
+                .into_iter()
+                .filter(|b| *b < stands[k] - LONE_M)
+                .fold(f32::MAX, f32::min);
             if to < cap[k] {
                 cap[k] = to;
                 lowered += 1;
@@ -1318,7 +1367,16 @@ fn around(r: &Raster, f: &[f32], pick: fn(f32, f32) -> f32) -> Vec<f32> {
         .map(|k| {
             let (i, j) = (k % nx, k / nx);
             let mut out = f[k as usize];
-            for (a, b) in [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)] {
+            for (a, b) in [
+                (-1, -1),
+                (0, -1),
+                (1, -1),
+                (-1, 0),
+                (1, 0),
+                (-1, 1),
+                (0, 1),
+                (1, 1),
+            ] {
                 let (i, j) = (i + a, j + b);
                 if i >= 0 && j >= 0 && i < nx && j < nz {
                     out = pick(out, f[(j * nx + i) as usize]);
@@ -1351,7 +1409,11 @@ fn clearance(r: &Raster, feet: &(dyn Fn(P2) -> bool + Sync)) -> Vec<f32> {
             see(i > 0, k.wrapping_sub(1), side);
             see(j > 0, k.wrapping_sub(nx), side);
             see(j > 0 && i > 0, k.wrapping_sub(nx + 1), diag);
-            see(j > 0 && i + 1 < nx, k.wrapping_sub(nx).wrapping_add(1), diag);
+            see(
+                j > 0 && i + 1 < nx,
+                k.wrapping_sub(nx).wrapping_add(1),
+                diag,
+            );
         }
         d[k] = best;
     };
@@ -1559,7 +1621,11 @@ fn stand_slabs(f: &Frame, spec: &DistrictSpec, slabs: &mut [Slab], joints: &[Joi
             if fell[b] && ok[a] && !rim[a] && lot < spec.lower * 0.6 {
                 slabs[a].stand = Stand::Bench;
             }
-            if !ok[a] && slabs[a].free && rim[b] && slabs[b].stand != Stand::Out && lot < spec.outlier
+            if !ok[a]
+                && slabs[a].free
+                && rim[b]
+                && slabs[b].stand != Stand::Out
+                && lot < spec.outlier
             {
                 slabs[a].stand = if lot < spec.outlier * 0.5 {
                     Stand::Cap
@@ -1618,7 +1684,8 @@ fn tier_edges(
         // and ends in a blind slot (Arnd, 2026-12-21: "a gorge at a dead
         // end but the minimap suggests that there is a way forward").
         let split = a.group != b.group || a.stack || b.stack;
-        let (gap, level) = if ia != ib && !(split && a.stand != Stand::Out && b.stand != Stand::Out) {
+        let (gap, level) = if ia != ib && !(split && a.stand != Stand::Out && b.stand != Stand::Out)
+        {
             let l = level(if ia { a } else { b });
             (0.0, [l, l])
         } else if a.group != b.group {
@@ -1628,7 +1695,10 @@ fn tier_edges(
             let wide = spec.cleft_m[0]
                 + (spec.cleft_m[1] - spec.cleft_m[0]) * unit(hash3(f.seed ^ 0xC1EF, lo, hi));
             let local = 0.75 + 0.5 * unit(hash3(f.seed ^ 0xC1F0, j.a as i64, j.b as i64));
-            ((wide * local).max(LEAST_CLEFT_M) * 0.5, [level(a), level(b)])
+            (
+                (wide * local).max(LEAST_CLEFT_M) * 0.5,
+                [level(a), level(b)],
+            )
         } else if a.stack || b.stack {
             let lot = unit(hash3(f.seed ^ 0xC1F1, j.a as i64, j.b as i64));
             let wide = spec.cleft_m[0] * (0.6 + 0.8 * lot);
@@ -1738,9 +1808,7 @@ mod tests {
     fn rises(d: &District, step: f32) -> (usize, Vec<DistrictSample>) {
         let n = (1400.0 / step) as usize;
         let at = |k: usize| -700.0 + k as f32 * step;
-        let all = (0..n * n)
-            .map(|k| d.sample(at(k % n), at(k / n)))
-            .collect();
+        let all = (0..n * n).map(|k| d.sample(at(k % n), at(k / n))).collect();
         (n, all)
     }
 
@@ -1764,14 +1832,22 @@ mod tests {
         for k in 0..280 {
             let x = -700.0 + k as f32 * 5.0;
             let on_road = d.sample(x, ROAD_Z);
-            assert!(on_road.rise < 0.05, "{:.1} m of rock on the road at x {x}", on_road.rise);
+            assert!(
+                on_road.rise < 0.05,
+                "{:.1} m of rock on the road at x {x}",
+                on_road.rise
+            );
         }
         for k in 0..36 {
             let a = k as f32 * std::f32::consts::TAU / 36.0;
             for r in [0.0, 12.0, 24.0, 34.0] {
                 let p = [CAMP[0] + r * a.cos(), CAMP[1] + r * a.sin()];
                 let s = d.sample(p[0], p[1]);
-                assert!(s.rise < 0.05, "{:.1} m of rock in the camp at {p:?}", s.rise);
+                assert!(
+                    s.rise < 0.05,
+                    "{:.1} m of rock in the camp at {p:?}",
+                    s.rise
+                );
             }
         }
     }
@@ -1792,8 +1868,14 @@ mod tests {
                 lit += (s.shade == 0.0 && s.shelter > 0.5) as u32;
             }
         }
-        assert!(dark > 5, "no deep narrow gorge in the district: {dark} dark samples");
-        assert!(lit > 20, "no sheltered wood left in the light: {lit} samples");
+        assert!(
+            dark > 5,
+            "no deep narrow gorge in the district: {dark} dark samples"
+        );
+        assert!(
+            lit > 20,
+            "no sheltered wood left in the light: {lit} samples"
+        );
     }
 
     #[test]
@@ -1811,7 +1893,10 @@ mod tests {
             ledges += (s.cliff > 0.1 && s.cliff < 0.9) as u32;
             scree += (s.cliff == 0.0 && s.talus > 0.0) as u32;
         }
-        assert!(faces > 8 && ledges > 8 && scree > 40, "{faces} {ledges} {scree}");
+        assert!(
+            faces > 8 && ledges > 8 && scree > 40,
+            "{faces} {ledges} {scree}"
+        );
         assert!(last == 0.0, "the talus never runs out: {last}");
         // Hemmed in, the same scarp stands within its room and leaves a floor.
         let tight = d.scarp(20.0 - FLOOR_M + 0.01, full, 20.0, 0.0, 10.0, 20.0);
@@ -1870,17 +1955,30 @@ mod tests {
             for w in line.windows(2) {
                 for k in 0..4 {
                     let t = k as f32 / 4.0;
-                    let p = [w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t];
+                    let p = [
+                        w[0][0] + (w[1][0] - w[0][0]) * t,
+                        w[0][1] + (w[1][1] - w[0][1]) * t,
+                    ];
                     let rise = d.sample(p[0], p[1]).rise;
                     // Never steeper than the floor is cut (3 m between samples).
-                    assert!(!(rise - last > cuts::GRADE * 3.0 + 0.8), "a step of {:.1} m at {p:?}", rise - last);
+                    assert!(
+                        !(rise - last > cuts::GRADE * 3.0 + 0.8),
+                        "a step of {:.1} m at {p:?}",
+                        rise - last
+                    );
                     // Open to the sky all the way.
-                    assert!(d.rock(p[0], p[1]).is_none(), "rock over the way up at {p:?}");
+                    assert!(
+                        d.rock(p[0], p[1]).is_none(),
+                        "rock over the way up at {p:?}"
+                    );
                     (last, least) = (rise, least.min(rise));
                 }
             }
             let foot = line[0];
-            assert!(d.sample(foot[0], foot[1]).rise < least + 4.0, "the way starts in the air at {foot:?}");
+            assert!(
+                d.sample(foot[0], foot[1]).rise < least + 4.0,
+                "the way starts in the air at {foot:?}"
+            );
             // It comes out on a top: the land as the blocks left it.
             let out = line.iter().rev().take(3).any(|p| {
                 let col = d.column(p[0], p[1]).expect("a way lies in the district");
@@ -1897,7 +1995,10 @@ mod tests {
         let d = laid(7);
         let (mut hung, mut roofed) = (0, 0);
         for k in 0..280 * 280 {
-            let (x, z) = (-700.0 + (k % 280) as f32 * 5.0, -700.0 + (k / 280) as f32 * 5.0);
+            let (x, z) = (
+                -700.0 + (k % 280) as f32 * 5.0,
+                -700.0 + (k / 280) as f32 * 5.0,
+            );
             let Some(rock) = d.rock(x, z) else {
                 continue;
             };
@@ -1908,22 +2009,35 @@ mod tests {
                 // a sliver. That none of it flakes on the far lattice is
                 // the real map's test.)
                 let stands = s[0] <= land + 0.6;
-                assert!(stands || s[1] - s[0] >= 1.4, "a flake of rock at {x} {z}: {s:?}");
-                assert!(s[0] >= land - 0.5, "rock buried in the land at {x} {z}: {s:?} over {land}");
+                assert!(
+                    stands || s[1] - s[0] >= 1.4,
+                    "a flake of rock at {x} {z}: {s:?}"
+                );
+                assert!(
+                    s[0] >= land - 0.5,
+                    "rock buried in the land at {x} {z}: {s:?} over {land}"
+                );
                 hung += 1;
                 // Over a floor one can ride under it (a natural passage is
                 // a walker's, and low at its sides: its own test).
                 if land < 0.5 {
                     let natural = d.passage_kind_at(x, z, 6.0) == Some(PassageKind::Natural);
                     let least = if natural { 1.8 } else { 4.0 };
-                    assert!(s[0] >= least, "a roof {:.1} m over the floor at {x} {z}", s[0]);
+                    assert!(
+                        s[0] >= least,
+                        "a roof {:.1} m over the floor at {x} {z}",
+                        s[0]
+                    );
                     roofed += 1;
                 }
             }
             assert!((z - ROAD_Z).abs() > 12.0, "rock over the road at {x} {z}");
             assert!(far([x, z], CAMP) > 45.0, "rock over the camp at {x} {z}");
         }
-        assert!(hung > 100 && roofed > 10, "{hung} spans, {roofed} over a floor");
+        assert!(
+            hung > 100 && roofed > 10,
+            "{hung} spans, {roofed} over a floor"
+        );
     }
 
     #[test]
@@ -1936,7 +2050,11 @@ mod tests {
             let (mut roofed, mut steps) = (0, 0);
             for (k, [x, z]) in way.line.iter().copied().enumerate() {
                 let s = d.sample(x, z);
-                assert!(s.rise < 0.6, "{:.1} m of rock in the way at {x} {z}", s.rise);
+                assert!(
+                    s.rise < 0.6,
+                    "{:.1} m of rock in the way at {x} {z}",
+                    s.rise
+                );
                 if let Some(rock) = d.rock(x, z) {
                     let low = rock.spans().iter().map(|s| s[0]).fold(f32::MAX, f32::min);
                     assert!(low >= way.high_m[k] - 0.5, "headroom {low:.1} m at {x} {z}");
@@ -1980,17 +2098,30 @@ mod tests {
         let mut rooms = 0;
         for w in &natural {
             let (a, b) = (w.line[0], w.line[w.line.len() - 1]);
-            let (narrow, wide) = w.wide_m.iter().fold((f32::MAX, 0.0f32), |(lo, hi), x| (lo.min(*x), hi.max(*x)));
-            assert!(wide > 1.8 * narrow, "a natural passage {narrow:.1} to {wide:.1} m wide");
+            let (narrow, wide) = w
+                .wide_m
+                .iter()
+                .fold((f32::MAX, 0.0f32), |(lo, hi), x| (lo.min(*x), hi.max(*x)));
+            assert!(
+                wide > 1.8 * narrow,
+                "a natural passage {narrow:.1} to {wide:.1} m wide"
+            );
             // A walker gets through the tightest squeeze.
             assert!(narrow >= 3.0 && w.high_m.iter().all(|h| *h >= 3.0));
-            let bend = w.line.iter().map(|p| crate::world::seg_dist(*p, a, b).0).fold(0.0, f32::max);
+            let bend = w
+                .line
+                .iter()
+                .map(|p| crate::world::seg_dist(*p, a, b).0)
+                .fold(0.0, f32::max);
             assert!(bend > 4.0, "a natural passage as straight as a made one");
             for (neck, room, r) in &w.rooms {
                 rooms += 1;
                 assert!(*r >= 4.0);
                 // A side room is a room in the rock: floor cut level, rock over it.
-                assert!(d.sample(room[0], room[1]).rise < 0.6, "a side room full of rock");
+                assert!(
+                    d.sample(room[0], room[1]).rise < 0.6,
+                    "a side room full of rock"
+                );
                 assert!(d.on_passage(neck[0], neck[1], 0.0));
             }
         }

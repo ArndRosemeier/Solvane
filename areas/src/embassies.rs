@@ -14,7 +14,9 @@ const ARCHIVE_PAD: f32 = 24.;
 
 /// The projected centre for placing residents before terrain height is known.
 pub fn archive_site(map: &WorldMap) -> Option<[f32; 3]> {
-    markers(map).next().map(|_| archive([CENTRE[0], 0., CENTRE[1]]))
+    markers(map)
+        .next()
+        .map(|_| archive([CENTRE[0], 0., CENTRE[1]]))
 }
 
 pub fn archive([x, y, z]: [f32; 3]) -> [f32; 3] {
@@ -183,13 +185,9 @@ impl Foundations {
 mod tests {
     use super::*;
     use solvane_base::flat;
-    
+
     fn map() -> WorldMap {
-        WorldMap::load(
-            solvane_base::repo::data(),
-            "veridia",
-        )
-        .unwrap()
+        WorldMap::load(solvane_base::repo::data(), "veridia").unwrap()
     }
     #[test]
     fn every_embassy_has_one_separate_signed_return() {

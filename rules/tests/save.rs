@@ -450,15 +450,15 @@ fn guide_progress_migrates_and_stays_with_one_character() {
 #[test]
 fn old_dismissals_stay_quiet_and_new_evidence_survives_reload() {
     use solvane_rules::save::GuideProgress;
-    let mut guide: GuideProgress = serde_json::from_str(
-        r#"{"completed":["gear"],"muted":false}"#
-    ).unwrap();
+    let mut guide: GuideProgress =
+        serde_json::from_str(r#"{"completed":["gear"],"muted":false}"#).unwrap();
     assert!(guide.quiet("gear") && !guide.done("gear"));
     guide.see("vendor");
     guide.retire("vendor", true);
     guide.try_action("mechanism");
     guide.complete("gear");
-    let loaded: GuideProgress = serde_json::from_str(&serde_json::to_string(&guide).unwrap()).unwrap();
+    let loaded: GuideProgress =
+        serde_json::from_str(&serde_json::to_string(&guide).unwrap()).unwrap();
     assert_eq!(loaded, guide);
     assert!(loaded.done("gear") && !loaded.lesson("gear").seen);
     assert!(loaded.lesson("vendor").seen && loaded.lesson("vendor").dismissed);

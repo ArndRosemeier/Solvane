@@ -60,14 +60,18 @@ impl Histories {
             return Ok(Histories::default());
         }
         let file: HistoryFile = solvane_base::files::read_json(path).map_err(LoadError)?;
-        Self::from_list(file.histories).map_err(|e| LoadError(format!("{}: {}", path.display(), e.0)))
+        Self::from_list(file.histories)
+            .map_err(|e| LoadError(format!("{}: {}", path.display(), e.0)))
     }
 
     pub fn from_list(list: Vec<History>) -> Result<Histories, LoadError> {
         let mut map = BTreeMap::new();
         for h in list {
             if h.title.trim().is_empty() || h.paragraphs.iter().all(|p| p.trim().is_empty()) {
-                return Err(LoadError(format!("history `{}` has no title or no text", h.id)));
+                return Err(LoadError(format!(
+                    "history `{}` has no title or no text",
+                    h.id
+                )));
             }
             let id = h.id.clone();
             if map.insert(id.clone(), h).is_some() {
@@ -100,7 +104,11 @@ impl QuestBook {
     pub(super) fn check_histories(&self) -> Result<(), LoadError> {
         for p in &self.file.people {
             for (k, t) in &p.topics {
-                if let Some(h) = t.history.as_deref().filter(|h| self.file.histories.get(h).is_none()) {
+                if let Some(h) = t
+                    .history
+                    .as_deref()
+                    .filter(|h| self.file.histories.get(h).is_none())
+                {
                     return Err(LoadError(format!(
                         "person `{}`: topic `{k}` names unknown history `{h}`",
                         p.id

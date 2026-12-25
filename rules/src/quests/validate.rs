@@ -62,7 +62,9 @@ impl QuestBook {
                 return Err(err("cyclic prerequisites or incompatible choices"));
             }
             for s in &q.steps {
-                if matches!(s.kind, StepKind::Talk | StepKind::Explore | StepKind::Seal) && s.count != 1 {
+                if matches!(s.kind, StepKind::Talk | StepKind::Explore | StepKind::Seal)
+                    && s.count != 1
+                {
                     return Err(err("a talk, explore or seal objective must count once"));
                 }
                 if s.kind == StepKind::Discover
@@ -84,10 +86,18 @@ impl QuestBook {
     /// Every piece of the Loom-Key a quest waits for exists.
     pub(super) fn check_key(&self, rules: &Rules) -> Result<(), LoadError> {
         let access = &rules.endgame.access;
-        for (q, s) in self.file.quests.iter().flat_map(|q| q.steps.iter().map(move |s| (&q.id, s))) {
+        for (q, s) in self
+            .file
+            .quests
+            .iter()
+            .flat_map(|q| q.steps.iter().map(move |s| (&q.id, s)))
+        {
             let known = access.seals.iter().any(|k| Some(&k.id) == s.seal.as_ref());
             if known != (s.kind == StepKind::Seal) {
-                return Err(LoadError(format!("quest `{q}`: a seal step, and no other, names a seal; unknown seal {:?}", s.seal)));
+                return Err(LoadError(format!(
+                    "quest `{q}`: a seal step, and no other, names a seal; unknown seal {:?}",
+                    s.seal
+                )));
             }
         }
         Ok(())
@@ -99,7 +109,9 @@ impl QuestBook {
         let leads = access.seals.iter().filter_map(|s| s.lead.as_ref());
         for id in leads.map(|l| &l.quest).chain([&access.story]) {
             if self.quest(id).is_none() {
-                return Err(LoadError(format!("endgame.json names unknown quest `{id}`")));
+                return Err(LoadError(format!(
+                    "endgame.json names unknown quest `{id}`"
+                )));
             }
         }
         let keys: Vec<&str> = (self.file.quests.iter())
@@ -107,7 +119,10 @@ impl QuestBook {
             .map(|q| q.id.as_str())
             .collect();
         if keys != [access.forged_by.as_str()] {
-            return Err(LoadError(format!("endgame.json: `{}` alone must leave the Loom-Key, not {keys:?}", access.forged_by)));
+            return Err(LoadError(format!(
+                "endgame.json: `{}` alone must leave the Loom-Key, not {keys:?}",
+                access.forged_by
+            )));
         }
         Ok(())
     }

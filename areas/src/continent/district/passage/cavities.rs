@@ -11,8 +11,12 @@ impl Opening {
         let u = (self.side * t + 0.24).abs();
         let scale = match self.formation {
             Some(Fracture) => 1. - 0.62 * u.min(1.),
-            Some(Collapse | Shelter) => 0.90 + 0.10 * self.side * t - 0.25 * smoothstep(0.65, 0.85, u),
-            Some(DryRiver) => 1. - 0.21 * smoothstep(0.35, 0.55, u) - 0.27 * smoothstep(0.8, 0.95, u),
+            Some(Collapse | Shelter) => {
+                0.90 + 0.10 * self.side * t - 0.25 * smoothstep(0.65, 0.85, u)
+            }
+            Some(DryRiver) => {
+                1. - 0.21 * smoothstep(0.35, 0.55, u) - 0.27 * smoothstep(0.8, 0.95, u)
+            }
             _ => 1. - 0.54 * u.powi(2).min(1.),
         };
         (self.height_m * scale).max(3.1)
@@ -52,16 +56,32 @@ impl Run {
                     1.8 + shape + 4. * bowl,
                     10. + 5. * bend + 6. * bowl,
                 ),
-                Collapse => (13. * seam + 5. * bend, r + 8. * bowl + 3. * lip, h + 8. * bowl),
-                DryRiver => (9. * seam + 13. * bend, r + 4. * lip + 5. * bowl, h + 2. * bowl),
-                Shelter => (10. * seam + 6. * bend, r + 11. * lip + 4. * bowl, h + 1.5 * lip),
+                Collapse => (
+                    13. * seam + 5. * bend,
+                    r + 8. * bowl + 3. * lip,
+                    h + 8. * bowl,
+                ),
+                DryRiver => (
+                    9. * seam + 13. * bend,
+                    r + 4. * lip + 5. * bowl,
+                    h + 2. * bowl,
+                ),
+                Shelter => (
+                    10. * seam + 6. * bend,
+                    r + 11. * lip + 4. * bowl,
+                    h + 1.5 * lip,
+                ),
                 Sinkhole => (14. * seam + 7. * bend, r + 11. * bowl, h + 13. * bowl),
-                Solution => (11. * seam + 10. * bend, r + 7. * bowl + 3. * lip, h + 10. * bowl),
+                Solution => (
+                    11. * seam + 10. * bend,
+                    r + 7. * bowl + 3. * lip,
+                    h + 10. * bowl,
+                ),
             };
             // Carry the ledges out into the scree. Let the outlet pinch
             // independently of the entrance.
-            let weight =
-                smoothstep(0., self.in_m.max(1.), s) * smoothstep(0., (len - self.out_m).max(1.), len - s);
+            let weight = smoothstep(0., self.in_m.max(1.), s)
+                * smoothstep(0., (len - self.out_m).max(1.), len - s);
             let shift = turn * offset * weight;
             let at = unbend(seed, [p[0] - dir[1] * shift, p[1] + dir[0] * shift]);
             line.push(Station {
@@ -101,14 +121,22 @@ impl Run {
             Solution | Sinkhole => (31., 10., 5. + 3. * self.lot(61)),
         };
         let side = reach * turn;
-        let along = if form == DryRiver { 22. } else { 9. * self.lot(63) };
-        let end = [along * dir[0] - side * dir[1], along * dir[1] + side * dir[0]];
+        let along = if form == DryRiver {
+            22.
+        } else {
+            9. * self.lot(63)
+        };
+        let end = [
+            along * dir[0] - side * dir[1],
+            along * dir[1] + side * dir[0],
+        ];
         let mut prev = Station {
             at: neck.at,
             half_m: 2.,
             height_m: 4.5,
         };
-        for cut in crate::excavation::sweep(end, turn * bend, radius, neck.height_m, radius * 1.35) {
+        for cut in crate::excavation::sweep(end, turn * bend, radius, neck.height_m, radius * 1.35)
+        {
             let next = Station {
                 at: [neck.at[0] + cut.at[0], neck.at[1] + cut.at[1]],
                 half_m: cut.radius,

@@ -51,7 +51,10 @@ impl Place {
         self.kind == "settlement"
             && self.outpost.is_none()
             && !matches!(self.size.as_deref(), None | Some("waystation"))
-            && !matches!(self.culture.as_deref(), None | Some("orc_camp" | "camp" | "ruin"))
+            && !matches!(
+                self.culture.as_deref(),
+                None | Some("orc_camp" | "camp" | "ruin")
+            )
     }
 
     pub fn venue(&self, id: &str) -> Option<&Venue> {

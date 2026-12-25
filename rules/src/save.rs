@@ -11,10 +11,10 @@
 //! place the creation rules of `character.json` (which people may take which
 //! class, deity, height) are checked.
 
-use solvane_base::srgb::Srgb;
 use crate::inventory::{Inventory, Owner};
 use crate::load::{LoadError, Rules};
 use serde::{Deserialize, Serialize};
+use solvane_base::srgb::Srgb;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -64,7 +64,10 @@ pub struct Persona {
 
 impl Default for Persona {
     fn default() -> Self {
-        Self { disposition: Disposition::Balanced, expressiveness: 65 }
+        Self {
+            disposition: Disposition::Balanced,
+            expressiveness: 65,
+        }
     }
 }
 
@@ -167,7 +170,8 @@ impl GuideProgress {
 
     fn record(&mut self, id: &str) -> &mut LessonProgress {
         if !self.lessons.contains_key(id) {
-            self.lessons.insert(id.to_owned(), LessonProgress::default());
+            self.lessons
+                .insert(id.to_owned(), LessonProgress::default());
         }
         self.lessons.get_mut(id).expect("recorded above")
     }
@@ -364,7 +368,10 @@ pub struct WorldSave {
     #[serde(default)]
     pub sold_off: Vec<crate::trade::SoldOff>,
     /// The world event under way and the craters of fallen stars.
-    #[serde(default, skip_serializing_if = "crate::happenings::EventsState::is_empty")]
+    #[serde(
+        default,
+        skip_serializing_if = "crate::happenings::EventsState::is_empty"
+    )]
     pub events: crate::happenings::EventsState,
 }
 
@@ -642,13 +649,20 @@ fn format_eight_acquires_a_balanced_persona_and_saves_the_chosen_one() {
     let mut prior = migrate_character(
         serde_json::from_str(include_str!("../tests/fixtures/character_format2.json")).unwrap(),
         "test",
-    ).unwrap();
+    )
+    .unwrap();
     prior["format"] = 8.into();
     prior["look"].as_object_mut().unwrap().remove("persona");
     let mut hero = CharacterSave::from_json(&prior.to_string(), "test").unwrap();
     assert_eq!(hero.look.persona, Persona::default());
-    hero.look.persona = Persona { disposition: Disposition::Mischievous, expressiveness: 82 };
-    assert_eq!(CharacterSave::from_json(&hero.to_json(), "test").unwrap(), hero);
+    hero.look.persona = Persona {
+        disposition: Disposition::Mischievous,
+        expressiveness: 82,
+    };
+    assert_eq!(
+        CharacterSave::from_json(&hero.to_json(), "test").unwrap(),
+        hero
+    );
 }
 
 #[test]

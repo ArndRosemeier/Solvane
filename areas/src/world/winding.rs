@@ -350,7 +350,12 @@ mod tests {
     fn a_road_keeps_its_drawn_line_at_a_calm_spot() {
         let drawn = vec![[0.0, 0.0], [1000.0, 0.0]];
         let calm = [Calm::Point([500.0, 0.0], 40.0)];
-        let line = wind(&road(drawn.clone(), 25.0), &calm, name_hash32(0, "test"), &|_, _| 0.0);
+        let line = wind(
+            &road(drawn.clone(), 25.0),
+            &calm,
+            name_hash32(0, "test"),
+            &|_, _| 0.0,
+        );
         let at = line
             .iter()
             .min_by(|a, b| dist(**a, [500.0, 0.0]).total_cmp(&dist(**b, [500.0, 0.0])));
@@ -361,7 +366,9 @@ mod tests {
     fn a_road_beside_a_slope_keeps_to_the_low_side() {
         // The land rises to the north (+z): the road leans south.
         let drawn = vec![[0.0, 0.0], [1200.0, 0.0]];
-        let line = wind(&road(drawn, 30.0), &[], name_hash32(0, "test"), &|_, z| z * 0.3);
+        let line = wind(&road(drawn, 30.0), &[], name_hash32(0, "test"), &|_, z| {
+            z * 0.3
+        });
         let mid: Vec<f32> = line
             .iter()
             .filter(|p| p[0] > 300.0 && p[0] < 900.0)

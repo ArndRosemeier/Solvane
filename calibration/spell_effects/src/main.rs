@@ -33,8 +33,18 @@ struct Grid {
     depth: f32,
 }
 /// Effects that sit on one body, and those that go from one to another.
-const ON_ONE: Grid = Grid { columns: 4, rows: 2, width: 2.5, depth: 6.0 };
-const ACROSS: Grid = Grid { columns: 2, rows: 2, width: 6.8, depth: 8.0 };
+const ON_ONE: Grid = Grid {
+    columns: 4,
+    rows: 2,
+    width: 2.5,
+    depth: 6.0,
+};
+const ACROSS: Grid = Grid {
+    columns: 2,
+    rows: 2,
+    width: 6.8,
+    depth: 8.0,
+};
 
 /// Whether an effect sits on one body.
 fn on_one(name: &str) -> bool {
@@ -122,7 +132,11 @@ fn main() -> EngineResult<()> {
         people.push(id.clone());
         models.models.insert(id, l.model);
     }
-    let grid = if names.iter().all(|n| on_one(n)) { ON_ONE } else { ACROSS };
+    let grid = if names.iter().all(|n| on_one(n)) {
+        ON_ONE
+    } else {
+        ACROSS
+    };
     let columns = grid.columns.min(names.len());
     let rows = names.len().div_ceil(grid.columns);
     let mut stages: Vec<Stage> = vec![];

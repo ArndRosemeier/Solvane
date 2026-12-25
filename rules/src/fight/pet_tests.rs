@@ -329,18 +329,16 @@ fn every_summon_casts_and_restores_only_for_its_owner() {
 #[test]
 fn pet_support_needs_a_living_pet_and_mend_spares_the_caster_threat() {
     let mut f = Fight::new(rules(), 7, 0.05);
-    for (class, spells) in [
-        (
-            "magician",
-            &[
-                "mend_elemental",
-                "cinder_mantle",
-                "burnout",
-                "elemental_bastion",
-                "prismatic_convergence",
-            ][..],
-        ),
-    ] {
+    for (class, spells) in [(
+        "magician",
+        &[
+            "mend_elemental",
+            "cinder_mantle",
+            "burnout",
+            "elemental_bastion",
+            "prismatic_convergence",
+        ][..],
+    )] {
         let user = f.add_unit(player(class, "elf", 60), Side::Players, 0.);
         for &spell in spells {
             let (_, state) = f.ability_states(user).find(|(a, _)| a.id == spell).unwrap();
@@ -690,7 +688,10 @@ fn a_pets_killer_turns_a_little_on_its_owner() {
     };
     let little = rules().combat.threat_pet_death;
     assert!(little > 0.0);
-    for kill in [&killed_by_blow as &dyn Fn(&mut Fight, UnitId, UnitId), &killed_by_field] {
+    for kill in [
+        &killed_by_blow as &dyn Fn(&mut Fight, UnitId, UnitId),
+        &killed_by_field,
+    ] {
         // Alone: the owner, never touched by the mob, is next.
         let (mut f, owner, pet, mob, _) = orders_fixture();
         f.set_controlled(mob, false);

@@ -68,15 +68,15 @@ mod threat;
 pub use pet_orders::{PetCommand, PetStance};
 
 #[cfg(test)]
-mod pet_tests;
-#[cfg(test)]
-mod world_only_tests;
-#[cfg(test)]
 mod close_arms_tests;
 #[cfg(test)]
 mod gear_stat_tests;
 #[cfg(test)]
+mod pet_tests;
+#[cfg(test)]
 mod slot_tests;
+#[cfg(test)]
+mod world_only_tests;
 
 pub type UnitId = usize;
 
@@ -803,7 +803,13 @@ struct Ctx {
 
 #[cfg(test)]
 fn test_ctx() -> Ctx {
-    Ctx { spell: false, threat_mult: 1., depth: 0, periodic: false, auto: false }
+    Ctx {
+        spell: false,
+        threat_mult: 1.,
+        depth: 0,
+        periodic: false,
+        auto: false,
+    }
 }
 
 const EV_PARRY: u8 = 0;
@@ -1045,7 +1051,8 @@ impl<'r> Fight<'r> {
             let u = &mut self.units[id];
             let walked_off = u.sat_at.is_some_and(|sat| {
                 let (dx, dz) = (pos[0] - sat[0], pos[2] - sat[2]);
-                dx * dx + dz * dz > SIT_DRIFT_M * SIT_DRIFT_M || (pos[1] - sat[1]).abs() > SIT_DRIFT_M
+                dx * dx + dz * dz > SIT_DRIFT_M * SIT_DRIFT_M
+                    || (pos[1] - sat[1]).abs() > SIT_DRIFT_M
             });
             if walked_off {
                 u.meditating = false;
@@ -1149,7 +1156,10 @@ impl<'r> Fight<'r> {
         for &o in &self.combat_refs {
             if o != id {
                 self.units[o].threat.set(id, 0.0);
-                if foes_look_away && self.units[o].side == Side::Mobs && self.units[o].target == Some(id) {
+                if foes_look_away
+                    && self.units[o].side == Side::Mobs
+                    && self.units[o].target == Some(id)
+                {
                     self.units[o].target = None;
                 }
             }
@@ -1283,7 +1293,12 @@ impl<'r> Fight<'r> {
     /// unit: a wound it left would be that stranger's doing, and a cast or a
     /// selection aimed at it would jump across the world.
     fn forget_slot(&mut self, id: UnitId) {
-        let others: Vec<UnitId> = self.alive_units.iter().copied().filter(|o| *o != id).collect();
+        let others: Vec<UnitId> = self
+            .alive_units
+            .iter()
+            .copied()
+            .filter(|o| *o != id)
+            .collect();
         for o in others {
             while let Some(i) = self.units[o].statuses.iter().position(|s| s.source == id) {
                 let gone = self.units[o].statuses.remove(i);
@@ -1433,7 +1448,8 @@ impl<'r> Fight<'r> {
     /// A unit at a place in the fight's space.
     pub fn add_unit_at(&mut self, sheet: Sheet, side: Side, pos: Pos) -> UnitId {
         let id = self.units.len();
-        self.units.push(Unit::fresh(sheet, side, pos, self.engage_new));
+        self.units
+            .push(Unit::fresh(sheet, side, pos, self.engage_new));
         if side == Side::Players {
             self.player_units.push(id);
         }
@@ -1501,7 +1517,9 @@ impl<'r> Fight<'r> {
         // Nobody goes on casting what they no longer know (a respec, a level
         // set): co-op guests know a cast only by the sheet it is on.
         let u = &self.units[id];
-        if (u.cast.as_ref()).is_some_and(|c| !u.sheet.abilities.iter().any(|a| a.id == c.ability.id)) {
+        if (u.cast.as_ref())
+            .is_some_and(|c| !u.sheet.abilities.iter().any(|a| a.id == c.ability.id))
+        {
             self.end_cast(id, CastStop::Cancelled);
         }
         let mut pools = BTreeMap::new();
@@ -2220,7 +2238,10 @@ impl<'r> Fight<'r> {
             }),
             Condition::TargetCasting => target.is_some_and(|t| self.units[t].cast.is_some()),
             Condition::TargetCastEndsWithin { s } => target.is_some_and(|t| {
-                self.units[t].cast.as_ref().is_some_and(|c| c.ends - self.t <= *s)
+                self.units[t]
+                    .cast
+                    .as_ref()
+                    .is_some_and(|c| c.ends - self.t <= *s)
             }),
             Condition::TargetLooksAway => {
                 target.is_some_and(|t| self.units[t].target != Some(user))
@@ -2273,7 +2294,10 @@ impl<'r> Fight<'r> {
         ability: &str,
         target: Option<UnitId>,
     ) -> Result<Used, Refused> {
-        let ab = self.units[user].ability(ability).cloned().ok_or(Refused::Unknown)?;
+        let ab = self.units[user]
+            .ability(ability)
+            .cloned()
+            .ok_or(Refused::Unknown)?;
         let target = self.can_use(user, &ab, target, &mut None)?;
         self.units[user].meditating = false;
         if ab.min_range > 0.0 {
@@ -2425,9 +2449,10 @@ impl<'r> Fight<'r> {
     /// Every pool holds what `ab` costs now. Turning a power off costs nothing.
     fn can_pay(&self, user: UnitId, ab: &Ability) -> bool {
         self.switch_is_on(user, &ab.effects)
-            || ab.costs.iter().all(|c| {
-                self.cost_value(user, ab, c) <= self.available(user, c.resource) + 1e-4
-            })
+            || ab
+                .costs
+                .iter()
+                .all(|c| self.cost_value(user, ab, c) <= self.available(user, c.resource) + 1e-4)
     }
 
     fn cost_value(&self, user: UnitId, ab: &Ability, c: &Cost) -> f32 {
@@ -2983,7 +3008,10 @@ impl<'r> Fight<'r> {
     /// for its own cooldown, and at least `cc.interrupt_lockout` seconds.
     fn lock_out(&mut self, id: UnitId, ab: &Ability) {
         let until = self.t + ab.cooldown.max(self.rules.combat.cc.interrupt_lockout);
-        let ready = self.units[id].ready_at.entry(ab.id.clone()).or_insert(until);
+        let ready = self.units[id]
+            .ready_at
+            .entry(ab.id.clone())
+            .or_insert(until);
         *ready = ready.max(until);
     }
 
@@ -3563,7 +3591,14 @@ impl<'r> Fight<'r> {
         if self.units[user].side != Side::Players {
             return land;
         }
-        let share = self.rules.combat.cc.miss_share.get(&cc).copied().unwrap_or(1.0);
+        let share = self
+            .rules
+            .combat
+            .cc
+            .miss_share
+            .get(&cc)
+            .copied()
+            .unwrap_or(1.0);
         1.0 - (1.0 - land) * share
     }
 
@@ -3814,7 +3849,8 @@ impl<'r> Fight<'r> {
                     let mit = |r: f32| (r / (r + c.resist_c + c.resist_l * al)).min(c.resist_cap);
                     dmg *= 1.0 - mit(r);
                     // Measured against the usual rating, which the cap keeps under 1.
-                    kept *= (1.0 - mit(r)) / (1.0 - mit(self.units[target].sheet.usual_resist.max(0.0)));
+                    kept *= (1.0 - mit(r))
+                        / (1.0 - mit(self.units[target].sheet.usual_resist.max(0.0)));
                 }
             }
         }
@@ -3998,10 +4034,7 @@ impl<'r> Fight<'r> {
         if th > 0.0 && !self.unnoticed(user) {
             let watchers: Vec<UnitId> = self.combat_refs.iter().copied().collect();
             for m in watchers {
-                if self.foes(m, user)
-                    && self.units[m].alive
-                    && self.units[m].threat.on(rec) > 0.0
-                {
+                if self.foes(m, user) && self.units[m].alive && self.units[m].threat.on(rec) > 0.0 {
                     self.add_threat(m, user, th);
                 }
             }
@@ -4193,7 +4226,11 @@ impl<'r> Fight<'r> {
                 self.start_cooldown(id, &c.ability);
             }
             let ability = c.ability.id.clone();
-            self.emit(|_| FightEvent::CastStopped { unit: id, ability, reason });
+            self.emit(|_| FightEvent::CastStopped {
+                unit: id,
+                ability,
+                reason,
+            });
             return;
         }
         self.finish(id, &c.ability, c.target);
@@ -4210,7 +4247,10 @@ impl<'r> Fight<'r> {
         for i in due {
             // An earlier tick may have ended a status (damage wakes a sleeper)
             // and moved the next ones up: never tick one that is not due.
-            let Some(s) = self.units[id].statuses.get_mut(i).filter(|s| s.next_tick <= now)
+            let Some(s) = self.units[id]
+                .statuses
+                .get_mut(i)
+                .filter(|s| s.next_tick <= now)
             else {
                 continue;
             };
@@ -4319,7 +4359,10 @@ impl<'r> Fight<'r> {
         let in_fight = combat.then_some(u.sheet.level);
         // Flat regeneration (gear's "per 5 s"), per pool, read before the pools are borrowed.
         let mut flat = [0.0f32; 4];
-        debug_assert!(u.sheet.pools.len() <= flat.len(), "more pools than flat regen slots");
+        debug_assert!(
+            u.sheet.pools.len() <= flat.len(),
+            "more pools than flat regen slots"
+        );
         for (i, p) in u.sheet.pools.iter().take(flat.len()).enumerate() {
             flat[i] = self.stat(id, Stat::Regen(p.resource));
         }

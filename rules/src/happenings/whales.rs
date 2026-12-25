@@ -50,8 +50,13 @@ pub enum Move {
 /// the roll, degrees.
 type Key = [f32; 4];
 
-const BREATH: [Key; 5] =
-    [[0.0, -5.0, 0.0, 0.0], [2.5, -2.7, 14.0, 0.0], [4.8, -1.0, 2.0, 0.0], [7.2, -2.7, -14.0, 0.0], [10.0, -5.0, 0.0, 0.0]];
+const BREATH: [Key; 5] = [
+    [0.0, -5.0, 0.0, 0.0],
+    [2.5, -2.7, 14.0, 0.0],
+    [4.8, -1.0, 2.0, 0.0],
+    [7.2, -2.7, -14.0, 0.0],
+    [10.0, -5.0, 0.0, 0.0],
+];
 const DIVE: [Key; 8] = [
     [0.0, -5.0, 0.0, 0.0],
     [2.5, -2.7, 14.0, 0.0],
@@ -111,7 +116,10 @@ fn through(keys: &[Key], t: f32) -> [f32; 3] {
         };
         let (from, to) = (lean(i - 1) * span, lean(i) * span);
         let (u2, u3) = (u * u, u * u * u);
-        a[c] * (2.0 * u3 - 3.0 * u2 + 1.0) + from * (u3 - 2.0 * u2 + u) + b[c] * (3.0 * u2 - 2.0 * u3) + to * (u3 - u2)
+        a[c] * (2.0 * u3 - 3.0 * u2 + 1.0)
+            + from * (u3 - 2.0 * u2 + u)
+            + b[c] * (3.0 * u2 - 2.0 * u3)
+            + to * (u3 - u2)
     })
 }
 
@@ -157,7 +165,8 @@ impl Pod {
                 let side = if i % 2 == 0 { 0.5 } else { -0.5 };
                 Whale {
                     // The oldest goes ahead.
-                    long_m: def.long_m[1] + (def.long_m[0] - def.long_m[1]) * i as f32 / (n - 1).max(1) as f32,
+                    long_m: def.long_m[1]
+                        + (def.long_m[0] - def.long_m[1]) * i as f32 / (n - 1).max(1) as f32,
                     ahead_m: (0.5 - share) * def.strung_m,
                     side_m: side * rng.range([0.3, 1.0]) * def.wide_m,
                     phase_s: (i as f32 / n as f32 + rng.range([0.0, 0.12])) * ROUND_S,
@@ -166,7 +175,13 @@ impl Pod {
             })
             .collect();
         let lasts_s = (now.ends_s - now.starts_s) as f32;
-        Self { way: Way::new(&now.way), whales, starts_s: now.starts_s, lasts_s, strung_m: def.strung_m }
+        Self {
+            way: Way::new(&now.way),
+            whales,
+            starts_s: now.starts_s,
+            lasts_s,
+            strung_m: def.strung_m,
+        }
     }
 
     /// How far along its way the middle of the pod is.
@@ -190,9 +205,13 @@ impl Pod {
         let since = clock_s - self.starts_s;
         let round_s = f64::from(ROUND_S);
         let own = since + f64::from(whale.phase_s);
-        let (round, t) = ((own / round_s).floor() as i64, own.rem_euclid(round_s) as f32);
+        let (round, t) = (
+            (own / round_s).floor() as i64,
+            own.rem_euclid(round_s) as f32,
+        );
         let leaps = Rng::new(whale.seed ^ round as u64).next_u64() % LEAPS == 0;
-        let act = act_at(t, leaps).map(|(m, n, at)| (m, at, round.rem_euclid(1 << 32) as u64 * 8 + n));
+        let act =
+            act_at(t, leaps).map(|(m, n, at)| (m, at, round.rem_euclid(1 << 32) as u64 * 8 + n));
         let (up, pitch, roll) = match act {
             Some((m, at, _)) => {
                 let [up, pitch, roll] = through(m.keys(), at);
@@ -200,10 +219,22 @@ impl Pod {
             }
             // Down below, and up again for the next breath.
             None => {
-                let from = if leaps && t > LEAP_AT_S { LEAP[LEAP.len() - 1][1] } else { DEEP_M };
-                let rises = if leaps && t < LEAP_AT_S { 0.0 } else { ((t - RISES_S) / (ROUND_S - RISES_S)).clamp(0.0, 1.0) };
+                let from = if leaps && t > LEAP_AT_S {
+                    LEAP[LEAP.len() - 1][1]
+                } else {
+                    DEEP_M
+                };
+                let rises = if leaps && t < LEAP_AT_S {
+                    0.0
+                } else {
+                    ((t - RISES_S) / (ROUND_S - RISES_S)).clamp(0.0, 1.0)
+                };
                 let smooth = smoothstep(0.0, 1.0, rises);
-                (from + (SHALLOW_M - from) * smooth, 14.0 * (rises * std::f32::consts::PI).sin(), 0.0)
+                (
+                    from + (SHALLOW_M - from) * smooth,
+                    14.0 * (rises * std::f32::consts::PI).sin(),
+                    0.0,
+                )
             }
         };
         let left = (since as f32).min(self.lasts_s - since as f32);
@@ -244,13 +275,19 @@ fn act_at(t: f32, leaps: bool) -> Option<(Move, u64, f32)> {
 impl PodDef {
     pub(super) fn validate(&self, lasts_s: f64) -> Result<(), LoadError> {
         let rising = |r: [f32; 2]| 0.0 < r[0] && r[0] <= r[1];
-        if !(rising(self.way_m) && rising(self.passes_m) && rising(self.long_m) && self.way_m[0] > self.strung_m * 2.0) {
+        if !(rising(self.way_m)
+            && rising(self.passes_m)
+            && rising(self.long_m)
+            && self.way_m[0] > self.strung_m * 2.0)
+        {
             return err("events.json pod: distances must be more than 0 and rise, and its way twice as long as the pod");
         }
         if self.depth_m < 3.0 - DEEP_M * self.long_m[1] / 14.0 {
             return err("events.json pod: the largest whale needs deeper water to dive");
         }
-        if !(1..=12).contains(&self.whales) || !(0.6..=3.0).contains(&(f64::from(self.way_m[1]) / lasts_s)) {
+        if !(1..=12).contains(&self.whales)
+            || !(0.6..=3.0).contains(&(f64::from(self.way_m[1]) / lasts_s))
+        {
             return err("events.json pod: needs 1 to 12 whales that swim at a whale's pace");
         }
         Ok(())
@@ -284,16 +321,30 @@ mod tests {
             for step in 1..=(lasts * 5.0) as usize {
                 let now = pod.pose(whale, 700.0 + step as f64 * 0.2);
                 let size = whale.long_m / 14.0;
-                assert!((now.up_m - was.up_m).abs() < 1.5 * size, "{was:?} to {now:?}");
-                assert!((now.pitch_deg - was.pitch_deg).abs() < 9.0 && (now.roll_deg - was.roll_deg).abs() < 12.0);
-                assert!(now.along_m >= was.along_m && now.up_m > -e.pod.depth_m, "{now:?}");
-                if let (Some((m, ..)), true) = (now.act, now.act.map(|a| a.2) != was.act.map(|a| a.2)) {
+                assert!(
+                    (now.up_m - was.up_m).abs() < 1.5 * size,
+                    "{was:?} to {now:?}"
+                );
+                assert!(
+                    (now.pitch_deg - was.pitch_deg).abs() < 9.0
+                        && (now.roll_deg - was.roll_deg).abs() < 12.0
+                );
+                assert!(
+                    now.along_m >= was.along_m && now.up_m > -e.pod.depth_m,
+                    "{now:?}"
+                );
+                if let (Some((m, ..)), true) =
+                    (now.act, now.act.map(|a| a.2) != was.act.map(|a| a.2))
+                {
                     *seen.entry(format!("{m:?}")).or_insert(0) += 1;
                 }
                 was = now;
             }
             assert!(was.up_m < -10.0, "one is gone from {} m", was.up_m);
         }
-        assert!(seen["Breath"] > seen["Dive"] && seen["Dive"] > seen["Leap"] && seen["Leap"] >= 5, "{seen:?}");
+        assert!(
+            seen["Breath"] > seen["Dive"] && seen["Dive"] > seen["Leap"] && seen["Leap"] >= 5,
+            "{seen:?}"
+        );
     }
 }

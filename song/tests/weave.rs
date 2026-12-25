@@ -9,8 +9,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 fn data(file: &str) -> PathBuf {
-    solvane_base::repo::data()
-        .join(file)
+    solvane_base::repo::data().join(file)
 }
 
 fn music() -> Arc<Music> {

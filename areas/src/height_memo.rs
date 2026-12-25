@@ -100,7 +100,12 @@ pub(crate) fn height<L>(land: &L, x: f32, z: f32, work: impl FnOnce() -> f32) ->
         if s.is_empty() {
             s.resize(KEPT, Slot::default());
         }
-        s[at] = Slot { x: kx, z: kz, land: number, height };
+        s[at] = Slot {
+            x: kx,
+            z: kz,
+            land: number,
+            height,
+        };
     });
     height
 }
@@ -119,16 +124,28 @@ mod tests {
                 land * x
             })
         };
-        assert_eq!((ask(&one, 3.0), ask(&one, 3.0), worked.get()), (3.0, 3.0, 2));
+        assert_eq!(
+            (ask(&one, 3.0), ask(&one, 3.0), worked.get()),
+            (3.0, 3.0, 2)
+        );
         let kept = Remembered::new(one.clone());
         {
             let _kept = kept.scope();
-            assert_eq!((ask(&one, 3.0), ask(&one, 3.0), worked.get()), (3.0, 3.0, 3));
+            assert_eq!(
+                (ask(&one, 3.0), ask(&one, 3.0), worked.get()),
+                (3.0, 3.0, 3)
+            );
             // Another land in between is itself, and is not remembered.
-            assert_eq!((ask(&other, 3.0), ask(&other, 3.0), worked.get()), (6.0, 6.0, 5));
+            assert_eq!(
+                (ask(&other, 3.0), ask(&other, 3.0), worked.get()),
+                (6.0, 6.0, 5)
+            );
             let others = Remembered::new(other.clone());
             let inner = others.scope();
-            assert_eq!((ask(&other, 3.0), ask(&other, 3.0), worked.get()), (6.0, 6.0, 6));
+            assert_eq!(
+                (ask(&other, 3.0), ask(&other, 3.0), worked.get()),
+                (6.0, 6.0, 6)
+            );
             drop(inner);
             // Many more points than are kept: each still its own height.
             for i in 0..3 * KEPT {
