@@ -95,6 +95,7 @@ fn main() -> EngineResult<()> {
         "downs_war" => "clover_meadow",
         "marches_war" => "ash_floor",
         "coast_war" => "sea_heath",
+        "frozen_war" => "snow",
         _ => "steppe_litter",
     };
     let set = setting("FRONT_GROUND").unwrap_or_else(|| set.into());

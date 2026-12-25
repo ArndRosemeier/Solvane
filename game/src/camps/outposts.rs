@@ -101,6 +101,8 @@ fn station(kind: Outpost, at: [f32; 2], yaw: f32, ground: &dyn Fn(f32, f32) -> f
         Outpost::OssuaryWarCamp => return war_camp::ossuary(at, yaw, ground),
         Outpost::VanguardWarCamp => return war_camp::vanguard(at, yaw, ground),
         Outpost::FangWarCamp => return war_camp::fang(at, yaw, ground),
+        Outpost::ThaneWarCamp => return war_camp::thanes(at, yaw, ground),
+        Outpost::BroodWarCamp => return war_camp::broods(at, yaw, ground),
         Outpost::Survey | Outpost::FireWatch => {}
     }
     let survey = kind == Outpost::Survey;

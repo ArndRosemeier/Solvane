@@ -202,6 +202,9 @@
     { "id": "front_tolling_field", "name": "War front, Tolling Field (30 to 34)", "group": "land", "where": { "place": "dawn_bell_camp", "back_m": 46 } },
     { "id": "front_broken_terraces", "name": "War front, Broken Terraces (36 to 40)", "group": "land", "where": { "place": "sun_terrace_camp", "back_m": 46 } },
     { "id": "front_fallen_colonnade", "name": "War front, Fallen Colonnade (41 to 45)", "group": "land", "where": { "place": "sun_column_camp", "back_m": 46 } },
-    { "id": "front_shedding_ground", "name": "War front, Shedding Ground (46 to 50)", "group": "land", "where": { "place": "sunset_camp", "back_m": 46 } }
+    { "id": "front_shedding_ground", "name": "War front, Shedding Ground (46 to 50)", "group": "land", "where": { "place": "sunset_camp", "back_m": 46 } },
+    { "id": "front_skirmish_flats", "name": "War front, Skirmish Flats (44 to 48)", "group": "land", "where": { "place": "kettle_camp", "back_m": 46 } },
+    { "id": "front_furrows", "name": "War front, Furrows (49 to 54)", "group": "land", "where": { "place": "bell_camp_of_the_thanes", "back_m": 46 } },
+    { "id": "front_cold_clutch", "name": "War front, Cold Clutch (55 to 60)", "group": "land", "where": { "place": "anvil_camp", "back_m": 46 } }
   ]
 }

@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.881 (2026-12-24)
+## 0.882 (2026-12-24)
 
 - **Trunks under hanging leaves have light.** Some were still pitch black in 0.874: a willow's leaves counted as solid walls for the light that comes from all round.
 - **No grain on surfaces close to the camera** out in the far regions, on the ground, leaves, stones and people.
@@ -10,6 +10,19 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - **Loose rocks are no longer much darker than their cliffs.** In nineteen regions their tint made them up to nine times darker. A tint that would make rocks black is refused when the game loads its data. Granite slabs no longer come in red beds.
 - **Folds in the ground near the camera** are no longer drawn as dark lines.
 - Engine 0.527.
+
+## 0.881 (2026-12-25)
+
+- **The War of the Flats** (levels 44 to 60): giants against dragons in the Frozen Crown, on the Skirmish Flats in the
+  Glacial Spine, in the Furrows of the Sundered Fjord and on the Cold Clutch below the Aurora Peaks. The Stoneborn camp
+  behind slabs of slate as tall as a house, with mammoth tusks over the gate. The Scalebound have no wall, only blades of
+  ice round a nest under a ship's sail, and violet fires.
+- Six captains give work for every day, set you on the enemy's champion and send you on when you have outgrown their
+  field. The dragons turn away every giantkin, the giants any friend of the dragons. Everybody else may choose.
+- New soldiers: Kraghold's exiles and horn-singers beside the frost giants, drakeborn wardens and wind-callers beside
+  the frost drakes, and a champion for each side.
+- The three fields are level strips between the mountains (`flats` in `map.json`), with 13 smaller war places round them.
+- With this war, fronts reach from level 2 to 60, apart from a gap at 35.
 
 ## 0.880 (2026-12-24)
 
