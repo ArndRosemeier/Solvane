@@ -1,0 +1,161 @@
+--- a/game/src/film.rs	2026-12-25 19:51:27.721379500 +0100
++++ b/game/src/film.rs	2026-12-25 19:51:27.765653700 +0100
+@@ -35,6 +35,8 @@
+ //! - `event`: calls that world event (`events.json`) and films it: the
+ //!   camera's frame is then what happens there (the herd, the stag, the
+ //!   whales), as it moves.
++//! - `front`: the camera's frame follows the thick of the fighting on the
++//!   nearest war front, or its battle line while nobody fights there.
+ 
+ use crate::events::check::EventCheck;
+ use crate::gate::{Gate, Stand};
+@@ -68,6 +70,58 @@
+ const LAND_WAIT: std::time::Duration = std::time::Duration::from_millis(100);
+ const FOV_DEG: f32 = 55.0;
+ 
++/// Whether a picture is on the disk to its last byte: the file is there long
++/// before that, while its pixels still wait in memory.
++fn whole_png(path: &std::path::Path) -> bool {
++    use std::io::{Read, Seek, SeekFrom};
++    let mut end = [0; 8];
++    std::fs::File::open(path)
++        .and_then(|mut f| {
++            f.seek(SeekFrom::End(-8))?;
++            f.read_exact(&mut end)
++        })
++        .is_ok_and(|()| end == *b"IEND\xae\x42\x60\x82")
++}
++
++/// Two soldiers this near each other (m) are at it.
++const BLOWS_M: f32 = 5.0;
++/// How far a fight pulls the camera's frame (m), and how briskly it follows (1/s).
++const FIGHT_M: f32 = 7.0;
++const FOLLOW_RATE: f32 = 1.3;
++
++/// The thick of the fighting on the front nearest to `at`: the middle of those
++/// who fight around `from`, so that the frame stays with one fight while it
++/// lasts. Else the middle of the nearest other fight, else of the battle line.
++fn thick_of_it(host: &Host, at: Vec3, from: Option<Vec3>) -> Option<[f32; 2]> {
++    use engine::flat::dist;
++    let (n, near) = (host.front_views().enumerate()).min_by(|(_, a), (_, b)| {
++        dist(a.front.centre(), at).total_cmp(&dist(b.front.centre(), at))
++    })?;
++    let line = near.front.point(near.line, 0.0);
++    let from = from.map_or(line, |v| [v.x, v.z]);
++    let there: Vec<(usize, [f32; 3])> = (host.mobs())
++        .filter(|m| m.dead_since.is_none())
++        .filter_map(|m| {
++            let post = host.camps().get(m.camp)?.front.as_ref()?;
++            (post.front == n && m.variant < post.lanes.len()).then_some((post.side, m.feet))
++        })
++        .collect();
++    let fights: Vec<[f32; 3]> = (there.iter())
++        .filter(|(side, p)| there.iter().any(|(s, q)| s != side && dist(*p, *q) < BLOWS_M))
++        .map(|(_, p)| *p)
++        .collect();
++    let Some(next) = (fights.iter()).min_by(|a, b| dist(**a, from).total_cmp(&dist(**b, from))) else {
++        return Some(line);
++    };
++    let hub = if dist(*next, from) < FIGHT_M { from } else { [next[0], next[2]] };
++    let (mut sum, mut x, mut z) = (0.0, 0.0, 0.0);
++    for p in &fights {
++        let pull = (-(dist(*p, hub) / FIGHT_M).powi(2)).exp();
++        (sum, x, z) = (sum + pull, x + pull * p[0], z + pull * p[2]);
++    }
++    Some([x / sum, z / sum])
++}
++
+ /// Whether everything the camera sees of the land has come in.
+ fn land_is_in(world: &World, here: &Here) -> bool {
+     (world.stream()).is_none_or(|s| s.stats().jobs + s.stats().waiting == 0)
+@@ -130,6 +184,8 @@
+     #[serde(default)]
+     follow: bool,
+     #[serde(default)]
++    front: bool,
++    #[serde(default)]
+     under_land: bool,
+     /// The player's body is in the picture.
+     #[serde(default)]
+@@ -291,6 +347,8 @@
+     event_wait_s: f32,
+     /// Frames the scene has waited for the land after it settled.
+     land_waits: u32,
++    /// Where the camera's frame is on a war front, and how fast it moves.
++    fight: Option<(Vec3, Vec3)>,
+ }
+ 
+ fn asked() -> bool {
+@@ -347,6 +405,7 @@
+             event: None,
+             event_wait_s: 0.0,
+             land_waits: 0,
++            fight: None,
+         }))
+     }
+ 
+@@ -382,6 +441,9 @@
+                 (self.at, self.yaw_deg) = (at, yaw);
+             }
+         }
++        if scene.front {
++            self.follow_fight(host, here.continent, frame.dt);
++        }
+         match self.step {
+             Step::Go => self.go(world, host, who, here, &scene, stage)?,
+             Step::Load(k, waited) => {
+@@ -469,6 +531,19 @@
+         Ok(())
+     }
+ 
++    /// Moves the camera's frame after the fight: a soft spring, so that it
++    /// starts and stops gently however suddenly the fight moves on.
++    fn follow_fight(&mut self, host: &Host, land: &Continent, dt: f32) {
++        let Some([x, z]) = thick_of_it(host, self.at, self.fight.map(|(at, _)| at)) else {
++            return;
++        };
++        let goal = Vec3::new(x, land.drawn_height(x, z), z);
++        let (at, speed) = self.fight.unwrap_or((goal, Vec3::ZERO));
++        let speed = speed + ((goal - at) * FOLLOW_RATE - speed * 2.0) * (FOLLOW_RATE * dt);
++        self.at = at + speed * dt;
++        self.fight = Some((self.at, speed));
++    }
++
+     fn go(
+         &mut self,
+         world: &mut World,
+@@ -508,10 +583,13 @@
+         self.event = None;
+         self.event_wait_s = 0.0;
+         self.land_waits = 0;
++        self.fight = None;
+         Ok(())
+     }
+ 
+     fn end(&mut self, scene: &Scene) {
++        // Whoever makes the film of them may take the pictures away now.
++        self.wait_for_disk(0);
+         println!("film: {} is done", scene.name);
+         self.next += 1;
+         self.step = Step::Go;
+@@ -562,11 +640,17 @@
+         let shot = Screenshot::new(&path).in_background();
+         world.take_screenshot(if scene.hud { shot } else { shot.without_ui() });
+         self.written.push(path);
+-        let late = self.written.len().saturating_sub(PENDING);
++        self.wait_for_disk(PENDING);
++    }
++
++    /// Holds the game until at most `pending` pictures are still on their way
++    /// to the disk. A picture is 23 MB: they must never pile up in memory.
++    fn wait_for_disk(&mut self, pending: usize) {
++        let late = self.written.len().saturating_sub(pending);
+         for path in self.written.drain(..late) {
+-            // A picture is 23 MB: never let them pile up in memory (two minutes, then the disk is stuck).
++            // Two minutes, then the disk is stuck.
+             for _ in 0..24_000 {
+-                if path.exists() {
++                if whole_png(&path) {
+                     break;
+                 }
+                 std::thread::sleep(std::time::Duration::from_millis(5));
