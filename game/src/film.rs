@@ -536,7 +536,8 @@ impl Film {
         self.written.push(path);
         let late = self.written.len().saturating_sub(PENDING);
         for path in self.written.drain(..late) {
-            for _ in 0..400 {
+            // A picture is 23 MB: never let them pile up in memory (two minutes, then the disk is stuck).
+            for _ in 0..24_000 {
                 if path.exists() {
                     break;
                 }
