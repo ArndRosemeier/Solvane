@@ -24,6 +24,7 @@ fn no_body_of_a_fight_jumps_or_shakes() {
     let mobs = ["redjaw_scout", "grey_timber_wolf", "redjaw_guard", "redjaw_scout"];
     for (i, kind) in mobs.iter().enumerate() {
         let u = h.spawn_mob(kind, 9, [i as f32 * 3.0 - 5.0, 0.0, 22.0], 180.0, 0, i).unwrap();
+        h.set_girth(u, [0.45, 0.6, 1.2, 0.45][i]);
         h.fight.aggro(u, mine);
     }
     let mut bodies: BTreeMap<UnitId, Drawn> = BTreeMap::new();

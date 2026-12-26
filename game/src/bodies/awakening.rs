@@ -138,6 +138,7 @@ mod tests {
             scale: 1.0,
             hit_s: 0.4,
             height_m: 2.0,
+            girth_m: 0.5,
             life: vec![],
             clips: looks.clips.clone(),
             lively: None,

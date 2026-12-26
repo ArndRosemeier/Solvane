@@ -16,6 +16,7 @@ struct Survey {
     centre: [i64; 2],
     schools: Schools,
     poses: VecDeque<Pose>,
+    rays: Vec<coral::Deep>,
 }
 
 impl Survey {
@@ -30,6 +31,7 @@ impl Survey {
         let [a, b] = centre;
         let mut bottom = tide::Plan::default();
         let mut schools = Schools::new();
+        let mut rays = vec![];
         if let Some(site) = beach.filter(|s| solvane_base::flat::dist(focus, s.bed) < 95.) {
             bottom.beach(c, site);
             schools.insert(None, shoal::stock(site));
@@ -47,6 +49,14 @@ impl Survey {
                 }
                 for (seed, middle) in coral::streams_of_fish(c, i, j, shoal::ROUND) {
                     schools.entry(Some([i, j])).or_default().extend(shoal::stream(seed, middle));
+                }
+                if let Some(deep) = coral::over_the_deep(c, i, j) {
+                    if deep.seed % 3 != 0 {
+                        schools.entry(Some([i, j])).or_default().extend(shoal::silver(deep.seed, deep.at));
+                    }
+                    if deep.seed % 2 == 0 {
+                        rays.push(deep);
+                    }
                 }
                 if let Some(spots) = feeding_spots(c, i, j) {
                     let school = schools.entry(Some([i, j])).or_default();
@@ -78,6 +88,7 @@ impl Survey {
             centre,
             schools,
             poses,
+            rays,
         })
     }
 }
@@ -93,6 +104,7 @@ pub(super) struct Waters {
     poses: [Vec<(LodId, Vec<Place>)>; 2],
     visible: bool,
     time: f32,
+    rays: rays::Rays,
 }
 
 impl Waters {
@@ -119,6 +131,7 @@ impl Waters {
                     }
                 }
                 self.schools = plan.schools;
+                self.rays.settle(world, plan.rays)?;
             }
         }
         if self.loading.is_none() && self.centre != Some(nearby(focus)) {
@@ -153,6 +166,7 @@ impl Waters {
         let step = dt.min(0.15);
         self.time += step;
         self.bottom.update(world, focus, self.time, step)?;
+        self.rays.update(world, self.time)?;
         if self.poses[1].len() != 3 * fish::PHASES {
             return Ok(());
         }
