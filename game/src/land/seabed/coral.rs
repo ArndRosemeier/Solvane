@@ -13,7 +13,7 @@ use solvane_areas::noise::fbm2;
 
 pub(super) const TABLE: &str = "coral_tables";
 pub(super) const BOULDER: &str = "coral_boulders";
-const PINNACLE: &str = "coral_pinnacles";
+pub(super) const PINNACLE: &str = "coral_pinnacles";
 pub(super) const STAGHORN: &str = "coral_staghorn";
 pub(super) const ANTLER: &str = "coral_antlers";
 pub(super) const BRAIN: &str = "coral_brains";

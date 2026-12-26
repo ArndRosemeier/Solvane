@@ -1418,7 +1418,7 @@ mod tests {
             seen.frame();
         }
         // Left: the forefeet of a small one at full run, under 5 cm a frame.
-        seen.calm("wild animals", 61);
+        seen.calm("wild animals", 56);
     }
 
     #[test]

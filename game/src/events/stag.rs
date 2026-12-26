@@ -15,6 +15,7 @@ use solvane_base::ease::smoothstep;
 use solvane_base::{angle, flat};
 use solvane_rules::happenings::{Happening, Kind};
 use std::f32::consts::TAU;
+use std::path::Path;
 use std::sync::Arc;
 
 /// It is there within this of the eye, and gone beyond the second.
@@ -118,20 +119,13 @@ impl Stags {
             return Ok(());
         }
         let Some(job) = &self.loading else {
-            self.loading = Some(Job::start("white stag", || {
-                let dir = crate::game_root().join("../assets/wildmesh3d");
-                crate::character::load_model(dir.join("white-stag.glb"), &dir)
-            })?);
+            self.loading = Some(Job::start("white stag", || Stag::model(&crate::game_root()))?);
             return Ok(());
         };
         if let Some(model) = job.poll() {
             self.loading = None;
             let model = Arc::new(model.map_err(EngineError::InvalidValue)??);
-            let place = Place::new(feet.x, feet.y, feet.z).with_yaw_deg(yaw).with_scale(SCALE);
-            let entity = world.spawn_animated_shared(model, place)?;
-            world.play_animation(entity, "Idle")?;
-            world.set_animation_blend(entity, FADES_S)?;
-            self.body = Some(Stag { entity, clip: "Idle", yaw, pitch: 0.0, turning: 0.0, tipping: 0.0 });
+            self.body = Some(Stag::stand(world, model, feet, yaw)?);
         }
         Ok(())
     }
@@ -195,6 +189,23 @@ impl Stags {
 }
 
 impl Stag {
+    fn model(game: &Path) -> EngineResult<AnimatedModel> {
+        let dir = game.join("../assets/wildmesh3d");
+        let mut model = crate::character::load_model(dir.join("white-stag.glb"), &dir)?;
+        for clip in ["Idle", "Walk", "Run"] {
+            model.smooth_clip(clip, true)?;
+        }
+        Ok(model)
+    }
+
+    fn stand(world: &mut World, model: Arc<AnimatedModel>, feet: Vec3, yaw: f32) -> EngineResult<Self> {
+        let place = Place::new(feet.x, feet.y, feet.z).with_yaw_deg(yaw).with_scale(SCALE);
+        let entity = world.spawn_animated_shared(model, place)?;
+        world.play_animation(entity, "Idle")?;
+        world.set_animation_blend(entity, FADES_S)?;
+        Ok(Self { entity, clip: "Idle", yaw, pitch: 0.0, turning: 0.0, tipping: 0.0 })
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn walk(
         &mut self,
@@ -358,5 +369,34 @@ mod tests {
         }
         assert_eq!(looks_round(-120.0, first), -SIDEWAYS_DEG);
         assert_eq!(looks_round(20.0, first), 20.0);
+    }
+
+    /// Seven times it sees somebody come near, runs on and stands again.
+    #[test]
+    #[ignore = "slow: the land and its stag"]
+    fn the_white_stag_neither_jumps_nor_shakes() {
+        use crate::roaming::{land, Watched, DT};
+        use solvane_rules::happenings::Leg;
+        let (land, rules) = (land(), solvane_rules::test_rules());
+        let def = &rules.events.stag;
+        let line = flat::Frame::new([3700.0, -350.0], 70.0);
+        let at = |along: f32| line.to_world([(along * 0.02).sin() * 14.0, along]);
+        let on = |p: [f32; 2]| Vec3::new(p[0], land.drawn_height(p[0], p[1]), p[1]);
+        let mut seen = Watched::new();
+        let model = Arc::new(Stag::model(solvane_base::repo::game()).unwrap());
+        let mut stag = Stag::stand(&mut seen.world, model, on(at(0.0)), 70.0).unwrap();
+        for i in 0..60 * 7 * 20 {
+            let clock_s = f64::from(i) * f64::from(DT);
+            // It sets off out of another moment of its rest each time.
+            let to = (clock_s / 19.3) as u32;
+            let (along, mps) = def.stride(Leg { to, left_s: f64::from(to) * 19.3 }, clock_s);
+            let feet = on(at(along));
+            let follower = on(at(along - 14.0));
+            let yaw = flat::yaw_to(at(along), at(along + 1.0));
+            seen.from(follower + Vec3::Y * 1.7);
+            stag.walk(&mut seen.world, &land, feet, yaw, mps, Some(follower), DT).unwrap();
+            seen.frame();
+        }
+        seen.calm("the white stag", 0);
     }
 }

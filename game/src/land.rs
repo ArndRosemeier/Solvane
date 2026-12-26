@@ -4030,22 +4030,23 @@ fn sea_sediment(
     paint[rock] += bed * reef;
 }
 
-/// Under a forest of kelp: overgrown rock beside the aisle, sand down its
+/// Under a forest of kelp or behind a gate of rock (by its share here and
+/// the share of its sandy way): overgrown rock beside the way, sand down its
 /// middle and broken stone where the two meet.
-fn kelp_floor(
+fn broken_floor(
     paint: &mut [f32; recipes::MAX_SETS],
     [beach, gravel, rock]: [usize; 3],
-    k: solvane_areas::continent::kelp::Kelp,
+    [share, aisle]: [f32; 2],
     x: f32,
     z: f32,
 ) {
     let bed: f32 = [beach, gravel, rock].iter().map(|i| paint[*i]).sum();
     let patches = noise::fbm2(0x6E1B, x * 0.19, z * 0.19, 2);
-    let stone = smoothstep(0.15, 0.75, 1. - k.aisle + 0.5 * patches);
-    let grit = 0.55 * smoothstep(0.1, 0.5, k.aisle + patches) * (1. - smoothstep(0.75, 1., k.aisle));
+    let stone = smoothstep(0.15, 0.75, 1. - aisle + 0.5 * patches);
+    let grit = 0.55 * smoothstep(0.1, 0.5, aisle + patches) * (1. - smoothstep(0.75, 1., aisle));
     let own = [(1. - stone) * (1. - grit), (1. - stone) * grit, stone];
     for (i, own) in [beach, gravel, rock].into_iter().zip(own) {
-        paint[i] += (bed * own - paint[i]) * k.share;
+        paint[i] += (bed * own - paint[i]) * share;
     }
 }
 
@@ -4537,7 +4538,10 @@ impl WorldGenerator for Land {
                     w.iter_mut().zip(bright).for_each(|(w, own)| *w += (own - *w) * s.share);
                 }
                 if let Some(k) = c.kelp(x, z) {
-                    kelp_floor(&mut w, [beach, gravel, rock], k, x, z);
+                    broken_floor(&mut w, [beach, gravel, rock], [k.share, k.aisle], x, z);
+                }
+                if let Some(v) = c.vale(x, z) {
+                    broken_floor(&mut w, [beach, gravel, rock], [v.share, v.path], x, z);
                 }
             }
         }
