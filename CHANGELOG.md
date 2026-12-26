@@ -2,6 +2,45 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.911 (2026-12-26)
+
+- The game no longer stops when many creatures of fire, water or air stand together, as they do beyond the Veil. There is
+  room for four times as much flame at once (Engine 0.567), and of a great crowd only the nearest sixteen show their bodies.
+
+## 0.910 (2026-12-26)
+
+- An enemy pushed back to where it first stood no longer hangs in the air above a slope: only what roosts on a rock stands
+  higher than the ground.
+
+## 0.909 (2026-12-26)
+
+- The game no longer stops when an enemy hits a summoned water, fire or air elemental.
+- The wild elementals have their bodies: the flames of Bel-Khaz and the Veil, the tides of the wreck, the Quenched Blade and
+  the thirst of the steppe. They fought as little more than a spark; now they are made of fire and water like the magician's own.
+
+## 0.908 (2026-12-26)
+
+- Malveron stands in his hall under the sea again. He floated on the water 55 m above it, where nobody could fight him.
+  Nobody in a hall under water is lifted to its surface any more.
+- A hero's blow that cuts the last one short no longer snaps the whole body over: it goes on from where it was (Engine 0.565).
+- A halo or a sign over a head goes along when its bearer lunges, bows or falls (Engine 0.564).
+
+## 0.907 (2026-12-26)
+
+- Big creatures move by their size: a dragon wheels round in the air and settles on the ground in about a second, where it
+  used to spin on the spot and drop (Engine 0.556). Everything taller than a man turns more slowly, like a long pendulum.
+- A blow no longer throws a big creature's head and claws a metre aside in a single picture. The dragon you strike gives
+  way as slowly as its size asks for (Engine 0.561).
+- A creature that looks at whoever it fights keeps its head calm when they stand right under it. Its neck used to flip from
+  one shoulder to the other in a single picture (Engine 0.563). It now follows softly, a big creature more slowly.
+
+## 0.906 (2026-12-26)
+
+- **The sea fans of the reef are fans now, not slabs.** They are thin, finely branched nets one can see through, in crimson,
+  violet and gold, bowed by the current.
+- Tube sponges and the round growth on the boulders have pores, knobs and uneven rims.
+- Sea whips stand in long bows with side whips, where stiff white sticks stood before.
+
 ## 0.905 (2026-12-26)
 - Cliffs keep their own rock from a distance: the pale patches of cave stone on far walls all over the world are gone (Engine 0.560).
 - Haystacks are round, uneven and evenly lit, with a pole at the top. Their feet were black before.

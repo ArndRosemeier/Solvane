@@ -4,6 +4,8 @@
 
 use super::*;
 use solvane_base::flat;
+use solvane_game::element_body::Summons;
+use solvane_game::element_mobs::{self, WildElement};
 
 /// A companion this far under the land's surface walks in a cave dug under
 /// it, m: the land's solids above make no map for it.
@@ -2761,7 +2763,7 @@ impl PlayLoop {
             ref mut camp_shot, ref mut creature_models, demo, ref mut host, ref mut humanoids, ref mut mob_arms,
             ref mut keep_walk, ref mut kit, ref mut map_towns, ref mut mob_bodies,
             ref mut mob_states_seen, ref mut mob_units, mut patrol_walk_frames,
-            mut patrol_walk_stalls, rules, ref mut stage, who, .. } = *self;
+            mut patrol_walk_stalls, ref pets, rules, ref mut stage, who, .. } = *self;
         let Tick { ref mut parts, .. } = *t;
         let IntentsOut { frozen, .. } = *intents_out;
         // ... and the mobs, on the land (they never fall through it).
@@ -2794,6 +2796,7 @@ impl PlayLoop {
                 }
             }
         }
+        let elements_to_m = element_mobs::nearest(mob_bodies.values().filter(|b| b.element.is_some()).map(|b| solvane_game::fx::viewer_m(world, b.feet)).collect());
         for &u in mob_units.iter() {
             let Some(m) = host.mob(u) else {
                 Self::despawn_mob_body(world, mob_bodies, u);
@@ -2862,7 +2865,7 @@ impl PlayLoop {
             mb.feet = f;
             let scale = creature_models.models[&mb.model].scale * grow;
             if o.teleport.is_some() {
-                mb.heading = bodies::heading::Heading::new(o.yaw_deg);
+                mb.heading.face(o.yaw_deg);
             }
             world.set_place(
                 mb.entity,
@@ -2886,8 +2889,10 @@ impl PlayLoop {
             world.set_anim_value(mb.entity, "speed", speed / scale)?;
             let unit = host.fight().unit(u);
             let alive = unit.alive();
-            world.set_anim_flag(mb.entity, "dead", stage.down(u, alive))?;
+            let down = stage.down(u, alive);
+            world.set_anim_flag(mb.entity, "dead", down)?;
             let Some(m) = host.mob(u) else { continue };
+            Self::element_body(world, pets.elements(), creature_models, mb, u, elements_to_m, (!down, grow, play_dt))?;
             Self::mob_animation(world, frame, creature_models, mb, m, f, &o, alive, u, unit, demo, camp_shot, keep_walk, camp_acts_seen, host, &mut patrol_walk_frames, &mut patrol_walk_stalls, speed, camp_fires, mob_states_seen)?;
         }
 
@@ -2897,12 +2902,25 @@ impl PlayLoop {
         Ok(MobsOut { mobs_held, viewer_level })
     }
 
+    /// The body of a mob made of water, fire or air, if it is within `to_m` of the
+    /// camera: `(standing, grow, dt)`.
+    fn element_body(world: &mut World, looks: &Summons, models: &CreatureModels, mb: &mut MobBody, u: UnitId, to_m: f32, (standing, grow, dt): (bool, f32, f32)) -> EngineResult<()> {
+        let (Some(element), cm) = (&mut mb.element, &models.models[&mb.model]) else {
+            return Ok(());
+        };
+        let now = element_mobs::Now { feet: mb.feet, yaw_deg: mb.heading.deg(), height_m: cm.height_m * grow, near: solvane_game::fx::viewer_m(world, mb.feet) <= to_m, standing, hit_s: cm.hit_s, dt, seed: u as u32 };
+        element.update(world, looks, mb.entity, &now)
+    }
+
     fn despawn_mob_body(world: &mut World, mob_bodies: &mut BTreeMap<UnitId, MobBody>, u: UnitId) {
         if let Some(mut b) = mob_bodies.remove(&u) {
             for h in b.held {
                 world.despawn(h);
             }
             b.fx.remove(world);
+            if let Some(element) = &mut b.element {
+                element.remove(world);
+            }
             world.despawn(b.entity);
         }
     }
@@ -2928,18 +2946,20 @@ impl PlayLoop {
             let graph = creature_models.mob_graph(&model, bearer.bare, m, host.fight().unit(u));
             world.set_anim_graph(e, graph)?;
             let held = humanoids.outfit(world, e, &model, bearer.carries.as_ref())?;
+            let element = WildElement::of(world, &creature_models.looks.models[&model], e)?;
             slot.insert(MobBody {
                 con: None,
                 entity: e,
                 model,
                 identity: (m.camp, m.variant, m.creature.clone(), m.veteran, m.arms),
                 feet: at,
-                heading: bodies::heading::Heading::new(m.yaw_deg),
+                heading: bodies::heading::Heading::new(m.yaw_deg).tall(cm.height_m * m.body_scale(host.rules())),
                 stride: MobStride::default(),
                 wings: Default::default(),
                 held,
                 coming: bearer.coming,
                 fx: Default::default(),
+                element,
             });
         }
         Ok(())

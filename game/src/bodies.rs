@@ -899,9 +899,10 @@ fn shot_overlays(
 /// One-shots on layers over the stance: swings and abilities on the upper body, flinches added on top.
 #[allow(clippy::too_many_arguments)]
 fn rig_overlays(attacks: &Vec<String>, close_attacks: &[String], mut g: AnimGraph, has: &dyn Fn(&str) -> bool, model: &AnimatedModel, ability_clips: &BTreeMap<String, String>, flinch: &Vec<String>, shot_plan: Option<ShotPlan>) -> EngineResult<RigOverlays> {
+    // Carried: a blow often cuts the one before it short, from a lunge to a raised arm.
     let upper = |clip: &str, trigger: &str| {
         Overlay::new(UPPER, clip, When::trigger(trigger))
-            .play(LayerPlay::once().upper_body().fade_in(0.1).fade_out(0.25))
+            .play(LayerPlay::once().upper_body().fade_in(0.12).fade_out(0.25).carried())
             .whole_body_below("speed", WHOLE_BODY_MPS)
     };
     let mut swings = vec![];
@@ -1989,6 +1990,49 @@ mod tests {
                 assert_eq!(rig.own.abilities, shaft.abilities, "{class}");
                 assert!(!shaft.swings.is_empty() && !shaft.flinches.is_empty());
             }
+        }
+    }
+
+    /// A blow that cuts another short takes the body over in a movement one
+    /// can follow, whatever the two blows are.
+    #[test]
+    #[ignore = "slow: loads the player's MetaHuman and bakes its clips"]
+    fn no_blow_snaps_the_body_over_from_the_last() {
+        let root = solvane_base::repo::game();
+        let book = ClipBook::load(root.join("../data/looks/clips.json")).unwrap();
+        let rules = solvane_rules::test_rules();
+        for class in ["warrior", "monk", "enchanter"] {
+            let arms = Arms::of(rules, &book, class).unwrap();
+            let abilities: Vec<Ability> = rules.class_spells(class).cloned().collect();
+            let rig = player_rig_as(root, &book, &arms, &abilities, None).unwrap();
+            let blows: Vec<&String> = rig.own.swings.iter().chain(rig.own.abilities.values()).collect();
+            let joints = ["head", "pelvis", "foot_l", "foot_r"];
+            let mut world = World::new();
+            let body = world.spawn_animated_shared(rig.model.clone(), Place::default()).unwrap();
+            world.set_anim_graph(body, rig.own.graph.clone()).unwrap();
+            let mut steps: Vec<(f32, String)> = Vec::new();
+            for (i, first) in blows.iter().enumerate() {
+                let second = blows[(i * 7 + 3) % blows.len()];
+                let mut last: Option<Vec<Vec3>> = None;
+                for picture in 0..60 {
+                    match picture {
+                        10 => world.anim_trigger(body, first).unwrap(),
+                        22 => world.anim_trigger(body, second).unwrap(),
+                        _ => {}
+                    }
+                    world.tick_animations(1.0 / 30.0);
+                    let now: Vec<Vec3> = joints.iter().map(|j| world.joint_position(body, j).unwrap()).collect();
+                    if let Some(last) = &last {
+                        let step = now.iter().zip(last).map(|(a, b)| a.distance(*b)).fold(0.0, f32::max);
+                        steps.push((step, format!("{first} to {second}, picture {}", picture - 22)));
+                    }
+                    last = Some(now);
+                }
+            }
+            steps.sort_by(|a, b| b.0.total_cmp(&a.0));
+            println!("{class}: {} blows, longest steps {:?}", blows.len(), &steps[..6.min(steps.len())]);
+            // The blows' own lunges reach 0.44 m a picture; a fixed fade of 0.22 s made it 0.93 m.
+            assert!(steps[0].0 < 0.5, "{class} snaps over: {:?}", steps[0]);
         }
     }
 }
