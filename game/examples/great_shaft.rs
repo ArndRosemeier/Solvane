@@ -5,6 +5,8 @@ use engine::prelude::*;
 use engine::stream::{StreamSettings, WorldGenerator, WorldStream};
 use solvane_areas::dungeon::Warren;
 use solvane_game::dungeon::{hoist::Shaft, DungeonLooks};
+use solvane_areas::dungeon::HazardPhase;
+use solvane_game::dungeon::delves::fissure::{Fissure, LiveFissure};
 use solvane_game::look::{Grade, LightFile};
 #[path = "great_shaft/lifecycle.rs"]
 mod lifecycle;
@@ -84,6 +86,18 @@ fn linings(w: &Warren) -> EngineResult<GroundLayers> {
     Ok(layers)
 }
 
+/// The vents of the dungeon, as the game lays them.
+fn burst_floors(world: &mut World, w: &Warren) -> EngineResult<Vec<LiveFissure>> {
+    let stone = solvane_game::dungeon::delves::cut_stone()?;
+    (w.fittings.hazards.iter())
+        .map(|h| {
+            let c = Vec3::from_array(h.center);
+            let floor = |x: f32, z: f32| w.drawn_floor(x, c.y, z);
+            Fissure::prepare(&h.id, c, h.radius_m, &floor, &stone)?.place(world, rgb(130, 123, 118))
+        })
+        .collect()
+}
+
 fn main() -> EngineResult<()> {
     let dir = solvane_game::game_root().join("../data");
     let id = "sunken_forge_of_bel_khaz";
@@ -140,6 +154,7 @@ fn main() -> EngineResult<()> {
     let stationary = engine::env::flag("SOLVANE_SHAFT_STATIC", false);
     let mut time = 0.;
     let mut embers = vec![];
+    let mut vents = vec![];
     Engine::run_with_settings("Great Shaft", settings, move |world, frame| {
         if frame.first {
             world.set_sun((-0.35, 0.68, 0.9), 0.18);
@@ -166,6 +181,7 @@ fn main() -> EngineResult<()> {
                     &Default::default(),
                 )?
                 .embers;
+                vents = burst_floors(world, &w)?;
             } else {
                 shaft.draw_now(world)?;
             }
@@ -216,6 +232,11 @@ fn main() -> EngineResult<()> {
         }
         for e in &mut embers {
             e.sync(world)?;
+        }
+        // A picture each of a vent that smoulders, warns and burns.
+        let phase = [HazardPhase::Active(0.4), HazardPhase::Dormant, HazardPhase::Warning(0.7)][(n / 6) % 3];
+        for v in &mut vents {
+            v.sync(world, phase, time)?;
         }
         n += 1;
         Ok(())
