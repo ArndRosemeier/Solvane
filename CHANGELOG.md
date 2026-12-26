@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.909 (2026-12-26)
+## 0.911 (2026-12-26)
 
 - The shins of Tusk-Mother Brakk, the Star-Ash Titan and other big creatures no longer jump by up to a metre when one move
   becomes another. A knee now keeps to its side, for every creature (Engine 0.568).
@@ -10,6 +10,17 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - A cat or a farm animal that has just sat down or got up no longer begins the movement again for a single picture.
 - Birds hop and turn, and butterflies glide down to their flower, instead of being somewhere else in the next picture.
 - New tests measure farm animals, cats, every kind of wild animal and the great herd for anything that jumps or shakes.
+
+## 0.910 (2026-12-26)
+
+- An enemy pushed back to where it first stood no longer hangs in the air above a slope: only what roosts on a rock stands
+  higher than the ground.
+
+## 0.909 (2026-12-26)
+
+- The game no longer stops when an enemy hits a summoned water, fire or air elemental.
+- The wild elementals have their bodies: the flames of Bel-Khaz and the Veil, the tides of the wreck, the Quenched Blade and
+  the thirst of the steppe. They fought as little more than a spark; now they are made of fire and water like the magician's own.
 
 ## 0.908 (2026-12-26)
 

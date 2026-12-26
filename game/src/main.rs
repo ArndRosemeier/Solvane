@@ -551,6 +551,8 @@ struct MobBody {
     coming: Option<solvane_game::mob_arms::Coming>,
     /// Its medium, for a creature drawn as effect volumes (grave-wisp, dust devil).
     fx: solvane_game::fx_bodies::FxBody,
+    /// Its body, for a creature made of water, fire or air.
+    element: Option<solvane_game::element_mobs::WildElement>,
 }
 
 /// The keys and the mouse, turned into intents. Sends only what changed.

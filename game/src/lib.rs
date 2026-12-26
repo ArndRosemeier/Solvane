@@ -44,6 +44,7 @@ pub mod cave_litter;
 pub mod character;
 pub mod cheat_ui;
 pub mod element_body;
+pub mod element_mobs;
 pub mod climb_check;
 pub mod clipbake;
 pub mod cliplib;
