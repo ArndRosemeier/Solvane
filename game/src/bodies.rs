@@ -18,6 +18,8 @@ pub mod moves;
 pub mod riding;
 mod stands;
 #[cfg(test)]
+mod footing;
+#[cfg(test)]
 mod unrest;
 pub mod wings;
 pub use stands::Stands;
@@ -1330,6 +1332,8 @@ pub struct CreatureModel {
     /// Weight, breath and follow-through over its clips, read from its body.
     /// People have none: their clips are filmed.
     pub lively: Option<Liveliness>,
+    /// Its legs and its back, for standing on the ground as it is.
+    pub rig: Arc<LifeRig>,
     /// How it stands at peace and in a fight.
     pub stands: Stands,
     /// The clips it strikes with, one of them each time.
@@ -1511,6 +1515,7 @@ impl CreatureModels {
             model.smooth_clip(&clip, round.contains(&&clip))?;
         }
         Ok(CreatureModel {
+            rig: lively.rig.clone(),
             lively: Some(lively),
             stands,
             blows,

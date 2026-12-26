@@ -86,6 +86,20 @@ pub(super) fn install(look: &ModelLook, mut g: AnimGraph) -> AnimGraph {
     g
 }
 
+/// How near the camera feet look for the ground, and how far off they stop (m).
+const FEET_FROM_M: f32 = 35.0;
+const FEET_TO_M: f32 = 45.0;
+
+/// [`CreatureModels::stand_on_ground`] for any other body, at `at`.
+pub(crate) fn stand_on_ground(world: &mut World, entity: EntityId, at: Vec3, rig: &Arc<LifeRig>) -> EngineResult<()> {
+    let on = world.has_footing(entity);
+    let near = crate::fx::viewer_m(world, at) < if on { FEET_TO_M } else { FEET_FROM_M };
+    if near == on {
+        return Ok(());
+    }
+    world.set_footing(entity, near.then(|| rig.clone()))
+}
+
 impl CreatureModels {
     /// Tells a creature's graph whether it fights, casts or flies.
     pub fn show_doing(
@@ -103,7 +117,14 @@ impl CreatureModels {
         if look.aloft.is_some() {
             world.set_anim_flag(entity, "aloft", doing.aloft)?;
         }
-        Ok(())
+        self.stand_on_ground(world, entity, model)
+    }
+
+    /// Near the player a body stands, and lies when it is dead, on the ground
+    /// as it is. Farther off nobody sees that its feet take the land for level.
+    pub fn stand_on_ground(&self, world: &mut World, entity: EntityId, model: &str) -> EngineResult<()> {
+        let at = world.world_transform(entity)?.w_axis.truncate();
+        stand_on_ground(world, entity, at, &self.models[model].rig)
     }
 
     /// A mob swings or an ability of it goes off (`event`).
