@@ -3,7 +3,7 @@
  "waves": {"master": "waves-gold-near", "from": 1.8, "to": 8.8, "still": 6.4},
  "dive": {"from": 0, "to": 7.6, "still": 6.6},
  "reef": {"master": "reef-gardens", "from": 0, "to": 12.4, "still": 1.2},
- "kelp": {"from": 0, "to": 6.8, "still": 5},
+ "kelp": {"master": "kelp-forest", "from": 0, "to": 8.0, "still": 5.0},
  "stag": {"from": 3.6, "to": 10, "still": 5.8},
  "whales": {"master": "whales-valenport", "from": 1.9, "to": 11.5, "still": 7.2},
  "drowned-street": {"from": 1, "to": 10, "still": 8.8},
