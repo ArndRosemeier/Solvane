@@ -20,14 +20,14 @@ const SUNK: f32 = 0.4;
 /// its head over the sand, m.
 type Hole = [f32; 4];
 
-struct Wall {
-    from: [f32; 2],
+pub(super) struct Wall {
+    pub from: [f32; 2],
     /// Along z, not x.
-    down: bool,
-    long: f32,
+    pub down: bool,
+    pub long: f32,
     /// The skyline from end to end, m over the sand.
-    crest: &'static [f32],
-    holes: &'static [Hole],
+    pub crest: &'static [f32],
+    pub holes: &'static [Hole],
 }
 
 /// Two houses, one on each side, and the stumps of the gate to the north.
@@ -47,7 +47,7 @@ const WALLS: [Wall; 9] = [
 ];
 
 impl Wall {
-    fn at(&self, along: f32, across: f32) -> [f32; 2] {
+    pub(super) fn at(&self, along: f32, across: f32) -> [f32; 2] {
         let [x, z] = self.from;
         if self.down {
             [x + across, z + along]
@@ -66,14 +66,14 @@ impl Wall {
 
     /// The top of the highest course that lies whole about `along`, over the
     /// sand.
-    fn top(&self, along: f32) -> f32 {
+    pub(super) fn top(&self, along: f32) -> f32 {
         let crest = [-0.3, 0., 0.3].map(|d| self.crest(along + d)).into_iter().fold(f32::MAX, f32::min);
         let rows = ((crest + SUNK - COURSE * 0.5) / COURSE + 1e-3).floor();
         (rows + 1.) * COURSE - SUNK
     }
 
     /// The sand under the wall: its lowest point.
-    fn sand(&self, land: Land, bed: Vec3) -> f32 {
+    pub(super) fn sand(&self, land: Land, bed: Vec3) -> f32 {
         (0..=6)
             .map(|i| {
                 let [x, z] = self.at(self.long * i as f32 / 6., 0.);
@@ -99,14 +99,61 @@ impl Wall {
 }
 
 /// Where the ground lies at `off` from the bell.
-fn stand(land: Land, bed: Vec3, off: [f32; 2], up: f32) -> Vec3 {
+pub(super) fn stand(land: Land, bed: Vec3, off: [f32; 2], up: f32) -> Vec3 {
     let (x, z) = (bed.x + off[0], bed.z + off[1]);
     Vec3::new(x, land(x, z) + up, z)
 }
 
-fn dye(rng: &mut Rng) -> Color {
+pub(super) fn dye(rng: &mut Rng) -> Color {
     let dyes = [rgb(176, 188, 170), rgb(158, 178, 160), rgb(190, 190, 168), rgb(146, 164, 154), rgb(198, 184, 164)];
     dyes[rng.count([0, 4]) as usize].lerp(rgb(96, 118, 104), rng.range([0., 0.35]))
+}
+
+/// The stones of a wall as far up as it still stands, round `bed`.
+pub(super) fn lay_wall(m: &mut Mesh, land: Land, bed: Vec3, w: &Wall, rng: &mut Rng) -> EngineResult<()> {
+    // Walls that run down lie a little higher, so no two faces meet in
+    // one plane where a corner's stones overlap.
+    let sand = w.sand(land, bed) - bed.y + if w.down { 0.016 } else { 0. };
+    let run = if w.down { Z } else { X };
+    let axes = [run, Y, run.cross(Y)];
+    let rows = ((w.crest.iter().copied().fold(0., f32::max) + SUNK) / COURSE).ceil() as usize + 1;
+    for row in 0..rows {
+        let y = row as f32 * COURSE - SUNK + COURSE * 0.5;
+        // Every other course starts with half a stone.
+        let mut at = if row % 2 == 0 { 0. } else { -0.32 };
+        while at < w.long - 0.12 {
+            let long = rng.range([0.5, 0.86]);
+            let stone = w.cut(at.max(0.), (at + long).min(w.long), y);
+            at += long;
+            let Some([a, b]) = stone else { continue };
+            let (mid, half) = ((a + b) * 0.5, (b - a) * 0.5);
+            let crest = w.crest(mid);
+            if y > crest {
+                continue;
+            }
+            let loose = y + COURSE > crest;
+            let deep = THICK * 0.5 + rng.range([-0.022, 0.022]);
+            let [x, z] = w.at(mid, rng.range([-0.012, 0.012]));
+            let turn = if loose { rng.range([-0.1, 0.1]) } else { 0. };
+            let axes = axes.map(|v| Quat::from_rotation_y(turn) * v);
+            let h = Vec3::new(half - 0.008, COURSE * 0.5 - rng.range([0.004, 0.012]), deep);
+            hewn::block(m, Vec3::new(x, sand + y, z), axes, h, dye(rng), SAWN, rng)?;
+        }
+    }
+    for &[at, half, sill, head] in w.holes {
+        // A lintel where the wall still stands over the hole, and a sill.
+        if w.crest(at) > head + 0.1 {
+            let [x, z] = w.at(at, 0.);
+            let h = Vec3::new(half + 0.24, 0.13, THICK * 0.5 + 0.05);
+            hewn::block(m, Vec3::new(x, sand + head + 0.06, z), axes, h, dye(rng), SAWN, rng)?;
+        }
+        if sill > 0. {
+            let [x, z] = w.at(at, 0.);
+            let h = Vec3::new(half + 0.12, 0.07, THICK * 0.5 + 0.08);
+            hewn::block(m, Vec3::new(x, sand + sill - 0.03, z), axes, h, dye(rng), SAWN, rng)?;
+        }
+    }
+    Ok(())
 }
 
 /// All the masonry of the ruins, round the bell's bed.
@@ -114,48 +161,7 @@ pub(in crate::shallows) fn masonry(land: Land, bed: Vec3) -> EngineResult<Mesh> 
     let mut m = Mesh::new();
     let mut rng = Rng::new(0xC0_99E2);
     for w in &WALLS {
-        // Walls that run down lie a little higher, so no two faces meet in
-        // one plane where a corner's stones overlap.
-        let sand = w.sand(land, bed) - bed.y + if w.down { 0.016 } else { 0. };
-        let run = if w.down { Z } else { X };
-        let axes = [run, Y, run.cross(Y)];
-        let rows = ((w.crest.iter().copied().fold(0., f32::max) + SUNK) / COURSE).ceil() as usize + 1;
-        for row in 0..rows {
-            let y = row as f32 * COURSE - SUNK + COURSE * 0.5;
-            // Every other course starts with half a stone.
-            let mut at = if row % 2 == 0 { 0. } else { -0.32 };
-            while at < w.long - 0.12 {
-                let long = rng.range([0.5, 0.86]);
-                let stone = w.cut(at.max(0.), (at + long).min(w.long), y);
-                at += long;
-                let Some([a, b]) = stone else { continue };
-                let (mid, half) = ((a + b) * 0.5, (b - a) * 0.5);
-                let crest = w.crest(mid);
-                if y > crest {
-                    continue;
-                }
-                let loose = y + COURSE > crest;
-                let deep = THICK * 0.5 + rng.range([-0.022, 0.022]);
-                let [x, z] = w.at(mid, rng.range([-0.012, 0.012]));
-                let turn = if loose { rng.range([-0.1, 0.1]) } else { 0. };
-                let axes = axes.map(|v| Quat::from_rotation_y(turn) * v);
-                let h = Vec3::new(half - 0.008, COURSE * 0.5 - rng.range([0.004, 0.012]), deep);
-                hewn::block(&mut m, Vec3::new(x, sand + y, z), axes, h, dye(&mut rng), SAWN, &mut rng)?;
-            }
-        }
-        for &[at, half, sill, head] in w.holes {
-            // A lintel where the wall still stands over the hole, and a sill.
-            if w.crest(at) > head + 0.1 {
-                let [x, z] = w.at(at, 0.);
-                let h = Vec3::new(half + 0.24, 0.13, THICK * 0.5 + 0.05);
-                hewn::block(&mut m, Vec3::new(x, sand + head + 0.06, z), axes, h, dye(&mut rng), SAWN, &mut rng)?;
-            }
-            if sill > 0. {
-                let [x, z] = w.at(at, 0.);
-                let h = Vec3::new(half + 0.12, 0.07, THICK * 0.5 + 0.08);
-                hewn::block(&mut m, Vec3::new(x, sand + sill - 0.03, z), axes, h, dye(&mut rng), SAWN, &mut rng)?;
-            }
-        }
+        lay_wall(&mut m, land, bed, w, &mut rng)?;
         fallen(&mut m, land, bed, w, &mut rng)?;
     }
     drums(&mut m, land, bed, &mut rng)?;
@@ -236,7 +242,18 @@ pub(in crate::shallows) struct Prop {
     pub place: Place,
     pub range: f32,
     /// Half sizes and middle of what stops a swimmer, before it is placed.
-    solid: Option<[Vec3; 2]>,
+    pub(super) solid: Option<[Vec3; 2]>,
+}
+
+impl Prop {
+    /// The box that stops a swimmer, where it stands.
+    pub(super) fn stops(&self) -> Option<(Place, Vec3)> {
+        let [half, middle] = self.solid?;
+        let position = self.place.to_matrix().transform_point3(middle);
+        // The host's boxes turn and nod but never roll.
+        let place = Place { position, scale: 1., roll_degrees: 0., ..self.place };
+        Some((place, half * self.place.scale))
+    }
 }
 
 pub(in crate::shallows) fn props(land: Land, bed: Vec3) -> Vec<Prop> {
@@ -267,53 +284,51 @@ pub(in crate::shallows) fn props(land: Land, bed: Vec3) -> Vec<Prop> {
     ]
 }
 
+/// The boxes of a wall as far up as it still stands.
+pub(super) fn wall_boxes(land: Land, bed: Vec3, w: &Wall, out: &mut Vec<(Place, Vec3)>) {
+    let sand = w.sand(land, bed);
+    // Split at the holes: a run of wall between two of them, and what is
+    // under a sill and over a head.
+    let mut cuts = vec![0.];
+    let mut holes = w.holes.to_vec();
+    holes.sort_by(|a, b| a[0].total_cmp(&b[0]));
+    for h in &holes {
+        cuts.extend([h[0] - h[1], h[0] + h[1]]);
+    }
+    cuts.push(w.long);
+    let mut lay = |a: f32, b: f32, lo: f32, hi: f32| {
+        if hi - lo < 0.12 || b - a < 0.05 {
+            return;
+        }
+        let [x, z] = w.at((a + b) * 0.5, 0.);
+        let half = Vec3::new((b - a) * 0.5, (hi - lo) * 0.5, THICK * 0.5);
+        let half = if w.down { Vec3::new(half.z, half.y, half.x) } else { half };
+        out.push((Place::new(bed.x + x, sand + (lo + hi) * 0.5, bed.z + z), half));
+    };
+    for (k, run) in cuts.windows(2).enumerate() {
+        let (a, b) = (run[0], run[1]);
+        if k % 2 == 1 {
+            let [at, _, sill, head] = holes[k / 2];
+            lay(a, b, -SUNK, sill);
+            lay(a, b, head, w.crest(at));
+            continue;
+        }
+        // The skyline in steps a metre long.
+        let steps = (b - a).ceil().max(1.);
+        for i in 0..steps as usize {
+            let t = |i: usize| a + (b - a) * i as f32 / steps;
+            lay(t(i), t(i + 1), -SUNK, w.crest((t(i) + t(i + 1)) * 0.5));
+        }
+    }
+}
+
 /// The boxes that stop walkers and swimmers.
 pub(in crate::shallows) fn solids(land: Land, bed: Vec3) -> Vec<(Place, Vec3)> {
     let mut out = vec![];
     for w in &WALLS {
-        let sand = w.sand(land, bed);
-        // Split at the holes: a run of wall between two of them, and what is
-        // under a sill and over a head.
-        let mut cuts = vec![0.];
-        let mut holes = w.holes.to_vec();
-        holes.sort_by(|a, b| a[0].total_cmp(&b[0]));
-        for h in &holes {
-            cuts.extend([h[0] - h[1], h[0] + h[1]]);
-        }
-        cuts.push(w.long);
-        let mut lay = |a: f32, b: f32, lo: f32, hi: f32| {
-            if hi - lo < 0.12 || b - a < 0.05 {
-                return;
-            }
-            let [x, z] = w.at((a + b) * 0.5, 0.);
-            let half = Vec3::new((b - a) * 0.5, (hi - lo) * 0.5, THICK * 0.5);
-            let half = if w.down { Vec3::new(half.z, half.y, half.x) } else { half };
-            out.push((Place::new(bed.x + x, sand + (lo + hi) * 0.5, bed.z + z), half));
-        };
-        for (k, run) in cuts.windows(2).enumerate() {
-            let (a, b) = (run[0], run[1]);
-            if k % 2 == 1 {
-                let [at, _, sill, head] = holes[k / 2];
-                lay(a, b, -SUNK, sill);
-                lay(a, b, head, w.crest(at));
-                continue;
-            }
-            // The skyline in steps a metre long.
-            let steps = (b - a).ceil().max(1.);
-            for i in 0..steps as usize {
-                let t = |i: usize| a + (b - a) * i as f32 / steps;
-                lay(t(i), t(i + 1), -SUNK, w.crest((t(i) + t(i + 1)) * 0.5));
-            }
-        }
+        wall_boxes(land, bed, w, &mut out);
     }
-    for p in props(land, bed) {
-        if let Some([half, middle]) = p.solid {
-            let at = p.place.to_matrix().transform_point3(middle);
-            // The host's boxes turn and nod but never roll.
-            let place = Place { position: at, scale: 1., roll_degrees: 0., ..p.place };
-            out.push((place, half * p.place.scale));
-        }
-    }
+    out.extend(props(land, bed).iter().filter_map(Prop::stops));
     out
 }
 

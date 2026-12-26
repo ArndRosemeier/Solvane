@@ -179,6 +179,11 @@ fn holdfast(m: &mut Mesh, rng: &mut Rng, dye: Color, claws: usize) -> EngineResu
 
 /// A plant that fills `height` metres of water, at one of three levels.
 fn plant(seed: u64, height: f32, d: &Detail) -> EngineResult<Mesh> {
+    skin::blades(grown(seed, height, d)?, height, REACH)
+}
+
+/// Its shape and colours, before the blades' picture is put on.
+fn grown(seed: u64, height: f32, d: &Detail) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     let mut rng = Rng::new(0x9_1A7 ^ seed.wrapping_mul(0x9E37));
     let dyes = [
@@ -217,7 +222,7 @@ fn plant(seed: u64, height: f32, d: &Detail) -> EngineResult<Mesh> {
             s += 0.3 - 0.13 * (s / stem.height).min(1.);
         }
     }
-    skin::blades(m, height, REACH)
+    Ok(m)
 }
 
 pub(super) fn levels(seed: u64, height: f32, until: [f32; 3]) -> EngineResult<Vec<LodLevel>> {
@@ -233,7 +238,7 @@ mod tests {
     #[test]
     fn a_giant_kelp_fills_its_water_at_every_level() {
         for (d, most) in LEVELS.iter().zip([16_000, 5_000, 1_500]) {
-            let mesh = plant(2, 9., d).unwrap();
+            let mesh = grown(2, 9., d).unwrap();
             let (lo, hi) = mesh.bounds().unwrap();
             let built = mesh.build();
             println!("{} triangles, {lo:?} to {hi:?}", built.triangle_count());

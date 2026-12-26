@@ -88,7 +88,8 @@ Both maps and the overhead signs use `QuestBook::quest_mark` for the local chara
 A gold question mark means a reward is ready. It takes precedence over a blue question
 mark for a conversation, including a class-specific way of completing a step. Both
 take precedence over a gold exclamation mark for new work. With **Show locked quests**
-enabled, a grey exclamation mark means the list has only locked offers. Service pins
+enabled, a grey exclamation mark means the list has only locked offers (a level or a standing is missing; follow-ups
+whose earlier quest is not done count for nothing). Service pins
 still win over grey on the maps. **Overhead quest signs** switches off just the 3D signs.
 The tracked contact keeps its priority on the dial regardless of these settings.
 
