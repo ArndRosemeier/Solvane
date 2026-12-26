@@ -2,13 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.932 (2026-12-26)
+## 0.933 (2026-12-26)
 
 - **Fewer shore crab hunts in Cinderwick.** Four early quests sent new characters after the same crabs. Only Boro's *Teeth of
   the Comb* still does. Old Fenn's *The Returning Catch* now leads to Cliff-Bandit footpads, and his prize fight is against
   restless bones (*The Late Champion*, once *Six Legs to Spare*). Tivik's compass needles come from footpads, wharf rats and
   bilge oozes.
 - A quest already taken goes on where it was: things already looted still count, and the journal names the new quarry.
+
+## 0.932 (2026-12-26)
+
+- **Follow-up quests stay hidden until they open.** A quest giver's list no longer shows a quest whose earlier quest is
+  not done. It appears once you have finished what leads up to it. Grey quest signs ignore such quests too.
 
 ## 0.931 (2026-12-26)
 
