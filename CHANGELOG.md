@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.918 (2026-12-26)
+
+- The white stag keeps its shape when it sets off: its back and belly no longer cave in for a moment. The same goes for
+  every creature that goes from one move straight into a fast one (Engine 0.576).
+
 ## 0.917 (2026-12-26)
 
 - A taller wave rolls in every so often on open beaches. It breaks farther out and carries a higher surge into the shallows. The foam drifts apart in ragged strands between waves (Engine 0.572).
