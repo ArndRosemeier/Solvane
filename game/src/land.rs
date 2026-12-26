@@ -207,7 +207,7 @@ struct Prepared {
 }
 
 fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<Prepared> {
-    let _timed = crate::loading::timeline::span("land: bridges, monuments, pockets");
+    let mut step = crate::loading::timeline::span("land pieces: looks");
     // Independent of the paint, bridges and props. Only this worker
     // waits for the model job, never the game's loading callback.
     let models = engine::parallel::Job::start("land models", prepare_models)
@@ -225,11 +225,13 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
         .map_err(|e| EngineError::InvalidValue(e.to_string()))?
     };
     let looks = Looks::load(&textures_dir())?;
+    step.next("land pieces: bridges");
     let bridges = match &continent {
         Some(c) => bridges(c, &looks)?,
         None => vec![],
     };
     // The map's built landmarks (data/world/<continent>/monuments.json).
+    step.next("land pieces: monuments");
     let monuments = match &continent {
         Some(c) => {
             let plan = solvane_areas::monuments::MonumentPlan::load(
@@ -246,6 +248,7 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
         }
         None => vec![],
     };
+    step.next("land pieces: pocket props");
     let pocket_assets = match &continent {
         Some(c) => {
             let mut a = crate::pockets::PocketAssets::prepare_with_looks(
@@ -263,6 +266,7 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
         }
         None => None,
     };
+    step.next("land pieces: habitat models");
     let habitat_models = if continent.is_some() {
         Some(crate::habitat_pockets::PreparedHabitatModels::prepare(
             &looks,
@@ -272,6 +276,7 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
     } else {
         None
     };
+    step.next("land pieces: figures and waiting");
     Ok(Prepared {
         looks,
         models: models.wait().map_err(EngineError::InvalidValue)??,

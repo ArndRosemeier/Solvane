@@ -1,0 +1,67 @@
+//! `solvane --load-bench`: loads a new character's world as an entry does,
+//! without a window or a graphics card, and prints what took how long.
+//! What the card adds (uploads, pipelines) is not in it.
+use super::*;
+use solvane_rules::save::{Body, Look, NewCharacter};
+
+pub(super) fn run(rules: &'static Rules) -> EngineResult<()> {
+    use solvane_game::loading::timeline;
+    let level = rules.character.races.get("human").ok_or_else(|| bad("no humans"))?;
+    let look = Look {
+        body: Body::F,
+        height_m: (level.height_m[0] + level.height_m[1]) * 0.5,
+        face_seed: 7,
+        persona: Default::default(),
+        face: Default::default(),
+        skin_tone: 0.0,
+        hair: String::new(),
+        beard: String::new(),
+        brows: String::new(),
+        complexion: String::new(),
+        hair_colour: None,
+        eye_colour: None,
+        skin_colour: None,
+    };
+    let who = NewCharacter {
+        name: "Bencher".into(), people: "human".into(), class: "warrior".into(), deity: None,
+        look, world: front::WORLD.into(), seed: 7,
+    };
+    let who = rules.new_character(&who, version(), 0).map_err(|e| bad(e.0))?;
+    timeline::enter();
+    let (prep, mut backstage) = prepare_whole(rules, Some(who), false, Coop::Solo, Population::default())?;
+    let mut world = World::new();
+    world.show_loading(solvane_game::loading::screen(&engine::prelude::UiSkin::load(root().join("ui/skin.json"))?, ""));
+    let feet = prep.feet.ok_or_else(|| bad("no start"))?;
+    backstage.open(&mut world, feet, 0., 0.)?;
+    let mut stock = backstage.take_stock()?;
+    let (mut worked, mut longest) = (0., 0f32);
+    loop {
+        let began = std::time::Instant::now();
+        let done = backstage.step(&mut world, &mut stock.towns, &mut stock.dungeons)?;
+        let took = began.elapsed().as_secs_f32();
+        worked += took;
+        longest = longest.max(took);
+        if done {
+            break;
+        }
+        if took < 0.001 {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    }
+    // The land in view, by the stream's own workers.
+    world.look_first_person(feet, 0., 0.);
+    {
+        let _timed = timeline::span("stream: the ground at the feet");
+        while !world.stream().is_none_or(|s| s.ground_ready_at(feet)) {
+            world.prepare_stream(0.05);
+        }
+    }
+    {
+        let _timed = timeline::span("stream: the whole view");
+        while !world.stream().is_none_or(|s| s.is_ready()) {
+            world.prepare_stream(0.2);
+        }
+    }
+    println!("{}main thread worked {worked:.2} s after the preparation, {longest:.2} s at most in one step", timeline::finish().1);
+    Ok(())
+}

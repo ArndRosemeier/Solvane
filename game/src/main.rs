@@ -23,6 +23,7 @@
 
 mod ahead;
 mod backstage;
+mod load_bench;
 #[cfg(test)]
 mod swim_look_tests;
 mod checkpoint;
@@ -1328,6 +1329,9 @@ fn windowless(rules: &'static Rules) -> Option<EngineResult<()>> {
     if let Err(e) = solvane_game::options::install_bindings(rules).map_err(bad).and_then(|()| check_assets()) {
         return Some(Err(e));
     }
+    if first.as_deref() == Some(std::ffi::OsStr::new("--load-bench")) {
+        return Some(load_bench::run(rules));
+    }
     (first.as_deref() == Some(std::ffi::OsStr::new("--check-install"))).then(check_install)
 }
 
@@ -2276,6 +2280,7 @@ fn prepare_play(
     population: Population,
     cue: ahead::Cue,
 ) -> EngineResult<PlayPrep> {
+    let mut step = solvane_game::loading::timeline::span("play: places");
     let ahead::Cue { land, map_towns, wonders_file, creatures } = cue;
     let (character, joining) = who_enters(rules, character, &coop)?;
     let Land { built, continent, map_id, area, veyn_rules, thornwall_rules, camps, humanoid_spec, life_field, overland_guidelines,
@@ -2284,11 +2289,13 @@ fn prepare_play(
     let Places { shafts, world_sites, camp_plans, dungeon_looks, mut host, starts,
         world_map, sites, delve_plan, delve_set, doorways, gatehouse, keep_plan, } =
         prepare_places(&map_towns, &continent, built, &map_id, &character, joining, &area, rules, &veyn_rules, &thornwall_rules)?;
+    step.next("play: life");
     let Life { camp_floors, camp_sites, wildlife, creature_models, peril, gm_source,
         demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient,
         far_life, mut overland, portal_stone, } =
         prepare_life(&encounters, &continent, camp_plans, camps, &life_field, &overland_guidelines, rules, &coop, guest_demo, &map_towns, joining, &mut host, looks, creatures, &area)?;
     overland.iter_mut().for_each(|stream| stream.set_population(population));
+    step.next("play: demos");
     let Demos { items_demo, pet_demo, spell_demo, inn_demo, summon_demo, summoning, portal_demo,
         gate_demo, demo, approach, demo_spell, demo_to, faction_opened, gate_sink, hud_demo,
         inn_elapsed, inn_step, land_gap_told, portal_from_behind, quest_demo, walk_step, watch_demo,
@@ -2301,21 +2308,27 @@ fn prepare_play(
         solids_check, solids_demo, stepped_out, swim_check, swim_demo, trade_check, trade_demo,
         veil_check, sweep, dialog_demo, } =
         demo_flags_late(items_demo, &mut host, &area)?;
+    step.next("play: books");
     let WorldBooks { mut start, hour, books, quest_book, mut folk, world_dir, air_follow, aug_ui,
         bar_shown, bar_ui, death_ui, event_check, events_show, volcanoes, gravestones, quest_ui, sky_speed, talk_near, weather_sys,
         wonders_ui, } =
         prepare_world_books(&light, &continent_id, &continent, rules, &mut host, &wonders_file, &area)?;
+    step.next("play: gate and start");
     let GateAndStart { way_in, spots, gate, gate_floor } =
         gate_and_start(&continent, &map_towns, &encounters, &camp_floors, &continent_id, &starts, rules, &mut start)?;
+    step.next("play: shot starts");
     let ShotStarts { mut start_floor, camp_shot, camp_eye_away, } =
         shot_starts(&map_towns, &camp_sites, &mut start, &planned_clashes, &mut host, &mut overland, pet_demo, spell_demo, inn_demo, &way_in, &wildlife, gate_floor)?;
+    step.next("play: start place");
     let StartPlace { feet0, saves, world_save, hollow_walk, keep_walk, start_pitch, harbour_walk,
         veyn_walk, } =
         place_start(&character, &map_id, joining, &starts, &spots, &mut start, &area, &continent, &mut start_floor, &map_towns, rules)?;
+    step.next("play: character");
     let CharacterPrep { who, base, played_s, clock_s, drawn_scale, face_weights, front_check,
         height_m, menu_skin, paused, saved_at, scale, since_save, writer,
         character, } =
         prepare_character(&mut host, character, joining, feet0, &start, summon_demo, &summoning, sweep.as_ref().map(|s| s.first_kit()).or_else(|| dialog_demo.as_ref().map(|d| solvane_game::host::Kit::new(d.class.as_str(), "human", d.level))).or(film_kit()?), veil_demo, spell_demo, portal_demo, gate_demo, bars_demo, items_demo, rules, &saves, &world_save, &camp_shot, &hollow_walk, &keep_walk, &continent, hour, &mut overland)?;
+    step.next("play: player body and UI");
     let PlayerUi { book, rig, mut combat_hud, kit, slot_ids, items, belt_lantern, came_out,
         cheat_gate, cheat_stats, cheat_ui, crossed, crossed_at, entered_at, field_guide,
         gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, humanoids, mob_arms,
@@ -2324,20 +2337,24 @@ fn prepare_play(
         portal_spells, portal_step, service_ui, settings_from_bar, trade_ui, wardrobe, who, top_bar,
         memory_log, } =
         prepare_player_ui(&character, joining, who, &host, rules, &base, &creature_models, humanoid_spec, &quest_book)?;
+    step.next("play: map");
     let MapAndBot { bot, charting, click, clicks_right, clicks_tried, face, face_shot, hide_hud,
         items_check, known, landscape, lens_on, loot_click, map_shot, map_ui, numbers, numbers_seen,
         persona, pocket_inspect, target_marks, target_marks_seen, } =
         prepare_map_and_bot(&continent, &pockets_plan, &character, peril, gm_source, &map_towns, feet0, &rig, &mut combat_hud, &kit, rules, &demo_camp, &start, &area, &camp_plans, &mut host, demo, joining, &slot_ids)?;
 
+    step.next("play: co-op");
     let CoopStart { relay, make, } =
         start_coop(&host, &books, &world_sites, &map_towns, &area, &continent, &world_map, &sites, rules)?;
     let stand_in = stand_in_host(rules, &map_towns, &area, &continent, &world_map, &sites);
+    step.next("play: party and HUD");
     let PartyAndHud { my_name, local_friend, continuing, bard_music, body, cam, code_file,
         companion, companion_ui, controls, coop_code, friend_seen, friends_joined, headless,
         hud_pick, mob_bodies, mob_gap_told, mob_units, most_looking, other_drawn, others, over,
         party_ui, pet_ui, rifts, roster, session_start_played_s, shot_view, sounds, spell_fx,
         spells, stage, tour, ui_open, options, pets, soundtrack, ability_dialog, dojo, } =
         prepare_party_and_hud(&character, rules, in_process, demo, front_demo, &saves, &quest_book, &mut folk, &world_dir, coop_demo, &mut host, who, book, items, spell_demo, &continent, start_pitch, &start, played_s, &stand_in)?;
+    step.next("play: run state");
     let RunState { arrival, arrived, art_ready, camp_acts_seen, casting, 
         clash_seen, done_at, drawn_yaw, entry, fight_s, fight_started,
         first, flinch_n, ground_waits, hits_seen, hud_warm, kills, last_feet, last_fight,
@@ -2346,6 +2363,7 @@ fn prepare_play(
         shot_cat, shot_herd, shot_wild, states_seen, steps, swing_n, towns_left,
         was_airborne, enter_text, } =
         start_run_state(&start, &character)?;
+    drop(step);
     startup_mark("the rest of the play");
     let finish = Box::new(move |prefs: Rc<RefCell<Prefs>>, travel: Option<TravelSong>, to_menu: ToMenu, mut backstage: Backstage| -> EngineResult<Play> {
     host.set_xp_rate(world_xp_rate(&prefs.borrow()));
@@ -2634,7 +2652,7 @@ fn creature_looks() -> EngineResult<(CreatureLooks, solvane_game::humanoids::Hum
 /// The co-op demo flags, the continent and the land, humanoid mobs, every dungeon's camps and the world's life:
 /// the same for everyone who enters ([`ahead`]).
 fn prepare_land(rules: &'static Rules) -> EngineResult<Land> {
-    let _timed = solvane_game::loading::timeline::span("continent and its life");
+    let mut step = solvane_game::loading::timeline::span("land: continent");
     // SOLVANE_DEMO=coop: a friend joins from this same process and fights
     // beside the bot; coop-guest: this screen is the guest of a host world
     // that runs in this process without a screen.
@@ -2655,6 +2673,7 @@ fn prepare_land(rules: &'static Rules) -> EngineResult<Land> {
         land::game_continent(&root().join("../data"), area.clone(), 8.0)
     })?;
     startup_mark("continent");
+    step.next("land: pockets, encounters");
     let pockets_plan = Arc::new(
         solvane_areas::pockets::PocketPlan::load(
             &root().join("../data"),
@@ -2680,6 +2699,7 @@ fn prepare_land(rules: &'static Rules) -> EngineResult<Land> {
     // continent first, then compile HabitatPocketPlan + camp pads and attach
     // it so Host, travel nodes, camps, LandLoader, Ambient, and Wildlife all
     // share the exact same shaped Continent.
+    step.next("land: world life");
     let unshaped = Arc::new(base_continent.with_pockets(pockets_plan.clone()));
     let (world_life, life_data) = {
         let life_land = solvane_game::ambient::CritterLand {
@@ -2698,6 +2718,7 @@ fn prepare_land(rules: &'static Rules) -> EngineResult<Land> {
     let planned_clashes = world_life.clashes.clone();
     camps.extend(world_life.camps);
     // (Humanoids are dressed when their faction first wakes, not loaded here.)
+    step.next("land: habitat pockets");
     let camp_pads = solvane_game::life_camps::camp_pads(&camps);
     let unshaped = Arc::try_unwrap(unshaped)
         .ok()
@@ -2713,6 +2734,7 @@ fn prepare_land(rules: &'static Rules) -> EngineResult<Land> {
     for camp in &mut camps {
         solvane_game::life_camps::settle_camp_perches(&continent, camp).map_err(bad)?;
     }
+    step.next("land: built plans");
     let BuiltPlans { veyn: veyn_plan, thornwall: thornwall_plan, keep: keep_plan, delves: mut delve_plan } =
         built_plans(&continent)?;
     let veyn_rules = veyn_plan.rules();
@@ -2721,9 +2743,11 @@ fn prepare_land(rules: &'static Rules) -> EngineResult<Land> {
     let cloister = None;
     let thornwall_rules = thornwall_plan.rules();
     camps.extend(thornwall_rules.population_sources(&encounters));
+    step.next("land: fronts");
     let fronts = continent_fronts(&continent, rules, &root().join("../data/world").join(&continent_id))?;
     camps.extend(fronts.iter().enumerate().flat_map(|(n, f)| solvane_game::host::front::camps(n, f)));
     let thornwall_plan = Some(thornwall_plan);
+    step.next("land: overland guidelines");
     let overland_guidelines = build_overland_guidelines(&continent, &camps, rules, life_data, &world_life.field);
     solvane_game::gnote!(
         "solvane: prepared {} fixed camps ({planned_camp_count} planned fixed, {planned_pocket_count} habitat pockets); overland cells stream on demand",
@@ -2734,10 +2758,13 @@ fn prepare_land(rules: &'static Rules) -> EngineResult<Land> {
     for camp in &mut camps {
         camp.sleeps = true;
     }
+    step.next("land: camp plans");
     // One set of real tent, lookout and fire positions for treasure and actors.
     let camp_plans = Arc::new(solvane_game::camps::world_plans(&camps, &fronts, &continent));
+    step.next("land: treasure");
     delve_plan.add_treasure(&continent, &overland_guidelines, &camps, &camp_plans, rules,
         &root().join("../data/world/treasure.json")).map_err(bad)?;
+    step.next("land: dungeon looks");
     // How each dungeon looks inside (data/looks/dungeons/<id>.json).
     let looks_dir = root().join("../data/looks/dungeons");
     let mut dungeon_looks = continent.dungeons.iter()

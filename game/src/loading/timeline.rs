@@ -45,6 +45,13 @@ pub fn span(name: impl Into<Cow<'static, str>>) -> Span {
     })
 }
 
+impl Span {
+    /// This one ends here, and `name` begins.
+    pub fn next(&mut self, name: impl Into<Cow<'static, str>>) {
+        *self = span(name);
+    }
+}
+
 impl Drop for Span {
     fn drop(&mut self) {
         with(|t| {
