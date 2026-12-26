@@ -991,6 +991,11 @@ impl Wildlife {
         }
 
         self.on_ground(world)?;
+        Ok(self.count(host))
+    }
+
+    /// How many there are now, and what they are about.
+    fn count(&self, host: &Host) -> WildStats {
         let mut s = WildStats {
             groups: self.groups.len(),
             alarms: self.alarms,
@@ -1011,7 +1016,7 @@ impl Wildlife {
                 s.fighting += 1;
             }
         }
-        Ok(s)
+        s
     }
 
     /// Those with a body of their own stand on the ground as it is, and lie on
