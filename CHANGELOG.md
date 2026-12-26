@@ -2,6 +2,37 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.942 (2026-12-26)
+
+- Snow falls as small flakes. Up to now a flake was as wide as a hand, lit by the full sun under a
+  closed sky, and right before the eye it was a cream-coloured ball. Smoke and dust are dimmed by
+  clouds as well.
+- Walls under thin cloud no longer shade themselves in slanted stripes (one house in Khaz Durn still
+  shows fine ones, from another cause), and the worn edges
+  round windows and corners are soft instead of a hard pale outline.
+- Pine trunks some way off no longer have thin green lines down their sides and pale rings.
+- The door frames of Kraghold's longhouses no longer flicker against their posts.
+- The check of the canopy cities and the sweep over the land no longer report ivy, the surface of a
+  gate or specks smaller than a coin, so what they report is worth looking at.
+- Far mountains no longer flicker or change their look. The colour of their rock beds jumped between
+  red, ochre and cream from pixel to pixel, and each pixel took one random patch of rock texture. The
+  painted ground also ended 1.5 km away. It now reaches 6 km, so a mountain wears the same rock from
+  afar as from close by.
+- Smoke and steam take their shapes from numbers that are the same on every graphics card, which
+  should end the straight edges in them.
+- The sewer shaft at Cinderwick's shore is dry: the sea no longer stands in it.
+- No sign tells you that the sea cave is a sea cave. The other signs in the Underways are wooden
+  boards on posts instead of glowing plates in the air, and three that named the obvious say something
+  useful. The lamps on the ladders no longer flood a cave in orange, and no metal plates lie there.
+- Moves to Engine 0.591.
+
+## 0.941 (2026-12-26)
+
+- **Steadier frames near your target frame rate.** The automatic quality changed how far details reach twice a second, even
+  while you stood still, and a whole town was sorted anew each time. It now settles on what your computer can draw.
+- Bounce light and soft contact shadows come back after a slow stretch. They used to stay off once they were taken away.
+- `hitch.log` says every 15 seconds how far details reach and at what scale the picture is drawn (Engine 0.589 and 0.590).
+
 ## 0.940 (2026-12-26)
 
 - **Things under the sea and on the beach are really there.** The brass air dome on the sea floor off Salvage Beach, the
