@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.939 (2026-12-26)
+
+- **All surfaces share one list on the graphics card.** There were two copies of it, one for textures that repeat and one
+  for those that do not. That is now a property of each surface, so towns are drawn with fewer commands (Engine 0.587).
+
 ## 0.938 (2026-12-26)
 
 - **Weapons are carried, not presented.** Out of a fight a quarterstaff, staff, spear, halberd or scythe stands beside
