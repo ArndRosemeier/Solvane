@@ -16,6 +16,8 @@ mod carving;
 mod palace;
 mod river;
 mod roots;
+mod shutter;
+pub(crate) use shutter::{Shutter, LEAF};
 mod summit;
 mod wells;
 

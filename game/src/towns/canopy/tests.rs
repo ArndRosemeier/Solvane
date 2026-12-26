@@ -524,6 +524,13 @@ fn no_face_of_the_summit_flickers_and_nothing_hangs() -> EngineResult<()> {
         let id = world.place_prepared(mesh, Place::default())?;
         world.set_name(id, name);
     }
+    // A pair of shutters as they stand closed in the gallery.
+    for (x, turn) in [(-1.5, 0.), (1.5, 180.)] {
+        for mesh in shutter::Shutter::prepare()?.carved {
+            let id = world.place_prepared(mesh, Place::new(x, 0., -60.).with_yaw_deg(turn))?;
+            world.set_name(id, "shutter");
+        }
+    }
     let found = flicker::Flickers::in_world(&world, &notes, Vec3::ZERO, "carving", |_| false);
     let mut causes = found.print("summit", (60, 0.9));
     let all = engine::world::WorldScan { max_triangles: 60_000_000, ..Default::default() };
