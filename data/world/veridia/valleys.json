@@ -50,7 +50,7 @@
       "arches": [
         { "at": [2.5, 36], "turn_deg": 12, "span_m": 6.5, "high_m": 4.6 },
         { "at": [-9, 26], "turn_deg": -35, "span_m": 4.2, "high_m": 3.4 },
-        { "at": [10, 54], "turn_deg": 40, "span_m": 4.5, "high_m": 3.6 }
+        { "at": [8, 53], "turn_deg": 40, "span_m": 4.5, "high_m": 3.6 }
       ]
     }
   ]
