@@ -2,13 +2,28 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.924 (2026-12-26)
+## 0.926 (2026-12-26)
 
 - Every creature stands on the land as it is. On a slope both feet of a giant are on the ground, an animal or a dragon
   tips with the hill, and whatever has died lies along it. Before, all of them stood as if the ground were level: one foot
   in the earth, the other in the air (Engine 0.580).
 - In the fighting stances they borrow from people, two-legged creatures put both feet down on level ground too.
 - The boars and the lion are known to have four legs, so they strike and fall as beasts do.
+
+## 0.925 (2026-12-26)
+
+- **The hall of the five seals in Sylvaris no longer turns red.** Its marble and gilding reflected nearly all light, so the light that
+  bounces round in there grew redder and redder. The stone and the gold now give back as much as real ones do.
+
+## 0.924 (2026-12-26)
+
+- **The summit of Sylvaris is carved.** The hall of the five seals is a gallery of pale marble with pointed windows of violet
+  crystal, feathered buttresses and a scaled roof of glass. The spiral way winds round its great pendulum between pierced
+  balustrades, and the crown is a round floor with a star let into it, seven crystal petals and a lantern in golden rings.
+- **The five locks in the hall are shutters of crystal** with a golden seal where the leaves meet. They were rusty dungeon doors.
+- The palace that hangs upside down has columns with capitals at both ends, chandeliers and a dark floor inlaid with gold and teal.
+- The heads of the light wells have carved edges, balustrades and lit stelae, and the loft by the western post stands on legs.
+- A film (`SOLVANE_DEMO=film`) can draw less land with `SOLVANE_LOOK_FAR`, to fit into a machine with 16 GB.
 
 ## 0.923 (2026-12-26)
 

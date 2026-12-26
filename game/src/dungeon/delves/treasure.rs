@@ -1,6 +1,7 @@
 //! Wilderness treasure is planned once on the land worker, independent of
 //! the streaming order or population setting. A chest uses the same prepared
 //! meshes, motion, reach, save and co-op latch as an underground fixture.
+use engine::prelude::EngineResult;
 use super::{DelveSetPlan, PreparedFixture, PreparedFixtureKind};
 use crate::{
     camps::{self, CampPlan},
@@ -312,7 +313,7 @@ impl DelveSetPlan {
                 kind: PreparedFixtureKind::Chest,
             }));
         self.rules.treasure = caches.into();
-        self.add_shutters(c);
+        self.add_shutters(c).map_err(|e| e.to_string())?;
         Ok(())
     }
 }
@@ -320,15 +321,16 @@ impl DelveSetPlan {
 // Bind the physical leaf and its host mechanism in the same pass. These use
 // the shared party progress ledger and never occupy a character's inventory.
 impl DelveSetPlan {
-    fn add_shutters(&mut self, c: &Continent) {
+    fn add_shutters(&mut self, c: &Continent) -> EngineResult<()> {
         use super::{FixtureRule, SiteRules};
         let Some(g) = c
             .groves
             .iter()
             .find(|g| c.map.places[g.town].id == "sylvaris")
         else {
-            return;
+            return Ok(());
         };
+        self.shutter = Some(crate::towns::canopy::Shutter::prepare()?);
         let origin = Vec3::from_array(g.origin);
         let mut fixtures = Vec::new();
         for lock in crate::sylvaris::locks() {
@@ -347,10 +349,7 @@ impl DelveSetPlan {
                 id: door.clone(),
                 at: gate,
                 yaw_deg: 90.,
-                kind: PreparedFixtureKind::ProgressDoor {
-                    open_w: width,
-                    open_h: height,
-                },
+                kind: PreparedFixtureKind::Shutter { open_w: width, open_h: height },
             });
             fixtures.push(FixtureRule::KeySource {
                 id: id.clone(),
@@ -379,5 +378,6 @@ impl DelveSetPlan {
             fixtures,
             hazard_site: None,
         });
+        Ok(())
     }
 }

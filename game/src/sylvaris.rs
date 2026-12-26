@@ -146,6 +146,8 @@ pub(crate) struct Well {
     pub color: Color,
     pub petals: usize,
     pub free_standing: bool,
+    /// Low over the land, on legs of its own.
+    pub loft: bool,
     pub resonant: bool,
     pub gallery: bool,
     pub name: &'static str,
@@ -217,6 +219,7 @@ impl City {
                 color: rgb(r, g, b),
                 petals: spec.petals,
                 free_standing,
+                loft: matches!(spec.mounting, Mounting::Loft { .. }),
                 resonant: spec.resonant,
                 gallery: spec.mounting == Mounting::Gallery,
                 name: &spec.name,

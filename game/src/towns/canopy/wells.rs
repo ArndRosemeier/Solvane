@@ -1,33 +1,45 @@
 //! An open oculus with a walkable collar. The shader never contributes
 //! collision. The stair straddles the original promenade's gold handrail.
+use super::carving::*;
 use super::*;
 use crate::sylvaris::{City, Well, R, REACH, RISE};
-use std::f32::consts::TAU;
 
 /// How far one piece stands out of another it is laid on, so that their
 /// faces never share a plane.
 pub(super) const PROUD: f32 = 0.007;
 
-pub(super) fn build(
-    city: &City,
-) -> EngineResult<Option<(PreparedMesh, PreparedMesh, PreparedMesh)>> {
+pub(super) struct Wells {
+    /// What feet and shots meet, never drawn.
+    pub solid: PreparedMesh,
+    pub deck: PreparedMesh,
+    pub glow: PreparedMesh,
+    pub skin: PreparedMesh,
+    /// The summit and the palace that the wells lead to.
+    pub carved: super::carving::Finished,
+}
+
+pub(super) fn build(city: &City) -> EngineResult<Option<Wells>> {
     if city.wells.is_empty() {
         return Ok(None);
     }
     let (mut deck, mut glow, mut skin) = (Mesh::new(), Mesh::new(), Mesh::new());
+    let mut carved = Carving::new();
     for w in &city.wells {
         let p = w.lip - city.origin;
         let base = w.foot - city.origin;
-        collar(&mut deck, w, p)?;
+        collar(&mut carved, p, w.outward, w.free_standing, w.color)?;
+        if w.loft {
+            legs(&mut carved, p, w.outward, w.lip.y - w.foot.y)?;
+        }
         crown(&mut glow, w, p)?;
         crown(&mut glow, w, base)?;
         veil(&mut skin, w, base, p)?;
         if w.gallery {
-            super::palace::build(&mut deck, &mut glow, p - w.outward * 14.)?;
+            super::palace::build(&mut carved, p - w.outward * 14.)?;
         }
     }
     cataract(&mut deck, &mut glow)?;
-    super::summit::build(&mut deck, &mut glow)?;
+    super::summit::build(&mut carved)?;
     deck.set_surface_material(SurfaceMaterial {
         metallic: 0.31,
         roughness: 0.28,
@@ -37,52 +49,99 @@ pub(super) fn build(
         emission: 3.2,
         ..Default::default()
     });
-    Ok(Some((deck.prepare(), glow.prepare(), skin.prepare())))
+    let mut solid = deck.clone();
+    solid.append_translated(&carved.solid, Vec3::ZERO)?;
+    Ok(Some(Wells {
+        solid: solid.prepare(),
+        deck: deck.prepare(),
+        glow: glow.prepare(),
+        skin: skin.prepare(),
+        carved: carved.finish()?,
+    }))
 }
 
-fn collar(deck: &mut Mesh, w: &Well, p: Vec3) -> EngineResult<()> {
-    let dir = w.outward;
-    let side = w.side();
-    let ivory = rgb(201, 221, 233);
-    let gold = rgb(223, 170, 86);
-    let mut slab = |pos: Vec3, width: f32, length: f32, h: f32, col| {
-        deck.add_box(
-            pos - Vec3::Y * h * 0.5,
-            side.abs() * width + dir.abs() * length + Vec3::Y * h,
-            col,
-        )
+/// The floor round a well's head and the walk that leads to it: `w.solid`
+/// for the feet, carved like the rest of the heights for the eye.
+pub(super) fn collar(w: &mut Carving, p: Vec3, dir: Vec3, free_standing: bool, color: Color) -> EngineResult<()> {
+    let side = Y.cross(dir);
+    let box_at = |solid: &mut Mesh, top: Vec3, width: f32, length: f32, h: f32| {
+        solid.add_box(top - Y * h * 0.5, side.abs() * width + dir.abs() * length + Y * h, ivory())
     };
     let size = 6.;
     // The walk out starts just inside the collar's flat back side.
     let start = size - 0.6;
-    let end = if w.free_standing { 14. } else { REACH + 2. };
-    slab(p - dir * (end + start) * 0.5, 6., end - start, 0.44, ivory)?;
-    // The handrails wrap the walk's edge and its two ends.
+    let end = if free_standing { 14. } else { REACH + 2. };
+    let mid = p - dir * (end + start) * 0.5;
+    box_at(&mut w.solid, mid, 6., end - start, 0.44)?;
+    // A hair lower than the ring it runs under.
+    let half = side.abs() * 2.9 + dir.abs() * ((end - start) * 0.5 - 0.05);
+    terrace(w, mid - Y * 0.012, &oblong(half.x, half.z), 0.44)?;
     for s in [-1., 1.] {
-        slab(
-            p - dir * (end + start) * 0.5 + side * s * (2.88 + PROUD) + Vec3::Y * 0.14,
-            0.24,
-            end - start + 2. * PROUD,
-            0.72,
-            gold,
-        )?;
+        let rail = |out: f32| p - dir * out + side * s * 2.76;
+        balustrade(w, &[rail(start + 1.1), rail(end - 0.2)])?;
     }
-    if !w.free_standing {
+    if !free_standing {
         for j in 0..10 {
-            let step =
-                p - dir * (end + 0.25 + j as f32 * 0.5) - Vec3::Y * RISE * ((j + 1) as f32 / 11.);
-            slab(step, 5.75, 0.5, 0.23, if j % 3 == 0 { gold } else { ivory })?;
+            let step = p - dir * (end + 0.25 + j as f32 * 0.5) - Y * RISE * ((j + 1) as f32 / 11.);
+            box_at(&mut w.solid, step, 5.75, 0.5, 0.23)?;
+            box_at(&mut w.paving, step, 5.75, 0.5, 0.23)?;
+            let nose = step - dir * 0.25 - Y * 0.05;
+            rib(&mut w.gilt, &[(nose - side * 2.86, 0.035), (nose + side * 2.86, 0.035)], gold())?;
         }
     }
-    // Gold posts stand on the four diagonal sides, clear of the walk out.
+    octagon_ring(&mut w.solid, p, R - 0.18, size, 0.44, ivory())?;
+    let plan = octagon(Vec3::ZERO, size).map(|q| Vec2::new(q.x, q.z));
+    // `grown` and the mouldings go round the other way.
+    let plan: Vec<_> = plan.into_iter().rev().collect();
+    let wide = size - (R - 0.18);
+    inlay(&mut w.paving, p, &plan, wide, ivory())?;
+    let v = Vec2::new;
+    let round_it = [v(0., 0.), v(0.09, -0.05), v(0.09, -0.2), v(-0.02, -0.27), v(0.02, -0.34), v(-0.3, -0.56), v(-wide + 0.2, -0.56), v(-wide, -0.4), v(-wide, 0.)];
+    moulding(&mut w.marble, p, &plan, &round_it, ivory())?;
+    for (inwards, broad) in [(0.3, 0.09), (wide - 0.32, 0.12)] {
+        let line: Vec<_> = octagon(Vec3::ZERO, size - inwards).iter().rev().map(|q| Vec2::new(q.x, q.z)).collect();
+        inlay(&mut w.gilt, p + Y * PROUD, &line, broad, gold())?;
+    }
+    for (k, q) in plan.iter().enumerate() {
+        let r = plan[(k + 1) % 8];
+        let cord = |c: Vec2| p + Vec3::new(c.x, -0.27, c.y);
+        rib(&mut w.gilt, &[(cord(*q), 0.05), (cord(r), 0.05)], gold())?;
+    }
+    // Stelae stand on the four diagonal sides, clear of the walk out.
     for a in [-1., 1.] {
         for b in [-1., 1.] {
             let at = p + Vec3::new(a, 0., b) * 3.9;
-            deck.add_box(at + Vec3::Y * (0.96 - 1.2), Vec3::new(0.65, 2.4, 0.65), gold)?;
-            deck.add_box(at + Vec3::Y * (1.1 - 0.1), Vec3::new(0.8, 0.2, 0.8), ivory)?;
+            w.solid.add_box(at - Y * 0.24, Vec3::new(0.65, 2.4, 0.65), ivory())?;
+            let up = |h: f32| at + Y * h;
+            let stele = [(up(-1.5), 0.1), (up(-0.9), 0.3), (up(-0.5), 0.42), (up(0.06), 0.42), (up(0.2), 0.3), (up(0.75), 0.24), (up(0.95), 0.36), (up(1.1), 0.33), (up(1.2), 0.12)];
+            rib(&mut w.marble, &stele, ivory())?;
+            for h in [0.24, 0.86] {
+                rib(&mut w.gilt, &[(up(h), 0.33), (up(h + 0.07), 0.33)], gold())?;
+            }
+            rib(&mut w.light, &[(up(1.18), 0.05), (up(1.42), 0.13), (up(1.95), 0.01)], color)?;
         }
     }
-    octagon_ring(deck, p, R - 0.18, size, 0.44, ivory)
+    Ok(())
+}
+
+/// What a loft over the land stands on: a leg below each of the collar's
+/// stelae and two under the walk's end, `high` above the ground, each on a
+/// shoe and well down into a slope.
+fn legs(w: &mut Carving, p: Vec3, dir: Vec3, high: f32) -> EngineResult<()> {
+    let side = Y.cross(dir);
+    let corners = [-1., 1.].map(|a| [-1., 1.].map(|b| Vec3::new(a, 0., b) * 3.9));
+    let ends = [-1., 1.].map(|s| side * s * 2.2 - dir * 13.3);
+    for at in corners.as_flattened().iter().chain(&ends) {
+        let up = |h: f32| p + *at - Y * (high - h);
+        let (foot, head) = (up(-4.), up(high - 0.3));
+        w.solid.add_box((foot + head) * 0.5, Vec3::new(0.5, foot.distance(head), 0.5), ivory())?;
+        let leg = [(foot, 0.6), (up(0.3), 0.55), (up(0.55), 0.4), (up(0.8), 0.3), (up(high * 0.5), 0.24), (up(high - 1.1), 0.27), (up(high - 0.35), 0.5)];
+        rib(&mut w.marble, &leg, ivory())?;
+        for h in [0.6, high - 1.25] {
+            rib(&mut w.gilt, &[(up(h), 0.42 - 0.02 * h), (up(h + 0.09), 0.42 - 0.02 * h)], gold())?;
+        }
+    }
+    Ok(())
 }
 
 /// The corners of an octagon round `centre` with apothem `a`, its flat
