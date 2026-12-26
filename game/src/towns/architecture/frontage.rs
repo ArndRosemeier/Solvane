@@ -176,8 +176,8 @@ impl Front {
                 self.wall_piece(&mut b.wood, x, h - 0.18, w - 0.02, 0.31, 0.57, self.trim)?;
             }
             Longhouse => {
-                // A little prouder than the house's own corner posts beside it.
-                pier(body, h * 0.5, h - 0.02, 0.68, 0.188)?;
+                // Its sides reach into the door frames beside it, never level with them.
+                pier(body, h * 0.5, h - 0.02, 0.72, 0.188)?;
                 beam(
                     &mut b.wood,
                     self.pos(x, 0.04, 0.26),
