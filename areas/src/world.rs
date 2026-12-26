@@ -63,6 +63,9 @@ pub struct WorldMap {
     /// Great coral reefs (`reefs.json` beside the map).
     #[serde(skip)]
     reefs: Vec<crate::continent::coral::ReefSpec>,
+    /// Forests of giant kelp (`kelp.json` beside the map).
+    #[serde(skip)]
+    kelp: Vec<crate::continent::kelp::ForestSpec>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -394,6 +397,10 @@ impl WorldMap {
         if path.exists() {
             map.reefs = crate::continent::coral::load(&path)?;
         }
+        let path = path.with_file_name("kelp.json");
+        if path.exists() {
+            map.kelp = crate::continent::kelp::load(&path)?;
+        }
         Ok(map)
     }
 
@@ -415,6 +422,11 @@ impl WorldMap {
     /// Its great coral reefs, as `reefs.json` has them.
     pub fn reefs(&self) -> &[crate::continent::coral::ReefSpec] {
         &self.reefs
+    }
+
+    /// Its forests of giant kelp, as `kelp.json` has them.
+    pub fn kelp(&self) -> &[crate::continent::kelp::ForestSpec] {
+        &self.kelp
     }
 
     fn check_identity(&self, folder: &str) -> Result<(), AreaError> {

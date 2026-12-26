@@ -1,7 +1,7 @@
 //! One set of animated fish meshes for the entire world, including the
 //! original Salvage Beach school. Keep flight state across tile crossings.
 use super::*;
-use crate::land::seabed::{coral, feeding_spots, nearby, nursery};
+use crate::land::seabed::{coral, forest, feeding_spots, nearby, nursery};
 use std::collections::{BTreeMap, VecDeque};
 
 /// One moment of a stroke: the fish close by, and one with few faces.
@@ -49,6 +49,9 @@ impl Survey {
                 }
                 for (seed, middle) in coral::streams_of_fish(c, i, j, shoal::ROUND) {
                     schools.entry(Some([i, j])).or_default().extend(shoal::stream(seed, middle));
+                }
+                if let Some((seed, middle)) = forest::streams_of_fish(c, i, j) {
+                    schools.entry(Some([i, j])).or_default().extend(shoal::sardines(seed, middle));
                 }
                 if let Some(deep) = coral::over_the_deep(c, i, j) {
                     if deep.seed % 3 != 0 {

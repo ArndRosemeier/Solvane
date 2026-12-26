@@ -1,0 +1,12 @@
+{
+  "note": "Forests of giant kelp that reach from the sea's bed to its surface (areas/src/continent/kelp.rs shapes the ground, game/src/land/seabed/forest.rs plants them). Metres. A forest follows `line`, the way through its middle, and reaches `half_m` to either side; `aisle_m`: half the width of the bare sand along the line, which winds; `rise_m`: how high the broken rock stands beside it. The kelp needs 6 to 17 m of water.",
+  "forests": [
+    {
+      "id": "lighthouse_forest",
+      "line": [[-2905, -105], [-2840, -75], [-2775, -62], [-2726, -18], [-2722, 60], [-2738, 145]],
+      "half_m": 40,
+      "aisle_m": 2.6,
+      "rise_m": 2.6
+    }
+  ]
+}
