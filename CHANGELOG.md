@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.923 (2026-12-26)
+## 0.924 (2026-12-26)
 
 - **The summit of Sylvaris is carved.** The hall of the five seals is a gallery of pale marble with pointed windows of violet
   crystal, feathered buttresses and a scaled roof of glass. The spiral way winds round its great pendulum between pierced
@@ -11,6 +11,13 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - The palace that hangs upside down has columns with capitals at both ends, chandeliers and a dark floor inlaid with gold and teal.
 - The heads of the light wells have carved edges, balustrades and lit stelae, and the loft by the western post stands on legs.
 - A film (`SOLVANE_DEMO=film`) can draw less land with `SOLVANE_LOOK_FAR`, to fit into a machine with 16 GB.
+
+## 0.923 (2026-12-26)
+
+- **A whale and her calf live in a wide valley under the sea off Moon-Tide Harbor, below Sylvaris.** They swim up one side
+  of it and down the other, a few metres under the surface.
+- Bright rippled sand runs down the valley, with ledges full of coral on one side, a slope of long sea grass on the
+  other and small reefs between them. Shoals of silver fish hang over it.
 
 ## 0.922 (2026-12-26)
 
