@@ -20,25 +20,29 @@ fn speaker(class: &str) -> Speaker {
 }
 
 #[test]
-fn rissa_shows_two_open_jobs_and_real_requirements_on_arrival() {
+fn rissa_shows_two_open_jobs_on_arrival_and_follow_ups_only_once_earned() {
     let b = book();
     let p = b.person("rissa_brass").unwrap();
     let mut log = QuestLog::default();
     let list = rows(&b, &log, 1.into(), p);
-    assert!(list.len() > ROWS);
     assert_eq!(list[0].quest.title, "One Badge, Two Owners");
     assert_eq!(list[1].quest.id, "waterproof_contract");
     assert!(list[..2]
         .iter()
         .all(|r| r.quest.level == 1 && r.caption() == "Available"));
     assert!(list[2..].iter().all(|r| r.action(&p.id).is_none()));
-    assert!(list[2].caption().contains(&list[0].quest.title));
-    let brass = list
-        .iter()
-        .find(|r| r.quest.id == "brass_in_the_bilge")
-        .unwrap();
-    assert_eq!(brass.quest.level, 4);
-    assert_eq!(brass.caption(), "Needs level 3");
+    // Follow-ups stay out of the list, whatever the player's level.
+    let brass = |log: &QuestLog, level: u32| {
+        let list = rows(&b, log, level.into(), p);
+        let row = list.iter().find(|r| r.quest.id == "brass_in_the_bilge");
+        row.map(|r| (r.quest.level, r.caption().to_owned()))
+    };
+    for level in [1, 60] {
+        let list = rows(&b, &log, level.into(), p);
+        assert!(list.iter().all(|r| b.unlocked(&log, r.quest)));
+        assert!(list.iter().all(|r| r.quest.id != "the_crews_mark"));
+        assert_eq!(brass(&log, level), None);
+    }
     let text = dialogue(&p.hail, p, &list);
     assert!(text.contains("badge") && !text.contains("[badge]") && text.contains("[passage]"));
     log.done.insert(list[0].quest.id.clone());
@@ -55,6 +59,11 @@ fn rissa_shows_two_open_jobs_and_real_requirements_on_arrival() {
     assert!(taken
         .iter()
         .any(|r| r.quest.id == "the_crews_mark" && r.state == State::Active));
+    assert_eq!(brass(&log, 4), None);
+    log.active.clear();
+    log.done.insert("the_crews_mark".into());
+    assert_eq!(brass(&log, 1), Some((4, "Needs level 3".into())));
+    assert_eq!(brass(&log, 3), Some((4, "Available".into())));
 }
 
 #[test]
@@ -243,7 +252,7 @@ fn click_a_quest_in_rissas_book_without_using_a_word() {
             frame.time += frame.dt;
         }
     };
-    click(&mut panel, &mut host, Some(pos2(490., 378.))); // Locked claim.
+    click(&mut panel, &mut host, Some(pos2(490., 378.))); // Below the two open jobs.
     assert_eq!(panel.offer(), None);
     // What a newcomer can take soon fits one page.
     click(&mut panel, &mut host, Some(pos2(700., 768.)));

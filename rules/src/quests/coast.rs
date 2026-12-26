@@ -145,3 +145,23 @@ fn every_calling_can_offer_its_own_evidence_in_place_of_a_hunt() {
     }
     assert_eq!(heard, r.classes.keys().collect());
 }
+
+/// Four of the first hour's jobs once sent a newcomer after the same crabs and
+/// five after the same rats and oozes (Arnd, 2026-12-26). Now a creature is
+/// asked for by two early jobs of Cinderwick at most, and the crabs by one.
+#[test]
+fn no_early_job_of_cinderwick_repeats_a_quarry_a_third_time() {
+    let (_, b) = catalogue();
+    let mut asks: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    let early = (b.file.quests.iter())
+        .filter(|q| q.level <= 5 && b.person(&q.giver).unwrap().town == "cinderwick");
+    for q in early {
+        for t in q.steps.iter().flat_map(|s| &s.targets).collect::<BTreeSet<_>>() {
+            asks.entry(t).or_default().push(&q.id);
+        }
+    }
+    assert_eq!(asks["shore_crab"], ["teeth_of_the_comb"]);
+    for (quarry, jobs) in asks {
+        assert!(jobs.len() <= 2, "{quarry}: {jobs:?}");
+    }
+}

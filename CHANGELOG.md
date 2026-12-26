@@ -2,11 +2,39 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.932 (2026-12-26)
+## 0.936 (2026-12-26)
 
 - **Mister Exact has a toll gate.** The skeleton who collects on the sea floor off Salvage Beach stood there with nothing
   about him. Now he keeps the broken gate of Lower Copper Street: one pier with the price cut in it, one snapped off, a
   bronze bar down in the sand and a coin box. All of it is solid; the way between the piers is open.
+
+## 0.935 (2026-12-26)
+
+- **Fewer rat and ooze hunts in Cinderwick.** Five early quests wanted wharf rats or bilge oozes, now two do (*An Excellent
+  Tenant* and *Brass in the Bilge*). For *The Sun in Arrears* one looks for Lix's coin on Salvage Beach. *The Whistling
+  Kettle* is about two kiln sparks in Boiler Sink. Tivik's compass needles come from footpads and restless bones.
+- No creature is asked for by more than two of Cinderwick's quests up to level 5. A quest already taken goes on.
+
+## 0.934 (2026-12-26)
+
+- **The Underways below Cinderwick are inhabited.** About 150 creatures live in the nine districts, where 43 did. One
+  could walk from the Sea Cave down to the farm well, some 390 m, and meet nobody.
+- Drowned ferry hands, crocodiles and claim jumpers wait on the way below the Sea Cave (levels 10 to 14). Bone clerks
+  keep the tolls of the Buried City, and every district down to the Heart of the Machine has more of its own.
+- The first errand below the market grate, the ladders and the shops of the Below Market stay as safe as they were.
+
+## 0.933 (2026-12-26)
+
+- **Fewer shore crab hunts in Cinderwick.** Four early quests sent new characters after the same crabs. Only Boro's *Teeth of
+  the Comb* still does. Old Fenn's *The Returning Catch* now leads to Cliff-Bandit footpads, and his prize fight is against
+  restless bones (*The Late Champion*, once *Six Legs to Spare*). Tivik's compass needles come from footpads, wharf rats and
+  bilge oozes.
+- A quest already taken goes on where it was: things already looted still count, and the journal names the new quarry.
+
+## 0.932 (2026-12-26)
+
+- **Follow-up quests stay hidden until they open.** A quest giver's list no longer shows a quest whose earlier quest is
+  not done. It appears once you have finished what leads up to it. Grey quest signs ignore such quests too.
 
 ## 0.931 (2026-12-26)
 
