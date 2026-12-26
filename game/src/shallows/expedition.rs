@@ -147,6 +147,12 @@ pub(super) fn walls(c: &Continent, shed: Vec3, markers: &[Marker]) -> Vec<(Vec3,
             parts.extend(quarter::ruins::solids(&|x, z| c.height(x, z), m.bed));
         }
         groups.push((m.bed, parts));
+        if m.find.id == "coast/bell" {
+            let land = |x, z| c.drawn_height(x, z);
+            let [x, z] = quarter::toll::at(m.find.at);
+            let toll = Vec3::new(x, land(x, z), z);
+            groups.push((toll, quarter::toll::solids(&land, toll)));
+        }
     }
     groups
 }
