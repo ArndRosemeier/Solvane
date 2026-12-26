@@ -7,7 +7,7 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - **Steadier frames near your target frame rate.** The automatic quality changed how far details reach twice a second, even
   while you stood still, and a whole town was sorted anew each time. It now settles on what your computer can draw.
 - Bounce light and soft contact shadows come back after a slow stretch. They used to stay off once they were taken away.
-- `hitch.log` says every 15 seconds how far details reach and at what scale the picture is drawn (Engine 0.588 to 0.590).
+- `hitch.log` says every 15 seconds how far details reach and at what scale the picture is drawn (Engine 0.589 and 0.590).
 
 ## 0.940 (2026-12-26)
 
