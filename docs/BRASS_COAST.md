@@ -204,6 +204,8 @@ Off the Sundered Coast, about 370 m south of Siren's Arch, a gate of rock leads 
 
 Off Moon-Tide Harbor, below Sylvaris, lies a wide valley on the sea's bed ([valleys.json](../data/world/veridia/valleys.json)), after the seventh view: rippled sand down its middle, 19 m under the surface, a ridge of coral ledges on the shore's side, a slope of sea grass on the other and eleven small reefs that lead on into the blue. A whale and her calf live over it ([whales.rs](../game/src/shallows/whales.rs)): they go up one side and down the other, some 6 m under the surface, by the clock alone, and shoals of silver fish hang below them. The pod that passes the coasts is a world event and not these two.
 
+In the strait west of Solkara lies the Lantern Deep, a night reef after the sixth view ([night.rs](../game/src/land/seabed/night.rs), an entry with `life: night` in the same valleys.json): a lane of sand 15 m under the surface, 9 m wide, between two walls of broken rock, with low arches over it. By night its anemones, branching corals and star corals glow sea green, leaf green and violet and light the sand beside them, jellies drift over the lane and sparks of plankton hang in the moonbeams ([jellies.rs](../game/src/shallows/jellies.rs)). By day the glow is turned down (`glow::NIGHT_REEF`) and it is a reef like others.
+
 Underwater rock, corals and kelp wear texture sets of their own ([skin.rs](../game/src/shallows/skin.rs)). The broken beds of a reef are a few shared blocks that the stream places, not part of each reef's mesh.
 
 ### Diving the gardens

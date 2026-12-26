@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.928 (2026-12-26)
+
+- **A reef in the strait west of Solkara glows by night.** A lane of sand leads between two walls of broken rock and under
+  low arches. In the dark its anemones and corals shine sea green, leaf green and violet and light the sand beside them.
+- Pink jellies drift over the lane, and sparks of plankton hang in the moonbeams. By day it is a reef like others.
+
 ## 0.927 (2026-12-26)
 - The window that opens beside a caster shows broken rock with glowing cracks. The pieces in it were plain boxes and looked like square holes.
 - Fallen sandstone and chalk blocks are broken: a slant across the top, corners knocked off. Whole, they looked like huts from afar.
