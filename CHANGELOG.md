@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.924 (2026-12-26)
+
+- Every creature stands on the land as it is. On a slope both feet of a giant are on the ground, an animal or a dragon
+  tips with the hill, and whatever has died lies along it. Before, all of them stood as if the ground were level: one foot
+  in the earth, the other in the air (Engine 0.580).
+- In the fighting stances they borrow from people, two-legged creatures put both feet down on level ground too.
+- The boars and the lion are known to have four legs, so they strike and fall as beasts do.
+
 ## 0.923 (2026-12-26)
 
 - **A whale and her calf live in a wide valley under the sea off Moon-Tide Harbor, below Sylvaris.** They swim up one side
