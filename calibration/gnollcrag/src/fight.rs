@@ -9,7 +9,7 @@ use engine::prelude::*;
 use solvane_areas::dungeon::Warren;
 use solvane_areas::{continent::Continent, Area};
 use solvane_base::flat;
-use solvane_game::bodies::{moves::Doing, wings::Wings, CreatureModels};
+use solvane_game::bodies::{heading::Heading, moves::Doing, wings::Wings, CreatureModels};
 use solvane_game::encounters::{CreatureLooks, EncountersFile};
 use solvane_game::host::{Event, Host, Kit, TICK_HZ};
 use solvane_game::intent::{Cheat, Intent, PlayerId};
@@ -34,6 +34,7 @@ pub struct Bout {
     hero: Vec3,
     bodies: Option<[EntityId; 2]>,
     wings: Wings,
+    heading: Heading,
     half_s: f32,
     halved: bool,
     owed: f32,
@@ -82,7 +83,10 @@ impl Bout {
         let (files, assets) = (game.join("assets/creatures"), game.join("../assets"));
         let models = CreatureModels::load(&files, &assets, looks, &[creature, hero_is])?;
         let half_s = setting("GNOLL_HALF").map_or(Ok(8.0), |s| s.parse().map_err(bad))?;
+        let faces = host.mob(beast).expect("one camp, one beast").yaw_deg;
+        let heading = Heading::new(faces).tall(models.models[&beast_model].height_m);
         Ok(Some(Self {
+            heading,
             host,
             models,
             warren: warren.clone(),
@@ -143,7 +147,7 @@ impl Bout {
         self.show_blows(world, beast, hero)?;
         let m = self.host.mob(self.beast).expect("one camp, one beast");
         let (look, speed) = (&self.models.models[&self.beast_model], flat::dist(was, m.feet) / dt.max(1e-3));
-        world.set_place(beast, Place::new(m.feet[0], m.feet[1], m.feet[2]).with_yaw_deg(m.yaw_deg).with_scale(look.scale))?;
+        world.set_place(beast, Place::new(m.feet[0], m.feet[1], m.feet[2]).with_yaw_deg(self.heading.turn(m.yaw_deg, dt)).with_scale(look.scale))?;
         world.set_anim_value(beast, "speed", speed / look.scale)?;
         let aloft = self.wings.carry(&self.host, m, &self.models.looks.models[&self.beast_model], speed, look.height_m);
         self.models.show_doing(world, beast, &self.beast_model, Doing::of(self.host.fight(), self.beast, aloft))?;

@@ -209,7 +209,7 @@ impl Pets {
                         hit_s: cm.hit_s,
                         strike_left: 0.,
                         feet: at,
-                        heading: crate::bodies::heading::Heading::new(owner.yaw_deg),
+                        heading: crate::bodies::heading::Heading::new(owner.yaw_deg).tall(height_m),
                         faces: owner.yaw_deg,
                         owner: owner.unit,
                         speed: 0.,
@@ -233,6 +233,7 @@ impl Pets {
                 b.label = label;
                 b.size = size;
                 b.height_m = height_m;
+                b.heading = b.heading.tall(height_m);
             }
             // Interpolate the host's twenty ticks per second between frames.
             let delta = at - b.feet;
