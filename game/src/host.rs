@@ -82,6 +82,8 @@ mod patrol;
 mod portal;
 #[path = "host_quests.rs"]
 mod quests;
+#[path = "host_room.rs"]
+pub mod host_room;
 #[path = "host_save.rs"]
 mod save;
 #[path = "host_events.rs"]
@@ -174,9 +176,8 @@ const FORCED_ARRIVAL_M: f32 = 0.3;
 /// few frames, not in one.
 const SETS_OFF_MPS2: f32 = 60.0;
 
-/// Mobs keep their centre this far from whoever they fight, so bodies don't
-/// overlap (well inside melee reach).
-pub const PERSONAL_M: f32 = 1.3;
+/// A body this near its place is there (m).
+const THERE_M: f32 = 0.05;
 /// A body held back by something solid leads the fight once the fight's
 /// place is this far ahead of it (m).
 pub const HELD_LEAD_M: f32 = 1.5;
@@ -1009,6 +1010,11 @@ pub struct Mob {
     pub aloft: bool,
     /// A charge, a knockback or a pull moved it and its body is on the way there.
     pub(super) flung: bool,
+    /// How far its body reaches from its middle (m), as whoever draws it
+    /// measured the model (host_room.rs); a person's until then.
+    pub girth_m: f32,
+    /// How far beside the fight's place it stands, for the bodies there.
+    pub(super) aside: host_room::Aside,
 }
 
 /// How a wild animal meets people (`data/wildlife.json` behaviour).
@@ -1162,6 +1168,8 @@ pub struct Host {
     camp_cells: BTreeMap<(i32, i32), Vec<usize>>,
     /// Materialized mobs per camp index for O(camp_size) camp queries.
     camp_mobs: BTreeMap<usize, Vec<UnitId>>,
+    /// The bodies a fighting mob keeps clear of (host_room.rs).
+    stands: Vec<host_room::Stand>,
     /// Recycled parked `Fight` unit slots ready for lazy camp materialization.
     /// Mutate only via host_spawner.rs.
     free_units: Vec<UnitId>,
@@ -1273,6 +1281,7 @@ impl Host {
             evicted_camps: Default::default(),
             camp_cells: BTreeMap::new(),
             camp_mobs: BTreeMap::new(),
+            stands: Vec::new(),
             free_units: Vec::new(),
             parked_slots: Default::default(),
             dead_timers: BTreeMap::new(),
@@ -1638,6 +1647,8 @@ impl Host {
             arms: None,
             aloft: false,
             flung: false,
+            girth_m: host_room::PERSON_M,
+            aside: Default::default(),
         });
         if camp != usize::MAX {
             self.camp_mobs.entry(camp).or_default().push(unit);
@@ -1727,6 +1738,8 @@ impl Host {
             arms: None,
             aloft: false,
             flung: false,
+            girth_m: host_room::PERSON_M,
+            aside: Default::default(),
         });
         self.emit(Event::MobSpawned { unit });
         Ok(unit)
@@ -2700,25 +2713,11 @@ impl Host {
             };
             (p, pace)
         };
-        // Bodies don't overlap: a mob stops short of whoever it fights.
-        let want = match u.target() {
-            Some(t) if u.engaged() && !m.returning => {
-                let tp = self.fight.unit(t).pos();
-                let d = flat::dist(want, tp);
-                if d < PERSONAL_M {
-                    let (ax, az) = (m.feet[0] - tp[0], m.feet[2] - tp[2]);
-                    let len = ax.hypot(az).max(1e-3);
-                    [
-                        tp[0] + ax / len * PERSONAL_M,
-                        want[1],
-                        tp[2] + az / len * PERSONAL_M,
-                    ]
-                } else {
-                    want
-                }
-            }
-            _ => want,
-        };
+        // Bodies don't overlap: it stops short of whoever it fights, and
+        // steps aside for the bodies beside it.
+        let (want, place) = self.elbow_room(m, want);
+        let aside = m.aside.toward(place, want, dt);
+        let want = aside.from(want);
         // Around walls: when the straight way is blocked, follow a path to
         // where it is going (the target when chasing).
         let goal = match u.target() {
@@ -2737,10 +2736,13 @@ impl Host {
             _ => m.yaw_deg,
         };
         let yaw = face(m);
-        let v = if d > 0.05 {
+        let v = if d > THERE_M {
             // A body gathers speed over a few frames, unless it is thrown.
             let gathers = if m.flung { pace } else { m.speed_mps + SETS_OFF_MPS2 * dt };
-            let s = pace.min(d / dt.max(1e-3)).min(gathers);
+            // The fight steps at its ticks: a body that is there before the next one
+            // would stop for a frame, so it takes a whole tick over what is left.
+            let left_s = if m.flung { dt.max(1e-3) } else { dt.max(1.0 / TICK_HZ) };
+            let s = pace.min((d - THERE_M) / left_s).min(gathers);
             [
                 (want[0] - m.feet[0]) / d * s,
                 0.0,
@@ -2753,6 +2755,7 @@ impl Host {
             let turn = crate::bot::angle_diff(yaw, m.yaw_deg);
             m.yaw_deg += turn.clamp(-540.0 * dt, 540.0 * dt);
             m.speed_mps = v[0].hypot(v[2]);
+            m.aside = aside;
             m.flung &= d > speed * 0.25 + 0.5;
             return Some(MobOrder {
                 velocity: v,
@@ -2783,6 +2786,7 @@ impl Host {
         self.hunt_tick();
         self.flight_tick();
         self.fight.step();
+        self.room_tick();
         self.riding_tick();
         self.follow_pets();
         self.breath_tick(1.0 / TICK_HZ);

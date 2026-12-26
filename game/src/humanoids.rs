@@ -663,6 +663,7 @@ fn build(
                         scale,
                         hit_s,
                         height_m,
+                        girth_m: 0.25 * height_m,
                         life: spec.life.iter().map(|(a, c)| (*a, c.clone())).collect(),
                         blows: vec![clips.attack.clone()],
                         deaths: crate::bodies::one_death(&clips),
