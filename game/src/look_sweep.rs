@@ -106,13 +106,16 @@ pub fn cpu_meshes() -> CpuMeshes {
 }
 
 /// The land a sweep loads: `SOLVANE_LOOK_FAR` metres of it (default 1500),
-/// on every core, for nobody waits for a smooth frame.
+/// on every core, for nobody waits for a smooth frame. A film takes the
+/// same switch, to fit a town into a machine with little memory.
 pub fn near_land(land: &mut engine::stream::StreamSettings) -> EngineResult<()> {
     let text = engine::env::text;
-    if !asked() {
+    let far = text("SOLVANE_LOOK_FAR");
+    let film = text("SOLVANE_DEMO").as_deref() == Some("film") && far.is_some();
+    if !asked() && !film {
         return Ok(());
     }
-    land.view_distance = match text("SOLVANE_LOOK_FAR") {
+    land.view_distance = match far {
         None => LAND_M,
         Some(m) => (m.parse()).map_err(|_| {
             EngineError::InvalidValue(format!("SOLVANE_LOOK_FAR={m:?}: use metres"))
