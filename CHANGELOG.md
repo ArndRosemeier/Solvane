@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.925 (2026-12-26)
+
+- **A reef in the strait west of Solkara glows by night.** A lane of sand leads between two walls of broken rock and under
+  low arches. In the dark its anemones and corals shine sea green, leaf green and violet and light the sand beside them.
+- Pink jellies drift over the lane, and sparks of plankton hang in the moonbeams. By day it is a reef like others.
+
 ## 0.924 (2026-12-26)
 
 - **The summit of Sylvaris is carved.** The hall of the five seals is a gallery of pale marble with pointed windows of violet
