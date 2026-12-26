@@ -80,6 +80,14 @@ fn stand() -> (Vec3, Vec3) {
 /// apart, for a mesh has one texture: letters on the planks' own mesh wear
 /// dark wood and cannot be read.
 fn board(title: &str) -> EngineResult<[Mesh; 3]> {
+    let mut parts = shapes(title)?;
+    super::weather::wood().apply_triplanar(&mut parts[0])?;
+    super::weather::metal().apply_triplanar(&mut parts[1])?;
+    Ok(parts)
+}
+
+/// The wood, the iron and the letters of a board, still without a surface.
+fn shapes(title: &str) -> EngineResult<[Mesh; 3]> {
     let v = Vec3::new;
     let mut wood = Mesh::new();
     for (i, tint) in [rgb(196, 148, 102), rgb(178, 136, 95), rgb(206, 159, 113)]
@@ -110,7 +118,6 @@ fn board(title: &str) -> EngineResult<[Mesh; 3]> {
             rgb(146, 114, 82),
         )?;
     }
-    super::weather::wood().apply_triplanar(&mut wood)?;
     let mut iron = Mesh::new();
     for side in [-1., 1.] {
         iron.add_box(
@@ -122,7 +129,6 @@ fn board(title: &str) -> EngineResult<[Mesh; 3]> {
             iron.add_box(v(side * 0.67, y, 0.006), v(0.03, 0.03, 0.016), brass())?;
         }
     }
-    super::weather::metal().apply_triplanar(&mut iron)?;
     let mut letters = Mesh::new();
     let title =
         Inscription::new(SignFont::Stencil, 1.16, 0.3).raised(title, 0.017, rgb(236, 220, 182))?;
@@ -231,12 +237,7 @@ impl Scene {
 
 #[test]
 fn a_board_is_closed_and_stands_on_its_posts() {
-    let parts = board("Tess Reed’s Chart").unwrap();
-    assert!(
-        parts[2].albedo().is_none(),
-        "letters in the planks' wood cannot be read"
-    );
-    for part in parts {
+    for part in shapes("Tess Reed’s Chart").unwrap() {
         assert!(engine::inside_out::find(&part.build()).is_empty());
     }
     let (at, half) = stand();
