@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.929 (2026-12-26)
+
+- **A wreck lies off Contraband Cove.** The *Cove Runner* rests on her side on the sand, 14 m down, with one flank torn
+  open. Silver fish pour through the gap, and one can swim in where three of her ribs have snapped.
+- Corals, purple fans and long weed have taken her over, and her guns, jars, chests and anchor lie before her.
+
 ## 0.928 (2026-12-26)
 
 - **A reef in the strait west of Solkara glows by night.** A lane of sand leads between two walls of broken rock and under

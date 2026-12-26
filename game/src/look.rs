@@ -868,6 +868,7 @@ mod tests {
                     || id == solvane_areas::continent::arch::ARCH_WATER
                     || id == solvane_areas::continent::valley::VALLEY_WATER
                     || id == solvane_areas::continent::valley::NIGHT_WATER
+                    || id == solvane_areas::continent::valley::SHIP_WATER
                     || map.regions.iter().any(|g| &g.biome == id)
                     || pockets.pockets.iter().any(|p| &p.id == id)
                     || solvane_base::repo::data().join(format!("dungeons/{id}.json")).is_file(),
