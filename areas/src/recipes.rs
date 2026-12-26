@@ -989,8 +989,8 @@ impl GroundRecipe {
 
 /// The ground sets a continent paints with: the Suncoast roles first (turf,
 /// verge, soil, field, road, bank: what an authored map paints), then the
-/// towns' trodden earth and mud, then every set a region recipe names that
-/// is not there yet. A set is one folder at one tile size.
+/// towns' trodden earth and mud and the crust of the great reefs, then every
+/// set a region recipe names that is not there yet. A set is one folder at one tile size.
 #[derive(Debug, Clone)]
 pub struct Palette {
     pub sets: Vec<PaintSet>,
@@ -1040,6 +1040,8 @@ static BEACH_SAND: std::sync::LazyLock<PaintSet> = std::sync::LazyLock::new(|| P
 /// Places in [`Palette::sets`] fixed for everyone.
 pub const EARTH: usize = 6;
 pub const MUD: usize = 7;
+/// The living crust on the rock of the great coral reefs.
+pub const CORAL: usize = 8;
 
 impl Palette {
     /// Build the complete palette before loading any textures, including cave rock.
@@ -1062,7 +1064,7 @@ impl Palette {
     /// `first` are the authored map's six roles; `recipes` the regions'.
     pub fn new(first: [PaintSet; 6], recipes: &RegionRecipes) -> Result<Palette, AreaError> {
         let mut sets: Vec<PaintSet> = first.into();
-        for (set, tile_m) in [(TRODDEN.set.as_str(), TRODDEN.tile_m), ("mud", 2.5)] {
+        for (set, tile_m) in [(TRODDEN.set.as_str(), TRODDEN.tile_m), ("mud", 2.5), ("coral_crust", 3.4)] {
             sets.push(PaintSet {
                 set: set.into(),
                 tile_m,

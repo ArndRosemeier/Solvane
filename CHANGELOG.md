@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.902 (2026-12-25)
+
+- **The Copper Gardens, a sprawling coral reef** west of Salvage Beach, about 500 m long: terraces of rock under coral that
+  grows edge to edge, lanes of sand that wind through it for a swimmer, and a wall where it ends. Nine new corals, from
+  tables one can hide under to fans and sponges, and a living crust on the rock between them.
+- Streams of small orange and blue fish pass over the reef, and the water above it is clearer and bluer.
+
 ## 0.901 (2026-12-26)
 - Breaking waves tumble and melt into their froth: a front no longer rolls in as one stiff shape (Engine 0.551).
 - The wall round the gate of Khaz-Dûrn and Nyx-Vael has its own stone colour seen from inside, no longer a flat pale blue, and no glow of sun hangs inside Nyx-Vael (Engine 0.553).
