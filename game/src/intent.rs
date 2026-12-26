@@ -43,6 +43,9 @@ pub enum Intent {
     },
     /// In deep water: hold rise (+1, Space) or dive (-1, C); 0 floats.
     Rise(f32),
+    /// Where a swimmer looks, up or down in degrees (negative is down, 0
+    /// level): swimming on goes that way, so looking down dives.
+    SwimAim(f32),
     /// Walk instead of run while on.
     Walk(bool),
     /// Keep running forward without holding a key, until a forward move

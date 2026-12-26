@@ -59,34 +59,13 @@ impl Row<'_> {
 
 // can_take owns eligibility. Only explain a refusal here, without changing
 // the required level to match the recommended level printed on the quest.
-fn prerequisite(book: &QuestBook, log: &QuestLog, q: &QuestDef, access: Access<'_>) -> String {
+fn prerequisite(q: &QuestDef, access: Access<'_>) -> String {
     let r = &q.requires;
     if let Some(class) = r.class.as_ref().filter(|c| *c != access.class) {
         return format!("Requires {class}");
     }
     if let Some(race) = r.race.as_ref().filter(|r| *r != access.race) {
         return format!("Requires {race}");
-    }
-    if let Some(first) = r
-        .done
-        .iter()
-        .find(|id| !log.done.contains(*id))
-        .and_then(|id| book.quest(id))
-    {
-        return format!("First complete {}", first.title);
-    }
-    if let Some(group) = &r.after_choice {
-        let choices = book
-            .file
-            .quests
-            .iter()
-            .filter(|q| q.requires.choice.as_ref() == Some(group));
-        if let Some(first) = choices.clone().find(|q| log.active.contains_key(&q.id)) {
-            return format!("First complete {}", first.title);
-        }
-        if let Some(first) = choices.filter_map(|q| book.person(&q.giver)).next() {
-            return format!("First finish a choice offered by {}", first.name);
-        }
     }
     if let Some(gate) = &r.standing {
         return standing_reason(gate);
@@ -128,7 +107,7 @@ pub(super) fn rows<'a>(
                 continue;
             };
             list.push(Row { quest: q, state });
-        } else if q.giver == person.id {
+        } else if q.giver == person.id && book.unlocked(log, q) {
             let state = match book.can_take(log, &q.id, access) {
                 Ok(()) => {
                     let Some((topic, _)) = person
@@ -141,7 +120,7 @@ pub(super) fn rows<'a>(
                     State::Offer(topic)
                 }
                 Err(QuestRefusal::Done | QuestRefusal::Chosen(_)) => continue,
-                Err(QuestRefusal::NotYet) => State::Locked(prerequisite(book, log, q, access)),
+                Err(QuestRefusal::NotYet) => State::Locked(prerequisite(q, access)),
                 Err(why) => State::Locked(why.message()),
             };
             list.push(Row { quest: q, state });

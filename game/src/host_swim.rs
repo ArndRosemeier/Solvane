@@ -3,7 +3,8 @@
 //! Engine floats a player in deep water and says so in the motion report
 //! (`Motion::swimming`, `Motion::under`). The host then moves them at swim
 //! speed (run speed x `swim_mult`, more with a people's `swim_speed_pct`),
-//! lets them rise and dive (`Intent::Rise`), and counts their breath while
+//! lets them swim where they look (`Intent::SwimAim`: looking down dives) and
+//! rise and dive by key (`Intent::Rise`), and counts their breath while
 //! the head is under: past `breath_s` they drown, `drown_pct_per_tick` of
 //! their most health every `drown_tick_s`, until they come up or die.
 
@@ -22,6 +23,8 @@ pub struct Swimming {
     pub breath_used_s: f32,
     /// Held rise (+1) or dive (-1).
     pub up: f32,
+    /// Where they look, degrees: negative down, 0 level ([`steer_deg`]).
+    pub aim_deg: f32,
     /// Seconds since the last drowning tick.
     drown_s: f32,
 }
@@ -41,6 +44,22 @@ pub enum WaterChange {
 
 /// Breath comes back this many times faster than it is used.
 pub const BREATH_BACK_X: f32 = 4.0;
+
+/// The steepest a swimmer looks, and swims, up or down (degrees).
+pub const AIM_MOST_DEG: f32 = 75.0;
+/// Looking this little up or down is still level (degrees), so a glance at
+/// the water ahead does not take a swimmer under.
+pub const AIM_LEVEL_DEG: f32 = 8.0;
+/// Engine floats a swimmer who asks for no height back up. Swimming on level
+/// under the water asks for this hair of a climb (m/s), which keeps the depth.
+const KEEP_DEPTH_MPS: f32 = 0.02;
+
+/// How steeply (degrees) someone swims who looks `aim_deg` up or down:
+/// level near level, and from there on steadily to the steepest.
+pub fn steer_deg(aim_deg: f32) -> f32 {
+    let beyond = (aim_deg.abs().min(AIM_MOST_DEG) - AIM_LEVEL_DEG).max(0.0);
+    beyond * AIM_MOST_DEG / (AIM_MOST_DEG - AIM_LEVEL_DEG) * aim_deg.signum()
+}
 
 /// One step of breath: `used` seconds so far, `under` or not, `dt` on.
 /// Returns the new seconds used (never below 0 or above `breath_s` + dt).
@@ -71,6 +90,30 @@ pub fn swim_share(rules: &Rules, race: &str) -> f32 {
         })
         .unwrap_or(0.0);
     rules.world.movement.swim_mult * (1.0 + bonus)
+}
+
+impl Swimming {
+    /// The way a swimmer goes for `forward` and `right` held (-1..1 each):
+    /// the share ahead, to the right and up, together never above 1.
+    /// Only swimming on dives from the surface, never backing up.
+    pub(super) fn way(&self, forward: f32, right: f32) -> [f32; 3] {
+        let steer = if self.under || forward > 0.0 { steer_deg(self.aim_deg) } else { 0.0 };
+        let (up, ahead) = steer.to_radians().sin_cos();
+        let way = [ahead * forward, right, up * forward];
+        let len = way.iter().map(|v| v * v).sum::<f32>().sqrt().max(1.0);
+        way.map(|v| v / len)
+    }
+
+    /// How fast to climb (m/s, negative down): `aimed` from the way they
+    /// swim at, `held` from the keys, at most `most`. `moving`: swimming on.
+    pub(super) fn climb_mps(&self, aimed: f32, held: f32, most: f32, moving: bool) -> f32 {
+        let up = (aimed + held).clamp(-most, most);
+        if up == 0.0 && self.under && moving {
+            KEEP_DEPTH_MPS
+        } else {
+            up
+        }
+    }
 }
 
 impl Host {
@@ -204,6 +247,44 @@ mod tests {
                 ..Motion::default()
             },
         );
+    }
+
+    /// Swimming goes where one looks: down takes a swimmer under with no key
+    /// but forward, level keeps the depth, up comes back.
+    #[test]
+    fn looking_down_and_swimming_on_dives() {
+        let (mut h, me) = host();
+        report(&mut h, me, true, false);
+        let swim = h.swim_mps(me);
+        let look = |h: &mut Host, forward: f32, aim: f32| {
+            h.apply_intent(me, Intent::Move { forward, right: 0.0 });
+            h.apply_intent(me, Intent::SwimAim(aim));
+            h.move_order(me).unwrap().velocity
+        };
+        // A glance at the water ahead stays on top, and so does only looking.
+        assert_eq!(look(&mut h, 1.0, -6.0)[1], 0.0);
+        assert_eq!(look(&mut h, 0.0, -60.0)[1], 0.0);
+        // Backing up while looking at the sky is no dive.
+        assert_eq!(look(&mut h, -1.0, 60.0)[1], 0.0);
+        let down = look(&mut h, 1.0, -45.0);
+        assert!(down[1] < -0.5 * swim && down[2] > 0.5 * swim, "{down:?}");
+        assert!((down[1].hypot(down[2]) - swim).abs() < 1e-3, "{down:?}");
+        assert!(look(&mut h, 1.0, -75.0)[1] < down[1]);
+        // Under water: level keeps the depth, stopping floats up, up is up.
+        report(&mut h, me, true, true);
+        let level = look(&mut h, 1.0, 0.0)[1];
+        assert!(level > 0.01 && level < 0.05, "{level}");
+        assert_eq!(look(&mut h, 0.0, 0.0)[1], 0.0);
+        assert!(look(&mut h, 1.0, 45.0)[1] > 0.5 * swim);
+        // The key adds to it, and never beyond the swimmer's speed.
+        look(&mut h, 1.0, -75.0);
+        h.apply_intent(me, Intent::Rise(-1.0));
+        assert!((h.move_order(me).unwrap().velocity[1] + swim).abs() < 1e-3);
+        // On land the look steers nothing.
+        report(&mut h, me, false, false);
+        assert_eq!(h.move_order(me).unwrap().velocity[1], 0.0);
+        h.apply_intent(me, Intent::SwimAim(f32::NAN));
+        assert_eq!(h.player(me).unwrap().swim.aim_deg, 0.0);
     }
 
     /// Afloat, a player moves at swim speed and dives when asked; under

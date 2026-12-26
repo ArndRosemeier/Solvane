@@ -52,6 +52,38 @@ mod tests {
         }
     }
 
+    /// Forty metres of passage without a creature read as an abandoned
+    /// place. The ways kept quiet on purpose are named here.
+    #[test]
+    fn underways_has_somebody_along_every_long_passage() {
+        use engine::prelude::Vec3;
+        const QUIET: &[&str] = &["runoff", "maintenance", "overflow", "barrel_ramp"];
+        let (w, camps) = setup();
+        let mobs: usize = camps.iter().map(|c| c.mobs.len()).sum();
+        let mut empty = Vec::new();
+        let mut length = 0.;
+        for piece in &w.file().pieces {
+            let PieceKind::Tunnel { points, .. } = &piece.kind else { continue };
+            let line: Vec<_> = points.iter().map(|&p| Vec3::from(p)).collect();
+            let run: f32 = line.windows(2).map(|s| s[0].distance(s[1])).sum();
+            length += run;
+            let lives_here = |c: &Camp| {
+                let ([x, z], y) = c.home(0);
+                let home = Vec3::from([x, y.unwrap(), z]);
+                line.windows(2).any(|s| {
+                    let along = s[1] - s[0];
+                    let t = (home - s[0]).dot(along) / along.length_squared();
+                    home.distance(s[0] + along * t.clamp(0., 1.)) < 3.
+                })
+            };
+            if run > 40. && !QUIET.contains(&piece.id.as_str()) && !camps.iter().any(lives_here) {
+                empty.push(piece.id.as_str());
+            }
+        }
+        assert!(empty.is_empty(), "nobody in {empty:?}");
+        assert!(length / (mobs as f32) < 50., "{mobs} creatures on {length:.0} m");
+    }
+
     struct Cave(Arc<Warren>);
 
     impl Space for Cave {
@@ -246,8 +278,8 @@ mod tests {
                 .iter()
                 .filter(|(_, p, _)| w.wing_index(eye(*p).to_array()).is_some_and(|i| i < 2))
                 .count(),
-            5,
-            "one scavenger, two sharing a spoon, a guard and the optional hunt"
+            12,
+            "five on the first errand and the hunt, seven off it: the intake, the drier ways round and the casks"
         );
         let social = &rules.ai.social;
         for &(id, at, radius) in &homes {
@@ -278,9 +310,7 @@ mod tests {
                 "runoff",
                 "maintenance",
                 "overflow",
-                "cask_run",
                 "barrel_ramp",
-                "inspection",
             ]
             .into_iter()
             .chain(other_branch.iter().copied())
