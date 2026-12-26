@@ -316,7 +316,7 @@ take 25 ms shows.
   per frame. Loops over many things on the main thread go through Engine's frame threads,
   never `rayon` (`par_iter` from the main thread can stall a frame for 15 to 33 ms on Windows).
 - **The guard:** the game writes `hitch.log` beside itself (the folder it runs from; this
-  session only): every frame of 25 ms or more with its slow steps, the game's own parts by
+  session only, the one before is `hitch-before.log`): every frame of 25 ms or more with its slow steps, the game's own parts by
   name (`Parts` in `game/src/main.rs`: give a new part of the update its own
   `parts.mark(world, "<name>")`), and the main thread's CPU time per phase. Far less CPU time
   than the phase took means it waited (another thread, a lock, the GPU driver, a core); about
