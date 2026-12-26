@@ -103,6 +103,7 @@ fn wet(mesh: &mut Mesh, at: Vec3, depth: f32) -> EngineResult<engine::mesh::Poin
 pub(super) struct TownMaterials {
     spring: Option<engine::texture::WaterMaterialId>,
     glass: Option<CustomMaterialId>,
+    stained: Option<CustomMaterialId>,
     lava: Option<CustomMaterialId>,
     pub(super) resonance: Option<u8>,
     pub(super) ascension: Option<CustomMaterialId>,
@@ -130,6 +131,16 @@ impl TownMaterials {
         }
         let id = world.add_material(engine_canopy::glass())?;
         self.glass = Some(id);
+        Ok(id)
+    }
+
+    /// Crystal with light behind it, glowing in its own colours.
+    pub(super) fn stained(&mut self, world: &mut World) -> EngineResult<CustomMaterialId> {
+        if let Some(id) = self.stained {
+            return Ok(id);
+        }
+        let id = world.add_material(engine_canopy::stained_glass())?;
+        self.stained = Some(id);
         Ok(id)
     }
 
