@@ -213,6 +213,10 @@ mod tests {
             let (lo, hi) = sides.iter().fold((f32::MAX, f32::MIN), |(a, b), m| (a.min(*m), b.max(*m)));
             assert!(hi - lo > 5.0, "the way runs straight: {lo} to {hi}");
             assert!(high * 10 > sides.len() * 6, "rock at {high} of {} cuts", sides.len());
+            for s in &spec.spires {
+                let off = (s.at[0] - a.wander(s.at[1])).abs();
+                assert!(off > spec.path_m + 3.0, "the spire at {:?} stands {off} m from the way", s.at);
+            }
             assert_eq!(a.raise(-3.0, a.bbox[0] - 1.0, a.bbox[1], 0.0), -3.0);
         }
     }
