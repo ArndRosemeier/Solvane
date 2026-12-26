@@ -1293,7 +1293,10 @@ impl Palette {
     pub fn level_only(&self) -> Vec<usize> {
         const STEEP: [usize; 4] = [TOP, CLIFF, TALUS, SLOPE_COVER];
         let roles = || self.roles.iter().flatten();
-        let steep: Vec<usize> = roles().flat_map(|r| STEEP.map(|k| r[k])).collect();
+        // (A region without a slope cover names its scrub there: `GroundRecipe::sets`.)
+        let steep: Vec<usize> = roles()
+            .flat_map(|r| STEEP.into_iter().filter(|&k| k != SLOPE_COVER || r[k] != r[SCRUB]).map(|k| r[k]))
+            .collect();
         let level = roles().flat_map(|r| (0..ROLES).filter(|k| !STEEP.contains(k)).map(|k| r[k]));
         let mut out: Vec<usize> = level.chain([EARTH, MUD]).filter(|i| !steep.contains(i)).collect();
         out.sort_unstable();
