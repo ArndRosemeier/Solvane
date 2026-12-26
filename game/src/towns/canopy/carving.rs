@@ -11,11 +11,13 @@ pub(super) use super::wells::PROUD;
 pub(super) const Y: Vec3 = Vec3::Y;
 
 /// Pale stone, lit by the evening. Colours by eye, over a near-white marble.
+/// Bounced light sees the paint alone, not the picture on it: stone and gold
+/// that gave back all their red would turn a closed hall red.
 pub(super) fn ivory() -> Color {
-    rgb(255, 251, 243)
+    rgb(236, 235, 232)
 }
 pub(super) fn gold() -> Color {
-    rgb(255, 212, 128)
+    rgb(232, 196, 124)
 }
 pub(super) fn violet() -> Color {
     rgb(206, 138, 255)
