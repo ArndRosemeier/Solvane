@@ -2,11 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.925 (2026-12-26)
+## 0.926 (2026-12-26)
 
 - **A reef in the strait west of Solkara glows by night.** A lane of sand leads between two walls of broken rock and under
   low arches. In the dark its anemones and corals shine sea green, leaf green and violet and light the sand beside them.
 - Pink jellies drift over the lane, and sparks of plankton hang in the moonbeams. By day it is a reef like others.
+
+## 0.925 (2026-12-26)
+
+- **The hall of the five seals in Sylvaris no longer turns red.** Its marble and gilding reflected nearly all light, so the light that
+  bounces round in there grew redder and redder. The stone and the gold now give back as much as real ones do.
 
 ## 0.924 (2026-12-26)
 
