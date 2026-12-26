@@ -8,13 +8,22 @@ use std::f32::consts::TAU;
 /// faces never share a plane.
 pub(super) const PROUD: f32 = 0.007;
 
-pub(super) fn build(
-    city: &City,
-) -> EngineResult<Option<(PreparedMesh, PreparedMesh, PreparedMesh)>> {
+pub(super) struct Wells {
+    /// What feet and shots meet, never drawn.
+    pub solid: PreparedMesh,
+    pub deck: PreparedMesh,
+    pub glow: PreparedMesh,
+    pub skin: PreparedMesh,
+    /// The summit and the palace that the wells lead to.
+    pub carved: super::carving::Finished,
+}
+
+pub(super) fn build(city: &City) -> EngineResult<Option<Wells>> {
     if city.wells.is_empty() {
         return Ok(None);
     }
     let (mut deck, mut glow, mut skin) = (Mesh::new(), Mesh::new(), Mesh::new());
+    let mut carved = super::carving::Carving::new();
     for w in &city.wells {
         let p = w.lip - city.origin;
         let base = w.foot - city.origin;
@@ -23,11 +32,11 @@ pub(super) fn build(
         crown(&mut glow, w, base)?;
         veil(&mut skin, w, base, p)?;
         if w.gallery {
-            super::palace::build(&mut deck, &mut glow, p - w.outward * 14.)?;
+            super::palace::build(&mut carved, p - w.outward * 14.)?;
         }
     }
     cataract(&mut deck, &mut glow)?;
-    super::summit::build(&mut deck, &mut glow)?;
+    super::summit::build(&mut carved)?;
     deck.set_surface_material(SurfaceMaterial {
         metallic: 0.31,
         roughness: 0.28,
@@ -37,7 +46,15 @@ pub(super) fn build(
         emission: 3.2,
         ..Default::default()
     });
-    Ok(Some((deck.prepare(), glow.prepare(), skin.prepare())))
+    let mut solid = deck.clone();
+    solid.append_translated(&carved.solid, Vec3::ZERO)?;
+    Ok(Some(Wells {
+        solid: solid.prepare(),
+        deck: deck.prepare(),
+        glow: glow.prepare(),
+        skin: skin.prepare(),
+        carved: carved.finish()?,
+    }))
 }
 
 fn collar(deck: &mut Mesh, w: &Well, p: Vec3) -> EngineResult<()> {

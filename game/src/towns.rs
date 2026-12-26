@@ -276,9 +276,30 @@ pub struct Sight(Here);
 
 impl Sight {
     pub fn spawn(world: &mut World, name: &str, at: engine::prelude::Place) -> EngineResult<Self> {
+        if name == "sylvaris_summit" {
+            return Self::summit(world, at);
+        }
         let mut art = landmarks::Art::default();
         landmarks::sight(name, at, &mut art)?;
         Self::of(world, art)
+    }
+
+    /// The summit of Sylvaris and its inverted palace, in the canopy's metres.
+    fn summit(world: &mut World, at: engine::prelude::Place) -> EngineResult<Self> {
+        let done = canopy::carvings()?;
+        let mut materials = landmarks::TownMaterials::default();
+        for mesh in done.opaque {
+            world.place_prepared(mesh, at)?;
+        }
+        let (clear, stained) = (materials.glass(world)?, materials.stained(world)?);
+        for (panes, glass) in [(done.panes, clear), (done.stained, stained)] {
+            for mesh in panes {
+                let id = world.place_prepared(mesh, at)?;
+                world.set_custom_material(id, glass)?;
+                world.set_casts_shadow(id, false)?;
+            }
+        }
+        Ok(Self(Here::default()))
     }
 
     /// What stands round Solkara's great stair, on the land it is built for.

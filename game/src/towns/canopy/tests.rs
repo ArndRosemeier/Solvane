@@ -492,14 +492,50 @@ fn no_face_of_the_wells_flickers() -> EngineResult<()> {
     let data = solvane_base::repo::data();
     let land = crate::land::game_continent(&data, crate::land::game_area()?, 8.)?;
     let city = crate::sylvaris::City::survey(&land);
-    let (deck, glow, skin) = wells::build(&city)?.expect("Sylvaris has wells");
+    let w = wells::build(&city)?.expect("Sylvaris has wells");
     let mut check = engine::zfight::ZFightCheck::new();
-    for (name, mesh) in [("deck", deck), ("glow", glow), ("veil", skin)] {
+    for (name, mesh) in [("deck", w.deck), ("glow", w.glow), ("veil", w.skin)] {
         check.add_built(name, mesh.built(), Mat4::IDENTITY);
+    }
+    for mesh in &w.carved.opaque {
+        check.add_built("carving", mesh.built(), Mat4::IDENTITY);
     }
     let found = check.run();
     println!("{}", found.summary(40));
     let worst: f64 = found.spots(2.).iter().map(|s| s.area).fold(0., f64::max);
     assert!(worst < 0.1, "{worst:.2} m² of the wells flickers");
+    Ok(())
+}
+
+/// The summit and the palace by themselves: no two faces fight over one
+/// place, no body is inside out, and nothing hangs in the air unheld.
+#[test]
+#[ignore = "slow: carves the summit of Sylvaris and searches it for faults"]
+fn no_face_of_the_summit_flickers_and_nothing_hangs() -> EngineResult<()> {
+    use crate::flicker;
+    let done = carvings()?;
+    let notes = flicker::notes();
+    let mut world = World::new();
+    let mut check = engine::floating::FloatCheck::new(|_| false);
+    let count: usize = done.opaque.iter().chain(&done.panes).chain(&done.stained).map(|m| m.triangle_count()).sum();
+    println!("{count} triangles");
+    for (name, mesh) in ["marble", "paving", "night", "gilt", "light"].into_iter().zip(done.opaque) {
+        check.add_built(name, mesh.built().clone(), Mat4::IDENTITY);
+        let id = world.place_prepared(mesh, Place::default())?;
+        world.set_name(id, name);
+    }
+    let found = flicker::Flickers::in_world(&world, &notes, Vec3::ZERO, "carving", |_| false);
+    let mut causes = found.print("summit", (60, 0.9));
+    let all = engine::world::WorldScan { max_triangles: 60_000_000, ..Default::default() };
+    causes += crate::faults::inside_out("summit", &world, &all, (&notes, Vec3::ZERO));
+    let found = check.run();
+    let mut hanging = 0;
+    for i in found.hanging().filter(|i| i.size() > 0.1 && i.nearest.is_none_or(|n| n > 0.05)) {
+        let by = flicker::makers(&notes, i.lo, i.hi);
+        println!("{:.2} m across at {:.2}, next {:?} [{by}]", i.size(), i.centre(), i.nearest);
+        // The summit and the palace themselves are held by the city's terraces.
+        hanging += usize::from(i.size() < 20.);
+    }
+    assert_eq!((causes, hanging), (0, 0), "faults (printed above)");
     Ok(())
 }
