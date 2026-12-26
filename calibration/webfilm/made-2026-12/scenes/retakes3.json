@@ -1,0 +1,250 @@
+{
+ "scenes": [
+  {
+   "name": "concord-span",
+   "at": "outer_span",
+   "hour": 17.6,
+   "weather": "clear",
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      -8,
+      9,
+      -16
+     ],
+     "look": [
+      0,
+      3,
+      16
+     ]
+    },
+    {
+     "eye": [
+      0,
+      3.2,
+      4
+     ],
+     "look": [
+      0,
+      4,
+      40
+     ]
+    }
+   ]
+  },
+  {
+   "name": "waves",
+   "at": [
+    -2925,
+    0.0,
+    -335
+   ],
+   "hour": 11,
+   "weather": "clear",
+   "seconds": 14,
+   "settle": 4,
+   "under_land": false,
+   "keys": [
+    {
+     "eye": [
+      11,
+      15,
+      13
+     ],
+     "look": [
+      21,
+      0,
+      -37
+     ],
+     "fov": 52
+    },
+    {
+     "eye": [
+      17,
+      5,
+      3
+     ],
+     "look": [
+      33,
+      0,
+      -65
+     ],
+     "fov": 54
+    },
+    {
+     "eye": [
+      21,
+      2.4,
+      -7
+     ],
+     "look": [
+      42,
+      0.4,
+      -90
+     ],
+     "fov": 56
+    }
+   ]
+  },
+  {
+   "name": "stag",
+   "at": "brambleford_gate",
+   "hour": 8,
+   "weather": "clear",
+   "event": "white_stag",
+   "settle": 4,
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      7,
+      1.4,
+      9
+     ],
+     "look": [
+      0,
+      1.6,
+      0
+     ],
+     "fov": 40
+    },
+    {
+     "eye": [
+      4.5,
+      2,
+      7
+     ],
+     "look": [
+      0,
+      1.9,
+      0
+     ],
+     "fov": 36
+    }
+   ]
+  },
+  {
+   "name": "migration",
+   "at": [
+    3700,
+    -350
+   ],
+   "hour": 8,
+   "weather": "clear",
+   "event": "migration",
+   "settle": 5,
+   "seconds": 12,
+   "keys": [
+    {
+     "eye": [
+      46,
+      16,
+      40
+     ],
+     "look": [
+      0,
+      1,
+      -4
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      20,
+      5,
+      46
+     ],
+     "look": [
+      0,
+      2,
+      4
+     ],
+     "fov": 45
+    }
+   ],
+   "yaw": 70
+  },
+  {
+   "name": "whales-valenport",
+   "at": [
+    -2940,
+    -335
+   ],
+   "hour": 9.5,
+   "weather": "clear",
+   "event": "whale_passage",
+   "settle": 1,
+   "seconds": 14,
+   "keys": [
+    {
+     "eye": [
+      42,
+      9,
+      -26
+     ],
+     "look": [
+      0,
+      1,
+      12
+     ],
+     "fov": 45
+    },
+    {
+     "eye": [
+      30,
+      6,
+      -4
+     ],
+     "look": [
+      0,
+      1.5,
+      16
+     ],
+     "fov": 40
+    }
+   ]
+  },
+  {
+   "name": "migration-close",
+   "at": [
+    3700,
+    -350
+   ],
+   "hour": 8,
+   "weather": "clear",
+   "event": "migration",
+   "settle": 5,
+   "seconds": 12,
+   "keys": [
+    {
+     "eye": [
+      17,
+      3.2,
+      20
+     ],
+     "look": [
+      0,
+      1.6,
+      3
+     ],
+     "fov": 44
+    },
+    {
+     "eye": [
+      13,
+      2.6,
+      22
+     ],
+     "look": [
+      0,
+      1.6,
+      6
+     ],
+     "fov": 44
+    }
+   ],
+   "yaw": 70
+  }
+ ]
+}

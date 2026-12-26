@@ -1,0 +1,237 @@
+{
+ "hero": {
+  "class": "paladin",
+  "people": "human",
+  "level": 60
+ },
+ "scenes": [
+  {
+   "name": "class-paladin",
+   "at": "solkara",
+   "hour": 17.2,
+   "weather": "clear",
+   "hero": true,
+   "follow": true,
+   "settle": 5,
+   "seconds": 6.5,
+   "under_land": false,
+   "keys": [
+    {
+     "eye": [
+      4.8,
+      1.3,
+      -2.8
+     ],
+     "look": [
+      0,
+      2.0,
+      2.2
+     ],
+     "fov": 54
+    },
+    {
+     "eye": [
+      6.2,
+      1.4,
+      0.8
+     ],
+     "look": [
+      0,
+      2.0,
+      2.0
+     ],
+     "fov": 54
+    }
+   ],
+   "act": [
+    {
+     "t": -3.4,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "obsidian_berserker",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -2.4,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -2.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": -2,
+     "intent": {
+      "Cheat": "Heal"
+     }
+    },
+    {
+     "t": -0.6,
+     "intent": {
+      "AutoAttack": true
+     }
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "avatar_of_first_light"
+     }
+    },
+    {
+     "t": 1.2,
+     "intent": {
+      "UseAbility": "sun_lance_smite"
+     }
+    },
+    {
+     "t": 2.6,
+     "intent": {
+      "UseAbility": "consecrated_ground"
+     }
+    },
+    {
+     "t": 4.2,
+     "intent": {
+      "UseAbility": "judgment_of_vaelor"
+     }
+    }
+   ],
+   "yaw": 22.5
+  },
+  {
+   "name": "try-paladin",
+   "at": "solkara",
+   "hour": 17.2,
+   "weather": "clear",
+   "hero": true,
+   "follow": true,
+   "settle": 5,
+   "under_land": false,
+   "keys": [
+    {
+     "eye": [
+      -4.8,
+      1.3,
+      -2.8
+     ],
+     "look": [
+      0,
+      2.0,
+      2.2
+     ],
+     "fov": 54
+    },
+    {
+     "eye": [
+      -6.2,
+      1.4,
+      0.8
+     ],
+     "look": [
+      0,
+      2.0,
+      2.0
+     ],
+     "fov": 54
+    },
+    {
+     "eye": [
+      -4.8,
+      1.4,
+      3.8
+     ],
+     "look": [
+      0,
+      1.4,
+      0.6
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      4.8,
+      1.4,
+      3.8
+     ],
+     "look": [
+      0,
+      1.4,
+      0.6
+     ],
+     "fov": 50
+    }
+   ],
+   "act": [
+    {
+     "t": -3.4,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "obsidian_berserker",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -2.4,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -2.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": -2,
+     "intent": {
+      "Cheat": "Heal"
+     }
+    },
+    {
+     "t": -0.6,
+     "intent": {
+      "AutoAttack": true
+     }
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "avatar_of_first_light"
+     }
+    },
+    {
+     "t": 1.2,
+     "intent": {
+      "UseAbility": "sun_lance_smite"
+     }
+    },
+    {
+     "t": 2.6,
+     "intent": {
+      "UseAbility": "consecrated_ground"
+     }
+    },
+    {
+     "t": 4.2,
+     "intent": {
+      "UseAbility": "judgment_of_vaelor"
+     }
+    }
+   ],
+   "still": true,
+   "yaw": 22.5
+  }
+ ]
+}

@@ -1,0 +1,171 @@
+{
+ "hero": {
+  "class": "wizard",
+  "people": "human",
+  "level": 60
+ },
+ "scenes": [
+  {
+   "name": "fight-dragon-red",
+   "at": "front_korrath_line",
+   "hour": 17.3,
+   "weather": "clear",
+   "hero": true,
+   "follow": false,
+   "settle": 4,
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      -11,
+      1.6,
+      -15
+     ],
+     "look": [
+      0,
+      4.2,
+      3
+     ],
+     "fov": 54
+    },
+    {
+     "eye": [
+      -16,
+      2.0,
+      -10
+     ],
+     "look": [
+      1,
+      4.2,
+      1
+     ],
+     "fov": 54
+    }
+   ],
+   "act": [
+    {
+     "t": -3,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "vaelryx",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -1.6,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -1.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "star_ash_rain"
+     }
+    },
+    {
+     "t": 5,
+     "intent": {
+      "UseAbility": "spark_lance"
+     }
+    },
+    {
+     "t": 7.6,
+     "intent": {
+      "UseAbility": "ember_dart"
+     }
+    }
+   ]
+  },
+  {
+   "name": "fight-dragon-wide",
+   "at": "front_cold_clutch",
+   "hour": 16.4,
+   "weather": "clear",
+   "hero": true,
+   "follow": false,
+   "settle": 4,
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      14,
+      1.8,
+      -18
+     ],
+     "look": [
+      -1,
+      4.2,
+      2
+     ],
+     "fov": 52
+    },
+    {
+     "eye": [
+      19,
+      2.2,
+      -12
+     ],
+     "look": [
+      -1,
+      4.2,
+      -1
+     ],
+     "fov": 52
+    }
+   ],
+   "act": [
+    {
+     "t": -3,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "vaelryx",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -1.6,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -1.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "ice_comet"
+     }
+    },
+    {
+     "t": 4.2,
+     "intent": {
+      "UseAbility": "sunstrike"
+     }
+    },
+    {
+     "t": 8,
+     "intent": {
+      "UseAbility": "spark_lance"
+     }
+    }
+   ]
+  }
+ ]
+}

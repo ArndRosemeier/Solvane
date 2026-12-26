@@ -1,0 +1,341 @@
+{
+ "scenes": [
+  {
+   "name": "bel-khaz-shaft",
+   "at": "sunken_forge_of_bel_khaz/great_shaft",
+   "hour": 1,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      12.0,
+      37.9,
+      -1.0
+     ],
+     "look": [
+      -1.0,
+      42.2,
+      0.0
+     ],
+     "fov": 66
+    },
+    {
+     "eye": [
+      5.0,
+      62.2,
+      18.0
+     ],
+     "look": [
+      -2.0,
+      45.2,
+      -2.0
+     ],
+     "fov": 66
+    },
+    {
+     "eye": [
+      18.0,
+      16.2,
+      9.0
+     ],
+     "look": [
+      -2.0,
+      12.2,
+      1.0
+     ],
+     "fov": 70
+    },
+    {
+     "eye": [
+      12.0,
+      53.95,
+      0.0
+     ],
+     "look": [
+      -2.0,
+      56.2,
+      0.0
+     ],
+     "fov": 66
+    }
+   ]
+  },
+  {
+   "name": "bel-khaz-heart",
+   "at": "sunken_forge_of_bel_khaz/anvil",
+   "hour": 1,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      5.0,
+      2.12,
+      -7.0
+     ],
+     "look": [
+      0.0,
+      7.12,
+      17.0
+     ],
+     "fov": 60
+    },
+    {
+     "eye": [
+      -9.0,
+      2.72,
+      4.5
+     ],
+     "look": [
+      8.0,
+      0.32,
+      15.0
+     ],
+     "fov": 60
+    },
+    {
+     "eye": [
+      5.0,
+      2.12,
+      -7.0
+     ],
+     "look": [
+      0.0,
+      7.12,
+      17.0
+     ],
+     "fov": 78
+    }
+   ]
+  },
+  {
+   "name": "hollow-sun-high",
+   "at": "hollow_sun/black_sun",
+   "hour": 1,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      25.9,
+      1.8,
+      0
+     ],
+     "look": [
+      -14.4,
+      10.0,
+      0
+     ],
+     "fov": 68
+    },
+    {
+     "eye": [
+      25.9,
+      4.5,
+      0
+     ],
+     "look": [
+      -14.4,
+      8.5,
+      0
+     ],
+     "fov": 76
+    }
+   ]
+  },
+  {
+   "name": "conservatory-aside",
+   "at": "vault_of_the_pale_conclave/conservatory",
+   "hour": 1,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      4,
+      2.6,
+      16.16
+     ],
+     "look": [
+      -1,
+      6.5,
+      -11.2
+     ],
+     "fov": 74
+    },
+    {
+     "eye": [
+      -4,
+      2.6,
+      16.16
+     ],
+     "look": [
+      1,
+      6.5,
+      -11.2
+     ],
+     "fov": 74
+    },
+    {
+     "eye": [
+      0,
+      2.2,
+      11.110000000000001
+     ],
+     "look": [
+      0,
+      7,
+      -11.2
+     ],
+     "fov": 80
+    }
+   ]
+  },
+  {
+   "name": "astrolabe-high",
+   "at": "vault_of_the_pale_conclave/astrolabe",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      -24.5,
+      1.8,
+      0
+     ],
+     "look": [
+      13.6,
+      11,
+      0
+     ],
+     "fov": 74
+    }
+   ]
+  },
+  {
+   "name": "catacombs-night",
+   "at": "pyre_field_catacombs/shelf_gallery",
+   "hour": 1,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      3.2,
+      -14.4
+     ],
+     "look": [
+      0,
+      2.6,
+      8.0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      0,
+      3.2,
+      14.4
+     ],
+     "look": [
+      0,
+      2.6,
+      -8.0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "blue-spring-night",
+   "at": "caravan_pool_grotto/blue_spring",
+   "hour": 1,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      18.0,
+      4.5,
+      0
+     ],
+     "look": [
+      -10.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -18.0,
+      4.5,
+      0
+     ],
+     "look": [
+      10.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "sluice-night",
+   "at": "ziggurat_of_the_shattered_fang/sluice_vault",
+   "hour": 1,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      18.0,
+      4.5,
+      0
+     ],
+     "look": [
+      -10.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "barrow-night",
+   "at": "star_circle_barrow/heart",
+   "hour": 1,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      0,
+      4.5,
+      -13.3
+     ],
+     "look": [
+      0,
+      3.6,
+      7.4
+     ],
+     "fov": 62
+    }
+   ]
+  }
+ ]
+}

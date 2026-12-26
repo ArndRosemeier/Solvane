@@ -1,0 +1,482 @@
+{
+ "scenes": [
+  {
+   "name": "stag",
+   "at": "brambleford_gate",
+   "hour": 8,
+   "weather": "clear",
+   "event": "white_stag",
+   "settle": 4,
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      7,
+      1.4,
+      9
+     ],
+     "look": [
+      0,
+      1.6,
+      0
+     ],
+     "fov": 40
+    },
+    {
+     "eye": [
+      4.5,
+      2,
+      7
+     ],
+     "look": [
+      0,
+      1.9,
+      0
+     ],
+     "fov": 36
+    }
+   ]
+  },
+  {
+   "name": "whales-valenport",
+   "at": [
+    -2940,
+    -335
+   ],
+   "hour": 9.5,
+   "weather": "clear",
+   "event": "whale_passage",
+   "settle": 1,
+   "seconds": 40,
+   "keys": [
+    {
+     "eye": [
+      42,
+      9,
+      -26
+     ],
+     "look": [
+      0,
+      1,
+      12
+     ],
+     "fov": 45
+    },
+    {
+     "eye": [
+      30,
+      6,
+      -4
+     ],
+     "look": [
+      0,
+      1.5,
+      16
+     ],
+     "fov": 40
+    }
+   ]
+  },
+  {
+   "name": "moon-glade",
+   "at": "cider_press_commons",
+   "hour": 21.2,
+   "weather": "clear",
+   "event": "moon_night",
+   "settle": 4,
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      3,
+      1.5,
+      14
+     ],
+     "look": [
+      0,
+      3.5,
+      0
+     ],
+     "fov": 55
+    },
+    {
+     "eye": [
+      -6,
+      4,
+      16
+     ],
+     "look": [
+      0,
+      5,
+      0
+     ],
+     "fov": 60
+    }
+   ]
+  },
+  {
+   "name": "volcano-dusk",
+   "at": [
+    1540,
+    7610
+   ],
+   "hour": 17.0,
+   "weather": "clear",
+   "seconds": 12,
+   "beat": [
+    540,
+    -2
+   ],
+   "keys": [
+    {
+     "eye": [
+      330,
+      60,
+      -250
+     ],
+     "look": [
+      0,
+      40,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      260,
+      110,
+      -300
+     ],
+     "look": [
+      0,
+      60,
+      0
+     ],
+     "fov": 48
+    }
+   ]
+  },
+  {
+   "name": "volcano-close-dusk",
+   "at": [
+    1540,
+    7610
+   ],
+   "hour": 17.0,
+   "weather": "clear",
+   "seconds": 9,
+   "beat": [
+    540,
+    6
+   ],
+   "keys": [
+    {
+     "eye": [
+      -150,
+      75,
+      -120
+     ],
+     "look": [
+      0,
+      20,
+      0
+     ],
+     "fov": 55
+    },
+    {
+     "eye": [
+      -110,
+      60,
+      -150
+     ],
+     "look": [
+      0,
+      40,
+      0
+     ],
+     "fov": 50
+    }
+   ]
+  },
+  {
+   "name": "volcano-morning",
+   "at": [
+    1540,
+    7610
+   ],
+   "hour": 7.1,
+   "weather": "clear",
+   "seconds": 12,
+   "beat": [
+    540,
+    -2
+   ],
+   "keys": [
+    {
+     "eye": [
+      330,
+      60,
+      -250
+     ],
+     "look": [
+      0,
+      40,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      260,
+      110,
+      -300
+     ],
+     "look": [
+      0,
+      60,
+      0
+     ],
+     "fov": 48
+    }
+   ]
+  },
+  {
+   "name": "star-dusk",
+   "at": "wayfarers_rest",
+   "hour": 18.05,
+   "weather": "clear",
+   "event": "fallen_star",
+   "settle": 1,
+   "seconds": 12,
+   "keys": [
+    {
+     "eye": [
+      18,
+      5,
+      -26
+     ],
+     "look": [
+      0,
+      8,
+      0
+     ],
+     "fov": 60
+    },
+    {
+     "eye": [
+      12,
+      4,
+      -18
+     ],
+     "look": [
+      0,
+      2,
+      0
+     ],
+     "fov": 52
+    }
+   ]
+  },
+  {
+   "name": "khaz-durn-gate",
+   "at": [
+    9528,
+    -1160
+   ],
+   "yaw": 90,
+   "hour": 17.5,
+   "weather": "clear",
+   "settle": 4,
+   "still": true,
+   "keys": [
+    {
+     "eye": [
+      0,
+      -0.6,
+      -18
+     ],
+     "look": [
+      0,
+      11,
+      38
+     ],
+     "fov": 56
+    },
+    {
+     "eye": [
+      4.6,
+      -0.8,
+      -14
+     ],
+     "look": [
+      -4,
+      14,
+      38
+     ],
+     "fov": 60
+    },
+    {
+     "eye": [
+      0,
+      8,
+      -28
+     ],
+     "look": [
+      0,
+      9,
+      40
+     ],
+     "fov": 48
+    },
+    {
+     "eye": [
+      3,
+      4,
+      10
+     ],
+     "look": [
+      -9,
+      17,
+      38
+     ],
+     "fov": 52
+    }
+   ]
+  },
+  {
+   "name": "khaz-durn-hall",
+   "at": [
+    9596,
+    -1160
+   ],
+   "yaw": 90,
+   "hour": 17.5,
+   "weather": "clear",
+   "settle": 4,
+   "still": true,
+   "under_land": true,
+   "keys": [
+    {
+     "eye": [
+      0,
+      3.2,
+      -8
+     ],
+     "look": [
+      0,
+      9,
+      50
+     ],
+     "fov": 60
+    },
+    {
+     "eye": [
+      22,
+      6,
+      -6
+     ],
+     "look": [
+      -10,
+      8,
+      50
+     ],
+     "fov": 60
+    },
+    {
+     "eye": [
+      -16,
+      3,
+      30
+     ],
+     "look": [
+      8,
+      9,
+      98
+     ],
+     "fov": 58
+    },
+    {
+     "eye": [
+      0,
+      4,
+      84
+     ],
+     "look": [
+      0,
+      9,
+      20
+     ],
+     "fov": 60
+    }
+   ]
+  },
+  {
+   "name": "nyx-vael",
+   "at": [
+    8230,
+    27.57,
+    1410
+   ],
+   "yaw": 0,
+   "hour": 22,
+   "weather": "clear",
+   "settle": 4,
+   "still": true,
+   "under_land": true,
+   "keys": [
+    {
+     "eye": [
+      0,
+      2.6,
+      -6
+     ],
+     "look": [
+      0,
+      13,
+      48
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      17,
+      2.6,
+      88
+     ],
+     "look": [
+      22,
+      6,
+      20
+     ],
+     "fov": 58
+    },
+    {
+     "eye": [
+      24,
+      2.2,
+      10
+     ],
+     "look": [
+      2,
+      9,
+      46
+     ],
+     "fov": 58
+    },
+    {
+     "eye": [
+      -26,
+      9,
+      2
+     ],
+     "look": [
+      8,
+      8,
+      50
+     ],
+     "fov": 58
+    }
+   ]
+  }
+ ]
+}

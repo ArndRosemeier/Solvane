@@ -1,0 +1,261 @@
+{
+ "hero": {
+  "class": "paladin",
+  "people": "human",
+  "level": 60
+ },
+ "scenes": [
+  {
+   "name": "warm-fight-giant-close",
+   "at": "front_cold_clutch",
+   "hour": 15.4,
+   "weather": "clear",
+   "hero": true,
+   "follow": true,
+   "settle": 2.5,
+   "keys": [
+    {
+     "eye": [
+      6.6,
+      1.2,
+      -3.4
+     ],
+     "look": [
+      0,
+      2.4,
+      2.4
+     ],
+     "fov": 58
+    }
+   ],
+   "act": [
+    {
+     "t": -2,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    }
+   ],
+   "yaw": 41.7,
+   "under_land": false,
+   "still": true
+  },
+  {
+   "name": "fight-giant-close",
+   "at": "front_cold_clutch",
+   "hour": 15.4,
+   "weather": "clear",
+   "hero": true,
+   "follow": true,
+   "settle": 5,
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      6.6,
+      1.2,
+      -3.4
+     ],
+     "look": [
+      0,
+      2.4,
+      2.4
+     ],
+     "fov": 58
+    },
+    {
+     "eye": [
+      8.0,
+      1.4,
+      0.6
+     ],
+     "look": [
+      0,
+      2.4,
+      2.0
+     ],
+     "fov": 58
+    }
+   ],
+   "act": [
+    {
+     "t": -3.4,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "old_one_eye",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -1.6,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -1.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": -0.6,
+     "intent": {
+      "AutoAttack": true
+     }
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "judgment_of_vaelor"
+     }
+    },
+    {
+     "t": 1.8,
+     "intent": {
+      "UseAbility": "sun_lance_smite"
+     }
+    },
+    {
+     "t": 3.8,
+     "intent": {
+      "UseAbility": "avatar_of_first_light"
+     }
+    },
+    {
+     "t": 5.4,
+     "intent": {
+      "UseAbility": "consecrated_ground"
+     }
+    },
+    {
+     "t": 7.4,
+     "intent": {
+      "UseAbility": "sun_lance_smite"
+     }
+    }
+   ],
+   "yaw": 41.7,
+   "under_land": false
+  },
+  {
+   "name": "try-fight-giant-close",
+   "at": "front_cold_clutch",
+   "hour": 15.4,
+   "weather": "clear",
+   "hero": true,
+   "follow": true,
+   "settle": 5,
+   "keys": [
+    {
+     "eye": [
+      8.4,
+      1.3,
+      2.4
+     ],
+     "look": [
+      0,
+      2.5,
+      1.8
+     ],
+     "fov": 58
+    },
+    {
+     "eye": [
+      4.5,
+      1.0,
+      -5.2
+     ],
+     "look": [
+      0,
+      2.6,
+      2.4
+     ],
+     "fov": 60
+    },
+    {
+     "eye": [
+      6.5,
+      1.2,
+      7.0
+     ],
+     "look": [
+      0,
+      2.3,
+      1.8
+     ],
+     "fov": 58
+    }
+   ],
+   "act": [
+    {
+     "t": -3.4,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "old_one_eye",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -1.6,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -1.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": -0.6,
+     "intent": {
+      "AutoAttack": true
+     }
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "judgment_of_vaelor"
+     }
+    },
+    {
+     "t": 1.8,
+     "intent": {
+      "UseAbility": "sun_lance_smite"
+     }
+    },
+    {
+     "t": 3.8,
+     "intent": {
+      "UseAbility": "avatar_of_first_light"
+     }
+    },
+    {
+     "t": 5.4,
+     "intent": {
+      "UseAbility": "consecrated_ground"
+     }
+    },
+    {
+     "t": 7.4,
+     "intent": {
+      "UseAbility": "sun_lance_smite"
+     }
+    }
+   ],
+   "still": true,
+   "yaw": 41.7,
+   "under_land": false
+  }
+ ]
+}

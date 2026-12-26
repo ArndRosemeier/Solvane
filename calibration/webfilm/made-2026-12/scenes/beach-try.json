@@ -1,0 +1,275 @@
+{
+ "scenes": [
+  {
+   "name": "beach-d1-168",
+   "at": [
+    -2925,
+    0.0,
+    -335
+   ],
+   "hour": 16.8,
+   "day": 1,
+   "weather": "clear",
+   "settle": 3,
+   "still": true,
+   "under_land": false,
+   "keys": [
+    {
+     "eye": [
+      17,
+      5,
+      3
+     ],
+     "look": [
+      33,
+      0,
+      -65
+     ],
+     "fov": 54
+    },
+    {
+     "eye": [
+      25,
+      1.6,
+      -6
+     ],
+     "look": [
+      41,
+      0.6,
+      -60
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      29,
+      1.3,
+      -12
+     ],
+     "look": [
+      41,
+      0.6,
+      -60
+     ],
+     "fov": 46
+    },
+    {
+     "eye": [
+      22,
+      1.5,
+      -2
+     ],
+     "look": [
+      44,
+      0.5,
+      -50
+     ],
+     "fov": 52
+    }
+   ]
+  },
+  {
+   "name": "beach-d2-168",
+   "at": [
+    -2925,
+    0.0,
+    -335
+   ],
+   "hour": 16.8,
+   "day": 2,
+   "weather": "clear",
+   "settle": 3,
+   "still": true,
+   "under_land": false,
+   "keys": [
+    {
+     "eye": [
+      17,
+      5,
+      3
+     ],
+     "look": [
+      33,
+      0,
+      -65
+     ],
+     "fov": 54
+    }
+   ]
+  },
+  {
+   "name": "beach-d3-168",
+   "at": [
+    -2925,
+    0.0,
+    -335
+   ],
+   "hour": 16.8,
+   "day": 3,
+   "weather": "clear",
+   "settle": 3,
+   "still": true,
+   "under_land": false,
+   "keys": [
+    {
+     "eye": [
+      17,
+      5,
+      3
+     ],
+     "look": [
+      33,
+      0,
+      -65
+     ],
+     "fov": 54
+    }
+   ]
+  },
+  {
+   "name": "beach-d4-168",
+   "at": [
+    -2925,
+    0.0,
+    -335
+   ],
+   "hour": 16.8,
+   "day": 4,
+   "weather": "clear",
+   "settle": 3,
+   "still": true,
+   "under_land": false,
+   "keys": [
+    {
+     "eye": [
+      17,
+      5,
+      3
+     ],
+     "look": [
+      33,
+      0,
+      -65
+     ],
+     "fov": 54
+    }
+   ]
+  },
+  {
+   "name": "beach-d5-168",
+   "at": [
+    -2925,
+    0.0,
+    -335
+   ],
+   "hour": 16.8,
+   "day": 5,
+   "weather": "clear",
+   "settle": 3,
+   "still": true,
+   "under_land": false,
+   "keys": [
+    {
+     "eye": [
+      17,
+      5,
+      3
+     ],
+     "look": [
+      33,
+      0,
+      -65
+     ],
+     "fov": 54
+    }
+   ]
+  },
+  {
+   "name": "beach-d6-168",
+   "at": [
+    -2925,
+    0.0,
+    -335
+   ],
+   "hour": 16.8,
+   "day": 6,
+   "weather": "clear",
+   "settle": 3,
+   "still": true,
+   "under_land": false,
+   "keys": [
+    {
+     "eye": [
+      17,
+      5,
+      3
+     ],
+     "look": [
+      33,
+      0,
+      -65
+     ],
+     "fov": 54
+    }
+   ]
+  },
+  {
+   "name": "beach-d1-165",
+   "at": [
+    -2925,
+    0.0,
+    -335
+   ],
+   "hour": 16.5,
+   "day": 1,
+   "weather": "clear",
+   "settle": 3,
+   "still": true,
+   "under_land": false,
+   "keys": [
+    {
+     "eye": [
+      17,
+      5,
+      3
+     ],
+     "look": [
+      33,
+      0,
+      -65
+     ],
+     "fov": 54
+    }
+   ]
+  },
+  {
+   "name": "beach-d1-163",
+   "at": [
+    -2925,
+    0.0,
+    -335
+   ],
+   "hour": 16.3,
+   "day": 1,
+   "weather": "clear",
+   "settle": 3,
+   "still": true,
+   "under_land": false,
+   "keys": [
+    {
+     "eye": [
+      17,
+      5,
+      3
+     ],
+     "look": [
+      33,
+      0,
+      -65
+     ],
+     "fov": 54
+    }
+   ]
+  }
+ ]
+}

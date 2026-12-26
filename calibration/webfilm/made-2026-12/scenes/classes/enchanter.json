@@ -1,0 +1,235 @@
+{
+ "hero": {
+  "class": "enchanter",
+  "people": "umbral",
+  "level": 60
+ },
+ "scenes": [
+  {
+   "name": "class-enchanter",
+   "at": "pale_conclave_astrolabe",
+   "hour": 13,
+   "weather": "clear",
+   "hero": true,
+   "follow": true,
+   "settle": 5,
+   "seconds": 6.5,
+   "under_land": true,
+   "keys": [
+    {
+     "eye": [
+      3.8,
+      1.5,
+      -2.0
+     ],
+     "look": [
+      0,
+      1.35,
+      1.5
+     ],
+     "fov": 48
+    },
+    {
+     "eye": [
+      4.6,
+      1.5,
+      1.5
+     ],
+     "look": [
+      0,
+      1.3,
+      1.3
+     ],
+     "fov": 48
+    }
+   ],
+   "act": [
+    {
+     "t": -3.4,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "conclave_archmage",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -2.4,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -2.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": -2,
+     "intent": {
+      "Cheat": "Heal"
+     }
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "prismatic_echo"
+     }
+    },
+    {
+     "t": 0.4,
+     "intent": {
+      "UseAbility": "mind_fracture"
+     }
+    },
+    {
+     "t": 2.2,
+     "intent": {
+      "UseAbility": "psychic_lash"
+     }
+    },
+    {
+     "t": 3,
+     "intent": {
+      "UseAbility": "color_flux"
+     }
+    },
+    {
+     "t": 4,
+     "intent": {
+      "UseAbility": "mind_fracture"
+     }
+    }
+   ]
+  },
+  {
+   "name": "try-enchanter",
+   "at": "pale_conclave_astrolabe",
+   "hour": 13,
+   "weather": "clear",
+   "hero": true,
+   "follow": true,
+   "settle": 5,
+   "under_land": true,
+   "keys": [
+    {
+     "eye": [
+      -3.8,
+      1.5,
+      -2.0
+     ],
+     "look": [
+      0,
+      1.35,
+      1.5
+     ],
+     "fov": 48
+    },
+    {
+     "eye": [
+      -4.6,
+      1.5,
+      1.5
+     ],
+     "look": [
+      0,
+      1.3,
+      1.3
+     ],
+     "fov": 48
+    },
+    {
+     "eye": [
+      -3.8,
+      1.4,
+      3.8
+     ],
+     "look": [
+      0,
+      1.4,
+      0.6
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      3.8,
+      1.4,
+      3.8
+     ],
+     "look": [
+      0,
+      1.4,
+      0.6
+     ],
+     "fov": 50
+    }
+   ],
+   "act": [
+    {
+     "t": -3.4,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "conclave_archmage",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -2.4,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -2.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": -2,
+     "intent": {
+      "Cheat": "Heal"
+     }
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "prismatic_echo"
+     }
+    },
+    {
+     "t": 0.4,
+     "intent": {
+      "UseAbility": "mind_fracture"
+     }
+    },
+    {
+     "t": 2.2,
+     "intent": {
+      "UseAbility": "psychic_lash"
+     }
+    },
+    {
+     "t": 3,
+     "intent": {
+      "UseAbility": "color_flux"
+     }
+    },
+    {
+     "t": 4,
+     "intent": {
+      "UseAbility": "mind_fracture"
+     }
+    }
+   ],
+   "still": true
+  }
+ ]
+}

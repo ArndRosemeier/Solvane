@@ -1,0 +1,356 @@
+{
+ "hero": {
+  "class": "wizard",
+  "people": "human",
+  "level": 60
+ },
+ "scenes": [
+  {
+   "name": "fight-dragon-wide",
+   "at": "front_cold_clutch",
+   "hour": 16.4,
+   "weather": "clear",
+   "hero": true,
+   "follow": false,
+   "settle": 4,
+   "seconds": 11,
+   "keys": [
+    {
+     "eye": [
+      7,
+      1.5,
+      -10
+     ],
+     "look": [
+      0,
+      5.5,
+      5
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      12,
+      1.8,
+      -5
+     ],
+     "look": [
+      0,
+      5.5,
+      5
+     ],
+     "fov": 60
+    }
+   ],
+   "act": [
+    {
+     "t": -3,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "vaelryx",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -1.6,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -1.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "ice_comet"
+     }
+    },
+    {
+     "t": 4.2,
+     "intent": {
+      "UseAbility": "sunstrike"
+     }
+    },
+    {
+     "t": 8,
+     "intent": {
+      "UseAbility": "spark_lance"
+     }
+    }
+   ]
+  },
+  {
+   "name": "fight-dragon-red",
+   "at": "front_korrath_line",
+   "hour": 17.3,
+   "weather": "clear",
+   "hero": true,
+   "follow": false,
+   "settle": 4,
+   "seconds": 11,
+   "keys": [
+    {
+     "eye": [
+      -6,
+      1.4,
+      -9
+     ],
+     "look": [
+      0,
+      5.2,
+      5
+     ],
+     "fov": 64
+    },
+    {
+     "eye": [
+      -11,
+      1.8,
+      -5
+     ],
+     "look": [
+      0,
+      5.2,
+      5
+     ],
+     "fov": 62
+    }
+   ],
+   "act": [
+    {
+     "t": -3,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "vaelryx",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -1.6,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -1.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "star_ash_rain"
+     }
+    },
+    {
+     "t": 5,
+     "intent": {
+      "UseAbility": "spark_lance"
+     }
+    },
+    {
+     "t": 7.6,
+     "intent": {
+      "UseAbility": "ember_dart"
+     }
+    }
+   ]
+  },
+  {
+   "name": "fight-drake-snow",
+   "at": "kraghold_way_spire",
+   "hour": 15.8,
+   "weather": "clear",
+   "hero": true,
+   "follow": false,
+   "settle": 4,
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      4.6,
+      1.5,
+      -4.5
+     ],
+     "look": [
+      0,
+      2,
+      3.6
+     ],
+     "fov": 56
+    },
+    {
+     "eye": [
+      6.5,
+      1.6,
+      0
+     ],
+     "look": [
+      0,
+      2,
+      3.2
+     ],
+     "fov": 56
+    }
+   ],
+   "act": [
+    {
+     "t": -3,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "frost_drake",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -1.6,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -1.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "star_ash_rain"
+     }
+    },
+    {
+     "t": 4.6,
+     "intent": {
+      "UseAbility": "spark_lance"
+     }
+    },
+    {
+     "t": 7.2,
+     "intent": {
+      "UseAbility": "ember_dart"
+     }
+    }
+   ]
+  },
+  {
+   "name": "fight-fire-close",
+   "at": "quarry_pillars",
+   "hour": 13,
+   "weather": "clear",
+   "hero": true,
+   "follow": false,
+   "settle": 4,
+   "seconds": 9,
+   "keys": [
+    {
+     "eye": [
+      4,
+      1.7,
+      -3.6
+     ],
+     "look": [
+      0,
+      1.4,
+      3
+     ],
+     "fov": 54
+    },
+    {
+     "eye": [
+      5.2,
+      1.8,
+      0.6
+     ],
+     "look": [
+      0,
+      1.4,
+      2.6
+     ],
+     "fov": 54
+    }
+   ],
+   "act": [
+    {
+     "t": -3,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "blood_fang_raider",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -2.8,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "blood_fang_raider",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -2.6,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "blood_fang_raider",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -1.6,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -1.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "star_ash_rain"
+     }
+    },
+    {
+     "t": 4.4,
+     "intent": {
+      "UseAbility": "sunstrike"
+     }
+    },
+    {
+     "t": 7,
+     "intent": {
+      "UseAbility": "ember_dart"
+     }
+    }
+   ],
+   "under_land": true
+  }
+ ]
+}

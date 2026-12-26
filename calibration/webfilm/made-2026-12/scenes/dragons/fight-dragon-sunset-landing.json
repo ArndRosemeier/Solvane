@@ -1,0 +1,154 @@
+{
+ "hero": {
+  "class": "wizard",
+  "people": "human",
+  "level": 60
+ },
+ "scenes": [
+  {
+   "name": "fight-dragon-sunset-landing",
+   "at": "front_korrath_line",
+   "hour": 17.2,
+   "weather": "clear",
+   "hero": true,
+   "follow": false,
+   "settle": 6,
+   "seconds": 13,
+   "keys": [
+    {
+     "eye": [
+      19,
+      1.9,
+      2
+     ],
+     "look": [
+      0,
+      3.8,
+      2
+     ],
+     "fov": 55,
+     "t": 0
+    },
+    {
+     "eye": [
+      19.5,
+      1.8,
+      0
+     ],
+     "look": [
+      0,
+      3.8,
+      0
+     ],
+     "fov": 57,
+     "t": 3
+    },
+    {
+     "eye": [
+      21,
+      1.8,
+      -3
+     ],
+     "look": [
+      0,
+      4.4,
+      -3
+     ],
+     "fov": 60,
+     "t": 5.6
+    },
+    {
+     "eye": [
+      22,
+      1.8,
+      -9
+     ],
+     "look": [
+      0,
+      4.8,
+      -11
+     ],
+     "fov": 61,
+     "t": 8.6
+    },
+    {
+     "eye": [
+      21,
+      1.8,
+      -15
+     ],
+     "look": [
+      0,
+      3.8,
+      -20
+     ],
+     "fov": 60,
+     "t": 11.2
+    },
+    {
+     "eye": [
+      20,
+      1.8,
+      -17
+     ],
+     "look": [
+      0,
+      3.6,
+      -21
+     ],
+     "fov": 58,
+     "t": 13
+    }
+   ],
+   "act": [
+    {
+     "t": -3,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "vaelryx",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -1.6,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -1.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "ice_comet"
+     }
+    },
+    {
+     "t": 4.2,
+     "intent": {
+      "UseAbility": "sunstrike"
+     }
+    },
+    {
+     "t": 8,
+     "intent": {
+      "UseAbility": "spark_lance"
+     }
+    },
+    {
+     "t": 3.6,
+     "intent": {
+      "Cheat": "HalveTarget"
+     }
+    }
+   ]
+  }
+ ]
+}

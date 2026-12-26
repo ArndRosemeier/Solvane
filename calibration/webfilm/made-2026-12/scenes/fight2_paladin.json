@@ -1,0 +1,244 @@
+{
+ "hero": {
+  "class": "paladin",
+  "people": "human",
+  "level": 60
+ },
+ "scenes": [
+  {
+   "name": "fight-giant-close",
+   "at": "kraghold_way_spire",
+   "hour": 15.8,
+   "weather": "clear",
+   "hero": true,
+   "follow": false,
+   "settle": 4,
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      5.2,
+      1.1,
+      -1.5
+     ],
+     "look": [
+      0,
+      2.3,
+      4
+     ],
+     "fov": 58
+    },
+    {
+     "eye": [
+      6.6,
+      1.3,
+      3
+     ],
+     "look": [
+      0,
+      2.3,
+      4.4
+     ],
+     "fov": 58
+    }
+   ],
+   "act": [
+    {
+     "t": -3.4,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "frost_giant",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -2.6,
+     "intent": {
+      "Cheat": {
+       "PutAt": {
+        "feet": [
+         1580.0,
+         29.9,
+         -4907.4
+        ],
+        "yaw_deg": 180
+       }
+      }
+     }
+    },
+    {
+     "t": -1.6,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -1.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": -0.6,
+     "intent": {
+      "AutoAttack": true
+     }
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "judgment_of_vaelor"
+     }
+    },
+    {
+     "t": 1.8,
+     "intent": {
+      "UseAbility": "sun_lance_smite"
+     }
+    },
+    {
+     "t": 3.8,
+     "intent": {
+      "UseAbility": "avatar_of_first_light"
+     }
+    },
+    {
+     "t": 5.4,
+     "intent": {
+      "UseAbility": "consecrated_ground"
+     }
+    },
+    {
+     "t": 7.4,
+     "intent": {
+      "UseAbility": "sun_lance_smite"
+     }
+    }
+   ]
+  },
+  {
+   "name": "fight-steel-oak",
+   "at": "barrow_hill_oak",
+   "hour": 17.2,
+   "weather": "clear",
+   "hero": true,
+   "follow": false,
+   "settle": 4,
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      4.4,
+      1.5,
+      -2.2
+     ],
+     "look": [
+      0,
+      1.4,
+      2
+     ],
+     "fov": 52
+    },
+    {
+     "eye": [
+      5,
+      1.5,
+      2.6
+     ],
+     "look": [
+      0,
+      1.4,
+      1.8
+     ],
+     "fov": 50
+    }
+   ],
+   "act": [
+    {
+     "t": -3,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "blood_fang_raider",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -2.8,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "blood_fang_raider",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -2.6,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "blood_fang_raider",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -1.6,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -1.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": -0.6,
+     "intent": {
+      "AutoAttack": true
+     }
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "avatar_of_first_light"
+     }
+    },
+    {
+     "t": 1.6,
+     "intent": {
+      "UseAbility": "sun_lance_smite"
+     }
+    },
+    {
+     "t": 3.4,
+     "intent": {
+      "UseAbility": "consecrated_ground"
+     }
+    },
+    {
+     "t": 5.4,
+     "intent": {
+      "UseAbility": "judgment_of_vaelor"
+     }
+    },
+    {
+     "t": 7.4,
+     "intent": {
+      "UseAbility": "sun_lance_smite"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,103 @@
+{
+ "hero": {
+  "class": "wizard",
+  "people": "human",
+  "level": 60
+ },
+ "scenes": [
+  {
+   "name": "fight-dragon-flight",
+   "at": "front_korrath_line",
+   "hour": 17.0,
+   "weather": "clear",
+   "hero": true,
+   "follow": true,
+   "settle": 4,
+   "seconds": 14,
+   "keys": [
+    {
+     "eye": [
+      -21,
+      1.8,
+      3
+     ],
+     "look": [
+      0,
+      4.6,
+      0
+     ],
+     "fov": 56
+    },
+    {
+     "eye": [
+      -22,
+      1.7,
+      -2
+     ],
+     "look": [
+      0,
+      5.4,
+      -2
+     ],
+     "fov": 60
+    },
+    {
+     "eye": [
+      -20,
+      1.8,
+      -7
+     ],
+     "look": [
+      0,
+      4.4,
+      -4
+     ],
+     "fov": 58
+    }
+   ],
+   "act": [
+    {
+     "t": -3.0,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "vaelryx",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -1.6,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -1.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "ice_comet"
+     }
+    },
+    {
+     "t": 4.0,
+     "intent": {
+      "Cheat": "HalveTarget"
+     }
+    },
+    {
+     "t": 9.5,
+     "intent": {
+      "UseAbility": "spark_lance"
+     }
+    }
+   ]
+  }
+ ]
+}

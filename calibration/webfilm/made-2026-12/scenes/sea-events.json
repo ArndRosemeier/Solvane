@@ -1,0 +1,817 @@
+{
+ "scenes": [
+  {
+   "name": "waves",
+   "at": [
+    -2925,
+    0.0,
+    -335
+   ],
+   "hour": 11,
+   "weather": "clear",
+   "seconds": 14,
+   "settle": 4,
+   "under_land": false,
+   "keys": [
+    {
+     "eye": [
+      11,
+      15,
+      13
+     ],
+     "look": [
+      21,
+      0,
+      -37
+     ],
+     "fov": 52
+    },
+    {
+     "eye": [
+      17,
+      5,
+      3
+     ],
+     "look": [
+      33,
+      0,
+      -65
+     ],
+     "fov": 54
+    },
+    {
+     "eye": [
+      21,
+      2.4,
+      -7
+     ],
+     "look": [
+      42,
+      0.4,
+      -90
+     ],
+     "fov": 56
+    }
+   ]
+  },
+  {
+   "name": "waves-dusk",
+   "at": [
+    -2925,
+    0.0,
+    -335
+   ],
+   "hour": 17.35,
+   "weather": "clear",
+   "seconds": 14,
+   "settle": 4,
+   "under_land": false,
+   "keys": [
+    {
+     "eye": [
+      11,
+      15,
+      13
+     ],
+     "look": [
+      21,
+      0,
+      -37
+     ],
+     "fov": 52
+    },
+    {
+     "eye": [
+      17,
+      5,
+      3
+     ],
+     "look": [
+      33,
+      0,
+      -65
+     ],
+     "fov": 54
+    },
+    {
+     "eye": [
+      21,
+      2.4,
+      -7
+     ],
+     "look": [
+      42,
+      0.4,
+      -90
+     ],
+     "fov": 56
+    }
+   ]
+  },
+  {
+   "name": "surf-low",
+   "at": [
+    -2925,
+    0.0,
+    -335
+   ],
+   "hour": 16.6,
+   "weather": "clear",
+   "seconds": 10,
+   "settle": 4,
+   "under_land": false,
+   "keys": [
+    {
+     "eye": [
+      35,
+      1.5,
+      -10
+     ],
+     "look": [
+      43,
+      1.0,
+      -65
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      41,
+      1.2,
+      -21
+     ],
+     "look": [
+      45,
+      1.0,
+      -80
+     ],
+     "fov": 46
+    }
+   ]
+  },
+  {
+   "name": "waves-storm",
+   "at": [
+    1165,
+    0.0,
+    -4745
+   ],
+   "hour": 14,
+   "weather": "storm",
+   "seconds": 10,
+   "settle": 4,
+   "under_land": false,
+   "keys": [
+    {
+     "eye": [
+      5,
+      5,
+      -7
+     ],
+     "look": [
+      47,
+      0,
+      23
+     ],
+     "fov": 55
+    },
+    {
+     "eye": [
+      13,
+      2.4,
+      5
+     ],
+     "look": [
+      53,
+      0.4,
+      33
+     ],
+     "fov": 52
+    }
+   ]
+  },
+  {
+   "name": "dive",
+   "at": [
+    -1790,
+    0.0,
+    3770
+   ],
+   "hour": 12,
+   "weather": "clear",
+   "seconds": 12,
+   "settle": 4,
+   "under_land": false,
+   "keys": [
+    {
+     "eye": [
+      -12,
+      1.7,
+      5
+     ],
+     "look": [
+      -45,
+      -4,
+      8
+     ],
+     "fov": 58
+    },
+    {
+     "eye": [
+      -28,
+      -0.9,
+      6
+     ],
+     "look": [
+      -48,
+      -3,
+      20
+     ],
+     "fov": 60
+    },
+    {
+     "eye": [
+      -41,
+      -1.7,
+      20
+     ],
+     "look": [
+      -54,
+      -3,
+      46
+     ],
+     "fov": 60
+    }
+   ]
+  },
+  {
+   "name": "kelp",
+   "at": [
+    -1738,
+    0.0,
+    3840
+   ],
+   "hour": 12.5,
+   "weather": "clear",
+   "seconds": 11,
+   "settle": 4,
+   "under_land": false,
+   "keys": [
+    {
+     "eye": [
+      -4,
+      -2.2,
+      3
+     ],
+     "look": [
+      6,
+      -3.2,
+      28
+     ],
+     "fov": 60
+    },
+    {
+     "eye": [
+      3,
+      -2.6,
+      20
+     ],
+     "look": [
+      10,
+      -4,
+      50
+     ],
+     "fov": 58
+    }
+   ]
+  },
+  {
+   "name": "reef",
+   "at": [
+    -1290,
+    0.0,
+    3936
+   ],
+   "hour": 12,
+   "weather": "clear",
+   "seconds": 13,
+   "settle": 4,
+   "under_land": false,
+   "keys": [
+    {
+     "eye": [
+      -4,
+      -5.4,
+      2
+     ],
+     "look": [
+      -26,
+      -7.2,
+      15.5
+     ],
+     "fov": 58
+    },
+    {
+     "eye": [
+      -18,
+      -7.1,
+      10.6
+     ],
+     "look": [
+      -34,
+      -7.3,
+      19.8
+     ],
+     "fov": 62
+    },
+    {
+     "eye": [
+      -33,
+      -6.6,
+      19.2
+     ],
+     "look": [
+      -50,
+      -6.2,
+      29
+     ],
+     "fov": 60
+    }
+   ]
+  },
+  {
+   "name": "reef-back",
+   "at": [
+    -1255,
+    0.0,
+    3957
+   ],
+   "hour": 13,
+   "weather": "clear",
+   "seconds": 9,
+   "settle": 4,
+   "under_land": false,
+   "keys": [
+    {
+     "eye": [
+      7.5,
+      -7.2,
+      -3.4
+     ],
+     "look": [
+      19.5,
+      -7.5,
+      -12.6
+     ],
+     "fov": 60
+    },
+    {
+     "eye": [
+      11,
+      -7.1,
+      -6
+     ],
+     "look": [
+      25,
+      -6.6,
+      -17
+     ],
+     "fov": 60
+    }
+   ]
+  },
+  {
+   "name": "drowned-street",
+   "at": [
+    -1750,
+    0.0,
+    3890
+   ],
+   "hour": 12.5,
+   "weather": "clear",
+   "seconds": 10,
+   "settle": 4,
+   "under_land": false,
+   "keys": [
+    {
+     "eye": [
+      2,
+      -3,
+      -6
+     ],
+     "look": [
+      0,
+      -6,
+      14
+     ],
+     "fov": 60
+    },
+    {
+     "eye": [
+      -4,
+      -4,
+      6
+     ],
+     "look": [
+      1,
+      -6,
+      22
+     ],
+     "fov": 56
+    }
+   ]
+  },
+  {
+   "name": "volcano",
+   "at": [
+    1540,
+    7610
+   ],
+   "hour": 17.95,
+   "weather": "clear",
+   "seconds": 12,
+   "beat": [
+    540,
+    -2
+   ],
+   "keys": [
+    {
+     "eye": [
+      330,
+      60,
+      -250
+     ],
+     "look": [
+      0,
+      40,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      260,
+      110,
+      -300
+     ],
+     "look": [
+      0,
+      60,
+      0
+     ],
+     "fov": 48
+    }
+   ]
+  },
+  {
+   "name": "volcano-close",
+   "at": [
+    1540,
+    7610
+   ],
+   "hour": 17.8,
+   "weather": "clear",
+   "seconds": 9,
+   "beat": [
+    540,
+    6
+   ],
+   "keys": [
+    {
+     "eye": [
+      -150,
+      75,
+      -120
+     ],
+     "look": [
+      0,
+      20,
+      0
+     ],
+     "fov": 55
+    },
+    {
+     "eye": [
+      -110,
+      60,
+      -150
+     ],
+     "look": [
+      0,
+      40,
+      0
+     ],
+     "fov": 50
+    }
+   ]
+  },
+  {
+   "name": "migration",
+   "at": "oakhaven_gate",
+   "hour": 8,
+   "weather": "clear",
+   "event": "migration",
+   "settle": 5,
+   "seconds": 12,
+   "keys": [
+    {
+     "eye": [
+      46,
+      16,
+      40
+     ],
+     "look": [
+      0,
+      1,
+      -4
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      20,
+      5,
+      46
+     ],
+     "look": [
+      0,
+      2,
+      4
+     ],
+     "fov": 45
+    }
+   ]
+  },
+  {
+   "name": "stag",
+   "at": "brambleford_gate",
+   "hour": 8,
+   "weather": "clear",
+   "event": "white_stag",
+   "settle": 4,
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      7,
+      1.4,
+      9
+     ],
+     "look": [
+      0,
+      1.6,
+      0
+     ],
+     "fov": 40
+    },
+    {
+     "eye": [
+      4.5,
+      2,
+      7
+     ],
+     "look": [
+      0,
+      1.9,
+      0
+     ],
+     "fov": 36
+    }
+   ]
+  },
+  {
+   "name": "star",
+   "at": "wayfarers_rest",
+   "hour": 20.4,
+   "weather": "clear",
+   "event": "fallen_star",
+   "settle": 1,
+   "seconds": 12,
+   "keys": [
+    {
+     "eye": [
+      18,
+      5,
+      -26
+     ],
+     "look": [
+      0,
+      8,
+      0
+     ],
+     "fov": 60
+    },
+    {
+     "eye": [
+      12,
+      4,
+      -18
+     ],
+     "look": [
+      0,
+      2,
+      0
+     ],
+     "fov": 52
+    }
+   ]
+  },
+  {
+   "name": "moon-night",
+   "at": "cider_press_commons",
+   "hour": 21.2,
+   "weather": "clear",
+   "event": "moon_night",
+   "settle": 4,
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      3,
+      1.5,
+      14
+     ],
+     "look": [
+      0,
+      3.5,
+      0
+     ],
+     "fov": 55
+    },
+    {
+     "eye": [
+      -6,
+      4,
+      16
+     ],
+     "look": [
+      0,
+      5,
+      0
+     ],
+     "fov": 60
+    }
+   ]
+  },
+  {
+   "name": "whales-valenport",
+   "at": [
+    -2940,
+    -335
+   ],
+   "hour": 9.5,
+   "weather": "clear",
+   "event": "whale_passage",
+   "settle": 1,
+   "seconds": 14,
+   "keys": [
+    {
+     "eye": [
+      42,
+      9,
+      -26
+     ],
+     "look": [
+      0,
+      1,
+      12
+     ],
+     "fov": 45
+    },
+    {
+     "eye": [
+      30,
+      6,
+      -4
+     ],
+     "look": [
+      0,
+      1.5,
+      16
+     ],
+     "fov": 40
+    }
+   ]
+  },
+  {
+   "name": "whales-south",
+   "at": [
+    -1810,
+    3775
+   ],
+   "hour": 9.5,
+   "weather": "clear",
+   "event": "whale_passage",
+   "settle": 1,
+   "seconds": 14,
+   "keys": [
+    {
+     "eye": [
+      42,
+      9,
+      -26
+     ],
+     "look": [
+      0,
+      1,
+      12
+     ],
+     "fov": 45
+    },
+    {
+     "eye": [
+      30,
+      6,
+      -4
+     ],
+     "look": [
+      0,
+      1.5,
+      16
+     ],
+     "fov": 40
+    }
+   ]
+  },
+  {
+   "name": "whales-cold",
+   "at": [
+    1150,
+    -4740
+   ],
+   "hour": 9.5,
+   "weather": "clear",
+   "event": "whale_passage",
+   "settle": 1,
+   "seconds": 14,
+   "keys": [
+    {
+     "eye": [
+      42,
+      9,
+      -26
+     ],
+     "look": [
+      0,
+      1,
+      12
+     ],
+     "fov": 45
+    },
+    {
+     "eye": [
+      30,
+      6,
+      -4
+     ],
+     "look": [
+      0,
+      1.5,
+      16
+     ],
+     "fov": 40
+    }
+   ]
+  },
+  {
+   "name": "whales-east",
+   "at": [
+    6700,
+    760
+   ],
+   "hour": 9.5,
+   "weather": "clear",
+   "event": "whale_passage",
+   "settle": 1,
+   "seconds": 14,
+   "keys": [
+    {
+     "eye": [
+      42,
+      9,
+      -26
+     ],
+     "look": [
+      0,
+      1,
+      12
+     ],
+     "fov": 45
+    },
+    {
+     "eye": [
+      30,
+      6,
+      -4
+     ],
+     "look": [
+      0,
+      1.5,
+      16
+     ],
+     "fov": 40
+    }
+   ]
+  }
+ ]
+}

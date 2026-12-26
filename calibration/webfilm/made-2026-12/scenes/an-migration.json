@@ -1,0 +1,1 @@
+{"scenes": [{"name": "migration", "at": [3700, -350], "hour": 8, "weather": "clear", "event": "migration", "settle": 5, "seconds": 12, "keys": [{"eye": [46, 16, 40], "look": [0, 1, -4], "fov": 50}, {"eye": [20, 5, 46], "look": [0, 2, 4], "fov": 45}], "yaw": 70}]}

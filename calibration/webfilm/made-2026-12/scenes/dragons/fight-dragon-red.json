@@ -1,0 +1,90 @@
+{
+ "hero": {
+  "class": "wizard",
+  "people": "human",
+  "level": 60
+ },
+ "scenes": [
+  {
+   "name": "fight-dragon-red",
+   "at": "front_korrath_line",
+   "hour": 17.2,
+   "weather": "clear",
+   "hero": true,
+   "follow": false,
+   "settle": 6,
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      -19,
+      1.9,
+      2
+     ],
+     "look": [
+      0,
+      3.5,
+      3
+     ],
+     "fov": 54
+    },
+    {
+     "eye": [
+      -17,
+      1.7,
+      -6
+     ],
+     "look": [
+      0,
+      3.4,
+      0
+     ],
+     "fov": 56
+    }
+   ],
+   "act": [
+    {
+     "t": -3,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "vaelryx",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -1.6,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -1.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "ice_comet"
+     }
+    },
+    {
+     "t": 4.2,
+     "intent": {
+      "UseAbility": "sunstrike"
+     }
+    },
+    {
+     "t": 8,
+     "intent": {
+      "UseAbility": "spark_lance"
+     }
+    }
+   ]
+  }
+ ]
+}

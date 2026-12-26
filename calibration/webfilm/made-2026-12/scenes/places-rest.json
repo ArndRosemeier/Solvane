@@ -1,0 +1,174 @@
+{
+ "scenes": [
+  {
+   "name": "pale-conclave",
+   "at": "pale_conclave_astrolabe",
+   "hour": 13,
+   "weather": "clear",
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      3,
+      3.2,
+      -1
+     ],
+     "look": [
+      -7,
+      3,
+      9
+     ]
+    },
+    {
+     "eye": [
+      -3,
+      3.8,
+      -1
+     ],
+     "look": [
+      7,
+      4,
+      9
+     ]
+    }
+   ],
+   "under_land": true
+  },
+  {
+   "name": "sheared-spire",
+   "at": "sheared_spire_library",
+   "hour": 13,
+   "weather": "clear",
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      3,
+      3.2,
+      0
+     ],
+     "look": [
+      -8,
+      2.4,
+      9
+     ]
+    },
+    {
+     "eye": [
+      -3,
+      3.2,
+      0
+     ],
+     "look": [
+      8,
+      2.6,
+      9
+     ]
+    }
+   ],
+   "under_land": true
+  },
+  {
+   "name": "cistern",
+   "at": "undercroft_cistern",
+   "hour": 13,
+   "weather": "clear",
+   "seconds": 9,
+   "keys": [
+    {
+     "eye": [
+      -3,
+      3.2,
+      0
+     ],
+     "look": [
+      8,
+      2.4,
+      9
+     ]
+    },
+    {
+     "eye": [
+      0,
+      2.6,
+      -3
+     ],
+     "look": [
+      0,
+      2.8,
+      12
+     ]
+    }
+   ],
+   "under_land": true
+  },
+  {
+   "name": "barrow",
+   "at": "barrow_hill_oak",
+   "hour": 13,
+   "weather": "clear",
+   "seconds": 9,
+   "keys": [
+    {
+     "eye": [
+      3,
+      2.6,
+      -2
+     ],
+     "look": [
+      0,
+      4,
+      12
+     ]
+    },
+    {
+     "eye": [
+      -2.5,
+      3.2,
+      0
+     ],
+     "look": [
+      0,
+      4,
+      12
+     ]
+    }
+   ],
+   "under_land": true
+  },
+  {
+   "name": "sovereign",
+   "at": "sovereign_bath",
+   "hour": 13,
+   "weather": "clear",
+   "seconds": 9,
+   "keys": [
+    {
+     "eye": [
+      3,
+      3.2,
+      0
+     ],
+     "look": [
+      -8,
+      2.4,
+      9
+     ]
+    },
+    {
+     "eye": [
+      -3,
+      3.0,
+      0
+     ],
+     "look": [
+      8,
+      2.6,
+      9
+     ]
+    }
+   ],
+   "under_land": true
+  }
+ ]
+}

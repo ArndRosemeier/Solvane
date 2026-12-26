@@ -1,0 +1,303 @@
+{
+ "hero": {
+  "class": "wizard",
+  "people": "human",
+  "level": 60
+ },
+ "scenes": [
+  {
+   "name": "try-red",
+   "at": "front_korrath_line",
+   "hour": 17.2,
+   "weather": "clear",
+   "hero": true,
+   "follow": false,
+   "settle": 6,
+   "still": true,
+   "keys": [
+    {
+     "eye": [
+      20,
+      2,
+      4
+     ],
+     "look": [
+      0,
+      3.4,
+      5
+     ],
+     "fov": 56
+    },
+    {
+     "eye": [
+      -20,
+      2,
+      4
+     ],
+     "look": [
+      0,
+      3.4,
+      5
+     ],
+     "fov": 56
+    },
+    {
+     "eye": [
+      10,
+      2,
+      -13
+     ],
+     "look": [
+      0,
+      3.6,
+      6
+     ],
+     "fov": 58
+    },
+    {
+     "eye": [
+      -10,
+      2,
+      -13
+     ],
+     "look": [
+      0,
+      3.6,
+      6
+     ],
+     "fov": 58
+    },
+    {
+     "eye": [
+      17,
+      2,
+      20
+     ],
+     "look": [
+      0,
+      3.2,
+      4
+     ],
+     "fov": 56
+    },
+    {
+     "eye": [
+      -17,
+      2,
+      20
+     ],
+     "look": [
+      0,
+      3.2,
+      4
+     ],
+     "fov": 56
+    },
+    {
+     "eye": [
+      28,
+      9,
+      -14
+     ],
+     "look": [
+      0,
+      3,
+      5
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      5,
+      1.5,
+      -7
+     ],
+     "look": [
+      -1,
+      4,
+      8
+     ],
+     "fov": 66
+    }
+   ],
+   "act": [
+    {
+     "t": -3,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "vaelryx",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -1.6,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -1.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "ice_comet"
+     }
+    }
+   ]
+  },
+  {
+   "name": "try-snow",
+   "at": "front_cold_clutch",
+   "hour": 15.4,
+   "weather": "clear",
+   "hero": true,
+   "follow": false,
+   "settle": 6,
+   "still": true,
+   "keys": [
+    {
+     "eye": [
+      20,
+      2,
+      4
+     ],
+     "look": [
+      0,
+      3.4,
+      5
+     ],
+     "fov": 56
+    },
+    {
+     "eye": [
+      -20,
+      2,
+      4
+     ],
+     "look": [
+      0,
+      3.4,
+      5
+     ],
+     "fov": 56
+    },
+    {
+     "eye": [
+      10,
+      2,
+      -13
+     ],
+     "look": [
+      0,
+      3.6,
+      6
+     ],
+     "fov": 58
+    },
+    {
+     "eye": [
+      -10,
+      2,
+      -13
+     ],
+     "look": [
+      0,
+      3.6,
+      6
+     ],
+     "fov": 58
+    },
+    {
+     "eye": [
+      17,
+      2,
+      20
+     ],
+     "look": [
+      0,
+      3.2,
+      4
+     ],
+     "fov": 56
+    },
+    {
+     "eye": [
+      -17,
+      2,
+      20
+     ],
+     "look": [
+      0,
+      3.2,
+      4
+     ],
+     "fov": 56
+    },
+    {
+     "eye": [
+      28,
+      9,
+      -14
+     ],
+     "look": [
+      0,
+      3,
+      5
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      5,
+      1.5,
+      -7
+     ],
+     "look": [
+      -1,
+      4,
+      8
+     ],
+     "fov": 66
+    }
+   ],
+   "act": [
+    {
+     "t": -3,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "vaelryx",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -1.6,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -1.2,
+     "intent": "TabTarget"
+    },
+    {
+     "t": 0,
+     "intent": {
+      "UseAbility": "ice_comet"
+     }
+    }
+   ]
+  }
+ ]
+}

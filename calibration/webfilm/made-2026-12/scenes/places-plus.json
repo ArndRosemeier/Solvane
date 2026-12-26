@@ -1,0 +1,969 @@
+{
+ "scenes": [
+  {
+   "name": "migration",
+   "at": [
+    3700,
+    -350
+   ],
+   "hour": 8,
+   "weather": "clear",
+   "event": "migration",
+   "settle": 5,
+   "seconds": 12,
+   "keys": [
+    {
+     "eye": [
+      46,
+      16,
+      40
+     ],
+     "look": [
+      0,
+      1,
+      -4
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      20,
+      5,
+      46
+     ],
+     "look": [
+      0,
+      2,
+      4
+     ],
+     "fov": 45
+    }
+   ],
+   "yaw": 70
+  },
+  {
+   "name": "sylvaris",
+   "at": "sylvaris_canopy",
+   "hour": 17.5,
+   "weather": "clear",
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      1.5,
+      2.6,
+      -5
+     ],
+     "look": [
+      0,
+      3,
+      14
+     ]
+    },
+    {
+     "eye": [
+      -8,
+      9,
+      -16
+     ],
+     "look": [
+      0,
+      3,
+      16
+     ]
+    }
+   ]
+  },
+  {
+   "name": "sylvaris-night",
+   "at": "sylvaris_canopy",
+   "hour": 16.6,
+   "weather": "clear",
+   "seconds": 11,
+   "keys": [
+    {
+     "eye": [
+      -5,
+      7,
+      -12
+     ],
+     "look": [
+      0,
+      3,
+      15
+     ]
+    },
+    {
+     "eye": [
+      1.5,
+      3.4,
+      -6
+     ],
+     "look": [
+      0,
+      3.6,
+      14
+     ]
+    }
+   ],
+   "clock": 150
+  },
+  {
+   "name": "vael-root",
+   "at": "vael_root_canopy",
+   "hour": 9,
+   "weather": "clear",
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      -8,
+      9,
+      -16
+     ],
+     "look": [
+      0,
+      3,
+      16
+     ]
+    },
+    {
+     "eye": [
+      1.5,
+      2.6,
+      -5
+     ],
+     "look": [
+      0,
+      3,
+      14
+     ]
+    }
+   ]
+  },
+  {
+   "name": "cinderwick",
+   "at": "cinderwick",
+   "hour": 17.45,
+   "weather": "clear",
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      26,
+      62,
+      -125
+     ],
+     "look": [
+      0,
+      4,
+      40
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      -6,
+      26,
+      -48
+     ],
+     "look": [
+      0,
+      5,
+      40
+     ],
+     "fov": 50
+    }
+   ]
+  },
+  {
+   "name": "solkara",
+   "at": "solkara",
+   "hour": 17.3,
+   "weather": "clear",
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      1.5,
+      2.6,
+      -5
+     ],
+     "look": [
+      0,
+      3,
+      14
+     ]
+    },
+    {
+     "eye": [
+      -16,
+      24,
+      -44
+     ],
+     "look": [
+      0,
+      6,
+      20
+     ]
+    }
+   ]
+  },
+  {
+   "name": "solkara-wide",
+   "at": [
+    -1250,
+    4650
+   ],
+   "hour": 17.2,
+   "weather": "clear",
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      60,
+      70,
+      -230
+     ],
+     "look": [
+      0,
+      20,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      -110,
+      50,
+      -150
+     ],
+     "look": [
+      0,
+      24,
+      0
+     ],
+     "fov": 46
+    }
+   ]
+  },
+  {
+   "name": "valenport",
+   "at": "valenport_gate",
+   "hour": 17.5,
+   "weather": "clear",
+   "seconds": 9,
+   "keys": [
+    {
+     "eye": [
+      -8,
+      9,
+      -16
+     ],
+     "look": [
+      0,
+      3,
+      16
+     ]
+    },
+    {
+     "eye": [
+      0.5,
+      2.6,
+      2
+     ],
+     "look": [
+      0,
+      3.2,
+      18
+     ]
+    }
+   ]
+  },
+  {
+   "name": "valenport-wide",
+   "at": [
+    -2450,
+    -520
+   ],
+   "hour": 17.35,
+   "weather": "clear",
+   "seconds": 11,
+   "keys": [
+    {
+     "eye": [
+      0,
+      110,
+      330
+     ],
+     "look": [
+      0,
+      18,
+      0
+     ],
+     "fov": 48
+    },
+    {
+     "eye": [
+      -190,
+      80,
+      250
+     ],
+     "look": [
+      0,
+      22,
+      0
+     ],
+     "fov": 44
+    }
+   ]
+  },
+  {
+   "name": "grom-vash",
+   "at": "grom_vash_gate",
+   "hour": 17.45,
+   "weather": "clear",
+   "seconds": 9,
+   "keys": [
+    {
+     "eye": [
+      -8,
+      9,
+      -16
+     ],
+     "look": [
+      0,
+      3,
+      16
+     ]
+    },
+    {
+     "eye": [
+      0,
+      2.6,
+      1
+     ],
+     "look": [
+      0,
+      2.8,
+      18
+     ]
+    }
+   ]
+  },
+  {
+   "name": "grom-wide",
+   "at": [
+    4050,
+    -2650
+   ],
+   "hour": 17.2,
+   "weather": "clear",
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      0,
+      75,
+      -230
+     ],
+     "look": [
+      0,
+      12,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      80,
+      52,
+      -170
+     ],
+     "look": [
+      0,
+      14,
+      0
+     ],
+     "fov": 46
+    }
+   ]
+  },
+  {
+   "name": "kraghold",
+   "at": [
+    1770,
+    -4920
+   ],
+   "hour": 16.4,
+   "weather": "clear",
+   "seconds": 11,
+   "keys": [
+    {
+     "eye": [
+      0,
+      90,
+      260
+     ],
+     "look": [
+      0,
+      20,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      -170,
+      75,
+      190
+     ],
+     "look": [
+      0,
+      20,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      -250,
+      80,
+      20
+     ],
+     "look": [
+      0,
+      20,
+      0
+     ],
+     "fov": 50
+    }
+   ]
+  },
+  {
+   "name": "sylvaris-bay",
+   "at": [
+    6850,
+    760
+   ],
+   "hour": 17.6,
+   "weather": "clear",
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      -300,
+      105,
+      40
+     ],
+     "look": [
+      0,
+      20,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      -215,
+      60,
+      0
+     ],
+     "look": [
+      10,
+      16,
+      0
+     ],
+     "fov": 50
+    }
+   ]
+  },
+  {
+   "name": "sheared-spire-out",
+   "at": [
+    -1150,
+    1900
+   ],
+   "hour": 17.6,
+   "weather": "clear",
+   "seconds": 13,
+   "keys": [
+    {
+     "eye": [
+      120,
+      38,
+      40
+     ],
+     "look": [
+      0,
+      24,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      30,
+      46,
+      128
+     ],
+     "look": [
+      0,
+      22,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      -105,
+      42,
+      75
+     ],
+     "look": [
+      0,
+      24,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      -135,
+      34,
+      0
+     ],
+     "look": [
+      0,
+      25,
+      0
+     ],
+     "fov": 48
+    }
+   ]
+  },
+  {
+   "name": "concord-span",
+   "at": "outer_span",
+   "hour": 17.6,
+   "weather": "clear",
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      -8,
+      9,
+      -16
+     ],
+     "look": [
+      0,
+      3,
+      16
+     ]
+    },
+    {
+     "eye": [
+      0,
+      3.2,
+      4
+     ],
+     "look": [
+      0,
+      4,
+      40
+     ]
+    }
+   ]
+  },
+  {
+   "name": "three-arches",
+   "at": "three_arches_toll_bridge",
+   "hour": 8,
+   "weather": "clear",
+   "seconds": 9,
+   "keys": [
+    {
+     "eye": [
+      1.5,
+      2.6,
+      -5
+     ],
+     "look": [
+      0,
+      3,
+      14
+     ]
+    },
+    {
+     "eye": [
+      -8,
+      9,
+      -16
+     ],
+     "look": [
+      0,
+      3,
+      16
+     ]
+    }
+   ]
+  },
+  {
+   "name": "brambleford",
+   "at": "brambleford",
+   "hour": 9,
+   "weather": "clear",
+   "seconds": 9,
+   "keys": [
+    {
+     "eye": [
+      -8,
+      9,
+      -16
+     ],
+     "look": [
+      0,
+      3,
+      16
+     ]
+    },
+    {
+     "eye": [
+      3,
+      3,
+      -4
+     ],
+     "look": [
+      0,
+      3,
+      16
+     ]
+    }
+   ]
+  },
+  {
+   "name": "griffin",
+   "at": [
+    -700,
+    250
+   ],
+   "hour": 9.5,
+   "weather": "clear",
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      0,
+      50,
+      -165
+     ],
+     "look": [
+      0,
+      20,
+      0
+     ],
+     "fov": 52
+    },
+    {
+     "eye": [
+      -120,
+      48,
+      -115
+     ],
+     "look": [
+      0,
+      20,
+      0
+     ],
+     "fov": 50
+    },
+    {
+     "eye": [
+      -165,
+      42,
+      0
+     ],
+     "look": [
+      0,
+      20,
+      0
+     ],
+     "fov": 48
+    }
+   ]
+  },
+  {
+   "name": "front-far",
+   "at": "front_cold_clutch",
+   "hour": 15.5,
+   "weather": "clear",
+   "seconds": 9,
+   "keys": [
+    {
+     "eye": [
+      -8,
+      9,
+      -16
+     ],
+     "look": [
+      0,
+      3,
+      16
+     ]
+    },
+    {
+     "eye": [
+      3,
+      3,
+      -1
+     ],
+     "look": [
+      0,
+      2.4,
+      30
+     ],
+     "fov": 45
+    }
+   ]
+  },
+  {
+   "name": "bel-khaz",
+   "at": "bel_khaz_anvil",
+   "hour": 13,
+   "weather": "clear",
+   "seconds": 9,
+   "keys": [
+    {
+     "eye": [
+      -2.5,
+      2.4,
+      -4
+     ],
+     "look": [
+      0,
+      3,
+      12
+     ]
+    },
+    {
+     "eye": [
+      2,
+      3.4,
+      3
+     ],
+     "look": [
+      0,
+      4,
+      14
+     ],
+     "fov": 50
+    }
+   ],
+   "under_land": true
+  },
+  {
+   "name": "saint-veyn",
+   "at": "saint_veyn_nave",
+   "hour": 13,
+   "weather": "clear",
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      3,
+      3.2,
+      0
+     ],
+     "look": [
+      -8,
+      2.4,
+      9
+     ]
+    },
+    {
+     "eye": [
+      -3,
+      3.0,
+      0
+     ],
+     "look": [
+      8,
+      2.6,
+      9
+     ]
+    }
+   ],
+   "under_land": true
+  },
+  {
+   "name": "pale-conclave",
+   "at": "pale_conclave_astrolabe",
+   "hour": 13,
+   "weather": "clear",
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      3,
+      3.2,
+      -1
+     ],
+     "look": [
+      -7,
+      3,
+      9
+     ]
+    },
+    {
+     "eye": [
+      -3,
+      3.8,
+      -1
+     ],
+     "look": [
+      7,
+      4,
+      9
+     ]
+    }
+   ],
+   "under_land": true
+  },
+  {
+   "name": "sheared-spire",
+   "at": "sheared_spire_library",
+   "hour": 13,
+   "weather": "clear",
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      3,
+      3.2,
+      0
+     ],
+     "look": [
+      -8,
+      2.4,
+      9
+     ]
+    },
+    {
+     "eye": [
+      -3,
+      3.2,
+      0
+     ],
+     "look": [
+      8,
+      2.6,
+      9
+     ]
+    }
+   ],
+   "under_land": true
+  },
+  {
+   "name": "cistern",
+   "at": "undercroft_cistern",
+   "hour": 13,
+   "weather": "clear",
+   "seconds": 9,
+   "keys": [
+    {
+     "eye": [
+      -3,
+      3.2,
+      0
+     ],
+     "look": [
+      8,
+      2.4,
+      9
+     ]
+    },
+    {
+     "eye": [
+      0,
+      2.6,
+      -3
+     ],
+     "look": [
+      0,
+      2.8,
+      12
+     ]
+    }
+   ],
+   "under_land": true
+  },
+  {
+   "name": "barrow",
+   "at": "barrow_hill_oak",
+   "hour": 13,
+   "weather": "clear",
+   "seconds": 9,
+   "keys": [
+    {
+     "eye": [
+      3,
+      2.6,
+      -2
+     ],
+     "look": [
+      0,
+      4,
+      12
+     ]
+    },
+    {
+     "eye": [
+      -2.5,
+      3.2,
+      0
+     ],
+     "look": [
+      0,
+      4,
+      12
+     ]
+    }
+   ],
+   "under_land": true
+  },
+  {
+   "name": "sovereign",
+   "at": "sovereign_bath",
+   "hour": 13,
+   "weather": "clear",
+   "seconds": 9,
+   "keys": [
+    {
+     "eye": [
+      3,
+      3.2,
+      0
+     ],
+     "look": [
+      -8,
+      2.4,
+      9
+     ]
+    },
+    {
+     "eye": [
+      -3,
+      3.0,
+      0
+     ],
+     "look": [
+      8,
+      2.6,
+      9
+     ]
+    }
+   ],
+   "under_land": true
+  }
+ ]
+}

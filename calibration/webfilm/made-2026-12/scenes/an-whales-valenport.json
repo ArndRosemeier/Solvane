@@ -1,0 +1,1 @@
+{"scenes": [{"name": "whales-valenport", "at": [-2940, -335], "hour": 9.5, "weather": "clear", "event": "whale_passage", "settle": 1, "seconds": 14, "keys": [{"eye": [42, 9, -26], "look": [0, 1, 12], "fov": 45}, {"eye": [30, 6, -4], "look": [0, 1.5, 16], "fov": 40}]}]}

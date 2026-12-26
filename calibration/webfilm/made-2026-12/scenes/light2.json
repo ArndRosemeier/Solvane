@@ -1,0 +1,50 @@
+{
+ "scenes": [
+  {
+   "name": "light-blue_spring-13-norefresh",
+   "at": "caravan_pool_grotto/blue_spring",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      18.0,
+      4.5,
+      0
+     ],
+     "look": [
+      -10.0,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  },
+  {
+   "name": "light-dry_cistern-13-norefresh",
+   "at": "ash_well_cisterns/dry_cistern",
+   "hour": 13,
+   "still": true,
+   "under_land": true,
+   "settle": 1,
+   "keys": [
+    {
+     "eye": [
+      13.7,
+      4.5,
+      0
+     ],
+     "look": [
+      -7.6,
+      3.6,
+      0
+     ],
+     "fov": 62
+    }
+   ]
+  }
+ ]
+}

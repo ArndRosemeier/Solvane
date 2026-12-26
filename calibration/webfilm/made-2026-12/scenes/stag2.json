@@ -1,0 +1,41 @@
+{
+ "scenes": [
+  {
+   "name": "stag",
+   "at": "brambleford_gate",
+   "hour": 8,
+   "weather": "clear",
+   "event": "white_stag",
+   "settle": 4,
+   "seconds": 10,
+   "keys": [
+    {
+     "eye": [
+      7,
+      1.4,
+      9
+     ],
+     "look": [
+      0,
+      1.6,
+      0
+     ],
+     "fov": 40
+    },
+    {
+     "eye": [
+      4.5,
+      2,
+      7
+     ],
+     "look": [
+      0,
+      1.9,
+      0
+     ],
+     "fov": 36
+    }
+   ]
+  }
+ ]
+}
