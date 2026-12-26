@@ -52,8 +52,9 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
         true,
         set(3, &|k| {
             Ok(vec![
-                LodLevel::new(skin::blades(life::meadow(k, true)?, 0.5, 0.1)?, 12.),
-                LodLevel::new(skin::blades(life::meadow(k, false)?, 0.5, 0.1)?, 46.),
+                LodLevel::new(skin::blades(life::meadow(k, 0)?, 0.5, 0.1)?, 9.),
+                LodLevel::new(skin::blades(life::meadow(k, 1)?, 0.5, 0.1)?, 24.),
+                LodLevel::new(skin::blades(life::meadow(k, 2)?, 0.5, 0.1)?, 46.),
             ])
         })?,
     ));

@@ -11,18 +11,20 @@ use crate::land::strand::{self, SHELLS, SHINGLE};
 use engine::solids::Solid;
 use solvane_areas::noise::fbm2;
 
-const TABLE: &str = "coral_tables";
+pub(super) const TABLE: &str = "coral_tables";
 pub(super) const BOULDER: &str = "coral_boulders";
 const PINNACLE: &str = "coral_pinnacles";
-const STAGHORN: &str = "coral_staghorn";
-const ANTLER: &str = "coral_antlers";
-const BRAIN: &str = "coral_brains";
+pub(super) const STAGHORN: &str = "coral_staghorn";
+pub(super) const ANTLER: &str = "coral_antlers";
+pub(super) const BRAIN: &str = "coral_brains";
 pub(super) const SPONGES: &str = "coral_sponges";
-const FAN: &str = "coral_fans";
+pub(super) const FAN: &str = "coral_fans";
+pub(super) const LAGOON_LUMP: &str = "lagoon_lumps";
+pub(super) const LAGOON_TABLE: &str = "lagoon_tables";
 
 /// Each kind with its models (`game/assets/props/reef/`) and how far off
 /// their levels of detail are drawn, m. The last is the third one simplified.
-const KINDS: [(&str, &[&str], [f32; 4]); 8] = [
+const KINDS: [(&str, &[&str], [f32; 4]); 10] = [
     (TABLE, &["table_coral"], [7., 16., 30., 70.]),
     (BOULDER, &["boulder_a", "boulder_b"], [6., 14., 28., 60.]),
     (PINNACLE, &["pinnacle"], [10., 22., 45., 100.]),
@@ -31,6 +33,9 @@ const KINDS: [(&str, &[&str], [f32; 4]); 8] = [
     (BRAIN, &["brain"], [4., 9., 18., 35.]),
     (SPONGES, &["sponges"], [4., 9., 18., 33.]),
     (FAN, &["fan_crimson", "fan_violet", "fan_gold"], [4., 9., 18., 36.]),
+    // In the clear water of a lagoon one sees the heads from far off.
+    (LAGOON_LUMP, &["boulder_a", "boulder_b"], [6., 14., 28., 170.]),
+    (LAGOON_TABLE, &["table_coral"], [7., 16., 30., 130.]),
 ];
 
 /// The lattices of the big shapes and of the small ones, m.
@@ -456,7 +461,7 @@ pub(crate) fn over_the_deep(c: &Continent, i: i64, j: i64) -> Option<Deep> {
 pub(super) fn solid(kind: &str, at: &Place) -> Option<Solid> {
     let (wide, high) = match kind {
         PINNACLE => (1.15, 4.1),
-        BOULDER => (0.95, 1.3),
+        BOULDER | LAGOON_LUMP => (0.95, 1.3),
         _ => return None,
     };
     Some(Solid::post(at.position, wide * at.scale, high * at.scale))
