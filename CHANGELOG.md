@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.905 (2026-12-26)
+
+- **The sea fans of the reef are fans now, not slabs.** They are thin, finely branched nets one can see through, in crimson,
+  violet and gold, bowed by the current.
+- Tube sponges and the round growth on the boulders have pores, knobs and uneven rims.
+- Sea whips stand in long bows with side whips, where stiff white sticks stood before.
+
 ## 0.904 (2026-12-26)
 - Bodies in a fight no longer stand inside each other. Everybody keeps a distance that fits both bodies, a giant more than a wolf, and a pack spreads round its target instead of ending on one spot. This holds for the wars' soldiers too.
 - A summoned pet that runs at a foe goes round its owner, not through them.

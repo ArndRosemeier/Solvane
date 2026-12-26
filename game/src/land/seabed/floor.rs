@@ -66,7 +66,7 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
             true,
             set(count, &|k| {
                 let mesh = skin::coral(make(k)?)?;
-                let far = mesh.simplified(0.3);
+                let far = mesh.simplified(0.45);
                 Ok(vec![LodLevel::new(mesh, 17.), LodLevel::new(far, 52.)])
             })?,
         ));
