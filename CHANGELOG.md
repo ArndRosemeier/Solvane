@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.917 (2026-12-26)
+
+- A taller wave rolls in every so often on open beaches. It breaks farther out and carries a higher surge into the shallows. The foam drifts apart in ragged strands between waves (Engine 0.572).
+
 ## 0.916 (2026-12-26)
 
 - Beach waves break in sections. The lip rolls forward, low foam rushes ahead and spray rises where the crest lands hardest. The moving edge and the froth it leaves behind change more smoothly (Engine 0.570).
