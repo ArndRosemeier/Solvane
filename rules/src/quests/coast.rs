@@ -145,3 +145,15 @@ fn every_calling_can_offer_its_own_evidence_in_place_of_a_hunt() {
     }
     assert_eq!(heard, r.classes.keys().collect());
 }
+
+/// Four of the first hour's jobs once sent a newcomer after the same crabs
+/// (Arnd, 2026-12-26). The combs keep them; every other job has its own quarry.
+#[test]
+fn only_the_beach_combs_ask_for_shore_crabs() {
+    let (_, b) = catalogue();
+    let asks: Vec<_> = (b.file.quests.iter())
+        .filter(|q| q.steps.iter().any(|s| s.targets.iter().any(|t| t == "shore_crab")))
+        .map(|q| q.id.as_str())
+        .collect();
+    assert_eq!(asks, ["teeth_of_the_comb"]);
+}
