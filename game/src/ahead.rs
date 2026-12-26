@@ -79,6 +79,7 @@ impl Ahead {
         begun: Option<Self>,
         rules: &'static Rules,
     ) -> EngineResult<(Stage, Job<EngineResult<CreatureModels>>)> {
+        solvane_game::loading::tell(solvane_game::loading::Phase::World);
         let ahead = begun.map_or_else(|| Self::start(rules), Ok)?;
         ahead.materials.wait().map_err(bad)??;
         Ok((ahead.stage.wait().map_err(bad)??, ahead.creatures))

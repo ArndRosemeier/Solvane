@@ -165,3 +165,13 @@ work list of the niches paint-over above).
 
 Shot: `shots/polish-f60.webp`. Still short of the paint-over: the floor is
 cooler and its stones bigger, and the mist is a soft mass, not billows.
+
+## What the wait is for (2026-12-26)
+
+Arnd: "please make the loading tunnel explain each phase of the wait." Under the bar stand the
+phase's name and one line on what is being done (`game/src/loading/phases.rs`: `Phase::words`).
+The game tells the phase where it waits for the work (`loading::tell`); the view fades from one
+to the next and keeps each for 2.6 s at least, so short phases are passed by, never waited for.
+
+Shot: `shots/phases-towns.webp` (`LOADING_PHASE=7`). Without it the scene goes through all of
+them, 4 s each.

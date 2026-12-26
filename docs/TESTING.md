@@ -1080,7 +1080,8 @@ fingerprints must not change.
 
 ## What a run leaves behind
 
-- **`hitch.log`** in the folder the game runs from (`game\` for verify runs): every frame of 25 ms
+- **`hitch.log`** in the folder the game runs from (`game\` for verify runs; the session before is
+  `hitch-before.log`): every frame of 25 ms
   or more with its slow steps and the main thread's CPU time per phase. After loading there should be
   no new `HITCH` entries. Every 15 seconds a `MEMORY` line samples position, renderer frame,
   driver usage and budget, buffers, textures, models and geometry pages. `town_posts` counts

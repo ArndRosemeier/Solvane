@@ -103,6 +103,7 @@ Before extending loot, equipment magic, gear appearance or treasure placement, r
 | Start walking on streamed terrain | arrival::Entry::poll for startup, Arrival::put and Arrival::tick for travel (waits for the land, stands on top of the rock), Arrival::rescue for a body fallen through the floor | entry_covers_the_first_physics_step, entry_never_times_out_the_players_ground, a_player_put_inside_the_rock_stands_on_top_of_it |
 | Prepare what is the same for every character while the title shows | `ahead::Stage` (land, built sites, loader, props, wonders, dressing) → `prepare_play`. A new slow part that does not depend on the character starts there as a `Job`. | `SOLVANE_VERBOSE=1` start-up lines |
 | Make planning or land faster without changing the world | `areas::spread` (loops over all cores, answers in order), `Remembered::scope` (heights kept while land is made) | `land_cost` example: same fingerprints before and after |
+| Say what a part of the loading does (a new or longer part gets words of its own), under the passage | `loading::Phase` (its name and one line) and `loading::tell` where the work is waited for (`game/src/loading/phases.rs`); the view holds each line long enough to read and never holds the loading up. Look: `LOADING_PHASE=<n>` in `loading_view` | `every_phase_is_listed_in_its_place_and_explained`, `words_stay_long_enough_to_read_and_short_phases_are_passed_by` |
 | Prepare world entry | LandLoader::step, camps::prepare, DressingBatch::prepare → spawn_next and CombatHud::poll_art with MapUi::poll_art | minimap_preloads_its_own_markers_once, two_caves_share_a_model_but_keep_their_own_places, camp_handoff_requires_loader_props_and_instances_each_material_once, entry_art_uses_the_drawing_paths_on_each_skin |
 | Add bounties or parallel objectives | `QuestBook::eligible` checks `Kit::quest_access`. Use stable `objectives` keys, `Active::ready` and `QuestBook::payout` for both preview and payment. | `the_patrol_is_parallel_optional_and_paid_once_per_world_day` |
 | Show progress and a direction | Use `News::Progress` and `QuestBook::destination` with the minimap floor and `view::toward_deg`. Count visible HUD time. Never choose a mob for the player. | `both_shore_crabs_report_progress_before_looting`, `quest_arrows_turn_with_the_view_and_stop_on_arrival` |
@@ -315,7 +316,7 @@ take 25 ms shows.
   per frame. Loops over many things on the main thread go through Engine's frame threads,
   never `rayon` (`par_iter` from the main thread can stall a frame for 15 to 33 ms on Windows).
 - **The guard:** the game writes `hitch.log` beside itself (the folder it runs from; this
-  session only): every frame of 25 ms or more with its slow steps, the game's own parts by
+  session only, the one before is `hitch-before.log`): every frame of 25 ms or more with its slow steps, the game's own parts by
   name (`Parts` in `game/src/main.rs`: give a new part of the update its own
   `parts.mark(world, "<name>")`), and the main thread's CPU time per phase. Far less CPU time
   than the phase took means it waited (another thread, a lock, the GPU driver, a core); about

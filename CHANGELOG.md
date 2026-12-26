@@ -2,6 +2,26 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.943 (2026-12-26)
+
+- **Less stutter while you walk.** The game no longer works out all of the ground and the grass around you again every few
+  steps, only the new strip at the edge, and the bounce light's work is shared by several processor cores (Engine 0.593).
+- Far land holds still: cliffs and glowing cracks no longer sparkle in the distance, and painted ground reaches 6 km (Engine 0.591).
+- The hitch log of the session before is kept as `hitch-before.log`.
+
+## 0.942 (2026-12-26)
+
+- **The loading passage says what you are waiting for.** Under the bar stands what is being done just now, with a line that
+  explains it: the ground, the towns, the dungeons, the sounds, your clothes, the people near you, the view. Each line stays
+  long enough to read, and parts that are over sooner are passed by. The way back to the menu says so too.
+
+## 0.941 (2026-12-26)
+
+- **Steadier frames near your target frame rate.** The automatic quality changed how far details reach twice a second, even
+  while you stood still, and a whole town was sorted anew each time. It now settles on what your computer can draw.
+- Bounce light and soft contact shadows come back after a slow stretch. They used to stay off once they were taken away.
+- `hitch.log` says every 15 seconds how far details reach and at what scale the picture is drawn (Engine 0.589 and 0.590).
+
 ## 0.940 (2026-12-26)
 
 - **Things under the sea and on the beach are really there.** The brass air dome on the sea floor off Salvage Beach, the
