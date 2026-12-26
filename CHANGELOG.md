@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.913 (2026-12-26)
+## 0.914 (2026-12-26)
 
 - The shins of Tusk-Mother Brakk, the Star-Ash Titan and other big creatures no longer jump by up to a metre when one move
   becomes another. A knee now keeps to its side, for every creature (Engine 0.568).
@@ -10,6 +10,14 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - A cat or a farm animal that has just sat down or got up no longer begins the movement again for a single picture.
 - Birds hop and turn, and butterflies glide down to their flower, instead of being somewhere else in the next picture.
 - New tests measure farm animals, cats, every kind of wild animal and the great herd for anything that jumps or shakes.
+
+## 0.913 (2026-12-26)
+
+- **A forest of giant kelp stands in the sea below the lighthouse near Valenport.** Its pillars rise 9 to 14 m from broken,
+  overgrown rock to the surface, where their crowns float and show from above. A winding aisle of sand leads through it,
+  sunbeams fall through the gaps, and files of silver fish wind between the pillars.
+- Kelp and sea grass everywhere let the sun shine through their blades (Engine 0.566).
+- The low kelp and the plate corals of every reef have lighter shapes for farther off, so reefs draw faster.
 
 ## 0.912 (2026-12-26)
 

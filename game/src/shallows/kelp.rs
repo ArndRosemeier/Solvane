@@ -23,6 +23,7 @@ fn ribbon(
     age: f32,
     a: f32,
     height: f32,
+    cuts: usize,
 ) -> EngineResult<()> {
     let dir = radial(a);
     let dark = palette[0];
@@ -55,8 +56,8 @@ fn ribbon(
         [edge(-1.), center, edge(1.)]
     };
     let mut before = section(0.);
-    for i in 1..=20 {
-        let t = i as f32 / 20.;
+    for i in 1..=cuts {
+        let t = i as f32 / cuts as f32;
         let now = section(t);
         let color = dark
             .lerp(green, (t * 3.).min(1.))
@@ -75,6 +76,11 @@ fn ribbon(
 }
 
 pub(crate) fn model(seed: u64) -> EngineResult<Mesh> {
+    tuft(seed, 20)
+}
+
+/// The same tuft with its blades in `cuts` pieces: fewer for farther off.
+pub(crate) fn tuft(seed: u64, cuts: usize) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     let mut rng = Rng::new(seed);
     let colors = match seed % 5 {
@@ -97,7 +103,7 @@ pub(crate) fn model(seed: u64) -> EngineResult<Mesh> {
             ],
             colors[0],
         )?;
-        ribbon(&mut m, &mut rng, colors, i as f32 / 6., a, height)?;
+        ribbon(&mut m, &mut rng, colors, i as f32 / 6., a, height, cuts)?;
     }
     Ok(m)
 }

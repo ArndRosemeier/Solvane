@@ -290,7 +290,7 @@ const CLEAR_M: f32 = 90.0;
 
 impl Continent {
     /// The clear water over a great reef and the deep beside it, by its share.
-    pub fn reef_water(&self, x: f32, z: f32) -> Option<(&'static str, f32)> {
+    pub(super) fn reef_water(&self, x: f32, z: f32) -> Option<(&'static str, f32)> {
         let off = |r: &Reef| {
             let deep = r.drop(x, z, 1.0).map_or(0.0, |d| d.share);
             r.from_line(x, z) - r.spec.half_m - 0.7 * DEEP_M * deep

@@ -297,6 +297,9 @@ pub struct WaterTint {
     pub refraction: f32,
     pub foam: f32,
     pub caustics: f32,
+    /// How strongly sunbeams show under water (1 = as its scatter has it).
+    #[serde(default = "one")]
+    pub beams: f32,
     /// How strongly the surface mirrors the sky (1 = clean water; lower for
     /// scummy bog pools whose own murky colour shows).
     #[serde(default = "one")]
@@ -318,6 +321,7 @@ impl WaterTint {
             refraction: l.refraction,
             foam: l.foam,
             caustics: l.caustics,
+            beams: l.beams,
             reflections: l.reflections,
         }
     }
@@ -332,7 +336,7 @@ impl WaterTint {
             refraction: self.refraction,
             foam: self.foam,
             caustics: self.caustics,
-            beams: 1.0,
+            beams: self.beams,
             reflections: self.reflections,
         }
     }
@@ -342,7 +346,7 @@ impl WaterTint {
     /// cloud a clear lake.
     pub fn mix<'a>(parts: impl IntoIterator<Item = (Option<&'a WaterTint>, f32)>) -> WaterTint {
         let lake = WaterTint::of(&engine::water::WaterLook::lake());
-        let (mut w, mut ab, mut sc, mut rest) = (0.0f32, [0.0f32; 3], [0.0f32; 3], [0.0f32; 7]);
+        let (mut w, mut ab, mut sc, mut rest) = (0.0f32, [0.0f32; 3], [0.0f32; 3], [0.0f32; 8]);
         for (t, k) in parts {
             if k <= 0.0 {
                 continue;
@@ -361,8 +365,9 @@ impl WaterTint {
                 t.foam,
                 t.caustics,
                 t.reflections,
+                t.beams,
             ];
-            for i in 0..7 {
+            for i in 0..rest.len() {
                 rest[i] += k * r[i];
             }
         }
@@ -379,6 +384,7 @@ impl WaterTint {
             foam: rest[4] / w,
             caustics: rest[5] / w,
             reflections: rest[6] / w,
+            beams: rest[7] / w,
         }
     }
 
@@ -441,6 +447,7 @@ impl WaterTint {
             rel(self.absorption[i], other.absorption[i]) < 0.02
                 && rel(self.scatter[i], other.scatter[i]) < 0.02
         }) && (self.caustics - other.caustics).abs() < 0.02
+            && (self.beams - other.beams).abs() < 0.02
             && (self.refraction - other.refraction).abs() < 0.02
     }
 }
@@ -847,10 +854,11 @@ mod tests {
             assert!(
                 id == super::WaterTint::FRESH
                     || id == solvane_areas::continent::coral::REEF_WATER
+                    || id == solvane_areas::continent::kelp::KELP_WATER
                     || map.regions.iter().any(|g| &g.biome == id)
                     || pockets.pockets.iter().any(|p| &p.id == id)
                     || solvane_base::repo::data().join(format!("dungeons/{id}.json")).is_file(),
-                "light.json water names no region, reef, pocket or dungeon: {id}"
+                "light.json water names no region, reef, forest, pocket or dungeon: {id}"
             );
         }
     }
