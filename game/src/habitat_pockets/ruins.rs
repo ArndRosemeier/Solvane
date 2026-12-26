@@ -84,7 +84,7 @@ pub(super) fn wall_stub(d: &mut Dress) {
         .with_yaw_deg(rng.range([0.0, 360.0]))
         .with_roll_deg(roll)
         .with_scale(sc);
-        place_prop_in_tile(tile, lods, cplace, None, false);
+        place_prop_in_tile(tile, hab, lods, cplace, None, solid);
     }
 
     // Sharp angular weathered limestone rubble blocks along the foot (NEVER
@@ -104,7 +104,7 @@ pub(super) fn wall_stub(d: &mut Dress) {
         let place = Place::new(p[0], c.drawn_height(p[0], p[1]) - 0.22 * sc, p[1])
             .with_yaw_deg(rng.range([0.0, 360.0]))
             .with_stretch(Vec3::new(sc * 1.05, sc * 0.85, sc * 0.92));
-        place_if_in_tile(tile, lod, place, None, false);
+        place_if_in_tile(tile, hab, lod, place, solid);
     }
     // Leafy hedge_wild & ferns crowding the wall base (kept strictly off den sightline).
     for i in 0..10 {
@@ -183,9 +183,7 @@ pub(super) fn barrow(d: &mut Dress) {
             .with_pitch_deg(pitch)
             .with_roll_deg(roll)
             .with_stretch(stretch);
-        let s = (solid && !fallen)
-            .then(|| Solid::post(Vec3::new(p[0], gh, p[1]), sc * 0.65, stretch.y * 0.72));
-        place_if_in_tile(tile, lod, place, s, solid && !fallen);
+        place_if_in_tile(tile, hab, lod, place, solid);
     }
     // 0-2 sentinel cypresses at perimeter in Downs / Vale.
     if pk.region == "suncoast_downs" || pk.region == "brambleford_vale" {

@@ -90,7 +90,7 @@ pub(super) fn copse(d: &mut Dress) {
         );
         if let Some(flank) = flank.filter(|_| has_fungi) {
             let fp = flank.with_scale(fsc);
-            place_prop_in_tile(tile, &hab.shelf_fungi, fp, None, false);
+            place_prop_in_tile(tile, hab, &hab.shelf_fungi, fp, None, false);
         }
     }
     let sa = rng.range([0.0, TAU]);
@@ -304,7 +304,7 @@ pub(super) fn fallen_giant(d: &mut Dress) {
             trunk_yaw,
         )
     });
-    place_prop_in_tile(tile, &hab.fallen_giant_trunk, trunk_place, trunk_solid, solid);
+    place_prop_in_tile(tile, hab, &hab.fallen_giant_trunk, trunk_place, trunk_solid, solid);
 
     // 1-2 sturdy forked crown boughs at the far crown end using scaled trunk segments.
     let stub_n = rng.count([1, 2]) as usize;
@@ -334,7 +334,7 @@ pub(super) fn fallen_giant(d: &mut Dress) {
             .with_yaw_deg(l_yaw)
             .with_roll_deg(l_roll)
             .with_stretch(Vec3::new(l_len / 10.26, bsc, bsc));
-        place_prop_in_tile(tile, &hab.fallen_giant_trunk, bplace, None, false);
+        place_prop_in_tile(tile, hab, &hab.fallen_giant_trunk, bplace, None, solid);
     }
 
     // Dramatic multi-material `prop_root_plate.glb` (3.35 m tall at scale 1.0 ->
@@ -353,7 +353,7 @@ pub(super) fn fallen_giant(d: &mut Dress) {
             pk.yaw_deg,
         )
     });
-    place_prop_in_tile(tile, &hab.root_plate, rp_place, rp_solid, solid);
+    place_prop_in_tile(tile, hab, &hab.root_plate, rp_place, rp_solid, solid);
 
     // Exposed mossy boulders & stones tumbled inside and around the root crater pit.
     for (k, (ox, oz, s_mul)) in [
@@ -372,7 +372,7 @@ pub(super) fn fallen_giant(d: &mut Dress) {
         let place = Place::new(sp[0], gh - sc * 0.30, sp[1])
             .with_yaw_deg(rng.range([0.0, 360.0]))
             .with_stretch(Vec3::new(sc * 1.15, sc * 0.78, sc));
-        place_if_in_tile(tile, lod, place, None, false);
+        place_if_in_tile(tile, hab, lod, place, solid);
     }
 
     // Spider funnel web & silk cocoon tucked under the shaded root-plate
@@ -384,13 +384,13 @@ pub(super) fn fallen_giant(d: &mut Dress) {
         let wplace = Place::new(wp[0], wy, wp[1])
             .with_yaw_deg(pk.yaw_deg + 180.0 + web_side * 28.0)
             .with_scale(rng.range([0.85, 1.15]));
-        place_prop_in_tile(tile, &hab.spider_web_funnel, wplace, None, false);
+        place_prop_in_tile(tile, hab, &hab.spider_web_funnel, wplace, None, false);
 
         let cp = pk.to_world(web_side * 0.85, z0 - 1.05);
         let cplace = Place::new(cp[0], c.drawn_height(cp[0], cp[1]) - 0.02, cp[1])
             .with_yaw_deg(rng.range([0.0, 360.0]))
             .with_scale(rng.range([0.75, 1.05]));
-        place_prop_in_tile(tile, &hab.spider_cocoon, cplace, None, false);
+        place_prop_in_tile(tile, hab, &hab.spider_cocoon, cplace, None, false);
     }
 
     // Realistically scaled shelf fungi brackets clinging along the lower bark flank.
@@ -403,7 +403,7 @@ pub(super) fn fallen_giant(d: &mut Dress) {
         let place = Place::new(at.x, at.y, at.z)
             .with_yaw_deg(trunk_yaw + if side > 0.0 { 0.0 } else { 180.0 })
             .with_scale(rng.range([0.55, 0.85]));
-        place_prop_in_tile(tile, &hab.shelf_fungi, place, None, false);
+        place_prop_in_tile(tile, hab, &hab.shelf_fungi, place, None, false);
     }
 
     trunk_ferns(pk, c, models, tile, rng, half);
@@ -499,7 +499,7 @@ pub(super) fn glade(d: &mut Dress) {
         );
         let size = rng.range([0.80, 1.15]);
         if let Some(flank) = flank {
-            place_prop_in_tile(tile, &hab.shelf_fungi, flank.with_scale(size), None, false);
+            place_prop_in_tile(tile, hab, &hab.shelf_fungi, flank.with_scale(size), None, false);
         }
         for f in 0..3 {
             let off = (f as f32 - 1.0) * 1.45;
@@ -539,7 +539,7 @@ pub(super) fn glade(d: &mut Dress) {
             let fplace = Place::new(fx, c.drawn_height(fx, fz) - 0.04, fz)
                 .with_yaw_deg(rng.range([0.0, 360.0]))
                 .with_scale(rng.range([0.88, 1.48]));
-            place_prop_in_tile(tile, &hab.meadow_wildflowers, fplace, None, false);
+            place_prop_in_tile(tile, hab, &hab.meadow_wildflowers, fplace, None, false);
         }
     }
     // 4-6 young slender saplings regenerating inside the sunny clearing margin.
@@ -618,7 +618,7 @@ pub(super) fn acacia_island(d: &mut Dress) {
         .with_scale(tsc);
     let tsolid =
         solid.then(|| Solid::post(Vec3::new(tp[0], ty, tp[1]), 0.85 * tsc, 2.0 * tsc));
-    place_prop_in_tile(tile, &hab.termite_mound, tplace, tsolid, solid);
+    place_prop_in_tile(tile, hab, &hab.termite_mound, tplace, tsolid, solid);
 
     let tree_n = (5 + ((r - 14.0).max(0.0) * 0.25) as usize).clamp(5, 8);
     for i in 0..tree_n {
@@ -690,8 +690,6 @@ pub(super) fn acacia_island(d: &mut Dress) {
         let place = Place::new(p[0], gh - 0.34 * bsc, p[1])
             .with_yaw_deg(rng.range([0.0, 360.0]))
             .with_stretch(Vec3::new(bsc * 1.1, bsc * 0.65, bsc));
-        let s =
-            solid.then(|| Solid::post(Vec3::new(p[0], gh, p[1]), bsc * 0.72, bsc * 0.55));
-        place_if_in_tile(tile, lod, place, s, solid);
+        place_if_in_tile(tile, hab, lod, place, solid);
     }
 }

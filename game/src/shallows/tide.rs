@@ -206,7 +206,7 @@ impl Tide {
     pub(super) fn install(&mut self, world: &mut World, mut plan: Plan) -> EngineResult<()> {
         if let Some(mut kit) = plan.kit.take() {
             for mesh in kit.props.drain(..) {
-                self.models.push(instance(world, mesh, &[], 28.)?);
+                self.models.push(adrift(world, mesh, 28.)?);
             }
             self.kit = Some(kit);
         }

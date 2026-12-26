@@ -118,7 +118,7 @@ pub(super) fn gully(d: &mut Dress) {
 /// 8. DRY_WASH: Open cobble-and-gravel desert channel framed by dry un-mossed
 /// sandstone boulders/cobble bars, driftwood logs, and outer-rim dry scrub.
 pub(super) fn dry_wash(d: &mut Dress) {
-    let Dress { camps, pk, c, models, hab, ref mut rng, ref mut tile, .. } = *d;
+    let Dress { camps, pk, c, models, hab, solid, ref mut rng, ref mut tile, .. } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let camp_blocked = |x: f32, z: f32| camp_clear(camps, x, z, 0.0);
@@ -171,7 +171,7 @@ pub(super) fn dry_wash(d: &mut Dress) {
             .with_roll_deg(rng.range([-7.0, 7.0]))
             .with_stretch(stretch)
             .with_tint(tint);
-        place_if_in_tile(tile, lod, place, None, false);
+        place_if_in_tile(tile, hab, lod, place, solid);
     }
     // Dry scrub strictly on the OUTER rims (hw * 1.08..1.55) so the entire
     // wash channel sightline stays completely unobstructed at 2.5 m eye height.
@@ -314,7 +314,7 @@ pub(super) fn pond(d: &mut Dress) {
         let place = Place::new(p[0], c.drawn_height(p[0], p[1]) - 0.34 * sc, p[1])
             .with_yaw_deg(rng.range([0.0, 360.0]))
             .with_stretch(Vec3::new(sc, sc * 0.78, sc * 0.92));
-        place_if_in_tile(tile, lod, place, None, false);
+        place_if_in_tile(tile, hab, lod, place, solid);
     }
 }
 
@@ -364,8 +364,7 @@ pub(super) fn spring(d: &mut Dress) {
             .with_yaw_deg(pk.yaw_deg + rng.range([-40.0, 40.0]))
             .with_pitch_deg(rng.range([-6.0, 8.0]))
             .with_stretch(stretch);
-        let s = solid.then(|| Solid::post(Vec3::new(p[0], gh, p[1]), sc * 0.72, sc * 0.78));
-        place_if_in_tile(tile, lod, place, s, solid);
+        place_if_in_tile(tile, hab, lod, place, solid);
     }
     // Shoreline reeds & ferns framing the round pool (leaving front +Z
     // seep lip open so the clear pool reflects the sky).
@@ -407,7 +406,7 @@ pub(super) fn spring(d: &mut Dress) {
         let place = Place::new(p[0], c.drawn_height(p[0], p[1]) - sc * 0.42, p[1])
             .with_yaw_deg(rng.range([0.0, 360.0]))
             .with_stretch(Vec3::new(sc * 1.1, sc * 0.65, sc * 0.95));
-        place_if_in_tile(tile, lod, place, None, false);
+        place_if_in_tile(tile, hab, lod, place, solid);
     }
     let veg_n = ((runnel_m * 1.45) as usize).clamp(16, 34);
     for i in 0..veg_n {
@@ -475,8 +474,7 @@ pub(super) fn waterhole(d: &mut Dress) {
         let place = Place::new(p[0], gh - 0.34 * sc, p[1])
             .with_yaw_deg(rng.range([0.0, 360.0]))
             .with_stretch(Vec3::new(sc * 1.15, sc * 0.68, sc));
-        let s = solid.then(|| Solid::post(Vec3::new(p[0], gh, p[1]), sc * 0.78, sc * 0.6));
-        place_if_in_tile(tile, lod, place, s, solid);
+        place_if_in_tile(tile, hab, lod, place, solid);
     }
     for _ in 0..rng.count([1, 2]) as usize {
         let a = rng.range([0.0, TAU]);
@@ -485,7 +483,7 @@ pub(super) fn waterhole(d: &mut Dress) {
         let place = Place::new(p[0], c.drawn_height(p[0], p[1]) - 0.03, p[1])
             .with_yaw_deg(rng.range([0.0, 360.0]))
             .with_scale(rng.range([1.0, 1.45]));
-        place_prop_in_tile(tile, &hab.bone_pile, place, None, false);
+        place_prop_in_tile(tile, hab, &hab.bone_pile, place, None, false);
     }
     for i in 0..rng.count([1, 2]) as usize {
         let a = pk.yaw_deg.to_radians() + 1.1 + i as f32 * 2.1;

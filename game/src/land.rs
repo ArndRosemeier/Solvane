@@ -29,6 +29,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+mod body;
 mod chalk;
 mod hill_figure;
 mod cut;
@@ -105,10 +106,15 @@ pub fn spawn_land(
 
 /// What of a tree or rock model stops a walker, at the model's own size
 /// (Engine's cheap solids: a shape per placed model, no body).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Footing {
-    /// Walked through: a shrub.
+    /// Walked through on purpose: a shrub, weed, a soft coral, shells.
     None,
+    /// Solid, by a body that whoever lays it gives it. Forgotten, the finder
+    /// of walk-through things (`land/faults.rs`) names it.
+    Placed,
+    /// Boxes read off the model itself ([`body`]).
+    Body(std::sync::Arc<[engine::solids::fit::FittedBox]>),
     /// A fallen log, stepped over: from its middle line to its bark, and
     /// from its middle to its ends (m).
     Log { radius: f32, half: f32 },
@@ -123,6 +129,50 @@ pub enum Footing {
         height: f32,
         width: f32,
     },
+}
+
+impl Footing {
+    /// What of a model stops a walker where it stands at `place`.
+    pub(crate) fn solids(&self, place: &Place) -> Vec<Solid> {
+        match self {
+            Footing::Body(boxes) => body::solids(boxes, place).collect(),
+            _ => self.solid(place).into_iter().collect(),
+        }
+    }
+
+    fn solid(&self, place: &Place) -> Option<Solid> {
+        match *self {
+            Footing::None | Footing::Placed | Footing::Body(_) | Footing::Log { .. } => None,
+            Footing::Trunk { radius, height } => Some(Solid::trunk(place, radius, height)),
+            Footing::Rock { foot, height } => {
+                let tall = height * place.scale * place.stretch.y.abs() * 0.8;
+                (tall >= LOW_ROCK_M).then(|| engine::rocks::rock_solid(foot, height, place))
+            }
+            Footing::Hedge {
+                length,
+                height,
+                width,
+            } => {
+                let s = place.stretch * place.scale;
+                let half = Vec3::new(length * 0.5 * s.x, height * 0.5 * s.y, width * 0.42 * s.z);
+                Some(Solid::cuboid(
+                    place.position + Vec3::Y * half.y,
+                    half,
+                    place.yaw_degrees,
+                ))
+            }
+        }
+    }
+}
+
+/// The body of a broken rock, as it lies: read off its `mesh`.
+pub(crate) fn rock_body(mesh: &Mesh) -> Footing {
+    body::grown(mesh, 2)
+}
+
+/// The body of a made thing with ways into it. See [`body::made`].
+pub(crate) fn made_body(mesh: &engine::mesh::BuiltMesh, cell: f32) -> Footing {
+    Footing::Body(engine::solids::fit::fit(mesh, cell).into())
 }
 
 /// Rocks whose solid would stand lower than this are stepped over (m).
@@ -440,6 +490,11 @@ impl LandLoader {
                 for (levels, footing) in set {
                     let id = world.spawn_lod_prepared(levels)?;
                     seabed::spare_shadows(world, &name, id)?;
+                    // (So the finders say what it is they found.)
+                    for level in world.lod_levels(id)? {
+                        world.set_name(level, format!("{name} {}", ids.len()));
+                        world.set_passable(level, footing == Footing::None)?;
+                    }
                     m.footing.insert(id, footing);
                     ids.push(id);
                 }
@@ -1330,8 +1385,8 @@ impl Models {
     /// How thick a fallen log is, from its middle line to the bark (m, at
     /// scale 1); `None` for anything else.
     pub fn log_radius(&self, model: LodId) -> Option<f32> {
-        match *self.footing.get(&model)? {
-            Footing::Log { radius, .. } => Some(radius),
+        match self.footing.get(&model)? {
+            Footing::Log { radius, .. } => Some(*radius),
             _ => None,
         }
     }
@@ -1346,28 +1401,11 @@ impl Models {
     }
 
     /// What stops a walker where `model` stands at `place`: a tree's trunk,
-    /// a rock (low ones are stepped over); `None` for shrubs.
-    pub fn solid(&self, model: LodId, place: &Place) -> Option<Solid> {
-        match *self.footing.get(&model)? {
-            Footing::None | Footing::Log { .. } => None,
-            Footing::Trunk { radius, height } => Some(Solid::trunk(place, radius, height)),
-            Footing::Rock { foot, height } => {
-                let tall = height * place.scale * place.stretch.y.abs() * 0.8;
-                (tall >= LOW_ROCK_M).then(|| engine::rocks::rock_solid(foot, height, place))
-            }
-            Footing::Hedge {
-                length,
-                height,
-                width,
-            } => {
-                let s = place.stretch * place.scale;
-                let half = Vec3::new(length * 0.5 * s.x, height * 0.5 * s.y, width * 0.42 * s.z);
-                Some(Solid::cuboid(
-                    place.position + Vec3::Y * half.y,
-                    half,
-                    place.yaw_degrees,
-                ))
-            }
+    /// a rock (low ones are stepped over), a coral's boxes; nothing for shrubs.
+    pub fn solids(&self, model: LodId, place: &Place) -> Vec<Solid> {
+        match self.footing.get(&model) {
+            Some(footing) => footing.solids(place),
+            None => vec![],
         }
     }
 
@@ -2355,7 +2393,7 @@ impl Land {
     fn stand(&self, tile: &mut Tile, model: LodId, place: Place) {
         tile.place(model, place);
         if self.solid {
-            if let Some(solid) = self.models.solid(model, &place) {
+            for solid in self.models.solids(model, &place) {
                 tile.add_solid(solid);
             }
         }
@@ -5122,7 +5160,7 @@ impl PieceSpawner {
                     let place = model_place(p, size);
                     self.model_places.entry(model).or_default().push(place);
                     if solid {
-                        self.solids.extend(models.solid(model, &place));
+                        self.solids.extend(models.solids(model, &place));
                     }
                 }
                 continue;

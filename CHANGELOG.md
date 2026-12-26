@@ -2,11 +2,29 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.940 (2026-12-26)
+## 0.942 (2026-12-26)
 
 - **The loading passage says what you are waiting for.** Under the bar stands what is being done just now, with a line that
   explains it: the ground, the towns, the dungeons, the sounds, your clothes, the people near you, the view. Each line stays
   long enough to read, and parts that are over sooner are passed by. The way back to the menu says so too.
+
+## 0.941 (2026-12-26)
+
+- **Steadier frames near your target frame rate.** The automatic quality changed how far details reach twice a second, even
+  while you stood still, and a whole town was sorted anew each time. It now settles on what your computer can draw.
+- Bounce light and soft contact shadows come back after a slow stretch. They used to stay off once they were taken away.
+- `hitch.log` says every 15 seconds how far details reach and at what scale the picture is drawn (Engine 0.589 and 0.590).
+
+## 0.940 (2026-12-26)
+
+- **Things under the sea and on the beach are really there.** The brass air dome on the sea floor off Salvage Beach, the
+  brass disc and the rack of pipes on the beach and the other finds of that coast stop a walker and a swimmer.
+- So do the hard corals, ledges and rocks of all the great reefs, the sunken ship, the rock gate, the kelp forest's pillars
+  and the lagoon's black stacks. One still swims through soft things: fans, sponges, weed, kelp and sea grass.
+- On land the loose rocks at tors, springs and boulder fields are as wide as they look. Den mouths, fallen columns and
+  great boughs had no body at all and have one now.
+- A thing's body is read off its own model instead of from a size typed beside it. A finder walks through every kind of place
+  and names what looks solid and stops nobody, so a new thing without a body fails a test (`docs/TESTING.md`).
 
 ## 0.939 (2026-12-26)
 

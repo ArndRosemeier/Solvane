@@ -188,7 +188,7 @@ impl Waters {
                 // Drawn farther than any fish is put: a fish that faded at
                 // its last distance would have the card's tables sorted anew
                 // in every frame.
-                let id = instance(world, mesh, &[], 2. * SEEN_M)?;
+                let id = adrift(world, mesh, 2. * SEEN_M)?;
                 // They swim: nothing for the finder of hanging things.
                 for level in world.lod_levels(id)? {
                     world.set_airborne(level, true)?;

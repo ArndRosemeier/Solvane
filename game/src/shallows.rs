@@ -23,7 +23,11 @@ mod waters;
 mod whales;
 pub(crate) const SHED: [f32; 2] = [-1804., 3768.];
 
-use engine::{parallel::Job, prelude::*};
+use engine::{
+    parallel::Job,
+    prelude::*,
+    solids::fit::{fit, FittedBox},
+};
 use solvane_areas::continent::Continent;
 use solvane_base::rng::Rng;
 use std::sync::Arc;
@@ -115,12 +119,57 @@ impl Shallows {
     }
 }
 
+/// What a swimmer meets in a thing of this scenery. Every model says it when
+/// it is made ready: the air dome and the finds on the beach were drawn, had
+/// no body, and everybody went through them.
+#[derive(Clone, Copy)]
+enum Touch {
+    /// It stops whoever comes. Its body is read off the model itself, so many
+    /// metres fine: a doorway stays open when it is wider than two of them.
+    Firm(f32),
+    /// It gives way: weed, sea fans.
+    Soft,
+}
+
+/// Copies of one model that stay where they are put.
 struct Batch {
     mesh: PreparedMesh,
+    body: Vec<FittedBox>,
     places: Vec<Place>,
 }
 
-fn instance(
+impl Batch {
+    /// Reads the body off the mesh: on a worker, never in a frame.
+    fn new(mesh: Mesh, touch: Touch, places: Vec<Place>) -> Self {
+        let mesh = mesh.prepare();
+        let body = match touch {
+            Touch::Firm(cell) => fit(mesh.built(), cell),
+            Touch::Soft => vec![],
+        };
+        Self { mesh, body, places }
+    }
+
+    fn spawn(self, world: &mut World, range: f32) -> EngineResult<()> {
+        let mut solids = Vec::with_capacity(self.body.len() * self.places.len());
+        for place in &self.places {
+            for part in &self.body {
+                let (at, half) = part.at(place);
+                if at.pitch_degrees == 0. && at.roll_degrees == 0. {
+                    solids.push(Solid::cuboid(at.position, half, at.yaw_degrees));
+                } else {
+                    // (A solid stands upright. What has toppled is a box.)
+                    world.add_collider_box(at, half)?;
+                }
+            }
+        }
+        world.add_solids(solids)?;
+        let soft = self.body.is_empty();
+        let id = lay(world, self.mesh, &self.places, range)?;
+        passable(world, id, soft)
+    }
+}
+
+fn lay(
     world: &mut World,
     mesh: PreparedMesh,
     places: &[Place],
@@ -134,11 +183,26 @@ fn instance(
     Ok(id)
 }
 
+/// Tells the finder of walk-through things that this one gives way on purpose.
+fn passable(world: &mut World, id: LodId, soft: bool) -> EngineResult<()> {
+    for level in world.lod_levels(id)? {
+        world.set_passable(level, soft)?;
+    }
+    Ok(())
+}
+
+/// Copies of something small that gets its places later and moves: fish,
+/// bubbles, starfish. Nobody bumps into them.
+fn adrift(world: &mut World, mesh: PreparedMesh, range: f32) -> EngineResult<LodId> {
+    let id = lay(world, mesh, &[], range)?;
+    passable(world, id, true)?;
+    Ok(id)
+}
+
 struct Plan {
     trail: trail::Trail,
-    site: Site,
-    shell: PreparedMesh,
-    buoy: PreparedMesh,
+    shell: Batch,
+    buoy: Batch,
     rocks: Vec<Batch>,
     grass: Vec<Batch>,
 }
@@ -146,35 +210,26 @@ struct Plan {
 impl Plan {
     fn prepare(c: &Continent, site: Site) -> EngineResult<Self> {
         let gardens = gardens::Gardens::plant(c, site)?;
+        let p = site.bed;
+        let shell = Place::new(p.x, p.y, p.z).with_yaw_deg(-90.);
+        let buoy = Place::new(p.x, site.sea, p.z);
         Ok(Self {
-            site,
             trail: trail::Trail::prepare(c)?,
             rocks: gardens.rock,
             grass: gardens.grass,
-            shell: contract::model()?.prepare(),
-            buoy: reef::buoy()?.prepare(),
+            shell: Batch::new(contract::model()?, Touch::Firm(0.2), vec![shell]),
+            buoy: Batch::new(reef::buoy()?, Touch::Firm(0.2), vec![buoy]),
         })
     }
 
     fn spawn(self, world: &mut World) -> EngineResult<trail::Motion> {
-        let p = self.site.bed;
-        instance(
-            world,
-            self.shell,
-            &[Place::new(p.x, p.y, p.z).with_yaw_deg(-90.)],
-            55.,
-        )?;
-        instance(
-            world,
-            self.buoy,
-            &[Place::new(p.x, self.site.sea, p.z)],
-            145.,
-        )?;
+        self.shell.spawn(world, 55.)?;
+        self.buoy.spawn(world, 145.)?;
         for rock in self.rocks {
-            instance(world, rock.mesh, &rock.places, 55.)?;
+            rock.spawn(world, 55.)?;
         }
         for patch in self.grass {
-            instance(world, patch.mesh, &patch.places, 40.)?;
+            patch.spawn(world, 40.)?;
         }
         self.trail.spawn(world)
     }
