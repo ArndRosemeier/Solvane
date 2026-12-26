@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.930 (2026-12-26)
+
+- **Big towns ask less of the processor.** With many kinds of surface about, as in Cinderwick, drawing kept changing
+  between two long lists of textures, and each change was read through from start to end. Now each list is taken up once.
+- Walls no longer shade themselves in slanted stripes under thin cloud or seen almost edge on, snow falls as small
+  flakes, and far trunks no longer wear thin lines of the bark next door (Engine 0.581 to 0.585).
+
 ## 0.929 (2026-12-26)
 
 - **A wreck lies off Contraband Cove.** The *Cove Runner* rests on her side on the sand, 14 m down, with one flank torn
