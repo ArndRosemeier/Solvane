@@ -354,4 +354,54 @@ mod tests {
         assert!(moved.iter().all(|v| v.abs() < 1.6));
         assert_eq!(gives_way([5.0, 0.0], 0.0), 0.0);
     }
+
+    /// A minute of the great migration, with somebody who walks through it.
+    #[test]
+    #[ignore = "slow: a hundred beasts for a minute"]
+    fn no_beast_of_the_great_herd_jumps_or_shakes() {
+        use crate::roaming::{land, Watched, DT};
+        let (rules, land) = (solvane_rules::test_rules(), land());
+        let line = flat::Frame::new([3700.0, -350.0], 70.0);
+        let way: Vec<[f32; 2]> = (-28..=28)
+            .map(|i| line.to_world([(i as f32 * 0.4).sin() * 14.0, i as f32 * 30.0]))
+            .collect();
+        let lasts = rules.events.kinds[&Kind::Migration].lasts_s;
+        let at = [way[0][0], land.height(way[0][0], way[0][1]), way[0][1]];
+        let now = Happening {
+            kind: Kind::Migration,
+            at,
+            way,
+            leg: Default::default(),
+            starts_s: 0.0,
+            ends_s: lasts,
+            level: 12,
+        };
+        let animals = Livestock::load(solvane_base::repo::game()).unwrap();
+        let made = make(&land, &animals.shelf(), &now, &rules.events.herd).unwrap();
+        let mut shown = Shown {
+            now,
+            building: None,
+            made: Some(made),
+            crowds: vec![],
+            bodies: vec![],
+            dust: vec![],
+        };
+        let mut seen = Watched::new();
+        for i in 0..3600 {
+            let clock_s = lasts * 0.5 + f64::from(i) * f64::from(DT);
+            let herd = &shown.made.as_ref().unwrap().herd;
+            let beside = (i as f32 * 0.004).sin() * 12.0;
+            let [x, z] = herd.way.beside(
+                herd.stride(&herd.beasts[3], lasts * 0.5).along_m + 20.0,
+                beside,
+            );
+            let feet = Vec3::new(x, land.drawn_height(x, z), z);
+            seen.from(feet + Vec3::Y * 1.7);
+            shown.come(&mut seen.world, clock_s).unwrap();
+            shown.walk(&mut seen.world, &[feet], clock_s, DT).unwrap();
+            seen.frame();
+        }
+        assert!(shown.bodies.len() > 30);
+        seen.calm("the great herd", 0);
+    }
 }

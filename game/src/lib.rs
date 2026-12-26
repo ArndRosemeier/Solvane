@@ -132,6 +132,8 @@ pub mod veil_check;
 pub mod recovery_view;
 pub mod remote;
 pub mod rifts;
+#[cfg(test)]
+mod roaming;
 pub mod screenshots;
 pub mod scrying;
 pub mod shallows;

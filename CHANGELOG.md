@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.909 (2026-12-26)
+
+- The shins of Tusk-Mother Brakk, the Star-Ash Titan and other big creatures no longer jump by up to a metre when one move
+  becomes another. A knee now keeps to its side, for every creature (Engine 0.568).
+- Wild animals run without jerks in their legs: their recordings are smoothed as those of the mobs are.
+- A cat or a farm animal that has just sat down or got up no longer begins the movement again for a single picture.
+- Birds hop and turn, and butterflies glide down to their flower, instead of being somewhere else in the next picture.
+- New tests measure farm animals, cats, every kind of wild animal and the great herd for anything that jumps or shakes.
+
 ## 0.908 (2026-12-26)
 
 - Malveron stands in his hall under the sea again. He floated on the water 55 m above it, where nobody could fight him.
