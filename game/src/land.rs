@@ -51,6 +51,7 @@ mod streams;
 mod scarps;
 mod lagoon_shore;
 mod sea_stacks;
+mod stems;
 pub(crate) mod tunnel_floor;
 pub mod tunnel_mouths;
 pub(crate) mod wet_rock;
@@ -2426,9 +2427,11 @@ impl Land {
         };
         let allowed =
             |rule: &OpenRule, x: f32, z: f32| self.open_allowed(c, seed, &share, rule, x, z);
+        let mut stems = stems::Stems::default();
         for rule in [
-            &FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP, &LOG, &SPRIG,
-            &FERN, &REED, &FOOT, &BANK, &SNAG, &RUIN, &RUBBLE, &FALLEN, &REEF,
+            // (Trees before deadwood, which keeps off their trunks.)
+            &FOREST, &GROVE, &LONE, &BANK, &SNAG, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP,
+            &LOG, &SPRIG, &FERN, &REED, &FOOT, &RUIN, &RUBBLE, &FALLEN, &REEF,
         ] {
             let places = Scatter::new(tile.seed() ^ rule.salt.wrapping_mul(0x2F6B_3A1D))
                 .rect(min.x, min.y, max.x, max.y)
@@ -2507,6 +2510,11 @@ impl Land {
                         None => continue,
                     }
                 };
+                let footing = self.models.footing.get(&model);
+                if [STUMP.salt, LOG.salt].contains(&rule.salt) && !stems.room(footing, &place) {
+                    continue;
+                }
+                stems.note(footing, &place);
                 if lying {
                     tile.place(model, place);
                 } else {
