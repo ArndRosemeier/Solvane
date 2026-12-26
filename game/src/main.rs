@@ -1244,6 +1244,8 @@ fn watch_camp(
 
 /// Where the frames that took too long are listed (in the folder the game runs from).
 const HITCH_LOG: &str = "hitch.log";
+/// The hitch log of the session before, to compare with.
+const HITCH_LOG_BEFORE: &str = "hitch-before.log";
 
 /// What each part of the game's own update cost this frame, for Engine's
 /// hitch log: a slow frame names the part that was slow. The main thread
@@ -1770,9 +1772,11 @@ fn first_frame(world: &mut World, mute: bool) -> EngineResult<()> {
     // The guard on the main thread: every frame of 25 ms or more is
     // written here with the step that took the time (the game's own
     // parts by name, see `Parts`), and whether the main thread
-    // worked or waited. The file holds this session's hitches.
+    // worked or waited. The file holds this session's hitches; the last
+    // session's are kept beside it, to compare a change with.
     let log = std::path::PathBuf::from(HITCH_LOG);
-    match std::fs::remove_file(&log) {
+    // seam-ok: a finished log moves aside, nothing is written
+    match std::fs::rename(&log, HITCH_LOG_BEFORE) {
         Ok(()) => {}
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
         Err(e) => return Err(EngineError::Io(e)),
