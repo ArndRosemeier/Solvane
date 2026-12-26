@@ -20,11 +20,20 @@ pub(super) fn build(deck: &mut Mesh, glow: &mut Mesh, entry: Vec3) -> EngineResu
     ])?;
     deck.append_translated(&path.mesh(0.52, ice)?, Vec3::ZERO)?;
     let edges: Vec<_> = path.edges().collect();
+    let post =
+        |deck: &mut Mesh, foot: Vec3| line(deck, foot - Vec3::Y * 0.3, foot + Vec3::Y, 0.09, gold);
     for pair in edges.windows(2) {
         for (a, b) in [(pair[0][0], pair[1][0]), (pair[0][1], pair[1][1])] {
             line(deck, a + Vec3::Y, b + Vec3::Y, 0.12, gold)?;
             line(glow, a, b, 0.08, teal)?;
+            let posts = (a.distance(b) / 2.4).ceil().max(1.) as usize;
+            for k in 0..posts {
+                post(deck, a.lerp(b, k as f32 / posts as f32))?;
+            }
         }
+    }
+    for end in edges.last().into_iter().flatten() {
+        post(deck, *end)?;
     }
     deck.add_box(hall - Vec3::Y * 0.45, Vec3::new(26., 0.9, 30.), stone)?;
     for s in [-1., 1.] {

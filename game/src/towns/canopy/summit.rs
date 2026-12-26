@@ -114,9 +114,10 @@ fn spiral(deck: &mut Mesh, glow: &mut Mesh, base: f32) -> EngineResult<()> {
         let at = pivot + Vec3::new(-a.cos() * 13., 32. * t, a.sin() * 13.);
         path.push((at, 4.));
         if j % 10 == 0 {
+            // (Up into the walk, which is 0.6 m thick.)
             rod(
                 deck,
-                at - Vec3::Y,
+                at - Vec3::Y * 0.45,
                 pivot + Vec3::Y * (32. * t - 5.),
                 0.28,
                 gold,

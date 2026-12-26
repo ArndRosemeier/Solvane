@@ -82,6 +82,19 @@ fn collar(deck: &mut Mesh, w: &Well, p: Vec3) -> EngineResult<()> {
             deck.add_box(at + Vec3::Y * (1.1 - 0.1), Vec3::new(0.8, 0.2, 0.8), ivory)?;
         }
     }
+    if w.loft {
+        // Its legs go on below the collar's posts, and two carry the walk's end.
+        let corners = [-1., 1.].map(|a| [-1., 1.].map(|b| Vec3::new(a, 0., b) * 3.9));
+        let ends = [-1., 1.].map(|s| side * s * 2.4 - dir * (end - 0.6));
+        let tall = w.lip.y - w.foot.y + 4.;
+        for at in corners.as_flattened().iter().chain(&ends) {
+            let top = p + *at - Vec3::Y * 0.3;
+            let size = Vec3::new(0.5, tall, 0.5);
+            deck.add_box(top - Vec3::Y * tall * 0.5, size, gold)?;
+            let shoe = p + *at - Vec3::Y * (w.lip.y - w.foot.y);
+            deck.add_box(shoe, Vec3::new(0.9, 0.9, 0.9), ivory)?;
+        }
+    }
     octagon_ring(deck, p, R - 0.18, size, 0.44, ivory)
 }
 

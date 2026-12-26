@@ -503,3 +503,139 @@ fn no_face_of_the_wells_flickers() -> EngineResult<()> {
     assert!(worst < 0.1, "{worst:.2} m² of the wells flickers");
     Ok(())
 }
+
+/// All that is built of the two cities in the trees, with the trees as they
+/// stand close by and as they are drawn from afar: nothing hangs in the air,
+/// no two faces share a plane, nothing is inside out.
+#[test]
+#[ignore = "slow: builds both canopy cities on the whole continent"]
+fn no_canopy_city_hangs_in_the_air_or_flickers() -> EngineResult<()> {
+    let data = solvane_base::repo::data();
+    let land = Arc::new(crate::land::game_continent(
+        &data,
+        crate::land::game_area()?,
+        8.,
+    )?);
+    crate::flicker::notes();
+    let only = engine::env::text("FLICKER_TOWN");
+    let mut faults = 0;
+    for site in &land.groves {
+        let id = &land.map.places[site.town].id;
+        if only.as_ref().is_some_and(|o| o != id) {
+            continue;
+        }
+        let b = District::new(*site, &land).prepare(&land)?;
+        let at = b.at.to_matrix();
+        let mut pieces = vec![];
+        let built = (b.deck.iter().map(|(_, m)| ("deck", m)))
+            .chain(
+                b.wells
+                    .iter()
+                    .flat_map(|((_, deck), glow, _)| [("wells", deck), ("glow", glow)]),
+            )
+            .chain(b.opaque.iter().enumerate().map(|(k, m)| {
+                // The ivy comes last of what the city hands over, before our own piece.
+                let ivy = k + 2 == b.opaque.len();
+                (if ivy { "ivy" } else { "built" }, m)
+            }))
+            .chain(b.panes.iter().map(|m| ("pane", m)));
+        for (k, (name, mesh)) in built.enumerate() {
+            pieces.push((format!("{name} {k}"), mesh.built().clone(), at));
+        }
+        for (far, seen) in [(false, "close by"), (true, "from afar")] {
+            let mut all = pieces.clone();
+            for (k, (levels, at)) in b.trees.iter().enumerate() {
+                let (mesh, _) = &levels[if far { levels.len() - 1 } else { 0 }];
+                all.push((format!("tree {k}"), mesh.built().clone(), at.to_matrix()));
+            }
+            faults += city_faults(&format!("{id} {seen}"), all, &land, !far);
+        }
+    }
+    assert_eq!(faults, 0, "faults printed above");
+    Ok(())
+}
+
+/// Prints and counts what is wrong with a city's pieces.
+fn city_faults(
+    name: &str,
+    pieces: Vec<(String, engine::mesh::BuiltMesh, Mat4)>,
+    land: &Arc<Continent>,
+    close: bool,
+) -> usize {
+    // The city stands far above the land, and a height costs a lot: only what
+    // comes near the land's height in its cell asks for the exact one.
+    let ground = land.clone();
+    let cells = std::sync::Mutex::new(std::collections::HashMap::new());
+    let mut float = engine::floating::FloatCheck::new(move |p| {
+        let cell = [(p.x / 4.).floor() as i32, (p.z / 4.).floor() as i32];
+        let known = cells.lock().unwrap().get(&cell).copied();
+        let near = known.unwrap_or_else(|| {
+            let h = ground.height(cell[0] as f32 * 4. + 2., cell[1] as f32 * 4. + 2.);
+            cells.lock().unwrap().insert(cell, h);
+            h
+        });
+        p.y < near + 15. && p.y <= ground.drawn_height(p.x, p.z)
+    });
+    let mut flicker = engine::zfight::ZFightCheck::new();
+    let mut faults = 0;
+    for (piece, mesh, at) in pieces {
+        if close {
+            let found = engine::inside_out::find(&mesh);
+            if !found.is_empty() {
+                faults += 1;
+                println!("{name}: {piece} has {} bodies inside out", found.len());
+            }
+            flicker.add_built(piece.clone(), &mesh, at);
+        }
+        float.add_built(piece, mesh, at);
+    }
+    if close {
+        let found = flicker.run();
+        for s in found
+            .spots(0.5)
+            .iter()
+            .filter(|s| !s.same_look && s.area > 0.02)
+        {
+            faults += 1;
+            let of = s.sources.map(|k| found.source_name(k));
+            println!(
+                "{name}: {:.2} m² flickers at {:.2} facing {:.1} {of:?}",
+                s.area, s.at, s.normal
+            );
+        }
+    }
+    let found = float.run();
+    // Leaves need not touch: a strand of ivy is a row of cards, a crown a
+    // cloud of them. The fragment between the two broken wells is held by them.
+    let broken = crate::sylvaris::City::survey(land);
+    let broken = |c: Vec3| {
+        let mut wells = broken.wells.iter();
+        wells.any(|w| w.free_standing && !w.loft && !w.gallery && c.distance(w.lip) < 14.)
+    };
+    let meant = |i: &engine::floating::Island| {
+        let all = |of: &str| {
+            i.sources
+                .iter()
+                .all(|s| found.source_name(*s).starts_with(of))
+        };
+        all("ivy") || (all("tree") && i.triangles < 40) || broken(i.centre())
+    };
+    for i in found.hanging().filter(|i| i.size() > 0.3 && !meant(i)) {
+        faults += 1;
+        let of: Vec<_> = i
+            .sources
+            .iter()
+            .take(3)
+            .map(|s| found.source_name(*s))
+            .collect();
+        println!(
+            "{name}: {:.2} hangs at {:.2}, {} triangles, next {:?}, ground {:?} below {of:?}",
+            i.hi - i.lo,
+            i.centre(),
+            i.triangles,
+            i.nearest,
+            i.drop
+        );
+    }
+    faults
+}
