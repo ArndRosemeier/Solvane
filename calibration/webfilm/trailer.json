@@ -20,7 +20,7 @@
   {"clip": "cistern", "from": 6, "beats": 4},
   {"clip": "pale-conclave", "from": 4, "beats": 4},
   {"clip": "fight-dragon-snow", "from": 1.6, "beats": 7, "card": "Pull one.\nNot five."},
-  {"clip": "fight-fire-close", "from": 1, "beats": 4},
+  {"clip": "fight-elemental", "from": 3.4, "beats": 4},
   {"clip": "fight-steel", "from": 2, "beats": 4},
   {"clip": "war-flats", "from": 9, "beats": 4},
   {"clip": "fight-dragon-sunset-landing", "from": 5.6, "beats": 8}
