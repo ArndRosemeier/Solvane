@@ -14,6 +14,7 @@
 //! place of the world, row by row northwards to southwards, to find level ground.
 //!
 //! `SIGHT=way_spire` forges a Loom-Key in a Way-Spire from the first frame on.
+//! `SIGHT=gravestones` shows the stones set up where a player fell.
 //! `SIGHT=solkara` shows Solkara's great stair and its lava on a quick mesh of
 //! the real land round `SIGHT_ROUND=x,z` (-1285,4360). Views are places of the
 //! world then, with y over the ground under them.
@@ -187,6 +188,9 @@ fn main() -> EngineResult<()> {
                 if name == "way_spire" {
                     spire = Some(way_spire(world)?);
                     return Ok(());
+                }
+                if name == "gravestones" {
+                    return solvane_game::gravestone::row(world);
                 }
                 Sight::spawn(world, &name, Place::default())?
             });

@@ -16,11 +16,25 @@ pub(crate) fn axes(yaw_deg: f32) -> [Vec3; 3] {
 }
 
 /// A solid with flat faces, cut down plane by plane.
-struct Cut {
+pub(crate) struct Cut {
     faces: Vec<Vec<Vec3>>,
 }
 
 impl Cut {
+    /// Of the faces of a closed shape without hollows, each walked
+    /// counter-clockwise as seen from outside.
+    pub fn of(faces: Vec<Vec<Vec3>>) -> Self {
+        Self { faces }
+    }
+
+    /// Knock off what lies outermost along `n`: `share` of its breadth there.
+    pub fn knock(&mut self, n: Vec3, share: f32) {
+        let n = n.normalize();
+        let along = self.faces.iter().flatten().map(|p| n.dot(*p));
+        let (low, high) = along.fold((f32::MAX, f32::MIN), |(a, b), d| (a.min(d), b.max(d)));
+        self.cut(n, high - (high - low) * share);
+    }
+
     fn boxed(h: Vec3) -> Self {
         let face = |n: Vec3, u: Vec3| {
             let v = n.cross(u);
@@ -79,7 +93,7 @@ impl Cut {
     /// Into a mesh, centred on `c` along `axes`, each face in its colour.
     /// Laid along left-handed axes the block stands mirrored: every face is
     /// then walked the other way, or it would look in.
-    fn lay(&self, m: &mut Mesh, c: Vec3, axes: [Vec3; 3], color: impl Fn(usize) -> Color) -> EngineResult<()> {
+    pub fn lay(&self, m: &mut Mesh, c: Vec3, axes: [Vec3; 3], color: impl Fn(usize) -> Color) -> EngineResult<()> {
         let mirrored = axes[0].cross(axes[1]).dot(axes[2]) < 0.;
         for (k, face) in self.faces.iter().enumerate() {
             let ids = (face.iter())
