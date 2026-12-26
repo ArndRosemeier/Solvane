@@ -1,0 +1,28 @@
+{
+  "note": "Valleys under the sea that one enters through a gate of rock (areas/src/continent/arch.rs shapes the ground, game/src/land/seabed/arch.rs raises the rock and plants it). Metres. The gate stands at `at`; `yaw_deg` is the way in through it. The valley reaches `ahead_m` beyond the gate, `back_m` before it and `half_m` to either side. Its sandy way lies `deep_m` under the sea and is `path_m` wide to either side of its middle; broken rock stands up to `rise_m` high beside it. `spires`: pillars of rock in the valley, at metres to the side and ahead of the gate, and how high.",
+  "arches": [
+    {
+      "id": "sirens_gate",
+      "at": [-1622, 2172],
+      "yaw_deg": 48,
+      "ahead_m": 88,
+      "back_m": 36,
+      "half_m": 30,
+      "deep_m": 13,
+      "path_m": 2.6,
+      "rise_m": 2.4,
+      "spires": [
+        { "at": [-9.5, 24], "height_m": 8.6 },
+        { "at": [8.5, 30], "height_m": 9.8 },
+        { "at": [14.5, 21], "height_m": 6.2 },
+        { "at": [-15, 38], "height_m": 10.4 },
+        { "at": [-6.5, 47], "height_m": 7.4 },
+        { "at": [10.5, 52], "height_m": 10.2 },
+        { "at": [19, 43], "height_m": 8.2 },
+        { "at": [-11, 66], "height_m": 9.6 },
+        { "at": [7.5, 72], "height_m": 8.4 },
+        { "at": [-13, -21], "height_m": 7.0 }
+      ]
+    }
+  ]
+}

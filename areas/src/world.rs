@@ -69,6 +69,9 @@ pub struct WorldMap {
     /// Lagoons with coral islands (`lagoons.json` beside the map).
     #[serde(skip)]
     lagoons: Vec<crate::continent::lagoon::LagoonSpec>,
+    /// Valleys under the sea behind a gate of rock (`arches.json` beside the map).
+    #[serde(skip)]
+    arches: Vec<crate::continent::arch::ArchSpec>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -408,6 +411,10 @@ impl WorldMap {
         if path.exists() {
             map.lagoons = crate::continent::lagoon::load(&path)?;
         }
+        let path = path.with_file_name("arches.json");
+        if path.exists() {
+            map.arches = crate::continent::arch::load(&path)?;
+        }
         Ok(map)
     }
 
@@ -439,6 +446,11 @@ impl WorldMap {
     /// Its lagoons, as `lagoons.json` has them.
     pub fn lagoons(&self) -> &[crate::continent::lagoon::LagoonSpec] {
         &self.lagoons
+    }
+
+    /// Its valleys behind a gate of rock, as `arches.json` has them.
+    pub fn arches(&self) -> &[crate::continent::arch::ArchSpec] {
+        &self.arches
     }
 
     fn check_identity(&self, folder: &str) -> Result<(), AreaError> {

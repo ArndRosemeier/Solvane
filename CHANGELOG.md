@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.919 (2026-12-26)
+
+- **A gate of rock stands on the sea's bed off the Sundered Coast, south of Siren's Arch.** One swims in over sand, under
+  a roof hung with red fans, violet sponges and weed, and light falls through a hole in it.
+- Behind it a winding way of sand leads through a valley between spires of broken rock, grown over with coral.
+- Hundreds of yellow fish pour through the gate and back.
+
 ## 0.918 (2026-12-26)
 
 - **A lagoon with coral islands lies in the bay below the Emerald Reef.** Some 180 round heads of coral stand on bright
