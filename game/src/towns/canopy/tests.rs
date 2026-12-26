@@ -537,7 +537,7 @@ fn no_face_of_the_summit_flickers_and_nothing_hangs() -> EngineResult<()> {
     causes += crate::faults::inside_out("summit", &world, &all, (&notes, Vec3::ZERO));
     let found = check.run();
     let mut hanging = 0;
-    for i in found.hanging().filter(|i| i.size() > 0.1 && i.nearest.is_none_or(|n| n > 0.05)) {
+    for i in found.hanging().filter(|i| i.size() > 0.1 && i.nearest.is_none_or(|n| n > 0.02)) {
         let by = flicker::makers(&notes, i.lo, i.hi);
         println!("{:.2} m across at {:.2}, next {:?} [{by}]", i.size(), i.centre(), i.nearest);
         // The summit and the palace themselves are held by the city's terraces.

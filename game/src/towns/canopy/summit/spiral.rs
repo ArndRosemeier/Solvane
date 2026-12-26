@@ -55,9 +55,9 @@ fn mast(w: &mut Carving) -> EngineResult<()> {
     shaft.extend([(at(38.4), 0.8), (at(39.2), 0.74), (at(40.), 0.3), (at(45.), 0.02)]);
     rib(&mut w.marble, &shaft, ivory())?;
     for k in 0..6 {
-        hoop(&mut w.gilt, at(-9.75 + 8. * k as f32), 0.7, 0.07, Quat::IDENTITY, gold())?;
+        hoop(&mut w.gilt, at(-9.75 + 8. * k as f32), 0.64, 0.07, Quat::IDENTITY, gold())?;
     }
-    hoop(&mut w.gilt, at(39.), 0.9, 0.09, Quat::IDENTITY, gold())?;
+    hoop(&mut w.gilt, at(39.), 0.8, 0.09, Quat::IDENTITY, gold())?;
     for s in 0..2 {
         let vine: Vec<_> = (0..=140)
             .map(|i| {
