@@ -1287,6 +1287,20 @@ impl Palette {
         Ok([walls, floors])
     }
 
+    /// The sets that lie on ground one can stand on and never up a wall:
+    /// meadows, fields, roads, streets, shores. A set a region also clads
+    /// its slopes or rock with is none of them.
+    pub fn level_only(&self) -> Vec<usize> {
+        const STEEP: [usize; 4] = [TOP, CLIFF, TALUS, SLOPE_COVER];
+        let roles = || self.roles.iter().flatten();
+        let steep: Vec<usize> = roles().flat_map(|r| STEEP.map(|k| r[k])).collect();
+        let level = roles().flat_map(|r| (0..ROLES).filter(|k| !STEEP.contains(k)).map(|k| r[k]));
+        let mut out: Vec<usize> = level.chain([EARTH, MUD]).filter(|i| !steep.contains(i)).collect();
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+
     /// Look up a ground texture set's layer index by its folder name.
     pub fn index_of(&self, set: &str) -> Option<usize> {
         self.sets.iter().position(|s| s.set == set)
@@ -1354,6 +1368,11 @@ mod tests {
                 panic!("lining {name}: {e:?}");
             }
         }
+        // Straw ran up the rock of Solkara: it is a meadow's, and no wall's.
+        let level = pal.level_only();
+        let is_level = |set: &str| level.contains(&pal.index_of(set).unwrap());
+        assert!(is_level("hay_meadow") && is_level("red_track") && is_level("basalt_setts"));
+        assert!(!is_level("basalt_face") && !is_level("pine_moss") && !is_level("basalt_scree"));
         println!("{} of {MAX_SETS_WITH_CAVES} texture sets", pal.sets.len());
     }
 

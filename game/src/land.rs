@@ -607,6 +607,9 @@ pub fn ground_layers(
     for roles in palette.roles.iter().flatten() {
         layers = layers.with_snowed_over(roles[recipes::CLIFF])?;
     }
+    for i in palette.level_only() {
+        layers = layers.with_level_only(i)?;
+    }
     if let Some([walls, floors]) = palette.under_land {
         layers = layers.with_under_land(UnderLand { walls, floors })?;
         if palette.under_land_damp > 0.0 {
