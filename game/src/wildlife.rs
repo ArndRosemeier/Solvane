@@ -290,7 +290,7 @@ pub struct WildStats {
 }
 
 /// The wild animals round the players.
-type PreparedAnimal = (Arc<AnimatedModel>, Animal, (f32, f32));
+type PreparedAnimal = (Arc<AnimatedModel>, Arc<LifeRig>, Animal, (f32, f32));
 
 pub struct Wildlife {
     file: WildFile,
@@ -302,6 +302,8 @@ pub struct Wildlife {
     kinds: BTreeMap<String, AnimalKind>,
     pending: BTreeMap<String, engine::parallel::Job<Result<PreparedAnimal, String>>>,
     models: BTreeMap<String, Arc<AnimatedModel>>,
+    /// How each animal is built, for standing on the ground as it is.
+    rigs: BTreeMap<String, Arc<LifeRig>>,
     graphs: BTreeMap<String, AnimGraph>,
     groups: BTreeMap<(i32, i32, usize), Group>,
     bodies: BTreeMap<UnitId, Body>,
@@ -356,6 +358,7 @@ impl Wildlife {
             kinds: BTreeMap::new(),
             pending: BTreeMap::new(),
             models: BTreeMap::new(),
+            rigs: BTreeMap::new(),
             graphs: BTreeMap::new(),
             groups: BTreeMap::new(),
             bodies: BTreeMap::new(),
@@ -408,7 +411,8 @@ impl Wildlife {
             let model = Arc::new(model);
             let size = crate::bodies::model_extent(&model);
             let kind = spec.animal(&name, model.clone()).prepare_far();
-            Ok((model, kind, size))
+            let rig = Arc::new(LifeRig::of(&model));
+            Ok((model, rig, kind, size))
         }
     }
 
@@ -426,10 +430,11 @@ impl Wildlife {
             return Ok(false);
         };
         self.pending.remove(animal);
-        let (model, kind, size) = result.and_then(|m| m).map_err(EngineError::InvalidValue)?;
+        let (model, rig, kind, size) = result.and_then(|m| m).map_err(EngineError::InvalidValue)?;
         let key = self.herds.add_animal(kind)?;
         self.models
             .insert(self.file.animals[animal].herd.file.clone(), model);
+        self.rigs.insert(animal.to_owned(), rig);
         self.sizes.insert(animal.to_owned(), size);
         self.kinds.insert(animal.to_owned(), key);
         Ok(true)
@@ -479,7 +484,7 @@ impl Wildlife {
         }
         if let Some(c) = &a.death {
             g = g
-                .state(AnimState::once("death", c.clone()))
+                .state(AnimState::once("death", c.clone()).lifeless())
                 .transition_any("death", When::flag("dead", true))
                 .blend(0.15);
         }
@@ -985,6 +990,7 @@ impl Wildlife {
             }
         }
 
+        self.on_ground(world)?;
         let mut s = WildStats {
             groups: self.groups.len(),
             alarms: self.alarms,
@@ -1006,6 +1012,20 @@ impl Wildlife {
             }
         }
         Ok(s)
+    }
+
+    /// Those with a body of their own stand on the ground as it is, and lie on
+    /// it when they are dead. One that topples over is turned as a whole.
+    fn on_ground(&self, world: &mut World) -> EngineResult<()> {
+        for b in self.bodies.values() {
+            let a = &self.file.animals[&b.animal];
+            if a.topple && b.dead_s.is_some() {
+                world.set_footing(b.entity, None)?;
+                continue;
+            }
+            crate::bodies::moves::stand_on_ground(world, b.entity, b.feet, &self.rigs[&b.animal])?;
+        }
+        Ok(())
     }
 
     /// Takes an animal out of its herd for its own body (to fight or die).
@@ -1184,6 +1204,7 @@ impl Wildlife {
                 world.despawn(b.entity);
             }
         }
+        self.on_ground(world)?;
         let dead = self.bodies.values().filter(|b| b.dead_s.is_some()).count();
         Ok(WildStats {
             animals: self.bodies.len(),
