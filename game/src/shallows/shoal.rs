@@ -189,6 +189,25 @@ pub(super) fn stream(seed: u64, middle: Vec3) -> Vec<Fish> {
     out
 }
 
+/// Between the stems of a kelp forest: a loose file of silver fish that
+/// winds round them half way up, and a few larger ones that hang still.
+pub(super) fn sardines(seed: u64, middle: Vec3) -> Vec<Fish> {
+    let mut rng = super::Rng::new(seed);
+    let mut out = stream(rng.next_u64(), middle);
+    // (Every third of the reef's ribbon: a file, not a crowd.)
+    let mut n = 0;
+    out.retain(|f| {
+        n += 1;
+        f.species == 0 && n % 3 == 0
+    });
+    for f in &mut out {
+        f.variant = 0;
+        f.length *= 1.15;
+        f.center.y += rng.range([-0.5, 0.9]);
+    }
+    out
+}
+
 /// In the open water by a drop-off: some hundreds of silver fish that turn
 /// as one, a long ball with its fish thick on the outside.
 pub(super) fn silver(seed: u64, middle: Vec3) -> Vec<Fish> {

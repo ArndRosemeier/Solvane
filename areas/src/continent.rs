@@ -615,6 +615,8 @@ pub struct Continent {
     volcanoes: Vec<volcano::Volcano>,
     /// The great coral reefs ([`Self::raise_reefs`]).
     reefs: Vec<coral::Reef>,
+    /// The forests of giant kelp ([`Self::plant_forests`]).
+    forests: Vec<kelp::Forest>,
     /// Lava in built channels ([`Self::lay_lava_runs`]).
     lava_runs: Vec<lava_run::Run>,
     cloister: Option<veyn::Cloister>,
@@ -1049,6 +1051,7 @@ impl Continent {
             habitat_pockets: None,
             volcanoes: vec![],
             reefs: vec![],
+            forests: vec![],
             lava_runs: vec![],
             cloister: None,
             estate: None,
@@ -1304,7 +1307,7 @@ impl Continent {
             // Ragged coasts: a broken rock shelf at the cliff foot, reefs that
             // break the surface, so the surf foams round them.
             floor += self.reef(x, z, dc);
-            return self.reefs_raise(floor, x, z);
+            return self.forests_raise(self.reefs_raise(floor, x, z), x, z);
         }
         let shore = g.sample(&self.shore, x, z).max(1.0);
         let h = self.shape(x, z);
@@ -2858,6 +2861,7 @@ impl Continent {
         self.mesas.extend(minis);
         self.raise_volcanoes();
         self.raise_reefs();
+        self.plant_forests();
     }
 
     /// Bake where each region's mini mesas may rise: as its mesas' field,
@@ -5493,6 +5497,7 @@ fn graded_to_mouth(line: &[P2], surface: &mut [f32], end: f32, grade: f32) {
 
 mod bedrock;
 pub mod coral;
+pub mod kelp;
 mod country;
 pub mod lava_run;
 mod rivers;

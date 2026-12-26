@@ -12,12 +12,12 @@ use engine::solids::Solid;
 use solvane_areas::noise::fbm2;
 
 const TABLE: &str = "coral_tables";
-const BOULDER: &str = "coral_boulders";
+pub(super) const BOULDER: &str = "coral_boulders";
 const PINNACLE: &str = "coral_pinnacles";
 const STAGHORN: &str = "coral_staghorn";
 const ANTLER: &str = "coral_antlers";
 const BRAIN: &str = "coral_brains";
-const SPONGES: &str = "coral_sponges";
+pub(super) const SPONGES: &str = "coral_sponges";
 const FAN: &str = "coral_fans";
 
 /// Each kind with its models (`game/assets/props/reef/`) and how far off
@@ -341,7 +341,7 @@ const CLINGING: [(&str, f32); 7] =
 /// lime and gold side by side.
 const DYES: [(u8, u8, u8); 4] = [(255, 138, 176), (186, 150, 255), (196, 246, 120), (255, 208, 104)];
 
-fn tint(kind: &str, rng: &mut Rng) -> Color {
+pub(super) fn tint(kind: &str, rng: &mut Rng) -> Color {
     let plain = shade(rng);
     if matches!(kind, STAGHORN | ANTLER) && rng.chance(0.6) {
         let (r, g, b) = DYES[(rng.next_u64() % DYES.len() as u64) as usize];
@@ -453,7 +453,7 @@ pub(crate) fn over_the_deep(c: &Continent, i: i64, j: i64) -> Option<Deep> {
 }
 
 /// What stops a swimmer: the living rock, not the branches on it.
-fn solid(kind: &str, at: &Place) -> Option<Solid> {
+pub(super) fn solid(kind: &str, at: &Place) -> Option<Solid> {
     let (wide, high) = match kind {
         PINNACLE => (1.15, 4.1),
         BOULDER => (0.95, 1.3),

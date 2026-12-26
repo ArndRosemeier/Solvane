@@ -4008,6 +4008,25 @@ fn sea_sediment(
     paint[rock] += bed * reef;
 }
 
+/// Under a forest of kelp: overgrown rock beside the aisle, sand down its
+/// middle and broken stone where the two meet.
+fn kelp_floor(
+    paint: &mut [f32; recipes::MAX_SETS],
+    [beach, gravel, rock]: [usize; 3],
+    k: solvane_areas::continent::kelp::Kelp,
+    x: f32,
+    z: f32,
+) {
+    let bed: f32 = [beach, gravel, rock].iter().map(|i| paint[*i]).sum();
+    let patches = noise::fbm2(0x6E1B, x * 0.19, z * 0.19, 2);
+    let stone = smoothstep(0.15, 0.75, 1. - k.aisle + 0.5 * patches);
+    let grit = 0.55 * smoothstep(0.1, 0.5, k.aisle + patches) * (1. - smoothstep(0.75, 1., k.aisle));
+    let own = [(1. - stone) * (1. - grit), (1. - stone) * grit, stone];
+    for (i, own) in [beach, gravel, rock].into_iter().zip(own) {
+        paint[i] += (bed * own - paint[i]) * k.share;
+    }
+}
+
 /// Lays a habitat pocket's ragged ground patina over the paint palette using
 /// region roles (`BANK`, `TALUS`, `FLOOR`, `TOWN_EARTH`) or named Palette sets.
 fn lay_habitat(
@@ -4490,6 +4509,9 @@ impl WorldGenerator for Land {
             if w[beach] > 0. && c.coast_distance(x, z) < 0. && c.coral(x, z).is_none() {
                 let depth = c.map.frame.sea_level_m - c.height(x, z);
                 sea_sediment(&mut w, beach, [gravel, rock], depth, x, z);
+                if let Some(k) = c.kelp(x, z) {
+                    kelp_floor(&mut w, [beach, gravel, rock], k, x, z);
+                }
             }
         }
         if let Some(t) = self.town_paint(x, z) {
@@ -4649,7 +4671,7 @@ impl WorldGenerator for Land {
                     || self.built_paving(x, z) > 0.)
             });
             outcrops::stream(c, tile, &self.roles, &self.rock_layers, |x, z| {
-                seabed::coral::near(c, x, z)
+                seabed::own_rock_near(c, x, z)
                     || self.building_clear(x, z)
                     || self.pocket_clear(x, z)
                     || self.habitat_clear(x, z)
@@ -4657,7 +4679,7 @@ impl WorldGenerator for Land {
                     || self.under_deck(x, z)
             })?;
             ledge_slabs::stream(c, tile, &self.roles, &self.rock_layers, |x, z| {
-                seabed::coral::near(c, x, z)
+                seabed::own_rock_near(c, x, z)
                     || self.building_clear(x, z)
                     || self.pocket_clear(x, z)
                     || self.habitat_clear(x, z)
@@ -4665,7 +4687,7 @@ impl WorldGenerator for Land {
                     || self.under_deck(x, z)
             })?;
             scarps::stream(c, tile, &self.roles, &self.rock_layers, |x, z| {
-                seabed::coral::near(c, x, z)
+                seabed::own_rock_near(c, x, z)
                     || self.building_clear(x, z)
                     || self.pocket_clear(x, z)
                     || self.habitat_clear(x, z)
