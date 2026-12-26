@@ -301,20 +301,14 @@ pub(super) fn piece(
 mod tests {
     use super::*;
 
-    #[test]
-    fn every_piece_is_broken_stone_that_looks_outwards() {
-        for kind in [
-            PieceKind::Slab,
-            PieceKind::Shard,
-            PieceKind::Pillar,
-            PieceKind::Isle,
-            PieceKind::Ring,
-        ] {
+    /// Nothing is drawn inside out, and hardly a face looks along an axis, as
+    /// all of a box's do.
+    fn broken_and_outwards(kinds: &[PieceKind]) {
+        for &kind in kinds {
             let mesh = piece(kind, Vec3::new(5.0, 1.6, 3.0), 3, false, rgb(255, 140, 30))
                 .unwrap()
                 .build();
             assert_eq!(engine::inside_out::find(&mesh).len(), 0, "{kind:?}");
-            // A box's faces look along the axes, a broken stone's hardly ever do.
             let square = mesh
                 .normals
                 .iter()
@@ -326,5 +320,20 @@ mod tests {
                 mesh.normals.len()
             );
         }
+    }
+
+    #[test]
+    fn every_piece_is_broken_stone_that_looks_outwards() {
+        broken_and_outwards(&[PieceKind::Slab, PieceKind::Shard, PieceKind::Pillar]);
+    }
+
+    #[test]
+    fn an_isle_is_broken_stone_that_looks_outwards() {
+        broken_and_outwards(&[PieceKind::Isle]);
+    }
+
+    #[test]
+    fn a_ring_is_broken_stone_that_looks_outwards() {
+        broken_and_outwards(&[PieceKind::Ring]);
     }
 }
