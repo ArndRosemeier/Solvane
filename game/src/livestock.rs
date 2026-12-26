@@ -147,7 +147,18 @@ impl Shelf {
             return Ok(m.clone());
         }
         let path = self.dir.join(file);
-        let model = Arc::new(crate::character::load_model(&path, &self.dir)?);
+        let mut model = crate::character::load_model(&path, &self.dir)?;
+        // Every stock that wears this file, so its clips are smooth for all.
+        let worn = || {
+            (self.specs.values())
+                .filter(|s| s.files().any(|f| f == file))
+                .map(|s| &s.spec)
+        };
+        model.smooth_clips(
+            worn().flat_map(|s| s.round_clips()),
+            worn().flat_map(|s| s.once_clips()),
+        )?;
+        let model = Arc::new(model);
         let mut models = self.models.lock().expect("shelf");
         Ok(models
             .entry(file.to_string())
