@@ -96,7 +96,7 @@ impl Other {
     /// draw held or loosed) and what they hold.
     fn hands(&mut self, world: &mut World, host: &Host, p: &crate::host::Avatar) -> EngineResult<()> {
         self.casting.tick(world, self.entity, &self.rig, host.fight().time())?;
-        self.rig.take_up(world, self.entity, crate::held::kind_in_hand(host, p))?;
+        self.rig.take_up(world, self.entity, crate::held::base_in_hand(host, p))?;
         let holds = self.rig.holds_now(host.fight().fights_close(p.unit));
         self.held.sync(world, self.entity, &self.rig.model, host, p, holds)
     }

@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.938 (2026-12-26)
+
+- **Weapons are carried, not presented.** Out of a fight a quarterstaff, staff, spear, halberd or scythe stands beside
+  your feet. It walks along like a walking staff and is trailed at your side when you run. It was held out in front.
+- Greatswords, greataxes and mauls lie over the shoulder. Swords, axes, maces, daggers and wands hang at your side in a
+  closed hand, and a bow is carried by its grip. In a walk they used to lie in an open hand.
+- Whoever swings a greatsword, greataxe or maul now fights with two-handed blows, whatever their class.
+- Armed people you meet carry their weapons the same way and raise them when a fight begins.
+
 ## 0.937 (2026-12-26)
 
 - **The game needs less memory.** Walls, rocks and plants that show the same pictures now share them on the graphics card. In

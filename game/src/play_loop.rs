@@ -3887,7 +3887,7 @@ impl PlayLoop {
             world.report("belt_lantern", belt_lantern.lit());
         }
         if let (Some(h), Some(player)) = (in_hand.as_mut(), host.player(who)) {
-            rig.take_up(world, me, solvane_game::held::kind_in_hand(&host, player))?;
+            rig.take_up(world, me, solvane_game::held::base_in_hand(&host, player))?;
             let holds = rig.holds_now(host.fight().fights_close(player.unit));
             h.sync(world, me, &rig.model, &host, player, holds)?;
         }
