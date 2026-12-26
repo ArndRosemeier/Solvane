@@ -44,7 +44,7 @@ moving figure at ordinary exposure.
 ## From the sluices to the Heart
 
 The full Warren has 74 chambers, including the pool and the abyss, and
-87 passages. The [brass notices](../../data/world/veridia/underways_signs.json)
+87 passages. The [notices](../../data/world/veridia/underways_signs.json)
 show the next turn and the danger beyond a boundary. The first visit works
 with the freight and tower grilles shut. The [route tests](../../areas/tests/underways.rs)
 check connectivity with either approach removed and sample the centre and

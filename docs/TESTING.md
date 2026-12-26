@@ -452,7 +452,7 @@ cargo test --locked -p solvane_game --bin solvane underways_host -- --ignored
 #### The Below Market and the flood engine
 
 Use the [route table](dungeons/underways-survey.md#from-the-sluices-to-the-heart)
-and an appropriate character for each band. At a brass notice, face the wall
+and an appropriate character for each band. At a notice, face the wall
 and use Talk. Step behind the wall or onto a different floor to lose the prompt.
 
 1. Leave both shortcut grilles shut. Split a party at the drains. Take the

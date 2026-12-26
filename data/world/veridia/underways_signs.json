@@ -36,7 +36,7 @@
   },
   {
     "piece": "factory_landing",
-    "title": "Abandoned Factory",
+    "title": "Mind the Belts",
     "body": "Rustworks, grades 8–12. Follow the inspection walk south to the drive. Keep loose sleeves clear of belts. Return here for the street ladder."
   },
   {
@@ -56,18 +56,13 @@
   },
   {
     "piece": "well_landing",
-    "title": "Farm Well",
+    "title": "Nettle’s Inn",
     "body": "Below Market, grades 10–14. Go east, then north down the bell stair. Nettle keeps a safe inn. No charge to climb back out."
   },
   {
     "piece": "night_market",
     "title": "Tess Reed’s Chart",
     "body": "Well south, wood southwest, Blackwater west, Rustworks east. North across the lantern bridge for the map stairs. Ask at my stall for the city roads."
-  },
-  {
-    "piece": "tide_landing",
-    "title": "Sea Cave",
-    "body": "Blackwater, grades 12–16. Catch your breath here. Swim north to the dry shelf, then take the west stair. This ladder takes you back to the coast."
   },
   {
     "piece": "net_pier",
