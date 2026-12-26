@@ -27,7 +27,7 @@ use solvane_areas::noise::Rng;
 use solvane_areas::places::{HabitatPocketPlan, ResolvedHabitatPocket, ResolvedHabitatTerrain};
 use solvane_areas::Piece;
 
-use crate::land::{add_box, Looks, Models, WallSet};
+use crate::land::{add_box, Footing, Looks, Models, WallSet};
 use crate::pockets::PocketAssets;
 
 pub use perch_rocks::{rock_top, settle_perches};
@@ -158,21 +158,23 @@ struct PreparedStructure {
 /// Background-prepared habitat pocket & camp stage meshes ready for
 /// `World::spawn_lod_prepared` without main-thread decoding or mesh generation.
 pub struct PreparedHabitatModels {
+    /// The bodies of props that are read off their parts.
+    prop_bodies: BTreeMap<&'static str, Vec<Footing>>,
     /// Loaded multi-material `.glb` props by key, kept here so `camps::dress`
     /// can reuse them without re-reading disk on the main thread.
     pub(crate) props: BTreeMap<&'static str, Vec<PreparedMesh>>,
-    mossy_boulder: Vec<Vec<(PreparedMesh, f32)>>,
-    mossy_slab: Vec<Vec<(PreparedMesh, f32)>>,
-    granite_block: Vec<Vec<(PreparedMesh, f32)>>,
-    granite_slab: Vec<Vec<(PreparedMesh, f32)>>,
-    granite_boulder: Vec<Vec<(PreparedMesh, f32)>>,
-    limestone_block: Vec<Vec<(PreparedMesh, f32)>>,
-    limestone_slab: Vec<Vec<(PreparedMesh, f32)>>,
-    limestone_boulder: Vec<Vec<(PreparedMesh, f32)>>,
-    sandstone_block: Vec<Vec<(PreparedMesh, f32)>>,
-    sandstone_slab: Vec<Vec<(PreparedMesh, f32)>>,
-    sandstone_boulder: Vec<Vec<(PreparedMesh, f32)>>,
-    limestone_monolith: Vec<Vec<(PreparedMesh, f32)>>,
+    mossy_boulder: Vec<Rock>,
+    mossy_slab: Vec<Rock>,
+    granite_block: Vec<Rock>,
+    granite_slab: Vec<Rock>,
+    granite_boulder: Vec<Rock>,
+    limestone_block: Vec<Rock>,
+    limestone_slab: Vec<Rock>,
+    limestone_boulder: Vec<Rock>,
+    sandstone_block: Vec<Rock>,
+    sandstone_slab: Vec<Rock>,
+    sandstone_boulder: Vec<Rock>,
+    limestone_monolith: Vec<Rock>,
     barrow_doors: Vec<PreparedStructure>,
     concord_stubs: Vec<PreparedStructure>,
 }
@@ -217,14 +219,41 @@ pub struct HabitatModels {
     limestone_monolith: Vec<LodId>,
     barrow_doors: Vec<BakedStructure>,
     concord_stubs: Vec<BakedStructure>,
+    /// What of each rock stops a walker, read off its own shape.
+    bodies: BTreeMap<LodId, Footing>,
 }
 
-fn prepare_rock_levels(r: &RockModel, k: f32) -> Vec<(PreparedMesh, f32)> {
-    vec![
-        (r.near.clone().prepare(), 38.0 * k),
-        (r.mid.clone().prepare(), 115.0 * k),
-        (r.far.clone().prepare(), 420.0 * k),
-    ]
+/// Props one walks through on purpose: flowers, webs, bones, fungi.
+const SOFT_PROPS: [&str; 6] =
+    ["meadow_wildflowers", "spider_web_funnel", "spider_cocoon", "roost_nest", "bone_pile", "shelf_fungi"];
+
+/// The bodies of what has ways into it or lies about at any turn. The other
+/// props are given a post or a box where they are put.
+fn prop_bodies(props: &BTreeMap<&'static str, Vec<PreparedMesh>>) -> BTreeMap<&'static str, Vec<Footing>> {
+    [("den_mouth", 0.3), ("fallen_giant_trunk", 0.4), ("concord_column_base", 0.3), ("concord_column_drum", 0.3)]
+        .into_iter()
+        .map(|(key, cell)| {
+            let parts = props.get(key).map_or(&[][..], |p| p);
+            (key, parts.iter().map(|m| crate::land::made_body(m.built(), cell)).collect())
+        })
+        .collect()
+}
+
+/// A rock as the loading thread makes it: its levels of detail and its body.
+struct Rock {
+    levels: Vec<(PreparedMesh, f32)>,
+    body: Footing,
+}
+
+impl Rock {
+    fn new(r: &RockModel, k: f32) -> Self {
+        let levels = vec![
+            (r.near.clone().prepare(), 38.0 * k),
+            (r.mid.clone().prepare(), 115.0 * k),
+            (r.far.clone().prepare(), 420.0 * k),
+        ];
+        Self { levels, body: crate::land::rock_body(&r.far) }
+    }
 }
 
 /// Build sharp-faceted jointed Engine rock LODs textured with a real PBR
@@ -245,7 +274,7 @@ fn build_textured_rocks(
     tex: &str,
     growth: Option<Growth>,
     dist_k: f32,
-) -> EngineResult<Vec<Vec<(PreparedMesh, f32)>>> {
+) -> EngineResult<Vec<Rock>> {
     let raw = build_all(seeds, |&s| rock_model_with(shape, s, None))?;
     let mut out = Vec::with_capacity(raw.len());
     for mut r in raw {
@@ -260,7 +289,7 @@ fn build_textured_rocks(
             r.mid.set_growth(g)?;
             r.far.set_growth(g)?;
         }
-        out.push(prepare_rock_levels(&r, dist_k));
+        out.push(Rock::new(&r, dist_k));
     }
     Ok(out)
 }
@@ -719,13 +748,10 @@ impl PreparedHabitatModels {
         )?);
 
         let barrow_doors = vec![build_barrow_door(looks, 0)?, build_barrow_door(looks, 1)?];
-        let concord_stubs = vec![
-            build_concord_wall_stub(looks, 0)?,
-            build_concord_wall_stub(looks, 1)?,
-            build_concord_wall_stub(looks, 2)?,
-        ];
+        let concord_stubs = (0..3).map(|v| build_concord_wall_stub(looks, v)).collect::<EngineResult<_>>()?;
 
         Ok(Self {
+            prop_bodies: prop_bodies(&props),
             props,
             mossy_boulder,
             mossy_slab,
@@ -754,13 +780,23 @@ impl PreparedHabitatModels {
 impl HabitatModels {
     /// Register every prepared habitat LOD chain into `world` once during load.
     pub fn register(world: &mut World, prepared: PreparedHabitatModels) -> EngineResult<Self> {
+        let mut bodies = BTreeMap::new();
         let mut reg_prop = |key: &'static str, dist: f32| -> EngineResult<Vec<LodId>> {
+            let soft = SOFT_PROPS.contains(&key);
             let parts = prepared.props.get(key).cloned().ok_or_else(|| {
                 EngineError::InvalidValue(format!("missing prepared habitat prop '{key}'"))
             })?;
             let mut lods = Vec::with_capacity(parts.len());
             for mesh in parts {
-                lods.push(world.spawn_lod_prepared(vec![(mesh, dist)])?);
+                let id = world.spawn_lod_prepared(vec![(mesh, dist)])?;
+                for level in world.lod_levels(id)? {
+                    world.set_name(level, key);
+                    world.set_passable(level, soft)?;
+                }
+                if let Some(body) = prepared.prop_bodies.get(key).and_then(|b| b.get(lods.len())) {
+                    bodies.insert(id, body.clone());
+                }
+                lods.push(id);
             }
             Ok(lods)
         };
@@ -779,10 +815,13 @@ impl HabitatModels {
         let concord_column_base = reg_prop("concord_column_base", 240.0)?;
         let concord_column_drum = reg_prop("concord_column_drum", 220.0)?;
 
-        let mut reg_vec = |sets: Vec<Vec<(PreparedMesh, f32)>>| -> EngineResult<Vec<LodId>> {
-            sets.into_iter()
-                .map(|levels| world.spawn_lod_prepared(levels))
-                .collect()
+        let mut reg_vec = |sets: Vec<Rock>| -> EngineResult<Vec<LodId>> {
+            let mut reg = |rock: Rock| {
+                let id = world.spawn_lod_prepared(rock.levels)?;
+                bodies.insert(id, rock.body);
+                Ok(id)
+            };
+            sets.into_iter().map(&mut reg).collect()
         };
         let mossy_boulder = reg_vec(prepared.mossy_boulder)?;
         let mossy_slab = reg_vec(prepared.mossy_slab)?;
@@ -845,6 +884,7 @@ impl HabitatModels {
             limestone_monolith,
             barrow_doors,
             concord_stubs,
+            bodies,
         })
     }
 }
@@ -924,28 +964,26 @@ fn tile_contains(tile: &Tile, x: f32, z: f32) -> bool {
     x >= min.x && x < max.x && z >= min.y && z < max.y
 }
 
-fn place_if_in_tile(
-    tile: &mut Tile,
-    lod: LodId,
-    place: Place,
-    solid: Option<Solid>,
-    want_solid: bool,
-) {
+/// A rock where it lies, with the body of its own shape. One that stands
+/// low is stepped over.
+fn place_if_in_tile(tile: &mut Tile, hab: &HabitatModels, lod: LodId, place: Place, want_solid: bool) {
     if !tile_contains(tile, place.position.x, place.position.z) {
         return;
     }
     tile.place(lod, place);
     if want_solid {
-        if let Some(s) = solid {
-            tile.add_solid(s);
+        let boxes = hab.bodies.get(&lod).map_or(vec![], |b| b.solids(&place));
+        for solid in boxes {
+            tile.add_solid(solid);
         }
     }
 }
 
 /// Place all submeshes of a multi-material `.glb` prop at `place` (adding the
-/// collider solid at most once).
+/// `solid` it is given, or else the body read off its own shape).
 fn place_prop_in_tile(
     tile: &mut Tile,
+    hab: &HabitatModels,
     lods: &[LodId],
     place: Place,
     solid: Option<Solid>,
@@ -958,8 +996,9 @@ fn place_prop_in_tile(
         tile.place(lod, place);
     }
     if want_solid {
-        if let Some(s) = solid {
-            tile.add_solid(s);
+        let read = lods.iter().filter_map(|l| hab.bodies.get(l)).flat_map(|b| b.solids(&place));
+        for solid in solid.map_or_else(|| read.collect(), |s| vec![s]) {
+            tile.add_solid(solid);
         }
     }
 }
@@ -980,7 +1019,7 @@ fn place_model_in_tile(
     };
     tile.place(lod, place);
     if want_solid {
-        if let Some(s) = models.solid(lod, &place) {
+        for s in models.solids(lod, &place) {
             tile.add_solid(s);
         }
     }
@@ -1068,14 +1107,7 @@ fn place_rock_in_tile(
         sink: sink_frac,
     }
     .place();
-    let solid_shape = (want_solid && stretch.y >= 0.55).then(|| {
-        Solid::post(
-            Vec3::new(x, y_ground, z),
-            stretch.x.max(stretch.z) * 0.78,
-            stretch.y * 0.85,
-        )
-    });
-    place_if_in_tile(tile, lod, place, solid_shape, want_solid);
+    place_if_in_tile(tile, hab, lod, place, want_solid);
 }
 
 /// Place a real Engine `log_model` (which spans local `+X`, ~4.4 m long)
@@ -1271,14 +1303,7 @@ if let Some((dp, dyaw)) = pk.den_anchor() {
             .with_yaw_deg(dyaw)
             .with_scale(sc);
         let [sn, cs] = flat::toward(dyaw);
-        let dsolid = solid.then(|| {
-            Solid::post(
-                Vec3::new(dp[0] - sn * 0.55 * sc, dy, dp[1] - cs * 0.55 * sc),
-                0.78 * sc,
-                1.05 * sc,
-            )
-        });
-        place_prop_in_tile(tile, &hab.den_mouth, place, dsolid, solid);
+        place_prop_in_tile(tile, hab, &hab.den_mouth, place, None, solid);
 
         // Gnawed bones scattered just outside the den apron.
         let bx = dp[0] + sn * (1.45 * sc) + cs * rng.range([-0.7, 0.7]);
@@ -1286,7 +1311,7 @@ if let Some((dp, dyaw)) = pk.den_anchor() {
         let bplace = Place::new(bx, c.drawn_height(bx, bz) - 0.03, bz)
             .with_yaw_deg(dyaw + rng.range([-50.0, 50.0]))
             .with_scale(rng.range([0.9, 1.3]));
-        place_prop_in_tile(tile, &hab.bone_pile, bplace, None, false);
+        place_prop_in_tile(tile, hab, &hab.bone_pile, bplace, None, false);
     }
 }
 }

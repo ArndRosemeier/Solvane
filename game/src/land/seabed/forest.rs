@@ -194,10 +194,7 @@ pub(super) fn grow(c: &Continent, min: Vec2, max: Vec2, put: &mut dyn FnMut(&'st
 pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) {
     grow(c, tile.min(), tile.max(), &mut |kind, key, at| {
         let Some(model) = land.models.by_kind(kind, key) else { return };
-        tile.place(model, at);
-        if let Some(solid) = coral::solid(kind, &at) {
-            tile.add_solid(solid);
-        }
+        land.stand(tile, model, at);
     });
 }
 

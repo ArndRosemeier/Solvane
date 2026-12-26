@@ -1,11 +1,11 @@
 //! Every camp and station of Veridia as it stands on its own ground: nothing
-//! hangs in the air, no two faces share a plane. `CAMP=<part of an id>`
+//! hangs in the air, no two faces share a plane, nobody walks through it. `CAMP=<part of an id>`
 //! checks those alone.
 use super::*;
 
 #[test]
 #[ignore = "slow: plans the world's camps and dresses each of them"]
-fn no_camp_hangs_in_the_air_or_flickers() -> EngineResult<()> {
+fn no_camp_hangs_in_the_air_flickers_or_is_walked_through() -> EngineResult<()> {
     let data = solvane_base::repo::data();
     let (area, continent, life) = crate::faults::living_land()?;
     let authored = crate::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
@@ -21,7 +21,7 @@ fn no_camp_hangs_in_the_air_or_flickers() -> EngineResult<()> {
         p.y <= continent.drawn_height(p.x, p.z).max(water)
     };
     let mut props = BTreeMap::new();
-    let mut faults = 0;
+    let (mut faults, mut through) = (0, 0);
     // The stations come after the camps and have no id of their own.
     let names = camps.iter().map(|c| c.id.as_str());
     let fronts = solvane_areas::fronts::Front::load_all(&data.join("world/veridia"), &continent.map).unwrap();
@@ -41,7 +41,8 @@ fn no_camp_hangs_in_the_air_or_flickers() -> EngineResult<()> {
         let mut world = World::new();
         prepared.spawn(&mut world, Some(props.clone()))?;
         faults += crate::faults::count(name, &world, &ground);
+        through += crate::faults::walk_through(("camp", name), &mut world, &ground, Default::default());
     }
-    assert_eq!(faults, 0, "faults printed above");
+    assert_eq!((faults, through), (0, 0), "faults and things one walks through, printed above");
     Ok(())
 }

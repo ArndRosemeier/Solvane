@@ -33,7 +33,7 @@
   "game/src/exchange_ui.rs::TradeUi::draw_exchange": 164,
   "game/src/field_guide.rs::FieldGuide::draw": 174,
   "game/src/front/appearance.rs::State::appearance": 198,
-  "game/src/habitat_pockets.rs::PreparedHabitatModels::prepare": 202,
+  "game/src/habitat_pockets.rs::PreparedHabitatModels::prepare": 199,
   "game/src/host.rs::Host::apply_intent": 187,
   "game/src/host_mechanisms.rs::tests::progress_key_shared_lifecycle_and_one_to_one_binding": 166,
   "game/src/inventory_ui.rs::InventoryUi::screen": 347,
