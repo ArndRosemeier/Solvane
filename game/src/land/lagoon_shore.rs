@@ -19,10 +19,10 @@ const fn rule(salt: u32, spacing: f32, density: f32, scale: [f32; 2]) -> OpenRul
 }
 
 const ROWS: [Row; 5] = [
-    Row { kinds: &["palm"], rule: rule(31, 5.5, 0.8, [0.75, 1.2]), up_m: [1.5, 7.] },
-    Row { kinds: &["moss_chestnut", "moss_chestnut", "palm"], rule: rule(32, 6.4, 0.9, [0.5, 0.85]), up_m: [6., 40.] },
-    Row { kinds: &["shrub"], rule: rule(33, 2.6, 0.85, [0.6, 1.3]), up_m: [1.6, 40.] },
-    Row { kinds: &["fern"], rule: rule(34, 1.7, 0.6, [0.8, 1.5]), up_m: [1.6, 16.] },
+    Row { kinds: &["palm"], rule: rule(31, 6., 0.8, [0.75, 1.2]), up_m: [1.5, 7.] },
+    Row { kinds: &["moss_chestnut", "moss_chestnut", "palm"], rule: rule(32, 7.4, 0.9, [0.55, 0.95]), up_m: [6., 40.] },
+    Row { kinds: &["shrub"], rule: rule(33, 3.8, 0.8, [0.8, 1.6]), up_m: [1.6, 40.] },
+    Row { kinds: &["fern"], rule: rule(34, 1.9, 0.5, [0.8, 1.5]), up_m: [1.6, 9.] },
     Row { kinds: &["palm"], rule: rule(35, 11., 0.5, [0.35, 0.55]), up_m: [1.6, 12.] },
 ];
 
