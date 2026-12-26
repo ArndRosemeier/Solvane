@@ -12,13 +12,14 @@ use solvane_base::rng::Rng;
 use std::f32::consts::{PI, TAU};
 
 pub(crate) mod ruins;
+pub(crate) mod toll;
 
 const X: Vec3 = Vec3::X;
 const Y: Vec3 = Vec3::Y;
 const Z: Vec3 = Vec3::Z;
 
 /// Where the bell of the drowned street hangs, if this is its world.
-pub(super) fn bell_at(c: &solvane_areas::continent::Continent) -> Option<[f32; 2]> {
+pub(crate) fn bell_at(c: &solvane_areas::continent::Continent) -> Option<[f32; 2]> {
     let finds = solvane_rules::quests::dives::finds();
     finds.iter().find(|f| c.map.id == "veridia" && f.kind == "bell").map(|f| f.at)
 }

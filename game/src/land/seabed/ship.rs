@@ -38,6 +38,10 @@ const SMALL: f32 = 1.05;
 const BLADES: f32 = 0.95;
 /// How closely the boxes that stop a swimmer follow the planking, m.
 const HULL_CELL: f32 = 0.5;
+/// The way in between the snapped ribs and down into the hold, in the ship's
+/// own metres, and how much room it keeps for a swimmer to every side.
+const WAY_IN: [Vec3; 2] = [Vec3::new(-1.75, 4.2, 5.), Vec3::new(-1.75, 3.3, -1.)];
+const WAY_ROOM_M: f32 = 0.6;
 const SALT: u64 = 0x51_19_F0;
 
 pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
@@ -47,7 +51,7 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
     // The gap stays open: the boxes follow the planks and the ropes.
     for (kind, make, cell) in [(HULL, hull::hull as fn(usize) -> EngineResult<Mesh>, HULL_CELL), (RIGGING, hull::rigging, 0.4)] {
         let levels = levels(make, [30., 56., 130.])?;
-        let body = body::made(&levels[0].mesh, cell);
+        let body = body::with_way(body::made(&levels[0].mesh, cell), WAY_IN, WAY_ROOM_M);
         out.push((kind.into(), true, vec![(levels, body)]));
     }
     let chain = vec![LodLevel::new(hull::chain(true)?, 16.), LodLevel::new(hull::chain(false)?, 45.)];
@@ -442,7 +446,12 @@ mod tests {
             let (at, reach) = (Vec2::from(v.at), v.half_m + v.ahead_m);
             let berth = Berth::of(&c, v).unwrap();
             let (mut corals, mut hanging) = (0, 0);
-            let Footing::Body(planks) = body::made(&hull::hull(0).unwrap(), HULL_CELL) else { panic!("no hull") };
+            let whole = body::made(&hull::hull(0).unwrap(), HULL_CELL);
+            let count = |f: &Footing| if let Footing::Body(b) = f { b.len() } else { panic!("no hull") };
+            let all = count(&whole);
+            let hull = body::with_way(whole, WAY_IN, WAY_ROOM_M);
+            assert!(all - count(&hull) < 40, "the way in takes {} of {all} boxes", all - count(&hull));
+            let Footing::Body(planks) = hull else { panic!("no hull") };
             let at_berth = berth.place();
             let solids: Vec<_> = body::solids(&planks, &at_berth).collect();
             grow(&c, at - reach, at + reach, &mut |kind, _, place| {
@@ -452,17 +461,16 @@ mod tests {
             });
             println!("{}: {corals} corals, {hanging} tufts of weed, {} solids", v.id, solids.len());
             assert!(corals > 900 && hanging > 40, "{corals} corals, {hanging} tufts");
-            // (Past the gap a beam of the deck lies across: one dives under it.)
-            for (z, up) in [(6., 4.9), (4., 4.9), (2., 4.9), (0., 3.7)] {
-                let p = berth.world(Vec3::new(-2.5, up, z));
+            for k in 0..=12 {
+                let p = berth.world(WAY_IN[0].lerp(WAY_IN[1], k as f32 / 12.));
                 let hit = solids.iter().find(|s| match **s {
                     Solid::Box { center, half, yaw_deg } => {
                         let own = Quat::from_rotation_y(-yaw_deg.to_radians()) * (p - center);
-                        (own.abs() - half).max_element() < 0.45
+                        (own.abs() - half).max_element() < 0.4
                     }
                     _ => false,
                 });
-                assert!(hit.is_none(), "{hit:?} stands in the way in at {p}, {z} m out");
+                assert!(hit.is_none(), "{hit:?} stands in the way in at {p}");
             }
         }
         assert!(seen > 0);

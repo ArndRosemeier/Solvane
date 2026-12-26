@@ -52,6 +52,7 @@ impl Trail {
         };
         add(divers::shed()?, Vec3::new(x, c.height(x, z), z), 155.);
         let mut goods = Vec::new();
+        let mut price = Vec::new();
         let mut small = BTreeMap::<&str, Vec<Place>>::new();
         for m in &land.0 {
             let at = m.bed;
@@ -62,6 +63,12 @@ impl Trail {
                     add(quarter::street()?, at, 86.);
                     add(quarter::ruins::masonry(&|x, z| c.height(x, z), at)?, at, 86.);
                     goods.extend(quarter::ruins::props(&|x, z| c.height(x, z), at));
+                    let land = |x, z| c.drawn_height(x, z);
+                    let [x, z] = quarter::toll::at(m.find.at);
+                    let toll = Vec3::new(x, land(x, z), z);
+                    add(quarter::toll::gate(&land, toll)?, toll, 86.);
+                    goods.push(quarter::toll::strongbox(&land, toll));
+                    price = quarter::toll::price(&land, toll)?;
                 }
                 "dome" => {
                     add(divers::dome(m.find.id == "coast/lease")?, at, 68.);
@@ -76,6 +83,10 @@ impl Trail {
         }
         for (model, places, range) in wares(goods)? {
             models.push((Batch::new(model, Touch::Firm(0.2), places), range));
+        }
+        for (line, at) in price {
+            // (Letters on their board, and the board has the body.)
+            models.push((Batch::new(line, Touch::Soft, vec![at]), 32.));
         }
         for (kind, places) in small {
             let model = if kind == "hatch" {

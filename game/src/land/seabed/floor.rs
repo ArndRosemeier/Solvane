@@ -9,7 +9,7 @@
 mod life;
 
 use super::*;
-use crate::shallows::quarter::ruins;
+use crate::shallows::quarter::{ruins, toll};
 use crate::land::strand::{self, DRIFTWOOD, HULK, SHELLS, SHINGLE, TIMBER};
 use solvane_areas::noise::fbm2;
 
@@ -128,12 +128,13 @@ impl Bare {
         }
         for f in solvane_rules::quests::dives::finds().iter().filter(|f| f.wet) {
             let [x, z] = f.at;
-            if x < min.x - 24. || x > max.x + 24. || z < min.y - 24. || z > max.y + 24. {
+            if x < min.x - 36. || x > max.x + 24. || z < min.y - 24. || z > max.y + 24. {
                 continue;
             }
             out.rounds.push((f.at, bare_m(f)));
             if f.kind == "bell" {
                 out.bell = Some(f.at);
+                out.rounds.push((toll::middle(f.at), toll::REACH_M));
             }
         }
         out
@@ -212,7 +213,10 @@ pub(super) fn lay(
         }
     }
     if let Some(bed) = floor.bare.bell {
-        for (kind, key, at) in ruins::growth(&|x, z| c.height(x, z), Vec3::new(bed[0], c.height(bed[0], bed[1]), bed[1])) {
+        let street = ruins::growth(&|x, z| c.height(x, z), Vec3::new(bed[0], c.height(bed[0], bed[1]), bed[1]));
+        let [x, z] = toll::at(bed);
+        let gate = toll::growth(&|x, z| c.drawn_height(x, z), Vec3::new(x, c.drawn_height(x, z), z));
+        for (kind, key, at) in street.into_iter().chain(gate) {
             if let Some(w) = water(c, at.position.x, at.position.z) {
                 if at.position.y + at.scale < w.level - 0.4 {
                     put(growing(kind), key, at);

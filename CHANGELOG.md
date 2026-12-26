@@ -2,6 +2,43 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.939 (2026-12-26)
+
+- **Things under the sea and on the beach are really there.** The brass air dome on the sea floor off Salvage Beach, the
+  brass disc and the rack of pipes on the beach and the other finds of that coast stop a walker and a swimmer.
+- So do the hard corals, ledges and rocks of all the great reefs, the sunken ship, the rock gate, the kelp forest's pillars
+  and the lagoon's black stacks. One still swims through soft things: fans, sponges, weed, kelp and sea grass.
+- On land the loose rocks at tors, springs and boulder fields are as wide as they look. Den mouths, fallen columns and
+  great boughs had no body at all and have one now.
+- A thing's body is read off its own model instead of from a size typed beside it. A finder walks through every kind of place
+  and names what looks solid and stops nobody, so a new thing without a body fails a test (`docs/TESTING.md`).
+
+## 0.938 (2026-12-26)
+
+- **Weapons are carried, not presented.** Out of a fight a quarterstaff, staff, spear, halberd or scythe stands beside
+  your feet. It walks along like a walking staff and is trailed at your side when you run. It was held out in front.
+- Greatswords, greataxes and mauls lie over the shoulder. Swords, axes, maces, daggers and wands hang at your side in a
+  closed hand, and a bow is carried by its grip. In a walk they used to lie in an open hand.
+- Whoever swings a greatsword, greataxe or maul now fights with two-handed blows, whatever their class.
+- Armed people you meet carry their weapons the same way and raise them when a fight begins.
+
+## 0.937 (2026-12-26)
+
+- **The game needs less memory.** Walls, rocks and plants that show the same pictures now share them on the graphics card. In
+  Cinderwick these pictures take half as much room there.
+- Memory the graphics driver only needed while loading is let go of again. It used to stay for as long as the game ran.
+- `hitch.log` says how much RAM the game holds, every 15 seconds.
+- **Big towns ask less of the processor.** With many kinds of surface about, as in Cinderwick, drawing kept changing
+  between two long lists of textures, and each change was read through from start to end. Now each list is taken up once.
+- Walls no longer shade themselves in slanted stripes under thin cloud or seen almost edge on, snow falls as small
+  flakes, and far trunks no longer wear thin lines of the bark next door (Engine 0.581 to 0.586).
+
+## 0.936 (2026-12-26)
+
+- **Mister Exact has a toll gate.** The skeleton who collects on the sea floor off Salvage Beach stood there with nothing
+  about him. Now he keeps the broken gate of Lower Copper Street: one pier with the price cut in it, one snapped off, a
+  bronze bar down in the sand and a coin box. All of it is solid; the way between the piers is open.
+
 ## 0.935 (2026-12-26)
 
 - **Fewer rat and ooze hunts in Cinderwick.** Five early quests wanted wharf rats or bilge oozes, now two do (*An Excellent

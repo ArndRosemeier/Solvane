@@ -285,7 +285,7 @@ a window or a GPU. They cover what is wider than a hand and stands where a body 
 | `salvage_beach_dive` | Salvage Beach, its reef and its finds | |
 | `no_camp_hangs_in_the_air_flickers_or_is_walked_through` | camps and stations | `CAMP=<part of its id>` |
 | `no_small_place_hangs_in_the_air_flickers_or_is_walked_through` | small places, signposts, milestones | |
-| `nothing_solid_in_a_dungeon_is_walked_through` | dungeons | `DUNGEON=<id>` |
+| `nothing_solid_in_a_dungeon_is_walked_through` | dungeons (the last one, `veil_of_flame`, takes more than 15 minutes and 6 GB: run the others one by one, or stop there) | `DUNGEON=<id>` |
 | `nothing_solid_in_a_town_is_walked_through` | towns | `FLICKER_TOWN=<id>` |
 
 What was there before the finder is listed in `game/src/faults/walked_through.json`: the most spots of a

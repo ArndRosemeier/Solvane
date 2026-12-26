@@ -17,6 +17,21 @@ pub(super) fn made(mesh: &Mesh, cell: f32) -> Footing {
     super::made_body(&mesh.build(), cell)
 }
 
+/// `body` without the boxes that reach nearer than `room` metres to the line
+/// from `from` to `to`: the edges of a hole one gets in by, where boxes along
+/// slanting timber stand out into it.
+pub(super) fn with_way(body: Footing, [from, to]: [Vec3; 2], room: f32) -> Footing {
+    let Footing::Body(boxes) = body else { return body };
+    let steps = (from.distance(to) / 0.1).ceil().max(1.) as usize;
+    let near = |b: &FittedBox| {
+        (0..=steps).any(|k| {
+            let p = from.lerp(to, k as f32 / steps as f32);
+            ((p - b.center).abs() - b.half).max(Vec3::ZERO).length() < room
+        })
+    };
+    Footing::Body(boxes.iter().filter(|b| !near(b)).copied().collect())
+}
+
 /// A grown thing without a way through it, that stands by the thousand (a
 /// coral, a bed of plates): `layers` boxes on top of each other, each as wide
 /// as the model is there. Single twigs stand out of them, corners do not.
