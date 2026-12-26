@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.916 (2026-12-26)
+
+- Beach waves break in sections. The lip rolls forward, low foam rushes ahead and spray rises where the crest lands hardest. The moving edge and the froth it leaves behind change more smoothly (Engine 0.570).
+
 ## 0.915 (2026-12-26)
 
 - The fire vents in the floors of Bel-Khaz, of the Frost Thane's hall and of the sump of Korrath look like what they are: the
