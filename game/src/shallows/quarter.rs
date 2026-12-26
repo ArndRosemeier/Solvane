@@ -469,6 +469,10 @@ fn bell(m: &mut Mason, center: Vec3) -> EngineResult<()> {
     )
 }
 
+/// How high the neck of a siphon stands over its floor (m). Who comes through
+/// it lands on top.
+pub(super) const HATCH_TOP: f32 = 0.34;
+
 pub(super) fn hatch() -> EngineResult<Mesh> {
     let mut m = Mason::default();
     // The neck is raised above both the pier boards and the sloped sand.

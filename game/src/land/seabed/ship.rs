@@ -36,16 +36,23 @@ const GOODS: [(&str, &[&str]); 4] = [
 const BIG: f32 = 3.2;
 const SMALL: f32 = 1.05;
 const BLADES: f32 = 0.95;
+/// How closely the boxes that stop a swimmer follow the planking, m.
+const HULL_CELL: f32 = 0.5;
 const SALT: u64 = 0x51_19_F0;
 
 pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
     let levels = |make: fn(usize) -> EngineResult<Mesh>, until: [f32; 3]| {
         (0..3).map(|k| Ok(LodLevel::new(make(k)?, until[k]))).collect::<EngineResult<Vec<_>>>()
     };
-    out.push((HULL.into(), true, vec![(levels(hull::hull, [30., 56., 130.])?, Footing::None)]));
-    out.push((RIGGING.into(), true, vec![(levels(hull::rigging, [30., 56., 130.])?, Footing::None)]));
+    // The gap stays open: the boxes follow the planks and the ropes.
+    for (kind, make, cell) in [(HULL, hull::hull as fn(usize) -> EngineResult<Mesh>, HULL_CELL), (RIGGING, hull::rigging, 0.4)] {
+        let levels = levels(make, [30., 56., 130.])?;
+        let body = body::made(&levels[0].mesh, cell);
+        out.push((kind.into(), true, vec![(levels, body)]));
+    }
     let chain = vec![LodLevel::new(hull::chain(true)?, 16.), LodLevel::new(hull::chain(false)?, 45.)];
-    out.push((CHAIN.into(), true, vec![(chain, Footing::None)]));
+    let body = body::made(&chain[1].mesh, 0.3);
+    out.push((CHAIN.into(), true, vec![(chain, body)]));
     let weed = (0..4)
         .map(|k| Ok((vec![LodLevel::new(weed(k, 8)?, 20.), LodLevel::new(weed(k, 3)?, 60.)], Footing::None)))
         .collect::<EngineResult<Vec<_>>>()?;
@@ -61,7 +68,8 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
             // They have lain here for long.
             mesh.set_growth(Growth { moss: 0.05, lichen: 0.1, stains: 0.35 })?;
             let far = mesh.simplified(0.25);
-            out.push(((*kind).into(), true, vec![(vec![LodLevel::new(mesh, 14.), LodLevel::new(far, 48.)], Footing::None)]));
+            let body = body::made(&mesh, 0.3);
+            out.push(((*kind).into(), true, vec![(vec![LodLevel::new(mesh, 14.), LodLevel::new(far, 48.)], body)]));
         }
     }
     Ok(())
@@ -233,7 +241,7 @@ fn colour(kind: &str, rng: &mut Rng) -> Color {
     rgb(r, g, b)
 }
 
-type Put<'a> = &'a mut dyn FnMut(&'static str, u64, Place, Option<Solid>);
+type Put<'a> = &'a mut dyn FnMut(&'static str, u64, Place);
 
 /// What clings to the wreck: corals wherever its wood looks up, thickest at
 /// the rail and along the broken edges; weed that hangs from what is high.
@@ -246,13 +254,13 @@ fn overgrow(berth: &Berth, seed: u64, inside: &dyn Fn(Vec3) -> bool, put: Put) {
         let (p, spin, key, tint) = (berth.world(at), rng.range([0., TAU]), rng.next_u64(), colour(kind, rng));
         if inside(p) {
             let place = Place::new(p.x, p.y, p.z).with_rotation(turn * Quat::from_rotation_y(spin)).with_scale(size).with_tint(tint);
-            put(kind, key, place, None);
+            put(kind, key, place);
         }
     };
     let hang = |at: Vec3, size: f32, rng: &mut Rng, put: Put| {
         let (p, spin, key) = (berth.world(at), rng.range([-180., 180.]), rng.next_u64());
         if inside(p) {
-            put(WEED, key, Place::new(p.x, p.y, p.z).with_yaw_deg(spin).with_scale(size), None);
+            put(WEED, key, Place::new(p.x, p.y, p.z).with_yaw_deg(spin).with_scale(size));
         }
     };
     for i in 0..hull::STUBS {
@@ -299,40 +307,12 @@ fn overgrow(berth: &Berth, seed: u64, inside: &dyn Fn(Vec3) -> bool, put: Put) {
     }
 }
 
-/// The boxes that stop a swimmer: the planking in plates that follow its
-/// round, and the mast. The gap stays open.
-fn solids(berth: &Berth) -> Vec<Solid> {
-    let mut out = vec![];
-    let cube = |a: Vec3, b: Vec3, room: f32| {
-        let half = (a - b).abs() * 0.5 + Vec3::splat(room);
-        Solid::cuboid(berth.world((a + b) * 0.5), half, berth.yaw_deg)
-    };
-    const STEP: f32 = 1.5;
-    for side in [1., -1.] {
-        for i in 0..(2. * hull::HALF / STEP) as usize {
-            let x = -hull::HALF + (i as f32 + 0.5) * STEP;
-            for k in 0..8 {
-                let s = (k as f32 + 0.5) / 8.;
-                if hull::planked(x, s, side) > 0.05 {
-                    let [a, b] = [-0.5, 0.5].map(|h| hull::skin(x + h * STEP, s + h / 8., side));
-                    out.push(cube(a, b, 0.05));
-                }
-            }
-        }
-    }
-    for i in 0..12 {
-        let [a, b] = [i, i + 1].map(|k| hull::mast(k as f32 / 12.));
-        out.push(cube(a, b, 0.12));
-    }
-    out
-}
-
 /// The ship, what lay in it, and what grew on it.
 fn wreck(c: &Continent, n: usize, v: &ValleySpec, inside: &dyn Fn(Vec3) -> bool, put: Put) {
     let Some(berth) = Berth::of(c, v) else { return };
     if inside(berth.at) {
         for kind in [HULL, RIGGING, CHAIN] {
-            put(kind, 0, berth.place(), None);
+            put(kind, 0, berth.place());
         }
     }
     let goods: [(&[&'static str], [f32; 2], f32, f32, [f32; 3]); 12] = [
@@ -366,13 +346,7 @@ fn wreck(c: &Continent, n: usize, v: &ValleySpec, inside: &dyn Fn(Vec3) -> bool,
         let clay = [rgb(236, 150, 96), rgb(222, 176, 120), rgb(120, 176, 170), rgb(210, 120, 84)];
         for (k, kind) in kinds.iter().enumerate() {
             let jar = JARS.contains(kind);
-            put(kind, 0, if jar { place.with_tint(clay[k % clay.len()]) } else { place }, None);
-        }
-    }
-    for solid in solids(&berth) {
-        let Solid::Box { center, .. } = solid else { continue };
-        if inside(center) {
-            put("", 0, Place::default(), Some(solid));
+            put(kind, 0, if jar { place.with_tint(clay[k % clay.len()]) } else { place });
         }
     }
     overgrow(&berth, hash3(c.map.seed ^ SALT, n as i64, 7), inside, put);
@@ -397,7 +371,7 @@ fn grow(c: &Continent, min: Vec2, max: Vec2, put: Put) {
                 }
                 if let Some((kind, place)) = kind(c, p, &mut rng) {
                     let tint = colour(kind, &mut rng);
-                    put(kind, rng.next_u64(), place.with_tint(tint), coral::solid(kind, &place));
+                    put(kind, rng.next_u64(), place.with_tint(tint));
                 }
             }
         }
@@ -408,12 +382,9 @@ fn grow(c: &Continent, min: Vec2, max: Vec2, put: Put) {
 }
 
 pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) {
-    grow(c, tile.min(), tile.max(), &mut |kind, key, at, solid| {
+    grow(c, tile.min(), tile.max(), &mut |kind, key, at| {
         if let Some(model) = land.models.by_kind(kind, key) {
-            tile.place(model, at);
-        }
-        if let Some(solid) = solid {
-            tile.add_solid(solid);
+            land.stand(tile, model, at);
         }
     });
 }
@@ -470,25 +441,28 @@ mod tests {
             seen += 1;
             let (at, reach) = (Vec2::from(v.at), v.half_m + v.ahead_m);
             let berth = Berth::of(&c, v).unwrap();
-            let (mut corals, mut hanging, mut solids) = (0, 0, vec![]);
-            grow(&c, at - reach, at + reach, &mut |kind, _, place, solid| {
+            let (mut corals, mut hanging) = (0, 0);
+            let Footing::Body(planks) = body::made(&hull::hull(0).unwrap(), HULL_CELL) else { panic!("no hull") };
+            let at_berth = berth.place();
+            let solids: Vec<_> = body::solids(&planks, &at_berth).collect();
+            grow(&c, at - reach, at + reach, &mut |kind, _, place| {
                 corals += usize::from([ANTLER, FAN, BRAIN, SPONGES, STAGHORN, HEAD, FANS].contains(&kind));
                 hanging += usize::from(kind == WEED);
-                assert!(kind.is_empty() || place.position.y + 1.7 * place.scale < sea - 1., "{kind} breaks the surface at {}", place.position);
-                solids.extend(solid);
+                assert!(place.position.y + 1.7 * place.scale < sea - 1., "{kind} breaks the surface at {}", place.position);
             });
             println!("{}: {corals} corals, {hanging} tufts of weed, {} solids", v.id, solids.len());
             assert!(corals > 900 && hanging > 40, "{corals} corals, {hanging} tufts");
-            for z in [6., 4., 2., 0.] {
-                let p = berth.world(Vec3::new(-2.5, 4.9, z));
-                let hit = solids.iter().any(|s| match *s {
+            // (Past the gap a beam of the deck lies across: one dives under it.)
+            for (z, up) in [(6., 4.9), (4., 4.9), (2., 4.9), (0., 3.7)] {
+                let p = berth.world(Vec3::new(-2.5, up, z));
+                let hit = solids.iter().find(|s| match **s {
                     Solid::Box { center, half, yaw_deg } => {
                         let own = Quat::from_rotation_y(-yaw_deg.to_radians()) * (p - center);
                         (own.abs() - half).max_element() < 0.45
                     }
                     _ => false,
                 });
-                assert!(!hit, "something stands in the way in, {z} m out");
+                assert!(hit.is_none(), "{hit:?} stands in the way in at {p}, {z} m out");
             }
         }
         assert!(seen > 0);

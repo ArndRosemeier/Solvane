@@ -21,7 +21,8 @@ fn build(world: &mut World, seed: u64) -> EngineResult<()> {
     let (skin, blocks) = tunnel(seed)?;
     let reef = world.spawn(skin);
     world.add_body(reef, Body::fixed())?;
-    world.add_solids(blocks.iter().map(rock::ledge_solid).collect())?;
+    let Footing::Body(block) = body::grown(&rock::ledge(1)?, 1) else { panic!("no body") };
+    world.add_solids(blocks.iter().flat_map(|at| body::solids(&block, at)).collect())?;
     Ok(())
 }
 

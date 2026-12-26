@@ -68,7 +68,7 @@ fn variant(kind: &str, k: u64) -> EngineResult<(Vec<LodLevel>, Footing)> {
         _ => {
             let mesh = finds::hulk(k)?;
             let far = mesh.simplified(0.35);
-            (vec![LodLevel::new(mesh, 80.), LodLevel::new(far, 420.)], Footing::None)
+            (vec![LodLevel::new(mesh, 80.), LodLevel::new(far, 420.)], Footing::Placed)
         }
     })
 }

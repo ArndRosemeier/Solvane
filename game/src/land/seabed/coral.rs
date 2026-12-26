@@ -8,7 +8,6 @@
 use super::floor::{lattice, CRAWLERS, HEAD, WHIPS};
 use super::*;
 use crate::land::strand::{self, SHELLS, SHINGLE};
-use engine::solids::Solid;
 use solvane_areas::noise::fbm2;
 
 pub(super) const TABLE: &str = "coral_tables";
@@ -71,7 +70,16 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
         Ok(out)
     };
     for (kind, names, until) in KINDS {
-        let set = names.iter().map(|n| Ok((levels(n, until)?, Footing::None)));
+        let set = names.iter().map(|n| {
+            let levels = levels(n, until)?;
+            let footing = match kind {
+                SPONGES | FAN => Footing::None,
+                TABLE | LAGOON_TABLE => body::grown(&levels[2].mesh, 4),
+                PINNACLE => body::grown(&levels[2].mesh, 5),
+                _ => body::grown(&levels[2].mesh, 2),
+            };
+            Ok((levels, footing))
+        });
         out.push((kind.into(), true, set.collect::<EngineResult<Vec<_>>>()?));
     }
     Ok(())
@@ -457,26 +465,10 @@ pub(crate) fn over_the_deep(c: &Continent, i: i64, j: i64) -> Option<Deep> {
     Some(Deep { seed, at: Vec3::new(p.x, y, p.y), out })
 }
 
-/// What stops a swimmer: the living rock, not the branches on it.
-pub(super) fn solid(kind: &str, at: &Place) -> Option<Solid> {
-    let (wide, high) = match kind {
-        PINNACLE => (1.15, 4.1),
-        BOULDER | LAGOON_LUMP => (0.95, 1.3),
-        _ => return None,
-    };
-    Some(Solid::post(at.position, wide * at.scale, high * at.scale))
-}
-
 pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) {
     grow(c, tile.min(), tile.max(), &mut |kind, key, at| {
         let Some(model) = land.models.by_kind(kind, key) else { return };
-        tile.place(model, at);
-        if let Some(solid) = solid(kind, &at) {
-            tile.add_solid(solid);
-        }
-        if kind == LEDGE {
-            tile.add_solid(rock::ledge_solid(&at));
-        }
+        land.stand(tile, model, at);
     });
 }
 

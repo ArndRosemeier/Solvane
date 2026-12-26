@@ -12,7 +12,8 @@ type Aloft = (Vec3, Vec3);
 type Pieces = Vec<(String, PreparedMesh, Place)>;
 
 /// Hands `check` each dungeon's id, its middle, its pieces about that middle,
-/// whether a point there lies in rock or earth, and its weightless rooms.
+/// whether a point there lies in rock or earth, its weightless rooms, and the
+/// boxes that stop a walker, about that middle too.
 fn each_dungeon(
     mut check: impl FnMut(
         &str,
@@ -20,6 +21,7 @@ fn each_dungeon(
         Pieces,
         Arc<dyn Fn(Vec3) -> bool + Send + Sync>,
         &[Aloft],
+        &[(Place, Vec3)],
     ) -> EngineResult<()>,
 ) -> EngineResult<()> {
     let only = engine::env::text("DUNGEON");
@@ -89,7 +91,9 @@ fn each_dungeon(
             .collect();
         let (w, earth) = (w.clone(), earth.clone());
         let rock = move |p: Vec3| in_rock(&w, &earth, p + middle);
-        check(cave.id.as_str(), middle, pieces, Arc::new(rock), &aloft)?;
+        let mut solids = cave.solids.clone();
+        solids.iter_mut().for_each(|(at, _)| at.position -= middle);
+        check(cave.id.as_str(), middle, pieces, Arc::new(rock), &aloft, &solids)?;
     }
     Ok(())
 }
@@ -252,7 +256,7 @@ fn wood_of(mut mesh: engine::mesh::BuiltMesh) -> engine::mesh::BuiltMesh {
 #[ignore = "slow: dresses every dungeon of Veridia"]
 fn nothing_of_a_dungeon_hangs_in_the_air() -> EngineResult<()> {
     let mut hanging = 0;
-    each_dungeon(|id, middle, pieces, rock, aloft| {
+    each_dungeon(|id, middle, pieces, rock, aloft, _| {
         let mut check = engine::floating::FloatCheck::new(move |p| rock(p));
         // (Turning parts are fish too, and mill wheels have their own axles.)
         let free = |name: &str| name.starts_with("afloat ") || name.starts_with("wheel ");
@@ -284,7 +288,7 @@ fn nothing_of_a_dungeon_hangs_in_the_air() -> EngineResult<()> {
 #[ignore = "slow: dresses every dungeon of Veridia"]
 fn what_stands_in_a_dungeon_stands_on_all_of_its_foot() -> EngineResult<()> {
     let mut hanging = 0;
-    each_dungeon(|id, middle, pieces, rock, _| {
+    each_dungeon(|id, middle, pieces, rock, _, _| {
         // The points of every whole thing: a prop may be made of several meshes.
         let mut things: BTreeMap<(String, [u32; 3]), Vec<Vec3>> = BTreeMap::new();
         for (name, mesh, at) in pieces {
@@ -325,7 +329,7 @@ fn what_stands_in_a_dungeon_stands_on_all_of_its_foot() -> EngineResult<()> {
 #[ignore = "slow: dresses every dungeon of Veridia"]
 fn no_face_of_a_dungeon_flickers() -> EngineResult<()> {
     let (mut worst, mut causes) = ((0., String::new()), 0);
-    each_dungeon(|id, middle, pieces, _, _| {
+    each_dungeon(|id, middle, pieces, _, _, _| {
         let notes = crate::flicker::notes();
         // (In a world, which knows every piece's texture and tint: two surfaces
         // of one colour and different stuff flicker too.)
@@ -472,4 +476,27 @@ fn report(
         );
     }
     faults
+}
+
+/// Whatever looks solid stops who comes.
+#[test]
+#[ignore = "slow: dresses every dungeon of Veridia"]
+fn nothing_solid_in_a_dungeon_is_walked_through() -> EngineResult<()> {
+    let mut faults = 0;
+    each_dungeon(|id, middle, pieces, rock, _, solids| {
+        let mut world = World::new();
+        for (name, mesh, at) in pieces {
+            let piece = world.place_prepared(mesh, at)?;
+            world.set_name(piece, name);
+        }
+        for (at, half) in solids {
+            world.add_collider_box(*at, *half)?;
+        }
+        let scan = engine::world::WorldScan { max_triangles: 40_000_000, ..Default::default() };
+        println!("{id}, places from {middle}");
+        faults += crate::faults::walk_through(id, &mut world, &|p| rock(p), scan);
+        Ok(())
+    })?;
+    assert_eq!(faults, 0, "things one walks through, printed above");
+    Ok(())
 }

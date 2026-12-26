@@ -14,7 +14,7 @@ pub(crate) mod valley;
 #[cfg(test)]
 mod tests;
 
-use super::{Footing, Land, ModelSets};
+use super::{body, Footing, Land, ModelSets};
 use crate::shallows::{kelp, reef, skin};
 use engine::{glam::Vec2, prelude::*, stream::Tile};
 use solvane_areas::{continent::Continent, noise::hash3, recipes::CLIFF};
@@ -51,26 +51,37 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
     ] {
         let mut variants = vec![];
         for seed in 1..=count {
-            variants.push((vec![LodLevel::new(make(seed)?, range)], Footing::None));
+            let mesh = make(seed)?;
+            let footing = match kind {
+                TALUS => body::made(&mesh, 0.4),
+                LEDGE => body::grown(&mesh, 1),
+                _ => Footing::None,
+            };
+            variants.push((vec![LodLevel::new(mesh, range)], footing));
         }
         out.push((kind.into(), true, variants));
     }
     // The two that stand in thickets have lighter shapes for farther off.
-    let set = |make: &dyn Fn(u64) -> EngineResult<Vec<LodLevel>>| {
-        (1..=3).map(|n| Ok((make(n)?, Footing::None))).collect::<EngineResult<Vec<_>>>()
+    let set = |make: &dyn Fn(u64) -> EngineResult<Vec<LodLevel>>, body: fn(&Mesh) -> Footing| {
+        let one = |n| {
+            let levels = make(n)?;
+            let footing = body(&levels[1].mesh);
+            Ok((levels, footing))
+        };
+        (1..=3).map(one).collect::<EngineResult<Vec<_>>>()
     };
     let plates = set(&|n| {
         let near = skin::coral(reef::plates(n)?)?;
         let (middle, far) = (near.simplified(0.4), near.simplified(0.16));
         Ok(vec![LodLevel::new(near, 11.), LodLevel::new(middle, 26.), LodLevel::new(far, 55.)])
-    })?;
+    }, |mesh| body::grown(mesh, 3))?;
     out.push((PLATES.into(), true, plates));
     let tufts = set(&|n| {
         [(20, 11.), (8, 26.), (4, 56.)]
             .into_iter()
             .map(|(cuts, until)| Ok(LodLevel::new(skin::blades(kelp::tuft(n, cuts)?, 2.9, 0.42)?, until)))
             .collect()
-    })?;
+    }, |_| Footing::None)?;
     out.push((KELP.into(), true, tufts));
     arch::prepare(out)?;
     coral::prepare(out)?;
@@ -338,14 +349,13 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) -> EngineResul
                 for (k, mut block) in blocks.into_iter().enumerate().filter(|_| site.water.sea) {
                     block.position += origin;
                     if let Some(model) = land.models.by_kind(LEDGE, seed.wrapping_add(k as u64)) {
-                        tile.place(model, block);
-                        tile.add_solid(rock::ledge_solid(&block));
+                        land.stand(tile, model, block);
                     }
                 }
             }
             site.plant(c, |name, seed, place| {
                 if let Some(model) = land.models.by_kind(name, seed) {
-                    tile.place(model, place);
+                    land.stand(tile, model, place);
                 }
             });
         }

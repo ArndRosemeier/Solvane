@@ -81,6 +81,11 @@ fn salvage_beach_dive() {
         report.notes
     );
     report.assert_clean();
+    let ground = |p: Vec3| p.y <= land.height(p.x, p.z);
+    let sea = land.clone();
+    world.set_water_level(Some(WaterLevel::new(move |x, z| sea.water_level(x, z))));
+    let through = crate::faults::walk_through("coast", &mut world, &ground, WorldScan::default());
+    assert_eq!(through, 0, "things one swims through, printed above");
     let mut school = shoal::stock(site);
     for tick in 0..300 {
         let t = tick as f32 * 0.1;
@@ -155,7 +160,9 @@ fn expedition_round_trip() {
         );
         assert_eq!(h.near_mechanism(me), Some("coast/hatch"));
         h.apply_intent(me, Intent::Interact("coast/hatch".into()));
-        assert!(Vec3::from_array(h.player(me).unwrap().feet).distance(pier) < 0.2);
+        // On the rim of the siphon's neck, not inside it.
+        let feet = Vec3::from_array(h.player(me).unwrap().feet);
+        assert!((feet - pier - Vec3::Y * quarter::HATCH_TOP).length() < 0.1, "{feet}");
         assert_eq!(h.near_mechanism(me), Some("coast/return"));
         h.apply_intent(me, Intent::Interact("coast/return".into()));
         assert_eq!(

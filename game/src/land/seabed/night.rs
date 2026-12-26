@@ -53,11 +53,15 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
         let (middle, far) = (near.simplified(0.4), near.simplified(0.16));
         vec![LodLevel::new(near, until[0]), LodLevel::new(middle, until[1]), LodLevel::new(far, until[2])]
     };
-    let set = |make: &dyn Fn(u64) -> EngineResult<Vec<LodLevel>>| {
-        (0..3).map(|k| Ok((make(k)?, Footing::None))).collect::<EngineResult<Vec<_>>>()
-    };
-    out.push((ANEMONE.into(), true, set(&|k| Ok(faded(anemone(k)?, [8., 20., 60.])))?));
-    out.push((STARS.into(), true, set(&|k| Ok(faded(stars(k)?, [8., 20., 50.])))?));
+    let (mut soft, mut hard) = (vec![], vec![]);
+    for k in 0..3 {
+        soft.push((faded(anemone(k)?, [8., 20., 60.]), Footing::None));
+        let near = stars(k)?;
+        let body = body::grown(&near, 2);
+        hard.push((faded(near, [8., 20., 50.]), body));
+    }
+    out.push((ANEMONE.into(), true, soft));
+    out.push((STARS.into(), true, hard));
     let props = crate::pockets::props_dir();
     let mut levels = vec![];
     for (name, until) in [("antler_lod1", 9.), ("antler_lod2", 50.)] {
@@ -68,7 +72,10 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
             levels.push(LodLevel::new(mesh, until));
         }
     }
-    out.push((BUSH.into(), true, vec![(levels, Footing::None)]));
+    out.push((BUSH.into(), true, {
+        let body = body::grown(&levels[1].mesh, 2);
+        vec![(levels, body)]
+    }));
     Ok(())
 }
 
@@ -402,8 +409,7 @@ fn grow(c: &Continent, min: Vec2, max: Vec2, put: Put) {
                 }
                 if let Some((kind, place)) = kind(c, p, &mut rng) {
                     let tint = colour(c, kind, place.position, &mut rng);
-                    let solid = if kind == LEDGE { Some(rock::ledge_solid(&place)) } else { coral::solid(kind, &place) };
-                    put(kind, rng.next_u64(), place.with_tint(tint), solid);
+                    put(kind, rng.next_u64(), place.with_tint(tint), None);
                     if kind == LEDGE {
                         on_a_block(c, &place, &mut rng, &inside, put);
                     }
@@ -417,9 +423,13 @@ fn grow(c: &Continent, min: Vec2, max: Vec2, put: Put) {
 pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) {
     grow(c, tile.min(), tile.max(), &mut |kind, key, at, solid| {
         let Some(model) = land.models.by_kind(kind, key) else { return };
-        tile.place(model, at);
-        if let Some(solid) = solid {
-            tile.add_solid(solid);
+        // An arch's stones lean: their boxes are worked out with them.
+        match solid {
+            Some(solid) => {
+                tile.place(model, at);
+                tile.add_solid(solid);
+            }
+            None => land.stand(tile, model, at),
         }
     });
 }
@@ -459,7 +469,7 @@ mod tests {
                 dim += usize::from([ANTLER, FAN, BRAIN, SPONGES, STAGHORN].contains(&kind));
                 let high = if kind == PINNACLE { 4.1 } else { 1.6 } * place.scale;
                 assert!(place.position.y + high < sea - 1.2, "{kind} breaks the surface at {}", place.position);
-                if solid.is_some() {
+                if solid.is_some() || [LEDGE, BUSH, STARS, ANTLER, BRAIN, STAGHORN, PINNACLE].contains(&kind) {
                     solids.push(place.position);
                 }
             });

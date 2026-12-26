@@ -5,7 +5,7 @@ use engine::{
     floating::Island,
     glam::Vec3Swizzles as _,
     prelude::*,
-    world::{FloatScan, WorldScan},
+    world::{FloatScan, WalkThroughScan, WorldScan},
 };
 use solvane_areas::{
     continent::Continent, dungeon::Warren, pockets::PocketPlan, world::WorldMap, Area,
@@ -128,6 +128,34 @@ pub(crate) fn hanging(
         );
     }
     faults
+}
+
+/// Prints what one can walk or swim through in `world` though it looks solid,
+/// and says how many such spots there are. What gives way on purpose says so
+/// with `World::set_passable`.
+pub(crate) fn walk_through(
+    name: &str,
+    world: &mut World,
+    ground: &(dyn Fn(Vec3) -> bool + Sync),
+    scan: WorldScan,
+) -> usize {
+    let found = world.find_walk_through_with(&WalkThroughScan {
+        world: scan,
+        ground: Some(ground),
+        ..Default::default()
+    });
+    for note in &found.notes {
+        println!("{name}: {note}");
+    }
+    // (Biggest first, a line for each model.)
+    let mut models = std::collections::BTreeMap::<&str, (usize, engine::walk_through::Spot)>::new();
+    for s in &found.spots {
+        models.entry(found.source_name(s.source)).or_insert((0, *s)).0 += 1;
+    }
+    for (model, (many, s)) in models {
+        println!("{name}: {many} walked through, {:.2} at {:.1} of {model}", s.hi - s.lo, s.centre());
+    }
+    found.spots.len()
 }
 
 /// Prints what flickers in `world` over more than `least` square metres, and

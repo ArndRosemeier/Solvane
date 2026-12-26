@@ -224,7 +224,7 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
     for form in [StackForm::Arch, StackForm::Needle, StackForm::Broad] {
         let levels = LEVELS.map(|(until, length)| Ok(LodLevel::new(mesh(form, length)?, until)));
         let levels = levels.into_iter().collect::<EngineResult<Vec<_>>>()?;
-        out.push((name(form).into(), false, vec![(levels, Footing::None)]));
+        out.push((name(form).into(), false, vec![(levels, Footing::Placed)]));
     }
     Ok(())
 }

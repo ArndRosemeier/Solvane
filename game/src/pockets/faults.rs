@@ -6,7 +6,7 @@ use solvane_areas::{dungeon::Warren, world::WorldMap, Area};
 
 #[test]
 #[ignore = "slow: builds every small place of the continent"]
-fn no_small_place_hangs_in_the_air_or_flickers() -> EngineResult<()> {
+fn no_small_place_hangs_in_the_air_flickers_or_is_walked_through() -> EngineResult<()> {
     let data = solvane_base::repo::data();
     let map = WorldMap::load(&data, "veridia").unwrap();
     let area = Arc::new(Area::load(&data.join("areas"), &map.maps[0].id).unwrap());
@@ -35,7 +35,7 @@ fn no_small_place_hangs_in_the_air_or_flickers() -> EngineResult<()> {
     let way = &plan.wayfinding;
     let signs = way.signposts.iter().map(|s| (s.id.as_str(), s.at, 6.));
     let stones = way.milestones.iter().map(|m| (m.id.as_str(), m.at, 4.));
-    let mut faults = 0;
+    let (mut faults, mut through) = (0, 0);
     for (name, at, reach) in small.chain(signs).chain(stones) {
         let scan = WorldScan {
             centre: Some(Vec3::new(at[0], land.height(at[0], at[1]), at[1])),
@@ -43,7 +43,8 @@ fn no_small_place_hangs_in_the_air_or_flickers() -> EngineResult<()> {
             ..Default::default()
         };
         faults += crate::faults::count_round(name, &world, &ground, scan);
+        through += crate::faults::walk_through(name, &mut world, &ground, scan);
     }
-    assert_eq!(faults, 0, "faults printed above");
+    assert_eq!((faults, through), (0, 0), "faults and things one walks through, printed above");
     Ok(())
 }

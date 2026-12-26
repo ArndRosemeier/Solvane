@@ -56,7 +56,7 @@ impl Expedition {
             let at = sites[j].bed;
             let sea = c.water_level(at.x, at.z).ok_or("dry outer siphon")?;
             sites[i].passage = Some([at.x, sea, at.z]);
-            sites[j].passage = Some((sites[i].bed + Vec3::Y * 0.1).to_array());
+            sites[j].passage = Some((sites[i].bed + Vec3::Y * (quarter::HATCH_TOP + 0.02)).to_array());
         } else {
             sites.retain(|m| m.find.id != "coast/hatch");
         }
