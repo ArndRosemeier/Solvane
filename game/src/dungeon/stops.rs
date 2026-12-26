@@ -66,22 +66,27 @@ impl<'a> Laid<'a> {
         })
     }
 
-    /// Whether anyone can bump into a box here that nothing stops them at yet.
+    /// Whether one can bump into a part of a box here that nothing stops one
+    /// at yet: not covered by a box laid by hand, not deep in the ground and
+    /// not so low that one steps over it.
     fn lacks(&self, center: Vec3, half: Vec3, yaw_deg: f32) -> bool {
         let turn = Quat::from_rotation_y(yaw_deg.to_radians());
-        // (Every half metre: a wide sheet lies between two parapets.)
-        let steps = |half: f32| {
-            let n = (half / 0.25).ceil().max(1.) as i32;
+        // (Every quarter metre: a wide sheet may lie between two parapets.)
+        let steps = |half: f32, every: f32| {
+            let n = (half / every).ceil().max(1.) as i32;
             (-n..=n).map(move |k| 0.9 * half * k as f32 / n as f32)
         };
-        let covered = steps(half.x).all(|x| {
-            steps(half.z).all(|z| self.holds(center + turn * Vec3::new(x, 0., z), PROUD_M))
-        });
-        if covered {
-            return false;
-        }
-        let top = center.with_y(center.y + half.y - LOW_M);
-        !self.in_ground(center, BURIED_M) && !self.in_ground(top, 0.) && !self.holds(top, 0.)
+        let top = center.y + half.y;
+        let open = |x: f32, z: f32| {
+            let p = center + turn * Vec3::new(x, 0., z);
+            let step = p.with_y(top - LOW_M);
+            let low = self.in_ground(step, 0.) || self.holds(step, 0.) && !self.holds(p.with_y(top), 0.);
+            !low && steps(half.y, 0.5).any(|y| {
+                let p = p + Vec3::Y * y;
+                !self.holds(p, PROUD_M) && !self.in_ground(p, BURIED_M)
+            })
+        };
+        steps(half.x, 0.25).any(|x| steps(half.z, 0.25).any(|z| open(x, z)))
     }
 }
 

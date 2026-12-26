@@ -39,8 +39,8 @@ const BY_HAND: [&str; 4] = ["prop_plank_footbridge", "prop_stone_cliff_stairs", 
 /// Cloth on a pole: the pole and its foot stop one, the cloth does not.
 const FLAGS: [&str; 4] = ["banner", "prop_camp_banner", "prop_sun_banner", "prop_war_banner"];
 const POLE: Footing = Footing::Trunk { radius: 0.12, height: 2.4 };
-/// The foot of a banner is what begins lower than this (m).
-const FOOT_M: f32 = 0.3;
+/// The foot of a banner, its stays and its long tails are what begins lower than this (m).
+const FOOT_M: f32 = 0.8;
 
 /// About how long the boxes along a model are (m); big ones get coarser ones.
 const CELL_M: f32 = 0.3;
