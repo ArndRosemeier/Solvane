@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.920 (2026-12-26)
+
+- The web page shows a fifth fight, a dragon close enough to bite, and a new picture of the cleric.
+
 ## 0.919 (2026-12-26)
 
 - **The web page is new.** It opens on moving pictures from the game: seven cities, four fights, five wars, six dungeons,
