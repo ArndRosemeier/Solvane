@@ -773,18 +773,23 @@ impl DelveSetPlan {
         self.rules.clone()
     }
 
-    pub fn spawn(self, world: &mut World, host: &Host) -> EngineResult<DelveSet> {
-        for lamp in self.scenery_lamps {
+    /// What stands there and never moves.
+    fn spawn_scenery(&mut self, world: &mut World) -> EngineResult<()> {
+        for lamp in self.scenery_lamps.drain(..) {
             world.add_lamp(lamp)?;
         }
-        for (mesh, place) in self.scenery {
+        for (mesh, place) in self.scenery.drain(..) {
             let lod = world.spawn_lod_prepared(vec![(mesh, 260.0)])?;
             world.set_lod_places(lod, &[place])?;
         }
-        for (place, half) in self.solids {
+        for (place, half) in self.solids.drain(..) {
             world.add_collider_box(place, half)?;
         }
+        Ok(())
+    }
 
+    pub fn spawn(mut self, world: &mut World, host: &Host) -> EngineResult<DelveSet> {
+        self.spawn_scenery(world)?;
         let mut synced = Vec::new();
         let mut glass = None;
         for fx in self.fixtures {
