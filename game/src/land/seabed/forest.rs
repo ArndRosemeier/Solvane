@@ -14,7 +14,7 @@ use crate::land::strand::{self, SHELLS, SHINGLE};
 /// Giant kelp for shallow, middling and deep water, by the metres it fills.
 const GIANTS: [(&str, f32); 3] = [("kelp_giant_low", 8.5), ("kelp_giant", 11.), ("kelp_giant_tall", 14.)];
 /// How far off its levels of detail are drawn, m.
-const SEEN: [f32; 3] = [7., 21., 58.];
+const SEEN: [f32; 3] = [8., 22., 58.];
 const VARIANTS: u64 = 3;
 
 /// The lattices of the pillars, of the rocks and of the small things, m.
