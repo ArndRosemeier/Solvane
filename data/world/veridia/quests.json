@@ -3612,9 +3612,9 @@
           "after": "My nephew’s already worn out two pairs of shoes. Ask Bim about credit."
         },
         "rent": {
-          "say": "I paid in polished copper. The first rain carried the whole lot down the market grate. Find two of the counters, will you?",
+          "say": "I paid in polished copper. The first rain carried the whole lot down the market grate. What goes down there comes out at Salvage Beach. Find one of my coins in the sand, will you?",
           "offer": "the_sun_in_arrears",
-          "after": "The counters are older than this market. I still have that [auction] notice."
+          "after": "That coin is older than this market. I still have that [auction] notice."
         },
         "auction": {
           "say": "A boiler sold five times in one afternoon without leaving the beach. The sixth buyer paid for delivery. Check the boiler, then show Mili the serial number.",
@@ -3726,12 +3726,12 @@
           "say": "A sound net, good for a century of honest fishing. Half that if you catch anything."
         },
         "catch": {
-          "say": "I land fish at dawn. By breakfast the baskets come waddling back. Cora at the market knows what goes in them. Find out what comes out.",
+          "say": "I land fish at dawn. By breakfast the baskets come strolling back, empty. Cora at the market knows what goes in them. Find out what comes out.",
           "offer": "the_returning_catch",
-          "after": "We’ve agreed to share the baskets. Try a [bout] on the shore."
+          "after": "I’ve raised the deposit. The baskets come back even quicker now. Try a [bout]."
         },
         "bout": {
-          "say": "My dockhands run a prize fight on the pier. The crabs keep winning. Show us a clean victory over one on the sand. Fighters can teach us [footwork] instead.",
+          "say": "My dockhands run a prize fight on the pier. The late champion wants a rematch. Very late. He’s nothing but bones and he keeps winning. Show us a clean victory over one of his sort. Fighters can teach us [footwork] instead.",
           "offer": "a_fair_fight",
           "after": "That lobster wants its own dressing room. If you like a harder job, ask me about the [landing]."
         },
@@ -3766,7 +3766,7 @@
           "after": "Watch the winch in the early afternoon. Mind the [accident]."
         },
         "accident": {
-          "say": "The boy’s tried to fix the roof with a steam hammer. Now there’s boiling water coming out of the nails. Clear the oozes and rats fouling the line. Healers and guards can sign the [register] to take a watch instead.",
+          "say": "The boy’s tried to fix the roof with a steam hammer. Now there’s boiling water coming out of the nails. Two sparks out of the kiln have settled in Boiler Sink and they’re cooking the whole line. Put them out. Healers and guards can sign the [register] to take a watch instead.",
           "offer": "the_whistling_kettle",
           "after": "The boy wants an apprenticeship in something restful. Siege engines, perhaps."
         },
@@ -7432,18 +7432,17 @@
         "level": 2
       },
       "summary": "Find needles for Tivik's dungeonometer and set them by the Dark Compass.",
-      "offer": "The last picture on my lowest floor is leaking. I swept up its snow this morning, and it was real snow. Paint remembers the place it was mixed for, and a needle that has crossed the dark remembers the way. Put the two together and I believe a picture becomes a door. I have built the case. Bring me the rest: ships go down off this harbour, and whatever crawls on the shore swallows their compasses. Then set the needles by the brass compass at the bottom of my stairs. And leave the gold under that picture where it lies. Somebody counts it.",
+      "offer": "The last picture on my lowest floor is leaking. I swept up its snow this morning, and it was real snow. Paint remembers the place it was mixed for, and a needle that has crossed the dark remembers the way. Put the two together and I believe a picture becomes a door. I have built the case. Bring me the rest: ships go down off this harbour, and their compasses get swallowed. A drowned sailor walks home with the needle between his ribs, and a footpad gulps one down when the watch comes round the corner. Then set the needles by the brass compass at the bottom of my stairs. And leave the gold under that picture where it lies. Somebody counts it.",
       "steps": [
         {
           "kind": "collect",
           "targets": [
-            "shore_crab",
-            "wharf_rat",
-            "bilge_ooze"
+            "cliff_bandit_footpad",
+            "restless_bones"
           ],
           "count": 3,
           "item": "Swallowed Compass Needle",
-          "text": "Loot three Swallowed Compass Needles from shore crabs on the sand south of Cinderwick, or from wharf rats and bilge oozes north of Salvage Beach and under the market grate."
+          "text": "Loot three Swallowed Compass Needles from Cliff-Bandit footpads around the Way-Spire west of Cinderwick, or from restless bones there and beside the road south to Salvage Beach."
         },
         {
           "kind": "discover",
@@ -10009,21 +10008,16 @@
         ]
       },
       "summary": "Recover the rent money that ran down a drain.",
-      "offer": "I paid in polished copper. The first rain carried the whole lot down the market grate. Find two of the counters, will you?",
+      "offer": "I paid in polished copper. The first rain carried the whole lot down the market grate. What goes down there comes out at Salvage Beach. Find one of my coins in the sand, will you?",
       "steps": [
         {
-          "kind": "collect",
-          "targets": [
-            "wharf_rat",
-            "bilge_ooze"
-          ],
-          "count": 2,
-          "item": "Mirror-bright Counter",
-          "text": "Loot two Mirror-bright Counters from wharf rats or bilge oozes. Take the market grate into the Underways and follow the southwest channel, or hunt rats north of Salvage Beach."
+          "kind": "discover",
+          "fixture": "coast/coin",
+          "text": "Follow Salvage Road west and south to Salvage Beach. Turn over the dropped coin on the sand, about 35 m south of the helmet shed."
         }
       ],
       "back": "Return to Lix Shade at the market stalls in Cinderwick.",
-      "done": "The same face on both sides. A diver, holding a lamp. I thought that was the sun! Ask about the [auction] after choosing a salvage claim.",
+      "done": "Tomorrow’s date, and a fountain where the grate is now. I’ve been paying my rent in antiques! Ask about the [auction] after choosing a salvage claim.",
       "emblem": "eye"
     },
     {
@@ -10074,32 +10068,32 @@
         "level": 2
       },
       "summary": "Find out why the catch is coming back.",
-      "offer": "I land fish at dawn. By breakfast the baskets come waddling back. Cora at the market knows what goes in them. Find out what comes out.",
+      "offer": "I land fish at dawn. By breakfast the baskets come strolling back, empty. Cora at the market knows what goes in them. Find out what comes out.",
       "steps": [
         {
           "kind": "talk",
           "to": "cora_cork",
           "keyword": "baskets",
           "text": "Ask Cora Cork at the market about her baskets.",
-          "reply": "Those little feet belong to the beach crabs. They’ve been stitching up the holes themselves! Bring Fenn a sample of the thread from a shore crab."
+          "reply": "Footpads. They lift the fish off my cart, then walk the basket back to Fenn for the deposit. Politest robbery on the quays. One of them darns his pockets with stolen line. Bring Fenn the thread."
         },
         {
           "kind": "collect",
           "targets": [
-            "shore_crab"
+            "cliff_bandit_footpad"
           ],
           "count": 1,
           "item": "Salt-stiff Thread",
-          "text": "Loot Salt-stiff Thread from a shore crab on the sand south of Cinderwick or along the water at Salvage Beach."
+          "text": "Loot Salt-stiff Thread from a Cliff-Bandit footpad. They prowl the open ground around the Way-Spire, west of Cinderwick."
         }
       ],
       "back": "Return to Old Fenn by the harbour ramp in Cinderwick.",
-      "done": "My own fishing line! They’ve had the decency to knot it properly. Ready for a [bout]?",
+      "done": "My own fishing line! He’s had the decency to knot it properly. Ready for a [bout]?",
       "emblem": "letter"
     },
     {
       "id": "a_fair_fight",
-      "title": "Six Legs to Spare",
+      "title": "The Late Champion",
       "level": 2,
       "size": "small",
       "giver": "old_fenn",
@@ -10109,28 +10103,28 @@
           "the_returning_catch"
         ]
       },
-      "summary": "Win a bout on the sand or coach the dockhands.",
-      "offer": "My dockhands run a prize fight on the pier. The crabs keep winning. Show us a clean victory over one on the sand. Fighters can teach us [footwork] instead.",
+      "summary": "Beat some restless bones or coach the dockhands.",
+      "offer": "My dockhands run a prize fight on the pier. The late champion wants a rematch. Very late. He’s nothing but bones and he keeps winning. Show us a clean victory over one of his sort. Fighters can teach us [footwork] instead.",
       "steps": [
         {
           "kind": "kill",
           "targets": [
-            "shore_crab"
+            "restless_bones"
           ],
           "count": 1,
-          "text": "Defeat one shore crab on the beach south of town. Warriors, Monks and Shadowknights can instead teach Old Fenn footwork at the harbour.",
+          "text": "Defeat one of the restless bones. They wander the land west of the Way-Spire and beside the road south to Salvage Beach. Warriors, Monks and Shadowknights can instead teach Old Fenn footwork at the harbour.",
           "witnesses": [
             {
               "to": "old_fenn",
               "keyword": "footwork",
               "class": "warrior",
-              "reply": "You wait for the pincer to close before you step in. Gives the wrist a moment to recover. Smart."
+              "reply": "You let the swing go past before you step in. Gives the wrist a moment to recover. Smart."
             },
             {
               "to": "old_fenn",
               "keyword": "footwork",
               "class": "monk",
-              "reply": "One step inside the long claw, turn the shoulder and the guard opens like a pair of shutters."
+              "reply": "One step inside the long arm, turn the shoulder and the ribs open like a pair of shutters."
             },
             {
               "to": "old_fenn",
@@ -10328,16 +10322,15 @@
         ]
       },
       "summary": "Make the steam line safe for Oona’s apprentice.",
-      "offer": "The boy’s tried to fix the roof with a steam hammer. Now there’s boiling water coming out of the nails. Clear the oozes and rats fouling the line. Healers and guards can sign the [register] to take a watch instead.",
+      "offer": "The boy’s tried to fix the roof with a steam hammer. Now there’s boiling water coming out of the nails. Two sparks out of the kiln have settled in Boiler Sink and they’re cooking the whole line. Put them out. Healers and guards can sign the [register] to take a watch instead.",
       "steps": [
         {
           "kind": "kill",
           "targets": [
-            "bilge_ooze",
-            "wharf_rat"
+            "kiln_spark"
           ],
           "count": 2,
-          "text": "Kill two bilge oozes or wharf rats beneath the market grate, southwest at the fork. Clerics, Paladins and Shamans may instead ask Oona at the workshops for the register.",
+          "text": "Follow Salvage Road to Salvage Beach and enter Boiler Sink west of the boiler. Put out two Escaped kiln sparks. Clerics, Paladins and Shamans may instead ask Oona at the workshops for the register.",
           "witnesses": [
             {
               "to": "oona_fizz",
