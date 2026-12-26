@@ -2796,6 +2796,7 @@ impl PlayLoop {
                 }
             }
         }
+        let elements_to_m = element_mobs::nearest(mob_bodies.values().filter(|b| b.element.is_some()).map(|b| solvane_game::fx::viewer_m(world, b.feet)).collect());
         for &u in mob_units.iter() {
             let Some(m) = host.mob(u) else {
                 Self::despawn_mob_body(world, mob_bodies, u);
@@ -2891,7 +2892,7 @@ impl PlayLoop {
             let down = stage.down(u, alive);
             world.set_anim_flag(mb.entity, "dead", down)?;
             let Some(m) = host.mob(u) else { continue };
-            Self::element_body(world, pets.elements(), creature_models, mb, u, (!down, grow, play_dt))?;
+            Self::element_body(world, pets.elements(), creature_models, mb, u, elements_to_m, (!down, grow, play_dt))?;
             Self::mob_animation(world, frame, creature_models, mb, m, f, &o, alive, u, unit, demo, camp_shot, keep_walk, camp_acts_seen, host, &mut patrol_walk_frames, &mut patrol_walk_stalls, speed, camp_fires, mob_states_seen)?;
         }
 
@@ -2901,12 +2902,13 @@ impl PlayLoop {
         Ok(MobsOut { mobs_held, viewer_level })
     }
 
-    /// The body of a mob made of water, fire or air: `(standing, grow, dt)`.
-    fn element_body(world: &mut World, looks: &Summons, models: &CreatureModels, mb: &mut MobBody, u: UnitId, (standing, grow, dt): (bool, f32, f32)) -> EngineResult<()> {
+    /// The body of a mob made of water, fire or air, if it is within `to_m` of the
+    /// camera: `(standing, grow, dt)`.
+    fn element_body(world: &mut World, looks: &Summons, models: &CreatureModels, mb: &mut MobBody, u: UnitId, to_m: f32, (standing, grow, dt): (bool, f32, f32)) -> EngineResult<()> {
         let (Some(element), cm) = (&mut mb.element, &models.models[&mb.model]) else {
             return Ok(());
         };
-        let now = element_mobs::Now { feet: mb.feet, yaw_deg: mb.heading.deg(), height_m: cm.height_m * grow, standing, hit_s: cm.hit_s, dt, seed: u as u32 };
+        let now = element_mobs::Now { feet: mb.feet, yaw_deg: mb.heading.deg(), height_m: cm.height_m * grow, near: solvane_game::fx::viewer_m(world, mb.feet) <= to_m, standing, hit_s: cm.hit_s, dt, seed: u as u32 };
         element.update(world, looks, mb.entity, &now)
     }
 
