@@ -1,5 +1,6 @@
 //! The host owns the discoveries and crossings. Build the client scenery
 //! off-thread on first approach from inland, open water or the net pier.
+mod bounce;
 mod contract;
 mod curios;
 mod divers;
@@ -17,6 +18,7 @@ mod shoal;
 mod tide;
 mod turtles;
 mod waters;
+mod whales;
 pub(crate) const SHED: [f32; 2] = [-1804., 3768.];
 
 use engine::{parallel::Job, prelude::*};

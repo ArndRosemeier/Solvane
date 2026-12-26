@@ -129,9 +129,13 @@ impl Continent {
     }
 
     /// What of the sea has a water of its own here: a great reef, a forest
-    /// of kelp or a lagoon.
+    /// of kelp, a lagoon, the valley behind an arch or one of whales.
     pub fn sea_water(&self, x: f32, z: f32) -> Option<(&'static str, f32)> {
-        self.reef_water(x, z).or_else(|| self.kelp_water(x, z)).or_else(|| self.lagoon_water(x, z))
+        self.reef_water(x, z)
+            .or_else(|| self.kelp_water(x, z))
+            .or_else(|| self.lagoon_water(x, z))
+            .or_else(|| self.arch_water(x, z))
+            .or_else(|| self.valley_water(x, z))
     }
 
     pub(super) fn plant_forests(&mut self) {

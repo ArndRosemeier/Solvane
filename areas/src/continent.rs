@@ -619,6 +619,10 @@ pub struct Continent {
     forests: Vec<kelp::Forest>,
     /// The lagoons with coral islands ([`Self::fill_lagoons`]).
     lagoons: Vec<lagoon::Lagoon>,
+    /// The valleys behind a gate of rock ([`Self::raise_arches`]).
+    arches: Vec<arch::Arch>,
+    /// The wide valleys that whales pass over ([`Self::raise_valleys`]).
+    valleys: Vec<valley::Valley>,
     /// Lava in built channels ([`Self::lay_lava_runs`]).
     lava_runs: Vec<lava_run::Run>,
     cloister: Option<veyn::Cloister>,
@@ -926,6 +930,17 @@ fn mostly_one(rocks: &[(usize, f32)]) -> impl Iterator<Item = (usize, f32)> + '_
     rocks.iter().map(move |&(layer, share)| (layer, pull(share / total) / pulled))
 }
 
+/// Of all regions that reach a point, keep the three that weigh the most
+/// there, the heaviest first.
+fn keep_heaviest(top: &mut [(u8, u8); 3], weights: &mut [f32; 3], region: u8, w: f32) {
+    if let Some(s) = weights.iter().position(|&v| w > v) {
+        weights[s..].rotate_right(1);
+        top[s..].rotate_right(1);
+        weights[s] = w;
+        top[s] = (region, 0);
+    }
+}
+
 impl Continent {
     /// Bake the continent from its map at `cell_m` (8 m in the game, coarser
     /// in fast tests), with the authored map at the origin (the Suncoast
@@ -987,16 +1002,7 @@ impl Continent {
                 shore[k] += wc * width;
                 ragged[k] += wc * variation;
                 coast_w[k] += wc;
-                // Keep the three heaviest.
-                let (t, tw) = (&mut top[k], &mut topw[k]);
-                if let Some(s) = tw.iter().position(|&v| w > v) {
-                    for m in (s + 1..3).rev() {
-                        tw[m] = tw[m - 1];
-                        t[m] = t[m - 1];
-                    }
-                    tw[s] = w;
-                    t[s] = (ri as u8, 0);
-                }
+                keep_heaviest(&mut top[k], &mut topw[k], ri as u8, w);
             }
             if let Some(values) = weights {
                 own.push((ri, values));
@@ -1055,6 +1061,8 @@ impl Continent {
             reefs: vec![],
             forests: vec![],
             lagoons: vec![],
+            arches: vec![],
+            valleys: vec![],
             lava_runs: vec![],
             cloister: None,
             estate: None,
@@ -1311,7 +1319,8 @@ impl Continent {
             // break the surface, so the surf foams round them.
             floor += self.reef(x, z, dc);
             let floor = self.forests_raise(self.reefs_raise(floor, x, z), x, z);
-            return self.lagoons_raise(floor, x, z);
+            let floor = self.arches_raise(self.lagoons_raise(floor, x, z), x, z);
+            return self.valleys_raise(floor, x, z);
         }
         let shore = g.sample(&self.shore, x, z).max(1.0);
         let h = self.shape(x, z);
@@ -2867,6 +2876,8 @@ impl Continent {
         self.raise_reefs();
         self.plant_forests();
         self.fill_lagoons();
+        self.raise_arches();
+        self.raise_valleys();
     }
 
     /// Bake where each region's mini mesas may rise: as its mesas' field,
@@ -5501,6 +5512,7 @@ fn graded_to_mouth(line: &[P2], surface: &mut [f32], end: f32, grade: f32) {
     }
 }
 
+pub mod arch;
 mod bedrock;
 pub mod coral;
 pub mod kelp;
@@ -5519,4 +5531,5 @@ pub use district::{
 pub mod holds;
 pub mod thornwall;
 pub mod veyn;
+pub mod valley;
 pub mod volcano;
