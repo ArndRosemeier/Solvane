@@ -1,7 +1,7 @@
 //! One set of animated fish meshes for the entire world, including the
 //! original Salvage Beach school. Keep flight state across tile crossings.
 use super::*;
-use crate::land::seabed::{coral, forest, feeding_spots, nearby, nursery};
+use crate::land::seabed::{coral, feeding_spots, forest, lagoon, nearby, nursery};
 use std::collections::{BTreeMap, VecDeque};
 
 /// One moment of a stroke: the fish close by, and one with few faces.
@@ -17,6 +17,7 @@ struct Survey {
     schools: Schools,
     poses: VecDeque<Pose>,
     rays: Vec<coral::Deep>,
+    turtles: Vec<lagoon::Pasture>,
 }
 
 impl Survey {
@@ -32,6 +33,7 @@ impl Survey {
         let mut bottom = tide::Plan::default();
         let mut schools = Schools::new();
         let mut rays = vec![];
+        let mut turtles = vec![];
         if let Some(site) = beach.filter(|s| solvane_base::flat::dist(focus, s.bed) < 95.) {
             bottom.beach(c, site);
             schools.insert(None, shoal::stock(site));
@@ -53,6 +55,10 @@ impl Survey {
                 if let Some((seed, middle)) = forest::streams_of_fish(c, i, j) {
                     schools.entry(Some([i, j])).or_default().extend(shoal::sardines(seed, middle));
                 }
+                if let Some((seed, middle)) = lagoon::fish_over_heads(c, i, j) {
+                    schools.entry(Some([i, j])).or_default().extend(shoal::over_a_head(seed, middle));
+                }
+                turtles.extend(lagoon::pasture(c, i, j));
                 if let Some(deep) = coral::over_the_deep(c, i, j) {
                     if deep.seed % 3 != 0 {
                         schools.entry(Some([i, j])).or_default().extend(shoal::silver(deep.seed, deep.at));
@@ -92,6 +98,7 @@ impl Survey {
             schools,
             poses,
             rays,
+            turtles,
         })
     }
 }
@@ -108,6 +115,7 @@ pub(super) struct Waters {
     visible: bool,
     time: f32,
     rays: rays::Rays,
+    turtles: turtles::Turtles,
 }
 
 impl Waters {
@@ -135,6 +143,7 @@ impl Waters {
                 }
                 self.schools = plan.schools;
                 self.rays.settle(world, plan.rays)?;
+                self.turtles.settle(world, plan.turtles)?;
             }
         }
         if self.loading.is_none() && self.centre != Some(nearby(focus)) {
@@ -170,6 +179,7 @@ impl Waters {
         self.time += step;
         self.bottom.update(world, focus, self.time, step)?;
         self.rays.update(world, self.time)?;
+        self.turtles.update(world, self.time)?;
         if self.poses[1].len() != 3 * fish::PHASES {
             return Ok(());
         }
