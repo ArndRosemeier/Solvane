@@ -198,6 +198,8 @@ West of Salvage Beach lies the first great reef, the Copper Gardens: 500 m of co
 
 Below the lighthouse near Valenport stands the first forest of giant kelp ([kelp.json](../data/world/veridia/kelp.json)), after the third view: pillars of kelp from broken rock up to the surface, where their crowns float and show from the shore, with a winding aisle of sand between them, sunbeams through the gaps and files of silver fish. Its water is a little greener than the open sea's, and its beams are stronger (`kelp_forests` in [light.json](../data/looks/light.json)).
 
+In the sheltered bay below the Emerald Reef lies the first lagoon ([lagoons.json](../data/world/veridia/lagoons.json)), after the fourth view: a shallow floor of bright sand, some 180 round heads of coral with ways between them, meadows of sea grass where [green turtles](../game/src/shallows/turtles.rs) swim and graze, three stacks of black basalt columns grown over with green, one of them an arch a boat can pass, and a wooded shore with palms behind a pale beach. Its water is bright turquoise (`coral_lagoon` in the same light file).
+
 Underwater rock, corals and kelp wear texture sets of their own ([skin.rs](../game/src/shallows/skin.rs)). The broken beds of a reef are a few shared blocks that the stream places, not part of each reef's mesh.
 
 ### Diving the gardens

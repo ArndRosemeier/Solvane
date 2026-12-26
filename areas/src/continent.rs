@@ -617,6 +617,8 @@ pub struct Continent {
     reefs: Vec<coral::Reef>,
     /// The forests of giant kelp ([`Self::plant_forests`]).
     forests: Vec<kelp::Forest>,
+    /// The lagoons with coral islands ([`Self::fill_lagoons`]).
+    lagoons: Vec<lagoon::Lagoon>,
     /// Lava in built channels ([`Self::lay_lava_runs`]).
     lava_runs: Vec<lava_run::Run>,
     cloister: Option<veyn::Cloister>,
@@ -1052,6 +1054,7 @@ impl Continent {
             volcanoes: vec![],
             reefs: vec![],
             forests: vec![],
+            lagoons: vec![],
             lava_runs: vec![],
             cloister: None,
             estate: None,
@@ -1307,7 +1310,8 @@ impl Continent {
             // Ragged coasts: a broken rock shelf at the cliff foot, reefs that
             // break the surface, so the surf foams round them.
             floor += self.reef(x, z, dc);
-            return self.forests_raise(self.reefs_raise(floor, x, z), x, z);
+            let floor = self.forests_raise(self.reefs_raise(floor, x, z), x, z);
+            return self.lagoons_raise(floor, x, z);
         }
         let shore = g.sample(&self.shore, x, z).max(1.0);
         let h = self.shape(x, z);
@@ -2862,6 +2866,7 @@ impl Continent {
         self.raise_volcanoes();
         self.raise_reefs();
         self.plant_forests();
+        self.fill_lagoons();
     }
 
     /// Bake where each region's mini mesas may rise: as its mesas' field,
@@ -3468,6 +3473,7 @@ impl Continent {
         }
         self.one_rock(&mut out, cliffs, x, z, roles);
         self.coral_paint(&mut out, x, z, roles);
+        self.lagoon_paint(&mut out, x, z, roles);
         let sum: f32 = out.iter().sum();
         out.map(|v| v / sum.max(1e-6))
     }
@@ -5498,6 +5504,7 @@ fn graded_to_mouth(line: &[P2], surface: &mut [f32], end: f32, grade: f32) {
 mod bedrock;
 pub mod coral;
 pub mod kelp;
+pub mod lagoon;
 mod country;
 pub mod lava_run;
 mod rivers;

@@ -1,0 +1,17 @@
+{
+  "note": "Lagoons with coral islands (areas/src/continent/lagoon.rs shapes the ground, game/src/land/seabed/lagoon.rs grows the corals, game/src/land/sea_stacks.rs raises the stacks). Metres. A lagoon follows `line` and reaches `half_m` to either side; its sand lies `deep_m` under the sea, never lower than the bed was before. `isles`: the share of the 17 m lattice that carries a coral head. `stacks`: basalt columns standing in it: `form` is `arch`, `needle` or `broad`, `height_m` above the sea, `yaw_deg` the way its front looks.",
+  "lagoons": [
+    {
+      "id": "emerald_lagoon",
+      "line": [[2140, 6275], [2240, 6318], [2330, 6332], [2420, 6298], [2500, 6252]],
+      "half_m": 80,
+      "deep_m": 4.0,
+      "isles": 0.76,
+      "stacks": [
+        {"form": "arch", "at": [2358, 6362], "height_m": 24, "yaw_deg": -145},
+        {"form": "needle", "at": [2298, 6386], "height_m": 35, "yaw_deg": 170},
+        {"form": "broad", "at": [2250, 6370], "height_m": 23, "yaw_deg": 140}
+      ]
+    }
+  ]
+}

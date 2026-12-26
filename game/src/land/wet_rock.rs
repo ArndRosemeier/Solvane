@@ -13,8 +13,8 @@ pub(crate) const GROWTH: Growth = Growth {
     stains: 0.63,
 };
 
-const TURF: &str = "ledge_moss";
-const IVY: &str = "ledge_ivy";
+pub(super) const TURF: &str = "ledge_moss";
+pub(super) const IVY: &str = "ledge_ivy";
 const LENGTH: f32 = 3.0;
 
 /// One short run built along local X, facing +Z. Share the meshes and

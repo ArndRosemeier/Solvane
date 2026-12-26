@@ -17,8 +17,10 @@ fn radial(a: f32) -> Vec3 {
 
 /// Sea grass: tufts of ribbons that lean with the current (+X), thick in the
 /// middle and thin at the edge. From afar broad ribbons stand for a tuft.
-pub(super) fn meadow(k: u64, near: bool) -> EngineResult<Mesh> {
+pub(super) fn meadow(k: u64, level: usize) -> EngineResult<Mesh> {
     const TUFTS: usize = 26;
+    // Fewer and broader blades from farther off.
+    let (near, blades, broad) = [(true, 6, 0.), (false, 5, 0.023), (false, 2, 0.05)][level];
     let mut m = Mesh::new();
     let mut rng = Rng::new(0x6EA5 + k);
     // (The blade's own picture darkens them by half.)
@@ -34,12 +36,12 @@ pub(super) fn meadow(k: u64, near: bool) -> EngineResult<Mesh> {
         let grown = rng.range([0.72, 1.]) * (1.1 - 0.4 * out);
         let turn = rng.range([0., TAU]);
         let mut own = Rng::new(rng.next_u64());
-        for j in 0..if near { 6 } else { 2 } {
-            let away = radial(turn + j as f32 * if near { 2.4 } else { 1.7 });
+        for j in 0..blades {
+            let away = radial(turn + j as f32 * if level < 2 { 2.4 } else { 1.7 });
             let tall = own.range([0.3, 0.54]) * grown;
             let lean = X * tall * own.range([0.14, 0.4]) + away * tall * own.range([0.12, 0.5]);
             let root = tuft + away * 0.03;
-            let wide = if near { own.range([0.009, 0.015]) } else { 0.052 };
+            let wide = if near { own.range([0.009, 0.015]) } else { broad };
             let half = Y.cross(away) * wide;
             let bend = root + lean * 0.28 + Y * tall * 0.6;
             let end = root + lean + Y * tall * 0.97;
@@ -334,8 +336,8 @@ mod tests {
     fn a_patch_of_floor_stays_low_rooted_and_cheap() {
         for k in 0..5 {
             for (name, mesh, wide, tall, most) in [
-                ("meadow", meadow(k, true).unwrap(), 1.6, 0.6, 940),
-                ("far meadow", meadow(k, false).unwrap(), 1.6, 0.6, 110),
+                ("meadow", meadow(k, 0).unwrap(), 1.6, 0.6, 940),
+                ("far meadow", meadow(k, 2).unwrap(), 1.6, 0.6, 110),
                 ("head", head(k).unwrap(), 0.95, 1.05, 1500),
                 ("whips", whips(k).unwrap(), 1.05, 0.95, 1100),
                 ("crawlers", crawlers(k).unwrap(), 0.95, 0.25, 700),

@@ -2,10 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.918 (2026-12-26)
+## 0.919 (2026-12-26)
 
 - The white stag keeps its shape when it sets off: its back and belly no longer cave in for a moment. The same goes for
-  every creature that goes from one move straight into a fast one (Engine 0.576).
+  every creature that goes from one move straight into a fast one (Engine 0.577).
+
+## 0.918 (2026-12-26)
+
+- **A lagoon with coral islands lies in the bay below the Emerald Reef.** Some 180 round heads of coral stand on bright
+  sand in shallow turquoise water, with ways to swim between them, meadows of sea grass and small bright fish.
+- Three stacks of black basalt columns rise out of it, grown over with green. One is an arch a boat can pass.
+- Green sea turtles swim over the meadows and graze in them.
+- The shore behind the lagoon is wooded, with palms at the back of the beach. It was a bare slope.
 
 ## 0.917 (2026-12-26)
 

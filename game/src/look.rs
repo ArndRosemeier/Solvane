@@ -855,10 +855,11 @@ mod tests {
                 id == super::WaterTint::FRESH
                     || id == solvane_areas::continent::coral::REEF_WATER
                     || id == solvane_areas::continent::kelp::KELP_WATER
+                    || id == solvane_areas::continent::lagoon::LAGOON_WATER
                     || map.regions.iter().any(|g| &g.biome == id)
                     || pockets.pockets.iter().any(|p| &p.id == id)
                     || solvane_base::repo::data().join(format!("dungeons/{id}.json")).is_file(),
-                "light.json water names no region, reef, forest, pocket or dungeon: {id}"
+                "light.json water names no region, reef, forest, lagoon, pocket or dungeon: {id}"
             );
         }
     }

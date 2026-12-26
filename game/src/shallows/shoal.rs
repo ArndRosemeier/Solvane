@@ -208,6 +208,27 @@ pub(super) fn sardines(seed: u64, middle: Vec3) -> Vec<Fish> {
     out
 }
 
+/// Over a coral head of a lagoon: a small loose cloud of bright fish that
+/// goes round it, close to the corals.
+pub(super) fn over_a_head(seed: u64, middle: Vec3) -> Vec<Fish> {
+    let mut rng = super::Rng::new(seed);
+    let variant = rng.count([0, 2]) as usize;
+    let side = if rng.chance(0.5) { -1. } else { 1. };
+    (0..rng.count([20, 34]))
+        .map(|k| Fish {
+            // Every fifth is a larger one of another kind.
+            species: usize::from(k % 5 == 0),
+            variant: if k % 5 == 0 { (variant + 1) % 3 } else { variant },
+            center: middle + Vec3::Y * rng.range([-0.7, 0.4]),
+            radii: [rng.range([1.8, 6.4]), rng.range([1.6, 5.2])],
+            phase: rng.range([0., TAU]),
+            side,
+            length: rng.range([0.2, 0.36]),
+            flight: 0.,
+        })
+        .collect()
+}
+
 /// In the open water by a drop-off: some hundreds of silver fish that turn
 /// as one, a long ball with its fish thick on the outside.
 pub(super) fn silver(seed: u64, middle: Vec3) -> Vec<Fish> {
