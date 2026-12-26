@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.925 (2026-12-26)
+## 0.926 (2026-12-26)
 - The window that opens beside a caster shows broken rock with glowing cracks. The pieces in it were plain boxes and looked like square holes.
 - Fallen sandstone and chalk blocks are broken: a slant across the top, corners knocked off. Whole, they looked like huts from afar.
 - A fallen player's gravestone is a worn, carved headstone. It was made of five smooth boxes.
@@ -33,6 +33,11 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - Stumps and fallen logs keep clear of living trees. Some stood half inside a trunk.
 - The black mountains of Solkara no longer carry bright pink blotches: patches of red sandstone lay in their basalt.
   Dark cinders lie there now.
+
+## 0.925 (2026-12-26)
+
+- **The hall of the five seals in Sylvaris no longer turns red.** Its marble and gilding reflected nearly all light, so the light that
+  bounces round in there grew redder and redder. The stone and the gold now give back as much as real ones do.
 
 ## 0.924 (2026-12-26)
 
