@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.926 (2026-12-26)
+## 0.927 (2026-12-26)
 - The window that opens beside a caster shows broken rock with glowing cracks. The pieces in it were plain boxes and looked like square holes.
 - Fallen sandstone and chalk blocks are broken: a slant across the top, corners knocked off. Whole, they looked like huts from afar.
 - A fallen player's gravestone is a worn, carved headstone. It was made of five smooth boxes.
@@ -33,6 +33,14 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - Stumps and fallen logs keep clear of living trees. Some stood half inside a trunk.
 - The black mountains of Solkara no longer carry bright pink blotches: patches of red sandstone lay in their basalt.
   Dark cinders lie there now.
+
+## 0.926 (2026-12-26)
+
+- Every creature stands on the land as it is. On a slope both feet of a giant are on the ground, an animal or a dragon
+  tips with the hill, and whatever has died lies along it. Before, all of them stood as if the ground were level: one foot
+  in the earth, the other in the air (Engine 0.580).
+- In the fighting stances they borrow from people, two-legged creatures put both feet down on level ground too.
+- The boars and the lion are known to have four legs, so they strike and fall as beasts do.
 
 ## 0.925 (2026-12-26)
 

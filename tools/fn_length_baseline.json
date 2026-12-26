@@ -79,7 +79,7 @@
   "game/src/trade_ui.rs::TradeUi::table_pane": 157,
   "game/src/weather.rs::WeatherFile::validate": 199,
   "game/src/weather.rs::WeatherSystem::step_lightning_and_thunder": 270,
-  "game/src/wildlife.rs::Wildlife::update": 266,
+  "game/src/wildlife.rs::Wildlife::update": 247,
   "game/src/wonders_ui.rs::WondersUi::draw": 190,
   "game/src/world_map.rs::MapUi::minimap": 186,
   "rules/src/augments.rs::Rules::validate_augments": 183,

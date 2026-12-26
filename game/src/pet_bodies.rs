@@ -285,6 +285,7 @@ impl Pets {
                 };
                 world.set_anim_value(b.entity, "speed", speed)?;
                 world.set_anim_flag(b.entity, "fighting", pet.engaged())?;
+                models.stand_on_ground(world, b.entity, &b.model)?;
             }
         }
         self.animate_looks(world, host, models, dt)?;
