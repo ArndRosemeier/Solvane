@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.919 (2026-12-26)
+
+- **The web page is new.** It opens on moving pictures from the game: seven cities, four fights, five wars, six dungeons,
+  whales, the white stag, the great migration, the reef and the kelp forest, and a trailer of 83 seconds.
+- All fourteen classes stand on it in a fight of their own, and the gallery has new pictures.
+- The films are made by the game itself. How to film a scene again, cut it for the page and cut the trailer:
+  `calibration/webfilm`.
+
 ## 0.918 (2026-12-26)
 
 - **A lagoon with coral islands lies in the bay below the Emerald Reef.** Some 180 round heads of coral stand on bright
