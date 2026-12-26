@@ -24,6 +24,7 @@
  "pale-conclave": {"from": 0, "to": 10, "still": 5},
  "sovereign": {"from": 0, "to": 6.5, "still": 3.3},
  "fight-dragon": {"master": "fight-dragon-sunset-landing", "from": 2.8, "to": 11.4, "still": 8.0},
+ "fight-dragon-red": {"from": 2.4, "to": 9.0, "still": 5.8},
  "fight-frost": {"master": "fight-dragon-snow", "from": 0, "to": 9.3, "still": 3.6},
  "fight-elemental": {"from": 0, "to": 6.6, "still": 4.2},
  "fight-steel": {"from": 2.5, "to": 8.5, "still": 4.2},
