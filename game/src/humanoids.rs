@@ -323,6 +323,7 @@ impl Humanoids {
             faction.clone(),
         );
         engine::parallel::spawn_background(format!("humanoids {faction}"), move || {
+            let _timed = crate::loading::timeline::span(format!("humanoids {f}"));
             let _ = tx.send(build(root, spec, book, items, rules, f));
         })?;
         self.building.insert(faction, rx);

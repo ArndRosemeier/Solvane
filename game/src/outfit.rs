@@ -441,6 +441,7 @@ impl Wardrobe {
         let closet = self.closet.clone();
         let wear = want.clone();
         engine::parallel::spawn_background("wardrobe", move || {
+            let _timed = crate::loading::timeline::span("outfit");
             let dressed = closet
                 .lock()
                 .map_err(|_| "a dressing thread panicked".to_string())

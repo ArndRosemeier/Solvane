@@ -140,8 +140,7 @@ impl Wheel {
         Self { axle: true, ..Self::turning(mesh, at, period) }
     }
 
-    /// What turns, and where (for the checks).
-    #[cfg(test)]
+    /// What turns, and where.
     pub(super) fn part(&self) -> (&PreparedMesh, Place) {
         (&self.mesh, self.at)
     }

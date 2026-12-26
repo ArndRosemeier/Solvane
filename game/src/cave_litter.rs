@@ -158,22 +158,26 @@ fn tilt(yaw_deg: f32, rise: [f32; 2]) -> (f32, f32) {
     (-ahead.atan().to_degrees(), aside.atan().to_degrees())
 }
 
-type Variant = (LitterKind, usize);
+pub(super) type Variant = (LitterKind, usize);
+/// Where the pieces of one model lie.
+pub(super) type Batch = (Variant, Vec<Place>);
+/// Models that no dungeon needed before.
+pub(super) type New = std::collections::BTreeMap<Variant, Vec<(PreparedMesh, f32)>>;
 
 /// One model per variant for the whole world. Mutate only via prepare_litter.
 #[derive(Default)]
 pub(super) struct Models {
     variants: std::collections::BTreeMap<LitterKind, Vec<Lie>>,
-    meshes: std::collections::BTreeMap<Variant, Vec<(PreparedMesh, f32)>>,
+    meshes: New,
 }
 
-/// Shared GPU owners live as long as these permanent dungeons. Mutate only via Plan::spawn.
+/// Shared GPU owners live as long as these permanent dungeons. Mutate only via [`spawn_batch`].
 #[derive(Default)]
 pub(super) struct Owners(std::collections::BTreeMap<Variant, LodId>);
 
 #[derive(Default)]
 pub(super) struct Plan {
-    batches: Vec<(Variant, Vec<Place>)>,
+    batches: Vec<Batch>,
     blocks: Vec<(Place, Vec3)>,
 }
 
@@ -200,7 +204,7 @@ pub(super) fn prepare_litter(
     bank: &mut Models,
 ) -> EngineResult<Plan> {
     let things: Vec<&Thing> = rock.strewn.things.values().collect();
-    let all: Vec<Litter> = engine::parallel::on_background_threads(|| litter(warren, &rock.strewn))
+    let all: Vec<Litter> = litter(warren, &rock.strewn)
         .into_iter()
         .map(|mut l| {
             // At a mouth the land's own cut may lie below the carve's floor.
@@ -302,33 +306,31 @@ pub(super) fn prepare_litter(
     Ok(plan)
 }
 
-impl Plan {
-    pub(super) fn spawn(
-        self,
-        world: &mut World,
-        models: &mut Models,
-        owners: &mut Owners,
-    ) -> EngineResult<usize> {
-        let mut pieces = 0;
-        for (variant, places) in self.batches {
-            if let Some(owner) = owners.0.get(&variant) {
-                world.spawn_lod_like(*owner, &places)?;
-            } else {
-                let levels = models
-                    .meshes
-                    .remove(&variant)
-                    .expect("prepared litter model");
-                let owner = world.spawn_lod_prepared(levels)?;
-                world.set_lod_places(owner, &places)?;
-                owners.0.insert(variant, owner);
-            }
-            pieces += places.len();
-        }
-        for (at, half) in self.blocks {
-            world.add_collider_box(at, half)?;
-        }
-        Ok(pieces)
+impl Models {
+    /// The models of what [`prepare_litter`] met for the first time.
+    pub(super) fn take_new(&mut self) -> New {
+        std::mem::take(&mut self.meshes)
     }
+}
+
+impl Plan {
+    /// Batch by batch, each on its own.
+    pub(super) fn parts(self) -> (Vec<Batch>, Vec<(Place, Vec3)>) {
+        (self.batches, self.blocks)
+    }
+}
+
+/// The pieces of one model on a dungeon's floors, into the world. `new` holds
+/// the model when no dungeon before had any of it.
+pub(super) fn spawn_batch(world: &mut World, (variant, places): Batch, new: Option<Vec<(PreparedMesh, f32)>>, owners: &mut Owners) -> EngineResult<()> {
+    if let Some(owner) = owners.0.get(&variant) {
+        world.spawn_lod_like(*owner, &places)?;
+        return Ok(());
+    }
+    let owner = world.spawn_lod_prepared(new.expect("prepared litter model"))?;
+    world.set_lod_places(owner, &places)?;
+    owners.0.insert(variant, owner);
+    Ok(())
 }
 
 #[cfg(test)]
@@ -447,8 +449,12 @@ mod tests {
                 batches: vec![(variant, vec![Place::default(); n])],
                 blocks: vec![],
             };
-            assert_eq!(plan.spawn(&mut world, &mut models, &mut owners).unwrap(), n);
-            assert!(models.meshes.is_empty());
+            let mut new = models.take_new();
+            for batch in plan.parts().0 {
+                let model = new.remove(&batch.0);
+                spawn_batch(&mut world, batch, model, &mut owners).unwrap();
+            }
+            assert!(models.meshes.is_empty() && new.is_empty());
             assert_eq!(owners.0.len(), 1);
         }
         assert_eq!(world.entity_count(), 2);
@@ -456,8 +462,6 @@ mod tests {
         let play = concat!(include_str!("main.rs"), include_str!("play_loop.rs"));
         assert!(!play.contains("spawn_dungeon("));
         assert!(!play.contains("prepare_litter("));
-        assert!(play.contains("caves.spawn_next("));
-        assert!(play.contains("dressing_job.poll()"));
         assert!(!play.contains("camps::dress_with_props("));
         let land = include_str!("land.rs")
             .split("impl LandLoader {")

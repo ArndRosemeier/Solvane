@@ -750,6 +750,19 @@ impl Warren {
         whole.into_iter().chain(own).collect()
     }
 
+    /// How far (x, z) is from the nearest carved piece, m on the map (0 over
+    /// one, and anywhere in its realm).
+    pub fn apart(&self, x: f32, z: f32) -> f32 {
+        if self.realm().is_some_and(|r| r.holds(x, z)) {
+            return 0.0;
+        }
+        let out = |v: f32, lo: f32, hi: f32| (lo - v).max(v - hi).max(0.0);
+        (self.pieces.iter())
+            // seam-ok: to a box, not between two points.
+            .map(|p| out(x, p.min[0], p.max[0]).hypot(out(z, p.min[2], p.max[2])))
+            .fold(f32::MAX, f32::min)
+    }
+
     /// Whether (x, z) lies over the warren (or its site).
     pub fn covers(&self, x: f32, z: f32) -> bool {
         (x >= self.min[0] && x <= self.max[0] && z >= self.min[2] && z <= self.max[2])

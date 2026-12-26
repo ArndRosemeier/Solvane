@@ -181,6 +181,10 @@ const LOW_ROCK_M: f32 = 0.6;
 /// Tree and rock models as made: (kind, tree or rock, each variant's LOD
 /// levels and what of it is solid).
 type ModelSets<L = LodLevel> = Vec<(String, bool, Vec<(Vec<L>, Footing)>)>;
+/// Models on their way into the world: kind, tree or rock, levels, footing.
+type Incoming = Box<dyn Iterator<Item = (String, bool, Vec<(PreparedMesh, f32)>, Footing)> + Send>;
+/// Vertices of new models in one frame that someone sees.
+const SEEN_VERTICES: usize = 60_000;
 /// What the land keeps from the loading thread until the stream is made.
 type Kept = (
     Looks,
@@ -203,6 +207,7 @@ struct Prepared {
 }
 
 fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<Prepared> {
+    let _timed = crate::loading::timeline::span("land: bridges, monuments, pockets");
     // Independent of the paint, bridges and props. Only this worker
     // waits for the model job, never the game's loading callback.
     let models = engine::parallel::Job::start("land models", prepare_models)
@@ -210,6 +215,7 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
     let ground_layers = {
         let (area, continent) = (area.clone(), continent.clone());
         engine::parallel::Job::start("ground layers", move || {
+            let _timed = crate::loading::timeline::span("ground pictures");
             let none = RegionRecipes::default();
             let recipes = continent.as_deref().map_or(&none, |c| &c.recipes);
             palette(&area, continent.as_deref())?
@@ -298,6 +304,8 @@ pub struct LandLoader {
     habitat_models: Option<crate::habitat_pockets::HabitatModels>,
     camp_props: Option<BTreeMap<&'static str, Vec<PreparedMesh>>>,
     models: Option<Models>,
+    /// The trees' and rocks' models that are not in the world yet.
+    incoming: Option<Incoming>,
     pieces: Option<PieceSpawner>,
     stats: Option<LandStats>,
 }
@@ -331,6 +339,7 @@ impl LandLoader {
             habitat_models: None,
             camp_props: None,
             models: None,
+            incoming: None,
             pieces: None,
             stats: None,
         }
@@ -484,27 +493,11 @@ impl LandLoader {
                 .map_err(|_| {
                     EngineError::InvalidValue("the land loading thread panicked".into())
                 })??;
-            let mut m = Models { crowns: p.models.crowns, ..Models::default() };
-            for (name, tree, set) in p.models.sets {
-                let mut ids = vec![];
-                for (levels, footing) in set {
-                    let id = world.spawn_lod_prepared(levels)?;
-                    seabed::spare_shadows(world, &name, id)?;
-                    // (So the finders say what it is they found.)
-                    for level in world.lod_levels(id)? {
-                        world.set_name(level, format!("{name} {}", ids.len()));
-                        world.set_passable(level, footing == Footing::None)?;
-                    }
-                    m.footing.insert(id, footing);
-                    ids.push(id);
-                }
-                if tree {
-                    m.trees.insert(name, ids);
-                } else {
-                    m.rocks.insert(name, ids);
-                }
-            }
-            self.models = Some(m);
+            self.models = Some(Models { crowns: p.models.crowns, ..Models::default() });
+            let one_by_one = p.models.sets.into_iter().flat_map(|(name, tree, set)| {
+                set.into_iter().map(move |(levels, footing)| (name.clone(), tree, levels, footing))
+            });
+            self.incoming = Some(Box::new(one_by_one));
             self.pieces = Some(PieceSpawner::new(&self.area));
             self.pocket_assets = p.pocket_assets;
             if let Some(prep_hab) = p.habitat_models {
@@ -517,6 +510,9 @@ impl LandLoader {
             if start.elapsed() >= budget {
                 return Ok(None);
             }
+        }
+        if !self.register_models(world, start, budget)? {
+            return Ok(None);
         }
         let (looks, ..) = self.prepared.as_ref().expect("prepared");
         let models = self.models.as_ref().expect("models");
@@ -599,6 +595,34 @@ impl LandLoader {
         world.set_stream(Some(stream))?;
         self.stats = Some(LandStats { piece_meshes });
         Ok(self.stats.take())
+    }
+
+    /// The trees' and rocks' models into the world, one after the other
+    /// until `budget` is spent: whether all are in. In a frame someone sees,
+    /// no more than the card takes without a hitch.
+    fn register_models(&mut self, world: &mut World, start: std::time::Instant, budget: std::time::Duration) -> EngineResult<bool> {
+        let Some(incoming) = self.incoming.as_mut() else { return Ok(true) };
+        let models = self.models.as_mut().expect("models");
+        let most = if world.loading_shown() { usize::MAX } else { SEEN_VERTICES };
+        let mut vertices = 0;
+        for (name, tree, levels, footing) in incoming {
+            vertices += levels.iter().map(|(mesh, _)| mesh.vertex_count()).sum::<usize>();
+            let id = world.spawn_lod_prepared(levels)?;
+            seabed::spare_shadows(world, &name, id)?;
+            let ids = if tree { &mut models.trees } else { &mut models.rocks }.entry(name.clone()).or_default();
+            // (So the finders say what it is they found.)
+            for level in world.lod_levels(id)? {
+                world.set_name(level, format!("{name} {}", ids.len()));
+                world.set_passable(level, footing == Footing::None)?;
+            }
+            ids.push(id);
+            models.footing.insert(id, footing);
+            if vertices >= most || start.elapsed() >= budget || world.picture_budget_spent() {
+                return Ok(false);
+            }
+        }
+        self.incoming = None;
+        Ok(true)
     }
 }
 
@@ -2027,6 +2051,7 @@ struct PreparedModels {
 }
 
 fn prepare_models() -> EngineResult<PreparedModels> {
+    let _timed = crate::loading::timeline::span("trees and rocks");
     let mut crowns = foliage::CrownMap::new();
     let mut models = Vec::new();
     for (name, tree, variants) in generate_models(&mut crowns)? {

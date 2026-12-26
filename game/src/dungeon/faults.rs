@@ -1,7 +1,7 @@
 //! What is built and laid in every dungeon, held against the rock as the
 //! voxels draw it: nothing hangs in the air, no two faces share a plane.
 //! `DUNGEON=<id>` checks one alone.
-use super::{DressingBatch, DungeonLooks, DungeonProps, Warren};
+use super::{PreparedCave, DungeonLooks, DungeonProps, Warren};
 use engine::prelude::*;
 use solvane_areas::dungeon::PieceKind;
 use std::collections::BTreeMap;
@@ -43,9 +43,7 @@ fn each_dungeon(
         let looks = DungeonLooks::for_warren(&data.join("looks/dungeons"), w)?;
         let props = DungeonProps::load(&looks, &models)?;
         crate::flicker::notes();
-        let mut batch = DressingBatch::default();
-        batch.prepare(w, &looks, &|x, z| land.drawn_height(x, z), &Default::default())?;
-        let cave = batch.pending.pop_front().expect("just prepared");
+        let cave = PreparedCave::prepare(w, &looks, &|x, z| land.drawn_height(x, z), &Default::default(), &mut Default::default())?;
         let mut all: Vec<(String, &PreparedMesh, Place)> = vec![];
         for (name, places) in &cave.stands {
             for mesh in &props.meshes[name] {
@@ -174,9 +172,7 @@ fn nothing_stands_in_an_altar_or_a_chest() -> EngineResult<()> {
         }
         let looks = DungeonLooks::for_warren(&data.join("looks/dungeons"), w)?;
         let props = DungeonProps::load(&looks, &models)?;
-        let mut batch = DressingBatch::default();
-        batch.prepare(w, &looks, &|x, z| land.drawn_height(x, z), &Default::default())?;
-        let cave = batch.pending.pop_front().expect("just prepared");
+        let cave = PreparedCave::prepare(w, &looks, &|x, z| land.drawn_height(x, z), &Default::default(), &mut Default::default())?;
         let mut blocks: Vec<(String, Block)> = vec![];
         for (name, places) in &cave.stands {
             let (lo, hi) = (props.meshes[name].iter().flat_map(|m| &m.built().positions))

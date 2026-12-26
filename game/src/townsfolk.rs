@@ -1172,6 +1172,7 @@ impl Folk {
                 .collect();
             let who = people.clone();
             engine::parallel::spawn_background(format!("townsfolk {people}"), move || {
+                let _timed = crate::loading::timeline::span(format!("townsfolk {who}"));
                 let _ = tx.send(build(root, spec, who, givers, recruits));
             })
             .map_err(|e| e.to_string())?;

@@ -1623,6 +1623,7 @@ impl NearTowns {
         let (towns, look) = (self.towns.clone(), self.look());
         let shelf = self.livestock.as_ref().map(|l| l.shelf());
         let build = engine::parallel::spawn_background("solvane-town", move || {
+            let _timed = crate::loading::timeline::span(format!("town {k}"));
             let Some(planned) = towns.planned(k) else {
                 return Ok(None);
             };
@@ -1642,6 +1643,11 @@ impl NearTowns {
         .map_err(|e| EngineError::InvalidValue(format!("a town's thread: {e}")))?;
         self.stage[k] = Stage::Building(build);
         Ok(())
+    }
+
+    /// Whether a town is being handed over: that is enough for a frame.
+    pub fn arriving(&self) -> bool {
+        self.stage.iter().any(|s| matches!(s, Stage::Arriving(..) | Stage::Finishing(..)))
     }
 
     /// Only wait for towns the arrival camera can see. An old town
@@ -1685,7 +1691,8 @@ impl NearTowns {
             return Ok((Vec::new(), true));
         }
         let t = std::time::Instant::now();
-        let slice = Self::loading_slice(budget);
+        // (Behind the title room the frames are seen.)
+        let slice = if world.loading_shown() { Self::loading_slice(budget) } else { HandOver::default() };
         let mut came = Vec::new();
         let done = loop {
             // One slice of an arriving town a call: the renderer uploads it
