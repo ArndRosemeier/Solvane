@@ -2,12 +2,20 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.934 (2026-12-26)
+## 0.935 (2026-12-26)
 
 - **Fewer rat and ooze hunts in Cinderwick.** Five early quests wanted wharf rats or bilge oozes, now two do (*An Excellent
   Tenant* and *Brass in the Bilge*). For *The Sun in Arrears* one looks for Lix's coin on Salvage Beach. *The Whistling
   Kettle* is about two kiln sparks in Boiler Sink. Tivik's compass needles come from footpads and restless bones.
 - No creature is asked for by more than two of Cinderwick's quests up to level 5. A quest already taken goes on.
+
+## 0.934 (2026-12-26)
+
+- **The Underways below Cinderwick are inhabited.** About 150 creatures live in the nine districts, where 43 did. One
+  could walk from the Sea Cave down to the farm well, some 390 m, and meet nobody.
+- Drowned ferry hands, crocodiles and claim jumpers wait on the way below the Sea Cave (levels 10 to 14). Bone clerks
+  keep the tolls of the Buried City, and every district down to the Heart of the Machine has more of its own.
+- The first errand below the market grate, the ladders and the shops of the Below Market stay as safe as they were.
 
 ## 0.933 (2026-12-26)
 
