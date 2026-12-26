@@ -19,8 +19,9 @@ const ARM_M: f32 = 0.35;
 const PET_MPS: f32 = 3.0;
 /// Nobody fights closer than this, however small.
 const CLOSEST_M: f32 = 1.3;
-/// However big: past this a blow would not seem to reach (`melee_reach` is 3 m).
-const FARTHEST_M: f32 = 2.7;
+/// However big, nobody fights from farther off. (The reach of a blow grows with
+/// both bodies, `Fight::gap`, so it lands from there.)
+const FARTHEST_M: f32 = 5.0;
 /// Steps along the ring in the search for a free place, and how far round (m).
 const STEP_M: f32 = 0.3;
 const ROUND_M: f32 = 9.0;
@@ -92,10 +93,18 @@ impl Aside {
 }
 
 impl Host {
-    /// Whoever draws a mob says how far its body reaches from its middle.
+    /// Whoever draws a mob says how far its body reaches from its middle. A
+    /// guest is told by the host, so both count the same reach.
     pub fn set_girth(&mut self, unit: UnitId, girth_m: f32) {
+        if !self.is_mirror() {
+            self.take_girth(unit, girth_m);
+        }
+    }
+
+    pub(super) fn take_girth(&mut self, unit: UnitId, girth_m: f32) {
         if let Some(m) = self.mobs.get_mut(&unit) {
             m.girth_m = girth_m;
+            self.fight.set_bulk(unit, (girth_m - PERSON_M).max(0.0));
         }
     }
 
@@ -239,12 +248,27 @@ mod tests {
         let bodies: Vec<(f32, [f32; 3])> = units.iter().map(|u| h.mob(*u).unwrap()).map(|m| (m.girth_m, m.feet)).collect();
         let mut least = f32::MAX;
         for (i, (g, p)) in bodies.iter().enumerate() {
-            least = least.min(flat::dist(*p, [0.0; 3]) / (g + PERSON_M + ARM_M).min(FARTHEST_M));
+            least = least.min(flat::dist(*p, [0.0; 3]) / (g + PERSON_M + ARM_M));
             for (o, q) in &bodies[i + 1..] {
                 least = least.min(flat::dist(*p, *q) / (g + o));
             }
         }
         (least, moved)
+    }
+
+    #[test]
+    fn a_dragon_and_its_foe_strike_each_other_across_its_claws() {
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let me = h.join_as("Ava", Kit::new("warrior", "human", 20), [0.0; 3], 0.0).unwrap();
+        let mine = h.player(me).unwrap().unit;
+        let foe = h.spawn_mob("redjaw_guard", 20, [0.0, 0.0, 3.8], 180.0, 0, 0).unwrap();
+        assert!(h.fight.gap(mine, foe) > 3.05, "a person's blow does not reach so far");
+        h.set_girth(foe, 3.0);
+        assert!(h.fight.gap(mine, foe) < 3.0 && h.arms_length(3.0, mine) > 3.7);
+        // Whoever comes into the slot next is no dragon.
+        let sheet = h.fight.unit(foe).sheet().clone();
+        h.fight.recycle_unit(foe, sheet, Side::Mobs, [0.0, 0.0, 3.8]);
+        assert!(h.fight.gap(mine, foe) > 3.05);
     }
 
     #[test]
@@ -269,7 +293,7 @@ mod tests {
 
     #[test]
     fn no_two_bodies_of_a_pack_stand_in_one_place() {
-        for girths in [&[0.45; 5][..], &[1.2, 1.2], &[1.2, 0.45, 0.45, 0.45]] {
+        for girths in [&[0.45; 5][..], &[1.2, 1.2], &[1.2, 0.45, 0.45, 0.45], &[3.0], &[3.0, 0.45, 0.45]] {
             let (least, moved) = pack(girths);
             assert!(least > PUT_UP_WITH - 0.02, "{girths:?}: {least:.2} of the room they need");
             assert!(moved < 0.05, "{girths:?}: still shuffling at {moved:.2} m/s");
