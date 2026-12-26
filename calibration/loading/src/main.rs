@@ -8,7 +8,9 @@
 //! --frames 200 --shots 60,120 --width 1376 --height 768`
 //! (`LOADING_T0=<s>` starts the flight that many seconds in;
 //! `LOADING_ARRIVE=<s>` starts the arrival then, over a stand-in world:
-//! a sunlit field with a few houses, where the game shows the real one.)
+//! a sunlit field with a few houses, where the game shows the real one;
+//! the words go through every phase of the loading, 4 s each, or stay at the
+//! `LOADING_PHASE=<n>`th, from 0.)
 
 use engine::prelude::*;
 
@@ -23,6 +25,7 @@ fn main() -> EngineResult<()> {
     let skin = UiSkin::load("ui/skin.json")?;
     let t0 = env_f("LOADING_T0").unwrap_or(0.0);
     let arrive = env_f("LOADING_ARRIVE");
+    let phase = env_f("LOADING_PHASE");
     let orbit = env_f("LOADING_ORBIT").filter(|s| *s > 0. && s.is_finite());
     let portal = std::env::var("LOADING_PORTAL").ok();
     let looks = solvane_game::portals::PortalLooks::load(std::path::Path::new(
@@ -125,6 +128,9 @@ fn main() -> EngineResult<()> {
                 world.report("way_in_ms_mean", way_sum / way_n);
             }
         } else {
+            let phases = solvane_game::loading::Phase::ALL;
+            let n = phase.unwrap_or(frame.time / 4.0) as usize;
+            solvane_game::loading::tell(phases[n % phases.len()]);
             let t = std::time::Instant::now();
             solvane_game::loading::preview(
                 &frame.ui,

@@ -17,6 +17,9 @@
 //! loading screen goes on with the same flight from [`Z_CUT`]: one passage,
 //! no second one to blend into. Its paintings are read once and shared with
 //! the loading screen's thread (`UiSkin::share_images`).
+//!
+//! Under it stands what the wait is for just now ([`Phase`], told by whoever
+//! does the work with [`tell`]).
 
 use crate::rng::hash_unit32 as hash;
 use engine::egui::epaint::{Vertex, WHITE_UV};
@@ -25,6 +28,9 @@ use engine::prelude::*;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
+
+mod phases;
+pub use phases::{tell, Phase};
 
 /// Seconds of the arrival once the world is ready: the passage's end opens
 /// onto the world (drawn behind the screen by then) and the view rushes out
@@ -524,6 +530,8 @@ impl Panel {
 #[derive(Default)]
 struct Shown {
     since: HashMap<usize, f32>,
+    /// The words on the phase the loading is in.
+    caption: phases::Caption,
 }
 
 /// Which painting hangs where: a different order each session, the same
@@ -921,6 +929,9 @@ fn draw(
             Item::Rib(k, z) => rib(painter, &view, &prof, k, z, alpha, t),
         }
     }
+    let phase = (words > 0.0)
+        .then(|| shown.caption.step(phases::reached(), t))
+        .flatten();
     drop(shown);
 
     // Star dust streaming past, toward the viewer.
@@ -1002,19 +1013,33 @@ fn draw(
         painter.add(Shape::mesh(rim));
     }
 
-    // The words and the bar, in the skin's lettering.
-    if words <= 0.0 {
-        return;
+    if words > 0.0 {
+        captions(&painter, skin_ui, screen, text, progress, phase, words);
     }
+}
+
+/// The words and the bar, in the skin's lettering: `text`, how far the
+/// loading is, and the phase it is in with a line on what is being done
+/// (with that line's own strength).
+fn captions(
+    painter: &Pen,
+    skin_ui: SkinUi,
+    screen: egui::Rect,
+    text: &str,
+    progress: f32,
+    phase: Option<(Phase, f32)>,
+    words: f32,
+) {
     let ui = skin_ui.design_height(900.0);
     let s = ui.size();
+    let c0 = screen.center();
     // A dark band behind them so they read over the floor.
-    let band_top = screen.top() + screen.height() * 0.76;
+    let band_top = screen.top() + screen.height() * 0.72;
     for k in 0..8 {
         let f = k as f32 / 8.0;
         painter.rect_filled(
             egui::Rect::from_min_max(
-                pos2(screen.left(), band_top + screen.height() * 0.24 * f * 0.5),
+                pos2(screen.left(), band_top + screen.height() * 0.28 * f * 0.5),
                 screen.max,
             ),
             0.0,
@@ -1022,7 +1047,7 @@ fn draw(
         );
     }
     ui.label_faded(
-        pos2(s.x * 0.5, s.y * 0.84),
+        pos2(s.x * 0.5, s.y * 0.81),
         Align2::CENTER_CENTER,
         text,
         "title",
@@ -1030,7 +1055,7 @@ fn draw(
     );
     let w = s.x * 0.22;
     let k = screen.width() / s.x;
-    let left = pos2(c0.x - w * 0.5 * k, screen.top() + s.y * 0.885 * k);
+    let left = pos2(c0.x - w * 0.5 * k, screen.top() + s.y * 0.85 * k);
     let p = progress.clamp(0.0, 1.0);
     painter.line_segment(
         [left, left + vec2(w * k, 0.0)],
@@ -1040,6 +1065,18 @@ fn draw(
         [left, left + vec2(w * k * p, 0.0)],
         Stroke::new(2.0_f32, rgba(232, 196, 120, words)),
     );
+    if let Some((phase, k)) = phase {
+        let (name, what) = phase.words();
+        for (y, line, style) in [(0.895, name, "legend"), (0.93, what, "banner_sub")] {
+            ui.label_faded(
+                pos2(s.x * 0.5, s.y * y),
+                Align2::CENTER_CENTER,
+                line,
+                style,
+                words * k,
+            );
+        }
+    }
 }
 
 enum Item<'a> {
@@ -1942,6 +1979,7 @@ pub fn preview(ui: &UiFrame, skin: &UiSkin, time: f32, progress: f32, alpha: f32
     // title room (they don't fade in again at the cut).
     let shown = Mutex::new(keep.take().unwrap_or_else(|| Shown {
         since: (0..PAINTINGS.len()).map(|i| (i, -10.0)).collect(),
+        ..Shown::default()
     }));
     // From the passage's start, as a screen shown at time 0 would be.
     paint(ui, &frame, text, &Mutex::new(Some(0.0)), &shown);

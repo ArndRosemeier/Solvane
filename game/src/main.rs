@@ -1242,6 +1242,8 @@ fn watch_camp(
 
 /// Where the frames that took too long are listed (in the folder the game runs from).
 const HITCH_LOG: &str = "hitch.log";
+/// The hitch log of the session before, to compare with.
+const HITCH_LOG_BEFORE: &str = "hitch-before.log";
 
 /// What each part of the game's own update cost this frame, for Engine's
 /// hitch log: a slow frame names the part that was slow. The main thread
@@ -1673,6 +1675,7 @@ fn open_title(front: &mut Option<Front>, front_demo: bool, light: &LightFile, ti
 /// are made ready on a thread under the loading screen.
 fn back_to_menu(world: &mut World, front: &mut Option<Front>, notice: Option<String>, skin: &UiSkin, rules: &'static Rules) -> EngineResult<Returning> {
     solvane_game::gnote!("solvane: back to the menu (world reset {})", world.generation());
+    solvane_game::loading::tell(solvane_game::loading::Phase::Hall);
     world.show_loading(solvane_game::loading::screen(skin, "Back to the hall..."));
     let kept = front.take();
     let load = engine::parallel::spawn_background("menu load", move || {
@@ -1692,6 +1695,7 @@ fn back_to_menu(world: &mut World, front: &mut Option<Front>, notice: Option<Str
 /// saved character's play is made on a worker under the loading screen.
 fn switch_world(world: &mut World, character: CharacterSave, how: Coop, text: &str, skin: &UiSkin, rules: &'static Rules, population: Population) -> EngineResult<engine::parallel::Job<EngineResult<PlayPrep>>> {
     solvane_game::gnote!("solvane: {text} (world reset {})", world.generation());
+    solvane_game::loading::tell(solvane_game::loading::Phase::World);
     world.show_loading(solvane_game::loading::screen(skin, text));
     Ok(engine::parallel::Job::start("play load", move || prepare_play(rules, Some(character), false, how, population, None))?)
 }
@@ -1762,9 +1766,11 @@ fn first_frame(world: &mut World, mute: bool) -> EngineResult<()> {
     // The guard on the main thread: every frame of 25 ms or more is
     // written here with the step that took the time (the game's own
     // parts by name, see `Parts`), and whether the main thread
-    // worked or waited. The file holds this session's hitches.
+    // worked or waited. The file holds this session's hitches; the last
+    // session's are kept beside it, to compare a change with.
     let log = std::path::PathBuf::from(HITCH_LOG);
-    match std::fs::remove_file(&log) {
+    // seam-ok: a finished log moves aside, nothing is written
+    match std::fs::rename(&log, HITCH_LOG_BEFORE) {
         Ok(()) => {}
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
         Err(e) => return Err(EngineError::Io(e)),
@@ -2939,6 +2945,7 @@ fn prepare_life(encounters: &EncountersFile, continent: &Arc<Continent>, camp_pl
             },
         ).with_encounters(host, camps, encounters)
     });
+    solvane_game::loading::tell(solvane_game::loading::Phase::Companions);
     let creature_models = creatures.wait().map_err(bad)??;
     startup_mark("creature models");
     // Sleeping groups out to 700 m as cheap far bodies (meshes simplified
@@ -3570,6 +3577,7 @@ fn place_start(character: &Option<CharacterSave>, map_id: &String, joining: bool
         let here = map_id.as_str();
         !c.place.as_ref().is_some_and(|p| p.map == here)
     });
+    solvane_game::loading::tell(solvane_game::loading::Phase::Start);
     let mut start_pitch = -9.;
     if new_here
         && !joining

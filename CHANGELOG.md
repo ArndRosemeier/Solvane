@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.942 (2026-12-26)
+## 0.944 (2026-12-26)
 
 - Snow falls as small flakes. Up to now a flake was as wide as a hand, lit by the full sun under a
   closed sky, and right before the eye it was a cream-coloured ball. Smoke and dust are dimmed by
@@ -24,7 +24,20 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - No sign tells you that the sea cave is a sea cave. The other signs in the Underways are wooden
   boards on posts instead of glowing plates in the air, and three that named the obvious say something
   useful. The lamps on the ladders no longer flood a cave in orange, and no metal plates lie there.
-- Moves to Engine 0.591.
+- The Engine part is in 0.591.
+
+## 0.943 (2026-12-26)
+
+- **Less stutter while you walk.** The game no longer works out all of the ground and the grass around you again every few
+  steps, only the new strip at the edge, and the bounce light's work is shared by several processor cores (Engine 0.593).
+- Far land holds still: cliffs and glowing cracks no longer sparkle in the distance, and painted ground reaches 6 km (Engine 0.591).
+- The hitch log of the session before is kept as `hitch-before.log`.
+
+## 0.942 (2026-12-26)
+
+- **The loading passage says what you are waiting for.** Under the bar stands what is being done just now, with a line that
+  explains it: the ground, the towns, the dungeons, the sounds, your clothes, the people near you, the view. Each line stays
+  long enough to read, and parts that are over sooner are passed by. The way back to the menu says so too.
 
 ## 0.941 (2026-12-26)
 

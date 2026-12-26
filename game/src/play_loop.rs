@@ -1071,6 +1071,7 @@ impl PlayLoop {
             return Ok(false);
         }
         if let Some(l) = land_loader.as_mut() {
+            solvane_game::loading::tell(l.phase());
             let Some(stats) = l.step(world, *load_budget)? else {
                 world.set_loading_progress(0.85 * l.progress());
                 return Ok(false);
@@ -1103,6 +1104,7 @@ impl PlayLoop {
             return Ok(false);
         }
         if pending_camps.is_some() {
+            solvane_game::loading::tell(solvane_game::loading::Phase::Camps);
             let Some(result) = dressing_job.poll() else {
                 return Ok(false);
             };
@@ -1124,6 +1126,7 @@ impl PlayLoop {
         parts.mark(world, "session");
         // A guest waits for the host's world before its ground loads.
         if session.guest() && !host.is_mirror() && over.is_none() {
+            solvane_game::loading::tell(solvane_game::loading::Phase::Friend);
             world.set_loading_progress(0.85);
             return Ok(false);
         }
@@ -1151,6 +1154,7 @@ impl PlayLoop {
             // Else built on the towns' thread and handed over in big slices,
             // the loading screen moving between them.
             if !towns_arrive {
+                solvane_game::loading::tell(solvane_game::loading::Phase::Towns);
                 let (came, done) = towns.draw_near(world, feet0, *load_budget)?;
                 for id in came {
                     solvane_game::gnote!("solvane: drew the town {id}");
@@ -1165,6 +1169,7 @@ impl PlayLoop {
             // The one-shot world handoff below consumes this result. Keep
             // servicing the window and co-op while the worker is unfinished.
             if wonders_job.as_ref().is_some_and(|job| !job.is_finished()) {
+                solvane_game::loading::tell(solvane_game::loading::Phase::Wonders);
                 return Ok(false);
             }
             world.report("towns_near_start", *drawn);
@@ -1221,6 +1226,7 @@ impl PlayLoop {
             ref mut start, ref mut wonders, ref mut wonders_job, .. } = *self;
         let go = (|| -> EngineResult<bool> {
         if let Some(caves) = prepared_caves.as_mut() {
+            solvane_game::loading::tell(solvane_game::loading::Phase::Dungeons);
             let began = std::time::Instant::now();
             let count = continent.dungeons.len();
             while cave_cursor < count {
@@ -1326,6 +1332,7 @@ impl PlayLoop {
             // The short sounds are decoded by now, or nearly (a worker
             // thread does it while the land loads).
             if !art_ready || sounds.loading()?.is_some() {
+                solvane_game::loading::tell(solvane_game::loading::Phase::Sounds);
                 return Ok(false);
             }
             // The player's outfit: dressed on a thread while the land loads
@@ -1342,21 +1349,25 @@ impl PlayLoop {
                     }
                 }
                 if w.busy() {
+                    solvane_game::loading::tell(solvane_game::loading::Phase::Clothes);
                     return Ok(false);
                 }
             }
             // The humanoid camps round the player, dressed on threads since
             // the loading began (dress_humanoids_ahead).
             if humanoids_awaited || self.far_life.waiting() {
+                solvane_game::loading::tell(solvane_game::loading::Phase::People);
                 return Ok(false);
             }
             // The player's own body and whoever stands near: until a body is
             // on the card, only the staff it holds is drawn.
             if world.bodies_pending(self.feet0, BODIES_READY_M) {
+                solvane_game::loading::tell(solvane_game::loading::Phase::People);
                 return Ok(false);
             }
             // No inputs or host movement while the first physics step runs
             // under cover. Next frame still polls co-op and checks uploads.
+            solvane_game::loading::tell(solvane_game::loading::Phase::View);
             let release = loading.poll(world, frame.time, frame.dt)?;
             parts.mark(world, "player arrival");
             let Some(ready) = release else { return Ok(false) };
