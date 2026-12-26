@@ -24,8 +24,8 @@ struct Plate<T> {
     face: T,
 }
 
-pub(super) struct Plan(Vec<Plate<(PreparedMesh, Place)>>);
-pub(super) struct Scene(Vec<Plate<EntityId>>);
+pub(super) struct Plan(Vec<Plate<([PreparedMesh; 3], Place)>>);
+pub(super) struct Scene(Vec<Plate<Vec<EntityId>>>);
 
 fn mount(w: &Warren, id: &str, solids: &[(Place, Vec3)]) -> EngineResult<WallMount> {
     let Some(PieceKind::Chamber { at, size, .. }) =
@@ -68,41 +68,66 @@ const EYE_M: f32 = 1.53;
 /// Where the posts and the board stop a walker: middle, from the middle of
 /// the lettering, and half size.
 fn stand() -> (Vec3, Vec3) {
-    (Vec3::new(0., -0.5 * (EYE_M - 0.4), -0.09), Vec3::new(0.74, 0.5 * (EYE_M + 0.4), 0.1))
+    (
+        Vec3::new(0., -0.5 * (EYE_M - 0.4), -0.09),
+        Vec3::new(0.74, 0.5 * (EYE_M + 0.4), 0.1),
+    )
 }
 
 /// A stout notice board: three planks across two posts that go down into the
-/// floor, strapped with iron, the title in raised letters. Its lettering
-/// faces +Z in the plane of the origin.
-fn board(title: &str) -> EngineResult<Mesh> {
+/// floor, strapped with iron, the title in raised letters of pale paint. Its
+/// lettering faces +Z in the plane of the origin. Wood, iron and letters come
+/// apart, for a mesh has one texture: letters on the planks' own mesh wear
+/// dark wood and cannot be read.
+fn board(title: &str) -> EngineResult<[Mesh; 3]> {
     let v = Vec3::new;
-    let mut face = Mesh::new();
-    for (i, tint) in [rgb(116, 84, 55), rgb(104, 76, 51), rgb(122, 91, 62)].into_iter().enumerate() {
+    let mut wood = Mesh::new();
+    for (i, tint) in [rgb(196, 148, 102), rgb(178, 136, 95), rgb(206, 159, 113)]
+        .into_iter()
+        .enumerate()
+    {
         // The planks shrank apart and no two are of one thickness.
         let k = i as f32 - 1.;
         let thick = 0.05 + 0.004 * k;
-        face.add_box(v(0.012 * k, k * 0.2, -0.5 * thick), v(1.5 - 0.03 * k.abs(), 0.19, thick), tint)?;
+        wood.add_box(
+            v(0.012 * k, k * 0.2, -0.5 * thick),
+            v(1.5 - 0.03 * k.abs(), 0.19, thick),
+            tint,
+        )?;
     }
     for side in [-1., 1.] {
-        let post = rgb(88, 65, 44);
+        let post = rgb(156, 120, 84);
         let (top, foot) = (0.4, -EYE_M - 0.4);
-        face.add_box(v(side * 0.58, 0.5 * (top + foot), -0.108), v(0.115, top - foot, 0.115), post)?;
+        wood.add_box(
+            v(side * 0.58, 0.5 * (top + foot), -0.108),
+            v(0.115, top - foot, 0.115),
+            post,
+        )?;
         // A sleeper across each foot, half in the ground.
-        face.add_box(v(side * 0.58, -EYE_M, -0.1), v(0.15, 0.13, 0.56), rgb(80, 60, 42))?;
+        wood.add_box(
+            v(side * 0.58, -EYE_M, -0.1),
+            v(0.15, 0.13, 0.56),
+            rgb(146, 114, 82),
+        )?;
     }
-    super::weather::wood().apply_triplanar(&mut face)?;
+    super::weather::wood().apply_triplanar(&mut wood)?;
     let mut iron = Mesh::new();
     for side in [-1., 1.] {
-        iron.add_box(v(side * 0.67, 0., -0.02), v(0.055, 0.56, 0.054), rgb(74, 80, 83))?;
+        iron.add_box(
+            v(side * 0.67, 0., -0.02),
+            v(0.055, 0.56, 0.054),
+            rgb(112, 119, 123),
+        )?;
         for y in [-0.2, 0., 0.2] {
             iron.add_box(v(side * 0.67, y, 0.006), v(0.03, 0.03, 0.016), brass())?;
         }
     }
     super::weather::metal().apply_triplanar(&mut iron)?;
-    face.append_translated(&iron, Vec3::ZERO)?;
-    let title = Inscription::new(SignFont::Stencil, 1.16, 0.3).raised(title, 0.017, rgb(222, 203, 160))?;
-    face.append_translated(&title, -Z * 0.006)?;
-    Ok(face)
+    let mut letters = Mesh::new();
+    let title =
+        Inscription::new(SignFont::Stencil, 1.16, 0.3).raised(title, 0.017, rgb(236, 220, 182))?;
+    letters.append_translated(&title, -Z * 0.006)?;
+    Ok([wood, iron, letters])
 }
 
 impl Plan {
@@ -118,7 +143,13 @@ impl Plan {
             let normal = at.to_matrix().transform_vector3(Z);
             let face = board(&n.title)?;
             let (post, half) = stand();
-            solids.push((Place { position: at.position + post, ..at }, half));
+            solids.push((
+                Place {
+                    position: at.position + post,
+                    ..at
+                },
+                half,
+            ));
             plates.push(Plate {
                 floor: m.at,
                 normal,
@@ -133,7 +164,7 @@ impl Plan {
                         .into(),
                     body: n.body,
                 },
-                face: (face.prepare(), at),
+                face: (face.map(Mesh::prepare), at),
             });
         }
         Ok(Self(plates))
@@ -146,11 +177,16 @@ impl Plan {
     ) -> EngineResult<Scene> {
         let mut plates = Vec::new();
         for p in self.0 {
-            let id = world.place_prepared(p.face.0, p.face.1)?;
-            entities.push(id);
-            world.set_unseen(id, true)?;
+            let (parts, at) = p.face;
+            let mut face = Vec::with_capacity(parts.len());
+            for part in parts {
+                let id = world.place_prepared(part, at)?;
+                world.set_unseen(id, true)?;
+                face.push(id);
+            }
+            entities.extend(&face);
             plates.push(Plate {
-                face: id,
+                face,
                 floor: p.floor,
                 normal: p.normal,
                 page: p.page,
@@ -175,8 +211,10 @@ impl Scene {
         let eye = world.camera().eye();
         for p in &self.0 {
             let distant = eye.distance_squared(p.floor.into()) > 42. * 42.;
-            if world.is_unseen(p.face) != distant {
-                world.set_unseen(p.face, distant)?;
+            for &part in &p.face {
+                if world.is_unseen(part) != distant {
+                    world.set_unseen(part, distant)?;
+                }
             }
         }
         Ok(())
@@ -193,10 +231,19 @@ impl Scene {
 
 #[test]
 fn a_board_is_closed_and_stands_on_its_posts() {
-    let mesh = board("Tess Reed’s Chart").unwrap();
-    assert!(engine::inside_out::find(&mesh.build()).is_empty());
+    let parts = board("Tess Reed’s Chart").unwrap();
+    assert!(
+        parts[2].albedo().is_none(),
+        "letters in the planks' wood cannot be read"
+    );
+    for part in parts {
+        assert!(engine::inside_out::find(&part.build()).is_empty());
+    }
     let (at, half) = stand();
-    assert!((at.y - half.y + EYE_M).abs() < 0.01, "the collider ends at the floor");
+    assert!(
+        (at.y - half.y + EYE_M).abs() < 0.01,
+        "the collider ends at the floor"
+    );
 }
 
 #[test]
