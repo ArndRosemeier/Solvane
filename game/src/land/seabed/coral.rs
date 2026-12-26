@@ -5,7 +5,7 @@
 //! living rock hide the steps of the terraces. The pictures it follows are
 //! in `calibration/seabed/concept/views`.
 
-use super::floor::{lattice, CRAWLERS, HEAD};
+use super::floor::{lattice, CRAWLERS, HEAD, WHIPS};
 use super::*;
 use crate::land::strand::{self, SHELLS, SHINGLE};
 use engine::solids::Solid;
@@ -40,6 +40,10 @@ const SMALL: f32 = 1.4;
 const CLING: f32 = 0.85;
 /// And of what lies in the lanes.
 const STREWN: f32 = 1.2;
+/// On a drop-off: the shelves that stand out of its wall, and what grows on
+/// the wall itself. A square metre of the map is three of the wall there.
+const SHELF: f32 = 3.4;
+const WALL: f32 = 0.54;
 const SALT: u64 = 0xC0_7A1_5;
 
 pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
@@ -126,7 +130,11 @@ impl Growth<'_> {
     }
 
     fn big(&self, p: Vec2, rng: &mut Rng) -> Option<(&'static str, f32, f32)> {
-        let out = self.c.coral(p.x, p.y)?.out;
+        let here = self.c.coral(p.x, p.y)?;
+        if here.drop_m > 0. {
+            return (self.stands(p, 0.5) && rng.chance(0.6)).then(|| (BOULDER, rng.range([0.7, 1.3]), 0.55));
+        }
+        let out = here.out;
         if rng.chance(0.075) && self.stands(p, 2.) {
             return Some((PINNACLE, rng.range([0.5, 1.]), 0.35));
         }
@@ -139,7 +147,7 @@ impl Growth<'_> {
     }
 
     fn small(&self, p: Vec2, rng: &mut Rng) -> Option<(&'static str, f32, f32)> {
-        if !self.stands(p, 0.35) {
+        if !self.stands(p, 0.35) || self.on_wall(p) {
             return None;
         }
         // The kind that likes the spot best, with a stranger here and there.
@@ -193,7 +201,7 @@ impl Growth<'_> {
     }
 
     fn clings(&self, p: Vec2, rng: &mut Rng) -> Option<(&'static str, Place)> {
-        if self.step(p) < 1. || !self.stands_by(p, 0., 0.7) {
+        if self.step(p) < 1. || !self.stands_by(p, 0., 0.7) || self.on_wall(p) {
             return None;
         }
         let (kind, size) = CLINGING[(rng.next_u64() % CLINGING.len() as u64) as usize];
@@ -205,13 +213,144 @@ impl Growth<'_> {
     }
 }
 
+/// On the wall of a drop-off.
+impl Growth<'_> {
+    fn on_wall(&self, p: Vec2) -> bool {
+        self.c.coral(p.x, p.y).is_some_and(|r| r.drop_m > 0.4)
+    }
+
+    /// The way out over the deep, away from the rock.
+    fn outward(&self, p: Vec2) -> Vec2 {
+        let h = |x: f32, z: f32| self.c.height(p.x + x, p.y + z);
+        Vec2::new(h(-1.6, 0.) - h(1.6, 0.), h(0., -1.6) - h(0., 1.6)).normalize_or_zero()
+    }
+
+    /// A shelf of broken rock that stands out of the wall over a dark
+    /// hollow, with corals on it and whips and fans hanging from its lip.
+    fn shelf(&self, p: Vec2, rng: &mut Rng, put: &mut dyn FnMut(&'static str, Place)) {
+        let out = self.outward(p);
+        if !self.on_wall(p) || self.step(p) < 2.2 || out == Vec2::ZERO || !rng.chance(0.62) {
+            return;
+        }
+        let half = Vec3::new(rng.range([1.3, 2.8]), rng.range([0.42, 0.85]), rng.range([1.2, 2.4]));
+        let y = self.c.height(p.x, p.y);
+        let yaw = flat::yaw_to([0., 0.], [out.x, out.y]) + rng.range([-14., 14.]);
+        let turn = Quat::from_rotation_y(yaw.to_radians());
+        let middle = Vec3::new(p.x, y, p.y) + Vec3::new(out.x, 0., out.y) * half.z * rng.range([0.25, 0.6]);
+        let slab = Place {
+            position: middle,
+            yaw_degrees: yaw,
+            pitch_degrees: rng.range([-7., 5.]),
+            stretch: half / rock::LEDGE_SIZE,
+            ..Place::default()
+        };
+        put(LEDGE, slab);
+        // Broken off from it and never quite in line: a block to each side.
+        for side in [-1., 1.] {
+            let part = Vec3::new(rng.range([0.45, 0.8]), rng.range([0.5, 0.95]), rng.range([0.5, 0.85]));
+            let to = Vec3::new(side * half.x * (0.7 + 0.6 * part.x), rng.range([-0.35, 0.3]), -half.z * rng.range([0.1, 0.4]));
+            let block = Place {
+                position: middle + turn * to,
+                yaw_degrees: yaw + rng.range([-24., 24.]),
+                pitch_degrees: rng.range([-9., 9.]),
+                stretch: half * part / rock::LEDGE_SIZE,
+                ..slab
+            };
+            put(LEDGE, block);
+        }
+        // The hollow under it: rock set back in the shelf's own shade.
+        let tall = rng.range([0.7, 1.5]);
+        let shade = Place {
+            position: middle - Vec3::Y * (half.y + tall * 0.7) - turn * Vec3::Z * half.z * 0.72,
+            stretch: Vec3::new(half.x * 0.86, tall, half.z * 0.8) / rock::LEDGE_SIZE,
+            ..slab
+        };
+        put(LEDGE, shade.with_tint(rgb(58, 70, 80)));
+        let at = |x: f32, z: f32, up: f32| middle + turn * Vec3::new(x * half.x, up * half.y, z * half.z);
+        for _ in 0..rng.count([5, 9]) {
+            let (kind, size) = ON_SHELF[(rng.next_u64() % ON_SHELF.len() as u64) as usize];
+            let spot = at(rng.range([-0.8, 0.8]), rng.range([-0.2, 0.85]), 0.82);
+            put(kind, posed(spot, rng.range([-180., 180.]), rng.range([-8., 8.]), size * rng.range([0.7, 1.2])));
+        }
+        for _ in 0..rng.count([4, 8]) {
+            let (kind, size) = UNDER_SHELF[(rng.next_u64() % UNDER_SHELF.len() as u64) as usize];
+            let spot = at(rng.range([-0.85, 0.85]), rng.range([0.35, 0.9]), -0.8);
+            put(kind, posed(spot, rng.range([-180., 180.]), 180. + rng.range([-10., 10.]), size * rng.range([0.7, 1.3])));
+        }
+    }
+
+    /// Grown out from the wall and up to the light, its flat side to the
+    /// open water.
+    fn leaning(&self, p: Vec2, size: f32, rng: &mut Rng) -> Place {
+        let out = self.outward(p);
+        let face = Vec2::from_angle(rng.range([-0.7, 0.7])).rotate(out);
+        Place::new(p.x, self.c.drawn_height(p.x, p.y) - 0.1 * size, p.y)
+            .with_yaw_deg(flat::yaw_to([0., 0.], [face.x, face.y]))
+            .with_pitch_deg(rng.range([24., 48.]))
+            .with_scale(size)
+    }
+
+    /// Fans that stand out into the current, sponges and whips: all over the
+    /// wall, thinner in its dark lower half.
+    fn on_the_wall(&self, p: Vec2, rng: &mut Rng) -> Option<(&'static str, Place)> {
+        let here = self.c.coral(p.x, p.y).filter(|r| r.drop_m > 0.2 && r.share > 0.3)?;
+        let light = 1. - 0.035 * here.drop_m;
+        if rng.f32() > 0.85 * light + 0.25 * self.likes(31, 6., p) {
+            return None;
+        }
+        let (kind, size) = ON_WALL[(rng.next_u64() % ON_WALL.len() as u64) as usize];
+        let size = size * rng.range([0.6, 1.25]);
+        if kind == FAN || kind == FANS {
+            return Some((kind, self.leaning(p, size, rng)));
+        }
+        if kind == WHIPS || self.step(p) < 1. {
+            return Some(self.stood(p, (kind, size, 0.05), rng));
+        }
+        Some((kind, strand::rest(self.c, p, rng.range([-180., 180.]), size, 0.06)))
+    }
+}
+
+fn posed(at: Vec3, yaw: f32, pitch: f32, size: f32) -> Place {
+    Place::new(at.x, at.y, at.z).with_yaw_deg(yaw).with_pitch_deg(pitch).with_scale(size)
+}
+
+const ON_SHELF: [(&str, f32); 7] =
+    [(TABLE, 0.7), (STAGHORN, 0.9), (FAN, 1.2), (ANTLER, 1.), (SPONGES, 0.8), (HEAD, 1.3), (WHIPS, 1.8)];
+const UNDER_SHELF: [(&str, f32); 4] = [(WHIPS, 2.4), (WHIPS, 1.7), (FAN, 0.9), (SPONGES, 0.6)];
+const ON_WALL: [(&str, f32); 11] = [
+    (STAGHORN, 0.9),
+    (STAGHORN, 0.6),
+    (FAN, 1.7),
+    (ANTLER, 1.3),
+    (FANS, 1.5),
+    (SPONGES, 1.),
+    (WHIPS, 2.6),
+    (HEAD, 1.5),
+    (PLATES, 1.2),
+    (BRAIN, 0.9),
+    (ANTLER, 0.9),
+];
+
 /// What clings to steep rock: shelves of table coral stand level out of it,
 /// everything else grows away from the face.
 const CLINGING: [(&str, f32); 7] =
     [(TABLE, 0.75), (FAN, 0.95), (SPONGES, 0.75), (PLATES, 1.), (BRAIN, 0.9), (HEAD, 1.2), (BOULDER, 0.75)];
 
 /// Lighter and darker, warmer and paler: no two thickets quite alike.
-fn tint(rng: &mut Rng) -> Color {
+/// The dyes of the pale branching corals: the pictures show pink, lilac,
+/// lime and gold side by side.
+const DYES: [(u8, u8, u8); 4] = [(255, 138, 176), (186, 150, 255), (196, 246, 120), (255, 208, 104)];
+
+fn tint(kind: &str, rng: &mut Rng) -> Color {
+    let plain = shade(rng);
+    if matches!(kind, STAGHORN | ANTLER) && rng.chance(0.6) {
+        let (r, g, b) = DYES[(rng.next_u64() % DYES.len() as u64) as usize];
+        return rgb(r, g, b).lerp(plain, 0.15);
+    }
+    plain
+}
+
+fn shade(rng: &mut Rng) -> Color {
     let light = rng.range([0.8, 1.]);
     let warm = rng.range([-0.09, 0.09]);
     let of = |v: f32| (255. * (light + v).clamp(0., 1.)) as u8;
@@ -221,7 +360,7 @@ fn tint(rng: &mut Rng) -> Color {
 /// Grow the reef between `min` and `max`, on the world's own lattice.
 pub(super) fn grow(c: &Continent, min: Vec2, max: Vec2, put: &mut dyn FnMut(&'static str, u64, Place)) {
     let g = Growth { c, seed: c.map.seed };
-    for (side, salt) in [(BIG, 1u64), (SMALL, 2), (CLING, 3), (STREWN, 4)] {
+    for (side, salt) in [(BIG, 1u64), (SMALL, 2), (CLING, 3), (STREWN, 4), (SHELF, 5), (WALL, 6)] {
         let (a, b) = lattice(min, max, side);
         for i in a.x - 1..=b.x {
             for j in a.y - 1..=b.y {
@@ -230,8 +369,18 @@ pub(super) fn grow(c: &Continent, min: Vec2, max: Vec2, put: &mut dyn FnMut(&'st
                 if p.x < min.x || p.x >= max.x || p.y < min.y || p.y >= max.y || c.coral(p.x, p.y).is_none() {
                     continue;
                 }
+                if side == SHELF {
+                    let mut tints = Rng::new(rng.next_u64());
+                    g.shelf(p, &mut rng, &mut |kind, place| {
+                        let own = if place.tint == Color::WHITE { tint(kind, &mut tints) } else { place.tint };
+                        put(kind, tints.next_u64(), place.with_tint(own));
+                    });
+                    continue;
+                }
                 let place = if side == CLING {
                     g.clings(p, &mut rng)
+                } else if side == WALL {
+                    g.on_the_wall(p, &mut rng)
                 } else if side == STREWN {
                     g.strewn(p, &mut rng)
                 } else {
@@ -239,7 +388,7 @@ pub(super) fn grow(c: &Continent, min: Vec2, max: Vec2, put: &mut dyn FnMut(&'st
                     some.map(|some| g.stood(p, some, &mut rng))
                 };
                 let Some((kind, place)) = place else { continue };
-                let place = place.with_tint(tint(&mut rng));
+                let place = place.with_tint(tint(kind, &mut rng));
                 put(kind, rng.next_u64(), place);
             }
         }
@@ -274,6 +423,35 @@ pub(crate) fn streams_of_fish(c: &Continent, i: i64, j: i64, reach: [f32; 2]) ->
         .collect()
 }
 
+/// A place in the open water beside a drop-off, below its rim and clear of
+/// its wall, and the way out from the wall there.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Deep {
+    pub seed: u64,
+    pub at: Vec3,
+    pub out: Vec2,
+}
+
+/// The one at a corner of the lattice the shoals live on, if there is one.
+pub(crate) fn over_the_deep(c: &Continent, i: i64, j: i64) -> Option<Deep> {
+    const DEEP: f32 = 22.;
+    let p = Vec2::new(i as f32, j as f32) * CELL;
+    let water = water(c, p.x, p.y).filter(|w| w.sea && w.level - w.bed.y > DEEP)?;
+    if c.coral(p.x, p.y).is_some() || within(c, p.x, p.y, 9.) {
+        return None;
+    }
+    let wall = |k: i32| {
+        let to = Vec2::from_angle(k as f32 * std::f32::consts::FRAC_PI_4);
+        [16., 30.].iter().filter(|m| c.coral(p.x + to.x * **m, p.y + to.y * **m).is_some()).count() as f32 * to
+    };
+    let out = -(0..8).map(wall).sum::<Vec2>().try_normalize()?;
+    let seed = hash3(c.map.seed ^ SALT ^ 9, i, j);
+    // As near as leaves the shoal its room.
+    let p = (0..24).map(|m| p - out * m as f32).take_while(|p| !within(c, p.x, p.y, 10.)).last()?;
+    let y = water.level - Rng::new(seed).range([8., 12.]);
+    Some(Deep { seed, at: Vec3::new(p.x, y, p.y), out })
+}
+
 /// What stops a swimmer: the living rock, not the branches on it.
 fn solid(kind: &str, at: &Place) -> Option<Solid> {
     let (wide, high) = match kind {
@@ -291,6 +469,9 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) {
         if let Some(solid) = solid(kind, &at) {
             tile.add_solid(solid);
         }
+        if kind == LEDGE {
+            tile.add_solid(rock::ledge_solid(&at));
+        }
     });
 }
 
@@ -298,6 +479,30 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) {
 mod tests {
     use super::*;
 
+
+    #[test]
+    #[ignore = "slow: builds the continent"]
+    fn the_deep_beside_a_reef_has_shoals_and_rays_clear_of_its_wall() {
+        let data = solvane_base::repo::data();
+        let c = crate::land::game_continent(data, crate::land::game_area().unwrap(), 8.).unwrap();
+        let mut deeps = vec![];
+        for i in -82..=-73 {
+            deeps.extend((106..=127).filter_map(|j| over_the_deep(&c, i, j)));
+        }
+        println!("{} places over the deep: {:?}", deeps.len(), deeps.iter().map(|d| d.at).collect::<Vec<_>>());
+        assert!(deeps.iter().filter(|d| d.seed % 3 != 0).count() >= 3, "too few shoals");
+        assert!(deeps.iter().any(|d| d.seed % 2 == 0), "no ray");
+        for d in &deeps {
+            let clear = |x: f32, z: f32, y: f32| assert!(c.height(x, z) < y, "rock at {x}, {z}");
+            for k in 0..24 {
+                let round = Vec2::from_angle(k as f32 * std::f32::consts::TAU / 24.);
+                clear(d.at.x + 6. * round.x, d.at.z + 3.4 * round.y, d.at.y - 2.2);
+                // (`shallows::rays`: 11 m farther out, 9.5 m round, its wings 1.8 m.)
+                let ray = Vec2::new(d.at.x, d.at.z) + d.out * 11. + round * 11.3;
+                clear(ray.x, ray.y, d.at.y + 1.6);
+            }
+        }
+    }
 
     #[test]
     #[ignore = "slow: builds the continent"]

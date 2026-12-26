@@ -1,5 +1,5 @@
 {
-  "note": "Coral reefs that sprawl over the sea's bed (areas/src/continent/coral.rs raises them, game/src/land/seabed/coral.rs plants them). Metres; heights over the sea. The rock follows `line` and reaches `half_m` to either side; it stands up to `crest_y_m`, in terraces that fall away to its edge by `fall_m`, and ends in a wall. `lane_m`: half the width of the sand lanes that wind through it, `lane_deep_m` how far they lie under the coral beside them.",
+  "note": "Coral reefs that sprawl over the sea's bed (areas/src/continent/coral.rs raises them, game/src/land/seabed/coral.rs plants them). Metres; heights over the sea. The rock follows `line` and reaches `half_m` to either side; it stands up to `crest_y_m`, in terraces that fall away to its edge by `fall_m`, and ends in a wall. `lane_m`: half the width of the sand lanes that wind through it, `lane_deep_m` how far they lie under the coral beside them. `drop`: the reef ends in a drop-off on that side of its line (seen from its first point to its last), over a bed dug down to `floor_y_m`.",
   "reefs": [
     {
       "id": "copper_gardens",
@@ -8,7 +8,8 @@
       "crest_y_m": -3.5,
       "fall_m": 3.4,
       "lane_m": 1.9,
-      "lane_deep_m": 3.2
+      "lane_deep_m": 3.2,
+      "drop": { "side": "right", "floor_y_m": -33 }
     }
   ]
 }

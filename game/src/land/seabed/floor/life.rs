@@ -232,9 +232,10 @@ pub(super) fn whips(k: u64) -> EngineResult<Mesh> {
     stone(&mut m, &mut rng, Vec3::ZERO, 0.3, 0.15)?;
     let mut g = Mesh::new();
     if k % 3 == 2 {
-        for i in 0..3 {
-            let out = radial(i as f32 * 2.1) * 0.13;
-            sponge(&mut g, out + Y * 0.05, out * 1.4, 0.085, rng.range([0.3, 0.52]), rgb(206, 212, 214))?;
+        for i in 0..6 {
+            let out = radial(i as f32 * 2.4) * rng.range([0.08, 0.2]);
+            let dye = rgb(222, 158, 40).lerp(rgb(236, 196, 92), rng.f32());
+            sponge(&mut g, out + Y * 0.04, out * 1.8, rng.range([0.045, 0.07]), rng.range([0.24, 0.6]), dye)?;
         }
     } else {
         let dye = [rgb(236, 150, 92), rgb(214, 190, 232)][k as usize % 3];

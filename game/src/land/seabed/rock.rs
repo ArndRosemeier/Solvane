@@ -225,7 +225,7 @@ fn ledges(
 }
 
 /// Half-width, rise and half-depth of a [`ledge`] at scale 1, metres.
-const LEDGE_SIZE: Vec3 = Vec3::new(1., 0.48, 0.7);
+pub(super) const LEDGE_SIZE: Vec3 = Vec3::new(1., 0.48, 0.7);
 
 /// One block of a formation's broken beds.
 pub(super) fn ledge(seed: u64) -> EngineResult<Mesh> {
