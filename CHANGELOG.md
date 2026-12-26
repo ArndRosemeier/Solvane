@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.940 (2026-12-26)
+
+- **The loading passage says what you are waiting for.** Under the bar stands what is being done just now, with a line that
+  explains it: the ground, the towns, the dungeons, the sounds, your clothes, the people near you, the view. Each line stays
+  long enough to read, and parts that are over sooner are passed by. The way back to the menu says so too.
+
 ## 0.939 (2026-12-26)
 
 - **All surfaces share one list on the graphics card.** There were two copies of it, one for textures that repeat and one
