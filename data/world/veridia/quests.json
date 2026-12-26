@@ -3726,12 +3726,12 @@
           "say": "A sound net, good for a century of honest fishing. Half that if you catch anything."
         },
         "catch": {
-          "say": "I land fish at dawn. By breakfast the baskets come waddling back. Cora at the market knows what goes in them. Find out what comes out.",
+          "say": "I land fish at dawn. By breakfast the baskets come strolling back, empty. Cora at the market knows what goes in them. Find out what comes out.",
           "offer": "the_returning_catch",
-          "after": "We’ve agreed to share the baskets. Try a [bout] on the shore."
+          "after": "I’ve raised the deposit. The baskets come back even quicker now. Try a [bout]."
         },
         "bout": {
-          "say": "My dockhands run a prize fight on the pier. The crabs keep winning. Show us a clean victory over one on the sand. Fighters can teach us [footwork] instead.",
+          "say": "My dockhands run a prize fight on the pier. The late champion wants a rematch. Very late. He’s nothing but bones and he keeps winning. Show us a clean victory over one of his sort. Fighters can teach us [footwork] instead.",
           "offer": "a_fair_fight",
           "after": "That lobster wants its own dressing room. If you like a harder job, ask me about the [landing]."
         },
@@ -7432,18 +7432,18 @@
         "level": 2
       },
       "summary": "Find needles for Tivik's dungeonometer and set them by the Dark Compass.",
-      "offer": "The last picture on my lowest floor is leaking. I swept up its snow this morning, and it was real snow. Paint remembers the place it was mixed for, and a needle that has crossed the dark remembers the way. Put the two together and I believe a picture becomes a door. I have built the case. Bring me the rest: ships go down off this harbour, and whatever crawls on the shore swallows their compasses. Then set the needles by the brass compass at the bottom of my stairs. And leave the gold under that picture where it lies. Somebody counts it.",
+      "offer": "The last picture on my lowest floor is leaking. I swept up its snow this morning, and it was real snow. Paint remembers the place it was mixed for, and a needle that has crossed the dark remembers the way. Put the two together and I believe a picture becomes a door. I have built the case. Bring me the rest: ships go down off this harbour, and their compasses get swallowed. Rats do it, oozes do it, and so does a footpad when the watch comes round the corner. Then set the needles by the brass compass at the bottom of my stairs. And leave the gold under that picture where it lies. Somebody counts it.",
       "steps": [
         {
           "kind": "collect",
           "targets": [
-            "shore_crab",
+            "cliff_bandit_footpad",
             "wharf_rat",
             "bilge_ooze"
           ],
           "count": 3,
           "item": "Swallowed Compass Needle",
-          "text": "Loot three Swallowed Compass Needles from shore crabs on the sand south of Cinderwick, or from wharf rats and bilge oozes north of Salvage Beach and under the market grate."
+          "text": "Loot three Swallowed Compass Needles from Cliff-Bandit footpads around the Way-Spire west of Cinderwick, or from wharf rats and bilge oozes north of Salvage Beach and under the market grate."
         },
         {
           "kind": "discover",
@@ -10074,32 +10074,32 @@
         "level": 2
       },
       "summary": "Find out why the catch is coming back.",
-      "offer": "I land fish at dawn. By breakfast the baskets come waddling back. Cora at the market knows what goes in them. Find out what comes out.",
+      "offer": "I land fish at dawn. By breakfast the baskets come strolling back, empty. Cora at the market knows what goes in them. Find out what comes out.",
       "steps": [
         {
           "kind": "talk",
           "to": "cora_cork",
           "keyword": "baskets",
           "text": "Ask Cora Cork at the market about her baskets.",
-          "reply": "Those little feet belong to the beach crabs. They’ve been stitching up the holes themselves! Bring Fenn a sample of the thread from a shore crab."
+          "reply": "Footpads. They lift the fish off my cart, then walk the basket back to Fenn for the deposit. Politest robbery on the quays. One of them darns his pockets with stolen line. Bring Fenn the thread."
         },
         {
           "kind": "collect",
           "targets": [
-            "shore_crab"
+            "cliff_bandit_footpad"
           ],
           "count": 1,
           "item": "Salt-stiff Thread",
-          "text": "Loot Salt-stiff Thread from a shore crab on the sand south of Cinderwick or along the water at Salvage Beach."
+          "text": "Loot Salt-stiff Thread from a Cliff-Bandit footpad. They prowl the open ground around the Way-Spire, west of Cinderwick."
         }
       ],
       "back": "Return to Old Fenn by the harbour ramp in Cinderwick.",
-      "done": "My own fishing line! They’ve had the decency to knot it properly. Ready for a [bout]?",
+      "done": "My own fishing line! He’s had the decency to knot it properly. Ready for a [bout]?",
       "emblem": "letter"
     },
     {
       "id": "a_fair_fight",
-      "title": "Six Legs to Spare",
+      "title": "The Late Champion",
       "level": 2,
       "size": "small",
       "giver": "old_fenn",
@@ -10109,28 +10109,28 @@
           "the_returning_catch"
         ]
       },
-      "summary": "Win a bout on the sand or coach the dockhands.",
-      "offer": "My dockhands run a prize fight on the pier. The crabs keep winning. Show us a clean victory over one on the sand. Fighters can teach us [footwork] instead.",
+      "summary": "Beat some restless bones or coach the dockhands.",
+      "offer": "My dockhands run a prize fight on the pier. The late champion wants a rematch. Very late. He’s nothing but bones and he keeps winning. Show us a clean victory over one of his sort. Fighters can teach us [footwork] instead.",
       "steps": [
         {
           "kind": "kill",
           "targets": [
-            "shore_crab"
+            "restless_bones"
           ],
           "count": 1,
-          "text": "Defeat one shore crab on the beach south of town. Warriors, Monks and Shadowknights can instead teach Old Fenn footwork at the harbour.",
+          "text": "Defeat one of the restless bones. They wander the land west of the Way-Spire and beside the road south to Salvage Beach. Warriors, Monks and Shadowknights can instead teach Old Fenn footwork at the harbour.",
           "witnesses": [
             {
               "to": "old_fenn",
               "keyword": "footwork",
               "class": "warrior",
-              "reply": "You wait for the pincer to close before you step in. Gives the wrist a moment to recover. Smart."
+              "reply": "You let the swing go past before you step in. Gives the wrist a moment to recover. Smart."
             },
             {
               "to": "old_fenn",
               "keyword": "footwork",
               "class": "monk",
-              "reply": "One step inside the long claw, turn the shoulder and the guard opens like a pair of shutters."
+              "reply": "One step inside the long arm, turn the shoulder and the ribs open like a pair of shutters."
             },
             {
               "to": "old_fenn",
