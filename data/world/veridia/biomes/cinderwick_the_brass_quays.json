@@ -27,7 +27,7 @@
     "road": {"set": "basalt_setts", "tile_m": 3.2},
     "ruts": {"set": "lane_ruts", "tile_m": 3.0},
     "verge": {"set": "trodden_earth", "tile_m": 3.0},
-    "bank": {"set": "ash_floor", "tile_m": 2.5},
+    "bank": {"set": "ash_floor", "tile_m": 1.5},
     "steep": [0.35, 0.75]
   },
   "relief": {

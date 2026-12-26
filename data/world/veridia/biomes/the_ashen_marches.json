@@ -4,7 +4,7 @@
   "ground": {
     "floor": {
       "set": "ash_floor",
-      "tile_m": 2.5
+      "tile_m": 1.5
     },
     "scrub": {
       "set": "scorched_earth",

@@ -330,9 +330,11 @@ fn broken(kind: Fallen, whole: &Block, rng: &mut Rng) -> Cut {
     let toward = |turn: f32, up: f32| Vec3::new((first + turn).cos(), up, (first + turn).sin());
     match kind {
         Fallen::Block => {
-            cut.knock(toward(0., rng.range([0.7, 1.4])), rng.range([0.18, 0.3]));
-            cut.knock(toward(rng.range([2., 2.8]), rng.range([0.2, 0.6])), rng.range([0.1, 0.2]));
-            cut.knock(toward(rng.range([3.6, 5.]), rng.range([-0.1, 0.2])), rng.range([0.08, 0.2]));
+            // Its top goes down to two sides from a ridge out of the middle.
+            cut.knock(toward(0., rng.range([1.5, 2.6])), rng.range([0.2, 0.3]));
+            cut.knock(toward(rng.range([2.2, 3.4]), rng.range([0.5, 1.2])), rng.range([0.22, 0.34]));
+            cut.knock(toward(rng.range([4., 5.2]), rng.range([-0.1, 0.35])), rng.range([0.12, 0.24]));
+            cut.knock(toward(rng.range([0.8, 1.8]), rng.range([-0.1, 0.2])), rng.range([0.06, 0.18]));
         }
         Fallen::Slab => {
             cut.knock(toward(0., rng.range([0., 0.25])), rng.range([0.12, 0.26]));

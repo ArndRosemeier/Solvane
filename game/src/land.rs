@@ -1933,6 +1933,21 @@ const FALLEN_SETS: [(&str, &str, f32); 2] = [("chalk", "chalk_cliff", 8.0), ("sa
 /// block over and over.
 const FALLEN_KINDS: u64 = 6;
 
+/// Every fallen piece of `stone` ("sand", "chalk") on a level square, a row
+/// for each kind, for a scene.
+pub fn fallen_rows(world: &mut World, stone: &str) -> EngineResult<()> {
+    let mut sets = vec![];
+    add_fallen(&mut sets)?;
+    let rows = sets.into_iter().filter(|(name, ..)| name.starts_with(stone));
+    for (row, (_, _, models)) in rows.enumerate() {
+        for (k, (levels, _)) in models.into_iter().enumerate() {
+            let at = Place::new(k as f32 * 4.5 - 11.0, 0.0, row as f32 * -5.0).with_yaw_deg(k as f32 * 70.0);
+            world.spawn_lod_at(levels, &[at])?;
+        }
+    }
+    Ok(())
+}
+
 fn add_fallen(out: &mut ModelSets) -> EngineResult<()> {
     use scarps::Fallen;
     for (stone, set, tile_m) in FALLEN_SETS {
