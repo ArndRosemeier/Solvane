@@ -1,0 +1,144 @@
+{
+ "hero": {
+  "class": "wizard",
+  "people": "human",
+  "level": 60
+ },
+ "scenes": [
+  {
+   "name": "fight-giant-close",
+   "at": "front_cold_clutch",
+   "hour": 15.4,
+   "weather": "clear",
+   "hero": true,
+   "follow": false,
+   "settle": 13,
+   "seconds": 8.5,
+   "keys": [
+    {
+     "t": 0,
+     "eye": [
+      7.0,
+      1.3,
+      1.0
+     ],
+     "look": [
+      0,
+      1.9,
+      2.0
+     ],
+     "fov": 58
+    },
+    {
+     "t": 4.5,
+     "eye": [
+      6.9,
+      1.4,
+      1.6
+     ],
+     "look": [
+      0,
+      1.8,
+      2.4
+     ],
+     "fov": 58
+    },
+    {
+     "t": 8.5,
+     "eye": [
+      7.2,
+      1.6,
+      1.8
+     ],
+     "look": [
+      0,
+      1.3,
+      3.2
+     ],
+     "fov": 58
+    }
+   ],
+   "act": [
+    {
+     "t": -12.4,
+     "intent": {
+      "Cheat": {
+       "Spawn": {
+        "creature": "old_one_eye",
+        "level": 60
+       }
+      }
+     }
+    },
+    {
+     "t": -11.6,
+     "intent": "TabTarget"
+    },
+    {
+     "t": -11.4,
+     "intent": {
+      "Cheat": {
+       "AggroOff": false
+      }
+     }
+    },
+    {
+     "t": -11.2,
+     "intent": {
+      "Cheat": "Heal"
+     }
+    },
+    {
+     "t": -10.6,
+     "intent": {
+      "UseAbility": "ice_comet"
+     }
+    },
+    {
+     "t": -7.4,
+     "intent": {
+      "UseAbility": "ember_dart"
+     }
+    },
+    {
+     "t": -6.4,
+     "intent": {
+      "UseAbility": "sunstrike"
+     }
+    },
+    {
+     "t": -4.0,
+     "intent": {
+      "UseAbility": "ember_dart"
+     }
+    },
+    {
+     "t": -1.0,
+     "intent": {
+      "Cheat": "Heal"
+     }
+    },
+    {
+     "t": 0.3,
+     "intent": {
+      "UseAbility": "ember_dart"
+     }
+    },
+    {
+     "t": 2.0,
+     "intent": {
+      "UseAbility": "ice_comet"
+     }
+    },
+    {
+     "t": 2.2,
+     "intent": {
+      "Cheat": "Heal"
+     }
+    }
+   ],
+   "yaw": 41.7,
+   "under_land": false
+  }
+ ]
+}
