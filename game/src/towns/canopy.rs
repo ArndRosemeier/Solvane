@@ -189,6 +189,8 @@ impl District {
                 s.terrace.center.y - s.base.position.y,
             ));
         }
+        // The ivy is the last piece the city hands over.
+        let ivy = b.opaque.pop();
         b.opaque.push(match self.site.style {
             Style::Arbor => roots::grow(land, offset, &mut b.solids)?,
             Style::Crystal => abutments::vault(land, offset, &mut b.solids)?,
@@ -208,8 +210,7 @@ impl District {
         let mut stained = Vec::new();
         let wells = match wells {
             Some(w) => {
-                // In front: the ivy stays the last but one, where the test looks for it.
-                b.opaque.splice(0..0, w.carved.opaque);
+                b.opaque.extend(w.carved.opaque);
                 b.panes.extend(w.carved.panes);
                 stained = w.carved.stained;
                 Some(((solid(&w.solid)?, w.deck), w.glow, w.skin))
@@ -223,6 +224,7 @@ impl District {
             solids: b.solids,
             trees,
             opaque: b.opaque,
+            ivy,
             panes: b.panes,
             stained,
             orchard: b.orchard,
@@ -246,6 +248,9 @@ pub(super) fn carvings() -> EngineResult<carving::Finished> {
     w.finish()
 }
 
+/// What the ivy of a canopy city is called in the world.
+pub(crate) const IVY: &str = "ivy";
+
 pub(super) struct Build {
     at: Place,
     deck: Option<(BodyShape, PreparedMesh)>,
@@ -253,6 +258,7 @@ pub(super) struct Build {
     solids: Vec<Solid>,
     trees: Vec<(Vec<(PreparedMesh, f32)>, Place)>,
     opaque: Vec<PreparedMesh>,
+    ivy: Option<PreparedMesh>,
     panes: Vec<PreparedMesh>,
     stained: Vec<PreparedMesh>,
     orchard: Vec<(PreparedMesh, f32)>,
@@ -333,6 +339,11 @@ impl Build {
             here.still.push(world.add_still_water(pool)?);
         } else if let Some(fall) = self.falls.pop() {
             materials.install_fall(world, here, fall)?;
+        } else if let Some(m) = self.ivy.take() {
+            let id = world.place_prepared(m, self.at)?;
+            here.spawned.panes.push(id);
+            // Its leaves hang free, which the look sweep knows by this name.
+            world.set_name(id, IVY);
         } else if !self.opaque.is_empty() {
             for _ in 0..4 {
                 let Some(m) = self.opaque.pop() else { break };

@@ -536,11 +536,8 @@ fn no_canopy_city_hangs_in_the_air_or_flickers() -> EngineResult<()> {
                     .iter()
                     .flat_map(|((_, deck), glow, _)| [("wells", deck), ("glow", glow)]),
             )
-            .chain(b.opaque.iter().enumerate().map(|(k, m)| {
-                // The ivy comes last of what the city hands over, before our own piece.
-                let ivy = k + 2 == b.opaque.len();
-                (if ivy { "ivy" } else { "built" }, m)
-            }))
+            .chain(b.opaque.iter().map(|m| ("built", m)))
+            .chain(b.ivy.iter().map(|m| (IVY, m)))
             .chain(b.panes.iter().map(|m| ("pane", m)));
         for (k, (name, mesh)) in built.enumerate() {
             pieces.push((format!("{name} {k}"), mesh.built().clone(), at));
@@ -621,7 +618,7 @@ fn city_faults(
                 .iter()
                 .all(|s| found.source_name(*s).starts_with(of))
         };
-        all("ivy") || (all("tree") && i.triangles < 40) || broken(i.centre())
+        all(IVY) || (all("tree") && i.triangles < 40) || broken(i.centre())
     };
     for i in found.hanging().filter(|i| i.size() > 0.3 && !meant(i)) {
         faults += 1;

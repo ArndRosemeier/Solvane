@@ -35,6 +35,7 @@ use crate::dungeon::ground_under;
 use crate::gate::{Gate, Stand};
 use crate::host::Host;
 use crate::intent::{Cheat, Intent, PlayerId};
+use crate::towns::canopy::IVY;
 use engine::behind::{self, Behind};
 use engine::floating::Island;
 use engine::prelude::*;
@@ -516,7 +517,9 @@ impl LookSweep {
         let mine = |i: &Island| i.centre().distance(here.feet + Vec3::Y) < 1.3;
         // A leaf a finger's breadth off its twig looks held by it.
         let held = |i: &Island| i.nearest.is_some_and(|m| m < HELD_M);
-        let hanging: Vec<_> = (f.hanging()).filter(|i| !mine(i) && !held(i)).collect();
+        // A strand of ivy is a row of cards that touch nothing.
+        let ivy = |i: &Island| (i.sources.iter()).all(|s| f.source_name(*s).contains(IVY));
+        let hanging: Vec<_> = (f.hanging()).filter(|i| !mine(i) && !held(i) && !ivy(i)).collect();
         let eyes = world.eyes_round(here.feet, EYE_M, WALK_M, EYES, 1);
         let b = world.find_seen_from_behind(&scan, &eyes, &behind::Options::default());
         // Open houses show their panes to the room only, so one can look in.
