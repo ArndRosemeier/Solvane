@@ -4,6 +4,7 @@ pub(crate) mod coral;
 mod floor;
 pub(super) use floor::spare_shadows;
 pub(crate) mod forest;
+pub(crate) mod lagoon;
 mod garden;
 mod rock;
 #[cfg(test)]
@@ -88,7 +89,7 @@ impl Water {
 /// Do a great reef or the rocks of a kelp forest stand this near? The blocks
 /// and slabs that the land lays on steep ground keep off.
 pub(super) fn own_rock_near(c: &Continent, x: f32, z: f32) -> bool {
-    coral::near(c, x, z) || c.kelp(x, z).is_some()
+    coral::near(c, x, z) || c.kelp(x, z).is_some() || c.shoal(x, z).is_some_and(|s| s.share > 0.1)
 }
 
 /// Respect the authored water columns, including the ascent at the bell,
@@ -105,11 +106,13 @@ fn near_find(c: &Continent, x: f32, z: f32, room_m: impl Fn(&str) -> f32) -> boo
 }
 
 /// What the land above keeps for itself (decks, dungeons, roads and places),
-/// and the great reefs and the forests of kelp, which grow their own.
+/// and the great reefs, the forests of kelp and the lagoons, which grow
+/// their own.
 fn reserved(c: &Continent, x: f32, z: f32, radius: f32) -> bool {
     c.under_deck(x, z)
         || coral::holds(c, x, z)
         || forest::holds(c, x, z)
+        || lagoon::holds(c, x, z)
         || c.dungeon_at(x, z).is_some()
         || c.flood_level(x, z).is_some()
         || c.road_at(x, z)
@@ -227,7 +230,8 @@ fn survey_water(
     occupied: &impl Fn(f32, f32) -> bool,
 ) -> Option<Site> {
     let p = w.bed;
-    if protected(c, p.x, p.z, 2.) || coral::within(c, p.x, p.z, 11.) || forest::within(c, p.x, p.z, 11.) || occupied(p.x, p.z) {
+    let own = coral::within(c, p.x, p.z, 11.) || forest::within(c, p.x, p.z, 11.) || lagoon::within(c, p.x, p.z, 11.);
+    if own || protected(c, p.x, p.z, 2.) || occupied(p.x, p.z) {
         return None;
     }
     let mut rng = Rng::new(seed);
@@ -351,9 +355,12 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) -> EngineResul
         })?;
         tile.spawn_solid(mesh, Place::new(origin.x, 0., origin.z));
     }
-    floor::stream(land, c, tile, &|x, z| !occupied(x, z) && !coral::holds(c, x, z) && !forest::holds(c, x, z));
+    let own = |x, z| coral::holds(c, x, z) || forest::holds(c, x, z) || lagoon::holds(c, x, z);
+    floor::stream(land, c, tile, &|x, z| !occupied(x, z) && !own(x, z));
     coral::stream(land, c, tile);
     forest::stream(land, c, tile);
+    lagoon::stream(land, c, tile);
+    super::sea_stacks::stream(land, c, tile);
     Ok(())
 }
 
