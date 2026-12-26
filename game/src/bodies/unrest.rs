@@ -10,7 +10,7 @@ const DT: f32 = 1.0 / 60.0;
 /// Small jumps left in an hour and a half of unrest (a paw, an ear or a tail,
 /// for a frame, when a blow is broken off for a run; 3,722 before Engine
 /// carried each joint's motion over). Lower it when one goes, never raise it.
-const LEFT: u32 = 57;
+const LEFT: u32 = 54;
 
 /// What happens to a body next.
 fn upset(world: &mut World, e: EntityId, cm: &CreatureModel, look: &crate::encounters::ModelLook, rng: &mut SplitMix64, does: &mut Does) -> EngineResult<()> {

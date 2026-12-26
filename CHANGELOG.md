@@ -4,10 +4,7 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 
 ## 0.920 (2026-12-26)
 
-- **A gate of rock stands on the sea's bed off the Sundered Coast, south of Siren's Arch.** One swims in over sand, under
-  a roof hung with red fans, violet sponges and weed, and light falls through a hole in it.
-- Behind it a winding way of sand leads through a valley between spires of broken rock, grown over with coral.
-- Hundreds of yellow fish pour through the gate and back.
+- The web page shows a fifth fight, a dragon close enough to bite, and a new picture of the cleric.
 
 ## 0.919 (2026-12-26)
 
