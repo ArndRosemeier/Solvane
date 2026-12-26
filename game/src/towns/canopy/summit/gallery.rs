@@ -189,18 +189,13 @@ fn gable(w: &mut Carving, end: f32) -> EngineResult<()> {
     }
     w.stained.push(pane);
     rib(&mut w.marble, &[(at(-3.3, 6.5), 0.26), (at(0., 6.5), 0.2), (at(3.3, 6.5), 0.26)], ivory())?;
-    // A stem from the beam holds the rose.
-    rib(&mut w.marble, &[(at(0., 6.6), 0.09), (at(0., 8.25), 0.05)], ivory())?;
     let hub = at(0., 8.3) + Vec3::X * end * 0.06;
     let upright = Quat::from_rotation_z(std::f32::consts::FRAC_PI_2);
     hoop(&mut w.gilt, hub, 0.5, 0.06, upright, gold())?;
-    for d in [Y, Vec3::Z] {
-        rib(&mut w.gilt, &[(hub - d * 0.5, 0.03), (hub, 0.06), (hub + d * 0.5, 0.03)], gold())?;
-    }
     rib(&mut w.light, &[(hub - Y * 0.34, 0.01), (hub, 0.17), (hub + Y * 0.34, 0.01)], violet())?;
     // Its spire.
     rib(&mut w.marble, &[(at(0., RIDGE - 0.4), 0.3), (at(0., RIDGE + 0.7), 0.24), (at(0., RIDGE + 1.1), 0.36), (at(0., RIDGE + 1.7), 0.12), (at(0., RIDGE + 4.6), 0.015)], ivory())?;
-    hoop(&mut w.gilt, at(0., RIDGE + 1.15), 0.5, 0.06, Quat::IDENTITY, gold())
+    hoop(&mut w.gilt, at(0., RIDGE + 1.12), 0.37, 0.07, Quat::IDENTITY, gold())
 }
 
 /// Vaulting below the floor, a crystal hanging under every shutter.
