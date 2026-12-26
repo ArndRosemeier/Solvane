@@ -132,6 +132,7 @@ mod tests {
         });
         let cm = CreatureModel {
             hands: None,
+            rig: Arc::new(LifeRig::of(&model)),
             model: model.clone(),
             walk_mps: 1.0,
             run_mps: 4.0,

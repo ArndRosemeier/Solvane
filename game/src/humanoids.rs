@@ -657,6 +657,7 @@ fn build(
                     people: people.clone(),
                     face: character::face_weights(&base, &look),
                     model: CreatureModel {
+                        rig: Arc::new(LifeRig::of(&m)),
                         model: Arc::new(m),
                         walk_mps: spec.walk_mps,
                         run_mps: spec.run_mps,

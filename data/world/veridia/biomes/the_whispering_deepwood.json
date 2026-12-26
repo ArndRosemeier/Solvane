@@ -4,7 +4,7 @@
   "ground": {
     "floor": {
       "set": "pine_litter",
-      "tile_m": 2.5
+      "tile_m": 1.3
     },
     "scrub": {
       "set": "pine_moss",

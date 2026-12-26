@@ -51,6 +51,7 @@ mod streams;
 mod scarps;
 mod lagoon_shore;
 mod sea_stacks;
+mod stems;
 pub(crate) mod tunnel_floor;
 pub mod tunnel_mouths;
 pub(crate) mod wet_rock;
@@ -608,6 +609,9 @@ pub fn ground_layers(
     // snow too: bare, it drew a dark rim round every patch of it.
     for roles in palette.roles.iter().flatten() {
         layers = layers.with_snowed_over(roles[recipes::CLIFF])?;
+    }
+    for i in palette.level_only() {
+        layers = layers.with_level_only(i)?;
     }
     if let Some([walls, floors]) = palette.under_land {
         layers = layers.with_under_land(UnderLand { walls, floors })?;
@@ -1936,6 +1940,21 @@ const FALLEN_SETS: [(&str, &str, f32); 2] = [("chalk", "chalk_cliff", 8.0), ("sa
 /// block over and over.
 const FALLEN_KINDS: u64 = 6;
 
+/// Every fallen piece of `stone` ("sand", "chalk") on a level square, a row
+/// for each kind, for a scene.
+pub fn fallen_rows(world: &mut World, stone: &str) -> EngineResult<()> {
+    let mut sets = vec![];
+    add_fallen(&mut sets)?;
+    let rows = sets.into_iter().filter(|(name, ..)| name.starts_with(stone));
+    for (row, (_, _, models)) in rows.enumerate() {
+        for (k, (levels, _)) in models.into_iter().enumerate() {
+            let at = Place::new(k as f32 * 4.5 - 11.0, 0.0, row as f32 * -5.0).with_yaw_deg(k as f32 * 70.0);
+            world.spawn_lod_at(levels, &[at])?;
+        }
+    }
+    Ok(())
+}
+
 fn add_fallen(out: &mut ModelSets) -> EngineResult<()> {
     use scarps::Fallen;
     for (stone, set, tile_m) in FALLEN_SETS {
@@ -2408,9 +2427,11 @@ impl Land {
         };
         let allowed =
             |rule: &OpenRule, x: f32, z: f32| self.open_allowed(c, seed, &share, rule, x, z);
+        let mut stems = stems::Stems::default();
         for rule in [
-            &FOREST, &GROVE, &LONE, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP, &LOG, &SPRIG,
-            &FERN, &REED, &FOOT, &BANK, &SNAG, &RUIN, &RUBBLE, &FALLEN, &REEF,
+            // (Trees before deadwood, which keeps off their trunks.)
+            &FOREST, &GROVE, &LONE, &BANK, &SNAG, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP,
+            &LOG, &SPRIG, &FERN, &REED, &FOOT, &RUIN, &RUBBLE, &FALLEN, &REEF,
         ] {
             let places = Scatter::new(tile.seed() ^ rule.salt.wrapping_mul(0x2F6B_3A1D))
                 .rect(min.x, min.y, max.x, max.y)
@@ -2489,6 +2510,11 @@ impl Land {
                         None => continue,
                     }
                 };
+                let footing = self.models.footing.get(&model);
+                if [STUMP.salt, LOG.salt].contains(&rule.salt) && !stems.room(footing, &place) {
+                    continue;
+                }
+                stems.note(footing, &place);
                 if lying {
                     tile.place(model, place);
                 } else {

@@ -5,7 +5,7 @@
 //! A blow is lent as a part of a clip, a stand or a walk as the whole of it.
 use actors_core::retarget::Clip;
 use actors_core::ClipLibraryClips;
-use engine::anim_moves::{ArmPosture, Posture};
+use engine::anim_moves::{ArmPosture, FootPosture, Posture};
 use engine::glam::{Quat, Vec3};
 use std::sync::Arc;
 
@@ -19,6 +19,9 @@ const SETTLE: f32 = 0.3;
 /// Hips to knee to ankle and half the hips' width, in leg lengths.
 const SHIN: f32 = 0.5;
 const HALF_HIPS: f32 = 0.1;
+/// Ankle to ball of the foot, and how far the heel is behind the ankle.
+const FOOT: f32 = 0.17;
+const HEEL: f32 = 0.06;
 
 /// The part of a filmed clip that is one blow (seconds).
 pub struct Film {
@@ -26,6 +29,8 @@ pub struct Film {
     bones: Bones,
     from: f32,
     to: f32,
+    /// How high the actor's lowest sole is where a foot stands (leg lengths).
+    floor: f32,
 }
 
 /// Where the bones a posture is read from are in the clip.
@@ -82,12 +87,20 @@ impl Film {
             ));
         }
         let bones = Bones::of(&clip)?;
-        Ok(Film {
+        let mut film = Film {
             clip,
             bones,
             from,
             to,
-        })
+            floor: 0.0,
+        };
+        // An actor stands on one foot or the other some time in every clip.
+        let lowest = |t: usize| {
+            let feet = film.body(t as f32 / 48.0).feet;
+            feet[0].clear.min(feet[1].clear)
+        };
+        film.floor = (0..=48).map(lowest).fold(f32::MAX, f32::min);
+        Ok(film)
     }
 
     /// How far bone `k` has turned from its rest at `s` seconds.
@@ -169,7 +182,16 @@ impl Film {
                 + hips * socket
                 + self.points(thigh, s) * (1.0 - SHIN)
                 + self.points(calf, s) * SHIN;
-            (is - stood, self.turned(foot, s))
+            let turned = self.turned(foot, s);
+            let ball = rest(foot) * FOOT;
+            let heel = Vec3::new(0.0, ball.y, -HEEL);
+            let sole = (turned * ball).y.min((turned * heel).y) - ball.y;
+            let moved = is - stood;
+            FootPosture {
+                moved,
+                turned,
+                clear: moved.y + sole - self.floor,
+            }
         };
         let arm = |[upper, lower, hand]: [usize; 3]| ArmPosture {
             upper: self.points(upper, s),

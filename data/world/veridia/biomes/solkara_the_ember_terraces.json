@@ -11,7 +11,7 @@
     "tufts": 0.54,
     "green": 0.92,
     "soil": 0.5,
-    "top": {"set": "red_slickrock", "tile_m": 4.5},
+    "top": {"set": "cinder_field", "tile_m": 3.0},
     "outcrops": 0.27,
     "cliff": {"set": "basalt_face", "tile_m": 1.65},
     "talus": {"set": "basalt_scree", "tile_m": 3.0, "stones": {"amount": 0.8, "size": 0.45, "color": "#5E5B5A"}},

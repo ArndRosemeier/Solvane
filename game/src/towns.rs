@@ -1853,7 +1853,12 @@ impl NearTowns {
             Stage::Arriving(mut built, mut here) => {
                 let t = std::time::Instant::now();
                 let done = if let Some(h) = built.art.as_mut() {
-                    if h.spawn_some(world, &mut here, &mut self.materials, slice.solids)? {
+                    let mut all = h.spawn_some(world, &mut here, &mut self.materials, slice.solids)?;
+                    // (Nobody looks: a frame may be long.)
+                    while self.hurried && !all && t.elapsed().as_secs_f32() < 0.25 {
+                        all = h.spawn_some(world, &mut here, &mut self.materials, slice.solids)?;
+                    }
+                    if all {
                         built.art = None;
                     }
                     false
