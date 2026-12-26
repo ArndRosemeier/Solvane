@@ -26,6 +26,8 @@ mod story;
 use engine::prelude::*;
 use solvane_game::bodies::{model_extent, moves::Doing, CreatureModels};
 use solvane_game::character::load_model;
+use solvane_game::element_body::Summons;
+use solvane_game::element_mobs::{Now, WildElement};
 use solvane_game::encounters::CreatureLooks;
 use solvane_game::fx_bodies::{FxBody, Medium};
 use std::path::PathBuf;
@@ -142,7 +144,8 @@ fn main() -> EngineResult<()> {
     }
     let width = x;
     let dist = num("BESTIARY_DIST", width * 0.55 + 3.0);
-    let mut bodies: Vec<(EntityId, String, Vec3, FxBody)> = vec![];
+    let mut bodies: Vec<(EntityId, String, Vec3, FxBody, Option<WildElement>)> = vec![];
+    let summons = Summons::load(&solvane_base::repo::data().join("looks/summons.json"))?;
     let mut frames = 0usize;
     let settings = Settings::default().vsync(false);
     Engine::run_with_settings("bestiary", settings, move |world, frame| {
@@ -164,11 +167,12 @@ fn main() -> EngineResult<()> {
                         .size(13.0)
                         .above(m.height_m + 0.3),
                 )?;
-                bodies.push((e, model.clone(), at, FxBody::default()));
+                let element = WildElement::of(world, &models.looks.models[model.as_str()], e)?;
+                bodies.push((e, model.clone(), at, FxBody::default(), element));
             }
             world.report("creatures", bodies.len());
         }
-        for (i, (e, model, at, fx)) in bodies.iter_mut().enumerate() {
+        for (i, (e, model, at, fx, element)) in bodies.iter_mut().enumerate() {
             let dead = act == "death" && frame.time > 0.5;
             match act.as_str() {
                 "attack" if (frame.time % 1.6) < frame.dt => world.anim_trigger(*e, "attack")?,
@@ -201,12 +205,17 @@ fn main() -> EngineResult<()> {
                 frame.dt,
                 i as u32,
             )?;
+            if let Some(element) = element {
+                let m = &models.models[model.as_str()];
+                let now = Now { feet: *at, yaw_deg: 0.0, height_m: m.height_m, standing: !dead, hit_s: m.hit_s, dt: frame.dt, seed: i as u32 };
+                element.update(world, &summons, *e, &now)?;
+            }
         }
         if tour == 0 {
             world.look_orbit(Vec3::new(0.0, 1.2, 0.0), dist, yaw, pitch);
         } else {
             let at = (frames.saturating_sub(1) / tour).min(bodies.len() - 1);
-            let (_, model, place, _) = &bodies[at];
+            let (_, model, place, ..) = &bodies[at];
             let m = &models.models[model.as_str()];
             look_at_model(world, &m.model, m.scale, *place);
             frames += 1;
