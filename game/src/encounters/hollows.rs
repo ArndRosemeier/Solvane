@@ -600,6 +600,19 @@ mod tests {
         assert_eq!(elements.len(), 4);
     }
 
+    /// Oona Fizz sends a player after two kiln sparks in Boiler Sink.
+    #[test]
+    fn boiler_sink_holds_the_sparks_of_the_whistling_kettle() {
+        let data = solvane_base::repo::data();
+        let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
+        let looks = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
+        let sites = Warren::hollows_flat(&data.join("world/veridia/hollows.json"), 55.).unwrap();
+        let sink = sites.iter().find(|w| w.id() == "boiler_sink").unwrap();
+        let camps = book.dungeon_camps(sink, solvane_rules::test_rules(), &looks).unwrap();
+        let sparks = camps.iter().flat_map(|c| &c.mobs).filter(|m| m.creature == "kiln_spark");
+        assert!(sparks.count() >= 2);
+    }
+
     #[test]
     #[ignore = "slow: 140 ms at opt-level 0 since the walkers' walks are tried on the carve (2026-12-20)"]
     fn hollow_camps_follow_the_route_without_renumbering_saves() {

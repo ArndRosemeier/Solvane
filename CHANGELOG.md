@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.935 (2026-12-26)
+
+- **Fewer rat and ooze hunts in Cinderwick.** Five early quests wanted wharf rats or bilge oozes, now two do (*An Excellent
+  Tenant* and *Brass in the Bilge*). For *The Sun in Arrears* one looks for Lix's coin on Salvage Beach. *The Whistling
+  Kettle* is about two kiln sparks in Boiler Sink. Tivik's compass needles come from footpads and restless bones.
+- No creature is asked for by more than two of Cinderwick's quests up to level 5. A quest already taken goes on.
+
 ## 0.934 (2026-12-26)
 
 - **The Underways below Cinderwick are inhabited.** About 150 creatures live in the nine districts, where 43 did. One
