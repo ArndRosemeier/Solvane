@@ -262,7 +262,7 @@ impl StandingPost {
             Some(RaisedPost::Platform { ground_at: [x, z], rise }) => Ok(ground(x, z) + rise),
             None => {
                 let [x, z, _] = self.spot;
-                let y = ground(x as f32, z as f32);
+                let y = solvane_areas::dungeon::as_drawn(x as f32, z as f32, ground);
                 let quay = plan.and_then(|p| p.harbour.as_ref()).and_then(|h| h.floor(x, z));
                 Ok(quay.map_or(y, |h| y.max(h as f32)))
             }
@@ -1348,6 +1348,16 @@ impl Folk {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_keeper_stands_on_the_ground_as_it_is_drawn() {
+        let brow = |x: f32, _: f32| 5.0 - (x - 0.5).abs();
+        let post = StandingPost { spot: [0.5, 3.2, 0.0], deck: None };
+        assert_eq!(post.height(None, &brow).unwrap(), 4.5);
+        // A platform keeps the height it was built at.
+        let deck = RaisedPost::Platform { ground_at: [0.5, 3.2], rise: 1.0 };
+        assert_eq!(StandingPost { deck: Some(deck), ..post }.height(None, &brow).unwrap(), 6.0);
+    }
 
     #[test]
     #[ignore = "slow: dress the goblin historian and sample his seated animation"]

@@ -337,7 +337,7 @@ impl Area {
     /// [`Self::height`] as the voxels draw it, for what is laid on the
     /// ground ([`continent::Continent::drawn_height`]).
     pub fn drawn_height(&self, x: f32, z: f32) -> f32 {
-        dungeon::between_voxels([x, 0.0, z], |[x, _, z]| self.height(x, z))
+        dungeon::as_drawn(x, z, |x, z| self.height(x, z))
     }
 
     /// Ground height at a point (what the terrain draws and walkers stand on).

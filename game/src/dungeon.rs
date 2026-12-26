@@ -598,7 +598,19 @@ pub fn ground_under(continent: &Continent, x: f32, z: f32, y: f32) -> f32 {
 /// placing such a body and for checking it.
 pub fn body_y(continent: &Continent, x: f32, z: f32, y: f32, tall: f32) -> f32 {
     let ground = ground_under(continent, x, z, y);
-    crate::land::afloat_y(continent.water_now(x, z), ground, tall)
+    crate::land::afloat_y(water_over(continent, x, z, ground, tall), ground, tall)
+}
+
+/// The surface of the water a body on `ground` stands in. A room under the
+/// land has only its own pools: the sea over the Vault's roof is not in it.
+fn water_over(continent: &Continent, x: f32, z: f32, ground: f32, tall: f32) -> Option<f32> {
+    let room = continent
+        .dungeon_near([x, ground + 1.0, z])
+        .filter(|w| w.open([x, ground + 1.0, z]) > 0.0 && continent.height(x, z) > ground + tall.max(1.0));
+    match room {
+        Some(w) => w.water_level(x, z),
+        None => continent.water_now(x, z),
+    }
 }
 
 /// The flame that burns for the drowned kings (sRGB).
@@ -1606,6 +1618,30 @@ mod tests {
             !code.contains("fn pool_sheet("),
             "pools are Engine water, not a sheet"
         );
+    }
+
+    /// Whoever stands in a hall under the sea stands on its floor and does
+    /// not swim on the sea above it (Malveron did, and nobody could fight him).
+    #[test]
+    #[ignore = "slow: loads every dungeon and the map"]
+    fn nobody_in_a_hall_swims_on_the_sea_above_it() {
+        let data = solvane_base::repo::data();
+        let warrens: Vec<Arc<Warren>> = Warren::load_all(&data.join("dungeons")).unwrap().into_iter().map(Arc::new).collect();
+        let patch = Arc::new(Area::load(&data.join("areas"), "suncoast_patch").unwrap());
+        let c = Continent::new(WorldMap::load(&data, "veridia").unwrap(), Some(patch), 32.0).with_dungeons(warrens.clone());
+        let file = EncountersFile::load(&data.join("encounters.json")).unwrap();
+        let mut under_water = 0;
+        for w in &warrens {
+            for camp in &file.maps[w.id()].camps {
+                let [x, z] = camp.at;
+                let Some(floor) = camp.y.and_then(|y| camp_floor(&c, x, z, y).ok()) else { continue };
+                let stands = body_y(&c, x, z, floor, 1.8);
+                let wet = w.water_level(x, z).is_some_and(|l| l > floor);
+                assert!(wet || (stands - floor).abs() < 0.6, "{}: camp {} on {floor} is put to {stands}", w.id(), camp.id);
+                under_water += usize::from(c.water_now(x, z).is_some_and(|l| l > floor + 10.0));
+            }
+        }
+        assert!(under_water > 5, "no hall lies under open water: {under_water}");
     }
 
     /// Every mob of every dungeon camp finds a floor near its camp's height
