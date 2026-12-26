@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.939 (2026-12-26)
+## 0.940 (2026-12-26)
 
 - **Things under the sea and on the beach are really there.** The brass air dome on the sea floor off Salvage Beach, the
   brass disc and the rack of pipes on the beach and the other finds of that coast stop a walker and a swimmer.
@@ -12,6 +12,11 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
   great boughs had no body at all and have one now.
 - A thing's body is read off its own model instead of from a size typed beside it. A finder walks through every kind of place
   and names what looks solid and stops nobody, so a new thing without a body fails a test (`docs/TESTING.md`).
+
+## 0.939 (2026-12-26)
+
+- **All surfaces share one list on the graphics card.** There were two copies of it, one for textures that repeat and one
+  for those that do not. That is now a property of each surface, so towns are drawn with fewer commands (Engine 0.587).
 
 ## 0.938 (2026-12-26)
 

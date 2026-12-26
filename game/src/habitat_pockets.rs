@@ -227,6 +227,18 @@ pub struct HabitatModels {
 const SOFT_PROPS: [&str; 6] =
     ["meadow_wildflowers", "spider_web_funnel", "spider_cocoon", "roost_nest", "bone_pile", "shelf_fungi"];
 
+/// The bodies of what has ways into it or lies about at any turn. The other
+/// props are given a post or a box where they are put.
+fn prop_bodies(props: &BTreeMap<&'static str, Vec<PreparedMesh>>) -> BTreeMap<&'static str, Vec<Footing>> {
+    [("den_mouth", 0.3), ("fallen_giant_trunk", 0.4), ("concord_column_base", 0.3), ("concord_column_drum", 0.3)]
+        .into_iter()
+        .map(|(key, cell)| {
+            let parts = props.get(key).map_or(&[][..], |p| p);
+            (key, parts.iter().map(|m| crate::land::made_body(m.built(), cell)).collect())
+        })
+        .collect()
+}
+
 /// A rock as the loading thread makes it: its levels of detail and its body.
 struct Rock {
     levels: Vec<(PreparedMesh, f32)>,
@@ -736,23 +748,11 @@ impl PreparedHabitatModels {
         )?);
 
         let barrow_doors = vec![build_barrow_door(looks, 0)?, build_barrow_door(looks, 1)?];
-        let concord_stubs = vec![
-            build_concord_wall_stub(looks, 0)?,
-            build_concord_wall_stub(looks, 1)?,
-            build_concord_wall_stub(looks, 2)?,
-        ];
-
-        // (What has ways into it or lies about at any turn. The others are given
-        // a post or a box where they are put.)
-        let mut prop_bodies = BTreeMap::new();
-        for (key, cell) in [("den_mouth", 0.3), ("fallen_giant_trunk", 0.4), ("concord_column_base", 0.3), ("concord_column_drum", 0.3)] {
-            let parts = props.get(key).map_or(&[][..], |p| p);
-            prop_bodies.insert(key, parts.iter().map(|m| crate::land::made_body(m.built(), cell)).collect());
-        }
+        let concord_stubs = (0..3).map(|v| build_concord_wall_stub(looks, v)).collect::<EngineResult<_>>()?;
 
         Ok(Self {
+            prop_bodies: prop_bodies(&props),
             props,
-            prop_bodies,
             mossy_boulder,
             mossy_slab,
             granite_block,
