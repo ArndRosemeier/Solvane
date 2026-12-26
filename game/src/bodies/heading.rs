@@ -8,17 +8,33 @@
 const EAGER: f32 = 14.0;
 const FASTEST: f32 = 540.0;
 const SETS_OFF: f32 = 8000.0;
+/// A body this tall (m) turns like that; a taller one more slowly, as a long
+/// pendulum swings more slowly than a short one: a dragon takes twice as long.
+const MAN_M: f32 = 1.8;
 
 /// A heading and how fast it turns (degrees).
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug)]
 pub struct Heading {
     deg: f32,
     turning: f32,
+    /// How quick it is, over a man (1 or less).
+    quick: f32,
 }
 
 impl Heading {
     pub fn new(deg: f32) -> Self {
-        Heading { deg, turning: 0.0 }
+        Heading { deg, turning: 0.0, quick: 1.0 }
+    }
+
+    /// Turns as a body so tall does.
+    pub fn tall(mut self, tall_m: f32) -> Self {
+        self.quick = (MAN_M / tall_m.max(MAN_M)).sqrt();
+        self
+    }
+
+    /// Looks this way at once (it was put somewhere else).
+    pub fn face(&mut self, deg: f32) {
+        (self.deg, self.turning) = (deg, 0.0);
     }
 
     pub fn deg(self) -> f32 {
@@ -30,9 +46,10 @@ impl Heading {
         if dt > 0.0 {
             let left = engine::angle::turn_deg(self.deg, to_deg);
             // As fast as it can still stop in time, and never past it.
-            let brakes = (SETS_OFF * left.abs()).sqrt();
-            let want = (left.abs() * EAGER).min(brakes).min(FASTEST).copysign(left);
-            self.turning += (want - self.turning).clamp(-SETS_OFF * dt, SETS_OFF * dt);
+            let sets_off = SETS_OFF * self.quick * self.quick;
+            let brakes = (sets_off * left.abs()).sqrt();
+            let want = (left.abs() * EAGER * self.quick).min(brakes).min(FASTEST * self.quick).copysign(left);
+            self.turning += (want - self.turning).clamp(-sets_off * dt, sets_off * dt);
             let step = self.turning * dt;
             self.deg += if step.abs() > left.abs() && step * left > 0.0 { left } else { step };
         }
@@ -58,5 +75,15 @@ mod tests {
             assert!(engine::angle::turn_deg(h.deg(), 0.0).abs() < 1.0, "{hz} Hz: at {}", h.deg());
             assert!(track.finds().is_empty(), "{hz} Hz: {:?}", track.finds());
         }
+    }
+
+    #[test]
+    fn a_dragon_comes_round_more_slowly_than_a_man() {
+        let takes = |tall_m: f32| {
+            let mut h = Heading::new(0.0).tall(tall_m);
+            (0..600).take_while(|_| engine::angle::turn_deg(h.turn(180.0, 1.0 / 60.0), 180.0).abs() > 5.0).count()
+        };
+        let (man, dragon) = (takes(1.8), takes(7.2));
+        assert!(dragon as f32 > man as f32 * 1.7 && dragon < 90, "{man} and {dragon} frames");
     }
 }

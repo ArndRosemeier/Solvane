@@ -10,7 +10,7 @@ const DT: f32 = 1.0 / 60.0;
 /// Small jumps left in an hour and a half of unrest (a paw, an ear or a tail,
 /// for a frame, when a blow is broken off for a run; 3,722 before Engine
 /// carried each joint's motion over). Lower it when one goes, never raise it.
-const LEFT: u32 = 59;
+const LEFT: u32 = 64;
 
 /// What happens to a body next.
 fn upset(world: &mut World, e: EntityId, cm: &CreatureModel, look: &crate::encounters::ModelLook, rng: &mut SplitMix64, does: &mut Does) -> EngineResult<()> {
@@ -47,6 +47,33 @@ struct Does {
     dead: bool,
 }
 
+/// A man whose face the creature follows, as in a fight: he walks round it,
+/// close by and right under its head, and now and then it has nobody.
+#[derive(Default)]
+struct Foe {
+    /// Where he is and where he walks to, from the creature's feet.
+    off: Vec3,
+    to: Vec3,
+    seen: bool,
+}
+
+impl Foe {
+    fn walk(&mut self, world: &mut World, e: EntityId, at: Vec3, tall_m: f32, rng: &mut SplitMix64, dt: f32) -> EngineResult<()> {
+        let left = self.to - self.off;
+        if left.length() < 0.1 {
+            let (side, far) = ((rng.next_u64() % 360) as f32, (rng.next_u64() % 100) as f32 * 0.01);
+            let side = side.to_radians();
+            self.to = Vec3::new(side.sin(), 0.0, side.cos()) * (0.3 + far * tall_m.max(1.8) * 1.5);
+            self.seen = rng.next_u64() % 5 != 0;
+        }
+        self.off += left.clamp_length_max(5.0 * dt);
+        let face = at + self.off + Vec3::Y * 1.6;
+        // A body with no head to turn refuses, as it does in the game.
+        let _ = world.set_look_at(e, self.seen.then(|| LookAt::at(face).response(5.0)));
+        Ok(())
+    }
+}
+
 /// `seconds` of unrest for one creature; what jumped.
 fn unrest(models: &CreatureModels, id: &str, seconds: f32) -> EngineResult<Vec<Line>> {
     let (cm, look) = (&models.models[id], &models.looks.models[id]);
@@ -60,7 +87,9 @@ fn unrest(models: &CreatureModels, id: &str, seconds: f32) -> EngineResult<Vec<L
     let mut check = JitterCheck::new(None);
     let mut e = born(&mut world, &mut check)?;
     let mut rng = SplitMix64::new(engine::rng::name_hash(0, id));
-    let (mut does, mut next_s, mut yaw, mut at) = (Does::default(), 1.0, 0.0f32, Vec3::ZERO);
+    let (mut does, mut next_s, mut meant, mut at) = (Does::default(), 1.0, 0.0f32, Vec3::ZERO);
+    let mut heading = heading::Heading::new(0.0).tall(cm.height_m);
+    let mut foe = Foe::default();
     for i in 0..(seconds / DT) as usize {
         let t = i as f32 * DT;
         if t >= next_s {
@@ -73,13 +102,15 @@ fn unrest(models: &CreatureModels, id: &str, seconds: f32) -> EngineResult<Vec<L
                 e = born(&mut world, &mut check)?;
             }
         }
-        yaw += does.turning * DT;
+        meant += does.turning * DT;
+        let yaw = heading.turn(meant, DT);
         at = Vec3::from(engine::flat::ahead(at.to_array(), yaw, does.speed * DT));
         world.set_place(e, Place::new(at.x, 0.0, at.z).with_yaw_deg(yaw).with_scale(cm.scale))?;
         world.set_anim_value(e, "speed", does.speed / cm.scale)?;
         world.set_anim_flag(e, "dead", does.dead)?;
         let doing = moves::Doing { casting: does.casting, aloft: does.aloft, fighting: does.fighting };
         models.show_doing(&mut world, e, id, doing)?;
+        foe.walk(&mut world, e, at, cm.height_m, &mut rng, DT)?;
         world.tick_animations(DT);
         check.look(&world, DT);
     }

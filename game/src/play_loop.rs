@@ -2862,7 +2862,7 @@ impl PlayLoop {
             mb.feet = f;
             let scale = creature_models.models[&mb.model].scale * grow;
             if o.teleport.is_some() {
-                mb.heading = bodies::heading::Heading::new(o.yaw_deg);
+                mb.heading.face(o.yaw_deg);
             }
             world.set_place(
                 mb.entity,
@@ -2934,7 +2934,7 @@ impl PlayLoop {
                 model,
                 identity: (m.camp, m.variant, m.creature.clone(), m.veteran, m.arms),
                 feet: at,
-                heading: bodies::heading::Heading::new(m.yaw_deg),
+                heading: bodies::heading::Heading::new(m.yaw_deg).tall(cm.height_m * m.body_scale(host.rules())),
                 stride: MobStride::default(),
                 wings: Default::default(),
                 held,

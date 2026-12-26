@@ -2,6 +2,22 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.908 (2026-12-26)
+
+- Malveron stands in his hall under the sea again. He floated on the water 55 m above it, where nobody could fight him.
+  Nobody in a hall under water is lifted to its surface any more.
+- A hero's blow that cuts the last one short no longer snaps the whole body over: it goes on from where it was (Engine 0.565).
+- A halo or a sign over a head goes along when its bearer lunges, bows or falls (Engine 0.564).
+
+## 0.907 (2026-12-26)
+
+- Big creatures move by their size: a dragon wheels round in the air and settles on the ground in about a second, where it
+  used to spin on the spot and drop (Engine 0.556). Everything taller than a man turns more slowly, like a long pendulum.
+- A blow no longer throws a big creature's head and claws a metre aside in a single picture. The dragon you strike gives
+  way as slowly as its size asks for (Engine 0.561).
+- A creature that looks at whoever it fights keeps its head calm when they stand right under it. Its neck used to flip from
+  one shoulder to the other in a single picture (Engine 0.563). It now follows softly, a big creature more slowly.
+
 ## 0.906 (2026-12-26)
 
 - **The sea fans of the reef are fans now, not slabs.** They are thin, finely branched nets one can see through, in crimson,
