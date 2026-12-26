@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.943 (2026-12-26)
+
+- **Less stutter while you walk.** The game no longer works out all of the ground and the grass around you again every few
+  steps, only the new strip at the edge, and the bounce light's work is shared by several processor cores (Engine 0.593).
+- Far land holds still: cliffs and glowing cracks no longer sparkle in the distance, and painted ground reaches 6 km (Engine 0.591).
+- The hitch log of the session before is kept as `hitch-before.log`.
+
 ## 0.942 (2026-12-26)
 
 - **The loading passage says what you are waiting for.** Under the bar stands what is being done just now, with a line that
