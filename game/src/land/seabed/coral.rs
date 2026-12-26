@@ -30,7 +30,7 @@ const KINDS: [(&str, &[&str], [f32; 4]); 8] = [
     (ANTLER, &["antler"], [4., 9., 18., 33.]),
     (BRAIN, &["brain"], [4., 9., 18., 35.]),
     (SPONGES, &["sponges"], [4., 9., 18., 33.]),
-    (FAN, &["soft_fan"], [4., 9., 18., 36.]),
+    (FAN, &["fan_crimson", "fan_violet", "fan_gold"], [4., 9., 18., 36.]),
 ];
 
 /// The lattices of the big shapes and of the small ones, m.

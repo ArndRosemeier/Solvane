@@ -224,7 +224,7 @@ fn bearing_m(k: u64) -> f32 {
     [0.36, 0.3, 0.34, 0.27, 0.32][k as usize % 5]
 }
 
-/// Growth of the dim water: whips, pens and a glass sponge, pale so that the
+/// Growth of the dim water: forking whips and tube sponges, pale so that the
 /// last light finds them.
 pub(super) fn whips(k: u64) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
@@ -238,21 +238,27 @@ pub(super) fn whips(k: u64) -> EngineResult<Mesh> {
             sponge(&mut g, out + Y * 0.04, out * 1.8, rng.range([0.045, 0.07]), rng.range([0.24, 0.6]), dye)?;
         }
     } else {
-        let dye = [rgb(236, 150, 92), rgb(214, 190, 232)][k as usize % 3];
+        let dye = [rgb(226, 104, 58), rgb(186, 134, 214)][k as usize % 3];
         for i in 0..7 {
-            let out = radial(i as f32 * 2.4) * rng.range([0.04, 0.24]);
-            let h = rng.range([0.42, 0.86]);
-            let top = out * 2.3 + X * h * 0.22 + Y * h;
-            rib(
-                &mut g,
-                [(out - Y * 0.03, 0.015), (out * 1.3 + X * h * 0.04 + Y * h * 0.5, 0.013), (top, 0.008)],
-                dye,
-            )?;
-            // Short feathers along the upper half.
-            for j in 0..4 {
-                let at = (out * 1.3 + Y * h * 0.5).lerp(top, j as f32 / 3.);
-                let way = Y.cross(X) * if j % 2 == 0 { 0.09 } else { -0.09 } + Y * 0.06;
-                rib(&mut g, [(at, 0.007), (at + way, 0.003)], dye.lerp(Color::WHITE, 0.4))?;
+            let out = radial(i as f32 * 2.4);
+            let foot = out * rng.range([0.02, 0.1]) + Y * 0.02;
+            let (h, wide) = (rng.range([0.45, 0.9]), rng.range([0.6, 1.]));
+            let curl = radial(rng.range([0., TAU])) * rng.range([0.06, 0.12]);
+            let spread = rng.range([0.16, 0.42]);
+            // Out from the stone first and then up, like the arms of a
+            // candlestick, the tip bent over by the current.
+            let at = |t: f32| {
+                let away = out * spread * (1. - (1. - t).powi(3)) + X * 0.2 * t.powi(3);
+                foot + (away + curl * (t * 5.).sin() + Y * (0.45 * t + 0.55 * t * t)) * h
+            };
+            let thick = |t: f32| 0.012 * wide * (1. - 0.72 * t);
+            rib(&mut g, [0., 0.2, 0.4, 0.6, 0.8, 1.].map(|t| (at(t), thick(t))), dye)?;
+            // Side whips part low and run up beside it, paler at their ends.
+            for (n, from) in [0.22, 0.42].into_iter().enumerate() {
+                let way = radial(i as f32 * 2.4 + if n == 0 { 1.3 } else { -1.5 }) * 0.17;
+                let twig = |t: f32| at(from + (0.9 - from) * t) + way * h * (t * 2.4).min(1.) * (1. + t) * 0.6;
+                let path = [0., 0.25, 0.6, 1.].map(|t| (twig(t), thick(from) * (0.75 - 0.5 * t)));
+                rib(&mut g, path, dye.lerp(Color::WHITE, 0.12))?;
             }
         }
     }
