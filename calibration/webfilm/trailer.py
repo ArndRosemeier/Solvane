@@ -81,7 +81,7 @@ def main(folder, out, height=1080):
             list(pool.map(cut, jobs))
         (tmp / "list.txt").write_text("".join(f"file '{j[-1].as_posix()}'\n" for j in jobs))
         sound = (f"[1:a]atrim={a0}:{a1},asetpts=PTS-STARTPTS[a];[2:a]atrim={b0}:{b1},asetpts=PTS-STARTPTS[b];"
-                 f"[a][b]acrossfade=d={JOIN},afade=out:st={total - 1.5}:d=1.5[s]")
+                 f"[a][b]acrossfade=d={JOIN},afade=out:st={total - 1.5}:d=1.5,volume=5.5dB[s]")
         ffmpeg("-f", "concat", "-safe", 0, "-i", tmp / "list.txt", "-i", repo / a, "-i", repo / b, "-filter_complex", sound,
                "-map", "0:v", "-map", "[s]", "-c:v", "libx264", "-preset", "slow", "-crf", 23, "-maxrate", "8M", "-bufsize", "16M",
                "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-t", total, "-movflags", "+faststart", out)
