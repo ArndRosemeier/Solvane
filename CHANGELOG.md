@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.906 (2026-12-26)
+- Malveron stands in his hall under the sea again. He floated on the water 55 m above it, where nobody could fight him. Nobody in a hall under water is lifted to its surface any more.
+- A hero's blow that cuts the last one short no longer snaps the whole body over: it goes on from where it was (Engine 0.565).
+- A halo or a sign over a head goes along when its bearer lunges, bows or falls (Engine 0.564).
+
 ## 0.905 (2026-12-26)
 - Cliffs keep their own rock from a distance: the pale patches of cave stone on far walls all over the world are gone (Engine 0.560).
 - Haystacks are round, uneven and evenly lit, with a pole at the top. Their feet were black before.
