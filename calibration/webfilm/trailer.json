@@ -19,11 +19,11 @@
   {"clip": "sheared-spire", "from": 5, "beats": 4},
   {"clip": "cistern", "from": 6, "beats": 4},
   {"clip": "pale-conclave", "from": 4, "beats": 4},
-  {"clip": "fight-dragon-red", "from": 0.4, "beats": 7, "card": "Pull one.\nNot five."},
+  {"clip": "fight-dragon-snow", "from": 1.6, "beats": 7, "card": "Pull one.\nNot five."},
   {"clip": "fight-fire-close", "from": 1, "beats": 4},
   {"clip": "fight-steel", "from": 2, "beats": 4},
   {"clip": "long-war-flats", "from": 11, "beats": 4},
-  {"clip": "fight-dragon-wide", "from": 1.5, "beats": 5}
+  {"clip": "fight-dragon-sunset-landing", "from": 5.6, "beats": 8}
  ],
  "end": {"clip": "sylvaris-bay", "from": 1, "card": "Alone, or with three friends.\nPlay free."}
 }
