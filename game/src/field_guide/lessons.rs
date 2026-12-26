@@ -112,7 +112,7 @@ lessons! {
         format!("Press {} near a player to trade.", key(A::Talk)),
         "Both must accept after any change.";
     Swim => "swim", "Watch your breath",
-        format!("Hold {} to dive in deep water.", key(A::Dive)),
+        "Look down and swim on to dive.",
         format!("Hold {} to rise for air.", key(A::Jump));
     Climb => "climb", "Climb a wall",
         format!("Face the wall. Hold {} to climb.", key(A::Forward)),
