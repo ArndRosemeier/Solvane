@@ -840,4 +840,30 @@ mod tests {
         assert!((0.75..1.15).contains(&stand), "{} ends with the pelvis {stand} m over the feet", pulls[0]);
         assert!((height(&pulls[0], 0.0) - hang).abs() < 0.45);
     }
+    #[test]
+    #[ignore = "slow: loads a MetaHuman base and bakes the shipped underwater clip"]
+    fn a_diver_lies_level_so_that_a_tilt_points_them_along_their_way() {
+        use crate::{bodies, character::Base, cliplib, clips::ClipBook};
+        let root = solvane_base::repo::game();
+        let book = ClipBook::load(root.join("../data/looks/clips.json")).unwrap();
+        let pack = cliplib::open(&bodies::clip_pack(root)).unwrap();
+        let mut library = ClipLibraryClips::load(pack, cliplib::INDEX).unwrap();
+        let name = book.shared["swim.under"].pick(0).to_string();
+        let (_, base) = Base::all(root).unwrap().into_iter().next().unwrap();
+        let mut model = base.crowd_model().unwrap();
+        add_library_clips_as(&mut model, &mut library, &[&name], 30., |_| Travel::Ground).unwrap();
+        let joint = |n: &str| model.skeleton.joint_index(n).unwrap();
+        let (pelvis, head, foot) = (joint("pelvis"), joint("head"), joint("foot_l"));
+        let clip = model.clips.iter().position(|c| c.name == name).unwrap();
+        for k in 0..12 {
+            let mut global = Vec::new();
+            let at = model.clips[clip].duration * k as f32 / 12.0;
+            engine::anim::write_joint_matrices(&model, clip, at, &mut Vec::new(), &mut global, &mut Vec::new());
+            let at = |j: usize| global[j].w_axis.truncate();
+            let spine = at(head) - at(pelvis);
+            assert!(spine.z > 0.5 && spine.y.abs() < 0.3, "at {k}/12 the spine goes {spine}");
+            // The tilt turns the body about the feet's place: the middle stays by it.
+            assert!(at(pelvis).length() < 0.8 && at(foot).z < -0.4, "at {k}/12");
+        }
+    }
 }

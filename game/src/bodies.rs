@@ -21,6 +21,7 @@ mod stands;
 mod footing;
 #[cfg(test)]
 mod unrest;
+pub mod tilt;
 pub mod wings;
 pub use stands::Stands;
 

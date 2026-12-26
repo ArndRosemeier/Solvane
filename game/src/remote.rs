@@ -86,6 +86,7 @@ struct Other {
     held: Held,
     feet: Vec3,
     heading: crate::bodies::heading::Heading,
+    tilt: crate::bodies::tilt::Tilt,
     swing_n: usize,
     casting: crate::ability_pose::AbilityPose,
 }
@@ -353,12 +354,6 @@ impl Others {
             let rose_mps = (f.y - o.feet.y) / dt.max(1e-3);
             o.feet = f;
             o.heading.turn(yaw, dt);
-            world.set_place(
-                o.entity,
-                Place::new(f.x, f.y, f.z)
-                    .with_yaw_deg(o.heading.deg())
-                    .with_scale(o.scale),
-            )?;
             let u = host.fight().unit(p.unit);
             // Afloat as Engine floats a swimmer of this size (its Swim).
             let swim = engine::physics::Swim::for_height(1.8 * o.scale);
@@ -367,6 +362,17 @@ impl Others {
                 swimming: level.is_some_and(|l| l - f.y > swim.float_depth - 0.15),
                 under: level.is_some_and(|l| f.y + swim.eye_height < l),
             };
+            // A diver lies along the way they go, as at home.
+            let way = Vec3::new(order.velocity[0], rose_mps, order.velocity[2]);
+            o.tilt.follow(way, water.under && u.alive() && order.teleport.is_none(), dt);
+            let speed = if water.under { o.tilt.mps() } else { speed };
+            world.set_place(
+                o.entity,
+                Place::new(f.x, f.y, f.z)
+                    .with_yaw_deg(o.heading.deg())
+                    .with_pitch_deg(o.tilt.pitch_deg())
+                    .with_scale(o.scale),
+            )?;
             o.rig.ride(world, o.entity, p.ride, speed)?;
             o.sync_label(world, &p.name)?;
             o.rig.drive(
@@ -478,6 +484,7 @@ impl Others {
                 held: Held::new(&self.root, self.looks.clone()),
                 feet: at,
                 heading: crate::bodies::heading::Heading::new(yaw),
+                tilt: Default::default(),
                 swing_n: 0,
                 casting: Default::default(),
             },
