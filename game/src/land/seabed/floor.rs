@@ -27,11 +27,14 @@ const SALT: u64 = 0xF1_00_12;
 const MEADOW_DEPTH: [f32; 2] = [1.7, 19.];
 
 /// Sea grass and what crawls in it stay out of the sun's shadow maps, and the
-/// great reefs' corals do from some way off: under the dancing light nobody
-/// misses their shadows, and they are many.
+/// great reefs' corals, the coral heads, the plates and the low kelp do from
+/// some way off: under the dancing light nobody misses their shadows, and they
+/// are many.
 pub(in crate::land) fn spare_shadows(world: &mut World, name: &str, set: LodId) -> EngineResult<()> {
-    let kept = if [MEADOW, CRAWLERS].contains(&name) {
+    let kept = if [MEADOW, CRAWLERS, GRASS].contains(&name) {
         0
+    } else if [HEAD, PLATES, KELP].contains(&name) {
+        1
     } else {
         coral::shadowed(name).or_else(|| forest::shadowed(name)).unwrap_or(usize::MAX)
     };

@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.922 (2026-12-26)
+
+- **A gate of rock stands on the sea's bed off the Sundered Coast, south of Siren's Arch.** One swims in over sand, under
+  a roof hung with red fans, violet sponges and weed, and light falls through a hole in it.
+- Behind it a winding way of sand leads through a valley between spires of broken rock, grown over with coral.
+- Hundreds of yellow fish pour through the gate and back.
+- Rain and snow end at the water. Under water it no longer rains.
+
 ## 0.921 (2026-12-26)
 
 - The white stag keeps its shape when it sets off: its back and belly no longer cave in for a moment. The same goes for

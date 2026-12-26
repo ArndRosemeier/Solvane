@@ -13,6 +13,26 @@ pub(super) struct Fish {
     side: f32,
     length: f32,
     flight: f32,
+    /// Which way its round is turned, and how fast it goes beside others.
+    turn: Vec2,
+    pace: f32,
+}
+
+impl Default for Fish {
+    fn default() -> Self {
+        Self {
+            species: 0,
+            variant: 0,
+            center: Vec3::ZERO,
+            radii: [1.; 2],
+            phase: 0.,
+            side: 1.,
+            length: 0.25,
+            flight: 0.,
+            turn: Vec2::X,
+            pace: 1.,
+        }
+    }
 }
 
 /// Hover over a patch of open sand at the edge of cover. Opposite
@@ -26,7 +46,7 @@ pub(super) fn pair(center: Vec3, variant: usize) -> [Fish; 2] {
         phase: variant as f32 * 1.72 + side * 0.38,
         side,
         length: 0.34,
-        flight: 0.,
+        ..Fish::default()
     })
 }
 
@@ -48,7 +68,7 @@ pub(super) fn stock(site: Site) -> Vec<Fish> {
             phase: rank * 0.23 + file * 0.07,
             side: file.signum(),
             length: 0.23 + rank * 0.013,
-            flight: 0.,
+            ..Fish::default()
         });
     }
     for i in 0..4 {
@@ -68,7 +88,7 @@ pub(super) fn stock(site: Site) -> Vec<Fish> {
             phase: i as f32 * 2.,
             side: 1.,
             length: 0.42,
-            flight: 0.,
+            ..Fish::default()
         });
     }
     school
@@ -76,7 +96,7 @@ pub(super) fn stock(site: Site) -> Vec<Fish> {
 
 impl Fish {
     pub(super) fn swim(&mut self, time: f32, dt: f32, focus: Vec3) -> (usize, Place) {
-        let pace = [0.35, 0.66, 0.23][self.species];
+        let pace = self.pace * [0.35, 0.66, 0.23][self.species];
         let angle = time * pace + self.phase;
         // The reef pairs pause together, then hurry to the next shelf.
         let angle = if self.species == 1 {
@@ -86,7 +106,11 @@ impl Fish {
         };
         let (s, c) = angle.sin_cos();
         let [rx, rz] = self.radii;
-        let path = self.center + Vec3::new(rx * c, 0.075 * (angle * 3.).sin(), rz * s);
+        let turned = |x: f32, y: f32, z: f32| {
+            let to = self.turn.rotate(Vec2::new(x, z));
+            Vec3::new(to.x, y, to.y)
+        };
+        let path = self.center + turned(rx * c, 0.075 * (angle * 3.).sin(), rz * s);
         let alarm = (1. - path.distance(focus) / 2.4).clamp(0., 1.);
         let last = self.flight;
         let response = if alarm > last { 9. } else { 1.6 };
@@ -97,7 +121,7 @@ impl Fish {
             _ => Vec3::new(1.05, 0.22, 0.),
         };
         let p = path + away * self.flight;
-        let v = Vec3::new(-rx * s, 0., rz * c) * pace + away * ((self.flight - last) / dt);
+        let v = turned(-rx * s, 0., rz * c) * pace + away * ((self.flight - last) / dt);
         let yaw = engine::flat::yaw_of(v);
         let stroke = time * [2.1, 1.6, 1.15][self.species] + self.phase / TAU;
         let phase = (stroke * fish::PHASES as f32) as usize % fish::PHASES;
@@ -125,7 +149,7 @@ pub(super) fn street(bed: Vec3) -> Vec<Fish> {
                 phase: (i / 4) as f32 * 0.11 + file * 0.03,
                 side: file.signum(),
                 length: 0.26 + 0.02 * (i % 5) as f32,
-                flight: 0.,
+                ..Fish::default()
             }
         })
         .collect();
@@ -134,6 +158,9 @@ pub(super) fn street(bed: Vec3) -> Vec<Fish> {
     }
     out
 }
+
+/// The dye of the shoal that pours through a gate of rock.
+const YELLOW: usize = 5;
 
 /// The round a stream of fish takes over a great reef, m along x and z.
 pub(super) const ROUND: [f32; 2] = [5.6, 4.2];
@@ -161,7 +188,7 @@ pub(super) fn stream(seed: u64, middle: Vec3) -> Vec<Fish> {
                 phase: start + along * 3.7,
                 side: if file < 0. { -1. } else { 1. },
                 length: rng.range([0.17, 0.28]),
-                flight: 0.,
+                ..Fish::default()
             }
         })
         .collect();
@@ -173,7 +200,7 @@ pub(super) fn stream(seed: u64, middle: Vec3) -> Vec<Fish> {
         phase: start + 4.5 + i as f32 * 0.2,
         side: if i % 2 == 0 { -1. } else { 1. },
         length: rng.range([0.3, 0.42]),
-        flight: 0.,
+        ..Fish::default()
     }));
     let head = middle + Vec3::new(rng.range([-3., 3.]), -0.2, rng.range([-2., 2.]));
     out.extend((0..9).map(|i| Fish {
@@ -184,9 +211,38 @@ pub(super) fn stream(seed: u64, middle: Vec3) -> Vec<Fish> {
         phase: rng.range([0., TAU]),
         side: if i % 2 == 0 { -1. } else { 1. },
         length: rng.range([0.12, 0.2]),
-        flight: 0.,
+        ..Fish::default()
     }));
     out
+}
+
+/// Through a gate of rock: hundreds of yellow fish that pour out of the
+/// valley behind it, turn in the gate and stream back again. `yaw_deg` is the
+/// way through.
+pub(super) fn through(seed: u64, middle: Vec3, yaw_deg: f32) -> Vec<Fish> {
+    const COUNT: usize = 560;
+    let mut rng = super::Rng::new(seed);
+    let turn = Vec2::from(engine::flat::toward(yaw_deg));
+    let start = rng.range([0., TAU]);
+    (0..COUNT)
+        .map(|i| {
+            let along = i as f32 / COUNT as f32;
+            // Loose knots in a band that never quite ends.
+            let thick = 0.45 + 0.55 * (along * 5. * TAU).sin().abs();
+            let [file, tier] = [rng.range([-1., 1.]), rng.range([-1., 1.])];
+            Fish {
+                variant: YELLOW,
+                center: middle + Vec3::Y * 1.5 * tier * thick,
+                radii: [19. + 2.2 * file * thick, 2.6 + 1.5 * file * thick],
+                phase: start + along * TAU + rng.range([-0.05, 0.05]),
+                side: if file < 0. { -1. } else { 1. },
+                length: rng.range([0.3, 0.5]),
+                turn,
+                pace: 0.3,
+                ..Fish::default()
+            }
+        })
+        .collect()
 }
 
 /// Between the stems of a kelp forest: a loose file of silver fish that
@@ -224,7 +280,7 @@ pub(super) fn over_a_head(seed: u64, middle: Vec3) -> Vec<Fish> {
             phase: rng.range([0., TAU]),
             side,
             length: rng.range([0.2, 0.36]),
-            flight: 0.,
+            ..Fish::default()
         })
         .collect()
 }
@@ -246,7 +302,7 @@ pub(super) fn silver(seed: u64, middle: Vec3) -> Vec<Fish> {
                 phase: rng.range([0., TAU]),
                 side: if rng.chance(0.5) { -1. } else { 1. },
                 length: rng.range([0.4, 0.58]),
-                flight: 0.,
+                ..Fish::default()
             }
         })
         .collect()
@@ -287,7 +343,7 @@ pub(super) fn wild(seed: u64, water: crate::land::seabed::Water) -> Vec<Fish> {
                 phase: phase + 0.34 * k as f32,
                 side,
                 length: rng.range([0.25, 0.42]),
-                flight: 0.,
+                ..Fish::default()
             }
         })
         .collect()
