@@ -29,6 +29,8 @@ mod openings;
 mod wear;
 #[cfg(test)]
 mod district_tests;
+#[cfg(test)]
+mod faults;
 
 use engine::prelude::*;
 use engine::settlement::building::WALL_THICK;

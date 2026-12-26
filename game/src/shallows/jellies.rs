@@ -147,7 +147,7 @@ impl Jellies {
         if let Some(made) = self.loading.as_ref().and_then(Job::poll) {
             self.loading = None;
             for (n, mesh) in made.map_err(EngineError::InvalidValue)??.into_iter().enumerate() {
-                let id = super::instance(world, mesh, &[], 2. * SEEN_M[n / PHASES])?;
+                let id = super::adrift(world, mesh, 2. * SEEN_M[n / PHASES])?;
                 for level in world.lod_levels(id)? {
                     world.set_airborne(level, true)?;
                 }
