@@ -1102,6 +1102,8 @@ impl Host {
             arms: m.arms,
             aloft: m.aloft,
             flung: false,
+            girth_m: super::host_room::PERSON_M,
+            aside: Default::default(),
         });
         if m.camp != usize::MAX {
             self.camp_mobs.entry(m.camp).or_default().push(u);

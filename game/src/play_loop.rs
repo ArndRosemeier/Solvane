@@ -2827,6 +2827,7 @@ impl PlayLoop {
                 let label = crate::bodies::mob_label(rules, m, con, height_m);
                 world.set_label(body.entity, label)?;
                 body.con = Some(con);
+                host.set_girth(u, creature_models.models[&body.model].girth_m * grow);
             }
             let play_dt = if frozen { 0.0 } else { frame.dt };
             // A guest's mobs run where the host says they are.
