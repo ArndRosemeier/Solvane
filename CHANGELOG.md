@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.931 (2026-12-26)
+
+- **Divers lie along their way.** A swimmer under water goes down head first and comes up again head first, up to
+  75 degrees, and is level when swimming level. The body used to stay flat in a steep dive. Friends are drawn the same way.
+
 ## 0.930 (2026-12-26)
 
 - **Dive by looking down.** In deep water, look down with the mouse and swim forward: you go under and down, no key

@@ -116,6 +116,7 @@ pub(super) struct PlayLoop {
     pub(super) doorways: Portals,
     pub(super) drawn_scale: f32,
     pub(super) drawn_yaw: f32,
+    pub(super) dive_tilt: bodies::tilt::Tilt,
     pub(super) dressing_job: engine::parallel::Job<EngineResult<(solvane_game::camps::PreparedCamps, solvane_game::dungeon::DressingBatch)>>,
     pub(super) dungeon_looks: Vec<solvane_game::dungeon::DungeonLooks>,
     pub(super) dungeon_props: Vec<solvane_game::dungeon::DungeonProps>,
@@ -2626,6 +2627,7 @@ impl PlayLoop {
             me,
             Place::new(feet.x, feet.y, feet.z)
                 .with_yaw_deg(drawn_yaw)
+                .with_pitch_deg(self.dive_tilt.pitch_deg())
                 .with_scale(drawn_scale),
         )?;
 
@@ -3209,6 +3211,7 @@ impl PlayLoop {
         rig.ride(world, me, host.player(who).map(|p| p.ride).unwrap_or_default(), speed)?;
         // A diver's strokes carry them down and up as well as along.
         let speed = if state.head_under { state.velocity.length() } else { speed };
+        self.dive_tilt.follow(state.velocity, state.head_under && !dead, frame.dt);
         rig.drive(
             world,
             me,
