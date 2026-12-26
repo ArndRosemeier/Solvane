@@ -27,6 +27,7 @@ JSON (market, streets, houses, fixtures, posts), to find a free place for the ne
 | `geyser` | Sulfur Basin, west of the houses | `towns/landmarks/geyser.rs` |
 | `balloon` | Wayfarer's Rest, south of the temple | `towns/landmarks/balloon.rs` |
 | `war_gong` | Grom-Vash, north-east edge of the market | `towns/landmarks/grom_vash/gong.rs` |
+| `sylvaris_summit` | Sylvaris: the gallery, spiral and crown on the heights, and the inverted palace (views in the canopy's metres, [pictures](../sylvaris_summit/README.md)) | `towns/canopy/summit.rs`, `palace.rs` |
 | `way_spire` | Cinderwick and the other travel nodes, while a Loom-Key is forged in it (14 s from the first frame; the key is whole at 10.8 s) | `portals.rs`, `assets/fx/spire_voice.json` |
 | `gravestones` | Wherever a player fell (`SIGHT_VIEWS="1.2,1.5,2.6>0,0.5,0"`) | `gravestone.rs` |
 | `fallen_sand`, `fallen_chalk` | Everywhere below sandstone and chalk walls (`SIGHT_VIEWS="0,5,10>0,0.5,-3"`) | `land/scarps.rs` |

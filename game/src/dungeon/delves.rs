@@ -5,6 +5,7 @@
 
 use super::fittings::{Motion, Travel};
 use crate::host::{BuiltCover, Host, Mechanism};
+use crate::towns::canopy::{Shutter, LEAF};
 use engine::masonry::{Architecture, Masonry};
 use engine::prelude::*;
 use engine::settlement::solids::SolidBox;
@@ -528,6 +529,11 @@ enum PreparedFixtureKind {
         open_w: f32,
         open_h: f32,
     },
+    /// The same, with leaves of crystal (Sylvaris).
+    Shutter {
+        open_w: f32,
+        open_h: f32,
+    },
     BarredReturn {
         leaf_w: f32,
         leaf_h: f32,
@@ -548,6 +554,8 @@ pub struct DelveSetPlan {
     hazards: Vec<(fissure::Fissure, Color)>,
     portcullis: PreparedMesh,
     cell_door: PreparedMesh,
+    /// The leaf of Sylvaris' shutters, where the plan has any.
+    shutter: Option<Shutter>,
     altar: PreparedMesh,
     chest_base: PreparedMesh,
     chest_lid: PreparedMesh,
@@ -558,6 +566,9 @@ pub struct DelveSetPlan {
     pages: PreparedMesh,
     rules: DelveRules,
 }
+
+/// The cell door's leaf as it is modelled (m), and how much thicker it is drawn.
+const CELL_DOOR: Vec3 = Vec3::new(1.041, 2., 1.35);
 
 impl PreparedFixture {
     fn make(
@@ -745,6 +756,7 @@ impl DelveSetPlan {
             hazards,
             portcullis,
             cell_door,
+            shutter: None,
             altar,
             chest_base,
             chest_lid,
@@ -761,19 +773,25 @@ impl DelveSetPlan {
         self.rules.clone()
     }
 
-    pub fn spawn(self, world: &mut World, host: &Host) -> EngineResult<DelveSet> {
-        for lamp in self.scenery_lamps {
+    /// What stands there and never moves.
+    fn spawn_scenery(&mut self, world: &mut World) -> EngineResult<()> {
+        for lamp in self.scenery_lamps.drain(..) {
             world.add_lamp(lamp)?;
         }
-        for (mesh, place) in self.scenery {
+        for (mesh, place) in self.scenery.drain(..) {
             let lod = world.spawn_lod_prepared(vec![(mesh, 260.0)])?;
             world.set_lod_places(lod, &[place])?;
         }
-        for (place, half) in self.solids {
+        for (place, half) in self.solids.drain(..) {
             world.add_collider_box(place, half)?;
         }
+        Ok(())
+    }
 
+    pub fn spawn(mut self, world: &mut World, host: &Host) -> EngineResult<DelveSet> {
+        self.spawn_scenery(world)?;
         let mut synced = Vec::new();
+        let mut glass = None;
         for fx in self.fixtures {
             let open = host.mechanism_open(&fx.id);
             let at = fx.at;
@@ -785,7 +803,7 @@ impl DelveSetPlan {
                              mesh: &PreparedMesh,
                              path: Motion,
                              solid: bool|
-             -> EngineResult<()> {
+             -> EngineResult<EntityId> {
                 let entity =
                     world.place_prepared(mesh.clone(), path.at(if open { 1. } else { 0. }))?;
                 // The models start at floor level. Engine's bounding box carries
@@ -794,7 +812,7 @@ impl DelveSetPlan {
                     world.add_body(entity, Body::kinematic().shape(BodyShape::BoundingBox))?;
                 }
                 parts.push((entity, path));
-                Ok(())
+                Ok(entity)
             };
             let seconds = match fx.kind {
                 PreparedFixtureKind::Grate { leaf_w, leaf_h } => {
@@ -823,10 +841,28 @@ impl DelveSetPlan {
                 }
                 PreparedFixtureKind::ProgressDoor { open_w, open_h } => {
                     for side in [-1., 1.] {
-                        let path = Motion::leaf(base, open_w, open_h, side);
+                        let path = Motion::leaf(base, open_w, open_h, side, CELL_DOOR);
                         mount(world, &self.cell_door, path, true)?;
                     }
                     0.62
+                }
+                PreparedFixtureKind::Shutter { open_w, open_h } => {
+                    let leaf = self.shutter.as_ref().ok_or_else(|| EngineError::InvalidValue(format!("{}: no shutter was made", fx.id)))?;
+                    let glass = match glass {
+                        Some(glass) => glass,
+                        None => *glass.insert(world.add_material(engine_canopy::stained_glass())?),
+                    };
+                    for side in [-1., 1.] {
+                        let path = Motion::leaf(base, open_w, open_h, side, LEAF.extend(1.));
+                        for (i, mesh) in leaf.carved.iter().enumerate() {
+                            mount(world, mesh, path, i == 0)?;
+                        }
+                        for mesh in &leaf.glass {
+                            let pane = mount(world, mesh, path, false)?;
+                            world.set_custom_material(pane, glass)?;
+                        }
+                    }
+                    1.1
                 }
                 PreparedFixtureKind::BarredReturn {
                     leaf_w,
@@ -925,11 +961,11 @@ fn stand_box(kind: &PreparedFixtureKind, at: Vec3) -> Option<(Vec3, f32)> {
 }
 
 impl Motion {
-    fn leaf(base: Place, width: f32, height: f32, side: f32) -> Self {
+    fn leaf(base: Place, width: f32, height: f32, side: f32, model: Vec3) -> Self {
         // Both models have pintles on -X. Turn the right leaf around so
         // its lock faces the seam and both swing into the +Z passage.
         let half_width = width * 0.25;
-        let mut closed = base.with_stretch(Vec3::new(2. * half_width / 1.041, height / 2., 1.35));
+        let mut closed = base.with_stretch(Vec3::new(2. * half_width / model.x, height / model.y, model.z));
         closed.position = base
             .to_matrix()
             .transform_point3(Vec3::X * (side * half_width));
@@ -1107,7 +1143,7 @@ mod tests {
         let mid = travel.step(true, 0.25, 0.5).unwrap();
         assert!(mid > 0. && mid < 1.);
         for side in [-1., 1.] {
-            let leaf = Motion::leaf(base, 2.5, 3., side);
+            let leaf = Motion::leaf(base, 2.5, 3., side, CELL_DOOR);
             let hinge = base.to_matrix().transform_point3(Vec3::X * (side * 1.25));
             for t in [0., mid, 1.] {
                 let pose = leaf.at(t);

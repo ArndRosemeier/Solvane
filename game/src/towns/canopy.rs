@@ -12,9 +12,12 @@ use solvane_areas::continent::{
 use solvane_base::flat;
 use std::sync::OnceLock;
 mod abutments;
+mod carving;
 mod palace;
 mod river;
 mod roots;
+mod shutter;
+pub(crate) use shutter::{Shutter, LEAF};
 mod summit;
 mod wells;
 
@@ -114,8 +117,8 @@ impl District {
         {
             let p = Vec3::from_array(feet) - self.origin();
             if loading && self.extra.get().is_none() {
-                if let Ok(Some((deck, _, _))) = wells::build(&self.city) {
-                    self.index_deck(&deck);
+                if let Ok(Some(wells)) = wells::build(&self.city) {
+                    self.index_deck(&wells.solid);
                 }
             }
             if let Some(h) = self
@@ -160,8 +163,8 @@ impl District {
         let lanes = scene.walking_lanes();
         let mut b = scene.into_batches();
         let wells = wells::build(&self.city)?;
-        if let Some((deck, _, _)) = &wells {
-            self.index_deck(deck);
+        if let Some(wells) = &wells {
+            self.index_deck(&wells.solid);
         }
         self.walk.get_or_init(|| Walk {
             crossing,
@@ -202,8 +205,15 @@ impl District {
         let (pools, falls) = river::prepare(land, self.site)?;
         let at = Place::new(offset.x, offset.y, offset.z);
         let solid = |mesh: &PreparedMesh| SolidMesh::new(mesh, &at).map(BodyShape::Solid);
+        let mut stained = Vec::new();
         let wells = match wells {
-            Some((deck, glow, skin)) => Some(((solid(&deck)?, deck), glow, skin)),
+            Some(w) => {
+                // In front: the ivy stays the last but one, where the test looks for it.
+                b.opaque.splice(0..0, w.carved.opaque);
+                b.panes.extend(w.carved.panes);
+                stained = w.carved.stained;
+                Some(((solid(&w.solid)?, w.deck), w.glow, w.skin))
+            }
             None => None,
         };
         Ok(Build {
@@ -214,6 +224,7 @@ impl District {
             trees,
             opaque: b.opaque,
             panes: b.panes,
+            stained,
             orchard: b.orchard,
             plants: b.plants,
             lamps: b.lamps.into_iter().map(|p| p + offset).collect(),
@@ -221,6 +232,18 @@ impl District {
             falls,
         })
     }
+}
+
+/// The summit and the palace without the city, for a look at them alone.
+pub(super) fn carvings() -> EngineResult<carving::Finished> {
+    let mut w = carving::Carving::new();
+    summit::build(&mut w)?;
+    palace::build(&mut w, Vec3::new(-54., 36., 76.))?;
+    // The heads of the two wells that climb to the crown.
+    for (head, light) in [(Vec3::new(202., 118.84, 374.), rgb(238, 177, 255)), (Vec3::new(222., 134.84, 374.), rgb(255, 221, 158))] {
+        wells::collar(&mut w, head, -Vec3::X, true, light)?;
+    }
+    w.finish()
 }
 
 pub(super) struct Build {
@@ -231,6 +254,7 @@ pub(super) struct Build {
     trees: Vec<(Vec<(PreparedMesh, f32)>, Place)>,
     opaque: Vec<PreparedMesh>,
     panes: Vec<PreparedMesh>,
+    stained: Vec<PreparedMesh>,
     orchard: Vec<(PreparedMesh, f32)>,
     plants: Vec<Place>,
     lamps: Vec<Vec3>,
@@ -323,6 +347,12 @@ impl Build {
                 world.set_custom_material(id, glass)?;
                 world.set_casts_shadow(id, false)?;
             }
+        } else if let Some(m) = self.stained.pop() {
+            let id = world.place_prepared(m, self.at)?;
+            here.spawned.panes.push(id);
+            let glass = materials.stained(world)?;
+            world.set_custom_material(id, glass)?;
+            world.set_casts_shadow(id, false)?;
         } else if !self.orchard.is_empty() {
             let id = world.spawn_lod_prepared(std::mem::take(&mut self.orchard))?;
             here.spawned.sets.push(id);
