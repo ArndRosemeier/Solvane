@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.935 (2026-12-26)
+## 0.937 (2026-12-26)
 
 - **The game needs less memory.** Walls, rocks and plants that show the same pictures now share them on the graphics card. In
   Cinderwick these pictures take half as much room there.
@@ -12,6 +12,19 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
   between two long lists of textures, and each change was read through from start to end. Now each list is taken up once.
 - Walls no longer shade themselves in slanted stripes under thin cloud or seen almost edge on, snow falls as small
   flakes, and far trunks no longer wear thin lines of the bark next door (Engine 0.581 to 0.586).
+
+## 0.936 (2026-12-26)
+
+- **Mister Exact has a toll gate.** The skeleton who collects on the sea floor off Salvage Beach stood there with nothing
+  about him. Now he keeps the broken gate of Lower Copper Street: one pier with the price cut in it, one snapped off, a
+  bronze bar down in the sand and a coin box. All of it is solid; the way between the piers is open.
+
+## 0.935 (2026-12-26)
+
+- **Fewer rat and ooze hunts in Cinderwick.** Five early quests wanted wharf rats or bilge oozes, now two do (*An Excellent
+  Tenant* and *Brass in the Bilge*). For *The Sun in Arrears* one looks for Lix's coin on Salvage Beach. *The Whistling
+  Kettle* is about two kiln sparks in Boiler Sink. Tivik's compass needles come from footpads and restless bones.
+- No creature is asked for by more than two of Cinderwick's quests up to level 5. A quest already taken goes on.
 
 ## 0.934 (2026-12-26)
 
