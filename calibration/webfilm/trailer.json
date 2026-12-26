@@ -11,19 +11,19 @@
   {"clip": "volcano-morning", "from": 4, "beats": 9, "card": "Nothing waits\nuntil you are ready."},
   {"clip": "migration-close", "from": 2, "beats": 6},
   {"clip": "whales-valenport", "from": 5.8, "beats": 5},
-  {"clip": "waves", "from": 3, "beats": 5},
-  {"clip": "dive", "from": 2, "beats": 5},
-  {"clip": "reef", "from": 3, "beats": 5},
+  {"clip": "waves-gold-near", "from": 4.6, "beats": 5},
+  {"clip": "kelp-forest", "from": 3.4, "beats": 5},
+  {"clip": "reef-gardens", "from": 1, "beats": 7},
   {"clip": "bel-khaz", "from": 3, "beats": 7, "card": "How deep\ndo you dare?"},
   {"clip": "saint-veyn", "from": 2.6, "beats": 4},
   {"clip": "sheared-spire", "from": 5, "beats": 4},
   {"clip": "cistern", "from": 6, "beats": 4},
   {"clip": "pale-conclave", "from": 4, "beats": 4},
-  {"clip": "fight-dragon-red", "from": 0.4, "beats": 7, "card": "Pull one.\nNot five."},
-  {"clip": "fight-fire-close", "from": 1, "beats": 4},
-  {"clip": "fight-steel", "from": 2, "beats": 4},
-  {"clip": "long-war-flats", "from": 11, "beats": 4},
-  {"clip": "fight-dragon-wide", "from": 1.5, "beats": 5}
+  {"clip": "fight-dragon-snow", "from": 1.6, "beats": 7, "card": "Pull one.\nNot five."},
+  {"clip": "fight-elemental", "from": 3.4, "beats": 4},
+  {"clip": "fight-steel", "from": 3.1, "beats": 4},
+  {"clip": "war-flats", "from": 9, "beats": 4},
+  {"clip": "fight-dragon-sunset-landing", "from": 5.6, "beats": 8}
  ],
  "end": {"clip": "sylvaris-bay", "from": 1, "card": "Alone, or with three friends.\nPlay free."}
 }
