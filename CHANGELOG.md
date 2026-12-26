@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.921 (2026-12-26)
+
+- The white stag keeps its shape when it sets off: its back and belly no longer cave in for a moment. The same goes for
+  every creature that goes from one move straight into a fast one (Engine 0.577).
+
 ## 0.920 (2026-12-26)
 
 - The web page shows a fifth fight, a dragon close enough to bite, and a new picture of the cleric.
