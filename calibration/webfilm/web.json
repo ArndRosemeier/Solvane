@@ -2,7 +2,7 @@
  "hero": {"master": "concord-span", "from": 0, "to": 10, "still": 4.6},
  "waves": {"master": "waves-gold-near", "from": 1.8, "to": 8.8, "still": 6.4},
  "dive": {"from": 0, "to": 7.6, "still": 6.6},
- "reef": {"from": 0, "to": 6.2, "still": 4.7},
+ "reef": {"master": "reef-gardens", "from": 0, "to": 12.4, "still": 1.2},
  "kelp": {"from": 0, "to": 6.8, "still": 5},
  "stag": {"from": 3.6, "to": 10, "still": 5.8},
  "whales": {"master": "whales-valenport", "from": 1.9, "to": 11.5, "still": 7.2},
@@ -28,9 +28,9 @@
  "fight-fire": {"master": "fight-fire-close", "from": 0, "to": 6, "still": 3},
  "fight-steel": {"from": 2.5, "to": 8.5, "still": 4.2},
  "volcano": {"master": "volcano-morning", "from": 2, "to": 11, "still": 8.7},
- "war-downs": {"master": "long-war-downs", "from": 5, "to": 14.5, "still": 7.4},
- "war-korrath": {"master": "long-war-korrath", "from": 36.3, "to": 41.6, "still": 39},
- "war-marches": {"master": "long-war-marches", "from": 2, "to": 11, "still": 10.3},
- "war-coast": {"master": "long-war-coast", "from": 0, "to": 7.2, "still": 4.4},
- "war-flats": {"master": "long-war-flats", "from": 8.7, "to": 13.3, "still": 11.35}
+ "war-downs": {"master": "war-downs", "from": 0, "to": 10, "still": 2.4},
+ "war-korrath": {"master": "war-korrath", "from": 14, "to": 23, "still": 18.4},
+ "war-marches": {"master": "war-marches", "from": 7.5, "to": 16, "still": 14.9},
+ "war-coast": {"master": "war-coast", "from": 0, "to": 9, "still": 2},
+ "war-flats": {"master": "war-flats", "from": 4, "to": 12.3, "still": 10.4}
 }
