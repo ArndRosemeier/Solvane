@@ -15,6 +15,7 @@
 
 mod glimmer;
 
+use crate::clipbake::under_hand_m;
 use crate::clips::{Hold, StyleHolds};
 use crate::host::{Avatar, Host};
 use crate::items_look::ItemLooks;
@@ -24,18 +25,22 @@ use actors_core::grip::{
 use engine::glam::EulerRot;
 use engine::prelude::*;
 use solvane_rules::inventory::{paperdoll_index, ItemId, MAIN_HAND, OFF_HAND};
-use solvane_rules::items::Slot;
+use solvane_rules::items::{BaseDef, Slot};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::sync::Arc;
+
+/// A held model's marks by name (weapon space): its file's, and `foot`, the
+/// lower end of its handle's line ([`read_model`]).
+pub type Marks = BTreeMap<String, GripMark>;
 
 /// A held item's model: its parts and its marks (weapon space).
 pub struct HeldModel {
     pub parts: Vec<Mesh>,
     /// Which parts are metal: only those take an enchantment's sheen.
     pub(crate) metal: Vec<bool>,
-    pub marks: BTreeMap<String, GripMark>,
+    pub marks: Marks,
 }
 
 fn bad(e: impl std::fmt::Display) -> EngineError {
@@ -43,7 +48,7 @@ fn bad(e: impl std::fmt::Display) -> EngineError {
 }
 
 /// The empty nodes of a .glb with their place (top-level nodes only: the kit writes them so).
-pub fn read_marks(path: &Path) -> EngineResult<BTreeMap<String, GripMark>> {
+pub fn read_marks(path: &Path) -> EngineResult<Marks> {
     let bytes = std::fs::read(path)?;
     if bytes.len() < 20 || &bytes[0..4] != b"glTF" {
         return Err(bad(format!("{} is not a .glb", path.display())));
@@ -97,14 +102,20 @@ pub(crate) fn rest(model: &AnimatedModel, bone: &str) -> Option<Mat4> {
     Some(model.skeleton.inverse_bind.get(i)?.inverse())
 }
 
+/// Where on the weapon the hand takes hold: at its `grip`, or on a long shaft
+/// as far above the foot as `hold` says.
+fn held_at(model: &AnimatedModel, marks: &Marks, hold: &Hold) -> Option<GripMark> {
+    let (Some(share), Some(foot)) = (hold.foot, marks.get("foot")) else {
+        return marks.get("grip").cloned();
+    };
+    let [x, y, z] = foot.point;
+    Some(GripMark { point: [x, y + f64::from(under_hand_m(model, share)?), z], ..foot.clone() })
+}
+
 /// Where a held model goes on hand `side` ("r"/"l"), in that hand bone's space.
-pub fn hand_local(
-    model: &AnimatedModel,
-    side: &str,
-    mark: &GripMark,
-    hold: &Hold,
-    strap: Option<&GripMark>,
-) -> Option<Mat4> {
+pub fn hand_local(model: &AnimatedModel, side: &str, marks: &Marks, hold: &Hold) -> Option<Mat4> {
+    let grip = held_at(model, marks, hold)?;
+    let (mark, strap) = (&grip, marks.get("strap").filter(|_| hold.strap));
     let at = |n: &str| rest(model, &format!("{n}_{side}")).map(|m| m.w_axis.truncate());
     let joints = HandJoints {
         wrist: v3(at("hand")?),
@@ -116,7 +127,7 @@ pub fn hand_local(
     };
     let plain = hand_grip_frame(&joints, mark.thickness);
     let (mut turn, mut reverse) = (0.0, false);
-    if let (true, Some(strap), Some(elbow)) = (hold.strap, strap, at("lowerarm")) {
+    if let (Some(strap), Some(elbow)) = (strap, at("lowerarm")) {
         // The board lies against the back of the hand: away from the thumb side of the knuckles.
         let knuckles =
             (g3(joints.index) + g3(joints.middle) + g3(joints.ring) + g3(joints.pinky)) * 0.25;
@@ -158,9 +169,9 @@ pub fn place_of(m: Mat4) -> Place {
 }
 
 /// Attach a worn item to the same hand, in the same grip, on the dais and in play.
-pub(crate) fn worn_grip(
+pub fn worn_grip(
     model: &AnimatedModel,
-    marks: &BTreeMap<String, GripMark>,
+    marks: &Marks,
     slot: u8,
     shield: bool,
     holds: &StyleHolds,
@@ -172,7 +183,7 @@ pub(crate) fn worn_grip(
         h.strap = shield && marks.contains_key("strap");
         ("l", "hand_l", h)
     };
-    let local = hand_local(model, side, marks.get("grip")?, &hold, marks.get("strap"))?;
+    let local = hand_local(model, side, marks, &hold)?;
     Some((bone, place_of(local)))
 }
 
@@ -278,10 +289,18 @@ fn mostly_metal(part: &Mesh) -> bool {
 pub fn read_model(root: &Path, file: &str) -> Result<HeldModel, String> {
     let path = root.join(file);
     let scene = crate::material_assets::scene(&path, root).map_err(|e| e.to_string())?;
+    let mut marks = read_marks(&path).map_err(|e| e.to_string())?;
+    let lowest = |p: &Mesh| p.build().positions.iter().map(|p| p[1]).fold(f32::MAX, f32::min);
+    let foot = scene.parts.iter().map(lowest).fold(f32::MAX, f32::min);
+    if let Some(grip) = marks.get("grip2").or(marks.get("grip")) {
+        let (axis, edge) = ([0.0, 1.0, 0.0], [0.0, 0.0, 1.0]);
+        let foot = GripMark { point: [0.0, f64::from(foot), 0.0], axis, edge, thickness: grip.thickness };
+        marks.insert("foot".into(), foot);
+    }
     Ok(HeldModel {
         metal: scene.parts.iter().map(mostly_metal).collect(),
         parts: scene.parts,
-        marks: read_marks(&path).map_err(|e| e.to_string())?,
+        marks,
     })
 }
 
@@ -308,12 +327,12 @@ fn bow_in_hand(host: &Host, player: &Avatar) -> bool {
     host.fight().unit(player.unit).sheet().ranged_weapon && !host.fight().fights_close(player.unit)
 }
 
-/// The kind of weapon (`items.json`) `player` has in the main hand, or its bow's.
-pub fn kind_in_hand<'a>(host: &'a Host, player: &Avatar) -> Option<&'a str> {
+/// The base (`items.json`) of the weapon `player` has in the main hand, or of its bow.
+pub fn base_in_hand<'a>(host: &'a Host, player: &Avatar) -> Option<&'a BaseDef> {
     let inv = &player.inventory;
     let (slot, _) = displayed_items(bow_in_hand(host, player), |i| inv.worn_at(i).map(|s| s.id)).next()?;
     let item = inv.worn_at(slot)?.thing.gear()?;
-    host.rules().base(&item.base).ok().map(|b| b.kind.as_str())
+    host.rules().base(&item.base).ok()
 }
 
 impl Held {
@@ -545,14 +564,20 @@ mod tests {
             .collect();
         crate::humanoids::bake(&mut body, &solvane_base::repo::assets(), &book, names).unwrap();
         let mut bad = vec![];
-        for base in rules.items.bases.iter().filter(|b| book.in_hand.contains_key(&b.kind)) {
-            let way = &book.in_hand[&base.kind];
+        for base in rules.items.bases.iter().filter(|b| book.in_hand.contains_key(book.kind_of(b))) {
+            let way = &book.in_hand[book.kind_of(base)];
             let m = read_model(game, &looks.held_model(&base.id, 3).unwrap()).unwrap();
             let ys = m.parts.iter().flat_map(|p| p.build().positions.iter().map(|p| p[1]).collect::<Vec<_>>());
             let ends = ys.fold([0f32, 0f32], |e, y| [e[0].min(y), e[1].max(y)]);
             let hold = book.holds_in(way).unwrap().main.unwrap();
-            let local = hand_local(&body, "r", &m.marks["grip"], &hold, None).unwrap();
-            for (slots, most, usual) in [(&calm[..], 0.035, 0.01), (&blows[..], 0.13, 0.02)] {
+            let local = hand_local(&body, "r", &m.marks, &hold).unwrap();
+            // (What is swung with both hands may touch; it only has to be carried clear.)
+            let carried = ["calm.idle", "calm.walk", "run.travel"];
+            let checks = match hold.foot {
+                Some(_) => vec![(&calm[..], 0.035, 0.01), (&blows[..], 0.13, 0.02)],
+                None => vec![(&carried[..], 0.035, 0.01)],
+            };
+            for (slots, most, usual) in checks {
                 for (slot, clip) in slots.iter().flat_map(|s| clips(way, s).into_iter().map(move |c| (*s, c))) {
                     let (worst, mean) = depth_in_body(&body, &clip, local, ends);
                     println!("{:12} {slot:12} {clip:24} worst {:4.1} cm, mean {:4.1} cm", base.id, worst * 100.0, mean * 100.0);

@@ -6,11 +6,10 @@
 use crate::bodies::arms::Grip;
 use crate::bodies::CreatureModels;
 use crate::clips::Hold;
-use crate::held::{hand_local, place_of, read_model, Shelf};
+use crate::held::{hand_local, place_of, read_model, Marks, Shelf};
 use crate::host::{Host, Mob};
 use crate::humanoids::Humanoids;
 use crate::items_look::{Aged, ItemLooks};
-use actors_core::grip::GripMark;
 use engine::mesh::{AlbedoMap, PreparedMesh};
 use engine::prelude::*;
 use engine::proc::Noise;
@@ -22,7 +21,7 @@ use std::sync::Arc;
 /// A weapon ready to hang.
 struct Ready {
     parts: Vec<PreparedMesh>,
-    grip: GripMark,
+    marks: Marks,
 }
 
 /// A weapon's file and how it has aged (its tier, for a worn one).
@@ -36,11 +35,11 @@ enum Hand {
 
 impl Hand {
     /// The bone it hangs on, and where.
-    fn hang(&self, mark: &GripMark) -> Option<(String, Place)> {
+    fn hang(&self, marks: &Marks) -> Option<(String, Place)> {
         Some(match self {
-            Hand::Fist { grip, size } => (grip.bone.clone(), place_of(grip.hang(mark, *size))),
+            Hand::Fist { grip, size } => (grip.bone.clone(), place_of(grip.hang(marks.get("grip")?, *size))),
             Hand::Fingers { body, side, hold } => {
-                let local = hand_local(body, side, mark, hold, None)?;
+                let local = hand_local(body, side, marks, &Hold { strap: false, ..*hold })?;
                 (format!("hand_{side}"), place_of(local))
             }
         })
@@ -128,7 +127,7 @@ impl MobArms {
             return Ok(());
         }
         if let Some(weapon) = self.shelf.get(&c.kind) {
-            let (bone, local) = (c.hand.hang(&weapon.grip))
+            let (bone, local) = (c.hand.hang(&weapon.marks))
                 .ok_or_else(|| EngineError::InvalidValue(format!("no hand to hold {}", c.kind.0)))?;
             for part in &weapon.parts {
                 let e = world.spawn_prepared(part.clone());
@@ -145,7 +144,9 @@ impl MobArms {
 /// texels: not for the main thread).
 fn ready(root: &Path, looks: &ItemLooks, (file, worn): &Kind) -> Result<Ready, String> {
     let model = read_model(root, file)?;
-    let grip = model.marks.get("grip").ok_or_else(|| format!("{file} has no grip mark"))?.clone();
+    if !model.marks.contains_key("grip") {
+        return Err(format!("{file} has no grip mark"));
+    }
     let aged = worn.map(|tier| looks.aged(tier).ok_or("looks/items.json: nothing worn")).transpose()?;
     let mut parts = vec![];
     for mut part in model.parts {
@@ -155,7 +156,7 @@ fn ready(root: &Path, looks: &ItemLooks, (file, worn): &Kind) -> Result<Ready, S
         }
         parts.push(part.prepare());
     }
-    Ok(Ready { parts, grip })
+    Ok(Ready { parts, marks: model.marks })
 }
 
 /// Blotches across a weapon's texture.

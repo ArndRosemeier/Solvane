@@ -482,7 +482,7 @@ pub(crate) fn bake(model: &mut AnimatedModel, assets: &Path, book: &ClipBook, cl
 /// moves of its own (a halberd, a staff).
 fn way_of(rules: &Rules, book: &ClipBook, k: &KindLook) -> Vec<String> {
     let held = k.main.as_ref().and_then(|m| rules.base(m).ok());
-    book.way(k.style, held.map(|b| b.kind.as_str()))
+    book.way(k.style, held.map(|b| book.kind_of(b)))
 }
 
 /// What dresses mobs on this base, for bodies that play `clips`.
@@ -631,16 +631,10 @@ fn build(
                     held_cache.insert(file.clone(), Arc::new(hm));
                 }
                 let hm = &held_cache[&file];
-                let grip = hm
-                    .marks
-                    .get("grip")
-                    .ok_or_else(|| format!("{file} has no grip mark"))?;
-                let mut hold = hold.unwrap_or_default();
-                hold.strap = hold.strap && hm.marks.contains_key("strap");
-                let local =
-                    hand_local(&m, side, grip, &hold, hm.marks.get("strap")).ok_or_else(|| {
-                        format!("the {people} base has no {side} hand with finger bones")
-                    })?;
+                let hold = hold.unwrap_or_default();
+                let local = hand_local(&m, side, &hm.marks, &hold).ok_or_else(|| {
+                    format!("{file} has no grip mark, or the {people} base no {side} hand with finger bones")
+                })?;
                 held.push(HeldPart {
                     base: base_id.clone(),
                     side,

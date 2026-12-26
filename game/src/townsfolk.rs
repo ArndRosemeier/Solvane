@@ -801,7 +801,7 @@ fn beard_chance(people: &str, body: Body) -> f32 {
 }
 
 /// A look's hair and colours, rolled from `seed`.
-pub(crate) fn rolled_look(base: &Base, body: Body, seed: u64, hair: Option<Srgb>) -> Look {
+pub fn rolled_look(base: &Base, body: Body, seed: u64, hair: Option<Srgb>) -> Look {
     let mut d = Rng::raw(seed);
     let pieces = |kind: &str| -> Vec<String> { base.pieces(kind).map(|p| p.id.clone()).collect() };
     let hairs = pieces("hair");

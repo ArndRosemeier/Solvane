@@ -1,9 +1,11 @@
 {
-  "about": "Which animation clip a character plays for what (alpha plan: combat animations per weapon style). Clips are Mixamo mocap in the private clip library (PrivateAssets, `library`); names starting `pack:` are clips of the Actors human pack. Slots: a style's own entry wins, else `shared`. Several clips in a slot are variants: swings take turns, deaths and hits pick one. Abilities get a slot from `rules`, by what they do (first match); never by an ability's id (Arnd, 2026-12-20). Read by game/src/clips.rs. Ranged shots: the shot slot draws the arrow, the game holds `shot.hold` for the rest of the aim time and ends with `shot.release`. `calm.idle` and `calm.walk` are how a player stands and walks out of a fight (without them the body's own `idle` and `walk`). `in_hand`: a weapon kind (items.json) on a long shaft has moves of its own, whoever holds it: the styles listed are asked for a slot in turn (greatsword moves would drive its foot through the body). `made` clips are put together while baking: `body`'s moves with the right arm of `arm`. `fist`: the clips of these styles were recorded with an open hand; their right hand closes as in `from`. Blocks: `block.start`, `block.hold` (loop), `block.hit`. Casts: the cast slot plays once, `cast.hold` (loop) fills the rest of a cast bar longer than the clip, `cast.channel` (loop) runs for channelled spells.",
+  "about": "Which animation clip a character plays for what (alpha plan: combat animations per weapon style). Clips are Mixamo mocap in the private clip library (PrivateAssets, `library`); names starting `pack:` are clips of the Actors human pack. Slots: a style's own entry wins, else `shared`. Several clips in a slot are variants: swings take turns, deaths and hits pick one. Abilities get a slot from `rules`, by what they do (first match); never by an ability's id (Arnd, 2026-12-20). Read by game/src/clips.rs. Ranged shots: the shot slot draws the arrow, the game holds `shot.hold` for the rest of the aim time and ends with `shot.release`. `calm.idle` and `calm.walk` are how a player stands and walks out of a fight (without them the body's own `idle` and `walk`). `in_hand`: a weapon kind (items.json) on a long shaft has moves of its own, whoever holds it: the styles listed are asked for a slot in turn (greatsword moves would drive its foot through the body). A key may also be one item's id: a greatsword is a `sword`, but is carried over the shoulder. `made` clips are put together while baking: `body`'s moves with the right arm of `arm`, or with an arm worked out for what it carries (`right`, `left`). There `hand` is the middle of the grip from the shoulder in metres (outwards, up, forward; for a body as tall as `human-m`, others by their arm), `points` the way to the weapon's business end, `elbow` where the elbow goes, `sway` how much of the arm's own swing in `body` is left. `with` says what it goes by: `shoulder` (the default), `ground` (a shaft stands beside the feet) or `step` (a shaft walks along like a walking staff); for these the style's hold gives `foot`, the height of the hand over the shaft's foot as a share of the shoulder's height. `fist`: the clips of these styles were recorded with an open hand; their right hand closes as in `from`; a worked out arm closes as in `from` and `left`. Blocks: `block.start`, `block.hold` (loop), `block.hit`. Casts: the cast slot plays once, `cast.hold` (loop) fills the rest of a cast bar longer than the clip, `cast.channel` (loop) runs for channelled spells.",
   "library": "mixamo/clips/index.json",
   "required": ["idle", "idle.fidget", "walk.forward", "walk.back", "walk.left", "walk.right", "run.travel", "run.forward", "run.back", "run.left", "run.right", "turn.left", "turn.right", "jump", "draw", "sheathe", "combat.idle", "attack", "strike", "heavy", "sweep", "kick", "charge", "shout", "power_up", "block.start", "block.hold", "block.hit", "parry", "dodge", "hit.light", "hit.heavy", "death", "cast.quick", "cast.bolt", "cast.long", "cast.area", "cast.buff", "cast.heal", "cast.curse", "cast.summon", "cast.portal", "react.knockdown", "react.get_up", "react.stun", "react.feign_death", "hurt.idle", "hurt.walk", "hurt.run", "sneak.forward", "sneak.idle", "sit.down", "sit", "sit.up", "drink", "kneel.inspect", "kneel.pray", "loot", "throw", "swim.tread", "swim.forward", "swim.under", "climb.hang", "climb.up", "climb.down", "climb.left", "climb.right", "climb.over", "climb.onto"],
   "styles": {
     "one_hand_shield": {
+      "calm.idle": "stand with a blade",
+      "calm.walk": "walk with a blade",
       "idle": ["sns idle", "sns idle (2)"],
       "idle.fidget": ["sns idle (3)"],
       "combat.idle": "sns idle (4)",
@@ -44,6 +46,8 @@
       "cast.curse": "sns casting (2)"
     },
     "one_hand": {
+      "calm.idle": "stand with a blade",
+      "calm.walk": "walk with a blade",
       "idle": "1h idle",
       "idle.fidget": ["1h idle looking ver. 1", "1h idle looking ver. 2"],
       "combat.idle": "1h block idle",
@@ -79,6 +83,8 @@
       "cast.curse": "magic 1h magic attack 02"
     },
     "two_hand": {
+      "calm.idle": "stand with a blade",
+      "calm.walk": "walk with a blade",
       "idle": ["2h idle", "2h idle (2)"],
       "idle.fidget": ["2h idle (3)", "2h idle (5)"],
       "combat.idle": "2h idle (4)",
@@ -119,6 +125,8 @@
       "cast.summon": "2h casting"
     },
     "staff": {
+      "calm.idle": "stand with a blade",
+      "calm.walk": "walk with a blade",
       "idle": ["magic idle", "magic idle 02"],
       "idle.fidget": ["magic idle 03", "magic idle 04"],
       "combat.idle": "magic block idle",
@@ -174,7 +182,14 @@
       "heavy": "2h slash (2)",
       "sweep": "2h high spin attack"
     },
+    "great": {
+      "calm.idle": "stand with a great blade",
+      "calm.walk": "walk with a great blade",
+      "run.travel": "run with a great blade"
+    },
     "ranged": {
+      "calm.idle": "stand with a bow",
+      "calm.walk": "walk with a bow",
       "idle": "bow idle 01",
       "idle.fidget": ["bow idle 02 looking", "bow idle 03 examine"],
       "combat.idle": "bow idle 01",
@@ -243,6 +258,8 @@
       "block.hit": ["martial body block", "martial outward block"]
     },
     "dual_wield": {
+      "calm.idle": "stand with two blades",
+      "calm.walk": "walk with two blades",
       "idle": "1h unarmed idle",
       "idle.fidget": ["1h unarmed idle looking ver. 1", "1h unarmed idle looking ver. 2"],
       "combat.idle": "dagger knife idle",
@@ -271,7 +288,8 @@
     "adventure running": [0.4, 0.9],
     "mixamo running": [0.35, 0.85],
     "mixamo running 2": [0.4, 0.9],
-    "run with a shaft": [0.4, 0.9]
+    "run with a shaft": [0.4, 0.9],
+    "run with a great blade": [0.4, 0.9]
   },
   "shared": {
     "run.travel": "mixamo running 2",
@@ -389,25 +407,52 @@
     "spear": ["polearm", "two_hand"],
     "polearm": ["polearm", "two_hand"],
     "scythe": ["polearm", "two_hand"],
-    "staff": ["long_staff", "staff"]
+    "staff": ["long_staff", "staff"],
+    "greatsword": ["great", "two_hand"],
+    "greataxe": ["great", "two_hand"],
+    "maul": ["great", "two_hand"]
   },
   "made": {
-    "stand with a shaft": { "body": "idle", "arm": "1h block idle" },
-    "walk with a shaft": { "body": "walk", "arm": "1h block idle" },
-    "run with a shaft": { "body": "mixamo running 2", "arm": "1h block idle" },
+    "stand with a shaft": { "body": "idle",
+      "right": { "with": "ground", "hand": [0.16, 0, 0.24], "points": [0.04, 1, 0.05] } },
+    "walk with a shaft": { "body": "walk",
+      "right": { "with": "step", "hand": [0.12, 0, 0.24], "points": [0.03, 1, 0], "sway": 0.35 } },
+    "run with a shaft": { "body": "mixamo running 2",
+      "right": { "hand": [0.13, -0.47, 0.06], "points": [-0.04, 0.2, 1], "sway": 0.25 } },
+    "stand with a blade": { "body": "idle",
+      "right": { "hand": [0.1, -0.57, 0.07], "points": [0.12, -0.6, 0.8] } },
+    "walk with a blade": { "body": "walk",
+      "right": { "hand": [0.1, -0.56, 0.05], "points": [0.12, -0.5, 0.85], "sway": 0.5 } },
+    "stand with two blades": { "body": "idle",
+      "right": { "hand": [0.1, -0.57, 0.07], "points": [0.12, -0.6, 0.8] },
+      "left": { "hand": [0.1, -0.57, 0.07], "points": [0.12, -0.6, 0.8] } },
+    "walk with two blades": { "body": "walk",
+      "right": { "hand": [0.1, -0.56, 0.05], "points": [0.12, -0.5, 0.85], "sway": 0.5 },
+      "left": { "hand": [0.1, -0.56, 0.05], "points": [0.12, -0.5, 0.85], "sway": 0.5 } },
+    "stand with a great blade": { "body": "idle",
+      "right": { "hand": [0.02, -0.05, 0.25], "points": [0.22, 0.62, -0.75], "elbow": [0.3, -1, 0] } },
+    "walk with a great blade": { "body": "walk",
+      "right": { "hand": [0.02, -0.05, 0.25], "points": [0.22, 0.62, -0.75], "elbow": [0.3, -1, 0], "sway": 0.06 } },
+    "run with a great blade": { "body": "mixamo running 2",
+      "right": { "hand": [0.02, -0.05, 0.25], "points": [0.22, 0.62, -0.75], "elbow": [0.3, -1, 0], "sway": 0.06 } },
+    "stand with a bow": { "body": "idle",
+      "left": { "hand": [0.13, -0.5, 0.05], "points": [0.05, 0.3, 0.95] } },
+    "walk with a bow": { "body": "walk",
+      "left": { "hand": [0.13, -0.5, 0.05], "points": [0.05, 0.3, 0.95], "sway": 0.35 } },
     "back away with a shaft": { "body": "sns run (2)", "arm": "1h block idle" },
     "step left with a shaft": { "body": "2h strafe", "arm": "1h block idle" },
     "step right with a shaft": { "body": "2h strafe (2)", "arm": "1h block idle" },
     "dodge left with a shaft": { "body": "2h strafe (3)", "arm": "1h block idle" },
     "dodge right with a shaft": { "body": "2h strafe (4)", "arm": "1h block idle" }
   },
-  "fist": { "styles": ["staff", "long_staff"], "from": "1h block idle" },
+  "fist": { "styles": ["staff", "long_staff"], "from": "1h block idle", "left": "dagger knife idle" },
   "holds": {
-    "long_staff": { "main": { "tilt": 0 } },
-    "polearm": { "main": { "tilt": 0 } },
+    "long_staff": { "main": { "tilt": 0, "foot": 0.8 } },
+    "polearm": { "main": { "tilt": 0, "foot": 0.8 } },
     "one_hand_shield": { "main": { "tilt": 20 }, "off": { "strap": true } },
     "one_hand": { "main": { "tilt": 25 } },
     "two_hand": { "main": { "tilt": 20, "second": true } },
+    "great": { "main": { "tilt": 20, "second": true } },
     "staff": { "main": { "tilt": 0 }, "melee": { "tilt": 20, "second": true } },
     "ranged": { "off": { "bow": true } },
     "unarmed": {},

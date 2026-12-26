@@ -30,9 +30,10 @@ use crate::encounters::CreatureLooks;
 use actors_core::ClipLibraryClips;
 use engine::prelude::*;
 use solvane_rules::data::{Ability, WeaponStyle};
+use solvane_rules::items::BaseDef;
 use solvane_rules::world_rules::LifeAct;
 use solvane_rules::Rules;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -156,9 +157,13 @@ pub struct Arms {
 impl Arms {
     pub fn of(rules: &Rules, book: &ClipBook, class: &str) -> EngineResult<Arms> {
         let weapon = &rules.class(class).map_err(bad)?.weapon;
-        let kinds = (rules.items.class_use.get(class).into_iter())
-            .flat_map(|c| c.weapons.iter().filter(|k| book.in_hand.contains_key(*k)).cloned())
+        let weapons = rules.items.class_use.get(class).map(|c| &c.weapons[..]).unwrap_or_default();
+        let kinds: BTreeSet<&str> = (rules.items.bases.iter())
+            .filter(|b| weapons.contains(&b.kind))
+            .map(|b| book.kind_of(b))
+            .filter(|k| book.in_hand.contains_key(*k))
             .collect();
+        let kinds = kinds.into_iter().map(String::from).collect();
         Ok(Arms { style: weapon.style, close: weapon.close.as_ref().map(|c| c.style), kinds })
     }
 }
@@ -468,10 +473,11 @@ impl PlayerRig {
 
     /// Moves the body the way what is now in hand is carried and swung: a
     /// halberd or a staff its own way, everything else in the class's style.
-    /// `kind` is the weapon kind in the main hand
-    /// ([`crate::held::kind_in_hand`]). Cheap when nothing changed.
-    pub fn take_up(&mut self, world: &mut World, body: EntityId, kind: Option<&str>) -> EngineResult<()> {
-        let now = kind.and_then(|k| self.in_hand.iter().position(|(kinds, _)| kinds.iter().any(|x| x == k)));
+    /// `base` is what is in the main hand ([`crate::held::base_in_hand`]).
+    /// Cheap when nothing changed.
+    pub fn take_up(&mut self, world: &mut World, body: EntityId, base: Option<&BaseDef>) -> EngineResult<()> {
+        let of = |k: &str| self.in_hand.iter().position(|(kinds, _)| kinds.iter().any(|x| x == k));
+        let now = base.and_then(|b| of(&b.id).or_else(|| of(&b.kind)));
         if now == self.taken_up {
             return Ok(());
         }
@@ -1989,9 +1995,11 @@ mod tests {
             let rig = player_rig_as(root, &book, &arms, &abilities, None).unwrap();
             println!("{class}: {} clips in {:.1} s", rig.baked, rig.bake_s);
             let idle = |m: &Moves| m.graph.states.iter().find(|s| s.name == "idle").unwrap().clip.clone();
-            assert_eq!(idle(&rig.own), "idle");
+            let calm = book.slot(rules.class(class).unwrap().weapon.style, "calm.idle").map_or("idle", |c| c.pick(0));
+            assert_eq!(idle(&rig.own), calm);
             for (kinds, shaft) in &rig.in_hand {
-                assert_eq!(idle(shaft), "stand with a shaft", "{kinds:?}");
+                let great = kinds.iter().any(|k| k.starts_with("great"));
+                assert_eq!(idle(shaft), if great { "stand with a great blade" } else { "stand with a shaft" }, "{kinds:?}");
                 assert_eq!(rig.own.abilities, shaft.abilities, "{class}");
                 assert!(!shaft.swings.is_empty() && !shaft.flinches.is_empty());
             }

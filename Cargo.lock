@@ -369,6 +369,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "carry"
+version = "0.1.0"
+dependencies = [
+ "engine",
+ "solvane_base",
+ "solvane_game",
+ "solvane_rules",
+]
+
+[[package]]
 name = "cc"
 version = "1.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
