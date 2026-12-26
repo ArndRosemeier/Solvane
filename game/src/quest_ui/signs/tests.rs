@@ -140,6 +140,8 @@ fn signs_follow_the_local_log_and_clear_on_hide_or_stream_out() {
     assert_eq!(mark(&kit, "lix_shade", false), None);
     assert_eq!(mark(&kit, "lix_shade", true), Some(Locked));
     assert_eq!(mark(&kit, "rissa_brass", true), Some(Offer));
+    // Bim has only follow-ups: no sign before the first of them is open.
+    assert_eq!(mark(&kit, "bim_bright", true), None);
     kit.quests
         .active
         .insert("the_cold_seal".into(), Default::default());
