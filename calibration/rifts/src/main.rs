@@ -5,13 +5,15 @@
 //! `RIFT_PLANE=<plane>` holds one plane open; otherwise each plane shows for
 //! 3 s in the table's order (astral first at 0 s). `RIFT_OPACITY` overrides
 //! how much of the pocket shows. `RIFT_POWER` (1 to 4,
-//! default 2.5) sizes the rift. `RIFT_YAW` turns the camera round the caster
+//! default 2.5) sizes the rift. `RIFT_M` is how far off the
+//! camera stands (default 6; nearer than that it looks at the rift itself). `RIFT_YAW` turns the camera round the caster
 //! (degrees round the caster, `Camera::orbit`; default 258: behind and a little to the side).
 use engine::prelude::*;
 use solvane_game::rifts::Rifts;
+use solvane_rules::fight::Fight;
 use std::path::PathBuf;
 
-const CASTER: usize = 1;
+const CASTER: usize = 0;
 const SHOW_S: f32 = 3.0;
 
 fn root() -> PathBuf {
@@ -40,7 +42,11 @@ fn main() -> EngineResult<()> {
             .map_err(|_| EngineError::InvalidValue("RIFT_OPACITY".into()))?;
         rifts.table.opacity = [o, o];
     }
+    // Nobody casts here: a fight without units stands behind the rifts.
+    let rules = solvane_rules::test_rules();
+    let fight = Fight::new(rules, 1, 0.05);
     let cam_yaw = env_f32("RIFT_YAW", 258.0);
+    let near_m = env_f32("RIFT_M", 6.0);
     let mut cast = None;
     let mut shown: Option<usize> = None;
     let settings = Settings::default()
@@ -102,15 +108,16 @@ fn main() -> EngineResult<()> {
         let i = ((now / SHOW_S) as usize) % planes.len();
         let t = now - (now / SHOW_S).floor() * SHOW_S;
         if shown != Some(i) {
-            let _ = rifts.open(world, CASTER, "cast", &planes[i], now, cast.unwrap());
+            let _ = rifts.open_plane(world, CASTER, &planes[i], now, cast.unwrap());
             shown = Some(i);
         }
         if planes.len() > 1 && t > SHOW_S - 0.6 {
             rifts.finish(CASTER, None, now, true);
         }
         // The game's follow camera: behind the caster, a little high.
-        world.look_orbit(caster_at + Vec3::new(0.0, 1.7, 0.0), 6.0, cam_yaw, 10.0);
-        rifts.update(world, now)?;
+        let ahead = if near_m < 6.0 { 1.2 } else { 0.0 };
+        world.look_orbit(caster_at + Vec3::new(0.0, 1.7, ahead), near_m, cam_yaw, 10.0);
+        rifts.update(world, now, &fight)?;
         world.report("plane", planes[i].clone());
         world.report("rifts_opened", rifts.opened);
         world.report("rift_open_frames", rifts.open_frames);

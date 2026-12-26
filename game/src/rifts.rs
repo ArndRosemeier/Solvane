@@ -25,6 +25,9 @@ use solvane_rules::UnitId;
 use std::collections::BTreeMap;
 use std::path::Path;
 
+mod pieces;
+use pieces::{piece, set_pieces, STONE};
+
 /// `data/planes.json`.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -233,25 +236,6 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
 }
 "#;
 
-/// Stone with glowing cracks that crawl, both in the tint's colour:
-/// `params[0].x` how light the stone is, `params[0].w` vein strength.
-const STONE: &str = r#"
-fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
-    var o = base;
-    let p = m.object_pos * 0.9;
-    let q = p + vec3<f32>(sin(p.y * 1.7 + p.z * 0.9), sin(p.z * 1.3 + p.x * 1.1), sin(p.x * 1.9 - p.y * 0.7)) * 0.9;
-    let w = sin(q.x * 2.3 + q.z * 0.7) * sin(q.z * 1.9 - q.y * 1.3 + 0.7) + 0.6 * sin(q.y * 3.1 + q.x * 1.7 + m.time * 0.25);
-    let crack = 1.0 - smoothstep(0.0, 0.05, abs(w));
-    let pulse = 0.65 + 0.35 * sin(m.time * 1.7 + p.x + p.z);
-    let stone = mix(vec3<f32>(0.05, 0.045, 0.045), base.color.rgb * 0.8 + vec3<f32>(0.15), m.params[0].x);
-    o.color = vec4<f32>(stone * (1.0 - crack * 0.8), 1.0);
-    o.roughness = 0.85;
-    o.metallic = 0.0;
-    o.emission = base.color.rgb * crack * pulse * m.params[0].w;
-    return o;
-}
-"#;
-
 /// A glowing river below, flowing along +Z, in the tint's colour.
 const RIVER: &str = r#"
 fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
@@ -350,122 +334,10 @@ fn dome(radius: f32, glow: Color) -> EngineResult<Mesh> {
     Ok(mesh)
 }
 
-/// Where a pocket's pieces float: (centre, size). Everything sits in the
-/// cone the rift shows: a big focal piece at 26 m, framing pieces near the
-/// edges, small ones far off.
-fn set_pieces(salt: u32) -> Vec<(Vec3, Vec3)> {
-    let mut out = vec![(Vec3::new(0.5, -3.5, 26.0), Vec3::new(13.0, 2.6, 6.0))];
-    for i in 0..13u32 {
-        let k = i + salt * 100;
-        let z = 13.0 + hash(k + 21) * 70.0;
-        let side = if i % 2 == 0 { -1.0 } else { 1.0 };
-        let reach = z * 0.16;
-        let x = side * reach * (0.8 + 0.6 * hash(k + 7));
-        let y = (hash(k + 13) - 0.55) * reach * 1.6 - 1.0;
-        let scale = 0.35 + z * 0.03;
-        let size = Vec3::new(
-            2.5 + hash(k) * 4.0,
-            1.0 + hash(k + 50) * 1.2,
-            2.0 + hash(k + 90) * 3.0,
-        ) * scale;
-        out.push((Vec3::new(x, y, z), size));
-    }
-    out
-}
-
 /// The pocket's meshes carry their plane's colour in their vertices: the
 /// shared materials read it as `base.color`.
 fn cbox(center: (f32, f32, f32), size: (f32, f32, f32), c: Color) -> EngineResult<Mesh> {
     Shape::box_at(center, size, c)
-}
-
-/// One floating piece, made around its centre, in colour `col`.
-fn piece(kind: PieceKind, size: Vec3, seed: u32, focal: bool, col: Color) -> EngineResult<Mesh> {
-    let bx = |c: (f32, f32, f32), sz: (f32, f32, f32)| cbox(c, sz, col);
-    let mut m;
-    match kind {
-        PieceKind::Slab | PieceKind::Isle => {
-            m = bx((0.0, 0.0, 0.0), (size.x, size.y, size.z))?;
-            let top = bx(
-                (
-                    size.x * 0.1 * (hash(seed) - 0.5),
-                    size.y * 0.5,
-                    size.z * 0.1,
-                ),
-                (size.x * 0.7, size.y * 0.35, size.z * 0.6),
-            )?;
-            let under = bx(
-                (0.0, -size.y * 0.55, 0.0),
-                (size.x * 0.5, size.y * 0.6, size.z * 0.45),
-            )?;
-            m.append_translated(&top, Vec3::ZERO)?;
-            m.append_translated(&under, Vec3::ZERO)?;
-            if kind == PieceKind::Isle {
-                // Crowns of trees or coral on top.
-                let n = if focal { 5 } else { 2 };
-                for i in 0..n {
-                    let r = size.y * (0.5 + hash(seed + i * 3) * 0.5);
-                    let x = (hash(seed + i * 7) - 0.5) * size.x * 0.6;
-                    let z = (hash(seed + i * 11) - 0.5) * size.z * 0.5;
-                    let trunk = Shape::cylinder(
-                        (x, size.y * 0.7 + r * 0.5, z),
-                        Vec3::Y,
-                        r * 0.12,
-                        r * 1.2,
-                        6,
-                        col,
-                    )?;
-                    let crown = Shape::ball((x, size.y * 0.7 + r * 1.3, z), r, col)?;
-                    m.append_translated(&trunk, Vec3::ZERO)?;
-                    m.append_translated(&crown, Vec3::ZERO)?;
-                }
-            }
-        }
-        PieceKind::Shard => {
-            // Tall thin crystals in a cluster.
-            let h = size.x.max(size.z) * 1.1;
-            m = bx((0.0, 0.0, 0.0), (size.y * 0.6, h, size.y * 0.6))?;
-            for i in 0..3 {
-                let s = 0.4 + hash(seed + i) * 0.4;
-                let off = (hash(seed + i * 5) - 0.5) * size.x * 0.5;
-                let part = bx(
-                    (off, -h * 0.2, 0.0),
-                    (size.y * 0.4 * s, h * s, size.y * 0.4 * s),
-                )?;
-                m.append_translated(&part, Vec3::ZERO)?;
-            }
-        }
-        PieceKind::Pillar => {
-            // Standing walls and columns on a footing.
-            let h = size.x * 1.2;
-            m = bx((0.0, -h * 0.5, 0.0), (size.x, size.y * 0.6, size.z))?;
-            let cols = if focal { 5 } else { 2 };
-            for i in 0..cols {
-                let x = (i as f32 + 0.5) / cols as f32 * size.x - size.x * 0.5;
-                let hh = h * (0.6 + hash(seed + i) * 0.4);
-                let part = bx(
-                    (x, -h * 0.5 + hh * 0.5, 0.0),
-                    (size.x * 0.12, hh, size.x * 0.12),
-                )?;
-                m.append_translated(&part, Vec3::ZERO)?;
-            }
-        }
-        PieceKind::Ring => {
-            // A ring of blocks (an orrery band, a crown of bones).
-            let r = size.x * 0.55;
-            let n = 16;
-            m = bx((0.0, 0.0, 0.0), (size.y * 0.8, size.y * 0.8, size.y * 0.8))?;
-            for i in 0..n {
-                let a = i as f32 / n as f32 * std::f32::consts::TAU;
-                let part = bx(
-                    (a.cos() * r, a.sin() * r, 0.0),
-                    (r * 0.36, r * 0.36, size.y * 0.25),
-                )?;
-                m.append_translated(&part, Vec3::ZERO)?;
-            }
-        }
-    }
-    Ok(m)
 }
 
 /// A thin ring round the rift's edge, in the opening's own shape.
@@ -915,13 +787,27 @@ impl Rifts {
         } else {
             self.table.plane_of(fight, unit, a)
         };
-        let Some(plane) = plane else {
-            return play;
-        };
+        match plane.and_then(|p| self.pocket(p)) {
+            Some(plane) => self.open_onto(world, unit, &a.id, plane, now, play),
+            None => play,
+        }
+    }
+
+    /// A tear onto `plane` for a scene that has no spell to cast.
+    pub fn open_plane(&mut self, world: &World, unit: UnitId, plane: &str, now: f32, play: FxPlay) -> FxPlay {
+        match self.pocket(plane) {
+            Some(p) => self.open_onto(world, unit, plane, p, now, play),
+            None => play,
+        }
+    }
+
+    fn pocket(&self, plane: &str) -> Option<usize> {
+        self.pockets.iter().position(|p| p.id == plane)
+    }
+
+    fn open_onto(&mut self, world: &World, unit: UnitId, ability: &str, plane: usize, now: f32, play: FxPlay) -> FxPlay {
+        let instant = play.cast_time == 0.0;
         let (FxEnd::Entity(from), FxEnd::Entity(to)) = (play.from, play.to) else {
-            return play;
-        };
-        let Some(plane) = self.pockets.iter().position(|p| p.id == plane) else {
             return play;
         };
         let (Ok(caster), Ok(target)) = (world.world_transform(from), world.world_transform(to))
@@ -937,7 +823,7 @@ impl Rifts {
         self.track(
             unit,
             Cast {
-                ability: a.id.clone(),
+                ability: ability.to_owned(),
                 plane,
                 scale: self.table.scale(play.power),
                 start: now,
