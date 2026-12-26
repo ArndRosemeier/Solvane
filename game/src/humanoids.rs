@@ -17,7 +17,7 @@
 
 use solvane_base::rng::{name_hash, Rng};
 use solvane_base::srgb::Srgb;
-use crate::bodies::{CreatureModel, CreatureModels};
+use crate::bodies::{CreatureModel, CreatureModels, Stands};
 use crate::character::{self, Base};
 use crate::clips::{ClipBook, Hold};
 use crate::encounters::{CreatureClips, CreatureLook, CreatureLooks, ModelLook};
@@ -450,15 +450,23 @@ pub fn dress_faction(
     .looks)
 }
 
+/// The library clip that `way` has for the first of `slots` it knows.
+fn way_clip(book: &ClipBook, way: &[String], slots: &[&str]) -> Result<String, String> {
+    slots
+        .iter()
+        .find_map(|s| book.slot_in(way, s))
+        .and_then(|c| c.all().iter().find(|n| !n.starts_with("pack:")).cloned())
+        .ok_or_else(|| format!("clips.json: styles {way:?} have no {slots:?}"))
+}
+
+/// How a mob stands in a fight: with its weapon up, not as it carries it.
+fn way_guard(book: &ClipBook, way: &[String]) -> Result<String, String> {
+    way_clip(book, way, &["combat.idle"])
+}
+
 /// The clips a mob moves with, by a [`ClipBook::way`].
 fn way_clips(book: &ClipBook, way: &[String]) -> Result<CreatureClips, String> {
-    let pick = |slots: &[&str]| -> Result<String, String> {
-        slots
-            .iter()
-            .find_map(|s| book.slot_in(way, s))
-            .and_then(|c| c.all().iter().find(|n| !n.starts_with("pack:")).cloned())
-            .ok_or_else(|| format!("clips.json: styles {way:?} have no {slots:?}"))
-    };
+    let pick = |slots: &[&str]| way_clip(book, way, slots);
     Ok(CreatureClips {
         idle: pick(&["calm.idle", "idle"])?,
         walk: pick(&["calm.walk", "walk.forward"])?,
@@ -499,9 +507,9 @@ fn wardrobe(
 
 /// The clips a mob's clothes are fitted for: a fighting stance bends the body
 /// far more than the plain idle does.
-fn moves(c: &CreatureClips) -> BTreeSet<String> {
-    [&c.idle, &c.walk, &c.run, &c.attack]
-        .map(String::clone)
+fn moves(c: &CreatureClips, guard: &str) -> BTreeSet<String> {
+    [c.idle.as_str(), guard, &c.walk, &c.run, &c.attack]
+        .map(str::to_string)
         .into()
 }
 
@@ -587,8 +595,9 @@ fn build(
         let base = Base::find(&root, &people, body).map_err(|e| e.to_string())?;
         let mut all: BTreeSet<String> = spec.life.values().cloned().collect();
         for p in &plans {
-            let c = way_clips(&book, &way_of(rules, &book, &spec.creatures[&p.creature]))?;
-            all.extend(moves(&c));
+            let way = way_of(rules, &book, &spec.creatures[&p.creature]);
+            let c = way_clips(&book, &way)?;
+            all.extend(moves(&c, &way_guard(&book, &way)?));
             all.insert(c.death);
         }
         let mut wardrobe = wardrobe(&base, &assets, &book, all)?;
@@ -597,7 +606,8 @@ fn build(
             let k = &spec.creatures[&p.creature];
             let way = way_of(rules, &book, k);
             let clips = way_clips(&book, &way)?;
-            wardrobe.check_in(moves(&clips));
+            let guard = way_guard(&book, &way)?;
+            wardrobe.check_in(moves(&clips, &guard));
             let mut pick = Rng::raw(p.seed ^ 0xc0105);
             let wear: Vec<Wear> = worn_by(k, p.v)
                 .map(|g| Wear::plain(g.clone(), fl.colours.get(g).and_then(|c| pick.pick(c)).cloned()))
@@ -664,7 +674,7 @@ fn build(
                         deaths: crate::bodies::one_death(&clips),
                         clips,
                         lively: None,
-                        stands: Default::default(),
+                        stands: Stands { guard: Some(guard), ..Default::default() },
                         hands: None,
                     },
                     held,
@@ -768,8 +778,8 @@ mod tests {
             }
             for p in plans(&spec, rules(), faction, fl) {
                 let k = &spec.creatures[&p.creature];
-                let c = way_clips(&book, &way_of(rules(), &book, k)).unwrap();
-                let moves = moves(&c);
+                let way = way_of(rules(), &book, k);
+                let moves = moves(&way_clips(&book, &way).unwrap(), &way_guard(&book, &way).unwrap());
                 let base = Base::find(root, &p.people, p.body).unwrap();
                 let assets = crate::bodies::assets(root);
                 let mut dresser = wardrobe(&base, &assets, &book, moves.clone()).unwrap();

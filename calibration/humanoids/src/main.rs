@@ -3,7 +3,8 @@
 //! (`game/src/humanoids.rs`), with their weapons in hand.
 //!
 //! `HUMANOIDS_FACTION=<factions.json id>` (default `cliff_bandits`).
-//! `HUMANOIDS_ACT=attack` swings every second; `death` falls; a camp-life
+//! `HUMANOIDS_ACT=attack` swings every second; `fight` stands on guard;
+//! `death` falls; a camp-life
 //! act (`sit`, `talk`, `watch`, ...) plays that act; default stands idle.
 //! `HUMANOIDS_SPEED=<m/s>` has them walk or run on the spot.
 //! `HUMANOIDS_VIEW=close` goes near the first three; `walk` goes along the
@@ -95,6 +96,7 @@ fn main() -> EngineResult<()> {
         for (e, id) in &bodies {
             world.set_anim_value(*e, "speed", pace)?;
             match act.as_str() {
+                "fight" => world.set_anim_flag(*e, "fighting", true)?,
                 "attack" => {
                     if (frame.time % 1.6) < frame.dt {
                         world.anim_trigger(*e, "attack")?;
