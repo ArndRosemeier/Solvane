@@ -2,13 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.911 (2026-12-26)
+## 0.912 (2026-12-26)
 
 - **A forest of giant kelp stands in the sea below the lighthouse near Valenport.** Its pillars rise 9 to 14 m from broken,
   overgrown rock to the surface, where their crowns float and show from above. A winding aisle of sand leads through it,
   sunbeams fall through the gaps, and files of silver fish wind between the pillars.
 - Kelp and sea grass everywhere let the sun shine through their blades (Engine 0.566).
 - The low kelp and the plate corals of every reef have lighter shapes for farther off, so reefs draw faster.
+
+## 0.911 (2026-12-26)
+
+- The game no longer stops when many creatures of fire, water or air stand together, as they do beyond the Veil. There is
+  room for four times as much flame at once (Engine 0.567), and of a great crowd only the nearest sixteen show their bodies.
 
 ## 0.910 (2026-12-26)
 
