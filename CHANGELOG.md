@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.913 (2026-12-26)
+
+- The fire vents in the floors of Bel-Khaz, of the Frost Thane's hall and of the sump of Korrath look like what they are: the
+  stone has burst open in jagged cracks with melt in them, sparks fly as a warning, then fire leaps out of the cracks. They
+  were two glowing plates laid across each other.
+
 ## 0.912 (2026-12-26)
 
 - A dragon or a giant fights with its claws at arm's length and no longer walks right on top of whoever it fights. Blows and
