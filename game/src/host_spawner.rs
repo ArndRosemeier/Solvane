@@ -691,6 +691,8 @@ impl Host {
             arms: None,
             aloft: false,
             flung: false,
+            girth_m: super::host_room::PERSON_M,
+            aside: Default::default(),
         });
         self.camp_mobs.entry(c).or_default().push(unit);
         self.bind_fixture_actor(&cm.creature, unit);

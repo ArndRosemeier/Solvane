@@ -1319,6 +1319,9 @@ pub struct CreatureModel {
     pub hit_s: f32,
     /// Head height (for labels and effects), metres.
     pub height_m: f32,
+    /// How far its body reaches from its middle over the ground, without
+    /// arms, wings and tail (metres).
+    pub girth_m: f32,
     /// Its clips for camp life (`creatures.json` model `life`), by act.
     pub life: Vec<(LifeAct, String)>,
     /// Its clip names (`creatures.json` model `clips`, else the file's).
@@ -1477,6 +1480,7 @@ impl CreatureModels {
             .map_or(0.4, |c| c.duration * ml.hit_at.unwrap_or(looks.hit_at));
         let height_m = ml.height_m.unwrap_or_else(|| model_height(&model)) * ml.scale;
         let lively = Liveliness::of(&model);
+        let girth_m = girth(&model, lively.rig.plan(), height_m);
         let of_its_own = |e| bad(format!("creature model {id}: {e}"));
         let (mut blows, mut deaths) = (vec![clips.attack.clone()], one_death(&clips));
         let (mut stands, mut walk_mps, mut run_mps) = (Stands::default(), ml.walk_mps, ml.run_mps);
@@ -1516,6 +1520,7 @@ impl CreatureModels {
             scale: ml.scale,
             hit_s,
             height_m,
+            girth_m,
             life: ml.life.iter().map(|(a, c)| (*a, c.clone())).collect(),
             clips,
             hands: None,
@@ -1652,6 +1657,25 @@ pub fn model_extent(model: &AnimatedModel) -> (f32, f32) {
     }
     let d = hi - lo;
     (d.y.max(0.5), (d.x.max(d.z) * 0.5).max(0.1))
+}
+
+/// How far a body `height_m` tall reaches from its middle over the ground
+/// (metres). A model's bounds hold spread arms, wings and a tail, so it goes
+/// by how deep most of its skin lies, front to back, and never makes a rat
+/// as broad as its tail is long.
+fn girth(model: &AnimatedModel, plan: BodyPlan, height_m: f32) -> f32 {
+    let most = |of: fn(&Vec3) -> f32| {
+        let mut at: Vec<f32> = model.meshes.iter().flat_map(|m| m.positions.iter()).map(of).collect();
+        let k = at.len() * 4 / 5;
+        (k < at.len()).then(|| *at.select_nth_unstable_by(k, f32::total_cmp).1)
+    };
+    let (Some(deep), Some(wide)) = (most(|p| p.z.abs()), most(|p| p.x.abs())) else {
+        return crate::host::host_room::PERSON_M;
+    };
+    // A licensed animal's mesh is in units of its own: its height tells the scale.
+    let deep = deep.min(3.0 * wide) / model_height(model) * height_m;
+    let upright = !matches!(plan, BodyPlan::Beast | BodyPlan::Crawler);
+    deep.max(if upright { 0.25 * height_m } else { 0.0 }).clamp(0.25, 3.0)
 }
 
 /// How a mob's rank shows on its name (`ui.json` `rank_names`): the colour

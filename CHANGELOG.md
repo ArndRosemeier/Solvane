@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.904 (2026-12-26)
+- Bodies in a fight no longer stand inside each other. Everybody keeps a distance that fits both bodies, a giant more than a wolf, and a pack spreads round its target instead of ending on one spot. This holds for the wars' soldiers too.
+- A summoned pet that runs at a foe goes round its owner, not through them.
+
 ## 0.903 (2026-12-26)
 
 - **The Copper Gardens end in a drop-off.** On its seaward side the reef falls about 28 m into deep blue water: sheer faces

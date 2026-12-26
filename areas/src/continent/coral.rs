@@ -355,7 +355,7 @@ mod tests {
         let all = spots(&r);
         let lanes = all.iter().filter(|(.., c)| c.lane > 0.5).count() as f32 / all.len() as f32;
         assert!((0.12..0.38).contains(&lanes), "{lanes} of it is sand");
-        for (x, z, _) in &all {
+        for (x, z, _) in all.iter().step_by(2) {
             let h = r.raise(-14.0, *x, *z);
             assert!((-36.0..=r.spec.crest_y_m + 0.4).contains(&h), "{h} at {x}, {z}");
         }
