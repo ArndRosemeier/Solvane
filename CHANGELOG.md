@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.925 (2026-12-26)
+
+- **The hall of the five seals in Sylvaris no longer turns red.** Its marble and gilding reflected nearly all light, so the light that
+  bounces round in there grew redder and redder. The stone and the gold now give back as much as real ones do.
+
 ## 0.924 (2026-12-26)
 
 - **The summit of Sylvaris is carved.** The hall of the five seals is a gallery of pale marble with pointed windows of violet
