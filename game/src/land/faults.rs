@@ -67,7 +67,7 @@ impl Laid {
             max_triangles: 40_000_000,
             ..Default::default()
         };
-        Ok(crate::faults::walk_through(name, &mut self.world, &ground, scan))
+        Ok(crate::faults::walk_through(("land", name), &mut self.world, &ground, scan))
     }
 }
 

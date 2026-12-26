@@ -843,6 +843,7 @@ impl InstanceBatch {
                 // Part 0 is the opaque `alkali_stone` rock base; parts 1.. are the
                 // translucent `star_glass` & `star_glass_violet` shards with Fresnel shader.
                 let base_id = world.spawn_lod_prepared(vec![(parts[0].clone(), PROP_SEEN_M)])?;
+                name_model(world, base_id, name)?;
                 world.set_lod_places(base_id, &places)?;
                 let mat_id = match star_glass_mat {
                     Some(id) => id,
@@ -856,12 +857,14 @@ impl InstanceBatch {
                     for &place in &places {
                         let e = world.spawn_prepared(part.clone());
                         world.set_place(e, place)?;
+                        world.set_name(e, name);
                         world.set_custom_material(e, mat_id)?;
                     }
                 }
             } else {
                 for part in parts {
                     let id = world.spawn_lod_prepared(vec![(part.clone(), PROP_SEEN_M)])?;
+                    name_model(world, id, name)?;
                     world.set_lod_places(id, &places)?;
                 }
             }
@@ -899,10 +902,25 @@ impl InstanceBatch {
             };
             let lod = &set[variant % set.len()];
             let id = world.spawn_lod_prepared(lod.levels.clone())?;
+            name_model(world, id, family)?;
             world.set_lod_places(id, &places)?;
         }
         Ok(())
     }
+}
+
+/// Greens of the small places one walks through.
+const SOFT: [&str; 2] = ["fern", "reed"];
+
+/// Gives a model of a small place its name, which its copies share.
+fn name_model(world: &mut World, model: LodId, name: &str) -> EngineResult<()> {
+    for level in world.lod_levels(model)? {
+        world.set_name(level, name);
+        if SOFT.contains(&name) {
+            world.set_passable(level, true)?;
+        }
+    }
+    Ok(())
 }
 
 /// All pocket & wayfinding runtime state spawned into Engine.

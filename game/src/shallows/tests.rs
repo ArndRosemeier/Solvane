@@ -84,7 +84,7 @@ fn salvage_beach_dive() {
     let ground = |p: Vec3| p.y <= land.height(p.x, p.z);
     let sea = land.clone();
     world.set_water_level(Some(WaterLevel::new(move |x, z| sea.water_level(x, z))));
-    let through = crate::faults::walk_through("coast", &mut world, &ground, WorldScan::default());
+    let through = crate::faults::walk_through(("coast", "coast"), &mut world, &ground, WorldScan::default());
     assert_eq!(through, 0, "things one swims through, printed above");
     let mut school = shoal::stock(site);
     for tick in 0..300 {

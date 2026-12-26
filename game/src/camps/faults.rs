@@ -41,7 +41,7 @@ fn no_camp_hangs_in_the_air_flickers_or_is_walked_through() -> EngineResult<()> 
         let mut world = World::new();
         prepared.spawn(&mut world, Some(props.clone()))?;
         faults += crate::faults::count(name, &world, &ground);
-        through += crate::faults::walk_through(name, &mut world, &ground, Default::default());
+        through += crate::faults::walk_through(("camp", name), &mut world, &ground, Default::default());
     }
     assert_eq!((faults, through), (0, 0), "faults and things one walks through, printed above");
     Ok(())

@@ -369,6 +369,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "carry"
+version = "0.1.0"
+dependencies = [
+ "engine",
+ "solvane_base",
+ "solvane_game",
+ "solvane_rules",
+]
+
+[[package]]
 name = "cc"
 version = "1.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -847,7 +857,8 @@ dependencies = [
 
 [[package]]
 name = "engine"
-version = "0.584.0"
+version = "0.586.0"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=8e018a4bdb29c0af4a099d64b6bc8f6c61b4fa79#8e018a4bdb29c0af4a099d64b6bc8f6c61b4fa79"
 dependencies = [
  "ab_glyph",
  "ash",
@@ -894,6 +905,7 @@ dependencies = [
 [[package]]
 name = "engine_canopy"
 version = "0.1.0"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=8e018a4bdb29c0af4a099d64b6bc8f6c61b4fa79#8e018a4bdb29c0af4a099d64b6bc8f6c61b4fa79"
 dependencies = [
  "engine",
  "engine_seams",
@@ -902,6 +914,7 @@ dependencies = [
 [[package]]
 name = "engine_procgen"
 version = "0.1.0"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=8e018a4bdb29c0af4a099d64b6bc8f6c61b4fa79#8e018a4bdb29c0af4a099d64b6bc8f6c61b4fa79"
 dependencies = [
  "engine_seams",
  "glam 0.33.12",
@@ -911,10 +924,12 @@ dependencies = [
 [[package]]
 name = "engine_seams"
 version = "0.1.0"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=8e018a4bdb29c0af4a099d64b6bc8f6c61b4fa79#8e018a4bdb29c0af4a099d64b6bc8f6c61b4fa79"
 
 [[package]]
 name = "engine_waterfalls"
 version = "0.1.0"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=8e018a4bdb29c0af4a099d64b6bc8f6c61b4fa79#8e018a4bdb29c0af4a099d64b6bc8f6c61b4fa79"
 dependencies = [
  "engine",
  "engine_seams",
@@ -1268,6 +1283,7 @@ dependencies = [
 [[package]]
 name = "gpu-alloc"
 version = "0.6.2"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=8e018a4bdb29c0af4a099d64b6bc8f6c61b4fa79#8e018a4bdb29c0af4a099d64b6bc8f6c61b4fa79"
 dependencies = [
  "bitflags 2.13.2",
  "gpu-alloc-types",
@@ -1847,6 +1863,7 @@ dependencies = [
 [[package]]
 name = "meshopt-web"
 version = "0.7.0"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=8e018a4bdb29c0af4a099d64b6bc8f6c61b4fa79#8e018a4bdb29c0af4a099d64b6bc8f6c61b4fa79"
 dependencies = [
  "bitflags 2.13.2",
  "cc",
@@ -4141,6 +4158,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wgpu"
 version = "25.0.2"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=8e018a4bdb29c0af4a099d64b6bc8f6c61b4fa79#8e018a4bdb29c0af4a099d64b6bc8f6c61b4fa79"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.2",
@@ -4167,6 +4185,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core"
 version = "25.0.2"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=8e018a4bdb29c0af4a099d64b6bc8f6c61b4fa79#8e018a4bdb29c0af4a099d64b6bc8f6c61b4fa79"
 dependencies = [
  "arrayvec",
  "bit-set",

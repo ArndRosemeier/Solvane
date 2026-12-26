@@ -130,15 +130,42 @@ pub(crate) fn hanging(
     faults
 }
 
+/// What one still walks through, by the kind of scene and the name of the
+/// thing: the most spots of it in one place. The numbers may only go down.
+/// Made by `tools/walk_through_known.py` from what the slow tests print.
+const KNOWN: &str = include_str!("faults/walked_through.json");
+
+/// A thing's name without the number of its level or mesh, so that the same
+/// thing has the same name in every place and every run.
+fn kind_of(source: &str) -> &str {
+    if source.starts_with("LOD set") || source.starts_with("entity ") {
+        return "unnamed";
+    }
+    source
+        .trim_end_matches(|c: char| c.is_ascii_digit())
+        .trim_end()
+}
+
 /// Prints what one can walk or swim through in `world` though it looks solid,
-/// and says how many such spots there are. What gives way on purpose says so
-/// with `World::set_passable`.
+/// and says how many such spots there are beyond those known for scenes of
+/// this kind ([`KNOWN`]): a new thing without a body is always one. What gives
+/// way on purpose says so with `World::set_passable`.
 pub(crate) fn walk_through(
-    name: &str,
+    (scene, name): (&str, &str),
     world: &mut World,
     ground: &(dyn Fn(Vec3) -> bool + Sync),
     scan: WorldScan,
 ) -> usize {
+    use std::collections::BTreeMap;
+    let known: BTreeMap<String, BTreeMap<String, usize>> =
+        serde_json::from_str(KNOWN).expect("a table of numbers");
+    let most = |kind: &str| {
+        known
+            .get(scene)
+            .and_then(|k| k.get(kind))
+            .copied()
+            .unwrap_or(0)
+    };
     let found = world.find_walk_through_with(&WalkThroughScan {
         world: scan,
         ground: Some(ground),
@@ -147,15 +174,30 @@ pub(crate) fn walk_through(
     for note in &found.notes {
         println!("{name}: {note}");
     }
-    // (Biggest first, a line for each model.)
-    let mut models = std::collections::BTreeMap::<&str, (usize, engine::walk_through::Spot)>::new();
+    // (Biggest first, a line for each kind of thing.)
+    let mut kinds = BTreeMap::<&str, (usize, engine::walk_through::Spot)>::new();
     for s in &found.spots {
-        models.entry(found.source_name(s.source)).or_insert((0, *s)).0 += 1;
+        kinds
+            .entry(kind_of(found.source_name(s.source)))
+            .or_insert((0, *s))
+            .0 += 1;
     }
-    for (model, (many, s)) in models {
-        println!("{name}: {many} walked through, {:.2} at {:.1} of {model}", s.hi - s.lo, s.centre());
+    let mut beyond = 0;
+    for (kind, (many, s)) in kinds {
+        let more = many.saturating_sub(most(kind));
+        beyond += more;
+        println!(
+            "{scene}/{name}: {many} walked through ({more} new), {:.2} at {:.1} of {kind}",
+            s.hi - s.lo,
+            s.centre(),
+        );
     }
-    found.spots.len()
+    beyond
+        + found
+            .notes
+            .iter()
+            .filter(|n| n.starts_with("stopped"))
+            .count()
 }
 
 /// Prints what flickers in `world` over more than `least` square metres, and

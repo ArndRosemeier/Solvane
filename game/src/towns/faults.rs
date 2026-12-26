@@ -26,7 +26,7 @@ fn nothing_solid_in_a_town_is_walked_through() -> EngineResult<()> {
         world.set_water_level(Some(WaterLevel::new(move |x, z| sea.water_level(x, z))));
         assert_eq!(NearTowns::new(towns.clone()).draw_now(&mut world, feet)?.as_ref(), Some(id));
         let scan = WorldScan { max_triangles: 60_000_000, ..Default::default() };
-        faults += crate::faults::walk_through(id, &mut world, &|p| earth.solid(p), scan);
+        faults += crate::faults::walk_through(("town", id), &mut world, &|p| earth.solid(p), scan);
     }
     assert_eq!(faults, 0, "things one walks through, printed above");
     Ok(())

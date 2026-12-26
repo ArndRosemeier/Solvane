@@ -494,7 +494,7 @@ fn nothing_solid_in_a_dungeon_is_walked_through() -> EngineResult<()> {
         }
         let scan = engine::world::WorldScan { max_triangles: 40_000_000, ..Default::default() };
         println!("{id}, places from {middle}");
-        faults += crate::faults::walk_through(id, &mut world, &|p| rock(p), scan);
+        faults += crate::faults::walk_through(("dungeon", id), &mut world, &|p| rock(p), scan);
         Ok(())
     })?;
     assert_eq!(faults, 0, "things one walks through, printed above");

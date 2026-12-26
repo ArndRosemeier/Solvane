@@ -43,7 +43,7 @@ fn no_small_place_hangs_in_the_air_flickers_or_is_walked_through() -> EngineResu
             ..Default::default()
         };
         faults += crate::faults::count_round(name, &world, &ground, scan);
-        through += crate::faults::walk_through(name, &mut world, &ground, scan);
+        through += crate::faults::walk_through(("small place", name), &mut world, &ground, scan);
     }
     assert_eq!((faults, through), (0, 0), "faults and things one walks through, printed above");
     Ok(())

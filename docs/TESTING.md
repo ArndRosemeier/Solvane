@@ -274,6 +274,26 @@ level 10 (`Kit::default()`), muted, on default settings, keeping no options or s
 
 The module comment at the top of each `*_check.rs` has the exact verify command it was made for.
 
+## Things one walks through
+
+Slow tests hold what is drawn against what stops a body (Engine's `World::find_walk_through`), without
+a window or a GPU. They cover what is wider than a hand and stands where a body would meet it:
+
+| Test | What | One of them alone |
+| --- | --- | --- |
+| `nothing_solid_the_land_lays_is_walked_through` | every natural place, a spot in each of the great places under the sea, the beach | `LAND=tor`, `LAND="sea wreck"`; `LAND_EVERY=4` with `LAND_FROM=0` to `3` shares them between four cores |
+| `salvage_beach_dive` | Salvage Beach, its reef and its finds | |
+| `no_camp_hangs_in_the_air_flickers_or_is_walked_through` | camps and stations | `CAMP=<part of its id>` |
+| `no_small_place_hangs_in_the_air_flickers_or_is_walked_through` | small places, signposts, milestones | |
+| `nothing_solid_in_a_dungeon_is_walked_through` | dungeons | `DUNGEON=<id>` |
+| `nothing_solid_in_a_town_is_walked_through` | towns | `FLICKER_TOWN=<id>` |
+
+What was there before the finder is listed in `game/src/faults/walked_through.json`: the most spots of a
+thing in one place. A test fails when there are more, or when a thing is not on the list. After giving things
+bodies, run all places of that kind with `--nocapture`, and
+`python3 tools/walk_through_known.py <output files>` writes the smaller numbers. In the running game
+`ENGINE_WALK_THROUGH=1` prints what is near the camera.
+
 ## Spell effects
 
 Use the approved, muted verify workflow below with isolated saves and a
