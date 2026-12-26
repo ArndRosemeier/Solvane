@@ -2,6 +2,33 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.923 (2026-12-26)
+
+- **The summit of Sylvaris is carved.** The hall of the five seals is a gallery of pale marble with pointed windows of violet
+  crystal, feathered buttresses and a scaled roof of glass. The spiral way winds round its great pendulum between pierced
+  balustrades, and the crown is a round floor with a star let into it, seven crystal petals and a lantern in golden rings.
+- **The five locks in the hall are shutters of crystal** with a golden seal where the leaves meet. They were rusty dungeon doors.
+- The palace that hangs upside down has columns with capitals at both ends, chandeliers and a dark floor inlaid with gold and teal.
+- The heads of the light wells have carved edges, balustrades and lit stelae, and the loft by the western post stands on legs.
+- A film (`SOLVANE_DEMO=film`) can draw less land with `SOLVANE_LOOK_FAR`, to fit into a machine with 16 GB.
+
+## 0.922 (2026-12-26)
+
+- **A gate of rock stands on the sea's bed off the Sundered Coast, south of Siren's Arch.** One swims in over sand, under
+  a roof hung with red fans, violet sponges and weed, and light falls through a hole in it.
+- Behind it a winding way of sand leads through a valley between spires of broken rock, grown over with coral.
+- Hundreds of yellow fish pour through the gate and back.
+- Rain and snow end at the water. Under water it no longer rains.
+
+## 0.921 (2026-12-26)
+
+- The white stag keeps its shape when it sets off: its back and belly no longer cave in for a moment. The same goes for
+  every creature that goes from one move straight into a fast one (Engine 0.577).
+
+## 0.920 (2026-12-26)
+
+- The web page shows a fifth fight, a dragon close enough to bite, and a new picture of the cleric.
+
 ## 0.919 (2026-12-26)
 
 - **The web page is new.** It opens on moving pictures from the game: seven cities, four fights, five wars, six dungeons,

@@ -619,6 +619,8 @@ pub struct Continent {
     forests: Vec<kelp::Forest>,
     /// The lagoons with coral islands ([`Self::fill_lagoons`]).
     lagoons: Vec<lagoon::Lagoon>,
+    /// The valleys behind a gate of rock ([`Self::raise_arches`]).
+    arches: Vec<arch::Arch>,
     /// Lava in built channels ([`Self::lay_lava_runs`]).
     lava_runs: Vec<lava_run::Run>,
     cloister: Option<veyn::Cloister>,
@@ -1055,6 +1057,7 @@ impl Continent {
             reefs: vec![],
             forests: vec![],
             lagoons: vec![],
+            arches: vec![],
             lava_runs: vec![],
             cloister: None,
             estate: None,
@@ -1311,7 +1314,7 @@ impl Continent {
             // break the surface, so the surf foams round them.
             floor += self.reef(x, z, dc);
             let floor = self.forests_raise(self.reefs_raise(floor, x, z), x, z);
-            return self.lagoons_raise(floor, x, z);
+            return self.arches_raise(self.lagoons_raise(floor, x, z), x, z);
         }
         let shore = g.sample(&self.shore, x, z).max(1.0);
         let h = self.shape(x, z);
@@ -2867,6 +2870,7 @@ impl Continent {
         self.raise_reefs();
         self.plant_forests();
         self.fill_lagoons();
+        self.raise_arches();
     }
 
     /// Bake where each region's mini mesas may rise: as its mesas' field,
@@ -5501,6 +5505,7 @@ fn graded_to_mouth(line: &[P2], surface: &mut [f32], end: f32, grade: f32) {
     }
 }
 
+pub mod arch;
 mod bedrock;
 pub mod coral;
 pub mod kelp;
