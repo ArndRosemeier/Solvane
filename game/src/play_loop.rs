@@ -3207,6 +3207,8 @@ impl PlayLoop {
         }
         self.last_fight = in_fight;
         rig.ride(world, me, host.player(who).map(|p| p.ride).unwrap_or_default(), speed)?;
+        // A diver's strokes carry them down and up as well as along.
+        let speed = if state.head_under { state.velocity.length() } else { speed };
         rig.drive(
             world,
             me,
