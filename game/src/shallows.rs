@@ -1,6 +1,8 @@
 //! The host owns the discoveries and crossings. Build the client scenery
 //! off-thread on first approach from inland, open water or the net pier.
 mod bounce;
+mod jellies;
+mod night;
 mod contract;
 mod curios;
 mod divers;

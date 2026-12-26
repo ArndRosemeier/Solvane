@@ -7,6 +7,7 @@ pub(super) use floor::spare_shadows;
 pub(crate) mod forest;
 pub(crate) mod lagoon;
 mod garden;
+pub(crate) mod night;
 mod rock;
 pub(crate) mod valley;
 #[cfg(test)]
@@ -73,6 +74,7 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
     arch::prepare(out)?;
     coral::prepare(out)?;
     forest::prepare(out)?;
+    night::prepare(out)?;
     floor::prepare(out)
 }
 
@@ -371,6 +373,7 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) -> EngineResul
     lagoon::stream(land, c, tile);
     arch::stream(land, c, tile);
     valley::stream(land, c, tile);
+    night::stream(land, c, tile);
     super::sea_stacks::stream(land, c, tile);
     Ok(())
 }

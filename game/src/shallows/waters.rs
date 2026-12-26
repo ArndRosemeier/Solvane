@@ -20,6 +20,7 @@ struct Survey {
     turtles: Vec<lagoon::Pasture>,
     bounce: Vec<Vec3>,
     whales: Vec<valley::Round>,
+    night: night::Plan,
 }
 
 impl Survey {
@@ -114,6 +115,7 @@ impl Survey {
             turtles,
             bounce,
             whales: valley::rounds(c, focus),
+            night: night::Plan::prepare(c, focus),
         })
     }
 }
@@ -133,6 +135,7 @@ pub(super) struct Waters {
     turtles: turtles::Turtles,
     bounce: bounce::Bounce,
     whales: whales::Whales,
+    night: night::Night,
 }
 
 impl Waters {
@@ -163,6 +166,7 @@ impl Waters {
                 self.turtles.settle(world, plan.turtles)?;
                 self.bounce.settle(world, plan.bounce)?;
                 self.whales.settle(world, plan.whales)?;
+                self.night.settle(world, plan.night)?;
             }
         }
         if self.loading.is_none() && self.centre != Some(nearby(focus)) {
@@ -201,6 +205,7 @@ impl Waters {
         self.turtles.update(world, self.time)?;
         self.bounce.update(world)?;
         self.whales.update(world, self.time)?;
+        self.night.update(world, focus, self.time)?;
         if self.poses[1].len() != 3 * fish::PHASES {
             return Ok(());
         }

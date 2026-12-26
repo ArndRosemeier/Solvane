@@ -300,6 +300,10 @@ pub struct WaterTint {
     /// How strongly sunbeams show under water (1 = as its scatter has it).
     #[serde(default = "one")]
     pub beams: f32,
+    /// How many times stronger the moon's beams show in it by night, when
+    /// the sun's own strength would leave them unseen.
+    #[serde(default = "one")]
+    pub moonbeams: f32,
     /// How strongly the surface mirrors the sky (1 = clean water; lower for
     /// scummy bog pools whose own murky colour shows).
     #[serde(default = "one")]
@@ -322,6 +326,7 @@ impl WaterTint {
             foam: l.foam,
             caustics: l.caustics,
             beams: l.beams,
+            moonbeams: 1.0,
             reflections: l.reflections,
         }
     }
@@ -346,7 +351,7 @@ impl WaterTint {
     /// cloud a clear lake.
     pub fn mix<'a>(parts: impl IntoIterator<Item = (Option<&'a WaterTint>, f32)>) -> WaterTint {
         let lake = WaterTint::of(&engine::water::WaterLook::lake());
-        let (mut w, mut ab, mut sc, mut rest) = (0.0f32, [0.0f32; 3], [0.0f32; 3], [0.0f32; 8]);
+        let (mut w, mut ab, mut sc, mut rest) = (0.0f32, [0.0f32; 3], [0.0f32; 3], [0.0f32; 9]);
         for (t, k) in parts {
             if k <= 0.0 {
                 continue;
@@ -366,6 +371,7 @@ impl WaterTint {
                 t.caustics,
                 t.reflections,
                 t.beams,
+                t.moonbeams,
             ];
             for i in 0..rest.len() {
                 rest[i] += k * r[i];
@@ -385,6 +391,7 @@ impl WaterTint {
             caustics: rest[5] / w,
             reflections: rest[6] / w,
             beams: rest[7] / w,
+            moonbeams: rest[8] / w,
         }
     }
 
@@ -420,7 +427,9 @@ impl WaterTint {
                 mixed.push((waters.get(key), ow));
             }
         }
-        let want = WaterTint::mix(mixed.iter().copied());
+        let mut want = WaterTint::mix(mixed.iter().copied());
+        let night = world.physical_sky().map_or(0.0, |s| 1.0 - crate::ambient::daylight(s.hour));
+        want.beams *= 1.0 + (want.moonbeams - 1.0) * night;
         // Rivers, brooks and lakes have a colour of their own where a region
         // names none.
         let fresh = waters.get(Self::FRESH);
@@ -858,6 +867,7 @@ mod tests {
                     || id == solvane_areas::continent::lagoon::LAGOON_WATER
                     || id == solvane_areas::continent::arch::ARCH_WATER
                     || id == solvane_areas::continent::valley::VALLEY_WATER
+                    || id == solvane_areas::continent::valley::NIGHT_WATER
                     || map.regions.iter().any(|g| &g.biome == id)
                     || pockets.pockets.iter().any(|p| &p.id == id)
                     || solvane_base::repo::data().join(format!("dungeons/{id}.json")).is_file(),

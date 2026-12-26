@@ -6,6 +6,7 @@ use super::coral::{self, ANTLER, BOULDER, BRAIN, FAN, PINNACLE, SPONGES, STAGHOR
 use super::floor::{lattice, CRAWLERS, HEAD, MEADOW, WHIPS};
 use super::*;
 use crate::land::strand::{self, SHELLS, SHINGLE};
+use solvane_areas::continent::valley::{Life, Trough, ValleySpec};
 use solvane_areas::noise::fbm2;
 
 /// The lattices of the big things, of the corals and of the grass, m.
@@ -27,10 +28,20 @@ pub(super) fn within(c: &Continent, x: f32, z: f32, reach: f32) -> bool {
     })
 }
 
+/// The valley of the whales at a spot.
+fn whales(c: &Continent, p: Vec2) -> Option<Trough> {
+    c.trough(p.x, p.y).filter(|v| v.life == Life::Whales)
+}
+
+/// The valleys that whales pass over.
+fn wide(c: &Continent) -> impl Iterator<Item = &ValleySpec> {
+    c.map.valleys().iter().filter(|v| v.life == Life::Whales)
+}
+
 /// Boulders, broken blocks and tables: thick on the ridge and the small
 /// reefs, a few on the slope, none in the sand.
 fn big(c: &Continent, p: Vec2, rng: &mut Rng) -> Option<(&'static str, Place)> {
-    let v = c.trough(p.x, p.y).filter(|v| v.share > 0.3 && v.sand < 0.1)?;
+    let v = whales(c, p).filter(|v| v.share > 0.3 && v.sand < 0.1)?;
     let rock = v.ridge.max(if v.isle > 0.15 { 1. } else { 0. });
     if rng.f32() > (0.72 * rock).max(0.16 * v.slope) {
         return None;
@@ -68,7 +79,7 @@ fn big(c: &Continent, p: Vec2, rng: &mut Rng) -> Option<(&'static str, Place)> {
 /// Corals of many kinds on the rock, a few between the grass, shells and
 /// pebbles on the sand.
 fn small(c: &Continent, p: Vec2, rng: &mut Rng) -> Option<(&'static str, Place)> {
-    let v = c.trough(p.x, p.y).filter(|v| v.share > 0.2)?;
+    let v = whales(c, p).filter(|v| v.share > 0.2)?;
     let grove = fbm2(c.map.seed ^ SALT, p.x / 7., p.y / 7., 2);
     let (kind, size, sunk) = if v.isle > 0.04 || v.ridge > 0.12 {
         match rng.f32() + 0.4 * grove {
@@ -104,7 +115,7 @@ fn small(c: &Continent, p: Vec2, rng: &mut Rng) -> Option<(&'static str, Place)>
 /// Sea grass: a meadow on the slope, thin tongues at the edge of the sand,
 /// tufts among the ridge's corals.
 fn blades(c: &Continent, p: Vec2, rng: &mut Rng) -> Option<(&'static str, Place)> {
-    let v = c.trough(p.x, p.y).filter(|v| v.share > 0.2 && v.sand < 0.7)?;
+    let v = whales(c, p).filter(|v| v.share > 0.2 && v.sand < 0.7)?;
     let drift = fbm2(c.map.seed ^ SALT ^ 9, p.x / 8., p.y / 8., 2);
     let thick = if v.off < 0. {
         0.2 + 1.3 * v.slope.sqrt() + 0.7 * drift
@@ -185,7 +196,7 @@ pub(crate) fn fish_over_isles(c: &Continent, i: i64, j: i64) -> Vec<(u64, Vec3)>
 /// its slope and well under the whales, near a corner of the shoals' lattice.
 pub(crate) fn silver_shoals(c: &Continent, i: i64, j: i64) -> impl Iterator<Item = (u64, Vec3)> + '_ {
     const UP_M: f32 = 6.8;
-    c.map.valleys().iter().enumerate().flat_map(move |(n, v)| {
+    wide(c).enumerate().flat_map(move |(n, v)| {
         let spots = [[13., 34.], [-15., 58.], [10., 92.]];
         spots.into_iter().enumerate().filter_map(move |(k, at)| {
             let [x, z] = v.frame().to_world(at);
@@ -211,9 +222,7 @@ pub(crate) struct Round {
 /// The rounds of the whales that could be seen from `focus`.
 pub(crate) fn rounds(c: &Continent, focus: Vec3) -> Vec<Round> {
     const TURN_M: f32 = 15.;
-    c.map
-        .valleys()
-        .iter()
+    wide(c)
         .map(|v| {
             let [x, z] = v.frame().to_world([0., 0.5 * (v.ahead_m - v.back_m)]);
             let half_m = 0.5 * (v.ahead_m + v.back_m) - TURN_M - 24.;
@@ -235,7 +244,7 @@ mod tests {
         let data = solvane_base::repo::data();
         let c = crate::land::game_continent(data, crate::land::game_area().unwrap(), 8.).unwrap();
         let sea = c.map.frame.sea_level_m;
-        for v in c.map.valleys() {
+        for v in wide(&c) {
             let reach = v.half_m + v.ahead_m.max(v.back_m);
             let at = Vec2::from(v.at);
             let (mut coral, mut grass) = (0, 0);

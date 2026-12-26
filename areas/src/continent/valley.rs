@@ -4,6 +4,10 @@
 //! small reefs in the sand that lead the eye on. This is the ground; the game
 //! plants it (`solvane_game::land::seabed::valley`). The picture it follows is
 //! `calibration/seabed/concept/views/whale-valley.webp`.
+//!
+//! A night reef is the same ground made narrow: a lane of sand between two
+//! ridges, for corals that glow in the dark
+//! (`solvane_game::land::seabed::night`, `night-reef.webp`).
 
 use super::{bedrock, Continent};
 use crate::flat::{dist, Frame};
@@ -22,11 +26,24 @@ struct ValleyFile {
     valleys: Vec<ValleySpec>,
 }
 
+/// What lives in a valley, and with it how it is shaped and planted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Life {
+    /// Wide and open: a ridge, a meadow, and whales over it.
+    #[default]
+    Whales,
+    /// A lane between two ridges whose corals glow by night.
+    Night,
+}
+
 /// One entry of `valleys.json`; its note says what each field means.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ValleySpec {
     pub id: String,
+    #[serde(default)]
+    pub life: Life,
     pub at: P2,
     pub yaw_deg: f32,
     pub ahead_m: f32,
@@ -38,6 +55,21 @@ pub struct ValleySpec {
     pub slope_m: f32,
     #[serde(default)]
     pub isles: Vec<Islet>,
+    /// Low arches of broken rock, for a night reef.
+    #[serde(default)]
+    pub arches: Vec<Bow>,
+}
+
+/// An arch one can swim through: its middle in metres to the side and ahead,
+/// how it is turned against the valley (0 spans the lane), how wide it opens
+/// and how high.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Bow {
+    pub at: P2,
+    pub turn_deg: f32,
+    pub span_m: f32,
+    pub high_m: f32,
 }
 
 /// A small reef in the sand: metres to the side and ahead.
@@ -65,19 +97,42 @@ impl ValleySpec {
 /// Whales pass this far under the surface at the most, and nothing of a
 /// valley may come nearer to it than this.
 pub const CLEAR_M: f32 = 10.5;
+/// The rock of a night reef stays this far under it.
+pub const NIGHT_CLEAR_M: f32 = 4.5;
+
+impl Life {
+    /// The water left over the highest rock, m.
+    pub fn clear_m(self) -> f32 {
+        match self {
+            Life::Whales => CLEAR_M,
+            Life::Night => NIGHT_CLEAR_M,
+        }
+    }
+
+    /// The narrowest and the widest it may reach to either side, and its
+    /// sand, m.
+    fn bounds(self) -> [std::ops::Range<f32>; 2] {
+        match self {
+            Life::Whales => [40.0..90.0, 6.0..20.0],
+            Life::Night => [24.0..50.0, 3.0..8.0],
+        }
+    }
+}
 
 pub(crate) fn load(path: &Path) -> Result<Vec<ValleySpec>, AreaError> {
     let file: ValleyFile = crate::read(path)?;
     for v in &file.valleys {
         let reaches = |s: &Islet| s.at[0].abs() < v.half_m && s.at[1] > -v.back_m && s.at[1] < v.ahead_m;
         let top = v.isles.iter().map(|s| s.height_m).fold(v.ridge_m.max(v.slope_m), f32::max);
-        if !(40.0..90.0).contains(&v.half_m)
+        let [half, sand] = v.life.bounds();
+        if !half.contains(&v.half_m)
             || !(80.0..220.0).contains(&v.ahead_m)
             || !(20.0..100.0).contains(&v.back_m)
-            || !(6.0..20.0).contains(&v.sand_m)
+            || !sand.contains(&v.sand_m)
             || !v.isles.iter().all(reaches)
             || v.deep_m > 26.0
-            || v.deep_m - top < CLEAR_M
+            || v.deep_m - top < v.life.clear_m()
+            || v.arches.iter().any(|a| !(3.0..9.0).contains(&a.span_m) || !(2.6..7.0).contains(&a.high_m))
         {
             return crate::bad(format!("{}: valley {}: out of bounds", path.display(), v.id));
         }
@@ -90,6 +145,8 @@ const WANDER_M: f32 = 4.0;
 /// The ridge climbs over this width, the slope of grass over that, m.
 const RIDGE_M: f32 = 15.0;
 const SLOPE_M: f32 = 24.0;
+/// The walls of a night reef's lane climb over this width.
+const WALL_M: f32 = 8.5;
 /// It runs out into the sea's own bed over this width, m.
 const EDGE_M: f32 = 22.0;
 /// A bed of the rock is this thick.
@@ -98,6 +155,7 @@ const BED_M: f32 = 1.1;
 /// What such a valley is at a point.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Trough {
+    pub life: Life,
     /// How much of it lies here, 0 at its edge to 1.
     pub share: f32,
     /// How much of the sand down its middle, clear of the small reefs.
@@ -153,8 +211,12 @@ impl Valley {
         let [side, ahead] = self.spec.frame().to_own([x, z]);
         let off = side - self.wander(ahead);
         // Tongues of sand reach into both sides.
-        let bank = off.abs() - self.spec.sand_m + 5.0 * fbm2(self.seed ^ 4, x / 13.0, z / 13.0, 2);
-        let (ridge, slope) = if off > 0.0 {
+        let life = self.spec.life;
+        let tongues = if life == Life::Night { 2.6 } else { 5.0 };
+        let bank = off.abs() - self.spec.sand_m + tongues * fbm2(self.seed ^ 4, x / 13.0, z / 13.0, 2);
+        let (ridge, slope) = if life == Life::Night {
+            (smoothstep(0.0, WALL_M, bank), 0.0)
+        } else if off > 0.0 {
             (smoothstep(0.0, RIDGE_M, bank), 0.0)
         } else {
             (0.0, smoothstep(0.0, SLOPE_M, bank))
@@ -166,7 +228,7 @@ impl Valley {
             .map(|s| 1.0 - dist([side, ahead], s.at) / s.reach_m())
             .fold(0.0, f32::max);
         let sand = (1.0 - smoothstep(-1.5, 2.0, bank)) * (1.0 - smoothstep(0.0, 0.2, isle));
-        Some(Trough { share, sand, ridge, slope, isle, off, ahead, yaw_deg: self.spec.yaw_deg })
+        Some(Trough { life, share, sand, ridge, slope, isle, off, ahead, yaw_deg: self.spec.yaw_deg })
     }
 
     /// Its floor on the bed `h` of a sea at `sea`.
@@ -197,13 +259,17 @@ impl Valley {
 /// past its edge it fades into the region's own.
 pub const VALLEY_WATER: &str = "whale_valleys";
 const CLEAR_WATER_M: f32 = 50.0;
+/// The same for the water of a night reef.
+pub const NIGHT_WATER: &str = "night_reefs";
 
 impl Continent {
     /// The clear water of a valley, by its share.
     pub(super) fn valley_water(&self, x: f32, z: f32) -> Option<(&'static str, f32)> {
-        let off = self.valleys.iter().map(|a| a.outside(x, z)).fold(f32::MAX, f32::min);
+        let near = self.valleys.iter().map(|a| (a.outside(x, z), a.spec.life));
+        let (off, life) = near.min_by(|a, b| a.0.total_cmp(&b.0))?;
         let share = 1.0 - smoothstep(0.0, CLEAR_WATER_M, off);
-        (share > 0.01).then_some((VALLEY_WATER, share))
+        let water = if life == Life::Night { NIGHT_WATER } else { VALLEY_WATER };
+        (share > 0.01).then_some((water, share))
     }
 
     pub(super) fn raise_valleys(&mut self) {
@@ -230,8 +296,9 @@ mod tests {
     #[test]
     fn a_valley_has_sand_between_its_ridge_and_its_slope() {
         let map = crate::world::WorldMap::load(&solvane_base::repo::data(), "veridia").unwrap();
-        assert!(!map.valleys().is_empty());
-        for spec in map.valleys() {
+        let whales = |v: &&ValleySpec| v.life == Life::Whales;
+        assert!(map.valleys().iter().any(|v| whales(&v)));
+        for spec in map.valleys().iter().filter(whales) {
             let v = Valley::new(spec.clone(), map.seed);
             let (mut sandy, mut sides, mut cuts) = (0, [0, 0], 0);
             for ahead in (-spec.back_m as i32 + 24..spec.ahead_m as i32 - 24).step_by(2) {
@@ -255,6 +322,35 @@ mod tests {
                 assert!(up > 0.7 * s.height_m, "the reef at {:?} is {up} m high", s.at);
             }
             assert_eq!(v.raise(-30.0, v.bbox[0] - 1.0, v.bbox[1], 0.0), -30.0);
+        }
+    }
+
+    /// A night reef is a lane of sand between two walls of rock, wide enough
+    /// to swim along, with water left over their tops.
+    #[test]
+    fn a_night_reef_is_a_lane_between_two_walls() {
+        let map = crate::world::WorldMap::load(&solvane_base::repo::data(), "veridia").unwrap();
+        let night = |v: &&ValleySpec| v.life == Life::Night;
+        assert!(map.valleys().iter().any(|v| night(&v)));
+        for spec in map.valleys().iter().filter(night) {
+            let v = Valley::new(spec.clone(), map.seed);
+            let (mut open, mut walls, mut cuts) = (0, [0, 0], 0);
+            for ahead in (-spec.back_m as i32 + 24..spec.ahead_m as i32 - 24).step_by(2) {
+                let ahead = ahead as f32;
+                let up = |off: f32| {
+                    let [x, z] = spec.frame().to_world([v.wander(ahead) + off, ahead]);
+                    let up = v.raise(-spec.deep_m, x, z, 0.0) + spec.deep_m;
+                    assert!(spec.deep_m - up >= NIGHT_CLEAR_M - 0.2, "{up} m high, {off} m off, {ahead} m ahead");
+                    up
+                };
+                cuts += 1;
+                open += usize::from([-2.0, 0.0, 2.0].iter().filter(|m| up(**m) < 1.2).count() >= 2);
+                for (wall, side) in walls.iter_mut().zip([1.0, -1.0]) {
+                    *wall += usize::from((9..17).any(|m| up(side * m as f32) > 0.6 * spec.ridge_m));
+                }
+            }
+            assert!(open * 10 > cuts * 8, "open in {open} of {cuts} cuts");
+            assert!(walls.iter().all(|s| s * 10 > cuts * 8), "walls in {walls:?} of {cuts} cuts");
         }
     }
 }
