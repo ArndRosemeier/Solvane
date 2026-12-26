@@ -118,6 +118,9 @@ pub struct MobNet {
     /// The seed of the weapon it carries.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub arms: Option<u64>,
+    /// How far its body reaches from its middle (m), when it is not a person's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub girth_m: Option<f32>,
     /// On the wing to another place (host_flight.rs).
     #[serde(default, skip_serializing_if = "is_false")]
     pub aloft: bool,
@@ -325,6 +328,7 @@ pub(super) fn mob_net(host: &Host, m: &Mob) -> MobNet {
         act: m.act,
         veteran: m.veteran,
         arms: m.arms,
+        girth_m: (m.girth_m != super::host_room::PERSON_M).then_some(m.girth_m),
         aloft: m.aloft,
         underground: m.underground,
         watch: host.camps.get(m.camp).is_some_and(|c| c.watch.is_some()),
@@ -350,6 +354,7 @@ fn parked_mob_net(unit: UnitId, now: f32) -> MobNet {
         act: LifeAct::Idle,
         veteran: None,
         arms: None,
+        girth_m: None,
         aloft: false,
         underground: false,
         watch: false,
@@ -1008,6 +1013,7 @@ impl Host {
                         m.speed_mps = s.speed();
                     }
                 }
+                self.take_girth(id, mob.girth_m.unwrap_or(super::host_room::PERSON_M));
                 self.mobs.set_gone(id, mob.gone);
             }
             Born::Player { who, avatar } => {
@@ -1109,6 +1115,7 @@ impl Host {
             self.camp_mobs.entry(m.camp).or_default().push(u);
         }
         self.bind_fixture_actor(&m.creature, u);
+        self.take_girth(u, m.girth_m.unwrap_or(super::host_room::PERSON_M));
         Ok(())
     }
 
@@ -1262,6 +1269,7 @@ impl Host {
             if let Some(mm) = self.mobs.get_mut(&m.unit) {
                 apply_mob(mm, m);
             }
+            self.take_girth(m.unit, m.girth_m.unwrap_or(super::host_room::PERSON_M));
             self.mobs.set_gone(m.unit, m.gone);
         }
         for (u, s) in &t.seen {

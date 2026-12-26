@@ -362,6 +362,8 @@ pub struct Unit {
     hp: f32,
     pools: BTreeMap<Resource, f32>,
     pos: Pos,
+    /// How much farther than a person's its body reaches from its middle (m).
+    bulk_m: f32,
     statuses: Vec<Status>,
     ready_at: BTreeMap<String, f32>,
     /// Mutate only via Fight::toggle_meditation and activity interrupts.
@@ -558,6 +560,7 @@ impl Unit {
             hp,
             pools,
             pos,
+            bulk_m: 0.0,
             statuses: Vec::new(),
             ready_at: BTreeMap::new(),
             meditating: false,
@@ -597,6 +600,7 @@ impl Unit {
             hp: 0.0,
             pools: BTreeMap::new(),
             pos: [0.0; 3],
+            bulk_m: 0.0,
             statuses: Vec::new(),
             ready_at: BTreeMap::new(),
             meditating: false,
@@ -1952,6 +1956,23 @@ impl<'r> Fight<'r> {
         self.space_distance(self.units[a].pos, self.units[b].pos)
     }
 
+    /// How much farther than a person's the body of `id` reaches from its
+    /// middle (m, 0 at first): reach counts from there ([`Self::gap`]).
+    pub fn set_bulk(&mut self, id: UnitId, bulk_m: f32) {
+        self.units[id].bulk_m = bulk_m;
+    }
+
+    /// The way from `a` to `b` as blows and spells measure it: between two
+    /// people from middle to middle, and less by whatever a bigger body fills
+    /// of it. One stands before a dragon's claws, never under its belly.
+    pub fn gap(&self, a: UnitId, b: UnitId) -> f32 {
+        (self.distance(a, b) - self.bulks(a, b)).max(0.0)
+    }
+
+    fn bulks(&self, a: UnitId, b: UnitId) -> f32 {
+        self.units[a].bulk_m + self.units[b].bulk_m
+    }
+
     /// Whether `a` sees `b` (always on the line).
     pub fn sees(&self, a: UnitId, b: UnitId) -> bool {
         self.space_sees(self.units[a].pos, self.units[b].pos)
@@ -2076,7 +2097,7 @@ impl<'r> Fight<'r> {
             return;
         };
         let drawing = (self.units[id].cast.as_ref()).is_some_and(|c| c.ability.min_range > 0.0);
-        let d = self.selected_foe(id).map(|t| self.distance(id, t));
+        let d = self.selected_foe(id).map(|t| self.gap(id, t));
         let close = &mut self.units[id].close;
         *close = match d {
             None => false,
@@ -2409,12 +2430,12 @@ impl<'r> Fight<'r> {
         if target != user {
             let in_range = match ab.caster_pulse() {
                 Some(area) => self.within_pulse(user, target, area),
-                None => self.distance(user, target) <= self.cast_range(user, ab) + 0.05,
+                None => self.gap(user, target) <= self.cast_range(user, ab) + 0.05,
             };
             if !in_range {
                 return Err(Refused::Range);
             }
-            if ab.min_range > 0.0 && self.distance(user, target) < ab.min_range - 0.05 {
+            if ab.min_range > 0.0 && self.gap(user, target) < ab.min_range - 0.05 {
                 return Err(Refused::TooClose);
             }
             if !*visible.get_or_insert_with(|| self.sees(user, target)) {
@@ -2779,7 +2800,7 @@ impl<'r> Fight<'r> {
                     .filter(|t| *t != target)
                     .map(|t| self.toward(t, target))
                     .unwrap_or(dir);
-                let reach = self.units[user].sheet.reach * 0.6;
+                let reach = self.units[user].sheet.reach * 0.6 + self.bulks(user, target);
                 let to = self.units[target].pos;
                 self.units[user].pos = [to[0] + back[0] * reach, to[1], to[2] + back[2] * reach];
             }
@@ -2792,7 +2813,7 @@ impl<'r> Fight<'r> {
             let step = if m.self_move > 0.0 {
                 // In the world a charge stops at reach instead of on top of the target.
                 let stop = if self.space.is_some() {
-                    self.units[user].sheet.reach * 0.8
+                    self.units[user].sheet.reach * 0.8 + self.bulks(user, target)
                 } else {
                     0.0
                 };
@@ -2809,7 +2830,7 @@ impl<'r> Fight<'r> {
             self.emit(|_| FightEvent::Moved { unit: user, kind });
         }
         if m.pull_target {
-            let reach = self.units[user].sheet.reach * 0.8;
+            let reach = self.units[user].sheet.reach * 0.8 + self.bulks(user, target);
             let from = self.units[user].pos;
             self.units[target].pos = [
                 from[0] + dir[0] * reach,
@@ -4175,7 +4196,7 @@ impl<'r> Fight<'r> {
             Some(CastStop::TargetDead)
         } else if c.ability.target == TargetKind::Enemy && !self.can_target_foe(id, c.target) {
             Some(CastStop::InvalidTarget)
-        } else if self.distance(id, c.target) > self.cast_range(id, &c.ability) + 1.0 {
+        } else if self.gap(id, c.target) > self.cast_range(id, &c.ability) + 1.0 {
             Some(CastStop::OutOfRange)
         } else if (dodgeable || c.ability.target == TargetKind::Ally) && !self.sees(id, c.target) {
             Some(CastStop::OutOfSight)
@@ -4496,7 +4517,7 @@ impl<'r> Fight<'r> {
         let new = match (cur, best) {
             (None, Some((b, _))) => Some(b),
             (Some(c0), Some((b, bt))) if b != c0 => {
-                let flip = if self.distance(id, b) <= u.sheet.reach + 0.5 {
+                let flip = if self.gap(id, b) <= u.sheet.reach + 0.5 {
                     c.threat_flip_melee
                 } else {
                     c.threat_flip_ranged
@@ -4686,7 +4707,7 @@ impl<'r> Fight<'r> {
             }
         }
         let cast = ab.cast / (1.0 + self.haste(id, Stat::SpellHaste));
-        let arrives = (self.distance(id, t) - self.units[t].sheet.reach).max(0.0) / its_speed;
+        let arrives = (self.gap(id, t) - self.units[t].sheet.reach).max(0.0) / its_speed;
         arrives < cast + 0.3
     }
 
@@ -4755,7 +4776,7 @@ impl<'r> Fight<'r> {
             && u.cast.is_none()
         {
             let reach = self.arms(id).reach;
-            if self.distance(id, t) <= reach + 0.05 && self.sees(id, t) {
+            if self.gap(id, t) <= reach + 0.05 && self.sees(id, t) {
                 self.aggro(t, id);
             }
         }
@@ -4781,7 +4802,7 @@ impl<'r> Fight<'r> {
             return;
         }
         let arms = self.arms(id);
-        if self.distance(id, t) > arms.reach + 0.05 {
+        if self.gap(id, t) > arms.reach + 0.05 {
             return;
         }
         if !self.sees(id, t) {
