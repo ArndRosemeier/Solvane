@@ -366,6 +366,22 @@ impl Wardrobe {
         }
     }
 
+    /// Checks clothes in these clips of the body too, beside the usual
+    /// [`CHECK_CLIPS`]: a player's runs and strokes, which bend the waist and
+    /// the shoulders far more than a walk does.
+    pub fn strained_by(mut self, clips: impl IntoIterator<Item = String>) -> Self {
+        let body = self.body();
+        let usual = CHECK_CLIPS.iter().map(|c| c.to_string());
+        let all = usual.filter(|c| body.find_clip(c).is_some()).chain(clips).collect();
+        self.check_in(all);
+        self
+    }
+
+    fn body(&self) -> Arc<AnimatedModel> {
+        let closet = self.closet.lock().expect("the wardrobe's closet is not poisoned");
+        closet.body.clone()
+    }
+
     fn make(
         dir: &Path,
         body: Arc<AnimatedModel>,
@@ -509,6 +525,29 @@ const CHECK_CLIPS: &[&str] = &["idle", "walk", "jog", "run"];
 /// At how many moments of each clip a mob's clothes are checked: fewer than a
 /// player's, for a faction has up to 20 looks to dress when one comes near.
 const CROWD_STEPS: usize = 6;
+
+/// Which of the garments worn together leave their skirt off: those with one
+/// that hangs at least as low over it (a shirt's under a jerkin's or a robe's).
+/// It would only come through, or peep out below in a stride.
+fn skirts_under(worn: &[&Garment]) -> Vec<bool> {
+    let hem = |g: &&Garment| {
+        let skirt = g.skirt.as_ref()?;
+        let points = skirt.meshes.iter().flat_map(|m| m.positions.iter());
+        Some((g.file.layer, points.map(|p| p.y).fold(f32::MAX, f32::min)))
+    };
+    let hems: Vec<Option<(f32, f32)>> = worn.iter().map(hem).collect();
+    let over = |&(layer, low): &(f32, f32)| {
+        hems.iter().flatten().any(|&(l, y)| l > layer && y <= low)
+    };
+    hems.iter().map(|h| h.as_ref().is_some_and(over)).collect()
+}
+
+/// At how many moments of each of `clips` clips a player's clothes are
+/// checked: about [`PLAYER_POSES`] poses in all, but no clip only here and there.
+fn player_steps(clips: usize) -> usize {
+    (PLAYER_POSES / clips.max(1)).clamp(10, 24)
+}
+const PLAYER_POSES: usize = 100;
 
 /// How near (metres, at rest) a drawn point of a garment must be to a skin
 /// point for the garment's mask to still cover it.
@@ -727,12 +766,11 @@ impl Closet {
             self.garment(&w.id)?;
         }
         if self.dresser.is_none() {
-            let steps = if self.player { 24 } else { CROWD_STEPS };
-            let mut style = DressStyle::skin(SKIN_MATERIALS).checked_in(&self.check_clips()?, steps);
-            if !self.player {
-                // Its skirts do not swing out of the way of the legs.
-                style = style.tucked();
-            }
+            let clips = self.check_clips()?;
+            let steps = if self.player { player_steps(clips.len()) } else { CROWD_STEPS };
+            let style = DressStyle::skin(SKIN_MATERIALS).checked_in(&clips, steps);
+            // A crowd's skirts do not swing out of the way of the legs.
+            let style = if self.player { style.drawn_in() } else { style.tucked() };
             self.dresser = Some(Dresser::new(self.body.clone(), style)?);
         }
         let body_index = self
@@ -743,6 +781,7 @@ impl Closet {
         // Keep the masks separate. A union can bridge an opening between garments.
         let mut masks: Vec<(usize, &[u32])> = Vec::new();
         let skirts: Vec<String> = wear.iter().map(|w| format!("{} skirt", w.id)).collect();
+        let under = skirts_under(&wear.iter().map(|w| &self.garments[&w.id]).collect::<Vec<_>>());
         // Which worn thing each part belongs to: a robe comes in two.
         let mut owner = Vec::with_capacity(wear.len());
         let mut parts = Vec::with_capacity(wear.len());
@@ -784,7 +823,7 @@ impl Closet {
             owner.push(gi);
             // A robe's skirt swings by itself. As one cloth with its top, the
             // wide sleeves would swing too and catch in the skirt.
-            if let Some(skirt) = &g.skirt {
+            if let Some(skirt) = g.skirt.as_ref().filter(|_| !under[gi]) {
                 let hung = engine::dress::Garment::new(&skirts[gi], skirt, g.file.layer);
                 parts.push(hung.cloth(true));
                 owner.push(gi);
@@ -1420,6 +1459,19 @@ mod tests {
             &EngineLimits::default(),
         )
         .expect("the base loads");
+        clipping_on(base, body, wear, clips, steps, &[])
+    }
+
+    /// [`clipping_of`] on a body with `strains` baked on, which its clothes
+    /// are checked in as a player's are ([`Wardrobe::strained_by`]).
+    fn clipping_on(
+        base: &crate::character::Base,
+        body: AnimatedModel,
+        wear: &[Wear],
+        clips: &[&str],
+        steps: usize,
+        strains: &[&str],
+    ) -> (engine::dress::Clipping, engine::dress::Stretch) {
         let times = sample_times(&body, clips, steps);
         let times: Vec<(&str, &[f32])> = times.iter().map(|(c, t)| (*c, t.as_slice())).collect();
         let (plain, plain_layers) = plain_model(base, body.clone(), wear);
@@ -1436,7 +1488,8 @@ mod tests {
                 .unwrap();
             (i, body.meshes[i].indices.clone())
         });
-        let mut w = Wardrobe::new(&base.garments(), Arc::new(body));
+        let mut w = Wardrobe::new(&base.garments(), Arc::new(body))
+            .strained_by(strains.iter().map(|c| c.to_string()));
         w.dress_layered(wear).expect("dresses"); // garments read
         let t0 = std::time::Instant::now();
         let (model, layers) = w.dress_layered(wear).expect("dresses");
@@ -1469,7 +1522,7 @@ mod tests {
         wear: &[Wear],
     ) -> (AnimatedModel, Vec<Layered>) {
         let mut closet = Closet {
-            player: false,
+            player: true,
             plays: BTreeSet::new(),
             fit: None,
             dir: base.garments(),
@@ -1483,6 +1536,8 @@ mod tests {
             let g = closet.garment(&w.id).unwrap();
             parts.push((g.file.layer, index, &w.id));
         }
+        let worn: Vec<_> = wear.iter().map(|w| &closet.garments[&w.id]).collect();
+        let under = skirts_under(&worn);
         parts.sort_by(|a, b| a.0.total_cmp(&b.0));
         let mut layers: Vec<Layered> = body
             .meshes
@@ -1500,6 +1555,9 @@ mod tests {
             let g = &closet.garments[id];
             let first = body.meshes.len();
             body.attach_meshes(&g.model).unwrap();
+            if let Some(skirt) = g.skirt.as_ref().filter(|_| !under[index]) {
+                body.attach_meshes(skirt).unwrap();
+            }
             hidden.extend(g.file.hides.iter().copied());
             for i in first..body.meshes.len() {
                 layers.push(Layered {
@@ -1628,6 +1686,94 @@ mod tests {
         assert!(bad.is_empty(), "legs show through:\n{}", bad.join("\n"));
     }
 
+    /// The players' ratchet: each body and outfit may clip and tear no more
+    /// than `clipping-baseline.json` allows (one missing there allows nothing).
+    struct Ratchet {
+        path: PathBuf,
+        allowed: BTreeMap<String, [usize; 2]>,
+        bad: Vec<String>,
+        lowered: bool,
+    }
+
+    impl Ratchet {
+        fn load() -> Ratchet {
+            let path = solvane_base::repo::game().join("clipping-baseline.json");
+            let allowed = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+            Ratchet { path, allowed, bad: vec![], lowered: false }
+        }
+
+        /// Holds what was measured (through, torn) to the limit of `key`.
+        fn hold(&mut self, key: String, now: [usize; 2]) {
+            let allowed = self.allowed.get(&key).copied().unwrap_or([0, 0]);
+            if now[0] > allowed[0] || now[1] > allowed[1] {
+                self.bad.push(format!(
+                    "{key}: {} through, {} torn, allowed {} through, {} torn",
+                    now[0], now[1], allowed[0], allowed[1]
+                ));
+            } else if now != allowed {
+                self.lowered = true;
+                println!("{key}: down from {allowed:?} to {now:?}");
+                if now == [0, 0] {
+                    self.allowed.remove(&key);
+                } else {
+                    self.allowed.insert(key, now);
+                }
+            }
+        }
+
+        /// Fails over a limit; `GATE_UPDATE=1` writes what went down.
+        fn close(self) {
+            if self.lowered && engine::env::flag("GATE_UPDATE", false) && self.bad.is_empty() {
+                let mut text = serde_json::to_string_pretty(&self.allowed).unwrap();
+                text.push('\n');
+                std::fs::write(&self.path, text).unwrap();
+                println!("baseline lowered: {}", self.path.display());
+            }
+            assert!(
+                self.bad.is_empty(),
+                "clipping worse than the baseline:\n{}",
+                self.bad.join("\n")
+            );
+        }
+    }
+
+    /// Whether `GATE_BASES=a,b` leaves `id` in the run.
+    fn in_this_run(id: &str) -> bool {
+        engine::env::text("GATE_BASES").is_none_or(|o| o.split(',').any(|b| b == id))
+    }
+
+    /// A shirt under a jerkin with no belt over them, in the runs and strokes
+    /// of a staff: the back bends and twists there as in no walk, and slivers
+    /// of the shirt came through the leather (seen in play, 2026-12-26). A
+    /// ratchet like the gate below, with the same switches.
+    #[test]
+    #[ignore = "slow: dresses every base and bakes its staff clips, about 15 s each"]
+    fn a_shirt_stays_under_a_jerkin_in_runs_and_staff_strokes() {
+        let bases = crate::character::Base::all(solvane_base::repo::game()).unwrap();
+        let book = solvane_base::repo::data().join("looks/clips.json");
+        let book = crate::clips::ClipBook::load(book).unwrap();
+        let way = book.way(solvane_rules::data::WeaponStyle::Staff, Some("staff"));
+        let slots = ["run.travel", "run.forward", "attack"];
+        let strains: BTreeSet<String> = (slots.iter())
+            .flat_map(|s| book.slot_in(&way, s).expect("a staff has its moves").all())
+            .filter(|c| !c.starts_with("pack:"))
+            .cloned()
+            .collect();
+        let clips: Vec<&str> = strains.iter().map(String::as_str).collect();
+        let wear = ["briefs", "tailored/hose", "tailored/shoe", "tailored/tunic", "tailored/jerkin"]
+            .map(|g| Wear::plain(g.into(), None));
+        let mut ratchet = Ratchet::load();
+        for (id, base) in bases.iter().filter(|(id, _)| in_this_run(id)) {
+            let mut body = base.model().unwrap();
+            let assets = solvane_base::repo::assets();
+            crate::humanoids::bake(&mut body, &assets, &book, strains.clone()).unwrap();
+            let (r, tears) = clipping_on(base, body, &wear, &clips, 12, &clips);
+            println!("{id:12} {clips:?} {r}; tears {} worst {:.2}", tears.total(), tears.worst);
+            ratchet.hold(format!("{id} jerkin in fights"), [r.total(), tears.total()]);
+        }
+        ratchet.close();
+    }
+
     /// The anti-clipping gate: every people, both bodies, every kit, standing,
     /// walking and running, with the loose cloth simulated. A ratchet: each
     /// body and kit may clip and tear no more than `clipping-baseline.json`
@@ -1640,25 +1786,14 @@ mod tests {
     fn every_base_wears_every_kit_without_clipping() {
         let bases = crate::character::Base::all(solvane_base::repo::game()).unwrap();
         let looks = ItemLooks::load(solvane_base::repo::data().join("looks/items.json")).unwrap();
-        let path = solvane_base::repo::game().join("clipping-baseline.json");
-        let mut baseline: std::collections::BTreeMap<String, [usize; 2]> =
-            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
-        let mut bad = vec![];
+        let mut ratchet = Ratchet::load();
         let mut total = 0;
-        let mut lowered = false;
-        let only = engine::env::text("GATE_BASES");
         // Filter by silhouette for focused runs. A partial run must never
         // lower a limit shared with another tier.
         let filter = engine::env::text("GATE_KITS");
         assert!(filter.is_none() || !engine::env::flag("GATE_UPDATE", false));
         let mut measured = 0;
-        for (id, base) in &bases {
-            if only
-                .as_deref()
-                .is_some_and(|o| !o.split(',').any(|b| b == id))
-            {
-                continue;
-            }
+        for (id, base) in bases.iter().filter(|(id, _)| in_this_run(id)) {
             // All silhouettes of a weight have to meet the same existing
             // ceiling. Tighten only to the worst result across its tiers.
             let mut worst = BTreeMap::<String, [usize; 2]>::new();
@@ -1689,36 +1824,11 @@ mod tests {
                 counts[1] = counts[1].max(tears.total());
             }
             for (kit, now) in worst {
-                let key = format!("{id} {kit}");
-                let allowed = baseline.get(&key).copied().unwrap_or([0, 0]);
-                if now[0] > allowed[0] || now[1] > allowed[1] {
-                    bad.push(format!(
-                        "{key}: {} through, {} torn, allowed {} through, {} torn",
-                        now[0], now[1], allowed[0], allowed[1]
-                    ));
-                } else if now != allowed {
-                    lowered = true;
-                    println!("{key}: down from {allowed:?} to {now:?}");
-                    if now == [0, 0] {
-                        baseline.remove(&key);
-                    } else {
-                        baseline.insert(key, now);
-                    }
-                }
+                ratchet.hold(format!("{id} {kit}"), now);
             }
         }
         assert!(measured > 0, "no matching body or kit");
         println!("total {total}");
-        if lowered && engine::env::flag("GATE_UPDATE", false) && bad.is_empty() {
-            let mut text = serde_json::to_string_pretty(&baseline).unwrap();
-            text.push('\n');
-            std::fs::write(&path, text).unwrap();
-            println!("baseline lowered: {}", path.display());
-        }
-        assert!(
-            bad.is_empty(),
-            "clipping worse than the baseline:\n{}",
-            bad.join("\n")
-        );
+        ratchet.close();
     }
 }

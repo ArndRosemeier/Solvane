@@ -301,6 +301,7 @@ impl PlayerRig {
             own: self.own.clone(),
             in_hand: self.in_hand.clone(),
             taken_up: self.taken_up,
+            strains: self.strains.clone(),
             baked: self.baked,
             bake_s: self.bake_s,
             file: self.file.clone(),
