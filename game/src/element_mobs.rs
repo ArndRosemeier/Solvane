@@ -18,11 +18,27 @@ pub struct Now {
     pub feet: Vec3,
     pub yaw_deg: f32,
     pub height_m: f32,
+    /// One of the nearest ([`nearest`]): the others show no body.
+    pub near: bool,
     /// Until the blow that kills it has landed.
     pub standing: bool,
     pub hit_s: f32,
     pub dt: f32,
     pub seed: u32,
+}
+
+/// How many bodies of an element are drawn at once. A body of fire takes some
+/// forty of the 1024 volumes Engine draws, and the spells of a fight need theirs.
+const DRAWN: usize = 16;
+
+/// How far off the camera an elemental may stand to be drawn, from how far
+/// off each of them is: so many go in, no matter how many there are.
+pub fn nearest(mut off_m: Vec<f32>) -> f32 {
+    if off_m.len() <= DRAWN {
+        return f32::INFINITY;
+    }
+    off_m.sort_by(f32::total_cmp);
+    off_m[DRAWN - 1]
 }
 
 impl WildElement {
@@ -36,6 +52,11 @@ impl WildElement {
     }
 
     pub fn update(&mut self, world: &mut World, looks: &Summons, entity: EntityId, now: &Now) -> EngineResult<()> {
+        if !now.near {
+            self.body.remove(world);
+            self.body = ElementBody::default();
+            return Ok(());
+        }
         let look = &looks.bodies[&self.figure];
         self.time += now.dt;
         let striking = world.anim_state(entity) == Some("attack");
@@ -67,6 +88,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_crowd_of_elementals_fits_what_engine_draws() {
+        assert_eq!(nearest(vec![90.0; DRAWN]), f32::INFINITY);
+        let crowd: Vec<f32> = (0..40).rev().map(|i| i as f32).collect();
+        let far = nearest(crowd.clone());
+        assert_eq!(crowd.iter().filter(|&&d| d <= far).count(), DRAWN);
+        // Forty volumes and two liquids each, and room for the spells.
+        assert!(DRAWN * 40 < engine::MAX_FX_VOLUMES * 3 / 4);
+        assert!(DRAWN * 2 < engine::MAX_FX_LIQUIDS * 3 / 4);
+    }
+
+    #[test]
     fn every_creature_of_an_element_has_its_body() {
         let data = solvane_base::repo::data();
         let looks = crate::encounters::CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
@@ -80,7 +112,7 @@ mod tests {
             let entity = world.spawn_pivot(Place::new(0.0, 0.0, 0.0));
             // A pivot is no model to hide: the body alone.
             let mut wild = WildElement { figure: figure.clone(), body: ElementBody::default(), time: 0.0, strike: None };
-            let mut now = Now { feet: Vec3::ZERO, yaw_deg: 0.0, height_m: 2.0, standing: true, hit_s: 0.4, dt: 0.1, seed: 1 };
+            let mut now = Now { feet: Vec3::ZERO, yaw_deg: 0.0, height_m: 2.0, near: true, standing: true, hit_s: 0.4, dt: 0.1, seed: 1 };
             for _ in 0..12 {
                 wild.update(&mut world, &summons, entity, &now).unwrap();
             }

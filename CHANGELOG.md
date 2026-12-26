@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.911 (2026-12-26)
+
+- The game no longer stops when many creatures of fire, water or air stand together, as they do beyond the Veil. There is
+  room for four times as much flame at once (Engine 0.567), and of a great crowd only the nearest sixteen show their bodies.
+
 ## 0.910 (2026-12-26)
 
 - An enemy pushed back to where it first stood no longer hangs in the air above a slope: only what roosts on a rock stands
