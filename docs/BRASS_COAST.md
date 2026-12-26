@@ -196,6 +196,8 @@ Every open coast has a strand of its region's own ground (role `beach` in the bi
 
 West of Salvage Beach lies the first great reef, the Copper Gardens: 500 m of coral terraces with winding lanes of sand and a wall over deeper water ([reefs.json](../data/world/veridia/reefs.json)). Coral grows edge to edge there, the water is clearer than elsewhere, and streams of orange and blue fish pass over it. It follows the first of the [eight views](../calibration/seabed/concept/views); [the shots](../calibration/seabed/shots) show how near it comes. Seaward it ends in a drop-off (`drop` in the same file), after the second view: a wall that falls about 28 m in sheer faces and ledges, with shelves of broken rock over dark hollows, fans, whips and sponges on and under them, a deep blue beyond, silver shoals that turn beside the wall and [manta rays](../game/src/shallows/rays.rs) out in the open.
 
+Below the lighthouse near Valenport stands the first forest of giant kelp ([kelp.json](../data/world/veridia/kelp.json)), after the third view: pillars of kelp from broken rock up to the surface, where their crowns float and show from the shore, with a winding aisle of sand between them, sunbeams through the gaps and files of silver fish. Its water is a little greener than the open sea's, and its beams are stronger (`kelp_forests` in [light.json](../data/looks/light.json)).
+
 Underwater rock, corals and kelp wear texture sets of their own ([skin.rs](../game/src/shallows/skin.rs)). The broken beds of a reef are a few shared blocks that the stream places, not part of each reef's mesh.
 
 ### Diving the gardens

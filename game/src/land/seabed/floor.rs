@@ -33,7 +33,7 @@ pub(in crate::land) fn spare_shadows(world: &mut World, name: &str, set: LodId) 
     let kept = if [MEADOW, CRAWLERS].contains(&name) {
         0
     } else {
-        coral::shadowed(name).unwrap_or(usize::MAX)
+        coral::shadowed(name).or_else(|| forest::shadowed(name)).unwrap_or(usize::MAX)
     };
     for level in world.lod_levels(set)?.into_iter().skip(kept) {
         world.set_casts_shadow(level, false)?;

@@ -2,11 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.913 (2026-12-26)
+## 0.915 (2026-12-26)
 
 - The fire vents in the floors of Bel-Khaz, of the Frost Thane's hall and of the sump of Korrath look like what they are: the
   stone has burst open in jagged cracks with melt in them, sparks fly as a warning, then fire leaps out of the cracks. They
   were two glowing plates laid across each other.
+
+## 0.913 (2026-12-26)
+
+- **A forest of giant kelp stands in the sea below the lighthouse near Valenport.** Its pillars rise 9 to 14 m from broken,
+  overgrown rock to the surface, where their crowns float and show from above. A winding aisle of sand leads through it,
+  sunbeams fall through the gaps, and files of silver fish wind between the pillars.
+- Kelp and sea grass everywhere let the sun shine through their blades (Engine 0.566).
+- The low kelp and the plate corals of every reef have lighter shapes for farther off, so reefs draw faster.
 
 ## 0.912 (2026-12-26)
 
