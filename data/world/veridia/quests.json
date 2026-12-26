@@ -7208,7 +7208,7 @@
         {
           "kind": "discover",
           "fixture": "shallows/waterproof_book",
-          "text": "Find the yellow buoy. Follow Salvage Road west, then south to Salvage Beach. The buoy is about 90 m east of the Good Aunt. By default, hold C to dive, press F to inspect the book in the giant clam and hold Space to rise."
+          "text": "Find the yellow buoy. Follow Salvage Road west, then south to Salvage Beach. The buoy is about 90 m east of the Good Aunt. To dive, look down with the mouse and swim forward, or hold C. By default, press F to inspect the book in the giant clam and hold Space to rise."
         }
       ],
       "back": "Return to Rissa Brass at the Cinderwick market scales with the impression.",

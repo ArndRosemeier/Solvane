@@ -200,14 +200,14 @@ impl SwimCheck {
             3 if now > self.at + OUT_S => {
                 self.step = 4;
                 self.at = now;
-                vec![Intent::Rise(-1.0)]
+                vec![Intent::SwimAim(-45.0)]
             }
-            // Dive, then come up.
+            // Dive by looking down, then come up.
             4 if now > self.at + DIVE_S => {
                 self.step = 5;
                 self.at = now;
                 let yaw = self.shore.map_or(0.0, |(_, y)| y) + 180.0;
-                vec![Intent::Rise(1.0), Intent::Face { yaw_deg: yaw }]
+                vec![Intent::SwimAim(0.0), Intent::Rise(1.0), Intent::Face { yaw_deg: yaw }]
             }
             5 if now > self.at + UP_S => {
                 if !swimming || now > self.at + BACK_S {
