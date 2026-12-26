@@ -145,6 +145,10 @@ pub fn recoil(
     let Some(body) = bodies.get(*target).filter(|_| *amount > 0.0) else {
         return Ok(());
     };
+    // A body of water, fire or air has no bones to throw (`ElementBody`).
+    if world.anim_state(body.entity).is_none() {
+        return Ok(());
+    }
     let feet = |world: &World, id| world.world_transform(id).map(|m| m.w_axis.truncate());
     let at = feet(world, body.entity)?;
     let from = match bodies.get(*user).filter(|_| user != target) {
@@ -185,5 +189,22 @@ mod tests {
         assert_eq!(blow_of(&mage, still, false), Some("attack"));
         assert_eq!(blow_of(&mage, still, true), Some("release"));
         assert_eq!(blow_of(&mage, casting, false), None, "a swing breaks no cast");
+    }
+
+    #[test]
+    fn a_blow_on_a_body_without_bones_goes_through() {
+        use solvane_rules::Side;
+        let rules = solvane_rules::test_rules();
+        let mut fight = Fight::new(&rules, 1, 0.05);
+        let pet = fight.add_unit(rules.pet_sheet("water_elemental", 10).unwrap(), Side::Players, 0.0);
+        fight.enable_events();
+        fight.harm(pet, 5.0, Cause::Swing);
+        let mut world = World::new();
+        let entity = world.spawn_pivot(Place::new(0.0, 0.0, 0.0));
+        let mut bodies = crate::fx::Bodies::default();
+        bodies.units.insert(pet, crate::fx::Body { entity, alive: true, height_m: 1.8 });
+        let hits: Vec<_> = fight.take_events().into_iter().filter(|e| matches!(e, FightEvent::Hit { .. })).collect();
+        assert_eq!(hits.len(), 1);
+        recoil(&mut world, &bodies, &fight, &hits[0]).unwrap();
     }
 }
