@@ -3,6 +3,7 @@
 pub(crate) mod coral;
 mod floor;
 pub(super) use floor::spare_shadows;
+pub(crate) mod forest;
 mod garden;
 mod rock;
 #[cfg(test)]
@@ -41,8 +42,6 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
             Ok(block)
         }),
         (FANS, 4, 51., |n| skin::coral(reef::outcrop(n)?)),
-        (PLATES, 3, 55., |n| skin::coral(reef::plates(n)?)),
-        (KELP, 3, 56., |n| skin::blades(kelp::model(n)?, 2.9, 0.42)),
         (IVORY, 1, 50., |_| skin::coral(kelp::fan()?)),
     ] {
         let mut variants = vec![];
@@ -51,7 +50,25 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
         }
         out.push((kind.into(), true, variants));
     }
+    // The two that stand in thickets have lighter shapes for farther off.
+    let set = |make: &dyn Fn(u64) -> EngineResult<Vec<LodLevel>>| {
+        (1..=3).map(|n| Ok((make(n)?, Footing::None))).collect::<EngineResult<Vec<_>>>()
+    };
+    let plates = set(&|n| {
+        let near = skin::coral(reef::plates(n)?)?;
+        let (middle, far) = (near.simplified(0.4), near.simplified(0.16));
+        Ok(vec![LodLevel::new(near, 11.), LodLevel::new(middle, 26.), LodLevel::new(far, 55.)])
+    })?;
+    out.push((PLATES.into(), true, plates));
+    let tufts = set(&|n| {
+        [(20, 11.), (8, 26.), (4, 56.)]
+            .into_iter()
+            .map(|(cuts, until)| Ok(LodLevel::new(skin::blades(kelp::tuft(n, cuts)?, 2.9, 0.42)?, until)))
+            .collect()
+    })?;
+    out.push((KELP.into(), true, tufts));
     coral::prepare(out)?;
+    forest::prepare(out)?;
     floor::prepare(out)
 }
 
@@ -68,6 +85,12 @@ impl Water {
     }
 }
 
+/// Do a great reef or the rocks of a kelp forest stand this near? The blocks
+/// and slabs that the land lays on steep ground keep off.
+pub(super) fn own_rock_near(c: &Continent, x: f32, z: f32) -> bool {
+    coral::near(c, x, z) || c.kelp(x, z).is_some()
+}
+
 /// Respect the authored water columns, including the ascent at the bell,
 /// the diver's first trip out from the beach, and the siphon route.
 fn protected(c: &Continent, x: f32, z: f32, radius: f32) -> bool {
@@ -82,10 +105,11 @@ fn near_find(c: &Continent, x: f32, z: f32, room_m: impl Fn(&str) -> f32) -> boo
 }
 
 /// What the land above keeps for itself (decks, dungeons, roads and places),
-/// and the great reefs, which grow their own.
+/// and the great reefs and the forests of kelp, which grow their own.
 fn reserved(c: &Continent, x: f32, z: f32, radius: f32) -> bool {
     c.under_deck(x, z)
         || coral::holds(c, x, z)
+        || forest::holds(c, x, z)
         || c.dungeon_at(x, z).is_some()
         || c.flood_level(x, z).is_some()
         || c.road_at(x, z)
@@ -203,7 +227,7 @@ fn survey_water(
     occupied: &impl Fn(f32, f32) -> bool,
 ) -> Option<Site> {
     let p = w.bed;
-    if protected(c, p.x, p.z, 2.) || coral::within(c, p.x, p.z, 11.) || occupied(p.x, p.z) {
+    if protected(c, p.x, p.z, 2.) || coral::within(c, p.x, p.z, 11.) || forest::within(c, p.x, p.z, 11.) || occupied(p.x, p.z) {
         return None;
     }
     let mut rng = Rng::new(seed);
@@ -327,8 +351,9 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) -> EngineResul
         })?;
         tile.spawn_solid(mesh, Place::new(origin.x, 0., origin.z));
     }
-    floor::stream(land, c, tile, &|x, z| !occupied(x, z) && !coral::holds(c, x, z));
+    floor::stream(land, c, tile, &|x, z| !occupied(x, z) && !coral::holds(c, x, z) && !forest::holds(c, x, z));
     coral::stream(land, c, tile);
+    forest::stream(land, c, tile);
     Ok(())
 }
 
