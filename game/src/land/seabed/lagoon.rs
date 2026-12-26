@@ -69,6 +69,23 @@ const RINGS: [Ring; 3] = [
     ),
 ];
 
+/// How high a kind stands over its foot at scale 1, m: read from the models
+/// in `game/assets/props/reef/`, the tallest of a kind.
+fn tall(kind: &str) -> f32 {
+    match kind {
+        LAGOON_LUMP => 1.9,
+        FAN => 1.55,
+        SPONGES => 1.3,
+        TABLE | LAGOON_TABLE => 1.15,
+        ANTLER | STAGHORN | BRAIN => 1.,
+        _ => 0.9,
+    }
+}
+
+/// Under the still surface everything ends this deep at the highest, m: in
+/// the trough of a wave no coral may stand out of the water.
+const UNDER_M: f32 = 0.6;
+
 /// Grow one head: corals side by side from the crown outwards.
 fn head(c: &Continent, isle: &Isle, put: &mut dyn FnMut(&'static str, Place)) {
     let mut rng = Rng::new(isle.seed ^ SALT);
@@ -78,7 +95,9 @@ fn head(c: &Continent, isle: &Isle, put: &mut dyn FnMut(&'static str, Place)) {
         let to = Vec2::from_angle(n as f32 * 2.4 + rng.range([-0.5, 0.5])) * isle.wide_m * rng.range([0.1, 0.85]);
         let p = Vec2::from(isle.at) + to;
         let size = rng.range([0.8, 1.35]) * (0.62 + 0.09 * isle.wide_m);
-        let at = Place::new(p.x, c.drawn_height(p.x, p.y) - 0.42 * size, p.y);
+        let ground = c.drawn_height(p.x, p.y);
+        let size = size.min((c.map.frame.sea_level_m - UNDER_M - ground) / (tall(LAGOON_LUMP) - 0.42));
+        let at = Place::new(p.x, ground - 0.42 * size, p.y);
         put(LAGOON_LUMP, at.with_yaw_deg(rng.range([-180., 180.])).with_scale(size));
     }
     // Two or three corals to each square metre.
@@ -93,10 +112,12 @@ fn head(c: &Continent, isle: &Isle, put: &mut dyn FnMut(&'static str, Place)) {
         let kinds = RINGS[ring].1;
         let pick = if rng.chance(0.45) { own.rotate_left(9 * ring as u32) } else { rng.next_u64() };
         let (kind, size, sunk) = kinds[(pick % kinds.len() as u64) as usize];
-        // A great head carries greater corals.
-        let size = rng.range(size) * (0.72 + 0.07 * isle.wide_m);
+        // A great head carries greater corals, as far as the water lets them.
+        let ground = c.drawn_height(p.x, p.y);
+        let room = c.map.frame.sea_level_m - UNDER_M - ground;
+        let size = (rng.range(size) * (0.72 + 0.07 * isle.wide_m)).min(room / tall(kind));
         let lean = if ring == 0 { 6. } else { 13. };
-        let foot = c.drawn_height(p.x, p.y) - sunk * size;
+        let foot = ground - sunk * size;
         put(
             kind,
             Place::new(p.x, foot, p.y)
@@ -243,7 +264,8 @@ mod tests {
             grow(&c, min, max, &mut |kind, _, at| {
                 let p = at.position;
                 let level = c.water_level(p.x, p.z).unwrap();
-                assert!(p.y < level - 0.5, "{kind} at {p} under a sea at {level}");
+                let top = p.y + tall(kind) * at.scale;
+                assert!(top < level - 0.4, "{kind} at {p} reaches {top} in a sea at {level}");
                 match kind {
                     MEADOW => grass += 1,
                     ANTLER | STAGHORN | BRAIN | TABLE | LAGOON_TABLE | SPONGES => corals += 1,
