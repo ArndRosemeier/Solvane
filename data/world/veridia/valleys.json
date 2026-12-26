@@ -1,0 +1,30 @@
+{
+  "note": "Wide valleys on the sea's bed that whales pass over (areas/src/continent/valley.rs shapes the ground, game/src/land/seabed/valley.rs plants it, game/src/shallows/whales.rs brings the whales). Metres. `at` is the middle of the near end's sand and `yaw_deg` the way the valley runs; it reaches `ahead_m` beyond that, `back_m` before it and `half_m` to either side. Its sand lies `deep_m` under the sea and is `sand_m` wide to either side of its middle. On the side of growing x (own metres) a ridge of coral rock rises `ridge_m` over the sand, on the other a slope of sea grass `slope_m`. `isles`: small reefs in the sand, at metres to the side and ahead, and how high.",
+  "valleys": [
+    {
+      "id": "moon_tide_deep",
+      "at": [6196, 930],
+      "yaw_deg": -6,
+      "ahead_m": 125,
+      "back_m": 35,
+      "half_m": 52,
+      "deep_m": 19,
+      "sand_m": 11,
+      "ridge_m": 7.5,
+      "slope_m": 6.5,
+      "isles": [
+        { "at": [5.5, 16], "height_m": 1.1 },
+        { "at": [-3.5, 31], "height_m": 1.9 },
+        { "at": [7, 38], "height_m": 2.2 },
+        { "at": [1.5, 55], "height_m": 2.8 },
+        { "at": [-9, 63], "height_m": 2.4 },
+        { "at": [9, 74], "height_m": 3.2 },
+        { "at": [-4, 88], "height_m": 3.6 },
+        { "at": [6, 104], "height_m": 3.2 },
+        { "at": [-6, -14], "height_m": 1.6 },
+        { "at": [8, -3], "height_m": 1.2 },
+        { "at": [-7.5, 2], "height_m": 1.5 }
+      ]
+    }
+  ]
+}

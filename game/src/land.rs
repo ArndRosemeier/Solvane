@@ -4032,6 +4032,20 @@ fn broken_floor(
     }
 }
 
+/// In a valley of the whales, however steep it stands: a living crust on the
+/// ridge and the small reefs, the same in patches between the grass of the
+/// slope, so that it is no pale dune from afar, and bright sand.
+fn whale_valley(paint: &mut [f32; recipes::MAX_SETS], beach: usize, v: &solvane_areas::continent::valley::Trough, x: f32, z: f32) {
+    let bed: f32 = paint.iter().sum();
+    let patches = noise::fbm2(0x6E1C, x * 0.21, z * 0.21, 2);
+    let ridge = smoothstep(0.12, 0.4, v.ridge.max(2. * v.isle) + 0.3 * patches * v.ridge.sqrt());
+    let crust = ridge.max(0.75 * smoothstep(0.05, 0.4, v.slope + 0.4 * patches * v.slope.sqrt()));
+    paint.iter_mut().for_each(|w| *w *= 1. - v.share);
+    for (set, own) in [(recipes::CORAL, crust), (beach, 1. - crust)] {
+        paint[set] += bed * own * v.share;
+    }
+}
+
 /// Lays a habitat pocket's ragged ground patina over the paint palette using
 /// region roles (`BANK`, `TALUS`, `FLOOR`, `TOWN_EARTH`) or named Palette sets.
 fn lay_habitat(
@@ -4525,6 +4539,9 @@ impl WorldGenerator for Land {
                 if let Some(v) = c.vale(x, z) {
                     broken_floor(&mut w, [beach, gravel, rock], [v.share, v.path], x, z);
                 }
+            }
+            if let Some(v) = c.trough(x, z) {
+                whale_valley(&mut w, beach, &v, x, z);
             }
         }
         if let Some(t) = self.town_paint(x, z) {
