@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.908 (2026-12-26)
+
+- Malveron stands in his hall under the sea again. He floated on the water 55 m above it, where nobody could fight him.
+  Nobody in a hall under water is lifted to its surface any more.
+- A hero's blow that cuts the last one short no longer snaps the whole body over: it goes on from where it was (Engine 0.565).
+- A halo or a sign over a head goes along when its bearer lunges, bows or falls (Engine 0.564).
+
 ## 0.907 (2026-12-26)
 
 - Big creatures move by their size: a dragon wheels round in the air and settles on the ground in about a second, where it
