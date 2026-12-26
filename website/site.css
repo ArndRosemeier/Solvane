@@ -98,7 +98,9 @@ section#story{min-height:86svh;display:grid;align-content:center;justify-items:c
 #story h2{font-size:clamp(34px,5.6vw,112px)}
 
 #classes{min-height:max(100svh,680px);display:grid;grid-template-rows:1fr auto;padding:calc(var(--bar) + 4vh) var(--edge) clamp(30px,5vh,64px);gap:4vh}
-#classes .screen:after{background:linear-gradient(0deg,var(--ink),transparent 45%),linear-gradient(180deg,var(--ink),transparent 18%),linear-gradient(90deg,#04080dde,#04080d66 42%,transparent 70%)}
+/* The picture stands to the right, so that the fighter is beside the words, not behind them. */
+#classes .screen>*{left:22%;width:78%;object-position:0 70%}
+#classes .screen:after{background:linear-gradient(0deg,var(--ink),transparent 45%),linear-gradient(180deg,var(--ink),transparent 18%),linear-gradient(90deg,var(--ink) 22%,#04080d99 38%,transparent 58%)}
 .detail{align-self:center;max-width:min(100%,680px);text-shadow:0 2px 16px #000c}
 .detail small{justify-content:start}
 .detail p{font-size:clamp(20px,1.55vw,30px);max-width:34ch;min-height:6em}
@@ -158,6 +160,7 @@ section#gallery{background:radial-gradient(ellipse at 50% 20%,#10273688,transpar
 #making .links{display:flex;flex-wrap:wrap;justify-content:center;gap:.6em 2.4em}
 .end{background:linear-gradient(#040b14cc,#040b1499),url(media/views/cinderwick.webp) center/cover}
 .end h2{margin-bottom:.8em}
+.end .gold{margin:auto}
 .end .mac{display:flex;align-items:center;justify-content:center;gap:.55em;width:max-content;margin:2.2em auto 0;font-size:13px;letter-spacing:.04em;color:var(--brass);opacity:.8;text-decoration:none;border-bottom:1px solid var(--rule);padding-bottom:.2em}
 .end .mac:hover,.end .mac:focus-visible{opacity:1}
 .end .mac svg{width:15px;height:15px}
@@ -217,7 +220,8 @@ dialog[open]{animation:arrive .3s ease-out}
   .stage .screen:after{background:linear-gradient(0deg,var(--ink) 36%,#04080d99 48%,transparent 66%),linear-gradient(180deg,var(--ink),transparent 14%)}
   .pause{top:calc(var(--bar) + 6px);bottom:auto}
   .detail{align-self:end}
-  #classes .screen:after{background:linear-gradient(0deg,var(--ink) 18%,#04080dd0 48%,transparent 74%),linear-gradient(180deg,var(--ink),transparent 16%)}
+  #classes .screen>*{left:0;width:100%;height:54%;object-position:45% 0}
+  #classes .screen:after{background:linear-gradient(0deg,var(--ink) 46%,#04080d80 54%,transparent 64%),linear-gradient(180deg,var(--ink),transparent 14%)}
   .detail p{min-height:7em}
   #viewer img{max-width:96vw;max-height:48dvh}
   #viewer .prev,#viewer .next{bottom:3vh}
