@@ -1673,6 +1673,7 @@ fn open_title(front: &mut Option<Front>, front_demo: bool, light: &LightFile, ti
 /// are made ready on a thread under the loading screen.
 fn back_to_menu(world: &mut World, front: &mut Option<Front>, notice: Option<String>, skin: &UiSkin, rules: &'static Rules) -> EngineResult<Returning> {
     solvane_game::gnote!("solvane: back to the menu (world reset {})", world.generation());
+    solvane_game::loading::tell(solvane_game::loading::Phase::Hall);
     world.show_loading(solvane_game::loading::screen(skin, "Back to the hall..."));
     let kept = front.take();
     let load = engine::parallel::spawn_background("menu load", move || {
@@ -1692,6 +1693,7 @@ fn back_to_menu(world: &mut World, front: &mut Option<Front>, notice: Option<Str
 /// saved character's play is made on a worker under the loading screen.
 fn switch_world(world: &mut World, character: CharacterSave, how: Coop, text: &str, skin: &UiSkin, rules: &'static Rules, population: Population) -> EngineResult<engine::parallel::Job<EngineResult<PlayPrep>>> {
     solvane_game::gnote!("solvane: {text} (world reset {})", world.generation());
+    solvane_game::loading::tell(solvane_game::loading::Phase::World);
     world.show_loading(solvane_game::loading::screen(skin, text));
     Ok(engine::parallel::Job::start("play load", move || prepare_play(rules, Some(character), false, how, population, None))?)
 }
@@ -2939,6 +2941,7 @@ fn prepare_life(encounters: &EncountersFile, continent: &Arc<Continent>, camp_pl
             },
         ).with_encounters(host, camps, encounters)
     });
+    solvane_game::loading::tell(solvane_game::loading::Phase::Companions);
     let creature_models = creatures.wait().map_err(bad)??;
     startup_mark("creature models");
     // Sleeping groups out to 700 m as cheap far bodies (meshes simplified
@@ -3570,6 +3573,7 @@ fn place_start(character: &Option<CharacterSave>, map_id: &String, joining: bool
         let here = map_id.as_str();
         !c.place.as_ref().is_some_and(|p| p.map == here)
     });
+    solvane_game::loading::tell(solvane_game::loading::Phase::Start);
     let mut start_pitch = -9.;
     if new_here
         && !joining

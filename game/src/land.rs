@@ -454,6 +454,14 @@ impl LandLoader {
         }
     }
 
+    /// What the loading view says of it.
+    pub fn phase(&self) -> crate::loading::Phase {
+        match self.prepared {
+            None => crate::loading::Phase::Ground,
+            Some(_) => crate::loading::Phase::Stonework,
+        }
+    }
+
     /// Does work until `budget` is spent; `Some` once the land is in.
     pub fn step(
         &mut self,
