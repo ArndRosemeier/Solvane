@@ -9,6 +9,8 @@
 
 use engine::settlement::draw::{DAYLIGHT_GLOW_CHANNEL, NIGHT_WINDOW_GLOW_CHANNEL};
 
+/// What glows on a night reef: hardly by day, in full in the dark.
+pub const NIGHT_REEF: u8 = 8;
 /// A treasure seeker's blade warms as treasure comes near (the local
 /// player's own cue).
 pub const TREASURE_SEEKER: u8 = 9;
@@ -24,7 +26,8 @@ pub const LAMPLIT_WINDOWS: u8 = NIGHT_WINDOW_GLOW_CHANNEL;
 pub const DAYLIT_PANES: u8 = DAYLIGHT_GLOW_CHANNEL;
 
 /// Every channel above with what it is for.
-pub const ALL: [(&str, u8); 6] = [
+pub const ALL: [(&str, u8); 7] = [
+    ("night reef", NIGHT_REEF),
     ("treasure seeker", TREASURE_SEEKER),
     ("gear sheen", GEAR_SHEEN),
     ("keep toll", KEEP_TOLL),
