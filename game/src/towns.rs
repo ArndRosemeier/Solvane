@@ -349,9 +349,13 @@ struct PreparedCover {
 
 /// A mob's height at `feet` over `ground`: its `home`'s when it stands at
 /// a home up on a perch.
-fn perched_y(home: [f32; 3], feet: [f32; 3], ground: f32) -> f32 {
+///
+/// `under_home` answers how high the ground lies below the home itself: on a
+/// slope a home on the land also lies higher than the ground a step below it.
+fn perched_y(home: [f32; 3], feet: [f32; 3], ground: f32, under_home: impl FnOnce() -> f32) -> f32 {
     let at_home = flat::dist(feet, home) < PERCH_REACH_M;
-    if at_home && home[1] > ground + PERCH_LIFT_M {
+    let lifted = |ground: f32| home[1] > ground + PERCH_LIFT_M;
+    if at_home && lifted(ground) && lifted(under_home()) {
         home[1]
     } else {
         ground
@@ -362,12 +366,14 @@ fn perched_y(home: [f32; 3], feet: [f32; 3], ground: f32) -> f32 {
 fn a_perched_mob_stands_on_its_perch_and_lands_when_it_leaves() {
     let perch = [10.0, 56.2, 20.0];
     // At its perch over a tor whose land lies 4 m below: up on the stone.
-    assert_eq!(perched_y(perch, [10.0, 52.0, 20.0], 52.0), 56.2);
+    assert_eq!(perched_y(perch, [10.0, 52.0, 20.0], 52.0, || 52.0), 56.2);
     assert_eq!(perch_y_once_left(perch), 52.0);
     // A home on the land is the land.
-    assert_eq!(perched_y([0.0, 7.0, 0.0], [0.0, 7.0, 0.0], 7.05), 7.05);
+    assert_eq!(perched_y([0.0, 7.0, 0.0], [0.0, 7.0, 0.0], 7.05, || 7.05), 7.05);
+    // Nor on a steep slope, half a metre below a home that is the land.
+    assert_eq!(perched_y([0.0, 7.0, 0.0], [0.5, 6.6, 0.0], 6.6, || 7.0), 6.6);
     fn perch_y_once_left(perch: [f32; 3]) -> f32 {
-        perched_y(perch, [13.0, 56.2, 20.0], 52.0)
+        perched_y(perch, [13.0, 56.2, 20.0], 52.0, || 52.0)
     }
 }
 
@@ -733,7 +739,13 @@ impl MapTowns {
         if mob.seabed {
             return self.ground_under(feet);
         }
-        perched_y(mob.home, feet, self.body_y(feet, tall))
+        let ground = self.body_y(feet, tall);
+        // Only a camp has perches. The home of a mob of no camp is where
+        // someone put it down, by a guess at the height.
+        if mob.camp == usize::MAX {
+            return ground;
+        }
+        perched_y(mob.home, feet, ground, || self.body_y(mob.home, tall))
     }
 
     pub fn ground_under(&self, [x, y, z]: [f32; 3]) -> f32 {

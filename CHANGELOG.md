@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.910 (2026-12-26)
+
+- An enemy pushed back to where it first stood no longer hangs in the air above a slope: only what roosts on a rock stands
+  higher than the ground.
+
 ## 0.909 (2026-12-26)
 
 - The game no longer stops when an enemy hits a summoned water, fire or air elemental.
