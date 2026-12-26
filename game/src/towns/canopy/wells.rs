@@ -27,7 +27,7 @@ pub(super) fn build(city: &City) -> EngineResult<Option<Wells>> {
     for w in &city.wells {
         let p = w.lip - city.origin;
         let base = w.foot - city.origin;
-        collar(&mut carved, w, p)?;
+        collar(&mut carved, p, w.outward, w.free_standing, w.color)?;
         crown(&mut glow, w, p)?;
         crown(&mut glow, w, base)?;
         veil(&mut skin, w, base, p)?;
@@ -59,16 +59,15 @@ pub(super) fn build(city: &City) -> EngineResult<Option<Wells>> {
 
 /// The floor round a well's head and the walk that leads to it: `w.solid`
 /// for the feet, carved like the rest of the heights for the eye.
-fn collar(w: &mut Carving, well: &Well, p: Vec3) -> EngineResult<()> {
-    let dir = well.outward;
-    let side = well.side();
+pub(super) fn collar(w: &mut Carving, p: Vec3, dir: Vec3, free_standing: bool, color: Color) -> EngineResult<()> {
+    let side = Y.cross(dir);
     let box_at = |solid: &mut Mesh, top: Vec3, width: f32, length: f32, h: f32| {
         solid.add_box(top - Y * h * 0.5, side.abs() * width + dir.abs() * length + Y * h, ivory())
     };
     let size = 6.;
     // The walk out starts just inside the collar's flat back side.
     let start = size - 0.6;
-    let end = if well.free_standing { 14. } else { REACH + 2. };
+    let end = if free_standing { 14. } else { REACH + 2. };
     let mid = p - dir * (end + start) * 0.5;
     box_at(&mut w.solid, mid, 6., end - start, 0.44)?;
     // A hair lower than the ring it runs under.
@@ -78,7 +77,7 @@ fn collar(w: &mut Carving, well: &Well, p: Vec3) -> EngineResult<()> {
         let rail = |out: f32| p - dir * out + side * s * 2.76;
         balustrade(w, &[rail(start + 1.1), rail(end - 0.2)])?;
     }
-    if !well.free_standing {
+    if !free_standing {
         for j in 0..10 {
             let step = p - dir * (end + 0.25 + j as f32 * 0.5) - Y * RISE * ((j + 1) as f32 / 11.);
             box_at(&mut w.solid, step, 5.75, 0.5, 0.23)?;
@@ -116,7 +115,7 @@ fn collar(w: &mut Carving, well: &Well, p: Vec3) -> EngineResult<()> {
             for h in [0.24, 0.86] {
                 rib(&mut w.gilt, &[(up(h), 0.33), (up(h + 0.07), 0.33)], gold())?;
             }
-            rib(&mut w.light, &[(up(1.18), 0.05), (up(1.42), 0.13), (up(1.95), 0.01)], well.color)?;
+            rib(&mut w.light, &[(up(1.18), 0.05), (up(1.42), 0.13), (up(1.95), 0.01)], color)?;
         }
     }
     Ok(())

@@ -238,6 +238,10 @@ pub(super) fn carvings() -> EngineResult<carving::Finished> {
     let mut w = carving::Carving::new();
     summit::build(&mut w)?;
     palace::build(&mut w, Vec3::new(-54., 36., 76.))?;
+    // The heads of the two wells that climb to the crown.
+    for (head, light) in [(Vec3::new(202., 118.84, 374.), rgb(238, 177, 255)), (Vec3::new(222., 134.84, 374.), rgb(255, 221, 158))] {
+        wells::collar(&mut w, head, -Vec3::X, true, light)?;
+    }
     w.finish()
 }
 

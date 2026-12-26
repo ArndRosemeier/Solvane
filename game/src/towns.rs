@@ -299,6 +299,19 @@ impl Sight {
                 world.set_casts_shadow(id, false)?;
             }
         }
+        // The second shutter of the gallery, closed.
+        let leaf = canopy::Shutter::prepare()?;
+        for s in [-1., 1.] {
+            let hinge = at.position + Vec3::new(169., 102.84, 374. + 1.5 * s);
+            let place = engine::prelude::Place::new(hinge.x, hinge.y, hinge.z).with_yaw_deg(90. * s);
+            for mesh in &leaf.carved {
+                world.place_prepared(mesh.clone(), place)?;
+            }
+            for mesh in &leaf.glass {
+                let id = world.place_prepared(mesh.clone(), place)?;
+                world.set_custom_material(id, stained)?;
+            }
+        }
         Ok(Self(Here::default()))
     }
 
