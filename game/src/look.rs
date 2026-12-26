@@ -332,6 +332,7 @@ impl WaterTint {
             refraction: self.refraction,
             foam: self.foam,
             caustics: self.caustics,
+            beams: 1.0,
             reflections: self.reflections,
         }
     }
