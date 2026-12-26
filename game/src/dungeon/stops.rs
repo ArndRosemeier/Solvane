@@ -3,6 +3,7 @@
 //! (`Casting::solid`) stay: they are smooth to walk along and on. This closes
 //! what they leave open: a carved front, a rib, a beam, a statue's arm.
 
+use super::tide::Wheel;
 use crate::land::made_body;
 use engine::glam::Mat4;
 use engine::prelude::*;
@@ -88,7 +89,7 @@ impl<'a> Laid<'a> {
 pub(super) fn of_built(
     warren: &Warren,
     land: &dyn Fn(f32, f32) -> f32,
-    (stone, timber): (&[(PreparedMesh, Vec<Place>)], &[(PreparedMesh, Place)]),
+    (stone, timber, wheels): (&[(PreparedMesh, Vec<Place>)], &[(PreparedMesh, Place)], &[Wheel]),
     solids: &[(Place, Vec3)],
 ) -> EngineResult<Vec<Solid>> {
     let laid = Laid::new(warren, land, solids);
@@ -102,5 +103,5 @@ pub(super) fn of_built(
         Solid::Box { center, half, yaw_deg } => laid.lacks(center, half, yaw_deg),
         Solid::Post { .. } => true,
     };
-    Ok(all.into_iter().flatten().filter(open).collect())
+    Ok(all.into_iter().flatten().chain(wheels.iter().flat_map(Wheel::discs)).filter(open).collect())
 }
