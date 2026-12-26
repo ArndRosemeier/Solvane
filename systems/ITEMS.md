@@ -102,7 +102,10 @@ See the [treasure and enchanted equipment plan](TREASURE_PLAN.md) for current an
 - **In the hands** (`game/src/held.rs`): the worn main and off hand show their AssetGenerator
   model on the hand bones, placed by Actors' grip maths (`actors_core::grip`: the mark along the
   closed fist, the style's wrist tilt from `data/looks/clips.json`, a shield turned on its handle
-  so the board lies against the back of the forearm).
+  so the board lies against the back of the forearm). Out of a fight a staff, spear, halberd or
+  scythe stands beside the feet, walks along like a walking staff and is trailed in a run, a two-handed
+  sword, axe or maul lies over the shoulder, and other weapons hang at the side (`made` in the same
+  file, `game/src/clipbake/carry.rs`).
 - **Inventory screen** (`game/src/inventory_ui.rs`, view model `game/src/item_view.rs`): I or B.
   The paper doll is the orrery of the moon-glass skin (Engine `UiSkin`): worn places as hex slots
   on two rings around the live player (the camera turns to face them while the screen is open),

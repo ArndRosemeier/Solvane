@@ -62,6 +62,13 @@ both shoulders every half metre. Only the sea approach requires a swim.
 | Buried City | 18–23 | Join the two roads on the boulevard. Climb to the keeper from the west end. |
 | Heart of the Machine | 22–26 | Descend from the procession to the red pipe and follow the works past the Pressure Regent. Return to the bell at the market grate. |
 
+Every passage over 40 m has somebody in it, about one creature per 41 m.
+Four beginner ways stay quiet on purpose: the runoff below the market
+grate, the maintenance walk, the overflow and the barrel ramp to the inn.
+No pack reaches a ladder, the shops of the Below Market, the net pier or
+another room listed in `underways_ladders_refuges_and_deep_pulls_are_separate`.
+`underways_has_somebody_along_every_long_passage` guards the first rule.
+
 The [deep walk](../TESTING.md#the-below-market-and-the-flood-engine)
 covers both sides of the sketch, safe binding, split groups and the final diversion.
 

@@ -33,3 +33,7 @@ The striped sail marks the galley beside the boiler. Compare the auction notice 
 ## [The drowned street](drowned_street.webp)
 
 Meta Muse (`meta/muse-image-2`, 2026-12-25), from a description alone: a trading street of a drowned goblin port, a bell-tower at its end, lanterns that something living has moved into. What it teaches: houses on both sides make it a street, not a row of columns. Something large lies fallen across the view (a statue). Goods stand where they were left (a cart, jars, crates). Corals and weed grow on every edge, thickest at the foot of the walls. The light is cold, blue-green, and comes from jellies and anemones.
+
+## The toll gate: [front](toll_gate_front.webp), [side](toll_gate_side.webp)
+
+Meta Muse (`meta/muse-image-2`, 2026-12-26), from a description alone: a third-person game camera under water, the ruined toll gate of a drowned city street, two squat limestone piers of which one broke at a slant, a verdigris bar hanging askew, an iron-bound coin box on a stone stand, green coppers, the price carved in the pier, and the skeleton who still collects. What it teaches: the two piers differ in height, so it reads as broken. The bar crosses the lane as a diagonal and leads the eye to the sign. The first stones of the arch still hang on. The box stands at the side of the way, near the price. The paving is half taken back by the sand.

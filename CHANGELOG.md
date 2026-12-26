@@ -2,6 +2,76 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.939 (2026-12-26)
+
+- **All surfaces share one list on the graphics card.** There were two copies of it, one for textures that repeat and one
+  for those that do not. That is now a property of each surface, so towns are drawn with fewer commands (Engine 0.587).
+
+## 0.938 (2026-12-26)
+
+- **Weapons are carried, not presented.** Out of a fight a quarterstaff, staff, spear, halberd or scythe stands beside
+  your feet. It walks along like a walking staff and is trailed at your side when you run. It was held out in front.
+- Greatswords, greataxes and mauls lie over the shoulder. Swords, axes, maces, daggers and wands hang at your side in a
+  closed hand, and a bow is carried by its grip. In a walk they used to lie in an open hand.
+- Whoever swings a greatsword, greataxe or maul now fights with two-handed blows, whatever their class.
+- Armed people you meet carry their weapons the same way and raise them when a fight begins.
+
+## 0.937 (2026-12-26)
+
+- **The game needs less memory.** Walls, rocks and plants that show the same pictures now share them on the graphics card. In
+  Cinderwick these pictures take half as much room there.
+- Memory the graphics driver only needed while loading is let go of again. It used to stay for as long as the game ran.
+- `hitch.log` says how much RAM the game holds, every 15 seconds.
+- **Big towns ask less of the processor.** With many kinds of surface about, as in Cinderwick, drawing kept changing
+  between two long lists of textures, and each change was read through from start to end. Now each list is taken up once.
+- Walls no longer shade themselves in slanted stripes under thin cloud or seen almost edge on, snow falls as small
+  flakes, and far trunks no longer wear thin lines of the bark next door (Engine 0.581 to 0.586).
+
+## 0.936 (2026-12-26)
+
+- **Mister Exact has a toll gate.** The skeleton who collects on the sea floor off Salvage Beach stood there with nothing
+  about him. Now he keeps the broken gate of Lower Copper Street: one pier with the price cut in it, one snapped off, a
+  bronze bar down in the sand and a coin box. All of it is solid; the way between the piers is open.
+
+## 0.935 (2026-12-26)
+
+- **Fewer rat and ooze hunts in Cinderwick.** Five early quests wanted wharf rats or bilge oozes, now two do (*An Excellent
+  Tenant* and *Brass in the Bilge*). For *The Sun in Arrears* one looks for Lix's coin on Salvage Beach. *The Whistling
+  Kettle* is about two kiln sparks in Boiler Sink. Tivik's compass needles come from footpads and restless bones.
+- No creature is asked for by more than two of Cinderwick's quests up to level 5. A quest already taken goes on.
+
+## 0.934 (2026-12-26)
+
+- **The Underways below Cinderwick are inhabited.** About 150 creatures live in the nine districts, where 43 did. One
+  could walk from the Sea Cave down to the farm well, some 390 m, and meet nobody.
+- Drowned ferry hands, crocodiles and claim jumpers wait on the way below the Sea Cave (levels 10 to 14). Bone clerks
+  keep the tolls of the Buried City, and every district down to the Heart of the Machine has more of its own.
+- The first errand below the market grate, the ladders and the shops of the Below Market stay as safe as they were.
+
+## 0.933 (2026-12-26)
+
+- **Fewer shore crab hunts in Cinderwick.** Four early quests sent new characters after the same crabs. Only Boro's *Teeth of
+  the Comb* still does. Old Fenn's *The Returning Catch* now leads to Cliff-Bandit footpads, and his prize fight is against
+  restless bones (*The Late Champion*, once *Six Legs to Spare*). Tivik's compass needles come from footpads, wharf rats and
+  bilge oozes.
+- A quest already taken goes on where it was: things already looted still count, and the journal names the new quarry.
+
+## 0.932 (2026-12-26)
+
+- **Follow-up quests stay hidden until they open.** A quest giver's list no longer shows a quest whose earlier quest is
+  not done. It appears once you have finished what leads up to it. Grey quest signs ignore such quests too.
+
+## 0.931 (2026-12-26)
+
+- **Divers lie along their way.** A swimmer under water goes down head first and comes up again head first, up to
+  75 degrees, and is level when swimming level. The body used to stay flat in a steep dive. Friends are drawn the same way.
+
+## 0.930 (2026-12-26)
+
+- **Dive by looking down.** In deep water, look down with the mouse and swim forward: you go under and down, no key
+  needed. Look level to keep your depth, look up to come back. C and Space still work.
+- The camera follows the mouse in water. It used to hold its own angle there and ignore it.
+
 ## 0.929 (2026-12-26)
 
 - **A wreck lies off Contraband Cove.** The *Cove Runner* rests on her side on the sand, 14 m down, with one flank torn

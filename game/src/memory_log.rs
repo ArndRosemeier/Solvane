@@ -2,6 +2,7 @@
 //! number is the renderer's last GPU census, which can trail the player.
 
 use engine::{census::ResourceCensus, prelude::Vec3, World};
+use solvane_game::memory_watch::Snapshot;
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::mpsc::{sync_channel, SyncSender};
@@ -27,6 +28,7 @@ struct Sample {
     time: f32,
     feet: Vec3,
     census: ResourceCensus,
+    ram: Snapshot,
     town: TownMemory,
     pressure: engine::memory_budget::Pressure,
     mip_drop: u8,
@@ -74,6 +76,7 @@ impl MemoryLog {
                 time: now,
                 feet,
                 census: world.resource_census(),
+                ram: Snapshot::now(),
                 town: town(),
                 pressure: world.memory_pressure(),
                 mip_drop: world.texture_mip_drop(),
@@ -85,9 +88,12 @@ impl MemoryLog {
 impl Sample {
     fn line(&self) -> String {
         let [x, y, z] = self.feet.to_array();
+        let ram = &self.ram;
+        let mib = |bytes: u64| bytes >> 20;
         format!(
-            "MEMORY frame={} time_s={:.1} feet=({x:.1},{y:.1},{z:.1}) {} town_pressure={} town_posts={} town_actors={} vram_pressure={:?} texture_mip_drop={}\n",
-            self.census.gpu.frame, self.time, self.census, u8::from(self.town.pressure), self.town.posts, self.town.actors, self.pressure, self.mip_drop
+            "MEMORY frame={} time_s={:.1} feet=({x:.1},{y:.1},{z:.1}) {} town_pressure={} town_posts={} town_actors={} vram_pressure={:?} texture_mip_drop={} process_mib={} process_peak_mib={} in_ram_mib={} heap_mib={} ram_free_mib={} commit_free_mib={}\n",
+            self.census.gpu.frame, self.time, self.census, u8::from(self.town.pressure), self.town.posts, self.town.actors, self.pressure, self.mip_drop,
+            mib(ram.process), mib(ram.peak), mib(ram.working_set), mib(ram.heap), mib(ram.ram_free), mib(ram.commit_free)
         )
     }
 }
@@ -119,10 +125,13 @@ mod tests {
         first.census.gpu.frame = 450;
         first.census.gpu.vram_used_mib = 9091;
         first.census.gpu.vram_budget_mib = 10131;
+        first.ram.process = 700 << 20;
+        first.ram.peak = 900 << 20;
         let line = first.line();
         assert!(line.starts_with("MEMORY frame=450 time_s=2.0 feet=(1.0,-2.0,3.0) entities="));
         assert!(line.contains("vram_used_mib=9091 vram_budget_mib=10131"));
         assert!(line.contains("vram_pressure=Normal texture_mip_drop=0"));
+        assert!(line.contains(" process_mib=700 process_peak_mib=900 "));
         assert!(line.contains("town_pressure=1 town_posts=11 town_actors=0"));
         assert_eq!(line.lines().count(), 1);
         assert!(line.ends_with('\n'));
