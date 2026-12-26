@@ -82,7 +82,7 @@ pub(crate) fn makers(notes: &[Note], lo: Vec3, hi: Vec3) -> String {
 }
 
 /// Clashes smaller than this, m², nobody sees.
-const SPECK: f64 = 0.0025;
+const SPECK: f64 = 0.003;
 
 /// What fights in a report, grouped by who drew it.
 pub(crate) struct Flickers {

@@ -453,6 +453,10 @@ pub struct Portals {
     pub closed: u32,
 }
 
+/// The name of a gate's tunnel surface. It lies in the plane of the gate's
+/// opening, which is never drawn, so the look sweep lets the pair be.
+pub(crate) const TUNNEL: &str = "gate tunnel";
+
 impl Portals {
     /// `fx_dir`: game/assets/fx (the effect files and their sounds).
     pub fn load(looks: PortalLooks, fx_dir: &Path) -> EngineResult<Self> {
@@ -670,6 +674,7 @@ impl Portals {
                 let id = world.place_prepared(self.surface.clone(), place)?;
                 world.set_custom_material(id, mat)?;
                 world.set_casts_shadow(id, false)?;
+                world.set_name(id, TUNNEL);
                 Some(id)
             } else {
                 None
