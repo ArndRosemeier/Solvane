@@ -226,28 +226,29 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
 /// What grows on the tops of the blocks, on their sides and under them, how
 /// large, and how often beside the others.
 const ON_TOP: [(&str, f32, f32); 10] = [
-    (STAGHORN, 0.9, 1.6),
-    (ANTLER, 0.9, 1.6),
+    (STAGHORN, 0.9, 0.8),
+    (ANTLER, 0.9, 0.8),
     (HEAD, 1.2, 1.2),
     (FAN, 1.2, 1.),
     (SPONGES, 0.8, 1.2),
-    (KELP, 0.4, 1.4),
-    (GRASS, 1.3, 1.4),
-    (BRAIN, 0.8, 0.7),
+    (KELP, 0.4, 0.3),
+    (GRASS, 1.4, 2.4),
+    (BRAIN, 0.8, 0.5),
     (TABLE, 0.6, 0.6),
     (WHIPS, 1.6, 0.8),
 ];
-const ON_SIDE: [(&str, f32, f32); 8] = [
+const ON_SIDE: [(&str, f32, f32); 9] = [
     (FAN, 2.1, 3.6),
     (SPONGES, 1.1, 2.4),
     (WHIPS, 2., 1.3),
     (PLATES, 0.9, 0.8),
     (HEAD, 1.2, 1.4),
-    (ANTLER, 0.9, 1.),
-    (KELP, 0.36, 1.2),
+    (ANTLER, 0.9, 0.5),
+    (GRASS, 1.5, 1.6),
+    (KELP, 0.36, 0.2),
     (CRAWLERS, 1.2, 0.4),
 ];
-const UNDER: [(&str, f32, f32); 5] = [(WHIPS, 1.9, 2.), (GRASS, 2.2, 2.6), (FAN, 1.4, 1.8), (KELP, 0.45, 2.2), (HEAD, 1.2, 0.6)];
+const UNDER: [(&str, f32, f32); 5] = [(WHIPS, 1.9, 2.), (GRASS, 2.3, 4.), (FAN, 1.4, 1.8), (KELP, 0.45, 0.5), (HEAD, 1.2, 0.6)];
 
 fn pick(from: &[(&'static str, f32, f32)], rng: &mut Rng) -> (&'static str, f32) {
     let mut left = rng.f32() * from.iter().map(|k| k.2).sum::<f32>();
@@ -287,10 +288,10 @@ fn grown(form: Form) -> Vec<Grown> {
             let out_of = turn * face;
             let gate = form == Form::Gate && b.middle.z.abs() < 9. && b.middle.x.abs() < OPEN[0] + 3.5;
             let (from, often): (&[_], f32) = match n {
-                4 => (&ON_TOP, 0.75),
-                5 => (&UNDER, 0.9),
-                _ if form != Form::Gate => (&ON_SIDE, 0.3),
-                _ => (&ON_SIDE, if gate { 0.85 } else { 0.5 }),
+                4 => (&ON_TOP, 0.55),
+                5 => (&UNDER, 0.75),
+                _ if form != Form::Gate => (&ON_SIDE, 0.26),
+                _ => (&ON_SIDE, if gate { 0.7 } else { 0.32 }),
             };
             // Low in the gate one swims past: nothing reaches far into it.
             let low = gate && n < 4 && b.middle.y < 3.2;
@@ -307,7 +308,7 @@ fn grown(form: Form) -> Vec<Grown> {
                     4 => rng.range([-9., 9.]),
                     5 => 180. + rng.range([-14., 14.]),
                     // Weed droops from the face, tubes grow up to the light.
-                    _ if kind == KELP => rng.range([95., 140.]),
+                    _ if kind == KELP || kind == GRASS => rng.range([95., 140.]),
                     _ if kind == SPONGES => rng.range([24., 46.]),
                     _ => rng.range([38., 72.]),
                 };
