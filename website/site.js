@@ -18,10 +18,11 @@ document.addEventListener("keydown", e => {
     menu.focus();
   }
 });
-const links = all('nav a[href^="#"]');
+const links = all('nav a[href^="#"]'), sections = all("main > section");
 function trackSection() {
-  const section = links.filter(a => $(a.hash).getBoundingClientRect().top <= innerHeight * .42).pop();
-  links.forEach(a => a === section ? a.setAttribute("aria-current", "location") : a.removeAttribute("aria-current"));
+  // Only the section one is in: some have no link in the menu, and then none is lit.
+  const here = sections.filter(s => s.getBoundingClientRect().top <= innerHeight * .42).pop();
+  links.forEach(a => a.hash === "#" + here?.id ? a.setAttribute("aria-current", "location") : a.removeAttribute("aria-current"));
 }
 function onScroll() {
   $("header").classList.toggle("solid", scrollY > innerHeight * .6);
