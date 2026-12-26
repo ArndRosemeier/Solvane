@@ -13,5 +13,7 @@ The four [relic expedition creatures](README.md#relic-expeditions) are original 
 models made with AssetGenerator from Solvane's own geometry and animation recipes.
 They ship under the same terms as the rest of this repository.
 
+The manta ray of the great reef (`creature_manta_ray.glb`) is made the same way as the creatures above.
+
 The reef octopus is an original procedural asset created with Solvane's
 `tools/creatures/reef_octopus.py`. It ships under the same terms as the rest of the repository.
