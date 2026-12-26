@@ -161,6 +161,7 @@ pub fn steers(intent: &Intent) -> bool {
             | Intent::AutoRun(_)
             | Intent::Jump
             | Intent::Rise(_)
+            | Intent::SwimAim(_)
     )
 }
 

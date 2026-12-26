@@ -185,6 +185,7 @@ intent when what you want changes, not every frame.
 | `AutoRun(bool)` | Keep running forward without a held move. |
 | `Jump` | Jump once (refused in the air). |
 | `Rise(f32)` | In deep water: +1 rise (Space), -1 dive (C), 0 float. |
+| `SwimAim(f32)` | In deep water: where the swimmer looks, degrees (negative down). `Move` forward goes that way, so looking down dives. Within 8 degrees of level it keeps the depth. |
 | `Target(Option<u32>)`, `TabTarget` | Target a unit (the fight's unit id) or clear; the next foe. |
 | `AutoAttack(bool)` | Swing at the target whenever in reach. |
 | `UseAbility(id)` | Use an ability of the kit on the current target (`data/` ability ids). |
@@ -248,7 +249,7 @@ level 10 (`Kit::default()`), muted, on default settings, keeping no options or s
 | `bars` | The action bars window, an ability dragged onto bar I, bar II shown. | `bar_ui.rs` |
 | `tree`, `fence` | Put 5 m before the nearest trunk (fence), walk straight at it; checks the body stops against it. Under low branches `tree` with `SOLVANE_AT` also shows what the player's own camera sees there. | `solids_check.rs` |
 | `event` | A world event now (`SOLVANE_EVENT=<kind>` of `data/events.json`, default `fallen_star`): stands 21 m from where the star lands and watches it come down; `low_tide` stands on the beach, then before the cave once the sea is out (start within 2.6 km of a shore); `migration` stands beside the herd's way (start in open country, such as `SOLVANE_AT=3700,30,-350,70`). `moon_night` stands by the glade, `white_stag` beside the stag, `whale_passage` stays on its coast and looks out. `merchant_ship` stands before the stall (start within 2.6 km of a landing, and report `captain_sells`). Several kinds with commas between them (`moon_night,low_tide`) come one after the other, four seconds each; one that finds no place gives way to the next (name it twice to look twice), and `moon_night` sets the clock to the evening. `SOLVANE_CLOCK=3` hurries it. Reports `event`, `event_landed`. Start on open land (`SOLVANE_AT`). | `events/check.rs` |
-| `swim` | Put on a beach before deep water: walk in, swim out, dive, come up, swim back. | `swim_check.rs` |
+| `swim` | Put on a beach before deep water: walk in, swim out, dive by looking down, come up, swim back. | `swim_check.rs` |
 | `climb` | Put before the nearest tall wall (house, town wall, cliff): climb up, then down. | `climb_check.rs` |
 | `death` | Walks a few metres east, falls (cheat Die), lies with the release panel up, releases, wakes at the bind point, runs back to the gravestone and recovers it. | `death_check.rs` |
 | `recovery` | Health and mana to 15 % (cheat `Fill`), stand 3 s, then sit: the recovery chevrons beside the portrait (dim and slow when low, gold rim and faster when sitting). Allow 600 frames; checks `low mana lights under a third of the stack` and `sitting speeds recovery up`; all chevrons light at the best rate there is now (pool full, same buffs and sitting). | `recovery_check.rs` |
@@ -1125,7 +1126,7 @@ weather, teleport to map x,z, reveal the map, and the logs. In code every one is
 `Cheat::AggroOff(true)` so nothing interrupts a walk).
 
 Keys for a person at the keyboard (defaults, rebindable in Settings): W/S forward and back, A/D
-turn, Q/E step sideways, Shift walk, R auto-run, Space jump (rise in water), C dive, Tab next
+turn, Q/E step sideways, Shift walk, R auto-run, Space jump (rise in water), C dive (or look down with the mouse and swim on), Tab next
 target, the key left of 1 auto-attack, 1..8 abilities, F talk, I inventory, M map, G Gate, Esc
 menu, F8 one hour on.
 
