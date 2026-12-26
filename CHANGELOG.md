@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.905 (2026-12-26)
+- Cliffs keep their own rock from a distance: the pale patches of cave stone on far walls all over the world are gone (Engine 0.560).
+- Haystacks are round, uneven and evenly lit, with a pole at the top. Their feet were black before.
+- People at their posts stand on the ground as it is drawn: on uneven ground some stood a little above it.
+
 ## 0.904 (2026-12-26)
 - Bodies in a fight no longer stand inside each other. Everybody keeps a distance that fits both bodies, a giant more than a wolf, and a pack spreads round its target instead of ending on one spot. This holds for the wars' soldiers too.
 - A summoned pet that runs at a foe goes round its owner, not through them.
