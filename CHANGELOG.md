@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.909 (2026-12-26)
+
+- **A forest of giant kelp stands in the sea below the lighthouse near Valenport.** Its pillars rise 9 to 14 m from broken,
+  overgrown rock to the surface, where their crowns float and show from above. A winding aisle of sand leads through it,
+  sunbeams fall through the gaps, and files of silver fish wind between the pillars.
+- Kelp and sea grass everywhere let the sun shine through their blades (Engine 0.566).
+
 ## 0.908 (2026-12-26)
 
 - Malveron stands in his hall under the sea again. He floated on the water 55 m above it, where nobody could fight him.
