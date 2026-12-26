@@ -2,7 +2,7 @@
   "id": "the_veil_scarred_basin",
   "note": "A hollow of cold ash and burnt scrub around a single blade of rock.",
   "ground": {
-    "floor": {"set": "ash_litter", "tile_m": 2.5},
+    "floor": {"set": "ash_litter", "tile_m": 1.7},
     "scrub": {"set": "moss_hollow", "tile_m": 3.2},
     "scrub_share": 0.5,
     "scrub_m": 18.0,
@@ -34,7 +34,7 @@
     },
     "road": {"set": "forest_track", "tile_m": 3.0},
     "ruts": {"set": "forest_ruts", "tile_m": 3.0},
-    "verge": {"set": "ash_litter", "tile_m": 2.5},
+    "verge": {"set": "ash_litter", "tile_m": 1.7},
     "town_earth": {
       "set": "earth_lane",
       "tile_m": 3.0

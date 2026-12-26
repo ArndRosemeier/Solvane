@@ -5,7 +5,9 @@
 
 use crate::host::Host;
 use crate::intent::PlayerId;
+use engine::parallel::Job;
 use engine::prelude::*;
+use solvane_base::flat::Turn;
 use std::collections::BTreeMap;
 
 /// The echo's pale blue (the chevron and the name of one's own stone).
@@ -15,33 +17,96 @@ const ECHO: (u8, u8, u8) = (150, 200, 255);
 pub struct Gravestones {
     /// Player, the stone's place, and its entity.
     shown: BTreeMap<PlayerId, ([f32; 3], EntityId)>,
-    mesh: Option<Mesh>,
+    carved: Carved,
 }
 
-/// A small, worn headstone made around its foot: a slab with a rounded
-/// head on a rough plinth, leaning a little.
-fn headstone() -> EngineResult<Mesh> {
-    let stone = rgb(118, 116, 110);
-    let dark = rgb(84, 82, 78);
-    let mut m = Shape::box_at((0.0, 0.07, 0.0), (0.78, 0.14, 0.36), dark)?;
-    m.append_translated(
-        &Shape::box_at((0.0, 0.0, 0.0), (0.56, 0.72, 0.15), stone)?,
-        Vec3::new(0.0, 0.5, 0.0),
-    )?;
-    m.append_translated(
-        &Shape::cylinder((0.0, 0.0, 0.0), (0.0, 0.0, 1.0), 0.28, 0.15, 14, stone)?,
-        Vec3::new(0.0, 0.86, 0.0),
-    )?;
-    // A chipped corner and a stub of a broken kerb in front.
-    m.append_translated(
-        &Shape::box_at((0.0, 0.0, 0.0), (0.12, 0.1, 0.1), dark)?,
-        Vec3::new(0.3, 0.19, 0.12),
-    )?;
-    m.append_translated(
-        &Shape::box_at((0.0, 0.0, 0.0), (0.5, 0.08, 0.1), dark)?,
-        Vec3::new(-0.05, 0.04, 0.55),
-    )?;
-    Ok(m)
+/// The headstones of the old family plot at Thornwall: worn, chipped and
+/// grown over. Read on a thread of their own when the first stone is wanted.
+const KINDS: [&str; 2] = ["headstone_round", "headstone_shoulder"];
+/// How far a stone sinks into the ground under its lower end, m.
+const SUNK_M: f32 = 0.08;
+
+/// How much of its colour the weather has left, red, green and blue.
+const WEATHERED: [f32; 3] = [0.7, 0.69, 0.64];
+
+fn headstones() -> EngineResult<Vec<PreparedMesh>> {
+    let root = crate::game_root().join("assets/props");
+    (KINDS.iter())
+        .map(|kind| {
+            let file = root.join(format!("thornwall/prop_thornwall_{kind}.glb"));
+            let mut stone = crate::material_assets::mesh(file, &root)?;
+            // Out in the open it is greyer and further grown over than the
+            // ones of the plot.
+            if let Some(mut face) = stone.albedo().cloned() {
+                for texel in face.rgba.chunks_exact_mut(4) {
+                    for (c, share) in texel.iter_mut().zip(WEATHERED) {
+                        *c = (f32::from(*c) * share) as u8;
+                    }
+                }
+                stone.set_albedo_map(face)?;
+            }
+            stone.set_growth(Growth { moss: 0.35, lichen: 0.6, stains: 0.8 })?;
+            Ok(stone.prepare())
+        })
+        .collect()
+}
+
+/// The stones to set up, once they are read.
+#[derive(Default)]
+enum Carved {
+    #[default]
+    Unasked,
+    Coming(Job<EngineResult<Vec<PreparedMesh>>>),
+    Here(Vec<PreparedMesh>),
+}
+
+impl Carved {
+    /// The stones, or `None` while they are still being read.
+    fn get(&mut self) -> EngineResult<Option<&[PreparedMesh]>> {
+        match self {
+            Carved::Unasked => {
+                *self = Carved::Coming(Job::start("gravestones", headstones)?);
+            }
+            Carved::Coming(job) => {
+                if let Some(read) = job.poll() {
+                    *self = Carved::Here(read.map_err(EngineError::InvalidValue)??);
+                }
+            }
+            Carved::Here(_) => {}
+        }
+        Ok(match self {
+            Carved::Here(stones) => Some(stones),
+            _ => None,
+        })
+    }
+}
+
+/// Where a stone stands that marks the spot `at`: turned and leaning a
+/// little, its foot in the ground at both ends however the ground slopes.
+fn stood(world: &World, at: [f32; 3]) -> Place {
+    let turn = (at[0] * 7.3 + at[2] * 3.1).sin();
+    let along = Turn::deg(turn * 25.0).to_world([0.28, 0.0]);
+    let floor = [-1.0, 0.0, 1.0]
+        .map(|end| {
+            let over = Vec3::new(at[0] + along[0] * end, at[1] + 1.5, at[2] + along[1] * end);
+            let hit = world.cast_ray(over, -Vec3::Y, 3.0);
+            hit.map_or(at[1], |hit| hit.point.y)
+        })
+        .into_iter()
+        .fold(f32::INFINITY, f32::min);
+    Place::new(at[0], floor - SUNK_M, at[2])
+        .with_yaw_deg(turn * 25.0)
+        .with_roll_deg(3.0 + turn * 2.0)
+        .with_pitch_deg(turn * 4.0)
+        .with_scale(1.1)
+}
+
+/// One stone of each kind side by side, 1.4 m apart, for a scene.
+pub fn row(world: &mut World) -> EngineResult<()> {
+    for (i, stone) in headstones()?.into_iter().enumerate() {
+        world.place_prepared(stone, stood(world, [i as f32 * 1.4 - 0.7, 0.0, 0.0]))?;
+    }
+    Ok(())
 }
 
 impl Gravestones {
@@ -83,23 +148,14 @@ impl Gravestones {
             if self.shown.contains_key(&who) {
                 continue;
             }
-            if self.mesh.is_none() {
-                self.mesh = Some(headstone()?);
-            }
+            let Some(stones) = self.carved.get()? else {
+                break; // still being read: they stand a moment later
+            };
+            let stone = stones[(at[0] + at[2]).abs() as usize % stones.len()].clone();
             // A stone set down on a slope (Summon Remains puts it a step in
             // front of the caster) stands on the ground there, not at the
             // height of the feet it was carried from.
-            let floor = world
-                .cast_ray(Vec3::new(at[0], at[1] + 1.5, at[2]), -Vec3::Y, 3.0)
-                .map_or(at[1], |hit| hit.point.y);
-            let id = world.spawn(self.mesh.clone().expect("made above"));
-            let yaw = (at[0] * 7.3 + at[2] * 3.1).sin() * 25.0;
-            world.set_place(
-                id,
-                Place::new(at[0], floor - 0.04, at[2])
-                    .with_yaw_deg(yaw)
-                    .with_roll_deg(4.0),
-            )?;
+            let id = world.place_prepared(stone, stood(world, at))?;
             let (r, g, b) = ECHO;
             let mut label = Label::new(name).size(15.0).above(1.5).max_distance(60.0);
             if who == me {

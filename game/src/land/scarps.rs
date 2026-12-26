@@ -3,13 +3,14 @@
 //! courses on each sheer run, bedded into the face: the planes and
 //! corners that say rock. One solid mesh per tile, built on its worker.
 use super::outcrops;
+use crate::dungeon::landmarks::hewn::Cut;
 use engine::{prelude::*, stream::Tile};
 use solvane_areas::{
     continent::Continent,
     noise::{hash3, Rng},
     recipes::{CLIFF, ROLES},
 };
-use std::{collections::BTreeMap, sync::Arc};
+use std::{collections::BTreeMap, f32::consts::TAU, sync::Arc};
 
 /// One cell of the lattice clads the stretch of wall whose middle lies in it.
 const CELL: f32 = 9.;
@@ -273,7 +274,8 @@ impl Block {
         self.at + self.right * x + self.up * y + self.uphill * z
     }
 
-    fn draw(&self, mesh: &mut Mesh) -> EngineResult<()> {
+    /// Its faces, each counter-clockwise as seen from outside.
+    fn faces(&self) -> Vec<Vec<Vec3>> {
         let chip = self.chip.min(self.rise * 0.4);
         let deep = self.deep;
         // Per side: foot and brow of the face, front and back of the top, back of the foot.
@@ -287,30 +289,64 @@ impl Block {
             ]
         };
         let (l, r) = (ring(0), ring(1));
-        let mut face = |points: &[Vec3]| -> EngineResult<()> {
+        // Face, broken edge, top, foot, then the two joints: each a flat
+        // five-sided end.
+        let mut faces = vec![
+            vec![l[0], l[1], r[1], r[0]],
+            vec![l[1], l[2], r[2], r[1]],
+            vec![l[2], l[3], r[3], r[2]],
+            vec![l[0], r[0], r[4], l[4]],
+            vec![r[0], r[1], r[2], r[4]],
+            vec![r[2], r[3], r[4]],
+            vec![l[4], l[2], l[1], l[0]],
+            vec![l[4], l[3], l[2]],
+        ];
+        if self.back {
+            faces.push(vec![l[4], r[4], r[3], l[3]]);
+        }
+        faces
+    }
+
+    fn draw(&self, mesh: &mut Mesh) -> EngineResult<()> {
+        for face in self.faces() {
             let mut ids = Vec::with_capacity(4);
-            for point in points {
-                let id = mesh.add_point(*point)?;
+            for point in face {
+                let id = mesh.add_point(point)?;
                 mesh.set_point_color(id, self.color)?;
                 ids.push(id);
             }
-            mesh.add_face(&ids)
-        };
-        // Counter-clockwise seen from outside: face, broken edge, top, foot.
-        face(&[l[0], l[1], r[1], r[0]])?;
-        face(&[l[1], l[2], r[2], r[1]])?;
-        face(&[l[2], l[3], r[3], r[2]])?;
-        face(&[l[0], r[0], r[4], l[4]])?;
-        // The two joints, each a flat five-sided end.
-        face(&[r[0], r[1], r[2], r[4]])?;
-        face(&[r[2], r[3], r[4]])?;
-        face(&[l[4], l[2], l[1], l[0]])?;
-        face(&[l[4], l[3], l[2]])?;
-        if self.back {
-            face(&[l[4], r[4], r[3], l[3]])?;
+            mesh.add_face(&ids)?;
         }
         Ok(())
     }
+}
+
+/// What broke off a block as it came down: a slanting break across its top
+/// and a few corners. Whole, it read as a hut or a bunker from afar, all
+/// right angles and a level roof (the Bloodsteppe, 2026-12-26).
+fn broken(kind: Fallen, whole: &Block, rng: &mut Rng) -> Cut {
+    let mut cut = Cut::of(whole.faces());
+    let first = rng.range([0., TAU]);
+    let toward = |turn: f32, up: f32| Vec3::new((first + turn).cos(), up, (first + turn).sin());
+    match kind {
+        Fallen::Block => {
+            // Its top goes down to two sides from a ridge out of the middle.
+            cut.knock(toward(0., rng.range([1.5, 2.6])), rng.range([0.2, 0.3]));
+            cut.knock(toward(rng.range([2.2, 3.4]), rng.range([0.5, 1.2])), rng.range([0.22, 0.34]));
+            cut.knock(toward(rng.range([4., 5.2]), rng.range([-0.1, 0.35])), rng.range([0.12, 0.24]));
+            cut.knock(toward(rng.range([0.8, 1.8]), rng.range([-0.1, 0.2])), rng.range([0.06, 0.18]));
+        }
+        Fallen::Slab => {
+            cut.knock(toward(0., rng.range([0., 0.25])), rng.range([0.12, 0.26]));
+            cut.knock(toward(rng.range([1.5, 2.6]), rng.range([0., 0.3])), rng.range([0.1, 0.22]));
+            cut.knock(toward(rng.range([3.6, 5.]), rng.range([0.3, 0.8])), rng.range([0.08, 0.16]));
+        }
+        Fallen::Rubble => {
+            cut.knock(toward(0., rng.range([0.5, 1.2])), rng.range([0.1, 0.22]));
+            cut.knock(toward(rng.range([2., 4.]), rng.range([-0.1, 0.4])), rng.range([0.08, 0.2]));
+        }
+    }
+    cut
 }
 
 /// How far a fallen block goes on under the ground, metres.
@@ -328,7 +364,7 @@ pub enum Fallen {
 }
 
 /// A block fallen from a face, lying loose: the same flat faces between
-/// two beds and two joints, whole, tipped as it came to rest and sunk in
+/// two beds and two joints, [`broken`], tipped as it came to rest and sunk in
 /// until no corner of its foot hangs in the air. Built round the middle of
 /// its footprint with the ground at 0. With the mesh: how far it reaches
 /// from its middle, and its top.
@@ -370,8 +406,12 @@ pub fn fallen(kind: Fallen, seed: u64) -> EngineResult<(Mesh, f32, f32)> {
     let foot = [(0, None), (1, None), (0, Some(deep)), (1, Some(deep))].map(|(side, z)| rough.corner(side, 0., z));
     let middle = foot.iter().sum::<Vec3>() / 4.;
     let sunk = foot.iter().map(|p| p.y).fold(f32::MIN, f32::max) + root;
+    let whole = block(Vec3::new(-middle.x, -sunk, -middle.z));
+    let faces = whole.faces().len();
     let mut mesh = Mesh::new();
-    block(Vec3::new(-middle.x, -sunk, -middle.z)).draw(&mut mesh)?;
+    // Fresh breaks are a little lighter than the old beds and joints.
+    let shade = |face| if face < faces { whole.color } else { rgb(252, 252, 252) };
+    broken(kind, &whole, &mut rng).lay(&mut mesh, Vec3::ZERO, [Vec3::X, Vec3::Y, Vec3::Z], shade)?;
     let (min, max) = mesh
         .bounds()
         .ok_or_else(|| EngineError::InvalidValue("a fallen block has no points".into()))?;
@@ -431,7 +471,7 @@ fn a_sheer_run_is_clad_once_with_blocks_bedded_in_its_face() -> EngineResult<()>
             assert!(low < -1. && top > 0.3 && top < 2.6, "it lies in the ground: {low} to {top}");
             assert!((0.8..3.4).contains(&reach), "reach {reach}");
         }
-        assert!(model.positions.len() <= 64, "a few flat faces: {}", model.positions.len());
+        assert!(model.positions.len() <= 110, "a few flat faces: {}", model.positions.len());
     }
     assert!(survey(&|x, _| x * 0.5, 2, 0).is_none(), "a slope is no wall");
     Ok(())

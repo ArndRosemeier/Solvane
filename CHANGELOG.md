@@ -2,6 +2,38 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.927 (2026-12-26)
+- The window that opens beside a caster shows broken rock with glowing cracks. The pieces in it were plain boxes and looked like square holes.
+- Fallen sandstone and chalk blocks are broken: a slant across the top, corners knocked off. Whole, they looked like huts from afar.
+- A fallen player's gravestone is a worn, carved headstone. It was made of five smooth boxes.
+- **Pine needles and ash lie at their real size.** The needles on the floor of the pine woods were up to
+  40 cm long and looked like wood chips. The set and two ash grounds are laid smaller now.
+- **The underside of a bush is dark, no longer a black hole** (Engine): light from all round never falls
+  to nothing on the side turned away from it, and leaves let some of it through.
+- **Straw and roads no longer run up rock walls** (Engine): what lies on level ground only (meadows, tracks,
+  paving) gives way to the rock of a wall behind it.
+- Far snowy hillsides are smooth white, without grey noise (Engine).
+- Grass tussocks and small loose stones reach into the ground on a slope. They stood on legs or on one corner (Engine).
+- Grass tussocks, litter and small stones wear as much snow as the ground they stand on. At Kraghold white cushions
+  stood on bare brown earth (Engine).
+- **Spruces and firs seen from afar have tiers of branches** with snow on them. They looked like bundles of upright
+  fingers (Engine).
+- **The cities in the trees:** 48 spots in Sylvaris no longer flicker, where hanging crystals ended in the plane of the
+  floor, and the hoops of arbours and halls hang from something. An optional check looks at all of both cities for
+  things that flicker or hang.
+- **The ring under your target lies on the ground alone.** It painted the target's legs red as well (Engine).
+- Seen from under water the sun is round again, and ripples break the edge of the window to the sky (Engine).
+- Divers no longer see rain falling under the surface (Engine).
+- **Bark looks like bark from close by** (Engine): maple, linden, oak, ginkgo, pine, spruce, olive and cypress have
+  photographed bark. The old one looked like bundles of sticks.
+- **Stumps and logs are whole** (Engine): their cut reaches the bark all round and shows real growth rings. Black
+  shards stood round it before, and near stumps were six-sided.
+- **Vael-Root's wood** (Engine): boughs, rails and stairs show their grain, and the braces under the bridges end in
+  hanging drops, where they ended in the open air.
+- Stumps and fallen logs keep clear of living trees. Some stood half inside a trunk.
+- The black mountains of Solkara no longer carry bright pink blotches: patches of red sandstone lay in their basalt.
+  Dark cinders lie there now.
+
 ## 0.926 (2026-12-26)
 
 - Every creature stands on the land as it is. On a slope both feet of a giant are on the ground, an animal or a dragon

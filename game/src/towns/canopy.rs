@@ -208,7 +208,8 @@ impl District {
         let mut stained = Vec::new();
         let wells = match wells {
             Some(w) => {
-                b.opaque.extend(w.carved.opaque);
+                // In front: the ivy stays the last but one, where the test looks for it.
+                b.opaque.splice(0..0, w.carved.opaque);
                 b.panes.extend(w.carved.panes);
                 stained = w.carved.stained;
                 Some(((solid(&w.solid)?, w.deck), w.glow, w.skin))

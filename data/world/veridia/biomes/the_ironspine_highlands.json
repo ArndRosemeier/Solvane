@@ -3,7 +3,7 @@
   "note": "Pines thin out on the exposed eastern slopes of the high passes.",
   "ground": {
     "slope_cover": {"mat": {"set": "pine_moss", "tile_m": 2.5}, "spread_m": 45, "share": 0.6},
-    "floor": {"set": "pine_litter", "tile_m": 2.5},
+    "floor": {"set": "pine_litter", "tile_m": 1.3},
     "scrub": {"set": "fell_heath", "tile_m": 2.5},
     "scrub_share": 0.45,
     "scrub_m": 24.0,

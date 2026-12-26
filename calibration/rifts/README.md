@@ -9,7 +9,7 @@ RIFT_PLANE=flame python <Engine>/tools/verify.py rifts --manifest-path Cargo.tom
 ```
 
 `RIFT_PLANE` holds one plane (without it, each plane shows for 3 s), `RIFT_POWER` 1 to 4 sizes
-the rift, `RIFT_YAW` turns the camera, `RIFT_OPACITY` overrides how much of the pocket shows (1 =
+the rift, `RIFT_YAW` turns the camera (`RIFT_M=2.6 RIFT_YAW=200` stands close before the rift), `RIFT_OPACITY` overrides how much of the pocket shows (1 =
 solid, to judge the pocket alone). About 40 s per plane on a software GPU.
 
 - `concept/`: views from the world bible alone (Meta Muse), two per plane: `<plane>-inside`, the
@@ -30,6 +30,8 @@ solid, to judge the pocket alone). About 40 s per plane on a software GPU.
    `Mesh::opening_opacity_centre`; data `opacity` [0.45, 0.9]). From the paint-overs: the rift
    lights the caster and the grass in its plane's colour (a lamp, no shadows), motes spill out of
    it into the meadow, calmer veins, brighter backdrops.
+3. The pieces are broken rock with glowing joints (`game/src/rifts/pieces.rs`). As plain boxes, seen
+   straight on, they looked like square holes in the rift (seen on an RTX card on 2026-12-26).
 
 ## Work list (paint-overs against pass 2)
 
