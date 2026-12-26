@@ -115,7 +115,10 @@ impl TownCats {
         for coat in &file.coats {
             let path = root.join("..").join(&coat.file);
             let dir = path.parent().unwrap_or(root).to_path_buf();
-            models.push(Arc::new(crate::character::load_model(&path, &dir)?));
+            let mut model = crate::character::load_model(&path, &dir)?;
+            let clips = CatClips::default();
+            model.smooth_clips(clips.round_clips(), clips.once_clips())?;
+            models.push(Arc::new(model));
         }
         Ok(TownCats {
             file,
