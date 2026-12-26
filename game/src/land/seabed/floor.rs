@@ -26,13 +26,17 @@ const SALT: u64 = 0xF1_00_12;
 /// Sea grass keeps out of the breakers and stops where the light does.
 const MEADOW_DEPTH: [f32; 2] = [1.7, 19.];
 
-/// Sea grass and what crawls in it stay out of the sun's shadow maps: under
-/// the dancing light nobody misses their shadows, and they are many.
+/// Sea grass and what crawls in it stay out of the sun's shadow maps, and the
+/// great reefs' corals do from some way off: under the dancing light nobody
+/// misses their shadows, and they are many.
 pub(in crate::land) fn spare_shadows(world: &mut World, name: &str, set: LodId) -> EngineResult<()> {
-    if [MEADOW, CRAWLERS].contains(&name) {
-        for level in world.lod_levels(set)? {
-            world.set_casts_shadow(level, false)?;
-        }
+    let kept = if [MEADOW, CRAWLERS].contains(&name) {
+        0
+    } else {
+        coral::shadowed(name).unwrap_or(usize::MAX)
+    };
+    for level in world.lod_levels(set)?.into_iter().skip(kept) {
+        world.set_casts_shadow(level, false)?;
     }
     Ok(())
 }
@@ -163,7 +167,7 @@ fn growing(kind: ruins::Growing) -> &'static str {
 }
 
 /// The cells of a lattice of `m` metres between two corners.
-fn lattice(min: Vec2, max: Vec2, m: f32) -> (engine::glam::I64Vec2, engine::glam::I64Vec2) {
+pub(super) fn lattice(min: Vec2, max: Vec2, m: f32) -> (engine::glam::I64Vec2, engine::glam::I64Vec2) {
     ((min / m).floor().as_i64vec2(), (max / m).ceil().as_i64vec2())
 }
 

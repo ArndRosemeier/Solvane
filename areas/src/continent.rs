@@ -613,6 +613,8 @@ pub struct Continent {
     tide: solvane_base::tide::Tide,
     /// The volcanoes ([`Self::raise_volcanoes`]).
     volcanoes: Vec<volcano::Volcano>,
+    /// The great coral reefs ([`Self::raise_reefs`]).
+    reefs: Vec<coral::Reef>,
     /// Lava in built channels ([`Self::lay_lava_runs`]).
     lava_runs: Vec<lava_run::Run>,
     cloister: Option<veyn::Cloister>,
@@ -1046,6 +1048,7 @@ impl Continent {
             pockets: None,
             habitat_pockets: None,
             volcanoes: vec![],
+            reefs: vec![],
             lava_runs: vec![],
             cloister: None,
             estate: None,
@@ -1301,7 +1304,7 @@ impl Continent {
             // Ragged coasts: a broken rock shelf at the cliff foot, reefs that
             // break the surface, so the surf foams round them.
             floor += self.reef(x, z, dc);
-            return floor;
+            return self.reefs_raise(floor, x, z);
         }
         let shore = g.sample(&self.shore, x, z).max(1.0);
         let h = self.shape(x, z);
@@ -2854,6 +2857,7 @@ impl Continent {
         let minis = self.mini_fields(own);
         self.mesas.extend(minis);
         self.raise_volcanoes();
+        self.raise_reefs();
     }
 
     /// Bake where each region's mini mesas may rise: as its mesas' field,
@@ -3459,6 +3463,7 @@ impl Continent {
             }
         }
         self.one_rock(&mut out, cliffs, x, z, roles);
+        self.coral_paint(&mut out, x, z, roles);
         let sum: f32 = out.iter().sum();
         out.map(|v| v / sum.max(1e-6))
     }
@@ -5487,6 +5492,7 @@ fn graded_to_mouth(line: &[P2], surface: &mut [f32], end: f32, grade: f32) {
 }
 
 mod bedrock;
+pub mod coral;
 mod country;
 pub mod lava_run;
 mod rivers;
