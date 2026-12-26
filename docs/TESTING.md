@@ -292,7 +292,10 @@ What was there before the finder is listed in `game/src/faults/walked_through.js
 thing in one place. A test fails when there are more, or when a thing is not on the list. After giving things
 bodies, run all places of that kind with `--nocapture`, and
 `python3 tools/walk_through_known.py <output files>` writes the smaller numbers. In the running game
-`ENGINE_WALK_THROUGH=1` prints what is near the camera.
+`ENGINE_WALK_THROUGH=1` prints what is near the camera. `SPOTS=1` prints where each spot is.
+
+A new body in a dungeon may shut a way or stand where a creature does. `walk_authored_wings`
+(`DUNGEON=<id>`, half a minute each) names what stands in the way and the nearest free place.
 
 ## Spell effects
 

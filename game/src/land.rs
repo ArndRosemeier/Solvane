@@ -20,6 +20,7 @@ use solvane_areas::recipes::{self, Landform, LandformSample, Palette, RegionReci
 use solvane_areas::world::WorldMap;
 use solvane_base::flat::{self, Turn};
 
+use crate::prop_bodies::CampProps;
 use crate::towns::MapTowns;
 use solvane_areas::{
     data::{GpuScatterKind, GpuScatterSpec, PartDef, PartShape, ScatterRule},
@@ -170,6 +171,11 @@ pub(crate) fn rock_body(mesh: &Mesh) -> Footing {
     body::grown(mesh, 2)
 }
 
+/// [`rock_body`], of a mesh that is built already.
+pub(crate) fn rock_body_of(mesh: &engine::mesh::BuiltMesh) -> Footing {
+    body::grown_of(mesh, 2)
+}
+
 /// The body of a made thing with ways into it. See [`body::made`].
 pub(crate) fn made_body(mesh: &engine::mesh::BuiltMesh, cell: f32) -> Footing {
     Footing::Body(engine::solids::fit::fit(mesh, cell).into())
@@ -296,7 +302,7 @@ pub struct LandLoader {
     prepared: Option<Kept>,
     pocket_assets: Option<crate::pockets::PocketAssets>,
     habitat_models: Option<crate::habitat_pockets::HabitatModels>,
-    camp_props: Option<BTreeMap<&'static str, Vec<PreparedMesh>>>,
+    camp_props: Option<CampProps>,
     models: Option<Models>,
     pieces: Option<PieceSpawner>,
     stats: Option<LandStats>,
@@ -413,7 +419,7 @@ impl LandLoader {
 
     /// Take the background-prepared camp stage `.glb` props once the loading
     /// thread has finished (`LandLoader::step` returned `Some`).
-    pub fn take_camp_props(&mut self) -> Option<BTreeMap<&'static str, Vec<PreparedMesh>>> {
+    pub fn take_camp_props(&mut self) -> Option<CampProps> {
         self.camp_props.take()
     }
 

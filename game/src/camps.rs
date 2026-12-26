@@ -17,8 +17,10 @@ use std::sync::Arc;
 use crate::encounters::{Camp, CampSite, CreatureLooks};
 use crate::habitat_pockets::HABITAT_PROP_FILES;
 use crate::host::{Host, LifeLook, Mob, Spot};
+use crate::land::{made_body, rock_body, Footing};
 use crate::nav::WalkMap;
 use crate::pockets::POCKET_PROP_FILES;
+use crate::prop_bodies::{solids, CampProps, PropBodies};
 use engine::prelude::*;
 use engine::settlement::camp::{
     plan_bivouac, BivouacSite, CampPlan as EngineCampPlan, CampSolid, CampSpot, CampSpotKind,
@@ -875,17 +877,18 @@ fn prop_rel_path(key: &str) -> Option<&'static str> {
 
 /// A batch is either generated here or already decoded by the land loader.
 enum Batch {
-    Model(Vec<(PreparedMesh, f32)>, Vec<Place>),
+    /// Its levels of detail, where it stands, and what of it stops a walker.
+    Model(Vec<(PreparedMesh, f32)>, Vec<Place>, Vec<Footing>),
     Prop(&'static str, Vec<Place>),
 }
 
 impl Batch {
-    fn model(levels: Vec<LodLevel>, places: Vec<Place>) -> Self {
+    fn model(levels: Vec<LodLevel>, places: Vec<Place>, body: Footing) -> Self {
         let levels = levels
             .into_iter()
             .map(|l| (l.mesh.prepare(), l.max_distance))
             .collect();
-        Self::Model(levels, places)
+        Self::Model(levels, places, vec![body])
     }
 }
 
@@ -946,8 +949,9 @@ pub fn prepare(
     for (key, places) in prop_batches {
         match key {
             "__log" => {
-                let model = log_model(TreeSpecies::Oak, 77)?;
-                batches.push(Batch::model(model.lod_levels(), places));
+                let levels = log_model(TreeSpecies::Oak, 77)?.lod_levels();
+                let body = levels.last().map_or(Footing::None, |l| made_body(&l.mesh.build(), 0.35));
+                batches.push(Batch::model(levels, places, body));
             }
             // The drowned village's swamp trees, grown by Engine: two
             // variants (every other tree the second), shrouded in moss.
@@ -962,7 +966,8 @@ pub fn prepare(
                         places.iter().skip(v as usize).step_by(2).copied().collect();
                     if !mine.is_empty() {
                         let model = tree_model_decayed(TreeSpecies::BaldCypress, 61 + v, &decay)?;
-                        batches.push(Batch::model(model.lod_levels(), mine));
+                        let trunk = Footing::Trunk { radius: model.trunk_radius, height: 5. };
+                        batches.push(Batch::model(model.lod_levels(), mine, trunk));
                     }
                 }
             }
@@ -977,10 +982,15 @@ pub fn prepare(
                 rock.near.set_growth(g)?;
                 rock.mid.set_growth(g)?;
                 rock.far.set_growth(g)?;
-                batches.push(Batch::model(rock.lod_levels(), places));
+                let body = rock_body(&rock.far);
+                batches.push(Batch::model(rock.lod_levels(), places, body));
             }
             _ => match fieldwork::model(key)? {
-                Some(mesh) => batches.push(Batch::Model(vec![(mesh.prepare(), 320.)], places)),
+                Some(mesh) => {
+                    let mesh = mesh.prepare();
+                    let body = made_body(mesh.built(), 0.3);
+                    batches.push(Batch::Model(vec![(mesh, 320.)], places, vec![body]));
+                }
                 None => batches.push(Batch::Prop(key, places)),
             },
         }
@@ -1025,9 +1035,9 @@ impl PreparedCamps {
     pub fn spawn(
         self,
         world: &mut World,
-        props: Option<BTreeMap<&'static str, Vec<PreparedMesh>>>,
+        props: Option<CampProps>,
     ) -> EngineResult<CampDress> {
-        let mut props = props.unwrap_or_default();
+        let CampProps { meshes: mut props, bodies } = props.unwrap_or_default();
         for batch in &self.batches {
             if let Batch::Prop(key, _) = batch {
                 if !props.contains_key(key) {
@@ -1067,10 +1077,11 @@ impl PreparedCamps {
             out.solids += self.extra_solids.len();
             world.add_solids(self.extra_solids)?;
         }
-        let mut place = |name: &str, levels, places: &[Place]| {
+        let place = |world: &mut World, name: &str, levels, places: &[Place]| {
             let lod = world.spawn_lod_prepared(levels)?;
             for level in world.lod_levels(lod)? {
                 world.set_name(level, name);
+                world.set_passable(level, crate::prop_bodies::soft(name))?;
             }
             if let Err(e) = world.set_lod_places(lod, places) {
                 world.despawn_lod(lod);
@@ -1080,12 +1091,16 @@ impl PreparedCamps {
         };
         for batch in self.batches {
             match batch {
-                Batch::Model(levels, places) => place("model", levels, &places)?,
+                Batch::Model(levels, places, body) => {
+                    place(world, "model", levels, &places)?;
+                    world.add_solids(solids(&body, &places))?;
+                }
                 Batch::Prop(key, places) => {
                     // `prepare` groups all placements of a key into one batch.
                     for part in props.remove(key).expect("checked above") {
-                        place(key, vec![(part, 260.0)], &places)?;
+                        place(world, key, vec![(part, 260.0)], &places)?;
                     }
+                    world.add_solids(bodies.solids(key, &places))?;
                 }
             }
         }
@@ -1100,13 +1115,14 @@ pub fn dress_with_props(
     plans: &[CampPlan],
     height: &(dyn Fn(f64, f64) -> f64 + Sync),
     land: &solvane_areas::continent::Continent,
-    prepared_props: Option<&BTreeMap<&'static str, Vec<PreparedMesh>>>,
+    prepared_props: Option<&CampProps>,
 ) -> EngineResult<CampDress> {
     let prepared = prepare(plans, height, land)?;
-    let mut props = BTreeMap::new();
+    let mut props = CampProps::default();
+    let mut files = vec![];
     for batch in &prepared.batches {
         let Batch::Prop(key, _) = batch else { continue };
-        let parts = if let Some(parts) = prepared_props.and_then(|map| map.get(key)) {
+        let parts = if let Some(parts) = prepared_props.and_then(|p| p.meshes.get(key)) {
             parts.clone()
         } else if let Some(rel) = prop_rel_path(key) {
             let root = crate::pockets::props_dir();
@@ -1114,8 +1130,10 @@ pub fn dress_with_props(
         } else {
             Vec::new()
         };
-        props.insert(*key, parts);
+        props.meshes.insert(*key, parts);
+        files.extend(prop_rel_path(key).map(|rel| (*key, rel)));
     }
+    props.bodies = PropBodies::of_files(&files, &props.meshes)?;
     prepared.spawn(world, Some(props))
 }
 
@@ -1184,7 +1202,8 @@ fn camp_handoff_requires_loader_props_and_instances_each_material_once() {
     let part = Shape::box_at(Vec3::ZERO, Vec3::ONE, rgb(110, 75, 43))
         .unwrap()
         .prepare();
-    let props = BTreeMap::from([("wall_tent", vec![part.clone(), part])]);
+    let meshes = BTreeMap::from([("wall_tent", vec![part.clone(), part])]);
+    let props = CampProps { meshes, ..CampProps::default() };
     let dressed = build().spawn(&mut world, Some(props)).unwrap();
     assert_eq!(world.entity_count(), before + 2);
     assert_eq!(dressed.solids, plan.solids.len());

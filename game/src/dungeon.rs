@@ -3,8 +3,11 @@
 //! streamed voxel ground takes the warren out of its density (land.rs).
 
 use crate::host::DoorEnd;
+use crate::land::Footing;
+use crate::prop_bodies;
 use fires::Blaze;
 use engine::prelude::*;
+use engine::solids::Solid;
 use serde::Deserialize;
 use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::{Bridge, FrameSpot, LightKind, LightSpot, Warren, FLOOD_CELL_M};
@@ -37,6 +40,7 @@ pub mod keep;
 mod linen;
 pub(crate) mod sluice;
 #[cfg(test)]
+mod stops;
 mod survey;
 pub mod thornwall;
 pub mod veyn;
@@ -162,7 +166,8 @@ pub struct PropLook {
     #[serde(default = "one")]
     pub scale: f32,
     /// Half extents (x, y, z; before `scale`) of the box that stops
-    /// walkers, standing on the prop's foot. None: one walks through.
+    /// walkers besides the model's own shape, standing on the prop's foot. What
+    /// gives way is named in `prop_bodies`.
     #[serde(default)]
     pub solid: Option<[f32; 3]>,
     /// A texture set laid over a model that comes without maps of its own
@@ -199,6 +204,12 @@ impl PropLook {
             Some((set, tile_m)) => format!("{} in {set} at {tile_m}", self.file),
             None => self.file.clone(),
         }
+    }
+
+    fn model_and_body(&self, dir: &Path) -> EngineResult<(Vec<PreparedMesh>, Vec<Footing>)> {
+        let parts = self.load(dir)?;
+        let body = prop_bodies::read(&self.file, &parts);
+        Ok((parts, body))
     }
 
     fn load(&self, dir: &Path) -> EngineResult<Vec<PreparedMesh>> {
@@ -385,11 +396,16 @@ fn roof_over(warren: &Warren, at: Vec3) -> Option<f32> {
         .find(|&y| read([at.x, y, at.z]) <= 0.)
 }
 
+/// Models by what tells them apart, each with what of it stops a walker.
+type Models = BTreeMap<String, (Vec<PreparedMesh>, Vec<Footing>)>;
+
 /// The dressing's models, read and made ready for the GPU (call it while
 /// loading, off the frame).
 pub struct DungeonProps {
     rocks: Option<webs::Rocks>,
     meshes: BTreeMap<String, Vec<PreparedMesh>>,
+    /// What of each prop stops a walker, read off its model.
+    bodies: BTreeMap<String, Vec<Footing>>,
     /// Mutate only via bind_pockets after the land worker returns.
     pending: Vec<String>,
 }
@@ -431,8 +447,8 @@ impl DungeonProps {
             .map(|look| (look.model(), look))
             .collect();
         let wanted: Vec<_> = wanted.into_iter().collect();
-        let mut files: BTreeMap<_, _> = engine::parallel::on_background_threads(|| {
-            build_all(&wanted, |(model, look)| Ok((model.clone(), look.load(dir)?)))
+        let mut files: Models = engine::parallel::on_background_threads(|| {
+            build_all(&wanted, |(model, look)| Ok((model.clone(), look.model_and_body(dir)?)))
         })?
         .into_iter()
         .collect();
@@ -446,13 +462,13 @@ impl DungeonProps {
     fn prepare(
         looks: &DungeonLooks,
         dir: &Path,
-        files: &mut BTreeMap<String, Vec<PreparedMesh>>,
+        files: &mut Models,
         rocks: &mut Option<webs::Rocks>,
         defer: bool,
     ) -> EngineResult<Self> {
         let d = &looks.dressing;
         d.validate()?;
-        let mut meshes = BTreeMap::new();
+        let (mut meshes, mut bodies) = (BTreeMap::new(), BTreeMap::new());
         let mut pending = Vec::new();
         for (name, look) in &d.props {
             if look.file.is_empty() {
@@ -460,21 +476,23 @@ impl DungeonProps {
                 if defer {
                     pending.push(name.clone());
                 } else {
-                    meshes.insert(
-                        name.clone(),
-                        crate::pockets::load_scene_prop(&dir.join(rel), dir, name)?,
-                    );
+                    let parts = crate::pockets::load_scene_prop(&dir.join(rel), dir, name)?;
+                    bodies.insert(name.clone(), prop_bodies::read(rel, &parts));
+                    meshes.insert(name.clone(), parts);
                 }
             } else {
                 let model = look.model();
                 if !files.contains_key(&model) {
-                    files.insert(model.clone(), look.load(dir)?);
+                    files.insert(model.clone(), look.model_and_body(dir)?);
                 }
-                meshes.insert(name.clone(), files[&model].clone());
+                let (parts, body) = files[&model].clone();
+                meshes.insert(name.clone(), parts);
+                bodies.insert(name.clone(), body);
             }
         }
         Ok(Self {
             meshes,
+            bodies,
             pending,
             rocks: webs::Rocks::prepare(d, rocks)?,
         })
@@ -485,14 +503,19 @@ impl DungeonProps {
     pub fn bind_pockets(
         all: &mut [Self],
         pockets: Option<&crate::pockets::PocketAssets>,
-        camps: Option<&BTreeMap<&'static str, Vec<PreparedMesh>>>,
+        camps: Option<&prop_bodies::CampProps>,
     ) -> EngineResult<()> {
         for props in all {
             for name in props.pending.drain(..) {
-                let parts = camps
-                    .and_then(|m| m.get(name.as_str()).cloned())
-                    .or_else(|| pockets.and_then(|p| p.prop_prepared(&name)))
+                let camp = |p: &prop_bodies::CampProps| {
+                    let body = p.bodies.get(&name).cloned().unwrap_or_default();
+                    Some((p.meshes.get(name.as_str())?.clone(), body))
+                };
+                let (parts, body) = camps
+                    .and_then(camp)
+                    .or_else(|| pockets.and_then(|p| Some((p.prop_prepared(&name)?, p.prop_body(&name)))))
                     .ok_or_else(|| bad(format!("missing prepared dungeon prop {name:?}")))?;
+                props.bodies.insert(name.clone(), body);
                 props.meshes.insert(name, parts);
             }
         }
@@ -734,6 +757,8 @@ struct PreparedCave {
     litter: crate::cave_litter::Plan,
     stands: Vec<(String, Vec<Place>)>,
     solids: Vec<(Place, Vec3)>,
+    /// What else of its built things stops a walker (`stops`).
+    bodies: Vec<Solid>,
     rings: Vec<(PreparedMesh, Place)>,
     /// The hulls its flames burn in.
     flames: Vec<(PreparedMesh, Place)>,
@@ -1122,10 +1147,10 @@ impl DressingBatch {
         }
         let keep_clear = litter_clearance(warren, dress, &stands, &solids, &spots, &anchors);
         let rock = looks.stone.as_ref().ok_or_else(|| bad("looks need DungeonLooks::for_warren"))?;
-        let models = &mut self.models;
-        let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, rock, land, models)?;
+        let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, rock, land, &mut self.models)?;
         let flames = fire_meshes(lights, &mut glows, &blazes, coals)?;
         prepare_bridges(warren, &mut surfaces, &mut solids)?;
+        let bodies = stops::of_built(warren, land, (&glows, &surfaces), &solids)?;
         let mut waters = pool_waters(warren)?;
         spill::foam(&falls, &mut waters)?;
         self.pending.push_back(PreparedCave {
@@ -1145,6 +1170,7 @@ impl DressingBatch {
             litter,
             stands: owned(stands),
             solids,
+            bodies,
             rings,
             flames,
             glows,
@@ -1202,6 +1228,7 @@ impl DressingBatch {
             litter,
             stands,
             solids,
+            bodies,
             rings,
             flames,
             glows,
@@ -1263,8 +1290,13 @@ impl DressingBatch {
         }
         shown.litter = litter.spawn(world, &mut self.models, &mut self.owners)?;
         for (name, places) in stands {
+            world.add_solids(prop_bodies::solids(&props.bodies[&name], &places))?;
             for mesh in &props.meshes[&name] {
                 let lod = world.spawn_lod_prepared(vec![(mesh.clone(), seen)])?;
+                for level in world.lod_levels(lod)? {
+                    world.set_name(level, name.as_str());
+                    world.set_passable(level, props.bodies[&name].is_empty())?;
+                }
                 world.set_lod_places(lod, &places)?;
             }
             shown.props += places.len();
@@ -1272,6 +1304,7 @@ impl DressingBatch {
         for (place, half) in solids {
             world.add_collider_box(place, half)?;
         }
+        world.add_solids(bodies)?;
         for (mesh, places) in glows {
             let id = world.spawn_lod_prepared(vec![(mesh, seen)])?;
             world.set_lod_places(id, &places)?;

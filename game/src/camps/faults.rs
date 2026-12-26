@@ -20,8 +20,8 @@ fn no_camp_hangs_in_the_air_flickers_or_is_walked_through() -> EngineResult<()> 
         let water = continent.water_level(p.x, p.z).unwrap_or(f32::MIN);
         p.y <= continent.drawn_height(p.x, p.z).max(water)
     };
-    let mut props = BTreeMap::new();
-    let (mut faults, mut through) = (0, 0);
+    let mut props = CampProps::default();
+    let (mut faults, mut through, mut files) = (0, 0, vec![]);
     // The stations come after the camps and have no id of their own.
     let names = camps.iter().map(|c| c.id.as_str());
     let fronts = solvane_areas::fronts::Front::load_all(&data.join("world/veridia"), &continent.map).unwrap();
@@ -32,12 +32,14 @@ fn no_camp_hangs_in_the_air_flickers_or_is_walked_through() -> EngineResult<()> 
         let prepared = prepare(one, &height, &continent)?;
         for batch in &prepared.batches {
             let Batch::Prop(key, _) = batch else { continue };
-            if let (false, Some(rel)) = (props.contains_key(key), prop_rel_path(key)) {
+            if let (false, Some(rel)) = (props.meshes.contains_key(key), prop_rel_path(key)) {
                 let root = crate::pockets::props_dir();
                 let parts = crate::pockets::load_scene_prop(&root.join(rel), &root, key)?;
-                props.insert(*key, parts);
+                props.meshes.insert(*key, parts);
+                files.push((*key, rel));
             }
         }
+        props.bodies = PropBodies::of_files(&files, &props.meshes)?;
         let mut world = World::new();
         prepared.spawn(&mut world, Some(props.clone()))?;
         faults += crate::faults::count(name, &world, &ground);
