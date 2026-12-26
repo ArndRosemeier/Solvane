@@ -65,25 +65,23 @@ pub(crate) fn carved_marble() -> EngineResult<Arc<TextureLayer>> {
 }
 pub(crate) fn gilding() -> EngineResult<Arc<TextureLayer>> {
     static KEPT: Kept = Kept::new();
-    dressed(&KEPT, bronze()?, 0.3, 1.)
+    dressed(&KEPT, bronze()?, 0.25, 0.3)
 }
 
-/// `rough` with only so much of its relief and of its picture's contrast. A
-/// picture left whole is shared.
+/// `rough` with only so much of its relief and of its picture's contrast, so
+/// that the pits of old bronze do not show as rust on new gold.
 fn dressed(place: &'static Kept, rough: Arc<TextureLayer>, relief: f32, contrast: f32) -> EngineResult<Arc<TextureLayer>> {
     Ok(place
         .get_or_init(|| {
             let mut layer = (*rough).clone();
             layer.normal_scale *= relief;
-            if contrast < 1. {
-                let mut texels = layer.albedo.texels().to_vec();
-                for c in texels.chunks_exact_mut(4) {
-                    for v in &mut c[..3] {
-                        *v = (238. + (f32::from(*v) - 212.) * contrast).clamp(0., 255.) as u8;
-                    }
+            let mut texels = layer.albedo.texels().to_vec();
+            for c in texels.chunks_exact_mut(4) {
+                for v in &mut c[..3] {
+                    *v = (238. + (f32::from(*v) - PALE) * contrast).clamp(0., 255.) as u8;
                 }
-                layer.albedo = texels.into();
             }
+            layer.albedo = texels.into();
             Arc::new(layer)
         })
         .clone())

@@ -35,7 +35,7 @@ impl Shutter {
         let around = |r: f32, t: f32| seal + Vec3::new(-t.sin(), t.cos(), 0.) * r;
         let turn = std::f32::consts::PI;
         for (r, gauge) in [(0.92, 0.065), (0.52, 0.05)] {
-            let ring: Vec<_> = (0..=10).map(|i| (around(r, turn * i as f32 / 10.), gauge)).collect();
+            let ring: Vec<_> = (0..=16).map(|i| (around(r, turn * i as f32 / 16.), gauge)).collect();
             rib(&mut w.gilt, &ring, gold())?;
         }
         rib(&mut w.light, &[(seal - Y * 0.42, 0.012), (seal, 0.13), (seal + Y * 0.42, 0.012)], violet())?;
