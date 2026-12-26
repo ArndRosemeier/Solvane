@@ -206,6 +206,8 @@ Off Moon-Tide Harbor, below Sylvaris, lies a wide valley on the sea's bed ([vall
 
 In the strait west of Solkara lies the Lantern Deep, a night reef after the sixth view ([night.rs](../game/src/land/seabed/night.rs), an entry with `life: night` in the same valleys.json): a lane of sand 15 m under the surface, 9 m wide, between two walls of broken rock, with low arches over it. By night its anemones, branching corals and star corals glow sea green, leaf green and violet and light the sand beside them, jellies drift over the lane and sparks of plankton hang in the moonbeams ([jellies.rs](../game/src/shallows/jellies.rs)). By day the glow is turned down (`glow::NIGHT_REEF`) and it is a reef like others.
 
+Off Contraband Cove lies the *Cove Runner*, a smuggler's ship that never made it in, after the eighth view ([ship.rs](../game/src/land/seabed/ship.rs), an entry with `life: ship` in the same valleys.json). She lies on her side on the sand, 14 m down, one flank torn open: bare ribs arch over the gap, silver fish pour through it, and one can swim in where three ribs have snapped and out over the deck. Her mast hangs over the stern with yard, crow's nest, shrouds and long weed. Corals and purple fans grow wherever her wood looks up, and her guns, jars, chests and anchor lie on the sand before her.
+
 Underwater rock, corals and kelp wear texture sets of their own ([skin.rs](../game/src/shallows/skin.rs)). The broken beds of a reef are a few shared blocks that the stream places, not part of each reef's mesh.
 
 ### Diving the gardens

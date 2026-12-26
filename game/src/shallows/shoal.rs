@@ -245,6 +245,18 @@ pub(super) fn through(seed: u64, middle: Vec3, yaw_deg: f32) -> Vec<Fish> {
         .collect()
 }
 
+/// Through a torn hull: silver fish that pour in over its deck and out at
+/// the gap, turn over the sand and stream back.
+pub(super) fn through_a_hull(seed: u64, middle: Vec3, yaw_deg: f32) -> Vec<Fish> {
+    let mut out = through(seed, middle, yaw_deg);
+    for f in &mut out {
+        f.variant = 0;
+        f.length *= 0.66;
+        f.radii = [f.radii[0] * 0.52, f.radii[1] * 0.7];
+    }
+    out
+}
+
 /// Between the stems of a kelp forest: a loose file of silver fish that
 /// winds round them half way up, and a few larger ones that hang still.
 pub(super) fn sardines(seed: u64, middle: Vec3) -> Vec<Fish> {

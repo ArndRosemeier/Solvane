@@ -22,7 +22,7 @@ fn layer(cell: &'static Layer, set: &str, tile_m: f32) -> EngineResult<&'static 
 
 /// Wood without its bark, cracked and flaking, the grain along it. (The set
 /// was made for old bones; bleached wood is the same to the eye.)
-fn wooden(m: &mut Mesh) -> EngineResult<()> {
+pub(in crate::land) fn wooden(m: &mut Mesh) -> EngineResult<()> {
     static BLEACHED: Layer = OnceLock::new();
     m.set_surface_material(SurfaceMaterial::WOOD.with_variation(47., 2.));
     layer(&BLEACHED, "old_bone", 0.9)?.apply_uv(m)
@@ -35,13 +35,13 @@ fn dot(m: &mut Mesh, p: Vec3, dye: Color, uv: [f32; 2]) -> EngineResult<PointId>
     Ok(id)
 }
 
-fn shade(c: Color, k: f32) -> Color {
+pub(in crate::land) fn shade(c: Color, k: f32) -> Color {
     c.lerp(rgb(0, 0, 0), (1. - k).clamp(0., 1.)).lerp(rgb(255, 255, 255), (k - 1.).clamp(0., 1.))
 }
 
 /// A limb of wood through `path` (middle and radius), `sides` round, its
 /// radius broken by `flute` (angle, metres along). Both ends are splintered.
-fn limb(
+pub(in crate::land) fn limb(
     m: &mut Mesh,
     path: &[(Vec3, f32)],
     sides: usize,
@@ -440,7 +440,7 @@ pub(super) fn driftwood(k: u64) -> EngineResult<Mesh> {
 
 /// A plank or a beam from `a` to `b`, its ends broken off unevenly. `flat`
 /// is the way its broad side faces.
-fn board(m: &mut Mesh, a: Vec3, b: Vec3, flat: Vec3, size: [f32; 2], rng: &mut Rng, dye: Color) -> EngineResult<()> {
+pub(in crate::land) fn board(m: &mut Mesh, a: Vec3, b: Vec3, flat: Vec3, size: [f32; 2], rng: &mut Rng, dye: Color) -> EngineResult<()> {
     let along = (b - a).normalize();
     let up = (flat - along * flat.dot(along)).normalize();
     let side = up.cross(along);
@@ -479,12 +479,12 @@ fn board(m: &mut Mesh, a: Vec3, b: Vec3, flat: Vec3, size: [f32; 2], rng: &mut R
     Ok(())
 }
 
-fn rust(rng: &mut Rng) -> Color {
+pub(in crate::land) fn rust(rng: &mut Rng) -> Color {
     shade(rgb(122, 62, 34), rng.range([0.75, 1.15]))
 }
 
 /// The head of a bolt or a trenail, standing proud of the wood.
-fn bolt(m: &mut Mesh, at: Vec3, up: Vec3, r: f32, dye: Color) -> EngineResult<()> {
+pub(in crate::land) fn bolt(m: &mut Mesh, at: Vec3, up: Vec3, r: f32, dye: Color) -> EngineResult<()> {
     let a = up.any_orthonormal_vector();
     let b = up.cross(a);
     let rim = |m: &mut Mesh, h: f32, r: f32| -> EngineResult<Vec<PointId>> {

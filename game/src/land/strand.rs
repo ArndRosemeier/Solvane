@@ -5,7 +5,7 @@
 //! The lines are contours of the beach itself, so they bend round every horn
 //! and hollow of the sand and never leave it. The references and what they
 //! teach are in `calibration/strand`.
-mod finds;
+pub(super) mod finds;
 
 use super::{Footing, ModelSets};
 use engine::{

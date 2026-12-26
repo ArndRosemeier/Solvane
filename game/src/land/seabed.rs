@@ -8,6 +8,7 @@ pub(crate) mod forest;
 pub(crate) mod lagoon;
 mod garden;
 pub(crate) mod night;
+pub(crate) mod ship;
 mod rock;
 pub(crate) mod valley;
 #[cfg(test)]
@@ -75,6 +76,7 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
     coral::prepare(out)?;
     forest::prepare(out)?;
     night::prepare(out)?;
+    ship::prepare(out)?;
     floor::prepare(out)
 }
 
@@ -374,6 +376,7 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) -> EngineResul
     arch::stream(land, c, tile);
     valley::stream(land, c, tile);
     night::stream(land, c, tile);
+    ship::stream(land, c, tile);
     super::sea_stacks::stream(land, c, tile);
     Ok(())
 }
