@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.932 (2026-12-26)
+
+- **Follow-up quests stay hidden until they open.** A quest giver's list no longer shows a quest whose earlier quest is
+  not done. It appears once you have finished what leads up to it. Grey quest signs ignore such quests too.
+
 ## 0.931 (2026-12-26)
 
 - **Divers lie along their way.** A swimmer under water goes down head first and comes up again head first, up to
