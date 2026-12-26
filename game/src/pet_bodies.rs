@@ -63,6 +63,11 @@ impl Pets {
         Ok(Self(BTreeMap::new(), Summons::load(path)?))
     }
 
+    /// The bodies made of their element, also for the wild ones.
+    pub fn elements(&self) -> &Summons {
+        &self.1
+    }
+
     /// What the pet's body is doing ("idle", "walk", "run", "attack",
     /// "death"): its clip state, or for a body of its element the same
     /// words from its motion.
