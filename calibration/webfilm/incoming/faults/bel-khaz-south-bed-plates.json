@@ -1,0 +1,191 @@
+{
+ "no_fight_0_911": {
+  "hero": {
+   "class": "warrior",
+   "people": "dwarf",
+   "level": 60
+  },
+  "scenes": [
+   {
+    "at": "sunken_forge_of_bel_khaz/three",
+    "yaw": 237,
+    "hour": 13,
+    "weather": "clear",
+    "hero": true,
+    "follow": false,
+    "under_land": true,
+    "still": true,
+    "settle": 2,
+    "name": "pool-three",
+    "keys": [
+     {
+      "eye": [
+       3.6,
+       1.7,
+       -5.0
+      ],
+      "look": [
+       0,
+       0.2,
+       1.5
+      ],
+      "fov": 62
+     },
+     {
+      "eye": [
+       -3.5,
+       1.7,
+       5.5
+      ],
+      "look": [
+       0,
+       0.2,
+       0.5
+      ],
+      "fov": 62
+     },
+     {
+      "eye": [
+       0,
+       8.0,
+       -2.5
+      ],
+      "look": [
+       0,
+       0,
+       0.8
+      ],
+      "fov": 62
+     }
+    ]
+   }
+  ]
+ },
+ "fight_0_909": {
+  "hero": {
+   "class": "warrior",
+   "people": "dwarf",
+   "level": 60
+  },
+  "scenes": [
+   {
+    "hour": 13,
+    "weather": "clear",
+    "hero": true,
+    "follow": false,
+    "under_land": true,
+    "still": true,
+    "settle": 4,
+    "name": "warm-el",
+    "at": "sunken_forge_of_bel_khaz/three",
+    "yaw": 57,
+    "keys": [
+     {
+      "eye": [
+       5.2,
+       1.5,
+       -1.0
+      ],
+      "look": [
+       0,
+       1.6,
+       1.6
+      ],
+      "fov": 58
+     }
+    ],
+    "act": [
+     {
+      "t": -2,
+      "intent": {
+       "Cheat": {
+        "AggroOff": false
+       }
+      }
+     }
+    ]
+   },
+   {
+    "hour": 13,
+    "weather": "clear",
+    "hero": true,
+    "follow": false,
+    "under_land": true,
+    "still": true,
+    "settle": 4,
+    "name": "el-three-237",
+    "at": "sunken_forge_of_bel_khaz/three",
+    "yaw": 237,
+    "keys": [
+     {
+      "eye": [
+       5.2,
+       1.5,
+       -1.0
+      ],
+      "look": [
+       0,
+       1.6,
+       1.6
+      ],
+      "fov": 58
+     },
+     {
+      "eye": [
+       -5.2,
+       1.5,
+       -1.0
+      ],
+      "look": [
+       0,
+       1.6,
+       1.6
+      ],
+      "fov": 58
+     }
+    ],
+    "act": [
+     {
+      "t": -3.2,
+      "intent": {
+       "Cheat": {
+        "Spawn": {
+         "creature": "flame_elemental",
+         "level": 60
+        }
+       }
+      }
+     },
+     {
+      "t": -2.2,
+      "intent": "TabTarget"
+     },
+     {
+      "t": -2,
+      "intent": {
+       "Cheat": "Heal"
+      }
+     },
+     {
+      "t": -1,
+      "intent": {
+       "AutoAttack": true
+      }
+     },
+     {
+      "t": -0.3,
+      "intent": {
+       "UseAbility": "strike_of_iron"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "hero_stood_at": [
+  9816.0,
+  74.0301,
+  47.0
+ ],
+ "eye_look": "metres right of, above and ahead of the hero, yaw 237; the pictures are stills, taken once the scene has settled (2 s without a fight, 4 s in the fight)"
+}
