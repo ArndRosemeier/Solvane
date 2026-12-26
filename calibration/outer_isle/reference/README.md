@@ -42,3 +42,7 @@ Original OpenAI illustration for the discovery panel, stored as game/ui/img/wond
 ## drowned_street.webp
 
 Meta Muse (`meta/muse-image-2`, 2026-12-25), painted over a dive frame at `-1750,3891` looking south along Lower Copper Street, with the camera and every shape kept. It asked for flames that could not burn under water to become glowing sea life, for stone that has lain in the sea for generations, and for the sand around the street to be overgrown and strewn with ruins. Arnd had seen a film of the street: no props in it, and burning lights.
+
+## toll_gate_front.webp
+
+Meta Muse (`meta/muse-image-2`, 2026-12-26), painted over a dive frame (`CONT_VIEW=dive CONT_SHOTS="-1731.5,3908.3,-3.1,-1721.5,3910.3,-3.5"`), with the camera and every shape kept. It asked for the iron bands on the coin box and for silt and chips on the stone. The slabs of the lane were laid closer and deeper in the sand after that frame.

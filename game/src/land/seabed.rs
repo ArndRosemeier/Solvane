@@ -15,7 +15,7 @@ pub(crate) mod valley;
 mod tests;
 
 use super::{Footing, Land, ModelSets};
-use crate::shallows::{kelp, reef, skin};
+use crate::shallows::{kelp, quarter, reef, skin};
 use engine::{glam::Vec2, prelude::*, stream::Tile};
 use solvane_areas::{continent::Continent, noise::hash3, recipes::CLIFF};
 use solvane_base::{flat, rng::Rng};
@@ -102,7 +102,9 @@ pub(super) fn own_rock_near(c: &Continent, x: f32, z: f32) -> bool {
 /// Respect the authored water columns, including the ascent at the bell,
 /// the diver's first trip out from the beach, and the siphon route.
 fn protected(c: &Continent, x: f32, z: f32, radius: f32) -> bool {
-    near_find(c, x, z, |_| 22. + radius) || reserved(c, x, z, radius)
+    let toll = quarter::bell_at(c).map(quarter::toll::middle);
+    let gate = quarter::toll::REACH_M + radius;
+    near_find(c, x, z, |_| 22. + radius) || toll.is_some_and(|t| flat::dist(t, [x, z]) < gate) || reserved(c, x, z, radius)
 }
 
 fn near_find(c: &Continent, x: f32, z: f32, room_m: impl Fn(&str) -> f32) -> bool {
