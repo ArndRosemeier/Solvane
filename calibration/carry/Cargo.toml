@@ -1,0 +1,15 @@
+[package]
+name = "carry"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+description = "Calibration scene: every kind of weapon in the hands of a player, standing, walking and running, to judge how it is carried"
+
+[lints]
+workspace = true
+
+[dependencies]
+engine = { workspace = true }
+solvane_base = { path = "../../base" }
+solvane_game = { path = "../../game" }
+solvane_rules = { path = "../../rules" }

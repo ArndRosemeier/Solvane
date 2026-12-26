@@ -22,6 +22,8 @@
 //! list of missing files (see `systems/ASSETS.md`).
 
 mod ahead;
+#[cfg(test)]
+mod swim_look_tests;
 mod checkpoint;
 mod server_mode;
 mod companions;
@@ -562,6 +564,7 @@ struct Controls {
     walk: bool,
     auto_run: bool,
     rise: f32,
+    aim: f32,
 }
 
 impl Controls {
@@ -590,12 +593,12 @@ impl Controls {
         if look {
             right = (right + ad).clamp(-1.0, 1.0);
             new_yaw += dx;
-            cam.pitch = (cam.pitch + dy).clamp(-60.0, 35.0);
+            cam.look(dy);
         } else {
             new_yaw -= ad * 150.0 * dt;
             if orbit {
                 cam.orbit += dx;
-                cam.pitch = (cam.pitch + dy).clamp(-60.0, 35.0);
+                cam.look(dy);
             }
         }
         if angle_diff(new_yaw, yaw).abs() > 0.01 {
@@ -638,6 +641,11 @@ impl Controls {
             out.push(Intent::Rise(rise));
             self.rise = rise;
         }
+        // A swimmer goes where the camera looks: down to dive.
+        if cam.aim != self.aim {
+            out.push(Intent::SwimAim(cam.aim));
+            self.aim = cam.aim;
+        }
         out
     }
 }
@@ -673,6 +681,14 @@ struct Cam {
     wall: f32,
     /// The water surface at the player this frame, when in water.
     surface: Option<f32>,
+    /// Where a swimmer looks, degrees up or down of level: the mouse moves
+    /// this instead of `pitch` in deep water, and the swimmer goes there.
+    aim: f32,
+    /// Afloat this frame, and the head under.
+    afloat: bool,
+    dived: bool,
+    /// Come up for air: the look levels out, until the mouse moves it.
+    levelling: bool,
 }
 
 /// How far behind the player the camera stays under a roof, m.
@@ -686,8 +702,86 @@ const CLIMB_CAM_M: f32 = 4.4;
 /// The eye keeps this far off the surface on either side, so the waterline
 /// never cuts through the view.
 const WATERLINE_GAP_M: f32 = 0.3;
+/// Looking level the camera still looks down this much over the water, and
+/// this much under it (degrees). It fades as the swimmer looks up or down.
+const SWIM_LEVEL_DEG: f32 = -4.0;
+const DIVE_LEVEL_DEG: f32 = -14.0;
+const LEVEL_FADES_DEG: f32 = 30.0;
+/// A diver just under the surface stays in the frame: the view looks at most
+/// this far below them (degrees) while the surface holds the eye down.
+const DIVER_IN_VIEW_DEG: f32 = 11.0;
 
 impl Cam {
+    fn new(pitch: f32, yaw: f32) -> Cam {
+        Cam {
+            orbit: 0.0,
+            pitch,
+            distance: 6.2,
+            yaw,
+            indoors: 0.0,
+            near_roof: false,
+            grade_cover: 0.,
+            saddle: 0.0,
+            swim: 0.0,
+            under: 0.0,
+            wall: 0.0,
+            surface: None,
+            aim: 0.0,
+            afloat: false,
+            dived: false,
+            levelling: false,
+        }
+    }
+
+    /// The mouse looks up or down by `dy` degrees.
+    fn look(&mut self, dy: f32) {
+        if self.afloat {
+            let most = solvane_game::host::AIM_MOST_DEG;
+            self.aim = (self.aim + dy).clamp(-most, most);
+            self.levelling &= dy == 0.0;
+        } else {
+            self.pitch = (self.pitch + dy).clamp(-60.0, 35.0);
+        }
+    }
+
+    /// The swimmer's look this frame: level on the way in, and levelling out
+    /// once they come up, so the next stroke does not take them down again.
+    /// `rising`: a wave's trough that bares a diver's head is no coming up.
+    fn swim_look(&mut self, afloat: bool, dived: bool, rising: bool, dt: f32) {
+        if !afloat || !self.afloat {
+            self.aim = 0.0;
+        }
+        self.levelling = afloat && !dived && (self.levelling || (self.dived && rising));
+        if self.levelling {
+            self.aim *= (-dt * 4.0).exp();
+            if self.aim.abs() < 0.5 {
+                self.aim = 0.0;
+                self.levelling = false;
+            }
+        }
+        self.afloat = afloat;
+        self.dived = dived;
+    }
+
+    /// The pitch the camera looks along in water.
+    fn swim_pitch(&self) -> f32 {
+        let level = SWIM_LEVEL_DEG + (DIVE_LEVEL_DEG - SWIM_LEVEL_DEG) * self.under;
+        self.aim + level * (1.0 - self.aim.abs() / LEVEL_FADES_DEG).max(0.0)
+    }
+
+    /// The eye's height by a surface at `s`: clearly over it, or, once the
+    /// head has gone under, clearly below it (Engine draws the view from
+    /// under the water there). It comes to the water as the head goes
+    /// through, so a steep look does not jump from high up to deep down.
+    fn eye_by_water(&self, y: f32, s: f32) -> f32 {
+        let (near, y) = if self.under > 0.5 {
+            (s - WATERLINE_GAP_M, y.min(s - WATERLINE_GAP_M))
+        } else {
+            (s + WATERLINE_GAP_M, y.max(s + WATERLINE_GAP_M))
+        };
+        near + (y - near) * (self.under * 2.0 - 1.0).abs()
+    }
+
     /// Ease towards the player's facing (`dt` seconds on); the orbit eases
     /// back while the player moves.
     fn follow(&mut self, yaw: f32, dt: f32, moving: bool) {
@@ -707,14 +801,15 @@ impl Cam {
         ease(&mut self.swim, state.swimming && !holding);
         ease(&mut self.under, state.head_under && !holding);
         ease(&mut self.wall, state.climbing);
+        let rising = state.velocity.y > 0.0;
+        self.swim_look(state.swimming && !holding, state.head_under && !holding, rising, dt);
         self.surface = (state.water_depth > 0.0 && !holding).then(|| feet_y + state.water_depth);
     }
 
     fn place(&mut self, world: &mut World, me: EntityId, feet: Vec3, dt: f32) {
-        // Swimming the view flattens out over the water; under it, it looks
-        // down on the diver a little; on a wall it looks up the wall.
-        let mut pitch = self.pitch + (-4.0 - self.pitch) * self.swim;
-        pitch += (-14.0 - pitch) * self.under;
+        // Swimming the view goes where the swimmer looks, from flat over the
+        // water, or from a little down on the diver; on a wall up the wall.
+        let mut pitch = self.pitch + (self.swim_pitch() - self.pitch) * self.swim;
         pitch += (6.0 - pitch) * self.wall;
         let (y, p) = (self.yaw.to_radians(), pitch.to_radians());
         let forward = Vec3::new(y.sin() * p.cos(), p.sin(), y.cos() * p.cos());
@@ -740,15 +835,15 @@ impl Cam {
         want += (want.min(SWIM_CAM_M) - want) * self.swim.max(self.under);
         want += (want.min(CLIMB_CAM_M) - want) * self.wall;
         let mut eye = solvane_game::camera::eye(world, me, pivot, -forward * want);
-        // In water the eye is clearly over the surface, or, once the head
-        // has gone under, clearly below it (Engine draws the view from under
-        // the water there).
         if let Some(s) = self.surface {
-            eye.y = if self.under > 0.5 {
-                eye.y.min(s - WATERLINE_GAP_M)
-            } else {
-                eye.y.max(s + WATERLINE_GAP_M)
-            };
+            let y = self.eye_by_water(eye.y, s);
+            if y < eye.y {
+                // Held down by the surface, a steep look would pass under the diver.
+                let back = solvane_base::flat::dist(eye, pivot).max(1.0);
+                let to_diver = (pivot.y - y).atan2(back).to_degrees();
+                pitch = pitch.max(to_diver - DIVER_IN_VIEW_DEG);
+            }
+            eye.y = y;
         }
         world.look_first_person(eye, self.yaw, pitch);
     }
@@ -2244,7 +2339,7 @@ fn prepare_play(
         click, clicks_right, clicks_tried, climb_check, climb_demo, clock_s, close: Default::default(), cloister, code_file,
         combat_hud, companion, companion_ui, continent, continuing, controls, coop_code, coop_demo,
         coop_menu: Default::default(), game_server, creature_models, forms: Default::default(), objects: planted_objects()?, crossed, crossed_at, death_check, death_demo, death_ui, delve_plan,
-        ladders: vec![], rotors: vec![], spills: vec![], until_done: vec![], embers: vec![], reveal: None, grille: None, slime: None, shafts, delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw,
+        ladders: vec![], rotors: vec![], spills: vec![], until_done: vec![], embers: vec![], reveal: None, grille: None, slime: None, shafts, delve_set, demo, demo_spell, demo_to, done_at, doorways, drawn_scale, drawn_yaw, dive_tilt: Default::default(),
         dressing_job, dungeon_looks, dungeon_props, enter_text, entered_at, entry, face, face_shot,
         face_weights, faction_demo, faction_opened, far_life, feet0, field_guide, fight_s,
         fight_started, first, flinch_n, folk, forest_start, friend_seen, friends_joined,
@@ -4228,20 +4323,7 @@ fn prepare_party_and_hud(character: &Option<CharacterSave>, rules: &'static Rule
         .check_world(&continent.map, &rules.world)
         .map_err(bad)?;
     let controls = Controls::default();
-    let cam = Cam {
-        orbit: 0.0,
-        pitch: start_pitch,
-        distance: 6.2,
-        yaw: start.yaw_deg,
-        indoors: 0.0,
-        near_roof: false,
-        grade_cover: 0.,
-        saddle: 0.0,
-        swim: 0.0,
-        under: 0.0,
-        wall: 0.0,
-        surface: None,
-    };
+    let cam = Cam::new(start_pitch, start.yaw_deg);
     // A series of world-space camera pairs for repeatable comparisons.
     // Parse once, before the world starts, and leave the normal player path intact.
     let mut tour = Vec::new();

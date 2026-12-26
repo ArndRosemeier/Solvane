@@ -795,11 +795,11 @@
     {"id": "soot_hound", "name": "Soot-hound", "family": "blighted", "levels": [26, 29], "rank": "standard", "where": ["pyre_field_catacombs"]},
     {"id": "shelf_sleeper", "name": "Shelf sleeper", "family": "skeleton", "levels": [26, 29], "rank": "standard", "where": ["pyre_field_catacombs"]},
     {"id": "birchbury_hulk", "name": "Birchbury hulk", "family": "blighted", "levels": [27, 30], "rank": "veteran", "where": ["pyre_field_catacombs"]},
-    {"id": "lantern_neighbour", "name": "Lantern neighbour", "family": "spectral", "levels": [18, 21], "rank": "standard", "where": ["sunken_vanes_crossing"]},
+    {"id": "lantern_neighbour", "name": "Lantern neighbour", "family": "spectral", "levels": [18, 21], "rank": "standard", "where": ["sunken_vanes_crossing", "underways"]},
     {"id": "vane_bailiff", "name": "Vane bailiff", "family": "skeleton", "levels": [19, 22], "rank": "standard", "where": ["sunken_vanes_crossing"]},
     {"id": "hill_keeper", "name": "Hill-keeper", "family": "spectral", "levels": [28, 31], "rank": "standard", "where": ["star_circle_barrow"]},
     {"id": "rotted_warden", "name": "Rotted warden", "family": "treant", "levels": [29, 32], "rank": "veteran", "where": ["star_circle_barrow"]},
-    {"id": "sink_light", "name": "Sink-light", "family": "spectral", "levels": [20, 23], "rank": "standard", "where": ["the_drowning_sink"]},
+    {"id": "sink_light", "name": "Sink-light", "family": "spectral", "levels": [20, 23], "rank": "standard", "where": ["the_drowning_sink", "underways"]},
     {"id": "peat_ooze", "name": "Peat ooze", "family": "ooze", "levels": [20, 23], "rank": "standard", "where": ["the_drowning_sink"]},
     {"id": "spire_echo", "name": "Keeper’s echo", "family": "spectral", "levels": [38, 43], "rank": "standard", "where": ["the_sheared_spire"]},
     {"id": "spire_gargoyle", "name": "Way-Spire gargoyle", "family": "construct", "levels": [38, 43], "rank": "standard", "where": ["the_sheared_spire"]},
@@ -832,22 +832,22 @@
     {"id": "shelf_gale", "name": "Updraught", "family": "elemental_storm", "levels": [12, 14], "rank": "standard", "where": ["griffin_shelf"], "note": "The wind the young ones learn on. It has opinions about their form."},
     {"id": "feather_thief", "name": "Feather thief", "family": "humanoid", "levels": [11, 13], "rank": "standard", "where": ["griffin_shelf"], "faction": "cliff_bandits", "note": "Halfrope’s climbers. A primary feather fetches four silver in Valenport."},
     {"id": "feather_bowman", "name": "Nest lookout", "family": "humanoid_archer", "levels": [11, 13], "rank": "standard", "where": ["griffin_shelf"], "faction": "cliff_bandits", "note": "Paid to watch the sky. Mostly he watches his feet."},
-    {"id": "ferry_passenger", "name": "Waiting passenger", "family": "spectral", "levels": [13, 16], "rank": "standard", "where": ["mist_ferry_cellars"], "note": "Paid a penny for the crossing in 418 AS and has not let go of the receipt."},
-    {"id": "ferry_light", "name": "Landing light", "family": "spectral", "levels": [13, 16], "rank": "standard", "where": ["mist_ferry_cellars"], "note": "Lit so that the ferry could find the shore. It has started looking for the ferry."},
-    {"id": "ferry_hand", "name": "Ferry hand", "family": "skeleton", "levels": [14, 16], "rank": "standard", "where": ["mist_ferry_cellars"], "note": "One of the last crew. Coils rope. Uncoils it. Coils it."},
+    {"id": "ferry_passenger", "name": "Waiting passenger", "family": "spectral", "levels": [13, 16], "rank": "standard", "where": ["mist_ferry_cellars", "underways"], "note": "Paid a penny for the crossing in 418 AS and has not let go of the receipt."},
+    {"id": "ferry_light", "name": "Landing light", "family": "spectral", "levels": [13, 16], "rank": "standard", "where": ["mist_ferry_cellars", "underways"], "note": "Lit so that the ferry could find the shore. It has started looking for the ferry."},
+    {"id": "ferry_hand", "name": "Ferry hand", "family": "skeleton", "levels": [14, 16], "rank": "standard", "where": ["mist_ferry_cellars", "underways"], "note": "One of the last crew. Coils rope. Uncoils it. Coils it."},
     {"id": "sink_crocodile", "name": "Sinkhole crocodile", "family": "reptile", "levels": [14, 17], "rank": "standard", "where": ["crocodile_bend_sinkhole"], "note": "Pale from the dark. Knows the feel of a boot through mud."},
     {"id": "mud_hatchling", "name": "Mud hatchling", "family": "reptile", "levels": [14, 16], "rank": "minion", "where": ["crocodile_bend_sinkhole"], "note": "As long as an arm. Measures you against its own mouth, and likes the odds."},
     {"id": "willow_lurker", "name": "Willow lurker", "family": "crawler", "levels": [14, 16], "rank": "standard", "where": ["crocodile_bend_sinkhole"], "note": "Hangs in the roots until something brushes past. Then it does the brushing."},
     {"id": "cistern_rat", "name": "Cistern rat", "family": "beast", "levels": [5, 8], "rank": "minion", "where": ["undercroft_cisterns"], "note": "Fat on what the harbour wards wash down. Swims better than you do."},
-    {"id": "silt_ooze", "name": "Silt ooze", "family": "ooze", "levels": [6, 10], "rank": "standard", "where": ["undercroft_cisterns"], "note": "What settles in a tank nobody has emptied for four hundred years."},
+    {"id": "silt_ooze", "name": "Silt ooze", "family": "ooze", "levels": [6, 10], "rank": "standard", "where": ["undercroft_cisterns", "underways"], "note": "What settles in a tank nobody has emptied for four hundred years."},
     {"id": "drowned_burgher", "name": "Drowned burgher", "family": "spectral", "levels": [7, 12], "rank": "standard", "where": ["undercroft_cisterns"], "note": "The people of the lower ward. They went back for their things when the water came in."},
     {"id": "undercroft_smuggler", "name": "Undercroft smuggler", "family": "humanoid", "levels": [8, 12], "rank": "standard", "where": ["undercroft_cisterns"], "faction": "cliff_bandits", "note": "Mags’s crew. They pay no duty and leave no witnesses."},
     {"id": "undercroft_lookout", "name": "Undercroft lookout", "family": "humanoid_archer", "levels": [8, 12], "rank": "standard", "where": ["undercroft_cisterns"], "faction": "cliff_bandits", "note": "Knows the sound of every boot in the lower ward."},
-    {"id": "ossuary_warden", "name": "Ossuary warden", "family": "skeleton", "levels": [10, 13], "rank": "standard", "where": ["undercroft_cisterns"], "note": "Sworn to keep the bones of Valenport in order. Yours are out of order."},
+    {"id": "ossuary_warden", "name": "Ossuary warden", "family": "skeleton", "levels": [10, 13], "rank": "standard", "where": ["undercroft_cisterns", "underways"], "note": "Sworn to keep the bones of Valenport in order. Yours are out of order."},
     {"id": "quarry_driver", "name": "Blood-Fang slave-driver", "family": "humanoid", "levels": [18, 22], "rank": "standard", "where": ["quarry_of_ur_korrath"], "faction": "blood_fang_exiles", "note": "Counts thralls down and forgets to count them up."},
     {"id": "quarry_slinger", "name": "Blood-Fang bench-watcher", "family": "humanoid_archer", "levels": [18, 22], "rank": "standard", "where": ["quarry_of_ur_korrath"], "faction": "blood_fang_exiles", "note": "Shoots along the benches, where nobody has anywhere to go."},
     {"id": "quarry_hexer", "name": "Blood-Fang rune-breaker", "family": "humanoid_caster", "levels": [18, 22], "rank": "standard", "where": ["quarry_of_ur_korrath"], "faction": "blood_fang_exiles", "note": "Prises the bronze out of the giants’ script to see what happens. Something does."},
-    {"id": "walking_rubble", "name": "Walking rubble", "family": "construct", "levels": [20, 23], "rank": "standard", "where": ["quarry_of_ur_korrath"], "note": "Spoil from the last stone. It is still trying to be useful."},
+    {"id": "walking_rubble", "name": "Walking rubble", "family": "construct", "levels": [20, 23], "rank": "standard", "where": ["quarry_of_ur_korrath", "underways"], "note": "Spoil from the last stone. It is still trying to be useful."},
     {"id": "grey_basilisk", "name": "Grey basilisk", "family": "basilisk", "levels": [21, 24], "rank": "standard", "where": ["quarry_of_ur_korrath"], "note": "Pale from living under the hill. The eyes work."},
     {"id": "reef_crab", "name": "Reef crab", "family": "crawler", "levels": [3, 3], "rank": "standard", "where": ["cinderwick_the_brass_quays"], "seabed": true, "note": "The green shells east of the wreck are hard with generations of copper salts."},
     {"id": "brine_slime", "name": "Brine slime", "family": "ooze", "levels": [4, 4], "rank": "standard", "where": ["cinderwick_the_brass_quays"], "seabed": true, "note": "Feeding on shed fronds, these globs crawl the eastern margin of the kelp."},
@@ -872,9 +872,11 @@
     {"id": "uw_sump", "name": "The Sump King", "family": "ooze", "levels": [24, 24], "rank": "veteran", "where": ["underways"]},
     {"id": "uw_spore_hopper", "name": "Lanterncap hopper", "family": "crawler", "levels": [6, 10], "rank": "minion", "where": ["underways"]},
     {"id": "uw_belt_mite", "name": "Clockwork belt mite", "family": "construct", "levels": [8, 12], "rank": "minion", "where": ["underways"]},
+    {"id": "uw_claim_hand", "name": "Claim jumper", "family": "humanoid", "levels": [10, 14], "rank": "standard", "where": ["underways"], "note": "Vetch’s crew. Each has a claim on the bit of passage you are standing in."},
     {"id": "uw_claim_jumper", "name": "Vetch, the Claim Jumper", "family": "humanoid", "levels": [10, 14], "rank": "standard", "where": ["underways"]},
     {"id": "uw_lamp_crab", "name": "Lamp crab", "family": "crawler", "levels": [12, 16], "rank": "minion", "where": ["underways"]},
     {"id": "uw_roof_sentry", "name": "Inverted sentry", "family": "construct", "levels": [15, 19], "rank": "standard", "where": ["underways"]},
+    {"id": "uw_toll_clerk", "name": "Bone toll clerk", "family": "skeleton", "levels": [18, 23], "rank": "standard", "where": ["underways"], "note": "Still collecting for a city that has been under water for centuries."},
     {"id": "uw_toll_runner", "name": "Knuckles, the Bone Toll Runner", "family": "skeleton", "levels": [18, 23], "rank": "standard", "where": ["underways"]},
     {"id": "uw_relief_valve", "name": "Walking relief valve", "family": "construct", "levels": [22, 26], "rank": "standard", "where": ["underways"]},
     {"id": "ash_poacher", "name": "Whitewood poacher", "levels": [5, 6], "family": "humanoid_archer", "rank": "standard", "where": ["sylvaris_the_alabaster_spires"]},
@@ -1001,7 +1003,8 @@
       ],
       "rank": "minion",
       "where": [
-        "gnollcrag_warrens"
+        "gnollcrag_warrens",
+        "underways"
       ]
     },
     {
@@ -1142,7 +1145,8 @@
       ],
       "rank": "standard",
       "where": [
-        "gnollcrag_warrens"
+        "gnollcrag_warrens",
+        "underways"
       ]
     },
     {
@@ -1158,7 +1162,8 @@
         "solkara_the_ember_terraces",
         "valenport_the_harbor_wards",
         "suncoast_downs",
-        "cinderwick_the_brass_quays"
+        "cinderwick_the_brass_quays",
+        "underways"
       ],
       "note": "Crept out of Valenport's drains; slow, sits in damp hollows."
     },
@@ -1395,7 +1400,8 @@
         "the_chasm_of_falling_roots",
         "the_emerald_reef_sea_cliffs",
         "the_steam_vent_valleys",
-        "the_sundered_coast_shattered_shoals"
+        "the_sundered_coast_shattered_shoals",
+        "underways"
       ]
     },
     {
@@ -1523,7 +1529,8 @@
       ],
       "rank": "standard",
       "where": [
-        "duskhollow_keep"
+        "duskhollow_keep",
+        "underways"
       ]
     },
     {
@@ -1612,7 +1619,8 @@
       ],
       "rank": "standard",
       "where": [
-        "sunken_forge_of_bel_khaz"
+        "sunken_forge_of_bel_khaz",
+        "underways"
       ]
     },
     {
@@ -1640,7 +1648,8 @@
       ],
       "rank": "standard",
       "where": [
-        "sunken_forge_of_bel_khaz"
+        "sunken_forge_of_bel_khaz",
+        "underways"
       ]
     },
     {
@@ -2954,7 +2963,8 @@
       ],
       "rank": "standard",
       "where": [
-        "valenport_the_harbor_wards"
+        "valenport_the_harbor_wards",
+        "underways"
       ],
       "night_only": true,
       "note": "Climbs out of the Drain Mouth at night; bog-stained bones (pockets spec 6)."
@@ -3281,7 +3291,8 @@
         "oakhaven_the_pineward_march",
         "sylvaris_the_alabaster_spires",
         "the_whispering_deepwood",
-        "vael_root_the_golden_canopy"
+        "vael_root_the_golden_canopy",
+        "underways"
       ],
       "note": "Waits by fallen giants and glade edges with webs strung between the trees (bible c06)."
     },
@@ -3405,7 +3416,8 @@
       ],
       "rank": "standard",
       "where": [
-        "valenport_the_harbor_wards"
+        "valenport_the_harbor_wards",
+        "underways"
       ],
       "night_only": true,
       "note": "The wharf rat's bigger, darker kin; comes up from the drains at night."
@@ -3420,7 +3432,8 @@
       ],
       "rank": "standard",
       "where": [
-        "gnollcrag_warrens"
+        "gnollcrag_warrens",
+        "underways"
       ],
       "note": "Amber slime bred in Snarltooth's brewing vats (bible c04)."
     },
@@ -3436,12 +3449,12 @@
       "note": "Peat-dark slime that lies in the fen's pools like a patch of mud."
     },
     {"id": "marsh_light", "name": "Marsh-light", "family": "spectral", "levels": [14, 26], "rank": "standard", "where": ["duskhollow_fen"], "note": "Pale will-o'-the-wisp drifting over the fen's sinkholes after nightfall (bible 03); the grave-wisp's body."},
-    {"id": "tun_rat", "name": "Cellar tun-rat", "family": "beast", "levels": [15, 17], "rank": "standard", "where": ["thornwall_estate"], "note": "Fat on forty years of spilled wine and what lay beside it."},
+    {"id": "tun_rat", "name": "Cellar tun-rat", "family": "beast", "levels": [15, 17], "rank": "standard", "where": ["thornwall_estate", "underways"], "note": "Fat on forty years of spilled wine and what lay beside it."},
     {"id": "thornwall_servant", "name": "Thornwall servant", "family": "spectral", "levels": [15, 18], "rank": "standard", "where": ["thornwall_estate"], "faction": "ossuary_court", "note": "Still carries up the wine for the last dinner."},
     {"id": "chained_servant", "name": "Chained servant", "family": "skeleton", "levels": [16, 18], "rank": "standard", "where": ["thornwall_estate"], "faction": "ossuary_court", "note": "Put in the cells the week before the household died."},
     {"id": "heart_briar", "name": "Heart-fed spriggan", "family": "treant", "levels": [17, 20], "rank": "standard", "where": ["thornwall_estate"], "note": "Grew where the Lady's briar broke into the cellars. It flowers when she grieves."},
     {"id": "thornwall_pallbearer", "name": "Thornwall pallbearer", "family": "spectral", "levels": [18, 20], "rank": "standard", "where": ["thornwall_estate"], "faction": "ossuary_court", "note": "Four of them carried an empty coffin to an open tomb, and are carrying it still."},
-    {"id": "drowned_villager", "name": "Drowned villager", "family": "spectral", "levels": [16, 24], "rank": "standard", "where": ["duskhollow_fen", "thornwall_estate"], "note": "The cursed dead of Vane's Crossing, pale shades standing in the flood at their own doors (bible 03); the spectral wraith's body."},
+    {"id": "drowned_villager", "name": "Drowned villager", "family": "spectral", "levels": [16, 24], "rank": "standard", "where": ["duskhollow_fen", "thornwall_estate", "underways"], "note": "The cursed dead of Vane's Crossing, pale shades standing in the flood at their own doors (bible 03); the spectral wraith's body."},
     {"id": "dawnwarden_inquisitor", "name": "Dawnwarden inquisitor", "family": "humanoid", "levels": [16, 34], "rank": "standard", "where": ["duskhollow_fen", "the_ashen_marches"], "faction": "dawnwarden_inquisitors", "note": "Witch-hunter knight of the watch-camp at Hanging-Tree Crossroads."},
     {"id": "dawnwarden_witch_hunter", "name": "Dawnwarden witch-hunter", "family": "humanoid_archer", "levels": [16, 34], "rank": "standard", "where": ["duskhollow_fen", "the_ashen_marches"], "faction": "dawnwarden_inquisitors"},
     {"id": "dawnwarden_sun_priest", "name": "Dawnwarden sun-priest", "family": "humanoid_healer", "levels": [16, 34], "rank": "standard", "where": ["duskhollow_fen", "the_ashen_marches"], "faction": "dawnwarden_inquisitors"},
@@ -3515,7 +3528,8 @@
       ],
       "rank": "standard",
       "where": [
-        "oakhaven_the_pineward_march"
+        "oakhaven_the_pineward_march",
+        "underways"
       ],
       "night_only": true,
       "note": "A pale slime that glows faintly; the glimmer in the root-hollows of Pale-Rot Hollow at night."
@@ -3607,7 +3621,8 @@
       ],
       "rank": "standard",
       "where": [
-        "the_amber_riverlands"
+        "the_amber_riverlands",
+        "underways"
       ],
       "note": "Lies in wait on the river banks, the oxbow ponds and at Crocodile Bend."
     },
@@ -3658,12 +3673,12 @@
     {"id": "glasswing", "name": "Glasswing", "family": "dragonkin", "levels": [3, 5], "rank": "standard", "where": ["solkara_the_ember_terraces"]},
     {"id": "kiln_thief", "name": "Kiln thief", "family": "elemental_fire", "levels": [6, 8], "rank": "standard", "where": ["solkara_the_ember_terraces"]},
     {"id": "dawnscale", "name": "Dawnscale", "family": "dragonkin", "levels": [8, 10], "rank": "standard", "where": ["solkara_the_ember_terraces"]},
-    {"id": "lens_ward", "name": "Lens ward", "family": "construct", "levels": [9, 12], "rank": "standard", "where": ["solkara_the_ember_terraces"]},
-    {"id": "furnace_echo", "name": "Furnace echo", "family": "elemental_fire", "levels": [9, 12], "rank": "standard", "where": ["solkara_the_ember_terraces"]},
-    {"id": "penny_steam", "name": "Penny steam", "family": "elemental_frost", "levels": [8, 10], "rank": "standard", "where": ["cinderwick_the_brass_quays"]},
-    {"id": "shift_clinker", "name": "Shift clinker", "family": "elemental_fire", "levels": [10, 12], "rank": "standard", "where": ["cinderwick_the_brass_quays"]},
+    {"id": "lens_ward", "name": "Lens ward", "family": "construct", "levels": [9, 12], "rank": "standard", "where": ["solkara_the_ember_terraces", "underways"]},
+    {"id": "furnace_echo", "name": "Furnace echo", "family": "elemental_fire", "levels": [9, 12], "rank": "standard", "where": ["solkara_the_ember_terraces", "underways"]},
+    {"id": "penny_steam", "name": "Penny steam", "family": "elemental_frost", "levels": [8, 10], "rank": "standard", "where": ["cinderwick_the_brass_quays", "underways"]},
+    {"id": "shift_clinker", "name": "Shift clinker", "family": "elemental_fire", "levels": [10, 12], "rank": "standard", "where": ["cinderwick_the_brass_quays", "underways"]},
     {"id": "slag_wing", "name": "Slag-wing", "family": "dragonkin", "levels": [12, 15], "rank": "standard", "where": ["cinderwick_the_brass_quays"]},
-    {"id": "slag_crust", "name": "Slag crust", "family": "construct", "levels": [11, 14], "rank": "standard", "where": ["cinderwick_the_brass_quays"]},
+    {"id": "slag_crust", "name": "Slag crust", "family": "construct", "levels": [11, 14], "rank": "standard", "where": ["cinderwick_the_brass_quays", "underways"]},
     {"id": "oreheart", "name": "Oreheart elemental", "family": "construct", "levels": [3, 7], "rank": "standard", "where": ["valenport_the_harbor_wards", "brambleford_vale"]},
     {"id": "brass_picker", "name": "Brass picker", "family": "humanoid", "levels": [5, 7], "rank": "standard", "where": ["brambleford_vale"], "note": "The pickers have stripped the little sun inside the south gate for parts."},
     {"id": "kiln_spark", "name": "Escaped kiln spark", "family": "elemental_fire", "levels": [3, 7], "rank": "standard", "where": ["valenport_the_harbor_wards", "brambleford_vale"]},

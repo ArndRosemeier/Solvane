@@ -146,7 +146,7 @@ pub use portal::{
 };
 pub use books::Books;
 pub use quests::{interaction_distance, QuestPlace, TALK_M};
-pub use swim::{breath_left, breath_step, Swimming, WaterChange};
+pub use swim::{breath_left, breath_step, Swimming, WaterChange, AIM_MOST_DEG};
 pub use xp::XpFrom;
 
 /// The rules tick: the host steps 20 times a second (combat.json `tick`).
@@ -1032,7 +1032,7 @@ pub enum WildWay {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MoveOrder {
     pub ride: Option<crate::transit::Ride>,
-    /// Wanted velocity over the ground, m/s (y is 0, except afloat: rise or dive).
+    /// Wanted velocity over the ground, m/s (y is 0, except afloat: rise or dive, by look or key).
     pub velocity: [f32; 3],
     pub yaw_deg: f32,
     /// Take off with this upward speed (once).
@@ -1980,13 +1980,8 @@ impl Host {
                     );
                 }
             }
-            Intent::Rise(up) => {
-                p.swim.up = if up.is_finite() {
-                    up.clamp(-1.0, 1.0)
-                } else {
-                    0.0
-                }
-            }
+            Intent::Rise(up) => p.swim.up = clean(up),
+            Intent::SwimAim(deg) => p.swim.aim_deg = within(deg, AIM_MOST_DEG),
             Intent::Walk(on) => p.walk = on,
             Intent::AutoRun(on) => p.auto_run = on,
             Intent::Jump => {
@@ -2391,11 +2386,9 @@ impl Host {
         // Right of the facing, as Engine's follow camera sees it (facing +Z,
         // right is -X: Y up, right-handed).
         let (rx, rz) = (-fz, fx);
-        let mut v = [
-            fx * forward + rx * p.right,
-            0.0,
-            fz * forward + rz * p.right,
-        ];
+        let swimming = p.swim.swimming;
+        let [ahead, right, aimed] = if swimming { p.swim.way(forward, p.right) } else { [forward, p.right, 0.0] };
+        let mut v = [fx * ahead + rx * right, 0.0, fz * ahead + rz * right];
         let len = (v[0] * v[0] + v[2] * v[2]).sqrt();
         if len > 1.0 {
             v = [v[0] / len, 0.0, v[2] / len];
@@ -2403,7 +2396,6 @@ impl Host {
         // Backing up is slower than running forward; slows and haste count.
         let boots = p.footwear_motion(self.rules);
         let run = speeds.run_mps * riding::multiplier(self.rules, &self.fight, p) * boots.run_multiplier;
-        let swimming = p.swim.swimming;
         let run = if swimming {
             run * swim::swim_share(self.rules, &p.kit.race)
         } else {
@@ -2428,8 +2420,15 @@ impl Host {
         } else {
             run
         };
-        // Afloat: rise or dive as held, a little slower than swimming on.
-        let up = if swimming { p.kit.quests.swim_vertical(p.swim.up, p.sheltered) * run * 0.8 } else { 0.0 };
+        // Afloat: the way they look and swim, and rise or dive as held, a
+        // little slower than swimming on.
+        let up = if swimming {
+            let moving = forward != 0.0 || p.right != 0.0;
+            let up = p.swim.climb_mps(aimed * pace, p.swim.up * run * 0.8, run, moving);
+            p.kit.quests.swim_vertical(up, p.sheltered)
+        } else {
+            0.0
+        };
         let jump = std::mem::take(&mut p.jump) && !p.grip.slipping;
         // Slipped: no moving until down, so the hands find no new hold.
         let pace = if p.grip.slipping { 0.0 } else { pace };
@@ -3249,8 +3248,13 @@ impl Host {
 }
 
 fn clean(v: f32) -> f32 {
+    within(v, 1.0)
+}
+
+/// A number from a player: within `most` either way, 0 if it is none.
+fn within(v: f32, most: f32) -> f32 {
     if v.is_finite() {
-        v.clamp(-1.0, 1.0)
+        v.clamp(-most, most)
     } else {
         0.0
     }

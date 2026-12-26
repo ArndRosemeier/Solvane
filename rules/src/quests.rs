@@ -1153,6 +1153,9 @@ impl QuestBook {
         }
         let mut locked = None;
         for id in self.person(person)?.topics.values().filter_map(|t| t.offer.as_deref()) {
+            if self.quest(id).is_some_and(|q| !self.unlocked(log, q)) {
+                continue;
+            }
             match self.can_take(log, id, access) {
                 Ok(()) => return Some(QuestMark::Offer),
                 Err(QuestRefusal::TooLow(_) | QuestRefusal::NotYet) if show_locked => {
@@ -1209,33 +1212,35 @@ impl QuestBook {
     pub fn can_take<'a>(&self, log: &QuestLog, quest: &str, level: impl Into<Access<'a>>) -> Result<(), QuestRefusal> {
         let q = self.quest(quest).ok_or(QuestRefusal::Unknown)?;
         self.eligible(log, q, level.into())?;
-        if q.requires.done.iter().any(|d| !log.done.contains(d)) {
+        if !self.unlocked(log, q) {
             return Err(QuestRefusal::NotYet);
         }
         // Derive the choice from the ordinary log, including old saves.
         // Both preview and acceptance go through this check.
-        let in_group = |id: &str, group: &str| {
-            self.quest(id)
-                .is_some_and(|q| q.requires.choice.as_deref() == Some(group))
-        };
         if let Some(group) = &q.requires.choice {
             if let Some(chosen) = log
                 .active
                 .keys()
                 .chain(&log.done)
-                .find(|id| in_group(id, group))
+                .find(|id| self.in_choice(id, group))
             {
                 return Err(QuestRefusal::Chosen(
                     self.quest(chosen).unwrap().title.clone(),
                 ));
             }
         }
-        if let Some(group) = &q.requires.after_choice {
-            if !log.done.iter().any(|id| in_group(id, group)) {
-                return Err(QuestRefusal::NotYet);
-            }
-        }
         Ok(())
+    }
+
+    fn in_choice(&self, id: &str, group: &str) -> bool {
+        self.quest(id).is_some_and(|q| q.requires.choice.as_deref() == Some(group))
+    }
+
+    /// Whether every quest that leads up to `q` is done. Until then nobody
+    /// speaks of it: no row in the giver's list, no grey sign.
+    pub fn unlocked(&self, log: &QuestLog, q: &QuestDef) -> bool {
+        q.requires.done.iter().all(|d| log.done.contains(d))
+            && (q.requires.after_choice.as_ref()).is_none_or(|g| log.done.iter().any(|id| self.in_choice(id, g)))
     }
 
     /// Hailing `person`: a talk step for them is done, a quest handed in, or
