@@ -240,7 +240,9 @@ impl Valley {
         };
         let n = bedrock::plane(self.seed ^ 5, x / 8.3, z / 7.1) + 0.5 * bedrock::plane(self.seed ^ 6, x / 3.7, z / 3.3);
         // Flat beds with broken edges; the highest never pass `ridge_m`.
-        let ridge = beds(self.spec.ridge_m * (v.ridge * (0.86 + 0.28 * n)).clamp(0.0, 1.0));
+        // A night reef's walls have fewer gaps: they hold its lane together.
+        let full = if v.life == Life::Night { 0.98 } else { 0.86 };
+        let ridge = beds(self.spec.ridge_m * (v.ridge * (full + 0.28 * n)).clamp(0.0, 1.0));
         let hummocks = 0.9 * fbm2(self.seed ^ 7, x / 11.0, z / 11.0, 3);
         let slope = (self.spec.slope_m * v.slope + hummocks * v.slope).min(self.spec.slope_m);
         let [side, ahead] = self.spec.frame().to_own([x, z]);

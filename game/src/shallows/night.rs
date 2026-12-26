@@ -16,7 +16,7 @@ const OVER_M: f32 = 0.85;
 /// A clump's lamp is full this near the swimmer and out at the second.
 const LIT_M: [f32; 2] = [26., 38.];
 /// How much of the glow is left by day.
-const BY_DAY: f32 = 0.12;
+const BY_DAY: f32 = 0.04;
 /// Lanes farther off have no jellies.
 const LANES_M: f32 = 95.;
 

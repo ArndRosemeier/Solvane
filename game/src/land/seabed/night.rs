@@ -219,8 +219,8 @@ fn big(c: &Continent, p: Vec2, rng: &mut Rng) -> Option<(&'static str, Place)> {
         return Some((LEDGE, place));
     }
     let (kind, size, sunk) = match rng.f32() {
-        r if r < 0.6 => (BOULDER, [0.6, 1.3], 0.5),
-        r if r < 0.76 => (PINNACLE, [0.35, 0.62], 0.3),
+        r if r < 0.25 => (BOULDER, [0.5, 0.9], 0.5),
+        r if r < 0.6 => (PINNACLE, [0.35, 0.62], 0.3),
         _ => (TABLE, [0.7, 1.3], 0.06),
     };
     let size = rng.range(size);
