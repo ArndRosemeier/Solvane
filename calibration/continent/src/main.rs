@@ -32,6 +32,8 @@ use std::time::Instant;
 
 const WIDTH: u32 = 1376;
 const HEIGHT: u32 = 768;
+/// The lens, degrees from top to bottom (`CONT_FOV` sets another: 14 in a
+/// small window has the pixels of a 4K screen).
 const FOV_Y: f32 = 55.0;
 
 fn root() -> PathBuf {
@@ -344,7 +346,7 @@ fn main() -> EngineResult<()> {
                 } else {
                     num("CONT_FAR", 6000.0)
                 })?;
-                world.set_camera_lens(FOV_Y, 0.1);
+                world.set_camera_lens(num("CONT_FOV", FOV_Y), 0.1);
                 let mut loader = solvane_game::land::LandLoader::new(
                     area.clone(),
                     Some(c.clone()),
