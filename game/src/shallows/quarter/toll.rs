@@ -116,10 +116,10 @@ fn paving(m: &mut Mesh, land: Land, bed: Vec3, rng: &mut Rng) -> EngineResult<()
             let y = |dx: f32, dz: f32| sand(land, bed, [off[0] + dx, off[1] + dz]);
             let up = Vec3::new(y(-0.3, 0.) - y(0.3, 0.), 0.6, y(0., -0.3) - y(0., 0.3)).normalize();
             let lean = Quat::from_rotation_arc(Y, up) * Quat::from_rotation_y(rng.range([-0.04, 0.04]));
-            // Worn slabs of uneven size, close together. The sand laps over
-            // the edges of those that sank.
+            // Worn slabs of uneven size, close together, that just break the
+            // sand: a deeper one would be gone.
             let half = Vec3::new(rng.range([0.35, 0.398]), 0.1, rng.range([0.34, 0.388]));
-            let c = Vec3::new(off[0], y(0., 0.) - half.y + rng.range([-0.012, 0.03]), off[1]);
+            let c = Vec3::new(off[0], y(0., 0.) - half.y + rng.range([0.006, 0.035]), off[1]);
             hewn::block(m, c, [lean * X, lean * Y, lean * Z], half, dye(rng), SPLIT, rng)?;
         }
     }
@@ -314,7 +314,7 @@ fn coins(m: &mut Mesh, land: Land, bed: Vec3, rng: &mut Rng) -> EngineResult<()>
     }
     let lid = Vec3::new(STAND[0], top + LID * BOX_SCALE, STAND[1]);
     m.add_box(lid + Y * 0.004, Vec3::new(0.11, 0.02, 0.26), bronze())?;
-    m.add_box(lid + Y * 0.0125, Vec3::new(0.022, 0.009, 0.13), rgb(14, 16, 16))
+    m.add_box(lid + Y * 0.0125, Vec3::new(0.022, 0.021, 0.13), rgb(14, 16, 16))
 }
 
 /// Two straps of rusted iron over the lid and down the front of the box.

@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.932 (2026-12-26)
+
+- **Mister Exact has a toll gate.** The skeleton who collects on the sea floor off Salvage Beach stood there with nothing
+  about him. Now he keeps the broken gate of Lower Copper Street: one pier with the price cut in it, one snapped off, a
+  bronze bar down in the sand and a coin box. All of it is solid; the way between the piers is open.
+
 ## 0.931 (2026-12-26)
 
 - **Divers lie along their way.** A swimmer under water goes down head first and comes up again head first, up to
