@@ -12,6 +12,7 @@ pub use expedition::Expedition;
 mod fish;
 pub(crate) mod reef;
 pub(crate) mod skin;
+mod rays;
 mod shoal;
 mod tide;
 mod waters;

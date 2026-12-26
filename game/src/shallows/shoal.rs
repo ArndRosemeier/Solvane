@@ -189,6 +189,29 @@ pub(super) fn stream(seed: u64, middle: Vec3) -> Vec<Fish> {
     out
 }
 
+/// In the open water by a drop-off: some hundreds of silver fish that turn
+/// as one, a long ball with its fish thick on the outside.
+pub(super) fn silver(seed: u64, middle: Vec3) -> Vec<Fish> {
+    const COUNT: usize = 420;
+    let mut rng = super::Rng::new(seed);
+    (0..COUNT)
+        .map(|_| {
+            let up = rng.range([-1., 1.]);
+            let round = (1. - up * up).sqrt() * rng.f32().powf(0.35);
+            Fish {
+                species: 0,
+                variant: 0,
+                center: middle + Vec3::Y * 1.9 * up,
+                radii: [0.4 + 5.6 * round, 0.3 + 3.1 * round],
+                phase: rng.range([0., TAU]),
+                side: if rng.chance(0.5) { -1. } else { 1. },
+                length: rng.range([0.4, 0.58]),
+                flight: 0.,
+            }
+        })
+        .collect()
+}
+
 pub(super) fn wild(seed: u64, water: crate::land::seabed::Water) -> Vec<Fish> {
     let mut rng = super::Rng::new(seed);
     let species = if water.sea {

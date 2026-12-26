@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.903 (2026-12-26)
+
+- **The Copper Gardens end in a drop-off.** On its seaward side the reef falls about 28 m into deep blue water: sheer faces
+  and ledges, shelves of broken rock over dark hollows, and sea fans, whips and yellow tube sponges on and under them.
+- Beside the wall silver shoals of some four hundred fish turn as one, and manta rays glide in the open water.
+- The water over the reef is a deep blue now: Engine's sunbeams are faint in very clear water (Engine 0.559).
+- Branching corals grow in pink, lilac, lime and gold beside the pale ones.
+
 ## 0.902 (2026-12-25)
 
 - **The Copper Gardens, a sprawling coral reef** west of Salvage Beach, about 500 m long: terraces of rock under coral that
