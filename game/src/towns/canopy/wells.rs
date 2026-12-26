@@ -28,6 +28,9 @@ pub(super) fn build(city: &City) -> EngineResult<Option<Wells>> {
         let p = w.lip - city.origin;
         let base = w.foot - city.origin;
         collar(&mut carved, p, w.outward, w.free_standing, w.color)?;
+        if w.loft {
+            legs(&mut carved, p, w.outward, w.lip.y - w.foot.y)?;
+        }
         crown(&mut glow, w, p)?;
         crown(&mut glow, w, base)?;
         veil(&mut skin, w, base, p)?;
@@ -116,6 +119,26 @@ pub(super) fn collar(w: &mut Carving, p: Vec3, dir: Vec3, free_standing: bool, c
                 rib(&mut w.gilt, &[(up(h), 0.33), (up(h + 0.07), 0.33)], gold())?;
             }
             rib(&mut w.light, &[(up(1.18), 0.05), (up(1.42), 0.13), (up(1.95), 0.01)], color)?;
+        }
+    }
+    Ok(())
+}
+
+/// What a loft over the land stands on: a leg below each of the collar's
+/// stelae and two under the walk's end, `high` above the ground, each on a
+/// shoe and well down into a slope.
+fn legs(w: &mut Carving, p: Vec3, dir: Vec3, high: f32) -> EngineResult<()> {
+    let side = Y.cross(dir);
+    let corners = [-1., 1.].map(|a| [-1., 1.].map(|b| Vec3::new(a, 0., b) * 3.9));
+    let ends = [-1., 1.].map(|s| side * s * 2.2 - dir * 13.3);
+    for at in corners.as_flattened().iter().chain(&ends) {
+        let up = |h: f32| p + *at - Y * (high - h);
+        let (foot, head) = (up(-4.), up(high - 0.3));
+        w.solid.add_box((foot + head) * 0.5, Vec3::new(0.5, foot.distance(head), 0.5), ivory())?;
+        let leg = [(foot, 0.6), (up(0.3), 0.55), (up(0.55), 0.4), (up(0.8), 0.3), (up(high * 0.5), 0.24), (up(high - 1.1), 0.27), (up(high - 0.35), 0.5)];
+        rib(&mut w.marble, &leg, ivory())?;
+        for h in [0.6, high - 1.25] {
+            rib(&mut w.gilt, &[(up(h), 0.42 - 0.02 * h), (up(h + 0.09), 0.42 - 0.02 * h)], gold())?;
         }
     }
     Ok(())
