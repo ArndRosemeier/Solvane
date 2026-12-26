@@ -1067,8 +1067,11 @@ impl PreparedCamps {
             out.solids += self.extra_solids.len();
             world.add_solids(self.extra_solids)?;
         }
-        let mut place = |levels, places: &[Place]| {
+        let mut place = |name: &str, levels, places: &[Place]| {
             let lod = world.spawn_lod_prepared(levels)?;
+            for level in world.lod_levels(lod)? {
+                world.set_name(level, name);
+            }
             if let Err(e) = world.set_lod_places(lod, places) {
                 world.despawn_lod(lod);
                 return Err(e);
@@ -1077,11 +1080,11 @@ impl PreparedCamps {
         };
         for batch in self.batches {
             match batch {
-                Batch::Model(levels, places) => place(levels, &places)?,
+                Batch::Model(levels, places) => place("model", levels, &places)?,
                 Batch::Prop(key, places) => {
                     // `prepare` groups all placements of a key into one batch.
                     for part in props.remove(key).expect("checked above") {
-                        place(vec![(part, 260.0)], &places)?;
+                        place(key, vec![(part, 260.0)], &places)?;
                     }
                 }
             }

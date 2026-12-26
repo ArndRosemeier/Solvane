@@ -24,7 +24,7 @@ pub(super) fn tor(d: &mut Dress) {
             let nplace = Place::new(np[0], top_y - 0.10, np[1])
                 .with_yaw_deg(nyaw)
                 .with_scale(0.88);
-            place_prop_in_tile(tile, &hab.roost_nest, nplace, None, false);
+            place_prop_in_tile(tile, hab, &hab.roost_nest, nplace, None, false);
         }
     }
     // Crevice sprig tufts & low shrubs tucked between the weathered stones.
@@ -337,7 +337,7 @@ pub(super) fn cairn(d: &mut Dress) {
         .with_scale(sc);
     let csolid =
         solid.then(|| Solid::post(Vec3::new(pk.at[0], cy, pk.at[1]), 0.45 * sc, 1.0 * sc));
-    place_prop_in_tile(tile, &hab.stone_cairn, cplace, csolid, solid);
+    place_prop_in_tile(tile, hab, &hab.stone_cairn, cplace, csolid, solid);
 
     // Rag-tied marker stake beside the stacked stones.
     let sp = pk.to_world(rng.range([0.95, 1.55]), rng.range([-0.5, 0.5]));
@@ -348,14 +348,14 @@ pub(super) fn cairn(d: &mut Dress) {
         .with_scale(stake_sc);
     let ssolid =
         solid.then(|| Solid::post(Vec3::new(sp[0], sy, sp[1]), 0.14, 1.7 * stake_sc));
-    place_prop_in_tile(tile, &hab.rag_stake, splace, ssolid, solid);
+    place_prop_in_tile(tile, hab, &hab.rag_stake, splace, ssolid, solid);
 
     // Bleached bones at the foot of the cairn.
     let bp = pk.to_world(rng.range([-1.45, -0.75]), rng.range([0.55, 1.25]));
     let bplace = Place::new(bp[0], c.drawn_height(bp[0], bp[1]) - 0.03, bp[1])
         .with_yaw_deg(rng.range([0.0, 360.0]))
         .with_scale(rng.range([1.05, 1.45]));
-    place_prop_in_tile(tile, &hab.bone_pile, bplace, None, false);
+    place_prop_in_tile(tile, hab, &hab.bone_pile, bplace, None, false);
 
     // 5-8 angular textured base stones around the cairn.
     for i in 0..rng.count([5, 8]) as usize {
@@ -377,7 +377,7 @@ pub(super) fn cairn(d: &mut Dress) {
             0.0,
             Vec3::new(rsc, rsc * 0.65, rsc * 0.92),
             0.50,
-            false,
+            solid,
         );
     }
 }

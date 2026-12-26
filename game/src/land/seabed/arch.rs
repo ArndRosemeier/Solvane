@@ -36,7 +36,7 @@ struct Cut {
     coarse: f32,
     until: f32,
 }
-/// The coarse blocks that stop a swimmer.
+/// How much larger the blocks of the farthest level are.
 const COARSE: f32 = 1.9;
 
 fn own_cut(form: Form) -> f32 {
@@ -218,7 +218,7 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
     for (form, name) in FORMS {
         let levels = cuts(form).map(|cut| Ok(LodLevel::new(mesh(form, cut)?, cut.until)));
         let levels = levels.into_iter().collect::<EngineResult<Vec<_>>>()?;
-        out.push((name.into(), true, vec![(levels, Footing::None)]));
+        out.push((name.into(), true, vec![(levels, Footing::Placed)]));
     }
     Ok(())
 }
@@ -331,7 +331,7 @@ fn on_form(form: Form) -> &'static [Grown] {
 /// The blocks a swimmer bumps against.
 fn stops(form: Form) -> &'static [Block] {
     static ALL: [OnceLock<Vec<Block>>; 3] = [const { OnceLock::new() }; 3];
-    ALL[form as usize].get_or_init(|| blocks(form, COARSE * own_cut(form)))
+    ALL[form as usize].get_or_init(|| blocks(form, own_cut(form)))
 }
 
 /// Where the forms of a valley stand: each with its foot on the sand.
@@ -466,13 +466,7 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) {
     let (min, max) = (tile.min(), tile.max());
     grow(c, min, max, &mut |kind, key, at| {
         let Some(model) = land.models.by_kind(kind, key) else { return };
-        tile.place(model, at);
-        if let Some(solid) = coral::solid(kind, &at) {
-            tile.add_solid(solid);
-        }
-        if kind == LEDGE {
-            tile.add_solid(rock::ledge_solid(&at));
-        }
+        land.stand(tile, model, at);
     });
     for (form, at) in stands(c) {
         // (Nothing of a form lies farther from its middle than this.)
@@ -483,21 +477,21 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) {
         if tile.contains(near.x, near.y) {
             let name = FORMS[form as usize].1;
             if let Some(model) = land.models.by_kind(name, 0) {
-                tile.place(model, at);
+                land.stand(tile, model, at);
             }
         }
         for g in on_form(form) {
             let place = set_out(&at, &g.at);
             if tile.contains(place.position.x, place.position.z) {
                 if let Some(model) = land.models.by_kind(g.kind, g.key) {
-                    tile.place(model, place);
+                    land.stand(tile, model, place);
                 }
             }
         }
         for b in stops(form) {
             let own = set_out(&at, &Place { position: b.middle, yaw_degrees: b.yaw_deg, ..Place::default() });
             if tile.contains(own.position.x, own.position.z) {
-                tile.add_solid(Solid::cuboid(own.position, b.half * at.scale * 0.94, own.yaw_degrees));
+                tile.add_solid(Solid::cuboid(own.position, b.half * at.scale * 0.97, own.yaw_degrees));
             }
         }
     }

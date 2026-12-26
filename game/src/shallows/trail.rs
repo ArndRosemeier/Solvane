@@ -48,13 +48,7 @@ impl Trail {
         let mut models = Vec::new();
         let mut air = Vec::new();
         let mut add = |mesh: Mesh, at: Vec3, range: f32| {
-            models.push((
-                Batch {
-                    mesh: mesh.prepare(),
-                    places: vec![stand(at)],
-                },
-                range,
-            ))
+            models.push((Batch::new(mesh, Touch::Firm(0.25), vec![stand(at)]), range))
         };
         add(divers::shed()?, Vec3::new(x, c.height(x, z), z), 155.);
         let mut goods = Vec::new();
@@ -88,10 +82,11 @@ impl Trail {
             }
         }
         for (model, places, range) in wares(goods)? {
-            models.push((Batch { mesh: model.prepare(), places }, range));
+            models.push((Batch::new(model, Touch::Firm(0.2), places), range));
         }
         for (line, at) in price {
-            models.push((Batch { mesh: line.prepare(), places: vec![at] }, 32.));
+            // (Letters on their board, and the board has the body.)
+            models.push((Batch::new(line, Touch::Soft, vec![at]), 32.));
         }
         for (kind, places) in small {
             let model = if kind == "hatch" {
@@ -99,13 +94,7 @@ impl Trail {
             } else {
                 curios::model(kind)?
             };
-            models.push((
-                Batch {
-                    mesh: model.prepare(),
-                    places,
-                },
-                45.,
-            ));
+            models.push((Batch::new(model, Touch::Firm(0.15), places), 45.));
         }
         let mut rng = Rng::new(7243);
         let mut ribbons = Vec::new();
@@ -134,10 +123,8 @@ impl Trail {
                     }
                 }
             }
-            ribbons.push(Batch {
-                mesh: skin::blades(kelp::model(seed)?, 2.9, 0.42)?.prepare(),
-                places,
-            });
+            let blades = skin::blades(kelp::model(seed)?, 2.9, 0.42)?;
+            ribbons.push(Batch::new(blades, Touch::Soft, places));
         }
         for i in 0..32 {
             let a = i as f32 * TAU / 32.;
@@ -152,13 +139,8 @@ impl Trail {
                     .with_scale(rng.range([0.65, 1.15])),
             );
         }
-        models.push((
-            Batch {
-                mesh: skin::coral(kelp::fan()?)?.prepare(),
-                places: fans,
-            },
-            65.,
-        ));
+        let fan = skin::coral(kelp::fan()?)?;
+        models.push((Batch::new(fan, Touch::Soft, fans), 65.));
         let bubble = Mesh::ball(Vec3::ZERO, 0.038, rgb(159, 225, 230))?.prepare();
         Ok(Self {
             models,
@@ -174,14 +156,14 @@ impl Trail {
             w.add_collider_box(at, half)?;
         }
         for (batch, range) in self.models {
-            instance(w, batch.mesh, &batch.places, range)?;
+            batch.spawn(w, range)?;
         }
         for b in self.ribbons {
-            instance(w, b.mesh, &b.places, 53.)?;
+            b.spawn(w, 53.)?;
         }
         Ok(Motion {
             air: self.air,
-            bubbles: instance(w, self.bubble, &[], 38.)?,
+            bubbles: adrift(w, self.bubble, 38.)?,
             time: 0.,
         })
     }

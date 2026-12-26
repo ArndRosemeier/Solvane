@@ -1,6 +1,6 @@
 //! The approach from the beach, and the banks that frame the wreck.
 //! Each patch has a tall back, a broken lip and an apron of moving grass.
-use super::{kelp, reef, skin, Batch, Continent, EngineResult, Mesh, Place, Rng, Site};
+use super::{kelp, reef, skin, Batch, Continent, EngineResult, Mesh, Place, Rng, Site, Touch};
 use solvane_base::flat;
 
 #[derive(Clone, Copy)]
@@ -30,20 +30,19 @@ pub(super) struct Gardens {
 
 impl Gardens {
     pub fn plant(c: &Continent, site: Site) -> EngineResult<Self> {
-        let make = |mesh: Mesh| Batch {
-            mesh: mesh.prepare(),
-            places: vec![],
-        };
+        let make = |mesh: Mesh, touch| Batch::new(mesh, touch, vec![]);
+        // Scroll corals are stone, and as wide as a swimmer is tall.
+        let stone = Touch::Firm(0.25);
         let mut out = Self {
             rock: vec![],
             grass: vec![],
             rng: Rng::new(1931),
         };
         for seed in 1..=3 {
-            out.rock.push(make(skin::coral(reef::outcrop(seed)?)?));
-            out.rock.push(make(skin::coral(reef::plates(seed)?)?));
-            out.rock.push(make(skin::blades(kelp::model(seed)?, 2.9, 0.42)?));
-            out.grass.push(make(skin::blades(reef::grass(seed)?, 0.45, 0.09)?));
+            out.rock.push(make(skin::coral(reef::outcrop(seed)?)?, stone));
+            out.rock.push(make(skin::coral(reef::plates(seed)?)?, stone));
+            out.rock.push(make(skin::blades(kelp::model(seed)?, 2.9, 0.42)?, Touch::Soft));
+            out.grass.push(make(skin::blades(reef::grass(seed)?, 0.45, 0.09)?, Touch::Soft));
         }
         let p = site.bed;
         for side in [-1., 1.] {
