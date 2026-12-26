@@ -2,12 +2,24 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.909 (2026-12-26)
+## 0.911 (2026-12-26)
 
 - **A forest of giant kelp stands in the sea below the lighthouse near Valenport.** Its pillars rise 9 to 14 m from broken,
   overgrown rock to the surface, where their crowns float and show from above. A winding aisle of sand leads through it,
   sunbeams fall through the gaps, and files of silver fish wind between the pillars.
 - Kelp and sea grass everywhere let the sun shine through their blades (Engine 0.566).
+- The low kelp and the plate corals of every reef have lighter shapes for farther off, so reefs draw faster.
+
+## 0.910 (2026-12-26)
+
+- An enemy pushed back to where it first stood no longer hangs in the air above a slope: only what roosts on a rock stands
+  higher than the ground.
+
+## 0.909 (2026-12-26)
+
+- The game no longer stops when an enemy hits a summoned water, fire or air elemental.
+- The wild elementals have their bodies: the flames of Bel-Khaz and the Veil, the tides of the wreck, the Quenched Blade and
+  the thirst of the steppe. They fought as little more than a spark; now they are made of fire and water like the magician's own.
 
 ## 0.908 (2026-12-26)
 

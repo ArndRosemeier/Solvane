@@ -30,9 +30,9 @@ struct Detail {
 }
 
 const LEVELS: [Detail; 3] = [
-    Detail { each: 1, widen: 1., cuts: 8, folded: true, stem_m: 0.7, floats: true },
-    Detail { each: 2, widen: 1.35, cuts: 5, folded: false, stem_m: 1.4, floats: false },
-    Detail { each: 3, widen: 1.8, cuts: 4, folded: false, stem_m: 3., floats: false },
+    Detail { each: 1, widen: 1., cuts: 7, folded: true, stem_m: 0.7, floats: true },
+    Detail { each: 2, widen: 1.4, cuts: 3, folded: false, stem_m: 2., floats: false },
+    Detail { each: 5, widen: 2.4, cuts: 2, folded: false, stem_m: 4.5, floats: false },
 ];
 
 fn radial(a: f32) -> Vec3 {
@@ -232,7 +232,7 @@ mod tests {
     /// far levels cost little.
     #[test]
     fn a_giant_kelp_fills_its_water_at_every_level() {
-        for (d, most) in LEVELS.iter().zip([22_000, 5_500, 2_000]) {
+        for (d, most) in LEVELS.iter().zip([16_000, 3_600, 900]) {
             let mesh = plant(2, 9., d).unwrap();
             let (lo, hi) = mesh.bounds().unwrap();
             let built = mesh.build();

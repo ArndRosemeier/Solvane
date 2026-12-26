@@ -42,8 +42,6 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
             Ok(block)
         }),
         (FANS, 4, 51., |n| skin::coral(reef::outcrop(n)?)),
-        (PLATES, 3, 55., |n| skin::coral(reef::plates(n)?)),
-        (KELP, 3, 56., |n| skin::blades(kelp::model(n)?, 2.9, 0.42)),
         (IVORY, 1, 50., |_| skin::coral(kelp::fan()?)),
     ] {
         let mut variants = vec![];
@@ -52,6 +50,23 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
         }
         out.push((kind.into(), true, variants));
     }
+    // The two that stand in thickets have lighter shapes for farther off.
+    let set = |make: &dyn Fn(u64) -> EngineResult<Vec<LodLevel>>| {
+        (1..=3).map(|n| Ok((make(n)?, Footing::None))).collect::<EngineResult<Vec<_>>>()
+    };
+    let plates = set(&|n| {
+        let near = skin::coral(reef::plates(n)?)?;
+        let (middle, far) = (near.simplified(0.4), near.simplified(0.16));
+        Ok(vec![LodLevel::new(near, 11.), LodLevel::new(middle, 26.), LodLevel::new(far, 55.)])
+    })?;
+    out.push((PLATES.into(), true, plates));
+    let tufts = set(&|n| {
+        [(20, 11.), (8, 26.), (4, 56.)]
+            .into_iter()
+            .map(|(cuts, until)| Ok(LodLevel::new(skin::blades(kelp::tuft(n, cuts)?, 2.9, 0.42)?, until)))
+            .collect()
+    })?;
+    out.push((KELP.into(), true, tufts));
     coral::prepare(out)?;
     forest::prepare(out)?;
     floor::prepare(out)
