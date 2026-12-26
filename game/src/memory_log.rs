@@ -32,6 +32,8 @@ struct Sample {
     town: TownMemory,
     pressure: engine::memory_budget::Pressure,
     mip_drop: u8,
+    /// What the frame-rate tuner draws with now: LOD distances, render scale.
+    detail: [f32; 2],
 }
 
 impl MemoryLog {
@@ -80,6 +82,7 @@ impl MemoryLog {
                 town: town(),
                 pressure: world.memory_pressure(),
                 mip_drop: world.texture_mip_drop(),
+                detail: [world.lod_bias(), world.render_scale()],
             });
         }
     }
@@ -91,8 +94,8 @@ impl Sample {
         let ram = &self.ram;
         let mib = |bytes: u64| bytes >> 20;
         format!(
-            "MEMORY frame={} time_s={:.1} feet=({x:.1},{y:.1},{z:.1}) {} town_pressure={} town_posts={} town_actors={} vram_pressure={:?} texture_mip_drop={} process_mib={} process_peak_mib={} in_ram_mib={} heap_mib={} ram_free_mib={} commit_free_mib={}\n",
-            self.census.gpu.frame, self.time, self.census, u8::from(self.town.pressure), self.town.posts, self.town.actors, self.pressure, self.mip_drop,
+            "MEMORY frame={} time_s={:.1} feet=({x:.1},{y:.1},{z:.1}) {} town_pressure={} town_posts={} town_actors={} vram_pressure={:?} texture_mip_drop={} lod_bias={:.2} render_scale={:.2} process_mib={} process_peak_mib={} in_ram_mib={} heap_mib={} ram_free_mib={} commit_free_mib={}\n",
+            self.census.gpu.frame, self.time, self.census, u8::from(self.town.pressure), self.town.posts, self.town.actors, self.pressure, self.mip_drop, self.detail[0], self.detail[1],
             mib(ram.process), mib(ram.peak), mib(ram.working_set), mib(ram.heap), mib(ram.ram_free), mib(ram.commit_free)
         )
     }
@@ -130,7 +133,8 @@ mod tests {
         let line = first.line();
         assert!(line.starts_with("MEMORY frame=450 time_s=2.0 feet=(1.0,-2.0,3.0) entities="));
         assert!(line.contains("vram_used_mib=9091 vram_budget_mib=10131"));
-        assert!(line.contains("vram_pressure=Normal texture_mip_drop=0"));
+        assert!(line
+            .contains("vram_pressure=Normal texture_mip_drop=0 lod_bias=1.00 render_scale=1.00 "));
         assert!(line.contains(" process_mib=700 process_peak_mib=900 "));
         assert!(line.contains("town_pressure=1 town_posts=11 town_actors=0"));
         assert_eq!(line.lines().count(), 1);
