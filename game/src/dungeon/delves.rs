@@ -18,6 +18,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 mod dynamo;
+pub mod fissure;
 mod offering;
 mod ship;
 pub mod treasure;
@@ -537,13 +538,6 @@ enum PreparedFixtureKind {
     Reliquary,
 }
 
-struct PreparedHazard {
-    id: String,
-    center: Vec3,
-    radius_m: f32,
-    plate: PreparedMesh,
-}
-
 /// Off-thread prepared masonry jamb infill, drop lips, stairs, `#373` dungeon
 /// props, thermal fissure visuals, and host rules.
 pub struct DelveSetPlan {
@@ -551,7 +545,7 @@ pub struct DelveSetPlan {
     scenery_lamps: Vec<Lamp>,
     solids: Vec<(Place, Vec3)>,
     fixtures: Vec<PreparedFixture>,
-    hazards: Vec<PreparedHazard>,
+    hazards: Vec<(fissure::Fissure, Color)>,
     portcullis: PreparedMesh,
     cell_door: PreparedMesh,
     altar: PreparedMesh,
@@ -624,14 +618,18 @@ impl PreparedFixture {
     }
 }
 
+/// The stone the jambs, stairs and burst floors are cut from.
+pub fn cut_stone() -> EngineResult<TextureLayer> {
+    crate::material_assets::layer(crate::land::textures_dir().join("concord_face"), 1.4)
+}
+
 impl DelveSetPlan {
     /// Prepare masonry jambs, cantilevered drop lips, cut-stone stairs, `#373`
     /// dungeon props, hazard visuals, and host rules off the frame thread for
     /// every delve registered on `land`.
     pub fn prepare(land: &Continent, props_dir: &Path) -> EngineResult<Self> {
         let rules = DelveRules::from_warrens(&land.dungeons);
-        let stone =
-            crate::material_assets::layer(crate::land::textures_dir().join("concord_face"), 1.4)?;
+        let stone = cut_stone()?;
         let cut = delve_masonry_cut();
 
         let mut scenery = Vec::new();
@@ -719,13 +717,9 @@ impl DelveSetPlan {
                 fixtures.push(PreparedFixture::make(fx, &mut scenery)?);
             }
             for h in zones {
-                let plate = hazard_fissure_geometry(h.radius_m)?.prepare();
-                hazards.push(PreparedHazard {
-                    id: h.id.clone(),
-                    center: Vec3::from_array(h.center),
-                    radius_m: h.radius_m,
-                    plate,
-                });
+                let c = Vec3::from_array(h.center);
+                let floor = |x: f32, z: f32| w.drawn_floor(x, c.y, z);
+                hazards.push((fissure::Fissure::prepare(&h.id, c, h.radius_m, &floor, &stone)?, stone_tint));
             }
         }
 
@@ -894,26 +888,15 @@ impl DelveSetPlan {
             });
         }
 
-        let mut synced_hazards = Vec::with_capacity(self.hazards.len());
-        for hz in self.hazards {
-            let phase = host.hazard_phase(&hz.id).unwrap_or(HazardPhase::Dormant);
-            let plate = world.place_prepared(hz.plate, hazard_plate_pose(hz.center, phase))?;
-            let lamp = world.add_lamp(hazard_light(hz.center, hz.radius_m, phase))?;
-            synced_hazards.push(SyncedHazard {
-                id: hz.id,
-                center: hz.center,
-                radius_m: hz.radius_m,
-                plate,
-                lamp,
-            });
-        }
+        let hazards = self.hazards.into_iter().map(|(f, tint)| f.place(world, tint)).collect::<EngineResult<_>>()?;
 
         synced.sort_unstable_by(|a, b| a.id.cmp(&b.id));
         Ok(DelveSet {
             seen: host.opened_fixtures().len(),
             moving: Vec::new(),
             synced,
-            hazards: synced_hazards,
+            hazards,
+            clock_s: 0.,
         })
     }
 }
@@ -974,63 +957,15 @@ fn grille(base: Place, width: f32, height: f32) -> Place {
     base.with_stretch(Vec3::new(width / 2.5, height / 3.02, 1.))
 }
 
-struct SyncedHazard {
-    id: String,
-    center: Vec3,
-    radius_m: f32,
-    plate: EntityId,
-    lamp: LampId,
-}
-
 /// Live delve visuals kept in sync with authoritative host `opened_fixtures`
 /// and the single authoritative hazard phase clock (`host.hazard_phase`).
 pub struct DelveSet {
     synced: Vec<SyncedFixture>,
     seen: usize,
     moving: Vec<usize>,
-    hazards: Vec<SyncedHazard>,
-}
-
-/// Visual intensity `(light_intensity, ember_scale)` derived purely from the
-/// authoritative `HazardPhase`, identical on host, clients, and late joiners.
-pub fn hazard_visual_intensity(phase: HazardPhase) -> (f32, f32) {
-    match phase {
-        HazardPhase::Dormant => (0.6, 0.85),
-        HazardPhase::Warning(p) => (1.4 + 4.0 * p, 0.95 + 0.18 * p),
-        HazardPhase::Active(p) => {
-            let pulse = 0.85 + 0.15 * (p * std::f32::consts::TAU * 2.0).sin();
-            (9.5 * pulse, 1.25)
-        }
-    }
-}
-
-fn hazard_plate_pose(center: Vec3, phase: HazardPhase) -> Place {
-    let (_, scale) = hazard_visual_intensity(phase);
-    let tint = match phase {
-        HazardPhase::Dormant => rgb(110, 48, 24),
-        HazardPhase::Warning(_) => rgb(255, 146, 48),
-        HazardPhase::Active(_) => rgb(255, 220, 120),
-    };
-    let mut p =
-        Place::new(center.x, center.y + 0.04, center.z).with_stretch(Vec3::new(scale, 1.0, scale));
-    p.tint = tint;
-    p
-}
-
-fn hazard_light(center: Vec3, radius_m: f32, phase: HazardPhase) -> Lamp {
-    let (intensity, _) = hazard_visual_intensity(phase);
-    let color = match phase {
-        HazardPhase::Dormant => rgb(190, 74, 28),
-        HazardPhase::Warning(_) => rgb(255, 142, 44),
-        HazardPhase::Active(_) => rgb(255, 206, 98),
-    };
-    Lamp::point(
-        center + Vec3::Y * 0.9,
-        color,
-        intensity,
-        radius_m * 4.0 + 4.0,
-    )
-    .shadows(false)
+    hazards: Vec<fissure::LiveFissure>,
+    /// Only makes fires leap.
+    clock_s: f32,
 }
 
 impl DelveSet {
@@ -1074,10 +1009,10 @@ impl DelveSet {
                 }
             }
         }
-        for hz in &self.hazards {
-            let phase = host.hazard_phase(&hz.id).unwrap_or(HazardPhase::Dormant);
-            world.set_place(hz.plate, hazard_plate_pose(hz.center, phase))?;
-            world.set_lamp(hz.lamp, hazard_light(hz.center, hz.radius_m, phase))?;
+        self.clock_s = (self.clock_s + dt) % 3600.;
+        for f in &mut self.hazards {
+            let phase = host.hazard_phase(&f.id).unwrap_or(HazardPhase::Dormant);
+            f.sync(world, phase, self.clock_s)?;
         }
         Ok(())
     }
@@ -1127,15 +1062,6 @@ fn lever_geometry() -> EngineResult<Mesh> {
         &Mesh::ball(Vec3::ZERO, 0.135, rgb(BRASS[0], BRASS[1], BRASS[2]))?,
         Vec3::Y * 0.6,
     )?;
-    Ok(m)
-}
-
-fn hazard_fissure_geometry(radius_m: f32) -> EngineResult<Mesh> {
-    let mut m = Mesh::new();
-    let glow = rgb(255, 136, 48);
-    let r = (radius_m * 0.72).max(0.8);
-    m.add_box([0.0, 0.02, 0.0], [r * 1.4, 0.06, r * 0.55], glow)?;
-    m.add_box([0.0, 0.02, 0.0], [r * 0.55, 0.06, r * 1.4], glow)?;
     Ok(m)
 }
 
@@ -1888,8 +1814,8 @@ mod tests {
             "late joiner must match authoritative Warning phase immediately"
         );
         assert_eq!(
-            hazard_visual_intensity(late.hazard_phase(&hz.id).unwrap()),
-            hazard_visual_intensity(host.hazard_phase(&hz.id).unwrap()),
+            fissure::fury(late.hazard_phase(&hz.id).unwrap()),
+            fissure::fury(host.hazard_phase(&hz.id).unwrap()),
         );
 
         // Advance into Active flare (t = 5.5 s -> 8.5 s = 60 ticks).

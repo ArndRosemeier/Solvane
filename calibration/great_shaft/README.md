@@ -74,6 +74,8 @@ Review the cold water against the hot return, legibility of closed freight and o
 
 The slag canals of Furnaces Two to Four and the moat round Thorek’s anvil are `lava` in the [dungeon file](../../data/dungeons/sunken_forge_of_bel_khaz.json): a line, a width, the lip it pours from and the bridges over it. The bed is cut by `areas/src/dungeon/melt.rs`, dressed by `game/src/dungeon/landmarks/melt.rs`, and `game/src/dungeon/embers.rs` adds sparks and haze. The melt is the volcano’s own shader. Furnace One is cold on purpose.
 
+The example also lays the hall’s fire vents (`game/src/dungeon/delves/fissure.rs`) and shows them burning, smouldering and about to burst, one phase per room in turn.
+
 ```sh
 SOLVANE_FORGE_WINGS=1 SOLVANE_FORGE_ROOMS=heart,moat,slag,canal,tap,furnace ENGINE_VERIFY=/tmp/lava \
   ENGINE_VERIFY_FRAMES=36 ENGINE_VERIFY_SHOTS=5,11,17,23,29,35 cargo run --release -p solvane_game --example great_shaft

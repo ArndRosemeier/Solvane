@@ -2,6 +2,42 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.917 (2026-12-26)
+
+- A taller wave rolls in every so often on open beaches. It breaks farther out and carries a higher surge into the shallows. The foam drifts apart in ragged strands between waves (Engine 0.572).
+
+## 0.916 (2026-12-26)
+
+- Beach waves break in sections. The lip rolls forward, low foam rushes ahead and spray rises where the crest lands hardest. The moving edge and the froth it leaves behind change more smoothly (Engine 0.570).
+
+## 0.915 (2026-12-26)
+
+- The fire vents in the floors of Bel-Khaz, of the Frost Thane's hall and of the sump of Korrath look like what they are: the
+  stone has burst open in jagged cracks with melt in them, sparks fly as a warning, then fire leaps out of the cracks. They
+  were two glowing plates laid across each other.
+
+## 0.914 (2026-12-26)
+
+- The shins of Tusk-Mother Brakk, the Star-Ash Titan and other big creatures no longer jump by up to a metre when one move
+  becomes another. A knee now keeps to its side, for every creature (Engine 0.568).
+- Wild animals run without jerks in their legs: their recordings are smoothed as those of the mobs are.
+- A cat or a farm animal that has just sat down or got up no longer begins the movement again for a single picture.
+- Birds hop and turn, and butterflies glide down to their flower, instead of being somewhere else in the next picture.
+- New tests measure farm animals, cats, every kind of wild animal and the great herd for anything that jumps or shakes.
+
+## 0.913 (2026-12-26)
+
+- **A forest of giant kelp stands in the sea below the lighthouse near Valenport.** Its pillars rise 9 to 14 m from broken,
+  overgrown rock to the surface, where their crowns float and show from above. A winding aisle of sand leads through it,
+  sunbeams fall through the gaps, and files of silver fish wind between the pillars.
+- Kelp and sea grass everywhere let the sun shine through their blades (Engine 0.566).
+- The low kelp and the plate corals of every reef have lighter shapes for farther off, so reefs draw faster.
+
+## 0.912 (2026-12-26)
+
+- A dragon or a giant fights with its claws at arm's length and no longer walks right on top of whoever it fights. Blows and
+  spells count their reach from the edge of a big body, for both sides.
+
 ## 0.911 (2026-12-26)
 
 - The game no longer stops when many creatures of fire, water or air stand together, as they do beyond the Veil. There is

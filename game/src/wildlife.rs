@@ -121,6 +121,17 @@ pub struct WildAnimal {
     pub topple: bool,
 }
 
+impl WildAnimal {
+    /// Takes the jerks out of every clip this animal plays.
+    fn smooth(&self, model: &mut AnimatedModel) -> EngineResult<()> {
+        let once = [&self.attack, &self.hit, &self.death];
+        model.smooth_clips(
+            self.herd.round_clips().chain(&self.run_fight),
+            self.herd.once_clips().chain(once.into_iter().flatten()),
+        )
+    }
+}
+
 fn data_path(root: &Path) -> PathBuf {
     root.join("../data/wildlife.json")
 }
@@ -382,18 +393,19 @@ impl Wildlife {
     ) -> impl FnOnce() -> Result<PreparedAnimal, String> + Send + 'static {
         let dir = self.dir.clone();
         let name = animal.to_string();
-        let spec = self.file.animals[animal].herd.clone();
+        let wild = self.file.animals[animal].clone();
+        let spec = wild.herd.clone();
         let clips = self.file.clips();
         move || {
-            let model = Arc::new(
-                crate::character::load_model(dir.join(&spec.file), &dir)
-                    .map_err(|e| e.to_string())?,
-            );
+            let mut model = crate::character::load_model(dir.join(&spec.file), &dir)
+                .map_err(|e| e.to_string())?;
             for (file, clip) in clips {
                 if file == spec.file && model.find_clip(&clip).is_none() {
                     return Err(format!("data/wildlife.json: {file} has no clip {clip:?}"));
                 }
             }
+            wild.smooth(&mut model).map_err(|e| e.to_string())?;
+            let model = Arc::new(model);
             let size = crate::bodies::model_extent(&model);
             let kind = spec.animal(&name, model.clone()).prepare_far();
             Ok((model, kind, size))
@@ -1356,6 +1368,57 @@ mod tests {
             .fold(0.0, f32::max);
         println!("30 animals: {exact:.3} ms a frame before, {drawn:.3} now, hung up to {hung:.2} m");
         assert!(drawn < exact, "{drawn} ms against {exact}");
+    }
+
+    /// Every kind where it lives, somebody by it who comes too close now and
+    /// then: it looks up, runs, calms down and goes back to its grass.
+    #[test]
+    #[ignore = "slow: every kind for forty seconds"]
+    fn no_wild_animal_jumps_or_shakes() {
+        use crate::roaming::{land, Watched, DT};
+        let area = Arc::new(Area::load(&crate::land::areas_dir(), "suncoast_patch").unwrap());
+        let mut wild = Wildlife::load(solvane_base::repo::game(), area, land(), 7).unwrap();
+        let mut seen = Watched::new();
+        let stands = wild.ground.clone();
+        let ground = |x: f32, z: f32| stands.drawn_height(x, z);
+        let kinds: Vec<WildKind> = wild.file.kinds.values().cloned().collect();
+        for (i, k) in kinds.into_iter().enumerate() {
+            let mid = wild
+                .find(
+                    &wild.file.kinds.keys().nth(i).unwrap().clone(),
+                    Vec2::new(-1800.0, 2400.0),
+                    6000.0,
+                )
+                .unwrap();
+            let mid = mid.unwrap_or_else(|| panic!("no home for {k:?}"));
+            let pen =
+                (0..10).map(|c| mid + Vec2::from_angle(c as f32 * 0.628) * wild.file.deal.pen_m);
+            let mut herd = Herd::new(pen.collect::<Vec<_>>()).seed(i as u32);
+            for m in &k.members {
+                while !wild.ready(&m.animal).unwrap() {
+                    std::thread::sleep(std::time::Duration::from_millis(5));
+                }
+                herd = herd.animals(wild.kinds[&m.animal], m.count[1].max(1) as usize);
+            }
+            let id = wild.herds.add_herd(&mut seen.world, herd, &ground).unwrap();
+            for frame in 0..60 * 40 {
+                let at = wild.herds.animals(id).next().unwrap().at;
+                let from = at + Vec2::from_angle(frame as f32 * 0.003) * 12.0;
+                seen.from(Vec3::new(from.x, ground(from.x, from.y) + 1.7, from.y));
+                match frame % 1200 {
+                    300 => _ = wild.herds.alert(id, from, 80.0),
+                    420 => _ = wild.herds.alarm(id, from, 80.0, k.run_m),
+                    _ => {}
+                }
+                wild.herds.tick(&mut seen.world, DT, &ground).unwrap();
+                seen.frame();
+            }
+            wild.herds.remove_herd(&mut seen.world, id);
+            // Whoever is gone counts too.
+            seen.frame();
+        }
+        // Left: the forefeet of a small one at full run, under 5 cm a frame.
+        seen.calm("wild animals", 61);
     }
 
     #[test]
