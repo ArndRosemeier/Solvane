@@ -49,6 +49,8 @@ pub(crate) mod seabed;
 pub mod strand;
 mod streams;
 mod scarps;
+mod lagoon_shore;
+mod sea_stacks;
 pub(crate) mod tunnel_floor;
 pub mod tunnel_mouths;
 pub(crate) mod wet_rock;
@@ -1559,6 +1561,7 @@ fn generate_models(crowns: &mut foliage::CrownMap) -> EngineResult<ModelSets> {
     wet_rock::prepare(&mut out)?;
     seabed::prepare(&mut out)?;
     strand::prepare(&mut out)?;
+    sea_stacks::prepare(&mut out)?;
     add_hedges(&mut out)?;
     add_rocks(&mut out)?;
     Ok(out)
@@ -2493,6 +2496,7 @@ impl Land {
                 }
             }
         }
+        lagoon_shore::plant(self, c, tile)?;
         self.populate_fields(c, tile)?;
         self.populate_avenues(c, tile)?;
         self.populate_pineward(tile);
@@ -4508,7 +4512,12 @@ impl WorldGenerator for Land {
             let beach = roles[recipes::BEACH];
             if w[beach] > 0. && c.coast_distance(x, z) < 0. && c.coral(x, z).is_none() {
                 let depth = c.map.frame.sea_level_m - c.height(x, z);
+                let bright = w;
                 sea_sediment(&mut w, beach, [gravel, rock], depth, x, z);
+                // A lagoon keeps its bright sand.
+                if let Some(s) = c.shoal(x, z) {
+                    w.iter_mut().zip(bright).for_each(|(w, own)| *w += (own - *w) * s.share);
+                }
                 if let Some(k) = c.kelp(x, z) {
                     kelp_floor(&mut w, [beach, gravel, rock], k, x, z);
                 }
