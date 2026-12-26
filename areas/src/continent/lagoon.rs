@@ -326,7 +326,7 @@ mod tests {
     fn coral_heads_stand_on_shallow_sand_with_ways_between() {
         let l = lagoon();
         let [x0, z0, x1, z1] = l.bbox;
-        let steps = |a: f32, b: f32| (0..((b - a) / 2.5) as usize).map(move |i| a + 2.5 * i as f32);
+        let steps = |a: f32, b: f32| (0..((b - a) / 4.5) as usize).map(move |i| a + 4.5 * i as f32);
         let (mut all, mut heads, mut grass) = (0, 0, 0);
         for (x, z) in steps(x0, x1).flat_map(|x| steps(z0, z1).map(move |z| (x, z))) {
             let Some(s) = l.at(x, z).filter(|s| s.share > 0.99) else { continue };

@@ -26,7 +26,7 @@ const ROWS: [Row; 5] = [
     Row { kinds: &["palm"], rule: rule(35, 11., 0.5, [0.35, 0.55]), up_m: [1.6, 12.] },
 ];
 
-pub(super) fn plant(land: &Land, c: &Continent, tile: &mut Tile) -> EngineResult<()> {
+pub(super) fn grow(land: &Land, c: &Continent, tile: &mut Tile) -> EngineResult<()> {
     let (min, max) = (tile.min(), tile.max());
     let corners = [min, max, Vec2::new(min.x, max.y), Vec2::new(max.x, min.y), (min + max) * 0.5];
     // (The tiles are smaller than the shore is wide.)

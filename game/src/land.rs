@@ -2496,7 +2496,7 @@ impl Land {
                 }
             }
         }
-        lagoon_shore::plant(self, c, tile)?;
+        lagoon_shore::grow(self, c, tile)?;
         self.populate_fields(c, tile)?;
         self.populate_avenues(c, tile)?;
         self.populate_pineward(tile);

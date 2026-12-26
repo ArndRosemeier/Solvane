@@ -273,9 +273,8 @@ fn greens(form: StackForm) -> Vec<(&'static str, Place)> {
     out
 }
 
-/// Blocks broken off a form: some lie on its low ledges by the water (their
-/// height is the ledge's), the rest in a heap on the sea floor round its foot
-/// (height 0), small ones farther out. The gate of the arch stays open.
+/// Blocks broken off a form, in a heap on the sea floor round its foot, small
+/// ones farther out. The gate of the arch stays open.
 fn blocks(form: StackForm) -> Vec<Place> {
     let mut rng = Rng::new(0xB10C + form as u64);
     let mut out = vec![];
@@ -285,11 +284,6 @@ fn blocks(form: StackForm) -> Vec<Place> {
         }
         let from_gate = (col.at.x + 4.9).abs();
         if form == StackForm::Arch && from_gate < 5. {
-            continue;
-        }
-        if rng.chance(0.5) && col.top > 0.5 {
-            let size = rng.range([0.9, 1.9]);
-            out.push(Place::new(col.at.x, col.top, col.at.y).with_yaw_deg(rng.range([-180., 180.])).with_scale(size));
             continue;
         }
         let out_by = rng.range([0.8, 5.]);
@@ -327,8 +321,7 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) {
             let (x, z) = (at.position.x, at.position.z);
             if let Some(model) = land.models.fallen_at(c, kind, x, z, n as u64) {
                 let size = land.models.fitted(model, &super::REEF, at.scale);
-                let foot = if own.position.y > 0. { at.position.y } else { c.drawn_height(x, z) };
-                let at = Place { position: Vec3::new(x, foot - 0.2 * size, z), scale: size, ..at };
+                let at = Place { position: Vec3::new(x, c.drawn_height(x, z) - 0.2 * size, z), scale: size, ..at };
                 land.stand(tile, model, at);
             }
         }
@@ -365,7 +358,7 @@ mod tests {
             assert!(blocks(form).len() > 6, "{form:?} has {} blocks at its foot", blocks(form).len());
             assert!(green.len() > 25, "{form:?} is bare: {}", green.len());
             for (kind, at) in green {
-                let on = all.iter().any(|c| bent(c.at).distance(at.position.xz()) < WIDE && (c.top - at.position.y).abs() < 0.4);
+                let on = all.iter().any(|c| bent(c.at).distance(Vec2::new(at.position.x, at.position.z)) < WIDE && (c.top - at.position.y).abs() < 0.4);
                 assert!(on, "{kind} hangs in the air at {}", at.position);
             }
         }

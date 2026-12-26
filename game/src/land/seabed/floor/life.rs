@@ -336,8 +336,8 @@ mod tests {
     fn a_patch_of_floor_stays_low_rooted_and_cheap() {
         for k in 0..5 {
             for (name, mesh, wide, tall, most) in [
-                ("meadow", meadow(k, true).unwrap(), 1.6, 0.6, 940),
-                ("far meadow", meadow(k, false).unwrap(), 1.6, 0.6, 110),
+                ("meadow", meadow(k, 0).unwrap(), 1.6, 0.6, 940),
+                ("far meadow", meadow(k, 2).unwrap(), 1.6, 0.6, 110),
                 ("head", head(k).unwrap(), 0.95, 1.05, 1500),
                 ("whips", whips(k).unwrap(), 1.05, 0.95, 1100),
                 ("crawlers", crawlers(k).unwrap(), 0.95, 0.25, 700),

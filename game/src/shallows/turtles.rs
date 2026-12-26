@@ -103,8 +103,9 @@ mod tests {
                 let step = b.position - a.position;
                 assert!(step.length() < 0.08, "it jumps {step} at {t}");
                 let looks = Quat::from_rotation_y(a.yaw_degrees.to_radians()) * Vec3::Z;
-                if step.xz().length() > 0.01 {
-                    assert!(looks.dot(step.with_y(0.).normalize()) > 0.95, "it swims sideways at {t}");
+                let level = step.with_y(0.);
+                if level.length() > 0.01 {
+                    assert!(looks.dot(level.normalize()) > 0.95, "it swims sideways at {t}");
                     swam += 1;
                 }
                 grazed += usize::from(eats);
