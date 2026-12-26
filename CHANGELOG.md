@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.912 (2026-12-26)
+
+- A dragon or a giant fights with its claws at arm's length and no longer walks right on top of whoever it fights. Blows and
+  spells count their reach from the edge of a big body, for both sides.
+
 ## 0.911 (2026-12-26)
 
 - The game no longer stops when many creatures of fire, water or air stand together, as they do beyond the Veil. There is
