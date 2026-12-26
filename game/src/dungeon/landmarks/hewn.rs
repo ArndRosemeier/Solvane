@@ -8,6 +8,8 @@ use std::path::Path;
 
 /// Planes that touch: closer than this a cut takes nothing off.
 const GRAZE_M: f32 = 1e-4;
+/// Twice the size of the least triangle worth drawing.
+const NO_FACE_M2: f32 = 1e-5;
 
 /// The axes of a thing turned by `yaw_deg` about the upright.
 pub(crate) fn axes(yaw_deg: f32) -> [Vec3; 3] {
@@ -104,6 +106,11 @@ impl Cut {
                 })
                 .collect::<EngineResult<Vec<_>>>()?;
             for i in 1..ids.len() - 1 {
+                // Where a cut runs along an edge three points lie in line:
+                // no face, and it would be lit from anywhere.
+                if (face[i] - face[0]).cross(face[i + 1] - face[0]).length() < NO_FACE_M2 {
+                    continue;
+                }
                 let (a, b) = if mirrored { (i + 1, i) } else { (i, i + 1) };
                 m.add_triangle(ids[0], ids[a], ids[b])?;
             }
