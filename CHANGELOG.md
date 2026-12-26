@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.938 (2026-12-26)
+
+- **All surfaces share one list on the graphics card.** There were two copies of it, one for textures that repeat and one
+  for those that do not. That is now a property of each surface, so towns are drawn with fewer commands (Engine 0.587).
+
 ## 0.937 (2026-12-26)
 
 - **The game needs less memory.** Walls, rocks and plants that show the same pictures now share them on the graphics card. In
