@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.934 (2026-12-26)
+
+- **The Underways below Cinderwick are inhabited.** About 150 creatures live in the nine districts, where 43 did. One
+  could walk from the Sea Cave down to the farm well, some 390 m, and meet nobody.
+- Drowned ferry hands, crocodiles and claim jumpers wait on the way below the Sea Cave (levels 10 to 14). Bone clerks
+  keep the tolls of the Buried City, and every district down to the Heart of the Machine has more of its own.
+- The first errand below the market grate, the ladders and the shops of the Below Market stay as safe as they were.
+
 ## 0.933 (2026-12-26)
 
 - **Fewer shore crab hunts in Cinderwick.** Four early quests sent new characters after the same crabs. Only Boro's *Teeth of
