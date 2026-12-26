@@ -73,11 +73,8 @@ fn hold(text: &str, model: &AnimatedModel, holds: &StyleHolds) -> EngineResult<V
             .held_model(base, tier.parse().map_err(bad)?)
             .ok_or_else(|| bad(format!("no held item {base}")))?;
         let held = read_model(&root, &file).map_err(bad)?;
-        let grip = held.marks.get("grip").ok_or_else(|| bad("no grip mark"))?;
-        let mut hold = hold.unwrap_or_default();
-        hold.strap &= held.marks.contains_key("strap");
-        let local = hand_local(model, side, grip, &hold, held.marks.get("strap"))
-            .ok_or_else(|| bad(format!("no fingers on {bone}")))?;
+        let local = hand_local(model, side, &held.marks, &hold.unwrap_or_default())
+            .ok_or_else(|| bad(format!("no grip mark, or no fingers on {bone}")))?;
         out.push((bone, place_of(local), held.parts));
     }
     Ok(out)

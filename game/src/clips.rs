@@ -14,6 +14,7 @@
 
 use serde::Deserialize;
 use solvane_rules::data::{Ability, Cc, Resource, TargetKind, WeaponStyle};
+use solvane_rules::items::BaseDef;
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -107,9 +108,9 @@ pub struct ClipBook {
     /// How each style holds its weapons (Actors grip: `HoldOptions` / `actors_core::grip`).
     #[serde(default)]
     pub holds: BTreeMap<String, StyleHolds>,
-    /// Weapon kinds (`items.json`) with moves of their own, whoever holds
-    /// them: the styles to ask for a slot, in turn. A long shaft needs it:
-    /// sword moves would drive its foot through the body.
+    /// Weapon kinds, or single bases (`items.json`), with moves of their own,
+    /// whoever holds them: the styles to ask for a slot, in turn. A long shaft
+    /// needs it: sword moves would drive its foot through the body.
     #[serde(default)]
     pub in_hand: BTreeMap<String, Vec<String>>,
     /// Clips put together from two while baking, by name.
@@ -120,21 +121,68 @@ pub struct ClipBook {
 }
 
 /// A clip put together while baking: the moves of `body` with the right arm
-/// of `arm`, held as that clip begins.
+/// of `arm`, held as that clip begins, or with arms that carry what they hold.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Made {
     pub body: String,
-    pub arm: String,
+    #[serde(default)]
+    pub arm: Option<String>,
+    #[serde(default)]
+    pub right: Option<Carry>,
+    #[serde(default)]
+    pub left: Option<Carry>,
+}
+
+/// How an arm carries a weapon while its bearer stands or walks
+/// (`clipbake::carry`). Three numbers are outwards, up and ahead.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Carry {
+    /// Where the fist is from the shoulder (m, on a man of 1.8 m). For a shaft
+    /// on the ground its height follows from the shaft.
+    pub hand: [f32; 3],
+    /// Where the business end points.
+    pub points: [f32; 3],
+    /// What the weapon goes with.
+    #[serde(default)]
+    pub with: With,
+    /// Where the elbow hangs.
+    #[serde(default = "elbow")]
+    pub elbow: [f32; 3],
+    /// The share of the clip's own swing of the arm that is left (with
+    /// [`With::Step`]: the share of the shaft's way the hand goes along).
+    #[serde(default)]
+    pub sway: f32,
+}
+
+fn elbow() -> [f32; 3] {
+    [0.35, -0.6, -0.7]
+}
+
+/// What a carried weapon goes with.
+#[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum With {
+    /// The shoulder: it hangs from the arm or lies on the shoulder.
+    #[default]
+    Shoulder,
+    /// The ground: its foot stands there and stays.
+    Ground,
+    /// The steps: its foot is set down with the other foot, as a walking staff.
+    Step,
 }
 
 /// The styles whose clips were recorded with an open right hand, and the
-/// clip whose fist closes it round what it holds.
+/// clip whose fist closes it round what it holds (`left`: the clip whose left
+/// hand is closed, for what that one carries).
 #[derive(Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Fist {
     pub styles: Vec<String>,
     pub from: String,
+    #[serde(default)]
+    pub left: String,
 }
 
 /// How one hand holds its weapon in a style's clips.
@@ -153,6 +201,11 @@ pub struct Hold {
     /// A bow: the other hand draws the string.
     #[serde(default)]
     pub bow: bool,
+    /// A long shaft is held this far above its foot, as a share of the height
+    /// of the bearer's shoulder: upright, it stands on the ground. Without it
+    /// the hand is where the model's `grip` mark says.
+    #[serde(default)]
+    pub foot: Option<f32>,
 }
 
 /// The hands of a weapon style: `main` (right), `off` (left), and `melee` for a staff swung two-handed.
@@ -278,8 +331,23 @@ impl ClipBook {
         Ok(book)
     }
 
+    /// What `base` is called in [`ClipBook::in_hand`]: itself where the book
+    /// names it, else its kind.
+    pub fn kind_of<'a>(&self, base: &'a BaseDef) -> &'a str {
+        if self.in_hand.contains_key(&base.id) { &base.id } else { &base.kind }
+    }
+
+    /// How the hand on `side` holds what it carries in the made clip `name`:
+    /// as the style that plays it does.
+    pub fn hold_in(&self, name: &str, side: &str) -> Hold {
+        let plays = |s: &BTreeMap<String, Clips>| s.values().any(|c| c.all().iter().any(|n| n == name));
+        let style = self.styles.iter().find(|(_, s)| plays(s)).map(|(k, _)| k);
+        let holds = style.and_then(|k| self.holds.get(k)).copied().unwrap_or_default();
+        if side == "r" { holds.main } else { holds.off }.unwrap_or_default()
+    }
+
     /// The styles a body asks for its clips, in turn, with a weapon of
-    /// `kind` in hand and `own` as its class's style.
+    /// `kind` ([`ClipBook::kind_of`]) in hand and `own` as its class's style.
     pub fn way(&self, own: WeaponStyle, kind: Option<&str>) -> Vec<String> {
         kind.and_then(|k| self.in_hand.get(k))
             .cloned()
@@ -303,7 +371,7 @@ impl ClipBook {
     pub fn parts_of(&self, wanted: &[String]) -> Vec<String> {
         let mut out: Vec<String> = (wanted.iter())
             .flat_map(|c| match self.made.get(c) {
-                Some(m) => vec![m.body.clone(), m.arm.clone()],
+                Some(m) => self.parts_of_made(m).into_iter().map(String::from).collect(),
                 None => vec![c.clone()],
             })
             .collect();
@@ -313,6 +381,13 @@ impl ClipBook {
         out.sort();
         out.dedup();
         out
+    }
+
+    /// What a made clip is put together from.
+    fn parts_of_made<'a>(&'a self, m: &'a Made) -> Vec<&'a str> {
+        let right = m.right.as_ref().map(|_| self.fist.from.as_str());
+        let left = m.left.as_ref().map(|_| self.fist.left.as_str());
+        [Some(m.body.as_str()), m.arm.as_deref(), right, left].into_iter().flatten().collect()
     }
 
     /// Whether `clip` belongs to a style recorded with an open hand.
@@ -364,7 +439,7 @@ impl ClipBook {
             .chain(self.shared.values())
             .flat_map(|c| c.all().iter().map(String::as_str))
             .filter(|c| !self.made.contains_key(*c))
-            .chain(self.made.values().flat_map(|m| [m.body.as_str(), m.arm.as_str()]))
+            .chain(self.made.values().flat_map(|m| self.parts_of_made(m)))
             .chain(Some(self.fist.from.as_str()).filter(|c| !c.is_empty()))
             .collect();
         v.sort_unstable();
@@ -464,7 +539,7 @@ mod tests {
         let book = book();
         let rules = solvane_rules::test_rules();
         for (kind, way) in &book.in_hand {
-            let bases: Vec<_> = rules.items.bases.iter().filter(|b| &b.kind == kind).collect();
+            let bases: Vec<_> = rules.items.bases.iter().filter(|b| book.kind_of(b) == kind).collect();
             assert!(!bases.is_empty(), "no weapon is a {kind}");
             assert!(bases.iter().all(|b| b.slot == solvane_rules::items::Slot::TwoHand), "{kind}");
             assert!(way.iter().all(|s| book.styles.contains_key(s)), "{kind}: {way:?}");
@@ -477,6 +552,31 @@ mod tests {
         assert_eq!(book.way(WeaponStyle::TwoHand, Some("sword")), ["two_hand"]);
         let parts = book.parts_of(&["stand with a shaft".into(), "magic idle".into()]);
         assert_eq!(parts, ["1h block idle", "idle", "magic idle"]);
+        let parts = book.parts_of(&["walk with two blades".into()]);
+        assert_eq!(parts, ["1h block idle", "dagger knife idle", "walk"]);
+    }
+
+    /// Out of a fight no weapon is held out in front: every one that is stood,
+    /// walked or run with is carried by an arm worked out for it, and a shaft
+    /// that touches the ground says how far its foot is under the hand.
+    #[test]
+    fn every_weapon_is_carried_by_an_arm_of_its_own() {
+        let book = book();
+        let armed = book.styles.keys().filter(|s| *s != "unarmed");
+        for style in armed {
+            for slot in ["calm.idle", "calm.walk"] {
+                let clip = book.slot_in(std::slice::from_ref(style), slot).unwrap_or_else(|| panic!("{style}: {slot}")).pick(0);
+                let made = book.made.get(clip).unwrap_or_else(|| panic!("{style}: {clip}"));
+                assert!(made.arm.is_none() && (made.right.is_some() || made.left.is_some()), "{clip}");
+            }
+        }
+        for (name, made) in &book.made {
+            for (side, carry) in [("r", &made.right), ("l", &made.left)] {
+                let Some(carry) = carry else { continue };
+                let shaft = book.hold_in(name, side).foot.is_some();
+                assert!(shaft || carry.with == With::Shoulder, "{name}: how long is the shaft under the hand?");
+            }
+        }
     }
 
     /// Every Mixamo clip the book names is in the library.

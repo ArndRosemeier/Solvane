@@ -8,6 +8,10 @@
 //! `actors-engine` once Solvane and Actors pin the same Engine (agreed with
 //! the animation thread; the weapon grips will sit next to it).
 
+mod carry;
+
+pub use carry::under_hand_m;
+
 use crate::clips::ClipBook;
 use actors_core::math::{quat_from_to, quat_mul};
 use actors_core::{ClipLibraryClips, FittedSkeleton, InPlace, RetargetOptions, Retargeter};
@@ -497,9 +501,17 @@ pub fn finish(model: &mut AnimatedModel, book: &ClipBook, wanted: &[String]) -> 
         let Some(made) = book.made.get(name).filter(|_| model.find_clip(name).is_none()) else {
             continue;
         };
-        let (mut clip, arm) = (find(model, &made.body)?, find(model, &made.arm)?);
+        let mut clip = find(model, &made.body)?;
         clip.name = name.clone();
-        pose_from(model, &mut clip, &arm, "clavicle_r", true)?;
+        if let Some(arm) = &made.arm {
+            pose_from(model, &mut clip, &find(model, arm)?, "clavicle_r", true)?;
+        }
+        for (side, how, fist) in [("r", &made.right, &book.fist.from), ("l", &made.left, &book.fist.left)] {
+            if let Some(how) = how {
+                let fist = find(model, fist)?;
+                carry::carry(model, &mut clip, &made.body, side, how, &book.hold_in(name, side), &fist)?;
+            }
+        }
         model.clips.push(clip);
     }
     if !wanted.iter().any(|c| book.needs_fist(c)) {
