@@ -164,12 +164,11 @@ impl Wheel {
         }
         let (to_world, size) = (self.at.to_matrix(), self.at.scale * self.at.stretch);
         if !self.axle {
-            let slim = reach.values().all(|r| *r <= STONE_M);
             let post = |(k, r): (i32, f32)| {
                 let foot = to_world.transform_point3(Vec3::Y * k as f32 * SLICE_M);
                 Solid::post(foot, r * size.x, SLICE_M * size.y)
             };
-            return if slim { reach.into_iter().map(post).collect() } else { vec![] };
+            return reach.into_iter().filter(|(_, r)| *r <= STONE_M).map(post).collect();
         }
         let slice = |(k, r): (i32, f32)| {
             let layers = (2. * r / LAYER_M).ceil().max(1.) as i32;

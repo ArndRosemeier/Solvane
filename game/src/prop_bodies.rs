@@ -36,12 +36,6 @@ const SOFT: [&str; 20] = [
 /// What is walked on or lived in: the one who puts it down gives it a body.
 const BY_HAND: [&str; 4] = ["prop_plank_footbridge", "prop_stone_cliff_stairs", "prop_crown_shard", "prop_boardwalk"];
 
-/// Cloth on a pole: the pole and its foot stop one, the cloth does not.
-const FLAGS: [&str; 4] = ["banner", "prop_camp_banner", "prop_sun_banner", "prop_war_banner"];
-const POLE: Footing = Footing::Trunk { radius: 0.12, height: 2.4 };
-/// The foot of a banner, its stays and its long tails are what begins lower than this (m).
-const FOOT_M: f32 = 0.8;
-
 /// About how long the boxes along a model are (m); big ones get coarser ones.
 const CELL_M: f32 = 0.3;
 const BIG_M: f32 = 8.;
@@ -68,16 +62,7 @@ pub(crate) fn read(file: &str, parts: &[PreparedMesh]) -> Vec<Footing> {
         let cell = if (high - low).max_element() > BIG_M { CELL_M * 1.4 } else { CELL_M };
         made_body(built, cell)
     };
-    if !FLAGS.contains(&name) {
-        return parts.iter().map(fit).collect();
-    }
-    let foot = |body: Footing| match body {
-        Footing::Body(boxes) => {
-            Footing::Body(boxes.iter().filter(|b| b.center.y - b.half.y < FOOT_M).copied().collect())
-        }
-        other => other,
-    };
-    parts.iter().map(|p| foot(fit(p))).chain([POLE]).collect()
+    parts.iter().map(fit).collect()
 }
 
 /// The bodies of a set of props by key.
