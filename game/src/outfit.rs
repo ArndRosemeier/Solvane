@@ -1546,6 +1546,7 @@ mod tests {
         wear: &[Wear],
     ) -> (AnimatedModel, Vec<Layered>) {
         let mut closet = Closet {
+            of: None,
             player: true,
             plays: BTreeSet::new(),
             fit: None,

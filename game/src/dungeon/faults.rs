@@ -103,7 +103,7 @@ fn each_dungeon(
             })
             .collect();
         let realm = w.realm().is_some();
-        let (ways, w, earth) = (w.clone(), w.clone(), earth.clone());
+        let (ways, id, w, earth) = (w.clone(), w.id().to_owned(), w.clone(), earth.clone());
         let rock = move |p: Vec3| in_rock(&w, &earth, p + middle);
         let walked = Box::new(move |p: Vec3| super::stops::walked(&ways, p + middle));
         let mut stops = Stops { laid: cave.solids.clone(), read: cave.bodies.clone(), soft: vec![], walked, realm };
@@ -118,7 +118,7 @@ fn each_dungeon(
                 Solid::Box { center, .. } => *center -= middle,
             }
         }
-        check(cave.id.as_str(), middle, pieces, Arc::new(rock), &aloft, stops)?;
+        check(&id, middle, pieces, Arc::new(rock), &aloft, stops)?;
     }
     Ok(())
 }

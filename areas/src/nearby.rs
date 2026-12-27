@@ -44,12 +44,12 @@ impl Nearby {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use solvane_base::{flat, rng::SplitMix64};
+    use solvane_base::{flat, rng::Rng};
 
     #[test]
     fn every_circle_that_holds_a_point_is_found_in_order() {
-        let mut dice = SplitMix64::new(7);
-        let mut roll = |span: f32| (dice.unit() - 0.5) * span;
+        let mut dice = Rng::new(7);
+        let mut roll = |span: f32| (dice.f32() - 0.5) * span;
         let circles: Vec<[f32; 3]> = (0..60).map(|_| [roll(900.0), roll(900.0), 2.0 + roll(1.0).abs() * 180.0]).collect();
         let near = Nearby::new(circles.iter().copied());
         let mut held = 0;

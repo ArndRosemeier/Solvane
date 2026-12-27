@@ -502,7 +502,7 @@ mod tests {
         for step in [
             "g.poll(host",
             "world.loading_uploads_pending()",
-            "session.guest() && !host.is_mirror()",
+            "session.guest() && !self.host.is_mirror()",
             "arrival::Entry::new(",
             "if !art_ready || sounds.loading()?",
             "if w.busy()",

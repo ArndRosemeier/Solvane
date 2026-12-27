@@ -735,6 +735,8 @@ struct ToDress {
     people: String,
     givers: Vec<Person>,
     recruits: BTreeMap<String, Look>,
+    /// Asked for while the game loaded: kept for the next start.
+    for_start: bool,
 }
 
 /// A town whose people a thread is dressing.
@@ -867,24 +869,23 @@ fn by_base(givers: &[Person]) -> BTreeMap<(&str, Body), Vec<&Person>> {
     groups
 }
 
-/// Dresses the people of `place` on the town's background thread and gives
+/// Dresses the people of a town on its background thread and gives
 /// each to `send` (until it says that nobody listens). Those of one base are
 /// a piece on the disk ([`crate::shelf`]): they share skins and clothes.
 fn dress_all(
     root: &Path,
     spec: &FolkSpec,
-    place: &str,
-    givers: &[Person],
-    recruits: &BTreeMap<String, Look>,
+    town: &ToDress,
     send: &mut dyn FnMut(BuiltGiver) -> bool,
 ) -> Result<(), String> {
+    let ToDress { place, givers, recruits, for_start, .. } = town;
     for ((race, body), mine) in by_base(givers) {
         // (A recruit as they look by now. All else comes from the game's files.)
         let who: Vec<_> = mine.iter().map(|p| (&p.id, recruits.get(&p.id))).collect();
         let print = engine_shelf::Print::default().and(format!("{who:?}").as_bytes());
         let mut sent = 0;
         let mut listened = true;
-        let all = crate::shelf::fetch(&format!("folk {place} {race}-{}", body.id()), print, || {
+        let all = crate::shelf::fetch_for(*for_start, &format!("folk {place} {race}-{}", body.id()), print, || {
             let mut tailor = Tailor::new(root, spec, race, body, &mine)?;
             let mut dressed = vec![];
             for p in &mine {
@@ -1234,6 +1235,7 @@ impl Folk {
             people,
             givers: posts.iter().map(|(p, _)| p.clone()).collect(),
             recruits,
+            for_start: crate::shelf::loading(),
         });
         self.dress_next()
     }
@@ -1266,14 +1268,14 @@ impl Folk {
         let Some(next) = self.to_dress.pop_front() else {
             return Ok(());
         };
-        let ToDress { place, people, givers, recruits } = next;
+        let (place, people) = (next.place.clone(), next.people.clone());
         let (tx, news) = channel();
-        let (root, spec, town) = (self.root.clone(), self.spec.clone(), place.clone());
+        let (root, spec) = (self.root.clone(), self.spec.clone());
         engine::parallel::spawn_background(format!("townsfolk {place}"), move || {
-            let _timed = crate::loading::timeline::span(format!("townsfolk {town}"));
+            let _timed = crate::loading::timeline::span(format!("townsfolk {}", next.place));
             let began = std::time::Instant::now();
             let mut send = |g| tx.send(Ok(News::Dressed(g))).is_ok();
-            let done = dress_all(&root, &spec, &town, &givers, &recruits, &mut send);
+            let done = dress_all(&root, &spec, &next, &mut send);
             let _ = tx.send(done.map(|()| News::All(began.elapsed().as_secs_f32())));
         })
         .map_err(|e| e.to_string())?;

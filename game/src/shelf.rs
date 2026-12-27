@@ -12,8 +12,11 @@
 //! (the next town on the way) is read if it is there: writing it would push
 //! out what the next start needs.
 //!
-//! `SOLVANE_SHELF=0` makes everything anew and keeps nothing (to time a
-//! first start).
+//! Only a game somebody plays uses it ([`play_from_disk`]). A test, a demo
+//! or a verify run is another build more often than not: it would throw away
+//! what the player's next start needs. `SOLVANE_SHELF=1` lets such a run use
+//! it (with a `SOLVANE_SAVES` of its own), and `SOLVANE_SHELF=0` lets a game
+//! make everything anew and keep nothing (to time a first start).
 
 pub mod ground;
 
@@ -28,9 +31,16 @@ const ROOM: u64 = 2 << 30;
 /// Of that, for what is small and changes while somebody plays.
 const SMALL_ROOM: u64 = 128 << 20;
 
+static PLAYED: AtomicBool = AtomicBool::new(false);
 static LOADED: AtomicBool = AtomicBool::new(false);
 
-/// The world shows: from now on pieces are read, but none is written.
+/// Lets this program use the disk, before it makes anything. `played`:
+/// somebody plays it (`SOLVANE_SHELF` says otherwise).
+pub fn play_from_disk(played: bool) {
+    PLAYED.store(engine::env::flag("SOLVANE_SHELF", played), Relaxed);
+}
+
+/// The world shows: what is asked for from now on is read, but not written.
 pub fn loaded() {
     LOADED.store(true, Relaxed);
 }
@@ -38,7 +48,18 @@ pub fn loaded() {
 /// The piece `name` as made with `print`, from the disk or by `make`. Not
 /// on the main thread.
 pub fn fetch<T: Keep, E>(name: &str, print: Print, make: impl FnOnce() -> Result<T, E>) -> Result<T, E> {
-    take(shelf(), name, print, !LOADED.load(Relaxed), make)
+    fetch_for(loading(), name, print, make)
+}
+
+/// Whether what is asked for now is for the start.
+pub fn loading() -> bool {
+    !LOADED.load(Relaxed)
+}
+
+/// [`fetch`] of what was asked for earlier: it is written too if that was
+/// [`loading`] (`for_start`), though the world shows by the time it is made.
+pub fn fetch_for<T: Keep, E>(for_start: bool, name: &str, print: Print, make: impl FnOnce() -> Result<T, E>) -> Result<T, E> {
+    take(shelf(), name, print, for_start, make)
 }
 
 /// [`fetch`] for something small that changes while somebody plays and that
@@ -91,7 +112,7 @@ fn shelf() -> Option<&'static Shelf> {
     static SHELF: OnceLock<Option<Shelf>> = OnceLock::new();
     SHELF
         .get_or_init(|| {
-            if !engine::env::flag("SOLVANE_SHELF", true) {
+            if !PLAYED.load(Relaxed) {
                 return None;
             }
             let _timed = crate::loading::timeline::span("the print of the program");
@@ -131,8 +152,11 @@ pub fn finish(most: Duration) {
     let _ = WRITING.1.wait_timeout_while(now, most, |n| *n > 0);
 }
 
+/// Beside the saves; on Windows in the part of the profile that stays on
+/// this computer.
 fn folder() -> PathBuf {
-    solvane_rules::save::default_save_root().join("made")
+    let local = engine::env::path("LOCALAPPDATA").filter(|_| engine::env::path("SOLVANE_SAVES").is_none());
+    local.map_or_else(solvane_rules::save::default_save_root, |p| p.join("Solvane")).join("made")
 }
 
 /// This program and the files it reads.

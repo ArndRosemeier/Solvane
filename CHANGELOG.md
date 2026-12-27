@@ -2,6 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.950 (2026-12-27)
+
+- **Entering the world takes a fraction of the time.** What the loading makes is kept on disk (up to 2 GB) and read on the next
+  start: the map, the towns, trees and props, the dressed people, your clothes and the ground where you left. After an update
+  or a changed data file it is all made anew by itself, so the first start of a new version is slower than those after it.
+- **The world is built while you are in the title room.** The tunnel only has to wait for what is left.
+- **Dungeons are furnished when you come near one**, in the background and in the time a frame has left over, instead of all
+  of them before you may enter. The Gate and the portals wait for the one at their end.
+- Guards, bandits and townspeople are dressed one after another. You enter as soon as those next to you are there; right after
+  an update the others may follow a few seconds later.
+- The far ground's paint is worked out with half the effort, with practically the same picture (Engine 0.603).
+- `loading.log` beside the game says how long each part of the loading took.
+
 ## 0.949 (2026-12-27)
 
 - **Stone walls keep their edges.** In Iron Gate, the Winter Moot and other towns built of stone the blocks were shaded as if

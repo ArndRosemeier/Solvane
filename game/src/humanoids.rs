@@ -251,6 +251,8 @@ pub struct Humanoids {
     building: BTreeMap<String, Receiver<Result<Built, String>>>,
     /// Creatures for a thread that has to finish others first.
     queue: VecDeque<String>,
+    /// Who was asked for while the game loaded: kept for the next start.
+    for_start: BTreeSet<String>,
     /// Looks dressed so far, and the seconds the threads took in all.
     pub made: usize,
     pub seconds: f32,
@@ -274,6 +276,7 @@ impl Humanoids {
             done: BTreeSet::new(),
             building: BTreeMap::new(),
             queue: VecDeque::new(),
+            for_start: BTreeSet::new(),
             made: 0,
             seconds: 0.0,
         }
@@ -313,6 +316,9 @@ impl Humanoids {
         if self.spec.has(creature) && !self.done.contains(creature) && !self.pending(creature) {
             self.faction_of(creature)?;
             self.queue.push_back(creature.to_string());
+            if crate::shelf::loading() {
+                self.for_start.insert(creature.to_string());
+            }
         }
         Ok(())
     }
@@ -320,12 +326,13 @@ impl Humanoids {
     fn start(&mut self, creature: String) -> EngineResult<()> {
         let faction = self.faction_of(&creature)?;
         let (tx, rx) = channel();
+        let for_start = self.for_start.contains(&creature);
         let (root, spec, book) = (self.root.clone(), self.spec.clone(), self.book.clone());
         let (items, rules, c) = (self.items.clone(), self.rules, creature.clone());
         engine::parallel::spawn_background(format!("humanoids {creature}"), move || {
             let _timed = crate::loading::timeline::span(format!("humanoids {c}"));
             let began = std::time::Instant::now();
-            let looks = crate::shelf::fetch(&format!("people {c}"), Default::default(), || {
+            let looks = crate::shelf::fetch_for(for_start, &format!("people {c}"), Default::default(), || {
                 build(&root, &spec, &book, &items, rules, &faction, Some(&c))
             });
             let seconds = began.elapsed().as_secs_f32();

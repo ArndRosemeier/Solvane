@@ -495,7 +495,7 @@ mod tests {
         let mut world = World::new();
         let sea = Vec3::new(-9000., 0., -9000.);
         assert_eq!(all.missing_near(sea), None);
-        assert!(all.step(&mut world, &[sea], Share::SEEN, true).unwrap().is_none());
+        assert!(all.step(&mut world, &[sea], Some(Share::SEEN), true).unwrap().is_none());
         assert_eq!(world.entity_count(), 0, "nothing for someone far out at sea");
         let k = land.dungeons.iter().position(|w| w.id() == "barrow_hill").unwrap();
         let ([x0, y0, z0], [x1, _, z1]) = land.dungeons[k].bounds();
@@ -503,7 +503,7 @@ mod tests {
         assert_eq!(all.missing_near(there), Some("barrow_hill"));
         let (mut frames, mut lamps) = (0, 0);
         while all.missing_near(there).is_some() {
-            match all.step(&mut world, &[there], Share::SEEN, true).unwrap() {
+            match all.step(&mut world, &[there], Some(Share::SEEN), true).unwrap() {
                 Some((which, shown)) => {
                     assert!(land.dungeons[which].apart(there.x, there.z) < AHEAD_M + 1200.);
                     lamps += shown.lamps.len();
