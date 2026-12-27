@@ -1172,6 +1172,9 @@ impl PlayLoop {
         parts: &mut Parts,
     ) -> EngineResult<bool> {
         let humanoids_awaited = self.entry.is_some() && self.humanoids_awaited_at(self.feet0);
+        if self.entry.is_some() {
+            self.dojo.bring_in(world, &self.spell_fx)?;
+        }
         let PlayLoop { art_ready, body, ref mut entry, ref mut face_weights, ref mut host,
             ref mut outfit_looks, ref mut rig, rules, ref mut sounds, ref mut wardrobe, who, .. } = *self;
         if let (Some(loading), Some(b)) = (entry.as_mut(), body) {
@@ -1965,8 +1968,8 @@ impl PlayLoop {
             world.walk(me, Vec3::from_array(order.velocity))?;
             if let Some(ride) = order.ride {
                 ride.apply(world, me)?;
-            } else if let Some(up) = order.jump_mps {
-                world.jump(me, up)?;
+            } else if let Some(jump) = order.jump {
+                player_motion::jump(world, me, jump)?;
             }
         }
         // The body turns smoothly towards the facing (fast, but not a snap).
@@ -2509,7 +2512,7 @@ impl PlayLoop {
             Place::new(feet.x, feet.y, feet.z)
                 .with_yaw_deg(drawn_yaw)
                 .with_pitch_deg(self.dive_tilt.pitch_deg())
-                .with_scale(drawn_scale),
+                .with_scale(drawn_scale * solvane_game::forms::costume_scale(host.fight(), self.my_unit)),
         )?;
 
         parts.mark(world, "animals");
@@ -3484,7 +3487,7 @@ impl PlayLoop {
         let ReportMotionOut { dead, .. } = *report_motion_out;
         let BodiesOut { ref mut bodies, .. } = *bodies_out;
         let ClicksOut { ref mut heard_at, .. } = *clicks_out;
-        forms.update(world, bodies, host.fight(), creature_models, now)?;
+        forms.update(world, bodies, host.fight(), creature_models, self.pets.elements(), now)?;
         objects.update(world, now);
         let foot = |[x, z]: [f32; 2]| Vec3::new(x, continent.height(x, z), z);
         spell_fx.spire(world, host.spire_sings().map(foot));
@@ -5321,6 +5324,7 @@ impl PlayLoop {
                 class: &p.inventory.owner.class,
                 level: p.kit.level,
                 picks: &p.kit.augments,
+                mastery: host.mastery_choice(who),
                 runes: &runes,
                 busy: (p.respec.as_ref())
                     .map(|r| (r.ability.as_str(), (r.done_at - t).max(0.0), r.seconds)),

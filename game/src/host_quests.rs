@@ -338,6 +338,17 @@ impl Host {
         }
     }
 
+    pub(super) fn dismiss_lead(&mut self, who: PlayerId, quest: &str) {
+        let Some(book) = self.quest_book.clone() else { return };
+        let day = self.trade_day();
+        let Some(p) = self.players.get_mut(&who) else { return };
+        let mut next = p.kit.quests.clone();
+        if let Some(news) = book.dismiss_lead(&mut next, quest, p.kit.quest_access(day)) {
+            p.kit.quests = next;
+            self.quest_news(who, news);
+        }
+    }
+
     pub(super) fn abandon_quest(&mut self, who: PlayerId, quest: &str) {
         let Some(book) = self.quest_book.clone() else {
             return;
@@ -636,6 +647,7 @@ impl Host {
             if let Some(keepsake) = kept {
                 self.give_keepsake(who, keepsake);
             }
+            self.complete_field_lesson(who, &quest);
             // The note tells what the hand-in really pays in this world.
             let told = solvane_rules::quests::Reward { xp: reward.xp * self.xp_rate(), ..reward.clone() };
             self.emit(Event::Quest { who, news: News::Completed { quest: quest.clone(), reward: told } });
@@ -679,6 +691,33 @@ mod tests {
 
     fn events(h: &mut Host) -> Vec<Event> {
         h.take_events().into_iter().map(|e| e.event).collect()
+    }
+
+    #[test]
+    fn dismissing_velas_lead_is_personal_and_cannot_drop_an_accepted_job() {
+        let mut h = host();
+        let id = "the_upstairs_rats";
+        h.set_quest_person("vela_velvet", [0.; 3]);
+        let [me, friend] = ["Ava", "Bea"].map(|name| {
+            let mut kit = crate::host::Kit::new("ranger", "elf", 3);
+            kit.quests.done.insert("number_twelve".into());
+            h.join_as(name, kit, [0.; 3], 0.).unwrap()
+        });
+        let shown = |h: &Host, who| h.quests().unwrap().leads(&h.player(who).unwrap().kit.quests, 3.into())
+            .iter().any(|l| l.quest.id == id);
+        h.apply_intent(me, Intent::converse("vela_velvet", None));
+        assert!(shown(&h, me));
+        let bags = h.inventory(me).unwrap().clone();
+        h.apply_intent(me, Intent::DismissLead(id.into()));
+        assert!(!shown(&h, me) && shown(&h, friend));
+        assert_eq!(h.inventory(me).unwrap(), &bags);
+        assert!(events(&mut h).iter().any(|e| matches!(e,
+            Event::Quest { who, news: News::LeadDismissed { quest } } if *who == me && quest == id)));
+        h.apply_intent(me, Intent::AcceptQuest(id.into()));
+        h.apply_intent(me, Intent::DismissLead(id.into()));
+        assert!(h.player(me).unwrap().kit.quests.active.contains_key(id));
+        h.apply_intent(me, Intent::AbandonQuest(id.into()));
+        assert!(!shown(&h, me) && !h.player(me).unwrap().kit.quests.active.contains_key(id));
     }
 
     #[test]

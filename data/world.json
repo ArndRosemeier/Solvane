@@ -573,6 +573,7 @@
     "note": "GAPS WLD-12: radii live in ai.json; this says what each tier shows."
   },
   "utility_tags": {
+    "air_step": "Outside combat, spring once more in midair during a jump from dry ground, before sinking below the takeoff point.",
     "levitate": "No fall damage: the character drifts down from any height and can walk across still water at walk speed.",
     "invisible": "Mobs that cannot see invisible (ai.json) do not notice the character. Attacking or casting on a foe ends it.",
     "invisible_undead": "Invisible, but only to undead.",

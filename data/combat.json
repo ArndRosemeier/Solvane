@@ -332,7 +332,7 @@
         "crit": 2.5
       }
     },
-    "note": "Three attributes (Arnd, 2026-12-07): STR, DEX and Resonance (RES). Every point above the baseline gives what `effects` lists, at level L (`per_point` is a + b·L). Each class names a profile in its file (`attribute_profile`); a profile multiplies the effects (missing = 1), so every attribute is worth something to every class: a caster's STR goes mostly into health, a fighter's RES all into magic avoidance (resist_all and cc_resist). finesse_attack_power counts only with a bow, two weapons or bare fists (archery, Rogue, Monk); crit is weapon and spell crit; haste is attack and cast speed; cc_duration lengthens the Mez and Charm the unit casts (`cc.duration_kinds`); cc_resist lowers the chance hostile Mez, Fear, Charm and Silence land on it (`cc.resisted`). Mobs have no attributes."
+    "note": "Three attributes (Arnd, 2026-12-07): STR, DEX and Resonance (RES). Every point above the baseline gives what `effects` lists, at level L (`per_point` is a + b·L). Each class names a profile in its file (`attribute_profile`); a profile multiplies the effects (missing = 1), so every attribute is worth something to every class: a caster's STR goes mostly into health, a fighter's RES all into magic avoidance (resist_all and cc_resist). finesse_attack_power counts only with a bow, two weapons or bare fists (archery, Rogue, Monk); crit is weapon and spell crit; haste is attack and cast speed; cc_duration lengthens Mez and reduces early Charm breaks; cc_resist lowers the chance hostile Mez, Fear, Charm and Silence land on it (`cc.resisted`). Mobs have no attributes."
   },
   "threat_damage": 1.0,
   "threat_heal": 0.45,
@@ -397,7 +397,7 @@
   "cc": {
     "level_cap": {
       "mez": 3,
-      "charm": 1
+      "charm": 2
     },
     "dr_kinds": [
       "stun",
@@ -410,8 +410,7 @@
       0.25
     ],
     "duration_kinds": [
-      "mez",
-      "charm"
+      "mez"
     ],
     "duration_cap": 0.3,
     "resisted": [
@@ -424,7 +423,14 @@
     "miss_share": {
       "mez": 0.2
     },
-    "charm_break_chance": 0.06,
+    "charm_from_cap": [
+      { "seconds": 20,  "break_chance": 0.20 },
+      { "seconds": 40,  "break_chance": 0.10 },
+      { "seconds": 60,  "break_chance": 0.06 },
+      { "seconds": 120, "break_chance": 0.025 },
+      { "seconds": 210, "break_chance": 0.012 },
+      { "seconds": 300, "break_chance": 0.005 }
+    ],
     "charm_check": 6.0,
     "root_break_standard": 0.15,
     "interrupt_lockout": 3.0
@@ -467,6 +473,9 @@
     "mana_regen": {
       "stat": "regen_pct",
       "note": "Clarity and Cassindra's Mana Chorus: the stronger holds."
+    },
+    "pastime": {
+      "note": "One harmless procession, orbit or costume per player. A new performance replaces the previous one."
     },
     "form": {
       "note": "Wildshape, Lich Form, Heartwood: one form at a time, the newer replaces the older."

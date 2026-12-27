@@ -1116,7 +1116,6 @@ impl Rules {
         for (k, v) in [
             ("duration_cap", cc.duration_cap),
             ("resist_cap", cc.resist_cap),
-            ("charm_break_chance", cc.charm_break_chance),
             ("root_break_standard", cc.root_break_standard),
         ] {
             if !(0.0..=1.0).contains(&v) {
@@ -1180,6 +1179,46 @@ impl Rules {
             }
         }
 
+        self.validate_masteries()?;
+
+        // Racial perks: named numbers only from the known list.
+        let keys: BTreeSet<&str> = PERK_VALUES.iter().map(|(k, _)| *k).collect();
+        for r in self.races.values() {
+            for p in &r.perks {
+                for k in p.values.keys() {
+                    if !keys.contains(k.as_str()) {
+                        return err(format!(
+                            "races.json: race `{}` perk `{}` has unknown value `{k}` (data::PERK_VALUES)",
+                            r.id, p.id
+                        ));
+                    }
+                }
+                if let Some(a) = &p.ability {
+                    check_kit(
+                        &format!("races.json race `{}`", r.id),
+                        std::slice::from_ref(a),
+                        &[],
+                        &BTreeSet::new(),
+                    )?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn validate_masteries(&self) -> Result<(), LoadError> {
+        let paths = &self.progression.masteries;
+        if paths.active != 1 || paths.swap_at != "meditation" || paths.swap_cost_hours != 0.0 {
+            return err("progression.json: masteries require one active path and free changes during meditation");
+        }
+        let levels = &paths.tier_levels;
+        if levels.is_empty()
+            || levels[0] == 0
+            || levels.windows(2).any(|p| p[0] >= p[1])
+            || levels.last().is_some_and(|l| *l > self.progression.level_cap)
+        {
+            return err("progression.json: mastery tiers need increasing levels within the level cap");
+        }
         // Masteries: three per class, tiers at the progression levels, real abilities.
         let tiers = &self.progression.masteries.tier_levels;
         for (id, cl) in &self.classes {
@@ -1205,9 +1244,9 @@ impl Rules {
                     ));
                 }
                 for t in &m.tiers {
-                    if t.passives.is_empty() && t.augments.is_empty() && t.unsupported.is_none() {
+                    if t.passives.is_empty() && t.augments.is_empty() {
                         return err(format!(
-                            "{what}: mastery `{}` tier {} does nothing and says nothing is unsupported",
+                            "{what}: mastery `{}` tier {} has no playable effects",
                             m.id, t.level
                         ));
                     }
@@ -1231,9 +1270,11 @@ impl Rules {
                                 m.id, a.ability
                             ));
                         }
-                        if a.cooldown_mult <= 0.0 || a.cost_mult < 0.0 || a.cast_mult <= 0.0 {
+                        if a.cooldown_mult <= 0.0 || a.cost_mult < 0.0 || a.cast_mult <= 0.0
+                            || a.duration_mult <= 0.0 || a.range_add_m < 0.0
+                            || !(0.0 < a.charm_break_mult && a.charm_break_mult <= 1.0) {
                             return err(format!(
-                                "{what}: mastery `{}` augment on `{}` has a non-positive multiplier",
+                                "{what}: mastery `{}` augment on `{}` has an invalid multiplier",
                                 m.id, a.ability
                             ));
                         }
@@ -1253,28 +1294,6 @@ impl Rules {
             }
         }
 
-        // Racial perks: named numbers only from the known list.
-        let keys: BTreeSet<&str> = PERK_VALUES.iter().map(|(k, _)| *k).collect();
-        for r in self.races.values() {
-            for p in &r.perks {
-                for k in p.values.keys() {
-                    if !keys.contains(k.as_str()) {
-                        return err(format!(
-                            "races.json: race `{}` perk `{}` has unknown value `{k}` (data::PERK_VALUES)",
-                            r.id, p.id
-                        ));
-                    }
-                }
-                if let Some(a) = &p.ability {
-                    check_kit(
-                        &format!("races.json race `{}`", r.id),
-                        std::slice::from_ref(a),
-                        &[],
-                        &BTreeSet::new(),
-                    )?;
-                }
-            }
-        }
         Ok(())
     }
 
@@ -1527,7 +1546,11 @@ pub(crate) fn check_effects(
         ));
     }
     for s in &fx.statuses {
-        if !s.toggle && s.duration <= 0.0 {
+        if s.cc == Some(Cc::Charm) {
+            if s.toggle || s.duration != 0.0 || s.break_chance_on_hit != 0.0 {
+                return err(format!("{what}: charm {} takes its timing from combat.json", s.id));
+            }
+        } else if !s.toggle && s.duration <= 0.0 {
             return err(format!(
                 "{what}: ability `{id}` status `{}` needs a duration or `toggle`",
                 s.id
@@ -1581,6 +1604,16 @@ pub(crate) fn check_effects(
 /// `cc.dr_steps` are fractions in (0, 1]; each `cc.miss_share` is the share
 /// of misses a kind keeps, a fraction.
 fn check_cc_fractions(cc: &crate::data::CcRules) -> Result<(), LoadError> {
+    let bands = &cc.charm_from_cap;
+    if !cc.level_cap.get(&Cc::Charm).is_some_and(|&cap| cap >= 0 && (cap as usize) < bands.len())
+        || cc.duration_kinds.contains(&Cc::Charm)
+        || bands.iter().any(|b| b.seconds <= 0.0 || !b.seconds.is_finite()
+            || !(0.0 < b.break_chance && b.break_chance <= 1.0))
+        || bands.windows(2).any(|p| p[0].seconds >= p[1].seconds
+            || p[0].break_chance <= p[1].break_chance)
+    {
+        return err("combat.json: charm_from_cap needs a charm level cap, increasing times and decreasing break chances");
+    }
     if cc.dr_steps.is_empty() || cc.dr_steps.iter().any(|f| !(*f > 0.0 && *f <= 1.0)) {
         return err("combat.json: cc.dr_steps must be fractions in (0, 1]");
     }

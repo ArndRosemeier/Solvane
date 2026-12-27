@@ -21,6 +21,9 @@ CALLERS = {
     "start_cooldown": ["finish", "finish_cast"],
     "apply_effects": ["land_part", "finish", "fire_procs", "tick_statuses"],
     "apply_status": ["apply_effects", "apply_passive_statuses"],
+    "status_timing": ["apply_status"],
+    "charm": ["apply_status"],
+    "check_charm": ["tick_statuses"],
     "apply_movement": ["apply_effects"],
     "hit": ["apply_effects", "auto_attack"],
     "heal": ["apply_effects", "take_damage", "tick_statuses"],
@@ -41,6 +44,20 @@ def caller(text, match):
 
 def check():
     fight = production(ROOT / "rules/src/fight.rs")
+    # Fight's private helpers are also visible in its child modules.
+    test_modules = set(re.findall(r"#\[cfg\(test\)\]\s*mod (\w+);", fight))
+    children = [path for path in (ROOT / "rules/src/fight").rglob("*.rs")
+                if path.stem not in test_modules]
+    private = set(CALLERS) - {"use_ability"}
+    for path in [ROOT / "rules/src/fight.rs", *children]:
+        code = production(path)
+        for method in private:
+            if re.search(rf"\bpub(?:\([^)]*\))?\s+fn\s+{method}\b", code):
+                raise SystemExit(f"Fight::{method} must stay private.")
+        if path in children:
+            for method in CALLERS:
+                if re.search(rf"(?:\.|\b(?:Self|Fight)::)\s*{method}\s*\(", code):
+                    raise SystemExit(f"{path.name} bypasses the shared Fight::{method} callers.")
     for method, expected in CALLERS.items():
         calls = re.finditer(rf"(?:\.|\b(?:Self|Fight)::)\s*{method}\s*\(", fight)
         actual = [caller(fight, m) for m in calls]
@@ -50,11 +67,15 @@ def check():
 
     # New content belongs in data. Detect common hard-coded comparisons
     # and match arms in the dispatch and presentation code.
-    ids = {a["id"] for path in (ROOT / "data/classes").glob("*.json")
-           for a in json.loads(path.read_text(encoding="utf-8"))["abilities"]}
-    for name in ["rules/src/fight.rs", "game/src/host.rs", "game/src/host_abilities.rs",
+    ids = set()
+    for path in (ROOT / "data/classes").glob("*.json"):
+        kit = json.loads(path.read_text(encoding="utf-8"))
+        for section in ("abilities", "utilities"):
+            ids.update(action["id"] for action in kit.get(section, []))
+    for name in [*children, "rules/src/fight.rs", "game/src/host.rs", "game/src/host_abilities.rs",
                  "game/src/host_spells.rs", "game/src/host_portal.rs", "game/src/host_death.rs",
-                 "game/src/fx.rs", "game/src/rifts.rs", "game/src/sounds.rs"]:
+                 "game/src/host_jump.rs", "game/src/forms.rs", "game/src/forms/parade.rs",
+                 "game/src/bar_ui.rs", "game/src/fx.rs", "game/src/rifts.rs", "game/src/sounds.rs"]:
         text = production(ROOT / name)
         for match in re.finditer(r'"([a-z0-9_]+)"\s*(?==>|\|)|(?:==|!=)\s*"([a-z0-9_]+)"', text):
             key = match[1] or match[2]
@@ -76,6 +97,7 @@ def check():
         ("game/src/host_mechanisms.rs", "hazard_tick", "harm_from"),
     }
     players = []
+    dispatch = []
     for path in (ROOT / "game/src").rglob("*.rs"):
         text = production(path)
         for m in re.finditer(r"(?:\.|\bFight::)\s*(harm|harm_from)\s*\(", text):
@@ -83,8 +105,15 @@ def check():
             if site not in harm_sites:
                 raise SystemExit(f"Unexpected direct harm at {site}. Use ability effects or "
                                  "register a hazard with its source.")
+        for m in re.finditer(r"(?:\.|\b(?:Self|Host)::)\s*(use_player_ability|try_use_ability)\s*\(", text):
+            dispatch.append((path.relative_to(ROOT).as_posix(), caller(text, m), m[1]))
         for m in re.finditer(r"(?:\.|\bFight::)\s*use_ability\s*\(", text):
             players.append((path.relative_to(ROOT).as_posix(), caller(text, m)))
+    # Normal, portal and illusion intents share the same validation and event drain.
+    expected = [("game/src/host.rs", "apply_intent", "use_player_ability")] * 3
+    expected.append(("game/src/host_abilities.rs", "use_player_ability", "try_use_ability"))
+    if Counter(dispatch) != Counter(expected):
+        raise SystemExit(f"Unexpected player ability dispatch: {dispatch}. Use the shared intent path.")
     # The bench's training dummy chants (a mob ability, for interrupts to break).
     players = [p for p in players if p != ("game/src/host_training.rs", "bench_chant")]
     if players != [("game/src/host_abilities.rs", "try_use_ability")]:

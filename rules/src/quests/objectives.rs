@@ -176,7 +176,7 @@ impl QuestBook {
         if access.level < r.level {
             return Err(QuestRefusal::TooLow(r.level));
         }
-        if r.class.as_ref().is_some_and(|v| v != access.class)
+        if !q.for_calling(access.class)
             || r.race.as_ref().is_some_and(|v| v != access.race)
         {
             return Err(QuestRefusal::NotYet);

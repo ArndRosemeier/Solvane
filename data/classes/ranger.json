@@ -590,6 +590,219 @@
           }
         ]
       }
+    },
+    {
+      "id": "hooked_arrow",
+      "name": "Hooked Arrow",
+      "description": "Snag an enemy's robe to stop a cast. The arrow bites deeper if the foe is snared.",
+      "level": 16,
+      "costs": [
+        {
+          "resource": "focus",
+          "amount": 30
+        }
+      ],
+      "range": 28,
+      "min_range": 5,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 0.9
+          },
+          "type": "pierce",
+          "bonus": [
+            {
+              "when": {
+                "if": "target_has",
+                "tag": "snare"
+              },
+              "mult": 1.6
+            }
+          ]
+        },
+        "interrupt": true
+      }
+    },
+    {
+      "id": "field_dressing",
+      "name": "Field Dressing",
+      "description": "Dress a bleeding or poisoned wound and let it mend over time.",
+      "level": 27,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 32
+        }
+      ],
+      "target": "ally",
+      "range": 12,
+      "cast": 1.4,
+      "effects": {
+        "cleanse": {
+          "tags": [
+            "bleed",
+            "poison"
+          ],
+          "on": "target",
+          "limit": 1
+        },
+        "statuses": [
+          {
+            "id": "field_dressing",
+            "on": "target",
+            "duration": 9,
+            "tags": [
+              "hot"
+            ],
+            "periodic": {
+              "kind": "heal",
+              "total": {
+                "max_hp_pct": 0.19
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "snareline",
+      "name": "Snareline",
+      "description": "Cast a line across the path of a close pack and gain room to draw your bow.",
+      "level": 33,
+      "costs": [
+        {
+          "resource": "focus",
+          "amount": 40
+        }
+      ],
+      "aoe": {
+        "radius": 5,
+        "targets": 4
+      },
+      "effects": {
+        "movement": {
+          "knockback": 5
+        },
+        "statuses": [
+          {
+            "id": "snareline",
+            "on": "target",
+            "duration": 5,
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": -0.45
+              }
+            ],
+            "tags": [
+              "snare"
+            ],
+            "group": "snare"
+          }
+        ]
+      }
+    },
+    {
+      "id": "hunt_in_pairs",
+      "name": "Hunt in Pairs",
+      "description": "Loose a pair of arrows. They strike harder when a friend holds the foe's attention.",
+      "level": 40,
+      "costs": [
+        {
+          "resource": "focus",
+          "amount": 38
+        }
+      ],
+      "range": 30,
+      "min_range": 5,
+      "cast": 1.3,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 1
+          },
+          "type": "pierce",
+          "hits": 2,
+          "bonus": [
+            {
+              "when": {
+                "if": "target_looks_away"
+              },
+              "mult": 1.4
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "poachers_knot",
+      "name": "Poacher's Knot",
+      "description": "Root a distant mark and slow its attacks until the line snaps.",
+      "level": 48,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 52
+        }
+      ],
+      "range": 28,
+      "cast": 1.1,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "poachers_knot",
+            "on": "target",
+            "duration": 6,
+            "mods": [
+              {
+                "stat": "melee_haste",
+                "value": -0.23
+              }
+            ],
+            "tags": [
+              "root",
+              "slow"
+            ],
+            "cc": "root",
+            "break_chance_on_hit": 0.25
+          }
+        ],
+        "school": "nature"
+      }
+    },
+    {
+      "id": "through_the_eye",
+      "name": "Through the Eye",
+      "description": "Take careful aim through armour. A marked target takes the worst of it.",
+      "level": 56,
+      "costs": [
+        {
+          "resource": "focus",
+          "amount": 55
+        }
+      ],
+      "range": 32,
+      "min_range": 5,
+      "cast": 2,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 2.4
+          },
+          "type": "pierce",
+          "armor_pierce": 0.6,
+          "bonus": [
+            {
+              "when": {
+                "if": "target_has",
+                "tag": "mark"
+              },
+              "mult": 1.55
+            }
+          ]
+        }
+      }
     }
   ],
   "opening_trial": {
@@ -646,6 +859,48 @@
       ]
     },
     {
+      "ability": "field_dressing",
+      "when": [
+        {
+          "if": "any",
+          "of": [
+            {
+              "if": "self_has",
+              "tag": "bleed"
+            },
+            {
+              "if": "self_has",
+              "tag": "poison"
+            },
+            {
+              "if": "self_hp_below",
+              "pct": 0.6
+            }
+          ]
+        },
+        {
+          "if": "self_lacks",
+          "tag": "field_dressing"
+        }
+      ]
+    },
+    {
+      "ability": "snareline",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "distance_below",
+          "m": 4
+        },
+        {
+          "if": "target_lacks",
+          "tag": "snare"
+        }
+      ]
+    },
+    {
       "ability": "wild_mend",
       "when": [
         {
@@ -672,6 +927,15 @@
           "if": "self_resource_pct_above",
           "resource": "mana",
           "pct": 0.9
+        }
+      ]
+    },
+    {
+      "ability": "hooked_arrow",
+      "when": [
+        {
+          "if": "target_cast_ends_within",
+          "s": 0.6
         }
       ]
     },
@@ -710,6 +974,33 @@
           "if": "self_resource_pct_above",
           "resource": "mana",
           "pct": 0.9
+        }
+      ]
+    },
+    {
+      "ability": "through_the_eye",
+      "when": [
+        {
+          "if": "target_has",
+          "tag": "mark"
+        }
+      ]
+    },
+    {
+      "ability": "hunt_in_pairs",
+      "when": [
+        {
+          "if": "any",
+          "of": [
+            {
+              "if": "target_looks_away"
+            },
+            {
+              "if": "self_resource_pct_above",
+              "resource": "focus",
+              "pct": 0.7
+            }
+          ]
         }
       ]
     },
@@ -789,7 +1080,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Bow range to 38 m.",
+          "text": "Your critical chance rises by 3 percentage points.",
           "passives": [
             {
               "id": "sniper_eye",
@@ -802,12 +1093,11 @@
                 }
               ]
             }
-          ],
-          "unsupported": "Range is fixed per ability in the simulator; modelled as +3% crit."
+          ]
         },
         {
           "level": 35,
-          "text": "Flame-Fletched Shot can be loosed while sprinting.",
+          "text": "Flame-Fletched Shot takes 20% less time to draw.",
           "augments": [
             {
               "ability": "flame_fletched_shot",
@@ -834,20 +1124,20 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Trueshot becomes Twin-Fang Frenzy in melee.",
+          "text": "Predator’s Flurry quickens your melee attacks by 10% for 6 seconds.",
           "augments": [
             {
-              "ability": "trueshot_discipline",
+              "ability": "predators_flurry",
               "effects": {
                 "statuses": [
                   {
                     "id": "twin_fang",
                     "on": "self",
-                    "duration": 15,
+                    "duration": 6,
                     "mods": [
                       {
                         "stat": "melee_haste",
-                        "value": 0.2
+                        "value": 0.1
                       }
                     ]
                   }
@@ -875,7 +1165,7 @@
         },
         {
           "level": 50,
-          "text": "Capstone: Predator's Flurry bleeds and leeches.",
+          "text": "Predator's Flurry bleeds and leeches.",
           "augments": [
             {
               "ability": "predators_flurry",
@@ -911,17 +1201,56 @@
       "tiers": [
         {
           "level": 20,
-          "text": "A Frontier Lynx or Timber Hawk companion (70% pet power).",
-          "unsupported": "The companion summon needs a new kit ability; planned with the class kit pass."
+          "text": "Hunter’s Mark helps nearby companions hit harder for 10 seconds.",
+          "augments": [
+            {
+              "ability": "hunters_mark",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "pack_scent",
+                    "on": "allies",
+                    "duration": 10,
+                    "mods": [
+                      {
+                        "stat": "damage_done_pct",
+                        "value": 0.05
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
         },
         {
           "level": 35,
-          "text": "The companion holds threat on solo pulls.",
-          "unsupported": "Needs the companion."
+          "text": "Wind-Vault quickens your party’s escape for 4 seconds.",
+          "augments": [
+            {
+              "ability": "wind_vault",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "pack_retreat",
+                    "on": "party",
+                    "duration": 4,
+                    "group": "run_speed",
+                    "mods": [
+                      {
+                        "stat": "move_speed_pct",
+                        "value": 0.22
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
         },
         {
           "level": 50,
-          "text": "Capstone: marked bosses take +10% critical damage from the party.",
+          "text": "Your critical damage multiplier increases by 0.10.",
           "passives": [
             {
               "id": "warden_mark",
@@ -985,6 +1314,161 @@
       "cast": 2.0,
       "description": "Run faster. Only your strongest speed blessing applies.",
       "note": "+35% run speed for 30 minutes (weaker than the Druid's and Shaman's; run_speed group)."
+    },
+    {
+      "id": "field_mouse",
+      "name": "Field Mouse",
+      "level": 7,
+      "kind": "buff",
+      "status": {
+        "id": "field_mouse",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 0.45
+        },
+        "form": "wharf_rat"
+      },
+      "cast": 0.8,
+      "description": "Wear the shape of a miniature wharf rat. You keep your own skills."
+    },
+    {
+      "id": "first_tracks",
+      "name": "First Tracks",
+      "level": 12,
+      "kind": "buff",
+      "status": {
+        "id": "first_tracks",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.87,
+          "creature": "timber_wolf_pup",
+          "count": 1
+        },
+        "mods": [
+          {
+            "stat": "detection",
+            "value": 8
+          }
+        ]
+      },
+      "cast": 0.8,
+      "description": "Lead a wolf pup in your footsteps. Chart a wider stretch of land."
+    },
+    {
+      "id": "pack_run",
+      "name": "Pack Run",
+      "level": 23,
+      "kind": "buff",
+      "status": {
+        "id": "pack_run",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 0.85
+        },
+        "form": "grey_wolf",
+        "mods": [
+          {
+            "stat": "stealth",
+            "value": 3
+          }
+        ]
+      },
+      "cast": 0.8,
+      "description": "Wear the shape of a wolf. You keep your own skills. Slip closer before enemies notice you."
+    },
+    {
+      "id": "camp_followers",
+      "name": "Camp Followers",
+      "level": 33,
+      "kind": "buff",
+      "status": {
+        "id": "camp_followers",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.64,
+          "creature": "razorback_piglet",
+          "count": 3
+        },
+        "mods": [
+          {
+            "stat": "sit_hp_pct",
+            "value": 0.25
+          }
+        ]
+      },
+      "cast": 0.8,
+      "description": "Lead three wild piglets in your footsteps. Recover health faster while sitting."
+    },
+    {
+      "id": "griffin_scout",
+      "name": "Griffin Scout",
+      "level": 45,
+      "kind": "buff",
+      "status": {
+        "id": "griffin_scout",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.58,
+          "creature": "young_griffin",
+          "count": 1
+        }
+      },
+      "cast": 0.8,
+      "description": "Lead a little griffin in your footsteps."
+    },
+    {
+      "id": "moonlit_pack",
+      "name": "Moonlit Pack",
+      "level": 57,
+      "kind": "buff",
+      "status": {
+        "id": "moonlit_pack",
+        "on": "self",
+        "tags": [
+          "buff",
+          "light"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.66,
+          "creature": "lamp_wolf",
+          "count": 3
+        }
+      },
+      "cast": 0.8,
+      "description": "Lead three pale wolves in your footsteps. Light the way."
     }
   ]
 }

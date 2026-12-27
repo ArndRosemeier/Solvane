@@ -1,8 +1,8 @@
 //! Ability augments (Arnd, 2026-12-10; design page
 //! <https://claude.ai/artifact/4T959zcVS27KaDgi6soTYW>).
 //!
-//! Every level at which a class learns no ability and opens no mastery tier
-//! gives one augment point. A point puts an augment from `augments.json` onto
+//! Point levels come from the same calendar for every class, independent of lessons.
+//! A point puts an augment from `augments.json` onto
 //! an ability the character has: a weaker second effect, run by the same seam
 //! as the ability's own (`Sheet::augments`, applied in `Fight::finish`).
 //!
@@ -36,6 +36,8 @@ use crate::sheet::{parse_rarity, rarity_key, Sheet};
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct AugmentsFile {
+    /// Levels that award a point, independent of the order in which a class learns spells.
+    pub point_levels: Vec<u32>,
     pub note: String,
     pub respec: Respec,
     pub rank: RankRule,
@@ -555,14 +557,10 @@ impl Rules {
         err("augments.json: rune grade percentages do not cover the roll")
     }
 
-    /// The levels at which `class` learns no ability and opens no mastery
-    /// tier, from 2 up to `level`: each gives one augment point.
+    /// Common to every class. A new lesson cannot take a point away from a build.
     pub fn augment_levels(&self, class: &str, level: u32) -> Result<Vec<u32>, LoadError> {
-        let cl = self.class(class)?;
-        let tiers = &self.progression.masteries.tier_levels;
-        Ok((2..=level.min(self.progression.level_cap))
-            .filter(|l| !cl.abilities.iter().any(|a| a.level == *l) && !tiers.contains(l))
-            .collect())
+        self.class(class)?;
+        Ok(self.augments.point_levels.iter().copied().take_while(|l| *l <= level).collect())
     }
 
     /// Augment points a character of `class` has earned by `level`.
@@ -727,9 +725,11 @@ impl Rules {
                 group: None,
                 max_stacks: 1,
                 break_chance_on_hit: 0.0,
+                charm_break_mult: 1.0,
                 resist: None,
                 unresistable: false,
                 form: None,
+                pastime: None,
             });
         }
         Ok(boon)
@@ -870,8 +870,14 @@ impl Rules {
         Ok(())
     }
 
-    pub(crate) fn validate_augments(&self) -> Result<(), LoadError> {
+    fn validate_augment_prices(&self) -> Result<(), LoadError> {
         let a = &self.augments;
+        if a.point_levels.is_empty()
+            || a.point_levels.iter().any(|l| !(2..=self.progression.level_cap).contains(l))
+            || a.point_levels.windows(2).any(|p| p[0] >= p[1])
+        {
+            return err("augment point levels must increase from level 2 through the level cap");
+        }
         if !(0.0..1.0).contains(&a.flow_refund_cap) {
             return err("augments.json: flow_refund_cap must be at least zero and below one");
         }
@@ -885,6 +891,12 @@ impl Rules {
         if a.respec.refund_s < 0.0 || a.respec.apply_s < 0.0 {
             return err("augments.json: respec times must not be negative");
         }
+        Ok(())
+    }
+
+    pub(crate) fn validate_augments(&self) -> Result<(), LoadError> {
+        self.validate_augment_prices()?;
+        let a = &self.augments;
         let runes = &a.runes;
         let in01 = |x: f32| (0.0..=1.0).contains(&x);
         if !runes.item_name.contains("{name}")

@@ -200,13 +200,15 @@ impl QuestUi {
                 });
             }
             Event::Quest { who, news } if *who == me => {
-                if let News::Completed { quest, .. } | News::Abandoned { quest } = news {
+                if let News::Completed { quest, .. } | News::Abandoned { quest }
+                    | News::LeadDismissed { quest } = news
+                {
                     self.progress.retain(|n| &n.quest != quest);
                     if self.pages.tracked.as_ref() == Some(quest) {
                         self.pages.toggle_tracking(quest);
                     }
                     if self.picked.as_ref() == Some(quest) {
-                        self.picked = None;
+                        self.select_quest(None);
                     }
                 }
                 let text = match news {
@@ -239,6 +241,7 @@ impl QuestUi {
                         )
                     }
                     News::Abandoned { quest } => format!("Given up: {}", title(quest)),
+                    News::LeadDismissed { quest } => format!("Lead dismissed: {}", title(quest)),
                 };
                 self.notes.push((text, now));
             }
@@ -616,6 +619,11 @@ impl QuestUi {
                 }
                 if let Some(keepsake) = q.keepsake {
                     text.push_str(&format!(", the {}", keepsake.name()));
+                }
+                if let (Some(class), Some(id)) = (&q.requires.class, &q.teaches) {
+                    if let Ok(ability) = self.rules.class_ability(class, id) {
+                        text.push_str(&format!(", learn {}", ability.name));
+                    }
                 }
                 // Let the page wrap the list. A single pledge can affect six factions.
                 for (i, (id, value)) in r.standing.into_iter().enumerate() {

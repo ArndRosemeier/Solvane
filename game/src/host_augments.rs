@@ -297,6 +297,7 @@ pub(super) fn joined_picks(
 /// ability or no points for come off (their runes are owed).
 pub(super) fn fit_to_level(rules: &solvane_rules::Rules, kit: &mut super::Kit, level: u32) {
     kit.untrained.clear();
+    kit.fit_mastery(rules);
     let (kept, runes) = fitting_picks(rules, &kit.class, level, &kit.augments);
     kit.augments = kept;
     kit.owed_runes.extend(runes);

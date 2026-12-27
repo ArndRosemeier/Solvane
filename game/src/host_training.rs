@@ -232,9 +232,11 @@ impl Host {
             group: None,
             max_stacks: 1,
             break_chance_on_hit: 0.0,
+            charm_break_mult: 1.0,
             resist: None,
             unresistable: true,
             form: None,
+            pastime: None,
         };
         self.fight.give_status(unit, &def);
         self.drain_fight();
@@ -373,6 +375,7 @@ impl Host {
         let p = self.players.get_mut(&who).expect("looked up above");
         let level = p.kit.level;
         p.kit.class = class.to_string();
+        p.kit.fit_mastery(self.rules);
         p.kit.untrained.clear();
         p.kit.augments = Default::default();
         p.kit.bars = Default::default();

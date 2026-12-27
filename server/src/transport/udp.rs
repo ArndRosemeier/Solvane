@@ -34,8 +34,9 @@ pub const PUNCH: u8 = 8;
 pub const CHUNK: usize = 1100;
 /// The port a game server listens on unless told otherwise.
 pub const GAME_PORT: u16 = 8492;
-/// Chunks in flight before the sender waits for acks.
-const WINDOW: usize = 256;
+/// Keep a full flight below a 64 KiB receive queue, leaving space for
+/// datagrams and acks. A guest may not poll until the entire burst lands.
+const WINDOW: usize = 48;
 /// A connection that hears nothing for this long is gone.
 const TIMEOUT: Duration = Duration::from_secs(15);
 /// Something is sent at least this often, so routers keep the way open.
@@ -806,6 +807,29 @@ mod tests {
             }
         }
         got
+    }
+
+    #[test]
+    fn a_large_welcome_fits_the_receive_queue_between_polls() {
+        let now = Instant::now();
+        let (mut host, mut guest) = (Conn::new(now), Conn::new(now));
+        let welcome = vec![7; 128 * 1024];
+        host.queue(&welcome);
+        // No time elapses for retransmits. Poll and acknowledge each flight.
+        for _ in 0..4 {
+            let mut bytes = 0;
+            host.pump(now, &mut |packet| {
+                bytes += packet.len();
+                assert!(bytes <= 64 * 1024);
+                let (kind, body) = open(&packet).unwrap();
+                guest.hear(kind, body, now);
+            });
+            guest.pump(now, &mut |packet| {
+                let (kind, body) = open(&packet).unwrap();
+                host.hear(kind, body, now);
+            });
+        }
+        assert_eq!(guest.messages(), [welcome]);
     }
 
     #[test]

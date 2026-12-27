@@ -4,7 +4,7 @@ use solvane_base::flat;
 use crate::host::Host;
 use crate::intent::{Intent, PlayerId};
 use crate::party_chat::Travel;
-use solvane_rules::data::{Ability, Cc, Periodic, Resource, TargetKind, Who};
+use solvane_rules::data::{Ability, Cc, Periodic, Resource, StatusDef, TargetKind, Who};
 use solvane_rules::fight::PetCommand;
 use solvane_rules::{Fight, Pos, Side, UnitId};
 
@@ -29,13 +29,12 @@ fn victim(f: &Fight, foe: UnitId) -> Option<UnitId> {
         .then_some(at)
 }
 
-fn control(a: &Ability) -> Option<Cc> {
+fn control(a: &Ability) -> Option<&StatusDef> {
     a.effects
         .statuses
         .iter()
         .filter(|s| s.on == Who::Target)
-        .filter_map(|s| s.cc)
-        .find(|cc| matches!(cc, Cc::Root | Cc::Mez))
+        .find(|s| matches!(s.cc, Some(Cc::Root | Cc::Mez)))
 }
 
 fn held(h: &Host, foe: UnitId) -> bool {
@@ -50,7 +49,7 @@ fn held(h: &Host, foe: UnitId) -> bool {
         || h.players().any(|(_, p)| {
             f.unit(p.unit)
                 .cast_bar(f.time())
-                .is_some_and(|(a, t, _, _)| t == foe && spare(control(a)))
+                .is_some_and(|(a, t, _, _)| t == foe && spare(control(a).and_then(|s| s.cc)))
         })
 }
 
@@ -202,9 +201,9 @@ pub(super) fn choose(h: &Host, me: UnitId, leader: UnitId, travel: &Travel) -> P
         if f.pet_of(me).is_none() {
             if let Some(i) = f.ability_states_on(me, Some(t)).position(|(a, s)| {
                 s.usable
-                    && control(a).is_some_and(|cc| {
-                        !f.unit(t).sheet().immune.contains(&cc)
-                            && (cc == Cc::Mez || f.distance(t, v) > f.unit(t).sheet().reach + 0.5)
+                    && control(a).is_some_and(|s| {
+                        !f.unit(t).sheet().immune_to(s)
+                            && (s.cc == Some(Cc::Mez) || f.distance(t, v) > f.unit(t).sheet().reach + 0.5)
                     })
             }) {
                 return Plan::Cast(t, i);

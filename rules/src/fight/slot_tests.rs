@@ -44,9 +44,11 @@ fn status(id: &str, seconds: Option<f32>, mods: Vec<StatMod>) -> StatusDef {
         group: None,
         max_stacks: 1,
         break_chance_on_hit: 0.0,
+        charm_break_mult: 1.0,
         resist: None,
         unresistable: true,
         form: None,
+        pastime: None,
     }
 }
 
@@ -99,11 +101,16 @@ fn a_charmer_can_gain_a_level_while_the_charm_holds() {
     let mut f = world();
     let ench = f.add_unit(player("enchanter", 30), Side::Players, 0.);
     let pet = f.add_unit(wolf(27), Side::Mobs, 5.);
-    f.charm(ench, pet);
+    super::world_only_tests::cast_until(&mut f, ench, "dire_charm", Some(pet), |f| {
+        f.unit(pet).charmed()
+    });
+    let time = f.charm_remaining(pet);
+    assert_eq!(time, Some(300.));
     let hp = f.max_hp(pet);
     f.set_sheet(ench, player("enchanter", 31));
     assert_eq!(f.pet_of(ench), Some(pet));
     assert_eq!(f.max_hp(pet), hp, "a charmed mob keeps its own sheet");
+    assert_eq!(f.charm_remaining(pet), time, "a level-up never rewrites the bond");
 }
 
 #[test]
@@ -243,10 +250,11 @@ fn a_cast_ends_when_the_new_sheet_lacks_its_ability() {
         .map(|a| a.id.clone())
         .expect("a wizard casts something");
     assert!(f.unit(p).casting());
-    let same = f.unit(p).sheet().clone();
+    let mut same = f.unit(p).sheet().clone();
     f.set_sheet(p, same.clone());
     assert!(f.unit(p).casting(), "a refit that keeps the ability keeps the cast");
-    f.set_sheet(p, Sheet { abilities: same.abilities.into_iter().filter(|a| a.id != slow).collect(), ..same });
+    same.abilities.retain(|a| a.id != slow);
+    f.set_sheet(p, same);
     assert!(!f.unit(p).casting());
 }
 

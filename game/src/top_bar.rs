@@ -63,7 +63,7 @@ impl Window {
             Window::Journal => "Quests & factions",
             Window::Wonders => "Wonders",
             Window::Map => "Map",
-            Window::Augments => "Augments",
+            Window::Augments => "Augments & masteries",
             Window::ActionBars => "Action bars",
             Window::Settings => "Settings",
             Window::Gate => "Gate",

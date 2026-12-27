@@ -3138,7 +3138,7 @@
       "body": "m",
       "town": "cinderwick",
       "post": "hall:2",
-      "hail": "Warriors, paladins and monks, plant your feet. Ships move. The mainland is short of [spears], if you want to learn it the quick way.",
+      "hail": "Warriors, paladins and monks, plant your feet. Ships move. The mainland is short of [spears], if you want to learn it the quick way. On shore leave we tend the [mascot], take the first [watch], or meditate on a length of [rope].",
       "serves": "trainer",
       "hall": "arms",
       "topics": {
@@ -3146,6 +3146,21 @@
           "say": "The Valenport yeomen are holding a sheep pasture on the Suncoast Downs, and losing it a hurdle at a time. Two pennies a day and all the shouting you can eat. Cross over at the way spire and ask for Posy Harrowgate, south of Millwright’s Crossing.",
           "offer": "two_pennies_a_day",
           "after": "Still got both arms? Then they are doing it wrong over there. Or you are doing it right."
+        },
+        "rope": {
+          "say": "There’s a mooring rope on Salvage Beach that holds fast even at the turn of the tide. Follow it from one end to the other.",
+          "offer": "lesson_still_water",
+          "after": "Stand still. Let the water do the walking. Each spirit will take its own side."
+        },
+        "watch": {
+          "say": "Our youngest griffin keeps a perfect watch over a vacant mooring. I sent it to guard the smallest ship in the harbour. Find the anchor and tell me what I’ve done.",
+          "offer": "lesson_dawn_watch",
+          "after": "Take the dawn watch together. If you see a speck of sail on the horizon, look twice."
+        },
+        "mascot": {
+          "say": "The company piglet swallowed our last pay token. There’s a suspiciously shiny coin on Salvage Beach. Check the date before I muster a search party.",
+          "offer": "lesson_regimental_mascot",
+          "after": "He outranks you on paper. Keep him behind you and he’ll never know."
         }
       }
     },
@@ -3157,9 +3172,26 @@
       "body": "f",
       "town": "cinderwick",
       "post": "temple:2",
-      "hail": "The tide brings me shamans, clerics and druids. All learn here.",
+      "hail": "The tide brings me shamans, clerics and druids. All learn here. I keep [votive] lights, hold [council] with the wolves and know how the shore crabs [scuttle].",
       "serves": "trainer",
-      "hall": "faith"
+      "hall": "faith",
+      "topics": {
+        "votive": {
+          "say": "Three lamps still burn at the bedsides of sailors lost at sea. I’d like the lights to go travelling again. Look for an old letter on Salvage Beach.",
+          "offer": "lesson_votive_lights",
+          "after": "Cup your hands. Now open them slowly. There’s the first light, and the others have found it."
+        },
+        "scuttle": {
+          "say": "You’ve seen a crab walk. Try describing it without moving your hands. No? Go watch one fix the brass line under the water.",
+          "offer": "lesson_scuttle",
+          "after": "Forget what your knees used to do. Take a breath underwater once your shell is on. Come up before you change back."
+        },
+        "council": {
+          "say": "Three wolf spirits have asked me to settle a dispute over the edge of the wood. See what the charcoal burner marked on his tablet.",
+          "offer": "lesson_small_council",
+          "after": "They’ve agreed to settle the matter over supper. You’re chairing the meeting."
+        }
+      }
     },
     {
       "id": "lom_ratline",
@@ -3169,9 +3201,26 @@
       "body": "m",
       "town": "cinderwick",
       "post": "inn:2",
-      "hail": "Rogues, bards and rangers. No climbing the rafters until after the lesson.",
+      "hail": "Rogues, bards and rangers. No climbing the rafters until after the lesson. Follow a [pawprint], join the [chorus] or pay your rent like a [rat].",
       "serves": "trainer",
-      "hall": "roads"
+      "hall": "roads",
+      "topics": {
+        "chorus": {
+          "say": "The rats in the inn owe Pax three months’ board. They say they sing for it. Bring me the beat the crabs play and we’ll see if the rats can keep up.",
+          "offer": "lesson_pied_piper",
+          "after": "A pause for breath, then a little trill. Here they come. Keep walking or they’ll send you the bill."
+        },
+        "pawprint": {
+          "say": "A wolf pup follows the carts up Runner’s Cut. Three paw prints at every stop. I’ve seen him run. He has four. Look by the milepost.",
+          "offer": "lesson_first_tracks",
+          "after": "Let him lead the way. When he lifts that paw, have another look at your map."
+        },
+        "rat": {
+          "say": "Vela lets a room to a family of rats. Best address in town, a grand view, and they pay a thimble of grain. Check the inventory yourself.",
+          "offer": "lesson_wharf_rat_disguise",
+          "after": "Bend your knees. Keep bending. Ah, little pink feet. You’ll find it easier to slip past a sentry now."
+        }
+      }
     },
     {
       "id": "tiz_flux",
@@ -3181,7 +3230,7 @@
       "body": "f",
       "town": "cinderwick",
       "post": "workshop:2",
-      "hail": "Wizards, magicians and enchanters, please extinguish any stray sparks. Has anyone seen my [snail]? Blue caps lead from the broken aqueduct into the [wood]. If you hear stamping, you've found the Rustworks.",
+      "hail": "Wizards, magicians and enchanters, please extinguish any stray sparks. Has anyone seen my [snail]? Blue caps lead from the broken aqueduct into the [wood]. If you hear stamping, you've found the Rustworks. Bring a little magic home in a [bottle], on a [wick] or on the back of a [griffin].",
       "serves": "trainer",
       "hall": "arcane",
       "topics": {
@@ -3194,6 +3243,21 @@
           "say": "Gillmother shakes her spores clear across the dry rim. Find her past the western end of Lanterncap Wood. Give the clouds room.",
           "offer": "under_the_gills",
           "after": "Ask Nettle Wick in Below Market about the bloom at the vent."
+        },
+        "griffin": {
+          "say": "The carnival mirror showed a griffin no bigger than my thumb. Everyone laughed until it hopped out. Find a piece of green glass for me.",
+          "offer": "lesson_carnival_glass",
+          "after": "Turn the glass round. See those enormous people? Now you’re the small one."
+        },
+        "wick": {
+          "say": "My apprentice fed the fire after midnight. Now the kettle whistles before I’ve put the water in. Find out how warm the old steam gauge still is.",
+          "offer": "lesson_pocket_elemental",
+          "after": "Hold a finger out for it to circle. Nicely done. We can have tea again."
+        },
+        "bottle": {
+          "say": "I trapped a little starlight in a bottle. By dawn the stars had gone and the bottle was full of yesterday. Check the bottomless mug at the beach.",
+          "offer": "lesson_bottled_stars",
+          "after": "Steady. Now! A fine little sky. Take the stopper out when you need to see your way."
         }
       }
     },
@@ -3205,7 +3269,7 @@
       "body": "m",
       "town": "cinderwick",
       "post": "house",
-      "hail": "Necromancers and shadowknights pay the same as everyone else. I also know of some honest [robbery], if you are the outdoor sort.",
+      "hail": "Necromancers and shadowknights pay the same as everyone else. I also know of some honest [robbery], if you are the outdoor sort. My [guard] have missed the last [ferry] again.",
       "serves": "trainer",
       "hall": "shadow",
       "topics": {
@@ -3213,6 +3277,16 @@
           "say": "A cousin of mine sells carts to the Cliff-Bandits on the Suncoast Downs. The yeomen keep taking them back, so business is good for everybody. They want hands who do not ask whose cart it was. Nib Halfpenny is the one to see, south of Millwright’s Crossing.",
           "offer": "a_cousin_in_carts",
           "after": "Did Nib pay you? No? Then you have met Nib."
+        },
+        "ferry": {
+          "say": "The last ferry ran light. I’ve three passengers here who swear they paid. Find their ticket under the kelp. I won’t put them to rest on a technicality.",
+          "offer": "lesson_funeral_procession",
+          "after": "Walk slowly when you call them. The little one’s grown into quite a stride, but the parents are getting on."
+        },
+        "guard": {
+          "say": "Two sentries still mind a door at the bottom of the sea. They were told to stay until the lock was changed. Find out what the key opens now.",
+          "offer": "lesson_black_retinue",
+          "after": "They’re yours. Mind you leave a little room at your back for a change of guard."
         }
       }
     },
@@ -14490,6 +14564,426 @@
       "emblem": "tower",
       "faction": "way_spire_keepers",
       "equipment": true
+    },
+    {
+      "id": "lesson_pied_piper",
+      "title": "Three Blind Bills",
+      "level": 12,
+      "size": "small",
+      "giver": "lom_ratline",
+      "requires": {
+        "level": 12,
+        "class": "bard"
+      },
+      "teaches": "pied_piper",
+      "summary": "Learn Pied Piper from Lom Ratline in Cinderwick.",
+      "offer": "The rats in the inn owe Pax three months’ board. They say they sing for it. Bring me the beat the crabs play and we’ll see if the rats can keep up.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/claws",
+          "text": "Follow Salvage Road to Salvage Beach. Replace the brass tooth on the shore south of the helmet shed and listen to the crabs."
+        },
+        {
+          "kind": "talk",
+          "to": "pax_bell",
+          "text": "Tap the rhythm on Pax Bell’s counter at the Cinderwick inn.",
+          "reply": "Three thumps under the boards! I’ll give them credit for tonight. You take them on tour before breakfast."
+        }
+      ],
+      "back": "Return to Lom Ratline in Cinderwick to learn Pied Piper.",
+      "done": "A pause for breath, then a little trill. Here they come. Keep walking or they’ll send you the bill.",
+      "emblem": "paw"
+    },
+    {
+      "id": "lesson_votive_lights",
+      "title": "A Berth for Every Light",
+      "level": 12,
+      "size": "small",
+      "giver": "luma_wick",
+      "requires": {
+        "level": 12,
+        "class": "cleric"
+      },
+      "teaches": "votive_lights",
+      "summary": "Learn Votive Lights from Luma Wick in Cinderwick.",
+      "offer": "Three lamps still burn at the bedsides of sailors lost at sea. I’d like the lights to go travelling again. Look for an old letter on Salvage Beach.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/boot",
+          "text": "On Salvage Beach, read the letter in a boot just northwest of the helmet shed."
+        },
+        {
+          "kind": "talk",
+          "to": "kiri_lowtide",
+          "text": "Ask Kiri Lowtide at the Cinderwick temple what became of the sailors.",
+          "reply": "“A dry berth.” That was what they all wrote. Their families put the lamps in the window every night, just in case."
+        }
+      ],
+      "back": "Return to Luma Wick in Cinderwick to learn Votive Lights.",
+      "done": "Cup your hands. Now open them slowly. There’s the first light, and the others have found it.",
+      "emblem": "eye"
+    },
+    {
+      "id": "lesson_scuttle",
+      "title": "An Awkward Number of Legs",
+      "level": 12,
+      "size": "small",
+      "giver": "luma_wick",
+      "requires": {
+        "level": 12,
+        "class": "druid"
+      },
+      "teaches": "scuttle",
+      "summary": "Learn Scuttle from Luma Wick in Cinderwick.",
+      "offer": "You’ve seen a crab walk. Try describing it without moving your hands. No? Go watch one fix the brass line under the water.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/line",
+          "text": "Swim east from Salvage Beach. About 23 m south of the yellow book buoy, dive and straighten the brass line. Come up for air."
+        },
+        {
+          "kind": "talk",
+          "to": "tilda_tin",
+          "text": "Show Tilda Tin at the helmet shed how the crab moved.",
+          "reply": "You’ve drawn eight legs going forward and the body going sideways. Good. Which bit of you wants to be the body?"
+        }
+      ],
+      "back": "Return to Luma Wick in Cinderwick to learn Scuttle.",
+      "done": "Forget what your knees used to do. Take a breath underwater once your shell is on. Come up before you change back.",
+      "emblem": "paw"
+    },
+    {
+      "id": "lesson_carnival_glass",
+      "title": "The Griffin in the Glass",
+      "level": 12,
+      "size": "small",
+      "giver": "tiz_flux",
+      "requires": {
+        "level": 12,
+        "class": "enchanter"
+      },
+      "teaches": "carnival_glass",
+      "summary": "Learn Carnival Glass from Tiz Flux in Cinderwick.",
+      "offer": "The carnival mirror showed a griffin no bigger than my thumb. Everyone laughed until it hopped out. Find a piece of green glass for me.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/lens",
+          "text": "Swim south from the red mast off Salvage Beach to the kelp. Dive on the west side and free the green glass from the roots. Surface again."
+        },
+        {
+          "kind": "talk",
+          "to": "lix_shade",
+          "text": "Ask Lix Shade at Cinderwick market to hold the glass up to the sun.",
+          "reply": "Ah! Wing tips holding the frame. The creature is on the other side, looking in at us."
+        }
+      ],
+      "back": "Return to Tiz Flux in Cinderwick to learn Carnival Glass.",
+      "done": "Turn the glass round. See those enormous people? Now you’re the small one.",
+      "emblem": "eye"
+    },
+    {
+      "id": "lesson_pocket_elemental",
+      "title": "Keep It on a Short Wick",
+      "level": 12,
+      "size": "small",
+      "giver": "tiz_flux",
+      "requires": {
+        "level": 12,
+        "class": "magician"
+      },
+      "teaches": "pocket_elemental",
+      "summary": "Learn Pocket Elemental from Tiz Flux in Cinderwick.",
+      "offer": "My apprentice fed the fire after midnight. Now the kettle whistles before I’ve put the water in. Find out how warm the old steam gauge still is.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/coal",
+          "text": "Wipe the steam gauge on Salvage Beach, a few steps southeast of the helmet shed."
+        },
+        {
+          "kind": "talk",
+          "to": "oona_fizz",
+          "text": "Ask Oona Fizz at the Cinderwick workshop about a flame that lives without fuel.",
+          "reply": "Did it follow you back? Yes, there, in the seam of your pocket. Give it a little room to breathe."
+        }
+      ],
+      "back": "Return to Tiz Flux in Cinderwick to learn Pocket Elemental.",
+      "done": "Hold a finger out for it to circle. Nicely done. We can have tea again.",
+      "emblem": "eye"
+    },
+    {
+      "id": "lesson_still_water",
+      "title": "Where the Rope Ends",
+      "level": 12,
+      "size": "small",
+      "giver": "grib_wrench",
+      "requires": {
+        "level": 12,
+        "class": "monk"
+      },
+      "teaches": "still_water",
+      "summary": "Learn Still Water from Grib Wrench in Cinderwick.",
+      "offer": "There’s a mooring rope on Salvage Beach that holds fast even at the turn of the tide. Follow it from one end to the other.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/rope",
+          "text": "Follow the mooring rope on the sand north of the helmet shed at Salvage Beach."
+        },
+        {
+          "kind": "talk",
+          "to": "old_fenn",
+          "text": "Visit Old Fenn at Cinderwick harbour and ask which end he tied first.",
+          "reply": "That was two rivers ago. I tied the first end going out, the last coming in. Both currents still come looking for that rock."
+        }
+      ],
+      "back": "Return to Grib Wrench in Cinderwick to learn Still Water.",
+      "done": "Stand still. Let the water do the walking. Each spirit will take its own side.",
+      "emblem": "eye"
+    },
+    {
+      "id": "lesson_funeral_procession",
+      "title": "Three Fares Home",
+      "level": 12,
+      "size": "small",
+      "giver": "sen_soot",
+      "requires": {
+        "level": 12,
+        "class": "necromancer"
+      },
+      "teaches": "funeral_procession",
+      "summary": "Learn Funeral Procession from Sen Soot in Cinderwick.",
+      "offer": "The last ferry ran light. I’ve three passengers here who swear they paid. Find their ticket under the kelp. I won’t put them to rest on a technicality.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/ticket",
+          "text": "Swim south past the red mast off Salvage Beach. Dive just east of the kelp line, unfold the copper ticket and come up for air."
+        },
+        {
+          "kind": "talk",
+          "to": "kiri_lowtide",
+          "text": "Ask Kiri Lowtide at the Cinderwick temple to account for the punches in the ticket.",
+          "reply": "Two punches. Look close at the edge. A tiny third one, for a child who’d grown too tall to ride for free."
+        }
+      ],
+      "back": "Return to Sen Soot in Cinderwick to learn Funeral Procession.",
+      "done": "Walk slowly when you call them. The little one’s grown into quite a stride, but the parents are getting on.",
+      "emblem": "skull"
+    },
+    {
+      "id": "lesson_dawn_watch",
+      "title": "First Ship, First Watch",
+      "level": 12,
+      "size": "small",
+      "giver": "grib_wrench",
+      "requires": {
+        "level": 12,
+        "class": "paladin"
+      },
+      "teaches": "dawn_watch",
+      "summary": "Learn Dawn Watch from Grib Wrench in Cinderwick.",
+      "offer": "Our youngest griffin keeps a perfect watch over a vacant mooring. I sent it to guard the smallest ship in the harbour. Find the anchor and tell me what I’ve done.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/anchor",
+          "text": "At Salvage Beach swim to the yellow book buoy. Dive a little south of it and read the maker’s mark on a small anchor. Rise for air."
+        },
+        {
+          "kind": "talk",
+          "to": "mili_tongs",
+          "text": "Ask Mili Tongs at the Cinderwick smithy who ordered that anchor.",
+          "reply": "A little girl with a walnut shell and a square of sailcloth. I saw the ship off. That bird would have followed it to sea."
+        }
+      ],
+      "back": "Return to Grib Wrench in Cinderwick to learn Dawn Watch.",
+      "done": "Take the dawn watch together. If you see a speck of sail on the horizon, look twice.",
+      "emblem": "paw"
+    },
+    {
+      "id": "lesson_first_tracks",
+      "title": "One Paw Short",
+      "level": 12,
+      "size": "small",
+      "giver": "lom_ratline",
+      "requires": {
+        "level": 12,
+        "class": "ranger"
+      },
+      "teaches": "first_tracks",
+      "summary": "Learn First Tracks from Lom Ratline in Cinderwick.",
+      "offer": "A wolf pup follows the carts up Runner’s Cut. Three paw prints at every stop. I’ve seen him run. He has four. Look by the milepost.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/road",
+          "text": "West of Cinderwick, turn northwest from Salvage Road onto Runner’s Cut. Read the old milepost on the left about fifty metres along."
+        },
+        {
+          "kind": "talk",
+          "to": "nip_scale",
+          "text": "Show Nip Scale at the Cinderwick workshop how the pup stands beside the marker.",
+          "reply": "Paw raised, nose high? He’s pointing. He’s had better luck mapping that road than the surveyors."
+        }
+      ],
+      "back": "Return to Lom Ratline in Cinderwick to learn First Tracks.",
+      "done": "Let him lead the way. When he lifts that paw, have another look at your map.",
+      "emblem": "paw"
+    },
+    {
+      "id": "lesson_wharf_rat_disguise",
+      "title": "The Rent Goes Down",
+      "level": 12,
+      "size": "small",
+      "giver": "lom_ratline",
+      "requires": {
+        "level": 12,
+        "class": "rogue"
+      },
+      "teaches": "wharf_rat_disguise",
+      "summary": "Learn Wharf Rat Disguise from Lom Ratline in Cinderwick.",
+      "offer": "Vela lets a room to a family of rats. Best address in town, a grand view, and they pay a thimble of grain. Check the inventory yourself.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/lock",
+          "text": "Swim southeast from the helmet shed on Salvage Beach to the red mast. Dive just northwest of it. Read the cabin inventory, then surface."
+        },
+        {
+          "kind": "talk",
+          "to": "vela_velvet",
+          "text": "Ask Vela Velvet by the Cinderwick houses for the tenant’s entrance.",
+          "reply": "Under the skirting board, if you’ll fit. Don’t leave whiskers in the butter. That’s a week’s deposit."
+        }
+      ],
+      "back": "Return to Lom Ratline in Cinderwick to learn Wharf Rat Disguise.",
+      "done": "Bend your knees. Keep bending. Ah, little pink feet. You’ll find it easier to slip past a sentry now.",
+      "emblem": "paw"
+    },
+    {
+      "id": "lesson_black_retinue",
+      "title": "The Unrelieved Guard",
+      "level": 12,
+      "size": "small",
+      "giver": "sen_soot",
+      "requires": {
+        "level": 12,
+        "class": "shadowknight"
+      },
+      "teaches": "black_retinue",
+      "summary": "Learn Black Retinue from Sen Soot in Cinderwick.",
+      "offer": "Two sentries still mind a door at the bottom of the sea. They were told to stay until the lock was changed. Find out what the key opens now.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/key",
+          "text": "Swim south past the red mast and kelp off Salvage Beach. Refill your breath above the submerged street. Dive west of its sign, try the little key and surface."
+        },
+        {
+          "kind": "talk",
+          "to": "slip_plumb",
+          "text": "Ask Slip Plumb in Cinderwick hall whether the door is still on the register.",
+          "reply": "Door struck from the rolls years ago. Both posts remain fully funded. I could transfer them to a travelling establishment."
+        }
+      ],
+      "back": "Return to Sen Soot in Cinderwick to learn Black Retinue.",
+      "done": "They’re yours. Mind you leave a little room at your back for a change of guard.",
+      "emblem": "skull"
+    },
+    {
+      "id": "lesson_small_council",
+      "title": "A Disputed Boundary",
+      "level": 12,
+      "size": "small",
+      "giver": "luma_wick",
+      "requires": {
+        "level": 12,
+        "class": "shaman"
+      },
+      "teaches": "small_council",
+      "summary": "Learn Small Council from Luma Wick in Cinderwick.",
+      "offer": "Three wolf spirits have asked me to settle a dispute over the edge of the wood. See what the charcoal burner marked on his tablet.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/woods",
+          "text": "Take Runner’s Cut northwest from Salvage Road. Inspect the charcoal burner’s tablet north of the track before Brine Run."
+        },
+        {
+          "kind": "talk",
+          "to": "vela_velvet",
+          "text": "Ask Vela Velvet near the Cinderwick houses who owns the ground under the trees.",
+          "reply": "According to the old plan that ground is a kitchen. Tell them the owner owes three hungry visitors a meal."
+        }
+      ],
+      "back": "Return to Luma Wick in Cinderwick to learn Small Council.",
+      "done": "They’ve agreed to settle the matter over supper. You’re chairing the meeting.",
+      "emblem": "paw"
+    },
+    {
+      "id": "lesson_regimental_mascot",
+      "title": "The Smallest Recruit",
+      "level": 12,
+      "size": "small",
+      "giver": "grib_wrench",
+      "requires": {
+        "level": 12,
+        "class": "warrior"
+      },
+      "teaches": "regimental_mascot",
+      "summary": "Learn Regimental Mascot from Grib Wrench in Cinderwick.",
+      "offer": "The company piglet swallowed our last pay token. There’s a suspiciously shiny coin on Salvage Beach. Check the date before I muster a search party.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/coin",
+          "text": "Take Salvage Road west and south to Salvage Beach. Turn over the coin on the sand about 35 m south of the helmet shed."
+        },
+        {
+          "kind": "talk",
+          "to": "rissa_brass",
+          "text": "Show the date to Rissa Brass at Cinderwick market.",
+          "reply": "Tomorrow? That’s his advance. Little fellow turned up in person to collect it. He saluted."
+        }
+      ],
+      "back": "Return to Grib Wrench in Cinderwick to learn Regimental Mascot.",
+      "done": "He outranks you on paper. Keep him behind you and he’ll never know.",
+      "emblem": "paw"
+    },
+    {
+      "id": "lesson_bottled_stars",
+      "title": "A Sky with a Stopper",
+      "level": 12,
+      "size": "small",
+      "giver": "tiz_flux",
+      "requires": {
+        "level": 12,
+        "class": "wizard"
+      },
+      "teaches": "bottled_stars",
+      "summary": "Learn Bottled Stars from Tiz Flux in Cinderwick.",
+      "offer": "I trapped a little starlight in a bottle. By dawn the stars had gone and the bottle was full of yesterday. Check the bottomless mug at the beach.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "coast/mug",
+          "text": "Inspect the bottomless mug on Salvage Beach just north of the helmet shed."
+        },
+        {
+          "kind": "talk",
+          "to": "pax_bell",
+          "text": "Ask Pax Bell at the Cinderwick inn how to keep time out of a bottle.",
+          "reply": "Turn it over. Hours pour out faster than light if you’ve got a steady hand. Cork it on the fourth glimmer."
+        }
+      ],
+      "back": "Return to Tiz Flux in Cinderwick to learn Bottled Stars.",
+      "done": "Steady. Now! A fine little sky. Take the stopper out when you need to see your way.",
+      "emblem": "eye"
     }
   ]
 }

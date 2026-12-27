@@ -90,12 +90,16 @@ pub enum Intent {
     AcceptQuest(String),
     /// Give up a quest (it can be taken again).
     AbandonQuest(String),
+    /// Hide an optional follow-up without taking or abandoning a quest.
+    DismissLead(String),
     /// Set the augments on one ability (neutral augment ids from
     /// `augments.json`, and the ids of runes in the bags to set into it; a
     /// repeat being a higher rank; empty takes them all off). Runes it had
     /// and no longer has go back to the bags. Out of a fight only; it takes
     /// `augments.json` respec time and breaks off if a fight starts.
     Augment { ability: String, picks: Vec<String> },
+    /// Choose a calling's mastery path, or switch while meditating.
+    Mastery(String),
     /// Scribe the ability scroll in the bags at `from` (it is used up): its
     /// ability is learned once the level is reached (services.json `scrolls`).
     Scribe { from: solvane_rules::inventory::Loc },

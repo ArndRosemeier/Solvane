@@ -1,7 +1,7 @@
 //! Where finished quests lead. A closing word such as "do go and see her" would be all the
 //! player has once the quest has left the journal: the next one stands with somebody else,
 //! perhaps in another town and a few levels on. A [`Lead`] keeps it, worked out from the quests
-//! done, so nothing is saved for it and an old save has its leads too.
+//! done. Only dismissals are saved, so an old save has its leads too.
 use super::*;
 
 /// A quest a finished one leads to, not taken yet.
@@ -28,7 +28,7 @@ impl QuestBook {
     pub fn leads<'a>(&'a self, log: &QuestLog, access: Access<'_>) -> Vec<Lead<'a>> {
         let grown = Access { level: u32::MAX, ..access };
         let mut leads: Vec<_> = (self.before.iter())
-            .filter(|(id, _)| !log.done.contains(*id))
+            .filter(|(id, _)| !log.done.contains(*id) && !log.dismissed_leads.contains(*id))
             .filter_map(|(id, before)| {
                 let after = before.iter().rev().find(|b| log.done.contains(*b))?;
                 self.can_take(log, id, grown).ok()?;
@@ -40,6 +40,22 @@ impl QuestBook {
             .collect();
         leads.sort_by_key(|l| (l.from_level, l.quest.level));
         leads
+    }
+
+    /// A delayed click cannot give up a quest the player has since taken.
+    /// The giver still offers the job through can_take.
+    pub fn dismiss_lead(&self, log: &mut QuestLog, quest: &str, access: Access<'_>) -> Option<News> {
+        if !self.leads(log, access).iter().any(|lead| lead.quest.id == quest) {
+            return None;
+        }
+        self.put_lead_away(log, quest);
+        Some(News::LeadDismissed { quest: quest.to_owned() })
+    }
+
+    pub(super) fn put_lead_away(&self, log: &mut QuestLog, quest: &str) {
+        if self.before.get(quest).is_some_and(|prior| prior.iter().any(|q| log.done.contains(q))) {
+            log.dismissed_leads.insert(quest.to_owned());
+        }
     }
 
     /// The leads that `done` opened, or brought a step nearer.
@@ -119,6 +135,41 @@ mod tests {
 
     fn done(ids: &[&str]) -> QuestLog {
         QuestLog { done: ids.iter().map(|id| id.to_string()).collect(), ..QuestLog::default() }
+    }
+
+    #[test]
+    fn dismissing_a_lead_survives_reload_and_the_giver_can_still_offer_it() {
+        let (_, book) = catalogue();
+        let id = "the_upstairs_rats";
+        let mut log: QuestLog = serde_json::from_str(r#"{"done":["number_twelve","the_drawer_that_hums"]}"#).unwrap();
+        let shown = |log: &QuestLog, id: &str| book.leads(log, 3.into()).iter().any(|l| l.quest.id == id);
+        assert!(shown(&log, id));
+        assert!(book.dismiss_lead(&mut log, "payment_in_kind", 3.into()).is_none());
+        assert!(book.dismiss_lead(&mut log, "made_up", 3.into()).is_none());
+        assert!(matches!(book.dismiss_lead(&mut log, id, 3.into()), Some(News::LeadDismissed { .. })));
+        let mut log: QuestLog = serde_json::from_slice(&serde_json::to_vec(&log).unwrap()).unwrap();
+        assert!(!shown(&log, id));
+        assert!(shown(&log, "an_ear_on_the_line"));
+        assert!(book.leads_after(&log, 3.into(), "number_twelve").iter().all(|l| l.quest.id != id));
+        assert!(book.dismiss_lead(&mut log, id, 3.into()).is_none());
+        assert!(log.active.is_empty() && !log.done.contains(id));
+        assert!(book.can_take(&log, "payment_in_kind", 3).is_err());
+        book.accept(&mut log, id, 3).unwrap();
+        assert!(book.dismiss_lead(&mut log, id, 3.into()).is_none());
+        assert!(log.active.contains_key(id));
+    }
+
+    #[test]
+    fn giving_up_an_excellent_tenant_does_not_restore_the_reminder() {
+        let (_, book) = catalogue();
+        let mut log = done(&["number_twelve"]);
+        let id = "the_upstairs_rats";
+        assert!(book.abandon(&mut log, id).is_none());
+        assert!(book.leads(&log, 3.into()).iter().any(|l| l.quest.id == id));
+        book.accept(&mut log, id, 3).unwrap();
+        assert!(matches!(book.abandon(&mut log, id), Some(News::Abandoned { .. })));
+        assert!(book.leads(&log, 3.into()).iter().all(|l| l.quest.id != id));
+        book.accept(&mut log, id, 3).unwrap();
     }
 
     #[test]

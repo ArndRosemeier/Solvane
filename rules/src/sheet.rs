@@ -6,6 +6,38 @@ use crate::load::{LoadError, Rules};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+impl MasteryDef {
+    fn open_tiers(&self, level: u32) -> impl Iterator<Item = &MasteryTier> {
+        self.tiers.iter().filter(move |tier| tier.level <= level)
+    }
+
+    /// Price an ability in the book before applying the player's draft augments.
+    pub fn price_abilities(&self, level: u32, book: &mut [Ability]) {
+        for aug in self.open_tiers(level).flat_map(|t| &t.augments) {
+            if let Some(ab) = book.iter_mut().find(|a| a.id == aug.ability) {
+                aug.scale_ability(ab);
+            }
+        }
+    }
+}
+
+impl Augment {
+    fn scale_ability(&self, ab: &mut Ability) {
+        ab.cooldown *= self.cooldown_mult;
+        ab.cast *= self.cast_mult;
+        ab.range += self.range_add_m;
+        for status in &mut ab.effects.statuses {
+            status.duration *= self.duration_mult;
+            if status.cc == Some(Cc::Charm) {
+                status.charm_break_mult *= self.charm_break_mult;
+            }
+        }
+        for cost in &mut ab.costs {
+            cost.scale_by(self.cost_mult);
+        }
+    }
+}
+
 /// The training dummy's creature id and innate tag ([`Rules::training_dummy_sheet`]).
 pub const TRAINING_DUMMY: &str = "training_dummy";
 /// A unit with this tag never recovers health out of combat (the dummy).
@@ -156,7 +188,8 @@ pub struct Sheet {
     pub pool_max: BTreeMap<Resource, f32>,
     pub reach: f32,
     pub move_speed: f32,
-    pub immune: Vec<Cc>,
+    // Mutate only via Rules::mob_sheet. Always query Sheet::immune_to.
+    immune: Immunity,
     pub weakness: BTreeMap<DamageType, f32>,
     pub needs_magic: bool,
     pub abilities: Vec<Arc<Ability>>,
@@ -180,7 +213,7 @@ pub struct Sheet {
     /// What one attribute point above the baseline gives this unit
     /// (`AttrEffects::rates`); buffs on attributes use it. Empty for mobs and pets.
     pub attr_rates: Vec<(Attr, Derived, f32)>,
-    /// Mez and Charm this unit casts last longer by this fraction (capped).
+    /// Longer Mez and fewer early Charm breaks by this fraction (capped).
     pub cc_duration: f32,
     /// Hostile `cc.resisted` kinds land this much less often on it (capped).
     pub cc_resist: f32,
@@ -196,7 +229,25 @@ pub struct Sheet {
     pub climb: f32,
 }
 
+/// Mutate only via Rules::mob_sheet. A rank ward survives even a specialist's charm.
+#[derive(Debug, Clone, Default)]
+struct Immunity {
+    rank: Vec<Cc>,
+    family: Vec<Cc>,
+}
+
 impl Sheet {
+    /// Undead binding pierces the family's charm ward alone. Level limits,
+    /// resistance and early breaks still apply in Fight::apply_status.
+    pub fn immune_to(&self, status: &StatusDef) -> bool {
+        let Some(cc) = status.cc else { return false };
+        self.immune.rank.contains(&cc)
+            || (self.immune.family.contains(&cc)
+                && !(cc == Cc::Charm
+                    && status.tags.iter().any(|tag| tag == "bind_undead")
+                    && self.tags.iter().any(|tag| tag == "undead")))
+    }
+
     /// Minimal empty placeholder held by a parked fight slot (`Fight::park_unit`)
     /// so sleeping/dematerialized slots retain negligible heap memory.
     pub fn parked() -> Self {
@@ -230,7 +281,7 @@ impl Sheet {
             pool_max: BTreeMap::new(),
             reach: 0.0,
             move_speed: 0.0,
-            immune: Vec::new(),
+            immune: Immunity::default(),
             weakness: BTreeMap::new(),
             needs_magic: false,
             abilities: Vec::new(),
@@ -356,6 +407,12 @@ impl Rules {
     }
 
     /// A player of `class` and `race` at `level` wearing `gear`.
+    /// Resolve a saved or requested path only within its own class.
+    pub fn mastery(&self, class: &str, id: &str) -> Result<&MasteryDef, LoadError> {
+        self.class(class)?.masteries.iter().find(|m| m.id == id)
+            .ok_or_else(|| LoadError(format!("class `{class}` has no mastery `{id}`")))
+    }
+
     /// Turns on a Mastery Path: every tier unlocked at the sheet's level adds
     /// its passives, scales its abilities and adds augment effects.
     pub fn apply_mastery(
@@ -364,27 +421,15 @@ impl Rules {
         class: &str,
         mastery: &str,
     ) -> Result<(), LoadError> {
-        let cl = self.class(class)?;
-        let m = cl
-            .masteries
-            .iter()
-            .find(|m| m.id == mastery)
-            .ok_or_else(|| LoadError(format!("class `{class}` has no mastery `{mastery}`")))?;
-        for tier in m.tiers.iter().filter(|t| t.level <= sheet.level) {
+        let m = self.mastery(class, mastery)?;
+        for tier in m.open_tiers(sheet.level) {
             sheet.passives.extend(tier.passives.iter().cloned());
             for aug in &tier.augments {
-                // Load validation guarantees the ability is in the class kit; it
-                // may still be locked at this level, and then there is nothing to change.
+                // A lesson may still be locked or untrained.
                 let Some(slot) = sheet.abilities.iter_mut().find(|a| a.id == aug.ability) else {
                     continue;
                 };
-                let mut ab = (**slot).clone();
-                ab.cooldown *= aug.cooldown_mult;
-                ab.cast *= aug.cast_mult;
-                for c in &mut ab.costs {
-                    c.scale_by(aug.cost_mult);
-                }
-                *slot = Arc::new(ab);
+                aug.scale_ability(Arc::make_mut(slot));
                 if let Some(fx) = &aug.effects {
                     sheet
                         .augments
@@ -675,7 +720,7 @@ impl Rules {
             pool_max,
             reach: c.melee_reach,
             move_speed: c.run_speed * (1.0 + stat(S::MoveSpeedPct) / 100.0),
-            immune: vec![],
+            immune: Immunity::default(),
             weakness: BTreeMap::new(),
             needs_magic: false,
             abilities,
@@ -784,8 +829,10 @@ impl Rules {
                 cv.resist.at(lv) + f.resist.get(&ch).copied().unwrap_or(0.0),
             );
         }
-        let mut immune = r.immune.clone();
-        immune.extend(f.immune.iter().copied());
+        let immune = Immunity {
+            rank: r.immune.clone(),
+            family: f.immune.clone(),
+        };
         let mut tags = vec!["mob".to_string(), format!("family_{}", f.id)];
         tags.extend(f.tags.iter().cloned());
         let mut abilities: Vec<Arc<Ability>> = f
@@ -901,7 +948,7 @@ impl Rules {
             pool_max: BTreeMap::new(),
             reach: cv.reach,
             move_speed: 0.0,
-            immune: vec![],
+            immune: Immunity::default(),
             weakness,
             needs_magic: false,
             abilities: vec![Arc::new(d.chant.clone())],
@@ -969,7 +1016,7 @@ impl Rules {
             pool_max: BTreeMap::new(),
             reach,
             move_speed: self.combat.run_speed,
-            immune: vec![],
+            immune: Immunity::default(),
             weakness: BTreeMap::new(),
             needs_magic: false,
             abilities: p

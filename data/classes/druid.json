@@ -446,10 +446,10 @@
     },
     {
       "id": "befriend_wildkin",
-      "description": "Turn a wild creature into a temporary ally.",
-      "note": "Charms an animal or botanical creature (up to PlayerLv + 1) for 60s to fight beside the Druid (shows clear duration halo).",
+      "description": "Charm a beast or living plant to fight beside you. Release your current companion first.",
       "name": "Befriend Wildkin",
-      "level": 32,
+      "level": 5,
+      "mana_cost_level": 32,
       "costs": [
         {
           "resource": "mana",
@@ -462,7 +462,6 @@
         "statuses": [
           {
             "id": "befriend_wildkin",
-            "duration": 60,
             "tags": [
               "charm"
             ],
@@ -592,6 +591,249 @@
           }
         ]
       }
+    },
+    {
+      "id": "kindred_sap",
+      "name": "Kindred Sap",
+      "description": "Feed a friend with living sap to heal and purge poison. Your charmed companion comes first if you have no friend selected.",
+      "level": 21,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 36
+        }
+      ],
+      "target": "ally",
+      "pet_first": true,
+      "range": 24,
+      "cast": 1.3,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "kindred_sap",
+            "on": "target",
+            "duration": 9,
+            "tags": [
+              "hot"
+            ],
+            "periodic": {
+              "kind": "heal",
+              "total": {
+                "max_hp_pct": 0.18
+              }
+            }
+          }
+        ],
+        "cleanse": {
+          "tags": [
+            "poison"
+          ],
+          "on": "target"
+        },
+        "school": "nature"
+      }
+    },
+    {
+      "id": "bramble_patch",
+      "name": "Bramble Patch",
+      "description": "Entangle a cluster of enemies. Damage can tear the brambles loose.",
+      "level": 31,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 55
+        }
+      ],
+      "range": 26,
+      "cast": 1.8,
+      "spell": true,
+      "aoe": {
+        "radius": 5,
+        "targets": 4
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "bramble_patch",
+            "on": "target",
+            "duration": 8,
+            "tags": [
+              "root"
+            ],
+            "cc": "root",
+            "break_chance_on_hit": 0.26
+          }
+        ],
+        "school": "nature"
+      }
+    },
+    {
+      "id": "summer_squall",
+      "name": "Summer Squall",
+      "description": "Let lightning find the foe. Moonfire guides the strike and magnifies its force.",
+      "level": 34,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 56
+        }
+      ],
+      "range": 30,
+      "cast": 1.9,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 2.2
+          },
+          "type": "lightning",
+          "bonus": [
+            {
+              "when": {
+                "if": "target_has",
+                "tag": "moonfire"
+              },
+              "mult": 1.45
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "spring_rain",
+      "name": "Spring Rain",
+      "description": "Wash the party's wounds clean of poison and coax them to close.",
+      "level": 43,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 84
+        }
+      ],
+      "target": "self",
+      "cast": 1.8,
+      "spell": true,
+      "effects": {
+        "cleanse": {
+          "tags": [
+            "poison"
+          ],
+          "on": "party",
+          "limit": 1
+        },
+        "statuses": [
+          {
+            "id": "spring_rain",
+            "on": "party",
+            "duration": 12,
+            "tags": [
+              "hot"
+            ],
+            "periodic": {
+              "kind": "heal",
+              "total": {
+                "max_hp_pct": 0.15
+              }
+            }
+          }
+        ],
+        "school": "nature"
+      }
+    },
+    {
+      "id": "briarheart",
+      "name": "Briarheart",
+      "description": "Hide a healing seed under a companion's skin. It opens when they are badly wounded.",
+      "level": 52,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 92
+        }
+      ],
+      "target": "ally",
+      "range": 26,
+      "cast": 1.6,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "briarheart",
+            "on": "target",
+            "duration": 24,
+            "procs": [
+              {
+                "trigger": "on_low_hp",
+                "icd": 24,
+                "effects": {
+                  "heal": {
+                    "on": "self",
+                    "amount": {
+                      "max_hp_pct": 0.2
+                    }
+                  }
+                },
+                "hp_pct": 0.3
+              }
+            ]
+          }
+        ],
+        "school": "nature"
+      }
+    },
+    {
+      "id": "winter_orchard",
+      "name": "Winter Orchard",
+      "description": "Bury a patch of ground in frost. Held foes take the brunt of the storm.",
+      "level": 56,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 110
+        }
+      ],
+      "range": 27,
+      "cast": 2.2,
+      "spell": true,
+      "aoe": {
+        "radius": 5,
+        "targets": 4
+      },
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 1.6
+          },
+          "type": "cold",
+          "bonus": [
+            {
+              "when": {
+                "if": "target_has",
+                "tag": "root"
+              },
+              "mult": 1.65
+            }
+          ]
+        },
+        "statuses": [
+          {
+            "id": "winter_orchard",
+            "on": "target",
+            "duration": 7,
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": -0.35
+              }
+            ],
+            "tags": [
+              "snare"
+            ],
+            "group": "snare"
+          }
+        ]
+      }
     }
   ],
   "opening_trial": {
@@ -638,6 +880,54 @@
         {
           "if": "self_lacks",
           "tag": "heartwood_awakening"
+        }
+      ]
+    },
+    {
+      "ability": "kindred_sap",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.75
+        },
+        {
+          "if": "self_lacks",
+          "tag": "kindred_sap"
+        }
+      ]
+    },
+    {
+      "ability": "spring_rain",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.65
+        },
+        {
+          "if": "self_lacks",
+          "tag": "spring_rain"
+        }
+      ]
+    },
+    {
+      "ability": "briarheart",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.8
+        },
+        {
+          "if": "self_lacks",
+          "tag": "briarheart"
         }
       ]
     },
@@ -706,6 +996,29 @@
       ]
     },
     {
+      "ability": "winter_orchard",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "winter_orchard"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.5
+        }
+      ]
+    },
+    {
+      "ability": "summer_squall",
+      "when": [
+        {
+          "if": "target_has",
+          "tag": "moonfire"
+        }
+      ]
+    },
+    {
       "ability": "sun_sear"
     },
     {
@@ -720,7 +1033,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Bear-form Maul heals the Druid.",
+          "text": "While in bear form, hits have a chance to restore 2% of your maximum health.",
           "passives": [
             {
               "id": "warden_maul",
@@ -740,7 +1053,7 @@
                   "icd": 2,
                   "when": {
                     "if": "self_has",
-                    "tag": "form"
+                    "tag": "frost_bear"
                   }
                 }
               ]
@@ -749,12 +1062,17 @@
         },
         {
           "level": 35,
-          "text": "Great-Owl form glides from cliffs.",
-          "unsupported": "Travel, not combat."
+          "text": "Befriend Wildkin is a third less likely to break early.",
+          "augments": [
+            {
+              "ability": "befriend_wildkin",
+              "charm_break_mult": 0.666667
+            }
+          ]
         },
         {
           "level": 50,
-          "text": "Capstone: Wildshape is tougher.",
+          "text": "Wildshape is tougher.",
           "augments": [
             {
               "ability": "wildshape",
@@ -785,7 +1103,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "A second solar damage over time.",
+          "text": "Sun-Sear leaves a second burn that lasts 12 seconds.",
           "augments": [
             {
               "ability": "sun_sear",
@@ -813,12 +1131,17 @@
         },
         {
           "level": 35,
-          "text": "Sun-Sear no longer breaks Grasping Vines (+40% hold).",
-          "unsupported": "Root break chance per source is not modelled; Vines keep their standard chance."
+          "text": "Grasping Vines holds and slows for 40% longer.",
+          "augments": [
+            {
+              "ability": "grasping_vines",
+              "duration_mult": 1.4
+            }
+          ]
         },
         {
           "level": 50,
-          "text": "Capstone: Gale-Burst hits harder.",
+          "text": "Gale-Burst hits harder.",
           "augments": [
             {
               "ability": "gale_burst",
@@ -842,7 +1165,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Sap Regeneration also blooms an instant heal.",
+          "text": "Casting Sap Regeneration instantly heals you for 6% of your maximum health.",
           "augments": [
             {
               "ability": "sap_regeneration",
@@ -858,13 +1181,41 @@
         },
         {
           "level": 35,
-          "text": "Ironbark Thorns shared with the party.",
-          "unsupported": "Needs a party."
+          "text": "Ironbark Thorns also shields nearby companions for 4% of their health.",
+          "augments": [
+            {
+              "ability": "ironbark_thorns",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "ironbark_circle",
+                    "on": "allies",
+                    "duration": 15,
+                    "absorb": {
+                      "max_hp_pct": 0.04
+                    }
+                  }
+                ]
+              }
+            }
+          ]
         },
         {
           "level": 50,
-          "text": "Capstone: Star-Circle and campfire regeneration doubled.",
-          "unsupported": "Resting rules (world.json)."
+          "text": "Sap Regeneration restores an extra 4% of maximum health to your party on cast.",
+          "augments": [
+            {
+              "ability": "sap_regeneration",
+              "effects": {
+                "heal": {
+                  "on": "party",
+                  "amount": {
+                    "max_hp_pct": 0.04
+                  }
+                }
+              }
+            }
+          ]
         }
       ]
     }
@@ -932,6 +1283,159 @@
       "cast": 2.0,
       "description": "Breathe underwater.",
       "note": "Breathe under water for 30 minutes."
+    },
+    {
+      "id": "hedge_mouse",
+      "name": "Hedge Mouse",
+      "level": 7,
+      "kind": "buff",
+      "status": {
+        "id": "hedge_mouse",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 0.54
+        },
+        "form": "wharf_rat",
+        "mods": [
+          {
+            "stat": "stealth",
+            "value": 3
+          }
+        ]
+      },
+      "cast": 0.8,
+      "description": "Wear the shape of a miniature wharf rat. You keep your own skills. Slip closer before enemies notice you."
+    },
+    {
+      "id": "scuttle",
+      "name": "Scuttle",
+      "level": 12,
+      "kind": "buff",
+      "status": {
+        "id": "scuttle",
+        "on": "self",
+        "tags": [
+          "buff",
+          "water_breathing"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 1.45
+        },
+        "form": "shore_crab"
+      },
+      "cast": 0.8,
+      "description": "Wear the shape of a shore crab. You keep your own skills. Breathe underwater."
+    },
+    {
+      "id": "foster_litter",
+      "name": "Foster Litter",
+      "level": 23,
+      "kind": "buff",
+      "status": {
+        "id": "foster_litter",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.76,
+          "creature": "timber_wolf_pup",
+          "count": 3
+        }
+      },
+      "cast": 0.8,
+      "description": "Lead three wolf pups in your footsteps."
+    },
+    {
+      "id": "mountain_cat",
+      "name": "Mountain Cat",
+      "level": 33,
+      "kind": "buff",
+      "status": {
+        "id": "mountain_cat",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 0.82
+        },
+        "form": "crownlands_puma",
+        "mods": [
+          {
+            "stat": "detection",
+            "value": 8
+          }
+        ]
+      },
+      "cast": 0.8,
+      "description": "Wear the shape of a puma. You keep your own skills. Chart a wider stretch of land."
+    },
+    {
+      "id": "mother_of_bears",
+      "name": "Mother of Bears",
+      "level": 45,
+      "kind": "buff",
+      "status": {
+        "id": "mother_of_bears",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.38,
+          "creature": "polar_war_bear",
+          "count": 2
+        },
+        "mods": [
+          {
+            "stat": "sit_hp_pct",
+            "value": 0.25
+          }
+        ]
+      },
+      "cast": 0.8,
+      "description": "Lead two little white bears in your footsteps. Recover health faster while sitting."
+    },
+    {
+      "id": "king_of_the_wood",
+      "name": "King of the Wood",
+      "level": 57,
+      "kind": "buff",
+      "status": {
+        "id": "king_of_the_wood",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 1.08
+        },
+        "form": "young_griffin"
+      },
+      "cast": 0.8,
+      "description": "Wear the shape of a griffin. You keep your own skills."
     }
   ]
 }

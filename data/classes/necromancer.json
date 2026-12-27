@@ -322,10 +322,10 @@
     },
     {
       "id": "dominate_hollowed",
-      "description": "Bind an undead enemy to your will for a short time.",
-      "note": "Undead Mez (35s) OR Undead Charm (90s): makes Duskhollow Keep and Vault of the Pale Conclave the Necromancer's personal playground.",
+      "description": "Bind an undead enemy that resists ordinary charms. Dismiss your servant first. Beware when the bond breaks.",
       "name": "Dominate Hollowed",
-      "level": 30,
+      "level": 6,
+      "mana_cost_level": 30,
       "costs": [
         {
           "resource": "mana",
@@ -338,9 +338,9 @@
         "statuses": [
           {
             "id": "dominate_hollowed",
-            "duration": 90,
             "tags": [
-              "charm"
+              "charm",
+              "bind_undead"
             ],
             "cc": "charm"
           }
@@ -467,6 +467,286 @@
       },
       "description": "Empower your attacks for a short time.",
       "note": "Wraiths and doubled tick speed modelled as +35% damage."
+    },
+    {
+      "id": "grave_chill",
+      "name": "Grave Chill",
+      "description": "Slow the approach of a foe. A diseased target suffers a deeper chill.",
+      "level": 21,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 34
+        }
+      ],
+      "range": 25,
+      "cast": 1.3,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 1.2
+          },
+          "type": "cold",
+          "bonus": [
+            {
+              "when": {
+                "if": "target_has",
+                "tag": "disease"
+              },
+              "mult": 1.55
+            }
+          ]
+        },
+        "statuses": [
+          {
+            "id": "grave_chill",
+            "on": "target",
+            "duration": 9,
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": -0.38
+              }
+            ],
+            "tags": [
+              "snare"
+            ],
+            "group": "snare"
+          }
+        ]
+      }
+    },
+    {
+      "id": "marrow_gift",
+      "name": "Marrow Gift",
+      "description": "Give your blood to your servant, knitting bones together and breaking snares.",
+      "level": 27,
+      "costs": [
+        {
+          "resource": "hp",
+          "pct_of_max": 0.09
+        },
+        {
+          "resource": "mana",
+          "amount": 26
+        }
+      ],
+      "target": "self",
+      "spell": true,
+      "requires": [
+        {
+          "if": "pet_present"
+        }
+      ],
+      "effects": {
+        "heal": {
+          "on": "pet",
+          "amount": {
+            "max_hp_pct": 0.3
+          }
+        },
+        "cleanse": {
+          "tags": [
+            "snare",
+            "root"
+          ],
+          "on": "pet"
+        },
+        "school": "shadow"
+      }
+    },
+    {
+      "id": "last_confession",
+      "name": "Last Confession",
+      "description": "Leech the last secrets of a wounded foe to mend yourself.",
+      "level": 32,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 48
+        }
+      ],
+      "range": 24,
+      "cast": 1.5,
+      "spell": true,
+      "requires": [
+        {
+          "if": "target_hp_below",
+          "pct": 0.35
+        }
+      ],
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 2.65
+          },
+          "type": "shadow",
+          "lifesteal": 0.68
+        }
+      }
+    },
+    {
+      "id": "borrowed_skin",
+      "name": "Borrowed Skin",
+      "description": "Protect an ally from harm by binding your own flesh to them.",
+      "level": 39,
+      "costs": [
+        {
+          "resource": "hp",
+          "pct_of_max": 0.12
+        },
+        {
+          "resource": "mana",
+          "amount": 32
+        }
+      ],
+      "target": "ally",
+      "range": 22,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "borrowed_skin",
+            "on": "target",
+            "duration": 10,
+            "absorb": {
+              "max_hp_pct": 0.18
+            }
+          }
+        ],
+        "school": "disease"
+      }
+    },
+    {
+      "id": "whispering_crypt",
+      "name": "Whispering Crypt",
+      "description": "Smother hostile incantations as the dead whisper in nearby ears.",
+      "level": 46,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 86
+        }
+      ],
+      "range": 25,
+      "cast": 1.3,
+      "spell": true,
+      "aoe": {
+        "radius": 4,
+        "targets": 3
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "whispering_crypt",
+            "on": "target",
+            "duration": 3,
+            "cc": "silence",
+            "tags": [
+              "silence"
+            ]
+          }
+        ],
+        "school": "shadow"
+      }
+    },
+    {
+      "id": "pale_hunger",
+      "name": "Pale Hunger",
+      "description": "Lend a pet the power to drink life from its victims with each successful strike.",
+      "level": 54,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 84
+        }
+      ],
+      "target": "self",
+      "cast": 1.6,
+      "spell": true,
+      "requires": [
+        {
+          "if": "pet_present"
+        }
+      ],
+      "effects": {
+        "statuses": [
+          {
+            "id": "pale_hunger",
+            "on": "pet",
+            "duration": 12,
+            "procs": [
+              {
+                "trigger": "on_hit",
+                "icd": 1.5,
+                "effects": {
+                  "damage": {
+                    "amount": {
+                      "spell": 0.45
+                    },
+                    "type": "shadow",
+                    "lifesteal": 0.75
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "school": "shadow"
+      }
+    },
+    {
+      "id": "fever_pitch",
+      "name": "Fever Pitch",
+      "description": "Exploit the afflictions on your enemy. Poison and disease each fuel the fever.",
+      "level": 57,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 110
+        }
+      ],
+      "range": 27,
+      "cast": 2,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 2.1
+          },
+          "type": "disease",
+          "bonus": [
+            {
+              "when": {
+                "if": "target_has",
+                "tag": "disease"
+              },
+              "mult": 1.4
+            },
+            {
+              "when": {
+                "if": "target_has",
+                "tag": "poison"
+              },
+              "mult": 1.4
+            }
+          ]
+        },
+        "statuses": [
+          {
+            "id": "fever_pitch",
+            "on": "target",
+            "duration": 8,
+            "mods": [
+              {
+                "stat": "healing_taken_pct",
+                "value": -0.5
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "opening_trial": {
@@ -490,6 +770,42 @@
       "when": [
         {
           "if": "pet_absent"
+        }
+      ]
+    },
+    {
+      "ability": "marrow_gift",
+      "when": [
+        {
+          "if": "pet_hp_below",
+          "pct": 0.5
+        },
+        {
+          "if": "self_hp_above",
+          "pct": 0.6
+        }
+      ]
+    },
+    {
+      "ability": "borrowed_skin",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.7
+        },
+        {
+          "if": "self_hp_above",
+          "pct": 0.4
+        },
+        {
+          "if": "self_lacks",
+          "tag": "borrowed_skin"
         }
       ]
     },
@@ -545,6 +861,21 @@
       ]
     },
     {
+      "ability": "whispering_crypt",
+      "when": [
+        {
+          "if": "target_casting"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "silence"
+        }
+      ]
+    },
+    {
+      "ability": "last_confession"
+    },
+    {
       "ability": "creeping_rot",
       "when": [
         {
@@ -569,6 +900,18 @@
         {
           "if": "target_lacks",
           "tag": "plague_of_morvath"
+        }
+      ]
+    },
+    {
+      "ability": "pale_hunger",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "pet_lacks",
+          "tag": "pale_hunger"
         }
       ]
     },
@@ -603,6 +946,33 @@
       ]
     },
     {
+      "ability": "grave_chill",
+      "when": [
+        {
+          "if": "target_has",
+          "tag": "disease"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "grave_chill"
+        }
+      ]
+    },
+    {
+      "ability": "fever_pitch",
+      "when": [
+        {
+          "if": "target_has",
+          "tag": "disease"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.4
+        }
+      ]
+    },
+    {
       "ability": "withering_curse",
       "when": [
         {
@@ -623,7 +993,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Bone-Servant evolves into a Lich-Guard (+40% pet health and threat).",
+          "text": "Your servant gains 6% pet power.",
           "passives": [
             {
               "id": "ossuary_bond",
@@ -631,17 +1001,16 @@
               "toggle": true,
               "mods": [
                 {
-                  "stat": "damage_taken_pct",
-                  "value": -0.04
+                  "stat": "pet_power_pct",
+                  "value": 0.06
                 }
               ]
             }
-          ],
-          "unsupported": "Pet power on the pet itself is not modelled yet."
+          ]
         },
         {
           "level": 35,
-          "text": "Vampiric Lifetap splashes 50% healing onto the pet.",
+          "text": "Vampiric Lifetap also heals your servant.",
           "augments": [
             {
               "ability": "vampiric_lifetap",
@@ -675,7 +1044,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Damage over time can critically strike.",
+          "text": "Your critical chance rises by 5 percentage points.",
           "passives": [
             {
               "id": "weaver_crit",
@@ -692,7 +1061,7 @@
         },
         {
           "level": 35,
-          "text": "Blood-Boil and Plague of Morvath +30%.",
+          "text": "Blood-Boil leaves an extra 12 seconds of shadow damage.",
           "augments": [
             {
               "ability": "blood_boil",
@@ -720,7 +1089,7 @@
         },
         {
           "level": 50,
-          "text": "Capstone: a bonus poison damage over time.",
+          "text": "Creeping Rot also inflicts poison for 15 seconds.",
           "augments": [
             {
               "ability": "creeping_rot",
@@ -756,7 +1125,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Lich Form stops draining health below 35%.",
+          "text": "Below 35% health, taking a hit can restore a little health once every 3 seconds.",
           "passives": [
             {
               "id": "siphon_ward",
@@ -784,25 +1153,37 @@
         },
         {
           "level": 35,
-          "text": "Mana Twitch at 1:1.",
-          "unsupported": "Needs an ally."
+          "text": "Marrow Gift restores another 5% of your servant’s maximum health.",
+          "augments": [
+            {
+              "ability": "marrow_gift",
+              "effects": {
+                "heal": {
+                  "on": "pet",
+                  "amount": {
+                    "max_hp_pct": 0.05
+                  }
+                }
+              }
+            }
+          ]
         },
         {
           "level": 50,
-          "text": "Capstone: Vampiric Lifetap pulses minor healing to the party.",
+          "text": "Vampiric Lifetap heals nearby companions for 2% of their health.",
           "augments": [
             {
               "ability": "vampiric_lifetap",
               "effects": {
                 "heal": {
+                  "on": "allies",
                   "amount": {
                     "max_hp_pct": 0.02
                   }
                 }
               }
             }
-          ],
-          "unsupported": "The party part."
+          ]
         }
       ]
     }
@@ -856,6 +1237,151 @@
       "party": false,
       "cast": 2.0,
       "note": "Float, breathe water and see the unseen for 20 minutes, the way the dead do."
+    },
+    {
+      "id": "grave_lantern",
+      "name": "Grave Lantern",
+      "level": 7,
+      "kind": "buff",
+      "status": {
+        "id": "grave_lantern",
+        "on": "self",
+        "tags": [
+          "buff",
+          "light"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "orbit",
+          "scale": 0.73,
+          "creature": "grave_wisp",
+          "count": 1
+        }
+      },
+      "cast": 0.8,
+      "description": "Surround yourself with a little grave wisp circling in the air. Light the way."
+    },
+    {
+      "id": "funeral_procession",
+      "name": "Funeral Procession",
+      "level": 12,
+      "kind": "buff",
+      "status": {
+        "id": "funeral_procession",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.83,
+          "creature": "ivory_skeleton",
+          "count": 3
+        }
+      },
+      "cast": 0.8,
+      "description": "Lead three skeletons in your footsteps."
+    },
+    {
+      "id": "borrowed_bones",
+      "name": "Borrowed Bones",
+      "level": 23,
+      "kind": "buff",
+      "status": {
+        "id": "borrowed_bones",
+        "on": "self",
+        "tags": [
+          "buff",
+          "invisible_undead"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 1.0
+        },
+        "form": "ivory_skeleton"
+      },
+      "cast": 0.8,
+      "description": "Wear the shape of a skeleton. You keep your own skills. Pass unnoticed by most undead."
+    },
+    {
+      "id": "carrion_brood",
+      "name": "Carrion Brood",
+      "level": 33,
+      "kind": "buff",
+      "status": {
+        "id": "carrion_brood",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.68,
+          "creature": "spider_hatchling",
+          "count": 4
+        }
+      },
+      "cast": 0.8,
+      "description": "Lead four spiders in your footsteps."
+    },
+    {
+      "id": "small_death",
+      "name": "Small Death",
+      "level": 45,
+      "kind": "buff",
+      "status": {
+        "id": "small_death",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 0.4
+        },
+        "form": "bone_vanguard",
+        "mods": [
+          {
+            "stat": "stealth",
+            "value": 3
+          }
+        ]
+      },
+      "cast": 0.8,
+      "description": "Wear the shape of a miniature skeletal guard. You keep your own skills. Slip closer before enemies notice you."
+    },
+    {
+      "id": "the_unburied_sea",
+      "name": "The Unburied Sea",
+      "level": 57,
+      "kind": "buff",
+      "status": {
+        "id": "the_unburied_sea",
+        "on": "self",
+        "tags": [
+          "buff",
+          "water_breathing"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "orbit",
+          "scale": 0.26,
+          "creature": "highland_spirit",
+          "count": 3
+        }
+      },
+      "cast": 0.8,
+      "description": "Surround yourself with three little highland spirits circling in the air. Breathe underwater."
     }
   ]
 }

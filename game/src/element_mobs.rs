@@ -51,10 +51,13 @@ impl WildElement {
         Ok(Some(Self { figure, body: ElementBody::default(), time: 0.0, strike: None }))
     }
 
+    pub(crate) fn aloft(self) -> Self {
+        Self { body: ElementBody::aloft(), ..self }
+    }
+
     pub fn update(&mut self, world: &mut World, looks: &Summons, entity: EntityId, now: &Now) -> EngineResult<()> {
         if !now.near {
-            self.body.remove(world);
-            self.body = ElementBody::default();
+            self.body.reset(world);
             return Ok(());
         }
         let look = &looks.bodies[&self.figure];

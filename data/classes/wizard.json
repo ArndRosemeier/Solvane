@@ -557,6 +557,254 @@
           }
         ]
       }
+    },
+    {
+      "id": "forked_spark",
+      "name": "Forked Spark",
+      "description": "Spend a charge to fork lightning between enemies near your target.",
+      "level": 21,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 32
+        },
+        {
+          "resource": "ley_charge",
+          "amount": 1
+        }
+      ],
+      "range": 30,
+      "cast": 1.2,
+      "spell": true,
+      "aoe": {
+        "radius": 5,
+        "targets": 3
+      },
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 1.45
+          },
+          "type": "lightning"
+        }
+      }
+    },
+    {
+      "id": "frozen_wake",
+      "name": "Frozen Wake",
+      "description": "Spend a charge to fling enemies away and slow them as they return.",
+      "level": 31,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 35
+        },
+        {
+          "resource": "ley_charge",
+          "amount": 1
+        }
+      ],
+      "spell": true,
+      "aoe": {
+        "radius": 4,
+        "targets": 3
+      },
+      "effects": {
+        "movement": {
+          "knockback": 7
+        },
+        "statuses": [
+          {
+            "id": "frozen_wake",
+            "on": "target",
+            "duration": 6,
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": -0.42
+              }
+            ],
+            "tags": [
+              "snare"
+            ],
+            "group": "snare"
+          }
+        ],
+        "school": "cold"
+      }
+    },
+    {
+      "id": "seal_of_silence",
+      "name": "Seal of Silence",
+      "description": "Bind an enemy's voice. A silenced caster gives your party time to regroup.",
+      "level": 38,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 52
+        },
+        {
+          "resource": "ley_charge",
+          "amount": 2
+        }
+      ],
+      "range": 26,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "seal_of_silence",
+            "on": "target",
+            "duration": 5,
+            "cc": "silence",
+            "tags": [
+              "silence"
+            ]
+          }
+        ],
+        "school": "arcane"
+      }
+    },
+    {
+      "id": "spell_mirror",
+      "name": "Spell Mirror",
+      "description": "Spend charges to wrap a companion in a reflective ward. Melee blows draw a flash of arcane fire.",
+      "level": 46,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 54
+        },
+        {
+          "resource": "ley_charge",
+          "amount": 2
+        }
+      ],
+      "target": "ally",
+      "range": 26,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "spell_mirror",
+            "on": "target",
+            "duration": 10,
+            "mods": [
+              {
+                "stat": "resist_all",
+                "value": 22
+              }
+            ],
+            "procs": [
+              {
+                "trigger": "on_struck",
+                "icd": 2,
+                "effects": {
+                  "damage": {
+                    "amount": {
+                      "spell": 0.6
+                    },
+                    "type": "arcane"
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "school": "arcane"
+      }
+    },
+    {
+      "id": "running_flame",
+      "name": "Running Flame",
+      "description": "Hurl fire while running to build a Ley Charge. The burn continues after you move on.",
+      "level": 54,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 80
+        }
+      ],
+      "range": 30,
+      "cast": 1.6,
+      "cast_while_moving": true,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "running_flame",
+            "on": "target",
+            "duration": 9,
+            "tags": [
+              "dot"
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "spell": 2.4
+              },
+              "type": "fire"
+            }
+          }
+        ],
+        "resources": [
+          {
+            "resource": "ley_charge",
+            "on": "self",
+            "amount": 1
+          }
+        ],
+        "school": "fire"
+      }
+    },
+    {
+      "id": "fault_in_the_sky",
+      "name": "Fault in the Sky",
+      "description": "Break a burning target's defences with a rare piercing flash of starlight.",
+      "level": 57,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 145
+        },
+        {
+          "resource": "ley_charge",
+          "amount": 2
+        }
+      ],
+      "range": 32,
+      "cast": 1.9,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 2.55
+          },
+          "type": "astral",
+          "bonus": [
+            {
+              "when": {
+                "if": "target_has",
+                "tag": "running_flame"
+              },
+              "mult": 1.7
+            }
+          ]
+        },
+        "statuses": [
+          {
+            "id": "sky_fault",
+            "on": "target",
+            "duration": 6,
+            "mods": [
+              {
+                "stat": "resist_all",
+                "value": -22
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "opening_trial": {
@@ -578,6 +826,38 @@
       "ability": "arcane_counterspell"
     },
     {
+      "ability": "seal_of_silence",
+      "when": [
+        {
+          "if": "target_casting"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "silence"
+        }
+      ]
+    },
+    {
+      "ability": "frozen_wake",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "distance_below",
+          "m": 4
+        },
+        {
+          "if": "target_lacks",
+          "tag": "root"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "snare"
+        }
+      ]
+    },
+    {
       "ability": "phase_blink",
       "when": [
         {
@@ -595,6 +875,25 @@
           "if": "self_resource_pct_above",
           "resource": "mana",
           "pct": 0.4
+        }
+      ]
+    },
+    {
+      "ability": "spell_mirror",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.7
+        },
+        {
+          "if": "self_lacks",
+          "tag": "spell_mirror"
         }
       ]
     },
@@ -692,7 +991,40 @@
       ]
     },
     {
+      "ability": "fault_in_the_sky",
+      "when": [
+        {
+          "if": "target_has",
+          "tag": "running_flame"
+        }
+      ]
+    },
+    {
+      "ability": "running_flame",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "running_flame"
+        }
+      ]
+    },
+    {
       "ability": "sunstrike_charged"
+    },
+    {
+      "ability": "forked_spark",
+      "when": [
+        {
+          "if": "self_resource_at_least",
+          "resource": "ley_charge",
+          "amount": 3
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.6
+        }
+      ]
     },
     {
       "ability": "ember_dart",
@@ -1068,6 +1400,154 @@
       "party": false,
       "cast": 2.0,
       "note": "Send a floating eye ahead for a minute."
+    },
+    {
+      "id": "apprentice_sparks",
+      "name": "Apprentice Sparks",
+      "level": 7,
+      "kind": "buff",
+      "status": {
+        "id": "apprentice_sparks",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "orbit",
+          "scale": 0.14,
+          "creature": "fire_elemental",
+          "count": 2
+        }
+      },
+      "cast": 0.8,
+      "description": "Surround yourself with two little fire spirits circling in the air."
+    },
+    {
+      "id": "bottled_stars",
+      "name": "Bottled Stars",
+      "level": 12,
+      "kind": "buff",
+      "status": {
+        "id": "bottled_stars",
+        "on": "self",
+        "tags": [
+          "buff",
+          "light"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "orbit",
+          "scale": 0.53,
+          "creature": "grave_wisp",
+          "count": 4
+        }
+      },
+      "cast": 0.8,
+      "description": "Surround yourself with four little grave wisps circling in the air. Light the way."
+    },
+    {
+      "id": "living_cairn",
+      "name": "Living Cairn",
+      "level": 23,
+      "kind": "buff",
+      "status": {
+        "id": "living_cairn",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 0.51
+        },
+        "form": "earth_elemental",
+        "mods": [
+          {
+            "stat": "detection",
+            "value": 8
+          }
+        ]
+      },
+      "cast": 0.8,
+      "description": "Wear the shape of a miniature stone elemental. You keep your own skills. Chart a wider stretch of land."
+    },
+    {
+      "id": "unstable_growth",
+      "name": "Unstable Growth",
+      "level": 33,
+      "kind": "buff",
+      "status": {
+        "id": "unstable_growth",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 1.73
+        }
+      },
+      "cast": 0.8,
+      "description": "Tower over your companions. Your reach and footing stay the same."
+    },
+    {
+      "id": "drakes_apprentice",
+      "name": "Drake’s Apprentice",
+      "level": 45,
+      "kind": "buff",
+      "status": {
+        "id": "drakes_apprentice",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.55,
+          "creature": "canyon_drake_hatchling",
+          "count": 1
+        }
+      },
+      "cast": 0.8,
+      "description": "Lead a little young drake in your footsteps."
+    },
+    {
+      "id": "walking_orrery",
+      "name": "Walking Orrery",
+      "level": 57,
+      "kind": "buff",
+      "status": {
+        "id": "walking_orrery",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "orbit",
+          "scale": 0.36,
+          "creature": "air_elemental",
+          "count": 4
+        },
+        "mods": [
+          {
+            "stat": "sit_hp_pct",
+            "value": 0.25
+          }
+        ]
+      },
+      "cast": 0.8,
+      "description": "Surround yourself with four little air spirits circling in the air. Recover health faster while sitting."
     }
   ]
 }

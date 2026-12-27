@@ -67,6 +67,7 @@ mod recovery_tests;
 pub use recovery::{Gauge, Part as RecoveryPart, RecoveryRates, Source as RecoverySource};
 mod pet_orders;
 mod threat;
+use threat::ThreatChange;
 pub use pet_orders::{PetCommand, PetStance};
 
 #[cfg(test)]
@@ -342,11 +343,20 @@ enum Swings {
     On,
 }
 
+/// Resolved once on landing, before a charm changes the target's side.
+struct StatusTiming {
+    duration: f32,
+    charm_break: Option<f32>,
+}
+
 /// What a charm took from a mob, given back when it breaks.
+/// Mutate only via Fight::charm, check_charm and free_charmed.
 #[derive(Debug, Clone, Copy)]
 struct Charmed {
     side: Side,
     team: u16,
+    /// Per-check risk at landing, before the caster's live DEX bonus.
+    break_chance: f32,
     /// When the next break roll comes (`combat.cc.charm_check`).
     check_at: f32,
 }
@@ -378,12 +388,12 @@ pub struct Unit {
     cast: Option<Cast>,
     swing_ready: f32,
     target: Option<UnitId>,
-    /// Threat this unit holds against each other unit (mobs use it).
+    /// Mutate only via Fight::record_threat for gains and combat cleanup for losses.
     threat: threat::Threat,
     owner: Option<UnitId>,
     /// Mutate only via Fight::command_pet (guests mirror the host).
     orders: pet_orders::PetOrders,
-    /// Mutate only via Fight::summon and Fight::mark_dead (guests mirror the host).
+    /// Mutate only via Fight::summon, charm, free_charmed and mark_dead (guests mirror the host).
     pet: Option<UnitId>,
     /// The pet template it was summoned from (`pets` in `mobs.json`).
     pet_kind: Option<String>,
@@ -1103,10 +1113,7 @@ impl<'r> Fight<'r> {
             self.join_combat(u);
             return;
         }
-        if self.units[mob].threat.on(who) <= 0.0 {
-            self.units[mob].threat.set(who, 1.0);
-            self.combat_refs.insert(mob);
-        }
+        self.record_threat(mob, who, ThreatChange::Notice);
         if !self.units[mob].controlled
             && self.units[mob].target.is_none_or(|t| !self.units[t].alive)
         {
@@ -1154,7 +1161,7 @@ impl<'r> Fight<'r> {
         self.end_cast(id, CastStop::Disengaged);
         for &o in &self.combat_refs {
             if o != id {
-                self.units[o].threat.set(id, 0.0);
+                self.units[o].threat.forget(id);
                 if foes_look_away && self.units[o].side == Side::Mobs && self.units[o].target == Some(id) {
                     self.units[o].target = None;
                 }
@@ -1165,7 +1172,8 @@ impl<'r> Fight<'r> {
         }
     }
 
-    /// A mob that gave up (leash): out of combat, every status gone, full health.
+    /// A mob gives up the chase. Clear the encounter but keep its wounds.
+    /// Fight::regen handles recovery both on the walk home and after arrival.
     pub fn reset(&mut self, id: UnitId) {
         self.disengage(id);
         // A new pull always opens with its warning. Release anyone still
@@ -1200,7 +1208,7 @@ impl<'r> Fight<'r> {
         for status in gone {
             self.emit(|_| FightEvent::StatusOff { unit: id, status });
         }
-        self.rest_to_full(id);
+        self.cap_hp(id);
     }
 
     /// Players whose fight is over leave combat: no living foe in combat
@@ -1595,9 +1603,8 @@ impl<'r> Fight<'r> {
                     && self.units[p].target == Some(m)
                     && self.units[p].owner.is_none()
                 {
-                    self.units[m].threat.add(p, 1.0);
+                    self.record_threat(m, p, ThreatChange::Add(1.0));
                     self.units[m].target = Some(p);
-                    self.combat_refs.insert(m);
                 }
             }
         }
@@ -1667,8 +1674,7 @@ impl<'r> Fight<'r> {
     /// `mob` holds `v` threat on `who` (a test: the ability sweep gives a
     /// threat drop something to drop).
     pub fn set_threat(&mut self, mob: UnitId, who: UnitId, v: f32) {
-        self.units[mob].threat.set(who, v);
-        self.combat_refs.insert(mob);
+        self.record_threat(mob, who, ThreatChange::Set(v));
     }
 
     /// Sets one of `id`'s pools to `v`, within 0 and its maximum: a test
@@ -1771,6 +1777,13 @@ impl<'r> Fight<'r> {
         let u = &self.units[id];
         let from_attrs = self.attr_bonus(id, Derived::MaxHp).max(0.0);
         (u.sheet.max_hp + from_attrs) * (1.0 + self.stat(id, Stat::MaxHpPct)) * self.pet_power(id)
+    }
+
+    /// Losing a health buff can lower the ceiling. Never heal up to it.
+    fn cap_hp(&mut self, id: UnitId) -> f32 {
+        let max = self.max_hp(id);
+        self.units[id].hp = self.units[id].hp.min(max);
+        max
     }
 
     fn pool_max(&self, id: UnitId, r: Resource) -> f32 {
@@ -1926,9 +1939,11 @@ impl<'r> Fight<'r> {
                 group: None,
                 max_stacks: 1,
                 break_chance_on_hit: 0.0,
+                charm_break_mult: 1.0,
                 resist: None,
                 unresistable: true,
                 form: None,
+                pastime: None,
             },
         );
         true
@@ -2596,6 +2611,8 @@ impl<'r> Fight<'r> {
         } else {
             area.targets
         };
+        // A knockback moves the first target. The wave still starts at the point of impact.
+        let centre = self.units[target].pos;
         let mut hits = 0;
         if target == user {
             // Self-centred: only the user's own share lands on the user.
@@ -2603,7 +2620,6 @@ impl<'r> Fight<'r> {
         } else if self.land_part(user, ab, target, ctx, Part::Whole) {
             hits += 1;
         }
-        let centre = self.units[target].pos;
         for id in 0..self.units.len() {
             if hits >= cap {
                 break;
@@ -2688,7 +2704,7 @@ impl<'r> Fight<'r> {
             });
             let name = self.units[user].sheet.name.clone();
             self.say(|| format!("{name} switches a power off"));
-            self.units[user].hp = self.units[user].hp.min(self.max_hp(user));
+            self.cap_hp(user);
             return;
         }
         // A hostile act starts the fight between the two (a pull).
@@ -2890,8 +2906,7 @@ impl<'r> Fight<'r> {
             // every foe's list, as a wipe does.
             for m in 0..self.units.len() {
                 if self.foes(m, user) && self.units[m].threat.on(user) > 0.0 {
-                    let t = &mut self.units[m].threat;
-                    t.set(user, t.on(user) * (1.0 - th.drop_pct));
+                    self.units[m].threat.reduce(user, th.drop_pct);
                 }
             }
             return;
@@ -2900,18 +2915,14 @@ impl<'r> Fight<'r> {
             return;
         }
         if th.flat != 0.0 {
-            self.units[target].threat.add(user, th.flat);
-            self.combat_refs.insert(target);
+            self.add_threat(target, user, th.flat);
         }
         if th.taunt {
-            let threat = &mut self.units[target].threat;
-            threat.set(user, threat.top() * 1.1 + 1.0);
-            self.combat_refs.insert(target);
+            self.record_threat(target, user, ThreatChange::Taunt);
             self.set_target(target, user);
         }
         if th.drop_pct > 0.0 {
-            let threat = &mut self.units[target].threat;
-            threat.set(user, threat.on(user) * (1.0 - th.drop_pct));
+            self.units[target].threat.reduce(user, th.drop_pct);
         }
     }
 
@@ -3228,25 +3239,22 @@ impl<'r> Fight<'r> {
         })
     }
 
-    fn apply_status(&mut self, user: UnitId, holder: UnitId, def: &StatusDef, ctx: Ctx) {
-        if !self.units[holder].alive {
-            return;
-        }
+    fn status_timing(&mut self, user: UnitId, holder: UnitId, def: &StatusDef) -> Option<StatusTiming> {
         let hostile = self.foes(holder, user);
         if hostile {
             if let Some(cc) = def.cc {
-                if self.units[holder].sheet.immune.contains(&cc) {
+                if self.units[holder].sheet.immune_to(def) {
                     let who = self.units[holder].sheet.name.clone();
                     self.say(|| format!("{who} is immune to {cc:?}"));
                     self.emit_immune(user, holder, &def.id);
-                    return;
+                    return None;
                 }
                 if self.above_control_cap(user, holder, cc) {
                     let who = self.units[holder].sheet.name.clone();
                     self.say(|| format!("{who} is too high level for {cc:?}"));
                     self.units[user].metrics.resisted += 1;
                     self.emit_immune(user, holder, &def.id);
-                    return;
+                    return None;
                 }
             }
             let mut land = self.land_chance(user, holder, self.status_channel(def));
@@ -3265,17 +3273,20 @@ impl<'r> Fight<'r> {
                     cause: f.cause(),
                     status,
                 });
-                return;
+                return None;
             }
         }
-        // Hostile CC: the caster's DEX lengthens Mez and Charm; repeats of some kinds shorten.
+        let mut duration = if def.toggle { f32::INFINITY } else { def.duration };
+        let mut charm_break = None;
         let mut dur_mult = 1.0;
         if let (true, Some(cc)) = (hostile, def.cc) {
             let rules = &self.rules.combat.cc;
-            if rules.duration_kinds.contains(&cc) {
-                dur_mult += (self.units[user].sheet.cc_duration
-                    + self.attr_bonus(user, Derived::CcDuration))
-                .clamp(0.0, rules.duration_cap);
+            if cc == Cc::Charm {
+                let band = rules.charm_at(self.control_gap(user, holder))?;
+                duration = band.seconds;
+                charm_break = Some(band.break_chance * def.charm_break_mult);
+            } else if rules.duration_kinds.contains(&cc) {
+                dur_mult += self.control_bonus(user);
             }
             if self.diminishes(user, cc) {
                 let now = self.t;
@@ -3291,17 +3302,22 @@ impl<'r> Fight<'r> {
                         let who = self.units[holder].sheet.name.clone();
                         self.say(|| format!("{who} is hardened against {cc:?} for now"));
                         self.emit_immune(user, holder, &def.id);
-                        return;
+                        return None;
                     }
                 }
             }
         }
-        let def = Arc::new(def.clone());
-        let duration = if def.toggle {
-            f32::INFINITY
-        } else {
-            def.duration * dur_mult
+        Some(StatusTiming { duration: duration * dur_mult, charm_break })
+    }
+
+    fn apply_status(&mut self, user: UnitId, holder: UnitId, def: &StatusDef, ctx: Ctx) {
+        if !self.units[holder].alive {
+            return;
+        }
+        let Some(StatusTiming { duration, charm_break }) = self.status_timing(user, holder, def) else {
+            return;
         };
+        let def = Arc::new(def.clone());
         // Stacking groups (CMB-15): the same id refreshes or stacks; another
         // member of the group gives way to a stronger one or blocks a weaker one.
         if let Some(g) = &def.group {
@@ -3409,8 +3425,8 @@ impl<'r> Fight<'r> {
             status,
             from: user,
         });
-        if hostile && def.cc == Some(Cc::Charm) {
-            self.charm(user, holder);
+        if let Some(chance) = charm_break {
+            self.charm(user, holder, chance);
         }
     }
 
@@ -3428,17 +3444,22 @@ impl<'r> Fight<'r> {
     /// `id` (a mob a charm just took hold of) fights for `owner` as its
     /// pet until the charm ends ([`Fight::free_charmed`]). An earlier pet
     /// goes: a summon is dismissed, a charmed mob is let go.
-    fn charm(&mut self, owner: UnitId, id: UnitId) {
+    fn charm(&mut self, owner: UnitId, id: UnitId, break_chance: f32) {
         if let Some(old) = self.pet_of(owner) {
             self.dismiss_pet(old);
         }
         self.disengage(id);
-        let check_at = self.t + self.rules.combat.cc.charm_check;
+        let check_at = if break_chance > 0.0 {
+            self.t + self.rules.combat.cc.charm_check
+        } else {
+            f32::INFINITY
+        };
         let (side, team) = (self.units[owner].side, self.units[owner].team);
         let u = &mut self.units[id];
         u.charmed = Some(Charmed {
             side: u.side,
             team: u.team,
+            break_chance,
             check_at,
         });
         u.side = side;
@@ -3493,28 +3514,33 @@ impl<'r> Fight<'r> {
         }
     }
 
-    /// Ends a charm now and then (`combat.cc.charm_check`, the charmer's
-    /// DEX holds it longer), and when its time is up.
+    /// Time left on the actual bond, including modifiers and repeat penalties.
+    /// Infinity means permanent. Guests use the same host expiry.
+    pub fn charm_remaining(&self, id: UnitId) -> Option<f32> {
+        let pet = self.units.get(id)?;
+        pet.charmed.as_ref()?;
+        pet.statuses(self.t).find_map(|(def, left, ..)| {
+            (def.cc == Some(Cc::Charm)).then_some(left.max(0.0))
+        })
+    }
+
+    /// Losing the status or owner releases even a permanent charm.
     fn check_charm(&mut self, id: UnitId) {
         let Some(c) = self.units[id].charmed else {
             return;
         };
-        let rules = &self.rules.combat.cc;
-        let mut held = self.has_cc(id, Cc::Charm) && self.units[id].owner.is_some();
-        if held && self.t >= c.check_at {
-            let owner = self.units[id].owner.expect("checked above");
-            let hold = (self.units[owner].sheet.cc_duration
-                + self.attr_bonus(owner, Derived::CcDuration))
-            .clamp(0.0, 1.0);
-            let chance = rules.charm_break_chance * (1.0 - hold);
-            let next = self.t + rules.charm_check;
-            if let Some(cm) = &mut self.units[id].charmed {
-                cm.check_at = next;
-            }
-            held = !self.rng.chance(chance);
-        }
-        if !held {
+        let Some(owner) = self.pet_owner(id).filter(|_| self.charm_remaining(id).is_some()) else {
             self.free_charmed(id);
+            return;
+        };
+        if self.t < c.check_at {
+            return;
+        }
+        let chance = c.break_chance * (1.0 - self.control_bonus(owner));
+        if self.rng.chance(chance) {
+            self.free_charmed(id);
+        } else if let Some(cm) = &mut self.units[id].charmed {
+            cm.check_at = self.t + self.rules.combat.cc.charm_check;
         }
     }
 
@@ -3576,10 +3602,23 @@ impl<'r> Fight<'r> {
         m * self.pet_power(user) * self.posture_multiplier(user, target, ctx.periodic)
     }
 
+    fn control_bonus(&self, user: UnitId) -> f32 {
+        (self.units[user].sheet.cc_duration + self.attr_bonus(user, Derived::CcDuration))
+            .clamp(0.0, self.rules.combat.cc.duration_cap)
+    }
+
+    fn control_gap(&self, user: UnitId, target: UnitId) -> i32 {
+        self.units[target].sheet.level as i32 - self.units[user].sheet.level as i32
+    }
+
     fn above_control_cap(&self, user: UnitId, target: UnitId, cc: Cc) -> bool {
-        self.rules.combat.cc.level_cap.get(&cc).is_some_and(|cap| {
-            self.units[target].sheet.level as i32 - self.units[user].sheet.level as i32 > *cap
-        })
+        let rules = &self.rules.combat.cc;
+        let gap = self.control_gap(user, target);
+        if cc == Cc::Charm {
+            rules.charm_at(gap).is_none()
+        } else {
+            rules.level_cap.get(&cc).is_some_and(|cap| gap > *cap)
+        }
     }
 
     fn diminishes(&self, user: UnitId, cc: Cc) -> bool {
@@ -3977,7 +4016,7 @@ impl<'r> Fight<'r> {
         let before = self.units[killer].threat.on(owner);
         self.aggro(killer, owner);
         if self.units[killer].threat.on(owner) > 0.0 {
-            self.units[killer].threat.set(owner, before + amount);
+            self.record_threat(killer, owner, ThreatChange::Set(before + amount));
         }
     }
 
@@ -3985,10 +4024,7 @@ impl<'r> Fight<'r> {
         if self.transit_blocks(who, target) {
             return;
         }
-        self.units[target].threat.add(who, amount);
-        if amount > 0.0 {
-            self.combat_refs.insert(target);
-        }
+        self.record_threat(target, who, ThreatChange::Add(amount));
     }
 
     fn heal(&mut self, user: UnitId, rec: UnitId, amount: f32, ctx: Ctx, can_crit: bool) {
@@ -4375,9 +4411,7 @@ impl<'r> Fight<'r> {
                 full &= !p.starts_full || *cur >= max;
             }
         }
-        let max = self.max_hp(id);
-        // A buff that raised the most they can have is gone, and what it gave with it.
-        self.units[id].hp = self.units[id].hp.min(max);
+        let max = self.cap_hp(id);
         // A training dummy (tag `no_regen`) keeps every point it lost.
         let mends = !self.units[id]
             .sheet
@@ -4467,7 +4501,7 @@ impl<'r> Fight<'r> {
 
     fn forget_opponent(&mut self, id: UnitId, other: UnitId) -> bool {
         let u = &mut self.units[id];
-        u.threat.set(other, 0.0);
+        u.threat.forget(other);
         if u.target != Some(other) {
             return false;
         }
@@ -4548,8 +4582,7 @@ impl<'r> Fight<'r> {
                             && !self.unnoticed(*o)
                     });
                     if let Some(p) = p {
-                        self.units[id].threat.set(p, 1.0);
-                        self.combat_refs.insert(id);
+                        self.record_threat(id, p, ThreatChange::Notice);
                     }
                     p
                 } else {
@@ -5429,9 +5462,11 @@ mod tests {
                 group: None,
                 max_stacks: 1,
                 break_chance_on_hit: 0.0,
+                charm_break_mult: 1.0,
                 resist: None,
                 unresistable: true,
                 form: None,
+                pastime: None,
             },
         );
         let _ = f.take_events();

@@ -81,6 +81,8 @@ pub struct Expect {
 /// What the bench looked like the moment the ability was used.
 #[derive(Default)]
 pub struct Before {
+    // A hit can turn the foe around or take it below a health threshold.
+    damage_bonus: BTreeMap<UnitId, f32>,
     pools: BTreeMap<(UnitId, Resource), f32>,
     hp: BTreeMap<UnitId, f32>,
     threat: BTreeMap<UnitId, f32>,
@@ -530,6 +532,15 @@ impl Before {
             pet: f.pet_of(e.tester_unit),
             ..Default::default()
         };
+        if let Some(damage) = &e.ability.effects.damage {
+            for &foe in &e.foes {
+                let factor = damage.bonus.iter()
+                    .filter(|b| f.check(e.tester_unit, Some(foe), &b.when))
+                    .map(|b| b.mult)
+                    .product();
+                b.damage_bonus.insert(foe, factor);
+            }
+        }
         for u in e.watched(host) {
             let unit = f.unit(u);
             for p in &unit.sheet().pools {
@@ -585,7 +596,7 @@ impl Expect {
             })
             .collect();
         let mut out = vec![];
-        self.judge_damage(host, &fights, &mut out);
+        self.judge_damage(host, before, &fights, &mut out);
         self.judge_heal(host, before, &fights, &mut out);
         self.judge_statuses(host, before, at_use, &fights, &mut out);
         self.judge_control(host, before, &fights, &mut out);
@@ -608,7 +619,7 @@ impl Expect {
     }
 
     /// Blows on each foe: landed, and as hard as the data says.
-    fn judge_damage(&self, host: &Host, fights: &[&FightEvent], out: &mut Vec<Check>) {
+    fn judge_damage(&self, host: &Host, before: &Before, fights: &[&FightEvent], out: &mut Vec<Check>) {
         let Some(d) = &self.ability.effects.damage else {
             return;
         };
@@ -642,12 +653,7 @@ impl Expect {
                 matches!(e, FightEvent::Missed { user, target, cause, status: None, .. }
                     if *user == self.tester_unit && *target == foe && self.mine(cause))
             });
-            let mut bonus = 1.0;
-            for b in &d.bonus {
-                if f.check(self.tester_unit, Some(foe), &b.when) {
-                    bonus *= b.mult;
-                }
-            }
+            let bonus = before.damage_bonus[&foe];
             let base = f.foresee(self.tester_unit, foe, &d.amount, false)
                 * bonus
                 * power
@@ -771,7 +777,9 @@ impl Expect {
                 });
                 let what = format!("{} on {name}", s.id);
                 let mut expected = format!("status for {:.0} s", s.duration);
-                if let Some(cc) = s.cc {
+                if s.cc == Some(Cc::Charm) {
+                    expected = "Charm based on level difference".into();
+                } else if let Some(cc) = s.cc {
                     expected = format!("{cc:?} for {:.0} s", s.duration);
                 }
                 if s.toggle {

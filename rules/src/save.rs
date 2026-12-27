@@ -301,6 +301,9 @@ pub struct CharacterSave {
     /// Ability augments put on: ability id → augment ids (`augments.rs`).
     #[serde(default)]
     pub augments: crate::augments::Picks,
+    /// Id of the selected class mastery. Old characters may still choose freely.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mastery: Option<String>,
     /// Saves from before runes were things (0.495): the best grade learned
     /// per priced augment. Joining turns it into runes and writes it empty.
     #[serde(default, skip_serializing_if = "crate::augments::RuneBook::is_empty")]
@@ -542,6 +545,7 @@ impl Rules {
             played_s: 0.0,
             gm: false,
             augments: Default::default(),
+            mastery: None,
             learned_augments: Default::default(),
             owed_runes: Default::default(),
             bars: Default::default(),

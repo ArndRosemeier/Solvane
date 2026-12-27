@@ -620,6 +620,240 @@
           "mult": 2.5
         }
       }
+    },
+    {
+      "id": "hook_and_turn",
+      "name": "Hook and Turn",
+      "description": "Pull a distant foe into reach and challenge it.",
+      "level": 18,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 30
+        }
+      ],
+      "range": 9,
+      "effects": {
+        "movement": {
+          "pull_target": true
+        },
+        "threat": {
+          "taunt": true
+        }
+      }
+    },
+    {
+      "id": "closing_ranks",
+      "name": "Closing Ranks",
+      "description": "Raise shields together and brace nearby allies against weapon blows.",
+      "level": 22,
+      "costs": [
+        {
+          "resource": "momentum",
+          "amount": 2
+        }
+      ],
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "closing_ranks",
+            "on": "party",
+            "duration": 8,
+            "mods": [
+              {
+                "stat": "physical_taken_pct",
+                "value": -0.14
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "overreach",
+      "name": "Overreach",
+      "description": "Give up your guard for a heavy blow that builds Momentum.",
+      "level": 29,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 30
+        }
+      ],
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 1.65
+          },
+          "type": "slash"
+        },
+        "resources": [
+          {
+            "resource": "momentum",
+            "on": "self",
+            "amount": 2
+          }
+        ],
+        "statuses": [
+          {
+            "id": "overextended",
+            "on": "self",
+            "duration": 5,
+            "mods": [
+              {
+                "stat": "damage_taken_pct",
+                "value": 0.16
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "hold_the_line",
+      "name": "Hold the Line",
+      "description": "Challenge the nearby pack and slow its escape.",
+      "level": 36,
+      "costs": [
+        {
+          "resource": "momentum",
+          "amount": 3
+        }
+      ],
+      "aoe": {
+        "radius": 5,
+        "targets": 4
+      },
+      "effects": {
+        "threat": {
+          "taunt": true
+        },
+        "statuses": [
+          {
+            "id": "held_line",
+            "on": "target",
+            "duration": 6,
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": -0.55
+              }
+            ],
+            "tags": [
+              "snare"
+            ],
+            "group": "snare"
+          }
+        ]
+      }
+    },
+    {
+      "id": "anvil_guard",
+      "name": "Anvil Guard",
+      "description": "Set your guard. Blocks strike back and restore Endurance.",
+      "level": 44,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 35
+        }
+      ],
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "anvil_guard",
+            "on": "self",
+            "duration": 7,
+            "mods": [
+              {
+                "stat": "block",
+                "value": 0.25
+              }
+            ],
+            "procs": [
+              {
+                "trigger": "on_block",
+                "icd": 1.5,
+                "effects": {
+                  "damage": {
+                    "amount": {
+                      "weapon": 0.65
+                    },
+                    "type": "blunt"
+                  },
+                  "resources": [
+                    {
+                      "resource": "endurance",
+                      "on": "self",
+                      "amount": 6
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "break_formation",
+      "name": "Break Formation",
+      "description": "Spend Momentum to scatter enemies clustered around your target.",
+      "level": 51,
+      "costs": [
+        {
+          "resource": "momentum",
+          "amount": 3
+        }
+      ],
+      "aoe": {
+        "radius": 4,
+        "targets": 4
+      },
+      "effects": {
+        "movement": {
+          "knockback": 5
+        },
+        "damage": {
+          "amount": {
+            "weapon": 1.25
+          },
+          "type": "blunt"
+        }
+      }
+    },
+    {
+      "id": "redoubt",
+      "name": "Redoubt",
+      "description": "Rally the party when you are badly wounded. Everyone close gains a shield.",
+      "level": 57,
+      "costs": [
+        {
+          "resource": "momentum",
+          "amount": 4
+        }
+      ],
+      "target": "self",
+      "requires": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.45
+        }
+      ],
+      "effects": {
+        "statuses": [
+          {
+            "id": "redoubt",
+            "on": "party",
+            "duration": 8,
+            "absorb": {
+              "max_hp_pct": 0.16
+            }
+          }
+        ]
+      }
     }
   ],
   "opening_trial": {
@@ -642,6 +876,34 @@
         {
           "if": "self_hp_below",
           "pct": 0.85
+        }
+      ]
+    },
+    {
+      "ability": "redoubt",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "redoubt"
+        }
+      ]
+    },
+    {
+      "ability": "closing_ranks",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.5
+        },
+        {
+          "if": "self_lacks",
+          "tag": "closing_ranks"
         }
       ]
     },
@@ -713,6 +975,18 @@
       "ability": "titan_breaker_flurry"
     },
     {
+      "ability": "hook_and_turn",
+      "when": [
+        {
+          "if": "target_looks_away"
+        },
+        {
+          "if": "distance_above",
+          "m": 5
+        }
+      ]
+    },
+    {
       "ability": "bull_rush",
       "when": [
         {
@@ -771,6 +1045,19 @@
         {
           "if": "in_combat"
         },
+        {
+          "if": "target_looks_away"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.9
+        }
+      ]
+    },
+    {
+      "ability": "overreach",
+      "when": [
         {
           "if": "target_looks_away"
         },
@@ -846,7 +1133,7 @@
         },
         {
           "level": 35,
-          "text": "15% of blocked damage returns as health and Endurance.",
+          "text": "Blocking restores 1.5% of your maximum health and 4 endurance.",
           "passives": [
             {
               "id": "bulwark_reclaim",
@@ -876,7 +1163,7 @@
         },
         {
           "level": 50,
-          "text": "Capstone: Vanguard Riposte also raises a small absorb ward.",
+          "text": "Vanguard Riposte also raises a small absorb ward.",
           "augments": [
             {
               "ability": "vanguard_riposte",
@@ -904,7 +1191,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Dual-wield and two-hander whirlwind synergy: +8% damage.",
+          "text": "You deal 8% more damage.",
           "passives": [
             {
               "id": "warlord_edge",
@@ -921,19 +1208,11 @@
         },
         {
           "level": 35,
-          "text": "Crippling Blow crit scaling doubled.",
+          "text": "Sundering Cleave costs 20% less endurance.",
           "augments": [
             {
-              "ability": "crippling_blow",
-              "effects": {
-                "damage": {
-                  "amount": {
-                    "weapon": 0.4
-                  },
-                  "type": "slash",
-                  "crit_chance": 0.25
-                }
-              }
+              "ability": "sundering_cleave",
+              "cost_mult": 0.8
             }
           ]
         },
@@ -956,35 +1235,24 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Battlefield Banner pulses a party heal over time.",
+          "text": "Fall Back restores 4% of maximum health to nearby companions.",
           "augments": [
             {
-              "ability": "battlefield_banner",
+              "ability": "fall_back",
               "effects": {
-                "statuses": [
-                  {
-                    "id": "banner_mend",
-                    "on": "self",
-                    "duration": 20,
-                    "tags": [
-                      "hot"
-                    ],
-                    "periodic": {
-                      "kind": "heal",
-                      "total": {
-                        "max_hp_pct": 0.12
-                      },
-                      "tick": 4
-                    }
+                "heal": {
+                  "on": "allies",
+                  "amount": {
+                    "max_hp_pct": 0.04
                   }
-                ]
+                }
               }
             }
           ]
         },
         {
           "level": 35,
-          "text": "Battlefield Banner adds a resistance aura.",
+          "text": "Battlefield Banner bolsters party resistances for 20 seconds.",
           "augments": [
             {
               "ability": "battlefield_banner",
@@ -992,25 +1260,40 @@
                 "statuses": [
                   {
                     "id": "banner_ward",
-                    "on": "self",
+                    "on": "party",
                     "duration": 20,
                     "mods": [
                       {
                         "stat": "resist_all",
-                        "value": 30
+                        "value": 8
                       }
                     ]
                   }
                 ]
               }
             }
-          ],
-          "unsupported": "The party half of both auras."
+          ]
         },
         {
           "level": 50,
-          "text": "Capstone: Guard Dash intercepts the next hits on an ally.",
-          "unsupported": "Guarding an ally needs a party; the 1v1 simulator has none."
+          "text": "Shield Brace also wards nearby allies for 7% of maximum health.",
+          "augments": [
+            {
+              "ability": "shield_brace",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "banner_intercept",
+                    "on": "allies",
+                    "duration": 8,
+                    "absorb": {
+                      "max_hp_pct": 0.07
+                    }
+                  }
+                ]
+              }
+            }
+          ]
         }
       ]
     }
@@ -1040,6 +1323,154 @@
       "cast": 0.0,
       "description": "Lead your party at a faster pace.",
       "note": "+15% run speed for the party for 10 minutes (run_speed group)."
+    },
+    {
+      "id": "parade_stature",
+      "name": "Parade Stature",
+      "level": 7,
+      "kind": "buff",
+      "status": {
+        "id": "parade_stature",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 1.34
+        }
+      },
+      "cast": 0.8,
+      "description": "Tower over your companions. Your reach and footing stay the same."
+    },
+    {
+      "id": "regimental_mascot",
+      "name": "Regimental Mascot",
+      "level": 12,
+      "kind": "buff",
+      "status": {
+        "id": "regimental_mascot",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 1.0,
+          "creature": "razorback_piglet",
+          "count": 1
+        }
+      },
+      "cast": 0.8,
+      "description": "Lead a wild piglet in your footsteps."
+    },
+    {
+      "id": "camp_guard",
+      "name": "Camp Guard",
+      "level": 23,
+      "kind": "buff",
+      "status": {
+        "id": "camp_guard",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.88,
+          "creature": "feral_dog",
+          "count": 1
+        },
+        "mods": [
+          {
+            "stat": "sit_hp_pct",
+            "value": 0.25
+          }
+        ]
+      },
+      "cast": 0.8,
+      "description": "Lead a hound in your footsteps. Recover health faster while sitting."
+    },
+    {
+      "id": "pocket_battalion",
+      "name": "Pocket Battalion",
+      "level": 33,
+      "kind": "buff",
+      "status": {
+        "id": "pocket_battalion",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.36,
+          "creature": "bone_vanguard",
+          "count": 4
+        }
+      },
+      "cast": 0.8,
+      "description": "Lead four little skeletal guards in your footsteps."
+    },
+    {
+      "id": "marching_lantern",
+      "name": "Marching Lantern",
+      "level": 45,
+      "kind": "buff",
+      "status": {
+        "id": "marching_lantern",
+        "on": "self",
+        "tags": [
+          "buff",
+          "light"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "orbit",
+          "scale": 0.28,
+          "creature": "fire_elemental",
+          "count": 1
+        }
+      },
+      "cast": 0.8,
+      "description": "Surround yourself with a little fire spirit circling in the air. Light the way."
+    },
+    {
+      "id": "the_great_bear",
+      "name": "The Great Bear",
+      "level": 57,
+      "kind": "buff",
+      "status": {
+        "id": "the_great_bear",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 1.06
+        },
+        "form": "polar_war_bear",
+        "mods": [
+          {
+            "stat": "detection",
+            "value": 8
+          }
+        ]
+      },
+      "cast": 0.8,
+      "description": "Wear the shape of a white bear. You keep your own skills. Chart a wider stretch of land."
     }
   ],
   "passives": [

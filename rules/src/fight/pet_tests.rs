@@ -707,8 +707,8 @@ fn a_pets_killer_turns_a_little_on_its_owner() {
         let tank = f.add_unit(player("warrior", "human", 1), Side::Players, 4.);
         f.set_controlled(mob, false);
         f.aggro(mob, tank);
-        f.units[mob].threat.set(tank, 50.0);
-        f.units[mob].threat.set(owner, 3.0);
+        f.set_threat(mob, tank, 50.0);
+        f.set_threat(mob, owner, 3.0);
         f.aggro(mob, pet);
         kill(&mut f, mob, pet);
         assert_eq!(f.unit(mob).threat_on(owner), 3.0 + little);

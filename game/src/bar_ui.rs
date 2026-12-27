@@ -65,6 +65,7 @@ pub struct BarUi {
     demo_step: u8,
     /// A drag the demo shows: what, from, to, when it began.
     demo_drag: Option<(String, Pos2, Pos2, f32)>,
+    pastimes: bool,
     /// The design width last drawn (the height is 900).
     width: f32,
     /// An ability right-clicked: the game opens its dialog (taken once).
@@ -125,6 +126,22 @@ fn ease_out(k: f32) -> f32 {
     1.0 - (1.0 - k).powi(3)
 }
 
+/// What the help card says of the abilities on no bar: those of the list, then
+/// the pastimes, which are on a page of their own.
+pub(crate) fn off_the_bars(abilities: &[Arc<Ability>], bars: &ActionBars) -> Vec<String> {
+    let names = |pastime: bool| {
+        let off: Vec<&str> = (abilities.iter())
+            .filter(|a| a.pastime() == pastime && bars.find(&a.id).is_none())
+            .map(|a| a.name.as_str())
+            .collect();
+        (!off.is_empty()).then(|| off.join(", "))
+    };
+    let mut lines = vec![];
+    lines.extend(names(false).map(|n| format!("Not on a bar: {n}")));
+    lines.extend(names(true).map(|n| format!("On the Pastimes page: {n}")));
+    lines
+}
+
 fn numeral(bar: usize) -> &'static str {
     ["I", "II"].get(bar).copied().unwrap_or("?")
 }
@@ -147,6 +164,7 @@ impl BarUi {
             last_t: 0.0,
             demo_step: 0,
             demo_drag: None,
+            pastimes: false,
             width: 1600.0,
             ask: None,
         })
@@ -277,12 +295,6 @@ impl BarUi {
         }
         let locked = v.fighting;
         let pointer = ui.pointer();
-        let name_of = |id: &str| {
-            v.abilities
-                .iter()
-                .find(|a| a.id == id)
-                .map_or(id.to_string(), |a| a.name.clone())
-        };
         let icon_of = |id: &str| {
             v.abilities
                 .iter()
@@ -290,6 +302,7 @@ impl BarUi {
                 .and_then(|i| v.icons.get(i).cloned().flatten())
         };
 
+        let list_items = self.pages(ui, &lay, v);
         // Title (with the key that opens it) and what to do.
         ui.label_faded(
             pos2(60.0, 52.0),
@@ -300,6 +313,8 @@ impl BarUi {
         );
         let line = if locked {
             "Your bars are locked while you are fighting".to_string()
+        } else if self.pastimes {
+            "Pick a pastime to use it here or drag it to a slot".to_string()
         } else if self.picked.is_some() {
             "Now click a slot for it (or drag it there)".to_string()
         } else {
@@ -321,7 +336,7 @@ impl BarUi {
         let visible = ((lay.list_bottom - lay.list_top) / lay.row_h)
             .floor()
             .max(1.0);
-        let max_scroll = (v.abilities.len() as f32 - visible).max(0.0);
+        let max_scroll = (list_items.len() as f32 - visible).max(0.0);
         let list = Rect::from_min_max(pos2(0.0, lay.list_top), pos2(420.0, lay.list_bottom));
         let wheel = ui.wheel_rect("bars-list", list).wheel.y;
         if wheel.abs() > 0.0 {
@@ -329,7 +344,8 @@ impl BarUi {
         }
         self.scroll = self.scroll.clamp(0.0, max_scroll);
         self.scroll_shown += (self.scroll - self.scroll_shown) * (1.0 - (-dt * 12.0).exp());
-        for (i, a) in v.abilities.iter().enumerate() {
+        for (i, index) in list_items.into_iter().enumerate() {
+            let a = &v.abilities[index];
             let y = lay.list_top + lay.row_h * 0.5 + (i as f32 - self.scroll_shown) * lay.row_h;
             if y < lay.list_top + 10.0 || y > lay.list_bottom - 10.0 {
                 continue;
@@ -339,7 +355,7 @@ impl BarUi {
                 continue;
             }
             let at = pos2(lay.list_x - 40.0 * (1.0 - k), y);
-            let icon = v.icons.get(i).cloned().flatten();
+            let icon = v.icons.get(index).cloned().flatten();
             let glyph = icon
                 .as_deref()
                 .map_or(Glyph::Text(&a.name[..1]), Glyph::Image);
@@ -575,18 +591,43 @@ impl BarUi {
 
         // The card: the ability under the pointer (or the one picked).
         let shown = hovered.or_else(|| self.picked.clone());
-        self.card(ui, &lay, v, &bars, shown.as_deref(), &name_of);
+        self.card(ui, &lay, v, &bars, shown.as_deref());
 
+        if let Some(intent) = self.perform(ui, &lay, v) {
+            out.push(intent);
+            self.open = false;
+        }
+        changed |= self.history(ui, &lay, locked, &bars, &mut new_bars);
+        let close = ui.round_button(
+            "bars-close",
+            pos2(lay.w - 50.0, 52.0),
+            20.0,
+            Glyph::Close,
+            "",
+        );
+        if close.clicked || win.closed {
+            self.open = false;
+        }
+
+        if changed && !locked && new_bars != bars {
+            out.push(Intent::SetBars(Box::new(new_bars.clone())));
+            self.draft = Some(new_bars);
+        }
+    }
+
+    fn history(&self, ui: &SkinUi, lay: &Layout, locked: bool, bars: &ActionBars, new_bars: &mut ActionBars) -> bool {
+        let bar = self.edit_bar;
+        let mut changed = false;
         // Undo (back to the bars as they were when the window opened) and Empty bar.
         let by = lay.list_bottom - 4.0;
         let undo = Rect::from_center_size(pos2(lay.arc_c.x - 100.0, by), vec2(180.0, 44.0));
-        let can_undo = !locked && self.at_open.as_ref().is_some_and(|o| *o != bars);
+        let can_undo = !locked && self.at_open.as_ref().is_some_and(|o| o != bars);
         if ui
             .button("bars-undo", undo, "Undo", ButtonKind::Normal, can_undo)
             .clicked
         {
             if let Some(o) = &self.at_open {
-                new_bars = o.clone();
+                *new_bars = o.clone();
                 changed = true;
             }
         }
@@ -607,21 +648,43 @@ impl BarUi {
             }
             changed = true;
         }
-        let close = ui.round_button(
-            "bars-close",
-            pos2(lay.w - 50.0, 52.0),
-            20.0,
-            Glyph::Close,
-            "",
-        );
-        if close.clicked || win.closed {
-            self.open = false;
-        }
+        changed
+    }
 
-        if changed && !locked && new_bars != bars {
-            out.push(Intent::SetBars(Box::new(new_bars.clone())));
-            self.draft = Some(new_bars);
+    /// Keep the original indices so filtering never puts the wrong picture on a spell.
+    fn pages(&mut self, ui: &SkinUi, lay: &Layout, v: &BarView) -> Vec<usize> {
+        let count = v.abilities.iter().filter(|a| a.pastime()).count();
+        if count == 0 {
+            self.pastimes = false;
+        } else {
+            for (show, label) in [(false, "Abilities".to_string()), (true, format!("Pastimes ({count})"))] {
+                let x = lay.arc_c.x + if show { 95.0 } else { -95.0 };
+                let rect = Rect::from_center_size(pos2(x, 176.0), vec2(175.0, 44.0));
+                let kind = if self.pastimes == show { ButtonKind::Primary } else { ButtonKind::Normal };
+                if ui.button(("bars-page", show), rect, &label, kind, true).clicked && show != self.pastimes {
+                    self.pastimes = show;
+                    self.picked = None;
+                    self.scroll = 0.0;
+                    self.scroll_shown = 0.0;
+                }
+            }
         }
+        v.abilities.iter().enumerate()
+            .filter_map(|(i, a)| (a.pastime() == self.pastimes).then_some(i)).collect()
+    }
+
+    fn perform(&self, ui: &SkinUi, lay: &Layout, v: &BarView) -> Option<Intent> {
+        if !self.pastimes {
+            return None;
+        }
+        let id = self.picked.as_ref()?;
+        let a = v.abilities.iter().find(|a| a.pastime() && &a.id == id)?;
+        let at = lay.arc_c.x;
+        ui.label(pos2(at, 290.0), Align2::CENTER_CENTER, &a.name, "heading");
+        ui.label(pos2(at, 330.0), Align2::CENTER_CENTER, "One pastime at a time", "quiet");
+        let rect = Rect::from_center_size(pos2(at, 405.0), vec2(240.0, 50.0));
+        ui.button("bars-perform", rect, "Perform / stop", ButtonKind::Primary, !v.fighting)
+            .clicked.then(|| Intent::UseAbility(id.clone()))
     }
 
     /// The card on the right: the ability under the pointer, or a short help.
@@ -632,7 +695,6 @@ impl BarUi {
         v: &BarView,
         bars: &ActionBars,
         shown: Option<&str>,
-        name_of: &dyn Fn(&str) -> String,
     ) {
         let r = lay.card;
         ui.titled_panel(r, "");
@@ -654,20 +716,9 @@ impl BarUi {
                 let t = format!("Bar {}: {n} of {SLOTS} slots filled", numeral(b));
                 y += ui.paragraph(pos2(x, y), w, &t, "body") + 8.0;
             }
-            let off: Vec<String> = v
-                .abilities
-                .iter()
-                .filter(|a| bars.find(&a.id).is_none())
-                .map(|a| name_of(&a.id))
-                .collect();
             y += 10.0;
-            if !off.is_empty() {
-                y += ui.paragraph(
-                    pos2(x, y),
-                    w,
-                    &format!("Not on a bar: {}", off.join(", ")),
-                    "quiet",
-                ) + 12.0;
+            for line in off_the_bars(v.abilities, bars) {
+                y += ui.paragraph(pos2(x, y), w, &line, "quiet") + 12.0;
             }
             ui.paragraph(
                 pos2(x, y),
@@ -730,6 +781,7 @@ impl BarUi {
                 s + 1,
                 v.slot_keys.get(s).copied().unwrap_or("")
             ),
+            None if a.pastime() => "Pick to perform. Use again to stop.".to_string(),
             None => "Not on a bar: drag it onto a slot.".to_string(),
         };
         ui.paragraph(pos2(x, y), w, &place, "quiet");

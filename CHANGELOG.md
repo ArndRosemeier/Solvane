@@ -2,6 +2,74 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.974 (2026-12-27)
+
+- **Bone Rattle and Penitent Bell answer a cast.** The Shaman's rattle (29) and the Cleric's bell (27) could be
+  pressed over and over: one beat any boss of its level alone, the other was the best heal of the party. Both now
+  need a foe that is casting. They still break the spell, and still hurt or heal as much.
+- **Companions use the new abilities**, 83 of the 96, each when it makes sense. The rest are left to you: roots and
+  sleeps for a second foe, leaps back, blows that scatter the pack. The balance checks use the same list, and a new
+  one looks for any ability that wins a boss fight by being pressed over and over.
+- **182 icons painted anew**: every ability and pastime of 0.968 now looks like the older ones.
+- **Pastimes are easier to find.** The trainer says where a trick you know is kept, and the Action Bars window (N)
+  names the tricks on its Pastimes page.
+
+## 0.973 (2026-12-27)
+
+- Eligible creatures at least four levels below you stay charmed until dismissal, death or logout.
+  The pet panel shows **Permanent**. They keep their own level.
+- All four charm spells use the level difference when the spell lands. The maximum is 5 minutes
+  at three levels below you, 1 minute at your level and 20 seconds at two levels above you.
+  Higher targets are immune. Stronger creatures break free more often. DEX and charm masteries
+  make early breaks less likely. Veterans, Bosses and Sovereigns remain immune.
+
+## 0.972 (2026-12-27)
+
+- Enemies that give up the chase keep their wounds. They recover gradually on the walk back
+  and continue healing at the same rate when they reach home.
+
+## 0.971 (2026-12-27)
+
+- Veterans join Bosses and Sovereigns in resisting every charm, including Dominate Hollowed.
+  Charm spell cards list immune ranks.
+- The pet panel shows the maximum time left on a charm and keeps **Dismiss** visible even when folded.
+  Dismiss sends a summon away. A freed creature turns on its charmer, even far from home.
+- Enemies attacked by a charmed pet remember its caster when the charm ends.
+  They still follow normal threat priorities in a party.
+
+## 0.970 (2026-12-27)
+
+- In the quest journal (J), select a suggested job marked **Next** or **From Lv** and choose **Dismiss lead**.
+  It leaves your journal, tracker and map directions. You can still ask its giver for the job later.
+  Giving up an active job also clears its reminder.
+
+## 0.969 (2026-12-27)
+
+- **Dungeons run faster.** Walls and floors deep under the land no longer look up the meadows and streets
+  above them. On an RTX 5070 at 4K a frame under Cinderwick takes 19.6 ms instead of 24.5, one in the Lost
+  Assay 16.2 instead of 19.1. Nothing looks different (Engine 0.611).
+- **No jolt when an ability's window opens for the first time.** Its training room comes in while the game
+  loads, and it shares the effects' programs with the world.
+
+## 0.968 (2026-12-27)
+
+- **Ninety-six new combat lessons.** Every calling learns eight to ten new actions after level 30. A Rogue can
+  tumble away and spend Edge to slow a pack. A Paladin can rush to a friend's side. At level 25 a Monk can
+  learn Cloud Step and press Jump again near the top of a leap outside combat.
+- **Charm sooner.** Enchanters learn Dire Charm at 4, Druids Befriend Wildkin at 5, Necromancers Dominate
+  Hollowed at 6 and Bards Siren's Soliloquy at 8. Dismiss your pet first. Necromancers can now bind ordinary
+  undead, including skeletons. Bosses keep their protection.
+- **Visit your trainer in Cinderwick at level 12.** Each calling gets a field lesson. Follow the clues and
+  return for a trick you can't buy or copy from a scroll.
+- **Pastimes** have their own page in Action Bars (N). Pick a trick and use Perform / stop. Lead a parade of
+  rats, walk in borrowed bones, take the shape of a crab to breathe underwater or bring a piglet along on the
+  march. A pastime leaves your fighting pet alone. Drag a favourite to a slot if you like.
+- **Choose a mastery** in the augment book (K) from level 20. The same path grows at 35 and 50. Meditate
+  between fights to change paths for free. A shared calendar awards an augment point at every level from 2
+  except multiples of five. Learning more skills never takes a point away.
+- A blast that knocks an enemy back catches neighbours around the point of impact, before the victim moves.
+- Co-op sends a large welcome in smaller batches so a guest on Windows can receive the whole party.
+
 ## 0.967 (2026-12-27)
 
 - **No stones float over the sea floor.** The big rock in the middle of a reef could stay away, and the blocks and corals on it hung
