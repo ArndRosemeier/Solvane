@@ -4280,7 +4280,7 @@ impl PlayLoop {
                 },
             );
             guide.tracker = out.left_column.filter(|_| guiding && !chatting && !self.quest_ui.open()
-                && host.player(who).is_some_and(|p| !p.kit.quests.active.is_empty()));
+                && self.quest_ui.has_list(&self.quest_book, host, who));
             parts.mark(world, "hud: frames and bars");
             Self::hud_actions(world, frame, keys, &out, paused, chatting, session, host, who, &v, menu_skin, pet_ui, pets, companion_ui, hud_demo, hud_check, now, &party, peer, roster, rules, hud_pick, parts)?;
             // The HUD's own CPU time (building the egui shapes; a running
@@ -4455,10 +4455,10 @@ impl PlayLoop {
                 .map(|m| [m.feet[0], m.feet[2]])
                 .collect();
             let day = host.trade_day();
-            let contact = host.player(who).and_then(|p| self.quest_ui.map_contact(quest_book, &p.kit.quests));
+            let contact = host.player(who).and_then(|p| self.quest_ui.map_contact(quest_book, &p.kit.quests, p.kit.quest_access(day)));
             let locked = prefs.borrow().opts.interface.locked_quests;
-            let people: Vec<MapPerson> = (folk.givers().iter())
-                .filter(|g| flat::dist(g.feet, feet) < 520.0)
+            let mut people: Vec<MapPerson> = (folk.givers().iter())
+                .filter(|g| flat::dist(g.feet, feet) < 520.0 || contact == Some(g.id.as_str()))
                 .filter(|g| {
                     floor
                         .as_ref()
@@ -4479,6 +4479,8 @@ impl PlayLoop {
                 })
                 .collect();
             let player = host.player(who);
+            let away = contact.filter(|id| floor.is_none() && folk.givers().iter().all(|g| g.id != *id));
+            people.extend(away.and_then(|id| MapPerson::afar(quest_book, host.quest_home(id)?, &player?.kit, day)));
             let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
             // The GM switch shows the GM layers, with every living mob.
             let gm = player.is_some_and(|p| p.kit.gm);
@@ -5480,7 +5482,8 @@ impl PlayLoop {
                 let compass = solvane_game::quest_ui::Compass {
                     host, floor, givers: self.folk.givers(), feet: p.feet, yaw: self.cam.yaw,
                 };
-                quest_ui.draw_tracker(frame, quest_book, &p.kit.quests, &compass, guide.tracker);
+                let access = p.kit.quest_access(host.trade_day());
+                quest_ui.draw_tracker(frame, quest_book, &p.kit.quests, access, &compass, guide.tracker);
             }
         }
         parts.mark(world, "screens: loot, trade, death");

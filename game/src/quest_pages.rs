@@ -3,7 +3,7 @@ use super::*;
 use engine::egui::Pos2;
 use engine::ui_skin::Book;
 use solvane_rules::inventory::{Inventory, ItemOp, Loc};
-use solvane_rules::quests::QuestDef;
+use solvane_rules::quests::{Lead, QuestDef};
 
 #[derive(Default)]
 pub(super) struct Pages {
@@ -234,12 +234,15 @@ impl QuestUi {
         at.y
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn journal_pages(
         &mut self,
         ui: &SkinUi,
         page: &Book,
         book: &QuestBook,
         log: &QuestLog,
+        leads: &[Lead],
+        level: u32,
         out: &mut Vec<Intent>,
     ) {
         let l = page.left.min + vec2(56., 44.);
@@ -258,13 +261,15 @@ impl QuestUi {
             self.pages.start = 0;
             self.picked = None;
         }
-        let mut ids: Vec<_> = if self.pages.completed {
-            log.done.iter().collect()
+        let leads = if self.pages.completed { &[] } else { leads };
+        let mut ids: Vec<&str> = if self.pages.completed {
+            log.done.iter().map(String::as_str).collect()
         } else {
-            log.active.keys().collect()
+            log.active.keys().map(String::as_str).collect()
         };
         ids.retain(|id| book.quest(id).is_some());
         ids.sort_by_key(|id| book.quest(id).unwrap().level);
+        ids.extend(leads.iter().map(|l| l.quest.id.as_str()));
         let count = (((page.left.height() - 218.) / 46.).floor() as usize).max(1);
         let n = ids.len().div_ceil(count).max(1);
         self.pages.start = self.pages.start.min(n - 1);
@@ -283,7 +288,7 @@ impl QuestUi {
         if !visible
             .iter()
             .take(count)
-            .any(|id| Some(id.as_str()) == self.picked.as_deref())
+            .any(|id| Some(*id) == self.picked.as_deref())
         {
             self.select_quest(visible.first().map(|id| id.to_string()));
         }
@@ -299,24 +304,26 @@ impl QuestUi {
         }
         for (i, id) in visible.iter().take(count).enumerate() {
             let q = book.quest(id).unwrap();
-            let ready = log.active.get(*id).is_some_and(|a| a.ready(q));
-            let text = format!(
-                "{:2}   {}{}",
-                q.level,
-                if ready { "Ready · " } else { "" },
-                q.title
-            );
+            let state = if let Some(lead) = leads.iter().find(|l| l.quest.id == *id) {
+                format!("{} · ", leads::due(lead))
+            } else if log.active.get(*id).is_some_and(|a| a.ready(q)) {
+                "Ready · ".into()
+            } else {
+                String::new()
+            };
+            let text = format!("{:2}   {state}{}", q.level, q.title);
             let at = l + vec2(0., 98. + 46. * i as f32);
-            let style = if self.picked.as_deref() == Some(id.as_str()) {
+            let style = if self.picked.as_deref() == Some(*id) {
                 "ink_label"
             } else {
                 "ink_note"
             };
+            let text = tracker::shorten(&text, |s| ui.text_width(s, style) <= w);
             ui.ink_label(page, at, Align2::LEFT_TOP, &text, style, 0.12, 0.);
             ui.ink_rule(page, at + vec2(0., 34.), at + vec2(w, 34.), 0.15);
             if ui
                 .hit_rect(
-                    ("journal-row", id.as_str()),
+                    ("journal-row", *id),
                     Rect::from_min_size(at, vec2(w, 40.)),
                 )
                 .clicked
@@ -324,7 +331,9 @@ impl QuestUi {
                 self.select_quest(Some(id.to_string()));
             }
         }
-        if let Some(q) = self.picked.as_deref().and_then(|id| book.quest(id)) {
+        if let Some(lead) = leads.iter().find(|l| self.picked.as_ref() == Some(&l.quest.id)) {
+            self.lead_page(ui, page, book, log, level, lead);
+        } else if let Some(q) = self.picked.as_deref().and_then(|id| book.quest(id)) {
             self.detail(ui, page, book, log, q, out);
         }
     }
@@ -402,7 +411,7 @@ impl QuestUi {
             0.3,
             0.,
         );
-        ui.ink_text(page, r + vec2(0., 130. + h), w, &body.replace(['[', ']'], ""), "ink_note", 0.32);
+        ui.ink_text(page, r + vec2(0., 130. + h), w, &self.spoken(body), "ink_note", 0.32);
         if self.pages.completed {
             return;
         }

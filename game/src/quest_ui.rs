@@ -15,6 +15,7 @@ mod pages;
 mod history;
 mod overlook;
 mod loom_key;
+mod leads;
 mod tracker;
 mod compass;
 pub use compass::Compass;
@@ -29,7 +30,7 @@ use crate::items_look::ItemLooks;
 use engine::egui::{pos2, vec2, Align2, Rect};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, Window};
-use solvane_rules::quests::{News, QuestBook, QuestLog, QuestRefusal, Reply};
+use solvane_rules::quests::{Access, News, QuestBook, QuestLog, QuestRefusal, Reply};
 use solvane_rules::Rules;
 use std::path::Path;
 
@@ -65,6 +66,8 @@ pub struct QuestUi {
     rules: &'static Rules,
     /// The world's XP multiplier (`Host::xp_rate`), for the rewards shown.
     xp_rate: f32,
+    /// Who reads the journal, for words that name them.
+    me: solvane_rules::quests::Speaker,
     /// Map place names by id (for "asked of me by ..., <town>").
     places: std::collections::BTreeMap<String, String>,
     /// The talk page's height, from what it held last frame.
@@ -109,6 +112,7 @@ impl QuestUi {
     ) -> EngineResult<QuestUi> {
         Ok(QuestUi {
             xp_rate: 1.0,
+            me: Default::default(),
             places,
             rules,
             signs: Default::default(),
@@ -142,8 +146,11 @@ impl QuestUi {
         self
     }
 
-    pub fn map_contact<'a>(&self, book: &'a QuestBook, log: &QuestLog) -> Option<&'a str> {
-        book.current_contact(log, self.pages.preferred(log)?)
+    pub fn map_contact<'a>(&self, book: &'a QuestBook, log: &QuestLog, access: Access<'_>) -> Option<&'a str> {
+        let leads = self.hud_leads(book, log, access);
+        let first = self.pages.preferred(log, &leads)?;
+        let lead = leads.iter().find(|l| l.quest.id == first);
+        lead.map(|l| l.quest.giver.as_str()).or_else(|| book.current_contact(log, first))
     }
 
     /// True while a talk, the journal or a history book is open (the game's keys wait).
@@ -309,6 +316,7 @@ impl QuestUi {
             return vec![];
         };
         self.xp_rate = host.xp_rate();
+        self.me = host.speaker(who).unwrap_or_default();
         let (log, access) = (&p.kit.quests, p.kit.quest_access(host.trade_day()));
         let mut out = vec![];
         let now = frame.time;
@@ -324,7 +332,7 @@ impl QuestUi {
             self.talk_page(&talk_ui, book, log, access, &t, now, &p.inventory, &mut out);
         }
         if self.journal {
-            self.journal_book(&ui, book, log, host, who, &mut out);
+            self.journal_book(&ui, book, log, access, host, who, &mut out);
         }
         self.history_book(&ui, book);
         // Leave the first two rows for counted progress during play.
@@ -342,7 +350,7 @@ impl QuestUi {
         ui: &SkinUi,
         book: &QuestBook,
         log: &QuestLog,
-        access: solvane_rules::quests::Access<'_>,
+        access: Access<'_>,
         t: &Talk,
         now: f32,
         inventory: &solvane_rules::inventory::Inventory,
@@ -415,6 +423,7 @@ impl QuestUi {
         }
         let mut y = l.y + 98.0 + said.height + 22.0;
         y += self.history_link(ui, &page, book, t, pos2(l.x, y - 8.0), said.end);
+        y = self.next_after(ui, &page, book, log, access, t, pos2(l.x, y), w, said.end);
         y = self.wear_earned(ui, t, inventory, pos2(l.x, y), w, out);
         if !t.reply.review.is_empty() {
             y = self.review(ui, &page, book, log, t, inventory, pos2(l.x, y), w, out);
@@ -511,11 +520,13 @@ impl QuestUi {
         y
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn journal_book(
         &mut self,
         ui: &SkinUi,
         book: &QuestBook,
         log: &QuestLog,
+        access: Access<'_>,
         host: &Host,
         who: PlayerId,
         out: &mut Vec<Intent>,
@@ -556,6 +567,9 @@ impl QuestUi {
             .into_iter()
             .find(|s| ui.text_width(&title, s) <= available)
             .unwrap_or("ink_place");
+        let leads = book.leads(log, access);
+        let next = if leads.is_empty() { String::new() } else { format!("{} next, ", leads.len()) };
+        let counts = format!("{} under way, {next}{} done", log.active.len(), log.done.len());
         ui.ink_label(
             &page,
             l,
@@ -569,12 +583,12 @@ impl QuestUi {
             &page,
             l + vec2(0.0, 44.0),
             Align2::LEFT_TOP,
-            &format!("{} under way, {} done", log.active.len(), log.done.len()),
+            &counts,
             "ink_sub",
             0.1,
             0.0,
         );
-        self.journal_pages(ui, &page, book, log, out);
+        self.journal_pages(ui, &page, book, log, &leads, access.level, out);
     }
 }
 

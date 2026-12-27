@@ -9,6 +9,7 @@ JOURNAL_VIEW=key JOURNAL_SEALS=seal_of_the_forge ENGINE_VERIFY=/tmp/key ENGINE_V
 ```
 
 The switches are at the top of `game/examples/journal.rs`: a quest under way, a person speaking, the key's page.
+Where finished quests lead: `JOURNAL_DONE=the_drawer_that_hums JOURNAL_LEVEL=5` (with `JOURNAL_VIEW=list` as the list on the HUD).
 
 `loom_key_etching.webp` is the key as an etching (Meta Muse 2, 2026-12-25). `cut_key.py` cuts it at its joints into the
 four pieces and the faint trace in `game/ui/img/loom_key/`, each named after its seal in `data/endgame.json`. Prompt:
