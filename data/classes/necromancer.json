@@ -774,6 +774,42 @@
       ]
     },
     {
+      "ability": "marrow_gift",
+      "when": [
+        {
+          "if": "pet_hp_below",
+          "pct": 0.5
+        },
+        {
+          "if": "self_hp_above",
+          "pct": 0.6
+        }
+      ]
+    },
+    {
+      "ability": "borrowed_skin",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.7
+        },
+        {
+          "if": "self_hp_above",
+          "pct": 0.4
+        },
+        {
+          "if": "self_lacks",
+          "tag": "borrowed_skin"
+        }
+      ]
+    },
+    {
       "ability": "lich_form",
       "when": [
         {
@@ -825,6 +861,21 @@
       ]
     },
     {
+      "ability": "whispering_crypt",
+      "when": [
+        {
+          "if": "target_casting"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "silence"
+        }
+      ]
+    },
+    {
+      "ability": "last_confession"
+    },
+    {
       "ability": "creeping_rot",
       "when": [
         {
@@ -849,6 +900,18 @@
         {
           "if": "target_lacks",
           "tag": "plague_of_morvath"
+        }
+      ]
+    },
+    {
+      "ability": "pale_hunger",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "pet_lacks",
+          "tag": "pale_hunger"
         }
       ]
     },
@@ -879,6 +942,33 @@
         {
           "if": "target_hp_below",
           "pct": 0.25
+        }
+      ]
+    },
+    {
+      "ability": "grave_chill",
+      "when": [
+        {
+          "if": "target_has",
+          "tag": "disease"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "grave_chill"
+        }
+      ]
+    },
+    {
+      "ability": "fever_pitch",
+      "when": [
+        {
+          "if": "target_has",
+          "tag": "disease"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.4
         }
       ]
     },

@@ -859,6 +859,48 @@
       ]
     },
     {
+      "ability": "field_dressing",
+      "when": [
+        {
+          "if": "any",
+          "of": [
+            {
+              "if": "self_has",
+              "tag": "bleed"
+            },
+            {
+              "if": "self_has",
+              "tag": "poison"
+            },
+            {
+              "if": "self_hp_below",
+              "pct": 0.6
+            }
+          ]
+        },
+        {
+          "if": "self_lacks",
+          "tag": "field_dressing"
+        }
+      ]
+    },
+    {
+      "ability": "snareline",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "distance_below",
+          "m": 4
+        },
+        {
+          "if": "target_lacks",
+          "tag": "snare"
+        }
+      ]
+    },
+    {
       "ability": "wild_mend",
       "when": [
         {
@@ -885,6 +927,15 @@
           "if": "self_resource_pct_above",
           "resource": "mana",
           "pct": 0.9
+        }
+      ]
+    },
+    {
+      "ability": "hooked_arrow",
+      "when": [
+        {
+          "if": "target_cast_ends_within",
+          "s": 0.6
         }
       ]
     },
@@ -923,6 +974,33 @@
           "if": "self_resource_pct_above",
           "resource": "mana",
           "pct": 0.9
+        }
+      ]
+    },
+    {
+      "ability": "through_the_eye",
+      "when": [
+        {
+          "if": "target_has",
+          "tag": "mark"
+        }
+      ]
+    },
+    {
+      "ability": "hunt_in_pairs",
+      "when": [
+        {
+          "if": "any",
+          "of": [
+            {
+              "if": "target_looks_away"
+            },
+            {
+              "if": "self_resource_pct_above",
+              "resource": "focus",
+              "pct": 0.7
+            }
+          ]
         }
       ]
     },

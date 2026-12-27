@@ -606,6 +606,11 @@
       ],
       "range": 22,
       "spell": true,
+      "requires": [
+        {
+          "if": "target_casting"
+        }
+      ],
       "effects": {
         "damage": {
           "amount": {
@@ -847,6 +852,41 @@
       ]
     },
     {
+      "ability": "ancestral_ground",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.75
+        },
+        {
+          "if": "self_lacks",
+          "tag": "ancestral_ground"
+        }
+      ]
+    },
+    {
+      "ability": "salt_circle",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.8
+        },
+        {
+          "if": "self_lacks",
+          "tag": "salt_circle"
+        }
+      ]
+    },
+    {
       "ability": "ancestral_mend",
       "when": [
         {
@@ -882,11 +922,32 @@
       ]
     },
     {
+      "ability": "bone_rattle",
+      "when": [
+        {
+          "if": "target_cast_ends_within",
+          "s": 0.6
+        }
+      ]
+    },
+    {
       "ability": "thunder_totem_slam",
       "when": [
         {
           "if": "target_cast_ends_within",
           "s": 0.6
+        }
+      ]
+    },
+    {
+      "ability": "pack_bond",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "pet_lacks",
+          "tag": "pack_bond"
         }
       ]
     },
@@ -924,6 +985,22 @@
       ]
     },
     {
+      "ability": "blood_oath",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "self_hp_above",
+          "pct": 0.7
+        },
+        {
+          "if": "self_lacks",
+          "tag": "blood_oath"
+        }
+      ]
+    },
+    {
       "ability": "wrath_of_the_storm_tusk",
       "when": [
         {
@@ -932,6 +1009,15 @@
         {
           "if": "self_lacks",
           "tag": "storm_tusk"
+        }
+      ]
+    },
+    {
+      "ability": "storm_wake",
+      "when": [
+        {
+          "if": "target_has",
+          "tag": "poison"
         }
       ]
     },

@@ -2,7 +2,7 @@
 //! The prices and whether an offer can be had come from the host
 //! ([`Host::desk`]); this file only draws them.
 
-use crate::host::{Desk, Lore, Passage, ServiceOp};
+use crate::host::{Desk, Lesson, Lore, Passage, ServiceOp};
 use crate::intent::Intent;
 use engine::egui::{pos2, vec2, Align2, Pos2, Rect};
 use engine::prelude::*;
@@ -51,6 +51,20 @@ fn request_passage(person: &str, passage: &Passage) -> Option<Intent> {
         to: passage.to.clone(),
         price: passage.price,
     })
+}
+
+/// What the hall says of a lesson, and in which colour.
+fn lesson_state(l: &Lesson, word: &str, far: bool) -> (String, &'static str) {
+    match (l.lore, &l.not_now) {
+        (Lore::Known, _) if l.pastime => ("Known: Action Bars, Pastimes page".to_string(), "good"),
+        (Lore::Known, _) => ("Known".to_string(), "good"),
+        (Lore::Quest, hint) => (hint.clone().unwrap_or_default(), "gold"),
+        (_, Some(why)) => (why.clone(), "bad"),
+        (Lore::Learn, None) => ("Ready to learn".to_string(), "gold"),
+        (Lore::Scroll, None) => (format!("{word} for sale"), "text_quiet"),
+        (Lore::InBags, None) if far => (format!("{word} in your bags"), "text_quiet"),
+        (Lore::InBags, None) => (format!("{word} in your bags: click it to scribe"), "gold"),
+    }
 }
 
 impl ServiceUi {
@@ -403,15 +417,7 @@ impl ServiceUi {
                     self.ask = Some(l.ability.clone());
                 }
                 let word = &d.scroll_word;
-                let (state, color) = match (l.lore, &l.not_now) {
-                    (Lore::Known, _) => ("Known".to_string(), "good"),
-                    (Lore::Quest, hint) => (hint.clone().unwrap_or_default(), "gold"),
-                    (_, Some(why)) => (why.clone(), "bad"),
-                    (Lore::Learn, None) => ("Ready to learn".to_string(), "gold"),
-                    (Lore::Scroll, None) => (format!("{word} for sale"), "text_quiet"),
-                    (Lore::InBags, None) if far => (format!("{word} in your bags"), "text_quiet"),
-                    (Lore::InBags, None) => (format!("{word} in your bags: click it to scribe"), "gold"),
-                };
+                let (state, color) = lesson_state(l, word, far);
                 let sub = format!("Level {}   {state}", l.level);
                 ui.label_colored(
                     row.min + vec2(68.0, 36.0),

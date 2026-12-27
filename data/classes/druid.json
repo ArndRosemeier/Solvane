@@ -884,6 +884,54 @@
       ]
     },
     {
+      "ability": "kindred_sap",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.75
+        },
+        {
+          "if": "self_lacks",
+          "tag": "kindred_sap"
+        }
+      ]
+    },
+    {
+      "ability": "spring_rain",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.65
+        },
+        {
+          "if": "self_lacks",
+          "tag": "spring_rain"
+        }
+      ]
+    },
+    {
+      "ability": "briarheart",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.8
+        },
+        {
+          "if": "self_lacks",
+          "tag": "briarheart"
+        }
+      ]
+    },
+    {
       "ability": "sap_regeneration",
       "when": [
         {
@@ -943,6 +991,29 @@
       "when": [
         {
           "if": "target_lacks",
+          "tag": "moonfire"
+        }
+      ]
+    },
+    {
+      "ability": "winter_orchard",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "winter_orchard"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.5
+        }
+      ]
+    },
+    {
+      "ability": "summer_squall",
+      "when": [
+        {
+          "if": "target_has",
           "tag": "moonfire"
         }
       ]

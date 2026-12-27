@@ -2,6 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.974 (2026-12-27)
+
+- **Bone Rattle and Penitent Bell answer a cast.** The Shaman's rattle (29) and the Cleric's bell (27) could be
+  pressed over and over: one beat any boss of its level alone, the other was the best heal of the party. Both now
+  need a foe that is casting. They still break the spell, and still hurt or heal as much.
+- **Companions use the new abilities**, 83 of the 96, each when it makes sense. The rest are left to you: roots and
+  sleeps for a second foe, leaps back, blows that scatter the pack. The balance checks use the same list, and a new
+  one looks for any ability that wins a boss fight by being pressed over and over.
+- **182 icons painted anew**: every ability and pastime of 0.968 now looks like the older ones.
+- **Pastimes are easier to find.** The trainer says where a trick you know is kept, and the Action Bars window (N)
+  names the tricks on its Pastimes page.
+
 ## 0.973 (2026-12-27)
 
 - Eligible creatures at least four levels below you stay charmed until dismissal, death or logout.

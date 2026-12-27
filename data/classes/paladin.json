@@ -945,6 +945,24 @@
       ]
     },
     {
+      "ability": "merciful_hand",
+      "when": [
+        {
+          "if": "any",
+          "of": [
+            {
+              "if": "self_has",
+              "tag": "curse"
+            },
+            {
+              "if": "self_has",
+              "tag": "disease"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "ability": "lay_on_hands",
       "when": [
         {
@@ -954,6 +972,41 @@
         {
           "if": "self_lacks",
           "tag": "lay_on_hands_ward"
+        }
+      ]
+    },
+    {
+      "ability": "to_the_rescue",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.35
+        },
+        {
+          "if": "self_lacks",
+          "tag": "rescue_guard"
+        }
+      ]
+    },
+    {
+      "ability": "dawn_vigil",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.35
+        },
+        {
+          "if": "self_lacks",
+          "tag": "dawn_vigil"
         }
       ]
     },
@@ -1002,6 +1055,34 @@
       ]
     },
     {
+      "ability": "beacon_of_grace",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "beacon_of_grace"
+        }
+      ]
+    },
+    {
+      "ability": "final_vow",
+      "when": [
+        {
+          "if": "target_has",
+          "tag": "radiant_brand"
+        },
+        {
+          "if": "target_hp_below",
+          "pct": 0.35
+        }
+      ]
+    },
+    {
       "ability": "judgment_of_vaelor",
       "when": [
         {
@@ -1015,6 +1096,26 @@
         {
           "if": "target_cast_ends_within",
           "s": 0.6
+        }
+      ]
+    },
+    {
+      "ability": "call_of_honour",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "target_looks_away"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "call_of_honour"
+        },
+        {
+          "if": "self_resource_at_least",
+          "resource": "zeal",
+          "amount": 2
         }
       ]
     },
@@ -1062,6 +1163,26 @@
         {
           "if": "target_lacks",
           "tag": "dot"
+        }
+      ]
+    },
+    {
+      "ability": "watchfire",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "target_looks_away"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "watchfire"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.5
         }
       ]
     },
