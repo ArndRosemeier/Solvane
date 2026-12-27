@@ -93,6 +93,35 @@ fn the_first_charms_take_real_allies_at_their_training_levels() {
 }
 
 #[test]
+fn every_charm_respects_rank_even_far_below_the_caster() {
+    for (class, spell, family) in [
+        ("enchanter", "dire_charm", "humanoid"),
+        ("bard", "sirens_soliloquy", "humanoid"),
+        ("druid", "befriend_wildkin", "crawler"),
+        ("necromancer", "dominate_hollowed", "skeleton"),
+    ] {
+        for &rank in rules().mobs.ranks.keys() {
+            let mut f = world();
+            let caster = f.add_unit(player(class, 30), Side::Players, 0.);
+            let target = rules().mob_sheet(family, rank, 5, "normal").unwrap();
+            let ward = target.immune_to(&f.unit(caster).ability(spell).unwrap().effects.statuses[0]);
+            assert_eq!(ward, rank > Rank::Standard, "{spell} vs {rank:?}");
+            let foe = f.add_unit(target, Side::Mobs, 8.);
+            if ward {
+                f.enable_events();
+                cast_until(&mut f, caster, spell, Some(foe), |_| true);
+                assert!(f.take_events().iter().any(|e| matches!(e, FightEvent::Missed {
+                    target, kind: MissKind::Immune, .. } if *target == foe)));
+                assert_eq!(f.pet_of(caster), None);
+                assert!(!f.unit(foe).charmed());
+            } else {
+                cast_until(&mut f, caster, spell, Some(foe), |f| f.pet_of(caster) == Some(foe));
+            }
+        }
+    }
+}
+
+#[test]
 fn undead_binding_only_pierces_a_family_charm_ward() {
     for (class, spell, rank, level) in [
         ("enchanter", "dire_charm", Rank::Standard, 6),

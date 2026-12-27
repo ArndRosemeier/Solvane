@@ -4,6 +4,8 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 
 ## 0.971 (2026-12-27)
 
+- Veterans join Bosses and Sovereigns in resisting every charm, including Dominate Hollowed.
+  Charm spell cards list immune ranks.
 - The pet panel shows the maximum time left on a charm and keeps **Dismiss** visible even when folded.
   Dismiss sends a summon away. A freed creature turns on its charmer, even far from home.
 - Enemies attacked by a charmed pet remember its caster when the charm ends.
