@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.972 (2026-12-27)
+
+- Enemies that give up the chase keep their wounds. They recover gradually on the walk back
+  and continue healing at the same rate when they reach home.
+
 ## 0.971 (2026-12-27)
 
 - Veterans join Bosses and Sovereigns in resisting every charm, including Dominate Hollowed.

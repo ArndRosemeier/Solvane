@@ -2979,7 +2979,7 @@ impl Host {
                     lost.push(m.unit);
                 }
             }
-            // A training dummy never gives up (that would heal it).
+            // A training dummy stays in the encounter until practice ends.
             if !u.alive() || !u.engaged() || m.returning || u.charmed() || m.training() {
                 return;
             }
@@ -3585,6 +3585,44 @@ mod tests {
         h.leash(wait + 0.3);
         assert_eq!(h.fight.unit(boss).target(), Some(inside));
         assert!(h.fight.unit(boss).engaged() && !h.mobs[&boss].returning);
+    }
+
+    #[test]
+    fn a_retreating_mob_mends_at_rest_rate_and_keeps_its_wounds_at_home() {
+        use solvane_rules::fight::Cause;
+        let mut h = host();
+        let home = [0.; 3];
+        let away = [h.rules.ai.leash.outdoor + 5., 0., 0.];
+        let player = h.join("Ash", [away[0] + 30., 0., 0.], 0.);
+        let me = h.players[&player].unit;
+        let mob = h.spawn_mob("redjaw_scout", 9, home, 0., 0, 0).unwrap();
+        h.fight.aggro(mob, me);
+        h.report_mob(mob, away, true);
+        let max = h.fight.max_hp(mob);
+        h.fight.harm(mob, max * 0.6, Cause::Swing);
+        let hurt = h.fight.unit(mob).hp();
+        h.drain_fight();
+        h.leash(h.rules.ai.leash.no_damage_for + 0.1);
+        assert!(h.mobs[&mob].returning && !h.fight.unit(mob).engaged());
+        assert_eq!(h.fight.unit(mob).hp(), hurt);
+
+        for _ in 0..TICK_HZ as usize {
+            h.tick();
+            carry_out(&mut h, 1. / TICK_HZ);
+        }
+        let walking = h.fight.unit(mob).hp();
+        assert!(h.mobs[&mob].returning && h.mobs[&mob].feet[0] < away[0]);
+        assert!(walking > hurt && walking < max);
+        assert!(((walking - hurt) / max - h.rules.combat.hp_regen_rest_pct).abs() < 0.00001);
+
+        h.report_mob(mob, home, false);
+        h.tick();
+        let home_hp = h.fight.unit(mob).hp();
+        assert!(!h.mobs[&mob].returning && home_hp > walking && home_hp < max);
+        h.fight.aggro(mob, me);
+        h.tick();
+        assert!(h.fight.unit(mob).engaged());
+        assert_eq!(h.fight.unit(mob).hp(), home_hp, "a new pull stops resting");
     }
 
     #[test]

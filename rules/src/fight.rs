@@ -1163,7 +1163,8 @@ impl<'r> Fight<'r> {
         }
     }
 
-    /// A mob that gave up (leash): out of combat, every status gone, full health.
+    /// A mob gives up the chase. Clear the encounter but keep its wounds.
+    /// Fight::regen handles recovery both on the walk home and after arrival.
     pub fn reset(&mut self, id: UnitId) {
         self.disengage(id);
         // A new pull always opens with its warning. Release anyone still
@@ -1198,7 +1199,7 @@ impl<'r> Fight<'r> {
         for status in gone {
             self.emit(|_| FightEvent::StatusOff { unit: id, status });
         }
-        self.rest_to_full(id);
+        self.cap_hp(id);
     }
 
     /// Players whose fight is over leave combat: no living foe in combat
@@ -1767,6 +1768,13 @@ impl<'r> Fight<'r> {
         let u = &self.units[id];
         let from_attrs = self.attr_bonus(id, Derived::MaxHp).max(0.0);
         (u.sheet.max_hp + from_attrs) * (1.0 + self.stat(id, Stat::MaxHpPct)) * self.pet_power(id)
+    }
+
+    /// Losing a health buff can lower the ceiling. Never heal up to it.
+    fn cap_hp(&mut self, id: UnitId) -> f32 {
+        let max = self.max_hp(id);
+        self.units[id].hp = self.units[id].hp.min(max);
+        max
     }
 
     fn pool_max(&self, id: UnitId, r: Resource) -> f32 {
@@ -2686,7 +2694,7 @@ impl<'r> Fight<'r> {
             });
             let name = self.units[user].sheet.name.clone();
             self.say(|| format!("{name} switches a power off"));
-            self.units[user].hp = self.units[user].hp.min(self.max_hp(user));
+            self.cap_hp(user);
             return;
         }
         // A hostile act starts the fight between the two (a pull).
@@ -4375,9 +4383,7 @@ impl<'r> Fight<'r> {
                 full &= !p.starts_full || *cur >= max;
             }
         }
-        let max = self.max_hp(id);
-        // A buff that raised the most they can have is gone, and what it gave with it.
-        self.units[id].hp = self.units[id].hp.min(max);
+        let max = self.cap_hp(id);
         // A training dummy (tag `no_regen`) keeps every point it lost.
         let mends = !self.units[id]
             .sheet
