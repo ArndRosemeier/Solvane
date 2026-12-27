@@ -2,6 +2,40 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.961 (2026-12-27)
+
+- **No stones float over the sea floor.** The big rock in the middle of a reef could stay away, and the blocks and corals on it hung
+  in the water. It is now laid the same way as they are, so they come and go together. Two small corals at the edge of the
+  Copper Gardens that hung a little are rooted.
+- **Fireflies stay out of the water.** By night, fireflies, midges and moths also flew below the surface. They keep above it now.
+- If a thing is ever missing from the picture again, the game's log names it and the step at which it got lost.
+
+## 0.960 (2026-12-27)
+
+- **Steam one can see through.** The steam of the Ochre Springs, soft since 0.952, was a glaring white wall. It is thin and grey
+  now, and the cliff behind shows through.
+- **Ferns stay ferns.** More than about 40 m away they turned into black scraps on sunny slopes. They keep their green and their
+  feathered shape, and the small ferns between them are no longer blue-black (Engine 0.608).
+- **Poppies no longer glow in the shade**, and the rust-red bushes of the crags have no neon green tufts any more.
+- **Fallen blocks have real grain.** Their rock was drawn nearly three times too large and looked washed out.
+- For whoever looks for faults: the finders for flicker and hanging things stopped at a number of triangles in no order. They
+  take the nearest first now and say how far they got. The pictures of the look sweep follow the slope of the land.
+
+## 0.959 (2026-12-27)
+
+- **A kill from the stairs counts.** A foe that died more than two metres above or below you, shot from a stair, a ledge or a slope,
+  gave no experience and did not count for quests. Everyone who fought it now gets their share at any height. This is how a
+  drake hatchling under the Concord Span went missing from Forty Rivets.
+- Forty Rivets has a drake to spare: one more hatchling lives at the far end of the gallery. The journal says that hatchlings count.
+- Dropped Four Times asked for four feather thieves where only three live. Their bowmen count now too.
+
+## 0.958 (2026-12-27)
+
+- **The title room no longer stutters while the world is built behind it.** Loading and drawing shared the same worker threads,
+  so a frame could wait for seconds until the loading was done with them. Loading now has low-priority threads of its own.
+  Nothing goes into the world before the title has faded in, then only small pieces do, in the time a frame has left over.
+  The land itself comes in when you enter, because it cost frames for as long as the title showed.
+
 ## 0.957 (2026-12-27)
 
 - **Stuck mobs free themselves.** A mob that wants to get somewhere and is held for a second and a half (behind a cart, in a corner

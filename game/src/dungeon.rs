@@ -641,7 +641,7 @@ pub fn spawn_dungeon(
     suppressed_braziers: &BTreeSet<String>,
 ) -> EngineResult<DungeonShown> {
     let cave = PreparedCave::prepare(warren, looks, land, suppressed_braziers)?;
-    let coming = furnish::Coming::new(warren, cave, props);
+    let coming = furnish::come(warren, cave, props);
     coming.all(world, &mut furnish::Kept::default())
 }
 

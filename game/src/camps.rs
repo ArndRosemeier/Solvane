@@ -19,6 +19,7 @@ use crate::habitat_pockets::HABITAT_PROP_FILES;
 use crate::host::{Host, LifeLook, Mob, Spot};
 use crate::land::{made_body, rock_body, Footing};
 use crate::nav::WalkMap;
+use crate::pieces::Pieces;
 use crate::pockets::POCKET_PROP_FILES;
 use crate::prop_bodies::{solids, CampProps, PropBodies};
 use engine::prelude::*;
@@ -1045,81 +1046,94 @@ fn prepare_signs(
 impl PreparedCamps {
     /// Consume the land loader's props to avoid cloning vertex buffers. A
     /// missing prop is a loading error here: no disk reads during handoff.
-    pub fn spawn(
-        self,
-        world: &mut World,
-        props: Option<CampProps>,
-    ) -> EngineResult<CampDress> {
+    pub fn spawn(self, world: &mut World, props: Option<CampProps>) -> EngineResult<CampDress> {
+        self.pieces(props)?.all(world, &mut ())
+    }
+
+    /// The same cut into pieces, for frames that are seen.
+    pub fn pieces(self, props: Option<CampProps>) -> EngineResult<Pieces<CampDress>> {
         let CampProps { meshes: mut props, bodies } = props.unwrap_or_default();
-        for batch in &self.batches {
-            if let Batch::Prop(key, _) = batch {
-                if !props.contains_key(key) {
-                    return Err(EngineError::InvalidValue(format!(
-                        "missing prepared camp prop '{key}'"
-                    )));
-                }
-            }
-        }
-        let mut out = CampDress {
-            drums: self.drums,
-            ..CampDress::default()
-        };
+        let mut coming = Pieces::new(CampDress { drums: self.drums, ..CampDress::default() });
         for (mut camp, bp) in self.bivouacs {
-            world.add_solids(camp.take_bodies())?;
-            camp.spawn(world)?;
-            out.solids += spawn_camp_solids(world, &bp)?.len();
+            coming.put(0, move |world, _, out: &mut CampDress| {
+                world.add_solids(camp.take_bodies())?;
+                camp.spawn(world)?;
+                out.solids += spawn_camp_solids(world, &bp)?.len();
+                Ok(())
+            });
         }
         for f in self.fires {
-            if f.flames {
-                world
-                    .particles_mut()
-                    .start(f.flames())?;
-                if f.smoke_scale > 0.01 {
-                    world.particles_mut().start(smoke_over(&f))?;
+            coming.put(0, move |world, _, out| {
+                if f.flames {
+                    world.particles_mut().start(f.flames())?;
+                    if f.smoke_scale > 0.01 {
+                        world.particles_mut().start(smoke_over(&f))?;
+                    }
+                    out.fires.push(f.pos);
                 }
-                out.fires.push(f.pos);
-            }
-            world.add_lamp(f.lamp())?;
+                world.add_lamp(f.lamp()).map(|_| ())
+            });
         }
-        for (sign, foot) in &self.signs {
-            crate::signs::spawn_at(world, sign, foot.x, foot.y, foot.z)?;
-            for l in &sign.lights {
-                crate::signs::light_always(world, *foot + l.at, l)?;
-            }
+        for (sign, foot) in self.signs {
+            coming.put(0, move |world, _, _| {
+                crate::signs::spawn_at(world, &sign, foot.x, foot.y, foot.z)?;
+                for l in &sign.lights {
+                    crate::signs::light_always(world, foot + l.at, l)?;
+                }
+                Ok(())
+            });
         }
-        if !self.extra_solids.is_empty() {
-            out.solids += self.extra_solids.len();
-            world.add_solids(self.extra_solids)?;
-        }
-        let place = |world: &mut World, name: &str, levels, places: &[Place]| {
-            let lod = world.spawn_lod_prepared(levels)?;
-            for level in world.lod_levels(lod)? {
-                world.set_name(level, name);
-                world.set_passable(level, crate::prop_bodies::soft(name))?;
+        let solid = |coming: &mut Pieces<CampDress>, solids: Vec<Solid>, counted: bool| {
+            for some in solids.chunks(SOLIDS_IN_A_PIECE) {
+                let some = some.to_vec();
+                coming.put(0, move |world, _, out| {
+                    out.solids += if counted { some.len() } else { 0 };
+                    world.add_solids(some).map(|_| ())
+                });
             }
-            if let Err(e) = world.set_lod_places(lod, places) {
-                world.despawn_lod(lod);
-                return Err(e);
-            }
-            Ok(())
         };
+        solid(&mut coming, self.extra_solids, true);
         for batch in self.batches {
             match batch {
                 Batch::Model(levels, places, body) => {
-                    place(world, "model", levels, &places)?;
-                    world.add_solids(solids(&body, &places))?;
+                    let stops = solids(&body, &places);
+                    stand(&mut coming, "model", levels, places);
+                    solid(&mut coming, stops, false);
                 }
                 Batch::Prop(key, places) => {
                     // `prepare` groups all placements of a key into one batch.
-                    for part in props.remove(key).expect("checked above") {
-                        place(world, key, vec![(part, 260.0)], &places)?;
+                    let parts = props.remove(key).ok_or_else(|| {
+                        EngineError::InvalidValue(format!("missing prepared camp prop '{key}'"))
+                    })?;
+                    for part in parts {
+                        stand(&mut coming, key, vec![(part, 260.0)], places.clone());
                     }
-                    world.add_solids(bodies.solids(key, &places))?;
+                    solid(&mut coming, bodies.solids(key, &places), false);
                 }
             }
         }
-        Ok(out)
+        Ok(coming)
     }
+}
+
+/// Shapes that only stop a walker in one piece: they are cheap.
+const SOLIDS_IN_A_PIECE: usize = 512;
+
+/// One model of the camps, wherever it stands.
+fn stand(coming: &mut Pieces<CampDress>, name: &'static str, levels: Vec<(PreparedMesh, f32)>, places: Vec<Place>) {
+    let vertices = levels.iter().map(|(mesh, _)| mesh.vertex_count()).sum();
+    coming.put(vertices, move |world, _, _| {
+        let lod = world.spawn_lod_prepared(levels)?;
+        for level in world.lod_levels(lod)? {
+            world.set_name(level, name);
+            world.set_passable(level, crate::prop_bodies::soft(name))?;
+        }
+        if let Err(e) = world.set_lod_places(lod, &places) {
+            world.despawn_lod(lod);
+            return Err(e);
+        }
+        Ok(())
+    });
 }
 
 /// Synchronous convenience for calibration, including its on-disk fallback

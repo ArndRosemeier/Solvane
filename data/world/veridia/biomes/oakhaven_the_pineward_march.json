@@ -156,7 +156,7 @@
       "max_slope": 0.55,
       "clump_m": 8.0,
       "clump_strength": 0.65,
-      "colors": ["#4A663B", "#2F4729"],
+      "colors": ["#47662F", "#5F7C3C"],
       "roughness": 0.74,
       "wind": 0.65,
       "seed": 104
