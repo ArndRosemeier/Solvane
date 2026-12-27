@@ -7,7 +7,7 @@ use crate::noise::{hash3, unit};
 use serde::Deserialize;
 use solvane_base::flat::Frame;
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Raise {
     /// The middle of its crest, in map metres (x, height, z).
@@ -24,7 +24,7 @@ pub struct Raise {
     pub form: RaiseForm,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum RaiseForm {
     /// Broken rock: straight sides that meet in corners, beds that step,

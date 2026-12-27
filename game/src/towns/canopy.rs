@@ -102,6 +102,17 @@ impl District {
             network: Streets::new(self.origin(), plan.lanes),
         }))
     }
+    /// What walkers ask for, where the town itself came from the disk
+    /// without [`Self::prepare`].
+    pub(super) fn make_walkable(&self) -> EngineResult<()> {
+        self.warm()?;
+        if self.extra.get().is_none() {
+            if let Some(wells) = wells::build(&self.city)? {
+                self.index_deck(&wells.solid);
+            }
+        }
+        Ok(())
+    }
     pub fn arrival(&self) -> EngineResult<Vec3> {
         let crossing = &self.warm()?.crossing;
         Ok(self.origin() + crossing.middle - Vec3::Y * 1.72)
@@ -253,6 +264,7 @@ pub(super) fn carvings() -> EngineResult<carving::Finished> {
 /// Points along the middle of every way of the city, by square metre. A box
 /// read off a slanted rib reaches farther than the rib: the middle of a way
 /// stays clear of those.
+#[derive(Default)]
 struct Lanes(std::collections::HashMap<[i32; 2], Vec<Vec3>>);
 
 impl Lanes {
@@ -296,6 +308,7 @@ impl Lanes {
 /// What the ivy of a canopy city is called in the world.
 pub(crate) const IVY: &str = "ivy";
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Build {
     at: Place,
     deck: Option<(BodyShape, PreparedMesh)>,
@@ -303,6 +316,8 @@ pub(super) struct Build {
     solids: Vec<Solid>,
     /// What stops a walker where those leave it open.
     bodies: Vec<Solid>,
+    /// (Only for [`Self::close_gaps`].)
+    #[keep(anew)]
     lanes: Lanes,
     trees: Vec<(Vec<(PreparedMesh, f32)>, Place)>,
     opaque: Vec<PreparedMesh>,

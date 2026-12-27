@@ -27,7 +27,7 @@ pub const CULVERT_HIGH_M: f32 = 1.1;
 const BEND: usize = 9;
 
 /// One run of lava, as the dungeon's file gives it.
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct LavaRun {
     pub id: String,
@@ -45,7 +45,7 @@ pub struct LavaRun {
 }
 
 /// A slab laid across a run: `at_m` metres down it, `width_m` to walk on.
-#[derive(Deserialize, Clone, Copy, Debug)]
+#[derive(Deserialize, Clone, Copy, Debug, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct LavaBridge {
     pub at_m: f32,
@@ -67,7 +67,7 @@ pub struct Beside {
 }
 
 /// A run with its bends rounded.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, engine_shelf::Keep)]
 pub struct Lava {
     pub run: LavaRun,
     path: Vec<[f32; 3]>,

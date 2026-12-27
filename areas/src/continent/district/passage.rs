@@ -36,7 +36,7 @@ const GULLY_M: f32 = 90.0;
 const STEP_M: f32 = 6.0;
 
 /// How a passage came to be.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, engine_shelf::Keep)]
 pub enum Kind {
     /// Opened along the joints by water: no two stretches alike.
     Natural,
@@ -49,7 +49,7 @@ pub enum Kind {
 const LAND_CLIFF: f32 = 1.0;
 
 /// A passage's section at one place on its line, in world metres.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, engine_shelf::Keep)]
 pub(super) struct Station {
     pub at: P2,
     /// Half its width at the floor.
@@ -59,7 +59,7 @@ pub(super) struct Station {
 }
 
 /// One passage.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, engine_shelf::Keep)]
 pub(super) struct Passage {
     pub kind: Kind,
     pub formation: Option<Formation>,

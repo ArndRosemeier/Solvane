@@ -24,7 +24,7 @@ const PAD_CELLS: usize = 5;
 const FLOOR_REACH_M: f32 = 40.0;
 
 /// A pool's water on a grid of corners `FLOOD_CELL_M` apart.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, engine_shelf::Keep)]
 pub struct Flood {
     pub level: f32,
     /// Corner (0, 0): x, z.
@@ -57,6 +57,17 @@ const NEAR_SHARE: f32 = 0.25;
 pub(super) struct Water {
     fill: std::sync::OnceLock<Flood>,
     sampled: AtomicUsize,
+}
+
+impl engine_shelf::Keep for Water {
+    fn put(&self, out: &mut engine_shelf::Out) {
+        self.fill.put(out);
+        self.sampled.load(Relaxed).put(out);
+    }
+    fn take(from: &mut engine_shelf::In<'_>) -> Result<Self, engine_shelf::Damaged> {
+        use engine_shelf::Keep;
+        Ok(Self { fill: Keep::take(from)?, sampled: usize::take(from)?.into() })
+    }
 }
 
 impl Clone for Water {

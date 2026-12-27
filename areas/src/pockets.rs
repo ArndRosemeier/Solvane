@@ -35,7 +35,7 @@ pub struct PocketsFile {
 }
 
 /// A submerged drop with a level foot and an unbroken swim up the middle.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct BlueHole {
     at: [f32; 2],
@@ -94,7 +94,7 @@ fn default_paint_strength() -> f32 {
 }
 
 /// Visual/architectural archetype for a micro-recipe pocket or vignette.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum PocketKind {
     // Signature Hero Pockets
@@ -113,7 +113,7 @@ pub enum PocketKind {
 /// A habitat pocket that is part of a composed story pocket (`parts`):
 /// planned with the open land's pockets, so it shapes the land, is dressed
 /// and offers homes and perches like any other of its kind.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct StoryPart {
     /// A habitat pocket kind (`data/areas/pocket_kinds.json`).
@@ -137,7 +137,7 @@ pub struct StoryPart {
 pub const SIGNPOST_DRESS: &str = "signpost";
 
 /// One rule of a composed pocket's dressing: what to place and where.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Dress {
     /// `prop:<key>` (a pocket `.glb` prop), `lod:<family>` (an Engine rock,
@@ -183,7 +183,7 @@ pub struct Dress {
     pub lamp: Option<DressLamp>,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct DressLamp {
     pub color: [u8; 3],
@@ -200,7 +200,7 @@ fn one_one() -> [f32; 2] {
 }
 
 /// Terrain shaping applied smoothly inside a pocket footprint.
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, engine_shelf::Keep)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum PocketTerrain {
     None,
@@ -228,7 +228,7 @@ impl Default for PocketTerrain {
 }
 
 /// Ground paint material role blended over a pocket's ragged footprint.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum PocketPaint {
     Scorched,
@@ -241,7 +241,7 @@ pub enum PocketPaint {
 }
 
 /// Ground painting, foliage, and cliff rules inside a pocket.
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct PocketGround {
     pub paint: PocketPaint,
@@ -262,7 +262,7 @@ pub struct PocketGround {
 }
 
 /// Local atmospheric tint/haze blended smoothly into `AirFollow` near a pocket.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct PocketAir {
     pub haze: f32,
@@ -276,7 +276,7 @@ pub struct PocketAir {
 }
 
 /// Diegetic lore clue & one-time exploration XP attached to a pocket's anchor.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct PocketLore {
     /// Human-scale foreground object label (e.g. "Weathered Warning Post").
@@ -291,7 +291,7 @@ pub struct PocketLore {
 }
 
 /// One authored micro-recipe pocket or roadside/frontier vignette.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct PocketSpec {
     pub id: String,
@@ -336,7 +336,7 @@ pub struct PocketSpec {
 }
 
 /// A pocket planned onto a concrete [`Continent`].
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, engine_shelf::Keep)]
 pub struct PlannedPocket {
     pub spec: PocketSpec,
     /// Un-pocketed continent height at `spec.at`, used as the stable reference
@@ -392,7 +392,7 @@ impl PlannedPocket {
 
 /// An elevated roost / perch point computed deterministically from a pocket's
 /// rock-crown or monolith geometry (used by harpies, drakes, and griffins).
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, engine_shelf::Keep)]
 pub struct PerchPoint {
     /// World `[x, y, z]` perch surface (strictly above local ground).
     pub at: [f32; 3],
@@ -596,7 +596,7 @@ impl PlannedPocket {
 }
 
 /// One directional arm mounted on a wooden road signpost.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, engine_shelf::Keep)]
 pub struct SignArm {
     pub label: String,
     pub place_id: String,
@@ -607,7 +607,7 @@ pub struct SignArm {
 }
 
 /// A diegetic wooden road signpost standing beside a road fork / junction.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, engine_shelf::Keep)]
 pub struct Signpost {
     pub id: String,
     pub at: P2,
@@ -621,7 +621,7 @@ pub struct Signpost {
 }
 
 /// A weathered Age II Silver Concord stone milestone beside a major road.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, engine_shelf::Keep)]
 pub struct Milestone {
     pub id: String,
     pub road_id: String,
@@ -635,14 +635,14 @@ pub struct Milestone {
 }
 
 /// Deterministic diegetic wayfinding derived from Veridia's road network.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, engine_shelf::Keep)]
 pub struct WayfindingPlan {
     pub signposts: Vec<Signpost>,
     pub milestones: Vec<Milestone>,
 }
 
 /// All planned micro-recipe pockets and wayfinding fixtures for a continent.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, engine_shelf::Keep)]
 pub struct PocketPlan {
     pub pockets: Vec<PlannedPocket>,
     pub blue_holes: Vec<BlueHole>,

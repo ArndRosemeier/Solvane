@@ -5,7 +5,7 @@ use super::{Mouth, PieceKind, Warren, WarrenError, WarrenFile};
 use serde::Deserialize;
 use solvane_base::flat::{self, Frame};
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct TownEntry {
     /// Stable discovery key independent of the order of the hatches.

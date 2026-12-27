@@ -6,7 +6,7 @@ use engine::prelude::*;
 use std::sync::Arc;
 
 /// Where a creature's hand holds a weapon.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub struct Grip {
     /// The joint the weapon hangs on.
     pub bone: String,
@@ -16,6 +16,7 @@ pub struct Grip {
 }
 
 /// How a creature takes the game's own weapons in hand.
+#[derive(engine_shelf::Keep)]
 pub struct Hands {
     pub grip: Grip,
     /// How big a weapon is in this hand, against a man's.

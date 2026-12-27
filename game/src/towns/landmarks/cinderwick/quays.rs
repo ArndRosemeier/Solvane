@@ -16,7 +16,7 @@ mod cargo;
 mod props;
 pub(in crate::towns) use props::Part;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 enum Kind {
     Catch,
@@ -47,12 +47,14 @@ struct Scene {
     body: String,
 }
 
+#[derive(engine_shelf::Keep)]
 struct Reading {
     after: Option<String>,
     say: String,
     note: Inspectable,
 }
 
+#[derive(engine_shelf::Keep)]
 struct Stand {
     kind: Kind,
     hours: Option<[u8; 2]>,
@@ -63,6 +65,7 @@ struct Stand {
     // A day number, or for the strand, the last squall's sample time.
     heard: Option<i64>,
     live: Option<usize>,
+    #[keep(anew)]
     props: Vec<props::Piece>,
     wrack: Option<(i64, Option<i64>)>,
 }
@@ -169,6 +172,7 @@ impl Stand {
 
 /// All pieces are prepared by the town worker. Their IDs are owned and
 /// removed by the ordinary town eviction list.
+#[derive(engine_shelf::Keep)]
 pub(in crate::towns) struct Rounds(Vec<Stand>);
 
 impl Rounds {

@@ -16,7 +16,7 @@
 use super::*;
 
 /// The channel at one step of a river's course.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, engine_shelf::Keep)]
 pub struct Reach {
     pub width_m: f32,
     pub depth_m: f32,
@@ -53,6 +53,7 @@ impl Reach {
 /// A river as the land sees it: its course (densified inland) and the
 /// water's surface at every point, falling from source to mouth.
 /// Mutate only via Continent::bake_rivers and Continent::bake_brooks.
+#[derive(engine_shelf::Keep)]
 pub struct RiverLine {
     /// The last segment continues the bed into the sea, without extending
     /// the valley, levees or the surrounding settlement's grading.

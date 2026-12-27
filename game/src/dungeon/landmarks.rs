@@ -229,6 +229,7 @@ type Batch = Vec<(PreparedMesh, Vec<Place>)>;
 type Stops = Vec<(Place, Vec3)>;
 
 /// A surface drawn by a moving material of its own.
+#[derive(engine_shelf::Keep)]
 pub(super) struct Live {
     pub mesh: PreparedMesh,
     pub at: Place,

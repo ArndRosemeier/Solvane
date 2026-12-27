@@ -4,7 +4,7 @@ use super::{PieceKind, Warren, WarrenError, WarrenFile};
 use serde::Deserialize;
 use solvane_base::flat;
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Entrance {
     /// A named daylight passage, starting 3 m inside its apron.
@@ -37,7 +37,7 @@ impl Mouth<'_> {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, engine_shelf::Keep)]
 pub(super) struct Approach {
     at: [f32; 3],
     axis: [f32; 2],

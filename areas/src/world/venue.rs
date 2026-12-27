@@ -3,7 +3,7 @@
 use super::Place;
 use serde::Deserialize;
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Venue {
     pub id: String,
@@ -15,7 +15,7 @@ pub struct Venue {
     pub yaw_deg: f32,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize)]
+#[derive(Clone, Copy, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum VenueKind {
     Hall,

@@ -5,6 +5,7 @@ use super::{hoist, place, Host, FLUMES, GROWERS, SIGNAL, SIGNAL_AT, Y, Z};
 use crate::dungeon::{add_turned_box, glow};
 use engine::prelude::*;
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Parts {
     frame: PreparedMesh,
     bowl: PreparedMesh,

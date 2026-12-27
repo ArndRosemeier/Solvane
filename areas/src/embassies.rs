@@ -124,7 +124,7 @@ pub fn stations(land: &Continent) -> Vec<Station> {
 }
 
 /// Mutate only via Foundations::survey. Horizontal rock pads never straddle roads.
-#[derive(Default)]
+#[derive(Default, engine_shelf::Keep)]
 pub(crate) struct Foundations(Vec<([f32; 2], f32, f32)>, Option<crate::cellars::Cellars>);
 
 impl Foundations {

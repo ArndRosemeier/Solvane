@@ -279,7 +279,7 @@ pub struct Soldier {
 
 /// One soldier's way: from its own gate to the enemy's, and how far behind
 /// the line it stands.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, engine_shelf::Keep)]
 pub struct Lane {
     pub from: [f32; 2],
     pub to: [f32; 2],

@@ -15,6 +15,7 @@ use solvane_areas::monuments::{
 
 /// A monument ready to stream: its middle (which tile spawns it), its
 /// textured meshes where they stand, and what stops walkers.
+#[derive(engine_shelf::Keep)]
 pub struct BuiltMonument {
     pub place: String,
     pub middle: [f32; 2],

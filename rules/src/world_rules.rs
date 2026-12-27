@@ -460,7 +460,7 @@ pub struct DayNight {
 }
 
 /// What a mob does while nobody fights it (`ai.json` → `camp_life`).
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum LifeAct {
     /// Standing at rest (also: fighting, walking home, dead).

@@ -47,7 +47,7 @@ pub fn overland_cell_center(cx: i32, cz: i32) -> P2 {
 
 /// One fixed camp's footprint recorded in [`FixedCampMask`] so on-demand
 /// overland cells respect `GROUP_GAP_M`, `avoids["camp"]`, and `FACTION_GAP_M`.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, engine_shelf::Keep)]
 pub struct FixedPin {
     pub at: P2,
     pub is_site: bool,
@@ -55,7 +55,7 @@ pub struct FixedPin {
 }
 
 /// Lightweight 128 m spatial mask of all fixed special-place camps.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, engine_shelf::Keep)]
 pub struct FixedCampMask {
     buckets: BTreeMap<(i32, i32), Vec<FixedPin>>,
 }
@@ -115,7 +115,7 @@ impl FixedCampMask {
 }
 
 /// Immutable regional weights, level field and fixed exclusions for a world.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, engine_shelf::Keep)]
 pub struct OverlandGuidelines {
     seed: u64,
     life: LifeData,

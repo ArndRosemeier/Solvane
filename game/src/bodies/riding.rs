@@ -296,6 +296,7 @@ impl PlayerRig {
         PlayerRig {
             saddle: self.saddle.on_foot(),
             fit: self.fit,
+            of: self.of,
             model: self.model.clone(),
             kind: self.kind,
             own: self.own.clone(),

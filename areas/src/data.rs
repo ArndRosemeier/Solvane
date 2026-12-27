@@ -5,7 +5,7 @@ use solvane_base::srgb::Srgb;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct PartsFile {
     pub parts: BTreeMap<String, PartDef>,
     /// Age on each material: moss, lichen and rain stains, 0 to 1 each
@@ -14,7 +14,7 @@ pub struct PartsFile {
     pub age: BTreeMap<String, [f32; 3]>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum PartShape {
     Box,
@@ -28,7 +28,7 @@ pub enum PartShape {
 }
 
 /// One piece of the vocabulary: its shape and size (metres) and look.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct PartDef {
     pub shape: PartShape,
     pub size: [f32; 3],
@@ -73,14 +73,14 @@ pub struct PartDef {
     pub ledge_depth: Option<f32>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Octaves {
     pub amp_m: f32,
     pub scale_m: f32,
     pub octaves: u32,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Terrain {
     pub base_m: f32,
     pub swell: Octaves,
@@ -93,7 +93,7 @@ pub struct Terrain {
     pub road_flatten_m: f32,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Fields {
     pub cell_m: [f32; 2],
     pub share: f32,
@@ -121,7 +121,7 @@ fn full() -> f32 {
 
 /// What edges the fields: dry-stone walls and hedgerows, and walls along
 /// the roads.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Bounds {
     pub wall_part: String,
     pub wall_height_m: [f32; 2],
@@ -136,7 +136,7 @@ pub struct Bounds {
     pub road: Option<RoadWalls>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct RoadWalls {
     /// From the road's centre line.
     pub offset_m: f32,
@@ -145,13 +145,13 @@ pub struct RoadWalls {
     pub run_m: [f32; 2],
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Verge {
     pub width_m: f32,
     pub green: f32,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Ground {
     pub flowers: f32,
     pub dry_ground: Srgb,
@@ -169,7 +169,7 @@ pub struct Ground {
 
 /// The ground painted with texture sets instead of flat colours: one set
 /// per role, which [`crate::Area::paint`] lays where the role belongs.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Paint {
     pub turf: PaintSet,
     /// Bare, trodden ground with tufts along a road's edge.
@@ -199,7 +199,7 @@ pub struct Paint {
 }
 
 /// A named pair of texture sets.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Lining {
     pub walls: PaintSet,
@@ -218,7 +218,7 @@ fn all_the_damp() -> f32 {
     1.0
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, engine_shelf::Keep)]
 #[serde(default, deny_unknown_fields)]
 pub struct LiningTint {
     pub walls: [f32; 3],
@@ -235,7 +235,7 @@ impl Default for LiningTint {
 }
 
 /// Cave walls and floors under the land: Engine's `ground_paint::UnderLand`.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct UnderLandSpec {
     /// The walls and roofs (give it strata for bedded rock).
     pub walls: PaintSet,
@@ -263,7 +263,7 @@ fn tile_m<'de, D: serde::Deserializer<'de>>(d: D) -> Result<f32, D::Error> {
 
 /// One texture set: its folder under `calibration/assets/textures` and how
 /// many metres one tile covers.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct PaintSet {
     pub set: String,
     #[serde(deserialize_with = "tile_m")]
@@ -290,7 +290,7 @@ pub struct PaintSet {
 
 /// Molten rock in a set's cracks: Engine's `ground_paint::Glow`. Every field
 /// left out keeps Engine's `Glow::lava()`.
-#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, engine_shelf::Keep)]
 pub struct GlowSpec {
     /// The hottest rock's colour, "#rrggbb" (sRGB).
     #[serde(default)]
@@ -321,7 +321,7 @@ impl GlowSpec {
 }
 
 /// Loose stones on a set near the camera: Engine's `ground_paint::Stones`.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct StonesSpec {
     /// How many, 0..1 (0.15 a scatter, 0.5 a stony floor, 1 a scree).
     pub amount: f32,
@@ -332,7 +332,7 @@ pub struct StonesSpec {
 }
 
 /// Level beds of rock on a set's steep faces: Engine's `ground_paint::Strata`.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct StrataSpec {
     /// Four bed colours, "#rrggbb" (sRGB); repeat one to make it commoner.
     pub beds: [Srgb; 4],
@@ -355,7 +355,7 @@ fn strata_on_slopes() -> f32 {
 }
 
 /// One kind of thing scattered over the biome.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct ScatterRule {
     pub id: String,
     pub part: String,
@@ -377,7 +377,7 @@ pub struct ScatterRule {
 }
 
 /// Procedural GPU biome ground-clutter archetype (Engine's `ScatterKind`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum GpuScatterKind {
     Pebble,
@@ -394,7 +394,7 @@ pub enum GpuScatterKind {
 
 /// One data-driven rule for GPU biome scatter (Engine's `ScatterRule`).
 /// Omitted tuning fields fall back to Engine's `ScatterRule::new(kind)` defaults.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct GpuScatterSpec {
     pub kind: GpuScatterKind,
@@ -440,7 +440,7 @@ pub struct GpuScatterSpec {
     pub note: Option<String>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Biome {
     pub id: String,
     /// The name players read (on the HUD as they come near); the id when missing.
@@ -454,7 +454,7 @@ pub struct Biome {
     pub gpu_scatter: Vec<GpuScatterSpec>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Where {
     /// `road_side` or `open`.
     pub on: String,
@@ -468,7 +468,7 @@ pub struct Where {
     pub away_from_road_m: Option<f32>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Stamp {
     #[serde(default)]
     pub mound_radius_m: Option<[f32; 2]>,
@@ -478,20 +478,20 @@ pub struct Stamp {
     pub flatten_radius_m: Option<[f32; 2]>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Spread {
     pub count: [u32; 2],
     pub radius_m: [f32; 2],
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Row {
     pub count: [u32; 2],
     pub step_m: [f32; 2],
 }
 
 /// How one part of a recipe (or hand spot) is placed, and how it varies.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct PartRule {
     pub part: String,
     #[serde(default)]
@@ -534,7 +534,7 @@ pub struct PartRule {
     pub mound_edge: bool,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Recipe {
     pub id: String,
     /// The name players read (on the HUD as they come near); the id when missing.
@@ -548,7 +548,7 @@ pub struct Recipe {
     pub parts: Vec<PartRule>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Road {
     pub id: String,
     pub width_m: f32,
@@ -556,7 +556,7 @@ pub struct Road {
     pub points: Vec<[f32; 2]>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Landmark {
     pub id: String,
     /// The name players read (on the HUD as they come near); the id when missing.
@@ -568,7 +568,7 @@ pub struct Landmark {
     pub parts: Vec<PartRule>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Aqueduct {
     pub from: [f32; 2],
     pub to: [f32; 2],
@@ -585,14 +585,14 @@ pub struct Aqueduct {
     pub valley: Option<Valley>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Valley {
     pub depth_m: f32,
     /// Half width across, to where the valley side meets the land.
     pub half_width_m: f32,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct View {
     pub eye: [f32; 2],
     pub eye_height_m: f32,
@@ -600,7 +600,7 @@ pub struct View {
     pub look_height_m: f32,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct HandSpot {
     pub id: String,
     /// The name players read (on the HUD as they come near); the id when missing.
@@ -614,7 +614,7 @@ pub struct HandSpot {
     pub view: Option<View>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct PoiRules {
     pub recipes: Vec<String>,
     pub open_share: BTreeMap<String, f32>,
@@ -623,7 +623,7 @@ pub struct PoiRules {
     pub coverage: f32,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct MapFile {
     pub id: String,
     pub biome: String,
@@ -651,7 +651,7 @@ pub struct MapFile {
 }
 
 /// A settlement of the continent that farms land on a map ([`MapFile::homes`]).
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Home {
     /// The place's id on the continent's map.
@@ -661,7 +661,7 @@ pub struct Home {
 }
 
 /// A player's starting spot: x and z (on the ground), and the facing.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Start {
     pub at: [f32; 2],
     pub yaw_deg: f32,

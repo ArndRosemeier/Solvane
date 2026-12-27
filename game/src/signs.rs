@@ -69,6 +69,7 @@ pub fn arms_of(sp: &Signpost) -> Vec<SignArm> {
 }
 
 /// A signpost built off the main thread, waiting to be spawned.
+#[derive(engine_shelf::Keep)]
 pub struct PreparedSign {
     pub id: String,
     /// What it is made of, for the inspect card.

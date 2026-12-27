@@ -18,6 +18,7 @@ pub struct Mill {
     period_s: f32,
 }
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Wheel {
     mesh: PreparedMesh,
     at: Place,
@@ -183,8 +184,7 @@ impl Wheel {
         reach.into_iter().flat_map(slice).collect()
     }
 
-    /// What turns, and where (for the checks).
-    #[cfg(test)]
+    /// What turns, and where.
     pub(super) fn part(&self) -> (&PreparedMesh, Place) {
         (&self.mesh, self.at)
     }

@@ -26,7 +26,7 @@ pub const MANOR_DOOR: [f32; 2] = [12., 100.];
 const EASE_M: f32 = 10.;
 
 /// Mutate only via Estate::survey once the road network has been baked.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, engine_shelf::Keep)]
 pub struct Estate {
     gate: [f32; 2],
     floor: f32,

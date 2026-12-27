@@ -97,7 +97,7 @@ pub(crate) fn under_roof([u, v]: [f32; 2]) -> bool {
     })
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, engine_shelf::Keep)]
 pub(crate) struct Site(Estate);
 
 impl Site {
@@ -119,12 +119,13 @@ impl Site {
 }
 
 /// Mutate only via Plan::prepare. All hosts share the same static collision.
+#[derive(engine_shelf::Keep)]
 pub struct Plan {
     stone: stone::Stone,
     rules: SiteRules,
 }
 
-#[derive(Clone)]
+#[derive(Clone, engine_shelf::Keep)]
 pub struct SiteRules {
     site: Site,
     cover: BuiltCover,

@@ -41,7 +41,7 @@ pub const EASE_IN_M: f32 = 4.0;
 const EASE_SIDE_M: f32 = 0.3;
 
 /// A road bridge over a river, as the land makes it.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, engine_shelf::Keep)]
 pub struct Bridge {
     /// The road it carries (index into `Continent::roads`).
     pub road: usize,

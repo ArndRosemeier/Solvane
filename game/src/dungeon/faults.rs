@@ -1,7 +1,7 @@
 //! What is built and laid in every dungeon, held against the rock as the
 //! voxels draw it: nothing hangs in the air, no two faces share a plane.
 //! `DUNGEON=<id>` checks one alone.
-use super::{DressingBatch, DungeonLooks, DungeonProps, Warren};
+use super::{PreparedCave, DungeonLooks, DungeonProps, Warren};
 use engine::prelude::*;
 use engine::solids::Solid;
 use solvane_areas::dungeon::PieceKind;
@@ -58,9 +58,7 @@ fn each_dungeon(
         let looks = DungeonLooks::for_warren(&data.join("looks/dungeons"), w)?;
         let props = DungeonProps::load(&looks, &models)?;
         crate::flicker::notes();
-        let mut batch = DressingBatch::default();
-        batch.prepare(w, &looks, &|x, z| land.drawn_height(x, z), &Default::default())?;
-        let cave = batch.pending.pop_front().expect("just prepared");
+        let cave = PreparedCave::prepare(w, &looks, &|x, z| land.drawn_height(x, z), &Default::default())?;
         let mut all: Vec<(String, &PreparedMesh, Place)> = vec![];
         for (name, places) in &cave.stands {
             for mesh in &props.meshes[name] {
@@ -105,7 +103,7 @@ fn each_dungeon(
             })
             .collect();
         let realm = w.realm().is_some();
-        let (ways, w, earth) = (w.clone(), w.clone(), earth.clone());
+        let (ways, id, w, earth) = (w.clone(), w.id().to_owned(), w.clone(), earth.clone());
         let rock = move |p: Vec3| in_rock(&w, &earth, p + middle);
         let walked = Box::new(move |p: Vec3| super::stops::walked(&ways, p + middle));
         let mut stops = Stops { laid: cave.solids.clone(), read: cave.bodies.clone(), soft: vec![], walked, realm };
@@ -120,7 +118,7 @@ fn each_dungeon(
                 Solid::Box { center, .. } => *center -= middle,
             }
         }
-        check(cave.id.as_str(), middle, pieces, Arc::new(rock), &aloft, stops)?;
+        check(&id, middle, pieces, Arc::new(rock), &aloft, stops)?;
     }
     Ok(())
 }
@@ -201,9 +199,7 @@ fn nothing_stands_in_an_altar_or_a_chest() -> EngineResult<()> {
         }
         let looks = DungeonLooks::for_warren(&data.join("looks/dungeons"), w)?;
         let props = DungeonProps::load(&looks, &models)?;
-        let mut batch = DressingBatch::default();
-        batch.prepare(w, &looks, &|x, z| land.drawn_height(x, z), &Default::default())?;
-        let cave = batch.pending.pop_front().expect("just prepared");
+        let cave = PreparedCave::prepare(w, &looks, &|x, z| land.drawn_height(x, z), &Default::default())?;
         let mut blocks: Vec<(String, Block)> = vec![];
         for (name, places) in &cave.stands {
             let (lo, hi) = (props.meshes[name].iter().flat_map(|m| &m.built().positions))

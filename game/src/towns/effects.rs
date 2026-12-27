@@ -20,7 +20,7 @@ pub(super) struct Effects {
 }
 
 /// A vaulted street can be shaded without being an enclosed Engine room.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, engine_shelf::Keep)]
 pub(super) enum Exposure {
     Open,
     Sheltered,

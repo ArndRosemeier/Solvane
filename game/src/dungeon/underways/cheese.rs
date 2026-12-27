@@ -42,7 +42,7 @@ fn floor(w: &Warren, p: Vec3) -> EngineResult<Vec3> {
     Ok(Vec3::new(p.x, y, p.z))
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, engine_shelf::Keep)]
 enum Show {
     Always,
     Before(&'static str),
@@ -59,13 +59,14 @@ impl Show {
     }
 }
 
+#[derive(engine_shelf::Keep)]
 struct Piece<T> {
     at: Vec3,
     show: Show,
     item: T,
 }
 
-#[derive(Default)]
+#[derive(Default, engine_shelf::Keep)]
 pub(super) struct Plan {
     pieces: Vec<Piece<PreparedMesh>>,
 }

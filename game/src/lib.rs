@@ -119,6 +119,7 @@ mod pineward;
 pub mod pockets;
 pub mod prop_bodies;
 pub mod signs;
+pub mod shelf;
 pub mod portals;
 pub mod portrait;
 pub mod newcomer_check;

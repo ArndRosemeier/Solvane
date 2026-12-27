@@ -74,6 +74,7 @@ fn pose(p: Vec3) -> Place {
     Place::new(p.x, p.y, p.z)
 }
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Wing {
     pub(super) stone: ossuary::Stone,
     chapel: PreparedMesh,

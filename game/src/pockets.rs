@@ -216,7 +216,7 @@ fn glass_trees() -> EngineResult<(Vec<PreparedLod>, Vec<[[Vec3; GRIP_WAYS]; 2]>)
 }
 
 /// Prepared LOD chain ready for `World::spawn_lod_prepared` without main-thread work.
-#[derive(Clone)]
+#[derive(Clone, engine_shelf::Keep)]
 struct PreparedLod {
     levels: Vec<(PreparedMesh, f32)>,
     /// Measured span along `+X` (used for aligning Engine `log_model`s between two endpoints).
@@ -386,6 +386,7 @@ pub(crate) fn scene_prop_meshes(path: &Path, props_root: &Path, key: &str) -> En
 /// All pocket `.glb` props, Engine rock/vegetation LODs, and Concord masonry
 /// prepared off the main thread during loading (mirroring `land::generate_models`
 /// and `dungeon::DungeonProps`).
+#[derive(engine_shelf::Keep)]
 pub struct PocketAssets {
     /// What stops a walker of each model.
     bodies: bodies::Bodies,
@@ -431,6 +432,11 @@ impl PocketAssets {
 
     /// Same as [`Self::prepare`], reusing an already-loaded [`Looks`] bundle so
     /// Solvane does not decode the masonry/flagstone texture sets twice.
+    /// With the signposts of a plan, lettered ([`crate::signs::prepare`]).
+    pub fn with_signposts(self, signposts: Vec<crate::signs::PreparedSign>) -> Self {
+        Self { signposts, ..self }
+    }
+
     pub fn prepare_with_looks(
         looks: &Looks,
         textures_dir: &Path,
@@ -788,15 +794,10 @@ impl PocketAssets {
     pub(crate) fn prop_prepared(&self, key: &str) -> Option<Vec<PreparedMesh>> {
         self.props.get(key).cloned()
     }
-
-    /// What of that prop stops a walker.
-    pub(crate) fn prop_body(&self, key: &str) -> Vec<crate::land::Footing> {
-        self.bodies.props.get(key).cloned().unwrap_or_default()
-    }
 }
 
 /// One diegetic inspectable clue in the world (pocket anchor, signpost, or milestone).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub struct Inspectable {
     pub id: String,
     pub at: [f32; 2],

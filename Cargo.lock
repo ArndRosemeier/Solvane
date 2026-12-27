@@ -857,8 +857,8 @@ dependencies = [
 
 [[package]]
 name = "engine"
-version = "0.602.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=64fa37e705efc124c85118b1c209464f1c67cb5e#64fa37e705efc124c85118b1c209464f1c67cb5e"
+version = "0.603.0"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=f9a12745e4caf677336ceca868c5f2c16d7208bb#f9a12745e4caf677336ceca868c5f2c16d7208bb"
 dependencies = [
  "ab_glyph",
  "ash",
@@ -871,6 +871,7 @@ dependencies = [
  "egui-winit",
  "engine_procgen",
  "engine_seams",
+ "engine_shelf",
  "flate2",
  "glam 0.33.12",
  "gltf",
@@ -905,7 +906,7 @@ dependencies = [
 [[package]]
 name = "engine_canopy"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=64fa37e705efc124c85118b1c209464f1c67cb5e#64fa37e705efc124c85118b1c209464f1c67cb5e"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=f9a12745e4caf677336ceca868c5f2c16d7208bb#f9a12745e4caf677336ceca868c5f2c16d7208bb"
 dependencies = [
  "engine",
  "engine_seams",
@@ -914,9 +915,10 @@ dependencies = [
 [[package]]
 name = "engine_procgen"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=64fa37e705efc124c85118b1c209464f1c67cb5e#64fa37e705efc124c85118b1c209464f1c67cb5e"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=f9a12745e4caf677336ceca868c5f2c16d7208bb#f9a12745e4caf677336ceca868c5f2c16d7208bb"
 dependencies = [
  "engine_seams",
+ "engine_shelf",
  "glam 0.33.12",
  "serde",
 ]
@@ -924,15 +926,39 @@ dependencies = [
 [[package]]
 name = "engine_seams"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=64fa37e705efc124c85118b1c209464f1c67cb5e#64fa37e705efc124c85118b1c209464f1c67cb5e"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=f9a12745e4caf677336ceca868c5f2c16d7208bb#f9a12745e4caf677336ceca868c5f2c16d7208bb"
+
+[[package]]
+name = "engine_shelf"
+version = "0.1.0"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=f9a12745e4caf677336ceca868c5f2c16d7208bb#f9a12745e4caf677336ceca868c5f2c16d7208bb"
+dependencies = [
+ "bytemuck",
+ "engine_shelf_derive",
+ "glam 0.33.12",
+ "meshopt",
+ "meshopt-web",
+ "zstd",
+]
+
+[[package]]
+name = "engine_shelf_derive"
+version = "0.1.0"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=f9a12745e4caf677336ceca868c5f2c16d7208bb#f9a12745e4caf677336ceca868c5f2c16d7208bb"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
 
 [[package]]
 name = "engine_waterfalls"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=64fa37e705efc124c85118b1c209464f1c67cb5e#64fa37e705efc124c85118b1c209464f1c67cb5e"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=f9a12745e4caf677336ceca868c5f2c16d7208bb#f9a12745e4caf677336ceca868c5f2c16d7208bb"
 dependencies = [
  "engine",
  "engine_seams",
+ "engine_shelf",
 ]
 
 [[package]]
@@ -1283,7 +1309,7 @@ dependencies = [
 [[package]]
 name = "gpu-alloc"
 version = "0.6.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=64fa37e705efc124c85118b1c209464f1c67cb5e#64fa37e705efc124c85118b1c209464f1c67cb5e"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=f9a12745e4caf677336ceca868c5f2c16d7208bb#f9a12745e4caf677336ceca868c5f2c16d7208bb"
 dependencies = [
  "bitflags 2.13.2",
  "gpu-alloc-types",
@@ -1863,7 +1889,7 @@ dependencies = [
 [[package]]
 name = "meshopt-web"
 version = "0.7.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=64fa37e705efc124c85118b1c209464f1c67cb5e#64fa37e705efc124c85118b1c209464f1c67cb5e"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=f9a12745e4caf677336ceca868c5f2c16d7208bb#f9a12745e4caf677336ceca868c5f2c16d7208bb"
 dependencies = [
  "bitflags 2.13.2",
  "cc",
@@ -3268,6 +3294,7 @@ version = "0.1.0"
 dependencies = [
  "engine_procgen",
  "engine_seams",
+ "engine_shelf",
  "rayon",
  "serde",
  "serde_json",
@@ -3280,6 +3307,7 @@ version = "0.1.0"
 dependencies = [
  "engine_procgen",
  "engine_seams",
+ "engine_shelf",
  "serde",
  "serde_json",
 ]
@@ -3305,6 +3333,7 @@ dependencies = [
  "engine",
  "engine_canopy",
  "engine_seams",
+ "engine_shelf",
  "engine_waterfalls",
  "image",
  "libc",
@@ -3325,6 +3354,7 @@ name = "solvane_rules"
 version = "0.1.0"
 dependencies = [
  "engine_seams",
+ "engine_shelf",
  "serde",
  "serde_json",
  "solvane_base",
@@ -4158,7 +4188,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wgpu"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=64fa37e705efc124c85118b1c209464f1c67cb5e#64fa37e705efc124c85118b1c209464f1c67cb5e"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=f9a12745e4caf677336ceca868c5f2c16d7208bb#f9a12745e4caf677336ceca868c5f2c16d7208bb"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.2",
@@ -4185,7 +4215,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=64fa37e705efc124c85118b1c209464f1c67cb5e#64fa37e705efc124c85118b1c209464f1c67cb5e"
+source = "git+https://github.com/ArndRosemeier/Engine?rev=f9a12745e4caf677336ceca868c5f2c16d7208bb#f9a12745e4caf677336ceca868c5f2c16d7208bb"
 dependencies = [
  "arrayvec",
  "bit-set",
@@ -4834,6 +4864,34 @@ name = "zmij"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+
+[[package]]
+name = "zstd"
+version = "0.13.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b04655dc7bf4abd8ebe23dac6bef20fceea52a29ad19e37a4101b3951d7e8b45"
+dependencies = [
+ "zstd-safe",
+]
+
+[[package]]
+name = "zstd-safe"
+version = "7.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "df2575690b2a3eccad509fe7898cdde32a5afca06a06449ff4dcfb318c7b7281"
+dependencies = [
+ "zstd-sys",
+]
+
+[[package]]
+name = "zstd-sys"
+version = "2.2.1+zstd.1.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f2942abde77c8e89708627091e1001f664c8f50e4979ca99d0d30a4ee5f40127"
+dependencies = [
+ "cc",
+ "pkg-config",
+]
 
 [[package]]
 name = "zune-core"

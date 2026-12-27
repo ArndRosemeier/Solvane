@@ -22,7 +22,7 @@ pub enum TownCulture {
 }
 
 /// Local building practices can cross cultural boundaries.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum LocalWork {
     Forestry,
@@ -38,7 +38,7 @@ pub enum LocalWork {
     HopFarm,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum Outpost {
     Survey,
@@ -72,7 +72,7 @@ impl Outpost {
 
 /// The construction of ordinary buildings. Independent of road layout,
 /// inhabitants and dyes. A quarter can keep its own style in a host city.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum StreetStyle {
     Local,
@@ -90,7 +90,7 @@ pub enum StreetStyle {
 
 /// Independent parts of an ordinary street. Presets live here so the planner
 /// and renderer cannot disagree about the roof supporting a given entrance.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum RoofCraft {
     #[serde(skip)]
@@ -105,7 +105,7 @@ pub enum RoofCraft {
     Copper,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum Entrance {
     Wall,
@@ -115,7 +115,7 @@ pub enum Entrance {
 }
 
 /// Wall construction independent of the street colour and the outer frame.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum WallFabric {
     Rubble,
@@ -186,7 +186,7 @@ impl Construction {
 }
 
 /// A named set of overrides for the Engine's built-in architectural styles.
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct TownPalette {
     pub supports: Option<StreetStyle>,

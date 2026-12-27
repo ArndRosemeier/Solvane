@@ -317,6 +317,8 @@ type Dressed = Result<AnimatedModel, String>;
 
 /// The body and the garments read so far (shared with the dressing thread).
 struct Closet {
+    /// See [`Wardrobe::fitted`].
+    of: Option<engine_shelf::Print>,
     /// A player's own: skirts swing as cloth and the big pieces' maps are whole.
     /// (Crowds do without, whatever players wear.)
     player: bool,
@@ -336,19 +338,22 @@ struct Closet {
 impl Wardrobe {
     /// `dir`: the garments folder; `body`: the player's model with its clips.
     pub fn new(dir: &Path, body: Arc<AnimatedModel>) -> Self {
-        Self::fitted(dir, body, None)
+        Self::fitted(dir, body, None, None)
     }
+    /// `of`: what `body` and its clips were made from. The clothes put on
+    /// it last then come from the disk on the next start.
     pub(crate) fn fitted(
         dir: &Path,
         body: Arc<AnimatedModel>,
         fit: Option<crate::physique::Fit>,
+        of: Option<engine_shelf::Print>,
     ) -> Self {
-        Self::make(dir, body, fit, true)
+        Self::make(dir, body, fit, true, of)
     }
 
     /// Keep crowd simulation costs independent of player wardrobe choices.
     pub(crate) fn crowd(dir: &Path, body: Arc<AnimatedModel>) -> Self {
-        Self::make(dir, body, None, false)
+        Self::make(dir, body, None, false, None)
     }
 
     /// From now on checks clothes in these clips of the body, those the next
@@ -387,9 +392,11 @@ impl Wardrobe {
         body: Arc<AnimatedModel>,
         fit: Option<crate::physique::Fit>,
         player: bool,
+        of: Option<engine_shelf::Print>,
     ) -> Self {
         Wardrobe {
             closet: Arc::new(Mutex::new(Closet {
+                of,
                 player,
                 plays: BTreeSet::new(),
                 fit,
@@ -457,10 +464,11 @@ impl Wardrobe {
         let closet = self.closet.clone();
         let wear = want.clone();
         engine::parallel::spawn_background("wardrobe", move || {
+            let _timed = crate::loading::timeline::span("outfit");
             let dressed = closet
                 .lock()
                 .map_err(|_| "a dressing thread panicked".to_string())
-                .and_then(|mut c| c.dress(&wear).map_err(|e| e.to_string()));
+                .and_then(|mut c| c.dress_kept(&wear).map_err(|e| e.to_string()));
             let _ = tx.send(dressed);
         })?;
         self.dressing = Some((want, rx));
@@ -750,6 +758,22 @@ impl Closet {
     /// The body dressed in `wear`: garments bound and tinted, covered skin dropped.
     pub fn dress(&mut self, wear: &[Wear]) -> EngineResult<AnimatedModel> {
         Ok(self.dress_layered(wear)?.0)
+    }
+
+    /// [`Closet::dress`], from the disk where this body wore the same last.
+    /// One piece for each body: other clothes take its place.
+    fn dress_kept(&mut self, wear: &[Wear]) -> EngineResult<AnimatedModel> {
+        let Some(of) = self.of else { return self.dress(wear) };
+        let name = format!("clothes {:016x}", of.value());
+        let body = self.body.clone();
+        let mut model = crate::shelf::fetch_always(&name, of.and(format!("{wear:?}").as_bytes()), || {
+            let mut model = self.dress(wear)?;
+            // (The body's own, which are there anyway.)
+            model.clips.clear();
+            EngineResult::Ok(model)
+        })?;
+        model.clips = body.clips.clone();
+        Ok(model)
     }
 
     /// [`Closet::dress`], with the skin and garment meshes and their layers
@@ -1522,6 +1546,7 @@ mod tests {
         wear: &[Wear],
     ) -> (AnimatedModel, Vec<Layered>) {
         let mut closet = Closet {
+            of: None,
             player: true,
             plays: BTreeSet::new(),
             fit: None,

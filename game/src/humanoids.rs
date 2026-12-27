@@ -6,11 +6,12 @@
 //! They are creatures like any other to the rest of the game: each look is a
 //! [`CreatureModel`] under the model id `<creature>#<variant>`, registered in
 //! the creature looks at start ([`HumanoidSpec::register`]) and put into
-//! [`CreatureModels`] once dressed. Dressing a faction's looks takes a few
+//! [`CreatureModels`] once dressed. Dressing a creature's looks takes a few
 //! seconds (clips baked onto each base, garments bound), so it runs on a
-//! thread when the faction's first mob is about to be drawn
+//! thread when the creature's first mob is about to be drawn
 //! ([`Humanoids::want`]); until then that mob is not drawn. A verify run
-//! dresses at once, so its frames stay the same.
+//! dresses at once, so its frames stay the same. Looks dressed while the
+//! game loads are kept on disk for the next start ([`crate::shelf`]).
 //!
 //! No stand-ins: a missing base, garment, clip or weapon is an error that
 //! names it.
@@ -30,7 +31,7 @@ use solvane_rules::data::WeaponStyle;
 use solvane_rules::save::Body;
 use solvane_rules::world_rules::LifeAct;
 use solvane_rules::{Item, Rules};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::sync::Arc;
@@ -202,7 +203,7 @@ impl HumanoidSpec {
 }
 
 /// A weapon in one hand: its meshes and where they sit in the hand bone's space.
-#[derive(Clone)]
+#[derive(Clone, engine_shelf::Keep)]
 pub struct HeldPart {
     /// The item base it is, and how this one's hand holds it.
     pub base: String,
@@ -214,6 +215,7 @@ pub struct HeldPart {
 }
 
 /// One dressed look and what goes with it beyond the model.
+#[derive(engine_shelf::Keep)]
 pub struct HumanoidLook {
     pub people: String,
     pub model: CreatureModel,
@@ -227,13 +229,15 @@ struct Dressed {
     held: Vec<HeldPart>,
 }
 
+/// A creature's looks by model id.
+type Looks = Vec<(String, HumanoidLook)>;
+
 struct Built {
-    faction: String,
-    looks: Vec<(String, HumanoidLook)>,
+    looks: Looks,
     seconds: f32,
 }
 
-/// The humanoid looks dressed so far, and the factions being dressed.
+/// The humanoid looks dressed so far, and the creatures being dressed.
 pub struct Humanoids {
     root: PathBuf,
     spec: Arc<HumanoidSpec>,
@@ -242,8 +246,13 @@ pub struct Humanoids {
     rules: &'static Rules,
     /// Faces, weapons and people by model id (the models go into `CreatureModels`).
     extra: BTreeMap<String, Dressed>,
+    /// Creatures dressed.
     done: BTreeSet<String>,
     building: BTreeMap<String, Receiver<Result<Built, String>>>,
+    /// Creatures for a thread that has to finish others first.
+    queue: VecDeque<String>,
+    /// Who was asked for while the game loaded: kept for the next start.
+    for_start: BTreeSet<String>,
     /// Looks dressed so far, and the seconds the threads took in all.
     pub made: usize,
     pub seconds: f32,
@@ -266,6 +275,8 @@ impl Humanoids {
             extra: BTreeMap::new(),
             done: BTreeSet::new(),
             building: BTreeMap::new(),
+            queue: VecDeque::new(),
+            for_start: BTreeSet::new(),
             made: 0,
             seconds: 0.0,
         }
@@ -276,84 +287,86 @@ impl Humanoids {
     }
 
     /// Whether `creature`'s looks are ready to draw. If it is a humanoid
-    /// whose faction is not dressed yet, a thread starts dressing it (a
-    /// verify run dresses it now) and this says no.
+    /// not dressed yet, a thread dresses it (a verify run waits for that)
+    /// and this says no.
     pub fn want(&mut self, creature: &str, models: &mut CreatureModels) -> EngineResult<bool> {
-        if !self.spec.has(creature) {
-            return Ok(true);
-        }
-        let faction = self.faction_of(creature)?;
-        if self.done.contains(&faction) {
+        if !self.spec.has(creature) || self.done.contains(creature) {
             return Ok(true);
         }
         self.prepare(creature)?;
         if engine::env::verify_run() {
             // A verify run steps time by itself: it waits for the thread
             // (started early by `prepare`, so mostly done by now).
-            let rx = self.building.remove(&faction).expect("prepared above");
-            let built = rx
-                .recv()
-                .map_err(|_| "the dressing thread stopped".to_string())
-                .and_then(|r| r)
-                .map_err(|e| EngineError::InvalidValue(format!("humanoid looks: {e}")))?;
-            self.take(built, models);
+            if let Some(at) = self.queue.iter().position(|c| c == creature) {
+                self.queue.remove(at);
+                self.start(creature.to_string())?;
+            }
+            let rx = self.building.remove(creature).expect("prepared above");
+            let built = rx.recv().unwrap_or_else(|_| Err("the dressing thread stopped".into()));
+            self.take(creature, built, models)?;
             return Ok(true);
         }
         Ok(false)
     }
 
-    /// Starts dressing `creature`'s faction on a thread, if it is a
-    /// humanoid not dressed or being dressed yet: call it for camps a
-    /// player draws near, well before they wake.
+    /// Has `creature` dressed on a thread, if it is a humanoid not dressed
+    /// yet: call it for camps a player draws near, well before they wake.
+    /// [`Self::tick`] starts the thread; who comes first is dressed first.
     pub fn prepare(&mut self, creature: &str) -> EngineResult<()> {
-        if !self.spec.has(creature) {
-            return Ok(());
+        if self.spec.has(creature) && !self.done.contains(creature) && !self.pending(creature) {
+            self.faction_of(creature)?;
+            self.queue.push_back(creature.to_string());
+            if crate::shelf::loading() {
+                self.for_start.insert(creature.to_string());
+            }
         }
-        let faction = self.faction_of(creature)?;
-        if self.done.contains(&faction) || self.building.contains_key(&faction) {
-            return Ok(());
-        }
+        Ok(())
+    }
+
+    fn start(&mut self, creature: String) -> EngineResult<()> {
+        let faction = self.faction_of(&creature)?;
         let (tx, rx) = channel();
-        let (root, spec, book, items, rules, f) = (
-            self.root.clone(),
-            self.spec.clone(),
-            self.book.clone(),
-            self.items.clone(),
-            self.rules,
-            faction.clone(),
-        );
-        engine::parallel::spawn_background(format!("humanoids {faction}"), move || {
-            let _ = tx.send(build(root, spec, book, items, rules, f));
+        let for_start = self.for_start.contains(&creature);
+        let (root, spec, book) = (self.root.clone(), self.spec.clone(), self.book.clone());
+        let (items, rules, c) = (self.items.clone(), self.rules, creature.clone());
+        engine::parallel::spawn_background(format!("humanoids {creature}"), move || {
+            let _timed = crate::loading::timeline::span(format!("humanoids {c}"));
+            let began = std::time::Instant::now();
+            let looks = crate::shelf::fetch_for(for_start, &format!("people {c}"), Default::default(), || {
+                build(&root, &spec, &book, &items, rules, &faction, Some(&c))
+            });
+            let seconds = began.elapsed().as_secs_f32();
+            let _ = tx.send(looks.map(|looks| Built { looks, seconds }));
         })?;
-        self.building.insert(faction, rx);
+        self.building.insert(creature, rx);
         Ok(())
     }
 
-    /// Takes in the looks the threads finished (once a frame).
-    pub fn tick(&mut self, models: &mut CreatureModels) -> EngineResult<()> {
+    /// Takes in the looks the threads finished, and has at most `threads`
+    /// dress the next (once a frame).
+    pub fn tick(&mut self, models: &mut CreatureModels, threads: usize) -> EngineResult<()> {
         let ready: Vec<String> = self.building.keys().cloned().collect();
-        for f in ready {
-            let got = match self.building.get(&f).map(|rx| rx.try_recv()) {
-                Some(Ok(r)) => r,
-                Some(Err(TryRecvError::Empty)) => continue,
-                _ => Err("the dressing thread stopped".to_string()),
+        for c in ready {
+            let got = match self.building[&c].try_recv() {
+                Ok(built) => built,
+                Err(TryRecvError::Empty) => continue,
+                Err(TryRecvError::Disconnected) => Err("the dressing thread stopped".into()),
             };
-            self.building.remove(&f);
-            let built = got.map_err(|e| {
-                EngineError::InvalidValue(format!("humanoid looks of {f} could not be made: {e}"))
-            })?;
-            self.take(built, models);
+            self.building.remove(&c);
+            self.take(&c, got, models)?;
+        }
+        while self.building.len() < threads {
+            let Some(next) = self.queue.pop_front() else { break };
+            self.start(next)?;
         }
         Ok(())
     }
 
-    fn take(&mut self, built: Built, models: &mut CreatureModels) {
-        crate::gnote!(
-            "solvane: {} looks of {} dressed in {:.1} s",
-            built.looks.len(),
-            built.faction,
-            built.seconds
-        );
+    fn take(&mut self, creature: &str, built: Result<Built, String>, models: &mut CreatureModels) -> EngineResult<()> {
+        let built = built.map_err(|e| {
+            EngineError::InvalidValue(format!("humanoid looks of {creature} could not be made: {e}"))
+        })?;
+        crate::gnote!("solvane: {} looks of {creature} dressed in {:.1} s", built.looks.len(), built.seconds);
         self.seconds += built.seconds;
         for (id, look) in built.looks {
             models.models.insert(id.clone(), look.model);
@@ -367,7 +380,8 @@ impl Humanoids {
             );
             self.made += 1;
         }
-        self.done.insert(built.faction);
+        self.done.insert(creature.to_string());
+        Ok(())
     }
 
     /// The base actually dressed for this variant, including mixed factions.
@@ -415,15 +429,14 @@ impl Humanoids {
         held.iter().find(|h| h.base == base).map(|h| (h.side, h.hold))
     }
 
-    /// Whether `creature`'s faction is being dressed now.
+    /// Whether `creature` is being dressed now, or waits for that.
     pub fn pending(&self, creature: &str) -> bool {
-        self.spec.has(creature)
-            && mob_faction(self.rules, creature).is_some_and(|f| self.building.contains_key(&f))
+        self.building.contains_key(creature) || self.queue.iter().any(|c| c == creature)
     }
 
-    /// Whether any faction is being dressed now.
+    /// Whether any creature is.
     pub fn busy(&self) -> bool {
-        !self.building.is_empty()
+        !self.building.is_empty() || !self.queue.is_empty()
     }
 }
 
@@ -433,21 +446,12 @@ pub fn dress_faction(
     root: &Path,
     rules: &'static Rules,
     faction: &str,
-) -> Result<Vec<(String, HumanoidLook)>, String> {
-    let spec = Arc::new(HumanoidSpec::load(&root.join("../data"))?);
-    let book =
-        Arc::new(ClipBook::load(root.join("../data/looks/clips.json")).map_err(|e| e.to_string())?);
+) -> Result<Looks, String> {
+    let spec = HumanoidSpec::load(&root.join("../data"))?;
+    let book = ClipBook::load(root.join("../data/looks/clips.json")).map_err(|e| e.to_string())?;
     let items =
         ItemLooks::load(root.join("../data/looks/items.json")).map_err(|e| e.to_string())?;
-    Ok(build(
-        root.to_path_buf(),
-        spec,
-        book,
-        items,
-        rules,
-        faction.to_string(),
-    )?
-    .looks)
+    build(root, &spec, &book, &items, rules, faction, None)
 }
 
 /// The library clip that `way` has for the first of `slots` it knows.
@@ -565,22 +569,24 @@ fn plans(spec: &HumanoidSpec, rules: &Rules, faction: &str, fl: &FactionLook) ->
     plans
 }
 
-/// Dresses every look of `faction`'s creatures (on a thread).
+/// Dresses every look of `faction`'s creatures, or of `only` one of them
+/// (on a thread).
 fn build(
-    root: PathBuf,
-    spec: Arc<HumanoidSpec>,
-    book: Arc<ClipBook>,
-    items: ItemLooks,
+    root: &Path,
+    spec: &HumanoidSpec,
+    book: &ClipBook,
+    items: &ItemLooks,
     rules: &'static Rules,
-    faction: String,
-) -> Result<Built, String> {
-    let started = std::time::Instant::now();
+    faction: &str,
+    only: Option<&str>,
+) -> Result<Looks, String> {
     let fl = spec
         .factions
-        .get(&faction)
+        .get(faction)
         .ok_or_else(|| format!("{FILE}: no faction {faction}"))?;
-    let assets = crate::bodies::assets(&root);
-    let plans = plans(&spec, rules, &faction, fl);
+    let assets = crate::bodies::assets(root);
+    let mut plans = plans(spec, rules, faction, fl);
+    plans.retain(|p| only.is_none_or(|c| c == p.creature));
     let mut looks = vec![];
     let mut groups: BTreeMap<(String, &'static str), Vec<&Plan>> = BTreeMap::new();
     for p in &plans {
@@ -592,21 +598,21 @@ fn build(
     let mut held_cache: BTreeMap<String, Arc<crate::held::HeldModel>> = BTreeMap::new();
     for ((people, _), mut plans) in groups {
         let body = plans[0].body;
-        let base = Base::find(&root, &people, body).map_err(|e| e.to_string())?;
+        let base = Base::find(root, &people, body).map_err(|e| e.to_string())?;
         let mut all: BTreeSet<String> = spec.life.values().cloned().collect();
         for p in &plans {
-            let way = way_of(rules, &book, &spec.creatures[&p.creature]);
-            let c = way_clips(&book, &way)?;
-            all.extend(moves(&c, &way_guard(&book, &way)?));
+            let way = way_of(rules, book, &spec.creatures[&p.creature]);
+            let c = way_clips(book, &way)?;
+            all.extend(moves(&c, &way_guard(book, &way)?));
             all.insert(c.death);
         }
-        let mut wardrobe = wardrobe(&base, &assets, &book, all)?;
-        plans.sort_by_key(|p| way_of(rules, &book, &spec.creatures[&p.creature]));
+        let mut wardrobe = wardrobe(&base, &assets, book, all)?;
+        plans.sort_by_key(|p| way_of(rules, book, &spec.creatures[&p.creature]));
         for p in plans {
             let k = &spec.creatures[&p.creature];
-            let way = way_of(rules, &book, k);
-            let clips = way_clips(&book, &way)?;
-            let guard = way_guard(&book, &way)?;
+            let way = way_of(rules, book, k);
+            let clips = way_clips(book, &way)?;
+            let guard = way_guard(book, &way)?;
             wardrobe.check_in(moves(&clips, &guard));
             let mut pick = Rng::raw(p.seed ^ 0xc0105);
             let wear: Vec<Wear> = worn_by(k, p.v)
@@ -637,7 +643,7 @@ fn build(
                     .held_model(base_id, tier)
                     .ok_or_else(|| format!("no held model for {base_id}"))?;
                 if !held_cache.contains_key(&file) {
-                    let hm = read_model(&root, &file)?;
+                    let hm = read_model(root, &file)?;
                     held_cache.insert(file.clone(), Arc::new(hm));
                 }
                 let hm = &held_cache[&file];
@@ -682,11 +688,7 @@ fn build(
             ));
         }
     }
-    Ok(Built {
-        faction,
-        looks,
-        seconds: started.elapsed().as_secs_f32(),
-    })
+    Ok(looks)
 }
 
 #[cfg(test)]
@@ -731,12 +733,13 @@ mod tests {
     #[test]
     #[ignore = "slow"]
     fn a_faction_is_dressed_with_clips_and_weapons() {
-        let spec = Arc::new(HumanoidSpec::load(solvane_base::repo::data()).unwrap());
-        let book = Arc::new(ClipBook::load(solvane_base::repo::data().join("looks/clips.json")).unwrap());
+        let spec = HumanoidSpec::load(solvane_base::repo::data()).unwrap();
+        let book = ClipBook::load(solvane_base::repo::data().join("looks/clips.json")).unwrap();
         let f = engine::env::text("SOLVANE_TEST_FACTION").unwrap_or("cliff_bandits".into());
-        let built = build(solvane_base::repo::game().to_path_buf(), spec.clone(), book, items(), rules(), f.clone()).unwrap();
-        assert!(!built.looks.is_empty());
-        for (id, l) in &built.looks {
+        let began = std::time::Instant::now();
+        let looks = build(solvane_base::repo::game(), &spec, &book, &items(), rules(), &f, None).unwrap();
+        assert!(!looks.is_empty());
+        for (id, l) in &looks {
             let m = &l.model.model;
             let c = &l.model.clips;
             for c in [&c.idle, &c.walk, &c.run, &c.attack, &c.death] {
@@ -751,7 +754,7 @@ mod tests {
             assert_eq!(l.held.len(), hands, "{id} holds its weapons");
             assert!(l.model.height_m > 0.8 && l.model.scale > 0.3);
         }
-        crate::glog!("{f}: {} looks in {:.1} s", built.looks.len(), built.seconds);
+        crate::glog!("{f}: {} looks in {:.1} s", looks.len(), began.elapsed().as_secs_f32());
     }
 
     /// Every mob's clothes stay in their order in the clips it moves in:

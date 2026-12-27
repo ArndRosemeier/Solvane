@@ -17,6 +17,7 @@ struct Notice {
     body: String,
 }
 
+#[derive(engine_shelf::Keep)]
 struct Plate<T> {
     floor: [f32; 3],
     normal: Vec3,
@@ -24,6 +25,7 @@ struct Plate<T> {
     face: T,
 }
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Plan(Vec<Plate<([PreparedMesh; 3], Place)>>);
 pub(super) struct Scene(Vec<Plate<Vec<EntityId>>>);
 

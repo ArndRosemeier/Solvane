@@ -27,7 +27,7 @@ use std::sync::Arc;
 /// Which front and side a camp fights for, and its soldiers' lanes: mob `i`
 /// keeps lane `i`; those after the lanes keep the camp. A work out in the
 /// country has them only where two bands clash.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub struct FrontPost {
     pub front: usize,
     pub side: usize,

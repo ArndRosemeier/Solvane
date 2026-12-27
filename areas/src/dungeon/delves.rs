@@ -41,7 +41,7 @@ pub const JAMB_WING_M: f32 = 3.5;
 pub const JAMB_TOP_M: f32 = 7.0;
 
 /// The Dynamo and Reliquary share a gallery, two flights and an optional flooded branch.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum DelveArchetype {
     Cistern,
@@ -80,7 +80,7 @@ pub struct DelveSpec {
 }
 
 /// One carved room in world space, paired 1-to-1 with `CyclicGraph::rooms`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub struct DelveRoom {
     pub id: usize,
     pub piece_id: String,
@@ -92,7 +92,7 @@ pub struct DelveRoom {
 }
 
 /// One carved connecting passage in world space, paired with `CyclicGraph::links`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub struct DelvePassage {
     pub link_id: usize,
     pub a: usize,
@@ -105,7 +105,7 @@ pub struct DelvePassage {
 
 /// Solid masonry infill box (world centre, half extents, yaw) sealing the gap
 /// between a carved rock opening and a fitted catalogue portcullis or door.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, engine_shelf::Keep)]
 pub struct InfillBox {
     pub center: [f32; 3],
     pub half: [f32; 3],
@@ -182,7 +182,7 @@ fn masonry(frame: Frame<f32>, y: f32, yaw_deg: f32, opening: [f32; 2], carved: [
 /// Fitted doorway masonry framing a catalogue portcullis or door inside a wider
 /// carved rock tunnel. Emits left/right jamb piers and an overhead lintel slab
 /// sealing flush into the surrounding rock with zero walkable or reach gap.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub struct DoorwayFrame {
     pub opening_width_m: f32,
     pub opening_height_m: f32,
@@ -245,7 +245,7 @@ impl DoorwayFrame {
 
 /// Cantilevered masonry drop-in lip projecting horizontally into open air over
 /// a lower landing so `Character::climbs` cannot climb back up.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub struct DropLip {
     pub link_id: usize,
     pub from_room: usize,
@@ -274,7 +274,7 @@ pub struct DropLip {
 
 /// Full-width cut-stone stair flight (`Architecture::stair`) joining two storeys
 /// or a storey and an intermediate masonry landing.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub struct StairFlight {
     pub id: String,
     pub from_room: usize,
@@ -318,7 +318,7 @@ impl StairFlight {
 }
 
 /// Environmental delve hazard kind (pure data).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum HazardKind {
     ThermalFissure,
@@ -366,7 +366,7 @@ impl HazardPhase {
 }
 
 /// Pure-data timed environmental hazard zone emitted by `DelvePlan`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub struct HazardZone {
     pub id: String,
     pub site: String,
@@ -411,7 +411,7 @@ impl HazardZone {
 
 /// Optional flooded sump zone backed by `Warren::pools` with a guaranteed dry
 /// swim-out exit well within `breath_s: 30`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub struct SumpZone {
     pub id: String,
     pub room: usize,
@@ -422,7 +422,7 @@ pub struct SumpZone {
 }
 
 /// Interactive or structural fixture installed from the shared `DelvePlan`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub enum FixtureKind {
     /// Permanent bars: admits sight, blocks crossing and reaching, no prompt.
     Grate {
@@ -474,7 +474,7 @@ impl FixtureKind {
 
 /// How a lever is fixed to the rock: the way it faces out of the wall and how
 /// far behind it the rock face is, so its bracket reaches into the stone.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, engine_shelf::Keep)]
 pub struct LeverMount {
     pub yaw_deg: f32,
     pub gap_m: f32,
@@ -544,7 +544,7 @@ fn mount_return_levers(
 }
 
 /// One stable, world-positioned fixture belonging to a delve.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub struct DelveFixture {
     /// Stable ID across retries and releases (e.g. `amber_weir_cistern/grate_0`).
     pub id: String,
@@ -558,7 +558,7 @@ pub struct DelveFixture {
 
 /// Single deterministic plan shared by terrain carving, masonry infill,
 /// host mechanism installation, dressing, encounters and validation.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub struct DelvePlan {
     pub id: String,
     pub name: String,

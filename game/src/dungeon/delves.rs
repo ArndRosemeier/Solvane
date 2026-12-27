@@ -43,7 +43,7 @@ const HAZARD_SITE_MARGIN_M: f32 = 48.0;
 /// Pure rules-side description of one delve's static covers, mechanisms and
 /// site-scoped timed hazards. Shared across primary host, snapshot mirrors,
 /// and stand-in hosts.
-#[derive(Clone)]
+#[derive(Clone, engine_shelf::Keep)]
 struct SiteRules {
     id: String,
     drops: Vec<(String, String, String)>,
@@ -54,7 +54,7 @@ struct SiteRules {
     hazard_site: Option<([f32; 3], f32, Vec<HazardZone>)>,
 }
 
-#[derive(Clone)]
+#[derive(Clone, engine_shelf::Keep)]
 enum FixtureRule {
     Grate {
         id: String,
@@ -105,7 +105,7 @@ enum FixtureRule {
 
 /// Authoritative host rules for all active delves. Mutate only via
 /// `DelveSetPlan::prepare` or `DelveRules::from_warrens`.
-#[derive(Clone, Default)]
+#[derive(Clone, Default, engine_shelf::Keep)]
 pub struct DelveRules {
     sites: Vec<SiteRules>,
     treasure: Arc<[treasure::Cache]>,
@@ -509,6 +509,7 @@ impl FixtureRule {
     }
 }
 
+#[derive(engine_shelf::Keep)]
 struct PreparedFixture {
     id: String,
     at: Vec3,
@@ -516,6 +517,7 @@ struct PreparedFixture {
     kind: PreparedFixtureKind,
 }
 
+#[derive(engine_shelf::Keep)]
 enum PreparedFixtureKind {
     Grate {
         leaf_w: f32,
@@ -546,6 +548,7 @@ enum PreparedFixtureKind {
 
 /// Off-thread prepared masonry jamb infill, drop lips, stairs, `#373` dungeon
 /// props, thermal fissure visuals, and host rules.
+#[derive(engine_shelf::Keep)]
 pub struct DelveSetPlan {
     scenery: Vec<(PreparedMesh, Place)>,
     scenery_lamps: Vec<Lamp>,

@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 
 /// One crater: a bowl with a broken, thrown-up rim.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, engine_shelf::Keep)]
 pub struct Crater {
     /// Its middle, metres on the map (x, z).
     pub at: [f32; 2],
@@ -101,12 +101,12 @@ impl Crater {
 const HELD: usize = 64;
 
 /// The craters of a land. Only ever added to.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, engine_shelf::Keep)]
 pub struct Craters {
     held: Slots,
 }
 
-#[derive(Debug)]
+#[derive(Debug, engine_shelf::Keep)]
 struct Slots([OnceLock<Crater>; HELD]);
 
 impl Default for Slots {
@@ -116,6 +116,12 @@ impl Default for Slots {
 }
 
 impl Craters {
+    /// What sets the land apart from one without craters, for a piece on
+    /// disk ([`engine_shelf`]) that was made from its heights.
+    pub fn print(&self) -> engine_shelf::Print {
+        engine_shelf::Print::of(format!("{:?}", self.iter().collect::<Vec<_>>()).as_bytes())
+    }
+
     /// Add a crater. False when it is there already; an error when no more fit.
     pub fn add(&self, crater: Crater) -> Result<bool, String> {
         for slot in &self.held.0 {

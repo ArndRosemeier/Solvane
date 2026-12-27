@@ -19,6 +19,7 @@ pub(crate) const STEP_OUT: f32 = 0.52;
 /// Hands of the hanging and climbing clips above the feet, per metre of body.
 const REACH_PER_M: f32 = 1.1;
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Prepared {
     entry: TownEntry,
     cover: PreparedMesh,

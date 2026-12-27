@@ -23,6 +23,7 @@ fn spill(v: View) -> Waterfall {
     }
 }
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Plan {
     sill: Vec3,
     fall: Prepared,
