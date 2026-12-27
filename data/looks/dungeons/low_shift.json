@@ -30,8 +30,8 @@
       "crate_prop": {"scale": 1.32, "solid": [0.3, 0.27, 0.28]},
       "cart": {"solid": [0.54, 0.48, 0.8]},
       "goblin_scrap_pile": {"scale": 0.76},
-      "tent_canvas": {"tint": [193, 91, 65]},
-      "rag_stake": {"tint": [255, 58, 38]},
+      "tent_canvas": {},
+      "rag_stake": {"tint": [223, 154, 124]},
       "flour_sacks": {},
       "bench": {"file": "spire/inn_trestle_table.glb"},
       "scaffold": {"file": "gnoll/scaffold.glb"}
