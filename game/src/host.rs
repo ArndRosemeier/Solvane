@@ -972,6 +972,8 @@ pub struct Mob {
     pub seabed: bool,
     /// In a dungeon (a camp with a floor height): dungeon respawn times.
     pub underground: bool,
+    /// Its home is up on a rock (`CampMob::perch_y`), not on the ground there.
+    pub perched: bool,
     pub unit: UnitId,
     /// Index into the host's camps.
     pub camp: usize,
@@ -1547,9 +1549,9 @@ impl Host {
                     let team = self.watch_team(&faction);
                     self.fight.set_team(unit, team);
                 }
-                if camp.y.is_some() {
-                    self.mobs.get_mut(&unit).expect("just spawned").underground = true;
-                }
+                let mob = self.mobs.get_mut(&unit).expect("just spawned");
+                mob.underground = camp.y.is_some();
+                mob.perched = m.perch_y.is_some();
             }
             let pairs = camp.named.clone();
             let mut camp = camp;
@@ -1626,6 +1628,7 @@ impl Host {
             boss,
             seabed,
             underground: false,
+            perched: false,
             unit,
             camp,
             variant,
@@ -1717,6 +1720,7 @@ impl Host {
             boss: false,
             seabed: def.seabed,
             underground: false,
+            perched: false,
             unit,
             camp: usize::MAX,
             variant: 0,
