@@ -183,5 +183,5 @@ fn calm(place: &str, slope: Slope, left: u32) {
     let times: u32 = wrong.iter().map(|w| w.0).sum();
     let list = wrong.into_iter().map(|w| w.1).collect::<Vec<_>>().join("\n");
     println!("{} creatures {place}, {times} jumps:\n{list}", ids.len());
-    assert!(times <= left || only.is_some(), "{times} jumps {place}, {left} before:\n{list}");
+    assert!(times <= left || only.is_set(), "{times} jumps {place}, {left} before:\n{list}");
 }

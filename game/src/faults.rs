@@ -31,17 +31,37 @@ pub(crate) struct Only {
 impl Only {
     /// The switch gives a whole name.
     pub(crate) fn whole(switch: &'static str) -> Self {
-        Self { switch, name: engine::env::text(switch), part: false, fitted: Cell::new(false), seen: RefCell::default() }
+        Self::new(switch, engine::env::text(switch), false)
     }
 
     /// The switch gives a part of a name.
     pub(crate) fn part(switch: &'static str) -> Self {
-        Self { part: true, ..Self::whole(switch) }
+        Self::new(switch, engine::env::text(switch), true)
+    }
+
+    fn new(switch: &'static str, name: Option<String>, part: bool) -> Self {
+        let (fitted, seen) = (Cell::new(false), RefCell::default());
+        Self {
+            switch,
+            name,
+            part,
+            fitted,
+            seen,
+        }
+    }
+
+    /// Whether the run is for one thing alone.
+    pub(crate) fn is_set(&self) -> bool {
+        self.name.is_some()
     }
 
     pub(crate) fn wants(&self, name: &str) -> bool {
         let Some(only) = &self.name else { return true };
-        let fits = if self.part { name.contains(only) } else { name == only };
+        let fits = if self.part {
+            name.contains(only)
+        } else {
+            name == only
+        };
         if fits {
             self.fitted.set(true);
         } else {
@@ -53,8 +73,14 @@ impl Only {
 
 impl Drop for Only {
     fn drop(&mut self) {
-        if let (Some(name), false, false) = (&self.name, self.fitted.get(), std::thread::panicking()) {
-            panic!("{}={name} fits nothing here, so nothing was checked. There are: {}", self.switch, self.seen.borrow().join(", "));
+        if let (Some(name), false, false) =
+            (&self.name, self.fitted.get(), std::thread::panicking())
+        {
+            panic!(
+                "{}={name} fits nothing here, so nothing was checked. There are: {}",
+                self.switch,
+                self.seen.borrow().join(", ")
+            );
         }
     }
 }
@@ -62,7 +88,7 @@ impl Drop for Only {
 #[test]
 #[should_panic(expected = "nothing was checked")]
 fn a_name_that_fits_nothing_fails_the_test() {
-    let named = |name: &str| Only { name: Some(name.into()), ..Only::part("NOT_SET") };
+    let named = |name: &str| Only::new("A_TOWN", Some(name.into()), true);
     assert!(named("kar").wants("solkara"));
     assert!(!named("iron_gate").wants("khaz_durn"));
 }
@@ -230,7 +256,12 @@ pub(crate) fn walk_through(
     }
     if engine::env::flag("SPOTS", false) {
         for s in found.spots.iter().take(25) {
-            println!("  {:.2} at {:.1} of {}", s.hi - s.lo, s.centre(), found.source_name(s.source));
+            println!(
+                "  {:.2} at {:.1} of {}",
+                s.hi - s.lo,
+                s.centre(),
+                found.source_name(s.source)
+            );
         }
     }
     // (Biggest first, a line for each kind of thing.)
