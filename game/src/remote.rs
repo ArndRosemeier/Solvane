@@ -382,6 +382,7 @@ impl Others {
                 mantling: p.climb.mantling,
                 up_mps: if p.climb.climbing { rose_mps } else { 0.0 },
                 right_mps: 0.0,
+                step: p.climb.step,
             };
             o.rig.drive(
                 world,

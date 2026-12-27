@@ -358,7 +358,7 @@ impl Coming {
         for prepared in ladders {
             coming.put(0, move |world, _, shown| {
                 let ladder = prepared.spawn(world)?;
-                shown.entities.push(ladder.lid);
+                shown.entities.extend([ladder.lid, ladder.posts]);
                 shown.ladders.push(ladder);
                 Ok(())
             });

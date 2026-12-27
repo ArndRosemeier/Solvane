@@ -1745,6 +1745,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
 
 [[package]]
+name = "ladder"
+version = "0.1.0"
+dependencies = [
+ "engine",
+ "serde_json",
+ "solvane_areas",
+ "solvane_base",
+ "solvane_game",
+ "solvane_rules",
+]
+
+[[package]]
 name = "lazy_static"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
