@@ -645,7 +645,7 @@ impl InventoryUi {
     /// The loot toasts: what the player just took (title, where from, age
     /// in seconds), in glass panes on the right, over the rest of the UI.
     pub fn loot_toasts(&self, frame: &Frame, toasts: &[(&str, &str, f32)]) {
-        if toasts.is_empty() {
+        if toasts.is_empty() || frame.ui.page_open() {
             return;
         }
         let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
@@ -672,17 +672,12 @@ impl InventoryUi {
         // Long names wrap, and their rows grow to fit (Arnd, 2026-12-21).
         let rows: Vec<(f32, f32, f32)> = l.things.iter().map(|c| loot_row(&ui, c)).collect();
         let h = 92.0 + rows.iter().map(|r| r.2).sum::<f32>() + 70.0;
-        let x = if beside_inventory {
-            size.x * 0.29 - 160.0
+        let panel = if beside_inventory {
+            Rect::from_min_size(pos2(size.x * 0.29 - 160.0, 900.0 - h - 30.0), vec2(320.0, h))
         } else {
-            size.x * 0.62
+            loot_place(size, h)
         };
-        let y = if beside_inventory {
-            900.0 - h - 30.0
-        } else {
-            260.0
-        };
-        let panel = Rect::from_min_size(pos2(x, y), vec2(320.0, h));
+        let (x, y) = (panel.min.x, panel.min.y);
         // A click on the window is not a click on the world behind it;
         // Escape or its close button shut it.
         if ui
@@ -762,6 +757,14 @@ fn loot_note(c: &Card) -> Option<(&str, &'static str)> {
     } else {
         None
     }
+}
+
+/// Where the loot window hangs while one plays: under the target frame, left of
+/// the pet's window and the minimap, above the hotbar.
+pub(crate) fn loot_place(screen: Vec2, height: f32) -> Rect {
+    let x = (screen.x * 0.62).min(screen.x - 720.0);
+    let y = (720.0 - height).clamp(90.0, 284.0);
+    Rect::from_min_size(pos2(x, y), vec2(320.0, height))
 }
 
 /// A loot row's wrapped name height, note height and row height.

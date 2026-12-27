@@ -134,7 +134,7 @@ impl WondersUi {
         let skin = self.skin.clone();
         let ui = frame.ui.skin(&skin, frame.time).design_height(900.0);
         let size = ui.size();
-        let rect = Rect::from_center_size(pos2(size.x * 0.5, 450.0), vec2(1100.0, 640.0));
+        let rect = crate::top_bar::page(size, vec2(1100.0, 640.0));
         let win = ui.window(Window::book("wonders", rect, true));
         if win.closed {
             self.open = false;

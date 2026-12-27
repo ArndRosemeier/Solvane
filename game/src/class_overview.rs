@@ -539,8 +539,7 @@ impl ClassOverview {
         let people = rules.race(&race).map_or(race.clone(), |r| r.name.clone());
         let title = format!("{}: the calling at a glance", ov.name);
         // Glass over a lit room: darken it almost away so the text reads.
-        ui.dim(0.92);
-        let win = ui.window(Window::titled("class-overview", rect, &title).modal());
+        let win = ui.window(Window::titled("class-overview", rect, &title).modal().dim(0.96));
         let x0 = rect.min.x + 34.0;
         let top = rect.min.y + 66.0;
 

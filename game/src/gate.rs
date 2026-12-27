@@ -865,10 +865,7 @@ impl Gate {
             self.page = 0;
         }
         let rows = (groups.len().max(PAGE / 2)) as f32;
-        let panel = Rect::from_center_size(
-            pos2(s.x * 0.5, s.y * 0.45),
-            vec2(1010.0, 190.0 + rows * 54.0),
-        );
+        let panel = crate::top_bar::page(s, vec2(1010.0, 190.0 + rows * 54.0));
         let esc = ui
             .window(engine::ui_skin::Window::titled("gate_menu", panel, title).no_close_button())
             .closed;

@@ -11,6 +11,7 @@
 //! `TopBar::draw`'s answer.
 
 use crate::options::{Action, Keys};
+use engine::egui::{pos2, vec2, Rect, Vec2};
 use engine::prelude::*;
 use std::path::Path;
 
@@ -177,9 +178,38 @@ pub fn layout(n: usize, width: f32) -> MenuBarLayout {
     )
 }
 
+/// Where a page may begin: under the top bar with its key letters, and the
+/// edge a book's binding has round its pages.
+const BAR_END: f32 = 80.0;
+
+/// The place of a page that wants `want` design units on a screen of
+/// `screen`: in the middle, under the top bar (it stays in reach while a page
+/// is open), and no larger than fits.
+pub fn page(screen: Vec2, want: Vec2) -> Rect {
+    const EDGE: f32 = 16.0;
+    let size = want.min(screen - vec2(2.0 * EDGE, BAR_END + EDGE));
+    let top = ((screen.y - size.y) * 0.5).max(BAR_END);
+    Rect::from_min_size(pos2((screen.x - size.x) * 0.5, top), size)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_page_lies_under_the_top_bar_and_inside_the_screen() {
+        for width in [1200.0, 1440.0, 1600.0, 2100.0] {
+            let screen = vec2(width, 900.0);
+            for want in [vec2(1200.0, 770.0), vec2(380.0, 300.0), vec2(2400.0, 1200.0)] {
+                let r = page(screen, want);
+                assert!(Rect::from_min_size(pos2(0.0, BAR_END), screen - vec2(0.0, BAR_END)).contains_rect(r), "{r:?}");
+                assert!((r.center().x - width * 0.5).abs() < 0.01);
+            }
+        }
+        let bar = layout(9, 1600.0);
+        let (keys, binding) = (3.0 + 14.0, 14.0);
+        assert!(bar.at(0).y + bar.radius + keys + binding <= BAR_END);
+    }
 
     #[test]
     fn every_window_has_a_name_and_icon_and_a_bound_key() {

@@ -243,7 +243,7 @@ impl TargetMarks {
     /// The chevron over a target without a name (a wild animal): drawn on
     /// the HUD at its head, the way Engine draws a marked name's.
     pub fn draw_loose(&self, frame: &Frame, world: &World, cfg: &TargetMarker) {
-        let Some((at, c)) = self.loose else {
+        let Some((at, c)) = self.loose.filter(|_| !frame.ui.page_open()) else {
             return;
         };
         let ctx = frame.ui.ctx();

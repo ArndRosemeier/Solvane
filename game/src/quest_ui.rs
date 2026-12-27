@@ -339,7 +339,12 @@ impl QuestUi {
         }
         self.history_book(&ui, book);
         // Leave the first two rows for counted progress during play.
-        let skip = if self.progress.is_empty() || self.open() { 0 } else { 2 };
+        let skip = if self.progress.is_empty() { 0 } else { 2 };
+        if ui.page_open() {
+            // They wait until the page is read and closed.
+            self.notes.iter_mut().for_each(|n| n.1 = now);
+            return out;
+        }
         self.notes.retain(|(_, at)| now - at < 5.0);
         for (i, (text, at)) in self.notes.iter().rev().take(3 - skip).enumerate() {
             ui.toast(pos2(size.x * 0.5, NOTE_TOP + (i + skip) as f32 * NOTE_STEP), text, now - at);
@@ -366,7 +371,7 @@ impl QuestUi {
         let (list, later) = offers::near_level(offers::rows(book, log, access, person), access.level);
         let spread = !list.is_empty() && t.reply.review.is_empty();
         let rect = if spread {
-            Rect::from_center_size(pos2(size.x * 0.5, 450.), vec2(1200., 770.))
+            crate::top_bar::page(size, vec2(1200., 770.))
         } else {
             Rect::from_min_size(pos2(size.x - 640., 80.), vec2(560., self.talk_h))
         };
@@ -535,7 +540,7 @@ impl QuestUi {
         out: &mut Vec<Intent>,
     ) {
         let size = ui.size();
-        let rect = Rect::from_center_size(pos2(size.x * 0.5, 450.0), vec2(1100.0, 640.0));
+        let rect = crate::top_bar::page(size, vec2(1100.0, 640.0));
         let win = ui.window(Window::book("journal", rect, true));
         if win.closed {
             self.pages.confirm = None;
