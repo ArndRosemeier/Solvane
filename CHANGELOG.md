@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.946 (2026-12-27)
+
+- **Steadier frames in towns.** Everything that comes in while you play (houses, townspeople, mobs, animals, new pictures,
+  land) now shares one budget: the time a frame has left over. A frame that is late already takes on none of it, and
+  what waits goes on in the next frames (Engine 0.599).
+- People on foot look for the ground under their feet anew only where something near them changed, the bounce light takes in
+  the town over four frames instead of one, and trees and things that change their detail while you walk no longer make the
+  whole drawing list sort anew (Engine 0.596, 0.598).
+- `hitch.log` names each step of the shadows and tells the town's landmarks, people and animals apart.
+
 ## 0.945 (2026-12-27)
 
 - **The on-screen display costs about a third.** Its circles and rings are drawn with only the points one can see, so the
