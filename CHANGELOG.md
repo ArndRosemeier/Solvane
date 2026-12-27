@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.967 (2026-12-27)
+## 0.968 (2026-12-27)
 
 - **Ninety-six new combat lessons.** Every calling learns eight to ten new actions after level 30. A Rogue can
   tumble away and spend Edge to slow a pack. A Paladin can rush to a friend's side. At level 25 a Monk can
@@ -19,6 +19,14 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
   between fights to change paths for free. A shared calendar awards an augment point at every level from 2
   except multiples of five. Learning more skills never takes a point away.
 - A blast that knocks an enemy back catches neighbours around the point of impact, before the victim moves.
+
+## 0.967 (2026-12-27)
+
+- **No stones float over the sea floor.** The big rock in the middle of a reef could stay away, and the blocks and corals on it hung
+  in the water. It is now laid the same way as they are, so they come and go together. Two small corals at the edge of the
+  Copper Gardens that hung a little are rooted.
+- **Fireflies stay out of the water.** By night, fireflies, midges and moths also flew below the surface. They keep above it now.
+- If a thing is ever missing from the picture again, the game's log names it and the step at which it got lost.
 
 ## 0.966 (2026-12-27)
 

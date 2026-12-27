@@ -72,6 +72,11 @@ impl CritterGround for CritterLand {
             _ => 0.0,
         }
     }
+
+    fn water(&self, x: f32, z: f32) -> Option<f32> {
+        let c = &self.continent;
+        c.water_level(x, z).or_else(|| c.pockets.as_ref()?.water_level(x, z))
+    }
 }
 
 /// How much daylight there is at `hour` (0..24): 1 by day, 0 at night,
@@ -89,6 +94,8 @@ pub fn daylight(hour: f32) -> f32 {
 pub struct MemoLand {
     land: CritterLand,
     habitats: std::sync::Mutex<HashMap<(i32, i32), Habitat>>,
+    /// How high water stands, on the grid of the habitats.
+    waters: std::sync::Mutex<HashMap<(i32, i32), Option<f32>>>,
     /// The land at the corners of the grid.
     corners: std::sync::Mutex<HashMap<(i32, i32), f32>>,
     /// Where a bird stood, by the bits of its x and z.
@@ -126,6 +133,7 @@ impl MemoLand {
         Self {
             land,
             habitats: Default::default(),
+            waters: Default::default(),
             corners: Default::default(),
             perches: Default::default(),
         }
@@ -175,6 +183,15 @@ impl CritterGround for MemoLand {
             Habitat::Meadow | Habitat::WoodEdge => SWARD_M,
             _ => 0.0,
         }
+    }
+
+    fn water(&self, x: f32, z: f32) -> Option<f32> {
+        let key = [x, z].map(|v| (v / HABITAT_CELL_M).floor() as i32);
+        let mut memo = self.waters.lock().unwrap_or_else(|e| e.into_inner());
+        remembered(&mut memo, HABITAT_KEPT, key.into(), || {
+            let [x, z] = key.map(|k| (k as f32 + 0.5) * HABITAT_CELL_M);
+            self.land.water(x, z)
+        })
     }
 }
 
