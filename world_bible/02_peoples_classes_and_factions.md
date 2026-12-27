@@ -340,7 +340,7 @@ Solvane is engineered around **rewarding solo mastery paired with electric small
 - **Archetype & Role**: Defensive Hybrid Tank · Snap-Aggro Specialist · Undead Bane · Self-Sustaining Healer
 - **Lore Guilds**: *Order of the Sun-Lance* (Valenport), *Silver Vigil of Sylvaris* (Sylvaris), *Anvil-Sworn Templars* (Khaz-Dûrn), *Sheriffs of the Golden Bramble* (Brambleford).
 - **Signature Classic Abilities**:
-  - **Lay on Hands**: Instant, zero-mana full-life rescue on a long cooldown that turns hopeless dungeon scrapes into legendary saves.
+  - **Lay on Hands**: Instant full-life rescue without a cooldown, paid with 60% of the Paladin's full mana, that turns hopeless dungeon scrapes into legendary saves.
   - **Flash of Light & Stun-Weaving**: Rapid divine stuns generate massive snap-aggro on incoming pulls and silence casting monsters.
   - **Ward & Slay Undead**: Smite-empowered strikes and aura shields that turn skeletal crypts and lich citadels into the Paladin's killing ground.
   - **Healing & Resurrection (High Level)**: Sustains solo attrition fights, backs up a primary healer in 2–4 player dives, and lifts fallen allies after the dust settles.

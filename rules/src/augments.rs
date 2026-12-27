@@ -1,7 +1,7 @@
 //! Ability augments (Arnd, 2026-12-10; design page
 //! <https://claude.ai/artifact/4T959zcVS27KaDgi6soTYW>).
 //!
-//! Point levels come from the same calendar for every class, independent of lessons.
+//! A level at which the class learns no new ability gives an augment point.
 //! A point puts an augment from `augments.json` onto
 //! an ability the character has: a weaker second effect, run by the same seam
 //! as the ability's own (`Sheet::augments`, applied in `Fight::finish`).
@@ -36,8 +36,6 @@ use crate::sheet::{parse_rarity, rarity_key, Sheet};
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct AugmentsFile {
-    /// Levels that award a point, independent of the order in which a class learns spells.
-    pub point_levels: Vec<u32>,
     pub note: String,
     pub respec: Respec,
     pub rank: RankRule,
@@ -557,10 +555,15 @@ impl Rules {
         err("augments.json: rune grade percentages do not cover the roll")
     }
 
-    /// Common to every class. A new lesson cannot take a point away from a build.
+    /// The levels from 2 up to `level` at which `class` learns no new ability:
+    /// each gives one augment point (Arnd, 2026-12-09, again 2026-12-27).
+    /// Utilities and mastery tiers are no abilities. Giving a class another
+    /// ability takes a point away: `drop_misfits` fits old characters to it.
     pub fn augment_levels(&self, class: &str, level: u32) -> Result<Vec<u32>, LoadError> {
-        self.class(class)?;
-        Ok(self.augments.point_levels.iter().copied().take_while(|l| *l <= level).collect())
+        let abilities = &self.class(class)?.abilities;
+        Ok((2..=level.min(self.progression.level_cap))
+            .filter(|l| !abilities.iter().any(|a| a.level == *l))
+            .collect())
     }
 
     /// Augment points a character of `class` has earned by `level`.
@@ -659,6 +662,8 @@ impl Rules {
             // would require more than the maximum. Mana and cast time still rise.
             if c.resource != Resource::LeyCharge {
                 c.scale_by(1.0 + cost_pct);
+                // More than the whole pool could never be paid (Lay on Hands).
+                c.pct_of_max = c.pct_of_max.min(1.0);
             }
         }
         // An on/off power pays its upkeep at the same price.
@@ -740,31 +745,33 @@ impl Rules {
     /// longer in the catalogue), abilities the class has not at that level,
     /// and picks past its points. A save from before a rule change (summons
     /// took any augment before 0.338) and a character set to a lower level
-    /// get those points back.
+    /// get those points back. Where the points no longer reach, the free
+    /// augments give way before the runes.
     pub fn drop_misfits(&self, class: &str, level: u32, picks: &Picks) -> Picks {
         let (Ok(cl), Ok(points)) = (self.class(class), self.augment_points(class, level)) else {
             return picks.clone();
         };
-        let mut left = points as usize;
-        let mut out = Picks::new();
-        for (ability, ids) in picks {
+        let fits = |ability: &String, id: &String| {
             let has = |a: &&Ability| &a.id == ability && a.level <= level;
-            let Some(ab) = cl.abilities.iter().chain(&cl.utility_spells).find(has) else {
-                continue;
-            };
-            let kept: Vec<String> = (ids.iter())
-                .filter(|id| self.augment_fits(class, ab, pick_augment(id)).is_ok())
-                .filter(|id| {
-                    let cost = self.points_spent([*id]);
-                    let pays = cost <= left;
-                    left -= if pays { cost } else { 0 };
-                    pays
-                })
-                .cloned()
-                .collect();
-            if !kept.is_empty() {
-                out.insert(ability.clone(), kept);
-            }
+            let ab = cl.abilities.iter().chain(&cl.utility_spells).find(has);
+            ab.is_some_and(|ab| self.augment_fits(class, ab, pick_augment(id)).is_ok())
+        };
+        let mut placed: Vec<(&String, usize, &String)> = (picks.iter())
+            .flat_map(|(ability, ids)| ids.iter().enumerate().map(move |(i, id)| (ability, i, id)))
+            .filter(|(ability, _, id)| fits(ability, id))
+            .collect();
+        placed.sort_by_key(|(_, _, id)| self.pick_rune(id).is_none());
+        let mut left = points as usize;
+        placed.retain(|(_, _, id)| {
+            let cost = self.points_spent([*id]);
+            let pays = cost <= left;
+            left -= if pays { cost } else { 0 };
+            pays
+        });
+        placed.sort();
+        let mut out = Picks::new();
+        for (ability, _, id) in placed {
+            out.entry(ability.clone()).or_default().push(id.clone());
         }
         out
     }
@@ -872,12 +879,6 @@ impl Rules {
 
     fn validate_augment_prices(&self) -> Result<(), LoadError> {
         let a = &self.augments;
-        if a.point_levels.is_empty()
-            || a.point_levels.iter().any(|l| !(2..=self.progression.level_cap).contains(l))
-            || a.point_levels.windows(2).any(|p| p[0] >= p[1])
-        {
-            return err("augment point levels must increase from level 2 through the level cap");
-        }
         if !(0.0..1.0).contains(&a.flow_refund_cap) {
             return err("augments.json: flow_refund_cap must be at least zero and below one");
         }
