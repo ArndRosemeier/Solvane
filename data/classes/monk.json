@@ -800,11 +800,110 @@
       ]
     },
     {
+      "ability": "slip_the_net",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "any",
+          "of": [
+            {
+              "if": "self_has",
+              "tag": "root"
+            },
+            {
+              "if": "self_has",
+              "tag": "snare"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ability": "shared_breath",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.55
+        },
+        {
+          "if": "self_lacks",
+          "tag": "shared_breath"
+        }
+      ]
+    },
+    {
+      "ability": "empty_mountain",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.5
+        },
+        {
+          "if": "self_lacks",
+          "tag": "empty_mountain"
+        }
+      ]
+    },
+    {
+      "ability": "reed_stance",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "reed_stance"
+        }
+      ]
+    },
+    {
       "ability": "eagle_strike",
       "when": [
         {
           "if": "target_cast_ends_within",
           "s": 0.6
+        }
+      ]
+    },
+    {
+      "ability": "crossing_hands",
+      "when": [
+        {
+          "if": "target_has",
+          "tag": "stun"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "ki",
+          "pct": 0.75
+        }
+      ]
+    },
+    {
+      "ability": "iron_fingers",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "iron_fingers"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "ki",
+          "pct": 0.75
         }
       ]
     },

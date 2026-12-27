@@ -126,6 +126,22 @@ fn ease_out(k: f32) -> f32 {
     1.0 - (1.0 - k).powi(3)
 }
 
+/// What the help card says of the abilities on no bar: those of the list, then
+/// the pastimes, which are on a page of their own.
+pub(crate) fn off_the_bars(abilities: &[Arc<Ability>], bars: &ActionBars) -> Vec<String> {
+    let names = |pastime: bool| {
+        let off: Vec<&str> = (abilities.iter())
+            .filter(|a| a.pastime() == pastime && bars.find(&a.id).is_none())
+            .map(|a| a.name.as_str())
+            .collect();
+        (!off.is_empty()).then(|| off.join(", "))
+    };
+    let mut lines = vec![];
+    lines.extend(names(false).map(|n| format!("Not on a bar: {n}")));
+    lines.extend(names(true).map(|n| format!("On the Pastimes page: {n}")));
+    lines
+}
+
 fn numeral(bar: usize) -> &'static str {
     ["I", "II"].get(bar).copied().unwrap_or("?")
 }
@@ -279,12 +295,6 @@ impl BarUi {
         }
         let locked = v.fighting;
         let pointer = ui.pointer();
-        let name_of = |id: &str| {
-            v.abilities
-                .iter()
-                .find(|a| a.id == id)
-                .map_or(id.to_string(), |a| a.name.clone())
-        };
         let icon_of = |id: &str| {
             v.abilities
                 .iter()
@@ -581,7 +591,7 @@ impl BarUi {
 
         // The card: the ability under the pointer (or the one picked).
         let shown = hovered.or_else(|| self.picked.clone());
-        self.card(ui, &lay, v, &bars, shown.as_deref(), &name_of);
+        self.card(ui, &lay, v, &bars, shown.as_deref());
 
         if let Some(intent) = self.perform(ui, &lay, v) {
             out.push(intent);
@@ -685,7 +695,6 @@ impl BarUi {
         v: &BarView,
         bars: &ActionBars,
         shown: Option<&str>,
-        name_of: &dyn Fn(&str) -> String,
     ) {
         let r = lay.card;
         ui.titled_panel(r, "");
@@ -707,20 +716,9 @@ impl BarUi {
                 let t = format!("Bar {}: {n} of {SLOTS} slots filled", numeral(b));
                 y += ui.paragraph(pos2(x, y), w, &t, "body") + 8.0;
             }
-            let off: Vec<String> = v
-                .abilities
-                .iter()
-                .filter(|a| bars.find(&a.id).is_none())
-                .map(|a| name_of(&a.id))
-                .collect();
             y += 10.0;
-            if !off.is_empty() {
-                y += ui.paragraph(
-                    pos2(x, y),
-                    w,
-                    &format!("Not on a bar: {}", off.join(", ")),
-                    "quiet",
-                ) + 12.0;
+            for line in off_the_bars(v.abilities, bars) {
+                y += ui.paragraph(pos2(x, y), w, &line, "quiet") + 12.0;
             }
             ui.paragraph(
                 pos2(x, y),

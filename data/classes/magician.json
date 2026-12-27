@@ -841,11 +841,43 @@
       ]
     },
     {
+      "ability": "heart_of_the_furnace",
+      "when": [
+        {
+          "if": "pet_hp_below",
+          "pct": 0.35
+        },
+        {
+          "if": "self_hp_above",
+          "pct": 0.85
+        }
+      ]
+    },
+    {
       "ability": "mend_elemental",
       "when": [
         {
           "if": "pet_hp_below",
           "pct": 0.5
+        }
+      ]
+    },
+    {
+      "ability": "circle_of_clay",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.8
+        },
+        {
+          "if": "self_lacks",
+          "tag": "circle_of_clay"
         }
       ]
     },
@@ -908,6 +940,32 @@
       ]
     },
     {
+      "ability": "relay_of_sparks",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "pet_lacks",
+          "tag": "relay_of_sparks"
+        }
+      ]
+    },
+    {
+      "ability": "breaking_wave",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "breaking_wave"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.5
+        }
+      ]
+    },
+    {
       "ability": "rain_of_molten_stone",
       "when": [
         {
@@ -923,6 +981,15 @@
         {
           "if": "target_lacks",
           "tag": "dot"
+        }
+      ]
+    },
+    {
+      "ability": "smouldering_chain",
+      "when": [
+        {
+          "if": "pet_lacks",
+          "tag": "smouldering_chain"
         }
       ]
     },

@@ -894,6 +894,33 @@
       ]
     },
     {
+      "ability": "counterfeit_death"
+    },
+    {
+      "ability": "soft_step",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.5
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.75
+        },
+        {
+          "if": "self_lacks",
+          "tag": "soft_step"
+        }
+      ]
+    },
+    {
       "ability": "crimson_flask",
       "when": [
         {
@@ -915,6 +942,23 @@
         {
           "if": "self_lacks",
           "tag": "evade"
+        }
+      ]
+    },
+    {
+      "ability": "spine_tap",
+      "when": [
+        {
+          "if": "target_looks_away"
+        }
+      ]
+    },
+    {
+      "ability": "bitter_finish",
+      "when": [
+        {
+          "if": "target_has",
+          "tag": "poison"
         }
       ]
     },
@@ -967,6 +1011,26 @@
       ]
     },
     {
+      "ability": "second_shadow",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "pivot_window"
+        },
+        {
+          "if": "self_resource_at_least",
+          "resource": "edge",
+          "amount": 2
+        }
+      ]
+    },
+    {
       "ability": "shadow_step_pivot",
       "when": [
         {
@@ -975,6 +1039,34 @@
         {
           "if": "self_lacks",
           "tag": "pivot_window"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.75
+        }
+      ]
+    },
+    {
+      "ability": "glass_vial",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "glass_vial"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.9
+        }
+      ]
+    },
+    {
+      "ability": "black_needle",
+      "when": [
+        {
+          "if": "target_has",
+          "tag": "bleed"
         },
         {
           "if": "self_resource_pct_above",

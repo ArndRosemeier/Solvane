@@ -404,6 +404,7 @@ impl ServiceUi {
                 }
                 let word = &d.scroll_word;
                 let (state, color) = match (l.lore, &l.not_now) {
+                    (Lore::Known, _) if l.pastime => ("Known: Action Bars, Pastimes page".to_string(), "good"),
                     (Lore::Known, _) => ("Known".to_string(), "good"),
                     (Lore::Quest, hint) => (hint.clone().unwrap_or_default(), "gold"),
                     (_, Some(why)) => (why.clone(), "bad"),

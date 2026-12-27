@@ -625,6 +625,35 @@ mod tests {
     }
 
     #[test]
+    fn a_trick_an_old_character_knows_is_listed_goes_on_a_bar_and_stays_there() {
+        use crate::intent::Intent;
+        // Saved before Hedge Mouse existed: known at its level, never placed.
+        let mut old = magician(10);
+        old.class = "druid".into();
+        old.inventory.owner.class = old.class.clone();
+        old.untrained.clear();
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let me = h.join_saved(&old, [0.; 3], 0.).unwrap();
+        let listed = |h: &Host, who| {
+            let p = h.player(who).unwrap();
+            let sheet = h.fight().unit(p.unit).sheet();
+            crate::bar_ui::off_the_bars(&sheet.abilities, &p.kit.bars)
+                .iter()
+                .any(|l| l.starts_with("On the Pastimes page") && l.contains("Hedge Mouse"))
+        };
+        assert!(listed(&h, me), "the window says where it is");
+        let mut bars = h.player(me).unwrap().kit.bars.clone();
+        bars.place("hedge_mouse", 1, 7);
+        h.apply_intent(me, Intent::SetBars(Box::new(bars)));
+        assert_eq!(h.player(me).unwrap().kit.bars.find("hedge_mouse"), Some((1, 7)));
+        assert!(!listed(&h, me));
+        let save = h.character_save(me, &old, "Veridia", "veridia", 0., 1, "test").unwrap();
+        let mut again = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let me = again.join_saved(&save, [0.; 3], 0.).unwrap();
+        assert_eq!(again.player(me).unwrap().kit.bars.find("hedge_mouse"), Some((1, 7)));
+    }
+
+    #[test]
     fn mastery_changes_reach_the_guest_and_survive_a_character_save() {
         use crate::intent::Intent;
         let r = rules();

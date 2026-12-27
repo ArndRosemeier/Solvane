@@ -819,11 +819,67 @@
       ]
     },
     {
+      "ability": "kindred_thoughts",
+      "when": [
+        {
+          "if": "pet_hp_below",
+          "pct": 0.4
+        }
+      ]
+    },
+    {
       "ability": "alacrity",
       "when": [
         {
           "if": "pet_lacks",
           "tag": "alacrity"
+        }
+      ]
+    },
+    {
+      "ability": "mirror_step",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "distance_below",
+          "m": 5
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.6
+        },
+        {
+          "if": "self_lacks",
+          "tag": "mirror_step"
+        }
+      ]
+    },
+    {
+      "ability": "reflected_hurt",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.7
+        },
+        {
+          "if": "self_lacks",
+          "tag": "reflected_hurt"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.4
         }
       ]
     },
@@ -839,6 +895,21 @@
         },
         {
           "if": "has_aggro"
+        }
+      ]
+    },
+    {
+      "ability": "borrowed_courage",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "target_casting"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "borrowed_courage"
         }
       ]
     },
@@ -884,6 +955,15 @@
       ]
     },
     {
+      "ability": "shatter_sleep",
+      "when": [
+        {
+          "if": "target_has",
+          "tag": "mez"
+        }
+      ]
+    },
+    {
       "ability": "mesmerize",
       "when": [
         {
@@ -909,6 +989,21 @@
         {
           "if": "target_has",
           "tag": "mind_fracture"
+        }
+      ]
+    },
+    {
+      "ability": "stolen_seconds",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "target_casting"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "stolen_seconds"
         }
       ]
     },

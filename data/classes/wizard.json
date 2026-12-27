@@ -826,6 +826,38 @@
       "ability": "arcane_counterspell"
     },
     {
+      "ability": "seal_of_silence",
+      "when": [
+        {
+          "if": "target_casting"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "silence"
+        }
+      ]
+    },
+    {
+      "ability": "frozen_wake",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "distance_below",
+          "m": 4
+        },
+        {
+          "if": "target_lacks",
+          "tag": "root"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "snare"
+        }
+      ]
+    },
+    {
       "ability": "phase_blink",
       "when": [
         {
@@ -843,6 +875,25 @@
           "if": "self_resource_pct_above",
           "resource": "mana",
           "pct": 0.4
+        }
+      ]
+    },
+    {
+      "ability": "spell_mirror",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.7
+        },
+        {
+          "if": "self_lacks",
+          "tag": "spell_mirror"
         }
       ]
     },
@@ -940,7 +991,40 @@
       ]
     },
     {
+      "ability": "fault_in_the_sky",
+      "when": [
+        {
+          "if": "target_has",
+          "tag": "running_flame"
+        }
+      ]
+    },
+    {
+      "ability": "running_flame",
+      "when": [
+        {
+          "if": "target_lacks",
+          "tag": "running_flame"
+        }
+      ]
+    },
+    {
       "ability": "sunstrike_charged"
+    },
+    {
+      "ability": "forked_spark",
+      "when": [
+        {
+          "if": "self_resource_at_least",
+          "resource": "ley_charge",
+          "amount": 3
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.6
+        }
+      ]
     },
     {
       "ability": "ember_dart",

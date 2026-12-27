@@ -618,6 +618,11 @@
       ],
       "range": 24,
       "spell": true,
+      "requires": [
+        {
+          "if": "target_casting"
+        }
+      ],
       "effects": {
         "interrupt": true,
         "heal": {
@@ -822,6 +827,28 @@
   ],
   "rotation": [
     {
+      "ability": "restoration",
+      "when": [
+        {
+          "if": "any",
+          "of": [
+            {
+              "if": "self_has",
+              "tag": "curse"
+            },
+            {
+              "if": "self_has",
+              "tag": "disease"
+            }
+          ]
+        },
+        {
+          "if": "self_lacks",
+          "tag": "restoration"
+        }
+      ]
+    },
+    {
       "ability": "dawnlight_renewal",
       "when": [
         {
@@ -857,11 +884,58 @@
       ]
     },
     {
+      "ability": "cloister",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.75
+        },
+        {
+          "if": "self_lacks",
+          "tag": "cloister"
+        }
+      ]
+    },
+    {
+      "ability": "last_rites",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.7
+        },
+        {
+          "if": "self_lacks",
+          "tag": "last_rites"
+        }
+      ]
+    },
+    {
       "ability": "complete_heal",
       "when": [
         {
           "if": "self_hp_below",
           "pct": 0.35
+        }
+      ]
+    },
+    {
+      "ability": "pilgrims_mercy",
+      "when": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.55
         }
       ]
     },
@@ -906,6 +980,27 @@
       ]
     },
     {
+      "ability": "penitent_bell",
+      "when": [
+        {
+          "if": "target_cast_ends_within",
+          "s": 0.6
+        }
+      ]
+    },
+    {
+      "ability": "vow_of_silence",
+      "when": [
+        {
+          "if": "target_casting"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "silence"
+        }
+      ]
+    },
+    {
       "ability": "sound_of_force",
       "when": [
         {
@@ -929,6 +1024,24 @@
         {
           "if": "target_has",
           "tag": "undead"
+        }
+      ]
+    },
+    {
+      "ability": "redeeming_flame",
+      "when": [
+        {
+          "if": "any",
+          "of": [
+            {
+              "if": "target_has",
+              "tag": "undead"
+            },
+            {
+              "if": "self_hp_below",
+              "pct": 0.8
+            }
+          ]
         }
       ]
     },

@@ -1,7 +1,7 @@
 //! Pins for the rules crate. Each one was watched failing once (see the
 //! comment on it) before it was trusted.
 
-use solvane_rules::data::{Rank, Rarity};
+use solvane_rules::data::{Condition, Rank, Rarity, RotationStep};
 use solvane_rules::{duel, DuelSpec, GearSpec, Rules};
 use std::path::PathBuf;
 
@@ -1011,6 +1011,47 @@ fn pin_no_class_ability_is_free() {
         .map(|(c, a)| format!("{}/{}", c.id, a.id))
         .collect();
     assert!(free.is_empty(), "free abilities: {free:?}");
+}
+
+/// Pressing one ability over and over must not beat a boss of one's own level
+/// that the class cannot beat otherwise (Bone Rattle did in 0.968: always, at
+/// full health).
+/// Lay on Hands is left out: it was this strong long before this pin (a full
+/// heal every four seconds), and whether it stays so is Arnd's to say.
+/// Watched red: Bone Rattle without `requires` makes it fail.
+#[test]
+#[ignore = "slow: several thousand duels"]
+fn pin_no_single_ability_wins_a_boss_by_itself() {
+    let r = rules();
+    // As the game starts, not on `BALANCE`: there any small change tips the fight.
+    let boss = |class: &str, level| DuelSpec {
+        difficulty: "normal".into(),
+        ..spec(class, level, Rank::Boss, level, 0)
+    };
+    let mashed = |class: &str| {
+        let mut found = vec![];
+        for level in [30, 58] {
+            let boss = boss(class, level);
+            let (without, _) = win_rate(r, &boss, 20);
+            let kit = &r.classes[class].abilities;
+            for a in kit.iter().filter(|a| a.level <= level && a.sim_unsupported.is_none()) {
+                let mut mashing = r.clone();
+                let first = RotationStep { ability: a.id.clone(), when: vec![Condition::InCombat] };
+                mashing.classes.get_mut(class).unwrap().rotation.insert(0, first);
+                let (with, _) = win_rate(&mashing, &boss, 20);
+                if without < 0.2 && with >= 0.9 && a.id != "lay_on_hands" {
+                    found.push(format!("{class}/{} at {level}: {without:.2} -> {with:.2}", a.id));
+                }
+            }
+        }
+        found
+    };
+    let mashed = &mashed;
+    let far_too_strong: Vec<String> = std::thread::scope(|s| {
+        let each: Vec<_> = r.classes.keys().map(|class| s.spawn(move || mashed(class))).collect();
+        each.into_iter().flat_map(|t| t.join().unwrap()).collect()
+    });
+    assert!(far_too_strong.is_empty(), "{far_too_strong:?}");
 }
 
 /// Arnd (2026-12-14, issue #463): every difficulty is harder than the one
