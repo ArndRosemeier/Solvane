@@ -2,13 +2,22 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.955 (2026-12-27)
+## 0.956 (2026-12-27)
 
 - **Weapons while swimming and climbing.** The hands are open in the water and on a wall, so a weapon only stuck to the palm: a
   quarterstaff stood upright against a flat hand. Now weapons and shields hang on the back, small ones at the hip, as soon as one
   swims or climbs, and are back in the hand on firm ground. They lie on what one wears, whatever the people and the armour.
 - **Fighting in the water.** With a foe about, the weapon stays in the hand, held ready in a closed fist, and the legs swim. A
   long shaft points ahead beside the swimmer. Other players are seen the same way.
+
+## 0.955 (2026-12-27)
+
+- **The harpy on the Concord Span is free.** One of the two at the fallen foremast stood inside the wreck, which had become
+  solid, and could not move a step. She stands on the open road beside it now. A footpad in the fitters' yard stood in the
+  ironwork in the same way.
+- **Patrols walk on the ground.** High Noon, the drake near Solkara, walked level with the treetops: every patrol went in a
+  straight line through the air from one point of its way to the next wherever the land dipped between them. Now only creatures
+  that sit on a rock stand higher than the ground.
 
 ## 0.954 (2026-12-27)
 
