@@ -66,6 +66,8 @@ mod host_bars;
 pub mod front;
 #[path = "host_items.rs"]
 mod items;
+#[path = "host_ground.rs"]
+mod ground;
 #[path = "host_journal.rs"]
 mod journal;
 #[path = "host_lava.rs"]
@@ -232,6 +234,10 @@ pub struct Kit {
     /// Personal first rewards, carried in guest snapshots. Mutate only via Host::loot.
     #[serde(default)]
     pub(crate) boss_rewards: items::BossRewards,
+    /// Session loot travels with the avatar on the wire, never into a character save.
+    /// Mutate only via Host::drop_item, Host::pick_up and Host::expire_drops.
+    #[serde(default)]
+    pub(crate) ground: ground::Drops,
     #[serde(default)]
     pub mount: Option<String>,
     /// Way-Spires and Star-Circles touched (map place ids): portals go there.
@@ -291,6 +297,7 @@ impl Kit {
             debt: 0.0,
             discovered: Default::default(),
             boss_rewards: Default::default(),
+            ground: Default::default(),
             mount: None,
             attuned: Default::default(),
             quests: Default::default(),
@@ -1491,6 +1498,7 @@ impl Host {
         self.restore_field_lessons(&mut kit);
         // An illusion is a status, and statuses do not outlast the session.
         kit.illusion = None;
+        kit.ground = Default::default();
         let sheet = sheet_for(self.rules, &inventory, &kit, &name, false)?;
         let unit = self.fight.add_unit_at(sheet, Side::Players, feet);
         self.fight.set_controlled(unit, true);
@@ -2083,16 +2091,10 @@ impl Host {
                 }
             }
             Intent::Exchange(op) => self.exchange_op(who, op),
-            Intent::Item(op) => {
-                if items::player_may(&op) {
-                    self.item_op(who, op);
-                } else {
-                    self.emit(Event::Refused {
-                        who,
-                        why: Refused::CantNow,
-                    });
-                }
-            }
+            Intent::DropItem { from, id, count } => self.drop_item(who, from, id, count),
+            Intent::PickUp { id } => self.pick_up(who, id),
+            Intent::Item(op) if items::player_may(&op) => self.item_op(who, op),
+            Intent::Item(_) => self.emit(Event::Refused { who, why: Refused::CantNow }),
         }
         if let Some(seen) = watch {
             self.shown_by_interaction(who, unit, seen);
@@ -2812,6 +2814,7 @@ impl Host {
         self.fight.calm();
         self.drain_fight();
         self.corpses_and_respawns(now);
+        self.expire_drops(now);
         self.life_tick(now);
         self.patrol_tick(now);
         self.roam_tick(now);

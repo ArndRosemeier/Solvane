@@ -296,6 +296,8 @@ pub enum ItemOp {
     RepairAll,
     /// Death: every worn item loses `durability.loss_per_death`.
     DeathWear,
+    /// Host only. A stack lifted from the ground keeps its identity and wear.
+    Recover(Stack),
 }
 
 /// Why an op was turned down. Each has one short line for the player.
@@ -847,9 +849,7 @@ impl Inventory {
         match at {
             Loc::Pack(i) if (i as usize) < self.pack.len() => Ok(()),
             Loc::Vault(_) | Loc::Heirloom(_) if stack.thing.conjured() => Err(Refusal::Conjured),
-            Loc::Vault(_) | Loc::Heirloom(_)
-                if matches!(&stack.thing, Thing::Goods(g) if g.kind == crate::quests::QUEST_KIND) =>
-            {
+            Loc::Vault(_) | Loc::Heirloom(_) if stack.thing.quest_only() => {
                 Err(Refusal::QuestBound)
             }
             Loc::Vault(i) if (i as usize) < Self::vault_size(rules) => Ok(()),
@@ -986,13 +986,8 @@ impl Inventory {
                     ..Done::default()
                 })
             }
-            ItemOp::Take { thing, count } => {
-                let id = self.take(rules, thing, count)?;
-                Ok(Done {
-                    added: Some(id),
-                    ..Done::default()
-                })
-            }
+            ItemOp::Take { thing, count } => self.take(rules, thing, count, None),
+            ItemOp::Recover(s) => self.take(rules, s.thing, s.count, Some((s.id, s.durability))),
             ItemOp::Coin(c) => {
                 self.coin += c;
                 Ok(Done {
@@ -1015,22 +1010,17 @@ impl Inventory {
                 if self.coin < price {
                     return Err(Refusal::NoCoin(price - self.coin));
                 }
-                let id = self.take(rules, thing, count)?;
+                let mut done = self.take(rules, thing, count, None)?;
                 self.coin -= price;
-                Ok(Done {
-                    added: Some(id),
-                    coin: -(price as i64),
-                    ..Done::default()
-                })
+                done.coin = -(price as i64);
+                Ok(done)
             }
             ItemOp::Sell { from, count, price } => {
                 if matches!(from, Loc::Worn(_) | Loc::BagSlot(_)) {
                     return Err(Refusal::WrongSlot);
                 }
-                if let Some(Thing::Goods(g)) = self.get(from).map(|s| &s.thing) {
-                    if g.kind == crate::quests::QUEST_KIND {
-                        return Err(Refusal::QuestThing);
-                    }
+                if self.get(from).is_some_and(|s| s.thing.quest_only()) {
+                    return Err(Refusal::QuestThing);
                 }
                 if self.get(from).is_some_and(|s| s.thing.conjured()) {
                     return Err(Refusal::Conjured);
@@ -1129,7 +1119,13 @@ impl Inventory {
     }
 
     /// Puts `count` of `thing` into the bags: onto equal goods first, then free cells.
-    fn take(&mut self, rules: &Rules, thing: Thing, count: u32) -> Result<ItemId, Refusal> {
+    fn take(
+        &mut self,
+        rules: &Rules,
+        thing: Thing,
+        count: u32,
+        mut original: Option<(ItemId, f32)>,
+    ) -> Result<Done, Refusal> {
         if count == 0 {
             return Err(Refusal::NotEnough);
         }
@@ -1158,12 +1154,12 @@ impl Inventory {
             }
             if self.get(*l).is_none() {
                 let n = left.min(max);
-                let id = self.new_id();
+                let (id, durability) = original.take().unwrap_or_else(|| (self.new_id(), dur));
                 *self.place(*l)? = Some(Stack {
                     id,
                     thing: thing.clone(),
                     count: n,
-                    durability: dur,
+                    durability,
                 });
                 left -= n;
                 first.get_or_insert(id);
@@ -1172,7 +1168,7 @@ impl Inventory {
         if left > 0 {
             return Err(Refusal::NoRoom);
         }
-        Ok(first.expect("count > 0"))
+        Ok(Done { added: first, ..Done::default() })
     }
 
     /// Moves, stacks or swaps the stack at `from` onto `to`, keeping the hands legal

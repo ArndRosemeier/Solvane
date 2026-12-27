@@ -22,7 +22,6 @@ use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
 use solvane_base::flat;
 use solvane_rules::inventory::{ItemId, ItemOp, Loc, Thing};
-use solvane_rules::quests::QUEST_KIND;
 
 /// Things one side may lay on the table.
 pub const OFFER_MAX: usize = 8;
@@ -173,7 +172,7 @@ impl Host {
                 if from.banked() {
                     return self.exchange_refused(who, "Take it out of the bank first");
                 }
-                if matches!(&s.thing, Thing::Goods(g) if g.kind == QUEST_KIND) {
+                if s.thing.quest_only() {
                     return self.exchange_refused(who, "A quest thing cannot be traded");
                 }
                 if s.thing.conjured() {

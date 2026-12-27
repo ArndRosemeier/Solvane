@@ -2,7 +2,7 @@
 //! quest runs from hail to hand-in with its rewards.
 
 use solvane_rules::quests::{
-    keywords, News, QuestBook, QuestFile, QuestLog, QuestRefusal, Speaker, Wanted, QUEST_KIND,
+    keywords, News, QuestBook, QuestFile, QuestLog, QuestRefusal, Speaker, Wanted,
 };
 
 use solvane_rules::test_rules as rules;
@@ -243,7 +243,10 @@ fn a_quest_thing_drops_only_for_its_step_and_counts_in_the_bags() {
     let mut log = QuestLog::default();
     let step = b.quest("the_cacklers_stones").unwrap().steps[0].clone();
     let fetish = step.quest_thing().expect("a quest thing");
-    assert_eq!((fetish.kind.as_str(), fetish.value), (QUEST_KIND, 0));
+    use solvane_rules::inventory::Thing;
+    assert_eq!((fetish.kind.as_str(), fetish.value), ("quest", 0));
+    assert!(Thing::Goods(fetish.clone()).quest_only());
+    assert!(!Thing::Goods(rules().trophy("gnoll", 7)).quest_only());
     assert!(step.takes(&fetish) && !step.takes(&rules().trophy("gnoll", 7)));
     // Not on the quest: nothing drops.
     assert!(b.drops(&log, "redjaw_bone_cackler", &|_| 0).is_empty());

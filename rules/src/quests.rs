@@ -28,7 +28,7 @@
 //! [`Rules::quest_xp`], [`Rules::wage`] and [`Rules::standing_changes`].
 //! Engine-free: the game, saves, co-op and tests share it.
 
-use crate::inventory::Goods;
+use crate::inventory::{Goods, Thing};
 use crate::load::{LoadError, Rules};
 use crate::society::FactionEvent;
 use serde::{Deserialize, Serialize};
@@ -351,7 +351,15 @@ fn one() -> u32 {
 }
 
 /// The goods kind of things that exist only for a quest (never sold).
-pub const QUEST_KIND: &str = "quest";
+const QUEST_KIND: &str = "quest";
+
+impl Thing {
+    /// Only goods made for a quest must stay in the bags. Ordinary loot
+    /// requested by a collect step can still be traded, stored or dropped.
+    pub fn quest_only(&self) -> bool {
+        matches!(self, Thing::Goods(g) if g.kind == QUEST_KIND)
+    }
+}
 
 impl Step {
     pub fn witness(&self, person: &str, class: &str) -> Option<&Witness> {
