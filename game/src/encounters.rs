@@ -1162,6 +1162,36 @@ mod tests {
         );
     }
 
+    /// Whoever clears the place has done the quest, without a wait for
+    /// anyone to come back.
+    #[test]
+    fn a_kill_quest_never_asks_for_more_than_live_there() {
+        let data = solvane_base::repo::data();
+        let rules = solvane_rules::test_rules();
+        let book = solvane_rules::quests::QuestBook::load(data.join("world/veridia/quests.json"), &rules).unwrap();
+        let file = EncountersFile::load(&data.join("encounters.json")).unwrap();
+        // What roams the open land by a recipe has no fixed number.
+        let recipes: String = std::fs::read_dir(data.join("areas/camps")).unwrap()
+            .map(|f| std::fs::read_to_string(f.unwrap().path()).unwrap())
+            .collect();
+        let live = |creature: &String| -> usize {
+            file.maps.values().flat_map(|m| &m.camps)
+                // A named one only ever stands in for another.
+                .flat_map(|c| c.mobs.iter().enumerate().filter(|(i, _)| !c.named.iter().any(|n| n[0] == *i)))
+                .filter(|(_, m)| m.creature == *creature)
+                .count()
+        };
+        for q in &book.file.quests {
+            for s in q.steps.iter().filter(|s| s.kind == solvane_rules::quests::StepKind::Kill && s.count > 1) {
+                if s.targets.iter().any(|t| recipes.contains(&format!("\"{t}\""))) {
+                    continue;
+                }
+                let here: usize = s.targets.iter().map(live).sum();
+                assert!(here >= s.count as usize, "{} asks for {} of {:?}, but only {here} live there", q.id, s.count, s.targets);
+            }
+        }
+    }
+
     #[test]
     fn every_camp_is_valid_and_every_model_is_in_the_game() {
         let rules = solvane_rules::test_rules();

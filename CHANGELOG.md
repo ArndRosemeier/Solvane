@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.958 (2026-12-27)
+
+- **A kill from the stairs counts.** A foe that died more than two metres above or below you, shot from a stair, a ledge or a slope,
+  gave no experience and did not count for quests. Everyone who fought it now gets their share at any height. This is how a
+  drake hatchling under the Concord Span went missing from Forty Rivets.
+- Forty Rivets has a drake to spare: one more hatchling lives at the far end of the gallery. The journal says that hatchlings count.
+- Dropped Four Times asked for four feather thieves where only three live. Their bowmen count now too.
+
 ## 0.957 (2026-12-27)
 
 - **Stuck mobs free themselves.** A mob that wants to get somewhere and is held for a second and a half (behind a cart, in a corner
