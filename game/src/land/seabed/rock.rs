@@ -248,24 +248,40 @@ pub(super) fn shelf(
     rng: &mut Rng,
     height: f32,
 ) -> EngineResult<()> {
-    let pose = bed.to_matrix();
     let phase = rng.range([0., TAU]);
+    let spread = beds(blocks, bed, rng, height);
+    table(mesh, bed, phase, spread, height)
+}
+
+/// The loose blocks round a table `height` metres tall; gives its half-width.
+pub(super) fn beds(blocks: &mut Vec<Place>, bed: Place, rng: &mut Rng, height: f32) -> f32 {
+    let turn = rng.range([0., TAU]);
     let spread = rng.range([1.7, 3.25]);
-    let dark = rgb(88, 110, 117);
-    let mid = rgb(169, 178, 155);
-    let pale = rgb(242, 217, 168);
     ledges(blocks, bed, rng, 11, [0.45, 0.95], |rng, i| {
-        let a = phase + i as f32 * 2.4;
+        let a = turn + i as f32 * 2.4;
         let out = Vec3::new(a.cos(), 0., a.sin());
         let up = rng.range([0.02, 0.62]);
         let at = out * spread * rng.range([0.6, 0.78]) * Vec3::new(1., 0., 0.73);
         Some((at + Vec3::new(CAP_SHIFT * up, height * up, 0.), out))
     });
+    spread
+}
+
+/// How deep a table's foot is sunk (m).
+pub(super) const FOOT_M: f32 = 2.6;
+
+/// The table itself, `spread` metres from its middle to its edge.
+pub(super) fn table(mesh: &mut Mesh, bed: Place, phase: f32, spread: f32, height: f32) -> EngineResult<()> {
+    let pose = bed.to_matrix();
+    let shift = CAP_SHIFT * spread / 2.4;
+    let dark = rgb(88, 110, 117);
+    let mid = rgb(169, 178, 155);
+    let pale = rgb(242, 217, 168);
     reef::turned(
         mesh,
         15,
         &[
-            (0.89, -1.7, dark),
+            (0.89, -FOOT_M, dark),
             (0.85, 0.12, mid),
             (0.97, 0.29, pale),
             (0.94, 0.4, mid),
@@ -283,7 +299,7 @@ pub(super) fn shelf(
             } else {
                 height * (p.y + 0.034 * wave)
             };
-            pose.transform_point3(Vec3::new(r * p.x + CAP_SHIFT * p.y, y, r * p.z * 0.73))
+            pose.transform_point3(Vec3::new(r * p.x + shift * p.y.max(0.), y, r * p.z * 0.73))
         },
     )
 }

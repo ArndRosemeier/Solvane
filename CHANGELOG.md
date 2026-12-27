@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.967 (2026-12-27)
+
+- **No stones float over the sea floor.** The big rock in the middle of a reef could stay away, and the blocks and corals on it hung
+  in the water. It is now laid the same way as they are, so they come and go together. Two small corals at the edge of the
+  Copper Gardens that hung a little are rooted.
+- **Fireflies stay out of the water.** By night, fireflies, midges and moths also flew below the surface. They keep above it now.
+- If a thing is ever missing from the picture again, the game's log names it and the step at which it got lost.
+
 ## 0.966 (2026-12-27)
 
 - **Jumping has moves of its own.** The legs used to go on walking or running in the air: the jump clips were listed in the data and
