@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.949 (2026-12-27)
+
+- **Stone walls keep their edges.** In Iron Gate, the Winter Moot and other towns built of stone the blocks were shaded as if
+  their edges were round, and whole walls smeared into stripes. They are sharp again (Engine 0.602).
+- **Far less flicker in the towns.** The stone belts of Grom-Vash, the arcades of Verdant Landing, the lava channel at Solkara,
+  the cornices and crane cabins of Cinderwick, the piers of the Longhouse towns, the forge and the mine carts of Iron Gate:
+  their surfaces no longer lie in one plane.
+- Stone arches over wide doors no longer stand across the shutters above them, and loose stones in the snow wear it on their
+  tops instead of as a white spot.
+
 ## 0.948 (2026-12-27)
 
 - **Things are as solid as they look.** In camps, small places and dungeons nearly every prop stops a walker now: carts,

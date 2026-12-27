@@ -413,7 +413,9 @@ impl Mine<'_> {
                 let y = low + (top - low) * t;
                 self.b.timber(to(-r, y, r), to(r, y, r), 0.27, oak().lerp(old_oak(), (k % 3) as f32 * 0.4))?;
             }
-            self.b.timber(to(-1.42, top, 1.3), to(1.42, top, 1.3), 0.26, oak())?;
+            // The rails cross at the corners: every other one lies a finger higher.
+            let rail = top + 0.014 * (turn % 2) as f32;
+            self.b.timber(to(-1.42, rail, 1.3), to(1.42, rail, 1.3), 0.26, oak())?;
             beam(&mut self.b.alloy, to(-narrow - 0.1, low + 0.3, narrow + 0.24), to(narrow + 0.1, low + 0.3, narrow + 0.24), 0.09, iron())?;
         }
         let ore = ores();
@@ -738,12 +740,14 @@ fn cart(b: &mut Bench) -> EngineResult<(Mesh, Mesh)> {
     let (low, high) = (ring(0.42, 0.42, 0.62), ring(1.12, 0.6, 0.86));
     for i in 0..4 {
         let j = (i + 1) % 4;
+        // Plates and rims of two sides cross at the corner, not in one plane.
+        let up = Vec3::Y * 0.007 * (i % 2) as f32;
         for k in 0..4 {
             let t = (k as f32 + 0.5) / 4.;
-            beam(&mut m, low[i].lerp(high[i], t), low[j].lerp(high[j], t), 0.185, rust.lerp(iron(), (k % 2) as f32 * 0.4))?;
+            beam(&mut m, low[i].lerp(high[i], t) + up, low[j].lerp(high[j], t) + up, 0.185, rust.lerp(iron(), (k % 2) as f32 * 0.4))?;
         }
         beam(&mut m, low[i], high[i] + Vec3::Y * 0.03, 0.11, iron())?;
-        beam(&mut m, high[i] + Vec3::Y * 0.02, high[j] + Vec3::Y * 0.02, 0.1, iron())?;
+        beam(&mut m, high[i] + Vec3::Y * 0.02 + up, high[j] + Vec3::Y * 0.02 + up, 0.1, iron())?;
         for k in 1..5 {
             let p = high[i].lerp(high[j], k as f32 / 5.) - Vec3::Y * 0.12;
             boss(&mut m, p + v(p.x, 0., p.z).normalize() * 0.09, 0.028, rgb(168, 130, 96))?;

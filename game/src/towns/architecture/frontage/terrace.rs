@@ -132,7 +132,7 @@ impl Front {
     fn buttress(&self, b: &mut Batch, x: f32, w: f32, h: f32) -> EngineResult<()> {
         let foot = 0.54;
         let neck = h - 0.31;
-        self.wall_piece(&mut b.masonry, x, 0.175, w, 0.45, 0.51, self.body)?;
+        self.wall_piece(&mut b.masonry, x, 0.16, w, 0.48, 0.51, self.body)?;
         self.wall_piece(&mut b.masonry, x, 0.47, w * 0.92, 0.14, 0.47, self.body)?;
         self.wall_piece(&mut b.frame, x, 0.392, w + WRAP, 0.05, 0.525, self.trim)?;
         self.wall_piece(

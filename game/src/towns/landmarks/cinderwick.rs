@@ -162,7 +162,7 @@ fn crane(art: &mut Art, b: &TownBuilding, front: bool) -> EngineResult<()> {
                 Vec3::new(0.88, 1.52, 0.14),
                 rgb(255, 171, 65),
             )?;
-            block(&mut w.frame, win, Vec3::new(0.08, 1.56, 0.25), iron())?;
+            block(&mut w.frame, win - Vec3::Y * 0.02, Vec3::new(0.08, 1.56, 0.25), iron())?;
         }
         let axle = house + Vec3::new(1.7, 3.7, side * 2.57);
         art.wheel(wheel(2.42)?, world(axle), if front { -8. } else { 6. });

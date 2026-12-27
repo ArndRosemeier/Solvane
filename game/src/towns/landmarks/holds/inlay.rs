@@ -59,8 +59,10 @@ impl Inlay {
         let side = Vec3::Y.cross(dir).normalize();
         let start = if a.z > RUN { a + dir * 3.6 } else { a };
         let end = if p.z > RUN { p - dir * 3.6 } else { p };
-        let band = |m: &mut Mesh, x: f32, width: f32, tint| {
-            let edge = |u| side * u + Vec3::Y * 0.095;
+        // Where two paths meet at an acute turn they cross: each colour lies at
+        // a height of its own, or the crossings flicker.
+        let band = |m: &mut Mesh, x: f32, width: f32, up: f32, tint| {
+            let edge = |u| side * u + Vec3::Y * up;
             let l = edge(x - width * 0.5);
             let r = edge(x + width * 0.5);
             quad(
@@ -71,10 +73,10 @@ impl Inlay {
                 tint,
             )
         };
-        band(&mut b.stone, 0., 3.5, self.field)?;
+        band(&mut b.stone, 0., 3.5, 0.095, self.field)?;
         for s in SIDES {
-            band(&mut b.metal, 1.84 * s, 0.18, self.rim)?;
-            band(&mut b.stone, 2.2 * s, 0.09, self.vein)?;
+            band(&mut b.metal, 1.84 * s, 0.18, 0.102, self.rim)?;
+            band(&mut b.stone, 2.2 * s, 0.09, 0.109, self.vein)?;
         }
         let count = (start.distance(end) / 5.).round() as usize;
         for i in 0..count {
