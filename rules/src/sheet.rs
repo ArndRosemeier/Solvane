@@ -28,6 +28,9 @@ impl Augment {
         ab.range += self.range_add_m;
         for status in &mut ab.effects.statuses {
             status.duration *= self.duration_mult;
+            if status.cc == Some(Cc::Charm) {
+                status.charm_break_mult *= self.charm_break_mult;
+            }
         }
         for cost in &mut ab.costs {
             cost.scale_by(self.cost_mult);
@@ -210,7 +213,7 @@ pub struct Sheet {
     /// What one attribute point above the baseline gives this unit
     /// (`AttrEffects::rates`); buffs on attributes use it. Empty for mobs and pets.
     pub attr_rates: Vec<(Attr, Derived, f32)>,
-    /// Mez and Charm this unit casts last longer by this fraction (capped).
+    /// Longer Mez and fewer early Charm breaks by this fraction (capped).
     pub cc_duration: f32,
     /// Hostile `cc.resisted` kinds land this much less often on it (capped).
     pub cc_resist: f32,

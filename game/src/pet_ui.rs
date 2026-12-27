@@ -67,7 +67,11 @@ fn dismiss_rect(panel: Rect) -> Rect {
 }
 
 fn charm_clock(seconds: f32) -> String {
-    format!("Charm · up to {}", crate::host::rest_text(seconds))
+    if seconds.is_infinite() {
+        "Charm · Permanent".into()
+    } else {
+        format!("Charm · up to {}", crate::host::rest_text(seconds))
+    }
 }
 
 fn command_name(command: PetCommand) -> &'static str {
@@ -283,6 +287,7 @@ mod tests {
             assert!(rect.contains_rect(button));
             assert!(button.top() > rect.top() + 38. && button.left() - rect.left() > 225.);
         }
+        assert_eq!(charm_clock(f32::INFINITY), "Charm · Permanent");
         assert_eq!(charm_clock(60.01), "Charm · up to 1:01");
         assert_eq!(charm_clock(0.01), "Charm · up to 0:01");
     }

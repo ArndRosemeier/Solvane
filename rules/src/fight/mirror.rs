@@ -83,7 +83,7 @@ pub struct StatusMirror {
     /// Who put it there.
     #[serde(rename = "f")]
     pub source: UnitId,
-    /// A toggle has no expiry. JSON null represents positive infinity.
+    /// Toggles and permanent charms have no expiry. JSON null represents positive infinity.
     #[serde(rename = "e", with = "status_expiry")]
     pub ends: f32,
     #[serde(rename = "n", default = "one", skip_serializing_if = "is_one")]
@@ -369,6 +369,7 @@ impl Fight<'_> {
                 u.charmed = Some(super::Charmed {
                     side: u.side,
                     team: u.team,
+                    break_chance: 0.0,
                     check_at: f32::INFINITY,
                 });
                 u.side = side;

@@ -495,7 +495,7 @@
     },
     {
       "id": "sirens_soliloquy",
-      "description": "Sing an enemy over to your side for a short fight. Release your previous ally first.",
+      "description": "Sing an enemy over to your side. Release your previous ally first.",
       "name": "Siren's Soliloquy (Charm)",
       "level": 8,
       "cast": 1.5,
@@ -505,7 +505,6 @@
         "statuses": [
           {
             "id": "sirens_soliloquy",
-            "duration": 24,
             "tags": [
               "charm"
             ],
@@ -1334,11 +1333,11 @@
         },
         {
           "level": 50,
-          "text": "Siren’s Soliloquy can hold an enemy half as long again.",
+          "text": "Siren’s Soliloquy is a third less likely to break early.",
           "augments": [
             {
               "ability": "sirens_soliloquy",
-              "duration_mult": 1.5
+              "charm_break_mult": 0.666667
             }
           ]
         }
