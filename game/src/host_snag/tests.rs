@@ -1,6 +1,6 @@
 use super::*;
 use crate::host::{Mechanism, OpenGround};
-use crate::land::{BODY_RADIUS_M, land_walk_map, slip_body, walk_body};
+use crate::land::{BODY_RADIUS_M, land_walk_map, ordered_step};
 use engine::prelude::{Vec3, World};
 use engine::solids::Solid;
 
@@ -43,13 +43,12 @@ impl Scene {
         self.frame += 1;
         let feet = Vec3::from_array(self.feet());
         let o = self.h.mob_order(self.mob, dt).unwrap();
-        let (next, held) = match (o.teleport, o.slip) {
-            (Some(t), _) => {
+        let (next, held) = match o.teleport {
+            Some(t) => {
                 self.put += 1;
                 (Vec3::from_array(t), false)
             }
-            (_, Some(to)) => slip_body(&self.world, feet, o.velocity, dt, BODY_RADIUS_M, to, |_| 0.),
-            _ => walk_body(&self.world, feet, o.velocity, dt, BODY_RADIUS_M),
+            None => ordered_step(&self.world, feet, &o, dt, |_| 0.),
         };
         if o.teleport.is_none() {
             self.longest = self.longest.max(feet.distance(next));

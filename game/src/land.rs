@@ -1606,7 +1606,7 @@ const SLIP_LOOK_M: f32 = 0.4;
 /// ([`crate::host::MobOrder::slip`]), at the speed of `velocity`: only if it comes out on free
 /// ground before `to` that a walker could have reached (`floor`: the ground under a place), else it
 /// stays where it is. Also says whether something solid is (still) in its way.
-pub fn slip_body(world: &World, feet: Vec3, velocity: [f32; 3], dt: f32, radius: f32, to: [f32; 3], floor: impl Fn(Vec3) -> f32) -> (Vec3, bool) {
+fn slip_body(world: &World, feet: Vec3, velocity: [f32; 3], dt: f32, radius: f32, to: [f32; 3], floor: impl Fn(Vec3) -> f32) -> (Vec3, bool) {
     let way = Vec3::new(to[0] - feet.x, 0.0, to[2] - feet.z);
     let len = way.length();
     let step = (velocity[0].hypot(velocity[2]) * dt).min(len);
@@ -1629,6 +1629,15 @@ pub fn slip_body(world: &World, feet: Vec3, velocity: [f32; 3], dt: f32, radius:
         inside |= blocked;
     }
     (feet, true)
+}
+
+/// One step of a mob's body as its order says: round what is solid, or through it when it was
+/// stuck ([`slip_body`]). Its `teleport` is for whoever calls this.
+pub fn ordered_step(world: &World, feet: Vec3, o: &crate::host::MobOrder, dt: f32, floor: impl Fn(Vec3) -> f32) -> (Vec3, bool) {
+    match o.slip {
+        Some(to) => slip_body(world, feet, o.velocity, dt, BODY_RADIUS_M, to, floor),
+        None => walk_body(world, feet, o.velocity, dt, BODY_RADIUS_M),
+    }
 }
 
 /// The land's solids round a body held at `feet` as a walk map, for the
