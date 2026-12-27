@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.979 (2026-12-27)
+
+- **Internal:** a release's Mac files wait until every Windows package is uploaded. Both builds share some packages, and when the
+  Mac build was the faster one, the two uploads of the same package made it stop halfway.
+
 ## 0.978 (2026-12-27)
 
 - Hyena Gulch in the red desert has a den of dry red earth between dry scrub, instead of a mossy green one between leafy bushes and ferns. Boulder fields and wall remains in dry land grow scrub, too. (0.977 had repaired only the dens at unnamed spots.)
