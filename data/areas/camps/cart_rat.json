@@ -1,0 +1,8 @@
+{
+  "id": "cart_rat",
+  "name": "Fodder thief",
+  "spread_m": 2,
+  "mobs": [
+    {"creature": "field_rat", "count": [1, 1]}
+  ]
+}

@@ -1053,6 +1053,7 @@
         "brambleford_vale",
         "oakhaven_the_pineward_march",
         "grom_vash_the_red_crags",
+        "khaz_durn_the_ironspine_gate",
         "valenport_the_harbor_wards"
       ],
       "note": "Brown rats of hedges, middens and grain stores round every town. A starter kind of the start towns' rings (starter_rings.json)."
@@ -1085,7 +1086,8 @@
       "where": [
         "suncoast_downs",
         "brambleford_vale",
-        "oakhaven_the_pineward_march"
+        "oakhaven_the_pineward_march",
+        "khaz_durn_the_ironspine_gate"
       ],
       "note": "Half-grown pups pushed out of the pack, hunting mice at the wood edge. A starter kind of the start towns' rings (starter_rings.json)."
     },
@@ -3115,9 +3117,10 @@
       ],
       "rank": "standard",
       "where": [
-        "brambleford_vale"
+        "brambleford_vale",
+        "khaz_durn_the_ironspine_gate"
       ],
-      "note": "Camps of 3-6 in gullies, at the Goblin Scrap Heap and wall stubs."
+      "note": "Camps of 3-6 in gullies, at the Goblin Scrap Heap and wall stubs. Lone scouts steal brass from the ore carts below Khaz-Dûrn."
     },
     {
       "id": "restless_bones",
@@ -3688,7 +3691,7 @@
     {"id": "tunnel_weaver", "name": "Tunnel weaver", "family": "spider", "levels": [3, 7], "rank": "standard", "where": ["oakhaven_the_pineward_march", "grom_vash_the_red_crags"]},
     {"id": "web_spinner", "name": "Silk spinner", "family": "spider", "levels": [3, 7], "rank": "minion", "where": ["oakhaven_the_pineward_march", "grom_vash_the_red_crags"]},
     {"id": "rock_hound", "name": "Rock hound", "family": "beast", "levels": [3, 7], "rank": "minion", "where": ["brambleford_vale", "oakhaven_the_pineward_march"]},
-    {"id": "shaft_rat", "name": "Burrow rat", "family": "beast", "levels": [3, 7], "rank": "minion", "where": ["underways", "valenport_the_harbor_wards", "brambleford_vale", "grom_vash_the_red_crags"]},
+    {"id": "shaft_rat", "name": "Burrow rat", "family": "beast", "levels": [3, 7], "rank": "minion", "where": ["underways", "valenport_the_harbor_wards", "brambleford_vale", "grom_vash_the_red_crags", "khaz_durn_the_ironspine_gate"]},
     {"id": "deep_mine", "guarantee_gear": true, "name": "Goblin pit boss", "family": "humanoid", "levels": [3, 7], "rank": "veteran", "where": ["solkara_the_ember_terraces", "valenport_the_harbor_wards", "brambleford_vale"]},
     {"id": "deep_barrow", "guarantee_gear": true, "name": "Crypt seneschal", "family": "skeleton", "levels": [3, 7], "rank": "veteran", "where": ["grom_vash_the_red_crags", "valenport_the_harbor_wards"]},
     {"id": "deep_web", "guarantee_gear": true, "name": "Silk matron", "family": "spider", "levels": [3, 7], "rank": "veteran", "where": ["solkara_the_ember_terraces", "oakhaven_the_pineward_march", "grom_vash_the_red_crags"]},

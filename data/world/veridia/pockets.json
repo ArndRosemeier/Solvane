@@ -3945,6 +3945,90 @@
           "sink_m": 0.05
         }
       ]
+    },
+    {
+      "id": "goat_crag_cart",
+      "name": "The Short Load",
+      "kind": "composed",
+      "at": [9090, -1120],
+      "radius_m": 12,
+      "yaw_deg": 0,
+      "seed": 61421,
+      "terrain": {"kind": "pad", "blend": 1.0},
+      "ground": {"paint": "trodden", "paint_strength": 0.75, "clear_trees_m": 12, "suppress_grass": 0.65, "suppress_wild": 0.8, "suppress_cliffs": true},
+      "discoverable": true,
+      "anchor": [1.7, -1.5],
+      "lore": {
+        "anchor_label": "Carter’s tally",
+        "title": "The Short Load",
+        "body": "Six lamps out of the Indoor Seam, five at the scales. I’ve tied the next six together with bell wire. If I lose another, I’ll hear which way it goes. Left the spare wick at the cairn up the grass to the southwest.",
+        "discovery_xp": 20
+      },
+      "dress": [
+        {"what": "prop:cart", "at": [0, 0], "yaw_deg": 68, "solid": [0.54, 0.48, 0.8]},
+        {"what": "prop:waypost_lantern", "at": [1.7, -1.5], "lamp": {"color": [255, 193, 108], "intensity": 1.2, "range_m": 7, "height_m": 1.6}},
+        {"what": "prop:barrel", "at": [-1.6, 1], "yaw_deg": 77},
+        {"what": "prop:barrel", "at": [-2.4, 1.2], "yaw_deg": 15, "scale": [0.8, 0.8]},
+        {"what": "prop:flour_sacks", "at": [2.4, 1.3], "yaw_deg": 120},
+        {"what": "prop:crate_prop", "at": [-1, 2.2], "yaw_deg": 12},
+        {"what": "lod:granite_slab", "at": [0, 0], "ring": [4, 7], "count": 7, "scale": [0.1, 0.24], "sink_m": 0.04}
+      ]
+    },
+    {
+      "id": "goat_crag_beacon",
+      "name": "Goat-Crag Meadows",
+      "kind": "composed",
+      "at": [9050, -1080],
+      "radius_m": 12,
+      "yaw_deg": 0,
+      "seed": 61422,
+      "terrain": {"kind": "pad", "blend": 1.0},
+      "ground": {"paint": "gravel", "paint_strength": 0.5, "clear_trees_m": 13, "suppress_grass": 0.4, "suppress_wild": 0.6, "suppress_cliffs": true},
+      "discoverable": true,
+      "anchor": [1.8, 0],
+      "lore": {
+        "anchor_label": "Bell wire",
+        "title": "Goat-Crag Meadows",
+        "body": "For generations the last carter home has lit this lamp for the first one out. A bright loop of wire hangs from the hook today. A second glints in the grass across the Silver Bark Road, on the rise to the northwest.",
+        "discovery_xp": 25
+      },
+      "dress": [
+        {"what": "prop:stone_cairn", "at": [0, 0], "scale": [1.35, 1.35]},
+        {"what": "prop:waypost_lantern", "at": [1.8, 0], "lamp": {"color": [255, 184, 96], "intensity": 1.5, "range_m": 8, "height_m": 1.6}},
+        {"what": "prop:barrel", "at": [-1.9, 0.4]},
+        {"what": "prop:stone_cairn", "at": [-2.9, -1.5], "scale": [0.7, 0.7]},
+        {"what": "prop:meadow_wildflowers", "at": [0, 0], "ring": [3, 6], "count": 7, "scale": [0.6, 1.1]},
+        {"what": "lod:granite_block", "at": [-3.6, 2.5], "yaw_deg": 62, "scale": [0.6, 0.6], "sink_m": 0.12}
+      ]
+    },
+    {
+      "id": "goat_crag_breakers",
+      "name": "The Brass Pickings",
+      "kind": "composed",
+      "at": [8980, -1170],
+      "radius_m": 13,
+      "yaw_deg": 0,
+      "seed": 61423,
+      "terrain": {"kind": "pad", "blend": 1.0},
+      "ground": {"paint": "trodden", "paint_strength": 0.8, "clear_trees_m": 13, "suppress_grass": 0.7, "suppress_wild": 0.8, "suppress_cliffs": true},
+      "discoverable": true,
+      "anchor": [2.6, 1.5],
+      "lore": {
+        "anchor_label": "Dismantled lamps",
+        "title": "The Brass Pickings",
+        "body": "Five brass cages lie open beside the fire. The sixth lamp is still lit. Someone with very small hands has scratched a picture on its base. A bucket hangs from a wheel, and beside it a line of little feet goes right through the wall of Khaz-Dûrn.",
+        "discovery_xp": 35
+      },
+      "dress": [
+        {"what": "prop:goblin_scrap_pile", "at": [2.6, 1.5], "yaw_deg": 42, "scale": [1.2, 1.2]},
+        {"what": "prop:crypt_lantern", "at": [1.6, 2.8], "lamp": {"color": [255, 194, 110], "intensity": 1, "range_m": 4, "height_m": 0.45}},
+        {"what": "prop:tent_canvas", "at": [-1.5, -2.7], "yaw_deg": 24},
+        {"what": "prop:campfire_ring", "at": [-0.5, 0.6], "lamp": {"color": [255, 140, 70], "intensity": 1.5, "range_m": 6, "height_m": 0.5}},
+        {"what": "prop:crate_prop", "at": [-2.7, 0.6], "yaw_deg": 32},
+        {"what": "prop:barrel", "at": [-3.3, 1.3]},
+        {"what": "prop:rag_stake", "at": [3.1, -2.4], "yaw_deg": 15},
+        {"what": "lod:granite_slab", "at": [0, 0], "ring": [4, 7], "count": 9, "scale": [0.18, 0.45], "sink_m": 0.08}
+      ]
     }
   ]
 }

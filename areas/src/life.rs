@@ -1987,6 +1987,10 @@ fn clear_of_places(
     if continent.embassy_clearance(x, z, EMBASSY_M) {
         return false;
     }
+    // A hold's ramp and great hall run well beyond the town's footprint.
+    if continent.holds.iter().any(|h| h.off_walls(x, z) < PLACE_M) {
+        return false;
+    }
     for pl in map.places.iter().filter(|pl| Some(pl.id.as_str()) != home) {
         let edge = pl.footprint_m.unwrap_or(0.0);
         let keep = if pl.kind == "settlement" {
