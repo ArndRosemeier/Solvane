@@ -147,9 +147,9 @@ impl Dojo {
     }
 
     /// Starts the drill of `ability` for a copy of `of` (the room comes in
-    /// now if the loading was over before it was built). The copy's body
-    /// stays from the last drill; when there is none, `body` hands over the player's drawn body (copied
-    /// whole, dressed, so it never shows up bare). None: made on a thread
+    /// now if the loading was over before it was built). The copy's body stays
+    /// from the last drill; when there is none, `body` hands over the player's
+    /// drawn body (copied whole, dressed, so it never shows up bare). None: made on a thread
     /// (an illusion is drawn on the player, the copy shows them as they are).
     pub fn show(
         &mut self,
