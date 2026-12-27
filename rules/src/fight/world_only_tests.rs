@@ -171,6 +171,79 @@ fn a_charmed_mob_fights_for_its_charmer_and_turns_on_them_when_it_breaks() {
 }
 
 #[test]
+fn charm_attacks_leave_the_caster_on_every_victims_list() {
+    for dismiss in [true, false] {
+        let mut f = world();
+        f.enable_events();
+        let me = f.add_unit(player("enchanter", 30), Side::Players, 0.);
+        f.set_controlled(me, true);
+        let pet = f.add_unit(mob("beast", 27), Side::Mobs, 8.);
+        let first = f.add_unit(mob("beast", 27), Side::Mobs, 12.);
+        let second = f.add_unit(mob("beast", 27), Side::Mobs, 14.);
+        cast_until(&mut f, me, "dire_charm", Some(pet), |f| f.unit(pet).charmed());
+        assert_eq!(f.unit(first).threat_on(me), 0.);
+        f.set_target(me, first);
+        for _ in 0..2 {
+            assert!(f.command_pet(me, PetCommand::Attack));
+        }
+        assert_eq!(f.unit(first).target(), Some(pet));
+        assert_eq!(f.unit(first).threat_on(me), 1.);
+        // A different victim, hit without an order, gets the same fallback.
+        f.aggro(second, pet);
+        f.set_threat(second, me, 0.);
+        for _ in 0..2 {
+            f.add_threat(second, pet, 10.);
+        }
+        assert_eq!(f.unit(second).threat_on(me), 1.);
+        assert_eq!(f.unit(second).threat_on(pet), 21.);
+        f.clear_target(me);
+        let left = f.charm_remaining(pet).unwrap();
+        assert_eq!(Some(left), f.status_remaining(pet, "dire_charm"));
+        if dismiss {
+            assert!(f.command_pet(me, PetCommand::Dismiss));
+            assert!(!f.command_pet(me, PetCommand::Dismiss));
+        } else {
+            f.set_time(f.time() + left);
+        }
+        f.step();
+        assert_eq!(f.charm_remaining(pet), None);
+        assert!(f.take_events().iter().any(|e| matches!(e,
+            FightEvent::StatusOff { unit, status } if *unit == pet && status == "dire_charm")));
+        assert!(f.unit(pet).alive() && f.pet_of(me).is_none());
+        for mob in [pet, first, second] {
+            assert_eq!(f.unit(mob).target(), Some(me));
+            assert_eq!(f.unit(mob).threat_on(pet), 0.);
+        }
+        // Charming the next creature cannot erase either remaining opponent.
+        cast_until(&mut f, me, "dire_charm", Some(second), |f| f.unit(second).charmed());
+        assert_eq!(f.unit(first).target(), Some(me));
+        assert_eq!(f.unit(pet).target(), Some(me));
+    }
+}
+
+#[test]
+fn a_charmer_does_not_displace_a_tank_or_bypass_aggro_off() {
+    let mut f = world();
+    let me = f.add_unit(player("enchanter", 30), Side::Players, 0.);
+    let tank = f.add_unit(player("warrior", 30), Side::Players, 8.);
+    let pet = f.add_unit(mob("beast", 27), Side::Mobs, 8.);
+    let foe = f.add_unit(mob("beast", 27), Side::Mobs, 12.);
+    cast_until(&mut f, me, "dire_charm", Some(pet), |f| f.unit(pet).charmed());
+    f.aggro(foe, tank);
+    f.set_threat(foe, tank, 50.);
+    f.set_target(me, foe);
+    f.set_aggro_off(me, true);
+    assert!(f.command_pet(me, PetCommand::Attack));
+    assert_eq!(f.unit(foe).threat_on(me), 0.);
+    f.set_aggro_off(me, false);
+    assert!(f.command_pet(me, PetCommand::Attack));
+    assert!(f.unit(foe).threat_on(me) > 0.);
+    assert!(f.command_pet(me, PetCommand::Dismiss));
+    f.choose_target(foe);
+    assert_eq!(f.unit(foe).target(), Some(tank));
+}
+
+#[test]
 fn a_charmed_mob_on_a_guest_fights_on_its_owners_side() {
     let mut f = world();
     let ench = f.add_unit(player("enchanter", 30), Side::Players, 0.);
@@ -185,6 +258,9 @@ fn a_charmed_mob_on_a_guest_fights_on_its_owners_side() {
         guest.apply_mirror(id, &f.mirror(id)).unwrap();
     }
     assert!(guest.friends(ench, wolf) && guest.unit(wolf).charmed());
+    let left = f.charm_remaining(wolf).unwrap();
+    guest.set_time(f.time() + 2.);
+    assert!((guest.charm_remaining(wolf).unwrap() - (left - 2.)).abs() < 0.01);
     f.lay_dead(wolf);
     guest.apply_mirror(wolf, &f.mirror(wolf)).unwrap();
     assert_eq!(guest.unit(wolf).side(), Side::Mobs);

@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.971 (2026-12-27)
+
+- The pet panel shows the maximum time left on a charm and keeps **Dismiss** visible even when folded.
+  Dismiss sends a summon away. A freed creature turns on its charmer, even far from home.
+- Enemies attacked by a charmed pet remember its caster when the charm ends.
+  They still follow normal threat priorities in a party.
+
 ## 0.970 (2026-12-27)
 
 - In the quest journal (J), select a suggested job marked **Next** or **From Lv** and choose **Dismiss lead**.
