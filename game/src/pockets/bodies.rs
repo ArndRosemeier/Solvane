@@ -28,6 +28,18 @@ const STANDING: [&str; 5] =
 /// How high a trunk stops who climbs or jumps at it (m, at the tree's own size).
 const TRUNK_M: f32 = 5.;
 
+/// The body of a rock. A thin cap on its top reaches down into it: alone it
+/// would be low enough to step over, and one would sink into the rock.
+fn rock(mesh: &engine::mesh::BuiltMesh) -> Footing {
+    const CELL_M: f32 = 0.3;
+    let Footing::Body(boxes) = made_body(mesh, CELL_M) else { return Footing::None };
+    let deep = |b: &engine::solids::fit::FittedBox| {
+        let more = (CELL_M * 0.5 - b.half.y).max(0.);
+        engine::solids::fit::FittedBox { center: b.center - Vec3::Y * more, half: b.half + Vec3::Y * more }
+    };
+    Footing::Body(boxes.iter().map(deep).collect())
+}
+
 /// Whether one walks through it on purpose.
 pub(super) fn soft(name: &str) -> bool {
     GREENS.contains(&name) || crate::prop_bodies::soft(name)
@@ -59,7 +71,7 @@ impl Bodies {
                 out.lods.insert(name, set.iter().map(body).collect());
             }
         };
-        add(&ROCKS, &|lod| near(lod).map_or(Footing::None, |m| made_body(m.built(), 0.3)));
+        add(&ROCKS, &|lod| near(lod).map_or(Footing::None, |m| rock(m.built())));
         add(&LYING, &|lod| far(lod).map_or(Footing::None, |m| made_body(m.built(), 0.35)));
         add(&STANDING, &|lod| Footing::Trunk { radius: lod.trunk_radius, height: TRUNK_M });
         Ok(out)
