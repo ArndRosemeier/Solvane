@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.979 (2026-12-27)
+
+- **Lay on Hands has its price.** The Paladin's full heal has no cooldown, but now takes 60% of the full mana pool
+  instead of 4%. Used in a fight, it leaves little for anything else.
+- **Augment points come only on levels without a new ability**, for every class: 39 to 41 by level 60 instead of 47.
+  A character that has set more augments than that loses free ones first. A rune that no longer fits goes back
+  to the bags.
+
 ## 0.978 (2026-12-27)
 
 - Hyena Gulch in the red desert has a den of dry red earth between dry scrub, instead of a mossy green one between leafy bushes and ferns. Boulder fields and wall remains in dry land grow scrub, too. (0.977 had repaired only the dens at unnamed spots.)
