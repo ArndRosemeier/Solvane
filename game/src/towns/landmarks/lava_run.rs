@@ -242,6 +242,7 @@ impl Works<'_> {
                 let mut d = from;
                 let heavy = high > COURSE_M;
                 let mut first = true;
+                let mut odd = false;
                 loop {
                     let long = match (self.bends(d), heavy) {
                         (true, _) => self.rng.range([0.5, 0.75]),
@@ -258,7 +259,11 @@ impl Works<'_> {
                         continue;
                     }
                     let thick = WALL_M * 0.5 * self.rng.range([0.95, 1.07]) + if heavy { 0.05 } else { 0. };
-                    let h = Vec3::new(thick, high * 0.5 - 0.008, long * 0.5 - 0.007);
+                    // Round a bend the stones reach into each other: every other one is
+                    // a finger smaller, so no two tops or faces lie in one plane.
+                    odd = !odd;
+                    let less = if odd { 0.011 } else { 0. };
+                    let h = Vec3::new(thick - less, high * 0.5 - 0.008 - less, long * 0.5 - 0.007);
                     let soot = Self::soot([from, to], d - long * 0.5, y - r.level);
                     self.sooted(mid.with_y(y), [Y.cross(down), Y, down], h, soot)?;
                 }

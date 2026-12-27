@@ -135,7 +135,7 @@ impl Front {
         match self.style {
             StoneHall | Terrace => {
                 let depth = if self.style == StoneHall { 0.32 } else { 0.22 };
-                pier(body, h * 0.5 + 0.005, h - 0.03, 0.68, depth)?;
+                pier(body, h * 0.5 + 0.012, h - 0.044, 0.68, depth)?;
                 // The foot goes into the ground, the cap ends under the storey's top.
                 pier(body, h * 0.13 - 0.015, h * 0.26 + 0.03, 1., depth + 0.07)?;
                 pier(body, h - 0.235, 0.45, 1., depth + 0.06)?;
@@ -173,11 +173,12 @@ impl Front {
                         rgb(175, 96, 44),
                     )?;
                 }
-                self.wall_piece(&mut b.wood, x, h - 0.18, w - 0.02, 0.31, 0.57, self.trim)?;
+                self.wall_piece(&mut b.wood, x, h - 0.18, w - 0.02, 0.31, 0.585, self.trim)?;
             }
             Longhouse => {
                 // Its sides reach into the door frames beside it, never level with them.
-                pier(body, h * 0.5, h - 0.02, 0.72, 0.188)?;
+                // A hand's breadth proud, a centimetre more than the timber next door.
+                pier(body, h * 0.5, h - 0.02, 0.72, 0.2)?;
                 beam(
                     &mut b.wood,
                     self.pos(x, 0.04, 0.26),
@@ -347,7 +348,8 @@ impl Front {
                 &mut b.frame,
                 len * 0.5,
                 self.h - 0.125,
-                len - 0.02,
+                // Its ends keep off the corner, where the strings of a stone front end.
+                len - 0.044,
                 0.21,
                 0.245,
                 self.body,

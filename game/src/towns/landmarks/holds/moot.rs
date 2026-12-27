@@ -16,6 +16,8 @@ pub(super) fn build(b: &mut Works<'_>) -> EngineResult<()> {
             let z = 119. + i as f32 * 18.;
             let h = 8. + (i % 3) as f32 * 2.;
             b.masonry(v(62. * s, h * 0.5 - 1., z), v(7., h + 2., 17.8), grey)?;
+            // The courses stand out of the wall by more than a foot: one body for all four.
+            b.solid(v(62. * s, h * 0.5 - 1., z), v(7.8, h + 2., 17.4));
             for k in 0..4 {
                 b.stone.add_box(
                     [62. * s, h * k as f32 / 4., z],
