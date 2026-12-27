@@ -151,6 +151,28 @@ fn adventure(h: &mut Host, who: PlayerId, id: &str) {
     finish(h, who, id);
 }
 
+// The quest grants knowledge only. Even a cosmetic reward must be cast
+// through the same intent and produce the ordinary ability and status events.
+fn perform_lesson(h: &mut Host, me: PlayerId, id: &str) {
+    use solvane_rules::fight::FightEvent;
+    let unit = h.player(me).unwrap().unit;
+    let action = h.fight().unit(unit).ability(id).unwrap();
+    let status = action.effects.statuses.iter().find(|s| s.pastime.is_some()).unwrap().id.clone();
+    let ticks = (action.cast / h.rules().combat.tick).ceil() as usize + 2;
+    assert!(!h.fight().has_tag(unit, &status));
+    h.apply_intent(me, Intent::UseAbility(id.into()));
+    for _ in 0..ticks {
+        h.tick();
+    }
+    let events = h.take_events();
+    assert!(events.iter().any(|e| matches!(&e.event,
+        Event::Fight(FightEvent::Used { unit: u, ability, .. })
+            if *u == unit && ability == id)), "no cast for {id}");
+    assert!(events.iter().any(|e| matches!(&e.event,
+        Event::Fight(FightEvent::StatusOn { unit: u, status: s, from })
+            if *u == unit && *from == unit && *s == status)), "no effect for {id}");
+}
+
 #[test]
 fn the_hall_lesson_cannot_be_bought_or_scribed_and_the_hand_in_teaches_it() {
     use crate::host::{Lore, ServiceOp, XpFrom};
@@ -188,6 +210,7 @@ fn the_hall_lesson_cannot_be_bought_or_scribed_and_the_hand_in_teaches_it() {
         assert_eq!(lore(&h), Lore::Known);
         assert!(h.take_events().iter().any(|e| matches!(&e.event,
             Event::Trained { who, ability, paid: 0 } if *who == me && *ability == id)));
+        perform_lesson(&mut h, me, &id);
     }
 }
 
