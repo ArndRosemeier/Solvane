@@ -157,10 +157,10 @@ fn no_bone_of_any_creature_teleports_on_a_slope() {
 fn calm(place: &str, slope: Slope, left: u32) {
     let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
     let (dir, licensed) = (solvane_base::repo::game().join("assets/creatures"), solvane_base::repo::assets());
-    let only = engine::env::text("CREATURE");
+    let only = crate::faults::Only::part("CREATURE");
     // Looks that share a file and clips differ in tint and size only.
     let mut files = std::collections::BTreeMap::new();
-    for (id, l) in looks.models.iter().filter(|(id, _)| only.as_ref().is_none_or(|o| id.contains(o.as_str()))) {
+    for (id, l) in looks.models.iter().filter(|(id, _)| only.wants(id)) {
         files.entry((l.path(id, &dir, &licensed), format!("{:?}{:?}{:?}", l.clips, l.casting, l.aloft))).or_insert(id.clone());
     }
     let ids: Vec<String> = files.into_values().collect();

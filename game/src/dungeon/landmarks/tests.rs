@@ -261,13 +261,13 @@ fn relic_fights_have_one_live_home_each() {
 #[test]
 #[ignore = "slow: full terrain, carving, camp clearance and all approaches"]
 fn walk_authored_wings() {
-    let only = engine::env::text("DUNGEON");
+    let only = crate::faults::Only::whole("DUNGEON");
     let c = crate::land::game_continent(solvane_base::repo::data(), crate::land::game_area().unwrap(), 8.).unwrap();
     for w in c
         .dungeons
         .iter()
         .filter(|w| w.is_walk_in() && !w.file().wings.is_empty())
-        .filter(|w| only.as_ref().is_none_or(|o| o == w.id()))
+        .filter(|w| only.wants(w.id()))
     {
         println!("surveying {}", w.id());
         walk(&c, w);

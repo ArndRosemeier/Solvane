@@ -4,6 +4,7 @@
 //! `LAND_EVERY=8` each eighth place, from the `LAND_FROM`th on: four runs with
 //! `LAND_EVERY=4` and `LAND_FROM=0` to `3` share the places between four cores.
 use super::*;
+use crate::faults::Only;
 use engine::world::WorldScan;
 use solvane_areas::places::HabitatPocketPlan;
 
@@ -73,8 +74,8 @@ impl Laid {
 
 /// `LAND`: only the places with this in their name. `LAND_EVERY=5`: every fifth,
 /// from the `LAND_FROM`th on.
-fn chosen() -> (String, usize, usize) {
-    let only = engine::env::text("LAND").unwrap_or_default();
+fn chosen() -> (Only, usize, usize) {
+    let only = Only::part("LAND");
     let number = |name| engine::env::number::<usize>(name);
     let (from, every) = (number("LAND_FROM"), number("LAND_EVERY"));
     (only, from.unwrap_or(0), every.unwrap_or(1))
@@ -86,7 +87,7 @@ fn nothing_the_land_lays_hangs_in_the_air_or_flickers() -> EngineResult<()> {
     let mut laid = Laid::new()?;
     let (only, from, every) = chosen();
     let plan = laid.plan.clone();
-    let places = plan.pockets.iter().filter(|p| p.kind.contains(&only) || p.id.contains(&only));
+    let places = plan.pockets.iter().filter(|p| only.wants(&format!("{} {}", p.kind, p.id)));
     let mut faults = 0;
     for p in places.skip(from).step_by(every) {
         let at = Vec3::new(p.at[0], p.center_y, p.at[1]);
@@ -132,7 +133,7 @@ fn nothing_along_running_water_hangs_in_the_air_or_flickers() -> EngineResult<()
     let continent = laid.continent.clone();
     let rivers = continent.map.rivers.iter().map(|r| (&r.id, &r.line));
     let brooks = continent.map.brooks.iter().map(|b| (&b.id, &b.line));
-    let courses = rivers.chain(brooks).filter(|(id, _)| id.contains(&only));
+    let courses = rivers.chain(brooks).filter(|(id, _)| only.wants(id));
     let mut faults = 0;
     for (id, line) in courses.skip(from).step_by(every) {
         for k in 1..4 {
@@ -171,7 +172,7 @@ fn nothing_solid_the_land_lays_is_walked_through() -> EngineResult<()> {
     ] {
         spots.push((id.into(), Vec3::new(x, c.drawn_height(x, z), z), 28.));
     }
-    spots.retain(|(name, ..)| name.contains(&only));
+    spots.retain(|(name, ..)| only.wants(name));
     let mut faults = 0;
     for (name, at, reach) in spots.into_iter().skip(from).step_by(every) {
         faults += laid.walked_through(&name, at, reach)?;

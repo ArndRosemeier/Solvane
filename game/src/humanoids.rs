@@ -770,10 +770,10 @@ mod tests {
         let spec = HumanoidSpec::load(solvane_base::repo::data()).unwrap();
         let book = ClipBook::load(solvane_base::repo::data().join("looks/clips.json")).unwrap();
         let root = solvane_base::repo::game();
-        let only = engine::env::text("SOLVANE_TEST_FACTION");
+        let only = crate::faults::Only::whole("SOLVANE_TEST_FACTION");
         let mut bad = vec![];
         for (faction, fl) in &spec.factions {
-            if only.as_ref().is_some_and(|o| o != faction) {
+            if !only.wants(faction) {
                 continue;
             }
             for p in plans(&spec, rules(), faction, fl) {

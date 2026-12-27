@@ -53,9 +53,9 @@ fn hangs(m: &CreatureModel) -> Vec<String> {
 fn every_creature_stands_on_its_feet() {
     let looks = CreatureLooks::load(&solvane_base::repo::data().join("looks/creatures.json")).unwrap();
     let (dir, licensed) = (solvane_base::repo::game().join("assets/creatures"), solvane_base::repo::assets());
-    let only = engine::env::text("CREATURE");
+    let only = crate::faults::Only::part("CREATURE");
     let mut files = std::collections::BTreeMap::new();
-    for (id, l) in looks.models.iter().filter(|(id, _)| only.as_ref().is_none_or(|o| id.contains(o.as_str()))) {
+    for (id, l) in looks.models.iter().filter(|(id, _)| only.wants(id)) {
         files.entry(l.path(id, &dir, &licensed)).or_insert(id.clone());
     }
     let ids: Vec<String> = files.into_values().collect();

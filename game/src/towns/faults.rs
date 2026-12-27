@@ -6,7 +6,7 @@ use engine::world::WorldScan;
 #[test]
 #[ignore = "slow: builds every town"]
 fn nothing_solid_in_a_town_is_walked_through() -> EngineResult<()> {
-    let only = engine::env::text("FLICKER_TOWN");
+    let only = crate::faults::Only::whole("FLICKER_TOWN");
     let data = solvane_base::repo::data();
     let area = crate::land::game_area()?;
     let land = Arc::new(crate::land::game_continent(data, area.clone(), 8.)?);
@@ -15,7 +15,7 @@ fn nothing_solid_in_a_town_is_walked_through() -> EngineResult<()> {
     let mut faults = 0;
     for t in &towns.towns {
         let id = &land.map.places[t.place].id;
-        if only.as_ref().is_some_and(|o| o != id) {
+        if !only.wants(id) {
             continue;
         }
         let plan = &towns.plan_of(id).expect("a plan for every town").plan;
