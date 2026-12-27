@@ -15,7 +15,7 @@ use std::collections::BTreeMap;
 use engine::prelude::*;
 use solvane_rules::data::Rarity;
 use solvane_rules::fight::{FightEvent, UnitId};
-use solvane_rules::inventory::coin_text;
+use solvane_rules::inventory::{coin_text, ItemId};
 
 use crate::host::{Event, Host, Refused, Stamped, LOOT_RANGE_M, TICK_HZ};
 use crate::intent::{Intent, PlayerId};
@@ -35,6 +35,8 @@ pub enum LootFrom {
     Corpse(UnitId),
     /// A chest or reliquary (its fixture id).
     Cache(String),
+    /// All of this player's loose stacks within reach.
+    Ground,
 }
 
 impl LootFrom {
@@ -43,6 +45,7 @@ impl LootFrom {
         use std::hash::{DefaultHasher, Hash, Hasher};
         match self {
             LootFrom::Corpse(u) => *u as u64,
+            LootFrom::Ground => 1 << 62,
             LootFrom::Cache(id) => {
                 let mut h = DefaultHasher::new();
                 id.hash(&mut h);
@@ -51,17 +54,17 @@ impl LootFrom {
         }
     }
 
-    /// The intent that takes the thing at `index` (its place in the corpse
-    /// or the cache), or everything when `None`.
-    pub fn take(&self, index: Option<u32>) -> Intent {
+    /// Take by corpse or cache index, by ground item ID, or all with `None`.
+    pub fn take(&self, place: Option<u64>) -> Intent {
         match self {
+            LootFrom::Ground => Intent::PickUp { id: place.map(ItemId) },
             LootFrom::Corpse(u) => Intent::Loot {
                 corpse: *u as u32,
-                index,
+                index: place.map(|i| i as u32),
             },
             LootFrom::Cache(id) => Intent::LootCache {
                 id: id.clone(),
-                index,
+                index: place.map(|i| i as u32),
             },
         }
     }
@@ -93,7 +96,13 @@ pub struct LootClick {
     toasts: Vec<(String, String, Option<f32>)>,
     // Mutate only via LootClick::on_event. A receipt belongs to one player and one death.
     receipts: BTreeMap<UnitId, Receipt>,
-    glints: BTreeMap<UnitId, (EmitterId, Option<Rarity>)>,
+    glints: BTreeMap<Glint, (EmitterId, Vec3, Option<Rarity>)>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Glint {
+    Body(UnitId),
+    Ground([u32; 3]),
 }
 
 struct Receipt {
@@ -180,6 +189,12 @@ impl LootClick {
         self.open = None;
     }
 
+    pub fn ground(&mut self, host: &Host, who: PlayerId) {
+        if host.ground_loot(who, true).next().is_some() {
+            self.open = Some(LootFrom::Ground);
+        }
+    }
+
     /// `who` clicked the dead `unit`: opens its loot when it holds some for
     /// them and they stand within reach, or says why not.
     pub fn corpse(&mut self, host: &Host, who: PlayerId, unit: UnitId) -> Clicked {
@@ -224,6 +239,7 @@ impl LootClick {
     pub fn tick(&mut self, host: &Host, who: PlayerId) {
         let keep = match &self.open {
             None => return,
+            Some(LootFrom::Ground) => host.ground_loot(who, true).next().is_some(),
             Some(LootFrom::Corpse(unit)) => {
                 let unit = *unit;
                 host.corpses().any(|(u, c)| u == unit && c.owner == who)
@@ -279,10 +295,9 @@ impl LootClick {
             .collect()
     }
 
-    /// Every frame: a glint over each corpse that holds loot for `who`, in
-    /// the colour of the rarest thing on it; gone when the loot is.
+    /// One glint per body or drop position in the rarest item's colour.
     pub fn glints(&mut self, world: &mut World, host: &Host, who: PlayerId) -> EngineResult<()> {
-        let mine: BTreeMap<UnitId, (Vec3, Option<Rarity>)> = host
+        let mut mine: BTreeMap<Glint, (Vec3, Option<Rarity>)> = host
             .corpses()
             .filter(|(_, c)| c.owner == who)
             .filter_map(|(u, c)| {
@@ -292,24 +307,29 @@ impl LootClick {
                     .iter()
                     .filter_map(|(t, _)| t.gear().map(|g| g.rarity))
                     .max();
-                Some((u, (Vec3::from(f), best)))
+                Some((Glint::Body(u), (Vec3::from(f), best)))
             })
             .collect();
-        let gone: Vec<UnitId> = self
+        for (stack, at) in host.ground_loot(who, false) {
+            let key = Glint::Ground(at.map(f32::to_bits));
+            let (_, best) = mine.entry(key).or_insert((Vec3::from(at), None));
+            *best = (*best).max(stack.thing.gear().map(|g| g.rarity));
+        }
+        let gone: Vec<Glint> = self
             .glints
             .iter()
-            .filter(|(u, (_, best))| mine.get(u).is_none_or(|(_, b)| b != best))
+            .filter(|(u, (_, at, best))| mine.get(u) != Some(&(*at, *best)))
             .map(|(u, _)| *u)
             .collect();
         for u in gone {
-            if let Some((id, _)) = self.glints.remove(&u) {
+            if let Some((id, ..)) = self.glints.remove(&u) {
                 let _ = world.particles_mut().stop(id);
             }
         }
         for (u, (feet, best)) in mine {
             if !self.glints.contains_key(&u) {
                 let id = world.particles_mut().start(glint(feet, best))?;
-                self.glints.insert(u, (id, best));
+                self.glints.insert(u, (id, feet, best));
             }
         }
         Ok(())
@@ -317,7 +337,7 @@ impl LootClick {
 
     /// How many corpses glint (for checks).
     pub fn glinting(&self) -> usize {
-        self.glints.len()
+        self.glints.keys().filter(|k| matches!(k, Glint::Body(_))).count()
     }
 }
 

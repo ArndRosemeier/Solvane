@@ -5,7 +5,8 @@
 //! real weapons), the equipment slots riding the rings, the satchel and bags
 //! on a glass panel with coin, and the character sheet under them
 //! from the player's fight sheet. Drag and drop moves things. Double-click
-//! carried gear to wear it or click a worn item to take it off.
+//! carried gear to wear it or click a worn item to take it off. Right-click
+//! a carried stack to set it down, then use On the ground to recover it.
 //!
 //! The loot window shows when the player stands by their loot (a body or an
 //! opened chest): click a thing to take it, or "Take all". What they take
@@ -21,7 +22,7 @@ use crate::item_view::{
 };
 use crate::item_icons::ItemIcons;
 use crate::items_look::ItemLooks;
-use crate::loot_click::LootFrom;
+use crate::loot_click::LootClick;
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Vec2};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, ItemHit, Window};
@@ -221,6 +222,8 @@ pub struct InventoryUi {
     /// Which worn bags have their window open, by bag slot.
     bags_open: Vec<bool>,
     clicks: CarryClicks,
+    pending_drop: Option<DropChoice>,
+    loot_page: usize,
     /// What lay in the bags at the last look, and when to look again.
     news: (BagNews, f32),
     rules: &'static Rules,
@@ -238,6 +241,8 @@ impl InventoryUi {
             rune_clicked: None,
             bags_open: vec![],
             clicks: CarryClicks::default(),
+            pending_drop: None,
+            loot_page: 0,
             news: (BagNews::default(), 0.0),
             rules,
             overview: crate::class_overview::ClassOverview::new(ui_dir),
@@ -275,10 +280,8 @@ impl InventoryUi {
         self.news.0
     }
 
-    /// Draws the open screen (or nothing) and the loot window of the corpse
-    /// or cache `who` opened (`looting`, see [`crate::loot_click`]); returns
-    /// the intents asked for.
-    pub fn draw(&mut self, frame: &Frame, host: &Host, who: PlayerId, looting: Option<&LootFrom>) -> Vec<Intent> {
+    /// Draws the inventory, nearby ground drops and the current loot window.
+    pub fn draw(&mut self, frame: &Frame, host: &Host, who: PlayerId, world: &World, loot: &mut LootClick) -> Vec<Intent> {
         let mut out = vec![];
         self.loot_closed = false;
         if let Some(v) = self.open.then(|| crate::item_view::inventory(host, who)).flatten() {
@@ -286,12 +289,55 @@ impl InventoryUi {
         }
         if !self.open {
             self.clicks = CarryClicks::default();
+            self.pending_drop = None;
             self.overview.close();
         }
-        if let Some(l) = looting.and_then(|from| crate::item_view::loot(host, who, from)) {
+        if self.pending_drop.is_none() && !self.overview.is_open() && loot.open().is_none() {
+            self.loot_page = 0;
+            if let Some((_, feet)) = host.ground_loot(who, true).next() {
+                if self.ground_button(frame, world, feet) {
+                    loot.ground(host, who);
+                }
+            }
+        }
+        if let Some(l) = loot.open().and_then(|from| crate::item_view::loot(host, who, from)) {
             self.loot_window(frame, &l, self.open, &mut out);
         }
+        if let Some(choice) = self.pending_drop {
+            let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
+            match choice.prompt(&ui, host, who) {
+                DropAnswer::Wait => {}
+                DropAnswer::Cancel => self.pending_drop = None,
+                DropAnswer::Confirm => {
+                    self.pending_drop = None;
+                    out.push(choice.intent());
+                }
+            }
+        }
         out
+    }
+
+    fn ground_button(&self, frame: &Frame, world: &World, feet: [f32; 3]) -> bool {
+        let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
+        let size = ui.size();
+        let at = if self.open {
+            pos2(128.0, 130.0)
+        } else {
+            // Still reachable in first person, when our feet are below the picture.
+            world.screen_point(Vec3::from(feet) + Vec3::Y * 0.55, size.x, size.y)
+                .map(|p| pos2(p.x.clamp(105., size.x.max(210.)-105.), p.y.clamp(135., 690.)))
+                .unwrap_or(pos2(size.x * 0.5, 680.))
+        };
+        let rect = Rect::from_center_size(at, vec2(192., 40.));
+        ui.window(Window::bare("ground-loot", rect).beside().no_close_button().no_escape());
+        let hit = ui.button("ground-open", rect, "On the ground", ButtonKind::Normal, true);
+        if hit.hovered {
+            ui.tooltip("ground-tip", rect.left_bottom(), &Tooltip {
+                title: "Pick up nearby items", title_color: None,
+                lines: &[("Only you can collect your drops.", "quiet")], width: 260.,
+            });
+        }
+        hit.clicked
     }
 
     fn screen(&mut self, frame: &Frame, v: &InventoryView, out: &mut Vec<Intent>) {
@@ -331,7 +377,7 @@ impl InventoryUi {
             "quiet",
         );
 
-        let mut clicked = None;
+        let mut clicked = CarryHit::default();
         let dragging = ui.dragging();
         let dragged: Option<&Card> = dragging.and_then(|k| card_at(v, k));
         let mut drop: Option<(u64, u64)> = None;
@@ -606,11 +652,14 @@ impl InventoryUi {
 
         // A release anywhere else (including a drag or the loot window)
         // cancels the pair. Only Engine's topmost cell can supply a click.
-        if ui.released_anywhere() {
+        if let Some(choice) = clicked.secondary {
+            self.pending_drop = Some(choice);
+            self.clicks = CarryClicks::default();
+        } else if ui.released_anywhere() {
             let ctx = frame.ui.ctx();
             let now = ctx.input(|i| i.time);
             let delay = ctx.options(|o| o.input_options.max_double_click_delay);
-            if let Some(intent) = self.clicks.release(clicked, now, delay, free_bag_slot(v)) {
+            if let Some(intent) = self.clicks.release(clicked.primary, now, delay, free_bag_slot(v)) {
                 out.push(intent);
             }
             self.rune_clicked = self.clicks.rune.take().or(self.rune_clicked);
@@ -623,21 +672,13 @@ impl InventoryUi {
                 }
             }
         }
-        if let Some((c, at)) = tip {
+        if let Some((c, at)) = tip.filter(|_| self.pending_drop.is_none()) {
             item_tip(&ui, ("item", c.id.0), at, c, 280.0);
         }
         // Modal: over the whole screen it belongs to.
         self.overview.draw(&ui, self.rules);
-        if ui
-            .round_button(
-                "inventory-close",
-                ui.at(Anchor::TopRight, vec2(42.0, 38.0)),
-                22.0,
-                Glyph::Close,
-                "",
-            )
-            .clicked
-        {
+        let close = ui.at(Anchor::TopRight, vec2(42.0, 38.0));
+        if ui.round_button("inventory-close", close, 22.0, Glyph::Close, "").clicked {
             self.open = false;
         }
     }
@@ -666,11 +707,16 @@ impl InventoryUi {
         beside_inventory: bool,
         out: &mut Vec<Intent>,
     ) {
-        let icons: Vec<Option<String>> = l.things.iter().map(|c| self.icons.of(&c.icon)).collect();
+        const PAGE: usize = 5;
+        let pages = l.things.len().div_ceil(PAGE).max(1);
+        self.loot_page = self.loot_page.min(pages - 1);
+        let start = self.loot_page * PAGE;
+        let visible = &l.things[start..(start + PAGE).min(l.things.len())];
+        let icons: Vec<Option<String>> = visible.iter().map(|c| self.icons.of(&c.icon)).collect();
         let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
         let size = ui.size();
         // Long names wrap, and their rows grow to fit (Arnd, 2026-12-21).
-        let rows: Vec<(f32, f32, f32)> = l.things.iter().map(|c| loot_row(&ui, c)).collect();
+        let rows: Vec<(f32, f32, f32)> = visible.iter().map(|c| loot_row(&ui, c)).collect();
         let h = 92.0 + rows.iter().map(|r| r.2).sum::<f32>() + 70.0;
         let panel = if beside_inventory {
             Rect::from_min_size(pos2(size.x * 0.29 - 160.0, 900.0 - h - 30.0), vec2(320.0, h))
@@ -693,17 +739,29 @@ impl InventoryUi {
             &l.title,
             "title",
         );
-        ui.label(pos2(x + 20.0, y + 54.0), Align2::LEFT_TOP, "Loot", "quiet");
+        if pages > 1 {
+            let page = format!("{} / {pages}", self.loot_page + 1);
+            ui.label(pos2(x + 160., y + 61.), Align2::CENTER_CENTER, &page, "quiet");
+            let button = |dx| Rect::from_center_size(pos2(x + dx, y + 61.), vec2(98., 32.));
+            if ui.button("loot-prev", button(68.), "Previous", ButtonKind::Normal, start > 0).clicked {
+                self.loot_page -= 1;
+            }
+            if ui.button("loot-next", button(252.), "Next", ButtonKind::Normal, self.loot_page + 1 < pages).clicked {
+                self.loot_page += 1;
+            }
+        } else {
+            ui.label(pos2(x + 20.0, y + 54.0), Align2::LEFT_TOP, "Loot", "quiet");
+        }
         let mut tip = None;
         let mut top = y + 84.0;
-        for (i, c) in l.things.iter().enumerate() {
+        for (i, c) in visible.iter().enumerate() {
             let (name_h, note_h, row_h) = rows[i];
             let row_top = top;
             top += row_h;
             let top = row_top;
             let rect = Rect::from_min_size(pos2(x + 20.0, top), vec2(54.0, 54.0));
             let hit = ui.item_cell(
-                ("loot", l.from.key(), i),
+                ("loot", l.from.key(), l.places[start + i]),
                 10_000 + i as u64,
                 rect,
                 &SlotView {
@@ -723,7 +781,7 @@ impl InventoryUi {
                 ui.paragraph(pos2(x + 86.0, text_y + name_h), LOOT_TEXT_W, text, style);
             }
             if hit.clicked {
-                out.push(l.from.take(Some(l.places[i])));
+                out.push(l.from.take(Some(l.places[start + i])));
             }
             if hit.hovered {
                 tip = Some((c, rect.right_top() + vec2(250.0, 0.0)));
@@ -828,6 +886,79 @@ fn free_bag_slot(v: &InventoryView) -> Option<Loc> {
     (v.bags.iter().position(|b| b.card.is_none())).map(|b| Loc::BagSlot(b as u8))
 }
 
+#[derive(Default)]
+struct CarryHit<'a> {
+    primary: Option<(Loc, &'a Card)>,
+    secondary: Option<DropChoice>,
+}
+
+impl<'a> CarryHit<'a> {
+    fn record(&mut self, from: Loc, card: Option<&'a Card>, hit: ItemHit) {
+        let Some(card) = card else { return };
+        if hit.secondary_clicked {
+            self.secondary = Some(DropChoice { from, id: card.id, count: card.count });
+        } else if hit.clicked {
+            self.primary = Some((from, card));
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct DropChoice {
+    from: Loc,
+    id: ItemId,
+    count: u32,
+}
+
+enum DropAnswer {
+    Wait,
+    Cancel,
+    Confirm,
+}
+
+impl DropChoice {
+    fn intent(self) -> Intent {
+        Intent::DropItem { from: self.from, id: self.id, count: self.count }
+    }
+
+    fn prompt(self, ui: &SkinUi, host: &Host, who: PlayerId) -> DropAnswer {
+        let Some(s) = host.inventory(who).and_then(|inv| inv.get(self.from))
+            .filter(|s| s.id == self.id && s.count == self.count)
+        else {
+            return DropAnswer::Cancel;
+        };
+        let allowed = host.drop_candidate(who, self.from).is_some();
+        let name = if self.count > 1 {
+            format!("{} ×{}", s.thing.name(), self.count)
+        } else {
+            s.thing.name().to_owned()
+        };
+        let line = if allowed {
+            format!("Only you can pick this up. It disappears after {:.0} minutes or when you leave the game.",
+                crate::host::CORPSE_LOOT_S / 60.)
+        } else {
+            "This quest item must stay in your bags.".to_owned()
+        };
+        let height = 152. + ui.paragraph_height(420., &name, "heading")
+            + ui.paragraph_height(420., &line, "body");
+        let panel = Rect::from_center_size((ui.size() * 0.5).to_pos2(), vec2(476., height));
+        let title = if self.count > 1 { "Drop stack?" } else { "Drop item?" };
+        let win = ui.window(Window::titled(("drop-item", self.id.0), panel, title).modal().over_page());
+        let at = panel.min + vec2(28., 60.);
+        let h = ui.paragraph(at, 420., &name, "heading");
+        ui.paragraph(at + vec2(0., h + 10.), 420., &line, "body");
+        let button = |dx| Rect::from_min_size(panel.left_bottom() + vec2(dx, -62.), vec2(200., 40.));
+        if win.closed || ui.button("drop-cancel", button(28.), "Cancel", ButtonKind::Normal, true).clicked {
+            return DropAnswer::Cancel;
+        }
+        let action = if self.count > 1 { "Drop stack" } else { "Drop" };
+        if ui.button(("drop-confirm", self.id.0), button(248.), action, ButtonKind::Danger, allowed).clicked {
+            return DropAnswer::Confirm;
+        }
+        DropAnswer::Wait
+    }
+}
+
 /// A cell may contain the swapped-out item after equipping. Pair clicks
 /// on the same stack in the same place and consume each pair exactly once.
 /// Mutate only via CarryClicks::release or reset when the inventory closes.
@@ -907,7 +1038,7 @@ fn carry_cell<'v>(
     rect: Rect,
     icons: &[Option<String>],
     dragged: Option<&Card>,
-    clicked: &mut Option<(Loc, &'v Card)>,
+    clicked: &mut CarryHit<'v>,
     drop: &mut Option<(u64, u64)>,
     tip: &mut Option<(&'v Card, Pos2)>,
     tip_dx: f32,
@@ -952,9 +1083,7 @@ fn carry_cell<'v>(
     if let Some(from) = hit.dropped_from {
         *drop = Some((from, key));
     }
-    if hit.clicked {
-        *clicked = c.as_ref().map(|card| (*loc, card));
-    }
+    clicked.record(*loc, c.as_ref(), hit);
     if hit.hovered {
         if let Some(c) = c {
             *tip = Some((c, rect.left_top() + vec2(tip_dx, 0.0)));
@@ -994,6 +1123,25 @@ mod tests {
             quest: false,
             set_rune: false,
             scribe: false,
+        }
+    }
+
+    #[test]
+    fn right_click_requests_a_drop_without_using_the_item() {
+        let mut item = gear(47);
+        item.count = 3;
+        item.wear.clear();
+        item.scribe = true;
+        let right = ItemHit { secondary_clicked: true, ..Default::default() };
+        for from in [Loc::Pack(0), Loc::Bag { bag: 1, cell: 4 }] {
+            let mut hit = CarryHit::default();
+            hit.record(from, None, right);
+            assert!(hit.secondary.is_none());
+            hit.record(from, Some(&item), right);
+            assert!(hit.primary.is_none());
+            assert_eq!(hit.secondary.unwrap().intent(), Intent::DropItem {
+                from, id: ItemId(47), count: 3,
+            });
         }
     }
 

@@ -5089,7 +5089,7 @@ impl PlayLoop {
                 guide.scroll |= news.scroll;
                 guide.upgrade |= news.upgrade;
             }
-            for i in inv_ui.draw(frame, host, who, loot_click.open()) {
+            for i in inv_ui.draw(frame, host, who, world, loot_click) {
                 if let Some(c) = character.as_mut().filter(|_| guiding) {
                     solvane_game::field_guide::FieldGuide::action(&mut c.guide, &i);
                 }

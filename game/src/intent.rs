@@ -144,6 +144,14 @@ pub enum Intent {
     Converse { person: String, keyword: Option<String>, choices: Vec<(String, u32)> },
     /// May only relinquish the host's protection, never request it.
     PortalArrived,
+    /// The host checks both the cell and the stack the player saw.
+    DropItem {
+        from: solvane_rules::inventory::Loc,
+        id: solvane_rules::inventory::ItemId,
+        count: u32,
+    },
+    /// One personal drop by stable id, or everything nearby that fits.
+    PickUp { id: Option<solvane_rules::inventory::ItemId> },
 }
 
 impl Intent {
