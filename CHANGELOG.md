@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.963 (2026-12-27)
+
+- The version number is back in the title (0.962 went out without one). The check before a merge now refuses a `VERSION` that does
+  not match the newest entry here.
+
 ## 0.962 (2026-12-27)
 
 - **The pond in the Lost Assay no longer shows squares of water.** The stone rim round it was built inside out: from where one
