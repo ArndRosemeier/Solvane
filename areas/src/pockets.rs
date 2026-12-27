@@ -199,6 +199,10 @@ fn one_one() -> [f32; 2] {
     [1.0, 1.0]
 }
 
+/// How far out the bank of a level pad runs into the land, in radii. Within
+/// the pocket's own rim it stood on a slope as a steep, smooth hump of rock.
+const PAD_BANK: f32 = 1.75;
+
 /// Terrain shaping applied smoothly inside a pocket footprint.
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize, engine_shelf::Keep)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -366,7 +370,7 @@ impl PlannedPocket {
         let aspect = self.spec.aspect.max(1.0);
         let (lx, lz) = self.local(x, z);
         let u_raw = (lx / r).hypot(lz / (r * aspect));
-        if u_raw > 1.25 {
+        if u_raw > PAD_BANK {
             return u_raw;
         }
         // Architectural stone terraces stay cleanly circular inside their ring;
@@ -386,7 +390,8 @@ impl PlannedPocket {
             z / (r * 0.42).max(4.0),
             3,
         );
-        (u_raw + n * warp_amp * smoothstep(warp_start, 0.9, u_raw)).max(0.0)
+        let warp = smoothstep(warp_start, 0.9, u_raw) * (1.0 - smoothstep(1.25, PAD_BANK, u_raw));
+        (u_raw + n * warp_amp * warp).max(0.0)
     }
 }
 
@@ -512,11 +517,15 @@ impl PlannedPocket {
             return h;
         }
         let u = self.norm_dist(x, z);
+        if let PocketTerrain::Pad { blend } = self.spec.terrain {
+            let w = blend.clamp(0.0, 1.0) * (1.0 - smoothstep(0.62, PAD_BANK, u));
+            return h + (self.center_y - h) * w;
+        }
         if u >= 1.0 {
             return h;
         }
         match self.spec.terrain {
-            PocketTerrain::None => h,
+            PocketTerrain::None | PocketTerrain::Pad { .. } => h,
             PocketTerrain::Bowl { depth_m, rim_m } => {
                 // Concave bowl down to `center_y - depth_m`, with a gentle rim
                 // hump around u = 0.68, seamlessly fading to natural `h` by u = 1.0.
@@ -527,10 +536,6 @@ impl PlannedPocket {
                 let target = self.center_y + bowl + rim;
                 let blend = 1.0 - smoothstep(0.68, 1.0, u);
                 h + (target - h) * blend
-            }
-            PocketTerrain::Pad { blend } => {
-                let w = blend.clamp(0.0, 1.0) * (1.0 - smoothstep(0.62, 1.0, u));
-                h + (self.center_y - h) * w
             }
             PocketTerrain::Terrace { steps, drop_m } => {
                 let steps = steps.max(1);
@@ -679,7 +684,11 @@ impl PocketPlan {
     pub fn plan(file: PocketsFile, c: &Continent) -> PocketPlan {
         let mut pockets = Vec::with_capacity(file.pockets.len());
         for spec in file.pockets {
-            let reach = spec.radius_m.max(spec.ground.clear_trees_m) * spec.aspect.max(1.0) * 1.28;
+            let shaped = match spec.terrain {
+                PocketTerrain::Pad { .. } => spec.radius_m * PAD_BANK / 1.28,
+                _ => spec.radius_m,
+            };
+            let reach = shaped.max(spec.ground.clear_trees_m) * spec.aspect.max(1.0) * 1.28;
             let bbox = [
                 spec.at[0] - reach,
                 spec.at[1] - reach,
@@ -1436,12 +1445,30 @@ mod tests {
             by: None,
             anchor: None,
         };
-        let reach = 40.0;
+        let reach = 60.0;
         PlannedPocket {
             bbox: [100.0 - reach, 200.0 - reach, 100.0 + reach, 200.0 + reach],
             center_y: 12.0,
             spec,
         }
+    }
+
+    #[test]
+    fn a_pad_on_a_slope_runs_into_the_land_without_a_steep_bank() {
+        let pk = synthetic_pocket(PocketKind::Composed, PocketTerrain::Pad { blend: 0.65 });
+        let slope = |x: f32| 12.0 + 0.4 * (x - 100.0);
+        let at = |x: f32, z: f32| pk.shape_height(x, z, slope(x));
+        let mut steepest = 0f32;
+        for i in -60..60 {
+            for j in -30..30 {
+                let (x, z) = (100.0 + i as f32, 200.0 + 2.0 * j as f32);
+                steepest = steepest.max((at(x + 0.5, z) - at(x, z)).abs() / 0.5);
+            }
+        }
+        assert!(
+            steepest < 0.85,
+            "the bank rises by {steepest} a metre on a slope of 0.4"
+        );
     }
 
     #[test]

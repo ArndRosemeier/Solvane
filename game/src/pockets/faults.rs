@@ -2,11 +2,10 @@
 //! milestones, as it stands on its own ground.
 use super::*;
 use engine::world::WorldScan;
-use solvane_areas::{dungeon::Warren, world::WorldMap, Area};
+use solvane_areas::{continent::Continent, dungeon::Warren, world::WorldMap, Area};
 
-#[test]
-#[ignore = "slow: builds every small place of the continent"]
-fn no_small_place_hangs_in_the_air_flickers_or_is_walked_through() -> EngineResult<()> {
+/// The continent without its small places, and their plan on it.
+fn bare_land() -> EngineResult<(Continent, Arc<PocketPlan>)> {
     let data = solvane_base::repo::data();
     let map = WorldMap::load(&data, "veridia").unwrap();
     let area = Arc::new(Area::load(&data.join("areas"), &map.maps[0].id).unwrap());
@@ -14,6 +13,56 @@ fn no_small_place_hangs_in_the_air_flickers_or_is_walked_through() -> EngineResu
     let base = crate::land::continent(&data, "veridia", Some(area), 8.0)?
         .with_dungeons(warrens.into_iter().map(Arc::new).collect());
     let plan = Arc::new(PocketPlan::load(&data, "veridia", &base).unwrap());
+    Ok((base, plan))
+}
+
+/// What a place does to the land fades toward its rim, a road and a river: it
+/// is never cut off.
+#[test]
+#[ignore = "slow: plans the whole continent"]
+fn no_small_place_cuts_a_step_into_the_land() -> EngineResult<()> {
+    const STEP_M: f32 = 0.25;
+    let (bare, _) = bare_land()?;
+    let (base, plan) = bare_land()?;
+    let land = base.with_pockets(plan.clone());
+    let mut steep = vec![];
+    for p in &plan.pockets {
+        let [x0, z0, x1, z1] = p.bbox;
+        let shaped = |x: f32, z: f32| land.height(x, z) - bare.height(x, z);
+        let (mut worst, mut at) = (0f32, [0.0; 2]);
+        for i in 0..((x1 - x0) / 1.5) as i32 {
+            for j in 0..((z1 - z0) / 1.5) as i32 {
+                let (x, z) = (x0 + i as f32 * 1.5, z0 + j as f32 * 1.5);
+                let here = shaped(x, z);
+                let rise = (shaped(x + STEP_M, z) - here)
+                    .abs()
+                    .max((shaped(x, z + STEP_M) - here).abs());
+                if rise > worst {
+                    (worst, at) = (rise, [x, z]);
+                }
+            }
+        }
+        println!(
+            "{}: at most {worst:.2} m in {STEP_M} m, at {at:?}",
+            p.spec.id
+        );
+        // The rims of the spring's basins are steep on purpose.
+        if worst > 0.4 && !matches!(p.spec.kind, PocketKind::SteamingTerraces) {
+            steep.push(p.spec.id.clone());
+        }
+    }
+    assert!(
+        steep.is_empty(),
+        "these cut a step into the land: {steep:?}"
+    );
+    Ok(())
+}
+
+#[test]
+#[ignore = "slow: builds every small place of the continent"]
+fn no_small_place_hangs_in_the_air_flickers_or_is_walked_through() -> EngineResult<()> {
+    let data = solvane_base::repo::data();
+    let (base, plan) = bare_land()?;
     let land = base.with_pockets(plan.clone());
 
     let mut assets = PocketAssets::prepare(&crate::land::textures_dir(), &props_dir())?;
@@ -45,6 +94,10 @@ fn no_small_place_hangs_in_the_air_flickers_or_is_walked_through() -> EngineResu
         faults += crate::faults::count_round(name, &world, &ground, scan);
         through += crate::faults::walk_through(("small place", name), &mut world, &ground, scan);
     }
-    assert_eq!((faults, through), (0, 0), "faults and things one walks through, printed above");
+    assert_eq!(
+        (faults, through),
+        (0, 0),
+        "faults and things one walks through, printed above"
+    );
     Ok(())
 }
