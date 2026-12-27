@@ -348,7 +348,7 @@ impl Front {
                 len * 0.5,
                 self.h - 0.125,
                 // Its ends keep off the corner, where the strings of a stone front end.
-                len - 0.044,
+                len - 0.07,
                 0.21,
                 0.245,
                 self.body,

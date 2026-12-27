@@ -288,6 +288,9 @@ a window or a GPU. They cover what is wider than a hand and stands where a body 
 | `nothing_solid_in_a_dungeon_is_walked_through` | dungeons (the last one, `veil_of_flame`, takes more than 15 minutes and 6 GB: run the others one by one, or stop there) | `DUNGEON=<id>` |
 | `nothing_solid_in_a_town_is_walked_through` | towns | `FLICKER_TOWN=<id>` |
 
+A name that fits nothing makes the test fail and lists the names there are, so a passed run has checked
+something. A quarter goes by its town: Iron Gate is part of `khaz_durn`, Winter Moot of `kraghold`.
+
 What was there before the finder is listed in `game/src/faults/walked_through.json`: the most spots of a
 thing in one place. A test fails when there are more, or when a thing is not on the list. After giving things
 bodies, run all places of that kind with `--nocapture`, and
