@@ -11,7 +11,6 @@ use super::{Event, Host, Refused, TRADE_M};
 use crate::intent::PlayerId;
 use serde::{Deserialize, Serialize};
 use solvane_base::flat;
-use solvane_rules::death::Recover;
 use solvane_rules::quests::below_market;
 use solvane_rules::inventory::{Goods, ItemOp, Loc, Thing};
 use solvane_rules::services::{Offer, SCROLL_KIND};
@@ -71,6 +70,9 @@ pub struct DeskOffer {
     pub offer: Offer,
     /// Copper, after the person's faction moved it.
     pub price: u64,
+    /// The part of the price the purse is short of and the recovered
+    /// gravestone's coin pays.
+    pub from_stone: u64,
     /// Why it cannot be had now, if it cannot.
     pub not_now: Option<String>,
 }
@@ -177,6 +179,11 @@ impl Host {
             } else {
                 self.rules.buy_price(list, 1, m)
             };
+            let purse = p.inventory.coin();
+            let returned = match offer.recovery() {
+                Some(how) => self.rules.coin_back(stone, how).map_err(|e| e.0)?,
+                None => 0,
+            };
             let not_now = match offer {
                 Offer::Recall if stone.is_none() => Some("You have no gravestone".to_string()),
                 Offer::Bind if person == below_market::INN && !p.kit.quests.below_market_bind() => {
@@ -185,12 +192,15 @@ impl Host {
                 Offer::Bind if super::interaction_distance(p.home, at) <= BOUND_HERE_M => {
                     Some("You are bound here already".to_string())
                 }
-                _ if price > p.inventory.coin() => Some("You cannot pay for it".to_string()),
+                _ if price > purse.saturating_add(returned) => {
+                    Some("You cannot pay for it".to_string())
+                }
                 _ => None,
             };
             offers.push(DeskOffer {
                 offer,
                 price,
+                from_stone: price.saturating_sub(purse).min(returned),
                 not_now,
             });
         }
@@ -360,6 +370,10 @@ impl Host {
         }
         let solo = !self.in_party();
         let rules = self.rules;
+        // The stone first: its coin may have to pay for its own recovery.
+        if let Some(how) = op.offer.recovery() {
+            self.recover_stone(who, how, 0.0);
+        }
         let Some(p) = self.players.get_mut(&who) else {
             return;
         };
@@ -379,7 +393,6 @@ impl Host {
                 self.set_home(who, home);
             }
             Offer::Room => {
-                self.recover_stone(who, Recover::InnRest, 0.0);
                 self.fight.refill(unit);
                 morning = solo;
             }
@@ -387,10 +400,7 @@ impl Host {
                 let def = rules.services.meal.status.clone();
                 self.fight.give_status(unit, &def);
             }
-            Offer::Recall => {
-                self.recover_stone(who, Recover::GraveKeeper, 0.0);
-            }
-            Offer::Bank | Offer::Train => {}
+            Offer::Recall | Offer::Bank | Offer::Train => {}
         }
         self.emit(Event::Served {
             who,
@@ -527,7 +537,7 @@ impl Host {
 mod tests {
     use super::*;
     use crate::intent::Intent;
-    use solvane_rules::death::Gravestone;
+    use solvane_rules::death::{Gravestone, Recover};
     use solvane_rules::quests::QuestBook;
     
     
@@ -725,6 +735,61 @@ mod tests {
             .all(|o| o.offer == Offer::Recall));
         h.set_quest_person("bess_marlowe", [50.0, 0.0, 0.0]);
         assert!(h.desk(me, "bess_marlowe").is_err());
+    }
+
+    #[test]
+    fn an_empty_purse_pays_a_recovery_out_of_the_stone() {
+        for (person, offer) in [
+            ("brother_anselm", Offer::Recall),
+            ("bess_marlowe", Offer::Room),
+        ] {
+            let (mut h, me) = host_at_inn();
+            let ask = Intent::Service(ServiceOp { person: person.into(), offer, ability: None });
+            let quote = |h: &Host| {
+                let desk = h.desk(me, person).unwrap();
+                desk.offers.into_iter().find(|o| o.offer == offer).unwrap()
+            };
+            let fall = |h: &mut Host, purse: u64, coin: u64| {
+                let p = h.player_mut_for_test(me);
+                let had = p.inventory.coin();
+                p.inventory.apply(rules(), ItemOp::Pay(had)).unwrap();
+                p.inventory.apply(rules(), ItemOp::Coin(purse)).unwrap();
+                p.kit.gravestone = Some(Gravestone {
+                    world: "Veridia@Ysra".into(),
+                    feet: [900.0, 0.0, 0.0],
+                    coin,
+                });
+                h.take_events();
+            };
+            let price = quote(&h).price;
+            assert!(price > 1);
+
+            // One copper short, purse and stone together: nothing moves.
+            fall(&mut h, 1, price - 2);
+            assert!(quote(&h).not_now.is_some());
+            h.apply_intent(me, ask.clone());
+            let p = h.player(me).unwrap();
+            assert_eq!(p.inventory.coin(), 1);
+            assert_eq!(p.kit.gravestone.as_ref().unwrap().coin, price - 2);
+
+            // All the coin lies in the stone: it pays, and the rest comes back.
+            fall(&mut h, 0, price + 70);
+            let o = quote(&h);
+            assert_eq!((o.from_stone, o.not_now), (price, None));
+            h.apply_intent(me, ask.clone());
+            let p = h.player(me).unwrap();
+            assert!(p.kit.gravestone.is_none());
+            assert_eq!(p.inventory.coin(), 70);
+            assert!(events(&mut h).iter().any(
+                |e| matches!(e, Event::Served { paid, .. } if *paid == price)
+            ));
+
+            // The purse goes first; a full one leaves the stone's coin alone.
+            fall(&mut h, 1, price);
+            assert_eq!(quote(&h).from_stone, price - 1);
+            fall(&mut h, price, 5);
+            assert_eq!(quote(&h).from_stone, 0);
+        }
     }
 
     #[test]

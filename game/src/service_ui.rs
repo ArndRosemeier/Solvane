@@ -2,7 +2,7 @@
 //! The prices and whether an offer can be had come from the host
 //! ([`Host::desk`]); this file only draws them.
 
-use crate::host::{Desk, Lesson, Lore, Passage, ServiceOp};
+use crate::host::{Desk, DeskOffer, Lesson, Lore, Passage, ServiceOp};
 use crate::intent::Intent;
 use engine::egui::{pos2, vec2, Align2, Pos2, Rect};
 use engine::prelude::*;
@@ -41,6 +41,21 @@ pub fn offer_words(o: Offer) -> (&'static str, &'static str) {
         ),
         Offer::Bank => ("Open your vault", ""),
         Offer::Train => ("Train", ""),
+    }
+}
+
+/// What the offer does; with a purse too light for it, also that the
+/// gravestone's coin makes up the price.
+fn offer_line(o: &DeskOffer) -> String {
+    let part = coin_text(o.from_stone);
+    match o.offer {
+        Offer::Recall if o.from_stone > 0 => format!(
+            "The grave-keeper brings your gravestone here and takes {part} of the tithe from the coin in it."
+        ),
+        Offer::Room if o.from_stone > 0 => format!(
+            "Sleep until morning and wake healed. Your gravestone is brought here, and {part} of the price comes out of it."
+        ),
+        _ => offer_words(o.offer).1.to_string(),
     }
 }
 
@@ -305,7 +320,7 @@ impl ServiceUi {
             self.gates(&ui, right, d)
         };
         for (i, o) in d.offers.iter().enumerate() {
-            let (name, what) = offer_words(o.offer);
+            let (name, _) = offer_words(o.offer);
             let row = Rect::from_min_size(pos2(right.min.x, y), vec2(right.width(), 104.0));
             ui.glass_panel(row, [6.0, 6.0, 6.0, 6.0]);
             ui.label(
@@ -317,7 +332,7 @@ impl ServiceUi {
             ui.paragraph(
                 row.min + vec2(18.0, 42.0),
                 row.width() - 230.0,
-                what,
+                &offer_line(o),
                 "quiet",
             );
             let price = if o.price == 0 {

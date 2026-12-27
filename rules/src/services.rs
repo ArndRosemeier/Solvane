@@ -28,6 +28,17 @@ pub enum Offer {
     Train,
 }
 
+impl Offer {
+    /// The recovery of the gravestone this offer brings with it, if any.
+    pub fn recovery(self) -> Option<Recover> {
+        match self {
+            Offer::Room => Some(Recover::InnRest),
+            Offer::Recall => Some(Recover::GraveKeeper),
+            Offer::Bind | Offer::Meal | Offer::Bank | Offer::Train => None,
+        }
+    }
+}
+
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ServiceKind {
@@ -160,11 +171,10 @@ impl Rules {
     /// The list price of an offer at `level` (copper; before the person's
     /// faction moves it). Free offers cost 0.
     pub fn offer_price(&self, offer: Offer, level: u32) -> Result<u64, LoadError> {
-        match offer {
-            Offer::Room => self.recovery_price(Recover::InnRest, level),
-            Offer::Recall => self.recovery_price(Recover::GraveKeeper, level),
-            Offer::Meal => self.price(&self.services.meal.price, level),
-            Offer::Bind | Offer::Bank | Offer::Train => Ok(0),
+        match (offer.recovery(), offer) {
+            (Some(how), _) => self.recovery_price(how, level),
+            (None, Offer::Meal) => self.price(&self.services.meal.price, level),
+            (None, _) => Ok(0),
         }
     }
 

@@ -183,6 +183,9 @@ fn recovery(host: &Host, p: &Avatar) -> Vec<String> {
     if let (Some(keeper), Some(room)) = (price(Recover::GraveKeeper), price(Recover::InnRest)) {
         lines.push(format!("Grave-keeper · Base fee {keeper}"));
         lines.push(format!("Inn room · Base fee {room}"));
+        if stone.coin > 0 {
+            lines.push("Either fee can come out of the coin in your grave.".into());
+        }
     }
     if p.kit.debt > 0.0 {
         if let Ok(Some(walk)) = rules.recover(
