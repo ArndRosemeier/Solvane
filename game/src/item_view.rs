@@ -12,7 +12,7 @@ use solvane_rules::data::{Attr, Rarity};
 use solvane_rules::inventory::{coin_text, Goods, Inventory, ItemId, Loc, Stack, Thing, PAPERDOLL};
 use solvane_rules::items::{ItemStat, Slot};
 use solvane_rules::loot::Item;
-use solvane_rules::quests::{Wanted, QUEST_KIND};
+use solvane_rules::quests::Wanted;
 use solvane_rules::Rules;
 
 /// Chapter 06 nameplate colours (sRGB) by rarity.
@@ -699,7 +699,7 @@ fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
         Thing::Goods(g) => {
             let wanted = (host.quests().zip(host.player(who)))
                 .and_then(|(book, p)| book.wanted(&p.kit.quests, g));
-            let only_quest = g.kind == QUEST_KIND;
+            let only_quest = s.thing.quest_only();
             let mut lines: Vec<Line> = vec![];
             if !only_quest {
                 lines.push((capital(&g.kind), "quiet"));
@@ -1103,7 +1103,7 @@ pub fn trade(host: &Host, who: PlayerId, vendor: &str) -> Option<TradeView> {
         .map(|(at, s)| {
             let card = s.and_then(|s| card(host, who, s, ups.contains(&at)));
             let pays = s.and_then(|s| {
-                let quest = matches!(&s.thing, Thing::Goods(g) if g.kind == QUEST_KIND);
+                let quest = s.thing.quest_only();
                 (!quest).then(|| rules.sell_price(s.thing.value(), s.count, counter.m))
             });
             SellCell { at, card, pays }
@@ -1213,7 +1213,7 @@ pub fn exchange(host: &Host, who: PlayerId) -> Option<ExchangeView> {
                     .map(|i| i as u32)
             }),
             tradable: s.is_some_and(
-                |s| !matches!(&s.thing, Thing::Goods(g) if g.kind == QUEST_KIND),
+                |s| !s.thing.quest_only(),
             ),
         })
         .collect();

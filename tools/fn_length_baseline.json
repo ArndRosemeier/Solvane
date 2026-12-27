@@ -85,7 +85,7 @@
   "rules/src/bestiary.rs::Rules::validate_bestiary": 176,
   "rules/src/fight.rs::Fight::deal": 185,
   "rules/src/fight/recovery.rs::Fight::recovery_rates": 160,
-  "rules/src/inventory.rs::Inventory::apply_inner": 168,
+  "rules/src/inventory.rs::Inventory::apply_inner": 166,
   "rules/src/load.rs::Rules::validate": 212,
   "rules/src/load.rs::Rules::validate_world": 186,
   "rules/src/loot.rs::Rules::assemble": 206,

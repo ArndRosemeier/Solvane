@@ -2,7 +2,7 @@
 //! position, a deadline or the stack restored on pickup.
 use super::{CORPSE_LOOT_S, Event, Host, LOOT_RANGE_M, PlayerId, Refused, interaction_distance};
 use serde::{Deserialize, Serialize};
-use solvane_rules::inventory::{ItemId, ItemOp, Loc, Stack, Thing};
+use solvane_rules::inventory::{ItemId, ItemOp, Loc, Stack};
 
 /// Mutate only via Host::drop_item, Host::pick_up and Host::expire_drops.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -29,8 +29,7 @@ impl Host {
             return None;
         }
         let stack = self.inventory(who)?.get(from)?;
-        (!matches!(&stack.thing, Thing::Goods(g) if g.kind == solvane_rules::quests::QUEST_KIND))
-            .then_some(stack)
+        (!stack.thing.quest_only()).then_some(stack)
     }
 
     pub(super) fn drop_item(&mut self, who: PlayerId, from: Loc, id: ItemId, count: u32) {
@@ -145,7 +144,7 @@ mod tests {
     use crate::intent::Intent;
     use crate::loot_click::{LootClick, LootFrom};
     use solvane_rules::{
-        inventory::{BagDef, paperdoll_index},
+        inventory::{BagDef, Thing, paperdoll_index},
         items::Slot,
         test_rules as rules,
     };
@@ -266,11 +265,10 @@ mod tests {
             .unwrap();
         let bag = inv.wear_bag(rules(), id).unwrap();
         let from = Loc::Bag { bag, cell: 0 };
-        let mut g = rules().trophy("gnoll", 3);
         inv.apply(
             rules(),
             ItemOp::Take {
-                thing: Thing::Goods(g.clone()),
+                thing: Thing::Goods(rules().trophy("gnoll", 3)),
                 count: 3,
             },
         )
@@ -284,12 +282,13 @@ mod tests {
         )
         .unwrap();
         let s = inv.get(from).unwrap().clone();
-        g.kind = solvane_rules::quests::QUEST_KIND.into();
-        g.id = "key".into();
+        let step: solvane_rules::quests::Step = serde_json::from_str(
+            r#"{"kind":"collect","text":"Find the key","item":"Key"}"#,
+        ).unwrap();
         inv.apply(
             rules(),
             ItemOp::Take {
-                thing: Thing::Goods(g),
+                thing: Thing::Goods(step.quest_thing().unwrap()),
                 count: 1,
             },
         )

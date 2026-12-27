@@ -849,9 +849,7 @@ impl Inventory {
         match at {
             Loc::Pack(i) if (i as usize) < self.pack.len() => Ok(()),
             Loc::Vault(_) | Loc::Heirloom(_) if stack.thing.conjured() => Err(Refusal::Conjured),
-            Loc::Vault(_) | Loc::Heirloom(_)
-                if matches!(&stack.thing, Thing::Goods(g) if g.kind == crate::quests::QUEST_KIND) =>
-            {
+            Loc::Vault(_) | Loc::Heirloom(_) if stack.thing.quest_only() => {
                 Err(Refusal::QuestBound)
             }
             Loc::Vault(i) if (i as usize) < Self::vault_size(rules) => Ok(()),
@@ -1021,10 +1019,8 @@ impl Inventory {
                 if matches!(from, Loc::Worn(_) | Loc::BagSlot(_)) {
                     return Err(Refusal::WrongSlot);
                 }
-                if let Some(Thing::Goods(g)) = self.get(from).map(|s| &s.thing) {
-                    if g.kind == crate::quests::QUEST_KIND {
-                        return Err(Refusal::QuestThing);
-                    }
+                if self.get(from).is_some_and(|s| s.thing.quest_only()) {
+                    return Err(Refusal::QuestThing);
                 }
                 if self.get(from).is_some_and(|s| s.thing.conjured()) {
                     return Err(Refusal::Conjured);

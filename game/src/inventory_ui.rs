@@ -329,7 +329,7 @@ impl InventoryUi {
                 .unwrap_or(pos2(size.x * 0.5, 680.))
         };
         let rect = Rect::from_center_size(at, vec2(192., 40.));
-        ui.window(Window::bare("ground-loot", rect).no_close_button().no_escape());
+        ui.window(Window::bare("ground-loot", rect).beside().no_close_button().no_escape());
         let hit = ui.button("ground-open", rect, "On the ground", ButtonKind::Normal, true);
         if hit.hovered {
             ui.tooltip("ground-tip", rect.left_bottom(), &Tooltip {
