@@ -2,6 +2,17 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.960 (2026-12-27)
+
+- **Steam one can see through.** The steam of the Ochre Springs, soft since 0.952, was a glaring white wall. It is thin and grey
+  now, and the cliff behind shows through.
+- **Ferns stay ferns.** More than about 40 m away they turned into black scraps on sunny slopes. They keep their green and their
+  feathered shape, and the small ferns between them are no longer blue-black (Engine 0.608).
+- **Poppies no longer glow in the shade**, and the rust-red bushes of the crags have no neon green tufts any more.
+- **Fallen blocks have real grain.** Their rock was drawn nearly three times too large and looked washed out.
+- For whoever looks for faults: the finders for flicker and hanging things stopped at a number of triangles in no order. They
+  take the nearest first now and say how far they got. The pictures of the look sweep follow the slope of the land.
+
 ## 0.959 (2026-12-27)
 
 - **A kill from the stairs counts.** A foe that died more than two metres above or below you, shot from a stair, a ledge or a slope,
