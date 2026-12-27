@@ -370,7 +370,7 @@ fn underways_dressing_clears_the_ladder_wells_and_dry_routes() {
 fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) {
     let height = |x, z| land.map_or_else(|| w.shape_height(x, z, 100.), |c| c.height(x, z));
     let look = DungeonLooks::for_warren(&solvane_base::repo::data().join("looks/dungeons"), w).unwrap();
-    let plan = super::super::PreparedCave::prepare(w, &look, &height, &BTreeSet::new(), &mut Default::default()).unwrap();
+    let plan = super::super::PreparedCave::prepare(w, &look, &height, &BTreeSet::new()).unwrap();
     let fixed = look
         .hoist
         .as_ref()

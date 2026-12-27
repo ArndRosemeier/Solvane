@@ -30,6 +30,7 @@ pub(crate) fn lamps() -> [Lamp; 3] {
     })
 }
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Plan([PreparedMesh; 2]);
 pub(super) struct Scene([EntityId; 2]);
 

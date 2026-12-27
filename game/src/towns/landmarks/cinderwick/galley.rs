@@ -10,7 +10,7 @@ mod counter;
 mod hull;
 mod sign;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub(in crate::towns) enum Detail {
     Auction,
@@ -35,6 +35,7 @@ struct Entry {
     body: String,
 }
 
+#[derive(engine_shelf::Keep)]
 struct Page {
     after: Option<String>,
     detail: Detail,
@@ -42,10 +43,12 @@ struct Page {
 }
 
 // Mutate only via register during streamed arrival and sync from the host snapshot.
+#[derive(engine_shelf::Keep)]
 pub(in crate::towns) struct Logbook {
     local: Mat4,
     floor: [f32; 3],
     pages: Vec<Page>,
+    #[keep(anew)]
     pieces: Vec<(EntityId, Detail)>,
     applied: Option<usize>,
 }

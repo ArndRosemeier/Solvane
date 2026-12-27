@@ -116,6 +116,12 @@ impl Default for Slots {
 }
 
 impl Craters {
+    /// What sets the land apart from one without craters, for a piece on
+    /// disk ([`engine_shelf`]) that was made from its heights.
+    pub fn print(&self) -> engine_shelf::Print {
+        engine_shelf::Print::of(format!("{:?}", self.iter().collect::<Vec<_>>()).as_bytes())
+    }
+
     /// Add a crater. False when it is there already; an error when no more fit.
     pub fn add(&self, crater: Crater) -> Result<bool, String> {
         for slot in &self.held.0 {

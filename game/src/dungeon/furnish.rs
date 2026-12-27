@@ -60,7 +60,7 @@ pub(super) struct Coming {
 /// Mutate only via [`Furnisher::step`].
 enum Stage {
     Bare,
-    Making(Job<EngineResult<(crate::cave_litter::Models, Coming)>>),
+    Making(Job<EngineResult<Coming>>),
     Coming(Box<Coming>),
     Stands,
 }
@@ -158,8 +158,6 @@ struct Furnisher {
     /// Chambers whose braziers a wonder replaces, by dungeon.
     unlit: Arc<Vec<BTreeSet<String>>>,
     stages: Vec<Stage>,
-    /// With the thread while it makes a dungeon.
-    models: Option<crate::cave_litter::Models>,
     kept: Kept,
 }
 
@@ -172,7 +170,6 @@ impl Furnisher {
             looks: Arc::new(looks),
             unlit: Arc::new(unlit),
             stages: (0..n).map(|_| Stage::Bare).collect(),
-            models: Some(Default::default()),
             kept: Kept::default(),
         }
     }
@@ -207,8 +204,7 @@ impl Furnisher {
             let made = if engine::env::verify_run() { Ok(job.wait()) } else { job.poll().ok_or(job) };
             match made {
                 Ok(made) => {
-                    let (models, coming) = made.map_err(bad)??;
-                    self.models = Some(models);
+                    let coming = made.map_err(bad)??;
                     self.stages[k] = Stage::Coming(Box::new(coming));
                 }
                 Err(job) => {
@@ -238,17 +234,21 @@ impl Furnisher {
 
     fn begin(&mut self, k: usize, alone: bool) -> EngineResult<()> {
         let (land, looks, unlit) = (self.continent.clone(), self.looks.clone(), self.unlit.clone());
-        let mut models = self.models.take().expect("one dungeon is made at a time");
         let make = move || {
             let warren = &land.dungeons[k];
             let _timed = crate::loading::timeline::span(format!("dungeon {}", warren.id()));
-            let props = DungeonProps::load(&looks[k], &crate::pockets::props_dir())?;
+            let props = {
+                let _timed = crate::loading::timeline::span("props of the dungeon");
+                DungeonProps::load(&looks[k], &crate::pockets::props_dir())?
+            };
             // As the voxels draw it: a stone set on the calculated height
             // hung 0.4 m over the rim of the Root Maw's mouth.
             let height = |x: f32, z: f32| land.drawn_height(x, z);
-            let cave = PreparedCave::prepare(warren, &looks[k], &height, &unlit[k], &mut models)?;
-            let coming = Coming::new(warren, cave, &props, &mut models);
-            Ok((models, coming))
+            let print = land.craters().print();
+            let cave = crate::shelf::fetch(&format!("dungeon {}", warren.id()), print, || {
+                PreparedCave::prepare(warren, &looks[k], &height, &unlit[k])
+            })?;
+            Ok(Coming::new(warren, cave, &props))
         };
         let job = Job::start("dungeon", move || if alone { one_thread().install(make) } else { engine::parallel::on_background_threads(make) });
         self.stages[k] = Stage::Making(job?);
@@ -273,7 +273,7 @@ fn one_thread() -> &'static rayon::ThreadPool {
 impl Coming {
     /// `cave` cut into pieces, each no more than one frame can take. The
     /// copies are made here, on the thread that made the dungeon.
-    pub(super) fn new(warren: &Warren, cave: PreparedCave, props: &DungeonProps, models: &mut crate::cave_litter::Models) -> Self {
+    pub(super) fn new(warren: &Warren, cave: PreparedCave, props: &DungeonProps) -> Self {
         let shown = DungeonShown { embers: embers::of(warren), ..DungeonShown::default() };
         let mut coming = Coming { pieces: VecDeque::new(), shown };
         let PreparedCave {
@@ -283,7 +283,7 @@ impl Coming {
         coming.shown.embers.extend(drops);
         coming.shown.fires = fires;
         // What stops a walker first: nobody ever walks through what shows.
-        let (batches, blocks) = litter.parts();
+        let (batches, mut models, blocks) = litter.parts();
         let boxes: Vec<_> = solids.into_iter().chain(blocks).collect();
         for some in boxes.chunks(BOXES) {
             let some = some.to_vec();
@@ -370,9 +370,8 @@ impl Coming {
         if let Some(rocks) = props.rocks.clone() {
             coming.put(0, move |world, _, _| anchors.spawn(world, &rocks, seen));
         }
-        let mut new = models.take_new();
         for batch in batches {
-            let model = new.remove(&batch.0);
+            let model = models.remove(&batch.0);
             let vertices = model.iter().flatten().map(|(mesh, _)| mesh.vertex_count()).sum();
             coming.put(vertices, move |world, kept, shown| {
                 shown.litter += batch.1.len();

@@ -177,7 +177,7 @@ impl TownMaterials {
 
 /// Mutate only via Art::add, Art::solid and Art::wheel during preparation,
 /// then drain via Art::spawn_some. Neither callers nor recipes own handles.
-#[derive(Default)]
+#[derive(Default, engine_shelf::Keep)]
 pub(crate) struct Art {
     // Plot ids reserved by the harbour. Consumed on the planning worker.
     pub(super) industrial_roofs: Vec<usize>,
@@ -215,12 +215,14 @@ pub(crate) struct Art {
     pub(crate) doors: Vec<DoorSite>,
 }
 
+#[derive(engine_shelf::Keep)]
 enum Pieces {
     /// With a solid, whoever stands on it rides along.
     Moving(PreparedMesh, Option<SolidMesh>),
     Fixed(Vec<Part>),
 }
 
+#[derive(engine_shelf::Keep)]
 struct Part {
     at: Place,
     levels: Vec<(PreparedMesh, f32)>,
@@ -256,6 +258,7 @@ impl Part {
     }
 }
 
+#[derive(engine_shelf::Keep)]
 struct Home {
     at: Place,
     space: Room,
@@ -794,7 +797,7 @@ impl Art {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, engine_shelf::Keep)]
 enum Motion {
     Still,
     Spin(f32),
@@ -812,6 +815,7 @@ enum Motion {
 }
 
 /// A sound at the start of a stretch of the world's clock.
+#[derive(engine_shelf::Keep)]
 pub(super) struct Strike {
     name: &'static str,
     at: Vec3,
@@ -851,7 +855,7 @@ impl TideDial {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, engine_shelf::Keep)]
 enum Instrument {
     Hand,
     Glimmer,

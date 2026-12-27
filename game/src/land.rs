@@ -263,9 +263,11 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>, wares: Gathering)
             let _timed = crate::loading::timeline::span("ground pictures");
             let none = RegionRecipes::default();
             let recipes = continent.as_deref().map_or(&none, |c| &c.recipes);
-            palette(&area, continent.as_deref())?
-                .map(|p| ground_layers(&p, recipes, &area))
-                .transpose()
+            crate::shelf::fetch("ground pictures", Print::default(), || {
+                palette(&area, continent.as_deref())?
+                    .map(|p| ground_layers(&p, recipes, &area))
+                    .transpose()
+            })
         })?
     };
     let figures = {

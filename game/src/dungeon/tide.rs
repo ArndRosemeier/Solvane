@@ -16,6 +16,7 @@ pub struct Mill {
     period_s: f32,
 }
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Wheel {
     mesh: PreparedMesh,
     at: Place,

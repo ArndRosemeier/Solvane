@@ -78,6 +78,7 @@ fn radial(i: usize, count: usize) -> Vec3 {
     X * c + Z * s
 }
 
+#[derive(engine_shelf::Keep)]
 struct Group<T> {
     at: Place,
     outside: bool,
@@ -95,7 +96,7 @@ impl<T> Group<T> {
     }
 }
 
-#[derive(Default)]
+#[derive(Default, engine_shelf::Keep)]
 pub(super) struct Plan {
     groups: Vec<Group<PreparedMesh>>,
     lights: Vec<Lamp>,

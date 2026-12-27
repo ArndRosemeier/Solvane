@@ -620,9 +620,8 @@ pub fn spawn_dungeon(
     land: &dyn Fn(f32, f32) -> f32,
     suppressed_braziers: &BTreeSet<String>,
 ) -> EngineResult<DungeonShown> {
-    let mut models = crate::cave_litter::Models::default();
-    let cave = PreparedCave::prepare(warren, looks, land, suppressed_braziers, &mut models)?;
-    let coming = furnish::Coming::new(warren, cave, props, &mut models);
+    let cave = PreparedCave::prepare(warren, looks, land, suppressed_braziers)?;
+    let coming = furnish::Coming::new(warren, cave, props);
     coming.all(world, &mut furnish::Kept::default())
 }
 
@@ -642,6 +641,7 @@ fn shared_material(
 }
 
 /// A dungeon's furnishing, worked out on a thread.
+#[derive(engine_shelf::Keep)]
 struct PreparedCave {
     ladders: Vec<ladder::Prepared>,
     /// Surfaces with a moving material of their own.
@@ -935,7 +935,6 @@ impl PreparedCave {
         looks: &DungeonLooks,
         land: &dyn Fn(f32, f32) -> f32,
         suppressed_braziers: &BTreeSet<String>,
-        models: &mut crate::cave_litter::Models,
     ) -> EngineResult<Self> {
         let (mut glows, mut surfaces) = (Vec::new(), Vec::new());
         let mut hearths = Hearths::default();
@@ -1048,7 +1047,7 @@ impl PreparedCave {
         }
         let keep_clear = litter_clearance(warren, dress, &stands, &solids, &spots, &anchors);
         let rock = looks.stone.as_ref().ok_or_else(|| bad("looks need DungeonLooks::for_warren"))?;
-        let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, rock, land, models)?;
+        let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, rock, land)?;
         let flames = fire_meshes(lights, &mut glows, &blazes, coals)?;
         prepare_bridges(warren, &mut surfaces, &mut solids)?;
         let mut waters = pool_waters(warren)?;

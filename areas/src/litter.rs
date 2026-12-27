@@ -135,7 +135,7 @@ impl<'a> Ground<'a> {
 }
 
 /// What a piece of litter is.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, engine_shelf::Keep)]
 pub enum LitterKind {
     /// A chip of rock, a hand across or less.
     Chip,

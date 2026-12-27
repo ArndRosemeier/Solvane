@@ -8,10 +8,12 @@ const TOPICS: [&str; 3] = ["The Low Roads", "Fire and Ice", "Beyond the Pass"];
 // The actor's foot plane, relative to the raised gallery floor.
 pub(super) const SEAT: Vec3 = Vec3::new(0., 0.83, 0.73);
 
+#[derive(engine_shelf::Keep)]
 struct Book {
     at: Place,
     pages: Vec<(String, PreparedMesh)>,
 }
+#[derive(engine_shelf::Keep)]
 pub(in crate::towns::landmarks) struct Desk {
     books: Vec<Book>,
 }

@@ -102,6 +102,17 @@ impl District {
             network: Streets::new(self.origin(), plan.lanes),
         }))
     }
+    /// What walkers ask for, where the town itself came from the disk
+    /// without [`Self::prepare`].
+    pub(super) fn make_walkable(&self) -> EngineResult<()> {
+        self.warm()?;
+        if self.extra.get().is_none() {
+            if let Some(wells) = wells::build(&self.city)? {
+                self.index_deck(&wells.solid);
+            }
+        }
+        Ok(())
+    }
     pub fn arrival(&self) -> EngineResult<Vec3> {
         let crossing = &self.warm()?.crossing;
         Ok(self.origin() + crossing.middle - Vec3::Y * 1.72)
@@ -246,6 +257,7 @@ pub(super) fn carvings() -> EngineResult<carving::Finished> {
     w.finish()
 }
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Build {
     at: Place,
     deck: Option<(BodyShape, PreparedMesh)>,

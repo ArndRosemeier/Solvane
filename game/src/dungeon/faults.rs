@@ -43,7 +43,7 @@ fn each_dungeon(
         let looks = DungeonLooks::for_warren(&data.join("looks/dungeons"), w)?;
         let props = DungeonProps::load(&looks, &models)?;
         crate::flicker::notes();
-        let cave = PreparedCave::prepare(w, &looks, &|x, z| land.drawn_height(x, z), &Default::default(), &mut Default::default())?;
+        let cave = PreparedCave::prepare(w, &looks, &|x, z| land.drawn_height(x, z), &Default::default())?;
         let mut all: Vec<(String, &PreparedMesh, Place)> = vec![];
         for (name, places) in &cave.stands {
             for mesh in &props.meshes[name] {
@@ -172,7 +172,7 @@ fn nothing_stands_in_an_altar_or_a_chest() -> EngineResult<()> {
         }
         let looks = DungeonLooks::for_warren(&data.join("looks/dungeons"), w)?;
         let props = DungeonProps::load(&looks, &models)?;
-        let cave = PreparedCave::prepare(w, &looks, &|x, z| land.drawn_height(x, z), &Default::default(), &mut Default::default())?;
+        let cave = PreparedCave::prepare(w, &looks, &|x, z| land.drawn_height(x, z), &Default::default())?;
         let mut blocks: Vec<(String, Block)> = vec![];
         for (name, places) in &cave.stands {
             let (lo, hi) = (props.meshes[name].iter().flat_map(|m| &m.built().positions))

@@ -767,7 +767,7 @@ impl PocketAssets {
 }
 
 /// One diegetic inspectable clue in the world (pocket anchor, signpost, or milestone).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub struct Inspectable {
     pub id: String,
     pub at: [f32; 2],

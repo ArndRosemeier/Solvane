@@ -1223,6 +1223,7 @@ impl PlayLoop {
             world.report("loading_frames", stats.frames);
             world.report("loading_longest_gap_s", stats.longest_gap_s);
             world.hide_loading(solvane_game::loading::FADE_S);
+            solvane_game::shelf::loaded();
             startup_mark("control");
             let (waited, told) = solvane_game::loading::timeline::finish();
             world.report("loading_wait_s", waited);
