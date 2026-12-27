@@ -13,7 +13,10 @@ pub struct WallRock {
 impl WallRock {
     /// One for each layer of the ground.
     pub fn of(ground: &GroundLayers) -> Vec<Self> {
-        let one = |(i, set): (usize, &Arc<TextureLayer>)| Self { set: set.clone(), beds: ground.rock_beds(i) };
+        let one = |(i, set): (usize, &Arc<TextureLayer>)| Self {
+            set: set.clone(),
+            beds: ground.rock_beds(i),
+        };
         ground.layers().iter().enumerate().map(one).collect()
     }
 
