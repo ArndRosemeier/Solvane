@@ -1278,6 +1278,8 @@ impl Parts {
 
 /// Humanoid camps this near a player are dressed ahead of waking (m).
 const HUMANOID_PREPARE_M: f32 = 600.0;
+/// Of those, the loading screen waits for the ones this near (m).
+const HUMANOID_AWAITED_M: f32 = 120.0;
 
 /// Start-up timing before the world shows: each step of 50 ms or more is
 /// noted with its time (the cheat menu's log; the console with

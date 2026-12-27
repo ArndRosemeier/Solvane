@@ -2532,12 +2532,12 @@ impl PlayLoop {
         Ok(())
     }
 
-    /// The creatures of every camp and mob within [`HUMANOID_PREPARE_M`] of
-    /// a player or of `also` (the arrival spot).
-    fn creatures_near(host: &Host, also: Option<Vec3>) -> BTreeSet<String> {
+    /// The creatures of every camp and mob within `reach_m` of a player or
+    /// of `also` (the arrival spot).
+    fn creatures_near(host: &Host, also: Option<Vec3>, reach_m: f32) -> BTreeSet<String> {
         let mut near: Vec<[f32; 3]> = host.population_players().map(|(_, a)| a.feet).collect();
         near.extend(also.map(|p| p.to_array()));
-        let close = |at: [f32; 3]| near.iter().any(|p| flat::dist(p, at) < HUMANOID_PREPARE_M);
+        let close = |at: [f32; 3]| near.iter().any(|p| flat::dist(p, at) < reach_m);
         let mut out = BTreeSet::new();
         for (c, camp) in host.camps().iter().enumerate() {
             let at = host
@@ -2564,7 +2564,7 @@ impl PlayLoop {
         humanoids: &mut solvane_game::humanoids::Humanoids,
         also: Option<Vec3>,
     ) -> EngineResult<()> {
-        for c in Self::creatures_near(host, also) {
+        for c in Self::creatures_near(host, also, HUMANOID_PREPARE_M) {
             humanoids.prepare(&c)?;
         }
         Ok(())
@@ -2572,24 +2572,24 @@ impl PlayLoop {
 
     /// Whether the loading screen still waits for humanoid looks. A verify
     /// run waits for all it started (every awake body is made in its first
-    /// frame of play). A game waits only for those round the arrival spot
-    /// and the start town's watch; far camps that never sleep (the
-    /// highwaymen, 26 to 39 s to dress) come in later, out of sight.
+    /// frame of play). A game waits only for those one meets at once
+    /// ([`HUMANOID_AWAITED_M`]). The start town's watch and the camps farther
+    /// off come in as they are dressed: from the disk before the loading
+    /// ends, seconds later on the first start of a new version.
     fn humanoids_awaited_at(&self, at: Vec3) -> bool {
         if engine::env::verify_run() {
             return self.humanoids.busy();
         }
-        Self::creatures_near(&self.host, Some(at))
+        Self::creatures_near(&self.host, Some(at), HUMANOID_AWAITED_M)
             .iter()
-            .chain(&Self::watches_near(&self.folk, &self.map_towns, at))
             .any(|c| self.humanoids.pending(c))
     }
 
     /// Under the loading screen: the humanoids round the players and round
     /// where this player arrives (`feet0`: the host may still hold the
     /// player at an older place), every awake one and the start town's
-    /// watch are dressed while the land loads, and the screen stays up
-    /// until they are. A verify run waited for them in its
+    /// watch are dressed while the land loads, the nearest first, and the
+    /// screen stays up until those are ([`PlayLoop::humanoids_awaited_at`]). A verify run waited for them in its
     /// first frame of play, 25 to 31 s at Valenport, one faction after
     /// another; a game without verify showed those camps 13 and 32 s late.
     fn dress_humanoids_ahead(&mut self) -> EngineResult<()> {
@@ -2601,6 +2601,10 @@ impl PlayLoop {
             if let Some(planned) = map_towns.known_plan(&p.id) {
                 folk.dress_ahead(&p.id, &planned, map_towns.world_map()).map_err(bad)?;
             }
+        }
+        // Whoever the loading screen waits for goes first.
+        for c in Self::creatures_near(host, Some(feet0), HUMANOID_AWAITED_M) {
+            humanoids.prepare(&c)?;
         }
         // A town's watch joins the host in the first frame of play.
         for c in Self::watches_near(folk, map_towns, feet0) {
