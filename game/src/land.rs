@@ -1749,9 +1749,10 @@ fn plant_variants() -> EngineResult<Vec<(&'static str, Vec<TreeModel>)>> {
     let dry_shrub = build_all(&[0u32, 1, 2], |&k| {
         shrub_model_in_bloom(k + 3, Bloom::new(rgb(186, 190, 141), 1.0))
     })?;
-    // Rust-red steppe brush (the Bloodsteppe).
+    // Rust-red steppe brush (the Bloodsteppe). All of it: the share is dealt
+    // out by whole tufts, and a tenth left green stood out as neon blotches.
     let rust_shrub = build_all(&[0u32, 1, 2], |&k| {
-        shrub_model_in_bloom(k + 6, Bloom::new(rgb(126, 74, 42), 0.9))
+        shrub_model_in_bloom(k + 6, Bloom::new(rgb(126, 74, 42), 1.0))
     })?;
     // The Ashen Marches' blighted birches: white trunks under thin, sickly
     // yellowing crowns, lichen-flecked; dead birch snags; birch deadwood.
@@ -1871,7 +1872,7 @@ fn more_trees() -> EngineResult<Vec<(&'static str, Vec<TreeModel>)>> {
             lichen: 0.2,
             sparse: 0.62,
             sickly: 0.4,
-            bloom: Some(Bloom::new(rgb(84, 58, 42), 0.9)),
+            bloom: Some(Bloom::new(rgb(84, 58, 42), 1.0)),
             char_m: 0.8,
         };
         shrub_model_decayed(k + 3, &decay)
@@ -2051,10 +2052,11 @@ fn add_rocks(out: &mut ModelSets) -> EngineResult<()> {
 /// Bedded rock breaks along its beds and joints into flat-faced blocks and
 /// slabs and never wears round (recipe `stone` "chalk" and "sandstone"):
 /// the blocks of the scarps, fallen. Each stone's models are named after
-/// it and made in the set and at the scale of its walls (the `cliff`
-/// ground of the regions that lie in it), so what falls from a wall is of
-/// the same rock.
-const FALLEN_SETS: [(&str, &str, f32); 2] = [("chalk", "chalk_cliff", 8.0), ("sand", "red_sandstone", 9.0)];
+/// it and made in the set of its walls (the `cliff` ground of the regions
+/// that lie in it), so what falls from a wall is of the same rock. Not at
+/// the walls' scale: one meets a block of two metres at arm's length, where
+/// a third of a picture nine metres wide is a blur.
+const FALLEN_SETS: [(&str, &str, f32); 2] = [("chalk", "chalk_cliff", 3.0), ("sand", "red_sandstone", 3.2)];
 
 /// Fallen pieces of each kind: enough that a slope of them is not one
 /// block over and over.
