@@ -1756,15 +1756,19 @@ impl Continent {
             h = d.shape_height(x, z, h);
         }
         if let Some(pockets) = &self.pockets {
-            let near_road = beside
-                .road
-                .is_some_and(|r| r.distance < r.width_m * 0.5 + 10.0);
-            let near_river = beside
-                .waters
-                .nearer()
-                .is_some_and(|r| r.distance < r.width_m * 0.5 + 14.0);
-            if !near_road && !near_river {
-                h = pockets.shape_height(x, z, h);
+            // Faded, never cut off: a cut leaves a step in the ground.
+            let mut guard = 1.0;
+            if let Some(r) = beside.road {
+                let edge = r.width_m * 0.5;
+                guard *= smoothstep(edge + 8.0, edge + 18.0, r.distance);
+            }
+            if let Some(r) = beside.waters.nearer() {
+                let edge = r.width_m * 0.5;
+                guard *= smoothstep(edge + 10.0, edge + 24.0, r.distance);
+            }
+            if guard > 0.0 {
+                let shaped = pockets.shape_height(x, z, h);
+                h += (shaped - h) * guard;
             }
         }
         if let Some(hab) = &self.habitat_pockets {

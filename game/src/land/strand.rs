@@ -7,7 +7,7 @@
 //! teach are in `calibration/strand`.
 pub(super) mod finds;
 
-use super::{Footing, ModelSets};
+use super::{body, Footing, ModelSets};
 use engine::{
     glam::{EulerRot, Mat3},
     prelude::*,
@@ -37,7 +37,7 @@ const SALT: u64 = 0x57_4A1D;
 /// way the keel lies.
 const HULKS: [([f32; 2], f32); 2] = [([43., -62.], 79.), ([14., 52.], 41.)];
 
-/// Every find as made. One steps over all of them but a hulk (`hulk_solids`).
+/// Every find as made. One steps over all of them but a hulk.
 pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
     for (kind, count) in [(WEED, 4), (SHELLS, 4), (SHINGLE, 3), (STICKS, 3), (DRIFTWOOD, 4), (TIMBER, 3), (HULK, 1)] {
         let variants = (0..count).map(|k| variant(kind, k)).collect::<EngineResult<Vec<_>>>()?;
@@ -68,7 +68,9 @@ fn variant(kind: &str, k: u64) -> EngineResult<(Vec<LodLevel>, Footing)> {
         _ => {
             let mesh = finds::hulk(k)?;
             let far = mesh.simplified(0.35);
-            (vec![LodLevel::new(mesh, 80.), LodLevel::new(far, 420.)], Footing::Placed)
+            // Its ribs and planks as they are; the way between them stays open.
+            let body = body::made(&mesh, 0.2);
+            (vec![LodLevel::new(mesh, 80.), LodLevel::new(far, 420.)], body)
         }
     })
 }
@@ -264,14 +266,6 @@ impl Strand<'_> {
     }
 }
 
-/// A hull's sides stop a walker, the way between its ribs stays open.
-pub(super) fn hulk_solids(at: &Place) -> [Solid; 2] {
-    [-1., 1.].map(|side| {
-        let mid = at.to_matrix().transform_point3(Vec3::new(0., 0.45, side * finds::BEAM * 0.86));
-        Solid::cuboid(mid, Vec3::new(finds::KEEL * 0.4, 0.6, 0.16), at.yaw_degrees)
-    })
-}
-
 /// The finds of one tile of the streamed land.
 pub(super) fn stream(land: &super::Land, c: &Continent, tile: &mut engine::stream::Tile, free: &dyn Fn(f32, f32) -> bool) {
     let (min, max) = (tile.min(), tile.max());
@@ -279,12 +273,7 @@ pub(super) fn stream(land: &super::Land, c: &Continent, tile: &mut engine::strea
         let Some(model) = land.models.by_kind(kind, key) else {
             return;
         };
-        tile.place(model, at);
-        if kind == HULK {
-            for solid in hulk_solids(&at) {
-                tile.add_solid(solid);
-            }
-        }
+        land.stand(tile, model, at);
     });
 }
 

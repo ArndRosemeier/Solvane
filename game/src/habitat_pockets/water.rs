@@ -118,7 +118,7 @@ pub(super) fn gully(d: &mut Dress) {
 /// 8. DRY_WASH: Open cobble-and-gravel desert channel framed by dry un-mossed
 /// sandstone boulders/cobble bars, driftwood logs, and outer-rim dry scrub.
 pub(super) fn dry_wash(d: &mut Dress) {
-    let Dress { camps, pk, c, models, hab, solid, ref mut rng, ref mut tile, .. } = *d;
+    let Dress { camps, pk, c, models, hab, solid, ref rl, ref mut rng, ref mut tile, .. } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let camp_blocked = |x: f32, z: f32| camp_clear(camps, x, z, 0.0);
@@ -145,13 +145,8 @@ pub(super) fn dry_wash(d: &mut Dress) {
         if camp_blocked(p[0], p[1]) {
             continue;
         }
-        // Always use angular dry un-mossed sandstone blocks & slabs with
-        // granular `sandstone_boulder` PBR texture (ZERO smooth blobs!).
-        let pool = if i % 2 == 0 {
-            &hab.sandstone_block
-        } else {
-            &hab.sandstone_slab
-        };
+        // Broken blocks and slabs of the land's own rock, never boulders.
+        let pool = &hab.jointed[rl.rock_family as usize][i % 2];
         let lod = pool[(pk.seed as usize + i) % pool.len()];
         let gh = c.drawn_height(p[0], p[1]);
         let stretch = if i % 2 == 0 {
@@ -159,27 +154,28 @@ pub(super) fn dry_wash(d: &mut Dress) {
         } else {
             Vec3::new(sc * 1.18, sc * 0.62, sc * 1.02)
         };
-        let tint = [
-            rgb(245, 232, 214),
-            rgb(232, 212, 192),
-            rgb(220, 198, 178),
-            rgb(238, 224, 206),
-        ][(pk.seed as usize + i) % 4];
+        // Sun-bleached to four tones: sand only, which is red without it.
+        const BLEACHED: [[u8; 3]; 4] = [[245, 232, 214], [232, 212, 192], [220, 198, 178], [238, 224, 206]];
+        let [red, green, blue] = match rl.rock_family {
+            RockFamily::Sandstone => BLEACHED[(pk.seed as usize + i) % 4],
+            _ => [255; 3],
+        };
         let place = Place::new(p[0], gh - stretch.y * 0.38, p[1])
             .with_yaw_deg(yaw)
             .with_pitch_deg(rng.range([-7.0, 7.0]))
             .with_roll_deg(rng.range([-7.0, 7.0]))
             .with_stretch(stretch)
-            .with_tint(tint);
+            .with_tint(rgb(red, green, blue));
         place_if_in_tile(tile, hab, lod, place, solid);
     }
     // Dry scrub strictly on the OUTER rims (hw * 1.08..1.55) so the entire
     // wash channel sightline stays completely unobstructed at 2.5 m eye height.
     let brush_n = ((pk.radius_m * 0.44) as usize).clamp(16, 26);
-    let wash_shrub = if pk.region == "the_eastern_bloodsteppe" {
-        "rust_shrub"
-    } else {
-        "dry_shrub"
+    let wash_shrub = match rl.rock_family {
+        _ if pk.region == "the_eastern_bloodsteppe" => "rust_shrub",
+        // Bleached scrub is for dry lands: in a green wood it shone.
+        RockFamily::Sandstone | RockFamily::Chalk => "dry_shrub",
+        _ => rl.shrub,
     };
     for i in 0..brush_n {
         let lz = rng.range([-half_len * 0.88, half_len * 0.88]);
@@ -437,7 +433,7 @@ pub(super) fn spring(d: &mut Dress) {
 /// 11. WATERHOLE: Wide bare trampled mud/dust ring, 1-2 sparse reed tufts,
 /// 2-3 textured sandstone blocks, 1-2 bone piles near rim, 1-2 acacias/shrubs.
 pub(super) fn waterhole(d: &mut Dress) {
-    let Dress { pk, c, models, hab, solid, ref mut rng, ref mut tile, .. } = *d;
+    let Dress { pk, c, models, hab, solid, ref rl, ref mut rng, ref mut tile, .. } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let br = pk.bowl_radius();
@@ -468,10 +464,10 @@ pub(super) fn waterhole(d: &mut Dress) {
         let d = br * rng.range([0.84, 1.12]);
         let p = [pk.at[0] + d * a.cos(), pk.at[1] + d * a.sin()];
         let sc = rng.range([0.8, 1.4]);
-        let lod =
-            hab.sandstone_boulder[(pk.seed as usize + i) % hab.sandstone_boulder.len()];
+        let boulders = &hab.jointed[rl.rock_family as usize][2];
+        let lod = boulders[(pk.seed as usize + i) % boulders.len()];
         let gh = c.drawn_height(p[0], p[1]);
-        let place = Place::new(p[0], gh - 0.34 * sc, p[1])
+        let place = Place::new(p[0], gh - 0.17 * sc, p[1])
             .with_yaw_deg(rng.range([0.0, 360.0]))
             .with_stretch(Vec3::new(sc * 1.15, sc * 0.68, sc));
         place_if_in_tile(tile, hab, lod, place, solid);

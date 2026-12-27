@@ -120,16 +120,12 @@ fn lay(family: RockFamily, piece: &RockPiece) -> EngineResult<Laid> {
 /// The triangles of the rock model a piece shows, in the model's own space
 /// (built once per model, as the dressing's near level is).
 fn model(family: RockFamily, shape: &str, k: u64) -> EngineResult<Arc<Vec<[Vec3; 3]>>> {
-    static MODELS: OnceLock<Mutex<HashMap<u32, Arc<Vec<[Vec3; 3]>>>>> = OnceLock::new();
-    let (s, kind) = match shape {
-        "block" => (0, RockShape::Block),
-        "slab" => (1, RockShape::Slab),
-        _ => (2, RockShape::Boulder),
-    };
-    let seeds = ROCK_SEEDS[family as usize][s];
+    static MODELS: OnceLock<Mutex<HashMap<(usize, u32), Arc<Vec<[Vec3; 3]>>>>> = OnceLock::new();
+    let s = shape_of(shape);
+    let (kind, seeds) = (family.form(s), family.seeds(s));
     let seed = seeds[(k as usize) % seeds.len()];
     let mut cache = MODELS.get_or_init(Default::default).lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(m) = cache.get(&seed) {
+    if let Some(m) = cache.get(&(family as usize, seed)) {
         return Ok(m.clone());
     }
     let built = engine::rocks::rock_mesh(kind, seed, 2, None)?.mesh.build();
@@ -140,7 +136,7 @@ fn model(family: RockFamily, shape: &str, k: u64) -> EngineResult<Arc<Vec<[Vec3;
             .map(|t| [0, 1, 2].map(|j| built.positions[t[j] as usize]))
             .collect::<Vec<_>>(),
     );
-    cache.insert(seed, tris.clone());
+    cache.insert((family as usize, seed), tris.clone());
     Ok(tris)
 }
 
@@ -247,7 +243,7 @@ mod tests {
     #[test]
     #[ignore = "slow: lays a tor of every kind of rock, 0.2 s"]
     fn harpies_perch_on_the_top_of_a_tor_of_any_rock() -> EngineResult<()> {
-        perches_hold(&[RockFamily::Granite, RockFamily::Limestone, RockFamily::Sandstone])
+        perches_hold(&RockFamily::ALL)
     }
 
     fn perches_hold(families: &[RockFamily]) -> EngineResult<()> {

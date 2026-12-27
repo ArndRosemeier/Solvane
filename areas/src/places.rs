@@ -722,6 +722,9 @@ pub fn story_parts(
         return Ok(out);
     };
     for p in &plan.pockets {
+        // One region for all of a place, the one its loose stones are of: on
+        // a border grey boulders lay among red rock.
+        let ri = continent.rock_region(p.spec.at[0], p.spec.at[1]);
         for (i, part) in p.spec.parts.iter().enumerate() {
             let kind = kinds.kinds.get(&part.kind).ok_or_else(|| {
                 AreaError(format!("story pocket {}: no pocket kind {}", p.spec.id, part.kind))
@@ -740,7 +743,6 @@ pub fn story_parts(
             {
                 continue;
             }
-            let ri = continent.region_index(at[0], at[1]);
             out.push(PlacedPocket {
                 id: format!("{}_{}_{}", p.spec.id, part.kind, i),
                 kind: part.kind.clone(),
@@ -1810,7 +1812,9 @@ impl HabitatPocketPlan {
                     }
                     let basin_ref = center_y.min(min_rim);
                     let water_y = match pk.kind.as_str() {
-                        "pond" => Some(basin_ref - depth * 0.28),
+                        // Full nearly to its lowest rim: a third of its depth
+                        // lower it was a puddle in a bare crater.
+                        "pond" => Some(basin_ref - 0.08),
                         "waterhole" => Some(basin_ref - depth * 0.42),
                         "spring" => Some(basin_ref - depth * 0.22),
                         _ => Some(basin_ref - depth * 0.30),
@@ -2365,7 +2369,7 @@ mod perch_tests {
                 depth_m: 2.0,
                 rim_m: 0.2,
                 basin_ref: 25.0,
-                water_y: Some(24.5),
+                water_y: Some(24.92),
                 runnel_m: 0.0,
             },
         );

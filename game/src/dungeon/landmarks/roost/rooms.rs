@@ -94,9 +94,9 @@ fn husk(m: &mut Mesh, line: &[Vec3; 4], wide: [f32; 4], seed: u64) -> EngineResu
                 }
                 let q = [rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k]].map(|p| p.expect("laid"));
                 if inner {
-                    m.add_quad(q[0], q[1], q[2], q[3])?;
-                } else {
                     m.add_quad(q[3], q[2], q[1], q[0])?;
+                } else {
+                    m.add_quad(q[0], q[1], q[2], q[3])?;
                 }
             }
         }

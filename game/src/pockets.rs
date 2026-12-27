@@ -13,6 +13,7 @@
 mod faults;
 mod bodies;
 mod placement;
+mod stones;
 
 use solvane_base::flat;
 use std::collections::BTreeMap;
@@ -347,7 +348,11 @@ pub(crate) fn load_scene_props(
 pub(crate) fn scene_prop_meshes(path: &Path, props_root: &Path, key: &str) -> EngineResult<Vec<Mesh>> {
     let scene = crate::material_assets::scene(path, props_root)?;
     let mut out = Vec::with_capacity(scene.parts.len());
-    for (pi, mut mesh) in scene.parts.into_iter().enumerate() {
+    // Only the cloth of a thing that has some is dyed in a place's colours:
+    // a red clan has red banners on wooden poles.
+    let dyed = |material: &String| material == "cloth";
+    let has_cloth = scene.materials.iter().any(dyed);
+    for (pi, (mut mesh, material)) in scene.parts.into_iter().zip(&scene.materials).enumerate() {
         // Engine's glTF loader classifies any material whose name contains "crown"
         // as tree-crown `SurfaceMaterial::FOLIAGE`; override crystal props explicitly
         // with crisp mineral PBR so `prop_crown_shard.glb` renders solid & faceted!
@@ -378,6 +383,9 @@ pub(crate) fn scene_prop_meshes(path: &Path, props_root: &Path, key: &str) -> En
                 ..SurfaceMaterial::DEFAULT
             });
         }
+        if has_cloth && !dyed(material) {
+            mesh.set_surface_material(mesh.surface_material().in_own_color());
+        }
         out.push(mesh);
     }
     Ok(out)
@@ -396,6 +404,8 @@ pub struct PocketAssets {
     granite_boulder: Vec<PreparedLod>,
     granite_slab: Vec<PreparedLod>,
     granite_block: Vec<PreparedLod>,
+    /// The granite shapes in the other stones of the land.
+    in_stone: stones::InStone,
     mossy_boulder: Vec<PreparedLod>,
     travertine_slab: Vec<PreparedLod>,
     travertine_boulder: Vec<PreparedLod>,
@@ -454,32 +464,8 @@ impl PocketAssets {
 
         // 3. Engine procedural rock families (angular jointed granite blocks/slabs,
         //    muted Fen-style mossy granite, organic travertine lips, Concord stone).
-        let granite_boulder = build_all(&[601u32, 602], |&s| {
-            rock_model_with(RockShape::Boulder, s, Some(NaturalLayer::RockFace))
-        })?
-        .into_iter()
-        .map(|r| prepare_rock_lod(r, 1.4))
-        .collect();
-
-        let mut granite_slab_raw =
-            build_all(&[611u32, 612, 613], |&s| rock_model_with(RockShape::Slab, s, None))?;
-        for r in &mut granite_slab_raw {
-            apply_rock_layer(r, &granite_layer, 2.2, 0.86)?;
-        }
-        let granite_slab = granite_slab_raw
-            .into_iter()
-            .map(|r| prepare_rock_lod(r, 1.4))
-            .collect();
-
-        let mut granite_block_raw =
-            build_all(&[621u32, 622, 623], |&s| rock_model_with(RockShape::Block, s, None))?;
-        for r in &mut granite_block_raw {
-            apply_rock_layer(r, &granite_layer, 2.0, 0.86)?;
-        }
-        let granite_block = granite_block_raw
-            .into_iter()
-            .map(|r| prepare_rock_lod(r, 1.3))
-            .collect();
+        let (granite, in_stone) = stones::jointed(textures_dir, &granite_layer)?;
+        let [granite_boulder, granite_slab, granite_block] = granite;
 
         // Pale-Rot Hollow mossy rocks: angular weathered granite Blocks & Slabs with
         // restrained muted Fen-style moss/lichen (never bright neon-green potato blobs).
@@ -734,6 +720,7 @@ impl PocketAssets {
             granite_boulder,
             granite_slab,
             granite_block,
+            in_stone,
             mossy_boulder,
             travertine_slab,
             travertine_boulder,
@@ -758,6 +745,14 @@ impl PocketAssets {
             sheared_ring_terrace_flags,
             sheared_ring_terrace_ledge,
         })
+    }
+
+    /// The models of a family, in another stone where one is named.
+    fn family_in(&self, name: &str, stone: Option<&str>) -> Option<&[PreparedLod]> {
+        let Some(stone) = stone else { return self.family(name) };
+        let mut kept = self.in_stone.iter();
+        let (_, made) = kept.find(|(of, _)| **of == (stone, name))?;
+        Some(made)
     }
 
     /// The models of a family of rocks, trees or greens.
@@ -853,7 +848,8 @@ struct AnomalySite {
 #[derive(Default)]
 struct InstanceBatch {
     props: BTreeMap<&'static str, Vec<Place>>,
-    lods: BTreeMap<(&'static str, usize), Vec<Place>>,
+    /// By family, stone (none: the family's own) and variant.
+    lods: BTreeMap<(&'static str, Option<&'static str>, usize), Vec<Place>>,
 }
 
 impl InstanceBatch {
@@ -862,7 +858,13 @@ impl InstanceBatch {
     }
 
     fn lod(&mut self, family: &'static str, variant: usize, place: Place) {
-        self.lods.entry((family, variant)).or_default().push(place);
+        self.lods.entry((family, None, variant)).or_default().push(place);
+    }
+
+    /// A family as it lies under walls of `rock` ([`stones::laid`]).
+    fn lod_in(&mut self, rock: &str, family: &'static str, variant: usize, place: Place) {
+        let (family, stone) = stones::laid(family, rock);
+        self.lods.entry((family, stone, variant)).or_default().push(place);
     }
 
     fn flush(self, world: &mut World, assets: &PocketAssets) -> EngineResult<()> {
@@ -906,11 +908,11 @@ impl InstanceBatch {
                 }
             }
         }
-        for ((family, variant), places) in self.lods {
+        for ((family, stone, variant), places) in self.lods {
             if places.is_empty() {
                 continue;
             }
-            let set = (assets.family(family))
+            let set = (assets.family_in(family, stone))
                 .ok_or_else(|| EngineError::InvalidValue(format!("unknown pocket LOD family '{family}'")))?;
             let lod = &set[variant % set.len()];
             let id = world.spawn_lod_prepared(lod.levels.clone())?;
@@ -1910,6 +1912,9 @@ fn spawn_composed(
             )));
         };
         let (pt, yaw, s) = (pose.pt, pose.yaw, pose.scale);
+        if !is_prop && d.ring.is_some() && placement::on_a_wall(height, pt) {
+            continue;
+        }
         let y = height(pt[0], pt[1]) - d.sink_m * s;
         let mut place = Place::new(pt[0], y, pt[1]).with_yaw_deg(yaw);
         if let Some([pitch, roll]) = pose.tilt {
@@ -1925,7 +1930,7 @@ fn spawn_composed(
         if is_prop {
             batch.prop(key, place);
         } else {
-            batch.lod(key, pose.index, place);
+            batch.lod_in(&p.rock, key, pose.index, place);
         }
         if let Some([hx, hy, hz]) = d.solid {
             world.add_collider_box(
@@ -2648,7 +2653,7 @@ fn spawn_pale_rot_grove(
             Place::new(pt[0], y - 0.08, pt[1])
                 .with_yaw_deg(rng.range([0.0, 360.0]))
                 .with_scale(rng.range([0.72, 1.25]))
-                .with_tint(rgb(132, 146, 108)),
+                .with_tint(rgb(196, 206, 170)),
         );
     }
     for i in 0..16 {
@@ -2739,18 +2744,18 @@ fn spawn_pale_rot_grove(
         );
     }
 
-    // 4. Low drifting cool greenish-grey ground mist particles reinforcing `LocalFog`.
+    // 4. Low, cool ground mist in faint, wide puffs (one could count smaller ones over the pond).
     let mist = ParticleEmitter::new(Vec3::new(cx, cy + 0.55, cz))
         .with_rate(14.0)
         .with_shape(ParticleShape::Sphere)
         .with_spread(Vec3::new(10.0, 0.75, 10.0))
         .with_velocity(Vec3::new(0.14, 0.06, 0.10))
         .with_velocity_jitter(Vec3::new(0.18, 0.06, 0.18))
-        .with_silhouette(ParticleSilhouette::SoftOrb)
+        .with_silhouette(ParticleSilhouette::Puff)
         .with_blend(ParticleBlend::Alpha)
-        .with_color(Color::rgba(150, 168, 156, 46))
-        .with_secondary_color(Color::rgba(136, 156, 146, 16))
-        .with_size(2.6)
+        .with_color(Color::rgba(150, 168, 156, 20))
+        .with_secondary_color(Color::rgba(136, 156, 146, 5))
+        .with_size(3.8)
         .with_size_variation(0.4)
         .with_size_over_life(SizeOverLife::FadeInOut)
         .with_lifetime(7.0)
@@ -2868,10 +2873,10 @@ fn spawn_updraft_monoliths(
     let ledge_id = world.spawn_lod_prepared(assets.sheared_ring_terrace_ledge.clone())?;
     world.set_lod_places(ledge_id, &[terrace_place])?;
 
-    // Generous grass/fern tufts sprouting through court joints, missing-block gaps & rim.
-    let dry_tuft = rgb(138, 146, 88);
-    for i in 0..42 {
-        let a = i as f32 * TAU / 42.0 + rng.range([-0.08, 0.08]);
+    // Fern tufts sprouting through court joints, missing-block gaps & rim (no
+    // reeds: nothing here is wet, and the land's own grass grows on the steps).
+    for i in 0..18 {
+        let a = i as f32 * TAU / 18.0 + rng.range([-0.08, 0.08]);
         let rad = match i % 5 {
             0 => 2.85,
             1 => 5.38,
@@ -2881,24 +2886,13 @@ fn spawn_updraft_monoliths(
         };
         let pt = p.world_xz(a.cos() * rad, a.sin() * rad);
         let y = height(pt[0], pt[1]);
-        if i % 3 == 0 {
-            batch.lod(
-                "fern",
-                i,
-                Place::new(pt[0], y - 0.04, pt[1])
-                    .with_yaw_deg(rng.range([0.0, 360.0]))
-                    .with_scale(rng.range([0.38, 0.68])),
-            );
-        } else {
-            batch.lod(
-                "reed",
-                i,
-                Place::new(pt[0], y - 0.05, pt[1])
-                    .with_yaw_deg(rng.range([0.0, 360.0]))
-                    .with_stretch(Vec3::new(0.48, rng.range([0.22, 0.40]), 0.48))
-                    .with_tint(dry_tuft),
-            );
-        }
+        batch.lod(
+            "fern",
+            i,
+            Place::new(pt[0], y - 0.04, pt[1])
+                .with_yaw_deg(rng.range([0.0, 360.0]))
+                .with_scale(rng.range([0.38, 0.68])),
+        );
     }
 
     // Weathered limestone rubble chunks scattered beside missing seat/ring blocks
@@ -3444,36 +3438,22 @@ fn spawn_wildfire_scar(
         );
     }
 
-    // Returning pioneer bracken ferns & golden grass tufts along the outer margins.
-    let meadow_straw = rgb(178, 166, 108);
-    let dry_olive = rgb(138, 146, 98);
-    for i in 0..36 {
+    // Returning pioneer bracken ferns along the outer margins.
+    let dry_olive = rgb(188, 194, 140);
+    for i in 0..22 {
         let side = if i % 2 == 0 { 1.0 } else { -1.0 };
         let lx = side * rng.range([r * 0.44, r * 0.96]);
         let lz = rng.range([-long_r * 0.82, long_r * 0.82]);
         let pt = p.world_xz(lx, lz);
         let y = height(pt[0], pt[1]);
-        if i % 2 == 0 {
-            batch.lod(
-                "fern",
-                i,
-                Place::new(pt[0], y - 0.04, pt[1])
-                    .with_yaw_deg(rng.range([0.0, 360.0]))
-                    .with_scale(rng.range([0.55, 0.92]))
-                    .with_tint(dry_olive),
-            );
-        } else {
-            let w = rng.range([0.42, 0.68]);
-            let h = rng.range([0.34, 0.56]);
-            batch.lod(
-                "reed",
-                i,
-                Place::new(pt[0], y - 0.05, pt[1])
-                    .with_yaw_deg(rng.range([0.0, 360.0]))
-                    .with_stretch(Vec3::new(w, h, w))
-                    .with_tint(meadow_straw),
-            );
-        }
+        batch.lod(
+            "fern",
+            i,
+            Place::new(pt[0], y - 0.04, pt[1])
+                .with_yaw_deg(rng.range([0.0, 360.0]))
+                .with_scale(rng.range([0.55, 0.92]))
+                .with_tint(dry_olive),
+        );
     }
     Ok(())
 }

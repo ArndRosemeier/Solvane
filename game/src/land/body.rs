@@ -12,6 +12,16 @@ use engine::solids::Solid;
 /// Lower than this at its own size, a box is left out: one steps over it (m).
 const LOW_M: f32 = 0.12;
 
+/// A box of a body that is one piece. A thin one (a cap on a rock, a layer of
+/// a low coral) reaches down into the thing under it: alone it would be low
+/// enough to step over, and one would sink into what looks solid.
+pub(crate) fn reaching_down(b: FittedBox) -> FittedBox {
+    /// Still high enough where the model stands at half its size.
+    const LEAST_M: f32 = 2.5 * LOW_M;
+    let more = (LEAST_M * 0.5 - b.half.y).max(0.);
+    FittedBox { center: b.center - Vec3::Y * more, half: b.half + Vec3::Y * more }
+}
+
 /// A made thing with ways through it (a hull, a gate, an anchor): boxes of
 /// about `cell` metres along everything it shows.
 pub(super) fn made(mesh: &Mesh, cell: f32) -> Footing {
@@ -41,7 +51,7 @@ pub(super) fn grown(mesh: &Mesh, layers: usize) -> Footing {
 }
 
 /// [`grown`], of a mesh that is built already.
-pub(super) fn grown_of(built: &BuiltMesh, layers: usize) -> Footing {
+fn grown_of(built: &BuiltMesh, layers: usize) -> Footing {
     let corners: Vec<Vec3> = built.indices.iter().map(|i| built.positions[*i as usize]).collect();
     let (low, high) = corners.iter().fold((f32::MAX, f32::MIN), |(a, b), p| (a.min(p.y), b.max(p.y)));
     let tall = (high - low) / layers as f32;
@@ -66,10 +76,10 @@ pub(super) fn grown_of(built: &BuiltMesh, layers: usize) -> Footing {
     let boxes = parts.into_iter().enumerate().filter(|(_, p)| !p.is_empty()).map(|(k, mut p)| {
         let [x0, x1] = spread(&mut p, |p| p.x);
         let [z0, z1] = spread(&mut p, |p| p.z);
-        FittedBox {
+        reaching_down(FittedBox {
             center: Vec3::new((x0 + x1) * 0.5, low + (k as f32 + 0.5) * tall, (z0 + z1) * 0.5),
             half: Vec3::new((x1 - x0) * 0.5, tall * 0.5, (z1 - z0) * 0.5),
-        }
+        })
     });
     Footing::Body(boxes.collect())
 }
@@ -126,5 +136,14 @@ mod tests {
         assert!((center - Vec3::new(5., 2.5, 0.)).length() < 0.1 && half.x > 2.6, "{center} {half}");
         let (_, half) = sides(Place::new(0., 0., 0.).with_roll_deg(90.));
         assert!(half.y > 1.3 && half.x < 0.4, "{half}");
+    }
+
+    /// Cut into thin layers, a low thing was left without any body: each
+    /// layer alone was low enough to step over.
+    #[test]
+    fn a_low_thing_in_thin_layers_still_stops_who_comes() {
+        let low = Shape::box_at((0., 0.2, 0.), (0.8, 0.4, 0.8), rgb(200, 90, 90)).unwrap();
+        let Footing::Body(boxes) = grown(&low, 5) else { panic!("no body") };
+        assert_eq!(solids(&boxes, &Place::new(0., 0., 0.).with_scale(0.6)).count(), 5);
     }
 }

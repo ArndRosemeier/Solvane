@@ -109,6 +109,8 @@ pub fn spawn_land(
     }
 }
 
+pub(crate) use body::reaching_down;
+
 /// What of a tree or rock model stops a walker, at the model's own size
 /// (Engine's cheap solids: a shape per placed model, no body).
 #[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
@@ -170,14 +172,12 @@ impl Footing {
     }
 }
 
+/// Two would leave a corner of a tilted block one walks through.
+const ROCK_LAYERS: usize = 3;
+
 /// The body of a broken rock, as it lies: read off its `mesh`.
 pub(crate) fn rock_body(mesh: &Mesh) -> Footing {
-    body::grown(mesh, 2)
-}
-
-/// [`rock_body`], of a mesh that is built already.
-pub(crate) fn rock_body_of(mesh: &engine::mesh::BuiltMesh) -> Footing {
-    body::grown_of(mesh, 2)
+    body::grown(mesh, ROCK_LAYERS)
 }
 
 /// The body of a made thing with ways into it. See [`body::made`].
@@ -803,10 +803,13 @@ fn glow_of(g: &solvane_areas::data::GlowSpec) -> EngineResult<engine::ground_pai
 }
 
 /// How the ground's texture sets are laid (`data/looks/ground_tiling.json`):
-/// hex cells unless named upright (a direction to keep) or plain (paving).
+/// hex cells unless named upright (a direction to keep), bedded (dark rock with
+/// a few pale beds) or plain (paving).
 #[derive(serde::Deserialize)]
 struct GroundTiling {
     upright: Vec<String>,
+    /// Upright, and most of its pale beds left out of a cliff.
+    bedded: Vec<String>,
     plain: Vec<String>,
     /// The palette deduplicates texture sets across biomes. Keep shared
     /// stone defaults here, with explicit recipe strata taking precedence.
@@ -825,6 +828,8 @@ impl GroundTiling {
             Tiling::Plain
         } else if self.upright.iter().any(|s| s == set) {
             Tiling::Upright
+        } else if self.bedded.iter().any(|s| s == set) {
+            Tiling::Bedded
         } else {
             Tiling::Hex
         }
@@ -1410,7 +1415,7 @@ pub struct Looks {
 impl Looks {
     pub fn load(dir: &Path) -> EngineResult<Self> {
         // name: (folder, tile metres, roughness)
-        const LOOKS: [(&str, &str, f32, f32); 15] = [
+        const LOOKS: [(&str, &str, f32, f32); 17] = [
             ("limestone", "limestone", 2.0, 0.85),
             ("ashlar", "ashlar", 4.0, 0.85),
             ("concord_ashlar", "concord_ashlar", 4.5, 0.85),
@@ -1425,6 +1430,8 @@ impl Looks {
             ("granite", "granite", 2.4, 0.88),
             ("bedded_limestone", "bedded_limestone", 2.2, 0.86),
             ("red_sandstone", "red_sandstone", 2.4, 0.88),
+            ("chalk_cliff", "chalk_cliff", 3.0, 0.9),
+            ("basalt_marble", "basalt_marble", 3.0, 0.8),
             ("sandstone_boulder", "sandstone_boulder", 1.35, 0.88),
             // Faces of the map's monuments' blocks (monuments.json), at a block's scale.
             ("basalt_block", "basalt_face", 1.6, 0.8),
@@ -2112,6 +2119,13 @@ fn add_rocks(out: &mut ModelSets) -> EngineResult<()> {
 /// the walls' scale: one meets a block of two metres at arm's length, where
 /// a third of a picture nine metres wide is a blur.
 const FALLEN_SETS: [(&str, &str, f32); 2] = [("chalk", "chalk_cliff", 3.0), ("sand", "red_sandstone", 3.2)];
+
+/// The rock of every kind of wall but granite, at the scale of a loose stone:
+/// its texture set and how many metres that covers.
+pub(crate) fn wall_stones() -> impl Iterator<Item = (&'static str, f32)> {
+    let fallen = FALLEN_SETS.iter().map(|&(_, set, tile_m)| (set, tile_m));
+    fracture::WALLS[1..].iter().copied().chain(fallen)
+}
 
 /// Fallen pieces of each kind: enough that a slope of them is not one
 /// block over and over.
@@ -3845,6 +3859,17 @@ impl Land {
         Trodden::of(roles, snow)
     }
 
+    /// What a small place lays on the ground at (x, z), and how thickly. Grit
+    /// and trodden earth lie on level ground: a steep wall keeps its rock.
+    fn pocket_paint(&self, x: f32, z: f32) -> Option<(PocketPaint, f32)> {
+        let (kind, strength) = self.pockets.as_ref()?.paint_at(x, z)?;
+        if !matches!(kind, PocketPaint::Gravel | PocketPaint::Trodden) {
+            return Some((kind, strength));
+        }
+        let level = 1.0 - smoothstep(0.7, 1.4, self.slope(x, z));
+        (level > 0.0).then_some((kind, strength * level))
+    }
+
     /// Whether (x, z) is cleared of wild trees/rocks by a micro-recipe pocket or wayfinding post.
     fn pocket_clear(&self, x: f32, z: f32) -> bool {
         self.pockets.as_ref().is_some_and(|p| p.clear_trees(x, z))
@@ -3860,7 +3885,7 @@ impl Land {
 
 /// What many feet leave of a piece of ground: the layer of its dry earth, the
 /// one of its mud, and how much of the usual mud there is.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 struct Trodden {
     dry: usize,
     wet: usize,
@@ -3944,9 +3969,20 @@ struct PocketLayers {
     litter: Option<usize>,
     red_earth: Option<usize>,
     talus: Option<usize>,
+    /// The region's own loose stone, laid where a place says gravel.
+    loose: Option<usize>,
+    /// The ground as feet leave it there.
+    feet: Trodden,
 }
 
 impl PocketLayers {
+    /// The layers as a region lays them: the gravel set is the pale grit of a
+    /// swept court, and a ravine in a pine wood covered in it was a beach.
+    /// A camp's grey soil in the red desert was a grey disc.
+    fn in_region(self, roles: Option<[usize; recipes::ROLES]>, feet: Trodden) -> Self {
+        Self { loose: roles.map(|r| r[recipes::TALUS]), feet, ..self }
+    }
+
     fn from_palette(pal: &Palette) -> EngineResult<Self> {
         let find = |name: &str| {
             pal.index_of(name).ok_or_else(|| {
@@ -3968,6 +4004,8 @@ impl PocketLayers {
             litter: pal.index_of("pine_litter"),
             red_earth: pal.index_of("red_earth"),
             talus: pal.index_of("red_talus"),
+            loose: None,
+            feet: Trodden::of(None, None),
         })
     }
 }
@@ -3982,10 +4020,14 @@ fn lay_pocket(
     z: f32,
 ) {
     let k = strength.clamp(0.0, 1.0);
+    if kind == PocketPaint::Trodden {
+        return layers.feet.lay(w, [x, z], k, 0.0);
+    }
     for v in w.iter_mut() {
         *v *= 1.0 - k;
     }
     match kind {
+        PocketPaint::Trodden => {}
         PocketPaint::Ash => {
             // Soft powdery grey-black wood ash (`pocket_ash_soft`, pocket-only — zero
             // cobble/gravel stones!), bare scorched earth (`trodden_earth`) peeking through,
@@ -4067,7 +4109,9 @@ fn lay_pocket(
             let turf_share = ((0.35 - n1) * 0.65).clamp(0.0, 0.24);
             let gravel_share = (1.0 - moss_share - turf_share).max(0.42);
             let norm = gravel_share + moss_share + turf_share;
-            w[layers.gravel] += k * (gravel_share / norm);
+            let grit = if layers.loose.is_some() { 0.15 } else { 1.0 };
+            w[layers.gravel] += k * grit * (gravel_share / norm);
+            w[layers.loose.unwrap_or(layers.gravel)] += k * (1.0 - grit) * (gravel_share / norm);
             w[layers.moss_hollow] += k * (moss_share / norm);
             w[layers.turf.unwrap_or(layers.moss_hollow)] += k * (turf_share / norm);
         }
@@ -4085,9 +4129,6 @@ fn lay_pocket(
             w[layers.travertine] += k * (crust_share / norm);
             w[layers.red_earth.unwrap_or(layers.trodden)] += k * (soil_share / norm);
             w[layers.talus.unwrap_or(layers.gravel)] += k * (talus_share / norm);
-        }
-        PocketPaint::Trodden => {
-            w[layers.trodden] += k;
         }
     }
 }
@@ -4803,9 +4844,9 @@ impl WorldGenerator for Land {
         }
         if let (Some(layers), Some((kind, strength))) = (
             self.pocket_layers,
-            self.pockets.as_ref().and_then(|p| p.paint_at(x, z)),
+            self.pocket_paint(x, z),
         ) {
-            lay_pocket(&mut w, layers, kind, strength, x, z);
+            lay_pocket(&mut w, layers.in_region(region_roles, self.trodden(region_roles, x, z)), kind, strength, x, z);
         }
         // Round a fallen star the ground is burnt and torn up.
         let burnt = 1. - self.unburnt(x, z);
@@ -5922,7 +5963,7 @@ mod tests {
     fn ground_tiling_names_real_sets_once() {
         let laying = GroundTiling::load().unwrap();
         let mut seen = std::collections::HashSet::new();
-        for set in laying.upright.iter().chain(&laying.plain) {
+        for set in laying.upright.iter().chain(&laying.bedded).chain(&laying.plain) {
             assert!(textures_dir().join(set).join("albedo.png").exists(), "no texture set {set}");
             assert!(seen.insert(set.clone()), "{set} is named twice");
         }

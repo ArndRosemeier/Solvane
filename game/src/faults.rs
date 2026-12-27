@@ -135,36 +135,64 @@ pub(crate) fn count_round(
 ) -> usize {
     hanging(name, world, ground, scan)
         + flickering(name, world, ground, scan, 0.02)
-        + inside_out(name, world, &scan, (&[], Vec3::ZERO))
+        + inside_out(name, world, &scan, (&[], Vec3::ZERO), ground)
 }
 
 /// Prints which closed bodies in `world` are drawn inside out (one looks
-/// through their front into a hollow), a line for each cause with the biggest
-/// of its bodies, and says how many bodies. `notes` know who drew what was
-/// built on the spot; their frame is the world's plus `shift`.
+/// through their front into a hollow) and which open strips (a rim, a kerb)
+/// show their back to who looks down at them, a line for each cause with the
+/// biggest of them, and says how many there are. `notes` know who drew what was
+/// built on the spot; their frame is the world's plus `shift`. `rock` says
+/// whether a point of the world lies in the land or in a cave's rock.
 pub(crate) fn inside_out(
     name: &str,
     world: &World,
     scan: &WorldScan,
     (notes, shift): (&[crate::flicker::Note], Vec3),
+    rock: &dyn Fn(Vec3) -> bool,
 ) -> usize {
-    let found = world.find_inside_out(scan);
-    let mut causes = std::collections::BTreeMap::<String, (usize, _)>::new();
-    // (Biggest first.)
-    for s in &found.shells {
-        let makers = crate::flicker::makers(notes, s.lo + shift, s.hi + shift);
-        let cause = format!("{} [{makers}]", found.source_name(s.source));
-        causes.entry(cause).or_insert((0, *s)).0 += 1;
+    /// Less than this of a piece is a fold of its relief, not a turned strip.
+    const FOLD: f32 = 0.12;
+    let mut turned = world.find_turned_over(scan, rock);
+    turned.shells.retain(|s| s.share >= FOLD);
+    let kinds = [
+        ("inside out", world.find_inside_out(scan)),
+        ("seen from behind", turned),
+    ];
+    for (what, found) in &kinds {
+        let mut causes = std::collections::BTreeMap::<String, (usize, _)>::new();
+        // (Biggest first.)
+        for s in &found.shells {
+            let makers = crate::flicker::makers(notes, s.lo + shift, s.hi + shift);
+            let cause = format!("{} [{makers}]", found.source_name(s.source));
+            causes.entry(cause).or_insert((0, *s)).0 += 1;
+        }
+        for (cause, (many, s)) in causes {
+            println!(
+                "{name}: {many} {what}, {:.2} at {:.1}, {} triangles, {:.0} % of its piece, of {cause}",
+                s.hi - s.lo,
+                s.centre() + shift,
+                s.triangles,
+                s.share * 100.,
+            );
+        }
     }
-    for (cause, (many, s)) in causes {
-        println!(
-            "{name}: {many} inside out, {:.2} at {:.1}, {} triangles of {cause}",
-            s.hi - s.lo,
-            s.centre() + shift,
-            s.triangles,
-        );
-    }
-    found.shells.len()
+    kinds.iter().map(|(_, found)| found.shells.len()).sum()
+}
+
+/// Whether somebody who stands on the `rock` near `p` could look down at it:
+/// at a vault over a hall nobody can, and it is drawn from below only.
+pub(crate) fn seen_from_above(rock: &dyn Fn(Vec3) -> bool, p: Vec3) -> bool {
+    /// How high over the floor the camera gets behind a walker (m).
+    const EYE_M: i32 = 4;
+    let floor_under =
+        |q: Vec3| !rock(q) && (1..=EYE_M * 2).any(|k| rock(q - Vec3::Y * k as f32 * 0.5));
+    [0., 1.5, 4., 8.].iter().any(|far| {
+        (0..8).any(|k| {
+            let (sin, cos) = (k as f32 * std::f32::consts::FRAC_PI_4).sin_cos();
+            floor_under(p + Vec3::new(sin * far, 0., cos * far))
+        })
+    })
 }
 
 /// Prints what hangs in `world`, and says how much it is.

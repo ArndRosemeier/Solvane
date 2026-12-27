@@ -68,7 +68,7 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
         }, soft)?,
     ));
     for (kind, count, make, body) in [
-        (HEAD, 5, life::head as fn(u64) -> EngineResult<Mesh>, (|mesh| body::grown(mesh, 3)) as fn(&Mesh) -> Footing),
+        (HEAD, 5, life::head as fn(u64) -> EngineResult<Mesh>, (|mesh| body::grown(mesh, 5)) as fn(&Mesh) -> Footing),
         (WHIPS, 3, life::whips, soft),
     ] {
         out.push((
@@ -352,10 +352,5 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile, free: &dyn Fn(
     lay(c, tile.min(), tile.max(), free, &mut |kind, key, at| {
         let Some(model) = land.models.by_kind(kind, key) else { return };
         land.stand(tile, model, at);
-        if kind == HULK {
-            for solid in strand::hulk_solids(&at) {
-                tile.add_solid(solid);
-            }
-        }
     });
 }

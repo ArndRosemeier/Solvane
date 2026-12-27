@@ -617,7 +617,7 @@ impl Casting {
                 .collect::<EngineResult<Vec<_>>>()?;
             if let Some(last) = &last {
                 for k in 0..SECTION.len() - 1 {
-                    self.stone.add_quad(last[k], row[k], row[k + 1], last[k + 1])?;
+                    self.stone.add_quad(row[k], last[k], last[k + 1], row[k + 1])?;
                 }
             }
             last = Some(row);

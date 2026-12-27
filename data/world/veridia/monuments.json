@@ -61,14 +61,14 @@
      "lamp": {"color": [255, 206, 130], "intensity": 60.0, "range_m": 70.0, "y": 1.6}
     },
     {"shape": {"kind": "tower", "radius": [1.9, 1.9], "height": 2.4}, "at": [0, 0], "y": 28.9, "on": "free", "look": "concord_block", "tint": [255, 222, 160], "night_glow": 4.0, "masonry": {"course": [2.4, 2.4], "block": [3.0, 3.0], "chipped": 0.0, "missing": 0.0}, "solid": false},
-    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [0.78, 1.89], "y": 28.9, "yaw_deg": 22, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.2}, "solid": false},
-    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [1.89, 0.78], "y": 28.9, "yaw_deg": 67, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.2}, "solid": false},
-    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [1.89, -0.78], "y": 28.9, "yaw_deg": 112, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.2}, "solid": false},
-    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [0.78, -1.89], "y": 28.9, "yaw_deg": 157, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.2}, "solid": false},
-    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [-0.78, -1.89], "y": 28.9, "yaw_deg": 202, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.2}, "solid": false},
-    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [-1.89, -0.78], "y": 28.9, "yaw_deg": 247, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.2}, "solid": false},
-    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [-1.89, 0.78], "y": 28.9, "yaw_deg": 292, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.2}, "solid": false},
-    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [-0.78, 1.89], "y": 28.9, "yaw_deg": 337, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.2}, "solid": false},
+    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [0.78, 1.89], "y": 28.9, "yaw_deg": 22, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.0}, "solid": false},
+    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [1.89, 0.78], "y": 28.9, "yaw_deg": 67, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.0}, "solid": false},
+    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [1.89, -0.78], "y": 28.9, "yaw_deg": 112, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.0}, "solid": false},
+    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [0.78, -1.89], "y": 28.9, "yaw_deg": 157, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.0}, "solid": false},
+    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [-0.78, -1.89], "y": 28.9, "yaw_deg": 202, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.0}, "solid": false},
+    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [-1.89, -0.78], "y": 28.9, "yaw_deg": 247, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.0}, "solid": false},
+    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [-1.89, 0.78], "y": 28.9, "yaw_deg": 292, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.0}, "solid": false},
+    {"shape": {"kind": "block", "size": [0.26, 2.4, 0.26]}, "at": [-0.78, 1.89], "y": 28.9, "yaw_deg": 337, "on": "free", "look": "concord_block", "masonry": {"course": [2.4, 2.4], "block": [0.3, 0.3], "chipped": 0.0}, "solid": false},
     {
      "shape": {
       "kind": "tower",
@@ -183,13 +183,6 @@
     {"shape": {"kind": "prop", "file": "landmarks/sculpt_driftwood_log.glb", "size": [2.59, 0.5, 0.74]}, "at": [9.0, -4.0], "yaw_deg": 110, "sink_m": 0.12, "solid": false},
     {"shape": {"kind": "prop", "file": "landmarks/sculpt_driftwood_log.glb", "size": [2.59, 0.5, 0.74]}, "at": [-3.5, -15.0], "yaw_deg": 10, "sink_m": 0.12, "solid": false},
     {"shape": {"kind": "prop", "file": "landmarks/sculpt_driftwood_log.glb", "size": [2.59, 0.5, 0.74]}, "at": [12.0, -11.0], "yaw_deg": -35, "sink_m": 0.12, "solid": false}
-   ],
-   "fires": [
-    {
-     "at": [2.2, 13.5],
-     "y": 0.9,
-     "size": 0.5
-    }
    ]
   },
   {
@@ -221,10 +214,11 @@
     {
      "shape": {
       "kind": "block",
-      "size": [10, 2.6, 10]
+      "size": [10, 5.0, 10]
      },
      "at": [0, 0],
-     "sink_m": 1.2,
+     "y": -3.6,
+     "on": "free",
      "look": "basalt_block",
      "growth": [0.0, 0.15, 0.35],
      "masonry": {"course": [0.9, 1.2], "block": [1.4, 2.4], "chipped": 0.5}

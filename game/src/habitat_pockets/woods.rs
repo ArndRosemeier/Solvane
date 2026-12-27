@@ -604,7 +604,7 @@ pub(super) fn glade(d: &mut Dress) {
 /// clustered tightly for shade + prominent `prop_termite_mound.glb` on a
 /// bare red-dust patch + textured sandstone boulders & sparse rust shrubs.
 pub(super) fn acacia_island(d: &mut Dress) {
-    let Dress { camps, pk, c, models, hab, solid, r, ref mut rng, ref mut tile, .. } = *d;
+    let Dress { camps, pk, c, models, hab, solid, r, ref rl, ref mut rng, ref mut tile, .. } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let camp_blocked = |x: f32, z: f32| camp_clear(camps, x, z, 0.0);
@@ -684,10 +684,10 @@ pub(super) fn acacia_island(d: &mut Dress) {
         let d = r * rng.range([0.32, 0.85]);
         let p = [pk.at[0] + d * a.cos(), pk.at[1] + d * a.sin()];
         let bsc = rng.range([0.65, 1.25]);
-        let lod =
-            hab.sandstone_boulder[(pk.seed as usize + i) % hab.sandstone_boulder.len()];
+        let boulders = &hab.jointed[rl.rock_family as usize][2];
+        let lod = boulders[(pk.seed as usize + i) % boulders.len()];
         let gh = c.drawn_height(p[0], p[1]);
-        let place = Place::new(p[0], gh - 0.34 * bsc, p[1])
+        let place = Place::new(p[0], gh - 0.16 * bsc, p[1])
             .with_yaw_deg(rng.range([0.0, 360.0]))
             .with_stretch(Vec3::new(bsc * 1.1, bsc * 0.65, bsc));
         place_if_in_tile(tile, hab, lod, place, solid);

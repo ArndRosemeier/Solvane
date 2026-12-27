@@ -63,6 +63,21 @@ pub(super) fn placements(p: &PlannedPocket) -> impl Iterator<Item = Pose<'_>> {
         })
 }
 
+/// Whether the land at `pt` is a wall. A loose stone falls off it: strewn over
+/// a cliff they were black dots on its face.
+pub(super) fn on_a_wall(height: &dyn Fn(f32, f32) -> f32, pt: [f32; 2]) -> bool {
+    let [x, z] = pt;
+    let dx = height(x + 0.5, z) - height(x - 0.5, z);
+    let dz = height(x, z + 0.5) - height(x, z - 0.5);
+    dx.hypot(dz) > 1.1
+}
+
+#[test]
+fn a_loose_stone_lies_on_a_slope_but_not_on_a_wall() {
+    assert!(!on_a_wall(&|x, z| 0.5 * x - 0.5 * z, [3.0, 4.0]));
+    assert!(on_a_wall(&|x, _| 2.0 * x, [3.0, 4.0]));
+}
+
 #[test]
 fn quarantine_palisades_block_the_wings_but_leave_the_road_open() {
     use super::{block, PocketPlan, WalkMap};
@@ -79,6 +94,7 @@ fn quarantine_palisades_block_the_wings_but_leave_the_road_open() {
             spec,
             center_y: 0.,
             bbox: [0.; 4],
+            rock: String::new(),
         }],
         ..PocketPlan::default()
     };

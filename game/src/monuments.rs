@@ -4,6 +4,8 @@
 //! loading thread, and spawned whole, with their solids, by the streamed
 //! tile that holds their middle (like the bridges).
 
+#[cfg(test)]
+mod faults;
 mod shell;
 
 use crate::land::Looks;
@@ -67,6 +69,9 @@ pub fn piece_mesh(p: &PlacedPiece) -> EngineResult<(Mesh, Vec<(Place, Vec3)>)> {
         )?,
         Shape::Block { size } => {
             let s = Vec3::from(*size);
+            // Worn edges (3 cm) would fold the slivers that thick facing
+            // stones leave between them in a thin post.
+            let m = Masonry { depth: m.depth.min(s.x.min(s.z) * 0.27), ..m };
             let mesh = masonry_box(s, &m, seed)?;
             return Ok((mesh, vec![(Place::new(0.0, s.y * 0.5, 0.0), s * 0.5)]));
         }

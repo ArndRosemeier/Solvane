@@ -251,7 +251,12 @@ fn no_wonder_hangs_in_the_air_or_flickers() -> EngineResult<()> {
         let prepared = crate::wonders::prepare(&file, &warrens).unwrap();
         let mut world = World::new();
         crate::wonders::Wonders::spawn(&mut world, prepared, warrens)?;
-        faults += crate::faults::count(w.id(), &world, &|p| in_rock(w, &earth, p));
+        let (rock, scan) = (|p: Vec3| in_rock(w, &earth, p), engine::world::WorldScan::default());
+        // The rim of a crack in a roof is made for the eye below it.
+        let no_eye_above = |p: Vec3| rock(p) || !crate::faults::seen_from_above(&rock, p);
+        faults += crate::faults::hanging(w.id(), &world, &rock, scan)
+            + crate::faults::flickering(w.id(), &world, &rock, scan, 0.02)
+            + crate::faults::inside_out(w.id(), &world, &scan, (&[], Vec3::ZERO), &no_eye_above);
     }
     assert_eq!(faults, 0, "faults printed above");
     Ok(())
@@ -352,7 +357,7 @@ fn what_stands_in_a_dungeon_stands_on_all_of_its_foot() -> EngineResult<()> {
 #[ignore = "slow: dresses every dungeon of Veridia"]
 fn no_face_of_a_dungeon_flickers() -> EngineResult<()> {
     let (mut worst, mut causes) = ((0., String::new()), 0);
-    each_dungeon(|id, middle, pieces, _, _, _| {
+    each_dungeon(|id, middle, pieces, rock, _, _| {
         let notes = crate::flicker::notes();
         // (In a world, which knows every piece's texture and tint: two surfaces
         // of one colour and different stuff flicker too.)
@@ -369,7 +374,8 @@ fn no_face_of_a_dungeon_flickers() -> EngineResult<()> {
         assert!(found.notes.is_empty(), "{id}: {:?}", found.notes);
         println!("{id}, places from {middle}: {}", found.summary(25));
         causes += crate::flicker::Flickers::in_world(&world, &notes, middle, "-", |_| false).print(id, (120, 0.9));
-        causes += crate::faults::inside_out(id, &world, &scan, (&notes, middle));
+        let no_eye_above = |p: Vec3| rock(p) || !crate::faults::seen_from_above(&*rock, p);
+        causes += crate::faults::inside_out(id, &world, &scan, (&notes, middle), &no_eye_above);
         for s in found.spots(2.) {
             if s.area > worst.0 {
                 worst = (s.area, id.to_owned());
@@ -472,7 +478,7 @@ fn report(
             s.gap * 1000.
         );
     }
-    faults += crate::faults::inside_out(site, world, &scan, (&[], Vec3::ZERO));
+    faults += crate::faults::inside_out(site, world, &scan, (&[], Vec3::ZERO), ground);
     let hanging = world.find_floating_with(&FloatScan {
         ground: Some(ground),
         world: scan,
