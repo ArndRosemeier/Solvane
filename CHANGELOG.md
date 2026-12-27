@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.976 (2026-12-27)
+
+- The game's log no longer names doorways as things that are missing from the picture, so its few lines are left
+  for a real loss, such as a rock that is there but not drawn (Engine 0.614).
+
 ## 0.975 (2026-12-27)
 
 - **Windows no longer collide with anything.** While a window is open (an ability with its training room, the
