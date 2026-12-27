@@ -287,6 +287,7 @@ a window or a GPU. They cover what is wider than a hand and stands where a body 
 | `no_small_place_hangs_in_the_air_flickers_or_is_walked_through` | small places, signposts, milestones | |
 | `nothing_solid_in_a_dungeon_is_walked_through` | dungeons (the last one, `veil_of_flame`, takes more than 15 minutes and 6 GB: run the others one by one, or stop there) | `DUNGEON=<id>` |
 | `nothing_solid_in_a_town_is_walked_through` | towns | `FLICKER_TOWN=<id>` |
+| `no_creature_stands_inside_a_towns_things` | the other way round: creatures placed at a town or on its landmarks stand clear and can walk away | `FLICKER_TOWN=<id>` |
 
 A name that fits nothing makes the test fail and lists the names there are, so a passed run has checked
 something. A quarter goes by its town: Iron Gate is part of `khaz_durn`, Winter Moot of `kraghold`.

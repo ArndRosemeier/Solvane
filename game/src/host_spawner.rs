@@ -670,6 +670,7 @@ impl Host {
             boss,
             seabed,
             underground,
+            perched: cm.perch_y.is_some(),
             unit,
             camp: c,
             variant,
