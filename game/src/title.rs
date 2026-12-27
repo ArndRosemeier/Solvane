@@ -2394,6 +2394,11 @@ impl Title {
         Ok(())
     }
 
+    /// The room has faded in, or somebody was in a hurry.
+    pub fn appeared(&self, now: f32) -> bool {
+        self.age(now) >= INTRO_S
+    }
+
     /// Whether the plates take the pointer and keys (`false` while the
     /// Settings screen is open over the room).
     pub fn set_listening(&mut self, on: bool) {

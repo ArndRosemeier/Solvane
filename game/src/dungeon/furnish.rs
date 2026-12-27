@@ -7,10 +7,11 @@
 //! dungeon from the start: only what one sees and bumps into comes later.
 
 use super::*;
+use crate::pieces::Pieces;
+pub use crate::pieces::Share;
 use engine::parallel::Job;
-use std::collections::VecDeque;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 /// How far beyond the distance its things are drawn at a dungeon is begun:
 /// a rider at a gallop needs 15 s for it.
@@ -19,33 +20,6 @@ const AHEAD_M: f32 = 250.0;
 const BOXES: usize = 64;
 /// Shapes that only stop a walker in one piece: they are cheap.
 const SOLIDS: usize = 512;
-
-/// How much of a dungeon one frame takes in. At least one piece goes in.
-#[derive(Clone, Copy, Debug)]
-pub struct Share {
-    pub time: Duration,
-    /// What the graphics card has to take in the same frame.
-    pub vertices: usize,
-}
-
-impl Share {
-    /// For a frame that somebody sees.
-    pub const SEEN: Share = Share { time: Duration::from_millis(1), vertices: 60_000 };
-
-    /// Behind a flight: drawn, but nobody steers.
-    pub const FLIGHT: Share = Share { time: Duration::from_millis(6), vertices: 400_000 };
-
-    /// What a frame of play has time to spare for; `None`: nothing in this one.
-    fn spare(world: &mut World) -> Option<Share> {
-        let time = Duration::try_from_secs_f32(world.spare_ms("dungeon") / 1000.0).unwrap_or(Duration::MAX);
-        (!time.is_zero()).then(|| Share { time: time.min(Self::SEEN.time), ..Self::SEEN })
-    }
-
-    /// Behind the loading screen.
-    pub fn covered(time: Duration) -> Share {
-        Share { time, vertices: usize::MAX }
-    }
-}
 
 /// What all dungeons share in the world.
 #[derive(Default)]
@@ -57,13 +31,8 @@ pub(super) struct Kept {
     litter: crate::cave_litter::Owners,
 }
 
-type Put = Box<dyn FnOnce(&mut World, &mut Kept, &mut DungeonShown) -> EngineResult<()> + Send>;
-
 /// One dungeon on its way into the world.
-pub(super) struct Coming {
-    pieces: VecDeque<(usize, Put)>,
-    shown: DungeonShown,
-}
+pub(super) type Coming = Pieces<DungeonShown, Kept>;
 
 /// Mutate only via [`Furnisher::step`].
 enum Stage {
@@ -225,7 +194,7 @@ impl Furnisher {
         if let Some(k) = self.stages.iter().position(|s| matches!(s, Stage::Coming(_))) {
             let Stage::Coming(coming) = &mut self.stages[k] else { unreachable!() };
             let began = Instant::now();
-            let Some(some) = share.or_else(|| Share::spare(world)) else { return Ok(None) };
+            let Some(some) = share.or_else(|| Share::spare(world, "dungeon")) else { return Ok(None) };
             let all = coming.some(world, &mut self.kept, some)?;
             if share.is_none() {
                 world.spend_spare(began);
@@ -234,7 +203,7 @@ impl Furnisher {
                 return Ok(None);
             }
             let Stage::Coming(coming) = std::mem::replace(&mut self.stages[k], Stage::Stands) else { unreachable!() };
-            return Ok(Some((k, coming.shown)));
+            return Ok(Some((k, coming.made)));
         }
         self.begin_near(near, alone)?;
         Ok(None)
@@ -263,7 +232,7 @@ impl Furnisher {
             let cave = crate::shelf::fetch(&format!("dungeon {}", warren.id()), print, || {
                 PreparedCave::prepare(warren, &looks[k], &height, &unlit[k])
             })?;
-            Ok(Coming::new(warren, cave, &props))
+            Ok(come(warren, cave, &props))
         };
         let job = Job::start("dungeon", move || if alone { one_thread().install(make) } else { engine::parallel::on_background_threads(make) });
         self.stages[k] = Stage::Making(job?);
@@ -285,204 +254,150 @@ fn one_thread() -> &'static rayon::ThreadPool {
     })
 }
 
-impl Coming {
-    /// `cave` cut into pieces, each no more than one frame can take. The
-    /// copies are made here, on the thread that made the dungeon.
-    pub(super) fn new(warren: &Warren, cave: PreparedCave, props: &DungeonProps) -> Self {
-        let shown = DungeonShown { embers: embers::of(warren), ..DungeonShown::default() };
-        let mut coming = Coming { pieces: VecDeque::new(), shown };
-        let PreparedCave {
-            ladders, live, until, drops, rotors, spills, reveal, grille, seen, lamps, fires, anchors,
-            litter, stands, solids, bodies, rings, flames, glows, surfaces, waters,
-        } = cave;
-        coming.shown.embers.extend(drops);
-        coming.shown.fires = fires;
-        // What stops a walker first: nobody ever walks through what shows.
-        let (batches, mut models, blocks) = litter.parts();
-        let boxes: Vec<_> = solids.into_iter().chain(blocks).collect();
-        for some in boxes.chunks(BOXES) {
-            let some = some.to_vec();
-            coming.put(0, move |world, _, _| {
-                for (place, half) in some {
-                    world.add_collider_box(place, half)?;
-                }
-                Ok(())
-            });
-        }
-        let stood = stands.iter().flat_map(|(name, places)| prop_bodies::solids(&props.bodies[name], places));
-        let stops: Vec<_> = bodies.into_iter().chain(stood).collect();
-        for some in stops.chunks(SOLIDS) {
-            let some = some.to_vec();
-            coming.put(0, move |world, _, _| world.add_solids(some).map(|_| ()));
-        }
-        let always = live.into_iter().map(|l| (l, None));
-        for (landmarks::Live { mesh, at, name, material }, quest) in always.chain(until.into_iter().map(|(l, q)| (l, Some(q)))) {
-            coming.put(mesh.vertex_count(), move |world, kept, shown| {
-                let id = world.place_prepared(mesh, at)?;
-                let mat = shared_material(world, &mut kept.materials, name, || material)?;
-                world.set_custom_material(id, mat)?;
-                world.set_casts_shadow(id, false)?;
-                shown.entities.push(id);
-                shown.until.extend(quest.map(|q| (id, q)));
-                Ok(())
-            });
-        }
-        if let Some(gate) = grille {
-            coming.put(0, move |world, _, shown| {
-                shown.grille = Some(gate.spawn(world, &mut shown.entities)?);
-                Ok(())
-            });
-        }
-        if let Some(view) = reveal {
-            coming.put(Share::SEEN.vertices, move |world, kept, shown| {
-                let water = hoist::water_for(&mut kept.falls, world)?.clone();
-                shown.reveal = Some(view.spawn(world, &mut shown.entities, water)?);
-                Ok(())
-            });
-        }
-        for fall in spills {
-            coming.put(0, move |world, kept, shown| {
-                let water = hoist::water_for(&mut kept.falls, world)?.clone();
-                shown.spills.push(fall.spawn(water));
-                Ok(())
-            });
-        }
-        for wheel in rotors {
-            coming.put(wheel.part().0.vertex_count(), move |world, _, shown| {
-                let rotor = wheel.spawn(world)?;
-                shown.entities.push(rotor.entity);
-                shown.rotors.push(rotor);
-                Ok(())
-            });
-        }
-        for prepared in ladders {
-            coming.put(0, move |world, _, shown| {
-                let ladder = prepared.spawn(world)?;
-                shown.entities.extend([ladder.lid, ladder.posts]);
-                shown.ladders.push(ladder);
-                Ok(())
-            });
-        }
-        for (mesh, at) in rings.into_iter().chain(surfaces) {
-            coming.put(mesh.vertex_count(), move |world, _, shown| {
-                shown.entities.push(world.place_prepared(mesh, at)?);
-                Ok(())
-            });
-        }
-        for (hull, at) in flames {
-            coming.put(hull.vertex_count(), move |world, kept, shown| {
-                let burning = shared_material(world, &mut kept.materials, "fire", fires::material)?;
-                let id = world.place_prepared(hull, at)?;
-                world.set_custom_material(id, burning)?;
-                world.set_casts_shadow(id, false)?;
-                shown.entities.push(id);
-                Ok(())
-            });
-        }
-        for lamp in lamps {
-            coming.put(0, move |world, _, shown| {
-                if let Some(dust) = dust_in(&lamp) {
-                    world.local_fog_mut().spawn(dust)?;
-                }
-                shown.lamps.push(world.add_lamp(lamp)?);
-                Ok(())
-            });
-        }
-        if let Some(rocks) = props.rocks.clone() {
-            coming.put(0, move |world, _, _| anchors.spawn(world, &rocks, seen));
-        }
-        for batch in batches {
-            let model = models.remove(&batch.0);
-            let vertices = model.iter().flatten().map(|(mesh, _)| mesh.vertex_count()).sum();
-            coming.put(vertices, move |world, kept, shown| {
-                shown.litter += batch.1.len();
-                crate::cave_litter::spawn_batch(world, batch, model, &mut kept.litter)
-            });
-        }
-        for (name, places) in stands {
-            coming.shown.props += places.len();
-            let soft = props.bodies[&name].is_empty();
-            for mesh in &props.meshes[&name] {
-                let (mesh, places, name) = (mesh.clone(), places.clone(), name.clone());
-                coming.put(mesh.vertex_count(), move |world, _, _| {
-                    let id = world.spawn_lod_prepared(vec![(mesh, seen)])?;
-                    for level in world.lod_levels(id)? {
-                        world.set_name(level, name.as_str());
-                        world.set_passable(level, soft)?;
-                    }
-                    world.set_lod_places(id, &places)
-                });
+/// `cave` cut into pieces, each no more than one frame can take. The
+/// copies are made here, on the thread that made the dungeon.
+pub(super) fn come(warren: &Warren, cave: PreparedCave, props: &DungeonProps) -> Coming {
+    let shown = DungeonShown { embers: embers::of(warren), ..DungeonShown::default() };
+    let mut coming = Coming::new(shown);
+    let PreparedCave {
+        ladders, live, until, drops, rotors, spills, reveal, grille, seen, lamps, fires, anchors,
+        litter, stands, solids, bodies, rings, flames, glows, surfaces, waters,
+    } = cave;
+    coming.made.embers.extend(drops);
+    coming.made.fires = fires;
+    // What stops a walker first: nobody ever walks through what shows.
+    let (batches, mut models, blocks) = litter.parts();
+    let boxes: Vec<_> = solids.into_iter().chain(blocks).collect();
+    for some in boxes.chunks(BOXES) {
+        let some = some.to_vec();
+        coming.put(0, move |world, _, _| {
+            for (place, half) in some {
+                world.add_collider_box(place, half)?;
             }
-        }
-        for (mesh, places) in glows {
-            coming.lod(mesh, places, seen);
-        }
-        for water in waters {
-            coming.put(0, move |world, _, _| world.add_still_water(water).map(|_| ()));
-        }
-        coming
+            Ok(())
+        });
     }
-
-    fn put(&mut self, vertices: usize, put: impl FnOnce(&mut World, &mut Kept, &mut DungeonShown) -> EngineResult<()> + Send + 'static) {
-        self.pieces.push_back((vertices, Box::new(put)));
+    let stood = stands.iter().flat_map(|(name, places)| prop_bodies::solids(&props.bodies[name], places));
+    let stops: Vec<_> = bodies.into_iter().chain(stood).collect();
+    for some in stops.chunks(SOLIDS) {
+        let some = some.to_vec();
+        coming.put(0, move |world, _, _| world.add_solids(some).map(|_| ()));
     }
-
-    fn lod(&mut self, mesh: PreparedMesh, places: Vec<Place>, seen: f32) {
-        self.put(mesh.vertex_count(), move |world, _, _| {
+    let always = live.into_iter().map(|l| (l, None));
+    for (landmarks::Live { mesh, at, name, material }, quest) in always.chain(until.into_iter().map(|(l, q)| (l, Some(q)))) {
+        coming.put(mesh.vertex_count(), move |world, kept, shown| {
+            let id = world.place_prepared(mesh, at)?;
+            let mat = shared_material(world, &mut kept.materials, name, || material)?;
+            world.set_custom_material(id, mat)?;
+            world.set_casts_shadow(id, false)?;
+            shown.entities.push(id);
+            shown.until.extend(quest.map(|q| (id, q)));
+            Ok(())
+        });
+    }
+    if let Some(gate) = grille {
+        coming.put(0, move |world, _, shown| {
+            shown.grille = Some(gate.spawn(world, &mut shown.entities)?);
+            Ok(())
+        });
+    }
+    if let Some(view) = reveal {
+        coming.put(Share::SEEN.vertices, move |world, kept, shown| {
+            let water = hoist::water_for(&mut kept.falls, world)?.clone();
+            shown.reveal = Some(view.spawn(world, &mut shown.entities, water)?);
+            Ok(())
+        });
+    }
+    for fall in spills {
+        coming.put(0, move |world, kept, shown| {
+            let water = hoist::water_for(&mut kept.falls, world)?.clone();
+            shown.spills.push(fall.spawn(water));
+            Ok(())
+        });
+    }
+    for wheel in rotors {
+        coming.put(wheel.part().0.vertex_count(), move |world, _, shown| {
+            let rotor = wheel.spawn(world)?;
+            shown.entities.push(rotor.entity);
+            shown.rotors.push(rotor);
+            Ok(())
+        });
+    }
+    for prepared in ladders {
+        coming.put(0, move |world, _, shown| {
+            let ladder = prepared.spawn(world)?;
+            shown.entities.extend([ladder.lid, ladder.posts]);
+            shown.ladders.push(ladder);
+            Ok(())
+        });
+    }
+    for (mesh, at) in rings.into_iter().chain(surfaces) {
+        coming.put(mesh.vertex_count(), move |world, _, shown| {
+            shown.entities.push(world.place_prepared(mesh, at)?);
+            Ok(())
+        });
+    }
+    for (hull, at) in flames {
+        coming.put(hull.vertex_count(), move |world, kept, shown| {
+            let burning = shared_material(world, &mut kept.materials, "fire", fires::material)?;
+            let id = world.place_prepared(hull, at)?;
+            world.set_custom_material(id, burning)?;
+            world.set_casts_shadow(id, false)?;
+            shown.entities.push(id);
+            Ok(())
+        });
+    }
+    for lamp in lamps {
+        coming.put(0, move |world, _, shown| {
+            if let Some(dust) = dust_in(&lamp) {
+                world.local_fog_mut().spawn(dust)?;
+            }
+            shown.lamps.push(world.add_lamp(lamp)?);
+            Ok(())
+        });
+    }
+    if let Some(rocks) = props.rocks.clone() {
+        coming.put(0, move |world, _, _| anchors.spawn(world, &rocks, seen));
+    }
+    for batch in batches {
+        let model = models.remove(&batch.0);
+        let vertices = model.iter().flatten().map(|(mesh, _)| mesh.vertex_count()).sum();
+        coming.put(vertices, move |world, kept, shown| {
+            shown.litter += batch.1.len();
+            crate::cave_litter::spawn_batch(world, batch, model, &mut kept.litter)
+        });
+    }
+    for (name, places) in stands {
+        coming.made.props += places.len();
+        let soft = props.bodies[&name].is_empty();
+        for mesh in &props.meshes[&name] {
+            let (mesh, places, name) = (mesh.clone(), places.clone(), name.clone());
+            coming.put(mesh.vertex_count(), move |world, _, _| {
+                let id = world.spawn_lod_prepared(vec![(mesh, seen)])?;
+                for level in world.lod_levels(id)? {
+                    world.set_name(level, name.as_str());
+                    world.set_passable(level, soft)?;
+                }
+                world.set_lod_places(id, &places)
+            });
+        }
+    }
+    for (mesh, places) in glows {
+        coming.put(mesh.vertex_count(), move |world, _, _| {
             let id = world.spawn_lod_prepared(vec![(mesh, seen)])?;
             world.set_lod_places(id, &places)
         });
     }
-
-    /// Puts pieces in until `share` is used up: whether all are in.
-    fn some(&mut self, world: &mut World, kept: &mut Kept, share: Share) -> EngineResult<bool> {
-        let began = Instant::now();
-        let time = if engine::env::verify_run() { Duration::MAX } else { share.time };
-        let mut vertices = 0;
-        while let Some((n, put)) = self.pieces.pop_front() {
-            put(world, kept, &mut self.shown)?;
-            vertices += n;
-            if vertices >= share.vertices || began.elapsed() >= time || world.picture_budget_spent() {
-                break;
-            }
-        }
-        Ok(self.pieces.is_empty())
+    for water in waters {
+        coming.put(0, move |world, _, _| world.add_still_water(water).map(|_| ()));
     }
-
-    /// The whole dungeon in one go (calibration, tests).
-    pub(super) fn all(mut self, world: &mut World, kept: &mut Kept) -> EngineResult<DungeonShown> {
-        while !self.some(world, kept, Share::covered(Duration::MAX))? {}
-        Ok(self.shown)
-    }
+    coming
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn box_of(places: usize) -> Coming {
-        let mut coming = Coming { pieces: VecDeque::new(), shown: DungeonShown::default() };
-        for _ in 0..places {
-            let mesh = Shape::box_at((0., 0., 0.), (1., 1., 1.), rgb(200, 190, 180)).unwrap().prepare();
-            coming.lod(mesh, vec![Place::default()], 100.);
-        }
-        coming
-    }
-
-    #[test]
-    fn a_seen_frame_takes_a_part_of_a_dungeon_and_a_covered_one_all_of_it() {
-        let mut world = World::new();
-        let mut coming = box_of(5);
-        let two = Share { time: Duration::MAX, vertices: 2 * coming.pieces[0].0 };
-        assert!(!coming.some(&mut world, &mut Kept::default(), two).unwrap());
-        assert_eq!((world.entity_count(), coming.pieces.len()), (2, 3));
-        assert!(coming.some(&mut world, &mut Kept::default(), Share::covered(Duration::MAX)).unwrap());
-        assert_eq!(world.entity_count(), 5);
-        // Even without any time something goes in, or it would never end.
-        let mut slow = box_of(2);
-        assert!(!slow.some(&mut world, &mut Kept::default(), Share { time: Duration::ZERO, vertices: 1 }).unwrap());
-        assert!(slow.some(&mut world, &mut Kept::default(), Share { time: Duration::ZERO, vertices: 1 }).unwrap());
-    }
+    use std::time::Duration;
 
     #[test]
     #[ignore = "slow: builds the whole continent and furnishes a dungeon"]
@@ -508,7 +423,12 @@ mod tests {
                     assert!(land.dungeons[which].apart(there.x, there.z) < AHEAD_M + 1200.);
                     lamps += shown.lamps.len();
                 }
-                None => std::thread::sleep(Duration::from_millis(2)),
+                // How long the thread takes is the machine's affair.
+                None if all.stages.iter().any(|s| matches!(s, Stage::Making(_))) => {
+                    std::thread::sleep(Duration::from_millis(2));
+                    continue;
+                }
+                None => {}
             }
             frames += 1;
             assert!(frames < 60_000, "it never stands");

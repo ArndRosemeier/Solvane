@@ -2217,8 +2217,10 @@ fn spring_steam(over: Vec3, rx: f32, rz: f32) -> ParticleEmitter {
         .with_silhouette(ParticleSilhouette::Puff)
         .with_blend(ParticleBlend::Alpha)
         .with_lighting(0.45)
-        .with_color(Color::rgba(236, 240, 244, 96))
-        .with_secondary_color(Color::rgba(226, 232, 238, 10))
+        // One looks through several basins at once, and a puff is lighter than
+        // its colour: three times as dense and whiter, they were one glaring wall.
+        .with_color(Color::rgba(186, 190, 194, 38))
+        .with_secondary_color(Color::rgba(190, 196, 202, 6))
         .with_size(1.4)
         .with_size_variation(0.45)
         .with_size_over_life(SizeOverLife::Expand)

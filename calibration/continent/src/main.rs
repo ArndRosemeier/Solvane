@@ -262,7 +262,9 @@ fn main() -> EngineResult<()> {
     let settings = Settings::default()
         .window(WIDTH, HEIGHT)
         .vsync(false)
-        .quality(quality);
+        // CONT_STEP=0.1: long frames, so that steam and smoke have time to rise.
+        .fixed_dt(num("CONT_STEP", 1.0 / 60.0));
+    let settings = settings.quality(quality);
     let out = root().join("../../target/continent");
     std::fs::create_dir_all(&out).ok();
     let mut log = std::fs::File::create(out.join("frames.csv")).map_err(bad)?;
