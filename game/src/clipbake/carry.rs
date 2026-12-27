@@ -32,6 +32,14 @@ pub fn under_hand_m(model: &AnimatedModel, share: f32) -> Option<f32> {
     Some(rest(model, "upperarm_r")?.w_axis.y * share)
 }
 
+/// How large a body is built beside the one that carrying and stowing are
+/// written for, by the length of its arm.
+pub fn build_of(model: &AnimatedModel) -> Option<f32> {
+    let at = |n: &str| Some(rest(model, n)?.w_axis.truncate());
+    let elbow = at("lowerarm_r")?;
+    Some((at("upperarm_r")?.distance(elbow) + elbow.distance(at("hand_r")?)) / ARM_M)
+}
+
 /// One arm of a skeleton, at rest and by its joints.
 struct Arm {
     /// Collar, upper arm, forearm, hand.

@@ -10,7 +10,7 @@
 
 mod carry;
 
-pub use carry::under_hand_m;
+pub use carry::{build_of, under_hand_m};
 
 use crate::clips::ClipBook;
 use actors_core::math::{quat_from_to, quat_mul};
