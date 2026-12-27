@@ -2120,7 +2120,7 @@ fn spawn_crown_scar(
         batch.lod(
             family,
             i,
-            Place::new(x, y - 0.40 * s, z)
+            Place::new(x, y - 0.48 * s, z)
                 .with_yaw_deg(a.to_degrees() + rng.range([-32.0, 32.0]))
                 .with_pitch_deg(rng.range([-8.0, 14.0]))
                 .with_stretch(Vec3::new(s * 1.18, s * 0.78, s * 0.96))
