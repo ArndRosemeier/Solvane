@@ -541,6 +541,9 @@ pub struct Active {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[serde(deny_unknown_fields)]
 pub struct QuestLog {
+    /// Follow-up reminders only. Mutate only via QuestBook::put_lead_away.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    dismissed_leads: BTreeSet<String>,
     /// Personal boss credit toward the Loom-Key, independent of active errands.
     #[serde(default)]
     pub seals: BTreeSet<String>,
@@ -586,6 +589,9 @@ pub enum News {
         reward: Reward,
     },
     Abandoned {
+        quest: String,
+    },
+    LeadDismissed {
         quest: String,
     },
 }
@@ -1497,9 +1503,10 @@ impl QuestBook {
 
     /// Gives `quest` up (it may be taken again).
     pub fn abandon(&self, log: &mut QuestLog, quest: &str) -> Option<News> {
-        log.active.remove(quest).map(|_| News::Abandoned {
-            quest: quest.to_string(),
-        })
+        log.active.remove(quest)?;
+        // Giving up a job should never replace it with a reminder to take it.
+        self.put_lead_away(log, quest);
+        Some(News::Abandoned { quest: quest.to_string() })
     }
 
     /// The character killed (or helped kill) a `creature`: kill steps count.

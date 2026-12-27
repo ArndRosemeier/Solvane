@@ -2068,12 +2068,12 @@ impl Host {
             }
             Intent::Release => self.release(who),
             Intent::Loot { corpse, index } => self.loot(who, corpse as UnitId, index.map(|i| i as usize)),
-            Intent::Converse { person, keyword, choices } =>
-                self.talk(who, &person, keyword.as_deref(), Some(&choices)),
+            Intent::Converse { person, keyword, choices } => self.talk(who, &person, keyword.as_deref(), Some(&choices)),
             Intent::Hail { person } => self.talk(who, &person, None, None),
             Intent::Ask { person, keyword } => self.talk(who, &person, Some(&keyword), None),
             Intent::AcceptQuest(quest) => self.accept_quest(who, &quest),
             Intent::AbandonQuest(quest) => self.abandon_quest(who, &quest),
+            Intent::DismissLead(quest) => self.dismiss_lead(who, &quest),
             Intent::Trade(op) => self.trade(who, op),
             Intent::Service(op) => self.serve(who, op),
             Intent::HomeStone | Intent::Dungeonometer => self.use_kept(who, &intent),

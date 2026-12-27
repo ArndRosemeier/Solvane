@@ -81,7 +81,7 @@ impl QuestUi {
     }
 
     /// The journal's page of a lead.
-    pub(super) fn lead_page(&mut self, ui: &SkinUi, page: &Book, book: &QuestBook, log: &QuestLog, level: u32, lead: &Lead) {
+    pub(super) fn lead_page(&self, ui: &SkinUi, page: &Book, book: &QuestBook, log: &QuestLog, level: u32, lead: &Lead) {
         let r = page.right.min + vec2(56., 44.);
         let w = page.right.width() - 112.;
         let q = lead.quest;
@@ -94,17 +94,12 @@ impl QuestUi {
         });
         let mut at = r + vec2(0., 94.);
         for (heading, words) in [
-            ("Where to go", format!("{} {work}", self.see(giver))),
+            ("Optional lead", format!("{} {work} You can dismiss this reminder and ask again later.", self.see(giver))),
             ("What led here", format!("{}\n{}", lead.after.title, self.spoken(lead.after.completion(log)))),
         ] {
             ui.ink_label(page, at, Align2::LEFT_TOP, heading, "ink_label", 0.25, 0.);
             let (h, _) = ui.ink_text(page, at + vec2(0., 36.), w, &words, "ink_note", 0.32);
             at.y += h + 58.;
-        }
-        let track = Rect::from_min_size(pos2(r.x, page.right.max.y - 90.), vec2(w * 0.42, 40.));
-        let tracked = self.pages.tracked.as_ref() == Some(&q.id);
-        if ui.button("track", track, if tracked { "Untrack" } else { "Track" }, ButtonKind::Normal, true).clicked {
-            self.pages.toggle_tracking(&q.id);
         }
     }
 
@@ -119,7 +114,9 @@ mod tests {
     use super::*;
 
     fn done(ids: &[&str]) -> QuestLog {
-        QuestLog { done: ids.iter().map(|id| id.to_string()).collect(), ..QuestLog::default() }
+        let mut log = QuestLog::default();
+        log.done.extend(ids.iter().map(|id| id.to_string()));
+        log
     }
 
     #[test]
@@ -142,6 +139,26 @@ mod tests {
         book.accept(&mut log, next, 8).unwrap();
         assert!(!ids(&ui, &log, 8).iter().any(|id| id == next));
         assert_eq!(ui.pages.preferred(&log, &[]), Some(next));
+    }
+
+    #[test]
+    fn a_dismissed_tenant_leaves_the_tracker_and_map_even_when_pinned() {
+        let rules = solvane_rules::test_rules();
+        let book = QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), rules).unwrap();
+        let mut ui = QuestUi::new(&crate::game_root().join("ui"), rules, Default::default()).unwrap();
+        let mut log = done(&["number_twelve"]);
+        let id = "the_upstairs_rats";
+        ui.track(id);
+        ui.select_quest(Some(id.into()));
+        assert_eq!(ui.map_contact(&book, &log, 3.into()), Some("vela_velvet"));
+        let news = book.dismiss_lead(&mut log, id, 3.into()).unwrap();
+        assert!(ui.hud_leads(&book, &log, 3.into()).iter().all(|l| l.quest.id != id));
+        assert_ne!(ui.map_contact(&book, &log, 3.into()), Some("vela_velvet"));
+        let event = Event::Quest { who: PlayerId(1), news };
+        ui.on_event(&event, PlayerId(2), &book, 1.);
+        assert_eq!(ui.pages.tracked.as_deref(), Some(id));
+        ui.on_event(&event, PlayerId(1), &book, 1.);
+        assert!(ui.pages.tracked.is_none() && ui.picked.is_none());
     }
 
     #[test]
