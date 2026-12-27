@@ -437,6 +437,16 @@ impl Ctx<'_> {
         (!c.is_empty()).then(|| format!("Costs {} every second while it is up", c.join(" + ")))
     }
 
+    fn charm_immunities(&self, out: &mut Vec<String>) {
+        let ranks: Vec<_> = self.rules.mobs.ranks.iter()
+            .filter(|(_, rule)| rule.immune.contains(&Cc::Charm))
+            .map(|(&rank, _)| self.rules.ui.rank_names.of(rank).word.as_str())
+            .collect();
+        if !ranks.is_empty() {
+            out.push(format!("Immune ranks · {}", ranks.join(", ")));
+        }
+    }
+
     fn status(&self, s: &StatusDef, out: &mut Vec<String>) {
         let who = self.who(s.on);
         let dur = if !s.toggle && s.duration > 0.0 {
@@ -468,13 +478,7 @@ impl Ctx<'_> {
             }
             out.push(l);
             if c == Cc::Charm {
-                let ranks: Vec<_> = self.rules.mobs.ranks.iter()
-                    .filter(|(_, rule)| rule.immune.contains(&c))
-                    .map(|(&rank, _)| self.rules.ui.rank_names.of(rank).word.as_str())
-                    .collect();
-                if !ranks.is_empty() {
-                    out.push(format!("Immune ranks · {}", ranks.join(", ")));
-                }
+                self.charm_immunities(out);
             }
         }
         if !s.mods.is_empty() {
