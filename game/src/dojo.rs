@@ -77,8 +77,8 @@ struct Run {
 /// The dojo: the room and the drill shown in it.
 pub struct Dojo {
     space: Option<SpaceId>,
-    /// The room, made on a background thread while the game loads; spawned
-    /// once it is ready and the dojo is first shown.
+    /// The room, made on a background thread while the game loads; put into
+    /// the world as soon as it is ready ([`Self::bring_in`]).
     room_job: Option<Job<Result<Vec<Piece>, String>>>,
     room: Vec<EntityId>,
     lamps: Vec<LampId>,
@@ -130,9 +130,25 @@ impl Dojo {
         })
     }
 
-    /// Starts the drill of `ability` for a copy of `of` (the room is made
-    /// the first time). The copy's body stays from the last drill; when
-    /// there is none, `body` hands over the player's drawn body (copied
+    /// Puts the room into the world (its space, its pieces once they are
+    /// built). Asked for on every frame of the loading screen, so that the
+    /// first dialog of a session does not pay for it in one long frame.
+    pub fn bring_in(&mut self, world: &mut World, spells: &SpellFx) -> EngineResult<()> {
+        let space = match self.space {
+            Some(s) => s,
+            None => {
+                let s = world.space("dojo")?;
+                self.space = Some(s);
+                self.fx = Some(spells.for_space(s));
+                s
+            }
+        };
+        self.room_when_ready(world, space)
+    }
+
+    /// Starts the drill of `ability` for a copy of `of` (the room comes in
+    /// now if the loading was over before it was built). The copy's body
+    /// stays from the last drill; when there is none, `body` hands over the player's drawn body (copied
     /// whole, dressed, so it never shows up bare). None: made on a thread
     /// (an illusion is drawn on the player, the copy shows them as they are).
     pub fn show(
@@ -148,16 +164,7 @@ impl Dojo {
             return Ok(());
         }
         self.end_run(world);
-        let space = match self.space {
-            Some(s) => s,
-            None => {
-                let s = world.space("dojo")?;
-                self.space = Some(s);
-                self.fx = Some(spells.for_space(s));
-                s
-            }
-        };
-        self.room_when_ready(world, space)?;
+        self.bring_in(world, spells)?;
         let drill = Drill::new(rules, of, ability, DOJO_AT).map_err(EngineError::InvalidValue)?;
         let copy = drill.tester();
         if self.others.lacks(copy) {
