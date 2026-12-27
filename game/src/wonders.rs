@@ -583,6 +583,28 @@ pub fn rock_near(w: &Warren, p: Vec3) -> Option<(Vec3, Vec3)> {
     (n != Vec3::ZERO).then_some((q + n * 0.02, n))
 }
 
+/// How far from the rock a small lamp hangs (m).
+const LAMP_CLEAR_M: f32 = 0.9;
+
+/// Where to hang the light of a lantern or a crystal at `at`: moved out from
+/// a wall that is near. A hand's width before a wall it lit the one face it
+/// hung in front of, and the next, turned a little away, stayed black: a
+/// hard-edged square of light. In a narrow way it goes as far as there is room.
+pub fn lamp_off_rock(w: &Warren, at: Vec3) -> Vec3 {
+    let Some((rock, out)) = rock_near(w, at) else { return at };
+    let near = at.distance(rock);
+    let deep = |p: Vec3| w.drawn_open(p.to_array());
+    let mut best = at;
+    for k in 1..=3 {
+        let to = near + (LAMP_CLEAR_M - near) * k as f32 / 3.;
+        let p = rock + out * to;
+        if to > near && deep(p) > deep(best) {
+            best = p;
+        }
+    }
+    best
+}
+
 /// Walks from `from` along `dir` through the air until the rock.
 fn wall_along(w: &Warren, from: Vec3, dir: Vec3, max: f32) -> Option<Vec3> {
     let mut t = 0.0;
@@ -1083,7 +1105,7 @@ fn geodes(crystal: &[u8; 4], size_m: &f32, glow: &f32, seed: u64, err: &dyn Fn(E
         .collect::<Vec<_>>();
     if let Some(p) = places.first() {
         out.lamps.push(
-            Lamp::point(p.position + Vec3::Y * 0.6, look.crystal, 0.5, 3.5)
+            Lamp::point(lamp_off_rock(w, p.position + Vec3::Y * 0.6), look.crystal, 0.5, 3.5)
                 .shadows(false),
         );
     }
@@ -1105,7 +1127,7 @@ fn crystals(crystal: &[u8; 4], size_m: &f32, glow: &f32, points: &u32, seed: u64
         .into_iter()
         .map(|(p, s)| {
             out.lamps.push(
-                Lamp::point(p + Vec3::Y * size_m, look.crystal, 0.6, 4.5)
+                Lamp::point(lamp_off_rock(w, p + Vec3::Y * size_m), look.crystal, 0.6, 4.5)
                     .shadows(false),
             );
             Place::new(p.x, p.y, p.z)
@@ -1636,8 +1658,8 @@ fn shallow_pool(
     let c = room.map(pool.bay_offset);
     let level = room.floor(w, c) + pool.depth_m;
     let radius = (room.half.x.min(room.half.z) * pool.radius_frac).max(2.0);
-    let floor = |x: f32, z: f32| room.floor(w, Vec3::new(x, c.y, z));
-    let basin = Basin::new(c, radius, level, seed).fitted(&floor);
+    let floor = |x: f32, z: f32| w.floor_below([x, room.mid.y + 2.0, z], 6.0);
+    let basin = Basin::new(c, radius, level, seed);
     let rim = if pool.phantom_stars {
         rgb(46, 42, 50)
     } else {
@@ -1681,25 +1703,29 @@ fn travertine() -> EngineResult<&'static TextureLayer> {
         .map_err(|e| EngineError::InvalidValue(format!("rimstone texture: {e}")))
 }
 
-/// A shallow pool on a chamber floor: the floor of a cave chamber is flat,
-/// so a lip of crust (rimstone) holds the water, as it does in real caves.
-/// Its shore wanders round the middle, and the water reaches just under the
-/// lip, so the shoreline is where the water meets the lip's inner wall.
+/// The height of a chamber's floor at (x, z), None inside its rock.
+type FloorAt<'a> = &'a dyn Fn(f32, f32) -> Option<f32>;
+
+/// A shallow pool on a chamber floor: where the floor lies lower than the
+/// water a lip of crust (rimstone) holds it, as it does in real caves, and
+/// where the floor or a wall rises out of it that is the shore, with the lip
+/// running on under the rock. The lip's line only ever wanders gently round
+/// the middle: bent in ahead of every rise it folded over itself.
 struct Basin {
     centre: Vec3,
     radius: f32,
     level: f32,
     wobble: [f32; 4],
-    /// How far out the floor stays under the water, round the pool
-    /// (one entry per [`Basin::AROUND`] step; empty until fitted).
-    reach: Vec<f32>,
 }
 
 impl Basin {
     /// Segments round the lip.
     const AROUND: usize = 160;
-    /// Cell of the water's floor samples.
-    const CELL: f32 = 0.2;
+    /// Cell of the water's floor samples: fine enough that the sheet's
+    /// jagged edge fits under the lip.
+    const CELL: f32 = 0.1;
+    /// How far inside the lip's crest the water's last corners lie.
+    const UNDER_LIP: f32 = 0.01;
 
     fn new(centre: Vec3, radius: f32, level: f32, seed: u64) -> Basin {
         let mut r = rng(seed ^ 0x9a1d);
@@ -1708,65 +1734,24 @@ impl Basin {
             radius,
             level,
             wobble: [r() * 6.3, r() * 6.3, r() * 6.3, r() * 6.3],
-            reach: vec![],
         }
-    }
-
-    /// Pull the lip in wherever the chamber floor rises near the water, so
-    /// the floor never pokes through it: walk out from the middle in each
-    /// direction until the floor comes within a hand of the surface, then
-    /// ease the line round the pool so it lobes rather than zigzags.
-    fn fitted(mut self, floor: &dyn Fn(f32, f32) -> f32) -> Basin {
-        const CLEAR: f32 = 0.08;
-        const STEP: f32 = 0.1;
-        let raw: Vec<f32> = (0..Self::AROUND)
-            .map(|k| {
-                let angle = k as f32 / Self::AROUND as f32 * std::f32::consts::TAU;
-                let dir = Vec2::new(angle.cos(), angle.sin());
-                let mut d = STEP;
-                while d < self.radius * 1.2 {
-                    let p = Vec2::new(self.centre.x, self.centre.z) + dir * d;
-                    if floor(p.x, p.y) > self.level - CLEAR {
-                        break;
-                    }
-                    d += STEP;
-                }
-                (d - 0.2).max(self.radius * 0.35)
-            })
-            .collect();
-        // Take the tightest reach nearby, then smooth it: the lip bows in
-        // round a rise without a notch.
-        let n = raw.len();
-        let tight: Vec<f32> = (0..n)
-            .map(|k| (0..7).map(|j| raw[(k + n + j - 3) % n]).fold(f32::INFINITY, f32::min))
-            .collect();
-        self.reach = (0..n)
-            .map(|k| (0..9).map(|j| tight[(k + n + j - 4) % n]).sum::<f32>() / 9.0)
-            .collect();
-        self
     }
 
     /// The lip's crest from the middle, towards `angle` (radians).
     fn shore(&self, angle: f32) -> f32 {
         let [a, b, c, d] = self.wobble;
-        let n = self.reach.len();
-        let fit = if n == 0 {
-            f32::INFINITY
-        } else {
-            let u = angle.rem_euclid(std::f32::consts::TAU) / std::f32::consts::TAU * n as f32;
-            let (k, f) = (u.floor() as usize % n, u.fract());
-            self.reach[k] * (1.0 - f) + self.reach[(k + 1) % n] * f
-        };
-        fit.min(self.radius
+        self.radius
             * (1.0
                 + 0.06 * (3.0 * angle + a).sin()
                 + 0.035 * (5.0 * angle + b).sin()
                 + 0.02 * (9.0 * angle + c).sin()
-                + 0.01 * (17.0 * angle + d).sin()))
+                + 0.01 * (17.0 * angle + d).sin())
     }
 
     /// Engine's still water inside the lip, up under its crest.
-    fn water(&self, floor: &dyn Fn(f32, f32) -> f32) -> EngineResult<StillWater> {
+    /// Its corners stop [`Basin::UNDER_LIP`] short of the crest, so the
+    /// ring of cells round them ends inside the lip on every side.
+    fn water(&self, floor: FloorAt) -> EngineResult<StillWater> {
         let dry = self.level + 1.0;
         let reach = Vec2::splat(self.radius * 1.2 + 1.0);
         let middle = Vec2::new(self.centre.x, self.centre.z);
@@ -1777,10 +1762,10 @@ impl Basin {
             Self::CELL,
             |x, z| {
                 let d = Vec2::new(x, z) - middle;
-                if d.length() > self.shore(d.y.atan2(d.x)) - 0.02 {
+                if d.length() > self.shore(d.y.atan2(d.x)) - Self::UNDER_LIP {
                     return Some(dry);
                 }
-                Some(floor(x, z))
+                Some(floor(x, z).unwrap_or(dry))
             },
         )?
         .joined_to(middle)
@@ -1819,7 +1804,7 @@ impl Basin {
     /// The lip's points round the pool (rows across it), relative to the
     /// pool's middle at y 0: lobed, lumpy and uneven all round, the way
     /// rimstone grows, never a smooth band.
-    fn lip(&self, floor: &dyn Fn(f32, f32) -> f32) -> Vec<[Vec3; 13]> {
+    fn lip(&self, floor: FloorAt) -> Vec<[Vec3; 13]> {
         let mut r = rng(self.wobble[0].to_bits() as u64);
         let [a, b, c, d] = self.wobble;
         let lump = |t: f32| {
@@ -1847,13 +1832,17 @@ impl Basin {
                     };
                     let dist = crest + out * spread + scallop + (r() - 0.5) * 0.03;
                     let (x, z) = (dir.x * dist, dir.y * dist);
-                    let ground = floor(self.centre.x + x, self.centre.z + z);
                     let y = match over {
                         Some(h) => {
                             let rise = if h > 0.0 { bump } else { bump * 0.5 };
-                            (self.level + h + rise + (r() - 0.5) * 0.012).max(ground + 0.03)
+                            self.level + h + rise + (r() - 0.5) * 0.012
                         }
-                        None => ground - 0.04,
+                        // Its foot: on the floor, or under it where the floor
+                        // (or a wall) stands higher than the water.
+                        None => {
+                            let ground = floor(self.centre.x + x, self.centre.z + z);
+                            ground.map_or(self.level, |g| g.min(self.level)) - 0.04
+                        }
                     };
                     Vec3::new(x, y, z)
                 })
@@ -1864,7 +1853,7 @@ impl Basin {
     /// The rimstone lip round the pool, standing on the floor: a steep wall
     /// inside, a long slope outside. Built round the pool's middle at y 0
     /// (place it at the middle's x and z).
-    fn rim(&self, floor: &dyn Fn(f32, f32) -> f32, color: Color) -> EngineResult<Mesh> {
+    fn rim(&self, floor: FloorAt, color: Color) -> EngineResult<Mesh> {
         let mut r = rng(self.wobble[1].to_bits() as u64);
         let mut m = Mesh::new();
         let mut rows = vec![];
@@ -1887,8 +1876,9 @@ impl Basin {
         for k in 0..Self::AROUND {
             let (a, b) = (&rows[k], &rows[(k + 1) % Self::AROUND]);
             for i in 0..Self::PROFILE.len() - 1 {
-                // Seen from above: inside to outside along a row.
-                m.add_quad(a[i], a[i + 1], b[i + 1], b[i])?;
+                // It looks up, and in over the water: x towards z round the
+                // pool runs clockwise seen from above.
+                m.add_quad(a[i], b[i], b[i + 1], a[i + 1])?;
             }
         }
         m.set_surface_material(SurfaceMaterial {
@@ -2796,7 +2786,7 @@ mod tests {
             let y = room.floor(w, p);
             assert!((y - ground).abs() < 0.25, "room_2 is not flat at {a}: {y} vs {ground}");
         }
-        let floor = |_: f32, _: f32| ground;
+        let floor = |_: f32, _: f32| Some(ground);
         let water = basin.water(&floor).unwrap();
         assert_eq!(water.surface_at(c.x, c.z), Some(level));
         for k in 0..16 {
@@ -2808,7 +2798,13 @@ mod tests {
                 "water past the lip at {a}"
             );
         }
-        assert!(basin.rim(&floor, rgb(200, 200, 190)).is_ok());
+        // Every face of the lip looks up: turned over, its near side was not
+        // drawn at all and the squares of the water's edge lay bare there.
+        let rim = basin.rim(&floor, rgb(200, 200, 190)).unwrap().build();
+        for t in rim.indices.chunks_exact(3) {
+            let [a, b, c] = [0, 1, 2].map(|i| rim.positions[t[i] as usize]);
+            assert!((b - a).cross(c - a).y > 0.0, "a face of the lip looks down at {a}");
+        }
         let crest = (basin.lip(&floor).iter())
             .map(|row| row[Basin::CREST].y)
             .fold(f32::INFINITY, f32::min);
@@ -2816,15 +2812,74 @@ mod tests {
             crest > level + 0.04,
             "the lip dips under the water: {crest} vs {level}"
         );
-        // Where the floor rises east of the middle (as it does in room_2),
-        // the lip bows in ahead of the rise and no floor shows through.
-        let rise = |x: f32, _: f32| ground + ((x - c.x - 2.5) * 0.6).max(0.0);
-        let fitted = Basin::new(c, radius, level, 7).fitted(&rise);
-        // The floor comes within 8 cm of the surface 3.03 m out.
-        assert!(fitted.shore(0.0) < 3.03, "the lip stands beyond the rise");
-        assert!(fitted.shore(std::f32::consts::PI) > radius * 0.8, "the far side moved");
-        let water = fitted.water(&rise).unwrap();
-        assert_eq!(water.surface_at(c.x + 3.1, c.z), None, "water past the lip");
+    }
+
+    /// A lantern's light a hand's width before a wall hangs farther out, and
+    /// one with room round it stays where it is.
+    #[test]
+    fn a_lamp_by_a_wall_hangs_clear_of_it() {
+        let data = solvane_base::repo::data();
+        let hollows = Warren::hollows_flat(&data.join("world/veridia/hollows.json"), 55.0).unwrap();
+        let w = hollows.iter().find(|h| h.id() == "saltwick_cut").unwrap();
+        let room = Room::find(w, "room_2").unwrap();
+        let middle = room.mid + Vec3::Y * 1.2;
+        assert_eq!(lamp_off_rock(w, middle), middle);
+        for k in 0..6 {
+            let a = k as f32 / 6.0 * TAU;
+            let dir = Vec3::new(a.cos(), 0.0, a.sin());
+            let by_wall = wall_along(w, middle, dir, 30.0).unwrap() - dir * 0.3;
+            let lamp = lamp_off_rock(w, by_wall);
+            assert!(w.drawn_open(lamp.to_array()) > 0.6, "{k}: too near the rock at {lamp}");
+            assert!(lamp.distance(by_wall) < 1.0, "{k}: carried off to {lamp}");
+        }
+    }
+
+    /// Arnd's picture of the Lost Assay (2026-12-27): squares of water
+    /// showed at the pool's near side. On a flat floor, before a rise and against a wall, wherever the water's
+    /// sheet ends there is lip or ground over it, and it covers the pool up
+    /// to the lip.
+    #[test]
+    fn no_edge_of_a_pools_sheet_is_ever_seen() {
+        let c = Vec3::new(40.0, 0.0, -25.0);
+        let (level, radius) = (0.4, 3.4);
+        let flat = |_: f32, _: f32| Some(0.0);
+        let rise = |x: f32, _: f32| Some(((x - c.x - 1.6) * 0.6).max(0.0));
+        let wall = |x: f32, z: f32| (z > c.z - 2.2).then_some(if x < c.x - 1.0 { 0.35 } else { 0.0 });
+        let floors: [(&str, FloorAt); 3] = [("flat", &flat), ("rise", &rise), ("wall", &wall)];
+        for (seed, (name, floor)) in floors.into_iter().enumerate() {
+            let basin = Basin::new(c, radius, level, seed as u64 + 7);
+            let water = basin.water(floor).unwrap();
+            let lip = basin.lip(floor);
+            // The lip's height `d` metres out in row `k`'s direction.
+            let lip_at = |k: usize, d: f32| {
+                let out = |p: Vec3| p.x.hypot(p.z);
+                (lip[k].windows(2))
+                    .filter(|w| (out(w[0])..=out(w[1])).contains(&d))
+                    .map(|w| w[0].lerp(w[1], (d - out(w[0])) / (out(w[1]) - out(w[0]))).y)
+                    .fold(f32::MIN, f32::max)
+            };
+            for (k, row) in lip.iter().enumerate() {
+                let dir = row[Basin::CREST].with_y(0.0).normalize();
+                let mut last = 0.0;
+                for i in 0..(radius * 1.4 / 0.05) as usize {
+                    let d = i as f32 * 0.05;
+                    let p = c + dir * d;
+                    let hidden = lip_at(k, d) > level || floor(p.x, p.z).is_none_or(|g| g > level);
+                    let sheet = water.depth_at(p.x, p.z).is_some();
+                    if sheet {
+                        last = d;
+                    }
+                    let inside = d < basin.shore(dir.z.atan2(dir.x));
+                    assert!(sheet || hidden || !inside, "{name}: no water {d} m out in row {k}");
+                    assert!(!sheet || hidden || inside, "{name}: bare water {d} m out in row {k}");
+                }
+                let end = c + dir * last;
+                assert!(
+                    lip_at(k, last) > level || floor(end.x, end.z).is_none_or(|g| g > level),
+                    "{name}: the sheet's edge shows {last} m out in row {k}"
+                );
+            }
+        }
     }
 
     /// Proves chamber brazier suppression is strictly data-driven from
