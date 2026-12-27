@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.953 (2026-12-27)
+
+- **Swimmers lie in the water, not on it.** Head and shoulders are out and the back is just under the surface. Before, the whole
+  back stood out of the water. This now fits every people: giants floated about a metre too high, halflings and goblins far too
+  low.
+- **In the sea a swimmer goes up and down with the waves** instead of a moment after them (Engine 0.605).
+
 ## 0.952 (2026-12-27)
 
 - **The banded cliffs of the Red Crags are whole.** The broken blocks in them were plain red and looked like a patchwork of dark
