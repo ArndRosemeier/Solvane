@@ -477,6 +477,261 @@
         ],
         "interrupt": true
       }
+    },
+    {
+      "id": "slip_the_net",
+      "name": "Slip the Net",
+      "description": "Ease out of danger by shedding movement restraints and lowering your threat.",
+      "level": 14,
+      "costs": [
+        {
+          "resource": "ki",
+          "amount": 20
+        }
+      ],
+      "target": "self",
+      "effects": {
+        "cleanse": {
+          "tags": [
+            "snare",
+            "root"
+          ],
+          "on": "self"
+        },
+        "threat": {
+          "drop_pct": 0.32
+        }
+      }
+    },
+    {
+      "id": "iron_fingers",
+      "name": "Iron Fingers",
+      "description": "Tear down the foe's guard. A recent parry makes the blow sharper.",
+      "level": 21,
+      "costs": [
+        {
+          "resource": "ki",
+          "amount": 25
+        }
+      ],
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 1.3
+          },
+          "type": "blunt",
+          "bonus": [
+            {
+              "when": {
+                "if": "recent",
+                "event": "parry",
+                "within": 4
+              },
+              "mult": 1.6
+            }
+          ]
+        },
+        "statuses": [
+          {
+            "id": "iron_fingers",
+            "on": "target",
+            "duration": 8,
+            "mods": [
+              {
+                "stat": "physical_taken_pct",
+                "value": 0.12
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "crossing_hands",
+      "name": "Crossing Hands",
+      "description": "Strike twice. If a blow has stunned your target, follow through with extra force.",
+      "level": 27,
+      "costs": [
+        {
+          "resource": "ki",
+          "amount": 28
+        }
+      ],
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 0.85
+          },
+          "type": "blunt",
+          "hits": 2,
+          "bonus": [
+            {
+              "when": {
+                "if": "target_has",
+                "tag": "stun"
+              },
+              "mult": 1.45
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "reed_stance",
+      "name": "Reed Stance",
+      "description": "Bend away from blows and recover Ki each time you dodge.",
+      "level": 33,
+      "costs": [
+        {
+          "resource": "ki",
+          "amount": 30
+        }
+      ],
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "reed_stance",
+            "on": "self",
+            "duration": 9,
+            "mods": [
+              {
+                "stat": "dodge",
+                "value": 0.2
+              }
+            ],
+            "procs": [
+              {
+                "trigger": "on_dodge",
+                "icd": 1.5,
+                "effects": {
+                  "resources": [
+                    {
+                      "resource": "ki",
+                      "on": "self",
+                      "amount": 9
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "empty_mountain",
+      "name": "Empty Mountain",
+      "description": "Take the blow on your forearms. Each melee attacker risks a returning palm.",
+      "level": 40,
+      "costs": [
+        {
+          "resource": "ki",
+          "amount": 35
+        }
+      ],
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "empty_mountain",
+            "on": "self",
+            "duration": 6,
+            "mods": [
+              {
+                "stat": "physical_taken_pct",
+                "value": -0.23
+              }
+            ],
+            "procs": [
+              {
+                "trigger": "on_struck",
+                "icd": 1,
+                "effects": {
+                  "damage": {
+                    "amount": {
+                      "weapon": 0.55
+                    },
+                    "type": "blunt"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "tiger_at_the_gate",
+      "name": "Tiger at the Gate",
+      "description": "Kick a foe away and leave it unable to chase you at speed.",
+      "level": 48,
+      "costs": [
+        {
+          "resource": "ki",
+          "amount": 35
+        }
+      ],
+      "effects": {
+        "movement": {
+          "knockback": 8
+        },
+        "damage": {
+          "amount": {
+            "weapon": 0.8
+          },
+          "type": "blunt"
+        },
+        "statuses": [
+          {
+            "id": "gated",
+            "on": "target",
+            "duration": 4,
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": -0.5
+              }
+            ],
+            "tags": [
+              "snare"
+            ],
+            "group": "snare"
+          }
+        ]
+      }
+    },
+    {
+      "id": "shared_breath",
+      "name": "Shared Breath",
+      "description": "Steady the breathing of every nearby companion, mending wounds over time.",
+      "level": 56,
+      "costs": [
+        {
+          "resource": "ki",
+          "amount": 55
+        }
+      ],
+      "target": "self",
+      "cast": 1.5,
+      "effects": {
+        "statuses": [
+          {
+            "id": "shared_breath",
+            "on": "party",
+            "duration": 9,
+            "tags": [
+              "hot"
+            ],
+            "periodic": {
+              "kind": "heal",
+              "total": {
+                "max_hp_pct": 0.12
+              }
+            }
+          }
+        ]
+      }
     }
   ],
   "opening_trial": {
@@ -667,7 +922,7 @@
         },
         {
           "level": 50,
-          "text": "Capstone: tanks full 4-player bosses.",
+          "text": "You take 6% less damage.",
           "passives": [
             {
               "id": "ascetic_poise",
@@ -691,7 +946,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Weight Discipline haste to +25%.",
+          "text": "Your melee attacks are 10% faster.",
           "passives": [
             {
               "id": "striker_haste",
@@ -774,12 +1029,17 @@
         },
         {
           "level": 35,
-          "text": "Shuriken pull range 35 m.",
-          "unsupported": "Pulling (game only)."
+          "text": "Wind Step lasts twice as long.",
+          "augments": [
+            {
+              "ability": "wind_step",
+              "duration_mult": 2.0
+            }
+          ]
         },
         {
           "level": 50,
-          "text": "Capstone: Eagle Strike slows attacks by 30%.",
+          "text": "Eagle Strike slows attacks by 30%.",
           "augments": [
             {
               "ability": "eagle_strike",
@@ -809,6 +1069,23 @@
   ],
   "utilities": [
     {
+      "id": "cloud_step",
+      "name": "Cloud Step",
+      "level": 25,
+      "kind": "buff",
+      "cast": 0.0,
+      "status": {
+        "id": "cloud_step",
+        "on": "self",
+        "toggle": true,
+        "tags": [
+          "buff",
+          "air_step"
+        ]
+      },
+      "description": "While active outside combat, press Jump again near the top of a leap from the ground to spring higher. Falling still hurts."
+    },
+    {
       "id": "moonstep",
       "name": "Moonstep",
       "level": 30,
@@ -825,6 +1102,152 @@
       "party": false,
       "cast": 0.0,
       "note": "Drift down from any height and run over still water for 5 minutes."
+    },
+    {
+      "id": "little_mountain",
+      "name": "Little Mountain",
+      "level": 7,
+      "kind": "buff",
+      "status": {
+        "id": "little_mountain",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 0.57
+        }
+      },
+      "cast": 0.8,
+      "description": "Shrink to pocket size. Your reach and footing stay the same."
+    },
+    {
+      "id": "still_water",
+      "name": "Still Water",
+      "level": 12,
+      "kind": "buff",
+      "status": {
+        "id": "still_water",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "orbit",
+          "scale": 0.22,
+          "creature": "water_elemental",
+          "count": 2
+        }
+      },
+      "cast": 0.8,
+      "description": "Surround yourself with two little water spirits circling in the air."
+    },
+    {
+      "id": "shell_breathing",
+      "name": "Shell Breathing",
+      "level": 23,
+      "kind": "buff",
+      "status": {
+        "id": "shell_breathing",
+        "on": "self",
+        "tags": [
+          "buff",
+          "water_breathing"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 1.0
+        },
+        "form": "shore_crab"
+      },
+      "cast": 0.8,
+      "description": "Wear the shape of a shore crab. You keep your own skills. Breathe underwater."
+    },
+    {
+      "id": "silent_school",
+      "name": "Silent School",
+      "level": 33,
+      "kind": "buff",
+      "status": {
+        "id": "silent_school",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.82,
+          "creature": "wharf_rat",
+          "count": 4
+        },
+        "mods": [
+          {
+            "stat": "stealth",
+            "value": 3
+          }
+        ]
+      },
+      "cast": 0.8,
+      "description": "Lead four wharf rats in your footsteps. Slip closer before enemies notice you."
+    },
+    {
+      "id": "ten_foot_sage",
+      "name": "Ten Foot Sage",
+      "level": 45,
+      "kind": "buff",
+      "status": {
+        "id": "ten_foot_sage",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 1.65
+        }
+      },
+      "cast": 0.8,
+      "description": "Tower over your companions. Your reach and footing stay the same."
+    },
+    {
+      "id": "wheel_of_heaven",
+      "name": "Wheel of Heaven",
+      "level": 57,
+      "kind": "buff",
+      "status": {
+        "id": "wheel_of_heaven",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "orbit",
+          "scale": 0.28,
+          "creature": "highland_spirit",
+          "count": 4
+        },
+        "mods": [
+          {
+            "stat": "sit_hp_pct",
+            "value": 0.25
+          }
+        ]
+      },
+      "cast": 0.8,
+      "description": "Surround yourself with four little highland spirits circling in the air. Recover health faster while sitting."
     }
   ],
   "passives": [

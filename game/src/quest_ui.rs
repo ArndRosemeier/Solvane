@@ -617,6 +617,11 @@ impl QuestUi {
                 if let Some(keepsake) = q.keepsake {
                     text.push_str(&format!(", the {}", keepsake.name()));
                 }
+                if let (Some(class), Some(id)) = (&q.requires.class, &q.teaches) {
+                    if let Ok(ability) = self.rules.class_ability(class, id) {
+                        text.push_str(&format!(", learn {}", ability.name));
+                    }
+                }
                 // Let the page wrap the list. A single pledge can affect six factions.
                 for (i, (id, value)) in r.standing.into_iter().enumerate() {
                     let name = self

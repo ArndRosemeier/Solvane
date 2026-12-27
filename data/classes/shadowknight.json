@@ -504,6 +504,257 @@
       },
       "description": "Strike harder as waves of shadow lash your foe.",
       "note": "The Lich-Knight pet upgrade is not modelled."
+    },
+    {
+      "id": "dread_leap",
+      "name": "Dread Leap",
+      "description": "Leap at a foe and sap its will to fight.",
+      "level": 19,
+      "costs": [
+        {
+          "resource": "dread",
+          "amount": 1
+        }
+      ],
+      "range": 12,
+      "effects": {
+        "movement": {
+          "self_move": 12
+        },
+        "damage": {
+          "amount": {
+            "weapon": 0.85
+          },
+          "type": "shadow"
+        },
+        "statuses": [
+          {
+            "id": "dread_leap",
+            "on": "target",
+            "duration": 5,
+            "mods": [
+              {
+                "stat": "damage_done_pct",
+                "value": -0.15
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "tithe_of_bone",
+      "name": "Tithe of Bone",
+      "description": "Drain strength to heal your servant. Especially potent against undead.",
+      "level": 25,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 28
+        }
+      ],
+      "range": 24,
+      "cast": 1.2,
+      "spell": true,
+      "requires": [
+        {
+          "if": "pet_present"
+        }
+      ],
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 1.25
+          },
+          "type": "disease",
+          "bonus": [
+            {
+              "when": {
+                "if": "target_has",
+                "tag": "undead"
+              },
+              "mult": 1.65
+            }
+          ]
+        },
+        "heal": {
+          "on": "pet",
+          "amount": {
+            "max_hp_pct": 0.2
+          }
+        }
+      }
+    },
+    {
+      "id": "black_warrant",
+      "name": "Black Warrant",
+      "description": "Turn the foe's attention on you and expose it to your spellcasters.",
+      "level": 32,
+      "costs": [
+        {
+          "resource": "dread",
+          "amount": 2
+        }
+      ],
+      "range": 22,
+      "spell": true,
+      "effects": {
+        "threat": {
+          "taunt": true
+        },
+        "statuses": [
+          {
+            "id": "black_warrant",
+            "on": "target",
+            "duration": 9,
+            "mods": [
+              {
+                "stat": "resist_all",
+                "value": -18
+              }
+            ]
+          }
+        ],
+        "school": "shadow"
+      }
+    },
+    {
+      "id": "blood_price",
+      "name": "Blood Price",
+      "description": "Sacrifice your own blood to fill your Dread.",
+      "level": 36,
+      "costs": [
+        {
+          "resource": "hp",
+          "pct_of_max": 0.14
+        }
+      ],
+      "target": "self",
+      "cast": 1.4,
+      "spell": true,
+      "effects": {
+        "resources": [
+          {
+            "resource": "dread",
+            "on": "self",
+            "amount": 3
+          }
+        ],
+        "school": "shadow"
+      }
+    },
+    {
+      "id": "charnel_guard",
+      "name": "Charnel Guard",
+      "description": "Command your servant to take the lead. It draws threat as yours falls.",
+      "level": 43,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 45
+        }
+      ],
+      "target": "self",
+      "spell": true,
+      "requires": [
+        {
+          "if": "pet_present"
+        }
+      ],
+      "effects": {
+        "threat": {
+          "drop_pct": 0.5
+        },
+        "statuses": [
+          {
+            "id": "charnel_guard",
+            "on": "pet",
+            "duration": 12,
+            "mods": [
+              {
+                "stat": "threat_pct",
+                "value": 0.5
+              },
+              {
+                "stat": "physical_taken_pct",
+                "value": -0.14
+              }
+            ]
+          }
+        ],
+        "school": "shadow"
+      }
+    },
+    {
+      "id": "black_harvest",
+      "name": "Black Harvest",
+      "description": "Reap a cluster of foes for health. Disease feeds the harvest.",
+      "level": 49,
+      "costs": [
+        {
+          "resource": "dread",
+          "amount": 3
+        }
+      ],
+      "spell": true,
+      "aoe": {
+        "radius": 4,
+        "targets": 3
+      },
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 0.95
+          },
+          "type": "shadow",
+          "lifesteal": 0.35,
+          "bonus": [
+            {
+              "when": {
+                "if": "target_has",
+                "tag": "disease"
+              },
+              "mult": 1.45
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "silent_court",
+      "name": "Silent Court",
+      "description": "Stifle the voices of a knot of casters at the cost of your Dread.",
+      "level": 56,
+      "costs": [
+        {
+          "resource": "dread",
+          "amount": 3
+        },
+        {
+          "resource": "mana",
+          "amount": 56
+        }
+      ],
+      "range": 22,
+      "spell": true,
+      "aoe": {
+        "radius": 5,
+        "targets": 3
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "silent_court",
+            "on": "target",
+            "duration": 3,
+            "cc": "silence",
+            "tags": [
+              "silence"
+            ]
+          }
+        ],
+        "school": "shadow"
+      }
     }
   ],
   "opening_trial": {
@@ -679,7 +930,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Siphon Strike leeches 30% more.",
+          "text": "Siphon Strike restores an additional 2% of your maximum health.",
           "augments": [
             {
               "ability": "siphon_strike",
@@ -713,7 +964,7 @@
         },
         {
           "level": 50,
-          "text": "Capstone: every melee hit leeches a little.",
+          "text": "Every melee hit leeches a little.",
           "passives": [
             {
               "id": "reaver_thirst",
@@ -745,7 +996,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Bone-Vanguard becomes an armoured Crypt Champion: pet power +20%.",
+          "text": "Your bone vanguard gains 6% pet power.",
           "passives": [
             {
               "id": "grave_lord_bond",
@@ -753,22 +1004,26 @@
               "toggle": true,
               "mods": [
                 {
-                  "stat": "damage_done_pct",
-                  "value": 0.04
+                  "stat": "pet_power_pct",
+                  "value": 0.06
                 }
               ]
             }
-          ],
-          "unsupported": "Pet power on the pet itself is not modelled yet; the owner gets a small share."
+          ]
         },
         {
           "level": 35,
-          "text": "Clinging Darkness and Disease Cloud spread across packs.",
-          "unsupported": "Needs a pack."
+          "text": "Disease Cloud lingers 25% longer.",
+          "augments": [
+            {
+              "ability": "disease_cloud",
+              "duration_mult": 1.25
+            }
+          ]
         },
         {
           "level": 50,
-          "text": "Capstone: damage over time can critically strike.",
+          "text": "Your critical chance rises by 5 percentage points.",
           "passives": [
             {
               "id": "grave_lord_rot",
@@ -792,27 +1047,27 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Grasp of the Hollow costs 25% less mana.",
+          "text": "Dark Ward lasts 40% longer.",
           "augments": [
             {
-              "ability": "grasp_of_the_hollow",
-              "cost_mult": 0.75
+              "ability": "dark_ward",
+              "duration_mult": 1.4
             }
           ]
         },
         {
           "level": 35,
-          "text": "Dread Shroud costs 25% less mana.",
+          "text": "Voice of Terror costs a quarter less mana.",
           "augments": [
             {
-              "ability": "dread_shroud",
+              "ability": "voice_of_terror",
               "cost_mult": 0.75
             }
           ]
         },
         {
           "level": 50,
-          "text": "Capstone: Voice of Terror lowers the target's Shadow and Arcane resist for casters.",
+          "text": "Voice of Terror lowers the target's Shadow and Arcane resist for casters.",
           "augments": [
             {
               "ability": "voice_of_terror",
@@ -879,6 +1134,150 @@
       "kind": "mount",
       "uses": "dread_steed",
       "note": "A summoned steed (02 §3)."
+    },
+    {
+      "id": "cold_candle",
+      "name": "Cold Candle",
+      "level": 7,
+      "kind": "buff",
+      "status": {
+        "id": "cold_candle",
+        "on": "self",
+        "tags": [
+          "buff",
+          "light"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "orbit",
+          "scale": 0.57,
+          "creature": "grave_wisp",
+          "count": 1
+        }
+      },
+      "cast": 0.8,
+      "description": "Surround yourself with a little grave wisp circling in the air. Light the way."
+    },
+    {
+      "id": "black_retinue",
+      "name": "Black Retinue",
+      "level": 12,
+      "kind": "buff",
+      "status": {
+        "id": "black_retinue",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.85,
+          "creature": "bone_vanguard",
+          "count": 2
+        }
+      },
+      "cast": 0.8,
+      "description": "Lead two skeletal guards in your footsteps."
+    },
+    {
+      "id": "empty_armour",
+      "name": "Empty Armour",
+      "level": 23,
+      "kind": "buff",
+      "status": {
+        "id": "empty_armour",
+        "on": "self",
+        "tags": [
+          "buff",
+          "invisible_undead"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 1.0
+        },
+        "form": "bone_vanguard"
+      },
+      "cast": 0.8,
+      "description": "Wear the shape of a skeletal guard. You keep your own skills. Pass unnoticed by most undead."
+    },
+    {
+      "id": "night_hounds",
+      "name": "Night Hounds",
+      "level": 33,
+      "kind": "buff",
+      "status": {
+        "id": "night_hounds",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.78,
+          "creature": "grey_wolf",
+          "count": 2
+        },
+        "mods": [
+          {
+            "stat": "detection",
+            "value": 8
+          }
+        ]
+      },
+      "cast": 0.8,
+      "description": "Lead two wolves in your footsteps. Chart a wider stretch of land."
+    },
+    {
+      "id": "black_giant",
+      "name": "Black Giant",
+      "level": 45,
+      "kind": "buff",
+      "status": {
+        "id": "black_giant",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 1.72
+        }
+      },
+      "cast": 0.8,
+      "description": "Tower over your companions. Your reach and footing stay the same."
+    },
+    {
+      "id": "drowned_guard",
+      "name": "Drowned Guard",
+      "level": 57,
+      "kind": "buff",
+      "status": {
+        "id": "drowned_guard",
+        "on": "self",
+        "tags": [
+          "buff",
+          "water_breathing"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.72,
+          "creature": "ivory_skeleton",
+          "count": 3
+        }
+      },
+      "cast": 0.8,
+      "description": "Lead three skeletons in your footsteps. Breathe underwater."
     }
   ]
 }

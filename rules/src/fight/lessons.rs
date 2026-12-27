@@ -56,10 +56,11 @@ impl Fight<'_> {
         self.rng = previous.rng.clone();
     }
 
-    fn susceptible(&self, user: UnitId, target: UnitId, cc: Cc) -> bool {
+    fn susceptible(&self, user: UnitId, target: UnitId, status: &StatusDef) -> bool {
+        let Some(cc) = status.cc else { return false };
         let u = &self.units[target];
         let rules = &self.rules.combat.cc;
-        !u.sheet.immune.contains(&cc)
+        !u.sheet.immune_to(status)
             && !self.above_control_cap(user, target, cc)
             && self.cc_kept(target, cc) > 0.
             && !self.has_cc(target, cc)
@@ -98,7 +99,7 @@ impl Fight<'_> {
                 return false;
             }
             if let Some(cc) = status.cc {
-                if !self.susceptible(user, target, cc) || (cc == Cc::Mez && me.swings == Swings::On)
+                if !self.susceptible(user, target, status) || (cc == Cc::Mez && me.swings == Swings::On)
                 {
                     return false;
                 }

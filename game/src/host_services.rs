@@ -37,6 +37,8 @@ pub enum Lore {
     Scroll,
     /// Its scroll is in the player's bags (scribe it from there).
     InBags,
+    /// Earned on a quest. Neither this desk nor another hall sells it.
+    Quest,
 }
 
 /// One of the class's abilities as its hall master lists it: every one, the
@@ -115,6 +117,27 @@ fn standing_allows_training(rules: &solvane_rules::Rules, standing: Option<f32>)
 }
 
 impl Host {
+    /// A character from before a field lesson was added might be well past its
+    /// level. The quest log, including a guest's, says whether they earned it.
+    pub(super) fn restore_field_lessons(&self, kit: &mut super::Kit) {
+        let Some(book) = self.quests() else { return };
+        for (id, q) in book.field_lessons(&kit.class) {
+            if kit.level >= q.requires.level && !kit.quests.done.contains(&q.id) {
+                kit.untrained.insert(id.to_owned());
+            }
+        }
+    }
+
+    /// The same directions at level-up, in every hall and on an old scroll.
+    pub(crate) fn field_lesson_hint(&self, class: &str, ability: &str) -> Option<String> {
+        let teacher = self.quests()?.field_teacher(class, ability)?;
+        let mut line = format!("Talk to {}", teacher.name);
+        if let Some(home) = self.quest_home(&teacher.id) {
+            line.push_str(&format!(" in {}", home.place));
+        }
+        Some(line)
+    }
+
     /// What `person` offers `who` now and at what price; the line for the
     /// player if they cannot be served at all.
     pub fn desk(&self, who: PlayerId, person: &str) -> Result<Desk, String> {
@@ -217,7 +240,7 @@ impl Host {
             .min_by(|a, b| a.0.total_cmp(&b.0))?;
         let (lessons, _, _) = self.lessons(who, hall, modifier, standing).ok()?;
         let lesson = lessons.into_iter().rev().find(|l|
-            l.level <= p.kit.level && p.kit.untrained.contains(&l.ability)
+            l.lore != Lore::Quest && l.level <= p.kit.level && p.kit.untrained.contains(&l.ability)
         )?;
         Some(TrainingLead { master: master.clone(), feet, lesson })
     }
@@ -268,6 +291,19 @@ impl Host {
             } else {
                 Lore::Scroll
             };
+            if lore != Lore::Known {
+                if let Some(hint) = self.field_lesson_hint(class, &a.id) {
+                    out.push(Lesson {
+                        ability: a.id.clone(),
+                        name: a.name.clone(),
+                        level: a.level,
+                        price: 0,
+                        lore: Lore::Quest,
+                        not_now: Some(hint),
+                    });
+                    continue;
+                }
+            }
             let scroll = rules.scroll(class, &a.id).map_err(|e| e.0)?;
             let lore = match lore {
                 Lore::Learn | Lore::Scroll if carried.contains(&scroll.id) => Lore::InBags,
@@ -380,6 +416,7 @@ impl Host {
         };
         match l.lore {
             Lore::Learn => {}
+            Lore::Quest => return self.service_refused(who, "This lesson is earned on a quest".into()),
             Lore::Known => {
                 return self.service_refused(who, format!("You know {} already", l.name));
             }
@@ -410,12 +447,30 @@ impl Host {
         if p.inventory.apply(rules, ItemOp::Pay(l.price)).is_err() {
             return self.service_refused(who, "You cannot pay for it".into());
         }
-        p.kit.untrained.remove(ability);
+        self.learn_ability(who, ability.to_string(), Some(l.price));
+    }
+
+    /// A preview, an abandoned job and another player's hand-in teach nothing.
+    pub(super) fn complete_field_lesson(&mut self, who: PlayerId, quest: &str) {
+        let Some(q) = self.quests().and_then(|b| b.quest(quest)) else { return };
+        let Some(id) = &q.teaches else { return };
+        let Some(p) = self.player(who) else { return };
+        if q.for_calling(&p.kit.class) && p.kit.quests.done.contains(quest) {
+            self.learn_ability(who, id.clone(), Some(0));
+        }
+    }
+
+    /// Commit only after the desk, scroll or quest has settled its cost. A
+    /// paid lesson and a free hand-in both count as learning from a teacher.
+    fn learn_ability(&mut self, who: PlayerId, ability: String, tuition: Option<u64>) {
+        let Some(p) = self.players.get_mut(&who) else { return };
+        if !p.kit.untrained.remove(&ability) {
+            return;
+        }
         self.refit(who);
-        self.emit(Event::Trained {
-            who,
-            ability: ability.to_string(),
-            paid: l.price,
+        self.emit(match tuition {
+            Some(paid) => Event::Trained { who, ability, paid },
+            None => Event::Scribed { who, ability },
         });
     }
 
@@ -431,6 +486,9 @@ impl Host {
         }
         if !p.kit.untrained.contains(&a.id) {
             return Err(format!("You know {} already", a.name));
+        }
+        if let Some(hint) = self.field_lesson_hint(class, &a.id) {
+            return Err(hint);
         }
         Ok(())
     }
@@ -457,9 +515,7 @@ impl Host {
         if let Err(r) = p.inventory.apply(rules, ItemOp::Give { from, count: 1 }) {
             return self.service_refused(who, r.message());
         }
-        p.kit.untrained.remove(&ability);
-        self.refit(who);
-        self.emit(Event::Scribed { who, ability });
+        self.learn_ability(who, ability, None);
     }
 }
 

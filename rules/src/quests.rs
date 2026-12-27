@@ -440,6 +440,9 @@ pub struct QuestDef {
     /// Something the character keeps for good, in a slot of its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub keepsake: Option<Keepsake>,
+    /// A calling's lesson earned by handing this quest in at its hall.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub teaches: Option<String>,
     /// Who gives it.
     pub giver: String,
     /// Who takes it back (default: the giver).
@@ -703,10 +706,13 @@ pub struct QuestBook {
     givers: BTreeSet<String>,
     /// What leads to each quest that something leads to.
     before: BTreeMap<String, Vec<String>>,
+    /// Calling → ability → index in the catalogue. Mutate only via QuestBook::index_lessons.
+    lessons: BTreeMap<String, BTreeMap<String, usize>>,
 }
 
 mod validate;
 mod leads;
+mod lessons;
 pub use leads::Lead;
 pub mod below_market;
 mod greetings;
@@ -1013,6 +1019,7 @@ impl QuestBook {
             givers: BTreeSet::new(),
             thresholds: BTreeMap::new(),
             before: BTreeMap::new(),
+            lessons: BTreeMap::new(),
         };
         book.check_histories()?;
         book.check_dialogue(rules)?;
@@ -1020,6 +1027,7 @@ impl QuestBook {
         book.check_key(rules)?;
         book.check_objectives(rules)?;
         book.index_leads()?;
+        book.index_lessons(rules)?;
         Ok(book)
     }
 
@@ -1165,7 +1173,7 @@ impl QuestBook {
         }
         let mut locked = None;
         for id in self.person(person)?.topics.values().filter_map(|t| t.offer.as_deref()) {
-            if self.quest(id).is_some_and(|q| !self.unlocked(log, q)) {
+            if self.quest(id).is_some_and(|q| !q.for_calling(access.class) || !self.unlocked(log, q)) {
                 continue;
             }
             match self.can_take(log, id, access) {

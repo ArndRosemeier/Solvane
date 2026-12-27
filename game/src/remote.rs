@@ -374,7 +374,7 @@ impl Others {
                 Place::new(f.x, f.y, f.z)
                     .with_yaw_deg(o.heading.deg())
                     .with_pitch_deg(o.tilt.pitch_deg())
-                    .with_scale(o.scale),
+                    .with_scale(o.scale * crate::forms::costume_scale(host.fight(), p.unit)),
             )?;
             o.rig.ride(world, o.entity, p.ride, speed)?;
             o.sync_label(world, &p.name)?;

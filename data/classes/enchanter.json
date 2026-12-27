@@ -398,10 +398,10 @@
     },
     {
       "id": "dire_charm",
-      "description": "Turn an enemy into a temporary ally. Leave room to retreat when the charm ends.",
-      "note": "Enslaves a non-boss creature (≤ PlayerLv + 1) for 90s (+25% damage while Hasted!). Displays a clear 5s warning chime before break.",
+      "description": "Turn an enemy into your ally. Dismiss your pet first and leave room to retreat if the charm breaks.",
       "name": "Dire Charm",
-      "level": 28,
+      "level": 4,
+      "mana_cost_level": 28,
       "costs": [
         {
           "resource": "mana",
@@ -509,6 +509,282 @@
       },
       "description": "Time your strongest attacks to land while the echo amplifies your damage.",
       "note": "Echoes at 50% power: +50% damage."
+    },
+    {
+      "id": "mirror_step",
+      "name": "Mirror Step",
+      "description": "Slip behind a foe. A brief shimmer makes you harder to hit as its attention fades.",
+      "level": 12,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 32
+        }
+      ],
+      "range": 10,
+      "spell": true,
+      "effects": {
+        "movement": {
+          "behind_target": true
+        },
+        "statuses": [
+          {
+            "id": "mirror_step",
+            "on": "self",
+            "duration": 4,
+            "mods": [
+              {
+                "stat": "dodge",
+                "value": 0.25
+              }
+            ]
+          }
+        ],
+        "threat": {
+          "drop_pct": 0.38
+        },
+        "school": "psychic"
+      }
+    },
+    {
+      "id": "kindred_thoughts",
+      "name": "Kindred Thoughts",
+      "description": "Mend a thrall or charmed companion and quiet its pain.",
+      "level": 28,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 45
+        }
+      ],
+      "target": "self",
+      "cast": 1.6,
+      "spell": true,
+      "requires": [
+        {
+          "if": "pet_present"
+        }
+      ],
+      "effects": {
+        "heal": {
+          "on": "pet",
+          "amount": {
+            "max_hp_pct": 0.22
+          }
+        },
+        "cleanse": {
+          "tags": [
+            "bleed",
+            "poison"
+          ],
+          "on": "pet",
+          "limit": 1
+        },
+        "school": "psychic"
+      }
+    },
+    {
+      "id": "stolen_seconds",
+      "name": "Stolen Seconds",
+      "description": "Stretch an enemy's casting time and quicken your own.",
+      "level": 31,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 46
+        }
+      ],
+      "range": 25,
+      "cast": 1.2,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "stolen_seconds",
+            "on": "target",
+            "duration": 9,
+            "mods": [
+              {
+                "stat": "spell_haste",
+                "value": -0.23
+              }
+            ]
+          },
+          {
+            "id": "borrowed_seconds",
+            "on": "self",
+            "duration": 9,
+            "mods": [
+              {
+                "stat": "spell_haste",
+                "value": 0.13
+              }
+            ]
+          }
+        ],
+        "school": "psychic"
+      }
+    },
+    {
+      "id": "shatter_sleep",
+      "name": "Shatter Sleep",
+      "description": "Wake a sleeping foe with a painful thought. Hold the upper hand by cutting its attack speed.",
+      "level": 39,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 66
+        }
+      ],
+      "range": 26,
+      "cast": 1.6,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 1.7
+          },
+          "type": "psychic",
+          "bonus": [
+            {
+              "when": {
+                "if": "target_has",
+                "tag": "mez"
+              },
+              "mult": 2
+            }
+          ]
+        },
+        "statuses": [
+          {
+            "id": "dream_shards",
+            "on": "target",
+            "duration": 8,
+            "mods": [
+              {
+                "stat": "melee_haste",
+                "value": -0.2
+              }
+            ],
+            "tags": [
+              "slow"
+            ],
+            "group": "slow"
+          }
+        ]
+      }
+    },
+    {
+      "id": "reflected_hurt",
+      "name": "Reflected Hurt",
+      "description": "Give a companion a ward that lashes back at melee attackers.",
+      "level": 48,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 74
+        }
+      ],
+      "target": "ally",
+      "range": 24,
+      "cast": 1.4,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "reflected_hurt",
+            "on": "target",
+            "duration": 12,
+            "absorb": {
+              "max_hp_pct": 0.12
+            },
+            "procs": [
+              {
+                "trigger": "on_struck",
+                "icd": 1.5,
+                "effects": {
+                  "damage": {
+                    "amount": {
+                      "spell": 0.62
+                    },
+                    "type": "psychic"
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "school": "psychic"
+      }
+    },
+    {
+      "id": "borrowed_courage",
+      "name": "Borrowed Courage",
+      "description": "Lift fear from the party and offer a measure of resistance.",
+      "level": 52,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 80
+        }
+      ],
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "cleanse": {
+          "tags": [
+            "fear"
+          ],
+          "on": "party"
+        },
+        "statuses": [
+          {
+            "id": "borrowed_courage",
+            "on": "party",
+            "duration": 14,
+            "mods": [
+              {
+                "stat": "resist_all",
+                "value": 25
+              }
+            ]
+          }
+        ],
+        "school": "psychic"
+      }
+    },
+    {
+      "id": "threads_of_forgetting",
+      "name": "Threads of Forgetting",
+      "description": "Send a small cluster of foes to sleep. Any damage wakes them.",
+      "level": 56,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 108
+        }
+      ],
+      "range": 24,
+      "cast": 2,
+      "spell": true,
+      "aoe": {
+        "radius": 4,
+        "targets": 3
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "threads_of_forgetting",
+            "on": "target",
+            "duration": 8,
+            "cc": "mez",
+            "tags": [
+              "mez"
+            ]
+          }
+        ],
+        "school": "psychic"
+      }
     }
   ],
   "opening_trial": {
@@ -657,17 +933,35 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Dire Charm breaks early 60% less often.",
-          "unsupported": "Charm needs a second foe (combat.cc.charm_break_chance is the game rule)."
+          "text": "Dire Charm casts a quarter faster and lasts a third longer.",
+          "augments": [
+            {
+              "ability": "dire_charm",
+              "cast_mult": 0.75,
+              "duration_mult": 1.333333
+            }
+          ]
         },
         {
           "level": 35,
-          "text": "Mind-Fracture heals a charmed ally.",
-          "unsupported": "Needs a charmed pet."
+          "text": "Mind-Fracture heals your thrall or charmed creature for 4% of its health.",
+          "augments": [
+            {
+              "ability": "mind_fracture",
+              "effects": {
+                "heal": {
+                  "on": "pet",
+                  "amount": {
+                    "max_hp_pct": 0.04
+                  }
+                }
+              }
+            }
+          ]
         },
         {
           "level": 50,
-          "text": "Capstone: Alacrity on pets is stronger.",
+          "text": "Alacrity on pets is stronger.",
           "augments": [
             {
               "ability": "alacrity",
@@ -698,7 +992,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Mirror-Thrall becomes a tanking Astral Construct.",
+          "text": "You take 4% less damage.",
           "passives": [
             {
               "id": "duelist_construct",
@@ -711,12 +1005,11 @@
                 }
               ]
             }
-          ],
-          "unsupported": "A second pet template; modelled as a small personal ward."
+          ]
         },
         {
           "level": 35,
-          "text": "Color Flux and Mind-Fracture critical burst.",
+          "text": "Mind-Fracture adds a psychic strike with a high critical chance.",
           "augments": [
             {
               "ability": "mind_fracture",
@@ -734,7 +1027,7 @@
         },
         {
           "level": 50,
-          "text": "Capstone: Color Flux deals psychic damage.",
+          "text": "Color Flux deals psychic damage.",
           "augments": [
             {
               "ability": "color_flux",
@@ -758,12 +1051,18 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Mesmerize gains an area Fascinate option.",
-          "unsupported": "Needs a pack."
+          "text": "Mesmerize reaches 6 metres farther and takes 20% less time to cast.",
+          "augments": [
+            {
+              "ability": "mesmerize",
+              "cast_mult": 0.8,
+              "range_add_m": 6
+            }
+          ]
         },
         {
           "level": 35,
-          "text": "Clarity to +60% mana regeneration.",
+          "text": "Casting Clarity increases your resource regeneration by another 15%.",
           "augments": [
             {
               "ability": "clarity",
@@ -787,8 +1086,24 @@
         },
         {
           "level": 50,
-          "text": "Capstone: Mirror-Skin Rune pulses onto all four allies.",
-          "unsupported": "Needs a party."
+          "text": "Mirror-Skin Rune also wards companions for 6% of their health.",
+          "augments": [
+            {
+              "ability": "mirror_skin_rune",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "woven_screen",
+                    "on": "allies",
+                    "duration": 12,
+                    "absorb": {
+                      "max_hp_pct": 0.06
+                    }
+                  }
+                ]
+              }
+            }
+          ]
         }
       ]
     }
@@ -885,6 +1200,146 @@
       "party": true,
       "cast": 2.0,
       "note": "Float for 15 minutes."
+    },
+    {
+      "id": "pocket_prince",
+      "name": "Pocket Prince",
+      "level": 7,
+      "kind": "buff",
+      "status": {
+        "id": "pocket_prince",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 0.36
+        }
+      },
+      "cast": 0.8,
+      "description": "Shrink to pocket size. Your reach and footing stay the same."
+    },
+    {
+      "id": "carnival_glass",
+      "name": "Carnival Glass",
+      "level": 12,
+      "kind": "buff",
+      "status": {
+        "id": "carnival_glass",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 0.38
+        },
+        "form": "young_griffin"
+      },
+      "cast": 0.8,
+      "description": "Wear the shape of a miniature griffin. You keep your own skills."
+    },
+    {
+      "id": "eight_legged_lie",
+      "name": "Eight Legged Lie",
+      "level": 23,
+      "kind": "buff",
+      "status": {
+        "id": "eight_legged_lie",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 0.88
+        },
+        "form": "spider_hatchling",
+        "mods": [
+          {
+            "stat": "stealth",
+            "value": 3
+          }
+        ]
+      },
+      "cast": 0.8,
+      "description": "Wear the shape of a spider. You keep your own skills. Slip closer before enemies notice you."
+    },
+    {
+      "id": "two_tall_tales",
+      "name": "Two Tall Tales",
+      "level": 33,
+      "kind": "buff",
+      "status": {
+        "id": "two_tall_tales",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.48,
+          "creature": "earth_elemental",
+          "count": 2
+        }
+      },
+      "cast": 0.8,
+      "description": "Lead two little stone elementals in your footsteps."
+    },
+    {
+      "id": "grand_entrance",
+      "name": "Grand Entrance",
+      "level": 45,
+      "kind": "buff",
+      "status": {
+        "id": "grand_entrance",
+        "on": "self",
+        "tags": [
+          "buff",
+          "light"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 1.82
+        }
+      },
+      "cast": 0.8,
+      "description": "Tower over your companions. Your reach and footing stay the same. Light the way."
+    },
+    {
+      "id": "reflection_pool",
+      "name": "Reflection Pool",
+      "level": 57,
+      "kind": "buff",
+      "status": {
+        "id": "reflection_pool",
+        "on": "self",
+        "tags": [
+          "buff",
+          "water_breathing"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "orbit",
+          "scale": 0.28,
+          "creature": "water_elemental",
+          "count": 4
+        }
+      },
+      "cast": 0.8,
+      "description": "Surround yourself with four little water spirits circling in the air. Breathe underwater."
     }
   ]
 }

@@ -892,20 +892,7 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
                     ability_or_status_name(host, id)
                 ));
             }
-            // Scrolls bought ahead are scribed from the bags; the rest wait
-            // at the hall master.
-            let (bags, hall): (Vec<&String>, Vec<&String>) =
-                to_train.iter().partition(|id| carries_scroll(host, who, id));
-            let names = |ids: &[&String]| -> String {
-                let n: Vec<String> = ids.iter().map(|id| class_ability(host, who, id).0).collect();
-                n.join(", ")
-            };
-            if !hall.is_empty() {
-                line.push_str(&format!(" New at your hall master: {}.", names(&hall)));
-            }
-            if !bags.is_empty() {
-                line.push_str(&format!(" Scribe from your bags: {}.", names(&bags)));
-            }
+            lesson_directions(&mut line, host, who, to_train);
             return Some((line, Tone::Notice));
         }
         Event::Trained {
@@ -913,14 +900,13 @@ fn progress_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)
             ability,
             paid,
         } if *w == who => {
-            return Some((
-                format!(
-                    "You learned {} ({})",
-                    ability_or_status_name(host, ability),
-                    solvane_rules::inventory::coin_text(*paid)
-                ),
-                Tone::Reward,
-            ));
+            let name = ability_or_status_name(host, ability);
+            let line = if *paid == 0 {
+                format!("You learned {name}.")
+            } else {
+                format!("You learned {name} ({})", solvane_rules::inventory::coin_text(*paid))
+            };
+            return Some((line, Tone::Reward));
         }
         Event::ScrollBought {
             who: w,
@@ -1315,6 +1301,27 @@ pub(crate) fn carries_scroll(host: &Host, who: PlayerId, id: &str) -> bool {
         matches!(s.map(|s| &s.thing),
             Some(solvane_rules::inventory::Thing::Goods(g)) if g.id == scroll.id)
     })
+}
+
+fn lesson_directions(line: &mut String, host: &Host, who: PlayerId, to_train: &[String]) {
+    let mut hall = Vec::new();
+    let mut bags = Vec::new();
+    for id in to_train {
+        let (name, _) = class_ability(host, who, id);
+        if let Some(hint) = host.player(who).and_then(|p| host.field_lesson_hint(&p.kit.class, id)) {
+            line.push_str(&format!(" {hint} to learn {name}."));
+        } else if carries_scroll(host, who, id) {
+            bags.push(name);
+        } else {
+            hall.push(name);
+        }
+    }
+    if !hall.is_empty() {
+        line.push_str(&format!(" New at your hall master: {}.", hall.join(", ")));
+    }
+    if !bags.is_empty() {
+        line.push_str(&format!(" Scribe from your bags: {}.", bags.join(", ")));
+    }
 }
 
 /// The name and level of `who`'s class ability `id` (its id if unknown).

@@ -534,6 +534,31 @@ fn effect_sequence<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<Effects
     }
 }
 
+/// Harmless company or an illusion worn between fights. The size is visual only.
+/// A train follows the path taken by the wearer. An orbit floats around them.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Pastime {
+    Costume { scale: f32 },
+    Train { creature: String, scale: f32, count: u8 },
+    Orbit { creature: String, scale: f32, count: u8 },
+}
+
+impl Pastime {
+    pub fn valid(&self) -> bool {
+        let scale = match self {
+            Self::Costume { scale } => scale,
+            Self::Train { creature, scale, count } | Self::Orbit { creature, scale, count } => {
+                if creature.is_empty() || !(1..=4).contains(count) {
+                    return false;
+                }
+                scale
+            }
+        };
+        (0.03..=2.0).contains(scale)
+    }
+}
+
 /// A buff, debuff, damage or healing over time, crowd control, toggle, song,
 /// coating or shield: anything that stays on a unit for a while.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -587,6 +612,8 @@ pub struct StatusDef {
     /// changes; what the form does is in the status's other parts.
     #[serde(default)]
     pub form: Option<String>,
+    #[serde(default)]
+    pub pastime: Option<Box<Pastime>>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -1276,6 +1303,11 @@ pub struct MasteryTier {
 #[serde(deny_unknown_fields)]
 pub struct Augment {
     pub ability: String,
+    /// Extra reach on a ranged action and the lifespan of its timed statuses.
+    #[serde(default)]
+    pub range_add_m: f32,
+    #[serde(default = "one")]
+    pub duration_mult: f32,
     #[serde(default)]
     pub effects: Option<Effects>,
     #[serde(default = "one")]

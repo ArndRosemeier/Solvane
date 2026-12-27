@@ -1284,7 +1284,8 @@ mod tests {
                         && s.cc.is_none()
                         && s.periodic.is_none()
                         && s.absorb.is_none();
-                    if t.auras(s).next().is_some() || ruled || marker {
+                    // Pastimes show their own bodies or costumes in Forms.
+                    if t.auras(s).next().is_some() || ruled || marker || s.pastime.is_some() {
                         statuses += 1;
                     } else {
                         unseen.push(format!("{class} {} ({})", a.id, s.id));

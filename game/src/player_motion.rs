@@ -1,6 +1,23 @@
 //! Translate the walker’s movement into the host’s movement report.
 use super::{CharacterState, Motion, Vec3};
-use solvane_game::host::LadderStep;
+use solvane_game::host::{Jump, LadderStep};
+
+/// Spring once under Engine gravity with the same upward speed as a plain
+/// jump. Replace only the vertical component so the impulses never stack.
+pub(super) fn jump(world: &mut super::World, me: super::EntityId, jump: Jump) -> super::EngineResult<()> {
+    match jump {
+        Jump::Takeoff(speed) => { world.jump(me, speed)?; }
+        Jump::Spring(speed) => {
+            if let Some(s) = world.character(me) {
+                if !s.grounded && !s.swimming && !s.climbing && !s.mantling && !s.floating {
+                    let rise = s.fall.dot(s.up);
+                    world.push_character(me, s.up * (speed - rise).max(0.))?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
 
 pub(super) fn report(feet: Vec3, state: CharacterState, platform_velocity: Vec3, step: Option<LadderStep>) -> Motion {
     Motion {
@@ -97,4 +114,52 @@ fn riding_is_neither_running_nor_a_fall() {
         .unit(hero)
         .cast_bar(host.fight().time())
         .is_none());
+}
+
+#[test]
+#[ignore = "slow: run two real Engine jumps to landing"]
+fn cloud_step_springs_at_the_apex_without_warping_or_shielding_a_fall() {
+    use engine::prelude::*;
+    use solvane_game::host::{Host, Kit, OpenGround};
+    use solvane_game::intent::Intent;
+
+    let mut world = World::new();
+    let half = Vec3::new(4., 0.15, 4.);
+    let floor = world.spawn(Mesh::box_at(Vec3::ZERO, half * 2., rgb(100, 100, 100)).unwrap());
+    world.set_place(floor, Place::new(0., -0.15, 0.)).unwrap();
+    world.add_body(floor, Body::kinematic().shape(BodyShape::Box(half))).unwrap();
+    let actor = world.spawn_pivot(Place::new(0., 0.1, 0.));
+    world.add_character(actor, Character::default()).unwrap();
+    for _ in 0..40 {
+        world.tick_physics(1. / 60.);
+    }
+    let mut h = Host::new(crate::test_rules(), OpenGround, "Lift", vec![]);
+    let who = h.join_as("Ava", Kit::new("monk", "human", 25),
+        world.character(actor).unwrap().feet.to_array(), 0.).unwrap();
+    h.apply_intent(who, Intent::UseAbility("cloud_step".into()));
+    h.tick();
+    let mut heights = [0.0_f32; 2];
+    for (i, top) in heights.iter_mut().enumerate() {
+        let mut used = false;
+        for frame in 0..120 {
+            let state = world.character(actor).unwrap();
+            let step = i == 1 && !used && !state.grounded && state.velocity.y < 0.1;
+            if frame == 0 || step {
+                h.apply_intent(who, Intent::Jump);
+            }
+            if let Some(action) = h.move_order(who).unwrap().jump {
+                used |= matches!(action, Jump::Spring(_));
+                jump(&mut world, actor, action).unwrap();
+                assert_eq!(world.character(actor).unwrap().feet, state.feet);
+            }
+            world.tick_physics(1. / 60.);
+            let s = world.character(actor).unwrap();
+            h.report_motion(who, report(s.feet, s, Vec3::ZERO, None));
+            *top = top.max(s.feet.y);
+        }
+        assert_eq!(used, i == 1);
+        assert!(world.character(actor).unwrap().grounded);
+    }
+    let ratio = heights[1] / heights[0];
+    assert!((1.7..2.2).contains(&ratio), "{heights:?}");
 }

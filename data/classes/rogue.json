@@ -544,6 +544,305 @@
           "hits": 3
         }
       }
+    },
+    {
+      "id": "tumbling_escape",
+      "name": "Tumbling Escape",
+      "description": "Roll away from a foe and shed movement restraints.",
+      "level": 23,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 30
+        }
+      ],
+      "range": 9,
+      "effects": {
+        "movement": {
+          "self_move": -8
+        },
+        "cleanse": {
+          "tags": [
+            "snare",
+            "root"
+          ],
+          "on": "self"
+        }
+      }
+    },
+    {
+      "id": "black_needle",
+      "name": "Black Needle",
+      "description": "Throw a barbed needle. Against a bleeding foe the barb tears the wound wider.",
+      "level": 30,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 25
+        }
+      ],
+      "range": 15,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 0.85
+          },
+          "type": "pierce",
+          "bonus": [
+            {
+              "when": {
+                "if": "target_has",
+                "tag": "bleed"
+              },
+              "mult": 1.8
+            }
+          ]
+        },
+        "resources": [
+          {
+            "resource": "edge",
+            "on": "self",
+            "amount": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "cut_the_purse",
+      "name": "Cut the Purse",
+      "description": "Spend Edge to sever tendons and leave nearby foes struggling to follow.",
+      "level": 34,
+      "costs": [
+        {
+          "resource": "edge",
+          "amount": 2
+        }
+      ],
+      "aoe": {
+        "radius": 4,
+        "targets": 4
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "severed_tendon",
+            "on": "target",
+            "duration": 7,
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": -0.55
+              }
+            ],
+            "tags": [
+              "snare"
+            ],
+            "group": "snare"
+          }
+        ],
+        "damage": {
+          "amount": {
+            "weapon": 0.65
+          },
+          "type": "slash"
+        }
+      }
+    },
+    {
+      "id": "second_shadow",
+      "name": "Second Shadow",
+      "description": "Trade Edge for a brief opening to Backstab and a surer dodge.",
+      "level": 38,
+      "costs": [
+        {
+          "resource": "edge",
+          "amount": 2
+        }
+      ],
+      "target": "self",
+      "effects": {
+        "statuses": [
+          {
+            "id": "pivot_window",
+            "on": "self",
+            "duration": 4,
+            "mods": [
+              {
+                "stat": "dodge",
+                "value": 0.22
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "bitter_finish",
+      "name": "Bitter Finish",
+      "description": "Work poison into a fresh cut to hinder healing. Strike harder against a poisoned foe.",
+      "level": 42,
+      "costs": [
+        {
+          "resource": "edge",
+          "amount": 3
+        }
+      ],
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 1.7
+          },
+          "type": "poison",
+          "bonus": [
+            {
+              "when": {
+                "if": "target_has",
+                "tag": "poison"
+              },
+              "mult": 1.65
+            }
+          ]
+        },
+        "statuses": [
+          {
+            "id": "bitter_finish",
+            "on": "target",
+            "duration": 12,
+            "mods": [
+              {
+                "stat": "healing_taken_pct",
+                "value": -0.5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "soft_step",
+      "name": "Soft Step",
+      "description": "Help a companion shed attention, or take the quiet route yourself.",
+      "level": 46,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 25
+        }
+      ],
+      "target": "ally",
+      "range": 20,
+      "effects": {
+        "statuses": [
+          {
+            "id": "soft_step",
+            "on": "target",
+            "duration": 10,
+            "mods": [
+              {
+                "stat": "threat_pct",
+                "value": -0.4
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "counterfeit_death",
+      "name": "Counterfeit Death",
+      "description": "When badly wounded, trade Edge for a burst of healing and try to lose the enemy's attention.",
+      "level": 50,
+      "costs": [
+        {
+          "resource": "edge",
+          "amount": 4
+        }
+      ],
+      "target": "self",
+      "requires": [
+        {
+          "if": "self_hp_below",
+          "pct": 0.35
+        }
+      ],
+      "effects": {
+        "heal": {
+          "on": "self",
+          "amount": {
+            "max_hp_pct": 0.25
+          }
+        },
+        "threat": {
+          "wipe": true,
+          "wipe_chance": 0.85
+        }
+      }
+    },
+    {
+      "id": "glass_vial",
+      "name": "Glass Vial",
+      "description": "Shatter a vial on the ground to poison a knot of foes.",
+      "level": 54,
+      "costs": [
+        {
+          "resource": "endurance",
+          "amount": 35
+        }
+      ],
+      "range": 14,
+      "aoe": {
+        "radius": 4,
+        "targets": 4
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "glass_vial",
+            "on": "target",
+            "duration": 12,
+            "tags": [
+              "dot",
+              "poison"
+            ],
+            "periodic": {
+              "kind": "damage",
+              "total": {
+                "weapon": 1.6
+              },
+              "type": "poison"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "spine_tap",
+      "name": "Spine Tap",
+      "description": "Commit your Edge to a thrust through armour. Lethal against a foe facing away.",
+      "level": 57,
+      "costs": [
+        {
+          "resource": "edge",
+          "amount": 4
+        }
+      ],
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 2.5
+          },
+          "type": "pierce",
+          "armor_pierce": 0.6,
+          "bonus": [
+            {
+              "when": {
+                "if": "target_looks_away"
+              },
+              "mult": 1.4
+            }
+          ]
+        }
+      }
     }
   ],
   "opening_trial": {
@@ -768,7 +1067,7 @@
         },
         {
           "level": 50,
-          "text": "Capstone: Crimson Flask scales with Dexterity.",
+          "text": "Crimson Flask also restores 8% of your maximum health.",
           "augments": [
             {
               "ability": "crimson_flask",
@@ -791,7 +1090,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Two Venom-Craft Coatings at once.",
+          "text": "Venom-Craft also coats your weapon with a slowing poison.",
           "augments": [
             {
               "ability": "venom_craft_coating",
@@ -836,7 +1135,7 @@
         },
         {
           "level": 35,
-          "text": "Rupture critical damage +35%.",
+          "text": "Rupture lands an extra piercing hit with a high critical chance.",
           "augments": [
             {
               "ability": "rupture",
@@ -854,7 +1153,7 @@
         },
         {
           "level": 50,
-          "text": "Capstone: venoms bite harder.",
+          "text": "You deal 6% more damage.",
           "passives": [
             {
               "id": "assassin_venom",
@@ -878,18 +1177,61 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Deployable Caltrop Snare Traps.",
-          "unsupported": "Traps are placed in the world."
+          "text": "Ankle Cut scatters caltrops that slow the victim’s attacks by 12% for 6 seconds.",
+          "augments": [
+            {
+              "ability": "ankle_cut",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "caltrop",
+                    "on": "target",
+                    "duration": 6,
+                    "tags": [
+                      "slow"
+                    ],
+                    "mods": [
+                      {
+                        "stat": "melee_haste",
+                        "value": -0.12
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
         },
         {
           "level": 35,
-          "text": "Flash-Powder area blind.",
-          "unsupported": "Needs a pack."
+          "text": "Cut the Purse slows its victims for half as long again.",
+          "augments": [
+            {
+              "ability": "cut_the_purse",
+              "duration_mult": 1.5
+            }
+          ]
         },
         {
           "level": 50,
-          "text": "Capstone: +10% salvage and chest quality for the party.",
-          "unsupported": "Loot rules (crafting.json salvage)."
+          "text": "Smoke-Bomb Vanish also conceals nearby companions for 8 seconds.",
+          "augments": [
+            {
+              "ability": "smoke_bomb_vanish",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "smoke_screen",
+                    "on": "allies",
+                    "duration": 8,
+                    "tags": [
+                      "invisible"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
         }
       ]
     }
@@ -931,6 +1273,151 @@
       "party": false,
       "cast": 0.0,
       "note": "Traps nearby glow for 10 minutes."
+    },
+    {
+      "id": "crooked_dice",
+      "name": "Crooked Dice",
+      "level": 7,
+      "kind": "buff",
+      "status": {
+        "id": "crooked_dice",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 0.65
+        }
+      },
+      "cast": 0.8,
+      "description": "Shrink to pocket size. Your reach and footing stay the same."
+    },
+    {
+      "id": "wharf_rat_disguise",
+      "name": "Wharf Rat Disguise",
+      "level": 12,
+      "kind": "buff",
+      "status": {
+        "id": "wharf_rat_disguise",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 0.82
+        },
+        "form": "wharf_rat",
+        "mods": [
+          {
+            "stat": "stealth",
+            "value": 3
+          }
+        ]
+      },
+      "cast": 0.8,
+      "description": "Wear the shape of a wharf rat. You keep your own skills. Slip closer before enemies notice you."
+    },
+    {
+      "id": "eight_little_eyes",
+      "name": "Eight Little Eyes",
+      "level": 23,
+      "kind": "buff",
+      "status": {
+        "id": "eight_little_eyes",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.58,
+          "creature": "spider_hatchling",
+          "count": 1
+        },
+        "mods": [
+          {
+            "stat": "detection",
+            "value": 8
+          }
+        ]
+      },
+      "cast": 0.8,
+      "description": "Lead a little spider in your footsteps. Chart a wider stretch of land."
+    },
+    {
+      "id": "walking_alibi",
+      "name": "Walking Alibi",
+      "level": 33,
+      "kind": "buff",
+      "status": {
+        "id": "walking_alibi",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.8,
+          "creature": "wharf_rat",
+          "count": 3
+        }
+      },
+      "cast": 0.8,
+      "description": "Lead three wharf rats in your footsteps."
+    },
+    {
+      "id": "the_drowned_thief",
+      "name": "The Drowned Thief",
+      "level": 45,
+      "kind": "buff",
+      "status": {
+        "id": "the_drowned_thief",
+        "on": "self",
+        "tags": [
+          "buff",
+          "water_breathing"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 0.92
+        },
+        "form": "ivory_skeleton"
+      },
+      "cast": 0.8,
+      "description": "Wear the shape of a skeleton. You keep your own skills. Breathe underwater."
+    },
+    {
+      "id": "crime_lord",
+      "name": "Crime Lord",
+      "level": 57,
+      "kind": "buff",
+      "status": {
+        "id": "crime_lord",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 1.65
+        }
+      },
+      "cast": 0.8,
+      "description": "Tower over your companions. Your reach and footing stay the same."
     }
   ],
   "passives": [

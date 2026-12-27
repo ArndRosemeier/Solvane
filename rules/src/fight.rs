@@ -1929,6 +1929,7 @@ impl<'r> Fight<'r> {
                 resist: None,
                 unresistable: true,
                 form: None,
+                pastime: None,
             },
         );
         true
@@ -2596,6 +2597,8 @@ impl<'r> Fight<'r> {
         } else {
             area.targets
         };
+        // A knockback moves the first target. The wave still starts at the point of impact.
+        let centre = self.units[target].pos;
         let mut hits = 0;
         if target == user {
             // Self-centred: only the user's own share lands on the user.
@@ -2603,7 +2606,6 @@ impl<'r> Fight<'r> {
         } else if self.land_part(user, ab, target, ctx, Part::Whole) {
             hits += 1;
         }
-        let centre = self.units[target].pos;
         for id in 0..self.units.len() {
             if hits >= cap {
                 break;
@@ -3235,7 +3237,7 @@ impl<'r> Fight<'r> {
         let hostile = self.foes(holder, user);
         if hostile {
             if let Some(cc) = def.cc {
-                if self.units[holder].sheet.immune.contains(&cc) {
+                if self.units[holder].sheet.immune_to(def) {
                     let who = self.units[holder].sheet.name.clone();
                     self.say(|| format!("{who} is immune to {cc:?}"));
                     self.emit_immune(user, holder, &def.id);
@@ -5432,6 +5434,7 @@ mod tests {
                 resist: None,
                 unresistable: true,
                 form: None,
+                pastime: None,
             },
         );
         let _ = f.take_events();

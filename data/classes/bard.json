@@ -495,10 +495,9 @@
     },
     {
       "id": "sirens_soliloquy",
-      "description": "Charm an enemy into fighting on your side. Be ready when the song wears off.",
-      "note": "Charms a target (≤ PlayerLv + 1) for 24s to fight for the Bard: core solo camp-clearing and emergency CC tool.",
+      "description": "Sing an enemy over to your side for a short fight. Release your previous ally first.",
       "name": "Siren's Soliloquy (Charm)",
-      "level": 28,
+      "level": 8,
       "cast": 1.5,
       "spell": true,
       "sung": true,
@@ -641,6 +640,271 @@
       },
       "description": "Play the symphony before your strongest attacks to increase their damage.",
       "note": "+50% song potency modelled as +25% damage."
+    },
+    {
+      "id": "dancing_step",
+      "name": "Dancing Step",
+      "description": "Spring backwards in time with your songs, leaving the enemy struggling to keep pace.",
+      "level": 28,
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_base": 0.08
+        }
+      ],
+      "range": 10,
+      "effects": {
+        "movement": {
+          "self_move": -7
+        },
+        "statuses": [
+          {
+            "id": "off_beat",
+            "on": "target",
+            "duration": 4,
+            "mods": [
+              {
+                "stat": "move_speed_pct",
+                "value": -0.3
+              }
+            ],
+            "tags": [
+              "snare"
+            ],
+            "group": "snare"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cut_the_chorus",
+      "name": "Cut the Chorus",
+      "description": "Break a foe's incantation with a sharp chord and hurry your own next phrases.",
+      "level": 31,
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_base": 0.095
+        }
+      ],
+      "range": 19,
+      "spell": true,
+      "sung": true,
+      "effects": {
+        "interrupt": true,
+        "statuses": [
+          {
+            "id": "cut_the_chorus",
+            "on": "self",
+            "duration": 5,
+            "mods": [
+              {
+                "stat": "spell_haste",
+                "value": 0.2
+              }
+            ]
+          }
+        ],
+        "school": "psychic"
+      }
+    },
+    {
+      "id": "drum_of_the_rearguard",
+      "name": "Drum of the Rearguard",
+      "description": "Let your companions slip away from danger as you draw the attention.",
+      "level": 38,
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_base": 0.11
+        }
+      ],
+      "target": "self",
+      "spell": true,
+      "sung": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "rearguard",
+            "on": "allies",
+            "duration": 10,
+            "mods": [
+              {
+                "stat": "threat_pct",
+                "value": -0.35
+              }
+            ]
+          },
+          {
+            "id": "drummer",
+            "on": "self",
+            "duration": 10,
+            "mods": [
+              {
+                "stat": "threat_pct",
+                "value": 0.45
+              },
+              {
+                "stat": "parry",
+                "value": 0.1
+              }
+            ]
+          }
+        ],
+        "school": "spirit"
+      }
+    },
+    {
+      "id": "refrain_of_roses",
+      "name": "Refrain of Roses",
+      "description": "Put a thorn behind every friendly shield. Melee attackers feel the prick.",
+      "level": 46,
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_base": 0.13
+        }
+      ],
+      "target": "self",
+      "cast": 1.3,
+      "cast_while_moving": true,
+      "spell": true,
+      "sung": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "refrain_of_roses",
+            "on": "party",
+            "duration": 10,
+            "procs": [
+              {
+                "trigger": "on_struck",
+                "icd": 2,
+                "effects": {
+                  "damage": {
+                    "amount": {
+                      "spell": 0.42
+                    },
+                    "type": "nature"
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "school": "nature"
+      }
+    },
+    {
+      "id": "the_road_home",
+      "name": "The Road Home",
+      "description": "Sing the party free of roots and snares and soften the blows as you withdraw.",
+      "level": 50,
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_base": 0.12
+        }
+      ],
+      "target": "self",
+      "spell": true,
+      "sung": true,
+      "effects": {
+        "cleanse": {
+          "tags": [
+            "root",
+            "snare"
+          ],
+          "on": "party"
+        },
+        "statuses": [
+          {
+            "id": "road_home",
+            "on": "party",
+            "duration": 5,
+            "mods": [
+              {
+                "stat": "physical_taken_pct",
+                "value": -0.15
+              }
+            ]
+          }
+        ],
+        "school": "spirit"
+      }
+    },
+    {
+      "id": "dirge_for_a_coward",
+      "name": "Dirge for a Coward",
+      "description": "Ring a note of pain through the pack. Cursed foes hear it twice as keenly.",
+      "level": 54,
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_base": 0.14
+        }
+      ],
+      "range": 20,
+      "cast": 1.4,
+      "cast_while_moving": true,
+      "spell": true,
+      "sung": true,
+      "aoe": {
+        "radius": 5,
+        "targets": 4
+      },
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 1.25
+          },
+          "type": "psychic",
+          "bonus": [
+            {
+              "when": {
+                "if": "target_has",
+                "tag": "curse"
+              },
+              "mult": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "encore",
+      "name": "Encore",
+      "description": "Quickly rally the party for a final flourish of spells and steel.",
+      "level": 57,
+      "costs": [
+        {
+          "resource": "mana",
+          "pct_of_base": 0.22
+        }
+      ],
+      "target": "self",
+      "spell": true,
+      "sung": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "encore",
+            "on": "party",
+            "duration": 7,
+            "mods": [
+              {
+                "stat": "melee_haste",
+                "value": 0.16
+              },
+              {
+                "stat": "spell_haste",
+                "value": 0.16
+              }
+            ]
+          }
+        ],
+        "school": "spirit"
+      }
     }
   ],
   "opening_trial": {
@@ -897,7 +1161,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "This path lets you wear plate armour.",
+          "text": "Your armour increases by 10%.",
           "passives": [
             {
               "id": "dancer_plate",
@@ -910,12 +1174,11 @@
                 }
               ]
             }
-          ],
-          "unsupported": "Armour weight is per class in the simulator; modelled as +10% armour."
+          ]
         },
         {
           "level": 35,
-          "text": "Resonant Thrust becomes a cleaving parry-strike.",
+          "text": "Resonant Thrust adds a slashing hit.",
           "augments": [
             {
               "ability": "resonant_thrust",
@@ -932,7 +1195,7 @@
         },
         {
           "level": 50,
-          "text": "Capstone: +25% lifesteal during Hymn of Restoration.",
+          "text": "During Hymn of Restoration, hits have a chance to restore some of your health.",
           "passives": [
             {
               "id": "dancer_hymn",
@@ -1008,8 +1271,20 @@
         },
         {
           "level": 50,
-          "text": "Capstone: Psalm of the Four Veils adds Fear immunity.",
-          "unsupported": "Immunity from a status is not modelled."
+          "text": "Starting Psalm of the Four Veils lifts fear from nearby companions.",
+          "augments": [
+            {
+              "ability": "psalm_of_the_four_veils",
+              "effects": {
+                "cleanse": {
+                  "on": "party",
+                  "tags": [
+                    "fear"
+                  ]
+                }
+              }
+            }
+          ]
         }
       ]
     },
@@ -1020,15 +1295,20 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Chant of Flame and Frost range to 28 m.",
-          "unsupported": "Range only."
+          "text": "Dirge of Dread costs a quarter less mana.",
+          "augments": [
+            {
+              "ability": "dirge_of_dread",
+              "cost_mult": 0.75
+            }
+          ]
         },
         {
           "level": 35,
-          "text": "A second Poison or Shadow chant.",
+          "text": "Discordant Strike leaves a poison that lasts 12 seconds.",
           "augments": [
             {
-              "ability": "chant_of_flame",
+              "ability": "discordant_strike",
               "effects": {
                 "statuses": [
                   {
@@ -1054,8 +1334,13 @@
         },
         {
           "level": 50,
-          "text": "Capstone: Siren's Soliloquy charm lasts 40 s and holds better.",
-          "unsupported": "Charm needs a second foe."
+          "text": "Siren’s Soliloquy can hold an enemy half as long again.",
+          "augments": [
+            {
+              "ability": "sirens_soliloquy",
+              "duration_mult": 1.5
+            }
+          ]
         }
       ]
     }
@@ -1133,6 +1418,149 @@
       "party": true,
       "cast": 2.0,
       "note": "The party floats and breathes water while it plays."
+    },
+    {
+      "id": "buskers_candle",
+      "name": "Busker’s Candle",
+      "level": 7,
+      "kind": "buff",
+      "status": {
+        "id": "buskers_candle",
+        "on": "self",
+        "tags": [
+          "buff",
+          "light"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "orbit",
+          "scale": 0.54,
+          "creature": "grave_wisp",
+          "count": 1
+        }
+      },
+      "cast": 0.8,
+      "description": "Surround yourself with a little grave wisp circling in the air. Light the way."
+    },
+    {
+      "id": "pied_piper",
+      "name": "Pied Piper",
+      "level": 12,
+      "kind": "buff",
+      "status": {
+        "id": "pied_piper",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.84,
+          "creature": "wharf_rat",
+          "count": 3
+        }
+      },
+      "cast": 0.8,
+      "description": "Lead three wharf rats in your footsteps."
+    },
+    {
+      "id": "three_part_harmony",
+      "name": "Three Part Harmony",
+      "level": 23,
+      "kind": "buff",
+      "status": {
+        "id": "three_part_harmony",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "orbit",
+          "scale": 0.17,
+          "creature": "highland_spirit",
+          "count": 3
+        },
+        "mods": [
+          {
+            "stat": "sit_hp_pct",
+            "value": 0.25
+          }
+        ]
+      },
+      "cast": 0.8,
+      "description": "Surround yourself with three little highland spirits circling in the air. Recover health faster while sitting."
+    },
+    {
+      "id": "pocket_minstrel",
+      "name": "Pocket Minstrel",
+      "level": 33,
+      "kind": "buff",
+      "status": {
+        "id": "pocket_minstrel",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 0.51
+        }
+      },
+      "cast": 0.8,
+      "description": "Shrink to pocket size. Your reach and footing stay the same."
+    },
+    {
+      "id": "court_of_the_mountain_king",
+      "name": "Court of the Mountain King",
+      "level": 45,
+      "kind": "buff",
+      "status": {
+        "id": "court_of_the_mountain_king",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.72,
+          "creature": "ivory_skeleton",
+          "count": 4
+        }
+      },
+      "cast": 0.8,
+      "description": "Lead four skeletons in your footsteps."
+    },
+    {
+      "id": "fiddler_on_the_reef",
+      "name": "Fiddler on the Reef",
+      "level": 57,
+      "kind": "buff",
+      "status": {
+        "id": "fiddler_on_the_reef",
+        "on": "self",
+        "tags": [
+          "buff",
+          "water_breathing"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 1.45
+        },
+        "form": "shore_crab"
+      },
+      "cast": 0.8,
+      "description": "Wear the shape of a shore crab. You keep your own skills. Breathe underwater."
     }
   ]
 }

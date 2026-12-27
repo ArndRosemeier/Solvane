@@ -107,7 +107,7 @@ pub(super) fn rows<'a>(
                 continue;
             };
             list.push(Row { quest: q, state });
-        } else if q.giver == person.id && book.unlocked(log, q) {
+        } else if q.giver == person.id && q.for_calling(access.class) && book.unlocked(log, q) {
             let state = match book.can_take(log, &q.id, access) {
                 Ok(()) => {
                     let Some((topic, _)) = person

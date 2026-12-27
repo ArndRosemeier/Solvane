@@ -63,6 +63,13 @@ impl LevelFeedback {
                 summary.push(training[0].clone());
                 self.lines.extend(training);
             }
+            let paths = host.mastery_choice(who);
+            if paths.current.is_none() && paths.state == crate::host::MasteryState::Ready {
+                self.label.get_or_insert("Mastery");
+                let line = format!("Choose a mastery path ({key})");
+                summary.push(line.clone());
+                self.lines.push(line);
+            }
             if free > 0 {
                 self.label.get_or_insert("Augments");
                 let points = if free == 1 { "point" } else { "points" };
@@ -95,6 +102,9 @@ fn training(host: &Host, who: PlayerId) -> Option<Vec<String>> {
             .filter_map(|id| host.rules().class_ability(&k.class, id).ok())
             .filter(|a| a.level <= k.level)
             .max_by_key(|a| a.level)?;
+        if let Some(hint) = host.field_lesson_hint(&k.class, &ability.id) {
+            return Some(vec![format!("{} · {hint}", ability.name)]);
+        }
         if crate::view::carries_scroll(host, who, &ability.id) {
             return Some(vec![format!("Scribe {} from your bags", ability.name)]);
         }
@@ -195,6 +205,22 @@ mod tests {
         feedback.show(&h, me, &mut walk, "F9", 1.);
         assert_eq!(feedback.label, Some("Augments"));
         assert!(feedback.lines[0].contains("F9"));
+    }
+
+    #[test]
+    fn mastery_reminder_uses_the_bound_key_until_a_path_is_chosen() {
+        use crate::host::{Kit, OpenGround};
+        use crate::intent::Intent;
+        let mut h = Host::new(solvane_rules::test_rules(), OpenGround, "Downs", vec![]);
+        let me = h.join_as("Ava", Kit::new("wizard", "human", 20), [0.; 3], 0.).unwrap();
+        let mut feedback = LevelFeedback::default();
+        let mut walk = crate::view::hud(&h, me).unwrap();
+        feedback.show(&h, me, &mut walk, "F8", 1.);
+        assert_eq!(feedback.label, Some("Mastery"));
+        assert!(feedback.lines[0].contains("F8"));
+        h.apply_intent(me, Intent::Mastery("frost_binder".into()));
+        feedback.show(&h, me, &mut walk, "F8", 1.);
+        assert!(!feedback.lines.iter().any(|s| s.contains("mastery")));
     }
 
     #[test]

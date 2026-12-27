@@ -468,6 +468,9 @@
       "stat": "regen_pct",
       "note": "Clarity and Cassindra's Mana Chorus: the stronger holds."
     },
+    "pastime": {
+      "note": "One harmless procession, orbit or costume per player. A new performance replaces the previous one."
+    },
     "form": {
       "note": "Wildshape, Lich Form, Heartwood: one form at a time, the newer replaces the older."
     },

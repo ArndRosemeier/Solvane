@@ -14,7 +14,7 @@
   "target_hours": 38.5,
   "level_up": {
     "refill": true,
-    "note": "Reaching a level fills health and every pool (mana, endurance) at once: the level-up is a moment, and a fight that ends in one is won. Stats grow from the class curves (hp_per_level, pools, attributes) the moment the sheet is rebuilt; abilities whose `level` is reached go onto the bar."
+    "note": "Reaching a level fills health and every pool (mana, endurance) at once: the level-up is a moment, and a fight that ends in one is won. Stats grow from the class curves (hp_per_level, pools, attributes) the moment the sheet is rebuilt; new abilities above level one become available to learn. Pastimes stay in the spellbook until placed on a bar."
   },
   "discovery": {
     "kill_equivalents": {
@@ -32,9 +32,9 @@
       50
     ],
     "active": 1,
-    "swap_at": "campfire",
+    "swap_at": "meditation",
     "swap_cost_hours": 0.0,
-    "note": "Every class has three Mastery Paths (06 Part II). One is active; its three tiers unlock at Lv 20, 35 and 50 (the Lv 50 tier is the capstone). The player learns all three paths and swaps the active one for free at a campfire (06 §1.4), never in combat."
+    "note": "Every class has three Mastery Paths (06 Part II). One is active; its three tiers unlock at Lv 20, 35 and 50 (the Lv 50 tier is the capstone). Choose one path in the augment book between fights. Change paths for free while meditating."
   },
   "skills": {
     "list": [

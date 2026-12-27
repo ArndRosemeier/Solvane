@@ -279,6 +279,8 @@ impl HostWorld<'_> {
             | Event::HazardWarning { who, .. }
             | Event::ItemHandled { who, .. }
             | Event::Equipped { who }
+            | Event::MasteryChosen { who, .. }
+            | Event::MasteryRefused { who, .. }
             | Event::AugmentStarted { who, .. }
             | Event::AugmentsSet { who, .. }
             | Event::RunesMoved { who, .. }
