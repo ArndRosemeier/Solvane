@@ -20,6 +20,15 @@ use super::{Event, Host, Motion, PlayerId};
 use serde::{Deserialize, Serialize};
 use solvane_base::flat;
 
+/// A step between the top of a ladder and the deck (`dungeon/ladder/step.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LadderStep {
+    /// Up and off the ladder, onto the deck.
+    Off,
+    /// From the deck backwards onto the rungs.
+    On,
+}
+
 /// A player on a wall, as Engine reports it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Climbing {
@@ -33,6 +42,9 @@ pub struct Climbing {
     /// ground or afloat (Engine's `off_wall`): still falling from the wall.
     #[serde(default)]
     pub off_wall: bool,
+    /// Stepping off a ladder or onto one from above (`mantling` too).
+    #[serde(default)]
+    pub step: Option<LadderStep>,
 }
 
 impl Climbing {

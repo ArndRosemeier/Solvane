@@ -9,10 +9,12 @@
 //! the animation thread; the weapon grips will sit next to it).
 
 mod carry;
+mod top_out;
 
 pub use carry::{build_of, under_hand_m};
 
 use crate::clips::ClipBook;
+pub use top_out::top_out;
 use actors_core::math::{quat_from_to, quat_mul};
 use actors_core::{ClipLibraryClips, FittedSkeleton, InPlace, RetargetOptions, Retargeter};
 use engine::anim::{AnimatedModel, AnimationClip, JointChannels, QuatTrack, Vec3Track};
@@ -258,6 +260,9 @@ pub enum Travel {
     /// so the character's move and the clip's add up to the clip's path and
     /// the body ends standing on the ledge, not a ledge's height above it.
     PullUp,
+    /// Off the top of a ladder: the clip keeps its way until [`top_out`]
+    /// takes it out along the walker's own.
+    Off,
 }
 
 /// Bakes the library clips `names` (at `fps`) onto `model` as Engine clips
@@ -431,7 +436,7 @@ fn take_out_travel(how: Travel, root: &mut [Vec3], stand: f32) -> Option<f32> {
     };
     let last_frame = (root.len() - 1).max(1) as f32;
     match how {
-        Travel::Ground => None,
+        Travel::Ground | Travel::Off => None,
         Travel::Hang | Travel::Wall => {
             let n = root.len();
             // Some loops close on a last key that repeats the first (the
@@ -542,7 +547,7 @@ pub fn lay_in_water(model: &mut AnimatedModel, name: &str, how: InWater) -> Resu
     Ok(())
 }
 
-/// How high the hips are in the bind pose (metres, model space).
+/// How high a joint (the hips) is in the bind pose (metres, model space).
 fn hips_standing(model: &AnimatedModel, hips: usize) -> f32 {
     let sk = &model.skeleton;
     let (mut at, mut joint) = (Vec3::ZERO, hips);
