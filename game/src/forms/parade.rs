@@ -127,7 +127,7 @@ impl Parades {
                 };
                 if line.figures.len() <= i as usize {
                     line.figures
-                        .push(Figure::new(world, art.models, creature, at)?);
+                        .push(Figure::new(world, art.models, creature, at, orbit)?);
                 }
                 let seed = (unit as u32).wrapping_mul(31).wrapping_add(i as u32);
                 line.figures[i as usize].show(world, art, at, turn, size, seed)?;

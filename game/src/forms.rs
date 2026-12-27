@@ -95,6 +95,7 @@ impl Figure {
         models: &CreatureModels,
         creature: &str,
         feet: Vec3,
+        orbit: bool,
     ) -> EngineResult<Self> {
         let model = models
             .looks
@@ -116,7 +117,7 @@ impl Figure {
             entity,
             last: None,
             fx: FxBody::default(),
-            element,
+            element: if orbit { element.map(WildElement::aloft) } else { element },
         })
     }
 
@@ -245,7 +246,7 @@ impl Forms {
                 continue;
             };
             if let std::collections::btree_map::Entry::Vacant(slot) = self.worn.entry(unit) {
-                let figure = Figure::new(world, models, creature, feet)?;
+                let figure = Figure::new(world, models, creature, feet, false)?;
                 slot.insert(Worn {
                     body: figure,
                     own: body.entity,
