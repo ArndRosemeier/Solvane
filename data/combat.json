@@ -44,6 +44,7 @@
   "land_l": 6,
   "land_min": 0.1,
   "land_max": 0.98,
+  "dot_miss_share": 0.1,
   "armor_weights": {
     "cloth": 0.21,
     "leather": 0.32,
