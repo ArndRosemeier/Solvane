@@ -7,6 +7,7 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - **Steadier frames in towns.** Everything that comes in while you play (houses, townspeople, mobs, animals, new pictures,
   land) now shares one budget: the time a frame has left over. A frame that is late already takes on none of it, and
   what waits goes on in the next frames (Engine 0.599).
+- Houses and tents are as solid as they look: what is drawn stops you too (Engine 0.595 to 0.600).
 - People on foot look for the ground under their feet anew only where something near them changed, the bounce light takes in
   the town over four frames instead of one, and trees and things that change their detail while you walk no longer make the
   whole drawing list sort anew (Engine 0.596, 0.598).
