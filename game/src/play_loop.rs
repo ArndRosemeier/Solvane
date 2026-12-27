@@ -4266,6 +4266,7 @@ impl PlayLoop {
                     switch_key: keys.get(Action::SwitchBar).as_str(),
                     auto_key: keys.get(Action::AutoAttack).as_str(),
                     sit_key: keys.get(Action::Sit).as_str(),
+                    walk_key: keys.get(Action::Walk).as_str(),
                     target_model,
                     target_people: target_model.and_then(|m| humanoids.people_of(m)),
                 },
