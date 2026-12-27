@@ -40,10 +40,11 @@ pub struct CompanionUi {
 const SIZE: Vec2 = vec2(300., 226.);
 const RADIUS: f32 = 25.;
 
-/// The panel beside the `row`th party frame, kept on screen.
-fn bounds(screen: Vec2, row: usize) -> Rect {
+/// The panel beside the `row`th party frame, under the target frame and
+/// above the lines of the chat.
+pub(crate) fn bounds(screen: Vec2, row: usize) -> Rect {
     let frame = party_row(row);
-    let y = (frame.center().y - 60.).clamp(12., (screen.y - SIZE.y - 12.).max(12.));
+    let y = (frame.center().y - 60.).clamp(284., (screen.y - 348. - SIZE.y).max(284.));
     Rect::from_min_size(pos2(frame.max.x + 12., y), SIZE)
 }
 

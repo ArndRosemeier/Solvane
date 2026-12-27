@@ -1792,9 +1792,8 @@ impl MapUi {
         let skin = self.skin.clone();
         let ui = frame.ui.skin(&skin, frame.time).design_height(900.0);
         let size = ui.size();
-        ui.dim(1.0);
         let win = ui.window(
-            Window::bare("worldmap", Rect::from_min_size(pos2(0.0, 0.0), size)).no_close_button(),
+            Window::bare("worldmap", Rect::from_min_size(pos2(0.0, 0.0), size)).no_close_button().dim(1.0),
         );
         self.set_reveal(v.gm && self.gm.shows(Overlay::Reveal));
         let (page, gm_panel, legend_w) = Self::layout(b, size, v.gm);

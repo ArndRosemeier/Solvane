@@ -144,7 +144,7 @@ impl QuestUi {
             return;
         };
         let size = ui.size();
-        let rect = Rect::from_center_size(pos2(size.x * 0.5, 450.), vec2(1120., 700.));
+        let rect = crate::top_bar::page(size, vec2(1120., 700.));
         let win = ui.window(Window::book(("history", h.id.as_str()), rect, true).modal());
         if win.closed {
             self.reading = None;

@@ -32,7 +32,7 @@ const ROWS: usize = 7;
 const CELL_KEY: u64 = 20_000;
 
 #[path = "exchange_ui.rs"]
-mod exchange_ui;
+pub(crate) mod exchange_ui;
 #[path = "bank_ui.rs"]
 mod bank_ui;
 pub use exchange_ui::exchange_line;

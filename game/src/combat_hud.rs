@@ -1385,6 +1385,41 @@ mod tests {
         assert!(TARGET_Y + 150.0 + 30.0 < 900.0 * 0.62 - 15.0);
     }
 
+    // Pages take the screen (Engine `ui.window`), so only what stays beside
+    // the HUD while one plays can collide.
+    #[test]
+    fn panels_keep_off_the_hud_and_each_other() {
+        for width in [1200., 1440., 1600., 2100.] {
+            let s = vec2(width, 900.);
+            let mid = width * 0.5;
+            let at = |x0, y0, x1, y1| Rect::from_min_max(pos2(x0, y0), pos2(x1, y1));
+            let hud = [
+                ("player", at(0., 0., 214., 250.)),
+                ("target", at(mid - 172., 68., mid + 172., TARGET_Y + 180.)),
+                ("minimap", at(width - 246., 0., width, 280.)),
+                ("hotbar", at(mid - 330., 730., mid + 330., 900.)),
+                ("log", at(24., LOG_TOP, 384., 876.)),
+            ];
+            let loot = crate::inventory_ui::loot_place(s, 92. + 4. * 64. + 70.);
+            let pet = crate::pet_ui::bounds(s, None, false);
+            let ask = crate::trade_ui::exchange_ui::ask_place(s);
+            let mut panels = vec![("loot", loot), ("pet", pet), ("trade?", ask)];
+            for row in 0..3 {
+                let orders = crate::companion_ui::bounds(s, row);
+                assert!(!orders.intersects(party_row(row)));
+                assert!(orders.max.y <= 552., "over the chat's lines");
+                panels.push(("orders", orders));
+            }
+            for (name, p) in &panels {
+                assert!(Rect::from_min_size(Pos2::ZERO, s).contains_rect(*p), "{name} at {width}");
+                for (part, r) in &hud {
+                    assert!(!p.intersects(*r), "{name} over the {part} at {width}: {p:?} {r:?}");
+                }
+            }
+            assert!(!loot.intersects(pet), "loot over the pet at {width}");
+        }
+    }
+
     #[test]
     fn party_rows_clear_the_player_and_chat() {
         assert!(party_row(0).min.y > 250.);
