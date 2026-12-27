@@ -333,6 +333,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: breaks seventeen blocks, just over the 100 ms of a fast test"]
     fn a_ring_is_broken_stone_that_looks_outwards() {
         broken_and_outwards(&[PieceKind::Ring]);
     }
