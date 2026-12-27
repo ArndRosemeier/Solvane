@@ -8,6 +8,7 @@ use super::{
 use engine::prelude::*;
 use engine::settlement::solids::SolidBox;
 use engine::settlement::town::TownPlan;
+use engine::solids::Solid;
 use solvane_areas::continent::Continent;
 use solvane_base::flat;
 
@@ -221,8 +222,14 @@ enum Pieces {
     Fixed(Vec<Part>),
 }
 
+/// About how long the boxes along a piece are (m).
+pub(super) const CELL_M: f32 = 0.35;
+
 struct Part {
     at: Place,
+    /// What stops a walker where the landmark's own boxes leave it open:
+    /// filled by [`Art::close_gaps`].
+    bodies: Vec<Solid>,
     levels: Vec<(PreparedMesh, f32)>,
     detail: bool,
     /// Also the floor of the homes that stand on it, seen from indoors
@@ -242,7 +249,11 @@ impl Part {
         here.spawned.sets.push(id);
         world.set_lod_places(id, &[self.at])?;
         world.set_lod_detail_unload(id, true)?;
+        if !self.bodies.is_empty() {
+            here.spawned.bodies.push(world.add_solids(self.bodies)?);
+        }
         for e in world.lod_levels(id)? {
+            world.set_name(e, "landmark");
             if self.detail {
                 world.set_casts_shadow(e, false)?;
             }
@@ -263,6 +274,18 @@ struct Home {
     shell: Vec<(PreparedMesh, f32)>,
     trim: Vec<(PreparedMesh, f32)>,
     inside: [PreparedMesh; 2],
+    /// What stops a walker where the boxes laid by hand leave it open.
+    bodies: Vec<Solid>,
+}
+
+impl DoorSite {
+    /// Whether the middle of a body lies in the way in, a step before or
+    /// behind the sill.
+    fn bars(&self, solid: &Solid) -> bool {
+        let (Solid::Box { center, .. } | Solid::Post { foot: center, .. }) = *solid;
+        let d = Quat::from_rotation_y(-self.yaw_deg.to_radians()) * (center - self.at);
+        d.x.abs() < self.width * 0.5 && d.z.abs() < 0.9 && (0. ..self.height).contains(&d.y)
+    }
 }
 
 impl Home {
@@ -282,12 +305,14 @@ impl Home {
             true,
         )?;
         here.spawned.doors.push((d.at, id));
+        here.spawned.bodies.push(world.add_solids(self.bodies)?);
         // The enclosing walls and window frames are seen from both sides.
         Part {
             at: self.at,
             levels: self.shell,
             detail: false,
             indoors: true,
+            bodies: vec![],
         }
         .spawn(world, here, Location::Shared)?;
         Part {
@@ -295,6 +320,7 @@ impl Home {
             levels: self.trim,
             detail: true,
             indoors: true,
+            bodies: vec![],
         }
         .spawn(world, here, Location::Shared)?;
         for mesh in self.inside {
@@ -303,6 +329,7 @@ impl Home {
                 levels: vec![(mesh, 70.)],
                 detail: false,
                 indoors: true,
+                bodies: vec![],
             }
             .spawn(world, here, Location::Inside(room))?;
         }
@@ -414,6 +441,7 @@ impl Art {
             door,
             trim: vec![(trim.prepare(), 120.), (panes.prepare(), 850.)],
             inside: [lining.prepare(), furniture.prepare()],
+            bodies: vec![],
         });
     }
 
@@ -438,7 +466,7 @@ impl Art {
             } else {
                 levels.push((part.prepare(), if detail { 95. } else { 2400. }));
             }
-            parts.push(Part { at, levels, detail, indoors });
+            parts.push(Part { at, levels, detail, indoors, bodies: vec![] });
         }
         if !parts.is_empty() {
             self.meshes
@@ -454,7 +482,7 @@ impl Art {
         #[cfg(test)]
         crate::flicker::placed(at);
         let levels = levels.into_iter().map(|(m, reach)| (m.prepare(), reach)).collect();
-        let part = Part { at, levels, detail: false, indoors: false };
+        let part = Part { at, levels, detail: false, indoors: false, bodies: vec![] };
         let batch = *self.sets.get_or_insert_with(|| {
             self.meshes.push((Pieces::Fixed(Vec::new()), at, Motion::Still));
             self.meshes.len() - 1
@@ -645,6 +673,48 @@ impl Art {
         }
     }
 
+    /// Reads bodies off everything drawn that stands still, where neither the
+    /// boxes laid by hand here nor those of the `town` stop a walker. Slow: on
+    /// the town's worker, once everything is laid.
+    pub(super) fn close_gaps(
+        &mut self,
+        town: Vec<SolidBox>,
+        height: &(dyn Fn(f32, f32) -> f32 + Sync),
+    ) -> EngineResult<()> {
+        use engine::solids::{fit::fit, gaps::Gaps};
+        let ground = |p: Vec3, deep: f32| p.y <= height(p.x, p.z) - deep;
+        let canopy = self.canopy.iter().flat_map(|c| c.cover());
+        let town = town.into_iter().chain(canopy).map(|b| {
+            let [x, y, z] = b.center.map(|v| v as f32);
+            let at = Place::new(x, y, z).with_yaw_deg(b.yaw_deg as f32).with_pitch_deg(-b.pitch_deg as f32);
+            (at, Vec3::from_array(b.half.map(|v| v as f32)))
+        });
+        let laid = self.solids.iter().chain(self.outposts.iter().flatten()).copied();
+        let gaps = Gaps::new(town.chain(laid), &ground);
+        if let Some(canopy) = &mut self.canopy {
+            canopy.close_gaps(&gaps)?;
+        }
+        for home in &mut self.homes {
+            let drawn = home.shell.first().into_iter().chain(home.trim.first()).map(|(mesh, _)| mesh);
+            let drawn: Vec<_> = drawn.chain(&home.inside).collect();
+            let bodies = build_all(&drawn, |mesh| Ok(gaps.close(&fit(mesh.built(), CELL_M), &home.at)))?;
+            home.bodies = bodies.into_iter().flatten().filter(|b| !home.door.bars(b)).collect();
+        }
+        let parts = self.meshes.iter_mut().filter_map(|(pieces, _, _)| match pieces {
+            Pieces::Fixed(parts) => Some(parts),
+            Pieces::Moving(..) => None,
+        });
+        let mut parts: Vec<&mut Part> = parts.flatten().collect();
+        let bodies = build_all(&parts, |part| {
+            let near = part.levels.first();
+            Ok(near.map_or(vec![], |(mesh, _)| gaps.close(&fit(mesh.built(), CELL_M), &part.at)))
+        })?;
+        for (part, bodies) in parts.iter_mut().zip(bodies) {
+            part.bodies = bodies;
+        }
+        Ok(())
+    }
+
     pub(super) fn spawn_some(
         &mut self,
         world: &mut World,
@@ -700,6 +770,10 @@ impl Art {
         if let Some((mesh, at)) = self.lava.pop() {
             let material = materials.lava(world)?;
             here.shine(world, mesh, at, material)?;
+            // (One sinks into it, and burns.)
+            if let Some(lava) = here.spawned.panes.last() {
+                world.set_passable(*lava, true)?;
+            }
             return Ok(false);
         }
         if let Some((levels, at)) = self.leaves.take() {
@@ -773,6 +847,7 @@ impl Art {
                 _ => (place, 0.),
             };
             let id = world.place_prepared(mesh, initial)?;
+            world.set_name(id, "moving piece");
             here.spawned.panes.push(id);
             if let Some(solid) = solid {
                 world.add_body(id, Body::kinematic().shape(BodyShape::Solid(solid)))?;

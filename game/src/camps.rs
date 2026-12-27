@@ -1051,7 +1051,8 @@ impl PreparedCamps {
             drums: self.drums,
             ..CampDress::default()
         };
-        for (camp, bp) in self.bivouacs {
+        for (mut camp, bp) in self.bivouacs {
+            world.add_solids(camp.take_bodies())?;
             camp.spawn(world)?;
             out.solids += spawn_camp_solids(world, &bp)?.len();
         }

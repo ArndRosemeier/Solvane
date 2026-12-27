@@ -702,7 +702,7 @@ pub fn spawn_dungeon(
     warren: &Warren,
     looks: &DungeonLooks,
     props: &DungeonProps,
-    land: &dyn Fn(f32, f32) -> f32,
+    land: &(dyn Fn(f32, f32) -> f32 + Sync),
     suppressed_braziers: &BTreeSet<String>,
 ) -> EngineResult<DungeonShown> {
     let mut batch = DressingBatch::default();
@@ -1033,7 +1033,7 @@ impl DressingBatch {
         &mut self,
         warren: &Warren,
         looks: &DungeonLooks,
-        land: &dyn Fn(f32, f32) -> f32,
+        land: &(dyn Fn(f32, f32) -> f32 + Sync),
         suppressed_braziers: &BTreeSet<String>,
     ) -> EngineResult<()> {
         let (mut glows, mut surfaces) = (Vec::new(), Vec::new());
