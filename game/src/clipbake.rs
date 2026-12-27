@@ -10,13 +10,14 @@
 
 mod carry;
 
-pub use carry::under_hand_m;
+pub use carry::{build_of, under_hand_m};
 
 use crate::clips::ClipBook;
 use actors_core::math::{quat_from_to, quat_mul};
 use actors_core::{ClipLibraryClips, FittedSkeleton, InPlace, RetargetOptions, Retargeter};
 use engine::anim::{AnimatedModel, AnimationClip, JointChannels, QuatTrack, Vec3Track};
-use engine::prelude::{Mat4, Quat, Vec3};
+use engine::physics::Swim;
+use engine::prelude::{Character, Mat4, Quat, Vec3};
 use engine::shared::Shared;
 use std::sync::Arc;
 
@@ -490,6 +491,83 @@ fn pose_from(model: &AnimatedModel, clip: &mut AnimationClip, from: &AnimationCl
     Ok(())
 }
 
+/// How a body lies in the water, by its clip.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum InWater {
+    /// Upright on the spot: the water comes to the root of the neck.
+    Treads,
+    /// Swimming on at the surface: back and clothes lie just under it, and
+    /// the head comes out to breathe and goes in with the glide.
+    Strokes,
+    /// Under water, near the feet's place, about which a dive tilts the body.
+    Dives,
+}
+
+impl InWater {
+    /// The joint that tells how high the body lies, and how high over the
+    /// feet's place it is held on average (metres, `hips` standing).
+    fn held(self, hips: f32) -> (&'static str, f32) {
+        let surface = Swim::for_height(Character::default().height).float_depth;
+        match self {
+            InWater::Treads => ("neck_01", surface),
+            InWater::Strokes => ("pelvis", surface - 0.22 * hips),
+            InWater::Dives => ("pelvis", 0.5 * surface),
+        }
+    }
+}
+
+/// Lays the swim clip `name` as high as it belongs in the water. Engine floats
+/// every people's feet equally far under the surface, and the clips were
+/// recorded at a height of their own: the breaststroke swam on top of the
+/// water, a giant's a metre over it and a halfling's a good way under it.
+pub fn lay_in_water(model: &mut AnimatedModel, name: &str, how: InWater) -> Result<(), String> {
+    let index = (model.clips.iter().position(|c| c.name == name)).ok_or_else(|| format!("no clip {name} to swim with"))?;
+    let joint = |n: &str| model.skeleton.joint_index(n).ok_or_else(|| format!("the body has no {n}"));
+    let root = joint("pelvis")?;
+    let (measured, held_m) = how.held(hips_standing(model, root));
+    let heights = joint_heights(model, index, joint(measured)?);
+    let lift = held_m - heights.iter().sum::<f32>() / heights.len() as f32;
+    let sk = &model.skeleton;
+    let bind = |p: usize| {
+        let (t, r, scale) = model.bind_local[p];
+        Mat4::from_scale_rotation_translation(scale, r, t)
+    };
+    // The lift in the frame of the hips' parent, which these clips keep still.
+    let up = root_translation(sk, root, Vec3::Y * lift, bind) - root_translation(sk, root, Vec3::ZERO, bind);
+    let clip = &mut model.clips[index];
+    let mut channels = clip.channels.to_vec();
+    let place = channels[root].translation.as_mut().ok_or_else(|| format!("clip {name} does not move the hips"))?;
+    place.values = place.values.iter().map(|p| *p + up).collect::<Vec<_>>().into();
+    clip.channels = channels.into();
+    Ok(())
+}
+
+/// How high the hips are in the bind pose (metres, model space).
+fn hips_standing(model: &AnimatedModel, hips: usize) -> f32 {
+    let sk = &model.skeleton;
+    let (mut at, mut joint) = (Vec3::ZERO, hips);
+    loop {
+        let (t, r, scale) = model.bind_local[joint];
+        at = Mat4::from_scale_rotation_translation(scale, r, t).transform_point3(at);
+        let Some(parent) = sk.parents[joint] else { break };
+        joint = parent;
+    }
+    sk.root_transforms.get(joint).map_or(at, |m| m.transform_point3(at)).y
+}
+
+/// How high `joint` is (metres, model space) at even times over a clip.
+fn joint_heights(model: &AnimatedModel, clip: usize, joint: usize) -> Vec<f32> {
+    const TIMES: usize = 24;
+    let (mut local, mut global, mut skin) = (vec![], vec![], vec![]);
+    (0..TIMES)
+        .map(|k| {
+            let at = model.clips[clip].duration * k as f32 / TIMES as f32;
+            engine::anim::write_joint_matrices(model, clip, at, &mut local, &mut global, &mut skin);
+            global[joint].w_axis.y
+        })
+        .collect()
+}
+
 /// The last step of baking `wanted` (the parts of [`ClipBook::parts_of`]
 /// are on `model`): puts the made clips together and closes the hands
 /// that were recorded open.
@@ -877,5 +955,66 @@ mod tests {
             // The tilt turns the body about the feet's place: the middle stays by it.
             assert!(at(pelvis).length() < 0.8 && at(foot).z < -0.4, "at {k}/12");
         }
+    }
+
+    /// Arnd (2026-12-27): "swimming in the ocean has the body a bit too
+    /// high". The breaststroke lay on top of the water, whoever swam it.
+    #[test]
+    #[ignore = "slow: loads every MetaHuman base and bakes the shipped swim clips"]
+    fn every_people_swims_in_the_water_and_not_on_it() {
+        use crate::{bodies, character::Base, cliplib, clips::ClipBook};
+        let root = solvane_base::repo::game();
+        let book = ClipBook::load(root.join("../data/looks/clips.json")).unwrap();
+        let pack = cliplib::open(&bodies::clip_pack(root)).unwrap();
+        let mut library = ClipLibraryClips::load(pack, cliplib::INDEX).unwrap();
+        let slot = |s: &str| book.shared[s].pick(0).to_string();
+        let (tread, stroke, under) = (slot("swim.tread"), slot("swim.forward"), slot("swim.under"));
+        let armed: Vec<String> = (book.made.iter())
+            .filter(|(_, m)| [&tread, &stroke, &under].contains(&&m.body))
+            .map(|(n, _)| n.clone())
+            .collect();
+        assert!(armed.len() >= 12, "{armed:?}");
+        let surface = Swim::for_height(Character::default().height).float_depth;
+        let mut seen = 0;
+        for (id, base) in Base::all(root).unwrap() {
+            let mut model = base.crowd_model().unwrap();
+            let parts = book.parts_of(&armed);
+            let parts: Vec<&str> = parts.iter().map(String::as_str).collect();
+            add_library_clips(&mut model, &mut library, &parts, 30.).unwrap();
+            // The same moves with a weapon in the hand lie as high.
+            finish(&mut model, &book, &armed).unwrap();
+            for (name, how) in [(&tread, InWater::Treads), (&stroke, InWater::Strokes), (&under, InWater::Dives)] {
+                lay_in_water(&mut model, name, how).unwrap();
+                let pelvis = model.skeleton.joint_index("pelvis").unwrap();
+                let hips = |model: &AnimatedModel, n: &str| joint_heights(model, model.clips.iter().position(|c| c.name == n).unwrap(), pelvis);
+                let bare = hips(&model, name);
+                for with in armed.iter().filter(|a| book.made[*a].body == *name) {
+                    lay_in_water(&mut model, with, how).unwrap();
+                    let off = hips(&model, with).iter().zip(&bare).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+                    assert!(off < 0.03, "{id}: {with} lies {off} m off {name}");
+                }
+            }
+            let tall = base.height_m();
+            // Over the surface, as shares of the body's height: the joint's
+            // lowest, mean and highest place over the clip.
+            let over = |clip: &str, joint: &str| {
+                let clip = model.clips.iter().position(|c| c.name == clip).unwrap();
+                let ys = joint_heights(&model, clip, model.skeleton.joint_index(joint).unwrap());
+                let ys: Vec<f32> = ys.iter().map(|y| (y - surface) / tall).collect();
+                let mean = ys.iter().sum::<f32>() / ys.len() as f32;
+                (ys.iter().copied().fold(f32::MAX, f32::min), mean, ys.iter().copied().fold(f32::MIN, f32::max))
+            };
+            println!("{id} {tall:.2} m: tread head {:.2?} hips {:.2?}, stroke head {:.2?} chest {:.2?} hips {:.2?}, under {:.2?}",
+                over(&tread, "head"), over(&tread, "pelvis"), over(&stroke, "head"), over(&stroke, "spine_05"), over(&stroke, "pelvis"), over(&under, "pelvis"));
+            // Treading, the head is out and the shoulders are not.
+            assert!(over(&tread, "head").0 > 0.02 && over(&tread, "clavicle_l").2 < 0.01, "{id} treads");
+            // Swimming, back and chest stay in the water and the head comes
+            // out to breathe.
+            assert!(over(&stroke, "pelvis").2 < -0.08 && over(&stroke, "spine_05").2 < 0.0, "{id} lies on the water");
+            assert!(over(&stroke, "head").2 > 0.0, "{id} never breathes");
+            assert!(over(&stroke, "pelvis").0 > -0.16, "{id} swims too deep");
+            seen += 1;
+        }
+        assert!(seen >= 20);
     }
 }

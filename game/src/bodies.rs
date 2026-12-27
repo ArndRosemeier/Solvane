@@ -247,6 +247,9 @@ pub fn player_rig_as(
     );
     let BakedClips { library, baked, started, } =
         bake_library_clips(&pack, book, &mut wanted, &mut model, &mut speeds, &own.sit_up, &travel_of)?;
+    if library {
+        lay_swimmers(&mut model, in_hand.iter().map(|(_, set)| set).chain([&own]))?;
+    }
     let scale = character.map_or(1.0, |(base, look)| base.scale(look));
     let body = Baked { model: &model, saddle: &saddle, speeds: &speeds, library, scale, file: &file };
     let strains: BTreeSet<String> = (in_hand.iter().map(|(_, set)| set))
@@ -311,6 +314,8 @@ struct ClipSet {
     tread: Vec<String>,
     swim_on: Vec<String>,
     swim_under: Vec<String>,
+    /// The same three with the weapon held ready (in a fight).
+    armed_swims: [Vec<String>; 3],
     /// On a wall: hanging, up, down, along; pulling up onto a ledge or a box.
     climb_hang: Vec<String>,
     climb_up: Vec<String>,
@@ -375,6 +380,7 @@ impl ClipSet {
             tread: slot("swim.tread", 1),
             swim_on: slot("swim.forward", 1),
             swim_under: slot("swim.under", 1),
+            armed_swims: ["combat.tread", "combat.swim", "combat.dive"].map(|s| slot(s, 1)),
             climb_hang: slot("climb.hang", 1),
             climb_up: slot("climb.up", 1),
             climb_down: slot("climb.down", 1),
@@ -434,7 +440,7 @@ impl ClipSet {
             death_states(&self.death, g, &self.get_up, &first)?;
         let MeditationStates { meditates, g, } =
             meditation_states(&self.sit, &self.sit_up, library, g, &has, &first)?;
-        let mut g = moving_states(meditates, &stand_fight, &locos, has_death, &self.get_up, g, &self.tread, &self.swim_on, &self.swim_under, library, model, &mps, &self.climb_hang, &self.climb_up, &self.climb_down, &self.climb_left, &self.climb_right, &self.climb_over, &self.climb_onto, &first)?;
+        let mut g = moving_states(meditates, &stand_fight, &locos, has_death, &self.get_up, g, &self.tread, &self.swim_on, &self.swim_under, &self.armed_swims, library, model, &mps, &self.climb_hang, &self.climb_up, &self.climb_down, &self.climb_left, &self.climb_right, &self.climb_over, &self.climb_onto, &first)?;
         // Footstep events share the clip's playback clock even at a different stride.
         let mut footfalls: Vec<(String, Vec<f32>)> = Vec::new();
         for l in &locos {
@@ -587,6 +593,22 @@ fn climb_travel(hang: &[String], wall: &[&Vec<String>], pulls: &[&Vec<String>]) 
             clipbake::Travel::Ground
         }
     }
+}
+
+/// Lays the swim clips of `sets` as high in the water as they belong.
+fn lay_swimmers<'a>(model: &mut AnimatedModel, sets: impl Iterator<Item = &'a ClipSet>) -> EngineResult<()> {
+    use clipbake::InWater;
+    let clips: BTreeMap<&String, InWater> = sets
+        .flat_map(|s| {
+            let [tread, on, under] = &s.armed_swims;
+            [(&s.tread, InWater::Treads), (&s.swim_on, InWater::Strokes), (&s.swim_under, InWater::Dives), (tread, InWater::Treads), (on, InWater::Strokes), (under, InWater::Dives)]
+        })
+        .flat_map(|(names, how)| names.iter().map(move |n| (n, how)))
+        .collect();
+    for (name, how) in clips {
+        clipbake::lay_in_water(model, name, how).map_err(bad)?;
+    }
+    Ok(())
 }
 
 /// Bake the combat clips the rig wants from the encrypted library, and make the sit-down clip from the rise.
@@ -790,7 +812,7 @@ fn meditation_states(sit: &Vec<String>, sit_up: &Vec<String>, library: bool, mut
 }
 
 /// Locomotion from every state but death, then swimming and climbing (each whole, or an error when the library lacks a clip).
-fn moving_states(meditates: bool, stand_fight: &Option<String>, locos: &Vec<Loco>, has_death: bool, get_up: &Vec<String>, mut g: AnimGraph, tread: &Vec<String>, swim_on: &Vec<String>, swim_under: &Vec<String>, library: bool, model: &AnimatedModel, mps: &dyn Fn(&str, f32) -> f32, climb_hang: &Vec<String>, climb_up: &Vec<String>, climb_down: &Vec<String>, climb_left: &Vec<String>, climb_right: &Vec<String>, climb_over: &Vec<String>, climb_onto: &Vec<String>, first: &dyn Fn(&[String]) -> Option<String>) -> EngineResult<AnimGraph> {
+fn moving_states(meditates: bool, stand_fight: &Option<String>, locos: &Vec<Loco>, has_death: bool, get_up: &Vec<String>, mut g: AnimGraph, tread: &Vec<String>, swim_on: &Vec<String>, swim_under: &Vec<String>, armed_swims: &[Vec<String>; 3], library: bool, model: &AnimatedModel, mps: &dyn Fn(&str, f32) -> f32, climb_hang: &Vec<String>, climb_up: &Vec<String>, climb_down: &Vec<String>, climb_left: &Vec<String>, climb_right: &Vec<String>, climb_over: &Vec<String>, climb_onto: &Vec<String>, first: &dyn Fn(&[String]) -> Option<String>) -> EngineResult<AnimGraph> {
     // Locomotion from every state but death: standing, then the moving ones.
     let mut from: Vec<String> = vec!["idle".into()];
     if meditates {
@@ -819,7 +841,10 @@ fn moving_states(meditates: bool, stand_fight: &Option<String>, locos: &Vec<Loco
             swims.iter().map(|(s, c)| (s, c.is_some())).collect::<Vec<_>>()
         )));
     }
-    g = swim_states(g, &swims, &from, &mut every, &model, &mps);
+    let armed: Vec<_> = (["armed_tread", "armed_swim", "armed_dive"].into_iter().zip(armed_swims))
+        .filter_map(|(state, clips)| Some((state, first(clips)?)))
+        .collect();
+    g = swim_states(g, &swims, &armed, &from, &mut every, &model, &mps);
     // Climbing: on a wall from any state but death (out of the water too);
     // the pull-up from the wall over the top, or straight onto a box from
     // the ground; standing again when Engine lets go.
@@ -1097,34 +1122,31 @@ fn loco_transitions(mut g: AnimGraph, from: &[String], locos: &[Loco], stand_fig
 }
 
 /// Swimming: the water's states, the ways between them and out, and the stroke sounds, when every clip is there.
-fn swim_states(mut g: AnimGraph, swims: &[(&'static str, Option<String>)], from: &[String], every: &mut Vec<String>, model: &AnimatedModel, mps: &dyn Fn(&str, f32) -> f32) -> AnimGraph {
+fn swim_states(mut g: AnimGraph, swims: &[(&'static str, Option<String>)], armed: &[(&'static str, String)], from: &[String], every: &mut Vec<String>, model: &AnimatedModel, mps: &dyn Fn(&str, f32) -> f32) -> AnimGraph {
     if swims.iter().all(|(_, c)| c.is_some()) {
+        let unarmed = swims.iter().map(|(s, c)| (*s, c.clone().expect("checked")));
+        // (The strokes of a made clip go as far as those it is made from.)
+        let strokes: BTreeMap<&str, f32> = unarmed.clone().map(|(s, c)| (s, mps(&c, 0.6))).collect();
+        let swims: Vec<(&str, String)> = unarmed.chain(armed.iter().cloned()).collect();
+        let swims = &swims;
+        let plain = |state: &'static str| state.strip_prefix("armed_").unwrap_or(state);
         for (state, clip) in swims {
-            let clip = clip.clone().expect("checked");
-            let m = mps(&clip, 0.6);
-            g = g.state(if *state == "tread" {
-                AnimState::looped(*state, clip)
-            } else {
-                AnimState::looped(*state, clip).match_speed("speed", m)
+            let looped = AnimState::looped(*state, clip.clone());
+            g = g.state(match plain(state) {
+                "tread" => looped,
+                stroke => looped.match_speed("speed", strokes[stroke]),
             });
         }
-        let into = |state: &str| -> When {
-            match state {
-                "tread" => When::all([
-                    When::flag("swim", true),
-                    When::below("speed", SWIM_MOVE_MPS),
-                ]),
-                "swim" => When::all([
-                    When::flag("swim", true),
-                    When::flag("under", false),
-                    When::above("speed", SWIM_MOVE_MPS),
-                ]),
-                _ => When::all([
-                    When::flag("swim", true),
-                    When::flag("under", true),
-                    When::above("speed", SWIM_MOVE_MPS),
-                ]),
+        let into = |state: &'static str| -> When {
+            let mut when = vec![When::flag("swim", true)];
+            match plain(state) {
+                "tread" => when.push(When::below("speed", SWIM_MOVE_MPS)),
+                stroke => when.extend([When::flag("under", stroke == "dive"), When::above("speed", SWIM_MOVE_MPS)]),
             }
+            if !armed.is_empty() {
+                when.push(When::flag("fight", state != plain(state)));
+            }
+            When::all(when)
         };
         let mut all = from.to_vec();
         all.extend(swims.iter().map(|(s, _)| s.to_string()));
@@ -1142,9 +1164,8 @@ fn swim_states(mut g: AnimGraph, swims: &[(&'static str, Option<String>)], from:
                 .blend(0.35);
         }
         // A stroke sound twice per loop of the swimming clips.
-        for (state, clip) in &swims[1..] {
-            let _ = state;
-            let clip = clip.clone().expect("checked");
+        for (_, clip) in swims.iter().filter(|(s, _)| plain(s) != "tread") {
+            let clip = clip.clone();
             let half = model.find_clip(&clip).map_or(0.6, |c| c.duration * 0.5);
             g = g
                 .event(clip.clone(), 0.1, "stroke")

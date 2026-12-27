@@ -12,7 +12,7 @@
 use crate::bodies::{player_rig_as, Arms, PlayerRig};
 use crate::character::Base;
 use crate::clips::ClipBook;
-use crate::held::Held;
+use crate::held::{stow::hands_busy, Bearer, Held};
 use crate::host::Host;
 use crate::intent::PlayerId;
 use crate::items_look::ItemLooks;
@@ -94,11 +94,13 @@ struct Other {
 impl Other {
     /// What the hands do this frame: the ability being shown (a bow's
     /// draw held or loosed) and what they hold.
-    fn hands(&mut self, world: &mut World, host: &Host, p: &crate::host::Avatar) -> EngineResult<()> {
+    fn hands(&mut self, world: &mut World, host: &Host, p: &crate::host::Avatar, stowed: bool) -> EngineResult<()> {
         self.casting.tick(world, self.entity, &self.rig, host.fight().time())?;
         self.rig.take_up(world, self.entity, crate::held::base_in_hand(host, p))?;
         let holds = self.rig.holds_now(host.fight().fights_close(p.unit));
-        self.held.sync(world, self.entity, &self.rig.model, host, p, holds)
+        let clothed = self.wardrobe.as_ref().and_then(|w| w.dressed()).unwrap_or_else(|| self.rig.model.clone());
+        let bearer = Bearer { model: &self.rig.model, clothed: &clothed, holds, stowed };
+        self.held.sync(world, self.entity, bearer, host, p)
     }
 
     fn drawn_height(&self) -> f32 {
@@ -375,6 +377,12 @@ impl Others {
             )?;
             o.rig.ride(world, o.entity, p.ride, speed)?;
             o.sync_label(world, &p.name)?;
+            let wall = crate::bodies::OnWall {
+                climbing: p.climb.climbing,
+                mantling: p.climb.mantling,
+                up_mps: if p.climb.climbing { rose_mps } else { 0.0 },
+                right_mps: 0.0,
+            };
             o.rig.drive(
                 world,
                 o.entity,
@@ -383,12 +391,7 @@ impl Others {
                 u.engaged(),
                 !u.alive(),
                 water,
-                crate::bodies::OnWall {
-                    climbing: p.climb.climbing,
-                    mantling: p.climb.mantling,
-                    up_mps: if p.climb.climbing { rose_mps } else { 0.0 },
-                    right_mps: 0.0,
-                },
+                wall,
                 u.meditating(),
             )?;
             if let Some(wd) = o.wardrobe.as_mut() {
@@ -405,7 +408,7 @@ impl Others {
             };
             let persona = p.look.as_ref().map(|l| l.look.persona).unwrap_or_default();
             o.expression.update(world, o.entity, dt, persona, activity)?;
-            o.hands(world, host, p)?;
+            o.hands(world, host, p, hands_busy(water, wall, u.engaged()))?;
         }
         Ok(())
     }

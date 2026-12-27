@@ -2,6 +2,37 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.956 (2026-12-27)
+
+- **Weapons while swimming and climbing.** The hands are open in the water and on a wall, so a weapon only stuck to the palm: a
+  quarterstaff stood upright against a flat hand. Now weapons and shields hang on the back, small ones at the hip, as soon as one
+  swims or climbs, and are back in the hand on firm ground. They lie on what one wears, whatever the people and the armour.
+- **Fighting in the water.** With a foe about, the weapon stays in the hand, held ready in a closed fist, and the legs swim. A
+  long shaft points ahead beside the swimmer. Other players are seen the same way.
+
+## 0.955 (2026-12-27)
+
+- **The harpy on the Concord Span is free.** One of the two at the fallen foremast stood inside the wreck, which had become
+  solid, and could not move a step. She stands on the open road beside it now. A footpad in the fitters' yard stood in the
+  ironwork in the same way.
+- **Patrols walk on the ground.** High Noon, the drake near Solkara, walked level with the treetops: every patrol went in a
+  straight line through the air from one point of its way to the next wherever the land dipped between them. Now only creatures
+  that sit on a rock stand higher than the ground.
+
+## 0.954 (2026-12-27)
+
+- **Hiding says what ends it.** Camouflage, Hide and the rogue's vanish hold while you walk (hold Shift) and end when you run.
+  Nothing told you so. The tooltip on the action bar, the buff's icon and the ability's card now say it, and what else ends it:
+  attacking, casting, a fight, talking or using anything. Invisibility, Phase Veil, Shadowstep Chorus and the two veils
+  against the undead say that they hold at any speed.
+
+## 0.953 (2026-12-27)
+
+- **Swimmers lie in the water, not on it.** Head and shoulders are out and the back is just under the surface. Before, the whole
+  back stood out of the water. This now fits every people: giants floated about a metre too high, halflings and goblins far too
+  low.
+- **In the sea a swimmer goes up and down with the waves** instead of a moment after them (Engine 0.605).
+
 ## 0.952 (2026-12-27)
 
 - **The banded cliffs of the Red Crags are whole.** The broken blocks in them were plain red and looked like a patchwork of dark
