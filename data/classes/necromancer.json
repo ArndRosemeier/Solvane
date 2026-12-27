@@ -1165,7 +1165,7 @@
         "toggle": true,
         "pastime": {
           "kind": "orbit",
-          "scale": 0.43,
+          "scale": 0.73,
           "creature": "grave_wisp",
           "count": 1
         }

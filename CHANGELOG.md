@@ -19,6 +19,7 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
   between fights to change paths for free. A shared calendar awards an augment point at every level from 2
   except multiples of five. Learning more skills never takes a point away.
 - A blast that knocks an enemy back catches neighbours around the point of impact, before the victim moves.
+- Co-op sends a large welcome in smaller batches so a guest on Windows can receive the whole party.
 
 ## 0.967 (2026-12-27)
 

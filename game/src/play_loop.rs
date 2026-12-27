@@ -3484,7 +3484,7 @@ impl PlayLoop {
         let ReportMotionOut { dead, .. } = *report_motion_out;
         let BodiesOut { ref mut bodies, .. } = *bodies_out;
         let ClicksOut { ref mut heard_at, .. } = *clicks_out;
-        forms.update(world, bodies, host.fight(), creature_models, now)?;
+        forms.update(world, bodies, host.fight(), creature_models, self.pets.elements(), now)?;
         objects.update(world, now);
         let foot = |[x, z]: [f32; 2]| Vec3::new(x, continent.height(x, z), z);
         spell_fx.spire(world, host.spire_sings().map(foot));
