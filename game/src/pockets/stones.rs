@@ -76,6 +76,30 @@ pub(super) fn laid(family: &'static str, rock: &str) -> (&'static str, Option<&'
     }
 }
 
+/// The animal den of a land under walls of `rock`: red earth where the rock is
+/// red sandstone, for no moss grows there, and the mossy one of the woods else.
+pub(crate) fn den(rock: &str) -> &'static str {
+    match rock {
+        "red_sandstone" => "den_mouth_dry",
+        _ => "den_mouth",
+    }
+}
+
+/// The prop that is laid for `key` under walls of `rock`.
+pub(super) fn prop_of_land(key: &'static str, rock: &str) -> &'static str {
+    match key {
+        "den_mouth" => den(rock),
+        _ => key,
+    }
+}
+
+#[test]
+fn a_den_is_of_the_earth_of_its_land() {
+    assert_eq!(prop_of_land("den_mouth", "red_sandstone"), "den_mouth_dry");
+    assert_eq!(prop_of_land("den_mouth", "granite"), "den_mouth");
+    assert_eq!(prop_of_land("bedroll", "red_sandstone"), "bedroll");
+}
+
 #[test]
 fn a_loose_rock_is_laid_in_the_stone_of_its_land() {
     assert_eq!(laid("granite_slab", "granite"), ("granite_slab", None));

@@ -309,7 +309,7 @@ pub(super) fn boulder_field_rocks(
         });
         if i % 4 == 0 {
             let sp = [p[0] + rng.range([-1.3, 1.3]), p[1] + rng.range([-1.3, 1.3])];
-            let kind = if i % 8 == 0 { "fern" } else { sprig };
+            let kind = if i % 8 == 0 { low_green(sprig) } else { sprig };
             let s_sc = if kind == "fern" {
                 rng.range([0.75, 1.25])
             } else {

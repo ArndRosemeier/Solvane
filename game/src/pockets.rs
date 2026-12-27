@@ -14,6 +14,7 @@ mod faults;
 mod bodies;
 mod placement;
 mod stones;
+pub(crate) use stones::den;
 
 use solvane_base::flat;
 use std::collections::BTreeMap;
@@ -104,6 +105,7 @@ pub const POCKET_PROP_FILES: &[(&str, &str)] = &[
     ("tent_canvas", "pockets/prop_tent_canvas.glb"),
     ("rag_stake", "pockets/prop_rag_stake.glb"),
     ("den_mouth", "pockets/prop_den_mouth.glb"),
+    ("den_mouth_dry", "pockets/prop_den_mouth_dry.glb"),
     ("termite_mound", "pockets/prop_termite_mound.glb"),
     ("meadow_wildflowers", "pockets/plant_meadow_wildflowers.glb"),
     ("felled_abatis", "pockets/prop_felled_abatis.glb"),
@@ -1928,7 +1930,7 @@ fn spawn_composed(
             place = place.with_tint(rgb(r, g, b));
         }
         if is_prop {
-            batch.prop(key, place);
+            batch.prop(stones::prop_of_land(key, &p.rock), place);
         } else {
             batch.lod_in(&p.rock, key, pose.index, place);
         }
