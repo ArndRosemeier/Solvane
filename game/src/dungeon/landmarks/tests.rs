@@ -382,24 +382,34 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
                 .survey_solids()
         })
         .unwrap_or_default();
-    let obstacles: Vec<_> = plan
-        .solids
-        .iter()
-        .chain(&fixed)
-        .map(|(pose, half)| (pose.position, pose.to_matrix().inverse(), *half))
-        .collect();
+    let props = super::super::DungeonProps::load(&look, &solvane_base::repo::game().join("assets/props")).unwrap();
+    let mut read = plan.bodies.clone();
+    for (name, places) in &plan.stands {
+        read.extend(crate::prop_bodies::solids(&props.bodies[name], places));
+    }
+    let laid = || plan.solids.iter().chain(&fixed).copied();
+    let alone = Obstacles::new(laid());
+    let obstacles = Obstacles::new(laid().chain(read.iter().filter_map(over_a_step)));
     for (name, places) in &plan.stands {
         for p in places.iter().map(|at| at.position) {
             assert!(!w.by_lava(p.x, p.y, p.z, 0.), "{name} stands in lava at {p}");
         }
     }
     let mut blocked = BTreeSet::new();
-    let mut solid_free = |id: &str, p: Vec3| {
-        for (position, inverse, half) in &obstacles {
+    let bars = |p: Vec3| {
+        obstacles.near(p.x, p.z).find(|(_, inverse, half)| {
             let d = inverse.transform_point3(p).abs() - *half;
-            if d.x <= 0.38 && d.z <= 0.38 && d.y <= 0.85 {
-                blocked.insert(format!("{id} at {p:?} blocked by {position:?}, {half:?} half"));
-            }
+            d.x <= 0.38 && d.z <= 0.38 && d.y <= 0.85
+        })
+    };
+    let mut solid_free = |id: &str, p: Vec3| {
+        if let Some((position, _, half)) = bars(p) {
+            let round = (1..160).map(|k| {
+                let (r, a) = (0.2 * (1 + k / 16) as f32, k as f32 * std::f32::consts::TAU / 16.);
+                p + Vec3::new(r * a.cos(), 0., r * a.sin())
+            });
+            let free = round.into_iter().find(|q| bars(*q).is_none());
+            blocked.insert(format!("{id} at {p:?} blocked by {position:?}, {half:?} half, free at {free:?}"));
         }
     };
     let book = EncountersFile::load(&solvane_base::repo::data().join("encounters.json")).unwrap();
@@ -470,19 +480,92 @@ fn check_routes(w: &Warren, land: Option<&solvane_areas::continent::Continent>) 
                 blocked.retain(|b| b.split(' ').next() != Some(id));
             }
         }
-        let shut_off = w.fittings.fixtures.iter().filter(|f| !reach.at(Vec3::from_array(f.at)));
-        blocked.extend(shut_off.map(|f| format!("nobody gets to {}", f.id)));
     }
+    // Nor does a body read off a model shut anything off.
+    blocked.extend(shut_off(w, &alone, &obstacles));
     assert!(blocked.is_empty(), "{blocked:#?}");
 }
 
 type Obstacle = (Vec3, engine::glam::Mat4, Vec3);
 
+/// The fixtures of `w` that one no longer gets to from a neighbour once
+/// `bodies` stand there too, and not the boxes laid by hand `alone`.
+fn shut_off(w: &Warren, alone: &Obstacles, bodies: &Obstacles) -> Vec<String> {
+    let mut left: Vec<_> = w.fittings.fixtures.iter().map(|f| (f.id.as_str(), f.at)).collect();
+    let mut lost = vec![];
+    while let Some((from, at)) = left.pop() {
+        let before = Reach::from(w, alone, at);
+        let (near, far): (Vec<_>, _) = left.into_iter().partition(|(_, p)| before.at(Vec3::from_array(*p)));
+        left = far;
+        let after = Reach::from(w, bodies, at);
+        for (id, p) in near {
+            if !after.at(Vec3::from_array(p)) {
+                let bars = after.bars(&Reach::from(w, bodies, p));
+                lost.push(format!("from {from} nobody gets to {id} at {p:.1?}, between them: {bars:.2?}"));
+            }
+        }
+    }
+    lost
+}
+
+/// What is solid, by squares of the floor.
+struct Obstacles {
+    all: Vec<Obstacle>,
+    squares: std::collections::HashMap<[i32; 2], Vec<usize>>,
+}
+
+impl Obstacles {
+    const SQUARE_M: f32 = 3.;
+    /// A walker's own half width, as the checks below ask for it.
+    const ROOM_M: f32 = 0.4;
+
+    fn square(x: f32, z: f32) -> [i32; 2] {
+        [x, z].map(|v| (v / Self::SQUARE_M).floor() as i32)
+    }
+
+    fn new(boxes: impl Iterator<Item = (engine::prelude::Place, Vec3)>) -> Self {
+        let mut me = Self { all: vec![], squares: Default::default() };
+        for (at, half) in boxes {
+            let (m, p) = (at.to_matrix(), at.position);
+            let far = m.x_axis.abs() * half.x + m.y_axis.abs() * half.y + m.z_axis.abs() * half.z + Self::ROOM_M;
+            let [a, b] = [Self::square(p.x - far.x, p.z - far.z), Self::square(p.x + far.x, p.z + far.z)];
+            for x in a[0]..=b[0] {
+                for z in a[1]..=b[1] {
+                    me.squares.entry([x, z]).or_default().push(me.all.len());
+                }
+            }
+            me.all.push((p, m.inverse(), half));
+        }
+        me
+    }
+
+    fn near(&self, x: f32, z: f32) -> impl Iterator<Item = &Obstacle> {
+        self.squares.get(&Self::square(x, z)).into_iter().flatten().map(|k| &self.all[*k])
+    }
+}
+
+/// A body read off a model as the box the checks ask, without the quarter
+/// metre at its top that a walker steps over.
+fn over_a_step(s: &engine::solids::Solid) -> Option<(engine::prelude::Place, Vec3)> {
+    use engine::solids::Solid;
+    const STEP_M: f32 = 0.25;
+    let (mut center, mut half, yaw_deg) = match *s {
+        Solid::Post { foot, radius, height } => {
+            (foot + Y * height * 0.5, Vec3::new(radius, height * 0.5, radius), 0.)
+        }
+        Solid::Box { center, half, yaw_deg } => (center, half, yaw_deg),
+    };
+    center.y -= STEP_M * 0.5;
+    half.y -= STEP_M * 0.5;
+    let at = engine::prelude::Place::new(center.x, center.y, center.z).with_yaw_deg(yaw_deg);
+    (half.y > 0.).then_some((at, half))
+}
+
 /// Everywhere a walker gets to from a mouth, on a grid of half metres: over
 /// the carved floor and low steps, round whatever is solid.
 struct Reach<'a> {
     w: &'a Warren,
-    obstacles: &'a [Obstacle],
+    obstacles: &'a Obstacles,
     floors: std::collections::HashMap<(i32, i32), Vec<f32>>,
 }
 
@@ -491,7 +574,7 @@ impl<'a> Reach<'a> {
     /// What a walker steps onto without a jump.
     const STEP_M: f32 = 0.45;
 
-    fn from(w: &'a Warren, obstacles: &'a [Obstacle], at: [f32; 3]) -> Self {
+    fn from(w: &'a Warren, obstacles: &'a Obstacles, at: [f32; 3]) -> Self {
         let mut me = Self { w, obstacles, floors: Default::default() };
         let cell = |v: f32| (v / Self::CELL_M).round() as i32;
         let mut queue = std::collections::VecDeque::from([(cell(at[0]), cell(at[2]), at[1])]);
@@ -520,7 +603,7 @@ impl<'a> Reach<'a> {
     fn step(&self, x: f32, y: f32, z: f32) -> Option<f32> {
         let mut floor = self.w.floor_below([x, y + 0.9, z], 1.7)?;
         let near = |half: Vec3, d: Vec3, margin: f32| d.x.abs() <= half.x + margin && d.z.abs() <= half.z + margin;
-        for (at, inverse, half) in self.obstacles {
+        for (at, inverse, half) in self.obstacles.near(x, z) {
             let top = at.y + half.y;
             let on = near(*half, inverse.transform_point3(Vec3::new(x, at.y, z)), 0.);
             if on && top > floor && top <= y + Self::STEP_M {
@@ -535,11 +618,29 @@ impl<'a> Reach<'a> {
 
     /// Nothing solid between a walker's knees and head there.
     fn free(&self, x: f32, floor: f32, z: f32) -> bool {
-        !self.obstacles.iter().any(|(at, inverse, half)| {
+        !self.obstacles.near(x, z).any(|(at, inverse, half)| {
             let d = inverse.transform_point3(Vec3::new(x, at.y, z)).abs() - *half;
             let (low, high) = (at.y - half.y, at.y + half.y);
             d.x <= 0.38 && d.z <= 0.38 && high > floor + Self::STEP_M && low < floor + 1.8
         })
+    }
+
+    /// What stands between this shut in piece of floor and `other`: the middle
+    /// and half size of each solid with both sides beside it.
+    fn bars(&self, other: &Self) -> Vec<(Vec3, Vec3)> {
+        let mut found = vec![];
+        for (&(i, j), floors) in &self.floors {
+            let (x, z) = (i as f32 * Self::CELL_M, j as f32 * Self::CELL_M);
+            for (at, _, half) in self.obstacles.near(x, z) {
+                let both = floors.iter().any(|y| (at.y - y).abs() < 2.) && other.at(*at);
+                if both && !found.contains(&(*at, *half)) {
+                    found.push((*at, *half));
+                }
+            }
+        }
+        found.sort_by(|a, b| (a.0.x + a.0.z).total_cmp(&(b.0.x + b.0.z)));
+        found.truncate(24);
+        found
     }
 
     fn at(&self, p: Vec3) -> bool {
@@ -559,7 +660,11 @@ impl<'a> Reach<'a> {
             let steps = a.distance(b).ceil().max(1.) as usize;
             (0..=steps).all(|k| {
                 let p = a.lerp(b, k as f32 / steps as f32);
-                !self.free(p.x, p.y, p.z) || self.at(p)
+                let reached = !self.free(p.x, p.y, p.z) || self.at(p);
+                if !reached {
+                    println!("nobody gets to {p:.1}");
+                }
+                reached
             })
         })
     }

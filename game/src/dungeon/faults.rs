@@ -3,6 +3,7 @@
 //! `DUNGEON=<id>` checks one alone.
 use super::{DressingBatch, DungeonLooks, DungeonProps, Warren};
 use engine::prelude::*;
+use engine::solids::Solid;
 use solvane_areas::dungeon::PieceKind;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -11,9 +12,23 @@ use std::sync::Arc;
 type Aloft = (Vec3, Vec3);
 type Pieces = Vec<(String, PreparedMesh, Place)>;
 
+/// What stops a walker in a dungeon: the boxes laid by hand, and the bodies
+/// read off its props and its built things.
+struct Stops {
+    laid: Vec<(Place, Vec3)>,
+    read: Vec<Solid>,
+    /// The props that give way on purpose.
+    soft: Vec<String>,
+    /// Whether anyone can come near a point.
+    walked: Box<dyn Fn(Vec3) -> bool + Send + Sync>,
+    /// A realm's stone counts by itself: its many columns end a finger's
+    /// breadth out of the ground, and other places have no such leave.
+    realm: bool,
+}
+
 /// Hands `check` each dungeon's id, its middle, its pieces about that middle,
-/// whether a point there lies in rock or earth, its weightless rooms, and the
-/// boxes that stop a walker, about that middle too.
+/// whether a point there lies in rock or earth, its weightless rooms, and what
+/// stops a walker, about that middle too.
 fn each_dungeon(
     mut check: impl FnMut(
         &str,
@@ -21,7 +36,7 @@ fn each_dungeon(
         Pieces,
         Arc<dyn Fn(Vec3) -> bool + Send + Sync>,
         &[Aloft],
-        &[(Place, Vec3)],
+        Stops,
     ) -> EngineResult<()>,
 ) -> EngineResult<()> {
     let only = engine::env::text("DUNGEON");
@@ -89,11 +104,23 @@ fn each_dungeon(
                 (name, mesh.clone(), at)
             })
             .collect();
-        let (w, earth) = (w.clone(), earth.clone());
+        let realm = w.realm().is_some();
+        let (ways, w, earth) = (w.clone(), w.clone(), earth.clone());
         let rock = move |p: Vec3| in_rock(&w, &earth, p + middle);
-        let mut solids = cave.solids.clone();
-        solids.iter_mut().for_each(|(at, _)| at.position -= middle);
-        check(cave.id.as_str(), middle, pieces, Arc::new(rock), &aloft, &solids)?;
+        let walked = Box::new(move |p: Vec3| super::stops::walked(&ways, p + middle));
+        let mut stops = Stops { laid: cave.solids.clone(), read: cave.bodies.clone(), soft: vec![], walked, realm };
+        stops.soft.extend(props.bodies.iter().filter(|(_, b)| b.is_empty()).map(|(name, _)| name.clone()));
+        for (name, places) in &cave.stands {
+            stops.read.extend(crate::prop_bodies::solids(&props.bodies[name], places));
+        }
+        stops.laid.iter_mut().for_each(|(at, _)| at.position -= middle);
+        for s in &mut stops.read {
+            match s {
+                Solid::Post { foot, .. } => *foot -= middle,
+                Solid::Box { center, .. } => *center -= middle,
+            }
+        }
+        check(cave.id.as_str(), middle, pieces, Arc::new(rock), &aloft, stops)?;
     }
     Ok(())
 }
@@ -487,14 +514,24 @@ fn nothing_solid_in_a_dungeon_is_walked_through() -> EngineResult<()> {
         let mut world = World::new();
         for (name, mesh, at) in pieces {
             let piece = world.place_prepared(mesh, at)?;
+            world.set_passable(piece, solids.soft.iter().any(|s| name.trim_start_matches("afloat ") == s))?;
+            let name = if solids.realm { format!("realm {name}") } else { name };
             world.set_name(piece, name);
         }
-        for (at, half) in solids {
-            world.add_collider_box(*at, *half)?;
+        println!("{id}: {} boxes laid by hand, {} read off what is drawn", solids.laid.len(), solids.read.len());
+        let mut squares: BTreeMap<[i32; 3], usize> = BTreeMap::new();
+        for s in &solids.read {
+            let c = match *s { Solid::Post { foot, .. } => foot, Solid::Box { center, .. } => center };
+            *squares.entry([c.x, c.y, c.z].map(|v| (v / 24.).floor() as i32)).or_default() += 1;
         }
+        println!("{id}: at most {:?} in 24 m", squares.values().max());
+        for (at, half) in solids.laid {
+            world.add_collider_box(at, half)?;
+        }
+        world.add_solids(solids.read)?;
         let scan = engine::world::WorldScan { max_triangles: 40_000_000, ..Default::default() };
         println!("{id}, places from {middle}");
-        faults += crate::faults::walk_through(("dungeon", id), &mut world, &|p| rock(p), scan);
+        faults += crate::faults::walk_through(("dungeon", id), &mut world, &|p| !(solids.walked)(p) || rock(p), scan);
         Ok(())
     })?;
     assert_eq!(faults, 0, "things one walks through, printed above");

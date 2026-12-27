@@ -4394,7 +4394,7 @@ struct RunState {
     patrol_seen_at: Option<Vec2>,
     patrol_walk_frames: u32,
     patrol_walk_stalls: u32,
-    pending_camps: Option<Option<BTreeMap<&'static str, Vec<engine::mesh::PreparedMesh>>>>,
+    pending_camps: Option<Option<solvane_game::prop_bodies::CampProps>>,
     player_died: bool,
     player_kills: u32,
     prepared_caves: Option<solvane_game::dungeon::DressingBatch>,

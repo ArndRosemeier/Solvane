@@ -174,6 +174,11 @@ pub(crate) fn walk_through(
     for note in &found.notes {
         println!("{name}: {note}");
     }
+    if engine::env::flag("SPOTS", false) {
+        for s in found.spots.iter().take(25) {
+            println!("  {:.2} at {:.1} of {}", s.hi - s.lo, s.centre(), found.source_name(s.source));
+        }
+    }
     // (Biggest first, a line for each kind of thing.)
     let mut kinds = BTreeMap::<&str, (usize, engine::walk_through::Spot)>::new();
     for s in &found.spots {
