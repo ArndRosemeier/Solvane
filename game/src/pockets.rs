@@ -2203,6 +2203,29 @@ fn spawn_crown_scar(
     Ok(())
 }
 
+/// The steam that rises off one hot basin (`rx` by `rz` m): thin wisps that
+/// spread as they rise. Dense, opaque orbs read as glowing cotton balls.
+fn spring_steam(over: Vec3, rx: f32, rz: f32) -> ParticleEmitter {
+    ParticleEmitter::new(over)
+        .with_rate(20.0)
+        .with_shape(ParticleShape::Sphere)
+        .with_spread(Vec3::new(rx * 0.56, 0.35, rz * 0.56))
+        .with_velocity(Vec3::new(0.18, 0.85, 0.12))
+        .with_velocity_jitter(Vec3::new(0.22, 0.2, 0.22))
+        // `Puff` is soft at its edge. `SmokeCloud` is a cut-out shape: at this
+        // size its rims stood as hard arcs against the sky.
+        .with_silhouette(ParticleSilhouette::Puff)
+        .with_blend(ParticleBlend::Alpha)
+        .with_lighting(0.45)
+        .with_color(Color::rgba(236, 240, 244, 96))
+        .with_secondary_color(Color::rgba(226, 232, 238, 10))
+        .with_size(1.4)
+        .with_size_variation(0.45)
+        .with_size_over_life(SizeOverLife::Expand)
+        .with_lifetime(5.5)
+        .with_drag(0.28)
+}
+
 /// 2. Ochre Springs: 7 wider overlapping scalloped crescent basins filled flush
 /// with Engine `Water`, chalk-white to warm cream layered `prop_travertine_rim.glb`
 /// cascading lips (ZERO orange sandstone blobs!), volumetric Engine `LocalFog`
@@ -2274,27 +2297,8 @@ fn spawn_steaming_terraces(
 
         // Dense sunlit rising geothermal steam particles over every steaming basin.
         if b.steam {
-            let steam = ParticleEmitter::new(Vec3::new(center[0], b.water_y + 0.45, center[1]))
-                // Thin wisps that spread as they rise: dense, opaque orbs read as
-                // glowing cotton balls over the pools.
-                .with_rate(20.0)
-                .with_shape(ParticleShape::Sphere)
-                .with_spread(Vec3::new(b.radii[0] * 0.56, 0.35, b.radii[1] * 0.56))
-                .with_velocity(Vec3::new(0.18, 0.85, 0.12))
-                .with_velocity_jitter(Vec3::new(0.22, 0.2, 0.22))
-                // `Puff` is soft at its edge. `SmokeCloud` is a cut-out shape: at
-                // this size its rims stood as hard arcs against the sky.
-                .with_silhouette(ParticleSilhouette::Puff)
-                .with_blend(ParticleBlend::Alpha)
-                .with_lighting(0.45)
-                .with_color(Color::rgba(236, 240, 244, 96))
-                .with_secondary_color(Color::rgba(226, 232, 238, 10))
-                .with_size(1.4)
-                .with_size_variation(0.45)
-                .with_size_over_life(SizeOverLife::Expand)
-                .with_lifetime(5.5)
-                .with_drag(0.28);
-            world.particles_mut().start(steam)?;
+            let over = Vec3::new(center[0], b.water_y + 0.45, center[1]);
+            world.particles_mut().start(spring_steam(over, b.radii[0], b.radii[1]))?;
         }
     }
 

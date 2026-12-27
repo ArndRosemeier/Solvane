@@ -49,7 +49,7 @@
   "game/src/pockets.rs::spawn_crown_scar": 238,
   "game/src/pockets.rs::spawn_glass_orchard": 165,
   "game/src/pockets.rs::spawn_pale_rot_grove": 397,
-  "game/src/pockets.rs::spawn_steaming_terraces": 210,
+  "game/src/pockets.rs::spawn_steaming_terraces": 194,
   "game/src/pockets.rs::spawn_updraft_monoliths": 191,
   "game/src/pockets.rs::spawn_wildfire_scar": 265,
   "game/src/portals.rs::rim_lines": 185,
