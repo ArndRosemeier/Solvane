@@ -1025,7 +1025,7 @@ impl PreparedCave {
             let light = if torch { &lights.torch } else { &lights.brazier };
             let look = &dress.props[name];
             let lamp = if let Some(height) = look.glow_m {
-                light.lamp(at + Vec3::Y * (height * s), 0.0, size)
+                light.lamp(crate::wonders::lamp_off_rock(warren, at + Vec3::Y * (height * s)), 0.0, size)
             } else {
                 let seat = look.fire.as_ref().expect("checked by DungeonProps::load");
                 let head = seat_of(seat, at, yaw, s);

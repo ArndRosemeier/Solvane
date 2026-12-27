@@ -9,10 +9,12 @@
 //! the animation thread; the weapon grips will sit next to it).
 
 mod carry;
+mod top_out;
 
 pub use carry::{build_of, under_hand_m};
 
 use crate::clips::ClipBook;
+pub use top_out::top_out;
 use actors_core::math::{quat_from_to, quat_mul};
 use actors_core::{ClipLibraryClips, FittedSkeleton, InPlace, RetargetOptions, Retargeter};
 use engine::anim::{AnimatedModel, AnimationClip, JointChannels, QuatTrack, Vec3Track};
@@ -258,6 +260,9 @@ pub enum Travel {
     /// so the character's move and the clip's add up to the clip's path and
     /// the body ends standing on the ledge, not a ledge's height above it.
     PullUp,
+    /// Off the top of a ladder: the clip keeps its way until [`top_out`]
+    /// takes it out along the walker's own.
+    Off,
 }
 
 /// Bakes the library clips `names` (at `fps`) onto `model` as Engine clips
@@ -431,7 +436,7 @@ fn take_out_travel(how: Travel, root: &mut [Vec3], stand: f32) -> Option<f32> {
     };
     let last_frame = (root.len() - 1).max(1) as f32;
     match how {
-        Travel::Ground => None,
+        Travel::Ground | Travel::Off => None,
         Travel::Hang | Travel::Wall => {
             let n = root.len();
             // Some loops close on a last key that repeats the first (the
@@ -527,22 +532,30 @@ pub fn lay_in_water(model: &mut AnimatedModel, name: &str, how: InWater) -> Resu
     let (measured, held_m) = how.held(hips_standing(model, root));
     let heights = joint_heights(model, index, joint(measured)?);
     let lift = held_m - heights.iter().sum::<f32>() / heights.len() as f32;
+    let mut clip = model.clips[index].clone();
+    raise(model, &mut clip, lift)?;
+    model.clips[index] = clip;
+    Ok(())
+}
+
+/// Puts the whole body `up_m` metres higher (below 0 lower) all through `clip`.
+pub fn raise(model: &AnimatedModel, clip: &mut AnimationClip, up_m: f32) -> Result<(), String> {
     let sk = &model.skeleton;
+    let root = sk.joint_index("pelvis").ok_or("the body has no pelvis")?;
     let bind = |p: usize| {
         let (t, r, scale) = model.bind_local[p];
         Mat4::from_scale_rotation_translation(scale, r, t)
     };
     // The lift in the frame of the hips' parent, which these clips keep still.
-    let up = root_translation(sk, root, Vec3::Y * lift, bind) - root_translation(sk, root, Vec3::ZERO, bind);
-    let clip = &mut model.clips[index];
+    let up = root_translation(sk, root, Vec3::Y * up_m, bind) - root_translation(sk, root, Vec3::ZERO, bind);
     let mut channels = clip.channels.to_vec();
-    let place = channels[root].translation.as_mut().ok_or_else(|| format!("clip {name} does not move the hips"))?;
+    let place = channels[root].translation.as_mut().ok_or_else(|| format!("clip {} does not move the hips", clip.name))?;
     place.values = place.values.iter().map(|p| *p + up).collect::<Vec<_>>().into();
     clip.channels = channels.into();
     Ok(())
 }
 
-/// How high the hips are in the bind pose (metres, model space).
+/// How high a joint (the hips) is in the bind pose (metres, model space).
 fn hips_standing(model: &AnimatedModel, hips: usize) -> f32 {
     let sk = &model.skeleton;
     let (mut at, mut joint) = (Vec3::ZERO, hips);
@@ -659,6 +672,32 @@ pub fn travel_done_at(clip: &AnimationClip, share: f32) -> f32 {
         .zip(&t.values)
         .find(|(_, v)| (**v - start).dot(d) / d.length_squared() >= share)
         .map_or(clip.duration, |(time, _)| *time)
+}
+
+/// The pose `clip` has at `at` seconds, held for a second as its own clip `name`.
+pub fn still(clip: &AnimationClip, at: f32, name: &str) -> AnimationClip {
+    // (The keys on either side of the moment, and how far it is between them.)
+    let between = |times: &[f32]| {
+        let next = times.partition_point(|t| *t <= at).min(times.len() - 1);
+        let last = next.saturating_sub(1);
+        let step = times[next] - times[last];
+        (last, next, if step > 0.0 { ((at - times[last]) / step).clamp(0.0, 1.0) } else { 0.0 })
+    };
+    let v3 = |t: &Option<Vec3Track>| {
+        t.as_ref().map(|t| {
+            let (a, b, k) = between(&t.times);
+            Vec3Track { times: vec![0.0].into(), values: vec![t.values[a].lerp(t.values[b], k)].into() }
+        })
+    };
+    let channels = clip.channels.iter().map(|c| JointChannels {
+        translation: v3(&c.translation),
+        rotation: c.rotation.as_ref().map(|t| {
+            let (a, b, k) = between(&t.times);
+            QuatTrack { times: vec![0.0].into(), values: vec![t.values[a].slerp(t.values[b], k)].into() }
+        }),
+        scale: v3(&c.scale),
+    });
+    AnimationClip { name: name.to_string(), duration: 1.0, channels: channels.collect() }
 }
 
 /// The clip cut short at `end` seconds (keys after it dropped).
