@@ -1172,6 +1172,9 @@ impl PlayLoop {
         parts: &mut Parts,
     ) -> EngineResult<bool> {
         let humanoids_awaited = self.entry.is_some() && self.humanoids_awaited_at(self.feet0);
+        if self.entry.is_some() {
+            self.dojo.bring_in(world, &self.spell_fx)?;
+        }
         let PlayLoop { art_ready, body, ref mut entry, ref mut face_weights, ref mut host,
             ref mut outfit_looks, ref mut rig, rules, ref mut sounds, ref mut wardrobe, who, .. } = *self;
         if let (Some(loading), Some(b)) = (entry.as_mut(), body) {

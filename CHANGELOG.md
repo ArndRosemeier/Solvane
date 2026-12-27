@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.969 (2026-12-27)
+
+- **Dungeons run faster.** Walls and floors deep under the land no longer look up the meadows and streets
+  above them. On an RTX 5070 at 4K a frame under Cinderwick takes 19.6 ms instead of 24.5, one in the Lost
+  Assay 16.2 instead of 19.1. Nothing looks different (Engine 0.611).
+- **No jolt when an ability's window opens for the first time.** Its training room comes in while the game
+  loads, and it shares the effects' programs with the world.
+
 ## 0.968 (2026-12-27)
 
 - **Ninety-six new combat lessons.** Every calling learns eight to ten new actions after level 30. A Rogue can
