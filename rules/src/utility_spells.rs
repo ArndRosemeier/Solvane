@@ -10,6 +10,13 @@ use crate::load::{LoadError, Rules};
 use crate::sheet::Sheet;
 use std::sync::Arc;
 
+impl Ability {
+    /// Pastimes live in the spellbook and never claim an action slot automatically.
+    pub fn pastime(&self) -> bool {
+        self.effects.statuses.iter().any(|s| s.pastime.is_some())
+    }
+}
+
 /// Why the simulator refuses a utility.
 pub const SIM_REFUSAL: &str = "a class utility: out of combat only";
 
@@ -25,6 +32,7 @@ pub fn utility_ability(class: &ClassDef, ut: &UtilityDef) -> Option<Ability> {
         "buff" | "summon_food" => {
             let mut st = ut.status.clone()?;
             st.on = if ut.party { Who::Party } else { Who::Caster };
+            effects.switch = st.toggle;
             effects.statuses.push(st);
         }
         "travel" if ut.uses.as_deref() == Some("bind") => {
@@ -69,7 +77,8 @@ pub fn utility_ability(class: &ClassDef, ut: &UtilityDef) -> Option<Ability> {
 /// tags are all here (run speed needs none) is castable; the rest stay out
 /// until the game has what they act on (falls, traps, sight of the unseen,
 /// sizes, looks).
-pub const WORKING_TAGS: [&str; 7] = [
+pub const WORKING_TAGS: [&str; 8] = [
+    "air_step",
     "buff",
     "invisible",
     "invisible_undead",

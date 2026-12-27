@@ -747,6 +747,9 @@ fn set_scene(host: &mut Host, b: &expect::Bench, ex: &mut Expect, far: [f32; 3])
     for &w in &ex.wound {
         host.bench_wound(w, WOUNDED);
     }
+    for &(w, share) in &ex.wound_to {
+        host.bench_wound(w, share);
+    }
     if let Some(w) = ex.fell {
         host.bench_fell(w);
         if ex.release {

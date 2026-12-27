@@ -106,7 +106,7 @@ fn prepare<'r>(
     }
     // Utility buffs (Spirit of the Wolf...) are up before every pull.
     for ut in &rules.class(&spec.class)?.utilities {
-        if let (Some(st), true) = (&ut.status, ut.level <= spec.level) {
+        if let (Some(st), true) = (ut.status.as_ref().filter(|s| s.pastime.is_none()), ut.level <= spec.level) {
             player_sheet.passives.push(st.clone());
         }
     }

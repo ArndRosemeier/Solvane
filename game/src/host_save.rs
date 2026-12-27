@@ -85,6 +85,7 @@ impl Host {
         // Picks a rule change made misfits come off (their points go back,
         // their runes to the bags); an old learned book becomes runes.
         let (picks, runes) = super::host_augments::joined_picks(self.rules, save);
+        kit.restore_mastery(self.rules, save);
         kit.augments = picks;
         kit.owed_runes = runes;
         kit.bars = save.bars.clone();
@@ -185,6 +186,7 @@ impl Host {
         out.quests = p.kit.quests.clone();
         p.kit.standing.write_to(&mut out);
         out.gm = p.kit.gm;
+        out.mastery = p.kit.mastery().map(str::to_owned);
         out.augments = p.kit.augments.clone();
         out.learned_augments = Default::default();
         out.owed_runes = p.kit.owed_runes.clone();
@@ -566,6 +568,24 @@ mod tests {
     }
 
     #[test]
+    fn old_saves_wait_for_the_field_lesson_until_the_quest_is_done() {
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let data = solvane_base::repo::data().join("world/veridia/quests.json");
+        h.set_quests(solvane_rules::quests::QuestBook::load(data, rules()).unwrap().into());
+        let mut hero = magician(12);
+        let (ability, q) = h.quests().unwrap().field_lessons("magician").next().unwrap();
+        let (ability, quest) = (ability.to_owned(), q.id.clone());
+        hero.untrained.clear();
+        let me = h.join_saved(&hero, [0.; 3], 0.).unwrap();
+        let first = h.player(me).unwrap();
+        assert!(first.kit.untrained.contains(&ability));
+        assert!(h.fight().unit(first.unit).ability(&ability).is_none());
+        hero.quests.done.insert(quest);
+        let guest = h.join_saved(&hero, [1., 0., 0.], 0.).unwrap();
+        assert!(h.fight().unit(h.player(guest).unwrap().unit).ability(&ability).is_some());
+    }
+
+    #[test]
     fn utilities_wait_at_the_hall_master_and_old_free_ones_go_back() {
         let r = rules();
         let on_sheet = |h: &Host, who| {
@@ -602,6 +622,41 @@ mod tests {
         let mut h = Host::new(r, OpenGround, "Downs", vec![]);
         let who = h.join_saved(&again, [0.0; 3], 0.0).unwrap();
         assert!(on_sheet(&h, who), "a learned utility stays learned");
+    }
+
+    #[test]
+    fn mastery_changes_reach_the_guest_and_survive_a_character_save() {
+        use crate::intent::Intent;
+        let r = rules();
+        let mut h = Host::new(r, OpenGround, "Downs", vec![]);
+        let mut base = magician(50);
+        assert!(!base.to_json().contains("\"mastery\""), "old save needs no path");
+        base.mastery = Some("frost_binder".into());
+        let who = h.join_saved(&base, [0.; 3], 0.).unwrap();
+        assert_eq!(h.player(who).unwrap().kit.mastery(), None, "foreign path ignored");
+        let mut publisher = Publisher::new();
+        let snap = publisher.snapshot(&h, 0.);
+        let mut guest = Host::from_snapshot(r, OpenGround, "Downs", vec![], None, &snap, who).unwrap();
+        let request = serde_json::to_vec(&Intent::Mastery("stone_binder".into())).unwrap();
+        h.apply_intent(who, serde_json::from_slice(&request).unwrap());
+        let delta = publisher.tick(&h, &[], 0.);
+        guest.apply_tick(&delta, who).unwrap();
+        let check = |host: &Host| {
+            let p = host.player(who).unwrap();
+            assert_eq!(p.kit.mastery(), Some("stone_binder"));
+            let unit = host.fight().unit(p.unit);
+            assert!(unit.statuses(host.time_s()).any(|(s, ..)| s.id == "binder_bond"));
+            assert!(unit.sheet().augments.contains_key("mend_elemental"));
+        };
+        check(&h);
+        check(&guest);
+        let snap = publisher.snapshot(&h, 0.);
+        check(&Host::from_snapshot(r, OpenGround, "Downs", vec![], None, &snap, who).unwrap());
+        let save = guest.character_save(who, &base, "Veridia", "veridia", 3., 7, "test").unwrap();
+        let saved = CharacterSave::from_json(&save.to_json(), "test").unwrap();
+        let mut back = Host::new(r, OpenGround, "Downs", vec![]);
+        back.join_saved(&saved, [0.; 3], 0.).unwrap();
+        check(&back);
     }
 
     #[test]

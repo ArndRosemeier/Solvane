@@ -6,7 +6,10 @@
 //! players, companions and mobs. Nothing here knows any ability or status:
 //! the form is named by the status's data alone.
 
+mod parade;
+
 use crate::bodies::CreatureModels;
+use solvane_rules::data::Pastime;
 use crate::fx::Bodies;
 use engine::prelude::*;
 use solvane_base::flat;
@@ -22,7 +25,9 @@ pub fn creatures(rules: &Rules) -> Vec<String> {
         .keys()
         .flat_map(|c| rules.class_spells(c))
         .flat_map(|a| a.effects.statuses.iter())
-        .filter_map(|s| s.form.clone())
+        .filter_map(|s| s.form.clone().or_else(|| {
+            s.pastime.as_deref().and_then(parade::cast).map(|p| p.0.to_owned())
+        }))
         .collect();
     v.sort();
     v.dedup();
@@ -33,7 +38,18 @@ pub fn creatures(rules: &Rules) -> Vec<String> {
 pub fn form_of<'a>(fight: &'a Fight<'_>, unit: UnitId) -> Option<&'a str> {
     let u = fight.units().get(unit).filter(|u| u.alive())?;
     u.statuses(fight.time())
-        .find_map(|(def, _, _, _)| def.form.as_deref())
+        .filter_map(|(s, ..)| s.form.as_deref().map(|name| (s.pastime.is_some(), name)))
+        .min_by_key(|(cosmetic, _)| *cosmetic)
+        .map(|(_, name)| name)
+}
+
+/// A change in the drawn figure never changes collision, swimming or reach.
+pub fn costume_scale(fight: &Fight, unit: UnitId) -> f32 {
+    let Some(u) = fight.units().get(unit).filter(|u| u.alive()) else { return 1.0 };
+    u.statuses(fight.time()).find_map(|(s, ..)| match s.pastime.as_deref() {
+        Some(Pastime::Costume { scale }) => Some(*scale),
+        _ => None,
+    }).unwrap_or(1.0)
 }
 
 /// A creature body standing in for a unit's own.
@@ -49,6 +65,7 @@ struct Worn {
 #[derive(Default)]
 pub struct Forms {
     worn: BTreeMap<UnitId, Worn>,
+    parades: parade::Parades,
 }
 
 /// Where an entity's feet are and which way it faces (degrees).
@@ -98,10 +115,10 @@ impl Forms {
                 self.worn.insert(unit, w);
             }
             let w = self.worn.get_mut(&unit).expect("put on above");
-            Self::follow(world, models, w, now)?;
+            Self::follow(world, models, w, now, costume_scale(fight, unit))?;
             world.set_anim_flag(w.entity, "fighting", fight.unit(unit).engaged())?;
         }
-        Ok(())
+        self.parades.update(world, bodies, fight, models, now)
     }
 
     fn put_on(
@@ -142,6 +159,7 @@ impl Forms {
         models: &CreatureModels,
         w: &mut Worn,
         now: f32,
+        size: f32,
     ) -> EngineResult<()> {
         let Some((feet, yaw)) = feet_and_yaw(world, w.own) else {
             return Ok(());
@@ -154,7 +172,7 @@ impl Forms {
             _ => 0.0,
         };
         w.last = Some((feet, now));
-        let scale = models.models[&w.model].scale;
+        let scale = models.models[&w.model].scale * size;
         let place = Place::new(feet.x, feet.y, feet.z)
             .with_yaw_deg(yaw)
             .with_scale(scale);
@@ -187,6 +205,7 @@ impl Forms {
 
     /// Takes every stand-in away (leaving the world).
     pub fn clear(&mut self, world: &mut World) {
+        self.parades.clear(world);
         for (_, w) in std::mem::take(&mut self.worn) {
             world.despawn(w.entity);
             let _ = world.set_unseen(w.own, false);
@@ -211,10 +230,7 @@ mod tests {
         for c in &forms {
             let id = &looks.models_of(c).unwrap()[0];
             let model = &looks.models[id];
-            let file = match &model.file {
-                Some(f) => game.join("../assets").join(f),
-                None => game.join(format!("assets/creatures/{id}.glb")),
-            };
+            let file = model.path(id, &game.join("assets/creatures"), &game.join("../assets"));
             assert!(file.is_file(), "form {c}: {} is missing", file.display());
             assert!(model.walk_mps > 0.0 && model.run_mps > model.walk_mps, "{c}");
         }

@@ -90,6 +90,7 @@ pub fn gear_status(stats: &BTreeMap<ItemStat, f32>) -> Option<crate::data::Statu
         resist: None,
         unresistable: false,
         form: None,
+        pastime: None,
     })
 }
 

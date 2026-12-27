@@ -96,6 +96,8 @@ pub enum Intent {
     /// and no longer has go back to the bags. Out of a fight only; it takes
     /// `augments.json` respec time and breaks off if a fight starts.
     Augment { ability: String, picks: Vec<String> },
+    /// Choose a calling's mastery path, or switch while meditating.
+    Mastery(String),
     /// Scribe the ability scroll in the bags at `from` (it is used up): its
     /// ability is learned once the level is reached (services.json `scrolls`).
     Scribe { from: solvane_rules::inventory::Loc },

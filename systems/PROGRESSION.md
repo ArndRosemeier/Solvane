@@ -6,16 +6,15 @@ Systems pass 3 (0.024). Fills PRG-07..10, STA-07, STA-09, STA-10, CLS-05..10 fro
 | --- | --- |
 | `data/progression.json` | `masteries` (tiers, one active, swap rule), `skills` (the skill list; the values are per class). |
 | `data/races.json` | Each race's attribute modifiers and its perks, with numbers in `values` or a full ability. |
-| `data/classes/*.json` | Kits (14 abilities: the 12 of chapter 06 and two early ones added 0.186 as augment targets), mastery paths, and the new `utilities` outside the kit. |
+| `data/classes/*.json` | Core actions, mastery paths and castable utilities including pastimes. |
 | `data/mobs.json` | `pet_rules` (power, commands, persistence, charmed pets) and each pet's `palettes`. |
 | `data/items.json` | The item stat vocabulary (`stats`) and equip rules. |
 
 ## Masteries (PRG-07)
 
-- Every class has three Mastery Paths (06 Part II). **One is active.** Its tiers unlock at **Lv 20, 35 and 50**; the Lv 50 tier is the capstone.
-- The player has all three paths and swaps the active one **for free at a campfire**, never in combat.
-- Masteries are real effects (passives and changed abilities), not abstract levels. The pin "masteries stay modest" holds every path at L50 against a +3 standard mob between −10 and +30 win-rate points of the bare kit.
-- Weak spot found while watching that pin red: the **Shaman at L50 against +3 standard humanoids wins only 2%** with any path. It is a kit problem, not a mastery one, and is listed for the next balance pass.
+Choose one of three paths in the augment book (default **K**) from level 20 while idle. Switch for free while meditating. Each path has a tier at 20, 35 and 50. Hosts rebuild the sheet from the chosen path on each refit and share the choice with guests. Existing characters start with no path until they choose one. `pin_masteries_stay_modest` compares level 50 damage and reach with the base class.
+
+The [augment calendar](../data/augments.json) gives every class 47 points by level 60, one at each level from 2 except multiples of five. A new lesson can never displace a point.
 
 ## Skills (PRG-08, reworked 0.063)
 
@@ -32,24 +31,30 @@ Every qualitative perk got a number: stealth seconds, search and detect radii, k
 
 ## Class utilities (CLS-07..10)
 
-Things a class does outside combat live in `utilities`, **not in the ability kit**, so hotbars and the simulator stay about fighting. Since 0.025 every class has some (Arnd: "lets have some fun abilities like spirit of the wolf"). Kinds are travel, tracking, summon food, mount, diplomacy and **buff**: a buff carries a status whose mods act in fights (run speed) and whose tags act in the world. `world.json` utility_tags says what each world tag does (levitate, invisible, invisible to undead, hidden, camouflage, see invisible, water breathing, shrink, light, illusion, scout eye, sense traps, sense undead); a tag it does not define is a load error. The simulator puts a class's buffs up before every pull.
+Learn actions at the hall or from scrolls. A quest that `teaches` an ability owns that lesson in its world. Take the trainer's quest and return with the evidence to learn it. The host checks both the class and the completed quest. Every Veridia calling has one such quest at 12.
 
-| Class | Utilities (name and level) |
-| --- | --- |
-| Bard | Song of the Open Road 5, Shadowstep Chorus 20, Song of Diplomatic Grace 25, Tidewalker's Hymn 28 |
-| Cleric | Hallowed Veil 10, Gate 12 |
-| Druid | Camouflage 6, Tracking 10, Levitate 14, Tidebreath 16 |
-| Enchanter | Invisibility 4, See Invisible 8, Illusion 12, Enduring Breath 16, Levitate 20 |
-| Magician | Phantom Lantern 3, Conjure Rations 5, Gate 10, Invisibility 18 |
-| Monk | Moonstep 30 |
-| Necromancer | Shroud of the Grave 6, Gate 8, Dead Man's Drift 40 |
-| Paladin | Summon Dawn-Charger 20, Hallowed Veil 22 |
-| Ranger | Camouflage 8, Spirit of the Wolf 28 |
-| Rogue | Hide 1, Sense Traps 10 |
-| Shadowknight | Sense the Dead 8, Shroud of the Grave 12, Summon Dread-Steed 20 |
-| Shaman | Spirit of the Wolf 9, Enduring Breath 14, Shrink 20, Spirit Sight 24, Levitation 30 |
-| Warrior | Forced March 20 |
-| Wizard | Gate 8, See Invisible 10, Invisibility 14, Levitate 16, Translocate 20, Eye of the Spire 24 |
+Open Action Bars (default **N**) and choose **Pastimes**. Select a learned trick and use **Perform / stop**, or drag it to a slot. Only one pastime can be up at a time. These use normal utility casting and the same status on the host and guest. A parade has no fighting body or pet slot. Costumes change the drawn body and leave reach, ground collision and swimming unchanged. A fighting form takes visual priority. The duel simulator leaves pastimes off.
+
+The table lists the level 12 field lesson and the later core training levels. Find the individual perks, targets and equipment costs in the [class files](../data/classes). `utility_spells::castable` filters out utility designs with missing world support before they reach the player.
+
+| Calling | Field lesson | Further core training after 30 |
+| --- | --- | --- |
+| Bard | Pied Piper | 31, 34, 38, 42, 46, 50, 54, 57, 60 |
+| Cleric | Votive Lights | 33, 36, 39, 42, 45, 48, 52, 56, 60 |
+| Druid | Scuttle | 31, 34, 38, 43, 48, 52, 56, 60 |
+| Enchanter | Carnival Glass | 31, 34, 39, 44, 48, 52, 56, 60 |
+| Magician | Pocket Elemental | 33, 36, 40, 44, 48, 52, 56, 60 |
+| Monk | Still Water | 33, 36, 40, 44, 48, 52, 56, 60 |
+| Necromancer | Funeral Procession | 32, 36, 39, 42, 46, 50, 54, 57, 60 |
+| Paladin | Dawn Watch | 33, 36, 39, 42, 45, 48, 51, 54, 57, 60 |
+| Ranger | First Tracks | 33, 36, 40, 44, 48, 52, 56, 60 |
+| Rogue | Wharf Rat Disguise | 34, 38, 42, 46, 50, 54, 57, 60 |
+| Shadowknight | Black Retinue | 32, 36, 40, 43, 46, 49, 52, 56, 60 |
+| Shaman | Small Council | 32, 35, 38, 42, 47, 52, 56, 60 |
+| Warrior | Regimental Mascot | 32, 36, 40, 44, 48, 51, 54, 57, 60 |
+| Wizard | Bottled Stars | 31, 34, 38, 42, 46, 50, 54, 57, 60 |
+
+With **Cloud Step** active, a level 25 Monk can press Jump again while airborne after a jump from dry ground outside combat. Walking off a cliff never grants an air jump. The spring keeps the fall risk.
 
 Run-speed buffs share the run_speed stacking group: Druid and Shaman Spirit of the Wolf +45%, Bard Song of the Open Road +40%, Ranger +35%, Warrior Forced March +15%; the best one counts.
 
@@ -78,4 +83,4 @@ A mount whose `get` is `class:<id>` must be pointed at by that class's mount uti
 - **On the host** (`game/src/host_xp.rs`): a mob's death pays every player within `session.json` xp.range when a player or pet had a hand in it; the first arrival at a named place pays discovery XP once (`Kit.discovered`); `Host::grant_xp` is the door for quests. A level-up rebuilds the sheet (health, pools, attributes and abilities of the new level) and, by `level_up.refill`, fills health and the pools that start full. A death from level 5 on (`death.json` xp_debt.from_level) adds Ashen debt. Events: `Xp`, `LevelUp { learned }`, `Debt`.
 - **On screen**: the XP bar under the ability arc (ten notches; hover for the numbers and the debt; "Ashen debt" beside it while owed), the portrait's level, a "Level N / You learned ..." banner, log lines, and the level-up moment (`data/fx.json` moments: a column of light, a rune seal at the feet, sparks, a chime; reference in `calibration/level_up/`). New abilities join the bar at the end.
 - **Test knob**: `SOLVANE_XP_RATE=70` multiplies every gain, to see level-ups at once. Not a game setting.
-- **Open**: the gravestone walk-back and resurrections that take debt away (`death.json` recovery) wait for the gravestone (M4); quests in the world call `grant_xp`; mastery tiers at 20/35/50 are in the sheet but have no screen yet.
+- **Open**: the gravestone walk-back and resurrections that take debt away (`death.json` recovery) wait for the gravestone (M4); quests in the world call `grant_xp`; mastery selection now lives in the augment book.

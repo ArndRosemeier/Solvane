@@ -20,6 +20,7 @@ impl Host {
             .sheet()
             .abilities
             .iter()
+            .filter(|a| !a.pastime())
             .map(|a| a.id.clone())
             .collect();
         let Some(p) = self.players.get_mut(&who) else {

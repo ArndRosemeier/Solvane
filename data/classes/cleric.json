@@ -563,6 +563,248 @@
           }
         ]
       }
+    },
+    {
+      "id": "last_rites",
+      "name": "Last Rites",
+      "description": "Pray over a companion. The prayer answers when a blow leaves them close to death.",
+      "level": 21,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 50
+        }
+      ],
+      "target": "ally",
+      "range": 25,
+      "cast": 1.4,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "last_rites",
+            "on": "target",
+            "duration": 24,
+            "procs": [
+              {
+                "trigger": "on_low_hp",
+                "icd": 24,
+                "effects": {
+                  "heal": {
+                    "on": "self",
+                    "amount": {
+                      "max_hp_pct": 0.23
+                    }
+                  }
+                },
+                "hp_pct": 0.25
+              }
+            ]
+          }
+        ],
+        "school": "radiant"
+      }
+    },
+    {
+      "id": "penitent_bell",
+      "name": "Penitent Bell",
+      "description": "Interrupt a hostile prayer and stir a little healing in nearby companions.",
+      "level": 27,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 52
+        }
+      ],
+      "range": 24,
+      "spell": true,
+      "effects": {
+        "interrupt": true,
+        "heal": {
+          "on": "party",
+          "amount": {
+            "max_hp_pct": 0.055
+          }
+        },
+        "school": "radiant"
+      }
+    },
+    {
+      "id": "redeeming_flame",
+      "name": "Redeeming Flame",
+      "description": "Burn the foe and reclaim some of your health. The flame bites deeper into undead.",
+      "level": 33,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 54
+        }
+      ],
+      "range": 25,
+      "cast": 1.7,
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 2
+          },
+          "type": "radiant",
+          "lifesteal": 0.55,
+          "bonus": [
+            {
+              "when": {
+                "if": "target_has",
+                "tag": "undead"
+              },
+              "mult": 1.65
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "cloister",
+      "name": "Cloister",
+      "description": "Quiet your presence and strengthen your healing for a dangerous pull.",
+      "level": 39,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 58
+        }
+      ],
+      "target": "self",
+      "spell": true,
+      "effects": {
+        "threat": {
+          "drop_pct": 0.38
+        },
+        "statuses": [
+          {
+            "id": "cloister",
+            "on": "self",
+            "duration": 10,
+            "mods": [
+              {
+                "stat": "healing_done_pct",
+                "value": 0.16
+              },
+              {
+                "stat": "threat_pct",
+                "value": -0.3
+              }
+            ]
+          }
+        ],
+        "school": "radiant"
+      }
+    },
+    {
+      "id": "vow_of_silence",
+      "name": "Vow of Silence",
+      "description": "Close the mouths of nearby casters with a solemn command.",
+      "level": 45,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 80
+        }
+      ],
+      "range": 22,
+      "cast": 1.2,
+      "spell": true,
+      "aoe": {
+        "radius": 4,
+        "targets": 3
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "vow_of_silence",
+            "on": "target",
+            "duration": 3,
+            "cc": "silence",
+            "tags": [
+              "silence"
+            ]
+          }
+        ],
+        "school": "radiant"
+      }
+    },
+    {
+      "id": "restoration",
+      "name": "Restoration",
+      "description": "Break a companion's curse and restore their strength to receive healing.",
+      "level": 52,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 78
+        }
+      ],
+      "target": "ally",
+      "range": 28,
+      "spell": true,
+      "effects": {
+        "cleanse": {
+          "tags": [
+            "curse",
+            "disease"
+          ],
+          "on": "target"
+        },
+        "statuses": [
+          {
+            "id": "restoration",
+            "on": "target",
+            "duration": 12,
+            "mods": [
+              {
+                "stat": "healing_taken_pct",
+                "value": 0.25
+              }
+            ]
+          }
+        ],
+        "school": "radiant"
+      }
+    },
+    {
+      "id": "pilgrims_mercy",
+      "name": "Pilgrim's Mercy",
+      "description": "Heal a companion while moving. A short ward shelters them as you run.",
+      "level": 56,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 94
+        }
+      ],
+      "target": "ally",
+      "range": 28,
+      "cast": 1.6,
+      "cast_while_moving": true,
+      "spell": true,
+      "effects": {
+        "heal": {
+          "on": "target",
+          "amount": {
+            "spell": 2.15
+          }
+        },
+        "statuses": [
+          {
+            "id": "pilgrims_mercy",
+            "on": "target",
+            "duration": 6,
+            "absorb": {
+              "max_hp_pct": 0.1
+            }
+          }
+        ],
+        "school": "radiant"
+      }
     }
   ],
   "opening_trial": {
@@ -712,7 +954,7 @@
         },
         {
           "level": 35,
-          "text": "Half of Solar Bolt's damage heals the Cleric.",
+          "text": "Solar Bolt also heals you.",
           "augments": [
             {
               "ability": "solar_bolt",
@@ -728,7 +970,7 @@
         },
         {
           "level": 50,
-          "text": "Capstone: a mace cleave on melee hits.",
+          "text": "Your hits can land an extra mace blow.",
           "passives": [
             {
               "id": "smiter_cleave",
@@ -761,7 +1003,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Aegis Ward +40%.",
+          "text": "Casting Aegis Ward also shields you for 8% of your maximum health.",
           "augments": [
             {
               "ability": "aegis_ward",
@@ -782,12 +1024,24 @@
         },
         {
           "level": 35,
-          "text": "Complete Heal splashes 25% onto nearby allies.",
-          "unsupported": "Needs allies."
+          "text": "Sacred Mend also heals nearby companions for 2% of their maximum health.",
+          "augments": [
+            {
+              "ability": "sacred_mend",
+              "effects": {
+                "heal": {
+                  "on": "allies",
+                  "amount": {
+                    "max_hp_pct": 0.02
+                  }
+                }
+              }
+            }
+          ]
         },
         {
           "level": 50,
-          "text": "Capstone: Symbol of Aegolism stronger.",
+          "text": "Symbol of Aegolism grants you additional armour.",
           "augments": [
             {
               "ability": "symbol_of_aegolism",
@@ -818,17 +1072,28 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Sound of Force becomes an area stun against undead and planar foes.",
-          "unsupported": "Area part needs a pack."
+          "text": "Sound of Force holds its target stunned half as long again.",
+          "augments": [
+            {
+              "ability": "sound_of_force",
+              "duration_mult": 1.5
+            }
+          ]
         },
         {
           "level": 35,
-          "text": "Pacify works on spirits and elementals.",
-          "unsupported": "Pulling rules (game only)."
+          "text": "Pacify reaches 8 metres farther and takes a third less time to cast.",
+          "augments": [
+            {
+              "ability": "pacify",
+              "range_add_m": 8,
+              "cast_mult": 0.67
+            }
+          ]
         },
         {
           "level": 50,
-          "text": "Capstone: big critical bonus against the Hollowed Dead and the Blight.",
+          "text": "Your hits against undead can deal extra radiant damage.",
           "passives": [
             {
               "id": "exorcist_bane",
@@ -890,6 +1155,149 @@
       "cast": 5.0,
       "description": "Return to your bind point.",
       "note": "Returns the caster to their own bind point after a 5 s cast (world.json bind)."
+    },
+    {
+      "id": "small_mercy",
+      "name": "Small Mercy",
+      "level": 7,
+      "kind": "buff",
+      "status": {
+        "id": "small_mercy",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 0.64
+        }
+      },
+      "cast": 0.8,
+      "description": "Shrink to pocket size. Your reach and footing stay the same."
+    },
+    {
+      "id": "votive_lights",
+      "name": "Votive Lights",
+      "level": 12,
+      "kind": "buff",
+      "status": {
+        "id": "votive_lights",
+        "on": "self",
+        "tags": [
+          "buff",
+          "light"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "orbit",
+          "scale": 0.29,
+          "creature": "grave_wisp",
+          "count": 3
+        }
+      },
+      "cast": 0.8,
+      "description": "Surround yourself with three little grave wisps circling in the air. Light the way."
+    },
+    {
+      "id": "pilgrims_friend",
+      "name": "Pilgrim’s Friend",
+      "level": 23,
+      "kind": "buff",
+      "status": {
+        "id": "pilgrims_friend",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.62,
+          "creature": "feral_dog",
+          "count": 1
+        },
+        "mods": [
+          {
+            "stat": "sit_hp_pct",
+            "value": 0.25
+          }
+        ]
+      },
+      "cast": 0.8,
+      "description": "Lead a hound in your footsteps. Recover health faster while sitting."
+    },
+    {
+      "id": "choir_invisible",
+      "name": "Choir Invisible",
+      "level": 33,
+      "kind": "buff",
+      "status": {
+        "id": "choir_invisible",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "orbit",
+          "scale": 0.23,
+          "creature": "highland_spirit",
+          "count": 4
+        }
+      },
+      "cast": 0.8,
+      "description": "Surround yourself with four little highland spirits circling in the air."
+    },
+    {
+      "id": "cathedral_glass",
+      "name": "Cathedral Glass",
+      "level": 45,
+      "kind": "buff",
+      "status": {
+        "id": "cathedral_glass",
+        "on": "self",
+        "tags": [
+          "buff",
+          "light"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 1.48
+        }
+      },
+      "cast": 0.8,
+      "description": "Tower over your companions. Your reach and footing stay the same. Light the way."
+    },
+    {
+      "id": "last_pilgrimage",
+      "name": "Last Pilgrimage",
+      "level": 57,
+      "kind": "buff",
+      "status": {
+        "id": "last_pilgrimage",
+        "on": "self",
+        "tags": [
+          "buff",
+          "invisible_undead"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.65,
+          "creature": "highland_spirit",
+          "count": 3
+        }
+      },
+      "cast": 0.8,
+      "description": "Lead three highland spirits in your footsteps. Pass unnoticed by most undead."
     }
   ]
 }

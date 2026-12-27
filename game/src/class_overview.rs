@@ -296,7 +296,7 @@ pub fn overview(rules: &Rules, class: &str, race: &str, at: Setting) -> Option<O
     let tiers = &rules.progression.masteries.tier_levels;
     if !cl.masteries.is_empty() {
         let mut m = vec![Line::Text(
-            "One path is active at a time; its tiers open at their levels".into(),
+            "Choose one path in the augment book. Meditate to change it for free.".into(),
             true,
         )];
         for path in &cl.masteries {

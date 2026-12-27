@@ -152,6 +152,46 @@ fn adventure(h: &mut Host, who: PlayerId, id: &str) {
 }
 
 #[test]
+fn the_hall_lesson_cannot_be_bought_or_scribed_and_the_hand_in_teaches_it() {
+    use crate::host::{Lore, ServiceOp, XpFrom};
+    use solvane_rules::services::Offer;
+
+    let mut h = host();
+    survey(&mut h);
+    let r = h.rules();
+    for class in r.classes.keys() {
+        let (id, q) = h.quests().unwrap().field_lessons(class).next().unwrap();
+        let (id, q) = (id.to_owned(), q.clone());
+        h.set_quest_person(&q.giver, DESK);
+        h.set_quest_person(q.steps[1].to.as_deref().unwrap(), DESK);
+        let me = h.join_as(class, Kit::new(class, "human", 11), DESK, 0.).unwrap();
+        let unit = h.player(me).unwrap().unit;
+        let lore = |h: &Host| {
+            let desk = h.desk(me, &q.giver).unwrap();
+            assert!(desk.talk);
+            desk.lessons.iter().find(|l| l.ability == id).unwrap().lore
+        };
+        assert_eq!(lore(&h), Lore::Quest);
+        h.grant_xp(me, r.xp_to_next(11), XpFrom::Quest { id: "test".into() });
+        let cost = h.inventory(me).unwrap().coin();
+        let scroll = r.scroll(class, &id).unwrap();
+        assert!(h.can_scribe(me, &scroll).is_err());
+        assert_eq!(lore(&h), Lore::Quest);
+        h.apply_intent(me, Intent::Service(ServiceOp {
+            person: q.giver.clone(), offer: Offer::Train, ability: Some(id.clone()),
+        }));
+        assert_eq!(cost, h.inventory(me).unwrap().coin());
+        h.complete_field_lesson(me, &q.id);
+        assert!(h.fight().unit(unit).ability(&id).is_none());
+        adventure(&mut h, me, &q.id);
+        assert!(h.fight().unit(unit).ability(&id).is_some());
+        assert_eq!(lore(&h), Lore::Known);
+        assert!(h.take_events().iter().any(|e| matches!(&e.event,
+            Event::Trained { who, ability, paid: 0 } if *who == me && *ability == id)));
+    }
+}
+
+#[test]
 #[ignore = "slow: fourteen contracts with equipment, personal clues and three fights"]
 fn the_diving_society_leads_from_bucket_to_regulator() {
     let mut h = host();

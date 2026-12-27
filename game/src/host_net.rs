@@ -937,6 +937,7 @@ impl Host {
         p.grounded = o.grounded;
         p.speed_mps = o.speed_mps;
         p.peak_y = o.peak_y;
+        p.jump = o.jump;
         p.teleport = o.teleport;
         p.forced = o.forced;
         let unit = p.unit;
@@ -1222,6 +1223,7 @@ impl Host {
                 // and standing changes do not alter any combat inputs.
                 let refit = p.inventory != a.inventory || p.name != a.name
                     || p.kit.race != a.kit.race || p.kit.gm != a.kit.gm
+                    || p.kit.mastery != a.kit.mastery
                     || p.kit.untrained != a.kit.untrained || p.kit.augments != a.kit.augments
                     || p.kit.gravestone.is_some() != a.kit.gravestone.is_some();
                 p.name = a.name.clone();
@@ -1406,7 +1408,7 @@ fn avatar_from_net(a: &AvatarNet, unit: UnitId, feet: [f32; 3], yaw_deg: f32) ->
         right: 0.0,
         walk: false,
         auto_run: false,
-        jump: false,
+        jump: Default::default(),
         feet,
         grounded: true,
         speed_mps: 0.0,

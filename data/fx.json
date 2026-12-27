@@ -114,6 +114,7 @@
     ["see_invisible", "aura_focus"],
     ["scout_eye", "aura_focus"],
     ["sense_traps", "aura_focus"],
+    ["air_step", "aura_gale"],
     ["shrink", "aura_illusion"]
   ],
   "shield": "aura_ward",
@@ -141,6 +142,11 @@
     "heal": "aura_field_heal"
   },
   "mods": [
+    {"stat": "healing_done_pct", "above": 0, "look": "aura_holy"},
+    {"stat": "healing_taken_pct", "above": 0, "look": "aura_holy"},
+    {"stat": "healing_taken_pct", "below": 0, "look": "aura_rot"},
+    {"stat": "physical_taken_pct", "above": 0, "look": "aura_marked"},
+    {"stat": "threat_pct", "below": 0, "look": "aura_calm"},
     {"stat": "damage_taken_pct", "below": -0.9, "look": "aura_divine"},
     {"stat": "dodge", "above": 0, "look": "aura_evade"},
     {"stat": "parry", "above": 0, "look": "aura_evade"},
@@ -174,6 +180,9 @@
     {"stat": "spell_haste", "below": 0, "look": "aura_chill"}
   ],
   "procs": [
+    {"trigger": "on_low_hp", "kind": "heal", "look": "aura_holy"},
+    {"trigger": "on_hit", "kind": "lightning", "look": "aura_static"},
+    {"trigger": "on_hit", "kind": "shadow", "look": "aura_shroud"},
     {"trigger": "on_struck", "kind": "fire", "look": "aura_flame_shield"},
     {"trigger": "on_struck", "kind": "nature", "look": "aura_bark"},
     {"trigger": "on_struck", "kind": "shadow", "look": "aura_shroud"},
