@@ -53,6 +53,14 @@ def _status(status):
         labels.append("Absorb shield")
     if "no_spells" in status.get("tags", []):
         labels.append("No spells")
+    # What the game holds hiding to: game/src/host_spells.rs `hiding`.
+    tags = {status["id"], *status.get("tags", [])}
+    if tags & {"stealth", "hidden", "camouflage"}:
+        labels.append("Hidden until you run or act")
+    elif "invisible" in tags:
+        labels.append("Hidden at any speed until you act")
+    elif "invisible_undead" in tags:
+        labels.append("Hidden from the undead until you act")
     labels.extend(_modifier(mod) for mod in status.get("mods", []))
     if "periodic" in status:
         pulse = status["periodic"]
