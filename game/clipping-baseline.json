@@ -1,402 +1,482 @@
 {
   "drakeborn-f base outfit": [
-    228,
-    323
+    12,
+    331
   ],
   "drakeborn-f chain": [
-    208,
-    642
-  ],
-  "drakeborn-f cloth": [
-    1745,
-    2100
-  ],
-  "drakeborn-f leather": [
-    1056,
-    1223
-  ],
-  "drakeborn-f plate": [
-    509,
-    1149
-  ],
-  "drakeborn-m base outfit": [
-    215,
-    260
-  ],
-  "drakeborn-m chain": [
-    205,
-    619
-  ],
-  "drakeborn-m cloth": [
-    1485,
-    1809
-  ],
-  "drakeborn-m leather": [
-    865,
-    695
-  ],
-  "drakeborn-m plate": [
-    579,
-    1168
-  ],
-  "dwarf-f base outfit": [
-    287,
-    269
-  ],
-  "dwarf-f chain": [
-    209,
-    756
-  ],
-  "dwarf-f cloth": [
-    1971,
-    1294
-  ],
-  "dwarf-f leather": [
-    1997,
-    1130
-  ],
-  "dwarf-f plate": [
-    1182,
-    1346
-  ],
-  "dwarf-m base outfit": [
-    263,
-    275
-  ],
-  "dwarf-m chain": [
-    222,
+    38,
     629
   ],
+  "drakeborn-f cloth": [
+    1680,
+    2060
+  ],
+  "drakeborn-f jerkin in fights": [
+    580,
+    314
+  ],
+  "drakeborn-f leather": [
+    215,
+    639
+  ],
+  "drakeborn-f plate": [
+    122,
+    1201
+  ],
+  "drakeborn-m base outfit": [
+    22,
+    255
+  ],
+  "drakeborn-m chain": [
+    50,
+    617
+  ],
+  "drakeborn-m cloth": [
+    1461,
+    1824
+  ],
+  "drakeborn-m jerkin in fights": [
+    381,
+    272
+  ],
+  "drakeborn-m leather": [
+    144,
+    368
+  ],
+  "drakeborn-m plate": [
+    239,
+    1030
+  ],
+  "dwarf-f base outfit": [
+    39,
+    288
+  ],
+  "dwarf-f chain": [
+    48,
+    762
+  ],
+  "dwarf-f cloth": [
+    1914,
+    1259
+  ],
+  "dwarf-f jerkin in fights": [
+    670,
+    378
+  ],
+  "dwarf-f leather": [
+    460,
+    749
+  ],
+  "dwarf-f plate": [
+    319,
+    1387
+  ],
+  "dwarf-m base outfit": [
+    71,
+    278
+  ],
+  "dwarf-m chain": [
+    101,
+    616
+  ],
   "dwarf-m cloth": [
-    2006,
-    977
+    1807,
+    950
+  ],
+  "dwarf-m jerkin in fights": [
+    711,
+    406
   ],
   "dwarf-m leather": [
-    1146,
-    745
+    241,
+    482
   ],
   "dwarf-m plate": [
-    821,
-    821
+    192,
+    868
   ],
   "elf-f base outfit": [
-    232,
-    293
+    10,
+    301
   ],
   "elf-f chain": [
-    204,
-    596
+    7,
+    570
   ],
   "elf-f cloth": [
-    1668,
-    1955
+    1626,
+    1853
+  ],
+  "elf-f jerkin in fights": [
+    412,
+    277
   ],
   "elf-f leather": [
-    854,
-    879
+    167,
+    431
   ],
   "elf-f plate": [
-    501,
-    1091
+    73,
+    1161
   ],
   "elf-m base outfit": [
-    261,
-    182
+    18,
+    178
   ],
   "elf-m chain": [
-    165,
-    443
+    55,
+    434
   ],
   "elf-m cloth": [
-    1410,
-    1724
+    1433,
+    1806
+  ],
+  "elf-m jerkin in fights": [
+    172,
+    242
   ],
   "elf-m leather": [
-    695,
-    530
+    116,
+    343
   ],
   "elf-m plate": [
-    632,
-    1024
+    98,
+    1035
   ],
   "giantkin-f base outfit": [
-    406,
-    594
+    27,
+    612
   ],
   "giantkin-f chain": [
-    270,
-    961
+    99,
+    944
   ],
   "giantkin-f cloth": [
-    3310,
-    2593
+    3075,
+    2584
+  ],
+  "giantkin-f jerkin in fights": [
+    985,
+    569
   ],
   "giantkin-f leather": [
-    1039,
-    1728
+    386,
+    938
   ],
   "giantkin-f plate": [
-    868,
-    1719
+    437,
+    1500
   ],
   "giantkin-m base outfit": [
-    283,
-    492
+    66,
+    490
   ],
   "giantkin-m chain": [
-    301,
-    1143
+    161,
+    1128
   ],
   "giantkin-m cloth": [
-    2597,
-    2479
+    2487,
+    2458
+  ],
+  "giantkin-m jerkin in fights": [
+    635,
+    616
   ],
   "giantkin-m leather": [
-    829,
-    1187
+    533,
+    811
   ],
   "giantkin-m plate": [
-    844,
-    1794
+    360,
+    1722
   ],
   "goblin-f base outfit": [
-    213,
-    257
+    9,
+    255
   ],
   "goblin-f chain": [
-    190,
-    467
+    49,
+    464
   ],
   "goblin-f cloth": [
-    2002,
-    1005
+    1703,
+    1017
+  ],
+  "goblin-f jerkin in fights": [
+    197,
+    251
   ],
   "goblin-f leather": [
-    1343,
-    648
+    509,
+    343
   ],
   "goblin-f plate": [
-    838,
-    687
+    134,
+    601
   ],
   "goblin-m base outfit": [
-    175,
-    203
+    28,
+    195
   ],
   "goblin-m chain": [
-    204,
-    329
+    36,
+    331
   ],
   "goblin-m cloth": [
-    681,
-    697
+    524,
+    689
+  ],
+  "goblin-m jerkin in fights": [
+    283,
+    179
   ],
   "goblin-m leather": [
-    1695,
-    841
+    624,
+    223
   ],
   "goblin-m plate": [
-    827,
-    561
+    46,
+    486
   ],
   "halfling-f base outfit": [
-    292,
-    302
+    38,
+    304
   ],
   "halfling-f chain": [
-    249,
+    46,
     432
   ],
   "halfling-f cloth": [
-    1501,
-    1130
+    1339,
+    1049
+  ],
+  "halfling-f jerkin in fights": [
+    558,
+    187
   ],
   "halfling-f leather": [
-    1901,
-    1022
+    330,
+    371
   ],
   "halfling-f plate": [
-    1059,
-    838
+    180,
+    796
   ],
   "halfling-m base outfit": [
-    289,
-    211
+    51,
+    212
   ],
   "halfling-m chain": [
-    298,
-    376
+    74,
+    380
   ],
   "halfling-m cloth": [
-    740,
-    665
+    494,
+    635
+  ],
+  "halfling-m jerkin in fights": [
+    498,
+    179
   ],
   "halfling-m leather": [
-    1084,
-    948
-  ],
-  "halfling-m plate": [
-    1020,
-    743
-  ],
-  "human-f base outfit": [
-    284,
-    330
-  ],
-  "human-f chain": [
-    222,
-    592
-  ],
-  "human-f cloth": [
-    1773,
-    1255
-  ],
-  "human-f leather": [
-    1321,
-    1102
-  ],
-  "human-f plate": [
-    533,
-    1228
-  ],
-  "human-m base outfit": [
-    169,
-    245
-  ],
-  "human-m chain": [
-    185,
-    486
-  ],
-  "human-m cloth": [
-    1447,
-    1768
-  ],
-  "human-m leather": [
-    854,
-    662
-  ],
-  "human-m plate": [
-    562,
-    905
-  ],
-  "orc-f base outfit": [
-    264,
-    354
-  ],
-  "orc-f chain": [
-    173,
-    716
-  ],
-  "orc-f cloth": [
-    1704,
-    2317
-  ],
-  "orc-f leather": [
-    1081,
-    1246
-  ],
-  "orc-f plate": [
-    663,
-    1182
-  ],
-  "orc-m base outfit": [
-    205,
-    196
-  ],
-  "orc-m chain": [
-    234,
-    674
-  ],
-  "orc-m cloth": [
-    1550,
-    1996
-  ],
-  "orc-m leather": [
-    882,
-    687
-  ],
-  "orc-m plate": [
-    736,
-    1028
-  ],
-  "sylvan-f base outfit": [
-    207,
+    346,
     281
   ],
+  "halfling-m plate": [
+    150,
+    694
+  ],
+  "human-f base outfit": [
+    8,
+    335
+  ],
+  "human-f chain": [
+    8,
+    573
+  ],
+  "human-f cloth": [
+    1684,
+    1203
+  ],
+  "human-f jerkin in fights": [
+    485,
+    407
+  ],
+  "human-f leather": [
+    237,
+    576
+  ],
+  "human-f plate": [
+    112,
+    1267
+  ],
+  "human-m base outfit": [
+    20,
+    247
+  ],
+  "human-m chain": [
+    30,
+    476
+  ],
+  "human-m cloth": [
+    1429,
+    1791
+  ],
+  "human-m jerkin in fights": [
+    504,
+    324
+  ],
+  "human-m leather": [
+    183,
+    406
+  ],
+  "human-m plate": [
+    102,
+    971
+  ],
+  "orc-f base outfit": [
+    14,
+    359
+  ],
+  "orc-f chain": [
+    32,
+    705
+  ],
+  "orc-f cloth": [
+    1688,
+    2118
+  ],
+  "orc-f jerkin in fights": [
+    390,
+    370
+  ],
+  "orc-f leather": [
+    215,
+    650
+  ],
+  "orc-f plate": [
+    211,
+    1143
+  ],
+  "orc-m base outfit": [
+    27,
+    195
+  ],
+  "orc-m chain": [
+    93,
+    653
+  ],
+  "orc-m cloth": [
+    1589,
+    1980
+  ],
+  "orc-m jerkin in fights": [
+    635,
+    377
+  ],
+  "orc-m leather": [
+    354,
+    497
+  ],
+  "orc-m plate": [
+    212,
+    1018
+  ],
+  "sylvan-f base outfit": [
+    15,
+    294
+  ],
   "sylvan-f chain": [
-    188,
-    577
+    12,
+    567
   ],
   "sylvan-f cloth": [
-    1798,
-    1821
+    1601,
+    1790
+  ],
+  "sylvan-f jerkin in fights": [
+    365,
+    298
   ],
   "sylvan-f leather": [
-    1072,
-    917
+    152,
+    490
   ],
   "sylvan-f plate": [
-    502,
-    1266
+    97,
+    1199
   ],
   "sylvan-m base outfit": [
-    285,
-    222
+    24,
+    220
   ],
   "sylvan-m chain": [
-    169,
-    506
+    65,
+    501
   ],
   "sylvan-m cloth": [
-    1549,
-    1760
+    1461,
+    1712
+  ],
+  "sylvan-m jerkin in fights": [
+    170,
+    249
   ],
   "sylvan-m leather": [
-    903,
-    774
+    290,
+    311
   ],
   "sylvan-m plate": [
-    575,
-    1024
+    139,
+    983
   ],
   "umbral-f base outfit": [
-    185,
-    267
+    15,
+    279
   ],
   "umbral-f chain": [
-    253,
-    638
+    31,
+    617
   ],
   "umbral-f cloth": [
-    1688,
-    1700
+    1565,
+    1620
+  ],
+  "umbral-f jerkin in fights": [
+    410,
+    284
   ],
   "umbral-f leather": [
-    1031,
-    958
+    199,
+    536
   ],
   "umbral-f plate": [
-    483,
-    1195
+    92,
+    1200
   ],
   "umbral-m base outfit": [
-    287,
-    230
+    21,
+    228
   ],
   "umbral-m chain": [
-    186,
-    494
+    56,
+    489
   ],
   "umbral-m cloth": [
-    1429,
-    1171
+    1427,
+    1144
+  ],
+  "umbral-m jerkin in fights": [
+    188,
+    340
   ],
   "umbral-m leather": [
-    640,
-    881
+    190,
+    371
   ],
   "umbral-m plate": [
-    623,
-    986
+    129,
+    856
   ]
 }
