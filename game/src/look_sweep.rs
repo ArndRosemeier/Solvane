@@ -80,6 +80,8 @@ const WILDS_OFF_PLACES_M: f32 = 150.0;
 /// Findings written down for a place, of each kind.
 const KEEP: usize = 60;
 const EYE_M: f32 = 1.9;
+/// How far ahead the ground decides whether a picture looks up or down.
+const SLOPE_M: f32 = 20.0;
 /// How far one walks round a place to look for faces seen from behind, and
 /// from how many spots.
 const WALK_M: f32 = 40.0;
@@ -409,11 +411,8 @@ impl LookSweep {
                 self.step = Step::Close(0, 0);
             }
             Step::Shoot(k, lit) => {
-                look(
-                    world,
-                    eye,
-                    stop.yaw_deg + 360.0 * k as f32 / self.shots as f32,
-                );
+                let yaw_deg = stop.yaw_deg + 360.0 * k as f32 / self.shots as f32;
+                look_along(world, here.continent, eye, yaw_deg);
                 let name = file_name(&stop.id);
                 let frames = lit + 1;
                 world.set_debug_shading(if frames > SHOT_FRAMES { self.shading } else { 0 });
@@ -705,6 +704,17 @@ fn look(world: &mut World, eye: Vec3, yaw_deg: f32) {
     // Ahead of the player's own face, looking a little down.
     let ahead = |far| Vec3::from(engine::flat::ahead(eye.to_array(), yaw_deg, far));
     world.look_at_up(ahead(0.5), ahead(10.0) - Vec3::Y * 1.0, Vec3::Y);
+}
+
+/// The same up or down the slope, so that rising ground does not fill the
+/// picture and hide the place it is of.
+fn look_along(world: &mut World, continent: &Continent, eye: Vec3, yaw_deg: f32) {
+    let [x, _, z] = engine::flat::ahead(eye.to_array(), yaw_deg, SLOPE_M);
+    let here = eye.y - EYE_M;
+    let rise = (ground_under(continent, x, z, here) - here).clamp(-0.3 * SLOPE_M, 0.4 * SLOPE_M);
+    let ahead = |far| Vec3::from(engine::flat::ahead(eye.to_array(), yaw_deg, far));
+    let to = ahead(SLOPE_M) + Vec3::Y * (rise - 0.1 * SLOPE_M);
+    world.look_at_up(ahead(0.5), to, Vec3::Y);
 }
 
 fn file_name(id: &str) -> String {

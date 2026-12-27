@@ -1,6 +1,6 @@
 use super::*;
 
-use solvane_areas::dungeon::Warren;
+
 
 fn underways() -> Warren {
     Warren::new(
@@ -150,6 +150,7 @@ fn stepping_into_the_hatch_hangs_the_whole_body_on_the_rungs() -> EngineResult<(
     let mut l = Ladder {
         entry: e.clone(),
         lid: world.spawn_pivot(lid_pose(e, 1.)),
+        posts: world.spawn_pivot(posts_pose(e, 1.)),
         opened: 1.,
         synced: true,
         hold: None,
@@ -179,6 +180,40 @@ fn stepping_into_the_hatch_hangs_the_whole_body_on_the_rungs() -> EngineResult<(
     Ok(())
 }
 
+/// The step goes from the top rung to where one gets off, and the way on is
+/// the same way back, whatever the body's size and wherever it begins.
+#[test]
+fn a_step_off_the_ladder_ends_on_the_deck_and_the_way_on_at_the_top_rung() {
+    let w = underways();
+    for e in w.town_entries() {
+        let lip = e.depth_m * 0.5;
+        let deck = [0., 0., lip + STEP_OUT];
+        for height in [0.88, 1.8, 2.9] {
+            let rung = [0., hang(e, height) - e.at[1], lip - step::grip(height)];
+            for (how, off, to) in [(LadderStep::Off, rung, deck), (LadderStep::On, deck, rung)] {
+                let from = [off[0] + 0.3, off[1] - 0.1, off[2] + 0.05];
+                let mut s = Stepping::new(e, height, how, from);
+                let near = |a: [f32; 3], b: [f32; 3], m: f32| Vec3::from(a).distance(Vec3::from(b)) < m;
+                assert!(near(s.at(e, height, 0.), from, 1e-3), "{} {how:?} begins where the body is", e.pin);
+                let (mut last, mut frames) = (from, 0);
+                while s.t < 1. {
+                    let (at, _) = s.go(e, height, 1. / 60.);
+                    assert!(near(at, last, 0.09), "{} {height} m {how:?} jumps from {last:?} to {at:?}", e.pin);
+                    // Over the edge only once the feet are nearly up.
+                    assert!(at[2] < lip - 0.35 || at[1] > -0.12 * height, "{} {height} m {how:?} goes through the edge at {at:?}", e.pin);
+                    (last, frames) = (at, frames + 1);
+                }
+                assert!(near(last, to, 1e-3) && frames < 160);
+            }
+        }
+        let walks = |x: f32, z: f32, mps: Vec2| step::wants_down(e, [x, 0., lip + z], mps);
+        assert!(walks(0.2, 0.4, Vec2::new(0., -2.)), "straight at the ladder");
+        assert!(!walks(0.2, 0.4, Vec2::new(2., -0.6)), "along the edge");
+        assert!(!walks(0.2, 0.4, Vec2::new(0., 2.)), "away from it");
+        assert!(!walks(1.2, 0.4, Vec2::new(0., -2.)), "beside it");
+    }
+}
+
 #[test]
 fn companions_follow_the_climb_and_wait_for_the_latch() {
     use crate::host::{Climbing, Kit, Motion, OpenGround};
@@ -201,6 +236,7 @@ fn companions_follow_the_climb_and_wait_for_the_latch() {
         host.join_as(name, Kit::new("warrior", "goblin", 3), e.landing(), 0.)
             .unwrap()
     };
+    let mut step = None;
     let hero = join("Leader");
     let bot = join("Follower");
     let by_lid = join("At the inn");
@@ -225,13 +261,13 @@ fn companions_follow_the_climb_and_wait_for_the_latch() {
     for i in 1..=125 {
         host.report_motion(hero, climb((-e.drop_m + i as f32 * 0.1).min(-CLEARANCE)));
         assert!(!host.move_order(hero).unwrap().let_go);
-        if let Some(step) = escort(&host, bot, true, 0.05) {
+        if let Some(step) = escort(&host, bot, true, &mut step, 0.05) {
             assert!(step.feet[1] < e.at[1] - CLEARANCE);
             host.report_motion(bot, step);
         }
     }
     assert!(host.player(bot).unwrap().climb.climbing);
-    assert!(escort(&host, by_lid, true, 0.05).is_none());
+    assert!(escort(&host, by_lid, true, &mut None, 0.05).is_none());
     host.apply_intent(hero, Intent::Interact(e.pin.clone()));
     assert!(host.town_hatch_open(&e.pin));
     let exit = pose(&e, 0., 0., e.depth_m * 0.5 + STEP_OUT)
@@ -245,8 +281,8 @@ fn companions_follow_the_climb_and_wait_for_the_latch() {
             ..Default::default()
         },
     );
-    for _ in 0..60 {
-        if let Some(step) = escort(&host, bot, true, 0.05) {
+    for _ in 0..80 {
+        if let Some(step) = escort(&host, bot, true, &mut step, 0.05) {
             host.report_motion(bot, step);
         }
     }
@@ -256,8 +292,8 @@ fn companions_follow_the_climb_and_wait_for_the_latch() {
     // must keep a separate companion on the upper floor.
     for i in 1..=(e.drop_m * 10.) as usize {
         host.report_motion(hero, climb(-0.1 * i as f32));
-        assert!(escort(&host, by_lid, false, 0.05).is_none());
-        if let Some(step) = escort(&host, bot, true, 0.05) {
+        assert!(escort(&host, by_lid, false, &mut None, 0.05).is_none());
+        if let Some(step) = escort(&host, bot, true, &mut step, 0.05) {
             host.report_motion(bot, step);
         }
     }
@@ -271,7 +307,7 @@ fn companions_follow_the_climb_and_wait_for_the_latch() {
         },
     );
     for _ in 0..30 {
-        if let Some(step) = escort(&host, bot, true, 0.05) {
+        if let Some(step) = escort(&host, bot, true, &mut step, 0.05) {
             host.report_motion(bot, step);
         }
     }

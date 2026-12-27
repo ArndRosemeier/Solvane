@@ -1,7 +1,8 @@
 //! Translate the walker’s movement into the host’s movement report.
 use super::{CharacterState, Motion, Vec3};
+use solvane_game::host::LadderStep;
 
-pub(super) fn report(feet: Vec3, state: CharacterState, platform_velocity: Vec3) -> Motion {
+pub(super) fn report(feet: Vec3, state: CharacterState, platform_velocity: Vec3, step: Option<LadderStep>) -> Motion {
     Motion {
         feet: feet.to_array(),
         grounded: state.grounded,
@@ -16,6 +17,7 @@ pub(super) fn report(feet: Vec3, state: CharacterState, platform_velocity: Vec3)
                 state.wall_normal.z,
             ),
             off_wall: state.off_wall,
+            step,
         },
     }
 }
@@ -60,7 +62,7 @@ fn riding_is_neither_running_nor_a_fall() {
             .unwrap();
         world.tick_physics(1. / 60.);
         let state = world.character(rider).unwrap();
-        let m = report(state.feet, state, world.character_platform_velocity(rider));
+        let m = report(state.feet, state, world.character_platform_velocity(rider), None);
         assert!(m.grounded && state.velocity.x > 1.9);
         if frame == 240 {
             host.apply_intent(who, Intent::UseAbility("call_spirit_wolf".into()));
@@ -87,7 +89,7 @@ fn riding_is_neither_running_nor_a_fall() {
     let state = world.character(rider).unwrap();
     host.report_motion(
         who,
-        report(state.feet, state, world.character_platform_velocity(rider)),
+        report(state.feet, state, world.character_platform_velocity(rider), None),
     );
     assert!(host.player(who).unwrap().speed_mps > 1.9);
     assert!(host
