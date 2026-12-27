@@ -209,6 +209,17 @@
   },
   {
    "kind": "cache",
+   "id": "tw_boat_cellar_cache",
+   "at": [
+    1337.03,
+    -3.56,
+    -359.91
+   ],
+   "name": "Chest of Warm Earth",
+   "yaw": 41.0
+  },
+  {
+   "kind": "cache",
    "id": "tw_cells_cache",
    "at": [
     1264.97,

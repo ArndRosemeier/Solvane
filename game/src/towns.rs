@@ -32,6 +32,7 @@ mod district_tests;
 #[cfg(test)]
 mod faults;
 
+use crate::dungeon::delves::treasure::{Cache, CacheLook, Fixed};
 use engine::prelude::*;
 use engine::settlement::building::WALL_THICK;
 use engine::settlement::draw::{
@@ -56,6 +57,7 @@ use solvane_areas::continent::Continent;
 use solvane_areas::height_memo::Remembered;
 use solvane_areas::world::{Architecture, Place, TownCulture, WorldMap};
 use solvane_base::flat;
+use solvane_rules::Rules;
 use std::sync::{Arc, OnceLock};
 
 /// Translate the validated style for either a settlement or its quarter.
@@ -232,29 +234,39 @@ mod collection;
 pub(crate) use collection::distance as view_distance;
 
 /// The chest the fitters left behind their winch, under the road of the
-/// Concord Span. Its contents follow the land's seed like every other cache.
-pub(crate) fn concord_cache(
-    land: &Continent,
-    rules: &solvane_rules::Rules,
-) -> Result<Option<crate::dungeon::delves::treasure::Cache>, String> {
-    const LEVEL: u32 = 6;
+/// Concord Span.
+pub(crate) fn concord_cache(land: &Continent, rules: &Rules) -> Result<Option<Cache>, String> {
     let Some(at) = landmarks::Concord::find(land).map(landmarks::Concord::strongbox) else {
         return Ok(None);
     };
-    let region = &land.map.regions[land.region_index(at.x, at.z)];
-    let source = solvane_rules::LootSource::Treasure {
-        level: LEVEL,
-        region: land.map.region_continent(region),
-    };
-    let seed = solvane_areas::noise::hash3(land.map.seed ^ 0x434f4e43, at.x as i64, at.z as i64);
-    let item = rules.loot(&source, seed).and_then(|d| d.one()).map_err(|e| format!("concord chest: {e}"))?;
-    Ok(Some(crate::dungeon::delves::treasure::Cache {
-        id: "concord_strongbox".into(),
+    let chest = Fixed {
+        id: "concord_strongbox",
         at: at.to_array(),
         yaw_deg: 270.,
-        reward: solvane_rules::inventory::Thing::Gear(Box::new(item)),
-    }))
+        level: 6,
+        look: CacheLook::Strongbox,
+        salt: 0x434f4e43,
+    };
+    chest.fill(land, rules).map(Some)
 }
+
+/// The smugglers' pay chest under the sail in Contraband Cove.
+pub(crate) fn cove_cache(land: &Continent, rules: &Rules) -> Result<Option<Cache>, String> {
+    let Some(at) = landmarks::pay_chest::stands(land) else {
+        return Ok(None);
+    };
+    let chest = Fixed {
+        id: "cove_pay_chest",
+        at: at.to_array(),
+        yaw_deg: 0.,
+        level: 7,
+        look: CacheLook::PayChest,
+        salt: 0x50_41_59,
+    };
+    chest.fill(land, rules).map(Some)
+}
+
+pub(crate) use landmarks::pay_chest::{prepare as pay_chest, HINGE as PAY_CHEST_HINGE, SIZE as PAY_CHEST};
 
 /// The Concord Span by itself, for its calibration scene: everything of it
 /// put into `world` at once. Returns its northern foot.

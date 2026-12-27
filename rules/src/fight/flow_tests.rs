@@ -819,3 +819,30 @@ fn mesmerize_lands_reliably_on_a_mob_a_level_below() {
     assert!(mez <= 24, "Mesmerize missed {mez} of 400");
     assert!(other >= 40 && other > 3 * mez, "a plain arcane status missed {other}, Mesmerize {mez}");
 }
+
+#[test]
+fn damage_over_time_is_very_hard_to_resist() {
+    let r = rules();
+    let mut f = Fight::new(r, 27, r.combat.tick);
+    let me = f.add_unit(r.player_sheet("druid", "human", 10, gear(10), "normal").unwrap(), Side::Players, 0.);
+    let spider = f.add_unit(r.mob_sheet("spider", Rank::Standard, 8, "normal").unwrap(), Side::Mobs, 12.);
+    let swarm = r.class_ability("druid", "stinging_swarm").unwrap().effects.statuses[0].clone();
+    let mut plain = swarm.clone();
+    plain.periodic = None;
+    plain.resist = Some(ResistChannel::Poison);
+    let mut misses = |user: UnitId, holder: UnitId, def: &StatusDef| {
+        f.units[user].metrics.resisted = 0;
+        for _ in 0..400 {
+            f.apply_status(user, holder, def, test_ctx());
+            f.units[holder].statuses.clear();
+        }
+        f.units[user].metrics.resisted
+    };
+    // Spiders shrug off one other poison spell in four, and hardly ever the swarm.
+    let (dot, other) = (misses(me, spider, &swarm), misses(me, spider, &plain));
+    assert!(dot <= 24, "Stinging Swarm missed {dot} of 400");
+    assert!(other >= 60, "a poison status without damage missed only {other} of 400");
+    // What a mob puts on a player is resisted as before.
+    let bitten = misses(spider, me, &swarm);
+    assert!(bitten >= 30, "a mob's damage over time missed the player only {bitten} of 400");
+}

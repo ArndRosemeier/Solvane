@@ -64,8 +64,7 @@ impl Trail {
                     add(quarter::ruins::masonry(&|x, z| c.height(x, z), at)?, at, 86.);
                     goods.extend(quarter::ruins::props(&|x, z| c.height(x, z), at));
                     let land = |x, z| c.drawn_height(x, z);
-                    let [x, z] = quarter::toll::at(m.find.at);
-                    let toll = Vec3::new(x, land(x, z), z);
+                    let toll = quarter::toll::bed(c, m.find.at);
                     add(quarter::toll::gate(&land, toll)?, toll, 86.);
                     goods.push(quarter::toll::strongbox(&land, toll));
                     price = quarter::toll::price(&land, toll)?;

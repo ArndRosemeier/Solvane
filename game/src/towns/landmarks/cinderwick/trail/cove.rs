@@ -1,6 +1,9 @@
 //! A sail over the pay chest. The skiff was beached and tied off to the
-//! outermost fork of the shelter, leaving the east approach open.
+//! outermost fork of the shelter, leaving the east approach open. The chest
+//! itself opens, so it is a treasure and not scenery (`chest`).
 use super::*;
+
+pub(in crate::towns) mod chest;
 
 pub(super) fn build(s: &mut Site<'_>) -> EngineResult<()> {
     let edge = s.ground(0., -3.1);
@@ -122,72 +125,6 @@ pub(super) fn build(s: &mut Site<'_>) -> EngineResult<()> {
         s.solid(p, v(1.13, 0.94 * count as f32, 1.04));
     }
 
-    let chest = s.ground(1.57, -3.23);
-    block(&mut s.metal, chest, v(1.56, 0.71, 0.85), patina())?;
-    // Traces of the original plating where the wood kept it dry.
-    for i in 0..44 {
-        let a = i as f32;
-        let x = 0.653 * (a * 2.39).sin();
-        let y = 0.31 + 0.24 * (a * 1.94).cos();
-        let stain = if i % 3 == 0 {
-            copper()
-        } else {
-            rgb(61, 101, 87)
-        };
-        let w = 0.014 + 0.027 * (a * 1.4).sin().abs();
-        drum(
-            &mut s.metal,
-            chest + v(x, y, 0.427),
-            Vec3::Z,
-            w,
-            0.008,
-            stain,
-        )?;
-    }
-    let lid = chest + Vec3::Y * 0.71;
-    drum(&mut s.metal, lid, Vec3::X, 0.43, 1.53, copper())?;
-    block(
-        &mut s.metal,
-        lid - Vec3::Y * 0.054,
-        v(1.59, 0.09, 0.92),
-        iron(),
-    )?;
-    for k in -2..=2 {
-        let cap = lid + Vec3::X * k as f32 * 0.25;
-        drum(&mut s.metal, cap, Vec3::X, 0.441, 0.035, iron())?;
-        for i in 0..4 {
-            let a = TAU * (i as f32 + 0.23) / 8.;
-            let n = v(0., a.sin(), a.cos());
-            drum(&mut s.metal, cap + n * 0.442, n, 0.029, 0.025, brass())?;
-        }
-    }
-    for j in [-1., 1.] {
-        let center = lid + Vec3::X * 0.64 * j;
-        drum(&mut s.metal, center, Vec3::X, 0.46, 0.105, brass())?;
-        block(
-            &mut s.metal,
-            center - Vec3::Y * 0.7,
-            v(0.12, 0.7, 0.902),
-            brass(),
-        )?;
-        for i in 0..4 {
-            drum(
-                &mut s.metal,
-                center + v(0., -0.59 + 0.18 * i as f32, 0.45),
-                Vec3::Z,
-                0.034,
-                0.05,
-                iron(),
-            )?;
-        }
-    }
-    block(
-        &mut s.metal,
-        chest + v(0., 0.46, 0.438),
-        v(0.19, 0.31, 0.06),
-        brass(),
-    )?;
-    s.solid(chest, v(1.56, 1.08, 0.89));
     cargo(s, edge)?;
     skiff(s)?;
     strand::edge(

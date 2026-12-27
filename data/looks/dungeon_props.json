@@ -58,9 +58,9 @@
    "file": "dungeon/prop_dungeon_chest.glb",
    "source": "prop_dungeon_chest",
    "size_m": [0.926, 0.648, 0.59],
-   "triangles": 2972,
+   "triangles": 3216,
    "slots": ["oak_boards", "iron", "bronze"],
-   "what": "Iron-bound strongbox with a barrel lid, keyhole plate and hasp on the front, ring handles on the ends, skids underneath. The whole model is for chests that never open; a loot chest is the base and the lid.",
+   "what": "Iron-bound strongbox with a barrel lid, keyhole plate and hasp on the front, ring handles on the ends, skids underneath. Never set the whole model down: a shut chest holds something and is the base and the lid, a plundered one is the base alone.",
    "parts": {
     "base": {"id": "strongbox_base", "at_m": [0.0, 0.0, 0.0]},
     "lid": {"id": "strongbox_lid", "at_m": [0.0, 0.44, -0.275], "motion": {"kind": "hinge", "axis": [1.0, 0.0, 0.0], "pivot_m": [0.0, 0.0, 0.0], "open_deg": -100.0, "note": "Hinge along the body's back top edge (the lid model's origin). Engine Place pitch -100 swings the front up and back; keep 0.6 m clear above and behind."}}
@@ -69,8 +69,8 @@
   "strongbox_base": {
    "file": "dungeon/prop_dungeon_chest_base.glb",
    "source": "prop_dungeon_chest_base",
-   "size_m": [0.926, 0.442, 0.568],
-   "triangles": 2036,
+   "size_m": [0.926, 0.446, 0.568],
+   "triangles": 2280,
    "slots": ["oak_boards", "iron", "bronze"],
    "origin": "The whole strongbox's origin (feet at y 0, centred on the body); the keyhole plate makes the depth 8 mm off centre.",
    "what": "The strongbox without its lid: an open box, ready for loot to show inside."
