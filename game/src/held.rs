@@ -8,12 +8,14 @@
 //! the mark lies along the closed fist of the rest pose, the style's wrist tilt
 //! leans it toward the knuckles, a shield turns on its handle so the strap
 //! lies along the forearm and the board against the back of the arm.
+//! While the hands swim or climb it hangs on the back or the hip ([`stow`]).
 //!
 //! The fingers keep the clip's fist and the second hand of a two-hander is not
 //! brought to its grip yet: both need per-bone pose edits after the animation,
 //! which Engine does not offer (open work, see systems/ITEMS.md).
 
 mod glimmer;
+pub mod stow;
 
 use crate::clipbake::under_hand_m;
 use crate::clips::{Hold, StyleHolds};
@@ -41,6 +43,8 @@ pub struct HeldModel {
     /// Which parts are metal: only those take an enchantment's sheen.
     pub(crate) metal: Vec<bool>,
     pub marks: Marks,
+    /// Points all over it (weapon space), for laying it on a body ([`stow`]).
+    pub(crate) shape: Vec<Vec3>,
 }
 
 fn bad(e: impl std::fmt::Display) -> EngineError {
@@ -187,6 +191,23 @@ pub fn worn_grip(
     Some((bone, place_of(local)))
 }
 
+/// The bone a worn item hangs on and its place there: where `stow` puts it on
+/// the body, else in the hand.
+fn mount(
+    model: &AnimatedModel,
+    rack: &mut stow::Rack,
+    thing: &HeldModel,
+    slot: u8,
+    shield: bool,
+    holds: &StyleHolds,
+    stow: Option<&stow::Stow>,
+) -> Option<(&'static str, Place)> {
+    match stow {
+        Some(stow) => rack.put(thing, stow, slot != OFF_HAND),
+        None => worn_grip(model, &thing.marks, slot, shield, holds),
+    }
+}
+
 /// Held models read on threads and kept, by a key of the reader's choice.
 pub(crate) struct Shelf<K, M> {
     here: BTreeMap<K, Arc<M>>,
@@ -263,6 +284,17 @@ pub struct Held {
     shelf: Shelf<String, HeldModel>,
     /// (paperdoll index, item id) -> spawned parts. Mutate only via Held::sync.
     shown: Vec<(u8, ItemId, bool, Vec<EntityId>)>,
+    /// What is shown hangs on the body, not in the hands ([`stow`]).
+    stowed: bool,
+}
+
+/// The body that holds things: bare, as its hands are measured, and in what
+/// it wears; `stowed` while its hands are busy ([`stow::hands_busy`]).
+pub struct Bearer<'a> {
+    pub model: &'a AnimatedModel,
+    pub clothed: &'a AnimatedModel,
+    pub holds: Option<&'a StyleHolds>,
+    pub stowed: bool,
 }
 
 /// Whether most of a part's surface is metal, by its own map (a blade, not its grip).
@@ -290,8 +322,8 @@ pub fn read_model(root: &Path, file: &str) -> Result<HeldModel, String> {
     let path = root.join(file);
     let scene = crate::material_assets::scene(&path, root).map_err(|e| e.to_string())?;
     let mut marks = read_marks(&path).map_err(|e| e.to_string())?;
-    let lowest = |p: &Mesh| p.build().positions.iter().map(|p| p[1]).fold(f32::MAX, f32::min);
-    let foot = scene.parts.iter().map(lowest).fold(f32::MAX, f32::min);
+    let shape = stow::shape_of(&scene.parts);
+    let foot = shape.iter().map(|p| p.y).fold(f32::MAX, f32::min);
     if let Some(grip) = marks.get("grip2").or(marks.get("grip")) {
         let (axis, edge) = ([0.0, 1.0, 0.0], [0.0, 0.0, 1.0]);
         let foot = GripMark { point: [0.0, f64::from(foot), 0.0], axis, edge, thickness: grip.thickness };
@@ -301,6 +333,7 @@ pub fn read_model(root: &Path, file: &str) -> Result<HeldModel, String> {
         metal: scene.parts.iter().map(mostly_metal).collect(),
         parts: scene.parts,
         marks,
+        shape,
     })
 }
 
@@ -344,6 +377,7 @@ impl Held {
             looks,
             shelf: Shelf::default(),
             shown: vec![],
+            stowed: false,
         }
     }
 
@@ -367,19 +401,19 @@ impl Held {
         self.shown.len()
     }
 
-    /// Puts what the player wears in the hands of `body` (built from `model`), and takes away what
-    /// it no longer wears. Cheap when nothing changed. While a veil (invisibility, hiding: the
+    /// Puts what the player wears in the hands of `body` (built from `bearer.model`), and takes away what
+    /// it no longer wears; or on its back and hips while `bearer.stowed`. Cheap when nothing
+    /// changed. While a veil (invisibility, hiding: the
     /// `aura_veil*` effects) hides the body, what it holds goes unseen with it.
     pub fn sync(
         &mut self,
         world: &mut World,
         body: EntityId,
-        model: &AnimatedModel,
+        bearer: Bearer,
         host: &Host,
         player: &Avatar,
-        holds: Option<&StyleHolds>,
     ) -> EngineResult<()> {
-        self.sync_parts(world, body, model, host, player, holds)?;
+        self.sync_parts(world, body, bearer, host, player)?;
         self.glimmer
             .animate(world, host, player, &self.looks.enchantments)?;
         // A body in a creature's form (forms.rs) is unseen, and so is what it holds.
@@ -397,10 +431,9 @@ impl Held {
         &mut self,
         world: &mut World,
         body: EntityId,
-        model: &AnimatedModel,
+        bearer: Bearer,
         host: &Host,
         player: &Avatar,
-        holds: Option<&StyleHolds>,
     ) -> EngineResult<()> {
         let rules = host.rules();
         let inv = &player.inventory;
@@ -412,11 +445,11 @@ impl Held {
                     .is_some_and(|s| s.durability > rules.items.durability.broken_at),
             )
         });
-        if want.clone().eq(self
+        let same = want.clone().eq(self
             .shown
             .iter()
-            .map(|(i, id, active, _)| (*i, *id, *active)))
-        {
+            .map(|(i, id, active, _)| (*i, *id, *active)));
+        if same && self.stowed == bearer.stowed {
             return Ok(());
         }
         // The models first: until all are read, the hands keep what they hold.
@@ -434,13 +467,30 @@ impl Held {
         if !all_here {
             return Ok(());
         }
+        self.stowed = bearer.stowed;
+        let none = StyleHolds::default();
+        let holds = bearer.holds.unwrap_or(&none);
+        let mut rack = stow::Rack::of(bearer.clothed);
+        if same {
+            // The same things, only from the hands to the body or back.
+            for (i, _, _, parts) in &self.shown {
+                let Some(item) = inv.worn_at(*i).and_then(|s| s.thing.gear()) else { continue };
+                let file = self.looks.held_model(&item.base, rules.tier_for(item.ilvl).tier);
+                let Some(m) = file.and_then(|f| self.shelf.get(&f)) else { continue };
+                let stow = bearer.stowed.then(|| self.looks.stow(rules, &item.base)).flatten();
+                if let Some((bone, local)) = mount(bearer.model, &mut rack, &m, *i, item.block > 0.0, holds, stow) {
+                    for p in parts {
+                        world.attach_to_bone(*p, body, bone, local)?;
+                    }
+                }
+            }
+            return Ok(());
+        }
         for (_, _, _, parts) in self.shown.drain(..) {
             for p in parts {
                 world.despawn(p);
             }
         }
-        let none = StyleHolds::default();
-        let holds = holds.unwrap_or(&none);
         self.glimmer.seeking = false;
         for (i, id, active) in want {
             let Some(item) = inv.worn_at(i).and_then(|s| s.thing.gear()) else {
@@ -454,7 +504,8 @@ impl Held {
             let Some(m) = self.shelf.get(&file) else {
                 continue;
             };
-            let Some((bone, local)) = worn_grip(model, &m.marks, i, item.block > 0.0, holds) else {
+            let stow = bearer.stowed.then(|| self.looks.stow(rules, &item.base)).flatten();
+            let Some((bone, local)) = mount(bearer.model, &mut rack, &m, i, item.block > 0.0, holds, stow) else {
                 crate::glog!("solvane: cannot fit the grip of {file} to the character's hand");
                 continue;
             };
@@ -542,7 +593,7 @@ mod tests {
     }
 
     /// Halberds, spears, scythes and staves stand clear of the body while
-    /// their bearer stands, walks and runs, and at most brush it in a swing.
+    /// their bearer stands, walks, runs and swims, and at most brush it in a swing.
     #[test]
     #[ignore = "slow: loads a people's base and bakes its clips"]
     fn no_long_shaft_goes_through_the_body() {
@@ -552,7 +603,7 @@ mod tests {
         let rules = solvane_rules::test_rules();
         let base = crate::character::Base::find(game, "human", solvane_rules::save::Body::M).unwrap();
         let mut body = base.crowd_model().unwrap();
-        let calm = ["calm.idle", "combat.idle", "calm.walk", "walk.forward", "walk.back", "run.travel", "run.forward", "run.back", "walk.left", "walk.right", "run.left", "run.right"];
+        let calm = ["calm.idle", "combat.idle", "calm.walk", "walk.forward", "walk.back", "run.travel", "run.forward", "run.back", "walk.left", "walk.right", "run.left", "run.right", "combat.tread", "combat.swim", "combat.dive"];
         let blows = ["attack", "strike", "heavy", "sweep"];
         // (A player's body plays every swing, and the first clip of the rest.)
         let clips = |way: &[String], slot: &str| {
@@ -572,7 +623,7 @@ mod tests {
             let hold = book.holds_in(way).unwrap().main.unwrap();
             let local = hand_local(&body, "r", &m.marks, &hold).unwrap();
             // (What is swung with both hands may touch; it only has to be carried clear.)
-            let carried = ["calm.idle", "calm.walk", "run.travel"];
+            let carried = ["calm.idle", "calm.walk", "run.travel", "combat.tread", "combat.swim", "combat.dive"];
             let checks = match hold.foot {
                 Some(_) => vec![(&calm[..], 0.035, 0.01), (&blows[..], 0.13, 0.02)],
                 None => vec![(&carried[..], 0.035, 0.01)],

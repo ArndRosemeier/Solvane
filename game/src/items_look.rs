@@ -10,6 +10,7 @@
 //!
 //! Engine-free: the game asks for file names and garment lists.
 
+use crate::held::stow::Stow;
 use engine::srgb::Srgb;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -61,6 +62,10 @@ pub struct Held {
     pub props: BTreeMap<String, HeldBase>,
     #[serde(default)]
     pub props_note: String,
+    /// Where a kind of item hangs while the hands swim or climb
+    /// ([`crate::held::stow`]); null: it stays on the hand.
+    pub stowed: BTreeMap<String, Option<Stow>>,
+    pub stowed_note: String,
     /// How a worn weapon has aged, by material tier.
     pub worn: BTreeMap<u32, Aged>,
     pub worn_note: String,
@@ -189,6 +194,11 @@ impl ItemLooks {
     /// to `game/`; None for a base that is not held.
     pub fn held_model(&self, base: &str, tier: u32) -> Option<String> {
         self.model_file(self.held.bases.get(base)?, tier)
+    }
+
+    /// Where an item base hangs while the hands are busy; None: on the hand.
+    pub fn stow(&self, rules: &solvane_rules::Rules, base: &str) -> Option<&Stow> {
+        self.held.stowed.get(&rules.base(base).ok()?.kind)?.as_ref()
     }
 
     /// The model file of a held prop (`props`: an inn bard's lyre or fiddle) at a tier.
