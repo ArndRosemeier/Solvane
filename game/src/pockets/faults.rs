@@ -28,15 +28,17 @@ fn no_small_place_cuts_a_step_into_the_land() -> EngineResult<()> {
     let mut steep = vec![];
     for p in &plan.pockets {
         let [x0, z0, x1, z1] = p.bbox;
-        let shaped = |x: f32, z: f32| land.height(x, z) - bare.height(x, z);
+        // How much steeper the land got: a cliff that stood there before is
+        // no fault of the place, nor is one that it lowers.
+        let steeper = |x: f32, z: f32, to: [f32; 2]| {
+            let rise = |land: &Continent| (land.height(to[0], to[1]) - land.height(x, z)).abs();
+            rise(&land) - rise(&bare)
+        };
         let (mut worst, mut at) = (0f32, [0.0; 2]);
         for i in 0..((x1 - x0) / 1.5) as i32 {
             for j in 0..((z1 - z0) / 1.5) as i32 {
                 let (x, z) = (x0 + i as f32 * 1.5, z0 + j as f32 * 1.5);
-                let here = shaped(x, z);
-                let rise = (shaped(x + STEP_M, z) - here)
-                    .abs()
-                    .max((shaped(x, z + STEP_M) - here).abs());
+                let rise = steeper(x, z, [x + STEP_M, z]).max(steeper(x, z, [x, z + STEP_M]));
                 if rise > worst {
                     (worst, at) = (rise, [x, z]);
                 }

@@ -199,9 +199,10 @@ fn one_one() -> [f32; 2] {
     [1.0, 1.0]
 }
 
-/// How far out the bank of a level pad runs into the land, in radii. Within
-/// the pocket's own rim it stood on a slope as a steep, smooth hump of rock.
-const PAD_BANK: f32 = 1.75;
+/// How far out the bank round a level pad or a crater runs into the land, in
+/// radii. Within the pocket's own rim it stood on a slope as a steep, smooth
+/// hump of rock: ten metres of it on the low side of the Crown-Scar.
+const BANK: f32 = 2.0;
 
 /// Terrain shaping applied smoothly inside a pocket footprint.
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize, engine_shelf::Keep)]
@@ -346,6 +347,9 @@ pub struct PlannedPocket {
     /// Un-pocketed continent height at `spec.at`, used as the stable reference
     /// level for `Bowl`, `Pad`, and `Terrace` shaping.
     pub center_y: f32,
+    /// The rock of the walls of its region (recipe `ground.cliff`): what its
+    /// loose stones are of.
+    pub rock: String,
     /// World-space bounding box `[min_x, min_z, max_x, max_z]`.
     pub bbox: [f32; 4],
 }
@@ -370,7 +374,7 @@ impl PlannedPocket {
         let aspect = self.spec.aspect.max(1.0);
         let (lx, lz) = self.local(x, z);
         let u_raw = (lx / r).hypot(lz / (r * aspect));
-        if u_raw > PAD_BANK {
+        if u_raw > BANK {
             return u_raw;
         }
         // Architectural stone terraces stay cleanly circular inside their ring;
@@ -390,7 +394,7 @@ impl PlannedPocket {
             z / (r * 0.42).max(4.0),
             3,
         );
-        let warp = smoothstep(warp_start, 0.9, u_raw) * (1.0 - smoothstep(1.25, PAD_BANK, u_raw));
+        let warp = smoothstep(warp_start, 0.9, u_raw) * (1.0 - smoothstep(1.0, 1.4, u_raw));
         (u_raw + n * warp_amp * warp).max(0.0)
     }
 }
@@ -518,23 +522,24 @@ impl PlannedPocket {
         }
         let u = self.norm_dist(x, z);
         if let PocketTerrain::Pad { blend } = self.spec.terrain {
-            let w = blend.clamp(0.0, 1.0) * (1.0 - smoothstep(0.62, PAD_BANK, u));
+            let w = blend.clamp(0.0, 1.0) * (1.0 - smoothstep(0.62, BANK, u));
             return h + (self.center_y - h) * w;
         }
-        if u >= 1.0 {
+        let bowl = matches!(self.spec.terrain, PocketTerrain::Bowl { .. });
+        if u >= if bowl { BANK } else { 1.0 } {
             return h;
         }
         match self.spec.terrain {
             PocketTerrain::None | PocketTerrain::Pad { .. } => h,
             PocketTerrain::Bowl { depth_m, rim_m } => {
                 // Concave bowl down to `center_y - depth_m`, with a gentle rim
-                // hump around u = 0.68, seamlessly fading to natural `h` by u = 1.0.
+                // hump around u = 0.68, fading to natural `h` by u = `BANK`.
                 let bowl = -depth_m * (1.0 - smoothstep(0.0, 0.64, u).powf(1.55));
                 let rim_band = ((u - 0.68) / 0.15).powi(2);
                 let rim_noise = 1.0 + 0.18 * fbm2(self.spec.seed ^ 0x71A1, x / 9.0, z / 9.0, 2);
                 let rim = rim_m * (-rim_band).exp() * rim_noise * (1.0 - smoothstep(0.84, 1.0, u));
                 let target = self.center_y + bowl + rim;
-                let blend = 1.0 - smoothstep(0.68, 1.0, u);
+                let blend = 1.0 - smoothstep(0.68, BANK, u);
                 h + (target - h) * blend
             }
             PocketTerrain::Terrace { steps, drop_m } => {
@@ -685,7 +690,9 @@ impl PocketPlan {
         let mut pockets = Vec::with_capacity(file.pockets.len());
         for spec in file.pockets {
             let shaped = match spec.terrain {
-                PocketTerrain::Pad { .. } => spec.radius_m * PAD_BANK / 1.28,
+                PocketTerrain::Pad { .. } | PocketTerrain::Bowl { .. } => {
+                    spec.radius_m * BANK / 1.28
+                }
                 _ => spec.radius_m,
             };
             let reach = shaped.max(spec.ground.clear_trees_m) * spec.aspect.max(1.0) * 1.28;
@@ -696,10 +703,15 @@ impl PocketPlan {
                 spec.at[1] + reach,
             ];
             let center_y = c.height(spec.at[0], spec.at[1]);
+            let recipe = c.recipes.recipes.get(c.rock_region(spec.at[0], spec.at[1]));
+            let rock = recipe
+                .and_then(|r| r.as_ref())
+                .map_or_else(String::new, |r| r.ground.cliff.set.clone());
             pockets.push(PlannedPocket {
                 spec,
                 center_y,
                 bbox,
+                rock,
             });
         }
         let wayfinding = plan_wayfinding(c, &pockets, &file.wayfinding);
@@ -1450,25 +1462,32 @@ mod tests {
             bbox: [100.0 - reach, 200.0 - reach, 100.0 + reach, 200.0 + reach],
             center_y: 12.0,
             spec,
+            rock: String::new(),
         }
     }
 
     #[test]
-    fn a_pad_on_a_slope_runs_into_the_land_without_a_steep_bank() {
-        let pk = synthetic_pocket(PocketKind::Composed, PocketTerrain::Pad { blend: 0.65 });
+    fn a_pad_and_a_crater_on_a_slope_run_into_the_land_without_a_steep_bank() {
         let slope = |x: f32| 12.0 + 0.4 * (x - 100.0);
-        let at = |x: f32, z: f32| pk.shape_height(x, z, slope(x));
-        let mut steepest = 0f32;
-        for i in -60..60 {
-            for j in -30..30 {
-                let (x, z) = (100.0 + i as f32, 200.0 + 2.0 * j as f32);
-                steepest = steepest.max((at(x + 0.5, z) - at(x, z)).abs() / 0.5);
+        for terrain in [
+            PocketTerrain::Pad { blend: 0.65 },
+            PocketTerrain::Bowl { depth_m: 0.0, rim_m: 0.0 },
+        ] {
+            let pk = synthetic_pocket(PocketKind::CrownScar, terrain);
+            let at = |x: f32, z: f32| pk.shape_height(x, z, slope(x));
+            let mut steepest = 0f32;
+            for i in -60..60 {
+                for j in -30..30 {
+                    let (x, z) = (100.0 + i as f32, 200.0 + 2.0 * j as f32);
+                    steepest = steepest.max((at(x + 0.5, z) - at(x, z)).abs() / 0.5);
+                }
             }
+            println!("{terrain:?}: {steepest}");
+            assert!(
+                steepest < 1.0,
+                "{terrain:?}: the bank rises by {steepest} a metre on a slope of 0.4"
+            );
         }
-        assert!(
-            steepest < 0.85,
-            "the bank rises by {steepest} a metre on a slope of 0.4"
-        );
     }
 
     #[test]

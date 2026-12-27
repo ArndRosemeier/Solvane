@@ -79,6 +79,7 @@ fn quarantine_palisades_block_the_wings_but_leave_the_road_open() {
             spec,
             center_y: 0.,
             bbox: [0.; 4],
+            rock: String::new(),
         }],
         ..PocketPlan::default()
     };

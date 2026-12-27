@@ -13,6 +13,7 @@
 mod faults;
 mod bodies;
 mod placement;
+mod stones;
 
 use solvane_base::flat;
 use std::collections::BTreeMap;
@@ -396,6 +397,8 @@ pub struct PocketAssets {
     granite_boulder: Vec<PreparedLod>,
     granite_slab: Vec<PreparedLod>,
     granite_block: Vec<PreparedLod>,
+    /// The granite shapes in the other stones of the land.
+    in_stone: stones::InStone,
     mossy_boulder: Vec<PreparedLod>,
     travertine_slab: Vec<PreparedLod>,
     travertine_boulder: Vec<PreparedLod>,
@@ -463,6 +466,7 @@ impl PocketAssets {
 
         let mut granite_slab_raw =
             build_all(&[611u32, 612, 613], |&s| rock_model_with(RockShape::Slab, s, None))?;
+        let slabs = granite_slab_raw.clone();
         for r in &mut granite_slab_raw {
             apply_rock_layer(r, &granite_layer, 2.2, 0.86)?;
         }
@@ -473,6 +477,13 @@ impl PocketAssets {
 
         let mut granite_block_raw =
             build_all(&[621u32, 622, 623], |&s| rock_model_with(RockShape::Block, s, None))?;
+        let in_stone = stones::prepare(
+            textures_dir,
+            [
+                ("granite_slab", &slabs, 1.4),
+                ("granite_block", &granite_block_raw, 1.3),
+            ],
+        )?;
         for r in &mut granite_block_raw {
             apply_rock_layer(r, &granite_layer, 2.0, 0.86)?;
         }
@@ -734,6 +745,7 @@ impl PocketAssets {
             granite_boulder,
             granite_slab,
             granite_block,
+            in_stone,
             mossy_boulder,
             travertine_slab,
             travertine_boulder,
@@ -758,6 +770,12 @@ impl PocketAssets {
             sheared_ring_terrace_flags,
             sheared_ring_terrace_ledge,
         })
+    }
+
+    /// The models of a family, in another stone where one is named.
+    fn family_in(&self, name: &str, stone: Option<&str>) -> Option<&[PreparedLod]> {
+        let Some(stone) = stone else { return self.family(name) };
+        self.in_stone.get(&(stone, name)).map(Vec::as_slice)
     }
 
     /// The models of a family of rocks, trees or greens.
@@ -853,7 +871,8 @@ struct AnomalySite {
 #[derive(Default)]
 struct InstanceBatch {
     props: BTreeMap<&'static str, Vec<Place>>,
-    lods: BTreeMap<(&'static str, usize), Vec<Place>>,
+    /// By family, stone (none: the family's own) and variant.
+    lods: BTreeMap<(&'static str, Option<&'static str>, usize), Vec<Place>>,
 }
 
 impl InstanceBatch {
@@ -862,7 +881,13 @@ impl InstanceBatch {
     }
 
     fn lod(&mut self, family: &'static str, variant: usize, place: Place) {
-        self.lods.entry((family, variant)).or_default().push(place);
+        self.lods.entry((family, None, variant)).or_default().push(place);
+    }
+
+    /// A family as it lies under walls of `rock` ([`stones::laid`]).
+    fn lod_in(&mut self, rock: &str, family: &'static str, variant: usize, place: Place) {
+        let (family, stone) = stones::laid(family, rock);
+        self.lods.entry((family, stone, variant)).or_default().push(place);
     }
 
     fn flush(self, world: &mut World, assets: &PocketAssets) -> EngineResult<()> {
@@ -906,11 +931,11 @@ impl InstanceBatch {
                 }
             }
         }
-        for ((family, variant), places) in self.lods {
+        for ((family, stone, variant), places) in self.lods {
             if places.is_empty() {
                 continue;
             }
-            let set = (assets.family(family))
+            let set = (assets.family_in(family, stone))
                 .ok_or_else(|| EngineError::InvalidValue(format!("unknown pocket LOD family '{family}'")))?;
             let lod = &set[variant % set.len()];
             let id = world.spawn_lod_prepared(lod.levels.clone())?;
@@ -1925,7 +1950,7 @@ fn spawn_composed(
         if is_prop {
             batch.prop(key, place);
         } else {
-            batch.lod(key, pose.index, place);
+            batch.lod_in(&p.rock, key, pose.index, place);
         }
         if let Some([hx, hy, hz]) = d.solid {
             world.add_collider_box(

@@ -941,7 +941,7 @@
           "yaw_deg": 0,
           "solid": [1.6, 0.45, 0.6],
           "scale": [1.25, 1.25],
-          "tint": [232, 196, 164]
+          "tint": [205, 226, 236]
         },
         {
           "what": "prop:cold_fire_ring",

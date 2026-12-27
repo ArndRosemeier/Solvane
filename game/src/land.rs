@@ -2113,6 +2113,13 @@ fn add_rocks(out: &mut ModelSets) -> EngineResult<()> {
 /// a third of a picture nine metres wide is a blur.
 const FALLEN_SETS: [(&str, &str, f32); 2] = [("chalk", "chalk_cliff", 3.0), ("sand", "red_sandstone", 3.2)];
 
+/// The rock of every kind of wall but granite, at the scale of a loose stone:
+/// its texture set and how many metres that covers.
+pub(crate) fn wall_stones() -> impl Iterator<Item = (&'static str, f32)> {
+    let fallen = FALLEN_SETS.iter().map(|&(_, set, tile_m)| (set, tile_m));
+    fracture::WALLS[1..].iter().copied().chain(fallen)
+}
+
 /// Fallen pieces of each kind: enough that a slope of them is not one
 /// block over and over.
 const FALLEN_KINDS: u64 = 6;
