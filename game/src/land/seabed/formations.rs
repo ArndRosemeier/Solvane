@@ -17,7 +17,7 @@ const SEEN_M: f32 = 170.;
 const SIZES: [(&str, f32, f32); 3] =
     [("reef_table_toe", 1.35, 1.45), ("reef_table_low", 2.3, 1.9), ("reef_table_high", 2.3, 3.2)];
 
-/// One shape: what is drawn, and the loose blocks that belong to it.
+/// One shape, still without its stone, and the loose blocks that belong to it.
 struct Shape {
     skin: Mesh,
     blocks: Vec<Place>,
@@ -26,16 +26,22 @@ struct Shape {
 }
 
 impl Shape {
-    fn new(mut skin: Mesh, blocks: Vec<Place>) -> EngineResult<Self> {
-        skin::rock(&mut skin)?;
-        finish(&mut skin)?;
+    fn new(skin: Mesh, blocks: Vec<Place>) -> Self {
         let built = skin.build();
-        Ok(Self {
+        Self {
             points: built.positions.clone(),
             triangles: built.indices.chunks_exact(3).map(|t| [t[0], t[1], t[2]]).collect(),
             skin,
             blocks,
-        })
+        }
+    }
+
+    /// The shape as it is drawn, in its stone.
+    fn dressed(&self) -> EngineResult<Mesh> {
+        let mut skin = self.skin.clone();
+        skin::rock(&mut skin)?;
+        finish(&mut skin)?;
+        Ok(skin)
     }
 }
 
@@ -45,39 +51,39 @@ pub(super) fn finish(skin: &mut Mesh) -> EngineResult<()> {
     skin.set_growth(Growth { moss: 0.23, lichen: 0.37, stains: 0.46 })
 }
 
-type Shapes = Vec<(&'static str, Vec<Shape>)>;
+/// Every kind with how many variants it has.
+fn kinds() -> impl Iterator<Item = (&'static str, u64)> {
+    [(TUNNEL, TUNNELS)].into_iter().chain(SIZES.map(|(name, ..)| (name, TABLES)))
+}
 
-/// All of them, made once.
-fn shapes() -> EngineResult<&'static Shapes> {
-    static SHAPES: OnceLock<Result<Shapes, String>> = OnceLock::new();
-    let make = || -> EngineResult<Shapes> {
-        let tunnel = |k| {
-            let (mut skin, mut blocks) = (Mesh::new(), vec![]);
-            rock::channel(&mut skin, &mut blocks, Place::default(), &mut Rng::new(0x7E4 + k), true)?;
-            Shape::new(skin, blocks)
-        };
-        let mut all = vec![(TUNNEL, (0..TUNNELS).map(tunnel).collect::<EngineResult<Vec<_>>>()?)];
-        for (i, (name, spread, height)) in SIZES.into_iter().enumerate() {
-            let table = |k| {
-                let mut skin = Mesh::new();
-                let mut rng = Rng::new(0x5AB1E + 16 * i as u64 + k);
-                rock::table(&mut skin, Place::default(), rng.range([0., std::f32::consts::TAU]), spread, height)?;
-                Shape::new(skin, vec![])
-            };
-            all.push((name, (0..TABLES).map(table).collect::<EngineResult<_>>()?));
-        }
-        Ok(all)
-    };
-    SHAPES
-        .get_or_init(|| make().map_err(|e| e.to_string()))
+/// Makes variant `k` of a kind.
+fn make(kind: &str, k: u64) -> EngineResult<Shape> {
+    let (mut skin, mut blocks) = (Mesh::new(), vec![]);
+    if let Some(i) = SIZES.iter().position(|(name, ..)| *name == kind) {
+        let (_, spread, height) = SIZES[i];
+        let mut rng = Rng::new(0x5AB1E + 16 * i as u64 + k);
+        rock::table(&mut skin, Place::default(), rng.range([0., std::f32::consts::TAU]), spread, height)?;
+    } else {
+        rock::channel(&mut skin, &mut blocks, Place::default(), &mut Rng::new(0x7E4 + k), true)?;
+    }
+    Ok(Shape::new(skin, blocks))
+}
+
+/// One shape, made the first time it is asked for.
+fn shape(kind: &'static str, variant: u64) -> EngineResult<&'static Shape> {
+    static SHAPES: [OnceLock<Result<Shape, String>>; (TUNNELS + 3 * TABLES) as usize] =
+        [const { OnceLock::new() }; (TUNNELS + 3 * TABLES) as usize];
+    let before: u64 = kinds().take_while(|(k, _)| *k != kind).map(|(_, n)| n).sum();
+    SHAPES[(before + variant) as usize]
+        .get_or_init(|| make(kind, variant).map_err(|e| e.to_string()))
         .as_ref()
         .map_err(|e| EngineError::InvalidValue(format!("reef rock: {e}")))
 }
 
 pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
-    for (name, variants) in shapes()? {
-        let levels = |s: &Shape| (vec![LodLevel::new(s.skin.clone(), SEEN_M)], Footing::Placed);
-        out.push(((*name).into(), true, variants.iter().map(levels).collect()));
+    for (name, variants) in kinds() {
+        let levels = |k| Ok((vec![LodLevel::new(shape(name, k)?.dressed()?, SEEN_M)], Footing::Placed));
+        out.push((name.into(), true, (0..variants).map(levels).collect::<EngineResult<_>>()?));
     }
     Ok(())
 }
@@ -126,12 +132,6 @@ pub(super) fn table(blocks: &mut Vec<Place>, bed: Place, rng: &mut Rng, height: 
     let (kind, w, h) = SIZES.into_iter().min_by(|a, b| off(a).total_cmp(&off(b))).expect("three sizes");
     let stretch = Vec3::new(wide / w, height / h, wide / w);
     Rock { kind, variant: rng.next_u64() % TABLES, place: Place { stretch, ..bed } }
-}
-
-fn shape(kind: &str, variant: u64) -> EngineResult<&'static Shape> {
-    let all = shapes()?;
-    let (_, variants) = all.iter().find(|(k, _)| *k == kind).expect("a kind of `Rock`");
-    Ok(&variants[variant as usize])
 }
 
 /// The body of `rocks` in one piece round `origin`; none without rocks.
