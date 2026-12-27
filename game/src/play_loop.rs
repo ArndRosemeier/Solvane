@@ -2748,7 +2748,12 @@ impl PlayLoop {
             let (mut f, held) = match o.teleport {
                 Some(t) => (Vec3::from_array(t) + step, false),
                 None if host.is_mirror() => (mb.feet + step, false),
-                None => land::walk_body(world, mb.feet, o.velocity, frame.dt, land::BODY_RADIUS_M),
+                None => match o.slip {
+                    Some(to) => land::slip_body(world, mb.feet, o.velocity, frame.dt, land::BODY_RADIUS_M, to, |p| {
+                        map_towns.ground_under(p.to_array())
+                    }),
+                    None => land::walk_body(world, mb.feet, o.velocity, frame.dt, land::BODY_RADIUS_M),
+                },
             };
             mobs_held += held as u32;
             // A mob that stands still keeps its ground.

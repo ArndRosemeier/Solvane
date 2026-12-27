@@ -1599,6 +1599,38 @@ pub fn walk_body(
     (got, true)
 }
 
+/// How far apart a slip looks for free ground, m.
+const SLIP_LOOK_M: f32 = 0.4;
+
+/// One step of a body that was stuck and slips through what is solid towards `to`
+/// ([`crate::host::MobOrder::slip`]), at the speed of `velocity`: only if it comes out on free
+/// ground before `to` that a walker could have reached (`floor`: the ground under a place), else it
+/// stays where it is. Also says whether something solid is (still) in its way.
+pub fn slip_body(world: &World, feet: Vec3, velocity: [f32; 3], dt: f32, radius: f32, to: [f32; 3], floor: impl Fn(Vec3) -> f32) -> (Vec3, bool) {
+    let way = Vec3::new(to[0] - feet.x, 0.0, to[2] - feet.z);
+    let len = way.length();
+    let step = (velocity[0].hypot(velocity[2]) * dt).min(len);
+    if step < 1e-6 {
+        return (feet, world.solid_blocks(feet, radius));
+    }
+    let next = feet + way / len * step;
+    let mut inside = world.solid_blocks(feet, radius);
+    if !inside && world.slide(feet, next, radius) == next {
+        return (next, false);
+    }
+    for k in 1..=(len / SLIP_LOOK_M).ceil() as usize {
+        let far = (k as f32 * SLIP_LOOK_M).min(len);
+        let mut p = feet + way / len * far;
+        p.y = floor(p);
+        let blocked = world.solid_blocks(p, radius);
+        if inside && !blocked && (p.y - feet.y).abs() <= 1.5 + far {
+            return (next, true);
+        }
+        inside |= blocked;
+    }
+    (feet, true)
+}
+
 /// The land's solids round a body held at `feet` as a walk map, for the
 /// host to route it round them ([`crate::host::Host::wants_land_map`]).
 /// `floor`: the ground under (x, z).

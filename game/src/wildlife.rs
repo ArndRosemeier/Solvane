@@ -935,13 +935,13 @@ impl Wildlife {
                     // Round trunks and rocks, like the camps' mobs.
                     let (mut f, held) = match o.teleport {
                         Some(t) => (Vec3::from_array(t), false),
-                        None => crate::land::walk_body(
-                            world,
-                            b.feet,
-                            o.velocity,
-                            dt,
-                            crate::land::BODY_RADIUS_M,
-                        ),
+                        None => {
+                            let r = crate::land::BODY_RADIUS_M;
+                            match o.slip {
+                                Some(to) => crate::land::slip_body(world, b.feet, o.velocity, dt, r, to, |p| ground(p.x, p.z)),
+                                None => crate::land::walk_body(world, b.feet, o.velocity, dt, r),
+                            }
+                        }
                     };
                     // Afloat in deep water (about a metre of beast: back and head out).
                     f.y = crate::land::afloat_y(

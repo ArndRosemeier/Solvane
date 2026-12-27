@@ -156,6 +156,7 @@ impl Host {
             yaw_deg: m.yaw_deg,
             teleport: None,
             act: LifeAct::Idle,
+            slip: None,
         })
     }
 }
