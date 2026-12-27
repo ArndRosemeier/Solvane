@@ -1110,6 +1110,9 @@ impl Rules {
             return err("combat.json: cc.dr_window and cc.charm_check must be positive");
         }
         check_cc_fractions(cc)?;
+        if !(0.0..=1.0).contains(&c.dot_miss_share) {
+            return err("combat.json: dot_miss_share must be a fraction");
+        }
         if !(0.0..=30.0).contains(&cc.interrupt_lockout) {
             return err("combat.json: cc.interrupt_lockout must be 0 to 30 seconds");
         }

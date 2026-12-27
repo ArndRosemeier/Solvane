@@ -1826,6 +1826,10 @@ pub struct Combat {
     pub land_l: f32,
     pub land_min: f32,
     pub land_max: f32,
+    /// The share of the land chance's misses that damage over time keeps when
+    /// the players' side casts it (Arnd, 2026-12-27: it should be very hard to
+    /// resist). Resistance still lowers what each tick does.
+    pub dot_miss_share: f32,
     /// Mitigation each armour weight gives against an attacker of the wearer's level.
     pub armor_weights: BTreeMap<String, f32>,
     pub damage_types: BTreeMap<DamageType, Defence>,

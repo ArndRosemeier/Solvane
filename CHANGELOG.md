@@ -2,11 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.982 (2026-12-27)
+## 0.984 (2026-12-28)
 
 - **A grave-keeper takes the tithe out of your gravestone.** After a fall your purse is empty because its coin lies in
   the stone, so nobody could pay to have it brought back. Now the purse pays first, the coin in the stone pays what is
   missing, and the rest comes back to you. A room at an inn works the same way. The window says how much the stone pays.
+
+## 0.982 (2026-12-28)
+
+- **Damage over time is very hard to resist.** Spells and strikes of yours that hurt over time (Stinging Swarm, Moonfire,
+  Creeping Rot, Venom of the Mire and all the others, augments included) keep only a tenth of the misses they had: about one cast in
+  40 fails on a spider two levels below you, where it was one in four. A resistant creature still takes less from
+  each tick. What creatures put on you is resisted as before.
 
 ## 0.981 (2026-12-27)
 
