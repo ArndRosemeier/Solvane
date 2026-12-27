@@ -3568,7 +3568,7 @@ mod tests {
             missing.is_empty(),
             "missing pocket prop .glb files: {missing:?}"
         );
-        assert_eq!(POCKET_PROP_FILES.len(), 60);
+        assert_eq!(POCKET_PROP_FILES.len(), 61);
     }
 
     /// Every dressing rule of a composed story pocket names a known prop or
