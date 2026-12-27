@@ -414,7 +414,6 @@
         "statuses": [
           {
             "id": "dire_charm",
-            "duration": 90,
             "tags": [
               "charm"
             ],
@@ -1028,12 +1027,12 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Dire Charm casts a quarter faster and lasts a third longer.",
+          "text": "Dire Charm casts a quarter faster and is a quarter less likely to break early.",
           "augments": [
             {
               "ability": "dire_charm",
               "cast_mult": 0.75,
-              "duration_mult": 1.333333
+              "charm_break_mult": 0.75
             }
           ]
         },

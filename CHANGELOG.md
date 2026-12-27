@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.973 (2026-12-27)
+## 0.974 (2026-12-27)
 
 - **Bone Rattle and Penitent Bell answer a cast.** The Shaman's rattle (29) and the Cleric's bell (27) could be
   pressed over and over: one beat any boss of its level alone, the other was the best heal of the party. Both now
@@ -13,6 +13,15 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - **182 icons painted anew**: every ability and pastime of 0.968 now looks like the older ones.
 - **Pastimes are easier to find.** The trainer says where a trick you know is kept, and the Action Bars window (N)
   names the tricks on its Pastimes page.
+
+## 0.973 (2026-12-27)
+
+- Eligible creatures at least four levels below you stay charmed until dismissal, death or logout.
+  The pet panel shows **Permanent**. They keep their own level.
+- All four charm spells use the level difference when the spell lands. The maximum is 5 minutes
+  at three levels below you, 1 minute at your level and 20 seconds at two levels above you.
+  Higher targets are immune. Stronger creatures break free more often. DEX and charm masteries
+  make early breaks less likely. Veterans, Bosses and Sovereigns remain immune.
 
 ## 0.972 (2026-12-27)
 

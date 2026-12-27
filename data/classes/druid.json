@@ -462,7 +462,6 @@
         "statuses": [
           {
             "id": "befriend_wildkin",
-            "duration": 60,
             "tags": [
               "charm"
             ],
@@ -1063,11 +1062,11 @@
         },
         {
           "level": 35,
-          "text": "Befriend Wildkin lasts half as long again.",
+          "text": "Befriend Wildkin is a third less likely to break early.",
           "augments": [
             {
               "ability": "befriend_wildkin",
-              "duration_mult": 1.5
+              "charm_break_mult": 0.666667
             }
           ]
         },

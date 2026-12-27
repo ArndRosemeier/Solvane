@@ -437,7 +437,17 @@ impl Ctx<'_> {
         (!c.is_empty()).then(|| format!("Costs {} every second while it is up", c.join(" + ")))
     }
 
-    fn charm_immunities(&self, out: &mut Vec<String>) {
+    fn charm_rules(&self, out: &mut Vec<String>) {
+        let cc = &self.rules.combat.cc;
+        let equal = cc.charm_at(0).expect("validated charm timing");
+        out.push(format!(
+            "Up to {} at your level. Stronger foes break free more often. Targets can be up to {} levels above you.",
+            secs(equal.seconds), cc.level_cap[&Cc::Charm]
+        ));
+        out.push(format!(
+            "Permanent at {} or more levels below you. Ends on dismissal, death or logout.",
+            cc.permanent_charm_gap()
+        ));
         let ranks: Vec<_> = self.rules.mobs.ranks.iter()
             .filter(|(_, rule)| rule.immune.contains(&Cc::Charm))
             .map(|(&rank, _)| self.rules.ui.rank_names.of(rank).word.as_str())
@@ -478,7 +488,7 @@ impl Ctx<'_> {
             }
             out.push(l);
             if c == Cc::Charm {
-                self.charm_immunities(out);
+                self.charm_rules(out);
             }
         }
         if !s.mods.is_empty() {
@@ -1176,6 +1186,8 @@ mod tests {
                 .find(|a| a.effects.statuses.iter().any(|s| s.cc == Some(Cc::Charm))).unwrap();
             let card = ability_details(r, charm, None);
             assert!(card.lines.iter().any(|l| l.contains("Veteran, Boss, Sovereign")));
+            assert!(card.lines.iter().any(|l| l.contains("Permanent at 4")));
+            assert!(card.lines.iter().any(|l| l.contains("60 s at your level")));
         }
     }
 

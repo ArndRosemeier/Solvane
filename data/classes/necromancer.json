@@ -338,7 +338,6 @@
         "statuses": [
           {
             "id": "dominate_hollowed",
-            "duration": 90,
             "tags": [
               "charm",
               "bind_undead"
