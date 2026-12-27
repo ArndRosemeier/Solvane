@@ -2744,14 +2744,13 @@ fn spawn_pale_rot_grove(
         );
     }
 
-    // 4. Low drifting cool greenish-grey ground mist particles reinforcing `LocalFog`.
+    // 4. Low, cool ground mist in faint, wide puffs (one could count smaller ones over the pond).
     let mist = ParticleEmitter::new(Vec3::new(cx, cy + 0.55, cz))
         .with_rate(14.0)
         .with_shape(ParticleShape::Sphere)
         .with_spread(Vec3::new(10.0, 0.75, 10.0))
         .with_velocity(Vec3::new(0.14, 0.06, 0.10))
         .with_velocity_jitter(Vec3::new(0.18, 0.06, 0.18))
-        // Fainter, wider puffs: as orbs one could count them over the pond.
         .with_silhouette(ParticleSilhouette::Puff)
         .with_blend(ParticleBlend::Alpha)
         .with_color(Color::rgba(150, 168, 156, 20))

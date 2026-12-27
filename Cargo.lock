@@ -858,7 +858,6 @@ dependencies = [
 [[package]]
 name = "engine"
 version = "0.610.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=8f09f8a9192e7cb67198730757bd9504573b16fc#8f09f8a9192e7cb67198730757bd9504573b16fc"
 dependencies = [
  "ab_glyph",
  "ash",
@@ -906,7 +905,6 @@ dependencies = [
 [[package]]
 name = "engine_canopy"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=8f09f8a9192e7cb67198730757bd9504573b16fc#8f09f8a9192e7cb67198730757bd9504573b16fc"
 dependencies = [
  "engine",
  "engine_seams",
@@ -915,7 +913,6 @@ dependencies = [
 [[package]]
 name = "engine_procgen"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=8f09f8a9192e7cb67198730757bd9504573b16fc#8f09f8a9192e7cb67198730757bd9504573b16fc"
 dependencies = [
  "engine_seams",
  "engine_shelf",
@@ -926,12 +923,10 @@ dependencies = [
 [[package]]
 name = "engine_seams"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=8f09f8a9192e7cb67198730757bd9504573b16fc#8f09f8a9192e7cb67198730757bd9504573b16fc"
 
 [[package]]
 name = "engine_shelf"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=8f09f8a9192e7cb67198730757bd9504573b16fc#8f09f8a9192e7cb67198730757bd9504573b16fc"
 dependencies = [
  "bytemuck",
  "engine_shelf_derive",
@@ -944,7 +939,6 @@ dependencies = [
 [[package]]
 name = "engine_shelf_derive"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=8f09f8a9192e7cb67198730757bd9504573b16fc#8f09f8a9192e7cb67198730757bd9504573b16fc"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -954,7 +948,6 @@ dependencies = [
 [[package]]
 name = "engine_waterfalls"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=8f09f8a9192e7cb67198730757bd9504573b16fc#8f09f8a9192e7cb67198730757bd9504573b16fc"
 dependencies = [
  "engine",
  "engine_seams",
@@ -1901,7 +1894,6 @@ dependencies = [
 [[package]]
 name = "meshopt-web"
 version = "0.7.0"
-source = "git+https://github.com/ArndRosemeier/Engine?rev=8f09f8a9192e7cb67198730757bd9504573b16fc#8f09f8a9192e7cb67198730757bd9504573b16fc"
 dependencies = [
  "bitflags 2.13.2",
  "cc",
