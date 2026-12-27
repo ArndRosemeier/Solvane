@@ -646,6 +646,16 @@ impl Art {
         Self::boxes(&self.solids).chain(self.outposts.iter().flat_map(|post| Self::boxes(post)))
     }
 
+    /// The bodies `close_gaps` read off its fixed parts.
+    #[cfg(test)]
+    fn bodies(&self) -> impl Iterator<Item = &Solid> {
+        let fixed = self.meshes.iter().filter_map(|(pieces, _, _)| match pieces {
+            Pieces::Fixed(parts) => Some(parts),
+            Pieces::Moving(..) => None,
+        });
+        fixed.flatten().flat_map(|part| &part.bodies)
+    }
+
     /// Keep a single sparse sight index. A rectangular town walk grid that
     /// spans every isolated outpost would mask the field map between them.
     pub(super) fn prepare_cover(
@@ -679,10 +689,9 @@ impl Art {
     pub(super) fn close_gaps(
         &mut self,
         town: Vec<SolidBox>,
-        height: &(dyn Fn(f32, f32) -> f32 + Sync),
+        land: &Continent,
     ) -> EngineResult<()> {
-        use engine::solids::{fit::fit, gaps::Gaps};
-        let ground = |p: Vec3, deep: f32| p.y <= height(p.x, p.z) - deep;
+        use engine::solids::gaps::Gaps;
         let canopy = self.canopy.iter().flat_map(|c| c.cover());
         let town = town.into_iter().chain(canopy).map(|b| {
             let [x, y, z] = b.center.map(|v| v as f32);
@@ -690,9 +699,20 @@ impl Art {
             (at, Vec3::from_array(b.half.map(|v| v as f32)))
         });
         let laid = self.solids.iter().chain(self.outposts.iter().flatten()).copied();
-        let gaps = Gaps::new(town.chain(laid), &ground);
+        let height = |x: f32, z: f32| land.drawn_height(x, z);
+        // (The cellars of the Athenaeum, a sewer's shaft.)
+        let hollow = |p: Vec3| {
+            let at = p.to_array();
+            land.cellars().is_some_and(|c| c.open(at) > 0.)
+                || land.dungeons.iter().any(|w| w.covers(p.x, p.z) && w.drawn_open(at) > 0.)
+        };
+        self.close(&Gaps::on_land(town.chain(laid), &height).but_open(&hollow))
+    }
+
+    fn close(&mut self, gaps: &engine::solids::gaps::Gaps) -> EngineResult<()> {
+        use engine::solids::fit::fit;
         if let Some(canopy) = &mut self.canopy {
-            canopy.close_gaps(&gaps)?;
+            canopy.close_gaps(gaps)?;
         }
         for home in &mut self.homes {
             let drawn = home.shell.first().into_iter().chain(home.trim.first()).map(|(mesh, _)| mesh);

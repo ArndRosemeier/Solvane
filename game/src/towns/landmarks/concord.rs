@@ -512,6 +512,8 @@ impl Section<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use engine::settlement::solids::SolidBox;
+    use engine::solids::Solid;
     use crate::towns::{MapTowns, NEAR_M};
 
     fn sample() -> Concord {
@@ -533,9 +535,10 @@ mod tests {
         );
         let towns = MapTowns::new(land.clone());
         let town = towns.plan_of("cinderwick").unwrap();
-        let art = Art::prepare("cinderwick", &town.plan, &land)
+        let mut art = Art::prepare("cinderwick", &town.plan, &land)
             .unwrap()
             .unwrap();
+        art.close_gaps(Vec::new(), &land).unwrap();
         assert!(town.plan.harbour.is_some());
         assert!(
             art.meshes
@@ -580,9 +583,19 @@ mod tests {
         let span = Concord::find(&land).unwrap();
         assert_eq!(towns.concord_road().take_while(|bay| bay.3).count(), BAYS);
         assert!(town.plan.farmland.props.is_empty());
-        let cover = art.prepare_cover(Vec::new(), |x, z| {
+        let bodies = art.bodies().map(|body| match *body {
+            Solid::Box { center, half, yaw_deg } => SolidBox {
+                center: center.to_array().map(f64::from),
+                half: half.to_array().map(f64::from),
+                yaw_deg: yaw_deg.into(),
+                pitch_deg: 0.,
+            },
+            _ => unreachable!("bodies are fitted as boxes"),
+        });
+        let mut cover = art.prepare_cover(Vec::new(), |x, z| {
             span.deck(x, z).unwrap_or_else(|| land.height(x, z))
         });
+        cover.sight = crate::space::TownCover::new(art.cover().chain(bodies).collect());
         for dx in [-3.35, 0., 3.35] {
             for reverse in [false, true] {
                 let mut y = if reverse { span.landing.y } else { span.foot.y };

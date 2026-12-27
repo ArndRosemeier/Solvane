@@ -24,7 +24,9 @@ fn nothing_solid_in_a_town_is_walked_through() -> EngineResult<()> {
         let mut world = World::new();
         let sea = land.clone();
         world.set_water_level(Some(WaterLevel::new(move |x, z| sea.water_level(x, z))));
+        let began = std::time::Instant::now();
         assert_eq!(NearTowns::new(towns.clone()).draw_now(&mut world, feet)?.as_ref(), Some(id));
+        println!("{id}: put up in {:.1} s", began.elapsed().as_secs_f32());
         let scan = WorldScan { max_triangles: 60_000_000, ..Default::default() };
         faults += crate::faults::walk_through(("town", id), &mut world, &|p| earth.solid(p), scan);
     }

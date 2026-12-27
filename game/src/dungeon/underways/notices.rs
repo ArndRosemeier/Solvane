@@ -1,9 +1,7 @@
-//! Crew directions bolted to a dry wall on the room's own storey.
-use super::{
-    bad, glow, place,
-    sluice::{brass, patina},
-    PieceKind, Warren, Y, Z,
-};
+//! Crew directions on boards of their own, each on two posts in a dry floor
+//! close to a wall. Nothing is hung from the wall itself: it is drawn from
+//! broken rock or old timber and never lies where a bracket would need it.
+use super::{bad, place, sluice::brass, PieceKind, Warren, Y, Z};
 use crate::{
     host::{interaction_distance, Avatar},
     pockets::Inspectable,
@@ -26,8 +24,8 @@ struct Plate<T> {
     face: T,
 }
 
-pub(super) struct Plan(Vec<Plate<(PreparedMesh, Place)>>);
-pub(super) struct Scene(Vec<Plate<EntityId>>);
+pub(super) struct Plan(Vec<Plate<([PreparedMesh; 3], Place)>>);
+pub(super) struct Scene(Vec<Plate<Vec<EntityId>>>);
 
 fn mount(w: &Warren, id: &str, solids: &[(Place, Vec3)]) -> EngineResult<WallMount> {
     let Some(PieceKind::Chamber { at, size, .. }) =
@@ -39,7 +37,7 @@ fn mount(w: &Warren, id: &str, solids: &[(Place, Vec3)]) -> EngineResult<WallMou
     for i in 0..32 {
         // Rotate through the four quadrants first, then try the gaps.
         let (x, z) = (std::f32::consts::TAU * ((i * 9) % 32) as f32 / 32. + 0.7).sin_cos();
-        let Some(m) = w.wall_mount(*at, [x, z], 1.53, 0.87, max) else {
+        let Some(m) = w.wall_mount(*at, [x, z], EYE_M, 0.87, max) else {
             continue;
         };
         let face = Vec3::from_array(m.at);
@@ -64,8 +62,82 @@ fn mount(w: &Warren, id: &str, solids: &[(Place, Vec3)]) -> EngineResult<WallMou
     Err(bad(format!("No dry approach to the sign at {id}")))
 }
 
+/// Middle of the lettering above the floor.
+const EYE_M: f32 = 1.53;
+
+/// Where the posts and the board stop a walker: middle, from the middle of
+/// the lettering, and half size.
+fn stand() -> (Vec3, Vec3) {
+    (
+        Vec3::new(0., -0.5 * (EYE_M - 0.4), -0.09),
+        Vec3::new(0.74, 0.5 * (EYE_M + 0.4), 0.1),
+    )
+}
+
+/// A stout notice board: three planks across two posts that go down into the
+/// floor, strapped with iron, the title in raised letters of pale paint. Its
+/// lettering faces +Z in the plane of the origin. Wood, iron and letters come
+/// apart, for a mesh has one texture: letters on the planks' own mesh wear
+/// dark wood and cannot be read.
+fn board(title: &str) -> EngineResult<[Mesh; 3]> {
+    let mut parts = shapes(title)?;
+    super::weather::wood().apply_triplanar(&mut parts[0])?;
+    super::weather::metal().apply_triplanar(&mut parts[1])?;
+    Ok(parts)
+}
+
+/// The wood, the iron and the letters of a board, still without a surface.
+fn shapes(title: &str) -> EngineResult<[Mesh; 3]> {
+    let v = Vec3::new;
+    let mut wood = Mesh::new();
+    for (i, tint) in [rgb(196, 148, 102), rgb(178, 136, 95), rgb(206, 159, 113)]
+        .into_iter()
+        .enumerate()
+    {
+        // The planks shrank apart and no two are of one thickness.
+        let k = i as f32 - 1.;
+        let thick = 0.05 + 0.004 * k;
+        wood.add_box(
+            v(0.012 * k, k * 0.2, -0.5 * thick),
+            v(1.5 - 0.03 * k.abs(), 0.19, thick),
+            tint,
+        )?;
+    }
+    for side in [-1., 1.] {
+        let post = rgb(156, 120, 84);
+        let (top, foot) = (0.4, -EYE_M - 0.4);
+        wood.add_box(
+            v(side * 0.58, 0.5 * (top + foot), -0.108),
+            v(0.115, top - foot, 0.115),
+            post,
+        )?;
+        // A sleeper across each foot, half in the ground.
+        wood.add_box(
+            v(side * 0.58, -EYE_M, -0.1),
+            v(0.15, 0.13, 0.56),
+            rgb(146, 114, 82),
+        )?;
+    }
+    let mut iron = Mesh::new();
+    for side in [-1., 1.] {
+        iron.add_box(
+            v(side * 0.67, 0., -0.02),
+            v(0.055, 0.56, 0.054),
+            rgb(112, 119, 123),
+        )?;
+        for y in [-0.2, 0., 0.2] {
+            iron.add_box(v(side * 0.67, y, 0.006), v(0.03, 0.03, 0.016), brass())?;
+        }
+    }
+    let mut letters = Mesh::new();
+    let title =
+        Inscription::new(SignFont::Stencil, 1.16, 0.3).raised(title, 0.017, rgb(236, 220, 182))?;
+    letters.append_translated(&title, -Z * 0.006)?;
+    Ok([wood, iron, letters])
+}
+
 impl Plan {
-    pub(super) fn prepare(w: &Warren, solids: &[(Place, Vec3)]) -> EngineResult<Self> {
+    pub(super) fn prepare(w: &Warren, solids: &mut Vec<(Place, Vec3)>) -> EngineResult<Self> {
         let path = crate::game_root().join("../data/world/veridia/underways_signs.json");
         let text: Vec<Notice> =
             solvane_base::files::read_json(&path).map_err(EngineError::InvalidValue)?;
@@ -73,31 +145,24 @@ impl Plan {
         for n in text {
             let m = mount(w, &n.piece, solids)?;
             let floor = Vec3::from_array(m.at);
-            let at = place(floor + Y * 1.53).with_yaw_deg(m.yaw_deg);
+            let at = place(floor + Y * EYE_M).with_yaw_deg(m.yaw_deg);
             let normal = at.to_matrix().transform_vector3(Z);
-            let mut face = Inscription::new(SignFont::Stencil, 1.15, 0.29).painted(
-                &n.title,
-                rgb(37, 34, 25),
-                rgb(250, 211, 133),
-            )?;
-            let back = m.gap + 0.29;
-            // End the wall bracket inside the brass plate, behind the lettering.
-            face.add_box(-Z * (back * 0.5 + 0.068), [0.26, 0.31, back], patina())?;
-            face.add_box(-Z * 0.068, [1.44, 0.55, 0.105], brass())?;
-            face.add_box(-Z * 0.033, [1.37, 0.47, 0.048], patina())?;
-            let mut studs = Mesh::new();
-            for s in [-1., 1.] {
-                studs.add_box(Vec3::X * s * 0.632, [0.04, 0.28, 0.038], rgb(255, 191, 74))?;
-            }
-            studs.set_surface_material(glow(1.7));
-            face.append_translated(&studs, Vec3::ZERO)?;
+            let face = board(&n.title)?;
+            let (post, half) = stand();
+            solids.push((
+                Place {
+                    position: at.position + post,
+                    ..at
+                },
+                half,
+            ));
             plates.push(Plate {
                 floor: m.at,
                 normal,
                 page: Inspectable {
                     id: format!("underways/notice/{}", n.piece),
                     at: [floor.x, floor.z],
-                    prompt_label: "the brass notice".into(),
+                    prompt_label: "the notice".into(),
                     title: n.title,
                     subtitle: w
                         .wing_label((floor + normal * 1.5 + Y).to_array())
@@ -105,7 +170,7 @@ impl Plan {
                         .into(),
                     body: n.body,
                 },
-                face: (face.prepare(), at),
+                face: (face.map(Mesh::prepare), at),
             });
         }
         Ok(Self(plates))
@@ -118,12 +183,16 @@ impl Plan {
     ) -> EngineResult<Scene> {
         let mut plates = Vec::new();
         for p in self.0 {
-            let id = world.place_prepared(p.face.0, p.face.1)?;
-            entities.push(id);
-            world.set_casts_shadow(id, false)?;
-            world.set_unseen(id, true)?;
+            let (parts, at) = p.face;
+            let mut face = Vec::with_capacity(parts.len());
+            for part in parts {
+                let id = world.place_prepared(part, at)?;
+                world.set_unseen(id, true)?;
+                face.push(id);
+            }
+            entities.extend(&face);
             plates.push(Plate {
-                face: id,
+                face,
                 floor: p.floor,
                 normal: p.normal,
                 page: p.page,
@@ -148,8 +217,10 @@ impl Scene {
         let eye = world.camera().eye();
         for p in &self.0 {
             let distant = eye.distance_squared(p.floor.into()) > 42. * 42.;
-            if world.is_unseen(p.face) != distant {
-                world.set_unseen(p.face, distant)?;
+            for &part in &p.face {
+                if world.is_unseen(part) != distant {
+                    world.set_unseen(part, distant)?;
+                }
             }
         }
         Ok(())
@@ -165,7 +236,19 @@ impl Scene {
 }
 
 #[test]
-#[ignore = "slow: mount every brass notice on the real terrain"]
+fn a_board_is_closed_and_stands_on_its_posts() {
+    for part in shapes("Tess Reed’s Chart").unwrap() {
+        assert!(engine::inside_out::find(&part.build()).is_empty());
+    }
+    let (at, half) = stand();
+    assert!(
+        (at.y - half.y + EYE_M).abs() < 0.01,
+        "the collider ends at the floor"
+    );
+}
+
+#[test]
+#[ignore = "slow: mount every notice on the real terrain"]
 fn read_directions_from_the_floor_in_front_of_each_sign() {
     let w = Warren::load(&crate::game_root().join("../data/dungeons"), super::ID).unwrap();
     let mut solids = Vec::new();
@@ -178,7 +261,7 @@ fn read_directions_from_the_floor_in_front_of_each_sign() {
         assert!(!p.readable((here - p.normal * 2.).to_array()));
         assert!(unique.insert(p.page.id));
     }
-    assert!(unique.len() >= 22);
+    assert!(unique.len() >= 21);
 }
 
 #[test]

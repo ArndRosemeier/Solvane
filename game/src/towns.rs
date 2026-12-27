@@ -882,7 +882,7 @@ impl MapTowns {
         self.towns[k].architecture.prepare(plan, &planned.spans, work, &mut art)?;
         if let Some(art) = &mut art {
             let town = town_solids_on(plan, look.interiors, &height);
-            art.close_gaps(town, &|x, z| self.land.drawn_height(x, z))?;
+            art.close_gaps(town, &self.land)?;
         }
         if let Some(h) = &art {
             lights.cottage_lamps.extend_from_slice(&h.lamps);

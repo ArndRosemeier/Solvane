@@ -200,6 +200,7 @@ pub(super) fn walk(
     at: Vec3,
     mut path: Vec<Vec3>,
 ) {
+    let mut blocked = Vec::new();
     for _ in 0..2 {
         let mut y = at.y + path[0].y;
         for pair in path.windows(2) {
@@ -209,13 +210,16 @@ pub(super) fn walk(
                 assert!((towns.restore_floor(feet) - p.y).abs() < 0.003, "restore {p:?}");
                 assert!((towns.body_y(feet, 1.7) - p.y).abs() < 0.003, "walk {p:?}");
                 assert!(cover.sight.blocks(p + Vec3::Y * 0.07, p - Vec3::Y * 0.07), "hole {p:?}");
-                assert!(!cover.sight.blocks(p + Vec3::Y * 0.32, p + Vec3::Y * 2.), "blocked {p:?}");
+                if cover.sight.blocks(p + Vec3::Y * 0.32, p + Vec3::Y * 2.) {
+                    blocked.push(p - at);
+                }
                 assert!(span.floor([p.x, span.sea, p.z]).is_none());
                 y = p.y;
             }
         }
         path.reverse();
     }
+    assert!(blocked.is_empty(), "blocked, from its middle: {blocked:?}");
 }
 
 impl Section<'_> {
