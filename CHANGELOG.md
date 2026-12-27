@@ -2,6 +2,21 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.977 (2026-12-27)
+
+- Things that were built upside down show again from above: the moss on ruins and ledges, the stone lip of the spring in the Caravan Pool Grotto, the shed dragon skin in the Sky Roost and the attic floor round the hole in Thornwall's roof. The finder that names such things runs in all scene checks.
+- Loose rocks of small places, tors and barrows wear the rock of the cliffs of their land instead of grey granite everywhere, and small stones no longer look like coal on pale ground.
+- The Sundered Coast's cliffs show a few level white beds instead of torn stripes.
+- The Shattered Pillar of Korrath stands on its base again (it hovered a metre over it), its fallen drums are whole stone, and the roof of the toll tower at the Three Arches closes underneath.
+- No flame hangs in the air beside the Lighthouse of Solarius, and no gravel or loose stones stick to the cliff at the Sheared Spire.
+- Trodden ground of small places is the earth of its land: no grey discs in the red desert. Stones on the red plains are broken blocks, not smooth lumps.
+- Animal dens in the red desert are of dry red earth, without green moss.
+- No black reeds stand on the dry stone of the Sheared Ring and in the Cinder Swath.
+- Clan colours dye only the cloth of banners and the marks on tents, not their poles.
+- Hollows with water (Crown Scar, the Mill Pond, the drain mouth) sink into the land instead of standing in a steep ring, the Mill Pond is full, and its old footboards reach out over the water.
+- Rocks in small places stop whoever walks into them where their edge is seen, and so do low corals on the sea floor.
+- Three spots no longer flicker: two posts of the Lighthouse's lantern and a stone over the way into the Sheared Spire. Built landmarks have a finder test of their own now.
+
 ## 0.976 (2026-12-27)
 
 - The game's log no longer names doorways as things that are missing from the picture, so its few lines are left
