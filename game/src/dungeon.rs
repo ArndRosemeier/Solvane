@@ -39,8 +39,8 @@ pub mod gloom;
 pub mod keep;
 mod linen;
 pub(crate) mod sluice;
-#[cfg(test)]
 mod stops;
+#[cfg(test)]
 mod survey;
 pub mod thornwall;
 pub mod veyn;
