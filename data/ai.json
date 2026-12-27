@@ -85,8 +85,8 @@
     "dungeon": 50,
     "no_damage_for": 6,
     "sanctuary_leash": 6,
-    "reset": "walk home, immune, full heal",
-    "note": "A mob gives up when it is farther than this from its spawn anchor and has taken no damage for 6 s, or 6 s after the player crosses a Sanctuary Threshold (towns, waystations, dungeon entrances). A bottom dweller turns immediately at its seabed limit, even under fire. It walks home immune and heals fully."
+    "reset": "walk home, immune, normal out-of-combat recovery",
+    "note": "A mob gives up when it is farther than this from its spawn anchor and has taken no damage for 6 s, or 6 s after the player crosses a Sanctuary Threshold (towns, waystations, dungeon entrances). A bottom dweller turns immediately at its seabed limit, even under fire. A retreating mob keeps its current HP and recovers at the normal out-of-combat rate on the walk home and after arrival."
   },
   "flee": {
     "families": {
