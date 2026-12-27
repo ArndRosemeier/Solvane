@@ -290,7 +290,7 @@ impl Growth<'_> {
         }
         for _ in 0..rng.count([4, 8]) {
             let (kind, size) = UNDER_SHELF[(rng.next_u64() % UNDER_SHELF.len() as u64) as usize];
-            let spot = at(rng.range([-0.62, 0.62]), rng.range([0.25, 0.64]), -0.35);
+            let spot = at(rng.range([-0.6, 0.6]), rng.range([0.1, 0.5]), 0.);
             put(kind, posed(spot, rng.range([-180., 180.]), 180. + rng.range([-10., 10.]), size * rng.range([0.7, 1.3])));
         }
     }
