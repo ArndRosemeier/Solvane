@@ -271,6 +271,14 @@ impl Host {
         })
     }
 
+    /// The players `unit` was angry at, for what they or their pets did.
+    fn fought(&self, unit: UnitId) -> BTreeSet<PlayerId> {
+        (self.fight.unit(unit).threats())
+            .filter(|(_, threat)| *threat > 0.0)
+            .filter_map(|(by, _)| self.player_of(self.fight.unit(by).owner().unwrap_or(by)))
+            .collect()
+    }
+
     /// Resolve player involvement and XP range once for all kill credit.
     pub(super) fn reward_kill(&mut self, unit: UnitId, killer: UnitId) {
         let pay = self.front_fall(unit);
@@ -284,12 +292,16 @@ impl Host {
             return;
         };
         let range = self.rules.session.xp.range;
+        let fought = self.fought(unit);
         let sharers: Vec<_> = self
             .players
             .iter()
-            .filter(|(_, p)| {
+            .filter(|(who, p)| {
+                // Shot from a stair or a ledge, it is still theirs. Only who
+                // had no hand in it must stand on its floor.
+                let hand = **who == owner || fought.contains(who);
                 p.dead_since.is_none()
-                    && solvane_rules::fight::same_floor(p.feet, m.feet)
+                    && (hand || solvane_rules::fight::same_floor(p.feet, m.feet))
                     && flat::dist(p.feet, m.feet) <= range
             })
             .map(|(who, _)| *who)
@@ -1027,6 +1039,30 @@ mod tests {
                 expected.get(i).copied().unwrap_or_default()
             );
         }
+    }
+
+    #[test]
+    fn a_kill_from_a_stair_counts_for_who_fought_and_not_for_who_stood_by() {
+        let r = rules();
+        let mut h = Host::new(r, OpenGround, "Gallery", vec![]);
+        h.set_quests(solvane_rules::quests::QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), r).unwrap().into());
+        let up = 6.;
+        let archer = h.join("Ash", [8., up, 0.], 0.);
+        let healer = h.join("Bram", [9., up, 0.], 0.);
+        let idler = h.join("Orin", [10., up, 0.], 0.);
+        let all = [archer, healer, idler];
+        for who in all {
+            h.demo_quest(who, "forty_rivets", vec![]);
+        }
+        let drake = h.spawn_mob("canyon_drake_hatchling", 5, [0.; 3], 0., usize::MAX, 0).unwrap();
+        let (shot, mend) = (h.player(archer).unwrap().unit, h.player(healer).unwrap().unit);
+        h.fight.set_threat(drake, mend, 5.);
+        let xp = all.map(|w| h.player(w).unwrap().kit.xp);
+        h.reward_kill(drake, shot);
+        let have = all.map(|w| h.player(w).unwrap().kit.quests.active["forty_rivets"].have);
+        assert_eq!(have, [1, 1, 0]);
+        let paid = all.map(|w| h.player(w).unwrap().kit.xp).iter().zip(xp).map(|(now, was)| *now > was).collect::<Vec<_>>();
+        assert_eq!(paid, [true, true, false]);
     }
 
     #[test]
