@@ -244,10 +244,9 @@ impl FarLife {
         let wake = crate::host::sleep::WAKE_M;
         for (&(c, variant), body) in &mut self.shown {
             let (at, yaw, speed) = spot_slot(host, c, variant);
-            // A home up on a perch (the top of a rock) holds it there, not the land inside.
-            let ground = body.ground(continent, [at[0], at[2]]);
-            let perched = host.patrol(c).is_none() && at[1] > ground + 0.25;
-            let y = if perched { at[1] } else { ground };
+            // Its perch (the top of a rock) holds it up there, not the land inside.
+            let perch = host.camps().get(c).and_then(|camp| camp.mobs.get(variant)?.perch_y);
+            let y = perch.unwrap_or_else(|| body.ground(continent, [at[0], at[2]]));
             let d = flat::dist(at, eye);
             let grow = 1.0 + (FAR_GROW - 1.0) * ((d - wake) / (FAR_M - wake)).clamp(0.0, 1.0);
             let scale = body.scale * grow;

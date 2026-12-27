@@ -384,40 +384,51 @@ struct PreparedCover {
     walk: Vec<Arc<crate::nav::WalkMap>>,
 }
 
-/// A mob's height at `feet` over `ground`: its `home`'s when it stands at
-/// a home up on a perch.
-///
-/// `under_home` answers how high the ground lies below the home itself: on a
-/// slope a home on the land also lies higher than the ground a step below it.
-fn perched_y(home: [f32; 3], feet: [f32; 3], ground: f32, under_home: impl FnOnce() -> f32) -> f32 {
-    let at_home = flat::dist(feet, home) < PERCH_REACH_M;
-    let lifted = |ground: f32| home[1] > ground + PERCH_LIFT_M;
-    if at_home && lifted(ground) && lifted(under_home()) {
-        home[1]
+/// How near its home a perched mob still stands on its perch (m).
+const PERCH_REACH_M: f32 = 0.6;
+
+/// A mob's height at `feet` over `ground`: its perch's while it is on it.
+/// Only a perch lifts a mob. The home of a patrol is a point on the straight
+/// line between two places of its way, high over a hollow or inside a hump.
+fn standing_y(mob: &crate::host::Mob, feet: [f32; 3], ground: f32) -> f32 {
+    if mob.perched && flat::dist(feet, mob.home) < PERCH_REACH_M {
+        mob.home[1]
     } else {
         ground
     }
 }
 
+/// Arnd (2026-12-27): the drake High Noon walked its round in the air, level
+/// with the treetops. A patrol crosses a hollow on the ground of the hollow;
+/// only a mob on a perch stands higher than the ground, and only while there.
 #[test]
-fn a_perched_mob_stands_on_its_perch_and_lands_when_it_leaves() {
-    let perch = [10.0, 56.2, 20.0];
-    // At its perch over a tor whose land lies 4 m below: up on the stone.
-    assert_eq!(perched_y(perch, [10.0, 52.0, 20.0], 52.0, || 52.0), 56.2);
-    assert_eq!(perch_y_once_left(perch), 52.0);
-    // A home on the land is the land.
-    assert_eq!(perched_y([0.0, 7.0, 0.0], [0.0, 7.0, 0.0], 7.05, || 7.05), 7.05);
-    // Nor on a steep slope, half a metre below a home that is the land.
-    assert_eq!(perched_y([0.0, 7.0, 0.0], [0.5, 6.6, 0.0], 6.6, || 7.0), 6.6);
-    fn perch_y_once_left(perch: [f32; 3]) -> f32 {
-        perched_y(perch, [13.0, 56.2, 20.0], 52.0, || 52.0)
+fn a_patrol_crosses_a_hollow_on_the_ground_and_only_a_perch_lifts() {
+    use crate::encounters::{Camp, Patrol};
+    use crate::host::{Host, LifeLook, OpenGround};
+    // Level land at 20 m with a hollow 8 m deep between the two ends of the way.
+    let land = |x: f32, _: f32| if (4.0..36.0).contains(&x) { 12.0 } else { 20.0 };
+    let floor = |x, z, _: Option<f32>| Ok(land(x, z));
+    let post = |id: &str| Camp::post(id.into(), id.into(), [0.0, 0.0], "cliff_harpy".into(), 6);
+    let mut perch = post("perch");
+    perch.mobs[0].perch_y = Some(26.0);
+    let mut host = Host::new(solvane_rules::test_rules(), OpenGround, "Test", vec![]);
+    host.spawn_camps(vec![post("round"), perch], floor).unwrap();
+    let round = Patrol { route: vec![[0.0, 0.0], [40.0, 0.0]], pause_s: [0.0, 0.0], floors: None };
+    host.start_patrol(0, &round, floor, |_| Ok(LifeLook { can: vec![], walk_mps: 2.0 })).unwrap();
+    for _ in 0..200 {
+        host.tick();
+        let (unit, place) = host.mobs().find(|m| m.camp == 0).map(|m| (m.unit, m.home)).unwrap();
+        host.report_mob(unit, place, false);
     }
+    let of = |camp| host.mobs().find(|m| m.camp == camp).unwrap();
+    let walker = of(0);
+    let [x, y, z] = walker.home;
+    assert!((8.0..32.0).contains(&x) && y > 19.0, "over the hollow by now: {:?}", walker.home);
+    assert_eq!(standing_y(walker, walker.home, land(x, z)), 12.0);
+    let harpy = of(1);
+    assert_eq!(standing_y(harpy, harpy.home, 20.0), 26.0);
+    assert_eq!(standing_y(harpy, [3.0, 26.0, 0.0], 20.0), 20.0);
 }
-
-/// How near its home a perched mob still stands on its perch (m).
-const PERCH_REACH_M: f32 = 0.6;
-/// How far a home stands over the ground before it counts as a perch (m).
-const PERCH_LIFT_M: f32 = 0.25;
 
 /// Every settlement of the map that Engine builds as a town, planned on
 /// demand: the same plan draws the town ([`NearTowns`]) and paints its
@@ -776,13 +787,7 @@ impl MapTowns {
         if mob.seabed {
             return self.ground_under(feet);
         }
-        let ground = self.body_y(feet, tall);
-        // Only a camp has perches. The home of a mob of no camp is where
-        // someone put it down, by a guess at the height.
-        if mob.camp == usize::MAX {
-            return ground;
-        }
-        perched_y(mob.home, feet, ground, || self.body_y(mob.home, tall))
+        standing_y(mob, feet, self.body_y(feet, tall))
     }
 
     pub fn ground_under(&self, [x, y, z]: [f32; 3]) -> f32 {
