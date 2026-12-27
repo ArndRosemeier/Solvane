@@ -38,7 +38,7 @@ pub enum Derived {
     Parry,
     /// Attack and cast speed.
     Haste,
-    /// Longer Mez and Charm cast by the unit (`cc.duration_kinds`), as a fraction.
+    /// Longer Mez and fewer early Charm breaks, as a fraction.
     CcDuration,
     MaxMana,
     /// Spell damage and healing power.
@@ -568,7 +568,7 @@ pub struct StatusDef {
     pub id: String,
     #[serde(default)]
     pub on: Who,
-    /// Seconds. Ignored for toggles.
+    /// Seconds. Omit for toggles and level-based charms.
     #[serde(default)]
     pub duration: f32,
     /// Stays until toggled off or replaced.
@@ -601,6 +601,9 @@ pub struct StatusDef {
     /// Chance per hit taken that the status breaks (Root).
     #[serde(default)]
     pub break_chance_on_hit: f32,
+    /// Mastery multiplier for each early break roll, applied by Augment::scale_ability.
+    #[serde(skip, default = "one")]
+    pub charm_break_mult: f32,
     /// Enemy statuses are resisted with this channel (CC, debuffs). None = never resisted.
     #[serde(default)]
     pub resist: Option<ResistChannel>,
@@ -1308,6 +1311,8 @@ pub struct Augment {
     pub range_add_m: f32,
     #[serde(default = "one")]
     pub duration_mult: f32,
+    #[serde(default = "one")]
+    pub charm_break_mult: f32,
     #[serde(default)]
     pub effects: Option<Effects>,
     #[serde(default = "one")]
@@ -1701,7 +1706,7 @@ impl Derived {
             Derived::Dodge => "dodge",
             Derived::Parry => "parry",
             Derived::Haste => "attack and cast speed",
-            Derived::CcDuration => "Mez and Charm duration",
+            Derived::CcDuration => "Mez duration and Charm stability",
             Derived::MaxMana => "mana",
             Derived::SpellPower => "spell power",
             Derived::ResistAll => "resist all",
@@ -1859,6 +1864,30 @@ pub struct Combat {
     pub over_power: OverPower,
 }
 
+/// Maximum lifetime and chance per check at one level difference.
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CharmBand {
+    pub seconds: f32,
+    pub break_chance: f32,
+}
+
+impl CcRules {
+    /// Mob level minus caster level at landing. Above the cap is impossible.
+    /// Below the last timed band the bond lasts until released or death.
+    pub fn charm_at(&self, difference: i32) -> Option<CharmBand> {
+        let index = usize::try_from(self.level_cap[&Cc::Charm].checked_sub(difference)?).ok()?;
+        Some(self.charm_from_cap.get(index).copied().unwrap_or(CharmBand {
+            seconds: f32::INFINITY,
+            break_chance: 0.0,
+        }))
+    }
+
+    pub fn permanent_charm_gap(&self) -> i32 {
+        self.charm_from_cap.len() as i32 - self.level_cap[&Cc::Charm]
+    }
+}
+
 /// Crowd-control rules (GAPS CMB-11, STA-07).
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -1884,9 +1913,9 @@ pub struct CcRules {
     /// keeps all of them.
     #[serde(default)]
     pub miss_share: BTreeMap<Cc, f32>,
-    /// Charm (game only; the 1v1 simulator refuses Charm): a check every
-    /// `charm_check` s breaks it with this chance × (1 − the charmer's `cc_duration`).
-    pub charm_break_chance: f32,
+    /// One row per level, starting at level_cap.charm and descending.
+    pub charm_from_cap: Vec<CharmBand>,
+    /// Seconds between early break rolls.
     pub charm_check: f32,
     /// Every Root must state a break chance; this is the standard one (04 §4.7).
     pub root_break_standard: f32,

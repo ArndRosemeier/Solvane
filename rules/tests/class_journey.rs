@@ -32,6 +32,73 @@ fn each_calling_keeps_learning_through_the_last_fifty_levels() {
     }
 }
 
+/// Abilities no rotation uses, so the simulator and the companions leave them
+/// to the player, with the reason.
+const LEFT_TO_THE_PLAYER: [(&str, &[&str]); 5] = [
+    // `coop_tactics` picks these for an add; a duel has none.
+    ("holds a foe still", &["bramble_patch", "threads_of_forgetting", "ashen_shackles", "poachers_knot", "kelins_lullaby"]),
+    ("moves somebody or takes the pack on", &[
+        "dancing_step", "tumbling_escape", "tiger_at_the_gate", "break_formation", "cut_the_purse", "hold_the_line",
+        "drum_of_the_rearguard", "fall_back", "provoke", "wind_step", "phase_veil", "concussion", "fading_memories",
+        "memory_blur", "pacify", "feign_death", "harmony_of_the_wild",
+    ]),
+    ("is for the others or needs a healer behind it", &[
+        "burden_of_the_faithful", "anvil_guard", "cassindras_mana_chorus", "psalm_of_the_four_veils", "mana_twitch",
+        "purify_affliction", "purge_blight", "ward_of_courage", "reviviscence", "oath_of_revival",
+    ]),
+    ("takes a servant or a shape by choice", &[
+        "sirens_soliloquy", "befriend_wildkin", "dire_charm", "dominate_hollowed", "summon_fire_elemental",
+        "summon_air_elemental", "summon_water_elemental", "wildshape", "racial_illusion",
+    ]),
+    ("is no part of a fight", &[
+        "star_circle_portal", "way_spire_portal", "conjure_armaments", "call_of_the_hero", "summon_remains",
+        "master_tracking", "pick_locks",
+    ]),
+];
+
+/// What a rotation leaves out, neither a companion nor the balance pins ever
+/// use: 0.968 brought 96 abilities that no test of the balance saw.
+#[test]
+fn every_ability_is_used_by_companions_and_the_simulator_or_says_why_not() {
+    let left: Vec<&str> = LEFT_TO_THE_PLAYER.iter().flat_map(|(_, ids)| ids.iter().copied()).collect();
+    for (class, kit) in &test_rules().classes {
+        for a in &kit.abilities {
+            let used = kit.rotation.iter().any(|s| s.ability == a.id);
+            assert!(
+                used != left.contains(&a.id.as_str()),
+                "{class}/{}: put it in the class's rotation or in LEFT_TO_THE_PLAYER, not in both",
+                a.id
+            );
+        }
+    }
+}
+
+/// An instant that breaks casts costs a moment only: with a heal or a hard
+/// blow on top it must need a cast to break, or one presses nothing else.
+#[test]
+fn the_bell_and_the_rattle_only_answer_a_cast() {
+    let r = test_rules();
+    for (class, id) in [("cleric", "penitent_bell"), ("shaman", "bone_rattle")] {
+        let a = r.class_ability(class, id).unwrap();
+        let gear = GearSpec { ilvl: a.level, rarity: Rarity::Uncommon };
+        let mut f = Fight::new(r, 3, r.combat.tick);
+        f.set_space(Line);
+        let me = f.add_unit(r.player_sheet(class, "human", a.level, gear, "normal").unwrap(), Side::Players, 0.);
+        f.set_controlled(me, true);
+        let foe = f.add_unit(r.training_dummy_sheet(a.level), Side::Mobs, 5.);
+        f.set_controlled(foe, true);
+        f.aggro(foe, me);
+        assert!(f.use_ability(me, id, Some(foe)).is_err(), "{id} has nothing to break");
+        f.use_ability(foe, "training_chant", Some(foe)).unwrap();
+        f.use_ability(me, id, Some(foe)).unwrap();
+        assert!(!f.unit(foe).casting(), "{id} breaks the chant");
+        for _ in 0..40 {
+            f.step();
+            assert!(f.use_ability(me, id, Some(foe)).is_err(), "{id} went off without a cast");
+        }
+    }
+}
+
 #[test]
 fn a_wave_starts_where_the_target_stood_before_the_knockback() {
     let r = test_rules();

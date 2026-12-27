@@ -794,6 +794,21 @@
       ]
     },
     {
+      "ability": "charnel_guard",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.35
+        }
+      ]
+    },
+    {
       "ability": "dread_shroud",
       "when": [
         {
@@ -841,6 +856,27 @@
       ]
     },
     {
+      "ability": "silent_court",
+      "when": [
+        {
+          "if": "target_casting"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "silence"
+        }
+      ]
+    },
+    {
+      "ability": "dread_leap",
+      "when": [
+        {
+          "if": "distance_above",
+          "m": 5
+        }
+      ]
+    },
+    {
       "ability": "grasp_of_the_hollow",
       "when": [
         {
@@ -850,6 +886,26 @@
         {
           "if": "target_lacks",
           "tag": "hollow_silence"
+        }
+      ]
+    },
+    {
+      "ability": "black_warrant",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "target_looks_away"
+        },
+        {
+          "if": "target_lacks",
+          "tag": "black_warrant"
+        },
+        {
+          "if": "self_resource_at_least",
+          "resource": "dread",
+          "amount": 2
         }
       ]
     },
@@ -888,6 +944,19 @@
       ]
     },
     {
+      "ability": "black_harvest",
+      "when": [
+        {
+          "if": "target_has",
+          "tag": "disease"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.4
+        }
+      ]
+    },
+    {
       "ability": "soul_rend_cleave",
       "when": [
         {
@@ -898,6 +967,41 @@
           "if": "self_resource_at_least",
           "resource": "dread",
           "amount": 3
+        }
+      ]
+    },
+    {
+      "ability": "blood_price",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "self_resource_pct_below",
+          "resource": "dread",
+          "pct": 0.34
+        },
+        {
+          "if": "self_hp_above",
+          "pct": 0.85
+        }
+      ]
+    },
+    {
+      "ability": "tithe_of_bone",
+      "when": [
+        {
+          "if": "any",
+          "of": [
+            {
+              "if": "pet_hp_below",
+              "pct": 0.8
+            },
+            {
+              "if": "target_has",
+              "tag": "undead"
+            }
+          ]
         }
       ]
     },

@@ -44,6 +44,7 @@ fn status(id: &str, seconds: Option<f32>, mods: Vec<StatMod>) -> StatusDef {
         group: None,
         max_stacks: 1,
         break_chance_on_hit: 0.0,
+        charm_break_mult: 1.0,
         resist: None,
         unresistable: true,
         form: None,
@@ -100,11 +101,16 @@ fn a_charmer_can_gain_a_level_while_the_charm_holds() {
     let mut f = world();
     let ench = f.add_unit(player("enchanter", 30), Side::Players, 0.);
     let pet = f.add_unit(wolf(27), Side::Mobs, 5.);
-    f.charm(ench, pet);
+    super::world_only_tests::cast_until(&mut f, ench, "dire_charm", Some(pet), |f| {
+        f.unit(pet).charmed()
+    });
+    let time = f.charm_remaining(pet);
+    assert_eq!(time, Some(300.));
     let hp = f.max_hp(pet);
     f.set_sheet(ench, player("enchanter", 31));
     assert_eq!(f.pet_of(ench), Some(pet));
     assert_eq!(f.max_hp(pet), hp, "a charmed mob keeps its own sheet");
+    assert_eq!(f.charm_remaining(pet), time, "a level-up never rewrites the bond");
 }
 
 #[test]

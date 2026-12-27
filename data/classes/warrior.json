@@ -880,6 +880,34 @@
       ]
     },
     {
+      "ability": "redoubt",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "self_lacks",
+          "tag": "redoubt"
+        }
+      ]
+    },
+    {
+      "ability": "closing_ranks",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.5
+        },
+        {
+          "if": "self_lacks",
+          "tag": "closing_ranks"
+        }
+      ]
+    },
+    {
       "ability": "shield_brace",
       "when": [
         {
@@ -947,6 +975,18 @@
       "ability": "titan_breaker_flurry"
     },
     {
+      "ability": "hook_and_turn",
+      "when": [
+        {
+          "if": "target_looks_away"
+        },
+        {
+          "if": "distance_above",
+          "m": 5
+        }
+      ]
+    },
+    {
       "ability": "bull_rush",
       "when": [
         {
@@ -1005,6 +1045,19 @@
         {
           "if": "in_combat"
         },
+        {
+          "if": "target_looks_away"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "endurance",
+          "pct": 0.9
+        }
+      ]
+    },
+    {
+      "ability": "overreach",
+      "when": [
         {
           "if": "target_looks_away"
         },

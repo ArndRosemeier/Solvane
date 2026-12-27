@@ -190,9 +190,12 @@ fn abilities_need_sight_and_a_hostile_one_pulls() {
     ));
     assert!(ev.iter().any(|e| matches!(e,
         FightEvent::Hit { cause: Cause::Ability(x), .. } | FightEvent::Missed { cause: Cause::Ability(x), .. } if *x == strike)));
-    // Leash: reset takes it out of combat at full health.
+    // Leashing clears the encounter but keeps damage even if the strike missed.
+    f.harm(a, 10., Cause::Swing);
+    let hp = f.unit(a).hp();
     f.reset(a);
-    assert!(!f.unit(a).engaged() && f.unit(a).hp() >= f.max_hp(a) - 0.01);
+    assert!(!f.unit(a).engaged() && !f.unit(a).has_threat());
+    assert_eq!(f.unit(a).hp(), hp);
 }
 
 #[test]

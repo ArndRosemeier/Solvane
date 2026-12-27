@@ -48,6 +48,8 @@ pub struct Lesson {
     pub ability: String,
     pub name: String,
     pub level: u32,
+    /// Kept on the Pastimes page of the Action Bars, never on a bar by itself.
+    pub pastime: bool,
     /// Copper, for the lesson or the scroll; 0 when there is nothing to buy.
     pub price: u64,
     pub lore: Lore,
@@ -297,6 +299,7 @@ impl Host {
                         ability: a.id.clone(),
                         name: a.name.clone(),
                         level: a.level,
+                        pastime: a.pastime(),
                         price: 0,
                         lore: Lore::Quest,
                         not_now: Some(hint),
@@ -326,6 +329,7 @@ impl Host {
                 ability: a.id.clone(),
                 name: a.name.clone(),
                 level: a.level,
+                pastime: a.pastime(),
                 price,
                 lore,
                 not_now,

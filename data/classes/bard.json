@@ -495,7 +495,7 @@
     },
     {
       "id": "sirens_soliloquy",
-      "description": "Sing an enemy over to your side for a short fight. Release your previous ally first.",
+      "description": "Sing an enemy over to your side. Release your previous ally first.",
       "name": "Siren's Soliloquy (Charm)",
       "level": 8,
       "cast": 1.5,
@@ -505,7 +505,6 @@
         "statuses": [
           {
             "id": "sirens_soliloquy",
-            "duration": 24,
             "tags": [
               "charm"
             ],
@@ -1059,6 +1058,76 @@
       ]
     },
     {
+      "ability": "the_road_home",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "any",
+          "of": [
+            {
+              "if": "self_has",
+              "tag": "root"
+            },
+            {
+              "if": "self_has",
+              "tag": "snare"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ability": "cut_the_chorus",
+      "when": [
+        {
+          "if": "target_cast_ends_within",
+          "s": 0.6
+        }
+      ]
+    },
+    {
+      "ability": "refrain_of_roses",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "has_aggro"
+        },
+        {
+          "if": "self_hp_below",
+          "pct": 0.6
+        },
+        {
+          "if": "self_lacks",
+          "tag": "refrain_of_roses"
+        }
+      ]
+    },
+    {
+      "ability": "encore",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "target_hp_below",
+          "pct": 0.3
+        },
+        {
+          "if": "self_lacks",
+          "tag": "encore"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.9
+        }
+      ]
+    },
+    {
       "ability": "vexing_chord",
       "when": [
         {
@@ -1103,6 +1172,19 @@
         {
           "if": "self_hp_below",
           "pct": 0.75
+        }
+      ]
+    },
+    {
+      "ability": "dirge_for_a_coward",
+      "when": [
+        {
+          "if": "in_combat"
+        },
+        {
+          "if": "self_resource_pct_above",
+          "resource": "mana",
+          "pct": 0.95
         }
       ]
     },
@@ -1334,11 +1416,11 @@
         },
         {
           "level": 50,
-          "text": "Siren’s Soliloquy can hold an enemy half as long again.",
+          "text": "Siren’s Soliloquy is a third less likely to break early.",
           "augments": [
             {
               "ability": "sirens_soliloquy",
-              "duration_mult": 1.5
+              "charm_break_mult": 0.666667
             }
           ]
         }

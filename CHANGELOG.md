@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.971 (2026-12-27)
+## 0.975 (2026-12-27)
 
 - **Windows no longer collide with anything.** While a window is open (an ability with its training room, the
   journal, the bags, a shop, the map, a talk) the portraits, minimap, chat, quest list and names over people
@@ -14,6 +14,41 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
   where it covers no other part of the screen (Engine 0.612).
 - Sunbeams and the glow of lamps in the air cost less where the view is short: indoors, underground, at one's
   feet. Nothing looks different (Engine 0.613).
+
+## 0.974 (2026-12-27)
+
+- **Bone Rattle and Penitent Bell answer a cast.** The Shaman's rattle (29) and the Cleric's bell (27) could be
+  pressed over and over: one beat any boss of its level alone, the other was the best heal of the party. Both now
+  need a foe that is casting. They still break the spell, and still hurt or heal as much.
+- **Companions use the new abilities**, 83 of the 96, each when it makes sense. The rest are left to you: roots and
+  sleeps for a second foe, leaps back, blows that scatter the pack. The balance checks use the same list, and a new
+  one looks for any ability that wins a boss fight by being pressed over and over.
+- **182 icons painted anew**: every ability and pastime of 0.968 now looks like the older ones.
+- **Pastimes are easier to find.** The trainer says where a trick you know is kept, and the Action Bars window (N)
+  names the tricks on its Pastimes page.
+
+## 0.973 (2026-12-27)
+
+- Eligible creatures at least four levels below you stay charmed until dismissal, death or logout.
+  The pet panel shows **Permanent**. They keep their own level.
+- All four charm spells use the level difference when the spell lands. The maximum is 5 minutes
+  at three levels below you, 1 minute at your level and 20 seconds at two levels above you.
+  Higher targets are immune. Stronger creatures break free more often. DEX and charm masteries
+  make early breaks less likely. Veterans, Bosses and Sovereigns remain immune.
+
+## 0.972 (2026-12-27)
+
+- Enemies that give up the chase keep their wounds. They recover gradually on the walk back
+  and continue healing at the same rate when they reach home.
+
+## 0.971 (2026-12-27)
+
+- Veterans join Bosses and Sovereigns in resisting every charm, including Dominate Hollowed.
+  Charm spell cards list immune ranks.
+- The pet panel shows the maximum time left on a charm and keeps **Dismiss** visible even when folded.
+  Dismiss sends a summon away. A freed creature turns on its charmer, even far from home.
+- Enemies attacked by a charmed pet remember its caster when the charm ends.
+  They still follow normal threat priorities in a party.
 
 ## 0.970 (2026-12-27)
 

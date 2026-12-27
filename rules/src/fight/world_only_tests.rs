@@ -27,7 +27,7 @@ fn world() -> Fight<'static> {
 }
 
 /// Uses `spell` until it lands (a resist just costs another try), ready again each time.
-fn cast_until(
+pub(super) fn cast_until(
     f: &mut Fight,
     user: UnitId,
     spell: &str,
@@ -87,8 +87,140 @@ fn the_first_charms_take_real_allies_at_their_training_levels() {
         let second = f.add_unit(mob(family, level), Side::Mobs, 10.);
         cast_until(&mut f, caster, spell, Some(first), |f| f.unit(first).charmed());
         assert_eq!(f.pet_of(caster), Some(first));
+        assert_eq!(f.charm_remaining(first), Some(40.0));
         assert!(f.foes(first, second));
         assert_eq!(f.use_ability(caster, spell, Some(second)), Err(Refused::Requirement));
+    }
+}
+
+#[test]
+fn a_level_eight_druid_keeps_a_level_three_rat_without_break_rolls() {
+    for creature in ["field_rat", "black_tail_rat"] {
+        let mut f = world();
+        let druid = f.add_unit(player("druid", 8), Side::Players, 0.);
+        let def = rules().creature(creature).unwrap();
+        let sheet = rules().mob_sheet(&def.family, def.rank, 3, "normal").unwrap();
+        let rat = f.add_unit(sheet.clone(), Side::Mobs, 6.);
+        cast_until(&mut f, druid, "befriend_wildkin", Some(rat), |f| f.unit(rat).charmed());
+        assert_eq!(f.charm_remaining(rat), Some(f32::INFINITY));
+        assert_eq!(f.units[rat].charmed.unwrap().check_at, f32::INFINITY);
+        for _ in 0..100 {
+            f.set_time(f.time() + rules().combat.cc.charm_check);
+            f.step();
+            assert_eq!(f.pet_of(druid), Some(rat));
+        }
+
+        let mut guest = world();
+        guest.add_unit(player("druid", 8), Side::Players, 0.);
+        guest.add_unit(sheet, Side::Mobs, 6.);
+        guest.set_time(f.time());
+        for id in [druid, rat] {
+            let bytes = serde_json::to_vec(&f.mirror(id)).unwrap();
+            guest.apply_mirror(id, &serde_json::from_slice(&bytes).unwrap()).unwrap();
+        }
+        assert_eq!(guest.pet_of(druid), Some(rat));
+        assert_eq!(guest.charm_remaining(rat), Some(f32::INFINITY));
+
+        assert!(f.command_pet(druid, PetCommand::Dismiss));
+        assert_eq!(f.charm_remaining(rat), None);
+        assert_eq!(f.unit(rat).target(), Some(druid));
+    }
+}
+
+#[test]
+fn charm_timing_uses_the_level_gap_at_landing() {
+    for (level, seconds, chance) in [
+        (10, 20., 0.20), (9, 40., 0.10), (8, 60., 0.06),
+        (7, 120., 0.025), (6, 210., 0.012), (5, 300., 0.005),
+        (4, f32::INFINITY, 0.0),
+    ] {
+        let mut f = world();
+        let druid = f.add_unit(player("druid", 8), Side::Players, 0.);
+        let pet = f.add_unit(mob("beast", level), Side::Mobs, 6.);
+        cast_until(&mut f, druid, "befriend_wildkin", Some(pet), |f| f.unit(pet).charmed());
+        assert_eq!(f.charm_remaining(pet), Some(seconds), "level {level}");
+        assert_eq!(f.units[pet].charmed.unwrap().break_chance, chance);
+        if seconds.is_finite() {
+            f.set_time(f.time() + seconds);
+            f.step();
+            assert_eq!(f.pet_of(druid), None);
+            assert_eq!(f.unit(pet).target(), Some(druid));
+        } else {
+            f.lay_dead(druid);
+            assert!(!f.unit(pet).charmed());
+        }
+    }
+    assert!(rules().combat.cc.charm_at(3).is_none());
+}
+
+#[test]
+fn a_timed_charm_can_break_on_its_first_check() {
+    let mut r = rules().clone();
+    r.combat.cc.charm_from_cap[0].break_chance = 1.;
+    r.combat.cc.duration_cap = 0.;
+    let mut f = Fight::new(&r, 11, 0.05);
+    f.set_space(Line);
+    let me = f.add_unit(player("druid", 8), Side::Players, 0.);
+    let pet = f.add_unit(mob("beast", 10), Side::Mobs, 6.);
+    cast_until(&mut f, me, "befriend_wildkin", Some(pet), |f| f.unit(pet).charmed());
+    let first_check = f.time() + r.combat.cc.charm_check;
+    f.set_time(first_check - 0.1);
+    f.step();
+    assert!(f.charm_remaining(pet).unwrap() > 10.);
+    f.set_time(first_check);
+    f.step();
+    assert_eq!(f.pet_of(me), None);
+    assert_eq!(f.unit(pet).target(), Some(me));
+}
+
+#[test]
+fn charm_masteries_reduce_break_risk_and_repeats_shorten_the_timer() {
+    for (class, mastery, ability, family, mult) in [
+        ("druid", "canopy_warden", "befriend_wildkin", "beast", 2. / 3.),
+        ("enchanter", "domination_savant", "dire_charm", "humanoid", 0.75),
+        ("bard", "dirge_weaver", "sirens_soliloquy", "humanoid", 2. / 3.),
+    ] {
+        let mut f = world();
+        let mut sheet = player(class, 60);
+        rules().apply_mastery(&mut sheet, class, mastery).unwrap();
+        let caster = f.add_unit(sheet, Side::Players, 0.);
+        let target = f.add_unit(mob(family, 60), Side::Mobs, 6.);
+        for seconds in [60., 30., 15.] {
+            cast_until(&mut f, caster, ability, Some(target), |f| f.unit(target).charmed());
+            assert!((f.charm_remaining(target).unwrap() - seconds).abs() < 0.001);
+            let held = f.units[target].charmed.unwrap();
+            assert!((held.break_chance - 0.06 * mult).abs() < 0.00001);
+            assert!(f.command_pet(caster, PetCommand::Dismiss));
+        }
+    }
+}
+
+#[test]
+fn every_charm_respects_rank_even_far_below_the_caster() {
+    for (class, spell, family) in [
+        ("enchanter", "dire_charm", "humanoid"),
+        ("bard", "sirens_soliloquy", "humanoid"),
+        ("druid", "befriend_wildkin", "crawler"),
+        ("necromancer", "dominate_hollowed", "skeleton"),
+    ] {
+        for &rank in rules().mobs.ranks.keys() {
+            let mut f = world();
+            let caster = f.add_unit(player(class, 30), Side::Players, 0.);
+            let target = rules().mob_sheet(family, rank, 5, "normal").unwrap();
+            let ward = target.immune_to(&f.unit(caster).ability(spell).unwrap().effects.statuses[0]);
+            assert_eq!(ward, rank > Rank::Standard, "{spell} vs {rank:?}");
+            let foe = f.add_unit(target, Side::Mobs, 8.);
+            if ward {
+                f.enable_events();
+                cast_until(&mut f, caster, spell, Some(foe), |_| true);
+                assert!(f.take_events().iter().any(|e| matches!(e, FightEvent::Missed {
+                    target, kind: MissKind::Immune, .. } if *target == foe)));
+                assert_eq!(f.pet_of(caster), None);
+                assert!(!f.unit(foe).charmed());
+            } else {
+                cast_until(&mut f, caster, spell, Some(foe), |f| f.pet_of(caster) == Some(foe));
+            }
+        }
     }
 }
 
@@ -99,7 +231,7 @@ fn undead_binding_only_pierces_a_family_charm_ward() {
         ("bard", "sirens_soliloquy", Rank::Standard, 6),
         ("necromancer", "dominate_hollowed", Rank::Boss, 6),
         ("necromancer", "dominate_hollowed", Rank::Sovereign, 6),
-        ("necromancer", "dominate_hollowed", Rank::Standard, 10),
+        ("necromancer", "dominate_hollowed", Rank::Standard, 11),
     ] {
         let mut f = world();
         f.enable_events();
@@ -124,7 +256,7 @@ fn a_charmed_mob_fights_for_its_charmer_and_turns_on_them_when_it_breaks() {
     let mut f = world();
     let ench = f.add_unit(player("enchanter", 30), Side::Players, 0.);
     f.set_controlled(ench, true);
-    let wolf = f.add_unit(mob("beast", 27), Side::Mobs, 10.);
+    let wolf = f.add_unit(mob("beast", 30), Side::Mobs, 10.);
     let foe = f.add_unit(mob("beast", 27), Side::Mobs, 14.);
     // The simulator still refuses it: it has neither allies nor a second foe.
     let mut sim = Fight::new(rules(), 1, 0.05);
@@ -171,6 +303,79 @@ fn a_charmed_mob_fights_for_its_charmer_and_turns_on_them_when_it_breaks() {
 }
 
 #[test]
+fn charm_attacks_leave_the_caster_on_every_victims_list() {
+    for dismiss in [true, false] {
+        let mut f = world();
+        f.enable_events();
+        let me = f.add_unit(player("enchanter", 30), Side::Players, 0.);
+        f.set_controlled(me, true);
+        let pet = f.add_unit(mob("beast", 27), Side::Mobs, 8.);
+        let first = f.add_unit(mob("beast", 27), Side::Mobs, 12.);
+        let second = f.add_unit(mob("beast", 27), Side::Mobs, 14.);
+        cast_until(&mut f, me, "dire_charm", Some(pet), |f| f.unit(pet).charmed());
+        assert_eq!(f.unit(first).threat_on(me), 0.);
+        f.set_target(me, first);
+        for _ in 0..2 {
+            assert!(f.command_pet(me, PetCommand::Attack));
+        }
+        assert_eq!(f.unit(first).target(), Some(pet));
+        assert_eq!(f.unit(first).threat_on(me), 1.);
+        // A different victim, hit without an order, gets the same fallback.
+        f.aggro(second, pet);
+        f.set_threat(second, me, 0.);
+        for _ in 0..2 {
+            f.add_threat(second, pet, 10.);
+        }
+        assert_eq!(f.unit(second).threat_on(me), 1.);
+        assert_eq!(f.unit(second).threat_on(pet), 21.);
+        f.clear_target(me);
+        let left = f.charm_remaining(pet).unwrap();
+        assert_eq!(Some(left), f.status_remaining(pet, "dire_charm"));
+        if dismiss {
+            assert!(f.command_pet(me, PetCommand::Dismiss));
+            assert!(!f.command_pet(me, PetCommand::Dismiss));
+        } else {
+            f.set_time(f.time() + left);
+        }
+        f.step();
+        assert_eq!(f.charm_remaining(pet), None);
+        assert!(f.take_events().iter().any(|e| matches!(e,
+            FightEvent::StatusOff { unit, status } if *unit == pet && status == "dire_charm")));
+        assert!(f.unit(pet).alive() && f.pet_of(me).is_none());
+        for mob in [pet, first, second] {
+            assert_eq!(f.unit(mob).target(), Some(me));
+            assert_eq!(f.unit(mob).threat_on(pet), 0.);
+        }
+        // Charming the next creature cannot erase either remaining opponent.
+        cast_until(&mut f, me, "dire_charm", Some(second), |f| f.unit(second).charmed());
+        assert_eq!(f.unit(first).target(), Some(me));
+        assert_eq!(f.unit(pet).target(), Some(me));
+    }
+}
+
+#[test]
+fn a_charmer_does_not_displace_a_tank_or_bypass_aggro_off() {
+    let mut f = world();
+    let me = f.add_unit(player("enchanter", 30), Side::Players, 0.);
+    let tank = f.add_unit(player("warrior", 30), Side::Players, 8.);
+    let pet = f.add_unit(mob("beast", 27), Side::Mobs, 8.);
+    let foe = f.add_unit(mob("beast", 27), Side::Mobs, 12.);
+    cast_until(&mut f, me, "dire_charm", Some(pet), |f| f.unit(pet).charmed());
+    f.aggro(foe, tank);
+    f.set_threat(foe, tank, 50.);
+    f.set_target(me, foe);
+    f.set_aggro_off(me, true);
+    assert!(f.command_pet(me, PetCommand::Attack));
+    assert_eq!(f.unit(foe).threat_on(me), 0.);
+    f.set_aggro_off(me, false);
+    assert!(f.command_pet(me, PetCommand::Attack));
+    assert!(f.unit(foe).threat_on(me) > 0.);
+    assert!(f.command_pet(me, PetCommand::Dismiss));
+    f.choose_target(foe);
+    assert_eq!(f.unit(foe).target(), Some(tank));
+}
+
+#[test]
 fn a_charmed_mob_on_a_guest_fights_on_its_owners_side() {
     let mut f = world();
     let ench = f.add_unit(player("enchanter", 30), Side::Players, 0.);
@@ -185,6 +390,9 @@ fn a_charmed_mob_on_a_guest_fights_on_its_owners_side() {
         guest.apply_mirror(id, &f.mirror(id)).unwrap();
     }
     assert!(guest.friends(ench, wolf) && guest.unit(wolf).charmed());
+    let left = f.charm_remaining(wolf).unwrap();
+    guest.set_time(f.time() + 2.);
+    assert!((guest.charm_remaining(wolf).unwrap() - (left - 2.)).abs() < 0.01);
     f.lay_dead(wolf);
     guest.apply_mirror(wolf, &f.mirror(wolf)).unwrap();
     assert_eq!(guest.unit(wolf).side(), Side::Mobs);

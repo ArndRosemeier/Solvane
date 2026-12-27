@@ -5,7 +5,7 @@
 use crate::host::Host;
 use crate::intent::{Intent, PlayerId};
 use engine::egui::{pos2, vec2, Align2, Pos2, Rect, Vec2};
-use engine::ui_skin::{Glyph, SkinUi, Tooltip};
+use engine::ui_skin::{ButtonKind, Glyph, SkinUi, Tooltip};
 use solvane_rules::fight::{PetCommand, PetStance};
 use PetCommand::{Attack, Follow, Stance, Stay};
 
@@ -62,9 +62,20 @@ const BUTTONS: [(PetCommand, &str, &str, &str); 6] = [
 
 const RADIUS: f32 = 25.0;
 
-/// The dismiss X, at the panel's top right corner (the fold button left of it).
-fn dismiss_at(at: Pos2) -> Pos2 {
-    at + vec2(WIDTH - 21.0, 19.0)
+fn dismiss_rect(panel: Rect) -> Rect {
+    Rect::from_min_size(panel.max - vec2(124., 42.), vec2(112., 34.))
+}
+
+fn charm_clock(seconds: f32) -> String {
+    if seconds.is_infinite() {
+        "Charm · Permanent".into()
+    } else {
+        format!("Charm · up to {}", crate::host::rest_text(seconds))
+    }
+}
+
+fn command_name(command: PetCommand) -> &'static str {
+    BUTTONS.iter().find(|b| b.0 == command).unwrap().2
 }
 
 fn button_center(at: Pos2, i: usize) -> Pos2 {
@@ -78,7 +89,7 @@ fn button_center(at: Pos2, i: usize) -> Pos2 {
 // At 900 design units the minimap's clock ends at 278. Keep the title
 // reachable on a narrower screen and when unfolding at the bottom edge.
 pub(crate) fn bounds(screen: Vec2, position: Option<Pos2>, folded: bool) -> Rect {
-    let size = vec2(WIDTH, if folded { 49.0 } else { 112.0 });
+    let size = vec2(WIDTH, if folded { 88.0 } else { 150.0 });
     let default = pos2(screen.x - WIDTH - 24.0, 298.0);
     let at = position.unwrap_or(default);
     let x = at.x.clamp(EDGE, (screen.x - size.x - EDGE).max(EDGE));
@@ -124,26 +135,26 @@ impl PetUi {
         ui.glass_panel(rect, [12.0; 4]);
         let fold = ui.round_button(
             "pet-fold",
-            at + vec2(WIDTH - 47.0, 19.0),
+            at + vec2(WIDTH - 21.0, 19.0),
             12.0,
             Glyph::Text(if self.folded { "+" } else { "-" }),
             "",
         );
-        // Send the pet away (Arnd, 2026-12-14): the small X at the corner.
-        let dismiss = ui.round_button("pet-dismiss", dismiss_at(at), 12.0, Glyph::Text("x"), "");
+        let button = dismiss_rect(rect);
+        let dismiss = ui.button(("pet-dismiss", id), button, "Dismiss", ButtonKind::Danger, true);
+        let charm = fight.charm_remaining(id).map(charm_clock);
         ui.label(
-            at + vec2(15.0, 18.0),
+            pos2(at.x + 15., button.center().y),
             Align2::LEFT_CENTER,
-            &pet.sheet().name,
-            "name",
-        );
-        let (hp, max) = (pet.hp(), fight.max_hp(id));
-        ui.label(
-            at + vec2(WIDTH - 69.0, 18.0),
-            Align2::RIGHT_CENTER,
-            &format!("{:.0} / {:.0} HP", hp.ceil(), max.ceil()),
+            charm.as_deref().unwrap_or_else(|| command_name(Stance(stance))),
             "number",
         );
+        let (hp, max) = (pet.hp(), fight.max_hp(id));
+        let health = format!("{:.0} / {:.0} HP", hp.ceil(), max.ceil());
+        let room = WIDTH - 69. - ui.text_width(&health, "number");
+        let name = crate::combat_hud::hud_name(ui, &pet.sheet().name, room);
+        ui.label(at + vec2(15., 18.), Align2::LEFT_CENTER, &name, "name");
+        ui.label(at + vec2(WIDTH - 43., 18.), Align2::RIGHT_CENTER, &health, "number");
         ui.notched_bar(
             Rect::from_min_size(at + vec2(14.0, 31.0), vec2(WIDTH - 28.0, 7.0)),
             (hp / max.max(1.0)).clamp(0.0, 1.0),
@@ -160,12 +171,11 @@ impl PetUi {
         let mut tip = None;
         let status;
         if drag.hovered && !drag.pressed {
-            let name = |cmd| BUTTONS.iter().find(|b| b.0 == cmd).unwrap().2;
-            let action = target.map_or(name(activity), |t| t.sheet().name.as_str());
+            let action = target.map_or(command_name(activity), |t| t.sheet().name.as_str());
             status = format!(
                 "{} · {}\nDrag to move the panel.",
                 action,
-                name(Stance(stance))
+                command_name(Stance(stance))
             );
             tip = Some((pet.sheet().name.as_str(), status.as_str()));
         }
@@ -175,7 +185,7 @@ impl PetUi {
                 if self.folded {
                     "Show orders and stances."
                 } else {
-                    "Show health only."
+                    "Hide orders and stances."
                 },
             ));
         }
@@ -216,7 +226,11 @@ impl PetUi {
         if dismiss.hovered {
             tip = Some((
                 "Dismiss",
-                "Send your pet away. Its spell summons it again.",
+                if pet.charmed() {
+                    "Break the charm now. The freed creature will attack you."
+                } else {
+                    "Send your pet away. You can summon it again."
+                },
             ));
         }
         if dismiss.clicked {
@@ -256,7 +270,7 @@ mod tests {
             let center = button_center(rect.min, i);
             assert!(rect.shrink(RADIUS).contains(center));
             assert!(center.y - RADIUS > rect.top() + 38.);
-            assert!(dismiss_at(rect.min).distance(center) > RADIUS + 12.);
+            assert!(dismiss_rect(rect).top() > center.y + RADIUS);
             for (j, other) in BUTTONS[..i].iter().enumerate() {
                 assert_ne!(other.0, cmd);
                 assert_ne!(other.1, icon);
@@ -266,11 +280,16 @@ mod tests {
     }
 
     #[test]
-    fn dismiss_sits_in_the_corner_clear_of_fold_and_name() {
-        let rect = bounds(vec2(1600., 900.), None, true);
-        let x = dismiss_at(rect.min);
-        assert!(rect.shrink(11.).contains(x));
-        assert!(x.distance(rect.min + vec2(WIDTH - 47.0, 19.0)) > 24.);
+    fn dismiss_and_the_charm_clock_stay_clear_even_when_folded() {
+        for folded in [true, false] {
+            let rect = bounds(vec2(1600., 900.), None, folded);
+            let button = dismiss_rect(rect);
+            assert!(rect.contains_rect(button));
+            assert!(button.top() > rect.top() + 38. && button.left() - rect.left() > 225.);
+        }
+        assert_eq!(charm_clock(f32::INFINITY), "Charm · Permanent");
+        assert_eq!(charm_clock(60.01), "Charm · up to 1:01");
+        assert_eq!(charm_clock(0.01), "Charm · up to 0:01");
     }
 
     #[test]
