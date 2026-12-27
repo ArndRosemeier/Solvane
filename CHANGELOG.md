@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.957 (2026-12-27)
+
+- **Stuck mobs free themselves.** A mob that wants to get somewhere and is held for a second and a half (behind a cart, in a corner
+  of ruins, inside a hedge without a gate) now cheats: it walks straight through what holds it to the next free ground and goes
+  on after you. It still goes round where it knows a way, and it never comes through a closed gate.
+- **Mobs come closer when they cannot see you.** One that was near enough to strike but had something between you and it stood
+  still and waited. Archers and casters step out from behind cover too.
+- **Every mob gets home.** One that gave up the chase and finds no way back is put at its place after eight seconds.
+
 ## 0.956 (2026-12-27)
 
 - **Weapons while swimming and climbing.** The hands are open in the water and on a wall, so a weapon only stuck to the palm: a

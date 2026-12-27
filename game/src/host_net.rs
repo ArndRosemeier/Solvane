@@ -1115,6 +1115,7 @@ impl Host {
             flung: false,
             girth_m: super::host_room::PERSON_M,
             aside: Default::default(),
+            snag: Default::default(),
         });
         if m.camp != usize::MAX {
             self.camp_mobs.entry(m.camp).or_default().push(u);
@@ -1359,6 +1360,7 @@ pub fn follow(body: [f32; 3], to: [f32; 3], yaw_deg: f32, speed: f32, dt: f32) -
             yaw_deg,
             teleport: Some(to),
             act: LifeAct::Idle,
+            slip: None,
         };
     }
     // Catch up within about a tick and a half, never slower than it moves.
@@ -1377,6 +1379,7 @@ pub fn follow(body: [f32; 3], to: [f32; 3], yaw_deg: f32, speed: f32, dt: f32) -
         yaw_deg,
         teleport: None,
         act: LifeAct::Idle,
+        slip: None,
     }
 }
 

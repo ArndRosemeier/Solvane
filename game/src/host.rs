@@ -100,6 +100,8 @@ mod population;
 pub mod sleep;
 #[path = "host_spawner.rs"]
 pub(crate) mod spawner;
+#[path = "host_snag.rs"]
+mod snag;
 #[path = "host_swim.rs"]
 mod swim;
 #[path = "host_training.rs"]
@@ -1017,6 +1019,8 @@ pub struct Mob {
     pub girth_m: f32,
     /// How far beside the fight's place it stands, for the bodies there.
     pub(super) aside: host_room::Aside,
+    /// Whether it gets on, and how it frees itself when it is stuck.
+    pub(super) snag: snag::Snag,
 }
 
 /// How a wild animal meets people (`data/wildlife.json` behaviour).
@@ -1075,6 +1079,8 @@ pub struct MobOrder {
     pub teleport: Option<[f32; 3]>,
     /// What it is doing in its camp, for its animation.
     pub act: LifeAct,
+    /// It was stuck: it slips through what is solid as far as here (`land::slip_body`).
+    pub slip: Option<[f32; 3]>,
 }
 
 pub struct Host {
@@ -1652,6 +1658,7 @@ impl Host {
             flung: false,
             girth_m: host_room::PERSON_M,
             aside: Default::default(),
+            snag: Default::default(),
         });
         if camp != usize::MAX {
             self.camp_mobs.entry(camp).or_default().push(unit);
@@ -1744,6 +1751,7 @@ impl Host {
             flung: false,
             girth_m: host_room::PERSON_M,
             aside: Default::default(),
+            snag: Default::default(),
         });
         self.emit(Event::MobSpawned { unit });
         Ok(unit)
@@ -1798,6 +1806,7 @@ impl Host {
         };
         m.dead_since = None;
         m.returning = false;
+        m.snag = Default::default();
         m.respawn_at = 0.0;
         m.feet = m.home;
         m.yaw_deg = m.home_yaw;
@@ -2594,6 +2603,7 @@ impl Host {
     pub fn report_mob(&mut self, unit: UnitId, feet: [f32; 3], held: bool) {
         if let Some(m) = self.mobs.get_mut(&unit) {
             m.feet = feet;
+            m.snag.felt(held);
             // The body follows the fight's place; it only leads where it
             // walks round a wall the fight would go through. Writing the
             // body's x and z back every frame wiped the fight's step at each
@@ -2660,6 +2670,7 @@ impl Host {
                 yaw_deg: m.home_yaw,
                 teleport: Some(m.home),
                 act: LifeAct::Idle,
+                slip: None,
             });
         }
         if self.hunt.lane.is_some() {
@@ -2686,6 +2697,7 @@ impl Host {
                 yaw_deg: m.yaw_deg,
                 teleport: None,
                 act: LifeAct::Idle,
+                slip: None,
             });
         }
         let speed = self.fight.speed(unit).max(0.5);
@@ -2729,7 +2741,8 @@ impl Host {
             }
             _ => want,
         };
-        let want = self.routes.steer(unit, m.feet, want, goal, m.underground);
+        let (want, slip) = self.way(unit, want, goal);
+        let (m, u) = (self.mobs.get(&unit)?, self.fight.unit(unit));
         let d = flat::dist(m.feet, want);
         let face = |m: &Mob| match u.target() {
             _ if self.routes.active(unit) && d > 0.1 => flat::yaw_to(m.feet, want),
@@ -2765,6 +2778,7 @@ impl Host {
                 yaw_deg: m.yaw_deg,
                 teleport: None,
                 act: m.act,
+                slip,
             });
         }
         None
@@ -2953,7 +2967,7 @@ impl Host {
     /// Mobs far from home that took no damage for a while give up (ai.json leash).
     fn leash(&mut self, now: f32) {
         let l = &self.rules.ai.leash;
-        let mut give_up = vec![];
+        let (mut give_up, mut lost) = (vec![], vec![]);
         self.mobs.each_awake(|m| {
             let u = self.fight.unit(m.unit);
             if m.returning && u.alive() {
@@ -2964,6 +2978,8 @@ impl Host {
                 };
                 if interaction_distance(m.feet, m.home) < arrived {
                     m.returning = false;
+                } else if m.snag.lost(now) {
+                    lost.push(m.unit);
                 }
             }
             // A training dummy never gives up (that would heal it).
@@ -2986,6 +3002,9 @@ impl Host {
                 give_up.push((m.unit, chased));
             }
         });
+        for unit in lost {
+            self.stand_at_home(unit);
+        }
         for (unit, chased) in give_up {
             self.routes.clear(unit);
             self.fight.reset(unit);
