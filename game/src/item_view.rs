@@ -228,8 +228,8 @@ pub struct LootView {
     pub from: LootFrom,
     pub title: String,
     pub things: Vec<Card>,
-    /// Each row's place in the corpse or the cache (what a take names).
-    pub places: Vec<u32>,
+    /// Corpse or cache index, or the stable item id for a personal ground drop.
+    pub places: Vec<u64>,
 }
 
 fn pct_name(name: &str) -> (bool, &str) {
@@ -812,6 +812,12 @@ pub fn inventory(host: &Host, who: PlayerId) -> Option<InventoryView> {
     let mut cells: Vec<(Loc, Option<Card>)> = cells;
     for (l, c) in &mut cells {
         let Some(c) = c else { continue };
+        let hint = if host.drop_candidate(who, *l).is_some() {
+            "Right-click to drop on the ground"
+        } else {
+            "This quest item cannot be dropped"
+        };
+        c.lines.push((hint.into(), "quiet"));
         if !c.wear.is_empty() {
             c.lines.push(("Double-click to equip".into(), "quiet"));
         } else if c.icon == "bag" {
@@ -876,27 +882,39 @@ pub fn inventory(host: &Host, who: PlayerId) -> Option<InventoryView> {
 
 /// The loot window of `from`, while it holds loot for `who`.
 pub fn loot(host: &Host, who: PlayerId, from: &LootFrom) -> Option<LootView> {
-    let (title, things): (String, Vec<(u32, &Thing, u32)>) = match from {
+    let rules = host.rules();
+    let inv = host.inventory(who)?;
+    let (title, things): (String, Vec<(u64, &Thing, u32)>) = match from {
+        LootFrom::Ground => {
+            let mut view = LootView {
+                from: from.clone(), title: "On the ground".into(),
+                things: vec![], places: vec![],
+            };
+            for (s, _) in host.ground_loot(who, true) {
+                let upgrade = s.thing.gear().is_some_and(|item| inv.is_upgrade(rules, item));
+                view.things.push(card(host, who, s, upgrade)?);
+                view.places.push(s.id.0);
+            }
+            return (!view.things.is_empty()).then_some(view);
+        }
         LootFrom::Corpse(corpse) => {
             let c = host
                 .corpses()
                 .find(|(u, c)| u == corpse && c.owner == who)?
                 .1;
             let things = (c.things.iter().enumerate())
-                .map(|(i, (t, n))| (i as u32, t, *n))
+                .map(|(i, (t, n))| (i as u64, t, *n))
                 .collect();
             (host.unit_name(*corpse).to_string(), things)
         }
         LootFrom::Cache(id) => {
             let noun = host.cache_noun(id)?;
             let things = (host.cache_pile(id)?.into_iter())
-                .map(|(i, t)| (i as u32, t, 1))
+                .map(|(i, t)| (i as u64, t, 1))
                 .collect();
             (capitalised(noun), things)
         }
     };
-    let rules = host.rules();
-    let inv = host.inventory(who)?;
     let cards = things
         .iter()
         .enumerate()

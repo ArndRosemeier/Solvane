@@ -6,6 +6,7 @@ See [Building beyond Veridia](EXPANSION.md) for map data, keeper fares and propo
 
 | Task | Use | Guard |
 | --- | --- | --- |
+| Drop a carried stack or pick it up again | `Host::drop_candidate` → `Intent::DropItem` / `PickUp` → `host_ground.rs` → `Inventory::apply`. Read with `Host::ground_loot`. | `a_drop_keeps_wear_and_only_the_host_can_restore_it_once`, `only_the_owner_can_reach_a_drop_before_its_deadline` |
 | Choose the forward travel run and time its steps | `run.travel` → `player_rig_as` and `travel_stride`, with `ClipBook::footfalls` for contacts | `travel_run_uses_the_scaled_stride_and_its_own_contacts`, `travel_run_lands_on_alternating_feet_without_bounding`, `every_walk_and_run_steps_once_per_foot_each_loop` |
 | Send the initial co-op world or a resync | `HostSide::publish` → `solvane_coop::Host::snapshot` → `snapshot::pack`, then `Guest::poll` in tick order | `one_relay_state_round_trips_and_rejects_bad_data`, `a_full_world_opens_once_and_a_late_guest_keeps_up` |
 | Place remote scenery for a town | `Art::outpost` during landmark preparation | `cinderwick_trail_keeps_the_pins_and_return_lane_open`, `outer_isle_on_foot_from_the_first_ring_to_the_last_shift` |

@@ -59,6 +59,7 @@ pub(super) fn interacts(intent: &Intent) -> bool {
     match intent {
         Intent::Interact(_)
         | Intent::LootCache { .. }
+        | Intent::PickUp { .. }
         | Intent::OpenDoor(_)
         | Intent::Loot { .. }
         | Intent::Hail { .. }

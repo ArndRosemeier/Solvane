@@ -23,6 +23,7 @@ Before extending loot, equipment magic, gear appearance or treasure placement, r
 
 | Task | Use | Guard |
 | --- | --- | --- |
+| Drop a carried stack or pick it up again | `Host::drop_candidate` → `Intent::DropItem` / `PickUp` → `host_ground.rs` → `Inventory::apply`. Read with `Host::ground_loot`. | `a_drop_keeps_wear_and_only_the_host_can_restore_it_once`, `only_the_owner_can_reach_a_drop_before_its_deadline` |
 | Ease, turn the short way, read or convert a colour, hash a name, roll a number | `solvane_base::{ease, angle, srgb, rng}` (Engine's own, usable without Engine; in the game also as `engine::…`). A colour in data is an `Srgb`, never a `String`. A second copy stops the build: `engine_seams::guard` in each crate's `build.rs`, and a new crate gets the same three lines | the build itself |
 | Measure a distance over the ground, face a point, find the place ahead of someone, or turn a point by a heading (a room's own frame, a formation, a door) | `solvane_base::flat::{dist, yaw_to, yaw_of, yaw_along_x, toward, ahead, Turn, Frame}` (Engine's own; takes `[x, y, z]`, `[x, z]`, `(x, z)`, `Vec3` and `Vec2`, mixed too; three numbers are always x, y, z). Fields: `farmland::FieldGrid` | the build itself: writing the sum out stops it |
 | Read a data file, or write one the player keeps (settings, saves) | `solvane_base::files::{read_json, write_whole}` | the build itself (`base/seams.rs`) |

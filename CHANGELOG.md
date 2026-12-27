@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.981 (2026-12-27)
+
+- Right-click loot in your satchel or an open bag to drop the stack at your feet.
+  Click **On the ground** nearby to pick it up again. Only you can collect it,
+  for two minutes or until you leave the game.
+
 ## 0.980 (2026-12-27)
 
 - **Internal:** a release's Mac files wait until every Windows package is uploaded. Both builds share some packages, and when the

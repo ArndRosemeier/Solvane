@@ -114,6 +114,11 @@ See the [treasure and enchanted equipment plan](TREASURE_PLAN.md) for current an
   the bags as a glass panel of item cells, the character sheet below the rings, tooltips that
   compare with what is worn, a ▲ on upgrades. Drag and drop moves items. Double-click gear
   in the satchel or an open bag to wear it. Click a worn slot once to take it off.
+  Right-click a carried item and confirm **Drop** or **Drop stack** to leave it at your feet.
+  Only you can pick it up. Click **On the ground** nearby, then an item or **Take all**.
+  Uncollected drops disappear after two minutes or when you leave the game. Quest-only
+  goods stay in your bags. The host checks the original slot, ID and count before removal,
+  and uses `Inventory::apply(ItemOp::Recover)` to restore wear and stack goods on pickup.
   The bag slots under the satchel show how full each bag is. Click a bag to open its own window
   (`ui.window`, columns left of the panel, Escape
   or its close button shuts it). Drop a thing on a worn bag and it goes into that bag's first free
