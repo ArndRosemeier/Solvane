@@ -156,13 +156,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          # The Windows build stages the draft; wait for it (up to 40 minutes).
+          # The Windows build stages the draft; wait until every package of its
+          # manifest is there (up to 40 minutes). The manifest alone can come
+          # before the packages, and two uploads of one package fail.
+          staged() {
+            gh release view "$GITHUB_REF_NAME" --json assets \
+              -q '.assets[] | select(.state == "uploaded").name' > have.txt 2>/dev/null || return 1
+            grep -qx 'solvane-manifest.txt' have.txt || return 1
+            gh release download "$GITHUB_REF_NAME" -p solvane-manifest.txt -O windows.txt --clobber || return 1
+            awk 'NR > 1 { print $1 ".svpack" }' windows.txt | sort > want.txt
+            [ -s want.txt ] && [ -z "$(sort have.txt | comm -13 - want.txt)" ]
+          }
+          ready=
           for i in $(seq 80); do
-            if gh release view "$GITHUB_REF_NAME" --json assets -q '.assets[].name' > have.txt 2>/dev/null \
-               && grep -q '^solvane-manifest.txt$' have.txt; then break; fi
+            if staged; then ready=1; break; fi
             sleep 30
           done
-          grep -q '^solvane-manifest.txt$' have.txt || { echo "::error::No draft for $GITHUB_REF_NAME"; exit 1; }
+          [ -n "$ready" ] || { echo "::error::No complete Windows draft for $GITHUB_REF_NAME"; exit 1; }
           # Packages with the same contents have the same name: upload only new ones.
           files=()
           for f in dist-mac/*; do

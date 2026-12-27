@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.980 (2026-12-27)
+
+- **Internal:** a release's Mac files wait until every Windows package is uploaded. Both builds share some packages, and when the
+  Mac build was the faster one, the two uploads of the same package made it stop halfway.
+
 ## 0.979 (2026-12-27)
 
 - **Lay on Hands has its price.** The Paladin's full heal has no cooldown, but now takes 60% of the full mana pool
