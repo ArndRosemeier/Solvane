@@ -122,6 +122,7 @@ fn terrace(h: &mut Hall, tier: Tier, level: usize) -> EngineResult<()> {
         let height = half.y;
         let blocks = (w * 2. / 2.7).ceil() as usize;
         let span = 2. * w / blocks as f32;
+        let more = 0.008 * (side % 2) as f32;
         // A projecting belt of iron-rich stone ties each tier together.
         // Leave the dark core visible in the joints. Long and short
         // headers alternate at the corners between courses.
@@ -143,9 +144,10 @@ fn terrace(h: &mut Hall, tier: Tier, level: usize) -> EngineResult<()> {
                 };
                 add_box(
                     stone,
-                    &(f * Mat4::from_translation(Vec3::new(x, y - 0.47, -dx))),
-                    // (Two sides' belts cross at the corners.)
-                    Vec3::new(span - 0.045, 0.93 + 0.016 * (side % 2) as f32, 0.72),
+                    // Two sides' belts cross at the corners: one side's reach
+                    // a finger lower and higher than the next one's.
+                    &(f * Mat4::from_translation(Vec3::new(x, y - 0.47 - more, -dx))),
+                    Vec3::new(span - 0.045, 0.93 + 2. * more, 0.72),
                     color,
                 )?;
             }

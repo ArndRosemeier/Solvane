@@ -38,7 +38,8 @@ fn gate(b: &mut Works<'_>, w: &mut Workshop) -> EngineResult<()> {
     block(&mut w.cut, v(0., 31.97, 98.), v(32.6, 2.06, 7.), 1., d.stone)?;
     w.arcade(v(0., 33., 96.), 9, 3.3, 1)?;
     for s in SIDES {
-        b.masonry(v(39. * s, 17., 109.), v(56., 46., 13.), d.shadow)?;
+        // It ends a hand inside the inner pier, whose side the road passes.
+        b.masonry(v(39.05 * s, 17., 109.), v(55.9, 46., 13.), d.shadow)?;
         // The tall inner piers frame the opening, the lower two split
         // the wings into inhabited bays.
         for (x, z, width, h) in [
