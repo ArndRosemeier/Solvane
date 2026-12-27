@@ -2,12 +2,29 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.956 (2026-12-27)
+## 0.958 (2026-12-27)
 
 - **The title room no longer stutters while the world is built behind it.** Loading and drawing shared the same worker threads,
   so a frame could wait for seconds until the loading was done with them. Loading now has low-priority threads of its own.
   Nothing goes into the world before the title has faded in, then only small pieces do, in the time a frame has left over.
   The land itself comes in when you enter, because it cost frames for as long as the title showed.
+
+## 0.957 (2026-12-27)
+
+- **Stuck mobs free themselves.** A mob that wants to get somewhere and is held for a second and a half (behind a cart, in a corner
+  of ruins, inside a hedge without a gate) now cheats: it walks straight through what holds it to the next free ground and goes
+  on after you. It still goes round where it knows a way, and it never comes through a closed gate.
+- **Mobs come closer when they cannot see you.** One that was near enough to strike but had something between you and it stood
+  still and waited. Archers and casters step out from behind cover too.
+- **Every mob gets home.** One that gave up the chase and finds no way back is put at its place after eight seconds.
+
+## 0.956 (2026-12-27)
+
+- **Weapons while swimming and climbing.** The hands are open in the water and on a wall, so a weapon only stuck to the palm: a
+  quarterstaff stood upright against a flat hand. Now weapons and shields hang on the back, small ones at the hip, as soon as one
+  swims or climbs, and are back in the hand on firm ground. They lie on what one wears, whatever the people and the armour.
+- **Fighting in the water.** With a foe about, the weapon stays in the hand, held ready in a closed fist, and the legs swim. A
+  long shaft points ahead beside the swimmer. Other players are seen the same way.
 
 ## 0.955 (2026-12-27)
 

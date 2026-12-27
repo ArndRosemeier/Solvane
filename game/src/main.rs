@@ -62,7 +62,7 @@ use solvane_game::encounters::{CreatureLooks, EncountersFile};
 use solvane_game::front::{self, Front, FrontOut, Open, Step};
 use solvane_game::fx::{Blows, Bodies, Body, SpellFx, Stage};
 use solvane_game::gate::{Gate, GatePick};
-use solvane_game::held::Held;
+use solvane_game::held::{stow::hands_busy, Bearer, Held};
 use solvane_game::host::{Books, Event, Host, Motion, PictureGate, TICK_HZ};
 use solvane_game::intent::{Cheat, Intent, PlayerId};
 use solvane_game::inventory_ui::InventoryUi;
