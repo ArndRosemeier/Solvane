@@ -178,8 +178,9 @@ pub fn layout(n: usize, width: f32) -> MenuBarLayout {
     )
 }
 
-/// Where the top bar ends, with the key letters under its buttons.
-const BAR_END: f32 = 66.0;
+/// Where a page may begin: under the top bar with its key letters, and the
+/// edge a book's binding has round its pages.
+const BAR_END: f32 = 80.0;
 
 /// The place of a page that wants `want` design units on a screen of
 /// `screen`: in the middle, under the top bar (it stays in reach while a page
@@ -206,7 +207,8 @@ mod tests {
             }
         }
         let bar = layout(9, 1600.0);
-        assert!(bar.at(0).y + bar.radius + 3.0 + 14.0 <= BAR_END);
+        let (keys, binding) = (3.0 + 14.0, 14.0);
+        assert!(bar.at(0).y + bar.radius + keys + binding <= BAR_END);
     }
 
     #[test]
