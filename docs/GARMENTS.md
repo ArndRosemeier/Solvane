@@ -124,12 +124,14 @@ tier with garments of its own against the same limit of its weight (`GATE_KITS=p
   frame.
 - **A long skirt is one even sheet.** `skirt` in the recipe (robe, jerkin, hauberk, tunic) takes everything below the
   belt off the generated model and lays a single clean sheet round it; the folds come back as
-  relief. Flaps and folds inside each other tear when they swing: the simulation follows a net of
-  about 180 points. `sewn` joins
+  relief. Flaps and folds inside each other tear when they swing: the simulation follows an even
+  net of at most 260 points. `sewn` joins
   it to the top without a seam where no belt covers it (the tunic). `flare` widens it toward the hem: a hem of less than about 2.5 m round has no
   room for a running stride, and the thigh comes out through it. The skirt is a mesh of its own
   (`<id> skirt`), so on players it alone swings and the top with its wide sleeves follows the
   arms. In one cloth with the skirt, the sleeves catch in it.
+- In the clips a wardrobe checks, dressing leads a skirt round a knee that would go through it (Engine
+  `dress::lead`). The more a player's clips are checked (`Wardrobe::strained_by`), the better it fits them.
 - Check skirts with cloth faded out too (crowds, and players far away).
 - Rigid armour (plate, greaves, vambraces, pauldrons, belts, helmets) should be bound to one joint
   each. A rigid piece that spans a bending joint (a greave over the knee) tears or lets the limb
@@ -158,7 +160,8 @@ tier with garments of its own against the same limit of its weight (`GATE_KITS=p
   `DressStyle::tucked`): hose is laid closer to the leg where it would come through a tunic, and
   the cloth under a belt moves with the belt. Players' skirts swing, so players are not tucked:
   tying the cloth to the belt stretches it more than their gate allows.
-- A strap (`belt`, `sash`) is lifted over what is worn under it, for everyone.
+- A strap (`belt`, `sash`) is lifted over what is worn under it, for everyone, also over a skirt that hangs off the
+  body (Engine `dress::strap::lift_out`).
 - Skin that is bare in one of its clips is never left out of a mob, also where it comes through a
   garment in another: at an arm hole one would see through the arm.
 - Long hair lies on the outside of a `mantle` down the back and moves with it
@@ -174,7 +177,7 @@ approves them, so ask him first. Run them in release from `game/`:
 - `every_base_wears_every_kit_without_clipping`: the clipping gate. It is a ratchet against
   `game/clipping-baseline.json` (`[through, tears]` per base and kit). `GATE_BASES=a,b` narrows
   it, and `GATE_UPDATE=1` writes counts that went down. It counts vertices that come through, not
-  holes.
+  holes. It looks 15 cm outside loose cloth and 3 cm outside everything else.
 - `a_shirt_stays_under_a_jerkin_in_runs_and_staff_strokes`: tunic and jerkin without a belt, in the
   runs and strokes of a staff, against the same baseline and with the same switches.
 - `legs_never_show_through_any_kit`: at most 10 cm² of leg skin shows through in any base and kit

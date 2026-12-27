@@ -2,13 +2,23 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.965 (2026-12-27)
+## 0.966 (2026-12-27)
 
 - **No stones float over the sea floor.** The big rock in the middle of a reef could stay away, and the blocks and corals on it hung
   in the water. It is now laid the same way as they are, so they come and go together. Two small corals at the edge of the
   Copper Gardens that hung a little are rooted.
 - **Fireflies stay out of the water.** By night, fireflies, midges and moths also flew below the surface. They keep above it now.
 - If a thing is ever missing from the picture again, the game's log names it and the step at which it got lost.
+
+## 0.965 (2026-12-27)
+
+- **Robes stay closed over the knee and under the sash.** When you walked or jogged, the raised knee came through the front of
+  the robe, and the skirt came through the back of the sash at every step. Over all peoples a robe now comes through what is
+  worn over it, or lets a leg through, at about a quarter of the places it did before: in a jog a bit of knee or a speck on the
+  sash can still flash up. The bare knees of shamans and sun callers no longer stand out of their robes.
+- Swinging skirts follow an even net of at most 260 points on every body, where some had up to 3,000 (Engine 0.610). Putting
+  on a robe for the first time takes 1 to 4 seconds longer in the background; after that it comes from the disk.
+- The clipping check now sees a knee that stands far out of a skirt, so its counts are not comparable with earlier ones.
 
 ## 0.964 (2026-12-27)
 
