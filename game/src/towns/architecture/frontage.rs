@@ -136,8 +136,10 @@ impl Front {
             StoneHall | Terrace => {
                 let depth = if self.style == StoneHall { 0.32 } else { 0.22 };
                 pier(body, h * 0.5 + 0.012, h - 0.044, 0.68, depth)?;
-                // The foot goes into the ground, the cap ends under the storey's top.
-                pier(body, h * 0.13 - 0.021, h * 0.26 + 0.042, 1., depth + 0.07)?;
+                // The foot goes into the ground, past the jetty of the storey below
+                // but not down to a terrace's string. The cap ends under the storey's top.
+                let sunk = if self.style == StoneHall { 0.042 } else { 0.03 };
+                pier(body, (h * 0.26 - sunk) * 0.5, h * 0.26 + sunk, 1., depth + 0.07)?;
                 pier(body, h - 0.235, 0.45, 1., depth + 0.06)?;
                 for y in [h * 0.26, h - 0.46] {
                     self.wall_piece(&mut b.frame, x, y, w + WRAP, 0.072, depth + 0.085, self.trim)?;
@@ -195,8 +197,7 @@ impl Front {
                     self.wall_piece(body, x, y, w, 0.16, 0.29, self.trim)?;
                 }
             }
-            // A little prouder than what the house itself has there, 16 cm out.
-            _ => pier(body, h * 0.5, h - 0.02, 0.75, 0.19)?,
+            _ => pier(body, h * 0.5, h - 0.02, 0.75, 0.18)?,
         }
         Ok(())
     }

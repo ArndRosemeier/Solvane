@@ -132,8 +132,8 @@ impl Front {
     fn buttress(&self, b: &mut Batch, x: f32, w: f32, h: f32) -> EngineResult<()> {
         let foot = 0.54;
         let neck = h - 0.31;
-        // Deeper than the house's own sill, whose underside is 8 cm down.
-        self.wall_piece(&mut b.masonry, x, 0.145, w, 0.51, 0.51, self.body)?;
+        // Deeper than the houses' own sills, whose undersides are 8 to 12 cm down.
+        self.wall_piece(&mut b.masonry, x, 0.13, w, 0.54, 0.51, self.body)?;
         self.wall_piece(&mut b.masonry, x, 0.47, w * 0.92, 0.14, 0.47, self.body)?;
         self.wall_piece(&mut b.frame, x, 0.392, w + WRAP, 0.05, 0.525, self.trim)?;
         self.wall_piece(
