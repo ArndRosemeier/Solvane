@@ -52,6 +52,8 @@ pub const HABITAT_PROP_FILES: &[(&str, &str)] = &[
     ("camp_banner", "pockets/prop_camp_banner.glb"),
     ("termite_mound", "pockets/prop_termite_mound.glb"),
     ("den_mouth", "pockets/prop_den_mouth.glb"),
+    // Red earth without moss, by `tools/dry_den.py`.
+    ("den_mouth_dry", "pockets/prop_den_mouth_dry.glb"),
     ("root_plate", "pockets/prop_root_plate.glb"),
     ("rag_stake", "pockets/prop_rag_stake.glb"),
     ("meadow_wildflowers", "pockets/plant_meadow_wildflowers.glb"),
@@ -193,6 +195,7 @@ struct BakedStructure {
 pub struct HabitatModels {
     termite_mound: Vec<LodId>,
     den_mouth: Vec<LodId>,
+    den_mouth_dry: Vec<LodId>,
     root_plate: Vec<LodId>,
     rag_stake: Vec<LodId>,
     meadow_wildflowers: Vec<LodId>,
@@ -669,9 +672,10 @@ impl HabitatModels {
             concord_stubs,
         } = prepared;
         type Sets = fn(&mut HabitatModels) -> &mut Vec<LodId>;
-        let seen_m: [(&'static str, f32, Sets); 14] = [
+        let seen_m: [(&'static str, f32, Sets); 15] = [
             ("termite_mound", 240.0, |m| &mut m.termite_mound),
             ("den_mouth", 170.0, |m| &mut m.den_mouth),
+            ("den_mouth_dry", 170.0, |m| &mut m.den_mouth_dry),
             ("root_plate", 280.0, |m| &mut m.root_plate),
             ("rag_stake", 180.0, |m| &mut m.rag_stake),
             ("meadow_wildflowers", 160.0, |m| &mut m.meadow_wildflowers),
@@ -1104,10 +1108,11 @@ fn camp_clear(camps: Option<&crate::camps::CampGrounds>, x: f32, z: f32, pad: f3
 }
 
 /// 18. DEN OVERLAY: Whenever `pk.den == true`, seat `prop_den_mouth.glb`
+/// (in red sandstone land the one of dry earth, no moss grows there)
 /// cleanly into the natural earth slope (`y = height - 0.18`) facing outward
 /// + `prop_bone_pile.glb` outside the mouth.
 fn den_overlay(d: &mut Dress) {
-    let Dress { camps, pk, c, hab, solid, ref mut rng, ref mut tile, .. } = *d;
+    let Dress { camps, pk, c, hab, solid, ref rl, ref mut rng, ref mut tile, .. } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let camp_blocked = |x: f32, z: f32| camp_clear(camps, x, z, 0.0);
@@ -1119,7 +1124,8 @@ if let Some((dp, dyaw)) = pk.den_anchor() {
             .with_yaw_deg(dyaw)
             .with_scale(sc);
         let [sn, cs] = flat::toward(dyaw);
-        place_prop_in_tile(tile, hab, &hab.den_mouth, place, None, solid);
+        let den = if rl.rock_family == RockFamily::Sandstone { &hab.den_mouth_dry } else { &hab.den_mouth };
+        place_prop_in_tile(tile, hab, den, place, None, solid);
 
         // Gnawed bones scattered just outside the den apron.
         let bx = dp[0] + sn * (1.45 * sc) + cs * rng.range([-0.7, 0.7]);
