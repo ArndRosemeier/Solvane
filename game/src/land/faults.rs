@@ -96,6 +96,32 @@ fn nothing_the_land_lays_hangs_in_the_air_or_flickers() -> EngineResult<()> {
     Ok(())
 }
 
+/// A shaft near the shore goes down past the level of the sea. The water of
+/// the land goes by levels, so it once stood in the sea cave's ladder shaft.
+#[test]
+#[ignore = "slow: loads the land's models and lays the water at every shaft"]
+fn no_sea_stands_in_a_shaft_from_the_land_to_a_dungeon() -> EngineResult<()> {
+    let laid = Laid::new()?;
+    let stream = laid.world.stream().expect("the land streams");
+    let mut wet = Vec::new();
+    for e in laid.continent.dungeons.iter().flat_map(|w| w.town_entries()) {
+        let [x, top, z] = e.at;
+        let water = stream.lay_water(Vec2::new(x, z));
+        let sea = laid.continent.map.frame.sea_level_m;
+        for y in [top - 1., sea - 0.5, sea - 3.] {
+            if y > e.landing()[1] && water.surface_at(Vec3::new(x, y, z)).is_some() {
+                wet.push(format!("{} at {y}", e.pin));
+            }
+        }
+        // The sea itself is still there.
+        if e.pin == "underways_sea_cave" {
+            assert!(water.total_volume() > 1.0e4, "the sea is gone: {}", water.total_volume());
+        }
+    }
+    assert!(wet.is_empty(), "{wet:?}");
+    Ok(())
+}
+
 /// Stones, driftwood, rushes and ferns along running water: every river and
 /// every brook at three points of its course.
 #[test]

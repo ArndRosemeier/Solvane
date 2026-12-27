@@ -128,7 +128,7 @@ pub(in crate::dungeon) fn prepare(
         // The flame shines out of the open front, toward the climber.
         let flame = body.0 - Vec3::Z * (body.1.z * 0.5 + 0.08);
         let p = pose(e, flame.x, flame.y, flame.z).position;
-        lamps.push(Lamp::point(p, rgb(255, 164, 67), 66., 9.));
+        lamps.push(Lamp::point(p, rung_light(), 11., 9.));
     }
     weather::metal().apply_triplanar(&mut metal)?;
     surfaces.push((metal.prepare(), pose(e, 0., 0., 0.)));
@@ -136,6 +136,12 @@ pub(in crate::dungeon) fn prepare(
         entry: e.clone(),
         cover: cover.prepare(),
     })
+}
+
+/// An oil flame as the eye takes it, not the deep orange of a fire: a lamp
+/// alone in a cave gives everything in it its colour.
+fn rung_light() -> Color {
+    rgb(255, 196, 128)
 }
 
 /// Half the size of each rail of the ladder.
@@ -197,7 +203,7 @@ fn shelf_lights(
         let place = Place::new(at.x, at.y, at.z);
         surfaces.push((frame.prepare(), place));
         surfaces.push((glass.prepare(), place));
-        lamps.push(Lamp::point(at, teal, 56., 10.));
+        lamps.push(Lamp::point(at, teal, 14., 10.));
     }
     Ok(())
 }
