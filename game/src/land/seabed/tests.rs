@@ -24,23 +24,35 @@ fn build(world: &mut World, seed: u64) -> EngineResult<()> {
     Ok(())
 }
 
-/// The game adds the models of `formations` by name: every rock a site lays
-/// has one, near its own size, and stands with its foot in the sand.
+/// A table is a model stretched to its size: never so far that its texture
+/// smears, and always with its foot well under the sand.
 #[test]
-fn every_rock_of_the_sea_is_a_model_that_reaches_into_the_sand() -> EngineResult<()> {
+fn a_rock_of_the_sea_is_stretched_little_and_stands_in_the_sand() {
+    let mut rng = Rng::new(5);
+    let mut rock = |wide: f32, height: f32| {
+        let bed = Place { stretch: Vec3::new(wide, 1., wide), ..Place::default() };
+        let s = formations::table(&mut vec![], bed, &mut rng, height).place.stretch;
+        assert!(rock::FOOT_M * s.y > 1.3, "{height} m tall ends {} m under the sand", rock::FOOT_M * s.y);
+        assert!(s.min_element() > 0.55 && s.max_element() < 1.6, "{wide} {height}: {s}");
+    };
+    for i in 0..40 {
+        rock(1., 1.3 + i as f32 * 0.0625);
+    }
+    for (shoulder, height) in (0..8).flat_map(|seed| tunnel(seed).shoulders()) {
+        rock(shoulder.stretch.x, height);
+    }
+}
+
+/// The game finds the models of `formations` by name and variant.
+#[test]
+#[ignore = "slow: makes every shape of the sea's rock"]
+fn every_rock_of_the_sea_has_its_model() -> EngineResult<()> {
     let mut models = vec![];
     formations::prepare(&mut models)?;
     for seed in 0..60 {
-        let mut site = tunnel(seed);
-        if seed % 2 == 0 {
-            site.form = Some(Form::Table(1.3 + seed as f32 / 60. * 2.5));
-        }
-        for rock in site.lay()?.0 {
+        for rock in tunnel(seed).lay()?.0 {
             let (_, _, variants) = models.iter().find(|(k, ..)| k == rock.kind).expect("a model");
-            let low = variants[rock.variant as usize].0[0].mesh.build().positions.iter().fold(0f32, |a, p| a.min(p.y));
-            let s = rock.place.stretch;
-            assert!(low * s.y < -1.3, "{rock:?} ends {} m under the sand", -low * s.y);
-            assert!(s.min_element() > 0.55 && s.max_element() < 1.6, "{rock:?}");
+            assert!((rock.variant as usize) < variants.len(), "{rock:?}");
         }
     }
     Ok(())

@@ -119,7 +119,7 @@ impl Site {
 
 /// A table `height` metres tall on `bed`: the model nearest to its size,
 /// stretched to it.
-fn table(blocks: &mut Vec<Place>, bed: Place, rng: &mut Rng, height: f32) -> Rock {
+pub(super) fn table(blocks: &mut Vec<Place>, bed: Place, rng: &mut Rng, height: f32) -> Rock {
     let spread = rock::beds(blocks, bed, rng, height);
     let wide = spread * bed.stretch.x;
     let off = |(_, w, h): &(&str, f32, f32)| (wide / w).ln().abs() + (height / h).ln().abs();

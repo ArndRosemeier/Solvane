@@ -267,6 +267,9 @@ pub(super) fn beds(blocks: &mut Vec<Place>, bed: Place, rng: &mut Rng, height: f
     spread
 }
 
+/// How deep a table's foot is sunk (m).
+pub(super) const FOOT_M: f32 = 2.6;
+
 /// The table itself, `spread` metres from its middle to its edge.
 pub(super) fn table(mesh: &mut Mesh, bed: Place, phase: f32, spread: f32, height: f32) -> EngineResult<()> {
     let pose = bed.to_matrix();
@@ -278,7 +281,7 @@ pub(super) fn table(mesh: &mut Mesh, bed: Place, phase: f32, spread: f32, height
         mesh,
         15,
         &[
-            (0.89, -2.6, dark),
+            (0.89, -FOOT_M, dark),
             (0.85, 0.12, mid),
             (0.97, 0.29, pale),
             (0.94, 0.4, mid),

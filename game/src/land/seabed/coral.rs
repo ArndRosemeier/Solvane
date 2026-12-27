@@ -279,7 +279,9 @@ impl Growth<'_> {
             ..slab
         };
         put(LEDGE, shade.with_tint(rgb(58, 70, 80)));
-        let at = |x: f32, z: f32, up: f32| middle + turn * Vec3::new(x * half.x, up * half.y, z * half.z);
+        // On the slab as it lies, its tilt too.
+        let lying = slab.to_matrix();
+        let at = |x: f32, z: f32, up: f32| lying.transform_point3(Vec3::new(x, up, z) * rock::LEDGE_SIZE);
         for _ in 0..rng.count([5, 9]) {
             let (kind, size) = ON_SHELF[(rng.next_u64() % ON_SHELF.len() as u64) as usize];
             let spot = at(rng.range([-0.8, 0.8]), rng.range([-0.2, 0.85]), 0.82);
@@ -288,7 +290,7 @@ impl Growth<'_> {
         for _ in 0..rng.count([4, 8]) {
             let (kind, size) = UNDER_SHELF[(rng.next_u64() % UNDER_SHELF.len() as u64) as usize];
             // (Well inside the slab: its corners are broken off.)
-            let spot = at(rng.range([-0.62, 0.62]), rng.range([0.3, 0.72]), -0.6);
+            let spot = at(rng.range([-0.62, 0.62]), rng.range([0.3, 0.72]), -0.5);
             put(kind, posed(spot, rng.range([-180., 180.]), 180. + rng.range([-10., 10.]), size * rng.range([0.7, 1.3])));
         }
     }
