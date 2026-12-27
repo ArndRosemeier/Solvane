@@ -8,14 +8,14 @@
 //! Built on the tile worker; one mesh per rock material per tile, with
 //! collision. The lattice is the world's, so a slab is the same whichever
 //! tile streams it, at any tile size.
-use super::{fracture::{Light, Slab, Span, Wash}, outcrops::clear};
+use super::{fracture::{Light, Slab, Span, Wash}, outcrops::clear, wall_rock::WallRock};
 use engine::{prelude::*, stream::Tile};
 use solvane_areas::{
     continent::Continent,
     noise::{hash3, Rng},
     recipes::{CLIFF, ROLES},
 };
-use std::{collections::BTreeMap, sync::Arc};
+use std::collections::BTreeMap;
 
 /// Lattice spacing of the places a slab may stand, metres.
 const SPACING: f32 = 15.;
@@ -30,7 +30,7 @@ pub fn stream(
     land: &Continent,
     tile: &mut Tile,
     roles: &[Option<[usize; ROLES]>],
-    layers: &[Arc<TextureLayer>],
+    layers: &[WallRock],
     reserved: impl Fn(f32, f32) -> bool,
 ) -> EngineResult<()> {
     if layers.is_empty() {

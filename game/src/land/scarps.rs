@@ -2,7 +2,7 @@
 //! its voxels round every edge. Flat-faced blocks with sharp edges lie in
 //! courses on each sheer run, bedded into the face: the planes and
 //! corners that say rock. One solid mesh per tile, built on its worker.
-use super::outcrops;
+use super::{outcrops, wall_rock::WallRock};
 use crate::dungeon::landmarks::hewn::Cut;
 use engine::{prelude::*, stream::Tile};
 use solvane_areas::{
@@ -10,7 +10,7 @@ use solvane_areas::{
     noise::{hash3, Rng},
     recipes::{CLIFF, ROLES},
 };
-use std::{collections::BTreeMap, f32::consts::TAU, sync::Arc};
+use std::{collections::BTreeMap, f32::consts::TAU};
 
 /// One cell of the lattice clads the stretch of wall whose middle lies in it.
 const CELL: f32 = 9.;
@@ -38,7 +38,7 @@ pub fn stream(
     land: &Continent,
     tile: &mut Tile,
     roles: &[Option<[usize; ROLES]>],
-    layers: &[Arc<TextureLayer>],
+    layers: &[WallRock],
     reserved: impl Fn(f32, f32) -> bool,
 ) -> EngineResult<()> {
     let (min, max) = (tile.min(), tile.max());

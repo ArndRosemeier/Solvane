@@ -1,14 +1,14 @@
 //! Large, solid facets where the smooth terrain would otherwise round
 //! over a crag. Build only on steep high ground, once on its tile worker.
 //! An entire tile shares one mesh per rock material, including collision.
-use super::fracture::{split, Light, Wash};
+use super::{fracture::{split, Light, Wash}, wall_rock::WallRock};
 use engine::{prelude::*, stream::Tile};
 use solvane_areas::{
     continent::Continent,
     noise::{hash3, noise2, Rng},
     recipes::{CLIFF, ROLES},
 };
-use std::{collections::BTreeMap, sync::Arc};
+use std::collections::BTreeMap;
 
 const SPACING: f32 = 14.;
 const REACH: f32 = 17.;
@@ -21,7 +21,7 @@ pub fn stream(
     land: &Continent,
     tile: &mut Tile,
     roles: &[Option<[usize; ROLES]>],
-    layers: &[Arc<TextureLayer>],
+    layers: &[WallRock],
     reserved: impl Fn(f32, f32) -> bool,
 ) -> EngineResult<()> {
     if layers.is_empty() {
