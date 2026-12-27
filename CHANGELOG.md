@@ -2,13 +2,20 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.953 (2026-12-27)
+## 0.954 (2026-12-27)
 
 - **Weapons while swimming and climbing.** The hands are open in the water and on a wall, so a weapon only stuck to the palm: a
   quarterstaff stood upright against a flat hand. Now weapons and shields hang on the back, small ones at the hip, as soon as one
   swims or climbs, and are back in the hand on firm ground. They lie on what one wears, whatever the people and the armour.
 - **Fighting in the water.** With a foe about, the weapon stays in the hand, held ready in a closed fist, and the legs swim. A
   long shaft points ahead beside the swimmer. Other players are seen the same way.
+
+## 0.953 (2026-12-27)
+
+- **Swimmers lie in the water, not on it.** Head and shoulders are out and the back is just under the surface. Before, the whole
+  back stood out of the water. This now fits every people: giants floated about a metre too high, halflings and goblins far too
+  low.
+- **In the sea a swimmer goes up and down with the waves** instead of a moment after them (Engine 0.605).
 
 ## 0.952 (2026-12-27)
 

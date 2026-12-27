@@ -247,6 +247,9 @@ pub fn player_rig_as(
     );
     let BakedClips { library, baked, started, } =
         bake_library_clips(&pack, book, &mut wanted, &mut model, &mut speeds, &own.sit_up, &travel_of)?;
+    if library {
+        lay_swimmers(&mut model, in_hand.iter().map(|(_, set)| set).chain([&own]))?;
+    }
     let scale = character.map_or(1.0, |(base, look)| base.scale(look));
     let body = Baked { model: &model, saddle: &saddle, speeds: &speeds, library, scale, file: &file };
     let strains: BTreeSet<String> = (in_hand.iter().map(|(_, set)| set))
@@ -590,6 +593,22 @@ fn climb_travel(hang: &[String], wall: &[&Vec<String>], pulls: &[&Vec<String>]) 
             clipbake::Travel::Ground
         }
     }
+}
+
+/// Lays the swim clips of `sets` as high in the water as they belong.
+fn lay_swimmers<'a>(model: &mut AnimatedModel, sets: impl Iterator<Item = &'a ClipSet>) -> EngineResult<()> {
+    use clipbake::InWater;
+    let clips: BTreeMap<&String, InWater> = sets
+        .flat_map(|s| {
+            let [tread, on, under] = &s.armed_swims;
+            [(&s.tread, InWater::Treads), (&s.swim_on, InWater::Strokes), (&s.swim_under, InWater::Dives), (tread, InWater::Treads), (on, InWater::Strokes), (under, InWater::Dives)]
+        })
+        .flat_map(|(names, how)| names.iter().map(move |n| (n, how)))
+        .collect();
+    for (name, how) in clips {
+        clipbake::lay_in_water(model, name, how).map_err(bad)?;
+    }
+    Ok(())
 }
 
 /// Bake the combat clips the rig wants from the encrypted library, and make the sit-down clip from the rise.
