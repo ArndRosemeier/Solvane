@@ -112,9 +112,10 @@ impl Rules {
         spell_share: f32,
     ) -> Result<Option<Recovered>, LoadError> {
         let r = self.recovery(how)?;
-        let Some(s) = stone.take() else {
+        let coin = self.coin_back(stone.as_ref(), how)?;
+        if stone.take().is_none() {
             return Ok(None);
-        };
+        }
         let share = match &r.debt_removed {
             DebtRemoved::Share(x) => *x,
             DebtRemoved::From(_) => spell_share,
@@ -122,9 +123,16 @@ impl Rules {
         let debt_off = self.forgive_debt(progress, share);
         Ok(Some(Recovered {
             how,
-            coin: if r.returns_coin { s.coin } else { 0 },
+            coin,
             debt_off,
         }))
+    }
+
+    /// The copper that recovering `stone` this way puts back into the purse.
+    /// It can pay for the recovery itself: whoever fell has an empty purse.
+    pub fn coin_back(&self, stone: Option<&Gravestone>, how: Recover) -> Result<u64, LoadError> {
+        let returns = self.recovery(how)?.returns_coin;
+        Ok(stone.filter(|_| returns).map_or(0, |s| s.coin))
     }
 
     fn recovery(&self, how: Recover) -> Result<&crate::world_rules::Recovery, LoadError> {

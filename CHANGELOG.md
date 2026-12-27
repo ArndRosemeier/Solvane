@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.982 (2026-12-27)
+
+- **A grave-keeper takes the tithe out of your gravestone.** After a fall your purse is empty because its coin lies in
+  the stone, so nobody could pay to have it brought back. Now the purse pays first, the coin in the stone pays what is
+  missing, and the rest comes back to you. A room at an inn works the same way. The window says how much the stone pays.
+
 ## 0.981 (2026-12-27)
 
 - Right-click loot in your satchel or an open bag to drop the stack at your feet.
