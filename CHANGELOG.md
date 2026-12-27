@@ -8,6 +8,15 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
   the stone, so nobody could pay to have it brought back. Now the purse pays first, the coin in the stone pays what is
   missing, and the rest comes back to you. A room at an inn works the same way. The window says how much the stone pays.
 
+## 0.983 (2026-12-28)
+
+- **Chests that look like loot hold loot.** The smugglers' big copper pay chest in Contraband Cove was only
+  scenery. Its lid now opens and there is something in it. The same goes for the two chests of the sunken ship
+  off the cove, the coin box at the drowned toll gate and the chest in Thornwall's boat cellar.
+- **What was plundered looks plundered.** The sea chests in the Silver Sovereign that never held anything stand open
+  and empty, and the quay and the travelling merchant show crates and sacks instead of a chest.
+- **An open chest is hollow.** Every opened dungeon chest had a solid, flickering top instead of an inside.
+
 ## 0.982 (2026-12-28)
 
 - **Damage over time is very hard to resist.** Spells and strikes of yours that hurt over time (Stinging Swarm, Moonfire,

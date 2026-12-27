@@ -25,6 +25,7 @@ JSON (market, streets, houses, fixtures, posts), to find a free place for the ne
 | `merry_go_round` | Brambleford, on the green | `towns/landmarks/brambleford/carousel.rs` |
 | `sundial` | Solkara, the Sun-Terrace, east of the road | `towns/landmarks/solkara/dial.rs` |
 | `geyser` | Sulfur Basin, west of the houses | `towns/landmarks/geyser.rs` |
+| `pay_chest` | Contraband Cove, under the sail: shut on the left, open on the right | `towns/landmarks/cinderwick/trail/cove/chest.rs` |
 | `balloon` | Wayfarer's Rest, south of the temple | `towns/landmarks/balloon.rs` |
 | `war_gong` | Grom-Vash, north-east edge of the market | `towns/landmarks/grom_vash/gong.rs` |
 | `sylvaris_summit` | Sylvaris: the gallery, spiral and crown on the heights, and the inverted palace (views in the canopy's metres, [pictures](../sylvaris_summit/README.md)) | `towns/canopy/summit.rs`, `palace.rs` |

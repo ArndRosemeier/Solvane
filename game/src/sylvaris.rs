@@ -322,7 +322,7 @@ pub(crate) fn treasure(
     land: &Continent,
     rules: &solvane_rules::Rules,
 ) -> Result<Vec<crate::dungeon::delves::treasure::Cache>, String> {
-    use solvane_rules::inventory::Thing;
+    use crate::dungeon::delves::treasure::{CacheLook, Fixed};
     let Some(g) = land
         .groves
         .iter()
@@ -330,30 +330,18 @@ pub(crate) fn treasure(
     else {
         return Ok(Vec::new());
     };
-    let mut caches = Vec::new();
-    for spec in &plan().caches {
-        let at = Vec3::from_array(g.origin) + Vec3::from_array(spec.at);
-        let region = &land.map.regions[land.region_index(at.x, at.z)];
-        let tradition = land.map.region_continent(region);
-        let seed = solvane_areas::noise::hash3(land.map.seed ^ 0x53594c, at.x as i64, at.z as i64);
-        let item = rules
-            .loot(
-                &solvane_rules::LootSource::Treasure {
-                    level: spec.level,
-                    region: tradition,
-                },
-                seed,
-            )
-            .and_then(|d| d.one())
-            .map_err(|e| format!("{}: {e}", spec.id))?;
-        caches.push(crate::dungeon::delves::treasure::Cache {
-            id: format!("sylvaris_{}", spec.id),
-            at: at.to_array(),
+    let fill = |spec: &Cache| {
+        let chest = Fixed {
+            id: &format!("sylvaris_{}", spec.id),
+            at: (Vec3::from_array(g.origin) + Vec3::from_array(spec.at)).to_array(),
             yaw_deg: spec.yaw,
-            reward: Thing::Gear(Box::new(item)),
-        });
-    }
-    Ok(caches)
+            level: spec.level,
+            look: CacheLook::Strongbox,
+            salt: 0x53594c,
+        };
+        chest.fill(land, rules)
+    };
+    plan().caches.iter().map(fill).collect()
 }
 
 /// Shader phase for the entire party. Only side channels use the change in flow.

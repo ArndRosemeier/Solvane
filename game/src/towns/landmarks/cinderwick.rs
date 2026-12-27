@@ -16,6 +16,7 @@ pub(in crate::towns) mod quays;
 mod roof;
 mod trail;
 pub(in crate::towns::landmarks) use trail::springs::bowl;
+pub(in crate::towns) use trail::cove::chest as pay_chest;
 
 fn iron() -> Color {
     rgb(74, 61, 57)
