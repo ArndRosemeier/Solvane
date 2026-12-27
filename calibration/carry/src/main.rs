@@ -5,7 +5,9 @@
 //! `CARRY=<class>:<main>[+<off>],...` who holds what (item bases of
 //! `data/items.json`); the default is one of every way of carrying.
 //! `CARRY_ACTS=<act>,...` of `stand`, `walk`, `run`, `ready` (a fight,
-//! standing), `fight_walk`, `fight_run`, `back` (default the first three).
+//! standing), `fight_walk`, `fight_run`, `back` (default the first three);
+//! in the water `tread`, `swim`, `dive` and the same with `fight_` before
+//! them; `climb`.
 //! `CARRY_YAWS=<degrees>,...` from where one looks (0 from before them, 90
 //! from their left; default `30,180,270`). `CARRY_PEOPLE=<people>-<f|m>`.
 //! `CARRY_NEAR=<metres>` how far the camera stands.
@@ -16,7 +18,7 @@ use engine::prelude::*;
 use solvane_game::bodies::{player_rig_as, Afloat, Arms, OnWall, PlayerRig};
 use solvane_game::character::Base;
 use solvane_game::clips::ClipBook;
-use solvane_game::held::{read_model, worn_grip};
+use solvane_game::held::{read_model, stow::{hands_busy, Rack}, worn_grip};
 use solvane_game::items_look::ItemLooks;
 use solvane_game::outfit::kit;
 use solvane_rules::inventory::{MAIN_HAND, OFF_HAND};
@@ -39,9 +41,29 @@ fn bad(e: impl std::fmt::Display) -> EngineError {
     EngineError::InvalidValue(e.to_string())
 }
 
-/// What an act is to the rig: metres a second, backwards, in a fight.
-fn act(name: &str) -> EngineResult<(f32, bool, bool)> {
-    Ok(match name {
+/// What an act is to the rig.
+#[derive(Clone, Copy, Default)]
+struct Act {
+    mps: f32,
+    back: bool,
+    fight: bool,
+    water: Afloat,
+    wall: OnWall,
+}
+
+fn act(name: &str) -> EngineResult<Act> {
+    let water = |mps, under, fight| Act { mps, fight, water: Afloat { swimming: true, under }, ..Act::default() };
+    let (mps, back, fight) = match name {
+        "tread" => return Ok(water(0.0, false, false)),
+        "swim" => return Ok(water(1.5, false, false)),
+        "dive" => return Ok(water(1.5, true, false)),
+        "fight_tread" => return Ok(water(0.0, false, true)),
+        "fight_swim" => return Ok(water(1.5, false, true)),
+        "fight_dive" => return Ok(water(1.5, true, true)),
+        "climb" => {
+            let wall = OnWall { climbing: true, up_mps: 0.6, ..OnWall::default() };
+            return Ok(Act { wall, ..Act::default() });
+        }
         "stand" => (0.0, false, false),
         "walk" => (1.5, false, false),
         "run" => (5.5, false, false),
@@ -50,10 +72,12 @@ fn act(name: &str) -> EngineResult<(f32, bool, bool)> {
         "fight_run" => (5.5, false, true),
         "back" => (1.5, true, true),
         _ => return Err(bad(format!("no act {name}"))),
-    })
+    };
+    Ok(Act { mps, back, fight, ..Act::default() })
 }
 
-type Part = (&'static str, Place, Mesh);
+/// A part, and its bone and place there: in the hand, and stowed.
+type Part = ([(&'static str, Place); 2], Mesh);
 
 /// One of the row: the moves, the dressed body and what is in its hands.
 struct Bearer {
@@ -76,6 +100,7 @@ fn bearer(rules: &Rules, looks: &ItemLooks, book: &ClipBook, base: &Base, who: &
     };
     let mut main = None;
     let mut held = vec![];
+    let mut rack = Rack::of(&body);
     for (slot, id) in [MAIN_HAND, OFF_HAND].into_iter().zip(items.split('+')) {
         let item = rules.base(id).map_err(bad)?;
         if slot == MAIN_HAND {
@@ -91,7 +116,9 @@ fn bearer(rules: &Rules, looks: &ItemLooks, book: &ClipBook, base: &Base, who: &
         let holds = book.holds_in(&book.way(arms.style, main.as_ref().map(|b| book.kind_of(b)))).unwrap_or_default();
         let (bone, at) = worn_grip(&rig.model, &m.marks, slot, item.kind == "shield", &holds)
             .ok_or_else(|| bad(format!("{id} does not fit the hand")))?;
-        held.extend(m.parts.into_iter().map(|p| (bone, at, p)));
+        let hand = (bone, at);
+        let away = looks.stow(rules, id).and_then(|s| rack.put(&m, s, slot != OFF_HAND)).unwrap_or(hand);
+        held.extend(m.parts.into_iter().map(|p| ([hand, away], p)));
     }
     Ok(Bearer { label: format!("{class}: {items}"), main, rig, body, held })
 }
@@ -117,6 +144,7 @@ fn main() -> EngineResult<()> {
     let near = env::number::<f32>("CARRY_NEAR");
     let of_act = SETTLE + HOLD * yaws.len() as u32;
     let mut bodies: Vec<EntityId> = vec![];
+    let mut parts: Vec<Vec<EntityId>> = vec![];
     let mut at = 0u32;
     let loaded = began.elapsed().as_secs_f32();
     let settings = Settings::default().vsync(false).quality(Quality::Low);
@@ -130,10 +158,7 @@ fn main() -> EngineResult<()> {
                 let body = world.spawn_animated_shared(b.body.clone(), Place::new(x, 0.0, 0.0))?;
                 b.rig.take_up(world, body, b.main.as_ref())?;
                 world.set_anim_graph(body, b.rig.graph())?;
-                for (bone, at, part) in &b.held {
-                    let part = world.spawn(part.clone());
-                    world.attach_to_bone(part, body, bone, *at)?;
-                }
+                parts.push(b.held.iter().map(|(_, part)| world.spawn(part.clone())).collect());
                 world.set_label(body, Label::new(b.label.clone()).size(13.0).above(2.3))?;
                 bodies.push(body);
             }
@@ -143,9 +168,16 @@ fn main() -> EngineResult<()> {
             world.report("shots", shots.map(|s| s.to_string()).collect::<Vec<_>>().join(","));
         }
         let (now, within) = ((at / of_act) as usize % acts.len(), at % of_act);
-        let (speed, back, fight) = acts[now];
-        for (body, b) in bodies.iter().zip(&row) {
-            b.rig.drive(world, *body, speed, back, fight, false, Afloat::default(), OnWall::default(), false)?;
+        let Act { mps, back, fight, water, wall } = acts[now];
+        for ((body, b), parts) in bodies.iter().zip(&row).zip(&parts) {
+            b.rig.drive(world, *body, mps, back, fight, false, water, wall, false)?;
+            if within == 0 {
+                let away = usize::from(hands_busy(water, wall, fight));
+                for ((places, _), part) in b.held.iter().zip(parts) {
+                    let (bone, at) = places[away];
+                    world.attach_to_bone(*part, *body, bone, at)?;
+                }
+            }
         }
         let yaw = yaws[(within.saturating_sub(SETTLE) / HOLD) as usize];
         // (Seen from the side, each turns where they stand, so none hides the next.)

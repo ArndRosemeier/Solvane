@@ -127,6 +127,8 @@ pub struct MobNet {
     #[serde(default, skip_serializing_if = "is_false")]
     pub underground: bool,
     #[serde(default, skip_serializing_if = "is_false")]
+    pub perched: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
     pub watch: bool,
 }
 
@@ -331,6 +333,7 @@ pub(super) fn mob_net(host: &Host, m: &Mob) -> MobNet {
         girth_m: (m.girth_m != super::host_room::PERSON_M).then_some(m.girth_m),
         aloft: m.aloft,
         underground: m.underground,
+        perched: m.perched,
         watch: host.camps.get(m.camp).is_some_and(|c| c.watch.is_some()),
     }
 }
@@ -357,6 +360,7 @@ fn parked_mob_net(unit: UnitId, now: f32) -> MobNet {
         girth_m: None,
         aloft: false,
         underground: false,
+        perched: false,
         watch: false,
     }
 }
@@ -372,6 +376,7 @@ fn mob_identity_changed(old: &MobNet, cur: &Mob) -> bool {
         || old.variant != cur.variant
         || old.wild != cur.wild
         || old.underground != cur.underground
+        || old.perched != cur.perched
 }
 
 /// `respawn_at` of a parked unit on the wire.
@@ -997,10 +1002,9 @@ impl Host {
                                 self.fight.set_team(id, team);
                             }
                         }
-                        if mob.underground {
-                            if let Some(m) = self.mobs.get_mut(&id) {
-                                m.underground = true;
-                            }
+                        if let Some(m) = self.mobs.get_mut(&id) {
+                            m.underground = mob.underground;
+                            m.perched = mob.perched;
                         }
                     }
                 }
@@ -1087,6 +1091,7 @@ impl Host {
             boss,
             seabed,
             underground: m.underground,
+            perched: m.perched,
             unit: u,
             camp: m.camp,
             variant: m.variant,
@@ -1110,6 +1115,7 @@ impl Host {
             flung: false,
             girth_m: super::host_room::PERSON_M,
             aside: Default::default(),
+            snag: Default::default(),
         });
         if m.camp != usize::MAX {
             self.camp_mobs.entry(m.camp).or_default().push(u);
@@ -1354,6 +1360,7 @@ pub fn follow(body: [f32; 3], to: [f32; 3], yaw_deg: f32, speed: f32, dt: f32) -
             yaw_deg,
             teleport: Some(to),
             act: LifeAct::Idle,
+            slip: None,
         };
     }
     // Catch up within about a tick and a half, never slower than it moves.
@@ -1372,6 +1379,7 @@ pub fn follow(body: [f32; 3], to: [f32; 3], yaw_deg: f32, speed: f32, dt: f32) -
         yaw_deg,
         teleport: None,
         act: LifeAct::Idle,
+        slip: None,
     }
 }
 

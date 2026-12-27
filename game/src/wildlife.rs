@@ -935,13 +935,7 @@ impl Wildlife {
                     // Round trunks and rocks, like the camps' mobs.
                     let (mut f, held) = match o.teleport {
                         Some(t) => (Vec3::from_array(t), false),
-                        None => crate::land::walk_body(
-                            world,
-                            b.feet,
-                            o.velocity,
-                            dt,
-                            crate::land::BODY_RADIUS_M,
-                        ),
+                        None => crate::land::ordered_step(world, b.feet, &o, dt, |p| ground(p.x, p.z)),
                     };
                     // Afloat in deep water (about a metre of beast: back and head out).
                     f.y = crate::land::afloat_y(

@@ -10,7 +10,7 @@
 
 mod carry;
 
-pub use carry::under_hand_m;
+pub use carry::{build_of, under_hand_m};
 
 use crate::clips::ClipBook;
 use actors_core::math::{quat_from_to, quat_mul};
@@ -969,13 +969,30 @@ mod tests {
         let mut library = ClipLibraryClips::load(pack, cliplib::INDEX).unwrap();
         let slot = |s: &str| book.shared[s].pick(0).to_string();
         let (tread, stroke, under) = (slot("swim.tread"), slot("swim.forward"), slot("swim.under"));
+        let armed: Vec<String> = (book.made.iter())
+            .filter(|(_, m)| [&tread, &stroke, &under].contains(&&m.body))
+            .map(|(n, _)| n.clone())
+            .collect();
+        assert!(armed.len() >= 12, "{armed:?}");
         let surface = Swim::for_height(Character::default().height).float_depth;
         let mut seen = 0;
         for (id, base) in Base::all(root).unwrap() {
             let mut model = base.crowd_model().unwrap();
-            add_library_clips(&mut model, &mut library, &[&tread, &stroke, &under], 30.).unwrap();
+            let parts = book.parts_of(&armed);
+            let parts: Vec<&str> = parts.iter().map(String::as_str).collect();
+            add_library_clips(&mut model, &mut library, &parts, 30.).unwrap();
+            // The same moves with a weapon in the hand lie as high.
+            finish(&mut model, &book, &armed).unwrap();
             for (name, how) in [(&tread, InWater::Treads), (&stroke, InWater::Strokes), (&under, InWater::Dives)] {
                 lay_in_water(&mut model, name, how).unwrap();
+                let pelvis = model.skeleton.joint_index("pelvis").unwrap();
+                let hips = |model: &AnimatedModel, n: &str| joint_heights(model, model.clips.iter().position(|c| c.name == n).unwrap(), pelvis);
+                let bare = hips(&model, name);
+                for with in armed.iter().filter(|a| book.made[*a].body == *name) {
+                    lay_in_water(&mut model, with, how).unwrap();
+                    let off = hips(&model, with).iter().zip(&bare).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+                    assert!(off < 0.03, "{id}: {with} lies {off} m off {name}");
+                }
             }
             let tall = base.height_m();
             // Over the surface, as shares of the body's height: the joint's

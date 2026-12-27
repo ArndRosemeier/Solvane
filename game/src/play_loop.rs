@@ -2748,7 +2748,7 @@ impl PlayLoop {
             let (mut f, held) = match o.teleport {
                 Some(t) => (Vec3::from_array(t) + step, false),
                 None if host.is_mirror() => (mb.feet + step, false),
-                None => land::walk_body(world, mb.feet, o.velocity, frame.dt, land::BODY_RADIUS_M),
+                None => land::ordered_step(world, mb.feet, &o, frame.dt, |p| map_towns.ground_under(p.to_array())),
             };
             mobs_held += held as u32;
             // A mob that stands still keeps its ground.
@@ -3786,7 +3786,11 @@ impl PlayLoop {
         if let (Some(h), Some(player)) = (in_hand.as_mut(), host.player(who)) {
             rig.take_up(world, me, solvane_game::held::base_in_hand(&host, player))?;
             let holds = rig.holds_now(host.fight().fights_close(player.unit));
-            h.sync(world, me, &rig.model, &host, player, holds)?;
+            let clothed = wardrobe.as_ref().and_then(|w| w.dressed()).unwrap_or_else(|| rig.model.clone());
+            let water = bodies::Afloat { swimming: state.swimming, under: state.head_under };
+            let stowed = hands_busy(water, bodies::OnWall::of(&state), in_fight);
+            let bearer = Bearer { model: &rig.model, clothed: &clothed, holds, stowed };
+            h.sync(world, me, bearer, &host, player)?;
         }
         // SOLVANE_VIEW=turn,pitch holds the camera turned and tilted (sky shots).
         if let Some((turn, pitch)) = shot_view {
@@ -4266,6 +4270,7 @@ impl PlayLoop {
                     switch_key: keys.get(Action::SwitchBar).as_str(),
                     auto_key: keys.get(Action::AutoAttack).as_str(),
                     sit_key: keys.get(Action::Sit).as_str(),
+                    walk_key: keys.get(Action::Walk).as_str(),
                     target_model,
                     target_people: target_model.and_then(|m| humanoids.people_of(m)),
                 },

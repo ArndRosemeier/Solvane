@@ -7,7 +7,7 @@
 //! Engine-free.
 
 use crate::host::front::FrontNews;
-use crate::host::{Event, Host, TICK_HZ};
+use crate::host::{hiding, Event, Hiding, Host, TICK_HZ};
 use crate::intent::PlayerId;
 use solvane_areas::SiteKind;
 use solvane_base::flat;
@@ -240,6 +240,8 @@ pub struct SlotView {
     /// An on/off power that is on now (a song, a form): using it turns it off.
     pub active: bool,
     pub description: String,
+    /// It hides whom it is cast on: the tooltip says what ends that.
+    pub hiding: Option<Hiding>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -255,6 +257,8 @@ pub struct BuffView {
     pub good: bool,
     /// A click on it ends it.
     pub can_end: bool,
+    /// It hides the player: the tooltip says what ends that.
+    pub hiding: Option<Hiding>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -441,6 +445,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
             } else {
                 a.description.clone()
             },
+            hiding: a.effects.statuses.iter().find_map(hiding),
         })
         .collect();
     let buffs = me
@@ -459,6 +464,7 @@ pub fn combat(host: &Host, who: PlayerId) -> Option<CombatView> {
                 total: def.duration,
                 good: f.unit(src).side() == me.side(),
                 can_end: f.can_cancel(p.unit, &def.id),
+                hiding: hiding(def),
             }
         })
         .collect();
@@ -1492,6 +1498,7 @@ mod tests {
         h.tick();
         let hide = shown(&h, rogue).into_iter().find(|b| b.status == "stealth").expect("Hide has an icon");
         assert!(hide.good && hide.can_end);
+        assert!(hide.hiding.is_some_and(|h| h.run_ends), "its tooltip says that a run ends it");
         let warrior = h.join_as("Brannoc", crate::host::Kit::new("warrior", "human", 20), [1.; 3], 0.).unwrap();
         let buffs = shown(&h, warrior);
         let iron = buffs.iter().find(|b| b.status == "iron_constitution").unwrap();
