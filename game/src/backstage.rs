@@ -34,8 +34,6 @@ fn covered_budget() -> Duration {
 }
 /// What Engine may upload in a covered frame.
 const COVERED_UPLOADS: Duration = Duration::from_millis(32);
-/// The main thread's share of a covered frame for a dungeon.
-const COVERED_DUNGEON: Duration = Duration::from_millis(12);
 /// The title room's space.
 const HALL: &str = "title hall";
 /// A start this near to where the world was made ready is the same start.
@@ -239,38 +237,52 @@ impl Backstage {
             self.feet = Some(feet);
             towns.prepare_start(feet)?;
         }
+        let budget = if covered { covered_budget() } else { BEHIND_TITLE };
+        let began = Instant::now();
+        loop {
+            let step = self.step_once(world, towns, dungeons, budget)?;
+            // (Hundreds of small things: one for each covered frame would
+            // take as many frames.)
+            if step != Step::Did || !covered || began.elapsed() >= budget {
+                return Ok(step == Step::Done);
+            }
+        }
+    }
+
+    /// One thing of what is left.
+    fn step_once(&mut self, world: &mut World, towns: &mut NearTowns, dungeons: &mut Dungeons, budget: Duration) -> EngineResult<Step> {
         self.step_ground(world)?;
         if !self.animals_ready {
             // The cats' crowds (a far model per coat).
             towns.prepare_animals(world)?;
             self.animals_ready = true;
-            return Ok(false);
+            return Ok(Step::Did);
         }
-        let budget = if covered { covered_budget() } else { BEHIND_TITLE };
         if self.loader.is_some() {
             self.step_land(world, budget)?;
             // (Before the land's first frame, which would ask for all of it.)
             self.step_ground(world)?;
-            return Ok(false);
+            return Ok(if self.loader.is_some() { Step::Waits } else { Step::Did });
         }
         let town = self.step_towns(world, towns, budget)?;
         if town == Step::Did {
-            return Ok(false);
+            return Ok(Step::Did);
         }
         let camps = self.step_camps(world)?;
         if camps == Step::Did {
-            return Ok(false);
+            return Ok(Step::Did);
         }
-        let caves = self.step_dungeons(world, dungeons, covered)?;
+        let caves = self.step_dungeons(world, dungeons)?;
         if caves == Step::Did {
-            return Ok(false);
+            return Ok(Step::Did);
         }
         let wonders = self.step_wonders(world)?;
         let waits = [(town, Phase::Towns), (camps, Phase::Camps), (caves, Phase::Dungeons), (wonders, Phase::Wonders)];
         if let Some((_, phase)) = waits.into_iter().find(|(s, _)| *s == Step::Waits) {
             tell(world, phase);
+            return Ok(Step::Waits);
         }
-        Ok([town, camps, caves, wonders].iter().all(|s| *s == Step::Done))
+        Ok(if wonders == Step::Done { Step::Done } else { Step::Did })
     }
 
     /// The ground round the start from the disk, where it is kept. The
@@ -360,12 +372,12 @@ impl Backstage {
 
     /// The dungeons one can see from the start; every other one is furnished
     /// when somebody comes near it.
-    fn step_dungeons(&mut self, world: &mut World, dungeons: &mut Dungeons, covered: bool) -> EngineResult<Step> {
+    fn step_dungeons(&mut self, world: &mut World, dungeons: &mut Dungeons) -> EngineResult<Step> {
         let Some(feet) = self.feet else { return Ok(Step::Waits) };
         if dungeons.ready_near(feet) {
             return Ok(Step::Done);
         }
-        let share = if covered { Share::covered(COVERED_DUNGEON) } else { Share::SEEN };
+        let share = if world.loading_shown() { Share::covered(covered_budget()) } else { Share::SEEN };
         let fires = dungeons.step(world, &[feet], share, false)?;
         self.shown.emitters.extend(fires.into_iter().map(|(kind, at)| (kind.to_string(), at)));
         Ok(if dungeons.making() { Step::Waits } else { Step::Did })

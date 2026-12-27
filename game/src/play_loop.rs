@@ -2628,7 +2628,12 @@ impl PlayLoop {
             })
             .map(|(_, w)| w.creature.clone())
             .collect();
-        out.extend(folk.pending_watches().iter().map(|w| w.creature.clone()));
+        // (A far town drawn already has its guards asleep: nobody waits for them.)
+        let near = |w: &&solvane_game::townsfolk::NewWatch| {
+            let [x, z] = w.centre;
+            flat::dist([x as f32, z as f32], at) < HUMANOID_PREPARE_M
+        };
+        out.extend(folk.pending_watches().iter().filter(near).map(|w| w.creature.clone()));
         out
     }
 

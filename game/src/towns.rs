@@ -1708,11 +1708,13 @@ impl NearTowns {
         }
         let t = std::time::Instant::now();
         // (Behind the title room the frames are seen.)
-        let slice = if world.loading_shown() { Self::loading_slice(budget) } else { HandOver::default() };
+        let covered = world.loading_shown();
+        let slice = if covered { Self::loading_slice(budget) } else { HandOver::default() };
         let mut came = Vec::new();
         let done = loop {
-            // One slice of an arriving town a call: the renderer uploads it
-            // in the next frame (many slices in one frame held it for 5 s).
+            // One slice of an arriving town a call where the frame is seen:
+            // the renderer uploads it in the next one. (Behind the loading
+            // screen it uploads over as many frames as it needs.)
             let sliced = (self.stage.iter()).any(|s| matches!(s, Stage::Arriving(..)));
             came.extend(self.update_slice(world, &[feet], slice)?);
             if !self.pending_near(feet) {
@@ -1720,7 +1722,7 @@ impl NearTowns {
             }
             let building =
                 (self.stage.iter()).any(|s| matches!(s, Stage::Building(b) if !b.is_finished()));
-            if building || sliced || t.elapsed() >= budget {
+            if building || (sliced && !covered) || t.elapsed() >= budget {
                 break false;
             }
         };

@@ -47,7 +47,7 @@ use solvane_areas::dungeon::Warren;
 use solvane_areas::world::WorldMap;
 use solvane_rules::quests::{Person, QuestBook};
 use solvane_rules::save::{Body, Look};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
@@ -660,6 +660,7 @@ fn post_spot_raw(plan: &TownPlan, kind: &str, nth: usize) -> Option<[f64; 3]> {
     }
 }
 
+#[derive(engine_shelf::Keep)]
 struct BuiltGiver {
     id: String,
     model: Arc<AnimatedModel>,
@@ -725,6 +726,31 @@ pub struct NewWatch {
     pub posts: Vec<([f64; 2], f64)>,
     pub centre: [f64; 2],
     pub radius: f64,
+}
+
+/// A town whose people are to be dressed when their turn comes.
+struct ToDress {
+    place: String,
+    people: String,
+    givers: Vec<Person>,
+    recruits: BTreeMap<String, Look>,
+}
+
+impl ToDress {
+    /// Dresses them, or takes them from the disk where an earlier start
+    /// dressed the same people ([`crate::shelf`]).
+    fn dress(self, root: PathBuf, spec: Arc<FolkSpec>) -> Result<Built, String> {
+        let _timed = crate::loading::timeline::span(format!("townsfolk {}", self.place));
+        let started = std::time::Instant::now();
+        // Whoever has a post there, and the recruits as they look by now.
+        // (All else comes from the game's files.)
+        let who: Vec<_> = (self.givers.iter()).map(|p| (&p.id, &p.people, &p.body, self.recruits.get(&p.id))).collect();
+        let print = engine_shelf::Print::default().and(&serde_json::to_vec(&who).map_err(|e| e.to_string())?);
+        let ToDress { place, people, givers, recruits } = self;
+        let givers = crate::shelf::fetch(&format!("folk {place}"), print, || build(root, spec, givers, recruits))?;
+        let seconds = started.elapsed().as_secs_f32();
+        Ok(Built { people, givers, seconds })
+    }
 }
 
 /// A drawn town waiting for its people to be dressed.
@@ -855,11 +881,9 @@ fn by_base(givers: &[Person]) -> BTreeMap<(&str, Body), Vec<&Person>> {
 fn build(
     root: PathBuf,
     spec: Arc<FolkSpec>,
-    people: String,
     givers: Vec<Person>,
     recruits: BTreeMap<String, Look>,
-) -> Result<Built, String> {
-    let started = std::time::Instant::now();
+) -> Result<Vec<BuiltGiver>, String> {
     let assets = crate::bodies::assets(&root);
     let mut out_givers = vec![];
     for ((race, body), mine) in by_base(&givers) {
@@ -889,11 +913,7 @@ fn build(
             });
         }
     }
-    Ok(Built {
-        people,
-        givers: out_givers,
-        seconds: started.elapsed().as_secs_f32(),
-    })
+    Ok(out_givers)
 }
 
 /// Files the town's people need that are not there: the work clips' pack
@@ -947,6 +967,9 @@ pub struct Folk {
     /// Towns whose people are being dressed (on a thread).
     // Mutate only via Folk::town_drawn, Folk::tick and Folk::town_gone.
     building: BTreeMap<String, Receiver<Result<Built, String>>>,
+    /// Towns whose turn comes when that is done: one is dressed at a time,
+    /// the first to be drawn (the nearest) first.
+    to_dress: VecDeque<ToDress>,
     waiting: Vec<Waiting>,
     givers: Vec<Giver>,
     /// Towns whose watch was handed out (once: the guards stay with the
@@ -972,6 +995,7 @@ impl Folk {
             absent: BTreeSet::new(),
             giver_models: BTreeMap::new(),
             building: BTreeMap::new(),
+            to_dress: VecDeque::new(),
             waiting: vec![],
             givers: vec![],
             watched: BTreeSet::new(),
@@ -1160,29 +1184,43 @@ impl Folk {
         // Only this town's people are dressed: each is a full character
         // (about half a gigabyte while dressed), and a people's towns hold
         // a dozen and more of them between vendors and quest givers.
-        if !self.giver_models.contains_key(place) && !self.building.contains_key(place) {
-            let (tx, rx) = channel();
-            let (root, spec) = (self.root.clone(), self.spec.clone());
-            let givers = posts.iter().map(|(p, _)| p.clone()).collect();
-            let recruits = self
-                .recruits
-                .iter()
+        let known = self.giver_models.contains_key(place) || self.building.contains_key(place);
+        if !known && !self.to_dress.iter().any(|t| t.place == place) {
+            let recruits = (self.recruits.iter())
                 .filter(|(_, r)| r.person.town == place)
                 .map(|(id, r)| (id.clone(), r.look.clone()))
                 .collect();
-            let who = people.clone();
-            engine::parallel::spawn_background(format!("townsfolk {people}"), move || {
-                let _timed = crate::loading::timeline::span(format!("townsfolk {who}"));
-                let _ = tx.send(build(root, spec, who, givers, recruits));
-            })
-            .map_err(|e| e.to_string())?;
-            self.building.insert(place.to_string(), rx);
+            self.to_dress.push_back(ToDress {
+                place: place.to_string(),
+                people,
+                givers: posts.iter().map(|(p, _)| p.clone()).collect(),
+                recruits,
+            });
+            self.dress_next()?;
         }
         self.waiting.push(Waiting {
             posts,
             place: place.to_string(),
             planned,
         });
+        Ok(())
+    }
+
+    /// Has a thread dress the next town's people, if it is free.
+    fn dress_next(&mut self) -> Result<(), String> {
+        if !self.building.is_empty() {
+            return Ok(());
+        }
+        let Some(next) = self.to_dress.pop_front() else {
+            return Ok(());
+        };
+        let (tx, rx) = channel();
+        let (root, spec, place) = (self.root.clone(), self.spec.clone(), next.place.clone());
+        engine::parallel::spawn_background(format!("townsfolk {place}"), move || {
+            let _ = tx.send(next.dress(root, spec));
+        })
+        .map_err(|e| e.to_string())?;
+        self.building.insert(place, rx);
         Ok(())
     }
 
@@ -1211,6 +1249,7 @@ impl Folk {
             self.dressed_s.insert(built.people.clone(), built.seconds);
             self.giver_models.insert(place, built.givers);
         }
+        self.dress_next().map_err(EngineError::InvalidValue)?;
         let mut i = 0;
         while i < self.waiting.len() {
             if self.giver_models.contains_key(&self.waiting[i].place) {
@@ -1297,6 +1336,7 @@ impl Folk {
         // Disconnect the worker too. A result sent after we leave is dropped
         // on its thread and cannot populate a later visit to the same town.
         self.building.remove(place);
+        self.to_dress.retain(|t| t.place != place);
         self.waiting.retain(|w| w.place != place);
         for g in self.givers.iter().filter(|g| g.town == place) {
             if let Some(entity) = g.entity {
@@ -1342,7 +1382,7 @@ impl Folk {
 
     /// True while a people's persons are being dressed.
     pub fn dressing(&self) -> bool {
-        !self.building.is_empty()
+        !self.building.is_empty() || !self.to_dress.is_empty()
     }
 }
 
