@@ -1182,7 +1182,9 @@ mod tests {
                 .count()
         };
         for q in &book.file.quests {
-            for s in q.steps.iter().filter(|s| s.kind == solvane_rules::quests::StepKind::Kill && s.count > 1) {
+            // A war (`place` is its camp) sends wave after wave.
+            let bounded = |s: &&solvane_rules::quests::Step| s.kind == solvane_rules::quests::StepKind::Kill && s.count > 1 && s.place.is_none();
+            for s in q.steps.iter().filter(bounded) {
                 if s.targets.iter().any(|t| recipes.contains(&format!("\"{t}\""))) {
                     continue;
                 }
