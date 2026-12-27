@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.952 (2026-12-27)
+
+- **The banded cliffs of the Red Crags are whole.** The broken blocks in them were plain red and looked like a patchwork of dark
+  rectangles. They now wear the bands of the wall they stand in, and so do ledges and outcrops.
+- **No more dotted sun.** Behind clouds the sun and the moons showed as a heap of pale dots. They are clean discs behind thin
+  cloud and gone behind thick cloud.
+- **Steam is soft.** The Steaming Terraces blew out puffs with hard, cut-out edges.
+
 ## 0.951 (2026-12-27)
 
 - **The Winter Moot looks its part.** The candles on its counters burned with plain cones: now wax has run down their sides and
