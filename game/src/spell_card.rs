@@ -271,10 +271,11 @@ impl PetInfo {
         let h = 760.0_f32.min(size.y - 60.0);
         let rect = Rect::from_center_size(pos2(size.x * 0.5, size.y * 0.5), vec2(w, h));
         let title = p.name.clone();
-        // The panel is glass: darken the page under it well, so its text
-        // does not show through (the window's own modal dim is lighter).
-        ui.dim(0.9);
-        let win = ui.window(Window::titled(("pet-info", p.id.as_str()), rect, &title).modal());
+        // A question about the page it was opened from. The panel is glass:
+        // darken that page well, so its text does not show through.
+        let win = ui.window(
+            Window::titled(("pet-info", p.id.as_str()), rect, &title).modal().over_page().dim(0.95),
+        );
         let mut items = vec![
             Item::Para(
                 format!("{}, at your level {}", p.kind, p.level),

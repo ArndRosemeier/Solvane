@@ -17,6 +17,11 @@
 //! button and takes Escape when it is on top. So nothing here lays a floor
 //! by hand (`ui.block`) or reads the Escape key itself: the game asks
 //! `frame.ui.escape_for_game()`.
+//!
+//! The page rule (Arnd, 2026-12-27: the ability window "often collides with
+//! other UI elements"): a window takes the screen. Engine clears what was
+//! drawn before it, so a `ui.dim` just above `ui.window` is lost: the window
+//! says how dark it gets (`Window::dim`).
 
 
 /// egui pointer calls that read a button, whoever is on top.
@@ -132,6 +137,21 @@ fn windows_go_through_ui_window() {
          (its `closed` is the close button or Escape), frame.ui.escape_for_game() and ui.text_field:\n{}",
         bad.join("\n")
     );
+}
+
+#[test]
+fn a_window_says_itself_how_dark_it_gets_behind_it() {
+    let mut bad = vec![];
+    for p in sources() {
+        let text = std::fs::read_to_string(&p).unwrap();
+        for (i, _) in text.match_indices("ui.dim") {
+            let near: Vec<&str> = text[i..].lines().take(4).collect();
+            if near.iter().any(|l| l.contains(".window(")) && !p.ends_with("click_rule.rs") {
+                bad.push(format!("{}:{}", p.display(), text[..i].lines().count()));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "dimmed before the window, which clears it; use Window::dim:\n{}", bad.join("\n"));
 }
 
 #[test]

@@ -1199,7 +1199,7 @@ impl AugmentUi {
         let r = Rect::from_center_size(pos2(size.x * 0.5, 430.0), vec2(820.0, 470.0));
         let title = format!("Change {}?", ab.name);
         if ui
-            .window(Window::titled("aug-confirm", r, &title).modal().no_close_button())
+            .window(Window::titled("aug-confirm", r, &title).modal().over_page().no_close_button())
             .closed
         {
             self.confirm = false;

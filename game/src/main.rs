@@ -4667,7 +4667,7 @@ fn people_menu(
     let s = ui.size();
     let rows = peoples.len().div_ceil(2) as f32;
     let h = 150.0 + (rows + 1.0) * 62.0;
-    let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.45), vec2(560.0, h));
+    let panel = top_bar::page(s, vec2(560.0, h));
     let closed = ui
         .window(engine::ui_skin::Window::titled("people_menu", panel, title).no_close_button())
         .closed;
@@ -4705,7 +4705,7 @@ fn place_menu(
     let ui = frame.ui.skin(skin, now).design_height(900.0);
     let s = ui.size();
     let h = 150.0 + places.len() as f32 * 62.0;
-    let panel = Rect::from_center_size(pos2(s.x * 0.5, s.y * 0.42), vec2(380.0, h));
+    let panel = top_bar::page(s, vec2(380.0, h));
     let closed = ui
         .window(engine::ui_skin::Window::titled("place_menu", panel, title).no_close_button())
         .closed;

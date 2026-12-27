@@ -77,7 +77,7 @@ fn button_center(at: Pos2, i: usize) -> Pos2 {
 
 // At 900 design units the minimap's clock ends at 278. Keep the title
 // reachable on a narrower screen and when unfolding at the bottom edge.
-fn bounds(screen: Vec2, position: Option<Pos2>, folded: bool) -> Rect {
+pub(crate) fn bounds(screen: Vec2, position: Option<Pos2>, folded: bool) -> Rect {
     let size = vec2(WIDTH, if folded { 49.0 } else { 112.0 });
     let default = pos2(screen.x - WIDTH - 24.0, 298.0);
     let at = position.unwrap_or(default);

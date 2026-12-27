@@ -2,6 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.971 (2026-12-27)
+
+- **Windows no longer collide with anything.** While a window is open (an ability with its training room, the
+  journal, the bags, a shop, the map, a talk) the portraits, minimap, chat, quest list and names over people
+  step aside, and come back when it closes. The row of window buttons stays with every window but a question.
+- **One window at a time.** Opening a window closes the one before it. A question about a window ("Change it?",
+  a pet's page) still lies over that window, which goes dark behind it.
+- An ability's window is larger, and every window stands in the middle, below the window buttons.
+- Loot, the pet's orders, a companion's orders and "would like to trade" stay beside the action, each in a place
+  where it covers no other part of the screen (Engine 0.612).
+- Sunbeams and the glow of lamps in the air cost less where the view is short: indoors, underground, at one's
+  feet. Nothing looks different (Engine 0.613).
+
 ## 0.970 (2026-12-27)
 
 - In the quest journal (J), select a suggested job marked **Next** or **From Lv** and choose **Dismiss lead**.

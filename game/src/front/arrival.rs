@@ -136,9 +136,9 @@ impl Arrival {
             return;
         }
         let rect = Rect::from_center_size((ui.size() * 0.5).to_pos2(), vec2(1170., 712.));
-        ui.dim(0.92);
-        let win =
-            ui.window(Window::titled("arrival-info", rect, "Arrival and faction standing").modal());
+        let win = ui.window(
+            Window::titled("arrival-info", rect, "Arrival and faction standing").modal().dim(0.96),
+        );
         let at = rect.min + vec2(42., 74.);
         let start = &self.start[&d.people];
         let patron = d

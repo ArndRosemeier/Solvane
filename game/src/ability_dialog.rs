@@ -219,11 +219,8 @@ impl AbilityDialog {
 
     /// The window and its pane on a canvas of `size` design units.
     pub fn layout(size: Vec2) -> (Rect, Rect) {
-        // Between the window buttons at the top and the hotbar at the bottom.
-        let (top, bottom) = (TOP_CLEAR, (size.y - BOTTOM_CLEAR).max(TOP_CLEAR + 300.0));
-        let w = 1240.0_f32.min(size.x - 60.0);
-        let h = 720.0_f32.min(bottom - top);
-        let win = Rect::from_center_size(pos2(size.x * 0.5, (top + bottom) * 0.5), vec2(w, h));
+        let win = crate::top_bar::page(size, vec2(1240.0, 760.0));
+        let w = win.width();
         let left = (w * 0.34).clamp(300.0, 420.0);
         let pane = Rect::from_min_max(
             pos2(win.min.x + left + 30.0, win.min.y + 62.0),
@@ -253,10 +250,10 @@ impl AbilityDialog {
         let (win, pane) = Self::layout(size);
         let title = s.details.name.clone();
         // Its words must read over a sunlit street too (a modal window alone dims by half).
-        ui.dim_around(pane, 0.6);
         let w = ui.window(
             Window::titled(("ability-dialog", s.id.as_str()), win, &title)
                 .modal()
+                .dim(0.82)
                 .pane(pane),
         );
         let comparison = self.comparison.as_mut().filter(|c| c.id == s.id);
@@ -574,11 +571,6 @@ pub struct DemoStep {
 /// moves on anyway (a slow machine, a refused ability).
 const DEMO_GIVE_UP_S: f32 = 150.0;
 
-/// Room the dialog leaves for the window buttons at the top of the screen.
-const TOP_CLEAR: f32 = 70.0;
-/// Room it leaves for the hotbar at the bottom.
-const BOTTOM_CLEAR: f32 = 150.0;
-
 impl DialogDemo {
     pub fn from_settings() -> Result<Option<DialogDemo>, String> {
         if engine::env::text("SOLVANE_DEMO").as_deref() != Some("dialog") {
@@ -729,11 +721,6 @@ mod tests {
             assert!(
                 pane.width() > 400.0 && pane.height() > 400.0,
                 "{size:?}: {pane:?}"
-            );
-            assert!(win.min.x >= 0.0 && win.max.x <= size.x);
-            assert!(
-                win.min.y >= TOP_CLEAR && win.max.y <= size.y - BOTTOM_CLEAR,
-                "{size:?}: {win:?}"
             );
         }
     }

@@ -15,7 +15,7 @@ use super::{coins_left, first_name, rgb32, TradeUi, CELL_KEY};
 use crate::host::{Event, ExchangeOp};
 use crate::intent::{Intent, PlayerId};
 use crate::item_view::{rarity_rgb, Card, ExchangeView, OfferView};
-use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
+use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Vec2};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, Window};
 
@@ -78,6 +78,11 @@ pub fn exchange_line(
         }
         _ => None,
     }
+}
+
+/// Where the question "trade?" hangs: under the target frame.
+pub(crate) fn ask_place(screen: Vec2) -> Rect {
+    Rect::from_center_size(pos2(screen.x * 0.5, 364.0), vec2(460.0, 150.0))
 }
 
 impl TradeUi {
@@ -289,7 +294,7 @@ impl TradeUi {
         let skin = self.skin.clone();
         let ui = frame.ui.skin(&skin, frame.time).design_height(900.0);
         let size = ui.size();
-        let r = Rect::from_center_size(pos2(size.x * 0.5, 210.0), vec2(460.0, 150.0));
+        let r = ask_place(size);
         // Escape calls it off, like the card's own answer.
         if ui
             .window(Window::glass("exchange-ask", r, [8.0; 4]).no_close_button())

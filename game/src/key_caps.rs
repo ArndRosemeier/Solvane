@@ -60,6 +60,9 @@ pub fn draw(ui: &SkinUi, at: Pos2, line: &str, style: &str) {
 /// What `key` (its name) does to the thing in reach, over the action bar:
 /// the one prompt for people, desks, vaults, shops and things to inspect.
 pub fn prompt(ui: &SkinUi, key: &str, action: &str) {
+    if ui.page_open() {
+        return; // a window has the screen, and the key is its own
+    }
     let line = format!("[{key}]  {action}");
     let wide: f32 = pieces(&line).into_iter().map(|p| width(ui, p, "tip")).sum();
     let size = ui.size();

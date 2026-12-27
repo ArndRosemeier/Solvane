@@ -700,7 +700,8 @@ impl PlayLoop {
             move_player_out,
             &mut marks_numbers_chart_out,
         )?;
-        self.gate_and_menus(world, frame, t, intents_out, levels_out)?;
+        // Doorways open, turn and close.
+        self.doorways.update(world, t.now)?;
         self.demo_checks(world, frame, t, move_player_out)?;
         self.film(world, frame, t.me, move_player_out.feet)?;
         self.portal_demo(world, frame, t, move_player_out, report_motion_out)?;
@@ -730,6 +731,8 @@ impl PlayLoop {
             &mut loot_and_trade_out,
             map_floor.as_ref(),
         )?;
+        // Pages are drawn after the HUD and its panels: they take the screen.
+        self.gate_and_menus(frame, t, intents_out, levels_out);
         self.top_bar(world, frame, t, levels_out, move_player_out)?;
         self.dialog_demo(world, t)?;
         self.newcomer(world, t);
@@ -1255,7 +1258,7 @@ impl PlayLoop {
         t: &mut Tick,
     ) -> EngineResult<IntentsOut> {
         let PlayLoop { ref mut character, ref mut cheat_ui, mut clock_s, companion, demo,
-            ref mut host, ref mut inv_ui, ref mut map_ui, ref mut party_ui, mut paused,
+            ref mut host, ref mut party_ui, mut paused,
             mut played_s, ref mut roster, rules, ref mut session, session_start_played_s,
             mut since_save, sky_speed, ref mut spells, who, .. } = *self;
         let Tick { ref mut parts, .. } = *t;
@@ -1278,7 +1281,7 @@ impl PlayLoop {
             (unit.target().is_some(), unit.uses_reserves())
         });
         let show_chat = !demo && (party || meditation)
-            && !paused && !inv_ui.open && !map_ui.open && !cheat_ui.open;
+            && !paused && !frame.ui.page_open();
         let chatting = party_ui.keys(
             frame,
             show_chat && host.player(who).is_some_and(|p| p.dead_since.is_none()),
@@ -1699,7 +1702,8 @@ impl PlayLoop {
         // A click on a person last frame stands in for the Talk key once (and
         // is dropped if chat or a menu took the frame).
         let talk_clicked = talk_click.take_press();
-        if !demo && !paused && !chatting {
+        // Under a question on screen (a modal window) no key opens another window.
+        if !demo && !paused && !chatting && !frame.ui.modal_window_open() {
             let me_xz = world.world_transform(me)?.w_axis.truncate();
             map_ui.keys(frame, [me_xz.x, me_xz.z], keys.get(Action::Map));
             inv_ui.keys(
@@ -4534,21 +4538,18 @@ impl PlayLoop {
     /// Doorways, the Gate and the portal and illusion menus.
     fn gate_and_menus(
         &mut self,
-        world: &mut World,
         frame: &Frame,
         t: &mut Tick,
         intents_out: &mut IntentsOut,
         levels_out: &mut LevelsOut,
-    ) -> EngineResult<()> {
-        let PlayLoop { mut cheat_gate, ref mut combat_hud, demo, ref mut doorways, ref mut gate,
+    ) {
+        let PlayLoop { mut cheat_gate, ref mut combat_hud, demo, ref mut gate,
             ref mut gate_spells, ref mut host, ref mut illusion_menu, ref mut kit,
             ref mut menu_skin, paused, ref mut portal_menu, rules, ref mut session,
             ref mut slot_ids, who, .. } = *self;
         let Tick { now, .. } = *t;
         let IntentsOut { chatting, .. } = *intents_out;
         let LevelsOut { ref mut keys, .. } = *levels_out;
-        // Doorways open, turn and close; a portal spell asks where to go.
-        doorways.update(world, now)?;
         // The Gate picked in the cheat menu, once the GM powers are on the bar.
         if cheat_gate {
             if let Some(id) = (slot_ids.iter()).find(|id| gate_spells.contains(*id)) {
@@ -4644,7 +4645,6 @@ impl PlayLoop {
             }
         }
         self.cheat_gate = cheat_gate;
-        Ok(())
     }
 
     /// SOLVANE_DEMO=film: the film's camera, its clock, weather and HUD.
