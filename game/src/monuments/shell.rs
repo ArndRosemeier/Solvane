@@ -393,13 +393,15 @@ fn torn_end(face: &Face, m: &mut Mesh, rng: &mut Rng) -> EngineResult<()> {
     for i in 0..STONES {
         let a = -PI * 0.56 + PI * 1.12 * i as f32 / (STONES - 1) as f32;
         for (ring, inward) in [(0, 0.9), (1, 2.5), (2, 4.1)] {
-            let long = rng.range([0.7, 3.4 - ring as f32 * 0.8]);
+            // In whole steps, each stone a little past its neighbours: no two
+            // that lap begin or end in one plane.
+            let long = (rng.range([0.7, 3.4 - ring as f32 * 0.8]) / 0.11).round() * 0.11;
             let [across, along, out] = face.axes(a, b);
             let half = Vec3::new(
                 // Nor as wide as the one behind it: their sides would be one plane.
                 (0.85 + 0.021 * ((i * 7 + ring * 5) % 12) as f32) * (1. - inward * 0.035),
                 // Neighbours lap: no two next to each other are as deep or as thick.
-                long * 0.5 + 0.4 + 0.012 * ((i + 2 * ring) % 4) as f32,
+                long * 0.5 + 0.4 + 0.012 * (i % 3 + 3 * ring) as f32,
                 0.86 + 0.012 * (i % 2) as f32,
             );
             face.lay(
@@ -472,7 +474,8 @@ fn torn_floor(face: &Face, m: &mut Mesh, rng: &mut Rng) -> EngineResult<()> {
         let out = Vec3::new(a.sin(), a.cos(), 0.);
         let p = Vec3::new(x, y, 0.) - mid + out * (r + 0.5);
         let half = Vec3::new(PI * r / STONES as f32, rng.range([0.8, 1.15]), 1.2);
-        let proud = rng.range([0.9, 1.5]);
+        // (Neighbours lap, so no two of them stand out alike.)
+        let proud = (rng.range([0.9, 1.5]) / 0.02).round() * 0.02 + 0.01 * (i % 2) as f32;
         face.lay(m, at(p, proud), [Vec3::new(out.y, -out.x, 0.), out, Vec3::Z], half)?;
     }
     Ok(())

@@ -251,7 +251,12 @@ fn no_wonder_hangs_in_the_air_or_flickers() -> EngineResult<()> {
         let prepared = crate::wonders::prepare(&file, &warrens).unwrap();
         let mut world = World::new();
         crate::wonders::Wonders::spawn(&mut world, prepared, warrens)?;
-        faults += crate::faults::count(w.id(), &world, &|p| in_rock(w, &earth, p));
+        let (rock, scan) = (|p: Vec3| in_rock(w, &earth, p), engine::world::WorldScan::default());
+        // The rim of a crack in a roof is made for the eye below it.
+        let no_eye_above = |p: Vec3| rock(p) || !crate::faults::seen_from_above(&rock, p);
+        faults += crate::faults::hanging(w.id(), &world, &rock, scan)
+            + crate::faults::flickering(w.id(), &world, &rock, scan, 0.02)
+            + crate::faults::inside_out(w.id(), &world, &scan, (&[], Vec3::ZERO), &no_eye_above);
     }
     assert_eq!(faults, 0, "faults printed above");
     Ok(())

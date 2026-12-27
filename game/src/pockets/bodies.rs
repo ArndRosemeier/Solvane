@@ -3,7 +3,7 @@
 //! so a new prop is solid unless `prop_bodies` names it as one that gives way.
 
 use super::{PocketAssets, PreparedLod, POCKET_PROP_FILES};
-use crate::land::{made_body, rock_body_of, Footing};
+use crate::land::{made_body, Footing};
 use crate::prop_bodies::{solids, PropBodies};
 use engine::solids::Solid;
 use engine::prelude::*;
@@ -50,13 +50,16 @@ impl Bodies {
         let props = PropBodies::of_files(POCKET_PROP_FILES, &assets.props)?;
         let mut out = Self { props, ..Self::default() };
         let far = |lod: &PreparedLod| lod.levels.last().map(|(m, _)| m.clone());
+        // Rocks stand here by the dozen and some taller than a walker, so theirs is
+        // fitted closely, to the near shape: a corner of it stands out of the far one.
+        let near = |lod: &PreparedLod| lod.levels.first().map(|(m, _)| m.clone());
         let mut add = |names: &[&'static str], body: &dyn Fn(&PreparedLod) -> Footing| {
             for name in names {
                 let set = assets.family(name).unwrap_or_default();
                 out.lods.insert(name, set.iter().map(body).collect());
             }
         };
-        add(&ROCKS, &|lod| far(lod).map_or(Footing::None, |m| rock_body_of(m.built())));
+        add(&ROCKS, &|lod| near(lod).map_or(Footing::None, |m| made_body(m.built(), 0.3)));
         add(&LYING, &|lod| far(lod).map_or(Footing::None, |m| made_body(m.built(), 0.35)));
         add(&STANDING, &|lod| Footing::Trunk { radius: lod.trunk_radius, height: TRUNK_M });
         Ok(out)

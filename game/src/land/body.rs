@@ -41,7 +41,7 @@ pub(super) fn grown(mesh: &Mesh, layers: usize) -> Footing {
 }
 
 /// [`grown`], of a mesh that is built already.
-pub(super) fn grown_of(built: &BuiltMesh, layers: usize) -> Footing {
+fn grown_of(built: &BuiltMesh, layers: usize) -> Footing {
     let corners: Vec<Vec3> = built.indices.iter().map(|i| built.positions[*i as usize]).collect();
     let (low, high) = corners.iter().fold((f32::MAX, f32::MIN), |(a, b), p| (a.min(p.y), b.max(p.y)));
     let tall = (high - low) / layers as f32;

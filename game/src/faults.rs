@@ -151,9 +151,13 @@ pub(crate) fn inside_out(
     (notes, shift): (&[crate::flicker::Note], Vec3),
     rock: &dyn Fn(Vec3) -> bool,
 ) -> usize {
+    /// Less than this of a piece is a fold of its relief, not a turned strip.
+    const FOLD: f32 = 0.12;
+    let mut turned = world.find_turned_over(scan, rock);
+    turned.shells.retain(|s| s.share >= FOLD);
     let kinds = [
         ("inside out", world.find_inside_out(scan)),
-        ("seen from behind", world.find_turned_over(scan, rock)),
+        ("seen from behind", turned),
     ];
     for (what, found) in &kinds {
         let mut causes = std::collections::BTreeMap::<String, (usize, _)>::new();

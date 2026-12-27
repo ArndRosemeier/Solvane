@@ -178,11 +178,6 @@ pub(crate) fn rock_body(mesh: &Mesh) -> Footing {
     body::grown(mesh, ROCK_LAYERS)
 }
 
-/// [`rock_body`], of a mesh that is built already.
-pub(crate) fn rock_body_of(mesh: &engine::mesh::BuiltMesh) -> Footing {
-    body::grown_of(mesh, ROCK_LAYERS)
-}
-
 /// The body of a made thing with ways into it. See [`body::made`].
 pub(crate) fn made_body(mesh: &engine::mesh::BuiltMesh, cell: f32) -> Footing {
     Footing::Body(engine::solids::fit::fit(mesh, cell).into())
