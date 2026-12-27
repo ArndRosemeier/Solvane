@@ -25,6 +25,8 @@ use std::time::Duration;
 
 /// The most it takes on the disk.
 const ROOM: u64 = 2 << 30;
+/// Of that, for what is small and changes while somebody plays.
+const SMALL_ROOM: u64 = 128 << 20;
 
 static LOADED: AtomicBool = AtomicBool::new(false);
 
@@ -36,29 +38,34 @@ pub fn loaded() {
 /// The piece `name` as made with `print`, from the disk or by `make`. Not
 /// on the main thread.
 pub fn fetch<T: Keep, E>(name: &str, print: Print, make: impl FnOnce() -> Result<T, E>) -> Result<T, E> {
-    take(name, print, !LOADED.load(Relaxed), make)
+    take(shelf(), name, print, !LOADED.load(Relaxed), make)
 }
 
 /// [`fetch`] for something small that changes while somebody plays and that
 /// the next start wants as it was last.
 pub fn fetch_always<T: Keep, E>(name: &str, print: Print, make: impl FnOnce() -> Result<T, E>) -> Result<T, E> {
-    take(name, print, true, make)
+    take(small().as_ref(), name, print, true, make)
 }
 
 /// The piece `name` as made with `print`, if the disk has it.
-pub(crate) fn find<T: Keep>(name: &str, print: Print) -> Option<T> {
+fn find<T: Keep>(name: &str, print: Print) -> Option<T> {
     shelf()?.find(name, print)
 }
 
-/// Keeps `piece` as `name` whoever plays: for something small.
-pub(crate) fn put<T: Keep>(name: &str, print: Print, piece: &T) {
-    if let Some(shelf) = shelf() {
+fn put<T: Keep>(name: &str, print: Print, piece: &T) {
+    if let Some(shelf) = small() {
         shelf.put(name, print, piece);
     }
 }
 
-fn take<T: Keep, E>(name: &str, print: Print, write: bool, make: impl FnOnce() -> Result<T, E>) -> Result<T, E> {
-    let Some(shelf) = shelf() else { return make() };
+fn take<T: Keep, E>(
+    shelf: Option<&Shelf>,
+    name: &str,
+    print: Print,
+    write: bool,
+    make: impl FnOnce() -> Result<T, E>,
+) -> Result<T, E> {
+    let Some(shelf) = shelf else { return make() };
     let mut made = false;
     let began = std::time::Instant::now();
     let make = || {
@@ -75,6 +82,11 @@ fn take<T: Keep, E>(name: &str, print: Print, write: bool, make: impl FnOnce() -
     piece
 }
 
+/// The same, with the room the big pieces leave.
+fn small() -> Option<Shelf> {
+    Some(shelf()?.with_room(ROOM))
+}
+
 fn shelf() -> Option<&'static Shelf> {
     static SHELF: OnceLock<Option<Shelf>> = OnceLock::new();
     SHELF
@@ -83,7 +95,7 @@ fn shelf() -> Option<&'static Shelf> {
                 return None;
             }
             let _timed = crate::loading::timeline::span("the print of the program");
-            let open = || Shelf::open(folder(), program()?, ROOM).map(|s| s.writing(later));
+            let open = || Shelf::open(folder(), program()?, ROOM - SMALL_ROOM).map(|s| s.writing(later));
             // (The game is whole without it, only slow to start.)
             open().map_err(|e| crate::glog!("solvane: nothing is kept on disk between starts: {e}")).ok()
         })

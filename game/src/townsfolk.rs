@@ -660,7 +660,7 @@ fn post_spot_raw(plan: &TownPlan, kind: &str, nth: usize) -> Option<[f64; 3]> {
     }
 }
 
-#[derive(engine_shelf::Keep)]
+#[derive(Clone, engine_shelf::Keep)]
 struct BuiltGiver {
     id: String,
     model: Arc<AnimatedModel>,
@@ -867,42 +867,40 @@ fn by_base(givers: &[Person]) -> BTreeMap<(&str, Body), Vec<&Person>> {
     groups
 }
 
-/// Dresses `givers` on the town's background thread and gives each to `send`
-/// (until it says that nobody listens). Each is a piece of its own on the
-/// disk ([`crate::shelf`]), so that only who is new or looks different now
-/// is dressed: those come last, one base at a time.
+/// Dresses the people of `place` on the town's background thread and gives
+/// each to `send` (until it says that nobody listens). Those of one base are
+/// a piece on the disk ([`crate::shelf`]): they share skins and clothes.
 fn dress_all(
     root: &Path,
     spec: &FolkSpec,
+    place: &str,
     givers: &[Person],
     recruits: &BTreeMap<String, Look>,
     send: &mut dyn FnMut(BuiltGiver) -> bool,
 ) -> Result<(), String> {
-    let name = |p: &Person| format!("person {}", p.id);
-    // (A recruit as they look by now. All else comes from the game's files.)
-    let print = |p: &Person| {
-        let who = format!("{} {} {:?}", p.people, p.body, recruits.get(&p.id));
-        engine_shelf::Print::default().and(who.as_bytes())
-    };
-    let mut new = vec![];
-    for p in givers {
-        match crate::shelf::find(&name(p), print(p)) {
-            Some(kept) => {
-                if !send(kept) {
-                    return Ok(());
-                }
+    for ((race, body), mine) in by_base(givers) {
+        // (A recruit as they look by now. All else comes from the game's files.)
+        let who: Vec<_> = mine.iter().map(|p| (&p.id, recruits.get(&p.id))).collect();
+        let print = engine_shelf::Print::default().and(format!("{who:?}").as_bytes());
+        let mut sent = 0;
+        let mut listened = true;
+        let all = crate::shelf::fetch(&format!("folk {place} {race}-{}", body.id()), print, || {
+            let mut tailor = Tailor::new(root, spec, race, body, &mine)?;
+            let mut dressed = vec![];
+            for p in &mine {
+                let one = tailor.dress(p, recruits.get(&p.id))?;
+                // (Whoever is ready may go: the others take a while.)
+                listened = listened && send(one.clone());
+                sent += 1;
+                dressed.push(one);
             }
-            None => new.push(p.clone()),
+            Ok::<_, String>(dressed)
+        })?;
+        for one in all.into_iter().skip(sent) {
+            listened = listened && send(one);
         }
-    }
-    for ((race, body), mine) in by_base(&new) {
-        let mut tailor = Tailor::new(root, spec, race, body, &mine)?;
-        for p in mine {
-            let dressed = tailor.dress(p, recruits.get(&p.id))?;
-            crate::shelf::put(&name(p), print(p), &dressed);
-            if !send(dressed) {
-                return Ok(());
-            }
+        if !listened {
+            return Ok(());
         }
     }
     Ok(())
@@ -1275,7 +1273,7 @@ impl Folk {
             let _timed = crate::loading::timeline::span(format!("townsfolk {town}"));
             let began = std::time::Instant::now();
             let mut send = |g| tx.send(Ok(News::Dressed(g))).is_ok();
-            let done = dress_all(&root, &spec, &givers, &recruits, &mut send);
+            let done = dress_all(&root, &spec, &town, &givers, &recruits, &mut send);
             let _ = tx.send(done.map(|()| News::All(began.elapsed().as_secs_f32())));
         })
         .map_err(|e| e.to_string())?;

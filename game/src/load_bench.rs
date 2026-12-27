@@ -97,7 +97,7 @@ fn people(rules: &'static Rules) -> EngineResult<()> {
 
 /// The people with a function in Cinderwick.
 fn townsfolk(rules: &'static Rules, world: &mut World, towns: &solvane_game::towns::MapTowns) -> EngineResult<()> {
-    let quests = root().join("../data/world").join(front::WORLD).join("quests.json");
+    let quests = root().join("../data/world").join(&towns.world_map().id).join("quests.json");
     let book = QuestBook::load(quests, rules).map_err(bad)?;
     let mut folk = Folk::new(&root(), FolkSpec::load(&root()).map_err(bad)?, Arc::new(book)).map_err(bad)?;
     let town = "cinderwick";
