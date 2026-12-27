@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.966 (2026-12-27)
+
+- **Jumping has moves of its own.** The legs used to go on walking or running in the air: the jump clips were listed in the data and
+  nothing ever played them. Now a body stretches as it leaves the ground, draws its knees up at the top, reaches for the ground and
+  lands in its knees. A runner leaps with one leg ahead and runs on.
+- Stepping off a ledge, and a long fall, look like one too. The pose follows how fast the body rises or falls, so it fits a hop on a
+  meadow as well as a drop from a roof. A step down a stair is no fall.
+- Staffs, halberds and great weapons are held clear of the body in the air. Moving on cuts the landing short.
+- In co-op, the others and companions jump the same way. Guests are now told who is off the ground.
+
 ## 0.965 (2026-12-27)
 
 - **Robes stay closed over the knee and under the sash.** When you walked or jogged, the raised knee came through the front of
