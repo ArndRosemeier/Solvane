@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.982 (2026-12-28)
+
+- **Damage over time is very hard to resist.** Spells and strikes of yours that hurt over time (Stinging Swarm, Moonfire,
+  Creeping Rot, Venom of the Mire and all the others, augments included) keep only a tenth of the misses they had: about one cast in
+  40 fails on a spider two levels below you, where it was one in four. A resistant creature still takes less from
+  each tick. What creatures put on you is resisted as before.
+
 ## 0.981 (2026-12-27)
 
 - Right-click loot in your satchel or an open bag to drop the stack at your feet.
