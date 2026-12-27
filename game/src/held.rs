@@ -593,7 +593,7 @@ mod tests {
     }
 
     /// Halberds, spears, scythes and staves stand clear of the body while
-    /// their bearer stands, walks, runs and swims, and at most brush it in a swing.
+    /// their bearer stands, walks, runs, jumps and swims, and at most brush it in a swing.
     #[test]
     #[ignore = "slow: loads a people's base and bakes its clips"]
     fn no_long_shaft_goes_through_the_body() {

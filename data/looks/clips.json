@@ -175,6 +175,8 @@
       "death": ["magic react death backward", "magic react death forward", "magic react death left", "magic react death right"]
     },
     "long_staff": {
+      "jump": "jump with a shaft",
+      "jump.run": "leap with a shaft",
       "combat.tread": "tread water with a shaft",
       "combat.swim": "swim with a shaft",
       "combat.dive": "dive with a shaft",
@@ -184,6 +186,8 @@
       "heavy": "2h slash (2)"
     },
     "polearm": {
+      "jump": "jump with a shaft",
+      "jump.run": "leap with a shaft",
       "combat.tread": "tread water with a shaft",
       "combat.swim": "swim with a shaft",
       "combat.dive": "dive with a shaft",
@@ -205,6 +209,8 @@
       "sweep": "2h high spin attack"
     },
     "great": {
+      "jump": "jump with a great blade",
+      "jump.run": "leap with a great blade",
       "combat.tread": "tread water with a blade",
       "combat.swim": "swim with a blade",
       "combat.dive": "dive with a blade",
@@ -511,6 +517,10 @@
       "right": { "with": "ground", "hand": [0.16, 0, 0.24], "points": [0.04, 1, 0.05] } },
     "walk with a shaft": { "body": "walk",
       "right": { "with": "step", "hand": [0.12, 0, 0.24], "points": [0.03, 1, 0], "sway": 0.35 } },
+    "jump with a shaft": {"body": "1h unarmed jump", "right": {"hand": [0.2, -0.05, 0.26], "points": [-0.02, 1, 0.05], "sway": 0.1}},
+    "leap with a shaft": {"body": "1h unarmed jump running", "right": {"hand": [0.22, -0.3, 0.12], "points": [-0.04, 0.2, 1], "sway": 0.1}},
+    "jump with a great blade": {"body": "1h unarmed jump", "right": {"hand": [0.02, -0.05, 0.25], "points": [0.22, 0.62, -0.75], "elbow": [0.3, -1, 0], "sway": 0.05}},
+    "leap with a great blade": {"body": "1h unarmed jump running", "right": {"hand": [0.02, -0.05, 0.25], "points": [0.22, 0.62, -0.75], "elbow": [0.3, -1, 0], "sway": 0.05}},
     "run with a shaft": { "body": "mixamo running 2",
       "right": { "hand": [0.13, -0.47, 0.06], "points": [-0.04, 0.2, 1], "sway": 0.25 } },
     "stand with a blade": { "body": "idle",

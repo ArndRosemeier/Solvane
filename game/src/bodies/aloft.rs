@@ -10,6 +10,7 @@
 use super::{bad, ClipSet, CANCEL_MPS, RUN_MPS};
 use crate::clipbake;
 use engine::prelude::*;
+use std::collections::BTreeSet;
 
 /// How fast a jump leaves the ground (m/s), as `movement.jump_m` of
 /// `data/world.json` gives it: the first pose of a jump belongs to it.
@@ -147,10 +148,30 @@ impl Leap {
     }
 }
 
-/// Cuts every jump of `sets` into its poses and its landing, each once.
+/// Lets the body of a long fall hang so low that its drawn-up feet are close
+/// to where they will land: nothing says beforehand how far off the ground is.
+fn hang_low(model: &mut AnimatedModel, name: &str) -> Result<(), String> {
+    let index = model.clips.iter().position(|c| c.name == name).ok_or_else(|| format!("no clip {name} to fall with"))?;
+    let (mut local, mut global, mut skin) = (vec![], vec![], vec![]);
+    engine::anim::write_joint_matrices(model, index, 0.0, &mut local, &mut global, &mut skin);
+    let y = |n: &str| model.skeleton.joint_index(n).map(|j| global[j].w_axis.y).ok_or_else(|| format!("the body has no {n}"));
+    let down = y("foot_l")?.min(y("foot_r")?) - 0.2 * y("pelvis")?;
+    let mut clip = model.clips[index].clone();
+    clipbake::raise(model, &mut clip, -down)?;
+    model.clips[index] = clip;
+    Ok(())
+}
+
+/// Cuts every jump of `sets` into its poses and its landing, and lays its long
+/// falls, each once.
 pub(super) fn cut_jumps<'a>(model: &mut AnimatedModel, sets: impl Iterator<Item = &'a ClipSet>) -> EngineResult<()> {
-    let names: std::collections::BTreeSet<&String> = sets.flat_map(|s| s.jumps.stand.iter().chain(&s.jumps.run)).collect();
-    names.into_iter().try_for_each(|name| Leap::cut(model, name).map_err(bad))
+    let (mut jumps, mut falls) = (BTreeSet::new(), BTreeSet::new());
+    for s in sets {
+        jumps.extend(s.jumps.stand.iter().chain(&s.jumps.run));
+        falls.extend(&s.jumps.fall);
+    }
+    falls.into_iter().try_for_each(|name| hang_low(model, name)).map_err(bad)?;
+    jumps.into_iter().try_for_each(|name| Leap::cut(model, name)).map_err(bad)
 }
 
 /// The states in the air and the landing, and the ways into them from the

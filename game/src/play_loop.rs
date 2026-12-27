@@ -5959,6 +5959,7 @@ impl PlayLoop {
             if demo && done_at.is_some_and(|t| now > t + 1.0) {
                 world.check("the bot walked to the camp (40 m or more)", moved_m > 40.0);
                 world.check("a jump left the ground", was_airborne);
+                world.check("and played its clips", states_seen.contains(bodies::aloft::JUMP) || states_seen.contains(bodies::aloft::LEAP));
                 world.check(
                     "walking and running play their clips",
                     states_seen.contains("run") && states_seen.contains("walk"),
