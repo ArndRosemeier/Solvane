@@ -350,6 +350,7 @@ fn main() -> EngineResult<()> {
                     Some(c.clone()),
                     Some(towns.map()),
                     false,
+                    solvane_game::land::Wares::gather(true)?,
                 )
                 .with_camps(Arc::new(solvane_game::camps::CampGrounds::new(&camp_plans)))
                 .with_pockets(pockets_plan.clone())

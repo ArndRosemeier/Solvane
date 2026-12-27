@@ -23,6 +23,7 @@ pub mod fronts;
 pub mod life;
 pub mod litter;
 pub mod monuments;
+pub mod nearby;
 pub mod noise;
 pub mod overland_cells;
 pub mod places;

@@ -14,7 +14,7 @@ use engine::texgen::{self, FacadeLayer, MedievalLayer, NaturalLayer, RoofLayer};
 use solvane_game::bodies::CreatureModels;
 use solvane_game::camps::PreparedCamps;
 use solvane_game::dungeon::furnish::Dungeons;
-use solvane_game::land::LandLoader;
+use solvane_game::land::{Gathering, LandLoader, Wares};
 use solvane_game::towns::MapTowns;
 use solvane_game::front;
 use solvane_game::wonders::{self, WondersFile};
@@ -87,8 +87,9 @@ impl Ahead {
             NaturalLayer::RockFace.into(),
             RoofLayer::Slate.into(),
         ]);
+        let wares = Wares::gather(true)?;
         Ok(Ahead {
-            stage: Some(Job::start("world ahead", move || Stage::set(prepare_land(rules)?, rules, likely))?),
+            stage: Some(Job::start("world ahead", move || Stage::set(prepare_land(rules)?, rules, likely, wares))?),
             set: None,
             creatures: Job::start("creatures ahead", move || load_creatures(rules))?,
             materials: Job::start("materials ahead", solvane_game::materials_ahead::check)?,
@@ -123,7 +124,7 @@ impl Ahead {
 }
 
 impl Stage {
-    fn set(land: Land, rules: &'static Rules, likely: Likely) -> EngineResult<Self> {
+    fn set(land: Land, rules: &'static Rules, likely: Likely, wares: Gathering) -> EngineResult<Self> {
         let continent = &land.continent;
         if likely.own_world {
             lay_craters(continent, rules)?;
@@ -134,6 +135,7 @@ impl Stage {
             Some(continent.clone()),
             Some(map_towns.clone()),
             true,
+            wares,
         )
         .with_camps(Arc::new(solvane_game::camps::CampGrounds::new(&land.built.camp_plans)));
         let whereabouts = Whereabouts::of(&land, &map_towns, &likely)?;
@@ -143,6 +145,7 @@ impl Stage {
         if let Some(feet) = whereabouts.rough() {
             towns.prepare_start(feet)?;
         }
+        let rough = whereabouts.rough();
         let whereabouts = whereabouts.work_out()?;
         let wonders_file = WondersFile::load(&root().join("../data")).map_err(bad)?;
         let props_dir = root().join("assets/props");
@@ -159,10 +162,13 @@ impl Stage {
             })
             .map_err(|e| bad(format!("wonders thread: {e}")))?
         };
-        let dungeons = {
+        let mut dungeons = {
             let unlit = continent.dungeons.iter().map(|w| wonders_file.suppressed_chambers_for(w.id()));
             Dungeons::new(continent.clone(), land.built.dungeon_looks.clone(), unlit.collect())?
         };
+        if let Some(feet) = rough {
+            dungeons.prepare_start(feet)?;
+        }
         let camps_job = pitch_camps(&land)?;
         let backstage = Backstage::new(backstage::Props {
             continent: continent.clone(),

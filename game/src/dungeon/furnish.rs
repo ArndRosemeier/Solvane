@@ -126,6 +126,15 @@ impl Dungeons {
         Ok(shown.fires)
     }
 
+    /// Begins the nearest dungeon that can be seen from `feet`, before there
+    /// is a world to put it into: [`Self::step`] takes it in.
+    pub fn prepare_start(&mut self, feet: Vec3) -> EngineResult<()> {
+        if self.making() || self.ready_near(feet) {
+            return Ok(());
+        }
+        self.furnisher.begin_near(&[feet], false)
+    }
+
     /// Whether a thread is making one: there is nothing to do but wait.
     pub fn making(&self) -> bool {
         self.furnisher.stages.iter().any(|s| matches!(s, Stage::Making(_)))
@@ -216,10 +225,15 @@ impl Furnisher {
             let Stage::Coming(coming) = std::mem::replace(&mut self.stages[k], Stage::Stands) else { unreachable!() };
             return Ok(Some((k, coming.shown)));
         }
-        if let Some((_, k)) = self.wanted(near).min_by(|a, b| a.0.total_cmp(&b.0)) {
-            self.begin(k, alone)?;
-        }
+        self.begin_near(near, alone)?;
         Ok(None)
+    }
+
+    fn begin_near(&mut self, near: &[Vec3], alone: bool) -> EngineResult<()> {
+        match self.wanted(near).min_by(|a, b| a.0.total_cmp(&b.0)) {
+            Some((_, k)) => self.begin(k, alone),
+            None => Ok(()),
+        }
     }
 
     fn begin(&mut self, k: usize, alone: bool) -> EngineResult<()> {

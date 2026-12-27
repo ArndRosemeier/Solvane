@@ -428,6 +428,11 @@ impl PocketAssets {
 
     /// Same as [`Self::prepare`], reusing an already-loaded [`Looks`] bundle so
     /// Solvane does not decode the masonry/flagstone texture sets twice.
+    /// With the signposts of a plan, lettered ([`crate::signs::prepare`]).
+    pub fn with_signposts(self, signposts: Vec<crate::signs::PreparedSign>) -> Self {
+        Self { signposts, ..self }
+    }
+
     pub fn prepare_with_looks(
         looks: &Looks,
         textures_dir: &Path,

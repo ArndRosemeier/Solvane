@@ -95,7 +95,7 @@ pub fn spawn_land(
     towns: Option<Arc<MapTowns>>,
     solid: bool,
 ) -> EngineResult<LandStats> {
-    let mut loader = LandLoader::new(area.clone(), continent.cloned(), towns, solid);
+    let mut loader = LandLoader::new(area.clone(), continent.cloned(), towns, solid, Wares::gather(continent.is_some())?);
     loop {
         if let Some(stats) = loader.step(world, std::time::Duration::from_secs(3600))? {
             return Ok(stats);
@@ -187,16 +187,61 @@ type Incoming = Box<dyn Iterator<Item = (String, bool, Vec<(PreparedMesh, f32)>,
 const SEEN_VERTICES: usize = 60_000;
 /// What the land keeps from the loading thread until the stream is made.
 type Kept = (
-    Looks,
+    Arc<Looks>,
     Vec<BridgeParts>,
     Vec<crate::monuments::BuiltMonument>,
     hill_figure::Sheets,
     Option<GroundLayers>,
 );
 
+/// What lies on any land, whatever its map: the looks of stone and wood, the
+/// trees and rocks, the props. None of it waits for the continent, so it is
+/// made beside it ([`Wares::gather`]).
+pub struct Wares {
+    looks: Arc<Looks>,
+    models: PreparedModels,
+    /// (Of a continent's places only.)
+    props: Option<(crate::pockets::PocketAssets, crate::habitat_pockets::PreparedHabitatModels)>,
+}
+
+/// [`Wares`] on their way.
+pub type Gathering = engine::parallel::Job<EngineResult<Wares>>;
+
+impl Wares {
+    /// Begin to make them, side by side on background threads; `props`: also
+    /// what stands in a continent's pockets and natural places.
+    pub fn gather(props: bool) -> EngineResult<Gathering> {
+        Self::beside("land wares", move || {
+            let models = Self::beside("land models", prepare_models)?;
+            let looks = Arc::new(Looks::load(&textures_dir())?);
+            let props = props
+                .then(|| {
+                    let _timed = crate::loading::timeline::span("props of the land");
+                    let dir = crate::pockets::props_dir();
+                    let pockets = crate::pockets::PocketAssets::prepare_with_looks(&looks, &textures_dir(), &dir)?;
+                    let habitats = crate::habitat_pockets::PreparedHabitatModels::prepare(&looks, &dir, Some(&pockets))?;
+                    EngineResult::Ok((pockets, habitats))
+                })
+                .transpose()?;
+            Ok(Wares { looks, models: Self::made(models)?, props })
+        })
+    }
+
+    fn beside<T: Send + 'static>(
+        name: &str,
+        work: impl FnOnce() -> EngineResult<T> + Send + 'static,
+    ) -> EngineResult<engine::parallel::Job<EngineResult<T>>> {
+        engine::parallel::Job::start(name, work).map_err(|e| EngineError::InvalidValue(e.to_string()))
+    }
+
+    fn made<T: Send + 'static>(job: engine::parallel::Job<EngineResult<T>>) -> EngineResult<T> {
+        job.wait().map_err(EngineError::InvalidValue)?
+    }
+}
+
 /// What the loading thread makes: everything that needs no `World`.
 struct Prepared {
-    looks: Looks,
+    looks: Arc<Looks>,
     models: PreparedModels,
     bridges: Vec<BridgeParts>,
     monuments: Vec<crate::monuments::BuiltMonument>,
@@ -206,25 +251,35 @@ struct Prepared {
     habitat_models: Option<crate::habitat_pockets::PreparedHabitatModels>,
 }
 
-fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<Prepared> {
-    let mut step = crate::loading::timeline::span("land pieces: looks");
-    // Independent of the paint, bridges and props. Only this worker
-    // waits for the model job, never the game's loading callback.
-    let models = engine::parallel::Job::start("land models", prepare_models)
-        .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
+fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>, wares: Gathering) -> EngineResult<Prepared> {
+    // Independent of the wares, the bridges and the monuments. Only this
+    // worker waits for them, never the game's loading callback.
     let ground_layers = {
         let (area, continent) = (area.clone(), continent.clone());
-        engine::parallel::Job::start("ground layers", move || {
+        Wares::beside("ground layers", move || {
             let _timed = crate::loading::timeline::span("ground pictures");
             let none = RegionRecipes::default();
             let recipes = continent.as_deref().map_or(&none, |c| &c.recipes);
             palette(&area, continent.as_deref())?
                 .map(|p| ground_layers(&p, recipes, &area))
                 .transpose()
-        })
-        .map_err(|e| EngineError::InvalidValue(e.to_string()))?
+        })?
     };
-    let looks = Looks::load(&textures_dir())?;
+    let figures = {
+        let continent = continent.clone();
+        Wares::beside("hill figures", move || continent.as_deref().map_or_else(|| Ok(vec![]), hill_figure::prepare))?
+    };
+    let signposts = {
+        let continent = continent.clone();
+        Wares::beside("signposts", move || {
+            let plan = continent.as_ref().and_then(|c| c.pockets.as_ref());
+            plan.map_or(Ok(vec![]), |plan| {
+                crate::signs::prepare(&plan.wayfinding.signposts, &crate::game_root().join("../data"))
+            })
+        })?
+    };
+    let mut step = crate::loading::timeline::span("land pieces: wait for the wares");
+    let Wares { looks, models, props } = Wares::made(wares)?;
     step.next("land pieces: bridges");
     let bridges = match &continent {
         Some(c) => bridges(c, &looks)?,
@@ -248,43 +303,17 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
         }
         None => vec![],
     };
-    step.next("land pieces: pocket props");
-    let pocket_assets = match &continent {
-        Some(c) => {
-            let mut a = crate::pockets::PocketAssets::prepare_with_looks(
-                &looks,
-                &textures_dir(),
-                &crate::pockets::props_dir(),
-            )?;
-            if let Some(plan) = &c.pockets {
-                a.signposts = crate::signs::prepare(
-                    &plan.wayfinding.signposts,
-                    &crate::game_root().join("../data"),
-                )?;
-            }
-            Some(a)
-        }
-        None => None,
-    };
-    step.next("land pieces: habitat models");
-    let habitat_models = if continent.is_some() {
-        Some(crate::habitat_pockets::PreparedHabitatModels::prepare(
-            &looks,
-            &crate::pockets::props_dir(),
-            pocket_assets.as_ref(),
-        )?)
-    } else {
-        None
-    };
-    step.next("land pieces: figures and waiting");
+    step.next("land pieces: figures, signposts, ground pictures");
+    let signposts = Wares::made(signposts)?;
+    let (pocket_assets, habitat_models) = props.unzip();
     Ok(Prepared {
         looks,
-        models: models.wait().map_err(EngineError::InvalidValue)??,
+        models,
         bridges,
         monuments,
-        figures: continent.as_deref().map_or_else(|| Ok(vec![]), hill_figure::prepare)?,
-        ground_layers: ground_layers.wait().map_err(EngineError::InvalidValue)??,
-        pocket_assets,
+        figures: Wares::made(figures)?,
+        ground_layers: Wares::made(ground_layers)?,
+        pocket_assets: pocket_assets.map(|a| a.with_signposts(signposts)),
         habitat_models,
     })
 }
@@ -321,6 +350,7 @@ impl LandLoader {
         continent: Option<Arc<Continent>>,
         towns: Option<Arc<MapTowns>>,
         solid: bool,
+        wares: Gathering,
     ) -> LandLoader {
         let pockets = continent.as_ref().and_then(|c| c.pockets.clone());
         let habitat_pockets = continent.as_ref().and_then(|c| c.habitat_pockets.clone());
@@ -336,7 +366,7 @@ impl LandLoader {
             content_distance: None,
             solid,
             thread: Some(
-                engine::parallel::spawn_background("land prepare", move || prepare(a, c))
+                engine::parallel::spawn_background("land prepare", move || prepare(a, c, wares))
                     .expect("start the land prepare thread"),
             ),
             prepared: None,
@@ -579,7 +609,7 @@ impl LandLoader {
             cut_rock: pal.as_ref().map(|p| cut::CutRock::of(p, ground_layers.as_ref())).unwrap_or_default(),
             roles: pal.map_or(vec![], |p| p.roles),
             field_walls,
-            looks: Arc::new(looks),
+            looks,
         };
         let mut stream_settings = StreamSettings {
             voxel_size: solvane_areas::dungeon::VOXEL_M,

@@ -24,6 +24,7 @@ use engine::settlement::camp::{
     plan_bivouac, BivouacSite, CampPlan as EngineCampPlan, CampSolid, CampSpot, CampSpotKind,
 };
 use engine::settlement::draw::{prepare_camp, spawn_camp_solids, PreparedCamp};
+use solvane_areas::nearby::Nearby;
 use solvane_areas::noise;
 use solvane_areas::world::WorldMap;
 use solvane_rules::world_rules::SpotKind;
@@ -738,6 +739,9 @@ const BED_MIN_R: f32 = 8.0;
 const BED_FROM_M: f32 = 11.0;
 const BED_TO_M: f32 = 20.0;
 
+/// How far past a trodden circle its ragged edge may reach (m).
+const WEAR_EDGE_M: f32 = 2.0;
+
 /// The ground of the camps, for the land: worn bare where it is trodden,
 /// no trees or rocks on it.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -748,6 +752,8 @@ pub struct CampGrounds {
     reedy: Vec<[f32; 4]>,
     /// Each camp's own ground: x, z, radius (m).
     own: Vec<[f32; 3]>,
+    /// Which of each list may reach a point.
+    near: [Nearby; 3],
 }
 
 impl CampGrounds {
@@ -764,6 +770,12 @@ impl CampGrounds {
             g.own
                 .push([p.centre[0] as f32, p.centre[1] as f32, p.own_radius as f32]);
         }
+        let reaching = |c: &[f32; 4], more: f32| [c[0], c[1], c[2] + more];
+        g.near = [
+            Nearby::new(g.trodden.iter().map(|c| reaching(c, WEAR_EDGE_M))),
+            Nearby::new(g.reedy.iter().map(|c| reaching(c, BED_TO_M + 1.0))),
+            Nearby::new(g.own.iter().map(|c| [c[0], c[1], c[2] + CLEAR_M])),
+        ];
         g
     }
 
@@ -779,9 +791,9 @@ impl CampGrounds {
     pub fn wear(&self, x: f32, z: f32) -> (f32, f32) {
         let mut w: f32 = 0.0;
         let mut mud: f32 = 0.0;
-        for t in &self.trodden {
+        for t in self.near[0].at(x, z).map(|i| &self.trodden[i]) {
             let d = flat::dist([x, z], [t[0], t[1]]);
-            if d > t[2] + 2.0 {
+            if d > t[2] + WEAR_EDGE_M {
                 continue;
             }
             let ragged = noise::fbm2(0xCA3B, x * 0.45, z * 0.45, 3) * 0.9;
@@ -805,7 +817,7 @@ impl CampGrounds {
     /// ground in clumps round its trodden ground, beyond its stakes.
     pub fn bed(&self, x: f32, z: f32) -> f32 {
         let mut b: f32 = 0.0;
-        for t in &self.reedy {
+        for t in self.near[1].at(x, z).map(|i| &self.reedy[i]) {
             let d = flat::dist([x, z], [t[0], t[1]]);
             let (inner, outer) = (t[2] + BED_FROM_M, t[2] + BED_TO_M);
             if d < inner - 2.0 || d > outer + 1.0 {
@@ -821,8 +833,9 @@ impl CampGrounds {
 
     /// Whether (x, z) is a camp's own ground (no wild trees or rocks).
     pub fn clear(&self, x: f32, z: f32) -> bool {
-        self.own
-            .iter()
+        self.near[2]
+            .at(x, z)
+            .map(|i| self.own[i])
             .any(|c| flat::dist([x, z], [c[0], c[1]]) < c[2] + CLEAR_M)
     }
 }
