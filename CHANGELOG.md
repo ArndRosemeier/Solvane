@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.970 (2026-12-27)
+
+- In the quest journal (J), select a suggested job marked **Next** or **From Lv** and choose **Dismiss lead**.
+  It leaves your journal, tracker and map directions. You can still ask its giver for the job later.
+  Giving up an active job also clears its reminder.
+
 ## 0.969 (2026-12-27)
 
 - **Dungeons run faster.** Walls and floors deep under the land no longer look up the meadows and streets

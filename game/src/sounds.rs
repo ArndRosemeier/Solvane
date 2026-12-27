@@ -1204,7 +1204,7 @@ impl SoundBook {
                     News::Accepted { .. } => "quest_accept",
                     News::Progress { .. } | News::Advanced { .. } => "quest_progress",
                     News::Completed { .. } => "quest_complete",
-                    News::Abandoned { .. } => "close",
+                    News::Abandoned { .. } | News::LeadDismissed { .. } => "close",
                 }));
             }
             Event::Attuned { who, .. } if *who == own => out.push(ui("attune")),

@@ -90,6 +90,8 @@ pub enum Intent {
     AcceptQuest(String),
     /// Give up a quest (it can be taken again).
     AbandonQuest(String),
+    /// Hide an optional follow-up without taking or abandoning a quest.
+    DismissLead(String),
     /// Set the augments on one ability (neutral augment ids from
     /// `augments.json`, and the ids of runes in the bags to set into it; a
     /// repeat being a higher rank; empty takes them all off). Runes it had

@@ -333,12 +333,13 @@ impl QuestUi {
         }
         if let Some(lead) = leads.iter().find(|l| self.picked.as_ref() == Some(&l.quest.id)) {
             self.lead_page(ui, page, book, log, level, lead);
+            self.journal_actions(ui, page, lead.quest, log, out);
         } else if let Some(q) = self.picked.as_deref().and_then(|id| book.quest(id)) {
             self.detail(ui, page, book, log, q, out);
         }
     }
 
-    fn select_quest(&mut self, id: Option<String>) {
+    pub(super) fn select_quest(&mut self, id: Option<String>) {
         self.picked = id;
         self.pages.detail = 0;
         self.pages.confirm = None;
@@ -412,10 +413,19 @@ impl QuestUi {
             0.,
         );
         ui.ink_text(page, r + vec2(0., 130. + h), w, &self.spoken(body), "ink_note", 0.32);
-        if self.pages.completed {
-            return;
+        if active.is_some() {
+            self.journal_actions(ui, page, q, log, out);
         }
-        let confirming = self.pages.confirm.as_ref() == Some(&q.id);
+    }
+
+    fn journal_actions(
+        &mut self, ui: &SkinUi, page: &Book, q: &QuestDef, log: &QuestLog, out: &mut Vec<Intent>,
+    ) {
+        let r = page.right.min + vec2(56., 44.);
+        let w = page.right.width() - 112.;
+        let bottom = page.right.max.y - 90.;
+        let active = log.active.contains_key(&q.id);
+        let confirming = active && self.pages.confirm.as_ref() == Some(&q.id);
         let tracked = self.pages.tracked.as_ref() == Some(&q.id);
         let left = Rect::from_min_size(pos2(r.x, bottom), vec2(w * 0.42, 40.));
         let right = Rect::from_min_size(pos2(r.x + w * 0.46, bottom), vec2(w * 0.54, 40.));
@@ -440,6 +450,12 @@ impl QuestUi {
             } else {
                 self.pages.toggle_tracking(&q.id);
             }
+        }
+        if !active {
+            if ui.button(("dismiss-lead", &q.id), right, "Dismiss lead", ButtonKind::Normal, page.age > 0.4).clicked {
+                out.push(Intent::DismissLead(q.id.clone()));
+            }
+            return;
         }
         if ui
             .button(
