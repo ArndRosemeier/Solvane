@@ -67,6 +67,7 @@ pub(super) fn run(rules: &'static Rules) -> EngineResult<()> {
         }
     }
     people(rules)?;
+    townsfolk(rules, &mut world, &stock.towns.map())?;
     println!("{}main thread worked {worked:.2} s after the preparation, {longest:.2} s at most in one step", timeline::finish().1);
     solvane_game::shelf::ground::keep(&world, &land, feet);
     solvane_game::shelf::finish(std::time::Duration::from_secs(60));
@@ -89,6 +90,21 @@ fn people(rules: &'static Rules) -> EngineResult<()> {
     }
     while people.busy() {
         people.tick(&mut models, 3)?;
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    Ok(())
+}
+
+/// The people with a function in Cinderwick.
+fn townsfolk(rules: &'static Rules, world: &mut World, towns: &solvane_game::towns::MapTowns) -> EngineResult<()> {
+    let quests = root().join("../data/world").join(front::WORLD).join("quests.json");
+    let book = QuestBook::load(quests, rules).map_err(bad)?;
+    let mut folk = Folk::new(&root(), FolkSpec::load(&root()).map_err(bad)?, Arc::new(book)).map_err(bad)?;
+    let town = "cinderwick";
+    let planned = towns.plan_of(town).ok_or_else(|| bad("Cinderwick has no plan"))?;
+    folk.dress_ahead(town, &planned, towns.world_map()).map_err(bad)?;
+    while folk.dressing() {
+        folk.tick(world, &[], false, &|_, _| 0.)?;
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
     Ok(())

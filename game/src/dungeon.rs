@@ -3,8 +3,11 @@
 //! streamed voxel ground takes the warren out of its density (land.rs).
 
 use crate::host::DoorEnd;
+use crate::land::Footing;
+use crate::prop_bodies;
 use fires::Blaze;
 use engine::prelude::*;
+use engine::solids::Solid;
 use serde::Deserialize;
 use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::{Bridge, FrameSpot, LightKind, LightSpot, Warren, FLOOD_CELL_M};
@@ -37,6 +40,7 @@ pub mod gloom;
 pub mod keep;
 mod linen;
 pub(crate) mod sluice;
+mod stops;
 #[cfg(test)]
 mod survey;
 pub mod thornwall;
@@ -163,7 +167,8 @@ pub struct PropLook {
     #[serde(default = "one")]
     pub scale: f32,
     /// Half extents (x, y, z; before `scale`) of the box that stops
-    /// walkers, standing on the prop's foot. None: one walks through.
+    /// walkers besides the model's own shape, standing on the prop's foot. What
+    /// gives way is named in `prop_bodies`.
     #[serde(default)]
     pub solid: Option<[f32; 3]>,
     /// A texture set laid over a model that comes without maps of its own
@@ -200,6 +205,12 @@ impl PropLook {
             Some((set, tile_m)) => format!("{} in {set} at {tile_m}", self.file),
             None => self.file.clone(),
         }
+    }
+
+    fn model_and_body(&self, dir: &Path) -> EngineResult<(Vec<PreparedMesh>, Vec<Footing>)> {
+        let parts = self.load(dir)?;
+        let body = prop_bodies::read(&self.file, &parts);
+        Ok((parts, body))
     }
 
     fn load(&self, dir: &Path) -> EngineResult<Vec<PreparedMesh>> {
@@ -386,11 +397,16 @@ fn roof_over(warren: &Warren, at: Vec3) -> Option<f32> {
         .find(|&y| read([at.x, y, at.z]) <= 0.)
 }
 
+/// Models by what tells them apart, each with what of it stops a walker.
+type Models = BTreeMap<String, (Vec<PreparedMesh>, Vec<Footing>)>;
+
 /// The dressing's models, read and made ready for the GPU (call it while
 /// loading, off the frame).
 pub struct DungeonProps {
     rocks: Option<webs::Rocks>,
     meshes: BTreeMap<String, Vec<PreparedMesh>>,
+    /// What of each prop stops a walker, read off its model.
+    bodies: BTreeMap<String, Vec<Footing>>,
 }
 
 impl Dressing {
@@ -419,21 +435,25 @@ impl DungeonProps {
     pub fn load(looks: &DungeonLooks, dir: &Path) -> EngineResult<Self> {
         let d = &looks.dressing;
         d.validate()?;
-        let mut files: BTreeMap<String, Vec<PreparedMesh>> = BTreeMap::new();
-        let mut meshes = BTreeMap::new();
+        let mut files: Models = BTreeMap::new();
+        let (mut meshes, mut bodies) = (BTreeMap::new(), BTreeMap::new());
         for (name, look) in &d.props {
-            let parts = if look.file.is_empty() {
-                crate::pockets::load_scene_prop(&dir.join(hollow::prop_path(name)?), dir, name)?
+            let (parts, body) = if look.file.is_empty() {
+                let rel = hollow::prop_path(name)?;
+                let parts = crate::pockets::load_scene_prop(&dir.join(rel), dir, name)?;
+                let body = prop_bodies::read(rel, &parts);
+                (parts, body)
             } else {
                 let model = look.model();
                 if !files.contains_key(&model) {
-                    files.insert(model.clone(), look.load(dir)?);
+                    files.insert(model.clone(), look.model_and_body(dir)?);
                 }
                 files[&model].clone()
             };
             meshes.insert(name.clone(), parts);
+            bodies.insert(name.clone(), body);
         }
-        Ok(Self { meshes, rocks: webs::Rocks::prepare(d, &mut None)? })
+        Ok(Self { meshes, bodies, rocks: webs::Rocks::prepare(d, &mut None)? })
     }
 }
 
@@ -617,7 +637,7 @@ pub fn spawn_dungeon(
     warren: &Warren,
     looks: &DungeonLooks,
     props: &DungeonProps,
-    land: &dyn Fn(f32, f32) -> f32,
+    land: &(dyn Fn(f32, f32) -> f32 + Sync),
     suppressed_braziers: &BTreeSet<String>,
 ) -> EngineResult<DungeonShown> {
     let cave = PreparedCave::prepare(warren, looks, land, suppressed_braziers)?;
@@ -660,6 +680,8 @@ struct PreparedCave {
     litter: crate::cave_litter::Plan,
     stands: Vec<(String, Vec<Place>)>,
     solids: Vec<(Place, Vec3)>,
+    /// What else of its built things stops a walker (`stops`).
+    bodies: Vec<Solid>,
     rings: Vec<(PreparedMesh, Place)>,
     /// The hulls its flames burn in.
     flames: Vec<(PreparedMesh, Place)>,
@@ -933,7 +955,7 @@ impl PreparedCave {
     fn prepare(
         warren: &Warren,
         looks: &DungeonLooks,
-        land: &dyn Fn(f32, f32) -> f32,
+        land: &(dyn Fn(f32, f32) -> f32 + Sync),
         suppressed_braziers: &BTreeSet<String>,
     ) -> EngineResult<Self> {
         let (mut glows, mut surfaces) = (Vec::new(), Vec::new());
@@ -1050,6 +1072,7 @@ impl PreparedCave {
         let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, rock, land)?;
         let flames = fire_meshes(lights, &mut glows, &blazes, coals)?;
         prepare_bridges(warren, &mut surfaces, &mut solids)?;
+        let bodies = stops::of_built(warren, land, (&glows, &surfaces, &rotors), &solids)?;
         let mut waters = pool_waters(warren)?;
         spill::foam(&falls, &mut waters)?;
         Ok(PreparedCave {
@@ -1068,6 +1091,7 @@ impl PreparedCave {
             litter,
             stands: owned(stands),
             solids,
+            bodies,
             rings,
             flames,
             glows,

@@ -17,6 +17,8 @@ use std::time::{Duration, Instant};
 const AHEAD_M: f32 = 250.0;
 /// Collider boxes in one piece.
 const BOXES: usize = 64;
+/// Shapes that only stop a walker in one piece: they are cheap.
+const SOLIDS: usize = 512;
 
 /// How much of a dungeon one frame takes in. At least one piece goes in.
 #[derive(Clone, Copy, Debug)]
@@ -32,6 +34,12 @@ impl Share {
 
     /// Behind a flight: drawn, but nobody steers.
     pub const FLIGHT: Share = Share { time: Duration::from_millis(6), vertices: 400_000 };
+
+    /// What a frame of play has time to spare for; `None`: nothing in this one.
+    fn spare(world: &mut World) -> Option<Share> {
+        let time = Duration::try_from_secs_f32(world.spare_ms("dungeon") / 1000.0).unwrap_or(Duration::MAX);
+        (!time.is_zero()).then(|| Share { time: time.min(Self::SEEN.time), ..Self::SEEN })
+    }
 
     /// Behind the loading screen.
     pub fn covered(time: Duration) -> Share {
@@ -104,7 +112,7 @@ impl Dungeons {
 
     /// Once a frame ([`Furnisher::step`]). Returns the fires of a dungeon
     /// that came in, for the sound: kind and place.
-    pub fn step(&mut self, world: &mut World, near: &[Vec3], share: Share, alone: bool) -> EngineResult<Vec<(&'static str, Vec3)>> {
+    pub fn step(&mut self, world: &mut World, near: &[Vec3], share: Option<Share>, alone: bool) -> EngineResult<Vec<(&'static str, Vec3)>> {
         let Some((k, shown)) = self.furnisher.step(world, near, share, alone)? else { return Ok(vec![]) };
         let warren = &self.furnisher.continent.dungeons[k];
         crate::gnote!("solvane: furnished the dungeon {}", warren.id());
@@ -193,11 +201,12 @@ impl Furnisher {
             .map(|(_, k)| self.continent.dungeons[k].id())
     }
 
-    /// Once a frame: takes `share` of a dungeon that is made into the world,
+    /// Once a frame: takes `share` of a dungeon that is made into the world
+    /// (`None`, while somebody plays: what the frame has time to spare for),
     /// or begins the nearest one that is missing round `near`. `alone`: the
     /// thread keeps to one core (somebody plays). Returns a dungeon and what
     /// moves and sounds in it on the frame its last piece is in.
-    fn step(&mut self, world: &mut World, near: &[Vec3], share: Share, alone: bool) -> EngineResult<Option<(usize, DungeonShown)>> {
+    fn step(&mut self, world: &mut World, near: &[Vec3], share: Option<Share>, alone: bool) -> EngineResult<Option<(usize, DungeonShown)>> {
         if let Some(k) = self.stages.iter().position(|s| matches!(s, Stage::Making(_))) {
             let Stage::Making(job) = std::mem::replace(&mut self.stages[k], Stage::Bare) else { unreachable!() };
             // (Verify runs repeat frame by frame: they wait for the thread.)
@@ -215,7 +224,13 @@ impl Furnisher {
         }
         if let Some(k) = self.stages.iter().position(|s| matches!(s, Stage::Coming(_))) {
             let Stage::Coming(coming) = &mut self.stages[k] else { unreachable!() };
-            if !coming.some(world, &mut self.kept, share)? {
+            let began = Instant::now();
+            let Some(some) = share.or_else(|| Share::spare(world)) else { return Ok(None) };
+            let all = coming.some(world, &mut self.kept, some)?;
+            if share.is_none() {
+                world.spend_spare(began);
+            }
+            if !all {
                 return Ok(None);
             }
             let Stage::Coming(coming) = std::mem::replace(&mut self.stages[k], Stage::Stands) else { unreachable!() };
@@ -278,7 +293,7 @@ impl Coming {
         let mut coming = Coming { pieces: VecDeque::new(), shown };
         let PreparedCave {
             ladders, live, until, drops, rotors, spills, reveal, grille, seen, lamps, fires, anchors,
-            litter, stands, solids, rings, flames, glows, surfaces, waters,
+            litter, stands, solids, bodies, rings, flames, glows, surfaces, waters,
         } = cave;
         coming.shown.embers.extend(drops);
         coming.shown.fires = fires;
@@ -293,6 +308,12 @@ impl Coming {
                 }
                 Ok(())
             });
+        }
+        let stood = stands.iter().flat_map(|(name, places)| prop_bodies::solids(&props.bodies[name], places));
+        let stops: Vec<_> = bodies.into_iter().chain(stood).collect();
+        for some in stops.chunks(SOLIDS) {
+            let some = some.to_vec();
+            coming.put(0, move |world, _, _| world.add_solids(some).map(|_| ()));
         }
         let always = live.into_iter().map(|l| (l, None));
         for (landmarks::Live { mesh, at, name, material }, quest) in always.chain(until.into_iter().map(|(l, q)| (l, Some(q)))) {
@@ -380,8 +401,17 @@ impl Coming {
         }
         for (name, places) in stands {
             coming.shown.props += places.len();
+            let soft = props.bodies[&name].is_empty();
             for mesh in &props.meshes[&name] {
-                coming.lod(mesh.clone(), places.clone(), seen);
+                let (mesh, places, name) = (mesh.clone(), places.clone(), name.clone());
+                coming.put(mesh.vertex_count(), move |world, _, _| {
+                    let id = world.spawn_lod_prepared(vec![(mesh, seen)])?;
+                    for level in world.lod_levels(id)? {
+                        world.set_name(level, name.as_str());
+                        world.set_passable(level, soft)?;
+                    }
+                    world.set_lod_places(id, &places)
+                });
             }
         }
         for (mesh, places) in glows {

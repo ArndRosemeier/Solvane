@@ -46,11 +46,12 @@ pub fn fetch_always<T: Keep, E>(name: &str, print: Print, make: impl FnOnce() ->
 }
 
 /// The piece `name` as made with `print`, if the disk has it.
-fn find<T: Keep>(name: &str, print: Print) -> Option<T> {
+pub(crate) fn find<T: Keep>(name: &str, print: Print) -> Option<T> {
     shelf()?.find(name, print)
 }
 
-fn put<T: Keep>(name: &str, print: Print, piece: &T) {
+/// Keeps `piece` as `name` whoever plays: for something small.
+pub(crate) fn put<T: Keep>(name: &str, print: Print, piece: &T) {
     if let Some(shelf) = shelf() {
         shelf.put(name, print, piece);
     }

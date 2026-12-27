@@ -2134,7 +2134,7 @@ impl PlayLoop {
         // One dungeon at a time, and never in a frame that a town comes in.
         if !towns.arriving() {
             use solvane_game::dungeon::furnish::Share;
-            let share = if doorways.travelling() { Share::FLIGHT } else { Share::SEEN };
+            let share = doorways.travelling().then_some(Share::FLIGHT);
             for (kind, at) in dungeons.step(world, &near_towns, share, true)? {
                 sounds.add_emitter(kind, at);
             }
@@ -2311,14 +2311,14 @@ impl PlayLoop {
         for (name, at) in towns.take_struck() {
             sounds.landmark(world, name, at)?;
         }
-        parts.mark(world, "town residents");
+        parts.mark(world, "town landmarks");
         if let Some(call) = towns.tick_quays(world, day * 24. + hour, self.weather_sys.file(), host.player(who))? {
             self.combat_hud.say(call, view::Tone::Quiet.style());
         }
         parts.mark(world, "quay rounds");
         towns.tick_animals(world, frame.dt, feet, daylight)?;
         solvane_game::towns::set_window_daylight(world, daylight)?;
-        parts.mark(world, "townsfolk");
+        parts.mark(world, "town animals");
         self.watch_stood = watch_stood;
         Ok(TownsfolkOut { hour })
     }
@@ -2593,8 +2593,15 @@ impl PlayLoop {
     /// first frame of play, 25 to 31 s at Valenport, one faction after
     /// another; a game without verify showed those camps 13 and 32 s late.
     fn dress_humanoids_ahead(&mut self) -> EngineResult<()> {
-        let PlayLoop { ref mut creature_models, feet0, ref folk, ref host, ref mut humanoids,
+        let PlayLoop { ref mut creature_models, feet0, ref mut folk, ref host, ref mut humanoids,
             ref map_towns, .. } = *self;
+        // The people of the town round the start, as soon as it is planned.
+        let places = &map_towns.world_map().places;
+        for p in places.iter().filter(|p| flat::dist(p.at, feet0) < HUMANOID_PREPARE_M) {
+            if let Some(planned) = map_towns.known_plan(&p.id) {
+                folk.dress_ahead(&p.id, &planned, map_towns.world_map()).map_err(bad)?;
+            }
+        }
         // A town's watch joins the host in the first frame of play.
         for c in Self::watches_near(folk, map_towns, feet0) {
             humanoids.prepare(&c)?;
@@ -2702,7 +2709,7 @@ impl PlayLoop {
             }
             if fresh {
                 let model = creature_models.looks.model_for(&m.creature, m.variant).map_err(bad)?;
-                if !creature_models.models.contains_key(model) || !new_bodies.admit() {
+                if !creature_models.models.contains_key(model) || !new_bodies.admit(world) {
                     continue;
                 }
             }
@@ -2814,6 +2821,7 @@ impl PlayLoop {
     /// Make a mob's body the first time it is seen: its model, label and place on the ground.
     fn spawn_mob_body(world: &mut World, mob_bodies: &mut BTreeMap<UnitId, MobBody>, u: usize, creature_models: &CreatureModels, m: &solvane_game::host::Mob, map_towns: &Arc<solvane_game::towns::MapTowns>, host: &Host, humanoids: &solvane_game::humanoids::Humanoids, mob_arms: &solvane_game::mob_arms::MobArms) -> EngineResult<()> {
         if let std::collections::btree_map::Entry::Vacant(slot) = mob_bodies.entry(u) {
+            let began = std::time::Instant::now();
             let model = creature_models.looks.model_for(&m.creature, m.variant).map_err(bad)?.to_owned();
             let cm = &creature_models.models[&model];
             // On the land, on a dungeon's floor or afloat, as when it moves.
@@ -2847,6 +2855,7 @@ impl PlayLoop {
                 fx: Default::default(),
                 element,
             });
+            world.spend_spare(began);
         }
         Ok(())
     }

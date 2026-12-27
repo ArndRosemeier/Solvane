@@ -11,6 +11,7 @@
 
 #[cfg(test)]
 mod faults;
+mod bodies;
 mod placement;
 
 use solvane_base::flat;
@@ -387,6 +388,8 @@ pub(crate) fn scene_prop_meshes(path: &Path, props_root: &Path, key: &str) -> En
 /// and `dungeon::DungeonProps`).
 #[derive(engine_shelf::Keep)]
 pub struct PocketAssets {
+    /// What stops a walker of each model.
+    bodies: bodies::Bodies,
     props: BTreeMap<&'static str, Vec<PreparedMesh>>,
     /// The wayfinding plan's signposts, lettered ([`crate::signs::prepare`]).
     pub signposts: Vec<crate::signs::PreparedSign>,
@@ -725,9 +728,9 @@ impl PocketAssets {
             sheared_ring_terrace_ledge,
         ) = build_sheared_ring_terrace(looks)?;
 
-        Ok(Self {
+        bodies::give(Self {
             props,
-            signposts: Vec::new(),
+            bodies: Default::default(), signposts: Vec::new(),
             granite_boulder,
             granite_slab,
             granite_block,
@@ -754,6 +757,33 @@ impl PocketAssets {
             sheared_ring_terrace_blocks,
             sheared_ring_terrace_flags,
             sheared_ring_terrace_ledge,
+        })
+    }
+
+    /// The models of a family of rocks, trees or greens.
+    fn family(&self, name: &str) -> Option<&[PreparedLod]> {
+        Some(match name {
+            "granite_boulder" => &self.granite_boulder,
+            "granite_slab" => &self.granite_slab,
+            "granite_block" => &self.granite_block,
+            "mossy_boulder" => &self.mossy_boulder,
+            "travertine_slab" => &self.travertine_slab,
+            "travertine_boulder" => &self.travertine_boulder,
+            "concord_block_rock" => &self.concord_block_rock,
+            "pine_log" => &self.pine_log,
+            "pine_stump" => &self.pine_stump,
+            "charred_snag" => &self.charred_snag,
+            "scorched_edge_tree" => &self.scorched_edge_tree,
+            "charred_log" => &self.charred_log,
+            "charred_stump" => &self.charred_stump,
+            "rot_snag" => &self.rot_snag,
+            "dark_canopy_tree" => &self.dark_canopy_tree,
+            "mossy_log" => &self.mossy_log,
+            "mossy_stump" => &self.mossy_stump,
+            "star_glass_snag" => &self.star_glass_snag,
+            "fern" => &self.fern,
+            "reed" => &self.reed,
+            _ => return None,
         })
     }
 
@@ -845,6 +875,7 @@ impl InstanceBatch {
                 .props
                 .get(name)
                 .ok_or_else(|| EngineError::InvalidValue(format!("missing pocket prop '{name}'")))?;
+            world.add_solids(assets.bodies.props.solids(name, &places))?;
             if name == "star_glass_cluster" && parts.len() > 1 {
                 // Part 0 is the opaque `alkali_stone` rock base; parts 1.. are the
                 // translucent `star_glass` & `star_glass_violet` shards with Fresnel shader.
@@ -879,50 +910,23 @@ impl InstanceBatch {
             if places.is_empty() {
                 continue;
             }
-            let set: &[PreparedLod] = match family {
-                "granite_boulder" => &assets.granite_boulder,
-                "granite_slab" => &assets.granite_slab,
-                "granite_block" => &assets.granite_block,
-                "mossy_boulder" => &assets.mossy_boulder,
-                "travertine_slab" => &assets.travertine_slab,
-                "travertine_boulder" => &assets.travertine_boulder,
-                "concord_block_rock" => &assets.concord_block_rock,
-                "pine_log" => &assets.pine_log,
-                "pine_stump" => &assets.pine_stump,
-                "charred_snag" => &assets.charred_snag,
-                "scorched_edge_tree" => &assets.scorched_edge_tree,
-                "charred_log" => &assets.charred_log,
-                "charred_stump" => &assets.charred_stump,
-                "rot_snag" => &assets.rot_snag,
-                "dark_canopy_tree" => &assets.dark_canopy_tree,
-                "mossy_log" => &assets.mossy_log,
-                "mossy_stump" => &assets.mossy_stump,
-                "star_glass_snag" => &assets.star_glass_snag,
-                "fern" => &assets.fern,
-                "reed" => &assets.reed,
-                _ => {
-                    return Err(EngineError::InvalidValue(format!(
-                        "unknown pocket LOD family '{family}'"
-                    )));
-                }
-            };
+            let set = (assets.family(family))
+                .ok_or_else(|| EngineError::InvalidValue(format!("unknown pocket LOD family '{family}'")))?;
             let lod = &set[variant % set.len()];
             let id = world.spawn_lod_prepared(lod.levels.clone())?;
             name_model(world, id, family)?;
+            world.add_solids(assets.bodies.of_lod(family, variant, &places))?;
             world.set_lod_places(id, &places)?;
         }
         Ok(())
     }
 }
 
-/// Greens of the small places one walks through.
-const SOFT: [&str; 2] = ["fern", "reed"];
-
 /// Gives a model of a small place its name, which its copies share.
 fn name_model(world: &mut World, model: LodId, name: &str) -> EngineResult<()> {
     for level in world.lod_levels(model)? {
         world.set_name(level, name);
-        if SOFT.contains(&name) {
+        if bodies::soft(name) {
             world.set_passable(level, true)?;
         }
     }

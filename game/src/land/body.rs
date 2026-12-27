@@ -4,6 +4,7 @@
 
 use super::Footing;
 use engine::glam::Mat3;
+use engine::mesh::BuiltMesh;
 use engine::prelude::*;
 use engine::solids::fit::FittedBox;
 use engine::solids::Solid;
@@ -36,7 +37,11 @@ pub(super) fn with_way(body: Footing, [from, to]: [Vec3; 2], room: f32) -> Footi
 /// coral, a bed of plates): `layers` boxes on top of each other, each as wide
 /// as the model is there. Single twigs stand out of them, corners do not.
 pub(super) fn grown(mesh: &Mesh, layers: usize) -> Footing {
-    let built = mesh.build();
+    grown_of(&mesh.build(), layers)
+}
+
+/// [`grown`], of a mesh that is built already.
+pub(super) fn grown_of(built: &BuiltMesh, layers: usize) -> Footing {
     let corners: Vec<Vec3> = built.indices.iter().map(|i| built.positions[*i as usize]).collect();
     let (low, high) = corners.iter().fold((f32::MAX, f32::MIN), |(a, b), p| (a.min(p.y), b.max(p.y)));
     let tall = (high - low) / layers as f32;

@@ -13,6 +13,23 @@ fn each_wall_has_a_different_story() {
     }
 }
 
+/// All one can bump into there, the bodies read off what is drawn too.
+fn stand(world: &mut World, art: &mut Art, centre: [f32; 3]) -> EngineResult<()> {
+    let floor = archive(centre)[1];
+    let cellars = plan::Cellars { centre: archive(centre) };
+    art.close(
+        &engine::solids::gaps::Gaps::on_land(art.solids.clone(), &|_, _| floor)
+            .but_open(&|p| cellars.open(p.to_array()) > 0.),
+    )?;
+    let bodies: Vec<_> = art.bodies().copied().collect();
+    assert!(!bodies.is_empty());
+    world.add_solids(bodies)?;
+    for (at, h) in &art.solids {
+        world.add_collider_box(*at, *h)?;
+    }
+    Ok(())
+}
+
 fn walk(world: &mut World, player: EntityId, goal: Vec3) {
     for _ in 0..180 {
         let feet = world.character(player).unwrap().feet;
@@ -40,9 +57,7 @@ fn from_the_circle_to_the_crown_and_back() -> EngineResult<()> {
     let mut art = Art::default();
     let centre = [-1650., 12.5, 3351.];
     build(&mut art, centre)?;
-    for (at, h) in art.solids {
-        world.add_collider_box(at, h)?;
-    }
+    stand(&mut world, &mut art, centre)?;
     let at = hall_frame(archive(centre));
     let pos = |q| at.to_matrix().transform_point3(q);
     let mut here = Here::default();
@@ -143,9 +158,7 @@ fn down_to_the_last_dark_and_back_past_every_picture() -> EngineResult<()> {
     // High up: a world without land has a floor of its own at height 0.
     let centre = [-1650., 40., 3351.];
     build(&mut art, centre)?;
-    for (at, h) in art.solids {
-        world.add_collider_box(at, h)?;
-    }
+    stand(&mut world, &mut art, centre)?;
     let at = hall_frame(archive(centre));
     let pos = |q| at.to_matrix().transform_point3(q);
     let player = world.spawn(Shape::box_at((0., 0.9, 0.), (0.6, 1.8, 0.6), cream())?);

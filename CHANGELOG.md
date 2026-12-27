@@ -2,6 +2,71 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.948 (2026-12-27)
+
+- **Things are as solid as they look.** In camps, small places and dungeons nearly every prop stops a walker now: carts,
+  crates, statues, tables, beams, standing stones. Before, a prop had a body only where somebody had typed one in.
+  Curtains, straw, nets, bones and small plants still give way.
+- In dungeons the built stone and timber does too: ribs, carved fronts, arms of statues and beams that stood out of the
+  wall used to let you through.
+- So do the carved landmarks of the cities, the terraces and great trees of Sylvaris and the cellars of the Athenaeum.
+  Doors, stairs and ways stay clear.
+- A dozen creatures and one chest that stood inside such a thing stand beside it now, and every way through the dungeons was
+  walked again to make sure nothing shuts it.
+
+## 0.947 (2026-12-27)
+
+- **The shirt stays under the leather jerkin.** When you ran or swung a staff, slivers of the shirt showed through the
+  leather above the belt line, most on halflings. The jerkin had a split up its back and a crack under the chest; those
+  are closed, as are the same kind of cracks in the tunic, the gambeson, the mail shirt and the arming sleeves.
+- Your clothes are now fitted in the runs and strokes your class really uses, not only standing, walking and jogging.
+  Over all peoples, inner cloth comes through leather, plate and mail in about a quarter of the places it did before
+  (Engine 0.601).
+- The hem of the shirt no longer peeps out below the jerkin.
+
+## 0.946 (2026-12-27)
+
+- **Steadier frames in towns.** Everything that comes in while you play (houses, townspeople, mobs, animals, new pictures,
+  land) now shares one budget: the time a frame has left over. A frame that is late already takes on none of it, and
+  what waits goes on in the next frames (Engine 0.599).
+- Houses and tents are as solid as they look: what is drawn stops you too (Engine 0.595 to 0.600).
+- People on foot look for the ground under their feet anew only where something near them changed, the bounce light takes in
+  the town over four frames instead of one, and trees and things that change their detail while you walk no longer make the
+  whole drawing list sort anew (Engine 0.596, 0.598).
+- `hitch.log` names each step of the shadows and tells the town's landmarks, people and animals apart.
+
+## 0.945 (2026-12-27)
+
+- **The on-screen display costs about a third.** Its circles and rings are drawn with only the points one can see, so the
+  portrait, the ability bar and the frames take far less of the processor's time and look the same (Engine 0.594).
+- **Switching the target frame rate off gives you the full detail back.** It left the distance for full detail reduced until
+  the next start (Engine 0.594).
+- `hitch.log` says every 15 seconds how even the frames were: frames a second, the time 99 of 100 stay under, the longest.
+
+## 0.944 (2026-12-26)
+
+- Snow falls as small flakes. Up to now a flake was as wide as a hand, lit by the full sun under a
+  closed sky, and right before the eye it was a cream-coloured ball. Smoke and dust are dimmed by
+  clouds as well.
+- Walls under thin cloud no longer shade themselves in slanted stripes (one house in Khaz Durn still
+  shows fine ones, from another cause), and the worn edges
+  round windows and corners are soft instead of a hard pale outline.
+- Pine trunks some way off no longer have thin green lines down their sides and pale rings.
+- The door frames of Kraghold's longhouses no longer flicker against their posts.
+- The check of the canopy cities and the sweep over the land no longer report ivy, the surface of a
+  gate or specks smaller than a coin, so what they report is worth looking at.
+- Far mountains no longer flicker or change their look. The colour of their rock beds jumped between
+  red, ochre and cream from pixel to pixel, and each pixel took one random patch of rock texture. The
+  painted ground also ended 1.5 km away. It now reaches 6 km, so a mountain wears the same rock from
+  afar as from close by.
+- Smoke and steam take their shapes from numbers that are the same on every graphics card, which
+  should end the straight edges in them.
+- The sewer shaft at Cinderwick's shore is dry: the sea no longer stands in it.
+- No sign tells you that the sea cave is a sea cave. The other signs in the Underways are wooden
+  boards on posts instead of glowing plates in the air, and three that named the obvious say something
+  useful. The lamps on the ladders no longer flood a cave in orange, and no metal plates lie there.
+- The Engine part is in 0.591.
+
 ## 0.943 (2026-12-26)
 
 - **Less stutter while you walk.** The game no longer works out all of the ground and the grass around you again every few

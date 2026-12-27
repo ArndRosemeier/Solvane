@@ -35,7 +35,8 @@
      1.085
     ],
     0.008
-   ]
+   ],
+   "mend": true
   },
   "cuirass": {
    "region": "full",
@@ -90,7 +91,8 @@
     "from": 1.0,
     "to": 0.655,
     "flare": 0.012
-   }
+   },
+   "mend": true
   },
   "robe": {
    "region": "full",
@@ -735,7 +737,8 @@
     "to": 0.71,
     "flare": 0.04
    },
-   "rim": 0.007
+   "rim": 0.007,
+   "mend": true
   },
   "gambeson": {
    "triangles": 8000,
@@ -774,7 +777,8 @@
     "#4a3626",
     "#5b4431"
    ],
-   "keep": []
+   "keep": [],
+   "mend": true
   },
   "belt_leather": {
    "region": "hips",
@@ -1058,7 +1062,8 @@
     0.36,
     0.29,
     0.25
-   ]
+   ],
+   "mend": true
   },
   "helm_sun": {
    "region": "head",

@@ -292,7 +292,10 @@ What was there before the finder is listed in `game/src/faults/walked_through.js
 thing in one place. A test fails when there are more, or when a thing is not on the list. After giving things
 bodies, run all places of that kind with `--nocapture`, and
 `python3 tools/walk_through_known.py <output files>` writes the smaller numbers. In the running game
-`ENGINE_WALK_THROUGH=1` prints what is near the camera.
+`ENGINE_WALK_THROUGH=1` prints what is near the camera. `SPOTS=1` prints where each spot is.
+
+A new body in a dungeon may shut a way or stand where a creature does. `walk_authored_wings`
+(`DUNGEON=<id>`, half a minute each) names what stands in the way and the nearest free place.
 
 ## Spell effects
 
@@ -473,7 +476,7 @@ cargo test --locked -p solvane_game --bin solvane underways_host -- --ignored
 #### The Below Market and the flood engine
 
 Use the [route table](dungeons/underways-survey.md#from-the-sluices-to-the-heart)
-and an appropriate character for each band. At a brass notice, face the wall
+and an appropriate character for each band. At a notice, face the wall
 and use Talk. Step behind the wall or onto a different floor to lose the prompt.
 
 1. Leave both shortcut grilles shut. Split a party at the drains. Take the
@@ -1081,7 +1084,8 @@ fingerprints must not change.
   `hitch-before.log`): every frame of 25 ms
   or more with its slow steps and the main thread's CPU time per phase. After loading there should be
   no new `HITCH` entries. Every 15 seconds a `MEMORY` line samples position, renderer frame,
-  driver usage and budget, buffers, textures, models and geometry pages. `town_posts` counts
+  driver usage and budget, buffers, textures, models and geometry pages. It ends with how even the
+  frames since the last one were: `fps`, `p99_ms` (99 of 100 stay under it) and `longest_ms`. `town_posts` counts
   named NPC positions known to the game and `town_actors` counts the animated entities at those
   posts. Models join within 220 m of a player, camera or portal view. They leave past 600 m,
   or 300 m with `town_pressure=1` (enters at 88% of the driver budget, clears below 80%).

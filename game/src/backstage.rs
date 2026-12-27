@@ -16,10 +16,10 @@ use solvane_game::dungeon::furnish::{Dungeons, Share};
 use solvane_game::land::LandLoader;
 use solvane_game::loading::{self, Phase};
 use solvane_game::pockets::PocketWorld;
+use solvane_game::prop_bodies::CampProps;
 use solvane_game::shelf;
 use solvane_game::towns::NearTowns;
 use solvane_game::wonders::{PreparedWonders, Wonders};
-use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -40,8 +40,6 @@ const HALL: &str = "title hall";
 const SAME_START_M: f32 = 8.0;
 /// Over the feet, where the player's eye will be.
 const EYE_M: f32 = 2.0;
-
-type CampProps = Option<BTreeMap<&'static str, Vec<engine::mesh::PreparedMesh>>>;
 
 /// The front end lives in a space of its own, under the outdoor sky but
 /// without the land: the world can be made in the default space meanwhile.
@@ -81,7 +79,7 @@ pub(super) struct Backstage {
     animals_ready: bool,
     /// Reads the land's pictures and models, then registers them.
     loader: Option<LandLoader>,
-    camp_props: CampProps,
+    camp_props: Option<CampProps>,
     camps_job: Option<Job<EngineResult<PreparedCamps>>>,
     wonders_job: Option<JoinHandle<Result<PreparedWonders, String>>>,
     /// Where the player will stand, as far as known.
@@ -378,7 +376,7 @@ impl Backstage {
             return Ok(Step::Done);
         }
         let share = if world.loading_shown() { Share::covered(covered_budget()) } else { Share::SEEN };
-        let fires = dungeons.step(world, &[feet], share, false)?;
+        let fires = dungeons.step(world, &[feet], Some(share), false)?;
         self.shown.emitters.extend(fires.into_iter().map(|(kind, at)| (kind.to_string(), at)));
         Ok(if dungeons.making() { Step::Waits } else { Step::Did })
     }

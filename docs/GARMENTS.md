@@ -28,7 +28,9 @@ To make one:
    it to its triangle count, bakes relief, colour, roughness and crevices, and writes the dye mask.
    `recipes.json` says how: `triangles`, `layer`, `clear` (how far off the skin), `swing` (its skirt
    swings as cloth on players), `strap` (a belt: nothing under it is left out), `mirror` (drawn for
-   the left side only), `joint` (rides on one bone: a helmet on the head; a belt on the pelvis,
+   the left side only), `mend` (shuts the splits a generated or drawn mesh has, `mend.py`; `python3
+   tools/garments/mend.py --look <glb>` lists them: a split counts as an opening, so the shirt stays
+   drawn behind it and shows as slivers), `joint` (rides on one bone: a helmet on the head; a belt on the pelvis,
    or its front and pouches lift with the thighs and tear), `over_ears` (long ears lie flat under it: a
    helm, a hood; a cap lets them out), `skirt` (below), `neckline` (its height in front, at the side and behind), `dye`, `trim` and `keep` (the
    colours in the sheet that take the first dye, the second dye, or none).
@@ -94,10 +96,17 @@ tier with garments of its own against the same limit of its weight (`GATE_KITS=p
 
 - Skin under a garment, and an inner garment under an outer one, are cut away where they are
   covered. Since Engine 0.363 an inner garment is cut only where the outer layers hide it **in
-  every checked pose** (idle, walk and jog). If it pokes through in one pose and is open to view
+  every checked pose** (idle, walk and jog, and for a player's own body the runs and strokes of the
+  class and the weapons it carries: `PlayerRig::wardrobe` → `Wardrobe::strained_by`). If it pokes through in one pose and is open to view
   in another, it stays drawn, because cutting it there showed a hole through the leg (Solvane
   0.520). So do not count on the cut to hide poke-through. The outer garment has to stay outside
   the inner one in motion.
+- Near an opening of the outer garment the inner one stays drawn. The seam between a top and its
+  skirt is none (Engine 0.601).
+- On players inner cloth that comes through in a checked pose lies closer to the body there, never in
+  the skin (`DressStyle::drawn_in`).
+- A shirt's skirt is left off under a skirt that hangs at least as low (`skirts_under`: the tunic's
+  under the jerkin's).
 - A garment whose rim the leg or arm moves out of (a greave, a vambrace, a skirt hem) is the risky
   case. Check it in a stride, from the side.
 
@@ -166,6 +175,8 @@ approves them, so ask him first. Run them in release from `game/`:
   `game/clipping-baseline.json` (`[through, tears]` per base and kit). `GATE_BASES=a,b` narrows
   it, and `GATE_UPDATE=1` writes counts that went down. It counts vertices that come through, not
   holes.
+- `a_shirt_stays_under_a_jerkin_in_runs_and_staff_strokes`: tunic and jerkin without a belt, in the
+  runs and strokes of a staff, against the same baseline and with the same switches.
 - `legs_never_show_through_any_kit`: at most 10 cm² of leg skin shows through in any base and kit
   (`engine::dress::exposed_skin`). It catches holes, which the gate can't see.
 - `the_base_outfit_stays_over_the_skin_while_standing`, `starter_leggings_stay_covered`.

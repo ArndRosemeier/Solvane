@@ -899,6 +899,10 @@ impl MapTowns {
         };
         landmarks::circle::prepare(id, &self.land, &mut art)?;
         self.towns[k].architecture.prepare(plan, &planned.spans, work, &mut art)?;
+        if let Some(art) = &mut art {
+            let town = town_solids_on(plan, look.interiors, &height);
+            art.close_gaps(town, &self.land)?;
+        }
         if let Some(h) = &art {
             lights.cottage_lamps.extend_from_slice(&h.lamps);
             lights.lanterns.extend_from_slice(&h.lanterns);
@@ -962,6 +966,13 @@ impl MapTowns {
         let places = &self.land.map.places;
         let k = self.towns.iter().position(|t| places[t.place].id == id)?;
         self.planned(k)
+    }
+
+    /// [`Self::plan_of`] if it is there already.
+    pub fn known_plan(&self, id: &str) -> Option<Arc<Planned>> {
+        let places = &self.land.map.places;
+        let town = self.towns.iter().find(|t| places[t.place].id == id)?;
+        town.planned.get()?.clone()
     }
 
     /// The nearest town whose reach holds (x, z).
@@ -1716,7 +1727,7 @@ impl NearTowns {
             // the renderer uploads it in the next one. (Behind the loading
             // screen it uploads over as many frames as it needs.)
             let sliced = (self.stage.iter()).any(|s| matches!(s, Stage::Arriving(..)));
-            came.extend(self.update_slice(world, &[feet], slice)?);
+            came.extend(self.update_slice(world, &[feet], Some(slice))?);
             if !self.pending_near(feet) {
                 break true;
             }
@@ -1779,11 +1790,8 @@ impl NearTowns {
     /// then handed over a few pieces a frame. Call it once a frame.
     /// Returns a town's place id on the frame its last piece is in.
     pub fn update(&mut self, world: &mut World, near: &[Vec3]) -> EngineResult<Option<String>> {
-        let slice = if world.loading_shown() || self.hurried {
-            Self::loading_slice(std::time::Duration::from_millis(24))
-        } else {
-            HandOver::default()
-        };
+        let covered = world.loading_shown() || self.hurried;
+        let slice = covered.then(|| Self::loading_slice(std::time::Duration::from_millis(24)));
         self.update_slice(world, near, slice)
     }
 
@@ -1796,11 +1804,14 @@ impl NearTowns {
         }
     }
 
+    /// `slice` is how much of a town one call hands over; `None` while the
+    /// game plays: what this frame has time to spare for, and nothing in a
+    /// frame without any.
     fn update_slice(
         &mut self,
         world: &mut World,
         near: &[Vec3],
-        slice: HandOver,
+        slice: Option<HandOver>,
     ) -> EngineResult<Option<String>> {
         self.collector.update(world, near, || {
             self.stage
@@ -1864,6 +1875,10 @@ impl NearTowns {
             }
             return Ok(None);
         };
+        // (One still being built hands nothing over yet.)
+        let building = matches!(self.stage[k], Stage::Building(_));
+        let slice = slice.or_else(|| if building { Some(HandOver::default()) } else { HandOver::spare(world) });
+        let Some(slice) = slice else { return Ok(None) };
         match std::mem::replace(&mut self.stage[k], Stage::Far) {
             Stage::Building(build) if !build.is_finished() => {
                 self.stage[k] = Stage::Building(build);
@@ -1888,6 +1903,7 @@ impl NearTowns {
                     if all {
                         built.art = None;
                     }
+                    world.spend_spare(t);
                     false
                 } else {
                     built.town.spawn_some(world, &mut here.spawned, slice)?
@@ -1914,6 +1930,7 @@ impl NearTowns {
                     }
                     _ => self.finish(world, &built.planned, &built.lights, step, &mut here)?,
                 }
+                world.spend_spare(t);
                 let ms = t.elapsed().as_secs_f32() * 1000.0;
                 let worst = &mut self.arrivals.last_steps_ms[step as usize];
                 *worst = worst.max(ms);

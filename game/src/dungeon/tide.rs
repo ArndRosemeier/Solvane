@@ -2,8 +2,10 @@
 //! Its authoritative latch also disengages the upper wheel, even on a late join.
 use super::{bad, hoist, weather};
 use engine::prelude::*;
+use engine::solids::Solid;
 use serde::Deserialize;
 use solvane_areas::dungeon::{FixtureKind, Warren};
+use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -139,6 +141,47 @@ impl Wheel {
     /// The same on a level axle: the mesh's x, turned by the place's yaw.
     pub(super) fn rolling(mesh: PreparedMesh, at: Place, period: f32) -> Self {
         Self { axle: true, ..Self::turning(mesh, at, period) }
+    }
+
+    /// What stops a walker at it, whichever way it has turned: discs along
+    /// its axle. (A wide thing that turns about the upright, an orrery, lets
+    /// one between its arms.)
+    pub(super) fn discs(&self) -> Vec<Solid> {
+        const SLICE_M: f32 = 0.25;
+        const LAYER_M: f32 = 0.3;
+        const STONE_M: f32 = 1.6;
+        let mesh = self.mesh.built();
+        let split = |p: Vec3| if self.axle { (p.x, p.y.hypot(p.z)) } else { (p.y, p.x.hypot(p.z)) };
+        // How far out the wheel reaches in each slice across its axle.
+        let mut reach: BTreeMap<i32, f32> = BTreeMap::new();
+        for t in mesh.indices.chunks_exact(3) {
+            let p = [t[0], t[1], t[2]].map(|i| split(mesh.positions[i as usize]));
+            let far = p.iter().map(|p| p.1).fold(0., f32::max);
+            let [lo, hi] = [f32::min, f32::max].map(|f| p.iter().map(|p| p.0).reduce(f).unwrap_or(0.));
+            for k in (lo / SLICE_M).floor() as i32..(hi / SLICE_M).ceil() as i32 {
+                let r = reach.entry(k).or_default();
+                *r = r.max(far);
+            }
+        }
+        let (to_world, size) = (self.at.to_matrix(), self.at.scale * self.at.stretch);
+        if !self.axle {
+            let post = |(k, r): (i32, f32)| {
+                let foot = to_world.transform_point3(Vec3::Y * k as f32 * SLICE_M);
+                Solid::post(foot, r * size.x, SLICE_M * size.y)
+            };
+            return reach.into_iter().filter(|(_, r)| *r <= STONE_M).map(post).collect();
+        }
+        let slice = |(k, r): (i32, f32)| {
+            let layers = (2. * r / LAYER_M).ceil().max(1.) as i32;
+            let tall = r / layers as f32;
+            (0..layers).map(move |i| {
+                let y = (2 * i + 1 - layers) as f32 * tall;
+                let half = Vec3::new(SLICE_M * 0.5, tall, (r * r - y * y).sqrt()) * size;
+                let mid = Vec3::new((k as f32 + 0.5) * SLICE_M, y, 0.);
+                Solid::cuboid(to_world.transform_point3(mid), half, self.at.yaw_degrees)
+            })
+        };
+        reach.into_iter().flat_map(slice).collect()
     }
 
     /// What turns, and where.

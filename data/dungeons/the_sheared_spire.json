@@ -77,7 +77,7 @@
   {"kind": "cache", "id": "spire_votes", "at": [-1156.5, 32, 1849.8], "name": "Ballot Chest", "yaw": 40},
   {"kind": "cache", "id": "spire_ringer", "at": [-1175.5, 32, 1881.3], "name": "Ringer’s Mufflers", "yaw": 60},
   {"kind": "cache", "id": "spire_cistern_strongbox", "at": [-1182.4, 17.2, 1908.1], "name": "Sunken Strongbox", "yaw": 200},
-  {"kind": "cache", "id": "spire_core_tools", "at": [-1150.65, 48, 1866.55], "name": "Core-Wright’s Tools", "yaw": 70},
+  {"kind": "cache", "id": "spire_core_tools", "at": [-1151.95, 48, 1867.6], "name": "Core-Wright’s Tools", "yaw": 70},
   {"kind": "cache", "id": "spire_cut_reliquary", "at": [-1150.0, 64, 1932.5], "name": "Way-Spire Reliquary", "yaw": 180}
  ]
 }

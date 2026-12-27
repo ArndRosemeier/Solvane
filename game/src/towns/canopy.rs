@@ -200,6 +200,8 @@ impl District {
                 s.terrace.center.y - s.base.position.y,
             ));
         }
+        // The ivy is the last piece the city hands over.
+        let ivy = b.opaque.pop();
         b.opaque.push(match self.site.style {
             Style::Arbor => roots::grow(land, offset, &mut b.solids)?,
             Style::Crystal => abutments::vault(land, offset, &mut b.solids)?,
@@ -219,8 +221,7 @@ impl District {
         let mut stained = Vec::new();
         let wells = match wells {
             Some(w) => {
-                // In front: the ivy stays the last but one, where the test looks for it.
-                b.opaque.splice(0..0, w.carved.opaque);
+                b.opaque.extend(w.carved.opaque);
                 b.panes.extend(w.carved.panes);
                 stained = w.carved.stained;
                 Some(((solid(&w.solid)?, w.deck), w.glow, w.skin))
@@ -232,8 +233,11 @@ impl District {
             deck: Some((solid(&b.deck)?, b.deck)),
             wells,
             solids: b.solids,
+            bodies: vec![],
+            lanes: Lanes::new(self.walk.get().into_iter().flat_map(|w| w.network.walks())),
             trees,
             opaque: b.opaque,
+            ivy,
             panes: b.panes,
             stained,
             orchard: b.orchard,
@@ -257,14 +261,67 @@ pub(super) fn carvings() -> EngineResult<carving::Finished> {
     w.finish()
 }
 
+/// Points along the middle of every way of the city, by square metre. A box
+/// read off a slanted rib reaches farther than the rib: the middle of a way
+/// stays clear of those.
+#[derive(Default)]
+struct Lanes(std::collections::HashMap<[i32; 2], Vec<Vec3>>);
+
+impl Lanes {
+    /// How wide of the middle nothing may stand (m).
+    const CLEAR_M: f32 = 0.55;
+
+    fn new<'a>(walks: impl Iterator<Item = &'a [Vec3]>) -> Self {
+        let mut points: std::collections::HashMap<_, Vec<_>> = Default::default();
+        for leg in walks.flat_map(|walk| walk.windows(2)) {
+            let steps = (leg[0].distance(leg[1]) / 0.25).ceil().max(1.) as i32;
+            for p in (0..=steps).map(|k| leg[0].lerp(leg[1], k as f32 / steps as f32)) {
+                points.entry([p.x, p.z].map(|v| v.floor() as i32)).or_default().push(p);
+            }
+        }
+        Self(points)
+    }
+
+    /// What of a body stands beside the ways: a long box loses only the piece
+    /// that reaches into one.
+    fn beside(&self, solid: Solid) -> Vec<Solid> {
+        /// No piece gets shorter than this (m).
+        const PIECE_M: f32 = 0.5;
+        if !self.bars(&solid) {
+            return vec![solid];
+        }
+        solid.halves(PIECE_M).into_iter().flatten().flat_map(|piece| self.beside(piece)).collect()
+    }
+
+    /// Whether an upright box stands in a way where a body would meet it.
+    fn bars(&self, solid: &Solid) -> bool {
+        let Solid::Box { center, half, .. } = *solid else { return false };
+        let [lo, hi] = [-1., 1.].map(|s| (center + s * (half + Self::CLEAR_M)).floor().as_ivec3());
+        let squares = (lo.x..=hi.x).flat_map(|x| (lo.z..=hi.z).map(move |z| [x, z]));
+        squares.filter_map(|at| self.0.get(&at)).flatten().any(|p| {
+            let off = ((*p - center).abs() - half).max(Vec3::ZERO).with_y(0.).length();
+            off < Self::CLEAR_M && center.y + half.y > p.y + 0.3 && center.y - half.y < p.y + 1.8
+        })
+    }
+}
+
+/// What the ivy of a canopy city is called in the world.
+pub(crate) const IVY: &str = "ivy";
+
 #[derive(engine_shelf::Keep)]
 pub(super) struct Build {
     at: Place,
     deck: Option<(BodyShape, PreparedMesh)>,
     wells: Option<((BodyShape, PreparedMesh), PreparedMesh, PreparedMesh)>,
     solids: Vec<Solid>,
+    /// What stops a walker where those leave it open.
+    bodies: Vec<Solid>,
+    /// (Only for [`Self::close_gaps`].)
+    #[keep(anew)]
+    lanes: Lanes,
     trees: Vec<(Vec<(PreparedMesh, f32)>, Place)>,
     opaque: Vec<PreparedMesh>,
+    ivy: Option<PreparedMesh>,
     panes: Vec<PreparedMesh>,
     stained: Vec<PreparedMesh>,
     orchard: Vec<(PreparedMesh, f32)>,
@@ -307,6 +364,23 @@ impl Build {
         })
     }
 
+    /// Reads bodies off the carved stone and timber where neither the city's
+    /// own posts and rails nor the `gaps`' boxes stop a walker. Slow: on the
+    /// town's worker. (Weed, ivy and glass give way.)
+    pub(super) fn close_gaps(&mut self, gaps: &engine::solids::gaps::Gaps) -> EngineResult<()> {
+        let bodies = build_all(&self.opaque, |mesh| {
+            Ok(gaps.close(&engine::solids::fit::fit(mesh.built(), super::landmarks::CELL_M), &self.at))
+        })?;
+        // The great trees' roots and boughs, coarser: a trunk is metres thick.
+        let trees = build_all(&self.trees, |(levels, at)| {
+            let near = levels.first().map(|(mesh, _)| engine::solids::fit::fit(mesh.built(), 1.));
+            Ok(gaps.close(&near.unwrap_or_default(), at))
+        })?;
+        let bodies = bodies.into_iter().chain(trees).flatten();
+        self.bodies = bodies.flat_map(|b| self.lanes.beside(b)).collect();
+        Ok(())
+    }
+
     // Each step belongs to NearTowns' ordinary frame and eviction budgets.
     pub(super) fn spawn_some(
         &mut self,
@@ -318,6 +392,7 @@ impl Build {
             let id = world.place_prepared(mesh, self.at)?;
             here.spawned.panes.push(id);
             world.add_body(id, Body::fixed().shape(solid))?;
+            self.solids.append(&mut self.bodies);
             here.canopy_solids = Some(world.add_solids(std::mem::take(&mut self.solids))?);
         } else if let Some(((solid, deck), glow, skin)) = self.wells.take() {
             let id = world.place_prepared(deck, self.at)?;
@@ -334,6 +409,9 @@ impl Build {
             };
             let id = world.place_prepared(skin, self.at)?;
             here.spawned.panes.push(id);
+            // (A sheet of light round the shaft: one steps through it.)
+            world.set_name(id, "ascending light");
+            world.set_passable(id, true)?;
             world.set_custom_material(id, material)?;
             world.set_casts_shadow(id, false)?;
         } else if let Some((mesh, p)) = self.trees.pop() {
@@ -345,6 +423,12 @@ impl Build {
             here.still.push(world.add_still_water(pool)?);
         } else if let Some(fall) = self.falls.pop() {
             materials.install_fall(world, here, fall)?;
+        } else if let Some(m) = self.ivy.take() {
+            let id = world.place_prepared(m, self.at)?;
+            here.spawned.panes.push(id);
+            // Its leaves hang free, which the look sweep knows by this name.
+            world.set_name(id, IVY);
+            world.set_passable(id, true)?;
         } else if !self.opaque.is_empty() {
             for _ in 0..4 {
                 let Some(m) = self.opaque.pop() else { break };

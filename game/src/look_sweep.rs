@@ -35,6 +35,8 @@ use crate::dungeon::ground_under;
 use crate::gate::{Gate, Stand};
 use crate::host::Host;
 use crate::intent::{Cheat, Intent, PlayerId};
+use crate::portals::TUNNEL;
+use crate::towns::canopy::IVY;
 use engine::behind::{self, Behind};
 use engine::floating::Island;
 use engine::prelude::*;
@@ -47,6 +49,9 @@ use solvane_base::flat::dist;
 use solvane_base::rng::{name_hash, Rng};
 use std::io::Write;
 use std::path::PathBuf;
+
+/// Clashes smaller than this, m², nobody sees.
+const SPECK: f64 = 0.003;
 
 /// How far round the eye the finders look: outside (the voxel ground
 /// surely reaches this far), and in a dungeon, whose rooms lie close.
@@ -503,10 +508,12 @@ impl LookSweep {
         };
         let z = world.find_z_fighting_with(&scan);
         // A clash inside the ground is not seen, nor one between two faces
-        // of the same look.
+        // of the same look, nor one as small as a coin.
         let ground = |p: Vec3| world.voxel_terrain().is_some_and(|t| t.is_solid(p));
+        let gate = |s: &engine::zfight::Clash| s.sources.iter().any(|&n| z.source_name(n) == TUNNEL);
         let spots: Vec<_> = (z.spots(2.0).into_iter())
-            .filter(|s| !s.same_look && !ground((s.at + s.normal * 0.05).as_vec3()))
+            .filter(|s| !s.same_look && s.area > SPECK && !gate(s))
+            .filter(|s| !ground((s.at + s.normal * 0.05).as_vec3()))
             .collect();
         let f = world.find_floating_with(&FloatScan {
             world: scan,
@@ -516,7 +523,9 @@ impl LookSweep {
         let mine = |i: &Island| i.centre().distance(here.feet + Vec3::Y) < 1.3;
         // A leaf a finger's breadth off its twig looks held by it.
         let held = |i: &Island| i.nearest.is_some_and(|m| m < HELD_M);
-        let hanging: Vec<_> = (f.hanging()).filter(|i| !mine(i) && !held(i)).collect();
+        // A strand of ivy is a row of cards that touch nothing.
+        let ivy = |i: &Island| (i.sources.iter()).all(|s| f.source_name(*s).contains(IVY));
+        let hanging: Vec<_> = (f.hanging()).filter(|i| !mine(i) && !held(i) && !ivy(i)).collect();
         let eyes = world.eyes_round(here.feet, EYE_M, WALK_M, EYES, 1);
         let b = world.find_seen_from_behind(&scan, &eyes, &behind::Options::default());
         // Open houses show their panes to the room only, so one can look in.

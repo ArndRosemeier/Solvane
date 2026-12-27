@@ -95,6 +95,7 @@ fn main() -> EngineResult<()> {
         }
     }
     // GNOLL_EYE and GNOLL_LOOK ("x,y,z" each) add a view of their own, "here".
+    // Several, with ";" between them, are "here", "here1", "here2".
     if let (Some(eye), Some(look)) = (setting("GNOLL_EYE"), setting("GNOLL_LOOK")) {
         let v = |s: &str| -> EngineResult<Vec3> {
             let n: Vec<f32> = s
@@ -105,7 +106,10 @@ fn main() -> EngineResult<()> {
                 .then(|| Vec3::new(n[0], n[1], n[2]))
                 .ok_or_else(|| bad(format!("not x,y,z: {s}")))
         };
-        all.push(("here".into(), (v(&eye)?, v(&look)?)));
+        for (i, (eye, look)) in eye.split(';').zip(look.split(';')).enumerate() {
+            let name = if i == 0 { "here".into() } else { format!("here{i}") };
+            all.push((name, (v(eye)?, v(look)?)));
+        }
     }
     let view = setting("GNOLL_VIEW").unwrap_or_else(|| "tour".into());
     let per: u64 = setting("GNOLL_FRAMES")
@@ -158,6 +162,7 @@ fn main() -> EngineResult<()> {
     let mut realms = solvane_game::realm::Realms::load(&data.join("looks/realms.json")).map_err(bad)?;
     let mut rotors = vec![];
     let mut spills = vec![];
+    let mut reveal = None;
     let mut embers = vec![];
     let dwellers = dwellers::Dwellers::load(&data, &warren)?;
     let mut bout = fight::Bout::load(&data, &warren, &area, &c)?;
@@ -196,6 +201,7 @@ fn main() -> EngineResult<()> {
                 world.report("dungeon_props", shown.props);
                 rotors = shown.rotors;
                 spills = shown.spills;
+                reveal = shown.reveal;
                 embers = shown.embers;
                 if let Some(made) = wonder.take() {
                     wonders = Some(Wonders::spawn(world, made, vec![warren.clone()])?);
@@ -268,6 +274,10 @@ fn main() -> EngineResult<()> {
             }
             for e in &mut embers {
                 e.sync(world)?;
+            }
+            // The Underways hide their boards and the keeper until one is near.
+            if let Some(r) = &mut reveal {
+                r.sync(world, frame.time)?;
             }
             // GNOLL_LANTERN=1: the player's lantern at the camera's hip;
             // GNOLL_LANTERN=<metres>: a bright white work light that far.
