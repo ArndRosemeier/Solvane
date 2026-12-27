@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.958 (2026-12-27)
+## 0.960 (2026-12-27)
 
 - **Steam one can see through.** The steam of the Ochre Springs, soft since 0.952, was a glaring white wall. It is thin and grey
   now, and the cliff behind shows through.
@@ -12,6 +12,13 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - **Fallen blocks have real grain.** Their rock was drawn nearly three times too large and looked washed out.
 - For whoever looks for faults: the finders for flicker and hanging things stopped at a number of triangles in no order. They
   take the nearest first now and say how far they got. The pictures of the look sweep follow the slope of the land.
+
+## 0.958 (2026-12-27)
+
+- **The title room no longer stutters while the world is built behind it.** Loading and drawing shared the same worker threads,
+  so a frame could wait for seconds until the loading was done with them. Loading now has low-priority threads of its own.
+  Nothing goes into the world before the title has faded in, then only small pieces do, in the time a frame has left over.
+  The land itself comes in when you enter, because it cost frames for as long as the title showed.
 
 ## 0.957 (2026-12-27)
 

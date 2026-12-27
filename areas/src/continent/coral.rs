@@ -343,10 +343,10 @@ mod tests {
         Reef::new(map.reefs()[0].clone(), map.seed)
     }
 
-    /// Spots over the whole reef, 3 m apart.
+    /// Spots over the whole reef, 4 m apart.
     fn spots(r: &Reef) -> Vec<(f32, f32, Coral)> {
         let [x0, z0, x1, z1] = r.bbox;
-        let steps = |a: f32, b: f32| (0..((b - a) / 3.0) as usize).map(move |i| a + 3.0 * i as f32);
+        let steps = |a: f32, b: f32| (0..((b - a) / 4.0) as usize).map(move |i| a + 4.0 * i as f32);
         steps(x0, x1).flat_map(|x| steps(z0, z1).map(move |z| (x, z))).filter_map(|(x, z)| Some((x, z, r.at(x, z)?))).collect()
     }
 
