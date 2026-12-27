@@ -978,7 +978,9 @@ mod tests {
         let mut seen = 0;
         for (id, base) in Base::all(root).unwrap() {
             let mut model = base.crowd_model().unwrap();
-            add_library_clips(&mut model, &mut library, &[&tread, &stroke, &under], 30.).unwrap();
+            let parts = book.parts_of(&armed);
+            let parts: Vec<&str> = parts.iter().map(String::as_str).collect();
+            add_library_clips(&mut model, &mut library, &parts, 30.).unwrap();
             // The same moves with a weapon in the hand lie as high.
             finish(&mut model, &book, &armed).unwrap();
             for (name, how) in [(&tread, InWater::Treads), (&stroke, InWater::Strokes), (&under, InWater::Dives)] {
