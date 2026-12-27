@@ -1,18 +1,20 @@
 //! A ship reef (`solvane_areas::continent::valley`, `Life::Ship`): the wreck
 //! of a sailing ship that corals have taken over, lying on its side with one
 //! flank torn open, so that one can swim in at the gap and out over the deck.
-//! Its mast hangs over it with weed on it, its guns, jars and chests lie in
-//! the sand, and silver fish pour through the hull. It follows
+//! Its mast hangs over it with weed on it, its guns and jars lie in the sand
+//! beside two chests that still hold something (`chests`), and silver fish pour through the hull. It follows
 //! `calibration/seabed/concept/views/ship-reef.webp`.
 mod hull;
 
 use super::coral::{self, ANTLER, BOULDER, BRAIN, FAN, SPONGES, STAGHORN, TABLE};
 use super::floor::{lattice, CRAWLERS, HEAD, MEADOW, WHIPS};
 use super::*;
+use crate::dungeon::delves::treasure::{Cache, CacheLook, Fixed};
 use crate::land::strand::finds::{blade, weed_cloth};
 use crate::land::strand::{self, DRIFTWOOD, SHELLS, SHINGLE, TIMBER};
 use solvane_areas::continent::valley::{Life, Trough, ValleySpec};
 use solvane_areas::noise::fbm2;
+use solvane_rules::Rules;
 use std::f32::consts::TAU;
 
 const HULL: &str = "ship_hull";
@@ -23,14 +25,19 @@ const WEED: &str = "ship_weed";
 /// What lay in its hold: files, and a kind for each of their parts.
 const CANNON: [&str; 2] = ["ship_cannon", "ship_cannon_bed"];
 const JARS: [&str; 4] = ["ship_jars", "ship_jars_b", "ship_jars_c", "ship_jars_d"];
-const CHEST: [&str; 4] = ["ship_chest", "ship_chest_b", "ship_chest_c", "ship_chest_d"];
 const ANCHOR: [&str; 3] = ["ship_anchor", "ship_anchor_b", "ship_anchor_c"];
-const GOODS: [(&str, &[&str]); 4] = [
+const GOODS: [(&str, &[&str]); 3] = [
     ("sovereign/prop_ship_cannon_fallen", &CANNON),
     ("marches/prop_marches_jars", &JARS),
-    ("sovereign/prop_sea_chest", &CHEST),
     ("sovereign/prop_anchor_bower", &ANCHOR),
 ];
+
+/// Its two chests, which one can open: a name, where in the ship's metres, and
+/// how it is turned. One lies outside in the sand, one in the hold.
+const CHESTS: [(&str, [f32; 2], f32); 2] = [("sand", [-5.9, 6.4], -24.), ("hold", [-0.4, -1.2], 80.)];
+/// How deep they have sunk in, and how much room corals leave them, m.
+const CHEST_SUNK_M: f32 = 0.05;
+const CHEST_ROOM_M: f32 = 1.5;
 
 /// The lattices of the rock, of the corals and of the grass, m.
 const BIG: f32 = 3.2;
@@ -156,6 +163,32 @@ fn reef(c: &Continent, p: Vec2) -> Option<(Trough, Vec3)> {
     Some((here, own))
 }
 
+/// What the sea has not taken from the ship yet.
+pub(crate) fn chests(c: &Continent, rules: &Rules) -> Result<Vec<Cache>, String> {
+    let mut all = vec![];
+    for (_, v) in ships(c) {
+        let Some(berth) = Berth::of(c, v) else { continue };
+        for (name, [x, z], turn) in CHESTS {
+            let at = berth.world(Vec3::new(x, 0., z));
+            let chest = Fixed {
+                id: &format!("{}_chest_{name}", v.id),
+                at: [at.x, c.drawn_height(at.x, at.z) - CHEST_SUNK_M, at.z],
+                yaw_deg: berth.yaw_deg + turn,
+                level: 8,
+                look: CacheLook::Strongbox,
+                salt: SALT,
+            };
+            all.push(chest.fill(c, rules)?);
+        }
+    }
+    Ok(all)
+}
+
+/// Where one of its chests stands, or whoever opens it.
+fn by_a_chest(own: Vec3) -> bool {
+    CHESTS.iter().any(|(_, at, _)| flat::dist(own, *at) < CHEST_ROOM_M)
+}
+
 /// Inside the hull or right at its foot.
 fn aboard(own: Vec3) -> bool {
     own.x.abs() < hull::HALF + 1.5 && (-6.2..3.4).contains(&own.z)
@@ -164,7 +197,7 @@ fn aboard(own: Vec3) -> bool {
 /// Boulders and tables on the banks and the small reefs.
 fn big(c: &Continent, p: Vec2, rng: &mut Rng) -> Option<(&'static str, Place)> {
     let (v, own) = reef(c, p).filter(|(v, _)| v.share > 0.3 && v.sand < 0.1)?;
-    if aboard(own) || rng.f32() > 0.6 * v.ridge.max(f32::from(v.isle > 0.2)) {
+    if aboard(own) || by_a_chest(own) || rng.f32() > 0.6 * v.ridge.max(f32::from(v.isle > 0.2)) {
         return None;
     }
     let (kind, size, sunk) = match rng.f32() {
@@ -180,7 +213,7 @@ fn big(c: &Continent, p: Vec2, rng: &mut Rng) -> Option<(&'static str, Place)> {
 /// Corals edge to edge on the banks and in a skirt round the hull, broken
 /// timber, shells and pebbles on the sand.
 fn small(c: &Continent, p: Vec2, rng: &mut Rng) -> Option<(&'static str, Place)> {
-    let (v, own) = reef(c, p).filter(|(v, _)| v.share > 0.2)?;
+    let (v, own) = reef(c, p).filter(|(v, own)| v.share > 0.2 && !by_a_chest(*own))?;
     let grove = fbm2(c.map.seed ^ SALT, p.x / 6., p.y / 6., 2);
     // Thick at the foot of the hull but for the way in, and in groups on the sand.
     let skirt = own.x.abs() < hull::HALF + 0.5
@@ -319,7 +352,7 @@ fn wreck(c: &Continent, n: usize, v: &ValleySpec, inside: &dyn Fn(Vec3) -> bool,
             put(kind, 0, berth.place());
         }
     }
-    let goods: [(&[&'static str], [f32; 2], f32, f32, [f32; 3]); 12] = [
+    let goods: [(&[&'static str], [f32; 2], f32, f32, [f32; 3]); 10] = [
         // Which, where in the ship's metres, how deep in the sand, how large,
         // and how it lies.
         (&CANNON, [3.4, 7.2], 0.06, 1.15, [74., 0., 4.]),
@@ -330,8 +363,6 @@ fn wreck(c: &Continent, n: usize, v: &ValleySpec, inside: &dyn Fn(Vec3) -> bool,
         (&JARS, [0.9, 5.1], 0.18, 0.95, [140., 11., -8.]),
         (&JARS, [-4.6, 4.8], 0.12, 1., [-70., -6., 4.]),
         (&JARS, [-1.6, 0.6], 0.05, 0.9, [55., 0., -9.]),
-        (&CHEST, [-5.9, 6.4], 0.12, 1.2, [-24., 6., 11.]),
-        (&CHEST, [-0.4, -1.2], 0.05, 1.1, [80., -5., 7.]),
         (&ANCHOR, [6.4, 8.1], 0.1, 0.85, [35., 82., 0.]),
         (&JARS, [6.9, 5.2], 0.2, 0.9, [210., 4., 14.]),
     ];

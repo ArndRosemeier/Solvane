@@ -50,12 +50,57 @@ impl Settings {
     }
 }
 
+/// What one sees of a cache, and so what opens when it is emptied.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, engine_shelf::Keep)]
+pub enum CacheLook {
+    /// The iron-bound box that stands everywhere.
+    Strongbox,
+    /// The smugglers' big copper chest in Contraband Cove.
+    PayChest,
+    /// The place it stands in draws it and gives it its body.
+    Drawn,
+}
+
 #[derive(engine_shelf::Keep)]
 pub struct Cache {
     pub id: String,
     pub at: [f32; 3],
     pub yaw_deg: f32,
+    pub look: CacheLook,
     pub reward: Thing,
+}
+
+/// A cache somebody set down in one place, not one the survey found.
+pub(crate) struct Fixed<'a> {
+    pub id: &'a str,
+    pub at: [f32; 3],
+    pub yaw_deg: f32,
+    pub level: u32,
+    pub look: CacheLook,
+    /// Keeps its roll apart from other caches'. A saved world expects what it
+    /// rolled before: never change one.
+    pub salt: u64,
+}
+
+impl Fixed<'_> {
+    /// What lies in it follows the land's seed, like every other cache.
+    pub(crate) fn fill(self, c: &Continent, rules: &Rules) -> Result<Cache, String> {
+        let [x, _, z] = self.at;
+        let region = &c.map.regions[c.region_index(x, z)];
+        let source = solvane_rules::LootSource::Treasure {
+            level: self.level,
+            region: c.map.region_continent(region),
+        };
+        let seed = hash3(c.map.seed ^ self.salt, x as i64, z as i64);
+        let item = rules.loot(&source, seed).and_then(|d| d.one()).map_err(|e| format!("{}: {e}", self.id))?;
+        Ok(Cache {
+            id: self.id.into(),
+            at: self.at,
+            yaw_deg: self.yaw_deg,
+            look: self.look,
+            reward: Thing::Gear(Box::new(item)),
+        })
+    }
 }
 
 impl Cache {
@@ -286,10 +331,24 @@ pub fn survey(
             id: format!("treasure/{}/{}/{:016x}", c.map.id, site.kind, site.seed),
             at,
             yaw_deg,
+            look: CacheLook::Strongbox,
             reward: Thing::Gear(Box::new(item)),
         });
     }
     Ok(result)
+}
+
+/// Every cache with a place of its own on this map. A chest that stands in
+/// the world and can be reached belongs here: a shut one that is only drawn
+/// cheats whoever finds it.
+pub(crate) fn fixed(c: &Continent, rules: &Rules) -> Result<Vec<Cache>, String> {
+    let mut caches = crate::sylvaris::treasure(c, rules)?;
+    caches.extend(crate::dungeon::underways::cache::treasure(c, rules)?);
+    caches.extend(crate::towns::concord_cache(c, rules)?);
+    caches.extend(crate::towns::cove_cache(c, rules)?);
+    caches.extend(crate::land::seabed::ship::chests(c, rules)?);
+    caches.extend(crate::shallows::toll_cache(c, rules)?);
+    Ok(caches)
 }
 
 impl DelveSetPlan {
@@ -303,15 +362,20 @@ impl DelveSetPlan {
         path: &Path,
     ) -> Result<(), String> {
         let mut caches = survey(c, guide, camps, plans, rules, path)?;
-        caches.extend(crate::sylvaris::treasure(c, rules)?);
-        caches.extend(crate::dungeon::underways::cache::treasure(c, rules)?);
-        caches.extend(crate::towns::concord_cache(c, rules)?);
+        caches.extend(fixed(c, rules)?);
+        if caches.iter().any(|cache| cache.look == CacheLook::PayChest) {
+            self.pay_chest = Some(crate::towns::pay_chest().map_err(|e| e.to_string())?);
+        }
         self.fixtures
             .extend(caches.iter().map(|cache| PreparedFixture {
                 id: cache.id.clone(),
                 at: Vec3::from(cache.at),
                 yaw_deg: cache.yaw_deg,
-                kind: PreparedFixtureKind::Chest,
+                kind: match cache.look {
+                    CacheLook::Strongbox => PreparedFixtureKind::Chest,
+                    CacheLook::PayChest => PreparedFixtureKind::PayChest,
+                    CacheLook::Drawn => PreparedFixtureKind::DrawnChest,
+                },
             }));
         self.rules.treasure = caches.into();
         self.add_shutters(c).map_err(|e| e.to_string())?;
@@ -380,5 +444,86 @@ impl DelveSetPlan {
             hazard_site: None,
         });
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        host::{Host, Motion},
+        intent::Intent,
+    };
+    use std::path::PathBuf;
+
+    fn files(dir: PathBuf, kind: &str, out: &mut Vec<PathBuf>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                files(path, kind, out);
+            } else if path.extension().is_some_and(|e| e == kind) {
+                out.push(path);
+            }
+        }
+    }
+
+    /// Whoever finds a shut chest expects something in it. What was plundered
+    /// long ago stands open (`prop_dungeon_chest_base.glb`).
+    #[test]
+    fn a_shut_chest_is_never_only_scenery() {
+        // The toll box holds what `toll::takings` says. The others are this
+        // rule itself and the list of the model's parts.
+        let known = ["toll.rs", "treasure.rs", "dungeon_props.json"];
+        let mut all = vec![];
+        files(solvane_base::repo::game().join("src"), "rs", &mut all);
+        files(solvane_base::repo::data().join("looks"), "json", &mut all);
+        assert!(all.len() > 300, "{} files", all.len());
+        for path in all {
+            if known.iter().any(|k| path.ends_with(k)) {
+                continue;
+            }
+            let text = std::fs::read(&path).unwrap();
+            let text = String::from_utf8_lossy(&text);
+            for model in ["prop_sea_chest", "prop_dungeon_chest.glb"] {
+                assert!(
+                    !text.contains(model),
+                    "{} draws {model}, which nobody can open: set down a `Fixed` cache, or a `cache` in the dungeon's file",
+                    path.display()
+                );
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "slow: builds the continent"]
+    fn every_chest_of_the_brass_coast_opens_for_who_stands_before_it() {
+        let rules = solvane_rules::test_rules();
+        let area = crate::land::game_area().unwrap();
+        let land = crate::land::game_continent(solvane_base::repo::data(), area.clone(), 8.).unwrap();
+        let land = std::sync::Arc::new(land);
+        let all = fixed(&land, rules).unwrap();
+        let space = crate::space::LandSpace { area, continent: Some(land.clone()) };
+        let mut h = Host::new(rules, space, "Veridia", vec![]);
+        crate::shallows::Expedition::survey(&land).unwrap().install(&mut h).unwrap();
+        for cache in &all {
+            h.install_mechanism(cache.mechanism()).unwrap();
+        }
+        for id in ["cove_pay_chest", "cove_runner_chest_sand", "cove_runner_chest_hold", "coast_toll_box"] {
+            let cache = all.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("no {id}"));
+            let [x, y, z] = cache.at;
+            println!("{id} at {x:.1}, {y:.2}, {z:.1}: {}", cache.reward.name());
+            let ground = land.drawn_height(x, z);
+            let stand = if id == "coast_toll_box" { 0.6 } else { 0. };
+            assert!((y - ground - stand).abs() < 0.15, "{id} is {} m over the ground", y - ground);
+            let [fx, fy, fz] = solvane_base::flat::ahead([x, y, z], cache.yaw_deg, 1.6);
+            let feet = [fx, land.height(fx, fz).max(fy - stand), fz];
+            let wet = land.water_level(fx, fz).is_some_and(|sea| sea > feet[1] + 1.);
+            assert_eq!(wet, id != "cove_pay_chest", "{id}");
+            let me = h.join(id, feet, cache.yaw_deg + 180.);
+            h.report_motion(me, Motion { feet, swimming: wet, under: wet, ..Motion::default() });
+            assert_eq!(h.near_mechanism(me), Some(id));
+            h.apply_intent(me, Intent::LootCache { id: id.into(), index: None });
+            assert!(h.mechanism_open(id), "{id} stays shut: {:?}", h.take_events());
+        }
     }
 }
