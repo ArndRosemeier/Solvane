@@ -2,6 +2,24 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.967 (2026-12-27)
+
+- **Ninety-six new combat lessons.** Every calling learns eight to ten new actions after level 30. A Rogue can
+  tumble away and spend Edge to slow a pack. A Paladin can rush to a friend's side. At level 25 a Monk can
+  learn Cloud Step and press Jump again near the top of a leap outside combat.
+- **Charm sooner.** Enchanters learn Dire Charm at 4, Druids Befriend Wildkin at 5, Necromancers Dominate
+  Hollowed at 6 and Bards Siren's Soliloquy at 8. Dismiss your pet first. Necromancers can now bind ordinary
+  undead, including skeletons. Bosses keep their protection.
+- **Visit your trainer in Cinderwick at level 12.** Each calling gets a field lesson. Follow the clues and
+  return for a trick you can't buy or copy from a scroll.
+- **Pastimes** have their own page in Action Bars (N). Pick a trick and use Perform / stop. Lead a parade of
+  rats, walk in borrowed bones, take the shape of a crab to breathe underwater or bring a piglet along on the
+  march. A pastime leaves your fighting pet alone. Drag a favourite to a slot if you like.
+- **Choose a mastery** in the augment book (K) from level 20. The same path grows at 35 and 50. Meditate
+  between fights to change paths for free. A shared calendar awards an augment point at every level from 2
+  except multiples of five. Learning more skills never takes a point away.
+- A blast that knocks an enemy back catches neighbours around the point of impact, before the victim moves.
+
 ## 0.966 (2026-12-27)
 
 - **Jumping has moves of its own.** The legs used to go on walking or running in the air: the jump clips were listed in the data and
