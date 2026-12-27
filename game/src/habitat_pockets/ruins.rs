@@ -7,7 +7,7 @@ use solvane_base::flat;
 /// (primary look, readable from 25+ m) or taller drystone sheep-fold corner
 /// + fallen Concord column drum/base + cut-stone rubble blocks + weeds.
 pub(super) fn wall_stub(d: &mut Dress) {
-    let Dress { pk, c, models, hab, field_walls, solid, ref mut rng, ref mut tile, .. } = *d;
+    let Dress { pk, c, models, hab, field_walls, solid, ref rl, ref mut rng, ref mut tile, .. } = *d;
     let tile: &mut Tile = tile;
     let rng: &mut Rng = rng;
     let use_sheep_fold = field_walls.is_some() && pk.seed % 3 == 0;
@@ -106,7 +106,7 @@ pub(super) fn wall_stub(d: &mut Dress) {
             .with_stretch(Vec3::new(sc * 1.05, sc * 0.85, sc * 0.92));
         place_if_in_tile(tile, hab, lod, place, solid);
     }
-    // Leafy hedge_wild & ferns crowding the wall base (kept strictly off den sightline).
+    // Bushes and ferns crowding the wall base (kept strictly off den sightline).
     for i in 0..10 {
         let p = pk.to_world(rng.range([-4.6, 4.6]), rng.range([-3.0, 2.2]));
         let yaw = rng.range([0.0, 360.0]);
@@ -114,12 +114,13 @@ pub(super) fn wall_stub(d: &mut Dress) {
             continue;
         }
         if i % 3 == 0 {
-            let sx = rng.range([0.45, 0.72]);
-            let sy = rng.range([0.52, 0.85]);
+            let (bush, large) = rim_bush(rl);
+            let sx = rng.range([0.45, 0.72]) * large;
+            let sy = rng.range([0.52, 0.85]) * large;
             place_model_in_tile(
                 tile,
                 models,
-                "hedge_wild",
+                bush,
                 pk.seed as u64 + 60 + i as u64,
                 Place::new(p[0], c.drawn_height(p[0], p[1]) - 0.08, p[1])
                     .with_yaw_deg(yaw)
@@ -127,14 +128,16 @@ pub(super) fn wall_stub(d: &mut Dress) {
                 false,
             );
         } else {
+            let green = low_green(rl.sprig);
+            let small = if green == "fern" { 1.0 } else { 0.5 };
             place_model_in_tile(
                 tile,
                 models,
-                "fern",
+                green,
                 pk.seed as u64 + 60 + i as u64,
                 Place::new(p[0], c.drawn_height(p[0], p[1]) - 0.06, p[1])
                     .with_yaw_deg(yaw)
-                    .with_scale(rng.range([0.75, 1.20])),
+                    .with_scale(small * rng.range([0.75, 1.20])),
                 false,
             );
         }

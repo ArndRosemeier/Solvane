@@ -756,6 +756,8 @@ struct RegionLook<'a> {
     log: &'static str,
     stump: &'static str,
     rock_family: RockFamily,
+    /// Which animal den ([`crate::pockets::den`]).
+    den: &'static str,
 }
 
 /// The look of the pocket's own map region (`pk.region`), so a pocket near a
@@ -785,7 +787,24 @@ fn region_look<'a>(c: &'a Continent, pk: &ResolvedHabitatPocket) -> RegionLook<'
         log,
         stump,
         rock_family,
+        den: crate::pockets::den(walls),
     }
+}
+
+/// Whether a land with this shrub (or its sprig) is too dry for leaves and ferns.
+fn too_dry(shrub: &str) -> bool {
+    ["dry_shrub", "rust_shrub", "char_shrub"].iter().any(|dry| shrub.ends_with(dry))
+}
+
+/// The bush of a wild rim, and how large it is laid beside a hedge: leafy
+/// where leaves grow, the land's own scrub where they don't.
+fn rim_bush<'a>(rl: &RegionLook<'a>) -> (&'a str, f32) {
+    if too_dry(rl.shrub) { (rl.shrub, 1.5) } else { ("hedge_wild", 1.0) }
+}
+
+/// The small green between stones: a fern, or the sprig of a dry land.
+fn low_green(sprig: &'static str) -> &'static str {
+    if too_dry(sprig) { sprig } else { "fern" }
 }
 
 #[inline]
@@ -1124,7 +1143,7 @@ if let Some((dp, dyaw)) = pk.den_anchor() {
             .with_yaw_deg(dyaw)
             .with_scale(sc);
         let [sn, cs] = flat::toward(dyaw);
-        let den = if rl.rock_family == RockFamily::Sandstone { &hab.den_mouth_dry } else { &hab.den_mouth };
+        let den = if rl.den == "den_mouth_dry" { &hab.den_mouth_dry } else { &hab.den_mouth };
         place_prop_in_tile(tile, hab, den, place, None, solid);
 
         // Gnawed bones scattered just outside the den apron.

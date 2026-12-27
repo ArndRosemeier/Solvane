@@ -4,7 +4,7 @@ use super::*;
 use solvane_base::flat;
 
 /// 7. GULLY: Textured angular bed & embedded inner-bank rock slabs along
-/// the winding trough + leafy foliage-card hedge_wild & fern rims.
+/// the winding trough + bushes and ferns (dry land: scrub) on both rims.
 pub(super) fn gully(d: &mut Dress) {
     let Dress { camps, pk, c, models, hab, solid, den_pos, ref rl, ref mut rng, ref mut tile, .. } = *d;
     let tile: &mut Tile = tile;
@@ -72,8 +72,7 @@ pub(super) fn gully(d: &mut Dress) {
             solid,
         );
     }
-    // Leafy foliage-card hedge_wild bushes & ferns clinging to both upper rims
-    // (replaces legacy smooth sphere-cluster shrubs).
+    // Bushes and ferns clinging to both upper rims.
     let rim_n = ((pk.radius_m * 0.60) as usize).clamp(18, 34);
     for i in 0..rim_n {
         let lz = rng.range([-half_len * 0.88, half_len * 0.88]);
@@ -82,12 +81,13 @@ pub(super) fn gully(d: &mut Dress) {
         let lx = cx + side * rng.range([hw * 0.95, hw * 1.42]);
         let p = pk.to_world(lx, lz);
         if i % 3 == 0 {
-            let sx = rng.range([0.48, 0.78]);
-            let sy = rng.range([0.55, 0.95]);
+            let (bush, large) = rim_bush(rl);
+            let sx = rng.range([0.48, 0.78]) * large;
+            let sy = rng.range([0.55, 0.95]) * large;
             place_model_in_tile(
                 tile,
                 models,
-                "hedge_wild",
+                bush,
                 pk.seed as u64 + 100 + i as u64,
                 Place::new(p[0], c.drawn_height(p[0], p[1]) - 0.10, p[1])
                     .with_yaw_deg(rng.range([0.0, 360.0]))
@@ -95,7 +95,7 @@ pub(super) fn gully(d: &mut Dress) {
                 false,
             );
         } else {
-            let kind = if i % 3 == 1 { "fern" } else { rl.sprig };
+            let kind = if i % 3 == 1 { low_green(rl.sprig) } else { rl.sprig };
             let sc = if kind == "fern" {
                 rng.range([0.80, 1.30])
             } else {
