@@ -1016,8 +1016,6 @@ fn pin_no_class_ability_is_free() {
 /// Pressing one ability over and over must not beat a boss of one's own level
 /// that the class cannot beat otherwise (Bone Rattle did in 0.968: always, at
 /// full health).
-/// Lay on Hands is left out: it was this strong long before this pin (a full
-/// heal every four seconds), and whether it stays so is Arnd's to say.
 /// Watched red: Bone Rattle without `requires` makes it fail.
 #[test]
 #[ignore = "slow: several thousand duels"]
@@ -1039,7 +1037,7 @@ fn pin_no_single_ability_wins_a_boss_by_itself() {
                 let first = RotationStep { ability: a.id.clone(), when: vec![Condition::InCombat] };
                 mashing.classes.get_mut(class).unwrap().rotation.insert(0, first);
                 let (with, _) = win_rate(&mashing, &boss, 20);
-                if without < 0.2 && with >= 0.9 && a.id != "lay_on_hands" {
+                if without < 0.2 && with >= 0.9 {
                     found.push(format!("{class}/{} at {level}: {without:.2} -> {with:.2}", a.id));
                 }
             }

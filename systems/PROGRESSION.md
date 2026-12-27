@@ -14,7 +14,7 @@ Systems pass 3 (0.024). Fills PRG-07..10, STA-07, STA-09, STA-10, CLS-05..10 fro
 
 Choose one of three paths in the augment book (default **K**) from level 20 while idle. Switch for free while meditating. Each path has a tier at 20, 35 and 50. Hosts rebuild the sheet from the chosen path on each refit and share the choice with guests. Existing characters start with no path until they choose one. `pin_masteries_stay_modest` compares level 50 damage and reach with the base class.
 
-The [augment calendar](../data/augments.json) gives every class 47 points by level 60, one at each level from 2 except multiples of five. A new lesson can never displace a point.
+Every level from 2 to 60 without a new ability gives an augment point, 39 to 41 by level 60 ([Augments](AUGMENTS.md)).
 
 ## Skills (PRG-08, reworked 0.063)
 
