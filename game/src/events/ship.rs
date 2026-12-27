@@ -60,7 +60,7 @@ const GOODS: &[(&str, [f32; 2], f32)] = &[
     ("pockets/prop_barrel.glb", [2.35, -0.4], 140.0),
     ("pockets/prop_crate.glb", [2.1, 1.5], 33.0),
     ("pockets/prop_flour_sacks.glb", [-2.4, 1.2], 205.0),
-    ("sovereign/prop_sea_chest.glb", [-0.9, -1.5], 176.0),
+    ("pockets/prop_crate.glb", [-0.9, -1.5], 176.0),
     ("pockets/prop_canvas_bundle.glb", [1.2, -1.6], 96.0),
 ];
 

@@ -6,9 +6,12 @@
 //! from the collector's feet: +X leads away from the bell, through the gate.
 use super::ruins::{self, dye, lay_wall, wall_boxes, Growing, Land, Prop, Wall};
 use super::*;
+use crate::dungeon::delves::treasure::{Cache, CacheLook, Fixed};
 use crate::dungeon::landmarks::hewn::{SAWN, SPLIT};
 use crate::towns::landmarks::span;
+use solvane_areas::continent::Continent;
 use solvane_base::flat;
+use solvane_rules::Rules;
 
 /// From the bell to the toll line, as the quest tells it.
 const EAST_M: f32 = 26.;
@@ -66,6 +69,12 @@ const SIGN: Vec3 = Vec3::new(0.05, 0.36, 0.6);
 /// Where the collector stands, in the world.
 pub(crate) fn at(bell: [f32; 2]) -> [f32; 2] {
     [bell[0] + EAST_M, bell[1]]
+}
+
+/// The collector's feet, on the sand.
+pub(in crate::shallows) fn bed(c: &Continent, bell: [f32; 2]) -> Vec3 {
+    let [x, z] = at(bell);
+    Vec3::new(x, c.drawn_height(x, z), z)
 }
 
 /// The middle of what the gate takes of the sea floor, [`REACH_M`] wide.
@@ -357,6 +366,21 @@ pub(in crate::shallows) fn strongbox(land: Land, bed: Vec3) -> Prop {
         range: 60.,
         solid: Some([Vec3::new(0.46, 0.23, 0.25), Y * 0.23]),
     }
+}
+
+/// What is in the box. The street draws it, so nothing of it moves.
+pub(in crate::shallows) fn takings(c: &Continent, bell: [f32; 2], rules: &Rules) -> Result<Cache, String> {
+    let land = |x, z| c.drawn_height(x, z);
+    let stands = strongbox(&land, bed(c, bell)).place;
+    let chest = Fixed {
+        id: "coast_toll_box",
+        at: stands.position.to_array(),
+        yaw_deg: stands.yaw_degrees,
+        level: 7,
+        look: CacheLook::Drawn,
+        salt: 0x54_4f_4c_4c,
+    };
+    chest.fill(c, rules)
 }
 
 /// The boxes that stop walkers and swimmers.

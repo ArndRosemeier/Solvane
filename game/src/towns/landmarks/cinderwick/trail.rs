@@ -7,7 +7,7 @@ use engine::prelude::*;
 use solvane_areas::continent::Continent;
 use std::f32::consts::TAU;
 
-mod cove;
+pub(in crate::towns) mod cove;
 mod roost;
 pub(super) mod springs;
 mod strand;
@@ -166,6 +166,12 @@ mod tests {
                     .any(|b| (b.center[0] - x as f64).hypot(b.center[2] - z as f64) < 16.),
                 "missing {id}"
             );
+            if id == COVE {
+                let chest = cove::chest::stands(&land).unwrap();
+                let before = chest + Vec3::Z * 1.3;
+                assert!(!cover.blocks(before + Vec3::Y * 1.65, chest + Vec3::Y * 1.5), "the chest is shut in");
+                assert!(!cover.blocks(before + Vec3::Y * 0.3, before + Vec3::Y * 1.8), "no room before the chest");
+            }
             if id == ROOST {
                 let [rx, rz] = roost::CENTER;
                 let eye = foot(-6., 0.) + Vec3::Y * 1.65;

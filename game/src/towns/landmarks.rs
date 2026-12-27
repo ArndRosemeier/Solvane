@@ -19,7 +19,7 @@ mod embassy;
 pub(super) mod circle;
 mod brambleford;
 mod cinderwick;
-pub(super) use cinderwick::{galley, quays};
+pub(super) use cinderwick::{galley, pay_chest, quays};
 pub(crate) use cinderwick::wheel as flywheel;
 mod concord;
 pub(super) mod solkara;
@@ -53,6 +53,7 @@ pub(super) fn sight(name: &str, at: Place, art: &mut Art) -> EngineResult<()> {
     match name {
         "steam_clock" => cinderwick::clock::raise(art, at),
         "merry_go_round" => brambleford::carousel::raise(art, at, 0.2),
+        "pay_chest" => pay_chest::show(art, at),
         "balloon" => balloon::raise(art, at, 0.2),
         "war_gong" => grom_vash::gong::raise(art, at),
         "geyser" => geyser::raise(art, Vec2::new(at.position.x, at.position.z), |_, _| 0.),
@@ -1233,6 +1234,7 @@ mod tests {
             include_str!("landmarks/cinderwick/quays/props.rs"),
             include_str!("landmarks/cinderwick/trail.rs"),
             include_str!("landmarks/cinderwick/trail/cove.rs"),
+            include_str!("landmarks/cinderwick/trail/cove/chest.rs"),
             include_str!("landmarks/cinderwick/trail/springs.rs"),
             include_str!("landmarks/cinderwick/trail/strand.rs"),
             include_str!("landmarks/cinderwick/trail/roost.rs"),

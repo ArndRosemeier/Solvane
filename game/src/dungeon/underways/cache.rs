@@ -1,9 +1,9 @@
 //! Fixed caches use the ordinary exploration treasure pass. No part of a
 //! quest, including the hand lock, depends on the chest still being full.
 use super::ID;
-use crate::dungeon::delves::treasure::Cache;
-use solvane_areas::{continent::Continent, dungeon::Warren, noise::hash3};
-use solvane_rules::{inventory::Thing, LootSource, Rules};
+use crate::dungeon::delves::treasure::{Cache, CacheLook, Fixed};
+use solvane_areas::{continent::Continent, dungeon::Warren};
+use solvane_rules::Rules;
 
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -34,29 +34,18 @@ pub(in crate::dungeon) fn treasure(land: &Continent, rules: &Rules) -> Result<Ve
     let Some(w) = land.dungeons.iter().find(|w| w.id() == ID) else {
         return Ok(Vec::new());
     };
-    let mut caches = Vec::new();
-    for site in sites()? {
-        let at = site.floor(w)?;
-        let region = &land.map.regions[land.region_index(at[0], at[2])];
-        let seed = hash3(land.map.seed ^ 0x554e4452, at[0] as i64, at[2] as i64);
-        let item = rules
-            .loot(
-                &LootSource::Treasure {
-                    level: site.level,
-                    region: land.map.region_continent(region),
-                },
-                seed,
-            )
-            .and_then(|roll| roll.one())
-            .map_err(|e| format!("{}: {e}", site.id))?;
-        caches.push(Cache {
-            id: format!("underways/{}", site.id),
-            at,
+    let fill = |site: Site| {
+        let chest = Fixed {
+            id: &format!("underways/{}", site.id),
+            at: site.floor(w)?,
             yaw_deg: site.yaw,
-            reward: Thing::Gear(Box::new(item)),
-        });
-    }
-    Ok(caches)
+            level: site.level,
+            look: CacheLook::Strongbox,
+            salt: 0x554e4452,
+        };
+        chest.fill(land, rules)
+    };
+    sites()?.into_iter().map(fill).collect()
 }
 
 #[test]

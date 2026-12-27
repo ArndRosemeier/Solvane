@@ -60,6 +60,18 @@ pub fn book(c: &Continent) -> Option<[f32; 3]> {
     Site::locate(c).map(|site| (site.bed + Vec3::Y * contract::COVER_Y).to_array())
 }
 
+/// The coin box of the drowned toll gate, where this land has the street.
+pub(crate) fn toll_cache(
+    c: &Continent,
+    rules: &solvane_rules::Rules,
+) -> Result<Option<crate::dungeon::delves::treasure::Cache>, String> {
+    if Site::locate(c).is_none() {
+        return Ok(None);
+    }
+    let bell = solvane_rules::quests::dives::finds().iter().find(|f| f.kind == "bell");
+    bell.map(|f| quarter::toll::takings(c, f.at, rules)).transpose()
+}
+
 /// The pier’s wicker basket uses the same forktail as the swimming shoal.
 pub(crate) fn forktail() -> EngineResult<Mesh> {
     fish::mesh(0, 0)

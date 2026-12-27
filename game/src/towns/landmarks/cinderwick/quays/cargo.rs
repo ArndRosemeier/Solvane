@@ -39,7 +39,7 @@ const GROUPS: [&[Thing]; 5] = [
         ("pockets/prop_canvas_bundle.glb", -1., 0.4, 0., 0.),
         ("pockets/prop_crate.glb", 0.5, -0.4, 12., 0.),
         ("pockets/prop_crate.glb", 1.5, 0.5, 61., 0.),
-        ("sovereign/prop_sea_chest.glb", -0.7, -1., 172., 0.),
+        ("pockets/prop_flour_sacks.glb", -0.7, -1., 172., 0.),
     ],
 ];
 

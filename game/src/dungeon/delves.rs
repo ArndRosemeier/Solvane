@@ -6,6 +6,7 @@
 use super::fittings::{Motion, Travel};
 use crate::host::{BuiltCover, Host, Mechanism};
 use crate::towns::canopy::{Shutter, LEAF};
+use crate::towns::{PAY_CHEST, PAY_CHEST_HINGE};
 use engine::masonry::{Architecture, Masonry};
 use engine::prelude::*;
 use engine::settlement::solids::SolidBox;
@@ -543,6 +544,10 @@ enum PreparedFixtureKind {
         mount: Option<LeverMount>,
     },
     Chest,
+    /// The big copper chest of Contraband Cove.
+    PayChest,
+    /// A chest its surroundings draw: only what is in it is ours.
+    DrawnChest,
     Reliquary,
 }
 
@@ -562,6 +567,8 @@ pub struct DelveSetPlan {
     altar: PreparedMesh,
     chest_base: PreparedMesh,
     chest_lid: PreparedMesh,
+    /// Body and lid of the pay chest, where the plan has it.
+    pay_chest: Option<[PreparedMesh; 2]>,
     reliquary_base: PreparedMesh,
     reliquary_lid: PreparedMesh,
     lever_mesh: PreparedMesh,
@@ -763,6 +770,7 @@ impl DelveSetPlan {
             altar,
             chest_base,
             chest_lid,
+            pay_chest: None,
             reliquary_base,
             reliquary_lid,
             lever_mesh,
@@ -900,6 +908,15 @@ impl DelveSetPlan {
                     )?;
                     0.46
                 }
+                PreparedFixtureKind::PayChest => {
+                    let [body, lid] = self.pay_chest.as_ref().ok_or_else(|| EngineError::InvalidValue(format!("{}: no pay chest was made", fx.id)))?;
+                    world.place_prepared(body.clone(), base)?;
+                    let half = PAY_CHEST * 0.5;
+                    world.add_collider_box(Place::new(at.x, at.y + half.y, at.z).with_yaw_deg(yaw), half)?;
+                    mount(world, lid, Motion::lid(base, PAY_CHEST_HINGE[0], PAY_CHEST_HINGE[1], -100.), false)?;
+                    0.8
+                }
+                PreparedFixtureKind::DrawnChest => 0.,
                 PreparedFixtureKind::Reliquary => {
                     world.place_prepared(self.altar.clone(), base)?;
                     world.add_collider_box(
@@ -956,6 +973,8 @@ struct SyncedFixture {
 fn stand_box(kind: &PreparedFixtureKind, at: Vec3) -> Option<(Vec3, f32)> {
     match kind {
         PreparedFixtureKind::Chest => Some((at + Vec3::Y * 0.22, 0.75)),
+        PreparedFixtureKind::PayChest => Some((at + Vec3::Y * PAY_CHEST.y * 0.5, PAY_CHEST.length() * 0.5 + 0.08)),
+        PreparedFixtureKind::DrawnChest => Some((at + Vec3::Y * 0.25, 0.7)),
         PreparedFixtureKind::Reliquary | PreparedFixtureKind::KeySource { lever: None, .. } => {
             Some((at + Vec3::Y * 0.6, 1.2))
         }
