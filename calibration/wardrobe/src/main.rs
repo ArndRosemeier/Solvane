@@ -4,8 +4,10 @@
 //! `WARDROBE_KITS=<weight>:<tier>,...` (`base`, `cloth`, `leather`, `chain`,
 //! `plate`; default one of each) and `WARDROBE_BASES=<people>-<f|m>,...`
 //! (default `human-m`): every base in every kit, one row.
-//! `WARDROBE_CLIP=<clip>` is what they do (default `idle`); a verify run's
-//! `--shots` picks the moment. `WARDROBE_YAW` turns the people (0 faces the camera).
+//! `WARDROBE_WEAR=<garment>+<garment>...,...` adds outfits by their garments
+//! (`tailored/tunic+tailored/jerkin`), for a character who wears no whole set.
+//! `WARDROBE_CLIP=<clip>` is what they do (default `idle`), any clip of
+//! data/looks/clips.json; a verify run's `--shots` picks the moment. `WARDROBE_YAW` turns the people (0 faces the camera).
 //! `WARDROBE_NEAR=<metres>` is the camera's distance to the row's middle and
 //! `WARDROBE_EYE=<metres>` the height it looks at. `WARDROBE_HOUR` is the
 //! time of day.
@@ -16,11 +18,13 @@ use engine::env;
 use engine::prelude::*;
 
 use solvane_base::rng::Rng;
+use solvane_game::bodies;
 use solvane_game::character::{self, roll_face, Base};
 use solvane_game::clips::{ClipBook, StyleHolds};
 use solvane_game::held::{hand_local, place_of, read_model};
+use solvane_game::humanoids::bake;
 use solvane_game::items_look::ItemLooks;
-use solvane_game::outfit::{kit, Wardrobe};
+use solvane_game::outfit::{kit, Wardrobe, Wear};
 use solvane_rules::save::{Body, Look};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -108,24 +112,48 @@ fn yard(world: &mut World) -> EngineResult<()> {
     Ok(())
 }
 
-/// Every base in every kit, dressed: the label and the body.
-fn cast() -> EngineResult<Vec<(String, Arc<AnimatedModel>)>> {
+/// The outfits asked for, by kit and by garment, each with its label.
+fn outfits(looks: &ItemLooks) -> EngineResult<Vec<(String, Vec<Wear>)>> {
+    let own = env::text("WARDROBE_WEAR").unwrap_or_default();
+    let kits = env::text("WARDROBE_KITS").unwrap_or_else(|| match own.is_empty() {
+        true => "base:1,cloth:1,leather:1,chain:1,plate:1".into(),
+        false => String::new(),
+    });
+    let mut out = vec![];
+    for k in kits.split(',').filter(|k| !k.is_empty()) {
+        let (weight, tier) = k.split_once(':').unwrap_or((k, "1"));
+        out.push((k.to_owned(), kit(looks, weight, tier.parse().map_err(bad)?)?));
+    }
+    for list in own.split(',').filter(|l| !l.is_empty()) {
+        let garments = std::iter::once("briefs").chain(list.split('+'));
+        let wear = garments.map(|g| Wear::plain(g.to_owned(), None)).collect();
+        out.push((list.to_owned(), wear));
+    }
+    Ok(out)
+}
+
+/// Every base in every outfit, dressed and able to play `clip`: the label and the body.
+fn cast(clip: &str) -> EngineResult<Vec<(String, Arc<AnimatedModel>)>> {
     let root = PathBuf::from(GAME);
     let looks = ItemLooks::load(root.join("../data/looks/items.json")).map_err(bad)?;
     let bases = Base::all(&root)?;
     let ids = env::text("WARDROBE_BASES").unwrap_or_else(|| "human-m".into());
-    let kits = env::text("WARDROBE_KITS")
-        .unwrap_or_else(|| "base:1,cloth:1,leather:1,chain:1,plate:1".into());
+    let outfits = outfits(&looks)?;
+    let book = ClipBook::load(root.join("../data/looks/clips.json")).map_err(bad)?;
     let mut out = vec![];
     for id in ids.split(',') {
         let base = bases.get(id).ok_or_else(|| bad(format!("no base {id}")))?;
         let mut body = base.model()?;
         character::dress(&mut body, base, &plain_look(base))?;
+        if body.find_clip(clip).is_none() {
+            let wanted = [clip.to_owned()].into();
+            bake(&mut body, &bodies::assets(&root), &book, wanted).map_err(bad)?;
+        }
         let body = Arc::new(body);
-        for k in kits.split(',') {
-            let (weight, tier) = k.split_once(':').unwrap_or((k, "1"));
-            let wear = kit(&looks, weight, tier.parse().map_err(bad)?)?;
-            let dressed = Wardrobe::new(&base.garments(), body.clone()).dress(&wear)?;
+        for (k, wear) in &outfits {
+            let dressed = Wardrobe::new(&base.garments(), body.clone())
+                .strained_by([clip.to_owned()])
+                .dress(wear)?;
             out.push((format!("{id} {k}"), Arc::new(dressed)));
         }
     }
@@ -137,7 +165,7 @@ fn main() -> EngineResult<()> {
     let (yaw, eye) = (num("WARDROBE_YAW", 0.0), num("WARDROBE_EYE", 0.95));
     let hour = num("WARDROBE_HOUR", 15.5);
     let clip = env::text("WARDROBE_CLIP").unwrap_or_else(|| "idle".into());
-    let cast = cast()?;
+    let cast = cast(&clip)?;
     let width = cast.len() as f32 * SPACING_M;
     let holds = style_holds()?;
     let items = env::text("WARDROBE_HOLD").unwrap_or_default();

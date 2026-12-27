@@ -101,6 +101,8 @@ pub struct PlayerRig {
     in_hand: Vec<(Vec<String>, Moves)>,
     /// Which of them goes with what is in hand ([`PlayerRig::take_up`]).
     taken_up: Option<usize>,
+    /// The runs and strokes among its clips, which strain its clothes most.
+    strains: BTreeSet<String>,
     /// How many clips were baked from the library, and how long it took.
     pub baked: usize,
     pub bake_s: f32,
@@ -245,6 +247,12 @@ pub fn player_rig_as(
         bake_library_clips(&pack, book, &mut wanted, &mut model, &mut speeds, &own.sit_up, &travel_of)?;
     let scale = character.map_or(1.0, |(base, look)| base.scale(look));
     let body = Baked { model: &model, saddle: &saddle, speeds: &speeds, library, scale, file: &file };
+    let strains: BTreeSet<String> = (in_hand.iter().map(|(_, set)| set))
+        .chain([&own])
+        .flat_map(ClipSet::strains)
+        .filter(|c| model.find_clip(c).is_some())
+        .cloned()
+        .collect();
     let own = own.moves(book, &body)?;
     let in_hand = (in_hand.into_iter())
         .map(|(kinds, set)| Ok((kinds, set.moves(book, &body)?)))
@@ -257,6 +265,7 @@ pub fn player_rig_as(
         own,
         in_hand,
         taken_up: None,
+        strains,
         baked,
         bake_s: started.elapsed().as_secs_f32(),
         garments: Some(dir.join("garments")),
@@ -374,6 +383,11 @@ impl ClipSet {
             ability_clips: ability_clips_of(abilities, wanted, |a| book.slot_in(&way, book.ability_slot(a)?)),
             shot_plan: None,
         }
+    }
+
+    /// The clips that bend the body most, which its clothes are checked in.
+    fn strains(&self) -> impl Iterator<Item = &String> {
+        (self.travel.iter()).chain(&self.frun).chain(&self.attacks).chain(&self.close_attacks)
     }
 
     /// The graph over these clips on a baked body.
@@ -1258,7 +1272,7 @@ impl PlayerRig {
     pub fn wardrobe(&self) -> Option<crate::outfit::Wardrobe> {
         self.garments
             .as_ref()
-            .map(|dir| crate::outfit::Wardrobe::fitted(dir, self.model.clone(), self.fit))
+            .map(|dir| crate::outfit::Wardrobe::fitted(dir, self.model.clone(), self.fit).strained_by(self.strains.clone()))
     }
 
     pub fn graph(&self) -> AnimGraph {

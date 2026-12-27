@@ -39,6 +39,7 @@ REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO / "tools" / "beards"))
 import drape  # noqa: E402
 import fingers  # noqa: E402
+import mend  # noqa: E402
 from gltf_io import load_glb, read_accessor  # noqa: E402
 
 OUT = REPO / "assets" / "metahuman" / "tailored"
@@ -975,6 +976,12 @@ def tailor(name, recipe, work, body):
         (picture(maps["normal"], quality=92, subsampling=0), "image/jpeg"),
         (picture(maps["orm"], quality=88, subsampling=0), "image/jpeg"),
     ]
+    if recipe.get("mend"):
+        whole = len(tris) if hung is None else int((~hung).sum())
+        tris = tris if hung is None else np.vstack([tris[~hung], tris[hung]])
+        at, normals, uv, top, _ = mend.shut(at, normals, uv, tris[:whole])
+        tris = np.vstack([top, tris[whole:]])
+        hung = None if hung is None else np.arange(len(tris)) >= len(top)
     write_glb(OUT / f"{name}.glb", at, normals, uv, tris, images, name, hung)
     print(f"{name}: {len(tris)} triangles, {len(at)} points, moved {np.round(moved, 3).tolist()}, "
           f"sheet used {on.mean():.0%}, deepest {body.height(at)[0].min() * 1000:.1f} mm")

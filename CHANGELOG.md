@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.947 (2026-12-27)
+## 0.948 (2026-12-27)
 
 - **Things are as solid as they look.** In camps, small places and dungeons nearly every prop stops a walker now: carts,
   crates, statues, tables, beams, standing stones. Before, a prop had a body only where somebody had typed one in.
@@ -13,6 +13,16 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
   Doors, stairs and ways stay clear.
 - A dozen creatures and one chest that stood inside such a thing stand beside it now, and every way through the dungeons was
   walked again to make sure nothing shuts it.
+
+## 0.947 (2026-12-27)
+
+- **The shirt stays under the leather jerkin.** When you ran or swung a staff, slivers of the shirt showed through the
+  leather above the belt line, most on halflings. The jerkin had a split up its back and a crack under the chest; those
+  are closed, as are the same kind of cracks in the tunic, the gambeson, the mail shirt and the arming sleeves.
+- Your clothes are now fitted in the runs and strokes your class really uses, not only standing, walking and jogging.
+  Over all peoples, inner cloth comes through leather, plate and mail in about a quarter of the places it did before
+  (Engine 0.601).
+- The hem of the shirt no longer peeps out below the jerkin.
 
 ## 0.946 (2026-12-27)
 

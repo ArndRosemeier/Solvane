@@ -477,7 +477,7 @@ fn way_clips(book: &ClipBook, way: &[String]) -> Result<CreatureClips, String> {
 }
 
 /// Bakes `clips` onto a body, the made ones put together from their parts.
-pub(crate) fn bake(model: &mut AnimatedModel, assets: &Path, book: &ClipBook, clips: BTreeSet<String>) -> Result<(), String> {
+pub fn bake(model: &mut AnimatedModel, assets: &Path, book: &ClipBook, clips: BTreeSet<String>) -> Result<(), String> {
     let wanted: Vec<String> = clips.into_iter().collect();
     let parts = (book.parts_of(&wanted).into_iter())
         .filter(|c| model.find_clip(c).is_none())
