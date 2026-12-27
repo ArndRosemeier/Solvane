@@ -567,28 +567,35 @@ mod tests {
     /// swimmer on every side and lets one in by its door, up to the lamp.
     #[test]
     fn the_air_dome_stops_a_swimmer_except_at_its_door() {
-        for occupied in [false, true] {
-            let body = engine::solids::fit::fit(&dome(occupied).unwrap().build(), 0.25);
-            assert!(body.len() < 450, "{}", body.len());
-            let near = |p: Vec3| {
-                let gap = |b: &engine::solids::fit::FittedBox| {
-                    ((p - b.center).abs() - b.half).max(Vec3::ZERO).length()
-                };
-                body.iter().map(gap).fold(f32::INFINITY, f32::min)
+        stops_except_at_the_door(false);
+    }
+
+    #[test]
+    fn the_tenants_dome_stops_a_swimmer_except_at_its_door() {
+        stops_except_at_the_door(true);
+    }
+
+    fn stops_except_at_the_door(occupied: bool) {
+        let body = engine::solids::fit::fit(&dome(occupied).unwrap().build(), 0.25);
+        assert!(body.len() < 450, "{}", body.len());
+        let near = |p: Vec3| {
+            let gap = |b: &engine::solids::fit::FittedBox| {
+                ((p - b.center).abs() - b.half).max(Vec3::ZERO).length()
             };
-            for k in 0..=20 {
-                let p = -Z * (3. - 0.13 * k as f32) + Y * 0.95;
-                assert!(near(p) > 0.4, "the way in at {p}, {occupied}: {}", near(p));
-            }
-            for deg in (50..=310).step_by(10) {
-                let a = (deg as f32).to_radians();
-                for y in [0.3, 1., 1.6] {
-                    let p = (X * a.sin() - Z * a.cos()) * 2.05 + Y * y;
-                    assert!(near(p) < 0.15, "the wall at {deg} degrees, {y} m up");
-                }
-            }
-            assert!(near(Y * 2.4) < 0.1, "the roof");
+            body.iter().map(gap).fold(f32::INFINITY, f32::min)
+        };
+        for k in 0..=20 {
+            let p = -Z * (3. - 0.13 * k as f32) + Y * 0.95;
+            assert!(near(p) > 0.4, "the way in at {p}, {occupied}: {}", near(p));
         }
+        for deg in (50..=310).step_by(10) {
+            let a = (deg as f32).to_radians();
+            for y in [0.3, 1., 1.6] {
+                let p = (X * a.sin() - Z * a.cos()) * 2.05 + Y * y;
+                assert!(near(p) < 0.15, "the wall at {deg} degrees, {y} m up");
+            }
+        }
+        assert!(near(Y * 2.4) < 0.1, "the roof");
     }
 
     #[test]
