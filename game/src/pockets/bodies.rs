@@ -3,7 +3,7 @@
 //! so a new prop is solid unless `prop_bodies` names it as one that gives way.
 
 use super::{PocketAssets, PreparedLod, POCKET_PROP_FILES};
-use crate::land::{made_body, Footing};
+use crate::land::{made_body, reaching_down, Footing};
 use crate::prop_bodies::{solids, PropBodies};
 use engine::solids::Solid;
 use engine::prelude::*;
@@ -28,16 +28,12 @@ const STANDING: [&str; 5] =
 /// How high a trunk stops who climbs or jumps at it (m, at the tree's own size).
 const TRUNK_M: f32 = 5.;
 
-/// The body of a rock. A thin cap on its top reaches down into it: alone it
-/// would be low enough to step over, and one would sink into the rock.
+/// The body of a rock, close to its own shape.
 fn rock(mesh: &engine::mesh::BuiltMesh) -> Footing {
-    const CELL_M: f32 = 0.3;
-    let Footing::Body(boxes) = made_body(mesh, CELL_M) else { return Footing::None };
-    let deep = |b: &engine::solids::fit::FittedBox| {
-        let more = (CELL_M * 0.5 - b.half.y).max(0.);
-        engine::solids::fit::FittedBox { center: b.center - Vec3::Y * more, half: b.half + Vec3::Y * more }
-    };
-    Footing::Body(boxes.iter().map(deep).collect())
+    match made_body(mesh, 0.3) {
+        Footing::Body(boxes) => Footing::Body(boxes.iter().copied().map(reaching_down).collect()),
+        other => other,
+    }
 }
 
 /// Whether one walks through it on purpose.

@@ -109,6 +109,8 @@ pub fn spawn_land(
     }
 }
 
+pub(crate) use body::reaching_down;
+
 /// What of a tree or rock model stops a walker, at the model's own size
 /// (Engine's cheap solids: a shape per placed model, no body).
 #[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
