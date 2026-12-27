@@ -1323,6 +1323,7 @@ pub(crate) fn darken(model: &mut AnimatedModel, tint: [u8; 3]) {
 }
 
 /// One creature model, loaded once and shared by every mob that wears it.
+#[derive(engine_shelf::Keep)]
 pub struct CreatureModel {
     pub model: Arc<AnimatedModel>,
     pub walk_mps: f32,

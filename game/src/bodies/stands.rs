@@ -92,7 +92,7 @@ impl Carried {
 }
 
 /// How a creature stands, by the names of its clips.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, engine_shelf::Keep)]
 pub struct Stands {
     /// Its stand in a fight, where it has another than at peace.
     pub guard: Option<String>,

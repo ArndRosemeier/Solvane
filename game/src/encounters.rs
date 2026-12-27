@@ -665,7 +665,7 @@ pub struct CreatureLook {
     pub ghost: Option<crate::fx_bodies::GhostLook>,
 }
 
-#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[derive(Deserialize, Clone, Debug, PartialEq, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct CreatureClips {
     pub idle: String,

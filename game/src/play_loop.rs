@@ -2511,7 +2511,8 @@ impl PlayLoop {
         )?;
 
         parts.mark(world, "animals");
-        humanoids.tick(creature_models)?;
+        // (One thread while somebody plays: more would show in the frames.)
+        humanoids.tick(creature_models, if engine::env::verify_run() { 3 } else { 1 })?;
         // Humanoid camps a player draws near are dressed on a thread well
         // before they wake (220 m), so waking them costs the frame nothing.
         if self.crossed_at == Some(frame.time) {
@@ -2557,7 +2558,7 @@ impl PlayLoop {
     }
 
     /// Starts dressing, on threads, the humanoid looks of every camp and mob
-    /// within [`HUMANOID_PREPARE_M`] of a player (each faction once).
+    /// within [`HUMANOID_PREPARE_M`] of a player.
     fn prepare_humanoids_near(
         host: &Host,
         humanoids: &mut solvane_game::humanoids::Humanoids,
@@ -2594,7 +2595,10 @@ impl PlayLoop {
     fn dress_humanoids_ahead(&mut self) -> EngineResult<()> {
         let PlayLoop { ref mut creature_models, feet0, ref folk, ref host, ref mut humanoids,
             ref map_towns, .. } = *self;
-        humanoids.tick(creature_models)?;
+        // A town's watch joins the host in the first frame of play.
+        for c in Self::watches_near(folk, map_towns, feet0) {
+            humanoids.prepare(&c)?;
+        }
         Self::prepare_humanoids_near(host, humanoids, Some(feet0))?;
         // Every mob awake now gets its body in the first frame of play.
         for &u in host.awake_mobs() {
@@ -2604,11 +2608,7 @@ impl PlayLoop {
                 }
             }
         }
-        // A town's watch joins the host in the first frame of play.
-        for c in Self::watches_near(folk, map_towns, feet0) {
-            humanoids.prepare(&c)?;
-        }
-        Ok(())
+        humanoids.tick(creature_models, 3)
     }
 
     /// The guards of the town watches near `at` (from the start of the
@@ -2667,7 +2667,7 @@ impl PlayLoop {
         }
         if engine::env::verify_run() {
             // A verify run waits for the looks of a humanoid body it is about
-            // to make (`Humanoids::want`): start every faction first, so the
+            // to make (`Humanoids::want`): start them all first, so the
             // waits overlap instead of adding up.
             for &u in host.awake_mobs() {
                 if let Some(m) = host.mob(u) {
@@ -2690,7 +2690,7 @@ impl PlayLoop {
             if mob_bodies.get(&u).is_some_and(|b| !b.matches_mob(m)) {
                 Self::despawn_mob_body(world, mob_bodies, u);
             }
-            // A humanoid waits for its faction's looks to be dressed.
+            // A humanoid waits for its looks to be dressed.
             let fresh = !mob_bodies.contains_key(&u);
             if fresh && !humanoids.want(&m.creature, creature_models)? {
                 continue;

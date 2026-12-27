@@ -66,8 +66,30 @@ pub(super) fn run(rules: &'static Rules) -> EngineResult<()> {
             world.prepare_stream(0.2);
         }
     }
+    people(rules)?;
     println!("{}main thread worked {worked:.2} s after the preparation, {longest:.2} s at most in one step", timeline::finish().1);
     solvane_game::shelf::ground::keep(&world, &land, feet);
     solvane_game::shelf::finish(std::time::Duration::from_secs(60));
+    Ok(())
+}
+
+/// The guards of Cinderwick and the smugglers under it, who stand near
+/// where a new character arrives.
+fn people(rules: &'static Rules) -> EngineResult<()> {
+    use solvane_game::humanoids::{HumanoidSpec, Humanoids};
+    let data = root().join("../data");
+    let spec = HumanoidSpec::load(&data).map_err(bad)?;
+    let book = solvane_game::clips::ClipBook::load(data.join("looks/clips.json")).map_err(|e| bad(e.to_string()))?;
+    let items = solvane_game::items_look::ItemLooks::load(data.join("looks/items.json")).map_err(bad)?;
+    let looks = solvane_game::encounters::CreatureLooks::load(&data.join("looks/creatures.json")).map_err(bad)?;
+    let mut models = CreatureModels { models: Default::default(), looks };
+    let mut people = Humanoids::new(&root(), spec, book, items, rules);
+    for creature in ["cinderwick_town_guard", "undercroft_smuggler", "undercroft_lookout"] {
+        people.prepare(creature)?;
+    }
+    while people.busy() {
+        people.tick(&mut models, 3)?;
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
     Ok(())
 }
