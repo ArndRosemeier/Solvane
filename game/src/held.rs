@@ -593,7 +593,7 @@ mod tests {
     }
 
     /// Halberds, spears, scythes and staves stand clear of the body while
-    /// their bearer stands, walks, runs and swims, and at most brush it in a swing.
+    /// their bearer stands, walks, runs, jumps and swims, and at most brush it in a swing.
     #[test]
     #[ignore = "slow: loads a people's base and bakes its clips"]
     fn no_long_shaft_goes_through_the_body() {
@@ -603,7 +603,7 @@ mod tests {
         let rules = solvane_rules::test_rules();
         let base = crate::character::Base::find(game, "human", solvane_rules::save::Body::M).unwrap();
         let mut body = base.crowd_model().unwrap();
-        let calm = ["calm.idle", "combat.idle", "calm.walk", "walk.forward", "walk.back", "run.travel", "run.forward", "run.back", "walk.left", "walk.right", "run.left", "run.right", "combat.tread", "combat.swim", "combat.dive"];
+        let calm = ["calm.idle", "combat.idle", "calm.walk", "walk.forward", "walk.back", "run.travel", "run.forward", "run.back", "walk.left", "walk.right", "run.left", "run.right", "combat.tread", "combat.swim", "combat.dive", "jump", "jump.run"];
         let blows = ["attack", "strike", "heavy", "sweep"];
         // (A player's body plays every swing, and the first clip of the rest.)
         let clips = |way: &[String], slot: &str| {
@@ -623,7 +623,7 @@ mod tests {
             let hold = book.holds_in(way).unwrap().main.unwrap();
             let local = hand_local(&body, "r", &m.marks, &hold).unwrap();
             // (What is swung with both hands may touch; it only has to be carried clear.)
-            let carried = ["calm.idle", "calm.walk", "run.travel", "combat.tread", "combat.swim", "combat.dive"];
+            let carried = ["calm.idle", "calm.walk", "run.travel", "combat.tread", "combat.swim", "combat.dive", "jump", "jump.run"];
             let checks = match hold.foot {
                 Some(_) => vec![(&calm[..], 0.035, 0.01), (&blows[..], 0.13, 0.02)],
                 None => vec![(&carried[..], 0.035, 0.01)],

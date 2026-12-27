@@ -69,6 +69,9 @@ pub struct AvatarNet {
     /// On a wall or pulling up onto a ledge (their clips on other screens).
     #[serde(default, skip_serializing_if = "is_still")]
     pub climb: super::Climbing,
+    /// Off the ground: jumping or falling (their clips on other screens).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub in_air: bool,
     /// Augments being changed (the bar on their own screen).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub respec: Option<super::host_augments::Respec>,
@@ -265,6 +268,9 @@ pub struct NetTick {
     /// Mounting progress changes every tick. Keep it separate from inventory.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rides: Vec<(PlayerId, super::riding::Ride)>,
+    /// Who left the ground, and who came down again.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub in_air: Vec<(PlayerId, bool)>,
     #[serde(rename = "c", default, skip_serializing_if = "Vec::is_empty")]
     pub corpses: Vec<(UnitId, Option<Vec<Corpse>>)>,
     /// Opening a fixture is monotonic. Live peers never close one on an occupant.
@@ -300,6 +306,7 @@ pub(super) fn avatar_net(p: &Avatar) -> AvatarNet {
         look: p.look.clone(),
         forward: p.forward,
         climb: p.climb,
+        in_air: !p.grounded,
         respec: p.respec.clone(),
         buyback: p.buyback.clone(),
         exchange: p.exchange.clone(),
@@ -651,10 +658,14 @@ impl Publisher {
             if sent.is_some_and(|s| s.ride != net.ride) {
                 t.rides.push((*w, net.ride));
             }
+            if sent.is_some_and(|s| s.in_air != net.in_air) {
+                t.in_air.push((*w, net.in_air));
+            }
             let same = sent.is_some_and(|s| {
                 AvatarNet {
                     ride: net.ride,
                     forward: net.forward,
+                    in_air: net.in_air,
                     ..s.clone()
                 } == net
             });
@@ -756,6 +767,9 @@ impl Publisher {
         self.count("f", &t.forward);
         if !t.rides.is_empty() {
             self.count("rides", &t.rides);
+        }
+        if !t.in_air.is_empty() {
+            self.count("in_air", &t.in_air);
         }
         self.count("c", &t.corpses);
         t
@@ -1174,6 +1188,11 @@ impl Host {
                 p.forward = *f;
             }
         }
+        for (w, in_air) in &t.in_air {
+            if let Some(p) = self.players.get_mut(w).filter(|_| *w != me) {
+                p.grounded = !in_air;
+            }
+        }
     }
 
     // Deck protection is a function of host time, even between
@@ -1241,6 +1260,7 @@ impl Host {
                 if *w != me {
                     p.forward = a.forward;
                     p.climb = a.climb;
+                    p.grounded = !a.in_air;
                 }
                 if refit {
                     let unit = p.unit;
@@ -1410,7 +1430,7 @@ fn avatar_from_net(a: &AvatarNet, unit: UnitId, feet: [f32; 3], yaw_deg: f32) ->
         auto_run: false,
         jump: Default::default(),
         feet,
-        grounded: true,
+        grounded: !a.in_air,
         speed_mps: 0.0,
         site: a.site.clone(),
         region: a.region.clone(),
@@ -1449,7 +1469,31 @@ impl WorldSnap {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::host::OpenGround;
+    use crate::host::{Motion, OpenGround};
+
+    /// Who jumps or falls is off the ground on the other screens too, and it
+    /// costs no resend of all they carry.
+    #[test]
+    fn a_guest_sees_who_is_in_the_air() {
+        let rules = solvane_rules::test_rules();
+        let mut host = Host::new(rules, OpenGround, "Downs", vec![]);
+        let (ava, bram) = (host.join("Ava", [0.0; 3], 0.0), host.join("Bram", [3.0, 0.0, 0.0], 0.0));
+        let mut publisher = Publisher::new();
+        let snap = publisher.snapshot(&host, 0.0);
+        let mut guest = Host::from_snapshot(rules, OpenGround, "Downs", vec![], None, &snap, bram).unwrap();
+        for (y, grounded) in [(0.4, false), (0.8, false), (0.0, true)] {
+            host.report_motion(ava, Motion { feet: [0.0, y, 0.0], grounded, ..Default::default() });
+            let tick = publisher.tick(&host, &[], 0.0);
+            assert!(tick.players.is_empty());
+            guest.apply_tick(&tick, bram).unwrap();
+            assert_eq!(guest.player(ava).unwrap().grounded, grounded);
+            if !grounded {
+                let late = Publisher::new().snapshot(&host, 0.0);
+                let late = Host::from_snapshot(rules, OpenGround, "Downs", vec![], None, &late, bram).unwrap();
+                assert!(!late.player(ava).unwrap().grounded, "who arrives in the middle of a jump sees it");
+            }
+        }
+    }
 
     #[test]
     fn patrol_home_changes_do_not_resend_mobs() {

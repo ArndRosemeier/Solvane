@@ -87,6 +87,7 @@ struct Other {
     feet: Vec3,
     heading: crate::bodies::heading::Heading,
     tilt: crate::bodies::tilt::Tilt,
+    rise: crate::bodies::aloft::Seen,
     swing_n: usize,
     casting: crate::ability_pose::AbilityPose,
 }
@@ -384,6 +385,8 @@ impl Others {
                 right_mps: 0.0,
                 step: p.climb.step,
             };
+            let rose_mps = if order.teleport.is_some() { 0.0 } else { rose_mps };
+            let air = o.rise.follow(!p.grounded, rose_mps, dt);
             o.rig.drive(
                 world,
                 o.entity,
@@ -393,6 +396,7 @@ impl Others {
                 !u.alive(),
                 water,
                 wall,
+                air,
                 u.meditating(),
             )?;
             if let Some(wd) = o.wardrobe.as_mut() {
@@ -489,6 +493,7 @@ impl Others {
                 feet: at,
                 heading: crate::bodies::heading::Heading::new(yaw),
                 tilt: Default::default(),
+                rise: Default::default(),
                 swing_n: 0,
                 casting: Default::default(),
             },
