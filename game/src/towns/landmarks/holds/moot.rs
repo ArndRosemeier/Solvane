@@ -1,6 +1,8 @@
 //! An assembly large enough to hold a whole winter caravan. Ribs rise in
 //! pairs over the road and converge above the hearth, open to the snow.
 use super::*;
+use crate::dungeon::landmarks::hewn::Cut;
+use solvane_areas::noise::Rng;
 
 pub(super) fn build(b: &mut Works<'_>) -> EngineResult<()> {
     let grey = rgb(102, 95, 89);
@@ -204,27 +206,81 @@ fn horn(b: &mut Works<'_>, base: Vec3, extent: Vec3) -> EngineResult<()> {
     Ok(())
 }
 
+/// A stone split from the crag and set upright: flat faces, broken edges, a
+/// slanting break for a top. The frost rune sits on the face to the south.
 fn standing_stone(b: &mut Works<'_>, p: Vec3, h: f32) -> EngineResult<()> {
-    taper(
-        &mut b.carved,
-        p,
-        p + v(0., h, 0.),
-        4.,
-        2.,
-        rgb(83, 85, 86),
-        5,
-    )?;
-    let q = p + v(0., h * 0.55, -3.);
+    let (foot, top) = (v(3.6, 0., 3.3), v(2.1, h, 1.9));
+    #[cfg(test)]
+    crate::flicker::note(&[p - foot, p + v(foot.x, h, foot.z)], 0.05);
+    let at = |x: f32, up: bool, z: f32| {
+        if up {
+            v(top.x * x, h, top.z * z)
+        } else {
+            v(foot.x * x, 0., foot.z * z)
+        }
+    };
+    let upright = |x: [f32; 2], z: [f32; 2]| {
+        vec![
+            at(x[0], false, z[0]),
+            at(x[0], true, z[0]),
+            at(x[1], true, z[1]),
+            at(x[1], false, z[1]),
+        ]
+    };
+    let mut stone = Cut::of(vec![
+        upright([-1., 1.], [-1., -1.]),
+        upright([1., -1.], [1., 1.]),
+        upright([1., 1.], [-1., 1.]),
+        upright([-1., -1.], [1., -1.]),
+        vec![
+            at(-1., true, -1.),
+            at(-1., true, 1.),
+            at(1., true, 1.),
+            at(1., true, -1.),
+        ],
+        vec![
+            at(-1., false, -1.),
+            at(1., false, -1.),
+            at(1., false, 1.),
+            at(-1., false, 1.),
+        ],
+    ]);
+    let mut rng = Rng::new((p.x * 8.) as i64 as u64 ^ ((p.z * 8.) as i64 as u64) << 20);
+    stone.knock(
+        v(rng.range([-0.7, 0.7]), 1., rng.range([-0.2, 0.7])),
+        rng.range([0.05, 0.11]),
+    );
+    for (x, z) in [(-1., -1.), (1., -1.), (-1., 1.), (1., 1.)] {
+        // Two breaks along each edge, one of them only high up or low down.
+        for lean in [rng.range([0.02, 0.1]), rng.range([-0.3, 0.45])] {
+            let n = v(x * rng.range([0.6, 1.4]), lean, z * rng.range([0.4, 1.1]));
+            stone.knock(n, rng.range([0.05, 0.11]));
+        }
+    }
+    let shades: Vec<f32> = (0..32).map(|_| rng.f32()).collect();
+    let (dark, bright) = (rgb(74, 76, 79), rgb(112, 113, 112));
+    stone.lay(&mut b.rock, p, [Vec3::X, Vec3::Y, Vec3::Z], |i| {
+        dark.lerp(bright, shades[i % 32])
+    })?;
+
+    let on_face = |x: f32, y: f32| p + v(x, y, -foot.z + (foot.z - top.z) * y / h);
+    let mid = h * 0.52;
     let frost = rgb(162, 217, 228);
     beam(
         &mut b.lights,
-        q - Vec3::Y * h * 0.25,
-        q + Vec3::Y * h * 0.25,
-        0.28,
+        on_face(0., mid - h * 0.24),
+        on_face(0., mid + h * 0.24),
+        0.22,
         frost,
     )?;
     for s in SIDES {
-        beam(&mut b.lights, q, q + v(1.6 * s, 2.4, 0.), 0.28, frost)?;
+        beam(
+            &mut b.lights,
+            on_face(0., mid),
+            on_face(1.05 * s, mid + 2.4),
+            0.22,
+            frost,
+        )?;
     }
     Ok(())
 }

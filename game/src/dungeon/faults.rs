@@ -39,7 +39,7 @@ fn each_dungeon(
         Stops,
     ) -> EngineResult<()>,
 ) -> EngineResult<()> {
-    let only = engine::env::text("DUNGEON");
+    let only = crate::faults::Only::whole("DUNGEON");
     let data = solvane_base::repo::data();
     let models = solvane_base::repo::game().join("assets/props");
     let land = Arc::new(crate::land::game_continent(
@@ -52,7 +52,7 @@ fn each_dungeon(
         crate::land::game_area()?,
     ));
     for w in &land.dungeons {
-        if only.as_ref().is_some_and(|o| o != w.id()) {
+        if !only.wants(w.id()) {
             continue;
         }
         let looks = DungeonLooks::for_warren(&data.join("looks/dungeons"), w)?;
@@ -173,14 +173,14 @@ fn nothing_stands_in_an_altar_or_a_chest() -> EngineResult<()> {
     const DEEP_M: f32 = 0.06;
     /// Half as wide as a stout creature.
     const BODY_M: f32 = 0.8;
-    let only = engine::env::text("DUNGEON");
+    let only = crate::faults::Only::whole("DUNGEON");
     let data = solvane_base::repo::data();
     let models = solvane_base::repo::game().join("assets/props");
     let land = crate::land::game_continent(&data, crate::land::game_area()?, 8.)?;
     let camps = crate::encounters::EncountersFile::load(&data.join("encounters.json")).map_err(|e| EngineError::InvalidValue(e.to_string()))?;
     let mut stuck = 0;
     for w in &land.dungeons {
-        if only.as_ref().is_some_and(|o| o != w.id()) {
+        if !only.wants(w.id()) {
             continue;
         }
         let of_delve = w.delve().into_iter().flat_map(|d| &d.fixtures);
@@ -232,7 +232,7 @@ fn nothing_stands_in_an_altar_or_a_chest() -> EngineResult<()> {
 #[test]
 #[ignore = "slow: carves the continent's dungeons and builds their wonders"]
 fn no_wonder_hangs_in_the_air_or_flickers() -> EngineResult<()> {
-    let only = engine::env::text("DUNGEON");
+    let only = crate::faults::Only::whole("DUNGEON");
     let data = solvane_base::repo::data();
     let land = Arc::new(crate::land::game_continent(
         &data,
@@ -244,7 +244,7 @@ fn no_wonder_hangs_in_the_air_or_flickers() -> EngineResult<()> {
     for w in &land.dungeons {
         let mut file = crate::wonders::WondersFile::load(&data).unwrap();
         file.places.retain(|p| p.dungeon == w.id());
-        if file.places.is_empty() || only.as_ref().is_some_and(|o| o != w.id()) {
+        if file.places.is_empty() || !only.wants(w.id()) {
             continue;
         }
         let warrens = vec![w.clone()];
@@ -390,12 +390,12 @@ fn no_built_site_hangs_in_the_air_or_flickers() -> EngineResult<()> {
     use super::{keep, thornwall, veyn};
     use crate::host::{Host, OpenGround};
     let bad = |e: String| EngineError::InvalidValue(e);
-    let only = engine::env::text("DUNGEON");
+    let only = crate::faults::Only::whole("DUNGEON");
     let data = solvane_base::repo::data();
     let land = crate::land::game_continent(&data, crate::land::game_area()?, 8.)?;
     let mut faults = 0;
     for site in ["keep", "veyn", "thornwall"] {
-        if only.as_ref().is_some_and(|o| o != site) {
+        if !only.wants(site) {
             continue;
         }
         let mut world = World::new();

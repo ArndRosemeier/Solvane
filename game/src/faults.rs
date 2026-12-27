@@ -11,7 +11,87 @@ use solvane_areas::{
     continent::Continent, dungeon::Warren, pockets::PocketPlan, world::WorldMap, Area,
 };
 use solvane_base::flat;
-use std::sync::Arc;
+use std::{
+    cell::{Cell, RefCell},
+    sync::Arc,
+};
+
+/// The one thing a run is for (`FLICKER_TOWN=solkara`), or all without the switch.
+/// A name that fits nothing fails the test when this goes: it would check nothing
+/// and pass, and "no fault found" would be a lie.
+pub(crate) struct Only {
+    switch: &'static str,
+    name: Option<String>,
+    /// Whether a part of the name is enough.
+    part: bool,
+    fitted: Cell<bool>,
+    seen: RefCell<Vec<String>>,
+}
+
+impl Only {
+    /// The switch gives a whole name.
+    pub(crate) fn whole(switch: &'static str) -> Self {
+        Self::new(switch, engine::env::text(switch), false)
+    }
+
+    /// The switch gives a part of a name.
+    pub(crate) fn part(switch: &'static str) -> Self {
+        Self::new(switch, engine::env::text(switch), true)
+    }
+
+    fn new(switch: &'static str, name: Option<String>, part: bool) -> Self {
+        let (fitted, seen) = (Cell::new(false), RefCell::default());
+        Self {
+            switch,
+            name,
+            part,
+            fitted,
+            seen,
+        }
+    }
+
+    /// Whether the run is for one thing alone.
+    pub(crate) fn is_set(&self) -> bool {
+        self.name.is_some()
+    }
+
+    pub(crate) fn wants(&self, name: &str) -> bool {
+        let Some(only) = &self.name else { return true };
+        let fits = if self.part {
+            name.contains(only)
+        } else {
+            name == only
+        };
+        if fits {
+            self.fitted.set(true);
+        } else {
+            self.seen.borrow_mut().push(name.into());
+        }
+        fits
+    }
+}
+
+impl Drop for Only {
+    fn drop(&mut self) {
+        if let (Some(name), false, false) =
+            (&self.name, self.fitted.get(), std::thread::panicking())
+        {
+            panic!(
+                "{}={name} fits nothing here, so nothing was checked. There are: {}",
+                self.switch,
+                self.seen.borrow().join(", ")
+            );
+        }
+    }
+}
+
+#[test]
+#[should_panic(expected = "nothing was checked")]
+fn a_name_that_fits_nothing_fails_the_test() {
+    let named = |name: &str| Only::new("A_TOWN", Some(name.into()), true);
+    assert!(named("kar").wants("solkara"));
+    assert!(!named("iron_gate").wants("khaz_durn"));
+}
 
 /// Veridia with its dungeons and small places, and the life planned on it.
 pub(crate) fn living_land() -> EngineResult<(Arc<Area>, Arc<Continent>, WorldLife)> {
@@ -176,7 +256,12 @@ pub(crate) fn walk_through(
     }
     if engine::env::flag("SPOTS", false) {
         for s in found.spots.iter().take(25) {
-            println!("  {:.2} at {:.1} of {}", s.hi - s.lo, s.centre(), found.source_name(s.source));
+            println!(
+                "  {:.2} at {:.1} of {}",
+                s.hi - s.lo,
+                s.centre(),
+                found.source_name(s.source)
+            );
         }
     }
     // (Biggest first, a line for each kind of thing.)

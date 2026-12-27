@@ -1,9 +1,12 @@
 {
-  "about": "Which animation clip a character plays for what (alpha plan: combat animations per weapon style). Clips are Mixamo mocap in the private clip library (PrivateAssets, `library`); names starting `pack:` are clips of the Actors human pack. Slots: a style's own entry wins, else `shared`. Several clips in a slot are variants: swings take turns, deaths and hits pick one. Abilities get a slot from `rules`, by what they do (first match); never by an ability's id (Arnd, 2026-12-20). Read by game/src/clips.rs. Ranged shots: the shot slot draws the arrow, the game holds `shot.hold` for the rest of the aim time and ends with `shot.release`. `calm.idle` and `calm.walk` are how a player stands and walks out of a fight (without them the body's own `idle` and `walk`). `in_hand`: a weapon kind (items.json) on a long shaft has moves of its own, whoever holds it: the styles listed are asked for a slot in turn (greatsword moves would drive its foot through the body). A key may also be one item's id: a greatsword is a `sword`, but is carried over the shoulder. `made` clips are put together while baking: `body`'s moves with the right arm of `arm`, or with an arm worked out for what it carries (`right`, `left`). There `hand` is the middle of the grip from the shoulder in metres (outwards, up, forward; for a body as tall as `human-m`, others by their arm), `points` the way to the weapon's business end, `elbow` where the elbow goes, `sway` how much of the arm's own swing in `body` is left. `with` says what it goes by: `shoulder` (the default), `ground` (a shaft stands beside the feet) or `step` (a shaft walks along like a walking staff); for these the style's hold gives `foot`, the height of the hand over the shaft's foot as a share of the shoulder's height. `fist`: the clips of these styles were recorded with an open hand; their right hand closes as in `from`; a worked out arm closes as in `from` and `left`. Blocks: `block.start`, `block.hold` (loop), `block.hit`. Casts: the cast slot plays once, `cast.hold` (loop) fills the rest of a cast bar longer than the clip, `cast.channel` (loop) runs for channelled spells.",
+  "about": "Which animation clip a character plays for what (alpha plan: combat animations per weapon style). Clips are Mixamo mocap in the private clip library (PrivateAssets, `library`); names starting `pack:` are clips of the Actors human pack. Slots: a style's own entry wins, else `shared`. Several clips in a slot are variants: swings take turns, deaths and hits pick one. Abilities get a slot from `rules`, by what they do (first match); never by an ability's id (Arnd, 2026-12-20). Read by game/src/clips.rs. Ranged shots: the shot slot draws the arrow, the game holds `shot.hold` for the rest of the aim time and ends with `shot.release`. `calm.idle` and `calm.walk` are how a player stands and walks out of a fight (without them the body's own `idle` and `walk`). `combat.tread`, `combat.swim` and `combat.dive` are how they swim in a fight, the weapon ready in the hand; at other times it hangs on the back or the hip (`stowed` in items.json). `in_hand`: a weapon kind (items.json) on a long shaft has moves of its own, whoever holds it: the styles listed are asked for a slot in turn (greatsword moves would drive its foot through the body). A key may also be one item's id: a greatsword is a `sword`, but is carried over the shoulder. `made` clips are put together while baking: `body`'s moves with the right arm of `arm`, or with an arm worked out for what it carries (`right`, `left`). There `hand` is the middle of the grip from the shoulder in metres (outwards, up, forward; for a body as tall as `human-m`, others by their arm), `points` the way to the weapon's business end, `elbow` where the elbow goes, `sway` how much of the arm's own swing in `body` is left. `with` says what it goes by: `shoulder` (the default), `ground` (a shaft stands beside the feet) or `step` (a shaft walks along like a walking staff); for these the style's hold gives `foot`, the height of the hand over the shaft's foot as a share of the shoulder's height. `fist`: the clips of these styles were recorded with an open hand; their right hand closes as in `from`; a worked out arm closes as in `from` and `left`. Blocks: `block.start`, `block.hold` (loop), `block.hit`. Casts: the cast slot plays once, `cast.hold` (loop) fills the rest of a cast bar longer than the clip, `cast.channel` (loop) runs for channelled spells.",
   "library": "mixamo/clips/index.json",
-  "required": ["idle", "idle.fidget", "walk.forward", "walk.back", "walk.left", "walk.right", "run.travel", "run.forward", "run.back", "run.left", "run.right", "turn.left", "turn.right", "jump", "draw", "sheathe", "combat.idle", "attack", "strike", "heavy", "sweep", "kick", "charge", "shout", "power_up", "block.start", "block.hold", "block.hit", "parry", "dodge", "hit.light", "hit.heavy", "death", "cast.quick", "cast.bolt", "cast.long", "cast.area", "cast.buff", "cast.heal", "cast.curse", "cast.summon", "cast.portal", "react.knockdown", "react.get_up", "react.stun", "react.feign_death", "hurt.idle", "hurt.walk", "hurt.run", "sneak.forward", "sneak.idle", "sit.down", "sit", "sit.up", "drink", "kneel.inspect", "kneel.pray", "loot", "throw", "swim.tread", "swim.forward", "swim.under", "climb.hang", "climb.up", "climb.down", "climb.left", "climb.right", "climb.over", "climb.onto"],
+  "required": ["idle", "idle.fidget", "walk.forward", "walk.back", "walk.left", "walk.right", "run.travel", "run.forward", "run.back", "run.left", "run.right", "turn.left", "turn.right", "jump", "draw", "sheathe", "combat.idle", "attack", "strike", "heavy", "sweep", "kick", "charge", "shout", "power_up", "block.start", "block.hold", "block.hit", "parry", "dodge", "hit.light", "hit.heavy", "death", "cast.quick", "cast.bolt", "cast.long", "cast.area", "cast.buff", "cast.heal", "cast.curse", "cast.summon", "cast.portal", "react.knockdown", "react.get_up", "react.stun", "react.feign_death", "hurt.idle", "hurt.walk", "hurt.run", "sneak.forward", "sneak.idle", "sit.down", "sit", "sit.up", "drink", "kneel.inspect", "kneel.pray", "loot", "throw", "swim.tread", "swim.forward", "swim.under", "climb.hang", "climb.up", "climb.down", "climb.left", "climb.right", "climb.over", "climb.onto", "climb.off"],
   "styles": {
     "one_hand_shield": {
+      "combat.tread": "tread water with two blades",
+      "combat.swim": "swim with two blades",
+      "combat.dive": "dive with two blades",
       "calm.idle": "stand with a blade",
       "calm.walk": "walk with a blade",
       "idle": ["sns idle", "sns idle (2)"],
@@ -46,6 +49,9 @@
       "cast.curse": "sns casting (2)"
     },
     "one_hand": {
+      "combat.tread": "tread water with a blade",
+      "combat.swim": "swim with a blade",
+      "combat.dive": "dive with a blade",
       "calm.idle": "stand with a blade",
       "calm.walk": "walk with a blade",
       "idle": "1h idle",
@@ -83,6 +89,9 @@
       "cast.curse": "magic 1h magic attack 02"
     },
     "two_hand": {
+      "combat.tread": "tread water with a blade",
+      "combat.swim": "swim with a blade",
+      "combat.dive": "dive with a blade",
       "calm.idle": "stand with a blade",
       "calm.walk": "walk with a blade",
       "idle": ["2h idle", "2h idle (2)"],
@@ -125,6 +134,9 @@
       "cast.summon": "2h casting"
     },
     "staff": {
+      "combat.tread": "tread water with a blade",
+      "combat.swim": "swim with a blade",
+      "combat.dive": "dive with a blade",
       "calm.idle": "stand with a blade",
       "calm.walk": "walk with a blade",
       "idle": ["magic idle", "magic idle 02"],
@@ -159,12 +171,18 @@
       "death": ["magic react death backward", "magic react death forward", "magic react death left", "magic react death right"]
     },
     "long_staff": {
+      "combat.tread": "tread water with a shaft",
+      "combat.swim": "swim with a shaft",
+      "combat.dive": "dive with a shaft",
       "calm.idle": "stand with a shaft",
       "calm.walk": "walk with a shaft",
       "run.travel": "run with a shaft",
       "heavy": "2h slash (2)"
     },
     "polearm": {
+      "combat.tread": "tread water with a shaft",
+      "combat.swim": "swim with a shaft",
+      "combat.dive": "dive with a shaft",
       "calm.idle": "stand with a shaft",
       "calm.walk": "walk with a shaft",
       "run.travel": "run with a shaft",
@@ -183,11 +201,17 @@
       "sweep": "2h high spin attack"
     },
     "great": {
+      "combat.tread": "tread water with a blade",
+      "combat.swim": "swim with a blade",
+      "combat.dive": "dive with a blade",
       "calm.idle": "stand with a great blade",
       "calm.walk": "walk with a great blade",
       "run.travel": "run with a great blade"
     },
     "ranged": {
+      "combat.tread": "tread water with a bow",
+      "combat.swim": "swim with a bow",
+      "combat.dive": "dive with a bow",
       "calm.idle": "stand with a bow",
       "calm.walk": "walk with a bow",
       "idle": "bow idle 01",
@@ -233,6 +257,9 @@
       "shot.release": "bow aim recoil"
     },
     "unarmed": {
+      "combat.tread": "tread water with two blades",
+      "combat.swim": "swim with two blades",
+      "combat.dive": "dive with two blades",
       "idle": "mma idle",
       "idle.fidget": ["1h unarmed idle looking ver. 1", "1h unarmed idle looking ver. 2"],
       "combat.idle": "martial fighting idle",
@@ -258,6 +285,9 @@
       "block.hit": ["martial body block", "martial outward block"]
     },
     "dual_wield": {
+      "combat.tread": "tread water with two blades",
+      "combat.swim": "swim with two blades",
+      "combat.dive": "dive with two blades",
       "calm.idle": "stand with two blades",
       "calm.walk": "walk with two blades",
       "idle": "1h unarmed idle",
@@ -356,7 +386,8 @@
     "climb.left": "climb braced shimmy left",
     "climb.right": "climb braced shimmy right",
     "climb.over": "climb ledge pull up",
-    "climb.onto": "climb onto box"
+    "climb.onto": "climb onto box",
+    "climb.off": "climb ladder to top"
   },
   "rules": [
     {"when": {"sung": true}, "play": "song", "why": "a bard's chords and lullabies"},
@@ -413,6 +444,60 @@
     "maul": ["great", "two_hand"]
   },
   "made": {
+    "tread water with a blade": {
+      "body": "swim tread water",
+      "right": { "hand": [0.17, -0.22, 0.38], "points": [0.05, 0.8, 0.6], "sway": 0.2 }
+    },
+    "tread water with a shaft": {
+      "body": "swim tread water",
+      "right": { "hand": [0.14, -0.24, 0.36], "points": [-0.12, 1, 0.2], "sway": 0.2 }
+    },
+    "tread water with two blades": {
+      "body": "swim tread water",
+      "right": { "hand": [0.12, -0.24, 0.36], "points": [0.05, 0.8, 0.6], "sway": 0.2 },
+      "left": { "hand": [0.1, -0.22, 0.34], "points": [-0.05, 1, 0.3], "sway": 0.2 }
+    },
+    "tread water with a bow": {
+      "body": "swim tread water",
+      "right": { "hand": [0.1, -0.26, 0.3], "points": [0.05, 0.8, 0.6], "sway": 0.2 },
+      "left": { "hand": [0.1, -0.12, 0.42], "points": [0, 1, 0.1], "sway": 0.2 }
+    },
+    "swim with a blade": {
+      "body": "swim breaststroke",
+      "right": { "hand": [0.1, -0.12, 0.42], "points": [0.05, 0.2, 1], "sway": 0.15 }
+    },
+    "swim with a shaft": {
+      "body": "swim breaststroke",
+      "right": { "hand": [0.22, -0.12, 0.38], "points": [-0.16, 0.02, 1], "sway": 0.15 }
+    },
+    "swim with two blades": {
+      "body": "swim breaststroke",
+      "right": { "hand": [0.1, -0.12, 0.42], "points": [0.05, 0.2, 1], "sway": 0.15 },
+      "left": { "hand": [0.1, -0.12, 0.42], "points": [0.05, 0.2, 1], "sway": 0.15 }
+    },
+    "swim with a bow": {
+      "body": "swim breaststroke",
+      "right": { "hand": [0.1, -0.2, 0.34], "points": [0.05, 0.2, 1], "sway": 0.15 },
+      "left": { "hand": [0.1, -0.1, 0.44], "points": [-0.1, 1, 0.3], "sway": 0.15 }
+    },
+    "dive with a blade": {
+      "body": "swim underwater",
+      "right": { "hand": [0.1, -0.12, 0.42], "points": [0.05, 0.2, 1], "sway": 0.15 }
+    },
+    "dive with a shaft": {
+      "body": "swim underwater",
+      "right": { "hand": [0.22, -0.12, 0.38], "points": [-0.16, 0.02, 1], "sway": 0.15 }
+    },
+    "dive with two blades": {
+      "body": "swim underwater",
+      "right": { "hand": [0.1, -0.12, 0.42], "points": [0.05, 0.2, 1], "sway": 0.15 },
+      "left": { "hand": [0.1, -0.12, 0.42], "points": [0.05, 0.2, 1], "sway": 0.15 }
+    },
+    "dive with a bow": {
+      "body": "swim underwater",
+      "right": { "hand": [0.1, -0.2, 0.34], "points": [0.05, 0.2, 1], "sway": 0.15 },
+      "left": { "hand": [0.1, -0.1, 0.44], "points": [-0.1, 1, 0.3], "sway": 0.15 }
+    },
     "stand with a shaft": { "body": "idle",
       "right": { "with": "ground", "hand": [0.16, 0, 0.24], "points": [0.04, 1, 0.05] } },
     "walk with a shaft": { "body": "walk",

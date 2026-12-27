@@ -194,7 +194,7 @@ impl Bench {
             let y = high * (1. - d).powf(0.8) * self.rng.range([0.55, 1.]);
             let c = p + Vec3::new(a.cos() * d * r, y + lump * 0.2, a.sin() * d * r);
             let h = Vec3::new(self.rng.range([0.6, 1.2]), self.rng.range([0.45, 0.9]), self.rng.range([0.6, 1.2])) * lump * 0.5;
-            let axes = hewn::axes(self.rng.range([0., 360.]));
+            let axes = hewn::tumbled(24., &mut self.rng);
             let dye = dyes[i % dyes.len()];
             let dress = hewn::Dress { chip_m: lump * 0.35, worn: 0.8 };
             hewn::block(&mut self.coal, c, axes, h, dye, dress, &mut self.rng)?;

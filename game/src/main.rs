@@ -62,7 +62,7 @@ use solvane_game::encounters::{CreatureLooks, EncountersFile};
 use solvane_game::front::{self, Front, FrontOut, Open, Step};
 use solvane_game::fx::{Blows, Bodies, Body, SpellFx, Stage};
 use solvane_game::gate::{Gate, GatePick};
-use solvane_game::held::Held;
+use solvane_game::held::{stow::hands_busy, Bearer, Held};
 use solvane_game::host::{Books, Event, Host, Motion, PictureGate, TICK_HZ};
 use solvane_game::intent::{Cheat, Intent, PlayerId};
 use solvane_game::inventory_ui::InventoryUi;
@@ -1350,6 +1350,8 @@ fn main() -> EngineResult<()> {
 }
 
 fn game() -> EngineResult<()> {
+    // A planning thread's loops stay off the threads the frames wait for.
+    solvane_areas::spread::share_out_by(|work| engine::parallel::shared_out(work));
     solvane_game::memory_watch::start();
     startup_mark("begin");
     // The rules live as long as the game (the fight borrows them).
@@ -1862,7 +1864,9 @@ fn front_frame(world: &mut World, frame: &Frame, front: &mut Option<Front>, ente
     // Whoever is chosen enters the same world: it is made meanwhile.
     match ahead.as_mut() {
         Some(a) => {
-            a.step(world)?;
+            // (Whoever opened a character screen has seen the title come up.)
+            let shown = *in_front || title.as_ref().is_none_or(|t| t.appeared(frame.time));
+            a.step(world, shown)?;
         }
         None => *ahead = Some(ahead::Ahead::start(rules, ahead::Likely { character: f.newest(), own_world: true })?),
     }
@@ -2106,7 +2110,7 @@ impl WorldEntry {
     /// Goes on with the world and the play, in every phase of the way in.
     fn step(&mut self, world: &mut World) -> EngineResult<()> {
         if let Some((mut ahead, work)) = self.ahead.take() {
-            if !ahead.step(world)? {
+            if !ahead.step(world, true)? {
                 self.ahead = Some((ahead, work));
                 return Ok(());
             }
@@ -5021,7 +5025,8 @@ fn all_population_sources_resolve_on_real_floors() {
         looks,
         ..
     } = prepare_land(rules).unwrap();
-    let towns = solvane_game::towns::MapTowns::new(continent.clone());
+    let towns = Arc::new(solvane_game::towns::MapTowns::new(continent.clone()));
+    let floors = towns.clone();
     let mut host = Host::new(rules, OpenGround, "Population survey", vec![]);
     let mut ids: Vec<_> = camps.iter().map(|c| c.id.clone()).collect();
     ids.extend(
@@ -5041,13 +5046,24 @@ fn all_population_sources_resolve_on_real_floors() {
         Arc::new(land),
         looks,
         rules,
-        move |x, z, y| towns.camp_floor(x, z, y),
+        move |x, z, y| floors.camp_floor(x, z, y),
     )
     .with_encounters(&mut host, camps, &encounters);
     assert_eq!(host.camps_active_count(), 0);
     assert_eq!(host.awake_mobs().len(), 0);
     stream.pin_shot(&mut host, &ids).unwrap();
     assert_eq!(host.camps_active_count(), ids.len());
+    // The floor its body stands on is the one it was placed on.
+    let sunk: Vec<String> = host
+        .mobs()
+        .filter(|m| !m.gone() && !m.seabed && !m.perched && host.patrol(m.camp).is_none())
+        .filter_map(|m| {
+            let stands = towns.mob_y(m, m.home, 1.6);
+            (stands < m.home[1] - 0.3)
+                .then(|| format!("{} {} at {:?} stands at {stands}", host.camps()[m.camp].id, m.creature, m.home))
+        })
+        .collect();
+    assert!(sunk.is_empty(), "{}", sunk.join("\n"));
     eprintln!(
         "checked {} population sources, {} live mobs",
         ids.len(),

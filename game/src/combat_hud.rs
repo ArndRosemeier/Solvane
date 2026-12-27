@@ -20,6 +20,7 @@ mod levels;
 
 use crate::numbers::{Note, NumberKind, Numbers};
 use crate::view::{CombatView, HudView, Pace, PartyView};
+use crate::spell_text::hiding_ends;
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
 use engine::prelude::*;
 use solvane_rules::UnitId;
@@ -57,6 +58,8 @@ pub struct HudInput<'a> {
     pub switch_key: &'a str,
     /// The key that sits down or stands up (meditation).
     pub sit_key: &'a str,
+    /// The key to hold for a walk, by its name.
+    pub walk_key: &'a str,
     /// The key that toggles auto-attack (Settings, Controls), as its label.
     pub auto_key: &'a str,
     /// The model the target wears (`creature_redjaw_gnoll`), for its portrait.
@@ -598,7 +601,7 @@ impl CombatHud {
 
         self.draw_target(v, &ui, cx, target_image, show_tot, &debuff_icons);
 
-        Self::draw_buffs(v, &buff_icons, &ui, &mut out);
+        Self::draw_buffs(v, &buff_icons, input.walk_key, &ui, &mut out);
 
         // The ability arc and the cast bar on it.
         let slots: Vec<AbilitySlot> = input
@@ -944,7 +947,7 @@ impl CombatHud {
     }
 
     /// Buffs and debuffs, top right, with their tooltips.
-    fn draw_buffs(v: &CombatView, buff_icons: &Vec<String>, ui: &SkinUi<'_>, out: &mut HudOut) {
+    fn draw_buffs(v: &CombatView, buff_icons: &Vec<String>, walk_key: &str, ui: &SkinUi<'_>, out: &mut HudOut) {
         // Buffs and debuffs, top right.
         let buffs: Vec<Buff> = v
             .buffs
@@ -987,13 +990,17 @@ impl CombatHud {
                 } else {
                     "From a foe"
                 };
+                let ends = b.hiding.map(|h| hiding_ends(h, walk_key) + ".");
+                let mut lines = vec![(left.as_str(), "quiet")];
+                lines.extend(ends.as_deref().map(|l| (l, "tip")));
+                lines.push((how, "quiet"));
                 ui.tooltip(
                     ("buff-tip", i),
                     hit.hovered_at + vec2(-120.0, 44.0),
                     &Tooltip {
                         title: &b.name,
                         title_color: None,
-                        lines: &[(&left, "quiet"), (how, "quiet")],
+                        lines: &lines,
                         width: 220.0,
                     },
                 );
@@ -1111,6 +1118,8 @@ impl CombatHud {
             if !s.description.is_empty() {
                 lines.push((s.description.as_str(), "tip"));
             }
+            let ends = s.hiding.map(|h| hiding_ends(h, input.walk_key) + ".");
+            lines.extend(ends.as_deref().map(|l| (l, "tip")));
             ui.tooltip(
                 ("ability", i),
                 bar.hovered_at + vec2(-130.0, -190.0),

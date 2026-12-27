@@ -2,31 +2,33 @@
 //! Engine's world while the title room still shows: the streamed land, the
 //! town at the likely start, the camps, the dungeons near it, the pockets
 //! and the wonders. The title room stands in a space of its own
-//! ([`stand_title`]), so nothing of this is seen from it. A few milliseconds
-//! a frame there; whatever is left when the player enters is done at full
-//! speed behind the loading screen, by the same [`Backstage::step`].
+//! ([`stand_title`]), so nothing of this is seen from it. There it takes only
+//! the time a frame has to spare, a piece or two at a time; whatever is left
+//! when the player enters is done at full speed behind the loading screen, by
+//! the same [`Backstage::step`]. The land itself always waits for that: its
+//! first frames take a second and more, and once it is there it costs the
+//! title half its frame rate, though nobody sees it from the room.
 use super::{bad, root, startup_mark};
 use engine::error::EngineResult;
 use engine::parallel::Job;
 use engine::prelude::*;
 use engine::stream::Surroundings;
 use solvane_areas::continent::Continent;
-use solvane_game::camps::PreparedCamps;
-use solvane_game::dungeon::furnish::{Dungeons, Share};
+use solvane_game::camps::{CampDress, PreparedCamps};
+use solvane_game::dungeon::furnish::Dungeons;
 use solvane_game::land::LandLoader;
 use solvane_game::loading::{self, Phase};
+use solvane_game::pieces::{Pieces, Share};
 use solvane_game::pockets::PocketWorld;
 use solvane_game::prop_bodies::CampProps;
 use solvane_game::shelf;
 use solvane_game::towns::NearTowns;
-use solvane_game::wonders::{PreparedWonders, Wonders};
+use solvane_game::wonders::{StarsMaterial, Wonders};
 use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-/// The main thread's share of a frame while the title room shows.
-const BEHIND_TITLE: Duration = Duration::from_millis(3);
-/// And of a covered frame. The loading screen has its own thread, so this
+/// The main thread's share of a covered frame. The loading screen has its own thread, so this
 /// only keeps the window answering; verify runs (fixed 1/60 s frames, slow
 /// software GPU) take bigger steps.
 fn covered_budget() -> Duration {
@@ -48,6 +50,27 @@ pub(super) fn stand_title(world: &mut World) -> EngineResult<()> {
     world.set_space_draws_environment(hall, true)?;
     world.in_space(hall)?;
     world.live_in(hall)
+}
+
+type WondersJob = JoinHandle<Result<Pieces<Wonders, StarsMaterial>, String>>;
+
+/// Something a thread makes that then goes into the world piece by piece.
+enum Coming<Job, T, K = ()> {
+    Made(Job),
+    In(Pieces<T, K>),
+    Stands,
+}
+
+impl<Job, T, K> Coming<Job, T, K> {
+    /// Puts `share` of the pieces in, and gives what stands once all are.
+    fn some(&mut self, world: &mut World, kept: &mut K, share: Share) -> EngineResult<Option<T>> {
+        let Coming::In(pieces) = self else { return Ok(None) };
+        if !pieces.some(world, kept, share)? {
+            return Ok(None);
+        }
+        let Coming::In(pieces) = std::mem::replace(self, Coming::Stands) else { unreachable!() };
+        Ok(Some(pieces.made))
+    }
 }
 
 /// What goes on for as long as somebody plays.
@@ -79,9 +102,12 @@ pub(super) struct Backstage {
     animals_ready: bool,
     /// Reads the land's pictures and models, then registers them.
     loader: Option<LandLoader>,
+    /// All the land is laid out with is in the world.
+    laid_out: bool,
     camp_props: Option<CampProps>,
-    camps_job: Option<Job<EngineResult<PreparedCamps>>>,
-    wonders_job: Option<JoinHandle<Result<PreparedWonders, String>>>,
+    camps: Coming<Job<EngineResult<PreparedCamps>>, CampDress>,
+    wonders: Coming<WondersJob, Wonders, StarsMaterial>,
+    stars: StarsMaterial,
     /// Where the player will stand, as far as known.
     feet: Option<Vec3>,
     /// The same worked out to the step (the town is planned for it).
@@ -105,7 +131,7 @@ pub(super) struct Props {
     pub(super) loader: LandLoader,
     pub(super) dungeons: Dungeons,
     pub(super) camps_job: Job<EngineResult<PreparedCamps>>,
-    pub(super) wonders_job: JoinHandle<Result<PreparedWonders, String>>,
+    pub(super) wonders_job: WondersJob,
     pub(super) whereabouts: Option<Job<Result<Vec3, String>>>,
 }
 
@@ -117,9 +143,11 @@ impl Backstage {
             stock: Some(Stock { towns: p.towns, dungeons: p.dungeons }),
             animals_ready: false,
             loader: Some(p.loader),
+            laid_out: false,
             camp_props: None,
-            camps_job: Some(p.camps_job),
-            wonders_job: Some(p.wonders_job),
+            camps: Coming::Made(p.camps_job),
+            wonders: Coming::Made(p.wonders_job),
+            stars: None,
             feet: None,
             whereabouts: p.whereabouts,
             towns_at: None,
@@ -235,10 +263,15 @@ impl Backstage {
             self.feet = Some(feet);
             towns.prepare_start(feet)?;
         }
-        let budget = if covered { covered_budget() } else { BEHIND_TITLE };
+        let share = if covered { Some(Share::covered(covered_budget())) } else { Share::spare(world, "backstage") };
+        let Some(share) = share else { return Ok(false) };
+        let budget = share.time;
         let began = Instant::now();
         loop {
-            let step = self.step_once(world, towns, dungeons, budget)?;
+            let step = self.step_once(world, towns, dungeons, share)?;
+            if !covered {
+                world.spend_spare(began);
+            }
             // (Hundreds of small things: one for each covered frame would
             // take as many frames.)
             if step != Step::Did || !covered || began.elapsed() >= budget {
@@ -248,39 +281,48 @@ impl Backstage {
     }
 
     /// One thing of what is left.
-    fn step_once(&mut self, world: &mut World, towns: &mut NearTowns, dungeons: &mut Dungeons, budget: Duration) -> EngineResult<Step> {
+    fn step_once(&mut self, world: &mut World, towns: &mut NearTowns, dungeons: &mut Dungeons, share: Share) -> EngineResult<Step> {
         self.step_ground(world)?;
         if !self.animals_ready {
             // The cats' crowds (a far model per coat).
-            towns.prepare_animals(world)?;
-            self.animals_ready = true;
+            self.animals_ready = towns.prepare_animals(world)?;
             return Ok(Step::Did);
         }
-        if self.loader.is_some() {
-            self.step_land(world, budget)?;
+        // Behind the title the land waits, and the rest goes on without it.
+        let ahead = !world.loading_shown();
+        if ahead && !self.laid_out {
+            return self.step_layout(world, share);
+        }
+        if self.loader.is_some() && !ahead {
+            self.step_land(world, share.time)?;
             // (Before the land's first frame, which would ask for all of it.)
             self.step_ground(world)?;
             return Ok(if self.loader.is_some() { Step::Waits } else { Step::Did });
         }
-        let town = self.step_towns(world, towns, budget)?;
+        let town = self.step_towns(world, towns, share.time)?;
         if town == Step::Did {
             return Ok(Step::Did);
         }
-        let camps = self.step_camps(world)?;
+        let camps = self.step_camps(world, share)?;
         if camps == Step::Did {
             return Ok(Step::Did);
         }
-        let caves = self.step_dungeons(world, dungeons)?;
+        let caves = self.step_dungeons(world, dungeons, share)?;
         if caves == Step::Did {
             return Ok(Step::Did);
         }
-        let wonders = self.step_wonders(world)?;
+        let wonders = self.step_wonders(world, share)?;
         let waits = [(town, Phase::Towns), (camps, Phase::Camps), (caves, Phase::Dungeons), (wonders, Phase::Wonders)];
         if let Some((_, phase)) = waits.into_iter().find(|(s, _)| *s == Step::Waits) {
             tell(world, phase);
             return Ok(Step::Waits);
         }
-        Ok(if wonders == Step::Done { Step::Done } else { Step::Did })
+        // (All but the land, behind the title.)
+        Ok(match (wonders, &self.loader) {
+            (Step::Done, None) => Step::Done,
+            (Step::Done, Some(_)) => Step::Waits,
+            _ => Step::Did,
+        })
     }
 
     /// The ground round the start from the disk, where it is kept. The
@@ -306,6 +348,14 @@ impl Backstage {
         Ok(())
     }
 
+    /// Behind the title: what the land is laid out with.
+    fn step_layout(&mut self, world: &mut World, share: Share) -> EngineResult<Step> {
+        let Some(l) = self.loader.as_mut() else { return Ok(Step::Done) };
+        self.laid_out = l.step_ahead(world, share)?;
+        self.camp_props = self.camp_props.take().or_else(|| l.take_camp_props());
+        Ok(Step::Did)
+    }
+
     fn step_land(&mut self, world: &mut World, budget: Duration) -> EngineResult<()> {
         let Some(l) = self.loader.as_mut() else { return Ok(()) };
         tell(world, l.phase());
@@ -315,7 +365,7 @@ impl Backstage {
         };
         startup_mark("land complete");
         let pocket_assets = l.take_pocket_assets();
-        self.camp_props = l.take_camp_props();
+        self.camp_props = self.camp_props.take().or_else(|| l.take_camp_props());
         self.loader = None;
         self.shown.piece_meshes = stats.piece_meshes;
         let land = self.continent.clone();
@@ -355,44 +405,54 @@ impl Backstage {
         Ok(if began.elapsed() > Duration::from_micros(300) { Step::Did } else { Step::Waits })
     }
 
-    fn step_camps(&mut self, world: &mut World) -> EngineResult<Step> {
-        let Some(job) = self.camps_job.as_ref() else { return Ok(Step::Done) };
-        let Some(result) = job.poll() else { return Ok(Step::Waits) };
+    fn step_camps(&mut self, world: &mut World, share: Share) -> EngineResult<Step> {
+        match &self.camps {
+            Coming::Stands => return Ok(Step::Done),
+            Coming::Made(job) => {
+                let Some(result) = job.poll() else { return Ok(Step::Waits) };
+                self.camps = Coming::In(result.map_err(bad)??.pieces(self.camp_props.take())?);
+            }
+            Coming::In(_) => {}
+        }
         tell(world, Phase::Camps);
-        self.camps_job = None;
-        let dressed = result.map_err(bad)??.spawn(world, self.camp_props.take())?;
-        let emitters = &mut self.shown.emitters;
-        emitters.extend(dressed.fires.iter().map(|f| ("campfire".to_string(), *f)));
-        emitters.extend(dressed.drums.iter().map(|d| ("war_drum".to_string(), *d)));
-        self.shown.camp_fires = dressed.fires;
+        if let Some(dressed) = self.camps.some(world, &mut (), share)? {
+            let emitters = &mut self.shown.emitters;
+            emitters.extend(dressed.fires.iter().map(|f| ("campfire".to_string(), *f)));
+            emitters.extend(dressed.drums.iter().map(|d| ("war_drum".to_string(), *d)));
+            self.shown.camp_fires = dressed.fires;
+        }
         Ok(Step::Did)
     }
 
     /// The dungeons one can see from the start; every other one is furnished
     /// when somebody comes near it.
-    fn step_dungeons(&mut self, world: &mut World, dungeons: &mut Dungeons) -> EngineResult<Step> {
+    fn step_dungeons(&mut self, world: &mut World, dungeons: &mut Dungeons, share: Share) -> EngineResult<Step> {
         let Some(feet) = self.feet else { return Ok(Step::Waits) };
         if dungeons.ready_near(feet) {
             return Ok(Step::Done);
         }
-        let share = if world.loading_shown() { Share::covered(covered_budget()) } else { Share::SEEN };
         let fires = dungeons.step(world, &[feet], Some(share), false)?;
         self.shown.emitters.extend(fires.into_iter().map(|(kind, at)| (kind.to_string(), at)));
         Ok(if dungeons.making() { Step::Waits } else { Step::Did })
     }
 
-    fn step_wonders(&mut self, world: &mut World) -> EngineResult<Step> {
-        if self.shown.wonders.is_some() {
+    fn step_wonders(&mut self, world: &mut World, share: Share) -> EngineResult<Step> {
+        if let Coming::Made(job) = &self.wonders {
+            if !job.is_finished() {
+                return Ok(Step::Waits);
+            }
+            let Coming::Made(job) = std::mem::replace(&mut self.wonders, Coming::Stands) else { unreachable!() };
+            let pieces = job.join().map_err(|_| bad("the wonders thread panicked"))?.map_err(bad)?;
+            self.wonders = Coming::In(pieces);
+        }
+        if matches!(self.wonders, Coming::Stands) {
             return Ok(Step::Done);
         }
-        let Some(job) = self.wonders_job.take_if(|j| j.is_finished()) else {
-            return Ok(Step::Waits);
-        };
         tell(world, Phase::Wonders);
-        let prepared = job.join().map_err(|_| bad("the wonders thread panicked"))?.map_err(bad)?;
-        let w = Wonders::spawn(world, prepared, self.continent.dungeons.clone())?;
-        self.shown.emitters.extend(w.sound_emitters().iter().map(|(kind, at)| (kind.clone(), *at)));
-        self.shown.wonders = Some(w);
+        if let Some(w) = self.wonders.some(world, &mut self.stars, share)? {
+            self.shown.emitters.extend(w.sound_emitters().iter().map(|(kind, at)| (kind.clone(), *at)));
+            self.shown.wonders = Some(w);
+        }
         Ok(Step::Did)
     }
 

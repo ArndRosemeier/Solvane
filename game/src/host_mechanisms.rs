@@ -1584,6 +1584,11 @@ impl Host {
         !self.mechanisms.closed.blocks(eye(feet), eye(at)) && self.mechanisms.space.sees(feet, at)
     }
 
+    /// Is a closed gate, door or grate in the way between two places?
+    pub(super) fn gate_between(&self, a: Pos, b: Pos) -> bool {
+        self.mechanisms.closed.blocks(eye(a), eye(b))
+    }
+
     /// Shared reach check for a streamed leaf and a fixed fixture's handle.
     fn reach_handle(
         &self,

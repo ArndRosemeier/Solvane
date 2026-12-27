@@ -1969,6 +1969,14 @@ impl<'r> Fight<'r> {
         (self.distance(a, b) - self.bulks(a, b)).max(0.0)
     }
 
+    /// Whether `id` has `foe` where it wants it: in sight, within its arms' reach or at
+    /// the distance it keeps.
+    pub fn in_range(&self, id: UnitId, foe: UnitId) -> bool {
+        let near = self.gap(id, foe) <= self.arms(id).reach
+            || self.distance(id, foe) <= self.units[id].sheet.behaviour.preferred_range;
+        near && self.sees(id, foe)
+    }
+
     fn bulks(&self, a: UnitId, b: UnitId) -> f32 {
         self.units[a].bulk_m + self.units[b].bulk_m
     }
@@ -4751,7 +4759,11 @@ impl<'r> Fight<'r> {
         };
         let d = self.distance(id, t);
         let b = &self.units[id].sheet.behaviour;
-        let want = b.preferred_range.max(0.5);
+        let mut want = b.preferred_range.max(0.5);
+        // Near enough but behind something: it comes on until it sees.
+        if d <= want && !self.sees(id, t) {
+            want = 0.5;
+        }
         let dir = self.toward(id, t);
         let impaired = !self.can_move(t)
             || self.has_cc(t, Cc::Fear)

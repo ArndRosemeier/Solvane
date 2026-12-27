@@ -197,7 +197,7 @@ pub(super) fn rubble_stone(pick: usize, stone: Stone) -> &'static str {
 /// of two metres: what falls from a wall is of the same rock. The first is
 /// what a region gets whose walls are of earth or peat.
 pub(super) const WALLS: [(&str, f32); 4] =
-    [("granite", 3.0), ("basalt_face", 1.0), ("bedded_limestone", 3.0), ("basalt_marble", 3.0)];
+    [("granite", 3.0), ("basalt_face", 2.4), ("bedded_limestone", 3.0), ("basalt_marble", 3.0)];
 
 /// A grey kind of loose stone (`boulder`, `cobble_slab`) as it lies under
 /// walls of `set` (recipe `ground.cliff`): the name of its models. Any other

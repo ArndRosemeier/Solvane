@@ -23,8 +23,8 @@ fn at(p: Vec3) -> Place {
 #[ignore = "slow: shapes the whole continent and builds what every event puts up"]
 fn nothing_an_event_puts_up_hangs_in_the_air_or_flickers() -> EngineResult<()> {
     const SEEDS: Range<u32> = 1..4;
-    let only = engine::env::text("EVENT").unwrap_or_default();
-    let wanted = |name: &str| name.contains(&only);
+    let only = crate::faults::Only::part("EVENT");
+    let wanted = |name: &str| only.wants(name);
     let area = crate::land::game_area()?;
     let land = crate::land::game_continent(&solvane_base::repo::data(), area, 8.0)?;
     let events = &solvane_rules::test_rules().events;

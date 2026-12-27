@@ -21,6 +21,8 @@ use solvane_areas::recipes::{self, Landform, LandformSample, Palette, RegionReci
 use solvane_areas::world::WorldMap;
 use solvane_base::flat::{self, Turn};
 
+use crate::habitat_pockets::HabitatModels;
+use crate::pieces::{Pieces, Share};
 use crate::prop_bodies::CampProps;
 use crate::towns::MapTowns;
 use solvane_areas::{
@@ -57,6 +59,7 @@ mod sea_stacks;
 mod stems;
 pub(crate) mod tunnel_floor;
 pub mod tunnel_mouths;
+mod wall_rock;
 pub(crate) mod wet_rock;
 
 /// Solvane's own texture sets (made from generated photographs; see the
@@ -346,13 +349,12 @@ pub struct LandLoader {
     thread: Option<std::thread::JoinHandle<EngineResult<Prepared>>>,
     prepared: Option<Kept>,
     pocket_assets: Option<crate::pockets::PocketAssets>,
-    habitat_models: Option<crate::habitat_pockets::HabitatModels>,
+    habitat_models: Option<Pieces<HabitatModels>>,
     camp_props: Option<CampProps>,
     models: Option<Models>,
     /// The trees' and rocks' models that are not in the world yet.
     incoming: Option<Incoming>,
     pieces: Option<PieceSpawner>,
-    stats: Option<LandStats>,
 }
 
 impl LandLoader {
@@ -387,7 +389,6 @@ impl LandLoader {
             models: None,
             incoming: None,
             pieces: None,
-            stats: None,
         }
     }
 
@@ -501,10 +502,9 @@ impl LandLoader {
 
     /// How far along it is, 0 to 1.
     pub fn progress(&self) -> f32 {
-        match (&self.prepared, &self.pieces, &self.stats) {
-            (_, _, Some(_)) => 1.0,
-            (Some(_), Some(p), None) => 0.3 + 0.7 * p.progress(),
-            (Some(_), None, None) => 0.3,
+        match (&self.prepared, &self.pieces) {
+            (Some(_), Some(p)) => 0.3 + 0.7 * p.progress(),
+            (Some(_), None) => 0.3,
             _ => 0.0,
         }
     }
@@ -518,18 +518,22 @@ impl LandLoader {
     }
 
     /// Does work until `budget` is spent; `Some` once the land is in.
-    pub fn step(
-        &mut self,
-        world: &mut World,
-        budget: std::time::Duration,
-    ) -> EngineResult<Option<LandStats>> {
-        let start = std::time::Instant::now();
-        if let Some(stats) = self.stats.take() {
-            return Ok(Some(stats));
+    pub fn step(&mut self, world: &mut World, budget: std::time::Duration) -> EngineResult<Option<LandStats>> {
+        if !self.step_ahead(world, Share { time: budget, ..Share::SEEN })? {
+            return Ok(None);
         }
+        self.land_in(world).map(Some)
+    }
+
+    /// Brings in what the land is laid out with (trees, rocks, masonry),
+    /// `share` of it: whether all of it is in. The land itself comes with
+    /// [`Self::step`]: its first frames are heavy, and from then on it costs
+    /// time in every frame, seen or not.
+    pub fn step_ahead(&mut self, world: &mut World, share: Share) -> EngineResult<bool> {
+        let (start, budget) = (std::time::Instant::now(), share.time);
         if self.prepared.is_none() {
             if !self.thread.as_ref().is_some_and(|t| t.is_finished()) {
-                return Ok(None);
+                return Ok(false);
             }
             let p = self
                 .thread
@@ -548,17 +552,22 @@ impl LandLoader {
             self.pocket_assets = p.pocket_assets;
             if let Some(prep_hab) = p.habitat_models {
                 self.camp_props = Some(prep_hab.clone_props());
-                self.habitat_models = Some(crate::habitat_pockets::HabitatModels::register(
-                    world, prep_hab,
-                )?);
+                self.habitat_models = Some(HabitatModels::pieces(prep_hab)?);
             }
             self.prepared = Some((p.looks, p.bridges, p.monuments, p.figures, p.ground_layers));
             if start.elapsed() >= budget {
-                return Ok(None);
+                return Ok(false);
+            }
+        }
+        let covered = world.loading_shown();
+        if let Some(habitat) = self.habitat_models.as_mut().filter(|h| !h.is_empty()) {
+            let share = if covered { Share::covered(budget) } else { share };
+            if !habitat.some(world, &mut (), share)? || !covered {
+                return Ok(false);
             }
         }
         if !self.register_models(world, start, budget)? {
-            return Ok(None);
+            return Ok(false);
         }
         let (looks, ..) = self.prepared.as_ref().expect("prepared");
         let models = self.models.as_ref().expect("models");
@@ -566,9 +575,16 @@ impl LandLoader {
         while !pieces.done() {
             pieces.step(world, &self.area, models, looks, self.solid)?;
             if start.elapsed() >= budget {
-                return Ok(None);
+                return Ok(false);
             }
         }
+        Ok(true)
+    }
+
+    /// The land, once all it is laid out with is there.
+    fn land_in(&mut self, world: &mut World) -> EngineResult<LandStats> {
+        let (looks, ..) = self.prepared.as_ref().expect("prepared");
+        let pieces = self.pieces.as_mut().expect("pieces");
         let field_walls = match self.continent.as_ref() {
             Some(c)
                 if c.recipes
@@ -607,13 +623,13 @@ impl LandLoader {
             habitat_pockets: self.habitat_pockets.clone(),
             habitat_layers,
             quarries,
-            habitat_models: self.habitat_models.take(),
+            habitat_models: self.habitat_models.take().map(|h| h.made),
             models: self.models.take().expect("models"),
             bridges,
             monuments,
             figures: hill_figure::register(world, figures)?,
             solid: self.solid,
-            rock_layers: ground_layers.as_ref().map_or_else(Vec::new, |g| g.layers().to_vec()),
+            rock_layers: ground_layers.as_ref().map_or_else(Vec::new, wall_rock::WallRock::of),
             wall_rock: ground_layers
                 .as_ref()
                 .and_then(|g| g.layers().get(g.under_land()?.walls).cloned()),
@@ -639,8 +655,7 @@ impl LandLoader {
                 .with_ground_layers(ground_layers.clone())
         });
         world.set_stream(Some(stream))?;
-        self.stats = Some(LandStats { piece_meshes });
-        Ok(self.stats.take())
+        Ok(LandStats { piece_meshes })
     }
 
     /// The trees' and rocks' models into the world, one after the other
@@ -1598,6 +1613,47 @@ pub fn walk_body(
     (got, true)
 }
 
+/// How far apart a slip looks for free ground, m.
+const SLIP_LOOK_M: f32 = 0.4;
+
+/// One step of a body that was stuck and slips through what is solid towards `to`
+/// ([`crate::host::MobOrder::slip`]), at the speed of `velocity`: only if it comes out on free
+/// ground before `to` that a walker could have reached (`floor`: the ground under a place), else it
+/// stays where it is. Also says whether something solid is (still) in its way.
+fn slip_body(world: &World, feet: Vec3, velocity: [f32; 3], dt: f32, radius: f32, to: [f32; 3], floor: impl Fn(Vec3) -> f32) -> (Vec3, bool) {
+    let way = Vec3::new(to[0] - feet.x, 0.0, to[2] - feet.z);
+    let len = way.length();
+    let step = (velocity[0].hypot(velocity[2]) * dt).min(len);
+    if step < 1e-6 {
+        return (feet, world.solid_blocks(feet, radius));
+    }
+    let next = feet + way / len * step;
+    let mut inside = world.solid_blocks(feet, radius);
+    if !inside && world.slide(feet, next, radius) == next {
+        return (next, false);
+    }
+    for k in 1..=(len / SLIP_LOOK_M).ceil() as usize {
+        let far = (k as f32 * SLIP_LOOK_M).min(len);
+        let mut p = feet + way / len * far;
+        p.y = floor(p);
+        let blocked = world.solid_blocks(p, radius);
+        if inside && !blocked && (p.y - feet.y).abs() <= 1.5 + far {
+            return (next, true);
+        }
+        inside |= blocked;
+    }
+    (feet, true)
+}
+
+/// One step of a mob's body as its order says: round what is solid, or through it when it was
+/// stuck ([`slip_body`]). Its `teleport` is for whoever calls this.
+pub fn ordered_step(world: &World, feet: Vec3, o: &crate::host::MobOrder, dt: f32, floor: impl Fn(Vec3) -> f32) -> (Vec3, bool) {
+    match o.slip {
+        Some(to) => slip_body(world, feet, o.velocity, dt, BODY_RADIUS_M, to, floor),
+        None => walk_body(world, feet, o.velocity, dt, BODY_RADIUS_M),
+    }
+}
+
 /// The land's solids round a body held at `feet` as a walk map, for the
 /// host to route it round them ([`crate::host::Host::wants_land_map`]).
 /// `floor`: the ground under (x, z).
@@ -1748,9 +1804,10 @@ fn plant_variants() -> EngineResult<Vec<(&'static str, Vec<TreeModel>)>> {
     let dry_shrub = build_all(&[0u32, 1, 2], |&k| {
         shrub_model_in_bloom(k + 3, Bloom::new(rgb(186, 190, 141), 1.0))
     })?;
-    // Rust-red steppe brush (the Bloodsteppe).
+    // Rust-red steppe brush (the Bloodsteppe). All of it: the share is dealt
+    // out by whole tufts, and a tenth left green stood out as neon blotches.
     let rust_shrub = build_all(&[0u32, 1, 2], |&k| {
-        shrub_model_in_bloom(k + 6, Bloom::new(rgb(126, 74, 42), 0.9))
+        shrub_model_in_bloom(k + 6, Bloom::new(rgb(126, 74, 42), 1.0))
     })?;
     // The Ashen Marches' blighted birches: white trunks under thin, sickly
     // yellowing crowns, lichen-flecked; dead birch snags; birch deadwood.
@@ -1870,7 +1927,7 @@ fn more_trees() -> EngineResult<Vec<(&'static str, Vec<TreeModel>)>> {
             lichen: 0.2,
             sparse: 0.62,
             sickly: 0.4,
-            bloom: Some(Bloom::new(rgb(84, 58, 42), 0.9)),
+            bloom: Some(Bloom::new(rgb(84, 58, 42), 1.0)),
             char_m: 0.8,
         };
         shrub_model_decayed(k + 3, &decay)
@@ -2050,10 +2107,11 @@ fn add_rocks(out: &mut ModelSets) -> EngineResult<()> {
 /// Bedded rock breaks along its beds and joints into flat-faced blocks and
 /// slabs and never wears round (recipe `stone` "chalk" and "sandstone"):
 /// the blocks of the scarps, fallen. Each stone's models are named after
-/// it and made in the set and at the scale of its walls (the `cliff`
-/// ground of the regions that lie in it), so what falls from a wall is of
-/// the same rock.
-const FALLEN_SETS: [(&str, &str, f32); 2] = [("chalk", "chalk_cliff", 8.0), ("sand", "red_sandstone", 9.0)];
+/// it and made in the set of its walls (the `cliff` ground of the regions
+/// that lie in it), so what falls from a wall is of the same rock. Not at
+/// the walls' scale: one meets a block of two metres at arm's length, where
+/// a third of a picture nine metres wide is a blur.
+const FALLEN_SETS: [(&str, &str, f32); 2] = [("chalk", "chalk_cliff", 3.0), ("sand", "red_sandstone", 3.2)];
 
 /// Fallen pieces of each kind: enough that a slope of them is not one
 /// block over and over.
@@ -2162,7 +2220,7 @@ pub struct Land {
     /// Scattered trees and rocks stop walkers (Engine solids on each tile).
     solid: bool,
     /// Shared references to the terrain palette, never decoded per tile.
-    rock_layers: Vec<Arc<TextureLayer>>,
+    rock_layers: Vec<wall_rock::WallRock>,
     /// Share the cut wall's maps with its high relief.
     wall_rock: Option<Arc<TextureLayer>>,
     /// The stone looks of what the land builds on its tiles (tunnel portals).

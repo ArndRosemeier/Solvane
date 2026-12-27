@@ -161,7 +161,8 @@ impl Host {
         let here = bearing(to, &me);
         let (off, least) = (flat::dist(want, to), self.arms_length(m.girth_m, foe));
         let ring = off.max(least);
-        let want = if least > off { on_ring(to, here, ring, want[1]) } else { want };
+        // (One that cannot see its foe comes closer: it stands behind something.)
+        let want = if least > off && self.fight.sees(m.unit, foe) { on_ring(to, here, ring, want[1]) } else { want };
         let others: Vec<&Stand> = (self.stands.iter())
             .filter(|s| s.unit != m.unit && s.unit != foe && me.yields_to(s) && s.near(m.feet) && flat::dist(s.feet, want) < ROUND_M)
             .collect();

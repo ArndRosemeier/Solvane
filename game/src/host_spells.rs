@@ -10,7 +10,7 @@
 use super::{Event, Host, Refused};
 use crate::intent::{Intent, PlayerId};
 use solvane_base::flat;
-use solvane_rules::data::{Effects, Rarity};
+use solvane_rules::data::{Effects, Rarity, StatusDef};
 use solvane_rules::inventory::{ItemOp, Thing};
 use solvane_rules::{FightEvent, UnitId};
 
@@ -77,10 +77,27 @@ pub(super) fn interacts(intent: &Intent) -> bool {
     }
 }
 
+/// How a status hides whom it is on: what the host holds it to, and what
+/// the player is told of it (`spell_text::hiding_ends`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Hiding {
+    /// Only the undead are fooled.
+    pub from_dead_only: bool,
+    /// Anything faster than a walk ends it.
+    pub run_ends: bool,
+}
+
+/// How `s` hides whom it is on, if it does.
+pub fn hiding(s: &StatusDef) -> Option<Hiding> {
+    let is = |h: &&str| s.id == **h || s.tags.iter().any(|t| t == *h);
+    ALL_HIDING.iter().any(|h| is(h)).then(|| Hiding {
+        from_dead_only: !HIDING.iter().any(|h| is(h)),
+        run_ends: RUN_SHOWS.iter().any(|h| is(h)),
+    })
+}
+
 fn hides(fx: &Effects) -> bool {
-    fx.statuses
-        .iter()
-        .any(|s| ALL_HIDING.iter().any(|h| s.id == *h || s.tags.iter().any(|t| t == h)))
+    fx.statuses.iter().any(|s| hiding(s).is_some())
 }
 
 impl Host {
@@ -450,6 +467,37 @@ mod tests {
         assert!(!h.hidden(unit), "running shows them");
         h.tick();
         assert!(h.fight().unit(gnoll).engaged());
+    }
+
+    /// Every spell of every class that hides says how it is lost, and the
+    /// host keeps to it: a walk never ends it, a run only where it says so.
+    #[test]
+    fn hiding_ends_at_a_run_only_where_its_words_say_so() {
+        let r = rules();
+        let mut told = std::collections::BTreeSet::new();
+        for class in r.classes.keys() {
+            for ab in r.class_spells(class) {
+                let Some((s, how)) = ab.effects.statuses.iter().find_map(|s| Some((s, hiding(s)?))) else {
+                    continue;
+                };
+                let words = crate::spell_text::ability_details(r, ab, None).lines.join(". ");
+                assert!(words.contains(&crate::spell_text::hiding_ends(how, "the Walk key")), "{}: {words}", ab.id);
+                assert_eq!(words.contains("when you run"), how.run_ends, "{}: {words}", ab.id);
+                if !told.insert(s.id.clone()) {
+                    continue;
+                }
+                let mut h = host();
+                let me = h.join_as("Ava", Kit::new("wizard", "human", 20), [0.; 3], 0.).unwrap();
+                let unit = h.player(me).unwrap().unit;
+                h.fight.give_status(unit, s);
+                for (mps, holds) in [(h.speeds().walk_mps, true), (h.speeds().run_mps, !how.run_ends)] {
+                    h.player_mut_for_test(me).speed_mps = mps;
+                    h.tick();
+                    assert_eq!(h.any_hiding(unit), holds, "{} at {mps} m/s", ab.id);
+                }
+            }
+        }
+        assert!(told.len() >= 6, "{told:?}");
     }
 
     fn has(h: &Host, who: PlayerId, id: &str) -> bool {

@@ -520,11 +520,11 @@ fn no_canopy_city_hangs_in_the_air_or_flickers() -> EngineResult<()> {
         8.,
     )?);
     crate::flicker::notes();
-    let only = engine::env::text("FLICKER_TOWN");
+    let only = crate::faults::Only::whole("FLICKER_TOWN");
     let mut faults = 0;
     for site in &land.groves {
         let id = &land.map.places[site.town].id;
-        if only.as_ref().is_some_and(|o| o != id) {
+        if !only.wants(id) {
             continue;
         }
         let b = District::new(*site, &land).prepare(&land)?;

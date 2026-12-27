@@ -492,6 +492,15 @@ struct Detour {
     exhausted: bool,
 }
 
+/// What shuts a body in ([`Routes::shut_in`]).
+#[derive(Clone, Copy)]
+pub(crate) struct Shut {
+    /// Hedges, trees and walls of the open land, not a building or a town.
+    pub outdoors: bool,
+    /// One floor, without the drops of stairs and galleries.
+    pub level: bool,
+}
+
 /// Host-only steering. Keep path searches out of the per-frame mob snapshots.
 /// Mutate only via Routes::steer and Routes::clear.
 #[derive(Default)]
@@ -569,6 +578,14 @@ impl Routes {
         self.detours
             .get(&unit)
             .is_some_and(|r| r.exhausted && flat::dist(r.goal, target) <= REPLAN_M)
+    }
+
+    /// The body of `unit` stands still because its map knows no way (or none
+    /// nearer than where it stands), and what sort of map that is.
+    pub(crate) fn shut_in(&self, unit: UnitId) -> Option<Shut> {
+        let r = self.detours.get(&unit).filter(|r| r.search.is_none() && r.corners.is_empty())?;
+        let outdoors = self.land.iter().map(|(_, m)| m).chain(&self.field).any(|m| Arc::ptr_eq(m, &r.map));
+        Some(Shut { outdoors, level: r.map.surface.is_none() })
     }
 
     /// Share the nearest built floor and its live gate overlay with the minimap.
@@ -668,6 +685,8 @@ impl Routes {
             corners: VecDeque::new(),
             exhausted: false,
         });
+        // No free cell near the body or near where it wants to go: no way either.
+        route.exhausted |= route.search.is_none() && route.corners.is_empty();
         if let Some(mut search) = route.search.take() {
             // The body waits while searching. Moving the destination changes
             // priorities, but not the paths already reached from that body.
@@ -691,6 +710,8 @@ impl Routes {
                     route.exhausted = true;
                 } else if search.seen < 40_000 {
                     route.search = Some(search);
+                } else {
+                    route.exhausted = true;
                 }
             }
         }
@@ -761,7 +782,7 @@ mod tests {
         assert!(!routes.stranded(1, free));
         assert_eq!(routes.steer(1, at, free, free, false), free);
         assert!(!routes.active(1));
-        let host = include_str!("host.rs");
+        let host = concat!(include_str!("host.rs"), include_str!("host_snag.rs"));
         assert!(host.contains("self.routes.steer("));
         assert!(!host.contains("map.path("));
         // The real host must receive town routes. The terrain grid can be

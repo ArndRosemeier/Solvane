@@ -2,6 +2,127 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.964 (2026-12-27)
+
+- **A hint is no longer lost.** A quest could end with "do go and see her", and nothing kept it: Tivik's humming drawer sends you
+  to Darra Coil in Valenport, who has the next job only from level 8 on. The journal now lists every follow-up below the
+  quests under way, with who has it, where they stand, from which level, and the words that led there. Quests already finished
+  count too, so running characters have theirs at once.
+- When you hand a quest in, the page says who comes next and where. A follow-up with somebody else joins the quest list on the
+  left as soon as your level allows it. Any of them can be tracked before that.
+- **The way to somebody in another town.** The arrow, the minimap and the world map now point to the person you follow however
+  far away they are, also for quests under way. Before, only people within half a kilometre were shown.
+- The journal says your name where a person does. It used to read "{name}".
+
+## 0.963 (2026-12-27)
+
+- The version number is back in the title (0.962 went out without one). The check before a merge now refuses a `VERSION` that does
+  not match the newest entry here.
+
+## 0.962 (2026-12-27)
+
+- **The pond in the Lost Assay no longer shows squares of water.** The stone rim round it was built inside out: from where one
+  stands its near side was not drawn, so the stepped edge of the water lay bare. The rim is whole now, runs smoothly round the
+  pool and holds the water on every side. The pools of Saltwick Cut, the Salt Mirror, the Amber Weir and the two star mirrors
+  were built the same way and are mended too.
+- Lanterns and crystals close to a cave wall light it more evenly instead of ending in a hard square of light, and the crystals
+  round these pools show their faces instead of glaring white.
+
+## 0.961 (2026-12-27)
+
+- **Climbing out of a ladder has a move of its own.** At the top of the sewer ladders the climber went on climbing in the air, with
+  no rungs left to hold. Now one takes hold of a post beside the hatch, puts a foot up on the edge, steps over and stands. The two
+  posts are new: they stand up out of the ladder's rails when the hatch opens, and slide back in when it shuts.
+- **And getting on from above is the same move backwards:** walk straight at the ladder from the side one gets off on, and one takes
+  hold of the post and steps down onto the rungs. The weapon stays on the back until one stands.
+- It is fitted to the size of every people, so a halfling reaches the post as a giantkin does. Companions and other players do it too.
+
+## 0.960 (2026-12-27)
+
+- **Steam one can see through.** The steam of the Ochre Springs, soft since 0.952, was a glaring white wall. It is thin and grey
+  now, and the cliff behind shows through.
+- **Ferns stay ferns.** More than about 40 m away they turned into black scraps on sunny slopes. They keep their green and their
+  feathered shape, and the small ferns between them are no longer blue-black (Engine 0.608).
+- **Poppies no longer glow in the shade**, and the rust-red bushes of the crags have no neon green tufts any more.
+- **Fallen blocks have real grain.** Their rock was drawn nearly three times too large and looked washed out.
+- For whoever looks for faults: the finders for flicker and hanging things stopped at a number of triangles in no order. They
+  take the nearest first now and say how far they got. The pictures of the look sweep follow the slope of the land.
+
+## 0.959 (2026-12-27)
+
+- **A kill from the stairs counts.** A foe that died more than two metres above or below you, shot from a stair, a ledge or a slope,
+  gave no experience and did not count for quests. Everyone who fought it now gets their share at any height. This is how a
+  drake hatchling under the Concord Span went missing from Forty Rivets.
+- Forty Rivets has a drake to spare: one more hatchling lives at the far end of the gallery. The journal says that hatchlings count.
+- Dropped Four Times asked for four feather thieves where only three live. Their bowmen count now too.
+
+## 0.958 (2026-12-27)
+
+- **The title room no longer stutters while the world is built behind it.** Loading and drawing shared the same worker threads,
+  so a frame could wait for seconds until the loading was done with them. Loading now has low-priority threads of its own.
+  Nothing goes into the world before the title has faded in, then only small pieces do, in the time a frame has left over.
+  The land itself comes in when you enter, because it cost frames for as long as the title showed.
+
+## 0.957 (2026-12-27)
+
+- **Stuck mobs free themselves.** A mob that wants to get somewhere and is held for a second and a half (behind a cart, in a corner
+  of ruins, inside a hedge without a gate) now cheats: it walks straight through what holds it to the next free ground and goes
+  on after you. It still goes round where it knows a way, and it never comes through a closed gate.
+- **Mobs come closer when they cannot see you.** One that was near enough to strike but had something between you and it stood
+  still and waited. Archers and casters step out from behind cover too.
+- **Every mob gets home.** One that gave up the chase and finds no way back is put at its place after eight seconds.
+
+## 0.956 (2026-12-27)
+
+- **Weapons while swimming and climbing.** The hands are open in the water and on a wall, so a weapon only stuck to the palm: a
+  quarterstaff stood upright against a flat hand. Now weapons and shields hang on the back, small ones at the hip, as soon as one
+  swims or climbs, and are back in the hand on firm ground. They lie on what one wears, whatever the people and the armour.
+- **Fighting in the water.** With a foe about, the weapon stays in the hand, held ready in a closed fist, and the legs swim. A
+  long shaft points ahead beside the swimmer. Other players are seen the same way.
+
+## 0.955 (2026-12-27)
+
+- **The harpy on the Concord Span is free.** One of the two at the fallen foremast stood inside the wreck, which had become
+  solid, and could not move a step. She stands on the open road beside it now. A footpad in the fitters' yard stood in the
+  ironwork in the same way.
+- **Patrols walk on the ground.** High Noon, the drake near Solkara, walked level with the treetops: every patrol went in a
+  straight line through the air from one point of its way to the next wherever the land dipped between them. Now only creatures
+  that sit on a rock stand higher than the ground.
+
+## 0.954 (2026-12-27)
+
+- **Hiding says what ends it.** Camouflage, Hide and the rogue's vanish hold while you walk (hold Shift) and end when you run.
+  Nothing told you so. The tooltip on the action bar, the buff's icon and the ability's card now say it, and what else ends it:
+  attacking, casting, a fight, talking or using anything. Invisibility, Phase Veil, Shadowstep Chorus and the two veils
+  against the undead say that they hold at any speed.
+
+## 0.953 (2026-12-27)
+
+- **Swimmers lie in the water, not on it.** Head and shoulders are out and the back is just under the surface. Before, the whole
+  back stood out of the water. This now fits every people: giants floated about a metre too high, halflings and goblins far too
+  low.
+- **In the sea a swimmer goes up and down with the waves** instead of a moment after them (Engine 0.605).
+
+## 0.952 (2026-12-27)
+
+- **The banded cliffs of the Red Crags are whole.** The broken blocks in them were plain red and looked like a patchwork of dark
+  rectangles. They now wear the bands of the wall they stand in, and so do ledges and outcrops.
+- **No more dotted sun.** Behind clouds the sun and the moons showed as a heap of pale dots. They are clean discs behind thin
+  cloud and gone behind thick cloud.
+- **Steam is soft.** The Steaming Terraces blew out puffs with hard, cut-out edges.
+
+## 0.951 (2026-12-27)
+
+- **The Winter Moot looks its part.** The candles on its counters burned with plain cones: now wax has run down their sides and
+  the flames have the shape of flames. The standing stones, smooth pyramids before, are broken rock with a slanting top.
+- **Less flicker in three towns.** Khaz-Dûrn with Iron Gate (29 spots before, 4 left), Verdant Landing (36, now 9) and Valenport
+  (26, now 11): rails, stone feet and sills no longer lie in one plane.
+- **Wheel tracks end with their road.** At every road's end the two muddy tracks met in a dark ring, as before the bridge of the
+  outer isle.
+- **Dark boulders without a pattern.** The picture on big loose stones of dark rock repeated every metre. It is laid larger now.
+- **Internal:** a slow test asked for a place that does not exist (`FLICKER_TOWN=iron_gate`) now fails and names those there are.
+  Before, it checked nothing and passed.
+
 ## 0.950 (2026-12-27)
 
 - **Entering the world takes a fraction of the time.** What the loading makes is kept on disk (up to 2 GB) and read on the next

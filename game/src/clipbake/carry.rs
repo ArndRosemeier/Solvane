@@ -21,9 +21,9 @@ const ARM_M: f32 = 0.548;
 /// Keys a second of a carrying arm.
 const FPS: f32 = 30.0;
 /// An arm is never stretched further than this share of its length.
-const REACH: f32 = 0.985;
+pub(super) const REACH: f32 = 0.985;
 /// The share of the turn between elbow and hand that each twist joint takes.
-const TWISTS: [(&str, f32); 2] = [("lowerarm_twist_01", 0.67), ("lowerarm_twist_02", 0.33)];
+pub(super) const TWISTS: [(&str, f32); 2] = [("lowerarm_twist_01", 0.67), ("lowerarm_twist_02", 0.33)];
 
 /// How far (m) the foot of a shaft is under the hand that holds it, for
 /// `share` of the height of the body's shoulder: it stands on the ground
@@ -32,23 +32,31 @@ pub fn under_hand_m(model: &AnimatedModel, share: f32) -> Option<f32> {
     Some(rest(model, "upperarm_r")?.w_axis.y * share)
 }
 
+/// How large a body is built beside the one that carrying and stowing are
+/// written for, by the length of its arm.
+pub fn build_of(model: &AnimatedModel) -> Option<f32> {
+    let at = |n: &str| Some(rest(model, n)?.w_axis.truncate());
+    let elbow = at("lowerarm_r")?;
+    Some((at("upperarm_r")?.distance(elbow) + elbow.distance(at("hand_r")?)) / ARM_M)
+}
+
 /// One arm of a skeleton, at rest and by its joints.
-struct Arm {
+pub(super) struct Arm {
     /// Collar, upper arm, forearm, hand.
-    joints: [usize; 4],
+    pub(super) joints: [usize; 4],
     /// The rest pose's turns of upper arm, forearm and hand (model space).
     turns: [Quat; 3],
-    upper_m: f32,
-    fore_m: f32,
+    pub(super) upper_m: f32,
+    pub(super) fore_m: f32,
     /// Outwards along x: -1 for the right arm of a body that faces +z.
-    out: f32,
+    pub(super) out: f32,
     /// Upper arm and elbow axis, forearm and elbow axis, as at rest.
     frames: [Mat3; 2],
     /// The weapon (its handle's middle, +y to the business end) in the hand.
     weapon: Mat4,
 }
 
-fn turn_of(m: Mat4) -> Quat {
+pub(super) fn turn_of(m: Mat4) -> Quat {
     m.to_scale_rotation_translation().1.normalize()
 }
 
@@ -60,7 +68,7 @@ fn frame(along: Vec3, axis: Vec3) -> Mat3 {
 }
 
 impl Arm {
-    fn of(model: &AnimatedModel, side: &str, hold: &Hold) -> Option<Arm> {
+    pub(super) fn of(model: &AnimatedModel, side: &str, hold: &Hold) -> Option<Arm> {
         let sk = &model.skeleton;
         let names = ["clavicle", "upperarm", "lowerarm", "hand"].map(|n| format!("{n}_{side}"));
         let joint = |i: usize| sk.joint_index(&names[i]);
@@ -84,7 +92,7 @@ impl Arm {
     /// The turns (model space) of upper arm, forearm and hand that hold a
     /// weapon at `grip` pointing `along`, from the shoulder at `from`, with
     /// the elbow toward `elbow`.
-    fn reach(&self, from: Vec3, grip: Vec3, along: Vec3, elbow: Vec3) -> [Quat; 3] {
+    pub(super) fn reach(&self, from: Vec3, grip: Vec3, along: Vec3, elbow: Vec3) -> [Quat; 3] {
         let (handle_turn, handle_at) = (turn_of(self.weapon), self.weapon.w_axis.truncate());
         let mut fore = (grip - from).normalize_or(Vec3::NEG_Y);
         let mut out = self.turns;
@@ -120,7 +128,7 @@ fn push(keys: &mut Vec<Quat>, q: Quat) {
 }
 
 /// How far `q` turns about the unit vector `axis` (radians, -pi to pi).
-fn turn_about(q: Quat, axis: Vec3) -> f32 {
+pub(super) fn turn_about(q: Quat, axis: Vec3) -> f32 {
     let a = 2.0 * q.xyz().dot(axis).atan2(q.w);
     (a + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI
 }

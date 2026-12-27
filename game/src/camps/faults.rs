@@ -11,8 +11,8 @@ fn no_camp_hangs_in_the_air_flickers_or_is_walked_through() -> EngineResult<()> 
     let authored = crate::encounters::EncountersFile::load(&data.join("encounters.json")).unwrap();
     let mut camps = authored.sources(&area.map.id);
     camps.extend(life.camps);
-    let only = engine::env::text("CAMP").unwrap_or_default();
-    camps.retain(|c| c.site.is_some() && c.id.contains(&only));
+    let only = crate::faults::Only::part("CAMP");
+    camps.retain(|c| c.site.is_some() && only.wants(&c.id));
 
     let height = |x: f64, z: f64| continent.drawn_height(x as f32, z as f32) as f64;
     // Lily pads and wreckage lie on the water.
