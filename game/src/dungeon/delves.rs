@@ -840,11 +840,7 @@ impl DelveSetPlan {
                     0.6
                 }
                 PreparedFixtureKind::KeySource { lever: None, written } => {
-                    world.place_prepared(self.altar.clone(), base)?;
-                    world.add_collider_box(
-                        Place::new(at.x, at.y + 0.6, at.z).with_yaw_deg(yaw),
-                        Vec3::new(0.75, 0.6, 0.4),
-                    )?;
+                    stand_solid(world, &self.altar, base, Vec3::new(0.75, 0.6, 0.4))?;
                     let lies = [false, true].map(|taken| offering::pose(at, yaw, written, taken));
                     let mesh = if written { &self.pages } else { &self.key_relic };
                     mount(world, mesh, Motion::Slide(lies), false)?;
@@ -895,11 +891,7 @@ impl DelveSetPlan {
                     0.92
                 }
                 PreparedFixtureKind::Chest => {
-                    world.place_prepared(self.chest_base.clone(), base)?;
-                    world.add_collider_box(
-                        Place::new(at.x, at.y + 0.22, at.z).with_yaw_deg(yaw),
-                        Vec3::new(0.463, 0.22, 0.284),
-                    )?;
+                    stand_solid(world, &self.chest_base, base, Vec3::new(0.463, 0.22, 0.284))?;
                     mount(
                         world,
                         &self.chest_lid,
@@ -910,19 +902,13 @@ impl DelveSetPlan {
                 }
                 PreparedFixtureKind::PayChest => {
                     let [body, lid] = self.pay_chest.as_ref().ok_or_else(|| EngineError::InvalidValue(format!("{}: no pay chest was made", fx.id)))?;
-                    world.place_prepared(body.clone(), base)?;
-                    let half = PAY_CHEST * 0.5;
-                    world.add_collider_box(Place::new(at.x, at.y + half.y, at.z).with_yaw_deg(yaw), half)?;
+                    stand_solid(world, body, base, PAY_CHEST * 0.5)?;
                     mount(world, lid, Motion::lid(base, PAY_CHEST_HINGE[0], PAY_CHEST_HINGE[1], -100.), false)?;
                     0.8
                 }
                 PreparedFixtureKind::DrawnChest => 0.,
                 PreparedFixtureKind::Reliquary => {
-                    world.place_prepared(self.altar.clone(), base)?;
-                    world.add_collider_box(
-                        Place::new(at.x, at.y + 0.6, at.z).with_yaw_deg(yaw),
-                        Vec3::new(0.75, 0.6, 0.4),
-                    )?;
+                    stand_solid(world, &self.altar, base, Vec3::new(0.75, 0.6, 0.4))?;
                     let mut shrine = base;
                     shrine.position.y += 1.205;
                     world.place_prepared(self.reliquary_base.clone(), shrine)?;
@@ -955,6 +941,15 @@ impl DelveSetPlan {
             clock_s: 0.,
         })
     }
+}
+
+/// Sets a thing down on its foot, with a box of these half sizes round it.
+fn stand_solid(world: &mut World, mesh: &PreparedMesh, foot: Place, half: Vec3) -> EngineResult<()> {
+    world.place_prepared(mesh.clone(), foot)?;
+    let mut middle = foot;
+    middle.position.y += half.y;
+    world.add_collider_box(middle, half)?;
+    Ok(())
 }
 
 /// Mutate only via DelveSet::sync. A single clock drives both halves of a door.

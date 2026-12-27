@@ -217,7 +217,8 @@ mod tests {
 
     #[test]
     fn the_pay_chest_looks_out_shuts_and_does_not_flicker() {
-        let [body, lid] = meshes().unwrap();
+        // (Without its metal: reading that from the disk takes longer than all of this.)
+        let [body, lid] = [body().unwrap(), lid().unwrap()];
         let mut scan = engine::zfight::ZFightCheck::new();
         scan.add("body", &body, Place::default());
         scan.add("lid", &lid, Place::new(0., HINGE[0], -HINGE[1]));
