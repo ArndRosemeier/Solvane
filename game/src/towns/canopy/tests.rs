@@ -667,7 +667,7 @@ fn no_face_of_the_summit_flickers_and_nothing_hangs() -> EngineResult<()> {
     let found = flicker::Flickers::in_world(&world, &notes, Vec3::ZERO, "carving", |_| false);
     let mut causes = found.print("summit", (60, 0.9));
     let all = engine::world::WorldScan { max_triangles: 60_000_000, ..Default::default() };
-    causes += crate::faults::inside_out("summit", &world, &all, (&notes, Vec3::ZERO));
+    causes += crate::faults::inside_out("summit", &world, &all, (&notes, Vec3::ZERO), &|_| false);
     let found = check.run();
     let mut hanging = 0;
     for i in found.hanging().filter(|i| i.size() > 0.1 && i.nearest.is_none_or(|n| n > 0.02)) {

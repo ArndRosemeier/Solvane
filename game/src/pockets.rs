@@ -775,7 +775,9 @@ impl PocketAssets {
     /// The models of a family, in another stone where one is named.
     fn family_in(&self, name: &str, stone: Option<&str>) -> Option<&[PreparedLod]> {
         let Some(stone) = stone else { return self.family(name) };
-        self.in_stone.get(&(stone, name)).map(Vec::as_slice)
+        let mut kept = self.in_stone.iter();
+        let (_, made) = kept.find(|(of, _)| **of == (stone, name))?;
+        Some(made)
     }
 
     /// The models of a family of rocks, trees or greens.
