@@ -237,12 +237,6 @@ pub(super) fn ledge(seed: u64) -> EngineResult<Mesh> {
     Ok(mesh)
 }
 
-/// What of a placed [`ledge`] stops a swimmer.
-pub(super) fn ledge_solid(place: &Place) -> Solid {
-    let half = LEDGE_SIZE * place.stretch * Vec3::new(0.8, 0.45, 0.8);
-    Solid::cuboid(place.position + Vec3::Y * half.y, half, place.yaw_degrees)
-}
-
 pub(super) const CAP_SHIFT: f32 = 0.44;
 
 /// Low tables have a broken double lip and an undercut on one side.

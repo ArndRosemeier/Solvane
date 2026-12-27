@@ -102,7 +102,7 @@ tier with garments of its own against the same limit of its weight (`GATE_KITS=p
   0.520). So do not count on the cut to hide poke-through. The outer garment has to stay outside
   the inner one in motion.
 - Near an opening of the outer garment the inner one stays drawn. The seam between a top and its
-  skirt is none (Engine 0.589).
+  skirt is none (Engine 0.601).
 - On players inner cloth that comes through in a checked pose lies closer to the body there, never in
   the skin (`DressStyle::drawn_in`).
 - A shirt's skirt is left off under a skirt that hangs at least as low (`skirts_under`: the tunic's

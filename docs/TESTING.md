@@ -274,6 +274,26 @@ level 10 (`Kit::default()`), muted, on default settings, keeping no options or s
 
 The module comment at the top of each `*_check.rs` has the exact verify command it was made for.
 
+## Things one walks through
+
+Slow tests hold what is drawn against what stops a body (Engine's `World::find_walk_through`), without
+a window or a GPU. They cover what is wider than a hand and stands where a body would meet it:
+
+| Test | What | One of them alone |
+| --- | --- | --- |
+| `nothing_solid_the_land_lays_is_walked_through` | every natural place, a spot in each of the great places under the sea, the beach | `LAND=tor`, `LAND="sea wreck"`; `LAND_EVERY=4` with `LAND_FROM=0` to `3` shares them between four cores |
+| `salvage_beach_dive` | Salvage Beach, its reef and its finds | |
+| `no_camp_hangs_in_the_air_flickers_or_is_walked_through` | camps and stations | `CAMP=<part of its id>` |
+| `no_small_place_hangs_in_the_air_flickers_or_is_walked_through` | small places, signposts, milestones | |
+| `nothing_solid_in_a_dungeon_is_walked_through` | dungeons (the last one, `veil_of_flame`, takes more than 15 minutes and 6 GB: run the others one by one, or stop there) | `DUNGEON=<id>` |
+| `nothing_solid_in_a_town_is_walked_through` | towns | `FLICKER_TOWN=<id>` |
+
+What was there before the finder is listed in `game/src/faults/walked_through.json`: the most spots of a
+thing in one place. A test fails when there are more, or when a thing is not on the list. After giving things
+bodies, run all places of that kind with `--nocapture`, and
+`python3 tools/walk_through_known.py <output files>` writes the smaller numbers. In the running game
+`ENGINE_WALK_THROUGH=1` prints what is near the camera.
+
 ## Spell effects
 
 Use the approved, muted verify workflow below with isolated saves and a
@@ -453,7 +473,7 @@ cargo test --locked -p solvane_game --bin solvane underways_host -- --ignored
 #### The Below Market and the flood engine
 
 Use the [route table](dungeons/underways-survey.md#from-the-sluices-to-the-heart)
-and an appropriate character for each band. At a brass notice, face the wall
+and an appropriate character for each band. At a notice, face the wall
 and use Talk. Step behind the wall or onto a different floor to lose the prompt.
 
 1. Leave both shortcut grilles shut. Split a party at the drains. Take the
@@ -1057,10 +1077,12 @@ fingerprints must not change.
 
 ## What a run leaves behind
 
-- **`hitch.log`** in the folder the game runs from (`game\` for verify runs): every frame of 25 ms
+- **`hitch.log`** in the folder the game runs from (`game\` for verify runs; the session before is
+  `hitch-before.log`): every frame of 25 ms
   or more with its slow steps and the main thread's CPU time per phase. After loading there should be
   no new `HITCH` entries. Every 15 seconds a `MEMORY` line samples position, renderer frame,
-  driver usage and budget, buffers, textures, models and geometry pages. `town_posts` counts
+  driver usage and budget, buffers, textures, models and geometry pages. It ends with how even the
+  frames since the last one were: `fps`, `p99_ms` (99 of 100 stay under it) and `longest_ms`. `town_posts` counts
   named NPC positions known to the game and `town_actors` counts the animated entities at those
   posts. Models join within 220 m of a player, camera or portal view. They leave past 600 m,
   or 300 m with `town_pressure=1` (enters at 88% of the driver budget, clears below 80%).

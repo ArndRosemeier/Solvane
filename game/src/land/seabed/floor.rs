@@ -47,9 +47,15 @@ pub(in crate::land) fn spare_shadows(world: &mut World, name: &str, set: LodId) 
 /// Every model of the floor that only the floor uses. The shells, pebbles
 /// and wood are those of the tide line.
 pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
-    let set = |count: u64, make: &dyn Fn(u64) -> EngineResult<Vec<LodLevel>>| {
-        (0..count).map(|k| Ok((make(k)?, Footing::None))).collect::<EngineResult<Vec<_>>>()
+    let set = |count: u64, make: &dyn Fn(u64) -> EngineResult<Vec<LodLevel>>, body: fn(&Mesh) -> Footing| {
+        let one = |k| {
+            let levels = make(k)?;
+            let footing = body(&levels[0].mesh);
+            Ok((levels, footing))
+        };
+        (0..count).map(one).collect::<EngineResult<Vec<_>>>()
     };
+    let soft = |_: &Mesh| Footing::None;
     out.push((
         MEADOW.into(),
         true,
@@ -59,11 +65,11 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
                 LodLevel::new(skin::blades(life::meadow(k, 1)?, 0.5, 0.1)?, 24.),
                 LodLevel::new(skin::blades(life::meadow(k, 2)?, 0.5, 0.1)?, 46.),
             ])
-        })?,
+        }, soft)?,
     ));
-    for (kind, count, make) in [
-        (HEAD, 5, life::head as fn(u64) -> EngineResult<Mesh>),
-        (WHIPS, 3, life::whips),
+    for (kind, count, make, body) in [
+        (HEAD, 5, life::head as fn(u64) -> EngineResult<Mesh>, (|mesh| body::grown(mesh, 3)) as fn(&Mesh) -> Footing),
+        (WHIPS, 3, life::whips, soft),
     ] {
         out.push((
             kind.into(),
@@ -72,13 +78,13 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
                 let mesh = skin::coral(make(k)?)?;
                 let far = mesh.simplified(0.45);
                 Ok(vec![LodLevel::new(mesh, 17.), LodLevel::new(far, 52.)])
-            })?,
+            }, body)?,
         ));
     }
     out.push((
         CRAWLERS.into(),
         true,
-        set(3, &|k| Ok(vec![LodLevel::new(life::crawlers(k)?, 24.)]))?,
+        set(3, &|k| Ok(vec![LodLevel::new(life::crawlers(k)?, 24.)]), soft)?,
     ));
     Ok(())
 }
@@ -345,7 +351,7 @@ impl Floor<'_> {
 pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile, free: &dyn Fn(f32, f32) -> bool) {
     lay(c, tile.min(), tile.max(), free, &mut |kind, key, at| {
         let Some(model) = land.models.by_kind(kind, key) else { return };
-        tile.place(model, at);
+        land.stand(tile, model, at);
         if kind == HULK {
             for solid in strand::hulk_solids(&at) {
                 tile.add_solid(solid);

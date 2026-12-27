@@ -1860,9 +1860,10 @@ impl NewBodies {
         }
     }
 
-    /// Whether another body may be made this frame; counts it if so.
-    pub fn admit(&mut self) -> bool {
-        let admitted = self.made < self.limit;
+    /// Whether another body may be made this frame (a frame that runs late
+    /// makes none); counts it if so.
+    pub fn admit(&mut self, world: &mut World) -> bool {
+        let admitted = self.made < self.limit && world.spare_ms("mob bodies") > 0.0;
         self.made += u32::from(admitted);
         admitted
     }
@@ -1874,11 +1875,12 @@ mod tests {
 
     #[test]
     fn a_waking_camp_gets_its_bodies_over_several_frames() {
+        let mut world = World::new();
         let mut waiting = 8;
         let mut frames = 0;
         while waiting > 0 {
             let mut frame = NewBodies::for_frame(false);
-            let made = (0..waiting).filter(|_| frame.admit()).count();
+            let made = (0..waiting).filter(|_| frame.admit(&mut world)).count();
             assert!((1..=MOB_BODIES_PER_FRAME as usize).contains(&made));
             waiting -= made;
             frames += 1;
@@ -1886,7 +1888,7 @@ mod tests {
         assert_eq!(frames, 8usize.div_ceil(MOB_BODIES_PER_FRAME as usize));
         // A verify run makes them all in one frame.
         let mut frame = NewBodies::for_frame(true);
-        assert!((0..8).all(|_| frame.admit()));
+        assert!((0..8).all(|_| frame.admit(&mut world)));
     }
 
     #[test]

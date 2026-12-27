@@ -24,7 +24,7 @@ impl Laid {
         let unshaped = Arc::into_inner(unshaped).expect("nobody else holds the continent");
         let continent = Arc::new(unshaped.with_habitat_pockets(plan.clone()));
         let mut world = World::new();
-        spawn_land(&mut world, &area, Some(&continent), None, false)?;
+        spawn_land(&mut world, &area, Some(&continent), None, true)?;
         let heights = Remembered::new(continent.clone());
         Ok(Self {
             world,
@@ -49,6 +49,25 @@ impl Laid {
             ..Default::default()
         };
         Ok(crate::faults::count_round(name, &self.world, &ground, scan))
+    }
+}
+
+impl Laid {
+    /// What one can walk or swim through of what the land lays within `reach`
+    /// metres of a spot.
+    fn walked_through(&mut self, name: &str, at: Vec3, reach: f32) -> EngineResult<usize> {
+        self.world.lay_stream_tiles(Vec2::new(at.x, at.z), reach + 12.)?;
+        let sea = self.continent.clone();
+        self.world.set_water_level(Some(WaterLevel::new(move |x, z| sea.water_level(x, z))));
+        let heights = &self.heights;
+        let ground = |p: Vec3| p.y <= heights.drawn_height(p.x, p.z);
+        let scan = WorldScan {
+            centre: Some(at),
+            radius: Some(reach),
+            max_triangles: 40_000_000,
+            ..Default::default()
+        };
+        Ok(crate::faults::walk_through(("land", name), &mut self.world, &ground, scan))
     }
 }
 
@@ -77,6 +96,32 @@ fn nothing_the_land_lays_hangs_in_the_air_or_flickers() -> EngineResult<()> {
     Ok(())
 }
 
+/// A shaft near the shore goes down past the level of the sea. The water of
+/// the land goes by levels, so it once stood in the sea cave's ladder shaft.
+#[test]
+#[ignore = "slow: loads the land's models and lays the water at every shaft"]
+fn no_sea_stands_in_a_shaft_from_the_land_to_a_dungeon() -> EngineResult<()> {
+    let laid = Laid::new()?;
+    let stream = laid.world.stream().expect("the land streams");
+    let mut wet = Vec::new();
+    for e in laid.continent.dungeons.iter().flat_map(|w| w.town_entries()) {
+        let [x, top, z] = e.at;
+        let water = stream.lay_water(Vec2::new(x, z));
+        let sea = laid.continent.map.frame.sea_level_m;
+        for y in [top - 1., sea - 0.5, sea - 3.] {
+            if y > e.landing()[1] && water.surface_at(Vec3::new(x, y, z)).is_some() {
+                wet.push(format!("{} at {y}", e.pin));
+            }
+        }
+        // The sea itself is still there.
+        if e.pin == "underways_sea_cave" {
+            assert!(water.total_volume() > 1.0e4, "the sea is gone: {}", water.total_volume());
+        }
+    }
+    assert!(wet.is_empty(), "{wet:?}");
+    Ok(())
+}
+
 /// Stones, driftwood, rushes and ferns along running water: every river and
 /// every brook at three points of its course.
 #[test]
@@ -97,5 +142,40 @@ fn nothing_along_running_water_hangs_in_the_air_or_flickers() -> EngineResult<()
         }
     }
     assert_eq!(faults, 0, "faults printed above");
+    Ok(())
+}
+
+/// Whatever looks solid stops who comes: trees, rocks and logs on the land,
+/// rock and coral on the bed of the sea.
+#[test]
+#[ignore = "slow: loads the land's models and lays hundreds of places"]
+fn nothing_solid_the_land_lays_is_walked_through() -> EngineResult<()> {
+    let mut laid = Laid::new()?;
+    let (only, from, every) = chosen();
+    let (plan, c) = (laid.plan.clone(), laid.continent.clone());
+    let mut spots: Vec<(String, Vec3, f32)> = (plan.pockets.iter())
+        .map(|p| (format!("{} {}", p.kind, p.id), Vec3::new(p.at[0], p.center_y, p.at[1]), p.radius_m + 8.))
+        .collect();
+    // One spot in each of the great places under the sea, where most grows.
+    for (id, [x, z]) in [
+        ("sea reef", [-2412., 3640.]),
+        ("sea drop-off", [-2473., 3660.]),
+        ("sea kelp", [-2722., 60.]),
+        ("sea lagoon", [2314., 6320.]),
+        ("sea arch", [-1622., 2172.]),
+        ("sea night reef", [-2130., 4507.]),
+        ("sea whale valley", [6196., 950.]),
+        ("sea wreck", [-2400., 3290.]),
+        ("sea floor", [-1650., 3900.]),
+        ("beach", [-1850., 3790.]),
+    ] {
+        spots.push((id.into(), Vec3::new(x, c.drawn_height(x, z), z), 28.));
+    }
+    spots.retain(|(name, ..)| name.contains(&only));
+    let mut faults = 0;
+    for (name, at, reach) in spots.into_iter().skip(from).step_by(every) {
+        faults += laid.walked_through(&name, at, reach)?;
+    }
+    assert_eq!(faults, 0, "things one walks through, printed above");
     Ok(())
 }
