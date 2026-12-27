@@ -1587,10 +1587,10 @@ impl NearTowns {
 
     /// What the towns' animals need made before the first town is drawn:
     /// call it while loading.
-    pub fn prepare_animals(&mut self, world: &mut World) -> EngineResult<()> {
+    pub fn prepare_animals(&mut self, world: &mut World) -> EngineResult<bool> {
         match self.cats.as_mut() {
-            Some(c) => c.prepare(world),
-            None => Ok(()),
+            Some(c) => c.prepare_one(world),
+            None => Ok(true),
         }
     }
 

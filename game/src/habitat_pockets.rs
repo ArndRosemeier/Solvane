@@ -7,8 +7,8 @@
 //!   `Looks` and `PocketAssets` without double-decoding textures or `.glb`s,
 //!   and pre-baking the weathered rubble barrow trilithon doorways and
 //!   Concord ashlar wall-stub LOD variants (with `IvyGrowth` and `LedgeGrowth`).
-//! - [`HabitatModels::register`] registers the prepared LOD chains into `World`
-//!   once during loading.
+//! - [`HabitatModels::pieces`] registers the prepared LOD chains into `World`
+//!   once during loading, a few a frame.
 //! - [`populate_tile`] runs inside `Land::populate` on stream worker tiles:
 //!   it queries only `HabitatPocketPlan::in_tile`, clips every piece strictly
 //!   to the tile bounds, and emits `tile.place(lod_id, place)` +
@@ -28,6 +28,7 @@ use solvane_areas::places::{HabitatPocketPlan, ResolvedHabitatPocket, ResolvedHa
 use solvane_areas::Piece;
 
 use crate::land::{add_box, Footing, Looks, Models, WallSet};
+use crate::pieces::{Pieces, Share};
 use crate::pockets::{PocketAssets, POCKET_PROP_FILES};
 use crate::prop_bodies::{CampProps, PropBodies};
 
@@ -192,7 +193,7 @@ struct BakedStructure {
 }
 
 /// Registered `LodId`s for streamed habitat pocket placement inside `Land`.
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub struct HabitatModels {
     termite_mound: Vec<LodId>,
     den_mouth: Vec<LodId>,
@@ -766,98 +767,13 @@ impl PreparedHabitatModels {
 }
 
 impl HabitatModels {
-    /// Register every prepared habitat LOD chain into `world` once during load.
-    pub fn register(world: &mut World, prepared: PreparedHabitatModels) -> EngineResult<Self> {
-        let mut bodies = BTreeMap::new();
-        let mut reg_prop = |key: &'static str, dist: f32| -> EngineResult<Vec<LodId>> {
-            let soft = crate::prop_bodies::soft(key);
-            let parts = prepared.props.get(key).cloned().ok_or_else(|| {
-                EngineError::InvalidValue(format!("missing prepared habitat prop '{key}'"))
-            })?;
-            let mut lods = Vec::with_capacity(parts.len());
-            for mesh in parts {
-                let id = world.spawn_lod_prepared(vec![(mesh, dist)])?;
-                for level in world.lod_levels(id)? {
-                    world.set_name(level, key);
-                    world.set_passable(level, soft)?;
-                }
-                if let Some(body) = prepared.prop_bodies.get(key).and_then(|b| b.get(lods.len())) {
-                    bodies.insert(id, body.clone());
-                }
-                lods.push(id);
-            }
-            Ok(lods)
-        };
-        let termite_mound = reg_prop("termite_mound", 240.0)?;
-        let den_mouth = reg_prop("den_mouth", 170.0)?;
-        let root_plate = reg_prop("root_plate", 280.0)?;
-        let rag_stake = reg_prop("rag_stake", 180.0)?;
-        let meadow_wildflowers = reg_prop("meadow_wildflowers", 160.0)?;
-        let fallen_giant_trunk = reg_prop("fallen_giant_trunk", 280.0)?;
-        let spider_web_funnel = reg_prop("spider_web_funnel", 120.0)?;
-        let spider_cocoon = reg_prop("spider_cocoon", 110.0)?;
-        let roost_nest = reg_prop("roost_nest", 190.0)?;
-        let stone_cairn = reg_prop("stone_cairn", 220.0)?;
-        let bone_pile = reg_prop("bone_pile", 130.0)?;
-        let shelf_fungi = reg_prop("shelf_fungi", 110.0)?;
-        let concord_column_base = reg_prop("concord_column_base", 240.0)?;
-        let concord_column_drum = reg_prop("concord_column_drum", 220.0)?;
-
-        let mut reg_vec = |sets: Vec<Rock>| -> EngineResult<Vec<LodId>> {
-            let mut reg = |rock: Rock| {
-                let id = world.spawn_lod_prepared(rock.levels)?;
-                bodies.insert(id, rock.body);
-                Ok(id)
-            };
-            sets.into_iter().map(&mut reg).collect()
-        };
-        let mossy_boulder = reg_vec(prepared.mossy_boulder)?;
-        let mossy_slab = reg_vec(prepared.mossy_slab)?;
-        let granite_block = reg_vec(prepared.granite_block)?;
-        let granite_slab = reg_vec(prepared.granite_slab)?;
-        let granite_boulder = reg_vec(prepared.granite_boulder)?;
-        let limestone_block = reg_vec(prepared.limestone_block)?;
-        let limestone_slab = reg_vec(prepared.limestone_slab)?;
-        let limestone_boulder = reg_vec(prepared.limestone_boulder)?;
-        let sandstone_block = reg_vec(prepared.sandstone_block)?;
-        let sandstone_slab = reg_vec(prepared.sandstone_slab)?;
-        let sandstone_boulder = reg_vec(prepared.sandstone_boulder)?;
-        let limestone_monolith = reg_vec(prepared.limestone_monolith)?;
-
-        let mut reg_struct = |items: Vec<PreparedStructure>| -> EngineResult<Vec<BakedStructure>> {
-            items
-                .into_iter()
-                .map(|s| {
-                    let stone = world.spawn_lod_prepared(s.stone)?;
-                    let ivy = s.ivy.map(|lv| world.spawn_lod_prepared(lv)).transpose()?;
-                    let ledge = s.ledge.map(|lv| world.spawn_lod_prepared(lv)).transpose()?;
-                    Ok(BakedStructure {
-                        stone,
-                        ivy,
-                        ledge,
-                        half_extents: s.half_extents,
-                    })
-                })
-                .collect()
-        };
-        let barrow_doors = reg_struct(prepared.barrow_doors)?;
-        let concord_stubs = reg_struct(prepared.concord_stubs)?;
-
-        Ok(Self {
-            termite_mound,
-            den_mouth,
-            root_plate,
-            rag_stake,
-            meadow_wildflowers,
-            fallen_giant_trunk,
-            spider_web_funnel,
-            spider_cocoon,
-            roost_nest,
-            stone_cairn,
-            bone_pile,
-            shelf_fungi,
-            concord_column_base,
-            concord_column_drum,
+    /// Every prepared habitat LOD chain cut into pieces: registered into
+    /// the world once during load, a few a frame where the frames are seen.
+    pub fn pieces(prepared: PreparedHabitatModels) -> EngineResult<Pieces<HabitatModels>> {
+        let mut coming = Pieces::new(HabitatModels::default());
+        let PreparedHabitatModels {
+            prop_bodies,
+            mut props,
             mossy_boulder,
             mossy_slab,
             granite_block,
@@ -872,8 +788,83 @@ impl HabitatModels {
             limestone_monolith,
             barrow_doors,
             concord_stubs,
-            bodies,
-        })
+        } = prepared;
+        type Sets = fn(&mut HabitatModels) -> &mut Vec<LodId>;
+        let seen_m: [(&'static str, f32, Sets); 14] = [
+            ("termite_mound", 240.0, |m| &mut m.termite_mound),
+            ("den_mouth", 170.0, |m| &mut m.den_mouth),
+            ("root_plate", 280.0, |m| &mut m.root_plate),
+            ("rag_stake", 180.0, |m| &mut m.rag_stake),
+            ("meadow_wildflowers", 160.0, |m| &mut m.meadow_wildflowers),
+            ("fallen_giant_trunk", 280.0, |m| &mut m.fallen_giant_trunk),
+            ("spider_web_funnel", 120.0, |m| &mut m.spider_web_funnel),
+            ("spider_cocoon", 110.0, |m| &mut m.spider_cocoon),
+            ("roost_nest", 190.0, |m| &mut m.roost_nest),
+            ("stone_cairn", 220.0, |m| &mut m.stone_cairn),
+            ("bone_pile", 130.0, |m| &mut m.bone_pile),
+            ("shelf_fungi", 110.0, |m| &mut m.shelf_fungi),
+            ("concord_column_base", 240.0, |m| &mut m.concord_column_base),
+            ("concord_column_drum", 220.0, |m| &mut m.concord_column_drum),
+        ];
+        for (key, dist, set) in seen_m {
+            let parts = props.remove(key).ok_or_else(|| {
+                EngineError::InvalidValue(format!("missing prepared habitat prop '{key}'"))
+            })?;
+            for (i, mesh) in parts.into_iter().enumerate() {
+                let body = prop_bodies.get(key).and_then(|b| b.get(i)).cloned();
+                coming.put(mesh.vertex_count(), move |world, _, models: &mut HabitatModels| {
+                    let id = world.spawn_lod_prepared(vec![(mesh, dist)])?;
+                    let soft = crate::prop_bodies::soft(key);
+                    for level in world.lod_levels(id)? {
+                        world.set_name(level, key);
+                        world.set_passable(level, soft)?;
+                    }
+                    models.bodies.extend(body.map(|b| (id, b)));
+                    set(models).push(id);
+                    Ok(())
+                });
+            }
+        }
+        let stones: [(Vec<Rock>, Sets); 12] = [
+            (mossy_boulder, |m| &mut m.mossy_boulder),
+            (mossy_slab, |m| &mut m.mossy_slab),
+            (granite_block, |m| &mut m.granite_block),
+            (granite_slab, |m| &mut m.granite_slab),
+            (granite_boulder, |m| &mut m.granite_boulder),
+            (limestone_block, |m| &mut m.limestone_block),
+            (limestone_slab, |m| &mut m.limestone_slab),
+            (limestone_boulder, |m| &mut m.limestone_boulder),
+            (sandstone_block, |m| &mut m.sandstone_block),
+            (sandstone_slab, |m| &mut m.sandstone_slab),
+            (sandstone_boulder, |m| &mut m.sandstone_boulder),
+            (limestone_monolith, |m| &mut m.limestone_monolith),
+        ];
+        for (rocks, set) in stones {
+            for rock in rocks {
+                let vertices = rock.levels.iter().map(|(mesh, _)| mesh.vertex_count()).sum();
+                coming.put(vertices, move |world, _, models| {
+                    let id = world.spawn_lod_prepared(rock.levels)?;
+                    models.bodies.insert(id, rock.body);
+                    set(models).push(id);
+                    Ok(())
+                });
+            }
+        }
+        type Built = fn(&mut HabitatModels) -> &mut Vec<BakedStructure>;
+        let built: [(Vec<PreparedStructure>, Built); 2] =
+            [(barrow_doors, |m| &mut m.barrow_doors), (concord_stubs, |m| &mut m.concord_stubs)];
+        for (structures, set) in built {
+            for s in structures {
+                coming.put(Share::SEEN.vertices, move |world, _, models| {
+                    let stone = world.spawn_lod_prepared(s.stone)?;
+                    let ivy = s.ivy.map(|lv| world.spawn_lod_prepared(lv)).transpose()?;
+                    let ledge = s.ledge.map(|lv| world.spawn_lod_prepared(lv)).transpose()?;
+                    set(models).push(BakedStructure { stone, ivy, ledge, half_extents: s.half_extents });
+                    Ok(())
+                });
+            }
+        }
+        Ok(coming)
     }
 }
 

@@ -2,13 +2,20 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.958 (2026-12-27)
+## 0.959 (2026-12-27)
 
 - **A kill from the stairs counts.** A foe that died more than two metres above or below you, shot from a stair, a ledge or a slope,
   gave no experience and did not count for quests. Everyone who fought it now gets their share at any height. This is how a
   drake hatchling under the Concord Span went missing from Forty Rivets.
 - Forty Rivets has a drake to spare: one more hatchling lives at the far end of the gallery. The journal says that hatchlings count.
 - Dropped Four Times asked for four feather thieves where only three live. Their bowmen count now too.
+
+## 0.958 (2026-12-27)
+
+- **The title room no longer stutters while the world is built behind it.** Loading and drawing shared the same worker threads,
+  so a frame could wait for seconds until the loading was done with them. Loading now has low-priority threads of its own.
+  Nothing goes into the world before the title has faded in, then only small pieces do, in the time a frame has left over.
+  The land itself comes in when you enter, because it cost frames for as long as the title showed.
 
 ## 0.957 (2026-12-27)
 

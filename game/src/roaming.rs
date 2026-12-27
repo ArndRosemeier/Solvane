@@ -66,7 +66,7 @@ fn no_farm_animal_and_no_cat_jumps_or_shakes() {
     let ground = solvane_areas::height_memo::Remembered::new(land);
     let ground = |x: f32, z: f32| ground.drawn_height(x, z);
     let animals = stock.plant(&mut seen.world, &town.plan, &ground, &mut vec![]).unwrap();
-    cats.prepare(&mut seen.world).unwrap();
+    while !cats.prepare_one(&mut seen.world).unwrap() {}
     let (_, n) = cats.plant(&mut seen.world, &town.plan, &town.cat_spots).unwrap();
     assert!(animals > 5 && n > 2, "{animals} animals, {n} cats");
     let [cx, cz] = town.plan.centre.map(|v| v as f32);

@@ -1350,6 +1350,8 @@ fn main() -> EngineResult<()> {
 }
 
 fn game() -> EngineResult<()> {
+    // A planning thread's loops stay off the threads the frames wait for.
+    solvane_areas::spread::share_out_by(|work| engine::parallel::shared_out(work));
     solvane_game::memory_watch::start();
     startup_mark("begin");
     // The rules live as long as the game (the fight borrows them).
@@ -1862,7 +1864,9 @@ fn front_frame(world: &mut World, frame: &Frame, front: &mut Option<Front>, ente
     // Whoever is chosen enters the same world: it is made meanwhile.
     match ahead.as_mut() {
         Some(a) => {
-            a.step(world)?;
+            // (Whoever opened a character screen has seen the title come up.)
+            let shown = *in_front || title.as_ref().is_none_or(|t| t.appeared(frame.time));
+            a.step(world, shown)?;
         }
         None => *ahead = Some(ahead::Ahead::start(rules, ahead::Likely { character: f.newest(), own_world: true })?),
     }
@@ -2106,7 +2110,7 @@ impl WorldEntry {
     /// Goes on with the world and the play, in every phase of the way in.
     fn step(&mut self, world: &mut World) -> EngineResult<()> {
         if let Some((mut ahead, work)) = self.ahead.take() {
-            if !ahead.step(world)? {
+            if !ahead.step(world, true)? {
                 self.ahead = Some((ahead, work));
                 return Ok(());
             }

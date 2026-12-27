@@ -17,7 +17,7 @@ use solvane_game::dungeon::furnish::Dungeons;
 use solvane_game::land::{Gathering, LandLoader, Wares};
 use solvane_game::towns::MapTowns;
 use solvane_game::front;
-use solvane_game::wonders::{self, WondersFile};
+use solvane_game::wonders::{self, Wonders, WondersFile};
 use solvane_areas::continent::Continent;
 use solvane_areas::destinations::Spot;
 use solvane_rules::save::{default_save_root, CharacterSave, SaveDir};
@@ -97,14 +97,16 @@ impl Ahead {
     }
 
     /// A frame of the front end: whether the land is made. From then on the
-    /// world comes in behind the title room, a little each frame.
-    pub(super) fn step(&mut self, world: &mut World) -> EngineResult<bool> {
+    /// world comes in behind the title room, a little each frame, once the
+    /// title has come up (`shown`): until then every frame is the title's.
+    pub(super) fn step(&mut self, world: &mut World, shown: bool) -> EngineResult<bool> {
         if let Some(result) = self.stage.as_ref().and_then(Job::poll) {
             self.stage = None;
             self.set = Some(result.map_err(bad)??);
         }
         match self.set.as_mut() {
-            Some(set) => set.backstage.step_behind_title(world).map(|()| true),
+            Some(set) if shown => set.backstage.step_behind_title(world).map(|()| true),
+            Some(_) => Ok(true),
             None => Ok(false),
         }
     }
@@ -157,10 +159,11 @@ impl Stage {
             let props_dir = props_dir.clone();
             engine::parallel::spawn_background("wonders", move || {
                 let _timed = solvane_game::loading::timeline::span("wonders");
-                solvane_game::shelf::fetch("wonders", engine_shelf::Print::default(), || {
+                let made = solvane_game::shelf::fetch("wonders", engine_shelf::Print::default(), || {
                     wonders::prepare_with_props(&file, &warrens, Some(&props_dir))?
                         .with_built_sites(&file, &[&built, &estate])
-                })
+                })?;
+                Ok(Wonders::pieces(made, warrens))
             })
             .map_err(|e| bad(format!("wonders thread: {e}")))?
         };
