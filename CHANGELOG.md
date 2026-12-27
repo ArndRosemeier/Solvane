@@ -2,12 +2,21 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.955 (2026-12-27)
+## 0.956 (2026-12-27)
 
 - **The title room no longer stutters while the world is built behind it.** Loading and drawing shared the same worker threads,
   so a frame could wait for seconds until the loading was done with them. Loading now has low-priority threads of its own.
   Nothing goes into the world before the title has faded in, then only small pieces do, in the time a frame has left over.
   The land itself comes in when you enter, because it cost frames for as long as the title showed.
+
+## 0.955 (2026-12-27)
+
+- **The harpy on the Concord Span is free.** One of the two at the fallen foremast stood inside the wreck, which had become
+  solid, and could not move a step. She stands on the open road beside it now. A footpad in the fitters' yard stood in the
+  ironwork in the same way.
+- **Patrols walk on the ground.** High Noon, the drake near Solkara, walked level with the treetops: every patrol went in a
+  straight line through the air from one point of its way to the next wherever the land dipped between them. Now only creatures
+  that sit on a rock stand higher than the ground.
 
 ## 0.954 (2026-12-27)
 

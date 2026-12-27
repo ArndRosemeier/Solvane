@@ -5025,7 +5025,8 @@ fn all_population_sources_resolve_on_real_floors() {
         looks,
         ..
     } = prepare_land(rules).unwrap();
-    let towns = solvane_game::towns::MapTowns::new(continent.clone());
+    let towns = Arc::new(solvane_game::towns::MapTowns::new(continent.clone()));
+    let floors = towns.clone();
     let mut host = Host::new(rules, OpenGround, "Population survey", vec![]);
     let mut ids: Vec<_> = camps.iter().map(|c| c.id.clone()).collect();
     ids.extend(
@@ -5045,13 +5046,24 @@ fn all_population_sources_resolve_on_real_floors() {
         Arc::new(land),
         looks,
         rules,
-        move |x, z, y| towns.camp_floor(x, z, y),
+        move |x, z, y| floors.camp_floor(x, z, y),
     )
     .with_encounters(&mut host, camps, &encounters);
     assert_eq!(host.camps_active_count(), 0);
     assert_eq!(host.awake_mobs().len(), 0);
     stream.pin_shot(&mut host, &ids).unwrap();
     assert_eq!(host.camps_active_count(), ids.len());
+    // The floor its body stands on is the one it was placed on.
+    let sunk: Vec<String> = host
+        .mobs()
+        .filter(|m| !m.gone() && !m.seabed && !m.perched && host.patrol(m.camp).is_none())
+        .filter_map(|m| {
+            let stands = towns.mob_y(m, m.home, 1.6);
+            (stands < m.home[1] - 0.3)
+                .then(|| format!("{} {} at {:?} stands at {stands}", host.camps()[m.camp].id, m.creature, m.home))
+        })
+        .collect();
+    assert!(sunk.is_empty(), "{}", sunk.join("\n"));
     eprintln!(
         "checked {} population sources, {} live mobs",
         ids.len(),
