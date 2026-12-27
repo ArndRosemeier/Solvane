@@ -46,6 +46,7 @@ pub(super) fn rim(
     });
     Ok(ring.prepare())
 }
+#[derive(engine_shelf::Keep)]
 pub(super) struct Beds(Site, Vec<(PreparedMesh, PreparedMesh)>);
 impl Beds {
     pub(super) fn prepare(s: Site, cover: &super::BuiltCover) -> EngineResult<Self> {

@@ -22,7 +22,7 @@ use crate::data::{GpuScatterSpec, PaintSet};
 use crate::AreaError;
 
 /// One region's recipe.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct RegionRecipe {
     /// The biome id it is for (the region's `biome`).
     pub id: String,
@@ -69,7 +69,7 @@ pub struct RegionRecipe {
 }
 
 /// How a cavity opened.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, engine_shelf::Keep)]
 pub enum Formation {
     Solution,
     DryRiver,
@@ -79,7 +79,7 @@ pub enum Formation {
     Shelter,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, engine_shelf::Keep)]
 pub enum RoadUse {
     Maintained,
     Abandoned,
@@ -91,7 +91,7 @@ pub enum RoadUse {
 /// bedding and two joint families for the whole country, so every scarp,
 /// cleft and ledge in it reads as cut from the same rock. Bearings are
 /// degrees from +x (east) towards +z (south).
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct DistrictSpec {
     #[serde(default)]
@@ -209,7 +209,7 @@ fn district_patch_clear() -> f32 {
 }
 
 /// A region's own coast ([`RegionRecipe::coast`]).
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 pub struct CoastSpec {
     /// How wide the land falls to the sea, metres: a few metres is a sheer
     /// sea-cliff (the Sundered Coast), the map's `cliff_shore_m` (40) a
@@ -226,7 +226,7 @@ pub struct CoastSpec {
 /// broad heights. Arnd (2026-12-10): no big, completely flat regions; flats
 /// stay, but with structure. Faded out round lakes; blended across borders
 /// like the map's heights.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct ReliefSpec {
     #[serde(default)]
@@ -289,7 +289,7 @@ pub struct ReliefSpec {
 /// ([`ReliefSpec::rugged`]), sampled by `continent::rugged`. The steeper the
 /// land (before the rock), the more of it is rock: broken into planes along
 /// joints (crags) and stepped into beds that stand out as ledges.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct RuggedSpec {
     #[serde(default)]
@@ -380,7 +380,7 @@ fn pool_from() -> f32 {
 
 /// A region's farmland ([`RegionRecipe::farmland`]): a turned, wandering
 /// grid of field cells, some of them fields, on gentle land near the roads.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct FarmSpec {
     #[serde(default)]
@@ -440,7 +440,7 @@ fn orchard_rows() -> [f32; 2] {
 }
 
 /// What edges a region's fields ([`FarmSpec::bounds`]).
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct FarmBounds {
     /// Share of edges that are dry-stone walls; the rest are hedgerows.
@@ -463,7 +463,7 @@ pub struct FarmBounds {
 
 /// Hedgerows on field edges ([`FarmBounds::hedge`]): Engine hedge sections
 /// set end to end along each edge.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct HedgeSpec {
     /// Kinds of hedge sections, picked per edge: `hedge_trimmed`,
@@ -476,7 +476,7 @@ pub struct HedgeSpec {
 
 /// How a region's steep faces stand out in rock ([`RegionRecipe::cliffs`]):
 /// Engine's `CliffFace`.
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct CliffSpec {
     /// How fully the faces are rock, 0..1.
@@ -492,7 +492,7 @@ pub struct CliffSpec {
 }
 
 /// How a road cut stands in a region with [`RegionRecipe::cuts`].
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Deserialize, engine_shelf::Keep)]
 pub struct CutSpec {
     /// Share of the cut's depth the talus apron at the wall's foot rises, 0..1.
     pub talus: f32,
@@ -503,7 +503,7 @@ pub struct CutSpec {
 }
 
 /// What stands on a region's open ground, beyond the map's `look` amounts.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct ScatterRecipe {
     /// The tree kind of its groves and lone trees (a model kind the game
     /// makes: oak, pine, cypress, juniper, acacia), instead of `look.tree`.
@@ -596,7 +596,7 @@ pub struct ScatterRecipe {
 
 /// Low growth on rocky slopes. Mutate only via the biome recipe.
 /// Continent::slope_cover shares its footprint between terrain and brush.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SlopeCover {
     pub mat: PaintSet,
@@ -605,7 +605,7 @@ pub(crate) struct SlopeCover {
 }
 
 /// The texture sets of a region's ground, by role.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct GroundRecipe {
     /// The open ground between everything else.
     pub floor: PaintSet,
@@ -673,7 +673,7 @@ pub struct GroundRecipe {
 }
 
 /// A region's mesas: the numbers for Engine's `landform::Mesas`.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct MesaSpec {
     #[serde(default)]
     pub note: Option<String>,
@@ -769,6 +769,23 @@ pub struct RegionRecipes {
     pub homes: Vec<[[f32; 2]; 2]>,
 }
 
+/// Without the landforms, which are made from the recipes in no time:
+/// [`Self::raise`] whoever reads it back
+/// ([`crate::continent::KeptContinent::raise`]).
+impl engine_shelf::Keep for RegionRecipes {
+    fn put(&self, out: &mut engine_shelf::Out) {
+        let RegionRecipes { recipes, landforms: _, minis: _, placed, homes } = self;
+        recipes.put(out);
+        placed.put(out);
+        homes.put(out);
+    }
+    fn take(from: &mut engine_shelf::In<'_>) -> Result<Self, engine_shelf::Damaged> {
+        let recipes = Vec::take(from)?;
+        let (placed, homes) = (Vec::take(from)?, Vec::take(from)?);
+        Ok(RegionRecipes { placed, homes, ..RegionRecipes::flat(recipes) })
+    }
+}
+
 /// The continent's data files that place things by coordinates, the list
 /// in each that holds them, and the radius kept clear round one without
 /// its own `radius_m`, metres.
@@ -851,8 +868,6 @@ impl RegionRecipes {
         let world = data.join("world").join(continent.to_lowercase());
         let dir = world.join("biomes");
         let mut recipes = vec![];
-        let mut landforms = vec![];
-        let mut minis = vec![];
         for r in &map.regions {
             let path = dir.join(format!("{}.json", r.biome));
             let recipe: Option<RegionRecipe> = if path.exists() {
@@ -870,24 +885,30 @@ impl RegionRecipes {
                     )));
                 }
             }
-            landforms.push(recipe.as_ref().and_then(|rc| rc.mesas.as_ref()).map(&make));
-            minis.push(
-                recipe
-                    .as_ref()
-                    .and_then(|rc| rc.mini_mesas.as_ref())
-                    .map(&make),
-            );
             recipes.push(recipe);
         }
         let placed = placed_things(&world)?;
         let homes = map.regions.iter().map(home).collect();
-        Ok(RegionRecipes {
-            homes,
-            recipes,
-            landforms,
-            minis,
-            placed,
-        })
+        let mut all = RegionRecipes { placed, homes, ..RegionRecipes::flat(recipes) };
+        all.raise(make);
+        Ok(all)
+    }
+
+    /// Whether every recipe that has a landform is raised.
+    pub fn stands(&self) -> bool {
+        let recipes = self.recipes.iter().flatten();
+        let want = recipes.map(|r| usize::from(r.mesas.is_some()) + usize::from(r.mini_mesas.is_some()));
+        want.sum::<usize>() == self.landforms.iter().chain(&self.minis).flatten().count()
+    }
+
+    /// The landform `make` builds for each recipe with mesas or mini mesas.
+    pub fn raise(&mut self, make: impl Fn(&MesaSpec) -> Arc<dyn Landform>) {
+        let of = |spec: fn(&RegionRecipe) -> Option<&MesaSpec>| {
+            let recipes = self.recipes.iter().map(Option::as_ref);
+            recipes.map(|r| r.and_then(spec).map(&make)).collect()
+        };
+        self.landforms = of(|r| r.mesas.as_ref());
+        self.minis = of(|r| r.mini_mesas.as_ref());
     }
 
     /// Recipes without landforms (tools and tests that need no Engine).
@@ -919,7 +940,7 @@ pub const RUTS: usize = 8;
 pub const FIELD: usize = 9;
 pub const TOWN_EARTH: usize = 10;
 /// The stone a region's loose rocks are of (recipe `scatter.stone`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum Stone {
     /// Grey rock face.

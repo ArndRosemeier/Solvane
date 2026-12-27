@@ -23,7 +23,7 @@ struct ReefsFile {
 }
 
 /// One entry of `reefs.json`; its note says what each field means.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct ReefSpec {
     pub id: String,
@@ -40,14 +40,14 @@ pub struct ReefSpec {
 
 /// A reef's drop-off: which way one looks out over it, from the reef's line
 /// taken from its first point to its last, and how low the bed is under it.
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct DropSpec {
     pub side: Side,
     pub floor_y_m: f32,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum Side {
     Left,
@@ -118,6 +118,7 @@ struct Drop {
     floor: f32,
 }
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Reef {
     spec: ReefSpec,
     seed: u64,

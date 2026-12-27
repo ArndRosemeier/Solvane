@@ -220,7 +220,7 @@ impl Painting {
 }
 
 /// The hall over its surveyed foundation ([`crate::embassies`]).
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, engine_shelf::Keep)]
 pub struct Cellars {
     /// The middle of the hall on the levelled hill.
     pub centre: [f32; 3],

@@ -20,6 +20,7 @@ pub(super) enum Dye {
     Madder,
 }
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Ties {
     model: AnimatedModel,
     rings: Vec<Place>,

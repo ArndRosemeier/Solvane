@@ -30,6 +30,14 @@ impl Ebb {
 #[derive(Debug, Default)]
 pub struct Tide([AtomicU32; 5]);
 
+/// The sea of a land from the disk stands as ever: the game says how low it is.
+impl engine_shelf::Keep for Tide {
+    fn put(&self, _: &mut engine_shelf::Out) {}
+    fn take(_: &mut engine_shelf::In<'_>) -> Result<Self, engine_shelf::Damaged> {
+        Ok(Self::default())
+    }
+}
+
 impl Tide {
     pub fn set(&self, ebb: Ebb) {
         let Ebb { at, by_m, reach_m } = ebb;

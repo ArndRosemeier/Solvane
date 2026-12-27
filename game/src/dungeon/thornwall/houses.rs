@@ -77,7 +77,7 @@ const SPECS: [Spec; 5] = [
     },
 ];
 
-#[derive(Default)]
+#[derive(Default, engine_shelf::Keep)]
 pub(super) struct Rooms {
     pieces: Vec<(PreparedMesh, Place)>,
     lamps: Vec<Lamp>,

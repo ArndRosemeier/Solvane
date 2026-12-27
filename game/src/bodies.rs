@@ -91,6 +91,8 @@ pub const RUN_STEP: &str = "run_step";
 pub struct PlayerRig {
     saddle: riding::Saddle,
     fit: Option<crate::physique::Fit>,
+    /// Whose body it is, for the clothes kept on disk (None: nobody's own).
+    of: Option<engine_shelf::Print>,
     pub model: Arc<AnimatedModel>,
     /// "metahuman", for reports.
     pub kind: &'static str,
@@ -260,6 +262,7 @@ pub fn player_rig_as(
     Ok(PlayerRig {
         saddle,
         fit,
+        of: character.map(|(_, look)| engine_shelf::Print::default().and(format!("{look:?} {:?} {strains:?}", arms.style).as_bytes())),
         model: Arc::new(model),
         kind,
         own,
@@ -1272,7 +1275,7 @@ impl PlayerRig {
     pub fn wardrobe(&self) -> Option<crate::outfit::Wardrobe> {
         self.garments
             .as_ref()
-            .map(|dir| crate::outfit::Wardrobe::fitted(dir, self.model.clone(), self.fit).strained_by(self.strains.clone()))
+            .map(|dir| crate::outfit::Wardrobe::fitted(dir, self.model.clone(), self.fit, self.of).strained_by(self.strains.clone()))
     }
 
     pub fn graph(&self) -> AnimGraph {
@@ -1334,6 +1337,7 @@ pub(crate) fn darken(model: &mut AnimatedModel, tint: [u8; 3]) {
 }
 
 /// One creature model, loaded once and shared by every mob that wears it.
+#[derive(engine_shelf::Keep)]
 pub struct CreatureModel {
     pub model: Arc<AnimatedModel>,
     pub walk_mps: f32,

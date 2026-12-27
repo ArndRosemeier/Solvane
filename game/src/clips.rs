@@ -186,7 +186,7 @@ pub struct Fist {
 }
 
 /// How one hand holds its weapon in a style's clips.
-#[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Hold {
     /// Wrist tilt in degrees on top of the clip, measured on the style's clips (Actors grip-style.mjs).

@@ -26,6 +26,7 @@ const LEAP_M: f32 = 2.6;
 const NEAR_M: f32 = 60.;
 
 /// One vent, made off the frame thread.
+#[derive(engine_shelf::Keep)]
 pub struct Fissure {
     id: String,
     center: Vec3,

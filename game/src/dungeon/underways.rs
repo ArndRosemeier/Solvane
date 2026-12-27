@@ -37,7 +37,7 @@ pub(super) fn anchor(w: &Warren, from: Vec3, to: Vec3) -> EngineResult<Vec3> {
 /// The existing gantry owns the deck, timber rails, collision and lanterns.
 /// Attach the broken stone to its west rail. The tower rises from the
 /// actual chamber floor, with its signal facing east.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, engine_shelf::Keep)]
 struct View {
     sill: Vec3,
     window: Vec3,
@@ -132,6 +132,7 @@ impl View {
     }
 }
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Prepared {
     view: View,
     meshes: [PreparedMesh; 4],

@@ -2,50 +2,71 @@
 //! with the world's life, the models and pictures of the land, what stands
 //! in the dungeons and camps, and the creatures. They are most of the
 //! loading, so they begin while the title room shows and a character is
-//! chosen, side by side, on background threads. An entry without the front
+//! chosen, side by side, on background threads, and what is ready comes into
+//! the world behind the title room (backstage.rs). An entry without the front
 //! end begins them itself.
-use super::{bad, creature_looks, prepare_land, root, BuiltSites, Land};
+use super::backstage::{self, Backstage};
+use super::{bad, creature_looks, opening_starts, prepare_land, root, setting, version, Land};
+use engine::prelude::*;
 use engine::error::EngineResult;
 use engine::parallel::Job;
 use engine::texgen::{self, FacadeLayer, MedievalLayer, NaturalLayer, RoofLayer};
 use solvane_game::bodies::CreatureModels;
 use solvane_game::camps::PreparedCamps;
-use solvane_game::dungeon::{DressingBatch, DungeonProps};
-use solvane_game::land::LandLoader;
+use solvane_game::dungeon::furnish::Dungeons;
+use solvane_game::land::{Gathering, LandLoader, Wares};
 use solvane_game::towns::MapTowns;
-use solvane_game::wonders::{self, PreparedWonders, WondersFile};
+use solvane_game::front;
+use solvane_game::wonders::{self, WondersFile};
+use solvane_areas::continent::Continent;
+use solvane_areas::destinations::Spot;
+use solvane_rules::save::{default_save_root, CharacterSave, SaveDir};
 use solvane_rules::Rules;
 use std::sync::Arc;
-use std::thread::JoinHandle;
 
 /// Work for the next play, begun before anyone enters.
 pub(super) struct Ahead {
-    stage: Job<EngineResult<Stage>>,
+    stage: Option<Job<EngineResult<Stage>>>,
+    set: Option<Stage>,
     creatures: Job<EngineResult<CreatureModels>>,
     /// The shader code of what first shows in the middle of play.
     materials: Job<EngineResult<()>>,
 }
 
+/// Who will probably enter, so that the world is made ready round them.
+pub(super) struct Likely {
+    /// The character; `None`: someone new.
+    pub(super) character: Option<CharacterSave>,
+    /// Into this machine's own world, not a friend's.
+    pub(super) own_world: bool,
+}
+
 /// The land of a play, and what is still being made to stand on it.
-pub(super) struct Stage {
-    pub(super) land: Land,
+struct Stage {
+    script: Script,
+    backstage: Backstage,
+}
+
+/// What a play is prepared from, once its land is made.
+struct Script {
+    land: Land,
     /// The map's towns (planned when first needed, drawn when the player
     /// comes near).
+    map_towns: Arc<MapTowns>,
+    wonders_file: WondersFile,
+}
+
+/// All that `prepare_play` takes over.
+pub(super) struct Cue {
+    pub(super) land: Land,
     pub(super) map_towns: Arc<MapTowns>,
-    /// Reads the land's pictures and models from here on. It registers them
-    /// with the world in `step()`, after the title room has been released.
-    pub(super) loader: LandLoader,
-    pub(super) dungeon_props: Vec<DungeonProps>,
     pub(super) wonders_file: WondersFile,
-    /// The wonders (data/wonders.json): jellies, veins, wisps, glow-worms,
-    /// handed over behind the loading screen with the dungeons.
-    pub(super) wonders_job: Option<JoinHandle<Result<PreparedWonders, String>>>,
-    /// The camps and the dungeons' dressing, in stable map order.
-    pub(super) dressing_job: Job<EngineResult<(PreparedCamps, DressingBatch)>>,
+    /// May still be loading.
+    pub(super) creatures: Job<EngineResult<CreatureModels>>,
 }
 
 impl Ahead {
-    pub(super) fn start(rules: &'static Rules) -> EngineResult<Self> {
+    pub(super) fn start(rules: &'static Rules, likely: Likely) -> EngineResult<Self> {
         // The generated stone, wood and plaster of the built sites, the
         // towns and the rocks. One that is missing here is made where it
         // is first asked for, by one thread while the others wait.
@@ -66,36 +87,66 @@ impl Ahead {
             NaturalLayer::RockFace.into(),
             RoofLayer::Slate.into(),
         ]);
+        let wares = Wares::gather(true)?;
         Ok(Ahead {
-            stage: Job::start("world ahead", move || Stage::set(prepare_land(rules)?))?,
+            stage: Some(Job::start("world ahead", move || Stage::set(prepare_land(rules)?, rules, likely, wares))?),
+            set: None,
             creatures: Job::start("creatures ahead", move || load_creatures(rules))?,
             materials: Job::start("materials ahead", solvane_game::materials_ahead::check)?,
         })
     }
 
-    /// The stage of what was begun, or of what begins now; the creature
-    /// models may still be loading.
-    pub(super) fn or_start(
-        begun: Option<Self>,
-        rules: &'static Rules,
-    ) -> EngineResult<(Stage, Job<EngineResult<CreatureModels>>)> {
+    /// A frame of the front end: whether the land is made. From then on the
+    /// world comes in behind the title room, a little each frame.
+    pub(super) fn step(&mut self, world: &mut World) -> EngineResult<bool> {
+        if let Some(result) = self.stage.as_ref().and_then(Job::poll) {
+            self.stage = None;
+            self.set = Some(result.map_err(bad)??);
+        }
+        match self.set.as_mut() {
+            Some(set) => set.backstage.step_behind_title(world).map(|()| true),
+            None => Ok(false),
+        }
+    }
+
+    /// For the play, waiting for the land if it is not made yet.
+    pub(super) fn split(mut self) -> EngineResult<(Cue, Backstage)> {
         solvane_game::loading::tell(solvane_game::loading::Phase::World);
-        let ahead = begun.map_or_else(|| Self::start(rules), Ok)?;
-        ahead.materials.wait().map_err(bad)??;
-        Ok((ahead.stage.wait().map_err(bad)??, ahead.creatures))
+        let set = match (self.set.take(), self.stage.take()) {
+            (Some(set), _) => set,
+            (None, Some(stage)) => stage.wait().map_err(bad)??,
+            (None, None) => return Err(bad("the world ahead was lost")),
+        };
+        self.materials.wait().map_err(bad)??;
+        let Script { land, map_towns, wonders_file } = set.script;
+        Ok((Cue { land, map_towns, wonders_file, creatures: self.creatures }, set.backstage))
     }
 }
 
 impl Stage {
-    fn set(land: Land) -> EngineResult<Self> {
+    fn set(land: Land, rules: &'static Rules, likely: Likely, wares: Gathering) -> EngineResult<Self> {
         let continent = &land.continent;
+        if likely.own_world {
+            lay_craters(continent, rules)?;
+        }
         let map_towns = Arc::new(MapTowns::new(continent.clone()));
         let loader = LandLoader::new(
             land.area.clone(),
             Some(continent.clone()),
             Some(map_towns.clone()),
             true,
-        );
+            wares,
+        )
+        .with_camps(Arc::new(solvane_game::camps::CampGrounds::new(&land.built.camp_plans)));
+        let whereabouts = Whereabouts::of(&land, &map_towns, &likely)?;
+        let mut towns = backstage::near_towns(&map_towns, continent)?;
+        // The town there is built from now on, a new character's exact
+        // spot (its plan says) worked out meanwhile.
+        if let Some(feet) = whereabouts.rough() {
+            towns.prepare_start(feet)?;
+        }
+        let rough = whereabouts.rough();
+        let whereabouts = whereabouts.work_out()?;
         let wonders_file = WondersFile::load(&root().join("../data")).map_err(bad)?;
         let props_dir = root().join("assets/props");
         let wonders_job = {
@@ -105,55 +156,128 @@ impl Stage {
             let warrens = continent.dungeons.clone();
             let props_dir = props_dir.clone();
             engine::parallel::spawn_background("wonders", move || {
-                wonders::prepare_with_props(&file, &warrens, Some(&props_dir))?
-                    .with_built_sites(&file, &[&built, &estate])
+                let _timed = solvane_game::loading::timeline::span("wonders");
+                solvane_game::shelf::fetch("wonders", engine_shelf::Print::default(), || {
+                    wonders::prepare_with_props(&file, &warrens, Some(&props_dir))?
+                        .with_built_sites(&file, &[&built, &estate])
+                })
             })
             .map_err(|e| bad(format!("wonders thread: {e}")))?
         };
-        let dressing_job = dress(&land, &wonders_file)?;
-        let dungeon_props = DungeonProps::load_all(&land.built.dungeon_looks, &props_dir)?;
-        Ok(Stage {
-            map_towns,
+        let mut dungeons = {
+            let unlit = continent.dungeons.iter().map(|w| wonders_file.suppressed_chambers_for(w.id()));
+            Dungeons::new(continent.clone(), land.built.dungeon_looks.clone(), unlit.collect())?
+        };
+        if let Some(feet) = rough {
+            dungeons.prepare_start(feet)?;
+        }
+        let camps_job = pitch_camps(&land)?;
+        let backstage = Backstage::new(backstage::Props {
+            continent: continent.clone(),
+            pockets_plan: land.pockets_plan.clone(),
+            towns,
             loader,
-            dungeon_props,
-            wonders_file,
-            wonders_job: Some(wonders_job),
-            dressing_job,
-            land,
-        })
+            dungeons,
+            camps_job,
+            wonders_job,
+            whereabouts,
+        })?;
+        Ok(Stage { script: Script { land, map_towns, wonders_file }, backstage })
     }
 }
 
-/// Floor probes, geometry and packing of the camps and the dungeons' floors.
-/// The renderer receives only the completed plans.
-fn dress(
-    land: &Land,
-    wonders: &WondersFile,
-) -> EngineResult<Job<EngineResult<(PreparedCamps, DressingBatch)>>> {
-    let map = land.continent.clone();
-    let BuiltSites { dungeon_looks, camp_plans, .. } = &land.built;
-    let (looks, camps) = (dungeon_looks.clone(), camp_plans.clone());
-    let wonders = wonders.clone();
-    Job::start("entry dressing", move || {
-        let height = |x: f64, z: f64| map.height(x as f32, z as f32) as f64;
-        let camps = solvane_game::camps::prepare(&camps, &height, &map)?;
-        let mut caves = DressingBatch::default();
-        for (w, look) in map.dungeons.iter().zip(&looks) {
-            caves.prepare(
-                w,
-                look,
-                // As the voxels draw it: a stone set on the calculated height
-                // hung 0.4 m over the rim of the Root Maw's mouth.
-                &|x, z| map.drawn_height(x, z),
-                &wonders.suppressed_chambers_for(w.id()),
-            )?;
+/// Where stars came down is part of the land before any of it is made. (A
+/// save that cannot be read is told when its character enters.)
+fn lay_craters(continent: &Continent, rules: &Rules) -> EngineResult<()> {
+    let saves = SaveDir::new(default_save_root(), rules);
+    match saves.load_world(front::WORLD, version()) {
+        Ok(Some(world)) => {
+            for crater in world.events.craters {
+                continent.craters().add(crater).map_err(bad)?;
+            }
         }
-        Ok((camps, caves))
+        Ok(None) => {}
+        Err(e) => solvane_game::glog!("solvane: the world's save, read ahead: {e}"),
+    }
+    Ok(())
+}
+
+/// Where the player will probably stand: the same rules as `place_start`.
+enum Whereabouts {
+    /// Where they left off.
+    Left([f32; 3], Arc<MapTowns>),
+    /// At a new character's start.
+    New { rough: Vec3, spot: Spot, land: solvane_game::gate::Land },
+    /// Nobody can say (a friend's world; a development start).
+    Unknown,
+}
+
+impl Whereabouts {
+    fn of(land: &Land, towns: &Arc<MapTowns>, likely: &Likely) -> EngineResult<Self> {
+        if !likely.own_world || ["SOLVANE_START", "SOLVANE_WILD"].iter().any(|s| setting(s).is_some()) {
+            return Ok(Self::Unknown);
+        }
+        let who = likely.character.as_ref();
+        if let Some(p) = who.and_then(|c| c.place.as_ref()).filter(|p| p.map == land.map_id) {
+            return Ok(Self::Left(p.feet, towns.clone()));
+        }
+        let c = &land.continent;
+        let spot = opening_starts(&c.map.id)?
+            .of(who.map_or(NEWCOMER, |c| &c.people))
+            .map_err(bad)?
+            .clone();
+        let at = spot.place.as_ref().and_then(|id| c.map.places.iter().find(|p| p.id == *id)).map(|p| p.at);
+        Ok(match at {
+            Some([x, z]) => Self::New {
+                rough: Vec3::new(x, c.height(x, z), z),
+                spot,
+                land: solvane_game::gate::Land::new(c.clone(), towns.clone(), &land.encounters),
+            },
+            None => Self::Unknown,
+        })
+    }
+
+    fn rough(&self) -> Option<Vec3> {
+        match self {
+            Self::Left(feet, _) => Some(Vec3::from_array(*feet)),
+            Self::New { rough, .. } => Some(*rough),
+            Self::Unknown => None,
+        }
+    }
+
+    /// To the step, on a thread: the town's plan is waited for.
+    fn work_out(self) -> EngineResult<Option<Job<Result<Vec3, String>>>> {
+        let work: Box<dyn FnOnce() -> Result<Vec3, String> + Send> = match self {
+            Self::Unknown => return Ok(None),
+            Self::Left([x, y, z], towns) => Box::new(move || {
+                let floor = towns.restore_floor([x, y, z]) + 0.05;
+                Ok(Vec3::from_array(towns.safe_arrival([x, floor, z])))
+            }),
+            Self::New { spot, land, .. } => Box::new(move || {
+                let end = land.start(&spot)?;
+                Ok(Vec3::from_array(land.towns.safe_arrival(end.at)))
+            }),
+        };
+        Ok(Some(Job::start("start ahead", work)?))
+    }
+}
+
+/// Whom a new character is taken for (all peoples share one start).
+const NEWCOMER: &str = "human";
+
+/// Floor probes and geometry of the camps never run in a frame.
+fn pitch_camps(land: &Land) -> EngineResult<Job<EngineResult<PreparedCamps>>> {
+    let (map, camps) = (land.continent.clone(), land.built.camp_plans.clone());
+    Job::start("camps ahead", move || {
+        let _timed = solvane_game::loading::timeline::span("camps");
+        let height = |x: f64, z: f64| map.height(x as f32, z as f32) as f64;
+        solvane_game::camps::prepare(&camps, &height, &map)
     })
     .map_err(bad)
 }
 
 fn load_creatures(rules: &Rules) -> EngineResult<CreatureModels> {
+    let _timed = solvane_game::loading::timeline::span("creatures");
     // The party can change classes by joining. Share existing creature rigs
     // and prepare them during loading, never on a summon frame.
     let mut visible_creatures = Vec::new();

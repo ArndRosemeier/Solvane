@@ -7,7 +7,7 @@ use crate::noise::{hash3, smoothstep, unit};
 use serde::Deserialize;
 use solvane_base::flat::{self, Frame};
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Pit {
     /// The middle of the lowest floor, in map metres.
@@ -32,14 +32,14 @@ pub struct Pit {
     pub exits: Vec<String>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Bench {
     pub rise_m: f32,
     pub tread_m: f32,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Road {
     /// Its middle, in map metres.
@@ -47,7 +47,7 @@ pub struct Road {
     pub width_m: f32,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Block {
     /// Its middle in the pit's own frame.

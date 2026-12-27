@@ -26,7 +26,7 @@ struct VolcanoesFile {
 }
 
 /// One entry of `volcanoes.json`; its note says what each field means.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct VolcanoSpec {
     pub id: String,
@@ -41,14 +41,14 @@ pub struct VolcanoSpec {
     pub erupts: Erupts,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct LakeSpec {
     pub y_m: f32,
     pub radius_m: f32,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct FlowSpec {
     way: Vec<P2>,
@@ -59,7 +59,7 @@ pub struct FlowSpec {
 }
 
 /// When it erupts, by the clock of the world.
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Erupts {
     pub every_s: f64,
@@ -123,7 +123,7 @@ const BURNT_M: f32 = 11.0;
 
 /// A point of a flow: where, how high the lava stands, half its width and
 /// how hot it still is (1 at the source).
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, engine_shelf::Keep)]
 pub struct FlowPoint {
     pub at: P2,
     pub y: f32,
@@ -131,7 +131,7 @@ pub struct FlowPoint {
     pub heat: f32,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, engine_shelf::Keep)]
 pub struct Flow {
     pub points: Vec<FlowPoint>,
     /// It ends in the sea.
@@ -139,6 +139,7 @@ pub struct Flow {
 }
 
 /// A volcano standing in the land.
+#[derive(engine_shelf::Keep)]
 pub struct Volcano {
     pub spec: VolcanoSpec,
     seed: u64,

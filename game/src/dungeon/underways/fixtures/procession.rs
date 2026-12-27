@@ -48,6 +48,7 @@ pub const STATUES: [Warder; 3] = [
     },
 ];
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Parts {
     statues: Vec<(PreparedMesh, Place)>,
     catch: PreparedMesh,

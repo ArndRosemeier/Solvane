@@ -10,13 +10,14 @@ use engine::glam::{Mat3, Vec2};
 use engine::ground_paint::{GroundLayerMask, ScatterRule as GpuScatterRule, MAX_SCATTER_RULES};
 use engine::prelude::*;
 use engine::stream::{StreamSettings, Tile, WorldGenerator, WorldStream};
+use engine_shelf::Print;
 use solvane_areas::bridges::DECK_OVERRUN_M;
 use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::Warren;
 use solvane_areas::height_memo::{self, Remembered};
 use solvane_areas::places::{HabitatPaint, HabitatPocketPlan};
 use solvane_areas::pockets::{PocketPaint, PocketPlan};
-use solvane_areas::recipes::{self, Landform, LandformSample, Palette, RegionRecipes};
+use solvane_areas::recipes::{self, Landform, LandformSample, Palette, RegionRecipes, MesaSpec};
 use solvane_areas::world::WorldMap;
 use solvane_base::flat::{self, Turn};
 
@@ -96,7 +97,7 @@ pub fn spawn_land(
     towns: Option<Arc<MapTowns>>,
     solid: bool,
 ) -> EngineResult<LandStats> {
-    let mut loader = LandLoader::new(area.clone(), continent.cloned(), towns, solid);
+    let mut loader = LandLoader::new(area.clone(), continent.cloned(), towns, solid, Wares::gather(continent.is_some())?);
     loop {
         if let Some(stats) = loader.step(world, std::time::Duration::from_secs(3600))? {
             return Ok(stats);
@@ -107,7 +108,7 @@ pub fn spawn_land(
 
 /// What of a tree or rock model stops a walker, at the model's own size
 /// (Engine's cheap solids: a shape per placed model, no body).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub enum Footing {
     /// Walked through on purpose: a shrub, weed, a soft coral, shells.
     None,
@@ -187,18 +188,69 @@ const LOW_ROCK_M: f32 = 0.6;
 /// Tree and rock models as made: (kind, tree or rock, each variant's LOD
 /// levels and what of it is solid).
 type ModelSets<L = LodLevel> = Vec<(String, bool, Vec<(Vec<L>, Footing)>)>;
+/// Models on their way into the world: kind, tree or rock, levels, footing.
+type Incoming = Box<dyn Iterator<Item = (String, bool, Vec<(PreparedMesh, f32)>, Footing)> + Send>;
+/// Vertices of new models in one frame that someone sees.
+const SEEN_VERTICES: usize = 60_000;
 /// What the land keeps from the loading thread until the stream is made.
 type Kept = (
-    Looks,
+    Arc<Looks>,
     Vec<BridgeParts>,
     Vec<crate::monuments::BuiltMonument>,
     hill_figure::Sheets,
     Option<GroundLayers>,
 );
 
+/// What lies on any land, whatever its map: the looks of stone and wood, the
+/// trees and rocks, the props. None of it waits for the continent, so it is
+/// made beside it ([`Wares::gather`]).
+pub struct Wares {
+    looks: Arc<Looks>,
+    models: PreparedModels,
+    /// (Of a continent's places only.)
+    props: Option<(crate::pockets::PocketAssets, crate::habitat_pockets::PreparedHabitatModels)>,
+}
+
+/// [`Wares`] on their way.
+pub type Gathering = engine::parallel::Job<EngineResult<Wares>>;
+
+impl Wares {
+    /// Begin to make them, side by side on background threads; `props`: also
+    /// what stands in a continent's pockets and natural places.
+    pub fn gather(props: bool) -> EngineResult<Gathering> {
+        Self::beside("land wares", move || {
+            let models = Self::beside("land models", || {
+                crate::shelf::fetch("trees and rocks", Print::default(), prepare_models)
+            })?;
+            let looks = crate::shelf::fetch("looks of stone", Print::default(), || Looks::load(&textures_dir()).map(Arc::new))?;
+            let props = props
+                .then(|| crate::shelf::fetch("props of the land", Print::default(), || {
+                    let _timed = crate::loading::timeline::span("props of the land");
+                    let dir = crate::pockets::props_dir();
+                    let pockets = crate::pockets::PocketAssets::prepare_with_looks(&looks, &textures_dir(), &dir)?;
+                    let habitats = crate::habitat_pockets::PreparedHabitatModels::prepare(&looks, &dir, Some(&pockets))?;
+                    EngineResult::Ok((pockets, habitats))
+                }))
+                .transpose()?;
+            Ok(Wares { looks, models: Self::made(models)?, props })
+        })
+    }
+
+    fn beside<T: Send + 'static>(
+        name: &str,
+        work: impl FnOnce() -> EngineResult<T> + Send + 'static,
+    ) -> EngineResult<engine::parallel::Job<EngineResult<T>>> {
+        engine::parallel::Job::start(name, work).map_err(|e| EngineError::InvalidValue(e.to_string()))
+    }
+
+    fn made<T: Send + 'static>(job: engine::parallel::Job<EngineResult<T>>) -> EngineResult<T> {
+        job.wait().map_err(EngineError::InvalidValue)?
+    }
+}
+
 /// What the loading thread makes: everything that needs no `World`.
 struct Prepared {
-    looks: Looks,
+    looks: Arc<Looks>,
     models: PreparedModels,
     bridges: Vec<BridgeParts>,
     monuments: Vec<crate::monuments::BuiltMonument>,
@@ -208,30 +260,46 @@ struct Prepared {
     habitat_models: Option<crate::habitat_pockets::PreparedHabitatModels>,
 }
 
-fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<Prepared> {
-    // Independent of the paint, bridges and props. Only this worker
-    // waits for the model job, never the game's loading callback.
-    let models = engine::parallel::Job::start("land models", prepare_models)
-        .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
+fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>, wares: Gathering) -> EngineResult<Prepared> {
+    // Independent of the wares, the bridges and the monuments. Only this
+    // worker waits for them, never the game's loading callback.
     let ground_layers = {
         let (area, continent) = (area.clone(), continent.clone());
-        engine::parallel::Job::start("ground layers", move || {
+        Wares::beside("ground layers", move || {
+            let _timed = crate::loading::timeline::span("ground pictures");
             let none = RegionRecipes::default();
             let recipes = continent.as_deref().map_or(&none, |c| &c.recipes);
-            palette(&area, continent.as_deref())?
-                .map(|p| ground_layers(&p, recipes, &area))
-                .transpose()
-        })
-        .map_err(|e| EngineError::InvalidValue(e.to_string()))?
+            crate::shelf::fetch("ground pictures", Print::default(), || {
+                palette(&area, continent.as_deref())?
+                    .map(|p| ground_layers(&p, recipes, &area))
+                    .transpose()
+            })
+        })?
     };
-    let looks = Looks::load(&textures_dir())?;
+    let figures = {
+        let continent = continent.clone();
+        Wares::beside("hill figures", move || continent.as_deref().map_or_else(|| Ok(vec![]), hill_figure::prepare))?
+    };
+    let signposts = {
+        let continent = continent.clone();
+        Wares::beside("signposts", move || {
+            let plan = continent.as_ref().and_then(|c| c.pockets.as_ref());
+            plan.map_or(Ok(vec![]), |plan| {
+                crate::signs::prepare(&plan.wayfinding.signposts, &crate::game_root().join("../data"))
+            })
+        })?
+    };
+    let mut step = crate::loading::timeline::span("land pieces: wait for the wares");
+    let Wares { looks, models, props } = Wares::made(wares)?;
+    step.next("land pieces: bridges");
     let bridges = match &continent {
         Some(c) => bridges(c, &looks)?,
         None => vec![],
     };
     // The map's built landmarks (data/world/<continent>/monuments.json).
+    step.next("land pieces: monuments");
     let monuments = match &continent {
-        Some(c) => {
+        Some(c) => crate::shelf::fetch("monuments", Print::default(), || {
             let plan = solvane_areas::monuments::MonumentPlan::load(
                 &crate::game_root().join("../data"),
                 &c.map.id,
@@ -242,44 +310,21 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>) -> EngineResult<P
                 let open = c.dungeons.iter().map(|w| w.open(p.to_array()));
                 open.fold(f32::NEG_INFINITY, f32::max)
             };
-            crate::monuments::build(&plan, &looks, &carved)?
-        }
+            crate::monuments::build(&plan, &looks, &carved)
+        })?,
         None => vec![],
     };
-    let pocket_assets = match &continent {
-        Some(c) => {
-            let mut a = crate::pockets::PocketAssets::prepare_with_looks(
-                &looks,
-                &textures_dir(),
-                &crate::pockets::props_dir(),
-            )?;
-            if let Some(plan) = &c.pockets {
-                a.signposts = crate::signs::prepare(
-                    &plan.wayfinding.signposts,
-                    &crate::game_root().join("../data"),
-                )?;
-            }
-            Some(a)
-        }
-        None => None,
-    };
-    let habitat_models = if continent.is_some() {
-        Some(crate::habitat_pockets::PreparedHabitatModels::prepare(
-            &looks,
-            &crate::pockets::props_dir(),
-            pocket_assets.as_ref(),
-        )?)
-    } else {
-        None
-    };
+    step.next("land pieces: figures, signposts, ground pictures");
+    let signposts = Wares::made(signposts)?;
+    let (pocket_assets, habitat_models) = props.unzip();
     Ok(Prepared {
         looks,
-        models: models.wait().map_err(EngineError::InvalidValue)??,
+        models,
         bridges,
         monuments,
-        figures: continent.as_deref().map_or_else(|| Ok(vec![]), hill_figure::prepare)?,
-        ground_layers: ground_layers.wait().map_err(EngineError::InvalidValue)??,
-        pocket_assets,
+        figures: Wares::made(figures)?,
+        ground_layers: Wares::made(ground_layers)?,
+        pocket_assets: pocket_assets.map(|a| a.with_signposts(signposts)),
         habitat_models,
     })
 }
@@ -304,6 +349,8 @@ pub struct LandLoader {
     habitat_models: Option<crate::habitat_pockets::HabitatModels>,
     camp_props: Option<CampProps>,
     models: Option<Models>,
+    /// The trees' and rocks' models that are not in the world yet.
+    incoming: Option<Incoming>,
     pieces: Option<PieceSpawner>,
     stats: Option<LandStats>,
 }
@@ -314,6 +361,7 @@ impl LandLoader {
         continent: Option<Arc<Continent>>,
         towns: Option<Arc<MapTowns>>,
         solid: bool,
+        wares: Gathering,
     ) -> LandLoader {
         let pockets = continent.as_ref().and_then(|c| c.pockets.clone());
         let habitat_pockets = continent.as_ref().and_then(|c| c.habitat_pockets.clone());
@@ -329,7 +377,7 @@ impl LandLoader {
             content_distance: None,
             solid,
             thread: Some(
-                engine::parallel::spawn_background("land prepare", move || prepare(a, c))
+                engine::parallel::spawn_background("land prepare", move || prepare(a, c, wares))
                     .expect("start the land prepare thread"),
             ),
             prepared: None,
@@ -337,6 +385,7 @@ impl LandLoader {
             habitat_models: None,
             camp_props: None,
             models: None,
+            incoming: None,
             pieces: None,
             stats: None,
         }
@@ -490,27 +539,11 @@ impl LandLoader {
                 .map_err(|_| {
                     EngineError::InvalidValue("the land loading thread panicked".into())
                 })??;
-            let mut m = Models { crowns: p.models.crowns, ..Models::default() };
-            for (name, tree, set) in p.models.sets {
-                let mut ids = vec![];
-                for (levels, footing) in set {
-                    let id = world.spawn_lod_prepared(levels)?;
-                    seabed::spare_shadows(world, &name, id)?;
-                    // (So the finders say what it is they found.)
-                    for level in world.lod_levels(id)? {
-                        world.set_name(level, format!("{name} {}", ids.len()));
-                        world.set_passable(level, footing == Footing::None)?;
-                    }
-                    m.footing.insert(id, footing);
-                    ids.push(id);
-                }
-                if tree {
-                    m.trees.insert(name, ids);
-                } else {
-                    m.rocks.insert(name, ids);
-                }
-            }
-            self.models = Some(m);
+            self.models = Some(Models { crowns: p.models.crowns, ..Models::default() });
+            let one_by_one = p.models.sets.into_iter().flat_map(|(name, tree, set)| {
+                set.into_iter().map(move |(levels, footing)| (name.clone(), tree, levels, footing))
+            });
+            self.incoming = Some(Box::new(one_by_one));
             self.pieces = Some(PieceSpawner::new(&self.area));
             self.pocket_assets = p.pocket_assets;
             if let Some(prep_hab) = p.habitat_models {
@@ -523,6 +556,9 @@ impl LandLoader {
             if start.elapsed() >= budget {
                 return Ok(None);
             }
+        }
+        if !self.register_models(world, start, budget)? {
+            return Ok(None);
         }
         let (looks, ..) = self.prepared.as_ref().expect("prepared");
         let models = self.models.as_ref().expect("models");
@@ -584,7 +620,7 @@ impl LandLoader {
             cut_rock: pal.as_ref().map(|p| cut::CutRock::of(p, ground_layers.as_ref())).unwrap_or_default(),
             roles: pal.map_or(vec![], |p| p.roles),
             field_walls,
-            looks: Arc::new(looks),
+            looks,
         };
         let mut stream_settings = StreamSettings {
             voxel_size: solvane_areas::dungeon::VOXEL_M,
@@ -605,6 +641,34 @@ impl LandLoader {
         world.set_stream(Some(stream))?;
         self.stats = Some(LandStats { piece_meshes });
         Ok(self.stats.take())
+    }
+
+    /// The trees' and rocks' models into the world, one after the other
+    /// until `budget` is spent: whether all are in. In a frame someone sees,
+    /// no more than the card takes without a hitch.
+    fn register_models(&mut self, world: &mut World, start: std::time::Instant, budget: std::time::Duration) -> EngineResult<bool> {
+        let Some(incoming) = self.incoming.as_mut() else { return Ok(true) };
+        let models = self.models.as_mut().expect("models");
+        let most = if world.loading_shown() { usize::MAX } else { SEEN_VERTICES };
+        let mut vertices = 0;
+        for (name, tree, levels, footing) in incoming {
+            vertices += levels.iter().map(|(mesh, _)| mesh.vertex_count()).sum::<usize>();
+            let id = world.spawn_lod_prepared(levels)?;
+            seabed::spare_shadows(world, &name, id)?;
+            let ids = if tree { &mut models.trees } else { &mut models.rocks }.entry(name.clone()).or_default();
+            // (So the finders say what it is they found.)
+            for level in world.lod_levels(id)? {
+                world.set_name(level, format!("{name} {}", ids.len()));
+                world.set_passable(level, footing == Footing::None)?;
+            }
+            ids.push(id);
+            models.footing.insert(id, footing);
+            if vertices >= most || start.elapsed() >= budget || world.picture_budget_spent() {
+                return Ok(false);
+            }
+        }
+        self.incoming = None;
+        Ok(true)
     }
 }
 
@@ -948,19 +1012,21 @@ fn build_gpu_scatter_rule(
 /// Every region's recipe for a continent (`data/world/<continent>/biomes/`),
 /// with Engine's mesas as the landforms of those that have them.
 pub fn region_recipes(data: &Path, continent: &str, map: &WorldMap) -> EngineResult<RegionRecipes> {
-    RegionRecipes::load(data, continent, map, |m| {
-        Arc::new(MesaLandform(
-            Mesas::new(m.seed)
-                .scale(m.scale_m)
-                .cover(m.cover)
-                .height(m.height_m)
-                .tiers(m.tiers)
-                .cliff(m.cliff, m.cliff_m)
-                .talus(m.talus_m)
-                .ragged(m.ragged),
-        )) as Arc<dyn Landform>
-    })
-    .map_err(|e| EngineError::InvalidValue(e.to_string()))
+    RegionRecipes::load(data, continent, map, mesas_of).map_err(|e| EngineError::InvalidValue(e.to_string()))
+}
+
+/// Engine's mesas for a recipe that has them.
+pub fn mesas_of(m: &MesaSpec) -> Arc<dyn Landform> {
+    Arc::new(MesaLandform(
+        Mesas::new(m.seed)
+            .scale(m.scale_m)
+            .cover(m.cover)
+            .height(m.height_m)
+            .tiers(m.tiers)
+            .cliff(m.cliff, m.cliff_m)
+            .talus(m.talus_m)
+            .ragged(m.ragged),
+    ))
 }
 
 /// A continent with its region recipes: the land the game walks on.
@@ -1321,6 +1387,7 @@ pub fn piece_matrix(p: &Piece, size: Vec3, origin: Vec3) -> (Mat4, Vec3) {
 
 // ----------------------------------------------------------------- textures
 
+#[derive(engine_shelf::Keep)]
 pub struct Looks {
     layers: BTreeMap<String, (TextureLayer, f32, f32)>,
 }
@@ -2027,12 +2094,14 @@ fn add_fallen(out: &mut ModelSets) -> EngineResult<()> {
     Ok(())
 }
 
+#[derive(engine_shelf::Keep)]
 struct PreparedModels {
     sets: ModelSets<(PreparedMesh, f32)>,
     crowns: foliage::CrownMap,
 }
 
 fn prepare_models() -> EngineResult<PreparedModels> {
+    let _timed = crate::loading::timeline::span("trees and rocks");
     let mut crowns = foliage::CrownMap::new();
     let mut models = Vec::new();
     for (name, tree, variants) in generate_models(&mut crowns)? {

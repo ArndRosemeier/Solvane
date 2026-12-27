@@ -33,7 +33,7 @@ use std::path::Path;
 pub const FEATURES: [&str; 3] = ["meadow", "wood_edge", "wood"];
 
 /// `data/world/pocket_kinds.json`.
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct PocketKinds {
     #[serde(default)]
@@ -42,7 +42,7 @@ pub struct PocketKinds {
 }
 
 /// Terrain shaping specification in `data/world/pocket_kinds.json`.
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, engine_shelf::Keep)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum HabitatTerrainSpec {
     #[default]
@@ -62,7 +62,7 @@ pub enum HabitatTerrainSpec {
 }
 
 /// One kind of habitat pocket: its size and where it may appear.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct PocketKind {
     #[serde(default)]
@@ -89,7 +89,7 @@ pub struct PocketKind {
 }
 
 /// Where a pocket kind may appear. Every field is optional.
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct PocketRules {
     /// Slope range (rise per metre) at its middle.
@@ -118,7 +118,7 @@ pub struct PocketRules {
     pub field_edge: bool,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Cluster {
     pub extra: [u32; 2],
@@ -127,7 +127,7 @@ pub struct Cluster {
 
 /// A habitat profile: how one camp recipe (a group) chooses its home.
 /// `data/areas/habitats.json`, keyed by recipe id.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Habitat {
     #[serde(default)]
@@ -190,7 +190,7 @@ pub fn out_at(active: &[String], hour: f32) -> bool {
 pub const AVOIDS: [&str; 3] = ["town", "road", "camp"];
 
 /// How strongly a region's life gathers into neighbourhoods.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Clump {
     /// Size of the rich and poor stretches (m).
@@ -966,7 +966,7 @@ pub struct CampPad {
     pub radius_m: f32,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, engine_shelf::Keep)]
 struct ResolvedCampPad {
     at: P2,
     center_y: f32,
@@ -975,7 +975,7 @@ struct ResolvedCampPad {
 }
 
 /// Concrete, deterministically sampled terrain shaping for one habitat pocket.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, engine_shelf::Keep)]
 pub enum ResolvedHabitatTerrain {
     None,
     Mound {
@@ -1030,7 +1030,7 @@ pub enum HabitatPaint {
 
 /// A compiled habitat pocket ready for O(1) terrain shaping, ground painting,
 /// water queries, tree clearing, and streamed per-tile prop placement.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub struct ResolvedHabitatPocket {
     pub id: String,
     pub kind: String,
@@ -1713,7 +1713,7 @@ impl ResolvedHabitatPocket {
 
 /// Spatial bucket index over all compiled habitat pockets and camp pads,
 /// enabling O(1) terrain shaping, water, ground paint, and per-tile streaming.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, engine_shelf::Keep)]
 pub struct HabitatPocketPlan {
     pub pockets: Vec<ResolvedHabitatPocket>,
     pads: Vec<ResolvedCampPad>,

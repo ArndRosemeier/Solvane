@@ -66,7 +66,7 @@ pub(crate) fn read(file: &str, parts: &[PreparedMesh]) -> Vec<Footing> {
 }
 
 /// The bodies of a set of props by key.
-#[derive(Clone, Default)]
+#[derive(Clone, Default, engine_shelf::Keep)]
 pub struct PropBodies(BTreeMap<&'static str, Vec<Footing>>);
 
 impl PropBodies {

@@ -17,6 +17,7 @@ mod range;
 
 /// Mutate only via Stone::prepare. Sight, the walk raster and physics share
 /// the solids.
+#[derive(engine_shelf::Keep)]
 pub(in crate::dungeon) struct Stone {
     pieces: Vec<(PreparedMesh, Place)>,
     /// Ivy: near and far levels, one place.

@@ -9,6 +9,7 @@ pub(crate) const LEAF: Vec2 = Vec2::new(3., 6.);
 
 /// One leaf, hinged at -X, its foot at the origin's level. The other is
 /// the same leaf turned round, as with every double door.
+#[derive(engine_shelf::Keep)]
 pub(crate) struct Shutter {
     pub carved: Vec<PreparedMesh>,
     pub glass: Vec<PreparedMesh>,

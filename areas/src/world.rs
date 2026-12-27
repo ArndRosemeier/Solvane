@@ -23,7 +23,7 @@ pub use settlement::{
 
 pub type P2 = [f32; 2];
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct WorldMap {
     pub id: String,
     pub seed: u64,
@@ -78,14 +78,14 @@ pub struct WorldMap {
     valleys: Vec<crate::continent::valley::ValleySpec>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Frame {
     pub x: String,
     pub z: String,
     pub sea_level_m: f32,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct LandRules {
     pub blend_m: f32,
     pub relief_scale_m: f32,
@@ -94,7 +94,7 @@ pub struct LandRules {
     pub cliff_shore_m: f32,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Region {
     /// The bestiary zone id.
     pub id: String,
@@ -122,7 +122,7 @@ pub struct Region {
 
 /// A region's placeholder look: enough to tell the regions apart while
 /// walking, until each gets its biome recipe (W2).
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct RegionLook {
     /// 1 grass, 0 bare dry ground.
     pub green: f32,
@@ -151,7 +151,7 @@ impl Default for RegionLook {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Ridge {
     pub id: String,
     pub line: Vec<P2>,
@@ -159,7 +159,7 @@ pub struct Ridge {
     pub half_width_m: f32,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct River {
     pub id: String,
     pub name: String,
@@ -172,7 +172,7 @@ pub struct River {
 
 /// A small stream of the land's own drainage, traced from the land by the
 /// game's example `trace_brooks` into `brooks.json` beside the map.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Brook {
     pub id: String,
@@ -193,7 +193,7 @@ struct BrooksFile {
 
 /// A strip of ground ice and meltwater have worn level. The land comes down
 /// (or up) to it over `fade_m`; its height is the mean of the land it had.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Flat {
     pub id: String,
     pub line: [P2; 2],
@@ -202,7 +202,7 @@ pub struct Flat {
     pub fade_m: f32,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Lake {
     pub id: String,
     pub name: Option<String>,
@@ -216,20 +216,20 @@ pub struct Lake {
     pub rivers: Option<LakeRivers>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Island {
     pub at: P2,
     pub radius_m: f32,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct LakeRivers {
     #[serde(rename = "in")]
     pub inflow: Vec<String>,
     pub out: String,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Road {
     pub id: String,
     pub name: String,
@@ -247,7 +247,7 @@ pub struct Road {
     pub wind_m: f32,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Crossing {
     pub river: String,
     pub at: P2,
@@ -261,14 +261,14 @@ pub struct Crossing {
     pub clearance_m: Option<f32>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct MapRef {
     pub id: String,
     pub file: String,
     pub at: P2,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 pub struct Place {
     pub id: String,
     pub name: String,
@@ -333,7 +333,7 @@ pub struct Place {
 }
 
 /// A wall round a settlement.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 pub struct TownWall {
     /// palisade or stone.
     pub kind: String,
@@ -345,7 +345,7 @@ pub struct TownWall {
 
 /// A quarter of another people: a wedge round the settlement's centre, from
 /// `from` times its footprint outward.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 pub struct Quarter {
     pub culture: String,
     #[serde(default)]
@@ -361,7 +361,7 @@ pub struct Quarter {
 }
 
 /// A harbour: a point on the shore and the way out to sea (a unit vector, x east, z south).
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 pub struct Harbour {
     pub at: P2,
     pub out: P2,

@@ -39,7 +39,7 @@ pub(super) fn give(mut assets: PocketAssets) -> EngineResult<PocketAssets> {
     Ok(assets)
 }
 
-#[derive(Default)]
+#[derive(Default, engine_shelf::Keep)]
 pub(super) struct Bodies {
     pub(super) props: PropBodies,
     lods: BTreeMap<&'static str, Vec<Footing>>,

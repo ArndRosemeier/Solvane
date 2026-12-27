@@ -924,6 +924,7 @@ const LEAST_SKY_M: f32 = 5.0;
 
 /// Where a district has rock over the land, coarsely: per cell the height
 /// of the highest such rock, for the stream's `solid_above`.
+#[derive(engine_shelf::Keep)]
 pub struct RockPeaks {
     x0: f32,
     z0: f32,

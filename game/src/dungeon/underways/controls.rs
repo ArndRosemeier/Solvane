@@ -18,6 +18,7 @@ fn water() -> Color {
     rgb(38, 204, 194)
 }
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Plan(Vec<(PreparedMesh, Vec3, Motion)>);
 pub(super) struct Scene(Vec<Moving>);
 
@@ -28,7 +29,7 @@ struct Moving {
     last: f32,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, engine_shelf::Keep)]
 enum Motion {
     Still,
     Stroke,

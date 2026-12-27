@@ -144,7 +144,7 @@ struct Pond {
 }
 
 /// A raster over the continent's bounds.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, engine_shelf::Keep)]
 struct Grid {
     x0: f32,
     z0: f32,
@@ -352,6 +352,7 @@ fn edt_1d(f: &[f64]) -> Vec<f64> {
 }
 
 /// Segments of lines sorted into square buckets, for nearest-line queries.
+#[derive(engine_shelf::Keep)]
 struct Buckets {
     x0: f32,
     z0: f32,
@@ -455,6 +456,7 @@ fn in_box(b: &[f32; 4], x: f32, z: f32) -> bool {
 }
 
 /// A road as the land sees it: its line, densified, and its graded height.
+#[derive(engine_shelf::Keep)]
 pub struct RoadLine {
     pub id: String,
     pub class: String,
@@ -468,6 +470,7 @@ pub struct RoadLine {
 }
 
 /// A lake as the land sees it, with its surface as baked.
+#[derive(engine_shelf::Keep)]
 pub struct LakeShape {
     pub id: String,
     pub outline: Vec<P2>,
@@ -496,6 +499,7 @@ pub struct RoadNear {
 }
 
 /// An authored map set into the continent.
+#[derive(engine_shelf::Keep)]
 struct Patch {
     area: Arc<Area>,
     /// min x, min z, max x, max z in the continent's frame.
@@ -557,7 +561,7 @@ const FLOOD_LEVEE_FALL_M: f32 = 3.0;
 
 /// A place sunk under still water: its pad dug into a basin with humps
 /// and islands, and one flat water level in it.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, engine_shelf::Keep)]
 pub struct Flood {
     pub at: [f32; 2],
     pub radius_m: f32,
@@ -605,6 +609,7 @@ impl Flood {
 }
 
 /// The land of a whole continent.
+#[derive(engine_shelf::Keep)]
 pub struct Continent {
     circle: crate::embassies::Foundations,
     /// Where stars have come down ([`Self::craters`]).
@@ -691,9 +696,32 @@ pub struct Continent {
     relief_fields: Vec<(usize, recipes::ReliefSpec, Vec<f32>)>,
 }
 
+/// A [`Continent`] for the disk ([`engine_shelf`]): all but its landforms.
+#[derive(engine_shelf::Keep)]
+pub struct KeptContinent(Arc<Continent>);
+
+impl From<Arc<Continent>> for KeptContinent {
+    fn from(land: Arc<Continent>) -> Self {
+        KeptContinent(land)
+    }
+}
+
+impl KeptContinent {
+    /// The continent as it was, with the landform `make` builds for each
+    /// recipe that has mesas or mini mesas.
+    pub fn raise(mut self, make: impl Fn(&recipes::MesaSpec) -> Arc<dyn recipes::Landform>) -> Arc<Continent> {
+        if !self.0.recipes.stands() {
+            let land = Arc::get_mut(&mut self.0).expect("read back, and not yet given to anyone");
+            land.recipes.raise(make);
+        }
+        self.0
+    }
+}
+
 /// Where one region's landform may rise: a raster of the bias added to its
 /// mass (strongly negative outside the region and round roads, rivers,
 /// lakes, places and the coast), over the region's box.
+#[derive(engine_shelf::Keep)]
 struct MesaField {
     region: usize,
     /// The region's mini mesas ([`recipes::RegionRecipe::mini_mesas`]),
@@ -720,6 +748,7 @@ struct MesaField {
 /// butte stands on each cell (1-based, 0 none), and the level each one's
 /// ground is taken at (the smoothed land under its top), so its top lies
 /// level on a gentle hill instead of tilting with it.
+#[derive(engine_shelf::Keep)]
 struct Buttes {
     i0: usize,
     j0: usize,
@@ -785,6 +814,7 @@ impl BaseLattice {
 }
 
 /// A landform's rise eased round a gate, on a square raster.
+#[derive(engine_shelf::Keep)]
 struct EaseRaster {
     x0: f32,
     z0: f32,
@@ -860,6 +890,7 @@ fn lower_to_slope(v: &mut [f32], n: usize, step: f32) {
 }
 
 /// The level ground under a settlement or a camp ([`Continent::bake_pads`]).
+#[derive(engine_shelf::Keep)]
 struct Pad {
     at: P2,
     radius_m: f32,

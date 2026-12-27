@@ -10,6 +10,7 @@ use std::sync::Arc;
 const SEEN_M: f32 = 70.;
 
 /// A fall with its first sheet built, ready for the world.
+#[derive(engine_shelf::Keep)]
 pub(super) struct Prepared {
     recipe: Waterfall,
     fall: PreparedFall,

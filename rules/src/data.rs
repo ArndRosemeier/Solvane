@@ -63,7 +63,7 @@ pub enum ResistChannel {
 
 /// Every damage type an ability or attack can deal. Which defence applies to
 /// each one is data (`combat.json` → `damage_types`).
-#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum DamageType {
     Slash,
@@ -122,7 +122,7 @@ pub enum ArmorWeight {
     Plate,
 }
 
-#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum Rarity {
     /// Rusty, notched, cracked: what a mob carries for want of better

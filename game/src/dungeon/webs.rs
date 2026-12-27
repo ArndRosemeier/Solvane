@@ -72,6 +72,7 @@ impl Rocks {
     }
 }
 
+#[derive(engine_shelf::Keep)]
 struct Support {
     foot: Vec3,
     radius: f32,
@@ -123,7 +124,7 @@ pub(super) fn hold(w: &Warren, d: &Dress, props: &BTreeMap<String, PropLook>) ->
 }
 
 // Mutate only via Anchors::accept, so partial sets never reach the world.
-#[derive(Default)]
+#[derive(Default, engine_shelf::Keep)]
 pub(super) struct Anchors([Vec<Support>; 3]);
 
 impl Anchors {

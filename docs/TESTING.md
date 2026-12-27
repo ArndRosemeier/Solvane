@@ -1072,6 +1072,23 @@ steps wait for workers. For ordinary timing leave `ENGINE_VERIFY`,
 `SOLVANE_VERBOSE=1` prints a `start-up` line for every stage of loading, with its
 time and when it ended. `SOLVANE_DEMO=0` goes straight into the world.
 
+**`loading.log`** (beside `hitch.log`, written each time the world shows) has every phase the
+player waited for and every piece of work behind it, with its start and end counted from the
+moment the player pressed Play or Continue (work done behind the title room is before 0).
+
+`solvane --load-bench` loads a new character's world at Cinderwick as an entry does, without a
+window or a graphics card, and prints the same list (add its people: the watch, the smugglers and
+the townspeople, one after another). Run it twice with an empty `SOLVANE_SAVES` of its own: the
+first run is a first start after an update, the second reads what the first kept on disk
+(`game/src/shelf.rs`, up to 2 GB in `made` beside the saves, on Windows in
+`%LOCALAPPDATA%\Solvane\made`). On four slow cloud cores: 90 s and 6.5 s.
+
+Demos and verify runs do not use what is kept: they are other builds more often than not and
+would throw away what the player's next start needs. `SOLVANE_SHELF=1` with a `SOLVANE_SAVES` of
+its own lets one use it. `SOLVANE_SHELF=0` makes a played game do without. For the way in from the
+title: `SOLVANE_DEMO=title SOLVANE_TITLE_PICK=continue`, with `SOLVANE_TITLE_AT=<s>` for how long
+the room stands first.
+
 A change that should only make the land faster has to leave it the same land.
 `cargo run --release -p solvane_game --example land_cost` makes some of every
 kind of land without a graphics card (about a minute), and prints the seconds

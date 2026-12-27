@@ -104,7 +104,7 @@ pub const CIRCUIT: &[([f32; 2], Option<&str>)] = &[
     (START, None),
 ];
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, engine_shelf::Keep)]
 struct Site(Cloister);
 impl Site {
     fn point(self, u: f32, h: f32, v: f32) -> Vec3 {
@@ -193,6 +193,7 @@ fn leaf(s: Site, id: &'static str, at: [f32; 2], width: f32, mesh: Mesh) -> Part
 }
 
 /// Mutate only via Plan::prepare. All hosts share the same static collision.
+#[derive(engine_shelf::Keep)]
 pub struct Plan {
     stone: stone::Stone,
     light: light::Light,
@@ -202,7 +203,7 @@ pub struct Plan {
     fittings: Joinery,
     rules: SiteRules,
 }
-#[derive(Clone)]
+#[derive(Clone, engine_shelf::Keep)]
 pub struct SiteRules {
     site: Site,
     cover: BuiltCover,

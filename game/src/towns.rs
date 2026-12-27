@@ -378,6 +378,7 @@ struct MapTown {
 }
 
 // Mutate only via MapTowns::prepare. Both queries see exactly the same town.
+#[derive(engine_shelf::Keep)]
 struct PreparedCover {
     sight: crate::space::TownCover,
     walk: Vec<Arc<crate::nav::WalkMap>>,
@@ -858,7 +859,6 @@ impl MapTowns {
         if let Some(reason) = &planned.opening_error {
             return Err(EngineError::InvalidValue(reason.clone()));
         }
-        let plan = &planned.plan;
         let work = self.land.map.places[self.towns[k].place].local_work;
         // Kept masonry at working ports and refuges. At the old-town default
         // pale lichen covers even the dressed stone around the entrances.
@@ -867,10 +867,29 @@ impl MapTowns {
         {
             look.age = look.age.min(0.10);
         }
+        let id = &self.land.map.places[self.towns[k].place].id;
+        let print = self.land.craters().print().and(format!("{look:?}").as_bytes());
+        let (town, art, lights, cover) =
+            crate::shelf::fetch(&format!("town {id}"), print, || self.build(k, planned, work, look))?;
+        if let Some(d) = self.canopies.iter().find(|d| d.site.town == self.towns[k].place) {
+            d.make_walkable()?;
+        }
+        self.towns[k].cover.get_or_init(|| cover);
+        Ok((town, art, lights))
+    }
+
+    /// All of [`Self::prepare`], anew.
+    fn build(
+        &self,
+        k: usize,
+        planned: &Planned,
+        work: Option<solvane_areas::world::LocalWork>,
+        look: TownLook,
+    ) -> EngineResult<(PreparedTown, Option<landmarks::Art>, InsideLights, PreparedCover)> {
+        let (id, plan) = (&self.land.map.places[self.towns[k].place].id, &planned.plan);
         let height = |x: f64, z: f64| self.land.height(x as f32, z as f32) as f64;
         let town = prepare_town(plan, &height, look, true)?;
         let mut lights = InsideLights::of(plan);
-        let id = &self.land.map.places[self.towns[k].place].id;
         let mut art = if let Some(d) = self.canopies.iter().find(|d| d.site.town == self.towns[k].place) {
             Some(landmarks::Art::canopy(d.prepare(&self.land)?))
         } else if id == crate::pineward::TOWN {
@@ -890,20 +909,17 @@ impl MapTowns {
             lights.steam.extend_from_slice(&h.steam);
             lights.doors.extend_from_slice(&h.doors);
         }
-        self.towns[k].cover.get_or_init(|| {
-            let solids = town_solids_on(plan, look.interiors, &height);
-            let floor = |x, z| {
-                self.concord
-                    .and_then(|span| span.deck(x, z))
-                    .unwrap_or_else(|| self.ground_under([x, self.land.height(x, z), z]))
-            };
-            let mut cover = art.as_ref()
-                .unwrap_or(&landmarks::Art::default())
-                .prepare_cover(solids, floor);
-            self.guard_drops(k, &mut cover);
-            cover
-        });
-        Ok((town, art, lights))
+        let solids = town_solids_on(plan, look.interiors, &height);
+        let floor = |x, z| {
+            self.concord
+                .and_then(|span| span.deck(x, z))
+                .unwrap_or_else(|| self.ground_under([x, self.land.height(x, z), z]))
+        };
+        let mut cover = art.as_ref()
+            .unwrap_or(&landmarks::Art::default())
+            .prepare_cover(solids, floor);
+        self.guard_drops(k, &mut cover);
+        Ok((town, art, lights, cover))
     }
 
     /// Never start or wait for a town build in a mob's movement order.
@@ -950,6 +966,13 @@ impl MapTowns {
         let places = &self.land.map.places;
         let k = self.towns.iter().position(|t| places[t.place].id == id)?;
         self.planned(k)
+    }
+
+    /// [`Self::plan_of`] if it is there already.
+    pub fn known_plan(&self, id: &str) -> Option<Arc<Planned>> {
+        let places = &self.land.map.places;
+        let town = self.towns.iter().find(|t| places[t.place].id == id)?;
+        town.planned.get()?.clone()
     }
 
     /// The nearest town whose reach holds (x, z).
@@ -1039,7 +1062,7 @@ pub fn in_building(b: &TownBuilding, a: f64, y: f64, into: f64) -> Vec3 {
 
 /// A clear opening in metres. The sill centre is at floor height. Yaw
 /// points into the room, clockwise from +Z as for the walking controller.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, engine_shelf::Keep)]
 pub struct DoorSite {
     pub at: Vec3,
     pub yaw_deg: f32,
@@ -1120,7 +1143,7 @@ fn light_inside(world: &mut World, lights: &InsideLights, here: &mut Here) -> En
 /// Where the fires burn and the lanterns hang in a town's open buildings
 /// (world metres). Working it out furnishes every open building again, so
 /// it is done where the town is built, not on the frame that lights it.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, engine_shelf::Keep)]
 pub struct InsideLights {
     pub fires: Vec<Vec3>,
     pub lanterns: Vec<Vec3>,
@@ -1627,6 +1650,7 @@ impl NearTowns {
         let (towns, look) = (self.towns.clone(), self.look());
         let shelf = self.livestock.as_ref().map(|l| l.shelf());
         let build = engine::parallel::spawn_background("solvane-town", move || {
+            let _timed = crate::loading::timeline::span(format!("town {k}"));
             let Some(planned) = towns.planned(k) else {
                 return Ok(None);
             };
@@ -1646,6 +1670,11 @@ impl NearTowns {
         .map_err(|e| EngineError::InvalidValue(format!("a town's thread: {e}")))?;
         self.stage[k] = Stage::Building(build);
         Ok(())
+    }
+
+    /// Whether a town is being handed over: that is enough for a frame.
+    pub fn arriving(&self) -> bool {
+        self.stage.iter().any(|s| matches!(s, Stage::Arriving(..) | Stage::Finishing(..)))
     }
 
     /// Only wait for towns the arrival camera can see. An old town
@@ -1689,11 +1718,14 @@ impl NearTowns {
             return Ok((Vec::new(), true));
         }
         let t = std::time::Instant::now();
-        let slice = Self::loading_slice(budget);
+        // (Behind the title room the frames are seen.)
+        let covered = world.loading_shown();
+        let slice = if covered { Self::loading_slice(budget) } else { HandOver::default() };
         let mut came = Vec::new();
         let done = loop {
-            // One slice of an arriving town a call: the renderer uploads it
-            // in the next frame (many slices in one frame held it for 5 s).
+            // One slice of an arriving town a call where the frame is seen:
+            // the renderer uploads it in the next one. (Behind the loading
+            // screen it uploads over as many frames as it needs.)
             let sliced = (self.stage.iter()).any(|s| matches!(s, Stage::Arriving(..)));
             came.extend(self.update_slice(world, &[feet], Some(slice))?);
             if !self.pending_near(feet) {
@@ -1701,7 +1733,7 @@ impl NearTowns {
             }
             let building =
                 (self.stage.iter()).any(|s| matches!(s, Stage::Building(b) if !b.is_finished()));
-            if building || sliced || t.elapsed() >= budget {
+            if building || (sliced && !covered) || t.elapsed() >= budget {
                 break false;
             }
         };

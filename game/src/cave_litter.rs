@@ -158,23 +158,21 @@ fn tilt(yaw_deg: f32, rise: [f32; 2]) -> (f32, f32) {
     (-ahead.atan().to_degrees(), aside.atan().to_degrees())
 }
 
-type Variant = (LitterKind, usize);
+pub(super) type Variant = (LitterKind, usize);
+/// Where the pieces of one model lie.
+pub(super) type Batch = (Variant, Vec<Place>);
+/// The models of a dungeon's litter.
+pub(super) type New = std::collections::BTreeMap<Variant, Vec<(PreparedMesh, f32)>>;
 
-/// One model per variant for the whole world. Mutate only via prepare_litter.
-#[derive(Default)]
-pub(super) struct Models {
-    variants: std::collections::BTreeMap<LitterKind, Vec<Lie>>,
-    meshes: std::collections::BTreeMap<Variant, Vec<(PreparedMesh, f32)>>,
-}
-
-/// Shared GPU owners live as long as these permanent dungeons. Mutate only via Plan::spawn.
+/// Shared GPU owners live as long as these permanent dungeons. Mutate only via [`spawn_batch`].
 #[derive(Default)]
 pub(super) struct Owners(std::collections::BTreeMap<Variant, LodId>);
 
-#[derive(Default)]
+#[derive(Default, engine_shelf::Keep)]
 pub(super) struct Plan {
-    batches: Vec<(Variant, Vec<Place>)>,
+    batches: Vec<Batch>,
     blocks: Vec<(Place, Vec3)>,
+    models: New,
 }
 
 /// Whether something `size` metres across at `p` lies over the rim of a
@@ -197,10 +195,9 @@ pub(super) fn prepare_litter(
     keep_clear: &[(Vec3, f32)],
     rock: &Stones,
     land: &dyn Fn(f32, f32) -> f32,
-    bank: &mut Models,
 ) -> EngineResult<Plan> {
     let things: Vec<&Thing> = rock.strewn.things.values().collect();
-    let all: Vec<Litter> = engine::parallel::on_background_threads(|| litter(warren, &rock.strewn))
+    let all: Vec<Litter> = litter(warren, &rock.strewn)
         .into_iter()
         .map(|mut l| {
             // At a mouth the land's own cut may lie below the carve's floor.
@@ -225,36 +222,19 @@ pub(super) fn prepare_litter(
             LitterKind::Thing(i) => Some(things[i]),
             _ => None,
         };
-        let models = match bank.variants.entry(kind) {
-            std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
-            std::collections::btree_map::Entry::Vacant(e) => {
-                let mut models = vec![];
-                if let Some(t) = thing {
-                    let lie = Lie { across: t.across_m, sink: t.sink, rolls: t.rolls };
-                    models.push((thing_levels(&t.model)?, lie));
-                }
-                for &(pieces, seed) in stones(kind) {
-                    let mut mesh = stone(pieces, seed)?;
-                    crate::dungeon::pale_stone()?.apply_triplanar(&mut mesh)?;
-                    models.push((
-                        vec![(mesh.prepare(), seen_m(kind))],
-                        Lie {
-                            across: 1.0,
-                            sink: 0.08,
-                            rolls: false,
-                        },
-                    ));
-                }
-                let mut lies = vec![];
-                for (i, (levels, lie)) in models.into_iter().enumerate() {
-                    bank.meshes.insert((kind, i), levels);
-                    lies.push(lie);
-                }
-                e.insert(lies)
-            }
-        };
+        let mut models = vec![];
+        if let Some(t) = thing {
+            let lie = Lie { across: t.across_m, sink: t.sink, rolls: t.rolls };
+            models.push((thing_levels(&t.model)?, lie));
+        }
+        for &(pieces, seed) in stones(kind) {
+            let mut mesh = stone(pieces, seed)?;
+            crate::dungeon::pale_stone()?.apply_triplanar(&mut mesh)?;
+            let lie = Lie { across: 1.0, sink: 0.08, rolls: false };
+            models.push((vec![(mesh.prepare(), seen_m(kind))], lie));
+        }
         let n = models.len();
-        for (v, &lie) in models.iter().enumerate() {
+        for (v, (levels, lie)) in models.into_iter().enumerate() {
             let places: Vec<Place> = mine
                 .iter()
                 .filter(|l| l.variant as usize % n == v)
@@ -286,6 +266,7 @@ pub(super) fn prepare_litter(
             if places.is_empty() {
                 continue;
             }
+            plan.models.insert((kind, v), levels);
             plan.batches.push(((kind, v), places));
         }
         // A fallen block stops a walker.
@@ -303,32 +284,23 @@ pub(super) fn prepare_litter(
 }
 
 impl Plan {
-    pub(super) fn spawn(
-        self,
-        world: &mut World,
-        models: &mut Models,
-        owners: &mut Owners,
-    ) -> EngineResult<usize> {
-        let mut pieces = 0;
-        for (variant, places) in self.batches {
-            if let Some(owner) = owners.0.get(&variant) {
-                world.spawn_lod_like(*owner, &places)?;
-            } else {
-                let levels = models
-                    .meshes
-                    .remove(&variant)
-                    .expect("prepared litter model");
-                let owner = world.spawn_lod_prepared(levels)?;
-                world.set_lod_places(owner, &places)?;
-                owners.0.insert(variant, owner);
-            }
-            pieces += places.len();
-        }
-        for (at, half) in self.blocks {
-            world.add_collider_box(at, half)?;
-        }
-        Ok(pieces)
+    /// Batch by batch, each on its own.
+    pub(super) fn parts(self) -> (Vec<Batch>, New, Vec<(Place, Vec3)>) {
+        (self.batches, self.models, self.blocks)
     }
+}
+
+/// The pieces of one model on a dungeon's floors, into the world. `new`, the
+/// model, is only used when no dungeon before had any of it.
+pub(super) fn spawn_batch(world: &mut World, (variant, places): Batch, new: Option<Vec<(PreparedMesh, f32)>>, owners: &mut Owners) -> EngineResult<()> {
+    if let Some(owner) = owners.0.get(&variant) {
+        world.spawn_lod_like(*owner, &places)?;
+        return Ok(());
+    }
+    let owner = world.spawn_lod_prepared(new.expect("prepared litter model"))?;
+    world.set_lod_places(owner, &places)?;
+    owners.0.insert(variant, owner);
+    Ok(())
 }
 
 #[cfg(test)]
@@ -431,24 +403,19 @@ mod tests {
     fn two_caves_share_a_model_but_keep_their_own_places() {
         let mut world = World::new();
         let mut owners = Owners::default();
-        let mut models = Models::default();
         let variant = (LitterKind::Thing(0), 0);
-        models.meshes.insert(
-            variant,
-            vec![(
-                Shape::box_at((0., 0., 0.), (1., 1., 1.), rgb(255, 255, 255))
-                    .unwrap()
-                    .prepare(),
-                35.0,
-            )],
-        );
+        let cube = Shape::box_at((0., 0., 0.), (1., 1., 1.), rgb(255, 255, 255)).unwrap().prepare();
         for n in 1..=2 {
             let plan = Plan {
                 batches: vec![(variant, vec![Place::default(); n])],
                 blocks: vec![],
+                models: [(variant, vec![(cube.clone(), 35.0)])].into(),
             };
-            assert_eq!(plan.spawn(&mut world, &mut models, &mut owners).unwrap(), n);
-            assert!(models.meshes.is_empty());
+            let (batches, mut models, _) = plan.parts();
+            for batch in batches {
+                let model = models.remove(&batch.0);
+                spawn_batch(&mut world, batch, model, &mut owners).unwrap();
+            }
             assert_eq!(owners.0.len(), 1);
         }
         assert_eq!(world.entity_count(), 2);
@@ -456,8 +423,6 @@ mod tests {
         let play = concat!(include_str!("main.rs"), include_str!("play_loop.rs"));
         assert!(!play.contains("spawn_dungeon("));
         assert!(!play.contains("prepare_litter("));
-        assert!(play.contains("caves.spawn_next("));
-        assert!(play.contains("dressing_job.poll()"));
         assert!(!play.contains("camps::dress_with_props("));
         let land = include_str!("land.rs")
             .split("impl LandLoader {")

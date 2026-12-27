@@ -11,7 +11,7 @@ const REACH_M: f32 = 90.0;
 /// How far the crag's edge wanders in and out (metres).
 const WANDER_M: f32 = 2.6;
 
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct OpenAir {
     /// The pieces under the sky: level chambers and the ways between them.
@@ -24,7 +24,7 @@ pub struct OpenAir {
     pub spans: Vec<String>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Ledge {
     /// The piece whose floor this is.

@@ -15,7 +15,7 @@ pub const VALVE: &str = "underways/sluice";
 pub const GRILLE: &str = "underways/grille";
 const NAME: &str = "brass sluice valve";
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, engine_shelf::Keep)]
 struct Site {
     wheel: Vec3,
     float: Vec3,
@@ -110,6 +110,7 @@ pub fn install(host: &mut Host, w: &Warren) -> Result<(), String> {
     )
 }
 
+#[derive(engine_shelf::Keep)]
 pub struct Prepared {
     site: Site,
     stand: PreparedMesh,

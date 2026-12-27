@@ -3,7 +3,7 @@
 use super::{smoothstep, Continent};
 use serde::Deserialize;
 
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum Style {
     Forge,
@@ -11,7 +11,7 @@ pub enum Style {
     Underroots,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize)]
+#[derive(Clone, Copy, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum Facing {
     East,
@@ -20,7 +20,7 @@ pub enum Facing {
     West,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Site {
     pub name: String,
@@ -30,7 +30,7 @@ pub struct Site {
     pub rise_m: f32,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, engine_shelf::Keep)]
 pub struct Hold {
     pub town: usize,
     pub style: Style,

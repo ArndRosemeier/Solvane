@@ -15,12 +15,14 @@ const LINGER_M: f32 = 8.;
 const EVERY_M: f32 = 5.5;
 const HAZE_EVERY_M: f32 = 11.;
 
+#[derive(engine_shelf::Keep)]
 pub struct Embers {
     /// Along the run, where nearness is asked.
     path: Vec<Vec3>,
     near_m: f32,
     embers: Vec<ParticleEmitter>,
     haze: Vec<LocalFog>,
+    #[keep(anew)]
     shown: Option<(Vec<EmitterId>, Vec<LocalFogId>)>,
 }
 

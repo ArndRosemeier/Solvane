@@ -24,6 +24,7 @@ pub const CELL_M: f32 = 0.5;
 
 /// Field pieces or a prepared town's ground-level obstacles.
 /// Mutate only via WalkMap's construction methods before publication.
+#[derive(engine_shelf::Keep)]
 pub struct WalkMap {
     min: [f32; 2],
     nx: usize,

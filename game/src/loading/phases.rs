@@ -132,7 +132,9 @@ static REACHED: AtomicU8 = AtomicU8::new(0);
 
 /// The loading has come to `phase` (cheap: call it every frame of the phase).
 pub fn tell(phase: Phase) {
-    REACHED.store(phase as u8 + 1, Ordering::Relaxed);
+    if REACHED.swap(phase as u8 + 1, Ordering::Relaxed) != phase as u8 + 1 {
+        super::timeline::reached(phase);
+    }
 }
 
 /// The phase the loading has come to.

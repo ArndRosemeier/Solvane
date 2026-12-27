@@ -29,6 +29,7 @@ pub(crate) use landmarks::briar::moving as beating_briar;
 pub(crate) use landmarks::conclave::moving as drowned_conclave;
 pub(crate) use landmarks::fang::material as reverse_current;
 pub mod embers;
+pub mod furnish;
 pub mod spill;
 pub mod tide;
 pub mod underways;
@@ -406,8 +407,6 @@ pub struct DungeonProps {
     meshes: BTreeMap<String, Vec<PreparedMesh>>,
     /// What of each prop stops a walker, read off its model.
     bodies: BTreeMap<String, Vec<Footing>>,
-    /// Mutate only via bind_pockets after the land worker returns.
-    pending: Vec<String>,
 }
 
 impl Dressing {
@@ -434,92 +433,27 @@ impl Dressing {
 impl DungeonProps {
     /// Single authored dungeon, including standalone calibration.
     pub fn load(looks: &DungeonLooks, dir: &Path) -> EngineResult<Self> {
-        Self::prepare(looks, dir, &mut BTreeMap::new(), &mut None, false)
-    }
-
-    /// The game decodes each unique dungeon model once. Surface models
-    /// already on the land worker are linked when that worker returns.
-    pub fn load_all(looks: &[DungeonLooks], dir: &Path) -> EngineResult<Vec<Self>> {
-        let wanted: BTreeMap<String, &PropLook> = looks
-            .iter()
-            .flat_map(|l| l.dressing.props.values())
-            .filter(|look| !look.file.is_empty())
-            .map(|look| (look.model(), look))
-            .collect();
-        let wanted: Vec<_> = wanted.into_iter().collect();
-        let mut files: Models = engine::parallel::on_background_threads(|| {
-            build_all(&wanted, |(model, look)| Ok((model.clone(), look.model_and_body(dir)?)))
-        })?
-        .into_iter()
-        .collect();
-        let mut rocks = None;
-        looks
-            .iter()
-            .map(|l| Self::prepare(l, dir, &mut files, &mut rocks, true))
-            .collect()
-    }
-
-    fn prepare(
-        looks: &DungeonLooks,
-        dir: &Path,
-        files: &mut Models,
-        rocks: &mut Option<webs::Rocks>,
-        defer: bool,
-    ) -> EngineResult<Self> {
         let d = &looks.dressing;
         d.validate()?;
+        let mut files: Models = BTreeMap::new();
         let (mut meshes, mut bodies) = (BTreeMap::new(), BTreeMap::new());
-        let mut pending = Vec::new();
         for (name, look) in &d.props {
-            if look.file.is_empty() {
+            let (parts, body) = if look.file.is_empty() {
                 let rel = hollow::prop_path(name)?;
-                if defer {
-                    pending.push(name.clone());
-                } else {
-                    let parts = crate::pockets::load_scene_prop(&dir.join(rel), dir, name)?;
-                    bodies.insert(name.clone(), prop_bodies::read(rel, &parts));
-                    meshes.insert(name.clone(), parts);
-                }
+                let parts = crate::pockets::load_scene_prop(&dir.join(rel), dir, name)?;
+                let body = prop_bodies::read(rel, &parts);
+                (parts, body)
             } else {
                 let model = look.model();
                 if !files.contains_key(&model) {
                     files.insert(model.clone(), look.model_and_body(dir)?);
                 }
-                let (parts, body) = files[&model].clone();
-                meshes.insert(name.clone(), parts);
-                bodies.insert(name.clone(), body);
-            }
+                files[&model].clone()
+            };
+            meshes.insert(name.clone(), parts);
+            bodies.insert(name.clone(), body);
         }
-        Ok(Self {
-            meshes,
-            bodies,
-            pending,
-            rocks: webs::Rocks::prepare(d, rocks)?,
-        })
-    }
-
-    /// Share all prepared material parts, including webs' translucency.
-    /// No file access or fallback decoding on the frame thread.
-    pub fn bind_pockets(
-        all: &mut [Self],
-        pockets: Option<&crate::pockets::PocketAssets>,
-        camps: Option<&prop_bodies::CampProps>,
-    ) -> EngineResult<()> {
-        for props in all {
-            for name in props.pending.drain(..) {
-                let camp = |p: &prop_bodies::CampProps| {
-                    let body = p.bodies.get(&name).cloned().unwrap_or_default();
-                    Some((p.meshes.get(name.as_str())?.clone(), body))
-                };
-                let (parts, body) = camps
-                    .and_then(camp)
-                    .or_else(|| pockets.and_then(|p| Some((p.prop_prepared(&name)?, p.prop_body(&name)))))
-                    .ok_or_else(|| bad(format!("missing prepared dungeon prop {name:?}")))?;
-                props.bodies.insert(name.clone(), body);
-                props.meshes.insert(name, parts);
-            }
-        }
-        Ok(())
+        Ok(Self { meshes, bodies, rocks: webs::Rocks::prepare(d, &mut None)? })
     }
 }
 
@@ -653,6 +587,7 @@ fn dust_in(lamp: &Lamp) -> Option<LocalFog> {
 }
 
 /// What a dungeon put into Engine.
+#[derive(Default)]
 pub struct DungeonShown {
     pub ladders: Vec<ladder::Ladder>,
     pub rotors: Vec<tide::Rotor>,
@@ -705,22 +640,9 @@ pub fn spawn_dungeon(
     land: &(dyn Fn(f32, f32) -> f32 + Sync),
     suppressed_braziers: &BTreeSet<String>,
 ) -> EngineResult<DungeonShown> {
-    let mut batch = DressingBatch::default();
-    batch.prepare(warren, looks, land, suppressed_braziers)?;
-    batch.spawn_next(world, warren, props)
-}
-
-/// All generated cave geometry, in canonical map order. Mutate only via
-/// prepare on a worker and spawn_next on the world owner.
-#[derive(Default)]
-pub struct DressingBatch {
-    models: crate::cave_litter::Models,
-    owners: crate::cave_litter::Owners,
-    pending: std::collections::VecDeque<PreparedCave>,
-    /// Registered once for all caves: Engine holds a few dozen materials,
-    /// not one for every dungeon of the world.
-    materials: BTreeMap<&'static str, CustomMaterialId>,
-    falls: Option<std::sync::Arc<engine_waterfalls::WaterfallMaterial>>,
+    let cave = PreparedCave::prepare(warren, looks, land, suppressed_braziers)?;
+    let coming = furnish::Coming::new(warren, cave, props);
+    coming.all(world, &mut furnish::Kept::default())
 }
 
 /// The material kept under `name`, registered the first time a cave needs it.
@@ -738,6 +660,8 @@ fn shared_material(
     Ok(id)
 }
 
+/// A dungeon's furnishing, worked out on a thread.
+#[derive(engine_shelf::Keep)]
 struct PreparedCave {
     ladders: Vec<ladder::Prepared>,
     /// Surfaces with a moving material of their own.
@@ -749,7 +673,6 @@ struct PreparedCave {
     spills: Vec<spill::Prepared>,
     reveal: Option<underways::Prepared>,
     grille: Option<underways::sluice::Prepared>,
-    id: String,
     seen: f32,
     lamps: Vec<Lamp>,
     fires: Vec<(&'static str, Vec3)>,
@@ -1028,14 +951,13 @@ fn owned(stands: BTreeMap<&str, Vec<Place>>) -> Vec<(String, Vec<Place>)> {
     (stands.into_iter()).map(|(name, places)| (name.to_owned(), places)).collect()
 }
 
-impl DressingBatch {
-    pub fn prepare(
-        &mut self,
+impl PreparedCave {
+    fn prepare(
         warren: &Warren,
         looks: &DungeonLooks,
         land: &(dyn Fn(f32, f32) -> f32 + Sync),
         suppressed_braziers: &BTreeSet<String>,
-    ) -> EngineResult<()> {
+    ) -> EngineResult<Self> {
         let (mut glows, mut surfaces) = (Vec::new(), Vec::new());
         let mut hearths = Hearths::default();
         let (lights, dress) = (&looks.lights, &looks.dressing);
@@ -1147,13 +1069,13 @@ impl DressingBatch {
         }
         let keep_clear = litter_clearance(warren, dress, &stands, &solids, &spots, &anchors);
         let rock = looks.stone.as_ref().ok_or_else(|| bad("looks need DungeonLooks::for_warren"))?;
-        let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, rock, land, &mut self.models)?;
+        let litter = crate::cave_litter::prepare_litter(warren, &keep_clear, rock, land)?;
         let flames = fire_meshes(lights, &mut glows, &blazes, coals)?;
         prepare_bridges(warren, &mut surfaces, &mut solids)?;
         let bodies = stops::of_built(warren, land, (&glows, &surfaces, &rotors), &solids)?;
         let mut waters = pool_waters(warren)?;
         spill::foam(&falls, &mut waters)?;
-        self.pending.push_back(PreparedCave {
+        Ok(PreparedCave {
             ladders: town_ladders(warren, &mut surfaces, &mut lamps)?,
             live,
             until,
@@ -1162,7 +1084,6 @@ impl DressingBatch {
             spills: falls.into_iter().map(spill::Prepared::new).collect::<EngineResult<_>>()?,
             reveal,
             grille: underways::sluice::Prepared::prepare(warren)?,
-            id: warren.id().to_owned(),
             seen: dress.seen_m,
             lamps,
             fires,
@@ -1176,146 +1097,7 @@ impl DressingBatch {
             glows,
             surfaces,
             waters,
-        });
-        Ok(())
-    }
-
-    pub fn spawn_next(
-        &mut self,
-        world: &mut World,
-        warren: &Warren,
-        props: &DungeonProps,
-    ) -> EngineResult<DungeonShown> {
-        if self.pending.front().is_none_or(|c| c.id != warren.id()) {
-            return Err(bad(format!(
-                "missing prepared dressing for {}",
-                warren.id()
-            )));
-        }
-        if !props.pending.is_empty() {
-            return Err(bad(
-                "bind the land's prepared dungeon props before spawning",
-            ));
-        }
-        let mut shown = DungeonShown {
-            ladders: vec![],
-            rotors: vec![],
-            until: vec![],
-            spills: vec![],
-            embers: embers::of(warren),
-            reveal: None,
-            grille: None,
-            lamps: vec![],
-            entities: vec![],
-            props: 0,
-            litter: 0,
-            fires: vec![],
-        };
-        let PreparedCave {
-            ladders,
-            live,
-            until,
-            drops,
-            rotors,
-            spills,
-            reveal,
-            grille,
-            id: _,
-            seen,
-            lamps,
-            fires,
-            anchors,
-            litter,
-            stands,
-            solids,
-            bodies,
-            rings,
-            flames,
-            glows,
-            surfaces,
-            waters,
-        } = self.pending.pop_front().expect("checked above");
-        shown.embers.extend(drops);
-        let always = live.into_iter().map(|l| (l, None));
-        for (landmarks::Live { mesh, at, name, material }, quest) in always.chain(until.into_iter().map(|(l, q)| (l, Some(q)))) {
-            let id = world.place_prepared(mesh, at)?;
-            let mat = shared_material(world, &mut self.materials, name, || material)?;
-            world.set_custom_material(id, mat)?;
-            world.set_casts_shadow(id, false)?;
-            shown.entities.push(id);
-            shown.until.extend(quest.map(|q| (id, q)));
-        }
-        if let Some(gate) = grille {
-            shown.grille = Some(gate.spawn(world, &mut shown.entities)?);
-        }
-        if let Some(view) = reveal {
-            let water = hoist::water_for(&mut self.falls, world)?.clone();
-            shown.reveal = Some(view.spawn(world, &mut shown.entities, water)?);
-        }
-        for fall in spills {
-            let water = hoist::water_for(&mut self.falls, world)?.clone();
-            shown.spills.push(fall.spawn(water));
-        }
-        for wheel in rotors {
-            let rotor = wheel.spawn(world)?;
-            shown.entities.push(rotor.entity);
-            shown.rotors.push(rotor);
-        }
-        for prepared in ladders {
-            let ladder = prepared.spawn(world)?;
-            shown.entities.push(ladder.lid);
-            shown.ladders.push(ladder);
-        }
-        shown.fires = fires;
-        for (mesh, at) in rings {
-            shown.entities.push(world.place_prepared(mesh, at)?);
-        }
-        if !flames.is_empty() {
-            let burning = shared_material(world, &mut self.materials, "fire", fires::material)?;
-            for (hull, at) in flames {
-                let id = world.place_prepared(hull, at)?;
-                world.set_custom_material(id, burning)?;
-                world.set_casts_shadow(id, false)?;
-                shown.entities.push(id);
-            }
-        }
-        for lamp in lamps {
-            if let Some(dust) = dust_in(&lamp) {
-                world.local_fog_mut().spawn(dust)?;
-            }
-            shown.lamps.push(world.add_lamp(lamp)?);
-        }
-        if let Some(rocks) = &props.rocks {
-            anchors.spawn(world, rocks, seen)?;
-        }
-        shown.litter = litter.spawn(world, &mut self.models, &mut self.owners)?;
-        for (name, places) in stands {
-            world.add_solids(prop_bodies::solids(&props.bodies[&name], &places))?;
-            for mesh in &props.meshes[&name] {
-                let lod = world.spawn_lod_prepared(vec![(mesh.clone(), seen)])?;
-                for level in world.lod_levels(lod)? {
-                    world.set_name(level, name.as_str());
-                    world.set_passable(level, props.bodies[&name].is_empty())?;
-                }
-                world.set_lod_places(lod, &places)?;
-            }
-            shown.props += places.len();
-        }
-        for (place, half) in solids {
-            world.add_collider_box(place, half)?;
-        }
-        world.add_solids(bodies)?;
-        for (mesh, places) in glows {
-            let id = world.spawn_lod_prepared(vec![(mesh, seen)])?;
-            world.set_lod_places(id, &places)?;
-        }
-        for (mesh, at) in surfaces {
-            shown.entities.push(world.place_prepared(mesh, at)?);
-        }
-        for water in waters {
-            world.add_still_water(water)?;
-        }
-        Ok(shown)
+        })
     }
 }
 
@@ -1810,10 +1592,10 @@ mod tests {
     #[test]
     fn caves_share_their_fire_and_register_it_once() {
         let mut world = World::new();
-        let mut batch = DressingBatch::default();
+        let mut materials = BTreeMap::new();
         for _ in 0..100 {
-            shared_material(&mut world, &mut batch.materials, "fire", fires::material).unwrap();
-            shared_material(&mut world, &mut batch.materials, "reverse current", landmarks::fang::material).unwrap();
+            shared_material(&mut world, &mut materials, "fire", fires::material).unwrap();
+            shared_material(&mut world, &mut materials, "reverse current", landmarks::fang::material).unwrap();
         }
         assert_eq!(world.custom_material_count(), 2);
         let (code, _) = include_str!("dungeon.rs").split_once("mod tests {").unwrap();

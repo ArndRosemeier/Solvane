@@ -5,6 +5,7 @@ use crate::title::{lathe, Facing};
 use engine::prelude::*;
 use solvane_areas::dungeon::HazardPhase;
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Wards(Site, Vec<(PreparedMesh, PreparedMesh)>);
 impl Wards {
     pub(super) fn prepare(s: Site, cover: &BuiltCover) -> EngineResult<Self> {

@@ -50,6 +50,7 @@ impl Settings {
     }
 }
 
+#[derive(engine_shelf::Keep)]
 pub struct Cache {
     pub id: String,
     pub at: [f32; 3],

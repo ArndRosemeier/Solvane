@@ -62,6 +62,7 @@ impl Site {
 }
 
 /// Mutate only via Plan::prepare, then share the cover with every host.
+#[derive(engine_shelf::Keep)]
 pub struct Plan {
     at: Vec3,
     pieces: Vec<(PreparedMesh, Place)>,
@@ -78,7 +79,7 @@ pub struct Plan {
     vault: vault::Wing,
 }
 
-#[derive(Clone)]
+#[derive(Clone, engine_shelf::Keep)]
 pub struct SiteRules {
     at: Vec3,
     cover: BuiltCover,

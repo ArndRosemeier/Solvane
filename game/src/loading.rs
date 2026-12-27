@@ -30,6 +30,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 
 mod phases;
+pub mod timeline;
 pub use phases::{tell, Phase};
 
 /// Seconds of the arrival once the world is ready: the passage's end opens

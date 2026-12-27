@@ -66,6 +66,7 @@ impl Gate {
     }
 }
 
+#[derive(engine_shelf::Keep)]
 pub struct Prepared {
     grille: PreparedMesh,
     door: PreparedMesh,

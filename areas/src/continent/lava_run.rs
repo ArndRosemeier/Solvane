@@ -40,7 +40,7 @@ struct RunsFile {
 }
 
 /// One entry of `lava_runs.json`; its note says what each field means.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct RunSpec {
     pub id: String,
@@ -54,7 +54,7 @@ pub struct RunSpec {
     pub fall_out_m: f32,
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct RunBridge {
     pub at_m: f32,
@@ -77,7 +77,7 @@ pub(crate) fn load(path: &Path) -> Result<Vec<RunSpec>, AreaError> {
 }
 
 /// A level stretch of a run between two drops.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, engine_shelf::Keep)]
 pub struct Reach {
     pub from_m: f32,
     pub to_m: f32,
@@ -86,7 +86,7 @@ pub struct Reach {
 }
 
 /// A run as it lies on the land.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, engine_shelf::Keep)]
 pub struct Run {
     pub spec: RunSpec,
     path: Vec<P2>,

@@ -3,7 +3,7 @@
 use super::*;
 use crate::title::{lathe, torus, Facing};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, engine_shelf::Keep)]
 pub(in crate::towns) enum Part {
     Basket,
     Rope,
