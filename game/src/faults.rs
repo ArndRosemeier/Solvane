@@ -165,14 +165,30 @@ pub(crate) fn inside_out(
         }
         for (cause, (many, s)) in causes {
             println!(
-                "{name}: {many} {what}, {:.2} at {:.1}, {} triangles of {cause}",
+                "{name}: {many} {what}, {:.2} at {:.1}, {} triangles, {:.0} % of its piece, of {cause}",
                 s.hi - s.lo,
                 s.centre() + shift,
                 s.triangles,
+                s.share * 100.,
             );
         }
     }
     kinds.iter().map(|(_, found)| found.shells.len()).sum()
+}
+
+/// Whether somebody who stands on the `rock` near `p` could look down at it:
+/// at a vault over a hall nobody can, and it is drawn from below only.
+pub(crate) fn seen_from_above(rock: &dyn Fn(Vec3) -> bool, p: Vec3) -> bool {
+    /// How high over the floor the camera gets behind a walker (m).
+    const EYE_M: i32 = 4;
+    let floor_under =
+        |q: Vec3| !rock(q) && (1..=EYE_M * 2).any(|k| rock(q - Vec3::Y * k as f32 * 0.5));
+    [0., 1.5, 4., 8.].iter().any(|far| {
+        (0..8).any(|k| {
+            let (sin, cos) = (k as f32 * std::f32::consts::FRAC_PI_4).sin_cos();
+            floor_under(p + Vec3::new(sin * far, 0., cos * far))
+        })
+    })
 }
 
 /// Prints what hangs in `world`, and says how much it is.

@@ -369,7 +369,8 @@ fn no_face_of_a_dungeon_flickers() -> EngineResult<()> {
         assert!(found.notes.is_empty(), "{id}: {:?}", found.notes);
         println!("{id}, places from {middle}: {}", found.summary(25));
         causes += crate::flicker::Flickers::in_world(&world, &notes, middle, "-", |_| false).print(id, (120, 0.9));
-        causes += crate::faults::inside_out(id, &world, &scan, (&notes, middle), &*rock);
+        let no_eye_above = |p: Vec3| rock(p) || !crate::faults::seen_from_above(&*rock, p);
+        causes += crate::faults::inside_out(id, &world, &scan, (&notes, middle), &no_eye_above);
         for s in found.spots(2.) {
             if s.area > worst.0 {
                 worst = (s.area, id.to_owned());

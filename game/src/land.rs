@@ -170,14 +170,17 @@ impl Footing {
     }
 }
 
+/// Two would leave a corner of a tilted block one walks through.
+const ROCK_LAYERS: usize = 3;
+
 /// The body of a broken rock, as it lies: read off its `mesh`.
 pub(crate) fn rock_body(mesh: &Mesh) -> Footing {
-    body::grown(mesh, 2)
+    body::grown(mesh, ROCK_LAYERS)
 }
 
 /// [`rock_body`], of a mesh that is built already.
 pub(crate) fn rock_body_of(mesh: &engine::mesh::BuiltMesh) -> Footing {
-    body::grown_of(mesh, 2)
+    body::grown_of(mesh, ROCK_LAYERS)
 }
 
 /// The body of a made thing with ways into it. See [`body::made`].
