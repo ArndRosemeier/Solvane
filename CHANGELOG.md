@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.957 (2026-12-27)
+## 0.958 (2026-12-27)
 
 - **Steam one can see through.** The steam of the Ochre Springs, soft since 0.952, was a glaring white wall. It is thin and grey
   now, and the cliff behind shows through.
@@ -12,6 +12,15 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - **Fallen blocks have real grain.** Their rock was drawn nearly three times too large and looked washed out.
 - For whoever looks for faults: the finders for flicker and hanging things stopped at a number of triangles in no order. They
   take the nearest first now and say how far they got. The pictures of the look sweep follow the slope of the land.
+
+## 0.957 (2026-12-27)
+
+- **Stuck mobs free themselves.** A mob that wants to get somewhere and is held for a second and a half (behind a cart, in a corner
+  of ruins, inside a hedge without a gate) now cheats: it walks straight through what holds it to the next free ground and goes
+  on after you. It still goes round where it knows a way, and it never comes through a closed gate.
+- **Mobs come closer when they cannot see you.** One that was near enough to strike but had something between you and it stood
+  still and waited. Archers and casters step out from behind cover too.
+- **Every mob gets home.** One that gave up the chase and finds no way back is put at its place after eight seconds.
 
 ## 0.956 (2026-12-27)
 
