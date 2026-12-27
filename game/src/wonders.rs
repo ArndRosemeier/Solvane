@@ -596,7 +596,7 @@ fn wall_along(w: &Warren, from: Vec3, dir: Vec3, max: f32) -> Option<Vec3> {
 }
 
 /// A wonder's place found and ready: where it is, what it is called.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, engine_shelf::Keep)]
 pub struct Site {
     pub id: String,
     pub name: String,
@@ -610,7 +610,7 @@ pub struct Site {
     pub found_m: f32,
 }
 
-#[derive(Clone)]
+#[derive(Clone, engine_shelf::Keep)]
 enum MeshLook {
     Plain,
     Vein(VeinLook),
@@ -618,7 +618,7 @@ enum MeshLook {
     NoShadow,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, engine_shelf::Keep)]
 struct PreparedVent {
     center: Vec3,
     radius_m: f32,
@@ -631,7 +631,7 @@ struct PreparedVent {
     seed: u32,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, engine_shelf::Keep)]
 struct PreparedMural {
     at: Vec3,
     normal: Vec3,
@@ -642,6 +642,7 @@ struct PreparedMural {
 }
 
 /// Everything built for the wonders, with no world yet (Send).
+#[derive(engine_shelf::Keep)]
 pub struct PreparedWonders {
     pub sites: Vec<Site>,
     built: BTreeMap<String, crate::host::BuiltCover>,

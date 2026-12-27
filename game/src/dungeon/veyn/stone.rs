@@ -15,6 +15,7 @@ mod herbs;
 mod paving;
 
 /// Mutate only via Builder::build. Sight, walk raster and physics share solids.
+#[derive(engine_shelf::Keep)]
 pub(super) struct Stone {
     pub(super) pieces: Vec<(PreparedMesh, Place)>,
     pub(super) solids: Vec<(Place, Vec3)>,
@@ -26,6 +27,7 @@ pub(super) struct Stone {
 
 // Only the covered walks are rooms. Their stone shells and exterior trim
 // stay visible from the yard even when none of the apertures face the eye.
+#[derive(engine_shelf::Keep)]
 struct Aisle {
     room: Room,
     doors: Vec<[Vec3; 4]>,

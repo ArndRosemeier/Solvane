@@ -24,6 +24,7 @@ portable = ["solvane_base/portable", "solvane_rules/portable"]
 [dependencies]
 solvane_base = { workspace = true }
 engine = { workspace = true }
+engine_shelf = { workspace = true }
 engine_canopy = { workspace = true }
 engine_waterfalls = { workspace = true }
 solvane_rules = { path = "../rules" }

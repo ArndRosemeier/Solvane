@@ -8,7 +8,7 @@ use solvane_base::flat::{self, Frame};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Mutate only via Warren::for_continent. Shared by terrain, encounters and dressing.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, engine_shelf::Keep)]
 pub struct Hollow {
     pub theme: String,
     pub level: u32,
@@ -20,7 +20,7 @@ pub struct Hollow {
 }
 
 /// Encounter intent, in the same room order as the carved chambers.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, engine_shelf::Keep)]
 pub enum HollowRole {
     Watch,
     Quiet,

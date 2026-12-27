@@ -28,6 +28,14 @@ pub(crate) struct FarmCells {
     shards: Vec<Mutex<HashMap<(usize, i64, i64), bool>>>,
 }
 
+/// Answers are found again as they are asked for: none are kept.
+impl engine_shelf::Keep for FarmCells {
+    fn put(&self, _: &mut engine_shelf::Out) {}
+    fn take(_: &mut engine_shelf::In<'_>) -> Result<Self, engine_shelf::Damaged> {
+        Ok(Self::default())
+    }
+}
+
 impl Default for FarmCells {
     fn default() -> Self {
         FarmCells {

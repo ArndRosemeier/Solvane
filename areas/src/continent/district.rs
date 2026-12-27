@@ -109,7 +109,7 @@ struct Joint {
 /// open edge), `room` how far its scarp may run out (half a cleft, or the
 /// way to a road's edge), `level` the plateau level on the `a` side and
 /// the `b` side.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, engine_shelf::Keep)]
 pub struct Edge {
     pub p0: P2,
     pub p1: P2,
@@ -121,6 +121,7 @@ pub struct Edge {
 }
 
 /// The joints' frame: `u` runs down the dip, `v` along the strike.
+#[derive(engine_shelf::Keep)]
 struct Frame {
     seed: u64,
     down: P2,
@@ -219,7 +220,7 @@ impl Frame {
 }
 
 /// A raster over the district's box.
-#[derive(Clone)]
+#[derive(Clone, engine_shelf::Keep)]
 struct Raster {
     x0: f32,
     z0: f32,
@@ -267,6 +268,7 @@ impl Raster {
 /// caps). Per raster node, the signed distance to its edge (positive on
 /// it), the plateau level there and the room the nearest edge's scarp has
 /// ([`Edge::room`]).
+#[derive(engine_shelf::Keep)]
 struct Tier {
     /// How far below a plateau's level this tier's top lies, metres.
     drop_m: f32,
@@ -378,6 +380,7 @@ impl From<DistrictSample> for LandformSample {
 }
 
 /// A region's district, baked.
+#[derive(engine_shelf::Keep)]
 pub struct District {
     pub region: usize,
     spec: DistrictSpec,

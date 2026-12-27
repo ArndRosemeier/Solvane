@@ -50,7 +50,7 @@ fn post(s: &CampSolid) -> Solid {
 }
 
 /// One camp fire / brazier / lantern light in a planned camp.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, engine_shelf::Keep)]
 pub struct CampFire {
     pub pos: Vec3,
     pub flames: bool,
@@ -62,7 +62,7 @@ pub struct CampFire {
 }
 
 /// What colour a camp's fires burn in.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, engine_shelf::Keep)]
 pub enum Hue {
     #[default]
     Warm,
@@ -100,7 +100,7 @@ impl CampFire {
 }
 
 /// One placed `.glb` or Engine-model prop in a non-bivouac camp stage.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, engine_shelf::Keep)]
 pub struct CampProp {
     /// Key into `HABITAT_PROP_FILES` / `POCKET_PROP_FILES`, or `"__log"` / `"__parapet"`.
     pub key: &'static str,
@@ -108,7 +108,7 @@ pub struct CampProp {
 }
 
 /// Canonical layout for encounter camps, village camps and permanent outposts.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, engine_shelf::Keep)]
 pub struct CampPlan {
     /// Centre (x, z) in world metres.
     pub centre: [f64; 2],

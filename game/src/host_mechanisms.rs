@@ -22,7 +22,7 @@ mod cache;
 mod underways;
 
 /// Static wall index and walk raster. Prepare on the same worker as the geometry.
-#[derive(Clone)]
+#[derive(Clone, engine_shelf::Keep)]
 pub struct BuiltCover {
     walls: Arc<TownCover>,
     walk: Arc<WalkMap>,

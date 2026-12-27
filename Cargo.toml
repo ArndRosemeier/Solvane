@@ -11,6 +11,7 @@ publish = false
 engine = { git = "https://github.com/ArndRosemeier/Engine", rev = "aa4b93a2fc41a606f06c93fa00cd36500d926508" }
 engine_procgen = { git = "https://github.com/ArndRosemeier/Engine", rev = "aa4b93a2fc41a606f06c93fa00cd36500d926508" }
 engine_seams = { git = "https://github.com/ArndRosemeier/Engine", rev = "aa4b93a2fc41a606f06c93fa00cd36500d926508" }
+engine_shelf = { git = "https://github.com/ArndRosemeier/Engine", rev = "aa4b93a2fc41a606f06c93fa00cd36500d926508" }
 engine_canopy = { git = "https://github.com/ArndRosemeier/Engine", rev = "aa4b93a2fc41a606f06c93fa00cd36500d926508" }
 engine_waterfalls = { git = "https://github.com/ArndRosemeier/Engine", rev = "aa4b93a2fc41a606f06c93fa00cd36500d926508" }
 solvane_base = { path = "base" }

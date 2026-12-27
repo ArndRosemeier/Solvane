@@ -43,7 +43,8 @@ mod population_report;
 use engine::prelude::*;
 use solvane_game::dungeon::{keep, thornwall, veyn};
 use engine::ui_skin::ButtonKind;
-use solvane_areas::continent::Continent;
+use engine_shelf::Print;
+use solvane_areas::continent::{Continent, KeptContinent};
 use solvane_areas::overland_cells::Population;
 use solvane_areas::destinations::{Destinations, Starts};
 use solvane_base::flat;
@@ -2649,10 +2650,28 @@ fn creature_looks() -> EngineResult<(CreatureLooks, solvane_game::humanoids::Hum
     Ok((looks, humanoid_spec))
 }
 
+/// The land and all that is planned on it, the same for every start of one
+/// game: kept on disk ([`solvane_game::shelf`]).
+#[derive(engine_shelf::Keep)]
+struct MadeLand {
+    continent: KeptContinent,
+    pockets_plan: Arc<solvane_areas::pockets::PocketPlan>,
+    camps: Vec<solvane_game::encounters::Camp>,
+    planned_camp_count: usize,
+    planned_pocket_count: usize,
+    planned_clashes: Vec<solvane_areas::life::Clash>,
+    life_field: solvane_areas::life::LevelField,
+    overland_guidelines: Arc<solvane_areas::overland_cells::OverlandGuidelines>,
+    camp_plans: Arc<Vec<solvane_game::camps::CampPlan>>,
+    veyn_plan: veyn::Plan,
+    thornwall_plan: thornwall::Plan,
+    keep_plan: keep::Plan,
+    delve_plan: solvane_game::dungeon::delves::DelveSetPlan,
+}
+
 /// The co-op demo flags, the continent and the land, humanoid mobs, every dungeon's camps and the world's life:
 /// the same for everyone who enters ([`ahead`]).
 fn prepare_land(rules: &'static Rules) -> EngineResult<Land> {
-    let mut step = solvane_game::loading::timeline::span("land: continent");
     // SOLVANE_DEMO=coop: a friend joins from this same process and fights
     // beside the bot; coop-guest: this screen is the guest of a host world
     // that runs in this process without a screen.
@@ -2666,6 +2685,63 @@ fn prepare_land(rules: &'static Rules) -> EngineResult<Land> {
     // The continent the patch is set into (world plan W1): the land beyond it.
     let map_id = land::patch_continent(&area)?.to_owned();
     let continent_id = map_id.to_lowercase();
+    let (looks, humanoid_spec) = creature_looks()?;
+    let encounters = EncountersFile::load(&root().join("../data/encounters.json")).map_err(bad)?;
+    let made = solvane_game::shelf::fetch("land", Print::default(), || {
+        make_land(rules, &area, &continent_id, &looks, &encounters)
+    })?;
+    let continent = made.continent.raise(land::mesas_of);
+    startup_mark("the land and its life");
+    solvane_game::gnote!(
+        "solvane: prepared {} fixed camps ({} planned fixed, {} habitat pockets); overland cells stream on demand",
+        made.camps.len(), made.planned_camp_count, made.planned_pocket_count
+    );
+    let _timed = solvane_game::loading::timeline::span("land: dungeon looks");
+    // How each dungeon looks inside (data/looks/dungeons/<id>.json).
+    let looks_dir = root().join("../data/looks/dungeons");
+    let mut dungeon_looks = continent.dungeons.iter()
+        .map(|w| solvane_game::dungeon::DungeonLooks::for_warren(&looks_dir, w))
+        .collect::<EngineResult<Vec<_>>>()?;
+    if light_ab()?.dim_fires {
+        for l in &mut dungeon_looks {
+            for f in [&mut l.lights.torch, &mut l.lights.brazier, &mut l.lights.fire] {
+                f.strength *= 0.5;
+                f.reach_m *= 0.6;
+            }
+        }
+    }
+    let built = BuiltSites { keep_plan: made.keep_plan, camp_plans: made.camp_plans, delve_plan: made.delve_plan, dungeon_looks };
+    Ok(Land {
+        built, continent, map_id, area,
+        veyn_rules: made.veyn_plan.rules(),
+        thornwall_rules: made.thornwall_plan.rules(),
+        camps: made.camps,
+        humanoid_spec,
+        life_field: made.life_field,
+        overland_guidelines: made.overland_guidelines,
+        guest_demo, looks, passage_demo, forest_start, continent_id, encounters,
+        planned_clash_count: made.planned_clashes.len(),
+        planned_clashes: made.planned_clashes,
+        pockets_plan: made.pockets_plan,
+        coop_demo,
+        cloister: None,
+        faction_demo,
+        planned_camp_count: made.planned_camp_count,
+        planned_pocket_count: made.planned_pocket_count,
+        thornwall_plan: Some(made.thornwall_plan),
+        veyn_plan: Some(made.veyn_plan),
+    })
+}
+
+/// [`MadeLand`] from the map and the data files.
+fn make_land(
+    rules: &'static Rules,
+    area: &Arc<solvane_areas::Area>,
+    continent_id: &str,
+    looks: &CreatureLooks,
+    encounters: &EncountersFile,
+) -> EngineResult<MadeLand> {
+    let mut step = solvane_game::loading::timeline::span("land: continent");
     // The land the game plays on: the patch set into its continent, the
     // dungeons carved into it (data/dungeons: the Gnollcrag Warrens).
     // (Shaped over the background threads: the title room may be showing.)
@@ -2677,13 +2753,11 @@ fn prepare_land(rules: &'static Rules) -> EngineResult<Land> {
     let pockets_plan = Arc::new(
         solvane_areas::pockets::PocketPlan::load(
             &root().join("../data"),
-            &continent_id,
+            continent_id,
             &base_continent,
         )
         .map_err(bad)?,
     );
-    let (looks, humanoid_spec) = creature_looks()?;
-    let encounters = EncountersFile::load(&root().join("../data/encounters.json")).map_err(bad)?;
     let mut camps = encounters.sources(&area.map.id);
     if continent_id == "veridia" && base_continent.map.places.iter().any(|p| p.id == keep::SITE) {
         camps.extend(encounters.sources(keep::SITE));
@@ -2707,14 +2781,13 @@ fn prepare_land(rules: &'static Rules) -> EngineResult<Land> {
             continent: unshaped.clone(),
         };
         engine::parallel::on_background_threads(|| {
-            solvane_game::life_camps::fixed_camps(&root().join("../data"), &life_land, rules, &looks)
+            solvane_game::life_camps::fixed_camps(&root().join("../data"), &life_land, rules, looks)
         })
         .map_err(bad)?
     };
     startup_mark("world life");
     let planned_camp_count = world_life.camps.len();
     let planned_pocket_count = world_life.pockets.len();
-    let planned_clash_count = world_life.clashes.len();
     let planned_clashes = world_life.clashes.clone();
     camps.extend(world_life.camps);
     // (Humanoids are dressed when their faction first wakes, not loaded here.)
@@ -2738,21 +2811,14 @@ fn prepare_land(rules: &'static Rules) -> EngineResult<Land> {
     let BuiltPlans { veyn: veyn_plan, thornwall: thornwall_plan, keep: keep_plan, delves: mut delve_plan } =
         built_plans(&continent)?;
     let veyn_rules = veyn_plan.rules();
-    camps.extend(veyn_rules.population_sources(&encounters));
-    let veyn_plan = Some(veyn_plan);
-    let cloister = None;
+    camps.extend(veyn_rules.population_sources(encounters));
     let thornwall_rules = thornwall_plan.rules();
-    camps.extend(thornwall_rules.population_sources(&encounters));
+    camps.extend(thornwall_rules.population_sources(encounters));
     step.next("land: fronts");
-    let fronts = continent_fronts(&continent, rules, &root().join("../data/world").join(&continent_id))?;
+    let fronts = continent_fronts(&continent, rules, &root().join("../data/world").join(continent_id))?;
     camps.extend(fronts.iter().enumerate().flat_map(|(n, f)| solvane_game::host::front::camps(n, f)));
-    let thornwall_plan = Some(thornwall_plan);
     step.next("land: overland guidelines");
     let overland_guidelines = build_overland_guidelines(&continent, &camps, rules, life_data, &world_life.field);
-    solvane_game::gnote!(
-        "solvane: prepared {} fixed camps ({planned_camp_count} planned fixed, {planned_pocket_count} habitat pockets); overland cells stream on demand",
-        camps.len()
-    );
     // All world camps (planned and authored) sleep while no player is near;
     // camp shots and clash demos call `host.keep_awake` for their targets.
     for camp in &mut camps {
@@ -2764,22 +2830,12 @@ fn prepare_land(rules: &'static Rules) -> EngineResult<Land> {
     step.next("land: treasure");
     delve_plan.add_treasure(&continent, &overland_guidelines, &camps, &camp_plans, rules,
         &root().join("../data/world/treasure.json")).map_err(bad)?;
-    step.next("land: dungeon looks");
-    // How each dungeon looks inside (data/looks/dungeons/<id>.json).
-    let looks_dir = root().join("../data/looks/dungeons");
-    let mut dungeon_looks = continent.dungeons.iter()
-        .map(|w| solvane_game::dungeon::DungeonLooks::for_warren(&looks_dir, w))
-        .collect::<EngineResult<Vec<_>>>()?;
-    if light_ab()?.dim_fires {
-        for l in &mut dungeon_looks {
-            for f in [&mut l.lights.torch, &mut l.lights.brazier, &mut l.lights.fire] {
-                f.strength *= 0.5;
-                f.reach_m *= 0.6;
-            }
-        }
-    }
-    let built = BuiltSites { keep_plan, camp_plans, delve_plan, dungeon_looks };
-    Ok(Land { built, continent, map_id, area, veyn_rules, thornwall_rules, camps, humanoid_spec, life_field: world_life.field, overland_guidelines, guest_demo, looks, passage_demo, forest_start, continent_id, encounters, planned_clashes, pockets_plan, coop_demo, cloister, faction_demo, planned_camp_count, planned_clash_count, planned_pocket_count, thornwall_plan, veyn_plan })
+    Ok(MadeLand {
+        continent: continent.into(),
+        pockets_plan, camps, planned_camp_count, planned_pocket_count, planned_clashes,
+        life_field: world_life.field,
+        overland_guidelines, camp_plans, veyn_plan, thornwall_plan, keep_plan, delve_plan,
+    })
 }
 
 fn build_overland_guidelines(

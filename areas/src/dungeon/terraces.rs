@@ -4,7 +4,7 @@ use super::{PieceKind, WarrenError, WarrenFile, MAX_FLOOR_GRADE};
 use crate::noise::smoothstep;
 use serde::Deserialize;
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Terraces {
     /// Centre of the top platform, in map metres.

@@ -5,7 +5,7 @@ use super::Continent;
 pub const SITE: &str = "blighted_abbey_of_saint_veyn";
 
 /// Mutate only via Cloister::survey when the road network has been baked.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, engine_shelf::Keep)]
 pub struct Cloister {
     at: [f32; 2],
     floor: f32,

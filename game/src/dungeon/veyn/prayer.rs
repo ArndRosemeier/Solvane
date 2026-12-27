@@ -6,6 +6,7 @@ use engine::prelude::*;
 use solvane_areas::dungeon::HazardPhase;
 use std::f32::consts::TAU;
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Sun {
     at: Place,
     brass: PreparedMesh,

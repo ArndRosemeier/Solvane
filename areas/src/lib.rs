@@ -60,7 +60,7 @@ fn read<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, AreaError> {
 }
 
 /// A placed piece: which part, where its foot is, how it is turned and sized.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, engine_shelf::Keep)]
 pub struct Piece {
     pub part: String,
     /// The foot of the piece (centre of its base), in world metres.
@@ -75,7 +75,7 @@ pub struct Piece {
 }
 
 /// A planned POI.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, engine_shelf::Keep)]
 pub struct Poi {
     pub recipe: String,
     pub at: [f32; 2],
@@ -86,13 +86,13 @@ pub struct Poi {
     pub pieces: Vec<Piece>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, engine_shelf::Keep)]
 enum StampKind {
     Mound { radius: f32, height: f32 },
     Flatten { radius: f32, level: f32 },
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, engine_shelf::Keep)]
 struct StampAt {
     at: [f32; 2],
     kind: StampKind,
@@ -107,6 +107,7 @@ pub struct Cover {
 }
 
 /// One authored map, planned.
+#[derive(engine_shelf::Keep)]
 pub struct Area {
     pub parts: PartsFile,
     pub biome: Biome,

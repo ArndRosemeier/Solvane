@@ -148,6 +148,7 @@ pub fn missing_files(game_root: &Path) -> Vec<PathBuf> {
 
 /// Pre-baked architectural masonry + companion vegetation LODs (prepared off
 /// the main thread).
+#[derive(engine_shelf::Keep)]
 struct PreparedStructure {
     stone: Vec<(PreparedMesh, f32)>,
     ivy: Option<Vec<(PreparedMesh, f32)>>,
@@ -157,6 +158,7 @@ struct PreparedStructure {
 
 /// Background-prepared habitat pocket & camp stage meshes ready for
 /// `World::spawn_lod_prepared` without main-thread decoding or mesh generation.
+#[derive(engine_shelf::Keep)]
 pub struct PreparedHabitatModels {
     /// The bodies of props that are read off their parts.
     prop_bodies: BTreeMap<&'static str, Vec<Footing>>,
@@ -240,6 +242,7 @@ fn prop_bodies(props: &BTreeMap<&'static str, Vec<PreparedMesh>>) -> BTreeMap<&'
 }
 
 /// A rock as the loading thread makes it: its levels of detail and its body.
+#[derive(engine_shelf::Keep)]
 struct Rock {
     levels: Vec<(PreparedMesh, f32)>,
     body: Footing,

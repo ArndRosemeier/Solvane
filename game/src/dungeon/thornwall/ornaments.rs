@@ -13,6 +13,7 @@ const DIR: &str = "thornwall";
 pub(super) const GRAVES: ([f32; 2], [f32; 2]) = ([-45., -32.], [84., 93.]);
 
 /// Mutate only via Ornaments::prepare. Their solids join the stone's.
+#[derive(engine_shelf::Keep)]
 pub(super) struct Ornaments {
     kinds: Vec<(Vec<(PreparedMesh, f32)>, Vec<Place>)>,
 }

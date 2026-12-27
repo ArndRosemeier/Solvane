@@ -21,7 +21,7 @@ struct KelpFile {
 }
 
 /// One entry of `kelp.json`; its note says what each field means.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct ForestSpec {
     pub id: String,
@@ -65,6 +65,7 @@ pub struct Kelp {
     pub off: f32,
 }
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Forest {
     spec: ForestSpec,
     seed: u64,

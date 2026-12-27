@@ -216,6 +216,7 @@ fn sun(site: Site, cover: &super::BuiltCover) -> EngineResult<Vec<PreparedMesh>>
     Ok(courses)
 }
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Light {
     site: Site,
     metal: PreparedMesh,

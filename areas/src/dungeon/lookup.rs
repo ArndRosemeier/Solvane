@@ -4,7 +4,7 @@ use super::{open_in, Piece, PieceKind, Warren, WarrenFile};
 
 const SIDE: usize = 16;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, engine_shelf::Keep)]
 pub(super) struct Lookup {
     cells: Vec<Vec<usize>>,
     scale: [f32; 2],

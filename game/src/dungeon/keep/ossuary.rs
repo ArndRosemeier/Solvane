@@ -4,6 +4,7 @@ use super::*;
 use crate::towns::landmarks::beam;
 use std::f32::consts::TAU;
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Stone {
     pub(super) mesh: PreparedMesh,
     pub(super) solids: Vec<(Place, Vec3)>,

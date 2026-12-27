@@ -4,7 +4,7 @@ use super::WarrenError;
 use serde::Deserialize;
 use solvane_base::flat;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum SpanKind {
     #[default]
@@ -19,7 +19,7 @@ pub enum SpanKind {
     Arch,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Crossing {
     /// Centreline of the upper walk in world metres.

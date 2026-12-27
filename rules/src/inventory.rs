@@ -60,7 +60,7 @@ pub fn paperdoll_index(slot: Slot) -> u8 {
 pub struct ItemId(pub u64);
 
 /// Stackable goods: trophies (pelts, fangs, scrap), potions, materials.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub struct Goods {
     /// What it is (`trophy_gnoll`). Goods that behave the same stack, whatever they are worth
     /// (`Goods::stacks_with`).
@@ -134,7 +134,7 @@ impl Goods {
 }
 
 /// A bag: worn in a bag slot it adds cells.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub struct BagDef {
     pub name: String,
     pub slots: u32,
@@ -143,7 +143,7 @@ pub struct BagDef {
     pub weight: f32,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub enum Thing {
     Gear(Box<Item>),
     Goods(Goods),

@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 // items.json
 // ---------------------------------------------------------------------------
 
-#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum Slot {
     MainHand,
@@ -69,7 +69,7 @@ pub enum SlotGroup {
 }
 
 /// Everything an item can carry. Costs and caps are in `items.json` → `stats`.
-#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum ItemStat {
     Str,

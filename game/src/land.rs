@@ -10,13 +10,14 @@ use engine::glam::{Mat3, Vec2};
 use engine::ground_paint::{GroundLayerMask, ScatterRule as GpuScatterRule, MAX_SCATTER_RULES};
 use engine::prelude::*;
 use engine::stream::{StreamSettings, Tile, WorldGenerator, WorldStream};
+use engine_shelf::Print;
 use solvane_areas::bridges::DECK_OVERRUN_M;
 use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::Warren;
 use solvane_areas::height_memo::{self, Remembered};
 use solvane_areas::places::{HabitatPaint, HabitatPocketPlan};
 use solvane_areas::pockets::{PocketPaint, PocketPlan};
-use solvane_areas::recipes::{self, Landform, LandformSample, Palette, RegionRecipes};
+use solvane_areas::recipes::{self, Landform, LandformSample, Palette, RegionRecipes, MesaSpec};
 use solvane_areas::world::WorldMap;
 use solvane_base::flat::{self, Turn};
 
@@ -106,7 +107,7 @@ pub fn spawn_land(
 
 /// What of a tree or rock model stops a walker, at the model's own size
 /// (Engine's cheap solids: a shape per placed model, no body).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub enum Footing {
     /// Walked through on purpose: a shrub, weed, a soft coral, shells.
     None,
@@ -212,16 +213,18 @@ impl Wares {
     /// what stands in a continent's pockets and natural places.
     pub fn gather(props: bool) -> EngineResult<Gathering> {
         Self::beside("land wares", move || {
-            let models = Self::beside("land models", prepare_models)?;
-            let looks = Arc::new(Looks::load(&textures_dir())?);
+            let models = Self::beside("land models", || {
+                crate::shelf::fetch("trees and rocks", Print::default(), prepare_models)
+            })?;
+            let looks = crate::shelf::fetch("looks of stone", Print::default(), || Looks::load(&textures_dir()).map(Arc::new))?;
             let props = props
-                .then(|| {
+                .then(|| crate::shelf::fetch("props of the land", Print::default(), || {
                     let _timed = crate::loading::timeline::span("props of the land");
                     let dir = crate::pockets::props_dir();
                     let pockets = crate::pockets::PocketAssets::prepare_with_looks(&looks, &textures_dir(), &dir)?;
                     let habitats = crate::habitat_pockets::PreparedHabitatModels::prepare(&looks, &dir, Some(&pockets))?;
                     EngineResult::Ok((pockets, habitats))
-                })
+                }))
                 .transpose()?;
             Ok(Wares { looks, models: Self::made(models)?, props })
         })
@@ -288,7 +291,7 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>, wares: Gathering)
     // The map's built landmarks (data/world/<continent>/monuments.json).
     step.next("land pieces: monuments");
     let monuments = match &continent {
-        Some(c) => {
+        Some(c) => crate::shelf::fetch("monuments", Print::default(), || {
             let plan = solvane_areas::monuments::MonumentPlan::load(
                 &crate::game_root().join("../data"),
                 &c.map.id,
@@ -299,8 +302,8 @@ fn prepare(area: Arc<Area>, continent: Option<Arc<Continent>>, wares: Gathering)
                 let open = c.dungeons.iter().map(|w| w.open(p.to_array()));
                 open.fold(f32::NEG_INFINITY, f32::max)
             };
-            crate::monuments::build(&plan, &looks, &carved)?
-        }
+            crate::monuments::build(&plan, &looks, &carved)
+        })?,
         None => vec![],
     };
     step.next("land pieces: figures, signposts, ground pictures");
@@ -1001,19 +1004,21 @@ fn build_gpu_scatter_rule(
 /// Every region's recipe for a continent (`data/world/<continent>/biomes/`),
 /// with Engine's mesas as the landforms of those that have them.
 pub fn region_recipes(data: &Path, continent: &str, map: &WorldMap) -> EngineResult<RegionRecipes> {
-    RegionRecipes::load(data, continent, map, |m| {
-        Arc::new(MesaLandform(
-            Mesas::new(m.seed)
-                .scale(m.scale_m)
-                .cover(m.cover)
-                .height(m.height_m)
-                .tiers(m.tiers)
-                .cliff(m.cliff, m.cliff_m)
-                .talus(m.talus_m)
-                .ragged(m.ragged),
-        )) as Arc<dyn Landform>
-    })
-    .map_err(|e| EngineError::InvalidValue(e.to_string()))
+    RegionRecipes::load(data, continent, map, mesas_of).map_err(|e| EngineError::InvalidValue(e.to_string()))
+}
+
+/// Engine's mesas for a recipe that has them.
+pub fn mesas_of(m: &MesaSpec) -> Arc<dyn Landform> {
+    Arc::new(MesaLandform(
+        Mesas::new(m.seed)
+            .scale(m.scale_m)
+            .cover(m.cover)
+            .height(m.height_m)
+            .tiers(m.tiers)
+            .cliff(m.cliff, m.cliff_m)
+            .talus(m.talus_m)
+            .ragged(m.ragged),
+    ))
 }
 
 /// A continent with its region recipes: the land the game walks on.
@@ -1374,6 +1379,7 @@ pub fn piece_matrix(p: &Piece, size: Vec3, origin: Vec3) -> (Mat4, Vec3) {
 
 // ----------------------------------------------------------------- textures
 
+#[derive(engine_shelf::Keep)]
 pub struct Looks {
     layers: BTreeMap<String, (TextureLayer, f32, f32)>,
 }
@@ -2080,6 +2086,7 @@ fn add_fallen(out: &mut ModelSets) -> EngineResult<()> {
     Ok(())
 }
 
+#[derive(engine_shelf::Keep)]
 struct PreparedModels {
     sets: ModelSets<(PreparedMesh, f32)>,
     crowns: foliage::CrownMap,

@@ -215,7 +215,7 @@ fn glass_trees() -> EngineResult<(Vec<PreparedLod>, Vec<[[Vec3; GRIP_WAYS]; 2]>)
 }
 
 /// Prepared LOD chain ready for `World::spawn_lod_prepared` without main-thread work.
-#[derive(Clone)]
+#[derive(Clone, engine_shelf::Keep)]
 struct PreparedLod {
     levels: Vec<(PreparedMesh, f32)>,
     /// Measured span along `+X` (used for aligning Engine `log_model`s between two endpoints).
@@ -385,6 +385,7 @@ pub(crate) fn scene_prop_meshes(path: &Path, props_root: &Path, key: &str) -> En
 /// All pocket `.glb` props, Engine rock/vegetation LODs, and Concord masonry
 /// prepared off the main thread during loading (mirroring `land::generate_models`
 /// and `dungeon::DungeonProps`).
+#[derive(engine_shelf::Keep)]
 pub struct PocketAssets {
     props: BTreeMap<&'static str, Vec<PreparedMesh>>,
     /// The wayfinding plan's signposts, lettered ([`crate::signs::prepare`]).

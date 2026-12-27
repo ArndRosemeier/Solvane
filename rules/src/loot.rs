@@ -134,7 +134,7 @@ impl DropContext {
 }
 
 /// One line of an item's stats and where it came from.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, engine_shelf::Keep)]
 pub struct Line {
     /// `implicit`, `minor`, `locked`, or an affix id.
     pub source: String,
@@ -143,7 +143,7 @@ pub struct Line {
     pub stats: BTreeMap<ItemStat, f32>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, engine_shelf::Keep)]
 pub struct WeaponStats {
     pub dps: f32,
     pub delay: f32,
@@ -152,7 +152,7 @@ pub struct WeaponStats {
     pub damage_type: crate::data::DamageType,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, engine_shelf::Keep)]
 pub struct Item {
     pub seed: u64,
     pub name: String,

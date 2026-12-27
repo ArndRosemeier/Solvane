@@ -13,7 +13,7 @@ use serde::Deserialize;
 use std::f32::consts::{FRAC_1_SQRT_2, TAU};
 
 /// How a whole place is built.
-#[derive(Deserialize, Clone, Debug, Default, PartialEq)]
+#[derive(Deserialize, Clone, Debug, Default, PartialEq, engine_shelf::Keep)]
 #[serde(default, deny_unknown_fields)]
 pub struct Build {
     pub room: RoomForm,
@@ -30,7 +30,7 @@ impl Build {
 }
 
 /// A room's outline on the ground, inside its half sizes.
-#[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum Plan {
     /// Followed the rock: a bulging round cave with a domed roof.
@@ -51,7 +51,7 @@ pub enum Plan {
 
 /// What closes a room above. The walls stand straight up to `spring` of its
 /// height, and the roof takes the rest.
-#[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum Roof {
     #[default]
@@ -74,7 +74,7 @@ pub enum Roof {
 }
 
 /// Low side aisles along both long walls (x), behind square piers.
-#[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Aisles {
     pub width_m: f32,
@@ -87,14 +87,14 @@ pub struct Aisles {
 
 /// A walkable ring round the wall, `y_m` over the floor: the room steps back
 /// by `width_m` there, so the rock below it carries it.
-#[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Ledge {
     pub y_m: f32,
     pub width_m: f32,
 }
 
-#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[derive(Deserialize, Clone, Debug, PartialEq, engine_shelf::Keep)]
 #[serde(default, deny_unknown_fields)]
 pub struct RoomForm {
     pub plan: Plan,
@@ -124,7 +124,7 @@ impl Default for RoomForm {
 }
 
 /// A passage's section across.
-#[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum Section {
     /// Straight lower walls and a rounded roof, wandering as it was dug.
@@ -144,14 +144,14 @@ pub enum Section {
     Cleft,
 }
 
-#[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, engine_shelf::Keep)]
 #[serde(default, deny_unknown_fields)]
 pub struct WayForm {
     pub section: Section,
 }
 
 /// What the walls are cut in, and so how they break.
-#[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum RockKind {
     /// Beds and upright joints: ledges, clefts and blocks.
@@ -167,7 +167,7 @@ pub enum RockKind {
     Dressed,
 }
 
-#[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, engine_shelf::Keep)]
 #[serde(default, deny_unknown_fields)]
 pub struct RockForm {
     pub kind: RockKind,

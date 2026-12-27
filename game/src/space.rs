@@ -146,6 +146,7 @@ impl Space for Settled {
 }
 
 /// One of Engine's town colliders, including the gaps left for doors and stairs.
+#[derive(engine_shelf::Keep)]
 struct CoverBox {
     centre: Vec3,
     half: Vec3,
@@ -180,7 +181,7 @@ impl CoverBox {
 
 // One grid per fixed town plan. A nearby pull touches a handful of cells.
 // Mutate only via TownCover::new on the town's preparation thread.
-#[derive(Default)]
+#[derive(Default, engine_shelf::Keep)]
 pub(crate) struct TownCover {
     boxes: Vec<CoverBox>,
     cells: HashMap<IVec2, Vec<usize>>,

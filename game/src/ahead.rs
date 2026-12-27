@@ -157,8 +157,10 @@ impl Stage {
             let props_dir = props_dir.clone();
             engine::parallel::spawn_background("wonders", move || {
                 let _timed = solvane_game::loading::timeline::span("wonders");
-                wonders::prepare_with_props(&file, &warrens, Some(&props_dir))?
-                    .with_built_sites(&file, &[&built, &estate])
+                solvane_game::shelf::fetch("wonders", engine_shelf::Print::default(), || {
+                    wonders::prepare_with_props(&file, &warrens, Some(&props_dir))?
+                        .with_built_sites(&file, &[&built, &estate])
+                })
             })
             .map_err(|e| bad(format!("wonders thread: {e}")))?
         };

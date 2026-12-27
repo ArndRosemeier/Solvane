@@ -5,7 +5,7 @@ use crate::noise::{noise2, smoothstep};
 use crate::recipes::RoadUse;
 use crate::world::{dist as distance, inside, polyline_distance, Place, Road};
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, engine_shelf::Keep)]
 pub struct OldRoad {
     pub from_road: String,
     pub to_place: String,

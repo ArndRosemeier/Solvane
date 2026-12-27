@@ -34,7 +34,7 @@ pub struct MapEncounters {
     pub camps: Vec<Camp>,
 }
 
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Camp {
     pub id: String,
@@ -218,7 +218,7 @@ impl Camp {
 }
 
 /// The town a watch keeps: its middle (x, z) and how far it reaches, m.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, engine_shelf::Keep)]
 pub struct TownWatch {
     pub centre: [f32; 2],
     pub radius: f32,
@@ -227,7 +227,7 @@ pub struct TownWatch {
 /// The way a patrol walks. Its mobs' `at` is their place in the file:
 /// metres to the right of and behind the one in front ([1.5, 2] walks
 /// on the right, two steps back).
-#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[derive(Deserialize, Clone, Debug, PartialEq, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Patrol {
     /// The points it walks through, relative to the camp's `at`, from the
@@ -257,7 +257,7 @@ fn default_shelters() -> usize {
 }
 
 /// What stands at a camp (Engine's `settlement::camp` or Solvane's stage plans).
-#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[derive(Deserialize, Clone, Debug, PartialEq, engine_shelf::Keep)]
 #[serde(deny_unknown_fields, tag = "kind", rename_all = "snake_case")]
 pub enum CampSite {
     /// An open camp round a cook fire: hide lean-tos (two beds each), logs
@@ -337,7 +337,7 @@ pub enum CampSite {
     },
 }
 
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct CampMob {
     /// `bestiary.json` creature id, or a boss id (`bosses`; its level is

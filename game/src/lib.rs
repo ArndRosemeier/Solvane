@@ -118,6 +118,7 @@ pub mod pick;
 mod pineward;
 pub mod pockets;
 pub mod signs;
+pub mod shelf;
 pub mod portals;
 pub mod portrait;
 pub mod newcomer_check;

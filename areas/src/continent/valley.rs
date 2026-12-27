@@ -29,7 +29,7 @@ struct ValleyFile {
 }
 
 /// What lives in a valley, and with it how it is shaped and planted.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum Life {
     /// Wide and open: a ridge, a meadow, and whales over it.
@@ -42,7 +42,7 @@ pub enum Life {
 }
 
 /// One entry of `valleys.json`; its note says what each field means.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct ValleySpec {
     pub id: String,
@@ -70,7 +70,7 @@ pub struct ValleySpec {
 /// Where a ship lies: the middle of its keel, metres to the side and ahead,
 /// and how its keel is turned against the valley. Its open side looks to the
 /// valley's own right (growing x) at 0.
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Wreck {
     pub at: P2,
@@ -80,7 +80,7 @@ pub struct Wreck {
 /// An arch one can swim through: its middle in metres to the side and ahead,
 /// how it is turned against the valley (0 spans the lane), how wide it opens
 /// and how high.
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Bow {
     pub at: P2,
@@ -90,7 +90,7 @@ pub struct Bow {
 }
 
 /// A small reef in the sand: metres to the side and ahead.
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Islet {
     pub at: P2,
@@ -195,6 +195,7 @@ pub struct Trough {
     pub yaw_deg: f32,
 }
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Valley {
     spec: ValleySpec,
     seed: u64,

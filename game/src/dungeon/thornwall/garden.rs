@@ -8,6 +8,7 @@ use solvane_areas::continent::thornwall::TOP_V;
 
 /// Mutate only via Garden::prepare. The solids join the stone's (sight, the
 /// walk raster and physics share them).
+#[derive(engine_shelf::Keep)]
 pub(super) struct Garden {
     kinds: Vec<(Vec<(PreparedMesh, f32)>, Vec<Place>)>,
 }

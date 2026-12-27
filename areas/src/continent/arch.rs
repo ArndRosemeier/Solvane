@@ -22,7 +22,7 @@ struct ArchFile {
 }
 
 /// One entry of `arches.json`; its note says what each field means.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct ArchSpec {
     pub id: String,
@@ -39,7 +39,7 @@ pub struct ArchSpec {
 }
 
 /// A pillar of rock in the valley: metres to the side and ahead of the gate.
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Spire {
     pub at: P2,
@@ -93,6 +93,7 @@ pub struct Vale {
     pub ahead: f32,
 }
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Arch {
     spec: ArchSpec,
     seed: u64,

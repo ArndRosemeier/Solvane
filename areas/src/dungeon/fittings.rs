@@ -1,7 +1,7 @@
 //! Optional machinery in hand-routed excavations. Compile the same parts as a
 //! generated delve so server rules, click targets and solid jambs agree.
 use super::*;
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Fitting {
     Cache {
@@ -37,7 +37,7 @@ pub enum Fitting {
     },
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, engine_shelf::Keep)]
 pub struct Fittings {
     pub fixtures: Vec<DelveFixture>,
     pub hazards: Vec<HazardZone>,

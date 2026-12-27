@@ -43,7 +43,7 @@ fn listed(dir: &Path) -> Result<Vec<PathBuf>, AreaError> {
 }
 
 /// A region's life: `data/world/<continent>/regions/<id>.json`.
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct RegionLife {
     #[serde(default)]
@@ -79,7 +79,7 @@ pub struct RegionLife {
 
 /// Who lives at the story pockets: `data/world/<continent>/story_life.json`,
 /// by story pocket id (`pockets.json`).
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct StoryLife {
     #[serde(default)]
@@ -88,7 +88,7 @@ pub struct StoryLife {
 }
 
 /// A group at a story pocket.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct StoryLine {
     /// A camp recipe (`data/areas/camps/<id>.json`).
@@ -119,7 +119,7 @@ fn one() -> f32 {
 /// `outer_m` from its middle, and the level field there follows the ring:
 /// `levels[0]` at the inner edge, `levels[1]` at `outer_m`, fading back to
 /// the region's own field over `fade_m`.
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct StarterRings {
     #[serde(default)]
@@ -184,7 +184,7 @@ impl StarterRings {
 
 /// The level field keeps the land's own higher camps out of a ring, but a
 /// landmark's camps stand where it does, whatever the field says there.
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct TougherGap {
     /// A camp counts from this many levels above the group.
@@ -196,7 +196,7 @@ pub struct TougherGap {
 /// A band of every start town's ring (Arnd, 2026-12-12: a level 1
 /// character must find plenty it can safely take on right outside the
 /// gate, so the inner band holds level 1 singles only).
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct RingBand {
     /// Metres past the ring's inner edge where this band ends (it starts
@@ -214,7 +214,7 @@ pub struct RingBand {
 }
 
 /// One start town's ring.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct StarterRing {
     #[serde(default)]
@@ -229,7 +229,7 @@ pub struct StarterRing {
 /// A boss (bestiary `bosses`) that walks a circuit of a start town's ring:
 /// out for `out_s` of every `every_s` seconds, to keep newcomers on their
 /// toes (Arnd, 2026-12-12).
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct RingRoamer {
     pub boss: String,
@@ -238,7 +238,7 @@ pub struct RingRoamer {
 }
 
 /// A kind of group in a start town's ring.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct RingLine {
     /// A camp recipe (`data/areas/camps/<id>.json`).
@@ -259,7 +259,7 @@ impl RegionLife {
 }
 
 /// One line of a region's life table.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct LifeLine {
     /// A camp recipe (`data/areas/camps/<id>.json`) with a habitat profile.
@@ -270,7 +270,7 @@ pub struct LifeLine {
 
 /// How a region's level field is shaped beyond "low at the town, high at
 /// the far edge".
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Levels {
     /// The place the field is lowest at (the region's band start); by
@@ -282,7 +282,7 @@ pub struct Levels {
 }
 
 /// A spot the level field is pulled to.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Anchor {
     pub at: P2,
@@ -294,7 +294,7 @@ pub struct Anchor {
 }
 
 /// A camp at a place of the map.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct AtPlace {
     pub place: String,
@@ -305,7 +305,7 @@ pub struct AtPlace {
 }
 
 /// How a kind of camp is made: `data/areas/camps/<id>.json`.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct CampRecipe {
     #[serde(default)]
@@ -360,7 +360,7 @@ fn default_spread() -> f32 {
 }
 
 /// Visual & structural stage of a camp with a site (`pocket_kinds.json` stages).
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum CampStage {
     #[default]
@@ -381,7 +381,7 @@ pub enum CampStage {
 }
 
 /// Equipment lashed to a bivouac's front posts, with its local dye.
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum ShelterMark {
     Streamers([u8; 3]),
@@ -390,7 +390,7 @@ pub enum ShelterMark {
     Chimes([u8; 3]),
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct SiteRecipe {
     #[serde(default)]
@@ -418,7 +418,7 @@ impl SiteRecipe {
     }
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct PatrolRecipe {
     /// Points of the round after its start.
@@ -441,7 +441,7 @@ fn file_m() -> f32 {
     3.2
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct MobRecipe {
     /// A bestiary creature.
@@ -456,7 +456,7 @@ pub struct MobRecipe {
 }
 
 /// Everything life on a continent is planned from.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, engine_shelf::Keep)]
 pub struct LifeData {
     /// By region id; a region without a file has no camps and a plain field.
     pub regions: BTreeMap<String, RegionLife>,
@@ -739,14 +739,14 @@ impl WorldMap {
 }
 
 /// How strong the land's creatures are at a point.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, engine_shelf::Keep)]
 pub struct LevelField {
     regions: Vec<RegionField>,
     rings: Vec<RingField>,
 }
 
 /// A start town's ring on the level field.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, engine_shelf::Keep)]
 struct RingField {
     at: P2,
     /// Where the ring starts and ends, from the town's middle.
@@ -770,7 +770,7 @@ impl RingField {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, engine_shelf::Keep)]
 struct RegionField {
     band: [f32; 2],
     town: P2,
@@ -942,7 +942,7 @@ pub struct LifePlan {
 }
 
 /// Two patrols of enemy factions whose walks come close.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub struct Clash {
     /// Where the first one's walk comes closest to the other's.
     pub at: P2,

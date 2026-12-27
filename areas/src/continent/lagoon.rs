@@ -23,7 +23,7 @@ struct LagoonFile {
 }
 
 /// One entry of `lagoons.json`; its note says what each field means.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct LagoonSpec {
     pub id: String,
@@ -35,7 +35,7 @@ pub struct LagoonSpec {
     pub stacks: Vec<StackSpec>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum StackForm {
     Arch,
@@ -44,7 +44,7 @@ pub enum StackForm {
 }
 
 /// A sea stack of black basalt.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct StackSpec {
     pub form: StackForm,
@@ -107,6 +107,7 @@ pub struct Isle {
     pub seed: u64,
 }
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Lagoon {
     spec: LagoonSpec,
     seed: u64,

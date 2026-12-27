@@ -56,7 +56,7 @@ fn between([a, b]: [Place; 2], t: f32) -> Place {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, engine_shelf::Keep)]
 pub(super) enum Motion {
     Slide([Place; 2]),
     Swing { closed: Place, arm: f32, angle: f32 },
@@ -73,12 +73,14 @@ impl Motion {
     }
 }
 
+#[derive(engine_shelf::Keep)]
 pub(super) struct Part {
     pub(super) id: &'static str,
     pub(super) mesh: PreparedMesh,
     pub(super) motion: Motion,
     pub(super) half: Option<Vec3>,
 }
+#[derive(engine_shelf::Keep)]
 pub(super) struct Joinery(pub(super) Vec<Part>);
 impl Joinery {
     pub(super) fn spawn(self, world: &mut World, host: &Host) -> EngineResult<Vec<Mounted>> {

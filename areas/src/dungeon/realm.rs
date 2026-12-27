@@ -27,7 +27,7 @@ const LIP_M: f32 = 0.5;
 /// The sea's bed round the ring.
 const SEA_BED_M: f32 = -35.0;
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Realm {
     /// Its middle, clear of the map's bounds by more than one can see.
@@ -59,7 +59,7 @@ pub struct Realm {
 
 /// Where one side of a realm's ring stands: the middle of its sill, and
 /// which way its opening faces (0 is +z).
-#[derive(Clone, Copy, Debug, Deserialize)]
+#[derive(Clone, Copy, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct RingEnd {
     pub at: [f32; 3],
@@ -67,7 +67,7 @@ pub struct RingEnd {
 }
 
 /// A stump of rock: level ground on top and steep sides in beds.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Crag {
     pub at: P2,
@@ -79,7 +79,7 @@ pub struct Crag {
 
 /// Lava in a pan of rock over the lake: so far to either side of a line, or
 /// round a single point.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Pan {
     pub line: Vec<P2>,
@@ -88,7 +88,7 @@ pub struct Pan {
 }
 
 /// Lava between two levels, over a lip cut into the higher one's rim.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Fall {
     /// Where it lies in the lower lava, and where in the higher.

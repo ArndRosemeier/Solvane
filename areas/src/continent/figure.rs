@@ -61,7 +61,7 @@ const BACK_M: [f32; 2] = [45.0, 270.0];
 const ENDS_M: [f32; 2] = [18.0, 150.0];
 
 /// A figure on its hill.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, engine_shelf::Keep)]
 pub struct Figure {
     pub id: String,
     pub at: P2,

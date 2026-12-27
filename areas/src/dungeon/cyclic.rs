@@ -8,7 +8,7 @@
 use serde::{Deserialize, Serialize};
 
 /// How a link between two rooms (`a` and `b`) can be traversed or perceived.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, engine_shelf::Keep)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum LinkKind {
     /// Open archway or passage.
@@ -28,7 +28,7 @@ pub enum LinkKind {
 }
 
 /// Room size class (mapped to chamber half-extents by the delve builder).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum RoomSize {
     Nook,
@@ -38,7 +38,7 @@ pub enum RoomSize {
 }
 
 /// Pacing beat of a room along the cyclic dungeon loop.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum Beat {
     Entrance,
@@ -52,7 +52,7 @@ pub enum Beat {
 }
 
 /// Cycle patterns composed into a delve graph.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "kebab-case")]
 pub enum Pattern {
     SeenGoal,
@@ -63,7 +63,7 @@ pub enum Pattern {
 }
 
 /// One room node in the abstract cyclic graph.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, engine_shelf::Keep)]
 pub struct RoomNode {
     pub id: usize,
     pub piece_id: String,
@@ -75,7 +75,7 @@ pub struct RoomNode {
 }
 
 /// One directed/typed link between rooms `a` and `b`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub struct LinkEdge {
     pub id: usize,
     pub a: usize,
@@ -99,7 +99,7 @@ impl LinkEdge {
 
 /// Abstract cyclic dungeon graph built before geometry and shared with
 /// validation, fixture installation, and encounter placement.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
 pub struct CyclicGraph {
     pub rooms: Vec<RoomNode>,
     pub links: Vec<LinkEdge>,

@@ -4,14 +4,14 @@ mod banks;
 use super::{smoothstep, Continent};
 use serde::Deserialize;
 
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum Style {
     Crystal,
     Arbor,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 pub struct Site {
     pub style: Style,
     /// East, rise above the market and south, in metres.
@@ -22,7 +22,7 @@ pub struct Site {
 
 /// Local metres, mature height and seed for each founding tree. Street
 /// ends are tree indices, followed by the central court.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Plan {
     pub trees: [(f32, f32, f32, f32, u64); 14],
@@ -51,7 +51,7 @@ impl Site {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, engine_shelf::Keep)]
 pub struct Grove {
     pub town: usize,
     pub style: Style,

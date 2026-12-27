@@ -101,7 +101,7 @@ pub const ARRIVAL_M: f32 = 22.0;
 /// The steepest a tunnel floor or ramp may climb (rise per metre).
 pub const MAX_FLOOR_GRADE: f32 = 0.36;
 
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct WarrenFile {
     /// Named wall and floor finish from the ground palette. Omit for natural rock.
@@ -161,7 +161,7 @@ pub struct WarrenFile {
 /// A rope bridge of planks over a drop (the ravine in front of a mouth):
 /// its deck runs from `from` (x, y, z) to `to`, `width_m` wide, and sags
 /// `sag_m` in the middle. Both ends stand on the ground.
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Bridge {
     pub id: String,
@@ -186,7 +186,7 @@ impl Bridge {
 }
 
 /// The open-air ground in front of the entrance.
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Site {
     /// A gorge from where the road comes in to the yard: its floor runs from
@@ -197,7 +197,7 @@ pub struct Site {
     pub yard: Yard,
 }
 
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Gorge {
     pub from: [f32; 3],
@@ -206,7 +206,7 @@ pub struct Gorge {
     pub wall_steep: f32,
 }
 
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Yard {
     pub at: [f32; 3],
@@ -215,7 +215,7 @@ pub struct Yard {
 }
 
 /// One carved piece.
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
 pub struct PieceDef {
     pub id: String,
     #[serde(flatten)]
@@ -246,7 +246,7 @@ impl PieceDef {
     }
 }
 
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum PieceKind {
     /// A passage: its floor runs through `points` (x, y, z); `width_m`
@@ -308,7 +308,7 @@ pub enum PieceKind {
 
 /// One more dome of a chamber: its middle `at` (x, z) in the chamber's own
 /// frame (metres) and its `size` (half width x, height, half depth z).
-#[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Lobe {
     pub at: [f32; 2],
@@ -332,7 +332,7 @@ pub fn tunnel_profile(given: &[f32], base: f32, i: usize, t: f32) -> f32 {
 /// is the pool's size as planned: the middle is looked for within it, and
 /// the water may reach [`FLOOD_REACH_M`] past it before the hollow counts as
 /// open (a problem).
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Pool {
     pub id: String,
@@ -344,7 +344,7 @@ pub struct Pool {
 /// A permanent see-through doorway: `outside` is the end you walk into from
 /// the world, `inside` the one deep in the warren. Each end: the middle of
 /// its sill (x, y, z) and the way its opening faces (yaw, 0 = +z).
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Gate {
     pub id: String,
@@ -354,7 +354,7 @@ pub struct Gate {
     pub height_m: f32,
 }
 
-#[derive(Deserialize, Clone, Copy, Debug)]
+#[derive(Deserialize, Clone, Copy, Debug, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct GateEnd {
     pub at: [f32; 3],
@@ -381,7 +381,7 @@ impl WarrenFile {
 }
 
 /// A wing of the dungeon (bestiary `dungeons[].wings`), and its pieces.
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Wing {
     pub name: String,
@@ -469,7 +469,7 @@ impl std::fmt::Display for WarrenError {
 impl std::error::Error for WarrenError {}
 
 /// A piece ready for questions: its kind and the box it carves.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, engine_shelf::Keep)]
 struct Piece {
     kind: PieceKind,
     form: RoomForm,
@@ -486,7 +486,7 @@ struct Piece {
 /// What [`dug`] needs to know about one piece: how far the rock may jut
 /// into it, where timber frames shore its walls (the rock stays as cut
 /// there), and the pillars of hard rock left standing in a chamber.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, engine_shelf::Keep)]
 struct Dig {
     cut_in: RockForm,
     /// The rock round the piece, and the rock of its pillars.
@@ -499,7 +499,7 @@ struct Dig {
 
 /// One rock's seed and the ways its two sets of upright joints run (cos,
 /// sin), the same all through it.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, engine_shelf::Keep)]
 struct Rock {
     seed: u64,
     joints: [(f32, f32); 2],
@@ -517,7 +517,7 @@ impl Rock {
 }
 
 /// A dungeon carved into the ground.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, engine_shelf::Keep)]
 pub struct Warren {
     pub fittings: Fittings,
     approaches: Vec<mouths::Approach>,
