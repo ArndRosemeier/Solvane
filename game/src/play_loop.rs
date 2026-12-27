@@ -3116,13 +3116,7 @@ impl PlayLoop {
         rig.drive(
             world,
             me,
-            if self.doorways.travelling() {
-                0.0
-            } else if state.grounded {
-                speed
-            } else {
-                speed.max(0.5)
-            },
+            if self.doorways.travelling() { 0.0 } else { speed },
             back,
             in_fight,
             dead,
@@ -3131,6 +3125,7 @@ impl PlayLoop {
                 under: state.head_under,
             },
             bodies::OnWall::of(&state).stepping(step),
+            if self.doorways.travelling() { Default::default() } else { bodies::aloft::Aloft::of(&state) },
             me_meditating,
         )?;
 
@@ -5964,6 +5959,7 @@ impl PlayLoop {
             if demo && done_at.is_some_and(|t| now > t + 1.0) {
                 world.check("the bot walked to the camp (40 m or more)", moved_m > 40.0);
                 world.check("a jump left the ground", was_airborne);
+                world.check("and played its clips", states_seen.contains(bodies::aloft::JUMP) || states_seen.contains(bodies::aloft::LEAP));
                 world.check(
                     "walking and running play their clips",
                     states_seen.contains("run") && states_seen.contains("walk"),

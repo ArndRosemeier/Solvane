@@ -7,6 +7,7 @@
 //! Which clip plays for what comes from `data/looks/clips.json` (the
 //! [`ClipBook`]) for players and `data/looks/creatures.json` for creatures.
 
+pub mod aloft;
 pub mod arms;
 mod awakening;
 mod blows;
@@ -258,6 +259,7 @@ pub fn player_rig_as(
         let (scale, tall) = character.map_or((1.0, 1.8), |(base, look)| (base.scale(look), look.height_m));
         step_off(&mut model, &own.climb_off, book, scale, tall)?;
         lay_swimmers(&mut model, in_hand.iter().map(|(_, set)| set).chain([&own]))?;
+        aloft::cut_jumps(&mut model, in_hand.iter().map(|(_, set)| set).chain([&own]))?;
     }
     let scale = character.map_or(1.0, |(base, look)| base.scale(look));
     let body = Baked { model: &model, saddle: &saddle, speeds: &speeds, library, scale, file: &file };
@@ -334,6 +336,7 @@ struct ClipSet {
     climb_over: Vec<String>,
     climb_onto: Vec<String>,
     climb_off: Vec<String>,
+    jumps: aloft::Jumps,
     close_attacks: Vec<String>,
     ability_clips: BTreeMap<String, String>,
     shot_plan: Option<ShotPlan>,
@@ -399,6 +402,7 @@ impl ClipSet {
             climb_over: slot("climb.over", 1),
             climb_onto: slot("climb.onto", 1),
             climb_off: slot("climb.off", 1),
+            jumps: aloft::Jumps { stand: slot("jump", 1), run: slot("jump.run", 1), fall: slot("fall", 1) },
             close_attacks: vec![],
             ability_clips: ability_clips_of(abilities, wanted, |a| book.slot_in(&way, book.ability_slot(a)?)),
             shot_plan: None,
@@ -451,7 +455,7 @@ impl ClipSet {
             death_states(&self.death, g, &self.get_up, &first)?;
         let MeditationStates { meditates, g, } =
             meditation_states(&self.sit, &self.sit_up, library, g, &has, &first)?;
-        let mut g = moving_states(meditates, &stand_fight, &locos, has_death, &self.get_up, g, &self.tread, &self.swim_on, &self.swim_under, &self.armed_swims, library, model, &mps, &self.climb_hang, &self.climb_up, &self.climb_down, &self.climb_left, &self.climb_right, &self.climb_over, &self.climb_onto, &self.climb_off, &first)?;
+        let mut g = moving_states(meditates, &stand_fight, &locos, has_death, &self.get_up, g, &self.tread, &self.swim_on, &self.swim_under, &self.armed_swims, library, model, &mps, &self.climb_hang, &self.climb_up, &self.climb_down, &self.climb_left, &self.climb_right, &self.climb_over, &self.climb_onto, &self.climb_off, &self.jumps, &first)?;
         // Footstep events share the clip's playback clock even at a different stride.
         let mut footfalls: Vec<(String, Vec<f32>)> = Vec::new();
         for l in &locos {
@@ -836,7 +840,7 @@ fn meditation_states(sit: &Vec<String>, sit_up: &Vec<String>, library: bool, mut
 }
 
 /// Locomotion from every state but death, then swimming and climbing (each whole, or an error when the library lacks a clip).
-fn moving_states(meditates: bool, stand_fight: &Option<String>, locos: &Vec<Loco>, has_death: bool, get_up: &Vec<String>, mut g: AnimGraph, tread: &Vec<String>, swim_on: &Vec<String>, swim_under: &Vec<String>, armed_swims: &[Vec<String>; 3], library: bool, model: &AnimatedModel, mps: &dyn Fn(&str, f32) -> f32, climb_hang: &Vec<String>, climb_up: &Vec<String>, climb_down: &Vec<String>, climb_left: &Vec<String>, climb_right: &Vec<String>, climb_over: &Vec<String>, climb_onto: &Vec<String>, climb_off: &Vec<String>, first: &dyn Fn(&[String]) -> Option<String>) -> EngineResult<AnimGraph> {
+fn moving_states(meditates: bool, stand_fight: &Option<String>, locos: &Vec<Loco>, has_death: bool, get_up: &Vec<String>, mut g: AnimGraph, tread: &Vec<String>, swim_on: &Vec<String>, swim_under: &Vec<String>, armed_swims: &[Vec<String>; 3], library: bool, model: &AnimatedModel, mps: &dyn Fn(&str, f32) -> f32, climb_hang: &Vec<String>, climb_up: &Vec<String>, climb_down: &Vec<String>, climb_left: &Vec<String>, climb_right: &Vec<String>, climb_over: &Vec<String>, climb_onto: &Vec<String>, climb_off: &Vec<String>, jumps: &aloft::Jumps, first: &dyn Fn(&[String]) -> Option<String>) -> EngineResult<AnimGraph> {
     // Locomotion from every state but death: standing, then the moving ones.
     let mut from: Vec<String> = vec!["idle".into()];
     if meditates {
@@ -850,7 +854,17 @@ fn moving_states(meditates: bool, stand_fight: &Option<String>, locos: &Vec<Loco
     if has_death && first(&get_up).is_some() {
         from.push("get_up".into());
     }
+    if library {
+        // Off the ground from all of these, from a landing and from a wall let go.
+        let mut ground = from.clone();
+        ground.extend([aloft::LAND, "hang", "climb_up", "climb_down", "climb_left", "climb_right"].map(String::from));
+        g = aloft::states(g, jumps, &ground, model)?;
+        from.extend([aloft::JUMP, aloft::LEAP, aloft::LAND].map(String::from));
+    }
     g = loco_transitions(g, &from, &locos, &stand_fight);
+    if library {
+        g = aloft::rise(g, stand_fight.is_some());
+    }
     // Swimming: from any state but death into the water's own, and back to
     // standing where the bottom comes up (the stand rules above take over).
     let mut every = from.clone();
@@ -1074,7 +1088,7 @@ pub fn ability_style(style: WeaponStyle, close: Option<WeaponStyle>, a: &Ability
 /// Locomotion: from every state but death into each moving state, and back to standing.
 fn loco_transitions(mut g: AnimGraph, from: &[String], locos: &[Loco], stand_fight: &Option<String>) -> AnimGraph {
     for f in from {
-        let is_once = matches!(f.as_str(), "get_up" | "sit_down" | "meditate" | "stand_up");
+        let is_once = matches!(f.as_str(), "get_up" | "sit_down" | "meditate" | "stand_up" | aloft::LAND);
         for l in locos {
             if l.state == f.as_str() {
                 continue;
@@ -1083,6 +1097,7 @@ fn loco_transitions(mut g: AnimGraph, from: &[String], locos: &[Loco], stand_fig
                 When::flag("back", l.back),
                 When::flag("swim", false),
                 When::flag("hold", false),
+                When::flag("air", false),
             ];
             if let Some(fight) = l.fight {
                 when.push(When::flag("fight", fight));
@@ -1111,6 +1126,7 @@ fn loco_transitions(mut g: AnimGraph, from: &[String], locos: &[Loco], stand_fig
                                 When::flag("fight", true),
                                 When::flag("swim", false),
                                 When::flag("hold", false),
+                                When::flag("air", false),
                             ]),
                         )
                         .blend(0.3);
@@ -1125,6 +1141,7 @@ fn loco_transitions(mut g: AnimGraph, from: &[String], locos: &[Loco], stand_fig
                                 When::flag("fight", false),
                                 When::flag("swim", false),
                                 When::flag("hold", false),
+                                When::flag("air", false),
                             ]),
                         )
                         .blend(0.4);
@@ -1138,6 +1155,7 @@ fn loco_transitions(mut g: AnimGraph, from: &[String], locos: &[Loco], stand_fig
                             When::below("speed", STAND_MPS),
                             When::flag("swim", false),
                             When::flag("hold", false),
+                            When::flag("air", false),
                         ]),
                     )
                     .blend(0.25);
@@ -1359,8 +1377,13 @@ impl PlayerRig {
         dead: bool,
         water: Afloat,
         wall: OnWall,
+        air: aloft::Aloft,
         meditating: bool,
     ) -> EngineResult<()> {
+        let held = water.swimming || wall.climbing || wall.mantling;
+        let air = aloft::Aloft { off_ground: air.off_ground && !held, ..air };
+        // (Off the ground a swing takes the arms alone: its footwork needs a floor.)
+        let speed = if air.off_ground { speed.max(WHOLE_BODY_MPS + 0.1) } else { speed };
         world.set_anim_value(body, "speed", speed)?;
         world.set_anim_flag(body, "back", back)?;
         let _ = world.set_anim_flag(body, "swim", water.swimming);
@@ -1373,6 +1396,7 @@ impl PlayerRig {
         let _ = world.set_anim_value(body, "climb_up", wall.up_mps);
         let _ = world.set_anim_value(body, "climb_side", wall.right_mps);
         let _ = world.set_anim_value(body, "climb_mps", wall.up_mps.hypot(wall.right_mps));
+        aloft::drive(world, body, air);
         // The flags exist only when their states do.
         let _ = world.set_anim_flag(body, "fight", fight);
         let _ = world.set_anim_flag(body, "meditate", meditating);
