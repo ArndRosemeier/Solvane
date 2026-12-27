@@ -1,7 +1,6 @@
 use super::*;
 
-fn tunnel(seed: u64) -> EngineResult<(Mesh, Vec<Place>)> {
-    let (mut m, mut blocks) = (Mesh::new(), vec![]);
+fn tunnel(seed: u64) -> Site {
     Site {
         water: Water {
             bed: Vec3::ZERO,
@@ -12,17 +11,38 @@ fn tunnel(seed: u64) -> EngineResult<(Mesh, Vec<Place>)> {
         form: Some(Form::Channel),
         yaw: 0.,
     }
-    .draw(&mut m, &mut blocks, Vec3::ZERO)?;
-    Ok((m, blocks))
 }
 
-/// The tunnel as a swimmer meets it: its skin and the blocks along its walls.
+/// The tunnel as a swimmer meets it: its body and the blocks along its walls.
 fn build(world: &mut World, seed: u64) -> EngineResult<()> {
-    let (skin, blocks) = tunnel(seed)?;
-    let reef = world.spawn(skin);
-    world.add_body(reef, Body::fixed())?;
+    let (rocks, blocks) = tunnel(seed).lay()?;
+    let solid = formations::body(&rocks, Place::default())?.expect("a tunnel has a body");
+    let reef = world.spawn(Mesh::new());
+    world.add_body(reef, Body::fixed().shape(BodyShape::Solid(solid)))?;
     let Footing::Body(block) = body::grown(&rock::ledge(1)?, 1) else { panic!("no body") };
     world.add_solids(blocks.iter().flat_map(|at| body::solids(&block, at)).collect())?;
+    Ok(())
+}
+
+/// The game adds the models of `formations` by name: every rock a site lays
+/// has one, near its own size, and stands with its foot in the sand.
+#[test]
+fn every_rock_of_the_sea_is_a_model_that_reaches_into_the_sand() -> EngineResult<()> {
+    let mut models = vec![];
+    formations::prepare(&mut models)?;
+    for seed in 0..60 {
+        let mut site = tunnel(seed);
+        if seed % 2 == 0 {
+            site.form = Some(Form::Table(1.3 + seed as f32 / 60. * 2.5));
+        }
+        for rock in site.lay()?.0 {
+            let (_, _, variants) = models.iter().find(|(k, ..)| k == rock.kind).expect("a model");
+            let low = variants[rock.variant as usize].0[0].mesh.build().positions.iter().fold(0f32, |a, p| a.min(p.y));
+            let s = rock.place.stretch;
+            assert!(low * s.y < -1.3, "{rock:?} ends {} m under the sand", -low * s.y);
+            assert!(s.min_element() > 0.55 && s.max_element() < 1.6, "{rock:?}");
+        }
+    }
     Ok(())
 }
 
@@ -88,7 +108,9 @@ fn swim_through_then_cross_the_roof() -> EngineResult<()> {
 fn corals_and_rock_are_closed_and_clear_of_flicker() -> EngineResult<()> {
     let mut mesa = Mesh::new();
     rock::shelf(&mut mesa, &mut vec![], Place::default(), &mut Rng::new(71), 2.3)?;
-    for model in [mesa, rock::ledge(1)?, tunnel(2)?.0, reef::plates(1)?, reef::plates(2)?] {
+    let mut pipe = Mesh::new();
+    rock::channel(&mut pipe, &mut vec![], Place::default(), &mut Rng::new(2), true)?;
+    for model in [mesa, rock::ledge(1)?, pipe, reef::plates(1)?, reef::plates(2)?] {
         let built = model.build();
         assert!(built.positions.iter().all(|p| p.is_finite()));
         let mut edges = std::collections::HashMap::with_capacity(built.indices.len());
@@ -214,18 +236,18 @@ fn export(c: &Continent, site: Site, path: &std::path::Path) -> EngineResult<()>
             writeln!(out, "{} {} {}", f[0], f[2], f[1]).unwrap();
         }
     };
-    let mut m = Mesh::new();
-    let mut blocks = vec![];
-    site.draw(&mut m, &mut blocks, origin)?;
-    write(&m, Place::default());
+    let (rocks, blocks) = site.lay()?;
     let mut models = vec![];
     prepare(&mut models)?;
     let mut put = |name: &str, seed: u64, at: Place| {
         let (_, _, choices) = models.iter().find(|(k, _, _)| k == name).unwrap();
         write(&choices[seed as usize % choices.len()].0[0].mesh, at);
     };
+    for r in rocks {
+        put(r.kind, r.variant, Place { position: r.place.position - origin, ..r.place });
+    }
     for (k, at) in blocks.into_iter().enumerate() {
-        put(LEDGE, k as u64, at);
+        put(LEDGE, k as u64, Place { position: at.position - origin, ..at });
     }
     site.plant(c, |name, seed, mut at| {
         at.position -= origin;

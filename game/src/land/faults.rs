@@ -146,6 +146,63 @@ fn nothing_along_running_water_hangs_in_the_air_or_flickers() -> EngineResult<()
     Ok(())
 }
 
+/// One spot in each of the great places under the sea, where most grows, and
+/// on the ordinary floor between them.
+const SEA: [(&str, [f32; 2]); 12] = [
+    ("sea reef", [-2412., 3640.]),
+    ("sea drop-off", [-2473., 3660.]),
+    ("sea kelp", [-2722., 60.]),
+    ("sea lagoon", [2314., 6320.]),
+    ("sea arch", [-1622., 2172.]),
+    ("sea night reef", [-2130., 4507.]),
+    ("sea whale valley", [6196., 950.]),
+    ("sea wreck", [-2400., 3290.]),
+    ("sea floor", [-1650., 3900.]),
+    ("sea street", [-1750., 3890.]),
+    ("sea shore", [-1800., 3850.]),
+    ("beach", [-1850., 3790.]),
+];
+
+/// Every stone and every coral lies in the sand, whatever the floor does
+/// under it: in the great places, and all along the coasts.
+#[test]
+#[ignore = "slow: loads the land's models and lays the floor of the sea at dozens of places"]
+fn nothing_on_the_floor_of_the_sea_hangs_in_the_water() -> EngineResult<()> {
+    let mut laid = Laid::new()?;
+    let (only, from, every) = chosen();
+    let c = laid.continent.clone();
+    // (The drowned street's houses aren't in this world, only what grows on them.)
+    let places = SEA.iter().filter(|(id, _)| *id != "sea street");
+    let mut spots: Vec<_> = places.map(|(id, at)| (id.to_string(), *at)).collect();
+    // The coasts all round, where one dives.
+    let [x0, z0, x1, z1] = c.map.bounds;
+    let mut along = solvane_base::rng::Rng::new(0x5EA);
+    while spots.len() < 60 {
+        let at = [along.range([x0, x1]), along.range([z0, z1])];
+        let deep = c.water_level(at[0], at[1]).map_or(0., |w| w - c.height(at[0], at[1]));
+        if (2.0..16.).contains(&deep) {
+            spots.push((format!("coast {}", spots.len()), at));
+        }
+    }
+    spots.retain(|(name, _)| only.wants(name));
+    let mut faults = 0;
+    for (name, [x, z]) in spots.into_iter().skip(from).step_by(every) {
+        let at = Vec3::new(x, c.drawn_height(x, z), z);
+        laid.world.lay_stream_tiles(Vec2::new(x, z), 40.)?;
+        let heights = &laid.heights;
+        let ground = |p: Vec3| p.y <= heights.drawn_height(p.x, p.z);
+        let scan = WorldScan {
+            centre: Some(at),
+            radius: Some(28.),
+            max_triangles: 40_000_000,
+            ..Default::default()
+        };
+        faults += crate::faults::hanging(&name, &laid.world, &ground, scan);
+    }
+    assert_eq!(faults, 0, "things that hang in the water, printed above");
+    Ok(())
+}
+
 /// Whatever looks solid stops who comes: trees, rocks and logs on the land,
 /// rock and coral on the bed of the sea.
 #[test]
@@ -157,19 +214,7 @@ fn nothing_solid_the_land_lays_is_walked_through() -> EngineResult<()> {
     let mut spots: Vec<(String, Vec3, f32)> = (plan.pockets.iter())
         .map(|p| (format!("{} {}", p.kind, p.id), Vec3::new(p.at[0], p.center_y, p.at[1]), p.radius_m + 8.))
         .collect();
-    // One spot in each of the great places under the sea, where most grows.
-    for (id, [x, z]) in [
-        ("sea reef", [-2412., 3640.]),
-        ("sea drop-off", [-2473., 3660.]),
-        ("sea kelp", [-2722., 60.]),
-        ("sea lagoon", [2314., 6320.]),
-        ("sea arch", [-1622., 2172.]),
-        ("sea night reef", [-2130., 4507.]),
-        ("sea whale valley", [6196., 950.]),
-        ("sea wreck", [-2400., 3290.]),
-        ("sea floor", [-1650., 3900.]),
-        ("beach", [-1850., 3790.]),
-    ] {
+    for (id, [x, z]) in SEA {
         spots.push((id.into(), Vec3::new(x, c.drawn_height(x, z), z), 28.));
     }
     spots.retain(|(name, ..)| only.wants(name));
