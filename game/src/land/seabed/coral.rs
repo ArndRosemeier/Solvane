@@ -284,13 +284,13 @@ impl Growth<'_> {
         let at = |x: f32, z: f32, up: f32| lying.transform_point3(Vec3::new(x, up, z) * rock::LEDGE_SIZE);
         for _ in 0..rng.count([5, 9]) {
             let (kind, size) = ON_SHELF[(rng.next_u64() % ON_SHELF.len() as u64) as usize];
-            let spot = at(rng.range([-0.8, 0.8]), rng.range([-0.2, 0.85]), 0.82);
+            // (Clear of the slab's corners, which are broken off.)
+            let spot = at(rng.range([-0.66, 0.66]), rng.range([-0.2, 0.68]), 0.68);
             put(kind, posed(spot, rng.range([-180., 180.]), rng.range([-8., 8.]), size * rng.range([0.7, 1.2])));
         }
         for _ in 0..rng.count([4, 8]) {
             let (kind, size) = UNDER_SHELF[(rng.next_u64() % UNDER_SHELF.len() as u64) as usize];
-            // (Well inside the slab: its corners are broken off.)
-            let spot = at(rng.range([-0.62, 0.62]), rng.range([0.3, 0.72]), -0.5);
+            let spot = at(rng.range([-0.62, 0.62]), rng.range([0.25, 0.64]), -0.35);
             put(kind, posed(spot, rng.range([-180., 180.]), 180. + rng.range([-10., 10.]), size * rng.range([0.7, 1.3])));
         }
     }
