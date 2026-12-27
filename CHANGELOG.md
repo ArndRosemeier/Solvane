@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.958 (2026-12-27)
+
+- **The title room no longer stutters while the world is built behind it.** Loading and drawing shared the same worker threads,
+  so a frame could wait for seconds until the loading was done with them. Loading now has low-priority threads of its own.
+  Nothing goes into the world before the title has faded in, then only small pieces do, in the time a frame has left over.
+  The land itself comes in when you enter, because it cost frames for as long as the title showed.
+
 ## 0.957 (2026-12-27)
 
 - **Stuck mobs free themselves.** A mob that wants to get somewhere and is held for a second and a half (behind a cart, in a corner

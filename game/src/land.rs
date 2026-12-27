@@ -21,6 +21,8 @@ use solvane_areas::recipes::{self, Landform, LandformSample, Palette, RegionReci
 use solvane_areas::world::WorldMap;
 use solvane_base::flat::{self, Turn};
 
+use crate::habitat_pockets::HabitatModels;
+use crate::pieces::{Pieces, Share};
 use crate::prop_bodies::CampProps;
 use crate::towns::MapTowns;
 use solvane_areas::{
@@ -347,13 +349,12 @@ pub struct LandLoader {
     thread: Option<std::thread::JoinHandle<EngineResult<Prepared>>>,
     prepared: Option<Kept>,
     pocket_assets: Option<crate::pockets::PocketAssets>,
-    habitat_models: Option<crate::habitat_pockets::HabitatModels>,
+    habitat_models: Option<Pieces<HabitatModels>>,
     camp_props: Option<CampProps>,
     models: Option<Models>,
     /// The trees' and rocks' models that are not in the world yet.
     incoming: Option<Incoming>,
     pieces: Option<PieceSpawner>,
-    stats: Option<LandStats>,
 }
 
 impl LandLoader {
@@ -388,7 +389,6 @@ impl LandLoader {
             models: None,
             incoming: None,
             pieces: None,
-            stats: None,
         }
     }
 
@@ -502,10 +502,9 @@ impl LandLoader {
 
     /// How far along it is, 0 to 1.
     pub fn progress(&self) -> f32 {
-        match (&self.prepared, &self.pieces, &self.stats) {
-            (_, _, Some(_)) => 1.0,
-            (Some(_), Some(p), None) => 0.3 + 0.7 * p.progress(),
-            (Some(_), None, None) => 0.3,
+        match (&self.prepared, &self.pieces) {
+            (Some(_), Some(p)) => 0.3 + 0.7 * p.progress(),
+            (Some(_), None) => 0.3,
             _ => 0.0,
         }
     }
@@ -519,18 +518,22 @@ impl LandLoader {
     }
 
     /// Does work until `budget` is spent; `Some` once the land is in.
-    pub fn step(
-        &mut self,
-        world: &mut World,
-        budget: std::time::Duration,
-    ) -> EngineResult<Option<LandStats>> {
-        let start = std::time::Instant::now();
-        if let Some(stats) = self.stats.take() {
-            return Ok(Some(stats));
+    pub fn step(&mut self, world: &mut World, budget: std::time::Duration) -> EngineResult<Option<LandStats>> {
+        if !self.step_ahead(world, Share { time: budget, ..Share::SEEN })? {
+            return Ok(None);
         }
+        self.land_in(world).map(Some)
+    }
+
+    /// Brings in what the land is laid out with (trees, rocks, masonry),
+    /// `share` of it: whether all of it is in. The land itself comes with
+    /// [`Self::step`]: its first frames are heavy, and from then on it costs
+    /// time in every frame, seen or not.
+    pub fn step_ahead(&mut self, world: &mut World, share: Share) -> EngineResult<bool> {
+        let (start, budget) = (std::time::Instant::now(), share.time);
         if self.prepared.is_none() {
             if !self.thread.as_ref().is_some_and(|t| t.is_finished()) {
-                return Ok(None);
+                return Ok(false);
             }
             let p = self
                 .thread
@@ -549,17 +552,22 @@ impl LandLoader {
             self.pocket_assets = p.pocket_assets;
             if let Some(prep_hab) = p.habitat_models {
                 self.camp_props = Some(prep_hab.clone_props());
-                self.habitat_models = Some(crate::habitat_pockets::HabitatModels::register(
-                    world, prep_hab,
-                )?);
+                self.habitat_models = Some(HabitatModels::pieces(prep_hab)?);
             }
             self.prepared = Some((p.looks, p.bridges, p.monuments, p.figures, p.ground_layers));
             if start.elapsed() >= budget {
-                return Ok(None);
+                return Ok(false);
+            }
+        }
+        let covered = world.loading_shown();
+        if let Some(habitat) = self.habitat_models.as_mut().filter(|h| !h.is_empty()) {
+            let share = if covered { Share::covered(budget) } else { share };
+            if !habitat.some(world, &mut (), share)? || !covered {
+                return Ok(false);
             }
         }
         if !self.register_models(world, start, budget)? {
-            return Ok(None);
+            return Ok(false);
         }
         let (looks, ..) = self.prepared.as_ref().expect("prepared");
         let models = self.models.as_ref().expect("models");
@@ -567,9 +575,16 @@ impl LandLoader {
         while !pieces.done() {
             pieces.step(world, &self.area, models, looks, self.solid)?;
             if start.elapsed() >= budget {
-                return Ok(None);
+                return Ok(false);
             }
         }
+        Ok(true)
+    }
+
+    /// The land, once all it is laid out with is there.
+    fn land_in(&mut self, world: &mut World) -> EngineResult<LandStats> {
+        let (looks, ..) = self.prepared.as_ref().expect("prepared");
+        let pieces = self.pieces.as_mut().expect("pieces");
         let field_walls = match self.continent.as_ref() {
             Some(c)
                 if c.recipes
@@ -608,7 +623,7 @@ impl LandLoader {
             habitat_pockets: self.habitat_pockets.clone(),
             habitat_layers,
             quarries,
-            habitat_models: self.habitat_models.take(),
+            habitat_models: self.habitat_models.take().map(|h| h.made),
             models: self.models.take().expect("models"),
             bridges,
             monuments,
@@ -640,8 +655,7 @@ impl LandLoader {
                 .with_ground_layers(ground_layers.clone())
         });
         world.set_stream(Some(stream))?;
-        self.stats = Some(LandStats { piece_meshes });
-        Ok(self.stats.take())
+        Ok(LandStats { piece_meshes })
     }
 
     /// The trees' and rocks' models into the world, one after the other

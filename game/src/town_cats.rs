@@ -150,10 +150,11 @@ impl TownCats {
         Ok(self.kinds.clone())
     }
 
-    /// Makes the coats' crowds (about 10 ms each): while loading.
-    pub fn prepare(&mut self, world: &mut World) -> EngineResult<()> {
+    /// Makes the crowd of one more coat (about 10 ms): while loading.
+    /// Whether all of them are there.
+    pub fn prepare_one(&mut self, world: &mut World) -> EngineResult<bool> {
         self.kinds()?;
-        self.cats.prepare(world)
+        self.cats.prepare_one(world)
     }
 
     /// Lets a town's cats loose (a town just drawn) among `spots` (the
@@ -309,7 +310,7 @@ mod tests {
         let towns = crate::towns::MapTowns::new(land.clone());
         let mut cats = TownCats::load(root, land.clone()).expect("the cats load");
         let mut world = World::new();
-        cats.prepare(&mut world).expect("the coats' crowds");
+        while !cats.prepare_one(&mut world).expect("the coats' crowds") {}
         let (mut planted, mut total) = (0, 0);
         let ids: Vec<String> = land.map.places.iter().map(|p| p.id.clone()).collect();
         for id in ids {
