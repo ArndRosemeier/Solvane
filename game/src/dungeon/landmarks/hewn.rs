@@ -17,6 +17,17 @@ pub(crate) fn axes(yaw_deg: f32) -> [Vec3; 3] {
     [X, Y, Z].map(|a| m.transform_vector3(a))
 }
 
+/// The axes of a thing that came to rest as it fell: turned any way about the
+/// upright and tipped by up to `tip_deg`. In a heap no two tops lie in one plane.
+pub(crate) fn tumbled(tip_deg: f32, rng: &mut Rng) -> [Vec3; 3] {
+    let m = Place::new(0., 0., 0.)
+        .with_yaw_deg(rng.range([0., 360.]))
+        .with_pitch_deg(rng.range([-tip_deg, tip_deg]))
+        .with_roll_deg(rng.range([-tip_deg, tip_deg]))
+        .to_matrix();
+    [X, Y, Z].map(|a| m.transform_vector3(a))
+}
+
 /// A solid with flat faces, cut down plane by plane.
 pub(crate) struct Cut {
     faces: Vec<Vec<Vec3>>,

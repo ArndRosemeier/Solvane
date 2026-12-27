@@ -858,14 +858,14 @@ fn each_town(
 ) -> EngineResult<()> {
     use crate::towns::landmarks::Art;
     use engine::settlement::draw::{engine_mesh, town_pieces_with};
-    let only = engine::env::text("FLICKER_TOWN");
+    let only = crate::faults::Only::whole("FLICKER_TOWN");
     let data = solvane_base::repo::data();
     let land = std::sync::Arc::new(crate::land::game_continent(&data, crate::land::game_area()?, 8.)?);
     let towns = crate::towns::MapTowns::new(land.clone());
     let earth = std::sync::Arc::new(crate::land::columns::bare(land.clone(), crate::land::game_area()?));
     for t in &towns.towns {
         let place = &land.map.places[t.place];
-        if only.as_ref().is_some_and(|o| *o != place.id) {
+        if !only.wants(&place.id) {
             continue;
         }
         let town = towns.plan_of(&place.id).unwrap();

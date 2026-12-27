@@ -212,8 +212,9 @@ impl Works<'_> {
             .add_box([0., -0.44, HEART], [HALL_HALF * 2., 1., END - RUN], c)?;
         for side in SIDES {
             for x in [RAMP_HALF - 0.4, RAMP_HALF + 0.1] {
+                // They stand clear of the inlaid paths they cross.
                 self.metal
-                    .add_box([side * x, 0.08, 118.], [0.14, 0.05, 20.], rgb(184, 144, 82))?;
+                    .add_box([side * x, 0.095, 118.], [0.14, 0.08, 20.], rgb(184, 144, 82))?;
             }
         }
         self.inlay()

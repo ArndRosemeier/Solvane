@@ -2,6 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.951 (2026-12-27)
+
+- **The Winter Moot looks its part.** The candles on its counters burned with plain cones: now wax has run down their sides and
+  the flames have the shape of flames. The standing stones, smooth pyramids before, are broken rock with a slanting top.
+- **Less flicker in three towns.** Khaz-Dûrn with Iron Gate (29 spots before, 4 left), Verdant Landing (36, now 9) and Valenport
+  (26, now 11): rails, stone feet and sills no longer lie in one plane.
+- **Wheel tracks end with their road.** At every road's end the two muddy tracks met in a dark ring, as before the bridge of the
+  outer isle.
+- **Dark boulders without a pattern.** The picture on big loose stones of dark rock repeated every metre. It is laid larger now.
+- **Internal:** a slow test asked for a place that does not exist (`FLICKER_TOWN=iron_gate`) now fails and names those there are.
+  Before, it checked nothing and passed.
+
 ## 0.950 (2026-12-27)
 
 - **Entering the world takes a fraction of the time.** What the loading makes is kept on disk (up to 2 GB) and read on the next

@@ -1,6 +1,8 @@
 //! Countertop work is in the keeper's frame. All pieces sit on the
 //! existing slab, leaving both sides of the counter open to visitors.
 use super::*;
+use crate::dungeon::landmarks::forms::turned;
+use solvane_areas::noise::Rng;
 use solvane_areas::world::VenueKind;
 
 struct Bench {
@@ -248,6 +250,7 @@ impl Bench {
         } else {
             rgb(255, 154, 58)
         };
+        let mut rng = Rng::new(self.at(0., 0.).z.to_bits() as u64);
         for s in SIDES {
             let foot = self.at(s * 1.7, 0.);
             taper(
@@ -260,28 +263,83 @@ impl Bench {
                 10,
             )?;
             for (dx, h) in [(-0.25, 0.76), (0., 1.14), (0.25, 0.54)] {
-                let p = foot + self.across * dx;
-                let wick = p + Vec3::Y * h;
-                taper(
-                    &mut b.carved,
-                    p + Vec3::Y * 0.12,
-                    wick,
-                    0.107,
-                    0.1,
-                    rgb(240, 218, 156),
-                    7,
-                )?;
-                taper(
-                    &mut b.lights,
-                    wick,
-                    wick + Vec3::Y * 0.27,
-                    0.081,
-                    0.009,
-                    flame,
-                    5,
-                )?;
+                let p = foot + self.across * dx + Vec3::Y * 0.12;
+                candle(b, p, h - 0.12, flame, &mut rng)?;
             }
         }
         Ok(())
     }
+}
+
+/// A candle as thick as an arm that has burned for a while: a rim worn low
+/// round the wick, wax run down its side, and a flame that swells and draws
+/// out to a tip.
+fn candle(
+    b: &mut Works<'_>,
+    foot: Vec3,
+    high: f32,
+    flame: Color,
+    rng: &mut Rng,
+) -> EngineResult<()> {
+    const R: f32 = 0.1;
+    let wax = rgb(240, 218, 156);
+    let bowl = high - 0.045;
+    turned(
+        &mut b.carved,
+        foot,
+        [
+            (0., R * 1.32, 0.),
+            (0.03, R * 1.2, 0.),
+            (0.07, R * 1.04, 0.),
+            (high - 0.03, R * 0.97, 0.),
+            (high, R * 0.86, 0.),
+            (high - 0.012, R * 0.68, 0.),
+            (bowl, R * 0.4, 0.),
+        ],
+        12,
+        wax,
+    )?;
+    for i in 0..5 {
+        let a = (i as f32 + rng.range([0.1, 0.9])) * TAU / 5.;
+        let out = v(a.sin(), 0., a.cos()) * R;
+        let run = rng.range([0.12, 0.72]) * (high - 0.1);
+        let top = foot + out * 0.86 + Vec3::Y * (high - 0.004);
+        let end = foot + out * 1.02 + Vec3::Y * (high - run);
+        taper(&mut b.carved, end, top, 0.021, 0.014, wax, 6)?;
+        // The drop it ended in.
+        taper(
+            &mut b.carved,
+            end - Vec3::Y * 0.035,
+            end,
+            0.01,
+            0.027,
+            wax,
+            6,
+        )?;
+    }
+    let wick = foot + Vec3::Y * bowl;
+    taper(
+        &mut b.metal,
+        wick,
+        wick + Vec3::Y * 0.075,
+        0.009,
+        0.006,
+        rgb(38, 30, 26),
+        5,
+    )?;
+    turned(
+        &mut b.lights,
+        wick + Vec3::Y * 0.045,
+        [
+            (0., 0.012, 0.),
+            (0.025, 0.034, 0.),
+            (0.065, 0.049, 0.),
+            (0.115, 0.045, 0.),
+            (0.175, 0.026, 0.),
+            (0.235, 0.01, 0.),
+            (0.285, 0.002, 0.),
+        ],
+        10,
+        flame,
+    )
 }
