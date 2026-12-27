@@ -1,5 +1,5 @@
 {
-  "note": "How each ground texture set is laid on the land (Engine GroundLayers::with_tiling). Every set not named here is laid in hex cells, each moved, turned and resized, so it never repeats in a grid. 'upright': cells moved but never turned, for sets with a direction (field rows, bedded rock). 'plain': one plain repeat, for paving whose joints must line up (hex cells smear slabs and setts).",
+  "note": "How each ground texture set is laid on the land (Engine GroundLayers::with_tiling). Every set not named here is laid in hex cells, each moved, turned and resized, so it never repeats in a grid. 'upright': cells moved but never turned, for sets with a direction (field rows, bedded rock). 'bedded': upright, for dark rock with pale beds; a cliff shows only a few of them. 'plain': one plain repeat, for paving whose joints must line up (hex cells smear slabs and setts).",
   "upright": [
     "peat_wall",
     "travertine_wall",
@@ -7,7 +7,6 @@
     "stubble",
     "hay_meadow",
     "bedded_limestone",
-    "basalt_marble",
     "red_sandstone",
     "peat_bank",
     "glacier_wall",
@@ -18,6 +17,9 @@
     "salt_wall",
     "copper_wall",
     "reef_wall"
+  ],
+  "bedded": [
+    "basalt_marble"
   ],
   "plain": [
     "scorched_plaster",
