@@ -406,6 +406,14 @@ impl Buckets {
     }
 }
 
+/// How far `p` lies past the nearer end of the segment `a` to `b`, along it.
+fn past_end(p: P2, a: P2, b: P2) -> f32 {
+    let along = [b[0] - a[0], b[1] - a[1]];
+    let long = along[0].hypot(along[1]).max(1e-6);
+    let at = ((p[0] - a[0]) * along[0] + (p[1] - a[1]) * along[1]) / long;
+    (-at).max(at - long).max(0.0)
+}
+
 /// Distance from p to segment ab and the parameter along it.
 fn seg(p: P2, a: P2, b: P2) -> (f32, f32) {
     let (vx, vz) = (b[0] - a[0], b[1] - a[1]);
@@ -493,6 +501,8 @@ pub struct RoadNear {
     pub distance: f32,
     pub height: f32,
     pub width_m: f32,
+    /// How far past the road's end the point lies, m (0 beside the road).
+    pub past_end_m: f32,
 }
 
 /// An authored map set into the continent.
@@ -2166,7 +2176,9 @@ impl Continent {
             let s = s as usize;
             let (d, t) = seg([x, z], r.line[s], r.line[s + 1]);
             if best.is_none_or(|b| d < b.distance) {
+                let ends = (t <= 0.0 && s == 0) || (t >= 1.0 && s + 2 == r.line.len());
                 best = Some(RoadNear {
+                    past_end_m: if ends { past_end([x, z], r.line[s], r.line[s + 1]) } else { 0.0 },
                     road: ri as usize,
                     distance: d,
                     height: r.profile[s] + (r.profile[s + 1] - r.profile[s]) * t,
@@ -3328,7 +3340,10 @@ impl Continent {
             let gauge = 0.8 + 0.1 * fbm2(s, x / 30.0, z / 30.0, 2);
             let width = 0.5 + 0.1 * fbm2(s ^ 0x3, x / 17.0, z / 17.0, 2);
             let worn = 0.6 + 0.4 * (fbm2(s ^ 0x7, x / 23.0, z / 23.0, 2) * 0.5 + 0.5);
-            ruts = (1.0 - smoothstep(width * 0.5, width, (r.distance - gauge).abs())) * worn;
+            // (They stop where the road does: carried on by their distance to
+            // it, the two would meet in a ring round its last point.)
+            let there = 1.0 - smoothstep(0.0, 0.6, r.past_end_m);
+            ruts = (1.0 - smoothstep(width * 0.5, width, (r.distance - gauge).abs())) * worn * there;
             let half = r.width_m * 0.5;
             road = 1.0 - smoothstep(half - 1.0, half + 0.8, r.distance);
             verge = (1.0 - smoothstep(half + 1.0, half + 3.0, r.distance)) * (1.0 - road);
@@ -4831,6 +4846,16 @@ fn rapid_cut(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The two wheel tracks of a road met in a ring round its last point
+    /// (the bridge at the outer isle, 2026-12-27).
+    #[test]
+    fn a_point_past_a_roads_end_is_told_from_one_beside_it() {
+        let (a, b) = ([0.0, 0.0], [0.0, 10.0]);
+        assert_eq!(past_end([0.8, 9.0], a, b), 0.0);
+        assert_eq!(past_end([0.8, 10.5], a, b), 0.5);
+        assert_eq!(past_end([-0.8, -2.0], a, b), 2.0);
+    }
 
     #[test]
     fn a_rim_between_two_voxels_is_drawn_lower_than_it_is() {
