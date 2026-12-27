@@ -10,6 +10,7 @@
 //! pet, an (i) info button that opens a modal that details the pet".
 
 use crate::augment_ui::resource_name;
+use crate::host::{hiding, Hiding};
 use solvane_rules::data::{
     Ability, Amount, Attr, Cc, Condition, Cost, DamageType, Effects, Event, Periodic, Proc,
     ResistChannel, Stat, StatMod, StatusDef, TargetKind, Trigger, Who,
@@ -110,6 +111,17 @@ fn secs(v: f32) -> String {
 /// "slash", "lightning".
 pub fn damage_name(t: DamageType) -> String {
     format!("{t:?}").to_lowercase()
+}
+
+/// How long hiding holds and what ends it. `walk_key` is the key to hold,
+/// by its name.
+pub fn hiding_ends(h: Hiding, walk_key: &str) -> String {
+    let (holds, run) = if h.run_ends {
+        (format!("Holds at a walk (hold {walk_key})"), "run, ")
+    } else {
+        ("Holds at any speed".to_string(), "")
+    };
+    format!("{holds}. Ends when you {run}attack, cast, are drawn into a fight, talk or use anything")
 }
 
 fn channel(c: ResistChannel) -> String {
@@ -539,12 +551,13 @@ impl Ctx<'_> {
         }
         out.extend(s.upkeep.as_ref().and_then(|u| self.upkeep(u)));
         out.extend(s.procs.iter().map(|p| self.triggered(p)));
+        if let Some(h) = hiding(s) {
+            let from = if h.from_dead_only { "the undead do" } else { "enemies do" };
+            out.push(format!("Hides {who}{dur}: {from} not notice you"));
+            out.push(hiding_ends(h, "the Walk key"));
+        }
         if out.len() == start {
-            if s.tags.iter().any(|t| t == "stealth" || t == "camouflage") {
-                out.push(format!(
-                    "Hides {who}{dur}: mobs do not notice you until you attack, cast, are drawn into a fight or run"
-                ));
-            } else if s.tags.iter().any(|t| t == "pacified") {
+            if s.tags.iter().any(|t| t == "pacified") {
                 let social = &self.rules.ai.social;
                 out.push(format!(
                     "Calms {who}{dur}: it calls its kin into a fight, or answers their call, only within {} m (else its whole camp, or kin within {} m)",

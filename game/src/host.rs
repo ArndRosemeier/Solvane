@@ -118,7 +118,7 @@ pub mod exchange;
 mod death;
 #[path = "host_spells.rs"]
 mod spells;
-pub use spells::utility_works;
+pub use spells::{hiding, utility_works, Hiding};
 #[path = "host_bank.rs"]
 pub mod bank;
 pub use bank::BankDoor;
