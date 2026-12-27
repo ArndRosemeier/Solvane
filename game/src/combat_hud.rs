@@ -260,6 +260,18 @@ pub(crate) fn left_column(seats: usize) -> Rect {
     Rect::from_min_max(next.min, pos2(next.left() + 324., LOG_TOP - 8.))
 }
 
+/// Party and pet names share the row with controls or health.
+pub(crate) fn hud_name(ui: &SkinUi<'_>, name: &str, room: f32) -> String {
+    if ui.text_width(name, "name") <= room {
+        return name.to_owned();
+    }
+    let mut short: String = name.chars().take(32).collect();
+    let space = room - ui.text_width("…", "name");
+    while ui.text_width(&short, "name") > space && short.pop().is_some() {}
+    short.push('…');
+    short
+}
+
 impl CombatHud {
     pub fn load(
         ui_dir: &Path,
@@ -787,16 +799,7 @@ impl CombatHud {
                 let accent = ui.skin().color(if selected || hit.hovered || face.hovered { "frost" } else { "brass_hi" });
                 // A companion's orders button takes the top right corner.
                 let room = panel.width() - if m.companion { 46. } else { 20. };
-                let name = if ui.text_width(&m.name, "name") <= room {
-                    m.name.clone()
-                } else {
-                    let mut short: String = m.name.chars().take(32).collect();
-                    while ui.text_width(&short, "name") > room - 16. {
-                        if short.pop().is_none() { break; }
-                    }
-                    short.push_str("...");
-                    short
-                };
+                let name = hud_name(ui, &m.name, room);
                 ui.label_colored(left(-26.), Align2::LEFT_CENTER, &name, "name", accent);
                 ui.label(left(-9.), Align2::LEFT_CENTER, &m.subtitle, "small");
                 let health = if m.dead { "Fallen".to_string() } else {

@@ -437,6 +437,16 @@ impl Ctx<'_> {
         (!c.is_empty()).then(|| format!("Costs {} every second while it is up", c.join(" + ")))
     }
 
+    fn charm_immunities(&self, out: &mut Vec<String>) {
+        let ranks: Vec<_> = self.rules.mobs.ranks.iter()
+            .filter(|(_, rule)| rule.immune.contains(&Cc::Charm))
+            .map(|(&rank, _)| self.rules.ui.rank_names.of(rank).word.as_str())
+            .collect();
+        if !ranks.is_empty() {
+            out.push(format!("Immune ranks · {}", ranks.join(", ")));
+        }
+    }
+
     fn status(&self, s: &StatusDef, out: &mut Vec<String>) {
         let who = self.who(s.on);
         let dur = if !s.toggle && s.duration > 0.0 {
@@ -467,6 +477,9 @@ impl Ctx<'_> {
                 ));
             }
             out.push(l);
+            if c == Cc::Charm {
+                self.charm_immunities(out);
+            }
         }
         if !s.mods.is_empty() {
             let mods: Vec<String> = s.mods.iter().map(|m| self.stat_mod(m)).collect();
@@ -1154,6 +1167,17 @@ mod tests {
     
 
     use solvane_rules::test_rules as rules;
+
+    #[test]
+    fn charm_cards_show_the_protected_ranks() {
+        let r = rules();
+        for class in ["enchanter", "bard", "druid", "necromancer"] {
+            let charm = r.class_spells(class)
+                .find(|a| a.effects.statuses.iter().any(|s| s.cc == Some(Cc::Charm))).unwrap();
+            let card = ability_details(r, charm, None);
+            assert!(card.lines.iter().any(|l| l.contains("Veteran, Boss, Sovereign")));
+        }
+    }
 
     #[test]
     #[ignore = "slow: loads every rules file"]

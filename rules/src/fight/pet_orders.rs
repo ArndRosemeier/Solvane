@@ -77,7 +77,7 @@ impl Fight<'_> {
         Some((self.pet_of(owner)?, self.selected_foe(owner)?))
     }
 
-    /// Commands apply to this owner's living summon only. Replacing the
+    /// Commands apply to this owner's living pet only. Replacing the
     /// summon starts afresh. A bad Attack must not cancel a previous order.
     pub fn command_pet(&mut self, owner: UnitId, command: PetCommand) -> bool {
         let Some(pet) = self.pet_of(owner) else {
@@ -85,8 +85,12 @@ impl Fight<'_> {
         };
         if command == PetCommand::Dismiss {
             let name = self.units[pet].sheet.name.clone();
+            // This order runs outside step, which normally reports lost effects.
+            let before = self.events.is_some().then(|| self.status_sets());
             self.dismiss_pet(pet);
-            self.units[owner].pet = None;
+            if let Some(before) = before {
+                self.statuses_gone(before);
+            }
             self.say(|| format!("{name} is dismissed"));
             return true;
         }
