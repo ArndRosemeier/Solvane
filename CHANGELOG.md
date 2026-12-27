@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.984 (2026-12-28)
+
+- **A grave-keeper takes the tithe out of your gravestone.** After a fall your purse is empty because its coin lies in
+  the stone, so nobody could pay to have it brought back. Now the purse pays first, the coin in the stone pays what is
+  missing, and the rest comes back to you. A room at an inn works the same way. The window says how much the stone pays.
+
 ## 0.983 (2026-12-28)
 
 - **Chests that look like loot hold loot.** The smugglers' big copper pay chest in Contraband Cove was only

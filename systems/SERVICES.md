@@ -18,6 +18,9 @@ The rules are data: `data/death.json` (what a fall costs and how it is undone) a
   grave-keeper's tithe, a room at an inn, and a resurrection spell (cleric Reviviscence, paladin
   Oath of Revival: `effects.resurrect`, only on a body not yet released). Each goes through
   `Host::recover_stone` (host_death.rs), which returns the coin and lifts debt as the data says.
+- The keeper's tithe and the inn's room can be paid out of the stone's own coin
+  (`Rules::coin_back`): the purse pays first and the stone makes up what is missing. Only when both
+  together hold too little is the recovery refused, and then the stone stays as it is.
 - A guest's stone from another world is recalled by the grave-keeper when they join
   (`recall_foreign_stone`).
 - Headstones are drawn by `gravestone.rs`; the cheat menu's **Die** tries it all.

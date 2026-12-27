@@ -247,8 +247,8 @@ page("death",2,"Death & recovery","Return from a fall","frost","Recover your pur
     <p>If an ally can resurrect you, give them time before releasing. Release wakes you at your bind point. If the entire group falls, expect to return there together.</p>`],
   ["recover","Recover your stone",()=>`${rows([
     ["Walk back","Approach within "+stone.reach+" m of the gravestone. Your coin returns and the gear penalty lifts automatically.",pct(stone.debt_removed)+" debt removed"],
-    ["Stay at an inn","Pay for a room to recover your purse and restore your health and power.",pct(D.death.recovery.inn_rest.debt_removed)+" debt removed"],
-    ["Visit a Grave-Keeper","Pay the tithe if reaching the stone on foot is too risky.",pct(D.death.recovery.grave_keeper.debt_removed)+" debt removed"],
+    ["Stay at an inn","Pay for a room to recover your purse and restore your health and power. The coin in the stone can pay for it.",pct(D.death.recovery.inn_rest.debt_removed)+" debt removed"],
+    ["Visit a Grave-Keeper","Pay the tithe if reaching the stone on foot is too risky. With an empty purse, it comes out of the coin in the stone.",pct(D.death.recovery.grave_keeper.debt_removed)+" debt removed"],
     ["Accept resurrection","A qualified ally revives you before release. The spell determines how much debt is cleared.",link("classes","Abilities")]
   ])}`],
   ["debt","Ashen XP debt",()=>`<p>From level ${debt.from_level}, each death adds ${pct(debt.per_death)} of the XP needed for that level to your debt, up to ${pct(debt.cap)}. While you owe XP, ${pct(debt.absorb)} of each gain pays it off until the balance clears. You keep your level.</p>
