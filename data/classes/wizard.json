@@ -403,7 +403,7 @@
           "wipe": true
         }
       },
-      "description": "Fade from sight in the middle of a fight. Every enemy forgets you, and you stay unseen while you walk or run away. Attacking or casting ends it."
+      "description": "Fade from sight in the middle of a fight. Every enemy forgets you."
     },
     {
       "id": "concussion",
