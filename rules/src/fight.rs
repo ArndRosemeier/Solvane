@@ -343,11 +343,20 @@ enum Swings {
     On,
 }
 
+/// Resolved once on landing, before a charm changes the target's side.
+struct StatusTiming {
+    duration: f32,
+    charm_break: Option<f32>,
+}
+
 /// What a charm took from a mob, given back when it breaks.
+/// Mutate only via Fight::charm, check_charm and free_charmed.
 #[derive(Debug, Clone, Copy)]
 struct Charmed {
     side: Side,
     team: u16,
+    /// Per-check risk at landing, before the caster's live DEX bonus.
+    break_chance: f32,
     /// When the next break roll comes (`combat.cc.charm_check`).
     check_at: f32,
 }
@@ -1930,6 +1939,7 @@ impl<'r> Fight<'r> {
                 group: None,
                 max_stacks: 1,
                 break_chance_on_hit: 0.0,
+                charm_break_mult: 1.0,
                 resist: None,
                 unresistable: true,
                 form: None,
@@ -3229,10 +3239,7 @@ impl<'r> Fight<'r> {
         })
     }
 
-    fn apply_status(&mut self, user: UnitId, holder: UnitId, def: &StatusDef, ctx: Ctx) {
-        if !self.units[holder].alive {
-            return;
-        }
+    fn status_timing(&mut self, user: UnitId, holder: UnitId, def: &StatusDef) -> Option<StatusTiming> {
         let hostile = self.foes(holder, user);
         if hostile {
             if let Some(cc) = def.cc {
@@ -3240,14 +3247,14 @@ impl<'r> Fight<'r> {
                     let who = self.units[holder].sheet.name.clone();
                     self.say(|| format!("{who} is immune to {cc:?}"));
                     self.emit_immune(user, holder, &def.id);
-                    return;
+                    return None;
                 }
                 if self.above_control_cap(user, holder, cc) {
                     let who = self.units[holder].sheet.name.clone();
                     self.say(|| format!("{who} is too high level for {cc:?}"));
                     self.units[user].metrics.resisted += 1;
                     self.emit_immune(user, holder, &def.id);
-                    return;
+                    return None;
                 }
             }
             let mut land = self.land_chance(user, holder, self.status_channel(def));
@@ -3266,17 +3273,20 @@ impl<'r> Fight<'r> {
                     cause: f.cause(),
                     status,
                 });
-                return;
+                return None;
             }
         }
-        // Hostile CC: the caster's DEX lengthens Mez and Charm; repeats of some kinds shorten.
+        let mut duration = if def.toggle { f32::INFINITY } else { def.duration };
+        let mut charm_break = None;
         let mut dur_mult = 1.0;
         if let (true, Some(cc)) = (hostile, def.cc) {
             let rules = &self.rules.combat.cc;
-            if rules.duration_kinds.contains(&cc) {
-                dur_mult += (self.units[user].sheet.cc_duration
-                    + self.attr_bonus(user, Derived::CcDuration))
-                .clamp(0.0, rules.duration_cap);
+            if cc == Cc::Charm {
+                let band = rules.charm_at(self.control_gap(user, holder))?;
+                duration = band.seconds;
+                charm_break = Some(band.break_chance * def.charm_break_mult);
+            } else if rules.duration_kinds.contains(&cc) {
+                dur_mult += self.control_bonus(user);
             }
             if self.diminishes(user, cc) {
                 let now = self.t;
@@ -3292,17 +3302,22 @@ impl<'r> Fight<'r> {
                         let who = self.units[holder].sheet.name.clone();
                         self.say(|| format!("{who} is hardened against {cc:?} for now"));
                         self.emit_immune(user, holder, &def.id);
-                        return;
+                        return None;
                     }
                 }
             }
         }
-        let def = Arc::new(def.clone());
-        let duration = if def.toggle {
-            f32::INFINITY
-        } else {
-            def.duration * dur_mult
+        Some(StatusTiming { duration: duration * dur_mult, charm_break })
+    }
+
+    fn apply_status(&mut self, user: UnitId, holder: UnitId, def: &StatusDef, ctx: Ctx) {
+        if !self.units[holder].alive {
+            return;
+        }
+        let Some(StatusTiming { duration, charm_break }) = self.status_timing(user, holder, def) else {
+            return;
         };
+        let def = Arc::new(def.clone());
         // Stacking groups (CMB-15): the same id refreshes or stacks; another
         // member of the group gives way to a stronger one or blocks a weaker one.
         if let Some(g) = &def.group {
@@ -3410,8 +3425,8 @@ impl<'r> Fight<'r> {
             status,
             from: user,
         });
-        if hostile && def.cc == Some(Cc::Charm) {
-            self.charm(user, holder);
+        if let Some(chance) = charm_break {
+            self.charm(user, holder, chance);
         }
     }
 
@@ -3429,17 +3444,22 @@ impl<'r> Fight<'r> {
     /// `id` (a mob a charm just took hold of) fights for `owner` as its
     /// pet until the charm ends ([`Fight::free_charmed`]). An earlier pet
     /// goes: a summon is dismissed, a charmed mob is let go.
-    fn charm(&mut self, owner: UnitId, id: UnitId) {
+    fn charm(&mut self, owner: UnitId, id: UnitId, break_chance: f32) {
         if let Some(old) = self.pet_of(owner) {
             self.dismiss_pet(old);
         }
         self.disengage(id);
-        let check_at = self.t + self.rules.combat.cc.charm_check;
+        let check_at = if break_chance > 0.0 {
+            self.t + self.rules.combat.cc.charm_check
+        } else {
+            f32::INFINITY
+        };
         let (side, team) = (self.units[owner].side, self.units[owner].team);
         let u = &mut self.units[id];
         u.charmed = Some(Charmed {
             side: u.side,
             team: u.team,
+            break_chance,
             check_at,
         });
         u.side = side;
@@ -3495,7 +3515,7 @@ impl<'r> Fight<'r> {
     }
 
     /// Time left on the actual bond, including modifiers and repeat penalties.
-    /// A break roll can end it sooner. Guests use the same host expiry.
+    /// Infinity means permanent. Guests use the same host expiry.
     pub fn charm_remaining(&self, id: UnitId) -> Option<f32> {
         let pet = self.units.get(id)?;
         pet.charmed.as_ref()?;
@@ -3504,28 +3524,23 @@ impl<'r> Fight<'r> {
         })
     }
 
-    /// Ends a charm now and then (`combat.cc.charm_check`, the charmer's
-    /// DEX holds it longer), and when its time is up.
+    /// Losing the status or owner releases even a permanent charm.
     fn check_charm(&mut self, id: UnitId) {
         let Some(c) = self.units[id].charmed else {
             return;
         };
-        let rules = &self.rules.combat.cc;
-        let mut held = self.charm_remaining(id).is_some() && self.units[id].owner.is_some();
-        if held && self.t >= c.check_at {
-            let owner = self.units[id].owner.expect("checked above");
-            let hold = (self.units[owner].sheet.cc_duration
-                + self.attr_bonus(owner, Derived::CcDuration))
-            .clamp(0.0, 1.0);
-            let chance = rules.charm_break_chance * (1.0 - hold);
-            let next = self.t + rules.charm_check;
-            if let Some(cm) = &mut self.units[id].charmed {
-                cm.check_at = next;
-            }
-            held = !self.rng.chance(chance);
-        }
-        if !held {
+        let Some(owner) = self.pet_owner(id).filter(|_| self.charm_remaining(id).is_some()) else {
             self.free_charmed(id);
+            return;
+        };
+        if self.t < c.check_at {
+            return;
+        }
+        let chance = c.break_chance * (1.0 - self.control_bonus(owner));
+        if self.rng.chance(chance) {
+            self.free_charmed(id);
+        } else if let Some(cm) = &mut self.units[id].charmed {
+            cm.check_at = self.t + self.rules.combat.cc.charm_check;
         }
     }
 
@@ -3587,10 +3602,23 @@ impl<'r> Fight<'r> {
         m * self.pet_power(user) * self.posture_multiplier(user, target, ctx.periodic)
     }
 
+    fn control_bonus(&self, user: UnitId) -> f32 {
+        (self.units[user].sheet.cc_duration + self.attr_bonus(user, Derived::CcDuration))
+            .clamp(0.0, self.rules.combat.cc.duration_cap)
+    }
+
+    fn control_gap(&self, user: UnitId, target: UnitId) -> i32 {
+        self.units[target].sheet.level as i32 - self.units[user].sheet.level as i32
+    }
+
     fn above_control_cap(&self, user: UnitId, target: UnitId, cc: Cc) -> bool {
-        self.rules.combat.cc.level_cap.get(&cc).is_some_and(|cap| {
-            self.units[target].sheet.level as i32 - self.units[user].sheet.level as i32 > *cap
-        })
+        let rules = &self.rules.combat.cc;
+        let gap = self.control_gap(user, target);
+        if cc == Cc::Charm {
+            rules.charm_at(gap).is_none()
+        } else {
+            rules.level_cap.get(&cc).is_some_and(|cap| gap > *cap)
+        }
     }
 
     fn diminishes(&self, user: UnitId, cc: Cc) -> bool {
@@ -5434,6 +5462,7 @@ mod tests {
                 group: None,
                 max_stacks: 1,
                 break_chance_on_hit: 0.0,
+                charm_break_mult: 1.0,
                 resist: None,
                 unresistable: true,
                 form: None,

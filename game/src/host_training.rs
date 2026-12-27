@@ -232,6 +232,7 @@ impl Host {
             group: None,
             max_stacks: 1,
             break_chance_on_hit: 0.0,
+            charm_break_mult: 1.0,
             resist: None,
             unresistable: true,
             form: None,

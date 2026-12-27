@@ -777,7 +777,9 @@ impl Expect {
                 });
                 let what = format!("{} on {name}", s.id);
                 let mut expected = format!("status for {:.0} s", s.duration);
-                if let Some(cc) = s.cc {
+                if s.cc == Some(Cc::Charm) {
+                    expected = "Charm based on level difference".into();
+                } else if let Some(cc) = s.cc {
                     expected = format!("{cc:?} for {:.0} s", s.duration);
                 }
                 if s.toggle {

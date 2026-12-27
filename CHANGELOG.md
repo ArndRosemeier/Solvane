@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.973 (2026-12-27)
+
+- Eligible creatures at least four levels below you stay charmed until dismissal, death or logout.
+  The pet panel shows **Permanent**. They keep their own level.
+- All four charm spells use the level difference when the spell lands. The maximum is 5 minutes
+  at three levels below you, 1 minute at your level and 20 seconds at two levels above you.
+  Higher targets are immune. Stronger creatures break free more often. DEX and charm masteries
+  make early breaks less likely. Veterans, Bosses and Sovereigns remain immune.
+
 ## 0.972 (2026-12-27)
 
 - Enemies that give up the chase keep their wounds. They recover gradually on the walk back
