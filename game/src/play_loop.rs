@@ -55,6 +55,8 @@ pub(super) struct PlayLoop {
     pub(super) camp_acts_seen: BTreeSet<&'static str>,
     pub(super) camp_eye_away: bool,
     pub(super) camp_fires: Vec<Vec3>,
+    /// The ground round the start came from the disk.
+    pub(super) ground_kept: bool,
     pub(super) camp_plans: Arc<Vec<solvane_game::camps::CampPlan>>,
     pub(super) camp_shot: Option<(Vec2, Vec3, String)>,
     pub(super) casting: solvane_game::ability_pose::AbilityPose,
@@ -1085,6 +1087,7 @@ impl PlayLoop {
         world.report("planned_pockets", self.planned_pocket_count);
         world.report("planned_clashes", self.planned_clash_count);
         self.camp_fires = shown.camp_fires;
+        self.ground_kept = shown.ground_kept;
         self.pocket_world = shown.pocket_world;
         self.wonders = shown.wonders;
         Ok(())
@@ -1223,6 +1226,9 @@ impl PlayLoop {
             world.report("loading_frames", stats.frames);
             world.report("loading_longest_gap_s", stats.longest_gap_s);
             world.hide_loading(solvane_game::loading::FADE_S);
+            if !self.ground_kept {
+                solvane_game::shelf::ground::keep(world, &self.continent, self.feet0);
+            }
             solvane_game::shelf::loaded();
             startup_mark("control");
             let (waited, told) = solvane_game::loading::timeline::finish();
@@ -6159,7 +6165,7 @@ impl PlayLoop {
     ) -> EngineResult<()> {
         let PlayLoop { ref mut add_local, ref mut character, ref mut charting, clock_s,
             ref mut combat_hud, mut companion, ref mut companion_ui, ref mut coop_code, ref mut coop_menu, demo,
-            ref mut close, mut entered_at, ref mut folk, mut front_check, front_demo, ref mut game_server, ref mut host,
+            ref mut close, ref continent, mut entered_at, ref mut folk, mut front_check, front_demo, ref mut game_server, ref mut host,
             ref mut hud_pick, in_process, ref mut local_friend, ref mut map_id, ref mut menu_skin,
             ref mut my_name, ref mut options, mut paused, ref mut peer, played_s, ref mut prefs,
             ref mut relay, ref mut roster, rules, mut saved_at, ref mut saves, ref mut session,
@@ -6264,6 +6270,7 @@ impl PlayLoop {
             Self::menu_demo_report(world, front_demo, &mut front_check, &character, &saves, feet, &map_id)?;
             // Leaving: friends are told (they save and go home), a guest leaves the host.
             if leave.is_some() {
+                solvane_game::shelf::ground::keep(world, continent, feet);
                 match session {
                     Session::Hosting(hs) => {
                         hs.close();

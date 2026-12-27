@@ -38,6 +38,9 @@ pub(super) fn run(rules: &'static Rules) -> EngineResult<()> {
     loop {
         let began = std::time::Instant::now();
         let done = backstage.step(&mut world, &mut stock.towns, &mut stock.dungeons)?;
+        if backstage.land_stands() {
+            world.tick_stream();
+        }
         let took = began.elapsed().as_secs_f32();
         worked += took;
         longest = longest.max(took);
@@ -50,6 +53,7 @@ pub(super) fn run(rules: &'static Rules) -> EngineResult<()> {
     }
     // The land in view, by the stream's own workers.
     world.look_first_person(feet, 0., 0.);
+    let land = backstage.continent().clone();
     {
         let _timed = timeline::span("stream: the ground at the feet");
         while !world.stream().is_none_or(|s| s.ground_ready_at(feet)) {
@@ -63,5 +67,7 @@ pub(super) fn run(rules: &'static Rules) -> EngineResult<()> {
         }
     }
     println!("{}main thread worked {worked:.2} s after the preparation, {longest:.2} s at most in one step", timeline::finish().1);
+    solvane_game::shelf::ground::keep(&world, &land, feet);
+    solvane_game::shelf::finish(std::time::Duration::from_secs(60));
     Ok(())
 }

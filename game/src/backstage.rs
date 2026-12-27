@@ -9,12 +9,14 @@ use super::{bad, root, startup_mark};
 use engine::error::EngineResult;
 use engine::parallel::Job;
 use engine::prelude::*;
+use engine::stream::Surroundings;
 use solvane_areas::continent::Continent;
 use solvane_game::camps::PreparedCamps;
 use solvane_game::dungeon::furnish::{Dungeons, Share};
 use solvane_game::land::LandLoader;
 use solvane_game::loading::{self, Phase};
 use solvane_game::pockets::PocketWorld;
+use solvane_game::shelf;
 use solvane_game::towns::NearTowns;
 use solvane_game::wonders::{PreparedWonders, Wonders};
 use std::collections::BTreeMap;
@@ -62,6 +64,8 @@ pub(super) struct Stock {
 pub(super) struct Shown {
     /// The sounds that stay where they are: kind and place.
     pub(super) emitters: Vec<(String, Vec3)>,
+    /// The ground round the start came from the disk.
+    pub(super) ground_kept: bool,
     /// The towns drawn on the way ([`super::town_arrived`] is still owed).
     pub(super) towns: Vec<String>,
     pub(super) camp_fires: Vec<Vec3>,
@@ -90,6 +94,10 @@ pub(super) struct Backstage {
     towns_at: Option<Vec3>,
     /// The start the land streams round while the camera is elsewhere.
     aimed_at: Option<Vec3>,
+    /// The ground round a start, on its way from the disk.
+    ground: Option<Job<Option<Surroundings>>>,
+    /// The start it was last asked for.
+    ground_at: Option<Vec3>,
     shown: Shown,
 }
 
@@ -120,8 +128,11 @@ impl Backstage {
             whereabouts: p.whereabouts,
             towns_at: None,
             aimed_at: None,
+            ground: None,
+            ground_at: None,
             shown: Shown {
                 emitters: vec![],
+                ground_kept: false,
                 towns: vec![],
                 camp_fires: vec![],
                 pocket_world: None,
@@ -150,6 +161,10 @@ impl Backstage {
             return Ok(());
         }
         towns.prepare_start(feet)
+    }
+
+    pub(super) fn continent(&self) -> &Arc<Continent> {
+        &self.continent
     }
 
     /// Whether the land is made, and only what stands on it may be missing.
@@ -224,6 +239,7 @@ impl Backstage {
             self.feet = Some(feet);
             towns.prepare_start(feet)?;
         }
+        self.step_ground(world)?;
         if !self.animals_ready {
             // The cats' crowds (a far model per coat).
             towns.prepare_animals(world)?;
@@ -233,6 +249,8 @@ impl Backstage {
         let budget = if covered { covered_budget() } else { BEHIND_TITLE };
         if self.loader.is_some() {
             self.step_land(world, budget)?;
+            // (Before the land's first frame, which would ask for all of it.)
+            self.step_ground(world)?;
             return Ok(false);
         }
         let town = self.step_towns(world, towns, budget)?;
@@ -253,6 +271,29 @@ impl Backstage {
             tell(world, phase);
         }
         Ok([town, camps, caves, wonders].iter().all(|s| *s == Step::Done))
+    }
+
+    /// The ground round the start from the disk, where it is kept. The
+    /// stream rests until it is read, so nothing is made twice.
+    fn step_ground(&mut self, world: &mut World) -> EngineResult<()> {
+        let there = |at: Option<Vec3>| at.zip(self.feet).is_some_and(|(a, b)| a.distance(b) < SAME_START_M);
+        if let Some(feet) = self.feet.filter(|_| !there(self.ground_at)) {
+            self.ground = Some(shelf::ground::read(self.continent.clone(), feet)?);
+            self.ground_at = self.feet;
+        }
+        let Some(stream) = world.stream_mut() else { return Ok(()) };
+        let Some(job) = &self.ground else { return Ok(()) };
+        stream.hold(true);
+        if let Some(read) = job.poll() {
+            self.ground = None;
+            stream.hold(false);
+            let read = read.map_err(bad)?;
+            self.shown.ground_kept = read.is_some();
+            if let Some(made) = read {
+                stream.take_up(made);
+            }
+        }
+        Ok(())
     }
 
     fn step_land(&mut self, world: &mut World, budget: Duration) -> EngineResult<()> {

@@ -15,10 +15,13 @@
 //! `SOLVANE_SHELF=0` makes everything anew and keeps nothing (to time a
 //! first start).
 
+pub mod ground;
+
 use engine_shelf::{Keep, Print, Shelf};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
-use std::sync::OnceLock;
+use std::sync::{Condvar, Mutex, OnceLock};
+use std::time::Duration;
 
 /// The most it takes on the disk.
 const ROOM: u64 = 2 << 30;
@@ -33,6 +36,27 @@ pub fn loaded() {
 /// The piece `name` as made with `print`, from the disk or by `make`. Not
 /// on the main thread.
 pub fn fetch<T: Keep, E>(name: &str, print: Print, make: impl FnOnce() -> Result<T, E>) -> Result<T, E> {
+    take(name, print, !LOADED.load(Relaxed), make)
+}
+
+/// [`fetch`] for something small that changes while somebody plays and that
+/// the next start wants as it was last.
+pub fn fetch_always<T: Keep, E>(name: &str, print: Print, make: impl FnOnce() -> Result<T, E>) -> Result<T, E> {
+    take(name, print, true, make)
+}
+
+/// The piece `name` as made with `print`, if the disk has it.
+fn find<T: Keep>(name: &str, print: Print) -> Option<T> {
+    shelf()?.find(name, print)
+}
+
+fn put<T: Keep>(name: &str, print: Print, piece: &T) {
+    if let Some(shelf) = shelf() {
+        shelf.put(name, print, piece);
+    }
+}
+
+fn take<T: Keep, E>(name: &str, print: Print, write: bool, make: impl FnOnce() -> Result<T, E>) -> Result<T, E> {
     let Some(shelf) = shelf() else { return make() };
     let mut made = false;
     let began = std::time::Instant::now();
@@ -40,10 +64,9 @@ pub fn fetch<T: Keep, E>(name: &str, print: Print, make: impl FnOnce() -> Result
         made = true;
         make()
     };
-    let piece = if LOADED.load(Relaxed) {
-        shelf.find(name, print).map_or_else(make, Ok)
-    } else {
-        shelf.fetch(name, print, make)
+    let piece = match write {
+        true => shelf.fetch(name, print, make),
+        false => shelf.find(name, print).map_or_else(make, Ok),
     };
     if !made {
         crate::gnote!("solvane: {name} came from the disk in {:.2} s", began.elapsed().as_secs_f32());
@@ -66,11 +89,33 @@ fn shelf() -> Option<&'static Shelf> {
         .as_ref()
 }
 
+/// Pieces on their way to the disk.
+static WRITING: (Mutex<usize>, Condvar) = (Mutex::new(0), Condvar::new());
+
 /// Packed and written while the loading goes on.
 fn later(job: Box<dyn FnOnce() + Send>) {
+    count(1);
+    let job = move || {
+        job();
+        count(-1);
+    };
     if let Err(e) = engine::parallel::spawn_background("shelf", job) {
+        count(-1);
         crate::glog!("solvane: a piece is not kept on disk: {e}");
     }
+}
+
+fn count(by: isize) {
+    let mut now = WRITING.0.lock().unwrap_or_else(|e| e.into_inner());
+    *now = now.saturating_add_signed(by);
+    WRITING.1.notify_all();
+}
+
+/// Waits for what is still being written, `most` at the longest: the last
+/// thing the game does.
+pub fn finish(most: Duration) {
+    let now = WRITING.0.lock().unwrap_or_else(|e| e.into_inner());
+    let _ = WRITING.1.wait_timeout_while(now, most, |n| *n > 0);
 }
 
 fn folder() -> PathBuf {
