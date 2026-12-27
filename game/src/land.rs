@@ -1410,7 +1410,7 @@ pub struct Looks {
 impl Looks {
     pub fn load(dir: &Path) -> EngineResult<Self> {
         // name: (folder, tile metres, roughness)
-        const LOOKS: [(&str, &str, f32, f32); 15] = [
+        const LOOKS: [(&str, &str, f32, f32); 17] = [
             ("limestone", "limestone", 2.0, 0.85),
             ("ashlar", "ashlar", 4.0, 0.85),
             ("concord_ashlar", "concord_ashlar", 4.5, 0.85),
@@ -1425,6 +1425,8 @@ impl Looks {
             ("granite", "granite", 2.4, 0.88),
             ("bedded_limestone", "bedded_limestone", 2.2, 0.86),
             ("red_sandstone", "red_sandstone", 2.4, 0.88),
+            ("chalk_cliff", "chalk_cliff", 3.0, 0.9),
+            ("basalt_marble", "basalt_marble", 3.0, 0.8),
             ("sandstone_boulder", "sandstone_boulder", 1.35, 0.88),
             // Faces of the map's monuments' blocks (monuments.json), at a block's scale.
             ("basalt_block", "basalt_face", 1.6, 0.8),
@@ -3951,9 +3953,17 @@ struct PocketLayers {
     litter: Option<usize>,
     red_earth: Option<usize>,
     talus: Option<usize>,
+    /// The region's own loose stone, laid where a place says gravel.
+    loose: Option<usize>,
 }
 
 impl PocketLayers {
+    /// The layers as a region lays them: the gravel set is the pale grit of a
+    /// swept court, and a ravine in a pine wood covered in it was a beach.
+    fn in_region(self, roles: Option<[usize; recipes::ROLES]>) -> Self {
+        Self { loose: roles.map(|r| r[recipes::TALUS]), ..self }
+    }
+
     fn from_palette(pal: &Palette) -> EngineResult<Self> {
         let find = |name: &str| {
             pal.index_of(name).ok_or_else(|| {
@@ -3975,6 +3985,7 @@ impl PocketLayers {
             litter: pal.index_of("pine_litter"),
             red_earth: pal.index_of("red_earth"),
             talus: pal.index_of("red_talus"),
+            loose: None,
         })
     }
 }
@@ -4074,7 +4085,9 @@ fn lay_pocket(
             let turf_share = ((0.35 - n1) * 0.65).clamp(0.0, 0.24);
             let gravel_share = (1.0 - moss_share - turf_share).max(0.42);
             let norm = gravel_share + moss_share + turf_share;
-            w[layers.gravel] += k * (gravel_share / norm);
+            let grit = if layers.loose.is_some() { 0.15 } else { 1.0 };
+            w[layers.gravel] += k * grit * (gravel_share / norm);
+            w[layers.loose.unwrap_or(layers.gravel)] += k * (1.0 - grit) * (gravel_share / norm);
             w[layers.moss_hollow] += k * (moss_share / norm);
             w[layers.turf.unwrap_or(layers.moss_hollow)] += k * (turf_share / norm);
         }
@@ -4812,7 +4825,7 @@ impl WorldGenerator for Land {
             self.pocket_layers,
             self.pockets.as_ref().and_then(|p| p.paint_at(x, z)),
         ) {
-            lay_pocket(&mut w, layers, kind, strength, x, z);
+            lay_pocket(&mut w, layers.in_region(region_roles), kind, strength, x, z);
         }
         // Round a fallen star the ground is burnt and torn up.
         let burnt = 1. - self.unburnt(x, z);

@@ -18,6 +18,7 @@ use solvane_base::flat;
 use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use engine::glam::Mat4;
 use engine::prelude::*;
@@ -32,8 +33,10 @@ use crate::pieces::{Pieces, Share};
 use crate::pockets::{PocketAssets, POCKET_PROP_FILES};
 use crate::prop_bodies::{CampProps, PropBodies};
 
+use jointed::{shape_of, RockFamily, Shapes};
 pub use perch_rocks::{rock_top, settle_perches};
 
+mod jointed;
 mod perch_rocks;
 mod rocks;
 mod ruins;
@@ -169,15 +172,8 @@ pub struct PreparedHabitatModels {
     pub(crate) props: BTreeMap<&'static str, Vec<PreparedMesh>>,
     mossy_boulder: Vec<Rock>,
     mossy_slab: Vec<Rock>,
-    granite_block: Vec<Rock>,
-    granite_slab: Vec<Rock>,
-    granite_boulder: Vec<Rock>,
-    limestone_block: Vec<Rock>,
-    limestone_slab: Vec<Rock>,
-    limestone_boulder: Vec<Rock>,
-    sandstone_block: Vec<Rock>,
-    sandstone_slab: Vec<Rock>,
-    sandstone_boulder: Vec<Rock>,
+    /// Jointed rocks by [`RockFamily`].
+    jointed: Vec<Shapes<Rock>>,
     limestone_monolith: Vec<Rock>,
     barrow_doors: Vec<PreparedStructure>,
     concord_stubs: Vec<PreparedStructure>,
@@ -211,15 +207,8 @@ pub struct HabitatModels {
     concord_column_drum: Vec<LodId>,
     mossy_boulder: Vec<LodId>,
     mossy_slab: Vec<LodId>,
-    granite_block: Vec<LodId>,
-    granite_slab: Vec<LodId>,
-    granite_boulder: Vec<LodId>,
-    limestone_block: Vec<LodId>,
-    limestone_slab: Vec<LodId>,
-    limestone_boulder: Vec<LodId>,
-    sandstone_block: Vec<LodId>,
-    sandstone_slab: Vec<LodId>,
-    sandstone_boulder: Vec<LodId>,
+    /// Jointed rocks by [`RockFamily`].
+    jointed: Vec<Shapes<LodId>>,
     limestone_monolith: Vec<LodId>,
     barrow_doors: Vec<BakedStructure>,
     concord_stubs: Vec<BakedStructure>,
@@ -248,14 +237,6 @@ impl Rock {
 /// Build sharp-faceted jointed Engine rock LODs textured with a real PBR
 /// `TextureLayer` (`granite`, `bedded_limestone`, `sandstone_boulder`, `limestone`),
 /// clearing dark grey vertex colors first so the texture renders crisp and true.
-/// The model seeds of the jointed habitat rocks: granite, limestone and
-/// sandstone (by [`RockFamily`]), each as block, slab and boulder.
-const ROCK_SEEDS: [[&[u32]; 3]; 3] = [
-    [&[641, 642, 643], &[644, 645], &[646, 647]],
-    [&[651, 652, 653], &[654, 655], &[656, 657]],
-    [&[671, 672, 673], &[674, 675], &[676, 677]],
-];
-
 fn build_textured_rocks(
     looks: &Looks,
     shape: RockShape,
@@ -601,24 +582,7 @@ impl PreparedHabitatModels {
             }
         }
 
-        // Sharp-faceted PBR-textured jointed rocks per geological family:
-        // granite (highlands/fen/ashen/coast), bedded limestone (downs/vale/valenport/riverlands),
-        // and red sandstone (crags/bloodsteppe), plus mossy granite blocks for springs/ponds.
-        let granite_g = Some(Growth {
-            moss: 0.26,
-            lichen: 0.45,
-            stains: 0.30,
-        });
-        let limestone_g = Some(Growth {
-            moss: 0.22,
-            lichen: 0.42,
-            stains: 0.25,
-        });
-        let sandstone_g = Some(Growth {
-            moss: 0.0,
-            lichen: 0.16,
-            stains: 0.28,
-        });
+        // Mossy granite for springs and ponds.
         let mossy_g = Some(crate::land::wet_rock::GROWTH);
         let monolith_g = Some(Growth {
             moss: 0.32,
@@ -643,80 +607,7 @@ impl PreparedHabitatModels {
             1.25,
         )?;
 
-        let granite_block = build_textured_rocks(
-            looks,
-            RockShape::Block,
-            ROCK_SEEDS[0][0],
-            "granite",
-            granite_g,
-            1.25,
-        )?;
-        let granite_slab = build_textured_rocks(
-            looks,
-            RockShape::Slab,
-            ROCK_SEEDS[0][1],
-            "granite",
-            granite_g,
-            1.25,
-        )?;
-        let granite_boulder = build_textured_rocks(
-            looks,
-            RockShape::Boulder,
-            ROCK_SEEDS[0][2],
-            "granite",
-            granite_g,
-            1.2,
-        )?;
-
-        let limestone_block = build_textured_rocks(
-            looks,
-            RockShape::Block,
-            ROCK_SEEDS[1][0],
-            "bedded_limestone",
-            limestone_g,
-            1.25,
-        )?;
-        let limestone_slab = build_textured_rocks(
-            looks,
-            RockShape::Slab,
-            ROCK_SEEDS[1][1],
-            "bedded_limestone",
-            limestone_g,
-            1.25,
-        )?;
-        let limestone_boulder = build_textured_rocks(
-            looks,
-            RockShape::Boulder,
-            ROCK_SEEDS[1][2],
-            "bedded_limestone",
-            limestone_g,
-            1.2,
-        )?;
-
-        let sandstone_block = build_textured_rocks(
-            looks,
-            RockShape::Block,
-            ROCK_SEEDS[2][0],
-            "sandstone_boulder",
-            sandstone_g,
-            1.25,
-        )?;
-        let sandstone_slab = build_textured_rocks(
-            looks,
-            RockShape::Slab,
-            ROCK_SEEDS[2][1],
-            "sandstone_boulder",
-            sandstone_g,
-            1.25,
-        )?;
-        let sandstone_boulder = build_textured_rocks(
-            looks,
-            RockShape::Boulder,
-            ROCK_SEEDS[2][2],
-            "sandstone_boulder",
-            sandstone_g,
-            1.2,
-        )?;
+        let jointed = RockFamily::ALL.iter().map(|f| f.build(looks)).collect::<EngineResult<_>>()?;
 
         // Weathered grey limestone monoliths for barrow standing-stone rings.
         let mut limestone_monolith = build_textured_rocks(
@@ -744,15 +635,7 @@ impl PreparedHabitatModels {
             props,
             mossy_boulder,
             mossy_slab,
-            granite_block,
-            granite_slab,
-            granite_boulder,
-            limestone_block,
-            limestone_slab,
-            limestone_boulder,
-            sandstone_block,
-            sandstone_slab,
-            sandstone_boulder,
+            jointed,
             limestone_monolith,
             barrow_doors,
             concord_stubs,
@@ -770,21 +653,17 @@ impl HabitatModels {
     /// Every prepared habitat LOD chain cut into pieces: registered into
     /// the world once during load, a few a frame where the frames are seen.
     pub fn pieces(prepared: PreparedHabitatModels) -> EngineResult<Pieces<HabitatModels>> {
-        let mut coming = Pieces::new(HabitatModels::default());
+        let empty = HabitatModels {
+            jointed: RockFamily::ALL.iter().map(|_| Shapes::default()).collect(),
+            ..HabitatModels::default()
+        };
+        let mut coming = Pieces::new(empty);
         let PreparedHabitatModels {
             prop_bodies,
             mut props,
             mossy_boulder,
             mossy_slab,
-            granite_block,
-            granite_slab,
-            granite_boulder,
-            limestone_block,
-            limestone_slab,
-            limestone_boulder,
-            sandstone_block,
-            sandstone_slab,
-            sandstone_boulder,
+            jointed,
             limestone_monolith,
             barrow_doors,
             concord_stubs,
@@ -825,29 +704,24 @@ impl HabitatModels {
                 });
             }
         }
-        let stones: [(Vec<Rock>, Sets); 12] = [
-            (mossy_boulder, |m| &mut m.mossy_boulder),
-            (mossy_slab, |m| &mut m.mossy_slab),
-            (granite_block, |m| &mut m.granite_block),
-            (granite_slab, |m| &mut m.granite_slab),
-            (granite_boulder, |m| &mut m.granite_boulder),
-            (limestone_block, |m| &mut m.limestone_block),
-            (limestone_slab, |m| &mut m.limestone_slab),
-            (limestone_boulder, |m| &mut m.limestone_boulder),
-            (sandstone_block, |m| &mut m.sandstone_block),
-            (sandstone_slab, |m| &mut m.sandstone_slab),
-            (sandstone_boulder, |m| &mut m.sandstone_boulder),
-            (limestone_monolith, |m| &mut m.limestone_monolith),
-        ];
-        for (rocks, set) in stones {
+        let mut put = |rocks: Vec<Rock>, set: Arc<dyn Fn(&mut HabitatModels) -> &mut Vec<LodId> + Send + Sync>| {
             for rock in rocks {
                 let vertices = rock.levels.iter().map(|(mesh, _)| mesh.vertex_count()).sum();
+                let set = set.clone();
                 coming.put(vertices, move |world, _, models| {
                     let id = world.spawn_lod_prepared(rock.levels)?;
                     models.bodies.insert(id, rock.body);
                     set(models).push(id);
                     Ok(())
                 });
+            }
+        };
+        put(mossy_boulder, Arc::new(|m| &mut m.mossy_boulder));
+        put(mossy_slab, Arc::new(|m| &mut m.mossy_slab));
+        put(limestone_monolith, Arc::new(|m| &mut m.limestone_monolith));
+        for (family, shapes) in jointed.into_iter().enumerate() {
+            for (shape, rocks) in shapes.into_iter().enumerate() {
+                put(rocks, Arc::new(move |m| &mut m.jointed[family][shape]));
             }
         }
         type Built = fn(&mut HabitatModels) -> &mut Vec<BakedStructure>;
@@ -870,13 +744,6 @@ impl HabitatModels {
 
 // ------------------------------------------------------------ per-tile streaming
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum RockFamily {
-    Granite,
-    Limestone,
-    Sandstone,
-}
-
 /// Region-aware species, shrub, rock family, and deadwood helpers.
 struct RegionLook<'a> {
     tree: &'a str,
@@ -896,37 +763,17 @@ fn region_look<'a>(c: &'a Continent, pk: &ResolvedHabitatPocket) -> RegionLook<'
         .iter()
         .position(|r| r.id == pk.region)
         .expect("a pocket's region is one of the map's regions");
-    let region_id = c.map.regions[ri].id.as_str();
     let look = &c.map.regions[ri].look;
-    let recipe = c
-        .recipes
-        .recipes
-        .get(ri)
-        .and_then(|r| r.as_ref())
-        .and_then(|r| r.scatter.as_ref());
+    let recipe = c.recipes.recipes.get(ri).and_then(|r| r.as_ref());
+    let walls = recipe.map_or("", |r| r.ground.cliff.set.as_str());
+    let recipe = recipe.and_then(|r| r.scatter.as_ref());
     let tree = recipe
         .and_then(|r| r.tree.as_deref())
         .unwrap_or(look.tree.as_str());
     let shrub = recipe.and_then(|r| r.shrub.as_deref()).unwrap_or("shrub");
     let sprig = crate::land::sprig_kind(shrub);
     let [stump, log] = [9, 10].map(|salt| crate::land::deadwood_kind(salt, tree));
-    let rock_family = if recipe.map(|r| r.stone) == Some(solvane_areas::recipes::Stone::Sandstone)
-        || matches!(
-            region_id,
-            "grom_vash_the_red_crags" | "the_eastern_bloodsteppe"
-        ) {
-        RockFamily::Sandstone
-    } else if matches!(
-        region_id,
-        "suncoast_downs"
-            | "valenport_the_harbor_wards"
-            | "brambleford_vale"
-            | "the_amber_riverlands"
-    ) {
-        RockFamily::Limestone
-    } else {
-        RockFamily::Granite
-    };
+    let rock_family = RockFamily::of_walls(walls);
     RegionLook {
         tree,
         shrub,
@@ -1062,17 +909,7 @@ fn place_rock_in_tile(
     if !tile_contains(tile, x, z) {
         return;
     }
-    let set = match (rl.rock_family, shape) {
-        (RockFamily::Sandstone, "block") => &hab.sandstone_block,
-        (RockFamily::Sandstone, "slab") => &hab.sandstone_slab,
-        (RockFamily::Sandstone, _) => &hab.sandstone_boulder,
-        (RockFamily::Limestone, "block") => &hab.limestone_block,
-        (RockFamily::Limestone, "slab") => &hab.limestone_slab,
-        (RockFamily::Limestone, _) => &hab.limestone_boulder,
-        (RockFamily::Granite, "block") => &hab.granite_block,
-        (RockFamily::Granite, "slab") => &hab.granite_slab,
-        (RockFamily::Granite, _) => &hab.granite_boulder,
-    };
+    let set = &hab.jointed[rl.rock_family as usize][shape_of(shape)];
     let lod = set[(k as usize) % set.len()];
     let place = RockPiece {
         shape: "",

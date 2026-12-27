@@ -941,7 +941,7 @@
           "yaw_deg": 0,
           "solid": [1.6, 0.45, 0.6],
           "scale": [1.25, 1.25],
-          "tint": [205, 226, 236]
+          "tint": [168, 222, 228]
         },
         {
           "what": "prop:cold_fire_ring",
@@ -1660,7 +1660,7 @@
       },
       "parts": [{"kind": "pond", "at": [0, 0], "radius_m": 12.0}],
       "dress": [
-        { "what": "lod:reed", "at": [0, 0], "ring": [9, 14], "count": 30, "scale": [0.8, 1.3] },
+        { "what": "lod:reed", "at": [0, 0], "ring": [7, 10], "count": 30, "scale": [0.8, 1.3] },
         { "what": "lod:mossy_log", "at": [10, -4], "scale": [0.9, 0.9], "yaw_deg": 40 },
         { "what": "prop:plank_footbridge", "at": [0, 13], "yaw_deg": 90, "scale": [0.9, 0.9] },
         {

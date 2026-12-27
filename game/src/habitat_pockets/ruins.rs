@@ -96,9 +96,9 @@ pub(super) fn wall_stub(d: &mut Dress) {
         }
         let sc = rng.range([0.62, 1.05]);
         let pool = if i % 2 == 0 {
-            &hab.limestone_block
+            &hab.jointed[RockFamily::Limestone as usize][0]
         } else {
-            &hab.limestone_slab
+            &hab.jointed[RockFamily::Limestone as usize][1]
         };
         let lod = pool[(pk.seed as usize + i) % pool.len()];
         let place = Place::new(p[0], c.drawn_height(p[0], p[1]) - 0.22 * sc, p[1])

@@ -9,8 +9,8 @@ const X: Vec3 = Vec3::X;
 const Y: Vec3 = Vec3::Y;
 
 /// A hulk's keel and half its width, m.
-pub(super) const KEEL: f32 = 7.4;
-pub(super) const BEAM: f32 = 1.75;
+const KEEL: f32 = 7.4;
+const BEAM: f32 = 1.75;
 
 type Layer = OnceLock<Result<TextureLayer, String>>;
 

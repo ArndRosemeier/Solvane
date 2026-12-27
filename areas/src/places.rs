@@ -1810,7 +1810,9 @@ impl HabitatPocketPlan {
                     }
                     let basin_ref = center_y.min(min_rim);
                     let water_y = match pk.kind.as_str() {
-                        "pond" => Some(basin_ref - depth * 0.28),
+                        // Full nearly to its lowest rim: a third of its depth
+                        // lower it was a puddle in a bare crater.
+                        "pond" => Some(basin_ref - 0.08),
                         "waterhole" => Some(basin_ref - depth * 0.42),
                         "spring" => Some(basin_ref - depth * 0.22),
                         _ => Some(basin_ref - depth * 0.30),
@@ -2365,7 +2367,7 @@ mod perch_tests {
                 depth_m: 2.0,
                 rim_m: 0.2,
                 basin_ref: 25.0,
-                water_y: Some(24.5),
+                water_y: Some(24.92),
                 runnel_m: 0.0,
             },
         );
