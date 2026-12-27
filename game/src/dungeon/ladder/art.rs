@@ -135,6 +135,7 @@ pub(in crate::dungeon) fn prepare(
     Ok(Prepared {
         entry: e.clone(),
         cover: cover.prepare(),
+        posts: posts(z)?.prepare(),
     })
 }
 
@@ -142,6 +143,32 @@ pub(in crate::dungeon) fn prepare(
 /// alone in a cave gives everything in it its colour.
 fn rung_light() -> Color {
     rgb(255, 196, 128)
+}
+
+/// How far the grab posts slide: from under a shut lid to [`POST_TOP_M`].
+pub(super) const POST_SLIDE_M: f32 = 1.4;
+/// How high the posts stand over the deck: the hand of the tallest climber
+/// takes hold just under it.
+const POST_TOP_M: f32 = 1.16;
+
+/// Two posts that stand up out of the ladder's rails, for the hands of who
+/// steps off it. Built as they stand, open.
+fn posts(rail_z: f32) -> EngineResult<Mesh> {
+    let v = Vec3::new;
+    let (iron, copper, brass) = (rgb(74, 80, 83), rgb(191, 110, 53), rgb(248, 179, 78));
+    let mut mesh = Mesh::new();
+    for x in [-RAIL_X, RAIL_X] {
+        let foot = -0.2;
+        let shaft = Mesh::cylinder(v(x, (POST_TOP_M + foot) * 0.5, rail_z), Vec3::Y, 0.03, POST_TOP_M - foot, 10, iron)?;
+        mesh.append_translated(&shaft, Vec3::ZERO)?;
+        // Worn bright where the hands take hold, between two collars.
+        for (y, r, tall, tint) in [(0.05, 0.04, 0.05, copper), (POST_TOP_M - 0.02, 0.041, 0.07, brass)] {
+            let ring = Mesh::cylinder(v(x, y, rail_z), Vec3::Y, r, tall, 10, tint)?;
+            mesh.append_translated(&ring, Vec3::ZERO)?;
+        }
+    }
+    weather::metal().apply_triplanar(&mut mesh)?;
+    Ok(mesh)
 }
 
 /// Half the size of each rail of the ladder.

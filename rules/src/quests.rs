@@ -14,6 +14,7 @@
 //! The job list uses topics for offers and conversation steps. Lore links
 //! still open individual topics. The journal keeps written directions and
 //! [`QuestBook::quest_mark`] identifies the people who can help right now.
+//! What a finished quest leads to stays in the journal ([`QuestBook::leads`]).
 //!
 //! The content is data per continent (`data/world/<continent>/quests.json`):
 //! people and quests, checked when loaded (every keyword a text shows is a
@@ -463,6 +464,10 @@ pub struct QuestDef {
     pub done: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub done_after: Option<AfterQuest>,
+    /// Quests its closing words send the player to, with somebody else, beyond those that
+    /// require this one ([`QuestBook::leads`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub leads: Vec<String>,
     /// The journal's little ink picture (`gnoll`, `wolf`, `letter`, `eye`, ...).
     #[serde(default)]
     pub emblem: String,
@@ -671,7 +676,8 @@ pub fn keywords(text: &str) -> Vec<String> {
     out
 }
 
-fn fill(text: &str, who: &Speaker) -> String {
+/// `text` as said to `who`.
+pub fn fill(text: &str, who: &Speaker) -> String {
     text.replace("{name}", &who.name)
         .replace("{class}", &who.class)
         .replace("{people}", &who.people)
@@ -695,9 +701,13 @@ pub struct QuestBook {
     quests: BTreeMap<String, usize>,
     speakers: BTreeSet<String>,
     givers: BTreeSet<String>,
+    /// What leads to each quest that something leads to.
+    before: BTreeMap<String, Vec<String>>,
 }
 
 mod validate;
+mod leads;
+pub use leads::Lead;
 pub mod below_market;
 mod greetings;
 pub use greetings::Greeting;
@@ -1002,12 +1012,14 @@ impl QuestBook {
             speakers: BTreeSet::new(),
             givers: BTreeSet::new(),
             thresholds: BTreeMap::new(),
+            before: BTreeMap::new(),
         };
         book.check_histories()?;
         book.check_dialogue(rules)?;
         book.check_paths(rules)?;
         book.check_key(rules)?;
         book.check_objectives(rules)?;
+        book.index_leads()?;
         Ok(book)
     }
 

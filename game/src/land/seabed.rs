@@ -4,6 +4,7 @@ pub(crate) mod arch;
 pub(crate) mod coral;
 mod floor;
 pub(super) use floor::spare_shadows;
+mod formations;
 pub(crate) mod forest;
 pub(crate) mod lagoon;
 mod garden;
@@ -83,6 +84,7 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
             .collect()
     }, |_| Footing::None)?;
     out.push((KELP.into(), true, tufts));
+    formations::prepare(out)?;
     arch::prepare(out)?;
     coral::prepare(out)?;
     forest::prepare(out)?;
@@ -297,26 +299,25 @@ impl Site {
             (place, h)
         })
     }
+}
 
-    /// The formation's skin, around `origin`, and the loose blocks on it.
-    fn draw(self, mesh: &mut Mesh, blocks: &mut Vec<Place>, origin: Vec3) -> EngineResult<()> {
+impl Site {
+    /// The skin of a formation in a lake, around `origin`. It stays smooth:
+    /// only the sea breaks its rock into blocks.
+    fn draw(self, form: Form, mesh: &mut Mesh, origin: Vec3) -> EngineResult<()> {
         let mut rng = Rng::new(self.seed);
-        let at = Place {
-            position: self.water.bed - origin,
-            yaw_degrees: self.yaw,
-            ..Place::default()
-        };
-        match self.form {
-            Some(Form::Channel) => {
-                rock::channel(mesh, blocks, at, &mut rng, self.water.sea)?;
+        let blocks = &mut vec![];
+        let at = Place { position: self.water.bed - origin, yaw_degrees: self.yaw, ..Place::default() };
+        match form {
+            Form::Channel => {
+                rock::channel(mesh, blocks, at, &mut rng, false)?;
                 for (mut shoulder, h) in self.shoulders() {
                     shoulder.position -= origin;
                     rock::shelf(mesh, blocks, shoulder, &mut rng, h)?;
                 }
                 Ok(())
             }
-            Some(Form::Table(h)) => rock::shelf(mesh, blocks, at, &mut rng, h),
-            None => Ok(()),
+            Form::Table(h) => rock::shelf(mesh, blocks, at, &mut rng, h),
         }
     }
 }
@@ -324,6 +325,8 @@ impl Site {
 pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) -> EngineResult<()> {
     let occupied =
         |x, z| land.building_clear(x, z) || land.pocket_clear(x, z) || land.habitat_clear(x, z);
+    // The sea's rock is shared models, a lake's a skin of its own per tile.
+    let mut rocks = vec![];
     let mut groups = BTreeMap::new();
     let origin = Vec3::new(tile.centre().x, 0., tile.centre().y);
     let a = (tile.min() / CELL).floor().as_i64vec2();
@@ -337,23 +340,27 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) -> EngineResul
             let Some(site) = survey(c, seed, p, &occupied) else {
                 continue;
             };
-            if site.form.is_some() {
+            if site.water.sea {
+                let (laid, blocks) = site.lay()?;
+                for r in &laid {
+                    if let Some(model) = land.models.by_kind(r.kind, r.variant) {
+                        tile.place(model, r.place);
+                    }
+                }
+                rocks.extend(laid);
+                for (k, block) in blocks.into_iter().enumerate() {
+                    if let Some(model) = land.models.by_kind(LEDGE, seed.wrapping_add(k as u64)) {
+                        land.stand(tile, model, block);
+                    }
+                }
+            } else if let Some(form) = site.form {
                 let layer = land
                     .roles
                     .get(c.scatter_region(p.x, p.y))
                     .copied()
                     .flatten()
-                    .map(|r| r[CLIFF])
-                    .filter(|_| !site.water.sea);
-                let mut blocks = Vec::new();
-                site.draw(groups.entry(layer).or_insert_with(Mesh::new), &mut blocks, origin)?;
-                // The sea breaks its rock. A lake's stays smooth.
-                for (k, mut block) in blocks.into_iter().enumerate().filter(|_| site.water.sea) {
-                    block.position += origin;
-                    if let Some(model) = land.models.by_kind(LEDGE, seed.wrapping_add(k as u64)) {
-                        land.stand(tile, model, block);
-                    }
-                }
+                    .map(|r| r[CLIFF]);
+                site.draw(form, groups.entry(layer).or_insert_with(Mesh::new), origin)?;
             }
             site.plant(c, |name, seed, place| {
                 if let Some(model) = land.models.by_kind(name, seed) {
@@ -363,7 +370,7 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) -> EngineResul
         }
     }
     for (layer, mut mesh) in groups {
-        // The sea grows over its rock. A lake's keeps the region's own.
+        // A lake's rock keeps the region's own.
         match layer {
             Some(id) => {
                 if let Some(texture) = land.rock_layers.get(id) {
@@ -372,13 +379,12 @@ pub(super) fn stream(land: &Land, c: &Continent, tile: &mut Tile) -> EngineResul
             }
             None => skin::rock(&mut mesh)?,
         }
-        mesh.set_surface_material(SurfaceMaterial::STONE.with_seed(271.));
-        mesh.set_growth(Growth {
-            moss: 0.23,
-            lichen: 0.37,
-            stains: 0.46,
-        })?;
+        formations::finish(&mut mesh)?;
         tile.spawn_solid(mesh, Place::new(origin.x, 0., origin.z));
+    }
+    let at = Place::new(origin.x, 0., origin.z);
+    if let Some(body) = formations::body(&rocks, at)? {
+        tile.add_solid_mesh(body, at);
     }
     let own = |x, z| coral::holds(c, x, z) || forest::holds(c, x, z) || lagoon::holds(c, x, z) || arch::holds(c, x, z) || valley::holds(c, x, z);
     floor::stream(land, c, tile, &|x, z| !occupied(x, z) && !own(x, z));

@@ -7,7 +7,8 @@
 //! `CARRY_ACTS=<act>,...` of `stand`, `walk`, `run`, `ready` (a fight,
 //! standing), `fight_walk`, `fight_run`, `back` (default the first three);
 //! in the water `tread`, `swim`, `dive` and the same with `fight_` before
-//! them; `climb`.
+//! them; `climb`; in the air `jump`, `walk_jump`, `run_jump`, `fight_jump`,
+//! `fight_run_jump` and `fall` (off a roof), once from each side.
 //! `CARRY_YAWS=<degrees>,...` from where one looks (0 from before them, 90
 //! from their left; default `30,180,270`). `CARRY_PEOPLE=<people>-<f|m>`.
 //! `CARRY_NEAR=<metres>` how far the camera stands.
@@ -15,7 +16,7 @@
 //! reports how many frames that takes, and the frames to shoot.
 use engine::env;
 use engine::prelude::*;
-use solvane_game::bodies::{player_rig_as, Afloat, Arms, OnWall, PlayerRig};
+use solvane_game::bodies::{aloft::Aloft, player_rig_as, Afloat, Arms, OnWall, PlayerRig};
 use solvane_game::character::Base;
 use solvane_game::clips::ClipBook;
 use solvane_game::held::{read_model, stow::{hands_busy, Rack}, worn_grip};
@@ -36,6 +37,14 @@ const LENS_DEG: f32 = 20.0;
 /// so that the change into it is over.
 const HOLD: u32 = 12;
 const SETTLE: u32 = 40;
+/// Frames an act in the air is shown from one side, when it leaves the ground
+/// and how often it is shot.
+const AIR_HOLD: u32 = 126;
+const AIR_FROM: u32 = 6;
+const AIR_SHOT: u32 = 10;
+/// How fast a jump leaves the ground, and how high the roof is.
+const JUMP_MPS: f32 = 4.85;
+const ROOF_M: f32 = 6.0;
 
 fn bad(e: impl std::fmt::Display) -> EngineError {
     EngineError::InvalidValue(e.to_string())
@@ -49,6 +58,23 @@ struct Act {
     fight: bool,
     water: Afloat,
     wall: OnWall,
+    /// Off the ground: how fast it leaves it, and from how high.
+    leap: Option<(f32, f32)>,
+}
+
+impl Act {
+    /// How high the feet are `frame` frames into a side's turn, and what the
+    /// rig hears of it.
+    fn height(&self, frame: u32) -> (f32, Aloft) {
+        let Some((up, from)) = self.leap else { return (0.0, Aloft::default()) };
+        let Some(t) = frame.checked_sub(AIR_FROM).map(|f| f as f32 / 60.0) else { return (from, Aloft::default()) };
+        let y = from + up * t - 0.5 * 9.81 * t * t;
+        if y > 0.0 || t == 0.0 {
+            (y, Aloft { off_ground: true, rise_mps: up - 9.81 * t })
+        } else {
+            (0.0, Aloft::default())
+        }
+    }
 }
 
 fn act(name: &str) -> EngineResult<Act> {
@@ -63,6 +89,11 @@ fn act(name: &str) -> EngineResult<Act> {
         "climb" => {
             let wall = OnWall { climbing: true, up_mps: 0.6, ..OnWall::default() };
             return Ok(Act { wall, ..Act::default() });
+        }
+        "jump" | "walk_jump" | "run_jump" | "fight_jump" | "fight_run_jump" | "fall" => {
+            let mps = if name.contains("run") { 5.5 } else if name.contains("walk") { 1.5 } else { 0.0 };
+            let leap = Some(if name == "fall" { (0.0, ROOF_M) } else { (JUMP_MPS, 0.0) });
+            return Ok(Act { mps, fight: name.starts_with("fight"), leap, ..Act::default() });
         }
         "stand" => (0.0, false, false),
         "walk" => (1.5, false, false),
@@ -142,7 +173,9 @@ fn main() -> EngineResult<()> {
     let yaws = yaws.split(',').map(|y| y.trim().parse::<f32>().map_err(bad)).collect::<EngineResult<Vec<_>>>()?;
     let width = row.len() as f32 * SPACING_M;
     let near = env::number::<f32>("CARRY_NEAR");
-    let of_act = SETTLE + HOLD * yaws.len() as u32;
+    let flies = acts.iter().any(|a| a.leap.is_some());
+    let hold = if flies { AIR_HOLD } else { HOLD };
+    let of_act = SETTLE + hold * yaws.len() as u32;
     let mut bodies: Vec<EntityId> = vec![];
     let mut parts: Vec<Vec<EntityId>> = vec![];
     let mut at = 0u32;
@@ -164,13 +197,15 @@ fn main() -> EngineResult<()> {
             }
             world.report("loaded_in_s", loaded);
             world.report("frames", of_act * acts.len() as u32);
-            let shots = (0..acts.len() as u32).flat_map(|a| (1..=yaws.len() as u32).map(move |y| a * of_act + SETTLE + y * HOLD - 2));
+            let sides = (0..acts.len() as u32).flat_map(|a| (1..=yaws.len() as u32).map(move |y| a * of_act + SETTLE + y * hold));
+            let shots = sides.flat_map(|end| if flies { (end - hold..end).step_by(AIR_SHOT as usize).collect() } else { vec![end - 2] });
             world.report("shots", shots.map(|s| s.to_string()).collect::<Vec<_>>().join(","));
         }
         let (now, within) = ((at / of_act) as usize % acts.len(), at % of_act);
-        let Act { mps, back, fight, water, wall } = acts[now];
+        let Act { mps, back, fight, water, wall, .. } = acts[now];
+        let (up_m, air) = acts[now].height(within.saturating_sub(SETTLE) % hold);
         for ((body, b), parts) in bodies.iter().zip(&row).zip(&parts) {
-            b.rig.drive(world, *body, mps, back, fight, false, water, wall, false)?;
+            b.rig.drive(world, *body, mps, back, fight, false, water, wall, air, false)?;
             if within == 0 {
                 let away = usize::from(hands_busy(water, wall, fight));
                 for ((places, _), part) in b.held.iter().zip(parts) {
@@ -179,16 +214,17 @@ fn main() -> EngineResult<()> {
                 }
             }
         }
-        let yaw = yaws[(within.saturating_sub(SETTLE) / HOLD) as usize];
+        let yaw = yaws[(within.saturating_sub(SETTLE) / hold) as usize];
         // (Seen from the side, each turns where they stand, so none hides the next.)
         for (i, body) in bodies.iter().enumerate() {
             let x = (i as f32 + 0.5) * SPACING_M - width * 0.5;
-            world.set_place(*body, Place::new(x, 0.0, 0.0).with_yaw_deg(-yaw))?;
+            world.set_place(*body, Place::new(x, up_m, 0.0).with_yaw_deg(-yaw))?;
         }
         // The whole row, and the tip of a halberd.
+        let top_m = if flies { 4.0 } else { 2.6 };
         let (half, aspect) = ((LENS_DEG * 0.5).to_radians().tan(), frame.aspect);
-        let near = near.unwrap_or((width * 0.5 / (half * aspect)).max(1.3 / half) + 0.6);
-        world.look_orbit(Vec3::new(0.0, 1.15, 0.0), near, 90.0, 4.0);
+        let near = near.unwrap_or((width * 0.5 / (half * aspect)).max(top_m * 0.5 / half) + 0.6);
+        world.look_orbit(Vec3::new(0.0, top_m * 0.5 - 0.15, 0.0), near, 90.0, 4.0);
         at += 1;
         Ok(())
     })

@@ -579,6 +579,8 @@ pub struct BotGuest {
     /// Mutate only via Travel::hear on this guest's incoming party events.
     transfer: crate::dungeon::hoist::party::Transfer,
     travel: crate::party_chat::Travel,
+    /// Getting off a ladder at its top, or onto one there.
+    stepping: Option<crate::dungeon::ladder::step::Stepping>,
     /// Kills the bot saw on its own copy, and hits it saw itself land.
     pub kills_seen: u32,
     pub hits_seen: u32,
@@ -610,6 +612,7 @@ impl BotGuest {
             bags_full: false,
             transfer: Default::default(),
             travel: Default::default(),
+            stepping: None,
             kills_seen: 0,
             hits_seen: 0,
             underground: false,
@@ -662,7 +665,7 @@ impl BotGuest {
                     && !self.copy.hoist_runs.iter().any(|r| r.inside(leader.feet))))
             && f.distance(leader.unit, p.unit) < 18.
             && (leader.feet[1] - p.feet[1]).abs() < 5.;
-        let ladder = crate::dungeon::ladder::escort(&self.copy, me, self.travel.following(), dt);
+        let ladder = crate::dungeon::ladder::escort(&self.copy, me, self.travel.following(), &mut self.stepping, dt);
         if escort.is_some() || ordinary_lift || ladder.is_some() {
             let at = escort.unwrap_or(leader.feet);
             let grounded = escort.is_some() || leader.grounded;

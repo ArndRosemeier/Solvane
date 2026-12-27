@@ -2,6 +2,69 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.967 (2026-12-27)
+
+- **No stones float over the sea floor.** The big rock in the middle of a reef could stay away, and the blocks and corals on it hung
+  in the water. It is now laid the same way as they are, so they come and go together. Two small corals at the edge of the
+  Copper Gardens that hung a little are rooted.
+- **Fireflies stay out of the water.** By night, fireflies, midges and moths also flew below the surface. They keep above it now.
+- If a thing is ever missing from the picture again, the game's log names it and the step at which it got lost.
+
+## 0.966 (2026-12-27)
+
+- **Jumping has moves of its own.** The legs used to go on walking or running in the air: the jump clips were listed in the data and
+  nothing ever played them. Now a body stretches as it leaves the ground, draws its knees up at the top, reaches for the ground and
+  lands in its knees. A runner leaps with one leg ahead and runs on.
+- Stepping off a ledge, and a long fall, look like one too. The pose follows how fast the body rises or falls, so it fits a hop on a
+  meadow as well as a drop from a roof. A step down a stair is no fall.
+- Staffs, halberds and great weapons are held clear of the body in the air. Moving on cuts the landing short.
+- In co-op, the others and companions jump the same way. Guests are now told who is off the ground.
+
+## 0.965 (2026-12-27)
+
+- **Robes stay closed over the knee and under the sash.** When you walked or jogged, the raised knee came through the front of
+  the robe, and the skirt came through the back of the sash at every step. Over all peoples a robe now comes through what is
+  worn over it, or lets a leg through, at about a quarter of the places it did before: in a jog a bit of knee or a speck on the
+  sash can still flash up. The bare knees of shamans and sun callers no longer stand out of their robes.
+- Swinging skirts follow an even net of at most 260 points on every body, where some had up to 3,000 (Engine 0.610). Putting
+  on a robe for the first time takes 1 to 4 seconds longer in the background; after that it comes from the disk.
+- The clipping check now sees a knee that stands far out of a skirt, so its counts are not comparable with earlier ones.
+
+## 0.964 (2026-12-27)
+
+- **A hint is no longer lost.** A quest could end with "do go and see her", and nothing kept it: Tivik's humming drawer sends you
+  to Darra Coil in Valenport, who has the next job only from level 8 on. The journal now lists every follow-up below the
+  quests under way, with who has it, where they stand, from which level, and the words that led there. Quests already finished
+  count too, so running characters have theirs at once.
+- When you hand a quest in, the page says who comes next and where. A follow-up with somebody else joins the quest list on the
+  left as soon as your level allows it. Any of them can be tracked before that.
+- **The way to somebody in another town.** The arrow, the minimap and the world map now point to the person you follow however
+  far away they are, also for quests under way. Before, only people within half a kilometre were shown.
+- The journal says your name where a person does. It used to read "{name}".
+
+## 0.963 (2026-12-27)
+
+- The version number is back in the title (0.962 went out without one). The check before a merge now refuses a `VERSION` that does
+  not match the newest entry here.
+
+## 0.962 (2026-12-27)
+
+- **The pond in the Lost Assay no longer shows squares of water.** The stone rim round it was built inside out: from where one
+  stands its near side was not drawn, so the stepped edge of the water lay bare. The rim is whole now, runs smoothly round the
+  pool and holds the water on every side. The pools of Saltwick Cut, the Salt Mirror, the Amber Weir and the two star mirrors
+  were built the same way and are mended too.
+- Lanterns and crystals close to a cave wall light it more evenly instead of ending in a hard square of light, and the crystals
+  round these pools show their faces instead of glaring white.
+
+## 0.961 (2026-12-27)
+
+- **Climbing out of a ladder has a move of its own.** At the top of the sewer ladders the climber went on climbing in the air, with
+  no rungs left to hold. Now one takes hold of a post beside the hatch, puts a foot up on the edge, steps over and stands. The two
+  posts are new: they stand up out of the ladder's rails when the hatch opens, and slide back in when it shuts.
+- **And getting on from above is the same move backwards:** walk straight at the ladder from the side one gets off on, and one takes
+  hold of the post and steps down onto the rungs. The weapon stays on the back until one stands.
+- It is fitted to the size of every people, so a halfling reaches the post as a giantkin does. Companions and other players do it too.
+
 ## 0.960 (2026-12-27)
 
 - **Steam one can see through.** The steam of the Ochre Springs, soft since 0.952, was a glaring white wall. It is thin and grey
