@@ -2282,9 +2282,12 @@ fn spawn_steaming_terraces(
                 .with_spread(Vec3::new(b.radii[0] * 0.56, 0.35, b.radii[1] * 0.56))
                 .with_velocity(Vec3::new(0.18, 0.85, 0.12))
                 .with_velocity_jitter(Vec3::new(0.22, 0.2, 0.22))
-                .with_silhouette(ParticleSilhouette::SmokeCloud)
+                // `Puff` is soft at its edge. `SmokeCloud` is a cut-out shape: at
+                // this size its rims stood as hard arcs against the sky.
+                .with_silhouette(ParticleSilhouette::Puff)
                 .with_blend(ParticleBlend::Alpha)
-                .with_color(Color::rgba(236, 240, 244, 58))
+                .with_lighting(0.45)
+                .with_color(Color::rgba(236, 240, 244, 96))
                 .with_secondary_color(Color::rgba(226, 232, 238, 10))
                 .with_size(1.4)
                 .with_size_variation(0.45)
