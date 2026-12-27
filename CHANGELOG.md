@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.962 (2026-12-27)
+
+- **The pond in the Lost Assay no longer shows squares of water.** The stone rim round it was built inside out: from where one
+  stands its near side was not drawn, so the stepped edge of the water lay bare. The rim is whole now, runs smoothly round the
+  pool and holds the water on every side. The pools of Saltwick Cut, the Salt Mirror, the Amber Weir and the two star mirrors
+  were built the same way and are mended too.
+- Lanterns and crystals close to a cave wall light it more evenly instead of ending in a hard square of light, and the crystals
+  round these pools show their faces instead of glaring white.
+
 ## 0.961 (2026-12-27)
 
 - **Climbing out of a ladder has a move of its own.** At the top of the sewer ladders the climber went on climbing in the air, with
