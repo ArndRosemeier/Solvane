@@ -2,13 +2,21 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.952 (2026-12-27)
+## 0.953 (2026-12-27)
 
 - **Weapons while swimming and climbing.** The hands are open in the water and on a wall, so a weapon only stuck to the palm: a
   quarterstaff stood upright against a flat hand. Now weapons and shields hang on the back, small ones at the hip, as soon as one
   swims or climbs, and are back in the hand on firm ground. They lie on what one wears, whatever the people and the armour.
 - **Fighting in the water.** With a foe about, the weapon stays in the hand, held ready in a closed fist, and the legs swim. A
   long shaft points ahead beside the swimmer. Other players are seen the same way.
+
+## 0.952 (2026-12-27)
+
+- **The banded cliffs of the Red Crags are whole.** The broken blocks in them were plain red and looked like a patchwork of dark
+  rectangles. They now wear the bands of the wall they stand in, and so do ledges and outcrops.
+- **No more dotted sun.** Behind clouds the sun and the moons showed as a heap of pale dots. They are clean discs behind thin
+  cloud and gone behind thick cloud.
+- **Steam is soft.** The Steaming Terraces blew out puffs with hard, cut-out edges.
 
 ## 0.951 (2026-12-27)
 

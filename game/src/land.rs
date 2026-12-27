@@ -57,6 +57,7 @@ mod sea_stacks;
 mod stems;
 pub(crate) mod tunnel_floor;
 pub mod tunnel_mouths;
+mod wall_rock;
 pub(crate) mod wet_rock;
 
 /// Solvane's own texture sets (made from generated photographs; see the
@@ -613,7 +614,7 @@ impl LandLoader {
             monuments,
             figures: hill_figure::register(world, figures)?,
             solid: self.solid,
-            rock_layers: ground_layers.as_ref().map_or_else(Vec::new, |g| g.layers().to_vec()),
+            rock_layers: ground_layers.as_ref().map_or_else(Vec::new, wall_rock::WallRock::of),
             wall_rock: ground_layers
                 .as_ref()
                 .and_then(|g| g.layers().get(g.under_land()?.walls).cloned()),
@@ -2162,7 +2163,7 @@ pub struct Land {
     /// Scattered trees and rocks stop walkers (Engine solids on each tile).
     solid: bool,
     /// Shared references to the terrain palette, never decoded per tile.
-    rock_layers: Vec<Arc<TextureLayer>>,
+    rock_layers: Vec<wall_rock::WallRock>,
     /// Share the cut wall's maps with its high relief.
     wall_rock: Option<Arc<TextureLayer>>,
     /// The stone looks of what the land builds on its tiles (tunnel portals).
