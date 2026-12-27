@@ -405,13 +405,12 @@ impl ServiceUi {
                 let word = &d.scroll_word;
                 let (state, color) = match (l.lore, &l.not_now) {
                     (Lore::Known, _) => ("Known".to_string(), "good"),
+                    (Lore::Quest, hint) => (hint.clone().unwrap_or_default(), "gold"),
                     (_, Some(why)) => (why.clone(), "bad"),
                     (Lore::Learn, None) => ("Ready to learn".to_string(), "gold"),
                     (Lore::Scroll, None) => (format!("{word} for sale"), "text_quiet"),
                     (Lore::InBags, None) if far => (format!("{word} in your bags"), "text_quiet"),
-                    (Lore::InBags, None) => {
-                        (format!("{word} in your bags: click it to scribe"), "gold")
-                    }
+                    (Lore::InBags, None) => (format!("{word} in your bags: click it to scribe"), "gold"),
                 };
                 let sub = format!("Level {}   {state}", l.level);
                 ui.label_colored(
@@ -428,7 +427,7 @@ impl ServiceUi {
                 let button = match l.lore {
                     Lore::Learn => Some("Learn".to_string()),
                     Lore::Scroll => Some(format!("Buy {}", word.to_lowercase())),
-                    Lore::Known | Lore::InBags => None,
+                    Lore::Known | Lore::InBags | Lore::Quest => None,
                 };
                 if let Some(label) = button {
                     ui.label(

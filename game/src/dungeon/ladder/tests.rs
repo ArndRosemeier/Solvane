@@ -64,7 +64,7 @@ pub(crate) fn round_trip(
         let order = MoveOrder {
             velocity: [s * speed, 0., c * speed],
             yaw_deg: e.yaw_deg,
-            jump_mps: None,
+            jump: None,
             teleport: None,
             ride: None,
             let_go: false,
@@ -163,7 +163,7 @@ fn stepping_into_the_hatch_hangs_the_whole_body_on_the_rungs() -> EngineResult<(
     let order = MoveOrder {
         velocity: [0.; 3],
         yaw_deg: e.yaw_deg,
-        jump_mps: None,
+        jump: None,
         teleport: None,
         ride: None,
         let_go: false,

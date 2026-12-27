@@ -191,7 +191,7 @@ impl Ladder {
     /// toward `yaw_deg`.
     pub fn climb(&mut self, world: &mut World, id: EntityId, yaw_deg: f32, mps: f32, height: f32, dt: f32) -> EngineResult<Option<OnLadder>> {
         let [s, c] = flat::toward(yaw_deg);
-        let order = MoveOrder { velocity: [s * mps, 0., c * mps], yaw_deg, jump_mps: None, teleport: None, ride: None, let_go: false };
+        let order = MoveOrder { velocity: [s * mps, 0., c * mps], yaw_deg, jump: None, teleport: None, ride: None, let_go: false };
         let state = world.character(id).unwrap_or_default();
         let on = self.walk(world, id, state, &order, height, dt)?;
         if on.is_none() {

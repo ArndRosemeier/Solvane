@@ -47,6 +47,7 @@ fn status(id: &str, seconds: Option<f32>, mods: Vec<StatMod>) -> StatusDef {
         resist: None,
         unresistable: true,
         form: None,
+        pastime: None,
     }
 }
 
@@ -243,10 +244,11 @@ fn a_cast_ends_when_the_new_sheet_lacks_its_ability() {
         .map(|a| a.id.clone())
         .expect("a wizard casts something");
     assert!(f.unit(p).casting());
-    let same = f.unit(p).sheet().clone();
+    let mut same = f.unit(p).sheet().clone();
     f.set_sheet(p, same.clone());
     assert!(f.unit(p).casting(), "a refit that keeps the ability keeps the cast");
-    f.set_sheet(p, Sheet { abilities: same.abilities.into_iter().filter(|a| a.id != slow).collect(), ..same });
+    same.abilities.retain(|a| a.id != slow);
+    f.set_sheet(p, same);
     assert!(!f.unit(p).casting());
 }
 

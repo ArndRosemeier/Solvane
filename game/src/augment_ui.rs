@@ -7,7 +7,9 @@
 //! augments that fit and the runes in the bags that fit
 //! (each set into one ability; taken out, it goes back to the bags).
 
-use crate::host::Event;
+mod mastery;
+
+use crate::host::{Event, MasteryChoice};
 use crate::intent::{Intent, PlayerId};
 use crate::item_view::{rarity_name, rarity_rgb, rune_effect, rune_price};
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Vec2};
@@ -237,6 +239,7 @@ pub struct BookView<'a> {
     pub class: &'a str,
     pub level: u32,
     pub picks: &'a Picks,
+    pub mastery: MasteryChoice,
     /// The runes in the bags, by kind with their count (`carried_runes`).
     pub runes: &'a [(Goods, u32)],
     /// The change under way: ability, seconds left, seconds in all.
@@ -260,6 +263,7 @@ pub struct AugmentUi {
     draft: Vec<String>,
     /// Showing the old-and-new page before applying.
     confirm: bool,
+    paths: bool,
     notes: Vec<(String, f32)>,
     /// Steps of `SOLVANE_DEMO=augments` already taken.
     demo_step: u8,
@@ -367,6 +371,7 @@ impl AugmentUi {
             picked: None,
             draft: vec![],
             confirm: false,
+            paths: false,
             notes: vec![],
             demo_step: 0,
             focus: None,
@@ -435,6 +440,7 @@ impl AugmentUi {
     pub fn open_on_rune(&mut self, pick: String) {
         self.open = true;
         self.confirm = false;
+        self.paths = false;
         self.pending_rune = Some(pick);
     }
 
@@ -472,7 +478,14 @@ impl AugmentUi {
             Event::AugmentsSet { who, ability } if *who == me => {
                 format!("{} is changed", name(ability))
             }
-            Event::AugmentRefused { who, why } if *who == me => why.clone(),
+            Event::LevelUp { who, level, .. }
+                if *who == me && self.rules.progression.masteries.tier_levels.contains(level) =>
+            {
+                format!("Mastery tier available. Open Augments ({}) to see your paths.", self.key)
+            }
+            Event::MasteryChosen { who, path } if *who == me => format!("You follow {path}."),
+            Event::MasteryRefused { who, why } | Event::AugmentRefused { who, why }
+                if *who == me => why.clone(),
             Event::RunesMoved { who, back, waiting, .. }
                 if *who == me && !(back.is_empty() && waiting.is_empty()) =>
             {
@@ -559,6 +572,31 @@ impl AugmentUi {
         out
     }
 
+    fn title(&self, ui: &SkinUi, v: &BookView, fade: f32) {
+        let rules = self.rules;
+        // Title and the points to spend.
+        ui.label_faded(
+            pos2(60.0, 52.0),
+            Align2::LEFT_CENTER,
+            &crate::top_bar::titled("Augments", &self.key),
+            "title",
+            fade,
+        );
+        let free = points_left(rules, v.class, v.level, v.picks, "", &[]);
+        let pts = if free == 1 {
+            "1 point to spend".to_string()
+        } else {
+            format!("{free} points to spend")
+        };
+        ui.label_colored(
+            pos2(62.0, 92.0),
+            Align2::LEFT_CENTER,
+            &pts,
+            "heading",
+            ui.skin().color("gold"),
+        );
+    }
+
     /// The ability list's wheel: scrolls it, and the shown scroll eases after.
     fn scroll_list(&mut self, ui: &SkinUi, list: Rect, max_scroll: f32, dt: f32) {
         let wheel = ui.wheel_rect("augment-list", list).wheel.y;
@@ -604,7 +642,14 @@ impl AugmentUi {
             return;
         }
 
-        let abs = abilities(rules, v.class, v.level);
+        if self.mastery_page(ui, v, out) {
+            return;
+        }
+        self.title(ui, v, fade);
+        let mut abs = abilities(rules, v.class, v.level);
+        if let Some(path) = v.mastery.current {
+            path.price_abilities(v.level, &mut abs);
+        }
         let none: Vec<String> = vec![];
         let have = |id: &str| v.picks.get(id).unwrap_or(&none).clone();
         if let Some(pick) = self.pending_rune.take() {
@@ -631,28 +676,6 @@ impl AugmentUi {
             self.draft = self.picked.as_deref().map(have).unwrap_or_default();
             self.confirm = false;
         }
-
-        // Title and the points to spend.
-        ui.label_faded(
-            pos2(60.0, 52.0),
-            Align2::LEFT_CENTER,
-            &crate::top_bar::titled("Augments", &self.key),
-            "title",
-            fade,
-        );
-        let free = points_left(rules, v.class, v.level, v.picks, "", &[]);
-        let pts = if free == 1 {
-            "1 point to spend".to_string()
-        } else {
-            format!("{free} points to spend")
-        };
-        ui.label_colored(
-            pos2(62.0, 92.0),
-            Align2::LEFT_CENTER,
-            &pts,
-            "heading",
-            ui.skin().color("gold"),
-        );
 
         // The ability column: big icons, scrolled by the wheel when there are many.
         let visible = ((lay.list_bottom - lay.list_top) / lay.row_h)
@@ -1106,7 +1129,7 @@ impl AugmentUi {
             "{}|{:?}|{:?}|{:?}",
             ab.id,
             self.draft,
-            (shown_ab.cast, shown_ab.costs.len()),
+            (shown_ab.cast, shown_ab.costs.len(), v.mastery.current.map(|path| &path.id)),
             v.sheet
                 .map(|s| (s.level, s.weapon_dps.to_bits(), s.spell_power.to_bits(), s.attack_power.to_bits()))
         );

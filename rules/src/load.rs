@@ -1180,6 +1180,46 @@ impl Rules {
             }
         }
 
+        self.validate_masteries()?;
+
+        // Racial perks: named numbers only from the known list.
+        let keys: BTreeSet<&str> = PERK_VALUES.iter().map(|(k, _)| *k).collect();
+        for r in self.races.values() {
+            for p in &r.perks {
+                for k in p.values.keys() {
+                    if !keys.contains(k.as_str()) {
+                        return err(format!(
+                            "races.json: race `{}` perk `{}` has unknown value `{k}` (data::PERK_VALUES)",
+                            r.id, p.id
+                        ));
+                    }
+                }
+                if let Some(a) = &p.ability {
+                    check_kit(
+                        &format!("races.json race `{}`", r.id),
+                        std::slice::from_ref(a),
+                        &[],
+                        &BTreeSet::new(),
+                    )?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn validate_masteries(&self) -> Result<(), LoadError> {
+        let paths = &self.progression.masteries;
+        if paths.active != 1 || paths.swap_at != "meditation" || paths.swap_cost_hours != 0.0 {
+            return err("progression.json: masteries require one active path and free changes during meditation");
+        }
+        let levels = &paths.tier_levels;
+        if levels.is_empty()
+            || levels[0] == 0
+            || levels.windows(2).any(|p| p[0] >= p[1])
+            || levels.last().is_some_and(|l| *l > self.progression.level_cap)
+        {
+            return err("progression.json: mastery tiers need increasing levels within the level cap");
+        }
         // Masteries: three per class, tiers at the progression levels, real abilities.
         let tiers = &self.progression.masteries.tier_levels;
         for (id, cl) in &self.classes {
@@ -1205,9 +1245,9 @@ impl Rules {
                     ));
                 }
                 for t in &m.tiers {
-                    if t.passives.is_empty() && t.augments.is_empty() && t.unsupported.is_none() {
+                    if t.passives.is_empty() && t.augments.is_empty() {
                         return err(format!(
-                            "{what}: mastery `{}` tier {} does nothing and says nothing is unsupported",
+                            "{what}: mastery `{}` tier {} has no playable effects",
                             m.id, t.level
                         ));
                     }
@@ -1231,7 +1271,8 @@ impl Rules {
                                 m.id, a.ability
                             ));
                         }
-                        if a.cooldown_mult <= 0.0 || a.cost_mult < 0.0 || a.cast_mult <= 0.0 {
+                        if a.cooldown_mult <= 0.0 || a.cost_mult < 0.0 || a.cast_mult <= 0.0
+                            || a.duration_mult <= 0.0 || a.range_add_m < 0.0 {
                             return err(format!(
                                 "{what}: mastery `{}` augment on `{}` has a non-positive multiplier",
                                 m.id, a.ability
@@ -1253,28 +1294,6 @@ impl Rules {
             }
         }
 
-        // Racial perks: named numbers only from the known list.
-        let keys: BTreeSet<&str> = PERK_VALUES.iter().map(|(k, _)| *k).collect();
-        for r in self.races.values() {
-            for p in &r.perks {
-                for k in p.values.keys() {
-                    if !keys.contains(k.as_str()) {
-                        return err(format!(
-                            "races.json: race `{}` perk `{}` has unknown value `{k}` (data::PERK_VALUES)",
-                            r.id, p.id
-                        ));
-                    }
-                }
-                if let Some(a) = &p.ability {
-                    check_kit(
-                        &format!("races.json race `{}`", r.id),
-                        std::slice::from_ref(a),
-                        &[],
-                        &BTreeSet::new(),
-                    )?;
-                }
-            }
-        }
         Ok(())
     }
 

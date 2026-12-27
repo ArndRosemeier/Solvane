@@ -636,6 +636,7 @@ impl Host {
             if let Some(keepsake) = kept {
                 self.give_keepsake(who, keepsake);
             }
+            self.complete_field_lesson(who, &quest);
             // The note tells what the hand-in really pays in this world.
             let told = solvane_rules::quests::Reward { xp: reward.xp * self.xp_rate(), ..reward.clone() };
             self.emit(Event::Quest { who, news: News::Completed { quest: quest.clone(), reward: told } });

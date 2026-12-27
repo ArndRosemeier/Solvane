@@ -46,12 +46,18 @@ pub(crate) use mechanisms::GONG_RINGS_S;
 mod climb;
 #[path = "host_factions.rs"]
 mod factions;
+#[path = "host_jump.rs"]
+mod jump;
+pub use jump::Jump;
 #[path = "host_fall.rs"]
 mod fall;
 #[path = "host_abilities.rs"]
 mod abilities;
 #[path = "host_augments.rs"]
 pub mod host_augments;
+#[path = "host_mastery.rs"]
+mod mastery;
+pub use mastery::{MasteryChoice, MasteryState};
 #[path = "host_books.rs"]
 mod books;
 #[path = "host_bars.rs"]
@@ -246,6 +252,9 @@ pub struct Kit {
     /// one augment being a higher rank (`solvane_rules::augments`).
     #[serde(default)]
     pub augments: solvane_rules::augments::Picks,
+    /// Mutate only via Host::choose_mastery during play.
+    #[serde(default)]
+    pub(crate) mastery: mastery::Path,
     /// Runes waiting for room in the bags (taken out of an ability, or from
     /// an old save's learned book). Mutate only via host_augments.rs.
     #[serde(default)]
@@ -262,7 +271,7 @@ pub struct Kit {
     #[serde(default)]
     pub gravestone: Option<solvane_rules::death::Gravestone>,
     /// Abilities whose level is reached but not yet learned from a hall
-    /// master (host_services.rs): left off the sheet until then.
+    /// master (host_services.rs). Learn only via Host::learn_ability outside the private bench.
     #[serde(default)]
     pub untrained: std::collections::BTreeSet<String>,
     /// Host time (`Host::time_s`) the home stone is ready again (0: ready).
@@ -288,6 +297,7 @@ impl Kit {
             standing: Default::default(),
             gm: false,
             augments: Default::default(),
+            mastery: Default::default(),
             owed_runes: Default::default(),
             bars: Default::default(),
             gravestone: None,
@@ -592,6 +602,9 @@ pub enum Event {
         who: PlayerId,
         why: String,
     },
+    /// The chosen path is already on the host's character sheet.
+    MasteryChosen { who: PlayerId, path: String },
+    MasteryRefused { who: PlayerId, why: String },
     /// An augment change was turned down or broken off, and why.
     AugmentRefused {
         who: PlayerId,
@@ -835,6 +848,7 @@ impl Event {
         match self {
             Event::Refused { who: w, .. }
             | Event::BarsRefused { who: w, .. }
+            | Event::MasteryRefused { who: w, .. }
             | Event::AugmentRefused { who: w, .. }
             | Event::ServiceRefused { who: w, .. }
             | Event::TradeRefused { who: w, .. }
@@ -869,7 +883,7 @@ pub struct Avatar {
     pub sheltered: bool,
     pub walk: bool,
     pub auto_run: bool,
-    jump: bool,
+    jump: jump::JumpState,
     /// Where Engine last reported the feet, whether they stand on
     /// something, and how fast they really move (m/s, over the ground).
     pub feet: [f32; 3],
@@ -918,13 +932,6 @@ pub struct Avatar {
 }
 
 impl Avatar {
-    fn can_jump(&self, passages: &solvane_rules::passage::Passages) -> bool {
-        self.grounded
-            || self.climb.climbing
-            || passages.ceiling(self.feet).is_some()
-            || (self.swim.swimming && !self.swim.under && self.forward > 0.0)
-    }
-
     /// One source for travel orders and their contact effects. A dismount
     /// restores the bonuses on the next step without rebuilding the sheet.
     pub fn footwear_motion(&self, rules: &Rules) -> solvane_rules::gear::GearMotion {
@@ -1042,7 +1049,7 @@ pub struct MoveOrder {
     pub velocity: [f32; 3],
     pub yaw_deg: f32,
     /// Take off with this upward speed (once).
-    pub jump_mps: Option<f32>,
+    pub jump: Option<Jump>,
     /// Put the player here at once (once).
     pub teleport: Option<[f32; 3]>,
     /// Let go of the wall at once: a slip (host_climb.rs).
@@ -1481,6 +1488,7 @@ impl Host {
         let mut inventory = inventory;
         inventory.refresh_requirements(self.rules);
         Self::fill_standing(self.rules, &mut kit)?;
+        self.restore_field_lessons(&mut kit);
         // An illusion is a status, and statuses do not outlast the session.
         kit.illusion = None;
         let sheet = sheet_for(self.rules, &inventory, &kit, &name, false)?;
@@ -1499,7 +1507,7 @@ impl Host {
                 sheltered: false,
                 walk: false,
                 auto_run: false,
-                jump: false,
+                jump: Default::default(),
                 feet,
                 grounded: true,
                 speed_mps: 0.0,
@@ -1923,10 +1931,7 @@ impl Host {
             return;
         }
         let Some(p) = self.players.get_mut(&who) else {
-            self.emit(Event::Refused {
-                who,
-                why: Refused::UnknownPlayer,
-            });
+            self.emit(Event::Refused { who, why: Refused::UnknownPlayer });
             return;
         };
         let unit = p.unit;
@@ -2000,21 +2005,8 @@ impl Host {
             Intent::Walk(on) => p.walk = on,
             Intent::AutoRun(on) => p.auto_run = on,
             Intent::Jump => {
-                if p.dead_since.is_some() {
-                    self.emit(Event::Refused {
-                        who,
-                        why: Refused::Dead,
-                    });
-                } else if p.can_jump(self.fight.passages()) {
-                    // Afloat at the surface, swimming at the bank: a jump climbs out.
-                    p.jump = true;
-                } else if p.swim.swimming {
-                    // In open water Space rises (Intent::Rise); no hop.
-                } else {
-                    self.emit(Event::Refused {
-                        who,
-                        why: Refused::InTheAir,
-                    });
+                if let Err(why) = p.request_jump(&self.fight) {
+                    self.emit(Event::Refused { who, why });
                 }
             }
             Intent::Target(t) => {
@@ -2052,6 +2044,7 @@ impl Host {
             }
             Intent::AutoAttack(on) => self.auto_attack(who, unit, on),
             Intent::Augment { ability, picks } => self.start_augment(who, ability, picks),
+            Intent::Mastery(path) => self.choose_mastery(who, &path),
             Intent::Scribe { from } => self.scribe(who, from),
             Intent::SetBars(bars) => self.set_bars(who, *bars),
             Intent::Gm(on) => {
@@ -2296,6 +2289,7 @@ impl Host {
             p.peak_y = feet[1];
             p.yaw_deg = yaw_deg;
             p.teleport = Some(feet);
+            p.jump = Default::default();
             p.forced = None;
             self.fight.set_pos(p.unit, feet);
         }
@@ -2338,10 +2332,11 @@ impl Host {
             || (self.players.get(&who)).is_some_and(|p| p.grip.slipping && p.climb.climbing);
         let p = self.players.get_mut(&who)?;
         if let Some(to) = p.teleport.take() {
+            p.jump = Default::default();
             return Some(MoveOrder {
                 velocity: [0.0; 3],
                 yaw_deg: p.yaw_deg,
-                jump_mps: None,
+                jump: None,
                 ride: None,
                 teleport: Some(to),
                 let_go,
@@ -2351,29 +2346,30 @@ impl Host {
             || p.ride.changing()
             || self.fight.status_remaining(p.unit, "thrown").is_some()
         {
-            p.jump = false;
+            p.jump = Default::default();
             return Some(MoveOrder {
                 velocity: [0.0; 3],
                 yaw_deg: p.yaw_deg,
-                jump_mps: None,
+                jump: None,
                 ride: None,
                 teleport: None,
                 let_go,
             });
         }
         if let Some(velocity) = self.fight.fear_velocity(p.unit) {
-            p.jump = false;
+            p.jump = Default::default();
             p.forced = None;
             return Some(MoveOrder {
                 velocity,
                 yaw_deg: p.yaw_deg,
-                jump_mps: None,
+                jump: None,
                 ride: None,
                 teleport: None,
                 let_go,
             });
         }
         if let Some(to) = p.forced {
+            p.jump = Default::default();
             let d = flat::dist(p.feet, to);
             if d > FORCED_ARRIVAL_M {
                 let v = [
@@ -2384,7 +2380,7 @@ impl Host {
                 return Some(MoveOrder {
                     velocity: v,
                     yaw_deg: p.yaw_deg,
-                    jump_mps: None,
+                    jump: None,
                     ride: None,
                     teleport: None,
                     let_go,
@@ -2444,13 +2440,13 @@ impl Host {
         } else {
             0.0
         };
-        let jump = std::mem::take(&mut p.jump) && !p.grip.slipping;
+        let jump = p.take_jump(&self.fight, speeds.jump_mps, boots.jump_multiplier);
         // Slipped: no moving until down, so the hands find no new hold.
         let pace = if p.grip.slipping { 0.0 } else { pace };
         let order = MoveOrder {
             velocity: [v[0] * pace + current, up, v[2] * pace],
             yaw_deg: p.yaw_deg,
-            jump_mps: None,
+            jump: None,
             ride: None,
             teleport: None,
             let_go,
@@ -2459,7 +2455,7 @@ impl Host {
             let open = self.fight.passages().can_rise(p.feet, now);
             let ride = crate::transit::Ride {
                 ceiling,
-                pulse: open && jump,
+                pulse: open && jump.is_some(),
                 held: open && p.swim.up > 0.,
             };
             return Some(MoveOrder {
@@ -2468,14 +2464,10 @@ impl Host {
                 ..order
             });
         }
-        if jump {
+        if jump.is_some() {
             self.emit(Event::Jumped { who });
-            return Some(MoveOrder {
-                jump_mps: Some(speeds.jump_mps * boots.jump_multiplier),
-                ..order
-            });
         }
-        Some(order)
+        Some(MoveOrder { jump, ..order })
     }
 
     /// Engine's report of where a player went. Landings, falls and arrivals
@@ -2518,6 +2510,7 @@ impl Host {
             p.ride.interrupt();
         }
         let was_grounded = p.grounded;
+        p.jump.report(p.feet, was_grounded, &m);
         let (swimming, under) = (m.swimming, m.under);
         self.water_report(who, swimming, under);
         self.grip_report(who, &m);
@@ -3643,7 +3636,7 @@ mod tests {
         for world in [&mut h, &mut guest] {
             assert_eq!(world.fight.unit(unit).pos(), feet);
             let order = world.move_order(me).unwrap();
-            assert!(order.velocity[0] > 0. && order.jump_mps.is_none());
+            assert!(order.velocity[0] > 0. && order.jump.is_none());
         }
         h.fight.set_time(h.fight.time() + 4.1);
         h.fight.step();
@@ -3863,11 +3856,11 @@ mod tests {
         h.apply_intent(me, Intent::Jump);
         let order = h.move_order(me).unwrap();
         assert_eq!(order.velocity[2], speeds.run_mps);
-        assert!(order.jump_mps.unwrap() > speeds.jump_mps);
-        assert_eq!(h.move_order(me).unwrap().jump_mps, None);
+        assert!(matches!(order.jump, Some(Jump::Takeoff(up)) if up > speeds.jump_mps));
+        assert_eq!(h.move_order(me).unwrap().jump, None);
         h.player_mut_for_test(me).grounded = false;
         h.apply_intent(me, Intent::Jump);
-        assert_eq!(h.move_order(me).unwrap().jump_mps, None);
+        assert_eq!(h.move_order(me).unwrap().jump, None);
         let p = h.player_mut_for_test(me);
         p.climb.climbing = true;
         assert_eq!(p.footwear_motion(rules()), Default::default());
@@ -3876,7 +3869,7 @@ mod tests {
         p.inventory
             .set_durability(Loc::Worn(paperdoll_index(Slot::Feet)), 0.);
         h.apply_intent(me, Intent::Jump);
-        assert_eq!(h.move_order(me).unwrap().jump_mps, Some(speeds.jump_mps));
+        assert_eq!(h.move_order(me).unwrap().jump, Some(Jump::Takeoff(speeds.jump_mps)));
     }
 
     #[test]
@@ -4325,8 +4318,8 @@ mod tests {
         let mut h = host();
         let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
         h.apply_intent(me, Intent::Jump);
-        assert!(h.move_order(me).unwrap().jump_mps.is_some());
-        assert!(h.move_order(me).unwrap().jump_mps.is_none());
+        assert!(h.move_order(me).unwrap().jump.is_some());
+        assert!(h.move_order(me).unwrap().jump.is_none());
         h.report_motion(
             me,
             Motion {

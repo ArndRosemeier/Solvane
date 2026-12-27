@@ -43,30 +43,21 @@ fn mythic_list(r: &Rules, v: &[String], ids: &[&str]) -> Vec<String> {
         .collect()
 }
 
-/// Points come only on levels without a new ability or mastery tier, and a
-/// level-60 character of every class has about 40 to 47 of them.
+/// A designer can move lessons without silently taking away a player's picks.
 #[test]
-fn points_come_on_empty_levels() {
+fn the_point_calendar_is_independent_of_lessons() {
     let r = rules();
-    for (id, cl) in &r.classes {
+    for id in r.classes.keys() {
         let levels = r.augment_levels(id, 60).unwrap();
-        for l in &levels {
-            assert!(
-                !cl.abilities.iter().any(|a| a.level == *l),
-                "{id}: point at ability level {l}"
-            );
-            assert!(
-                ![20, 35, 50].contains(l),
-                "{id}: point at mastery level {l}"
-            );
+        assert_eq!(levels, r.augments.point_levels);
+        assert_eq!(levels.len(), 47);
+        assert_eq!(r.augment_points(id, 1).unwrap(), 0);
+        assert_eq!(r.augment_points(id, 2).unwrap(), 1);
+        assert_eq!(r.augment_points(id, 61).unwrap(), 47);
+        for l in 2..=60 {
+            let gain = r.augment_points(id, l).unwrap() - r.augment_points(id, l - 1).unwrap();
+            assert_eq!(gain, u32::from(l % 5 != 0));
         }
-        let n = levels.len();
-        assert!((40..=47).contains(&n), "{id}: {n} augment points by 60");
-        assert_eq!(
-            r.augment_points(id, 1).unwrap(),
-            0,
-            "{id}: a point at level 1"
-        );
     }
 }
 

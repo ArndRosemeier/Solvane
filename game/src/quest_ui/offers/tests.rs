@@ -89,7 +89,8 @@ fn every_job_has_a_direct_preview_without_accepting() {
             (gate.faction.clone(), score.unwrap_or(0.0))
         });
         let standing = stands.collect();
-        let access = Access { standing: Some(&standing), ..who.level.into() };
+        let class = q.requires.class.as_deref().unwrap_or("monk");
+        let access = Access { class, standing: Some(&standing), ..who.level.into() };
         let p = b.person(&q.giver).unwrap();
         let list = rows(&b, &log, access, p);
         let row = list.iter().find(|r| r.quest.id == q.id).unwrap();

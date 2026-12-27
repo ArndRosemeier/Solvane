@@ -182,6 +182,9 @@ pub fn sheet_for(
         .map_err(|e| e.to_string())?;
     // Abilities and utilities not yet learned from a hall master stay off the sheet.
     s.abilities.retain(|a| !kit.untrained.contains(&a.id));
+    if let Some(path) = kit.mastery() {
+        rules.apply_mastery(&mut s, &inv.owner.class, path).map_err(|e| e.to_string())?;
+    }
     rules
         .apply_augments(&mut s, &inv.owner.class, &kit.augments)
         .map_err(|e| e.to_string())?;

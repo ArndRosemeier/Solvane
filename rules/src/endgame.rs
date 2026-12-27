@@ -420,6 +420,61 @@ impl Rules {
         ))
     }
 
+    fn validate_utilities(&self) -> Result<(), LoadError> {
+        let e = |m: String| Err(LoadError(m));
+        let kinds = [
+            "travel",
+            "tracking",
+            "summon_food",
+            "mount",
+            "diplomacy",
+            "buff",
+        ];
+        for (id, c) in &self.classes {
+            for ut in &c.utilities {
+                let carries = ut.kind == "buff" || ut.kind == "summon_food";
+                if carries != ut.status.is_some() || ut.cast < 0.0 {
+                    return e(format!(
+                        "classes/{id}.json: utility `{}`: a buff or conjured food needs a status, nothing else has one, and a cast time is never negative",
+                        ut.id
+                    ));
+                }
+                if let Some(st) = ut.status.as_ref().filter(|_| ut.kind == "buff") {
+                    if let Some(show) = &st.pastime {
+                        if !show.valid() || st.group.as_deref() != Some("pastime") || ut.party {
+                            return e(format!("classes/{id}.json: invalid personal pastime {}", ut.id));
+                        }
+                    }
+                    for t in &st.tags {
+                        if t != "buff" && !self.world.utility_tags.contains_key(t) {
+                            return e(format!(
+                                "classes/{id}.json: utility `{}` uses tag `{t}`, which world.json utility_tags does not define",
+                                ut.id
+                            ));
+                        }
+                    }
+                }
+                let ok = kinds.contains(&ut.kind.as_str())
+                    && ut.level >= 1
+                    && ut.level <= self.progression.level_cap
+                    && (ut.kind != "mount"
+                        || self
+                            .world
+                            .mounts
+                            .list
+                            .iter()
+                            .any(|m| Some(&m.id) == ut.uses.as_ref()));
+                if !ok {
+                    return e(format!(
+                        "classes/{id}.json: utility `{}` has a bad kind, level or mount",
+                        ut.id
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
     pub(crate) fn validate_endgame_ui(&self) -> Result<(), LoadError> {
         let e = |m: String| Err(LoadError(m));
         let a = &self.endgame.access;
@@ -515,51 +570,7 @@ impl Rules {
                 ));
             }
         }
-        let kinds = [
-            "travel",
-            "tracking",
-            "summon_food",
-            "mount",
-            "diplomacy",
-            "buff",
-        ];
-        for (id, c) in &self.classes {
-            for ut in &c.utilities {
-                let carries = ut.kind == "buff" || ut.kind == "summon_food";
-                if carries != ut.status.is_some() || ut.cast < 0.0 {
-                    return e(format!(
-                        "classes/{id}.json: utility `{}`: a buff or conjured food needs a status, nothing else has one, and a cast time is never negative",
-                        ut.id
-                    ));
-                }
-                if let Some(st) = ut.status.as_ref().filter(|_| ut.kind == "buff") {
-                    for t in &st.tags {
-                        if t != "buff" && !self.world.utility_tags.contains_key(t) {
-                            return e(format!(
-                                "classes/{id}.json: utility `{}` uses tag `{t}`, which world.json utility_tags does not define",
-                                ut.id
-                            ));
-                        }
-                    }
-                }
-                let ok = kinds.contains(&ut.kind.as_str())
-                    && ut.level >= 1
-                    && ut.level <= self.progression.level_cap
-                    && (ut.kind != "mount"
-                        || self
-                            .world
-                            .mounts
-                            .list
-                            .iter()
-                            .any(|m| Some(&m.id) == ut.uses.as_ref()));
-                if !ok {
-                    return e(format!(
-                        "classes/{id}.json: utility `{}` has a bad kind, level or mount",
-                        ut.id
-                    ));
-                }
-            }
-        }
+        self.validate_utilities()?;
         let pr = &self.mobs.pet_rules;
         for p in &self.mobs.pets {
             let mut last = 0;

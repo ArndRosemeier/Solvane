@@ -50,6 +50,76 @@ fn cast_until(
 }
 
 #[test]
+fn pastimes_replace_each_other_without_taking_a_pet_slot() {
+    let mut f = world();
+    let mut sheet = player("necromancer", 60);
+    rules().add_utilities(&mut sheet, "necromancer", 60).unwrap();
+    let me = f.add_unit(sheet, Side::Players, 0.);
+    let pet = f.restore_pet(me, "bone_servant").unwrap();
+    for a in ["funeral_procession", "borrowed_bones"] {
+        assert!(f.unit(me).ability(a).unwrap().pastime());
+        cast_until(&mut f, me, a, None, |f| f.has_tag(me, a));
+        assert_eq!(f.pet_of(me), Some(pet));
+        assert_eq!(f.units.len(), 2);
+    }
+    assert!(!f.has_tag(me, "funeral_procession"));
+    assert!(f.has_tag(me, "invisible_undead"));
+    cast_until(&mut f, me, "borrowed_bones", None, |f| !f.has_tag(me, "borrowed_bones"));
+    assert!(!f.has_tag(me, "invisible_undead"));
+    assert_eq!(f.pet_of(me), Some(pet));
+}
+
+#[test]
+fn the_first_charms_take_real_allies_at_their_training_levels() {
+    for (class, spell, level, family) in [
+        ("enchanter", "dire_charm", 4, "humanoid"),
+        ("druid", "befriend_wildkin", 5, "crawler"),
+        ("necromancer", "dominate_hollowed", 6, "skeleton"),
+        ("necromancer", "dominate_hollowed", 6, "spectral"),
+        ("necromancer", "dominate_hollowed", 6, "lich"),
+        ("bard", "sirens_soliloquy", 8, "humanoid"),
+    ] {
+        assert!(rules().unlocked_at(class, level).iter().any(|a| a == spell));
+        assert!(player(class, level - 1).abilities.iter().all(|a| a.id != spell));
+        let mut f = world();
+        let caster = f.add_unit(player(class, level), Side::Players, 0.);
+        let first = f.add_unit(mob(family, level + 1), Side::Mobs, 8.);
+        let second = f.add_unit(mob(family, level), Side::Mobs, 10.);
+        cast_until(&mut f, caster, spell, Some(first), |f| f.unit(first).charmed());
+        assert_eq!(f.pet_of(caster), Some(first));
+        assert!(f.foes(first, second));
+        assert_eq!(f.use_ability(caster, spell, Some(second)), Err(Refused::Requirement));
+    }
+}
+
+#[test]
+fn undead_binding_only_pierces_a_family_charm_ward() {
+    for (class, spell, rank, level) in [
+        ("enchanter", "dire_charm", Rank::Standard, 6),
+        ("bard", "sirens_soliloquy", Rank::Standard, 6),
+        ("necromancer", "dominate_hollowed", Rank::Boss, 6),
+        ("necromancer", "dominate_hollowed", Rank::Sovereign, 6),
+        ("necromancer", "dominate_hollowed", Rank::Standard, 10),
+    ] {
+        let mut f = world();
+        f.enable_events();
+        let caster = f.add_unit(player(class, 8), Side::Players, 0.);
+        let target = rules().mob_sheet("skeleton", rank, level, "normal").unwrap();
+        let ward = target.immune_to(&f.unit(caster).ability(spell).unwrap().effects.statuses[0]);
+        assert_eq!(ward, level == 6, "{class} {rank:?}");
+        let foe = f.add_unit(target, Side::Mobs, 8.);
+        cast_until(&mut f, caster, spell, Some(foe), |_| true);
+        assert!(f.take_events().iter().any(|event| matches!(event,
+            FightEvent::Missed { target, kind: MissKind::Immune, .. } if *target == foe)));
+        assert_eq!(f.pet_of(caster), None);
+    }
+    let mut f = world();
+    let caster = f.add_unit(player("necromancer", 6), Side::Players, 0.);
+    let living = f.add_unit(mob("humanoid", 6), Side::Mobs, 8.);
+    assert_eq!(f.use_ability(caster, "dominate_hollowed", Some(living)), Err(Refused::Requirement));
+}
+
+#[test]
 fn a_charmed_mob_fights_for_its_charmer_and_turns_on_them_when_it_breaks() {
     let mut f = world();
     let ench = f.add_unit(player("enchanter", 30), Side::Players, 0.);
@@ -274,21 +344,22 @@ fn gifts_on(fx: &Effects, on: &[Who], out: &mut Vec<String>) {
     }
 }
 
-/// A friend worn down: half health, empty pools, and an affliction of
-/// every kind a cure takes away.
+// Include things a particular cure must leave alone, too.
+const AFFLICTIONS: &[&str] = &[
+    "poison", "disease", "ash_choke", "fear", "charm", "bleed", "curse", "root", "snare",
+];
+
+/// A friend worn down: half health, empty pools and harmful statuses.
 fn wear_down(f: &mut Fight, who: UnitId) {
     f.units[who].hp = f.max_hp(who) * 0.5;
     for p in f.units[who].pools.values_mut() {
         *p = 0.0;
     }
-    for (i, tag) in ["poison", "disease", "ash_choke", "fear", "charm"]
-        .iter()
-        .enumerate()
-    {
+    for tag in AFFLICTIONS {
         f.give_status(
             who,
             &StatusDef {
-                id: format!("affliction_{i}"),
+                id: format!("affliction_{tag}"),
                 duration: 600.0,
                 tags: vec![tag.to_string()],
                 ..serde_json::from_str::<StatusDef>(r#"{"id": "x"}"#).unwrap()
@@ -306,7 +377,7 @@ fn received(f: &Fight, events: &[FightEvent], user: UnitId, who: UnitId, gift: &
         "pool" => f.unit(who).pools.values().any(|p| *p > 0.0),
         "cleanse" => {
             let left = f.unit(who).statuses.iter();
-            left.filter(|s| s.def.id.starts_with("affliction_")).count() < 5
+            left.filter(|s| s.def.id.starts_with("affliction_")).count() < AFFLICTIONS.len()
         }
         id => f.status_remaining(who, id).is_some(),
     }
@@ -314,6 +385,11 @@ fn received(f: &Fight, events: &[FightEvent], user: UnitId, who: UnitId, gift: &
 
 /// Uses `ability` from `user` on `target` with full pools and no cooldown.
 fn use_fresh(f: &mut Fight, user: UnitId, ability: &str, target: Option<UnitId>) {
+    for requirement in &f.unit(user).ability(ability).unwrap().clone().requires {
+        if let Condition::SelfHpBelow { pct } = requirement {
+            f.units[user].hp = f.max_hp(user) * (pct * 0.8);
+        }
+    }
     for r in f.units[user].pools.keys().copied().collect::<Vec<_>>() {
         let max = f.pool_max(user, r);
         f.units[user].pools.insert(r, max);
@@ -327,6 +403,23 @@ fn use_fresh(f: &mut Fight, user: UnitId, ability: &str, target: Option<UnitId>)
         f.finish_cast(user);
     }
     assert!(used.is_ok(), "{ability}: {used:?}");
+}
+
+#[test]
+fn field_dressing_takes_one_wound_and_the_road_home_breaks_both_restraints() {
+    for (class, ability, removed) in [
+        ("ranger", "field_dressing", &["poison"][..]),
+        ("bard", "the_road_home", &["root", "snare"][..]),
+    ] {
+        let mut f = world();
+        let caster = f.add_unit(player(class, 60), Side::Players, 0.);
+        let ally = f.add_unit(player("wizard", 60), Side::Players, 12.);
+        wear_down(&mut f, ally);
+        use_fresh(&mut f, caster, ability, Some(ally));
+        for tag in AFFLICTIONS {
+            assert_eq!(f.has_tag(ally, tag), !removed.contains(tag), "{ability} {tag}");
+        }
+    }
 }
 
 #[test]

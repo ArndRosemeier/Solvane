@@ -614,6 +614,302 @@
       },
       "description": "Take less damage while striking harder.",
       "note": "Solar cleave arcs and chained heals have no second target in the simulator."
+    },
+    {
+      "id": "to_the_rescue",
+      "name": "To the Rescue",
+      "description": "Rush to a nearby companion and shield them. If alone, take the shield yourself.",
+      "level": 15,
+      "costs": [
+        {
+          "resource": "zeal",
+          "amount": 1
+        },
+        {
+          "resource": "mana",
+          "amount": 16
+        }
+      ],
+      "target": "ally",
+      "range": 12,
+      "spell": true,
+      "effects": {
+        "movement": {
+          "self_move": 12
+        },
+        "statuses": [
+          {
+            "id": "rescue_guard",
+            "on": "target",
+            "duration": 5,
+            "absorb": {
+              "max_hp_pct": 0.1
+            }
+          }
+        ],
+        "school": "radiant"
+      }
+    },
+    {
+      "id": "beacon_of_grace",
+      "name": "Beacon of Grace",
+      "description": "Mark a companion with light. Their melee attackers suffer a radiant rebuke.",
+      "level": 21,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 28
+        }
+      ],
+      "target": "ally",
+      "range": 22,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "beacon_of_grace",
+            "on": "target",
+            "duration": 18,
+            "procs": [
+              {
+                "trigger": "on_struck",
+                "icd": 2,
+                "effects": {
+                  "damage": {
+                    "amount": {
+                      "spell": 0.55
+                    },
+                    "type": "radiant"
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "school": "radiant"
+      }
+    },
+    {
+      "id": "watchfire",
+      "name": "Watchfire",
+      "description": "Mark a foe with light. Its blows falter as your companions rally.",
+      "level": 27,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 32
+        }
+      ],
+      "range": 20,
+      "cast": 1.2,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "watchfire",
+            "on": "target",
+            "duration": 8,
+            "mods": [
+              {
+                "stat": "damage_done_pct",
+                "value": -0.1
+              }
+            ]
+          },
+          {
+            "id": "watchfire_warmth",
+            "on": "party",
+            "duration": 8,
+            "mods": [
+              {
+                "stat": "healing_taken_pct",
+                "value": 0.12
+              }
+            ]
+          }
+        ],
+        "school": "radiant"
+      }
+    },
+    {
+      "id": "merciful_hand",
+      "name": "Merciful Hand",
+      "description": "Spend Zeal to purge curses and disease from an ally without drawing attention.",
+      "level": 33,
+      "costs": [
+        {
+          "resource": "zeal",
+          "amount": 2
+        }
+      ],
+      "target": "ally",
+      "range": 22,
+      "spell": true,
+      "effects": {
+        "cleanse": {
+          "tags": [
+            "curse",
+            "disease"
+          ],
+          "on": "target"
+        },
+        "heal": {
+          "on": "target",
+          "amount": {
+            "max_hp_pct": 0.09
+          },
+          "no_threat": true
+        },
+        "school": "radiant"
+      }
+    },
+    {
+      "id": "call_of_honour",
+      "name": "Call of Honour",
+      "description": "Challenge a knot of enemies. Their blows weaken as they turn to you.",
+      "level": 39,
+      "costs": [
+        {
+          "resource": "zeal",
+          "amount": 2
+        }
+      ],
+      "spell": true,
+      "aoe": {
+        "radius": 5,
+        "targets": 4
+      },
+      "effects": {
+        "statuses": [
+          {
+            "id": "call_of_honour",
+            "on": "target",
+            "duration": 6,
+            "mods": [
+              {
+                "stat": "damage_done_pct",
+                "value": -0.13
+              }
+            ]
+          }
+        ],
+        "threat": {
+          "taunt": true
+        },
+        "school": "radiant"
+      }
+    },
+    {
+      "id": "burden_of_the_faithful",
+      "name": "Burden of the Faithful",
+      "description": "Pay in blood for a shield over your allies. You stand outside its protection.",
+      "level": 45,
+      "costs": [
+        {
+          "resource": "hp",
+          "pct_of_max": 0.14
+        },
+        {
+          "resource": "mana",
+          "amount": 32
+        }
+      ],
+      "target": "self",
+      "spell": true,
+      "sim_unsupported": "requires an ally",
+      "effects": {
+        "statuses": [
+          {
+            "id": "burden_of_the_faithful",
+            "on": "allies",
+            "duration": 9,
+            "absorb": {
+              "max_hp_pct": 0.18
+            }
+          }
+        ],
+        "school": "radiant"
+      }
+    },
+    {
+      "id": "dawn_vigil",
+      "name": "Dawn Vigil",
+      "description": "Guard a companion with a blessing that heals when their health runs low.",
+      "level": 51,
+      "costs": [
+        {
+          "resource": "zeal",
+          "amount": 3
+        }
+      ],
+      "target": "ally",
+      "range": 26,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "dawn_vigil",
+            "on": "target",
+            "duration": 25,
+            "procs": [
+              {
+                "trigger": "on_low_hp",
+                "icd": 25,
+                "effects": {
+                  "heal": {
+                    "on": "self",
+                    "amount": {
+                      "max_hp_pct": 0.22
+                    }
+                  }
+                },
+                "hp_pct": 0.25
+              }
+            ]
+          }
+        ],
+        "school": "radiant"
+      }
+    },
+    {
+      "id": "final_vow",
+      "name": "Final Vow",
+      "description": "Strike hard through a radiant brand and tend the party's wounds.",
+      "level": 57,
+      "costs": [
+        {
+          "resource": "zeal",
+          "amount": 3
+        },
+        {
+          "resource": "mana",
+          "amount": 52
+        }
+      ],
+      "spell": true,
+      "effects": {
+        "damage": {
+          "amount": {
+            "weapon": 1.75
+          },
+          "type": "radiant",
+          "bonus": [
+            {
+              "when": {
+                "if": "target_has",
+                "tag": "radiant_brand"
+              },
+              "mult": 1.75
+            }
+          ]
+        },
+        "heal": {
+          "on": "party",
+          "amount": {
+            "max_hp_pct": 0.09
+          }
+        }
+      }
     }
   ],
   "opening_trial": {
@@ -788,7 +1084,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Two-handed weapon damage +10%.",
+          "text": "You deal 10% more damage.",
           "passives": [
             {
               "id": "smiter_might",
@@ -805,7 +1101,7 @@
         },
         {
           "level": 35,
-          "text": "Sun-Lance Smite restores mana on a critical hit.",
+          "text": "Critical hits restore 3% mana, up to once every 3 seconds.",
           "passives": [
             {
               "id": "smiter_tithe",
@@ -831,14 +1127,14 @@
         },
         {
           "level": 50,
-          "text": "Capstone: Consecrated Ground burns twice as hard.",
+          "text": "Sun-Lance Smite lands an extra radiant hit.",
           "augments": [
             {
-              "ability": "consecrated_ground",
+              "ability": "sun_lance_smite",
               "effects": {
                 "damage": {
                   "amount": {
-                    "spell": 0.8
+                    "spell": 0.28
                   },
                   "type": "radiant"
                 }
@@ -872,13 +1168,34 @@
         },
         {
           "level": 35,
-          "text": "Flash of Dawn becomes a frontal cone stun.",
-          "unsupported": "The cone hits several foes; one in the simulator, where Flash of Dawn is unchanged."
+          "text": "Flash of Dawn takes half as long to cast.",
+          "augments": [
+            {
+              "ability": "flash_of_dawn",
+              "cast_mult": 0.5
+            }
+          ]
         },
         {
           "level": 50,
-          "text": "Capstone: 20% of an ally's incoming damage moves to the Paladin's shield.",
-          "unsupported": "Needs an ally."
+          "text": "To the Rescue shields its target for 12% of maximum health.",
+          "augments": [
+            {
+              "ability": "to_the_rescue",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "rescue_ward",
+                    "on": "target",
+                    "duration": 10,
+                    "absorb": {
+                      "max_hp_pct": 0.12
+                    }
+                  }
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -917,41 +1234,30 @@
         },
         {
           "level": 35,
-          "text": "Wave of Aurelia leaves a stronger heal over time.",
+          "text": "Hearth-Light Mend also restores 3% health to companions nearby.",
           "augments": [
             {
-              "ability": "wave_of_aurelia",
+              "ability": "hearth_light_mend",
               "effects": {
-                "statuses": [
-                  {
-                    "id": "aurelia_bloom",
-                    "on": "self",
-                    "duration": 12,
-                    "tags": [
-                      "hot"
-                    ],
-                    "periodic": {
-                      "kind": "heal",
-                      "total": {
-                        "max_hp_pct": 0.15
-                      },
-                      "tick": 3
-                    }
+                "heal": {
+                  "on": "allies",
+                  "amount": {
+                    "max_hp_pct": 0.03
                   }
-                ]
+                }
               }
             }
           ]
         },
         {
           "level": 50,
-          "text": "Capstone: Judgment of Vaelor cleanses Blight and curses from the group.",
+          "text": "Judgment of Vaelor lifts disease and curses from your party.",
           "augments": [
             {
               "ability": "judgment_of_vaelor",
               "effects": {
                 "cleanse": {
-                  "on": "self",
+                  "on": "party",
                   "tags": [
                     "disease",
                     "curse",
@@ -960,8 +1266,7 @@
                 }
               }
             }
-          ],
-          "unsupported": "The group part."
+          ]
         }
       ]
     }
@@ -993,6 +1298,155 @@
       "cast": 2.0,
       "description": "Pass unseen by the undead.",
       "note": "The dead do not see you for 20 minutes."
+    },
+    {
+      "id": "candle_vigil",
+      "name": "Candle Vigil",
+      "level": 7,
+      "kind": "buff",
+      "status": {
+        "id": "candle_vigil",
+        "on": "self",
+        "tags": [
+          "buff",
+          "light"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "orbit",
+          "scale": 0.2,
+          "creature": "fire_elemental",
+          "count": 1
+        }
+      },
+      "cast": 0.8,
+      "description": "Surround yourself with a little fire spirit circling in the air. Light the way."
+    },
+    {
+      "id": "dawn_watch",
+      "name": "Dawn Watch",
+      "level": 12,
+      "kind": "buff",
+      "status": {
+        "id": "dawn_watch",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.43,
+          "creature": "young_griffin",
+          "count": 1
+        }
+      },
+      "cast": 0.8,
+      "description": "Lead a little griffin in your footsteps."
+    },
+    {
+      "id": "pilgrims_rest",
+      "name": "Pilgrim’s Rest",
+      "level": 23,
+      "kind": "buff",
+      "status": {
+        "id": "pilgrims_rest",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "orbit",
+          "scale": 0.51,
+          "creature": "grave_wisp",
+          "count": 2
+        },
+        "mods": [
+          {
+            "stat": "sit_hp_pct",
+            "value": 0.25
+          }
+        ]
+      },
+      "cast": 0.8,
+      "description": "Surround yourself with two little grave wisps circling in the air. Recover health faster while sitting."
+    },
+    {
+      "id": "lionheart",
+      "name": "Lionheart",
+      "level": 33,
+      "kind": "buff",
+      "status": {
+        "id": "lionheart",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 1.04
+        },
+        "form": "crownlands_puma"
+      },
+      "cast": 0.8,
+      "description": "Wear the shape of a puma. You keep your own skills."
+    },
+    {
+      "id": "parade_ground",
+      "name": "Parade Ground",
+      "level": 45,
+      "kind": "buff",
+      "status": {
+        "id": "parade_ground",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.81,
+          "creature": "lamp_wolf",
+          "count": 2
+        },
+        "mods": [
+          {
+            "stat": "detection",
+            "value": 8
+          }
+        ]
+      },
+      "cast": 0.8,
+      "description": "Lead two pale wolves in your footsteps. Chart a wider stretch of land."
+    },
+    {
+      "id": "colossus_of_dawn",
+      "name": "Colossus of Dawn",
+      "level": 57,
+      "kind": "buff",
+      "status": {
+        "id": "colossus_of_dawn",
+        "on": "self",
+        "tags": [
+          "buff",
+          "light"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 1.8
+        }
+      },
+      "cast": 0.8,
+      "description": "Tower over your companions. Your reach and footing stay the same. Light the way."
     }
   ]
 }

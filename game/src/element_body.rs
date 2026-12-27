@@ -625,6 +625,8 @@ fn ball(base: FxVolume, at: Vec3, r: f32) -> FxVolume {
 /// The volumes, liquid, light and particles of one body.
 #[derive(Default)]
 pub struct ElementBody {
+    /// An orbiting figure has no ground to wet or scorch.
+    aloft: bool,
     figure: Figure,
     volumes: Vec<FxVolumeId>,
     volume_scratch: Vec<FxVolume>,
@@ -647,6 +649,15 @@ pub struct ElementBody {
 }
 
 impl ElementBody {
+    pub(crate) fn aloft() -> Self {
+        Self { aloft: true, ..Self::default() }
+    }
+
+    pub(crate) fn reset(&mut self, world: &mut World) {
+        self.remove(world);
+        *self = Self { aloft: self.aloft, ..Self::default() };
+    }
+
     /// The last pose drawn (for labels and effects).
     pub fn pose(&self) -> Option<&Pose> {
         self.pose.as_ref()
@@ -680,8 +691,10 @@ impl ElementBody {
             Element::Fire => fire(&mut vols, look, &pose, d, fade),
             Element::Air => air(&mut vols, look, &pose, d, fade),
             Element::Water => {
-                let (liquid, pool) = water(&mut vols, look, &pose, d, fade);
-                for (slot, shape) in [(&mut self.liquid, liquid), (&mut self.pool, pool)] {
+                let liquid = water(&mut vols, look, &pose, d, fade);
+                let pool = (!self.aloft).then(|| water_pool(look, &pose, d, fade));
+                for (slot, shape) in [(&mut self.liquid, Some(liquid)), (&mut self.pool, pool)] {
+                    let Some(shape) = shape else { continue };
                     match slot.and_then(|id| world.fx_liquids_mut().get_mut(id)) {
                         Some(l) => *l = shape,
                         None => *slot = Some(world.fx_liquids_mut().spawn(shape)?),
@@ -697,7 +710,7 @@ impl ElementBody {
             storm_lightning(&mut lines, look, &pose, d, fade);
         }
         self.set_lines(world, lines)?;
-        if d.alive && rise > 0.6 {
+        if !self.aloft && d.alive && rise > 0.6 {
             self.mark_ground(world, look, &pose, d)?;
         }
         self.light(world, look, &pose, d, fade)?;
@@ -1842,30 +1855,12 @@ fn water_mist(out: &mut Vec<FxVolume>, look: &BodyLook, p: &Pose, d: &Drive, fad
     ));
 }
 
-/// The water body: a pool, a rising column, chest, head and arms, and a
-/// few drops thrown off as it moves. At most 24 blobs (Engine's limit).
-fn water(
-    out: &mut Vec<FxVolume>,
-    look: &BodyLook,
-    p: &Pose,
-    d: &Drive,
-    fade: f32,
-) -> (FxLiquid, FxLiquid) {
+/// A pool only exists under a body that stands on the ground.
+fn water_pool(look: &BodyLook, p: &Pose, d: &Drive, fade: f32) -> FxLiquid {
     let h = p.height.max(0.3);
-    water_mist(out, look, p, d, fade);
-    let froth = FxVolume::frost(p.head, 0.1)
-        .color(col(look.spray))
-        .flow(Vec3::Y * 0.68)
-        .density(0.23)
-        .flow_scale_m(look.flow_scale_m * d.size * 0.45)
-        .detail(3.2)
-        .erosion(0.91)
-        .turbulence(1.3)
-        .opacity(fade);
     let s = d.seed.wrapping_mul(53);
     let t = d.time;
     let mut pool = Vec::with_capacity(18);
-    let mut blobs = Vec::with_capacity(engine::MAX_LIQUID_BLOBS);
     // The churning pool, a liquid of its own (all white water): flat
     // lenses sliding about under it, and humps that heave up and sink back,
     // each on its own clock.
@@ -1914,6 +1909,48 @@ fn water(
             pool.push(LiquidBlob::capsule(middle, lip, r, r * 0.64));
         }
     }
+    let a = look.absorption;
+    FxLiquid {
+        blobs: pool,
+        blend: 0.07 * h,
+        color: col(look.water),
+        absorption: Vec3::new(a[0], a[1], a[2]),
+        refraction: 0.97,
+        ripple: 0.02 * h,
+        // Fine: the foam lace is a froth of small cells, not big floes.
+        detail: 16.0,
+        flow: Vec3::Y * 0.35,
+        flow_scale_m: look.flow_scale_m * d.size * 0.65,
+        foam: 1.0,
+        glow: Vec3::new(0.004, 0.048, 0.086),
+        opacity: fade.clamp(0.0, 1.0),
+        seed: d.seed ^ 0x9001,
+    }
+}
+
+/// The water body: a rising column, chest, head and arms, and a
+/// few drops thrown off as it moves. At most 24 blobs (Engine's limit).
+fn water(
+    out: &mut Vec<FxVolume>,
+    look: &BodyLook,
+    p: &Pose,
+    d: &Drive,
+    fade: f32,
+) -> FxLiquid {
+    let h = p.height.max(0.3);
+    water_mist(out, look, p, d, fade);
+    let froth = FxVolume::frost(p.head, 0.1)
+        .color(col(look.spray))
+        .flow(Vec3::Y * 0.68)
+        .density(0.23)
+        .flow_scale_m(look.flow_scale_m * d.size * 0.45)
+        .detail(3.2)
+        .erosion(0.91)
+        .turbulence(1.3)
+        .opacity(fade);
+    let s = d.seed.wrapping_mul(53);
+    let t = d.time;
+    let mut blobs = Vec::with_capacity(engine::MAX_LIQUID_BLOBS);
     // The column, thin at the waist, swelling into the chest.
     blobs.push(LiquidBlob::capsule(
         p.base + Vec3::Y * 0.08 * h,
@@ -2041,23 +2078,7 @@ fn water(
     blobs.push(LiquidBlob::ball(bead, (0.026 - 0.02 * life) * h));
     debug_assert!(blobs.len() <= engine::MAX_LIQUID_BLOBS);
     let a = look.absorption;
-    let pool = FxLiquid {
-        blobs: pool,
-        blend: 0.07 * h,
-        color: col(look.water),
-        absorption: Vec3::new(a[0], a[1], a[2]),
-        refraction: 0.97,
-        ripple: 0.02 * h,
-        // Fine: the foam lace is a froth of small cells, not big floes.
-        detail: 16.0,
-        flow: Vec3::Y * 0.35,
-        flow_scale_m: look.flow_scale_m * d.size * 0.65,
-        foam: 1.0,
-        glow: Vec3::new(0.004, 0.048, 0.086),
-        opacity: fade.clamp(0.0, 1.0),
-        seed: d.seed ^ 0x9001,
-    };
-    let body = FxLiquid {
+    FxLiquid {
         blobs,
         blend: 0.065 * h,
         color: col(look.water),
@@ -2075,8 +2096,7 @@ fn water(
         glow: Vec3::new(0.004, 0.048, 0.086),
         opacity: fade.clamp(0.0, 1.0),
         seed: d.seed,
-    };
-    (body, pool)
+    }
 }
 
 #[cfg(test)]
@@ -2227,6 +2247,40 @@ mod tests {
             assert_eq!(rising, profiles(look.height_m, 1));
             assert_ne!(rising, profiles(0.25, 50));
         }
+    }
+
+    #[test]
+    fn orbiting_elements_have_no_pool_or_marks_even_when_they_reappear() {
+        let data = solvane_base::repo::data();
+        let looks = Summons::load(&data.join("looks/summons.json")).unwrap();
+        let creatures = crate::encounters::CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
+        let rules = solvane_rules::test_rules();
+        let mut world = World::new();
+        let mut seen = 0;
+        for spell in rules.classes.keys().flat_map(|c| rules.class_spells(c)) {
+            for s in &spell.effects.statuses {
+                let Some(solvane_rules::data::Pastime::Orbit { creature, scale, .. }) = s.pastime.as_deref() else { continue };
+                let id = &creatures.models_of(creature).unwrap()[0];
+                let Some(kind) = &creatures.models[id].figure else { continue };
+                let look = &looks.bodies[kind];
+                let mut body = ElementBody::aloft();
+                for t in [0.0, 0.1, 0.4, 1.0, 2.0, 3.0, 0.0] {
+                    let mut d = drive(t);
+                    d.size = *scale;
+                    d.dt = if t == 0.0 { 0.0 } else { 0.4 };
+                    body.update(&mut world, look, &d).unwrap();
+                    assert!(body.pool.is_none() && body.marks == 0);
+                    assert_eq!(body.liquid.is_some(), look.element == Element::Water);
+                    if t == 3.0 {
+                        body.reset(&mut world);
+                    }
+                }
+                body.remove(&mut world);
+                assert!(world.fx_volumes().is_empty() && world.fx_liquids().is_empty());
+                seen += 1;
+            }
+        }
+        assert!(seen > 0);
     }
 
     #[test]

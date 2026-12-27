@@ -951,6 +951,7 @@ impl Host {
         p.grounded = o.grounded;
         p.speed_mps = o.speed_mps;
         p.peak_y = o.peak_y;
+        p.jump = o.jump;
         p.teleport = o.teleport;
         p.forced = o.forced;
         let unit = p.unit;
@@ -1237,12 +1238,7 @@ impl Host {
         for (w, a) in &t.players {
             // A player born this tick is made by `born` below.
             if let Some(p) = self.players.get_mut(w) {
-                // Keep this aligned with sheet_for. Journal ticks, discovery
-                // and standing changes do not alter any combat inputs.
-                let refit = p.inventory != a.inventory || p.name != a.name
-                    || p.kit.race != a.kit.race || p.kit.gm != a.kit.gm
-                    || p.kit.untrained != a.kit.untrained || p.kit.augments != a.kit.augments
-                    || p.kit.gravestone.is_some() != a.kit.gravestone.is_some();
+                let refit = a.changes_sheet(p);
                 p.name = a.name.clone();
                 p.kit = a.kit.clone();
                 p.ride = a.ride;
@@ -1416,6 +1412,17 @@ fn apply_mob(m: &mut Mob, n: &MobNet) {
     };
 }
 
+impl AvatarNet {
+    /// Inputs of sheet_for. Journal ticks and discoveries leave the sheet alone.
+    fn changes_sheet(&self, p: &Avatar) -> bool {
+        p.inventory != self.inventory || p.name != self.name
+            || p.kit.race != self.kit.race || p.kit.gm != self.kit.gm
+            || p.kit.mastery() != self.kit.mastery()
+            || p.kit.untrained != self.kit.untrained || p.kit.augments != self.kit.augments
+            || p.kit.gravestone.is_some() != self.kit.gravestone.is_some()
+    }
+}
+
 fn avatar_from_net(a: &AvatarNet, unit: UnitId, feet: [f32; 3], yaw_deg: f32) -> Avatar {
     Avatar {
         name: a.name.clone(),
@@ -1426,7 +1433,7 @@ fn avatar_from_net(a: &AvatarNet, unit: UnitId, feet: [f32; 3], yaw_deg: f32) ->
         right: 0.0,
         walk: false,
         auto_run: false,
-        jump: false,
+        jump: Default::default(),
         feet,
         grounded: !a.in_air,
         speed_mps: 0.0,

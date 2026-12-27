@@ -151,6 +151,69 @@ fn adventure(h: &mut Host, who: PlayerId, id: &str) {
     finish(h, who, id);
 }
 
+// The quest grants knowledge only. Even a cosmetic reward must be cast
+// through the same intent and produce the ordinary ability and status events.
+fn perform_lesson(h: &mut Host, me: PlayerId, id: &str) {
+    use solvane_rules::fight::FightEvent;
+    let unit = h.player(me).unwrap().unit;
+    let action = h.fight().unit(unit).ability(id).unwrap();
+    let status = action.effects.statuses.iter().find(|s| s.pastime.is_some()).unwrap().id.clone();
+    let ticks = (action.cast / h.rules().combat.tick).ceil() as usize + 2;
+    assert!(!h.fight().has_tag(unit, &status));
+    h.apply_intent(me, Intent::UseAbility(id.into()));
+    for _ in 0..ticks {
+        h.tick();
+    }
+    let events = h.take_events();
+    assert!(events.iter().any(|e| matches!(&e.event,
+        Event::Fight(FightEvent::Used { unit: u, ability, .. })
+            if *u == unit && ability == id)), "no cast for {id}");
+    assert!(events.iter().any(|e| matches!(&e.event,
+        Event::Fight(FightEvent::StatusOn { unit: u, status: s, from })
+            if *u == unit && *from == unit && *s == status)), "no effect for {id}");
+}
+
+#[test]
+fn the_hall_lesson_cannot_be_bought_or_scribed_and_the_hand_in_teaches_it() {
+    use crate::host::{Lore, ServiceOp, XpFrom};
+    use solvane_rules::services::Offer;
+
+    let mut h = host();
+    survey(&mut h);
+    let r = h.rules();
+    for class in r.classes.keys() {
+        let (id, q) = h.quests().unwrap().field_lessons(class).next().unwrap();
+        let (id, q) = (id.to_owned(), q.clone());
+        h.set_quest_person(&q.giver, DESK);
+        h.set_quest_person(q.steps[1].to.as_deref().unwrap(), DESK);
+        let me = h.join_as(class, Kit::new(class, "human", 11), DESK, 0.).unwrap();
+        let unit = h.player(me).unwrap().unit;
+        let lore = |h: &Host| {
+            let desk = h.desk(me, &q.giver).unwrap();
+            assert!(desk.talk);
+            desk.lessons.iter().find(|l| l.ability == id).unwrap().lore
+        };
+        assert_eq!(lore(&h), Lore::Quest);
+        h.grant_xp(me, r.xp_to_next(11), XpFrom::Quest { id: "test".into() });
+        let cost = h.inventory(me).unwrap().coin();
+        let scroll = r.scroll(class, &id).unwrap();
+        assert!(h.can_scribe(me, &scroll).is_err());
+        assert_eq!(lore(&h), Lore::Quest);
+        h.apply_intent(me, Intent::Service(ServiceOp {
+            person: q.giver.clone(), offer: Offer::Train, ability: Some(id.clone()),
+        }));
+        assert_eq!(cost, h.inventory(me).unwrap().coin());
+        h.complete_field_lesson(me, &q.id);
+        assert!(h.fight().unit(unit).ability(&id).is_none());
+        adventure(&mut h, me, &q.id);
+        assert!(h.fight().unit(unit).ability(&id).is_some());
+        assert_eq!(lore(&h), Lore::Known);
+        assert!(h.take_events().iter().any(|e| matches!(&e.event,
+            Event::Trained { who, ability, paid: 0 } if *who == me && *ability == id)));
+        perform_lesson(&mut h, me, &id);
+    }
+}
+
 #[test]
 #[ignore = "slow: fourteen contracts with equipment, personal clues and three fights"]
 fn the_diving_society_leads_from_bucket_to_regulator() {

@@ -567,6 +567,232 @@
       },
       "description": "Strengthen your elemental before a hard fight.",
       "note": "The Avatar is modelled as an empowered pet."
+    },
+    {
+      "id": "smouldering_chain",
+      "name": "Smouldering Chain",
+      "description": "Lash an enemy with your elemental's power and briefly hasten your elemental's blows.",
+      "level": 19,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 32
+        }
+      ],
+      "range": 26,
+      "cast": 1.3,
+      "spell": true,
+      "requires": [
+        {
+          "if": "pet_present"
+        }
+      ],
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 1.45
+          },
+          "type": "fire",
+          "use_pet_damage_type": true
+        },
+        "statuses": [
+          {
+            "id": "smouldering_chain",
+            "on": "pet",
+            "duration": 7,
+            "mods": [
+              {
+                "stat": "melee_haste",
+                "value": 0.16
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "circle_of_clay",
+      "name": "Circle of Clay",
+      "description": "Set a ward of clay around nearby companions. It breaks as it absorbs damage.",
+      "level": 27,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 62
+        }
+      ],
+      "target": "self",
+      "cast": 1.5,
+      "spell": true,
+      "effects": {
+        "statuses": [
+          {
+            "id": "circle_of_clay",
+            "on": "party",
+            "duration": 12,
+            "absorb": {
+              "max_hp_pct": 0.08
+            }
+          }
+        ],
+        "school": "nature"
+      }
+    },
+    {
+      "id": "ashen_shackles",
+      "name": "Ashen Shackles",
+      "description": "Drive a foe back, then seal its feet in ash. A blow can break the seal.",
+      "level": 33,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 52
+        }
+      ],
+      "range": 25,
+      "cast": 1.4,
+      "spell": true,
+      "effects": {
+        "movement": {
+          "knockback": 5
+        },
+        "statuses": [
+          {
+            "id": "ashen_shackles",
+            "on": "target",
+            "duration": 8,
+            "cc": "root",
+            "tags": [
+              "root"
+            ],
+            "break_chance_on_hit": 0.28
+          }
+        ],
+        "school": "fire"
+      }
+    },
+    {
+      "id": "heart_of_the_furnace",
+      "name": "Heart of the Furnace",
+      "description": "Trade your own blood for a surge of healing for your elemental.",
+      "level": 40,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 48
+        },
+        {
+          "resource": "hp",
+          "pct_of_max": 0.1
+        }
+      ],
+      "target": "self",
+      "spell": true,
+      "requires": [
+        {
+          "if": "pet_present"
+        }
+      ],
+      "effects": {
+        "heal": {
+          "on": "pet",
+          "amount": {
+            "max_hp_pct": 0.42
+          }
+        },
+        "school": "fire"
+      }
+    },
+    {
+      "id": "relay_of_sparks",
+      "name": "Relay of Sparks",
+      "description": "Charge your elemental's blows with lightning as you shed some of the foe's attention.",
+      "level": 48,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 82
+        }
+      ],
+      "range": 28,
+      "cast": 1.4,
+      "spell": true,
+      "requires": [
+        {
+          "if": "pet_present"
+        }
+      ],
+      "effects": {
+        "statuses": [
+          {
+            "id": "relay_of_sparks",
+            "on": "pet",
+            "duration": 12,
+            "procs": [
+              {
+                "trigger": "on_hit",
+                "icd": 2,
+                "effects": {
+                  "damage": {
+                    "amount": {
+                      "spell": 0.56
+                    },
+                    "type": "lightning"
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "threat": {
+          "drop_pct": 0.3
+        },
+        "school": "lightning"
+      }
+    },
+    {
+      "id": "breaking_wave",
+      "name": "Breaking Wave",
+      "description": "Drench a group of foes in freezing water. Their weapons grow heavy.",
+      "level": 56,
+      "costs": [
+        {
+          "resource": "mana",
+          "amount": 115
+        }
+      ],
+      "range": 28,
+      "cast": 2,
+      "spell": true,
+      "aoe": {
+        "radius": 5,
+        "targets": 4
+      },
+      "effects": {
+        "damage": {
+          "amount": {
+            "spell": 1.85
+          },
+          "type": "cold"
+        },
+        "statuses": [
+          {
+            "id": "breaking_wave",
+            "on": "target",
+            "duration": 8,
+            "mods": [
+              {
+                "stat": "melee_haste",
+                "value": -0.18
+              }
+            ],
+            "group": "slow",
+            "tags": [
+              "slow"
+            ]
+          }
+        ]
+      }
     }
   ],
   "opening_trial": {
@@ -712,7 +938,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Earth Elemental +35% health and armour, area quake-taunt.",
+          "text": "Your elemental gains 6% pet power.",
           "passives": [
             {
               "id": "binder_bond",
@@ -720,13 +946,12 @@
               "toggle": true,
               "mods": [
                 {
-                  "stat": "damage_taken_pct",
-                  "value": -0.04
+                  "stat": "pet_power_pct",
+                  "value": 0.06
                 }
               ]
             }
-          ],
-          "unsupported": "Pet power on the pet itself is not modelled yet."
+          ]
         },
         {
           "level": 35,
@@ -763,7 +988,7 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Elemental Bolt and Rain of Molten Stone critical damage up.",
+          "text": "Your critical damage multiplier increases by 0.25.",
           "passives": [
             {
               "id": "shatterer_focus",
@@ -780,7 +1005,7 @@
         },
         {
           "level": 35,
-          "text": "Malaise amplifies pet elemental procs.",
+          "text": "Malaise makes its target take 5% more damage for 20 seconds.",
           "augments": [
             {
               "ability": "malaise",
@@ -803,10 +1028,10 @@
         },
         {
           "level": 50,
-          "text": "Capstone: Cinder-Mantle explodes when it ends.",
+          "text": "Ember Swarm delivers an extra burst of fire.",
           "augments": [
             {
-              "ability": "cinder_mantle",
+              "ability": "ember_swarm",
               "effects": {
                 "damage": {
                   "amount": {
@@ -827,13 +1052,37 @@
       "tiers": [
         {
           "level": 20,
-          "text": "Modulation Rods without the health cost.",
-          "unsupported": "Items (consumables)."
+          "text": "Conjure Armaments costs half as much mana.",
+          "augments": [
+            {
+              "ability": "conjure_armaments",
+              "cost_mult": 0.5
+            }
+          ]
         },
         {
           "level": 35,
-          "text": "Conjure Armaments adds elemental procs to allies' weapons.",
-          "unsupported": "Needs allies."
+          "text": "Conjure Armaments also grants the recipient 10% attack speed for a minute.",
+          "augments": [
+            {
+              "ability": "conjure_armaments",
+              "effects": {
+                "statuses": [
+                  {
+                    "id": "forge_heat",
+                    "on": "target",
+                    "duration": 60,
+                    "mods": [
+                      {
+                        "stat": "melee_haste",
+                        "value": 0.1
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
         },
         {
           "level": 50,
@@ -843,8 +1092,7 @@
               "ability": "call_of_the_hero",
               "cost_mult": 0.5
             }
-          ],
-          "unsupported": "Call of the Hero needs a party."
+          ]
         }
       ]
     }
@@ -926,6 +1174,150 @@
       "cast": 2.0,
       "description": "Slip past enemies that cannot see the invisible.",
       "note": "Unseen for 20 minutes."
+    },
+    {
+      "id": "pebble_parade",
+      "name": "Pebble Parade",
+      "level": 7,
+      "kind": "buff",
+      "status": {
+        "id": "pebble_parade",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "train",
+          "scale": 0.17,
+          "creature": "earth_elemental",
+          "count": 2
+        }
+      },
+      "cast": 0.8,
+      "description": "Lead two little stone elementals in your footsteps."
+    },
+    {
+      "id": "pocket_elemental",
+      "name": "Pocket Elemental",
+      "level": 12,
+      "kind": "buff",
+      "status": {
+        "id": "pocket_elemental",
+        "on": "self",
+        "tags": [
+          "buff",
+          "light"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "orbit",
+          "scale": 0.32,
+          "creature": "fire_elemental",
+          "count": 1
+        }
+      },
+      "cast": 0.8,
+      "description": "Surround yourself with a little fire spirit circling in the air. Light the way."
+    },
+    {
+      "id": "bubble_theatre",
+      "name": "Bubble Theatre",
+      "level": 23,
+      "kind": "buff",
+      "status": {
+        "id": "bubble_theatre",
+        "on": "self",
+        "tags": [
+          "buff",
+          "water_breathing"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "orbit",
+          "scale": 0.22,
+          "creature": "water_elemental",
+          "count": 4
+        }
+      },
+      "cast": 0.8,
+      "description": "Surround yourself with four little water spirits circling in the air. Breathe underwater."
+    },
+    {
+      "id": "paper_dragon",
+      "name": "Paper Dragon",
+      "level": 33,
+      "kind": "buff",
+      "status": {
+        "id": "paper_dragon",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 0.72
+        },
+        "form": "canyon_drake_hatchling"
+      },
+      "cast": 0.8,
+      "description": "Wear the shape of a young drake. You keep your own skills."
+    },
+    {
+      "id": "walking_fortress",
+      "name": "Walking Fortress",
+      "level": 45,
+      "kind": "buff",
+      "status": {
+        "id": "walking_fortress",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "costume",
+          "scale": 0.83
+        },
+        "form": "earth_elemental"
+      },
+      "cast": 0.8,
+      "description": "Wear the shape of a stone elemental. You keep your own skills."
+    },
+    {
+      "id": "weather_vane",
+      "name": "Weather Vane",
+      "level": 57,
+      "kind": "buff",
+      "status": {
+        "id": "weather_vane",
+        "on": "self",
+        "tags": [
+          "buff"
+        ],
+        "group": "pastime",
+        "toggle": true,
+        "pastime": {
+          "kind": "orbit",
+          "scale": 0.44,
+          "creature": "air_elemental",
+          "count": 3
+        },
+        "mods": [
+          {
+            "stat": "detection",
+            "value": 8
+          }
+        ]
+      },
+      "cast": 0.8,
+      "description": "Surround yourself with three little air spirits circling in the air. Chart a wider stretch of land."
     }
   ]
 }
