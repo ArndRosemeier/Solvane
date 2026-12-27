@@ -2,12 +2,20 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.952 (2026-12-27)
+## 0.953 (2026-12-27)
 
 - **The title room no longer stutters while the world is built behind it.** Loading and drawing shared the same worker threads,
   so a frame could wait for seconds until the loading was done with them. Loading now has low-priority threads of its own.
   Nothing goes into the world before the title has faded in, then only small pieces do, in the time a frame has left over.
   The land itself comes in when you enter, because it cost frames for as long as the title showed.
+
+## 0.952 (2026-12-27)
+
+- **The banded cliffs of the Red Crags are whole.** The broken blocks in them were plain red and looked like a patchwork of dark
+  rectangles. They now wear the bands of the wall they stand in, and so do ledges and outcrops.
+- **No more dotted sun.** Behind clouds the sun and the moons showed as a heap of pale dots. They are clean discs behind thin
+  cloud and gone behind thick cloud.
+- **Steam is soft.** The Steaming Terraces blew out puffs with hard, cut-out edges.
 
 ## 0.951 (2026-12-27)
 
