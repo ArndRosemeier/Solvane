@@ -185,26 +185,26 @@ pub(super) fn model(key: &str) -> EngineResult<Option<Mesh>> {
     Ok(Some(m))
 }
 
+/// What marks a shelter as its people's: a post with a dyed part. Only that
+/// part takes the clan's colour, the wood and the horns keep their own.
 fn badge(m: &mut Mesh, key: &str, bone: Color) -> EngineResult<()> {
+    let wood = rgb(134, 104, 72);
+    let cloth = rgb(255, 244, 198);
+    let mut plain = Mesh::new();
     if matches!(key, CHIMES | TROPHIES) {
-        beam(m, -Y * 0.22, Y * 0.93, 0.08, bone)?;
+        beam(&mut plain, -Y * 0.22, Y * 0.93, 0.08, wood)?;
         let tip = Y * 0.86;
-        beam(m, tip - X * 0.67, tip + X * 0.08, 0.063, bone)?;
+        beam(&mut plain, tip - X * 0.67, tip + X * 0.08, 0.063, wood)?;
         for i in 0..3 {
             let a = tip - X * (0.2 + 0.2 * i as f32);
             let b = a - Y * (0.13 + 0.05 * i as f32);
-            beam(m, a, b, 0.019, bone)?;
+            beam(&mut plain, a, b, 0.019, wood)?;
             if key == CHIMES {
-                beam(
-                    m,
-                    b,
-                    b - Y * (0.24 + 0.075 * i as f32),
-                    0.083,
-                    rgb(237, 193, 113),
-                )?;
+                let end = b - Y * (0.24 + 0.075 * i as f32);
+                rib(m, [(b, 0.036), (end, 0.036)], Color::WHITE)?;
             } else {
                 rib(
-                    m,
+                    &mut plain,
                     [
                         (b, 0.07),
                         (b - Y * 0.2, 0.054),
@@ -212,25 +212,27 @@ fn badge(m: &mut Mesh, key: &str, bone: Color) -> EngineResult<()> {
                     ],
                     bone,
                 )?;
+                // Each horn hangs in a dyed binding.
+                rib(m, [(b + Y * 0.02, 0.06), (b - Y * 0.07, 0.078)], cloth)?;
             }
         }
-        return Ok(());
+    } else {
+        let tip = Y * if key == VANE { 1.37 } else { 0.87 };
+        beam(&mut plain, -Y * 0.25, tip, 0.081, wood)?;
+        for i in [0., 0.27] {
+            let p = tip - Y * (0.05 + i);
+            panel(
+                m,
+                [p, p - Y * 0.27, p - X * (0.88 - i) + Z * 0.19 - Y * 0.13],
+                cloth,
+            )?;
+        }
+        if key == VANE {
+            beam(&mut plain, tip - X * 0.35, tip + X * 0.35, 0.062, wood)?;
+        }
     }
-    let tip = Y * if key == VANE { 1.37 } else { 0.87 };
-    let cloth = rgb(255, 244, 198);
-    beam(m, -Y * 0.25, tip, 0.081, bone)?;
-    for i in [0., 0.27] {
-        let p = tip - Y * (0.05 + i);
-        panel(
-            m,
-            [p, p - Y * 0.27, p - X * (0.88 - i) + Z * 0.19 - Y * 0.13],
-            cloth,
-        )?;
-    }
-    if key == VANE {
-        beam(m, tip - X * 0.35, tip + X * 0.35, 0.062, bone)?;
-    }
-    Ok(())
+    plain.set_surface_material(plain.surface_material().in_own_color());
+    m.append_translated(&plain, Vec3::ZERO)
 }
 
 #[test]

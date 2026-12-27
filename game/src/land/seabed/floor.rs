@@ -68,7 +68,7 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
         }, soft)?,
     ));
     for (kind, count, make, body) in [
-        (HEAD, 5, life::head as fn(u64) -> EngineResult<Mesh>, (|mesh| body::grown(mesh, 3)) as fn(&Mesh) -> Footing),
+        (HEAD, 5, life::head as fn(u64) -> EngineResult<Mesh>, (|mesh| body::grown(mesh, 5)) as fn(&Mesh) -> Footing),
         (WHIPS, 3, life::whips, soft),
     ] {
         out.push((

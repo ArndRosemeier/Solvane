@@ -348,7 +348,11 @@ pub(crate) fn load_scene_props(
 pub(crate) fn scene_prop_meshes(path: &Path, props_root: &Path, key: &str) -> EngineResult<Vec<Mesh>> {
     let scene = crate::material_assets::scene(path, props_root)?;
     let mut out = Vec::with_capacity(scene.parts.len());
-    for (pi, mut mesh) in scene.parts.into_iter().enumerate() {
+    // Only the cloth of a thing that has some is dyed in a place's colours:
+    // a red clan has red banners on wooden poles.
+    let dyed = |material: &String| material == "cloth";
+    let has_cloth = scene.materials.iter().any(dyed);
+    for (pi, (mut mesh, material)) in scene.parts.into_iter().zip(&scene.materials).enumerate() {
         // Engine's glTF loader classifies any material whose name contains "crown"
         // as tree-crown `SurfaceMaterial::FOLIAGE`; override crystal props explicitly
         // with crisp mineral PBR so `prop_crown_shard.glb` renders solid & faceted!
@@ -378,6 +382,9 @@ pub(crate) fn scene_prop_meshes(path: &Path, props_root: &Path, key: &str) -> En
                 emission: 0.0,
                 ..SurfaceMaterial::DEFAULT
             });
+        }
+        if has_cloth && !dyed(material) {
+            mesh.set_surface_material(mesh.surface_material().in_own_color());
         }
         out.push(mesh);
     }

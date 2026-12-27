@@ -806,10 +806,13 @@ fn glow_of(g: &solvane_areas::data::GlowSpec) -> EngineResult<engine::ground_pai
 }
 
 /// How the ground's texture sets are laid (`data/looks/ground_tiling.json`):
-/// hex cells unless named upright (a direction to keep) or plain (paving).
+/// hex cells unless named upright (a direction to keep), bedded (dark rock with
+/// a few pale beds) or plain (paving).
 #[derive(serde::Deserialize)]
 struct GroundTiling {
     upright: Vec<String>,
+    /// Upright, and most of its pale beds left out of a cliff.
+    bedded: Vec<String>,
     plain: Vec<String>,
     /// The palette deduplicates texture sets across biomes. Keep shared
     /// stone defaults here, with explicit recipe strata taking precedence.
@@ -828,6 +831,8 @@ impl GroundTiling {
             Tiling::Plain
         } else if self.upright.iter().any(|s| s == set) {
             Tiling::Upright
+        } else if self.bedded.iter().any(|s| s == set) {
+            Tiling::Bedded
         } else {
             Tiling::Hex
         }
@@ -5945,7 +5950,7 @@ mod tests {
     fn ground_tiling_names_real_sets_once() {
         let laying = GroundTiling::load().unwrap();
         let mut seen = std::collections::HashSet::new();
-        for set in laying.upright.iter().chain(&laying.plain) {
+        for set in laying.upright.iter().chain(&laying.bedded).chain(&laying.plain) {
             assert!(textures_dir().join(set).join("albedo.png").exists(), "no texture set {set}");
             assert!(seen.insert(set.clone()), "{set} is named twice");
         }
