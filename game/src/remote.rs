@@ -383,6 +383,7 @@ impl Others {
                 mantling: p.climb.mantling,
                 up_mps: if p.climb.climbing { rose_mps } else { 0.0 },
                 right_mps: 0.0,
+                step: p.climb.step,
             };
             let rose_mps = if order.teleport.is_some() { 0.0 } else { rose_mps };
             let air = o.rise.follow(!p.grounded, rose_mps, dt);

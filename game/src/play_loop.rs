@@ -383,7 +383,7 @@ pub(super) struct AbilityBarOut {
 
 /// What the `move_player` step of a frame hands to the later steps.
 pub(super) struct MovePlayerOut {
-    ladder: Option<Vec3>,
+    ladder: Option<solvane_game::dungeon::ladder::OnLadder>,
     feet: Vec3,
     carved_at: Option<usize>,
     order: solvane_game::host::MoveOrder,
@@ -408,6 +408,8 @@ pub(super) struct MobsOut {
 /// What the `report_motion` step of a frame hands to the later steps.
 pub(super) struct ReportMotionOut {
     state: CharacterState,
+    /// Getting off a ladder at its top, or onto it.
+    step: Option<solvane_game::host::LadderStep>,
     speed: f32,
     back: bool,
     in_fight: bool,
@@ -1950,7 +1952,7 @@ impl PlayLoop {
             world.let_go(me)?;
         }
         let ladder = solvane_game::dungeon::ladder::drive(
-            &mut self.dungeons.ladders, world, host, me, &order, walker(scale).height, frame.dt,
+            &mut self.dungeons.ladders, world, host, me, &order, self.height_m, frame.dt,
             !arrival.waiting() && !self.doorways.travelling() && host.player(who).is_some_and(|p| p.dead_since.is_none()),
         )?;
         if ladder.is_some() {
@@ -2980,9 +2982,11 @@ impl PlayLoop {
         let MovePlayerOut { feet, .. } = *move_player_out;
         // 3. ... and reports back.
         let mut state = world.character(me).unwrap_or_default();
-        if let Some(normal) = move_player_out.ladder {
-            state.climbing = true;
-            state.wall_normal = normal;
+        let step = move_player_out.ladder.and_then(|l| l.step);
+        if let Some(ladder) = move_player_out.ladder {
+            state.climbing = step.is_none();
+            state.mantling = step.is_some();
+            state.wall_normal = ladder.normal;
         }
         // On a wall is out of the water (Engine keeps the last swim report).
         if state.climbing || state.mantling {
@@ -2995,7 +2999,7 @@ impl PlayLoop {
             session.act(host, who, Intent::Shelter(sheltered));
         }
         host.guest_breath(frame.dt);
-        let motion = player_motion::report(feet, state, world.character_platform_velocity(me));
+        let motion = player_motion::report(feet, state, world.character_platform_velocity(me), step);
         let speed = motion.horizontal_speed();
         host.report_motion(who, motion);
         match session {
@@ -3018,7 +3022,7 @@ impl PlayLoop {
         let me_unit = host.fight().unit(my_unit);
         let (in_fight, dead) = (me_unit.engaged(), !me_unit.alive());
         let me_meditating = me_unit.meditating();
-        Ok(ReportMotionOut { state, speed, back, in_fight, dead, me_meditating })
+        Ok(ReportMotionOut { state, step, speed, back, in_fight, dead, me_meditating })
     }
 
     /// The demos' walks, and the player's rig driven by the motion.
@@ -3035,7 +3039,7 @@ impl PlayLoop {
             ref mut quest_ui, ref mut rig, ref mut talk_near, mut walk_step, watch_stood, who, .. } = *self;
         let Tick { me, now, ref mut parts, .. } = *t;
         let MovePlayerOut { feet, .. } = *move_player_out;
-        let ReportMotionOut { state, speed, back, in_fight, dead, me_meditating, .. } = *report_motion_out;
+        let ReportMotionOut { state, step, speed, back, in_fight, dead, me_meditating, .. } = *report_motion_out;
         if faction_demo {
             world.check("the starter remains alive and out of combat", !in_fight && !dead);
             let id = if forest_start { "oakhaven_militia" } else { "valenport_guard" };
@@ -3120,7 +3124,7 @@ impl PlayLoop {
                 swimming: state.swimming,
                 under: state.head_under,
             },
-            bodies::OnWall::of(&state),
+            bodies::OnWall::of(&state).stepping(step),
             if self.doorways.travelling() { Default::default() } else { bodies::aloft::Aloft::of(&state) },
             me_meditating,
         )?;
@@ -4271,7 +4275,7 @@ impl PlayLoop {
                 },
             );
             guide.tracker = out.left_column.filter(|_| guiding && !chatting && !self.quest_ui.open()
-                && host.player(who).is_some_and(|p| !p.kit.quests.active.is_empty()));
+                && self.quest_ui.has_list(&self.quest_book, host, who));
             parts.mark(world, "hud: frames and bars");
             Self::hud_actions(world, frame, keys, &out, paused, chatting, session, host, who, &v, menu_skin, pet_ui, pets, companion_ui, hud_demo, hud_check, now, &party, peer, roster, rules, hud_pick, parts)?;
             // The HUD's own CPU time (building the egui shapes; a running
@@ -4446,10 +4450,10 @@ impl PlayLoop {
                 .map(|m| [m.feet[0], m.feet[2]])
                 .collect();
             let day = host.trade_day();
-            let contact = host.player(who).and_then(|p| self.quest_ui.map_contact(quest_book, &p.kit.quests));
+            let contact = host.player(who).and_then(|p| self.quest_ui.map_contact(quest_book, &p.kit.quests, p.kit.quest_access(day)));
             let locked = prefs.borrow().opts.interface.locked_quests;
-            let people: Vec<MapPerson> = (folk.givers().iter())
-                .filter(|g| flat::dist(g.feet, feet) < 520.0)
+            let mut people: Vec<MapPerson> = (folk.givers().iter())
+                .filter(|g| flat::dist(g.feet, feet) < 520.0 || contact == Some(g.id.as_str()))
                 .filter(|g| {
                     floor
                         .as_ref()
@@ -4470,6 +4474,8 @@ impl PlayLoop {
                 })
                 .collect();
             let player = host.player(who);
+            let away = contact.filter(|id| floor.is_none() && folk.givers().iter().all(|g| g.id != *id));
+            people.extend(away.and_then(|id| MapPerson::afar(quest_book, host.quest_home(id)?, &player?.kit, day)));
             let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
             // The GM switch shows the GM layers, with every living mob.
             let gm = player.is_some_and(|p| p.kit.gm);
@@ -5471,7 +5477,8 @@ impl PlayLoop {
                 let compass = solvane_game::quest_ui::Compass {
                     host, floor, givers: self.folk.givers(), feet: p.feet, yaw: self.cam.yaw,
                 };
-                quest_ui.draw_tracker(frame, quest_book, &p.kit.quests, &compass, guide.tracker);
+                let access = p.kit.quest_access(host.trade_day());
+                quest_ui.draw_tracker(frame, quest_book, &p.kit.quests, access, &compass, guide.tracker);
             }
         }
         parts.mark(world, "screens: loot, trade, death");

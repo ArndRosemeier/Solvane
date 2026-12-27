@@ -2,6 +2,41 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.964 (2026-12-27)
+
+- **A hint is no longer lost.** A quest could end with "do go and see her", and nothing kept it: Tivik's humming drawer sends you
+  to Darra Coil in Valenport, who has the next job only from level 8 on. The journal now lists every follow-up below the
+  quests under way, with who has it, where they stand, from which level, and the words that led there. Quests already finished
+  count too, so running characters have theirs at once.
+- When you hand a quest in, the page says who comes next and where. A follow-up with somebody else joins the quest list on the
+  left as soon as your level allows it. Any of them can be tracked before that.
+- **The way to somebody in another town.** The arrow, the minimap and the world map now point to the person you follow however
+  far away they are, also for quests under way. Before, only people within half a kilometre were shown.
+- The journal says your name where a person does. It used to read "{name}".
+
+## 0.963 (2026-12-27)
+
+- The version number is back in the title (0.962 went out without one). The check before a merge now refuses a `VERSION` that does
+  not match the newest entry here.
+
+## 0.962 (2026-12-27)
+
+- **The pond in the Lost Assay no longer shows squares of water.** The stone rim round it was built inside out: from where one
+  stands its near side was not drawn, so the stepped edge of the water lay bare. The rim is whole now, runs smoothly round the
+  pool and holds the water on every side. The pools of Saltwick Cut, the Salt Mirror, the Amber Weir and the two star mirrors
+  were built the same way and are mended too.
+- Lanterns and crystals close to a cave wall light it more evenly instead of ending in a hard square of light, and the crystals
+  round these pools show their faces instead of glaring white.
+
+## 0.961 (2026-12-27)
+
+- **Climbing out of a ladder has a move of its own.** At the top of the sewer ladders the climber went on climbing in the air, with
+  no rungs left to hold. Now one takes hold of a post beside the hatch, puts a foot up on the edge, steps over and stands. The two
+  posts are new: they stand up out of the ladder's rails when the hatch opens, and slide back in when it shuts.
+- **And getting on from above is the same move backwards:** walk straight at the ladder from the side one gets off on, and one takes
+  hold of the post and steps down onto the rungs. The weapon stays on the back until one stands.
+- It is fitted to the size of every people, so a halfling reaches the post as a giantkin does. Companions and other players do it too.
+
 ## 0.960 (2026-12-27)
 
 - **Steam one can see through.** The steam of the Ochre Springs, soft since 0.952, was a glaring white wall. It is thin and grey

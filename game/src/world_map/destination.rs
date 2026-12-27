@@ -6,16 +6,20 @@ use solvane_base::flat;
 fn label(person: &MapPerson, me: [f32; 2]) -> String {
     let dx = person.at[0] - me[0];
     let dz = person.at[1] - me[1];
-    let place = match person.destination.unwrap_or_default().split(':').next() {
-        Some("smithy") => "Smithy · ",
-        Some("market") => "Market · ",
-        _ => "",
+    let place = match (person.town, person.destination.unwrap_or_default().split(':').next()) {
+        (Some(town), _) => format!("{town} · "),
+        (None, Some("smithy")) => "Smithy · ".into(),
+        (None, Some("market")) => "Market · ".into(),
+        _ => String::new(),
     };
     let metres = dx.hypot(dz);
     if metres < 1. {
         return format!("{place}Here");
     }
     let direction = crate::pockets::cardinal_name(flat::yaw_of([dx, dz]));
+    if metres >= 1000. {
+        return format!("{place}{:.1} km {direction}", metres / 1000.);
+    }
     format!("{place}{metres:.0} m {direction}")
 }
 
@@ -178,5 +182,24 @@ mod tests {
         assert_eq!(hand_in.sign, Some(QuestMark::Return));
         kit.quests.active.clear();
         assert!(contact(&kit).is_none());
+    }
+
+    #[test]
+    fn a_contact_in_another_town_is_pointed_to_by_the_map() {
+        let rules = solvane_rules::test_rules();
+        let book = QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), rules).unwrap();
+        let mut kit = Kit::new("warrior", "human", 5);
+        kit.quests.done.insert("the_drawer_that_hums".into());
+        let home = crate::host::QuestHome {
+            person: "darra_coil".into(),
+            place: "Valenport Way-Spire".into(),
+            at: [-2362., -229.],
+            radius: 25.,
+        };
+        let pin = MapPerson::afar(&book, &home, &kit, 1).unwrap();
+        assert_eq!(pin.sign, Some(QuestMark::Locked));
+        assert_eq!(label(&pin, [-2362., 3771.]), "Valenport Way-Spire · 4.0 km north");
+        kit.level = 8;
+        assert_eq!(MapPerson::afar(&book, &home, &kit, 1).unwrap().sign, Some(QuestMark::Offer));
     }
 }

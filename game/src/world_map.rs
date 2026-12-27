@@ -602,6 +602,8 @@ pub struct MapPerson<'a> {
     at: [f32; 2],
     name: &'a str,
     destination: Option<&'a str>,
+    /// Where they live, for a contact too far off to stand in the world.
+    town: Option<&'a str>,
     sign: Option<QuestMark>,
     role: Role,
     my_trainer: bool,
@@ -625,6 +627,7 @@ impl<'a> MapPerson<'a> {
             at,
             name: &person.name,
             destination: None,
+            town: None,
             sign: None,
             role,
             independent: person.independent_merchant(),
@@ -646,6 +649,8 @@ impl<'a> MapPerson<'a> {
         show_locked: bool,
     ) -> Option<Self> {
         let person = book.person(id)?;
+        // Whoever the player follows is shown, their job open yet or not.
+        let show_locked = show_locked || contact == Some(id);
         let sign = book.quest_mark(&kit.quests, kit.quest_access(day), id, show_locked);
         let role = match sign {
             None => Role::service(rules, person)?,
@@ -657,6 +662,16 @@ impl<'a> MapPerson<'a> {
             pin.sign = sign;
         }
         pin.destination = (contact == Some(id)).then_some(person.post.as_str());
+        Some(pin)
+    }
+
+    /// The contact at their home on the map, while they are too far off to stand in the world.
+    pub fn afar(book: &'a QuestBook, home: &'a crate::host::QuestHome, kit: &crate::host::Kit, day: u64) -> Option<Self> {
+        let person = book.person(&home.person)?;
+        let mut pin = Self::at_post(person, home.at, None, Role::Quest);
+        pin.sign = book.quest_mark(&kit.quests, kit.quest_access(day), &person.id, true);
+        pin.destination = Some(person.post.as_str());
+        pin.town = Some(&home.place);
         Some(pin)
     }
 

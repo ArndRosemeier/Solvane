@@ -66,6 +66,34 @@ pub(super) fn quest_places(
         .collect()
 }
 
+/// Where a named person is to be found by the map alone, before their town is there.
+#[derive(Clone, Debug, PartialEq)]
+pub struct QuestHome {
+    pub person: String,
+    /// The place's name as the map writes it.
+    pub place: String,
+    pub at: [f32; 2],
+    pub radius: f32,
+}
+
+/// The home of every named person who has a place on the map (who comes with a world event
+/// or holds a realm's door has none).
+pub(super) fn quest_homes(map: &solvane_areas::world::WorldMap, book: &QuestBook) -> Result<Vec<QuestHome>, String> {
+    (book.all_people().filter(|p| p.event().is_none() && p.realm().is_none()))
+        .map(|person| {
+            let id = person.station().unwrap_or(&person.town);
+            let p = (map.places.iter().find(|p| p.id == id))
+                .ok_or_else(|| format!("quests.json: {}: no map place {id}", person.id))?;
+            Ok(QuestHome {
+                person: person.id.clone(),
+                place: p.name.clone(),
+                at: p.at,
+                radius: p.footprint_m.unwrap_or(40.0).max(25.0),
+            })
+        })
+        .collect()
+}
+
 /// How many of the things the collect step `s` takes are in `inv`'s bags.
 pub fn held(inv: &Inventory, s: &Step) -> u32 {
     (inv.cells().into_iter())
@@ -154,12 +182,21 @@ impl Host {
         self.quest_places.iter().find(|p| p.id == id)
     }
 
+    pub(super) fn set_quest_homes(&mut self, homes: Vec<QuestHome>) {
+        self.quest_homes = homes;
+    }
+
+    /// The place to look for a named person who is too far off to be in the world.
+    pub fn quest_home(&self, person: &str) -> Option<&QuestHome> {
+        self.quest_homes.iter().find(|h| h.person == person)
+    }
+
     /// Where a named person stands, if they are in the world.
     pub fn quest_person(&self, id: &str) -> Option<[f32; 3]> {
         self.quest_people.feet.get(id).copied()
     }
 
-    fn speaker(&self, who: PlayerId) -> Option<Speaker> {
+    pub(crate) fn speaker(&self, who: PlayerId) -> Option<Speaker> {
         let p = self.players.get(&who)?;
         let people =
             (self.rules.races.get(&p.kit.race)).map_or(p.kit.race.clone(), |r| r.name.clone());
