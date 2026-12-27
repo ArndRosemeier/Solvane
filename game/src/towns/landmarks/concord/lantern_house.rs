@@ -312,21 +312,34 @@ fn tent(m: &mut Mesh, p: Vec3, rng: &mut Rng) -> EngineResult<()> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn a_lantern_house_looks_outwards_and_no_face_of_it_flickers() {
+    const NAMES: [&str; 3] = ["stone", "trim", "glow"];
+
+    fn parts() -> [Mesh; 3] {
         let mut parts = [Mesh::new(), Mesh::new(), Mesh::new()];
-        crate::flicker::notes();
         build(parts.each_mut(), Vec3::ZERO, 3).unwrap();
-        let notes = crate::flicker::notes();
-        let mut check = engine::zfight::ZFightCheck::new();
-        for (name, part) in ["stone", "trim", "glow"].into_iter().zip(&parts) {
+        parts
+    }
+
+    #[test]
+    fn a_lantern_house_looks_outwards() {
+        for (name, part) in NAMES.into_iter().zip(&parts()) {
             let found = engine::inside_out::find(&part.build());
             assert!(found.is_empty(), "{name}: {found:?}");
+        }
+        // The tent runs in one curve from its eaves to its top.
+        assert!((0..20).all(|k| slope(k as f32 / 20.) > slope((k + 1) as f32 / 20.)));
+    }
+
+    #[test]
+    fn no_face_of_a_lantern_house_flickers() {
+        crate::flicker::notes();
+        let parts = parts();
+        let notes = crate::flicker::notes();
+        let mut check = engine::zfight::ZFightCheck::new();
+        for (name, part) in NAMES.into_iter().zip(&parts) {
             check.add(name, part, Place::default());
         }
         let found = crate::flicker::Flickers::new(&check, &notes, Vec3::ZERO, "none", |_| false);
         assert_eq!(found.print("lantern house", (0, 0.)), 0);
-        // The tent runs in one curve from its eaves to its top.
-        assert!((0..20).all(|k| slope(k as f32 / 20.) > slope((k + 1) as f32 / 20.)));
     }
 }
