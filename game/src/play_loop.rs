@@ -3112,13 +3112,7 @@ impl PlayLoop {
         rig.drive(
             world,
             me,
-            if self.doorways.travelling() {
-                0.0
-            } else if state.grounded {
-                speed
-            } else {
-                speed.max(0.5)
-            },
+            if self.doorways.travelling() { 0.0 } else { speed },
             back,
             in_fight,
             dead,
@@ -3127,6 +3121,7 @@ impl PlayLoop {
                 under: state.head_under,
             },
             bodies::OnWall::of(&state),
+            if self.doorways.travelling() { Default::default() } else { bodies::aloft::Aloft::of(&state) },
             me_meditating,
         )?;
 
