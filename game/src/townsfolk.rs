@@ -1254,9 +1254,14 @@ impl Folk {
                 nearest = Some(post);
             }
         }
-        // At most one new animated model per frame. Share the prepared
-        // CPU mesh on return instead of cloning its vertex and morph data.
+        // At most one new animated model per frame, and only in a frame with
+        // time for it. Share the prepared CPU mesh on return instead of
+        // cloning its vertex and morph data.
         let Some(post) = nearest else { return Ok(()) };
+        if world.spare_ms("townsfolk") <= 0.0 {
+            return Ok(());
+        }
+        let began = std::time::Instant::now();
         let g = self
             .giver_models
             .get(&post.town)
@@ -1278,6 +1283,7 @@ impl Folk {
         )?;
         world.set_room_by_position(e)?;
         post.entity = Some(e);
+        world.spend_spare(began);
         Ok(())
     }
 

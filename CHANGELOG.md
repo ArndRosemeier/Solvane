@@ -2,17 +2,28 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.946 (2026-12-27)
+## 0.947 (2026-12-27)
 
 - **Things are as solid as they look.** In camps, small places and dungeons nearly every prop stops a walker now: carts,
   crates, statues, tables, beams, standing stones. Before, a prop had a body only where somebody had typed one in.
   Curtains, straw, nets, bones and small plants still give way.
 - In dungeons the built stone and timber does too: ribs, carved fronts, arms of statues and beams that stood out of the
   wall used to let you through.
-- Towns and camps do so as well (Engine 0.600): fences, stalls, ladders, lamps, carts, tents and the carved landmarks of the
-  cities stop you where they are drawn. Every door stays open.
+- So do the carved landmarks of the cities, the terraces and great trees of Sylvaris and the cellars of the Athenaeum.
+  Doors, stairs and ways stay clear.
 - A dozen creatures and one chest that stood inside such a thing stand beside it now, and every way through the dungeons was
   walked again to make sure nothing shuts it.
+
+## 0.946 (2026-12-27)
+
+- **Steadier frames in towns.** Everything that comes in while you play (houses, townspeople, mobs, animals, new pictures,
+  land) now shares one budget: the time a frame has left over. A frame that is late already takes on none of it, and
+  what waits goes on in the next frames (Engine 0.599).
+- Houses and tents are as solid as they look: what is drawn stops you too (Engine 0.595 to 0.600).
+- People on foot look for the ground under their feet anew only where something near them changed, the bounce light takes in
+  the town over four frames instead of one, and trees and things that change their detail while you walk no longer make the
+  whole drawing list sort anew (Engine 0.596, 0.598).
+- `hitch.log` names each step of the shadows and tells the town's landmarks, people and animals apart.
 
 ## 0.945 (2026-12-27)
 
