@@ -1,6 +1,15 @@
 {
   "note": "Who lives at the story pockets (pockets.json ids): the groups that make the place, placed before the open land's life. Spec 'Pockets and life in Veridia', section 3. chance: how likely the group is there at all (the world's seed decides); active: when it is out (else its habitat's hours); off_m: how far from the pocket's middle it stands; bearing_deg: which way (0 along +Z, 90 along +X), only where one side alone has room, since nobody camps or walks within 76 m of a dungeon's mouth. Groups stand outside the pocket's dressing (off_m past its radius), so nobody stands inside a rock, log or prop.",
   "pockets": {
+    "goat_crag_cart": [
+      {"recipe": "cart_rat", "off_m": 22.36, "bearing_deg": 63.435}
+    ],
+    "goat_crag_beacon": [
+      {"recipe": "beacon_pup", "off_m": 20, "bearing_deg": 180}
+    ],
+    "goat_crag_breakers": [
+      {"recipe": "starter_goblins", "off_m": 28.28, "bearing_deg": 225}
+    ],
     "steaming_terraces": [
       {
         "recipe": "warthog_sounder",

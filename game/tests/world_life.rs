@@ -1168,6 +1168,42 @@ fn check_island_roads(land: &CritterLand, town: [f32; 2]) {
 }
 
 #[test]
+#[ignore = "slow: walks Goat-Crag Meadows on the populated game continent"]
+fn goat_crag_has_three_solo_hunts_outside_the_hold() {
+    use solvane_areas::life::{ground_ok, walk_ok, Reach};
+
+    let (land, life) = native();
+    let c = &land.continent;
+    let hold = c.holds.iter().find(|h| c.map.places[h.town].id == "khaz_durn").unwrap();
+    let town = &c.map.places[hold.town];
+    let reach = Reach::from_town(c, town, 480.);
+    for (id, creature) in [
+        ("goat_crag_cart", "field_rat"),
+        ("goat_crag_beacon", "timber_wolf_pup"),
+        ("goat_crag_breakers", "goblin_scavenger"),
+    ] {
+        let p = c.pockets.as_ref().unwrap().find(id).unwrap();
+        assert!(p.spec.discoverable && p.spec.lore.as_ref().unwrap().discovery_xp > 0.);
+        assert!(reach.reached(p.anchor_xz()), "no path from the road to {id}");
+        let camp_id = format!("{id}_0");
+        let camp = life.camps.iter().find(|a| a.id == camp_id).unwrap();
+        assert!(camp.out(0., 0.) && camp.out(12., 0.));
+        assert_eq!(camp.mobs.len(), 1);
+        let m = &camp.mobs[0];
+        assert_eq!(m.creature, creature);
+        assert!(m.level <= 4);
+        let at = [camp.at[0] + m.at[0], camp.at[1] + m.at[1]];
+        assert!(reach.reached(at) && walk_ok(c, at, None), "{creature} at {at:?}");
+        assert!(flat::dist(at, p.spec.at) > p.spec.radius_m);
+    }
+
+    // The back of the great hall is beyond the town exclusion radius.
+    let [x, _, z] = hold.point(0., 212.);
+    assert!(!ground_ok(c, [x, z], None, 0.28));
+    assert!(!walk_ok(c, [x, z], None));
+}
+
+#[test]
 #[ignore = "slow: samples the populated Ember Terraces at the game's terrain resolution"]
 fn solkara_solo_hunts_and_safe_return() {
     let (land, life) = native();

@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.985 (2026-12-28)
+
+- **The Low Shift (levels 3–5).** Follow the rails beside the ore bucket in Khaz-Dûrn’s great hall.
+  The sorting floor and lamp room are quiet. Something has got into the meal bin, and the lamp
+  keeper keeps getting back one more lamp than he lent out.
+- West of Khaz-Dûrn, follow the missing lamps through Goat-Crag Meadows. Three new discoveries
+  and small solo encounters lead off the Silver Bark Road. Wild packs keep clear of the great hall.
+
 ## 0.984 (2026-12-28)
 
 - **A grave-keeper takes the tithe out of your gravestone.** After a fall your purse is empty because its coin lies in

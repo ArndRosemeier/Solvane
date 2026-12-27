@@ -46,6 +46,11 @@ pub const HALL_HALF: f32 = 64.;
 pub const RUN: f32 = 108.;
 pub const HEART: f32 = 176.;
 pub const END: f32 = 244.;
+/// Ground-level adit of the Indoor Seam, in the same frame as the galleries.
+/// The grade, wall opening and buttresses share this survey.
+pub const SEAM_Z: f32 = 176.5;
+pub const SEAM_FACE: f32 = -73.;
+pub const SEAM_HALF: f32 = 1.7;
 /// How high over a hall's floor the rock counts as rock: all of the vault
 /// (its beds end 42 m up) lies in the dark, its outer side in the day.
 const VAULT_TOP: f32 = 50.;
@@ -177,7 +182,18 @@ impl Hold {
         let edge = (u.abs() - self.width(v)).max(v - END);
         let blend = smoothstep(-25., -6., v) * (1. - smoothstep(0., 60., edge));
         let shoulder = self.shoulder(u, v, edge);
-        h + (self.entry[1] + self.level(v) + shoulder - h) * blend
+        let floor = self.entry[1] + self.level(v);
+        let ground = h + (floor + shoulder - h) * blend;
+        // The hall is graded after the warren. Carry the tracks level to the
+        // timber collar, then bed the gallery in rock before the descent.
+        if self.style == Style::Forge && u < -HALL_HALF && (v - SEAM_Z).abs() < 9. {
+            let depth = SEAM_FACE - u;
+            let weight = (1. - smoothstep(4., 9., (v - SEAM_Z).abs()))
+                * (1. - smoothstep(10., 17., depth));
+            let bank = smoothstep(2.5, 5.5, depth);
+            return ground + (floor + (ground - floor).max(10.) * bank - ground) * weight;
+        }
+        ground
     }
 
     /// Cut a broken scarp beyond the graded floor. The toe stays outside

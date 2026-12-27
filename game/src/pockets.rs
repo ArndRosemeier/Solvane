@@ -3598,7 +3598,7 @@ mod tests {
                 }
             }
         }
-        assert_eq!(composed, 39, "the 25 story pockets of the pockets-and-life spec, 6 map landmarks and 8 roadside vignettes");
+        assert_eq!(composed, 42, "25 story pockets, 6 map landmarks, 8 roadside vignettes and 3 Goat-Crag finds");
     }
 
     #[test]
