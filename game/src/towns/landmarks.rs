@@ -857,35 +857,49 @@ impl Art {
                 self.meshes.pop();
             }
         } else if let Some((Pieces::Moving(mesh, solid), place, motion)) = self.meshes.pop() {
-            // Until the first host snapshot, show the surveyed pose so a
-            // restored sight never flicks back to the start of its travel.
-            let (initial, phase) = match motion {
-                Motion::Dial(part) => {
-                    let t = here.tide.0.unwrap_or(1.);
-                    (part.pose(place, t), t)
-                }
-                _ => (place, 0.),
-            };
-            let id = world.place_prepared(mesh, initial)?;
-            world.set_name(id, "moving piece");
-            here.spawned.panes.push(id);
-            if let Some(solid) = solid {
-                world.add_body(id, Body::kinematic().shape(BodyShape::Solid(solid)))?;
-            }
-            if let Motion::Quay(index, part) = motion {
-                here.rounds.as_mut().expect("quay without rounds").register(world, id, place, index, part)?;
-            } else if let Motion::Galley(detail) = motion {
-                here.galley.as_mut().expect("galley without log").register(world, id, detail)?;
-            } else if !matches!(motion, Motion::Still) {
-                here.wheels.push(Wheel {
-                    id,
-                    place,
-                    motion,
-                    phase,
-                });
-            }
+            here.piece_in_motion(world, (mesh, solid), place, motion)?;
         }
         Ok(self.meshes.is_empty())
+    }
+}
+
+impl Here {
+    /// A piece that moves by the clock, by a dial or by a quest.
+    fn piece_in_motion(
+        &mut self,
+        world: &mut World,
+        (mesh, solid): (PreparedMesh, Option<SolidMesh>),
+        place: Place,
+        motion: Motion,
+    ) -> EngineResult<()> {
+        // Until the first host snapshot, show the surveyed pose so a
+        // restored sight never flicks back to the start of its travel.
+        let (initial, phase) = match motion {
+            Motion::Dial(part) => {
+                let t = self.tide.0.unwrap_or(1.);
+                (part.pose(place, t), t)
+            }
+            _ => (place, 0.),
+        };
+        let id = world.place_prepared(mesh, initial)?;
+        world.set_name(id, "moving piece");
+        self.spawned.panes.push(id);
+        if let Some(solid) = solid {
+            world.add_body(id, Body::kinematic().shape(BodyShape::Solid(solid)))?;
+        }
+        if let Motion::Quay(index, part) = motion {
+            self.rounds.as_mut().expect("quay without rounds").register(world, id, place, index, part)?;
+        } else if let Motion::Galley(detail) = motion {
+            self.galley.as_mut().expect("galley without log").register(world, id, detail)?;
+        } else if !matches!(motion, Motion::Still) {
+            self.wheels.push(Wheel {
+                id,
+                place,
+                motion,
+                phase,
+            });
+        }
+        Ok(())
     }
 }
 
