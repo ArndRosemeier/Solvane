@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.945 (2026-12-27)
+
+- **The on-screen display costs about a third.** Its circles and rings are drawn with only the points one can see, so the
+  portrait, the ability bar and the frames take far less of the processor's time and look the same (Engine 0.594).
+- **Switching the target frame rate off gives you the full detail back.** It left the distance for full detail reduced until
+  the next start (Engine 0.594).
+- `hitch.log` says every 15 seconds how even the frames were: frames a second, the time 99 of 100 stay under, the longest.
+
 ## 0.944 (2026-12-26)
 
 - Snow falls as small flakes. Up to now a flake was as wide as a hand, lit by the full sun under a
