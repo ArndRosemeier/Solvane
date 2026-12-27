@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.970 (2026-12-27)
+## 0.972 (2026-12-27)
 
 - **Bone Rattle and Penitent Bell answer a cast.** The Shaman's rattle (29) and the Cleric's bell (27) could be
   pressed over and over: one beat any boss of its level alone, the other was the best heal of the party. Both now
@@ -13,6 +13,21 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 - **182 icons painted anew**: every ability and pastime of 0.968 now looks like the older ones.
 - **Pastimes are easier to find.** The trainer says where a trick you know is kept, and the Action Bars window (N)
   names the tricks on its Pastimes page.
+
+## 0.971 (2026-12-27)
+
+- Veterans join Bosses and Sovereigns in resisting every charm, including Dominate Hollowed.
+  Charm spell cards list immune ranks.
+- The pet panel shows the maximum time left on a charm and keeps **Dismiss** visible even when folded.
+  Dismiss sends a summon away. A freed creature turns on its charmer, even far from home.
+- Enemies attacked by a charmed pet remember its caster when the charm ends.
+  They still follow normal threat priorities in a party.
+
+## 0.970 (2026-12-27)
+
+- In the quest journal (J), select a suggested job marked **Next** or **From Lv** and choose **Dismiss lead**.
+  It leaves your journal, tracker and map directions. You can still ask its giver for the job later.
+  Giving up an active job also clears its reminder.
 
 ## 0.969 (2026-12-27)
 

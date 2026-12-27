@@ -67,6 +67,7 @@ mod recovery_tests;
 pub use recovery::{Gauge, Part as RecoveryPart, RecoveryRates, Source as RecoverySource};
 mod pet_orders;
 mod threat;
+use threat::ThreatChange;
 pub use pet_orders::{PetCommand, PetStance};
 
 #[cfg(test)]
@@ -378,12 +379,12 @@ pub struct Unit {
     cast: Option<Cast>,
     swing_ready: f32,
     target: Option<UnitId>,
-    /// Threat this unit holds against each other unit (mobs use it).
+    /// Mutate only via Fight::record_threat for gains and combat cleanup for losses.
     threat: threat::Threat,
     owner: Option<UnitId>,
     /// Mutate only via Fight::command_pet (guests mirror the host).
     orders: pet_orders::PetOrders,
-    /// Mutate only via Fight::summon and Fight::mark_dead (guests mirror the host).
+    /// Mutate only via Fight::summon, charm, free_charmed and mark_dead (guests mirror the host).
     pet: Option<UnitId>,
     /// The pet template it was summoned from (`pets` in `mobs.json`).
     pet_kind: Option<String>,
@@ -1103,10 +1104,7 @@ impl<'r> Fight<'r> {
             self.join_combat(u);
             return;
         }
-        if self.units[mob].threat.on(who) <= 0.0 {
-            self.units[mob].threat.set(who, 1.0);
-            self.combat_refs.insert(mob);
-        }
+        self.record_threat(mob, who, ThreatChange::Notice);
         if !self.units[mob].controlled
             && self.units[mob].target.is_none_or(|t| !self.units[t].alive)
         {
@@ -1154,7 +1152,7 @@ impl<'r> Fight<'r> {
         self.end_cast(id, CastStop::Disengaged);
         for &o in &self.combat_refs {
             if o != id {
-                self.units[o].threat.set(id, 0.0);
+                self.units[o].threat.forget(id);
                 if foes_look_away && self.units[o].side == Side::Mobs && self.units[o].target == Some(id) {
                     self.units[o].target = None;
                 }
@@ -1595,9 +1593,8 @@ impl<'r> Fight<'r> {
                     && self.units[p].target == Some(m)
                     && self.units[p].owner.is_none()
                 {
-                    self.units[m].threat.add(p, 1.0);
+                    self.record_threat(m, p, ThreatChange::Add(1.0));
                     self.units[m].target = Some(p);
-                    self.combat_refs.insert(m);
                 }
             }
         }
@@ -1667,8 +1664,7 @@ impl<'r> Fight<'r> {
     /// `mob` holds `v` threat on `who` (a test: the ability sweep gives a
     /// threat drop something to drop).
     pub fn set_threat(&mut self, mob: UnitId, who: UnitId, v: f32) {
-        self.units[mob].threat.set(who, v);
-        self.combat_refs.insert(mob);
+        self.record_threat(mob, who, ThreatChange::Set(v));
     }
 
     /// Sets one of `id`'s pools to `v`, within 0 and its maximum: a test
@@ -2892,8 +2888,7 @@ impl<'r> Fight<'r> {
             // every foe's list, as a wipe does.
             for m in 0..self.units.len() {
                 if self.foes(m, user) && self.units[m].threat.on(user) > 0.0 {
-                    let t = &mut self.units[m].threat;
-                    t.set(user, t.on(user) * (1.0 - th.drop_pct));
+                    self.units[m].threat.reduce(user, th.drop_pct);
                 }
             }
             return;
@@ -2902,18 +2897,14 @@ impl<'r> Fight<'r> {
             return;
         }
         if th.flat != 0.0 {
-            self.units[target].threat.add(user, th.flat);
-            self.combat_refs.insert(target);
+            self.add_threat(target, user, th.flat);
         }
         if th.taunt {
-            let threat = &mut self.units[target].threat;
-            threat.set(user, threat.top() * 1.1 + 1.0);
-            self.combat_refs.insert(target);
+            self.record_threat(target, user, ThreatChange::Taunt);
             self.set_target(target, user);
         }
         if th.drop_pct > 0.0 {
-            let threat = &mut self.units[target].threat;
-            threat.set(user, threat.on(user) * (1.0 - th.drop_pct));
+            self.units[target].threat.reduce(user, th.drop_pct);
         }
     }
 
@@ -3495,6 +3486,16 @@ impl<'r> Fight<'r> {
         }
     }
 
+    /// Time left on the actual bond, including modifiers and repeat penalties.
+    /// A break roll can end it sooner. Guests use the same host expiry.
+    pub fn charm_remaining(&self, id: UnitId) -> Option<f32> {
+        let pet = self.units.get(id)?;
+        pet.charmed.as_ref()?;
+        pet.statuses(self.t).find_map(|(def, left, ..)| {
+            (def.cc == Some(Cc::Charm)).then_some(left.max(0.0))
+        })
+    }
+
     /// Ends a charm now and then (`combat.cc.charm_check`, the charmer's
     /// DEX holds it longer), and when its time is up.
     fn check_charm(&mut self, id: UnitId) {
@@ -3502,7 +3503,7 @@ impl<'r> Fight<'r> {
             return;
         };
         let rules = &self.rules.combat.cc;
-        let mut held = self.has_cc(id, Cc::Charm) && self.units[id].owner.is_some();
+        let mut held = self.charm_remaining(id).is_some() && self.units[id].owner.is_some();
         if held && self.t >= c.check_at {
             let owner = self.units[id].owner.expect("checked above");
             let hold = (self.units[owner].sheet.cc_duration
@@ -3979,7 +3980,7 @@ impl<'r> Fight<'r> {
         let before = self.units[killer].threat.on(owner);
         self.aggro(killer, owner);
         if self.units[killer].threat.on(owner) > 0.0 {
-            self.units[killer].threat.set(owner, before + amount);
+            self.record_threat(killer, owner, ThreatChange::Set(before + amount));
         }
     }
 
@@ -3987,10 +3988,7 @@ impl<'r> Fight<'r> {
         if self.transit_blocks(who, target) {
             return;
         }
-        self.units[target].threat.add(who, amount);
-        if amount > 0.0 {
-            self.combat_refs.insert(target);
-        }
+        self.record_threat(target, who, ThreatChange::Add(amount));
     }
 
     fn heal(&mut self, user: UnitId, rec: UnitId, amount: f32, ctx: Ctx, can_crit: bool) {
@@ -4469,7 +4467,7 @@ impl<'r> Fight<'r> {
 
     fn forget_opponent(&mut self, id: UnitId, other: UnitId) -> bool {
         let u = &mut self.units[id];
-        u.threat.set(other, 0.0);
+        u.threat.forget(other);
         if u.target != Some(other) {
             return false;
         }
@@ -4550,8 +4548,7 @@ impl<'r> Fight<'r> {
                             && !self.unnoticed(*o)
                     });
                     if let Some(p) = p {
-                        self.units[id].threat.set(p, 1.0);
-                        self.combat_refs.insert(id);
+                        self.record_threat(id, p, ThreatChange::Notice);
                     }
                     p
                 } else {

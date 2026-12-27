@@ -2068,12 +2068,12 @@ impl Host {
             }
             Intent::Release => self.release(who),
             Intent::Loot { corpse, index } => self.loot(who, corpse as UnitId, index.map(|i| i as usize)),
-            Intent::Converse { person, keyword, choices } =>
-                self.talk(who, &person, keyword.as_deref(), Some(&choices)),
+            Intent::Converse { person, keyword, choices } => self.talk(who, &person, keyword.as_deref(), Some(&choices)),
             Intent::Hail { person } => self.talk(who, &person, None, None),
             Intent::Ask { person, keyword } => self.talk(who, &person, Some(&keyword), None),
             Intent::AcceptQuest(quest) => self.accept_quest(who, &quest),
             Intent::AbandonQuest(quest) => self.abandon_quest(who, &quest),
+            Intent::DismissLead(quest) => self.dismiss_lead(who, &quest),
             Intent::Trade(op) => self.trade(who, op),
             Intent::Service(op) => self.serve(who, op),
             Intent::HomeStone | Intent::Dungeonometer => self.use_kept(who, &intent),
@@ -2805,8 +2805,10 @@ impl Host {
         self.lava_tick(1.0 / TICK_HZ);
         self.hazard_tick(now, 1.0 / TICK_HZ);
         self.sluice_tick();
-        self.leash(now);
+        // A newly freed pet may be far from home. Count its engagement
+        // (and this tick's hits) before deciding who has been idle too long.
         self.drain_fight();
+        self.leash(now);
         self.fight.calm();
         self.drain_fight();
         self.corpses_and_respawns(now);
@@ -4532,6 +4534,24 @@ mod tests {
         let d = flat::dist(h.mob(scout).unwrap().feet, [0., 0., 0.]);
         assert!(d < 4.0, "beside its charmer: {d} m");
         assert!(!h.mob(scout).unwrap().returning);
+
+        // A release far from camp still starts a fresh fight. The victim
+        // has never seen the player attack, only the order to the scout.
+        use solvane_rules::fight::PetCommand;
+        h.put_player(me, [180., 0., 0.], 0.);
+        h.tick();
+        h.report_mob(scout, h.fight.unit(scout).pos(), false);
+        let foe = h.spawn_mob("redjaw_scout", 20, [180., 0., 24.], 180., 1, 0).unwrap();
+        h.apply_intent(me, Intent::Target(Some(foe as u32)));
+        h.apply_intent(me, Intent::Pet(PetCommand::Attack));
+        assert_eq!(h.fight.unit(foe).target(), Some(scout));
+        h.apply_intent(me, Intent::Pet(PetCommand::Dismiss));
+        h.tick();
+        assert_eq!(h.fight.pet_of(unit), None);
+        for id in [scout, foe] {
+            assert_eq!(h.fight.unit(id).target(), Some(unit));
+            assert!(!h.mob(id).unwrap().returning);
+        }
     }
 
     #[test]
