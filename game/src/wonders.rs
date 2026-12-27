@@ -17,6 +17,7 @@
 //! within [`WAKE_M`] (70 m) of the player, steps the living lights and
 //! thermal breaths, and reports what was found.
 
+use crate::pieces::Pieces;
 use engine::decals::{Decal, DecalKind, DECAL_TEXELS};
 use engine::fx_roots::{root_mesh, RootSpec};
 use engine::fx_volumes::{FxVolume, FxVolumeId};
@@ -639,6 +640,74 @@ struct PreparedMural {
     color: Color,
     emission: f32,
     angle: f32,
+}
+
+/// The Phantom Stars' material, once the first of them is in.
+pub type StarsMaterial = Option<CustomMaterialId>;
+
+/// One procedural mesh of a wonder, wherever it stands.
+fn put_mesh(coming: &mut Pieces<Wonders, StarsMaterial>, mesh: Mesh, places: Vec<Place>, look: MeshLook) {
+    let reach = mesh.bounds().map_or(0.0, |(lo, hi)| (hi - lo).length() * 0.5);
+    let mesh = mesh.prepare();
+    coming.put(mesh.vertex_count(), move |world, stars, w| {
+        match look {
+            MeshLook::Vein(vl) => {
+                let mat = match w.pulses.iter().find(|(l, _)| *l == vl) {
+                    Some((_, m)) => *m,
+                    None => {
+                        let m = world.add_material(vein_material(&vl))?;
+                        w.pulses.push((vl, m));
+                        m
+                    }
+                };
+                let set = world.spawn_lod_prepared(vec![(mesh, reach + VEINS_M)])?;
+                world.set_lod_places(set, &places)?;
+                for e in world.lod_levels(set)? {
+                    world.set_casts_shadow(e, false)?;
+                    world.set_custom_material(e, mat)?;
+                }
+            }
+            MeshLook::PhantomStars => {
+                let mat = match *stars {
+                    Some(m) => m,
+                    None => *stars.insert(world.add_material(phantom_stars_material())?),
+                };
+                for p in places {
+                    let e = world.place_prepared(mesh.clone(), p)?;
+                    world.set_casts_shadow(e, false)?;
+                    world.set_custom_material(e, mat)?;
+                }
+            }
+            MeshLook::NoShadow => {
+                for p in places {
+                    let e = world.place_prepared(mesh.clone(), p)?;
+                    world.set_casts_shadow(e, false)?;
+                }
+            }
+            MeshLook::Plain if places.is_empty() => {}
+            MeshLook::Plain => {
+                let set = world.spawn_lod_prepared(vec![(mesh, 60.0)])?;
+                world.set_lod_places(set, &places)?;
+            }
+        }
+        Ok(())
+    });
+}
+
+/// The Concord's star maps on the walls of the wonders.
+fn paint_murals(world: &mut World, murals: Vec<PreparedMural>, picture: Option<Vec<u8>>) -> EngineResult<()> {
+    let own = picture.and_then(|rgba| world.add_decal_image(&rgba, DECAL_TEXELS, DECAL_TEXELS, 0.25).ok());
+    let kind = own.unwrap_or(DecalKind::Power);
+    for m in murals {
+        let decal = Decal::new(kind, m.at, m.normal, m.size_m)
+            .depth(1.4)
+            .angle(m.angle)
+            .tint(m.color)
+            .emission(m.emission)
+            .opacity(0.92);
+        world.spawn_decal(decal)?;
+    }
+    Ok(())
 }
 
 /// Everything built for the wonders, with no world yet (Send).
@@ -2106,138 +2175,55 @@ impl Wonders {
     /// Hands the prepared wonders to Engine (behind the loading screen).
     /// Lamps, particles, local fogs and thermal vents start asleep and wake
     /// on [`Wonders::update`] within [`WAKE_M`] (70 m) of the player.
-    pub fn spawn(
-        world: &mut World,
-        prepared: PreparedWonders,
-        warrens: Vec<Arc<Warren>>,
-    ) -> EngineResult<Wonders> {
-        let mut lights = LivingLights::new();
-        for s in prepared.swarms {
-            lights.add(world, s)?;
-        }
-        for c in prepared.ceilings {
-            lights.add_ceiling(world, c)?;
-        }
-        let mut pulses: Vec<(VeinLook, CustomMaterialId)> = vec![];
-        let mut stars_mat: Option<CustomMaterialId> = None;
-        for (mesh, places, look) in prepared.meshes {
-            match look {
-                MeshLook::Vein(vl) => {
-                    let mat = match pulses.iter().find(|(l, _)| *l == vl) {
-                        Some((_, m)) => *m,
-                        None => {
-                            let m = world.add_material(vein_material(&vl))?;
-                            pulses.push((vl, m));
-                            m
-                        }
-                    };
-                    let reach = mesh
-                        .bounds()
-                        .map_or(0.0, |(lo, hi)| (hi - lo).length() * 0.5);
-                    let set =
-                        world.spawn_lod_at(vec![LodLevel::new(mesh, reach + VEINS_M)], &places)?;
-                    for e in world.lod_levels(set)? {
-                        world.set_casts_shadow(e, false)?;
-                        world.set_custom_material(e, mat)?;
-                    }
-                }
-                MeshLook::PhantomStars => {
-                    let mat = match stars_mat {
-                        Some(m) => m,
-                        None => {
-                            let m = world.add_material(phantom_stars_material())?;
-                            stars_mat = Some(m);
-                            m
-                        }
-                    };
-                    for p in places {
-                        let e = world.place(mesh.clone(), p)?;
-                        world.set_casts_shadow(e, false)?;
-                        world.set_custom_material(e, mat)?;
-                    }
-                }
-                MeshLook::NoShadow => {
-                    for p in places {
-                        let e = world.place(mesh.clone(), p)?;
-                        world.set_casts_shadow(e, false)?;
-                    }
-                }
-                MeshLook::Plain => {
-                    if !places.is_empty() {
-                        world.spawn_lod_at(vec![LodLevel::new(mesh, 60.0)], &places)?;
-                    }
-                }
-            }
-        }
-        for water in prepared.waters {
-            world.add_still_water(water)?;
-        }
-        for (parts, places) in prepared.props {
-            if places.is_empty() {
-                continue;
-            }
-            for part in parts {
-                let lod = world.spawn_lod_prepared(vec![(part, 65.0)])?;
-                world.set_lod_places(lod, &places)?;
-            }
-        }
-        if !prepared.murals.is_empty() {
-            let kind = if let Some(rgba) = &prepared.mural_rgba {
-                world
-                    .add_decal_image(rgba, DECAL_TEXELS, DECAL_TEXELS, 0.25)
-                    .unwrap_or(DecalKind::Power)
-            } else {
-                DecalKind::Power
-            };
-            for m in prepared.murals {
-                let decal = Decal::new(kind, m.at, m.normal, m.size_m)
-                    .depth(1.4)
-                    .angle(m.angle)
-                    .tint(m.color)
-                    .emission(m.emission)
-                    .opacity(0.92);
-                world.spawn_decal(decal)?;
-            }
-        }
-        Ok(Wonders {
+    pub fn spawn(world: &mut World, prepared: PreparedWonders, warrens: Vec<Arc<Warren>>) -> EngineResult<Wonders> {
+        Self::pieces(prepared, warrens).all(world, &mut None)
+    }
+
+    /// The same cut into pieces. The meshes are made ready for the card
+    /// here: not on the main thread while frames are seen.
+    pub fn pieces(prepared: PreparedWonders, warrens: Vec<Arc<Warren>>) -> Pieces<Wonders, StarsMaterial> {
+        let mut coming = Pieces::new(Wonders {
             sites: prepared.sites,
             built: prepared.built,
-            lights,
-            lamps: prepared
-                .lamps
-                .into_iter()
-                .map(|lamp| ManagedLamp { lamp, id: None })
-                .collect(),
-            motes: prepared
-                .motes
-                .into_iter()
-                .map(|(at, emitter)| ManagedMotes {
-                    at,
-                    emitter,
-                    id: None,
-                })
-                .collect(),
-            fogs: prepared
-                .fogs
-                .into_iter()
-                .map(|fog| ManagedFog { fog, id: None })
-                .collect(),
-            vents: prepared
-                .vents
-                .into_iter()
-                .map(|spec| ManagedVent {
-                    spec,
-                    shimmer: None,
-                    glow: None,
-                    lamp: None,
-                })
+            lights: LivingLights::new(),
+            lamps: prepared.lamps.into_iter().map(|lamp| ManagedLamp { lamp, id: None }).collect(),
+            motes: prepared.motes.into_iter().map(|(at, emitter)| ManagedMotes { at, emitter, id: None }).collect(),
+            fogs: prepared.fogs.into_iter().map(|fog| ManagedFog { fog, id: None }).collect(),
+            vents: (prepared.vents.into_iter())
+                .map(|spec| ManagedVent { spec, shimmer: None, glow: None, lamp: None })
                 .collect(),
             sounds: prepared.sounds,
             clock: 0.0,
             shine: 1.0,
-            pulses,
+            pulses: vec![],
             warrens,
-        })
+        });
+        for s in prepared.swarms {
+            coming.put(0, move |world, _, w: &mut Wonders| w.lights.add(world, s).map(|_| ()));
+        }
+        for c in prepared.ceilings {
+            coming.put(0, move |world, _, w| w.lights.add_ceiling(world, c).map(|_| ()));
+        }
+        for (mesh, places, look) in prepared.meshes {
+            put_mesh(&mut coming, mesh, places, look);
+        }
+        for water in prepared.waters {
+            coming.put(0, move |world, _, _| world.add_still_water(water).map(|_| ()));
+        }
+        for (parts, places) in prepared.props.into_iter().filter(|(_, places)| !places.is_empty()) {
+            for part in parts {
+                let places = places.clone();
+                coming.put(part.vertex_count(), move |world, _, _| {
+                    let lod = world.spawn_lod_prepared(vec![(part, 65.0)])?;
+                    world.set_lod_places(lod, &places)
+                });
+            }
+        }
+        if !prepared.murals.is_empty() {
+            let (murals, picture) = (prepared.murals, prepared.mural_rgba);
+            coming.put(0, move |world, _, _| paint_murals(world, murals, picture));
+        }
+        coming
     }
 
     /// Spatial ambient sound emitters (`(emitter_kind, world_pos)`) to register

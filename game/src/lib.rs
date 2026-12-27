@@ -116,6 +116,7 @@ pub mod pet_ui;
 pub mod physique;
 pub mod pick;
 mod pineward;
+pub mod pieces;
 pub mod pockets;
 pub mod prop_bodies;
 pub mod signs;
