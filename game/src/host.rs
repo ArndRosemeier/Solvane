@@ -147,7 +147,7 @@ pub use portal::{
     GATE_HERE_M, HERE_M,
 };
 pub use books::Books;
-pub use quests::{interaction_distance, QuestPlace, TALK_M};
+pub use quests::{interaction_distance, QuestHome, QuestPlace, TALK_M};
 pub use swim::{breath_left, breath_step, Swimming, WaterChange, AIM_MOST_DEG};
 pub use xp::XpFrom;
 
@@ -1152,6 +1152,7 @@ pub struct Host {
     /// The people each player chose for a Racial Illusion being cast.
     illusion_aims: BTreeMap<PlayerId, String>,
     quest_places: Vec<quests::QuestPlace>,
+    quest_homes: Vec<quests::QuestHome>,
     /// Vendors' tables, the towns' markets and buy-back lists (host_trade.rs).
     trading: trade::Trading,
     /// Camps that sleep while no player is near, and whether they sleep
@@ -1279,6 +1280,7 @@ impl Host {
             illusion_aims: BTreeMap::new(),
             trading: trade::Trading::default(),
             quest_places: vec![],
+            quest_homes: vec![],
             sleepy: BTreeMap::new(),
             awake_camps: Default::default(),
             camp_specs: BTreeMap::new(),

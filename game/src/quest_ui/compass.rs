@@ -17,6 +17,11 @@ pub struct Compass<'a> {
 impl Compass<'_> {
     pub(crate) fn bearing(&self, stop: Destination<'_>) -> Option<f32> {
         let (at, reach) = match stop {
+            // Too far off to stand in the world: the way to their town.
+            Destination::Person(id) if self.floor.is_none() && self.givers.iter().all(|g| g.id != id) => {
+                let home = self.host.quest_home(id)?;
+                ([home.at[0], self.feet[1], home.at[1]], home.radius)
+            }
             Destination::Person(id) => {
                 let giver = self.givers.iter().find(|g| g.id == id)?;
                 let at = giver.feet.to_array();
