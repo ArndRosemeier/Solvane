@@ -12,6 +12,35 @@ fn sun() -> Warren {
 }
 
 #[test]
+fn low_shift_keeps_the_haul_road_quiet_and_the_payroll_hidden() {
+    let data = solvane_base::repo::data();
+    let w = Warren::load(&data.join("dungeons"), "low_shift").unwrap();
+    connected(&w, 6, 1);
+    let book = EncountersFile::load(&data.join("encounters.json")).unwrap();
+    let models = CreatureLooks::load(&data.join("looks/creatures.json")).unwrap();
+    let camps = book.dungeon_camps(&w, solvane_rules::test_rules(), &models).unwrap();
+    let mut found = BTreeSet::new();
+    for c in camps {
+        for i in 0..c.mobs.len() {
+            let ([x, z], y) = c.home(i);
+            let p = [x, y.unwrap() + 1., z];
+            assert!(w.open(p) > 0.6 && (3..=5).contains(&c.mobs[i].level));
+            let piece = w.file().pieces.iter().find(|r| match &r.kind {
+                PieceKind::Chamber { at, .. } => flat::dist(p, *at) < 6.,
+                _ => false,
+            }).expect("a creature on the haul road");
+            let goblin = c.mobs[i].creature == "goblin_scavenger";
+            assert_eq!(goblin, matches!(piece.id.as_str(), "lookout" | "pay_office"));
+            if goblin {
+                assert!(!w.clear_line([9690., 102., -1032.], p));
+            }
+            found.insert(piece.id.as_str());
+        }
+    }
+    assert_eq!(found, BTreeSet::from(["meal_bin", "sump", "lookout", "pay_office"]));
+}
+
+#[test]
 fn the_two_gates_lead_into_one_connected_network() {
     let w = Arc::new(sun());
     let pins = crate::attractions::hollow_map_places(std::slice::from_ref(&w));

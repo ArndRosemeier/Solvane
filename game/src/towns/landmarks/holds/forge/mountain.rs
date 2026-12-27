@@ -91,8 +91,12 @@ fn shoulder(b: &mut Works<'_>, mesh: &mut Mesh, side: f32) -> EngineResult<()> {
         } else {
             77.
         };
-        let foot = v(side * x, -14., z);
+        // The low drift passes under these two buttresses. Their toes and
+        // collision cores start in the rock above its timbered roof.
+        let bottom = if mine::over_drift(side, z) { 6. } else { -14. };
+        let foot = v(side * x, bottom, z);
         let h = rng.range([61., 87.]) - (100. - z).max(0.) * 1.37;
+        let h = h - (bottom + 14.);
         let size = v(12., h, 13.);
         b.solid(foot + Vec3::Y * 19., v(17., 38., 20.));
         split(&mut rng, foot, size, v(-side * 6., 0., 8.)).draw(mesh)?;
