@@ -196,7 +196,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 * **Identity & Tradition:** **Divine Grace** (*Solarius, Aurelia, Vaelor*) · Oath-Bound Plate Knight · **Primary Stats:** `STR`, `RES`
 * **Resource & Proficiencies:** **Mana** + **Zeal** (passive 3-pip radiant charge built by weapon strikes, spent to cast instant zero-mana Smites or Heals; kept until spent, never fading after a fight). **Armor:** Plate. **Weapons:** 1H/2H Swords, Maces, Hammers, Shields.
 * **Solo Combat Loop:** Open with **Flash of Dawn** (snap-stun + interrupt), weave **Sun-Lance Smite** to build Zeal pips, trigger **Consecrated Ground** for steady AoE burn + self-healing, and spend Zeal on instant **Hearth-Light Mend** without ever stopping melee swings. Against *Duskhollow Keep* or *Abbey of Saint Veyn* undead, **Slay Undead** crits shred rooms solo.
-* **Small-Group (2–4 Player) Synergy:** Beloved duo/trio anchor—locks dangerous casters via chain stuns, saves wiped pulls with zero-mana **Lay on Hands**, clears Dragon Fear via **Aura of Courage**, and brings full **Battle Resurrection**.
+* **Small-Group (2–4 Player) Synergy:** Beloved duo/trio anchor—locks dangerous casters via chain stuns, saves wiped pulls with **Lay on Hands** (at the price of most of the Paladin's mana), clears Dragon Fear via **Aura of Courage**, and brings full **Battle Resurrection**.
 
 ### Signature Ability Kit (Lv 1 → 60)
 
@@ -205,7 +205,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 | 1 | **Sun-Lance Smite** | `18 Mana` · Instant · `4s` | Radiant melee strike (`140%` weapon dmg + holy bonus); builds `+1 Zeal` and deals `+40%` bonus damage vs. Hollowed Dead & Blighted. |
 | 4 | **Flash of Dawn** | `22 Mana` · `0.8s` · `10s` | High-threat divine stun (`2.5s`) and interrupt; temporarily illuminates pitch-black rooms (`8 m` warm `3400K` radius). |
 | 8 | **Hearth-Light Mend** | `35 Mana` (or `2 Zeal`) · `1.5s` (Instant w/ Zeal) · `4s` | Restores moderate HP to self or ally and removes 1 Poison or Disease/Blight stack. |
-| 12 | **Lay on Hands** | `0 Mana` · Instant · `6m` | Iconic emergency rescue: instantly restores `100%` Max HP to self or ally and grants `4s` of `30%` damage reduction. |
+| 12 | **Lay on Hands** | `60% Max Mana` · Instant · `6m` | Iconic emergency rescue: instantly restores `100%` Max HP to self or ally and grants `4s` of `30%` damage reduction. |
 | 18 | **Consecrated Ground** | `45 Mana` · Instant · `16s` | Sanctifies an `8 m` circle for `10s`, burning foes with solar damage, generating AoE threat, and healing allies inside gently. |
 | 24 | **Oath-Keeper's Aegis** | `50 Mana` · `1.5s` · `30m` *(Buff)* | Party buff (`30m`): `+12%` Max HP, `+10%` Armor, and passive radiant thorns on melee attackers. |
 | 30 | **Ward of Courage** | `40 Mana` · Instant · `45s` | Purges Fear/Charm from up to 4 allies and grants `20s` immunity to Draconic/Banshee Fear plus `+35` Shadow Resist. |

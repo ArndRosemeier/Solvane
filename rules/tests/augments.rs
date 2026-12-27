@@ -43,22 +43,48 @@ fn mythic_list(r: &Rules, v: &[String], ids: &[&str]) -> Vec<String> {
         .collect()
 }
 
-/// A designer can move lessons without silently taking away a player's picks.
+/// Points come only on levels without a new ability (Arnd, 2026-12-27), and
+/// that still leaves every class about 40 of them by level 60.
 #[test]
-fn the_point_calendar_is_independent_of_lessons() {
+fn points_come_only_on_levels_without_a_new_ability() {
     let r = rules();
-    for id in r.classes.keys() {
-        let levels = r.augment_levels(id, 60).unwrap();
-        assert_eq!(levels, r.augments.point_levels);
-        assert_eq!(levels.len(), 47);
-        assert_eq!(r.augment_points(id, 1).unwrap(), 0);
-        assert_eq!(r.augment_points(id, 2).unwrap(), 1);
-        assert_eq!(r.augment_points(id, 61).unwrap(), 47);
+    for (id, cl) in &r.classes {
         for l in 2..=60 {
             let gain = r.augment_points(id, l).unwrap() - r.augment_points(id, l - 1).unwrap();
-            assert_eq!(gain, u32::from(l % 5 != 0));
+            let learns = cl.abilities.iter().any(|a| a.level == l);
+            assert_eq!(gain, u32::from(!learns), "{id} at level {l}");
         }
+        assert_eq!(r.augment_points(id, 1).unwrap(), 0, "{id}");
+        let all = r.augment_points(id, 60).unwrap();
+        assert!((38..=47).contains(&all), "{id}: {all} augment points by 60");
+        assert_eq!(r.augment_points(id, 61).unwrap(), all, "{id}: none past the cap");
     }
+}
+
+/// A character with more augments than points now keeps its runes and loses
+/// free ones, which cost nothing to set again.
+#[test]
+fn free_augments_give_way_before_runes() {
+    let r = rules();
+    let points = r.augment_points("warrior", 10).unwrap() as usize;
+    let rune = r.graded_rune("crippling", 10, Rarity::Rare).unwrap().id;
+    let mut worn = vec!["hobbling".to_string(); points];
+    worn.push(rune.clone());
+    let old = Picks::from([("strike_of_iron".to_string(), worn)]);
+    let now = r.drop_misfits("warrior", 10, &old);
+    assert_eq!(now["strike_of_iron"].len(), points);
+    assert_eq!(now["strike_of_iron"].last(), Some(&rune));
+}
+
+/// Lay on Hands takes most of the Paladin's mana and has no cooldown (Arnd,
+/// 2026-12-27). However it is augmented, a full pool can still pay for it.
+#[test]
+fn lay_on_hands_empties_the_paladin_and_can_always_be_paid_from_full() {
+    let r = rules();
+    let ab = r.class_ability("paladin", "lay_on_hands").unwrap();
+    assert_eq!((ab.costs[0].pct_of_max, ab.cooldown), (0.6, 0.0));
+    let (dear, _) = r.augmented("paladin", ab, &vec!["warding".to_string(); 6], None).unwrap();
+    assert_eq!(dear.costs[0].pct_of_max, 1.0);
 }
 
 /// The price lands on the ability: cast time added, every cost raised; a

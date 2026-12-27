@@ -274,6 +274,7 @@
     {
       "id": "lay_on_hands",
       "name": "Lay on Hands",
+      "note": "Arnd, 2026-12-27: no cooldown, 60% of the full pool instead, so little else is affordable in the same fight. Costs are normally flat numbers; this one may be a share because the heal grows with the target's health.",
       "requires": [
         {
           "if": "target_lacks",
@@ -284,7 +285,7 @@
       "costs": [
         {
           "resource": "mana",
-          "pct_of_max": 0.04
+          "pct_of_max": 0.6
         }
       ],
       "range": 30,
