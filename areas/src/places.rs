@@ -722,6 +722,9 @@ pub fn story_parts(
         return Ok(out);
     };
     for p in &plan.pockets {
+        // One region for all of a place, the one its loose stones are of: on
+        // a border grey boulders lay among red rock.
+        let ri = continent.rock_region(p.spec.at[0], p.spec.at[1]);
         for (i, part) in p.spec.parts.iter().enumerate() {
             let kind = kinds.kinds.get(&part.kind).ok_or_else(|| {
                 AreaError(format!("story pocket {}: no pocket kind {}", p.spec.id, part.kind))
@@ -740,7 +743,6 @@ pub fn story_parts(
             {
                 continue;
             }
-            let ri = continent.region_index(at[0], at[1]);
             out.push(PlacedPocket {
                 id: format!("{}_{}_{}", p.spec.id, part.kind, i),
                 kind: part.kind.clone(),

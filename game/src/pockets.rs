@@ -471,33 +471,7 @@ impl PocketAssets {
         .map(|r| prepare_rock_lod(r, 1.4))
         .collect();
 
-        let mut granite_slab_raw =
-            build_all(&[611u32, 612, 613], |&s| rock_model_with(RockShape::Slab, s, None))?;
-        let slabs = granite_slab_raw.clone();
-        for r in &mut granite_slab_raw {
-            apply_rock_layer(r, &granite_layer, 2.2, 0.86)?;
-        }
-        let granite_slab = granite_slab_raw
-            .into_iter()
-            .map(|r| prepare_rock_lod(r, 1.4))
-            .collect();
-
-        let mut granite_block_raw =
-            build_all(&[621u32, 622, 623], |&s| rock_model_with(RockShape::Block, s, None))?;
-        let in_stone = stones::prepare(
-            textures_dir,
-            [
-                ("granite_slab", &slabs, 1.4),
-                ("granite_block", &granite_block_raw, 1.3),
-            ],
-        )?;
-        for r in &mut granite_block_raw {
-            apply_rock_layer(r, &granite_layer, 2.0, 0.86)?;
-        }
-        let granite_block = granite_block_raw
-            .into_iter()
-            .map(|r| prepare_rock_lod(r, 1.3))
-            .collect();
+        let (granite_slab, granite_block, in_stone) = stones::jointed(textures_dir, &granite_layer)?;
 
         // Pale-Rot Hollow mossy rocks: angular weathered granite Blocks & Slabs with
         // restrained muted Fen-style moss/lichen (never bright neon-green potato blobs).

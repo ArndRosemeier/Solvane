@@ -3877,7 +3877,7 @@ impl Land {
 
 /// What many feet leave of a piece of ground: the layer of its dry earth, the
 /// one of its mud, and how much of the usual mud there is.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 struct Trodden {
     dry: usize,
     wet: usize,
@@ -3963,13 +3963,16 @@ struct PocketLayers {
     talus: Option<usize>,
     /// The region's own loose stone, laid where a place says gravel.
     loose: Option<usize>,
+    /// The ground as feet leave it there.
+    feet: Trodden,
 }
 
 impl PocketLayers {
     /// The layers as a region lays them: the gravel set is the pale grit of a
     /// swept court, and a ravine in a pine wood covered in it was a beach.
-    fn in_region(self, roles: Option<[usize; recipes::ROLES]>) -> Self {
-        Self { loose: roles.map(|r| r[recipes::TALUS]), ..self }
+    /// A camp's grey soil in the red desert was a grey disc.
+    fn in_region(self, roles: Option<[usize; recipes::ROLES]>, feet: Trodden) -> Self {
+        Self { loose: roles.map(|r| r[recipes::TALUS]), feet, ..self }
     }
 
     fn from_palette(pal: &Palette) -> EngineResult<Self> {
@@ -3994,6 +3997,7 @@ impl PocketLayers {
             red_earth: pal.index_of("red_earth"),
             talus: pal.index_of("red_talus"),
             loose: None,
+            feet: Trodden::of(None, None),
         })
     }
 }
@@ -4008,10 +4012,14 @@ fn lay_pocket(
     z: f32,
 ) {
     let k = strength.clamp(0.0, 1.0);
+    if kind == PocketPaint::Trodden {
+        return layers.feet.lay(w, [x, z], k, 0.0);
+    }
     for v in w.iter_mut() {
         *v *= 1.0 - k;
     }
     match kind {
+        PocketPaint::Trodden => {}
         PocketPaint::Ash => {
             // Soft powdery grey-black wood ash (`pocket_ash_soft`, pocket-only — zero
             // cobble/gravel stones!), bare scorched earth (`trodden_earth`) peeking through,
@@ -4113,9 +4121,6 @@ fn lay_pocket(
             w[layers.travertine] += k * (crust_share / norm);
             w[layers.red_earth.unwrap_or(layers.trodden)] += k * (soil_share / norm);
             w[layers.talus.unwrap_or(layers.gravel)] += k * (talus_share / norm);
-        }
-        PocketPaint::Trodden => {
-            w[layers.trodden] += k;
         }
     }
 }
@@ -4833,7 +4838,7 @@ impl WorldGenerator for Land {
             self.pocket_layers,
             self.pockets.as_ref().and_then(|p| p.paint_at(x, z)),
         ) {
-            lay_pocket(&mut w, layers.in_region(region_roles), kind, strength, x, z);
+            lay_pocket(&mut w, layers.in_region(region_roles, self.trodden(region_roles, x, z)), kind, strength, x, z);
         }
         // Round a fallen star the ground is burnt and torn up.
         let burnt = 1. - self.unburnt(x, z);

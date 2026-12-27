@@ -687,7 +687,7 @@ pub(super) fn acacia_island(d: &mut Dress) {
         let boulders = &hab.jointed[rl.rock_family as usize][2];
         let lod = boulders[(pk.seed as usize + i) % boulders.len()];
         let gh = c.drawn_height(p[0], p[1]);
-        let place = Place::new(p[0], gh - 0.34 * bsc, p[1])
+        let place = Place::new(p[0], gh - 0.16 * bsc, p[1])
             .with_yaw_deg(rng.range([0.0, 360.0]))
             .with_stretch(Vec3::new(bsc * 1.1, bsc * 0.65, bsc));
         place_if_in_tile(tile, hab, lod, place, solid);

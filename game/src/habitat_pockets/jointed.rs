@@ -73,12 +73,13 @@ impl RockFamily {
         SEEDS[row][shape]
     }
 
-    /// The form of a shape. Chalk breaks and never wears round.
+    /// The form of a shape. Only granite wears round: bedded rock and basalt
+    /// break along their joints.
     pub(super) fn form(self, shape: usize) -> RockShape {
         match (shape, self) {
             (1, _) => RockShape::Slab,
-            (0, _) | (_, Self::Chalk) => RockShape::Block,
-            _ => RockShape::Boulder,
+            (2, Self::Granite) => RockShape::Boulder,
+            _ => RockShape::Block,
         }
     }
 

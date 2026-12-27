@@ -2178,7 +2178,7 @@
           "solid": [1.6, 1.2, 0.3]
         },
         {
-          "what": "prop:tent_canvas", "tint": [204, 160, 138],
+          "what": "prop:tent_canvas", "tint": [210, 186, 162],
           "at": [0, 0],
           "ring": [9, 15],
           "count": 5,
