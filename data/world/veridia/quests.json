@@ -5526,6 +5526,7 @@
       ],
       "back": "Return to Irrai at Solkara market.",
       "done": "That was my aunt’s window. I owe you a witness fee. Ask Rath about his frame, or bring me a reading from the [dial].",
+      "leads": ["a_witness_in_brass"],
       "emblem": "letter",
       "equipment": true
     },
@@ -6283,6 +6284,7 @@
       ],
       "back": "Return to Fenna Crust in the gold cloak at Brambleford market.",
       "done": "Wind round a hollow stone! Blow through a row of them and the whole vale would hear the warning. Ask Ludo at the smithy what's been trampled. I've [twine] to find at level 3 and a [harvest] at 4.",
+      "leads": ["trampled_rows"],
       "emblem": "eye"
     },
     {
@@ -6308,6 +6310,7 @@
       ],
       "back": "Return to Urda Redclay in the gold cloak at Grom-Vash market.",
       "done": "The cisterns still hold. Good. Vek can lead a train down there now. Ask him about tracks at the gate. I'll need [clay] at level 3 for your last [trial] at 4.",
+      "leads": ["thirst_tracks"],
       "emblem": "eye"
     },
     {
@@ -6333,6 +6336,7 @@
       ],
       "back": "Return to Bryn Pine in the gold cloak at Oakhaven market.",
       "done": "No sign at the stones? Then the third call drew Kit west. Help Aldric with the echo at the gate. I need [cord] at level 3 and a [password] at 4. Mind the [kennel] if you enter the Warrens.",
+      "leads": ["pine_echo"],
       "emblem": "eye"
     },
     {
@@ -6548,6 +6552,7 @@
       ],
       "back": "Return to Ysolde Varre just inside the gate.",
       "done": "A left hand. Our clerk lost his left hand at sea. Someone's borrowing his name. Take the [lighthouse] watch, then ask Nellis at the market about wax at level 3.",
+      "leads": ["cargo_wax"],
       "emblem": "paw"
     },
     {
@@ -6579,6 +6584,7 @@
       ],
       "back": "Return to Nellis Stern in the gold cloak at Valenport market.",
       "done": "Blue under red. I've sold wax to every clerk in the city, and there's only one left-handed man that cheap. Check the lighthouse with Ysolde, then ask me for the [verdict] at level 4.",
+      "leads": ["the_lighthouse_watch"],
       "emblem": "eye"
     },
     {
@@ -6758,6 +6764,7 @@
       ],
       "back": "Return to Bryn Pine in the gold cloak at Oakhaven market.",
       "done": "Five mouths raised a cheer when I burnt the onions tonight. First time for everything. Ask Aldric at the gate about gnolls west at Split-Tooth. If you enter the Warrens, take the [kennel] watch.",
+      "leads": ["trouble_at_split_tooth"],
       "emblem": "letter"
     },
     {
@@ -7293,6 +7300,7 @@
       ],
       "back": "Return to Cora Cork at the Cinderwick market.",
       "done": "He bought it? Next week I’m sending him the kettle. Try Tilda’s diving gear at the shed.",
+      "leads": ["two_left_boots"],
       "emblem": "letter"
     },
     {
@@ -7483,6 +7491,7 @@
       ],
       "back": "Return to Tivik at the Cinderwick archive.",
       "done": "That is Orr’s signal. His tower is deep in the Underways. After repairing the shutter with him, ask me about the [answer].",
+      "leads": ["the_second_stroke"],
       "emblem": "letter",
       "equipment": true
     },
@@ -7597,6 +7606,7 @@
       ],
       "back": "Return to Tilda Tin at the helmet shed on Salvage Beach.",
       "done": "Negotiations successful. Ask Fenn at the harbour about the salt beds.",
+      "leads": ["green_account"],
       "emblem": "letter",
       "equipment": true
     },
@@ -7624,6 +7634,7 @@
       ],
       "back": "Return to Old Fenn at Cinderwick harbour.",
       "done": "We’re square. Go to Tilda for the old street’s toll.",
+      "leads": ["last_collector"],
       "emblem": "letter"
     },
     {
@@ -7849,6 +7860,7 @@
       ],
       "back": "Return to Rissa Brass at Cinderwick market.",
       "done": "GOOD on one, AUNT on the other. My mother ran a kitchen on that boat. Ask Boro by the smithy about the [beach] sounding. We’ll need it at the [auction].",
+      "leads": ["soundings_at_salvage_beach"],
       "done_after": {
         "quest": "soundings_at_salvage_beach",
         "say": "GOOD on one, AUNT on the other. My mother ran a kitchen on that boat. Four fathoms under her keel, you said? Let’s save her at the [auction]."
@@ -7912,6 +7924,7 @@
       ],
       "back": "Return to Boro Rivet by the smithy in Cinderwick.",
       "done": "Look at that. The price just dropped to free. Ask Rissa about the Lost Assay when you're ready for a deeper hole.",
+      "leads": ["the_cold_seal"],
       "emblem": "skull",
       "faction": "cinderwick_night_market"
     },
@@ -8008,6 +8021,7 @@
       ],
       "back": "Return to Boro Rivet by the smithy in Cinderwick.",
       "done": "Still whistling? Then something uphill is calling the shifts. Bring me the receipt from Rissa's invoice job. Once that's done, ask me about the [works] at level 8.",
+      "leads": ["nineteen_and_a_half"],
       "emblem": "eye",
       "faction": "cinderwick_trade_cartels",
       "equipment": true
@@ -8064,6 +8078,7 @@
       ],
       "back": "Return to Boro Rivet by the smithy in Cinderwick.",
       "done": "A coal that walks is bad enough. Rissa says the ones on the east ridge can fly. Ask her at the market about the ridge.",
+      "leads": ["a_hot_delivery"],
       "emblem": "eye",
       "faction": "cinderwick_trade_cartels",
       "equipment": true
@@ -8293,6 +8308,7 @@
       ],
       "back": "Return to Orsa Trimwick by the houses in Kraghold.",
       "done": "You can tell the first sledge by ear. One long bell and a rattle of spoons. Go see Varda at the inn before they eat the lot.",
+      "leads": ["the_ninth_place"],
       "emblem": "eye"
     },
     {
@@ -9325,6 +9341,7 @@
       ],
       "back": "Report to Erel on the quay at Moon-Tide Harbor.",
       "done": "One fish still had a letter. Someone sewed it into the lining of the tail. It asks us to stop singing the last line. Take that to Sael at the inn.",
+      "leads": ["one_breath_short"],
       "emblem": "tower"
     },
     {
@@ -9482,6 +9499,7 @@
       ],
       "back": "Return to Cora Cork at the Cinderwick market.",
       "done": "The roots are glowing again. Tiz Flux at the workshop wants to hear about the wood. Nettle Wick grows these by the armful in Below Market.",
+      "leads": ["under_the_gills", "one_white_cap"],
       "emblem": "paw",
       "equipment": true
     },
@@ -9507,6 +9525,7 @@
       ],
       "back": "Return to Tiz Flux at the Cinderwick workshop.",
       "done": "The younger caps have room to breathe. Pax Bell at the inn has a freight problem in the Rustworks.",
+      "leads": ["the_empty_hook"],
       "emblem": "skull",
       "equipment": true
     },
@@ -9530,6 +9549,7 @@
       ],
       "back": "Report to Pax Bell at the Cinderwick inn.",
       "done": "Three sacks in a single trip! At level 10, climb down the farm well southwest of Cinderwick. Go east off the ladder, then north to Below Market. Ask Pip Tallow about Rivetjaw.",
+      "leads": ["a_tooth_too_many"],
       "emblem": "eye",
       "equipment": true,
       "objectives": {
@@ -9667,6 +9687,7 @@
       ],
       "back": "Return to Nettle Wick at the Below Market inn.",
       "done": "He charged us twice for the same pillar. Tess has a letter for a debtor he never found.",
+      "leads": ["the_door_without_a_handle"],
       "emblem": "skull",
       "equipment": true,
       "objectives": {
@@ -10051,6 +10072,7 @@
       ],
       "back": "Return to Lix Shade at the market stalls in Cinderwick.",
       "done": "Paid in full by the Cartel. The heat went to a farmhouse at Penny Springs. Slip at the hall has had a complaint about cattle.",
+      "leads": ["number_twelve"],
       "emblem": "letter",
       "done_after": {
         "quest": "the_crews_mark",
@@ -10226,6 +10248,7 @@
       ],
       "back": "Return to Bim Bright at the market stalls in Cinderwick.",
       "done": "Free delivery to all navigable addresses, it says. I’m going to need a better definition of navigable. Slip Plumb keeps the land records.",
+      "leads": ["number_twelve"],
       "emblem": "letter"
     },
     {
@@ -10561,6 +10584,7 @@
       ],
       "back": "Return to Slip Plumb at the hall in Cinderwick.",
       "done": "I’ve got that address on an old caravan map. Ask about the [road]. And if you know a landlord, tell Vela I want her records.",
+      "leads": ["the_upstairs_rats"],
       "emblem": "letter"
     },
     {
@@ -10738,6 +10762,7 @@
       ],
       "back": "Return to Slip Plumb at the hall in Cinderwick.",
       "done": "Filed under occupied, pending drainage. Rissa at the market has an order book somewhere off Salvage Beach. Ask her about it if you want to know who’s been working down there.",
+      "leads": ["waterproof_contract"],
       "emblem": "letter",
       "carries": "a deed on oilskin"
     },
@@ -10773,6 +10798,7 @@
       ],
       "back": "Return to Oona Fizz at the workshops in Cinderwick.",
       "done": "The clocks agree now. Something still turns below us after the whistle blows. Pax at the inn knows the freight line to the Rustworks.",
+      "leads": ["the_empty_hook"],
       "emblem": "eye",
       "equipment": true
     },

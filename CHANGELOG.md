@@ -2,6 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.964 (2026-12-27)
+
+- **A hint is no longer lost.** A quest could end with "do go and see her", and nothing kept it: Tivik's humming drawer sends you
+  to Darra Coil in Valenport, who has the next job only from level 8 on. The journal now lists every follow-up below the
+  quests under way, with who has it, where they stand, from which level, and the words that led there. Quests already finished
+  count too, so running characters have theirs at once.
+- When you hand a quest in, the page says who comes next and where. A follow-up with somebody else joins the quest list on the
+  left as soon as your level allows it. Any of them can be tracked before that.
+- **The way to somebody in another town.** The arrow, the minimap and the world map now point to the person you follow however
+  far away they are, also for quests under way. Before, only people within half a kilometre were shown.
+- The journal says your name where a person does. It used to read "{name}".
+
 ## 0.963 (2026-12-27)
 
 - The version number is back in the title (0.962 went out without one). The check before a merge now refuses a `VERSION` that does

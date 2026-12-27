@@ -4,7 +4,7 @@
 //! a guest without the markets found every vendor's table empty, and without the places
 //! had no direction to them.
 
-use super::quests::{quest_places, QuestPlace};
+use super::quests::{quest_homes, quest_places, QuestHome, QuestPlace};
 use super::Host;
 use solvane_areas::dungeon::Warren;
 use solvane_areas::fronts::Front;
@@ -18,6 +18,7 @@ use std::sync::Arc;
 pub struct Books {
     pub quests: Arc<QuestBook>,
     places: Vec<QuestPlace>,
+    homes: Vec<QuestHome>,
     markets: BTreeMap<String, Market>,
     /// Where the people of the permanent camps stand.
     camps: Vec<(String, [f32; 3])>,
@@ -39,13 +40,13 @@ impl Books {
             })
             .collect();
         let camps = crate::camps::outposts::everyone(map, &quests, ground)?;
-        Ok(Books { places: quest_places(map, &quests)?, quests, markets, camps, fronts: Default::default() })
+        Ok(Books { places: quest_places(map, &quests)?, homes: quest_homes(map, &quests)?, quests, markets, camps, fronts: Default::default() })
     }
 
     /// The people alone, for a scene without a map: no vendor has a table there and no
     /// quest place can be reached.
     pub fn people_only(quests: Arc<QuestBook>) -> Books {
-        Books { quests, places: vec![], markets: BTreeMap::new(), camps: vec![], fronts: Default::default() }
+        Books { quests, places: vec![], homes: vec![], markets: BTreeMap::new(), camps: vec![], fronts: Default::default() }
     }
 
     /// And those who hold the doors of the realms, inside them.
@@ -68,6 +69,7 @@ impl Host {
     pub fn set_books(&mut self, books: &Books) {
         self.set_quests(books.quests.clone());
         self.set_quest_places(books.places.clone());
+        self.set_quest_homes(books.homes.clone());
         self.set_markets(books.markets.clone());
         self.set_fronts(books.fronts.clone());
         for (id, feet) in &books.camps {

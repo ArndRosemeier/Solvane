@@ -4,7 +4,7 @@ use super::*;
 use crate::field_guide::BADGE_QUEST;
 use engine::ui_skin::Glyph;
 use pages::Pages;
-use solvane_rules::quests::{Active, QuestDef};
+use solvane_rules::quests::{Active, Destination, Lead, QuestDef};
 
 const PER_PAGE: usize = 3;
 const HEADER: f32 = 40.;
@@ -22,13 +22,15 @@ fn detail_limit(remaining: f32, rows: usize, focused: bool) -> f32 {
 impl Pages {
     /// The map and the list share one choice, including before the player
     /// opens the book and after their chosen quest leaves the log.
-    pub(super) fn preferred<'a>(&self, log: &'a QuestLog) -> Option<&'a str> {
+    pub(super) fn preferred<'a>(&self, log: &'a QuestLog, leads: &[Lead<'a>]) -> Option<&'a str> {
+        let active = |id: &str| log.active.get_key_value(id).map(|(id, _)| id.as_str());
+        let lead = |id: &str| leads.iter().map(|l| l.quest.id.as_str()).find(|l| *l == id);
         self.tracked
             .as_deref()
-            .and_then(|id| log.active.get_key_value(id))
-            .or_else(|| log.active.get_key_value(BADGE_QUEST))
-            .or_else(|| log.active.first_key_value())
-            .map(|(id, _)| id.as_str())
+            .and_then(|id| active(id).or_else(|| lead(id)))
+            .or_else(|| active(BADGE_QUEST))
+            .or_else(|| log.active.keys().next().map(String::as_str))
+            .or_else(|| leads.first().map(|l| l.quest.id.as_str()))
     }
 
     pub(super) fn toggle_tracking(&mut self, id: &str) {
@@ -36,21 +38,22 @@ impl Pages {
         self.hud_page = 0;
     }
 
-    fn visible<'a>(&self, log: &'a QuestLog) -> impl Iterator<Item = &'a str> {
-        let first = self.preferred(log);
+    fn visible<'a>(&self, log: &'a QuestLog, leads: &'a [Lead<'a>]) -> impl Iterator<Item = &'a str> {
+        let first = self.preferred(log, leads);
         first
             .into_iter()
             .chain(
                 log.active
                     .keys()
                     .map(String::as_str)
+                    .chain(leads.iter().map(|l| l.quest.id.as_str()))
                     .filter(move |id| Some(*id) != first),
             )
             .skip(self.hud_page * PER_PAGE)
             .take(if self.folded { 0 } else { PER_PAGE })
     }
 
-    fn header(&mut self, ui: &SkinUi, rect: Rect, count: usize, key: &str) {
+    fn header(&mut self, ui: &SkinUi, rect: Rect, what: &str, count: usize, key: &str) {
         let pages = count.div_ceil(PER_PAGE);
         self.hud_page = self.hud_page.min(pages - 1);
         let hit = ui.hit_rect("active-quests", rect);
@@ -68,7 +71,7 @@ impl Pages {
         ui.label(
             left + vec2(38., 0.),
             Align2::LEFT_CENTER,
-            &format!("Active quests · {count}"),
+            &format!("{what} · {count}"),
             "name",
         );
         if hit.hovered {
@@ -135,12 +138,15 @@ impl QuestUi {
         frame: &Frame,
         book: &QuestBook,
         log: &QuestLog,
+        access: Access<'_>,
         compass: &Compass,
         area: Option<Rect>,
     ) {
         self.progress.retain(|n| log.active.contains_key(&n.quest));
         self.tracker_end = area.map_or(0., |a| a.top());
-        if self.open() || log.active.is_empty() {
+        let leads = self.hud_leads(book, log, access);
+        let count = log.active.len() + leads.len();
+        if self.open() || count == 0 {
             return;
         }
         let skin = self.skin.clone();
@@ -148,19 +154,28 @@ impl QuestUi {
         self.draw_count(&ui, frame.dt);
         let Some(area) = area else { return };
         let header = Rect::from_min_size(area.min, vec2(area.width(), HEADER));
-        self.pages.header(&ui, header, log.active.len(), &self.key);
+        let what = if leads.is_empty() { "Active quests" } else { "Quests" };
+        self.pages.header(&ui, header, what, count, &self.key);
         let mut at = header.left_bottom() + vec2(0., GAP);
-        let rows = (log.active.len() - self.pages.hud_page * PER_PAGE).min(PER_PAGE);
-        let first = self.pages.preferred(log);
+        let rows = (count - self.pages.hud_page * PER_PAGE).min(PER_PAGE);
+        let first = self.pages.preferred(log, &leads);
         let mut clicked = None;
-        for (i, id) in self.pages.visible(log).enumerate() {
-            let Some((q, line)) = book.quest(id).zip(book.journal_line(log, id)) else {
+        for (i, id) in self.pages.visible(log, &leads).enumerate() {
+            let lead = leads.iter().find(|l| l.quest.id == id);
+            let line = lead.map_or_else(|| book.journal_line(log, id), |l| Some(self.see(book.person(&l.quest.giver)?)));
+            let Some((q, line)) = book.quest(id).zip(line) else {
                 continue;
             };
             let pinned = self.pages.tracked.as_deref() == Some(id);
-            let active = &log.active[id];
             let focused = first == Some(id);
-            let (brief, status, color) = objective(q, active, &line);
+            let (brief, status, color) = match lead {
+                Some(l) => (line.as_str(), leads::due(l), "value"),
+                None => objective(q, &log.active[id], &line),
+            };
+            let stop = match lead {
+                Some(l) => Some(Destination::Person(&l.quest.giver)),
+                None => book.destination(log, id),
+            };
             let width = area.width() - 28.;
             let limit = detail_limit(area.bottom() - at.y, rows - i, focused);
             let text = (ui.paragraph_height(width, "…", "tip") <= limit)
@@ -178,10 +193,7 @@ impl QuestUi {
                 ui.pips(pin, 1, usize::from(hit.hovered));
             }
             let mut room = area.width() - 54. - ui.text_width(&status, color);
-            if let Some(deg) = book
-                .destination(log, id)
-                .and_then(|stop| compass.bearing(stop))
-            {
+            if let Some(deg) = stop.and_then(|stop| compass.bearing(stop)) {
                 room -= 28.;
                 ui.map_pin(pin + vec2(room + 30., 0.), MapPin::Pointer(deg), 1.);
             }
@@ -291,8 +303,8 @@ mod tests {
     fn tracking_and_folding_share_the_live_log_without_losing_a_page() {
         let mut pages = Pages::default();
         let mut log = QuestLog::default();
-        let rows = |p: &Pages, l: &QuestLog| p.visible(l).map(str::to_owned).collect::<Vec<_>>();
-        assert_eq!(pages.preferred(&log), None);
+        let rows = |p: &Pages, l: &QuestLog| p.visible(l, &[]).map(str::to_owned).collect::<Vec<_>>();
+        assert_eq!(pages.preferred(&log, &[]), None);
         for id in ["a", "b", "c", BADGE_QUEST] {
             log.active.insert(id.to_owned(), Active::default());
         }
@@ -303,15 +315,15 @@ mod tests {
         assert_eq!(rows(&pages, &log), ["c", "a", "b"]);
         pages.folded = true;
         assert!(rows(&pages, &log).is_empty());
-        assert_eq!(pages.preferred(&log), Some("c"));
+        assert_eq!(pages.preferred(&log, &[]), Some("c"));
         pages.folded = false;
         pages.toggle_tracking("c");
-        assert_eq!(pages.preferred(&log), Some(BADGE_QUEST));
+        assert_eq!(pages.preferred(&log, &[]), Some(BADGE_QUEST));
         pages.toggle_tracking("c");
         log.active.remove("c");
         assert_eq!(rows(&pages, &log), [BADGE_QUEST, "a", "b"]);
         log.active.remove(BADGE_QUEST);
-        assert_eq!(pages.preferred(&log), Some("a"));
+        assert_eq!(pages.preferred(&log, &[]), Some("a"));
     }
 
     #[test]
