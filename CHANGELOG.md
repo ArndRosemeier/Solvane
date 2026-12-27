@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.978 (2026-12-27)
+
+- Hyena Gulch in the red desert has a den of dry red earth between dry scrub, instead of a mossy green one between leafy bushes and ferns. Boulder fields and wall remains in dry land grow scrub, too. (0.977 had repaired only the dens at unnamed spots.)
+
 ## 0.977 (2026-12-27)
 
 - Things that were built upside down show again from above: the moss on ruins and ledges, the stone lip of the spring in the Caravan Pool Grotto, the shed dragon skin in the Sky Roost and the attic floor round the hole in Thornwall's roof. The finder that names such things runs in all scene checks.
