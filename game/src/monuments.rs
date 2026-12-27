@@ -4,6 +4,8 @@
 //! loading thread, and spawned whole, with their solids, by the streamed
 //! tile that holds their middle (like the bridges).
 
+#[cfg(test)]
+mod faults;
 mod shell;
 
 use crate::land::Looks;

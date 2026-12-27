@@ -464,14 +464,8 @@ impl PocketAssets {
 
         // 3. Engine procedural rock families (angular jointed granite blocks/slabs,
         //    muted Fen-style mossy granite, organic travertine lips, Concord stone).
-        let granite_boulder = build_all(&[601u32, 602], |&s| {
-            rock_model_with(RockShape::Boulder, s, Some(NaturalLayer::RockFace))
-        })?
-        .into_iter()
-        .map(|r| prepare_rock_lod(r, 1.4))
-        .collect();
-
-        let (granite_slab, granite_block, in_stone) = stones::jointed(textures_dir, &granite_layer)?;
+        let (granite, in_stone) = stones::jointed(textures_dir, &granite_layer)?;
+        let [granite_boulder, granite_slab, granite_block] = granite;
 
         // Pale-Rot Hollow mossy rocks: angular weathered granite Blocks & Slabs with
         // restrained muted Fen-style moss/lichen (never bright neon-green potato blobs).
@@ -1918,6 +1912,9 @@ fn spawn_composed(
             )));
         };
         let (pt, yaw, s) = (pose.pt, pose.yaw, pose.scale);
+        if !is_prop && d.ring.is_some() && placement::on_a_wall(height, pt) {
+            continue;
+        }
         let y = height(pt[0], pt[1]) - d.sink_m * s;
         let mut place = Place::new(pt[0], y, pt[1]).with_yaw_deg(yaw);
         if let Some([pitch, roll]) = pose.tilt {
@@ -2754,11 +2751,12 @@ fn spawn_pale_rot_grove(
         .with_spread(Vec3::new(10.0, 0.75, 10.0))
         .with_velocity(Vec3::new(0.14, 0.06, 0.10))
         .with_velocity_jitter(Vec3::new(0.18, 0.06, 0.18))
-        .with_silhouette(ParticleSilhouette::SoftOrb)
+        // Fainter, wider puffs: as orbs one could count them over the pond.
+        .with_silhouette(ParticleSilhouette::Puff)
         .with_blend(ParticleBlend::Alpha)
-        .with_color(Color::rgba(150, 168, 156, 46))
-        .with_secondary_color(Color::rgba(136, 156, 146, 16))
-        .with_size(2.6)
+        .with_color(Color::rgba(150, 168, 156, 20))
+        .with_secondary_color(Color::rgba(136, 156, 146, 5))
+        .with_size(3.8)
         .with_size_variation(0.4)
         .with_size_over_life(SizeOverLife::FadeInOut)
         .with_lifetime(7.0)

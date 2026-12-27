@@ -10,14 +10,14 @@ const LOOSE: [&str; 3] = ["granite_boulder", "granite_slab", "granite_block"];
 /// The models of a shape by stone and family.
 pub(super) type InStone = BTreeMap<(&'static str, &'static str), Vec<PreparedLod>>;
 
-/// The granite slabs, the granite blocks, and both in the other stones.
+/// The granite boulders, slabs and blocks, and the last two in the other stones.
 pub(super) fn jointed(
     textures_dir: &Path,
     granite: &TextureLayer,
-) -> EngineResult<(Vec<PreparedLod>, Vec<PreparedLod>, InStone)> {
-    let shapes = |shape, seeds: [u32; 3]| build_all(&seeds, |&s| rock_model_with(shape, s, None));
-    let slabs = shapes(RockShape::Slab, [611, 612, 613])?;
-    let blocks = shapes(RockShape::Block, [621, 622, 623])?;
+) -> EngineResult<([Vec<PreparedLod>; 3], InStone)> {
+    let shapes = |shape, seeds: &[u32]| build_all(seeds, |&s| rock_model_with(shape, s, None));
+    let slabs = shapes(RockShape::Slab, &[611, 612, 613])?;
+    let blocks = shapes(RockShape::Block, &[621, 622, 623])?;
     let others = [
         ("granite_slab", &slabs[..], 1.4),
         ("granite_block", &blocks[..], 1.3),
@@ -31,11 +31,12 @@ pub(super) fn jointed(
             })
             .collect::<EngineResult<Vec<_>>>()
     };
-    Ok((
+    let granite = [
+        in_granite(shapes(RockShape::Boulder, &[601, 602])?, 2.0, 1.4)?,
         in_granite(slabs, 2.2, 1.4)?,
         in_granite(blocks, 2.0, 1.3)?,
-        in_stone,
-    ))
+    ];
+    Ok((granite, in_stone))
 }
 
 /// Every loose shape in every stone but granite, which the plain families are.

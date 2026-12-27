@@ -3862,6 +3862,17 @@ impl Land {
         Trodden::of(roles, snow)
     }
 
+    /// What a small place lays on the ground at (x, z), and how thickly. Grit
+    /// and trodden earth lie on level ground: a steep wall keeps its rock.
+    fn pocket_paint(&self, x: f32, z: f32) -> Option<(PocketPaint, f32)> {
+        let (kind, strength) = self.pockets.as_ref()?.paint_at(x, z)?;
+        if !matches!(kind, PocketPaint::Gravel | PocketPaint::Trodden) {
+            return Some((kind, strength));
+        }
+        let level = 1.0 - smoothstep(0.7, 1.4, self.slope(x, z));
+        (level > 0.0).then_some((kind, strength * level))
+    }
+
     /// Whether (x, z) is cleared of wild trees/rocks by a micro-recipe pocket or wayfinding post.
     fn pocket_clear(&self, x: f32, z: f32) -> bool {
         self.pockets.as_ref().is_some_and(|p| p.clear_trees(x, z))
@@ -4836,7 +4847,7 @@ impl WorldGenerator for Land {
         }
         if let (Some(layers), Some((kind, strength))) = (
             self.pocket_layers,
-            self.pockets.as_ref().and_then(|p| p.paint_at(x, z)),
+            self.pocket_paint(x, z),
         ) {
             lay_pocket(&mut w, layers.in_region(region_roles, self.trodden(region_roles, x, z)), kind, strength, x, z);
         }

@@ -3258,7 +3258,8 @@
           "count": 6,
           "scale": [0.5, 0.9],
           "tilt_deg": 20,
-          "sink_m": 0.3
+          "sink_m": 0.3,
+          "tint": [206, 188, 164]
         },
         {
           "what": "lod:granite_block",
@@ -3863,7 +3864,7 @@
           "sink_m": 0.1
         },
         {
-          "what": "lod:granite_boulder",
+          "what": "lod:granite_block",
           "at": [0, 0],
           "ring": [5, 14],
           "count": 7,
@@ -3873,7 +3874,7 @@
           "sink_m": 0.6
         },
         {
-          "what": "lod:granite_boulder",
+          "what": "lod:granite_block",
           "at": [-22, 10],
           "ring": [3, 9],
           "count": 5,
@@ -3883,7 +3884,7 @@
           "sink_m": 0.5
         },
         {
-          "what": "lod:granite_boulder",
+          "what": "lod:granite_block",
           "at": [18, -14],
           "ring": [3, 8],
           "count": 4,
