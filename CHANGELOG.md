@@ -2,13 +2,22 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.961 (2026-12-27)
+## 0.962 (2026-12-27)
 
 - **No stones float over the sea floor.** The big rock in the middle of a reef could stay away, and the blocks and corals on it hung
   in the water. It is now laid the same way as they are, so they come and go together. Two small corals at the edge of the
   Copper Gardens that hung a little are rooted.
 - **Fireflies stay out of the water.** By night, fireflies, midges and moths also flew below the surface. They keep above it now.
 - If a thing is ever missing from the picture again, the game's log names it and the step at which it got lost.
+
+## 0.961 (2026-12-27)
+
+- **Climbing out of a ladder has a move of its own.** At the top of the sewer ladders the climber went on climbing in the air, with
+  no rungs left to hold. Now one takes hold of a post beside the hatch, puts a foot up on the edge, steps over and stands. The two
+  posts are new: they stand up out of the ladder's rails when the hatch opens, and slide back in when it shuts.
+- **And getting on from above is the same move backwards:** walk straight at the ladder from the side one gets off on, and one takes
+  hold of the post and steps down onto the rungs. The weapon stays on the back until one stands.
+- It is fitted to the size of every people, so a halfling reaches the post as a giantkin does. Companions and other players do it too.
 
 ## 0.960 (2026-12-27)
 
