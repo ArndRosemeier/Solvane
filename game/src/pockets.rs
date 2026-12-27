@@ -2653,7 +2653,7 @@ fn spawn_pale_rot_grove(
             Place::new(pt[0], y - 0.08, pt[1])
                 .with_yaw_deg(rng.range([0.0, 360.0]))
                 .with_scale(rng.range([0.72, 1.25]))
-                .with_tint(rgb(132, 146, 108)),
+                .with_tint(rgb(196, 206, 170)),
         );
     }
     for i in 0..16 {
@@ -2873,10 +2873,10 @@ fn spawn_updraft_monoliths(
     let ledge_id = world.spawn_lod_prepared(assets.sheared_ring_terrace_ledge.clone())?;
     world.set_lod_places(ledge_id, &[terrace_place])?;
 
-    // Generous grass/fern tufts sprouting through court joints, missing-block gaps & rim.
-    let dry_tuft = rgb(138, 146, 88);
-    for i in 0..42 {
-        let a = i as f32 * TAU / 42.0 + rng.range([-0.08, 0.08]);
+    // Fern tufts sprouting through court joints, missing-block gaps & rim (no
+    // reeds: nothing here is wet, and the land's own grass grows on the steps).
+    for i in 0..18 {
+        let a = i as f32 * TAU / 18.0 + rng.range([-0.08, 0.08]);
         let rad = match i % 5 {
             0 => 2.85,
             1 => 5.38,
@@ -2886,24 +2886,13 @@ fn spawn_updraft_monoliths(
         };
         let pt = p.world_xz(a.cos() * rad, a.sin() * rad);
         let y = height(pt[0], pt[1]);
-        if i % 3 == 0 {
-            batch.lod(
-                "fern",
-                i,
-                Place::new(pt[0], y - 0.04, pt[1])
-                    .with_yaw_deg(rng.range([0.0, 360.0]))
-                    .with_scale(rng.range([0.38, 0.68])),
-            );
-        } else {
-            batch.lod(
-                "reed",
-                i,
-                Place::new(pt[0], y - 0.05, pt[1])
-                    .with_yaw_deg(rng.range([0.0, 360.0]))
-                    .with_stretch(Vec3::new(0.48, rng.range([0.22, 0.40]), 0.48))
-                    .with_tint(dry_tuft),
-            );
-        }
+        batch.lod(
+            "fern",
+            i,
+            Place::new(pt[0], y - 0.04, pt[1])
+                .with_yaw_deg(rng.range([0.0, 360.0]))
+                .with_scale(rng.range([0.38, 0.68])),
+        );
     }
 
     // Weathered limestone rubble chunks scattered beside missing seat/ring blocks
@@ -3449,36 +3438,22 @@ fn spawn_wildfire_scar(
         );
     }
 
-    // Returning pioneer bracken ferns & golden grass tufts along the outer margins.
-    let meadow_straw = rgb(178, 166, 108);
-    let dry_olive = rgb(138, 146, 98);
-    for i in 0..36 {
+    // Returning pioneer bracken ferns along the outer margins.
+    let dry_olive = rgb(188, 194, 140);
+    for i in 0..22 {
         let side = if i % 2 == 0 { 1.0 } else { -1.0 };
         let lx = side * rng.range([r * 0.44, r * 0.96]);
         let lz = rng.range([-long_r * 0.82, long_r * 0.82]);
         let pt = p.world_xz(lx, lz);
         let y = height(pt[0], pt[1]);
-        if i % 2 == 0 {
-            batch.lod(
-                "fern",
-                i,
-                Place::new(pt[0], y - 0.04, pt[1])
-                    .with_yaw_deg(rng.range([0.0, 360.0]))
-                    .with_scale(rng.range([0.55, 0.92]))
-                    .with_tint(dry_olive),
-            );
-        } else {
-            let w = rng.range([0.42, 0.68]);
-            let h = rng.range([0.34, 0.56]);
-            batch.lod(
-                "reed",
-                i,
-                Place::new(pt[0], y - 0.05, pt[1])
-                    .with_yaw_deg(rng.range([0.0, 360.0]))
-                    .with_stretch(Vec3::new(w, h, w))
-                    .with_tint(meadow_straw),
-            );
-        }
+        batch.lod(
+            "fern",
+            i,
+            Place::new(pt[0], y - 0.04, pt[1])
+                .with_yaw_deg(rng.range([0.0, 360.0]))
+                .with_scale(rng.range([0.55, 0.92]))
+                .with_tint(dry_olive),
+        );
     }
     Ok(())
 }
