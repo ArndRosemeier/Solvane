@@ -266,9 +266,14 @@ fn clad(w: &Warren, realm: &Realm, sheaf: &Sheaf, batches: &mut Batch) -> Engine
             if !bare(x, z) {
                 top = top.min(ceiling(x, z, r));
             }
+            let foot = h - fall * 1.5 - 4. * r;
+            top = under_covered_ways(w, Vec2::new(x, z), r, [foot, top]);
+            if top < foot + r {
+                continue;
+            }
             let part = ((dz.atan2(dx) / TAU + 0.5) * PARTS as f32) as usize % PARTS;
             let shade = dimmed(basalt(), rng.range([0.5, 1.]));
-            column(&mut parts[part], v(dx, h - fall * 1.5 - 4. * r, dz), top, r, shade, &mut rng)?;
+            column(&mut parts[part], v(dx, foot, dz), top, r, shade, &mut rng)?;
         }
     }
     for mut m in parts {
@@ -276,6 +281,25 @@ fn clad(w: &Warren, realm: &Realm, sheaf: &Sheaf, batches: &mut Batch) -> Engine
         batches.push((m.prepare(), vec![Place::new(realm.at[0], 0., realm.at[1])]));
     }
     Ok(())
+}
+
+/// How high a column from `foot` to `top` may stand: under the floor of a way
+/// with a roof that it would stand in. (The land's height does not show such a
+/// way.)
+fn under_covered_ways(w: &Warren, at: Vec2, r: f32, [foot, top]: [f32; 2]) -> f32 {
+    let mut top = top;
+    for p in &w.file().pieces {
+        let PieceKind::Tunnel { points, width_m, height_m, .. } = &p.kind else { continue };
+        for leg in points.windows(2) {
+            let [a, b] = [leg[0], leg[1]].map(Vec3::from_array);
+            let t = ((v(at.x, a.y, at.y) - a).dot(b - a) / (b - a).length_squared().max(1e-6)).clamp(0., 1.);
+            let near = a + (b - a) * t;
+            if flat::dist(near, [at.x, at.y]) < width_m * 0.5 + r && foot < near.y + height_m {
+                top = top.min(near.y - 0.35);
+            }
+        }
+    }
+    top
 }
 
 /// The floors: the heads of worn columns, side by side, wherever a way of the

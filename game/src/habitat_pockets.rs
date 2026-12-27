@@ -28,7 +28,8 @@ use solvane_areas::places::{HabitatPocketPlan, ResolvedHabitatPocket, ResolvedHa
 use solvane_areas::Piece;
 
 use crate::land::{add_box, Footing, Looks, Models, WallSet};
-use crate::pockets::PocketAssets;
+use crate::pockets::{PocketAssets, POCKET_PROP_FILES};
+use crate::prop_bodies::{CampProps, PropBodies};
 
 pub use perch_rocks::{rock_top, settle_perches};
 
@@ -159,7 +160,7 @@ struct PreparedStructure {
 /// `World::spawn_lod_prepared` without main-thread decoding or mesh generation.
 pub struct PreparedHabitatModels {
     /// The bodies of props that are read off their parts.
-    prop_bodies: BTreeMap<&'static str, Vec<Footing>>,
+    prop_bodies: PropBodies,
     /// Loaded multi-material `.glb` props by key, kept here so `camps::dress`
     /// can reuse them without re-reading disk on the main thread.
     pub(crate) props: BTreeMap<&'static str, Vec<PreparedMesh>>,
@@ -221,22 +222,6 @@ pub struct HabitatModels {
     concord_stubs: Vec<BakedStructure>,
     /// What of each rock stops a walker, read off its own shape.
     bodies: BTreeMap<LodId, Footing>,
-}
-
-/// Props one walks through on purpose: flowers, webs, bones, fungi.
-const SOFT_PROPS: [&str; 6] =
-    ["meadow_wildflowers", "spider_web_funnel", "spider_cocoon", "roost_nest", "bone_pile", "shelf_fungi"];
-
-/// The bodies of what has ways into it or lies about at any turn. The other
-/// props are given a post or a box where they are put.
-fn prop_bodies(props: &BTreeMap<&'static str, Vec<PreparedMesh>>) -> BTreeMap<&'static str, Vec<Footing>> {
-    [("den_mouth", 0.3), ("fallen_giant_trunk", 0.4), ("concord_column_base", 0.3), ("concord_column_drum", 0.3)]
-        .into_iter()
-        .map(|(key, cell)| {
-            let parts = props.get(key).map_or(&[][..], |p| p);
-            (key, parts.iter().map(|m| crate::land::made_body(m.built(), cell)).collect())
-        })
-        .collect()
 }
 
 /// A rock as the loading thread makes it: its levels of detail and its body.
@@ -751,7 +736,7 @@ impl PreparedHabitatModels {
         let concord_stubs = (0..3).map(|v| build_concord_wall_stub(looks, v)).collect::<EngineResult<_>>()?;
 
         Ok(Self {
-            prop_bodies: prop_bodies(&props),
+            prop_bodies: PropBodies::of_files(&[HABITAT_PROP_FILES, POCKET_PROP_FILES].concat(), &props)?,
             props,
             mossy_boulder,
             mossy_slab,
@@ -772,8 +757,8 @@ impl PreparedHabitatModels {
 
     /// Take the prepared multi-material `.glb` props map for camp stages
     /// (`camps::dress`), cloning only the lightweight handles needed.
-    pub(crate) fn clone_props(&self) -> BTreeMap<&'static str, Vec<PreparedMesh>> {
-        self.props.clone()
+    pub(crate) fn clone_props(&self) -> CampProps {
+        CampProps { meshes: self.props.clone(), bodies: self.prop_bodies.clone() }
     }
 }
 
@@ -782,7 +767,7 @@ impl HabitatModels {
     pub fn register(world: &mut World, prepared: PreparedHabitatModels) -> EngineResult<Self> {
         let mut bodies = BTreeMap::new();
         let mut reg_prop = |key: &'static str, dist: f32| -> EngineResult<Vec<LodId>> {
-            let soft = SOFT_PROPS.contains(&key);
+            let soft = crate::prop_bodies::soft(key);
             let parts = prepared.props.get(key).cloned().ok_or_else(|| {
                 EngineError::InvalidValue(format!("missing prepared habitat prop '{key}'"))
             })?;

@@ -2,6 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.948 (2026-12-27)
+
+- **Things are as solid as they look.** In camps, small places and dungeons nearly every prop stops a walker now: carts,
+  crates, statues, tables, beams, standing stones. Before, a prop had a body only where somebody had typed one in.
+  Curtains, straw, nets, bones and small plants still give way.
+- In dungeons the built stone and timber does too: ribs, carved fronts, arms of statues and beams that stood out of the
+  wall used to let you through.
+- So do the carved landmarks of the cities, the terraces and great trees of Sylvaris and the cellars of the Athenaeum.
+  Doors, stairs and ways stay clear.
+- A dozen creatures and one chest that stood inside such a thing stand beside it now, and every way through the dungeons was
+  walked again to make sure nothing shuts it.
+
 ## 0.947 (2026-12-27)
 
 - **The shirt stays under the leather jerkin.** When you ran or swung a staff, slivers of the shirt showed through the

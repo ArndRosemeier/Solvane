@@ -239,7 +239,7 @@ pub(super) struct PlayLoop {
     pub(super) patrol_walk_stalls: u32,
     pub(super) paused: bool,
     pub(super) peer: Option<Peer>,
-    pub(super) pending_camps: Option<Option<BTreeMap<&'static str, Vec<engine::mesh::PreparedMesh>>>>,
+    pub(super) pending_camps: Option<Option<solvane_game::prop_bodies::CampProps>>,
     pub(super) persona: solvane_rules::save::Persona,
     pub(super) pet_demo: bool,
     pub(super) pet_ui: solvane_game::pet_ui::PetUi,

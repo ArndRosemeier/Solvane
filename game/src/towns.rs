@@ -880,6 +880,10 @@ impl MapTowns {
         };
         landmarks::circle::prepare(id, &self.land, &mut art)?;
         self.towns[k].architecture.prepare(plan, &planned.spans, work, &mut art)?;
+        if let Some(art) = &mut art {
+            let town = town_solids_on(plan, look.interiors, &height);
+            art.close_gaps(town, &self.land)?;
+        }
         if let Some(h) = &art {
             lights.cottage_lamps.extend_from_slice(&h.lamps);
             lights.lanterns.extend_from_slice(&h.lanterns);

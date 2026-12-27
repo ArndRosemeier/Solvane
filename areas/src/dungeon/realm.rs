@@ -6,7 +6,7 @@
 //! The world has one set of places, so fights, camps, sight and co-op need
 //! nothing of their own there. What the realm has instead of Solvane's sky is
 //! the game's part.
-use super::{fbm2, smoothstep, Warren, WarrenError};
+use super::{chamber_to_map, fbm2, smoothstep, PieceKind, Warren, WarrenError};
 use crate::noise::Rng;
 use crate::world::P2;
 use serde::Deserialize;
@@ -246,6 +246,34 @@ impl Warren {
         Some(self.shape_height(x, z, r.height(self.file.seed, x, z)))
     }
 
+    /// Whether whoever keeps to the ways of the dungeon can come within
+    /// `reach_m` of `p`. Outside a realm that is everywhere; in one the city
+    /// and the mountains stand beyond lava that nobody crosses.
+    pub fn walks_near(&self, p: [f32; 3], reach_m: f32) -> bool {
+        let far = |points: &[[f32; 3]], high_m: f32| {
+            let floors = points.iter().map(|q| q[1]);
+            p[1] < floors.clone().fold(f32::MAX, f32::min) - reach_m || p[1] > floors.fold(f32::MIN, f32::max) + high_m + reach_m
+        };
+        let along = |points: &[[f32; 3]], wide_m: f32| {
+            points.windows(2).any(|w| off_way([p[0], p[2]], [w[0][0], w[0][2]], [w[1][0], w[1][2]]) < wide_m * 0.5 + reach_m)
+        };
+        if !self.realm().is_some_and(|r| r.holds(p[0], p[2])) {
+            return true;
+        }
+        self.file.pieces.iter().any(|d| match &d.kind {
+            PieceKind::Tunnel { points, width_m, height_m, .. } => !far(points, *height_m) && along(points, *width_m),
+            PieceKind::Cut { points, width_m } => !far(points, 0.) && along(points, *width_m),
+            PieceKind::Chamber { at, size, yaw_deg, .. } => {
+                let (x, z) = chamber_to_map(-yaw_deg, [p[0] - at[0], p[2] - at[2]]);
+                let off = [x.abs() - size[0], z.abs() - size[2]].map(|v| v.max(0.));
+                !far(&[*at], size[1]) && off[0].hypot(off[1]) < reach_m
+            }
+            PieceKind::Shaft { at, radius_m, ramp_from_y, .. } => {
+                !far(&[*at], ramp_from_y - at[1]) && flat::dist(*at, p) < radius_m + reach_m
+            }
+        })
+    }
+
     /// The realm's lava, for feet at `p` that no bridge carries.
     pub(super) fn realm_lava(&self, p: [f32; 3]) -> Option<f32> {
         let r = self.realm()?;
@@ -323,5 +351,26 @@ mod tests {
         let [x, _, z] = r.keeper.at;
         assert!((veil.realm_height(x, z).unwrap() - r.keeper.at[1]).abs() < 0.2);
         assert!(flat::dist(r.keeper.at, r.back.at) > 8.);
+    }
+
+    /// The ring's keeper, every room and every bridge lie by the ways; the
+    /// city in the lava and the mountains round it do not.
+    #[test]
+    fn the_ways_of_a_realm_are_near_and_its_far_land_is_not() {
+        let dir = solvane_base::repo::data().join("dungeons");
+        let veil = Warren::load(&dir, "veil_of_flame").unwrap();
+        let r = veil.realm().unwrap();
+        assert!(veil.walks_near(r.keeper.at, 1.) && veil.walks_near(r.back.at, 1.));
+        for c in &veil.file().crossings {
+            let mid = [0, 1, 2].map(|k| (c.from[k] + c.to[k]) * 0.5);
+            assert!(veil.walks_near(mid, 1.), "{mid:?}");
+            assert!(!veil.walks_near([mid[0], r.lava_m - 30., mid[2]], 12.));
+        }
+        for d in (0..12).map(|k| flat::toward(k as f32 * 30.)) {
+            let far = [r.at[0] + d[0] * r.ring_m, r.crest_m, r.at[1] + d[1] * r.ring_m];
+            assert!(!veil.walks_near(far, 12.), "{far:?}");
+        }
+        // (The gate stands in the world everyone walks in.)
+        assert!(veil.walks_near(r.gate.at, 0.));
     }
 }
