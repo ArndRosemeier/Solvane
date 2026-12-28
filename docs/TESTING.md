@@ -1206,7 +1206,9 @@ results usually match the PC's, just slower).
 - **At most 2 runs at once.** A benchmark or frame-rate run must run alone.
 - **Mute.** Test runs never make a sound. Demo and verify runs are muted by themselves; any other
   run sets `SOLVANE_MUTE=1`. `SOLVANE_MUTE=0` only when hearing it is the point and Arnd knows.
-- **Tidy up**: delete temporary folders, worktrees and throwaway saves after the run.
+- **Tidy up**: delete temporary folders, worktrees and throwaway saves after the run. A worktree's
+  `target` folder is 5 GB and more. `start.bat` keeps the one in Arnd's own checkout small
+  (`tools/tidy.ps1`): what the current game does not use goes once it is a day old.
 - Slow tests and verify runs are the slow suite: run them for your change; the check before a
   merge (`tools/check.py`) never does (see "Tests and the check before merging" in `AGENTS.md`).
 

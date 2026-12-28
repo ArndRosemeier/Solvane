@@ -70,6 +70,26 @@ function Update-Checkout([string] $dir, [string] $label, [bool] $detachIfDiverge
     }
 }
 
+# Clears away what earlier versions left behind: in the target folder (tools\tidy.ps1), and in
+# cargo's own store, where every Engine version of the past lies unpacked (0.4 GB each) for a month.
+# Here they go after a week without use; whoever still needs one gets it back from cargo by itself.
+# $parts: what cargo said it built. A failure only costs disk space, so the game starts all the same.
+function Remove-OldBuilds([string[]] $parts) {
+    Say "Removing old build files (the first time this can take a few minutes)"
+    try { & (Join-Path $PSScriptRoot 'tidy.ps1') -Target (Join-Path $repo 'target') -Built $parts -Bin 'solvane' }
+    catch { Warn "Old build files could not be removed: $_" }
+
+    # Cargo cleans its store at the end of a `fetch` when nobody else is using it. The age is a
+    # setting that cargo still calls unstable, which RUSTC_BOOTSTRAP lets this one call use.
+    $before = $env:RUSTC_BOOTSTRAP
+    $env:RUSTC_BOOTSTRAP = '1'
+    Push-Location $repo
+    & $cargo -Zgc --config "cache.auto-clean-frequency='always'" --config "cache.global-clean.max-git-co-age='7 days'" fetch --locked --quiet
+    if ($LASTEXITCODE -ne 0) { Warn "Cargo could not clear its store of old Engine versions (see above)." }
+    Pop-Location
+    $env:RUSTC_BOOTSTRAP = $before
+}
+
 # While this Solvane runs (the server of start-server.bat, or the game itself) Windows does not let
 # it be rebuilt. The game then starts as it is, which is also the version that server lets in.
 $exe = Join-Path $repo 'target\release\solvane.exe'
@@ -89,11 +109,12 @@ if ($running) {
 if (-not $running) {
     Say "Building the game (release; the first build takes several minutes)"
     Push-Location $repo
-    & $cargo build --release -p solvane_game --bin solvane
+    $parts = & $cargo build --release -p solvane_game --bin solvane --message-format=json-render-diagnostics
     $built = $LASTEXITCODE
     Pop-Location
     if ($built -ne 0) { Fail "The build failed (see the messages above). Send a screenshot of this window to Claude." }
     if (-not (Test-Path $exe)) { Fail "The build finished but $exe is missing." }
+    Remove-OldBuilds $parts
 }
 
 if ($problems.Count -gt 0) {
