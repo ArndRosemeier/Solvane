@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 1.009 (2026-12-28)
+
+- **The stairs in Cinderwick's inn can be used** (Engine 0.627), and so can those in every other open house. Unseen
+  bodies from the railing and the beams stood in the flight, so one hung at the first step or halfway down. The
+  flight is clear now, the steps are walked as a smooth slope, the railing holds, and the inn's stairs are half a
+  metre wider.
+
 ## 1.008 (2026-12-28)
 
 - **No more steps on level ground in the woods** (Engine 0.626). Feet were set down on top of every fern, sprig and

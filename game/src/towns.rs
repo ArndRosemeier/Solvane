@@ -26,6 +26,8 @@ mod courts;
 mod effects;
 mod moment;
 mod openings;
+#[cfg(test)]
+mod inn_stairs;
 mod wear;
 #[cfg(test)]
 mod district_tests;
