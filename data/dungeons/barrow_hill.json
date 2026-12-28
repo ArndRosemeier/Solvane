@@ -45,11 +45,9 @@
     {"name": "The Chief’s House", "levels": [8, 9], "pieces": ["chiefs_house", "root_hall_to_chiefs_house"]}
   ],
   "fittings": [
-    {"kind": "mark", "id": "bog_withies", "at": [-372.5, 47, -1090], "name": "The chief’s door", "label": "Untie the withies", "lever": 165},
-    {"kind": "door", "id": "chiefs_door", "at": [-396, 47.2, -1060], "yaw": 80, "key": "bog_withies", "name": "The chief’s door"},
-    {"kind": "mark", "id": "robbers_prop", "at": [-424, 45, -1055], "name": "Robbers’ dig", "label": "Knock out the prop", "lever": 180},
-    {"kind": "door", "id": "robbers_boards", "at": [-309, 52.8, -1033.2], "yaw": 60, "key": "robbers_prop", "name": "Robbers’ dig"},
-    {"kind": "mark", "id": "barrow_robber", "at": [-284.5, 53, -1055.5], "name": "Scratched with a spade · Dont take the pot. The pot is a list.", "label": "Read the scratches"},
+    {"kind": "door", "id": "chiefs_door", "at": [-396, 47.2, -1060], "yaw": 80, "name": "The chief’s door", "opens": "hand", "blows": 3, "look": "withies", "open": "Cut the withies", "says": "The door swings in. Two shapes sit up in the dark.", "rouses": "bh_guard"},
+    {"kind": "door", "id": "robbers_boards", "at": [-309, 52.8, -1033.2], "yaw": 109, "name": "Robbers’ dig", "opens": "hand", "from": "behind", "blows": 3, "look": "boards", "open": "Kick the boards in", "shut": "Boarded up in a hurry, and from the inside", "says": "The last board gives."},
+    {"kind": "mark", "id": "barrow_robber", "at": [-284.5, 53, -1055.5], "yaw": -50, "name": "Scratched with a spade · Dont take the pot. The pot is a list.", "label": "Read the scratches", "on": "slab"},
     {"kind": "cache", "id": "barrow_cart", "at": [-322, 51, -1099], "name": "Under the Wagon Seat", "yaw": 20},
     {"kind": "cache", "id": "barrow_bog", "at": [-371, 47, -1098], "name": "Bog Butter Box", "yaw": -60},
     {"kind": "cache", "id": "barrow_chief", "at": [-428, 45, -1070], "name": "Grave Goods", "yaw": 60}

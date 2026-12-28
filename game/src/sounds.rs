@@ -26,6 +26,7 @@ use crate::host::{Event, Host};
 use crate::intent::PlayerId;
 use engine::prelude::*;
 use serde::Deserialize;
+use solvane_areas::dungeon::DoorLook;
 use solvane_base::flat;
 use solvane_rules::data::{Ability, DamageType, StatMod, StatusDef, TargetKind, Who};
 use solvane_rules::fight::{Cause, Fight, FightEvent, MissKind, MoveKind, Side};
@@ -491,10 +492,20 @@ pub struct SoundBook {
     /// The HUD's sounds, by name ([`UI_SOUNDS`]).
     pub ui: BTreeMap<String, String>,
     pub portals: PortalSounds,
+    /// Doors of dungeons, by what they are made of. Every look has a line.
+    pub doors: BTreeMap<DoorLook, DoorSounds>,
     /// World events, by the moment ([`crate::events`]).
     pub events: EventSounds,
     pub animals: AnimalSounds,
     pub ambience: Ambience,
+}
+
+/// A dungeon door as it opens, and under a blow that does not open it yet.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DoorSounds {
+    pub gives: String,
+    pub struck: String,
 }
 
 /// What a world event sounds like, and when.
@@ -891,6 +902,15 @@ impl SoundBook {
                 out.push(format!("ui.{k}: the game never asks for it"));
             }
         }
+        for look in DoorLook::ALL {
+            match self.doors.get(&look) {
+                Some(d) => {
+                    w!(format!("doors.{look:?}.gives"), &d.gives);
+                    w!(format!("doors.{look:?}.struck"), &d.struck);
+                }
+                None => out.push(format!("doors: no line for {look:?}")),
+            }
+        }
         for (place, set) in self.events.sets().into_iter().chain(self.portals.sets()) {
             w!(place, set);
         }
@@ -1135,6 +1155,12 @@ impl SoundBook {
                 } else {
                     "error"
                 }));
+            }
+            Event::DoorShut { who, .. } if *who == own => out.push(ui("not_ready")),
+            Event::DoorStruck { who, look, .. } => out.extend(at_player(*who, &self.doors[look].struck)),
+            // One that opened by itself is heard by nobody in particular.
+            Event::DoorGave { who: Some(who), look, bites: false, .. } => {
+                out.extend(at_player(*who, &self.doors[look].gives));
             }
             Event::ItemRefused { who, .. } | Event::QuestRefused { who, .. } if *who == own => {
                 out.push(ui("error"));

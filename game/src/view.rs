@@ -58,7 +58,7 @@ pub struct HudView {
     /// A place name fading in and out as the player arrives.
     pub banner: Option<Banner>,
     /// The last refusal or slip, for a short line ("You are in the air").
-    pub refusal: Option<(&'static str, f32)>,
+    pub refusal: Option<(std::borrow::Cow<'static, str>, f32)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -130,10 +130,13 @@ pub fn hud(host: &Host, who: PlayerId) -> Option<HudView> {
                 });
             }
             Event::Refused { who: w, why } if *w == who && refusal.is_none() && a < 2.0 => {
-                refusal = Some((why.message(), a));
+                refusal = Some((why.message().into(), a));
+            }
+            Event::DoorShut { who: w, words } if *w == who && refusal.is_none() && a < 3.5 => {
+                refusal = Some((words.clone().into(), a));
             }
             Event::Slipped { who: w } if *w == who && refusal.is_none() && a < 2.0 => {
-                refusal = Some(("You lose your grip!", a));
+                refusal = Some(("You lose your grip!".into(), a));
             }
             _ => {}
         }
@@ -1128,6 +1131,9 @@ fn service_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
         }
         Event::CacheLooted { who: w, name, .. } if *w == who => {
             return Some((format!("You loot {name}"), Tone::Reward));
+        }
+        Event::DoorGave { words, bites, .. } if !words.is_empty() => {
+            return Some((words.clone(), if *bites { Tone::Notice } else { Tone::Reward }));
         }
         Event::ProgressKeyFound {
             who: w,

@@ -63,12 +63,11 @@
     ]
   },
   "fittings": [
-    {"kind": "door", "id": "hall_thrall_gate", "at": [4812, 96, -6382.8], "name": "Oath-Table bar", "key": "hall_thrall_bar", "yaw": 95},
-    {"kind": "mark", "id": "hall_thrall_bar", "at": [4876.4, 96, -6389.0], "name": "Oath-Table bar", "label": "Lift the bar of the thralls’ stair", "lever": 59},
-    {"kind": "door", "id": "hall_vault_door", "at": [4835.5, 84, -6438.4], "name": "Hrungnir’s vault key", "key": "hall_vault_key", "boss": "war_smith_hrungnir", "yaw": 106},
-    {"kind": "mark", "id": "hall_toll", "at": [4699.0, 90, -6403.6], "name": "Porter’s tally · Nineteen skulls on the shelves. Room left for one more, and Torvald has measured the hook.", "label": "Read the porter’s tally"},
+    {"kind": "door", "id": "hall_thrall_gate", "at": [4812, 96, -6382.8], "yaw": 95, "name": "Oath-Table bar", "opens": "hand", "from": "front", "look": "planks", "open": "Heave up the bar", "shut": "Barred with something the size of a tree. The giants’ side has the handle."},
+    {"kind": "door", "id": "hall_vault_door", "at": [4835.5, 84, -6438.4], "yaw": 106, "name": "Hrungnir’s vault key", "key": "hall_vault_key", "boss": "war_smith_hrungnir", "open": "Turn Hrungnir’s key", "shut": "Runesteel, and locked. War-Smith Hrungnir carries the key.", "says": "The lock turns. So does whatever is in there.", "rouses": "hall_runesteel_vault"},
+    {"kind": "mark", "id": "hall_toll", "at": [4699.0, 90, -6403.6], "yaw": -145, "name": "Porter’s tally · Nineteen skulls on the shelves. Room left for one more, and Torvald has measured the hook.", "label": "Read the porter’s tally", "on": "board"},
     {"kind": "mark", "id": "hall_collar", "at": [4820.0, 84, -6419.0], "name": "Pattern plate · A mammoth’s collar, drawn to scale. The breaking rune is struck on the inside, where no herdsman would see it.", "label": "Study the pattern plate"},
-    {"kind": "mark", "id": "hall_oath", "at": [4894.2, 96, -6385.4], "name": "The Oath Table · One rune in the ring has been cut away. The stone round it is still warm.", "label": "Trace the missing rune"},
+    {"kind": "mark", "id": "hall_oath", "at": [4894.2, 96, -6385.4], "yaw": -60, "name": "The Oath Table · One rune in the ring has been cut away. The stone round it is still warm.", "label": "Trace the missing rune", "on": "slab"},
     {"kind": "cache", "id": "hall_shelf", "at": [4704.0, 90, -6419.5], "name": "Porter’s Tooth-Box", "yaw": -56},
     {"kind": "cache", "id": "hall_bastion", "at": [4737.5, 106, -6372.0], "name": "Ballista Pin", "yaw": -42},
     {"kind": "cache", "id": "hall_den", "at": [4732.5, 86, -6423.0], "name": "Gnawed Saddlebag", "yaw": 129},

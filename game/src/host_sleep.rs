@@ -157,7 +157,7 @@ impl Host {
                     })
                     .fold(f32::INFINITY, f32::min)
             };
-            let out = camp.out(self.hour, self.time_s());
+            let out = camp.out(self.hour, self.time_s()) && self.mimic_out(c);
             if camp.watch.is_some() && out {
                 // Keep one persistent camp and its save IDs. Each post can
                 // sleep independently, even with a player at another gate.
@@ -365,7 +365,7 @@ impl Host {
         self.emit(Event::MobGone { unit });
     }
 
-    fn wake_camp(&mut self, c: usize) {
+    pub(super) fn wake_camp(&mut self, c: usize) {
         if self.is_lazy_camp(c) {
             self.materialize_camp(c);
             self.set_camp_asleep(c, false);

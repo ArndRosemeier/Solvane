@@ -19,8 +19,7 @@
   {"id": "dome_north", "at": [1602.2, 2137.8], "level": -39.35, "radius_m": 17}
  ],
  "fittings": [
-  {"kind": "mark", "id": "sink_root_wheel", "at": [1470.5, -29.2, 2142.5], "name": "Peat-cutters’ windlass", "label": "Wind up the root gate", "lever": 50},
-  {"kind": "door", "id": "sink_root_gate", "at": [1492.5, -12, 2173], "name": "Root gate", "key": "sink_root_wheel", "yaw": 10},
+  {"kind": "door", "id": "sink_root_gate", "at": [1492.5, -12, 2173], "yaw": 10, "name": "Root gate", "opens": "hand", "from": "front", "blows": 3, "look": "roots", "open": "Hack at the roots", "shut": "Roots, packed solid. They grow out of the other side.", "says": "The last root curls away."},
   {"kind": "cache", "id": "sink_cutters_box", "at": [1419, -16, 2121], "name": "Peat-Cutters’ Box", "yaw": 45},
   {"kind": "cache", "id": "sink_boat_locker", "at": [1539.55, -32, 2112], "name": "Boat Locker", "yaw": -40},
   {"kind": "mark", "id": "sink_sleeper", "at": [1473, -25, 2091], "name": "The sleeper · Skin like a saddle, a cord round the neck, a last meal of barley. He was put here with care, by people who wanted something back.", "label": "Look at the sleeper"}

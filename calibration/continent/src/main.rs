@@ -818,6 +818,7 @@ fn add_showcase_camp_stages(
                 perches: Vec::new(),
                 roam: Vec::new(),
                 window: None,
+                poses_as: None,
             });
         }
     }
@@ -854,6 +855,7 @@ fn add_showcase_camp_stages(
                     perches: Vec::new(),
                     roam: Vec::new(),
                     window: None,
+                    poses_as: None,
                 });
             }
         }
@@ -894,6 +896,7 @@ fn add_showcase_camp_stages(
                     perches: Vec::new(),
                     roam: Vec::new(),
                     window: None,
+                    poses_as: None,
                 });
             }
         }

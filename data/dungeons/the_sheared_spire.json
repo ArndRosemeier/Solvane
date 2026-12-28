@@ -63,12 +63,11 @@
   {"id": "drain_stair", "kind": "tunnel", "points": [[-1175.4, 16.4, 1911.8], [-1172.1, 17.2, 1918.6], [-1175.5, 19.9, 1926.0], [-1168.0, 23.0, 1931.5], [-1163.0, 24.9, 1929.0], [-1151.9, 26, 1926.9]], "width_m": 5, "height_m": 5, "way": {"section": "barrel"}}
  ],
  "fittings": [
-  {"kind": "mark", "id": "spire_drain_wheel", "at": [-1182.1, 17.2, 1914.9], "name": "Drain-gate wheel", "label": "Turn the wheel", "lever": 115},
-  {"kind": "door", "id": "spire_drain_gate", "at": [-1156.5, 25.5, 1926.4], "name": "Keepers’ drain gate", "key": "spire_drain_wheel", "yaw": 96},
+  {"kind": "door", "id": "spire_drain_gate", "at": [-1165, 24.2, 1930.5], "yaw": 110, "name": "Keepers’ drain gate", "opens": "hand", "from": "behind", "open": "Turn the drain wheel", "shut": "The wheel is on the wet side", "says": "The gate grinds open. In the hall above, stone wings unfold.", "rouses": "spire_foundation"},
   {"kind": "mark", "id": "spire_last_entry", "at": [-1130.6, 26, 1970.85], "name": "Observatory log · The Conclave’s men have the upper rounds. Ostra has shut the wards. We are to go on taking readings.", "label": "Read the last entry"},
-  {"kind": "mark", "id": "spire_third_notes", "at": [-1092.5, 12, 1957.4], "name": "The third man’s notes · Day 9. It is not broken. It is waiting for somebody to say where to.", "label": "Read the notes"},
+  {"kind": "mark", "id": "spire_third_notes", "at": [-1092.5, 12, 1957.4], "yaw": -95, "name": "The third man’s notes · Day 9. It is not broken. It is waiting for somebody to say where to.", "label": "Read the notes", "on": "crate"},
   {"kind": "mark", "id": "spire_roll", "at": [-1145.35, 32, 1848.5], "name": "Chapter roll, Year 0 · Forty-one Keepers present. Forty-one voted no.", "label": "Read the roll"},
-  {"kind": "mark", "id": "spire_down_sign", "at": [-1124.7, 48.0, 1910.05], "name": "Notice on the refectory wall · While down is being discussed, please return your cutlery to the ceiling.", "label": "Read the notice"},
+  {"kind": "mark", "id": "spire_down_sign", "at": [-1124.7, 48.0, 1910.05], "yaw": -35, "name": "Notice on the refectory wall · While down is being discussed, please return your cutlery to the ceiling.", "label": "Read the notice", "on": "board"},
   {"kind": "cache", "id": "spire_lantern_glass", "at": [-1130.8, 26, 2033.4], "name": "Lantern-Keeper’s Locker", "yaw": 110},
   {"kind": "cache", "id": "spire_card_index", "at": [-1138.7, 26, 2005.35], "name": "Library Card Index", "yaw": 100},
   {"kind": "cache", "id": "spire_third_pack", "at": [-1102.3, 12, 1955.6], "name": "The Third Man’s Pack", "yaw": 50},

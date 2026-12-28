@@ -11,6 +11,7 @@ use crate::{
 use engine::glam::Vec3;
 use solvane_areas::{
     continent::Continent,
+    dungeon::DoorSpec,
     life::walk_ok,
     noise::{hash3, Rng},
     overland_cells::{passage_homes, sheltered_floor, OverlandGuidelines},
@@ -408,7 +409,7 @@ impl DelveSetPlan {
                 id: id.clone(),
                 at: source,
                 yaw_deg: 0.,
-                kind: PreparedFixtureKind::KeySource { lever: None, written: false },
+                kind: PreparedFixtureKind::KeySource { lever: None, written: None, reads: false },
             });
             self.fixtures.push(PreparedFixture {
                 id: door.clone(),
@@ -429,8 +430,7 @@ impl DelveSetPlan {
                 yaw_deg: 90.,
                 width,
                 height,
-                key_source_id: id,
-                key_name: lock.name.clone(),
+                door: DoorSpec::keyed(id, lock.name.clone()),
                 by_lever: false,
             });
         }

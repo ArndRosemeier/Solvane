@@ -10,7 +10,7 @@ use crate::{
     space::{cover_hides, eye, TownCover},
 };
 use engine::{glam::Vec3, settlement::solids::SolidBox};
-use solvane_areas::dungeon::{HazardKind, HazardPhase, HazardZone, TownEntry};
+use solvane_areas::dungeon::{DoorOpens, DoorSide, DoorSpec, HazardKind, HazardPhase, HazardZone, TownEntry};
 use solvane_base::flat::{self, Frame};
 use solvane_rules::inventory::{Inventory, ItemOp, Loc, Thing};
 use solvane_rules::sluice::Cycle;
@@ -18,6 +18,8 @@ use std::{collections::BTreeMap, sync::Arc};
 
 #[path = "host_cache.rs"]
 mod cache;
+#[path = "host_doors.rs"]
+mod doors;
 #[path = "host_underways.rs"]
 mod underways;
 
@@ -147,12 +149,12 @@ enum Action {
         /// A lever pulled for the party rather than a key taken from an altar.
         lever: bool,
     },
-    /// 1-to-1 progress-bound door unlocked once `key_source_id` is in `opened_fixtures`.
+    /// A door that opens once, in the way its [`DoorSpec`] says.
     ProgressDoor {
         leaf: Leaf,
-        key_source_id: String,
-        locked_hint: String,
-        /// Opened by pulling a lever, so a refusal names the lever, not a key.
+        /// `shut` is never empty here.
+        spec: DoorSpec,
+        /// Pulling its source opens it: there is nothing left to do at the door.
         by_lever: bool,
         /// Opens without the key from behind (against its yaw): a sealed
         /// room never shuts in whoever stands in it.
@@ -306,16 +308,11 @@ impl Mechanism {
         self
     }
 
-    /// A progress door worked by the lever `lever_name`: its locked hint and
-    /// refusal name the lever instead of a key.
+    /// A progress door worked by the lever `lever_name`: its words name the
+    /// lever instead of a key, and pulling it opens the door.
     pub fn opened_by_lever(mut self, lever_name: &str) -> Self {
-        if let Action::ProgressDoor {
-            locked_hint,
-            by_lever,
-            ..
-        } = &mut self.action
-        {
-            *locked_hint = format!("Opened by the {lever_name}");
+        if let Action::ProgressDoor { spec, by_lever, .. } = &mut self.action {
+            spec.shut = format!("Opened by the {lever_name}");
             *by_lever = true;
         }
         self
@@ -331,18 +328,12 @@ impl Mechanism {
         self
     }
 
-    /// 1-to-1 progress-bound door: blocks sight and crossing while closed;
-    /// requires a nearby player to interact once `key_source_id` is recorded
-    /// in `opened_fixtures`, then opens permanently.
-    pub fn progress_door(
-        id: &str,
-        at: Pos,
-        yaw_deg: f32,
-        width: f32,
-        height: f32,
-        key_source_id: &str,
-        key_name: &str,
-    ) -> Self {
+    /// The door `spec`: blocks sight and crossing while closed, then stays open.
+    pub fn door(id: &str, at: Pos, yaw_deg: f32, [width, height]: [f32; 2], spec: &DoorSpec, by_lever: bool) -> Self {
+        let mut spec = spec.clone();
+        if let (DoorOpens::Key { name, .. }, true) = (&spec.opens, spec.shut.is_empty()) {
+            spec.shut = if by_lever { format!("Opened by the {name}") } else { format!("Requires {name}") };
+        }
         Self {
             id: id.into(),
             at,
@@ -354,12 +345,26 @@ impl Mechanism {
                     half_depth: Self::HALF_DEPTH,
                     height,
                 },
-                key_source_id: key_source_id.into(),
-                locked_hint: format!("Requires {key_name}"),
-                by_lever: false,
+                spec,
+                by_lever,
                 from_behind: false,
             },
         }
+    }
+
+    /// A door that a nearby player unlocks once `key_source_id` is recorded
+    /// in `opened_fixtures`.
+    pub fn progress_door(
+        id: &str,
+        at: Pos,
+        yaw_deg: f32,
+        width: f32,
+        height: f32,
+        key_source_id: &str,
+        key_name: &str,
+    ) -> Self {
+        let spec = DoorSpec::keyed(key_source_id.into(), key_name.into());
+        Self::door(id, at, yaw_deg, [width, height], &spec, false)
     }
 
     /// The keyhole may face either side. Use the same coordinates for the handle
@@ -437,6 +442,18 @@ impl Mechanism {
         }
     }
 
+    /// The fixture a door waits for.
+    fn waits_for(&self) -> Option<&String> {
+        match &self.action {
+            Action::ProgressDoor { spec: DoorSpec { opens: DoorOpens::Key { source, .. }, .. }, .. } => Some(source),
+            _ => None,
+        }
+    }
+
+    fn waits_for_a_boss(&self) -> bool {
+        matches!(&self.action, Action::ProgressDoor { spec, .. } if spec.opens == DoorOpens::Boss)
+    }
+
     fn valid(&self) -> bool {
         !self.id.trim().is_empty()
             && self.at.into_iter().all(f32::is_finite)
@@ -463,11 +480,11 @@ impl Mechanism {
                     !label.trim().is_empty() && !key_name.trim().is_empty()
                         && Vec3::from_array(*display).is_finite()
                 }
-                Action::ProgressDoor {
-                    key_source_id,
-                    locked_hint,
-                    ..
-                } => !key_source_id.trim().is_empty() && !locked_hint.trim().is_empty(),
+                Action::ProgressDoor { spec, .. } => {
+                    let source = !matches!(&spec.opens, DoorOpens::Key { source, .. } if source.trim().is_empty());
+                    let free = matches!(spec.opens, DoorOpens::Hand { from: None, .. } | DoorOpens::Mimic { from: None });
+                    source && !spec.open.trim().is_empty() && (free || !spec.shut.trim().is_empty())
+                }
                 Action::Cache { .. } | Action::Sluice { .. } | Action::Pyre | Action::Ring { .. } | Action::Gong => true,
             }
     }
@@ -1365,7 +1382,7 @@ impl Host {
     ) -> Result<(), String> {
         if self.rules.boss(boss).is_err()
             || self.mechanisms.boss_keys.contains_key(boss)
-            || self.mechanisms.by_id.contains_key(id)
+            || self.mechanisms.by_id.get(id).is_some_and(|m| !m.waits_for_a_boss())
         {
             return Err(format!("invalid key {id} on {boss}"));
         }
@@ -1383,11 +1400,17 @@ impl Host {
             let camp = self.camps.get(m.camp)?;
             self.mechanisms.camp_keys.get(camp.id.as_str())
         });
+        let key = key.cloned();
+        self.mimic_slain(unit);
         let Some((id, key_name)) = key else {
             return;
         };
-        if self.mechanism_open(id) || cheese::retired(id, |key| self.mechanism_open(key)) {
+        if self.mechanism_open(&id) || cheese::retired(&id, |key| self.mechanism_open(key)) {
             return;
+        }
+        if self.has_fixture(&id) {
+            // No key: the door itself lets go.
+            return self.door_opens(&id, None);
         }
         let Some(p) = self.players.get(&who) else {
             return;
@@ -1396,10 +1419,10 @@ impl Host {
             who,
             finder: p.name.clone(),
             fixture_id: id.clone(),
-            key_name: key_name.clone(),
+            key_name,
             pulled: false,
         };
-        self.mechanisms.opened.push(id.clone());
+        self.mechanisms.opened.push(id);
         self.emit(event);
     }
 
@@ -1433,11 +1456,9 @@ impl Host {
                 Action::Sluice { .. } if prior.any(|other| matches!(other.action, Action::Sluice { .. })) => {
                     return Err("duplicate Ossuary sluice".into());
                 }
-                Action::ProgressDoor { key_source_id, .. } if prior.any(|other| matches!(
-                    &other.action,
-                    Action::ProgressDoor { key_source_id: existing, .. } if existing == key_source_id
-                )) => {
-                    return Err(format!("progression key source {} is already bound to another door", key_source_id));
+                Action::ProgressDoor { spec: DoorSpec { opens: DoorOpens::Key { source, .. }, .. }, .. }
+                    if prior.any(|other| other.waits_for() == Some(source)) => {
+                    return Err(format!("progression key source {source} is already bound to another door"));
                 }
                 _ => {}
             }
@@ -1682,7 +1703,7 @@ impl Host {
     pub(crate) fn quest_fixture(&self, id: &str) -> Option<Pos> {
         let m = self.mechanisms.by_id.get(id)?;
         match m.action {
-            Action::KeySource { .. } | Action::Raise(..) | Action::Find { .. } => Some(m.at),
+            Action::KeySource { .. } | Action::Raise(..) | Action::Find { .. } | Action::ProgressDoor { .. } => Some(m.at),
             Action::Evidence if self.mechanism_open(id) => Some(m.at),
             _ => None,
         }
@@ -1698,7 +1719,7 @@ impl Host {
             return self.players.get(&who).is_some_and(|p| p.kit.discovered.contains(id));
         }
         self.mechanism_open(id)
-            && matches!(m.action, Action::KeySource { .. } | Action::Evidence | Action::Raise(..))
+            && matches!(m.action, Action::KeySource { .. } | Action::Evidence | Action::Raise(..) | Action::ProgressDoor { .. })
             && self
                 .reach_handle(who, |p| m.handle(p))
                 .is_ok_and(|(feet, at, _)| self.fixture_clear(feet, at))
@@ -1839,32 +1860,25 @@ impl Host {
             }
             Action::Unlock(..) => "Unlock door",
             Action::KeySource { .. } => self.key_action(m).unwrap_or_else(|hint| hint),
-            Action::ProgressDoor { locked_hint, .. } => {
-                if self.progress_door_usable(who, m) {
-                    "Unlock door"
-                } else {
-                    locked_hint.as_str()
-                }
-            }
+            Action::ProgressDoor { spec, .. } if self.progress_door_usable(who, m) => &spec.open,
+            Action::ProgressDoor { spec, .. } => &spec.shut,
             Action::Cache { label, .. } => *label,
         })
     }
 
     /// Whether `who` may work `m` now: anything but a progress door always;
-    /// a progress door once its key is found, or from behind when it
+    /// a progress door as its [`DoorOpens`] says, or from behind when it
     /// [opens from behind](Mechanism::opens_from_behind).
     fn progress_door_usable(&self, who: PlayerId, m: &Mechanism) -> bool {
-        let Action::ProgressDoor {
-            leaf,
-            key_source_id,
-            from_behind,
-            ..
-        } = &m.action
-        else {
+        let Action::ProgressDoor { leaf, spec, from_behind, .. } = &m.action else {
             return true;
         };
-        self.mechanism_open(key_source_id)
-            || (*from_behind && self.players.get(&who).is_some_and(|p| leaf.side(p.feet) < 0.))
+        let on = |side: DoorSide| self.players.get(&who).is_some_and(|p| side.holds(leaf.side(p.feet)));
+        match &spec.opens {
+            DoorOpens::Key { source, .. } => self.mechanism_open(source) || (*from_behind && on(DoorSide::Behind)),
+            DoorOpens::Hand { from, .. } | DoorOpens::Mimic { from } => from.is_none_or(on),
+            DoorOpens::Boss => false,
+        }
     }
 
     /// Standing at a shut barred return on the side without the lever: the
@@ -1972,17 +1986,12 @@ impl Host {
             } => {
                 found_key = Some((key_name.clone(), *lever));
             }
-            Action::ProgressDoor { by_lever, .. } => {
+            Action::ProgressDoor { spec, .. } => {
                 if !has_progress_key {
-                    return self.emit(Event::Refused {
-                        who,
-                        why: if *by_lever {
-                            Refused::NeedsLever
-                        } else {
-                            Refused::NeedsKey
-                        },
-                    });
+                    let words = spec.shut.clone();
+                    return self.emit(Event::DoorShut { who, words });
                 }
+                return self.work_door(who, id);
             }
             Action::Unlock(_, key) => {
                 let Some(from) = carried_key(&p.inventory, key) else {
@@ -2006,6 +2015,7 @@ impl Host {
         } else {
             self.restore_fixtures(&[id.to_owned()]);
         }
+        let opens = found_key.as_ref().filter(|(_, pulled)| *pulled).and_then(|_| self.door_of_lever(id));
         if let Some((key_name, pulled)) = found_key {
             self.emit(Event::ProgressKeyFound {
                 who,
@@ -2014,6 +2024,9 @@ impl Host {
                 key_name,
                 pulled,
             });
+        }
+        if let Some(door) = opens {
+            self.door_opens(&door, Some(who));
         }
         self.quest_items(who);
     }

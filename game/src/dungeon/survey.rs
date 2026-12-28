@@ -164,7 +164,7 @@ fn survey_mini_dungeons() {
                 let kind = match &fx.kind {
                     FixtureKind::Grate { .. } => "grate",
                     FixtureKind::KeySource { .. } => "key_source",
-                    FixtureKind::ProgressDoor { .. } => "progress_door",
+                    FixtureKind::ProgressDoor(_) => "progress_door",
                     FixtureKind::BarredReturn { .. } => "barred_return",
                     FixtureKind::Chest { .. } => "chest",
                     FixtureKind::Reliquary { .. } => "reliquary",

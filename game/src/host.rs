@@ -369,7 +369,6 @@ pub enum Refused {
     RidingBusy,
     Meditation,
     NeedsKey,
-    NeedsLever,
     NoAlly,
     NoRemains,
     NoLock,
@@ -397,7 +396,6 @@ impl Refused {
                 "Meditate while still, out of combat and between actions"
             }
             Refused::NeedsKey => "You need the key",
-            Refused::NeedsLever => "Its lever has not been pulled yet",
             Refused::NoAlly => "Target a party member to call",
             Refused::NoRemains => "There is no gravestone within reach of the spell",
             Refused::NoLock => "There is no locked door within reach",
@@ -557,6 +555,26 @@ pub enum Event {
         /// A lever was pulled (the source is a wall lever, not a key).
         #[serde(default)]
         pulled: bool,
+    },
+    /// `who` tried a door of a dungeon that does not open for them: what it says to that.
+    DoorShut {
+        who: PlayerId,
+        words: String,
+    },
+    /// `who` struck a door that takes more than one blow.
+    DoorStruck {
+        who: PlayerId,
+        id: String,
+        look: solvane_areas::dungeon::DoorLook,
+    },
+    /// The dungeon door `id` opened for good, or turned out to have teeth. `words` may be empty.
+    DoorGave {
+        /// Whoever opened it, if it did not open by itself.
+        who: Option<PlayerId>,
+        id: String,
+        look: solvane_areas::dungeon::DoorLook,
+        words: String,
+        bites: bool,
     },
     /// Clear warning telegraph emitted before a timed delve hazard flares active.
     HazardWarning {
@@ -854,6 +872,7 @@ impl Event {
     pub fn refuses(&self, who: PlayerId) -> bool {
         match self {
             Event::Refused { who: w, .. }
+            | Event::DoorShut { who: w, .. }
             | Event::BarsRefused { who: w, .. }
             | Event::MasteryRefused { who: w, .. }
             | Event::AugmentRefused { who: w, .. }
@@ -3055,7 +3074,8 @@ impl Host {
                     }
                 }
                 let post = self.camps.get(m.camp).and_then(|c| c.front.as_ref());
-                let held = post.is_some_and(|p| front::held_back(&self.front_states, p, m.variant, now));
+                let door = self.camps.get(m.camp).and_then(|c| c.poses_as.as_deref());
+                let held = door.is_some_and(|d| self.mechanisms.slain(d)) || post.is_some_and(|p| front::held_back(&self.front_states, p, m.variant, now));
                 if (fades || m.gone()) && now >= m.respawn_at && !held {
                     back.push(m.unit);
                 }

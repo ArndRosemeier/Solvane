@@ -416,6 +416,12 @@ S("event/ship_comes", "a wooden merchant ship coming in to anchor off a quiet be
 S("event/ship_goes", "an old wooden sailing ship getting under way off a beach, ropes creaking, a big sail filling with a soft thump, its bronze bell struck once", 2, cap=7.0, level=-24, tail_db=-52.0)
 S("event/volcano_erupts", "a volcano breaking out, one huge deep blast and a long roaring rumble of fire and falling rock that slowly dies down", 2, cap=10.0, level=-20, tail_db=-52.0)
 S("event/volcano_throws", "a single deep muffled volcanic blast some way off, a heavy thump of gas from a crater and a short patter of falling stones", 4, cap=4.0, level=-22, tail_db=-50.0)
+# ------------------------------------------------------------------ doors of dungeons
+S("door/gives_wood", "a heavy old oak door on rusty hinges dragged open in a stone cellar, one long low creak and a dull wooden knock at the end", 2, cap=2.6, level=-23, tail_db=-50.0)
+S("door/gives_iron", "a heavy iron gate in a stone vault grinding open once, a short chain rattle, a deep scrape of metal, then a solid clank as it stops", 2, cap=2.8, level=-23, tail_db=-50.0)
+S("door/gives_stone", "heavy stone blocks pushed aside underground, one long deep grating scrape of stone on stone, then a dull thud and a trickle of grit", 2, cap=3.0, level=-22, tail_db=-50.0)
+S("door/gives_soft", "a big old rope net and dry vines let go and slither down to the ground, a soft creak, then a rustling slack flop", 2, cap=2.0, level=-24, tail_db=-50.0)
+
 LOOP("ambience/lava", "molten lava creeping close by, thick slow glugging and the crackle and brittle tinkle of cooling crust", 1, level=-27.0)
 LOOP("ambience/volcano", "the deep steady rumble and roaring breath of an open volcano crater", 2, level=-27.0)
 S("event/herd_passes", "many cattle and horses walking slowly past through dry grass close by, soft heavy hoof steps, hides brushing, a snort", 3, cap=7.0, level=-26, tail_db=-52.0)

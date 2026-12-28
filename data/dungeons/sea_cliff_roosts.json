@@ -46,11 +46,10 @@
     {"name": "The Matriarch’s Bowl", "levels": [9, 10], "pieces": ["matriarchs_bowl", "great_roost_to_matriarchs_bowl", "bowl_window"]}
   ],
   "fittings": [
-    {"kind": "mark", "id": "roost_capstan", "at": [-541, 2.4, 1797], "name": "Matriarch’s net", "label": "Let go the capstan", "lever": 0},
-    {"kind": "door", "id": "bowl_net", "at": [-600, 24.4, 1764.5], "yaw": 90, "key": "roost_capstan", "name": "Matriarch’s net"},
-    {"kind": "mark", "id": "gulls_pin", "at": [-606, 31, 1792], "name": "Gulls’ walk", "label": "Pull the pin", "lever": 0},
-    {"kind": "door", "id": "gulls_hatch", "at": [-571, 32, 1733], "yaw": 90, "key": "gulls_pin", "name": "Gulls’ walk"},
-    {"kind": "mark", "id": "gatherers_tally", "at": [-500.4, 32, 1752.2], "name": "Cut in the chalk · Leave one in every nest. She counts.", "label": "Read the gatherers’ rule"},
+    {"kind": "mark", "id": "roost_capstan", "at": [-541, 2.4, 1797], "name": "Matriarch’s net", "label": "Let go the capstan", "lever": 0, "pull": "wheel"},
+    {"kind": "door", "id": "bowl_net", "at": [-596.5, 23.1, 1767], "yaw": 50, "name": "Matriarch’s net", "key": "roost_capstan", "look": "net", "shut": "A net across the way, hauled tight by a capstan", "says": "The capstan spins free, and the net goes up."},
+    {"kind": "door", "id": "gulls_hatch", "at": [-571, 32, 1733], "yaw": 90, "name": "Gulls’ walk", "opens": "hand", "from": "behind", "look": "planks", "open": "Pull the pin", "shut": "Pinned. The gulls behind it think that is very funny."},
+    {"kind": "mark", "id": "gatherers_tally", "at": [-500.4, 32, 1752.2], "yaw": -125, "name": "Cut in the chalk · Leave one in every nest. She counts.", "label": "Read the gatherers’ rule", "on": "slab"},
     {"kind": "cache", "id": "roost_landing", "at": [-511.5, 32, 1753], "name": "Gatherers’ Pay Tin", "yaw": 140},
     {"kind": "cache", "id": "roost_tide", "at": [-536, 2.4, 1803], "name": "Lugger’s Locker", "yaw": 270},
     {"kind": "cache", "id": "roost_bowl", "at": [-603, 31, 1809], "name": "What Shines", "yaw": 230}

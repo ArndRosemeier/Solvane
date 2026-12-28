@@ -24,6 +24,10 @@ Arnd (2026-12-20): most mobs in a dungeon can stand at their posts, but a few pa
 
 The slow `cave_walkers_go_out_and_back_on_the_carved_floor` (`game/tests/camp_life.rs`) sends every one of them out and back on the carved floor.
 
+## Doors, levers and notes
+
+No two doors in one place open the same way, and none says what another says: [how to write one](doors.md).
+
 ## Checks after moving things
 
 After moving a room, a prop, a camp or a fixture run these slow tests, each with `DUNGEON=<id>` for one place:

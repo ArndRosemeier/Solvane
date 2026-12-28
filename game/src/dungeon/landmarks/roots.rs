@@ -12,7 +12,7 @@ fn violet() -> Color {
 fn wood() -> Color {
     rgb(154, 138, 139)
 }
-fn bark() -> EngineResult<TextureLayer> {
+pub(in crate::dungeon) fn bark() -> EngineResult<TextureLayer> {
     let mut layer = TextureLayer::load(crate::land::textures_dir().join("bark"), 2.45)?;
     layer.limit_texture_size(512);
     Ok(layer)

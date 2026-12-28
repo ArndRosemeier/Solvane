@@ -23,6 +23,9 @@ impl Travel {
     pub(super) fn new(open: bool) -> Self {
         Self(if open { 1. } else { 0. })
     }
+    pub(super) fn is_open(&self) -> bool {
+        self.0 == 1.
+    }
     pub(super) fn step(&mut self, open: bool, dt: f32, seconds: f32) -> Option<f32> {
         let target = if open { 1. } else { 0. };
         if self.0 == target || dt <= 0. {

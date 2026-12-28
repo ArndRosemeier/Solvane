@@ -37,9 +37,9 @@
     {"name": "The Crown", "levels": [13, 14], "pieces": ["feather_cave", "crown_nest", "flying_school_to_feather_cave", "feather_cave_to_crown_nest"]}
   ],
   "fittings": [
-    {"kind": "mark", "id": "shelf_line", "at": [-1233, 400.4, -2972], "name": "The crown way", "label": "Let down the rope ladder", "lever": 300},
-    {"kind": "door", "id": "crown_way", "at": [-1262, 413.6, -2939], "yaw": 70, "key": "shelf_line", "name": "The crown way"},
-    {"kind": "mark", "id": "names_log", "at": [-1303, 394.5, -2921], "name": "Burned into a plank · 607 Biscuit. 608 Lord Drop. 609 Not Again. 610 Not Again Again.", "label": "Read the rangers’ log"},
+    {"kind": "mark", "id": "shelf_line", "at": [-1233, 400.4, -2972], "name": "The crown way", "label": "Let down the rope ladder", "lever": 300, "pull": "rope"},
+    {"kind": "door", "id": "crown_way", "at": [-1262, 413.6, -2939], "yaw": 70, "name": "The crown way", "key": "shelf_line", "look": "planks", "shut": "The rangers keep this one barred. The rope for the bar hangs down on the shelf.", "says": "High up, a bar lifts."},
+    {"kind": "mark", "id": "names_log", "at": [-1303, 394.5, -2921], "yaw": -135, "name": "Burned into a plank · 607 Biscuit. 608 Lord Drop. 609 Not Again. 610 Not Again Again.", "label": "Read the rangers’ log", "on": "board"},
     {"kind": "cache", "id": "shelf_hall", "at": [-1314, 394.5, -2920], "name": "Rangers’ Dry Box", "yaw": 150},
     {"kind": "cache", "id": "shelf_school", "at": [-1264, 406, -2993], "name": "Dropped Four Times", "yaw": 220},
     {"kind": "cache", "id": "shelf_crown", "at": [-1283, 425, -2966], "name": "Lined with Gold Thread", "yaw": 215}

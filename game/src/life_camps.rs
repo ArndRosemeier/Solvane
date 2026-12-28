@@ -637,6 +637,7 @@ fn camp_of_oriented(p: PlannedCamp, yaw_deg: f32) -> Camp {
         watch: None,
         starter: p.starter,
         window: p.window,
+        poses_as: None,
         perches: Vec::new(),
         roam: Vec::new(),
         patrol: p.patrol.map(|(route, pause_s)| Patrol {

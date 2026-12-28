@@ -1,0 +1,121 @@
+//! How the doors of dungeons open. No two in a row should ask for the same thing:
+//! one is worked by a lever, one is bolted from inside, one has to be broken down,
+//! one lets go when its keeper falls, and now and then one bites. What each asks,
+//! says and lets out is data (`data/dungeons/*.json`, a fitting of kind `door`).
+use serde::{Deserialize, Serialize};
+
+/// A side of a door: the one its yaw faces, or the one behind it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, engine_shelf::Keep)]
+#[serde(rename_all = "snake_case")]
+pub enum DoorSide {
+    Front,
+    Behind,
+}
+
+impl DoorSide {
+    /// Whether `side_m` (metres in front of the door, less than 0 behind it) is this side.
+    pub fn holds(self, side_m: f32) -> bool {
+        match self {
+            Self::Front => side_m > 0.,
+            Self::Behind => side_m < 0.,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
+pub enum DoorOpens {
+    /// Once the fixture `source` is found or pulled. A lever opens it by itself,
+    /// a key still has to be turned.
+    Key { source: String, name: String },
+    /// By hand, from either side or from one. `blows` is how often it takes.
+    Hand { from: Option<DoorSide>, blows: u8 },
+    /// By itself, when the boss named in the fittings' drops falls.
+    Boss,
+    /// It is no door. Whoever tries it wakes the camp that `poses_as` it.
+    Mimic { from: Option<DoorSide> },
+}
+
+/// What a door is made of, and so how it gives way.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize, engine_shelf::Keep)]
+#[serde(rename_all = "snake_case")]
+pub enum DoorLook {
+    /// Two leaves of riveted iron that swing.
+    #[default]
+    Iron,
+    /// One arched leaf of old oak.
+    Planks,
+    /// Boards nailed across, each knocked off by a blow.
+    Boards,
+    /// Dressed blocks, each pushed back into the wall by a blow.
+    Stone,
+    /// Living roots that draw back into the ground.
+    Roots,
+    /// Spider silk that sags to the floor.
+    Web,
+    /// A rope net let down from above.
+    Net,
+    /// An iron gate that goes up.
+    Portcullis,
+    /// Withies tied across, each cut by a blow.
+    Withies,
+}
+
+impl DoorLook {
+    pub const ALL: [Self; 9] = [
+        Self::Iron,
+        Self::Planks,
+        Self::Boards,
+        Self::Stone,
+        Self::Roots,
+        Self::Web,
+        Self::Net,
+        Self::Portcullis,
+        Self::Withies,
+    ];
+}
+
+#[derive(Clone, Debug, PartialEq, engine_shelf::Keep)]
+pub struct DoorSpec {
+    pub opens: DoorOpens,
+    /// The prompt for whoever can open it now.
+    pub open: String,
+    /// Its own words for whoever cannot. Empty: it names its key or lever.
+    pub shut: String,
+    /// What the party reads when it opens. May be empty.
+    pub says: String,
+    pub look: DoorLook,
+    /// The camp that opening it lets loose on whoever did.
+    pub rouses: Option<String>,
+}
+
+impl DoorSpec {
+    /// The locked door of a generated delve.
+    pub fn keyed(source: String, name: String) -> Self {
+        Self {
+            opens: DoorOpens::Key { source, name },
+            open: "Unlock door".into(),
+            shut: String::new(),
+            says: String::new(),
+            look: DoorLook::Iron,
+            rouses: None,
+        }
+    }
+
+    /// How many blows it takes, 1 for a door that just opens.
+    pub fn blows(&self) -> u8 {
+        match self.opens {
+            DoorOpens::Hand { blows, .. } => blows,
+            _ => 1,
+        }
+    }
+}
+
+/// The mark that blow `n` (from 1) leaves in the list of opened fixtures.
+pub fn blow_mark(id: &str, n: u8) -> String {
+    format!("{id}#{n}")
+}
+
+/// The mark of a mimic that was killed: it never poses as that door again.
+pub fn slain_mark(id: &str) -> String {
+    format!("{id}#slain")
+}

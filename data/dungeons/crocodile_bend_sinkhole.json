@@ -43,10 +43,9 @@
   ],
   "fittings": [
     {"kind": "mark", "id": "root_wedge", "at": [1890, -9, -1412], "name": "The root gate", "label": "Pull the wedge from the roots", "lever": 0},
-    {"kind": "door", "id": "root_gate", "at": [1950, -10.8, -1322], "yaw": 20, "key": "root_wedge", "name": "The root gate"},
-    {"kind": "mark", "id": "chute_stake", "at": [1900, -15, -1320], "name": "The mud chute", "label": "Kick out the stake", "lever": 0},
-    {"kind": "door", "id": "chute_boards", "at": [1846.5, -3.7, -1328], "yaw": 10, "key": "chute_stake", "name": "The mud chute"},
-    {"kind": "mark", "id": "angler_tally", "at": [1857, -1.5, -1348], "name": "Notched in a willow root · Eleven caught. Twelve got away. Ten boots.", "label": "Read the notches"},
+    {"kind": "door", "id": "root_gate", "at": [1950, -10.8, -1322], "yaw": 20, "name": "The root gate", "key": "root_wedge", "look": "roots", "shut": "Roots as thick as a leg, wedged tight from somewhere below", "says": "The wedge is out. The roots draw back into the bank."},
+    {"kind": "door", "id": "chute_boards", "at": [1846.5, -3.7, -1328], "yaw": 10, "name": "The mud chute", "opens": "hand", "from": "front", "blows": 2, "look": "boards", "open": "Put a boot through it", "shut": "Nailed up from below, with long nails"},
+    {"kind": "mark", "id": "angler_tally", "at": [1857, -1.5, -1348], "yaw": 130, "name": "Notched in a willow root · Eleven caught. Twelve got away. Ten boots.", "label": "Read the notches", "on": "board"},
     {"kind": "cache", "id": "croc_willow", "at": [1908, -5.5, -1361], "name": "Boot, Slightly Chewed", "yaw": 210},
     {"kind": "cache", "id": "croc_hatchery", "at": [1884, -9, -1399], "name": "Under the Warm Mud", "yaw": 140},
     {"kind": "cache", "id": "croc_bank", "at": [1895, -15, -1301], "name": "What Mother Couldn’t Swallow", "yaw": 120}

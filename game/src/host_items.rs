@@ -1621,7 +1621,10 @@ mod forge_rewards {
                 let me = h.join(&format!("Reader {read}"), at, 0.);
                 let on = solvane_rules::quests::Active { step: i, ..Default::default() };
                 h.players.get_mut(&me).unwrap().kit.quests.active.insert(q.id.clone(), on);
-                h.interact(me, id);
+                // A door may take several blows.
+                for _ in 0..5 {
+                    h.interact(me, id);
+                }
                 h.quest_places_reached();
                 assert_eq!(h.player(me).unwrap().kit.quests.active[&q.id].step, i + 1, "{}: {id}", q.id);
                 h.leave(me);

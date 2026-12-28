@@ -45,7 +45,7 @@ impl Mill {
                 .fittings
                 .fixtures
                 .iter()
-                .any(|f| f.id == self.clutch && matches!(f.kind, FixtureKind::ProgressDoor { .. }))
+                .any(|f| f.id == self.clutch && matches!(f.kind, FixtureKind::ProgressDoor(_)))
         {
             return Err(bad("tide mill needs a working clutch and a clear shaft"));
         }

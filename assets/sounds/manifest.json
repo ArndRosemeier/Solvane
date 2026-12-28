@@ -2934,6 +2934,70 @@
    "take": "combat/swing_staff.t3",
    "mode": "one"
   },
+  "door/gives_iron_1.ogg": {
+   "seconds": 2.8,
+   "peak_db": -15.1,
+   "rms_db": -28.4,
+   "prompt": "The sound of a heavy iron gate in a stone vault grinding open once, a short chain rattle, a deep scrape of metal, then a solid clank as it stops, no voices, no music",
+   "take": "door/gives_iron.t1",
+   "mode": "one"
+  },
+  "door/gives_iron_2.ogg": {
+   "seconds": 2.8,
+   "peak_db": -14.6,
+   "rms_db": -27.6,
+   "prompt": "The sound of a heavy iron gate in a stone vault grinding open once, a short chain rattle, a deep scrape of metal, then a solid clank as it stops, no voices, no music",
+   "take": "door/gives_iron.t2",
+   "mode": "one"
+  },
+  "door/gives_soft_1.ogg": {
+   "seconds": 2.0,
+   "peak_db": -7.6,
+   "rms_db": -30.3,
+   "prompt": "The sound of a big old rope net and dry vines let go and slither down to the ground, a soft creak, then a rustling slack flop, no voices, no music",
+   "take": "door/gives_soft.t1",
+   "mode": "one"
+  },
+  "door/gives_soft_2.ogg": {
+   "seconds": 2.0,
+   "peak_db": -6.7,
+   "rms_db": -30.7,
+   "prompt": "The sound of a big old rope net and dry vines let go and slither down to the ground, a soft creak, then a rustling slack flop, no voices, no music",
+   "take": "door/gives_soft.t2",
+   "mode": "one"
+  },
+  "door/gives_stone_1.ogg": {
+   "seconds": 3.0,
+   "peak_db": -15.9,
+   "rms_db": -26.6,
+   "prompt": "The sound of heavy stone blocks pushed aside underground, one long deep grating scrape of stone on stone, then a dull thud and a trickle of grit, no voices, no music",
+   "take": "door/gives_stone.t1",
+   "mode": "one"
+  },
+  "door/gives_stone_2.ogg": {
+   "seconds": 3.0,
+   "peak_db": -16.3,
+   "rms_db": -26.9,
+   "prompt": "The sound of heavy stone blocks pushed aside underground, one long deep grating scrape of stone on stone, then a dull thud and a trickle of grit, no voices, no music",
+   "take": "door/gives_stone.t2",
+   "mode": "one"
+  },
+  "door/gives_wood_1.ogg": {
+   "seconds": 2.6,
+   "peak_db": -11.7,
+   "rms_db": -27.3,
+   "prompt": "The sound of a heavy old oak door on rusty hinges dragged open in a stone cellar, one long low creak and a dull wooden knock at the end, no voices, no music",
+   "take": "door/gives_wood.t1",
+   "mode": "one"
+  },
+  "door/gives_wood_2.ogg": {
+   "seconds": 1.491,
+   "peak_db": -13.9,
+   "rms_db": -29.1,
+   "prompt": "The sound of a heavy old oak door on rusty hinges dragged open in a stone cellar, one long low creak and a dull wooden knock at the end, no voices, no music",
+   "take": "door/gives_wood.t2",
+   "mode": "one"
+  },
   "event/herd_comes_1.ogg": {
    "seconds": 8.0,
    "peak_db": -16.6,

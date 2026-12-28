@@ -150,7 +150,7 @@ pub(super) fn roof_over(room: &Room, x: f32, z: f32) -> f32 {
 }
 
 /// Old wood, in the colours it was given.
-pub(super) fn wooden(m: &mut Mesh) -> EngineResult<()> {
+pub(in crate::dungeon) fn wooden(m: &mut Mesh) -> EngineResult<()> {
     if m.face_count() > 0 {
         weather::wood().apply_scaled(m, 2.2)?;
     }
@@ -158,7 +158,7 @@ pub(super) fn wooden(m: &mut Mesh) -> EngineResult<()> {
 }
 
 /// A rope of `r` metres from `a` to `b` that hangs `slack` low in its middle.
-pub(super) fn rope(m: &mut Mesh, a: Vec3, b: Vec3, slack: f32, r: f32) -> EngineResult<()> {
+pub(in crate::dungeon) fn rope(m: &mut Mesh, a: Vec3, b: Vec3, slack: f32, r: f32) -> EngineResult<()> {
     let path: [(Vec3, f32); 7] = std::array::from_fn(|i| {
         let t = i as f32 / 6.;
         (a.lerp(b, t) - Y * slack * 4. * t * (1. - t), r)
