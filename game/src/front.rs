@@ -18,6 +18,7 @@ mod arrival;
 mod names;
 mod persona;
 mod preview;
+mod demonstration;
 use solvane_base::rng::Rng;
 use solvane_base::srgb::Srgb;
 use crate::character::{self, Base, PEOPLES};
@@ -300,6 +301,8 @@ struct State {
     out: Option<FrontOut>,
     /// The class overview window (its button is under the calling).
     overview: crate::class_overview::ClassOverview,
+    lessons: solvane_rules::quests::QuestBook,
+    demo: Option<demonstration::Demo>,
 }
 
 /// One step of the verify script.
@@ -318,6 +321,7 @@ pub enum Step {
     /// Opens the class overview at a level, with an ability picked and,
     /// when `true`, its pet's window over it.
     Overview(u32, Option<String>, bool),
+    Show,
     Begin,
 }
 
@@ -414,6 +418,7 @@ impl Front {
         } else {
             Screen::List
         };
+        let rack = preview::Rack::load(root)?;
         let mut st = State {
             rules,
             game: game.into(),
@@ -452,7 +457,10 @@ impl Front {
             },
             looks,
             names: names::Names::load(&root.join("../data"), rules).map_err(bad)?,
-            rack: preview::Rack::load(root)?,
+            lessons: solvane_rules::quests::QuestBook::load(
+                root.join("../data/world").join(WORLD.to_lowercase()).join("quests.json"), rules,
+            ).map_err(|e| bad(e.to_string()))?,
+            demo: None,
             bases: Base::all(root)?,
             homelands: Homelands::load(root, &PEOPLES)?,
             show: Showroom::default(),
@@ -464,7 +472,8 @@ impl Front {
             still: false,
             pending_expression: None,
             out: None,
-            overview: crate::class_overview::ClassOverview::new(&root.join("ui")),
+            overview: crate::class_overview::ClassOverview::new(&root.join("ui"), Some(rack.looks.clone())),
+            rack,
         };
         st.set_people("human", Body::F);
         Ok(Front { skin, st })
@@ -543,6 +552,9 @@ impl Front {
 
     /// The front end's scene goes; the world is the game's again.
     pub fn leave(&mut self, world: &mut World) {
+        if let Some(demo) = self.st.demo.take() {
+            demo.dojo.remove(world, self.st.rules);
+        }
         let s = &mut self.st.show;
         s.empty_hands(world);
         for e in s.ground.drain(..).chain(s.figure.take()) {
@@ -587,7 +599,7 @@ impl Front {
         self.st.out = None;
     }
 
-    pub fn frame(&mut self, world: &mut World, frame: &Frame) -> EngineResult<FrontOut> {
+    pub fn frame(&mut self, world: &mut World, frame: &Frame, models: Option<&crate::bodies::CreatureModels>) -> EngineResult<FrontOut> {
         let st = &mut self.st;
         if st.show.chamber.is_none() {
             st.build_room(world, frame.time)?;
@@ -663,7 +675,7 @@ impl Front {
             st.show.face.update(world, f, frame.dt, persona, activity)?;
         }
         let esc = frame.ui.escape_for_game();
-        if esc && st.screen == Screen::Create && !st.list.is_empty() {
+        if esc && st.screen == Screen::Create && !st.list.is_empty() && !st.overview.is_open() {
             st.screen = Screen::List;
         }
         // The panels come in as the glide settles.
@@ -684,10 +696,7 @@ impl Front {
                     st.list_screen(&ui, frame.time);
                 }
                 Screen::Create => {
-                    st.create_screen(&ui, frame.time);
-                    // Modal: drawn over the screen it belongs to.
-                    st.overview.draw(&ui, st.rules);
-                    st.arrival.draw(&ui, st.rules, &st.draft);
+                    st.creation(world, frame, &ui, models)?;
                 }
             }
             if let Some((text, at)) = &st.note {
@@ -771,6 +780,7 @@ impl State {
                         self.overview.open_pet(self.rules);
                     }
                 }
+                Step::Show => self.overview.show_picked(),
                 Step::Begin => self.begin(now),
             }
         }

@@ -58,8 +58,7 @@ impl Host {
         }
         let mut prog = p.kit.progress();
         let gain = self.rules.gain_xp(&mut prog, amount);
-        p.kit.set_progress(prog);
-        p.inventory.owner.level = prog.level;
+        p.set_progress(prog);
         let (class, unit) = (p.kit.class.clone(), p.unit);
         self.emit(Event::Xp {
             who,
@@ -176,7 +175,7 @@ impl Host {
         };
         let mut prog = p.kit.progress();
         let added = self.rules.die_xp(&mut prog);
-        p.kit.set_progress(prog);
+        p.set_progress(prog);
         if added > 0.0 {
             self.emit(Event::Debt { who, added });
         }

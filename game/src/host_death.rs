@@ -101,7 +101,7 @@ impl Host {
                 return false;
             }
         };
-        p.kit.set_progress(prog);
+        p.set_progress(prog);
         if got.coin > 0 {
             let _ = p.inventory.apply(self.rules, ItemOp::Coin(got.coin));
         }

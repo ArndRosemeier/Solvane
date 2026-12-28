@@ -22,7 +22,8 @@ use engine::ui_skin::{ButtonKind, Glyph, SkinUi, Window};
 use solvane_rules::data::{Ability, ArmorWeight, Attr, Challenge, Rarity, Resource, WeaponStyle};
 use solvane_rules::fight::refill_seconds;
 use solvane_rules::sheet::{GearSpec, Sheet};
-use solvane_rules::Rules;
+use solvane_rules::{quests::QuestBook, Rules};
+use crate::items_look::ItemLooks;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -83,8 +84,40 @@ pub struct Overview {
     pub level: u32,
     /// The left column: section titles and their lines.
     pub sections: Vec<(String, Vec<Line>)>,
-    /// The class's abilities by level: id, name, level, spell or skill.
-    pub abilities: Vec<(String, String, u32, bool)>,
+    /// Mutate only via overview. Indexed by the same two tabs used by both screens.
+    pages: [Vec<Power>; 2],
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct Power {
+    id: String,
+    name: String,
+    level: u32,
+    spell: bool,
+}
+
+impl Overview {
+    fn page_of(&self, id: &str) -> Option<usize> {
+        self.pages.iter().position(|page| page.iter().any(|a| a.id == id))
+    }
+}
+
+type Home<'a> = dyn Fn(&solvane_rules::quests::Person) -> Option<String> + 'a;
+
+fn lesson(rules: &Rules, book: Option<&QuestBook>, class: &str, ab: &Ability, home: &Home) -> String {
+    if ab.level == 1 {
+        return "Known from the start".into();
+    }
+    if let Some((q, npc)) = book.and_then(|b| b.field_lesson(class, &ab.id)) {
+        let town = home(npc).map(|name| format!(" in {name}")).unwrap_or_default();
+        return format!("Complete “{}” for {}{town}.", q.title, npc.name);
+    }
+    let hall = rules.hall_of(class).map_or("your guild", |(_, h)| h.name.as_str());
+    let mut line = format!("Train at {hall} or study a scroll.");
+    if let Ok(price) = rules.lesson_price(class, &ab.id) {
+        line.push_str(&format!(" Base price {}.", crate::trade_ui::coin_words(price)));
+    }
+    line
 }
 
 /// One line of a section.
@@ -324,21 +357,6 @@ pub fn overview(rules: &Rules, class: &str, race: &str, at: Setting) -> Option<O
         sections.push(("Traits".to_string(), p));
     }
 
-    // Utilities: travel, tracking, buffs outside fights.
-    if !cl.utility_spells.is_empty() {
-        let u = cl
-            .utility_spells
-            .iter()
-            .map(|u| {
-                Line::Text(
-                    format!("Level {}, {}: {}", u.level, u.name, u.description),
-                    u.level <= level,
-                )
-            })
-            .collect();
-        sections.push(("Utilities".to_string(), u));
-    }
-
     // What the people add.
     if let Ok(rc) = rules.race(race) {
         if !rc.perks.is_empty() {
@@ -351,18 +369,21 @@ pub fn overview(rules: &Rules, class: &str, race: &str, at: Setting) -> Option<O
         }
     }
 
-    let mut abilities: Vec<(String, String, u32, bool)> = cl
-        .abilities
-        .iter()
-        .map(|a| (a.id.clone(), a.name.clone(), a.level, a.spell))
-        .collect();
-    abilities.sort_by_key(|a| a.2);
+    let mut pages = [Vec::new(), Vec::new()];
+    for a in rules.class_spells(class) {
+        pages[usize::from(a.pastime())].push(Power {
+            id: a.id.clone(), name: a.name.clone(), level: a.level, spell: a.spell,
+        });
+    }
+    for page in &mut pages {
+        page.sort_by_key(|a| a.level);
+    }
     Some(Overview {
         class: class.into(),
         name: cl.name.clone(),
         level,
         sections,
-        abilities,
+        pages,
     })
 }
 
@@ -395,6 +416,8 @@ fn capital(s: &str) -> String {
 /// screen it belongs to (it is modal).
 pub struct ClassOverview {
     ui_dir: PathBuf,
+    looks: Option<ItemLooks>,
+    preview: Option<crate::ability_dialog::Shown>,
     /// Class and people it shows, when open.
     open: Option<(String, String)>,
     level: f32,
@@ -412,9 +435,11 @@ pub struct ClassOverview {
 
 impl ClassOverview {
     /// `ui_dir`: the game's `ui/` folder (ability icons).
-    pub fn new(ui_dir: &Path) -> Self {
+    pub fn new(ui_dir: &Path, looks: Option<ItemLooks>) -> Self {
         ClassOverview {
             ui_dir: ui_dir.to_path_buf(),
+            looks,
+            preview: None,
             open: None,
             level: 1.0,
             gear: 1,
@@ -447,13 +472,23 @@ impl ClassOverview {
         }
         // The icons once, not a file check every frame.
         self.icons.clear();
-        if let Ok(cl) = rules.class(class) {
-            for a in &cl.abilities {
-                let p = format!("icons/abilities/{class}/{}.webp", a.id);
-                let have = self.ui_dir.join(&p).exists().then_some(p);
-                self.icons.insert(a.id.clone(), have);
-            }
+        for a in rules.class_spells(class) {
+            let path = self.looks.as_ref().and_then(|l| l.ability_path(&self.ui_dir, class, &a.id));
+            self.icons.insert(a.id.clone(), path);
         }
+        self.preview = None;
+    }
+
+    pub(crate) fn show_picked(&mut self) {
+        let (Some((class, _)), Some(((_, level, ..), d))) = (&self.open, &self.details) else { return };
+        self.preview = Some(crate::ability_dialog::Shown {
+            id: d.id.clone(), details: d.clone(), level: *level,
+            icon: self.icons.get(&d.id).cloned().flatten(), class: class.clone(),
+        });
+    }
+
+    pub fn take_preview(&mut self) -> Option<crate::ability_dialog::Shown> {
+        self.preview.take()
     }
 
     pub fn is_open(&self) -> bool {
@@ -462,6 +497,7 @@ impl ClassOverview {
 
     pub fn close(&mut self) {
         self.open = None;
+        self.preview = None;
         self.pet.close();
     }
 
@@ -485,12 +521,7 @@ impl ClassOverview {
         let Some((class, _)) = &self.open else {
             return false;
         };
-        let pet = (rules.class(class).ok())
-            .and_then(|c| {
-                c.abilities
-                    .iter()
-                    .find(|a| Some(&a.id) == self.picked.as_ref())
-            })
+        let pet = self.picked.as_ref().and_then(|id| rules.class_ability(class, id).ok())
             .and_then(|a| a.effects.summon.clone());
         if let Some(p) = pet {
             let class = class.clone();
@@ -506,7 +537,7 @@ impl ClassOverview {
     }
 
     /// Draws the window when open; Escape or its close button shuts it.
-    pub fn draw(&mut self, ui: &SkinUi, rules: &Rules) {
+    pub fn draw(&mut self, ui: &SkinUi, rules: &Rules, book: Option<&QuestBook>, home: &Home) {
         let Some((class, race)) = self.open.clone() else {
             return;
         };
@@ -528,10 +559,6 @@ impl ClassOverview {
             self.open = None;
             return;
         };
-        if self.picked.is_none() {
-            self.picked = ov.abilities.first().map(|a| a.0.clone());
-        }
-
         let size = ui.size();
         let w = 1340.0_f32.min(size.x - 30.0);
         let h = 850.0_f32.min(size.y - 30.0);
@@ -630,21 +657,45 @@ impl ClassOverview {
         }
         column(ui, "co-left", left, &items, &mut self.left_scroll);
 
-        // The abilities, by level; those above the level are faded.
-        ui.label_colored(
-            pos2(list.min.x, list.min.y + 18.0 - 34.0),
-            Align2::LEFT_CENTER,
-            &format!("Abilities ({})", ov.abilities.len()),
-            "caption",
-            ui.skin().color("gold"),
-        );
+        self.power_list(ui, &ov, list);
+        self.card(ui, rules, book, &class, &race, at, right, home);
+        if win.closed {
+            self.close();
+            return;
+        }
+        self.pet.draw(ui);
+    }
+
+    fn power_list(&mut self, ui: &SkinUi, ov: &Overview, mut list: Rect) {
+        let tab = self.picked.as_deref().and_then(|id| ov.page_of(id))
+            .unwrap_or_else(|| usize::from(ov.pages[0].is_empty()));
+        let mut selected = tab;
+        for (i, title) in ["Abilities", "Pastimes"].into_iter().enumerate() {
+            let x = list.min.x + 164.0 * i as f32;
+            let rect = Rect::from_min_size(pos2(x, list.min.y - 32.0), vec2(156.0, 38.0));
+            let kind = if i == tab { ButtonKind::Primary } else { ButtonKind::Normal };
+            let n = ov.pages[i].len();
+            if ui.button(("co-tab", i), rect, &format!("{title} ({n})"), kind, n > 0).clicked && i != tab {
+                selected = i;
+                self.picked = None;
+                self.list_scroll = 0.0;
+                self.detail_scroll = 0.0;
+            }
+        }
+        let tab = selected;
+        let powers = &ov.pages[tab];
+        if !powers.iter().any(|a| Some(&a.id) == self.picked.as_ref()) {
+            self.picked = powers.first().map(|a| a.id.clone());
+        }
+        let level = ov.level;
+        list.min.y += 24.0;
         let row_h = 62.0;
         let visible = (list.height() / row_h).floor().max(1.0);
-        let max_scroll = (ov.abilities.len() as f32 - visible).max(0.0);
+        let max_scroll = (powers.len() as f32 - visible).max(0.0);
         let wheel = ui.wheel_rect("co-list", list).wheel.y;
         self.list_scroll = (self.list_scroll - wheel / 60.0).clamp(0.0, max_scroll);
         let first = self.list_scroll.round() as usize;
-        for (i, (id, name, alv, spell)) in ov.abilities.iter().enumerate().skip(first) {
+        for (i, Power { id, name, level: alv, spell }) in powers.iter().enumerate().skip(first) {
             let y = list.min.y + row_h * 0.5 + (i - first) as f32 * row_h;
             if y + row_h * 0.5 > list.max.y + 0.5 {
                 break;
@@ -653,33 +704,33 @@ impl ClassOverview {
             let picked = self.picked.as_deref() == Some(id.as_str());
             let at = pos2(list.min.x + 28.0, y);
             let icon = self.icons.get(id).cloned().flatten();
-            let glyph = icon
-                .as_deref()
-                .map_or(Glyph::Text(&name[..1]), Glyph::Image);
-            let hit = ui.medallion(("co-ab", id.as_str()), at, 24.0, glyph, "", picked, reached);
+            let initial = name.chars().next().unwrap_or('?').to_string();
+            let glyph = icon.as_deref().map_or(Glyph::Text(&initial), Glyph::Image);
+            let hit = ui.medallion(("co-ab", id.as_str()), at, 24.0, glyph, "", picked, true);
             let row = ui.hit_rect(
                 ("co-ab-row", id.as_str()),
                 Rect::from_min_size(pos2(at.x + 30.0, y - 24.0), vec2(list.width() - 58.0, 48.0)),
             );
-            let alpha = if reached { 1.0 } else { 0.5 };
+            let alpha = if picked || reached { 1.0 } else { 0.84 };
+            let prominent = picked && ui.text_width(name, "heading") <= list.width() - 64.0;
             ui.label_faded(
                 at + vec2(36.0, -9.0),
                 Align2::LEFT_CENTER,
                 name,
-                if picked { "heading" } else { "body" },
+                if prominent { "heading" } else { "body" },
                 alpha,
             );
             let sub = format!(
                 "{}, level {alv}{}",
-                if *spell { "Spell" } else { "Skill" },
-                if reached { "" } else { " (not yet)" }
+                if tab == 1 { "Pastime" } else if *spell { "Spell" } else { "Skill" },
+                if reached { "" } else { " (preview)" }
             );
             ui.label_faded(
                 at + vec2(36.0, 13.0),
                 Align2::LEFT_CENTER,
                 &sub,
                 "small",
-                alpha,
+                if reached || picked { 1.0 } else { 0.7 },
             );
             if (hit.clicked || row.clicked) && !picked {
                 self.picked = Some(id.clone());
@@ -705,12 +756,12 @@ impl ClassOverview {
             );
         }
 
-        // The picked ability in full, at the level (or where it is learned).
-        let ab = (rules.class(&class).ok()).and_then(|c| {
-            c.abilities
-                .iter()
-                .find(|a| Some(&a.id) == self.picked.as_ref())
-        });
+    }
+
+    fn card(&mut self, ui: &SkinUi, rules: &Rules, book: Option<&QuestBook>, class: &str,
+            race: &str, at: Setting, right: Rect, home: &Home) {
+        let level = at.level;
+        let ab = self.picked.as_ref().and_then(|id| rules.class_ability(class, id).ok());
         if let Some(ab) = ab {
             let key = (
                 ab.id.clone(),
@@ -719,25 +770,32 @@ impl ClassOverview {
                 self.difficulty,
             );
             if self.details.as_ref().is_none_or(|(k, _)| *k != key) {
-                self.details = Some((key, ability_at(rules, &class, &race, at, ab)));
+                let mut details = ability_at(rules, class, race, at, ab);
+                details.facts.insert(0, ("Learn".into(), lesson(rules, book, class, ab, home)));
+                self.details = Some((key, details));
             }
             if let Some((_, d)) = &self.details {
                 ui.label(
                     pos2(right.min.x, right.min.y + 18.0 - 34.0),
                     Align2::LEFT_CENTER,
                     &d.name,
-                    "heading",
+                    if ui.text_width(&d.name, "heading") > right.width() - 150.0 { "body" } else { "heading" },
                 );
                 let mut y = right.min.y + 4.0;
                 if ab.level > level {
                     ui.label_colored(
                         pos2(right.min.x, y + 8.0),
                         Align2::LEFT_CENTER,
-                        &format!("Learned at level {}: shown as it is then", ab.level),
+                        &format!("Preview at level {}", ab.level),
                         "small",
                         ui.skin().color("gold"),
                     );
                     y += 26.0;
+                }
+                let button = Rect::from_min_size(pos2(right.max.x - 138.0, right.min.y - 34.0), vec2(138.0, 36.0));
+                if ui.button("co-show", button, "Show me", ButtonKind::Primary, !d.planned).clicked {
+                    self.show_picked();
+                    return;
                 }
                 let body = Rect::from_min_max(pos2(right.min.x, y), right.max);
                 let pet_name = (d.pet.as_deref())
@@ -755,16 +813,11 @@ impl ClassOverview {
                 if out.pet_info {
                     if let Some(p) = pet {
                         self.pet
-                            .open(rules, &p, level.max(ab.level), Some(&class), None);
+                            .open(rules, &p, level.max(ab.level), Some(class), None);
                     }
                 }
             }
         }
-        if win.closed {
-            self.close();
-            return;
-        }
-        self.pet.draw(ui);
     }
 }
 
@@ -774,6 +827,68 @@ mod tests {
     
 
     use solvane_rules::test_rules as rules;
+
+    #[test]
+    fn every_class_power_has_exactly_one_overview_tab() {
+        let r = rules();
+        let at = Setting { level: 1, rarity: Rarity::Common, difficulty: Challenge::Normal };
+        for class in r.classes.keys() {
+            let o = overview(r, class, "human", at).unwrap();
+            assert_eq!(o.pages.iter().flatten().count(), r.class_spells(class).count());
+            for a in r.class_spells(class) {
+                assert_eq!(o.page_of(&a.id), Some(usize::from(a.pastime())), "{}", a.id);
+            }
+            for page in &o.pages {
+                assert!(page.windows(2).all(|p| p[0].level <= p[1].level));
+            }
+        }
+        // A new power on either side of the class data boundary needs no UI edit.
+        let mut r = r.clone();
+        let c = r.classes.get_mut("necromancer").unwrap();
+        let mut a = c.utility_spells.iter().find(|a| a.pastime()).unwrap().clone();
+        a.id = "new_costume".into();
+        c.abilities.push(a.clone());
+        a.id = "new_parade".into();
+        c.utility_spells.push(a);
+        let o = overview(&r, "necromancer", "human", at).unwrap();
+        for id in ["new_costume", "new_parade"] {
+            assert_eq!(o.page_of(id), Some(1));
+            assert!(r.class_ability("necromancer", id).is_ok());
+        }
+    }
+
+    #[test]
+    fn the_manual_and_both_overviews_agree_on_pastimes() {
+        let path = solvane_base::repo::root().join("website/manual-data.js");
+        let js = std::fs::read_to_string(path).unwrap();
+        let data = js.split_once("const MANUAL = ").unwrap().1.trim().trim_end_matches(';');
+        let book: serde_json::Value = serde_json::from_str(data).unwrap();
+        let r = rules();
+        let classes = book["classes"].as_array().unwrap();
+        assert_eq!(classes.len(), r.classes.len());
+        for c in classes {
+            let class = c["id"].as_str().unwrap();
+            let manual: std::collections::BTreeSet<_> = c["abilities"].as_array().unwrap().iter()
+                .filter(|a| a["type"] == "Pastime").map(|a| a["id"].as_str().unwrap()).collect();
+            let live: std::collections::BTreeSet<_> = r.class_spells(class).filter(|a| a.pastime()).map(|a| a.id.as_str()).collect();
+            assert_eq!(manual, live, "{class}");
+        }
+    }
+
+    #[test]
+    fn the_overview_names_every_field_lesson_and_its_teacher() {
+        let r = rules();
+        let book = QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), r).unwrap();
+        for c in r.classes.keys() {
+            for (id, q) in book.field_lessons(c) {
+                let a = r.class_ability(c, id).unwrap();
+                let line = lesson(r, Some(&book), c, a, &|_| Some("Test Town".into()));
+                assert!(line.contains("Test Town"));
+                assert!(line.contains(&q.title) && line.contains(&book.person(&q.giver).unwrap().name));
+                assert!(!line.contains("scroll"));
+            }
+        }
+    }
 
     #[test]
     #[ignore = "slow: loads every rules file"]
@@ -787,7 +902,7 @@ mod tests {
         for c in r.classes.keys() {
             let lo = overview(r, c, "human", at(1)).expect(c);
             let hi = overview(r, c, "human", at(50)).expect(c);
-            assert!(!lo.abilities.is_empty(), "{c}");
+            assert!(!lo.pages[0].is_empty(), "{c}");
             let hp = |o: &Overview| {
                 o.sections
                     .iter()
@@ -799,8 +914,7 @@ mod tests {
                     .expect("health")
             };
             assert!(hp(&hi) > hp(&lo), "{c}: health grows");
-            let cl = r.class(c).unwrap();
-            for a in &cl.abilities {
+            for a in r.class_spells(c) {
                 let d = ability_at(r, c, "human", at(1), a);
                 assert!(d.kind.contains(&a.level.to_string()), "{c} {}", a.id);
                 if let Some(p) = &d.pet {

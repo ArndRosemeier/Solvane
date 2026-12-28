@@ -209,6 +209,8 @@ pub fn details(
             "body",
             false,
         ));
+    }
+    if d.planned || d.pastime {
         items.push(Item::Para(d.description.clone(), "body", false));
     }
     for l in &d.lines {
@@ -218,7 +220,7 @@ pub fn details(
         items.push(Item::Gap(4.0));
         items.push(Item::Pet(n.to_string()));
     }
-    if !d.description.is_empty() && !d.planned {
+    if !d.description.is_empty() && !d.planned && !d.pastime {
         items.push(Item::Gap(8.0));
         items.push(Item::Para(d.description.clone(), "quiet", false));
     }

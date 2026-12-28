@@ -170,6 +170,24 @@ def _ability(row):
     }
 
 
+def _powers(row):
+    # The reference builds without Cargo. The Rust guard compares this projection
+    # to Rules::class_spells so the manual cannot silently lose a pastime.
+    seen = set()
+    for a in row["abilities"]:
+        seen.add(a["id"])
+        card = _ability(a)
+        if any(s.get("pastime") for s in a["effects"].get("statuses", [])):
+            card["type"] = "Pastime"
+        yield card
+    for u in row.get("utilities", []):
+        show = u.get("status", {}).get("pastime")
+        if show and u["id"] not in seen:
+            card = _ability({**u, "target": "self", "effects": {}})
+            card.update(type="Pastime", effects=["Pastime"], requires=["out of combat"])
+            yield card
+
+
 def _class(row):
     return {
         **_fields(row, "id", "name", "armor"),
@@ -177,7 +195,7 @@ def _class(row):
         "pools": [pool["resource"] for pool in row["pools"]],
         "traits": [{"id": t["status"]["id"], **_fields(t, "level", "name", "text")}
                    for t in row.get("passives", [])],
-        "abilities": sorted(map(_ability, row["abilities"]), key=lambda a: a["level"]),
+        "abilities": sorted(_powers(row), key=lambda a: a["level"]),
     }
 
 
@@ -216,7 +234,9 @@ def manual_data(root: Path) -> dict:
     world = "world/veridia/"
     starts = read(world + "starts")
     places = {p["id"]: p["name"] for p in read(world + "map")["places"]}
-    trainers = {p["id"]: p for p in read(world + "quests")["people"]}
+    quests = read(world + "quests")
+    trainers = {p["id"]: p for p in quests["people"]}
+    lessons = {(q["requires"]["class"], q["teaches"]): q for q in quests["quests"] if q.get("teaches")}
     book = {
         "version": (root / "VERSION").read_text(encoding="utf-8").strip(),
         "start_level": character["start"]["level"],
@@ -259,6 +279,11 @@ def manual_data(root: Path) -> dict:
         c["role"] = looks["classes"][c["id"]]["role"]
         hall, = [h for h, row in services["halls"].items() if c["id"] in row["classes"]]
         c["hall"] = services["halls"][hall]["name"]
+        for card in c["abilities"]:
+            q = lessons.get((c["id"], card["id"]))
+            if q:
+                t = trainers[q["giver"]]
+                card["lesson"] = f'Complete “{q["title"]}” for {t["name"]} in {places[t["town"]]}.'
         c["teachers"] = [
             {"name": t["name"], "town": places[t["town"]],
              "post": "" if t["post"].startswith("venue:") else t["post"].split(":")[0]}

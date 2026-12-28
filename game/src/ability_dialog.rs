@@ -135,6 +135,15 @@ impl AbilityDialog {
         self.comparison = Some(Comparison { id, old, draft, proposed: None, error: None });
     }
 
+    /// An overview already has the simulated card, even for a future level.
+    pub fn overview(&mut self, shown: Shown) {
+        if !self.is_open() {
+            self.shown = Some(shown);
+            self.scroll = 0.0;
+            self.pet.close();
+        }
+    }
+
     /// Show `id` (after those already waiting); a second request for the
     /// same ability is dropped.
     pub fn request(&mut self, id: impl Into<String>) {

@@ -38,7 +38,9 @@ class ManualDataTests(unittest.TestCase):
         for path in files:
             source = read(path)
             spells = classes[source["id"]]["abilities"]
-            self.assertCountEqual([a["id"] for a in spells], [a["id"] for a in source["abilities"]])
+            expected = {a["id"] for a in source["abilities"]}
+            expected.update(u["id"] for u in source.get("utilities", []) if u.get("status", {}).get("pastime"))
+            self.assertCountEqual([a["id"] for a in spells], expected)
             levels = [a["level"] for a in spells]
             self.assertEqual(levels, sorted(levels))
             for ability in spells:
@@ -117,7 +119,7 @@ class ManualDataTests(unittest.TestCase):
             self.assertEqual(book["difficulty"][-1]["recovery"], 0.123)
             self.assertEqual(book["veterans"]["chance"], 0.0456)
             self.assertEqual(book["difficulty"][-1]["hp"], 1)
-            spell, = book["classes"][0]["abilities"]
+            spell, = (a for a in book["classes"][0]["abilities"] if a["id"] == "test")
             self.assertEqual(spell["cooldown"], 17)
             self.assertNotIn("333", spell["cost"])
             self.assertEqual(spell["effects"], ["Fire damage", "Interrupt"])

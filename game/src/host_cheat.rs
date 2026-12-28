@@ -29,8 +29,7 @@ impl Host {
                 let p = self.players.get_mut(&who).expect("looked up above");
                 let was = p.kit.level;
                 let before = self.fight.max_hp(unit);
-                p.kit.set_progress(solvane_rules::Progress::at(level));
-                p.inventory.owner.level = level;
+                p.set_progress(solvane_rules::Progress::at(level));
                 let class = p.kit.class.clone();
                 super::host_augments::fit_to_level(self.rules, &mut p.kit, level);
                 self.refit(who);

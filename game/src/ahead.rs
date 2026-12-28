@@ -24,11 +24,39 @@ use solvane_rules::save::{default_save_root, CharacterSave, SaveDir};
 use solvane_rules::Rules;
 use std::sync::Arc;
 
+/// Mutate only via Ahead::preview_models. Borrow for the creator, then move into play.
+pub(super) enum Creatures {
+    Loading(Job<EngineResult<CreatureModels>>),
+    Ready(CreatureModels),
+}
+
+impl Creatures {
+    pub(super) fn wait(self) -> EngineResult<CreatureModels> {
+        match self {
+            Self::Loading(job) => job.wait().map_err(bad)?,
+            Self::Ready(models) => Ok(models),
+        }
+    }
+}
+
+impl Ahead {
+    pub(super) fn preview_models(&mut self) -> EngineResult<Option<&CreatureModels>> {
+        if let Creatures::Loading(job) = &self.creatures {
+            let Some(result) = job.poll() else { return Ok(None) };
+            self.creatures = Creatures::Ready(result.map_err(bad)??);
+        }
+        Ok(match &self.creatures {
+            Creatures::Ready(models) => Some(models),
+            Creatures::Loading(_) => None,
+        })
+    }
+}
+
 /// Work for the next play, begun before anyone enters.
 pub(super) struct Ahead {
     stage: Option<Job<EngineResult<Stage>>>,
     set: Option<Stage>,
-    creatures: Job<EngineResult<CreatureModels>>,
+    creatures: Creatures,
     /// The shader code of what first shows in the middle of play.
     materials: Job<EngineResult<()>>,
 }
@@ -62,7 +90,7 @@ pub(super) struct Cue {
     pub(super) map_towns: Arc<MapTowns>,
     pub(super) wonders_file: WondersFile,
     /// May still be loading.
-    pub(super) creatures: Job<EngineResult<CreatureModels>>,
+    pub(super) creatures: Creatures,
 }
 
 impl Ahead {
@@ -91,7 +119,7 @@ impl Ahead {
         Ok(Ahead {
             stage: Some(Job::start("world ahead", move || Stage::set(prepare_land(rules)?, rules, likely, wares))?),
             set: None,
-            creatures: Job::start("creatures ahead", move || load_creatures(rules))?,
+            creatures: Creatures::Loading(Job::start("creatures ahead", move || load_creatures(rules))?),
             materials: Job::start("materials ahead", solvane_game::materials_ahead::check)?,
         })
     }

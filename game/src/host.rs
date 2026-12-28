@@ -326,12 +326,6 @@ impl Kit {
             debt: self.debt,
         }
     }
-
-    pub fn set_progress(&mut self, p: solvane_rules::Progress) {
-        self.level = p.level;
-        self.xp = p.xp;
-        self.debt = p.debt;
-    }
 }
 
 impl Default for Kit {
@@ -898,7 +892,7 @@ pub struct Stamped {
     pub event: Event,
 }
 
-/// One player as the host knows them.
+/// One player as the host knows them. Mutate progress only via Avatar::set_progress.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Avatar {
     pub name: String,
@@ -962,6 +956,14 @@ pub struct Avatar {
 }
 
 impl Avatar {
+    /// The sheet reads the inventory owner's level, the spellbook reads the kit.
+    pub(crate) fn set_progress(&mut self, p: solvane_rules::Progress) {
+        self.kit.level = p.level;
+        self.inventory.owner.level = p.level;
+        self.kit.xp = p.xp;
+        self.kit.debt = p.debt;
+    }
+
     /// One source for travel orders and their contact effects. A dismount
     /// restores the bonuses on the next step without rebuilding the sheet.
     pub fn footwear_motion(&self, rules: &Rules) -> solvane_rules::gear::GearMotion {

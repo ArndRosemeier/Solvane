@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 1.012 (2026-12-28)
+
+- **Meet your class’s Pastimes** in the class overview at creation or in your inventory.
+  See every power and its training route, including the quest and teacher for field lessons.
+  Choose **Show me** to watch the power in the dojo even before you can learn it.
+  The player manual also lists pastimes and their trainer quests.
+
 ## 1.011 (2026-12-28)
 
 - **A rune says which of your abilities it fits**, also those you learn later, with their level (Arnd: a rune of
