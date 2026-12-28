@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.999 (2026-12-28)
+
+- **No ball of dimmer light goes along with you down a street** (Engine 0.621). The light thrown about between houses
+  was worked out only 32 m round you, and everything beyond stood in the blue light of the whole open sky. It now
+  reaches twice as far and gives way softly, and the paving keeps its brightness and colour as you come closer.
+
 ## 0.998 (2026-12-28)
 
 - Starwing keeps its wing markings and gold scales at a distance. Large wild
