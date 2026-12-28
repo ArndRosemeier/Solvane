@@ -4,9 +4,10 @@ use super::super::tide::Wheel;
 use super::forms::dimmed;
 use super::hewn::{axes, block, SPLIT};
 use super::works::{
-    arch, decking, drift, falling, foot_along, roof_over, rope, wooden, Works,
+    arch, decking, drift, foot_along, roof_over, rope, wooden, Onto, Stream, Works,
 };
 use super::*;
+use engine_waterfalls::Waterfall;
 use solvane_areas::noise::Rng;
 
 fn oak() -> Color {
@@ -31,6 +32,8 @@ const AXLE_Z: f32 = 4.;
 const AXLE_Y: f32 = 8.1;
 const WHEEL_M: f32 = 4.55;
 const WHEEL_WIDE_M: f32 = 1.9;
+/// How fast the water runs along the launder and off its end.
+const RACE_MPS: f32 = 1.1;
 /// Once round, in seconds.
 const TURN_S: f32 = 15.;
 /// The gear on the axle, and the lantern pinion it drives.
@@ -268,31 +271,35 @@ fn launder(k: &mut Works) -> EngineResult<()> {
         }
         z += 2.6;
     }
-    // Water in the trough, over its lip onto the boards, and off them.
-    let mut water = Mesh::new();
-    let lip = Vec3::new(0., floor + 0.42, to);
-    let top = [
-        Vec3::new(-0.8, lip.y, from),
-        Vec3::new(0.8, lip.y, from),
-        Vec3::new(0.8, lip.y, to),
-        Vec3::new(-0.8, lip.y, to),
-    ];
-    let ids = top
-        .map(|p| {
-            let id = water.add_point(p)?;
-            water.set_point_uv(id, [p.x, p.z + 6.])?;
-            Ok::<_, EngineError>(id)
-        })
-        .into_iter()
-        .collect::<EngineResult<Vec<_>>>()?;
-    water.add_quad(ids[3], ids[2], ids[1], ids[0])?;
-    falling(&mut water, lip, Z, 1.6, 0.9, 1.05)?;
-    let sill = 3.7;
-    falling(&mut water, Vec3::new(0.2, AXLE_Y + 2.6, AXLE_Z + WHEEL_M - 0.7), Z, 1.5, 0.75, AXLE_Y + 2.6 - sill)?;
-    falling(&mut water, Vec3::new(-0.65, floor - 0.1, from + 3.1), -X, 0.5, 0.25, floor - 0.1 - sill)?;
-    k.art.live.push(conclave::waterfall(water, pit.place()));
-    m.lamps.push((Vec3::new(0., 6.6, c.z + WHEEL_M + 0.4), rgb(186, 214, 206), 12., 15.));
+    race(k, &pit, Vec3::new(0., floor + 0.42, to), from)?;
+    // Out to the side: close by it burns the falling water out to plain white.
+    m.lamps.push((Vec3::new(-4.4, 6.6, c.z + 3.), rgb(186, 214, 206), 12., 15.));
     k.lay(m, vec![pit.place()])
+}
+
+/// The water at the wheel: along the launder that starts at `from` and over
+/// its `lip` onto the crown, out of the buckets on their way down, and
+/// through a gap in the launder's planks.
+fn race(k: &mut Works, pit: &super::room::Room, lip: Vec3, from: f32) -> EngineResult<()> {
+    let onto = Onto::Solid(lip.y - AXLE_Y - WHEEL_M + 0.11);
+    let crown = k.pour(pit, Stream { lip, dir: Z, width: 1.6, speed: RACE_MPS, fed: true, onto })?;
+    let at = pit.place().to_matrix();
+    let [a, b] = [Vec3::new(-0.83, lip.y, from), Vec3::new(0.83, lip.y, lip.z)].map(|p| at.transform_point3(p));
+    let (min, max) = (a.min(b), a.max(b));
+    let bed = min.y - 0.36;
+    let trough = StillWater::fill(min.y, Vec2::new(min.x, min.z), Vec2::new(max.x, max.z), 0.2, |_, _| Some(bed))?;
+    let run = crown.direction * RACE_MPS;
+    k.art.waters.push(Waterfall::join_pool(trough, &[], &[crown], |_| (run, 0.12))?);
+
+    // A bucket lets go of its water bit by bit as it tips over.
+    for (turn, width, speed) in [(52f32, 1.5, 0.75), (84., 1.1, 0.35)] {
+        let (sin, cos) = turn.to_radians().sin_cos();
+        let lip = Vec3::new(0., AXLE_Y, AXLE_Z) + Vec3::new(0., cos, sin) * (WHEEL_M - 0.1);
+        k.pour(pit, Stream { lip, dir: Z, width, speed, fed: false, onto: Onto::Pool("wheel_water") })?;
+    }
+    let gap = Vec3::new(-0.65, lip.y - 0.52, -6.); // over the pit, between two struts
+    k.pour(pit, Stream { lip: gap, dir: -X, width: 0.35, speed: 0.3, fed: false, onto: Onto::Pool("wheel_water") })?;
+    Ok(())
 }
 
 /// Oak frames across a barrel-vaulted room: posts, braces and a tie beam.
@@ -616,7 +623,8 @@ fn pool(k: &mut Works) -> EngineResult<()> {
         let lip = foot.at + Y * 5.2 + foot.out * 1.5;
         let side = foot.out.cross(Y);
         flume(&mut m.enamel, lip, [side, Y, -foot.out], &mut k.rng)?;
-        k.pour(&room, "race_water", [lip + foot.out * 0.72, foot.out], 2.4, 1.5)?;
+        let end = lip + foot.out * 0.72;
+        k.pour(&room, Stream { lip: end, dir: foot.out, width: 2.4, speed: 1.5, fed: true, onto: Onto::Pool("race_water") })?;
         // Well out in front and to one side: close by it burns the falling
         // water out to plain white.
         m.lamps.push((lip + foot.out * 5.6 + side * 2.2 + Y * 0.6, rgb(172, 206, 200), 19., 17.));
