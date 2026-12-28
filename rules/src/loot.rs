@@ -540,7 +540,7 @@ impl Rules {
         let mut runes = vec![];
         if ordinary {
             let class = ctx.looter_class.as_deref();
-            runes.extend(self.roll_rune(ctx.rank, ctx.mob_level, class, seed)?);
+            runes = self.roll_runes(ctx.rank, ctx.mob_level, class, seed)?;
         }
         let mut bags = vec![];
         if gear {

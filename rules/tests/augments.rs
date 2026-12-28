@@ -3,8 +3,9 @@
 
 use std::collections::BTreeMap;
 
-use solvane_rules::augments::{pick_augment, pick_grade, Picks, RuneBook};
+use solvane_rules::augments::{pick_augment, pick_make, Picks, RuneBook, RuneMake};
 use solvane_rules::data::{Rarity, Resource};
+use solvane_rules::inventory::Goods;
 use solvane_rules::load::Rules;
 use solvane_rules::sheet::GearSpec;
 
@@ -27,7 +28,8 @@ fn picks(list: &[(&str, &[&str])]) -> Picks {
     p
 }
 
-/// `picks` with every pick of an augment in `ids` made a Mythic rune of it.
+/// `picks` with every pick of an augment in `ids` made a Mythic rune of it, of
+/// the highest rune level.
 fn mythic(r: &Rules, picks: &Picks, ids: &[&str]) -> Picks {
     (picks.iter())
         .map(|(ab, v)| (ab.clone(), mythic_list(r, v, ids)))
@@ -37,7 +39,7 @@ fn mythic(r: &Rules, picks: &Picks, ids: &[&str]) -> Picks {
 fn mythic_list(r: &Rules, v: &[String], ids: &[&str]) -> Vec<String> {
     v.iter()
         .map(|id| match ids.contains(&id.as_str()) {
-            true => r.graded_rune(id, 30, Rarity::Mythic).unwrap().id,
+            true => r.graded_rune(id, 60, Rarity::Mythic).unwrap().id,
             false => id.clone(),
         })
         .collect()
@@ -510,13 +512,14 @@ fn runes_are_things_set_into_abilities() {
     let rare = r.graded_rune(priced, 12, Rarity::Rare).unwrap();
     let pick = r.rune_pick(&rare).unwrap();
     assert_eq!(pick_augment(&pick), priced.as_str());
-    assert_eq!(pick_grade(&pick), Rarity::Rare);
+    let made = RuneMake { grade: Rarity::Rare, level: Some(2) };
+    assert_eq!(pick_make(&pick), made);
     assert_eq!(r.pick_rune(&pick), Some(rare.clone()), "out comes the same rune");
     assert_eq!(r.pick_rune(free), None, "a neutral pick holds no rune");
     assert_eq!(pick_augment(free), free.as_str());
     let legacy = r.rune(priced, 12).unwrap();
     assert_eq!(r.pick_rune(&legacy.id), Some(legacy.clone()));
-    assert_eq!(pick_grade(&legacy.id), Rarity::Uncommon);
+    assert_eq!(pick_make(&legacy.id), RuneMake::PLAIN);
     assert!(r.usable_rune("paladin", &rare).is_ok());
     let foreign = (r.augments.augments.iter())
         .find(|a| !a.price.is_free() && !pool.contains(&a.id))
@@ -571,7 +574,8 @@ fn rune_grades_values_and_old_learned_books() {
     for (grade, factor) in [(Uncommon, 1.), (Rare, 1.1), (Exquisite, 1.2), (Mythic, 1.3)] {
         let g = r.graded_rune(id, 30, grade).unwrap();
         assert_eq!(r.rune_grade(&g), Some(grade));
-        assert_eq!(r.rune_strength(grade), factor);
+        let top = r.rune_strength(RuneMake { grade, level: None });
+        assert_eq!(top, factor);
         assert!(stacks.insert(g.id.clone()));
         assert_eq!(g.value, r.item_value(30, grade));
         assert!(r.usable_rune("warrior", &g).is_err());
@@ -590,7 +594,7 @@ fn rune_grades_values_and_old_learned_books() {
     // Only the rune module owns stack ids and grade selection.
     for (source, seam) in [
         (include_str!("../src/trade.rs"), "self.vendor_rune("),
-        (include_str!("../src/loot.rs"), "self.roll_rune("),
+        (include_str!("../src/loot.rs"), "self.roll_runes("),
     ] {
         assert!(source.contains(seam));
         assert!(!source.contains("augment_") && !source.contains("graded_rune("));
@@ -630,7 +634,7 @@ fn grade_scales_ranked_gains_and_only_discounts_the_full_cleanse() {
 }
 
 /// Drop and vendor odds as `augments.json` → `runes` says: a standard kill
-/// leaves a rune about 0.6% of the time, three in four from the looter's
+/// leaves a rune about 1.2% of the time, three in four from the looter's
 /// pool; a vendor shows one on about 12% of days. Every rune teaches a priced augment.
 #[test]
 fn rune_odds_follow_the_data() {
@@ -640,14 +644,14 @@ fn rune_odds_follow_the_data() {
     let (mut got, mut own) = (0u32, 0u32);
     for seed in 0..n {
         let g = r
-            .roll_rune(
+            .roll_runes(
                 solvane_rules::data::Rank::Standard,
                 20,
                 Some("wizard"),
                 seed,
             )
             .unwrap();
-        if let Some(g) = g {
+        for g in g {
             let d = r.rune_augment(&g).unwrap();
             assert!(!d.price.is_free());
             got += 1;
@@ -675,6 +679,73 @@ fn rune_odds_follow_the_data() {
         (shown as f32 - want).abs() < want * 0.4,
         "{shown} vendor days, want ~{want}"
     );
+}
+
+/// Arnd (2026-12-28): minions and ordinary foes stay exceedingly rare, a
+/// veteran leaves a rune 1 time in 4, a boss 1 in 2, a sovereign always one or two.
+#[test]
+fn a_sovereign_always_leaves_one_or_two_runes() {
+    use solvane_rules::data::Rank::*;
+    let r = rules();
+    let n = 2_000;
+    // How many of `n` kills left no rune, one and two.
+    let counts = |rank| {
+        let mut c = [0; 3];
+        for seed in 0..n {
+            let runes = r.roll_runes(rank, 30, Some("druid"), seed).unwrap();
+            c[runes.len()] += 1;
+        }
+        c
+    };
+    let near = |got: i32, share: f32| (got as f32 / n as f32 - share).abs() < 0.04;
+    let [none, one, two] = counts(Sovereign);
+    assert_eq!(none, 0);
+    assert!(near(one, 0.5) && near(two, 0.5), "{one} and {two}");
+    for (rank, share) in [(Boss, 0.5), (Veteran, 0.25), (Standard, 0.012), (Minion, 0.004)] {
+        assert_eq!(r.augments.runes.drop_chance[&rank], share);
+        let [_, one, two] = counts(rank);
+        assert!(near(one, share) && two == 0, "{rank:?}: {one} and {two}");
+    }
+}
+
+/// Arnd (2026-12-28): low bosses should not be worth farming for runes, so a
+/// rune is as strong as the foe that left it was high, more than its grade
+/// can make up for. A character of any level may use it.
+#[test]
+fn a_rune_is_as_strong_as_what_left_it_was_high() {
+    let r = rules();
+    let strength = |level, grade| {
+        let g = r.graded_rune("searing", level, grade).unwrap();
+        r.rune_strength(r.rune_make(&g).unwrap())
+    };
+    let levels = [1, 10, 11, 20, 21, 31, 41, 50, 51, 60, 63].map(|l| r.rune_level_at(l));
+    assert_eq!(levels, [1, 1, 2, 2, 3, 4, 5, 5, 6, 6, 6]);
+    assert_eq!(strength(10, Rarity::Uncommon), 0.5);
+    assert_eq!(strength(60, Rarity::Uncommon), 1.0);
+    assert!(strength(10, Rarity::Mythic) < strength(35, Rarity::Uncommon));
+
+    // Half the effect at the whole price, and a level 10 character may set the best.
+    let old = sheet(&r, "paladin", 10);
+    let worn = |level| {
+        let rune = r.graded_rune("searing", level, Rarity::Uncommon).unwrap().id;
+        let mut s = old.clone();
+        r.apply_augments(&mut s, "paladin", &picks(&[("sun_lance_smite", &[&rune])])).unwrap();
+        let burn = match &s.augments["sun_lance_smite"][0].statuses[0].periodic {
+            Some(solvane_rules::data::Periodic::Damage { total, .. }) => total.spell,
+            other => panic!("{other:?}"),
+        };
+        let smite = s.abilities.iter().find(|a| a.id == "sun_lance_smite").unwrap();
+        (burn, smite.cast, smite.costs.clone())
+    };
+    let (low, high) = (worn(5), worn(60));
+    assert!((low.0 / high.0 - 0.5).abs() < 1e-5);
+    assert_eq!((low.1, low.2), (high.1, high.2));
+
+    // A rune from before levels keeps its strength; a made-up level is no rune.
+    let before = Goods { id: "augment_rare:searing_9".into(), value: 9, ..r.rune("searing", 1).unwrap() };
+    assert_eq!(r.rune_strength(r.rune_make(&before).unwrap()), 1.1);
+    let bad = Goods { id: "augment_rare0:searing_9".into(), ..before };
+    assert!(r.rune_make(&bad).is_none());
 }
 
 /// Arnd (2026-12-12): a pet is cast rarely, so its summon takes only pet

@@ -185,7 +185,8 @@ page("combat",1,"Combat & bars","Combat & action bars","crags","Control the star
     <p>Base costs and effects appear in the ${link("classes","ability book")}. Inspect the in-game tooltip for your current price after augments and level scaling.</p>`]
 ]);
 page("augments",1,"Augments","Ability augments","reach","Adapt an ability to your play style and see what the extra effect costs.",[
-  ["apply","Spend a point",()=>`<p>Every level without a new ability brings an augment point. Neutral augments come with progression. For a priced augment, find its rune as loot or at a vendor and click it in your bags to learn it.</p>
+  ["apply","Spend a point",()=>`<p>Every level without a new ability brings an augment point. Neutral augments come with progression. For a priced augment, find its rune as loot or at a vendor and click it in your bags to set it into an ability. Taken out again, the rune returns to your bags.</p>
+    <p>Veterans, Bosses and above all Sovereigns leave runes. Ordinary enemies rarely do. The higher the enemy, the higher the rune level, from 1 to 6, and the stronger the effect. You can use a rune of any level.</p>
     ${steps(["Out of combat, open "+key("augments")+" and choose a learned ability.","Check the compatible choices. Select a bonus and inspect the change to your ability. Repeating an augment raises its rank and price.","Allow "+duration(D.respec.apply_s)+" to apply a set. Removing augments from an ability takes "+duration(D.respec.refund_s)+". A fight interrupts the change."])}
     <p>Summons use pet augments. Their effects last while the pet is present. A regeneration penalty slows the summoner’s recovery for that time.</p>`],
   ["catalogue","Augment catalogue",()=>`<p>These are the base descriptions. The actual strength depends on the ability, rank and rune. Filter by the kind of ability you want to improve.</p>

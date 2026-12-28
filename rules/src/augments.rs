@@ -15,7 +15,7 @@
 //! How strong an augment is follows the ability it sits on: amounts (damage,
 //! healing, shields) scale with the ability's weight, from its cast time and
 //! cooldown, so a snare-and-burn on a 3 s strike is small and on a 30 s nuke
-//! large. Percentages (slows, debuffs) follow rank and rune grade alone.
+//! large. Percentages (slows, debuffs) follow the rank and the rune (its grade and level) alone.
 //! Amounts grow with the character on their own (weapon and spell parts).
 
 use std::collections::BTreeMap;
@@ -64,12 +64,19 @@ pub struct RuneRule {
     pub item_name: String,
     /// Chance a kill of this rank leaves a rune for its looter.
     pub drop_chance: BTreeMap<Rank, f32>,
+    /// Chance that such a rune comes with a second one. Ranks not named: never.
+    #[serde(default)]
+    pub second_chance: BTreeMap<Rank, f32>,
     /// Share of dropped runes taken from the looter's own class pool (the
     /// rest from every priced augment, for trading or selling).
     pub class_bias: f32,
     /// Value of a legacy rune, independent of its baseline strength.
     pub value_rarity: Rarity,
     strength: BTreeMap<Rarity, f32>,
+    /// Levels of the slain foe (or the market) that make one rune level.
+    pub level_span: u32,
+    /// Strength of each rune level, times the grade's; the last is whole.
+    pub level_strength: Vec<f32>,
     /// Conditional percentages, in GRADES order. The drop roll is unchanged.
     drop_grades: BTreeMap<Rank, [u8; 4]>,
     vendor_grades: [u8; 4],
@@ -285,12 +292,41 @@ pub type Picks = BTreeMap<String, Vec<String>>;
 pub struct Placed {
     pub augment: String,
     pub rank: u32,
-    /// The grade of each pick that makes it (Uncommon for neutral ones).
-    pub grades: Vec<Rarity>,
+    /// The make of each pick that makes it (plain for neutral ones).
+    pub makes: Vec<RuneMake>,
+}
+
+/// What decides how strong a rune is: its grade (luck) and its level (from
+/// the level of what left it, `Rules::rune_level_at`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RuneMake {
+    pub grade: Rarity,
+    /// 1 is the lowest. None: a rune from before runes had levels (1.004),
+    /// or a priced augment named plainly (the simulator); full strength.
+    pub level: Option<u32>,
+}
+
+impl RuneMake {
+    /// Uncommon and of full strength.
+    pub const PLAIN: RuneMake = RuneMake {
+        grade: Rarity::Uncommon,
+        level: None,
+    };
+
+    /// From the part of a rune's id before the `:`, `rare3` (grade and level).
+    fn parse(tag: &str) -> Option<RuneMake> {
+        let word = tag.trim_end_matches(|c: char| c.is_ascii_digit());
+        let grade = parse_rarity(word).ok().filter(|g| GRADES.contains(g))?;
+        let level = match &tag[word.len()..] {
+            "" => None,
+            n => Some(n.parse().ok().filter(|l| *l > 0)?),
+        };
+        Some(RuneMake { grade, level })
+    }
 }
 
 /// Whether a pick is a rune set into the ability (the rune's own goods id,
-/// `augment_<grade>:<id>_<value>`) rather than a neutral augment's id.
+/// `augment_<grade><level>:<id>_<value>`) rather than a neutral augment's id.
 pub fn is_rune_pick(pick: &str) -> bool {
     pick.starts_with("augment_")
 }
@@ -304,15 +340,15 @@ pub fn pick_augment(pick: &str) -> &str {
     }
 }
 
-/// A pick's rune grade: the rune's own; Uncommon for a rune from before
-/// grades, for a priced augment named plainly (the simulator) and for
-/// neutral picks (which grades do not touch).
-pub fn pick_grade(pick: &str) -> Rarity {
+/// A pick's make: the rune's own; plain for a rune from before grades, for a
+/// priced augment named plainly (the simulator) and for neutral picks (which
+/// no make touches).
+pub fn pick_make(pick: &str) -> RuneMake {
     pick.strip_prefix("augment_")
         .and_then(|r| r.rsplit_once('_'))
         .and_then(|(key, _)| key.split_once(':'))
-        .and_then(|(tag, _)| parse_rarity(tag).ok())
-        .unwrap_or(Rarity::Uncommon)
+        .and_then(|(tag, _)| RuneMake::parse(tag))
+        .unwrap_or(RuneMake::PLAIN)
 }
 
 /// Ranks of one ability's picks, in the order first taken: picks of the
@@ -321,16 +357,16 @@ pub fn ranks(picks: &[String]) -> Vec<Placed> {
     let mut out: Vec<Placed> = Vec::new();
     for pick in picks {
         let id = pick_augment(pick);
-        let grade = pick_grade(pick);
+        let make = pick_make(pick);
         match out.iter_mut().find(|p| p.augment == id) {
             Some(p) => {
                 p.rank += 1;
-                p.grades.push(grade);
+                p.makes.push(make);
             }
             None => out.push(Placed {
                 augment: id.to_string(),
                 rank: 1,
-                grades: vec![grade],
+                makes: vec![make],
             }),
         }
     }
@@ -364,11 +400,13 @@ impl Rules {
         picks.into_iter().filter(|p| self.takes_point(p)).count()
     }
 
-    /// Recreate old goods including their original id and copper value.
+    /// A rune as they were before grades and levels, with its original id and
+    /// copper value (old saves still hold such).
     pub fn rune(&self, id: &str, level: u32) -> Result<Goods, LoadError> {
         self.make_rune(id, level, None)
     }
 
+    /// The rune of `grade` that a foe (or a market) of `level` leaves.
     pub fn graded_rune(&self, id: &str, level: u32, grade: Rarity) -> Result<Goods, LoadError> {
         if !GRADES.contains(&grade) {
             return err("Common is not a rune grade");
@@ -381,7 +419,10 @@ impl Rules {
         let r = &self.augments.runes;
         let value = self.item_value(level.max(1), grade.unwrap_or(r.value_rarity));
         let id = match grade {
-            Some(g) => format!("augment_{}:{id}_{value}", rarity_key(g)),
+            Some(g) => {
+                let (grade, step) = (rarity_key(g), self.rune_level_at(level));
+                format!("augment_{grade}{step}:{id}_{value}")
+            }
             None => format!("augment_{id}_{value}"),
         };
         Ok(self.rune_goods(def, id, value))
@@ -398,8 +439,8 @@ impl Rules {
         }
     }
 
-    /// The grade is explicit, never inferred from a price or display name.
-    fn decode_rune(&self, g: &Goods) -> Option<(&AugmentDef, Rarity)> {
+    /// The make is explicit, never inferred from a price or display name.
+    fn decode_rune(&self, g: &Goods) -> Option<(&AugmentDef, RuneMake)> {
         if g.kind != RUNE_KIND {
             return None;
         }
@@ -407,15 +448,12 @@ impl Rules {
         if value.parse::<u64>().ok()? != g.value {
             return None;
         }
-        let (id, grade) = match key.split_once(':') {
-            Some((tag, id)) => (id, parse_rarity(tag).ok()?),
-            None => (key, Rarity::Uncommon),
+        let (id, make) = match key.split_once(':') {
+            Some((tag, id)) => (id, RuneMake::parse(tag)?),
+            None => (key, RuneMake::PLAIN),
         };
-        if !GRADES.contains(&grade) {
-            return None;
-        }
         let def = self.augment(id).ok()?;
-        (!def.price.is_free()).then_some((def, grade))
+        (!def.price.is_free()).then_some((def, make))
     }
 
     pub fn rune_augment(&self, g: &Goods) -> Option<&AugmentDef> {
@@ -423,11 +461,32 @@ impl Rules {
     }
 
     pub fn rune_grade(&self, g: &Goods) -> Option<Rarity> {
-        self.decode_rune(g).map(|(_, grade)| grade)
+        self.rune_make(g).map(|m| m.grade)
+    }
+
+    pub fn rune_make(&self, g: &Goods) -> Option<RuneMake> {
+        self.decode_rune(g).map(|(_, make)| make)
+    }
+
+    /// The rune level that a foe (or a market) of `level` leaves, from 1.
+    pub fn rune_level_at(&self, level: u32) -> u32 {
+        let step = level.saturating_sub(1) / self.augments.runes.level_span + 1;
+        step.min(self.top_rune_level())
+    }
+
+    pub fn top_rune_level(&self) -> u32 {
+        self.augments.runes.level_strength.len() as u32
+    }
+
+    /// A rune's level as it is shown: one from before levels is as strong as
+    /// the highest.
+    pub fn rune_level(&self, make: RuneMake) -> u32 {
+        let top = self.top_rune_level();
+        make.level.map_or(top, |l| l.min(top))
     }
 
     /// The pick a rune makes when it is set into an ability: its own id, so
-    /// taking it out gives back the very same rune (grade and value).
+    /// taking it out gives back the very same rune (grade, level and value).
     pub fn rune_pick(&self, g: &Goods) -> Option<String> {
         self.decode_rune(g).map(|_| g.id.clone())
     }
@@ -454,28 +513,31 @@ impl Rules {
         Ok(def)
     }
 
-    pub fn rune_strength(&self, grade: Rarity) -> f32 {
-        self.augments
-            .runes
-            .strength
-            .get(&grade)
-            .copied()
-            .unwrap_or(1.0)
+    /// How strong a rune is: its level's strength times its grade's.
+    pub fn rune_strength(&self, make: RuneMake) -> f32 {
+        let r = &self.augments.runes;
+        let level = r.level_strength[self.rune_level(make) as usize - 1];
+        level * self.grade_strength(make.grade)
     }
 
-    /// Effect and surcharge multipliers for one rune of `grade` at `rank`
+    fn grade_strength(&self, grade: Rarity) -> f32 {
+        let known = self.augments.runes.strength.get(&grade);
+        known.copied().unwrap_or(1.0)
+    }
+
+    /// Effect and surcharge multipliers for one rune of `make` at `rank`
     /// (for its card and the book's preview).
-    pub fn rune_factors(&self, def: &AugmentDef, rank: u32, grade: Rarity) -> (f32, f32) {
-        self.factors(def, rank, self.rune_strength(grade))
+    pub fn rune_factors(&self, def: &AugmentDef, rank: u32, make: RuneMake) -> (f32, f32) {
+        self.factors(def, rank, self.rune_strength(make))
     }
 
     /// Effect and surcharge multipliers of a placed augment: its rank and,
     /// for a priced one, the mean strength of the runes that make it.
     pub fn placed_factors(&self, def: &AugmentDef, p: &Placed) -> (f32, f32) {
-        let strength = if p.grades.is_empty() {
+        let strength = if p.makes.is_empty() {
             1.0
         } else {
-            p.grades.iter().map(|g| self.rune_strength(*g)).sum::<f32>() / p.grades.len() as f32
+            p.makes.iter().map(|m| self.rune_strength(*m)).sum::<f32>() / p.makes.len() as f32
         };
         self.factors(def, p.rank, strength)
     }
@@ -502,24 +564,28 @@ impl Rules {
             .collect()
     }
 
-    /// The rune a kill of `rank` at `level` leaves its looter, if any. Its
-    /// own random stream (from `seed`), so the rest of a drop never changes.
-    pub fn roll_rune(
+    /// The runes a kill of `rank` at `level` leaves its looter: none, one or
+    /// (`second_chance`) two. Their own random stream (from `seed`), so the
+    /// rest of a drop never changes.
+    pub fn roll_runes(
         &self,
         rank: Rank,
         level: u32,
         looter_class: Option<&str>,
         seed: u64,
-    ) -> Result<Option<Goods>, LoadError> {
+    ) -> Result<Vec<Goods>, LoadError> {
         let r = &self.augments.runes;
         let mut rng = Rng::new(seed ^ 0x5255_4e45_u64.wrapping_mul(0x9E37_79B9_7F4A_7C15));
-        let p = r.drop_chance.get(&rank).copied().unwrap_or(0.0);
-        if !rng.chance(p) {
-            return Ok(None);
-        }
         let own = looter_class.and_then(|c| self.augments.pools.get(c));
-        let pool = own.filter(|_| rng.chance(r.class_bias));
-        self.draw_rune(level, pool, &r.drop_grades[&rank], &mut rng)
+        let mut runes = vec![];
+        for chances in [&r.drop_chance, &r.second_chance] {
+            if !rng.chance(chances.get(&rank).copied().unwrap_or(0.0)) {
+                break;
+            }
+            let pool = own.filter(|_| rng.chance(r.class_bias));
+            runes.extend(self.draw_rune(level, pool, &r.drop_grades[&rank], &mut rng)?);
+        }
+        Ok(runes)
     }
 
     /// The rune a vendor lays out (`vendor_seed`: its day's seed), if any:
@@ -903,7 +969,9 @@ impl Rules {
         if !runes.item_name.contains("{name}")
             || !in01(runes.class_bias)
             || !in01(runes.vendor_chance)
-            || runes.drop_chance.values().any(|p| !in01(*p))
+            || (runes.drop_chance.values())
+                .chain(runes.second_chance.values())
+                .any(|p| !in01(*p))
             || runes.weight < 0.0
         {
             return err(
@@ -912,12 +980,22 @@ impl Rules {
         }
         if runes.strength.len() != GRADES.len()
             || GRADES.iter().any(|g| !runes.strength.contains_key(g))
-            || self.rune_strength(Rarity::Uncommon) != 1.0
+            || self.grade_strength(Rarity::Uncommon) != 1.0
             || GRADES
                 .windows(2)
-                .any(|g| self.rune_strength(g[0]) >= self.rune_strength(g[1]))
+                .any(|g| self.grade_strength(g[0]) >= self.grade_strength(g[1]))
         {
             return err("augments.json: rune strengths must rise from Uncommon at 1.0 to Mythic");
+        }
+        let steps = &runes.level_strength;
+        if runes.level_span == 0
+            || steps.first().is_none_or(|s| *s <= 0.0)
+            || steps.last() != Some(&1.0)
+            || steps.windows(2).any(|s| s[0] >= s[1])
+        {
+            return err(
+                "augments.json: runes needs level_span >= 1 and level_strength rising from above 0 to 1.0",
+            );
         }
         if runes.drop_chance.keys().ne(runes.drop_grades.keys())
             || runes
@@ -1188,7 +1266,8 @@ fn changing_grade_odds_keeps_the_same_drops_and_vendor_stock() {
     let rolls = |r: &Rules| {
         (0..64)
             .map(|seed| {
-                let kill = r.roll_rune(Rank::Boss, 26, Some("wizard"), seed).unwrap();
+                let kill = r.roll_runes(Rank::Boss, 26, Some("wizard"), seed);
+                let kill = kill.unwrap().pop();
                 let sale = r.vendor_rune(26, seed).unwrap();
                 [kill, sale]
             })
