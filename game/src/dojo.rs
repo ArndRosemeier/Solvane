@@ -147,7 +147,7 @@ impl Dojo {
         let status = match self.rounds() {
             (_, Some(why)) => format!("The ability was refused: {why}"),
             (0, None) => "Your copy steps up to the post...".to_string(),
-            _ if self.run.as_ref().is_some_and(|r| r.drill.pastime()) => "Pastime preview · Replays automatically".to_string(),
+            _ if self.run.as_ref().is_some_and(|r| r.drill.shows_appearance()) => "Preview · Replays automatically".to_string(),
             (1, None) => "Used once, and again after a breath".to_string(),
             (n, None) => format!("Used {n} times, and again after a breath"),
         };
@@ -513,7 +513,7 @@ fn aim(run: &mut Run, dt: f32) {
     let others: Vec<Vec3> = (cast.foes.iter().chain(&cast.friends))
         .map(|u| Vec3::from_array(fight.unit(*u).pos()))
         .collect();
-    if run.drill.pastime() {
+    if run.drill.shows_appearance() {
         // From the side, a whole procession stays visible behind its owner.
         run.eye = feet + Vec3::new(4.4, 2.0, 2.4);
         run.target = feet + Vec3::new(0.0, 0.9, -0.8);
@@ -558,7 +558,7 @@ fn shot(feet: Vec3, others: &[Vec3]) -> (Vec3, Vec3) {
 /// Numbers, names and health bars over the picture, in design units.
 fn marks(world: &World, run: &Run, others: &Others, pets: &Pets, (w, h): (f32, f32)) -> Vec<Mark> {
     // A combat bar floats above a small costume and obscures orbiting followers.
-    if run.drill.pastime() { return vec![]; }
+    if run.drill.shows_appearance() { return vec![]; }
     let host = run.drill.host();
     let fight = host.fight();
     let head = |u: UnitId| -> Option<Vec3> {

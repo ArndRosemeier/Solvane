@@ -482,7 +482,7 @@ impl InventoryUi {
                     title: "Class overview",
                     title_color: None,
                     lines: &[(
-                        "Browse powers and pastimes, find their teachers and watch a demonstration at any level.",
+                        "Browse powers, find their teachers and watch a demonstration at any level.",
                         "quiet",
                     )],
                     width: 280.0,

@@ -516,12 +516,9 @@ impl Rules {
     /// The abilities of `class` that take augment `aug`, in the order they
     /// are learned, those of later levels too: what a rune is worth to that class.
     pub fn abilities_for(&self, class: &str, aug: &str) -> Vec<&Ability> {
-        let mut out: Vec<&Ability> = (self.classes.get(class).into_iter())
-            .flat_map(|c| &c.abilities)
+        self.powers_by_level(class).into_iter()
             .filter(|a| self.augment_fits(class, a, aug).is_ok())
-            .collect();
-        out.sort_by_key(|a| a.level);
-        out
+            .collect()
     }
 
     /// How strong a rune is: its level's strength times its grade's.
@@ -825,12 +822,12 @@ impl Rules {
     /// get those points back. Where the points no longer reach, the free
     /// augments give way before the runes.
     pub fn drop_misfits(&self, class: &str, level: u32, picks: &Picks) -> Picks {
-        let (Ok(cl), Ok(points)) = (self.class(class), self.augment_points(class, level)) else {
+        let Ok(points) = self.augment_points(class, level) else {
             return picks.clone();
         };
         let fits = |ability: &String, id: &String| {
             let has = |a: &&Ability| &a.id == ability && a.level <= level;
-            let ab = cl.abilities.iter().chain(&cl.utility_spells).find(has);
+            let ab = self.class_spells(class).find(has);
             ab.is_some_and(|ab| self.augment_fits(class, ab, pick_augment(id)).is_ok())
         };
         let mut placed: Vec<(&String, usize, &String)> = (picks.iter())
@@ -1129,9 +1126,7 @@ impl Rules {
                         "augments.json: {class} pool names unknown augment `{id}`"
                     ));
                 }
-                if !cl
-                    .abilities
-                    .iter()
+                if !self.class_spells(class)
                     .any(|ab| self.augment_fits(class, ab, id).is_ok())
                 {
                     return err(format!(

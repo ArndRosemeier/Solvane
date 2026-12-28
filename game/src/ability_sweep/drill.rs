@@ -165,8 +165,8 @@ impl Drill {
         Ok(drill)
     }
 
-    pub(crate) fn pastime(&self) -> bool {
-        self.ability.pastime()
+    pub(crate) fn shows_appearance(&self) -> bool {
+        self.ability.effects.appearance().is_some()
     }
 
     /// The private host (who stands where, their health, their pets).
@@ -449,7 +449,7 @@ impl Drill {
                     self.refused = None;
                     let ex = Expect::plan(&self.host, &self.bench, &self.ability);
                     self.phase = Phase::Watch {
-                        until: self.ticked + if self.pastime() { ex.watch_s.max(10.0) } else { ex.watch_s },
+                        until: self.ticked + if self.shows_appearance() { ex.watch_s.max(10.0) } else { ex.watch_s },
                     };
                 }
             }
@@ -697,7 +697,7 @@ mod tests {
         let mut world = Host::new(r, OpenGround, "Downs", vec![]);
         let me = world.join_as("Ava", Kit::new("necromancer", "human", 1), [0.; 3], 0.).unwrap();
         let player = world.player(me).unwrap();
-        let ab = r.class_spells(&player.kit.class).find(|a| a.pastime() && a.level > 1).unwrap();
+        let ab = r.class_spells(&player.kit.class).find(|a| a.effects.appearance().is_some() && a.level > 1).unwrap();
         let mut d = Drill::new(r, player, &ab.id, [0.; 3]).unwrap();
         let copy = d.host().player(d.tester()).unwrap();
         assert_eq!((copy.kit.level, copy.inventory.owner.level), (ab.level, ab.level));
@@ -709,12 +709,12 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "slow: a private host and a live cast for every pastime"]
-    fn a_new_character_can_watch_every_pastime_without_learning_it() {
+    #[ignore = "slow: a private host and a live cast for every appearance"]
+    fn a_new_character_can_watch_every_appearance_without_learning_it() {
         let rules = rules();
         let mut watched = 0;
         for class in rules.classes.keys() {
-            for ab in rules.class_spells(class).filter(|a| a.pastime()) {
+            for ab in rules.class_spells(class).filter(|a| a.effects.appearance().is_some()) {
                 let mut d = drill(class, 1, &ab.id);
                 if ab.level > 1 {
                     assert!(!d.can_practice());
@@ -728,7 +728,7 @@ mod tests {
             }
         }
         assert!(watched > 0);
-        println!("Watched {watched} pastimes across {} classes", rules.classes.len());
+        println!("Watched {watched} appearances across {} classes", rules.classes.len());
     }
 
     #[test]

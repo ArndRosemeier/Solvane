@@ -79,7 +79,7 @@ function ability(a){
   ${link("classes/"+selected.id+"/skill-"+a.id,"Link to this ability")}</div></details>`;
 }
 function spellbook(c) {
-  return `<p>Search for <strong>Pastime</strong> to find costumes and followers. Use <strong>Show me</strong> in the game’s class overview to watch a demonstration. Open an ability for cast time, range and base cost. Your gear, level and augments can change what you see on the action bar.</p>
+  return `<p>Use <strong>Show me</strong> in the game’s class overview to watch a demonstration. Open an ability for cast time, range and base cost. Your gear, level and augments can change what you see on the action bar.</p>
     <div class="actions"><label>Ability or effect<input type="search" id="spell" placeholder="Filter abilities"></label>
     ${picker("target","Target",[["","All targets"],...[...new Set(c.abilities.map(a=>a.target))].map(x=>[x,title(x)])])}
     ${range("cap","Through level",D.level_cap)}</div>
