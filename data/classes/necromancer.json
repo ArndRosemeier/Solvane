@@ -270,7 +270,7 @@
       "costs": [
         {
           "resource": "mana",
-          "pct_of_max": 0.05
+          "pct_of_base": 0.05
         }
       ],
       "target": "self",
@@ -361,7 +361,7 @@
     {
       "id": "mana_twitch",
       "description": "Share mana with an ally who needs it.",
-      "note": "Funnels 10% Max Mana directly into an allied healer or caster (turning the Necromancer's Lich pool into a group mana battery!).",
+      "note": "Funnels 10% Max Mana directly into an allied healer or caster (turning the Necromancer's Lich pool into a group mana battery!). Mana for mana, so its cost stays a share of the full pool (Arnd, 2026-12-28): at a flat cost two big pools could make mana out of nothing.",
       "name": "Mana Twitch",
       "level": 36,
       "costs": [

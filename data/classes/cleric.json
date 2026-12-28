@@ -426,7 +426,7 @@
       "costs": [
         {
           "resource": "mana",
-          "pct_of_max": 0.1
+          "pct_of_base": 0.1
         }
       ],
       "target": "self",
