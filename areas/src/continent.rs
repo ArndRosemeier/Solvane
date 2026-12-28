@@ -5584,6 +5584,7 @@ mod rugged;
 pub use rivers::{Reach, RiverLine, RiverNear, RiverStep};
 pub mod canopy;
 pub mod figure;
+pub mod giants;
 mod district;
 pub use district::{
     District, DistrictSample, Edge as DistrictEdge, OldRoad, PassageFloor, PassageKind, Rock, RockPeaks, Way,

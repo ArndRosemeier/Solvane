@@ -191,6 +191,10 @@ impl Survey<'_> {
                 return None;
             }
         }
+        // (A giant's foot is as wide as a hut.)
+        if c.near_giant(p, crate::life::rules::GIANT_M) {
+            return None;
+        }
         if self.protected(p, p) || self.guide.fixed.within_any(p, rules::GROUP_GAP_M) {
             return None;
         }

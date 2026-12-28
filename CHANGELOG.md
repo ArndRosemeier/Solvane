@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.987 (2026-12-28)
+
+- **A wood of giants round Vael-Root.** The dense wood gave way to golden trees about 75 m high, half
+  as high as the city's own, with crowns that touch overhead and about 60 m from trunk to trunk. A few
+  young maples, birches and oaks stand between them. They keep clear of the city's streets and roads.
+- That wood is much lighter on the graphics card. Distant bushes and mossy trees cost less everywhere
+  (Engine 0.617).
+
 ## 0.986 (2026-12-28)
 
 - Extra mana now buys more casts of Divine Aura, Lich Form, Weaponshield, Harm Touch, Rune of the Spire, Mana Shield and Phase-Blink. They used to cost a share of the full pool, so they grew dearer with every bit of mana a player added. In the usual gear for a level they cost what they did. Lay on Hands and Mana Twitch keep a share of the full pool on purpose, and a test holds every other ability to a price that a bigger pool makes easier.
