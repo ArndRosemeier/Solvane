@@ -47,10 +47,10 @@ impl Trail {
         let [x, z] = SHED;
         let mut models = Vec::new();
         let mut air = Vec::new();
-        let mut add = |mesh: Mesh, at: Vec3, range: f32| {
-            models.push((Batch::new(mesh, Touch::Firm(0.25), vec![stand(at)]), range))
+        let mut firm = |mesh: Mesh, at: Vec3, range: f32, cell: f32| {
+            models.push((Batch::new(mesh, Touch::Firm(cell), vec![stand(at)]), range))
         };
-        add(divers::shed()?, Vec3::new(x, c.height(x, z), z), 155.);
+        firm(divers::shed()?, Vec3::new(x, c.height(x, z), z), 155., 0.25);
         let mut goods = Vec::new();
         let mut price = Vec::new();
         let mut small = BTreeMap::<&str, Vec<Place>>::new();
@@ -59,21 +59,21 @@ impl Trail {
             match m.find.kind.as_str() {
                 "echo" => continue, // Shared pull, new sound after the repair.
                 "bell" => {
-                    add(quarter::belfry()?, at, 86.);
-                    add(quarter::street()?, at, 86.);
-                    add(quarter::ruins::masonry(&|x, z| c.height(x, z), at)?, at, 86.);
+                    firm(quarter::belfry()?, at, 86., 0.25);
+                    firm(quarter::street()?, at, 86., 0.25);
+                    firm(quarter::ruins::masonry(&|x, z| c.height(x, z), at)?, at, 86., 0.25);
                     goods.extend(quarter::ruins::props(&|x, z| c.height(x, z), at));
                     let land = |x, z| c.drawn_height(x, z);
                     let toll = quarter::toll::bed(c, m.find.at);
-                    add(quarter::toll::gate(&land, toll)?, toll, 86.);
+                    firm(quarter::toll::gate(&land, toll)?, toll, 86., 0.25);
                     goods.push(quarter::toll::strongbox(&land, toll));
                     price = quarter::toll::price(&land, toll)?;
                 }
                 "dome" => {
-                    add(divers::dome(m.find.id == "coast/lease")?, at, 68.);
+                    firm(divers::dome(m.find.id == "coast/lease")?, at, 68., divers::DOME_CELL_M);
                     air.push(at);
                 }
-                _ if m.find.id == "coast/wreck" => add(divers::wreck()?, at, 165.),
+                _ if m.find.id == "coast/wreck" => firm(divers::wreck()?, at, 165., 0.25),
                 kind => {
                     let key = curios::shape(&m.find.id, kind);
                     small.entry(key).or_default().push(stand(at));
@@ -187,7 +187,7 @@ impl Motion {
                 let a = t * 4. + i as f32 * 2.4;
                 let pos = Vec3::new(
                     p.x + 0.28 * a.cos(),
-                    (p.y + 2.35) * (1. - t),
+                    (p.y + 2.65) * (1. - t),
                     p.z + 0.28 * a.sin(),
                 );
                 bubbles.push(stand(pos).with_scale(0.6 + 0.7 * t));
