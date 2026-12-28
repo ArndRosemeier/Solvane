@@ -70,7 +70,7 @@ See [Building beyond Veridia](EXPANSION.md) for map data, keeper fares and propo
 | Find and order your living summon | `Fight::pet_of`, `Intent::Pet` → `Fight::command_pet` | `pet_orders_are_owned_and_checked_before_the_guest_sees_them` |
 | Launch a spell from a tear | Rifts::open binds the cast to its source | rift_origin_is_shared_by_the_lens_and_spell |
 | Time combat visuals and share auras | `Stage::push` → `Stage::due` → `SpellFx::on_event` | `breaking_aura_waits_for_the_visually_staged_hit_on_its_owner`, `aura_lifetime_uses_the_recipient_even_for_simultaneous_effects` |
-| Price a spell and preview readiness | `Combat::cost_at` and `Fight::ability_states` | `teaching_a_spell_early_can_preserve_its_later_mana_cost`, `slot_readiness_matches_scaled_cost_and_only_checks_sight_once` |
+| Price a spell and preview readiness | `Combat::cost_at` and `Fight::ability_states`. Price it with `amount` or `pct_of_base`, never a share of the player's own full pool (`pct_of_max`) | `a_bigger_pool_buys_more_of_every_ability_but_two`, `teaching_a_spell_early_can_preserve_its_later_mana_cost`, `slot_readiness_matches_scaled_cost_and_only_checks_sight_once` |
 | Restore an owned summon | `Fight::restore_pet` | `pet_save_restores_only_the_current_living_summon` |
 | Checkpoint or close a playable character | `automatic_save` -> Save or Save and Quit | `closing_always_requests_save_and_quit_even_between_checkpoints` |
 | Calculate live and predicted class resource recovery | `Recovery::new` | `every_class_spends_reserves_and_passive_pools_slow_down_together`, `meditation_breaks_on_activity_and_empty_mana_never_stalls` |
