@@ -9,9 +9,15 @@ use engine::prelude::{Frame, UiSkin};
 use engine::ui_skin::Window;
 use std::collections::VecDeque;
 
+/// Lines one can still read when typing.
+const KEPT: usize = 40;
+/// The skin's colours of the players' lines, by seat.
+const COLOURS: [&str; 4] = ["gold", "power_hi", "good", "hit"];
+
 #[derive(Default)]
 pub struct PartyUi {
-    lines: VecDeque<String>,
+    /// The last lines, each with its speaker's colour.
+    lines: VecDeque<(String, &'static str)>,
     until: f32,
     draft: Option<String>,
     opening: bool,
@@ -20,11 +26,11 @@ pub struct PartyUi {
 impl PartyUi {
     pub fn on_event(&mut self, event: &Event, now: f32) {
         if let Event::PartyChat { who, name, text } = event {
-            if self.lines.len() == 8 {
+            if self.lines.len() == KEPT {
                 self.lines.pop_front();
             }
-            self.lines
-                .push_back(format!("[{}] {name}  {text}", usize::from(who.0) + 1));
+            let seat = usize::from(who.0);
+            self.lines.push_back((format!("{name}: {text}"), COLOURS[seat % COLOURS.len()]));
             self.until = now + 12.0;
         }
     }
@@ -47,27 +53,25 @@ impl PartyUi {
         self.draft.is_some()
     }
 
-    pub fn draw(&mut self, frame: &Frame, skin: &UiSkin, in_party: bool, tracker: Option<Rect>) -> Option<Intent> {
+    /// `others`: how many are in the party besides the player.
+    pub fn draw(&mut self, frame: &Frame, skin: &UiSkin, others: usize, tracker: Option<Rect>) -> Option<Intent> {
+        let in_party = others > 0;
         let editing = self.draft.is_some();
         if !editing && (self.lines.is_empty() || frame.time > self.until) {
             return None;
         }
         let ui = frame.ui.skin(skin, frame.time).design_height(900.0);
-        let rect = transcript(ui.size().x, editing, in_party, tracker);
+        let rect = transcript(ui.size().x, editing, others, tracker);
         let width = rect.width();
         if !self.lines.is_empty() {
-            let rows: Vec<_> = self
-                .lines
-                .iter()
-                .map(|line| (line.as_str(), "gold"))
-                .collect();
+            let rows: Vec<_> = self.lines.iter().map(|(line, colour)| (line.as_str(), *colour)).collect();
             ui.log(rect, &rows);
         }
         let draft = self.draft.as_mut()?;
         let field = Rect::from_min_size(pos2(24.0, 670.0), vec2(width, 48.0));
         let window = ui.window(Window::glass("party", field, [8.0; 4]).no_close_button());
         let (label, hint) = if in_party {
-            ("Party", "Message the group")
+            ("Party", "Enter sends, Escape closes")
         } else {
             ("Action", "/meditate or /sit")
         };
@@ -91,15 +95,21 @@ impl PartyUi {
     }
 }
 
-fn transcript(screen_width: f32, editing: bool, in_party: bool, tracker: Option<Rect>) -> Rect {
+fn transcript(screen_width: f32, editing: bool, others: usize, tracker: Option<Rect>) -> Rect {
     let width = (screen_width - 48.0).clamp(150.0, 460.0);
     let bottom = if editing { 664.0 } else { 718.0 };
-    // Keep the entire group visible while typing, even at four seats.
-    let height = if editing && in_party { 104.0 } else if editing { 230.0 } else { 128.0 };
+    // Keep the entire group visible while typing, even at four seats. With
+    // fewer there is room for more of what was said.
+    let below_group = others.min(3).checked_sub(1).map(|last| crate::combat_hud::party_row(last).bottom() + 8.0);
+    let height = match below_group {
+        _ if !editing => 128.0,
+        Some(top) => (bottom - top).min(260.0),
+        None => 230.0,
+    };
     let mut rect = Rect::from_min_size(pos2(24.0, bottom - height), vec2(width, height));
     // Incoming messages sit beside the quest list. While typing, the
     // list is hidden and the conversation stays with the editor.
-    if let Some(area) = tracker.filter(|area| !editing && in_party && area.intersects(rect)) {
+    if let Some(area) = tracker.filter(|area| !editing && others > 0 && area.intersects(rect)) {
         rect = rect.translate(vec2(area.right() + 12. - rect.left(), 0.));
     }
     rect
@@ -122,9 +132,9 @@ mod tests {
     fn incoming_chat_and_quests_share_the_left_side() {
         for seats in 1..=3 {
             let area = crate::combat_hud::left_column(seats);
-            let messages = transcript(1200., false, true, Some(area));
+            let messages = transcript(1200., false, seats, Some(area));
             assert!(!messages.intersects(area) && messages.right() < 1200.);
-            let editor = transcript(1200., true, true, None);
+            let editor = transcript(1200., true, seats, None);
             assert_eq!(editor.left(), 24.);
             assert!(editor.top() > crate::combat_hud::party_row(seats - 1).bottom());
         }
@@ -166,7 +176,7 @@ mod tests {
                 ..Default::default()
             });
             let typing = chat.keys(&frame, available);
-            let intent = chat.draw(&frame, &skin, true, None);
+            let intent = chat.draw(&frame, &skin, 1, None);
             let focused = ctx.wants_keyboard_input();
             let _ = ctx.end_pass();
             (typing, focused, intent)

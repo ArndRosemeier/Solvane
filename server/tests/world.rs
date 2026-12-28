@@ -232,11 +232,7 @@ fn load_table() {
         run(&mut s, &mut refs, 1);
         let mut rng = solvane_base::rng::Rng::raw(players as u64);
         for v in &views {
-            let pos = [
-                (rng.f32() - 0.5) * spread,
-                0.0,
-                (rng.f32() - 0.5) * spread,
-            ];
+            let pos = [(rng.f32() - 0.5) * spread, 0.0, (rng.f32() - 0.5) * spread];
             s.sim.put(a_client(v), pos);
         }
         s.net.bytes.clear();
@@ -329,4 +325,80 @@ fn a_player_plays_over_udp_on_the_loopback() {
         a.standing
     );
     assert!(a.units().count() > 10, "the mobs in the circle arrived");
+    let me = a.you.unwrap();
+    let (mut up, mut down) = (vec![], vec![]);
+    for _ in 0..300 {
+        a.say(vec![3; 60]);
+        server.say(UnitId(77), &[4]);
+        std::thread::sleep(std::time::Duration::from_micros(300));
+        up.extend(server.listen());
+        a.poll(0.0).unwrap();
+        down.extend(a.take_voices());
+        if !up.is_empty() && !down.is_empty() {
+            break;
+        }
+    }
+    assert_eq!(up.first(), Some(&(me, vec![3; 60])));
+    assert_eq!(down.first(), Some(&(UnitId(77), vec![4])));
+}
+
+/// Who a client heard since the last call, and the first byte of each piece.
+fn heard(v: &mut View<Toy, ClientEnd>) -> Vec<(UnitId, u8)> {
+    v.poll(0.0).expect("good data");
+    v.take_voices()
+        .into_iter()
+        .map(|(u, p)| (u, p[0]))
+        .collect()
+}
+
+#[test]
+fn a_voice_reaches_everyone_else_at_once_and_never_its_speaker() {
+    let mut s = server(World::new(0, 100.0, 0.0, 2), 4);
+    let (mut a, mut b, mut c) = (join(&s, "Arn"), join(&s, "Bea"), join(&s, "Cid"));
+    a.say(vec![9]);
+    run(&mut s, &mut [&mut a, &mut b, &mut c], 2);
+    let (arn, bea) = (a.you.unwrap(), b.you.unwrap());
+    assert!(s.listen().is_empty(), "nobody speaks before they are in");
+    // No tick passes: a voice does not wait for one, an intent does.
+    a.say(vec![1; 80]);
+    a.act(Intent::Hit { unit: bea });
+    assert_eq!(s.listen(), vec![(arn, vec![1; 80])]);
+    assert_eq!(heard(&mut a), vec![]);
+    assert_eq!(heard(&mut b), vec![(arn, 1)]);
+    assert_eq!(heard(&mut c), vec![(arn, 1)]);
+    // The player at the server's own screen speaks to all.
+    s.say(bea, &[2]);
+    assert_eq!(
+        (heard(&mut a), heard(&mut c)),
+        (vec![(bea, 2)], vec![(bea, 2)])
+    );
+    let before = b.unit(bea).unwrap().state.hp;
+    run(&mut s, &mut [&mut a, &mut b, &mut c], 1);
+    assert!(
+        b.unit(bea).unwrap().state.hp < before,
+        "the intent waited for its tick"
+    );
+}
+
+#[test]
+fn a_player_who_floods_the_world_with_voice_is_cut_down_and_one_who_talks_is_not() {
+    let mut s = server(World::new(0, 100.0, 0.0, 2), 4);
+    let (mut a, mut b) = (join(&s, "Arn"), join(&s, "Bea"));
+    run(&mut s, &mut [&mut a, &mut b], 2);
+    // Fifty pieces a second, for ten seconds of ticks.
+    let mut got = 0;
+    for i in 0..500 {
+        a.say(vec![1; 70]);
+        if i % 5 == 0 {
+            run(&mut s, &mut [&mut a, &mut b], 2);
+            got += b.take_voices().len();
+        }
+    }
+    run(&mut s, &mut [&mut a, &mut b], 1);
+    assert_eq!(got + b.take_voices().len(), 500);
+    for _ in 0..5000 {
+        a.say(vec![1; 70]);
+    }
+    s.listen();
+    assert!(heard(&mut b).len() <= 40);
 }

@@ -292,6 +292,83 @@ fn a_friend_joins_a_hosted_game_over_udp_and_gets_a_copy_of_the_world() {
     assert_eq!(server.guests(), 1);
 }
 
+/// Party chat over a real connection: what is typed and what is said, both ways.
+#[test]
+fn friends_hear_and_read_each_other_over_udp() {
+    use solvane_game::host::Event;
+    use solvane_voice::{Listener, Speaker, Talk, RATE};
+    let mut host = Host::new(rules(), OpenGround, "Downs", vec![]);
+    host.join("Arn", [0.0, 0.0, 0.0], 0.0);
+    let (mut server, _relay) = listen(&mut host);
+    let mut guest = connect(&server);
+    let mut copy = Host::new(rules(), OpenGround, "Joining", vec![]);
+    let make = |snap: &_, me| Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, snap, me);
+    let mut turn = |server: &mut GameServer, host: &mut Host, guest: &mut DirectGuest| {
+        server.tick(host, 3600.0);
+        guest.poll(&mut copy, make);
+        std::thread::sleep(std::time::Duration::from_micros(300));
+        let read = |e: &solvane_game::host::Stamped| match &e.event {
+            Event::PartyChat { name, text, .. } => Some(format!("{name}: {text}")),
+            _ => None,
+        };
+        let at_hers: Vec<_> = copy.take_events().iter().filter_map(read).collect();
+        let at_his: Vec<_> = host.take_events().iter().filter_map(read).collect();
+        (at_his, at_hers, copy.is_mirror())
+    };
+    for _ in 0..300 {
+        if turn(&mut server, &mut host, &mut guest).2 {
+            break;
+        }
+    }
+    let arn = host.player(PlayerId(0)).unwrap().unit;
+    let bea = host.player(PlayerId(1)).expect("she is in").unit;
+
+    // Typed: each reads both lines.
+    host.apply_intent(PlayerId(0), Intent::PartyChat("Over here".into()));
+    guest.act(&mut Host::new(rules(), OpenGround, "Hers", vec![]), Intent::PartyChat("Coming".into()));
+    let (mut his, mut hers) = (vec![], vec![]);
+    for _ in 0..40 {
+        let (a, b, _) = turn(&mut server, &mut host, &mut guest);
+        his.extend(a);
+        hers.extend(b);
+        if his.len() == 2 && hers.len() == 2 {
+            break;
+        }
+    }
+    let both = ["Bea: Coming", "Arn: Over here"];
+    for lines in [&his, &hers] {
+        assert!(lines.len() == 2 && both.iter().all(|l| lines.iter().any(|m| m == l)), "{lines:?}");
+    }
+
+    // Said: a buzz, held key, a fifth of a second. No tick runs meanwhile.
+    let buzz: Vec<f32> = (0..RATE / 5).map(|i| ((i as f32 * 0.02).sin() + (i as f32 * 0.06).sin()) * 0.1).collect();
+    let mut pieces = vec![];
+    Speaker::new(1).unwrap().hear(&buzz, Talk::Held, |p| pieces.push(p.to_vec())).unwrap();
+    let (mut at_his, mut at_hers) = (vec![], vec![]);
+    for piece in &pieces {
+        guest.say(piece.clone());
+        server.say(arn, piece);
+    }
+    for _ in 0..40 {
+        // (Her link sends and hears when it is polled.)
+        guest.poll(&mut copy, make);
+        at_his.extend(server.listen());
+        at_hers.extend(guest.take_voices());
+        if at_his.len() == pieces.len() && at_hers.len() == pieces.len() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_micros(300));
+    }
+    for (heard, speaker) in [(at_his, bea), (at_hers, arn)] {
+        assert!(heard.iter().all(|(unit, _)| *unit == speaker));
+        let mut ear = Listener::new().unwrap();
+        heard.iter().for_each(|(_, piece)| ear.take(piece));
+        let mut sound = vec![0.0; RATE as usize / 5];
+        ear.fill(&mut sound);
+        assert!(sound.iter().any(|s| s.abs() > 0.02), "{} pieces of {}", heard.len(), pieces.len());
+    }
+}
+
 /// The standalone server (`solvane-server`): no player at a screen, a player
 /// joins over UDP and stands where the arrival says, and the server's own
 /// mover walks the mob that comes for them on the ground it is given.

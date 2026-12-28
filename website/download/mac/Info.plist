@@ -24,6 +24,8 @@
     <array>
         <string>arm64</string>
     </array>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Friends in your party hear you while you hold the talk key.</string>
     <key>NSHighResolutionCapable</key>
     <true/>
 </dict>

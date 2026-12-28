@@ -1558,13 +1558,13 @@ fn front_end_setup(rules: &'static Rules) -> EngineResult<FrontEndSetup> {
     // gives them a file).
     let test_run = engine::env::verify_run() || setting("SOLVANE_DEMO").is_some();
     let prefs = Rc::new(RefCell::new(
-        Prefs::load(options::path(&default_save_root(), test_run)).map_err(bad)?,
+        Prefs::load(options::path(&default_save_root(), test_run), muted()? || test_run).map_err(bad)?,
     ));
     if let Some(p) = prefs.borrow().path() {
         solvane_game::gnote!("solvane: settings in {}", p.display());
     }
     // SOLVANE_OPTIONS_SHOT=<page>: the Settings screen opens on that page
-    // (Display, Graphics, Sound, Controls, Interface), for verify shots;
+    // (Display, Graphics, Sound, Voice, Controls, Interface), for verify shots;
     // =all turns to the next page every 3 s.
     let options_shot = setting("SOLVANE_OPTIONS_SHOT");
     if let Some(page) = &options_shot {
@@ -3125,12 +3125,12 @@ fn prepare_life(encounters: &EncountersFile, continent: &Arc<Continent>, camp_pl
     // Butterflies, songbirds, midges, fireflies and moths round the player.
     let ambient =
         solvane_game::ambient::Ambient::new(area.clone(), continent.clone(), 0x0501_7A2E)?;
-    // Deer, boar, foxes, rabbits and pheasants in the open land (data/wildlife.json).
-    let wildlife = solvane_game::wildlife::Wildlife::load(
+    // Roaming animals in the open land (data/wildlife.json).
+    let wildlife = Wildlife::load(
         &root(),
         area.clone(),
         continent.clone(),
-        0x3117_D11F,
+        Wildlife::WORLD_SEED,
     )?;
     wildlife.check_rules(rules)?;
     Ok(Life { camp_floors, camp_sites, wildlife, creature_models, peril, gm_source, demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient, far_life, overland, portal_stone })

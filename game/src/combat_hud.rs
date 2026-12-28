@@ -76,7 +76,10 @@ pub struct AwayView {
     pub returns_in_s: f64,
 }
 
-/// Where a companion frame's orders button sits.
+/// The meditation beads beside the player's portrait: middle and radius.
+const MEDITATE: (Pos2, f32) = (pos2(184.0, 157.0), 19.0);
+
+/// Where a companion frame's orders button sits, and a friend's voice sign.
 pub fn orders_button(row: Rect) -> Pos2 {
     pos2(row.max.x - 20., row.center().y - 23.)
 }
@@ -363,7 +366,7 @@ impl CombatHud {
             .chain(known.iter().filter_map(|id| self.icon_path(class, id)))
             .collect();
         let mut menu: Vec<&str> = self.windows.iter().map(String::as_str).collect();
-        for path in crate::pet_ui::PetUi::images() {
+        for path in crate::pet_ui::PetUi::images().chain(crate::voice_ui::IMAGES) {
             menu.push(path);
         }
         (combat, menu)
@@ -686,8 +689,8 @@ impl CombatHud {
     fn draw_meditation(v: &CombatView, ui: &SkinUi<'_>, out: &mut HudOut, input: &HudInput<'_>) {
         if let Some(on) = v.meditation {
             // Just outside the mana crescent. Keep the portrait's self-target click.
-            let at = pos2(184.0, 157.0);
-            let hit = ui.round_toggle("meditate", at, 19.0, Glyph::Image(BEADS), "", on);
+            let (at, radius) = MEDITATE;
+            let hit = ui.round_toggle("meditate", at, radius, Glyph::Image(BEADS), "", on);
             out.meditate = hit.clicked;
             if hit.hovered {
                 ui.tooltip(
@@ -797,8 +800,9 @@ impl CombatHud {
                 let left = |dy| pos2(panel.min.x + 10., centre + dy);
                 let right = |dy| pos2(panel.max.x - 10., centre + dy);
                 let accent = ui.skin().color(if selected || hit.hovered || face.hovered { "frost" } else { "brass_hi" });
-                // A companion's orders button takes the top right corner.
-                let room = panel.width() - if m.companion { 46. } else { 20. };
+                // A companion's orders button, or a friend's voice sign
+                // (`voice_ui`), takes the top right corner.
+                let room = panel.width() - 46.;
                 let name = hud_name(ui, &m.name, room);
                 ui.label_colored(left(-26.), Align2::LEFT_CENTER, &name, "name", accent);
                 ui.label(left(-9.), Align2::LEFT_CENTER, &m.subtitle, "small");
@@ -1423,6 +1427,13 @@ mod tests {
     #[test]
     fn party_rows_clear_the_player_and_chat() {
         assert!(party_row(0).min.y > 250.);
+        // The player's own voice sign stays with their portrait.
+        let player = Rect::from_min_max(Pos2::ZERO, pos2(214., 250.));
+        let own = crate::voice_ui::own_bounds();
+        assert!(player.contains_rect(own));
+        for (at, radius) in [MEDITATE, crate::field_guide::HELP] {
+            assert!(!own.intersects(Rect::from_center_size(at, vec2(2. * radius, 2. * radius))));
+        }
         for i in 1..3 {
             assert!(party_row(i - 1).max.y < party_row(i).min.y);
         }

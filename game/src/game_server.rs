@@ -18,7 +18,7 @@
 
 use solvane_base::flat;
 use crate::coop::{Hub, HubConfig, Notice};
-use crate::host::server::{Arrive, HostWorld, Mover, Seats, Solvane};
+use crate::host::server::{unwired, wired, Arrive, HostWorld, Mover, Seats, Solvane};
 use crate::host::Host;
 use crate::intent::PlayerId;
 use engine::parallel::Job;
@@ -28,6 +28,7 @@ use solvane_server::transport::memory::{self, ServerEnd};
 use solvane_server::transport::udp::UdpServer;
 use solvane_server::transport::{Incoming, Transport};
 use solvane_server::{ClientId, Server, Settings, TickStats};
+use solvane_rules::fight::UnitId;
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
 
@@ -208,6 +209,19 @@ impl GameServer {
             self.keep_listed();
         }
         stats
+    }
+
+    /// Between two ticks, as often as the caller can: passes the players'
+    /// voices on at once (a tick is too long to wait for one). Returns what
+    /// was said, for the player at the screen.
+    pub fn listen(&mut self) -> Vec<(UnitId, Vec<u8>)> {
+        let said = self.server.listen();
+        said.into_iter().map(|(u, piece)| (unwired(u), piece)).collect()
+    }
+
+    /// A piece of what the player at the screen says, to everyone else.
+    pub fn say(&mut self, unit: UnitId, piece: &[u8]) {
+        self.server.say(wired(unit), piece);
     }
 
     /// Who came and went since the last tick.

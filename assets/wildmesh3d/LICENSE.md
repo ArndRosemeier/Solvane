@@ -1,5 +1,10 @@
 # WildMesh3D animals
 
+The meadow dragon `creature_starwing.glb` shares this runtime folder only.
+It is a Solvane asset generated from original artwork and rigged with AssetGenerator.
+See [Starwing](../../calibration/starwing/README.md) for its source and rebuild instructions.
+The WildMesh3D licence below applies to the listed pack animals.
+
 The farm animals here (`cow`, `calf`, `horse`, `donkey`, `goat`, `bighorn-sheep` (the
 game's sheep), `boar` (the game's swine), `chicken`, `rooster`, `goose`, `duck`,
 `labrador`) and the wild animals (`red-deer-stag`, `red-deer-hind`, `wild-boar`, `fox`,

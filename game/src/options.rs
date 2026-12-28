@@ -62,6 +62,7 @@ pub struct Options {
     pub display: Display,
     pub graphics: Graphics,
     pub sound: Levels,
+    pub voice: Voice,
     pub controls: Controls,
     pub interface: Interface,
     #[serde(deserialize_with = "population")]
@@ -158,6 +159,40 @@ pub struct Levels {
     pub ambience: f32,
     /// Clicks and chimes of the interface.
     pub interface: f32,
+}
+
+/// When the player's microphone is heard by friends in the same world.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Mic {
+    /// Never.
+    Off,
+    /// While the talk key is held.
+    #[default]
+    Hold,
+    /// Whenever they speak.
+    Open,
+}
+
+/// Talking with friends (`voice_chat.rs`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Voice {
+    pub microphone: Mic,
+    /// The microphone's name, or the system's choice.
+    pub device: Option<String>,
+    /// How loud friends' voices are, 0..1.
+    pub friends: f32,
+}
+
+impl Default for Voice {
+    fn default() -> Self {
+        Voice {
+            microphone: Mic::Hold,
+            device: None,
+            friends: 1.0,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -264,6 +299,7 @@ pub enum Action {
     NextTarget,
     AutoAttack,
     Talk,
+    Voice,
     Inventory,
     Bags,
     Journal,
@@ -297,6 +333,7 @@ impl Action {
             Action::NextTarget,
             Action::AutoAttack,
             Action::Talk,
+            Action::Voice,
             Action::Inventory,
             Action::Bags,
             Action::Journal,
@@ -330,6 +367,7 @@ impl Action {
             Action::NextTarget => "next_target".into(),
             Action::AutoAttack => "auto_attack".into(),
             Action::Talk => "talk".into(),
+            Action::Voice => "voice".into(),
             Action::Inventory => "inventory".into(),
             Action::Bags => "bags".into(),
             Action::Journal => "journal".into(),
@@ -448,6 +486,21 @@ impl Controls {
         self.set(action, key);
     }
 
+    /// A file from before `new` was an action may have its default key on
+    /// something else. The player's choice stays, and `new` gets a free key.
+    fn make_room(&mut self, new: Action) {
+        let keys = self.keys();
+        let taken = |key: Key| Action::all().into_iter().any(|a| a != new && keys.get(a) == key);
+        if self.keys.contains_key(&new.id()) || !taken(new.default_key()) {
+            return;
+        }
+        // (All of them taken too: `check` then says which key does two things.)
+        let free = [Key::Y, Key::T, Key::P, Key::Digit9, Key::Digit0].into_iter().find(|k| !taken(*k));
+        if let Some(key) = free {
+            self.set(new, key);
+        }
+    }
+
     fn set(&mut self, action: Action, key: Key) {
         if key == action.default_key() {
             self.keys.remove(&action.id());
@@ -487,6 +540,7 @@ impl Options {
         for (name, v) in s.named() {
             unit(&format!("sound.{name}"), v, 0.0, 1.0)?;
         }
+        unit("voice.friends", self.voice.friends, 0.0, 1.0)?;
         let c = &self.controls;
         unit(
             "controls.look_speed",
@@ -528,6 +582,7 @@ impl Options {
         for gone in ["ability_9", "ability_10"] {
             o.controls.keys.remove(gone);
         }
+        o.controls.make_room(Action::Voice);
         o.check().map_err(|e| {
             format!(
                 "{}: {e} (fix it, or delete the file to start from the default settings)",
@@ -679,8 +734,8 @@ mod tests {
         let ui: solvane_rules::endgame::UiFile =
             serde_json::from_str(include_str!("../../data/ui.json")).unwrap();
         let mut rows = ui.controls.keyboard_mouse;
-        rows.get_mut("jump").unwrap().1 = "V".into();
-        assert_eq!(bindings(&rows).unwrap()[&Action::Jump].1, Key::V);
+        rows.get_mut("jump").unwrap().1 = "Y".into();
+        assert_eq!(bindings(&rows).unwrap()[&Action::Jump].1, Key::Y);
         let other = rows["forward"].1.clone();
         rows.get_mut("jump").unwrap().1 = other;
         assert!(bindings(&rows).is_err());
@@ -777,6 +832,24 @@ mod tests {
             ..Options::default()
         };
         o.check().unwrap();
+    }
+
+    #[test]
+    fn a_key_chosen_before_voice_came_stays_and_voice_takes_another() {
+        let dir = std::env::temp_dir().join(format!("solvane-voice-key-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join(FILE);
+        std::fs::write(&p, r#"{"controls":{"keys":{"jump":"V","ride":"Y"}}}"#).unwrap();
+        let o = Options::load(&p).unwrap();
+        let keys = o.controls.keys();
+        assert_eq!((keys.get(Action::Jump), keys.get(Action::Ride)), (Key::V, Key::Y));
+        assert_eq!(keys.get(Action::Voice), Key::T);
+        assert_eq!((o.voice.microphone, o.voice.device.clone()), (Mic::Hold, None));
+        // Written and read again, nothing moves.
+        o.save(&p).unwrap();
+        assert_eq!(Options::load(&p).unwrap(), o);
+        assert!(serde_json::from_str::<Options>(r#"{"voice":{"microphone":"loud"}}"#).is_err());
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]

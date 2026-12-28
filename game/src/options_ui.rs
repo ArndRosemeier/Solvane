@@ -1,16 +1,19 @@
-//! The Settings screen on the moon-glass skin: five pages (Display,
-//! Graphics, Sound, Controls, Interface) on one glass panel. It edits an
+//! The Settings screen on the moon-glass skin: six pages (Display,
+//! Graphics, Sound, Voice, Controls, Interface) on one glass panel. It edits an
 //! [`Options`] in place; the caller applies what changed and saves it when
 //! the screen closes (see `options`). Opened from the game menu (Escape) and
 //! from the title screen's Settings plate.
 
 use crate::options::{Action, Options, LOOK_SPEED, QUALITIES, TARGETS};
+use crate::voice_chat::VoiceChat;
 use engine::egui::{pos2, vec2, Align2, Rect};
 use engine::prelude::*;
 use engine::ui_skin::ButtonKind;
 
 /// The pages, in order.
-pub const PAGES: [&str; 5] = ["Display", "Graphics", "Sound", "Controls", "Interface"];
+pub const PAGES: [&str; 6] = ["Display", "Graphics", "Sound", "Voice", "Controls", "Interface"];
+mod voice;
+
 const PANEL: (f32, f32) = (860.0, 740.0);
 
 /// What the running game tells the screen, for its live lines.
@@ -79,7 +82,33 @@ fn stored_ground(
     }
 }
 
+/// The Interface page.
+fn interface(ui: &engine::ui_skin::SkinUi, i: &mut crate::options::Interface, left: f32, right: f32, top: f32, col_w: f32) {
+    for (id, x, y, label, setting) in [
+        ("opt_numbers", left, top, "Damage and healing numbers", &mut i.combat_numbers),
+        ("opt_fps", left, top + 100., "Frame rate in the corner", &mut i.show_fps),
+        ("opt_onboarding", right, top, "Onboarding tips", &mut i.onboarding_tips),
+        ("opt_quest_signs", left, top + 200., "Overhead quest signs", &mut i.quest_signs),
+        ("opt_locked_quests", right, top + 200., "Show locked quests", &mut i.locked_quests),
+    ] {
+        let mut v = usize::from(*setting);
+        ui.label(pos2(x, y), Align2::LEFT_TOP, label, "caption");
+        let bar = Rect::from_min_size(pos2(x, y + 22.0), vec2(col_w, 34.0));
+        if ui.choice(id, bar, &["Off", "On"], &mut v) {
+            *setting = v == 1;
+        }
+    }
+    let note = |y: f32, text: &str| ui.label(pos2(right, y), Align2::LEFT_TOP, text, "quiet");
+    note(top + 64., "Applies to all characters on this computer.");
+    note(top + 86., "Open ? to read lessons at any time.");
+}
+
 impl OptionsUi {
+    /// Whether this page is the one shown.
+    fn on(&self, page: &str) -> bool {
+        self.open && PAGES[self.page] == page
+    }
+
     pub fn show(&mut self) {
         self.open = true;
         self.listening = None;
@@ -101,6 +130,7 @@ impl OptionsUi {
         now: f32,
         o: &mut Options,
         live: Live,
+        voices: &mut VoiceChat,
     ) -> UiOut {
         if !self.open {
             return UiOut::Stay;
@@ -337,24 +367,9 @@ impl OptionsUi {
                     "Bard songs: your own and your friends' weaving.",
                 );
             }
-            3 => self.controls(&ui, frame, o, left, right, top, col_w),
-            _ => {
-                let i = &mut o.interface;
-                for (id, x, y, label, setting) in [
-                    ("opt_numbers", left, top, "Damage and healing numbers", &mut i.combat_numbers),
-                    ("opt_fps", left, top + 100., "Frame rate in the corner", &mut i.show_fps),
-                    ("opt_onboarding", right, top, "Onboarding tips", &mut i.onboarding_tips),
-                    ("opt_quest_signs", left, top + 200., "Overhead quest signs", &mut i.quest_signs),
-                    ("opt_locked_quests", right, top + 200., "Show locked quests", &mut i.locked_quests),
-                ] {
-                    let mut v = on_off(*setting);
-                    if row(id, x, y, label, &["Off", "On"], &mut v) {
-                        *setting = v == 1;
-                    }
-                }
-                note(right, top + 64., "Applies to all characters on this computer.");
-                note(right, top + 86., "Open ? to read lessons at any time.");
-            }
+            3 => voice::page(&ui, o, voices, left, right, top, col_w),
+            4 => self.controls(&ui, frame, o, left, right, top, col_w),
+            _ => interface(&ui, &mut o.interface, left, right, top, col_w),
         }
         let by = panel.max.y - 72.0;
         let mut out = UiOut::Stay;
@@ -373,7 +388,8 @@ impl OptionsUi {
                 0 => o.display = d.display,
                 1 => o.graphics = d.graphics,
                 2 => o.sound = d.sound,
-                3 => o.controls = d.controls,
+                3 => o.voice = d.voice,
+                4 => o.controls = d.controls,
                 _ => o.interface = d.interface,
             }
             self.listening = None;
@@ -452,7 +468,7 @@ impl OptionsUi {
         let y0 = top + 66.0;
         // Rows close enough that every action and the two lines of fixed
         // keys stand above the page's buttons.
-        const ROW: f32 = 24.0;
+        const ROW: f32 = 22.6;
         for (i, a) in all.iter().enumerate() {
             let (x, y) = if i < per {
                 (left, y0 + i as f32 * ROW)
@@ -516,12 +532,14 @@ pub struct Prefs {
     pub problem: Option<String>,
     /// The values as last applied to the world.
     applied: Option<Options>,
+    /// The microphone and the friends' voices.
+    pub voice: VoiceChat,
 }
 
 impl Prefs {
     /// Reads the settings (`path` from `options::path`). A file that cannot
-    /// be read is an error that names it.
-    pub fn load(path: Option<std::path::PathBuf>) -> Result<Prefs, String> {
+    /// be read is an error that names it. A `silent` run never listens.
+    pub fn load(path: Option<std::path::PathBuf>, silent: bool) -> Result<Prefs, String> {
         let opts = match &path {
             Some(p) => Options::load(p)?,
             // A test run (verify, a demo) keeps a window, whatever the
@@ -538,6 +556,7 @@ impl Prefs {
             ui: OptionsUi::default(),
             problem: None,
             applied: None,
+            voice: VoiceChat::new(silent),
         })
     }
 
@@ -579,7 +598,7 @@ impl Prefs {
 
     /// Every frame, before anything is drawn: display and graphics into the
     /// world where they changed, and Ctrl+Enter's full screen into the
-    /// settings (kept at once).
+    /// settings (kept at once). The microphone opens and closes here.
     pub fn keep_in_step(&mut self, world: &mut World) -> EngineResult<()> {
         if self.applied.is_some() && world.fullscreen() != self.opts.display.full_screen() {
             self.opts.display.set_full_screen(world.fullscreen());
@@ -588,6 +607,15 @@ impl Prefs {
             }
             self.save();
         }
+        self.apply(world)?;
+        if !self.ui.on("Voice") {
+            self.voice.end_try_out();
+        }
+        self.voice.keep(world, &self.opts.voice);
+        Ok(())
+    }
+
+    fn apply(&mut self, world: &mut World) -> EngineResult<()> {
         if self.applied.as_ref() != Some(&self.opts) {
             self.opts.apply_view(world, self.applied.as_ref())?;
             self.applied = Some(self.opts.clone());
@@ -611,7 +639,7 @@ impl Prefs {
             drawn_scale: world.render_scale(),
             window: (frame.width, frame.height),
         };
-        let out = self.ui.frame(frame, skin, frame.time, &mut self.opts, live);
+        let out = self.ui.frame(frame, skin, frame.time, &mut self.opts, live, &mut self.voice);
         if let Some(p) = &self.problem {
             let ui = frame.ui.skin(skin, frame.time).design_height(900.0);
             let s = ui.size();
@@ -623,7 +651,7 @@ impl Prefs {
             );
         }
         if out != UiOut::Stay {
-            self.keep_in_step(world)?;
+            self.apply(world)?;
         }
         if out == UiOut::Closed {
             self.save();

@@ -682,15 +682,8 @@ impl PlayLoop {
             mobs_out,
             &mut bodies_out,
         )?;
-        self.hud(
-            world,
-            frame,
-            t,
-            intents_out,
-            levels_out,
-            ability_bar_out,
-            &mut events_out,
-        )?;
+        self.hud(world, frame, t, intents_out, levels_out, ability_bar_out, &mut events_out)?;
+        self.voices(world, frame, t, intents_out, levels_out);
         let map_floor = self.chat_and_map(
             events_out.guide.tracker,
             world,
@@ -1444,7 +1437,13 @@ impl PlayLoop {
         }
         // The day and hour are on the minimap's plaque (world_map.rs).
         // Co-op: the code friends join with, and who is here.
-        let chat_hint = if party { "   Enter to chat" } else { "" };
+        let mut chat_hint = if party { "   Enter to chat".to_string() } else { String::new() };
+        if party {
+            let p = self.prefs.borrow();
+            if p.opts.voice.microphone == solvane_game::options::Mic::Hold && matches!(session, Session::Serving | Session::Visiting(_)) {
+                chat_hint += &format!(", hold {} to talk", p.opts.controls.keys().get(Action::Voice).as_str());
+            }
+        }
         let coop_line = match &session {
             Session::Hosting(_) if companion => Some(format!("Local party{chat_hint}")),
             Session::Hosting(hs) => hs.code().map(|c| {
@@ -4404,6 +4403,45 @@ impl PlayLoop {
         Ok(())
     }
 
+    /// The friends' voices and the player's own, and their signs on the HUD.
+    fn voices(&mut self, world: &mut World, frame: &Frame, t: &mut Tick, intents_out: &IntentsOut, levels_out: &LevelsOut) {
+        let PlayLoop { ref mut combat_hud, ref mut game_server, hide_hud, ref host, ref menu_skin, my_unit, ref prefs,
+            ref mut session, who, .. } = *self;
+        // A companion has no ears, and over the old relay no voice goes.
+        let direct = matches!(session, Session::Serving | Session::Visiting(_));
+        let company = direct && host.players().any(|(p, _)| p != who && !host.is_companion(p));
+        let key = levels_out.keys.get(Action::Voice);
+        let held = frame.input.down(key) && !intents_out.chatting && !frame.ui.ctx().wants_keyboard_input();
+        let mut prefs = prefs.borrow_mut();
+        let Prefs { voice, opts, .. } = &mut *prefs;
+        let said = voice.talk(held, company);
+        let heard = match session {
+            Session::Serving => {
+                said.iter().for_each(|piece| game_server.say(my_unit, piece));
+                game_server.listen()
+            }
+            Session::Visiting(g) => {
+                said.into_iter().for_each(|piece| g.say(piece));
+                g.take_voices()
+            }
+            _ => vec![],
+        };
+        for (unit, piece) in heard {
+            // (Of nobody we know yet: they are only just coming in.)
+            if let Some((_, p)) = host.players().find(|(_, p)| p.unit == unit) {
+                voice.hear(world, unit, &p.name, piece);
+            }
+        }
+        if let Some(why) = voice.take_problem().filter(|_| company) {
+            combat_hud.say(format!("Your microphone: {why}"), "bad");
+        }
+        if company && !hide_hud && !frame.ui.page_open() {
+            let party = view::party(host, who);
+            solvane_game::voice_ui::draw(frame, menu_skin, &party, voice, &opts.voice, key.as_str());
+        }
+        t.parts.mark(world, "voices");
+    }
+
     /// Chat, the minimap or the map screen.
     fn chat_and_map(
         &mut self,
@@ -4426,7 +4464,8 @@ impl PlayLoop {
         let MarksNumbersChartOut { peril_enabled, .. } = *marks_numbers_chart_out;
         let carved = carved_at.map(|i| (&continent.dungeons[i], &dungeon_looks[i]));
         if show_chat && !paused {
-            if let Some(intent) = party_ui.draw(frame, &menu_skin, party, tracker) {
+            let others = if party { host.players().count() - 1 } else { 0 };
+            if let Some(intent) = party_ui.draw(frame, &menu_skin, others, tracker) {
                 session.act(host, who, intent);
             }
         }

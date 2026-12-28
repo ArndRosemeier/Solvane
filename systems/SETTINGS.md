@@ -27,6 +27,7 @@ screen once.
 | Display | Full screen (default) / window (also Ctrl+Enter), vertical sync; live window size, 3D size, fps | `set_fullscreen`, `set_vsync` |
 | Graphics | Quality (Low..Ultra), TAA, render scale 50-100 %, automatic resolution (hold off/30/60/90/120/144 fps, default 60), lowest render scale (default 80 %), stored ground (default on, about 225 MB of video memory) | `set_quality`, `set_taa`, `set_render_scale`, `set_target_fps`, `set_min_render_scale`, `set_ground_store` |
 | Sound | Master, Music (soundtrack), Bard songs, Effects, Ambience, Interface | master + bus volumes, per-voice levels |
+| Voice | Microphone: off, hold a key (default, V), always on; which microphone; friends' volume; "Say something", which records four seconds and plays them back | `Microphone`, `Bus::Voice` |
 | Controls | Mouse look speed, invert mouse, every key (click, then press a key; a key already used swaps) | game input |
 | Interface | Damage and healing numbers, frame rate in the corner, onboarding tips for all characters | |
 
@@ -47,6 +48,15 @@ mix (`data/sounds.json` `mix`, `data/soundtrack.json`, `data/music.json`):
   An older options file's `sound.musicians` still loads and is dropped on the next save.
 
 Test runs stay mute (`SOLVANE_MUTE`, Engine's mute) whatever the levels say.
+
+## Voice
+
+`game/src/voice_chat.rs` (how it travels: [Party voice](../docs/ARCHITECTURE.md#party-voice)). The
+microphone is open only while a friend is in the world: from the first press of the talk key until
+two minutes after the last, or all the time with "always on". The try-out opens it for four seconds,
+also without a friend. A muted run never opens it and hears a made-up voice. An options file from
+before voice whose player had put something on V keeps it, and the talk key takes the first free of
+Y, T, P, 9 and 0 (`Controls::make_room`).
 
 ## Keys
 

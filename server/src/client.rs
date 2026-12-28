@@ -4,7 +4,7 @@
 
 use crate::game::{ClientId, Game, UnitId};
 use crate::motion::{Motion, Smoothed};
-use crate::protocol::{self, Down, Up, PROTO};
+use crate::protocol::{self, Datagram, Down, Up, PROTO, VOICE_MAX};
 use crate::transport::{Heard, Link};
 use crate::wire::WireError;
 use std::collections::BTreeMap;
@@ -56,6 +56,7 @@ pub struct View<G: Game, L: Link> {
     /// arrived since the last ack.
     heard: Option<(u64, u64)>,
     ack_due: bool,
+    voices: Vec<(UnitId, Vec<u8>)>,
 }
 
 impl<G: Game, L: Link> View<G, L> {
@@ -80,6 +81,7 @@ impl<G: Game, L: Link> View<G, L> {
             tick: 0,
             heard: None,
             ack_due: false,
+            voices: vec![],
         }
     }
 
@@ -88,6 +90,20 @@ impl<G: Game, L: Link> View<G, L> {
         if matches!(self.standing, Standing::In { .. }) {
             self.link.send(Up::<G>::Intent(intent).to_bytes());
         }
+    }
+
+    /// Sends a piece of what the player says (at most [`VOICE_MAX`] bytes) to
+    /// everyone else in the world. It may be lost.
+    pub fn say(&mut self, piece: Vec<u8>) {
+        debug_assert!(!piece.is_empty() && piece.len() <= VOICE_MAX);
+        if matches!(self.standing, Standing::In { .. }) {
+            self.link.datagram(Up::<G>::Voice(piece).to_bytes());
+        }
+    }
+
+    /// What the others said since the last call: whose unit, and the piece.
+    pub fn take_voices(&mut self) -> Vec<(UnitId, Vec<u8>)> {
+        std::mem::take(&mut self.voices)
     }
 
     /// Leaves the world.
@@ -198,7 +214,19 @@ impl<G: Game, L: Link> View<G, L> {
     }
 
     fn datagram(&mut self, b: &[u8]) -> Result<(), WireError> {
-        let (number, tick, list) = protocol::read_positions(b)?;
+        let (number, tick, list) = match protocol::read_datagram(b)? {
+            Datagram::Voice(unit, piece) => {
+                if self.voices.len() < crate::server::VOICES_KEPT {
+                    self.voices.push((unit, piece));
+                }
+                return Ok(());
+            }
+            Datagram::Positions {
+                number,
+                tick,
+                units,
+            } => (number, tick, units),
+        };
         self.note(number);
         self.tick = self.tick.max(tick);
         for (unit, m) in list {

@@ -2441,6 +2441,20 @@
       ]
     },
     {
+      "id": "starwing",
+      "name": "Starwing dragon",
+      "family": "game",
+      "levels": [
+        8,
+        28
+      ],
+      "rank": "standard",
+      "where": [
+        "suncoast_downs"
+      ],
+      "note": "A solitary meadow dragon. It watches a passer-by, but flees if crowded or hurt."
+    },
+    {
       "id": "red_deer_stag",
       "name": "Red deer stag",
       "family": "game",

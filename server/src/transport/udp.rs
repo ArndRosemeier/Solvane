@@ -4,7 +4,7 @@
 //! - a reliable, ordered stream of messages: cut into numbered chunks of at
 //!   most [`CHUNK`] bytes, acknowledged, sent again when lost, put back in
 //!   order on the other side;
-//! - datagrams (positions): sent once, lost if lost.
+//! - datagrams (positions, voices): sent once, lost if lost.
 //!
 //! A packet is `"Sv"`, a kind byte and its body. The same socket also talks
 //! to the introducer (`hole punching`, see [`UdpServer::punch`]), so the
@@ -695,6 +695,14 @@ impl Link for UdpLink {
             let (socket, server) = (&self.socket, self.server);
             self.conn
                 .pump(Instant::now(), &mut |b| send_to(socket, &b, server));
+        }
+    }
+
+    fn datagram(&mut self, bytes: Vec<u8>) {
+        if self.accepted && !self.closed {
+            let mut b = packet(DGRAM, |_| {});
+            b.extend(bytes);
+            send_to(&self.socket, &b, self.server);
         }
     }
 

@@ -2,11 +2,39 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.998 (2026-12-28)
+
+- Starwing keeps its wing markings and gold scales at a distance. Large wild
+  animals keep their detailed models farther out, based on their size.
+
+## 0.997 (2026-12-28)
+
+- Starwing now roams an open meadow on the Suncoast Downs near Brambleford.
+  The Wildlife gate leads there. The dragon has room to turn and run without
+  putting a wing through a mountainside.
+
+## 0.996 (2026-12-28)
+
+- **A Starwing dragon wanders the meadows.** Watch for a glint of gold and violet above the grass
+  on the Suncoast, around Brambleford and in the Ironspine. Let it watch you back. Crowd it or
+  strike it and it runs. The GM gate has a Starwing dragon entry under Wildlife.
+- Roaming animals can use the same gestures and falls as other creatures. Watch a beast follow
+  a speck in the air with its nose and lift a paw.
+
+## 0.995 (2026-12-28)
+
+- Your own microphone's sign sits left of your portrait. In 0.994 it lay on top of the meditation beads.
+
 ## 0.994 (2026-12-28)
 
-- **No ball of dimmer light goes along with you down a street** (Engine 0.619). The light thrown about between houses
-  was worked out only 32 m round you, and everything beyond stood in the light of the whole open sky. It now reaches
-  96 m and fades out softly.
+- **Friends in one world can talk to each other.** Hold V and speak: everybody in the party hears you. Noise is taken
+  out of what the microphone hears, and nothing is sent while you are silent. A microphone on each friend's frame lights
+  up while they talk, and a click on it silences them for you. Your own sits by your portrait; a click shuts it.
+- **A Voice page in Settings:** microphone off, hold a key or always on, which microphone, how loud friends are, and
+  "Say something", which plays back what your microphone hears.
+- **Typed chat is easier to follow** (Enter): each player's name has a colour, more of what was said stays, and a line
+  from somebody else makes a soft sound.
+- Voices travel through the game of whoever hosts, or the standalone server. gamehub carries none of them.
 
 ## 0.993 (2026-12-28)
 

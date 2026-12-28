@@ -41,7 +41,7 @@
   "game/src/loading.rs::panel": 191,
   "game/src/loading.rs::rib": 160,
   "game/src/main.rs::prepare_play": 186,
-  "game/src/options_ui.rs::OptionsUi::frame": 306,
+  "game/src/options_ui.rs::OptionsUi::frame": 293,
   "game/src/pineward/cottage.rs::furnish": 159,
   "game/src/pockets.rs::PocketAssets::prepare_with_looks": 299,
   "game/src/pockets.rs::build_sheared_ring_terrace": 201,

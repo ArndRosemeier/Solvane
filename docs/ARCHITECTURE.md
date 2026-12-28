@@ -6,6 +6,8 @@ See [Building beyond Veridia](EXPANSION.md) for map data, keeper fares and propo
 
 | Task | Use | Guard |
 | --- | --- | --- |
+| Place wild animals with surveyed homes or by density | `data/wildlife.json` `homes` or `per_km2` → `Wildlife::site` for both streamed groups and `Wildlife::find` (including GM Gate). Check the ground across the roam and escape routes offline. | `a_surveyed_herd_has_one_home_per_cell_and_no_random_spawns`, `starwing_uses_the_beast_book_in_the_meadows` (slow) |
+| Give roaming wildlife the shared creature gestures and falls | Set `shared_moves` in `data/wildlife.json`. `Wildlife::prepare` → `Stands::roaming` → `BlowBook::gestures` and `bodies::falls`. One set of clips serves the herd and the individual graph. | `starwings_watch_alone_and_never_fight_back`, `starwing_uses_the_beast_book_in_the_meadows` (slow) |
 | Connect the Indoor Seam to the Low Shift | `continent::holds::SEAM_FACE`, `SEAM_HALF` and `SEAM_Z` set the forge grade, adit and buttress clearance. The matching walk-in survey is in `data/dungeons/low_shift.json`. | `low_shift_adit_walks_from_the_hall_into_the_carved_drift` (slow), `low_shift_keeps_the_haul_road_quiet_and_the_payroll_hidden` |
 | Drop a carried stack or pick it up again | `Host::drop_candidate` → `Intent::DropItem` / `PickUp` → `host_ground.rs` → `Inventory::apply`. Read with `Host::ground_loot`. | `a_drop_keeps_wear_and_only_the_host_can_restore_it_once`, `only_the_owner_can_reach_a_drop_before_its_deadline` |
 | Choose the forward travel run and time its steps | `run.travel` → `player_rig_as` and `travel_stride`, with `ClipBook::footfalls` for contacts | `travel_run_uses_the_scaled_stride_and_its_own_contacts`, `travel_run_lands_on_alternating_feet_without_bounding`, `every_walk_and_run_steps_once_per_foot_each_loop` |
@@ -272,3 +274,20 @@ progress. After a death the host removes the seat before the normal player
 release step. The roster saves the starting character and a return deadline
 against the hero's active play time. Save errors cancel a requested exit.
 See [the test guide](TESTING.md#party-chat-and-bram).
+
+### Party voice
+
+What a player says never touches the world: no intent, no event, no save. A thread of its own reads
+Engine's `Microphone`, takes the noise out and packs 20 ms at a time with Opus (`voice/`:
+`Speaker`; about 70 bytes a piece, and nothing while nobody speaks). The pieces go to the game
+server as datagrams, which are never sent again. The server names the speaker by the connection a
+piece came in on and passes it to every other player (`GameServer::listen` and `say`,
+`DirectGuest::say` and `take_voices`). A standalone server does the same between its ticks
+(`listen_until`), so a voice does not wait for one. Every friend has a `Listener`, which puts
+pieces back in order, waits a little longer on an unsteady line and covers what was lost. It plays
+through a `LiveSound` on `Bus::Voice`. gamehub carries none of it, and the relay of the local
+companions has no voice.
+
+`voice_chat::VoiceChat` holds all of this for the game. Its `Mic` setting is in
+[SETTINGS.md](../systems/SETTINGS.md#voice), the signs on the HUD are in `voice_ui.rs`. Silencing a
+friend works by name, on this seat alone, until the game is closed.

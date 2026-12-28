@@ -2,15 +2,17 @@
 //!
 //! Two channels: **reliable** (arrives, in order: joining, units coming into
 //! and out of view, state changes, events, private data) and **datagrams**
-//! (may be lost, the newest wins: positions). One reliable packet and at
-//! most one datagram per player per tick, and nothing when nothing changed.
+//! (may be lost: positions, where the newest wins, and what players say into
+//! their microphones). One reliable packet and at most one datagram of
+//! positions per player per tick, and nothing when nothing changed. A voice is
+//! passed on the moment it is heard ([`VOICE_MAX`]).
 
 use crate::game::{ClientId, Game, UnitId};
 use crate::motion::Motion;
 use crate::wire::{Reader, Wire, WireError, Writer};
 
 /// The protocol's version: a client and a server of different versions refuse each other.
-pub const PROTO: u32 = 1;
+pub const PROTO: u32 = 2;
 /// The largest packet read, bytes.
 pub const MAX_PACKET: usize = 1 << 20;
 /// Positions are written relative to a point on this grid near the player, metres.
@@ -21,7 +23,15 @@ pub const ANCHOR_M: f32 = 64.0;
 /// it up); more units go in more datagrams.
 pub const DATAGRAM_MAX: usize = 1100;
 
-/// Client to server (reliable).
+/// The largest piece of a voice, bytes. The server never looks inside: what
+/// it holds is between the players' games.
+pub const VOICE_MAX: usize = 400;
+
+/// The first byte of a datagram to a client: what the rest is.
+const POSITIONS: u8 = 0;
+const VOICE: u8 = 1;
+
+/// Client to server (reliable, but for `Voice`).
 pub enum Up<G: Game> {
     Hello {
         proto: u32,
@@ -39,6 +49,9 @@ pub enum Up<G: Game> {
         tick: u64,
         mask: u64,
     },
+    /// A piece of what the player says, as a datagram: for everyone else in
+    /// the world, at once.
+    Voice(Vec<u8>),
 }
 
 /// Server to client, inside a reliable packet.
@@ -98,8 +111,19 @@ impl<G: Game> Up<G> {
                 w.varint(*tick);
                 w.varint(*mask);
             }
+            Up::Voice(piece) => {
+                w.u8(5);
+                w.raw(piece);
+            }
         }
         w.into_bytes()
+    }
+
+    /// The voice in a message, if it is a piece of one: read without the rest
+    /// of the game's data, between two ticks.
+    pub(crate) fn voice(b: &[u8]) -> Option<Vec<u8>> {
+        let mut r = Reader::new(b);
+        (r.u8() == Ok(5)).then(|| voice(&mut r).ok()).flatten()
     }
 
     pub fn from_bytes(b: &[u8]) -> Result<Self, WireError> {
@@ -120,6 +144,7 @@ impl<G: Game> Up<G> {
                 tick: r.varint()?,
                 mask: r.varint()?,
             },
+            5 => Up::Voice(voice(&mut r)?),
             _ => return Err(WireError("unknown message")),
         };
         r.finish()?;
@@ -233,12 +258,30 @@ pub fn read_reliable<G: Game>(b: &[u8]) -> Result<(u64, Vec<Down<G>>), WireError
     Ok((tick, items))
 }
 
+/// The rest of a message as a piece of a voice.
+fn voice(r: &mut Reader) -> Result<Vec<u8>, WireError> {
+    let piece = r.rest();
+    if piece.is_empty() || piece.len() > VOICE_MAX {
+        return Err(WireError("a voice of the wrong size"));
+    }
+    Ok(piece.to_vec())
+}
+
+/// The datagram that brings a piece of `speaker`'s voice to a client.
+pub fn voice_datagram(speaker: UnitId, piece: &[u8]) -> Vec<u8> {
+    let mut w = Writer::new();
+    w.u8(VOICE);
+    speaker.put(&mut w);
+    w.raw(piece);
+    w.into_bytes()
+}
+
 /// The point positions are written from: `at` on the [`ANCHOR_M`] grid.
 pub fn anchor(at: [f32; 3]) -> [f32; 3] {
     at.map(|v| (v / ANCHOR_M).floor() * ANCHOR_M)
 }
 
-/// One tick's positions for one player: `[tick][anchor][count][unit, motion...]`.
+/// One tick's positions for one player: `[0][number][tick][anchor][count][unit, motion...]`.
 pub struct Positions {
     w: Writer,
     anchor: [f32; 3],
@@ -273,6 +316,7 @@ impl Positions {
     /// it), `tick` orders updates of one unit.
     pub fn finish(self, number: u64, tick: u64) -> Vec<u8> {
         let mut w = Writer::new();
+        w.u8(POSITIONS);
         w.varint(number);
         w.varint(tick);
         for a in self.anchor {
@@ -285,21 +329,40 @@ impl Positions {
     }
 }
 
-/// A positions datagram: its number, its tick, and the units in it.
-pub type Read = (u64, u64, Vec<(UnitId, Motion)>);
+/// What a datagram to a client holds.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Datagram {
+    /// Where units are.
+    Positions {
+        number: u64,
+        tick: u64,
+        units: Vec<(UnitId, Motion)>,
+    },
+    /// A piece of what this unit's player says.
+    Voice(UnitId, Vec<u8>),
+}
 
-pub fn read_positions(b: &[u8]) -> Result<Read, WireError> {
+pub fn read_datagram(b: &[u8]) -> Result<Datagram, WireError> {
     if b.len() > MAX_PACKET {
         return Err(WireError("packet too large"));
     }
     let mut r = Reader::new(b);
+    match r.u8()? {
+        POSITIONS => {}
+        VOICE => return Ok(Datagram::Voice(r.take()?, voice(&mut r)?)),
+        _ => return Err(WireError("unknown datagram")),
+    }
     let number = r.varint()?;
     let tick = r.varint()?;
     let anchor = [r.f32()?, r.f32()?, r.f32()?];
     let n = r.count()?;
-    let list = (0..n)
+    let units = (0..n)
         .map(|_| Ok((r.take()?, Motion::take_at(&mut r, anchor)?)))
         .collect::<Result<_, WireError>>()?;
     r.finish()?;
-    Ok((number, tick, list))
+    Ok(Datagram::Positions {
+        number,
+        tick,
+        units,
+    })
 }
