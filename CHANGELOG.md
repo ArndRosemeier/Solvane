@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 1.001 (2026-12-28)
+
+- **Far more frames near Vael-Root and in every forest with clearings** (Engine 0.623). The thin haze with its
+  light shafts that hangs in a clearing took half of the graphics card's time at 4K, though it hardly shows. It
+  looks the same and now costs about a quarter. Mist, dust and steam anywhere else gain in the same way.
+
 ## 1.000 (2026-12-28)
 
 - **Townsfolk and human-like enemies come in all shapes.** Each has a height and a build of their own: thin, stout,
