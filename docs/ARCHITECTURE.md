@@ -6,6 +6,7 @@ See [Building beyond Veridia](EXPANSION.md) for map data, keeper fares and propo
 
 | Task | Use | Guard |
 | --- | --- | --- |
+| Give roaming wildlife the shared creature gestures and falls | Set `shared_moves` in `data/wildlife.json`. `Wildlife::prepare` → `Stands::roaming` → `BlowBook::gestures` and `bodies::falls`. One set of clips serves the herd and the individual graph. | `starwings_watch_alone_and_never_fight_back`, `starwing_uses_the_beast_book_in_the_meadows` (slow) |
 | Connect the Indoor Seam to the Low Shift | `continent::holds::SEAM_FACE`, `SEAM_HALF` and `SEAM_Z` set the forge grade, adit and buttress clearance. The matching walk-in survey is in `data/dungeons/low_shift.json`. | `low_shift_adit_walks_from_the_hall_into_the_carved_drift` (slow), `low_shift_keeps_the_haul_road_quiet_and_the_payroll_hidden` |
 | Drop a carried stack or pick it up again | `Host::drop_candidate` → `Intent::DropItem` / `PickUp` → `host_ground.rs` → `Inventory::apply`. Read with `Host::ground_loot`. | `a_drop_keeps_wear_and_only_the_host_can_restore_it_once`, `only_the_owner_can_reach_a_drop_before_its_deadline` |
 | Choose the forward travel run and time its steps | `run.travel` → `player_rig_as` and `travel_stride`, with `ClipBook::footfalls` for contacts | `travel_run_uses_the_scaled_stride_and_its_own_contacts`, `travel_run_lands_on_alternating_feet_without_bounding`, `every_walk_and_run_steps_once_per_foot_each_loop` |

@@ -19,6 +19,7 @@
 //! The offline check verifies the entire roster.
 
 use crate::ambient::CritterLand;
+use crate::bodies::Stands;
 use crate::host::{Host, WildWay};
 use engine::glam::Vec2;
 use engine::prelude::*;
@@ -107,6 +108,9 @@ pub struct Member {
 #[serde(deny_unknown_fields)]
 pub struct WildAnimal {
     pub herd: AnimalSpec,
+    /// Use the creature book's body-plan gestures and the engine's falls.
+    #[serde(default)]
+    pub shared_moves: bool,
     /// The charge of one that stands its ground (defaults to the herd run).
     #[serde(default)]
     pub run_fight: Option<String>,
@@ -122,6 +126,12 @@ pub struct WildAnimal {
 }
 
 impl WildAnimal {
+    /// Wildlife has no individual scale on the wire. Use the middle of the
+    /// herd range on guests, exact for a species with a single size.
+    fn typical_scale(&self) -> f32 {
+        self.herd.scale.map_or(1.0, |[lo, hi]| lo.midpoint(hi))
+    }
+
     /// Takes the jerks out of every clip this animal plays.
     fn smooth(&self, model: &mut AnimatedModel) -> EngineResult<()> {
         let once = [&self.attack, &self.hit, &self.death];
@@ -136,8 +146,8 @@ fn data_path(root: &Path) -> PathBuf {
     root.join("../data/wildlife.json")
 }
 
-fn models_dir(root: &Path) -> PathBuf {
-    root.join("../assets/wildmesh3d")
+fn models_dir(licensed: &Path) -> PathBuf {
+    licensed.join("wildmesh3d")
 }
 
 impl WildFile {
@@ -234,7 +244,7 @@ pub fn missing_files(root: &Path) -> Vec<PathBuf> {
     let Ok(file) = WildFile::load(root) else {
         return vec![data_path(root)];
     };
-    let dir = models_dir(root);
+    let dir = models_dir(&crate::bodies::assets(root));
     let mut files: Vec<PathBuf> = file
         .animals
         .values()
@@ -289,12 +299,19 @@ pub struct WildStats {
     pub dead: usize,
 }
 
-/// The wild animals round the players.
-type PreparedAnimal = (Arc<AnimatedModel>, Arc<LifeRig>, Animal, (f32, f32));
+/// Mutate only via Wildlife::prepare, before the herd and individual share the model.
+struct PreparedAnimal {
+    model: Arc<AnimatedModel>,
+    rig: Arc<LifeRig>,
+    kind: Animal,
+    size: (f32, f32),
+    graph: AnimGraph,
+}
 
+/// The wild animals round the players.
 pub struct Wildlife {
     file: WildFile,
-    dir: PathBuf,
+    licensed: PathBuf,
     land: CritterLand,
     /// The ground as drawn, which the animals stand and walk on.
     ground: Arc<Remembered>,
@@ -342,6 +359,9 @@ fn level(rules: &Rules, creature: &str, zone: &str, h: u64) -> EngineResult<u32>
 }
 
 impl Wildlife {
+    /// The same herds in play and when surveying destinations.
+    pub const WORLD_SEED: u64 = 0x3117_D11F;
+
     pub fn load(
         root: &Path,
         area: Arc<Area>,
@@ -351,7 +371,7 @@ impl Wildlife {
         let file = WildFile::load(root).map_err(EngineError::InvalidValue)?;
         Ok(Self {
             file,
-            dir: models_dir(root),
+            licensed: crate::bodies::assets(root),
             ground: Arc::new(Remembered::new(continent.clone())),
             land: CritterLand { area, continent },
             herds: Herds::new(),
@@ -394,14 +414,26 @@ impl Wildlife {
         &self,
         animal: &str,
     ) -> impl FnOnce() -> Result<PreparedAnimal, String> + Send + 'static {
-        let dir = self.dir.clone();
+        let licensed = self.licensed.clone();
         let name = animal.to_string();
-        let wild = self.file.animals[animal].clone();
-        let spec = wild.herd.clone();
+        let mut wild = self.file.animals[animal].clone();
         let clips = self.file.clips();
         move || {
+            let dir = models_dir(&licensed);
+            let scale = wild.typical_scale();
+            let spec = &mut wild.herd;
             let mut model = crate::character::load_model(dir.join(&spec.file), &dir)
                 .map_err(|e| e.to_string())?;
+            let size = crate::bodies::model_extent(&model);
+            let rig = Arc::new(LifeRig::of(&model));
+            let stands = if wild.shared_moves {
+                let stands = Stands::roaming(&licensed, &mut model, &rig, &spec.idle, size.0 * scale)
+                    .map_err(|e| e.to_string())?;
+                spec.idles.extend(stands.fidgets.iter().cloned());
+                stands
+            } else {
+                Stands::default()
+            };
             for (file, clip) in clips {
                 if file == spec.file && model.find_clip(&clip).is_none() {
                     return Err(format!("data/wildlife.json: {file} has no clip {clip:?}"));
@@ -409,10 +441,9 @@ impl Wildlife {
             }
             wild.smooth(&mut model).map_err(|e| e.to_string())?;
             let model = Arc::new(model);
-            let size = crate::bodies::model_extent(&model);
-            let kind = spec.animal(&name, model.clone()).prepare_far();
-            let rig = Arc::new(LifeRig::of(&model));
-            Ok((model, rig, kind, size))
+            let kind = wild.herd.animal(&name, model.clone()).prepare_far();
+            let graph = Self::graph(&wild, &model, &stands);
+            Ok(PreparedAnimal { model, rig, kind, size, graph })
         }
     }
 
@@ -430,11 +461,13 @@ impl Wildlife {
             return Ok(false);
         };
         self.pending.remove(animal);
-        let (model, rig, kind, size) = result.and_then(|m| m).map_err(EngineError::InvalidValue)?;
+        let PreparedAnimal { model, rig, kind, size, graph } =
+            result.and_then(|m| m).map_err(EngineError::InvalidValue)?;
         let key = self.herds.add_animal(kind)?;
         self.models
             .insert(self.file.animals[animal].herd.file.clone(), model);
         self.rigs.insert(animal.to_owned(), rig);
+        self.graphs.insert(animal.to_owned(), graph);
         self.sizes.insert(animal.to_owned(), size);
         self.kinds.insert(animal.to_owned(), key);
         Ok(true)
@@ -449,20 +482,15 @@ impl Wildlife {
 
     /// The body graph of a taken animal: idle, run (matched to its speed),
     /// attack (trigger), hit (trigger) and death (flag).
-    fn graph(&mut self, animal: &str) -> EngineResult<AnimGraph> {
-        if let Some(g) = self.graphs.get(animal) {
-            return Ok(g.clone());
-        }
-        let a = self.file.animals[animal].clone();
-        let model = self.model(&a.herd.file)?;
+    fn graph(a: &WildAnimal, model: &AnimatedModel, stands: &Stands) -> AnimGraph {
         let run = a
             .run_fight
             .clone()
             .or(a.herd.run.clone())
             .unwrap_or(a.herd.walk.clone());
-        let run_mps = model.stance_speed(&run).unwrap_or(4.0).max(0.5);
+        let run_mps = model.stance_speed(&run).unwrap_or(4.0).max(0.5) * a.typical_scale();
         let mut g = AnimGraph::new("idle")
-            .state(AnimState::looped("idle", a.herd.idle.clone()))
+            .state(stands.idle(model, &a.herd.idle))
             .state(AnimState::looped("run", run).match_speed("speed", run_mps))
             .transition("idle", "run", When::above("speed", 0.6))
             .blend(0.2)
@@ -488,8 +516,7 @@ impl Wildlife {
                 .transition_any("death", When::flag("dead", true))
                 .blend(0.15);
         }
-        self.graphs.insert(animal.into(), g.clone());
-        Ok(g)
+        g
     }
 
     fn habitat(&self, x: f32, z: f32) -> Option<Where> {
@@ -1052,7 +1079,7 @@ impl Wildlife {
         };
         let file = self.file.animals[&animal].herd.file.clone();
         let model = self.model(&file)?;
-        let graph = self.graph(&animal)?;
+        let graph = self.graphs[&animal].clone();
         let feet = Vec3::new(v.at.x, self.ground.drawn_height(v.at.x, v.at.y), v.at.y);
         let e = world.spawn_animated_shared(
             model,
@@ -1128,11 +1155,12 @@ impl Wildlife {
                 }
                 let file = self.file.animals[&animal].herd.file.clone();
                 let model = self.model(&file)?;
-                let graph = self.graph(&animal)?;
+                let graph = self.graphs[&animal].clone();
+                let scale = self.file.animals[&animal].typical_scale();
                 let feet = Vec3::new(to.x, self.ground.drawn_height(to.x, to.z), to.z);
                 let e = world.spawn_animated_shared(
                     model,
-                    Place::new(feet.x, feet.y, feet.z).with_yaw_deg(yaw),
+                    Place::new(feet.x, feet.y, feet.z).with_yaw_deg(yaw).with_scale(scale),
                 )?;
                 world.set_anim_graph(e, graph)?;
                 self.bodies.insert(
@@ -1144,7 +1172,7 @@ impl Wildlife {
                         index: 0,
                         feet,
                         heading: crate::bodies::heading::Heading::new(yaw),
-                        scale: 1.0,
+                        scale,
                         dead_s: None,
                     },
                 );
@@ -1276,12 +1304,11 @@ impl Wildlife {
     pub fn unit_model(&self, unit: UnitId) -> Option<(&str, f32)> {
         match self.bodies.get(&unit) {
             Some(b) => Some((b.animal.as_str(), b.scale)),
-            None => self
-                .groups
-                .values()
-                .flat_map(|g| g.beasts.iter())
-                .find(|b| b.unit == Some(unit))
-                .map(|b| (b.animal.as_str(), 1.0)),
+            None => self.groups.values().find_map(|g| {
+                let b = g.beasts.iter().find(|b| b.unit == Some(unit))?;
+                let view = self.herds.animals(g.herd).find(|v| v.index == b.index)?;
+                Some((b.animal.as_str(), view.scale))
+            }),
         }
     }
 
@@ -1303,6 +1330,55 @@ impl Wildlife {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn starwings_watch_alone_and_never_fight_back() {
+        let file = WildFile::load(solvane_base::repo::game()).unwrap();
+        let k = &file.kinds["wild_starwing"];
+        assert_eq!(k.behaviour, Behaviour::Flee);
+        assert!(k.alert_m > k.flee_m);
+        assert_eq!(k.members.len(), 1);
+        assert_eq!(k.members[0].count, [1, 1]);
+        let a = &file.animals[&k.members[0].animal];
+        assert!(a.attack.is_none() && a.shared_moves && a.herd.idles.is_empty());
+        let scale = a.typical_scale();
+        assert!(scale > 1.0);
+        assert_eq!(a.herd.scale, Some([scale, scale]));
+        let source = include_str!("wildlife.rs").split("mod tests {").next().unwrap();
+        for primitive in ["anim_moves", "anim_fall", "BlowBook", ".bake("] {
+            assert!(!source.contains(primitive), "route {primitive} through Stands");
+        }
+    }
+
+    #[test]
+    #[ignore = "slow: load the continent and bake the dragon's movements"]
+    fn starwing_uses_the_beast_book_in_the_meadows() {
+        use solvane_areas::destinations::Destinations;
+        let area = crate::land::game_area().unwrap();
+        let land = Arc::new(crate::land::game_continent(solvane_base::repo::data(), area.clone(), 8.0).unwrap());
+        let wild = Wildlife::load(solvane_base::repo::game(), area, land.clone(), Wildlife::WORLD_SEED).unwrap();
+        let PreparedAnimal { model, rig, kind, size, graph } = wild.prepare("starwing")().unwrap();
+        println!("Starwing {size:?}, {:?}, {:?}", rig.plan(), kind.idles);
+        assert_eq!(rig.plan(), BodyPlan::Beast);
+        assert!(kind.idles.iter().any(|name| name.contains("follow a mote")));
+        let idle = graph.states.iter().find(|state| state.name == "idle").unwrap();
+        assert_eq!(kind.idles, idle.fidgets.1);
+        assert_eq!(kind.scale.0, wild.file.animals["starwing"].typical_scale());
+        assert!(size.0 * kind.scale.0 > 6.0);
+        assert!(model.find_clip("falls back").is_some());
+        let gate = crate::gate::Land {
+            towns: Arc::new(crate::towns::MapTowns::new(land.clone())),
+            continent: land,
+            camps: BTreeMap::new(),
+        };
+        let list = Destinations::load(solvane_base::repo::data(), "veridia").unwrap();
+        let dest = list.of_group("wildlife").find(|d| d.id == "starwing").unwrap();
+        let crate::gate::Stand::Herd(herd) = gate.stand(&dest.spot).unwrap() else {
+            panic!("the gate must follow the herd");
+        };
+        assert_eq!(herd.kind, "wild_starwing");
+        println!("Gate landing {:?}", gate.herd_end(&herd, &wild).unwrap().at);
+    }
 
     #[test]
     fn the_wildlife_data_hangs_together_and_its_models_are_there() {
@@ -1333,7 +1409,7 @@ mod tests {
         let map = WorldMap::load(&data, "veridia").expect("map");
         let start = area.map.start.clone().expect("a start").at;
         let continent = Arc::new(Continent::new(map, Some(area.clone()), 16.0));
-        let mut wild = Wildlife::load(root, area, continent, 0x3117_D11F).expect("wildlife");
+        let mut wild = Wildlife::load(root, area, continent, Wildlife::WORLD_SEED).expect("wildlife");
         assert!(wild.models.is_empty());
         wild.check(solvane_rules::test_rules()).unwrap();
         let from = Vec2::new(start[0], start[1]);

@@ -3125,12 +3125,12 @@ fn prepare_life(encounters: &EncountersFile, continent: &Arc<Continent>, camp_pl
     // Butterflies, songbirds, midges, fireflies and moths round the player.
     let ambient =
         solvane_game::ambient::Ambient::new(area.clone(), continent.clone(), 0x0501_7A2E)?;
-    // Deer, boar, foxes, rabbits and pheasants in the open land (data/wildlife.json).
-    let wildlife = solvane_game::wildlife::Wildlife::load(
+    // Roaming animals in the open land (data/wildlife.json).
+    let wildlife = Wildlife::load(
         &root(),
         area.clone(),
         continent.clone(),
-        0x3117_D11F,
+        Wildlife::WORLD_SEED,
     )?;
     wildlife.check_rules(rules)?;
     Ok(Life { camp_floors, camp_sites, wildlife, creature_models, peril, gm_source, demo_camp, camp_plans, in_process, demo_host_camps, camp_ground, ambient, far_life, overland, portal_stone })

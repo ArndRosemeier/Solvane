@@ -102,6 +102,13 @@
   ],
   "stands_note": "What a body does now and then as it stands (about every eight seconds, never in a fight), in the same keys as the moves and for the seconds a body of a person's height takes. Bodies on two legs with arms have filmed ones instead.",
   "stands": [
+    { "seconds": 4.4, "move": { "name": "follow a mote", "plans": ["beast"], "both": true, "hit": 0.5, "keys": [
+        { "at": 0.16, "neck": [-6, 12, 6], "tail": [0, -6, 0] },
+        { "at": 0.34, "shift": [-0.025, 0, 0], "neck": [-14, 24, 12], "tail": [0, -12, 0], "wings": 6 },
+        { "at": 0.49, "shift": [-0.025, 0, 0], "neck": [-19, 20, 10], "fore_l": [0.02, 0.12, 0.10], "wings": 13 },
+        { "at": 0.65, "shift": [-0.02, 0, 0], "neck": [-12, -8, -5], "fore_l": [0, 0.08, 0.06], "tail": [0, 9, 0], "wings": 8 },
+        { "at": 0.81, "neck": [4, -15, -7], "tail": [0, 4, 0], "wings": -3 }
+    ] } },
     { "seconds": 4.6, "move": { "name": "look round", "both": true, "plans": ["beast", "biped"], "hit": 0.5, "keys": [
         { "at": 0.18, "shift": [0.03, -0.01, 0], "spine": [0, 8, 0], "neck": [-6, 42, 4], "tail": [0, -14, 0] },
         { "at": 0.42, "shift": [0.03, -0.01, 0], "spine": [0, 9, 0], "neck": [-2, 46, 6], "tail": [0, 10, 0] },

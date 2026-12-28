@@ -75,7 +75,7 @@ pub struct Herd {
 /// What working out a spot gave.
 pub enum Stand {
     At(DoorEnd),
-    /// The herds live on the main thread: [`Land::before_herd`] there.
+    /// The herds live on the main thread: [`Land::herd_end`] there.
     Herd(Herd),
 }
 
@@ -322,9 +322,17 @@ impl Land {
         )
     }
 
-    /// Before the herd found at `site`.
-    pub fn before_herd(&self, herd: &Herd, site: Vec2) -> Result<DoorEnd, String> {
-        self.before([site.x, site.y], None, herd.back_m, herd.yaw_deg)
+    /// Resolve a wildlife destination against the actual roaming population.
+    pub(crate) fn herd_end(&self, herd: &Herd, wildlife: &Wildlife) -> Result<DoorEnd, String> {
+        let from = Vec2::new(herd.from[0], herd.from[1]);
+        match wildlife.find(&herd.kind, from, HERD_REACH_M) {
+            Ok(Some(site)) => self.before(site.to_array(), None, herd.back_m, herd.yaw_deg),
+            Ok(None) => Err(format!(
+                "no {} within {HERD_REACH_M:.0} m",
+                herd.kind.replace('_', " ")
+            )),
+            Err(e) => Err(e.to_string()),
+        }
     }
 
     /// Where `spot` is. A town's spot plans the town when nobody has yet,
@@ -824,15 +832,7 @@ impl Gate {
             }
         }
         if let Some((i, herd)) = self.herds.pop_front() {
-            let from = Vec2::new(herd.from[0], herd.from[1]);
-            let end = match wildlife.find(&herd.kind, from, HERD_REACH_M) {
-                Ok(Some(site)) => self.land.before_herd(&herd, site),
-                Ok(None) => Err(format!(
-                    "no {} within {HERD_REACH_M:.0} m",
-                    herd.kind.replace('_', " ")
-                )),
-                Err(e) => Err(e.to_string()),
-            };
+            let end = self.land.herd_end(&herd, wildlife);
             self.settle(host, i, end);
         }
         Ok(())
