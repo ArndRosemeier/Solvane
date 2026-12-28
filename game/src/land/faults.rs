@@ -253,3 +253,32 @@ fn the_giants_stand_in_the_ground_and_stop_a_walker() -> EngineResult<()> {
     assert_eq!(faults, 0, "faults printed above");
     Ok(())
 }
+
+/// The wood round Vael-Root is full of ferns, sprigs and brush one walks
+/// through. Feet were set down on their leaves, so the body rose and fell as
+/// over steps on ground that looks level.
+#[test]
+#[ignore = "slow: builds the land's models and the ground of a wood"]
+fn undergrowth_holds_no_foot() -> EngineResult<()> {
+    let mut laid = Laid::new()?;
+    let (mut asked, mut held) = (0, 0);
+    for [x, z] in [[7526.7f32, -1156.2f32], [7640., -1060.]] {
+        let eye = Vec3::new(x, laid.heights.drawn_height(x, z) + 1.7, z);
+        laid.world.look_first_person(eye, 0., 0.);
+        laid.world.prepare_stream(120.);
+        for k in 0..900 {
+            let p = Vec3::new(x + (k % 30) as f32 - 15., 0., z + (k / 30) as f32 - 15.);
+            let ground = laid.heights.drawn_height(p.x, p.z);
+            // (Beside a rock or a trunk a foot may stand on it.)
+            if !laid.world.solids_near(p.with_y(ground), 1.5).is_empty() {
+                continue;
+            }
+            asked += 1;
+            let under = laid.world.ground_below(p.with_y(ground + 0.5), 1.);
+            held += usize::from(under.is_some_and(|y| y > ground + 0.05));
+        }
+    }
+    assert!(asked > 600, "too little open ground to tell: {asked} points");
+    assert!(held * 20 < asked, "a foot is held off the ground at {held} of {asked} points");
+    Ok(())
+}
