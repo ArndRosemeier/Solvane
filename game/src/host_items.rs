@@ -352,9 +352,9 @@ impl Host {
         ctx.carried = self.carried(unit);
         self.lay_down_arms(unit);
         // One who is back within the minute has something on it only so often,
-        // but always what one saw in its hand.
-        let nothing_else =
-            engine::rng::unit_of_u64(engine::rng::mix64(seed ^ 0xF407)) >= credit.pay();
+        // but always what one saw in its hand. A veteran is never without its magic.
+        let nothing_else = ctx.rank != solvane_rules::data::Rank::Veteran
+            && engine::rng::unit_of_u64(engine::rng::mix64(seed ^ 0xF407)) >= credit.pay();
         let bonus = !ctx.seeded_pool.is_empty();
         let others = sharers.iter().copied().filter(|&w| w != owner);
         for who in std::iter::once(owner).chain(others) {

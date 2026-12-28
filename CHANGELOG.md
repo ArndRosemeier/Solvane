@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 1.003 (2026-12-28)
+
+- **Every veteran leaves something magic.** The roaming ones already did, with the keepsake that carries their name.
+  Captains, elite guards, minor bosses and every other foe of veteran rank left nothing half of the time, and mostly
+  plain gear otherwise. Now there is always an Uncommon item or better among their loot, from the first level on;
+  beasts and the like leave a ring or a trinket.
+
 ## 1.002 (2026-12-28)
 
 - Four-legged wildlife with a suitable rig now looks towards a sound before
