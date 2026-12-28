@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 1.007 (2026-12-28)
+
+- **The (i) at the hall master opens for every spell.** On Shroud of the Grave, Gate, Invisibility and the other
+  spells that are not for a fight it did nothing until you had learned them. Now it shows them and the training
+  dojo, like all the others.
+
 ## 1.006 (2026-12-28)
 
 - **Fights in water work both ways.** Enemies used to stay at one height, so whoever dived, or swam above a creature

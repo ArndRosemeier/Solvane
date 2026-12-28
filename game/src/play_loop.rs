@@ -4662,9 +4662,7 @@ impl PlayLoop {
                 *portal_menu = None;
             } else {
                 let title = rules
-                    .class(&kit.class)
-                    .ok()
-                    .and_then(|c| c.abilities.iter().find(|a| a.id == ab))
+                    .class_ability(&kit.class, &ab)
                     .map_or(ab.clone(), |a| {
                         a.name.split(" / ").next().unwrap_or(&a.name).to_string()
                     });
@@ -5581,8 +5579,7 @@ impl PlayLoop {
         let class = p.kit.class.clone();
         let level = p.kit.level;
         ability_dialog.next(|id| {
-            let ab = (sheet.abilities.iter().find(|a| a.id == id).map(|a| a.as_ref()))
-                .or_else(|| rules.class(&class).ok()?.abilities.iter().find(|a| a.id == id))?;
+            let ab = solvane_game::ability_dialog::ability_of(rules, &class, sheet, id)?;
             Some(solvane_game::ability_dialog::Shown {
                 id: id.to_string(),
                 details: solvane_game::spell_text::ability_details(rules, ab, Some(sheet)),
