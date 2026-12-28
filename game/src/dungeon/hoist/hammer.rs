@@ -1,7 +1,7 @@
 //! The forge beat is decorative. Only the anvil is solid, so a moving
 //! hammer cannot trap a player or alter combat on another client.
 use super::*;
-use engine_waterfalls::{ActiveFall, PreparedFall};
+use engine_waterfalls::{ActiveFall, Ends, PreparedFall};
 
 struct Prepared {
     head: PreparedMesh,
@@ -31,6 +31,7 @@ impl Prepared {
             drop_m: 12.75,
             speed: 0.93,
             seed: 1331,
+            ends: Ends::POOLS,
         }
         .prepare()?;
         Ok(Self {

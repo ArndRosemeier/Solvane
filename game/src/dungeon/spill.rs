@@ -27,10 +27,11 @@ impl Prepared {
 }
 
 /// Lets the falls foam in the pools they land in, all of one pool's at once.
-/// One that lands in none is a mistake in the room that laid it.
+/// One that should land in a pool and finds none is a mistake in the room
+/// that laid it.
 pub(super) fn foam(falls: &[Waterfall], pools: &mut [StillWater]) -> EngineResult<()> {
     let mut into = vec![vec![]; pools.len()];
-    for fall in falls {
+    for fall in falls.iter().filter(|f| f.ends.pool_below) {
         let at = fall.impact()?;
         let k = (pools.iter())
             .position(|p| p.surface_at(at.x, at.z).is_some_and(|y| (y - at.y).abs() <= 0.05))
@@ -99,9 +100,13 @@ mod tests {
             drop_m: 3.,
             speed: 1.,
             seed: 1,
+            ends: engine_waterfalls::Ends::POOLS,
         };
         let mut pools = [pool()];
         foam(&[fall(0.)], &mut pools).unwrap();
         assert!(foam(&[fall(9.)], &mut pools).is_err());
+        let mut on_a_wheel = fall(9.);
+        on_a_wheel.ends.pool_below = false;
+        foam(&[on_a_wheel], &mut pools).unwrap();
     }
 }

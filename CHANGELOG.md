@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.987 (2026-12-28)
+
+- **Real falling water at the Mill-Race's wheel.** The water in the wheel house was a flat, glassy ribbon of its own
+  making. It is the game's waterfall now: it runs along the trough, breaks on the crown of the wheel, pours out of the
+  buckets and foams in the pool below. The leak under the trough falls into the pool too; it used to vanish into the
+  floor beside it.
+
 ## 0.986 (2026-12-28)
 
 - Extra mana now buys more casts of Divine Aura, Lich Form, Weaponshield, Harm Touch, Rune of the Spire, Mana Shield and Phase-Blink. They used to cost a share of the full pool, so they grew dearer with every bit of mana a player added. In the usual gear for a level they cost what they did. Lay on Hands and Mana Twitch keep a share of the full pool on purpose, and a test holds every other ability to a price that a bigger pool makes easier.

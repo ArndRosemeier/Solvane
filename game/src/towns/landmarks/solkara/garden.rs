@@ -1,7 +1,7 @@
 //! Mineral springs on the sea side of the stair, and a second run of
 //! baths beside the east fork. The water circuit belongs to the model.
 use super::*;
-use engine_waterfalls::Waterfall;
+use engine_waterfalls::{Ends, Waterfall};
 
 pub(super) fn baths(s: &mut Site<'_>) -> EngineResult<()> {
     let mut stone = Mesh::new();
@@ -50,6 +50,7 @@ pub(super) fn baths(s: &mut Site<'_>) -> EngineResult<()> {
                     drop_m,
                     speed: run.length() / (2. * drop_m / 9.81).sqrt(),
                     seed: x.to_bits() ^ z.to_bits().rotate_left(11),
+                    ends: Ends::POOLS,
                 }
             });
             basins.push((pool, fall));

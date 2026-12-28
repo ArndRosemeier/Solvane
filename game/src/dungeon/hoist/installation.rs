@@ -1,5 +1,5 @@
 use super::*;
-use engine_waterfalls::{ActiveFall, PreparedFall};
+use engine_waterfalls::{ActiveFall, Ends, PreparedFall};
 use foundry::{brass, hot, metal, shine, Foundry};
 use machinery::*;
 
@@ -45,6 +45,7 @@ impl Parts {
             drop_m: 27.1,
             speed: 1.04,
             seed: 147,
+            ends: Ends::POOLS,
         }
         .prepare()?;
         Ok(Self {
