@@ -72,6 +72,7 @@ pub mod front_ui;
 pub mod fx;
 pub mod fx_bodies;
 pub mod game_log;
+pub mod main_stack;
 pub mod memory_watch;
 pub mod direct;
 pub mod game_server;

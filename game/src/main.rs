@@ -1344,6 +1344,7 @@ fn windowless(rules: &'static Rules) -> Option<EngineResult<()>> {
 }
 
 fn main() -> EngineResult<()> {
+    solvane_game::main_stack::check().map_err(bad)?;
     let ended = game();
     // The ground round where the player left, for the next start.
     solvane_game::shelf::finish(std::time::Duration::from_secs(10));
