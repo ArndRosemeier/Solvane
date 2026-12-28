@@ -973,7 +973,7 @@ fn a_districts_stone_is_its_own_wherever_regions_blend() {
 
 /// Between two regions plants are dealt out from both, but not onto lava rock:
 /// ferns and palms of the Verdant Rim stood between the Soot Glass Caldera's
-/// glowing cracks. And what lies under a wall is of the wall's own stone.
+/// glowing cracks. (That their scree is basalt too is a fast test in `recipes.rs`.)
 #[test]
 #[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
 fn nothing_of_a_neighbour_grows_on_lava_rock() {
@@ -994,9 +994,6 @@ fn nothing_of_a_neighbour_grows_on_lava_rock() {
         }
     }
     assert!(lava > 1000 && kept_out > 50, "{lava} on lava rock, {kept_out} kept out");
-    for r in c.recipes.recipes.iter().flatten().filter(|r| r.ground.cliff.set == "basalt_face") {
-        assert_eq!(r.ground.talus.set, "basalt_scree", "{}", r.id);
-    }
 }
 
 /// Level rock of a district away from its walls is turf with patches of
