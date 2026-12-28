@@ -2,12 +2,18 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 1.001 (2026-12-28)
+## 1.002 (2026-12-28)
 
 - **The Verdant Rim is a jungle down to the ground.** Between its trees stand beds of monstera, elephant ears,
   velvet-leaved philodendron, two heliconias, torch gingers, scarlet bromeliads and now and then a banana with its
   fruit, where only bracken grew. They sway in the wind and let the sun through their leaves. One walks through all
   of them but the banana. (Engine 0.622; the plants come from the free generator TreeGen Studio.)
+
+## 1.001 (2026-12-28)
+
+- **Far more frames near Vael-Root and in every forest with clearings** (Engine 0.623). The thin haze with its
+  light shafts that hangs in a clearing took half of the graphics card's time at 4K, though it hardly shows. It
+  looks the same and now costs about a quarter. Mist, dust and steam anywhere else gain in the same way.
 
 ## 1.000 (2026-12-28)
 
