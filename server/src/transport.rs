@@ -59,6 +59,8 @@ pub enum Heard {
 pub trait Link {
     /// Reliable and in order.
     fn send(&mut self, bytes: Vec<u8>);
+    /// Sent once: it may be lost, or overtake another.
+    fn datagram(&mut self, bytes: Vec<u8>);
     fn poll(&mut self) -> Vec<Heard>;
     /// After [`Heard::Closed`]: why, in words for the player, when the link knows.
     fn why_closed(&self) -> Option<String> {
@@ -70,6 +72,9 @@ pub trait Link {
 impl Link for Box<dyn Link> {
     fn send(&mut self, bytes: Vec<u8>) {
         (**self).send(bytes);
+    }
+    fn datagram(&mut self, bytes: Vec<u8>) {
+        (**self).datagram(bytes);
     }
     fn poll(&mut self) -> Vec<Heard> {
         (**self).poll()
@@ -178,6 +183,9 @@ pub mod memory {
     impl Link for ClientEnd {
         fn send(&mut self, bytes: Vec<u8>) {
             let _ = self.up.send(Incoming::Message(self.id, bytes));
+        }
+        fn datagram(&mut self, bytes: Vec<u8>) {
+            self.send(bytes);
         }
         fn poll(&mut self) -> Vec<Heard> {
             self.down.try_iter().collect()

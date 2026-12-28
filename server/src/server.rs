@@ -9,7 +9,7 @@
 use crate::game::{ClientId, Game, Live, Reach, Simulation, UnitId};
 use crate::interest::{Band, Grid, Rates};
 use crate::motion::{Drift, Motion};
-use crate::protocol::{self, anchor, Down, Positions, Up, PROTO};
+use crate::protocol::{self, anchor, Down, Positions, Up, PROTO, VOICE_MAX};
 use crate::transport::{Incoming, Transport};
 use solvane_base::flat;
 use std::collections::BTreeMap;
@@ -69,6 +69,14 @@ pub(crate) fn acked(tick: u64, mask: u64, sent: u64) -> bool {
     sent == tick || (sent < tick && tick - sent <= 64 && mask & (1 << (tick - sent - 1)) != 0)
 }
 
+/// Pieces of voices kept for a game that does not take them (a second or
+/// two of everyone talking); later ones are lost.
+pub(crate) const VOICES_KEPT: usize = 256;
+/// Pieces of voice a player may send a tick (a voice needs 50 a second), and
+/// how many may come at once after a hiccup.
+const VOICE_PER_TICK: u32 = 4;
+const VOICE_BURST: u32 = 40;
+
 struct Player<S: Game> {
     joined: bool,
     you: Option<UnitId>,
@@ -81,6 +89,8 @@ struct Player<S: Game> {
     shared: Option<S::Shared>,
     /// Messages waiting for this tick's packet.
     out: Vec<Down<S>>,
+    /// Pieces of voice this player may still send now.
+    voice_left: u32,
 }
 
 impl<S: Game> Player<S> {
@@ -95,6 +105,7 @@ impl<S: Game> Player<S> {
             private: None,
             shared: None,
             out: vec![],
+            voice_left: VOICE_BURST,
         }
     }
 }
@@ -117,6 +128,10 @@ pub struct Server<S: Game, T: Transport> {
     players: BTreeMap<ClientId, Player<S>>,
     units: Vec<Live>,
     events: Vec<(Reach, S::Event)>,
+    /// Heard between two ticks, for the next one ([`Server::listen`]).
+    early: Vec<Incoming>,
+    /// What the players said since [`Server::listen`] last told.
+    voices: Vec<(UnitId, Vec<u8>)>,
 }
 
 impl<S: Game, T: Transport> Server<S, T> {
@@ -129,6 +144,8 @@ impl<S: Game, T: Transport> Server<S, T> {
             players: BTreeMap::new(),
             units: vec![],
             events: vec![],
+            early: vec![],
+            voices: vec![],
         }
     }
 
@@ -191,8 +208,62 @@ impl<S: Game, T: Transport> Server<S, T> {
         stats
     }
 
-    fn hear(&mut self, sim: &mut impl Simulation<G = S>) {
+    /// Between two ticks, as often as the caller can: passes on what the
+    /// players say the moment it arrives (a tick is too long to wait for a
+    /// voice). Everything else heard waits for the next tick. Returns what was
+    /// said since the last call, for a player in this very process.
+    pub fn listen(&mut self) -> Vec<(UnitId, Vec<u8>)> {
         for inc in self.net.poll() {
+            match inc {
+                Incoming::Message(id, b) => match Up::<S>::voice(&b) {
+                    Some(piece) => self.spoken(id, piece),
+                    None => self.early.push(Incoming::Message(id, b)),
+                },
+                other => self.early.push(other),
+            }
+        }
+        std::mem::take(&mut self.voices)
+    }
+
+    /// A piece of what the player in this very process says, as `speaker`,
+    /// to everyone connected.
+    pub fn say(&mut self, speaker: UnitId, piece: &[u8]) {
+        debug_assert!(!piece.is_empty() && piece.len() <= VOICE_MAX);
+        self.pass_on(None, speaker, piece);
+    }
+
+    /// A piece of a connected player's voice. Before they have a unit there
+    /// is nobody it could be the voice of.
+    fn spoken(&mut self, id: ClientId, piece: Vec<u8>) {
+        let Some(p) = self.players.get_mut(&id).filter(|p| p.joined) else {
+            return;
+        };
+        let (Some(you), Some(left)) = (p.you, p.voice_left.checked_sub(1)) else {
+            return;
+        };
+        p.voice_left = left;
+        self.pass_on(Some(id), you, &piece);
+        if self.voices.len() < VOICES_KEPT {
+            self.voices.push((you, piece));
+        }
+    }
+
+    fn pass_on(&mut self, from: Option<ClientId>, speaker: UnitId, piece: &[u8]) {
+        let datagram = protocol::voice_datagram(speaker, piece);
+        for (id, _) in self.players.iter().filter(|(_, p)| p.joined) {
+            if Some(*id) != from {
+                self.net.datagram(*id, datagram.clone());
+            }
+        }
+    }
+
+    fn hear(&mut self, sim: &mut impl Simulation<G = S>) {
+        for p in self.players.values_mut() {
+            p.voice_left = (p.voice_left + VOICE_PER_TICK).min(VOICE_BURST);
+        }
+        let mut heard = std::mem::take(&mut self.early);
+        heard.extend(self.net.poll());
+        for inc in heard {
             match inc {
                 Incoming::Connected(id) => {
                     self.players.insert(id, Player::new());
@@ -245,6 +316,7 @@ impl<S: Game, T: Transport> Server<S, T> {
             Up::Intent(i) if joined => sim.intent(id, i),
             Up::Intent(_) => {}
             Up::Bye => self.drop_player(sim, id, true),
+            Up::Voice(piece) => self.spoken(id, piece),
             Up::Ack { tick, mask } => {
                 let p = self.players.get_mut(&id).expect("checked above");
                 for s in p.seen.values_mut() {
