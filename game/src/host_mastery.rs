@@ -238,7 +238,7 @@ mod tests {
         assert_eq!(blink(&h), bare);
         reach(&mut h, me, 35);
         assert_ne!(blink(&h), bare);
-        let mut book = crate::augment_ui::abilities(r, "wizard", 35);
+        let mut book = crate::augment_ui::abilities(r, "wizard", sheet(&h, me));
         h.mastery_choice(me)
             .current
             .unwrap()

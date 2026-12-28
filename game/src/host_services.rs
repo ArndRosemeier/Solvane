@@ -820,6 +820,30 @@ mod tests {
     }
 
     #[test]
+    fn the_augment_book_waits_for_the_necromancer_to_buy_bone_spike() {
+        use crate::host::{Kit, XpFrom};
+        let (mut h, _) = host_at_inn();
+        let me = h.join_as("Vey", Kit::new("necromancer", "human", 1), [0.; 3], 0.).unwrap();
+        h.set_quest_person("sen_soot", [1., 0., 0.]);
+        h.grant_coin(me, 10_000);
+        h.grant_xp(me, rules().xp_to_next(1), XpFrom::Quest { id: "test".into() });
+        let book = |h: &Host| {
+            let p = h.player(me).unwrap();
+            crate::augment_ui::abilities(rules(), &p.kit.class, h.fight().unit(p.unit).sheet())
+        };
+        let before = book(&h);
+        assert!(h.player(me).unwrap().kit.untrained.contains("bone_spike"));
+        assert!(before.iter().any(|a| a.id == "vampiric_lifetap"));
+        assert!(!before.iter().any(|a| a.id == "bone_spike"));
+        h.apply_intent(me, Intent::Service(ServiceOp {
+            person: "sen_soot".into(), offer: Offer::Train, ability: Some("bone_spike".into()),
+        }));
+        let after = book(&h);
+        assert_eq!(after.iter().filter(|a| a.id == "bone_spike").count(), 1);
+        assert_eq!(after.len(), before.len() + 1);
+    }
+
+    #[test]
     fn a_hall_master_teaches_what_the_level_brought_for_coin() {
         use crate::host::{Kit, XpFrom};
         let (mut h, _) = host_at_inn();
