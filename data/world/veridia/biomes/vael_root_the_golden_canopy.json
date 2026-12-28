@@ -74,6 +74,7 @@
     "tree": "gold_maple",
     "tree_mix": ["gold_maple", "gold_maple", "gold_maple", "silver_birch", "oak"],
     "trees": 2.45,
+    "giants": { "tree": "gold_giant", "apart_m": 60, "small_trees": 0.04 },
     "shrub": "shrub",
     "talus_rocks": 0.89,
     "outcrop_rocks": 0.49,

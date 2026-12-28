@@ -45,6 +45,7 @@ mod faults;
 mod fallen_log;
 mod foliage;
 pub(crate) mod fracture;
+mod giants;
 mod gnollcrag;
 mod gorge;
 mod old_roads;
@@ -624,6 +625,7 @@ impl LandLoader {
             habitat_layers,
             quarries,
             habitat_models: self.habitat_models.take().map(|h| h.made),
+            giants: Default::default(),
             models: self.models.take().expect("models"),
             bridges,
             monuments,
@@ -1744,6 +1746,7 @@ fn generate_models(crowns: &mut foliage::CrownMap) -> EngineResult<ModelSets> {
         }
         add_plant_models(&mut out, name, &variants);
     }
+    out.push(giants::models(crowns)?);
     wet_rock::prepare(&mut out)?;
     seabed::prepare(&mut out)?;
     strand::prepare(&mut out)?;
@@ -2223,6 +2226,8 @@ pub struct Land {
     quarries: Vec<Quarry>,
     /// Registered LOD models for streamed habitat pocket placement.
     habitat_models: Option<crate::habitat_pockets::HabitatModels>,
+    /// The giant trees whose ground was asked about ([`giants`]).
+    giants: giants::Asked,
     pub models: Models,
     /// Bridges, spawned whole by the tile that holds their middle.
     bridges: Vec<BridgeParts>,
@@ -2618,8 +2623,11 @@ impl Land {
                 .rock_tint?;
             Some(Color::from(tint))
         };
-        let allowed =
-            |rule: &OpenRule, x: f32, z: f32| self.open_allowed(c, seed, &share, rule, x, z);
+        let giants = self.giants_round(c, tile);
+        self.stand_giants(c, &giants, tile);
+        let allowed = |rule: &OpenRule, x: f32, z: f32| {
+            giants.room(rule, x, z) && self.open_allowed(c, seed, &share, rule, x, z)
+        };
         let mut stems = stems::Stems::default();
         for rule in [
             // (Trees before deadwood, which keeps off their trunks.)
@@ -2939,17 +2947,7 @@ impl Land {
                 (1.0 - look.dry).clamp(0.0, 1.0) * (0.3 + 0.7 * clump(30.0, 0.6)),
                 "reed",
             ),
-            12 => {
-                // Thick in the woods' shade, in patches; a few out in the open.
-                let shade = woods(x, z, trees);
-                let patches = 0.45 + 0.55 * clump(25.0, 0.55);
-                let wood = recipe.map_or(0.0, |r| r.ferns) * (0.1 + 0.9 * shade);
-                // And on a gorge's floor too dark for trees.
-                let ferns = recipe.map_or(0.0, |r| r.gorge_ferns);
-                // And before a tunnel's mouth and under a hole in its roof.
-                let way = if c.passage_floor(x, z).is_some() { 1.0 } else { c.gorge_shade(x, z) };
-                (wood.max(ferns * way) * patches, "fern")
-            }
+            12 => (fern_share(c, recipe, x, z, woods(x, z, trees), clump(25.0, 0.55)), "fern"),
             14 => (
                 0.85 * self.wall_foot(x, z),
                 fracture::foot_stone((x * 5.0 + z * 11.0).abs() as usize, stone),
@@ -2963,6 +2961,10 @@ impl Land {
                 (recipe.map_or(0.0, |r| r.deadwood) * woods, kind)
             }
             _ => ((look.rocks * 0.45 + c.slope(x, z) * 0.8).min(1.0), rock()),
+        };
+        let amount = match rule.salt {
+            1..=3 => amount * giants::small_trees(recipe),
+            _ => amount,
         };
         (amount > 0.0).then_some((amount, kind))
     }
@@ -5830,6 +5832,24 @@ fn district_rocks(
 
 /// A stand of one kind of tree in a hanger is about this wide, metres.
 const STAND_M: f32 = 48.0;
+
+/// How thick ferns stand at a point: `shade` of the woods, `patch` of their own.
+fn fern_share(
+    c: &Continent,
+    recipe: Option<&solvane_areas::recipes::ScatterRecipe>,
+    x: f32,
+    z: f32,
+    shade: f32,
+    patch: f32,
+) -> f32 {
+    // Thick in the woods' shade, in patches; a few out in the open.
+    let wood = recipe.map_or(0.0, |r| r.ferns) * (0.1 + 0.9 * shade);
+    // And on a gorge's floor too dark for trees.
+    let ferns = recipe.map_or(0.0, |r| r.gorge_ferns);
+    // And before a tunnel's mouth and under a hole in its roof.
+    let way = if c.passage_floor(x, z).is_some() { 1.0 } else { c.gorge_shade(x, z) };
+    wood.max(ferns * way) * (0.45 + 0.55 * patch)
+}
 
 /// A hanger: the wood out of the wind under a district's scarps (its
 /// share and its tree), where the region's recipe grows one.

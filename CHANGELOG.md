@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.987 (2026-12-28)
+## 0.989 (2026-12-28)
 
 - **Dungeon doors are no longer all the same door.** 33 of 38 read the same sentence and waited for the same iron lever.
   Now every door says something of its own, and they open in different ways: some simply open, some only from one side,
@@ -15,6 +15,21 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
   same altar every time.
 - **Seven doors closed nothing.** They stood sideways or beside their passage. They now fill it, and the game refuses to
   start with a door that does not.
+
+## 0.988 (2026-12-28)
+
+- **A wood of giants round Vael-Root.** The dense wood gave way to golden trees about 75 m high, half
+  as high as the city's own, with crowns that touch overhead and about 60 m from trunk to trunk. A few
+  young maples, birches and oaks stand between them. They keep clear of the city's streets and roads.
+- That wood is much lighter on the graphics card. Distant bushes and mossy trees cost less everywhere
+  (Engine 0.617).
+
+## 0.987 (2026-12-28)
+
+- **Real falling water at the Mill-Race's wheel.** The water in the wheel house was a flat, glassy ribbon of its own
+  making. It is the game's waterfall now: it runs along the trough, breaks on the crown of the wheel, pours out of the
+  buckets and foams in the pool below. The leak under the trough falls into the pool too; it used to vanish into the
+  floor beside it.
 
 ## 0.986 (2026-12-28)
 

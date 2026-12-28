@@ -980,6 +980,8 @@ pub mod rules {
     /// Athenaeum (Arnd, 2026-12-20: keep mobs away from them): no camp
     /// stands and no walk passes nearer.
     pub const EMBASSY_M: f32 = 42.0;
+    /// From the middle of a giant tree, whose foot and roots are solid.
+    pub const GIANT_M: f32 = 17.0;
     /// From a road's middle and a river's.
     pub const ROAD_M: f32 = 45.0;
     /// No camp and no patrol nearer than this to lava.

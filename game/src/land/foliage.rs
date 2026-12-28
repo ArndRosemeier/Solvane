@@ -55,6 +55,9 @@ impl Land {
                 .max_by(|a, b| a.1.total_cmp(&b.1));
         }
         let c = self.continent.as_ref()?;
+        if let Some(roof) = self.giant_cover(c, x, z) {
+            return Some(roof);
+        }
         let region = tree_region(c, x, z);
         // Isolated trees don't make a continuous canopy.
         for rule in [&FOREST, &GROVE] {

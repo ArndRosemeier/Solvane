@@ -1751,3 +1751,19 @@ fn the_sky_stays_open_over_the_middle_of_every_suncoast_gorge() {
         );
     }
 }
+
+#[test]
+#[ignore = "slow: needs the shared Veridia continent (~0.4 s to build); over the 100 ms fast-test limit"]
+fn giants_keep_their_distance_and_every_box_tells_the_same() {
+    let c = veridia();
+    let all = c.giant_spots([6000., -2600.], [7400., -1200.]);
+    assert!(all.len() > 250, "{}", all.len());
+    for (i, a) in all.iter().enumerate() {
+        for b in &all[..i] {
+            assert!(flat::dist(a.at, b.at) > 35., "{a:?} {b:?}");
+        }
+        let [x, z] = a.at;
+        assert_eq!(c.giant_spots([x - 1., z - 1.], [x + 1., z + 1.]), [*a]);
+        assert!(c.near_giant([x + 9., z], 10.) && !c.near_giant([x + 14., z], 10.));
+    }
+}

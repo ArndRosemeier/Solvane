@@ -1055,7 +1055,7 @@ impl PreparedCave {
             light_cold(&blue, &mut blazes, &mut lamps);
         }
         let melt = landmarks::melt::lay(warren, &mut glows, &mut lamps, &mut solids, &mut fires)?;
-        let landmarks::Art { mut rotors, mut live, until, drops, falls, beds, pale } =
+        let landmarks::Art { mut rotors, mut live, until, drops, falls, waters: troughs, beds, pale } =
             landmarks::built(looks.entrance_style, warren, land, &mut glows, &mut lamps, &mut solids)?;
         live.extend(melt);
         light_cold(&pale, &mut blazes, &mut lamps);
@@ -1075,6 +1075,7 @@ impl PreparedCave {
         let bodies = stops::of_built(warren, land, (&glows, &surfaces, &rotors), &solids)?;
         let mut waters = pool_waters(warren)?;
         spill::foam(&falls, &mut waters)?;
+        waters.extend(troughs);
         Ok(PreparedCave {
             ladders: town_ladders(warren, &mut surfaces, &mut lamps)?,
             live,

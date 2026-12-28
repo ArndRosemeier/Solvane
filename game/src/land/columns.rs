@@ -24,6 +24,7 @@ pub(crate) fn bare(continent: Arc<Continent>, area: Arc<Area>) -> Land {
         habitat_layers: None,
         quarries: vec![],
         habitat_models: None,
+        giants: Default::default(),
         models: Models::default(),
         bridges: vec![],
         monuments: vec![],
