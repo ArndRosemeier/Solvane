@@ -80,7 +80,6 @@
   "game/src/wildlife.rs::Wildlife::update": 241,
   "game/src/wonders_ui.rs::WondersUi::draw": 190,
   "game/src/world_map.rs::MapUi::minimap": 186,
-  "rules/src/augments.rs::Rules::validate_augments": 171,
   "rules/src/bestiary.rs::Rules::validate_bestiary": 176,
   "rules/src/fight.rs::Fight::deal": 185,
   "rules/src/fight/recovery.rs::Fight::recovery_rates": 160,

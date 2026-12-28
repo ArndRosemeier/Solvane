@@ -2237,7 +2237,7 @@ mod tests {
         let pets = include_str!("pet_bodies.rs");
         assert!(!pets.contains("dungeon::body_y(") && !pets.contains("dungeon::depths("));
         let space = include_str!("space.rs");
-        assert!(space.contains("self.towns.body_y(pos, 1.7)"));
+        assert!(space.contains("self.towns.body_y(pos, PET_TALL_M)") && space.contains("self.towns.depths(pos, tall)"));
     }
 
     #[test]

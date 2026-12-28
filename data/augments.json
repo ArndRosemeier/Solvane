@@ -1404,18 +1404,21 @@
     ]
   },
   "runes": {
-    "note": "Priced augments are loot or rare buys (Arnd, 2026-12-12). A rune is a thing (Arnd, 2026-12-16): set into one ability in the augment book (a click in the bags opens it) it is its augment there, once, and uses an augment point; taken out it comes back whole. Two runes of one augment on one ability make rank II, their grades averaged. drop_chance per kill rank, for the looter only, on its own random stream. class_bias of dropped runes come from the looter's class pool, the rest from every priced augment (to trade or sell). Each vendor lays out one rune on vendor_chance of Solvanic days. Grade percentages below run from Uncommon through Rare and Exquisite to Mythic. A graded rune is worth an item of that grade at the kill or market level. Legacy runes count as Uncommon and retain their old value_rarity.",
+    "note": "Priced augments are loot or rare buys (Arnd, 2026-12-12). A rune is a thing (Arnd, 2026-12-16): set into one ability in the augment book (a click in the bags opens it) it is its augment there, once, and uses an augment point; taken out it comes back whole. Two runes of one augment on one ability make rank II, their grades averaged. drop_chance per kill rank, for the looter only, on its own random stream (Arnd, 2026-12-28: a veteran 1 in 4, a boss 1 in 2, a sovereign always one or two). second_chance: how often a kill of that rank that left a rune leaves a second (ranks not named: never). class_bias of dropped runes come from the looter's class pool, the rest from every priced augment (to trade or sell). Each vendor lays out one rune on vendor_chance of Solvanic days. Grade percentages below run from Uncommon through Rare and Exquisite to Mythic. A graded rune is worth an item of that grade at the kill or market level. Rune level (Arnd, 2026-12-28: low bosses should not be farmed for runes): every level_span levels of the slain foe (or of the vendor's market) are one rune level, and level_strength is its strength, times that of its grade; its price stays whole. Anybody may use any rune level. A rune from before (0 to 1.004) has no level and full strength. Legacy runes count as Uncommon and retain their old value_rarity.",
     "item_name": "Rune of {name}",
     "drop_chance": {
-      "minion": 0.002,
-      "standard": 0.006,
-      "veteran": 0.03,
-      "boss": 0.25,
-      "sovereign": 0.5
+      "minion": 0.004,
+      "standard": 0.012,
+      "veteran": 0.25,
+      "boss": 0.5,
+      "sovereign": 1.0
     },
+    "second_chance": { "sovereign": 0.5 },
     "class_bias": 0.75,
     "value_rarity": "rare",
     "strength": { "uncommon": 1.0, "rare": 1.1, "exquisite": 1.2, "mythic": 1.3 },
+    "level_span": 10,
+    "level_strength": [0.5, 0.6, 0.7, 0.8, 0.9, 1.0],
     "drop_grades": {
       "minion":    [95,  5,  0,  0],
       "standard":  [86, 13,  1,  0],

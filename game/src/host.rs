@@ -4182,7 +4182,7 @@ mod tests {
         assert!(h.player(me).unwrap().respec.is_none());
         // A rune not in the bags: refused.
         // (The cheat makes its rune at the character's level, 10.)
-        let rune = rules().rune("searing", 10).unwrap();
+        let rune = rules().graded_rune("searing", 10, solvane_rules::data::Rarity::Uncommon).unwrap();
         pick(&mut h, &[&rune.id]);
         assert!(h.take_events().iter().any(|e| matches!(&e.event,
             Event::AugmentRefused { who, why } if *who == me && why.contains("not in your bags"))));
