@@ -603,10 +603,11 @@ pub(crate) fn show(art: &mut crate::towns::landmarks::Art, at: Place) -> EngineR
 mod tests {
     use super::*;
 
-    /// Bare of their textures: reading those takes longer than all of this.
+    /// Bare of their textures: reading those takes longer than all of this. Each kind on a core of its own.
     #[test]
     fn every_chest_looks_out_stands_on_the_floor_and_fills_its_box() {
-        for look in ALL {
+        use rayon::prelude::*;
+        ALL.into_par_iter().for_each(|look| {
             let mut j = Joiner { rng: Rng::new(7), body: Parts::default(), lid: Parts::default() };
             let (lies, half) = j.make(look).unwrap();
             let (mut low, mut high) = (Vec3::MAX, Vec3::MIN);
@@ -626,7 +627,7 @@ mod tests {
             assert!(low.y.abs() < 0.02, "{look:?} stands at {}", low.y);
             assert!((high.y - half.y * 2.).abs() < 0.09, "{look:?} is {} m high and its box {}", high.y, half.y * 2.);
             assert!(high.x - half.x < 0.1 && high.z - half.z < 0.08, "{look:?} sticks out of its box: {high}, {half}");
-        }
+        });
     }
 
     /// Every treasure of the game's dungeons lay in the same iron-bound trunk once.

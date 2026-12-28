@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.992 (2026-12-28)
+
+- **Continue no longer ends the game on Windows** with "thread 'main' has overflowed its stack". The way from the
+  title into the world needs almost 1 MB of the main thread's stack, which is all Windows gives a program by itself. It
+  now has 16 MB, and a build that has less says so at once when it starts.
+
 ## 0.991 (2026-12-28)
 
 - **No two kinds of dungeon close a passage with the same wall.** The wall round every door was one grey brickwork
