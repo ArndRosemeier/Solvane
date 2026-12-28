@@ -15,8 +15,8 @@
  ],
  "fittings": [
   {"kind": "door", "id": "redstinger_bolt", "at": [4456, 115.5, -1742], "yaw": 90, "name": "Fallen cart bed", "opens": "hand", "from": "front", "blows": 3, "look": "boards", "open": "Heave at the cart bed", "shut": "A cart bed, jammed upright. It only falls one way, and that is towards you.", "says": "The cart bed comes down."},
-  {"kind": "cache", "id": "redstinger_cart", "at": [4396, 107.5, -1816], "name": "Caravan Strongbox", "yaw": 40},
-  {"kind": "cache", "id": "redstinger_cellar", "at": [4372, 109.5, -1846], "name": "Drover’s Cellar", "yaw": 30},
+  {"kind": "cache", "look": "strongbox", "id": "redstinger_cart", "at": [4396, 107.5, -1816], "name": "Caravan Strongbox", "yaw": 40},
+  {"kind": "cache", "look": "crock", "id": "redstinger_cellar", "at": [4372, 109.5, -1846], "name": "Drover’s Cellar", "yaw": 30},
   {"kind": "mark", "id": "redstinger_ledger", "at": [4409, 107.5, -1801], "yaw": -135, "name": "Drover’s tally · 14 beasts, 9 carts, 31 people. Under it, in another hand: 0 beasts, 1 cart, 2 people. It is dry down here.", "label": "Read the tally", "on": "crate"}
  ],
  "build": {"room": {"plan": "cave", "roof": "barrel", "spring": 0.4}, "way": {"section": "round"}, "rock": {"kind": "earth", "jut": 0.7}},

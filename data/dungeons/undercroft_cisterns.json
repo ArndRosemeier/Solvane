@@ -1332,11 +1332,11 @@
   {"kind": "mark", "id": "undercroft_ledger", "at": [-2582, -36, -391], "yaw": 45, "name": "Shipping ledger · Eleven casks in at low tide, twelve out. Mags takes the twelfth. Nobody counts the twelfth.", "label": "Read the ledger", "on": "crate"},
   {"kind": "mark", "id": "undercroft_gauge", "at": [-2456, -24, -381], "yaw": 125, "name": "Keeper’s gauge book · Year 214. The water rose a hand with no rain. Something down there is breathing.", "label": "Read the gauge book", "on": "barrel"},
   {"kind": "mark", "id": "undercroft_vow", "at": [-2446, -50, -489], "yaw": 0, "name": "Warden’s vow · I hold this door for Aurel until the sea gives back the lower ward.", "label": "Read the vow", "on": "slab"},
-  {"kind": "cache", "id": "undercroft_rats", "at": [-2602, -13, -498], "name": "Drain-ganger’s Sack", "yaw": 135},
-  {"kind": "cache", "id": "undercroft_keeper", "at": [-2447.5, -24, -380.5], "name": "Cistern Keeper’s Locker", "yaw": 200},
-  {"kind": "cache", "id": "undercroft_loft", "at": [-2626, -34, -314], "name": "The Twelfth Cask", "yaw": 135},
-  {"kind": "cache", "id": "undercroft_oven", "at": [-2582.5, -36, -431], "name": "Baker’s Strongbox", "yaw": 70},
-  {"kind": "cache", "id": "undercroft_plague", "at": [-2534, -51, -469], "name": "Plague-Year Alms", "yaw": 180},
-  {"kind": "cache", "id": "undercroft_vestry", "at": [-2436, -50, -549.5], "name": "Vestry Chest", "yaw": 330}
+  {"kind": "cache", "look": "sack", "id": "undercroft_rats", "at": [-2602, -13, -498], "name": "Drain-ganger’s Sack", "yaw": 135},
+  {"kind": "cache", "look": "trunk", "id": "undercroft_keeper", "at": [-2447.5, -24, -380.5], "name": "Cistern Keeper’s Locker", "yaw": 200},
+  {"kind": "cache", "look": "cask", "id": "undercroft_loft", "at": [-2626, -34, -314], "name": "The Twelfth Cask", "yaw": 135},
+  {"kind": "cache", "look": "strongbox", "id": "undercroft_oven", "at": [-2582.5, -36, -431], "name": "Baker’s Strongbox", "yaw": 70},
+  {"kind": "cache", "look": "tin", "id": "undercroft_plague", "at": [-2534, -51, -469], "name": "Plague-Year Alms", "yaw": 180},
+  {"kind": "cache", "look": "sea_chest", "id": "undercroft_vestry", "at": [-2436, -50, -549.5], "name": "Vestry Chest", "yaw": 330}
  ]
 }

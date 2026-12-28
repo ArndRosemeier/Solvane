@@ -54,6 +54,8 @@ pub(super) fn sight(name: &str, at: Place, art: &mut Art) -> EngineResult<()> {
         "steam_clock" => cinderwick::clock::raise(art, at),
         "merry_go_round" => brambleford::carousel::raise(art, at, 0.2),
         "pay_chest" => pay_chest::show(art, at),
+        "door_walls" => crate::dungeon::delves::show_walls(art, at),
+        "dungeon_chests" => crate::dungeon::delves::show_chests(art, at),
         "balloon" => balloon::raise(art, at, 0.2),
         "war_gong" => grom_vash::gong::raise(art, at),
         "geyser" => geyser::raise(art, Vec2::new(at.position.x, at.position.z), |_, _| 0.),

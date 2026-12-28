@@ -85,15 +85,15 @@
     {"kind": "mark", "id": "tide_pilot", "at": [-1176, -13, 3406], "yaw": -160, "name": "Pilots’ tally · Beyond the high walk, take the south passage down to the pawl.", "label": "Read the tally", "on": "barrel"},
     {"kind": "mark", "id": "tide_cabin", "at": [-1271, -31, 3505.6], "yaw": 85, "name": "Skrixx’s order · Light the false beacons at half tide. Send the pilot’s share to me.", "label": "Take a rubbing of the seal", "on": "crate"},
     {"kind": "mark", "id": "tide_roll", "at": [-1285, -59, 3570], "name": "Refuge roll · The Governor sold the dry rooms twice. Below the ship, the names are still legible.", "label": "Unroll the waterlogged deed"},
-    {"kind": "cache", "id": "tide_sieve", "at": [-1287, -6, 3474], "name": "Mudlark’s Tin", "yaw": 140},
-    {"kind": "cache", "id": "tide_count", "at": [-1297, -14, 3436], "name": "False-Bottomed Till", "yaw": -90},
-    {"kind": "cache", "id": "tide_pawl_box", "at": [-1140, -24, 3433], "name": "Oiler’s Kit", "yaw": 180},
-    {"kind": "cache", "id": "tide_ballast", "at": [-1222, -40, 3369], "name": "Lead-Lined Strongbox", "yaw": -150},
-    {"kind": "cache", "id": "tide_drum", "at": [-1266, -28, 3426], "name": "The Machinist’s Lunch", "yaw": 60},
-    {"kind": "cache", "id": "tide_smoke", "at": [-1191, -8, 3556], "name": "Salted Herring Barrel", "yaw": -130},
-    {"kind": "cache", "id": "tide_customs", "at": [-1141, -19, 3499], "name": "Confiscated Contraband", "yaw": -90},
-    {"kind": "cache", "id": "tide_stern", "at": [-1309, -31, 3513], "name": "Shipwright’s Trunk", "yaw": 145},
-    {"kind": "cache", "id": "tide_pump", "at": [-1205, -45, 3576], "name": "Salvager’s Purse", "yaw": -120},
-    {"kind": "cache", "id": "tide_coin", "at": [-1275, -59, 3566], "name": "The Governor’s Tithe", "yaw": -60}
+    {"kind": "cache", "look": "tin", "id": "tide_sieve", "at": [-1287, -6, 3474], "name": "Mudlark’s Tin", "yaw": 140},
+    {"kind": "cache", "look": "trunk", "id": "tide_count", "at": [-1297, -14, 3436], "name": "False-Bottomed Till", "yaw": -90},
+    {"kind": "cache", "look": "tin", "id": "tide_pawl_box", "at": [-1140, -24, 3433], "name": "Oiler’s Kit", "yaw": 180},
+    {"kind": "cache", "look": "strongbox", "id": "tide_ballast", "at": [-1222, -40, 3369], "name": "Lead-Lined Strongbox", "yaw": -150},
+    {"kind": "cache", "look": "tin", "id": "tide_drum", "at": [-1266, -28, 3426], "name": "The Machinist’s Lunch", "yaw": 60},
+    {"kind": "cache", "look": "cask", "id": "tide_smoke", "at": [-1191, -8, 3556], "name": "Salted Herring Barrel", "yaw": -130},
+    {"kind": "cache", "look": "crate", "id": "tide_customs", "at": [-1141, -19, 3499], "name": "Confiscated Contraband", "yaw": -90},
+    {"kind": "cache", "look": "sea_chest", "id": "tide_stern", "at": [-1309, -31, 3513], "name": "Shipwright’s Trunk", "yaw": 145},
+    {"kind": "cache", "look": "sack", "id": "tide_pump", "at": [-1205, -45, 3576], "name": "Salvager’s Purse", "yaw": -120},
+    {"kind": "cache", "look": "casket", "id": "tide_coin", "at": [-1275, -59, 3566], "name": "The Governor’s Tithe", "yaw": -60}
   ]
 }

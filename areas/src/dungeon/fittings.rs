@@ -11,6 +11,8 @@ pub enum Fitting {
         at: [f32; 3],
         name: String,
         yaw: f32,
+        /// What it is kept in.
+        look: ChestLook,
     },
     Mark {
         id: String,
@@ -72,6 +74,34 @@ pub enum Fitting {
     },
 }
 
+/// What treasure is kept in. Its name should fit: a purse lies in no strongbox.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, engine_shelf::Keep)]
+#[serde(rename_all = "snake_case")]
+pub enum ChestLook {
+    /// The iron-bound box with a round lid.
+    Trunk,
+    /// Boards that lean out, a flat lid and rope to carry it by.
+    SeaChest,
+    /// Stone, under a slab that is pushed off.
+    Coffer,
+    /// Riveted iron.
+    Strongbox,
+    /// A split and hollowed log, roped.
+    Log,
+    /// Nailed boards of pale wood.
+    Crate,
+    /// Bronze on feet, with a lid like a roof.
+    Casket,
+    /// A tied sack.
+    Sack,
+    /// A barrel on end.
+    Cask,
+    /// A glazed pot with a lid.
+    Crock,
+    /// A small painted tin box.
+    Tin,
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Deserialize, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum Way {
@@ -105,8 +135,9 @@ impl Fittings {
                 return Err(invalid());
             }
             let (kind, yaw_deg, frame) = match f {
-                Fitting::Cache { name, yaw, .. } => (
+                Fitting::Cache { name, yaw, look, .. } => (
                     FixtureKind::Chest {
+                        look: *look,
                         reward_id: format!("{id}_relic"),
                         reward_name: name.clone(),
                     },

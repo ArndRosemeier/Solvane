@@ -336,7 +336,7 @@ pub(crate) fn treasure(
             at: (Vec3::from_array(g.origin) + Vec3::from_array(spec.at)).to_array(),
             yaw_deg: spec.yaw,
             level: spec.level,
-            look: CacheLook::Strongbox,
+            look: CacheLook::Kept(solvane_areas::dungeon::ChestLook::Casket),
             salt: 0x53594c,
         };
         chest.fill(land, rules)

@@ -2,6 +2,15 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.991 (2026-12-28)
+
+- **No two kinds of dungeon close a passage with the same wall.** The wall round every door was one grey brickwork
+  everywhere. It is now built of what the place is made of, in eleven ways: cut blocks, brick, stepped lintels, dry
+  stone, carved standing stones, basalt columns, a ship's planking, stacked logs, pit props, riveted plates and roots.
+- **Treasure lies in what somebody there would have used.** The one wooden trunk is joined by sea chests, stone coffers,
+  iron strongboxes, hollow logs, crates, gilt caskets, sacks, casks, crocks and tins. No dungeon keeps to one kind,
+  and finds out in the open vary too.
+
 ## 0.990 (2026-12-28)
 
 - **Dungeon doors are no longer all the same door.** 33 of 38 read the same sentence and waited for the same iron lever.

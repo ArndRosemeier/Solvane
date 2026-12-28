@@ -175,7 +175,7 @@ pub(crate) fn chests(c: &Continent, rules: &Rules) -> Result<Vec<Cache>, String>
                 at: [at.x, c.drawn_height(at.x, at.z) - CHEST_SUNK_M, at.z],
                 yaw_deg: berth.yaw_deg + turn,
                 level: 8,
-                look: CacheLook::Strongbox,
+                look: CacheLook::Kept(solvane_areas::dungeon::ChestLook::SeaChest),
                 salt: SALT,
             };
             all.push(chest.fill(c, rules)?);

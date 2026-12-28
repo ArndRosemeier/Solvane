@@ -25,6 +25,25 @@ A door is a fitting of kind `door` in `data/dungeons/<id>.json`:
 - `look`: `iron`, `planks`, `boards`, `stone`, `roots`, `web`, `net`, `portcullis`, `withies`. Boards, stone and withies go piece by piece under the blows. A door's sounds follow from its look (`doors` in `data/sounds.json`).
 - `yaw` is the way its front faces, along the passage. A door has to stand **across** its passage: the masonry is made to fit the passage as carved, and one that stands along it or in the open hall stops the game from loading, with its name. Seven doors stood like that before and closed nothing.
 
+### The wall round a door
+
+It is built by the lining of the place the door stands in: `data/looks/dungeons/surrounds.json`, one line for every lining, no two alike (`every_lining_has_a_way_to_build_round_a_door`). Until 2026-12-28 one brown block wall stood round all of them.
+
+| `build` | What it is |
+| --- | --- |
+| `ashlar`, `brick`, `stepped` | cut blocks under a long lintel; bricks with a flat arch of bricks on end; blocks with three frames round the opening, each prouder |
+| `rubble`, `megalith`, `columns` | broken stones laid dry; two standing stones and a capstone; upright columns under a lintel of columns laid flat |
+| `planks`, `logs`, `timbered` | boards on bolted ribs; round logs between posts; posts, rails and braces with daub or earth between |
+| `plates`, `roots` | riveted iron; a post frame that roots have grown over |
+
+`of` is the texture set of its pieces (planks, timber and plates have their own) and has to be plain stone: a set with joints of its own would show joints within a block. `behind` is what is seen between them. `tint`, `mixed` (another tint for a share of them), `course_m`, `long_m` and `moss` tell two of one build apart.
+
+### Chests
+
+A `cache` names what it is kept in: `"look"` is `trunk`, `sea_chest`, `coffer`, `strongbox`, `log`, `crate`, `casket`, `sack`, `cask`, `crock` or `tin`. Let it fit the find's name (a purse lies in no strongbox) and let no two in one place be alike where it can be helped: `no_dungeon_keeps_its_treasure_in_one_kind_of_box`. All but the trunk are made in `game/src/dungeon/delves/chests.rs`, each a little different from the next of its kind.
+
+Look at either alone, in a minute: `SIGHT=door_walls SIGHT_OF=galleon,undercroft` and `SIGHT=dungeon_chests` ([how](../../calibration/sights/README.md)); the pictures they were drawn from are in [`calibration/dungeon_doors/concept`](../../calibration/dungeon_doors/README.md).
+
 A `mark` is worked or read:
 
 - worked: `lever` (the way it faces) and `pull` (`lever`, `wheel` or `rope`);
@@ -34,4 +53,4 @@ A mimic that was killed never comes back. One that was fled from waits in its do
 
 A delve of `data/world/<world>/delves.json` whose plan has a locked door gives it `shut`, `says` and `look` under `door`.
 
-Code: `areas/src/dungeon/doors.rs` (what a door asks), `fittings.rs` (the file, and the measuring), `game/src/host_doors.rs` (blows, words, who comes out), `game/src/dungeon/delves/{leaves,pulls,notes}.rs` (what one sees).
+Code: `areas/src/dungeon/doors.rs` (what a door asks), `fittings.rs` (the file, and the measuring), `game/src/host_doors.rs` (blows, words, who comes out), `game/src/dungeon/delves/{leaves,surround,pulls,notes,chests}.rs` (what one sees).

@@ -752,6 +752,12 @@ impl Warren {
         whole.into_iter().chain(own).collect()
     }
 
+    /// The lining of the place `p`, if it has one.
+    pub fn lining_at(&self, p: [f32; 3]) -> Option<&str> {
+        let holds = |(_, min, max): &&(&str, [f32; 3], [f32; 3])| (0..3).all(|a| (min[a]..=max[a]).contains(&p[a]));
+        self.linings().iter().rev().find(holds).map(|l| l.0)
+    }
+
     /// How far (x, z) is from the nearest carved piece, m on the map (0 over
     /// one, and anywhere in its realm).
     pub fn apart(&self, x: f32, z: f32) -> f32 {
@@ -2708,4 +2714,4 @@ mod tests {
 }
 
 mod fittings;
-pub use fittings::{Fitting, Fittings, Way};
+pub use fittings::{ChestLook, Fitting, Fittings, Way};

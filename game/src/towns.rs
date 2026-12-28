@@ -244,7 +244,7 @@ pub(crate) fn concord_cache(land: &Continent, rules: &Rules) -> Result<Option<Ca
         at: at.to_array(),
         yaw_deg: 270.,
         level: 6,
-        look: CacheLook::Strongbox,
+        look: CacheLook::Kept(solvane_areas::dungeon::ChestLook::SeaChest),
         salt: 0x434f4e43,
     };
     chest.fill(land, rules).map(Some)

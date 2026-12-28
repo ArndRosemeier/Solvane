@@ -52,8 +52,8 @@
     {"kind": "door", "id": "tail_gate", "at": [344.3, 42.4, -1415], "yaw": 0, "name": "Tail-race gate", "key": "flour_hoist", "look": "portcullis", "shut": "The tail-race gate is down. The millers worked it from the sack floor.", "says": "A chain rattles down in the wheel house."},
     {"kind": "door", "id": "eel_hatch", "at": [306.5, 43.7, -1416.5], "yaw": -17, "name": "Eel-catcher’s door", "opens": "hand", "from": "front", "look": "planks", "open": "Lift the latch", "shut": "Latched, like any decent front door"},
     {"kind": "mark", "id": "mill_tally", "at": [341, 46, -1481], "yaw": 70, "name": "Chalked on the wall · 14 sacks. 13 sacks. 9 sacks. WHO", "label": "Read the tally", "on": "slab"},
-    {"kind": "cache", "id": "mill_loft", "at": [383, 48.5, -1496], "name": "Miller’s Strongbox", "yaw": 40},
-    {"kind": "cache", "id": "mill_eels", "at": [332, 37, -1373], "name": "Eel-catcher’s Tin", "yaw": 220},
-    {"kind": "cache", "id": "mill_pool", "at": [379, 33, -1365], "name": "What the Pool Kept", "yaw": 240}
+    {"kind": "cache", "look": "strongbox", "id": "mill_loft", "at": [383, 48.5, -1496], "name": "Miller’s Strongbox", "yaw": 40},
+    {"kind": "cache", "look": "tin", "id": "mill_eels", "at": [332, 37, -1373], "name": "Eel-catcher’s Tin", "yaw": 220},
+    {"kind": "cache", "look": "crock", "id": "mill_pool", "at": [379, 33, -1365], "name": "What the Pool Kept", "yaw": 240}
   ]
 }
