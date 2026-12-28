@@ -497,7 +497,7 @@ impl Rules {
         if ordinary && rng.chance(chance) {
             let n = int_in(&mut rng, roll.count[0] as i32, roll.count[1] as i32);
             for _ in 0..n {
-                items.push(self.roll_item(ctx, roll.carry, rng.next_u64())?);
+                items.push(self.roll_item(ctx, roll.carry, Rarity::Common, rng.next_u64())?);
             }
         }
         if gear && ctx.gear_chance > 0.0 {
@@ -523,6 +523,13 @@ impl Rules {
         // on its own stream so it cannot change rarity, runes or bag rolls.
         if gear && ctx.guarantee_gear && items.len() == usize::from(ctx.carried.is_some()) {
             items.push(self.roll_armour(ctx, seed ^ 0x6775_6172_6469_616e)?);
+        }
+        // Every veteran leaves something magic: its keepsake, a find it rolled
+        // anyway, or one more on its own stream (the rest stays what it was).
+        let magic = ctx.veteran.is_some() || items.iter().any(|i| i.rarity > Rarity::Common);
+        if ordinary && ctx.rank == Rank::Veteran && !magic {
+            let m_seed = crate::rng::mix64(seed ^ 0x4D_4147_4943);
+            items.push(self.roll_item(ctx, roll.carry, Rarity::Uncommon, m_seed)?);
         }
         // A veteran's keepsake, on its own stream, for this looter's class.
         if let Some(v) = &ctx.veteran {
@@ -593,21 +600,24 @@ impl Rules {
         })
     }
 
-    /// One random item from a kill: rarity from the rank table, item level from
-    /// the mob, a base (biased to the looter's class), then `build_item`.
-    fn roll_item(&self, ctx: &DropContext, carry: Carry, seed: u64) -> Result<Item, LoadError> {
+    /// The odds of a find of `rank` that is `least` or better: the rank's own table from there up.
+    fn find_odds(&self, rank: Rank, least: Rarity) -> Vec<(Rarity, f32)> {
+        let table = &self.loot.ranks[&rank].rarity;
+        RARITIES.iter().filter(|r| **r >= least).map(|r| (*r, table[r])).collect()
+    }
+
+    /// One random item from a kill: rarity from the rank table (`least` or better), item level
+    /// from the mob, a base (biased to the looter's class), then `build_item`.
+    fn roll_item(&self, ctx: &DropContext, carry: Carry, least: Rarity, seed: u64) -> Result<Item, LoadError> {
         let mut rng = Rng::new(seed);
-        let odds: Vec<(Rarity, f32)> = RARITIES
-            .iter()
-            .map(|r| (*r, self.loot.ranks[&ctx.rank].rarity[r]))
-            .collect();
+        let odds = self.find_odds(ctx.rank, least);
         let mut rarity = odds[pick(&mut rng, &odds).unwrap_or(0)].0;
         if ctx.dungeon && rng.chance(self.loot.dungeon.upgrade_chance) {
             rarity = next_rarity(rarity);
         }
-        // The first levels drop plain gear only (items.json `mundane`).
+        // The first levels drop plain gear only (items.json `mundane`), or the least asked for.
         if ctx.mob_level <= self.items.mundane.max_mob_level {
-            rarity = Rarity::Common;
+            rarity = least;
         }
         let r = &self.items.rarities[&rarity];
         let spread = int_in(&mut rng, self.items.ilvl_roll[0], self.items.ilvl_roll[1]);
@@ -1123,17 +1133,24 @@ impl Rules {
         let mundane = level <= self.items.mundane.max_mob_level;
         let roll = self.equipment_roll(fam, rl, level, false);
         let n_items = f64::from(roll.chance) * f64::from(roll.count[0] + roll.count[1]) / 2.0;
-        let mut item_value = 0.0;
-        for r in RARITIES {
-            let p = match (mundane, r) {
-                (false, _) => rl.rarity[&r] as f64,
-                (true, Rarity::Common) => 1.0,
-                (true, _) => 0.0,
-            };
-            let il = (level as i32 + self.items.rarities[&r].ilvl_offset).clamp(1, 65) as u32;
-            item_value += p * self.item_value(il, r) as f64;
+        // What one find of `least` or better is worth on average.
+        let find_value = |least: Rarity| {
+            let odds = if mundane { vec![(least, 1.0)] } else { self.find_odds(rank, least) };
+            let total: f64 = odds.iter().map(|(_, w)| f64::from(*w)).sum();
+            odds.iter()
+                .map(|(r, w)| {
+                    let il = (level as i32 + self.items.rarities[r].ilvl_offset).clamp(1, 65) as u32;
+                    f64::from(*w) / total.max(1e-9) * self.item_value(il, *r) as f64
+                })
+                .sum::<f64>()
+        };
+        let mut finds = n_items * find_value(Rarity::Common);
+        if rank == Rank::Veteran {
+            // One more, magic, when nothing it rolled was (`kill_drop`).
+            let common = if mundane { 1.0 } else { f64::from(rl.rarity[&Rarity::Common]) };
+            finds += (1.0 - n_items.min(1.0) * (1.0 - common)) * find_value(Rarity::Uncommon);
         }
-        coin + (trophy + n_items * item_value) * self.economy.sell_ratio as f64
+        coin + (trophy + finds) * self.economy.sell_ratio as f64
     }
 }
 

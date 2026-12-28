@@ -494,7 +494,7 @@ impl Wildlife {
         self.pending.remove(animal);
         let PreparedAnimal { model, rig, kind, size, graph } =
             result.and_then(|m| m).map_err(EngineError::InvalidValue)?;
-        let key = self.herds.add_animal(kind)?;
+        let key = self.herds.add_rigged_animal(kind, rig.clone())?;
         self.models
             .insert(self.file.animals[animal].herd.file.clone(), model);
         self.rigs.insert(animal.to_owned(), rig);
@@ -1409,6 +1409,8 @@ mod tests {
         assert!(scale > 1.0);
         assert_eq!(a.herd.scale, Some([scale, scale]));
         let source = include_str!("wildlife.rs").split("mod tests {").next().unwrap();
+        assert!(source.contains(".add_rigged_animal("));
+        assert!(!source.contains(".add_animal("));
         for primitive in ["anim_moves", "anim_fall", "BlowBook", ".bake("] {
             assert!(!source.contains(primitive), "route {primitive} through Stands");
         }
@@ -1475,6 +1477,57 @@ mod tests {
                     assert!(land.slope(x, z) <= limit, "steep ground at {x} {z}");
                 }
             }
+        }
+    }
+
+    #[test]
+    #[ignore = "slow: load both skins and follow their paws through a quarter turn"]
+    fn a_dragon_and_a_stag_step_round_a_sound() {
+        let area = crate::land::game_area().unwrap();
+        let land = Arc::new(crate::land::game_continent(solvane_base::repo::data(), area.clone(), 8.0).unwrap());
+        let wildlife = Wildlife::load(solvane_base::repo::game(), area, land, Wildlife::WORLD_SEED).unwrap();
+        for name in ["starwing", "red-deer-stag"] {
+            let PreparedAnimal { model, rig, kind: animal, .. } = wildlife.prepare(name)().unwrap();
+            assert_eq!(rig.leg_count(), 4);
+            if name == "red-deer-stag" {
+                assert!(rig.feet().all(|j| model.skeleton.joint_names[j].ends_with("Ankle")));
+            }
+            let mut herds = Herds::new();
+            let kind = herds.add_rigged_animal(animal, rig.clone()).unwrap();
+            let mut w = World::new();
+            let flat = |_: f32, _: f32| 0.;
+            let pen = [(-20., -20.), (20., -20.), (20., 20.), (-20., 20.)].map(Vec2::from);
+            let id = herds.add_herd(&mut w, Herd::new(pen.to_vec()).animals(kind, 1), &flat).unwrap();
+            herds.take(&mut w, id, 0).unwrap();
+            herds.put_back(&mut w, id, 0, Vec2::ZERO, 0., &flat).unwrap();
+            w.look_first_person((0., 2., -10.), 0., 0.);
+            assert_eq!(herds.alert(id, Vec2::X * 12., 20.), 1);
+            let mut last: Vec<Vec3> = vec![];
+            let mut support = Vec::new();
+            let mut yaw = 0.;
+            for _ in 0..210 {
+                let dt = crate::roaming::DT;
+                herds.tick(&mut w, dt, &flat).unwrap();
+                w.tick_crowds(dt);
+                w.tick_animations(dt);
+                let view = herds.animals(id).next().unwrap();
+                let (_, body) = w.animated_entities().next().unwrap();
+                let pose = body.animator().joint_globals();
+                let paws: Vec<_> = rig.feet().map(|j| (body.transform() * pose[j]).w_axis.truncate()).collect();
+                if view.yaw > yaw + 0.01 && !last.is_empty() {
+                    let mut speeds: Vec<_> = last.iter().zip(&paws)
+                        .map(|(a, b)| flat::dist(*a, *b) / dt).collect();
+                    speeds.sort_by(f32::total_cmp);
+                    support.push((speeds[0] + speeds[1]) * 0.5);
+                }
+                last = paws;
+                yaw = view.yaw;
+                if yaw > 89.99 { break; }
+            }
+            assert!((yaw - 90.).abs() < 0.02 && support.len() > 30);
+            let drift = support.iter().sum::<f32>() / support.len() as f32;
+            println!("{name} supporting pair mean {drift:.4} m/s");
+            assert!(drift < 0.12, "{name}: {drift} m/s");
         }
     }
 

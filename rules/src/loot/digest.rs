@@ -154,6 +154,7 @@ impl Rules {
                 "Bonus armour: start-town mobs with a gear chance (bestiary `gear_chance`) add one plain piece of the looter's armour weight; a guaranteed lair cache always holds at least one piece.".into(),
                 format!("Named rewards: a boss with a seeded pool gives one named item on each character's first kill ({}), then {} of kills; Sovereigns {} of kills. On top of the normal drops.", pct(s.boss_first_kill), pct(s.boss_repeat), pct(s.sovereign)),
                 format!("A veteran rolls at Veteran rank and leaves a keepsake named for it (\"{}\"): {}, a base of its name style that the looter can use.", self.veterans.keepsake.name, odds(&self.veterans.keepsake.rarity)),
+                "Every other mob of Veteran rank leaves at least one Uncommon or better too, even at level 1: when nothing it rolled is magic, one more item from the rank's own table without its Commons.".into(),
                 "Augment runes and bags come on their own random streams, so they never change the rest of the drop.".into(),
             ],
             code: "rules/src/loot.rs (kill_drop, roll_item, roll_armour), loot/veteran.rs",

@@ -2,6 +2,25 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 1.004 (2026-12-28)
+
+- **The Verdant Rim is a jungle down to the ground.** Between its trees stand beds of monstera, elephant ears,
+  velvet-leaved philodendron, two heliconias, torch gingers, scarlet bromeliads and now and then a banana with its
+  fruit, where only bracken grew. They sway in the wind and let the sun through their leaves. One walks through all
+  of them but the banana. (Engine 0.622; the plants come from the free generator TreeGen Studio.)
+
+## 1.003 (2026-12-28)
+
+- **Every veteran leaves something magic.** The roaming ones already did, with the keepsake that carries their name.
+  Captains, elite guards, minor bosses and every other foe of veteran rank left nothing half of the time, and mostly
+  plain gear otherwise. Now there is always an Uncommon item or better among their loot, from the first level on;
+  beasts and the like leave a ring or a trinket.
+
+## 1.002 (2026-12-28)
+
+- Four-legged wildlife with a suitable rig now looks towards a sound before
+  stepping around. Starwing and smaller animals follow wider curves on the move.
+
 ## 1.001 (2026-12-28)
 
 - **Far more frames near Vael-Root and in every forest with clearings** (Engine 0.623). The thin haze with its
