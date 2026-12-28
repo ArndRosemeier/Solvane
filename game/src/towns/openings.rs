@@ -205,7 +205,7 @@ fn underways_openings_clear_the_town_floors_and_restore_the_right_storey() -> En
     );
     for e in entries {
         let [x, top, z] = e.at;
-        if let Some(walk) = towns.walk_at([x, z]) {
+        if let Some(walk) = towns.walk_at([x, top, z]) {
             assert!(walk.blocked(x, z), "street routing crosses {}", e.pin);
         } else {
             assert!(e.clearing_m.is_some(), "{} missing street map", e.pin);
@@ -269,7 +269,7 @@ fn underways_openings_clear_the_town_floors_and_restore_the_right_storey() -> En
             let old = [x, land.height(x, z) + 0.05, z];
             let after_load = [x, towns.restore_floor(old) + 0.05, z];
             assert_eq!(towns.safe_arrival(after_load), safe);
-            if let Some(walk) = towns.walk_at([x, z]) {
+            if let Some(walk) = towns.walk_at([x, top, z]) {
                 assert!(walk.blocked(x, z), "street routing crosses a {} pier", e.pin);
             }
         }

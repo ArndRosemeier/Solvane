@@ -962,13 +962,18 @@ impl MapTowns {
             .unwrap_or(&landmarks::Art::default())
             .prepare_cover(solids, floor);
         self.guard_drops(k, &mut cover);
+        if let Some((span, art)) = self.concord.zip(art.as_ref()).filter(|_| id == "cinderwick") {
+            cover.walk.push(Arc::new(span.walk_map(art)));
+        }
         Ok((town, art, lights, cover))
     }
 
     /// Never start or wait for a town build in a mob's movement order.
-    pub(crate) fn walk_at(&self, [x, z]: [f32; 2]) -> Option<&Arc<crate::nav::WalkMap>> {
-        self.towns.iter().find_map(|t| {
-            t.cover.get()?.walk.iter().find(|map| map.inside(x, z))
+    /// On a deck over the water its own map counts, under it and beside it those of the ground.
+    pub(crate) fn walk_at(&self, feet: [f32; 3]) -> Option<&Arc<crate::nav::WalkMap>> {
+        let maps = || self.towns.iter().filter_map(|t| t.cover.get()).flat_map(|c| &c.walk);
+        maps().find(|map| map.on_deck(feet) == Some(true)).or_else(|| {
+            maps().find(|map| map.on_deck(feet).is_none() && map.inside(feet[0], feet[2]))
         })
     }
 

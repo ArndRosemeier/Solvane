@@ -63,7 +63,7 @@ fn canopy_towns_keep_the_upper_floor_and_release_the_river() -> EngineResult<()>
         let (market, _) = crate::gate::market_spot(&town.plan).unwrap();
         let [x, _, z] = site.entry;
         let [mx, mz] = market.map(|v| v as f32);
-        let streets = towns.walk_at([mx, mz]).expect("market street");
+        let streets = towns.walk_at([mx, land.height(mx, mz), mz]).expect("market street");
         assert!(
             streets.path([mx, mz], [x, z], 500_000).is_some(),
             "no walk from {id} market"

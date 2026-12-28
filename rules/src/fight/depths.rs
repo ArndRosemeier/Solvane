@@ -63,6 +63,11 @@ impl Depths {
 pub const PET_TALL_M: f32 = 1.7;
 
 impl super::Fight<'_> {
+    /// The ground and the float line for a pet at `at`: the floor it would stand on, from that height.
+    pub fn pet_water(&self, at: Pos) -> Depths {
+        self.space.as_ref().map_or(Depths::dry(at[1]), |s| s.depths(at, PET_TALL_M))
+    }
+
     /// The place of pet `id` when it goes to `at` beside `other`: in water its
     /// height comes level with theirs by at most `step` metres, on land it is `at`'s own.
     pub fn pet_depth(&self, id: UnitId, at: Pos, other: UnitId, step: f32) -> Pos {

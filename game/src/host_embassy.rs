@@ -253,7 +253,7 @@ impl Host {
             self.put_player(id, to, dest.yaw_deg);
             self.fight.set_journey(self.players[&id].unit, Some(to));
             self.portals.returning.insert(id, until);
-            Self::follow_pet(&mut self.fight, &self.players[&id]);
+            self.follow_pet(id);
             self.emit(Event::PutAt { who: id, to });
             self.update_site(id);
         }

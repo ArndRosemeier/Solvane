@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 1.016 (2026-12-28)
+
+- **Pets get to the drakes under the Concord Span** (Arnd: his pet could not reach them for "Forty Rivets"). A pet
+  sent to attack ran straight at its foe, over the edge of the road and into the sea. It now stays on the floor it
+  stands on and takes the stairs, on the way down and when it follows you back up. Where it finds no way at all it
+  comes across after three seconds.
+- **The drakes find home again.** Mobs did not know the edges of the bridge, so a drake that chased somebody fell into
+  the sea, and swimming under its nest counted as being home. They now know the road, the stairs and the gallery, and
+  one that lands in the water all the same goes back to its nest.
+
 ## 1.015 (2026-12-28)
 
 - **A charmed mob no longer circles whom it fights.** The game counted it twice, as a mob and as your pet, so it kept

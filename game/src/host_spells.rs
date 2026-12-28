@@ -200,7 +200,7 @@ impl Host {
         // its owner, not inside the owner's body.
         if fx.summon.is_some() {
             if let Some(pet) = self.fight.pet_of(*unit) {
-                let place = me.pet_place();
+                let place = self.pet_side(me);
                 self.fight.set_pos(pet, place);
             }
         }
