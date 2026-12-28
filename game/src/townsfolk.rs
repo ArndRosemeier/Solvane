@@ -888,8 +888,10 @@ fn dress_all(
         let all = crate::shelf::fetch_for(*for_start, &format!("folk {place} {race}-{}", body.id()), print, || {
             let mut tailor = Tailor::new(root, spec, race, body, &mine)?;
             let mut dressed = vec![];
-            for p in &mine {
-                let one = tailor.dress(p, recruits.get(&p.id))?;
+            let mut looks: Vec<_> = mine.iter().map(|p| (p, tailor.look_of(p, recruits.get(&p.id)))).collect();
+            looks.sort_by_key(|(_, look)| crate::physique::by_build(look));
+            for (p, look) in &looks {
+                let one = tailor.dress(p, look)?;
                 // (Whoever is ready may go: the others take a while.)
                 listened = listened && send(one.clone());
                 sent += 1;
@@ -933,30 +935,38 @@ impl<'a> Tailor<'a> {
         Ok(Self { spec, base, body, wardrobe, poses })
     }
 
-    fn dress(&mut self, p: &Person, recruit: Option<&Look>) -> Result<BuiltGiver, String> {
+    /// How somebody looks: a recruit as they were made, anybody else rolled.
+    fn look_of(&self, p: &Person, recruit: Option<&Look>) -> Look {
+        if let Some(look) = recruit {
+            return look.clone();
+        }
+        let g = &self.spec.givers[&p.id];
+        let seed = name_hash(0, &p.id);
+        let mut look = rolled_look(&self.base, self.body, seed, Some(g.hair));
+        character::roll_build(&self.base, &mut look, &mut Rng::raw(seed ^ 0xb111d));
+        if self.spec.clip_of(&g.pose) == SEATED {
+            // (Their chair is made for the base.)
+            look.height_m = self.base.height_m();
+        }
+        look
+    }
+
+    /// Quick for the next of the same build.
+    fn dress(&mut self, p: &Person, look: &Look) -> Result<BuiltGiver, String> {
         let g = &self.spec.givers[&p.id];
         let seed = name_hash(0, &p.id);
         let wear = wear_of(self.spec, &g.wear, &mut Rng::raw(seed), &g.colours);
         let own = self.spec.clip_of(&g.pose);
-        let look = recruit.cloned().unwrap_or_else(|| {
-            let mut look = rolled_look(&self.base, self.body, seed, Some(g.hair));
-            character::roll_build(&self.base, &mut look, &mut Rng::raw(seed ^ 0xb111d));
-            if own == SEATED {
-                // (Their chair is made for the base.)
-                look.height_m = self.base.height_m();
-            }
-            look
-        });
-        self.wardrobe.build_as(&look).map_err(|e| e.to_string())?;
+        self.wardrobe.build_as(look).map_err(|e| e.to_string())?;
         let mut m = self.wardrobe.dress(&wear).map_err(|e| e.to_string())?;
         // (The others' poses are not theirs.)
         m.clips.retain(|c| c.name == own || !self.poses.contains(&c.name));
-        character::dress(&mut m, &self.base, &look).map_err(|e| e.to_string())?;
+        character::dress(&mut m, &self.base, look).map_err(|e| e.to_string())?;
         Ok(BuiltGiver {
             id: p.id.clone(),
             model: Arc::new(m),
-            face: character::face_weights(&self.base, &look),
-            scale: self.base.scale(&look),
+            face: character::face_weights(&self.base, look),
+            scale: self.base.scale(look),
         })
     }
 }
@@ -1500,7 +1510,8 @@ mod tests {
         let clip = spec.clip_of(&spec.givers["tivik"].pose);
         assert_eq!(clip, "bench sit");
         let mut tailor = Tailor::new(solvane_base::repo::game(), &spec, "goblin", Body::M, &[&person]).unwrap();
-        let g = tailor.dress(&person, None).unwrap();
+        let look = tailor.look_of(&person, None);
+        let g = tailor.dress(&person, &look).unwrap();
         let mut world = World::new();
         let map = WorldMap::load(solvane_base::repo::data(), "veridia").unwrap();
         let seat = crate::towns::archive_seat(&map).unwrap();
@@ -1534,9 +1545,12 @@ mod tests {
             for (natural, took) in took.iter_mut().enumerate() {
                 let mut tailor = Tailor::new(solvane_base::repo::game(), &spec, race, body, &mine).unwrap();
                 let began = std::time::Instant::now();
-                for p in &mine {
-                    let look = (natural == 1).then(|| rolled_look(&tailor.base, body, name_hash(0, &p.id), None));
-                    let one = tailor.dress(p, look.as_ref()).unwrap();
+                let plain = |p: &Person| rolled_look(&tailor.base, body, name_hash(0, &p.id), None);
+                let look = |p: &Person| if natural == 1 { plain(p) } else { tailor.look_of(p, None) };
+                let mut looks: Vec<_> = mine.iter().map(|p| (p, look(p))).collect();
+                looks.sort_by_key(|(_, look)| crate::physique::by_build(look));
+                for (p, look) in &looks {
+                    let one = tailor.dress(p, look).unwrap();
                     assert!((0.93..=1.07).contains(&one.scale), "{}: {}", p.id, one.scale);
                     if natural == 0 {
                         scales.insert((one.scale * 1000.0) as i32);

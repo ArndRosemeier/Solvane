@@ -486,12 +486,21 @@ pub fn roll_face(base: &Base, look: &mut Look, crowd: bool, dice: &mut Rng) {
     look.brows = dice.pick(&brows).map(|b| b.id.clone()).unwrap_or_default();
 }
 
-/// Gives `look` a build and a height of its own, for people nobody made by
-/// hand. Two throws decide most of it, how heavy they are and how broad their
-/// frame, so a thick waist comes with full hips and not with a boy's legs.
+/// The builds people come in whom nobody made by hand: how heavy, and how
+/// broad their frame, -1 to 1. A few, and not a throw for each: clothes are
+/// fitted to a build in seconds, and all of one base who have it share that.
+const BUILDS: [(f32, f32); 6] = [
+    (-1.0, -0.5), // slight
+    (-0.8, 0.8),  // lean, square shoulders
+    (-0.1, 0.1),
+    (0.2, 1.0),  // strong
+    (1.0, -0.3), // stout
+    (0.9, 0.9),  // big all over
+];
+
+/// Gives `look` one of the [`BUILDS`] and a height of its own.
 pub fn roll_build(base: &Base, look: &mut Look, dice: &mut Rng) {
-    // (Even throws, not bell curves: a camp of six shall show thin and stout.)
-    let (heavy, broad) = (dice.f32() * 2.3 - 1.15, dice.f32() * 2.2 - 1.1);
+    let &(heavy, broad) = dice.pick(&BUILDS).expect("there are builds");
     let build = [
         0.85 * broad + 0.15 * heavy,
         0.5 * broad + 0.55 * heavy,
@@ -499,7 +508,7 @@ pub fn roll_build(base: &Base, look: &mut Look, dice: &mut Rng) {
         0.75 * heavy,
         0.65 * heavy + 0.2 * broad,
     ];
-    crate::physique::set(look, build.map(|v| v + dice.normal() * 0.12));
+    crate::physique::set(look, build);
     look.height_m = base.height_m() * (1.0 + (dice.normal() * 0.035).clamp(-0.07, 0.07));
 }
 

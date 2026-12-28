@@ -614,7 +614,11 @@ fn build(
             all.insert(c.death);
         }
         let mut wardrobe = wardrobe(&base, &assets, book, all)?;
-        plans.sort_by_key(|p| way_of(rules, book, &spec.creatures[&p.creature]));
+        // (What was fitted for one way of moving and one build serves the next.)
+        plans.sort_by_cached_key(|p| {
+            let way = way_of(rules, book, &spec.creatures[&p.creature]);
+            (way, crate::physique::by_build(&look_of(&base, p)))
+        });
         for p in plans {
             let k = &spec.creatures[&p.creature];
             let way = way_of(rules, book, k);

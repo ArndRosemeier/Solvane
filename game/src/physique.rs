@@ -30,6 +30,11 @@ pub fn weights(look: &Look) -> [f32; 5] {
     })
 }
 
+/// Sorts looks so that those of one build come one after the other.
+pub(crate) fn by_build(look: &Look) -> [i32; 5] {
+    weights(look).map(|w| (w * 1000.0) as i32)
+}
+
 pub fn set(look: &mut Look, values: [f32; 5]) {
     for (key, value) in KEYS.into_iter().zip(values) {
         if value.abs() < 0.001 {
