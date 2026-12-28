@@ -1466,7 +1466,7 @@ fn what_a_quest_looks_for_in_a_dungeon_stands_there() {
         let path = entry.unwrap().path();
         let file: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
         let fittings = file["fittings"].as_array().into_iter().flatten();
-        marks.extend(fittings.filter(|f| f["kind"] == "mark").map(|f| f["id"].as_str().unwrap().to_owned()));
+        marks.extend(fittings.filter(|f| f["kind"] == "mark" || f["kind"] == "door").map(|f| f["id"].as_str().unwrap().to_owned()));
         dungeons.push(path.file_stem().unwrap().to_str().unwrap().to_owned());
     }
     let mut in_dungeons = 0;

@@ -15,12 +15,11 @@
  ],
  "pools": [],
  "fittings": [
-  {"kind": "mark", "id": "barrow_counterstone", "at": [3801.4, 44.2, 558], "name": "Counterstone", "label": "Lean on the counterstone", "lever": 90},
-  {"kind": "door", "id": "barrow_stone_door", "at": [3834, 46.8, 616.6], "name": "Stone door", "key": "barrow_counterstone", "yaw": 133},
+  {"kind": "door", "id": "barrow_stone_door", "at": [3834, 46.8, 616.6], "yaw": 43, "name": "Stone door", "opens": "hand", "from": "behind", "blows": 3, "look": "stone", "open": "Push the stones back", "shut": "Walled up. The barrow only opens for those who want to leave.", "says": "The last course slides home, and cold air goes out past you."},
   {"kind": "cache", "id": "barrow_grave_goods", "at": [3896, 45, 553.5], "name": "Grave Goods", "yaw": -45},
   {"kind": "cache", "id": "barrow_singers_box", "at": [3844.5, 44, 505.5], "name": "Singer’s Box", "yaw": 45},
   {"kind": "cache", "id": "barrow_offering", "at": [3803.5, 43, 553.5], "name": "Last Offering", "yaw": 45},
-  {"kind": "mark", "id": "barrow_songline", "at": [3855.6, 44, 505], "name": "Cut into the stone · Nine lines of a song, each in a different hand. The tenth line is only a row of short strokes, as if someone was keeping time and waiting.", "label": "Read the song"}
+  {"kind": "mark", "id": "barrow_songline", "at": [3855.6, 44, 505], "yaw": -50, "name": "Cut into the stone · Nine lines of a song, each in a different hand. The tenth line is only a row of short strokes, as if someone was keeping time and waiting.", "label": "Read the song", "on": "slab"}
  ],
  "build": {"room": {"plan": "octagon", "roof": "steps"}, "way": {"section": "square"}, "rock": {"kind": "dressed", "wear": 0.3}},
  "pieces": [

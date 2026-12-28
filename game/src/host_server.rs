@@ -242,6 +242,8 @@ impl HostWorld<'_> {
             | Event::Joined { .. }
             | Event::PlayerLeft { .. }
             | Event::ProgressKeyFound { .. }
+            | Event::DoorStruck { .. }
+            | Event::DoorGave { .. }
             | Event::MobSpawned { .. }
             | Event::MobGone { .. }
             | Event::LootEmpty { .. }
@@ -271,6 +273,7 @@ impl HostWorld<'_> {
             | Event::Arrived { who, .. }
             | Event::Left { who, .. }
             | Event::Refused { who, .. }
+            | Event::DoorShut { who, .. }
             | Event::Targeted { who, .. }
             | Event::LootReady { who, .. }
             | Event::Looted { who, .. }

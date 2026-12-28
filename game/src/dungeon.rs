@@ -1475,7 +1475,8 @@ mod tests {
         let c = Continent::new(WorldMap::load(&data, "veridia").unwrap(), Some(patch), 32.0)
             .with_dungeons(warrens.clone());
         let file = EncountersFile::load(&data.join("encounters.json")).unwrap();
-        for w in &warrens {
+        let only = crate::faults::Only::whole("DUNGEON");
+        for w in warrens.iter().filter(|w| only.wants(w.id())) {
             let camps = &file.maps.get(w.id()).expect("the dungeon has camps").camps;
             for camp in camps {
                 if camp.y.is_none() {

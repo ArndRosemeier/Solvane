@@ -1,0 +1,59 @@
+//! The dungeon's doors, levers, notes and chests, as the game makes them.
+//! `GNOLL_OPEN=<id>,...` works these first: a door from the side it opens from (as many
+//! blows as it takes), a lever and its door with it.
+use super::{bad, setting};
+use engine::prelude::*;
+use solvane_areas::dungeon::{DoorOpens, DoorSide, FixtureKind, Warren};
+use solvane_areas::{continent::Continent, Area};
+use solvane_base::flat;
+use solvane_game::dungeon::delves::{DelveSet, DelveSetPlan};
+use solvane_game::host::Host;
+use solvane_game::intent::Intent;
+use solvane_game::space::LandSpace;
+use std::path::Path;
+use std::sync::Arc;
+
+pub struct Fittings {
+    host: Host,
+    plan: Option<DelveSetPlan>,
+    set: Option<DelveSet>,
+}
+
+impl Fittings {
+    pub fn load(data: &Path, props: &Path, warren: &Arc<Warren>, area: &Arc<Area>, c: &Arc<Continent>) -> EngineResult<Self> {
+        let plan = DelveSetPlan::prepare(std::slice::from_ref(warren), props)?;
+        let rules: &'static solvane_rules::Rules = Box::leak(Box::new(solvane_rules::Rules::load(data).map_err(bad)?));
+        let land = LandSpace { area: area.clone(), continent: Some(c.clone()) };
+        let mut host = Host::new(rules, land, "Veridia", vec![]);
+        plan.rules().install(&mut host).map_err(bad)?;
+        for id in setting("GNOLL_OPEN").iter().flat_map(|ids| ids.split(',')) {
+            open(&mut host, warren, id.trim())?;
+        }
+        Ok(Self { host, plan: Some(plan), set: None })
+    }
+
+    /// Every frame.
+    pub fn show(&mut self, world: &mut World, dt: f32) -> EngineResult<()> {
+        if let Some(plan) = self.plan.take() {
+            self.set = Some(plan.spawn(world, &self.host)?);
+        }
+        self.set.as_mut().map_or(Ok(()), |set| set.sync(world, &self.host, dt))
+    }
+}
+
+fn open(host: &mut Host, warren: &Warren, id: &str) -> EngineResult<()> {
+    let fixture = warren.fittings.fixtures.iter().find(|f| f.id == id);
+    let fixture = fixture.ok_or_else(|| bad(format!("GNOLL_OPEN: no {id} in {}", warren.id())))?;
+    let behind = matches!(&fixture.kind, FixtureKind::ProgressDoor(spec)
+        if matches!(spec.opens, DoorOpens::Hand { from: Some(DoorSide::Behind), .. } | DoorOpens::Mimic { from: Some(DoorSide::Behind) }));
+    let feet = flat::ahead(fixture.at, fixture.yaw_deg, if behind { -1.4 } else { 1.4 });
+    let who = host.join("Ada", feet, fixture.yaw_deg);
+    for _ in 0..5 {
+        host.apply_intent(who, Intent::Interact(id.into()));
+    }
+    host.leave(who);
+    if host.mechanism_open(id) {
+        return Ok(());
+    }
+    Err(bad(format!("GNOLL_OPEN: {id} does not open: it waits for a boss, or for a key or a lever to name here first")))
+}

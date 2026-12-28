@@ -187,6 +187,6 @@
     ]
   },
   "fittings": [
-    {"kind": "mark", "id": "veil_sill", "at": [-12004.2, 80, 1246.4], "name": "The sill of the ring · Twelve names, cut small and in a hurry. Below them, much later and by another hand: “Please wipe your feet.”", "label": "Read the sill"}
+    {"kind": "mark", "id": "veil_sill", "at": [-12004.2, 80, 1246.4], "yaw": 155, "name": "The sill of the ring · Twelve names, cut small and in a hurry. Below them, much later and by another hand: “Please wipe your feet.”", "label": "Read the sill", "on": "slab"}
   ]
 }

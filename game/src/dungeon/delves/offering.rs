@@ -8,10 +8,11 @@ use solvane_areas::noise::Rng;
 const SLAB_M: f32 = 0.98;
 const HAIR_M: f32 = 0.004;
 
-/// Where it lies. A key that is taken sinks into the plinth; pages stay.
-pub(super) fn pose(at: Vec3, yaw_deg: f32, written: bool, taken: bool) -> Place {
+/// Where it lies. A key that is taken sinks into the plinth; pages stay, on the
+/// altar or `top_m` up on whatever else they were left on.
+pub(super) fn pose(at: Vec3, yaw_deg: f32, written: bool, top_m: Option<f32>, taken: bool) -> Place {
     let gone = taken && !written;
-    let up = if gone { 0.2 } else { SLAB_M + HAIR_M };
+    let up = if gone { 0.2 } else { top_m.unwrap_or(SLAB_M) + HAIR_M };
     Place::new(at.x, at.y + up, at.z)
         .with_yaw_deg(yaw_deg)
         .with_scale(if gone { 0.05 } else { 1.0 })
@@ -121,11 +122,11 @@ mod tests {
     fn what_lies_on_an_altar_lies_on_its_slab() {
         for (mesh, written) in [(key().unwrap(), false), (pages(3).unwrap(), true)] {
             let (lo, hi) = mesh.bounds().unwrap();
-            let up = pose(Vec3::ZERO, 0., written, false).position.y;
+            let up = pose(Vec3::ZERO, 0., written, None, false).position.y;
             assert!((SLAB_M..SLAB_M + 0.01).contains(&(up + lo.y)), "{lo}");
             // On the slab (1.45 by 0.75 m), between the candles near its ends.
             assert!(lo.x > -0.45 && hi.x < 0.45 && lo.z > -0.36 && hi.z < 0.36, "{lo} {hi}");
-            assert_eq!(pose(Vec3::ZERO, 0., written, true).scale == 1., written);
+            assert_eq!(pose(Vec3::ZERO, 0., written, None, true).scale == 1., written);
         }
     }
 }

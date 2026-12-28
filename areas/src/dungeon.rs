@@ -38,6 +38,8 @@ mod mouths;
 pub use mouths::{Entrance, Mouth};
 mod cyclic;
 mod delves;
+mod doors;
+pub use doors::{blow_mark, slain_mark, DoorLook, DoorOpens, DoorSide, DoorSpec, DoorWords};
 mod excavation;
 mod flood;
 pub mod melt;
@@ -57,7 +59,7 @@ pub use form::{
 };
 pub use cyclic::{Beat, CyclicGraph, GraphBuilder, LinkEdge, LinkKind, Pattern, RoomNode, RoomSize};
 pub use delves::{
-    wall_lever, LeverMount, LEVER_PIVOT_M,
+    wall_lever, LeverMount, NoteOn, Pull, LEVER_PIVOT_M,
     build_delve_checked, build_single_attempt, DelveArchetype, DelveFixture, DelvePassage,
     DelvePlan, DelveRoom, DelveSpec, DoorwayFrame, DropLip, FixtureKind, HazardKind, HazardPhase,
     HazardZone, InfillBox, StairFlight, SumpZone, GALLERY_RAIL_HEIGHT_M, JAMB_THICKNESS_M,
@@ -2706,4 +2708,4 @@ mod tests {
 }
 
 mod fittings;
-pub use fittings::{Fitting, Fittings};
+pub use fittings::{Fitting, Fittings, Way};

@@ -311,6 +311,7 @@ impl EncountersFile {
                 watch: None,
                 starter: false,
                 window: None,
+                poses_as: None,
                 perches: vec![],
                 roam: Vec::new(),
             };
@@ -460,6 +461,7 @@ impl EncountersFile {
                 watch: None,
                 starter: false,
                 window: None,
+                poses_as: None,
                 perches: vec![],
                 roam: Vec::new(),
             };

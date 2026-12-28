@@ -154,7 +154,7 @@ pub(super) fn fallen(m: &mut Mesh, a: Vec3, b: Vec3, r: f32, tint: Color, rng: &
 }
 
 /// Silk, in the colour of the light that is on it.
-pub(super) fn silk() -> Color {
+pub(in crate::dungeon) fn silk() -> Color {
     rgb(226, 232, 238)
 }
 
@@ -165,7 +165,7 @@ fn strand(m: &mut Mesh, a: Vec3, b: Vec3, slack: f32, r: f32) -> EngineResult<()
 
 /// A round web about `c` in the plane of `u` and `v` (its half sizes), with
 /// `torn` of its cells gone. Its spokes run on to `hold` times its size.
-pub(super) fn web(m: &mut Mesh, c: Vec3, [u, v]: [Vec3; 2], hold: f32, torn: f32, rng: &mut Rng) -> EngineResult<()> {
+pub(in crate::dungeon) fn web(m: &mut Mesh, c: Vec3, [u, v]: [Vec3; 2], hold: f32, torn: f32, rng: &mut Rng) -> EngineResult<()> {
     const RINGS: usize = 9;
     let spokes = 13;
     let angles: Vec<f32> = (0..spokes).map(|i| TAU * (i as f32 + rng.range([-0.22, 0.22])) / spokes as f32).collect();

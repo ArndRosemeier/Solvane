@@ -625,6 +625,9 @@ impl Host {
     /// Materializes one slot `(c, variant)` of a lazy camp into a recycled
     /// (or newly allocated) `UnitId`.
     pub(super) fn materialize_slot(&mut self, c: usize, variant: usize) -> Option<UnitId> {
+        if !self.mimic_out(c) {
+            return None;
+        }
         let cm = self.camps.get(c)?.mobs.get(variant)?.clone();
         let is_watch = self.camps[c].watch.is_some();
         let underground = self.camps[c].y.is_some();

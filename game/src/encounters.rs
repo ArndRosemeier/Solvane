@@ -49,6 +49,10 @@ pub struct Camp {
     /// stands on, roughly; each mob stands on the floor found under it.
     #[serde(default)]
     pub y: Option<f32>,
+    /// The door it pretends to be (a fitting that opens as a `mimic`): it is
+    /// up only once that door was tried, and never again once it was killed.
+    #[serde(default)]
+    pub poses_as: Option<String>,
     /// A camp on the move: its mobs walk this way together and are at
     /// home wherever they are on it.
     #[serde(default)]
@@ -172,6 +176,7 @@ impl Camp {
             watch: None,
             starter: false,
             window: None,
+            poses_as: None,
             perches: Vec::new(),
             roam: Vec::new(),
             front: None,

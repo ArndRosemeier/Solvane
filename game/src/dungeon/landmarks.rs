@@ -55,6 +55,10 @@ mod works;
 pub(super) use forms::volume;
 
 pub(in crate::dungeon) use forms::hoop;
+// What the doors are made of (`delves/leaves.rs`).
+pub(in crate::dungeon) use roots::bark;
+pub(in crate::dungeon) use wild::{silk, web};
+pub(in crate::dungeon) use works::{rope, wooden};
 use forms::{beam, boss, root, shard, spike, toadstool, turned};
 
 #[derive(Clone, Debug, Deserialize)]

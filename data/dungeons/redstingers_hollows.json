@@ -14,11 +14,10 @@
   {"name": "The Mica Well", "levels": [8, 10], "pieces": ["brood_run", "wheel_rut", "mica_well", "last_run", "barb_hall", "bolt_hole"]}
  ],
  "fittings": [
-  {"kind": "mark", "id": "redstinger_prop", "at": [4499, 102.3, -1853], "name": "Wedged cart axle", "label": "Pull the axle out", "lever": -120},
-  {"kind": "door", "id": "redstinger_bolt", "at": [4456, 115.5, -1742], "name": "Fallen cart bed", "key": "redstinger_prop", "yaw": 90},
+  {"kind": "door", "id": "redstinger_bolt", "at": [4456, 115.5, -1742], "yaw": 90, "name": "Fallen cart bed", "opens": "hand", "from": "front", "blows": 3, "look": "boards", "open": "Heave at the cart bed", "shut": "A cart bed, jammed upright. It only falls one way, and that is towards you.", "says": "The cart bed comes down."},
   {"kind": "cache", "id": "redstinger_cart", "at": [4396, 107.5, -1816], "name": "Caravan Strongbox", "yaw": 40},
   {"kind": "cache", "id": "redstinger_cellar", "at": [4372, 109.5, -1846], "name": "Drover’s Cellar", "yaw": 30},
-  {"kind": "mark", "id": "redstinger_ledger", "at": [4409, 107.5, -1801], "name": "Drover’s tally · 14 beasts, 9 carts, 31 people. Under it, in another hand: 0 beasts, 1 cart, 2 people. It is dry down here.", "label": "Read the tally"}
+  {"kind": "mark", "id": "redstinger_ledger", "at": [4409, 107.5, -1801], "yaw": -135, "name": "Drover’s tally · 14 beasts, 9 carts, 31 people. Under it, in another hand: 0 beasts, 1 cart, 2 people. It is dry down here.", "label": "Read the tally", "on": "crate"}
  ],
  "build": {"room": {"plan": "cave", "roof": "barrel", "spring": 0.4}, "way": {"section": "round"}, "rock": {"kind": "earth", "jut": 0.7}},
  "pieces": [

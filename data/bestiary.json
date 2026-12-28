@@ -798,6 +798,7 @@
     {"id": "lantern_neighbour", "name": "Lantern neighbour", "family": "spectral", "levels": [18, 21], "rank": "standard", "where": ["sunken_vanes_crossing", "underways"]},
     {"id": "vane_bailiff", "name": "Vane bailiff", "family": "skeleton", "levels": [19, 22], "rank": "standard", "where": ["sunken_vanes_crossing"]},
     {"id": "hill_keeper", "name": "Hill-keeper", "family": "spectral", "levels": [28, 31], "rank": "standard", "where": ["star_circle_barrow"]},
+    {"id": "door_mimic", "name": "Door mimic", "family": "treant", "levels": [8, 48], "rank": "veteran", "where": ["undercroft_cisterns", "sunken_vanes_crossing", "vault_of_the_pale_conclave"], "note": "Old oak that learned what people do with a door. It hangs in a doorway with its mouth shut until somebody tries the handle; its ring sits in the middle, where no latch would be. Killed, it stays killed."},
     {"id": "rotted_warden", "name": "Rotted warden", "family": "treant", "levels": [29, 32], "rank": "veteran", "where": ["star_circle_barrow"]},
     {"id": "sink_light", "name": "Sink-light", "family": "spectral", "levels": [20, 23], "rank": "standard", "where": ["the_drowning_sink", "underways"]},
     {"id": "peat_ooze", "name": "Peat ooze", "family": "ooze", "levels": [20, 23], "rank": "standard", "where": ["the_drowning_sink"]},

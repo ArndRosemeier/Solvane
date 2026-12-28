@@ -52,6 +52,7 @@ fn survey_barrow_mounds() {
                 seed: 61302,
                 at,
                 yaw_deg: yaw.to_degrees().rem_euclid(360.),
+                door: None,
             };
             let ground = land.height(at[0], at[1]);
             let cut = build_single_attempt(&spec, ground, spec.seed, 0).unwrap();

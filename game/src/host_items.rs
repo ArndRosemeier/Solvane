@@ -1617,11 +1617,18 @@ mod forge_rewards {
                     assert!(step.fixture.as_ref().is_none_or(|id| id.contains('/')), "{}: no {:?}", q.id, step.fixture);
                     continue;
                 };
-                let at = h.quest_fixture(id).unwrap_or_else(|| panic!("{}: nothing to find for `{id}`", q.id));
+                let mut at = h.quest_fixture(id).unwrap_or_else(|| panic!("{}: nothing to find for `{id}`", q.id));
+                let doors = warrens.iter().flat_map(|w| &w.fittings.fixtures);
+                if let Some(door) = doors.into_iter().find(|f| &f.id == id && matches!(f.kind, solvane_areas::dungeon::FixtureKind::ProgressDoor(_))) {
+                    at = flat::ahead(at, door.yaw_deg, 1.4);
+                }
                 let me = h.join(&format!("Reader {read}"), at, 0.);
                 let on = solvane_rules::quests::Active { step: i, ..Default::default() };
                 h.players.get_mut(&me).unwrap().kit.quests.active.insert(q.id.clone(), on);
-                h.interact(me, id);
+                // A door may take several blows.
+                for _ in 0..5 {
+                    h.interact(me, id);
+                }
                 h.quest_places_reached();
                 assert_eq!(h.player(me).unwrap().kit.quests.active[&q.id].step, i + 1, "{}: {id}", q.id);
                 h.leave(me);

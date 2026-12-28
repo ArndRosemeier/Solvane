@@ -195,17 +195,18 @@ mod relic_visits {
         check_party(
             "cinderwick_under_vaults",
             ["rogue", "rogue"],
-            &[("tide_pawl", "tide_clutch"), ("tide_drain", "tide_return")],
+            &[("tide_pawl", "tide_clutch")],
         );
     }
 
     #[test]
-    #[ignore = "slow: discover Root-Maw from both openings and share its return gate"]
-    fn root_maw_exploration_and_return() {
+    #[ignore = "slow: discover Root-Maw from both openings"]
+    fn root_maw_exploration() {
         check_party(
             "root_maw_abyss",
             ["druid", "ranger"],
-            &[("maw_knot", "maw_return")],
+            // The return opens by itself when the leviathan falls.
+            &[],
         );
     }
 

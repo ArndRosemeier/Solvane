@@ -294,6 +294,10 @@
     "event/ship_goes": {"n": 2, "volume": 0.55, "near_m": 50, "range_m": 500, "pitch": [0.98, 1.02]},
     "event/volcano_erupts": {"n": 2, "volume": 0.9, "near_m": 60, "range_m": 700, "pitch": [0.96, 1.02]},
     "event/volcano_throws": {"n": 4, "volume": 0.6, "near_m": 45, "range_m": 420, "pitch": [0.9, 1.08]},
+    "door/gives_wood": {"n": 2, "volume": 0.8, "pitch": [0.94, 1.06]},
+    "door/gives_iron": {"n": 2, "volume": 0.8, "pitch": [0.95, 1.05]},
+    "door/gives_stone": {"n": 2, "volume": 0.8, "pitch": [0.94, 1.04]},
+    "door/gives_soft": {"n": 2, "volume": 0.7, "pitch": [0.92, 1.08]},
     "ambience/lava": {"n": 1, "volume": 0.5, "near_m": 4, "range_m": 34, "looped": true, "pitch": [1.0, 1.0]},
     "ambience/volcano": {"n": 2, "volume": 0.6, "near_m": 90, "range_m": 700, "looped": true, "pitch": [1.0, 1.0]},
     "event/moons_meet": {"n": 2, "volume": 0.5, "near_m": 60, "range_m": 200, "pitch": [0.98, 1.02]},
@@ -586,6 +590,17 @@
       },
       "gaits": {"ride_walk": 0.6, "ride_trot": 0.8, "ride_gallop": 1.0}
     }
+  },
+  "doors": {
+    "iron": {"gives": "door/gives_iron", "struck": "combat/hit_stone"},
+    "planks": {"gives": "door/gives_wood", "struck": "combat/hit_wood"},
+    "boards": {"gives": "door/gives_wood", "struck": "combat/hit_wood"},
+    "stone": {"gives": "door/gives_stone", "struck": "combat/hit_stone"},
+    "roots": {"gives": "door/gives_soft", "struck": "combat/hit_wood"},
+    "web": {"gives": "door/gives_soft", "struck": "door/gives_soft"},
+    "net": {"gives": "door/gives_soft", "struck": "door/gives_soft"},
+    "portcullis": {"gives": "door/gives_iron", "struck": "combat/hit_stone"},
+    "withies": {"gives": "door/gives_soft", "struck": "combat/hit_wood"}
   },
   "events": {"star_falls": "event/star_falls", "star_lands": "event/star_lands",
     "tide_leaves": "event/tide_leaves", "tide_returns": "event/tide_returns",

@@ -15,12 +15,11 @@
  ],
  "pools": [],
  "fittings": [
-  {"kind": "mark", "id": "pyre_soot_bar", "at": [3058.6, 34.2, 1730], "name": "Sexton’s bar", "label": "Lift the bar off the soot gate", "lever": -90},
-  {"kind": "door", "id": "pyre_soot_gate", "at": [3018, 39, 1620], "name": "Soot gate", "key": "pyre_soot_bar", "yaw": 90},
+  {"kind": "door", "id": "pyre_soot_gate", "at": [3018, 39, 1620], "yaw": 90, "name": "Soot gate", "opens": "boss", "boss": "sexton_grieve", "shut": "Sexton Grieve locks up at night. It has been one long night.", "says": "Nobody is left to lock the soot gate."},
   {"kind": "cache", "id": "pyre_dyers_chest", "at": [2951, 37.5, 1660], "name": "Dyers’ Burial Chest", "yaw": 45},
   {"kind": "cache", "id": "pyre_masks_locker", "at": [3049, 36.5, 1677.8], "name": "Cinder-Mask Locker", "yaw": -90},
   {"kind": "cache", "id": "pyre_sexton_box", "at": [3051, 33, 1736.5], "name": "Sexton’s Box", "yaw": 180},
-  {"kind": "mark", "id": "pyre_tally", "at": [3037, 36.5, 1682.4], "name": "Washing-room tally · Two columns in one hand: Dead, and Not Yet. In the last week somebody stopped using the second.", "label": "Read the tally"}
+  {"kind": "mark", "id": "pyre_tally", "at": [3037, 36.5, 1682.4], "yaw": 110, "name": "Washing-room tally · Two columns in one hand: Dead, and Not Yet. In the last week somebody stopped using the second.", "label": "Read the tally", "on": "board"}
  ],
  "build": {"room": {"plan": "cross", "roof": "lancet"}, "way": {"section": "barrel"}, "rock": {"kind": "dressed", "wear": 0.12}},
  "pieces": [

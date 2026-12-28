@@ -274,6 +274,7 @@
         {"id": "uc_nave_north", "name": "Wardens at their desks", "at": [-2490, -466], "y": -50, "mobs": [{"creature": "ossuary_warden", "level": 11, "at": [-2.5, 0], "yaw_deg": 0}, {"creature": "ossuary_warden", "level": 11, "at": [2.5, -2], "yaw_deg": 0}]},
         {"id": "uc_nave_south", "name": "Putting the ward in order", "at": [-2490, -494], "y": -50, "mobs": [{"creature": "ossuary_warden", "level": 12, "at": [0, 0], "yaw_deg": 0}, {"creature": "ossuary_warden", "level": 11, "at": [-3, -4], "yaw_deg": 10}]},
         {"id": "uc_plague_shelf", "name": "The plague shelf", "at": [-2534, -476], "y": -51, "mobs": [{"creature": "ossuary_warden", "level": 11, "at": [-2, 0], "yaw_deg": 90}, {"creature": "drowned_burgher", "level": 11, "at": [2, 3], "yaw_deg": 100}]},
+        {"id": "uc_mimic", "name": "The smugglers’ door", "at": [-2652.4, -490.7], "y": -11, "mobs": [{"creature": "door_mimic", "level": 10, "at": [0, 0], "yaw_deg": 0}], "poses_as": "smugglers_door"},
         {"id": "uc_first_warden", "name": "The First Warden", "at": [-2445, -480], "y": -50, "mobs": [{"creature": "the_first_warden", "level": 12, "at": [0, 0], "yaw_deg": -90}]},
         {"id": "uc_kings_guard", "name": "The king’s guard", "at": [-2490, -536], "y": -53, "mobs": [{"creature": "ossuary_warden", "level": 12, "at": [-7, 0], "yaw_deg": 20}, {"creature": "ossuary_warden", "level": 12, "at": [7, 0], "yaw_deg": -20}]},
         {"id": "uc_aurel", "name": "The Drowned King", "at": [-2490, -549], "y": -53, "mobs": [{"creature": "aurel_the_drowned", "level": 13, "at": [0, 0], "yaw_deg": 0}]},
@@ -539,6 +540,7 @@
     "vault_of_the_pale_conclave": {
       "camps": [
       {"id": "vault_vestibule", "name": "Vestibule", "at": [-1992, 1626], "y": -12, "mobs": [{"creature": "conclave_ritualist", "level": 43, "at": [0, -2], "yaw_deg": -90}, {"creature": "conclave_ritualist", "level": 42, "at": [0, 2], "yaw_deg": -90}]},
+      {"id": "vault_mimic", "name": "The proctors’ way out", "at": [-1978.4, 1645.8], "y": -12, "mobs": [{"creature": "door_mimic", "level": 46, "at": [0, 0], "yaw_deg": 50}], "poses_as": "conclave_return"},
       {"id": "vault_proctor", "name": "The Last Rounds", "at": [-1983, 1636], "y": -12, "named": [[1, 0]], "mobs": [{"creature": "conclave_ritualist", "level": 43, "at": [0, 0], "yaw_deg": -90}, {"creature": "drowned_proctor", "level": 44, "at": [0, 0], "yaw_deg": -90}]},
       {"id": "vault_index", "name": "Index", "at": [-1941, 1638.5], "y": -18, "mobs": [{"creature": "mirror_wraith", "level": 44, "at": [0, -2], "yaw_deg": -90}, {"creature": "conclave_archmage", "level": 44, "at": [0, 2], "yaw_deg": -90}]},
       {"id": "vault_index_sphinx", "name": "Keeper of the Star Stair", "at": [-1935.5, 1620], "y": -18, "mobs": [{"creature": "astral_sphinx", "level": 45, "at": [0, 0], "yaw_deg": 0}]},
@@ -1237,6 +1239,7 @@
     },
     "sunken_vanes_crossing": {
       "camps": [
+        {"id": "vane_mimic", "name": "The Eel-wives’ gate", "at": [1250.3, 1420.5], "y": -15, "mobs": [{"creature": "door_mimic", "level": 20, "at": [0, 0], "yaw_deg": 90}], "poses_as": "vane_back_gate"},
         {"id": "vane_ferry", "name": "Ferry Row", "at": [1237, 1419], "y": -15, "mobs": [{"creature": "drowned_villager", "level": 18, "at": [0, 0], "yaw_deg": 0}, {"creature": "drowned_villager", "level": 18, "at": [3, -3], "yaw_deg": 30}]},
         {"id": "vane_street", "name": "The Drowned Street", "at": [1235, 1384], "y": -15.5, "mobs": [{"creature": "lantern_neighbour", "level": 19, "at": [0, 0], "yaw_deg": 0}, {"creature": "drowned_villager", "level": 18, "at": [3, -3], "yaw_deg": 10}]},
         {"id": "vane_street_low", "name": "The Lane’s End", "at": [1236, 1366], "y": -15.5, "mobs": [{"creature": "lantern_neighbour", "level": 19, "at": [0, 0], "yaw_deg": 0}, {"creature": "vane_bailiff", "level": 20, "at": [3, 2], "yaw_deg": 20}]},

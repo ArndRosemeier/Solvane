@@ -15,11 +15,13 @@
 //! bright work light reaching that far). `GNOLL_LAND=0` leaves the rock away: a
 //! quick look at the stonework and the lamps alone. `GNOLL_MOBS=<camp>,...` puts
 //! the creatures of these camps in their rooms (`dwellers.rs`), `GNOLL_FIGHT=<camp>` lets one fight there (`fight.rs`). The dungeon's wonders
-//! are there as in the game; `GNOLL_WONDERS=0` leaves them out.
+//! are there as in the game; `GNOLL_WONDERS=0` leaves them out. So are its doors, levers, notes and
+//! chests; `GNOLL_OPEN=<id>,...` opens some first (`fittings.rs`).
 //!
 //! Run: `cargo run --release -p gnollcrag`; shots: see `calibration/README.md`.
 mod dwellers;
 mod fight;
+mod fittings;
 
 use engine::flat;
 use engine::glam::Vec2;
@@ -166,6 +168,7 @@ fn main() -> EngineResult<()> {
     let mut embers = vec![];
     let dwellers = dwellers::Dwellers::load(&data, &warren)?;
     let mut bout = fight::Bout::load(&data, &warren, &area, &c)?;
+    let mut fittings = fittings::Fittings::load(&data, &root().join("../../game/assets/props"), &warren, &area, &c)?;
     let mut frame_no = 0u64;
     let mut shown_view = String::new();
     let mut lantern: Option<LampId> = None;
@@ -320,6 +323,7 @@ fn main() -> EngineResult<()> {
                 solvane_game::look::WaterTint::follow_with_override(world, &waters, [], Some((id, 1.)));
             }
             doorways.update(world, frame.time)?;
+            fittings.show(world, frame.dt)?;
             world.report("view", &name);
             // Water the land's water window holds at the eye (none is expected
             // in the warren: its pools are still sheets).

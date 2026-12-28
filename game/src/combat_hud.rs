@@ -1269,8 +1269,8 @@ impl CombatHud {
                     );
                 }
             }
-            if let Some((msg, age)) = w.refusal {
-                ui.toast(pos2(cx, 900.0 * 0.62), msg, age);
+            if let Some((msg, age)) = &w.refusal {
+                ui.toast(pos2(cx, 900.0 * 0.62), msg, *age);
             }
             if w.pace == Pace::AutoRun {
                 ui.label(

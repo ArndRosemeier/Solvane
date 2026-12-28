@@ -6,6 +6,7 @@
 //! survey tweak can never move an occupied delve.
 
 use super::cyclic::{Beat, CyclicGraph, GraphBuilder, LinkKind, RoomSize};
+use super::doors::DoorSpec;
 use super::validate::{validate_geometry, validate_graph, SeedFailure};
 use super::{
     Gorge, PieceDef, PieceKind, Pool, Site, Warren, WarrenError, WarrenFile, Yard, MIN_HEADROOM_M,
@@ -77,6 +78,9 @@ pub struct DelveSpec {
     pub seed: u64,
     pub at: [f32; 2],
     pub yaw_deg: f32,
+    /// What its locked door says and is made of, where its plan has one.
+    #[serde(default)]
+    pub door: Option<super::DoorWords>,
 }
 
 /// One carved room in world space, paired 1-to-1 with `CyclicGraph::rooms`.
@@ -113,7 +117,7 @@ pub struct InfillBox {
 }
 
 /// The place at height `y` of a frame's own (x, z).
-fn at_height(frame: Frame<f32>, own: [f32; 2], y: f32) -> [f32; 3] {
+pub(super) fn at_height(frame: Frame<f32>, own: [f32; 2], y: f32) -> [f32; 3] {
     let [x, z] = frame.to_world(own);
     [x, y, z]
 }
@@ -438,14 +442,11 @@ pub enum FixtureKind {
         label: String,
         key_name: String,
         lever: Option<LeverMount>,
-        /// Something to read lies there, not a key.
-        written: bool,
+        /// Something to read is there, not a key, and this is what it is on.
+        written: Option<NoteOn>,
     },
-    /// 1-to-1 progress-bound door unlocked once `key_source_id` is recorded.
-    ProgressDoor {
-        key_source_id: String,
-        key_name: String,
-    },
+    /// A door that opens once and stays open: see [`DoorSpec`].
+    ProgressDoor(DoorSpec),
     /// Lever-operated shortcut back to the entrance (`lever` on the +Z inside).
     /// `mount: Some` fixes the lever to the tunnel wall; `None` stands it on
     /// the floor facing along the passage (a ship's deck socket).
@@ -468,7 +469,7 @@ pub enum FixtureKind {
 impl FixtureKind {
     /// A key that rests on a shrine altar.
     fn key(label: String, key_name: &str) -> Self {
-        Self::KeySource { label, key_name: key_name.to_string(), lever: None, written: false }
+        Self::KeySource { label, key_name: key_name.to_string(), lever: None, written: None }
     }
 }
 
@@ -481,6 +482,38 @@ pub struct LeverMount {
     /// No wall: the lever stands on its own iron post on the floor (a
     /// machine's control in the open floor of a hall). `gap_m` is then 0.
     pub stand: bool,
+    /// What one takes hold of there.
+    pub pull: Pull,
+}
+
+/// What works a machine that stands on a post of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize, engine_shelf::Keep)]
+#[serde(rename_all = "snake_case")]
+pub enum Pull {
+    /// An iron handle that goes down.
+    #[default]
+    Lever,
+    /// A spoked wheel that goes round.
+    Wheel,
+    /// A rope over an arm, with a wooden grip.
+    Rope,
+}
+
+/// What something written is on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, serde::Deserialize, engine_shelf::Keep)]
+#[serde(rename_all = "snake_case")]
+pub enum NoteOn {
+    /// Pages on a shrine's altar.
+    #[default]
+    Altar,
+    /// Cut into a standing stone.
+    Slab,
+    /// Painted on boards between two posts.
+    Board,
+    /// Pages on a packing case.
+    Crate,
+    /// Pages on a cask.
+    Barrel,
 }
 
 /// Height of a wall lever's pivot above the floor.
@@ -502,6 +535,7 @@ pub fn wall_lever(
             yaw_deg: m.yaw_deg,
             gap_m: m.gap,
             stand: false,
+            pull: Pull::Lever,
         },
     ))
 }
@@ -1246,10 +1280,7 @@ fn build_cistern(
             link_id: Some(l_lock),
             at: lock_mid,
             yaw_deg: lock_yaw,
-            kind: FixtureKind::ProgressDoor {
-                key_source_id,
-                key_name,
-            },
+            kind: FixtureKind::ProgressDoor(DoorSpec::keyed(key_source_id, key_name).worded(spec.door.as_ref())),
             frame: Some(DoorwayFrame::fitted(
                 lock_mid,
                 lock_yaw,
@@ -2178,10 +2209,7 @@ fn build_gallery_vault(
             link_id: Some(l_lock),
             at: lock_mid,
             yaw_deg: lock_yaw,
-            kind: FixtureKind::ProgressDoor {
-                key_source_id,
-                key_name,
-            },
+            kind: FixtureKind::ProgressDoor(DoorSpec::keyed(key_source_id, key_name).worded(spec.door.as_ref())),
             frame: Some(DoorwayFrame::fitted(
                 lock_mid,
                 lock_yaw,

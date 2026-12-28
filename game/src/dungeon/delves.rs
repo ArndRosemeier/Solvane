@@ -10,10 +10,9 @@ use crate::towns::{PAY_CHEST, PAY_CHEST_HINGE};
 use engine::masonry::{Architecture, Masonry};
 use engine::prelude::*;
 use engine::settlement::solids::SolidBox;
-use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::{
-    DelvePlan, DoorwayFrame, FixtureKind, HazardPhase, HazardZone, InfillBox, LeverMount,
-    StairFlight, Warren, LEVER_PIVOT_M,
+    blow_mark, DelvePlan, DoorLook, DoorOpens, DoorSpec, DoorwayFrame, FixtureKind, HazardPhase, HazardZone, InfillBox, LeverMount,
+    Pull, StairFlight, Warren,
 };
 use solvane_rules::inventory::{Goods, Thing};
 use std::path::Path;
@@ -21,6 +20,9 @@ use std::sync::Arc;
 
 mod dynamo;
 pub mod fissure;
+mod leaves;
+mod notes;
+mod pulls;
 mod offering;
 mod ship;
 pub mod treasure;
@@ -39,6 +41,8 @@ pub(super) fn reserve_deck(plan: &DelvePlan, clear: &mut Vec<(Vec3, f32)>) {
 const IRON: [u8; 3] = [69, 65, 58];
 const BRASS: [u8; 3] = [224, 168, 62];
 const RAISE_OPEN_M: f32 = 3.25;
+/// How far an opened door's plain box goes down, out of everybody's way.
+const BOX_SINKS_M: f32 = 9.;
 const HAZARD_SITE_MARGIN_M: f32 = 48.0;
 
 /// Pure rules-side description of one delve's static covers, mechanisms and
@@ -77,9 +81,8 @@ enum FixtureRule {
         yaw_deg: f32,
         width: f32,
         height: f32,
-        key_source_id: String,
-        key_name: String,
-        /// The source is a lever, so the locked door names it, not a key.
+        door: DoorSpec,
+        /// The source is a lever: pulling it opens the door.
         by_lever: bool,
     },
     BarredReturn {
@@ -327,10 +330,7 @@ impl SiteRules {
                     key_name: key_name.clone(),
                     lever: lever.is_some(),
                 },
-                FixtureKind::ProgressDoor {
-                    key_source_id,
-                    key_name,
-                } => {
+                FixtureKind::ProgressDoor(door) => {
                     let (w, h) = fx
                         .frame
                         .as_ref()
@@ -341,11 +341,10 @@ impl SiteRules {
                         yaw_deg: fx.yaw_deg,
                         width: w,
                         height: h,
-                        key_source_id: key_source_id.clone(),
-                        key_name: key_name.clone(),
-                        by_lever: parts.iter().find(|q| &q.id == key_source_id).is_some_and(
-                            |src| matches!(src.kind, FixtureKind::KeySource { lever: Some(_), .. }),
-                        ),
+                        door: door.clone(),
+                        by_lever: matches!(&door.opens, DoorOpens::Key { source, .. } if parts.iter().any(
+                            |src| &src.id == source && matches!(src.kind, FixtureKind::KeySource { lever: Some(_), .. }),
+                        )),
                     }
                 }
                 FixtureKind::BarredReturn { lever, .. } => {
@@ -447,25 +446,9 @@ impl FixtureRule {
                 yaw_deg,
                 width,
                 height,
-                key_source_id,
-                key_name,
+                door,
                 by_lever,
-            } => {
-                let door = Mechanism::progress_door(
-                    id,
-                    *at,
-                    *yaw_deg,
-                    *width,
-                    *height,
-                    key_source_id,
-                    key_name,
-                );
-                if *by_lever {
-                    door.opened_by_lever(key_name)
-                } else {
-                    door
-                }
-            }
+            } => Mechanism::door(id, *at, *yaw_deg, [*width, *height], door, *by_lever),
             FixtureRule::BarredReturn {
                 id,
                 at,
@@ -526,13 +509,11 @@ enum PreparedFixtureKind {
     },
     KeySource {
         lever: Option<LeverMount>,
-        written: bool,
+        written: Option<notes::Stand>,
+        reads: bool,
     },
-    ProgressDoor {
-        open_w: f32,
-        open_h: f32,
-    },
-    /// The same, with leaves of crystal (Sylvaris).
+    Door(leaves::Leaves),
+    /// Two iron leaves, with leaves of crystal (Sylvaris).
     Shutter {
         open_w: f32,
         open_h: f32,
@@ -571,7 +552,7 @@ pub struct DelveSetPlan {
     pay_chest: Option<[PreparedMesh; 2]>,
     reliquary_base: PreparedMesh,
     reliquary_lid: PreparedMesh,
-    lever_mesh: PreparedMesh,
+    pulls: pulls::Pulls,
     key_relic: PreparedMesh,
     pages: PreparedMesh,
     rules: DelveRules,
@@ -601,16 +582,17 @@ impl PreparedFixture {
             }
             FixtureKind::KeySource { lever, written, .. } => {
                 if let Some(m) = lever {
-                    scenery.push(lever_bracket(Vec3::from_array(fx.at), m)?);
+                    scenery.push(pulls::bracket(Vec3::from_array(fx.at), m)?);
                 }
-                PreparedFixtureKind::KeySource { lever: *lever, written: *written }
+                let on = match written {
+                    Some(on) => notes::Stand::make(*on, solvane_base::rng::name_hash(0, &fx.id))?,
+                    None => None,
+                };
+                PreparedFixtureKind::KeySource { lever: *lever, written: on, reads: written.is_some() }
             }
-            FixtureKind::ProgressDoor { .. } => {
-                let f = fx.frame.as_ref();
-                PreparedFixtureKind::ProgressDoor {
-                    open_w: f.map_or(2.5, |d| d.opening_width_m),
-                    open_h: f.map_or(3.0, |d| d.opening_height_m),
-                }
+            FixtureKind::ProgressDoor(spec) => {
+                let opening = fx.frame.as_ref().map_or([2.5, 3.0], |d| [d.opening_width_m, d.opening_height_m]);
+                PreparedFixtureKind::Door(leaves::Leaves::make(spec, opening, solvane_base::rng::name_hash(0, &fx.id))?)
             }
             FixtureKind::BarredReturn { lever, mount } => {
                 let (leaf_w, leaf_h) = fx
@@ -618,7 +600,7 @@ impl PreparedFixture {
                     .as_ref()
                     .map_or((2.6, 3.1), DoorwayFrame::leaf_size);
                 if let Some(m) = mount {
-                    scenery.push(lever_bracket(Vec3::from_array(*lever), m)?);
+                    scenery.push(pulls::bracket(Vec3::from_array(*lever), m)?);
                 }
                 PreparedFixtureKind::BarredReturn {
                     leaf_w,
@@ -647,9 +629,9 @@ pub fn cut_stone() -> EngineResult<TextureLayer> {
 impl DelveSetPlan {
     /// Prepare masonry jambs, cantilevered drop lips, cut-stone stairs, `#373`
     /// dungeon props, hazard visuals, and host rules off the frame thread for
-    /// every delve registered on `land`.
-    pub fn prepare(land: &Continent, props_dir: &Path) -> EngineResult<Self> {
-        let rules = DelveRules::from_warrens(&land.dungeons);
+    /// every one of `dungeons`.
+    pub fn prepare(dungeons: &[Arc<Warren>], props_dir: &Path) -> EngineResult<Self> {
+        let rules = DelveRules::from_warrens(dungeons);
         let stone = cut_stone()?;
         let cut = delve_masonry_cut();
 
@@ -684,7 +666,7 @@ impl DelveSetPlan {
             Ok(())
         };
 
-        for w in &land.dungeons {
+        for w in dungeons {
             let (parts, zones, stone_tint) = if let Some(plan) = w.delve() {
                 ship::prepare(plan, &mut scenery, &mut solids, &mut scenery_lamps)?;
                 dynamo::prepare(plan, &mut scenery, &mut scenery_lamps)?;
@@ -754,7 +736,7 @@ impl DelveSetPlan {
         let chest_lid = load_prop("dungeon/prop_dungeon_chest_lid.glb")?;
         let reliquary_base = load_prop("dungeon/prop_shrine_reliquary_base.glb")?;
         let reliquary_lid = load_prop("dungeon/prop_shrine_reliquary_lid.glb")?;
-        let lever_mesh = lever_geometry()?.prepare();
+        let pulls = pulls::Pulls::make()?;
         let key_relic = offering::key()?.prepare();
         let pages = offering::pages(7)?.prepare();
 
@@ -773,7 +755,7 @@ impl DelveSetPlan {
             pay_chest: None,
             reliquary_base,
             reliquary_lid,
-            lever_mesh,
+            pulls,
             key_relic,
             pages,
             rules,
@@ -835,23 +817,30 @@ impl DelveSetPlan {
                     continue;
                 }
                 PreparedFixtureKind::KeySource { lever: Some(m), .. } => {
-                    let handle = lever_poses(at, m.yaw_deg);
-                    mount(world, &self.lever_mesh, Motion::Slide(handle), false)?;
-                    0.6
+                    let (path, seconds) = pulls::motion(m.pull, at, m.yaw_deg);
+                    mount(world, self.pulls.mesh(m.pull), path, false)?;
+                    seconds
                 }
-                PreparedFixtureKind::KeySource { lever: None, written } => {
-                    stand_solid(world, &self.altar, base, Vec3::new(0.75, 0.6, 0.4))?;
-                    let lies = [false, true].map(|taken| offering::pose(at, yaw, written, taken));
-                    let mesh = if written { &self.pages } else { &self.key_relic };
-                    mount(world, mesh, Motion::Slide(lies), false)?;
+                PreparedFixtureKind::KeySource { lever: None, written, reads } => {
+                    let top = match &written {
+                        Some(on) => stand_note(world, on, base)?,
+                        None => {
+                            stand_solid(world, &self.altar, base, Vec3::new(0.75, 0.6, 0.4))?;
+                            None
+                        }
+                    };
+                    // What is written on the thing itself has no pages.
+                    if written.is_none() || top.is_some() {
+                        let lies = [false, true].map(|taken| offering::pose(at, yaw, reads, top, taken));
+                        let mesh = if reads { &self.pages } else { &self.key_relic };
+                        mount(world, mesh, Motion::Slide(lies), false)?;
+                    }
                     0.28
                 }
-                PreparedFixtureKind::ProgressDoor { open_w, open_h } => {
-                    for side in [-1., 1.] {
-                        let path = Motion::leaf(base, open_w, open_h, side, CELL_DOOR);
-                        mount(world, &self.cell_door, path, true)?;
-                    }
-                    0.62
+                PreparedFixtureKind::Door(door) => {
+                    let shared = if door.look == DoorLook::Portcullis { &self.portcullis } else { &self.cell_door };
+                    synced.extend(spawn_door(world, host, &fx.id, base, door, shared)?);
+                    continue;
                 }
                 PreparedFixtureKind::Shutter { open_w, open_h } => {
                     let leaf = self.shutter.as_ref().ok_or_else(|| EngineError::InvalidValue(format!("{}: no shutter was made", fx.id)))?;
@@ -886,8 +875,8 @@ impl DelveSetPlan {
                         Motion::Slide([closed, raised]),
                         true,
                     )?;
-                    let handle = lever_poses(lever, wall.map_or(yaw, |m| m.yaw_deg));
-                    mount(world, &self.lever_mesh, Motion::Slide(handle), false)?;
+                    let (handle, _) = pulls::motion(Pull::Lever, lever, wall.map_or(yaw, |m| m.yaw_deg));
+                    mount(world, self.pulls.mesh(Pull::Lever), handle, false)?;
                     0.92
                 }
                 PreparedFixtureKind::Chest => {
@@ -943,6 +932,62 @@ impl DelveSetPlan {
     }
 }
 
+/// Hangs a door. Each blow that it takes moves pieces of its own, by the mark the
+/// host leaves for it; the last ones go with the door's own id.
+fn spawn_door(
+    world: &mut World,
+    host: &Host,
+    id: &str,
+    base: Place,
+    door: leaves::Leaves,
+    shared: &PreparedMesh,
+) -> EngineResult<Vec<SyncedFixture>> {
+    let open = host.mechanism_open(id);
+    let seconds = door.seconds();
+    let mut lots: Vec<SyncedFixture> = (1..=door.blows)
+        .map(|n| {
+            let last = n == door.blows;
+            let id = if last { id.to_string() } else { blow_mark(id, n) };
+            let done = open || host.mechanism_open(&id);
+            SyncedFixture { id, travel: Travel::new(done), seconds, parts: vec![], stand: None }
+        })
+        .collect();
+    let last = lots.len() - 1;
+    for path in door.shared(base) {
+        let leaf = world.place_prepared(shared.clone(), path.at(if open { 1. } else { 0. }))?;
+        world.add_body(leaf, Body::kinematic().shape(BodyShape::BoundingBox))?;
+        lots[last].parts.push((leaf, path));
+    }
+    if door.boxed() {
+        // Nobody squeezes through between two boards.
+        let half = Vec3::new(door.open_w * 0.5, door.open_h * 0.5, 0.16);
+        let mut shut = base;
+        shut.position.y += half.y;
+        let mut gone = shut;
+        gone.position.y -= BOX_SINKS_M;
+        let path = Motion::Slide([shut, gone]);
+        let stands_in = world.place_prepared(Mesh::ball(Vec3::ZERO, 0.02, Color::WHITE)?.prepare(), path.at(if open { 1. } else { 0. }))?;
+        world.set_unseen(stands_in, true)?;
+        world.add_body(stands_in, Body::kinematic().shape(BodyShape::Box(half)))?;
+        lots[last].parts.push((stands_in, path));
+    }
+    for piece in door.pieces {
+        let path = leaves::hung(base, piece.motion);
+        let lot = usize::from(piece.blow).checked_sub(1);
+        let done = lot.is_some_and(|lot| lots[lot].travel.is_open());
+        let entity = world.place_prepared(piece.mesh, path.at(if done { 1. } else { 0. }))?;
+        if piece.solid {
+            world.add_body(entity, Body::kinematic().shape(BodyShape::BoundingBox))?;
+        } else {
+            world.set_passable(entity, true)?;
+        }
+        if let Some(lot) = lot {
+            lots[lot].parts.push((entity, path));
+        }
+    }
+    Ok(lots)
+}
+
 /// Sets a thing down on its foot, with a box of these half sizes round it.
 fn stand_solid(world: &mut World, mesh: &PreparedMesh, foot: Place, half: Vec3) -> EngineResult<()> {
     world.place_prepared(mesh.clone(), foot)?;
@@ -950,6 +995,17 @@ fn stand_solid(world: &mut World, mesh: &PreparedMesh, foot: Place, half: Vec3) 
     middle.position.y += half.y;
     world.add_collider_box(middle, half)?;
     Ok(())
+}
+
+/// Sets down what a note is on. How high its pages lie, if it has any.
+fn stand_note(world: &mut World, on: &notes::Stand, foot: Place) -> EngineResult<Option<f32>> {
+    let (first, rest) = on.meshes.split_first().ok_or_else(|| EngineError::InvalidValue("a note is on nothing".into()))?;
+    stand_solid(world, first, foot, on.half)?;
+    for mesh in rest {
+        let laid = world.place_prepared(mesh.clone(), foot)?;
+        world.set_passable(laid, true)?;
+    }
+    Ok(on.pages_m)
 }
 
 /// Mutate only via DelveSet::sync. A single clock drives both halves of a door.
@@ -970,6 +1026,7 @@ fn stand_box(kind: &PreparedFixtureKind, at: Vec3) -> Option<(Vec3, f32)> {
         PreparedFixtureKind::Chest => Some((at + Vec3::Y * 0.22, 0.75)),
         PreparedFixtureKind::PayChest => Some((at + Vec3::Y * PAY_CHEST.y * 0.5, PAY_CHEST.length() * 0.5 + 0.08)),
         PreparedFixtureKind::DrawnChest => Some((at + Vec3::Y * 0.25, 0.7)),
+        PreparedFixtureKind::KeySource { written: Some(on), .. } => Some((at + Vec3::Y * on.half.y, on.half.length() + 0.1)),
         PreparedFixtureKind::Reliquary | PreparedFixtureKind::KeySource { lever: None, .. } => {
             Some((at + Vec3::Y * 0.6, 1.2))
         }
@@ -1026,7 +1083,8 @@ impl DelveSet {
         self.synced
             .iter()
             .find(|fx| fx.parts.iter().any(|(id, _)| *id == entity))
-            .map(|fx| fx.id.as_str())
+            // A piece that a blow moves belongs to its door.
+            .map(|fx| fx.id.split('#').next().unwrap_or(&fx.id))
     }
     /// The fixture whose plain collider box a click hit at `point`, if any.
     pub fn clicked_at(&self, point: Vec3) -> Option<&str> {
@@ -1071,53 +1129,6 @@ impl DelveSet {
     }
 }
 
-/// The lever handle up and down about its pivot, facing `yaw_deg`.
-fn lever_poses(at: Vec3, yaw_deg: f32) -> [Place; 2] {
-    [45., 135.].map(|pitch| {
-        Place::new(at.x, at.y + LEVER_PIVOT_M, at.z)
-            .with_yaw_deg(yaw_deg)
-            .with_pitch_deg(pitch)
-    })
-}
-
-/// An iron bracket from a wall lever's pivot back into the rock face, so the
-/// lever is visibly fixed to the wall: a plate on the stone and an arm out.
-fn lever_bracket(at: Vec3, m: &LeverMount) -> EngineResult<(PreparedMesh, Place)> {
-    let iron = rgb(IRON[0], IRON[1], IRON[2]);
-    let back = m.gap_m + 0.25;
-    let mut mesh = Mesh::new();
-    if m.stand {
-        // A post behind the pivot, clear of the handle's swing, on a foot
-        // plate sunk a little into the floor; a short arm out to the pivot.
-        let post = -0.22;
-        let pivot = LEVER_PIVOT_M;
-        mesh.add_box([0.0, -pivot * 0.5 + 0.06, post], [0.16, pivot + 0.12, 0.16], iron)?;
-        mesh.add_box([0.0, -pivot + 0.02, post], [0.5, 0.08, 0.5], iron)?;
-        mesh.add_box([0.0, 0.0, post * 0.5], [0.12, 0.12, -post + 0.1], iron)?;
-        let pose = Place::new(at.x, at.y + pivot, at.z).with_yaw_deg(m.yaw_deg);
-        return Ok((mesh.prepare(), pose));
-    }
-    // Local +Z faces out of the wall; the rock face is `gap_m` behind the pivot.
-    mesh.add_box([0.0, 0.0, -back * 0.5], [0.16, 0.16, back], iron)?;
-    mesh.add_box([0.0, 0.0, -m.gap_m], [0.42, 0.62, 0.08], iron)?;
-    let pose = Place::new(at.x, at.y + LEVER_PIVOT_M, at.z).with_yaw_deg(m.yaw_deg);
-    Ok((mesh.prepare(), pose))
-}
-
-fn lever_geometry() -> EngineResult<Mesh> {
-    let mut m = Mesh::new();
-    m.add_box(
-        [0.0, 0.26, 0.0],
-        [0.09, 0.6, 0.09],
-        rgb(IRON[0], IRON[1], IRON[2]),
-    )?;
-    m.append_translated(
-        &Mesh::ball(Vec3::ZERO, 0.135, rgb(BRASS[0], BRASS[1], BRASS[2]))?,
-        Vec3::Y * 0.6,
-    )?;
-    Ok(m)
-}
-
 #[cfg(test)]
 mod tests {
     use solvane_base::flat;
@@ -1133,7 +1144,7 @@ mod tests {
     #[ignore = "slow: carves every dungeon and lays its fitted masonry"]
     fn no_fitted_masonry_flickers() -> EngineResult<()> {
         let land = crate::land::game_continent(solvane_base::repo::data(), crate::land::game_area()?, 8.)?;
-        let plan = DelveSetPlan::prepare(&land, &solvane_base::repo::game().join("assets/props"))?;
+        let plan = DelveSetPlan::prepare(&land.dungeons, &solvane_base::repo::game().join("assets/props"))?;
         let mut check = engine::zfight::ZFightCheck::new();
         for (i, (mesh, at)) in plan.scenery.iter().enumerate() {
             check.add_built(format!("piece {i}"), mesh.built(), at.to_matrix());
@@ -1319,20 +1330,31 @@ mod tests {
         assert!(!host.mechanism_open(&grate.id));
         assert!(!host.mechanism_open("test/behind_grate_probe"));
 
-        // 5. The locked door names the sluice-gate lever, never a key, and a
+        // 5. The locked door says in its own words what holds it, never a key, and a
         // try before it is pulled says so.
         let door_outside = flat::ahead(door.at, door.yaw_deg, -1.4);
         host.put_player(ada, door_outside, door.yaw_deg);
-        assert_eq!(host.mechanism_hint(ada), Some("Opened by the sluice-gate lever"));
+        assert_eq!(host.mechanism_hint(ada), Some("The gate hangs from the weir’s own chain. Something further down holds it"));
         host.take_events();
         host.apply_intent(ada, Intent::Interact(door.id.clone()));
         assert!(host.take_events().iter().any(|e| matches!(
             e.event,
-            crate::host::Event::Refused {
-                why: crate::host::Refused::NeedsLever,
-                ..
-            }
+            crate::host::Event::DoorShut { .. }
         )));
+
+        // Until then it blocks sight and crossing.
+        let door_inside = flat::ahead(door.at, door.yaw_deg, 1.4);
+        host.put_player(ada, door_outside, door.yaw_deg);
+        host.put_player(bea, door_inside, door.yaw_deg);
+        assert!(
+            !host.fight().sees(u_ada, u_bea),
+            "closed progress door blocks sight"
+        );
+        assert_ne!(
+            host.route_steer(u_ada, door_outside, door_inside),
+            door_inside,
+            "closed progress door blocks crossing"
+        );
 
         // 6. Walking the long route reaches the sluice-gate lever on room_3's
         // wall and records progress for the party as pulled, not found.
@@ -1361,22 +1383,9 @@ mod tests {
             crate::host::Event::ProgressKeyFound { pulled: true, .. }
         )));
 
-        // 7. Progress door blocks sight and crossing while locked, opens once the lever is pulled.
-        let door_inside = flat::ahead(door.at, door.yaw_deg, 1.4);
-        host.put_player(ada, door_outside, door.yaw_deg);
-        host.put_player(bea, door_inside, door.yaw_deg);
-        assert!(
-            !host.fight().sees(u_ada, u_bea),
-            "closed progress door blocks sight"
-        );
-        assert_ne!(
-            host.route_steer(u_ada, door_outside, door_inside),
-            door_inside,
-            "closed progress door blocks crossing"
-        );
-        assert_eq!(host.mechanism_hint(ada), Some("Unlock door"));
-        host.apply_intent(ada, Intent::Interact(door.id.clone()));
+        // 7. The lever opened its door from afar.
         assert!(host.mechanism_open(&door.id));
+        host.put_player(ada, door_outside, door.yaw_deg);
         assert!(
             host.fight().sees(u_ada, u_bea),
             "opened progress door admits sight"
@@ -1977,9 +1986,7 @@ mod tests {
         assert_eq!(host.mechanism_hint(bea), Some("Pull the trip lever"));
         host.apply_intent(bea, Intent::Interact(switch.id.clone()));
         assert!(host.mechanism_open(&switch.id));
-        assert!(!host.mechanism_open(&gate.id));
-        host.apply_intent(ada, Intent::Interact(gate.id.clone()));
-        assert!(host.mechanism_open(&gate.id));
+        assert!(host.mechanism_open(&gate.id), "the lever works its gate by itself, two storeys away");
         assert!(!host.mechanism_open("drowned_dynamo/sump_chest_0"));
     }
 

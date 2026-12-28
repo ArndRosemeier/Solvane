@@ -70,8 +70,7 @@
   ],
   "fittings": [
     {"kind": "mark", "id": "maw_warning", "at": [8897, 175.94, 1425], "name": "Drath order · Bind the scar from below. Keep the weeping bough alive.", "label": "Copy the order"},
-    {"kind": "mark", "id": "maw_knot", "at": [8859, 136.93, 1389.15], "name": "Drath lashings", "label": "Cut the lashings at the foot of the root", "lever": 180},
-    {"kind": "door", "id": "maw_return", "at": [8848, 139.99, 1392.69], "name": "Drath lashings", "key": "maw_knot", "yaw": -51},
+    {"kind": "door", "id": "maw_return", "at": [8848, 139.99, 1392.69], "yaw": -51, "name": "Drath lashings", "opens": "boss", "boss": "mycelial_leviathan", "look": "roots", "shut": "The roots are knotted shut. Something in the black pool holds the knot.", "says": "All through the roots, something lets go."},
     {"kind": "mark", "id": "maw_spool", "at": [9016, 103.83, 1359], "name": "Black thread · Three strands. One leads back to Morrow.", "label": "Unwind the weaver’s spool"},
     {"kind": "cache", "id": "maw_nest", "at": [8940, 176.84, 1375], "name": "Birdsong Whistle", "yaw": 160},
     {"kind": "cache", "id": "maw_niche", "at": [8979, 170.89, 1349], "name": "Moth-Dust Pouch", "yaw": -90},

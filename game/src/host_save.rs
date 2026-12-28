@@ -442,6 +442,7 @@ mod tests {
             watch: None,
             starter: false,
             window: None,
+            poses_as: None,
             perches: Vec::new(),
             roam: Vec::new(),
             mobs: vec![CampMob {

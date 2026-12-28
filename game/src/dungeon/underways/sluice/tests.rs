@@ -49,8 +49,8 @@ fn shared_valve_unlocks_the_low_route_once() {
     h.apply_intent(scout, Intent::Interact(GRILLE.into()));
     assert!(!h.mechanism_open(VALVE) && !h.mechanism_open(GRILLE));
     h.apply_intent(operator, Intent::Interact(VALVE.into()));
-    assert_eq!(h.mechanism_hint(scout), Some("Unlock door"));
-    h.apply_intent(scout, Intent::Interact(GRILLE.into()));
+    // The valve lifts the grille itself, however far off it is, and only once.
+    assert_eq!(h.mechanism_hint(scout), None);
     h.apply_intent(operator, Intent::Interact(VALVE.into()));
     assert_eq!(h.opened_fixtures(), [VALVE, GRILLE]);
 }

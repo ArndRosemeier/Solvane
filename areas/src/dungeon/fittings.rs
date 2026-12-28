@@ -1,6 +1,8 @@
 //! Optional machinery in hand-routed excavations. Compile the same parts as a
 //! generated delve so server rules, click targets and solid jambs agree.
+use super::delves::at_height;
 use super::*;
+use solvane_base::flat::Frame;
 #[derive(Clone, Debug, Deserialize, engine_shelf::Keep)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Fitting {
@@ -15,17 +17,50 @@ pub enum Fitting {
         at: [f32; 3],
         label: String,
         name: String,
+        /// It is worked, not read, and this is the way it faces.
         #[serde(default)]
         lever: Option<f32>,
+        /// What one takes hold of. Only with `lever`.
+        #[serde(default)]
+        pull: Option<Pull>,
+        /// What the writing is on, and the way that faces. Only without `lever`.
+        #[serde(default)]
+        on: Option<NoteOn>,
+        #[serde(default)]
+        yaw: Option<f32>,
     },
     Door {
         id: String,
         at: [f32; 3],
         yaw: f32,
-        key: String,
         name: String,
+        /// `key` (the default), `hand`, `boss` or `mimic`: see [`DoorOpens`].
+        #[serde(default)]
+        opens: Way,
+        /// The mark that opens it, or the key that `boss` drops.
+        #[serde(default)]
+        key: Option<String>,
+        /// Who drops its key, or whose fall opens it.
         #[serde(default)]
         boss: Option<String>,
+        /// The only side it opens from. Left out: either.
+        #[serde(default)]
+        from: Option<DoorSide>,
+        /// How often it has to be struck.
+        #[serde(default)]
+        blows: Option<u8>,
+        /// The prompt, the refusal and the line for the party, in its own words.
+        #[serde(default)]
+        open: String,
+        #[serde(default)]
+        shut: String,
+        #[serde(default)]
+        says: String,
+        #[serde(default)]
+        look: DoorLook,
+        /// The camp behind it that comes out at whoever opens it.
+        #[serde(default)]
+        rouses: Option<String>,
     },
     Vent {
         id: String,
@@ -35,6 +70,16 @@ pub enum Fitting {
         damage: f32,
         refuge: [f32; 3],
     },
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Deserialize, engine_shelf::Keep)]
+#[serde(rename_all = "snake_case")]
+pub enum Way {
+    #[default]
+    Key,
+    Hand,
+    Boss,
+    Mimic,
 }
 
 #[derive(Clone, Debug, Default, engine_shelf::Keep)]
@@ -68,50 +113,21 @@ impl Fittings {
                     *yaw,
                     None,
                 ),
-                Fitting::Mark {
-                    label, name, lever, ..
-                } => (
-                    FixtureKind::KeySource {
-                        label: label.clone(),
-                        key_name: name.clone(),
-                        lever: lever.map(|yaw_deg| LeverMount {
-                            yaw_deg,
-                            gap_m: 0.,
-                            stand: true,
-                        }),
-                        written: lever.is_none(),
-                    },
-                    lever.unwrap_or_default(),
-                    None,
-                ),
-                Fitting::Door {
-                    yaw,
-                    key,
-                    name,
-                    boss,
-                    ..
-                } => {
-                    if let Some(b) = boss {
-                        if !ids.insert(key) || b.is_empty() {
-                            return Err(invalid());
-                        }
-                        set.drops.push((b.clone(), key.clone(), name.clone()));
-                    } else if !file
-                        .fittings
-                        .iter()
-                        .any(|q| matches!(q,Fitting::Mark{id,..} if id==key))
-                    {
+                Fitting::Mark { label, name, lever, pull, on, yaw, .. } => {
+                    if lever.is_some() && (on.is_some() || yaw.is_some()) || lever.is_none() && pull.is_some() {
                         return Err(invalid());
                     }
-                    (
-                        FixtureKind::ProgressDoor {
-                            key_source_id: key.clone(),
-                            key_name: name.clone(),
-                        },
-                        *yaw,
-                        Some(DoorwayFrame::fitted(at, *yaw, 2.7, 3.2, 5., 5.)),
-                    )
+                    let pull = pull.unwrap_or_default();
+                    let mount = lever.map(|yaw_deg| LeverMount { yaw_deg, gap_m: 0., stand: true, pull });
+                    let written = lever.is_none().then(|| on.unwrap_or_default());
+                    let kind = FixtureKind::KeySource { label: label.clone(), key_name: name.clone(), lever: mount, written };
+                    (kind, lever.or(*yaw).unwrap_or_default(), None)
                 }
+                Fitting::Door { yaw, .. } => (
+                    FixtureKind::ProgressDoor(set.door(file, f, &mut ids).ok_or_else(invalid)?),
+                    *yaw,
+                    Some(DoorwayFrame::fitted(at, *yaw, 2.7, 3.2, 5., 5.)),
+                ),
                 Fitting::Vent {
                     radius,
                     period,
@@ -152,6 +168,49 @@ impl Fittings {
         Ok(set)
     }
 
+    /// What door `f` asks for, with the key its boss drops. `None` for a door that says
+    /// too little (its own words are not optional) or too much (blows on a lever's door).
+    fn door<'a>(&mut self, file: &WarrenFile, f: &'a Fitting, ids: &mut std::collections::BTreeSet<&'a String>) -> Option<DoorSpec> {
+        let Fitting::Door { id, name, opens, key, boss, from, blows, open, shut, says, look, rouses, .. } = f else {
+            return None;
+        };
+        let by_hand = matches!(opens, Way::Hand | Way::Mimic);
+        let wants = [
+            // (given, allowed, needed)
+            (key.is_some(), *opens == Way::Key, *opens == Way::Key),
+            (boss.is_some(), !by_hand, *opens == Way::Boss),
+            (from.is_some(), by_hand, false),
+            (blows.is_some(), *opens == Way::Hand, false),
+            (!open.is_empty(), true, by_hand),
+            (!shut.is_empty(), true, !by_hand || from.is_some()),
+        ];
+        if wants.iter().any(|&(given, may, must)| given && !may || must && !given) || blows.is_some_and(|n| !(2..=5).contains(&n)) {
+            return None;
+        }
+        let opens = match (opens, key) {
+            (Way::Key, Some(source)) => {
+                if let Some(b) = boss {
+                    if !ids.insert(source) || b.is_empty() {
+                        return None;
+                    }
+                    self.drops.push((b.clone(), source.clone(), name.clone()));
+                } else if !file.fittings.iter().any(|q| matches!(q, Fitting::Mark { id, .. } if id == source)) {
+                    return None;
+                }
+                DoorOpens::Key { source: source.clone(), name: name.clone() }
+            }
+            (Way::Hand, _) => DoorOpens::Hand { from: *from, blows: blows.unwrap_or(1) },
+            (Way::Mimic, _) => DoorOpens::Mimic { from: *from },
+            (Way::Boss, _) => {
+                self.drops.push((boss.clone()?, id.clone(), name.clone()));
+                DoorOpens::Boss
+            }
+            (Way::Key, None) => return None,
+        };
+        let open = if open.is_empty() { "Unlock door".into() } else { open.clone() };
+        Some(DoorSpec { opens, open, shut: shut.clone(), says: says.clone(), look: *look, rouses: rouses.clone() })
+    }
+
     /// Stand the authored fittings on the carved floor under them: chests,
     /// key pedestals and the posts of levers. The file places them by hand
     /// in the open floor of a hall, so a lever keeps its place on its own
@@ -170,6 +229,38 @@ impl Fittings {
                 })?;
             }
         }
+        for fx in self.fixtures.iter_mut().filter(|fx| matches!(fx.kind, FixtureKind::ProgressDoor(_))) {
+            let [wide, high] = across(warren, fx.at, fx.yaw_deg).ok_or_else(|| {
+                WarrenError(format!("{}: the door {} does not stand across its passage (at {:?}, yaw {})", warren.id(), fx.id, fx.at, fx.yaw_deg))
+            })?;
+            fx.frame = Some(DoorwayFrame::fitted(fx.at, fx.yaw_deg, 2.7, 3.2, wide.max(5.), high.max(5.)));
+        }
         Ok(self)
     }
+}
+
+/// How far the carved air reaches to either side of a door's middle, at most: one that
+/// finds more stands along its passage, not across it, and closes nothing.
+const HALF_PASSAGE_M: f32 = 8.;
+
+/// How wide and high the passage is that the door at `at` stands in, both measured from its
+/// middle, in the plane of its leaves. `None` where that is no passage.
+fn across(warren: &Warren, at: [f32; 3], yaw_deg: f32) -> Option<[f32; 2]> {
+    const STEP_M: f32 = 0.25;
+    let frame = Frame::new(at, yaw_deg);
+    let air = |x: f32, y: f32| warren.open(at_height(frame, [x, 0.], at[1] + y)) > 0.;
+    let far = |y: f32, side: f32| (1..).map(|i| i as f32 * STEP_M).find(|x| *x > HALF_PASSAGE_M || !air(x * side, y));
+    let mut half = 0_f32;
+    for y in [0.6, 1.4, 2.4, 3.6] {
+        if !air(0., y) {
+            // Under a low roof only the lower ones count.
+            if y < 2. {
+                return None;
+            }
+            break;
+        }
+        half = half.max(far(y, -1.)?).max(far(y, 1.)?);
+    }
+    let high = (4..).map(|i| i as f32 * STEP_M).find(|y| !air(0., *y) || *y > 30.)?;
+    (half <= HALF_PASSAGE_M).then_some([half * 2., high])
 }

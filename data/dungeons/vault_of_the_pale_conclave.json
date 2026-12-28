@@ -21,9 +21,8 @@
   ],
   "build": {"room": {"plan": "box", "roof": "barrel", "spring": 0.45}, "way": {"section": "lancet"}, "rock": {"kind": "dressed", "bed_m": 1.5, "joint_m": 3.1, "wear": 0.06}},
   "fittings": [
-    {"kind": "mark", "id": "conclave_bar", "at": [-1965.9, -46, 1674], "label": "Wind up the proctors' bar", "name": "The proctors' winch", "lever": -90},
-    {"kind": "door", "id": "conclave_return", "at": [-1979.4, -12, 1645.0], "yaw": -130, "key": "conclave_bar", "name": "The proctors' winch"},
-    {"kind": "mark", "id": "conclave_index_card", "at": [-1929.5, -18, 1621.5], "label": "Read the open drawer", "name": "Index card · Twelve borrowed one chart of the moon. Eleven returned it"},
+    {"kind": "door", "id": "conclave_return", "at": [-1979.4, -12, 1645.0], "yaw": -130, "name": "The proctors' winch", "opens": "mimic", "from": "behind", "look": "planks", "open": "Take the proctors’ way out", "shut": "It seems to be holding its breath", "says": "The proctors did wonder what became of the last proctor."},
+    {"kind": "mark", "id": "conclave_index_card", "at": [-1929.5, -18, 1621.5], "yaw": -35, "name": "Index card · Twelve borrowed one chart of the moon. Eleven returned it", "label": "Read the open drawer", "on": "crate"},
     {"kind": "mark", "id": "conclave_minutes", "at": [-2000.5, -34, 1650.5], "label": "Read the minutes", "name": "Minutes · The twelfth seat voted against, and was asked to hold the glass"},
     {"kind": "mark", "id": "conclave_lens_log", "at": [-2007.5, -50, 1787], "label": "Read the lens log", "name": "Lens log · Second moon sighted in the lens. No second moon in the sky"},
     {"kind": "mark", "id": "conclave_chair", "at": [-2123.4, -54.5, 1780.9], "label": "Read what lies before the twelfth chair", "name": "Page before the twelfth chair · “They will finish it if I stay”"},
