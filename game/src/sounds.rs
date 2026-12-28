@@ -693,9 +693,11 @@ impl SoundBook {
         v
     }
 
-    /// The sets of every door look, with their place in the file. A look without a line is a problem.
-    fn door_sets(&self, problems: &mut Vec<String>) -> Vec<(String, &String)> {
-        let mut sets = vec![];
+    /// The sets of world events, portals and every door look, with their place in the file.
+    /// A look without a line is a problem.
+    fn placed_sets(&self, problems: &mut Vec<String>) -> Vec<(String, &String)> {
+        let events = self.events.sets().into_iter().chain(self.portals.sets());
+        let mut sets: Vec<(String, &String)> = events.map(|(place, set)| (place.to_owned(), set)).collect();
         for look in DoorLook::ALL {
             match self.doors.get(&look) {
                 Some(d) => sets.extend([(format!("doors.{look:?}.gives"), &d.gives), (format!("doors.{look:?}.struck"), &d.struck)]),
@@ -914,10 +916,7 @@ impl SoundBook {
                 out.push(format!("ui.{k}: the game never asks for it"));
             }
         }
-        for (place, set) in self.door_sets(&mut out) {
-            w!(place, set);
-        }
-        for (place, set) in self.events.sets().into_iter().chain(self.portals.sets()) {
+        for (place, set) in self.placed_sets(&mut out) {
             w!(place, set);
         }
         for look in ["ley", "grove"] {

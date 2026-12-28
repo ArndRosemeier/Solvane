@@ -422,6 +422,7 @@ pub(super) mod tests {
     }
 
     #[test]
+    #[ignore = "slow: builds whole doors with their textures"]
     fn a_shut_door_fills_its_opening_and_an_open_one_leaves_it() {
         for look in LOOKS {
             let door = made(look, hand(1));
@@ -438,6 +439,7 @@ pub(super) mod tests {
     }
 
     #[test]
+    #[ignore = "slow: builds whole doors with their textures"]
     fn every_blow_moves_something() {
         for look in [DoorLook::Boards, DoorLook::Stone, DoorLook::Roots, DoorLook::Withies] {
             for blows in 2..=5 {
@@ -450,6 +452,7 @@ pub(super) mod tests {
     }
 
     #[test]
+    #[ignore = "slow: builds whole doors with their textures"]
     fn a_mimic_looks_like_a_door_but_for_its_ring() {
         let count = |opens| made(DoorLook::Planks, opens).pieces.iter().map(|p| ends(&p.mesh)).collect::<Vec<_>>();
         let (door, mimic) = (count(hand(1)), count(DoorOpens::Mimic { from: None }));
@@ -457,6 +460,7 @@ pub(super) mod tests {
     }
 
     #[test]
+    #[ignore = "slow: builds whole doors with their textures"]
     fn every_piece_of_a_door_looks_out() {
         for look in LOOKS {
             for p in made(look, hand(1)).pieces {

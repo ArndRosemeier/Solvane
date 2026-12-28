@@ -144,7 +144,7 @@
   {"kind": "mark", "id": "thornwall/tally", "at": [1259.65, -7.56, -343.11], "yaw": -65, "name": "Scratched in the plaster · Ann. Wil. Old Peter. Joss. Tam, who is nine. She said a week", "label": "Read the scratched plaster", "on": "slab"},
   {"kind": "mark", "id": "tw_butlers_book", "at": [1326.54, 2.44, -387.9], "yaw": -15, "name": "Cellar book · For the last dinner: the 579, all of it. Pour for everyone. Pour for yourself", "label": "Read the cellar book", "on": "barrel"},
   {"kind": "mark", "id": "tw_cargo_list", "at": [1344.08, -3.56, -359.24], "yaw": -5, "name": "Cargo list · Out: six crates of glass. In: one chest of earth, warm to the touch", "label": "Read the cargo list", "on": "crate"},
-  {"kind": "mark", "id": "tw_open_tomb", "at": [1297.14, -4.56, -424.84], "yaw": -150, "name": "Maribel Thornwall · Beloved of her house and garden. Nobody ever cut the year", "label": "Read the open tomb", "on": "slab"},
+  {"kind": "mark", "id": "tw_open_tomb", "at": [1297.14, -4.56, -424.6], "yaw": -150, "name": "Maribel Thornwall · Beloved of her house and garden. Nobody ever cut the year", "label": "Read the open tomb", "on": "slab"},
   {"kind": "cache", "id": "tw_butlers_cache", "at": [1330.31, 2.44, -384.33], "name": "The Butler's Strongbox", "yaw": -239.0},
   {"kind": "cache", "id": "tw_landing_cache", "at": [1343.98, -3.56, -366.99], "name": "Cargo Nobody Fetched", "yaw": 31.0},
   {"kind": "cache", "id": "tw_boat_cellar_cache", "at": [1337.03, -3.56, -359.91], "name": "Chest of Warm Earth", "yaw": 41.0},

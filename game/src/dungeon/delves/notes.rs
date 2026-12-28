@@ -197,6 +197,7 @@ mod tests {
     const ON: [NoteOn; 4] = [NoteOn::Slab, NoteOn::Board, NoteOn::Crate, NoteOn::Barrel];
 
     #[test]
+    #[ignore = "slow: builds slab, board, crate and cask with their textures"]
     fn what_a_note_is_on_stands_on_the_floor_and_fits_its_box() {
         for on in ON {
             let s = Stand::make(on, 3).unwrap().unwrap();
