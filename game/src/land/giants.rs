@@ -77,7 +77,7 @@ pub(super) struct Giants(Vec<Giant>);
 impl Giants {
     /// Has what `rule` lays room at a point beside every giant's foot?
     pub fn room(&self, rule: &OpenRule, x: f32, z: f32) -> bool {
-        let tall = [FOREST.salt, GROVE.salt, LONE.salt, BANK.salt, SNAG.salt, STUMP.salt, LOG.salt];
+        let tall = [FOREST.salt, GROVE.salt, LONE.salt, BANK.salt, SNAG.salt, STUMP.salt, LOG.salt, understory::SMALL_TREES.salt];
         let keep = if tall.contains(&rule.salt) { ALONE_M } else { BARE_M };
         self.0.iter().all(|g| flat::dist(g.place.position, [x, z]) > keep * g.place.scale)
     }

@@ -11,7 +11,7 @@
   "areas/src/places.rs::ResolvedHabitatPocket::paint_at": 211,
   "areas/src/pockets.rs::plan_wayfinding": 153,
   "areas/src/world.rs::WorldMap::problems": 180,
-  "game/src/augment_ui.rs::AugmentUi::screen": 309,
+  "game/src/augment_ui.rs::AugmentUi::screen": 299,
   "game/src/bank_ui.rs::TradeUi::draw_bank": 201,
   "game/src/bar_ui.rs::BarUi::screen": 348,
   "game/src/cheat_ui.rs::CheatUi::library": 169,

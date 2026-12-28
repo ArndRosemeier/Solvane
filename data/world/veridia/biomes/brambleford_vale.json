@@ -120,6 +120,16 @@
     "talus_rocks": 0.0,
     "brush": 0.35,
     "sprigs": 0.3,
+    "understory": {
+      "amount": 0.9,
+      "kinds": ["bramble", "bluebell", "bluebell", "foxglove", "fly_agaric", "morel"],
+      "open_amount": 0.75,
+      "open": ["poppy", "poppy", "dandelion", "dandelion", "thistle", "foxglove"],
+      "shore_amount": 0.4,
+      "shore": ["cattail", "bogbean"],
+      "trees_amount": 0.25,
+      "trees": ["hazel"]
+    },
     "ferns": 0.2,
     "deadwood": 0.2
   },

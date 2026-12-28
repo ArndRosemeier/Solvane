@@ -77,6 +77,16 @@
     "talus_rocks": 0.0,
     "brush": 0.12,
     "sprigs": 0.09,
+    "understory": {
+      "amount": 1.0,
+      "kinds": ["bog_moss", "bog_moss", "cushion_moss", "bramble"],
+      "open_amount": 0.95,
+      "open": ["tussock_sedge", "tussock_sedge", "cotton_grass", "cotton_grass", "bog_moss", "sundew", "pitcher_plant", "bogbean"],
+      "shore_amount": 0.7,
+      "shore": ["cattail", "cattail", "tussock_sedge", "bogbean"],
+      "trees_amount": 0.2,
+      "trees": ["mangrove"]
+    },
     "ferns": 0.18,
     "deadwood": 0.55,
     "snags": 0.6,

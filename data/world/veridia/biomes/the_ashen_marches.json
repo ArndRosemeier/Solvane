@@ -77,6 +77,12 @@
     "talus_rocks": 0.3,
     "brush": 0.35,
     "sprigs": 0.3,
+    "understory": {
+      "amount": 0.5,
+      "kinds": ["morel", "cushion_moss"],
+      "open_amount": 0.35,
+      "open": ["sagebrush", "thistle", "feather_grass"]
+    },
     "ferns": 0.0,
     "deadwood": 0.7,
     "snags": 0.5,

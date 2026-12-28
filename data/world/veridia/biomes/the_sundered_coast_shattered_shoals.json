@@ -76,6 +76,10 @@
     "talus_rocks": 0.9,
     "brush": 0.45,
     "sprigs": 0.5,
+    "understory": {
+      "open_amount": 0.65,
+      "open": ["gorse", "heather", "heather", "thistle", "crowberry", "spinifex"]
+    },
     "monoliths": 0.0,
     "ruins": 1.0
   },

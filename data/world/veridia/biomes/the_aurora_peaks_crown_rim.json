@@ -77,6 +77,10 @@
     "outcrop_rocks": 0.49,
     "brush": 0.04,
     "sprigs": 0.03,
+    "understory": {
+      "open_amount": 0.35,
+      "open": ["saxifrage", "mountain_avens", "crowberry"]
+    },
     "ferns": 0.0,
     "ruins": 0.07
   },

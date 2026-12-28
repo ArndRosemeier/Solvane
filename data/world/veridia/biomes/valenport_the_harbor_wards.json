@@ -133,6 +133,10 @@
     "outcrop_rocks": 0.8,
     "brush": 0.6,
     "sprigs": 0.9,
+    "understory": {
+      "open_amount": 0.8,
+      "open": ["lavender", "lavender", "rockrose", "rockrose", "broom", "feather_grass", "aloe", "poppy"]
+    },
     "monoliths": 0.0,
     "avenues": 0.35,
     "avenue_tree": "cypress",
