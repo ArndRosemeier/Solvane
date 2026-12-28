@@ -1,4 +1,4 @@
-//! The augment book (K): the class's abilities on the left page, the chosen
+//! The augment book (K): learned class abilities on the left page, the chosen
 //! one on the right with the augments on it and those that fit. Hovering an
 //! augment shows what it does and the ability's new cast time and cost;
 //! "Apply" asks once more with the old and new side by side, then the host
@@ -19,6 +19,7 @@ use solvane_rules::augments::{is_rune_pick, pick_augment, pick_make, ranks, Augm
 use solvane_rules::inventory::{Goods, Inventory, Thing};
 use solvane_rules::data::{Ability, Rarity, Resource};
 use solvane_rules::Rules;
+use solvane_rules::sheet::Sheet;
 use crate::spell_card::{self, PetInfo};
 use crate::spell_text::{ability_details, costs, num, AbilityDetails};
 use std::path::{Path, PathBuf};
@@ -46,13 +47,14 @@ pub fn price_line(rules: &Rules, ab: &Ability, level: u32) -> String {
     format!("{cast}, {}", costs(rules, ab, level))
 }
 
-/// The class abilities a character of `level` has, unaugmented, in level order.
-pub fn abilities(rules: &Rules, class: &str, level: u32) -> Vec<Ability> {
+/// The sheet decides what is learned. Start previews from the class definitions
+/// so mastery and the draft are each applied once, without the current augments.
+pub fn abilities(rules: &Rules, class: &str, sheet: &Sheet) -> Vec<Ability> {
     rules.class(class).map_or(vec![], |c| {
         let mut v: Vec<Ability> = c
             .abilities
             .iter()
-            .filter(|a| a.level <= level)
+            .filter(|a| sheet.abilities.iter().any(|known| known.id == a.id))
             .cloned()
             .collect();
         v.sort_by_key(|a| a.level);
@@ -239,7 +241,8 @@ fn grade_color(grade: Rarity) -> Color32 {
 /// What the player sees of their own character, for the book.
 pub struct BookView<'a> {
     pub class: &'a str,
-    pub level: u32,
+    /// Use `abilities` for the book's list and rune shortcuts.
+    pub sheet: &'a Sheet,
     pub picks: &'a Picks,
     pub mastery: MasteryChoice,
     /// The runes in the bags, by kind with their count (`carried_runes`).
@@ -247,9 +250,6 @@ pub struct BookView<'a> {
     /// The change under way: ability, seconds left, seconds in all.
     pub busy: Option<(&'a str, f32, f32)>,
     pub fighting: bool,
-    /// The player's fight sheet, for the numbers in the spell descriptions
-    /// (their level and gear, before buffs).
-    pub sheet: Option<&'a solvane_rules::sheet::Sheet>,
 }
 
 /// The augment screens.
@@ -580,7 +580,7 @@ impl AugmentUi {
             "title",
             fade,
         );
-        let free = points_left(rules, v.class, v.level, v.picks, "", &[]);
+        let free = points_left(rules, v.class, v.sheet.level, v.picks, "", &[]);
         let pts = if free == 1 {
             "1 point to spend".to_string()
         } else {
@@ -603,6 +603,14 @@ impl AugmentUi {
         }
         self.scroll = self.scroll.clamp(0.0, max_scroll);
         self.scroll_shown += (self.scroll - self.scroll_shown) * (1.0 - (-dt * 12.0).exp());
+    }
+
+    fn select(&mut self, ability: Option<&Ability>, picks: &Picks) {
+        self.picked = ability.map(|a| a.id.clone());
+        self.draft = ability.and_then(|a| picks.get(&a.id)).cloned().unwrap_or_default();
+        self.focus = None;
+        self.flights.clear();
+        self.confirm = false;
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -644,12 +652,10 @@ impl AugmentUi {
             return;
         }
         self.title(ui, v, fade);
-        let mut abs = abilities(rules, v.class, v.level);
+        let mut abs = abilities(rules, v.class, v.sheet);
         if let Some(path) = v.mastery.current {
-            path.price_abilities(v.level, &mut abs);
+            path.price_abilities(v.sheet.level, &mut abs);
         }
-        let none: Vec<String> = vec![];
-        let have = |id: &str| v.picks.get(id).unwrap_or(&none).clone();
         if let Some(pick) = self.pending_rune.take() {
             let fits = |a: &Ability| rules.augment_fits(v.class, a, pick_augment(&pick)).is_ok();
             let on = (abs.iter())
@@ -657,9 +663,7 @@ impl AugmentUi {
                 .or_else(|| abs.iter().find(|a| fits(a)));
             if let Some(a) = on {
                 if self.picked.as_deref() != Some(a.id.as_str()) {
-                    self.picked = Some(a.id.clone());
-                    self.draft = have(&a.id);
-                    self.flights.clear();
+                    self.select(Some(a), v.picks);
                 }
                 self.focus = Some(pick);
                 self.focus_at = now;
@@ -670,9 +674,7 @@ impl AugmentUi {
             .as_ref()
             .is_none_or(|p| !abs.iter().any(|a| &a.id == p))
         {
-            self.picked = abs.first().map(|a| a.id.clone());
-            self.draft = self.picked.as_deref().map(have).unwrap_or_default();
-            self.confirm = false;
+            self.select(abs.first(), v.picks);
         }
 
         // The ability column: big icons, scrolled by the wheel when there are many.
@@ -710,7 +712,7 @@ impl AugmentUi {
                 style,
                 k,
             );
-            let n = have(&a.id).len();
+            let n = v.picks.get(&a.id).map_or(0, Vec::len);
             if n > 0 {
                 let t = if n == 1 {
                     "1 augment".to_string()
@@ -726,11 +728,7 @@ impl AugmentUi {
                 );
             }
             if hit.clicked && !picked {
-                self.picked = Some(a.id.clone());
-                self.draft = have(&a.id);
-                self.focus = None;
-                self.flights.clear();
-                self.confirm = false;
+                self.select(Some(a), v.picks);
             }
         }
         if self.scroll_shown > 0.05 {
@@ -760,9 +758,9 @@ impl AugmentUi {
         else {
             return;
         };
-        let old = have(&ab.id);
+        let old = v.picks.get(&ab.id).cloned().unwrap_or_default();
         let new_ab = with_picks(rules, v.class, &ab, &self.draft);
-        let left = points_left(rules, v.class, v.level, v.picks, &ab.id, &self.draft);
+        let left = points_left(rules, v.class, v.sheet.level, v.picks, &ab.id, &self.draft);
         if self.confirm {
             // The old-and-new panel alone over the backdrop.
             self.confirm_panel(ui, v, &ab, &old, new_ab.as_ref(), now, out);
@@ -798,7 +796,7 @@ impl AugmentUi {
         );
         let line = new_ab
             .as_ref()
-            .map_or("does not fit".to_string(), |a| price_line(rules, a, v.level));
+            .map_or("does not fit".to_string(), |a| price_line(rules, a, v.sheet.level));
         ui.label(
             lay.center + vec2(0.0, lay.orbit + 98.0),
             Align2::CENTER_CENTER,
@@ -943,14 +941,13 @@ impl AugmentUi {
             Rect::from_center_size(pos2(lay.center.x + i * (width + 10.), by), vec2(width, 44.))
         };
         let ready = changed && why.is_none() && valid;
-        let known = v.sheet.is_some_and(|s| s.abilities.iter().any(|a| a.id == ab.id));
         if ui
             .button(
                 ("aug-try", ab.id.as_str()),
                 button(-1.),
                 "Try in dojo",
                 ButtonKind::Normal,
-                ready && known,
+                ready,
             )
             .clicked
         {
@@ -1071,8 +1068,8 @@ impl AugmentUi {
             ("Cast", cast_text(&base), after.as_ref().map(cast_text)),
             (
                 "Cost",
-                costs(rules, &base, v.level),
-                after.as_ref().map(|a| costs(rules, a, v.level)),
+                costs(rules, &base, v.sheet.level),
+                after.as_ref().map(|a| costs(rules, a, v.sheet.level)),
             ),
         ] {
             ui.label(pos2(x, y), Align2::LEFT_CENTER, name, "stat");
@@ -1133,15 +1130,14 @@ impl AugmentUi {
             ab.id,
             self.draft,
             (shown_ab.cast, shown_ab.costs.len(), v.mastery.current.map(|path| &path.id)),
-            v.sheet
-                .map(|s| (s.level, s.weapon_dps.to_bits(), s.spell_power.to_bits(), s.attack_power.to_bits()))
+            (v.sheet.level, v.sheet.weapon_dps.to_bits(), v.sheet.spell_power.to_bits(), v.sheet.attack_power.to_bits())
         );
         if self.details.as_ref().is_none_or(|(k, _)| k != &key) {
             let same_ability = self.details.as_ref().is_some_and(|(_, d)| d.id == ab.id);
             if !same_ability {
                 self.detail_scroll = 0.0;
             }
-            self.details = Some((key, ability_details(rules, shown_ab, v.sheet)));
+            self.details = Some((key, ability_details(rules, shown_ab, Some(v.sheet))));
         }
         let Some((_, d)) = &self.details else { return };
         ui.label(
@@ -1175,7 +1171,7 @@ impl AugmentUi {
                 // The pet as the picks being edited would make it.
                 let boon = rules.pet_boon(v.class, ab, &self.draft).ok();
                 self.pet_info
-                    .open(rules, &p, v.level, Some(v.class), boon.as_ref());
+                    .open(rules, &p, v.sheet.level, Some(v.class), boon.as_ref());
             }
         }
         ui.paragraph(pos2(x, r.max.y - 38.0), w, hint, "quiet");
@@ -1253,7 +1249,7 @@ impl AugmentUi {
             let (t, c) = changed(cast_text(a), cast_text(&now_ab));
             ui.label_colored(pos2(cx, y), Align2::CENTER_CENTER, &t, "stat_value", c);
             y += 28.0;
-            let (t, c) = changed(costs(rules, a, v.level), costs(rules, &now_ab, v.level));
+            let (t, c) = changed(costs(rules, a, v.sheet.level), costs(rules, &now_ab, v.sheet.level));
             ui.label_colored(pos2(cx, y), Align2::CENTER_CENTER, &t, "stat_value", c);
             y += 30.0;
             let names = match picks_text(rules, &picks).as_str() {
@@ -1329,10 +1325,16 @@ mod tests {
         solvane_rules::test_rules()
     }
 
+    fn paladin_book(r: &Rules) -> Vec<Ability> {
+        let gear = solvane_rules::sheet::GearSpec { ilvl: 10, rarity: Rarity::Uncommon };
+        let sheet = r.player_sheet("paladin", "human", 10, gear, "normal").unwrap();
+        abilities(r, "paladin", &sheet)
+    }
+
     #[test]
     fn the_book_prices_and_counts_like_the_rules() {
         let r = rules();
-        let abs = abilities(r, "paladin", 10);
+        let abs = paladin_book(r);
         assert!(abs.iter().all(|a| a.level <= 10) && abs.len() >= 4);
         let smite = abs.iter().find(|a| a.id == "sun_lance_smite").unwrap();
         let fits = fitting(r, "paladin", smite);
@@ -1377,7 +1379,7 @@ mod tests {
     #[test]
     fn the_tray_offers_free_augments_and_carried_runes_only() {
         let r = rules();
-        let abs = abilities(r, "paladin", 10);
+        let abs = paladin_book(r);
         let smite = abs.iter().find(|a| a.id == "sun_lance_smite").unwrap();
         let rare = r.graded_rune("searing", 10, Rarity::Rare).unwrap();
         let foreign = (r.augments.augments.iter())

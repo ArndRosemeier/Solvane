@@ -94,7 +94,7 @@ fn path_card(ui: &SkinUi, v: &BookView, panel: Rect, path: &MasteryDef) -> bool 
     ui.paragraph(pos2(x, at.y + 65.), width, &path.name, "heading");
     for (i, tier) in path.tiers.iter().enumerate() {
         let y = at.y + 138. + i as f32 * 145.;
-        let open = tier.level <= v.level;
+        let open = tier.level <= v.sheet.level;
         let level = match (active, open) {
             (true, true) => format!("Level {} · active", tier.level),
             (_, false) => format!("Level {} · locked", tier.level),

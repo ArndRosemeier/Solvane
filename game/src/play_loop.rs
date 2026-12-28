@@ -5379,18 +5379,17 @@ impl PlayLoop {
             let runes = solvane_game::augment_ui::carried_runes(rules, &p.inventory);
             let v = solvane_game::augment_ui::BookView {
                 class: &p.inventory.owner.class,
-                level: p.kit.level,
+                sheet: host.fight().unit(p.unit).sheet(),
                 picks: &p.kit.augments,
                 mastery: host.mastery_choice(who),
                 runes: &runes,
                 busy: (p.respec.as_ref())
                     .map(|r| (r.ability.as_str(), (r.done_at - t).max(0.0), r.seconds)),
                 fighting: host.fight().unit(p.unit).engaged(),
-                sheet: Some(host.fight().unit(p.unit).sheet()),
             };
             let mut intents = aug_ui.draw(frame, &v);
             if !aug_ui.open {
-                let sheet = host.fight().unit(p.unit).sheet();
+                let sheet = v.sheet;
                 let icons: Vec<Option<String>> = (sheet.abilities.iter())
                     .map(|a| combat_hud.icon(&kit.class, &a.id))
                     .collect();
@@ -5423,7 +5422,8 @@ impl PlayLoop {
             }
             if aug_demo {
                 let from = *aug_demo_from.get_or_insert(now);
-                let first = abilities_first(rules, v.class);
+                let first = solvane_game::augment_ui::abilities(rules, v.class, v.sheet)
+                    .first().map_or(String::new(), |a| a.id.clone());
                 // Priced augments are runes (0.495): a Searing rune goes
                 // into the bags, and the book sets it into the first ability.
                 let rune = v.runes.iter().find_map(|(g, _)| {

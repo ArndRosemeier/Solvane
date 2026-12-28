@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 1.010 (2026-12-28)
+
+- The Augments book and its rune shortcuts now offer only powers you have
+  learned. A new power appears as soon as you learn it from your guild master.
+
 ## 1.009 (2026-12-28)
 
 - **The stairs in Cinderwick's inn can be used** (Engine 0.627), and so can those in every other open house. Unseen
