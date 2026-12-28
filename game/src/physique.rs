@@ -30,6 +30,11 @@ pub fn weights(look: &Look) -> [f32; 5] {
     })
 }
 
+/// Sorts looks so that those of one build come one after the other.
+pub(crate) fn by_build(look: &Look) -> [i32; 5] {
+    weights(look).map(|w| (w * 1000.0) as i32)
+}
+
 pub fn set(look: &mut Look, values: [f32; 5]) {
     for (key, value) in KEYS.into_iter().zip(values) {
         if value.abs() < 0.001 {
@@ -62,6 +67,10 @@ pub(crate) struct Fit {
     values: [f32; 5],
 }
 impl Fit {
+    /// Whether both make the same build of one body.
+    pub(crate) fn same(a: Option<Self>, b: Option<Self>) -> bool {
+        a.map(|f| f.values) == b.map(|f| f.values)
+    }
     pub(crate) fn for_player(model: &AnimatedModel, look: &Look) -> EngineResult<Option<Self>> {
         let values = weights(look);
         if values == [0.; 5] {
