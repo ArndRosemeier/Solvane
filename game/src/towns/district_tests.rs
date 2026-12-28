@@ -77,7 +77,7 @@ fn from_market_to_every_hold_and_back() -> EngineResult<()> {
         let plan = towns.plan_of(id).unwrap();
         let (market, _) = crate::gate::market_spot(&plan.plan).unwrap();
         let m = market.map(|x| x as f32);
-        let map = towns.walk_at(m).expect("market walk");
+        let map = towns.walk_at([m[0], land.height(m[0], m[1]), m[1]]).expect("market walk");
         assert!(
             map.path(m, [entry.x, entry.z], 500_000).is_some(),
             "{id}: market to ramp"

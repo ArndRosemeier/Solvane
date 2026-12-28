@@ -1,4 +1,4 @@
-# Wild plants in every region (Solvane 1.016)
+# Wild plants in every region (Solvane 1.017)
 
 Fifty-one kinds of Engine's `wild_plant_model`, laid by `game/src/land/understory.rs` from
 `scatter.understory` of each region's recipe: on the woods' floor (`kinds`), in the sun (`open`), at fresh

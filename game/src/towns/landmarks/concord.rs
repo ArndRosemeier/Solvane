@@ -6,6 +6,7 @@ use super::stonework::taper;
 use super::{beam, span, Art};
 use crate::land::{add_arch, add_box};
 use engine::prelude::*;
+use engine::solids::Solid;
 use engine::texgen::MedievalLayer;
 use solvane_areas::continent::Continent;
 use solvane_areas::noise::Rng;
@@ -26,6 +27,8 @@ const HALF: f32 = 6.;
 const PIER: f32 = 3.2;
 const SPRING: f32 = 21.;
 const APRON: f32 = 2. * BAY;
+/// The pilots' stair in the west and the gallery in the east reach less far from the middle.
+const ASIDE: f32 = 26.;
 
 /// Mutate only via Concord::find. No per-frame terrain sampling on the bridge.
 #[derive(Clone, Copy)]
@@ -123,6 +126,19 @@ impl Concord {
     pub(in crate::towns) fn covers(self, x: f32, z: f32, margin: f32) -> bool {
         (x - self.foot.x).abs() < HALF + 1.5 + margin
             && (self.foot.z - 3. - margin..=self.landing.z + 3. + margin).contains(&z)
+    }
+
+    /// Where feet can go on the crossing: the road, the pilots' stair and the fitters' gallery,
+    /// each cut off at its edge.
+    pub(in crate::towns) fn walk_map(self, art: &Art) -> crate::nav::WalkMap {
+        let (w, e) = (self.foot.x - ASIDE, self.foot.x + ASIDE);
+        let laid = art.outposts.iter().flatten().filter(|(at, _)| at.pitch_degrees.abs() <= 1.);
+        let laid = laid.map(|(at, half)| Solid::cuboid(at.position, *half, at.yaw_degrees));
+        let solids = laid.chain(art.bodies().copied()).filter(|s| {
+            let (a, b) = s.bounds_xz();
+            b.x > w && a.x < e && b.y > self.foot.z && a.y < self.landing.z
+        });
+        crate::nav::WalkMap::decks([w, self.foot.z, e, self.landing.z], solids, |x, z| self.deck(x, z))
     }
 
     pub(in crate::towns) fn floor(self, [x, y, z]: [f32; 3]) -> Option<f32> {
@@ -513,7 +529,6 @@ impl Section<'_> {
 mod tests {
     use super::*;
     use engine::settlement::solids::SolidBox;
-    use engine::solids::Solid;
     use crate::towns::{MapTowns, NEAR_M};
 
     fn sample() -> Concord {
@@ -620,6 +635,36 @@ mod tests {
         assert_eq!(towns.camp_floor(strongbox.x, strongbox.z, Some(24.)).unwrap(), span.deck(strongbox.x, strongbox.z).unwrap());
         refuge::check_walk(span, &towns, &cover);
         refuge::walk(span, &towns, &cover, span.gap(), mended::route());
+        check_ways(span, &span.walk_map(&art));
+    }
+
+    /// Pets and mobs find every way down from the road and never step off its edge.
+    fn check_ways(span: Concord, map: &crate::nav::WalkMap) {
+        let flat = |p: Vec3| [p.x, p.z];
+        let road = |s: f32| Vec3::new(span.foot.x - 2., span.deck(span.foot.x - 2., span.foot.z + s).unwrap(), span.foot.z + s);
+        let nest = span.gap() + Vec3::new(14., 24., 59.);
+        for (name, from, to) in [
+            ("the whole road", road(1.), road(LENGTH - 1.)),
+            ("the nest", road(200.), nest),
+            ("the strongbox", road(300.), span.strongbox()),
+            ("the dial", road(300.), Vec3::from_array(span.dial())),
+        ] {
+            assert_eq!(map.on_deck(from.to_array()), Some(true));
+            for (a, b) in [(from, to), (to, from)] {
+                let path = map.path(flat(a), flat(b), 200_000).unwrap_or_else(|| panic!("no way: {name}"));
+                let mut at = flat(a);
+                for p in path {
+                    for i in 0..=40 {
+                        let [x, z] = [0, 1].map(|k| at[k] + (p[k] - at[k]) * i as f32 / 40.);
+                        assert!(span.deck(x, z).is_some(), "over the edge at {x} {z} on the way: {name}");
+                    }
+                    at = p;
+                }
+            }
+        }
+        // Straight over the rail to the nest is no way, and the sea under it is not on the map.
+        assert!(!map.clear(flat(road(219.)), flat(nest)));
+        assert_eq!(map.on_deck(nest.with_y(span.sea).to_array()), Some(false));
     }
 
     #[test]

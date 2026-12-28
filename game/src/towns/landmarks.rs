@@ -653,7 +653,6 @@ impl Art {
     }
 
     /// The bodies `close_gaps` read off its fixed parts.
-    #[cfg(test)]
     fn bodies(&self) -> impl Iterator<Item = &Solid> {
         let fixed = self.meshes.iter().filter_map(|(pieces, _, _)| match pieces {
             Pieces::Fixed(parts) => Some(parts),
