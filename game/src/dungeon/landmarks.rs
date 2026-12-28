@@ -297,8 +297,10 @@ pub(super) struct Art {
     pub until: Vec<(Live, &'static str)>,
     /// What flies at its falls of lava.
     pub drops: Vec<super::embers::Embers>,
-    /// Water that falls into its pools.
+    /// Water that falls: into its pools, or onto a wheel.
     pub falls: Vec<engine_waterfalls::Waterfall>,
+    /// Water that stands or runs in troughs, beside the pools of its file.
+    pub waters: Vec<StillWater>,
     /// Its fires.
     pub beds: Vec<Bed>,
     /// Its flames of a colour of their own: no coals, no smoke, no sound.

@@ -4,7 +4,7 @@ use super::{glow, place, weather, View, Y, Z};
 use crate::dungeon::spill::{Prepared, Spill};
 use crate::towns::landmarks::beam;
 use engine::prelude::*;
-use engine_waterfalls::{Waterfall, WaterfallMaterial};
+use engine_waterfalls::{Ends, Waterfall, WaterfallMaterial};
 use std::sync::Arc;
 
 const X: Vec3 = Vec3::X;
@@ -14,13 +14,13 @@ const LIP: Vec3 = Vec3::new(-1.48, -0.91, 4.65);
 fn spill(v: View) -> Waterfall {
     let lip = v.sill + LIP;
     Waterfall {
-        ends: engine_waterfalls::Ends::POOLS,
         lip,
         direction: Vec2::NEG_X,
         width: 1.05,
         drop_m: lip.y - v.floor,
         speed: 1.37,
         seed: 3442,
+        ends: Ends::POOLS,
     }
 }
 

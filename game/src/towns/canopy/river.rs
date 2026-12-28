@@ -1,7 +1,7 @@
 //! One still pool per shelf. Each sheet contributes a wake in world
 //! coordinates and lands on the same water level the swimmer queries.
 use super::*;
-use engine_waterfalls::Waterfall;
+use engine_waterfalls::{Ends, Waterfall};
 use solvane_areas::continent::canopy::{Drop, FALLS, MOUTH, SOURCE};
 
 pub(super) fn sheets(g: Grove, l: Drop, seed: u32) -> impl Iterator<Item = Waterfall> {
@@ -16,13 +16,13 @@ pub(super) fn sheets(g: Grove, l: Drop, seed: u32) -> impl Iterator<Item = Water
         .flatten()
         .enumerate()
         .map(move |(i, (a, b))| Waterfall {
-            ends: engine_waterfalls::Ends::POOLS,
             lip: Vec3::new(g.center(z) + (a + b) * 0.5, g.level(z), z),
             drop_m: l.height,
             direction: Vec2::NEG_Y,
             width: b - a,
             speed: l.speed * if i == 0 { 1. } else { 0.72 },
             seed: seed + i as u32,
+            ends: Ends::POOLS,
         })
 }
 

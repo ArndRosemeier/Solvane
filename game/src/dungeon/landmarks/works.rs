@@ -6,6 +6,7 @@ use super::forms::dimmed;
 use super::hewn::{axes, block, stone_of, SPLIT};
 use super::room::Room;
 use super::*;
+use engine_waterfalls::{Ends, Waterfall};
 use solvane_areas::noise::{fbm2, Rng};
 
 /// How far apart the samples lie that tell which way a wall faces, m.
@@ -38,6 +39,27 @@ impl Foot {
         p.position = p.to_matrix().transform_point3(self.at);
         p.with_yaw_deg(room.place().yaw_degrees + flat::yaw_of(self.out))
     }
+}
+
+/// Where falling water lands.
+pub(super) enum Onto<'a> {
+    /// In the dungeon's pool of this id.
+    Pool(&'a str),
+    /// On something that holds none, so many metres down: a wheel, a ledge.
+    Solid(f32),
+}
+
+/// Water over a lip, in the metres of its room.
+pub(super) struct Stream<'a> {
+    pub lip: Vec3,
+    /// Level: the way it leaves the lip.
+    pub dir: Vec3,
+    pub width: f32,
+    pub speed: f32,
+    /// Whether water runs up to the lip (a trough), or the stream begins in
+    /// the air: out of a wheel's buckets, through a gap between planks.
+    pub fed: bool,
+    pub onto: Onto<'a>,
 }
 
 impl<'a> Works<'a> {
@@ -88,24 +110,31 @@ impl<'a> Works<'a> {
         }
     }
 
-    /// Water over the lip `lip` (in the room's metres) along `dir`, down to
-    /// the level of the dungeon's pool `pool`.
-    pub fn pour(&mut self, room: &Room, pool: &str, [lip, dir]: [Vec3; 2], width: f32, speed: f32) -> EngineResult<()> {
-        let level = (self.w.file().pools.iter().find(|p| p.id == pool))
-            .ok_or_else(|| super::super::bad(format!("no pool {pool} to pour into")))?
-            .level;
+    /// Let water fall in `room`. The fall comes back in world metres, for
+    /// what stands behind its lip to be joined to it.
+    pub fn pour(&mut self, room: &Room, stream: Stream) -> EngineResult<Waterfall> {
         let at = room.place().to_matrix();
-        let (lip, dir) = (at.transform_point3(lip), at.transform_vector3(dir));
-        self.art.falls.push(engine_waterfalls::Waterfall {
-            ends: engine_waterfalls::Ends::POOLS,
+        let (lip, dir) = (at.transform_point3(stream.lip), at.transform_vector3(stream.dir));
+        let (drop_m, pool_below) = match stream.onto {
+            Onto::Solid(drop_m) => (drop_m, false),
+            Onto::Pool(pool) => {
+                let level = (self.w.file().pools.iter().find(|p| p.id == pool))
+                    .ok_or_else(|| super::super::bad(format!("no pool {pool} to pour into")))?
+                    .level;
+                (lip.y - level, true)
+            }
+        };
+        let fall = Waterfall {
             lip,
             direction: Vec2::new(dir.x, dir.z),
-            width,
-            drop_m: lip.y - level,
-            speed,
+            width: stream.width,
+            drop_m,
+            speed: stream.speed,
             seed: self.rng.next_u64() as u32,
-        });
-        Ok(())
+            ends: Ends { pool_above: stream.fed, pool_below },
+        };
+        self.art.falls.push(fall);
+        Ok(fall)
     }
 
     pub fn light(&mut self, lamp: Lamp) {
@@ -320,40 +349,4 @@ pub(super) fn doorway(
     }
     let c = dir * (depths[0].min(depths[1]) + 0.1) + Y * (y + high + 0.36);
     block(&mut m.stone, c, axes, Vec3::new(jamb + 0.95, 0.44, 0.58), tints[0], SPLIT, rng)
-}
-
-/// A sheet of water that leaves `lip` along `dir` and falls `drop` metres.
-pub(super) fn falling(m: &mut Mesh, lip: Vec3, dir: Vec3, wide: f32, reach: f32, drop: f32) -> EngineResult<()> {
-    const DOWN: usize = 12;
-    const ACROSS: usize = 6;
-    let side = dir.cross(Y);
-    let at = |i: usize, j: usize| {
-        let (u, t) = (i as f32 / ACROSS as f32 * 2. - 1., j as f32 / DOWN as f32);
-        // It narrows as it falls and bulges in its middle.
-        let across = side * u * wide * 0.5 * (1. - 0.18 * t);
-        lip + across + dir * (reach * t + 0.12 * (1. - u * u)) - Y * drop * t * t
-    };
-    for turn in [false, true] {
-        let mut ids = vec![];
-        for j in 0..=DOWN {
-            for i in 0..=ACROSS {
-                let p = at(i, j);
-                let id = m.add_point(p)?;
-                m.set_point_uv(id, [i as f32 / ACROSS as f32 * wide, p.y - lip.y + drop])?;
-                ids.push(id);
-            }
-        }
-        for j in 0..DOWN {
-            for i in 0..ACROSS {
-                let k = j * (ACROSS + 1) + i;
-                let [a, b, c, d] = [ids[k], ids[k + 1], ids[k + ACROSS + 2], ids[k + ACROSS + 1]];
-                if turn {
-                    m.add_quad(d, c, b, a)?;
-                } else {
-                    m.add_quad(a, b, c, d)?;
-                }
-            }
-        }
-    }
-    Ok(())
 }

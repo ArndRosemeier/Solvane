@@ -1,5 +1,5 @@
 use super::*;
-use engine_waterfalls::{ActiveFall, PreparedFall};
+use engine_waterfalls::{ActiveFall, Ends, PreparedFall};
 use foundry::{brass, hot, metal, shine, Foundry};
 use machinery::*;
 
@@ -39,13 +39,13 @@ impl Parts {
         let solids = std::mem::take(&mut hall.solids);
         let lamps = std::mem::take(&mut hall.lamps);
         let fall = Waterfall {
-            ends: engine_waterfalls::Ends::POOLS,
             lip: origin + v(11., 15., -16.),
             direction: Vec2::Y,
             width: 3.6,
             drop_m: 27.1,
             speed: 1.04,
             seed: 147,
+            ends: Ends::POOLS,
         }
         .prepare()?;
         Ok(Self {
