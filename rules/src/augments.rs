@@ -513,6 +513,17 @@ impl Rules {
         Ok(def)
     }
 
+    /// The abilities of `class` that take augment `aug`, in the order they
+    /// are learned, those of later levels too: what a rune is worth to that class.
+    pub fn abilities_for(&self, class: &str, aug: &str) -> Vec<&Ability> {
+        let mut out: Vec<&Ability> = (self.classes.get(class).into_iter())
+            .flat_map(|c| &c.abilities)
+            .filter(|a| self.augment_fits(class, a, aug).is_ok())
+            .collect();
+        out.sort_by_key(|a| a.level);
+        out
+    }
+
     /// How strong a rune is: its level's strength times its grade's.
     pub fn rune_strength(&self, make: RuneMake) -> f32 {
         let r = &self.augments.runes;
