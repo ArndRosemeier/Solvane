@@ -26,7 +26,7 @@ fn room() -> (Host, UnitId) {
 
 fn step(h: &mut Host) {
     h.tick();
-    crate::standalone::move_mobs(h, 1. / TICK_HZ, &|_, _| -22.);
+    crate::standalone::move_mobs(h, 1. / TICK_HZ, &|_, _| solvane_rules::fight::Depths::dry(-22.));
 }
 
 fn fighter(h: &mut Host, at: Pos) -> PlayerId {

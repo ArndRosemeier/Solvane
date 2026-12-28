@@ -61,6 +61,8 @@ struct Arms {
 }
 
 pub mod mirror;
+mod depths;
+pub use depths::{Depths, PET_TALL_M};
 mod recovery;
 #[cfg(test)]
 mod recovery_tests;
@@ -101,6 +103,10 @@ pub trait Space: Send + Sync {
     /// Floor at a walking pet's new horizontal position.
     fn ground_y(&self, pos: Pos) -> f32 {
         pos[1]
+    }
+    /// How low and how high the feet of a body `tall` metres high can be here.
+    fn depths(&self, pos: Pos, _tall: f32) -> Depths {
+        Depths::dry(self.ground_y(pos))
     }
     fn sees(&self, _from: Pos, _to: Pos) -> bool {
         true
@@ -2042,7 +2048,9 @@ impl<'r> Fight<'r> {
         p[2] += dir[2] * by;
         if u.owner.is_some() {
             if let Some(space) = &self.space {
-                p[1] = space.ground_y(*p);
+                // In water it keeps its depth (`pet_dives` changes it).
+                let water = space.depths(*p, PET_TALL_M);
+                p[1] = p[1].clamp(water.ground, water.float);
             }
         }
     }
@@ -4797,6 +4805,7 @@ impl<'r> Fight<'r> {
         let Some(t) = self.units[id].target.filter(|t| self.units[*t].alive) else {
             return;
         };
+        self.pet_dives(id);
         let d = self.distance(id, t);
         let b = &self.units[id].sheet.behaviour;
         let mut want = b.preferred_range.max(0.5);
@@ -4812,7 +4821,9 @@ impl<'r> Fight<'r> {
         if self.kites(id, t) && impaired && d < want - 0.5 {
             self.shift(id, dir, -speed.min(want - d));
         } else if d > want {
-            self.shift(id, dir, speed.min(d - want + 0.1));
+            // Over or under its foe it stops: past it, it would shake to and fro.
+            let (a, b) = (self.units[id].pos, self.units[t].pos);
+            self.shift(id, dir, speed.min(d - want + 0.1).min(solvane_base::flat::dist(a, b)));
         }
     }
 

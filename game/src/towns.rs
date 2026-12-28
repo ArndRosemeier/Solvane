@@ -53,6 +53,7 @@ use engine::settlement::town::{
 };
 use engine::settlement::town_wall::beacons;
 use engine::settlement::town_wall::Rampart;
+use solvane_rules::fight::Depths;
 use solvane_areas::continent::Continent;
 use solvane_areas::height_memo::Remembered;
 use solvane_areas::world::{Architecture, Place, TownCulture, WorldMap};
@@ -793,8 +794,31 @@ impl MapTowns {
             .unwrap_or_else(|| crate::dungeon::body_y(&self.land, x, z, y, tall))
     }
 
-    /// A mob can live on a perch above the terrain, swim at the surface
-    /// or hunt along the bottom. The standalone host uses the same floor.
+    /// How low and how high the feet of a body `tall` metres high can be: on the
+    /// ground and afloat ([`Self::body_y`]).
+    pub fn depths(&self, [x, y, z]: [f32; 3], tall: f32) -> Depths {
+        let _kept = self.ground.scope();
+        match self.raised_floor([x, y, z], Some(tall)) {
+            Some(float) => {
+                let ground = self.raised_floor([x, y, z], None).unwrap_or(float);
+                Depths { ground: ground.min(float), float }
+            }
+            None => crate::dungeon::depths(&self.land, x, z, y, tall),
+        }
+    }
+
+    /// [`Self::depths`] for a mob, which may stand on a perch.
+    pub fn mob_depths(&self, mob: &crate::host::Mob, feet: [f32; 3], tall: f32) -> Depths {
+        let water = self.depths(feet, tall);
+        if mob.seabed {
+            return water;
+        }
+        let float = standing_y(mob, feet, water.float);
+        Depths { ground: water.ground.min(float), float }
+    }
+
+    /// Where a mob rests. It can live on a perch above the terrain, swim at the surface
+    /// or wait along the bottom. In a fight it leaves that height (`Host::mob_depth`).
     pub fn mob_y(&self, mob: &crate::host::Mob, feet: [f32; 3], tall: f32) -> f32 {
         if mob.seabed {
             return self.ground_under(feet);

@@ -23,6 +23,7 @@ use crate::game_server::GameServer;
 use crate::host::overland::{OverlandStreamer, MAX_CELLS_PER_TICK};
 use crate::host::{Host, Mob, TICK_HZ};
 use crate::intent::PlayerId;
+use solvane_rules::fight::Depths;
 use solvane_rules::save::{now_s, CharacterSave, SaveDir, WorldSave};
 use std::io::Write;
 use std::sync::mpsc::{channel, Receiver};
@@ -30,6 +31,8 @@ use std::time::{Duration, Instant};
 
 /// How far above its feet a moving mob looks for the floor (steps, slopes).
 pub const STEP_M: f32 = 0.6;
+/// The nominal height of a mob: the server has no models to measure.
+pub const TALL_M: f32 = 1.6;
 /// How often the world is saved while the server runs.
 pub const SAVE_EVERY: Duration = Duration::from_secs(120);
 /// How often the console says how the server is doing.
@@ -37,14 +40,14 @@ const REPORT_EVERY: Duration = Duration::from_secs(60);
 /// Between two ticks, how long a player's voice may wait to be passed on.
 const VOICES_EVERY: Duration = Duration::from_millis(4);
 
-/// Where this mob stands at `[x, y, z]`, including its own buoyancy.
-pub type Ground = Box<dyn Fn(&Mob, [f32; 3]) -> f32>;
+/// The floor under this mob at `[x, y, z]` and where it floats there.
+pub type Ground = Box<dyn Fn(&Mob, [f32; 3]) -> Depths>;
 /// Where a joining player stands.
 pub type ArriveFn = Box<dyn Fn(&Host, PlayerId, &CharacterSave) -> ([f32; 3], f32)>;
 
 /// Moves every awake mob that has an order for `dt` seconds, onto the floor
 /// under it (`ground`); nothing solid stops it (see the module's notes).
-pub fn move_mobs(h: &mut Host, dt: f32, ground: &dyn Fn(&Mob, [f32; 3]) -> f32) {
+pub fn move_mobs(h: &mut Host, dt: f32, ground: &dyn Fn(&Mob, [f32; 3]) -> Depths) {
     let units: Vec<_> = h.awake_mobs().iter().copied().collect();
     for u in units {
         let Some(o) = h.mob_order(u, dt) else {
@@ -54,9 +57,10 @@ pub fn move_mobs(h: &mut Host, dt: f32, ground: &dyn Fn(&Mob, [f32; 3]) -> f32) 
         let mut f = o.teleport.unwrap_or(m.feet);
         f[0] += o.velocity[0] * dt;
         f[2] += o.velocity[2] * dt;
-        // A mob that stands still keeps its ground.
-        if f[0] != m.feet[0] || f[2] != m.feet[2] || o.teleport.is_some() {
-            f[1] = ground(m, [f[0], f[1] + STEP_M, f[2]]);
+        // A mob that stands still keeps its ground, unless it swims.
+        if m.depth_due() || f[0] != m.feet[0] || f[2] != m.feet[2] || o.teleport.is_some() {
+            let water = ground(m, [f[0], f[1] + STEP_M, f[2]]);
+            f[1] = h.mob_depth(u, f[1], TALL_M, water, o.teleport.is_none().then_some(dt));
         }
         h.report_mob(u, f, false);
     }

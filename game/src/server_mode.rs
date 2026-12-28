@@ -122,8 +122,7 @@ fn build(rules: &'static Rules, args: &ServerArgs) -> EngineResult<ServerLoop> {
     let server = open(rules, args, &mut host)?;
     let ground = {
         let towns = map_towns.clone();
-        // Use the nominal swimming height when the server has no model.
-        move |mob: &solvane_game::host::Mob, at| towns.mob_y(mob, at, 1.6)
+        move |mob: &solvane_game::host::Mob, at| towns.mob_depths(mob, at, solvane_game::standalone::TALL_M)
     };
     let arrive = {
         let towns = map_towns.clone();
