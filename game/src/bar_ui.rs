@@ -65,7 +65,6 @@ pub struct BarUi {
     demo_step: u8,
     /// A drag the demo shows: what, from, to, when it began.
     demo_drag: Option<(String, Pos2, Pos2, f32)>,
-    pastimes: bool,
     /// The design width last drawn (the height is 900).
     width: f32,
     /// An ability right-clicked: the game opens its dialog (taken once).
@@ -126,20 +125,13 @@ fn ease_out(k: f32) -> f32 {
     1.0 - (1.0 - k).powi(3)
 }
 
-/// What the help card says of the abilities on no bar: those of the list, then
-/// the pastimes, which are on a page of their own.
+/// All learned powers without a slot, including ones the player removed.
 pub(crate) fn off_the_bars(abilities: &[Arc<Ability>], bars: &ActionBars) -> Vec<String> {
-    let names = |pastime: bool| {
-        let off: Vec<&str> = (abilities.iter())
-            .filter(|a| a.pastime() == pastime && bars.find(&a.id).is_none())
-            .map(|a| a.name.as_str())
-            .collect();
-        (!off.is_empty()).then(|| off.join(", "))
-    };
-    let mut lines = vec![];
-    lines.extend(names(false).map(|n| format!("Not on a bar: {n}")));
-    lines.extend(names(true).map(|n| format!("On the Pastimes page: {n}")));
-    lines
+    let names: Vec<_> = abilities.iter()
+        .filter(|a| bars.find(&a.id).is_none())
+        .map(|a| a.name.as_str())
+        .collect();
+    if names.is_empty() { vec![] } else { vec![format!("Not on a bar: {}", names.join(", "))] }
 }
 
 fn numeral(bar: usize) -> &'static str {
@@ -164,7 +156,6 @@ impl BarUi {
             last_t: 0.0,
             demo_step: 0,
             demo_drag: None,
-            pastimes: false,
             width: 1600.0,
             ask: None,
         })
@@ -302,7 +293,9 @@ impl BarUi {
                 .and_then(|i| v.icons.get(i).cloned().flatten())
         };
 
-        let list_items = self.pages(ui, &lay, v);
+        // Keep the original indices paired with their icons.
+        let mut list_items: Vec<_> = (0..v.abilities.len()).collect();
+        list_items.sort_by_key(|&i| v.abilities[i].level);
         // Title (with the key that opens it) and what to do.
         ui.label_faded(
             pos2(60.0, 52.0),
@@ -313,12 +306,10 @@ impl BarUi {
         );
         let line = if locked {
             "Your bars are locked while you are fighting".to_string()
-        } else if self.pastimes {
-            "Pick a pastime to use it here or drag it to a slot".to_string()
         } else if self.picked.is_some() {
-            "Now click a slot for it (or drag it there)".to_string()
+            "Use the selected power or click a slot to place it".to_string()
         } else {
-            "Two bars of eight: drag an ability onto a slot".to_string()
+            "Select a power to use it or drag it to a slot".to_string()
         };
         ui.label_colored(
             pos2(62.0, 92.0),
@@ -651,39 +642,14 @@ impl BarUi {
         changed
     }
 
-    /// Keep the original indices so filtering never puts the wrong picture on a spell.
-    fn pages(&mut self, ui: &SkinUi, lay: &Layout, v: &BarView) -> Vec<usize> {
-        let count = v.abilities.iter().filter(|a| a.pastime()).count();
-        if count == 0 {
-            self.pastimes = false;
-        } else {
-            for (show, label) in [(false, "Abilities".to_string()), (true, format!("Pastimes ({count})"))] {
-                let x = lay.arc_c.x + if show { 95.0 } else { -95.0 };
-                let rect = Rect::from_center_size(pos2(x, 176.0), vec2(175.0, 44.0));
-                let kind = if self.pastimes == show { ButtonKind::Primary } else { ButtonKind::Normal };
-                if ui.button(("bars-page", show), rect, &label, kind, true).clicked && show != self.pastimes {
-                    self.pastimes = show;
-                    self.picked = None;
-                    self.scroll = 0.0;
-                    self.scroll_shown = 0.0;
-                }
-            }
-        }
-        v.abilities.iter().enumerate()
-            .filter_map(|(i, a)| (a.pastime() == self.pastimes).then_some(i)).collect()
-    }
-
     fn perform(&self, ui: &SkinUi, lay: &Layout, v: &BarView) -> Option<Intent> {
-        if !self.pastimes {
-            return None;
-        }
         let id = self.picked.as_ref()?;
-        let a = v.abilities.iter().find(|a| a.pastime() && &a.id == id)?;
+        let a = v.abilities.iter().find(|a| &a.id == id)?;
         let at = lay.arc_c.x;
         ui.label(pos2(at, 290.0), Align2::CENTER_CENTER, &a.name, "heading");
-        ui.label(pos2(at, 330.0), Align2::CENTER_CENTER, "One pastime at a time", "quiet");
+        let label = if a.effects.switch { "Use / stop" } else { "Use power" };
         let rect = Rect::from_center_size(pos2(at, 405.0), vec2(240.0, 50.0));
-        ui.button("bars-perform", rect, "Perform / stop", ButtonKind::Primary, !v.fighting)
+        ui.button("bars-perform", rect, label, ButtonKind::Primary, !v.fighting)
             .clicked.then(|| Intent::UseAbility(id.clone()))
     }
 
@@ -781,7 +747,6 @@ impl BarUi {
                 s + 1,
                 v.slot_keys.get(s).copied().unwrap_or("")
             ),
-            None if a.pastime() => "Pick to perform. Use again to stop.".to_string(),
             None => "Not on a bar: drag it onto a slot.".to_string(),
         };
         ui.paragraph(pos2(x, y), w, &place, "quiet");

@@ -640,10 +640,15 @@ mod tests {
             let sheet = h.fight().unit(p.unit).sheet();
             crate::bar_ui::off_the_bars(&sheet.abilities, &p.kit.bars)
                 .iter()
-                .any(|l| l.starts_with("On the Pastimes page") && l.contains("Hedge Mouse"))
+                .any(|l| l.starts_with("Not on a bar:") && l.contains("Hedge Mouse"))
         };
-        assert!(listed(&h, me), "the window says where it is");
         let mut bars = h.player(me).unwrap().kit.bars.clone();
+        let (bar, slot) = bars.find("hedge_mouse").expect("fills a free slot like any power");
+        assert!(!listed(&h, me));
+        bars.clear(bar, slot);
+        h.apply_intent(me, Intent::SetBars(Box::new(bars.clone())));
+        h.settle_bars(me);
+        assert!(listed(&h, me), "a power deliberately removed stays off the bars");
         bars.place("hedge_mouse", 1, 7);
         h.apply_intent(me, Intent::SetBars(Box::new(bars)));
         assert_eq!(h.player(me).unwrap().kit.bars.find("hedge_mouse"), Some((1, 7)));

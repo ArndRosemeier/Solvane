@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 1.013 (2026-12-28)
+
+- Browse every class power together by level in the class overview and manual. Action Bars lists all learned powers together, lets you use any of them directly and fills free slots as you learn them. The augment book includes learned powers from the same list.
+
 ## 1.012 (2026-12-28)
 
 - **Meet your class’s Pastimes** in the class overview at creation or in your inventory.

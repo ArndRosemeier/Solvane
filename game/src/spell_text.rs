@@ -32,7 +32,6 @@ pub struct AbilityDetails {
     pub lines: Vec<String>,
     /// Optional player-facing advice from the ability definition.
     pub description: String,
-    pub pastime: bool,
     /// The pet it summons (`pets` in `mobs.json`).
     pub pet: Option<String>,
     /// The rules do nothing with it yet (no effects): the description says what it
@@ -914,7 +913,7 @@ pub fn ability_details(rules: &Rules, ab: &Ability, caster: Option<&Sheet>) -> A
     }
     let kind = format!(
         "{}, level {}",
-        if ab.pastime() { "Pastime" } else if ab.spell { "Spell" } else { "Skill" },
+        if ab.spell { "Spell" } else { "Skill" },
         ab.level
     );
     AbilityDetails {
@@ -924,7 +923,6 @@ pub fn ability_details(rules: &Rules, ab: &Ability, caster: Option<&Sheet>) -> A
         facts,
         lines,
         description: ab.description.clone(),
-        pastime: ab.pastime(),
         pet: ab.effects.summon.clone(),
         planned,
     }
