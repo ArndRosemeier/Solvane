@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 1.002 (2026-12-28)
+
+- Four-legged wildlife with a suitable rig now looks towards a sound before
+  stepping around. Starwing and smaller animals follow wider curves on the move.
+
 ## 1.001 (2026-12-28)
 
 - **Far more frames near Vael-Root and in every forest with clearings** (Engine 0.623). The thin haze with its
