@@ -9,6 +9,7 @@
 use engine::glam::{Mat3, Vec2};
 use engine::ground_paint::{GroundLayerMask, ScatterRule as GpuScatterRule, MAX_SCATTER_RULES};
 use engine::prelude::*;
+use engine::solids::hull::SolidHull;
 use engine::stream::{StreamSettings, Tile, WorldGenerator, WorldStream};
 use engine_shelf::Print;
 use solvane_areas::bridges::DECK_OVERRUN_M;
@@ -129,8 +130,10 @@ pub enum Footing {
     Log { radius: f32, half: f32 },
     /// A tree: its trunk's radius, and how high the trunk counts (m).
     Trunk { radius: f32, height: f32 },
-    /// A rock: how far it reaches from its middle near the ground, and its top (m).
-    Rock { foot: f32, height: f32 },
+    /// A rock: how far it reaches from its middle near the ground, its top
+    /// (m), and its true shape. It lies half in the ground, so a post round
+    /// it is a step in the air beside what shows of it.
+    Rock { foot: f32, height: f32, hull: SolidHull },
     /// A hedgerow section: its length along x, height (bank included) and
     /// thickness at scale 1 (m).
     Hedge {
@@ -141,7 +144,18 @@ pub enum Footing {
 }
 
 impl Footing {
-    /// What of a model stops a walker where it stands at `place`.
+    /// The body of a model where it stands at `place`, for a tile of the land.
+    pub(crate) fn stand(&self, tile: &mut Tile, place: &Place) {
+        for solid in self.solids(place) {
+            match self {
+                Footing::Rock { hull, .. } => tile.add_hull(solid, hull, *place),
+                _ => tile.add_solid(solid),
+            }
+        }
+    }
+
+    /// What of a model stops a walker where it stands at `place`. A rock in
+    /// the ground has a truer body: [`Self::stand`].
     pub(crate) fn solids(&self, place: &Place) -> Vec<Solid> {
         match self {
             Footing::Body(boxes) => body::solids(boxes, place).collect(),
@@ -153,7 +167,7 @@ impl Footing {
         match *self {
             Footing::None | Footing::Placed | Footing::Body(_) | Footing::Log { .. } => None,
             Footing::Trunk { radius, height } => Some(Solid::trunk(place, radius, height)),
-            Footing::Rock { foot, height } => {
+            Footing::Rock { foot, height, .. } => {
                 let tall = height * place.scale * place.stretch.y.abs() * 0.8;
                 (tall >= LOW_ROCK_M).then(|| engine::rocks::rock_solid(foot, height, place))
             }
@@ -1511,7 +1525,7 @@ impl Models {
     /// anything else).
     fn reach(&self, model: LodId) -> f32 {
         match self.footing.get(&model) {
-            Some(&Footing::Rock { foot, .. }) => foot,
+            Some(Footing::Rock { foot, .. }) => *foot,
             _ => 0.0,
         }
     }
@@ -2058,12 +2072,13 @@ fn add_rocks(out: &mut ModelSets) -> EngineResult<()> {
     ] {
         let mesh = crate::material_assets::mesh(props.join(rel), &props)?;
         let height = mesh.bounds().map_or(2.0, |b| b.1.y);
+        let hull = SolidHull::new(&mesh.build())?;
         out.push((
             name.to_string(),
             false,
             vec![(
                 vec![LodLevel::new(mesh, 320.0)],
-                Footing::Rock { foot, height },
+                Footing::Rock { foot, height, hull },
             )],
         ));
     }
@@ -2077,14 +2092,15 @@ fn add_rocks(out: &mut ModelSets) -> EngineResult<()> {
         ("slab", RockShape::Slab),
         ("spire", RockShape::Spire),
     ] {
-        let footing = |r: &RockModel| Footing::Rock {
-            foot: r.foot,
-            height: r.height,
+        let footings = |rocks: &[RockModel]| -> EngineResult<Vec<Footing>> {
+            let of = |r: &RockModel| Ok(Footing::Rock { foot: r.foot, height: r.height, hull: r.hull()? });
+            rocks.iter().map(of).collect()
         };
         // All of a granite region's stone, whatever its shape: left to its
         // shape, a slab came in red banded beds among grey blocks.
         let granite = Some(NaturalLayer::RockFace);
         let bare = build_all(&[0u32, 1, 2], |&k| rock_model_with(shape, k + 11, granite))?;
+        let bodies = footings(&bare)?;
         // The same shapes in the rock of every kind of wall they fall from.
         for ((wall, _), rock) in fracture::WALLS.iter().zip(&walls) {
             let mut set = bare.clone();
@@ -2092,7 +2108,7 @@ fn add_rocks(out: &mut ModelSets) -> EngineResult<()> {
                 rock.apply_triplanar(mesh)?;
             }
             let mut add = |kind: &str, scale: f32| {
-                let models = set.iter().map(|r| (r.lod_levels_scaled(scale), footing(r))).collect();
+                let models = set.iter().zip(&bodies).map(|(r, body)| (r.lod_levels_scaled(scale), body.clone())).collect();
                 out.push((fracture::under_walls(kind, wall).into_owned(), false, models));
             };
             add(name, 1.0);
@@ -2112,7 +2128,7 @@ fn add_rocks(out: &mut ModelSets) -> EngineResult<()> {
             out.push((
                 format!("sand_{name}"),
                 false,
-                set.iter().map(|r| (r.lod_levels(), footing(r))).collect(),
+                set.iter().zip(footings(&set)?).map(|(r, body)| (r.lod_levels(), body)).collect(),
             ));
         }
     }
@@ -2166,7 +2182,8 @@ fn add_fallen(out: &mut ModelSets) -> EngineResult<()> {
                 let (mut mesh, foot, height) = scarps::fallen(kind, k + 11)?;
                 rock.apply_triplanar(&mut mesh)?;
                 mesh.set_surface_material(SurfaceMaterial::STONE.with_seed(163.));
-                models.push((vec![LodLevel::new(mesh, seen_m)], Footing::Rock { foot, height }));
+                let hull = SolidHull::new(&mesh.build())?;
+                models.push((vec![LodLevel::new(mesh, seen_m)], Footing::Rock { foot, height, hull }));
             }
             out.push((format!("{stone}_{name}"), false, models));
         }
@@ -2550,8 +2567,8 @@ impl Land {
     fn stand(&self, tile: &mut Tile, model: LodId, place: Place) {
         tile.place(model, place);
         if self.solid {
-            for solid in self.models.solids(model, &place) {
-                tile.add_solid(solid);
+            if let Some(footing) = self.models.footing.get(&model) {
+                footing.stand(tile, &place);
             }
         }
     }
@@ -5262,6 +5279,7 @@ pub struct PieceSpawner {
     meshes: usize,
     /// What stops walkers at the placed trees and rocks.
     solids: Vec<Solid>,
+    hulls: Vec<(Solid, SolidHull, Place)>,
 }
 
 impl PieceSpawner {
@@ -5297,6 +5315,7 @@ impl PieceSpawner {
             walls: BTreeMap::new(),
             meshes: 0,
             solids: Vec::new(),
+            hulls: Vec::new(),
         }
     }
 
@@ -5342,7 +5361,13 @@ impl PieceSpawner {
                     let place = model_place(p, size);
                     self.model_places.entry(model).or_default().push(place);
                     if solid {
-                        self.solids.extend(models.solids(model, &place));
+                        let solids = models.solids(model, &place);
+                        match models.footing.get(&model) {
+                            Some(Footing::Rock { hull, .. }) => {
+                                self.hulls.extend(solids.into_iter().map(|s| (s, hull.clone(), place)));
+                            }
+                            _ => self.solids.extend(solids),
+                        }
                     }
                 }
                 continue;
@@ -5456,6 +5481,10 @@ impl PieceSpawner {
         let solids = std::mem::take(&mut self.solids);
         if !solids.is_empty() {
             world.add_solids(solids)?;
+        }
+        let hulls = std::mem::take(&mut self.hulls);
+        if !hulls.is_empty() {
+            world.add_hulls(hulls)?;
         }
         Ok(self.meshes)
     }
