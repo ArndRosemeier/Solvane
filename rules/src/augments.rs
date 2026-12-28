@@ -301,7 +301,7 @@ pub struct Placed {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RuneMake {
     pub grade: Rarity,
-    /// 1 is the lowest. None: a rune from before runes had levels (1.004),
+    /// 1 is the lowest. None: a rune from before runes had levels (1.005),
     /// or a priced augment named plainly (the simulator); full strength.
     pub level: Option<u32>,
 }

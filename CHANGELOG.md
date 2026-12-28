@@ -2,13 +2,20 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 1.004 (2026-12-28)
+## 1.005 (2026-12-28)
 
 - **Runes drop more often.** A veteran leaves one in 1 of 4 kills, a boss in 1 of 2, and a sovereign always leaves one or
   two. Minions and ordinary foes leave one twice as often as before, which is still very rare (4 and 12 in 1000 kills).
 - **Runes have a level.** It comes from the foe that leaves the rune, one rune level for every ten levels, 1 to 6. The
   lowest has half the effect of the highest, and the grade still adds up to 30%. So low bosses help a new character,
   while strong runes come from strong foes. Anybody can use any rune. A rune's card and the augment book (K) show the level.
+
+## 1.004 (2026-12-28)
+
+- **The Verdant Rim is a jungle down to the ground.** Between its trees stand beds of monstera, elephant ears,
+  velvet-leaved philodendron, two heliconias, torch gingers, scarlet bromeliads and now and then a banana with its
+  fruit, where only bracken grew. They sway in the wind and let the sun through their leaves. One walks through all
+  of them but the banana. (Engine 0.622; the plants come from the free generator TreeGen Studio.)
 
 ## 1.003 (2026-12-28)
 
