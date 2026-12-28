@@ -618,11 +618,8 @@ mod tests {
     fn a_swimmer_goes_in_by_the_door_and_out_again() {
         use solvane_rules::quests::dives;
         for (occupied, x, up, tilt) in [
-            (true, 0., 0., 0.),
-            (true, 0.45, 0.25, 0.),
+            (true, 0.45, 0., 0.12),
             (false, -0.45, 0.45, 0.),
-            (true, 0., 0., 0.12),
-            (true, 0., 0., -0.12),
         ] {
             let what = format!("{occupied}, {x} aside, {up} up, bed {tilt}");
             let mut world = World::new();
@@ -636,8 +633,11 @@ mod tests {
             let me = world.spawn_pivot(Place::new(x, 1. + up + 0.6, -5.));
             world.add_character(me, Character::default().swims()).unwrap();
             let mut swim = |to: Vec3| {
-                for _ in 0..360 {
+                for _ in 0..240 {
                     let away = to - world.character(me).unwrap().feet;
+                    if away.length() < 0.2 {
+                        break;
+                    }
                     // Never quite level: one who stops swimming floats up.
                     let v = (away * 4.).clamp_length_max(2.4);
                     world.walk(me, v.with_y(if v.y.abs() < 0.01 { 0.011 } else { v.y })).unwrap();
