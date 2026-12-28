@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 1.005 (2026-12-28)
+
+- **No more steps on level ground in the woods** (Engine 0.626). Feet were set down on top of every fern, sprig and
+  leaf one walks through, so the whole body rose and fell on ground that looks plain, most of all round Vael-Root.
+  They now go through to the ground. Half-buried rocks are met where they show and in their own shape, no longer as
+  a flat disc.
+
 ## 1.004 (2026-12-28)
 
 - **The Verdant Rim is a jungle down to the ground.** Between its trees stand beds of monstera, elephant ears,
