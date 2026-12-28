@@ -7,7 +7,7 @@
 use crate::host::{Host, LOOT_RANGE_M};
 use crate::intent::PlayerId;
 use crate::loot_click::LootFrom;
-use solvane_rules::augments::AugmentDef;
+use solvane_rules::augments::{AugmentDef, RuneMake};
 use solvane_rules::data::{Attr, Rarity};
 use solvane_rules::inventory::{coin_text, Goods, Inventory, ItemId, Loc, Stack, Thing, PAPERDOLL};
 use solvane_rules::items::{ItemStat, Slot};
@@ -545,6 +545,11 @@ pub(crate) fn rune_effect(d: &AugmentDef, (power, price): (f32, f32)) -> String 
     }
 }
 
+/// "Rune level 2 of 6". Higher foes leave higher rune levels; anybody may use any.
+pub(crate) fn rune_level_line(rules: &Rules, make: RuneMake) -> String {
+    format!("Rune level {} of {}", rules.rune_level(make), rules.top_rune_level())
+}
+
 pub(crate) fn rune_price(d: &AugmentDef, scale: f32) -> String {
     use crate::spell_text::num;
     let mut parts = vec![];
@@ -565,13 +570,15 @@ pub(crate) fn rune_price(d: &AugmentDef, scale: f32) -> String {
 
 fn rune_card(rules: &Rules, class: &str, g: &Goods, id: ItemId, count: u32) -> Option<Card> {
     let def = rules.rune_augment(g)?;
-    let grade = rules.rune_grade(g)?;
+    let make = rules.rune_make(g)?;
+    let grade = make.grade;
     let can = rules.usable_rune(class, g);
-    let factors = rules.rune_factors(def, 1, grade);
+    let factors = rules.rune_factors(def, 1, make);
     let mut lines: Vec<Line> = vec![(
         format!("{} · {}", rarity_name(grade), rune_effect(def, factors)),
         "quiet",
     )];
+    lines.push((rune_level_line(rules, make), "quiet"));
     lines.push((format!("Base effect · {}", def.text), "tip"));
     lines.push((format!("Rank I · {}", rune_price(def, factors.1)), "quiet"));
     lines.push(match &can {
@@ -1312,7 +1319,10 @@ mod tests {
         let card = show("paladin", &rare);
         assert!(card.set_rune && !card.upgrade);
         assert_eq!(card.rarity, Some(Rarity::Rare));
-        assert_eq!(card.lines[0].0, "Rare · 110% power");
+        assert_eq!(card.lines[0].0, "Rare · 55% power");
+        assert_eq!(card.lines[1].0, "Rune level 1 of 6");
+        let high = rules.graded_rune("searing", 60, Rarity::Rare).unwrap();
+        assert_eq!(show("paladin", &high).lines[0].0, "Rare · 110% power");
         let foreign = (rules.augments.pools.iter())
             .find(|(_, p)| !p.iter().any(|a| a == "searing"))
             .map(|(c, _)| c.clone())

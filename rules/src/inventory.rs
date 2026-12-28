@@ -95,7 +95,7 @@ impl Goods {
     }
 
     /// What the thing is, without what it is worth: its id with a trailing `_<value>` taken
-    /// off. A rune's id names its worth (`augment_rare:searing_57`, so that a rune set into an
+    /// off. A rune's id names its worth (`augment_rare2:searing_57`, so that a rune set into an
     /// ability comes back the same), and trophies from saves before 0.592 did too.
     fn what(&self) -> &str {
         (self.id.strip_suffix(&self.value.to_string()))
@@ -106,8 +106,8 @@ impl Goods {
 
     /// Whether `other` goes onto the same stack: goods that behave the same stack, whatever
     /// they are worth (Arnd, 2026-12-18). A level-3 wolf's pelt and a level-9 wolf's pelt are
-    /// both a Pelt; a Searing rune found at level 10 and one found at level 30 set the same
-    /// augment. One family's trophies stack under their old ids too.
+    /// both a Pelt; two Searing runes of one grade and rune level do the same, whatever
+    /// each is worth. One family's trophies stack under their old ids too.
     pub fn stacks_with(&self, other: &Goods) -> bool {
         self.kind == other.kind
             && match (self.trophy_family(), other.trophy_family()) {

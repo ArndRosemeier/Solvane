@@ -529,6 +529,9 @@ impl Space for Interior {
     fn ground_y(&self, p: Pos) -> f32 {
         self.base.ground_y(p)
     }
+    fn depths(&self, p: Pos, tall: f32) -> solvane_rules::fight::Depths {
+        self.base.depths(p, tall)
+    }
     fn distance(&self, a: Pos, b: Pos) -> f32 {
         self.base.distance(a, b)
     }

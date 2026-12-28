@@ -554,6 +554,10 @@ struct MobBody {
     stride: MobStride,
     /// Whether a winged one flies.
     wings: bodies::wings::Wings,
+    /// How it lies along its way in the water.
+    afloat: bodies::swims::Afloat,
+    /// How it hangs on a ladder.
+    rungs: bodies::climbs::OnRungs,
     /// What a humanoid holds (weapon meshes on its hands).
     held: Vec<EntityId>,
     /// A weapon still on its way into its hand.

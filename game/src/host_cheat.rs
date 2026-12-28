@@ -3,6 +3,7 @@
 
 use solvane_base::flat;
 use super::{Event, Host};
+use solvane_rules::data::Rarity;
 use solvane_rules::inventory::{ItemOp, Thing};
 use solvane_rules::LootSource::Seeded;
 use crate::intent::{Cheat, PlayerId};
@@ -81,7 +82,7 @@ impl Host {
             }
             Cheat::Rune(id) => {
                 let p = self.players.get_mut(&who).expect("looked up above");
-                match self.rules.rune(&id, p.kit.level) {
+                match self.rules.graded_rune(&id, p.kit.level, Rarity::Uncommon) {
                     Ok(g) => {
                         let name = g.name.clone();
                         let take = ItemOp::Take {
@@ -106,7 +107,8 @@ impl Host {
                     if !self.rules.needs_rune(&id).unwrap_or(false) {
                         continue;
                     }
-                    let Ok(g) = self.rules.rune(&id, p.kit.level) else {
+                    let made = self.rules.graded_rune(&id, p.kit.level, Rarity::Uncommon);
+                    let Ok(g) = made else {
                         continue;
                     };
                     let take = ItemOp::Take {

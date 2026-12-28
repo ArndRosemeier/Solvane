@@ -28,6 +28,7 @@ use solvane_areas::continent::Continent;
 use solvane_areas::height_memo::Remembered;
 use solvane_areas::Area;
 use solvane_base::flat;
+use solvane_rules::fight::Depths;
 use solvane_rules::{FightEvent, Rules, UnitId};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -313,6 +314,24 @@ struct Body {
     scale: f32,
     /// Seconds since it died (it topples or plays its death clip).
     dead_s: Option<f32>,
+    /// Whether it swims, and how it lies along its way then.
+    swims: bool,
+    afloat: crate::bodies::swims::Afloat,
+}
+
+impl Body {
+    /// Puts it at `to`, on the `floor` or as deep in the water as its fight
+    /// takes it. Says how fast it swims (m/s).
+    fn swim_to(&mut self, host: &mut Host, unit: UnitId, mut to: Vec3, floor: f32, level: Option<f32>, dt: f32) -> f32 {
+        // About a metre of beast: back and head out.
+        let tall = 1.0 * self.scale;
+        let water = Depths { ground: floor, float: crate::land::afloat_y(level, floor, tall) };
+        to.y = host.mob_depth(unit, to.y, tall, water, Some(dt));
+        self.swims = water.afloat();
+        let mps = self.afloat.follow((to - self.feet) / dt.max(1e-3), self.swims, dt);
+        self.feet = to;
+        mps
+    }
 }
 
 /// What [`Wildlife::update`] reports.
@@ -547,7 +566,9 @@ impl Wildlife {
                 .transition_any("death", When::flag("dead", true))
                 .blend(0.15);
         }
-        g
+        // Afloat it paddles with the legs it walks on.
+        let swims = crate::bodies::swims::Swims::paddling(&a.herd.walk, run_mps);
+        swims.install(g, ["idle", "run"], a.attack.is_some())
     }
 
     fn habitat(&self, x: f32, z: f32) -> Option<Where> {
@@ -997,17 +1018,15 @@ impl Wildlife {
                         None => crate::land::ordered_step(world, b.feet, &o, dt, |p| ground(p.x, p.z)),
                     };
                     // Afloat in deep water (about a metre of beast: back and head out).
-                    f.y = crate::land::afloat_y(
-                        c.water_now(f.x, f.z),
-                        ground(f.x, f.z),
-                        1.0 * b.scale,
-                    );
-                    b.feet = f;
+                    let floor = ground(f.x, f.z);
+                    let mps = b.swim_to(host, u, f, floor, c.water_now(f.x, f.z), dt);
+                    f = b.feet;
                     b.heading.turn(o.yaw_deg, dt);
                     world.set_place(
                         b.entity,
                         Place::new(f.x, f.y, f.z)
                             .with_yaw_deg(b.heading.deg())
+                            .with_pitch_deg(b.afloat.pitch_deg())
                             .with_scale(b.scale),
                     )?;
                     host.report_mob(u, f.to_array(), held);
@@ -1016,7 +1035,9 @@ impl Wildlife {
                         let map = crate::land::land_walk_map(world, f, |x, z| c.height(x, z));
                         host.add_land_map(std::sync::Arc::new(map));
                     }
-                    world.set_anim_value(b.entity, "speed", o.velocity[0].hypot(o.velocity[2]))?;
+                    let speed = if b.swims { mps } else { o.velocity[0].hypot(o.velocity[2]) };
+                    world.set_anim_value(b.entity, "speed", speed)?;
+                    world.set_anim_flag(b.entity, "swim", b.swims)?;
                 }
                 None => {
                     // Back home and calm: it rejoins its herd.
@@ -1077,7 +1098,7 @@ impl Wildlife {
     fn on_ground(&self, world: &mut World) -> EngineResult<()> {
         for b in self.bodies.values() {
             let a = &self.file.animals[&b.animal];
-            if a.topple && b.dead_s.is_some() {
+            if b.swims || a.topple && b.dead_s.is_some() {
                 world.set_footing(b.entity, None)?;
                 continue;
             }
@@ -1132,6 +1153,8 @@ impl Wildlife {
                 heading: crate::bodies::heading::Heading::new(v.yaw),
                 scale: v.scale,
                 dead_s: None,
+                swims: false,
+                afloat: Default::default(),
             },
         );
         Ok(())
@@ -1143,7 +1166,7 @@ impl Wildlife {
     pub fn update_guest(
         &mut self,
         world: &mut World,
-        host: &Host,
+        host: &mut Host,
         dt: f32,
     ) -> EngineResult<WildStats> {
         let wild: Vec<UnitId> = host
@@ -1206,6 +1229,8 @@ impl Wildlife {
                         heading: crate::bodies::heading::Heading::new(yaw),
                         scale,
                         dead_s: None,
+                        swims: false,
+                        afloat: Default::default(),
                     },
                 );
             }
@@ -1240,16 +1265,20 @@ impl Wildlife {
             let mut f = o.teleport.map_or(b.feet, Vec3::from_array);
             f.x += o.velocity[0] * dt;
             f.z += o.velocity[2] * dt;
-            f.y = self.ground.drawn_height(f.x, f.z);
-            b.feet = f;
+            let floor = self.ground.drawn_height(f.x, f.z);
+            let mps = b.swim_to(host, u, f, floor, self.land.continent.water_now(f.x, f.z), dt);
+            f = b.feet;
             b.heading.turn(o.yaw_deg, dt);
             world.set_place(
                 b.entity,
                 Place::new(f.x, f.y, f.z)
                     .with_yaw_deg(b.heading.deg())
+                    .with_pitch_deg(b.afloat.pitch_deg())
                     .with_scale(b.scale),
             )?;
-            world.set_anim_value(b.entity, "speed", o.velocity[0].hypot(o.velocity[2]))?;
+            let speed = if b.swims { mps } else { o.velocity[0].hypot(o.velocity[2]) };
+            world.set_anim_value(b.entity, "speed", speed)?;
+            world.set_anim_flag(b.entity, "swim", b.swims)?;
         }
         // Units the host no longer has at all (a new world arrived).
         let stale: Vec<UnitId> = self

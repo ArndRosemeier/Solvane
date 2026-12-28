@@ -144,6 +144,8 @@ mod tests {
             clips: looks.clips.clone(),
             lively: None,
             stands: Stands::default(),
+            swims: swims::Swims::paddling(&looks.clips.walk, 4.0),
+            climbs: climbs::Climbs::Upright,
             blows: vec![looks.clips.attack.clone()],
             deaths: one_death(&looks.clips),
         };

@@ -430,7 +430,7 @@ pub fn add_library_clips_as(
 /// the steady travel over the loop (returned, metres), on a pull-up
 /// the way from hanging to standing on the ledge (`stand`: the root's
 /// height standing), along Engine's pull-up path.
-fn take_out_travel(how: Travel, root: &mut [Vec3], stand: f32) -> Option<f32> {
+pub(crate) fn take_out_travel(how: Travel, root: &mut [Vec3], stand: f32) -> Option<f32> {
     let (Some(&first), Some(&last)) = (root.first(), root.last()) else {
         return None;
     };
@@ -510,9 +510,9 @@ pub enum InWater {
 
 impl InWater {
     /// The joint that tells how high the body lies, and how high over the
-    /// feet's place it is held on average (metres, `hips` standing).
-    fn held(self, hips: f32) -> (&'static str, f32) {
-        let surface = Swim::for_height(Character::default().height).float_depth;
+    /// feet's place it is held on average (metres, `hips` standing, the
+    /// surface `surface` over the feet).
+    fn held(self, hips: f32, surface: f32) -> (&'static str, f32) {
         match self {
             InWater::Treads => ("neck_01", surface),
             InWater::Strokes => ("pelvis", surface - 0.22 * hips),
@@ -521,15 +521,20 @@ impl InWater {
     }
 }
 
-/// Lays the swim clip `name` as high as it belongs in the water. Engine floats
-/// every people's feet equally far under the surface, and the clips were
+/// How far under the surface Engine floats the feet of every player, of any people (m).
+pub fn player_float_m() -> f32 {
+    Swim::for_height(Character::default().height).float_depth
+}
+
+/// Lays the swim clip `name` as high as it belongs in the water, whose surface
+/// is `surface` over the feet (in the model's metres). The clips were
 /// recorded at a height of their own: the breaststroke swam on top of the
 /// water, a giant's a metre over it and a halfling's a good way under it.
-pub fn lay_in_water(model: &mut AnimatedModel, name: &str, how: InWater) -> Result<(), String> {
+pub fn lay_in_water(model: &mut AnimatedModel, name: &str, how: InWater, surface: f32) -> Result<(), String> {
     let index = (model.clips.iter().position(|c| c.name == name)).ok_or_else(|| format!("no clip {name} to swim with"))?;
     let joint = |n: &str| model.skeleton.joint_index(n).ok_or_else(|| format!("the body has no {n}"));
     let root = joint("pelvis")?;
-    let (measured, held_m) = how.held(hips_standing(model, root));
+    let (measured, held_m) = how.held(hips_standing(model, root), surface);
     let heights = joint_heights(model, index, joint(measured)?);
     let lift = held_m - heights.iter().sum::<f32>() / heights.len() as f32;
     let mut clip = model.clips[index].clone();
@@ -1023,12 +1028,12 @@ mod tests {
             // The same moves with a weapon in the hand lie as high.
             finish(&mut model, &book, &armed).unwrap();
             for (name, how) in [(&tread, InWater::Treads), (&stroke, InWater::Strokes), (&under, InWater::Dives)] {
-                lay_in_water(&mut model, name, how).unwrap();
+                lay_in_water(&mut model, name, how, player_float_m()).unwrap();
                 let pelvis = model.skeleton.joint_index("pelvis").unwrap();
                 let hips = |model: &AnimatedModel, n: &str| joint_heights(model, model.clips.iter().position(|c| c.name == n).unwrap(), pelvis);
                 let bare = hips(&model, name);
                 for with in armed.iter().filter(|a| book.made[*a].body == *name) {
-                    lay_in_water(&mut model, with, how).unwrap();
+                    lay_in_water(&mut model, with, how, player_float_m()).unwrap();
                     let off = hips(&model, with).iter().zip(&bare).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
                     assert!(off < 0.03, "{id}: {with} lies {off} m off {name}");
                 }

@@ -2,12 +2,30 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 1.005 (2026-12-28)
+## 1.007 (2026-12-28)
 
 - **No more steps on level ground in the woods** (Engine 0.626). Feet were set down on top of every fern, sprig and
   leaf one walks through, so the whole body rose and fell on ground that looks plain, most of all round Vael-Root.
   They now go through to the ground. Half-buried rocks are met where they show and in their own shape, no longer as
   a flat disc.
+
+## 1.006 (2026-12-28)
+
+- **Fights in water work both ways.** Enemies used to stay at one height, so whoever dived, or swam above a creature
+  on the bottom, was out of their reach. Now they dive after you, come up to you, and strike back.
+- **Everything swims.** Creatures, human-like enemies and pets tread water, swim, dive and strike with movements for
+  it instead of walking in the water. Crocodiles and alligators swim their own way.
+- **Pets come along under water** and fight there.
+- **Pets climb ladders.** A pet goes down the rungs behind you and up again, hand over hand or on all fours, where it
+  used to float beside you. Where you climb a bare wall it waits below and joins you again afterwards.
+
+## 1.005 (2026-12-28)
+
+- **Runes drop more often.** A veteran leaves one in 1 of 4 kills, a boss in 1 of 2, and a sovereign always leaves one or
+  two. Minions and ordinary foes leave one twice as often as before, which is still very rare (4 and 12 in 1000 kills).
+- **Runes have a level.** It comes from the foe that leaves the rune, one rune level for every ten levels, 1 to 6. The
+  lowest has half the effect of the highest, and the grade still adds up to 30%. So low bosses help a new character,
+  while strong runes come from strong foes. Anybody can use any rune. A rune's card and the augment book (K) show the level.
 
 ## 1.004 (2026-12-28)
 

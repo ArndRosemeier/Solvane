@@ -29,6 +29,7 @@ use crate::remote::{BodyCopy, Others};
 use crate::rifts::Rifts;
 use engine::egui::{pos2, Color32};
 use engine::prelude::*;
+use solvane_rules::fight::Depths;
 use solvane_rules::fight::{Cause, FightEvent};
 use solvane_rules::{Rules, UnitId};
 use std::collections::BTreeMap;
@@ -336,7 +337,7 @@ fn draw_run(
         }
     }
     let floor = DOJO_AT[1];
-    pets.draw(world, host, models, &|_, _| floor, dt, me, fx)?;
+    pets.draw(world, host, models, &|_, _| Depths::dry(floor), dt, me, fx)?;
     sync_dummies(world, models, run)?;
     let host = run.drill.host();
     let mut bodies = Bodies::default();

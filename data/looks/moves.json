@@ -279,5 +279,9 @@
       {"clip": "1h melee attack downward", "part": [0.35, 1.5], "hit_s": 0.86, "both": true},
       {"clip": "hook punch", "part": [0.55, 1.55], "hit_s": 0.97, "both": true}
     ]}
-  ]
+  ],
+  "swims_note": "How creatures on two legs and with arms swim: the players' filmed clips, on the spot (tread) and getting on (stroke). A model with swimming clips of its own names them under `swim` in creatures.json; every other body paddles with its walk.",
+  "swims": {"tread": "swim tread water", "stroke": "swim breaststroke"},
+  "climbs_note": "How a pet on two legs and with arms climbs a ladder behind its owner: the players' filmed clips, holding on, up and down. Every other body goes up and down the rungs with its walk.",
+  "climbs": {"hold": "climb hanging idle", "up": "climb wall up", "down": "climb wall down"}
 }

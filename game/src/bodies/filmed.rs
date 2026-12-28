@@ -157,19 +157,54 @@ impl Film {
         self.to - self.from
     }
 
+    /// A clip on a wall as it goes round: the actor stays where they hang.
+    /// Also says how fast they climbed (leg lengths a second).
+    pub fn on_wall(library: &mut ClipLibraryClips, clip: &str) -> Result<(Film, f32), String> {
+        let mut film = Film::round(library, clip)?;
+        let mut held = Clip::clone(&film.clip);
+        let (stride, hips) = (held.stride(), held.def.bones.len() * 4);
+        let place = |f: usize| f * stride + hips;
+        let mut root: Vec<Vec3> = (0..held.def.frame_count).map(|f| Vec3::from_slice(&held.data[place(f)..place(f) + 3])).collect();
+        let went = crate::clipbake::take_out_travel(crate::clipbake::Travel::Wall, &mut root, 0.0).unwrap_or(0.0);
+        for (f, p) in root.iter().enumerate() {
+            held.data[place(f)..place(f) + 3].copy_from_slice(&p.to_array());
+        }
+        film.clip = Arc::new(held);
+        let mps = went / film.seconds();
+        Ok((film, mps))
+    }
+
     /// How fast the actor goes, in leg lengths a second.
     pub fn pace(&self) -> f32 {
         let went = self.hips(self.to) - self.hips(self.from);
         went.with_y(0.0).length() / self.seconds()
     }
 
+    /// How far up the actor has to go for the hips to be `hips` leg lengths
+    /// over the feet of the body it is lent to, on the average of the clip.
+    pub fn lift_to(&self, hips: f32) -> f32 {
+        const TIMES: usize = 24;
+        let at = |k: usize| self.hips(self.from + self.seconds() * k as f32 / TIMES as f32).y;
+        hips - 1.0 - (0..TIMES).map(at).sum::<f32>() / TIMES as f32
+    }
+
+    /// The body at `t` (0 to 1) of a clip in water: no sole finds a ground, all
+    /// of it is `lift` leg lengths higher than it was filmed.
+    pub fn afloat(&self, t: f32, lift: f32) -> Posture {
+        self.over(t, lift, 0.0)
+    }
+
     /// The body at `t` (0 to 1) of the clip, on the spot.
     pub fn body(&self, t: f32) -> Posture {
+        self.over(t, 0.0, self.floor)
+    }
+
+    fn over(&self, t: f32, lift: f32, floor: f32) -> Posture {
         let s = self.from + (self.to - self.from) * t;
         let b = &self.bones;
         let flat = Vec3::new(1.0, 0.0, 1.0);
         let went = (self.hips(self.from) * flat).lerp(self.hips(self.to) * flat, t);
-        let shift = self.hips(s) - went;
+        let shift = self.hips(s) - went + Vec3::Y * lift;
         let hips = self.turned(b.hips, s);
         let rest = |k: usize| {
             let r = &self.clip.def.ref_dirs[k * 3..k * 3 + 3];
@@ -190,7 +225,7 @@ impl Film {
             FootPosture {
                 moved,
                 turned,
-                clear: moved.y + sole - self.floor,
+                clear: moved.y + sole - floor,
             }
         };
         let arm = |[upper, lower, hand]: [usize; 3]| ArmPosture {

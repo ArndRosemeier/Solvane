@@ -150,7 +150,7 @@ impl Bout {
         world.set_place(beast, Place::new(m.feet[0], m.feet[1], m.feet[2]).with_yaw_deg(self.heading.turn(m.yaw_deg, dt)).with_scale(look.scale))?;
         world.set_anim_value(beast, "speed", speed / look.scale)?;
         let aloft = self.wings.carry(&self.host, m, &self.models.looks.models[&self.beast_model], speed, look.height_m);
-        self.models.show_doing(world, beast, &self.beast_model, Doing::of(self.host.fight(), self.beast, aloft))?;
+        self.models.show_doing(world, beast, &self.beast_model, Doing::of(self.host.fight(), self.beast, aloft, false))?;
         let scale = self.models.models[&self.hero_model].scale;
         world.set_place(hero, Place::new(self.hero.x, self.hero.y, self.hero.z).with_yaw_deg(faces).with_scale(scale))?;
         world.set_anim_value(hero, "speed", if walks { RUN_MPS / scale } else { 0.0 })?;
