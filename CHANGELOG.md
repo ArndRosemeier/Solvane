@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 1.018 (2026-12-29)
+
+- **`start.bat` cleans up after itself** (Arnd: the `target` folder had grown past 250 GB). After each build it removes
+  what earlier versions left in `target`: whatever the current game does not use goes once it is a day old
+  (`tools/tidy.ps1`). It also clears old Engine versions out of cargo's own store when nothing has used them for a
+  week; 241 of them took 70 GB. The first clean-up can take a few minutes. Nothing the next build needs is removed.
+
 ## 1.017 (2026-12-28)
 
 - **Every region has wild plants of its own** (Engine 0.630): 43 new kinds beside the jungle's eight. Bluebells,

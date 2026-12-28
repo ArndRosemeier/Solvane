@@ -75,7 +75,7 @@ function Update-Checkout([string] $dir, [string] $label, [bool] $detachIfDiverge
 # Here they go after a week without use; whoever still needs one gets it back from cargo by itself.
 # $parts: what cargo said it built. A failure only costs disk space, so the game starts all the same.
 function Remove-OldBuilds([string[]] $parts) {
-    Say "Removing old build files"
+    Say "Removing old build files (the first time this can take a few minutes)"
     try { & (Join-Path $PSScriptRoot 'tidy.ps1') -Target (Join-Path $repo 'target') -Built $parts -Bin 'solvane' }
     catch { Warn "Old build files could not be removed: $_" }
 
@@ -84,7 +84,7 @@ function Remove-OldBuilds([string[]] $parts) {
     $before = $env:RUSTC_BOOTSTRAP
     $env:RUSTC_BOOTSTRAP = '1'
     Push-Location $repo
-    & $cargo -Zgc --config "cache.auto-clean-frequency='1 day'" --config "cache.global-clean.max-git-co-age='7 days'" fetch --locked --quiet
+    & $cargo -Zgc --config "cache.auto-clean-frequency='always'" --config "cache.global-clean.max-git-co-age='7 days'" fetch --locked --quiet
     if ($LASTEXITCODE -ne 0) { Warn "Cargo could not clear its store of old Engine versions (see above)." }
     Pop-Location
     $env:RUSTC_BOOTSTRAP = $before
