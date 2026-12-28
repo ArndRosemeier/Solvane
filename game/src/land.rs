@@ -1986,7 +1986,7 @@ fn more_trees() -> EngineResult<Vec<(&'static str, Vec<TreeModel>)>> {
 }
 
 fn add_plant_models(out: &mut ModelSets, name: &str, set: &[TreeModel]) {
-    let footing = |t: &TreeModel| match name {
+    let footing = |t: &TreeModel| understory::footing(name, t).unwrap_or_else(|| match name {
         // One steps over a log (and the trunk solid is upright).
         "pine_log" | "oak_log" | "mossy_oak_log" | "birch_log" => Footing::Log {
             radius: t.trunk_radius,
@@ -1995,7 +1995,6 @@ fn add_plant_models(out: &mut ModelSets, name: &str, set: &[TreeModel]) {
         "shrub" | "dry_shrub" | "rust_shrub" | "heath_shrub" | "char_shrub" | "fern" | "reed" => {
             Footing::None
         }
-        plant if understory::gives_way(plant) => Footing::None,
         "pine_stump" | "oak_stump" | "mossy_oak_stump" | "birch_stump" => Footing::Trunk {
             radius: t.trunk_radius,
             height: t.height,
@@ -2010,7 +2009,7 @@ fn add_plant_models(out: &mut ModelSets, name: &str, set: &[TreeModel]) {
             radius: t.trunk_radius,
             height: t.height * 0.6,
         },
-    };
+    });
     out.push((
         name.to_string(),
         true,
@@ -2551,7 +2550,7 @@ fn beside_water(c: &Continent, rule: &OpenRule, x: f32, z: f32) -> bool {
             || (BANK_TREE_M[0]..BANK_TREE_M[1] + 4.0).contains(&c.lake_distance(x, z));
         return (by_river || by_lake()) && !c.ford_or_bridge_near(x, z);
     }
-    if rule.salt == REED.salt {
+    if [REED.salt, understory::SHORE.salt].contains(&rule.salt) {
         // Rushes fringe a brook, they don't fill it.
         return !river.is_some_and(|r| r.brook && r.from_edge() < -0.25);
     }
@@ -2654,7 +2653,7 @@ impl Land {
         for rule in [
             // (Trees before deadwood, which keeps off their trunks.)
             &FOREST, &GROVE, &LONE, &BANK, &SNAG, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP,
-            &LOG, &SPRIG, &FERN, &understory::UNDERSTORY, &REED, &FOOT, &RUIN, &RUBBLE, &FALLEN, &REEF,
+            &LOG, &understory::SMALL_TREES, &SPRIG, &FERN, &understory::UNDERSTORY, &understory::SHORE, &REED, &FOOT, &RUIN, &RUBBLE, &FALLEN, &REEF,
         ] {
             let places = Scatter::new(tile.seed() ^ rule.salt.wrapping_mul(0x2F6B_3A1D))
                 .rect(min.x, min.y, max.x, max.y)
@@ -2728,13 +2727,16 @@ impl Land {
                         None => place,
                     }
                 } else {
-                    match self.models.laid_down(model, understory::sized(kind, p), |x, z| c.drawn_height(x, z)) {
+                    let ground = |x: f32, z: f32| c.drawn_height(x, z);
+                    match understory::set_down(kind, p, ground)
+                        .and_then(|p| self.models.laid_down(model, p, ground))
+                    {
                         Some(place) => place,
                         None => continue,
                     }
                 };
                 let footing = self.models.footing.get(&model);
-                if [STUMP.salt, LOG.salt].contains(&rule.salt) && !stems.room(footing, &place) {
+                if [STUMP.salt, LOG.salt, understory::SMALL_TREES.salt].contains(&rule.salt) && !stems.room(footing, &place) {
                     continue;
                 }
                 stems.note(footing, &place);
@@ -2971,6 +2973,8 @@ impl Land {
             ),
             12 => (fern_share(c, recipe, x, z, woods(x, z, trees), clump(25.0, 0.55)), "fern"),
             22 => understory::share(recipe, seed, [x, z], woods(x, z, trees), clump(15.0, 0.45))?,
+            23 => understory::trees(recipe, seed, [x, z], clump(70.0, 0.45))?,
+            24 => understory::shore(recipe, seed, [x, z], clump(12.0, 0.5))?,
             14 => (
                 0.85 * self.wall_foot(x, z),
                 fracture::foot_stone((x * 5.0 + z * 11.0).abs() as usize, stone),
@@ -3089,7 +3093,7 @@ impl Land {
         {
             return None;
         }
-        let reed = rule.salt == REED.salt;
+        let reed = [REED.salt, understory::SHORE.salt].contains(&rule.salt);
         // What lies on a tunnel's floor lies nowhere else.
         let lies = tunnel_floor::Lies::of(rule.salt);
         let on_passage = c.on_passage(x, z, PASSAGE_MARGIN_M);

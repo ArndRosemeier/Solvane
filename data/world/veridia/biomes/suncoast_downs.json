@@ -120,6 +120,10 @@
     "talus_rocks": 0.4,
     "gorge_ferns": 0.7, "hanger": 0.5, "hanger_trees": ["stone_pine", "olive", "cypress", "stone_pine", "olive"],
     "brush": 0.25,
+    "understory": {
+      "open_amount": 0.85,
+      "open": ["lavender", "lavender", "poppy", "poppy", "rockrose", "broom", "gorse", "feather_grass", "thistle"]
+    },
     "sprigs": 0.2
   },
   "gpu_scatter": [

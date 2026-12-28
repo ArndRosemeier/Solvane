@@ -299,3 +299,101 @@ fn undergrowth_holds_no_foot() -> EngineResult<()> {
     assert!(held * 20 < asked, "a foot is held off the ground at {held} of {asked} points");
     Ok(())
 }
+
+/// Where a region's wild plants stand thickest among a few hundred seeded
+/// points: one under its trees, one in the open, one with a small tree.
+fn planted(laid: &Laid, region: usize) -> Vec<(String, Vec3)> {
+    let c = &laid.continent;
+    let r = &c.map.regions[region];
+    let Some(under) = c.recipes.recipes[region]
+        .as_ref()
+        .and_then(|rc| rc.scatter.as_ref())
+        .and_then(|s| s.understory.as_ref())
+    else {
+        return vec![];
+    };
+    let mut rng = solvane_base::rng::Rng::new(region as u64 + 0x9147);
+    let mut points: Vec<[f32; 2]> = vec![];
+    for _ in 0..40_000 {
+        let [x0, z0, x1, z1] = c.map.bounds;
+        let at = [rng.range([x0, x1]), rng.range([z0, z1])];
+        if c.map.region_at(at).id == r.id
+            && c.map.on_land(at)
+            && c.water_level(at[0], at[1]).is_none()
+            && c.map.places.iter().all(|p| {
+                solvane_base::flat::dist(p.at, at) > p.footprint_m.unwrap_or(0.) + 40.
+            })
+            && c.slope(at[0], at[1]) < 0.4
+        {
+            points.push(at);
+        }
+        if points.len() == 60 {
+            break;
+        }
+    }
+    let seed = c.map.seed;
+    let shade = |[x, z]: [f32; 2]| foliage::forest(seed, x, z, c.wooded_look(region).trees);
+    let most = |of: &dyn Fn([f32; 2]) -> f32| {
+        points.iter().copied().max_by(|a, b| of(*a).total_cmp(&of(*b)))
+    };
+    let bed = |at: [f32; 2]| foliage::clump(seed, &understory::UNDERSTORY, at[0], at[1], 15., 0.45);
+    let group = |at: [f32; 2]| foliage::clump(seed, &understory::SMALL_TREES, at[0], at[1], 70., 0.45);
+    let mut out = vec![];
+    let mut spot = |what: &str, wanted: bool, at: Option<[f32; 2]>| {
+        if let Some([x, z]) = at.filter(|_| wanted) {
+            out.push((format!("{} {what}", r.id), Vec3::new(x, c.drawn_height(x, z), z)));
+        }
+    };
+    spot("shade", !under.kinds.is_empty(), most(&|at| shade(at) + bed(at)));
+    spot("open", !under.open.is_empty(), most(&|at| bed(at) - shade(at)));
+    spot("trees", !under.trees.is_empty(), most(&|at| group(at) - 0.3 * shade(at)));
+    out
+}
+
+impl Laid {
+    /// How many wild plants within `reach` metres of a spot look solid and
+    /// stop nobody.
+    fn plants_walked_through(&mut self, name: &str, at: Vec3, reach: f32) -> EngineResult<usize> {
+        self.world.lay_stream_tiles(Vec2::new(at.x, at.z), reach + 12.)?;
+        let heights = &self.heights;
+        let ground = |p: Vec3| p.y <= heights.drawn_height(p.x, p.z);
+        let found = self.world.find_walk_through_with(&engine::walk_through::WalkThroughScan {
+            world: WorldScan {
+                centre: Some(at),
+                radius: Some(reach),
+                max_triangles: 40_000_000,
+                ..Default::default()
+            },
+            ground: Some(&ground),
+            ..Default::default()
+        });
+        let plant = |s: &engine::walk_through::Spot| {
+            let of = found.source_name(s.source);
+            understory::range(of.rsplit_once(' ').map_or(of, |(kind, _)| kind)).is_some()
+        };
+        let mut faults = 0;
+        for s in found.spots.iter().filter(|s| plant(s)) {
+            faults += 1;
+            println!("{name}: one walks through {} at {:.1}", found.source_name(s.source), s.centre());
+        }
+        Ok(faults)
+    }
+}
+
+/// The wild plants of every region: none hangs, flickers or lets one through
+/// that looks solid. `LAND=fen` for one region.
+#[test]
+#[ignore = "slow: loads the land's models and lays three places in every region"]
+fn no_wild_plant_hangs_flickers_or_is_walked_through() -> EngineResult<()> {
+    let mut laid = Laid::new()?;
+    let (only, from, every) = chosen();
+    let mut spots: Vec<_> = (0..laid.continent.map.regions.len()).flat_map(|r| planted(&laid, r)).collect();
+    spots.retain(|(name, _)| only.wants(name));
+    let mut faults = 0;
+    for (name, at) in spots.into_iter().skip(from).step_by(every) {
+        println!("spot {name}: {:.0},{:.0}", at.x, at.z);
+        faults += laid.faults(&name, at, 20.)? + laid.plants_walked_through(&name, at, 20.)?;
+    }
+    assert_eq!(faults, 0, "faults printed above");
+    Ok(())
+}

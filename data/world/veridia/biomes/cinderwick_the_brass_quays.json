@@ -48,6 +48,12 @@
     "outcrop_rocks": 0.46,
     "brush": 0.84,
     "sprigs": 0.76,
+    "understory": {
+      "amount": 0.7,
+      "kinds": ["bilberry", "bramble", "heather"],
+      "open_amount": 0.8,
+      "open": ["gorse", "gorse", "broom", "heather", "heather", "thistle", "feather_grass"]
+    },
     "ruins": 0.13
   },
   "cliffs": {

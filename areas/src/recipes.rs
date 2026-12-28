@@ -567,7 +567,7 @@ pub struct ScatterRecipe {
     /// Ferns (bracken) on the floor of the woods, thinner in the open, 0..1.
     #[serde(default)]
     pub ferns: f32,
-    /// Broad-leaved plants between the trees of a jungle.
+    /// Wild plants under the trees, in the open and at the water.
     #[serde(default)]
     pub understory: Option<UnderstoryRecipe>,
     /// Ferns on the dark floors of a district's gorges, where no tree
@@ -614,15 +614,36 @@ pub struct GiantsRecipe {
     pub small_trees: f32,
 }
 
-/// The plants on a jungle's floor (the game's `land/understory.rs`).
+/// The wild plants of a region (the game's `land/understory.rs`). In every
+/// list a kind named twice gets twice the beds.
 #[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct UnderstoryRecipe {
-    /// How thick they stand under the trees, 0..1; fewer in the open.
+    /// How thick `kinds` stand under the trees, 0..1; fewer in the open.
+    #[serde(default)]
     pub amount: f32,
-    /// The kinds, in beds of one kind each with others strewn in; a kind
-    /// named twice gets twice the beds.
+    /// On the floor of the woods, in beds of one kind each with others
+    /// strewn in. Without `open` they thin out over the open land too.
+    #[serde(default)]
     pub kinds: Vec<String>,
+    /// How thick `open` stand, 0..1.
+    #[serde(default)]
+    pub open_amount: f32,
+    /// Over the open land, in the sun.
+    #[serde(default)]
+    pub open: Vec<String>,
+    /// How thick `shore` stand, 0..1.
+    #[serde(default)]
+    pub shore_amount: f32,
+    /// In the shallows and on the wet edge of fresh water.
+    #[serde(default)]
+    pub shore: Vec<String>,
+    /// How thick `trees` stand, 0..1.
+    #[serde(default)]
+    pub trees_amount: f32,
+    /// Small trees, alone and in loose groups.
+    #[serde(default)]
+    pub trees: Vec<String>,
 }
 
 /// Low growth on rocky slopes. Mutate only via the biome recipe.

@@ -100,6 +100,12 @@
     "talus_rocks": 0.8,
     "brush": 0.3,
     "monoliths": 0.6,
+    "understory": {
+      "open_amount": 0.75,
+      "open": ["feather_grass", "feather_grass", "spinifex", "spinifex", "sagebrush", "thistle", "barrel_cactus"],
+      "trees_amount": 0.15,
+      "trees": ["joshua_tree", "dragon_tree"]
+    },
     "sprigs": 0.4
   },
   "gpu_scatter": [

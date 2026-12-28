@@ -55,6 +55,12 @@
     "outcrop_rocks": 0.7,
     "brush": 0.23,
     "sprigs": 0.18,
+    "understory": {
+      "amount": 0.3,
+      "kinds": ["morel", "cushion_moss"],
+      "open_amount": 0.15,
+      "open": ["sagebrush", "cushion_moss"]
+    },
     "ferns": 0.0,
     "ruins": 0.07,
     "deadwood": 0.5,

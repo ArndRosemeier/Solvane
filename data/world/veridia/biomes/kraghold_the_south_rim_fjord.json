@@ -92,6 +92,12 @@
     "outcrop_rocks": 0.49,
     "brush": 0.42,
     "sprigs": 0.34,
+    "understory": {
+      "amount": 0.8,
+      "kinds": ["bilberry", "cushion_moss", "crowberry"],
+      "open_amount": 0.7,
+      "open": ["heather", "heather", "crowberry", "juniper_bush", "bilberry", "mountain_avens"]
+    },
     "ferns": 0.0,
     "ruins": 0.07,
     "deadwood": 0.35

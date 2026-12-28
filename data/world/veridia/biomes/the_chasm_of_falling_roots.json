@@ -79,6 +79,16 @@
     "outcrop_rocks": 0.49,
     "brush": 0.65,
     "sprigs": 0.52,
+    "understory": {
+      "amount": 1.1,
+      "kinds": ["cushion_moss", "cushion_moss", "bog_moss", "bramble", "foxglove", "hollow_log", "fly_agaric"],
+      "open_amount": 0.7,
+      "open": ["foxglove", "tussock_sedge", "bramble", "cushion_moss"],
+      "shore_amount": 0.5,
+      "shore": ["cattail", "bogbean"],
+      "trees_amount": 0.35,
+      "trees": ["tree_fern"]
+    },
     "ferns": 1.38,
     "ruins": 0.07,
     "deadwood": 0.8,
