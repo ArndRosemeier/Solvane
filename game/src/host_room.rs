@@ -113,8 +113,8 @@ impl Host {
         Stand { unit: m.unit, feet: m.feet, girth_m: m.girth_m, fights }
     }
 
-    /// Notes where every living body is, once a tick, and moves the pets that
-    /// fight out of anybody's way.
+    /// Notes where every living body is, once a tick, and moves the summoned
+    /// pets that fight out of anybody's way.
     pub(super) fn room_tick(&mut self) {
         let mut stands = std::mem::take(&mut self.stands);
         stands.clear();
@@ -123,7 +123,9 @@ impl Host {
         // A player goes where they please: everybody else steps aside.
         stands.extend(self.players.values().map(|p| Stand { unit: p.unit, feet: p.feet, girth_m: PERSON_M, fights: false }));
         for p in self.players.values() {
-            let Some(id) = self.fight.pet_of(p.unit) else { continue };
+            // (A charmed mob has a body of its own, noted above: `elbow_room` finds its place. As a pet
+            // it would step aside from itself, round and round its foe.)
+            let Some(id) = self.fight.pet_of(p.unit).filter(|id| self.mobs.get(id).is_none()) else { continue };
             let pet = self.fight.unit(id);
             let mut me = Stand { unit: id, feet: pet.pos(), girth_m: PET_M, fights: pet.engaged() };
             if let Some(foe) = pet.target().filter(|t| pet.engaged() && self.fight.unit(*t).alive()) {
@@ -290,6 +292,52 @@ mod tests {
         let p = h.fight.unit(pet).pos();
         assert!(h.fight.unit(pet).engaged());
         assert!(flat::dist(p, [0.0; 3]) > (PET_M + PERSON_M) * PUT_UP_WITH - 0.02, "the pet at {p:?}");
+    }
+
+    /// Arnd, 2026-12-28: "when i send a charmed mob to attack it often circles its target."
+    #[test]
+    fn a_charmed_mob_stands_still_before_whom_it_fights() {
+        use solvane_rules::fight::PetCommand;
+        for girths in [[0.45, 0.45], [1.2, 0.45], [0.45, 1.2], [1.2, 3.0]] {
+            let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+            let me = h.join_as("Ava", Kit::new("enchanter", "human", 30), [0.0; 3], 0.0).unwrap();
+            h.apply_intent(me, Intent::Cheat(crate::intent::Cheat::God(true)));
+            let thrall = h.spawn_mob("redjaw_scout", 20, [0.0, 0.0, 12.0], 180.0, 0, 0).unwrap();
+            let foe = h.spawn_mob("redjaw_guard", 25, [14.0, 0.0, 20.0], 180.0, 1, 0).unwrap();
+            h.set_girth(thrall, girths[0]);
+            h.set_girth(foe, girths[1]);
+            let dt = 1.0 / 60.0;
+            let run = |h: &mut Host, seconds: f32| {
+                let (mut walked, mut fought) = (0.0f32, 0);
+                for f in 0..(seconds / dt) as usize {
+                    h.report_motion(me, Motion { grounded: true, ..Default::default() });
+                    if f % 3 == 0 {
+                        h.tick();
+                    }
+                    for u in [thrall, foe] {
+                        let Some(o) = h.mob_order(u, dt) else { continue };
+                        let p = o.teleport.unwrap_or(h.mob(u).unwrap().feet);
+                        h.report_mob(u, [p[0] + o.velocity[0] * dt, 0.0, p[2] + o.velocity[2] * dt], false);
+                        if u == thrall {
+                            walked += o.velocity[0].hypot(o.velocity[2]) * dt;
+                        }
+                    }
+                    let t = h.fight.unit(thrall);
+                    fought += (t.charmed() && t.target() == Some(foe) && h.fight.in_range(thrall, foe)) as i32;
+                }
+                (walked, fought as f32 * dt)
+            };
+            h.apply_intent(me, Intent::Target(Some(thrall as u32)));
+            h.apply_intent(me, Intent::UseAbility("dire_charm".into()));
+            run(&mut h, 3.0);
+            assert!(h.fight.unit(thrall).charmed(), "the charm takes hold");
+            h.apply_intent(me, Intent::Target(Some(foe as u32)));
+            h.apply_intent(me, Intent::Pet(PetCommand::Attack));
+            run(&mut h, 6.0);
+            let (walked, fought) = run(&mut h, 3.0);
+            assert!(fought > 2.9, "{girths:?}: it fights for {fought:.1} of 3 s");
+            assert!(walked < 0.3, "{girths:?}: it walks {walked:.1} m round its foe");
+        }
     }
 
     #[test]

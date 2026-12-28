@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 1.015 (2026-12-28)
+
+- **A charmed mob no longer circles whom it fights.** The game counted it twice, as a mob and as your pet, so it kept
+  stepping aside from its own body, round and round its target. It now walks up, stands and strikes.
+
 ## 1.014 (2026-12-28)
 
 - **One can enter Pella's air dome again** (Arnd: "The Missing Third Member" could not be solved). Since 0.940 the
