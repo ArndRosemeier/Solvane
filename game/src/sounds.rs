@@ -693,6 +693,18 @@ impl SoundBook {
         v
     }
 
+    /// The sets of every door look, with their place in the file. A look without a line is a problem.
+    fn door_sets(&self, problems: &mut Vec<String>) -> Vec<(String, &String)> {
+        let mut sets = vec![];
+        for look in DoorLook::ALL {
+            match self.doors.get(&look) {
+                Some(d) => sets.extend([(format!("doors.{look:?}.gives"), &d.gives), (format!("doors.{look:?}.struck"), &d.struck)]),
+                None => problems.push(format!("doors: no line for {look:?}")),
+            }
+        }
+        sets
+    }
+
     /// What is wrong with the book against the rules and the files in
     /// `assets/sounds/`: unknown sets, missing files, creature families,
     /// weapons, damage types or places without a sound. Empty when sound.
@@ -902,14 +914,8 @@ impl SoundBook {
                 out.push(format!("ui.{k}: the game never asks for it"));
             }
         }
-        for look in DoorLook::ALL {
-            match self.doors.get(&look) {
-                Some(d) => {
-                    w!(format!("doors.{look:?}.gives"), &d.gives);
-                    w!(format!("doors.{look:?}.struck"), &d.struck);
-                }
-                None => out.push(format!("doors: no line for {look:?}")),
-            }
+        for (place, set) in self.door_sets(&mut out) {
+            w!(place, set);
         }
         for (place, set) in self.events.sets().into_iter().chain(self.portals.sets()) {
             w!(place, set);

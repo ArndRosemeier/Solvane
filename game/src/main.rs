@@ -2605,7 +2605,7 @@ fn built_plans(continent: &Arc<Continent>) -> EngineResult<BuiltPlans> {
     let thornwall = begin("thornwall plan", continent, |c| thornwall::Plan::prepare(c))?;
     let keep = begin("keep plan", continent, |c| keep::Plan::prepare(c))?;
     let delves = begin("delve plans", continent, |c| {
-        solvane_game::dungeon::delves::DelveSetPlan::prepare(c, &root().join("assets/props"))
+        solvane_game::dungeon::delves::DelveSetPlan::prepare(&c.dungeons, &root().join("assets/props"))
     })?;
     Ok(BuiltPlans {
         veyn: veyn.wait().map_err(bad)??,

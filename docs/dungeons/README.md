@@ -26,7 +26,7 @@ The slow `cave_walkers_go_out_and_back_on_the_carved_floor` (`game/tests/camp_li
 
 ## Doors, levers and notes
 
-No two doors in one place open the same way, and none says what another says: [how to write one](doors.md).
+Neighbouring doors differ in how they open or what they are made of, and none says what another says: [how to write one](doors.md).
 
 ## Checks after moving things
 

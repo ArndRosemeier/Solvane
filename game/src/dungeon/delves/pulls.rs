@@ -59,7 +59,10 @@ pub(super) fn bracket(at: Vec3, m: &LeverMount) -> EngineResult<(PreparedMesh, P
     let iron = iron();
     let mut mesh = Mesh::new();
     if m.stand {
-        let post = -0.22;
+        // A rope hangs well clear of its post, which is timber: iron would swallow it.
+        let hangs = m.pull == Pull::Rope;
+        let post = if hangs { -0.5 } else { -0.22 };
+        let iron = if hangs { rgb(150, 116, 78) } else { iron };
         let head = if m.pull == Pull::Rope { ROPE_UP_M + 0.12 } else { 0. };
         let foot = -LEVER_PIVOT_M;
         mesh.add_box([0., (foot + head) * 0.5 + 0.06, post], [0.16, head - foot + 0.12, 0.16], iron)?;
@@ -68,12 +71,16 @@ pub(super) fn bracket(at: Vec3, m: &LeverMount) -> EngineResult<(PreparedMesh, P
             Pull::Lever | Pull::Wheel => mesh.add_box([0., 0., post * 0.5], [0.12, 0.12, -post + 0.1], iron)?,
             Pull::Rope => {
                 // An arm with a brace under it, and the rope's wheel at its end.
-                mesh.add_box([0., ROPE_UP_M + 0.06, post * 0.5 - 0.02], [0.08, 0.08, -post + 0.16], iron)?;
-                beam(&mut mesh, Vec3::new(0., ROPE_UP_M - 0.3, post + 0.05), Vec3::new(0., ROPE_UP_M + 0.03, -0.05), 0.045, dimmed(iron, 0.9))?;
+                mesh.add_box([0., ROPE_UP_M + 0.06, post * 0.5 - 0.02], [0.09, 0.09, -post + 0.16], iron)?;
+                beam(&mut mesh, Vec3::new(0., ROPE_UP_M - 0.32, post + 0.05), Vec3::new(0., ROPE_UP_M + 0.03, -0.14), 0.045, dimmed(iron, 0.9))?;
                 hoop(&mut mesh, Vec3::Y * (ROPE_UP_M + 0.01), Vec3::Y, Vec3::Z, 0.05, 0.05, dimmed(iron, 1.3))?;
             }
         }
-        weather::metal().apply_scaled(&mut mesh, 1.6)?;
+        if hangs {
+            wooden(&mut mesh)?;
+        } else {
+            weather::metal().apply_scaled(&mut mesh, 1.6)?;
+        }
     } else {
         // The rock face is `gap_m` behind the pivot.
         let back = m.gap_m + 0.25;
@@ -114,13 +121,16 @@ fn wheel() -> EngineResult<Mesh> {
 fn bell_rope() -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     let end = Vec3::Y * -(ROPE_UP_M - 0.08);
-    rope(&mut m, Vec3::Y * 0.03, end, 0., 0.02)?;
-    boss(&mut m, end + Vec3::Y * 0.07, 0.045, rgb(176, 146, 100))?;
+    rope(&mut m, Vec3::Y * 0.03, end, 0., 0.03)?;
+    // Knots to hold on to.
+    for up in [0.07, 0.36, 0.65] {
+        boss(&mut m, end + Vec3::Y * up, 0.058, rgb(196, 168, 118))?;
+    }
     let mut grip = Mesh::new();
-    beam(&mut grip, end - Vec3::X * 0.17, end + Vec3::X * 0.17, 0.05, rgb(150, 108, 66))?;
+    beam(&mut grip, end - Vec3::X * 0.2, end + Vec3::X * 0.2, 0.06, rgb(150, 108, 66))?;
     wooden(&mut grip)?;
     // A frayed end under the grip.
-    rope(&mut m, end, end - Vec3::Y * 0.22, 0., 0.016)?;
+    rope(&mut m, end, end - Vec3::Y * 0.22, 0., 0.024)?;
     m.append_translated(&grip, Vec3::ZERO)?;
     Ok(m)
 }

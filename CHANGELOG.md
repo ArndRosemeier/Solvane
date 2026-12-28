@@ -2,6 +2,20 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.987 (2026-12-28)
+
+- **Dungeon doors are no longer all the same door.** 33 of 38 read the same sentence and waited for the same iron lever.
+  Now every door says something of its own, and they open in different ways: some simply open, some only from one side,
+  some have to be broken down blow by blow, some let go when their boss falls. Behind some of them somebody was waiting.
+- **Three doors bite.** They look like any old oak door until you try them. Once killed, they never come back.
+- **New doors, wheels and ropes.** Boards, dressed stone, living roots, spider silk, a rope net, a portcullis and tied
+  withies beside the iron and the oak, and gate wheels and pull ropes beside the levers. A lever now opens its door by
+  itself, wherever it is. Doors have sounds of their own.
+- **Notes lie where somebody would have left them:** cut in a slab, painted on a board, on a crate or a cask, not on the
+  same altar every time.
+- **Seven doors closed nothing.** They stood sideways or beside their passage. They now fill it, and the game refuses to
+  start with a door that does not.
+
 ## 0.986 (2026-12-28)
 
 - Extra mana now buys more casts of Divine Aura, Lich Form, Weaponshield, Harm Touch, Rune of the Spire, Mana Shield and Phase-Blink. They used to cost a share of the full pool, so they grew dearer with every bit of mana a player added. In the usual gear for a level they cost what they did. Lay on Hands and Mana Twitch keep a share of the full pool on purpose, and a test holds every other ability to a price that a bigger pool makes easier.

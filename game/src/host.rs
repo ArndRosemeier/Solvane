@@ -3042,6 +3042,7 @@ impl Host {
         let mut faded = vec![];
         let mut lazy_faded = vec![];
         let mut gone_now = vec![];
+        let bitten = self.slain_mimics();
         for m in self.mobs.values_mut() {
             // A fallen training dummy lies until the bench sets it up again.
             if m.training() {
@@ -3074,8 +3075,7 @@ impl Host {
                     }
                 }
                 let post = self.camps.get(m.camp).and_then(|c| c.front.as_ref());
-                let door = self.camps.get(m.camp).and_then(|c| c.poses_as.as_deref());
-                let held = door.is_some_and(|d| self.mechanisms.slain(d)) || post.is_some_and(|p| front::held_back(&self.front_states, p, m.variant, now));
+                let held = bitten.contains(&m.camp) || post.is_some_and(|p| front::held_back(&self.front_states, p, m.variant, now));
                 if (fades || m.gone()) && now >= m.respawn_at && !held {
                     back.push(m.unit);
                 }

@@ -250,9 +250,9 @@ impl Hang {
                 let depth = STONE_HALF_M - 0.012 * (i % 3) as f32 - self.rng.range([0., 0.01]);
                 let size = Vec3::new((to - from) * 0.5 - 0.004, tall * 0.5 - 0.004, depth);
                 let shade = self.rng.range([0.78, 1.04]);
-                let c = dimmed(rgb(172, 166, 156), shade);
+                let c = dimmed(rgb(128, 122, 114), shade);
                 block(&mut m, Vec3::new((from + to) * 0.5, 0., 0.), AXES, size, c, SAWN, &mut self.rng)?;
-                stone.apply_triplanar(&mut m)?;
+                stone.apply_scaled(&mut m, 1.1)?;
                 let shut = Place::new(0., y, 0.);
                 let mut away = shut;
                 away.position.x = side * (to - from + 0.01);

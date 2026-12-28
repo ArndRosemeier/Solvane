@@ -2,12 +2,12 @@
 
 Arnd (2026-12-28): the last three dungeons he looked at all had a door that read the same sentence. A count of all of them: 33 of 38 doors said it, with the same iron lever beside the same iron leaves, and nearly every note lay on the same altar. Some doors should just open, let something out, or bite.
 
-**The rule:** no two doors in one place open the same way, and no two in the game say the same. `no_two_doors_of_the_game_say_the_same_and_each_opens_its_own_way` holds it, and lets no way and no look have more than two fifths of all doors.
+**The rule:** no two doors in the game say the same, and neighbours differ in how they open or what they are made of. `no_two_doors_of_the_game_say_the_same_and_each_opens_its_own_way` holds it, and lets no way and no look have more than two fifths of all doors.
 
 A door is a fitting of kind `door` in `data/dungeons/<id>.json`:
 
 ```json
-{"kind": "door", "id": "bowl_net", "at": [-596.5, 23.1, 1767], "yaw": 50, "name": "Matriarch’s net",
+{"kind": "door", "id": "bowl_net", "at": [-592, 23.1, 1771], "yaw": 49, "name": "Matriarch’s net",
  "key": "roost_capstan", "look": "net",
  "shut": "A net across the way, hauled tight by a capstan",
  "says": "The capstan spins free, and the net goes up."}
@@ -31,5 +31,7 @@ A `mark` is worked or read:
 - read: `on` (`altar`, `slab`, `board`, `crate`, `barrel`) and `yaw`, the way that faces.
 
 A mimic that was killed never comes back. One that was fled from waits in its doorway, no longer a door, until somebody kills it.
+
+A delve of `data/world/<world>/delves.json` whose plan has a locked door gives it `shut`, `says` and `look` under `door`.
 
 Code: `areas/src/dungeon/doors.rs` (what a door asks), `fittings.rs` (the file, and the measuring), `game/src/host_doors.rs` (blows, words, who comes out), `game/src/dungeon/delves/{leaves,pulls,notes}.rs` (what one sees).

@@ -10,7 +10,6 @@ use crate::towns::{PAY_CHEST, PAY_CHEST_HINGE};
 use engine::masonry::{Architecture, Masonry};
 use engine::prelude::*;
 use engine::settlement::solids::SolidBox;
-use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::{
     blow_mark, DelvePlan, DoorLook, DoorOpens, DoorSpec, DoorwayFrame, FixtureKind, HazardPhase, HazardZone, InfillBox, LeverMount,
     Pull, StairFlight, Warren,
@@ -630,9 +629,9 @@ pub fn cut_stone() -> EngineResult<TextureLayer> {
 impl DelveSetPlan {
     /// Prepare masonry jambs, cantilevered drop lips, cut-stone stairs, `#373`
     /// dungeon props, hazard visuals, and host rules off the frame thread for
-    /// every delve registered on `land`.
-    pub fn prepare(land: &Continent, props_dir: &Path) -> EngineResult<Self> {
-        let rules = DelveRules::from_warrens(&land.dungeons);
+    /// every one of `dungeons`.
+    pub fn prepare(dungeons: &[Arc<Warren>], props_dir: &Path) -> EngineResult<Self> {
+        let rules = DelveRules::from_warrens(dungeons);
         let stone = cut_stone()?;
         let cut = delve_masonry_cut();
 
@@ -667,7 +666,7 @@ impl DelveSetPlan {
             Ok(())
         };
 
-        for w in &land.dungeons {
+        for w in dungeons {
             let (parts, zones, stone_tint) = if let Some(plan) = w.delve() {
                 ship::prepare(plan, &mut scenery, &mut solids, &mut scenery_lamps)?;
                 dynamo::prepare(plan, &mut scenery, &mut scenery_lamps)?;
@@ -1145,7 +1144,7 @@ mod tests {
     #[ignore = "slow: carves every dungeon and lays its fitted masonry"]
     fn no_fitted_masonry_flickers() -> EngineResult<()> {
         let land = crate::land::game_continent(solvane_base::repo::data(), crate::land::game_area()?, 8.)?;
-        let plan = DelveSetPlan::prepare(&land, &solvane_base::repo::game().join("assets/props"))?;
+        let plan = DelveSetPlan::prepare(&land.dungeons, &solvane_base::repo::game().join("assets/props"))?;
         let mut check = engine::zfight::ZFightCheck::new();
         for (i, (mesh, at)) in plan.scenery.iter().enumerate() {
             check.add_built(format!("piece {i}"), mesh.built(), at.to_matrix());
@@ -1331,11 +1330,11 @@ mod tests {
         assert!(!host.mechanism_open(&grate.id));
         assert!(!host.mechanism_open("test/behind_grate_probe"));
 
-        // 5. The locked door names the sluice-gate lever, never a key, and a
+        // 5. The locked door says in its own words what holds it, never a key, and a
         // try before it is pulled says so.
         let door_outside = flat::ahead(door.at, door.yaw_deg, -1.4);
         host.put_player(ada, door_outside, door.yaw_deg);
-        assert_eq!(host.mechanism_hint(ada), Some("Opened by the sluice-gate lever"));
+        assert_eq!(host.mechanism_hint(ada), Some("The gate hangs from the weir’s own chain. Something further down holds it"));
         host.take_events();
         host.apply_intent(ada, Intent::Interact(door.id.clone()));
         assert!(host.take_events().iter().any(|e| matches!(
@@ -1987,9 +1986,7 @@ mod tests {
         assert_eq!(host.mechanism_hint(bea), Some("Pull the trip lever"));
         host.apply_intent(bea, Intent::Interact(switch.id.clone()));
         assert!(host.mechanism_open(&switch.id));
-        assert!(!host.mechanism_open(&gate.id));
-        host.apply_intent(ada, Intent::Interact(gate.id.clone()));
-        assert!(host.mechanism_open(&gate.id));
+        assert!(host.mechanism_open(&gate.id), "the lever works its gate by itself, two storeys away");
         assert!(!host.mechanism_open("drowned_dynamo/sump_chest_0"));
     }
 

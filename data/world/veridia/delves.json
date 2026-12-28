@@ -12,7 +12,8 @@
       "levels": [9, 12],
       "seed": 1207,
       "at": [2150, -500],
-      "yaw_deg": 115
+      "yaw_deg": 115,
+      "door": { "shut": "The gate hangs from the weir’s own chain. Something further down holds it", "says": "Water drops in the weir, and the gate rides up on its chain.", "look": "portcullis" }
     },
     {
       "id": "korrath_basalt_sump",
@@ -40,7 +41,8 @@
       "levels": [20, 24],
       "seed": 2024,
       "at": [3230, 1990],
-      "yaw_deg": 45
+      "yaw_deg": 45,
+      "door": { "shut": "Soot has sealed the leaves. The keyhole has the shape of a censer", "says": "The censer key turns in warm ash.", "look": "iron" }
     },
     {
       "id": "old_mariners_barrow_delve",
@@ -68,7 +70,8 @@
       "levels": [10, 15],
       "seed": 1015,
       "at": [-1370, 3005],
-      "yaw_deg": 180
+      "yaw_deg": 180,
+      "door": { "shut": "A lamp over the door burns red: tripped", "says": "The lamp goes green, and the shutter rattles up by itself.", "look": "portcullis" }
     },
     {
       "id": "the_sunken_lens",

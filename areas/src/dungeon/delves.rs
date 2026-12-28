@@ -78,6 +78,9 @@ pub struct DelveSpec {
     pub seed: u64,
     pub at: [f32; 2],
     pub yaw_deg: f32,
+    /// What its locked door says and is made of, where its plan has one.
+    #[serde(default)]
+    pub door: Option<super::DoorWords>,
 }
 
 /// One carved room in world space, paired 1-to-1 with `CyclicGraph::rooms`.
@@ -1277,7 +1280,7 @@ fn build_cistern(
             link_id: Some(l_lock),
             at: lock_mid,
             yaw_deg: lock_yaw,
-            kind: FixtureKind::ProgressDoor(DoorSpec::keyed(key_source_id, key_name)),
+            kind: FixtureKind::ProgressDoor(DoorSpec::keyed(key_source_id, key_name).worded(spec.door.as_ref())),
             frame: Some(DoorwayFrame::fitted(
                 lock_mid,
                 lock_yaw,
@@ -2206,7 +2209,7 @@ fn build_gallery_vault(
             link_id: Some(l_lock),
             at: lock_mid,
             yaw_deg: lock_yaw,
-            kind: FixtureKind::ProgressDoor(DoorSpec::keyed(key_source_id, key_name)),
+            kind: FixtureKind::ProgressDoor(DoorSpec::keyed(key_source_id, key_name).worded(spec.door.as_ref())),
             frame: Some(DoorwayFrame::fitted(
                 lock_mid,
                 lock_yaw,

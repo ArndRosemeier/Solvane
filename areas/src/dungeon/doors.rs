@@ -88,7 +88,24 @@ pub struct DoorSpec {
     pub rouses: Option<String>,
 }
 
+/// The words and the look of a delve's locked door (`data/world/<world>/delves.json`).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DoorWords {
+    pub shut: String,
+    pub says: String,
+    pub look: DoorLook,
+}
+
 impl DoorSpec {
+    /// The same door, in words of its own.
+    pub fn worded(mut self, words: Option<&DoorWords>) -> Self {
+        if let Some(w) = words {
+            (self.shut, self.says, self.look) = (w.shut.clone(), w.says.clone(), w.look);
+        }
+        self
+    }
+
     /// The locked door of a generated delve.
     pub fn keyed(source: String, name: String) -> Self {
         Self {

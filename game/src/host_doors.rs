@@ -4,15 +4,12 @@
 use super::*;
 use solvane_areas::dungeon::{blow_mark, slain_mark};
 
-impl Mechanisms {
-    /// Whether the mimic that posed as `door` was killed.
-    pub(in crate::host) fn slain(&self, door: &str) -> bool {
-        let mark = slain_mark(door);
-        self.opened.contains(&mark)
-    }
-}
-
 impl Host {
+    /// Whether the mimic that posed as `door` was killed.
+    pub(in crate::host) fn mimic_is_slain(&self, door: &str) -> bool {
+        self.mechanism_open(&slain_mark(door))
+    }
+
     /// `who` works the door `id`, which lets them.
     pub(super) fn work_door(&mut self, who: PlayerId, id: &str) {
         let Some(Action::ProgressDoor { spec, .. }) = self.mechanisms.by_id.get(id).map(|m| &m.action) else {
@@ -50,6 +47,12 @@ impl Host {
         }
     }
 
+    /// The camps whose mimic was killed: nobody of theirs comes back.
+    pub(in crate::host) fn slain_mimics(&self) -> Vec<usize> {
+        let posing = self.camps.iter().enumerate().filter_map(|(i, c)| Some((i, c.poses_as.as_deref()?)));
+        posing.filter(|(_, door)| self.mimic_is_slain(door)).map(|(i, _)| i).collect()
+    }
+
     /// The door that the lever `id` works.
     pub(super) fn door_of_lever(&self, id: &str) -> Option<String> {
         self.mechanisms
@@ -80,7 +83,7 @@ impl Host {
     /// Whether camp `c` may be up: a mimic only from when its door was tried until it is killed.
     pub(in crate::host) fn mimic_out(&self, c: usize) -> bool {
         let door = self.camps.get(c).and_then(|c| c.poses_as.as_deref());
-        door.is_none_or(|door| self.mechanism_open(door) && !self.mechanisms.slain(door))
+        door.is_none_or(|door| self.mechanism_open(door) && !self.mimic_is_slain(door))
     }
 
     /// A mimic that was killed does not come back, neither as a door nor out of one.
@@ -133,7 +136,7 @@ mod tests {
         static LOOKS: std::sync::OnceLock<CreatureLooks> = std::sync::OnceLock::new();
         let looks = LOOKS.get_or_init(|| CreatureLooks::load(&crate::game_root().join("../data/looks/creatures.json")).unwrap());
         let mob = |x: f32| CampMob {
-            creature: "gnoll_pup".into(),
+            creature: "redjaw_pup".into(),
             level: 3,
             at: [x, 0.],
             yaw_deg: 0.,
@@ -217,6 +220,11 @@ mod tests {
         assert_eq!(h.materialize_slot(c, 1), None, "neither its timer nor a later visit brings it back");
     }
 
+    fn delves() -> serde_json::Value {
+        let path = solvane_base::repo::data().join("world/veridia/delves.json");
+        serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
+    }
+
     /// Every door that somebody placed by hand in a dungeon of the game.
     fn doors_of_the_game() -> (Vec<std::sync::Arc<Warren>>, Vec<(usize, DelveFixture, DoorSpec)>) {
         let warrens: Vec<_> = Warren::load_all(&solvane_base::repo::data().join("dungeons")).unwrap().into_iter().map(std::sync::Arc::new).collect();
@@ -240,6 +248,14 @@ mod tests {
         for (_, f, spec) in &doors {
             for words in [&spec.shut, &spec.says].into_iter().filter(|w| !w.is_empty()) {
                 assert_eq!(said.insert(words.clone(), f.id.clone()), None, "{} says what another door says: {words}", f.id);
+            }
+        }
+        // The delves whose plan has a locked door name its words beside their seed.
+        for d in delves()["sites"].as_array().unwrap() {
+            let locked = matches!(d["archetype"].as_str(), Some("cistern" | "reliquary" | "dynamo"));
+            assert_eq!(d.get("door").is_some(), locked, "{}: words for its locked door", d["id"]);
+            for words in ["shut", "says"].iter().filter_map(|k| d["door"][k].as_str()) {
+                assert_eq!(said.insert(words.into(), d["id"].to_string()), None, "{} says what another door says: {words}", d["id"]);
             }
         }
         // No one way, and no one look, may take over.

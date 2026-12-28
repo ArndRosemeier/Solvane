@@ -47,7 +47,7 @@
   ],
   "fittings": [
     {"kind": "mark", "id": "roost_capstan", "at": [-541, 2.4, 1797], "name": "Matriarch’s net", "label": "Let go the capstan", "lever": 0, "pull": "wheel"},
-    {"kind": "door", "id": "bowl_net", "at": [-596.5, 23.1, 1767], "yaw": 50, "name": "Matriarch’s net", "key": "roost_capstan", "look": "net", "shut": "A net across the way, hauled tight by a capstan", "says": "The capstan spins free, and the net goes up."},
+    {"kind": "door", "id": "bowl_net", "at": [-592, 23.1, 1771], "yaw": 49, "name": "Matriarch’s net", "key": "roost_capstan", "look": "net", "shut": "A net across the way, hauled tight by a capstan", "says": "The capstan spins free, and the net goes up."},
     {"kind": "door", "id": "gulls_hatch", "at": [-571, 32, 1733], "yaw": 90, "name": "Gulls’ walk", "opens": "hand", "from": "behind", "look": "planks", "open": "Pull the pin", "shut": "Pinned. The gulls behind it think that is very funny."},
     {"kind": "mark", "id": "gatherers_tally", "at": [-500.4, 32, 1752.2], "yaw": -125, "name": "Cut in the chalk · Leave one in every nest. She counts.", "label": "Read the gatherers’ rule", "on": "slab"},
     {"kind": "cache", "id": "roost_landing", "at": [-511.5, 32, 1753], "name": "Gatherers’ Pay Tin", "yaw": 140},

@@ -65,16 +65,31 @@ fn signs(m: &mut Mesh, [wide, from, to]: [f32; 3], z: f32, size: f32, color: Col
 fn slab(rng: &mut Rng) -> EngineResult<Stand> {
     let mut m = Mesh::new();
     let half = Vec3::new(rng.range([0.46, 0.56]), rng.range([0.8, 0.95]), 0.13);
-    let grey = rgb(158, 152, 142);
-    block(&mut m, Vec3::Y * (half.y - 0.1), AXES, half, grey, Dress { chip_m: 0.09, worn: 0.8 }, rng)?;
+    let grey = rgb(112, 108, 102);
+    let rough = Dress { chip_m: 0.11, worn: 0.95 };
+    // Whole up to its shoulders, then splinters of different heights where it broke.
+    let shoulder = half.y * 2. - 0.34;
+    let up = (shoulder + 0.1) * 0.5;
+    block(&mut m, Vec3::Y * (up - 0.1), AXES, Vec3::new(half.x, up, half.z), grey, rough, rng)?;
+    let mut x = -half.x;
+    for (i, share) in [0.36, 0.4, 0.24].into_iter().enumerate() {
+        let wide = half.x * share;
+        let tall = [rng.range([0.05, 0.1]), rng.range([0.14, 0.17]), rng.range([0.08, 0.13])][i];
+        // Each a little thinner than the next, or their faces would share a plane.
+        let deep = half.z - 0.014 * (i + 1) as f32;
+        let shade = dimmed(grey, rng.range([0.82, 1.08]));
+        block(&mut m, Vec3::new(x + wide, shoulder - 0.03 + tall, 0.), AXES, Vec3::new(wide - 0.004, tall + 0.03, deep), shade, rough, rng)?;
+        x += wide * 2.;
+    }
     // Wedged with two stones at its foot.
     for x in [-1., 1.] {
         let at = Vec3::new(x * (half.x - 0.12), 0.05, 0.2 * x);
         block(&mut m, at, AXES, Vec3::new(0.17, 0.12, 0.12), dimmed(grey, 0.85), SPLIT, rng)?;
     }
-    cut_stone()?.apply_triplanar(&mut m)?;
+    cut_stone()?.apply_scaled(&mut m, 0.9)?;
+    m.set_growth(Growth { moss: 0.4, lichen: 0.35, stains: 0.6 })?;
     let mut cut = Mesh::new();
-    signs(&mut cut, [half.x * 1.45, half.y * 2. - 0.42, 0.5], half.z, 0.1, rgb(44, 40, 36), rng)?;
+    signs(&mut cut, [half.x * 1.45, shoulder - 0.09, 0.46], half.z, 0.1, rgb(30, 27, 24), rng)?;
     Ok(Stand { meshes: vec![m.prepare(), cut.prepare()], half: Vec3::new(half.x, half.y - 0.05, 0.2), pages_m: None })
 }
 

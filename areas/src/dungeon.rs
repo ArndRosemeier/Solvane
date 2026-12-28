@@ -39,7 +39,7 @@ pub use mouths::{Entrance, Mouth};
 mod cyclic;
 mod delves;
 mod doors;
-pub use doors::{blow_mark, slain_mark, DoorLook, DoorOpens, DoorSide, DoorSpec};
+pub use doors::{blow_mark, slain_mark, DoorLook, DoorOpens, DoorSide, DoorSpec, DoorWords};
 mod excavation;
 mod flood;
 pub mod melt;
