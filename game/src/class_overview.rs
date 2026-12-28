@@ -84,8 +84,8 @@ pub struct Overview {
     pub level: u32,
     /// The left column: section titles and their lines.
     pub sections: Vec<(String, Vec<Line>)>,
-    /// Mutate only via overview. Indexed by the same two tabs used by both screens.
-    pages: [Vec<Power>; 2],
+    /// Mutate only via overview.
+    powers: Vec<Power>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -93,13 +93,6 @@ struct Power {
     id: String,
     name: String,
     level: u32,
-    spell: bool,
-}
-
-impl Overview {
-    fn page_of(&self, id: &str) -> Option<usize> {
-        self.pages.iter().position(|page| page.iter().any(|a| a.id == id))
-    }
 }
 
 type Home<'a> = dyn Fn(&solvane_rules::quests::Person) -> Option<String> + 'a;
@@ -369,21 +362,15 @@ pub fn overview(rules: &Rules, class: &str, race: &str, at: Setting) -> Option<O
         }
     }
 
-    let mut pages = [Vec::new(), Vec::new()];
-    for a in rules.class_spells(class) {
-        pages[usize::from(a.pastime())].push(Power {
-            id: a.id.clone(), name: a.name.clone(), level: a.level, spell: a.spell,
-        });
-    }
-    for page in &mut pages {
-        page.sort_by_key(|a| a.level);
-    }
+    let powers = rules.powers_by_level(class).into_iter().map(|a| Power {
+        id: a.id.clone(), name: a.name.clone(), level: a.level,
+    }).collect();
     Some(Overview {
         class: class.into(),
         name: cl.name.clone(),
         level,
         sections,
-        pages,
+        powers,
     })
 }
 
@@ -429,6 +416,7 @@ pub struct ClassOverview {
     icons: BTreeMap<String, Option<String>>,
     left_scroll: f32,
     list_scroll: f32,
+    reveal_pick: bool,
     detail_scroll: f32,
     pet: PetInfo,
 }
@@ -450,6 +438,7 @@ impl ClassOverview {
             icons: BTreeMap::new(),
             left_scroll: 0.0,
             list_scroll: 0.0,
+            reveal_pick: false,
             detail_scroll: 0.0,
             pet: PetInfo::default(),
         }
@@ -514,6 +503,7 @@ impl ClassOverview {
     /// Picks an ability (demos): its description shows on the right.
     pub fn pick(&mut self, ability: &str) {
         self.picked = Some(ability.into());
+        self.reveal_pick = true;
     }
 
     /// Opens the pet window of the picked ability's summon (demos).
@@ -667,25 +657,15 @@ impl ClassOverview {
     }
 
     fn power_list(&mut self, ui: &SkinUi, ov: &Overview, mut list: Rect) {
-        let tab = self.picked.as_deref().and_then(|id| ov.page_of(id))
-            .unwrap_or_else(|| usize::from(ov.pages[0].is_empty()));
-        let mut selected = tab;
-        for (i, title) in ["Abilities", "Pastimes"].into_iter().enumerate() {
-            let x = list.min.x + 164.0 * i as f32;
-            let rect = Rect::from_min_size(pos2(x, list.min.y - 32.0), vec2(156.0, 38.0));
-            let kind = if i == tab { ButtonKind::Primary } else { ButtonKind::Normal };
-            let n = ov.pages[i].len();
-            if ui.button(("co-tab", i), rect, &format!("{title} ({n})"), kind, n > 0).clicked && i != tab {
-                selected = i;
-                self.picked = None;
-                self.list_scroll = 0.0;
-                self.detail_scroll = 0.0;
-            }
-        }
-        let tab = selected;
-        let powers = &ov.pages[tab];
-        if !powers.iter().any(|a| Some(&a.id) == self.picked.as_ref()) {
+        let powers = &ov.powers;
+        ui.label(pos2(list.min.x, list.min.y - 10.0), Align2::LEFT_CENTER,
+            &format!("Powers ({})", powers.len()), "heading");
+        let selected = powers.iter().position(|a| Some(&a.id) == self.picked.as_ref());
+        if selected.is_none() {
             self.picked = powers.first().map(|a| a.id.clone());
+        }
+        if std::mem::take(&mut self.reveal_pick) {
+            self.list_scroll = selected.unwrap_or(0).saturating_sub(2) as f32;
         }
         let level = ov.level;
         list.min.y += 24.0;
@@ -695,7 +675,7 @@ impl ClassOverview {
         let wheel = ui.wheel_rect("co-list", list).wheel.y;
         self.list_scroll = (self.list_scroll - wheel / 60.0).clamp(0.0, max_scroll);
         let first = self.list_scroll.round() as usize;
-        for (i, Power { id, name, level: alv, spell }) in powers.iter().enumerate().skip(first) {
+        for (i, Power { id, name, level: alv }) in powers.iter().enumerate().skip(first) {
             let y = list.min.y + row_h * 0.5 + (i - first) as f32 * row_h;
             if y + row_h * 0.5 > list.max.y + 0.5 {
                 break;
@@ -720,11 +700,7 @@ impl ClassOverview {
                 if prominent { "heading" } else { "body" },
                 alpha,
             );
-            let sub = format!(
-                "{}, level {alv}{}",
-                if tab == 1 { "Pastime" } else if *spell { "Spell" } else { "Skill" },
-                if reached { "" } else { " (preview)" }
-            );
+            let sub = format!("Level {alv}{}", if reached { "" } else { " (preview)" });
             ui.label_faded(
                 at + vec2(36.0, 13.0),
                 Align2::LEFT_CENTER,
@@ -829,36 +805,32 @@ mod tests {
     use solvane_rules::test_rules as rules;
 
     #[test]
-    fn every_class_power_has_exactly_one_overview_tab() {
+    fn every_class_power_appears_once_in_level_order() {
         let r = rules();
         let at = Setting { level: 1, rarity: Rarity::Common, difficulty: Challenge::Normal };
         for class in r.classes.keys() {
             let o = overview(r, class, "human", at).unwrap();
-            assert_eq!(o.pages.iter().flatten().count(), r.class_spells(class).count());
-            for a in r.class_spells(class) {
-                assert_eq!(o.page_of(&a.id), Some(usize::from(a.pastime())), "{}", a.id);
-            }
-            for page in &o.pages {
-                assert!(page.windows(2).all(|p| p[0].level <= p[1].level));
-            }
+            let mut expected: Vec<_> = r.class_spells(class).collect();
+            expected.sort_by_key(|a| a.level);
+            assert!(o.powers.iter().map(|a| &a.id).eq(expected.iter().map(|a| &a.id)), "{class}");
         }
         // A new power on either side of the class data boundary needs no UI edit.
         let mut r = r.clone();
         let c = r.classes.get_mut("necromancer").unwrap();
-        let mut a = c.utility_spells.iter().find(|a| a.pastime()).unwrap().clone();
+        let mut a = c.utility_spells.first().unwrap().clone();
         a.id = "new_costume".into();
         c.abilities.push(a.clone());
         a.id = "new_parade".into();
         c.utility_spells.push(a);
         let o = overview(&r, "necromancer", "human", at).unwrap();
         for id in ["new_costume", "new_parade"] {
-            assert_eq!(o.page_of(id), Some(1));
+            assert_eq!(o.powers.iter().filter(|a| a.id == id).count(), 1);
             assert!(r.class_ability("necromancer", id).is_ok());
         }
     }
 
     #[test]
-    fn the_manual_and_both_overviews_agree_on_pastimes() {
+    fn the_manual_and_both_overviews_agree_on_all_powers() {
         let path = solvane_base::repo::root().join("website/manual-data.js");
         let js = std::fs::read_to_string(path).unwrap();
         let data = js.split_once("const MANUAL = ").unwrap().1.trim().trim_end_matches(';');
@@ -868,9 +840,12 @@ mod tests {
         assert_eq!(classes.len(), r.classes.len());
         for c in classes {
             let class = c["id"].as_str().unwrap();
-            let manual: std::collections::BTreeSet<_> = c["abilities"].as_array().unwrap().iter()
-                .filter(|a| a["type"] == "Pastime").map(|a| a["id"].as_str().unwrap()).collect();
-            let live: std::collections::BTreeSet<_> = r.class_spells(class).filter(|a| a.pastime()).map(|a| a.id.as_str()).collect();
+            let manual: Vec<_> = c["abilities"].as_array().unwrap().iter()
+                .map(|a| (a["id"].as_str().unwrap(), a["level"].as_u64().unwrap(), a["type"].as_str().unwrap()))
+                .collect();
+            let live: Vec<_> = r.powers_by_level(class).into_iter()
+                .map(|a| (a.id.as_str(), u64::from(a.level), if a.spell { "Spell" } else { "Skill" }))
+                .collect();
             assert_eq!(manual, live, "{class}");
         }
     }
@@ -902,7 +877,7 @@ mod tests {
         for c in r.classes.keys() {
             let lo = overview(r, c, "human", at(1)).expect(c);
             let hi = overview(r, c, "human", at(50)).expect(c);
-            assert!(!lo.pages[0].is_empty(), "{c}");
+            assert!(!lo.powers.is_empty(), "{c}");
             let hp = |o: &Overview| {
                 o.sections
                     .iter()

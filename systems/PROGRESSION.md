@@ -6,7 +6,7 @@ Systems pass 3 (0.024). Fills PRG-07..10, STA-07, STA-09, STA-10, CLS-05..10 fro
 | --- | --- |
 | `data/progression.json` | `masteries` (tiers, one active, swap rule), `skills` (the skill list; the values are per class). |
 | `data/races.json` | Each race's attribute modifiers and its perks, with numbers in `values` or a full ability. |
-| `data/classes/*.json` | Core actions, mastery paths and castable utilities including pastimes. |
+| `data/classes/*.json` | Class powers and mastery paths. |
 | `data/mobs.json` | `pet_rules` (power, commands, persistence, charmed pets) and each pet's `palettes`. |
 | `data/items.json` | The item stat vocabulary (`stats`) and equip rules. |
 
@@ -33,7 +33,9 @@ Every qualitative perk got a number: stealth seconds, search and detect radii, k
 
 Learn actions at the hall or from scrolls. A quest that `teaches` an ability owns that lesson in its world. Take the trainer's quest and return with the evidence to learn it. The host checks both the class and the completed quest. Every Veridia calling has one such quest at 12.
 
-Open Action Bars (default **N**) and choose **Pastimes**. Select a learned trick and use **Perform / stop**, or drag it to a slot. Only one pastime can be up at a time. These use normal utility casting and the same status on the host and guest. A parade has no fighting body or pet slot. Costumes change the drawn body and leave reach, ground collision and swimming unchanged. A fighting form takes visual priority. The duel simulator leaves pastimes off.
+Class Overview and the manual show every power in level order. Open Action Bars (default **N**) to use a learned power directly or drag it to a slot. Newly learned powers take free slots. Removing one leaves it in the list. Augments uses the learned class powers and the usual rules for which augments fit.
+
+Costumes and processions replace each other through their shared status group. A parade has no fighting body or pet slot. Costumes change the drawn body and leave reach, ground collision and swimming unchanged. A fighting form takes visual priority.
 
 The table lists the level 12 field lesson and the later core training levels. Find the individual perks, targets and equipment costs in the [class files](../data/classes). `utility_spells::castable` filters out utility designs with missing world support before they reach the player.
 

@@ -57,7 +57,7 @@ fn pastimes_replace_each_other_without_taking_a_pet_slot() {
     let me = f.add_unit(sheet, Side::Players, 0.);
     let pet = f.restore_pet(me, "bone_servant").unwrap();
     for a in ["funeral_procession", "borrowed_bones"] {
-        assert!(f.unit(me).ability(a).unwrap().pastime());
+        assert!(f.unit(me).ability(a).unwrap().effects.appearance().is_some());
         cast_until(&mut f, me, a, None, |f| f.has_tag(me, a));
         assert_eq!(f.pet_of(me), Some(pet));
         assert_eq!(f.units.len(), 2);
