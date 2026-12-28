@@ -60,6 +60,7 @@ mod sea_stacks;
 mod stems;
 pub(crate) mod tunnel_floor;
 pub mod tunnel_mouths;
+mod understory;
 mod wall_rock;
 pub(crate) mod wet_rock;
 
@@ -1716,7 +1717,7 @@ pub fn lod_range(name: &str) -> Option<[f32; 3]> {
         "reed" => Some(REED_M),
         "ponderosa" => Some(PONDEROSA_M),
         n if n.starts_with("sprig_") => Some(GROUND_COVER_M),
-        _ => None,
+        n => understory::range(n),
     }
 }
 
@@ -1744,6 +1745,9 @@ fn generate_models(crowns: &mut foliage::CrownMap) -> EngineResult<ModelSets> {
         if let Some(crown) = variants.iter().find_map(TreeModel::far_foliage) {
             crowns.insert(name, crown);
         }
+        add_plant_models(&mut out, name, &variants);
+    }
+    for (name, variants) in understory::models()? {
         add_plant_models(&mut out, name, &variants);
     }
     out.push(giants::models(crowns)?);
@@ -1977,6 +1981,7 @@ fn add_plant_models(out: &mut ModelSets, name: &str, set: &[TreeModel]) {
         "shrub" | "dry_shrub" | "rust_shrub" | "heath_shrub" | "char_shrub" | "fern" | "reed" => {
             Footing::None
         }
+        plant if understory::gives_way(plant) => Footing::None,
         "pine_stump" | "oak_stump" | "mossy_oak_stump" | "birch_stump" => Footing::Trunk {
             radius: t.trunk_radius,
             height: t.height,
@@ -2632,7 +2637,7 @@ impl Land {
         for rule in [
             // (Trees before deadwood, which keeps off their trunks.)
             &FOREST, &GROVE, &LONE, &BANK, &SNAG, &SHRUB, &BRUSH, &ROCK, &TALUS, &MONOLITH, &STUMP,
-            &LOG, &SPRIG, &FERN, &REED, &FOOT, &RUIN, &RUBBLE, &FALLEN, &REEF,
+            &LOG, &SPRIG, &FERN, &understory::UNDERSTORY, &REED, &FOOT, &RUIN, &RUBBLE, &FALLEN, &REEF,
         ] {
             let places = Scatter::new(tile.seed() ^ rule.salt.wrapping_mul(0x2F6B_3A1D))
                 .rect(min.x, min.y, max.x, max.y)
@@ -2706,7 +2711,7 @@ impl Land {
                         None => place,
                     }
                 } else {
-                    match self.models.laid_down(model, p, |x, z| c.drawn_height(x, z)) {
+                    match self.models.laid_down(model, understory::sized(kind, p), |x, z| c.drawn_height(x, z)) {
                         Some(place) => place,
                         None => continue,
                     }
@@ -2948,6 +2953,7 @@ impl Land {
                 "reed",
             ),
             12 => (fern_share(c, recipe, x, z, woods(x, z, trees), clump(25.0, 0.55)), "fern"),
+            22 => understory::share(recipe, seed, [x, z], woods(x, z, trees), clump(15.0, 0.45))?,
             14 => (
                 0.85 * self.wall_foot(x, z),
                 fracture::foot_stone((x * 5.0 + z * 11.0).abs() as usize, stone),
@@ -5866,21 +5872,22 @@ fn hanger<'c>(
     }
     let lee = recipe.hanger * c.shelter_at(x, z) * (0.45 + 0.55 * clump(42.0, 0.8));
     // Stands of one kind each, their edges wandering.
-    let kind = stand_tree(c.map.seed ^ 0x4a9e, &recipe.hanger_trees, x, z);
+    let kind = stand_kind(c.map.seed ^ 0x4a9e, &recipe.hanger_trees, STAND_M, x, z);
     Some((lee, kind.unwrap_or(tree)))
 }
 
-/// The kind of the stand at a point, of the `kinds` a wood is made of
-/// (none named: `None`).
-fn stand_tree(seed: u64, kinds: &[String], x: f32, z: f32) -> Option<&str> {
+/// The kind of the stand at a point, of the `kinds` a growth is made of
+/// (none named: `None`), in stands about `wide` metres across.
+fn stand_kind(seed: u64, kinds: &[String], wide: f32, x: f32, z: f32) -> Option<&str> {
     if kinds.is_empty() {
         return None;
     }
-    let wander = noise::fbm2(seed, x / 40.0, z / 40.0, 2) * 20.0;
+    let bend = wide / STAND_M;
+    let wander = noise::fbm2(seed, x / (40.0 * bend), z / (40.0 * bend), 2) * 20.0 * bend;
     let stand = noise::hash3(
         seed,
-        ((x + wander) / STAND_M).floor() as i64,
-        ((z - wander) / STAND_M).floor() as i64,
+        ((x + wander) / wide).floor() as i64,
+        ((z - wander) / wide).floor() as i64,
     );
     Some(kinds[(stand % kinds.len() as u64) as usize].as_str())
 }
@@ -5891,7 +5898,12 @@ const STRAYS: f32 = 0.3;
 /// The kind of the tree at a point of a mixed wood (recipe `tree_mix`): its
 /// stand's, or now and then any of the others.
 fn mixed_tree(seed: u64, kinds: &[String], x: f32, z: f32) -> Option<&str> {
-    let own = stand_tree(seed ^ 0x71E5, kinds, x, z)?;
+    mixed(seed, kinds, STAND_M, x, z)
+}
+
+/// [`mixed_tree`] in stands about `wide` metres across.
+fn mixed(seed: u64, kinds: &[String], wide: f32, x: f32, z: f32) -> Option<&str> {
+    let own = stand_kind(seed ^ 0x71E5, kinds, wide, x, z)?;
     let lot = noise::hash3(seed ^ 0x57AA, (x * 2.0) as i64, (z * 2.0) as i64);
     if noise::unit(lot) >= STRAYS {
         return Some(own);
