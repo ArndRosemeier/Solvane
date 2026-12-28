@@ -39,6 +39,7 @@ impl Parts {
         let solids = std::mem::take(&mut hall.solids);
         let lamps = std::mem::take(&mut hall.lamps);
         let fall = Waterfall {
+            ends: engine_waterfalls::Ends::POOLS,
             lip: origin + v(11., 15., -16.),
             direction: Vec2::Y,
             width: 3.6,

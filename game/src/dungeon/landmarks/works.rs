@@ -97,6 +97,7 @@ impl<'a> Works<'a> {
         let at = room.place().to_matrix();
         let (lip, dir) = (at.transform_point3(lip), at.transform_vector3(dir));
         self.art.falls.push(engine_waterfalls::Waterfall {
+            ends: engine_waterfalls::Ends::POOLS,
             lip,
             direction: Vec2::new(dir.x, dir.z),
             width,

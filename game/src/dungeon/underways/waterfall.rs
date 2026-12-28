@@ -14,6 +14,7 @@ const LIP: Vec3 = Vec3::new(-1.48, -0.91, 4.65);
 fn spill(v: View) -> Waterfall {
     let lip = v.sill + LIP;
     Waterfall {
+        ends: engine_waterfalls::Ends::POOLS,
         lip,
         direction: Vec2::NEG_X,
         width: 1.05,

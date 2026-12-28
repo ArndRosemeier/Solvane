@@ -44,6 +44,7 @@ pub(super) fn baths(s: &mut Site<'_>) -> EngineResult<()> {
                 let run = (top.lerp(q, 0.76) - lip).with_y(0.);
                 let drop_m = top.y - q.y;
                 Waterfall {
+                    ends: engine_waterfalls::Ends::POOLS,
                     lip: s.at.position + lip,
                     direction: Vec2::new(run.x, run.z),
                     width,

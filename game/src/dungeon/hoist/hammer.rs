@@ -25,6 +25,7 @@ impl Prepared {
         }
         let behind = base.to_matrix().transform_vector3(-Vec3::Z);
         let fall = Waterfall {
+            ends: engine_waterfalls::Ends::POOLS,
             lip: base.position + behind * 7. + Y * 13.,
             direction: Vec2::new(-behind.x, -behind.z),
             width: 9.,

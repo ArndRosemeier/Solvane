@@ -93,6 +93,7 @@ mod tests {
     fn falling_water_lands_in_a_pool_or_is_refused() {
         let pool = || StillWater::fill(1., Vec2::splat(-3.), Vec2::splat(3.), 0.5, |_, _| Some(0.)).unwrap();
         let fall = |y: f32| Waterfall {
+            ends: engine_waterfalls::Ends::POOLS,
             lip: Vec3::new(0., 4., y),
             direction: Vec2::X,
             width: 1.2,
