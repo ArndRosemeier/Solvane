@@ -2,12 +2,23 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.998 (2026-12-28)
+## 1.000 (2026-12-28)
 
 - **Townsfolk and human-like enemies come in all shapes.** Each has a height and a build of their own: thin, stout,
   broad in the shoulders or in between. Until now everyone of a people was built and as tall as the next. Their clothes
   and armour are fitted to the body they are on. Companions keep the build they were made with, and whoever wears a
   breastplate over mail over padding differs in height only.
+
+## 0.999 (2026-12-28)
+
+- **No ball of dimmer light goes along with you down a street** (Engine 0.621). The light thrown about between houses
+  was worked out only 32 m round you, and everything beyond stood in the blue light of the whole open sky. It now
+  reaches twice as far and gives way softly, and the paving keeps its brightness and colour as you come closer.
+
+## 0.998 (2026-12-28)
+
+- Starwing keeps its wing markings and gold scales at a distance. Large wild
+  animals keep their detailed models farther out, based on their size.
 
 ## 0.997 (2026-12-28)
 

@@ -468,7 +468,11 @@ impl Wildlife {
             }
             wild.smooth(&mut model).map_err(|e| e.to_string())?;
             let model = Arc::new(model);
-            let kind = wild.herd.animal(&name, model.clone()).prepare_far();
+            let animal = wild.herd.animal(&name, model.clone());
+            // A spread wing can still fill the view at the usual herd cutoff.
+            let near = detail_range(size, animal.scale.1, animal.near_m, animal.far_m);
+            let limit = animal.max_near;
+            let kind = animal.near(near, limit).prepare_far();
             let graph = Self::graph(&wild, &model, &stands);
             Ok(PreparedAnimal { model, rig, kind, size, graph })
         }
@@ -1355,9 +1359,23 @@ impl Wildlife {
     }
 }
 
+/// Keep full detail for six body lengths, including the tail and open wings.
+/// Small animals retain the usual promotion range and all keep the herd cap.
+fn detail_range((height, radius): (f32, f32), scale: f32, near: f32, far: f32) -> f32 {
+    (6.0 * height.max(2.0 * radius) * scale).clamp(near, far)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wildlife_detail_follows_the_largest_scaled_span() {
+        assert_eq!(detail_range((1., 1.), 1., 30., 420.), 30.);
+        assert_eq!(detail_range((3., 4.), 2., 30., 420.), 96.);
+        assert_eq!(detail_range((8., 1.), 1., 30., 420.), 48.);
+        assert_eq!(detail_range((8., 1.), 1., 30., 40.), 40.);
+    }
 
     #[test]
     fn a_surveyed_herd_has_one_home_per_cell_and_no_random_spawns() {
@@ -1412,6 +1430,8 @@ mod tests {
         assert_eq!(kind.idles, idle.fidgets.1);
         assert_eq!(kind.scale.0, wild.file.animals["starwing"].typical_scale());
         assert!(size.0 * kind.scale.0 > 6.0);
+        assert!((95.0..97.0).contains(&kind.near_m));
+        assert!(kind.far.is_some());
         assert!(model.find_clip("falls back").is_some());
         let gate = crate::gate::Land {
             towns: Arc::new(crate::towns::MapTowns::new(land.clone())),
