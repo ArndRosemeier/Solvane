@@ -1,4 +1,4 @@
-# The Verdant Rim's undergrowth (Solvane 1.002)
+# The Verdant Rim's undergrowth (Solvane 1.004)
 
 Broad-leaved plants between the jungle's trees: Engine's `jungle_plant_model`s, laid by
 `game/src/land/understory.rs` from `scatter.understory` of the region's recipe.

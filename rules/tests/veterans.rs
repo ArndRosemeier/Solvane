@@ -2,7 +2,7 @@
 //! for the same seed, for every family that has veterans.
 
 use solvane_rules::data::{Rank, Rarity};
-use solvane_rules::{DropContext, LootSource};
+use solvane_rules::{DropContext, LootSource, Rules};
 use std::collections::BTreeSet;
 
 use solvane_rules::test_rules as rules;
@@ -81,4 +81,38 @@ fn a_keepsake_is_magic_named_for_its_owner_and_fits_the_looter() {
         );
         assert!(trinket.name.starts_with("Old Greymuzzle's "));
     }
+}
+
+/// Arnd, 2026-12-28: a veteran always leaves an item that is at least a bit magical, whether it
+/// was made one or stands in the bestiary as one, for every class and from the first level on.
+#[test]
+fn every_veteran_leaves_something_magic() {
+    let r = rules();
+    let classes: Vec<_> = r.classes.keys().cloned().collect();
+    let kinds = (r.bestiary.creatures.iter().map(|c| (&c.id, c.rank, c.levels)))
+        .chain(r.bestiary.bosses.iter().map(|b| (&b.id, b.rank, [b.level; 2])));
+    let mut veterans = 0;
+    for (id, _, levels) in kinds.filter(|(_, rank, _)| *rank == Rank::Veteran) {
+        veterans += 1;
+        for seed in 0..4u64 {
+            let mut ctx = r.drop_context(id, levels[seed as usize % 2], seed > 1).unwrap();
+            ctx.looter_class = Some(classes[(veterans + seed as usize) % classes.len()].clone());
+            leaves_magic(r, &ctx, seed);
+        }
+    }
+    assert!(veterans > 100, "{veterans}");
+    for (i, family) in r.veterans.families.keys().enumerate() {
+        for level in [1, 3, 5, 6, 14, 60] {
+            let mut ctx = DropContext::new(level, Rank::Standard, family);
+            ctx.looter_class = Some(classes[i % classes.len()].clone());
+            ctx.veteran(family, "Brask");
+            leaves_magic(r, &ctx, u64::from(level));
+        }
+    }
+}
+
+fn leaves_magic(r: &Rules, ctx: &DropContext, seed: u64) {
+    let drop = r.loot(&LootSource::Kill(ctx), seed).unwrap();
+    let magic = |i: &solvane_rules::Item| i.rarity >= Rarity::Uncommon && !i.stats.is_empty();
+    assert!(drop.items.iter().any(magic), "{} at {}: {:?}", ctx.family, ctx.mob_level, drop.items);
 }
