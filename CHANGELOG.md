@@ -2,12 +2,19 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 1.000 (2026-12-28)
+## 1.001 (2026-12-28)
 
 - **The Verdant Rim is a jungle down to the ground.** Between its trees stand beds of monstera, elephant ears,
   velvet-leaved philodendron, two heliconias, torch gingers, scarlet bromeliads and now and then a banana with its
   fruit, where only bracken grew. They sway in the wind and let the sun through their leaves. One walks through all
   of them but the banana. (Engine 0.622; the plants come from the free generator TreeGen Studio.)
+
+## 1.000 (2026-12-28)
+
+- **Townsfolk and human-like enemies come in all shapes.** Each has a height and a build of their own: thin, stout,
+  broad in the shoulders or in between. Until now everyone of a people was built and as tall as the next. Their clothes
+  and armour are fitted to the body they are on. Companions keep the build they were made with, and whoever wears a
+  breastplate over mail over padding differs in height only.
 
 ## 0.999 (2026-12-28)
 

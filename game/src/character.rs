@@ -486,6 +486,38 @@ pub fn roll_face(base: &Base, look: &mut Look, crowd: bool, dice: &mut Rng) {
     look.brows = dice.pick(&brows).map(|b| b.id.clone()).unwrap_or_default();
 }
 
+/// The builds people come in whom nobody made by hand: how heavy, and how
+/// broad their frame, -1 to 1. A few, and not a throw for each: clothes are
+/// fitted to a build in seconds, and all of one base who have it share that.
+const BUILDS: [(f32, f32); 6] = [
+    (-1.0, -0.5), // slight
+    (-0.8, 0.8),  // lean, square shoulders
+    (-0.1, 0.1),
+    (0.2, 1.0),  // strong
+    (1.0, -0.3), // stout
+    (0.9, 0.9),  // big all over
+];
+
+/// Worn all at once, no build but the base's own fits under them: in any other
+/// the padding comes through mail and plate at the back.
+const STACKED: [&str; 3] = ["tailored/gambeson", "tailored/hauberk", "tailored/cuirass"];
+
+/// Gives `look` one of the [`BUILDS`] and a height of its own. Under plate over
+/// mail over padding (`wear`: what they wear) it is the height alone.
+pub fn roll_build(base: &Base, look: &mut Look, wear: &[String], dice: &mut Rng) {
+    let &(heavy, broad) = dice.pick(&BUILDS).expect("there are builds");
+    let build = [
+        0.85 * broad + 0.15 * heavy,
+        0.5 * broad + 0.55 * heavy,
+        0.95 * heavy - 0.2 * broad,
+        0.75 * heavy,
+        0.65 * heavy + 0.2 * broad,
+    ];
+    let stacked = STACKED.iter().all(|s| wear.iter().any(|w| w == s));
+    crate::physique::set(look, if stacked { [0.0; 5] } else { build });
+    look.height_m = base.height_m() * (1.0 + (dice.normal() * 0.035).clamp(-0.07, 0.07));
+}
+
 /// Every asset file the game needs that is not there (the people bases,
 /// their hair and garments, the default player and the clip library), so
 /// the game can refuse to start with one list instead of failing later.
@@ -1059,4 +1091,29 @@ fn all_15_legacy_beards_dress_cleanly_through_engine() {
         }
     }
     assert_eq!(dressed, 15, "expected to dress all 15 overhauled legacy beard GLBs");
+}
+
+#[test]
+fn rolled_builds_differ_and_stay_within_the_sliders() {
+    let base = Base::find(solvane_base::repo::game(), "human", Body::M).unwrap();
+    let roll = |seed: u64| {
+        let mut look = crate::townsfolk::rolled_look(&base, Body::M, seed, None);
+        let face = look.face.clone();
+        roll_build(&base, &mut look, &[], &mut Rng::raw(seed));
+        assert!(face.iter().all(|(k, v)| look.face[k] == *v), "a build changed a face");
+        look
+    };
+    let looks: Vec<Look> = (1..=60).map(roll).collect();
+    let waists = looks.iter().map(|l| crate::physique::weights(l)[2]);
+    assert!(waists.clone().filter(|w| *w > 0.5).count() > 6, "hardly anybody is stout");
+    assert!(waists.filter(|w| *w < -0.5).count() > 6, "hardly anybody is thin");
+    for l in &looks {
+        assert!((0.93..=1.07).contains(&(l.height_m / base.height_m())), "{} m tall", l.height_m);
+        assert!(l.face.iter().filter(|(k, _)| k.starts_with("body.")).all(|(_, v)| v.abs() <= 1.0));
+    }
+    assert_eq!(roll(7).face, looks[6].face, "the same seed, another person");
+    let mut plated = roll(7);
+    roll_build(&base, &mut plated, &STACKED.map(String::from), &mut Rng::raw(7));
+    assert_eq!(crate::physique::weights(&plated), [0.0; 5], "a build under plate over mail");
+    assert_eq!(plated.height_m, looks[6].height_m);
 }
