@@ -147,7 +147,8 @@ impl Host {
             let p = &self.players[&who];
             match self.fight.restore_pet(p.unit, kind) {
                 Ok(id) => {
-                    self.fight.set_pos(id, p.pet_place());
+                    let place = self.pet_side(p);
+                    self.fight.set_pos(id, place);
                     if let Some(stance) = save.pet_stance {
                         self.fight
                             .command_pet(p.unit, solvane_rules::fight::PetCommand::Stance(stance));
@@ -813,7 +814,7 @@ mod tests {
         let who = back.join_saved(&saved, [80.0, 3.0, 5.0], 90.0).unwrap();
         let p = back.player(who).unwrap();
         let wolf = back.fight.pet_of(p.unit).unwrap();
-        assert_eq!(back.fight.unit(wolf).pos(), p.pet_place());
+        assert_eq!(back.fight.unit(wolf).pos(), back.pet_side(p));
         assert_eq!(back.fight.pet_stance(p.unit), PetStance::Passive);
         assert!(!back.fight.pet_staying(p.unit));
         assert_eq!(back.fight.unit(wolf).hp(), back.fight.max_hp(wolf));

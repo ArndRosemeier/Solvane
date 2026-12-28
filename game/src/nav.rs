@@ -22,6 +22,9 @@ use std::sync::Arc;
 /// Grid cell, metres.
 pub const CELL_M: f32 = 0.5;
 
+/// The height of a cell without a deck: under all there is.
+const NO_DECK: f32 = -1.0e4;
+
 /// Field pieces or a prepared town's ground-level obstacles.
 /// Mutate only via WalkMap's construction methods before publication.
 #[derive(engine_shelf::Keep)]
@@ -101,6 +104,35 @@ impl WalkMap {
         }
         self.surface = Some(Arc::new(heights));
         self
+    }
+
+    /// A map of what is built over the water or a gorge: only the decks and stairs of `floor` can
+    /// be walked, never off their edges, and round the level `solids` that stand on them.
+    pub(crate) fn decks(
+        rect: [f32; 4],
+        solids: impl Iterator<Item = engine::solids::Solid>,
+        floor: impl Fn(f32, f32) -> Option<f32>,
+    ) -> Self {
+        let mut m = Self::open(rect).with_surface(|x, z| floor(x, z).unwrap_or(NO_DECK));
+        let blocked = Arc::make_mut(&mut m.blocked);
+        for (b, h) in blocked.iter_mut().zip(m.surface.iter().flat_map(|h| h.iter())) {
+            *b |= *h == NO_DECK;
+        }
+        for wall in solids {
+            // What stops feet on a lower deck may carry a higher one: each cell asks for its own.
+            m.raster(&wall, |m, i| {
+                if wall.stops_feet_at(m.surface.as_ref().map_or(NO_DECK, |h| h[i])) {
+                    Arc::make_mut(&mut m.blocked)[i] = true;
+                }
+            });
+        }
+        m
+    }
+
+    /// Is one with feet at height `y` here on a deck of this map? `None`: it has none.
+    pub(crate) fn on_deck(&self, [x, y, z]: [f32; 3]) -> Option<bool> {
+        let deck = || (y - self.floor_at(x, z, NO_DECK)).abs() <= 1.5;
+        self.surface.as_ref().map(|_| self.inside(x, z) && deck())
     }
 
     pub(crate) fn floor_at(&self, x: f32, z: f32, base: f32) -> f32 {
@@ -602,7 +634,7 @@ impl Routes {
                 self.towns
                     .as_ref()
                     .filter(|_| !carved)
-                    .and_then(|t| t.walk_at(at))
+                    .and_then(|t| t.walk_at(feet))
             })
     }
 

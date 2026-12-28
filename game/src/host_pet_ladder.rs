@@ -20,7 +20,7 @@ const COMES_FROM_M: f32 = 9.0;
 const GETS_ON_M: f32 = 0.2;
 
 /// `from` towards `to` over the ground, at most `step` metres.
-fn walks(from: Pos, to: [f32; 2], step: f32) -> Pos {
+pub(super) fn walks(from: Pos, to: [f32; 2], step: f32) -> Pos {
     let left = flat::dist(from, to);
     let share = (step / left.max(1e-3)).min(1.0);
     [from[0] + (to[0] - from[0]) * share, from[1], from[2] + (to[1] - from[2]) * share]
@@ -106,7 +106,8 @@ mod tests {
         let me = h.join_as("Ava", Kit::new("necromancer", "human", 9), crate::dungeon::ladder::exit(e), 0.0).unwrap();
         let unit = h.player(me).unwrap().unit;
         let pet = h.fight.restore_pet(unit, "bone_servant").unwrap();
-        h.fight.set_pos(pet, h.player(me).unwrap().pet_place());
+        let beside = h.pet_side(h.player(me).unwrap());
+        h.fight.set_pos(pet, beside);
         (h, me, pet)
     }
 

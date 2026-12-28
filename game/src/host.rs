@@ -17,7 +17,7 @@ use crate::encounters::Camp;
 use crate::intent::{Intent, Logged, PlayerId};
 use serde::{Deserialize, Serialize};
 use solvane_areas::{Site, SiteKind};
-use solvane_base::flat::{self, Frame};
+use solvane_base::flat;
 #[cfg(test)]
 use solvane_rules::data::TargetKind;
 use solvane_rules::data::Rank;
@@ -46,6 +46,8 @@ pub(crate) use mechanisms::GONG_RINGS_S;
 mod climb;
 #[path = "host_pet_ladder.rs"]
 mod pet_ladder;
+#[path = "host_pet_way.rs"]
+mod pet_way;
 #[path = "host_factions.rs"]
 mod factions;
 #[path = "host_jump.rs"]
@@ -985,12 +987,6 @@ impl Avatar {
         motion.fire_steps &= self.grounded && !self.walk && self.speed_mps > 0.;
         motion
     }
-
-    /// Where a following or freshly restored pet stands beside its owner.
-    fn pet_place(&self) -> [f32; 3] {
-        let [x, z] = Frame::new(self.feet, self.yaw_deg).to_world([1.45, -0.65]);
-        [x, self.feet[1], z]
-    }
 }
 
 /// A made character's looks, for drawing them on other players' screens.
@@ -1160,6 +1156,7 @@ pub struct Host {
     patrols: BTreeMap<usize, PatrolWalk>,
     /// Mutate only via Routes::steer and Routes::clear.
     routes: crate::nav::Routes,
+    pet_tries: pet_way::Tries,
     // Mutate only via Host::interact, restore and host replication.
     mechanisms: mechanisms::Mechanisms,
     /// Mobs that respawned and must be put back by Engine.
@@ -1302,6 +1299,7 @@ impl Host {
             hour: 12.0,
             clock_s: 0.0,
             routes: Default::default(),
+            pet_tries: Default::default(),
             mechanisms,
             respawned: vec![],
             corpses: BTreeMap::new(),
@@ -2270,55 +2268,6 @@ impl Host {
         self.fight.command_pet(owner, command).then_some(()).ok_or(Refused::CantNow)
     }
 
-    /// The fight steers a pet in pursuit. Otherwise it walks beside the
-    /// owner, or rejoins them after travel instead of fighting across the map.
-    fn follow_pets(&mut self) {
-        let climbing: Vec<_> = self.players.values().map(|p| self.pet_climbs(p)).collect();
-        for (p, climbs) in self.players.values().zip(climbing) {
-            match climbs {
-                Some((pet, to)) => self.fight.set_pos(pet, to),
-                None => Self::follow_pet(&mut self.fight, p),
-            }
-        }
-    }
-
-    fn follow_pet(fight: &mut Fight<'static>, p: &Avatar) {
-        let Some(id) = fight.pet_of(p.unit) else {
-            return;
-        };
-        let pet = fight.unit(id);
-        let [x, y, z] = pet.pos();
-        if fight.passages().covers(p.feet) {
-            fight.set_pos(id, p.feet);
-            return;
-        }
-        if fight.pet_staying(p.unit)
-            || (pet.engaged() && pet.target().is_some_and(|t| fight.unit(t).alive()))
-        {
-            // Stay lasts across ordinary movement. Don't abandon the
-            // pet on a different map or fight from outside command range.
-            if fight.distance(p.unit, id) <= TAB_RANGE_M {
-                return;
-            }
-            fight.command_pet(p.unit, solvane_rules::fight::PetCommand::Follow);
-        }
-        if !fight.can_follow(id) {
-            return;
-        }
-        let [tx, ty, tz] = p.pet_place();
-        let (dx, dz) = (tx - x, tz - z);
-        let dist = dx.hypot(dz);
-        let scale = if dist > 24.0 || (y - ty).abs() > 5.0 {
-            1.0
-        } else {
-            (fight.speed(id) * 1.15 / TICK_HZ / dist.max(0.01)).min(1.0)
-        };
-        // In water it changes its depth no faster than it swims.
-        let step = if scale == 1.0 && dist > 24.0 { f32::INFINITY } else { fight.speed(id) * 1.15 / TICK_HZ };
-        let to = fight.pet_depth(id, [x + dx * scale, ty, z + dz * scale], p.unit, step);
-        fight.set_pos(id, to);
-    }
-
     /// Puts `who` at `feet`, facing `yaw_deg`, at once (demos and shots).
     pub fn put_player(&mut self, who: PlayerId, feet: [f32; 3], yaw_deg: f32) {
         if let Some(p) = self.players.get_mut(&who) {
@@ -2772,6 +2721,7 @@ impl Host {
             Some(t) if u.engaged() && !m.returning && self.fight.can_follow(unit) => {
                 self.fight.unit(t).pos()
             }
+            _ if u.charmed() => self.charmer_side(unit).unwrap_or(want),
             _ => want,
         };
         let (want, slip) = self.way(unit, want, goal);
@@ -2835,8 +2785,10 @@ impl Host {
         self.forget_warnings();
         self.hunt_tick();
         self.flight_tick();
+        let pets = self.pet_feet();
         self.fight.step();
         self.room_tick();
+        self.pets_chase(pets);
         self.riding_tick();
         self.follow_pets();
         self.breath_tick(1.0 / TICK_HZ);
@@ -3012,8 +2964,7 @@ impl Host {
                 } else {
                     1.0
                 };
-                // Afloat it is over its home, whatever the depth.
-                let off = if m.afloat() { flat::dist(m.feet, m.home) } else { interaction_distance(m.feet, m.home) };
+                let off = if m.over_home() { flat::dist(m.feet, m.home) } else { interaction_distance(m.feet, m.home) };
                 if off < arrived {
                     m.returning = false;
                 } else if m.snag.lost(now) {

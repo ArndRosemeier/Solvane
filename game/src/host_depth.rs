@@ -16,10 +16,19 @@ const DEAD_RISE: f32 = 0.6;
 /// Even a slow one changes its depth at this speed (m/s).
 const SLOWEST_MPS: f32 = 1.0;
 
+/// A home so far over the water is on something built (m).
+const HOME_OVER_M: f32 = 2.0;
+
 impl Mob {
     /// It swims: the water here is deeper than it can stand in.
     pub fn afloat(&self) -> bool {
         self.water == Some(true)
+    }
+
+    /// It swims over its home on the bottom, however deep that is. A home on a bridge or a
+    /// quay is not reached from the water under it.
+    pub(super) fn over_home(&self) -> bool {
+        self.afloat() && self.home[1] < self.feet[1] + HOME_OVER_M
     }
 
     /// Whether its height can change while it stands still.
