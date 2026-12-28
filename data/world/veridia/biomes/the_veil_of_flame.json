@@ -13,7 +13,7 @@
     "top": {"set": "basalt_face", "tile_m": 2.4},
     "outcrops": 0.2,
     "cliff": {"set": "basalt_face", "tile_m": 4.6},
-    "talus": {"set": "granite_scree", "tile_m": 3.0},
+    "talus": {"set": "basalt_scree", "tile_m": 3.0, "stones": {"amount": 0.8, "size": 0.45, "color": "#5E5B5A"}},
     "road": {"set": "forge_flags", "tile_m": 3.4},
     "ruts": {"set": "forest_ruts", "tile_m": 3.0},
     "verge": {"set": "scorched_earth", "tile_m": 3.0},

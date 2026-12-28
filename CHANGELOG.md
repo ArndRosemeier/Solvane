@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.989 (2026-12-28)
+
+- The rubble under the black basalt walls of the Veil of Flame is basalt too. It was grey granite.
+  The fast tests now ask this of every region, so a new one cannot come with the wrong stone.
+
 ## 0.988 (2026-12-28)
 
 - **A wood of giants round Vael-Root.** The dense wood gave way to golden trees about 75 m high, half
