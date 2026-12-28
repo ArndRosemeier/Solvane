@@ -226,6 +226,23 @@ fn nothing_solid_the_land_lays_is_walked_through() -> EngineResult<()> {
     Ok(())
 }
 
+/// The beds of monstera, heliconias and bananas in the Verdant Rim: rooted on
+/// level ground and on the slope, and only the banana's stalk stops a walker.
+#[test]
+#[ignore = "slow: loads the land's models and lays the jungle"]
+fn the_jungles_plants_stand_in_the_ground() -> EngineResult<()> {
+    let mut laid = Laid::new()?;
+    let mut faults = 0;
+    for [x, z] in [[1066., 6510.], [1294., 6514.], [652., 6569.], [1512., 6312.]] {
+        let at = Vec3::new(x, laid.continent.drawn_height(x, z), z);
+        let name = format!("jungle {x:.0} {z:.0}");
+        faults += laid.faults(&name, at, 24.)?;
+        faults += laid.walked_through(&name, at, 24.)?;
+    }
+    assert_eq!(faults, 0, "faults printed above");
+    Ok(())
+}
+
 /// The wood of giants round Vael-Root: they stand in the ground however it
 /// falls, and one walks round their feet and not into them.
 #[test]
