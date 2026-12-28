@@ -2,6 +2,30 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 1.005 (2026-12-28)
+
+- **Fights in water work both ways.** Enemies used to stay at one height, so whoever dived, or swam above a creature
+  on the bottom, was out of their reach. Now they dive after you, come up to you, and strike back.
+- **Everything swims.** Creatures, human-like enemies and pets tread water, swim, dive and strike with movements for
+  it instead of walking in the water. Crocodiles and alligators swim their own way.
+- **Pets come along under water** and fight there.
+- **Pets climb ladders.** A pet goes down the rungs behind you and up again, hand over hand or on all fours, where it
+  used to float beside you. Where you climb a bare wall it waits below and joins you again afterwards.
+
+## 1.004 (2026-12-28)
+
+- **The Verdant Rim is a jungle down to the ground.** Between its trees stand beds of monstera, elephant ears,
+  velvet-leaved philodendron, two heliconias, torch gingers, scarlet bromeliads and now and then a banana with its
+  fruit, where only bracken grew. They sway in the wind and let the sun through their leaves. One walks through all
+  of them but the banana. (Engine 0.622; the plants come from the free generator TreeGen Studio.)
+
+## 1.003 (2026-12-28)
+
+- **Every veteran leaves something magic.** The roaming ones already did, with the keepsake that carries their name.
+  Captains, elite guards, minor bosses and every other foe of veteran rank left nothing half of the time, and mostly
+  plain gear otherwise. Now there is always an Uncommon item or better among their loot, from the first level on;
+  beasts and the like leave a ring or a trinket.
+
 ## 1.002 (2026-12-28)
 
 - Four-legged wildlife with a suitable rig now looks towards a sound before

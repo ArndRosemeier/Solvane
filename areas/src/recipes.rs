@@ -567,6 +567,9 @@ pub struct ScatterRecipe {
     /// Ferns (bracken) on the floor of the woods, thinner in the open, 0..1.
     #[serde(default)]
     pub ferns: f32,
+    /// Broad-leaved plants between the trees of a jungle.
+    #[serde(default)]
+    pub understory: Option<UnderstoryRecipe>,
     /// Ferns on the dark floors of a district's gorges, where no tree
     /// gets enough sun, 0..1.
     #[serde(default)]
@@ -609,6 +612,17 @@ pub struct GiantsRecipe {
     /// The share of the common trees that still stands between them, 0..1:
     /// young ones, that show how large the giants are.
     pub small_trees: f32,
+}
+
+/// The plants on a jungle's floor (the game's `land/understory.rs`).
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
+pub struct UnderstoryRecipe {
+    /// How thick they stand under the trees, 0..1; fewer in the open.
+    pub amount: f32,
+    /// The kinds, in beds of one kind each with others strewn in; a kind
+    /// named twice gets twice the beds.
+    pub kinds: Vec<String>,
 }
 
 /// Low growth on rocky slopes. Mutate only via the biome recipe.

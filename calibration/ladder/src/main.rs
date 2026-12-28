@@ -14,7 +14,7 @@ mod pets;
 use engine::env;
 use engine::prelude::*;
 use solvane_areas::dungeon::{TownEntry, Warren};
-use solvane_game::bodies::{player_rig_as, Afloat, Arms, OnWall, PlayerRig};
+use solvane_game::bodies::{aloft::Aloft, player_rig_as, Afloat, Arms, OnWall, PlayerRig};
 use solvane_game::character::Base;
 use solvane_game::clips::ClipBook;
 use solvane_game::dungeon::ladder::Ladder;
@@ -141,7 +141,7 @@ fn main() -> EngineResult<()> {
         let feet = world.world_transform(body)?.w_axis.truncate();
         world.set_place(body, Place::new(feet.x, feet.y, feet.z).with_yaw_deg(facing).with_scale(c.scale))?;
         let speed = if on.is_some() { 0.5 } else { state.velocity.with_y(0.).length() };
-        c.rig.drive(world, body, speed, false, false, false, Afloat::default(), OnWall::of(&state).stepping(step), solvane_game::bodies::aloft::Aloft::default(), false)?;
+        c.rig.drive(world, body, speed, false, false, false, Afloat::default(), OnWall::of(&state).stepping(step), Aloft::default(), false)?;
         let [x, z] = e.world_xz(0., e.depth_m * 0.5 - 0.1);
         world.look_orbit(Vec3::new(x, e.at[1] + 0.55, z), near, e.yaw_deg + 180. - yaw, 12.);
         at += 1;

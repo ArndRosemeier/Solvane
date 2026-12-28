@@ -1509,7 +1509,7 @@ mod tests {
                     let f = camp_floor(&c, x, z, y)
                         .unwrap_or_else(|e| panic!("{}", camp.floor_error(i, e)));
                     assert!((f - y).abs() < 6.0, "{}: floor {f} far from {y}", camp.id);
-                    clear_of_pillars(w, [x, f, z], &camp.id);
+                    clear_of_pillars(&w.pillars(), [x, f, z], &camp.id);
                 }
                 // A patrol's every point stands on its own floor.
                 if let Some(p) = &camp.patrol {
@@ -1562,9 +1562,9 @@ mod tests {
     }
 
     /// Nothing stands in or against a pillar of rock left standing.
-    fn clear_of_pillars(w: &Warren, at: [f32; 3], what: &str) {
+    fn clear_of_pillars(pillars: &[([f32; 3], f32)], at: [f32; 3], what: &str) {
         use solvane_areas::dungeon::{PILLAR_FLARE_M, PILLAR_REACH};
-        for (c, r) in w.pillars() {
+        for &(c, r) in pillars {
             let d = flat::dist(at, c);
             let need = r * PILLAR_REACH + PILLAR_FLARE_M + 0.5;
             assert!(
@@ -1586,11 +1586,12 @@ mod tests {
             for (name, look) in &d.props {
                 assert!(props.join(&look.file).exists(), "{name}: no {}", look.file);
             }
+            let pillars = w.pillars();
             for p in &d.places {
                 assert!(d.props.contains_key(&p.prop), "no prop {:?}", p.prop);
                 if let Some(c) = &p.chamber {
                     let (at, _) = w.chamber_spot(c, p.at).unwrap();
-                    clear_of_pillars(&w, at, &format!("{} in {c}", p.prop));
+                    clear_of_pillars(&pillars, at, &format!("{} in {c}", p.prop));
                 }
             }
         });
