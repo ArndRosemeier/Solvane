@@ -239,8 +239,8 @@ mod tests {
         (warrens, doors)
     }
 
-    // Over budget: it alone keeps the doors of the game from growing alike again (Arnd,
-    // 2026-12-27: three dungeons in a row said the same sentence), and proves that each opens.
+    // Arnd, 2026-12-27: three dungeons in a row said the same sentence.
+    // Over budget: it alone keeps the doors of the game from growing alike again, and proves that each opens.
     #[test]
     fn no_two_doors_of_the_game_say_the_same_and_each_opens_its_own_way() {
         let (warrens, doors) = doors_of_the_game();

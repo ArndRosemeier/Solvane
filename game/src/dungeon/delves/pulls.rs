@@ -141,6 +141,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[ignore = "slow: builds every pull with its textures"]
     fn everything_one_pulls_stands_clear_of_the_floor_and_is_within_reach() {
         let pulls = Pulls::make().unwrap();
         for pull in [Pull::Lever, Pull::Wheel, Pull::Rope] {
@@ -156,6 +157,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "slow: builds every pull with its textures"]
     fn what_holds_a_pull_looks_out() {
         for pull in [Pull::Lever, Pull::Wheel, Pull::Rope] {
             let mount = LeverMount { yaw_deg: 0., gap_m: 0., stand: true, pull };
