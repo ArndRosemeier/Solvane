@@ -94,7 +94,7 @@ pub(super) fn prepare(out: &mut ModelSets) -> EngineResult<()> {
 fn bare_m(find: &solvane_rules::quests::dives::Find) -> f32 {
     match (find.kind.as_str(), find.id.as_str()) {
         ("bell", _) => 3.6,
-        ("dome", _) => 3.4,
+        ("dome", _) => 4.1,
         (_, "coast/wreck") => 4.6,
         _ => 1.5,
     }

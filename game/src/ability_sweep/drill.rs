@@ -87,6 +87,17 @@ impl Drill {
         ability: &str,
         origin: [f32; 3],
     ) -> Result<Drill, String> {
+        // Future lessons are watchable, but only a learned power may enter practice.
+        let mut copy;
+        let of = match rules.class_ability(&of.kit.class, ability) {
+            Ok(a) if a.level > of.kit.level => {
+                copy = of.clone();
+                copy.set_progress(solvane_rules::Progress::at(a.level));
+                copy.kit.untrained.insert(a.id.clone());
+                &copy
+            }
+            _ => of,
+        };
         let mut host = Host::new(rules, OpenGround, "Dojo", vec![]);
         let at = |ahead: f32, right: f32| [origin[0] + right, origin[1], origin[2] + ahead];
         // A node of each network far off, for a portal spell to open onto.
@@ -152,6 +163,10 @@ impl Drill {
         };
         drill.cast = drill.choose_cast(origin);
         Ok(drill)
+    }
+
+    pub(crate) fn shows_appearance(&self) -> bool {
+        self.ability.effects.appearance().is_some()
     }
 
     /// The private host (who stands where, their health, their pets).
@@ -434,7 +449,7 @@ impl Drill {
                     self.refused = None;
                     let ex = Expect::plan(&self.host, &self.bench, &self.ability);
                     self.phase = Phase::Watch {
-                        until: self.ticked + ex.watch_s,
+                        until: self.ticked + if self.shows_appearance() { ex.watch_s.max(10.0) } else { ex.watch_s },
                     };
                 }
             }
@@ -674,6 +689,46 @@ mod tests {
         let known = Drill::new(r, world.player(me).unwrap(), "glacial_shackles", [0.; 3]).unwrap();
         assert!(known.can_practice());
         assert!(known.offered_trial().is_none(), "lance is still untrained");
+    }
+
+    #[test]
+    fn previewing_a_future_lesson_only_levels_the_private_copy() {
+        let r = rules();
+        let mut world = Host::new(r, OpenGround, "Downs", vec![]);
+        let me = world.join_as("Ava", Kit::new("necromancer", "human", 1), [0.; 3], 0.).unwrap();
+        let player = world.player(me).unwrap();
+        let ab = r.class_spells(&player.kit.class).find(|a| a.effects.appearance().is_some() && a.level > 1).unwrap();
+        let mut d = Drill::new(r, player, &ab.id, [0.; 3]).unwrap();
+        let copy = d.host().player(d.tester()).unwrap();
+        assert_eq!((copy.kit.level, copy.inventory.owner.level), (ab.level, ab.level));
+        assert!(d.host().fight().unit(copy.unit).ability(&ab.id).is_some());
+        d.restart(true);
+        assert!(!d.practicing());
+        assert_eq!((player.kit.level, player.inventory.owner.level), (1, 1));
+        assert!(world.fight().unit(player.unit).ability(&ab.id).is_none());
+    }
+
+    #[test]
+    #[ignore = "slow: a private host and a live cast for every appearance"]
+    fn a_new_character_can_watch_every_appearance_without_learning_it() {
+        let rules = rules();
+        let mut watched = 0;
+        for class in rules.classes.keys() {
+            for ab in rules.class_spells(class).filter(|a| a.effects.appearance().is_some()) {
+                let mut d = drill(class, 1, &ab.id);
+                if ab.level > 1 {
+                    assert!(!d.can_practice());
+                }
+                for _ in 0..100 { d.step(TICK_S); }
+                let fight = d.host().fight();
+                let unit = d.host().player(d.tester()).unwrap().unit;
+                let showing = fight.unit(unit).statuses(fight.time()).any(|(s, ..)| s.pastime.is_some());
+                assert!(showing && d.rounds() > 0, "{class}/{} {:?}", ab.id, d.refused());
+                watched += 1;
+            }
+        }
+        assert!(watched > 0);
+        println!("Watched {watched} appearances across {} classes", rules.classes.len());
     }
 
     #[test]

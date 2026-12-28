@@ -71,7 +71,6 @@ fn request_passage(person: &str, passage: &Passage) -> Option<Intent> {
 /// What the hall says of a lesson, and in which colour.
 fn lesson_state(l: &Lesson, word: &str, far: bool) -> (String, &'static str) {
     match (l.lore, &l.not_now) {
-        (Lore::Known, _) if l.pastime => ("Known: Action Bars, Pastimes page".to_string(), "good"),
         (Lore::Known, _) => ("Known".to_string(), "good"),
         (Lore::Quest, hint) => (hint.clone().unwrap_or_default(), "gold"),
         (_, Some(why)) => (why.clone(), "bad"),

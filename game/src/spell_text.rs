@@ -579,7 +579,7 @@ impl Ctx<'_> {
             out.push(format!("Hides {who}{dur}: {from} not notice you"));
             out.push(hiding_ends(h, "the Walk key"));
         }
-        if out.len() == start {
+        if out.len() == start && s.pastime.is_none() {
             if s.tags.iter().any(|t| t == "pacified") {
                 let social = &self.rules.ai.social;
                 out.push(format!(

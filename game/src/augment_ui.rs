@@ -50,16 +50,10 @@ pub fn price_line(rules: &Rules, ab: &Ability, level: u32) -> String {
 /// The sheet decides what is learned. Start previews from the class definitions
 /// so mastery and the draft are each applied once, without the current augments.
 pub fn abilities(rules: &Rules, class: &str, sheet: &Sheet) -> Vec<Ability> {
-    rules.class(class).map_or(vec![], |c| {
-        let mut v: Vec<Ability> = c
-            .abilities
-            .iter()
-            .filter(|a| sheet.abilities.iter().any(|known| known.id == a.id))
-            .cloned()
-            .collect();
-        v.sort_by_key(|a| a.level);
-        v
-    })
+    rules.powers_by_level(class).into_iter()
+        .filter(|a| sheet.abilities.iter().any(|known| known.id == a.id))
+        .cloned()
+        .collect()
 }
 
 /// The ability as it would be with `picks` (cast time and costs priced in).
@@ -1329,6 +1323,26 @@ mod tests {
         let gear = solvane_rules::sheet::GearSpec { ilvl: 10, rarity: Rarity::Uncommon };
         let sheet = r.player_sheet("paladin", "human", 10, gear, "normal").unwrap();
         abilities(r, "paladin", &sheet)
+    }
+
+    #[test]
+    fn augments_list_just_the_learned_class_powers() {
+        let r = rules();
+        let class = "necromancer";
+        let gear = solvane_rules::sheet::GearSpec { ilvl: 12, rarity: Rarity::Uncommon };
+        let mut sheet = r.player_sheet(class, "human", 12, gear, "normal").unwrap();
+        r.add_utilities(&mut sheet, class, 12).unwrap();
+        let listed = |sheet: &Sheet| abilities(r, class, sheet).into_iter().map(|a| a.id).collect::<Vec<_>>();
+        let mut expected: Vec<_> = r.class_spells(class).filter(|a| a.level <= 12).collect();
+        expected.sort_by_key(|a| a.level);
+        assert!(listed(&sheet).iter().eq(expected.iter().map(|a| &a.id)));
+        let rune = r.graded_rune("emboldening", 12, Rarity::Uncommon).unwrap();
+        let picks = Picks::from([("funeral_procession".into(), vec![rune.id])]);
+        r.apply_augments(&mut sheet, class, &picks).unwrap();
+        assert!(sheet.augments.contains_key("funeral_procession"));
+        sheet.abilities.retain(|a| a.id != "funeral_procession");
+        assert!(r.apply_augments(&mut sheet, class, &picks).is_err());
+        assert!(!listed(&sheet).iter().any(|id| id == "funeral_procession"));
     }
 
     #[test]

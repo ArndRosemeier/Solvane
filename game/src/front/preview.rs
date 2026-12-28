@@ -22,9 +22,9 @@ struct Prepared {
 
 #[derive(Clone)]
 pub(super) struct Rack {
-    root: PathBuf,
+    pub(super) root: PathBuf,
     pub(super) looks: ItemLooks,
-    book: Arc<ClipBook>,
+    pub(super) book: Arc<ClipBook>,
     cache: BTreeMap<String, Arc<Prepared>>,
 }
 

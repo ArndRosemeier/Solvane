@@ -170,14 +170,38 @@ def _ability(row):
     }
 
 
-def _class(row):
+def _powers(row, working_tags):
+    # This offline reference builds without Rust. Share the supported tags with
+    # utility_spells.rs and test the ordered cards against Rules::powers_by_level.
+    seen = {a["id"] for a in row["abilities"]}
+    yield from map(_ability, row["abilities"])
+    spell = any(pool["resource"] == "mana" for pool in row["pools"])
+    for u in row.get("utilities", []):
+        if u["id"] in seen:
+            continue
+        status = u.get("status")
+        ally = False
+        if u["kind"] == "travel" and u.get("uses") == "bind":
+            effects = {"bind_travel": True}
+            ally = u.get("party", False)
+        elif status and (u["kind"] == "summon_food" or
+                         (u["kind"] == "buff" and working_tags.issuperset(status.get("tags", [])))):
+            effects = {"switch": status.get("toggle", False), "statuses": [status]}
+        else:
+            continue
+        yield _ability({**u, "spell": spell, "target": "ally" if ally else "self",
+                        "range": 30 if ally else 0, "requires": [{"if": "out_of_combat"}],
+                        "effects": effects})
+
+
+def _class(row, working_tags):
     return {
         **_fields(row, "id", "name", "armor"),
         "weapon": row["weapon"]["style"],
         "pools": [pool["resource"] for pool in row["pools"]],
         "traits": [{"id": t["status"]["id"], **_fields(t, "level", "name", "text")}
                    for t in row.get("passives", [])],
-        "abilities": sorted(map(_ability, row["abilities"]), key=lambda a: a["level"]),
+        "abilities": sorted(_powers(row, working_tags), key=lambda a: a["level"]),
     }
 
 
@@ -209,6 +233,7 @@ def manual_data(root: Path) -> dict:
     def read(name):
         return json.loads((data / (name + ".json")).read_text(encoding="utf-8"))
 
+    working_tags = set(read("utility_tags"))
     character = read("character")
     progression = read("progression")
     session = read("session")
@@ -216,7 +241,9 @@ def manual_data(root: Path) -> dict:
     world = "world/veridia/"
     starts = read(world + "starts")
     places = {p["id"]: p["name"] for p in read(world + "map")["places"]}
-    trainers = {p["id"]: p for p in read(world + "quests")["people"]}
+    quests = read(world + "quests")
+    trainers = {p["id"]: p for p in quests["people"]}
+    lessons = {(q["requires"]["class"], q["teaches"]): q for q in quests["quests"] if q.get("teaches")}
     book = {
         "version": (root / "VERSION").read_text(encoding="utf-8").strip(),
         "start_level": character["start"]["level"],
@@ -226,7 +253,7 @@ def manual_data(root: Path) -> dict:
             for r in read("races")
         ],
         "classes": [
-            _class(read("classes/" + file.stem))
+            _class(read("classes/" + file.stem), working_tags)
             for file in sorted((data / "classes").glob("*.json"))
         ],
         "difficulty": [
@@ -259,6 +286,11 @@ def manual_data(root: Path) -> dict:
         c["role"] = looks["classes"][c["id"]]["role"]
         hall, = [h for h, row in services["halls"].items() if c["id"] in row["classes"]]
         c["hall"] = services["halls"][hall]["name"]
+        for card in c["abilities"]:
+            q = lessons.get((c["id"], card["id"]))
+            if q:
+                t = trainers[q["giver"]]
+                card["lesson"] = f'Complete “{q["title"]}” for {t["name"]} in {places[t["town"]]}.'
         c["teachers"] = [
             {"name": t["name"], "town": places[t["town"]],
              "post": "" if t["post"].startswith("venue:") else t["post"].split(":")[0]}

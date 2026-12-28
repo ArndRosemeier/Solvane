@@ -31,10 +31,14 @@ impl QuestBook {
         Ok(())
     }
 
-    /// The hall master who teaches this ability through a quest, if any.
+    /// The unique lesson and its trainer, indexed together by the quest catalogue.
+    pub fn field_lesson(&self, class: &str, ability: &str) -> Option<(&QuestDef, &Person)> {
+        let q = &self.file.quests[*self.lessons.get(class)?.get(ability)?];
+        Some((q, self.person(&q.giver)?))
+    }
+
     pub fn field_teacher(&self, class: &str, ability: &str) -> Option<&Person> {
-        let i = self.lessons.get(class)?.get(ability)?;
-        self.person(&self.file.quests[*i].giver)
+        self.field_lesson(class, ability).map(|(_, teacher)| teacher)
     }
 
     /// All the calling's quest lessons and the quest that teaches each.

@@ -30,8 +30,10 @@ pub fn find(id: &str) -> Option<&'static Find> {
 /// Measured up from the surveyed bottom. Art, prompts and air checks
 /// follow the same anchor, including when a region's terrain changes.
 pub const HANDLE_Y: f32 = 0.85;
-pub const DOME_RADIUS: f32 = 2.1;
-pub const DOME_HEIGHT: f32 = 2.6;
+/// The walls of an air dome and the top of its lamp. (The shape itself is
+/// `game/src/shallows/divers.rs` `dome`.)
+pub const DOME_RADIUS: f32 = 2.75;
+pub const DOME_HEIGHT: f32 = 2.95;
 
 pub fn in_dome(feet: [f32; 3], handle: [f32; 3]) -> bool {
     let bed = handle[1] - HANDLE_Y;

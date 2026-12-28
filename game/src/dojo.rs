@@ -69,6 +69,7 @@ struct Run {
     dummies: BTreeMap<UnitId, Dummy>,
     numbers: Vec<Number>,
     stage: Stage,
+    forms: crate::forms::Forms,
     tick: u64,
     now: f32,
     eye: Vec3,
@@ -83,6 +84,7 @@ pub struct Dojo {
     room_job: Option<Job<Result<Vec<Piece>, String>>>,
     room: Vec<EntityId>,
     lamps: Vec<LampId>,
+    lamp_gain: f32,
     others: Others,
     pets: Pets,
     fx: Option<SpellFx>,
@@ -101,12 +103,55 @@ impl Dojo {
             room_job: Some(crate::dojo_room::start(root)?),
             room: vec![],
             lamps: vec![],
+            lamp_gain: 1.0,
             others: Others::new(root, book, looks),
             pets: Pets::load(&root.join("../data/looks/summons.json"))?,
             fx: None,
             rifts: Rifts::load(&root.join("../data/planes.json")).map_err(bad)?,
             run: None,
         })
+    }
+
+    /// The title room uses a fixed night exposure. Match its portrait lights.
+    pub(crate) fn in_title(mut self) -> Self {
+        self.lamp_gain = crate::title::LAMP_GAIN;
+        self
+    }
+
+    /// The creator has no live player camera. Stand in the room so its lamps
+    /// light the scene (Engine uploads only the camera space's lamp grid).
+    /// The window looks at the cast, the backdrop faces the timber wall.
+    pub(crate) fn title_camera(&self, world: &mut World) -> EngineResult<()> {
+        if let Some(space) = self.space {
+            world.live_in(space)?;
+            let at = Vec3::from_array(DOJO_AT);
+            // Stand beside the central lane so no follower reaches the backdrop camera.
+            let eye = at + Vec3::new(4.0, 2.0, -2.0);
+            world.look_at_up(eye, eye - Vec3::Z, Vec3::Y);
+        }
+        Ok(())
+    }
+
+    /// Both the creator and the live spell book watch the same private drill.
+    pub fn demonstrate(
+        &mut self, world: &mut World, rules: &'static Rules, spells: &SpellFx, of: &Avatar,
+        ability: &str, body: impl FnOnce() -> Option<BodyCopy>, models: &CreatureModels,
+        size: engine::egui::Vec2, dt: f32,
+    ) -> EngineResult<(Vec<Mark>, String)> {
+        let (_, pane) = crate::ability_dialog::AbilityDialog::layout(size);
+        let shares = [pane.min.x / size.x, pane.min.y / size.y, pane.width() / size.x, pane.height() / size.y];
+        if let Err(e) = self.show(world, rules, spells, of, ability, body) {
+            return Ok((vec![], format!("The dojo cannot show this ability: {e}")));
+        }
+        let marks = self.frame(world, rules, models, shares, (size.x, size.y), dt)?;
+        let status = match self.rounds() {
+            (_, Some(why)) => format!("The ability was refused: {why}"),
+            (0, None) => "Your copy steps up to the post...".to_string(),
+            _ if self.run.as_ref().is_some_and(|r| r.drill.shows_appearance()) => "Preview · Replays automatically".to_string(),
+            (1, None) => "Used once, and again after a breath".to_string(),
+            (n, None) => format!("Used {n} times, and again after a breath"),
+        };
+        Ok((marks, status))
     }
 
     /// The ability drilled now.
@@ -181,6 +226,7 @@ impl Dojo {
             dummies: BTreeMap::new(),
             numbers: vec![],
             stage: Stage::default(),
+            forms: Default::default(),
             tick: 0,
             now: 0.0,
             eye: at + Vec3::new(1.6, 2.8, -5.0),
@@ -200,8 +246,16 @@ impl Dojo {
         world.set_screen_view(None)
     }
 
+    /// Leave the title room without leaving a second dojo in the game space.
+    pub(crate) fn remove(mut self, world: &mut World, rules: &'static Rules) {
+        let _ = self.hide(world, rules);
+        for e in self.room { world.despawn(e); }
+        for l in self.lamps { world.remove_lamp(l); }
+    }
+
     fn end_run(&mut self, world: &mut World) {
-        let Some(run) = self.run.take() else { return };
+        let Some(mut run) = self.run.take() else { return };
+        run.forms.clear(world);
         for (_, d) in run.dummies {
             if let Some(s) = d.sash {
                 world.despawn(s);
@@ -243,6 +297,7 @@ impl Dojo {
             run.generation = run.drill.generation();
             run.stage = Stage::default();
             run.numbers.clear();
+            run.forms.clear(world);
             self.pets.clear(world, fx);
             fx.stop_all(world);
             let cast = run.drill.cast();
@@ -298,10 +353,10 @@ impl Dojo {
             }
             for (x, z) in LANTERNS {
                 let p = at + Vec3::new(x, LANTERN_Y, z);
-                self.lamps.push(world.add_lamp(Lamp::point(p, rgb(255, 176, 104), 6.0, 10.0))?);
+                self.lamps.push(world.add_lamp(Lamp::point(p, rgb(255, 176, 104), 6.0 * self.lamp_gain, 10.0))?);
             }
             let door = at + Vec3::new(0.0, 2.2, 15.0);
-            self.lamps.push(world.add_lamp(Lamp::point(door, rgb(236, 244, 255), 9.0, 10.0))?);
+            self.lamps.push(world.add_lamp(Lamp::point(door, rgb(236, 244, 255), 9.0 * self.lamp_gain, 10.0))?);
             Ok(())
         })();
         world.in_space(was)?;
@@ -352,6 +407,7 @@ fn draw_run(
         bodies.units.insert(*u, Body { entity: d.entity, alive: d.alive, height_m: dummy_m });
         swing.insert(*u, models.models[DUMMY_MODEL].hit_s);
     }
+    run.forms.update(world, &bodies, host.fight(), models, pets.elements(), run.now)?;
     let stamped = events
         .into_iter()
         .map(|event| {
@@ -362,6 +418,7 @@ fn draw_run(
     run.stage.push(stamped, run.now, &Blows { host, fx, rifts, bodies: &bodies, swing });
     for e in run.stage.due(run.now) {
         let Event::Fight(fe) = &e else { continue };
+        run.forms.on_event(world, fe)?;
         fx.on_event(world, fe, &bodies, host.fight(), rifts, run.now);
         crate::bodies::moves::recoil(world, &bodies, host.fight(), fe)?;
         landed(world, &run.dummies, &mut run.numbers, fe)?;
@@ -456,6 +513,12 @@ fn aim(run: &mut Run, dt: f32) {
     let others: Vec<Vec3> = (cast.foes.iter().chain(&cast.friends))
         .map(|u| Vec3::from_array(fight.unit(*u).pos()))
         .collect();
+    if run.drill.shows_appearance() {
+        // From the side, a whole procession stays visible behind its owner.
+        run.eye = feet + Vec3::new(4.4, 2.0, 2.4);
+        run.target = feet + Vec3::new(0.0, 0.9, -0.8);
+        return;
+    }
     let (eye, target) = shot(feet, &others);
     let k = 1.0 - (-dt * 3.0).exp();
     run.eye += (eye - run.eye) * k;
@@ -494,6 +557,8 @@ fn shot(feet: Vec3, others: &[Vec3]) -> (Vec3, Vec3) {
 
 /// Numbers, names and health bars over the picture, in design units.
 fn marks(world: &World, run: &Run, others: &Others, pets: &Pets, (w, h): (f32, f32)) -> Vec<Mark> {
+    // A combat bar floats above a small costume and obscures orbiting followers.
+    if run.drill.shows_appearance() { return vec![]; }
     let host = run.drill.host();
     let fight = host.fight();
     let head = |u: UnitId| -> Option<Vec3> {

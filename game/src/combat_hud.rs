@@ -414,17 +414,7 @@ impl CombatHud {
     ) {
         self.icons.clear();
         let mut add = |class: &str, ability: &str| {
-            let made = items.ability_icon(class, ability);
-            let path = made
-                .strip_prefix("ui/")
-                .map(str::to_owned)
-                .into_iter()
-                .chain(
-                    std::iter::once(ability)
-                        .chain(ability.strip_suffix("_zeal"))
-                        .map(|id| format!("img/ab_{id}.webp")),
-                )
-                .find(|path| self.dir.join(path).is_file());
+            let path = items.ability_path(&self.dir, class, ability);
             if let Some(path) = path {
                 self.icons
                     .entry(class.to_owned())

@@ -77,6 +77,10 @@ impl Arrival {
         })
     }
 
+    pub(super) fn town_name(&self, town: &str) -> Option<String> {
+        self.cities.get(town).map(|city| city.name.clone())
+    }
+
     fn home(&self, rules: &Rules, people: &str) -> String {
         rules.character.races[people]
             .homeland

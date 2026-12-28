@@ -10,10 +10,10 @@ use crate::load::{LoadError, Rules};
 use crate::sheet::Sheet;
 use std::sync::Arc;
 
-impl Ability {
-    /// Pastimes live in the spellbook and never claim an action slot automatically.
-    pub fn pastime(&self) -> bool {
-        self.effects.statuses.iter().any(|s| s.pastime.is_some())
+impl Effects {
+    /// The appearance to frame in a preview, if the cast changes the visible body or entourage.
+    pub fn appearance(&self) -> Option<&crate::data::Pastime> {
+        self.statuses.iter().find_map(|s| s.pastime.as_deref())
     }
 }
 
@@ -77,16 +77,7 @@ pub fn utility_ability(class: &ClassDef, ut: &UtilityDef) -> Option<Ability> {
 /// tags are all here (run speed needs none) is castable; the rest stay out
 /// until the game has what they act on (falls, traps, sight of the unseen,
 /// sizes, looks).
-pub const WORKING_TAGS: [&str; 8] = [
-    "air_step",
-    "buff",
-    "invisible",
-    "invisible_undead",
-    "hidden",
-    "camouflage",
-    "water_breathing",
-    "light",
-];
+pub const WORKING_TAGS: &[&str] = &include!("../../data/utility_tags.json");
 
 /// Whether the game carries a class utility out, so a player can learn and cast it.
 pub fn castable(ut: &UtilityDef) -> bool {
@@ -117,6 +108,13 @@ impl Rules {
     pub fn class_spells<'a>(&'a self, class: &str) -> impl Iterator<Item = &'a Ability> + 'a {
         (self.classes.get(class).into_iter())
             .flat_map(|c| c.abilities.iter().chain(&c.utility_spells))
+    }
+
+    /// The complete, unmodified class list for browsing. Keep data order within a level.
+    pub fn powers_by_level(&self, class: &str) -> Vec<&Ability> {
+        let mut powers: Vec<_> = self.class_spells(class).collect();
+        powers.sort_by_key(|a| a.level);
+        powers
     }
 
     /// Adds `class`'s castable utilities up to `level` to the sheet, after

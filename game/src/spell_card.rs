@@ -209,6 +209,8 @@ pub fn details(
             "body",
             false,
         ));
+    }
+    if !d.description.is_empty() {
         items.push(Item::Para(d.description.clone(), "body", false));
     }
     for l in &d.lines {
@@ -217,10 +219,6 @@ pub fn details(
     if let (Some(_), Some(n)) = (&d.pet, pet_name) {
         items.push(Item::Gap(4.0));
         items.push(Item::Pet(n.to_string()));
-    }
-    if !d.description.is_empty() && !d.planned {
-        items.push(Item::Gap(8.0));
-        items.push(Item::Para(d.description.clone(), "quiet", false));
     }
     DetailsOut {
         pet_info: column(ui, id, rect, &items, scroll),

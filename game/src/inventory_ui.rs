@@ -235,7 +235,7 @@ impl InventoryUi {
     pub fn new(ui_dir: &Path, looks: Option<ItemLooks>, rules: &'static Rules) -> EngineResult<Self> {
         Ok(InventoryUi {
             skin: UiSkin::load(ui_dir.join("skin.json"))?,
-            icons: ItemIcons::new(ui_dir, looks),
+            icons: ItemIcons::new(ui_dir, looks.clone()),
             open: false,
             loot_closed: false,
             rune_clicked: None,
@@ -245,9 +245,13 @@ impl InventoryUi {
             loot_page: 0,
             news: (BagNews::default(), 0.0),
             rules,
-            overview: crate::class_overview::ClassOverview::new(ui_dir),
+            overview: crate::class_overview::ClassOverview::new(ui_dir, looks),
             key: crate::top_bar::key_name(crate::options::Action::Inventory.default_key()),
         })
+    }
+
+    pub fn take_preview(&mut self) -> Option<crate::ability_dialog::Shown> {
+        self.overview.take_preview()
     }
 
     /// Opens the window of the bag worn in bag slot `b` (the items demo).
@@ -286,6 +290,13 @@ impl InventoryUi {
         self.loot_closed = false;
         if let Some(v) = self.open.then(|| crate::item_view::inventory(host, who)).flatten() {
             self.screen(frame, &v, &mut out);
+            if self.overview.is_open() {
+                let ui = frame.ui.skin(&self.skin, frame.time).design_height(900.0);
+                let ui = if ui.size().x < 1380.0 { ui.design_fit(1380.0, 900.0) } else { ui };
+                self.overview.draw(&ui, self.rules, host.quests(), &|npc| {
+                    host.quest_home(&npc.id).map(|home| home.place.clone())
+                });
+            }
         }
         if !self.open {
             self.clicks = CarryClicks::default();
@@ -471,7 +482,7 @@ impl InventoryUi {
                     title: "Class overview",
                     title_color: None,
                     lines: &[(
-                        "Every ability with its numbers, health, attributes, skills and rest times, by level",
+                        "Browse powers, find their teachers and watch a demonstration at any level.",
                         "quiet",
                     )],
                     width: 280.0,
@@ -675,8 +686,6 @@ impl InventoryUi {
         if let Some((c, at)) = tip.filter(|_| self.pending_drop.is_none()) {
             item_tip(&ui, ("item", c.id.0), at, c, 280.0);
         }
-        // Modal: over the whole screen it belongs to.
-        self.overview.draw(&ui, self.rules);
         let close = ui.at(Anchor::TopRight, vec2(42.0, 38.0));
         if ui.round_button("inventory-close", close, 22.0, Glyph::Close, "").clicked {
             self.open = false;

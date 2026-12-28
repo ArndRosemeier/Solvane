@@ -38,7 +38,11 @@ class ManualDataTests(unittest.TestCase):
         for path in files:
             source = read(path)
             spells = classes[source["id"]]["abilities"]
-            self.assertCountEqual([a["id"] for a in spells], [a["id"] for a in source["abilities"]])
+            ids = [a["id"] for a in spells]
+            core = {a["id"] for a in source["abilities"]}
+            self.assertEqual(len(ids), len(set(ids)))
+            self.assertLessEqual(core, set(ids))
+            self.assertLessEqual(set(ids), core | {u["id"] for u in source.get("utilities", [])})
             levels = [a["level"] for a in spells]
             self.assertEqual(levels, sorted(levels))
             for ability in spells:
@@ -86,7 +90,7 @@ class ManualDataTests(unittest.TestCase):
                 "looks/peoples", "services", "world/veridia/hollows", "world/veridia/delves",
                 "world/veridia/starter_rings", "world/veridia/knowledge", "economy",
                 "world/veridia/starts", "world/veridia/map", "world/veridia/quests",
-                "world/veridia/companions", "combat", "classes/warrior", "world", "veterans",
+                "world/veridia/companions", "combat", "classes/warrior", "world", "veterans", "utility_tags",
             ):
                 target = Path("data") / (name + ".json")
                 row = read(ROOT / target)
@@ -107,6 +111,11 @@ class ManualDataTests(unittest.TestCase):
                         "effects": {"damage": {"type": "fire"}, "interrupt": True},
                         "cooldown": 17,
                     }]
+                    row["utilities"] = [
+                        {"id": key, "name": key, "level": 7, "kind": "buff",
+                         "status": {"id": key, "tags": [tag]}}
+                        for key, tag in [("new", "buff"), ("test", "buff"), ("future", "unimplemented")]
+                    ]
                 (root / target).parent.mkdir(parents=True, exist_ok=True)
                 (root / target).write_text(json.dumps(row), encoding="utf-8")
             book = manual_data(root)
@@ -117,7 +126,8 @@ class ManualDataTests(unittest.TestCase):
             self.assertEqual(book["difficulty"][-1]["recovery"], 0.123)
             self.assertEqual(book["veterans"]["chance"], 0.0456)
             self.assertEqual(book["difficulty"][-1]["hp"], 1)
-            spell, = book["classes"][0]["abilities"]
+            self.assertEqual([a["id"] for a in book["classes"][0]["abilities"]], ["new", "test"])
+            spell, = (a for a in book["classes"][0]["abilities"] if a["id"] == "test")
             self.assertEqual(spell["cooldown"], 17)
             self.assertNotIn("333", spell["cost"])
             self.assertEqual(spell["effects"], ["Fire damage", "Interrupt"])
