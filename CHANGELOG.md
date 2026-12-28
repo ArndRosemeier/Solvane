@@ -2,7 +2,7 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
-## 0.989 (2026-12-28)
+## 0.990 (2026-12-28)
 
 - **Dungeon doors are no longer all the same door.** 33 of 38 read the same sentence and waited for the same iron lever.
   Now every door says something of its own, and they open in different ways: some simply open, some only from one side,
@@ -15,6 +15,11 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
   same altar every time.
 - **Seven doors closed nothing.** They stood sideways or beside their passage. They now fill it, and the game refuses to
   start with a door that does not.
+
+## 0.989 (2026-12-28)
+
+- The rubble under the black basalt walls of the Veil of Flame is basalt too. It was grey granite.
+  The fast tests now ask this of every region, so a new one cannot come with the wrong stone.
 
 ## 0.988 (2026-12-28)
 

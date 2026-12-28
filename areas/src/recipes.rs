@@ -1417,6 +1417,20 @@ mod tests {
         println!("{} of {MAX_SETS_WITH_CAVES} texture sets", pal.sets.len());
     }
 
+    /// Basalt lies under walls of basalt and under no others. (The Veil of Flame came with
+    /// grey granite under black basalt, and only a slow test asked.)
+    #[test]
+    fn basalt_scree_lies_under_basalt_walls_only() {
+        let map = crate::world::WorldMap::load(&solvane_base::repo::data(), "veridia").unwrap();
+        let mut basalt = 0;
+        for r in map.regions.iter().map(|r| recipe(&r.biome)) {
+            let is_basalt = r.ground.cliff.set == "basalt_face";
+            assert_eq!(r.ground.talus.set == "basalt_scree", is_basalt, "{}", r.id);
+            basalt += usize::from(is_basalt);
+        }
+        assert!(basalt > 5, "only {basalt} regions of basalt");
+    }
+
     #[test]
     fn sewer_linings_share_layers_and_leave_natural_caves_alone() {
         let data = solvane_base::repo::data();
