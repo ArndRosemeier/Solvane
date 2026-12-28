@@ -419,14 +419,14 @@ mod brass_coast {
             let bed = at[1] - dives::HANDLE_Y;
             for feet in [
                 [at[0], bed - 0.1, 0.],
-                [at[0], bed + 2.7, 0.],
-                [at[0], bed, 2.2],
+                [at[0], bed + dives::DOME_HEIGHT + 0.1, 0.],
+                [at[0], bed, dives::DOME_RADIUS + 0.1],
             ] {
                 swim(&mut h, me, feet);
                 h.breath_tick(1.);
             }
             assert_eq!(h.players[&me].swim.breath_used_s, 3.);
-            swim(&mut h, me, [at[0], bed + 1., 2.]);
+            swim(&mut h, me, [at[0], bed + 1., dives::DOME_RADIUS - 0.1]);
             h.breath_tick(1.);
             assert_eq!(h.players[&me].swim.breath_used_s, 0.);
             assert!(h.players[&me].swim.under);

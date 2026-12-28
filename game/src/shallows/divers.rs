@@ -473,8 +473,13 @@ fn shell_window(m: &mut Mesh, p: Vec3, dir: Vec3) -> EngineResult<()> {
     m.append_translated(&shell, Vec3::ZERO)
 }
 
-/// A riveted bell with a wide, permanently open north door. The skylight
-/// shines blue even when the occupant is away.
+/// How finely a dome's body is read off its shell.
+pub(super) const DOME_CELL_M: f32 = 0.32;
+
+/// A riveted bell with a wide, permanently open north door, high enough for
+/// a swimmer: a body of 1.8 m stands upright in the water however it swims.
+/// The skylight shines blue even when the occupant is away. It is low for
+/// its width: over Pella's cabin the sea is 3.6 m deep.
 pub(super) fn dome(occupied: bool) -> EngineResult<Mesh> {
     let mut m = Mesh::new();
     m.set_surface_material(
@@ -487,14 +492,16 @@ pub(super) fn dome(occupied: bool) -> EngineResult<Mesh> {
     );
     let out = |angle: f32| X * angle.sin() - Z * angle.cos();
     let curve = [
-        (2.081, -0.41),
-        (2.116, 0.123),
-        (2.021, 1.339),
-        (1.818, 1.865),
-        (1.441, 2.184),
-        (0.936, 2.374),
-        (0.474, 2.431),
+        (2.705, -0.533),
+        (2.751, 0.16),
+        (2.65, 1.65),
+        (2.44, 2.28),
+        (1.91, 2.53),
+        (1.22, 2.67),
+        (0.616, 2.72),
     ];
+    // The door reaches up into the roof, to this ring of the curve.
+    const DOOR: usize = 4;
     let step = TAU / 24.;
     for i in -12..12_i32 {
         let (a, b) = (i as f32 * step, (i + 1) as f32 * step);
@@ -502,7 +509,7 @@ pub(super) fn dome(occupied: bool) -> EngineResult<Mesh> {
         let (left, right) = (frame(a), frame(b));
         let door = (-2..2).contains(&i);
         for j in 0..curve.len() - 1 {
-            if door && j < 3 {
+            if door && j < DOOR {
                 continue;
             }
             sheet(
@@ -511,8 +518,8 @@ pub(super) fn dome(occupied: bool) -> EngineResult<Mesh> {
                 patina(i * 5 + j as i32),
             )?;
         }
-        for j in [1, 3, 6] {
-            if !door || j >= 3 {
+        for j in [1, 3, DOOR, 6] {
+            if if door { j >= DOOR } else { j != DOOR } {
                 beam(&mut m, left[j], right[j], 0.081, brass())?;
             }
         }
@@ -521,14 +528,14 @@ pub(super) fn dome(occupied: bool) -> EngineResult<Mesh> {
             if i == 0 {
                 rib(
                     &mut m,
-                    [stations[3], stations[4], stations[5], stations[6]],
+                    [stations[4], stations[5], stations[6]],
                     brass(),
                 )?;
             } else {
                 rib(&mut m, stations, brass())?;
             }
             for j in [2, 3, 4] {
-                if i == 0 && j < 3 {
+                if i == 0 && j < DOOR {
                     continue;
                 }
                 round(
@@ -543,24 +550,28 @@ pub(super) fn dome(occupied: bool) -> EngineResult<Mesh> {
         }
         if i.abs() == 4 || i.abs() == 8 {
             let dir = out(a);
-            shell_window(&mut m, dir * 2.121 + Y * 0.631, dir)?;
+            shell_window(&mut m, dir * 2.757 + Y * 0.82, dir)?;
         }
     }
-    round(&mut m, Y * 2.421, Y, 0.519, 0.111, brass())?;
-    glow(&mut m, Y * 2.559, 0.359, 0.229, rgb(91, 246, 254))?;
-    round(&mut m, Y * 2.692, Y, 0.419, 0.099, brass())?;
+    round(&mut m, Y * 2.71, Y, 0.675, 0.13, brass())?;
+    glow(&mut m, Y * 2.86, 0.467, 0.22, rgb(91, 246, 254))?;
+    round(&mut m, Y * 2.99, Y, 0.545, 0.1, brass())?;
     for i in 0..6 {
-        let p = out(i as f32 * PI / 3.) * 0.363;
-        round(&mut m, p + Y * 2.566, Y, 0.028, 0.21, brass())?;
+        let p = out(i as f32 * PI / 3.) * 0.472;
+        round(&mut m, p + Y * 2.867, Y, 0.036, 0.2, brass())?;
     }
     if occupied {
-        tenant(&mut m)?;
+        // The desk stands well back: whoever comes in has room before it.
+        let mut home = Mesh::new();
+        tenant(&mut home)?;
+        m.append_translated(&home, Z * 0.45)?;
     }
     Ok(m)
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::{Batch, Touch};
     use super::*;
 
     /// Everybody swam through the air dome, for it had no body. It stops a
@@ -576,7 +587,7 @@ mod tests {
     }
 
     fn stops_except_at_the_door(occupied: bool) {
-        let body = engine::solids::fit::fit(&dome(occupied).unwrap().build(), 0.25);
+        let body = engine::solids::fit::fit(&dome(occupied).unwrap().build(), DOME_CELL_M);
         assert!(body.len() < 450, "{}", body.len());
         let near = |p: Vec3| {
             let gap = |b: &engine::solids::fit::FittedBox| {
@@ -585,17 +596,62 @@ mod tests {
             body.iter().map(gap).fold(f32::INFINITY, f32::min)
         };
         for k in 0..=20 {
-            let p = -Z * (3. - 0.13 * k as f32) + Y * 0.95;
+            let p = -Z * (3.4 - 0.15 * k as f32) + Y * 0.95;
             assert!(near(p) > 0.4, "the way in at {p}, {occupied}: {}", near(p));
         }
         for deg in (50..=310).step_by(10) {
             let a = (deg as f32).to_radians();
-            for y in [0.3, 1., 1.6] {
-                let p = (X * a.sin() - Z * a.cos()) * 2.05 + Y * y;
+            for y in [0.4, 1.3, 2.1] {
+                let p = (X * a.sin() - Z * a.cos()) * 2.67 + Y * y;
                 assert!(near(p) < 0.15, "the wall at {deg} degrees, {y} m up");
             }
         }
-        assert!(near(Y * 2.4) < 0.1, "the roof");
+        assert!(near(Y * 2.7) < 0.1, "the roof");
+    }
+
+    /// The cabin was solid and its door too low for a swimmer, who is 1.8 m
+    /// tall whichever way they swim: nobody could reach the tenant (Arnd,
+    /// 2026-12-28). A body of the player's own size swims in from the north,
+    /// along the bottom, a little above it, off the middle and over a sloping
+    /// bed, gets close enough to knock and to breathe, and out again.
+    #[test]
+    fn a_swimmer_goes_in_by_the_door_and_out_again() {
+        use solvane_rules::quests::dives;
+        for (occupied, x, up, tilt) in [
+            (true, 0., 0., 0.),
+            (true, 0.45, 0.25, 0.),
+            (false, -0.45, 0.45, 0.),
+            (true, 0., 0., 0.12),
+            (true, 0., 0., -0.12),
+        ] {
+            let what = format!("{occupied}, {x} aside, {up} up, bed {tilt}");
+            let mut world = World::new();
+            world.set_water_level(Some(WaterLevel::new(|_, _| Some(8.))));
+            // The bed, at 1 m so that the world's own floor stays below it.
+            let bed = Vec3::Y;
+            let ground = Place::new(0., 1. - 0.25, 0.).with_pitch_deg(f32::atan(tilt).to_degrees());
+            world.add_collider_box(ground, Vec3::new(8., 0.25, 8.)).unwrap();
+            let cabin = Batch::new(dome(occupied).unwrap(), Touch::Firm(DOME_CELL_M), vec![Place::new(0., 1., 0.)]);
+            cabin.spawn(&mut world, 68.).unwrap();
+            let me = world.spawn_pivot(Place::new(x, 1. + up + 0.6, -5.));
+            world.add_character(me, Character::default().swims()).unwrap();
+            let mut swim = |to: Vec3| {
+                for _ in 0..360 {
+                    let away = to - world.character(me).unwrap().feet;
+                    // Never quite level: one who stops swimming floats up.
+                    let v = (away * 4.).clamp_length_max(2.4);
+                    world.walk(me, v.with_y(if v.y.abs() < 0.01 { 0.011 } else { v.y })).unwrap();
+                    world.tick_physics(1. / 60.);
+                }
+                world.character(me).unwrap()
+            };
+            let inside = swim(bed + Vec3::new(x, up, -0.4));
+            let handle = (bed + Y * dives::HANDLE_Y).to_array();
+            assert!(inside.feet.z > -0.8, "{what}: stopped at {}", inside.feet);
+            assert!(dives::in_dome(inside.feet.to_array(), handle), "{what}: no air at {}", inside.feet);
+            let out = swim(bed + Vec3::new(x, up + 0.6, -5.));
+            assert!(out.feet.z < -4.5, "{what}: kept in at {}", out.feet);
+        }
     }
 
     #[test]
@@ -604,8 +660,8 @@ mod tests {
         for (name, model, top) in [
             ("shed", shed(), 3.62),
             ("wreck", wreck(), 6.48),
-            ("tenant", dome(true), 2.72),
-            ("refuge", dome(false), 2.72),
+            ("tenant", dome(true), 3.03),
+            ("refuge", dome(false), 3.03),
         ] {
             let mesh = model.unwrap();
             let (lo, hi) = mesh.bounds().unwrap();

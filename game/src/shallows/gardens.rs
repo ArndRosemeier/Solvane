@@ -91,7 +91,7 @@ impl Gardens {
                         && flat::dist(f.at, [x, z])
                             < spread
                                 + match f.kind.as_str() {
-                                    "dome" => 2.8,
+                                    "dome" => 3.45,
                                     _ => 1.45,
                                 }
                 })
