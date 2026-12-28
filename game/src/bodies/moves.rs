@@ -19,16 +19,19 @@ pub struct Doing {
     pub aloft: bool,
     /// It stands on its guard.
     pub fighting: bool,
+    /// It swims, dead or alive.
+    pub afloat: bool,
 }
 
 impl Doing {
     /// `aloft`: as [`super::wings::Wings::carry`] says.
-    pub fn of(fight: &Fight, unit: UnitId, aloft: bool) -> Self {
+    pub fn of(fight: &Fight, unit: UnitId, aloft: bool, afloat: bool) -> Self {
         let u = fight.unit(unit);
         Self {
             casting: u.alive() && u.casting(),
             aloft: u.alive() && aloft,
             fighting: u.alive() && u.engaged(),
+            afloat,
         }
     }
 }
@@ -90,6 +93,14 @@ pub(super) fn install(look: &ModelLook, mut g: AnimGraph) -> AnimGraph {
 const FEET_FROM_M: f32 = 35.0;
 const FEET_TO_M: f32 = 45.0;
 
+/// Lets the feet of a body go that found the ground: it swims.
+pub(crate) fn off_the_ground(world: &mut World, entity: EntityId) -> EngineResult<()> {
+    match world.has_footing(entity) {
+        true => world.set_footing(entity, None),
+        false => Ok(()),
+    }
+}
+
 /// [`CreatureModels::stand_on_ground`] for any other body, at `at`.
 pub(crate) fn stand_on_ground(world: &mut World, entity: EntityId, at: Vec3, rig: &Arc<LifeRig>) -> EngineResult<()> {
     let on = world.has_footing(entity);
@@ -117,6 +128,15 @@ impl CreatureModels {
         if look.aloft.is_some() {
             world.set_anim_flag(entity, "aloft", doing.aloft)?;
         }
+        self.show_afloat(world, entity, model, doing.afloat)
+    }
+
+    /// Whether it swims, or has the ground under its feet.
+    pub fn show_afloat(&self, world: &mut World, entity: EntityId, model: &str, afloat: bool) -> EngineResult<()> {
+        world.set_anim_flag(entity, "swim", afloat)?;
+        if afloat {
+            return off_the_ground(world, entity);
+        }
         self.stand_on_ground(world, entity, model)
     }
 
@@ -142,7 +162,7 @@ impl CreatureModels {
             _ => None,
         };
         let was_cast = used.is_some_and(|a| a.cast > 0.0);
-        match blow_of(&self.looks.models[model], Doing::of(fight, unit, false), was_cast) {
+        match blow_of(&self.looks.models[model], Doing::of(fight, unit, false, false), was_cast) {
             Some(trigger) => world.anim_trigger(entity, trigger),
             None => Ok(()),
         }

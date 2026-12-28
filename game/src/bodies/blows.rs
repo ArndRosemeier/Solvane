@@ -10,6 +10,7 @@
 //! The same book says how they stand and walk ([`super::stands`]).
 use super::filmed::Film;
 use super::stands::{Carriage, Carried, Fidget};
+use super::swims::SwimClips;
 use crate::cliplib;
 use actors_core::ClipLibraryClips;
 use engine::anim::AnimationClip;
@@ -39,6 +40,12 @@ struct Page {
     #[allow(dead_code)]
     filmed_note: String,
     filmed: Vec<Filmed>,
+    #[allow(dead_code)]
+    swims_note: String,
+    swims: SwimClips,
+    #[allow(dead_code)] // for whoever edits the file
+    climbs_note: String,
+    climbs: super::climbs::ClimbClips,
 }
 
 /// How a body on two legs stands, walks and strikes with one of `held` in its
@@ -84,6 +91,8 @@ pub struct BlowBook {
     moves: Vec<Move>,
     pub(super) fidgets: Vec<Fidget>,
     filmed: Vec<Hold>,
+    pub(super) swims: super::swims::Filmed,
+    pub(super) climbs: super::climbs::Filmed,
 }
 
 impl BlowBook {
@@ -135,7 +144,9 @@ impl BlowBook {
             let carried = Carried::load(&mut library, row.carriage)?;
             filmed.push(Hold { held: row.held, carried, blows });
         }
-        Ok(BlowBook { moves, fidgets, filmed })
+        let swims = super::swims::Filmed::load(&mut library, page.swims)?;
+        let climbs = super::climbs::Filmed::load(&mut library, page.climbs)?;
+        Ok(BlowBook { moves, fidgets, filmed, swims, climbs })
     }
 
     /// Makes the blows that suit `model`, each landing `hit_s` seconds after

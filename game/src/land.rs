@@ -1573,7 +1573,7 @@ pub const BODY_RADIUS_M: f32 = 0.4;
 /// Engine floats a swimming character: feet 0.75 of the height under).
 pub fn afloat_y(level: Option<f32>, ground_y: f32, height_m: f32) -> f32 {
     match level {
-        Some(l) => ground_y.max(l - height_m * 0.75),
+        Some(l) => ground_y.max(l - height_m * crate::bodies::swims::FEET_UNDER),
         None => ground_y,
     }
 }

@@ -18,6 +18,8 @@ mod in_place;
 pub mod moves;
 pub mod riding;
 mod stands;
+pub mod swims;
+pub mod climbs;
 #[cfg(test)]
 mod footing;
 #[cfg(test)]
@@ -626,6 +628,7 @@ fn step_off(model: &mut AnimatedModel, off: &[String], book: &ClipBook, scale: f
 /// Lays the swim clips of `sets` as high in the water as they belong.
 fn lay_swimmers<'a>(model: &mut AnimatedModel, sets: impl Iterator<Item = &'a ClipSet>) -> EngineResult<()> {
     use clipbake::InWater;
+    let surface = clipbake::player_float_m();
     let clips: BTreeMap<&String, InWater> = sets
         .flat_map(|s| {
             let [tread, on, under] = &s.armed_swims;
@@ -634,7 +637,7 @@ fn lay_swimmers<'a>(model: &mut AnimatedModel, sets: impl Iterator<Item = &'a Cl
         .flat_map(|(names, how)| names.iter().map(move |n| (n, how)))
         .collect();
     for (name, how) in clips {
-        clipbake::lay_in_water(model, name, how).map_err(bad)?;
+        clipbake::lay_in_water(model, name, how, surface).map_err(bad)?;
     }
     Ok(())
 }
@@ -1452,6 +1455,10 @@ pub struct CreatureModel {
     pub rig: Arc<LifeRig>,
     /// How it stands at peace and in a fight.
     pub stands: Stands,
+    /// How it swims.
+    pub swims: swims::Swims,
+    /// How it climbs a ladder.
+    pub climbs: climbs::Climbs,
     /// The clips it strikes with, one of them each time.
     pub blows: Vec<String>,
     /// The clips it dies in, by where the last blow drives it.
@@ -1575,6 +1582,7 @@ impl CreatureModels {
         .chain(ml.awakening.iter().flat_map(|a| [&a.perch, &a.wake]))
         .chain(ml.casting.iter().flat_map(|c| [&c.hold, &c.release]))
         .chain(&ml.aloft)
+        .chain(ml.swim.iter().flat_map(|s| [&s.tread, &s.stroke]))
         {
             if model.find_clip(name).is_none() {
                 return Err(bad(format!("creature model {id} has no clip {name}")));
@@ -1625,7 +1633,23 @@ impl CreatureModels {
                 deaths = falls(&mut model, &lively.rig, &clips.idle).map_err(of_its_own)?;
             }
         }
-        let round: Vec<&String> = [&clips.idle, &clips.walk, &clips.run].into_iter().chain(&stands.guard).chain(&ml.aloft)
+        let swims = match &ml.swim {
+            Some(own) => swims::Swims::with(own.clone()),
+            None if ml.shares_blows() && lively.rig.plan() == BodyPlan::Biped && lively.rig.armed() => {
+                let book = blows::BlowBook::of(licensed)?;
+                book.swim(&mut model, &lively.rig, &clips.idle, height_m / ml.scale).map_err(of_its_own)?
+            }
+            None => swims::Swims::paddling(&clips.walk, run_mps),
+        };
+        let climbs = match lively.rig.plan() {
+            BodyPlan::Biped if ml.shares_blows() && lively.rig.armed() => {
+                let book = blows::BlowBook::of(licensed)?;
+                climbs::Climbs::HandOverHand(book.climb(&mut model, &lively.rig, &clips.idle).map_err(of_its_own)?)
+            }
+            BodyPlan::Beast | BodyPlan::Crawler => climbs::Climbs::OnAllFours,
+            _ => climbs::Climbs::Upright,
+        };
+        let round: Vec<&String> = [&swims.clips.tread, &swims.clips.stroke, &clips.idle, &clips.walk, &clips.run].into_iter().chain(climbs.clips()).chain(&stands.guard).chain(&ml.aloft)
             .chain(ml.casting.iter().map(|c| &c.hold)).chain(ml.life.values()).collect();
         for clip in model.clips.iter().map(|c| c.name.clone()).collect::<Vec<_>>() {
             model.smooth_clip(&clip, round.contains(&&clip))?;
@@ -1634,6 +1658,8 @@ impl CreatureModels {
             rig: lively.rig.clone(),
             lively: Some(lively),
             stands,
+            swims,
+            climbs,
             blows,
             deaths,
             model: Arc::new(model),
@@ -1675,9 +1701,14 @@ impl CreatureModels {
             .transition("death", "idle", When::flag("dead", false))
             .blend(0.1)
             .transition_any("attack", When::trigger("attack"))
-            .blend(0.1)
+            .blend(0.1);
+        let acts = m.life.iter().map(|(a, _)| a.id());
+        g = m
+            .swims
+            .install(g, ["idle", "guard", "walk", "run"].into_iter().chain(acts), true)
             .transition("attack", "guard", When::all([When::Finished, When::flag("fighting", true)]))
             .blend(0.15);
+        g = m.climbs.install(g, ["idle", "guard", "walk", "run", "attack"]);
         // Into an act from anywhere (also from another act: sitting to
         // talking without standing up), out of it to idle when it ends.
         for (act, clip) in &m.life {

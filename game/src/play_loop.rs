@@ -2348,7 +2348,7 @@ impl PlayLoop {
         let TownsfolkOut { hour, .. } = *townsfolk_out;
         // The host deals herds around the union. Guests draw replicated animals.
         let wild = if session.guest() {
-            wildlife.update_guest(world, &host, frame.dt)?
+            wildlife.update_guest(world, host, frame.dt)?
         } else {
             let (all, unnoticed): (Vec<_>, Vec<_>) = host.population_players().map(|(id, p)| {
                 let at = if id == who {feet} else {Vec3::from_array(p.feet)};
@@ -2690,16 +2690,7 @@ impl PlayLoop {
             }
         }
         if engine::env::verify_run() {
-            // A verify run waits for the looks of a humanoid body it is about
-            // to make (`Humanoids::want`): start them all first, so the
-            // waits overlap instead of adding up.
-            for &u in host.awake_mobs() {
-                if let Some(m) = host.mob(u) {
-                    if m.wild.is_none() && !mob_bodies.contains_key(&u) {
-                        humanoids.prepare(&m.creature)?;
-                    }
-                }
-            }
+            Self::prepare_awake_humanoids(host, mob_bodies, humanoids)?;
         }
         let elements_to_m = element_mobs::nearest(mob_bodies.values().filter(|b| b.element.is_some()).map(|b| solvane_game::fx::viewer_m(world, b.feet)).collect());
         for &u in mob_units.iter() {
@@ -2759,30 +2750,38 @@ impl PlayLoop {
                 None => land::ordered_step(world, mb.feet, &o, frame.dt, |p| map_towns.ground_under(p.to_array())),
             };
             mobs_held += held as u32;
-            // A mob that stands still keeps its ground.
-            if f.x != mb.feet.x || f.z != mb.feet.z || o.teleport.is_some() {
+            // A charmed one comes along on ladders.
+            let climbs = Self::charmed_on_ladder(host, u).is_some();
+            if climbs {
+                f = mb.feet + (Vec3::from_array(host.fight().unit(u).pos()) - mb.feet) * (1.0 - (-18.0 * play_dt).exp());
+            } else if mob.depth_due() || f.x != mb.feet.x || f.z != mb.feet.z || o.teleport.is_some() {
                 let tall = creature_models.models[&mb.model].height_m;
-                f.y = map_towns.mob_y(mob, f.to_array(), tall);
+                let water = map_towns.mob_depths(mob, f.to_array(), tall);
+                f.y = host.mob_depth(u, f.y, tall, water, o.teleport.is_none().then_some(play_dt));
             }
             let speed = mb
                 .stride
                 .advance(f - mb.feet, play_dt, o.velocity, o.teleport.is_some());
+            let afloat = host.mob(u).is_some_and(|m| m.afloat());
+            let way = if o.teleport.is_some() { Vec3::ZERO } else { (f - mb.feet) / play_dt.max(1e-3) };
+            let swims_mps = mb.afloat.follow(way, afloat && host.fight().unit(u).alive(), play_dt);
+            let speed = if afloat { swims_mps } else { speed };
             mb.feet = f;
-            let scale = creature_models.models[&mb.model].scale * grow;
+            let cm = &creature_models.models[&mb.model];
+            let scale = cm.scale * grow;
+            let ladder_yaw = mb.rungs.follow(Self::charmed_on_ladder(host, u), f.y, way.y, &cm.climbs, play_dt);
+            let speed = if climbs { mb.rungs.mps() } else { speed };
             if o.teleport.is_some() {
                 mb.heading.face(o.yaw_deg);
             }
-            world.set_place(
-                mb.entity,
-                Place::new(f.x, f.y, f.z)
-                    .with_yaw_deg(mb.heading.turn(o.yaw_deg, play_dt))
-                    .with_scale(scale),
-            )?;
+            let yaw = mb.heading.turn(ladder_yaw.unwrap_or(o.yaw_deg), play_dt);
+            let place = Place::new(f.x, f.y, f.z).with_yaw_deg(yaw).with_scale(scale);
+            world.set_place(mb.entity, mb.rungs.hangs(place, cm.height_m * grow, mb.afloat.pitch_deg()))?;
             if !host.is_mirror() {
                 host.report_mob(u, f.to_array(), held);
                 // Pressed against a hedgerow, a wall, rocks: map the land's
                 // solids round it, so it routes round them (to a gate).
-                if held && host.wants_land_map(u, f.to_array()) {
+                if held && !afloat && host.wants_land_map(u, f.to_array()) {
                     let mut map = land::land_walk_map(world, f, |x, z| {
                         map_towns.ground_under([x, f.y, z])
                     });
@@ -2799,12 +2798,31 @@ impl PlayLoop {
             let Some(m) = host.mob(u) else { continue };
             Self::element_body(world, pets.elements(), creature_models, mb, u, elements_to_m, (!down, grow, play_dt))?;
             Self::mob_animation(world, frame, creature_models, mb, m, f, &o, alive, u, unit, demo, camp_shot, keep_walk, camp_acts_seen, host, &mut patrol_walk_frames, &mut patrol_walk_stalls, speed, camp_fires, mob_states_seen)?;
+            mb.rungs.show(world, mb.entity, &cm.climbs, scale)?;
         }
 
         parts.mark(world, "mobs");
         self.patrol_walk_frames = patrol_walk_frames;
         self.patrol_walk_stalls = patrol_walk_stalls;
         Ok(MobsOut { mobs_held, viewer_level })
+    }
+
+    /// A verify run waits for the looks of a humanoid body it is about to make
+    /// (`Humanoids::want`): start them all first, so the waits overlap instead
+    /// of adding up.
+    fn prepare_awake_humanoids(host: &Host, bodies: &BTreeMap<UnitId, MobBody>, humanoids: &mut solvane_game::humanoids::Humanoids) -> EngineResult<()> {
+        for m in host.awake_mobs().iter().filter(|u| !bodies.contains_key(u)).filter_map(|&u| host.mob(u)) {
+            if m.wild.is_none() {
+                humanoids.prepare(&m.creature)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// The ladder a charmed mob climbs behind its master.
+    fn charmed_on_ladder(host: &Host, u: UnitId) -> Option<&solvane_areas::dungeon::TownEntry> {
+        let unit = host.fight().unit(u);
+        unit.charmed().then(|| solvane_game::dungeon::ladder::pet_rungs(host.town_entries(), unit.pos()))?
     }
 
     /// The body of a mob made of water, fire or air, if it is within `to_m` of the
@@ -2862,6 +2880,8 @@ impl PlayLoop {
                 heading: bodies::heading::Heading::new(m.yaw_deg).tall(cm.height_m * m.body_scale(host.rules())),
                 stride: MobStride::default(),
                 wings: Default::default(),
+                afloat: Default::default(),
+                rungs: Default::default(),
                 held,
                 coming: bearer.coming,
                 fx: Default::default(),
@@ -2892,7 +2912,7 @@ impl PlayLoop {
         // What it is doing in its camp (sitting, sleeping, on watch).
         creature_models.show_act(world, mb.entity, &mb.model, o.act)?;
         let aloft = mb.wings.carry(host, m, look, speed, creature_models.models[&mb.model].height_m);
-        creature_models.show_doing(world, mb.entity, &mb.model, bodies::moves::Doing::of(host.fight(), u, aloft))?;
+        creature_models.show_doing(world, mb.entity, &mb.model, bodies::moves::Doing::of(host.fight(), u, aloft, m.afloat()))?;
         if let Some(a) = &look.awakening {
             a.show(world, mb.entity, m, unit)?;
         }
@@ -2944,7 +2964,7 @@ impl PlayLoop {
         let MovePlayerOut { feet, .. } = *move_player_out;
         let MobsOut { mobs_held, .. } = *mobs_out;
         let pet_dt = if frozen { 0.0 } else { frame.dt };
-        if let Some(line) = pets.draw(world, &host, &creature_models, &|p, h| map_towns.body_y(p, h), pet_dt, my_unit, spell_fx)? {
+        if let Some(line) = pets.draw(world, &host, &creature_models, &|p, h| map_towns.depths(p, h), pet_dt, my_unit, spell_fx)? {
             combat_hud.say(line, "gold");
         }
         if let Some(script) = summoning.as_mut() {
@@ -6103,8 +6123,10 @@ impl PlayLoop {
             // height the mob loop puts it at).
             let tall = creature_models.models[&b.model].height_m;
             let Some(mob) = host.mob(*u) else { continue };
-            let want = map_towns.mob_y(mob, p.to_array(), tall);
-            let on_land = (p.y - want).abs() < 0.3;
+            // One that swims may be anywhere between the ground and the surface.
+            let water = map_towns.mob_depths(mob, p.to_array(), tall);
+            let want = p.y.clamp(water.ground, water.float);
+            let on_land = (p.y - want).abs() < 0.3 || mob.dead_since.is_some() && mob.afloat();
             if !on_land && !mob_gap_told {
                 // The first one that went wrong, for the verify report.
                 mob_gap_told = true;

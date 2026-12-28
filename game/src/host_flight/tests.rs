@@ -17,7 +17,7 @@ fn roost(space: impl Space + 'static, away: f32) -> (Host, UnitId, PlayerId) {
 
 fn step(h: &mut Host) {
     h.tick();
-    crate::standalone::move_mobs(h, 1. / TICK_HZ, &|_, _| 0.);
+    crate::standalone::move_mobs(h, 1. / TICK_HZ, &|_, _| solvane_rules::fight::Depths::dry(0.));
 }
 
 /// Half health, and the blow that sets off what she does then.

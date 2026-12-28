@@ -6,8 +6,11 @@
 //! `human-m`). `LADDER_PIN=<entrance>` which hatch (default
 //! `underways_market`). `LADDER_YAW=<degrees>` from where one looks: 0 from
 //! before the climber, 90 from their left (default 120). `LADDER_NEAR=<m>`.
+//! `LADDER_PETS=<creature>,...` shows pets on it instead (`pets.rs`).
 //! Each climbs out, waits, and goes back down: [`ROUND`] frames. The scene
 //! reports the frames at which each step begins and ends.
+mod pets;
+
 use engine::env;
 use engine::prelude::*;
 use solvane_areas::dungeon::{TownEntry, Warren};
@@ -75,12 +78,15 @@ fn main() -> EngineResult<()> {
     let rules = Rules::load(data).map_err(bad)?;
     let looks = ItemLooks::load(data.join("looks/items.json")).map_err(bad)?;
     let book = ClipBook::load(data.join("looks/clips.json")).map_err(bad)?;
-    let people = env::text("LADDER_PEOPLE").unwrap_or_else(|| "human-m".into());
-    let climbers = people.split(',').map(|who| climber(&rules, &looks, &book, who.trim())).collect::<EngineResult<Vec<_>>>()?;
     let file: String = solvane_base::files::read_json::<serde_json::Value>(&data.join("dungeons/underways.json")).map_err(bad)?.to_string();
     let warren = Warren::new(serde_json::from_str(&file).map_err(bad)?).map_err(bad)?;
     let pin = env::text("LADDER_PIN").unwrap_or_else(|| "underways_market".into());
     let entry = warren.town_entries().iter().find(|e| e.pin == pin).ok_or_else(|| bad(format!("no entrance {pin}")))?.clone();
+    if let Some(ids) = env::text("LADDER_PETS") {
+        return pets::film(&ids, warren, entry);
+    }
+    let people = env::text("LADDER_PEOPLE").unwrap_or_else(|| "human-m".into());
+    let climbers = people.split(',').map(|who| climber(&rules, &looks, &book, who.trim())).collect::<EngineResult<Vec<_>>>()?;
     let (yaw, near) = (env::number::<f32>("LADDER_YAW").unwrap_or(120.), env::number::<f32>("LADDER_NEAR").unwrap_or(6.5));
     let mut ladder: Option<Ladder> = None;
     let mut walker: Option<EntityId> = None;

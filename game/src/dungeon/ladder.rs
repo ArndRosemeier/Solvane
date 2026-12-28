@@ -145,6 +145,19 @@ pub(crate) fn on_rungs(e: &TownEntry, [x, y, z]: [f32; 3]) -> bool {
     u.abs() < e.width_m * 0.5 && (-lip..=lip + STEP_OUT + 0.15).contains(&v)
 }
 
+/// Where a pet is on the rungs of `e`: in the plane of the rails (x and z).
+pub fn rungs_xz(e: &TownEntry) -> [f32; 2] {
+    e.world_xz(0., e.depth_m * 0.5 - RAIL_INSET)
+}
+
+/// The ladder a pet with its feet here is on: between the deck and the foot, at the rungs.
+pub fn pet_rungs(entries: &[TownEntry], feet: [f32; 3]) -> Option<&TownEntry> {
+    entries.iter().find(|e| {
+        let (top, foot) = (e.at[1], e.landing()[1]);
+        (foot + 0.1..top - 0.1).contains(&feet[1]) && flat::dist(feet, rungs_xz(e)) < 0.1
+    })
+}
+
 /// Apply the same latch on a host and its mirrors. Only the local walker
 /// (a body `height` tall) needs steering. Return how it holds on, for the usual climb motion report,
 /// camera and rig, leaving the actual sweeps to Engine as for transit::Ride.

@@ -2,6 +2,16 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 1.006 (2026-12-28)
+
+- **Fights in water work both ways.** Enemies used to stay at one height, so whoever dived, or swam above a creature
+  on the bottom, was out of their reach. Now they dive after you, come up to you, and strike back.
+- **Everything swims.** Creatures, human-like enemies and pets tread water, swim, dive and strike with movements for
+  it instead of walking in the water. Crocodiles and alligators swim their own way.
+- **Pets come along under water** and fight there.
+- **Pets climb ladders.** A pet goes down the rungs behind you and up again, hand over hand or on all fours, where it
+  used to float beside you. Where you climb a bare wall it waits below and joins you again afterwards.
+
 ## 1.005 (2026-12-28)
 
 - **Runes drop more often.** A veteran leaves one in 1 of 4 kills, a boss in 1 of 2, and a sovereign always leaves one or

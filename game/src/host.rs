@@ -44,6 +44,8 @@ pub use mechanisms::{BuiltCover, Mechanism};
 pub(crate) use mechanisms::GONG_RINGS_S;
 #[path = "host_climb.rs"]
 mod climb;
+#[path = "host_pet_ladder.rs"]
+mod pet_ladder;
 #[path = "host_factions.rs"]
 mod factions;
 #[path = "host_jump.rs"]
@@ -126,6 +128,8 @@ pub mod riding;
 pub mod exchange;
 #[path = "host_death.rs"]
 mod death;
+#[path = "host_depth.rs"]
+mod depth;
 #[path = "host_spells.rs"]
 mod spells;
 pub use spells::{hiding, utility_works, Hiding};
@@ -1003,7 +1007,7 @@ pub struct Mob {
     pub rank: Rank,
     /// A named boss (bestiary `bosses`): its own respawn time.
     pub boss: bool,
-    /// Bottom dwellers stay on the seabed even during pursuit.
+    /// A bottom dweller waits on the seabed and comes up only for whoever it fights.
     pub seabed: bool,
     /// In a dungeon (a camp with a floor height): dungeon respawn times.
     pub underground: bool,
@@ -1045,6 +1049,8 @@ pub struct Mob {
     pub arms: Option<u64>,
     /// On the wing to another place (host_flight.rs).
     pub aloft: bool,
+    /// Whether it swims, once somebody looked (host_depth.rs).
+    pub(super) water: Option<bool>,
     /// A charge, a knockback or a pull moved it and its body is on the way there.
     pub(super) flung: bool,
     /// How far its body reaches from its middle (m), as whoever draws it
@@ -1692,6 +1698,7 @@ impl Host {
             veteran: None,
             arms: None,
             aloft: false,
+            water: None,
             flung: false,
             girth_m: host_room::PERSON_M,
             aside: Default::default(),
@@ -1785,6 +1792,7 @@ impl Host {
             veteran: None,
             arms: None,
             aloft: false,
+            water: None,
             flung: false,
             girth_m: host_room::PERSON_M,
             aside: Default::default(),
@@ -2263,8 +2271,12 @@ impl Host {
     /// The fight steers a pet in pursuit. Otherwise it walks beside the
     /// owner, or rejoins them after travel instead of fighting across the map.
     fn follow_pets(&mut self) {
-        for p in self.players.values() {
-            Self::follow_pet(&mut self.fight, p);
+        let climbing: Vec<_> = self.players.values().map(|p| self.pet_climbs(p)).collect();
+        for (p, climbs) in self.players.values().zip(climbing) {
+            match climbs {
+                Some((pet, to)) => self.fight.set_pos(pet, to),
+                None => Self::follow_pet(&mut self.fight, p),
+            }
         }
     }
 
@@ -2299,7 +2311,10 @@ impl Host {
         } else {
             (fight.speed(id) * 1.15 / TICK_HZ / dist.max(0.01)).min(1.0)
         };
-        fight.set_pos(id, [x + dx * scale, ty, z + dz * scale]);
+        // In water it changes its depth no faster than it swims.
+        let step = if scale == 1.0 && dist > 24.0 { f32::INFINITY } else { fight.speed(id) * 1.15 / TICK_HZ };
+        let to = fight.pet_depth(id, [x + dx * scale, ty, z + dz * scale], p.unit, step);
+        fight.set_pos(id, to);
     }
 
     /// Puts `who` at `feet`, facing `yaw_deg`, at once (demos and shots).
@@ -2995,7 +3010,9 @@ impl Host {
                 } else {
                     1.0
                 };
-                if interaction_distance(m.feet, m.home) < arrived {
+                // Afloat it is over its home, whatever the depth.
+                let off = if m.afloat() { flat::dist(m.feet, m.home) } else { interaction_distance(m.feet, m.home) };
+                if off < arrived {
                     m.returning = false;
                 } else if m.snag.lost(now) {
                     lost.push(m.unit);
