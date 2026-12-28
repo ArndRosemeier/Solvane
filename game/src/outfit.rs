@@ -26,6 +26,7 @@ use engine::srgb::{self, Srgb};
 use serde::Deserialize;
 use solvane_rules::inventory::Inventory;
 use solvane_rules::items::Slot;
+use solvane_rules::save::Look;
 use solvane_rules::Rules;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -327,6 +328,8 @@ struct Closet {
     fit: Option<crate::physique::Fit>,
     dir: PathBuf,
     body: Arc<AnimatedModel>,
+    /// A crowd's body before anybody's build went into it.
+    natural: Option<Arc<AnimatedModel>>,
     garments: BTreeMap<String, Garment>,
     /// Engine's dresser for this body (made on first use; it keeps what it
     /// worked out per garment and pair, so later outfits are quick).
@@ -354,6 +357,34 @@ impl Wardrobe {
     /// Keep crowd simulation costs independent of player wardrobe choices.
     pub(crate) fn crowd(dir: &Path, body: Arc<AnimatedModel>) -> Self {
         Self::make(dir, body, None, false, None)
+    }
+
+    /// From now on dresses a crowd's body in the build of `look`
+    /// ([`crate::physique`]). Clothes are fitted to the body they go on, so
+    /// what was carried to another build goes; its clips stay. Dress those of
+    /// one build one after the other.
+    pub(crate) fn build_as(&mut self, look: &Look) -> EngineResult<()> {
+        let mut closet = self.closet.lock().expect("the wardrobe's closet is not poisoned");
+        let Some(natural) = closet.natural.clone() else {
+            return Err(EngineError::InvalidValue("a player's wardrobe has one build".into()));
+        };
+        let fit = crate::physique::Fit::for_player(&natural, look)?;
+        if crate::physique::Fit::same(fit, closet.fit) {
+            return Ok(());
+        }
+        closet.body = match fit {
+            Some(fit) => {
+                let mut body = (*natural).clone();
+                fit.apply(&mut body, false);
+                Arc::new(body)
+            }
+            None => natural,
+        };
+        closet.fit = fit;
+        closet.garments.clear();
+        closet.dresser = None;
+        closet.carrier = None;
+        Ok(())
     }
 
     /// From now on checks clothes in these clips of the body, those the next
@@ -401,6 +432,7 @@ impl Wardrobe {
                 plays: BTreeSet::new(),
                 fit,
                 dir: dir.to_path_buf(),
+                natural: (!player).then(|| body.clone()),
                 body,
                 garments: BTreeMap::new(),
                 dresser: None,
@@ -1552,6 +1584,7 @@ mod tests {
             fit: None,
             dir: base.garments(),
             body: Arc::new(body.clone()),
+            natural: None,
             garments: BTreeMap::new(),
             dresser: None,
             carrier: None,

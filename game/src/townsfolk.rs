@@ -907,6 +907,9 @@ fn dress_all(
     Ok(())
 }
 
+/// The clip of whoever sits on a chair.
+const SEATED: &str = "bench sit";
+
 /// Dresses people of one base. (About half a gigabyte while it is there.)
 struct Tailor<'a> {
     spec: &'a FolkSpec,
@@ -934,11 +937,20 @@ impl<'a> Tailor<'a> {
         let g = &self.spec.givers[&p.id];
         let seed = name_hash(0, &p.id);
         let wear = wear_of(self.spec, &g.wear, &mut Rng::raw(seed), &g.colours);
+        let own = self.spec.clip_of(&g.pose);
+        let look = recruit.cloned().unwrap_or_else(|| {
+            let mut look = rolled_look(&self.base, self.body, seed, Some(g.hair));
+            character::roll_build(&self.base, &mut look, &mut Rng::raw(seed ^ 0xb111d));
+            if own == SEATED {
+                // (Their chair is made for the base.)
+                look.height_m = self.base.height_m();
+            }
+            look
+        });
+        self.wardrobe.build_as(&look).map_err(|e| e.to_string())?;
         let mut m = self.wardrobe.dress(&wear).map_err(|e| e.to_string())?;
         // (The others' poses are not theirs.)
-        let own = self.spec.clip_of(&g.pose);
         m.clips.retain(|c| c.name == own || !self.poses.contains(&c.name));
-        let look = recruit.cloned().unwrap_or_else(|| rolled_look(&self.base, self.body, seed, Some(g.hair)));
         character::dress(&mut m, &self.base, &look).map_err(|e| e.to_string())?;
         Ok(BuiltGiver {
             id: p.id.clone(),
@@ -1505,6 +1517,36 @@ mod tests {
                 assert!((joint(side) - hip).dot(front) > 0.12, "knees must face the books");
             }
         }
+    }
+
+    /// `FOLK_TOWN` names a town. Prints how long its people take to dress,
+    /// and how long they would take if all had the build of their base.
+    #[test]
+    #[ignore = "slow: dresses the people of a town twice"]
+    fn a_towns_people_are_dressed_in_builds_of_their_own() {
+        let town = engine::env::text("FOLK_TOWN").unwrap_or("brambleford".into());
+        let rules = solvane_rules::test_rules();
+        let book = QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), &rules).unwrap();
+        let spec = FolkSpec::load(solvane_base::repo::game()).unwrap();
+        let people: Vec<Person> = book.people_of(&town).cloned().collect();
+        let (mut scales, mut took) = (BTreeSet::new(), [0.0; 2]);
+        for ((race, body), mine) in by_base(&people) {
+            for (natural, took) in took.iter_mut().enumerate() {
+                let mut tailor = Tailor::new(solvane_base::repo::game(), &spec, race, body, &mine).unwrap();
+                let began = std::time::Instant::now();
+                for p in &mine {
+                    let look = (natural == 1).then(|| rolled_look(&tailor.base, body, name_hash(0, &p.id), None));
+                    let one = tailor.dress(p, look.as_ref()).unwrap();
+                    assert!((0.93..=1.07).contains(&one.scale), "{}: {}", p.id, one.scale);
+                    if natural == 0 {
+                        scales.insert((one.scale * 1000.0) as i32);
+                    }
+                }
+                *took += began.elapsed().as_secs_f32();
+            }
+        }
+        println!("{town}: {} people, {:.1} s, in one build {:.1} s; scales {scales:?}", people.len(), took[0], took[1]);
+        assert!(scales.len() > people.len() / 2, "all of one height: {scales:?}");
     }
 
     #[test]

@@ -28,7 +28,7 @@ use crate::outfit::{Wardrobe, Wear};
 use engine::prelude::*;
 use serde::Deserialize;
 use solvane_rules::data::WeaponStyle;
-use solvane_rules::save::Body;
+use solvane_rules::save::{Body, Look};
 use solvane_rules::world_rules::LifeAct;
 use solvane_rules::{Item, Rules};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -531,6 +531,13 @@ struct Plan {
     seed: u64,
 }
 
+/// Their face, colours, build and height.
+fn look_of(base: &Base, p: &Plan) -> Look {
+    let mut look = crate::townsfolk::rolled_look(base, p.body, p.seed, None);
+    character::roll_build(base, &mut look, &mut Rng::raw(p.seed ^ 0xb111d));
+    look
+}
+
 fn plans(spec: &HumanoidSpec, rules: &Rules, faction: &str, fl: &FactionLook) -> Vec<Plan> {
     let mut plans = vec![];
     let total: f32 = fl.peoples.values().sum::<f32>().max(1e-6);
@@ -618,8 +625,9 @@ fn build(
             let wear: Vec<Wear> = worn_by(k, p.v)
                 .map(|g| Wear::plain(g.clone(), fl.colours.get(g).and_then(|c| pick.pick(c)).cloned()))
                 .collect();
+            let look = look_of(&base, p);
+            wardrobe.build_as(&look).map_err(|e| e.to_string())?;
             let mut m = wardrobe.dress(&wear).map_err(|e| e.to_string())?;
-            let look = crate::townsfolk::rolled_look(&base, body, p.seed, None);
             character::dress(&mut m, &base, &look).map_err(|e| e.to_string())?;
             let hit_s = m
                 .find_clip(&clips.attack)
@@ -787,6 +795,7 @@ mod tests {
                 let assets = crate::bodies::assets(root);
                 let mut dresser = wardrobe(&base, &assets, &book, moves.clone()).unwrap();
                 dresser.check_in(moves.clone());
+                dresser.build_as(&look_of(&base, &p)).unwrap();
                 let wear: Vec<Wear> = worn_by(k, p.v)
                     .map(|g| Wear::plain(g.clone(), None))
                     .collect();

@@ -486,6 +486,23 @@ pub fn roll_face(base: &Base, look: &mut Look, crowd: bool, dice: &mut Rng) {
     look.brows = dice.pick(&brows).map(|b| b.id.clone()).unwrap_or_default();
 }
 
+/// Gives `look` a build and a height of its own, for people nobody made by
+/// hand. Two throws decide most of it, how heavy they are and how broad their
+/// frame, so a thick waist comes with full hips and not with a boy's legs.
+pub fn roll_build(base: &Base, look: &mut Look, dice: &mut Rng) {
+    // (Even throws, not bell curves: a camp of six shall show thin and stout.)
+    let (heavy, broad) = (dice.f32() * 2.3 - 1.15, dice.f32() * 2.2 - 1.1);
+    let build = [
+        0.85 * broad + 0.15 * heavy,
+        0.5 * broad + 0.55 * heavy,
+        0.95 * heavy - 0.2 * broad,
+        0.75 * heavy,
+        0.65 * heavy + 0.2 * broad,
+    ];
+    crate::physique::set(look, build.map(|v| v + dice.normal() * 0.12));
+    look.height_m = base.height_m() * (1.0 + (dice.normal() * 0.035).clamp(-0.07, 0.07));
+}
+
 /// Every asset file the game needs that is not there (the people bases,
 /// their hair and garments, the default player and the clip library), so
 /// the game can refuse to start with one list instead of failing later.
@@ -1059,4 +1076,25 @@ fn all_15_legacy_beards_dress_cleanly_through_engine() {
         }
     }
     assert_eq!(dressed, 15, "expected to dress all 15 overhauled legacy beard GLBs");
+}
+
+#[test]
+fn rolled_builds_differ_and_stay_within_the_sliders() {
+    let base = Base::find(solvane_base::repo::game(), "human", Body::M).unwrap();
+    let roll = |seed: u64| {
+        let mut look = crate::townsfolk::rolled_look(&base, Body::M, seed, None);
+        let face = look.face.clone();
+        roll_build(&base, &mut look, &mut Rng::raw(seed));
+        assert!(face.iter().all(|(k, v)| look.face[k] == *v), "a build changed a face");
+        look
+    };
+    let looks: Vec<Look> = (1..=60).map(roll).collect();
+    let waists = looks.iter().map(|l| crate::physique::weights(l)[2]);
+    assert!(waists.clone().filter(|w| *w > 0.5).count() > 6, "hardly anybody is stout");
+    assert!(waists.filter(|w| *w < -0.5).count() > 6, "hardly anybody is thin");
+    for l in &looks {
+        assert!((0.93..=1.07).contains(&(l.height_m / base.height_m())), "{} m tall", l.height_m);
+        assert!(l.face.iter().filter(|(k, _)| k.starts_with("body.")).all(|(_, v)| v.abs() <= 1.0));
+    }
+    assert_eq!(roll(7).face, looks[6].face, "the same seed, another person");
 }

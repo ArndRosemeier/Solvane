@@ -62,6 +62,10 @@ pub(crate) struct Fit {
     values: [f32; 5],
 }
 impl Fit {
+    /// Whether both make the same build of one body.
+    pub(crate) fn same(a: Option<Self>, b: Option<Self>) -> bool {
+        a.map(|f| f.values) == b.map(|f| f.values)
+    }
     pub(crate) fn for_player(model: &AnimatedModel, look: &Look) -> EngineResult<Option<Self>> {
         let values = weights(look);
         if values == [0.; 5] {
