@@ -870,8 +870,7 @@ impl AugmentUi {
             let (tag, col) = match runes_left {
                 None => ("FREE".to_string(), ui.skin().color("moon")),
                 Some(n) => {
-                    // The grade is the colour (and the diamond on the gem).
-                    let make = pick_make(pick);
+                    let make = pick_make(pick); // the grade is the colour
                     (format!("Level {} ×{n}", rules.rune_level(make)), grade_color(make.grade))
                 }
             };

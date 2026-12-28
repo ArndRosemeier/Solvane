@@ -961,10 +961,9 @@ impl Rules {
         Ok(())
     }
 
-    pub(crate) fn validate_augments(&self) -> Result<(), LoadError> {
-        self.validate_augment_prices()?;
-        let a = &self.augments;
-        let runes = &a.runes;
+    /// Where runes come from and how strong they are.
+    fn validate_runes(&self) -> Result<(), LoadError> {
+        let runes = &self.augments.runes;
         let in01 = |x: f32| (0.0..=1.0).contains(&x);
         if !runes.item_name.contains("{name}")
             || !in01(runes.class_bias)
@@ -1011,6 +1010,13 @@ impl Rules {
         if !self.economy.inventory.stack.contains_key(RUNE_KIND) {
             return err("economy.json: inventory.stack has no `augment` (runes)");
         }
+        Ok(())
+    }
+
+    pub(crate) fn validate_augments(&self) -> Result<(), LoadError> {
+        self.validate_augment_prices()?;
+        let a = &self.augments;
+        self.validate_runes()?;
         let mut seen = std::collections::BTreeSet::new();
         let pets = std::collections::BTreeSet::new();
         for d in &a.augments {
