@@ -73,6 +73,24 @@ fn pet_label(world: &mut World, entity: EntityId, text: &str, height_m: f32) -> 
     )
 }
 
+impl PetBody {
+    /// Tells its clips what it is doing.
+    fn show_moves(&self, world: &mut World, models: &CreatureModels, fights: bool, swims: bool) -> EngineResult<()> {
+        // A bigger body takes longer strides for the same speed.
+        let mps = if self.strike_left > 0. {
+            0.
+        } else if self.rungs.on() {
+            self.rungs.mps()
+        } else {
+            self.speed
+        };
+        world.set_anim_value(self.entity, "speed", mps / self.size)?;
+        world.set_anim_flag(self.entity, "fighting", fights)?;
+        models.show_afloat(world, self.entity, &self.model, swims)?;
+        self.rungs.show(world, self.entity, &models.models[&self.model].climbs, self.size)
+    }
+}
+
 impl Pets {
     /// Reads `data/looks/summons.json` (at startup, never while playing).
     pub fn load(path: &std::path::Path) -> EngineResult<Self> {
@@ -196,10 +214,10 @@ impl Pets {
             let size = self.1.scale_at(pet.sheet().level, elemental, reference_m);
             let height_m = reference_m * size;
             let [x, y, z] = pet.pos();
-            let climbs = crate::dungeon::ladder::pet_rungs(host.town_entries(), [x, y, z]).is_some();
-            let (y, swims) = match climbs {
-                true => (y, false),
-                false => swims_at(y, water([x, y, z], PET_TALL_M), water([x, y, z], height_m)),
+            let ladder = crate::dungeon::ladder::pet_rungs(host.town_entries(), [x, y, z]);
+            let (y, swims) = match ladder {
+                Some(_) => (y, false),
+                None => swims_at(y, water([x, y, z], PET_TALL_M), water([x, y, z], height_m)),
             };
             let at = Vec3::new(x, y, z);
             let place = |feet: Vec3, yaw| {
@@ -285,7 +303,7 @@ impl Pets {
                 b.faces = flat::yaw_of(face);
             }
             let rise = if dt > 0.0 { (b.feet.y - was.y) / dt } else { 0.0 };
-            if let Some(yaw) = b.rungs.follow(host.town_entries(), at.with_y(b.feet.y), rise, &cm.climbs, dt) {
+            if let Some(yaw) = b.rungs.follow(ladder, b.feet.y, rise, &cm.climbs, dt) {
                 b.faces = yaw;
             }
             b.heading.turn(b.faces, dt);
@@ -304,18 +322,7 @@ impl Pets {
             }
             b.strike_left = (b.strike_left - dt).max(0.);
             if b.figure.is_none() {
-                // A bigger body takes longer strides for the same speed.
-                let speed = if b.strike_left > 0. {
-                    0.
-                } else if b.rungs.on() {
-                    b.rungs.mps() / size
-                } else {
-                    b.speed / size
-                };
-                world.set_anim_value(b.entity, "speed", speed)?;
-                world.set_anim_flag(b.entity, "fighting", pet.engaged())?;
-                models.show_afloat(world, b.entity, &b.model, swims)?;
-                b.rungs.show(world, b.entity, &cm.climbs, size)?;
+                b.show_moves(world, models, pet.engaged(), swims)?;
             }
         }
         self.animate_looks(world, host, models, dt)?;

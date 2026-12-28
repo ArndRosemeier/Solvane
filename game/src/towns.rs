@@ -2233,8 +2233,9 @@ mod tests {
         assert!(game.contains(".body_y("));
         assert!(!game.contains("dungeon::body_y("));
         // Pets stand on the floor the game hands them: the towns' floors.
-        assert!(game.contains("pets.draw(world, &host, &creature_models, &|p, h| map_towns.body_y(p, h)"));
-        assert!(!include_str!("pet_bodies.rs").contains("dungeon::body_y("));
+        assert!(game.contains("pets.draw(world, &host, &creature_models, &|p, h| map_towns.depths(p, h)"));
+        let pets = include_str!("pet_bodies.rs");
+        assert!(!pets.contains("dungeon::body_y(") && !pets.contains("dungeon::depths("));
         let space = include_str!("space.rs");
         assert!(space.contains("self.towns.body_y(pos, 1.7)"));
     }

@@ -6,7 +6,7 @@ use engine::env;
 use engine::prelude::*;
 use solvane_areas::dungeon::{TownEntry, Warren};
 use solvane_game::bodies::{climbs::OnRungs, heading::Heading, CreatureModels};
-use solvane_game::dungeon::ladder::{rungs_xz, Ladder};
+use solvane_game::dungeon::ladder::{pet_rungs, rungs_xz, Ladder};
 use solvane_game::encounters::CreatureLooks;
 
 pub const ROUND: u32 = 220;
@@ -63,7 +63,7 @@ pub fn film(ids: &str, warren: Warren, entry: TownEntry) -> EngineResult<()> {
         let v = (feet - *was) / frame.dt.max(1e-3);
         *was = feet;
         let look = if at % ROUND < 60 { e.yaw_deg + 180. } else { e.yaw_deg };
-        let to = rungs.follow(std::slice::from_ref(e), feet, v.y, &cm.climbs, frame.dt).unwrap_or(look);
+        let to = rungs.follow(pet_rungs(std::slice::from_ref(e), feet.to_array()), feet.y, v.y, &cm.climbs, frame.dt).unwrap_or(look);
         let place = Place::new(feet.x, feet.y, feet.z).with_yaw_deg(heading.turn(to, frame.dt)).with_scale(cm.scale);
         world.set_place(*body, rungs.hangs(place, cm.height_m, 0.))?;
         let mps = if rungs.on() { rungs.mps() } else { v.x.hypot(v.z) };

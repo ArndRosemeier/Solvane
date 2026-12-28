@@ -7,7 +7,6 @@ use super::blows::BlowBook;
 use super::filmed::Film;
 use super::heading::Heading;
 use super::*;
-use crate::dungeon::ladder::pet_rungs;
 use actors_core::ClipLibraryClips;
 use engine::ease::smoothstep;
 use serde::Deserialize;
@@ -130,14 +129,14 @@ impl Default for OnRungs {
 }
 
 impl OnRungs {
-    /// The body's feet are at `feet` and rise at `mps`; `entries` are the ladders
-    /// there are. Says where it looks (degrees) while it is on one.
-    pub fn follow(&mut self, entries: &[TownEntry], feet: Vec3, mps: f32, how: &Climbs, dt: f32) -> Option<f32> {
-        let e = pet_rungs(entries, feet.to_array());
+    /// The body is on the ladder `e` ([`crate::dungeon::ladder::pet_rungs`]), its
+    /// feet at the height `y` and rising at `mps`. Says where it looks (degrees)
+    /// while it is on one.
+    pub fn follow(&mut self, e: Option<&TownEntry>, y: f32, mps: f32, how: &Climbs, dt: f32) -> Option<f32> {
         let all_fours = matches!(how, Climbs::OnAllFours);
         if let (Some(e), false) = (e, self.on) {
             // From the deck head first, from below head up.
-            self.head_up = feet.y < e.at[1] - e.drop_m * 0.5;
+            self.head_up = y < e.at[1] - e.drop_m * 0.5;
             self.rise = 0.0;
         }
         self.on = e.is_some();
@@ -146,7 +145,7 @@ impl OnRungs {
             self.head_up = self.rise > 0.0;
         }
         // Level again just over the floor, before the nose is in it.
-        let steep = e.map_or(0.0, |e| smoothstep(0.1, 0.9, feet.y - e.landing()[1]));
+        let steep = e.map_or(0.0, |e| smoothstep(0.1, 0.9, y - e.landing()[1]));
         let to = if !all_fours { 0.0 } else if self.head_up { -STEEP_DEG } else { STEEP_DEG };
         self.lean.turn(to * steep, dt);
         let off = if self.on && matches!(how, Climbs::HandOverHand(_)) { 1.0 } else { 0.0 };

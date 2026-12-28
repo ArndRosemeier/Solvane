@@ -2690,16 +2690,7 @@ impl PlayLoop {
             }
         }
         if engine::env::verify_run() {
-            // A verify run waits for the looks of a humanoid body it is about
-            // to make (`Humanoids::want`): start them all first, so the
-            // waits overlap instead of adding up.
-            for &u in host.awake_mobs() {
-                if let Some(m) = host.mob(u) {
-                    if m.wild.is_none() && !mob_bodies.contains_key(&u) {
-                        humanoids.prepare(&m.creature)?;
-                    }
-                }
-            }
+            Self::prepare_awake_humanoids(host, mob_bodies, humanoids)?;
         }
         let elements_to_m = element_mobs::nearest(mob_bodies.values().filter(|b| b.element.is_some()).map(|b| solvane_game::fx::viewer_m(world, b.feet)).collect());
         for &u in mob_units.iter() {
@@ -2760,10 +2751,9 @@ impl PlayLoop {
             };
             mobs_held += held as u32;
             // A charmed one comes along on ladders.
-            let place = Vec3::from_array(host.fight().unit(u).pos());
-            let climbs = host.fight().unit(u).charmed() && solvane_game::dungeon::ladder::pet_rungs(host.town_entries(), place.to_array()).is_some();
+            let climbs = Self::charmed_on_ladder(host, u).is_some();
             if climbs {
-                f = mb.feet + (place - mb.feet) * (1.0 - (-18.0 * play_dt).exp());
+                f = mb.feet + (Vec3::from_array(host.fight().unit(u).pos()) - mb.feet) * (1.0 - (-18.0 * play_dt).exp());
             } else if mob.depth_due() || f.x != mb.feet.x || f.z != mb.feet.z || o.teleport.is_some() {
                 let tall = creature_models.models[&mb.model].height_m;
                 let water = map_towns.mob_depths(mob, f.to_array(), tall);
@@ -2779,21 +2769,14 @@ impl PlayLoop {
             mb.feet = f;
             let cm = &creature_models.models[&mb.model];
             let scale = cm.scale * grow;
-            let ladder_yaw = mb.rungs.follow(host.town_entries(), if climbs { place.with_y(f.y) } else { f }, way.y, &cm.climbs, play_dt);
+            let ladder_yaw = mb.rungs.follow(Self::charmed_on_ladder(host, u), f.y, way.y, &cm.climbs, play_dt);
             let speed = if climbs { mb.rungs.mps() } else { speed };
             if o.teleport.is_some() {
                 mb.heading.face(o.yaw_deg);
             }
-            world.set_place(
-                mb.entity,
-                mb.rungs.hangs(
-                    Place::new(f.x, f.y, f.z)
-                        .with_yaw_deg(mb.heading.turn(ladder_yaw.unwrap_or(o.yaw_deg), play_dt))
-                        .with_scale(scale),
-                    cm.height_m * grow,
-                    mb.afloat.pitch_deg(),
-                ),
-            )?;
+            let yaw = mb.heading.turn(ladder_yaw.unwrap_or(o.yaw_deg), play_dt);
+            let place = Place::new(f.x, f.y, f.z).with_yaw_deg(yaw).with_scale(scale);
+            world.set_place(mb.entity, mb.rungs.hangs(place, cm.height_m * grow, mb.afloat.pitch_deg()))?;
             if !host.is_mirror() {
                 host.report_mob(u, f.to_array(), held);
                 // Pressed against a hedgerow, a wall, rocks: map the land's
@@ -2822,6 +2805,24 @@ impl PlayLoop {
         self.patrol_walk_frames = patrol_walk_frames;
         self.patrol_walk_stalls = patrol_walk_stalls;
         Ok(MobsOut { mobs_held, viewer_level })
+    }
+
+    /// A verify run waits for the looks of a humanoid body it is about to make
+    /// (`Humanoids::want`): start them all first, so the waits overlap instead
+    /// of adding up.
+    fn prepare_awake_humanoids(host: &Host, bodies: &BTreeMap<UnitId, MobBody>, humanoids: &mut solvane_game::humanoids::Humanoids) -> EngineResult<()> {
+        for m in host.awake_mobs().iter().filter(|u| !bodies.contains_key(u)).filter_map(|&u| host.mob(u)) {
+            if m.wild.is_none() {
+                humanoids.prepare(&m.creature)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// The ladder a charmed mob climbs behind its master.
+    fn charmed_on_ladder(host: &Host, u: UnitId) -> Option<&solvane_areas::dungeon::TownEntry> {
+        let unit = host.fight().unit(u);
+        unit.charmed().then(|| solvane_game::dungeon::ladder::pet_rungs(host.town_entries(), unit.pos()))?
     }
 
     /// The body of a mob made of water, fire or air, if it is within `to_m` of the
