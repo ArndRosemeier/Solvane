@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 1.014 (2026-12-28)
+
+- **One can enter Pella's air dome again** (Arnd: "The Missing Third Member" could not be solved). Since 0.940 the
+  domes on the sea floor off Salvage Beach are solid, and their door was lower than a swimmer is tall, so one hung in
+  the doorway just out of reach of the cabin window. Both domes are a third wider now, with a door 2.4 m high and
+  2.6 m wide that takes a swimmer along the bottom or a little above it. Their air fills the whole new room.
+
 ## 1.013 (2026-12-28)
 
 - Browse every class power together by level in the class overview and manual. Action Bars lists all learned powers together, lets you use any of them directly and fills free slots as you learn them. The augment book includes learned powers from the same list.

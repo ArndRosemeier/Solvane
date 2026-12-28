@@ -86,6 +86,9 @@ fn salvage_beach_dive() {
     world.set_water_level(Some(WaterLevel::new(move |x, z| sea.water_level(x, z))));
     let through = crate::faults::walk_through(("coast", "coast"), &mut world, &ground, WorldScan::default());
     assert_eq!(through, 0, "things one swims through, printed above");
+    for find in solvane_rules::quests::dives::finds().iter().filter(|f| f.kind == "dome") {
+        swim_into_the_cabin(&mut world, &land, find);
+    }
     let mut school = shoal::stock(site);
     for tick in 0..300 {
         let t = tick as f32 * 0.1;
@@ -100,6 +103,46 @@ fn salvage_beach_dive() {
             );
         }
     }
+}
+
+/// From open water north of an air dome, along the real bed, in by its door
+/// until its handle is in reach of someone without goggles, and out again.
+fn swim_into_the_cabin(world: &mut World, land: &Continent, find: &solvane_rules::quests::dives::Find) {
+    use solvane_rules::quests::dives;
+    let [x, z] = find.at;
+    let bed = Vec3::new(x, land.height(x, z), z);
+    // The bed itself, in small level plates: this world has no land loaded.
+    for i in -6..=6 {
+        for j in -18..=6 {
+            let (px, pz) = (x + i as f32 * 0.4, z + j as f32 * 0.4);
+            let top = land.drawn_height(px, pz);
+            world.add_collider_box(Place::new(px, top - 0.25, pz), Vec3::new(0.2, 0.25, 0.2)).unwrap();
+        }
+    }
+    // (Without land a world has a floor at the height of the sea.)
+    let physics = engine::physics::PhysicsSettings { ground: engine::physics::PhysicsGround::None, ..world.physics_settings() };
+    world.set_physics_settings(physics).unwrap();
+    let start = Vec3::new(x, land.drawn_height(x, z - 6.) + 0.3, z - 6.);
+    let me = world.spawn_pivot(Place::new(start.x, start.y, start.z));
+    world.add_character(me, Character::default().swims()).unwrap();
+    let mut swim = |to: Vec3| {
+        for _ in 0..360 {
+            let v = ((to - world.character(me).unwrap().feet) * 4.).clamp_length_max(2.4);
+            world.walk(me, v.with_y(if v.y.abs() < 0.01 { 0.011 } else { v.y })).unwrap();
+            world.tick_physics(1. / 60.);
+        }
+        world.character(me).unwrap().feet
+    };
+    // Along the bed, and as high over it as the door lets one through.
+    for up in [0.1, 0.4] {
+        let inside = swim(bed + Vec3::new(0., up, -0.7));
+        let handle = bed + Vec3::Y * dives::HANDLE_Y;
+        println!("{}: swam to {} of {bed}", find.id, inside - bed);
+        assert!(dives::in_dome(inside.to_array(), handle.to_array()), "{}: no air at {}", find.id, inside - bed);
+        assert!(inside.distance(handle) < dives::survey_reach(&Default::default()), "{}: out of reach", find.id);
+        assert!(swim(start).distance(start) < 0.5, "{}: kept in", find.id);
+    }
+    world.despawn(me);
 }
 
 #[test]
