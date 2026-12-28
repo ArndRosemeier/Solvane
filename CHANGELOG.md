@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 1.016 (2026-12-28)
+
+- **Every region has wild plants of its own** (Engine 0.630): 43 new kinds beside the jungle's eight. Bluebells,
+  foxgloves and toadstools stand in the woods, poppies, broom, gorse and lavender on the warm coast, cacti, agaves and
+  sagebrush in the Red Crags, dragon trees at Solkara, sedge, cattails and pitcher plants in the fen, heather, juniper
+  and edelweiss in the heights. One walks through flowers and bushes; trunks, cacti and agaves stop a walker.
+
 ## 1.015 (2026-12-28)
 
 - **A charmed mob no longer circles whom it fights.** The game counted it twice, as a mob and as your pet, so it kept
