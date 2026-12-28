@@ -73,12 +73,13 @@ function ability(a){
   return `<details id="skill-${a.id}"><summary><span class="level">Lv ${a.level}</span><span><b>${html(a.name)}</b><small>${html(a.effects.join(" · "))}</small></span><small>${title(a.target)}</small></summary>
   <div>${stats([["Type",a.type],["Target",title(a.target)],["Base cost",a.cost],["Cast",a.cast?a.cast+" s":"Instant"],["Range",reach],...(a.cooldown?[["Cooldown",a.cooldown+" s"]]:[])])}
   ${a.description?"<p>"+html(a.description)+"</p>":""}
+  ${a.lesson?"<p><strong>Trainer quest</strong> "+html(a.lesson)+"</p>":""}
   ${a.requires.map(r=>"<p><strong>Requires</strong> "+html(r)+"</p>").join("")}
   ${a.moving?"<p>You can cast this while moving.</p>":""}
   ${link("classes/"+selected.id+"/skill-"+a.id,"Link to this ability")}</div></details>`;
 }
 function spellbook(c) {
-  return `<p>Open an ability for cast time, range and base cost. Your gear, level and augments can change what you see on the action bar.</p>
+  return `<p>Search for <strong>Pastime</strong> to find costumes and followers. Use <strong>Show me</strong> in the game’s class overview to watch a demonstration. Open an ability for cast time, range and base cost. Your gear, level and augments can change what you see on the action bar.</p>
     <div class="actions"><label>Ability or effect<input type="search" id="spell" placeholder="Filter abilities"></label>
     ${picker("target","Target",[["","All targets"],...[...new Set(c.abilities.map(a=>a.target))].map(x=>[x,title(x)])])}
     ${range("cap","Through level",D.level_cap)}</div>
@@ -165,7 +166,7 @@ page("classes",1,"Classes & abilities","Classes & abilities","delve","Find a cal
     ${c.traits.map(t=>`<div id="trait-${t.id}" class="listrow"><div><strong>${html(t.name)}</strong> · Passive · Lv ${t.level}<small>${html(t.text)}</small></div></div>`).join("")}
     <p class="caption">Available to</p><p>${D.races.filter(r=>r.classes.includes(c.id)).map(r=>link("people/"+r.id,r.name)).join(" · ")}</p></div>`],
   ["booklet","Ability book",spellbook],
-  ["trainers","Find a trainer",c=>`<p>Seek the <strong>${html(c.hall)}</strong>. A guild master offers lessons when you reach the required level and have sufficient standing. You can buy a scroll early and click it in your bags once you qualify.</p>
+  ["trainers","Find a trainer",c=>`<p>Seek the <strong>${html(c.hall)}</strong>. A guild master offers lessons when you reach the required level and have sufficient standing. For ordinary lessons you can buy a scroll early and click it in your bags once you qualify. Powers marked with a trainer quest are earned by completing that quest.</p>
   ${rows(c.teachers.map(t=>[html(t.name),html(t.town)+(t.post?" · "+title(t.post):""),icon("towns")]))}
   ${chips([["combat/bars","Arrange action bars"],["augments","Improve abilities"]])}`]
 ]);
@@ -298,7 +299,7 @@ function tools() {
         const aimed=$("#target").value;
         let found=0;
         for(const a of selected.abilities){
-          const show=a.level<=level && (!aimed || a.target===aimed) && matches([a.name,a.type,...a.effects,...a.requires].join(" "),$("#spell").value);
+          const show=a.level<=level && (!aimed || a.target===aimed) && matches([a.name,a.type,a.lesson,a.description,...a.effects,...a.requires].join(" "),$("#spell").value);
           byId("skill-"+a.id).hidden=!show;
           if(show) found++;
         }
@@ -441,7 +442,7 @@ function buildIndex(){
     entry("classes/"+c.id,c.name,"Class · "+c.hall,c.role);
     entry("classes/"+c.id+"/trainers",c.name+" trainers",c.hall,c.teachers.map(t=>t.name+" "+t.town).join(" "));
     for(const t of c.traits)entry("classes/"+c.id+"/trait-"+t.id,t.name,c.name+" · Passive · Level "+t.level,t.text);
-    for(const a of c.abilities)entry("classes/"+c.id+"/skill-"+a.id,a.name,c.name+" · Level "+a.level,[a.type,a.description,...a.effects,...a.requires].join(" "));
+    for(const a of c.abilities)entry("classes/"+c.id+"/skill-"+a.id,a.name,c.name+" · Level "+a.level,[a.type,a.lesson,a.description,...a.effects,...a.requires].join(" "));
   }
   for(const a of D.augments)entry("augments/rune-"+a.id,a.name,"Augment · "+title(a.fits),a.text);
   for(const p of D.companions)entry("party/recruit-"+p.name,p.name,"Companion · "+prof(p.class).name+" · "+p.location,p.trainer);

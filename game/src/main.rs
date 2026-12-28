@@ -1606,7 +1606,7 @@ fn front_end_setup(rules: &'static Rules) -> EngineResult<FrontEndSetup> {
             // people for 3 s and never begins (calibration shots of the room).
             let overview = setting("SOLVANE_FRONT_OVERVIEW");
             let steps = match setting("SOLVANE_FRONT_SHOT") {
-                // SOLVANE_FRONT_OVERVIEW=<class>[:<level>[:<ability>[:pet]]]:
+                // SOLVANE_FRONT_OVERVIEW=<class>[:<level>[:<ability>[:pet|show]]]:
                 // creation opens the class overview and never begins.
                 None if overview.is_some() => {
                     let o = overview.unwrap_or_default();
@@ -1614,16 +1614,18 @@ fn front_end_setup(rules: &'static Rules) -> EngineResult<FrontEndSetup> {
                     let class = it.next().unwrap_or("necromancer").to_string();
                     let level = it.next().and_then(|l| l.parse().ok()).unwrap_or(20);
                     let ability = it.next().map(str::to_string);
-                    let pet = it.next() == Some("pet");
-                    vec![
+                    let panel = it.next();
+                    let mut steps = vec![
                         (0.5, Step::NewCharacter),
                         (
                             1.0,
                             Step::People(setting("SOLVANE_FRONT_PEOPLE").unwrap_or("human".into())),
                         ),
                         (1.5, Step::Class(class)),
-                        (2.5, Step::Overview(level, ability, pet)),
-                    ]
+                        (2.5, Step::Overview(level, ability, panel == Some("pet"))),
+                    ];
+                    if panel == Some("show") { steps.push((4.0, Step::Show)); }
+                    steps
                 }
                 Some(list) => {
                     let mut steps = vec![(0.5, Step::NewCharacter)];
@@ -1936,7 +1938,7 @@ fn front_frame(world: &mut World, frame: &Frame, front: &mut Option<Front>, ente
             return Ok(());
         }
     }
-    match f.frame(world, frame)? {
+    match f.frame(world, frame, ahead.as_mut().expect("started above").preview_models()?)? {
         FrontOut::Stay => {}
         FrontOut::Quit => world.request_exit(),
         FrontOut::Play(c) => {
@@ -3071,7 +3073,7 @@ struct Life {
 
 /// The camps and their floors, the home stone, creature rigs, far sleepers, critters and wildlife.
 #[allow(clippy::too_many_arguments)]
-fn prepare_life(encounters: &EncountersFile, continent: &Arc<Continent>, camp_plans: Arc<Vec<solvane_game::camps::CampPlan>>, camps: Vec<solvane_game::encounters::Camp>, life_field: &solvane_areas::life::LevelField, overland_guidelines: &Arc<solvane_areas::overland_cells::OverlandGuidelines>, rules: &'static Rules, coop: &Coop, guest_demo: bool, map_towns: &Arc<solvane_game::towns::MapTowns>, joining: bool, host: &mut Host, looks: CreatureLooks, creatures: engine::parallel::Job<EngineResult<CreatureModels>>, area: &Arc<solvane_areas::Area>) -> EngineResult<Life> {
+fn prepare_life(encounters: &EncountersFile, continent: &Arc<Continent>, camp_plans: Arc<Vec<solvane_game::camps::CampPlan>>, camps: Vec<solvane_game::encounters::Camp>, life_field: &solvane_areas::life::LevelField, overland_guidelines: &Arc<solvane_areas::overland_cells::OverlandGuidelines>, rules: &'static Rules, coop: &Coop, guest_demo: bool, map_towns: &Arc<solvane_game::towns::MapTowns>, joining: bool, host: &mut Host, looks: CreatureLooks, creatures: ahead::Creatures, area: &Arc<solvane_areas::Area>) -> EngineResult<Life> {
     let _timed = solvane_game::loading::timeline::span("camps and wildlife");
     let portal_stone = Stone::load(&land::textures_dir())?;
     // Use the final outdoor plans before the host takes ownership. This
@@ -3114,7 +3116,7 @@ fn prepare_life(encounters: &EncountersFile, continent: &Arc<Continent>, camp_pl
     });
     solvane_game::loading::tell(solvane_game::loading::Phase::Companions);
     let waits = solvane_game::loading::timeline::span("(waits for the creatures)");
-    let creature_models = creatures.wait().map_err(bad)??;
+    let creature_models = creatures.wait()?;
     drop(waits);
     startup_mark("creature models");
     // Sleeping groups out to 700 m as cheap far bodies (meshes simplified

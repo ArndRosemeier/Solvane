@@ -5139,7 +5139,8 @@ impl PlayLoop {
         loot_click.tick(&host, who);
         loot_click.glints(world, &host, who)?;
         world.report("loot glints", loot_click.glinting());
-        if host.player(who).is_some() {
+        // Leave the screen-view pane clear and keep the open class book for the return.
+        if host.player(who).is_some() && !self.ability_dialog.is_open() {
             if guiding {
                 let news = inv_ui.news(host, who, frame.time);
                 guide.rune |= news.rune;
@@ -5557,6 +5558,9 @@ impl PlayLoop {
             ref face_weights, front_demo, height_m, hide_hud, ref mut host, ref mut menu_skin,
             played_s, ref rig, rules, ref mut service_ui, ref mut spell_fx, ref wardrobe, who,
             .. } = *self;
+        if let Some(shown) = self.inv_ui.take_preview() {
+            ability_dialog.overview(shown);
+        }
         if let Some((id, old, draft)) = aug_ui.preview.take() {
             ability_dialog.preview(id, old, draft);
         }
@@ -5596,8 +5600,6 @@ impl PlayLoop {
         };
         let ui = frame.ui.skin(menu_skin, frame.time).design_height(900.0);
         let size = ui.size();
-        let (_, pane) = solvane_game::ability_dialog::AbilityDialog::layout(size);
-        let shares = [pane.min.x / size.x, pane.min.y / size.y, pane.width() / size.x, pane.height() / size.y];
         let avatar = p.clone();
         // The copy wears the player's own drawn body, dressed as it is now
         // (Arnd, 2026-12-21: copied over, not made again and dressed late).
@@ -5613,19 +5615,9 @@ impl PlayLoop {
                 height_m,
             })
         };
-        let (marks, status) = match dojo.show(world, rules, spell_fx, &avatar, &id, body) {
-            Ok(()) => {
-                let marks = dojo.frame(world, rules, creature_models, shares, (size.x, size.y), frame.dt)?;
-                let status = match dojo.rounds() {
-                    (_, Some(why)) => format!("The ability was refused: {why}"),
-                    (0, None) => "Your copy steps up to the post...".to_string(),
-                    (1, None) => "Used once, and again after a breath".to_string(),
-                    (n, None) => format!("Used {n} times, and again after a breath"),
-                };
-                (marks, status)
-            }
-            Err(e) => (vec![], format!("The dojo cannot show this ability: {e}")),
-        };
+        let (marks, status) = dojo.demonstrate(
+            world, rules, spell_fx, &avatar, &id, body, creature_models, size, frame.dt,
+        )?;
         let out = ability_dialog.draw(&ui, rules, &status, &marks, dojo, &frame.input,
             keys, &p.kit.bars.slots[self.bar_shown]);
         if out.pane.is_none() && ability_dialog.showing().is_none() {

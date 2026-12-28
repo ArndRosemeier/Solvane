@@ -239,6 +239,17 @@ impl ItemLooks {
         self.icons.items.replace("{base}", base)
     }
 
+    /// One icon lookup for the HUD and class book, including legacy art.
+    pub fn ability_path(&self, dir: &std::path::Path, class: &str, ability: &str) -> Option<String> {
+        self.ability_icon(class, ability)
+            .strip_prefix("ui/")
+            .map(str::to_owned)
+            .into_iter()
+            .chain(std::iter::once(ability).chain(ability.strip_suffix("_zeal"))
+                .map(|id| format!("img/ab_{id}.webp")))
+            .find(|path| dir.join(path).is_file())
+    }
+
     pub fn ability_icon(&self, class: &str, id: &str) -> String {
         self.icons
             .abilities
