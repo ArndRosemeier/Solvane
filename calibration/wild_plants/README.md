@@ -28,3 +28,10 @@ What the rounds taught:
 - Few pieces blown up to stand for many turn slender plants into clubs (the thistle): give those more
   triangles at middle distance instead.
 - Heather and juniper take the region's snow by themselves and look right on closed snow.
+- Shadows are the dearest part of small plants. Flowers cast them only at the near level and bushes at the near
+  and middle one (`understory::spare_shadows`): over six places the plants' share of the drawing time fell from
+  16 % to 10 %, and no picture changed to the eye.
+
+Drawing time with the plants against without them, in the cloud's software renderer (only the ratio says
+anything; not measured on a real card): Suncoast +7 %, Red Crags +12 %, Duskhollow Fen +12 %, Cinderwick +23 %,
+Steam Vent Valleys +27 %, Sylvaris +4 %.
