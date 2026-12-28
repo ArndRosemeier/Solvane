@@ -23,6 +23,7 @@ Before extending loot, equipment magic, gear appearance or treasure placement, r
 
 | Task | Use | Guard |
 | --- | --- | --- |
+| Give roaming wildlife the shared creature gestures and falls | Set `shared_moves` in `data/wildlife.json`. `Wildlife::prepare` → `Stands::roaming` → `BlowBook::gestures` and `bodies::falls`. One set of clips serves the herd and the individual graph. | `starwings_watch_alone_and_never_fight_back`, `starwing_uses_the_beast_book_in_the_meadows` (slow) |
 | Connect the Indoor Seam to the Low Shift | `continent::holds::SEAM_FACE`, `SEAM_HALF` and `SEAM_Z` set the forge grade, adit and buttress clearance. The matching walk-in survey is in `data/dungeons/low_shift.json`. | `low_shift_adit_walks_from_the_hall_into_the_carved_drift` (slow), `low_shift_keeps_the_haul_road_quiet_and_the_payroll_hidden` |
 | Drop a carried stack or pick it up again | `Host::drop_candidate` → `Intent::DropItem` / `PickUp` → `host_ground.rs` → `Inventory::apply`. Read with `Host::ground_loot`. | `a_drop_keeps_wear_and_only_the_host_can_restore_it_once`, `only_the_owner_can_reach_a_drop_before_its_deadline` |
 | Ease, turn the short way, read or convert a colour, hash a name, roll a number | `solvane_base::{ease, angle, srgb, rng}` (Engine's own, usable without Engine; in the game also as `engine::…`). A colour in data is an `Srgb`, never a `String`. A second copy stops the build: `engine_seams::guard` in each crate's `build.rs`, and a new crate gets the same three lines | the build itself |

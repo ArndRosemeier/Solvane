@@ -102,16 +102,35 @@ pub struct Stands {
 }
 
 impl Stands {
+    /// Roaming animals keep their gait. Teach them the same gestures and falls
+    /// as a creature with this skeleton in a camp.
+    pub(crate) fn roaming(
+        licensed: &std::path::Path,
+        model: &mut AnimatedModel,
+        rig: &LifeRig,
+        idle: &str,
+        height_m: f32,
+    ) -> EngineResult<Self> {
+        let stands = BlowBook::of(licensed)?.gestures(model, rig, idle, height_m)?;
+        super::falls(model, rig, idle)?;
+        Ok(stands)
+    }
+
+    fn stand(model: &AnimatedModel, name: &str, clip: &str, every_s: f32, variants: &[String]) -> AnimState {
+        let round = model.find_clip(clip).map_or(0.0, |c| c.duration);
+        AnimState::looped(name, clip).now_and_then((round / every_s).min(0.7), variants)
+    }
+
+    pub(crate) fn idle(&self, model: &AnimatedModel, idle: &str) -> AnimState {
+        Self::stand(model, "idle", idle, CALM_S, &self.fidgets)
+    }
+
     /// The states of standing: at peace, and on guard while the flag
     /// "fighting" is set.
     pub(super) fn install(&self, g: AnimGraph, model: &AnimatedModel, idle: &str) -> AnimGraph {
-        let stand = |name: &str, clip: &str, every_s: f32, now_and_then: &[String]| {
-            let round = model.find_clip(clip).map_or(0.0, |c| c.duration);
-            AnimState::looped(name, clip).now_and_then((round / every_s).min(0.7), now_and_then)
-        };
         let guard = self.guard.as_deref().unwrap_or(idle);
-        g.state(stand("idle", idle, CALM_S, &self.fidgets))
-            .state(stand("guard", guard, TAUNT_S, &self.taunts))
+        g.state(self.idle(model, idle))
+            .state(Self::stand(model, "guard", guard, TAUNT_S, &self.taunts))
             .transition("idle", "guard", When::flag("fighting", true))
             .blend(0.25)
             .transition("guard", "idle", When::flag("fighting", false))
@@ -126,6 +145,16 @@ pub(super) struct Paces {
 }
 
 impl BlowBook {
+    fn gestures(&self, model: &mut AnimatedModel, rig: &LifeRig, idle: &str, height_m: f32) -> EngineResult<Stands> {
+        let mut fidgets = Vec::new();
+        for f in self.fidgets.iter().filter(|f| f.r#move.suits(rig)) {
+            let clip = f.r#move.bake(model, rig, idle, f.seconds * swing_time(height_m))?;
+            fidgets.push(clip.name.clone());
+            model.clips.push(clip);
+        }
+        Ok(Stands { fidgets, ..Stands::default() })
+    }
+
     /// Gives `model`, which stands `height_m` tall, its ways to stand and walk:
     /// adds the clips and puts their names into `clips`. The paces are those of
     /// a lent walk and run; `None` for a body that keeps its own.
@@ -136,18 +165,10 @@ impl BlowBook {
         clips: &mut CreatureClips,
         height_m: f32,
     ) -> EngineResult<(Stands, Option<Paces>)> {
-        // The larger a body, the slower it swings.
-        let slow = (height_m / PERSON_M).sqrt().clamp(0.8, 1.6);
         if !(rig.plan() == BodyPlan::Biped && rig.armed()) {
-            let mut fidgets = Vec::new();
-            for f in self.fidgets.iter().filter(|f| f.r#move.suits(rig)) {
-                let clip = f.r#move.bake(model, rig, &clips.idle, f.seconds * slow)?;
-                fidgets.push(clip.name.clone());
-                model.clips.push(clip);
-            }
-            let stands = Stands { fidgets, ..Stands::default() };
-            return Ok((stands, None));
+            return Ok((self.gestures(model, rig, &clips.idle, height_m)?, None));
         }
+        let slow = swing_time(height_m);
         let c = &self.hold(model, rig)?.carried;
         let from = clips.idle.clone();
         let mut lend = |l: &Lent, carry: Option<Vec3>, slow: f32| {
@@ -176,4 +197,9 @@ impl BlowBook {
         };
         Ok((Stands { guard, fidgets, taunts }, Some(paces)))
     }
+}
+
+/// The larger a body, the slower it swings.
+fn swing_time(height_m: f32) -> f32 {
+    (height_m / PERSON_M).sqrt().clamp(0.8, 1.6)
 }

@@ -1,5 +1,5 @@
 {
- "_about": "Wild animals in the open land (game/src/wildlife.rs). `kinds`: a herd of the bestiary `creature`s that lives in a habitat of some regions; how many per square kilometre of that habitat; how it meets people: `flee` (alert at alert_m, runs at flee_m, never fights back: a hit sends the whole group off) or `defend` (alert, then stands its ground: attacked, it charges; the rest of its group runs). `animals`: how each model moves (Engine engine::herd::AnimalSpec in `herd`) and the clips it fights and dies with. Models are in assets/wildmesh3d (made by tools/animals).",
+ "_about": "Wild animals in the open land (game/src/wildlife.rs). `kinds`: a herd of the bestiary `creature`s that lives in a habitat of some regions; how many per square kilometre of that habitat; how it meets people: `flee` (alert at alert_m, runs at flee_m, never fights back: a hit sends the whole group off) or `defend` (alert, then stands its ground: attacked, it charges; the rest of its group runs). `animals`: how each model moves (Engine engine::herd::AnimalSpec in `herd`) and the clips it fights and dies with. Models live in assets/wildmesh3d. Set shared_moves to add the creature book's gestures and falls for a rigged animal.",
  "deal": {
   "cell_m": 160,
   "near_m": 260,
@@ -69,9 +69,37 @@
    "alert_m": 20,
    "flee_m": 10,
    "run_m": 30
+  },
+  "wild_starwing": {
+   "regions": ["suncoast_downs", "brambleford_vale", "khaz_durn_the_ironspine_gate", "the_ironspine_highlands"],
+   "habitat": ["meadow"],
+   "per_km2": 0.6,
+   "members": [
+    {"creature": "starwing", "animal": "starwing", "count": [1, 1]}
+   ],
+   "behaviour": "flee",
+   "alert_m": 24,
+   "flee_m": 5,
+   "run_m": 55
   }
  },
  "animals": {
+  "starwing": {
+   "herd": {
+    "file": "creature_starwing.glb",
+    "idle": "Idle",
+    "walk": "Walk",
+    "walk_mps": 0.75,
+    "run": "Run",
+    "run_mps": 2.54,
+    "turn_dps": 22,
+    "space_m": 10,
+    "scale": [1.38, 1.38],
+    "grazing": 0.0
+   },
+   "shared_moves": true,
+   "death": "falls back"
+  },
   "red-deer-stag": {
    "herd": {
     "file": "red-deer-stag.glb",

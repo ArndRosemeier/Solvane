@@ -2,6 +2,14 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.996 (2026-12-28)
+
+- **A Starwing dragon wanders the meadows.** Watch for a glint of gold and violet above the grass
+  on the Suncoast, around Brambleford and in the Ironspine. Let it watch you back. Crowd it or
+  strike it and it runs. The GM gate has a Starwing dragon entry under Wildlife.
+- Roaming animals can use the same gestures and falls as other creatures. Watch a beast follow
+  a speck in the air with its nose and lift a paw.
+
 ## 0.995 (2026-12-28)
 
 - Your own microphone's sign sits left of your portrait. In 0.994 it lay on top of the meditation beads.
