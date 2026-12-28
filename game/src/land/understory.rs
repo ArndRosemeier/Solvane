@@ -185,6 +185,24 @@ pub(super) fn range(name: &str) -> Option<[f32; 3]> {
     plant(name).map(|p| p.range)
 }
 
+/// Flowers cast shadows near by only, and bushes not from afar, where they
+/// are a few pixels: there are thousands of both, and shadows are the
+/// dearest part of drawing them. Trees keep theirs.
+pub(super) fn spare_shadows(world: &mut World, name: &str, set: LodId) -> EngineResult<()> {
+    let Some([.., far]) = range(name) else { return Ok(()) };
+    let kept = if far <= FLOWER_M[2] {
+        1
+    } else if far <= TALL_M[2] {
+        2
+    } else {
+        3
+    };
+    for level in world.lod_levels(set)?.into_iter().skip(kept) {
+        world.set_casts_shadow(level, false)?;
+    }
+    Ok(())
+}
+
 /// `p` with `name` standing there in its own size, as it stands on the
 /// `ground`; `None` where it has no room. Anything but a wild plant stays.
 pub(super) fn set_down(name: &str, mut p: Place, ground: impl Fn(f32, f32) -> f32) -> Option<Place> {

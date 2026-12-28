@@ -687,6 +687,7 @@ impl LandLoader {
             vertices += levels.iter().map(|(mesh, _)| mesh.vertex_count()).sum::<usize>();
             let id = world.spawn_lod_prepared(levels)?;
             seabed::spare_shadows(world, &name, id)?;
+            understory::spare_shadows(world, &name, id)?;
             let ids = if tree { &mut models.trees } else { &mut models.rocks }.entry(name.clone()).or_default();
             // (So the finders say what it is they found.)
             for level in world.lod_levels(id)? {

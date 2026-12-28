@@ -357,7 +357,7 @@ impl Laid {
         self.world.lay_stream_tiles(Vec2::new(at.x, at.z), reach + 12.)?;
         let heights = &self.heights;
         let ground = |p: Vec3| p.y <= heights.drawn_height(p.x, p.z);
-        let found = self.world.find_walk_through_with(&engine::walk_through::WalkThroughScan {
+        let found = self.world.find_walk_through_with(&engine::world::WalkThroughScan {
             world: WorldScan {
                 centre: Some(at),
                 radius: Some(reach),
