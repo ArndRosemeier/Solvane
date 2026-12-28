@@ -518,6 +518,10 @@ pub struct ScatterRecipe {
     /// `look.trees` (0.3 a few groves, 1 woods, 3 forest).
     #[serde(default)]
     pub trees: Option<f32>,
+    /// A few giant trees far apart instead of the woods `trees` tells of
+    /// (which still says where they grow, and shapes land and ground).
+    #[serde(default)]
+    pub giants: Option<GiantsRecipe>,
     /// The shrub kind (shrub, dry_shrub).
     #[serde(default)]
     pub shrub: Option<String>,
@@ -592,6 +596,19 @@ pub struct ScatterRecipe {
     /// Metres between the trees of an avenue (default 12).
     #[serde(default)]
     pub avenue_m: Option<f32>,
+}
+
+/// A wood of giants ([`crate::continent::giants`]).
+#[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
+#[serde(deny_unknown_fields)]
+pub struct GiantsRecipe {
+    /// Their kind (gold_giant).
+    pub tree: String,
+    /// Metres from trunk to trunk.
+    pub apart_m: f32,
+    /// The share of the common trees that still stands between them, 0..1:
+    /// young ones, that show how large the giants are.
+    pub small_trees: f32,
 }
 
 /// Low growth on rocky slopes. Mutate only via the biome recipe.

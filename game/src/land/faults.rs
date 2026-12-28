@@ -225,3 +225,31 @@ fn nothing_solid_the_land_lays_is_walked_through() -> EngineResult<()> {
     assert_eq!(faults, 0, "things one walks through, printed above");
     Ok(())
 }
+
+/// The wood of giants round Vael-Root: they stand in the ground however it
+/// falls, and one walks round their feet and not into them.
+#[test]
+#[ignore = "slow: loads the land's models and lays the wood of giants"]
+fn the_giants_stand_in_the_ground_and_stop_a_walker() -> EngineResult<()> {
+    let mut laid = Laid::new()?;
+    let bare = columns::bare(laid.continent.clone(), crate::land::game_area()?);
+    // The wood between the city and the crags to the west.
+    let (min, max) = ([7000., -1160.], [7700., -900.]);
+    let giants = bare.giants_in(&laid.continent, min, max);
+    let spots = laid.continent.giant_spots(min, max);
+    println!("{} giants on {} spots", giants.len(), spots.len());
+    assert!(giants.len() * 2 > spots.len(), "too many spots are bare");
+    let mut faults = 0;
+    // The steepest ground, and some of the rest.
+    let fall = |g: &giants::Giant| laid.continent.drawn_height(g.place.position.x, g.place.position.z) - g.place.position.y;
+    let mut chosen = giants.clone();
+    chosen.sort_by(|a, b| fall(b).total_cmp(&fall(a)));
+    for g in chosen[..3].iter().chain(chosen.iter().skip(3).step_by(16)) {
+        let p = g.place.position;
+        let name = format!("giant {:.0} {:.0}", p.x, p.z);
+        faults += laid.faults(&name, p, 16.)?;
+        faults += laid.walked_through(&name, p, 16.)?;
+    }
+    assert_eq!(faults, 0, "faults printed above");
+    Ok(())
+}

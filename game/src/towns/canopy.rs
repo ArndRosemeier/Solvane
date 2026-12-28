@@ -9,6 +9,7 @@ use solvane_areas::continent::{
     canopy::{Grove, Plan, Style},
     Continent,
 };
+use solvane_areas::world::seg_dist;
 use solvane_base::flat;
 use std::sync::OnceLock;
 mod abutments;
@@ -33,6 +34,28 @@ pub(crate) fn court_bank(site: &Grove, x: f32, z: f32) -> bool {
         Style::Crystal => (x - c.x).abs() < 65. && (z - c.z).abs() < 35.,
         Style::Arbor => flat::dist([x, z], c) < 33.,
     }
+}
+
+/// Is a wood's giant at a point too near to what the city builds: its own
+/// trees, the streets between them and the climb from the market? Its crown
+/// is as high as the streets. A city without a plan of its own keeps its
+/// whole ground.
+pub(crate) fn crowded(site: &Grove, plan: Option<&Plan>, at: [f32; 2]) -> bool {
+    /// From trunk to trunk, and from a trunk to a street (m).
+    const TREE_M: f32 = 78.;
+    const STREET_M: f32 = 45.;
+    let Some(plan) = plan else {
+        return site.contains(at[0], at[1]);
+    };
+    let [ox, _, oz] = site.origin;
+    let post = |i: usize| match plan.trees.get(i) {
+        Some(tree) => [ox + tree.0, oz + tree.2],
+        None => [ox + city::HEART.x, oz + city::HEART.z],
+    };
+    let street = |a, b| seg_dist(at, a, b).0 < STREET_M;
+    (0..plan.trees.len()).any(|i| flat::dist(post(i), at) < TREE_M)
+        || plan.streets.iter().any(|&(a, b)| street(post(a), post(b)))
+        || street([site.entry[0], site.entry[2]], post(0))
 }
 
 struct Walk {
