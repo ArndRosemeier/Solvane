@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.993 (2026-12-28)
+
+- The third glimmer at the Concord Span now appears only from behind the bronze fork in the tide room.
+  Swimmers no longer see a glowing object hanging outside the sea window.
+
 ## 0.992 (2026-12-28)
 
 - **Continue no longer ends the game on Windows** with "thread 'main' has overflowed its stack". The way from the

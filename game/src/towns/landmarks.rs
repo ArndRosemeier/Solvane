@@ -888,6 +888,9 @@ impl Here {
             _ => (place, 0.),
         };
         let id = world.place_prepared(mesh, initial)?;
+        if let Motion::Dial(part) = motion {
+            part.sync_sight(world, id, self.tide.0)?;
+        }
         world.set_name(id, "moving piece");
         self.spawned.panes.push(id);
         if let Some(solid) = solid {
@@ -970,10 +973,12 @@ impl TideDial {
 #[derive(Clone, Copy, engine_shelf::Keep)]
 enum Instrument {
     Hand,
-    Glimmer,
+    Glimmer(Vec3), // inspection pier origin, in world space
 }
 
 impl Instrument {
+    const FIRST_LIGHT: f32 = 0.48;
+
     fn pose(self, mut at: Place, t: f32) -> Place {
         let ease = engine::ease::ease::<f32>;
         match self {
@@ -983,11 +988,11 @@ impl Instrument {
                 at.yaw_degrees += 76. * (1. - ease(t / 0.58));
                 at
             }
-            Self::Glimmer => {
+            Self::Glimmer(_) => {
                 // First appears in the fork, then slips beneath it.
                 let drift = ease((t - 0.58) / 0.42);
                 at.position += Vec3::new(1.12, -0.61, 0.) * drift;
-                at.with_scale(ease((t - 0.48) / 0.13).max(0.001))
+                at.with_scale(ease((t - Self::FIRST_LIGHT) / 0.13).max(0.001))
             }
         }
     }
@@ -1012,6 +1017,8 @@ impl Wheel {
         let mut next = self.place;
         match self.motion {
             Motion::Dial(part) => {
+                // The observer can leave or return after the dial has stopped.
+                part.sync_sight(world, self.id, Some(tide))?;
                 if self.phase == tide {
                     return Ok(());
                 }
@@ -1071,7 +1078,7 @@ mod tests {
         let hub = Place::new(9., 4., 1.);
         let ray = Place::new(8., 4.6, 12.);
         let hand = |t| Instrument::Hand.pose(hub, t);
-        let light = |t| Instrument::Glimmer.pose(ray, t);
+        let light = |t| Instrument::Glimmer(Vec3::ZERO).pose(ray, t);
         let closed = clock.advance(false, 10.);
         let turn = clock.advance(true, 0.4);
         assert!(hand(closed).yaw_degrees > hand(turn).yaw_degrees);

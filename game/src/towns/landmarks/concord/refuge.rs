@@ -8,6 +8,7 @@ mod instruments;
 
 // In the inspection pier's frame, Y is metres above the waterline.
 const ROOM: f32 = 3.;
+const HEADROOM: f32 = 6.;
 const FLIGHTS: usize = 5;
 const WIDTH: f32 = 3.;
 const INNER: f32 = -7.5;
@@ -332,7 +333,7 @@ impl Section<'_> {
 
     fn chamber(&mut self, temple: Vec3) -> EngineResult<()> {
         let mid = CHAMBER.mid();
-        let room = CHAMBER.size(6.);
+        let room = CHAMBER.size(HEADROOM);
         self.masonry(v(mid.x, -34., mid.z), CHAMBER.size(35.7), shadow())?;
         // A broad dry ledge on all four sides. The grate keeps the entire wet
         // rectangle out of the walk raster, even with no water material bound.
@@ -379,7 +380,7 @@ impl Section<'_> {
     fn skylight(&mut self) -> EngineResult<()> {
         let hole = Flat {
             w: DIAL.x - 1.75, e: DIAL.x + 1.75,
-            n: DIAL.z - 1.75, s: DIAL.z + 1.75, y: ROOM + 6.,
+            n: DIAL.z - 1.75, s: DIAL.z + 1.75, y: ROOM + HEADROOM,
         };
         for slab in [
             Flat { e: hole.w, ..CHAMBER },
@@ -411,7 +412,7 @@ impl Section<'_> {
         let half = 2.94;
         for (a, b) in [(OUTER, centre.x - half), (centre.x + half, INNER)] {
             let p = v((a + b) * 0.5, ROOM, WINDOW);
-            self.masonry(p - Vec3::Y * 0.3, v(b - a, 6.3, 0.92), ashlar())?;
+            self.masonry(p - Vec3::Y * 0.3, v(b - a, HEADROOM + 0.3, 0.92), ashlar())?;
             block(&mut self.stone, p - Vec3::Y * 0.36, v(b - a + 0.03, 0.91, 1.1), shadow())?;
         }
         self.masonry(centre - Vec3::Y * 0.42, v(half * 2., 1.37, 1.05), coping())?;

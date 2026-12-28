@@ -4,9 +4,67 @@ use super::*;
 use crate::towns::landmarks::{Instrument, Motion};
 
 const RADIUS: f32 = 4.45;
+const FORK_Z: f32 = DIAL.z + 1.59;
+
+impl Instrument {
+    /// The third light is an image in the low sight. Its mesh lies out at sea
+    /// for parallax, but only an observer behind the fork can see it.
+    pub(in crate::towns::landmarks) fn sync_sight(self, world: &mut World, id: EntityId, tide: Option<f32>) -> EngineResult<()> {
+        let Self::Glimmer(pier) = self else { return Ok(()) };
+        let eye = world.camera().eye() - pier;
+        let seen = tide.is_some_and(|t| t > Self::FIRST_LIGHT)
+            && CHAMBER.contains(eye.x, eye.z)
+            && eye.z <= FORK_Z
+            && (ROOM..ROOM + HEADROOM).contains(&eye.y);
+        world.set_unseen(id, !seen)
+    }
+}
 
 fn boss(mesh: &mut Mesh, p: Vec3, r: f32, h: f32, dye: Color) -> EngineResult<()> {
     add_cylinder(mesh, &Mat4::from_translation(p), v(r * 2., h, r * 2.), dye)
+}
+
+#[test]
+fn the_third_glimmer_is_only_visible_from_the_low_sight() {
+    use crate::towns::landmarks::{Here, Moment, TownMaterials};
+
+    let pier = v(87., -2., 360.);
+    let mark = WINDOW_MARK + Vec3::Y * EYE;
+    let sea = mark.with_z(WINDOW + 9.);
+    let mut art = Art::default();
+    Section {
+        at: pier,
+        art: &mut art,
+        stone: Mesh::new(),
+        paving: Mesh::new(),
+        trim: Mesh::new(),
+        glow: Mesh::new(),
+    }.dial(v(30., 10., 480.)).unwrap();
+    let mut world = World::new();
+    world.look_at_up(pier + sea, pier + mark, Vec3::Y);
+    let mut here = Here::default();
+    let mut cache = TownMaterials::default();
+    while !art.spawn_some(&mut world, &mut here, &mut cache, 1).unwrap() {}
+    assert_eq!(here.wheels.len(), 2);
+    let light = here.wheels.iter_mut().find(|w| matches!(w.motion, Motion::Dial(Instrument::Glimmer(_)))).unwrap();
+    assert!(world.is_unseen(light.id), "no flash before the first snapshot");
+    for (eye, t, visible) in [
+        (sea, 1., false), // already open on reload
+        (mark, 0., false),
+        (mark, Instrument::FIRST_LIGHT, false),
+        (mark, 0.62, true),
+        (mark, 1., true),
+        (sea, 1., false),
+        (mark.with_y(ROOM - 0.1), 1., false),
+        (mark.with_y(ROOM + HEADROOM), 1., false),
+        (mark.with_x(OUTER - 0.1), 1., false),
+        (mark.with_z(FORK_Z + 0.1), 1., false),
+        (mark, 1., true),
+    ] {
+        world.look_at_up(pier + eye, pier + DIAL, Vec3::Y);
+        light.advance(&mut world, 0., t, Moment::default()).unwrap();
+        assert_eq!(!world.is_unseen(light.id), visible, "eye {eye:?}, dial {t}");
+    }
 }
 
 impl Section<'_> {
@@ -140,7 +198,7 @@ impl Section<'_> {
             let d = v(x, 0., z);
             beam(&mut self.trim, p + d * r, p + d * 0.98, 0.03, gold())?;
         }
-        let aim = bearing(WINDOW_MARK, temple, DIAL.z + 1.59);
+        let aim = bearing(WINDOW_MARK, temple, FORK_Z);
         let hub = axis + Vec3::Y * 0.16;
         let foot = aim - Vec3::Y * 0.47 - hub;
         let mut hand = Mesh::new();
@@ -169,7 +227,7 @@ impl Section<'_> {
         self.art.animate(
             light,
             Place { position: self.at + start, ..Place::default() },
-            Motion::Dial(Instrument::Glimmer),
+            Motion::Dial(Instrument::Glimmer(self.at)),
         );
         Ok(())
     }
