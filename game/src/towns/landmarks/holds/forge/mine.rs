@@ -12,6 +12,7 @@ use crate::dungeon::landmarks::hewn;
 use engine::ease::ease;
 use engine::prelude::*;
 use solvane_areas::noise::Rng;
+use solvane_areas::continent::holds::{SEAM_FACE as BACK, SEAM_HALF, SEAM_Z};
 use std::f32::consts::{PI, TAU};
 
 /// The wall it breaks through: the one across from the Weighing Floor.
@@ -22,7 +23,6 @@ const TO: f32 = 190.;
 const HIGH: f32 = 22.;
 /// The enclosure's inner face, and the rock at the back of the mine.
 const WALL: f32 = -62.;
-const BACK: f32 = -73.;
 /// The galleries' front edge, their floors and how far each one runs.
 const EDGE: f32 = -66.8;
 const GALLERIES: [(f32, f32, f32); 3] = [(5., 158.4, 188.8), (9.6, 158.4, 179.), (14.2, 164., 188.8)];
@@ -39,7 +39,49 @@ const CART_S: f64 = 100.;
 const BUCKET_S: f64 = 38.;
 
 /// Where the tunnels go into the rock: floor, middle, half width.
-const ADITS: [(f32, f32, f32); 4] = [(0., 176.5, 1.7), (5., TRACK_Z, 1.6), (9.6, 172.4, 1.3), (14.2, 184., 1.3)];
+const ADITS: [(f32, f32, f32); 4] = [(0., SEAM_Z, SEAM_HALF), (5., TRACK_Z, 1.6), (9.6, 172.4, 1.3), (14.2, 184., 1.3)];
+
+pub(super) fn over_drift(side: f32, z: f32) -> bool {
+    side == SIDE && (z - SEAM_Z).abs() < 15.
+}
+
+#[test]
+#[ignore = "slow: builds Veridia and the full forge hall with collision"]
+fn low_shift_adit_walks_from_the_hall_into_the_carved_drift() {
+    let land = crate::land::game_continent(solvane_base::repo::data(), crate::land::game_area().unwrap(), 8.).unwrap();
+    let hold = land.holds.iter().find(|h| land.map.places[h.town].id == "khaz_durn").unwrap();
+    let w = land.dungeons.iter().find(|w| w.id() == "low_shift").unwrap();
+    let mouth = w.mouths().next().unwrap();
+    let foot = Vec3::from(hold.point(BACK + 2., SEAM_Z));
+    assert!(foot.distance(Vec3::from(mouth.at)) < 0.1);
+    let mut art = Art::default();
+    super::super::build(*hold, &land.map.places[hold.town].venues, &mut art).unwrap();
+    art.close_gaps(vec![], &land).unwrap();
+    let cover = art.prepare_cover(vec![], |x,z| land.height(x,z));
+    for dz in [-0.48, 0., 0.48] {
+        let mut last = foot.y;
+        for i in 0..=96 {
+            let u = -52. - i as f32 * 0.5;
+            let [x, mut y, z] = hold.point(u, SEAM_Z + dz);
+            if u <= BACK - 2. {
+                y = w.floor_below([x, last + 1., z], 2.).unwrap_or_else(|| panic!("no floor at {u}, {last}, {dz}"));
+            } else {
+                assert!((land.height(x, z) - y).abs() < 0.25, "track at {u}");
+            }
+            assert!((y - last).abs() < 0.35, "step at {u}: {last} to {y}");
+            last = y;
+            let p = v(x, y, z);
+            let a = p + Vec3::Y * 0.36;
+            let b = p + Vec3::Y * 1.94;
+            assert!(!cover.sight.blocks(a, b), "solid over track at {p}");
+            for body in art.bodies().filter(|s| s.stops_feet_at(y)) {
+                assert!(body.push_out(Vec2::new(x, z), crate::land::BODY_RADIUS_M).is_none(),
+                    "fitted collision at {p}: {body:?}");
+            }
+            assert!(land.height(x, z) < a.y || (w.drawn_open(a.to_array()) > 0. && w.drawn_open(b.to_array()) > 0.), "rock at {p}");
+        }
+    }
+}
 
 fn oak() -> Color {
     rgb(206, 186, 160)
@@ -211,7 +253,16 @@ impl Mine<'_> {
 
     fn rock_faces(&mut self) -> EngineResult<()> {
         // Whatever a gap between the blocks shows is rock too.
-        self.rock[0].add_box([BACK - 2.1, HIGH * 0.5, (FROM + TO) * 0.5], [0.5, HIGH + 2., TO - FROM + 4.], rgb(62, 62, 68))?;
+        // Backing and collision share one opening around the bottom adit.
+        for (lo, hi, base) in [
+            (FROM - 2., SEAM_Z - SEAM_HALF, -1.),
+            (SEAM_Z - SEAM_HALF, SEAM_Z + SEAM_HALF, 3.),
+            (SEAM_Z + SEAM_HALF, TO + 2., -1.),
+        ] {
+            self.rock[0].add_box([BACK - 2.1, (base + HIGH + 1.) * 0.5, (lo + hi) * 0.5],
+                [0.5, HIGH + 1. - base, hi - lo], rgb(62, 62, 68))?;
+            self.solid(v(BACK - 2., base, lo), v(BACK + 1.1, HIGH, hi));
+        }
         let back = Face { foot: v(BACK, -0.6, TO + 1.), u: -Vec3::Z, w: Vec3::Y, long: TO - FROM + 2., high: HIGH + 1. };
         broken(&mut self.b, &mut self.rock, &back, 2.7, |p| clear_of_adits(p, 1.35))?;
         broken(&mut self.b, &mut self.rock, &Face { foot: back.foot + Vec3::X * 0.75, ..back }, 1.15, |p| {
@@ -229,7 +280,6 @@ impl Mine<'_> {
             let strip = Face { foot: v(BACK, HIGH + 0.4 - sag, z), u: Vec3::X, w: Vec3::Z, long: WALL - BACK + 0.8, high: 0.1 };
             broken(&mut self.b, &mut self.rock, &strip, 2.4, |_| true)?;
         }
-        self.solid(v(BACK - 2., 0., FROM - 1.), v(BACK + 1.1, HIGH, TO + 1.));
         Ok(())
     }
 
@@ -266,7 +316,22 @@ impl Mine<'_> {
     /// A timbered tunnel mouth: two sets, the dark between, a lantern inside.
     fn adit(&mut self, (y, z, half): (f32, f32, f32)) -> EngineResult<()> {
         let dark = rgb(5, 5, 7);
-        self.b.alloy.add_box([BACK - 1.5, y + 1.5, z], [0.1, 3.4, half * 2. + 1.6], dark)?;
+        if y > 0. {
+            self.b.alloy.add_box([BACK - 1.5, y + 1.5, z], [0.1, 3.4, half * 2. + 1.6], dark)?;
+        } else {
+            // Timber lagging joins the old posts to the first cut in the hill.
+            for side in [-1., 1.] {
+                let wall = z + side * (half + 0.12);
+                for i in 0..10 {
+                    let h = 0.12 + i as f32 * 0.29;
+                    self.b.timber(v(BACK - 6., h, wall), v(BACK - 1.3, h, wall), 0.28, old_oak())?;
+                }
+            }
+            for i in -6..=6 {
+                let at = z + i as f32 * 0.29;
+                self.b.timber(v(BACK - 6., 3., at), v(BACK - 1.3, 3., at), 0.28, oak())?;
+            }
+        }
         for (x, w) in [(BACK + 1.75, 0.36), (BACK + 0.4, 0.3), (BACK - 0.8, 0.3)] {
             for s in [-1., 1.] {
                 let (foot, head) = (v(x, y - 0.1, z + s * (half + 0.12)), v(x, y + 2.7, z + s * (half - 0.12)));
@@ -445,22 +510,25 @@ impl Mine<'_> {
             self.art.animate(body, start, Motion::Timed(hauling, k));
             self.art.animate(load, start, Motion::Timed(hauled, k));
         }
-        // One stands loaded on the floor before the lowest tunnel.
-        for (x, turn) in [(-64.6, 4.), (-67.9, -3.)] {
+        // Loaded carts stand on the siding, leaving the way into the drift clear.
+        let siding = SEAM_Z - 3.1;
+        for (x, turn) in [(-64.7, 4.), (-69.4, -3.)] {
             let (mut body, mut load) = cart(&mut self.b)?;
             dyed_metal(&mut body)?;
             crate::dungeon::landmarks::pale_stone()?.apply_triplanar(&mut load)?;
-            let spot = facing(self.world(v(x, 0.24, 176.5)), Vec3::ZERO, v(1., 0., turn * 0.004));
+            let spot = facing(self.world(v(x, 0.24, siding)), Vec3::ZERO, v(1., 0., turn * 0.004));
             self.art.add(body, spot);
             self.art.add(load, spot);
-            self.solid(v(x - 0.95, 0., 175.7), v(x + 0.95, 1.4, 177.3));
+            self.solid(v(x - 0.95, 0., siding - 0.8), v(x + 0.95, 1.4, siding + 0.8));
         }
-        for s in [-1., 1.] {
-            beam(&mut self.b.alloy, v(BACK - 1., 0.2, 176.5 + s * 0.42), v(-59.4, 0.2, 176.5 + s * 0.42), 0.075, iron())?;
-        }
-        for i in 0..22 {
-            let x = BACK - 0.4 + i as f32 * 0.65;
-            self.b.timber(v(x, 0.1, 175.4), v(x, 0.1, 177.6), 0.15, old_oak())?;
+        for (z, start, end) in [(SEAM_Z, BACK - 6., -59.4), (siding, -71., -63.6)] {
+            for s in [-1., 1.] {
+                beam(&mut self.b.alloy, v(start, 0.2, z + s * 0.42), v(end, 0.2, z + s * 0.42), 0.075, iron())?;
+            }
+            for i in 0..((end - start) / 0.65) as usize {
+                let x = start + 0.3 + i as f32 * 0.65;
+                self.b.timber(v(x, 0.1, z - 1.1), v(x, 0.1, z + 1.1), 0.15, old_oak())?;
+            }
         }
         Ok(())
     }
@@ -653,7 +721,7 @@ impl Mine<'_> {
             let z = rng.range([FROM + 0.6, TO - 0.6]);
             let size = 0.1 + rng.f32().powi(3) * 0.55;
             let x = if i % 3 == 0 { rng.range([BACK + 1.2, -55.]) } else { BACK + 1.6 + rng.f32() * 1.7 };
-            if (z - 176.5).abs() < 2.1 || (z - TRACK_Z).abs() < 1.8 || (v(x, 0., z) - SHAFT).length() < 3.4 {
+            if (z - SEAM_Z).abs() < 2.1 || (z - TRACK_Z).abs() < 1.8 || (v(x, 0., z) - SHAFT).length() < 3.4 {
                 continue;
             }
             let axes = hewn::axes(rng.range([0., 360.]));

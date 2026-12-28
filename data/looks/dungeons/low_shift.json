@@ -1,0 +1,80 @@
+{
+  "entrance_style": "bare",
+  "views": {
+    "road": {"eye": [9644.5, 115.9, -1084], "look": [9644.5, 110, -1055]},
+    "sorting": {"eye": [9644, 108, -1049], "look": [9645, 108, -1035]},
+    "rat": {"eye": [9612, 103.6, -1047], "look": [9605, 103, -1046]},
+    "turn": {"eye": [9693, 102.7, -1034], "look": [9685, 102.2, -1024]},
+    "watch": {"eye": [9661, 96.6, -1003], "look": [9660, 96, -995]},
+    "pay": {"eye": [9679, 92.6, -973], "look": [9688, 92, -974]},
+    "back": {"eye": [9644.5, 111.2, -1064], "look": [9644.5, 116, -1083]}
+  },
+  "lights": {
+    "torch": {"color": [255, 206, 158], "strength": 1.35, "reach_m": 8},
+    "brazier": {"color": [255, 184, 128], "strength": 2.4, "reach_m": 9},
+    "fire": {"color": [255, 192, 138], "strength": 1.9, "reach_m": 6.5}
+  },
+  "eye_brighter_stops": 1.6,
+  "eye_compensation_stops": -0.2,
+  "gloom": {"fill": [163, 188, 216], "strength": 0.05, "mist": [90, 104, 121], "mist_strength": 0.018, "mist_per_m": 0.014},
+  "dressing": {
+    "torch": "torch",
+    "brazier": "brazier",
+    "frame": "frame",
+    "seen_m": 145,
+    "props": {
+      "torch": {"file": "lights/prop_light_dwarf_gas_lamp.glb", "scale": 1.0, "glow_m": 1.7},
+      "brazier": {"file": "lights/prop_light_forge_basket.glb", "scale": 0.9, "fire": {"at": [0, 0.92, 0], "bowl_m": 0.44}, "solid": [0.55, 0.5, 0.55]},
+      "frame": {"file": "gnoll/tunnel_frame.glb"},
+      "barrel": {"scale": 1.2, "solid": [0.31, 0.45, 0.31]},
+      "crate_prop": {"scale": 1.32, "solid": [0.3, 0.27, 0.28]},
+      "cart": {"solid": [0.54, 0.48, 0.8]},
+      "goblin_scrap_pile": {"scale": 0.76},
+      "tent_canvas": {},
+      "rag_stake": {"tint": [223, 154, 124]},
+      "flour_sacks": {},
+      "bench": {"file": "spire/inn_trestle_table.glb"},
+      "scaffold": {"file": "gnoll/scaffold.glb"}
+    },
+    "places": [
+      {"prop": "cart", "in": "sorting_floor", "at": [-0.55, -0.1], "yaw_deg": 10, "scale": 1.35},
+      {"prop": "crate_prop", "in": "sorting_floor", "at": [-0.72, -0.19], "yaw_deg": 23, "scale": 1},
+      {"prop": "brazier", "in": "sorting_floor", "at": [0.66, 0.32], "scale": 1.26},
+      {"prop": "brazier", "in": "sorting_floor", "at": [-0.29, 0.48], "scale": 1.18},
+      {"prop": "torch", "in": "sorting_floor", "at": [0.37, 0.32]},
+      {"prop": "bench", "in": "sorting_floor", "at": [-0.06, 0.51], "scale": 1.42},
+      {"prop": "torch", "in": "sorting_floor", "at": [-0.54, 0.26]},
+      {"prop": "scaffold", "in": "sorting_floor", "at": [0.24, 0.62], "yaw_deg": 180, "scale": 1},
+      {"prop": "barrel", "in": "sorting_floor", "at": [0.49, 0.57], "yaw_deg": 0, "scale": 1},
+      {"prop": "barrel", "in": "sorting_floor", "at": [0.54, 0.46], "yaw_deg": 0, "scale": 1},
+      {"prop": "flour_sacks", "in": "meal_bin", "at": [-0.15, 0.6], "yaw_deg": 43, "scale": 1.6},
+      {"prop": "flour_sacks", "in": "meal_bin", "at": [0.14, 0.6], "yaw_deg": 17, "scale": 1},
+      {"prop": "crate_prop", "in": "meal_bin", "at": [0.35, 0.49], "yaw_deg": 9, "scale": 1},
+      {"prop": "cart", "in": "sump", "at": [0.34, -0.42], "yaw_deg": -27, "scale": 1},
+      {"prop": "barrel", "in": "sump", "at": [0.5, -0.29], "yaw_deg": 0, "scale": 1},
+      {"prop": "rag_stake", "in": "lamp_room", "at": [-0.55, 0.5], "yaw_deg": 163, "scale": 1.22},
+      {"prop": "cart", "in": "lamp_room", "at": [-0.08, 0.64], "yaw_deg": 40, "scale": 1.4},
+      {"prop": "torch", "in": "lamp_room", "at": [-0.63, 0.38]},
+      {"prop": "torch", "in": "lamp_room", "at": [0.14, 0.64]},
+      {"prop": "brazier", "in": "lamp_room", "at": [0.36, -0.45], "yaw_deg": 0, "scale": 1},
+      {"prop": "brazier", "in": "lamp_room", "at": [-0.36, -0.45], "yaw_deg": 0, "scale": 1},
+      {"prop": "rag_stake", "in": "lookout", "at": [-0.59, -0.36], "yaw_deg": 103, "scale": 1},
+      {"prop": "brazier", "in": "lookout", "at": [-0.43, 0.26]},
+      {"prop": "goblin_scrap_pile", "in": "lookout", "at": [-0.6, 0.05]},
+      {"prop": "tent_canvas", "in": "pay_office", "at": [0.12, -0.55], "yaw_deg": 5, "scale": 1.55},
+      {"prop": "brazier", "in": "pay_office", "at": [0.06, -0.22], "scale": 1.2},
+      {"prop": "rag_stake", "in": "pay_office", "at": [-0.22, -0.53], "yaw_deg": 8, "scale": 1.1},
+      {"prop": "goblin_scrap_pile", "in": "pay_office", "at": [-0.4, -0.46]},
+      {"prop": "goblin_scrap_pile", "in": "pay_office", "at": [0.4, 0.48]},
+      {"prop": "torch", "in": "pay_office", "at": [0.46, 0.26]},
+      {"prop": "crate_prop", "in": "pay_office", "at": [0.57, 0.14], "yaw_deg": 13, "scale": 1},
+      {"prop": "flour_sacks", "in": "pay_office", "at": [0.46, 0.06], "yaw_deg": -12, "scale": 1}
+    ],
+    "clusters": [
+      [{"prop": "barrel", "at": [-0.45, 0]}, {"prop": "barrel", "at": [0.59, 0], "yaw_deg": 43, "scale": 0.9}, {"prop": "crate_prop", "at": [0.15, 0.85], "yaw_deg": 15}],
+      [{"prop": "cart", "at": [0, 0], "yaw_deg": -12}, {"prop": "crate_prop", "at": [1, -0.12], "yaw_deg": 35}]
+    ],
+    "bare": ["lamp_room", "lookout", "pay_office", "meal_bin"],
+    "unlit": ["lookout", "pay_office"]
+  }
+}

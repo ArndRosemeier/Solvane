@@ -1,5 +1,5 @@
 {
-  "note": "Warthogs and wolves on the open pasture below the Ironspine; bears, lynxes and boars along the woods.",
+  "note": "Follow the Silver Bark Road west through Goat-Crag Meadows. Rats nose through cart fodder and wolf pups hunt them. Goblins strip brass from stolen lamps in the hills beyond the beacon.",
   "levels": {
     "anchors": [
       {
@@ -10,10 +10,30 @@
         "level": 1,
         "radius_m": 320,
         "note": "The iron gate"
+      },
+      {
+        "at": [9090, -1120],
+        "level": 1,
+        "radius_m": 112,
+        "note": "The carters' grass"
+      },
+      {
+        "at": [8980, -1170],
+        "level": 3,
+        "radius_m": 110,
+        "note": "Stolen lamps"
       }
     ]
   },
-  "pockets": {},
+  "pockets": {
+    "thicket": 4,
+    "glade": 3,
+    "fallen_giant": 2,
+    "boulder_field": 3,
+    "outcrop": 2,
+    "wall_stub": 2,
+    "spring": 2
+  },
   "pack_slope": 0.38,
   "life": [
     {
@@ -39,6 +59,14 @@
     {
       "recipe": "bear_roaming",
       "per_km2": 6
+    },
+    {
+      "recipe": "starter_wolf_pups",
+      "per_km2": 14
+    },
+    {
+      "recipe": "starter_goblins",
+      "per_km2": 7
     }
   ]
 }

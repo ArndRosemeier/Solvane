@@ -6,6 +6,7 @@ See [Building beyond Veridia](EXPANSION.md) for map data, keeper fares and propo
 
 | Task | Use | Guard |
 | --- | --- | --- |
+| Connect the Indoor Seam to the Low Shift | `continent::holds::SEAM_FACE`, `SEAM_HALF` and `SEAM_Z` set the forge grade, adit and buttress clearance. The matching walk-in survey is in `data/dungeons/low_shift.json`. | `low_shift_adit_walks_from_the_hall_into_the_carved_drift` (slow), `low_shift_keeps_the_haul_road_quiet_and_the_payroll_hidden` |
 | Drop a carried stack or pick it up again | `Host::drop_candidate` → `Intent::DropItem` / `PickUp` → `host_ground.rs` → `Inventory::apply`. Read with `Host::ground_loot`. | `a_drop_keeps_wear_and_only_the_host_can_restore_it_once`, `only_the_owner_can_reach_a_drop_before_its_deadline` |
 | Choose the forward travel run and time its steps | `run.travel` → `player_rig_as` and `travel_stride`, with `ClipBook::footfalls` for contacts | `travel_run_uses_the_scaled_stride_and_its_own_contacts`, `travel_run_lands_on_alternating_feet_without_bounding`, `every_walk_and_run_steps_once_per_foot_each_loop` |
 | Send the initial co-op world or a resync | `HostSide::publish` → `solvane_coop::Host::snapshot` → `snapshot::pack`, then `Guest::poll` in tick order | `one_relay_state_round_trips_and_rejects_bad_data`, `a_full_world_opens_once_and_a_late_guest_keeps_up` |
@@ -69,7 +70,7 @@ See [Building beyond Veridia](EXPANSION.md) for map data, keeper fares and propo
 | Find and order your living summon | `Fight::pet_of`, `Intent::Pet` → `Fight::command_pet` | `pet_orders_are_owned_and_checked_before_the_guest_sees_them` |
 | Launch a spell from a tear | Rifts::open binds the cast to its source | rift_origin_is_shared_by_the_lens_and_spell |
 | Time combat visuals and share auras | `Stage::push` → `Stage::due` → `SpellFx::on_event` | `breaking_aura_waits_for_the_visually_staged_hit_on_its_owner`, `aura_lifetime_uses_the_recipient_even_for_simultaneous_effects` |
-| Price a spell and preview readiness | `Combat::cost_at` and `Fight::ability_states` | `teaching_a_spell_early_can_preserve_its_later_mana_cost`, `slot_readiness_matches_scaled_cost_and_only_checks_sight_once` |
+| Price a spell and preview readiness | `Combat::cost_at` and `Fight::ability_states`. Price it with `amount` or `pct_of_base`, never a share of the player's own full pool (`pct_of_max`) | `a_bigger_pool_buys_more_of_every_ability_but_two`, `teaching_a_spell_early_can_preserve_its_later_mana_cost`, `slot_readiness_matches_scaled_cost_and_only_checks_sight_once` |
 | Restore an owned summon | `Fight::restore_pet` | `pet_save_restores_only_the_current_living_summon` |
 | Checkpoint or close a playable character | `automatic_save` -> Save or Save and Quit | `closing_always_requests_save_and_quit_even_between_checkpoints` |
 | Calculate live and predicted class resource recovery | `Recovery::new` | `every_class_spends_reserves_and_passive_pools_slow_down_together`, `meditation_breaks_on_activity_and_empty_mana_never_stalls` |

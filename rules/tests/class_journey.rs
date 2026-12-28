@@ -56,6 +56,27 @@ const LEFT_TO_THE_PLAYER: [(&str, &[&str]); 5] = [
     ]),
 ];
 
+/// The only abilities that may cost a share of the player's full pool, with
+/// the reason. Everything else takes `amount` or `pct_of_base`, so that more
+/// mana buys more casts (Arnd, 2026-12-28).
+const COSTS_A_SHARE_OF_THE_POOL: [(&str, &str); 2] = [
+    ("lay_on_hands", "its heal grows with the target's health, and it is meant to end the player's reserves"),
+    ("mana_twitch", "mana for mana: at a flat cost two big pools could make it out of nothing"),
+];
+
+/// A share of the player's health is a sacrifice and stays allowed.
+#[test]
+fn a_bigger_pool_buys_more_of_every_ability_but_two() {
+    for (class, kit) in &test_rules().classes {
+        for a in &kit.abilities {
+            let upkeeps = a.effects.statuses.iter().filter_map(|s| s.upkeep.as_ref());
+            let share = a.costs.iter().chain(upkeeps).any(|c| c.resource != Resource::Hp && c.pct_of_max != 0.0);
+            let allowed = COSTS_A_SHARE_OF_THE_POOL.iter().any(|(id, _)| *id == a.id);
+            assert_eq!(share, allowed, "{class}/{}: price it with `amount` or `pct_of_base`", a.id);
+        }
+    }
+}
+
 /// What a rotation leaves out, neither a companion nor the balance pins ever
 /// use: 0.968 brought 96 abilities that no test of the balance saw.
 #[test]

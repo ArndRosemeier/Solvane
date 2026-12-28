@@ -166,7 +166,7 @@
       "costs": [
         {
           "resource": "mana",
-          "pct_of_max": 0.14
+          "pct_of_base": 0.14
         }
       ],
       "target": "self",
@@ -198,7 +198,7 @@
       "costs": [
         {
           "resource": "mana",
-          "pct_of_max": 0.12
+          "pct_of_base": 0.12
         }
       ],
       "target": "self",
@@ -333,7 +333,7 @@
       "costs": [
         {
           "resource": "mana",
-          "pct_of_max": 0.15
+          "pct_of_base": 0.15
         }
       ],
       "target": "self",

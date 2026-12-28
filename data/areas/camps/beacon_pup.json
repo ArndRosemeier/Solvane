@@ -1,0 +1,8 @@
+{
+  "id": "beacon_pup",
+  "name": "Beacon wolf pup",
+  "spread_m": 2,
+  "mobs": [
+    {"creature": "timber_wolf_pup", "count": [1, 1]}
+  ]
+}

@@ -212,6 +212,12 @@
         {"id": "gs_crown", "name": "Third jump", "at": [-1284, -2967], "y": 425, "mobs": [{"creature": "shelf_griffin", "level": 13, "at": [0, 0], "yaw_deg": 30}]},
         {"id": "gs_not_again", "name": "Not Again", "at": [-1291, -2974], "y": 425, "mobs": [{"creature": "not_again", "level": 14, "at": [0, 0], "yaw_deg": 30}]}
     ]},
+    "low_shift": {"camps": [
+        {"id": "low_shift_crumbs", "name": "Under the meal bin", "at": [9606, -1047], "y": 102, "mobs": [{"creature": "shaft_rat", "level": 3, "at": [-1, 1], "yaw_deg": 90}]},
+        {"id": "low_shift_sump", "name": "Warm tailings", "at": [9730, -1038], "y": 97, "mobs": [{"creature": "shaft_rat", "level": 3, "at": [-2, 1], "yaw_deg": -80}, {"creature": "shaft_rat", "level": 4, "at": [3, -1], "yaw_deg": -110}]},
+        {"id": "low_shift_watch", "name": "The lamp thief", "at": [9661, -996], "y": 95, "mobs": [{"creature": "goblin_scavenger", "level": 4, "at": [1, 0], "yaw_deg": 175}]},
+        {"id": "low_shift_clerk", "name": "Pay clerk", "at": [9686, -973], "y": 91, "mobs": [{"creature": "goblin_scavenger", "level": 5, "at": [2, 1], "yaw_deg": -100}]}
+      ]},
     "mist_ferry_cellars": {"camps": [
         {"id": "mf_slip", "name": "First in the queue", "at": [1745, -1500], "y": -0.4, "mobs": [{"creature": "ferry_passenger", "level": 13, "at": [0, 0], "yaw_deg": -90}]},
         {"id": "mf_fares", "name": "Exact change", "at": [1770, -1500], "y": -4, "mobs": [{"creature": "ferry_passenger", "level": 13, "at": [-2, 2], "yaw_deg": -90}, {"creature": "ferry_passenger", "level": 14, "at": [3, -1.5], "yaw_deg": -90}]},
