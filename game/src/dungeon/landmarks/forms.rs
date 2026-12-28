@@ -157,19 +157,28 @@ pub(crate) fn lathe(
         &[foot + axis * profile[0].0, foot + axis * profile[profile.len() - 1].0],
         profile.iter().fold(0., |r, p| p.1.max(r)),
     );
-    let ring = |m: &mut Mesh, (h, r, groove): (f32, f32, f32)| {
-        (0..sides)
-            .map(|k| {
-                let d = Vec2::from_angle(TAU * k as f32 / sides as f32);
-                let r = r - if k % 2 == 1 { groove } else { 0. };
-                point(m, foot + side * (d.x * r) + axis * h + other * (d.y * r), color(k))
-            })
-            .collect::<EngineResult<Vec<_>>>()
-    };
-    let mut under = ring(m, profile[0])?;
+    skinned(m, [profile.len(), sides], color, |i, k| {
+        let (h, r, groove) = profile[i];
+        let d = Vec2::from_angle(TAU * k as f32 / sides as f32);
+        let r = r - if k % 2 == 1 { groove } else { 0. };
+        foot + side * (d.x * r) + axis * h + other * (d.y * r)
+    })
+}
+
+/// A closed skin over `rings` rings of `sides` points each, one over the other:
+/// `at` is asked where the point of a ring and a side lies, the sides against
+/// the clock seen from the last ring's end.
+pub(crate) fn skinned(
+    m: &mut Mesh,
+    [rings, sides]: [usize; 2],
+    color: impl Fn(usize) -> Color,
+    at: impl Fn(usize, usize) -> Vec3,
+) -> EngineResult<()> {
+    let ring = |m: &mut Mesh, i: usize| (0..sides).map(|k| point(m, at(i, k), color(k))).collect::<EngineResult<Vec<_>>>();
+    let mut under = ring(m, 0)?;
     cap(m, &under, false)?;
-    for step in &profile[1..] {
-        let over = ring(m, *step)?;
+    for i in 1..rings {
+        let over = ring(m, i)?;
         for k in 0..sides {
             let l = (k + 1) % sides;
             m.add_quad(under[l], under[k], over[k], over[l])?;

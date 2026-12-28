@@ -30,7 +30,7 @@
   "fittings": [
     {"kind": "mark", "id": "low_shift_slate", "at": [9650, 106, -1047], "name": "Shift tally · Six lamps out. Seven back. Whoever keeps leaving the little one, come and draw your pay.", "label": "Read the chalk tally"},
     {"kind": "mark", "id": "low_shift_rag", "at": [9686, 101, -1025], "name": "A strip of red apron · The knot is on the far side. Someone has been tying it from inside the crack.", "label": "Look behind the cloth"},
-    {"kind": "cache", "id": "low_shift_tin", "at": [9601, 102, -1047], "name": "Dented Lunch Tin", "yaw": 90},
-    {"kind": "cache", "id": "low_shift_pay", "at": [9692, 91, -970], "name": "The Seventh Pay Packet", "yaw": 245}
+    {"kind": "cache", "look": "tin", "id": "low_shift_tin", "at": [9601, 102, -1046.6], "name": "Dented Lunch Tin", "yaw": 90},
+    {"kind": "cache", "look": "strongbox", "id": "low_shift_pay", "at": [9692, 91, -970], "name": "The Seventh Pay Packet", "yaw": 245}
   ]
 }

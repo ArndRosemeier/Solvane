@@ -48,8 +48,8 @@
     {"kind": "door", "id": "dry_gate", "at": [4113, 127.8, -2128.7], "yaw": 74, "name": "Dry Cistern gate", "key": "horse_sluice", "look": "portcullis", "shut": "The gate is down. The masons worked it with water, from a wheel of their own.", "says": "Water runs behind the wall, and the gate goes up."},
     {"kind": "door", "id": "cleaners_door", "at": [4162.5, 131, -2162], "yaw": 22, "name": "Cleaners’ door", "opens": "hand", "from": "front", "look": "planks", "open": "Draw the bolt", "shut": "Bolted. The cleaners liked to be left alone."},
     {"kind": "mark", "id": "ash_well_oath", "at": [4120.5, 133, -2186], "yaw": 50, "name": "Cut into the wall · I took water here. I will not foul it. I will not sell it. If I do, let it know my name.", "label": "Read the oath", "on": "slab"},
-    {"kind": "cache", "id": "ash_strainers", "at": [4120.5, 141, -2234], "name": "Strainers’ Chest", "yaw": 30},
-    {"kind": "cache", "id": "ash_little_well", "at": [4055, 133, -2149.5], "name": "What Fell Down the Little Well", "yaw": 40},
-    {"kind": "cache", "id": "ash_dry", "at": [4150, 126, -2108], "name": "Oathbreakers’ Purse", "yaw": 215}
+    {"kind": "cache", "look": "sea_chest", "id": "ash_strainers", "at": [4120.5, 141, -2234], "name": "Strainers’ Chest", "yaw": 30},
+    {"kind": "cache", "look": "crock", "id": "ash_little_well", "at": [4055, 133, -2149.5], "name": "What Fell Down the Little Well", "yaw": 40},
+    {"kind": "cache", "look": "sack", "id": "ash_dry", "at": [4150, 126, -2108], "name": "Oathbreakers’ Purse", "yaw": 215}
   ]
 }

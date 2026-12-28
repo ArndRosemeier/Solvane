@@ -20,8 +20,8 @@
  ],
  "fittings": [
   {"kind": "door", "id": "grotto_dry_door", "at": [4036, 100, 16], "yaw": 60, "name": "Dry spring gate", "opens": "boss", "boss": "urgha_seventh_cup", "shut": "Urgha had this gate chained. It stays chained as long as Urgha gives the orders.", "says": "With Urgha gone, the raiders drop the chain and run."},
-  {"kind": "cache", "id": "grotto_waterskins", "at": [3951.05, 100, 16.9], "name": "Water Seller’s Takings", "yaw": 130},
-  {"kind": "cache", "id": "grotto_shrine", "at": [3933, 96, 69], "name": "The Seventh Cup", "yaw": 90},
+  {"kind": "cache", "look": "casket", "id": "grotto_waterskins", "at": [3951.05, 100, 16.9], "name": "Water Seller’s Takings", "yaw": 130},
+  {"kind": "cache", "look": "crock", "id": "grotto_shrine", "at": [3933, 96, 69], "name": "The Seventh Cup", "yaw": 90},
   {"kind": "mark", "id": "grotto_prices", "at": [4030, 100, 4], "yaw": -45, "name": "Price board · Water, one silver. Water for beasts, two. Water for Iron-Tusk, ask Urgha.", "label": "Read the price board", "on": "board"},
   {"kind": "mark", "id": "grotto_paintings", "at": [3935, 96, 61], "yaw": 45, "name": "Painted wall · Seven riders, seven cups. The seventh rider has no face, and someone has touched up the paint every year.", "label": "Look at the paintings", "on": "slab"}
  ],

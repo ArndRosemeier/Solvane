@@ -186,10 +186,7 @@ pub(super) fn build(
             at: world(outside, DECK, 125.),
             yaw_deg: spec.yaw_deg + 180.,
             frame: None,
-            kind: FixtureKind::Chest {
-                reward_id: "tide_chapel_token".into(),
-                reward_name: "Salt-worn Ferryman's Token".into(),
-            },
+            kind: FixtureKind::chest(ChestLook::SeaChest, "tide_chapel_token", "Salt-worn Ferryman's Token"),
         },
         DelveFixture {
             id: format!("{}/climax_reliquary", spec.id),

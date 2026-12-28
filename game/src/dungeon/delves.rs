@@ -18,6 +18,7 @@ use solvane_rules::inventory::{Goods, Thing};
 use std::path::Path;
 use std::sync::Arc;
 
+mod chests;
 mod dynamo;
 pub mod fissure;
 mod leaves;
@@ -25,7 +26,12 @@ mod notes;
 mod pulls;
 mod offering;
 mod ship;
+mod surround;
 pub mod treasure;
+#[cfg(test)]
+pub(super) use chests::half_of as chest_half;
+pub(crate) use chests::show as show_chests;
+pub(crate) use surround::show as show_walls;
 
 /// Keep floor dressing out of constructed decks, including the tapered ends.
 /// Bound the actual collision slabs, never a second hand-drawn footprint.
@@ -364,6 +370,7 @@ impl SiteRules {
                 FixtureKind::Chest {
                     reward_id,
                     reward_name,
+                    ..
                 } => FixtureRule::Chest {
                     id: fx.id.clone(),
                     at: fx.at,
@@ -524,7 +531,8 @@ enum PreparedFixtureKind {
         lever: Vec3,
         mount: Option<LeverMount>,
     },
-    Chest,
+    /// None: the iron-bound trunk, whose model every dungeon shares.
+    Chest(Option<chests::Made>),
     /// The big copper chest of Contraband Cove.
     PayChest,
     /// A chest its surroundings draw: only what is in it is ours.
@@ -609,7 +617,9 @@ impl PreparedFixture {
                     mount: *mount,
                 }
             }
-            FixtureKind::Chest { .. } => PreparedFixtureKind::Chest,
+            FixtureKind::Chest { look, .. } => {
+                PreparedFixtureKind::Chest(chests::Made::of(*look, &fx.id)?)
+            }
             FixtureKind::Reliquary { .. } => PreparedFixtureKind::Reliquary,
         };
         Ok(Self {
@@ -634,6 +644,7 @@ impl DelveSetPlan {
         let rules = DelveRules::from_warrens(dungeons);
         let stone = cut_stone()?;
         let cut = delve_masonry_cut();
+        let surrounds = surround::Surrounds::load(&crate::game_root().join("../data"))?;
 
         let mut scenery = Vec::new();
         let mut scenery_lamps = Vec::new();
@@ -713,9 +724,9 @@ impl DelveSetPlan {
             };
             for fx in parts {
                 if let Some(frame) = &fx.frame {
-                    for b in &frame.infill {
-                        push_slab(&mut scenery, &mut solids, &mut seed, b, stone_tint)?;
-                    }
+                    let (meshes, stands) = surround::build(frame, surrounds.at(w, fx.at)?, &fx.id)?;
+                    scenery.extend(meshes.into_iter().map(|m| (m.prepare(), stands)));
+                    solids.extend(frame.infill.iter().map(collider));
                 }
                 fixtures.push(PreparedFixture::make(fx, &mut scenery)?);
             }
@@ -869,24 +880,21 @@ impl DelveSetPlan {
                     let closed = grille(base, leaf_w, leaf_h);
                     let mut raised = closed;
                     raised.position.y += RAISE_OPEN_M.max(leaf_h);
-                    mount(
-                        world,
-                        &self.portcullis,
-                        Motion::Slide([closed, raised]),
-                        true,
-                    )?;
+                    mount(world, &self.portcullis, Motion::Slide([closed, raised]), true)?;
                     let (handle, _) = pulls::motion(Pull::Lever, lever, wall.map_or(yaw, |m| m.yaw_deg));
                     mount(world, self.pulls.mesh(Pull::Lever), handle, false)?;
                     0.92
                 }
-                PreparedFixtureKind::Chest => {
-                    stand_solid(world, &self.chest_base, base, Vec3::new(0.463, 0.22, 0.284))?;
-                    mount(
-                        world,
-                        &self.chest_lid,
-                        Motion::lid(base, 0.44, 0.275, -100.),
-                        false,
-                    )?;
+                PreparedFixtureKind::Chest(Some(made)) => {
+                    made.stand(world, base)?;
+                    for (mesh, path) in made.lids(base) {
+                        mount(world, mesh, path, false)?;
+                    }
+                    0.5
+                }
+                PreparedFixtureKind::Chest(None) => {
+                    stand_solid(world, &self.chest_base, base, chests::TRUNK_HALF)?;
+                    mount(world, &self.chest_lid, Motion::lid(base, 0.44, 0.275, -100.), false)?;
                     0.46
                 }
                 PreparedFixtureKind::PayChest => {
@@ -991,6 +999,11 @@ fn spawn_door(
 /// Sets a thing down on its foot, with a box of these half sizes round it.
 fn stand_solid(world: &mut World, mesh: &PreparedMesh, foot: Place, half: Vec3) -> EngineResult<()> {
     world.place_prepared(mesh.clone(), foot)?;
+    collider_stand(world, foot, half)
+}
+
+/// The box that stops a body, over the foot of what stands there.
+fn collider_stand(world: &mut World, foot: Place, half: Vec3) -> EngineResult<()> {
     let mut middle = foot;
     middle.position.y += half.y;
     world.add_collider_box(middle, half)?;
@@ -1023,7 +1036,8 @@ struct SyncedFixture {
 /// that box's centre a hit still counts (half its diagonal and a little).
 fn stand_box(kind: &PreparedFixtureKind, at: Vec3) -> Option<(Vec3, f32)> {
     match kind {
-        PreparedFixtureKind::Chest => Some((at + Vec3::Y * 0.22, 0.75)),
+        PreparedFixtureKind::Chest(None) => Some((at + Vec3::Y * 0.22, 0.75)),
+        PreparedFixtureKind::Chest(Some(made)) => Some((at + Vec3::Y * made.half.y, made.half.length() + 0.15)),
         PreparedFixtureKind::PayChest => Some((at + Vec3::Y * PAY_CHEST.y * 0.5, PAY_CHEST.length() * 0.5 + 0.08)),
         PreparedFixtureKind::DrawnChest => Some((at + Vec3::Y * 0.25, 0.7)),
         PreparedFixtureKind::KeySource { written: Some(on), .. } => Some((at + Vec3::Y * on.half.y, on.half.length() + 0.1)),

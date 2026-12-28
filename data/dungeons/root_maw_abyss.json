@@ -72,13 +72,13 @@
     {"kind": "mark", "id": "maw_warning", "at": [8897, 175.94, 1425], "name": "Drath order · Bind the scar from below. Keep the weeping bough alive.", "label": "Copy the order"},
     {"kind": "door", "id": "maw_return", "at": [8848, 139.99, 1392.69], "yaw": -51, "name": "Drath lashings", "opens": "boss", "boss": "mycelial_leviathan", "look": "roots", "shut": "The roots are knotted shut. Something in the black pool holds the knot.", "says": "All through the roots, something lets go."},
     {"kind": "mark", "id": "maw_spool", "at": [9016, 103.83, 1359], "name": "Black thread · Three strands. One leads back to Morrow.", "label": "Unwind the weaver’s spool"},
-    {"kind": "cache", "id": "maw_nest", "at": [8940, 176.84, 1375], "name": "Birdsong Whistle", "yaw": 160},
-    {"kind": "cache", "id": "maw_niche", "at": [8979, 170.89, 1349], "name": "Moth-Dust Pouch", "yaw": -90},
-    {"kind": "cache", "id": "maw_shrine", "at": [8877, 146.8, 1438], "name": "Briarsong’s Tuning Peg", "yaw": 0},
-    {"kind": "cache", "id": "maw_gills", "at": [8977, 116.78, 1310], "name": "Luminous Comb", "yaw": 0},
-    {"kind": "cache", "id": "maw_drain", "at": [8899, 111.89, 1445], "name": "Drath Wick Case", "yaw": 110},
-    {"kind": "cache", "id": "maw_brood", "at": [8982, 83.82, 1354], "name": "Empty Chrysalis", "yaw": -90},
-    {"kind": "cache", "id": "maw_well", "at": [8837, 75.89, 1384], "name": "The Well-Keeper’s Lamp", "yaw": 0},
-    {"kind": "cache", "id": "maw_tears", "at": [8919, 63, 1323], "name": "Tears of the Deep Root", "yaw": 0}
+    {"kind": "cache", "look": "log", "id": "maw_nest", "at": [8940, 176.84, 1375], "name": "Birdsong Whistle", "yaw": 160},
+    {"kind": "cache", "look": "sack", "id": "maw_niche", "at": [8979, 170.89, 1349], "name": "Moth-Dust Pouch", "yaw": -90},
+    {"kind": "cache", "look": "crock", "id": "maw_shrine", "at": [8877, 146.8, 1438], "name": "Briarsong’s Tuning Peg", "yaw": 0},
+    {"kind": "cache", "look": "tin", "id": "maw_gills", "at": [8977, 116.78, 1310], "name": "Luminous Comb", "yaw": 0},
+    {"kind": "cache", "look": "crate", "id": "maw_drain", "at": [8899, 111.89, 1445], "name": "Drath Wick Case", "yaw": 110},
+    {"kind": "cache", "look": "log", "id": "maw_brood", "at": [8982, 83.82, 1354], "name": "Empty Chrysalis", "yaw": -90},
+    {"kind": "cache", "look": "casket", "id": "maw_well", "at": [8837, 75.89, 1384], "name": "The Well-Keeper’s Lamp", "yaw": 0},
+    {"kind": "cache", "look": "coffer", "id": "maw_tears", "at": [8919, 63, 1323], "name": "Tears of the Deep Root", "yaw": 0}
   ]
 }

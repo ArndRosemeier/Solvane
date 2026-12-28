@@ -9,7 +9,7 @@ use super::cyclic::{Beat, CyclicGraph, GraphBuilder, LinkKind, RoomSize};
 use super::doors::DoorSpec;
 use super::validate::{validate_geometry, validate_graph, SeedFailure};
 use super::{
-    Gorge, PieceDef, PieceKind, Pool, Site, Warren, WarrenError, WarrenFile, Yard, MIN_HEADROOM_M,
+    ChestLook, Gorge, PieceDef, PieceKind, Pool, Site, Warren, WarrenError, WarrenFile, Yard, MIN_HEADROOM_M,
 };
 use crate::{continent::Continent, noise::Rng};
 use serde::{Deserialize, Serialize};
@@ -456,6 +456,7 @@ pub enum FixtureKind {
     },
     /// Risk-reward optional cache chest (hazard loop or flooded sump).
     Chest {
+        look: ChestLook,
         reward_id: String,
         reward_name: String,
     },
@@ -464,6 +465,12 @@ pub enum FixtureKind {
         reward_id: String,
         reward_name: String,
     },
+}
+
+impl FixtureKind {
+    fn chest(look: ChestLook, reward_id: &str, reward_name: &str) -> Self {
+        Self::Chest { look, reward_id: reward_id.into(), reward_name: reward_name.into() }
+    }
 }
 
 impl FixtureKind {
@@ -1743,10 +1750,7 @@ fn build_basalt_sump(
             link_id: None,
             at: chest_at,
             yaw_deg: chest_yaw,
-            kind: FixtureKind::Chest {
-                reward_id: "basalt_vent_coffer".into(),
-                reward_name: "Basalt Vent Coffer".into(),
-            },
+            kind: FixtureKind::chest(ChestLook::Coffer, "basalt_vent_coffer", "Basalt Vent Coffer"),
             frame: None,
         },
         DelveFixture {
@@ -2226,15 +2230,9 @@ fn build_gallery_vault(
             at: sump_chest_at,
             yaw_deg: sump_chest_yaw,
             kind: if dynamo {
-                FixtureKind::Chest {
-                    reward_id: "dynamo_wage_box".into(),
-                    reward_name: "Sealed Night-Shift Paybox".into(),
-                }
+                FixtureKind::chest(ChestLook::Strongbox, "dynamo_wage_box", "Sealed Night-Shift Paybox")
             } else {
-                FixtureKind::Chest {
-                    reward_id: "censer_sump_coffer".into(),
-                    reward_name: "Ashen Censer Coffer".into(),
-                }
+                FixtureKind::chest(ChestLook::Casket, "censer_sump_coffer", "Ashen Censer Coffer")
             },
             frame: None,
         },

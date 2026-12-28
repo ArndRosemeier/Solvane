@@ -808,11 +808,11 @@
   {"kind": "mark", "id": "stair_windlass", "at": [3824.2, 97, -1598], "name": "Stair gate", "label": "Wind up the gate", "lever": 90, "pull": "wheel"},
   {"kind": "mark", "id": "quarry_tally", "at": [4001, 62, -1734], "yaw": -35, "name": "Gruul’s tally · Forty-one thralls down. Nine up. The rest are still standing there, that is the trouble.", "label": "Read the tally", "on": "board"},
   {"kind": "mark", "id": "quarry_song", "at": [4076, 66, -1690], "yaw": -30, "name": "Giant-script · Cut one for the storm. Cut one for the sea. Cut the last for whoever comes after, and leave it lying.", "label": "Trace the runes", "on": "slab"},
-  {"kind": "cache", "id": "quarry_payroll", "at": [3981, 62, -1734], "name": "The Overseer’s Payroll", "yaw": 30},
-  {"kind": "cache", "id": "quarry_saw", "at": [3918, 64, -1691], "name": "Saw-Boss’s Chest", "yaw": 45},
-  {"kind": "cache", "id": "quarry_wedge", "at": [4055, 66, -1652], "name": "Bronze Wedge Box", "yaw": 160},
-  {"kind": "cache", "id": "quarry_pens", "at": [3902.6, 58, -1750.9], "name": "What the Thralls Hid", "yaw": 30},
-  {"kind": "cache", "id": "quarry_eye", "at": [4088, 52, -1786], "name": "One-Eye’s Larder", "yaw": 315},
-  {"kind": "cache", "id": "quarry_gaze", "at": [3950, 44, -1818], "name": "The Petrified Paymaster", "yaw": 35}
+  {"kind": "cache", "look": "strongbox", "id": "quarry_payroll", "at": [3981, 62, -1734], "name": "The Overseer’s Payroll", "yaw": 30},
+  {"kind": "cache", "look": "trunk", "id": "quarry_saw", "at": [3918, 64, -1691], "name": "Saw-Boss’s Chest", "yaw": 45},
+  {"kind": "cache", "look": "crate", "id": "quarry_wedge", "at": [4055, 66, -1652], "name": "Bronze Wedge Box", "yaw": 160},
+  {"kind": "cache", "look": "sack", "id": "quarry_pens", "at": [3902.6, 58, -1750.9], "name": "What the Thralls Hid", "yaw": 30},
+  {"kind": "cache", "look": "cask", "id": "quarry_eye", "at": [4088, 52, -1786], "name": "One-Eye’s Larder", "yaw": 315},
+  {"kind": "cache", "look": "coffer", "id": "quarry_gaze", "at": [3950, 44, -1818], "name": "The Petrified Paymaster", "yaw": 35}
  ]
 }

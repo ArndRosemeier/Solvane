@@ -42,8 +42,8 @@
     {"kind": "door", "id": "strung_way", "at": [-1124, 233.6, -2506], "yaw": 0, "name": "The strung way", "key": "silk_line", "look": "web", "shut": "Silk, thick as felt. One line holds up all of it, and it is not here.", "says": "The anchor line parts. The web sags to the floor."},
     {"kind": "door", "id": "crack_boughs", "at": [-1230, 229, -2468], "yaw": 0, "name": "The back crack", "opens": "hand", "from": "behind", "blows": 2, "look": "withies", "open": "Break the boughs", "shut": "Boughs, woven across from the far side"},
     {"kind": "mark", "id": "split_tooth_scout", "at": [-1198, 226.4, -2489], "yaw": 20, "name": "Scratched low on the wall · Went in for the honey. It is not honey season. It is bear season.", "label": "Read the scratches", "on": "slab"},
-    {"kind": "cache", "id": "split_den", "at": [-1190, 226.4, -2490], "name": "Ranger’s Honey Crock", "yaw": 320},
-    {"kind": "cache", "id": "split_cellar", "at": [-1108.5, 225, -2433], "name": "Wrapped Twice", "yaw": 160},
-    {"kind": "cache", "id": "split_court", "at": [-1090, 235, -2546], "name": "The Widow’s Keeping", "yaw": 330}
+    {"kind": "cache", "look": "crock", "id": "split_den", "at": [-1190, 226.4, -2490], "name": "Ranger’s Honey Crock", "yaw": 320},
+    {"kind": "cache", "look": "sack", "id": "split_cellar", "at": [-1108.5, 225, -2433], "name": "Wrapped Twice", "yaw": 160},
+    {"kind": "cache", "look": "log", "id": "split_court", "at": [-1090, 235, -2546], "name": "The Widow’s Keeping", "yaw": 330}
   ]
 }

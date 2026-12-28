@@ -40,7 +40,7 @@ pub(in crate::dungeon) fn treasure(land: &Continent, rules: &Rules) -> Result<Ve
             at: site.floor(w)?,
             yaw_deg: site.yaw,
             level: site.level,
-            look: CacheLook::Strongbox,
+            look: CacheLook::Kept(solvane_areas::dungeon::ChestLook::Strongbox),
             salt: 0x554e4452,
         };
         chest.fill(land, rules)

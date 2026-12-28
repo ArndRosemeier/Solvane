@@ -2,7 +2,7 @@
 //! the streaming order or population setting. A chest uses the same prepared
 //! meshes, motion, reach, save and co-op latch as an underground fixture.
 use engine::prelude::EngineResult;
-use super::{DelveSetPlan, PreparedFixture, PreparedFixtureKind};
+use super::{chests::Made, DelveSetPlan, PreparedFixture, PreparedFixtureKind};
 use crate::{
     camps::{self, CampPlan},
     encounters::Camp,
@@ -11,7 +11,7 @@ use crate::{
 use engine::glam::Vec3;
 use solvane_areas::{
     continent::Continent,
-    dungeon::DoorSpec,
+    dungeon::{ChestLook, DoorSpec},
     life::walk_ok,
     noise::{hash3, Rng},
     overland_cells::{passage_homes, sheltered_floor, OverlandGuidelines},
@@ -54,8 +54,8 @@ impl Settings {
 /// What one sees of a cache, and so what opens when it is emptied.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, engine_shelf::Keep)]
 pub enum CacheLook {
-    /// The iron-bound box that stands everywhere.
-    Strongbox,
+    /// One of the boxes, pots and sacks dungeons keep things in, too.
+    Kept(ChestLook),
     /// The smugglers' big copper chest in Contraband Cove.
     PayChest,
     /// The place it stands in draws it and gives it its body.
@@ -332,11 +332,18 @@ pub fn survey(
             id: format!("treasure/{}/{}/{:016x}", c.map.id, site.kind, site.seed),
             at,
             yaw_deg,
-            look: CacheLook::Strongbox,
+            look: CacheLook::Kept(found_in(site.seed)),
             reward: Thing::Gear(Box::new(item)),
         });
     }
     Ok(result)
+}
+
+/// What a find in the open lies in: what somebody could carry out there.
+fn found_in(seed: u64) -> ChestLook {
+    use ChestLook::{Cask, Crate, Log, Sack, SeaChest, Strongbox, Trunk};
+    const LOOKS: [ChestLook; 7] = [Trunk, SeaChest, Crate, Strongbox, Sack, Log, Cask];
+    LOOKS[(solvane_base::rng::mix64(seed) % LOOKS.len() as u64) as usize]
 }
 
 /// Every cache with a place of its own on this map. A chest that stands in
@@ -367,17 +374,17 @@ impl DelveSetPlan {
         if caches.iter().any(|cache| cache.look == CacheLook::PayChest) {
             self.pay_chest = Some(crate::towns::pay_chest().map_err(|e| e.to_string())?);
         }
-        self.fixtures
-            .extend(caches.iter().map(|cache| PreparedFixture {
-                id: cache.id.clone(),
-                at: Vec3::from(cache.at),
-                yaw_deg: cache.yaw_deg,
-                kind: match cache.look {
-                    CacheLook::Strongbox => PreparedFixtureKind::Chest,
-                    CacheLook::PayChest => PreparedFixtureKind::PayChest,
-                    CacheLook::Drawn => PreparedFixtureKind::DrawnChest,
-                },
-            }));
+        for cache in &caches {
+            let kind = match cache.look {
+                CacheLook::Kept(look) => {
+                    let seed = solvane_base::rng::name_hash(0, &cache.id);
+                    PreparedFixtureKind::Chest(Made::make(look, seed).map_err(|e| e.to_string())?)
+                }
+                CacheLook::PayChest => PreparedFixtureKind::PayChest,
+                CacheLook::Drawn => PreparedFixtureKind::DrawnChest,
+            };
+            self.fixtures.push(PreparedFixture { id: cache.id.clone(), at: Vec3::from(cache.at), yaw_deg: cache.yaw_deg, kind });
+        }
         self.rules.treasure = caches.into();
         self.add_shutters(c).map_err(|e| e.to_string())?;
         Ok(())
