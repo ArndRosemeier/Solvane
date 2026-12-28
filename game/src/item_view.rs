@@ -4,11 +4,11 @@
 //!
 //! Engine-free: a co-op guest builds the same view from snapshots.
 
-use crate::host::{Host, LOOT_RANGE_M};
+use crate::host::{Host, Kit, LOOT_RANGE_M};
 use crate::intent::PlayerId;
 use crate::loot_click::LootFrom;
 use solvane_rules::augments::{AugmentDef, RuneMake};
-use solvane_rules::data::{Attr, Rarity};
+use solvane_rules::data::{Ability, Attr, Rarity};
 use solvane_rules::inventory::{coin_text, Goods, Inventory, ItemId, Loc, Stack, Thing, PAPERDOLL};
 use solvane_rules::items::{ItemStat, Slot};
 use solvane_rules::loot::Item;
@@ -93,8 +93,8 @@ pub struct Card {
     /// A quest takes it (one under way, or one not taken yet): marked, so
     /// the player thinks of its giver before selling it.
     pub quest: bool,
-    /// An augment rune the player's class can set into an ability: a click
-    /// opens the augment book on it.
+    /// An augment rune that fits an ability the player has: a click opens
+    /// the augment book on it.
     pub set_rune: bool,
     /// An ability scroll the player can scribe now: a click scribes it.
     pub scribe: bool,
@@ -568,11 +568,37 @@ pub(crate) fn rune_price(d: &AugmentDef, scale: f32) -> String {
     parts.join(" · ")
 }
 
-fn rune_card(rules: &Rules, class: &str, g: &Goods, id: ItemId, count: u32) -> Option<Card> {
+/// Which abilities of the player's class take a rune's augment: those they
+/// have, those they can learn already, then those still to come with their
+/// level, so a rune found early tells whether it is worth keeping. True when
+/// one can take it now.
+fn rune_fits(rules: &Rules, kit: &Kit, def: &AugmentDef) -> (Vec<Line>, bool) {
+    let takes = rules.abilities_for(&kit.class, &def.id);
+    let (reached, later): (Vec<&Ability>, Vec<&Ability>) =
+        (takes.into_iter()).partition(|a| a.level <= kit.level);
+    let (to_learn, now): (Vec<&Ability>, Vec<&Ability>) =
+        (reached.into_iter()).partition(|a| kit.untrained.contains(&a.id));
+    let names = |v: &[&Ability]| v.iter().map(|a| a.name.as_str()).collect::<Vec<_>>().join(", ");
+    let mut lines = vec![];
+    if !now.is_empty() {
+        lines.push((format!("Fits now: {}", names(&now)), "good"));
+    }
+    if !to_learn.is_empty() {
+        lines.push((format!("Fits once learned: {}", names(&to_learn)), "tip"));
+    }
+    if !later.is_empty() {
+        let v: Vec<String> = later.iter().map(|a| format!("{} {}", a.level, a.name)).collect();
+        lines.push((format!("Fits later: level {}", v.join(", ")), "tip"));
+    }
+    (lines, !now.is_empty())
+}
+
+fn rune_card(rules: &Rules, kit: &Kit, g: &Goods, id: ItemId, count: u32) -> Option<Card> {
     let def = rules.rune_augment(g)?;
     let make = rules.rune_make(g)?;
     let grade = make.grade;
-    let can = rules.usable_rune(class, g);
+    let can = rules.usable_rune(&kit.class, g);
+    let (fits, now) = rune_fits(rules, kit, def);
     let factors = rules.rune_factors(def, 1, make);
     let mut lines: Vec<Line> = vec![(
         format!("{} · {}", rarity_name(grade), rune_effect(def, factors)),
@@ -581,8 +607,10 @@ fn rune_card(rules: &Rules, class: &str, g: &Goods, id: ItemId, count: u32) -> O
     lines.push((rune_level_line(rules, make), "quiet"));
     lines.push((format!("Base effect · {}", def.text), "tip"));
     lines.push((format!("Rank I · {}", rune_price(def, factors.1)), "quiet"));
+    lines.extend(fits);
     lines.push(match &can {
-        Ok(_) => ("Click to set it into an ability (K)".into(), "gold"),
+        Ok(_) if now => ("Click to set it into an ability (K)".into(), "gold"),
+        Ok(_) => ("You have no ability for it yet".into(), "bad"),
         Err(why) => (why.clone(), "bad"),
     });
     lines.push(("One ability at a time, one point; taken out, it comes back".into(), "quiet"));
@@ -599,7 +627,7 @@ fn rune_card(rules: &Rules, class: &str, g: &Goods, id: ItemId, count: u32) -> O
         wear: vec![],
         broken: false,
         quest: false,
-        set_rune: can.is_ok(),
+        set_rune: can.is_ok() && now,
         scribe: false,
     })
 }
@@ -655,14 +683,13 @@ pub(crate) fn gear_card(
 fn card(host: &Host, who: PlayerId, s: &Stack, upgrade: bool) -> Option<Card> {
     let rules = host.rules();
     let inv = host.inventory(who)?;
-    let class = &inv.owner.class;
     Some(match &s.thing {
         Thing::Gear(item) => {
             let equipped = inv.find(s.id).is_some_and(|l| matches!(l, Loc::Worn(_)));
             gear_card(rules, inv, item, s.id, s.durability, upgrade, equipped)
         }
         Thing::Goods(g) if rules.rune_augment(g).is_some() => {
-            rune_card(rules, class, g, s.id, s.count)?
+            rune_card(rules, &host.player(who)?.kit, g, s.id, s.count)?
         }
         Thing::Goods(g) if rules.scroll_ability(g).is_some() => {
             let (sclass, a) = rules.scroll_ability(g).expect("checked");
@@ -1315,7 +1342,9 @@ mod tests {
     fn rune_cards_show_their_grade_and_open_the_book_for_their_class() {
         let rules = solvane_rules::test_rules();
         let rare = rules.graded_rune("searing", 10, Rarity::Rare).unwrap();
-        let show = |class: &str, g: &Goods| rune_card(&rules, class, g, ItemId(1), 1).unwrap();
+        let show = |class: &str, g: &Goods| {
+            rune_card(&rules, &Kit::new(class, "human", 10), g, ItemId(1), 1).unwrap()
+        };
         let card = show("paladin", &rare);
         assert!(card.set_rune && !card.upgrade);
         assert_eq!(card.rarity, Some(Rarity::Rare));
@@ -1332,6 +1361,44 @@ mod tests {
         assert!(card.lines.iter().any(|(t, s)| *s == "bad" && t.contains("cannot use")));
         let cleanse = rules.graded_rune("purifying", 10, Rarity::Rare).unwrap();
         assert!(show("paladin", &cleanse).lines[0].0.contains("surcharge"));
+    }
+
+    /// Arnd's rune of Emboldening on a level 6 necromancer: nothing takes it
+    /// yet, and the card says what will.
+    #[test]
+    fn a_rune_names_the_abilities_it_fits_now_and_later() {
+        let rules = solvane_rules::test_rules();
+        let show = |kit: &Kit, id: &str| {
+            let rune = rules.graded_rune(id, 6, Rarity::Uncommon).unwrap();
+            rune_card(&rules, kit, &rune, ItemId(1), 1).unwrap()
+        };
+        let line = |c: &Card, start: &str| {
+            c.lines.iter().find(|(t, _)| t.starts_with(start)).map(|(t, _)| t.clone())
+        };
+        let mut kit = Kit::new("necromancer", "human", 6);
+        let card = show(&kit, "emboldening");
+        assert_eq!(line(&card, "Fits now"), None);
+        assert_eq!(
+            line(&card, "Fits later").unwrap(),
+            "Fits later: level 18 Lich Form (Dark Pact)"
+        );
+        assert!(!card.set_rune, "a click would open a book that does not offer it");
+        assert!(line(&card, "You have no ability for it yet").is_some());
+        kit.level = 18;
+        let card = show(&kit, "emboldening");
+        assert!(card.set_rune && line(&card, "Fits later").is_none());
+        assert_eq!(line(&card, "Fits now").unwrap(), "Fits now: Lich Form (Dark Pact)");
+        // Of the level but not learned from the hall master yet.
+        kit.untrained.insert("lich_form".into());
+        let card = show(&kit, "emboldening");
+        assert!(!card.set_rune && line(&card, "Fits now").is_none());
+        assert_eq!(line(&card, "Fits once learned").unwrap(), "Fits once learned: Lich Form (Dark Pact)");
+        // Every rune a class may use is worth something to it at some level.
+        for (class, pool) in &rules.augments.pools {
+            for id in pool {
+                assert!(!rules.abilities_for(class, id).is_empty(), "{class}: {id} fits nothing");
+            }
+        }
     }
 
     #[test]

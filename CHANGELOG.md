@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 1.011 (2026-12-28)
+
+- **A rune says which of your abilities it fits**, also those you learn later, with their level (Arnd: a rune of
+  Emboldening on a level 6 Necromancer fitted nothing, and nothing said why). It fits Lich Form at level 18. The same
+  card shows in the bags, the loot window, the bank, trades and at vendors. A rune that fits none of your abilities
+  yet says so, and a click on it no longer opens a book that does not offer it.
+
 ## 1.010 (2026-12-28)
 
 - The Augments book and its rune shortcuts now offer only powers you have
