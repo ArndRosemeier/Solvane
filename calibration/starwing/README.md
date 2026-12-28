@@ -23,7 +23,10 @@ The saved source mesh already includes the reduction from 500,000 triangles to
 
 ## Watch in Solvane
 
-Use the GM gate's Wildlife group or run a muted capture with
+The GM gate's Wildlife group finds the dragon from Brambleford. Its surveyed
+home on the Suncoast Downs is in `data/wildlife.json`. Check the roaming ground
+and escape routes with `starwing_uses_the_beast_book_in_the_meadows` after
+terrain changes. For a muted capture use
 `SOLVANE_DEMO=0 SOLVANE_WILD=wild_starwing SOLVANE_SHOT=landscape`.
 Let the dragon idle, then approach until it watches and finally runs.
 It stays on the ground. Its additional gestures come from the beast entries in

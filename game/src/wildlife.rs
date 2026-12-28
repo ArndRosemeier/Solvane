@@ -60,6 +60,17 @@ pub struct Deal {
     pub unit_m: f32,
 }
 
+impl Deal {
+    fn cell(&self, x: f32, z: f32) -> (i32, i32) {
+        let index = |v: f32| (v / self.cell_m).floor() as i32;
+        (index(x), index(z))
+    }
+
+    fn margin(&self) -> f32 {
+        self.pen_m.min(self.cell_m * 0.3)
+    }
+}
+
 #[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Behaviour {
@@ -81,8 +92,11 @@ pub struct WildKind {
     /// Map region ids (`data/world/veridia/map.json`).
     pub regions: Vec<String>,
     pub habitat: Vec<Where>,
-    /// Groups per square kilometre of land that fits.
-    pub per_km2: f32,
+    /// Mutate only via WildFile::load. A kind has a density or surveyed
+    /// roaming centres, never both. Wildlife::site resolves either for all callers.
+    per_km2: Option<f32>,
+    #[serde(default)]
+    homes: Vec<[f32; 2]>,
     pub members: Vec<Member>,
     pub behaviour: Behaviour,
     pub alert_m: f32,
@@ -174,9 +188,22 @@ impl WildFile {
             if k.members.is_empty() || k.regions.is_empty() || k.habitat.is_empty() {
                 return Err(format!("kind {id} needs members, regions and a habitat"));
             }
-            if !(k.per_km2 >= 0.0 && k.flee_m > 0.0 && k.alert_m >= k.flee_m && k.run_m > 0.0) {
+            if k.per_km2.is_some() != k.homes.is_empty() || k.per_km2.is_some_and(|p| p < 0.0) {
+                return Err(format!("kind {id}: give a nonnegative per_km2 or a list of homes"));
+            }
+            let mut cells = BTreeSet::new();
+            for &[x, z] in &k.homes {
+                let inside = |v: f32| {
+                    let offset = v.rem_euclid(d.cell_m);
+                    (d.margin()..=d.cell_m - d.margin()).contains(&offset)
+                };
+                if !inside(x) || !inside(z) || !cells.insert(d.cell(x, z)) {
+                    return Err(format!("kind {id}: home [{x}, {z}] needs its own cell with room to roam"));
+                }
+            }
+            if !(k.flee_m > 0.0 && k.alert_m >= k.flee_m && k.run_m > 0.0) {
                 return Err(format!(
-                    "kind {id}: per_km2 >= 0, 0 < flee_m <= alert_m, run_m > 0"
+                    "kind {id}: 0 < flee_m <= alert_m, run_m > 0"
                 ));
             }
             for m in &k.members {
@@ -539,13 +566,18 @@ impl Wildlife {
     fn site(&self, cx: i32, cz: i32, ki: usize, k: &WildKind) -> Option<(u64, f32, f32)> {
         let d = &self.file.deal;
         let h = hash(self.seed, cx as i64, cz as i64, ki as u64 + 1);
-        if unit(h) >= k.per_km2 * (d.cell_m / 1000.0).powi(2) {
-            return None;
-        }
-        // Where in the cell, kept off its edge so pens stay in it.
-        let m = d.pen_m.min(d.cell_m * 0.3);
-        let x = cx as f32 * d.cell_m + m + unit(hash(h, 1, 0, 0)) * (d.cell_m - 2.0 * m);
-        let z = cz as f32 * d.cell_m + m + unit(hash(h, 2, 0, 0)) * (d.cell_m - 2.0 * m);
+        let [x, z] = if let Some(density) = k.per_km2 {
+            if unit(h) >= density * (d.cell_m / 1000.0).powi(2) {
+                return None;
+            }
+            let m = d.margin();
+            let axis = |cell: i32, salt| {
+                cell as f32 * d.cell_m + m + unit(hash(h, salt, 0, 0)) * (d.cell_m - 2.0 * m)
+            };
+            [axis(cx, 1), axis(cz, 2)]
+        } else {
+            *k.homes.iter().find(|&&[x, z]| d.cell(x, z) == (cx, cz))?
+        };
         if !k.regions.iter().any(|r| r == self.region(x, z)) {
             return None;
         }
@@ -564,12 +596,8 @@ impl Wildlife {
             EngineError::InvalidValue(format!("no wild kind {kind:?} (known: {known:?})"))
         })?;
         let k = &self.file.kinds[kind];
-        let cell = self.file.deal.cell_m;
-        let (c0x, c0z) = (
-            (from.x / cell).floor() as i32,
-            (from.y / cell).floor() as i32,
-        );
-        let reach = (max_m / cell).ceil() as i32;
+        let (c0x, c0z) = self.file.deal.cell(from.x, from.y);
+        let reach = (max_m / self.file.deal.cell_m).ceil() as i32;
         let mut best: Option<(f32, Vec2)> = None;
         for cx in c0x - reach..=c0x + reach {
             for cz in c0z - reach..=c0z + reach {
@@ -1332,6 +1360,24 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_surveyed_herd_has_one_home_per_cell_and_no_random_spawns() {
+        let mut file = WildFile::load(solvane_base::repo::game()).unwrap();
+        let id = "wild_starwing";
+        assert!(!file.kinds[id].homes.is_empty());
+        let mut invalid = |density, homes| {
+            let k = file.kinds.get_mut(id).unwrap();
+            k.per_km2 = density;
+            k.homes = homes;
+            assert!(file.check().is_err());
+        };
+        invalid(Some(1.0), vec![[80.0, 80.0]]);
+        invalid(None, vec![]);
+        invalid(None, vec![[1.0, 80.0]]);
+        invalid(None, vec![[-80.0, 80.0], [-81.0, 79.0]]);
+        assert_eq!(file.deal.cell(-0.1, 0.1), (-1, 0));
+    }
+
+    #[test]
     fn starwings_watch_alone_and_never_fight_back() {
         let file = WildFile::load(solvane_base::repo::game()).unwrap();
         let k = &file.kinds["wild_starwing"];
@@ -1357,6 +1403,7 @@ mod tests {
         let area = crate::land::game_area().unwrap();
         let land = Arc::new(crate::land::game_continent(solvane_base::repo::data(), area.clone(), 8.0).unwrap());
         let wild = Wildlife::load(solvane_base::repo::game(), area, land.clone(), Wildlife::WORLD_SEED).unwrap();
+        check_starwing_meadows(&wild, &land);
         let PreparedAnimal { model, rig, kind, size, graph } = wild.prepare("starwing")().unwrap();
         println!("Starwing {size:?}, {:?}, {:?}", rig.plan(), kind.idles);
         assert_eq!(rig.plan(), BodyPlan::Beast);
@@ -1378,6 +1425,37 @@ mod tests {
         };
         assert_eq!(herd.kind, "wild_starwing");
         println!("Gate landing {:?}", gate.herd_end(&herd, &wild).unwrap().at);
+    }
+
+    /// Survey the whole meadow offline. A centre can be grass even when a
+    /// mountain cuts through the animal's stride a few metres away.
+    fn check_starwing_meadows(wild: &Wildlife, land: &Continent) {
+        let k = &wild.file.kinds["wild_starwing"];
+        assert!(wild.find("wild_starwing", Vec2::new(9697., -576.), 1500.).unwrap().is_none());
+        // Allow for a pen up to 10% wider, a run up to 20% longer and
+        // ten metres beyond the animal's centre for its wings and tail.
+        let roam = wild.file.deal.pen_m * 1.1 + 10.;
+        let reach = roam + k.run_m * 1.2;
+        for &home in &k.homes {
+            let p = Vec2::from(home);
+            assert_eq!(wild.find("wild_starwing", p, 1.).unwrap(), Some(p));
+            let pad = Vec2::splat(reach);
+            assert!(land.rock_peak((p - pad).to_array(), (p + pad).to_array()).is_none());
+            let steps = (reach / 4.).ceil() as i32;
+            for dx in -steps..=steps {
+                for dz in -steps..=steps {
+                    let offset = Vec2::new(dx as f32, dz as f32) * 4.;
+                    if offset.length() > reach {
+                        continue;
+                    }
+                    let [x, z] = (p + offset).to_array();
+                    assert_eq!(wild.habitat(x, z), Some(Where::Meadow), "{x} {z}");
+                    assert!(!land.is_farmland(x, z), "field at {x} {z}");
+                    let limit = if offset.length() <= roam { 0.2 } else { 0.55 };
+                    assert!(land.slope(x, z) <= limit, "steep ground at {x} {z}");
+                }
+            }
+        }
     }
 
     #[test]

@@ -2450,10 +2450,7 @@
       ],
       "rank": "standard",
       "where": [
-        "suncoast_downs",
-        "brambleford_vale",
-        "khaz_durn_the_ironspine_gate",
-        "the_ironspine_highlands"
+        "suncoast_downs"
       ],
       "note": "A solitary meadow dragon. It watches a passer-by, but flees if crowded or hurt."
     },

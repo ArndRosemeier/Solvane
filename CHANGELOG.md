@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.997 (2026-12-28)
+
+- Starwing now roams an open meadow on the Suncoast Downs near Brambleford.
+  The Wildlife gate leads there. The dragon has room to turn and run without
+  putting a wing through a mountainside.
+
 ## 0.996 (2026-12-28)
 
 - **A Starwing dragon wanders the meadows.** Watch for a glint of gold and violet above the grass
