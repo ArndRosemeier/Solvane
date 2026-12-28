@@ -38,7 +38,8 @@ the replay log shows them; each one answers with `Event::Cheated` (a "Cheat: ...
   Down works too.
 - **Spawn a mob** 6 m ahead: a bestiary id (e.g. `redjaw_scout`) and a level. A one-off mob of no
   camp; an unknown id says why.
-- **A rune of every augment of your class** (into the bags, one each, Uncommon).
+- **A rune of every augment of your class** (into the bags, one each, Uncommon, of the
+  rune level that foes of your level leave).
 - **Give a named item**: a `loot.json` seeded item by id or by name (the Library's Items, e.g.
   `rook_briar_sabre` or "Rook's Briar-Hilt Sabre"), rolled as it drops, into the bags.
 - **Respawn every slain mob now**: every dead camp mob fades and comes back at home on the next
