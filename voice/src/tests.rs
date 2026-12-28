@@ -43,7 +43,7 @@ fn pieces(speaker: &mut Speaker, sound: &[f32], talk: Talk) -> Vec<Vec<u8>> {
     // As a microphone gives it: 10 ms at a time.
     for part in sound.chunks(480) {
         speaker
-            .hear(part, 1.0, talk, |p| out.push(p.to_vec()))
+            .hear(part, talk, |p| out.push(p.to_vec()))
             .unwrap();
     }
     out

@@ -37,7 +37,7 @@ fn main() -> Result<(), String> {
     for (i, part) in sound.chunks(FRAME / 2).enumerate() {
         let now = i * FRAME / 2;
         let began = std::time::Instant::now();
-        speaker.hear(part, 1.0, talk, |piece| {
+        speaker.hear(part, talk, |piece| {
             (sent, bytes) = (sent + 1, bytes + piece.len());
             if roll(100) >= loss {
                 let ms = roll(late + 1) as usize;

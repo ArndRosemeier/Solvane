@@ -31,6 +31,7 @@ solvane_rules = { path = "../rules" }
 solvane_areas = { path = "../areas" }
 solvane_coop = { path = "../coop" }
 solvane_server = { path = "../server" }
+solvane_voice = { path = "../voice" }
 solvane_song = { path = "../song" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

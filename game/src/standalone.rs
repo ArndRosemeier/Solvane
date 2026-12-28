@@ -34,6 +34,8 @@ pub const STEP_M: f32 = 0.6;
 pub const SAVE_EVERY: Duration = Duration::from_secs(120);
 /// How often the console says how the server is doing.
 const REPORT_EVERY: Duration = Duration::from_secs(60);
+/// Between two ticks, how long a player's voice may wait to be passed on.
+const VOICES_EVERY: Duration = Duration::from_millis(4);
 
 /// Where this mob stands at `[x, y, z]`, including its own buoyancy.
 pub type Ground = Box<dyn Fn(&Mob, [f32; 3]) -> f32>;
@@ -173,7 +175,7 @@ impl ServerLoop {
             next += step;
             let now = Instant::now();
             if next > now {
-                std::thread::sleep(next - now);
+                self.listen_until(next);
             } else if now - next > Duration::from_secs(1) {
                 // Far behind (the machine was busy): go on from now rather
                 // than racing to catch up.
@@ -191,6 +193,15 @@ impl ServerLoop {
         }
         self.say_saved();
         Ok(())
+    }
+
+    /// The rest of a tick's time: the players' voices are passed on as they come.
+    fn listen_until(&mut self, next: Instant) {
+        while let Some(left) = next.checked_duration_since(Instant::now()).filter(|d| !d.is_zero()) {
+            // (No player sits here to hear them.)
+            self.server.listen();
+            std::thread::sleep(left.min(VOICES_EVERY));
+        }
     }
 
     fn say_saved(&self) {

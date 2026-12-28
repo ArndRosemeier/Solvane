@@ -72,16 +72,15 @@ impl Speaker {
         })
     }
 
-    /// What the microphone heard. `gain` is the player's own setting for it.
+    /// What the microphone heard.
     /// Each piece to send goes to `send`.
     pub fn hear(
         &mut self,
         samples: &[f32],
-        gain: f32,
         talk: Talk,
         mut send: impl FnMut(&[u8]),
     ) -> Result<(), String> {
-        self.pending.extend(samples.iter().map(|s| s * gain));
+        self.pending.extend(samples);
         let mut pending = std::mem::take(&mut self.pending);
         let whole = pending.len() / FRAME * FRAME;
         for frame in pending[..whole].chunks_exact_mut(FRAME) {

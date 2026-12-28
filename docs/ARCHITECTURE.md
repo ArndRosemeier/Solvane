@@ -272,3 +272,20 @@ progress. After a death the host removes the seat before the normal player
 release step. The roster saves the starting character and a return deadline
 against the hero's active play time. Save errors cancel a requested exit.
 See [the test guide](TESTING.md#party-chat-and-bram).
+
+### Party voice
+
+What a player says never touches the world: no intent, no event, no save. A thread of its own reads
+Engine's `Microphone`, takes the noise out and packs 20 ms at a time with Opus (`voice/`:
+`Speaker`; about 70 bytes a piece, and nothing while nobody speaks). The pieces go to the game
+server as datagrams, which are never sent again. The server names the speaker by the connection a
+piece came in on and passes it to every other player (`GameServer::listen` and `say`,
+`DirectGuest::say` and `take_voices`). A standalone server does the same between its ticks
+(`listen_until`), so a voice does not wait for one. Every friend has a `Listener`, which puts
+pieces back in order, waits a little longer on an unsteady line and covers what was lost. It plays
+through a `LiveSound` on `Bus::Voice`. gamehub carries none of it, and the relay of the local
+companions has no voice.
+
+`voice_chat::VoiceChat` holds all of this for the game. Its `Mic` setting is in
+[SETTINGS.md](../systems/SETTINGS.md#voice), the signs on the HUD are in `voice_ui.rs`. Silencing a
+friend works by name, on this seat alone, until the game is closed.

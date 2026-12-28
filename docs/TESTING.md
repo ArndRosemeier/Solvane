@@ -861,6 +861,23 @@ With the chat open, use the character's name and a comma. Try
 resume assisting against a visible foe you are fighting. Guests choose their
 own actions. Waiting allows self-defence. Walk around tricky corners together.
 
+### Party voice
+
+A test run never opens a microphone: `VoiceChat` hears a made-up voice there. By itself, with
+pictures of the signs, the typed lines and the Voice page in under a minute:
+
+```text
+cargo build -p solvane_game --example party_talk
+cd game && TALK_VIEW=hud ENGINE_VERIFY=/tmp/talk ENGINE_VERIFY_FRAMES=40 xvfb-run ../target/debug/examples/party_talk
+```
+
+`TALK_VIEW` is `hud`, `typing`, `page`, `try` or `keys`. (`typing` needs an odd
+number of frames: without a desktop the window has no focus, so the box opens and shuts in turns.) Over a real UDP connection, both ways:
+`friends_hear_and_read_each_other_over_udp` in `game/tests/server_world.rs`. How a recording sounds
+after packing, a bad line and unpacking: `cargo run --release -p solvane_voice --example through`
+(its head says how). What only people can check: a real microphone alone with **Settings / Voice /
+Say something**, and two PCs in one world, each with the talk key held.
+
 ### A random party
 
 `cargo test -p solvane_game --test fuzz -- --ignored --nocapture` plays random parties of three
