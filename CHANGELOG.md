@@ -2,6 +2,10 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.995 (2026-12-28)
+
+- Your own microphone's sign sits left of your portrait. In 0.994 it lay on top of the meditation beads.
+
 ## 0.994 (2026-12-28)
 
 - **Friends in one world can talk to each other.** Hold V and speak: everybody in the party hears you. Noise is taken

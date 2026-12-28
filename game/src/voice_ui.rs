@@ -15,9 +15,10 @@ const SILENCED: &str = "icons/menu/voice_off.webp";
 /// The pictures drawn here (`tools/icons/voice_signs.py`), for the loading screen to read.
 pub(crate) const IMAGES: [&str; 2] = [MICROPHONE, SILENCED];
 
-/// Where the player's own microphone sits, on their frame.
-const OWN: Pos2 = pos2(190.0, 158.0);
-const OWN_RADIUS: f32 = 19.0;
+/// Where the player's own microphone sits: left of their portrait. (On its
+/// right are the meditation beads and the field guide.)
+const OWN: Pos2 = pos2(24.0, 157.0);
+const OWN_RADIUS: f32 = 17.0;
 const FRIEND_RADIUS: f32 = 14.0;
 
 /// Draws the signs and does what a click on one asks. `key`: the talk key's name.
