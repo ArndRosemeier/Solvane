@@ -53,5 +53,5 @@ Drawing time of a frame in the cloud (software renderer, 960 x 540; the ratio is
 | above | 2788 ms | 2306 ms | 17 % less |
 | gate | 3045 ms | 2277 ms | 25 % less |
 
-What stays on the card round the hall went from 16.0 to about 5 million triangles. After the wood itself,
-the far bushes and the far mossed chestnuts were the largest part (cheaper since Engine 0.617).
+Within 420 m of the hall the land's plants went from 16.0 to 6.2 million triangles; the far bushes, then the
+largest part left with 2 million, were made lighter after that count (Engine 0.617).
