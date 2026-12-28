@@ -412,7 +412,7 @@ fn a_player_joins_a_standalone_server_and_its_mobs_walk_on_the_ground() {
         server,
         overland: None,
         // The land here stands two metres up.
-        ground: Box::new(|_, _| 2.0),
+        ground: Box::new(|_, _| solvane_rules::fight::Depths::dry(2.0)),
         arrive: Box::new(|_, _, _| ([30.0, 2.0, 6.0], 90.0)),
         clock_s: 3600.0,
         sky_speed: 1.0,

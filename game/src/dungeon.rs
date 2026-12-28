@@ -9,6 +9,7 @@ use fires::Blaze;
 use engine::prelude::*;
 use engine::solids::Solid;
 use serde::Deserialize;
+use solvane_rules::fight::Depths;
 use solvane_areas::continent::Continent;
 use solvane_areas::dungeon::{Bridge, FrameSpot, LightKind, LightSpot, Warren, FLOOD_CELL_M};
 use solvane_base::flat;
@@ -554,8 +555,14 @@ pub fn ground_under(continent: &Continent, x: f32, z: f32, y: f32) -> f32 {
 /// most of its height ([`crate::land::afloat_y`]). The one height for
 /// placing such a body and for checking it.
 pub fn body_y(continent: &Continent, x: f32, z: f32, y: f32, tall: f32) -> f32 {
+    depths(continent, x, z, y, tall).float
+}
+
+/// The same with the ground below, for a body that may dive between the two.
+pub fn depths(continent: &Continent, x: f32, z: f32, y: f32, tall: f32) -> Depths {
     let ground = ground_under(continent, x, z, y);
-    crate::land::afloat_y(water_over(continent, x, z, ground, tall), ground, tall)
+    let float = crate::land::afloat_y(water_over(continent, x, z, ground, tall), ground, tall);
+    Depths { ground, float }
 }
 
 /// The surface of the water a body on `ground` stands in. A room under the

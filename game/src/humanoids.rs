@@ -18,8 +18,11 @@
 
 use solvane_base::rng::{name_hash, Rng};
 use solvane_base::srgb::Srgb;
+use crate::bodies::climbs::Climbs;
+use crate::bodies::swims::{SwimClips, Swims, FEET_UNDER};
 use crate::bodies::{CreatureModel, CreatureModels, Stands};
 use crate::character::{self, Base};
+use crate::clipbake::{lay_in_water, InWater};
 use crate::clips::{ClipBook, Hold};
 use crate::encounters::{CreatureClips, CreatureLook, CreatureLooks, ModelLook};
 use crate::held::{hand_local, place_of, read_model};
@@ -191,6 +194,7 @@ impl HumanoidSpec {
                         file: None,
                         glb: None,
                         height_m: None,
+                        swim: None,
                         volumes: Vec::new(),
                         ghost: None,
                         figure: None,
@@ -480,6 +484,23 @@ fn way_clips(book: &ClipBook, way: &[String]) -> Result<CreatureClips, String> {
     })
 }
 
+/// The clips it swims with, its weapon ready in the hand.
+fn way_swims(book: &ClipBook, way: &[String]) -> Result<SwimClips, String> {
+    let pick = |slots: &[&str]| way_clip(book, way, slots);
+    Ok(SwimClips {
+        tread: pick(&["combat.tread", "swim.tread"])?,
+        stroke: pick(&["combat.swim", "swim.forward"])?,
+    })
+}
+
+/// Lays them as high as a mob `tall` metres high (in the model's metres) floats.
+fn afloat(m: &mut AnimatedModel, clips: SwimClips, tall: f32) -> Result<Swims, String> {
+    let surface = tall * FEET_UNDER;
+    lay_in_water(m, &clips.tread, InWater::Treads, surface)?;
+    lay_in_water(m, &clips.stroke, InWater::Strokes, surface)?;
+    Ok(Swims::with(clips))
+}
+
 /// Bakes `clips` onto a body, the made ones put together from their parts.
 pub fn bake(model: &mut AnimatedModel, assets: &Path, book: &ClipBook, clips: BTreeSet<String>) -> Result<(), String> {
     let wanted: Vec<String> = clips.into_iter().collect();
@@ -613,6 +634,8 @@ fn build(
             let c = way_clips(book, &way)?;
             all.extend(moves(&c, &way_guard(book, &way)?));
             all.insert(c.death);
+            let s = way_swims(book, &way)?;
+            all.extend([s.tread, s.stroke]);
         }
         let mut wardrobe = wardrobe(&base, &assets, book, all)?;
         // (What was fitted for one way of moving and one build serves the next.)
@@ -675,6 +698,7 @@ fn build(
                 });
             }
             let height_m = look.height_m;
+            let swims = afloat(&mut m, way_swims(book, &way)?, height_m / scale)?;
             looks.push((
                 model_id(&p.creature, p.v),
                 HumanoidLook {
@@ -693,6 +717,8 @@ fn build(
                         blows: vec![clips.attack.clone()],
                         deaths: crate::bodies::one_death(&clips),
                         clips,
+                        swims,
+                        climbs: Climbs::Upright,
                         lively: None,
                         stands: Stands { guard: Some(guard), ..Default::default() },
                         hands: None,

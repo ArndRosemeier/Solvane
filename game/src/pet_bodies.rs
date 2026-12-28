@@ -5,6 +5,7 @@ use crate::fx::{Bodies, Body, SpellFx};
 use crate::host::Host;
 use engine::prelude::*;
 use solvane_base::flat;
+use solvane_rules::fight::{Depths, PET_TALL_M};
 use solvane_rules::UnitId;
 use std::collections::BTreeMap;
 
@@ -35,6 +36,10 @@ struct PetBody {
     /// Advance the swirl on render frames between the host's 20 Hz ticks.
     figure_time: f32,
     earth: EarthFx,
+    /// How it lies along its way in the water.
+    afloat: crate::bodies::swims::Afloat,
+    /// How it hangs on a ladder.
+    rungs: crate::bodies::climbs::OnRungs,
     /// Scale relative to the authored body or model.
     size: f32,
     /// Its height at that size (labels, numbers).
@@ -46,6 +51,17 @@ struct PetBody {
     dismissed: bool,
 }
 
+/// How high its feet are drawn, and whether it swims. Every pet counts as
+/// [`PET_TALL_M`] tall in the fight, which has it at `y` in `fight`'s water; its
+/// own body floats higher or lower (`own`), and is on the bottom when that is.
+fn swims_at(y: f32, fight: Depths, own: Depths) -> (f32, bool) {
+    if !(own.afloat() && fight.afloat()) {
+        return (own.float, own.afloat());
+    }
+    let up = ((y - fight.ground) / (fight.float - fight.ground)).clamp(0.0, 1.0);
+    (own.ground + up * (own.float - own.ground), true)
+}
+
 fn pet_label(world: &mut World, entity: EntityId, text: &str, height_m: f32) -> EngineResult<()> {
     world.set_label(
         entity,
@@ -55,6 +71,24 @@ fn pet_label(world: &mut World, entity: EntityId, text: &str, height_m: f32) -> 
             .above(height_m + 0.3)
             .max_distance(28.0),
     )
+}
+
+impl PetBody {
+    /// Tells its clips what it is doing.
+    fn show_moves(&self, world: &mut World, models: &CreatureModels, fights: bool, swims: bool) -> EngineResult<()> {
+        // A bigger body takes longer strides for the same speed.
+        let mps = if self.strike_left > 0. {
+            0.
+        } else if self.rungs.on() {
+            self.rungs.mps()
+        } else {
+            self.speed
+        };
+        world.set_anim_value(self.entity, "speed", mps / self.size)?;
+        world.set_anim_flag(self.entity, "fighting", fights)?;
+        models.show_afloat(world, self.entity, &self.model, swims)?;
+        self.rungs.show(world, self.entity, &models.models[&self.model].climbs, self.size)
+    }
 }
 
 impl Pets {
@@ -155,7 +189,7 @@ impl Pets {
         world: &mut World,
         host: &Host,
         models: &CreatureModels,
-        floor: &dyn Fn([f32; 3], f32) -> f32,
+        water: &dyn Fn([f32; 3], f32) -> Depths,
         dt: f32,
         me: UnitId,
         spells: &mut SpellFx,
@@ -180,7 +214,12 @@ impl Pets {
             let size = self.1.scale_at(pet.sheet().level, elemental, reference_m);
             let height_m = reference_m * size;
             let [x, y, z] = pet.pos();
-            let at = Vec3::new(x, floor([x, y, z], height_m), z);
+            let ladder = crate::dungeon::ladder::pet_rungs(host.town_entries(), [x, y, z]);
+            let (y, swims) = match ladder {
+                Some(_) => (y, false),
+                None => swims_at(y, water([x, y, z], PET_TALL_M), water([x, y, z], height_m)),
+            };
+            let at = Vec3::new(x, y, z);
             let place = |feet: Vec3, yaw| {
                 Place::new(feet.x, feet.y, feet.z)
                     .with_yaw_deg(yaw)
@@ -221,6 +260,8 @@ impl Pets {
                         fading: None,
                         fx: Default::default(),
                         earth: EarthFx::default(),
+                        afloat: Default::default(),
+                        rungs: Default::default(),
                         figure: figure.map(|f| (f, ElementBody::default())),
                         strike_age: None,
                         figure_time: 0.,
@@ -241,7 +282,7 @@ impl Pets {
                 b.heading = b.heading.tall(height_m);
             }
             // Interpolate the host's twenty ticks per second between frames.
-            let delta = at - b.feet;
+            let (delta, was) = (at - b.feet, b.feet);
             if delta.length_squared() > 25.0 {
                 b.feet = at;
                 b.speed = 0.;
@@ -250,7 +291,7 @@ impl Pets {
                 // single stride doesn't repeatedly switch between walk and run.
                 let step = delta * (1.0 - (-18.0 * dt).exp());
                 b.feet += step;
-                let measured = step.x.hypot(step.z) / dt;
+                let measured = b.afloat.follow(step / dt, swims, dt);
                 b.speed += (measured - b.speed) * (1.0 - (-12.0 * dt).exp());
             }
             let face = pet
@@ -261,13 +302,17 @@ impl Pets {
             if face.x.hypot(face.z) > 0.03 {
                 b.faces = flat::yaw_of(face);
             }
+            let rise = if dt > 0.0 { (b.feet.y - was.y) / dt } else { 0.0 };
+            if let Some(yaw) = b.rungs.follow(ladder, b.feet.y, rise, &cm.climbs, dt) {
+                b.faces = yaw;
+            }
             b.heading.turn(b.faces, dt);
             let mut model_feet = b.feet;
             if kind == "earth_elemental" {
                 b.figure_time += dt;
                 model_feet = EarthFx::emerge(b.feet, height_m, b.figure_time);
             }
-            world.set_place(b.entity, place(model_feet, b.heading.deg()))?;
+            world.set_place(b.entity, b.rungs.hangs(place(model_feet, b.heading.deg()), height_m, b.afloat.pitch_deg()))?;
             // The final interpolated step must not cancel an attack the
             // host already committed. Let movement take over after contact.
             if kind == "earth_elemental" && b.fading.is_none() {
@@ -277,15 +322,7 @@ impl Pets {
             }
             b.strike_left = (b.strike_left - dt).max(0.);
             if b.figure.is_none() {
-                // A bigger body takes longer strides for the same speed.
-                let speed = if b.strike_left > 0. {
-                    0.
-                } else {
-                    b.speed / size
-                };
-                world.set_anim_value(b.entity, "speed", speed)?;
-                world.set_anim_flag(b.entity, "fighting", pet.engaged())?;
-                models.stand_on_ground(world, b.entity, &b.model)?;
+                b.show_moves(world, models, pet.engaged(), swims)?;
             }
         }
         self.animate_looks(world, host, models, dt)?;

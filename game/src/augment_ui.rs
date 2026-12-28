@@ -11,11 +11,11 @@ mod mastery;
 
 use crate::host::{Event, MasteryChoice};
 use crate::intent::{Intent, PlayerId};
-use crate::item_view::{rarity_name, rarity_rgb, rune_effect, rune_price};
+use crate::item_view::{rarity_name, rarity_rgb, rune_effect, rune_level_line, rune_price};
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Vec2};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, Window};
-use solvane_rules::augments::{is_rune_pick, pick_augment, pick_grade, ranks, AugmentDef, Picks};
+use solvane_rules::augments::{is_rune_pick, pick_augment, pick_make, ranks, AugmentDef, Picks};
 use solvane_rules::inventory::{Goods, Inventory, Thing};
 use solvane_rules::data::{Ability, Rarity, Resource};
 use solvane_rules::Rules;
@@ -129,8 +129,10 @@ pub fn tray<'r>(
         let left = (in_bags + count(old, &pick)).saturating_sub(count(draft, &pick));
         found.push((pick, def, Some(left)));
     }
+    // By name, the strongest first.
+    let strength = |pick: &str| rules.rune_strength(pick_make(pick));
     found.sort_by(|a, b| {
-        (a.1.name.as_str(), pick_grade(&b.0)).cmp(&(b.1.name.as_str(), pick_grade(&a.0)))
+        (a.1.name.cmp(&b.1.name)).then_with(|| strength(&b.0).total_cmp(&strength(&a.0)))
     });
     out.extend(found);
     out
@@ -517,7 +519,7 @@ impl AugmentUi {
             ui.picture(Rect::from_center_size(at, Vec2::splat(size)), &e, alpha);
         }
         if is_rune_pick(id) {
-            let grade = pick_grade(id);
+            let grade = pick_make(id).grade;
             ui.label_colored(
                 at + vec2(0.35, -0.35) * size,
                 Align2::CENTER_CENTER,
@@ -864,8 +866,8 @@ impl AugmentUi {
             let (tag, col) = match runes_left {
                 None => ("FREE".to_string(), ui.skin().color("moon")),
                 Some(n) => {
-                    let grade = pick_grade(pick);
-                    (format!("{} ×{n}", rarity_name(grade)), grade_color(grade))
+                    let make = pick_make(pick); // the grade is the colour
+                    (format!("Level {} ×{n}", rules.rune_level(make)), grade_color(make.grade))
                 }
             };
             ui.label_colored(
@@ -1008,12 +1010,12 @@ impl AugmentUi {
         let Ok(d) = rules.augment(pick_augment(&id)) else { return };
         if let Some(e) = self.emblem(&id) {
             ui.picture(
-                Rect::from_center_size(pos2(cx, r.min.y + 90.0), vec2(130.0, 130.0)),
+                Rect::from_center_size(pos2(cx, r.min.y + 80.0), vec2(120.0, 120.0)),
                 &e,
                 1.0,
             );
         }
-        let mut y = r.min.y + 172.0;
+        let mut y = r.min.y + 152.0;
         ui.label(pos2(cx, y), Align2::CENTER_CENTER, &d.name, "heading");
         // On the ring show the current rank. In the tray preview one more.
         let mut with = self.draft.clone();
@@ -1025,7 +1027,7 @@ impl AugmentUi {
         let factors = placed.map_or((1.0, 1.0), |p| rules.placed_factors(d, &p));
         y += 28.0;
         let (tag, col) = if is_rune_pick(&id) {
-            let grade = pick_grade(&id);
+            let grade = pick_make(&id).grade;
             let effect = rune_effect(d, factors);
             (
                 format!("{} · Rank {} · {effect}", rarity_name(grade), roman(rank)),
@@ -1036,6 +1038,11 @@ impl AugmentUi {
         };
         ui.label_colored(pos2(cx, y), Align2::CENTER_CENTER, &tag, "small", col);
         y += 22.0;
+        if is_rune_pick(&id) {
+            let level = rune_level_line(rules, pick_make(&id));
+            ui.label(pos2(cx, y), Align2::CENTER_CENTER, &level, "small");
+            y += 22.0;
+        }
         let price = if d.price.is_free() {
             "Free".to_string()
         } else {

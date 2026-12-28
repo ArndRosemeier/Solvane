@@ -694,6 +694,7 @@ impl Host {
             veteran: None,
             arms: None,
             aloft: false,
+            water: None,
             flung: false,
             girth_m: super::host_room::PERSON_M,
             aside: Default::default(),

@@ -19,9 +19,11 @@
 //! fall. The camera goes along (`BESTIARY_GAP` metres between them). It shows
 //! the bodies through the same calls the game makes. `BESTIARY_ACT=deaths`
 //! strikes them dead from ahead, behind, the right and the left. See `story.rs`.
+//! `BESTIARY_ACT=swim` has them swim, strike and dive in deep water (`swim.rs`).
 //! `BESTIARY_ARMS=<level>` puts the weapons in their hands that mobs of that level carry.
 mod arms;
 mod story;
+mod swim;
 
 use engine::prelude::*;
 use solvane_game::bodies::{model_extent, moves::Doing, CreatureModels};
@@ -124,6 +126,9 @@ fn main() -> EngineResult<()> {
     if act == "story" || act == "deaths" {
         return story::film(models, &ids, act == "deaths");
     }
+    if act == "swim" {
+        return swim::film(models, &ids);
+    }
     // Lay them out by their size, side by side.
     let mut row: Vec<(String, f32)> = vec![];
     let mut x = 0.0;
@@ -207,7 +212,7 @@ fn main() -> EngineResult<()> {
             )?;
             if let Some(element) = element {
                 let m = &models.models[model.as_str()];
-                let now = Now { feet: *at, yaw_deg: 0.0, height_m: m.height_m, standing: !dead, hit_s: m.hit_s, dt: frame.dt, seed: i as u32 };
+                let now = Now { feet: *at, yaw_deg: 0.0, height_m: m.height_m, standing: !dead, hit_s: m.hit_s, near: true, dt: frame.dt, seed: i as u32 };
                 element.update(world, &summons, *e, &now)?;
             }
         }

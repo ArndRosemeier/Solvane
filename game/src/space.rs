@@ -17,7 +17,7 @@ use engine::settlement::solids::SolidBox;
 use solvane_areas::continent::Continent;
 use solvane_areas::Area;
 use solvane_base::flat;
-use solvane_rules::fight::{Pos, Space};
+use solvane_rules::fight::{Depths, Pos, Space, PET_TALL_M};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -68,8 +68,15 @@ impl Space for LandSpace {
         // A pursuing pet has no Engine controller to report its height.
         // Use the same floors and nominal swimming height as a companion.
         match &self.continent {
-            Some(c) => crate::dungeon::body_y(c, x, z, y, 1.7),
+            Some(c) => crate::dungeon::body_y(c, x, z, y, PET_TALL_M),
             None => self.area.height(x, z),
+        }
+    }
+
+    fn depths(&self, pos: Pos, tall: f32) -> Depths {
+        match &self.continent {
+            Some(c) => crate::dungeon::depths(c, pos[0], pos[2], pos[1], tall),
+            None => Depths::dry(self.ground_y(pos)),
         }
     }
 
@@ -133,7 +140,10 @@ impl Space for Settled {
         self.towns.passages()
     }
     fn ground_y(&self, pos: Pos) -> f32 {
-        self.towns.body_y(pos, 1.7)
+        self.towns.body_y(pos, PET_TALL_M)
+    }
+    fn depths(&self, pos: Pos, tall: f32) -> Depths {
+        self.towns.depths(pos, tall)
     }
 
     fn distance(&self, a: Pos, b: Pos) -> f32 {

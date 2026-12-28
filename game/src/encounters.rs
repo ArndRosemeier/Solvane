@@ -582,6 +582,10 @@ pub struct ModelLook {
     /// The clip it flies with when it covers ground on the wing (`bodies::wings`).
     #[serde(default)]
     pub aloft: Option<String>,
+    /// The clips it swims with, when its file has some; every other creature
+    /// swims as its build does (`bodies::swims`).
+    #[serde(default)]
+    pub swim: Option<crate::bodies::swims::SwimClips>,
     pub walk_mps: f32,
     pub run_mps: f32,
     /// Fraction of this model’s attack clip at which contact occurs.
