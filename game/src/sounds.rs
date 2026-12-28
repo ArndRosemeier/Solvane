@@ -1229,6 +1229,7 @@ impl SoundBook {
                 out.push(ui("learn"))
             }
             Event::Said { who, .. } if *who == own => out.push(ui("said")),
+            Event::PartyChat { who, .. } if *who != own => out.push(ui("said")),
             Event::Quest { who, news } if *who == own => {
                 use solvane_rules::quests::News;
                 out.push(ui(match news {

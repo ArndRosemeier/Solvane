@@ -6,11 +6,12 @@
 //! wants to the host.
 
 use crate::coop::{moved_of, steers, HubConfig, Notice, MOVED_HZ};
-use crate::host::server::{Brought, SeatNet, Solvane, WorldNet};
+use crate::host::server::{unwired, Brought, SeatNet, Solvane, WorldNet};
 use crate::host::view::world_snap;
 use crate::host::{Event, Host, WorldSnap};
 use crate::intent::{Intent, PlayerId};
 use engine::parallel::Job;
+use solvane_rules::fight::UnitId;
 use solvane_rules::save::CharacterSave;
 use solvane_server::transport::udp::UdpLink;
 use solvane_server::transport::Link;
@@ -239,6 +240,22 @@ impl DirectGuest {
         if let Stage::In(view) = &mut self.stage {
             view.act(moved);
         }
+    }
+
+    /// A piece of what our player says, to everyone else in the world.
+    pub fn say(&mut self, piece: Vec<u8>) {
+        if let Stage::In(view) = &mut self.stage {
+            view.say(piece);
+        }
+    }
+
+    /// What the others said since the last call: whose unit, and the piece.
+    pub fn take_voices(&mut self) -> Vec<(UnitId, Vec<u8>)> {
+        let Stage::In(view) = &mut self.stage else {
+            return vec![];
+        };
+        let said = view.take_voices();
+        said.into_iter().map(|(u, piece)| (unwired(u), piece)).collect()
     }
 
     /// Leave the host's world.

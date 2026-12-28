@@ -30,11 +30,11 @@ use solvane_server::{
 /// The server's name for a unit: the same number as the fight's.
 use solvane_server::UnitId as Wired;
 
-fn wired(u: UnitId) -> Wired {
+pub(crate) fn wired(u: UnitId) -> Wired {
     Wired(u32::try_from(u).expect("fewer than 4 billion units"))
 }
 
-fn unwired(u: Wired) -> UnitId {
+pub(crate) fn unwired(u: Wired) -> UnitId {
     u.0 as UnitId
 }
 use std::collections::BTreeMap;

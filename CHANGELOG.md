@@ -2,6 +2,17 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.994 (2026-12-28)
+
+- **Friends in one world can talk to each other.** Hold V and speak: everybody in the party hears you. Noise is taken
+  out of what the microphone hears, and nothing is sent while you are silent. A microphone on each friend's frame lights
+  up while they talk, and a click on it silences them for you. Your own sits by your portrait; a click shuts it.
+- **A Voice page in Settings:** microphone off, hold a key or always on, which microphone, how loud friends are, and
+  "Say something", which plays back what your microphone hears.
+- **Typed chat is easier to follow** (Enter): each player's name has a colour, more of what was said stays, and a line
+  from somebody else makes a soft sound.
+- Voices travel through the game of whoever hosts, or the standalone server. gamehub carries none of them.
+
 ## 0.993 (2026-12-28)
 
 - The third glimmer at the Concord Span now appears only from behind the bronze fork in the tide room.

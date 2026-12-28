@@ -15,6 +15,7 @@
       "next_target": ["Next target", "Tab"],
       "auto_attack": ["Auto-attack", "`"],
       "talk": ["Talk", "F"],
+      "voice": ["Voice chat (hold)", "V"],
       "inventory": ["Inventory", "I"],
       "bags": ["Bags", "B"],
       "journal": ["Quests & factions", "J"],

@@ -228,6 +228,9 @@ some carrier-grade NAT) cannot be reached and no relay stands in; the player
 is told why. IPv4 only. The co-op demos and local companions still use
 gamehub's relay (`coop.rs`), to be moved next.
 
+Voices go beside the world, as datagrams of their own that are never sent
+again (`Server::listen` and `say`, the client's `say` and `take_voices`; [Party voice](../docs/ARCHITECTURE.md#party-voice)).
+
 ### 11. The main thread
 
 The in-process server ticks on its own thread (`engine::parallel` background

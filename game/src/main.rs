@@ -1558,13 +1558,13 @@ fn front_end_setup(rules: &'static Rules) -> EngineResult<FrontEndSetup> {
     // gives them a file).
     let test_run = engine::env::verify_run() || setting("SOLVANE_DEMO").is_some();
     let prefs = Rc::new(RefCell::new(
-        Prefs::load(options::path(&default_save_root(), test_run)).map_err(bad)?,
+        Prefs::load(options::path(&default_save_root(), test_run), muted()? || test_run).map_err(bad)?,
     ));
     if let Some(p) = prefs.borrow().path() {
         solvane_game::gnote!("solvane: settings in {}", p.display());
     }
     // SOLVANE_OPTIONS_SHOT=<page>: the Settings screen opens on that page
-    // (Display, Graphics, Sound, Controls, Interface), for verify shots;
+    // (Display, Graphics, Sound, Voice, Controls, Interface), for verify shots;
     // =all turns to the next page every 3 s.
     let options_shot = setting("SOLVANE_OPTIONS_SHOT");
     if let Some(page) = &options_shot {
