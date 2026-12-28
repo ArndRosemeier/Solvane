@@ -71,9 +71,9 @@
    "run_m": 30
   },
   "wild_starwing": {
-   "regions": ["suncoast_downs", "brambleford_vale", "khaz_durn_the_ironspine_gate", "the_ironspine_highlands"],
+   "regions": ["suncoast_downs"],
    "habitat": ["meadow"],
-   "per_km2": 0.6,
+   "homes": [[692, -532]],
    "members": [
     {"creature": "starwing", "animal": "starwing", "count": [1, 1]}
    ],
