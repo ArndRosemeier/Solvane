@@ -101,12 +101,6 @@ use std::sync::Arc;
 const WIDTH: u32 = 1376;
 const HEIGHT: u32 = 768;
 const FOV_Y: f32 = 50.0;
-/// The class's first ability (the augment demo puts Searing on it).
-fn abilities_first(rules: &Rules, class: &str) -> String {
-    solvane_game::augment_ui::abilities(rules, class, 1)
-        .first()
-        .map_or(String::new(), |a| a.id.clone())
-}
 
 /// Where `SOLVANE_DEMO=portal` opens its doorway to.
 const PORTAL_DEMO_TO: &str = "west_way_spire";

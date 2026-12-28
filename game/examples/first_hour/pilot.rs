@@ -686,10 +686,7 @@ impl Route {
         let class = &p.kit.class;
         let runes = augment_ui::carried_runes(rules, &p.inventory);
         let mut selected = None;
-        for ab in augment_ui::abilities(rules, class, p.kit.level) {
-            if self.h.fight().unit(p.unit).ability(&ab.id).is_none() {
-                continue;
-            }
+        for ab in augment_ui::abilities(rules, class, self.h.fight().unit(p.unit).sheet()) {
             let old = p
                 .kit
                 .augments
@@ -748,10 +745,9 @@ impl Route {
 
 #[test]
 fn an_offer_and_an_earlier_cast_cannot_confirm_a_later_augment() {
-    use super::{OpenGround, PathBuf, PlayerId, Rules};
+    use super::{OpenGround, PlayerId};
     use solvane_game::host::Kit;
 
-    let data = solvane_base::repo::data();
     let rules = solvane_rules::test_rules();
     let mut host = Host::new(rules, OpenGround, "Cinderwick", vec![]);
     let who = host
@@ -807,11 +803,10 @@ fn an_offer_and_an_earlier_cast_cannot_confirm_a_later_augment() {
 
 #[test]
 fn the_matrix_covers_both_claims_and_world_lessons_need_a_landed_outcome() {
-    use super::{OpenGround, PathBuf, PlayerId};
+    use super::{OpenGround, PlayerId};
     use solvane_game::host::Kit;
     use solvane_rules::{data::DamageType, fight::Cause};
 
-    let data = solvane_base::repo::data();
     let rules = solvane_rules::test_rules();
     let routes = callings(rules, None).unwrap();
     assert_eq!(callings(rules, Some("shaman")).unwrap().len(), 2);
@@ -876,7 +871,7 @@ fn returning_targets_are_recorded_and_retries_are_bounded_between_kills() {
 
 #[test]
 fn the_enchanter_returns_for_paid_lessons_then_calls_a_real_thrall() {
-    use super::{OpenGround, PathBuf, QuestBook, Record, XpFrom};
+    use super::{OpenGround, QuestBook, Record, XpFrom};
     use solvane_game::host::{Books, Kit};
     use std::sync::Arc;
 
