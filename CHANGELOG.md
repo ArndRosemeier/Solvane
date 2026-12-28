@@ -2,6 +2,11 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.998 (2026-12-28)
+
+- Starwing keeps its wing markings and gold scales at a distance. Large wild
+  animals keep their detailed models farther out, based on their size.
+
 ## 0.997 (2026-12-28)
 
 - Starwing now roams an open meadow on the Suncoast Downs near Brambleford.
