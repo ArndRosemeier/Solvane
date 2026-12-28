@@ -518,8 +518,8 @@ fn moves(c: &CreatureClips, guard: &str) -> BTreeSet<String> {
 }
 
 /// The garments the `v`th look of this kind wears.
-fn worn_by(k: &KindLook, v: usize) -> impl Iterator<Item = &String> {
-    k.wear[v % k.wear.len()].iter()
+fn worn_by(k: &KindLook, v: usize) -> &[String] {
+    &k.wear[v % k.wear.len()]
 }
 
 /// One look to dress: its people and body, by the faction's shares.
@@ -532,9 +532,10 @@ struct Plan {
 }
 
 /// Their face, colours, build and height.
-fn look_of(base: &Base, p: &Plan) -> Look {
+fn look_of(base: &Base, spec: &HumanoidSpec, p: &Plan) -> Look {
     let mut look = crate::townsfolk::rolled_look(base, p.body, p.seed, None);
-    character::roll_build(base, &mut look, &mut Rng::raw(p.seed ^ 0xb111d));
+    let wear = worn_by(&spec.creatures[&p.creature], p.v);
+    character::roll_build(base, &mut look, wear, &mut Rng::raw(p.seed ^ 0xb111d));
     look
 }
 
@@ -617,7 +618,7 @@ fn build(
         // (What was fitted for one way of moving and one build serves the next.)
         plans.sort_by_cached_key(|p| {
             let way = way_of(rules, book, &spec.creatures[&p.creature]);
-            (way, crate::physique::by_build(&look_of(&base, p)))
+            (way, crate::physique::by_build(&look_of(&base, spec, p)))
         });
         for p in plans {
             let k = &spec.creatures[&p.creature];
@@ -627,9 +628,10 @@ fn build(
             wardrobe.check_in(moves(&clips, &guard));
             let mut pick = Rng::raw(p.seed ^ 0xc0105);
             let wear: Vec<Wear> = worn_by(k, p.v)
+                .iter()
                 .map(|g| Wear::plain(g.clone(), fl.colours.get(g).and_then(|c| pick.pick(c)).cloned()))
                 .collect();
-            let look = look_of(&base, p);
+            let look = look_of(&base, spec, p);
             wardrobe.build_as(&look).map_err(|e| e.to_string())?;
             let mut m = wardrobe.dress(&wear).map_err(|e| e.to_string())?;
             character::dress(&mut m, &base, &look).map_err(|e| e.to_string())?;
@@ -799,8 +801,9 @@ mod tests {
                 let assets = crate::bodies::assets(root);
                 let mut dresser = wardrobe(&base, &assets, &book, moves.clone()).unwrap();
                 dresser.check_in(moves.clone());
-                dresser.build_as(&look_of(&base, &p)).unwrap();
+                dresser.build_as(&look_of(&base, &spec, &p)).unwrap();
                 let wear: Vec<Wear> = worn_by(k, p.v)
+                    .iter()
                     .map(|g| Wear::plain(g.clone(), None))
                     .collect();
                 let (model, layers) = dresser.dress_layered(&wear).unwrap();

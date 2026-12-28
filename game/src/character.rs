@@ -498,8 +498,13 @@ const BUILDS: [(f32, f32); 6] = [
     (0.9, 0.9),  // big all over
 ];
 
-/// Gives `look` one of the [`BUILDS`] and a height of its own.
-pub fn roll_build(base: &Base, look: &mut Look, dice: &mut Rng) {
+/// Worn all at once, no build but the base's own fits under them: in any other
+/// the padding comes through mail and plate at the back.
+const STACKED: [&str; 3] = ["tailored/gambeson", "tailored/hauberk", "tailored/cuirass"];
+
+/// Gives `look` one of the [`BUILDS`] and a height of its own. Under plate over
+/// mail over padding (`wear`: what they wear) it is the height alone.
+pub fn roll_build(base: &Base, look: &mut Look, wear: &[String], dice: &mut Rng) {
     let &(heavy, broad) = dice.pick(&BUILDS).expect("there are builds");
     let build = [
         0.85 * broad + 0.15 * heavy,
@@ -508,7 +513,8 @@ pub fn roll_build(base: &Base, look: &mut Look, dice: &mut Rng) {
         0.75 * heavy,
         0.65 * heavy + 0.2 * broad,
     ];
-    crate::physique::set(look, build);
+    let stacked = STACKED.iter().all(|s| wear.iter().any(|w| w == s));
+    crate::physique::set(look, if stacked { [0.0; 5] } else { build });
     look.height_m = base.height_m() * (1.0 + (dice.normal() * 0.035).clamp(-0.07, 0.07));
 }
 
@@ -1093,7 +1099,7 @@ fn rolled_builds_differ_and_stay_within_the_sliders() {
     let roll = |seed: u64| {
         let mut look = crate::townsfolk::rolled_look(&base, Body::M, seed, None);
         let face = look.face.clone();
-        roll_build(&base, &mut look, &mut Rng::raw(seed));
+        roll_build(&base, &mut look, &[], &mut Rng::raw(seed));
         assert!(face.iter().all(|(k, v)| look.face[k] == *v), "a build changed a face");
         look
     };
@@ -1106,4 +1112,8 @@ fn rolled_builds_differ_and_stay_within_the_sliders() {
         assert!(l.face.iter().filter(|(k, _)| k.starts_with("body.")).all(|(_, v)| v.abs() <= 1.0));
     }
     assert_eq!(roll(7).face, looks[6].face, "the same seed, another person");
+    let mut plated = roll(7);
+    roll_build(&base, &mut plated, &STACKED.map(String::from), &mut Rng::raw(7));
+    assert_eq!(crate::physique::weights(&plated), [0.0; 5], "a build under plate over mail");
+    assert_eq!(plated.height_m, looks[6].height_m);
 }

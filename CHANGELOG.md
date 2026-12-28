@@ -6,7 +6,8 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 
 - **Townsfolk and human-like enemies come in all shapes.** Each has a height and a build of their own: thin, stout,
   broad in the shoulders or in between. Until now everyone of a people was built and as tall as the next. Their clothes
-  and armour are fitted to the body they are on. Companions keep the build they were made with.
+  and armour are fitted to the body they are on. Companions keep the build they were made with, and whoever wears a
+  breastplate over mail over padding differs in height only.
 
 ## 0.997 (2026-12-28)
 

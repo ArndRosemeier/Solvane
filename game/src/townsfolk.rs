@@ -943,7 +943,7 @@ impl<'a> Tailor<'a> {
         let g = &self.spec.givers[&p.id];
         let seed = name_hash(0, &p.id);
         let mut look = rolled_look(&self.base, self.body, seed, Some(g.hair));
-        character::roll_build(&self.base, &mut look, &mut Rng::raw(seed ^ 0xb111d));
+        character::roll_build(&self.base, &mut look, &g.wear, &mut Rng::raw(seed ^ 0xb111d));
         if self.spec.clip_of(&g.pose) == SEATED {
             // (Their chair is made for the base.)
             look.height_m = self.base.height_m();
