@@ -88,7 +88,8 @@ fn main() -> EngineResult<()> {
         }
         typing = chat.keys(frame, true);
         let party = view::party(&host, who);
-        if let Some(v) = view::combat(&host, who) {
+        if let Some(mut v) = view::combat(&host, who) {
+            v.meditation.get_or_insert(false); // the beads beside the portrait
             let walk = view::hud(&host, who);
             let input = HudInput {
                 combat: &v, cue: None, walk: walk.as_ref(), party: &party, away: &[], companion_open: None, class_id: "paladin",

@@ -10,12 +10,14 @@ use crate::host::{Event, ItemAction};
 use crate::intent::PlayerId;
 use crate::options::Keys;
 use crate::top_bar::Window as Menu;
-use engine::egui::{pos2, vec2, Align2, Rect};
+use engine::egui::{pos2, vec2, Align2, Pos2, Rect};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, Window};
 use lessons::{Lesson, Lesson::*, ALL};
 use solvane_rules::{fight::FightEvent, save::GuideProgress, UnitId};
 
+/// The "?" beside the player's portrait: middle and radius.
+pub(crate) const HELP: (Pos2, f32) = (pos2(184., 201.), 15.);
 /// An automatic hint. The controls for all tips are in the reader ("?").
 const CARD: engine::egui::Vec2 = vec2(430., 102.);
 /// How far round the card's emblem the way-finding arrow sits.
@@ -434,8 +436,8 @@ impl FieldGuide {
         }
         let help = ui.round_toggle(
             "field-guide",
-            pos2(184., 201.),
-            15.,
+            HELP.0,
+            HELP.1,
             Glyph::Text("?"),
             "",
             self.review.is_some(),
