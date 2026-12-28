@@ -22,7 +22,8 @@ use crate::spell_card::{details, PetInfo};
 use crate::spell_text::AbilityDetails;
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Vec2};
 use engine::ui_skin::{ButtonKind, Glyph, SkinUi, Window};
-use solvane_rules::Rules;
+use solvane_rules::data::Ability;
+use solvane_rules::{Rules, Sheet};
 use std::collections::{BTreeSet, VecDeque};
 
 /// The ability shown: its words, its icon and whose it is.
@@ -121,6 +122,13 @@ impl Comparison {
     }
 }
 
+/// The ability `id` as the player has it, or as their hall master teaches it
+/// (a class utility too) while it is not learned yet.
+pub fn ability_of<'a>(rules: &'a Rules, class: &str, sheet: &'a Sheet, id: &str) -> Option<&'a Ability> {
+    (sheet.abilities.iter().find(|a| a.id == id).map(|a| a.as_ref()))
+        .or_else(|| rules.class_ability(class, id).ok())
+}
+
 impl AbilityDialog {
     pub fn preview(&mut self, id: String, old: Vec<String>, draft: Vec<String>) {
         self.request(id.clone());
@@ -192,6 +200,9 @@ impl AbilityDialog {
                 return;
             };
             self.shown = find(&id);
+            if self.shown.is_none() {
+                crate::glog!("solvane: ability dialog: nothing known of `{id}`, not shown");
+            }
             if self.shown.is_none() && self.comparison.as_ref().is_some_and(|c| c.id == id) {
                 self.comparison = None;
             }
@@ -669,6 +680,33 @@ mod tests {
         assert_eq!(d.showing(), Some("c"), "an ability not found is skipped");
         d.close_all();
         assert!(!d.is_open());
+    }
+
+    /// The (i) of a hall master's list: Shroud of the Grave, a class utility,
+    /// opened nothing while it was not learned (Arnd, 2026-12-28).
+    #[test]
+    fn every_lesson_not_learned_yet_can_be_read_and_shown_in_the_dojo() {
+        use crate::ability_sweep::drill::Drill;
+        use crate::host::{Host, Kit, OpenGround};
+        let r = solvane_rules::test_rules();
+        let mut world = Host::new(r, OpenGround, "Downs", vec![]);
+        let mut kit = Kit::new("necromancer", "human", 10);
+        kit.untrained = r.class_spells("necromancer").map(|a| a.id.clone()).collect();
+        let me = world.join_as("Ava", kit, [0.0; 3], 0.0).unwrap();
+        let p = world.player(me).unwrap();
+        let sheet = world.fight().unit(p.unit).sheet();
+        for class in r.classes.keys() {
+            for a in r.class_spells(class) {
+                let found = ability_of(r, class, sheet, &a.id);
+                assert_eq!(found.map(|f| f.id.as_str()), Some(a.id.as_str()), "{class}");
+            }
+        }
+        assert!(sheet.abilities.iter().all(|a| a.id != "shroud_of_the_grave"));
+        let mut d = Drill::new(r, p, "shroud_of_the_grave", [0.0; 3]).unwrap();
+        for _ in 0..200 {
+            d.step(0.05);
+        }
+        assert!(d.rounds() >= 1, "refused: {:?}", d.refused());
     }
 
     #[test]

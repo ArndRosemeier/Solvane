@@ -464,9 +464,7 @@ impl AugmentUi {
     pub fn on_event(&mut self, ev: &Event, me: PlayerId, class: &str, now: f32) {
         let name = |id: &str| {
             self.rules
-                .class(class)
-                .ok()
-                .and_then(|c| c.abilities.iter().find(|a| a.id == id))
+                .class_ability(class, id)
                 .map_or(id.to_string(), |a| a.name.clone())
         };
         let text = match ev {
@@ -550,9 +548,7 @@ impl AugmentUi {
         if let Some((ability, left, total)) = v.busy {
             let name = self
                 .rules
-                .class(v.class)
-                .ok()
-                .and_then(|c| c.abilities.iter().find(|a| a.id == ability))
+                .class_ability(v.class, ability)
                 .map_or(ability.to_string(), |a| a.name.clone());
             frame.ui.bar(
                 Anchor::Bottom,
