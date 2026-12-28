@@ -2,6 +2,12 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 0.994 (2026-12-28)
+
+- **No ball of dimmer light goes along with you down a street** (Engine 0.619). The light thrown about between houses
+  was worked out only 32 m round you, and everything beyond stood in the light of the whole open sky. It now reaches
+  96 m and fades out softly.
+
 ## 0.993 (2026-12-28)
 
 - The third glimmer at the Concord Span now appears only from behind the bronze fork in the tide room.
