@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Far land no longer looks bare, in any region: past the grass and the bushes the ground shows what really grows there,
+  with its own plants, colours and bare patches, and flat tufts stand on it out to 220 m.
+- The land round Valenport is planted more thickly: more grass, garrigue, broom and umbrella pines.
+
 ## 1.024 (2026-12-29)
 
 - A version counts as passed only when the game starts: the check now loads a new character's world as well.

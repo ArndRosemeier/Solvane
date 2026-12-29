@@ -172,6 +172,7 @@ fn distant_woods_follow_the_same_clearings_and_species_as_real_trees() {
         if let Some(crown) = variants.iter().find_map(TreeModel::far_foliage) {
             land.models.crowns.insert(name, crown);
         }
+        foliage::add_low(&mut land.models.low, name, &variants);
     }
     let c = land.continent.as_ref().unwrap();
     let mut woods = 0;
@@ -207,6 +208,51 @@ fn distant_woods_follow_the_same_clearings_and_species_as_real_trees() {
         }
     }
     assert!(woods > 0 && clearings > 0 && pasture > 0, "{woods} {clearings} {pasture}");
+}
+
+/// Past 50 to 130 m nobody draws a region's flowers and bushes: the ground has
+/// to wear them, in every region that grows any (Arnd, 2026-12-29: "The far
+/// regions look bare").
+#[test]
+#[ignore = "slow: grows the wild plants and samples all of Veridia"]
+fn every_region_wears_its_low_plants_from_afar() {
+    let mut land = veridia();
+    for (name, variants) in understory::models().unwrap() {
+        foliage::add_low(&mut land.models.low, name, &variants);
+    }
+    let c = land.continent.as_ref().unwrap();
+    let grows = |r: usize| {
+        let scatter = c.recipes.recipes.get(r)?.as_ref()?.scatter.as_ref()?;
+        scatter.understory.as_ref().filter(|u| !u.open.is_empty() && u.open_amount > 0.)
+    };
+    let mut bare: std::collections::BTreeSet<usize> =
+        (0..c.map.regions.len()).filter(|&r| grows(r).is_some()).collect();
+    let regions = bare.len();
+    let (lo, hi) = c.map.regions.iter().flat_map(|r| r.outline.iter().flatten()).fold(
+        ([f32::MAX; 2], [f32::MIN; 2]),
+        |(lo, hi), p| {
+            ([lo[0].min(p[0]), lo[1].min(p[1])], [hi[0].max(p[0]), hi[1].max(p[1])])
+        },
+    );
+    let mut x = lo[0];
+    while x < hi[0] && !bare.is_empty() {
+        let mut z = lo[1];
+        while z < hi[1] {
+            let h = land.height(x, z);
+            if h > 1. && bare.contains(&tree_region(c, x, z)) {
+                if let Some(p) = land.low_cover(x, z, h, 1.) {
+                    assert!(p.coverage <= 1. && p.height > 0. && p.height < 4., "{p:?}");
+                    if p.coverage > 0.03 {
+                        bare.remove(&tree_region(c, x, z));
+                    }
+                }
+            }
+            z += 97.;
+        }
+        x += 97.;
+    }
+    let names: Vec<_> = bare.iter().map(|&r| c.map.regions[r].id.as_str()).collect();
+    assert!(regions > 10 && names.is_empty(), "bare from afar: {names:?}");
 }
 
 /// Where a cliff's blocks stand out of the wall, the Engine hands the
