@@ -82,7 +82,7 @@
   "herd": {
     "regions": ["suncoast_downs", "brambleford_vale", "the_amber_riverlands", "the_eastern_bloodsteppe", "grom_vash_the_red_crags", "valenport_the_harbor_wards", "the_ironspine_highlands"],
     "way_m": [1500, 1900],
-    "passes_m": [70, 200],
+    "passes_m": [70, 350],
     "starts_m": 450,
     "strung_m": 260,
     "wide_m": 40,

@@ -203,7 +203,7 @@ fn errand(rng: &mut SplitMix64, host: &Host, who: PlayerId) -> Intent {
                 5..=7 => book.file.quests.iter().any(|q| q.giver == *id),
                 10..=13 => np.trade.is_some(),
                 14 | 15 => np.serves.is_some(),
-                16 => np.passages.is_some(),
+                16 => np.gate.is_some(),
                 _ => true,
             }
         })
@@ -256,8 +256,8 @@ fn errand(rng: &mut SplitMix64, host: &Host, who: PlayerId) -> Intent {
             let ability = (offer == Offer::Train).then(|| pick(rng, &class).unwrap().to_string());
             Intent::Service(ServiceOp { person, offer, ability })
         }
-        16 => match host.desk(who, &person).ok().and_then(|d| d.passages.into_iter().next()) {
-            Some(g) => Intent::OpenPassage { person, to: g.to, price: g.price },
+        16 => match host.desk(who, &person).ok().and_then(|d| pick(rng, &d.offers).map(|o| o.offer)) {
+            Some(offer) => Intent::Service(ServiceOp { person, offer, ability: None }),
             None if below(rng, 2) == 0 => Intent::StepIntoPicture("sky_roost_of_vaelryx".into()),
             None => Intent::HomeStone,
         },

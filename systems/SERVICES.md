@@ -14,6 +14,7 @@ The rules are data: `data/death.json` (what a fall costs and how it is undone) a
 - The fallen panel (`death_ui.rs`) offers **Release**; after `release.wait_limit` seconds, or when
   everyone in a group is down, the player is released anyway. Release wakes them at their bind
   point (`Avatar::home`, saved as `CharacterSave::bind`).
+- A passage wizard's gate shortens the way to it ([below](#a-gate-to-the-grave)).
 - Four ways back (`Recover`): walking back within `recovery.walk_back.reach` m (free), the
   grave-keeper's tithe, a room at an inn, and a resurrection spell (cleric Reviviscence, paladin
   Oath of Revival: `effects.resurrect`, only on a body not yet released). Each goes through
@@ -38,6 +39,22 @@ The rules are data: `data/death.json` (what a fall costs and how it is undone) a
   `room.wake_hour` (`Event::Served { morning }`, main.rs). Meal: `meal.status` (Well-Fed, stacking
   group `food`). Bind: the spot the player stands on.
 - The window is `service_ui.rs`, opened with the talk key by the person.
+
+## A gate to the grave
+
+- The passage wizards at the Way-Spires (`way_keeper`, posts `station:<node>`) open a gate to the
+  player's gravestone for `gate.grave_copper` (Arnd, 2026-12-29: 1 silver, the same at every level
+  and standing). It stays open `gate.open_s` seconds, both ways, and friends may follow. Coming out
+  beside the stone recovers it like walking back.
+- With too light a purse the whole price is written down (`Kit::gate_debts`, by wizard, in the
+  save) and the purse stays as it is. That wizard opens no second gate until it is paid
+  (`settle_gate`), another one still does. In co-op everybody has their own stone and debts.
+- Where it comes out (`Host::grave_end`, `host_keepers.rs`): 2.5 m from the stone on firm, level
+  ground without lava or a hazard, else the nearest such place one could have walked or swum to from
+  there. It never crosses a wall or a shut door, so it opens nothing the player had not reached.
+  Where there is none (far out at sea) the wizard refuses and takes nothing. Mobs near the grave are not considered.
+- `passage`: the one free way some keep open (`gate.to` in quests.json), only between Cinderwick
+  and Verdant Landing, the one inhabited island without a gate at the Circle of Nations.
 
 ## The bank
 

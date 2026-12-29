@@ -10,6 +10,41 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   settles to a hint. Several at once share that one hint, and by night it is turned down with the light, so it is no
   brighter than by day. Short effects, warnings such as a boss's rage, and invisibility look as before.
 
+## 1.033 (2026-12-29)
+
+- **The great migration goes round towns and villages** (Arnd: "it was straight through a village"). The herd kept clear of
+  the houses in the middle only, while a village's farmsteads, paddocks and fields reach some 350 m farther out, a
+  town's over 500 m. Its way now keeps clear of all of that, over the whole width of the column, and of the walled and
+  hedged fields out in the country. So that a herd still turns up as often, it may pass a little farther from you, up to
+  420 m. The white stag keeps out of villages and their farms too.
+
+## 1.032 (2026-12-29)
+
+- Far land no longer looks bare, in any region: past the grass and the bushes the ground shows what really grows there,
+  with its own plants, colours and bare patches, and flat tufts stand on it out to 220 m.
+- The land round Valenport is planted more thickly: more grass, garrigue, broom and umbrella pines.
+
+## 1.031 (2026-12-29)
+
+- **The passage wizards open a gate to your gravestone** (Arnd: "I would like to give them a different task"). It costs
+  1 silver. If your purse is too light you get it on credit, once with each wizard: you owe it to that wizard, who opens
+  no other until you have paid, while the others still do. The gate comes out beside the stone, or on the nearest
+  firm ground if you fell into water or lava, and never behind a door that is shut. It stays open for 30 seconds, both
+  ways, and friends can follow.
+- Their old paid passages are gone, since the Circle of Nations in Cinderwick leads to the big cities for free. One way
+  stays, now free in both directions: between Cinderwick and Verdant Landing, which has no gate at the Circle.
+
+## 1.030 (2026-12-29)
+
+- **Two warnings in the terminal are gone** (Arnd: "had a warning in the terminal last run").
+  - The frost, scorch or crack a spell leaves on the ground now shows under whoever it hit, also under you. The game
+    looked for the ground from inside the body and found none, so the mark was left out ("frost bolt lost a layer").
+    Engine 0.634.
+  - Some lines of the log ("Your meditation ends.", "... went home", asking somebody to trade) were bright magenta: they
+    asked for a colour that does not exist. A log line can now only have one of the log's own colours.
+- The note under a Loom-Forged ware at a trader, and "has accepted this table" in a trade, are gold as meant and no longer
+  magenta.
+
 ## 1.029 (2026-12-29)
 
 - **A shut door is shut for everybody** (Arnd, at the wicker gate of Barrow-Hill: "my pet had no problem going through
@@ -1760,6 +1795,7 @@ The Sky-Roost and the Hall of the Frost-Thane have a dragon and giants of their 
 - Skadi waits in front of the high table, no longer with her head in a hanging dragon skull, and the skulls
   hang above the giants' heads.
 - For builders: the dungeon viewer puts creatures in their rooms (`GNOLL_MOBS`), the bestiary shows casts and flight.
+
 ## 0.833 (2026-12-23)
 
 The underground of the Thornwall Estate is open (levels 15 to 20, #481).
@@ -2584,6 +2620,7 @@ Fixes from the first round of the bug sweep, most of them found by a new test in
 ## 0.720 (2026-12-20)
 
 - **Releasing your body is a journey too** (Arnd: "There is another teleport in the game that needs a tunnel animation... when the player releases his body."). On release a doorway opens at your body, the camera is drawn through it and you fly down a pale, slow spirit passage of silver light, like the travel gates' flight, until the land, town and people at your bind point are in; then the exit opens onto home. Before, the view cut straight to the bind point, often before its ground had loaded. Also when the wait at the body runs out or the whole party falls. The look is the `release` journey in `data/looks/portals.json` (`Portals::wake_at_home`).
+
 ## 0.719 (2026-12-20)
 
 - Pinned Engine 0.449: a UI skin colour, material or text style the skin lacks now shows magenta, is named once on stderr (`ui skin: unknown text style ...`) and fails a verify run, instead of white text or nothing. The bag counts in the inventory and the trade window's "More than you have" used the colour names `good` and `bad` as text styles and were drawn white; the built-in skin now has those styles, so they read green and red.
@@ -2658,6 +2695,7 @@ Fixes from the first round of the bug sweep, most of them found by a new test in
 
 - Everything you can find and wear now does something (Arnd 2026-12-20: "items that can be found and equipped with no effect at all. Reliquaries for example"). Plain low-level gear has no stat lines, so a plain ring, amulet, trinket, cloak or class focus did nothing at all. Each such kind of thing now has its own property (`items.json` base `property`, worth about what armour is to an armour piece, not taken from the rolled budget, on old items too and shown in the tooltip): a reliquary hurts the undead and the Blighted more and wards off disease, a charm brings luck (critical chance), an amulet wards off arcane and shadow magic, a torc gives health, a band more healing received, a signet poise, a woven mantle stealth, a pelt cloak cold resist and health over time; the ley compass mana per 5 s and casting speed, the elemental orb pet power, the bone reliquary damage over time and weapon lifesteal, the primal totem healing and damage over time, the quiver armour penetration, the venom satchel damage over time, the holy symbol healing and bane on the undead, the battle talisman threat and poise, the meditation beads health per 5 s and dodge; the instruments a first bonus each (lute healing, drum spell power, horn attack speed, flute run speed) for the bard thread to tune.
 - Sixteen item stats rolled on affixes but nothing read them. They now count: healing power, healing received, armour penetration, health, mana and endurance per 5 s (in a fight too; the recovery tooltip shows "Worn gear and buffs"), weapon lifesteal, damage over time, damage to the undead and Blighted, pet power (its blows and health), block value, poise (a chance to shrug off stuns and knockbacks), stealth (mobs notice you nearer, no sneaking needed) and detection (the map is charted farther round you; it reads "Charting range"). They ride on a quiet passive status, so buffs can use the same stats. Potion efficacy no longer rolls (there are no potions yet; "of the Campfire" gives healing received instead); song potency is left to the bard work. The loader refuses any stat no rule reads.
+
 ## 0.701 (2026-12-20)
 
 - A companion with a pet now sends it into her fights (Arnd 2026-12-20). Before, the pet held back unless the companion herself was attacked, because a pet on Defensive waits while its foe is after someone else. The companion now gives it the Attack order, as a player would. She doesn't send it at an add she is about to put to sleep.
@@ -2715,6 +2753,7 @@ Fixes from the first round of the bug sweep, most of them found by a new test in
 - It opens when you right-click an ability on the hotbar, in the Action Bars window or in the augment book, from the (i) at the hall master, every time you learn an ability, and once for each ability of a new character ("Next", "Skip the rest"). In the Action Bars window a slot is now emptied by dragging it off the arc (a right-click opens the dialog).
 - Engine 0.445: characters in a screen view are drawn, at full detail.
 - Nine fast tests that ran 100 to 180 ms on a cloud container moved to the slow suite (Arnd's 100 ms rule). They cover camp patrols, the Thornwall manor storeys, aggro-off, the co-op bandwidth, the soundtrack, the wonders, and the delves' torches, seeds and rosters.
+
 ## 0.688 (2026-12-20)
 
 - Look into a spell or embassy gate from the side and you can see down a three-dimensional tunnel. The nearer rings move across the deeper ones as you walk past. The gate still draws locally, without loading a second town.
@@ -4636,6 +4675,7 @@ Fixes from the first round of the bug sweep, most of them found by a new test in
   - **The Cistern of Stars** (cistern vault): a roof of blue glow-worms over the water, and warm wisps that shy from you. One of them drifts off to a hidden corner when you come near.
 - Finding a wonder marks it on the map with its own symbol, gives experience once, and writes it into the new **Wonders of Veridia** book (key U, top bar button). The book has an ink plate and a page of text for each wonder. A wonder you have not found yet shows only as "An unknown wonder" and names the dungeon it hides in.
 - Wonders are data (`data/wonders.json`). Their parts follow the carved rock, so a re-carve moves them with the walls. The delves will place their wonders the same way. See `systems/WONDERS.md`.
+
 ## 0.263 (2026-12-11)
 - **Valenport runs on the laptop** (Engine 0.278): starting at Valenport's market on NIGHTSTAR went from 6-10 fps to 50-54 fps, held for 80 s.
   - Feet search the ground only near them. Butterflies, moths and birds no longer count as ground, so the town no longer rescans about 450,000 places every frame (ground.scan 10-13 ms before).
@@ -4643,6 +4683,7 @@ Fixes from the first round of the bug sweep, most of them found by a new test in
   - The start town is handed over in slices under the loading screen (`towns.draw_near`) instead of in one frame. The 6 s frame after the town draw is gone.
   - `SOLVANE_START=<town>:market` starts a test run at a town's market. Wildlife and small life are timed apart in `hitch.log`.
   - Still open: one loading frame of about 7 s while the land streams in before the town.
+
 ## 0.262 (2026-12-11)
 - **New characters start at level 1 again** (Arnd: "the game should start at level 1 again"). They started at 10 while the only playable map was the level 8 to 12 Suncoast patch. To test at other levels, use the cheat menu (Ctrl+Shift+F12). Saved characters keep their level.
 
@@ -4817,6 +4858,7 @@ Fixes from the first round of the bug sweep, most of them found by a new test in
 
 ## 0.212 (2026-12-10)
 - **Into the world without a cut** (Arnd: "a little polish to the start game tunnel"). Entering the world, the title room's camera now turns round, from the orrery or from the scrying mirror's dais, to a stone passage in the room's wall (brass and moon-glass arches, two of the world paintings at its mouth, the pale light at its end) and flies in; the loading passage goes on from inside. When the world is ready, the end of the loading passage opens onto the arrival place itself, already drawn behind it, and the view rushes down the last stretch and out into it (1.6 s) instead of fading. Shots: `calibration/loading/shots/` (`dive-*`, `arrival-*`).
+
 ## 0.211 (2026-12-10)
 - **Grom-Vash looks lived in**. Its lanes and yards are red dust and its wheel lines red ruts, the Red Crags' own ground, no longer the grey earth and mud of the green lands' towns (a region recipe can now name its towns' ground: `town_earth`; with it a town's ruts are the region's too). Bones, fallen blocks and dry scrub lie down every street, bone totems stand along them (Engine 0.257), and a low red dust haze hangs over a war town. Arnd: the arena can wait.
 
@@ -5308,6 +5350,7 @@ Fixes from the first round of the bug sweep, most of them found by a new test in
 - Engine 0.167 (in the pinned Engine): ink text with clickable keywords (`SkinUi::ink_words`).
 - `SOLVANE_DEMO=quests` (with `SOLVANE_START=millwrights_crossing`, `SOLVANE_QUEST_GIVER=<person>`): a verify run that stands before a quest giver, hails them, asks about their keyword, takes the quest and opens the journal.
 - The game does not start without the work-clip pack or any garment the townsfolk wear (listed with the other missing files).
+
 ## 0.096 (2026-12-07)
 - **Bard instruments** (Arnd: the bard class had no instrument props). Twelve models made with AssetGenerator (`tools/weapons/instruments.py`, PR 247): lute, wind-flute, drum with its beater and brass horn for the bard's four instrument items, plus a lyre and a fiddle with its bow for inn bards, each in tier I (workshop wood, gut, dull brass) and tier II (heartwood, inlay, silver strings, bright brass). They are in `game/assets/items/instrument_<kind>_t<tier>.glb`.
 - Held like the weapons: `grip` is the playing hand, `grip2` the other hand, `sheath` where it hangs. New marks `mouth` (flute, horn) and `chin` (fiddle) are the player's head frame while playing, so the instrument sits as it is played. The drum's `beater` and the fiddle's `bow` are their own mesh node with the grip on them.
