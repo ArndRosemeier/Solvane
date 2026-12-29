@@ -36,7 +36,7 @@ All attacks resolve in this order (CMB-03, CMB-06):
 2. **Avoidance** (weapons only): dodge, then parry, then block. A defender facing someone else cannot parry or block, which is what lets a Rogue's Backstab land.
 3. **Crit:** 5% base plus DEX (weapons and spells), ×1.5 (heals ×1.45). Damage over time does not crit.
 4. **Block** removes 50% of the hit.
-5. **Level difference:** `Fight::level_mult` reads `player_damage` or `mob_damage` from `combat.json` → `level_delta`. Hit and damage adjustments retain one tenth of the previous difference from white, so that a party can take on a stronger single foe. The XP factor keeps its full steps (Arnd, 2026-12-29): 0.4 six levels below, 1.1 at even level, 1.6 three above, nothing for grey kills.
+5. **Level difference:** `Fight::level_mult` reads `player_damage` or `mob_damage` from `combat.json` → `level_delta`. Hit and damage adjustments are half of what they were before 1.040 (Arnd, 2026-12-29; a tenth in 1.040 to 1.042), so that a party can take on a stronger single foe and every level more makes it more dangerous: three level 4 friends beat a level 7 or 8 safely, a 10 with some risk, and rarely an 18. The XP factor keeps its full steps (Arnd, 2026-12-29): 0.4 six levels below, 1.1 at even level, 1.6 three above, nothing for grey kills.
 6. **Defence:** physical damage by armour `AC/(AC + 420 + 28·attacker level)` (cap 72%), magic by the channel's resist `R/(R + 160 + 5·attacker level)` (cap 75%).
 7. **Weakness, damage done and damage taken modifiers**, then **absorb shields**, then health.
 

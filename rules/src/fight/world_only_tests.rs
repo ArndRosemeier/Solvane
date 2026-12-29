@@ -27,18 +27,18 @@ fn world() -> Fight<'static> {
 }
 
 #[test]
-fn level_advantage_stays_small_in_both_directions() {
+fn level_differences_grow_step_by_step_and_end_at_eight() {
     // XP (the last column) keeps its full steps: a harder kill pays more (Arnd, 2026-12-29).
     // At and beyond the ends, only natural stats keep growing. Spells
-    // used to cap at 98% against easier targets, so they gain at most 0.6 points.
+    // cap at 98% against easier targets before the share is taken, so they gain at most 3 points.
     for (level, hit, incoming, dealt, taken, spell, enemy_spell, xp) in [
-        (10, 0.891, 0.832, 1.06, 0.945, 0.926, 0.896, 0.0),
-        (22, 0.891, 0.832, 1.06, 0.945, 0.926, 0.896, 0.0),
-        (25, 0.889, 0.847, 1.0375, 0.96071, 0.926, 0.905, 0.58),
+        (10, 0.935, 0.64, 1.3, 0.725, 0.95, 0.8, 0.0),
+        (22, 0.935, 0.64, 1.3, 0.725, 0.95, 0.8, 0.0),
+        (25, 0.925, 0.715, 1.1875, 0.80355, 0.95, 0.845, 0.58),
         (30, 0.88, 0.88, 1.0, 1.0, 0.92, 0.92, 1.1),
-        (35, 0.847, 0.889, 0.9575, 1.06472, 0.905, 0.926, 1.75),
-        (38, 0.832, 0.891, 0.932, 1.12223, 0.896, 0.926, 1.75),
-        (50, 0.832, 0.891, 0.932, 1.12223, 0.896, 0.926, 1.75),
+        (35, 0.715, 0.925, 0.7875, 1.3236, 0.845, 0.95, 1.75),
+        (38, 0.64, 0.935, 0.66, 1.61115, 0.8, 0.95, 1.75),
+        (50, 0.64, 0.935, 0.66, 1.61115, 0.8, 0.95, 1.75),
     ] {
         let mut f = world();
         let p = f.add_unit(player("wizard", 30), Side::Players, 0.);

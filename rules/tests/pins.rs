@@ -854,10 +854,10 @@ fn pin_over_power_helps() {
     let base = f.add_unit(plain, Side::Players, 0.);
     let geared = f.add_unit(hero, Side::Players, 0.);
     let boss = f.add_unit(r.mob_sheet("dragonkin", Rank::Boss, 64, BALANCE).unwrap(), Side::Mobs, 5.);
-    // The 5.1 effective levels turn +4 into −1.1. Both effects stay small.
+    // The 5.1 effective levels turn +4 into −1.1.
     assert!(f.level_factor(base, boss) < 1. && f.level_factor(boss, base) > 1.);
-    assert!((f.level_factor(geared, boss) - 1.00825).abs() < 1e-5);
-    assert!((f.level_factor(boss, geared) - 0.98964).abs() < 1e-5);
+    assert!((f.level_factor(geared, boss) - 1.04125).abs() < 1e-5);
+    assert!((f.level_factor(boss, geared) - 0.9482).abs() < 1e-5);
 }
 
 /// Every creature family is a fair even fight: averaged over the 14 classes,
