@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Six new kinds of fighters serve their whole band: drummers make it attack faster, shield-bearers put a ward on
+  everyone, chanters give mana back and drain yours, spell-breakers interrupt casts, cleansers take off curses and
+  poisons, and hexers make their target take more damage. Nine new creatures and four older ones between level 2 and 60
+  are of these kinds, in existing bands, camps and wars. Charmed, they do the same for you and your friends.
+
 ## 1.048 (2026-12-29)
 
 - A charm is permanent on creatures up to 80% of your level: up to 8 at level 10, 24 at 30 and 48 at 60. It used to be

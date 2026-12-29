@@ -10716,7 +10716,8 @@
           "kind": "collect",
           "targets": [
             "cliff_bandit_cutthroat",
-            "cliff_bandit_bowman"
+            "cliff_bandit_bowman",
+            "cliff_bandit_shield_bearer"
           ],
           "count": 1,
           "item": "Greasy Wick",
@@ -10747,7 +10748,8 @@
           "kind": "kill",
           "targets": [
             "cliff_bandit_cutthroat",
-            "cliff_bandit_bowman"
+            "cliff_bandit_bowman",
+            "cliff_bandit_shield_bearer"
           ],
           "count": 2,
           "text": "Take Runner’s Cut northwest from Salvage Road. Defeat two Cliff-Bandit cutthroats or bowmen just east of Contraband Cove. Rangers, Rogues and Enchanters can instead ask Bim about the excuse.",
@@ -11358,7 +11360,8 @@
           "targets": [
             "blood_fang_raider",
             "blood_fang_bowman",
-            "blood_fang_bonecaller"
+            "blood_fang_bonecaller",
+            "blood_fang_jawbreaker"
           ],
           "count": 8,
           "text": "Kill eight Blood-Fang exiles west of the Iron Tusk war camp.",
@@ -11424,7 +11427,8 @@
           "targets": [
             "iron_tusk_outrider",
             "iron_tusk_bowman",
-            "iron_tusk_war_shaman"
+            "iron_tusk_war_shaman",
+            "iron_tusk_war_drummer"
           ],
           "count": 8,
           "text": "Kill eight Iron Tusk soldiers east of the Blood-Fang war camp.",
@@ -11735,7 +11739,8 @@
           "kind": "kill",
           "targets": [
             "cliff_bandit_cutthroat",
-            "cliff_bandit_bowman"
+            "cliff_bandit_bowman",
+            "cliff_bandit_shield_bearer"
           ],
           "place": "toll_camp",
           "count": 8,
@@ -11924,7 +11929,8 @@
           "kind": "kill",
           "targets": [
             "cliff_bandit_cutthroat",
-            "cliff_bandit_bowman"
+            "cliff_bandit_bowman",
+            "cliff_bandit_shield_bearer"
           ],
           "place": "halter_camp",
           "count": 8,
@@ -12055,7 +12061,8 @@
           "targets": [
             "iron_tusk_outrider",
             "iron_tusk_bowman",
-            "iron_tusk_war_shaman"
+            "iron_tusk_war_shaman",
+            "iron_tusk_war_drummer"
           ],
           "place": "iron_tusk_well_camp",
           "count": 8,
@@ -12150,7 +12157,8 @@
           "targets": [
             "blood_fang_raider",
             "blood_fang_bowman",
-            "blood_fang_bonecaller"
+            "blood_fang_bonecaller",
+            "blood_fang_jawbreaker"
           ],
           "place": "blood_fang_well_camp",
           "count": 8,
@@ -12246,7 +12254,8 @@
           "targets": [
             "iron_tusk_outrider",
             "iron_tusk_bowman",
-            "iron_tusk_war_shaman"
+            "iron_tusk_war_shaman",
+            "iron_tusk_war_drummer"
           ],
           "place": "iron_tusk_fold_camp",
           "count": 8,
@@ -12341,7 +12350,8 @@
           "targets": [
             "blood_fang_raider",
             "blood_fang_bowman",
-            "blood_fang_bonecaller"
+            "blood_fang_bonecaller",
+            "blood_fang_jawbreaker"
           ],
           "place": "blood_fang_fold_camp",
           "count": 8,
@@ -12436,7 +12446,8 @@
           "targets": [
             "iron_tusk_outrider",
             "iron_tusk_bowman",
-            "iron_tusk_war_shaman"
+            "iron_tusk_war_shaman",
+            "iron_tusk_war_drummer"
           ],
           "place": "iron_tusk_thorn_camp",
           "count": 10,
@@ -12531,7 +12542,8 @@
           "targets": [
             "blood_fang_raider",
             "blood_fang_bowman",
-            "blood_fang_bonecaller"
+            "blood_fang_bonecaller",
+            "blood_fang_jawbreaker"
           ],
           "place": "blood_fang_thorn_camp",
           "count": 10,
@@ -12626,7 +12638,8 @@
           "targets": [
             "iron_tusk_outrider",
             "iron_tusk_bowman",
-            "iron_tusk_war_shaman"
+            "iron_tusk_war_shaman",
+            "iron_tusk_war_drummer"
           ],
           "place": "iron_tusk_grave_camp",
           "count": 10,
@@ -12692,7 +12705,8 @@
           "targets": [
             "blood_fang_raider",
             "blood_fang_bowman",
-            "blood_fang_bonecaller"
+            "blood_fang_bonecaller",
+            "blood_fang_jawbreaker"
           ],
           "place": "blood_fang_grave_camp",
           "count": 10,
@@ -12912,7 +12926,8 @@
           "targets": [
             "dawnwarden_inquisitor",
             "dawnwarden_witch_hunter",
-            "dawnwarden_sun_priest"
+            "dawnwarden_sun_priest",
+            "dawnwarden_spell_breaker"
           ],
           "place": "dawn_pond_camp",
           "count": 10,
@@ -13102,7 +13117,8 @@
           "targets": [
             "dawnwarden_inquisitor",
             "dawnwarden_witch_hunter",
-            "dawnwarden_sun_priest"
+            "dawnwarden_sun_priest",
+            "dawnwarden_spell_breaker"
           ],
           "place": "dawn_pyre_camp",
           "count": 10,
@@ -13262,7 +13278,8 @@
           "targets": [
             "dawnwarden_inquisitor",
             "dawnwarden_witch_hunter",
-            "dawnwarden_sun_priest"
+            "dawnwarden_sun_priest",
+            "dawnwarden_spell_breaker"
           ],
           "place": "dawn_bell_camp",
           "count": 10,
@@ -13423,7 +13440,8 @@
           "targets": [
             "vanguard_shieldbearer",
             "vanguard_lancer",
-            "vanguard_sun_caller"
+            "vanguard_sun_caller",
+            "vanguard_ash_washer"
           ],
           "place": "sun_terrace_camp",
           "count": 10,
@@ -13614,7 +13632,8 @@
           "targets": [
             "vanguard_shieldbearer",
             "vanguard_lancer",
-            "vanguard_sun_caller"
+            "vanguard_sun_caller",
+            "vanguard_ash_washer"
           ],
           "place": "sun_column_camp",
           "count": 10,
@@ -13775,7 +13794,8 @@
           "targets": [
             "vanguard_shieldbearer",
             "vanguard_lancer",
-            "vanguard_sun_caller"
+            "vanguard_sun_caller",
+            "vanguard_ash_washer"
           ],
           "place": "sunset_camp",
           "count": 10,
@@ -13938,7 +13958,8 @@
           "targets": [
             "kraghold_exile",
             "frost_giant",
-            "thane_horn_singer"
+            "thane_horn_singer",
+            "thane_war_drummer"
           ],
           "place": "kettle_camp",
           "count": 10,
@@ -14131,7 +14152,8 @@
           "targets": [
             "kraghold_exile",
             "frost_giant",
-            "thane_horn_singer"
+            "thane_horn_singer",
+            "thane_war_drummer"
           ],
           "place": "bell_camp_of_the_thanes",
           "count": 10,
@@ -14294,7 +14316,8 @@
           "targets": [
             "kraghold_exile",
             "frost_giant",
-            "thane_horn_singer"
+            "thane_horn_singer",
+            "thane_war_drummer"
           ],
           "place": "anvil_camp",
           "count": 10,
@@ -14387,7 +14410,8 @@
           "targets": [
             "cliff_bandit_cutthroat",
             "cliff_bandit_bowman",
-            "cliff_bandit_chief"
+            "cliff_bandit_chief",
+            "cliff_bandit_shield_bearer"
           ],
           "count": 4,
           "chance": 0.6,
@@ -14427,7 +14451,8 @@
           "targets": [
             "red_briar_highwayman",
             "red_briar_bowman",
-            "red_briar_captain"
+            "red_briar_captain",
+            "red_briar_balladeer"
           ],
           "count": 1,
           "chance": 0.35,
@@ -14466,7 +14491,8 @@
           "targets": [
             "blood_fang_raider",
             "blood_fang_bowman",
-            "blood_fang_bonecaller"
+            "blood_fang_bonecaller",
+            "blood_fang_jawbreaker"
           ],
           "count": 1,
           "chance": 0.25,
