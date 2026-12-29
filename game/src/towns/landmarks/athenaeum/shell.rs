@@ -1,14 +1,14 @@
 use super::*;
 
 // Two-sided panes share the canopy's clear-glass shading convention.
-fn pane(m: &mut Mesh, corners: [Vec3; 4]) -> EngineResult<()> {
+fn pane(m: &mut Mesh, corners: [Vec3; 4], [left, right]: [f32; 2]) -> EngineResult<()> {
     let n = (corners[1] - corners[0])
         .cross(corners[3] - corners[0])
         .normalize();
     let mut ids = Vec::new();
     for (q, uv) in corners
         .into_iter()
-        .zip([[2., 0.], [3., 0.], [3., 1.], [2., 1.]])
+        .zip([[left, 0.], [right, 0.], [right, 1.], [left, 1.]])
     {
         let i = m.add_point(q)?;
         m.set_point_normal(i, n)?;
@@ -19,6 +19,26 @@ fn pane(m: &mut Mesh, corners: [Vec3; 4]) -> EngineResult<()> {
     m.add_face(&ids)?;
     ids.reverse();
     m.add_face(&ids)
+}
+
+#[test]
+fn an_arch_and_its_glass_are_both_scanned_and_never_overlap() -> EngineResult<()> {
+    let mut art = Art::default();
+    let at = frame(Vec3::ZERO, 0.);
+    let mut hall = Hall { art: &mut art, at, f: Fabric::default() };
+    hall.window(0., H, false)?;
+    let Fabric { enamel, glass, .. } = hall.f;
+    assert!(glass.face_count() > 0 && enamel.face_count() > 0);
+    art.add(enamel, at);
+    let opaque = art.near().count();
+    art.glass(glass, at);
+    assert!(art.near().count() > opaque);
+    let mut world = World::new();
+    for (place, piece) in art.near() {
+        world.place_prepared(piece.clone(), place)?;
+    }
+    world.find_z_fighting().assert_clean();
+    Ok(())
 }
 
 impl Hall<'_> {
@@ -62,7 +82,9 @@ impl Hall<'_> {
                 (H - 0.48, R - 0.2, 0.16),
                 (H - 0.12, R + 0.63, 0.25),
             ] {
-                if level == 0 && dy < 1. {
+                // At the first storey the broad outer band of the facade
+                // already encloses the upper hoop.
+                if level == 0 && (dy < 1. || r > R) {
                     continue;
                 }
                 hoop(&mut self.f.metal, r, y + dy, d, brass())?;
@@ -77,9 +99,12 @@ impl Hall<'_> {
             let a = b + STEP * 0.5;
             let size = v(2. * (R + 0.57) * (STEP * 0.5).tan() + 0.012, H, 0.6);
             if (2..14).contains(&(i % 16)) {
+                // Neighbouring wall blocks overlap at the bend. Stagger whole
+                // columns so neither end shares a plane with its neighbour.
+                let foot = y - if i % 2 == 0 { 0.008 } else { 0.020 };
                 add_box(
                     &mut self.f.stone,
-                    &frame(p(a, R + 0.28, y), a).to_matrix(),
+                    &frame(p(a, R + 0.28, foot), a).to_matrix(),
                     size,
                     cream(),
                 )?;
@@ -130,12 +155,15 @@ impl Hall<'_> {
     }
 
     fn pilaster(&mut self, a: f32, y: f32) -> EngineResult<()> {
+        // Join the foot to the capital below inside the slab, clear of
+        // both courses of the wall and of the polished gallery floor.
+        const LAP: f32 = 0.028;
         for (dy, d, h, c) in [
-            (0., 0.9, 0.56, deep()),
+            (-LAP, 0.9, 0.56 + LAP, deep()),
             (0.56, 0.78, 0.12, brass()),
             (0.68, 0.59, 4.52, deep()),
             (5.2, 0.77, 0.17, brass()),
-            (5.37, 0.94, 0.83, deep()),
+            (5.37, 0.94, H - 5.37 - LAP, deep()),
         ] {
             add_box(
                 &mut self.f.enamel,
@@ -166,7 +194,8 @@ impl Hall<'_> {
     }
 
     fn window(&mut self, a: f32, y: f32, door: bool) -> EngineResult<()> {
-        let point = |x, h| p(a, R + 0.13, y + h) + p(a + PI / 2., x, 0.);
+        let tangent = p(a + PI / 2., 1., 0.);
+        let point = |x: f32, h| p(a, R + 0.13, y + h) + tangent * x;
         let r = 2.14;
         let base = 3.48;
         let top = |i: usize| {
@@ -189,15 +218,19 @@ impl Hall<'_> {
                     deep(),
                 )?;
             }
-            if !door && i % 2 == 0 {
+            if door {
+                continue;
+            }
+            // Glass below, enamel above: both end on the same brass arc.
+            // Keep the shader's edge highlight at the two jambs only.
+            let sill = |v: Vec3| v.with_y(y);
+            let u = |v: Vec3| 2.5 + (v - point(0., 0.)).dot(tangent) / (2. * r);
+            pane(&mut self.f.glass, [sill(b), sill(q), q, b], [u(b), u(q)])?;
+            if i % 2 == 0 {
                 beam(&mut self.f.metal, point(0., base), q, 0.063, brass())?;
             }
         }
         if !door {
-            pane(
-                &mut self.f.glass,
-                [point(-r, 0.), point(r, 0.), point(r, 5.63), point(-r, 5.63)],
-            )?;
             for x in [-1.4, -0.7, 0., 0.7, 1.4] {
                 beam(
                     &mut self.f.metal,
@@ -231,7 +264,7 @@ impl Hall<'_> {
             let b = a + TAU / 48.;
             for j in 0..12 {
                 let (u, w) = (roof(a, j), roof(a, j + 1));
-                pane(&mut self.f.glass, [u, roof(b, j), roof(b, j + 1), w])?;
+                pane(&mut self.f.glass, [u, roof(b, j), roof(b, j + 1), w], [2., 3.])?;
                 beam(
                     &mut self.f.metal,
                     u,
