@@ -40,8 +40,8 @@ def tell(token: str, repo: str, found: dict) -> None:
     if state == "success":
         try:  # never forced: GitHub refuses to move it back
             ask(token, "PATCH", f"{repo}/git/refs/heads/passed", sha=sha, force=False)
-        except urllib.error.HTTPError as why:
-            if why.code != 422 or ask(token, "GET", f"{repo}/compare/passed...{sha}")["status"] != "behind":
+        except urllib.error.HTTPError:  # is it there already, or past it?
+            if ask(token, "GET", f"{repo}/compare/passed...{sha}")["status"] not in ("behind", "identical"):
                 raise
     print(f"{repo} {sha[:8]}: told GitHub {state}", flush=True)
 

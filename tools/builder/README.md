@@ -31,7 +31,7 @@ another is being checked; when none comes, the command says so and checks by its
    ```
 
    It starts to compile at once. The first check of each repo compiles everything and takes the longest.
-2. Arnd makes a [token on GitHub](https://github.com/settings/personal-access-tokens/new): only the
+2. Arnd makes a [token on GitHub](https://github.com/settings/personal-access-tokens/new?name=solvane-builder&expires_in=366&contents=write&statuses=write): only the
    repositories Engine and Solvane; permissions **Contents: read and write** and **Commit statuses: read
    and write**; nothing else. It goes straight to the server and never into a chat, an issue or a
    repository. In a terminal on the server, in that folder; what one pastes is not shown:
