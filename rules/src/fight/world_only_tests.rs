@@ -28,16 +28,17 @@ fn world() -> Fight<'static> {
 
 #[test]
 fn level_advantage_stays_small_in_both_directions() {
+    // XP (the last column) keeps its full steps: a harder kill pays more (Arnd, 2026-12-29).
     // At and beyond the ends, only natural stats keep growing. Spells
     // used to cap at 98% against easier targets, so they gain at most 0.6 points.
     for (level, hit, incoming, dealt, taken, spell, enemy_spell, xp) in [
         (10, 0.891, 0.832, 1.06, 0.945, 0.926, 0.896, 0.0),
         (22, 0.891, 0.832, 1.06, 0.945, 0.926, 0.896, 0.0),
-        (25, 0.889, 0.847, 1.0375, 0.96071, 0.926, 0.905, 1.048),
+        (25, 0.889, 0.847, 1.0375, 0.96071, 0.926, 0.905, 0.58),
         (30, 0.88, 0.88, 1.0, 1.0, 0.92, 0.92, 1.1),
-        (35, 0.847, 0.889, 0.9575, 1.06472, 0.905, 0.926, 1.165),
-        (38, 0.832, 0.891, 0.932, 1.12223, 0.896, 0.926, 1.165),
-        (50, 0.832, 0.891, 0.932, 1.12223, 0.896, 0.926, 1.165),
+        (35, 0.847, 0.889, 0.9575, 1.06472, 0.905, 0.926, 1.75),
+        (38, 0.832, 0.891, 0.932, 1.12223, 0.896, 0.926, 1.75),
+        (50, 0.832, 0.891, 0.932, 1.12223, 0.896, 0.926, 1.75),
     ] {
         let mut f = world();
         let p = f.add_unit(player("wizard", 30), Side::Players, 0.);
@@ -158,7 +159,7 @@ fn charm_timing_uses_the_level_gap_at_landing() {
     for (level, seconds, chance) in [
         (60, 50., 0.99), (13, 50., 0.60), (12, 52., 0.45), (11, 54., 0.30),
         (10, 56., 0.20), (9, 58., 0.10), (8, 60., 0.06),
-        (7, 66., 0.0565), (6, 75., 0.0552), (5, 84., 0.0545),
+        (7, 120., 0.025), (6, 210., 0.012), (5, 300., 0.005),
         (4, f32::INFINITY, 0.0),
         (1, f32::INFINITY, 0.0),
     ] {

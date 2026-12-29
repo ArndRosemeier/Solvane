@@ -36,7 +36,7 @@ All attacks resolve in this order (CMB-03, CMB-06):
 2. **Avoidance** (weapons only): dodge, then parry, then block. A defender facing someone else cannot parry or block, which is what lets a Rogue's Backstab land.
 3. **Crit:** 5% base plus DEX (weapons and spells), ×1.5 (heals ×1.45). Damage over time does not crit.
 4. **Block** removes 50% of the hit.
-5. **Level difference:** `Fight::level_mult` reads `player_damage` or `mob_damage` from `combat.json` → `level_delta`. Hit and damage adjustments retain one tenth of the previous difference from white. The same applies to the XP factor, except that grey kills still pay nothing.
+5. **Level difference:** `Fight::level_mult` reads `player_damage` or `mob_damage` from `combat.json` → `level_delta`. Hit and damage adjustments retain one tenth of the previous difference from white, so that a party can take on a stronger single foe. The XP factor keeps its full steps (Arnd, 2026-12-29): 0.4 six levels below, 1.1 at even level, 1.6 three above, nothing for grey kills.
 6. **Defence:** physical damage by armour `AC/(AC + 420 + 28·attacker level)` (cap 72%), magic by the channel's resist `R/(R + 160 + 5·attacker level)` (cap 75%).
 7. **Weakness, damage done and damage taken modifiers**, then **absorb shields**, then health.
 
@@ -131,7 +131,7 @@ These historical results predate the reduction in level modifiers. See `rules/te
 `combat.json` gained the rules every class leans on; the bestiary's families and bosses use the same seam ([`BESTIARY.md`](./BESTIARY.md)).
 
 - **Crowd control** follows `combat.json` → `cc` and `flow.dr_kinds`. Repeat controls in the same window last half as long, then a quarter, then fail.
-- **Charm and Mez** share `CcRules::control_at`. Each status takes its risk from `cc.control_bands` when it lands. Below the first row Charm lasts until release, death or logout. Beyond the last row the risk stays at that row. The host rolls once per `control_check` interval and guests follow the host. A fresh cast restarts the interval. DEX and masteries reduce Charm risk. Damage still wakes a sleeping target.
+- **Charm and Mez** share `CcRules::control_at`. Each status takes its risk from `cc.control_bands` when it lands. Below the first row Charm lasts until release, death or logout. Beyond the last row the risk stays at that row. A weaker creature is held long and safely: 2 minutes one level below, 5 minutes three below. The host rolls once per `control_check` interval and guests follow the host. A fresh cast restarts the interval. DEX and masteries reduce Charm risk. Damage still wakes a sleeping target.
 - **Release** restores the creature's own side and level. The former owner gets `charm_threat_hits` average weapon hits of threat through `Fight::damage_threat` and `aggro_with_threat`. Enchanters can cast Mirror Shackles to gain distance. Its Root follows the usual direct-hit break rule.
 - **Stacking groups**: one spell haste (the strongest), plus one song haste on top (EverQuest overhaste), all under the haste cap; one slow; one resist debuff per target; run-speed buffs. Mob passives and boss abilities are checked against the same groups at load.
 - **AoE** hits at most 8 targets; no friendly fire.
