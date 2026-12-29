@@ -189,7 +189,7 @@ pub fn town_posts(
 pub fn station_spot(person: &Person, map: &WorldMap) -> Option<[f64; 3]> {
     let id = person.station()?;
     let node = map.places.iter().find(|p| p.id == id)?;
-    let yaw = person.passages.as_ref()?.yaw_deg;
+    let yaw = person.gate.as_ref()?.yaw_deg;
     Some([
         f64::from(node.at[0]) + 9.,
         f64::from(node.at[1]) + 6.,

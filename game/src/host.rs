@@ -112,6 +112,8 @@ mod population;
 pub mod sleep;
 #[path = "host_spawner.rs"]
 pub(crate) mod spawner;
+#[path = "host_shut.rs"]
+mod shut;
 #[path = "host_snag.rs"]
 mod snag;
 #[path = "host_swim.rs"]
@@ -157,7 +159,7 @@ pub use portal::realm::Ring;
 #[cfg(test)]
 pub(crate) use portal::dungeonometer::beside_consulate;
 pub use portal::{
-    gate_node_id, rest_text, DoorEnd, DoorLook, Doorway, Passage, TravelNode, ATTUNE_M, DOOR_AHEAD_M,
+    gate_node_id, rest_text, DoorEnd, DoorLook, Doorway, TravelNode, ATTUNE_M, DOOR_AHEAD_M, TO_GRAVE,
     GATE_HERE_M, HERE_M,
 };
 pub use books::Books;
@@ -282,6 +284,10 @@ pub struct Kit {
     /// stands they are Tether-Fractured (host_death.rs).
     #[serde(default)]
     pub gravestone: Option<solvane_rules::death::Gravestone>,
+    /// Copper owed to each wizard who opened a gate to it on credit (a person's id).
+    /// Mutate only via host_grave_gate.rs.
+    #[serde(default)]
+    pub gate_debts: std::collections::BTreeMap<String, u64>,
     /// Abilities whose level is reached but not yet learned from a hall
     /// master (host_services.rs). Learn only via Host::learn_ability outside the private bench.
     #[serde(default)]
@@ -314,6 +320,7 @@ impl Kit {
             owed_runes: Default::default(),
             bars: Default::default(),
             gravestone: None,
+            gate_debts: Default::default(),
             untrained: Default::default(),
             illusion: None,
             home_stone_ready_s: 0.0,
@@ -669,6 +676,9 @@ pub enum Event {
         person: String,
         offer: solvane_rules::services::Offer,
         paid: u64,
+        /// Copper it was given on credit for.
+        #[serde(default)]
+        owed: u64,
         morning: bool,
     },
     /// A town service was turned down; a line for the player says why.
@@ -2112,11 +2122,6 @@ impl Host {
             Intent::Trade(op) => self.trade(who, op),
             Intent::Service(op) => self.serve(who, op),
             Intent::HomeStone | Intent::StepIntoPicture(_) => self.use_kept(who, &intent),
-            Intent::OpenPassage { person, to, price } => {
-                if let Err(why) = self.open_passage(who, &person, &to, price) {
-                    self.emit(Event::ServiceRefused { who, why });
-                }
-            }
             Intent::Exchange(op) => self.exchange_op(who, op),
             Intent::DropItem { from, id, count } => self.drop_item(who, from, id, count),
             Intent::PickUp { id } => self.pick_up(who, id),
@@ -2638,6 +2643,12 @@ impl Host {
 
     /// What Engine should do with a mob now (`dt`: this frame's seconds).
     pub fn mob_order(&mut self, unit: UnitId, dt: f32) -> Option<MobOrder> {
+        let order = self.free_order(unit, dt)?;
+        Some(self.stopped_by_gate(unit, order, dt))
+    }
+
+    /// [`Self::mob_order`] as if every door stood open.
+    fn free_order(&mut self, unit: UnitId, dt: f32) -> Option<MobOrder> {
         let respawned = if let Some(i) = self.respawned.iter().position(|u| *u == unit) {
             self.respawned.swap_remove(i);
             true
@@ -2787,6 +2798,7 @@ impl Host {
         self.flight_tick();
         let pets = self.pet_feet();
         self.fight.step();
+        self.keep_behind_gates();
         self.room_tick();
         self.pets_chase(pets);
         self.riding_tick();
@@ -2874,7 +2886,10 @@ impl Host {
                 }
                 let stealth = self.fight.status_stat(*pu, Stat::Stealth);
                 let r = self.notice_radius(m, *level, stealth);
-                if r > 0.0 && self.fight.distance(m.unit, *pu) <= r && self.fight.sees(m.unit, *pu)
+                if r > 0.0
+                    && self.fight.distance(m.unit, *pu) <= r
+                    && self.fight.sees(m.unit, *pu)
+                    && !self.gate_between(m.feet, self.players[who].feet)
                 {
                     sighted.push((m.unit, m.faction.clone(), *who, *pu, r));
                 }
@@ -2942,7 +2957,7 @@ impl Host {
                 } else {
                     camp || flat::dist(o.feet, me.feet) <= link
                 };
-                if linked {
+                if linked && !self.gate_between(me.feet, o.feet) {
                     out.push((o.unit, who));
                 }
             }
@@ -2956,6 +2971,7 @@ impl Host {
     fn leash(&mut self, now: f32) {
         let l = &self.rules.ai.leash;
         let (mut give_up, mut lost) = (vec![], vec![]);
+        let shut_off = self.shut_off(now);
         self.mobs.each_awake(|m| {
             let u = self.fight.unit(m.unit);
             if m.returning && u.alive() {
@@ -2980,7 +2996,7 @@ impl Host {
             let too_far = if m.seabed { distance > l.seabed } else { distance > l.outdoor && calm };
             // (A guard done with a rat chased nobody the players know.)
             let chased = u.target().is_some_and(|t| self.fight.unit(t).side() == Side::Players);
-            let trapped = u.target().is_some_and(|t| {
+            let trapped = shut_off.contains(&m.unit) || u.target().is_some_and(|t| {
                 self.routes.stranded(m.unit, self.fight.unit(t).pos())
                     && !self.fight.sees(m.unit, t)
             });

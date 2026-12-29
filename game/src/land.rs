@@ -559,7 +559,7 @@ impl LandLoader {
                 .map_err(|_| {
                     EngineError::InvalidValue("the land loading thread panicked".into())
                 })??;
-            self.models = Some(Models { crowns: p.models.crowns, ..Models::default() });
+            self.models = Some(Models { crowns: p.models.crowns, low: p.models.low, ..Models::default() });
             let one_by_one = p.models.sets.into_iter().flat_map(|(name, tree, set)| {
                 set.into_iter().map(move |(levels, footing)| (name.clone(), tree, levels, footing))
             });
@@ -1489,6 +1489,7 @@ impl Looks {
 #[derive(Clone, Default)]
 pub struct Models {
     crowns: foliage::CrownMap,
+    low: foliage::LowMap,
     trees: BTreeMap<String, Vec<LodId>>,
     rocks: BTreeMap<String, Vec<LodId>>,
     footing: BTreeMap<LodId, Footing>,
@@ -1754,15 +1755,19 @@ pub fn sprig_kind(shrub: &str) -> &'static str {
 
 /// The tree and rock models (name, tree or rock, the LOD levels of each
 /// variant), made on every core; no `World` needed.
-fn generate_models(crowns: &mut foliage::CrownMap) -> EngineResult<ModelSets> {
+fn generate_models(crowns: &mut foliage::CrownMap, low: &mut foliage::LowMap) -> EngineResult<ModelSets> {
     let mut out = vec![];
     for (name, variants) in plant_variants()? {
         if let Some(crown) = variants.iter().find_map(TreeModel::far_foliage) {
             crowns.insert(name, crown);
         }
+        if is_shrub(name) || name == "fern" {
+            foliage::add_low(low, name, &variants);
+        }
         add_plant_models(&mut out, name, &variants);
     }
     for (name, variants) in understory::models()? {
+        foliage::add_low(low, name, &variants);
         add_plant_models(&mut out, name, &variants);
     }
     out.push(giants::models(crowns)?);
@@ -1986,6 +1991,11 @@ fn more_trees() -> EngineResult<Vec<(&'static str, Vec<TreeModel>)>> {
     ])
 }
 
+/// The kinds a region's `shrub` can be.
+fn is_shrub(name: &str) -> bool {
+    matches!(name, "shrub" | "dry_shrub" | "rust_shrub" | "heath_shrub" | "char_shrub")
+}
+
 fn add_plant_models(out: &mut ModelSets, name: &str, set: &[TreeModel]) {
     let footing = |t: &TreeModel| understory::footing(name, t).unwrap_or_else(|| match name {
         // One steps over a log (and the trunk solid is upright).
@@ -2020,7 +2030,7 @@ fn add_plant_models(out: &mut ModelSets, name: &str, set: &[TreeModel]) {
     ));
     // The low sprigs over the open ground (recipe `sprigs`) are the
     // region's shrubs, shrunk: ground cover, drawn only near.
-    if matches!(name, "shrub" | "dry_shrub" | "rust_shrub" | "heath_shrub" | "char_shrub") {
+    if is_shrub(name) {
         let sprig = format!("sprig_{name}");
         out.push((
             sprig.clone(),
@@ -2195,13 +2205,14 @@ fn add_fallen(out: &mut ModelSets) -> EngineResult<()> {
 struct PreparedModels {
     sets: ModelSets<(PreparedMesh, f32)>,
     crowns: foliage::CrownMap,
+    low: foliage::LowMap,
 }
 
 fn prepare_models() -> EngineResult<PreparedModels> {
     let _timed = crate::loading::timeline::span("trees and rocks");
-    let mut crowns = foliage::CrownMap::new();
+    let (mut crowns, mut low) = (foliage::CrownMap::new(), foliage::LowMap::new());
     let mut models = Vec::new();
-    for (name, tree, variants) in generate_models(&mut crowns)? {
+    for (name, tree, variants) in generate_models(&mut crowns, &mut low)? {
         let mut prepared = Vec::with_capacity(variants.len());
         for (levels, footing) in variants {
             let meshes = levels
@@ -2212,7 +2223,7 @@ fn prepare_models() -> EngineResult<PreparedModels> {
         }
         models.push((name, tree, prepared));
     }
-    Ok(PreparedModels { sets: models, crowns })
+    Ok(PreparedModels { sets: models, crowns, low })
 }
 
 /// Engine place of a model piece (a tree or a rock).
@@ -4674,9 +4685,14 @@ impl WorldGenerator for Land {
             .reduce(f32::min)
     }
 
-    fn far_foliage(&self, x: f32, z: f32, height: f32, green: f32) -> Option<engine::stream::FarFoliage> {
+    fn far_foliage(&self, x: f32, z: f32, height: f32, _green: f32) -> Option<engine::stream::FarFoliage> {
         let _kept = self.remember();
-        self.distant_cover(x, z, height, green)
+        self.distant_cover(x, z, height)
+    }
+
+    fn low_cover(&self, x: f32, z: f32, height: f32, _green: f32) -> Option<engine::stream::FarFoliage> {
+        let _kept = self.remember();
+        self.low_plants(false, x, z, height)
     }
 
     fn ground_cover(&self, x: f32, z: f32) -> Option<GroundCover> {
@@ -6144,6 +6160,63 @@ mod tests {
                 "{entry} ignores the excavation"
             );
         }
+    }
+
+    /// The Valen itself, where it runs fast: it takes a swimmer who does
+    /// nothing down its course, and one who swims against it gets up it.
+    #[test]
+    #[ignore = "slow: builds Veridia and a live water window"]
+    fn the_valen_carries_a_swimmer_who_can_still_swim_up_it() {
+        use engine::water::{HeightMapTerrain, Water, WaterRegion};
+        const CARRIED_MPS: f32 = 1.5;
+        let data = solvane_base::repo::data();
+        let land = game_continent(&data, game_area().unwrap(), 8.).unwrap();
+        let mid = Vec2::new(-1097., -773.);
+        let (lo, hi) = (mid - Vec2::splat(64.), mid + Vec2::splat(64.));
+        let mut water = Water::new(
+            WaterRegion::new(lo, hi, 1., 0., 500.),
+            &HeightMapTerrain(|x, z| land.height(x, z)),
+        );
+        water.fill_channels(
+            |x, z| land.water_level(x, z),
+            |x, z, level| land.perennial_channel(x, z, level),
+        );
+        water.set_open_edges(|x, z| land.water_level(x, z));
+        for source in river_sources(&land, lo, hi) {
+            water.add_source(source);
+        }
+        for _ in 0..300 {
+            water.update(1. / 30.);
+        }
+        // The middle of the river near there, deep enough to swim.
+        let deep = |x: f32, z: f32| land.water_level(x, z).map_or(0., |l| l - land.height(x, z));
+        let at = (-20..=20)
+            .flat_map(|i| (-20..=20).map(move |j| mid + Vec2::new(i as f32, j as f32)))
+            .max_by(|a, b| deep(a.x, a.y).total_cmp(&deep(b.x, b.y)))
+            .unwrap();
+        let level = land.water_level(at.x, at.y).unwrap();
+        assert!(deep(at.x, at.y) > 1.5, "no deep water at {at}");
+        let mut world = World::new();
+        world.set_water(Some(water));
+        let ways = [0.0, 3.0].map(|swims: f32| {
+            let me = world.spawn_pivot(Place::new(at.x, level - 1.35, at.y));
+            let spec = Character::default();
+            let swim = Swim { carried_mps: CARRIED_MPS, ..Swim::for_height(spec.height) };
+            world.add_character(me, spec.swim(swim)).unwrap();
+            let mut along = 0.;
+            for _ in 0..240 {
+                let feet = world.character(me).unwrap().feet;
+                let runs = world.water_current_at(feet.x, feet.y, feet.z).normalize_or_zero();
+                world.walk(me, -runs * swims).unwrap();
+                world.tick_physics(1. / 60.);
+                along += (world.character(me).unwrap().feet - feet).dot(runs);
+            }
+            eprintln!("swims {swims} m/s against it: {along:.1} m down the river in 4 s from {at}");
+            world.despawn(me);
+            along
+        });
+        assert!((3.0..6.1).contains(&ways[0]), "{ways:?}");
+        assert!(ways[1] < -3.0, "{ways:?}");
     }
 
     // The Valen used to break its banks at the Watch Road bridge and

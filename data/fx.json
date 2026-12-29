@@ -1,5 +1,5 @@
 {
-  "note": "Shared spell timelines in game/assets/fx. Looks come from the effects an ability combines, never from an ability's or a status's own id (Arnd 2026-12-20: an ability is a combination of effects; one use-ability path, so presentation follows the effects too). The delivery supplies the cast and flight: summons by pet kind, damage by its type (weapon shots at range by `shots`), caster pulses by kind, a hostile spell without damage by its `school` else hex, a cleanse by `cleanse`. Each status shows on its recipient by its control, tags, damage or healing over time, a timed pulse round its holder (`fields`), its stat changes (`mods`, first rule that a change meets), its procs (`procs`) and an absorb (`shield`). A rule whose look is empty keeps that effect quiet on purpose. See game/assets/fx/README.md.",
+  "note": "Shared spell timelines in game/assets/fx. Looks come from the effects an ability combines, never from an ability's or a status's own id (Arnd 2026-12-20: an ability is a combination of effects; one use-ability path, so presentation follows the effects too). The delivery supplies the cast and flight: summons by pet kind, damage by its type (weapon shots at range by `shots`), caster pulses by kind, a hostile spell without damage by its `school` else hex, a cleanse by `cleanse`. Each status shows on its recipient by its control, tags, damage or healing over time, a timed pulse round its holder (`fields`), its stat changes (`mods`, first rule that a change meets), its procs (`procs`) and an absorb (`shield`). A rule whose look is empty keeps that effect quiet on purpose. A look that stays (a toggle, a status longer than `lasting.from_s`, or one renewed for that long) shows in full for `moment_s` and settles to `hint`, which all settled looks of a body share; `kept` tags warn and stay in full. See game/assets/fx/README.md.",
   "levels": [1, 60],
   "power": [1.0, 1.65],
   "moments": {
@@ -118,6 +118,7 @@
     ["shrink", "aura_illusion"]
   ],
   "shield": "aura_ward",
+  "lasting": {"from_s": 60, "moment_s": 2.5, "settle_s": 1.5, "hint": 0.15, "kept": ["enrage", "phase"]},
   "ticks": {
     "fire": "tick_fire",
     "cold": "tick_frost",

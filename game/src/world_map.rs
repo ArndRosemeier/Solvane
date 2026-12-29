@@ -956,6 +956,9 @@ fn scale_step(mpu: f32) -> f32 {
 /// The minimap's zoom steps: metres from its middle to its rim.
 const MINI_RADII_M: [f32; 3] = [140.0, 260.0, 480.0];
 const MINI_RADIUS: f32 = 88.0;
+/// How far the minimap reaches in from the right edge, its rim and the
+/// pointers on it included, in design units: the HUD beside it ends there.
+pub const MINIMAP_LEFT: f32 = 246.0;
 
 fn town_icon(kind: &str) -> String {
     if kind == "dungeon" {
@@ -2549,14 +2552,12 @@ mod tests {
             let hall = rules.hall_of(class).map(|(key, _)| key);
             MapPerson::new(&rules, &book, id, [0.0; 2], hall).unwrap()
         };
-        // Classify both kinds through their service data before any town has a keeper.
-        for service in ["way_keeper", "circle_keeper"] {
-            let mut keeper = book.person("bess_marlowe").unwrap().clone();
-            keeper.id = "test_keeper".into();
-            keeper.trade = None;
-            keeper.serves = Some(service.into());
-            assert_eq!(Role::of(&rules, &book, &keeper), Some(Role::GateKeeper));
-        }
+        // Classified through the service data.
+        let mut keeper = book.person("bess_marlowe").unwrap().clone();
+        keeper.id = "test_keeper".into();
+        keeper.trade = None;
+        keeper.serves = Some("way_keeper".into());
+        assert_eq!(Role::of(&rules, &book, &keeper), Some(Role::GateKeeper));
         let quest = pin("urda_redclay", "warrior");
         let merchant = pin("ghorza_ironhide", "warrior");
         let master = pin("captain_dorran_vell", "warrior");

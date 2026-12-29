@@ -19,11 +19,18 @@ pub(super) fn jump(world: &mut super::World, me: super::EntityId, jump: Jump) ->
     Ok(())
 }
 
+/// How fast a body moves by itself, without what the river does with it: a
+/// swimmer who only drifts is at rest, for the clips as for a cast.
+pub(super) fn through_water(state: &CharacterState) -> Vec3 {
+    state.velocity - state.carried
+}
+
 pub(super) fn report(feet: Vec3, state: CharacterState, platform_velocity: Vec3, step: Option<LadderStep>) -> Motion {
     Motion {
         feet: feet.to_array(),
         grounded: state.grounded,
-        velocity: (thirteenth_hour::walking_frame(state.up).inverse() * (state.velocity - platform_velocity)).to_array(),
+        velocity: (thirteenth_hour::walking_frame(state.up).inverse()
+            * (through_water(&state) - platform_velocity)).to_array(),
         swimming: state.swimming,
         under: state.head_under,
         climb: solvane_game::host::Climbing {
@@ -114,6 +121,57 @@ fn riding_is_neither_running_nor_a_fall() {
         .unit(hero)
         .cast_bar(host.fight().time())
         .is_none());
+}
+
+/// A river takes a swimmer along at half the speed they swim: a cast goes on
+/// while they drift, and against the current they still get up the river.
+#[test]
+fn a_river_carries_a_swimmer_and_breaks_no_cast() {
+    use engine::prelude::*;
+    use engine::water::{HeightMapTerrain, Water, WaterRegion};
+    use solvane_game::host::{Host, Kit, OpenGround};
+    use solvane_game::intent::Intent;
+
+    // 3 m of water that runs along +X, 4 mm down a metre.
+    let bed = |x: f32, _: f32| 3.0 - 0.004 * x;
+    let region = WaterRegion::new(Vec2::ZERO, Vec2::new(32.0, 4.0), 1.0, -4.0, 15.0);
+    let mut water = Water::new(region, &HeightMapTerrain(bed));
+    water.fill_channels(|x, z| Some(bed(x, z) + 3.0), |_, _, _| true);
+    let mut world = World::new();
+    world.set_water(Some(water));
+    let from = Vec3::new(6.0, 4.6, 2.0);
+    let me = world.spawn_pivot(Place::new(from.x, from.y, from.z));
+    world.add_character(me, crate::walker(1.0)).unwrap();
+    let mut host = Host::new(crate::test_rules(), OpenGround, "River", vec![]);
+    let kit = Kit::new("shaman", "orc", 16);
+    let who = host.join_as("Ava", kit, from.to_array(), 270.0).unwrap();
+    let hero = host.player(who).unwrap().unit;
+    let mut go = |host: &mut Host, frames: usize| {
+        for _ in 0..frames {
+            let way = Vec3::from_array(host.move_order(who).unwrap().velocity);
+            world.walk(me, way).unwrap();
+            world.tick_physics(1.0 / 60.0);
+            let state = world.character(me).unwrap();
+            assert!(state.swimming);
+            host.report_motion(who, report(state.feet, state, Vec3::ZERO, None));
+        }
+        world.character(me).unwrap()
+    };
+    go(&mut host, 60);
+    host.apply_intent(who, Intent::UseAbility("call_spirit_wolf".into()));
+    let before = go(&mut host, 1);
+    let after = go(&mut host, 60);
+    let drift = after.feet.x - before.feet.x;
+    assert!((1.3..1.55).contains(&drift), "drifted {drift} m in a second");
+    assert!(host.player(who).unwrap().speed_mps < 0.1);
+    assert!(host.fight().unit(hero).cast_bar(host.fight().time()).is_some());
+    // They look up the river: now they swim on, against it.
+    host.apply_intent(who, Intent::Move { forward: 1.0, right: 0.0 });
+    go(&mut host, 30);
+    let up = go(&mut host, 60).feet.x;
+    let up = up - go(&mut host, 60).feet.x;
+    assert!(up > 1.2, "only {up} m up the river in a second");
+    assert!(host.fight().unit(hero).cast_bar(host.fight().time()).is_none());
 }
 
 #[test]

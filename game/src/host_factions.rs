@@ -374,6 +374,7 @@ impl Host {
                     || !same_floor(a.2, b.2)
                     || !self.fight.foes(a.0, b.0)
                     || !self.fight.sees(a.0, b.0)
+                    || self.gate_between(a.2, b.2)
                 {
                     continue;
                 }

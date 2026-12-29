@@ -114,9 +114,9 @@ pub struct Doorway {
     /// The near end (in front of the caster) and the far end.
     pub near: DoorEnd,
     pub far: DoorEnd,
-    /// The caster or the player paying a keeper for this opening.
+    /// The caster or the player a keeper opened it for.
     pub by: Option<PlayerId>,
-    /// Destination node for a spell or city key for an embassy pair.
+    /// Destination node for a spell, city key for an embassy pair, or [`TO_GRAVE`].
     pub to: Option<String>,
     /// Host time it closes (`None`: never).
     pub until: Option<f32>,
@@ -153,16 +153,9 @@ mod embassy;
 pub mod dungeonometer;
 #[path = "host_realm.rs"]
 pub mod realm;
-
-/// A desk preview. Buying always rebuilds it on the host.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Passage {
-    pub to: String,
-    pub name: String,
-    pub price: u64,
-    pub open_s: f32,
-    pub not_now: Option<String>,
-}
+#[path = "host_keepers.rs"]
+mod keepers;
+pub use keepers::TO_GRAVE;
 
 /// The only two ways to authorize a temporary gate. No client-supplied endpoints.
 enum Access {
@@ -305,222 +298,6 @@ impl Host {
         to: &str,
     ) -> Result<(), Refused> {
         self.destination(who, self.node(network, to)?, Access::Spell)
-    }
-
-    fn public_station(
-        &self,
-        np: &solvane_rules::quests::Person,
-        network: TravelNetwork,
-    ) -> Result<&TravelNode, String> {
-        let id = np.station().ok_or_else(|| format!("{} has no station", np.id))?;
-        self.node(network, id)
-            .ok()
-            .filter(|node| !node.broken)
-            .ok_or_else(|| format!("{} needs a working station on this network at {id}", np.id))
-    }
-
-    /// Check the operator's list against this map before any town is streamed.
-    pub fn validate_passages(&self) -> Result<(), String> {
-        let book = self.quests().ok_or("missing quest book")?;
-        let mut crossings = Vec::new();
-        let mut occupied = std::collections::BTreeSet::new();
-        for np in &book.file.people {
-            if let Some(list) = &np.passages {
-                let gate = self
-                    .rules
-                    .service(np.serves.as_deref().unwrap_or_default())
-                    .ok()
-                    .and_then(|s| s.gate.as_ref())
-                    .ok_or_else(|| format!("no gate for {}", np.id))?;
-                let home = self.public_station(np, gate.network)?;
-                if !occupied.insert(&home.id) {
-                    return Err(format!("duplicate public keeper at {}", home.id));
-                }
-                let origin = if let Some(map) = &self.world_map {
-                    let from = map.places.iter()
-                        .find(|p| p.id == np.town && p.kind == "settlement")
-                        .and_then(|p| map.landmass(p.at))
-                        .ok_or_else(|| format!("{} needs a town on land", np.id))?;
-                    let kind = gate.network.place_kind();
-                    let [x, z, _] = crate::townsfolk::station_spot(np, map)
-                        .ok_or_else(|| format!("missing station {}", home.id))?;
-                    if !map.places.iter().any(|p| {
-                        p.id == home.id && p.at == home.at && Some(p.kind.as_str()) == kind
-                    }) || map.landmass(home.at) != Some(from)
-                        || map.landmass([x as f32, z as f32]) != Some(from)
-                    {
-                        return Err(format!("{} needs a station on the land of {}", np.id, np.town));
-                    }
-                    Some((map, from))
-                } else {
-                    None
-                };
-                for fare in &list.fares {
-                    let node = self.node(gate.network, &fare.to).map_err(|_| {
-                        format!("{} cannot serve {} on this map and network", np.id, fare.to)
-                    })?;
-                    if let Some((map, from)) = origin.filter(|_| !node.broken) {
-                        let to = map.landmass(node.at)
-                            .ok_or_else(|| format!("{} lands at sea", node.id))?;
-                        crossings.push((from, to));
-                    }
-                }
-            }
-        }
-        // Check both directions separately. Intermediate islands can relay a journey.
-        if let Some(map) = &self.world_map {
-            for reverse in [false, true] {
-                let mut reached = std::collections::BTreeSet::from([0]);
-                loop {
-                    let before = reached.len();
-                    for &(a, b) in &crossings {
-                        let (from, to) = if reverse { (b, a) } else { (a, b) };
-                        if reached.contains(&from) {
-                            reached.insert(to);
-                        }
-                    }
-                    if reached.len() == before {
-                        break;
-                    }
-                }
-                for place in map.places.iter().filter(|p| p.kind == "settlement") {
-                    if !map.landmass(place.at).is_some_and(|id| reached.contains(&id)) {
-                        let direction = if reverse { "from" } else { "to" };
-                        return Err(format!("no public route {direction} the land of {}", place.id));
-                    }
-                }
-            }
-        }
-        Ok(())
-    }
-
-    fn keeper_end(&self, at: [f32; 3], yaw: f32) -> Result<DoorEnd, String> {
-        let mut near = ahead(at, yaw);
-        near.at[1] = self.fixture_floor(near.at);
-        if !solvane_rules::fight::same_floor(at, near.at) || !self.fixture_clear(at, near.at) {
-            return Err("The opening is obstructed".into());
-        }
-        Ok(near)
-    }
-
-    pub(super) fn passage_quotes(
-        &self,
-        who: PlayerId,
-        np: &solvane_rules::quests::Person,
-        kind: &solvane_rules::services::ServiceKind,
-        at: [f32; 3],
-        modifier: f32,
-    ) -> Result<Vec<Passage>, String> {
-        let Some(gate) = &kind.gate else {
-            return Ok(vec![]);
-        };
-        let list = np.passages.as_ref().ok_or("No public routes")?;
-        self.public_station(np, gate.network)?;
-        if let Some(map) = &self.world_map {
-            let [x, z, _] = crate::townsfolk::station_spot(np, map).ok_or("No station")?;
-            if (at[0] - x as f32).hypot(at[2] - z as f32) > 0.1 {
-                return Err("The keeper is away from the station".into());
-            }
-        }
-        let p = &self.players[&who];
-        let unit = self.fight.unit(p.unit);
-        if !unit.alive()
-            || !p.feet.iter().chain(at.iter()).all(|v| v.is_finite())
-            || !self.fixture_clear(p.feet, at)
-        {
-            return Err("You cannot reach this gate".into());
-        }
-        let near = self.keeper_end(at, list.yaw_deg)?;
-        let busy = self.doorways().iter().any(|d| {
-            [d.near, d.far]
-                .iter()
-                .any(|end| super::interaction_distance(end.at, near.at) < DOOR_AHEAD_M)
-        });
-        list.fares
-            .iter()
-            .map(|fare| {
-                let node = self
-                    .node(gate.network, &fare.to)
-                    .map_err(Refused::message)?;
-                let price = if fare.sponsored {
-                    0
-                } else {
-                    self.rules.buy_price(u64::from(fare.copper), 1, modifier)
-                };
-                let not_now = match self.destination(who, node, Access::Keeper) {
-                    Err(why) => Some(why.message()),
-                    _ if unit.engaged() || unit.casting() => {
-                        Some("Finish fighting or casting first")
-                    }
-                    _ if busy
-                        || self
-                            .doorways()
-                            .iter()
-                            .any(|d| d.until.is_some() && d.to.as_ref() == Some(&fare.to)) =>
-                    {
-                        Some("A gate is already open")
-                    }
-                    _ if price > p.inventory.coin() => Some("You cannot pay for it"),
-                    _ => None,
-                };
-                Ok(Passage {
-                    to: fare.to.clone(),
-                    name: node.name.clone(),
-                    price,
-                    open_s: gate.open_s,
-                    not_now: not_now.map(str::to_owned),
-                })
-            })
-            .collect()
-    }
-
-    /// One public opening per fare. The payer never supplies a network, yaw, duration or coordinates.
-    pub(super) fn open_passage(
-        &mut self,
-        who: PlayerId,
-        person: &str,
-        to: &str,
-        price: u64,
-    ) -> Result<(), String> {
-        if self.is_mirror() {
-            return Err("Only the host can open a gate".into());
-        }
-        let desk = self.desk(who, person)?;
-        let quote = desk
-            .passages
-            .into_iter()
-            .find(|p| p.to == to)
-            .ok_or("No such route")?;
-        if let Some(why) = quote.not_now {
-            return Err(why);
-        }
-        if price != quote.price {
-            return Err("The fare has changed".into());
-        }
-        let np = self
-            .quests()
-            .and_then(|b| b.person(person))
-            .ok_or("No keeper")?;
-        let yaw = np.passages.as_ref().ok_or("No public routes")?.yaw_deg;
-        let near = self.keeper_end(self.quest_person(person).ok_or("No keeper")?, yaw)?;
-        let node = self
-            .travel_nodes()
-            .iter()
-            .find(|n| n.id == to)
-            .ok_or("No destination")?
-            .clone();
-        // All fallible checks precede payment. Registration and event delivery are infallible.
-        self.players
-            .get_mut(&who)
-            .unwrap()
-            .inventory
-            .apply(
-                self.rules,
-                solvane_rules::inventory::ItemOp::Pay(quote.price),
-            )
-            .map_err(|_| "You cannot pay for it")?;
-        self.open_timed(who, near, &node, quote.open_s);
-        Ok(())
     }
 
     /// The fight's casts of portal spells: channel, open or fizzle.

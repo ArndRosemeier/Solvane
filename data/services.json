@@ -1,15 +1,14 @@
 {
-  "note": "Town services (thread 'Discuss trainers, banker and innkeepers', Arnd 2026-12-12): what a named person with `serves` (world/<continent>/quests.json people) does for a player standing near. Prices are economy.json prices at the player's level, moved by the person's faction like a vendor's (economy.json price_mods). The inn's room and the grave-keeper's recall are death.json recoveries. No rested XP (Arnd: not an always-on MMO). Data wins over the bible.",
+  "note": "Town services (thread 'Discuss trainers, banker and innkeepers', Arnd 2026-12-12): what a named person with `serves` (world/<continent>/quests.json people) does for a player standing near. Prices are economy.json prices at the player's level, moved by the person's faction like a vendor's (economy.json price_mods). The inn's room and the grave-keeper's recall are death.json recoveries. A wizard's gate to one's gravestone costs `grave_copper` for everybody, on credit if the purse is too light, and nobody gets a second one from the same wizard before it is paid (Arnd, 2026-12-29). No rested XP (Arnd: not an always-on MMO). Data wins over the bible.",
   "kinds": {
     "way_keeper": {
       "name": "Way-Spire Wizard",
-      "offers": [],
-      "gate": { "network": "way_spires", "open_s": 30.0 }
-    },
-    "circle_keeper": {
-      "name": "Star-Circle Druid",
-      "offers": [],
-      "gate": { "network": "star_circles", "open_s": 30.0 }
+      "offers": [
+        "grave_gate",
+        "settle_gate",
+        "passage"
+      ],
+      "gate": { "network": "way_spires", "open_s": 30.0, "grave_copper": 100 }
     },
     "innkeeper": {
       "name": "Innkeeper",

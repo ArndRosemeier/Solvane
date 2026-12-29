@@ -385,14 +385,15 @@ fn charm_attacks_leave_the_caster_on_every_victims_list() {
             assert!(f.command_pet(me, PetCommand::Attack));
         }
         assert_eq!(f.unit(first).target(), Some(pet));
-        assert_eq!(f.unit(first).threat_on(me), 1.);
+        let share = rules().combat.threat_pet_share;
+        assert_eq!(f.unit(first).threat_on(me), share);
         // A different victim, hit without an order, gets the same fallback.
         f.aggro(second, pet);
         f.set_threat(second, me, 0.);
         for _ in 0..2 {
             f.add_threat(second, pet, 10.);
         }
-        assert_eq!(f.unit(second).threat_on(me), 1.);
+        assert!((f.unit(second).threat_on(me) - 20. * share).abs() < 1e-3);
         assert_eq!(f.unit(second).threat_on(pet), 21.);
         f.clear_target(me);
         let left = f.charm_remaining(pet).unwrap();

@@ -222,6 +222,7 @@ impl OverlandStreamer {
                                     p,
                                     &continent,
                                     planner.guidelines().life(),
+                                    planner.guidelines().field(),
                                     rules,
                                 )
                                 .and_then(|camp| worker.prepare(camp))

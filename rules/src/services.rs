@@ -26,6 +26,12 @@ pub enum Offer {
     Bank,
     /// Teaches class abilities.
     Train,
+    /// Opens a gate to the player's gravestone, on credit if need be (a wizard at a Way-Spire).
+    GraveGate,
+    /// Pays that wizard what a gate on credit still costs.
+    SettleGate,
+    /// Opens the one free way the wizard keeps open for everyone.
+    Passage,
 }
 
 impl Offer {
@@ -34,8 +40,19 @@ impl Offer {
         match self {
             Offer::Room => Some(Recover::InnRest),
             Offer::Recall => Some(Recover::GraveKeeper),
-            Offer::Bind | Offer::Meal | Offer::Bank | Offer::Train => None,
+            Offer::Bind
+            | Offer::Meal
+            | Offer::Bank
+            | Offer::Train
+            | Offer::GraveGate
+            | Offer::SettleGate
+            | Offer::Passage => None,
         }
+    }
+
+    /// Whether only a public gate's keeper offers it ([`PublicGate`]).
+    pub fn of_a_gate(self) -> bool {
+        matches!(self, Offer::GraveGate | Offer::SettleGate | Offer::Passage)
     }
 }
 
@@ -46,7 +63,19 @@ pub struct ServiceKind {
     pub offers: Vec<Offer>,
     /// Dedicated public operator. The network and opening time belong to the service.
     #[serde(default)]
-    pub gate: Option<crate::data::PortalFx>,
+    pub gate: Option<PublicGate>,
+}
+
+/// What a public keeper's doorways are like.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct PublicGate {
+    /// The network of the node they stand at.
+    pub network: crate::data::TravelNetwork,
+    /// Seconds a doorway stays open.
+    pub open_s: f32,
+    /// Copper for a gate to one's gravestone: the same for everybody at every level.
+    pub grave_copper: u64,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -169,7 +198,7 @@ impl Rules {
     }
 
     /// The list price of an offer at `level` (copper; before the person's
-    /// faction moves it). Free offers cost 0.
+    /// faction moves it). Free offers cost 0. A gate's price is its keeper's ([`PublicGate`]).
     pub fn offer_price(&self, offer: Offer, level: u32) -> Result<u64, LoadError> {
         match (offer.recovery(), offer) {
             (Some(how), _) => self.recovery_price(how, level),
@@ -231,13 +260,14 @@ impl Rules {
                 if gate.network.place_kind().is_none()
                     || !gate.open_s.is_finite()
                     || gate.open_s <= 0.0
-                    || !s.offers.is_empty()
-                    || matches!(k.as_str(), "trainer" | "banker")
+                    || gate.grave_copper == 0
+                    || s.offers.is_empty()
+                    || !s.offers.iter().all(|o| o.of_a_gate())
                 {
                     return e(format!("invalid public gate service {k}"));
                 }
-            } else if s.offers.is_empty() {
-                return e(format!("`{k}` offers nothing"));
+            } else if s.offers.is_empty() || s.offers.iter().any(|o| o.of_a_gate()) {
+                return e(format!("`{k}` offers nothing, or a gate without being its keeper"));
             }
         }
         Ok(())

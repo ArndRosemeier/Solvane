@@ -185,6 +185,11 @@ pub(super) fn range(name: &str) -> Option<[f32; 3]> {
     plant(name).map(|p| p.range)
 }
 
+/// The size of a wild plant against life (1 for any other model).
+pub(super) fn size(name: &str) -> f32 {
+    plant(name).map_or(1., |p| p.size)
+}
+
 /// Flowers cast shadows near by only, and bushes not from afar, where they
 /// are a few pixels: there are thousands of both, and shadows are the
 /// dearest part of drawing them. Trees keep theirs.

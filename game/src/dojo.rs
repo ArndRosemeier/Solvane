@@ -423,6 +423,7 @@ fn draw_run(
         crate::bodies::moves::recoil(world, &bodies, host.fight(), fe)?;
         landed(world, &run.dummies, &mut run.numbers, fe)?;
     }
+    fx.settle(world, run.now)?;
     for n in &mut run.numbers {
         n.age += dt;
     }

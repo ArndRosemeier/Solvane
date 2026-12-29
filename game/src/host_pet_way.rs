@@ -2,7 +2,8 @@
 //! goes straight at its foe or to its owner's side, as ever, but it never steps off the floor it
 //! is on into a drop that leads nowhere (off a bridge into the sea). There it takes the way the
 //! walkers' maps know, down a stair and along a gallery, and where they know none it comes
-//! across after a while, as mobs do ([`super::snag`]).
+//! across after a while, as mobs do ([`super::snag`]). A shut door stops it too: it comes back
+//! from a foe behind one ([`super::shut`]).
 
 use super::pet_ladder::walks;
 use super::{Avatar, Host, PlayerId, TAB_RANGE_M, TICK_HZ};
@@ -63,7 +64,7 @@ impl Host {
             let [x, z] = frame.to_world(side);
             [x, p.feet[1], z]
         });
-        sides.into_iter().find(|at| (floor(*at) - own).abs() < BESIDE_M).unwrap_or(p.feet)
+        sides.into_iter().find(|at| (floor(*at) - own).abs() < BESIDE_M && !self.into_gate(p.feet, *at)).unwrap_or(p.feet)
     }
 
     /// The place beside its charmer for a charmed mob that fights nobody.
@@ -99,6 +100,9 @@ impl Host {
     fn pet_routed(&mut self, id: UnitId, from: Pos, goal: Pos, step: f32, underground: bool) -> Pos {
         let next = self.routes.steer(id, from, walks(from, [goal[0], goal[2]], step), goal, underground);
         let to = walks(from, [next[0], next[2]], step);
+        if self.into_gate(from, to) {
+            return from;
+        }
         self.pet_floor(from, to, goal).map_or(from, |y| [to[0], y, to[2]])
     }
 
@@ -115,8 +119,8 @@ impl Host {
                 continue;
             }
             let Some((foe, goal)) = foe.filter(|_| self.fight.can_follow(id)).map(|t| (t, self.stands(t))) else {
-                // Thrown or frightened, it still stops at the edge.
-                if self.pet_floor(from, to, from).is_none() {
+                // Thrown or frightened, it still stops at the edge and at a shut door.
+                if self.pet_floor(from, to, from).is_none() || self.into_gate(from, to) {
                     self.fight.set_pos(id, from);
                 }
                 continue;
@@ -124,14 +128,16 @@ impl Host {
             let step = self.fight.speed(id) / TICK_HZ;
             // Leapt or pulled there: onto the floor its foe is on.
             if flat::dist(from, to) > step * 2.0 + 0.5 {
-                if self.pet_floor(from, to, goal).is_none() {
+                if self.into_gate(from, to) {
+                    self.fight.set_pos(id, from);
+                } else if self.pet_floor(from, to, goal).is_none() {
                     let y = self.fight.pet_water([to[0], goal[1], to[2]]).float;
                     let at = if (y - goal[1]).abs() < LEDGE_M { [to[0], y, to[2]] } else { from };
                     self.fight.set_pos(id, at);
                 }
                 continue;
             }
-            let lost = self.pet_floor(from, to, goal).is_none();
+            let lost = self.pet_floor(from, to, goal).is_none() || self.into_gate(from, to);
             if !lost && self.fight.in_range(id, foe) {
                 self.routes.clear(id);
                 self.pet_tries.content(id);
@@ -143,8 +149,21 @@ impl Host {
                 self.fight.set_pos(id, at);
             }
             if self.pet_tries.since(id, self.fight.unit(id).pos(), self.time_s()) > TO_FOE_S {
-                self.pet_comes_across(id, goal);
+                if self.gate_between(self.fight.unit(id).pos(), goal) {
+                    self.pet_turns_back(id);
+                } else {
+                    self.pet_comes_across(id, goal);
+                }
             }
+        }
+    }
+
+    /// A shut door keeps it from its foe: back to its owner, who can send it again.
+    pub(super) fn pet_turns_back(&mut self, id: UnitId) {
+        self.routes.clear(id);
+        self.pet_tries.content(id);
+        if let Some(owner) = self.fight.unit(id).owner() {
+            self.fight.command_pet(owner, PetCommand::Follow);
         }
     }
 
@@ -208,7 +227,7 @@ impl Host {
         let to = walks(from, [place[0], place[2]], step);
         // A charmed mob's own body finds its way (`Host::mob_order`).
         let walks_itself = self.mobs.contains_key(&id);
-        if !walks_itself && (self.routes.active(id) || self.pet_floor(from, to, place).is_none()) {
+        if !walks_itself && (self.routes.active(id) || self.pet_floor(from, to, place).is_none() || self.into_gate(from, to)) {
             let at = self.pet_routed(id, from, place, step, false);
             self.fight.set_pos(id, at);
             if self.pet_tries.since(id, at, self.time_s()) > TO_OWNER_S {

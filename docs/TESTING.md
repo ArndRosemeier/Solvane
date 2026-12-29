@@ -260,7 +260,7 @@ level 10 (`Kit::default()`), muted, on default settings, keeping no options or s
 | `items` | A one-hit gnoll before the player, its loot (seeded rare mace), the inventory screen, the weapon in hand. | `items_check.rs` |
 | `hud` | Three companions and three Redjaws; target, tab, fight; opens the first companion's orders panel at 6 s; a ranger companion burns the target (its debuff row); checks the HUD had all it draws. | `hud_check.rs` |
 | `portal` | A wizard who knows the West Way-Spire opens a portal there and walks through. `SOLVANE_PORTAL_SIDE=back` walks round the doorway and looks from behind. | `main.rs`, `portals.rs` |
-| `passage` | Give it an isolated `SOLVANE_SAVES` directory and leave `SOLVANE_START` unset. A new level-one goblin warrior starts at home, goes to Ell Quayside at the exterior Way-Spire and buys passage to Valenport. Allow 960 frames. Check `passage_copper`, `portal_step` 3 and the far-side floor and movement checks. | `main.rs` |
+| `passage` | Give it an isolated `SOLVANE_SAVES` directory and leave `SOLVANE_START` unset. A new level-one goblin warrior starts at home, goes to Ell Quayside at the exterior Way-Spire and takes the free way to Verdant Landing. Allow 960 frames. Check `portal_step` 3 and the far-side floor and movement checks. | `main.rs` |
 | `painting` | With the dungeonometer in the bags up to a picture of the Grand Athenaeum, into it and out at the place it shows. Start with `SOLVANE_START=cinderwick`; `SOLVANE_PAINTING=<id>` names the picture (the Sky-Roost). | `picture_check.rs` |
 | `gate` | A GM opens the Gate to a line of `data/world/veridia/destinations.json` (`SOLVANE_GATE_TO=<id>`, default `oakhaven`) and walks through. `SOLVANE_GATE_SINK=<m>`: the far door that deep. | `gate.rs` |
 | `inn` | Needs `SOLVANE_START=<town>:inn` (or another open house). Allow 720 frames. The demo sends the same explicit door request as the interact key, as does the hollow walk. Check `hinged_doors_opened`, `walked in (m past the door)` and the floor check after crossing. | `main.rs` |
@@ -914,6 +914,18 @@ same. A failure names its seed: `FUZZ_SEED=4 FUZZ_TELL=1` plays it again and pri
 everyone does. `FUZZ_SEEDS` and `FUZZ_TICKS` play more and longer (12 seeds take about a minute
 over the relay and five to ten on the server). Run it after a change to the fight, to what
 travels to guests or to the save. New state guests need goes into `facts` there.
+
+### Four friends on the real server
+
+`cargo test -p solvane_game --test real_server -- --ignored --nocapture` (about 6 minutes) starts
+`solvane --server` as a program of its own and plays on it with four friends without a picture:
+another version and a fifth player are refused, they walk, fight, travel together and apart, die,
+find their graves, leave, come back, crash, and the server is closed and started again.
+`ROUNDS` says how many stops they make. Run it before a release that friends will play together.
+
+The complete game as a guest on such a server, on this machine:
+`SOLVANE_MUTE=1 SOLVANE_COOP=visit-addr:127.0.0.1:<port> SOLVANE_PLAY=<name> SOLVANE_SAVES=<folder>`
+(the character must be there: a guest brings one).
 
 ### Temporary demo guest
 

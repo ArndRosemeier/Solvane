@@ -89,9 +89,10 @@ pub struct GameServer {
 
 impl GameServer {
     /// A server for a game of version `build`, open to nobody yet.
+    /// `max_players`: the most in the world, the one at the screen included.
     pub fn new(build: &str, max_players: usize) -> Self {
         let mut settings = Settings::new(build);
-        settings.max_players = max_players;
+        settings.max_players = max_players.saturating_sub(1);
         GameServer {
             server: Server::new(Net::Memory(memory::network()), settings),
             seats: Seats::default(),
@@ -106,6 +107,7 @@ impl GameServer {
     /// every player is a client, and the lobby counts only them.
     pub fn standalone(mut self) -> Self {
         self.standalone = true;
+        self.server.take_one_more();
         self
     }
 

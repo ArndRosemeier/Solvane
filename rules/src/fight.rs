@@ -73,6 +73,8 @@ use threat::ThreatChange;
 pub use pet_orders::{PetCommand, PetStance};
 
 #[cfg(test)]
+mod pet_measure;
+#[cfg(test)]
 mod pet_tests;
 #[cfg(test)]
 mod world_only_tests;
@@ -1366,6 +1368,7 @@ impl<'r> Fight<'r> {
     // Keep a fallen foe's threat until the host awards kill credit. Its
     // summon, on the other hand, must leave combat immediately.
     fn mark_dead(&mut self, id: UnitId) {
+        self.leave_quarrels(id);
         self.alive_units.remove(&id);
         if let Some(pet) = self.units[id].pet.take() {
             self.dismiss_pet(pet);
@@ -2940,7 +2943,9 @@ impl<'r> Fight<'r> {
         }
         if th.taunt {
             self.record_threat(target, user, ThreatChange::Taunt);
-            self.set_target(target, user);
+            if self.taunt_turns(target, user) {
+                self.set_target(target, user);
+            }
         }
         if th.drop_pct > 0.0 {
             self.units[target].threat.reduce(user, th.drop_pct);
@@ -3502,6 +3507,10 @@ impl<'r> Fight<'r> {
     /// A charm ends (its time ran out, it broke, its owner fell): the mob
     /// is a foe again and, if its charmer still stands, turns on them.
     fn free_charmed(&mut self, id: UnitId) {
+        if self.units[id].charmed.is_none() {
+            return;
+        }
+        self.leave_quarrels(id);
         let Some(c) = self.units[id].charmed.take() else {
             return;
         };
@@ -3532,6 +3541,7 @@ impl<'r> Fight<'r> {
         if self.units[pet].charmed.is_some() {
             self.free_charmed(pet);
         } else {
+            self.leave_quarrels(pet);
             self.lay_dead(pet);
         }
     }
@@ -3962,7 +3972,9 @@ impl<'r> Fight<'r> {
         self.units[user].metrics.damage_done += dealt as f64;
         self.units[target].metrics.damage_taken += dealt as f64;
         // Threat.
-        if !self.unnoticed(user) {
+        // Hitting back by itself while a pet fights is no attack its owner chose.
+        let reflex = ctx.auto && self.units[user].swings == Swings::Defend && self.pet_of(user).is_some();
+        if !self.unnoticed(user) && !reflex {
             let threat = self.damage_threat(user, dealt, ctx.threat_mult);
             self.add_threat(target, user, threat);
         }

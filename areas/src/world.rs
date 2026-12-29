@@ -78,6 +78,9 @@ pub struct WorldMap {
     /// beside the map).
     #[serde(skip)]
     valleys: Vec<crate::continent::valley::ValleySpec>,
+    /// Where its wars are fought (`fronts.json` beside the map).
+    #[serde(skip)]
+    war_ground: crate::fronts::WarGround,
 }
 
 #[derive(Debug, Clone, Deserialize, engine_shelf::Keep)]
@@ -429,7 +432,15 @@ impl WorldMap {
         if path.exists() {
             map.valleys = crate::continent::valley::load(&path)?;
         }
+        if let Some(world) = path.parent() {
+            map.war_ground = crate::fronts::WarGround::new(&crate::fronts::Front::load_all(world, &map)?);
+        }
         Ok(map)
+    }
+
+    /// Where its wars are fought: nobody else lives or walks there.
+    pub fn war_ground(&self) -> &crate::fronts::WarGround {
+        &self.war_ground
     }
 
     /// The figures cut into its hillsides.

@@ -53,32 +53,22 @@ pub fn post_kind(post: &str) -> Option<(&str, usize)> {
     POSTS.contains(&kind).then_some((kind, n))
 }
 
-/// Direction from this keeper to the clear patch reserved for the doorway.
+/// A public keeper's doorway.
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct PassageList {
+pub struct GatePost {
+    /// Direction from the keeper to the clear patch reserved for it.
     pub yaw_deg: f32,
-    pub fares: Vec<Fare>,
+    /// The node of the one free way this keeper opens for everyone, if any: only where no
+    /// other public way leads. A physical node of the loaded map, never a GM destination.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
 }
 
-#[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct Fare {
-    /// A physical node in the loaded map. No GM destinations or coordinates.
-    pub to: String,
-    pub copper: u32,
-    /// Explicit opt-in so a mistyped zero cannot silently open a free route.
-    #[serde(default)]
-    pub sponsored: bool,
-}
-
-impl PassageList {
-    fn valid(&self) -> bool {
-        let mut seen = BTreeSet::new();
-        self.yaw_deg.is_finite() && !self.fares.is_empty() && self.fares.iter().all(|fare| {
-            (fare.copper == 0) == fare.sponsored && !fare.to.trim().is_empty()
-                && !fare.to.starts_with("gate:") && seen.insert(&fare.to)
-        })
+impl GatePost {
+    fn valid(&self, station: &str) -> bool {
+        self.yaw_deg.is_finite()
+            && self.to.as_deref().is_none_or(|to| !to.trim().is_empty() && !to.starts_with("gate:") && to != station)
     }
 }
 
@@ -113,7 +103,7 @@ pub struct Person {
     #[serde(default)]
     pub serves: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub passages: Option<PassageList>,
+    pub gate: Option<GatePost>,
     /// For a guild master: the hall they keep (`services.json` halls).
     #[serde(default)]
     pub hall: Option<String>,
@@ -171,14 +161,12 @@ impl Person {
                 LoadError(format!("person `{}`: a public keeper needs station:<node>", self.id))
             })?;
             if self.trade.is_some() || self.faction.is_some() {
-                return Err(LoadError(format!("person `{}`: a public keeper must be independent and sell only passage", self.id)));
+                return Err(LoadError(format!("person `{}`: a public keeper must be independent and do nothing but open gates", self.id)));
             }
-            if self.passages.as_ref().is_some_and(|list| {
-                list.valid() && list.fares.iter().all(|fare| fare.to != station)
-            }) {
+            if self.gate.as_ref().is_some_and(|gate| gate.valid(station)) {
                 return Ok(());
             }
-        } else if self.passages.is_none() {
+        } else if self.gate.is_none() {
             if self.town == "cinderwick" && self.post == "diving_society" && self.id=="tilda_tin" { return Ok(()); }
             if let Some(id) = self.underways() {
                 if self.town == "cinderwick" && self.id == id {
@@ -200,7 +188,7 @@ impl Person {
                 self.id, self.post
             )));
         }
-        Err(LoadError(format!("person `{}`: invalid or misplaced gate fares", self.id)))
+        Err(LoadError(format!("person `{}`: invalid or misplaced gate", self.id)))
     }
 
     /// An independent stall has no standing check. Both maps and refusals point there.

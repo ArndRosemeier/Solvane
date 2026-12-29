@@ -3,6 +3,127 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- **The Palace of the Thirteenth Hour** floats above Cinderwick. Ride the glowing wells to
+  meet Pella Butterwick, her ghostly household and the wizard who still sets a table for two.
+  Explore the glass galleries, walk the inverted arch and take on side rooms from level 6 to 60.
+- Level differences have a gentler effect on combat, rewards and aggro. Charm and mez can
+  break more often against stronger enemies. Freed pets remember their charmer, and enchanters
+  can root a pursuer.
+- Learning a power no longer opens the dojo. Right-click a power to practise it.
+
+## 1.039 (2026-12-29)
+
+- **Joining a friend's game**: a computer that is slow to load no longer says "The host did not answer" before it has
+  even asked. And when the server that introduces players to each other cannot be reached, a friend in the same house
+  still gets in.
+- For checks: `game/tests/real_server.rs` plays with four friends on the real server program.
+
+## 1.038 (2026-12-29)
+
+- **Arnd's server can check every new version** (issue #1150). It was measured: after a small change it compiles and tests
+  Solvane in 71 seconds. Once the helper in `tools/builder` runs there, `merge.py check` waits for its word instead of
+  building everything again, prints what failed, and says so and checks by itself when the server does not answer.
+
+## 1.037 (2026-12-29)
+
+- **What lasts no longer makes you glow** (Arnd, about a rune: "it also lets my character glow all the time"). Every look
+  that stays on a body, from a rune, worn gear, a toggle or a long buff, shows clearly for the first moments and then
+  settles to a hint. Several at once share that one hint, and in the dark it is turned down with the light, so it is no
+  brighter than by day. Short effects, warnings such as a boss's rage, and invisibility look as before.
+
+## 1.036 (2026-12-29)
+
+- **Playing with friends, checked before a game** (Arnd: "just want the game checked since so much has changed since my
+  last multiplayer check"):
+  - A friend could be thrown out of the game ("bad server data: bytes left over") when anybody near them, player, pet or
+    creature, moved at a crawl of less than 6 cm a second.
+  - A hosted world let in a fifth player. It takes the host and three friends, and a standalone server four players.
+  - A friend's cheat menu no longer offers the hour, the weather and the world events of a world that is not theirs.
+- The random party of the tests swims and dives, drops things and picks them up, opens doors and chooses masteries. Its
+  friends send what they do over the wire, leave, and come back with the character their own game saved.
+
+## 1.035 (2026-12-29)
+
+- **Battlefields are clear of outsiders** (Arnd: "In the fight area of the yeoman and cliff bandits, some level 36 mobs
+  are patrolling"). Nobody without a part in a war lives on its ground any more or walks over it: the field between the
+  two camps, and every picket, lookout, clash and grave in the country round it.
+- Pickets, clashes and lookouts of the high wars no longer stand on low land: soldiers of level 46 to 50 had posts in the
+  Suncoast Downs among the boars of level 6 to 10. Those of the Broken Wheel no longer reach into the Sundered Coast.
+- A patrol keeps to land of about its own level. Where a border jumps from level 10 to 36, the strong side no longer
+  sends its patrols across.
+
+## 1.034 (2026-12-29)
+
+- The list of changes is clean again: the merge of 1.032 left three stray lines in it.
+
+## 1.033 (2026-12-29)
+
+- **The great migration goes round towns and villages** (Arnd: "it was straight through a village"). The herd kept clear of
+  the houses in the middle only, while a village's farmsteads, paddocks and fields reach some 350 m farther out, a
+  town's over 500 m. Its way now keeps clear of all of that, over the whole width of the column, and of the walled and
+  hedged fields out in the country. So that a herd still turns up as often, it may pass a little farther from you, up to
+  420 m. The white stag keeps out of villages and their farms too.
+
+## 1.032 (2026-12-29)
+
+- Far land no longer looks bare, in any region: past the grass and the bushes the ground shows what really grows there,
+  with its own plants, colours and bare patches, and flat tufts stand on it out to 220 m.
+- The land round Valenport is planted more thickly: more grass, garrigue, broom and umbrella pines.
+
+## 1.031 (2026-12-29)
+
+- **The passage wizards open a gate to your gravestone** (Arnd: "I would like to give them a different task"). It costs
+  1 silver. If your purse is too light you get it on credit, once with each wizard: you owe it to that wizard, who opens
+  no other until you have paid, while the others still do. The gate comes out beside the stone, or on the nearest
+  firm ground if you fell into water or lava, and never behind a door that is shut. It stays open for 30 seconds, both
+  ways, and friends can follow.
+- Their old paid passages are gone, since the Circle of Nations in Cinderwick leads to the big cities for free. One way
+  stays, now free in both directions: between Cinderwick and Verdant Landing, which has no gate at the Circle.
+
+## 1.030 (2026-12-29)
+
+- **Two warnings in the terminal are gone** (Arnd: "had a warning in the terminal last run").
+  - The frost, scorch or crack a spell leaves on the ground now shows under whoever it hit, also under you. The game
+    looked for the ground from inside the body and found none, so the mark was left out ("frost bolt lost a layer").
+    Engine 0.634.
+  - Some lines of the log ("Your meditation ends.", "... went home", asking somebody to trade) were bright magenta: they
+    asked for a colour that does not exist. A log line can now only have one of the log's own colours.
+- The note under a Loom-Forged ware at a trader, and "has accepted this table" in a trade, are gold as meant and no longer
+  magenta.
+
+## 1.029 (2026-12-29)
+
+- **A shut door is shut for everybody** (Arnd, at the wicker gate of Barrow-Hill: "my pet had no problem going through
+  and mobs also reached me somehow"). While a dungeon's door or gate is shut, no mob and no pet goes through it or
+  through the wall beside it: not walking, not slipping, not leaping, and not on a game server either, where only the
+  player was held so far. Nobody notices you or calls others through it. A mob whose foe is behind one gives up and goes
+  home; a pet sent at somebody behind bars comes back to you. Once the door is open everybody passes as before.
+- A door that takes several cuts no longer sends out who sleeps behind it at the first one: they come when it opens.
+
+## 1.028 (2026-12-29)
+
+- **Your buffs stand to the left of the minimap** (Arnd: "my buff icons are buried behind the minimap"). The first is
+  right beside it and further ones go to the left, in a new row below when they would reach the target's frame.
+
+## 1.027 (2026-12-29)
+
+- **Sending pet after pet at a boss gets dangerous** (Arnd: "I want a small fraction of aggro towards my pet to be
+  transferred to the player, like 5%"). You now earn 5% of all the aggro your pet makes. When a pet dies, is sent away
+  or is replaced, part of the anger at it passes to you, and it doubles with every further pet. The second pet needs a
+  moment to pull a boss off you, the third much longer. A boss no longer walks home and forgets you when you summon a
+  new pet. Fights with one pet stay as they were against ordinary enemies. This counts for charmed creatures too, and
+  not even the Earth Elemental's taunt makes a boss forget the pets before it. Feigning death still does.
+- Hitting back by yourself while your pet fights no longer draws the enemy to you, unless you switched auto-attack on.
+
+## 1.026 (2026-12-29)
+
+- **Rivers carry you when you swim in them** (Arnd: "A river has a visual current but when i swim there that is not
+  felt"). You drift the way the water runs, at the surface and when you dive, at most at half your swimming speed, so
+  you always get back up the river. Where you can stand nothing pushes you, and lakes and the sea stay as they were.
+  Drifting counts as keeping still: it breaks no cast.
+
 ## 1.025 (2026-12-29)
 
 - **The trip through a painting is a real flight** (Arnd: "it does not look like travelling, it's standing still and

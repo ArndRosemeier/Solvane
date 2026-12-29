@@ -153,6 +153,11 @@ impl<S: Game, T: Transport> Server<S, T> {
         &self.settings
     }
 
+    /// Room for one player more: nobody plays in the server's own process.
+    pub fn take_one_more(&mut self) {
+        self.settings.max_players += 1;
+    }
+
     pub fn tick_count(&self) -> u64 {
         self.tick
     }

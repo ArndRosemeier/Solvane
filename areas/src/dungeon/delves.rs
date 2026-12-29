@@ -245,6 +245,14 @@ impl DoorwayFrame {
             self.opening_height_m + LEAF_EMBED_Y_M,
         )
     }
+
+    /// Width and height of the whole passage that is shut while the leaf is: the
+    /// masonry beside and above it reaches a little into the rock. `None` for a
+    /// gallery's rail, which leaves the air over it open.
+    pub fn shuts(&self) -> Option<[f32; 2]> {
+        let rail = self.opening_height_m <= GALLERY_RAIL_HEIGHT_M;
+        (!rail).then_some([self.carved_width_m + 1., self.carved_height_m + 1.])
+    }
 }
 
 /// Cantilevered masonry drop-in lip projecting horizontally into open air over

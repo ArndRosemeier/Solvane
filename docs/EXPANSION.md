@@ -11,14 +11,11 @@ keep their positions and visited map cells. Ships remain scenery.
 
 ### Getting there and home
 
-| Departure | Keeper beside the Way-Spire | Public destinations |
-| --- | --- | --- |
-| South of Valenport | Darra Coil | Cinderwick, Kraghold, Sylvaris, Verdant Rim |
-| West of Cinderwick | Ell Quayside | Valenport, Solkara, Kraghold |
-| West of Solkara | Tessar the Far-Sighted | Cinderwick, Verdant Rim, Sylvaris |
-| West of Kraghold | Siv Horn | Valenport (free), Cinderwick |
-| South of Sylvaris | Oris Reed | Valenport (free), Solkara |
-| West of Verdant Landing | Tal Glass | Valenport (free), Solkara |
+The gates of the Circle of Nations in Cinderwick lead to the big cities and back, free for all.
+Verdant Landing has none: there Tal Glass keeps a free way to Cinderwick open, and Ell Quayside
+at the Cinderwick Way-Spire one to Verdant Landing. The wizards at the Way-Spires (also Darra Coil
+south of Valenport, Tessar west of Solkara, Siv Horn west of Kraghold and Oris Reed south of
+Sylvaris) open gates to gravestones: see [Death and town services](../systems/SERVICES.md#a-gate-to-the-grave).
 
 ### Three journeys from the new landings
 
@@ -119,7 +116,7 @@ land outlines under `islands` and grow the bounds without moving the origin.
 Use `WorldMap::landmass` for connectivity and `WorldMap::shorelines` for
 terrain. Group roads on each landmass. Every inhabited island needs a working
 public route to and from the mainland, possibly through other islands.
-`Host::validate_passages` checks the network before play. The manual CI
+`Host::validate_keepers` checks the network before play. The manual CI
 selection `isle` checks the actual markets, bridge, starters and hollows.
 Rebake the atlas after a map edit with
 `cargo run --release -p solvane_game --example atlas`. The manual CI selection
@@ -158,39 +155,35 @@ Town planning and map validation both resolve these through `WorldMap::town_reci
 ### Public gates
 
 An illustrative entry for the `people` array of the map's `quests.json` follows.
-Replace both fictional place ids with real places on that map.
+Replace the fictional place ids with real places on that map.
 
 ```json
 {
   "id":"quay_wizard", "name":"Ell", "people":"human", "body":"f",
-  "town":"example_quay", "post":"station:example_home_spire", "hail":"Where to?",
+  "town":"example_quay", "post":"station:example_home_spire", "hail":"Died somewhere awkward?",
   "serves":"way_keeper",
-  "passages":{"yaw_deg":90,"fares":[{"to":"example_way_spire","copper":12}]}
+  "gate":{"yaw_deg":90,"to":"example_far_spire"}
 }
 ```
 
 Give every public keeper a neutral station outside the watch. The `town`
 selects the stream owner. The `station:` post names an actual local node.
 Use `Person::station` and `station_spot` to resolve the post. Omit the
-faction so even an enemy of the local watch can buy a return trip. Verify
+faction so even an enemy of the local watch can use the gate. Verify
 the guard clearance along the walk from the exit to the desk in both directions.
 
-Use `way_keeper` for Way-Spires or `circle_keeper` for Star-Circles. Reserve
-a level, clear approach in the authored direction (0 faces +Z, 90 faces +X).
-Walk the route in both directions before shipping a stop. A keeper needs at
-least one destination and cannot double as a trader. Each destination
-appears once. Paid fares have positive copper. Only an explicit
-`"sponsored": true` with zero copper opens a free gate.
-Only physical nodes in the corresponding network are eligible. Broken nodes
-stay visible with a refusal. GM destinations are excluded.
+Reserve a level, clear approach in the authored direction (0 faces +Z, 90 faces
++X). A keeper opens gates to gravestones and cannot double as a trader.
+`to` is only for an inhabited island that no gate of the Circle of Nations
+reaches: the keepers on both sides then name each other's node and hold that
+one way open for free. `Host::validate_keepers` refuses a map with an island
+nobody can reach or leave. Only physical nodes of the keeper's network are
+eligible, never a broken node or a GM destination.
 
-The desk shows a fare adjusted by the normal trade rules. Selecting it asks
-the host to open a gate. The host checks the keeper, reach, status, route,
-occupancy and current price again before taking copper. The fare buys **one
-public opening**, currently 30 seconds in `data/services.json`. Anyone there
-can walk through during that time. The buyer needs no prior attunement and
-the purchase itself grants none. Personal spells still require touching the
-node. A player's choice of destination never supplies a transform.
+The host checks the keeper, reach, status, way and room again before it opens
+**one public gate**, 30 seconds in `data/services.json`. Anyone there can walk
+through during that time. It grants no attunement: personal spells still
+require touching the node.
 
 ## Draft work for later
 

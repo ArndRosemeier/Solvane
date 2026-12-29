@@ -15,6 +15,7 @@ use super::{coins_left, first_name, rgb32, TradeUi, CELL_KEY};
 use crate::host::{Event, ExchangeOp};
 use crate::intent::{Intent, PlayerId};
 use crate::item_view::{rarity_rgb, Card, ExchangeView, OfferView};
+use crate::view::Tone;
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Vec2};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, Window};
@@ -53,13 +54,13 @@ pub fn exchange_line(
     ev: &Event,
     me: PlayerId,
     name: impl Fn(PlayerId) -> String,
-) -> Option<(String, &'static str)> {
+) -> Option<(String, Tone)> {
     match ev {
         Event::ExchangeAsked { from, to } if *to == me => {
-            Some((format!("{} would like to trade", name(*from)), "good"))
+            Some((format!("{} would like to trade", name(*from)), Tone::Reward))
         }
         Event::ExchangeAsked { from, to } if *from == me => {
-            Some((format!("You ask {} to trade", name(*to)), "quiet"))
+            Some((format!("You ask {} to trade", name(*to)), Tone::Quiet))
         }
         Event::Exchanged { players, gave } if players.contains(&me) => {
             let mine = usize::from(players[1] == me);
@@ -70,11 +71,11 @@ pub fn exchange_line(
                     gave[mine],
                     gave[1 - mine]
                 ),
-                "good",
+                Tone::Reward,
             ))
         }
         Event::ExchangeEnded { players, why } if players.contains(&me) => {
-            Some((why.message().to_string(), "quiet"))
+            Some((why.message().to_string(), Tone::Quiet))
         }
         _ => None,
     }
@@ -534,14 +535,15 @@ impl TradeUi {
         {
             out.push(x(ExchangeOp::Cancel));
         }
-        let (line, style) = match (v.mine.accepted, v.theirs.accepted) {
+        let (line, colour) = match (v.mine.accepted, v.theirs.accepted) {
             (true, true) => (String::new(), "good"),
             (true, false) => (format!("Waiting for {them} to accept"), "good"),
             (false, true) => (format!("{them} has accepted this table"), "gold"),
-            (false, false) => (String::new(), "quiet"),
+            (false, false) => (String::new(), "text_quiet"),
         };
         if !line.is_empty() {
-            ui.label(pos2(mid.center().x, y - 40.0), Align2::CENTER_BOTTOM, &line, style);
+            let at = pos2(mid.center().x, y - 40.0);
+            ui.label_colored(at, Align2::CENTER_BOTTOM, &line, "quiet", ui.skin().color(colour));
         }
     }
 
