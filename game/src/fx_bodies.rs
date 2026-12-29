@@ -260,7 +260,7 @@ impl FxBody {
 
     /// Puts the ghost look on its body. The model itself is never drawn, so
     /// a ghost that has faded away needs no look to stay unseen.
-    fn show_ghost(&mut self, world: &mut World, look: BodyFx) -> EngineResult<()> {
+    pub(crate) fn show_ghost(&mut self, world: &mut World, look: BodyFx) -> EngineResult<()> {
         world.set_unseen(look.entity, true)?;
         if look.amount <= 0.0 {
             return Ok(());

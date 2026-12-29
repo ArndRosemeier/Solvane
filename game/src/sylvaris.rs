@@ -169,7 +169,7 @@ impl Well {
     pub fn holds(&self, p: Vec3) -> bool {
         self.bounds().holds_octagon(p.to_array())
     }
-    fn field(&self, net: &mut Passages) {
+    pub(crate) fn field(&self, net: &mut Passages) {
         let half = Vec3::new(R, 0., R);
         let field = self.bounds();
         if self.resonant {
@@ -372,29 +372,29 @@ fn the_amber_warning_precedes_reopening() {
 /// Arrive just inside the light, already facing the safe exit above.
 /// Derive inspection stops from the same survey as the field and the guards.
 pub(crate) fn well_stops(land: &Continent) -> Vec<solvane_areas::destinations::Destination> {
-    use solvane_areas::destinations::{Destination, Spot};
     City::survey(land)
         .wells
         .into_iter()
         .zip(&plan().wells)
-        .map(|(well, spec)| {
-            let towards = -well.outward;
-            Destination {
-                id: format!(
-                    "sylvaris_well_{}",
-                    well.name.to_ascii_lowercase().replace(' ', "_")
-                ),
-                name: format!("Sylvaris · {}", well.name),
-                group: "dungeons".into(),
-                spot: Spot {
-                    at: Some([well.foot.x, well.foot.z]),
-                    y: matches!(spec.mounting, Mounting::Suspended { .. }).then_some(well.foot.y),
-                    yaw_deg: Some(flat::yaw_of(towards).rem_euclid(360.)),
-                    ..Default::default()
-                },
-            }
-        })
+        .map(|(well, spec)| well.stop("sylvaris", "Sylvaris", matches!(spec.mounting, Mounting::Suspended { .. })))
         .collect()
+}
+
+impl Well {
+    pub(crate) fn stop(&self, site: &str, name: &str, raised: bool) -> solvane_areas::destinations::Destination {
+        use solvane_areas::destinations::{Destination, Spot};
+        Destination {
+            id: format!("{site}_well_{}", self.name.to_ascii_lowercase().replace(' ', "_")),
+            name: format!("{name} · {}", self.name),
+            group: "dungeons".into(),
+            spot: Spot {
+                at: Some([self.foot.x, self.foot.z]),
+                y: raised.then_some(self.foot.y),
+                yaw_deg: Some(flat::yaw_of(-self.outward).rem_euclid(360.)),
+                ..Default::default()
+            },
+        }
+    }
 }
 
 #[test]

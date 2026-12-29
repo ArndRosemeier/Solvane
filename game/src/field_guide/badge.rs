@@ -165,7 +165,7 @@ mod tests {
     use solvane_rules::save::GuideProgress;
 
     #[test]
-    fn arrival_waits_for_the_tour_and_stays_until_dismissed() {
+    fn arrival_waits_for_clear_ui_and_stays_until_dismissed() {
         let mut guide = FieldGuide::default();
         let mut progress = GuideProgress::default();
         let mut c = Context {

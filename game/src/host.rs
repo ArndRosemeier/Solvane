@@ -3003,7 +3003,10 @@ impl Host {
             if trapped && self.fight.lose_unreachable_target(m.unit, calm) {
                 self.routes.clear(m.unit);
             }
-            if apprentice::past_cellar(m) || too_far || !self.fight.has_opponent(m.unit) {
+            let room = self.fight.passages();
+            let left_room = room.separates(m.home, m.feet)
+                || self.fight.unit(m.unit).target().is_some_and(|t| room.separates(m.home, self.fight.unit(t).pos()));
+            if apprentice::past_cellar(m) || left_room || too_far || !self.fight.has_opponent(m.unit) {
                 give_up.push((m.unit, chased));
             }
         });

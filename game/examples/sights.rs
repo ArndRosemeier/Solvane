@@ -164,18 +164,21 @@ fn main() -> EngineResult<()> {
     let gong = setting("SIGHT_GONG").is_some();
     let step: f32 = setting("SIGHT_STEP").map_or(Ok(1. / 60.), |v| v.parse().map_err(bad))?;
     let settings = Settings::default().window(1280, 720).quality(Quality::High).vsync(false).fixed_dt(step);
-    let land = (name == "solkara").then(|| {
+    let palace = name == "thirteenth_hour";
+    let land = (name == "solkara" || palace).then(|| {
         let data = solvane_game::game_root().join("../data");
         solvane_game::land::game_continent(&data, solvane_game::land::game_area()?, 8.)
     });
     let land = land.transpose()?;
     let round = point(&format!("{},0", setting("SIGHT_ROUND").unwrap_or_else(|| "-1285,4360".into())))?;
     let over = |p: Vec3| match &land {
+        Some(_) if palace => p,
         Some(land) => p.with_y(land.drawn_height(p.x, p.z).max(land.map.frame.sea_level_m) + p.y),
         None => p,
     };
     let views: Vec<_> = views.into_iter().map(|(eye, at)| (over(eye), over(at))).collect();
     let mut sight = None;
+    let mut origin = Vec3::ZERO;
     let mut spire = None;
     let mut n = 0;
     Engine::run_with_settings("sights", settings, move |world, frame| {
@@ -183,8 +186,14 @@ fn main() -> EngineResult<()> {
             world.set_physical_sky(Some(PhysicalSky::at_hour(hour as f32)));
             world.set_view_distance(600.)?;
             sight = Some(if let Some(land) = &land {
-                spawn_land(world, land, Vec2::new(round.x, round.y))?;
-                Sight::solkara(world, land)?
+                if palace {
+                    let (house, foot) = Sight::thirteenth_hour(world, land)?;
+                    origin = foot;
+                    house
+                } else {
+                    spawn_land(world, land, Vec2::new(round.x, round.y))?;
+                    Sight::solkara(world, land)?
+                }
             } else {
                 world.spawn(paving()?);
                 if name == "way_spire" {
@@ -216,7 +225,7 @@ fn main() -> EngineResult<()> {
             sight.tick(world, frame.dt, daylight, now)?;
         }
         let (eye, at) = views[(n / hold.max(1)).min(views.len() - 1)];
-        world.look_at_up(eye, at, Vec3::Y);
+        world.look_at_up(origin + eye, origin + at, Vec3::Y);
         n += 1;
         Ok(())
     })

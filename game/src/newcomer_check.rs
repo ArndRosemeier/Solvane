@@ -1,7 +1,7 @@
 //! `SOLVANE_DEMO=newcomer`: the first minutes of a new player, with a
 //! picture of every moment that has to explain itself. The front end makes a
 //! character (`SOLVANE_FRONT_PEOPLE`, `SOLVANE_FRONT_CLASS`) and enters the
-//! world as a person would: the ability tour, the Field Guide, the quest
+//! world as a person would: the Field Guide, the quest
 //! signs and the tracker all run, which the other demos leave out. The
 //! script answers through intents alone, but is put down near each contact
 //! instead of walking there, so it says what a newcomer sees and not how
@@ -15,7 +15,6 @@
 //! SOLVANE_DEMO=newcomer SOLVANE_FRONT_CLASS=warrior SOLVANE_FRONT_PEOPLE=human target/release/solvane
 //! ```
 
-use crate::ability_dialog::AbilityDialog;
 use crate::field_guide::BADGE_QUEST;
 use crate::host::Host;
 use crate::intent::{Intent, PlayerId};
@@ -41,8 +40,6 @@ pub fn wanted() -> bool {
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Stage {
-    /// Every starting ability's dialog, one after another.
-    Tour,
     /// A picture under this name once this many seconds have passed.
     Look(&'static str, f32),
     Wait(f32),
@@ -66,7 +63,6 @@ enum Stage {
 const SCRIPT: &[Stage] = {
     use Stage::*;
     &[
-        Tour,
         Look("arrival", 3.0),
         Run(2.0),
         Look("walking", 0.5),
@@ -114,8 +110,6 @@ pub struct NewcomerCheck {
     out: PathBuf,
     at: usize,
     since: Option<f32>,
-    /// The ability whose dialog has its picture, and when it opened.
-    shown: Option<(String, f32, bool)>,
     asked: bool,
     placed: bool,
     shots: u32,
@@ -131,7 +125,6 @@ impl NewcomerCheck {
             out: engine::env::path("SOLVANE_NEWCOMER_OUT").unwrap_or_else(|| "newcomer".into()),
             at: 0,
             since: None,
-            shown: None,
             asked: false,
             placed: false,
             shots: 0,
@@ -169,7 +162,6 @@ impl NewcomerCheck {
         who: PlayerId,
         folk: &Folk,
         quests: &mut QuestUi,
-        tour: &mut AbilityDialog,
         now: f32,
     ) -> Vec<Intent> {
         let mut out = vec![];
@@ -178,7 +170,7 @@ impl NewcomerCheck {
         }
         let since = now - *self.since.get_or_insert(now);
         let stage = SCRIPT[self.at];
-        if since > GIVE_UP_S && !matches!(stage, Stage::Done | Stage::Tour) {
+        if since > GIVE_UP_S && stage != Stage::Done {
             crate::glog!("solvane: newcomer gives up on {stage:?}");
             self.given_up.push(format!("{stage:?}"));
             out.push(Intent::Move { forward: 0.0, right: 0.0 });
@@ -186,7 +178,6 @@ impl NewcomerCheck {
             return out;
         }
         match stage {
-            Stage::Tour => self.tour(tour, now, since),
             Stage::Look(name, after) => {
                 if since >= after {
                     self.shoot(name);
@@ -252,28 +243,6 @@ impl NewcomerCheck {
             Stage::Done => {}
         }
         out
-    }
-
-    /// Each dialog gets a picture after three seconds, and "Next" after that.
-    fn tour(&mut self, tour: &mut AbilityDialog, now: f32, since: f32) {
-        let Some(id) = tour.showing().map(str::to_string) else {
-            if since > 3.0 && !tour.is_open() {
-                self.next();
-            }
-            return;
-        };
-        let (at, shot) = match self.shown.take() {
-            Some((s, at, shot)) if s == id => (at, shot),
-            _ => (now, false),
-        };
-        if shot && now > at + 3.5 {
-            tour.close_current();
-        } else {
-            if !shot && now > at + 3.0 {
-                self.shoot(&format!("tour-{id}"));
-            }
-            self.shown = Some((id, at, shot || now > at + 3.0));
-        }
     }
 
     /// First beside the post (a person comes only when the player is near),

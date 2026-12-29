@@ -146,7 +146,7 @@ enum Action {
     /// A consequence at another site, readable but never directly actuated.
     Evidence,
     /// Personal finds can precede their quests. A siphon remains usable after discovery.
-    Find { label: &'static str, wet: bool, passage: Option<Pos> },
+    Find { label: &'static str, reading: Option<&'static str>, wet: bool, passage: Option<Pos> },
     /// Dedicated shared world-progress key source (never touches player inventory).
     KeySource {
         label: String,
@@ -211,6 +211,9 @@ pub struct Mechanism {
 }
 
 impl Mechanism {
+    pub(crate) fn reading(id: &str, at: Pos, label: &'static str, text: &'static str) -> Self {
+        Self { id: id.into(), at, action: Action::Find { label, reading: Some(text), wet: false, passage: None } }
+    }
     pub(crate) fn fixture_id(&self) -> &str {
         &self.id
     }
@@ -1731,13 +1734,13 @@ impl Host {
         self.install_mechanism(Mechanism {
             id: solvane_rules::quests::fixtures::WATERPROOF_BOOK.into(),
             at,
-            action: Action::Find { label: "Inspect the brass-bound book", wet: true, passage: None },
+            action: Action::Find { label: "Inspect the brass-bound book", reading: None, wet: true, passage: None },
         })
     }
 
     pub(crate) fn install_find(&mut self, f: &'static solvane_rules::quests::dives::Find, at: Pos, passage: Option<Pos>) -> Result<(), String> {
         self.install_mechanism(Mechanism {
-            id: f.id.clone(), at, action: Action::Find { label: &f.label, wet: f.wet, passage },
+            id: f.id.clone(), at, action: Action::Find { label: &f.label, reading: None, wet: f.wet, passage },
         })
     }
 
@@ -1987,8 +1990,8 @@ impl Host {
                     why: Refused::CantNow,
                 });
             }
-            Action::Find { passage, label, .. } => {
-                let (passage, label) = (*passage, *label);
+            Action::Find { passage, label, reading, .. } => {
+                let (passage, label) = (*passage, reading.unwrap_or(label));
                 p.kit.discovered.insert(id.to_owned());
                 if let Some(to) = passage {
                     self.clear_threshold(who, to);

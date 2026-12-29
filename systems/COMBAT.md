@@ -32,11 +32,11 @@ Parsing is strict: an unknown or misspelt field is a load error naming the field
 
 All attacks resolve in this order (CMB-03, CMB-06):
 
-1. **Hit.** Weapons roll the con table's hit chance (`level_delta.hit`, 88% at even level). Spells roll the spell land chance `clamp(0.92 + 0.03·A − R/(R + 220 + 6·L), 0.10, 0.98)` (06 §1.2); direct damage spells use it without the resist part, because resist already reduces their damage.
+1. **Hit.** Weapons roll the con table's hit chance (`level_delta.hit`, 88% at even level). For spells, `Fight::land_chance` first finds the equal-level chance against the target's resistance. It applies `land_level_share` of the change due to the actual level gap, after capping both chances. Direct damage spells omit the resistance term because resistance already reduces damage.
 2. **Avoidance** (weapons only): dodge, then parry, then block. A defender facing someone else cannot parry or block, which is what lets a Rogue's Backstab land.
 3. **Crit:** 5% base plus DEX (weapons and spells), ×1.5 (heals ×1.45). Damage over time does not crit.
 4. **Block** removes 50% of the hit.
-5. **Level difference:** player hits are multiplied by `OutDmgMult`, mob hits by `InDmgMult` (06 §1.2 formulas; the table rounds them, the formulas win: CMB-05).
+5. **Level difference:** `Fight::level_mult` reads `player_damage` or `mob_damage` from `combat.json` → `level_delta`. Hit and damage adjustments retain one tenth of the previous difference from white. The same applies to the XP factor, except that grey kills still pay nothing.
 6. **Defence:** physical damage by armour `AC/(AC + 420 + 28·attacker level)` (cap 72%), magic by the channel's resist `R/(R + 160 + 5·attacker level)` (cap 75%).
 7. **Weakness, damage done and damage taken modifiers**, then **absorb shields**, then health.
 
@@ -52,7 +52,7 @@ All attacks resolve in this order (CMB-03, CMB-06):
 
 **Weapons:** DPS `(7 + 1.05·iLvl)` × rarity (1.00 to 1.25) × hands (two-handed 1.35, dual wield 1.45, ranged 1.25, staff 1.30, unarmed 1.40). That reproduces 06's sample items within a few percent.
 
-**Crowd control** (CMB-11, CMB-12, CMB-13): Mez lasts 30 s (Enchanter) and breaks on any damage; Root breaks with 15% chance on each direct hit and never from damage over time; stuns, fear and mez stop casting. Hostile statuses roll the land chance against the channel named on the status, else the damage-over-time channel, else arcane; `unresistable` skips the resist part but not the level part. Damage over time from the players' side keeps only `dot_miss_share` (a tenth) of the misses, whatever else it does (a snare, a weakening): it lands about 98% of the time on a mob of your level, and resistance shows in smaller ticks instead. When the players' side casts a kind listed in `cc.miss_share`, it keeps only that share of the misses: Mez keeps a fifth, so Mesmerize lands about 96% of the time on a mob of your level in the first twenty levels (it missed about one cast in five before) and still about 93% on one three levels above you at level 60. Veterans are immune to Charm, Bosses to Mez, Charm and Fear; Sovereigns also to Stun; constructs to Mez, Charm and Fear; spectral undead to Root and Charm.
+**Crowd control** (CMB-11, CMB-12, CMB-13): Mez lasts 30 s (Enchanter) and breaks on any damage; Root breaks with 15% chance on each direct hit and never from damage over time; stuns, fear and mez stop casting. Hostile statuses roll the land chance against the channel named on the status, else the damage-over-time channel, else arcane; `unresistable` skips the resist part but not the level part. Damage over time from the players' side keeps only `dot_miss_share` (a tenth) of the misses, whatever else it does (a snare, a weakening): it lands about 98% of the time on a mob of your level, and resistance shows in smaller ticks instead. When the players' side casts a kind listed in `cc.miss_share`, it keeps only that share of the misses: Mez keeps a fifth. A level gap by itself never makes the target immune. Veterans are immune to Charm, Bosses to Mez, Charm and Fear; Sovereigns also to Stun; constructs to Mez, Charm and Fear; spectral undead to Root and Charm.
 
 **Statuses** (CMB-15, first rule): the same status refreshes (and stacks up to its `max_stacks`); statuses with the same `group` replace each other (Wildshape forms). Buff categories across classes (which hastes stack) come in pass 2.
 
@@ -115,7 +115,7 @@ necromancer              100% 16 s 100%   100% 19 s  98%   100% 20 s  99%
 
 Since 0.009 the gear model follows the loot roller (weapon slots count, and rolled items carry more attributes than pass 1 assumed): about 20% more attribute points from gear, fights about 3% shorter and self-tankers keep about 5 points more health than in 0.007 (Rogue at L30 now wins 97% instead of 85%). The mob curves were not refitted; they are still within the targets.
 
-Pins in `rules/tests/pins.rs` hold the line: every class wins at least 75% of even fights at Lv 10, 30 and 60 in 8–45 s; every class beats a Boss five levels below it at least 70% of the time; red-con fights in a room kill the player most of the time.
+These historical results predate the reduction in level modifiers. See `rules/tests/pins.rs` for current simulation checks.
 
 **Known weak spots** (for the next balancing pass, not hidden):
 
@@ -131,7 +131,8 @@ Pins in `rules/tests/pins.rs` hold the line: every class wins at least 75% of ev
 `combat.json` gained the rules every class leans on; the bestiary's families and bosses use the same seam ([`BESTIARY.md`](./BESTIARY.md)).
 
 - **Crowd control** follows `combat.json` → `cc` and `flow.dr_kinds`. Repeat controls in the same window last half as long, then a quarter, then fail.
-- **Charm** uses `CcRules::charm_at` on landing. Count from the highest eligible target level down through `charm_from_cap`. Each band gives a maximum time and base break chance per check. DEX and masteries reduce the chance. Below the last band the bond has no timer or random checks. The creature keeps its level. Dismissal, death or logout ends the bond. Rank and family immunities still apply.
+- **Charm and Mez** share `CcRules::control_at`. Each status takes its risk from `cc.control_bands` when it lands. Below the first row Charm lasts until release, death or logout. Beyond the last row the risk stays at that row. The host rolls once per `control_check` interval and guests follow the host. A fresh cast restarts the interval. DEX and masteries reduce Charm risk. Damage still wakes a sleeping target.
+- **Release** restores the creature's own side and level. The former owner gets `charm_threat_hits` average weapon hits of threat through `Fight::damage_threat` and `aggro_with_threat`. Enchanters can cast Mirror Shackles to gain distance. Its Root follows the usual direct-hit break rule.
 - **Stacking groups**: one spell haste (the strongest), plus one song haste on top (EverQuest overhaste), all under the haste cap; one slow; one resist debuff per target; run-speed buffs. Mob passives and boss abilities are checked against the same groups at load.
 - **AoE** hits at most 8 targets; no friendly fire.
 - **Positional arcs**: 120° front (block, parry, frontal cones) and 120° rear (backstab, sneak-trading).

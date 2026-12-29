@@ -3,10 +3,8 @@
 //! dummies again and again (the game draws the dojo, `dojo.rs`, through
 //! `World::set_screen_view` into the pane this window leaves clear).
 //!
-//! It opens on a right click on an ability (the hotbar, the action bars
-//! window, the augment book, a hall master's lessons), when an ability is
-//! learned, and for a new character once for each starting ability: the
-//! requests queue up and come one after another ("Next").
+//! Only explicit requests open the dojo. A character's starting powers
+//! and newly learned abilities stay available for right-click inspection.
 //!
 //! ```ignore
 //! dialog.request("spark_lance");
@@ -24,7 +22,7 @@ use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect, Vec2};
 use engine::ui_skin::{ButtonKind, Glyph, SkinUi, Window};
 use solvane_rules::data::Ability;
 use solvane_rules::{Rules, Sheet};
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::VecDeque;
 
 /// The ability shown: its words, its icon and whose it is.
 pub struct Shown {
@@ -54,7 +52,7 @@ pub struct DialogOut {
     pub pane: Option<[f32; 4]>,
 }
 
-/// The dialog and its queue.
+/// Mutate the preview queue only via AbilityDialog::request, next and close_all.
 #[derive(Default)]
 pub struct AbilityDialog {
     queue: VecDeque<String>,
@@ -62,10 +60,6 @@ pub struct AbilityDialog {
     comparison: Option<Comparison>,
     scroll: f32,
     pet: PetInfo,
-    /// The abilities the player had last frame (none before the first).
-    known: Option<BTreeSet<String>>,
-    /// A new character's first look at its abilities, until the last one closes.
-    tour: bool,
 }
 
 struct Comparison {
@@ -154,40 +148,9 @@ impl AbilityDialog {
         }
     }
 
-    /// The abilities the player has now: one learned since last frame is
-    /// shown. The first time, a new character's are all shown, one after
-    /// another; a character already played shows none. Returns how many
-    /// were newly learned (queued to be shown).
-    pub fn knows(&mut self, abilities: &[String], new_character: bool) -> usize {
-        let now: BTreeSet<String> = abilities.iter().cloned().collect();
-        let fresh: Vec<String> = match &self.known {
-            Some(was) => abilities
-                .iter()
-                .filter(|a| !was.contains(*a))
-                .cloned()
-                .collect(),
-            None if new_character => {
-                self.tour = true;
-                abilities.to_vec()
-            }
-            None => vec![],
-        };
-        let learned = fresh.len();
-        for a in fresh {
-            self.request(a);
-        }
-        self.known = Some(now);
-        learned
-    }
-
     /// The ability shown now.
     pub fn showing(&self) -> Option<&str> {
         self.shown.as_ref().map(|s| s.id.as_str())
-    }
-
-    /// The HUD runs before the first call to knows, which queues the tour.
-    pub fn ready_for_guide(&self) -> bool {
-        self.known.is_some() && !self.is_open()
     }
 
     /// Shown, or about to be.
@@ -205,7 +168,6 @@ impl AbilityDialog {
     pub fn next(&mut self, find: impl Fn(&str) -> Option<Shown>) {
         while self.shown.is_none() {
             let Some(id) = self.queue.pop_front() else {
-                self.tour = false;
                 return;
             };
             self.shown = find(&id);
@@ -350,18 +312,12 @@ impl AbilityDialog {
             feedback.as_deref().unwrap_or(status),
             "small",
         );
-        let mut closed = w.closed;
-        if !practicing {
+        let action = if practicing {
+            None
+        } else {
             let foot = pos2(win.max.x - 26., win.max.y - 56.);
-            match way_on(ui, foot, self.queue.len(), self.tour) {
-                Some(WayOn::Next) => closed = true,
-                Some(WayOn::Out) => {
-                    self.queue.clear();
-                    closed = true;
-                }
-                None => {}
-            }
-        }
+            way_on(ui, foot, self.waiting())
+        };
         let shares = [
             pane.min.x / size.x,
             pane.min.y / size.y,
@@ -369,11 +325,14 @@ impl AbilityDialog {
             pane.height() / size.y,
         ];
         self.pet.draw(ui);
-        if closed {
-            self.close_current();
+        match action {
+            Some(WayOn::Out) => self.close_all(),
+            Some(WayOn::Next) => self.close_current(),
+            None if w.closed => self.close_current(),
+            None => {}
         }
         DialogOut {
-            pane: (!closed).then_some(shares),
+            pane: self.shown.is_some().then_some(shares),
         }
     }
 }
@@ -383,22 +342,19 @@ enum WayOn {
     Out,
 }
 
-/// The buttons at the foot, ending at `right`: on to the next ability while
-/// some wait, and out of the dialog at any time (a new character's tour says
-/// what comes after it).
-fn way_on(ui: &SkinUi, right: Pos2, waiting: usize, tour: bool) -> Option<WayOn> {
+/// Advance through requested previews or close the whole queue.
+fn way_on(ui: &SkinUi, right: Pos2, waiting: usize) -> Option<WayOn> {
     let button = |id: &str, x: f32, w: f32, text: &str, kind| {
         let rect = Rect::from_min_size(pos2(right.x - x, right.y), vec2(w, 38.));
         ui.button(("ability-dialog", id), rect, text, kind, true).clicked
     };
-    let out = if tour { "Start playing" } else { "Close" };
     if waiting == 0 {
-        return button("out", 200., 200., out, ButtonKind::Primary).then_some(WayOn::Out);
+        return button("out", 200., 200., "Close", ButtonKind::Primary).then_some(WayOn::Out);
     }
     if button("next", 200., 200., &format!("Next ({waiting} more)"), ButtonKind::Primary) {
         return Some(WayOn::Next);
     }
-    button("out", 376., 160., if tour { out } else { "Skip the rest" }, ButtonKind::Normal)
+    button("out", 376., 160., "Skip the rest", ButtonKind::Normal)
         .then_some(WayOn::Out)
 }
 
@@ -719,41 +675,21 @@ mod tests {
     }
 
     #[test]
-    fn a_new_character_sees_every_ability_and_then_only_those_it_learns() {
-        let ids = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    fn having_an_ability_available_does_not_request_a_preview() {
         let mut d = AbilityDialog::default();
-        assert_eq!(d.knows(&ids(&["a", "b"]), true), 2);
-        assert_eq!(d.waiting(), 2);
-        d.close_all();
-        assert_eq!(d.knows(&ids(&["a", "b"]), true), 0);
-        assert_eq!(d.waiting(), 0, "nothing new");
-        assert_eq!(d.knows(&ids(&["a", "b", "c"]), true), 1);
-        assert_eq!(d.waiting(), 1, "the one learned");
-        let mut old = AbilityDialog::default();
-        old.knows(&ids(&["a", "b"]), false);
-        assert_eq!(
-            old.waiting(),
-            0,
-            "a character already played sees none at first"
-        );
-    }
-
-    #[test]
-    fn guide_waits_for_the_whole_starting_queue_or_skip() {
-        let mut d = AbilityDialog::default();
-        assert!(!d.ready_for_guide());
-        d.knows(&["a".into(), "b".into()], true);
-        d.next(shown);
-        assert!(!d.ready_for_guide());
-        d.close_current();
-        assert!(!d.ready_for_guide());
-        d.next(shown);
-        assert!(!d.ready_for_guide());
-        d.close_current();
-        assert!(d.ready_for_guide());
-        d.request("c");
-        d.close_all();
-        assert!(d.ready_for_guide());
+        for available in [&["a"][..], &["a", "b"][..]] {
+            let resolve = |id: &str| available.contains(&id).then(|| shown(id).unwrap());
+            d.next(resolve);
+            assert!(!d.is_open());
+            let id = *available.last().unwrap();
+            d.request(id);
+            assert!(d.is_open());
+            d.next(resolve);
+            assert_eq!(d.showing(), Some(id));
+            d.close_current();
+            d.next(resolve);
+            assert!(!d.is_open());
+        }
     }
 
     #[test]

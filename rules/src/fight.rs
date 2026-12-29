@@ -313,6 +313,7 @@ struct Status {
     absorb_left: f32,
     proc_ready: Vec<f32>,
     applied_at: f32,
+    control: Option<ControlCheck>,
 }
 
 #[derive(Debug, Clone)]
@@ -351,22 +352,25 @@ enum Swings {
     On,
 }
 
+/// Mutate only via Fight::apply_status and Fight::check_controls on the host.
+#[derive(Debug, Clone, Copy)]
+struct ControlCheck {
+    chance: f32,
+    next: f32,
+}
+
 /// Resolved once on landing, before a charm changes the target's side.
 struct StatusTiming {
     duration: f32,
-    charm_break: Option<f32>,
+    control: Option<ControlCheck>,
 }
 
 /// What a charm took from a mob, given back when it breaks.
-/// Mutate only via Fight::charm, check_charm and free_charmed.
+/// Mutate only via Fight::charm and free_charmed.
 #[derive(Debug, Clone, Copy)]
 struct Charmed {
     side: Side,
     team: u16,
-    /// Per-check risk at landing, before the caster's live DEX bonus.
-    break_chance: f32,
-    /// When the next break roll comes (`combat.cc.charm_check`).
-    check_at: f32,
 }
 
 #[derive(Debug, Clone)]
@@ -1034,8 +1038,11 @@ impl<'r> Fight<'r> {
 
     // One boundary for direct hits, late effects, pets and support spells.
     pub fn transit_blocks(&self, a: UnitId, b: UnitId) -> bool {
+        let separated = |id: UnitId| self.units[id].owner.is_some_and(|owner|
+            self.passages.separates(self.units[id].pos, self.units[owner].pos));
         self.protected(a)
             || self.protected(b)
+            || separated(a) || separated(b)
             || self.passages.blocks(self.units[a].pos, self.units[b].pos)
     }
 
@@ -2188,8 +2195,14 @@ impl<'r> Fight<'r> {
         } else {
             tl
         };
-        (c.land_base + c.land_per_level * a - r / (r + c.land_c + c.land_l * player_level))
-            .clamp(c.land_min, c.land_max)
+        // Soften only the level swing. Even against a target with no resistance,
+        // the advantage was at most six points before taking the level share.
+        let penalty = r / (r + c.land_c + c.land_l * player_level);
+        let chance = |gap: f32| {
+            (c.land_base + c.land_per_level * gap - penalty).clamp(c.land_min, c.land_max)
+        };
+        let even = chance(0.0);
+        even + c.land_level_share * (chance(a) - even)
     }
 
     fn resist(&self, id: UnitId, ch: ResistChannel) -> f32 {
@@ -3262,13 +3275,6 @@ impl<'r> Fight<'r> {
                     self.emit_immune(user, holder, &def.id);
                     return None;
                 }
-                if self.above_control_cap(user, holder, cc) {
-                    let who = self.units[holder].sheet.name.clone();
-                    self.say(|| format!("{who} is too high level for {cc:?}"));
-                    self.units[user].metrics.resisted += 1;
-                    self.emit_immune(user, holder, &def.id);
-                    return None;
-                }
             }
             let mut land = self.land_chance(user, holder, self.status_channel(def));
             if let Some(cc) = def.cc {
@@ -3292,15 +3298,24 @@ impl<'r> Fight<'r> {
             }
         }
         let mut duration = if def.toggle { f32::INFINITY } else { def.duration };
-        let mut charm_break = None;
+        let mut control = None;
         let mut dur_mult = 1.0;
         if let (true, Some(cc)) = (hostile, def.cc) {
             let rules = &self.rules.combat.cc;
-            if cc == Cc::Charm {
-                let band = rules.charm_at(self.control_gap(user, holder))?;
-                duration = band.seconds;
-                charm_break = Some(band.break_chance * def.charm_break_mult);
-            } else if rules.duration_kinds.contains(&cc) {
+            if matches!(cc, Cc::Charm | Cc::Mez) {
+                let gap = self.units[holder].sheet.level as i32 - self.units[user].sheet.level as i32;
+                let band = rules.control_at(gap);
+                let chance = if cc == Cc::Charm {
+                    duration = band.charm_seconds;
+                    band.charm_break * def.charm_break_mult
+                } else {
+                    band.mez_break
+                };
+                if chance > 0. {
+                    control = Some(ControlCheck { chance, next: self.t + rules.control_check });
+                }
+            }
+            if rules.duration_kinds.contains(&cc) {
                 dur_mult += self.control_bonus(user);
             }
             if self.diminishes(user, cc) {
@@ -3322,14 +3337,14 @@ impl<'r> Fight<'r> {
                 }
             }
         }
-        Some(StatusTiming { duration: duration * dur_mult, charm_break })
+        Some(StatusTiming { duration: duration * dur_mult, control })
     }
 
     fn apply_status(&mut self, user: UnitId, holder: UnitId, def: &StatusDef, ctx: Ctx) {
         if !self.units[holder].alive {
             return;
         }
-        let Some(StatusTiming { duration, charm_break }) = self.status_timing(user, holder, def) else {
+        let Some(StatusTiming { duration, control }) = self.status_timing(user, holder, def) else {
             return;
         };
         let def = Arc::new(def.clone());
@@ -3404,6 +3419,7 @@ impl<'r> Fight<'r> {
         let u = &mut self.units[holder];
         if let Some(s) = u.statuses.iter_mut().find(|s| s.def.id == def.id) {
             s.ends = now + duration;
+            s.control = control;
             s.stacks = (s.stacks + 1).min(def.max_stacks);
             s.per_tick = per_tick.max(s.per_tick);
             s.absorb_left = absorb.max(s.absorb_left);
@@ -3425,6 +3441,7 @@ impl<'r> Fight<'r> {
                 absorb_left: absorb,
                 proc_ready: vec![0.0; procs],
                 applied_at: now,
+                control,
             });
         }
         if matches!(def.cc, Some(Cc::Stun) | Some(Cc::Mez) | Some(Cc::Fear)) {
@@ -3440,8 +3457,8 @@ impl<'r> Fight<'r> {
             status,
             from: user,
         });
-        if let Some(chance) = charm_break {
-            self.charm(user, holder, chance);
+        if def.cc == Some(Cc::Charm) && self.foes(holder, user) {
+            self.charm(user, holder);
         }
     }
 
@@ -3459,23 +3476,16 @@ impl<'r> Fight<'r> {
     /// `id` (a mob a charm just took hold of) fights for `owner` as its
     /// pet until the charm ends ([`Fight::free_charmed`]). An earlier pet
     /// goes: a summon is dismissed, a charmed mob is let go.
-    fn charm(&mut self, owner: UnitId, id: UnitId, break_chance: f32) {
+    fn charm(&mut self, owner: UnitId, id: UnitId) {
         if let Some(old) = self.pet_of(owner) {
             self.dismiss_pet(old);
         }
         self.disengage(id);
-        let check_at = if break_chance > 0.0 {
-            self.t + self.rules.combat.cc.charm_check
-        } else {
-            f32::INFINITY
-        };
         let (side, team) = (self.units[owner].side, self.units[owner].team);
         let u = &mut self.units[id];
         u.charmed = Some(Charmed {
             side: u.side,
             team: u.team,
-            break_chance,
-            check_at,
         });
         u.side = side;
         u.team = team;
@@ -3520,7 +3530,9 @@ impl<'r> Fight<'r> {
         let name = self.units[id].sheet.name.clone();
         self.say(|| format!("{name} breaks free"));
         if let Some(o) = owner.filter(|o| self.units[*o].alive && self.units[id].alive) {
-            self.aggro(id, o);
+            let hits = self.rules.combat.cc.charm_threat_hits;
+            let threat = self.damage_threat(o, hits * self.avg_weapon_hit(o), 1.);
+            self.aggro_with_threat(id, o, threat);
         }
     }
 
@@ -3544,23 +3556,30 @@ impl<'r> Fight<'r> {
         })
     }
 
-    /// Losing the status or owner releases even a permanent charm.
-    fn check_charm(&mut self, id: UnitId) {
-        let Some(c) = self.units[id].charmed else {
-            return;
-        };
-        let Some(owner) = self.pet_owner(id).filter(|_| self.charm_remaining(id).is_some()) else {
-            self.free_charmed(id);
-            return;
-        };
-        if self.t < c.check_at {
-            return;
-        }
-        let chance = c.break_chance * (1.0 - self.control_bonus(owner));
-        if self.rng.chance(chance) {
-            self.free_charmed(id);
-        } else if let Some(cm) = &mut self.units[id].charmed {
-            cm.check_at = self.t + self.rules.combat.cc.charm_check;
+    /// Both effects roll on the same cadence. The host fixes the risk on
+    /// landing, but a charmer's live DEX can still help at each check.
+    fn check_controls(&mut self, id: UnitId) {
+        let now = self.t;
+        for i in 0..self.units[id].statuses.len() {
+            let status = &self.units[id].statuses[i];
+            let Some(check) = status.control else { continue };
+            if check.next > now || status.ends <= now {
+                continue;
+            }
+            let chance = if status.def.cc == Some(Cc::Charm) {
+                check.chance * (1.0 - self.control_bonus(status.source))
+            } else {
+                check.chance
+            };
+            let status = &mut self.units[id].statuses[i];
+            if self.rng.chance(chance) {
+                status.ends = now;
+            } else {
+                status.control = Some(ControlCheck {
+                    next: now + self.rules.combat.cc.control_check,
+                    ..check
+                });
+            }
         }
     }
 
@@ -3625,20 +3644,6 @@ impl<'r> Fight<'r> {
     fn control_bonus(&self, user: UnitId) -> f32 {
         (self.units[user].sheet.cc_duration + self.attr_bonus(user, Derived::CcDuration))
             .clamp(0.0, self.rules.combat.cc.duration_cap)
-    }
-
-    fn control_gap(&self, user: UnitId, target: UnitId) -> i32 {
-        self.units[target].sheet.level as i32 - self.units[user].sheet.level as i32
-    }
-
-    fn above_control_cap(&self, user: UnitId, target: UnitId, cc: Cc) -> bool {
-        let rules = &self.rules.combat.cc;
-        let gap = self.control_gap(user, target);
-        if cc == Cc::Charm {
-            rules.charm_at(gap).is_none()
-        } else {
-            rules.level_cap.get(&cc).is_some_and(|cap| gap > *cap)
-        }
     }
 
     fn diminishes(&self, user: UnitId, cc: Cc) -> bool {
@@ -3967,13 +3972,10 @@ impl<'r> Fight<'r> {
         self.units[user].metrics.damage_done += dealt as f64;
         self.units[target].metrics.damage_taken += dealt as f64;
         // Threat.
-        let tmult = self.units[user].sheet.threat_mult
-            * ctx.threat_mult
-            * (1.0 + self.stat(user, Stat::ThreatPct)).max(0.0);
         // Hitting back by itself while a pet fights is no attack its owner chose.
         let reflex = ctx.auto && self.units[user].swings == Swings::Defend && self.pet_of(user).is_some();
         if !self.unnoticed(user) && !reflex {
-            let threat = dealt * self.rules.combat.threat_damage * tmult;
+            let threat = self.damage_threat(user, dealt, ctx.threat_mult);
             self.add_threat(target, user, threat);
         }
         if self.units[target].target.is_none()
@@ -4028,6 +4030,13 @@ impl<'r> Fight<'r> {
         (self.units[owner].pet == Some(id)).then_some(owner)
     }
 
+    fn damage_threat(&self, user: UnitId, damage: f32, factor: f32) -> f32 {
+        let mult = self.units[user].sheet.threat_mult
+            * factor
+            * (1.0 + self.stat(user, Stat::ThreatPct)).max(0.0);
+        damage * self.rules.combat.threat_damage * mult
+    }
+
     /// A pet's killer notices who sent it (Arnd, 2026-12-20): a little
     /// threat on the owner (`combat.threat_pet_death`), and the owner becomes
     /// its target when nobody else it fights is still standing. Aggro Off and
@@ -4037,6 +4046,12 @@ impl<'r> Fight<'r> {
         let Some(owner) = owner.filter(|o| *o != killer && amount > 0.0) else {
             return;
         };
+        self.aggro_with_threat(killer, owner, amount);
+    }
+
+    /// Both pet death and release honour Aggro Off and closed passages.
+    /// Replace the notice point with the real amount, keeping prior threat.
+    fn aggro_with_threat(&mut self, killer: UnitId, owner: UnitId, amount: f32) {
         if self.transit_blocks(killer, owner) {
             return;
         }
@@ -4392,12 +4407,15 @@ impl<'r> Fight<'r> {
                 return;
             }
         }
+        self.check_controls(id);
         let before = self.units[id].statuses.len();
         self.units[id].statuses.retain(|s| s.ends > now);
         if before != self.units[id].statuses.len() {
             self.say(|| "a status fades".to_string());
         }
-        self.check_charm(id);
+        if self.units[id].charmed() && (self.pet_owner(id).is_none() || self.charm_remaining(id).is_none()) {
+            self.free_charmed(id);
+        }
     }
 
     /// Full immediately before upkeep counts as recovered. A sustained song

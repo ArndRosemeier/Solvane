@@ -28,16 +28,16 @@
       "boss": 18,
       "sovereign": 22
     },
-    "per_level": 0.04,
-    "min_mult": 0.5,
-    "max_mult": 1.5,
+    "per_level": 0.004,
+    "min_mult": 0.95,
+    "max_mult": 1.05,
     "gray_ignores": true,
     "always_aggro_tags": [
       "undead",
       "construct",
       "outsider"
     ],
-    "note": "Radius × (1 + 0.04 × (mob level − player level)), clamped to [0.5, 1.5]. Gray-con mobs ignore the player unless they carry an always-aggro tag. Faction mobs aggro by standing (`factions` below)."
+    "note": "Radius × (1 + 0.004 × (mob level − player level)), clamped to [0.95, 1.05]. Gray-con mobs ignore the player unless they carry an always-aggro tag. Faction mobs aggro by standing (`factions` below)."
   },
   "light": {
     "lit_mult": 1.5,

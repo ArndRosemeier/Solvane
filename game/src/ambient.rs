@@ -25,7 +25,9 @@ impl CritterLand {
     fn town(&self, x: f32, z: f32) -> bool {
         self.continent.map.places.iter().any(|p| {
             p.kind == "settlement"
-                && (p.at[0] - x).hypot(p.at[1] - z) < p.footprint_m.unwrap_or(0.0)
+                && (solvane_base::flat::dist(p.at, [x, z]) < p.footprint_m.unwrap_or(0.0)
+                    || (p.id == "cinderwick" && self.continent.map.palace()
+                        .is_some_and(|house| house.on_quay(p.at, x, z))))
         })
     }
 }

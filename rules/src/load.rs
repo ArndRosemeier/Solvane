@@ -1106,10 +1106,13 @@ impl Rules {
     fn validate_pass3(&self) -> Result<(), LoadError> {
         let c = &self.combat;
         let cc = &c.cc;
-        if cc.dr_window <= 0.0 || cc.charm_check <= 0.0 {
-            return err("combat.json: cc.dr_window and cc.charm_check must be positive");
+        if cc.dr_window <= 0.0 || cc.control_check <= 0.0 {
+            return err("combat.json: cc.dr_window and cc.control_check must be positive");
         }
         check_cc_fractions(cc)?;
+        if !(0.0..=1.0).contains(&c.land_level_share) {
+            return err("combat.json: land_level_share must be a fraction in [0, 1]");
+        }
         if !(0.0..=1.0).contains(&c.dot_miss_share) {
             return err("combat.json: dot_miss_share must be a fraction");
         }
@@ -1607,15 +1610,11 @@ pub(crate) fn check_effects(
 /// `cc.dr_steps` are fractions in (0, 1]; each `cc.miss_share` is the share
 /// of misses a kind keeps, a fraction.
 fn check_cc_fractions(cc: &crate::data::CcRules) -> Result<(), LoadError> {
-    let bands = &cc.charm_from_cap;
-    if !cc.level_cap.get(&Cc::Charm).is_some_and(|&cap| cap >= 0 && (cap as usize) < bands.len())
-        || cc.duration_kinds.contains(&Cc::Charm)
-        || bands.iter().any(|b| b.seconds <= 0.0 || !b.seconds.is_finite()
-            || !(0.0 < b.break_chance && b.break_chance <= 1.0))
-        || bands.windows(2).any(|p| p[0].seconds >= p[1].seconds
-            || p[0].break_chance <= p[1].break_chance)
-    {
-        return err("combat.json: charm_from_cap needs a charm level cap, increasing times and decreasing break chances");
+    if !cc.valid_control_bands() || cc.duration_kinds.contains(&Cc::Charm) {
+        return err("combat.json: control_bands must span zero without gaps, with non-increasing timers and non-decreasing break chances below 100%");
+    }
+    if !cc.charm_threat_hits.is_finite() || cc.charm_threat_hits <= 0.0 {
+        return err("combat.json: charm_threat_hits must be positive");
     }
     if cc.dr_steps.is_empty() || cc.dr_steps.iter().any(|f| !(*f > 0.0 && *f <= 1.0)) {
         return err("combat.json: cc.dr_steps must be fractions in (0, 1]");

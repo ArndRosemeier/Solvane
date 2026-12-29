@@ -1,0 +1,16 @@
+[package]
+name = "thirteenth_hour"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+description = "The inverted arch of Cinderwick's glass palace, a walkable gravity calibration"
+
+[lints]
+workspace = true
+
+[dependencies]
+engine = { workspace = true }
+engine_canopy = { workspace = true }
+
+[build-dependencies]
+engine_seams = { workspace = true }

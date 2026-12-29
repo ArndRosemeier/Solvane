@@ -102,7 +102,7 @@ fn townsfolk(rules: &'static Rules, world: &mut World, towns: &solvane_game::tow
     let mut folk = Folk::new(&root(), FolkSpec::load(&root()).map_err(bad)?, Arc::new(book)).map_err(bad)?;
     let town = "cinderwick";
     let planned = towns.plan_of(town).ok_or_else(|| bad("Cinderwick has no plan"))?;
-    folk.dress_ahead(town, &planned, towns.world_map()).map_err(bad)?;
+    folk.dress_ahead(town, &planned, towns.world_map(), None).map_err(bad)?;
     while folk.dressing() {
         folk.tick(world, &[], false, &|_, _| 0.)?;
         std::thread::sleep(std::time::Duration::from_millis(5));

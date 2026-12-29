@@ -819,6 +819,16 @@ impl Cam {
     }
 
     fn place(&mut self, world: &mut World, me: EntityId, feet: Vec3, dt: f32) {
+        if let Some(s) = world.character(me).filter(|s| s.up.y < 0.99999) {
+            let frame = thirteenth_hour::walking_frame(s.up);
+            let facing = frame * Camera::facing_xz(self.yaw);
+            let pitch = (self.pitch + 13.).clamp(-68., 68.).to_radians();
+            let forward = facing*pitch.cos()+s.up*pitch.sin();
+            let pivot = feet + s.up*1.52;
+            let eye = solvane_game::camera::eye(world, me, pivot, -forward*self.distance.min(2.4));
+            world.look_first_person_up(eye, forward, s.up);
+            return;
+        }
         // Swimming the view goes where the swimmer looks, from flat over the
         // water, or from a little down on the diver; on a wall up the wall.
         let mut pitch = self.pitch + (self.swim_pitch() - self.pitch) * self.swim;
@@ -1804,9 +1814,9 @@ fn first_frame(world: &mut World, mute: bool) -> EngineResult<()> {
     // parts by name, see `Parts`), and whether the main thread
     // worked or waited. The file holds this session's hitches; the last
     // session's are kept beside it, to compare a change with.
-    let log = std::path::PathBuf::from(HITCH_LOG);
+    let log = engine::env::path("ENGINE_HITCH_LOG").unwrap_or_else(|| HITCH_LOG.into());
     // seam-ok: a finished log moves aside, nothing is written
-    match std::fs::rename(&log, HITCH_LOG_BEFORE) {
+    match std::fs::rename(&log, log.with_file_name(HITCH_LOG_BEFORE)) {
         Ok(()) => {}
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
         Err(e) => return Err(EngineError::Io(e)),
@@ -2200,6 +2210,7 @@ fn dials_to_prefs(t: &mut Title, prefs: &mut Prefs) {
 /// Mutate only via WorldSites::install.
 #[derive(Clone)]
 struct WorldSites {
+    house: Arc<solvane_game::towns::MapTowns>,
     underways: Option<Arc<solvane_areas::dungeon::Warren>>,
     entries: Vec<solvane_areas::dungeon::TownEntry>,
     keep: solvane_game::dungeon::keep::SiteRules,
@@ -2224,6 +2235,9 @@ impl WorldSites {
         self.abbey.install(host)?;
         self.estate.install(host)?;
         self.delves.install(host)?;
+        for clue in self.house.palace_clues() {
+            host.install_mechanism(clue)?;
+        }
         host.install_town_entries(&self.entries)?;
         if let Some(w) = &self.underways {
             host.install_underways(w)?;
@@ -2443,7 +2457,7 @@ fn prepare_play(
     };
     let game_server = game_server_for(&session, &mut host, &my_name, &*options, rules)?;
     let backstage::Stock { towns, dungeons } = backstage.take_stock()?;
-    let mut play = play_loop::PlayLoop { quest_ui: quest_ui.with_looks(&root().join("ui"), outfit_looks.clone()),
+    let mut play = play_loop::PlayLoop { arch_visit: Default::default(), quest_ui: quest_ui.with_looks(&root().join("ui"), outfit_looks.clone()),
         add_local, air_follow, ambient, approach, area, arrival, arrived, art_ready, aug_demo,
         aug_demo_from, aug_demo_rune, aug_demo_set, aug_ui, bar_shown, bar_ui, bard_music,
         bars_demo, bars_demo_from, belt_lantern, body, bot, cam, came_out, camp_acts_seen,
@@ -3012,6 +3026,7 @@ fn world_host(map_towns: &Arc<solvane_game::towns::MapTowns>, continent: &Arc<Co
         estate: thornwall_rules.clone(),
         delves: delve_rules,
         dial: map_towns.concord_dial(),
+        house: map_towns.clone(),
         gong: map_towns.war_gong(),
         book: solvane_game::shallows::book(continent),
         coast: solvane_game::shallows::Expedition::survey(continent).map_err(bad)?,

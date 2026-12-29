@@ -1,5 +1,28 @@
 # Testing the game: how a run steers a character
 
+The [Palace of the Thirteenth Hour](../data/world/veridia/thirteenth_hour.json) is part of
+Cinderwick. The two blue wells are west of town at (−1680, 3570) and (−1648, 3570).
+Hold Jump to rise, move onto the bridge, then go south for Pella. North leads to the
+Reading Light. Take the west bridge from the gallery, then go north to the library.
+At the east door of the library, follow the lower fork and turn south at the spoons.
+Walk west through the arch and reverse to return. The ordinary gallery remains open.
+
+Run `cargo test -p solvane_rules --test quests pellas_breakfast` for the personal
+hand-ins and both endings. The slow `cargo test -p solvane_game --test thirteenth_hour -- --include-ignored`
+streams the landmark, checks the quay and posts, rides all four wells, walks the flights
+both ways and checks that ordinary gravity resumes on leaving the arch.
+
+For manual inspection, `SOLVANE_DEMO=0` and `SOLVANE_AT=-1664,96.3,3570,0`
+start on the bridge between the Supper Wells facing the kitchen. Allow the
+town to finish dressing on a cold start. In the kitchen, check that Pella
+faces the approach, that the footman is translucent and that you can speak
+to both across the counter. Repeat on the crown landing and from a guest.
+
+The [inverted arch](../calibration/thirteenth_hour/README.md) has its own empty world.
+Run `cargo test -p thirteenth_hour` for gravity, reversal, ceiling jumps and the return.
+The muted GPU route needs 1,350 frames at 60 simulation steps per second to include
+the hand-in check and the final side view.
+
 For the [chalk window](../calibration/chalk_window/README.md), use the
 `continent` calibration with `CONT_VIEW=window` for six fixed stops or
 `CONT_VIEW=window_ride` for a continuous 640 m pass at `CONT_SPEED` m/s.
@@ -264,7 +287,7 @@ level 10 (`Kit::default()`), muted, on default settings, keeping no options or s
 | `coop` | A friend joins from this same process and fights beside the player (in-memory relay, no server). | `coop.rs` |
 | `coop-guest` | This window is the guest; a host without a screen runs in the same process. | `coop.rs` |
 | `front` | The front end scripted: create a character (`SOLVANE_FRONT_PEOPLE`, default `orc`; `SOLVANE_FRONT_CLASS`, default `shaman`), enter, save. `SOLVANE_FRONT_SHOT=human,elf:athletic,dwarf:broad` shows each for three seconds. A people alone opens the portrait. Append a build name to show the full figure with the Body panel. Choices are `natural`, `lean`, `athletic`, `broad` and `curved`. A page of the face sliders (`human:details`) opens it on a random face. A disposition opens Persona. Use `SOLVANE_FRONT_SHOT=human:mischievous,human:warm:laugh,human:stern:anger` to see the same portrait change its resting expression and play two temporary gestures. Use the button labels, case insensitive. `SOLVANE_FRONT_OVERVIEW=<class>[:<level>[:<ability>[:pet&#124;show]]]` opens the class overview instead of beginning (`necromancer:20:animate_bone_servant:pet` shows the pet window over it). Use `necromancer:1:funeral_procession:show` for the selected power at 3 s and the live demonstration from 4 s. Check the three skeletons after 7 s and `front_dojo_rounds` in the report. | `front.rs` |
-| `newcomer` | A **new player's first minutes** as they see them, with the tour, the hint cards and the quest tracker on: the `front` creation, the ability tour, the walk to Rissa and her first job, Boro and the crab fight, loot, the reward and a first defeat. A picture with the UI of each moment goes to `SOLVANE_NEWCOMER_OUT` (default `newcomer`, `NN-<moment>.png`), then the run ends; a moment that does not come within 240 s of play fails its check. Needs `SOLVANE_SAVES` pointing at a scratch folder. Run it without `verify.py` in the cloud (real time; the town takes 10 minutes or more to load without a GPU, and about 13 GB). | `newcomer_check.rs` |
+| `newcomer` | A **new player's first minutes** as they see them, with hint cards and the quest tracker on. It covers `front` creation, the walk to Rissa and her first job, Boro and the crab fight, loot, the reward and a first defeat. A picture with the UI of each moment goes to `SOLVANE_NEWCOMER_OUT` (default `newcomer`, `NN-<moment>.png`), then the run ends; a moment that does not come within 240 s of play fails its check. Needs `SOLVANE_SAVES` pointing at a scratch folder. Run it without `verify.py` in the cloud (real time; the town takes 10 minutes or more to load without a GPU, and about 13 GB). | `newcomer_check.rs` |
 | `menu` | The `front` demo, then Save and quit to menu after the save: the play is dropped, the world reset (`World::reset`) and the title room made again in the same process; The first play leaves at 30 s; Continue at 12 s in the title room enters with the same character again. Checks: the world is empty after the reset, and both plays' front checks. Reports `menu_trips` (1), `plays_entered` (2), `census_play1`/`census_play2` (25 s after entering) and `census_menu1` (title room, 8 s after the return); `front_save_diff` names the fields when the save check fails. Needs `SOLVANE_SAVES` pointing at a scratch folder and enough frames for two loads. | `main.rs` (`ToMenu`) |
 | `veil` | A level 14 wizard casts Invisibility: the body turns to bending glass (`aura_veil`) and the weapon in hand goes unseen; at 7 s the buff is ended as a click on its icon does (`Intent::CancelBuff`). Allow 780 frames. Checks `invisibility veils the body` and the three `a click on the buff ...` checks. | `veil_check.rs` |
 | `abilities` | The **ability sweep**: two level 60 warriors (Bram, Hild) who do nothing and three training dummies (`mobs.json` `training_dummy`: 10,000 health, a tenth off every damage type, no regeneration, never fight back) stand before a level 60 human tester. The tester takes each class in turn (`SOLVANE_SWEEP_CLASSES=cleric,wizard`, default all) and uses every ability on its sheet (`SOLVANE_SWEEP_ONLY=solar_bolt,...`, default all): foes' abilities on a dummy (area ones on all three, in a fight), friends' on a warrior, wounded first for heals, felled first for a resurrection, 18 m away for a call; a chant on the dummy to interrupt, a status to cleanse, the kind a target must be. Shots without the HUD while it casts, on impact and after, then each effect is checked against the data (hits and heals against the formula, statuses on whom they should reach, their mods and ticks, interrupts, cleanses, moves, summons, pools, threat, the world spells). Writes `report.json` and `report.html` with the pictures to `SOLVANE_SWEEP_OUT` (default `ability-sweep`) and ends the run. All 14 classes take about 20 minutes of play; the same sweep without pictures: `cargo test -p solvane_game --lib every_ability_does_what -- --ignored` (seconds). | `ability_sweep.rs`, `host_training.rs` |
@@ -725,22 +748,24 @@ Check those opportunities with live controls before judging the cues.
 
 #### Hands-on checks
 
-Start with a player who has never heard of Rissa. Finish the power tour
+Start with a player who has never heard of Rissa. Enter the world
 and stand still for 20 seconds without opening a menu. Can they find
 the market scales, get the job, reach the smithy and pick a reward
 without being told a name or keyword? Check that turning the camera
 changes the direction. Stand closer to a neighbour and check that the
-guide offers a click on the intended person. Repeat after skipping the
-tour and rebinding movement and Talk. Close the tip and look for the
+guide offers a click on the intended person. Repeat after rebinding movement
+and Talk. Close the tip and look for the
 same lead in the empty journal.
 
 1. On a real GPU, measure loading to first control, RAM, card memory and
-   `hitch.log` on the Brass Quays with the opening dialog visible. Try a
+   `hitch.log` on the Brass Quays with the HUD visible. Try a
    halfling and a giantkin. Check the market from the return direction too.
-2. Skip the tour, change a binding, move an ability to the other bar and
+2. Change a binding, move an ability to the other bar and
    try actions before any hint. Check one short cue on an available slot,
    silence on a second opportunity and no prompts with tips off. Reload.
-3. Right-click a learned attack or heal and choose **Try it**. In the
+3. Check that the dojo stays closed on arrival, on levelling up and when
+   learning a power. The trainer window should stay open after a lesson.
+   Right-click a learned attack or heal and choose **Try it**. In the
    Mesmerize exercise, sleep one dummy, switch target and damage the other.
    Check **Reset** and **Watch**. Private practice must leave world
    resources, cooldowns, inventory, XP and guide credit alone.

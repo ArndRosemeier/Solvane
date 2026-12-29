@@ -26,14 +26,11 @@ pub(super) fn build(city: &City) -> EngineResult<Option<Wells>> {
     let mut carved = Carving::new();
     for w in &city.wells {
         let p = w.lip - city.origin;
-        let base = w.foot - city.origin;
         collar(&mut carved, p, w.outward, w.free_standing, w.color)?;
         if w.loft {
             legs(&mut carved, p, w.outward, w.lip.y - w.foot.y)?;
         }
-        crown(&mut glow, w, p)?;
-        crown(&mut glow, w, base)?;
-        veil(&mut skin, w, base, p)?;
+        column(w, city.origin, &mut glow, &mut skin)?;
         if w.gallery {
             super::palace::build(&mut carved, p - w.outward * 14.)?;
         }
@@ -201,6 +198,13 @@ pub(super) fn line(out: &mut Mesh, a: Vec3, b: Vec3, r: f32, c: Color) -> Engine
     let part = Mesh::cylinder((a + b) * 0.5, (b - a).normalize(), r, a.distance(b), 6, c)?;
     out.append_translated(&part, Vec3::ZERO)
 }
+pub(in crate::towns) fn column(w: &Well, origin: Vec3, glow: &mut Mesh, skin: &mut Mesh) -> EngineResult<()> {
+    let (a, b) = (w.foot - origin, w.lip - origin);
+    crown(glow, w, b)?;
+    crown(glow, w, a)?;
+    veil(skin, w, a, b)
+}
+
 fn crown(out: &mut Mesh, w: &Well, p: Vec3) -> EngineResult<()> {
     let steps = w.petals * 10;
     let arc = |i: usize, outer: bool| {

@@ -116,6 +116,13 @@ pub(super) struct TownMaterials {
 }
 
 impl TownMaterials {
+    pub(super) fn well_light(&mut self, world: &mut World) -> EngineResult<CustomMaterialId> {
+        Ok(match self.ascension {
+            Some(id) => id,
+            None => *self.ascension.insert(world.add_material(super::canopy::ascension())?),
+        })
+    }
+
     pub(super) fn install_fall(
         &mut self,
         world: &mut World,
@@ -199,6 +206,7 @@ pub(crate) struct Art {
     galley: Option<Box<galley::Logbook>>,
     rounds: Option<Box<quays::Rounds>>,
     canopy: Option<Box<super::canopy::Build>>,
+    pub(super) palace: Option<Box<super::palace::Build>>,
     meshes: Vec<(Pieces, Place, Motion)>,
     // The batch in `meshes` that holds every piece with its own levels of
     // detail. Mutate only via Art::levels.
@@ -703,6 +711,9 @@ impl Art {
         if let Some(canopy) = &self.canopy {
             solids.extend(canopy.cover());
         }
+        if let Some(house) = &self.palace {
+            solids.extend(house.cover());
+        }
         super::PreparedCover {
             sight: crate::space::TownCover::new(solids),
             walk,
@@ -773,6 +784,12 @@ impl Art {
                 return Ok(false);
             }
             self.canopy = None;
+        }
+        if let Some(house) = &mut self.palace {
+            if !house.spawn_some(world, here, materials)? {
+                return Ok(false);
+            }
+            self.palace = None;
         }
         if let Some(rounds) = self.rounds.take() {
             here.rounds = Some(rounds);

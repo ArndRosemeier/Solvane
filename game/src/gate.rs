@@ -579,6 +579,7 @@ pub fn with_found(
     }
     let mut found: Vec<_> = venue_stops(&continent.map).collect();
     found.extend(crate::sylvaris::well_stops(continent));
+    found.extend(crate::towns::palace::well_stops(continent));
     for w in &continent.dungeons {
         let kind = match (w.hollow(), w.delve()) {
             (Some(h), _) => format!("hollow {}", h.level),

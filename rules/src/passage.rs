@@ -52,21 +52,50 @@ impl Bounds {
 }
 
 #[derive(Clone, Debug, Default)]
+/// Mutate only via Passages registration methods.
 pub struct Passages {
     extent: Option<Bounds>,
     safe: Vec<Bounds>,
+    rooms: Vec<Bounds>,
     decks: Vec<Bounds>,
     lifts: Vec<Bounds>,
     entries: Vec<(Bounds, f32, f32)>,
 }
 
 impl Passages {
-    pub fn protect(&mut self, zone: Bounds) {
+    /// Gather stationary sites before the first update of moving decks.
+    pub fn include(&mut self, site: &Self) {
+        for &zone in &site.safe {
+            self.protect(zone);
+        }
+        self.lifts.extend_from_slice(&site.lifts);
+        for &zone in &site.rooms {
+            self.room(zone);
+        }
+        self.entries.extend_from_slice(&site.entries);
+    }
+
+    fn encompass(&mut self, zone: Bounds) {
         let e = self.extent.get_or_insert(zone);
         for i in 0..3 {
             e.low[i] = e.low[i].min(zone.low[i]);
             e.high[i] = e.high[i].max(zone.high[i]);
         }
+    }
+
+    /// An encounter stays inside its room. Both sides of the threshold
+    /// remain ordinary combat space when attacker and target are together.
+    pub fn room(&mut self, zone: Bounds) {
+        self.encompass(zone);
+        self.rooms.push(zone);
+    }
+
+    pub fn separates(&self, a: Pos, b: Pos) -> bool {
+        self.rooms.iter().any(|room| room.contains(a) != room.contains(b))
+    }
+
+    pub fn protect(&mut self, zone: Bounds) {
+        self.encompass(zone);
         self.safe.push(zone);
     }
     pub fn lift(&mut self, field: Bounds) {
@@ -102,7 +131,8 @@ impl Passages {
         self.extent.is_some_and(|e| e.contains(p)) && self.safe.iter().any(|b| b.contains(p))
     }
     pub fn blocks(&self, a: Pos, b: Pos) -> bool {
-        self.extent.is_some_and(|e| e.cuts(a, b)) && self.safe.iter().any(|v| v.cuts(a, b))
+        self.extent.is_some_and(|e| e.cuts(a, b))
+            && (self.separates(a, b) || self.safe.iter().any(|v| v.cuts(a, b)))
     }
     /// At a junction the higher field takes over before the lower one brakes.
     pub fn ceiling(&self, p: Pos) -> Option<f32> {
@@ -114,6 +144,40 @@ impl Passages {
             .filter(|v| v.holds_octagon(p))
             .map(|v| v.high[1])
             .reduce(f32::max)
+    }
+}
+
+#[test]
+fn a_room_keeps_combat_on_one_floor_without_protecting_its_occupants() {
+    let mut site = Passages::default();
+    site.room(Bounds { low: [-4., 10., -4.], high: [4., 20., 4.] });
+    let mut whole = Passages::default();
+    whole.include(&site);
+    let inside = [0., 12., 0.];
+    assert!(!whole.covers(inside));
+    assert!(!whole.blocks(inside, [4., 12., 2.]));
+    for outside in [[0., 8., 0.], [4.1, 12., 2.], [0., 21., 0.]] {
+        assert!(whole.blocks(inside, outside) && whole.blocks(outside, inside));
+    }
+}
+
+#[test]
+fn distant_wells_keep_independent_entry_rules_in_either_order() {
+    let mut timed = Passages::default();
+    timed.periodic_lift(Bounds { low: [-3.,0.,-3.], high:[3.,40.,3.] }, 1.,10.,2.);
+    let mut open = Passages::default();
+    open.lift(Bounds { low: [97.,0.,-3.], high:[103.,80.,3.] });
+    for (a,b) in [(&open,&timed),(&timed,&open)] {
+        let mut both=Passages::default();
+        both.include(a);
+        both.include(b);
+        assert!(!both.can_rise([0.;3],2.));
+        assert!(both.can_rise([0.;3],10.));
+        assert!(both.can_rise([100.,0.,0.],2.));
+        assert_eq!(both.ceiling([100.,0.,0.]),Some(80.));
+        assert_eq!(both.ceiling([103.,0.,3.]),None);
+        assert!(!both.covers([50.,0.,0.]));
+        assert!(both.blocks([90.,30.,0.],[110.,30.,0.]));
     }
 }
 

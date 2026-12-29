@@ -92,7 +92,7 @@ Ranks: the last named of each dungeon is a **Boss**, the others **Veterans**; **
 | The Root-Maw Sovereign | 40 | Boss | `reptile` | Crushing Coils | – | – |
 | Gorge-King Vorak | 44 | Boss | `reptile` | Jaws of the Gorge | – | – |
 
-**The solo promise** (pinned): a Veteran is soloable 3 levels up, a Boss 5 levels up, and above Lv 55 at the cap with Heroic Over-Power gear (Exquisite, iLvl 66): at least 10 of 14 classes win 70% or more (Sovereigns 7). The `hp` and `damage` factors were found by lowering damage (then health) in steps of 5% until a boss met that bar with one class to spare. Lich and dragon bosses needed the most (Malveron, Kaelor and Vaelryx at 55% damage): their kits stack a ward or a heal and a big cast on top of a Boss's ×1.55 damage.
+**Solo balance targets** (tested on Story in `rules/tests/pins.rs`): a Veteran is soloable 3 levels up, a Boss 5 levels up, and above Lv 55 at the cap with Heroic Over-Power gear (Exquisite, iLvl 66): at least 10 of 14 classes win 70% or more (Sovereigns 7). The softer level curve leaves some encounters short of these targets, including Ansgar Hollow-Heart and several Underways guardians. The original `hp` and `damage` factors were found by lowering damage (then health) in steps of 5% until a boss met that bar with one class to spare. Lich and dragon bosses needed the most (Malveron, Kaelor and Vaelryx at 55% damage): their kits stack a ward or a heal and a big cast on top of a Boss's ×1.55 damage.
 
 **Weak spots.** Druids lose to the lich bosses and the Mycelial Leviathan (0–40%); Rogues and Monks to the Blight-Swollen Matron and Kaelor; Bards to Skrixx and Seraphine. Torvald is soloable by 9 classes, Vaelryx by 10, with peak gear only.
 
