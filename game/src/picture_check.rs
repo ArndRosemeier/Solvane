@@ -4,7 +4,7 @@
 //! Cinderwick, so start there:
 //!
 //! ```text
-//! SOLVANE_DEMO=painting SOLVANE_START=cinderwick python <Engine>/tools/verify.py solvane_game --manifest-path Cargo.toml --frames 900 --shots 300,600
+//! SOLVANE_DEMO=painting SOLVANE_START=cinderwick python <Engine>/tools/verify.py solvane_game --manifest-path Cargo.toml --frames 1150 --shots 300,600,900
 //! ```
 
 use crate::host::{Event, Host, PictureGate};
@@ -21,12 +21,18 @@ const FROM_M: [f32; 2] = [3.6, 7.];
 /// Longest walk to the canvas, and longest way through it (s).
 const WALK_S: f32 = 8.;
 const TRIP_S: f32 = 90.;
+/// On the way the player stops so near to the canvas and looks for so long:
+/// the picture lets them stand, and its place begins to load.
+const LOOKS_M: f32 = 2.6;
+const LOOKS_S: f32 = 4.;
 
 pub struct PictureCheck {
     id: String,
     step: u8,
     at: f32,
     looked_from_near: bool,
+    /// Since when the player stands and looks.
+    looks: Option<f32>,
     refused: Option<String>,
     landed_m: Option<f32>,
 }
@@ -38,6 +44,7 @@ impl PictureCheck {
             step: 0,
             at: 0.,
             looked_from_near: false,
+            looks: None,
             refused: None,
             landed_m: None,
         })
@@ -71,7 +78,7 @@ impl PictureCheck {
             }
             2 => {
                 self.looked_from_near |= host.pictures_wake() && host.picture_near(who, 6.).is_some_and(|g| g.id == self.id);
-                if feet.distance(Vec3::from_array(gate.far.at)) < 6. || now > self.at + WALK_S + TRIP_S {
+                if feet.distance(Vec3::from_array(gate.far.at)) < 6. || now > self.at + WALK_S + LOOKS_S + TRIP_S {
                     self.landed_m = Some(feet.distance(Vec3::from_array(gate.far.at)));
                     next(self);
                     return vec![go(0.)];
@@ -80,8 +87,13 @@ impl PictureCheck {
                 let [sin, cos] = flat::toward(gate.near.yaw_deg);
                 let canvas = Vec3::from_array(gate.canvas());
                 let aside = (feet - canvas).dot(Vec3::new(cos, 0., -sin)).abs();
+                if self.looks.is_none() && flat::dist(feet, canvas) < LOOKS_M {
+                    self.looks = Some(now);
+                    return vec![go(0.)];
+                }
+                let walks = self.looks.is_none_or(|since| now > since + LOOKS_S);
                 let aim = canvas + Vec3::new(sin, 0., cos) * 0.55 * aside;
-                return vec![Intent::Face { yaw_deg: flat::yaw_to(feet, aim) }];
+                return vec![Intent::Face { yaw_deg: flat::yaw_to(feet, aim) }, go(if walks { 1. } else { 0. })];
             }
             _ => {}
         }
