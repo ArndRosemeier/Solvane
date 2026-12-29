@@ -9,6 +9,44 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   with its own plants, colours and bare patches, and flat tufts stand on it out to 220 m.
 - The land round Valenport is planted more thickly: more grass, garrigue, broom and umbrella pines.
 
+## 1.029 (2026-12-29)
+
+- **A shut door is shut for everybody** (Arnd, at the wicker gate of Barrow-Hill: "my pet had no problem going through
+  and mobs also reached me somehow"). While a dungeon's door or gate is shut, no mob and no pet goes through it or
+  through the wall beside it: not walking, not slipping, not leaping, and not on a game server either, where only the
+  player was held so far. Nobody notices you or calls others through it. A mob whose foe is behind one gives up and goes
+  home; a pet sent at somebody behind bars comes back to you. Once the door is open everybody passes as before.
+- A door that takes several cuts no longer sends out who sleeps behind it at the first one: they come when it opens.
+
+## 1.028 (2026-12-29)
+
+- **Your buffs stand to the left of the minimap** (Arnd: "my buff icons are buried behind the minimap"). The first is
+  right beside it and further ones go to the left, in a new row below when they would reach the target's frame.
+
+## 1.027 (2026-12-29)
+
+- **Sending pet after pet at a boss gets dangerous** (Arnd: "I want a small fraction of aggro towards my pet to be
+  transferred to the player, like 5%"). You now earn 5% of all the aggro your pet makes. When a pet dies, is sent away
+  or is replaced, part of the anger at it passes to you, and it doubles with every further pet. The second pet needs a
+  moment to pull a boss off you, the third much longer. A boss no longer walks home and forgets you when you summon a
+  new pet. Fights with one pet stay as they were against ordinary enemies. This counts for charmed creatures too, and
+  not even the Earth Elemental's taunt makes a boss forget the pets before it. Feigning death still does.
+- Hitting back by yourself while your pet fights no longer draws the enemy to you, unless you switched auto-attack on.
+
+## 1.026 (2026-12-29)
+
+- **Rivers carry you when you swim in them** (Arnd: "A river has a visual current but when i swim there that is not
+  felt"). You drift the way the water runs, at the surface and when you dive, at most at half your swimming speed, so
+  you always get back up the river. Where you can stand nothing pushes you, and lakes and the sea stay as they were.
+  Drifting counts as keeping still: it breaks no cast.
+
+## 1.025 (2026-12-29)
+
+- **The trip through a painting is a real flight** (Arnd: "it does not look like travelling, it's standing still and
+  swaying"). You keep flying forward for as long as the place needs to load: past the near things of the painting and
+  on into its distance, where the next stretch opens stroke by stroke. What the painter hid behind a tower or a rock
+  is grown in from beside it. It works for all 50 pictures.
+
 ## 1.024 (2026-12-29)
 
 - A version counts as passed only when the game starts: the check now loads a new character's world as well.

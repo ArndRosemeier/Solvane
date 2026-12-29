@@ -15,16 +15,12 @@ impl Host {
         let Some(Action::ProgressDoor { spec, .. }) = self.mechanisms.by_id.get(id).map(|m| &m.action) else {
             return;
         };
-        let (needed, look, rouses) = (spec.blows(), spec.look, spec.rouses.clone());
+        let (needed, look) = (spec.blows(), spec.look);
         // The blows struck so far stay in the world's list, so they are shared and saved.
         let struck = (1..needed).take_while(|&n| self.mechanism_open(&blow_mark(id, n))).count() as u8;
         if struck + 1 < needed {
             self.restore_fixtures(&[blow_mark(id, struck + 1)]);
             self.emit(Event::DoorStruck { who, id: id.into(), look });
-            // Nobody sleeps through that.
-            if let Some(camp) = rouses.filter(|_| struck == 0) {
-                self.rouse(&camp, who);
-            }
             return;
         }
         self.door_opens(id, Some(who));

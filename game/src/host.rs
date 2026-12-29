@@ -112,6 +112,8 @@ mod population;
 pub mod sleep;
 #[path = "host_spawner.rs"]
 pub(crate) mod spawner;
+#[path = "host_shut.rs"]
+mod shut;
 #[path = "host_snag.rs"]
 mod snag;
 #[path = "host_swim.rs"]
@@ -2638,6 +2640,12 @@ impl Host {
 
     /// What Engine should do with a mob now (`dt`: this frame's seconds).
     pub fn mob_order(&mut self, unit: UnitId, dt: f32) -> Option<MobOrder> {
+        let order = self.free_order(unit, dt)?;
+        Some(self.stopped_by_gate(unit, order, dt))
+    }
+
+    /// [`Self::mob_order`] as if every door stood open.
+    fn free_order(&mut self, unit: UnitId, dt: f32) -> Option<MobOrder> {
         let respawned = if let Some(i) = self.respawned.iter().position(|u| *u == unit) {
             self.respawned.swap_remove(i);
             true
@@ -2787,6 +2795,7 @@ impl Host {
         self.flight_tick();
         let pets = self.pet_feet();
         self.fight.step();
+        self.keep_behind_gates();
         self.room_tick();
         self.pets_chase(pets);
         self.riding_tick();
@@ -2874,7 +2883,10 @@ impl Host {
                 }
                 let stealth = self.fight.status_stat(*pu, Stat::Stealth);
                 let r = self.notice_radius(m, *level, stealth);
-                if r > 0.0 && self.fight.distance(m.unit, *pu) <= r && self.fight.sees(m.unit, *pu)
+                if r > 0.0
+                    && self.fight.distance(m.unit, *pu) <= r
+                    && self.fight.sees(m.unit, *pu)
+                    && !self.gate_between(m.feet, self.players[who].feet)
                 {
                     sighted.push((m.unit, m.faction.clone(), *who, *pu, r));
                 }
@@ -2942,7 +2954,7 @@ impl Host {
                 } else {
                     camp || flat::dist(o.feet, me.feet) <= link
                 };
-                if linked {
+                if linked && !self.gate_between(me.feet, o.feet) {
                     out.push((o.unit, who));
                 }
             }
@@ -2956,6 +2968,7 @@ impl Host {
     fn leash(&mut self, now: f32) {
         let l = &self.rules.ai.leash;
         let (mut give_up, mut lost) = (vec![], vec![]);
+        let shut_off = self.shut_off(now);
         self.mobs.each_awake(|m| {
             let u = self.fight.unit(m.unit);
             if m.returning && u.alive() {
@@ -2980,7 +2993,7 @@ impl Host {
             let too_far = if m.seabed { distance > l.seabed } else { distance > l.outdoor && calm };
             // (A guard done with a rat chased nobody the players know.)
             let chased = u.target().is_some_and(|t| self.fight.unit(t).side() == Side::Players);
-            let trapped = u.target().is_some_and(|t| {
+            let trapped = shut_off.contains(&m.unit) || u.target().is_some_and(|t| {
                 self.routes.stranded(m.unit, self.fight.unit(t).pos())
                     && !self.fight.sees(m.unit, t)
             });

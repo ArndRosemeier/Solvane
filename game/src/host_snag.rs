@@ -14,7 +14,7 @@ use solvane_base::flat;
 use solvane_rules::UnitId;
 
 /// Wanting to go and getting nowhere for this long is being stuck (s).
-const STUCK_S: f32 = 1.5;
+pub(super) const STUCK_S: f32 = 1.5;
 /// Farther than this from where it began to try, it is getting on (m).
 const GOT_ON_M: f32 = 0.75;
 /// Sliding along something counts as getting on when it comes this much nearer (m).
@@ -76,8 +76,13 @@ impl Snag {
         }
     }
 
-    fn stuck(&self, now: f32, for_s: f32) -> bool {
+    pub(super) fn stuck(&self, now: f32, for_s: f32) -> bool {
         self.from.is_some_and(|(_, since)| now - since >= for_s)
+    }
+
+    /// A shut gate is in the way of its slip.
+    pub(super) fn refused(&mut self) {
+        self.slip = None;
     }
 
     /// Is it to be put home, having found no way there?
@@ -123,7 +128,7 @@ impl Host {
             let t = (SLIP_M / flat::dist(feet, end).max(1e-3)).min(1.0);
             let to = [feet[0] + (end[0] - feet[0]) * t, feet[1], feet[2] + (end[2] - feet[2]) * t];
             let (until, met) = snag.slip.map_or((now + SLIP_S, false), |s| (s.until, s.met));
-            snag.slip = (!self.gate_between(feet, to)).then_some(Slip { until, straight, met, to, at: feet });
+            snag.slip = (!self.into_gate(feet, to)).then_some(Slip { until, straight, met, to, at: feet });
         }
         if let Some(m) = self.mobs.get_mut(&unit) {
             m.snag = snag;

@@ -338,6 +338,8 @@
   "threat_damage": 1.0,
   "threat_heal": 0.45,
   "threat_pet_death": 1.0,
+  "threat_pet_share": 0.05,
+  "threat_pet_lost": 0.15,
   "threat_flip_melee": 1.1,
   "threat_flip_ranged": 1.3,
   "block_amount": 0.5,

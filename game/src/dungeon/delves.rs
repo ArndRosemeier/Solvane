@@ -73,6 +73,7 @@ enum FixtureRule {
         yaw_deg: f32,
         width: f32,
         height: f32,
+        passage: Option<[f32; 2]>,
     },
     KeySource {
         id: String,
@@ -87,6 +88,7 @@ enum FixtureRule {
         yaw_deg: f32,
         width: f32,
         height: f32,
+        passage: Option<[f32; 2]>,
         door: DoorSpec,
         /// The source is a lever: pulling it opens the door.
         by_lever: bool,
@@ -97,6 +99,7 @@ enum FixtureRule {
         yaw_deg: f32,
         width: f32,
         height: f32,
+        passage: Option<[f32; 2]>,
         lever: [f32; 3],
     },
     Chest {
@@ -322,6 +325,7 @@ impl SiteRules {
                         yaw_deg: fx.yaw_deg,
                         width: w,
                         height: h,
+                        passage: fx.frame.as_ref().and_then(DoorwayFrame::shuts),
                     }
                 }
                 FixtureKind::KeySource {
@@ -347,6 +351,7 @@ impl SiteRules {
                         yaw_deg: fx.yaw_deg,
                         width: w,
                         height: h,
+                        passage: fx.frame.as_ref().and_then(DoorwayFrame::shuts),
                         door: door.clone(),
                         by_lever: matches!(&door.opens, DoorOpens::Key { source, .. } if parts.iter().any(
                             |src| &src.id == source && matches!(src.kind, FixtureKind::KeySource { lever: Some(_), .. }),
@@ -364,6 +369,7 @@ impl SiteRules {
                         yaw_deg: fx.yaw_deg,
                         width: w,
                         height: h,
+                        passage: fx.frame.as_ref().and_then(DoorwayFrame::shuts),
                         lever: *lever,
                     }
                 }
@@ -432,7 +438,8 @@ impl FixtureRule {
                 yaw_deg,
                 width,
                 height,
-            } => Mechanism::grate(id, *at, *yaw_deg, *width, *height),
+                passage,
+            } => Mechanism::grate(id, *at, *yaw_deg, *width, *height).across(*passage),
             FixtureRule::KeySource {
                 id,
                 at,
@@ -453,17 +460,19 @@ impl FixtureRule {
                 yaw_deg,
                 width,
                 height,
+                passage,
                 door,
                 by_lever,
-            } => Mechanism::door(id, *at, *yaw_deg, [*width, *height], door, *by_lever),
+            } => Mechanism::door(id, *at, *yaw_deg, [*width, *height], door, *by_lever).across(*passage),
             FixtureRule::BarredReturn {
                 id,
                 at,
                 yaw_deg,
                 width,
                 height,
+                passage,
                 lever,
-            } => Mechanism::barred(id, *at, *yaw_deg, *width, *height, *lever),
+            } => Mechanism::barred(id, *at, *yaw_deg, *width, *height, *lever).across(*passage),
             FixtureRule::Chest {
                 id,
                 at,

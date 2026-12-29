@@ -105,17 +105,22 @@ const FOV_Y: f32 = 50.0;
 /// Where `SOLVANE_DEMO=portal` opens its doorway to.
 const PORTAL_DEMO_TO: &str = "west_way_spire";
 
+/// The most a river's current carries a swimmer, in m/s: half of what they
+/// swim, so that they always get back up it.
+const RIVER_CARRIES_MPS: f32 = 1.5;
+
 /// How the player walks: Engine's character, at the player's size.
 /// The player's character controller: sized to the body; it floats and
 /// swims in deep water (Engine's `Swim`, sized to the same height) and
 /// climbs walls and cliffs it walks into (Engine's `Climb`, its pull-ups
 /// timed to the clips: `bodies::MANTLE_S`).
 fn walker(scale: f32) -> Character {
+    let height = Character::default().height * scale;
     Character {
-        height: Character::default().height * scale,
+        height,
         ..Character::default()
     }
-    .swims()
+    .swim(Swim { carried_mps: RIVER_CARRIES_MPS, ..Swim::for_height(height) })
     .climb(Climb {
         mantle_s: bodies::MANTLE_S,
         ..Climb::default()

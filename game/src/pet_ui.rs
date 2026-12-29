@@ -93,7 +93,7 @@ pub(crate) fn bounds(screen: Vec2, position: Option<Pos2>, folded: bool) -> Rect
     let default = pos2(screen.x - WIDTH - 24.0, 298.0);
     let at = position.unwrap_or(default);
     let x = at.x.clamp(EDGE, (screen.x - size.x - EDGE).max(EDGE));
-    let top = if x + WIDTH > screen.x - 246.0 {
+    let top = if x + WIDTH > screen.x - crate::world_map::MINIMAP_LEFT {
         294.0
     } else {
         90.0
