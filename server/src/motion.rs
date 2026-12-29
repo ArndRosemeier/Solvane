@@ -9,7 +9,7 @@
 
 use solvane_base::angle::turn_deg;
 use solvane_base::flat;
-use crate::wire::{Reader, Wire, WireError, Writer};
+use crate::wire::{speed_byte, Reader, Wire, WireError, Writer};
 
 /// A body's place and movement.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -60,7 +60,8 @@ impl Motion {
         }
         w.angle(self.yaw_deg);
         w.speed(self.speed);
-        if self.speed > 0.0 {
+        // As the reader sees it: a crawl that rounds to a stand has no heading.
+        if speed_byte(self.speed) > 0 {
             w.angle(self.heading_deg);
         }
     }
@@ -291,6 +292,20 @@ mod tests {
         let mut w = Writer::new();
         Motion::standing([70.0, 1.0, -60.0], 10.0).put_at(&mut w, anchor);
         assert!(w.len() <= 9, "{} bytes", w.len());
+    }
+
+    /// A guest was put out ("bytes left over") when anybody near them all but stood still.
+    #[test]
+    fn a_body_at_a_crawl_is_read_to_its_last_byte() {
+        for speed in [0.0, 1e-6, 0.03, 0.0624, 0.0626, 0.2, f32::NAN] {
+            let mut w = Writer::new();
+            let m = Motion { heading_deg: 200.0, speed, ..Motion::standing([1.0, 2.0, 3.0], 10.0) };
+            m.put_at(&mut w, [0.0; 3]);
+            let b = w.into_bytes();
+            let mut r = Reader::new(&b);
+            Motion::take_at(&mut r, [0.0; 3]).unwrap();
+            assert!(r.done(), "{speed} m/s");
+        }
     }
 
     #[test]
