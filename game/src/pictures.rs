@@ -11,12 +11,6 @@ use engine::prelude::*;
 pub const CANVAS_M: [f32; 2] = [6.76, 4.44];
 
 fn shader(own: &str) -> String {
-    // TEMP-TRIAL
-    if let Some(dir) = engine::env::path("PICTURE_WGSL") {
-        let file = if own.contains("fn material") { "oil.wgsl" } else { "step_in.wgsl" };
-        let read = |f: &str| std::fs::read_to_string(dir.join(f)).unwrap();
-        return [read("brush.wgsl"), read("canvas.wgsl"), read(file)].join("\n");
-    }
     [BRUSH_WGSL, include_str!("pictures/canvas.wgsl"), own].join("\n")
 }
 

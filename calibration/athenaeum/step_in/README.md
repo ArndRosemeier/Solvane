@@ -35,3 +35,18 @@ Prompts:
 1. Third-person video game screenshot, realistic high-end game graphics, camera behind an adventurer in leather and a cloak who stands close before a huge oil painting (about 7 by 4.5 metres, bronze frame) in a dark round basalt gallery. The painting is the one in the reference picture: a white dragon on a snowy peak, a glowing gold hoard in the cave below, a stone bridge, blue ice falls, aurora sky. Because the traveller is near, the painting has WOKEN: the flat canvas has become a window with real depth behind the frame, the near rocks stand out in front of the bridge, the bridge in front of the clouds; the paint is wet and thick, its brushstrokes are visibly moving like a slow current, and it glows from within, throwing gold and aurora light on the floor, the frame and the traveller. Loose flecks of wet paint and snow float out into the room. No portal, no ring, no doorway, no user interface.
 2. Full-screen view from INSIDE an oil painting, first person, flying slowly forward into the picture in the reference: white dragon on a snowy peak, gold hoard in the cave, stone bridge, blue ice falls, aurora. No frame and no gallery is visible, the painted world fills the whole view to every edge. Everything is made of thick visible impasto brushstrokes with bristle marks and ridges of wet oil paint catching light. Strong depth: big loose brushstrokes of dark rock and snow streak past close to the camera at the left, right and bottom edges, slightly blurred, while far things are small and calm. Wide 16:9, painterly, vivid.
 3. A single wide 16:9 image showing a painted world turning into the real one, in one continuous view with no border line: a snowy mountain ledge before the mouth of an ice cave under an aurora sky, seen from behind an adventurer. The outer parts of the view are still thick visible oil brushstrokes in deep blue, violet, gold and white; towards the centre the strokes become smaller and finer until the middle is a crisp realistic high-end video game render of the very same place with real snow, rock, ice. The colours stay the same across the change. Individual brushstrokes at the transition are lifting away. No frame, no portal, no user interface.
+
+## Reference
+
+[waking.jpg](reference/waking.jpg) is `meta/muse-image-2` over our own frame
+[waking_frame.jpg](reference/waking_frame.jpg) (`ATHENAEUM_VIEW=wake`). It keeps our composition and
+colours. What it has more of: thicker ridges in the fire and the clouds, and more glow on the frame
+and the snow below.
+
+Prompt: Repaint this same frame of a third-person fantasy game, same camera, keep every shape in its
+place: a round basalt gallery with a huge oil painting in a bronze frame, snow, ice and gold coins
+spilling out of the painting onto the floor, a brass lamp, a sign with a text panel. The painting has
+woken because somebody is near: it has real depth behind the frame, the strokes are thick wet impasto
+that stands in ridges and catches the lamp light, and its gold and blue glow falls on the floor, the
+frame and the stone round it. High-end realistic game graphics just below photorealism, rich broken
+stone with chips and grain, no user interface, no people.

@@ -15,6 +15,10 @@ use std::time::Instant;
 
 /// From here a picture is made ready (metres on the floor).
 const NEAR_M: f32 = 10.;
+/// Who stays so near to one for so long may well go in: its place begins to
+/// load behind it, as behind an open doorway. Not for who only walks past.
+const STAYS_M: f32 = 4.5;
+const STAYS_S: f32 = 1.2;
 const GLIDE_S: f32 = 1.35;
 /// The paint comes over the screen in the last share of the glide.
 const COVER_FROM: f32 = 0.72;
@@ -153,9 +157,23 @@ pub(super) struct StepIn {
     going: Option<Going>,
     /// Turned away from this picture: not again before one steps back.
     refused: bool,
+    /// The picture one stands before, for how long, and the eye beyond it.
+    before: Option<(String, f32, Vec3)>,
 }
 
 impl StepIn {
+    /// Where to load ahead: beyond the picture one stands before.
+    pub(super) fn ahead(&self) -> Option<Vec3> {
+        self.before.as_ref().filter(|(_, stood, _)| *stood >= STAYS_S).map(|(_, _, eye)| *eye)
+    }
+
+    fn stand_before(&mut self, gate: Option<&PictureGate>, dt: f32) {
+        self.before = gate.map(|g| match self.before.take() {
+            Some((id, stood, eye)) if id == g.id => (id, stood + dt, eye),
+            _ => (g.id.clone(), 0., Portals::far_eye(&g.far)),
+        });
+    }
+
     fn make_ready(&mut self, near: Option<&PictureGate>) -> EngineResult<()> {
         let Some(gate) = near else {
             self.ready = None;
@@ -197,6 +215,8 @@ impl Portals {
         }
         let near = host.picture_near(me, NEAR_M).filter(|_| host.pictures_wake());
         self.step.make_ready(near)?;
+        self.step.stand_before(host.picture_near(me, STAYS_M).filter(|_| near.is_some()), frame.dt);
+        self.set_far_views(world)?;
         let Some(gate) = host.picture_ahead(me, velocity) else {
             self.step.refused &= near.is_some() && velocity != [0.; 3] && host.picture_near(me, 3.).is_some();
             return Ok(None);
@@ -351,6 +371,22 @@ mod tests {
             let mine = own.forward + own.right * u + own.up * v;
             assert!(axes.own(ray).normalize().distance(mine.normalize()) < 1e-3, "{u} {v}");
         }
+    }
+
+    #[test]
+    fn a_place_loads_for_who_stays_before_its_picture_and_not_for_who_passes() {
+        let end = |x| DoorEnd { at: [x, 0., 0.], yaw_deg: 0. };
+        let gate = |id: &str, x| PictureGate { id: id.into(), art: id.into(), name: id.into(), near: end(0.), far: end(x) };
+        let (a, b) = (gate("a", 100.), gate("b", 200.));
+        let mut step = StepIn::default();
+        for g in [&a, &b, &a] {
+            (0..10).for_each(|_| step.stand_before(Some(g), 0.1));
+            assert_eq!(step.ahead(), None);
+        }
+        (0..4).for_each(|_| step.stand_before(Some(&a), 0.1));
+        assert_eq!(step.ahead(), Some(Portals::far_eye(&a.far)));
+        step.stand_before(None, 0.1);
+        assert_eq!(step.ahead(), None);
     }
 
     #[test]
