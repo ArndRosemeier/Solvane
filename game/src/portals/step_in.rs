@@ -11,6 +11,7 @@ use crate::pictures::{Canvas, CANVAS_M};
 use engine::ease::{s_curve, smoothstep};
 use engine::parallel::Job;
 use engine::{egui, Painted};
+use std::time::Instant;
 
 /// From here a picture is made ready (metres on the floor).
 const NEAR_M: f32 = 10.;
@@ -18,7 +19,9 @@ const GLIDE_S: f32 = 1.35;
 /// The paint comes over the screen in the last share of the glide.
 const COVER_FROM: f32 = 0.72;
 /// How deep the flight goes behind the canvas while the far side loads.
-const DEEP_M: f32 = 2.2;
+const DEEP_M: f32 = 1.7;
+/// How far it wanders there: aside, up and down, and back towards the canvas.
+const WANDER_M: [f32; 3] = [1.3, 0.45, 1.1];
 /// How long the strokes take to lift, and then the painted world.
 const LIFT_S: f32 = 1.4;
 const FADE_S: f32 = 1.9;
@@ -92,10 +95,10 @@ impl Eye {
 enum Phase {
     /// The camera glides up to the canvas, for so long already.
     Glide(f32),
-    /// The host has been asked.
-    Asked,
-    /// Put down on the far side, under the paint.
-    There,
+    /// The host has been asked, at this moment.
+    Asked(Instant),
+    /// Put down on the far side, under the paint that closed at this moment.
+    There(Instant),
     /// The far side lies open, painted, for so long already.
     Fading(f32),
 }
@@ -127,13 +130,16 @@ fn glide(from: (Vec3, Vec3), to_m: f32, t: f32) -> (Vec3, Vec3) {
 }
 
 /// The flight behind the canvas goes on as fast as the glide came, slows and
-/// hangs there swaying; `gone` 0 to 1 carries it on into the far side.
+/// then wanders through the painted land for as long as the far side needs;
+/// `gone` 0 to 1 carries it on into there.
 fn flight(speed: f32, to_m: f32, t: f32, gone: f32) -> (Vec3, Vec3) {
     let way = DEEP_M + to_m;
     let z = -to_m + way * (1. - (-speed * t / way).exp());
-    let hang = 1. - (-t * 0.7).exp();
-    let sway = Vec3::new((t * 0.55).sin() * 0.30, (t * 0.41).sin() * 0.13, 0.) * hang;
-    (Vec3::new(0., 0., z + 1.6 * gone * gone) + sway, Vec3::new(-0.06 * sway.x, -0.06 * sway.y, 1.))
+    let slow = 1. - (-t * 0.5).exp();
+    let wave = |pace: f32, size: f32| (t * pace).sin() * size * slow;
+    let (x, y) = (wave(0.23, WANDER_M[0]), wave(0.31, WANDER_M[1]));
+    let back = (0.5 - 0.5 * (t * 0.19).cos()) * WANDER_M[2] * slow;
+    (Vec3::new(x, y, z - back + 1.6 * gone * gone), Vec3::new(-0.10 * x, -0.12 * y, 1.))
 }
 
 /// How much of the far side is still paint, `t` seconds after it lies open.
@@ -239,7 +245,7 @@ impl Portals {
         if t < GLIDE_S {
             return Ok(None);
         }
-        going.phase = Phase::Asked;
+        going.phase = Phase::Asked(Instant::now());
         let speed = 2. * going.from.0.distance(Vec3::new(0., 0., -to_m)) / GLIDE_S;
         let (shader, picture) = (self.step_shader.clone(), going.picture.clone());
         let start = std::sync::OnceLock::new();
@@ -258,14 +264,15 @@ impl Portals {
     /// The host has put the player down: behind a canvas, if that is where
     /// they went. The way they look there.
     pub fn out_of_picture(&mut self) -> Option<f32> {
-        let going = self.step.going.as_mut().filter(|g| matches!(g.phase, Phase::Asked))?;
-        going.phase = Phase::There;
+        let going = self.step.going.as_mut()?;
+        let Phase::Asked(since) = going.phase else { return None };
+        going.phase = Phase::There(since);
         Some(going.yaw_deg)
     }
 
     /// Still under the paint, waiting for the host's answer.
     pub(super) fn picture_asked(&self) -> bool {
-        self.step.going.as_ref().is_some_and(|g| matches!(g.phase, Phase::Asked))
+        self.step.going.as_ref().is_some_and(|g| matches!(g.phase, Phase::Asked(_)))
     }
 
     /// The host said no after all: the paint lifts off the hall again.
@@ -278,11 +285,12 @@ impl Portals {
         let revealing = matches!(self.flight, Flight::Revealing(_));
         let Some(going) = &mut self.step.going else { return Ok(()) };
         let t = match &mut going.phase {
-            Phase::There if revealing => {
+            Phase::There(since) if revealing => {
+                crate::gnote!("solvane: {:.1} s inside the picture {}", since.elapsed().as_secs_f32(), going.id);
                 going.phase = Phase::Fading(0.);
                 0.
             }
-            Phase::There => 0.,
+            Phase::There(_) => 0.,
             Phase::Fading(t) => {
                 *t += dt;
                 *t
@@ -324,7 +332,8 @@ mod tests {
             let last = step(glide(from, to_m, GLIDE_S - 0.01).0, glide(from, to_m, GLIDE_S).0);
             let first = step(flight(speed, to_m, 0., 0.).0, flight(speed, to_m, 0.01, 0.).0);
             assert!((last - first).abs() < 0.12 * last, "{last} m/s, then {first}");
-            assert!(flight(speed, to_m, 60., 0.).0.z <= DEEP_M);
+            let steps = (0..600).map(|i| flight(speed, to_m, i as f32 * 0.2, 0.).0);
+            assert!(steps.map(|p| p.z).fold(f32::MIN, f32::max) < DEEP_M + 1e-3);
         }
     }
 

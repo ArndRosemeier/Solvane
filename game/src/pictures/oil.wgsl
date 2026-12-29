@@ -1,5 +1,8 @@
 // A canvas of the Grand Athenaeum. params[0]: the chest of who may walk into
 // the pictures, and 1 (0: nobody, and it is only paint).
+// How much light a waking picture gives of its own.
+const GLOW: f32 = 0.55;
+
 fn texel(uv: vec2<f32>) -> vec4<f32> {
     return textureSampleLevel(albedo_tex, albedo_sampler, uv, 0.0);
 }
@@ -22,10 +25,11 @@ fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {
     let paint = brush(spot, STROKE_M, m.time, awake * 0.5);
     let lit = smoothstep(paint.id - 0.1, paint.id, awake * 1.6);
     let color = mix(brush_source(spot), wet(paint), lit);
-    o.color = vec4<f32>(color, 1.0);
+    // Its own light: by the time one walks in it no longer needs the lamps,
+    // and is no brighter than the paint that then covers the screen.
+    o.color = vec4<f32>(color * (1.0 - 0.8 * awake), 1.0);
     o.normal = normalize(m.normal + (right * paint.lean.x + vec3<f32>(0.0, paint.lean.y, 0.0)) * 0.22 * lit);
     o.roughness = mix(o.roughness, 0.42, awake);
-    // Its own light: by the time one walks in it no longer needs the lamps.
-    o.emission = color * 0.6 * awake;
+    o.emission = color * GLOW * awake;
     return o;
 }

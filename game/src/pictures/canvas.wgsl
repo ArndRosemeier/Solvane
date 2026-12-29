@@ -6,6 +6,9 @@ const CANVAS: vec2<f32> = vec2<f32>(6.76, 4.44);
 // From here the picture looks as it was painted, however deep it is.
 const VIEW_M: f32 = 4.2;
 const FAR: f32 = 0.13;
+// A step in the nearness across twice this far (m) is an edge.
+const EDGE_M: f32 = 0.06;
+const STEEP: f32 = 0.10;
 
 fn mirrored(uv: vec2<f32>) -> vec2<f32> {
     return 1.0 - abs(1.0 - fract(uv * 0.5) * 2.0);
@@ -54,7 +57,22 @@ fn relief(eye: vec3<f32>, ray: vec3<f32>, deep: f32) -> vec2<f32> {
         near = mix(1.0, mix(FAR, 1.0, nearness(at)), deep);
         if m <= near { hi = m; } else { lo = m; }
     }
-    return at;
+    return behind_the_edge(at, eye.xy - ray.xy / ray.z * (VIEW_M + eye.z), lo, deep);
+}
+
+// Beside something painted near, the eye sees land that was never painted:
+// a ray ends on the near thing's edge there. It gets what lies next to it,
+// mirrored, or one stroke's colour would be drawn out into a streak.
+// `way`: how the ray's spot moves on the canvas as it goes less deep.
+fn behind_the_edge(edge: vec2<f32>, way: vec2<f32>, s: f32, deep: f32) -> vec2<f32> {
+    let pace = length(way);
+    if pace < 0.05 { return edge; }
+    let on = -way / pace;
+    let clear = edge - on * EDGE_M;
+    let far = mix(1.0, mix(FAR, 1.0, nearness(clear)), deep);
+    let near = mix(1.0, mix(FAR, 1.0, nearness(edge + on * EDGE_M)), deep);
+    if near - far < STEEP * deep { return edge; }
+    return clear - on * max(s - far, 0.0) * pace;
 }
 
 // The light on wet paint, from the lamps over the pictures.

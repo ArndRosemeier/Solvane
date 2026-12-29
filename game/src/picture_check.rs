@@ -16,8 +16,8 @@ use solvane_rules::quests::Keepsake;
 /// The hall has this long to come in round the player.
 const SETTLE_S: f32 = 6.;
 /// The walk begins so far before the wall and so far beside the picture, on
-/// the gallery and clear of the rail of the stairs.
-const FROM_M: [f32; 2] = [4.4, 2.4];
+/// the gallery, where the picture still sleeps.
+const FROM_M: [f32; 2] = [3.6, 7.];
 /// Longest walk to the canvas, and longest way through it (s).
 const WALK_S: f32 = 8.;
 const TRIP_S: f32 = 90.;
@@ -76,7 +76,12 @@ impl PictureCheck {
                     next(self);
                     return vec![go(0.)];
                 }
-                return vec![Intent::Face { yaw_deg: flat::yaw_to(feet, gate.canvas()) }];
+                // In a bend, as one comes along the gallery and turns to it.
+                let [sin, cos] = flat::toward(gate.near.yaw_deg);
+                let canvas = Vec3::from_array(gate.canvas());
+                let aside = (feet - canvas).dot(Vec3::new(cos, 0., -sin)).abs();
+                let aim = canvas + Vec3::new(sin, 0., cos) * 0.55 * aside;
+                return vec![Intent::Face { yaw_deg: flat::yaw_to(feet, aim) }];
             }
             _ => {}
         }
