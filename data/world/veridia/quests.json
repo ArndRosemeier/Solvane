@@ -3245,8 +3245,15 @@
       "body": "f",
       "town": "cinderwick",
       "post": "stall:3",
-      "hail": "I pay cash. You keep the story.",
-      "trade": "curios"
+      "hail": "I pay cash. You keep the story. Unless it’s the one about the [spoon].",
+      "trade": "curios",
+      "topics": {
+        "spoon": {
+          "say": "See the glass house over the harbour road? It drops its cutlery on us.",
+          "offer": "a_warm_spoon",
+          "after": "Not a fork since you went up. I had nearly made up a set."
+        }
+      }
     },
     {
       "id": "pax_bell",
@@ -5495,6 +5502,34 @@
     }
   ],
   "quests": [
+    {
+      "id": "a_warm_spoon",
+      "title": "Soup from a Clear Sky",
+      "level": 4,
+      "requires": {
+        "level": 4
+      },
+      "size": "small",
+      "giver": "tally_needle",
+      "turn_in": "pella_butterwick",
+      "carries": "a warm soup spoon",
+      "summary": "Take a fallen spoon back up to the glass palace.",
+      "offer": "A soup spoon came through my awning at noon, still warm. It says ‘kindly return’ on the handle. I sell anything that comes down on this stall, but nobody buys a spoon that drips. Take it back up before they send the ladle.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "pella_butterwick",
+          "text": "From Cinderwick market go west toward the Way-Spire. Just before it, to the south, shine two turquoise wells. Stand in the light and hold Jump until you are above the glass landing, then step off. Pella Butterwick is in the kitchen, straight south.",
+          "reply": "There it is! I have been stirring with my finger."
+        }
+      ],
+      "back": "Speak to Pella Butterwick in the kitchen of the glass palace.",
+      "done": "Nobody threw it, dear. It was the dough. It has taken against spoons. If you can spare a minute, there is [breakfast] to catch, and it is still in the pantry.",
+      "leads": [
+        "th_breakfast"
+      ],
+      "emblem": "letter"
+    },
     {
       "id": "th_breakfast",
       "title": "The Trouble with Breakfast",

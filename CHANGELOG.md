@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.050 (2026-12-29)
+
+- A soup spoon has fallen on the curio stall in Cinderwick's market. *Soup from a Clear Sky* (level 4) sends you up to the
+  glass palace with it, where Pella has work for you.
+
 ## 1.049 (2026-12-29)
 
 - Tivik, the historian in the Grand Athenaeum, has a chapter on the mad wizard: who Theodric Vellorian was before the
