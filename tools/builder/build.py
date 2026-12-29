@@ -19,8 +19,6 @@ PAUSE_S = 20
 LONGEST_S = 3600  # a check that takes longer hangs
 RUST = "1.100.1"  # the one the agents' cloud machines have; a newer one brings new lints, and clippy fails on them
 TARGET_GB = 60  # cargo never clears its folder; past this it starts anew
-# Without the pictures of the scenes, which no check reads.
-SPARSE = {"Solvane": ["/*", "!/calibration/", "/calibration/*/Cargo.toml", "/calibration/*/src/"]}
 
 
 def git(where: Path, *args: str) -> str:
@@ -37,8 +35,6 @@ def checkout(repo: str, sha: str) -> Path:
     if not (here / ".git/config").exists():
         shutil.rmtree(here, ignore_errors=True)
         git(WORK, "clone", "-q", "--filter=blob:none", "--single-branch", "--no-checkout", OWNER + repo)
-        if repo in SPARSE:
-            git(here, "sparse-checkout", "set", "--no-cone", *SPARSE[repo])
     git(here, "fetch", "-q", "origin", "+refs/heads/main:refs/remotes/origin/main")
     if "passed" in heads(repo):  # Engine asks it which platform code changed since
         git(here, "fetch", "-q", "origin", "+refs/heads/passed:refs/remotes/origin/passed")
