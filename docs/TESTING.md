@@ -1142,6 +1142,9 @@ first run is a first start after an update, the second reads what the first kept
 (`game/src/shelf.rs`, up to 2 GB in `made` beside the saves, on Windows in
 `%LOCALAPPDATA%\Solvane\made`). On four slow cloud cores: 90 s and 6.5 s.
 
+`solvane --starts` is the short form the check of main runs (`tools/starts.py`): the same world, with
+one guard dressed instead of everybody.
+
 Demos and verify runs do not use what is kept: they are other builds more often than not and
 would throw away what the player's next start needs. `SOLVANE_SHELF=1` with a `SOLVANE_SAVES` of
 its own lets one use it. `SOLVANE_SHELF=0` makes a played game do without. For the way in from the

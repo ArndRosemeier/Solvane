@@ -1351,9 +1351,10 @@ fn windowless(rules: &'static Rules) -> Option<EngineResult<()>> {
     if let Err(e) = solvane_game::options::install_bindings(rules).map_err(bad).and_then(|()| check_assets()) {
         return Some(Err(e));
     }
-    if first.as_deref() == Some(std::ffi::OsStr::new("--load-bench")) {
+    let starts = first.as_deref() == Some(std::ffi::OsStr::new("--starts"));
+    if starts || first.as_deref() == Some(std::ffi::OsStr::new("--load-bench")) {
         solvane_game::shelf::play_from_disk(true);
-        return Some(load_bench::run(rules));
+        return Some(load_bench::run(rules, !starts));
     }
     (first.as_deref() == Some(std::ffi::OsStr::new("--check-install"))).then(check_install)
 }
