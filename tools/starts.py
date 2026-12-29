@@ -4,9 +4,9 @@ and 0.829 to 0.831 passed every test and stopped while loading.
 
     python3 tools/starts.py
 
-It builds the game as start.bat does and loads the world of a new character with it, muted and
-with saves of its own: `solvane --load-bench` makes Cinderwick, its land, its dungeons and its
-people as an entry does, without a window.
+It builds the game optimised, as start.bat does, and loads the world of a new character with it, muted and
+with saves of its own: `solvane --starts` makes Cinderwick, its land and its dungeons as an entry
+does and dresses one guard, without a window (`--load-bench` dresses the whole town).
 
 What it does not see: the renderer. On a machine without a graphics card the first frame of the
 title takes minutes and 11 GB. For that there is `SOLVANE_DEMO=newcomer` (docs/TESTING.md),
@@ -40,8 +40,11 @@ def run(what: str, cmd: list[str], env: dict[str, str], log: Path) -> bool:
 
 
 def main() -> int:
+    # Incremental: the game is one crate, and only what changed in it is optimised anew.
+    began = time.monotonic()
     built = subprocess.run(["cargo", "build", "--release", "--locked", "-p", "solvane_game", "--bin", "solvane", "--message-format=json-render-diagnostics"],
-                           cwd=ROOT, stdout=subprocess.PIPE, text=True)
+                           cwd=ROOT, stdout=subprocess.PIPE, text=True, env=os.environ | {"CARGO_PROFILE_RELEASE_INCREMENTAL": "true"})
+    print(f"starts: the build took {time.monotonic() - began:.0f} s", flush=True)
     if built.returncode:
         print("starts: FAILED, the game does not build", file=sys.stderr)
         return 1
@@ -51,7 +54,7 @@ def main() -> int:
         here = Path(scratch)
         env = {k: v for k, v in os.environ.items() if not k.startswith(("SOLVANE_", "ENGINE_"))}
         env |= {"SOLVANE_MUTE": "1", "SOLVANE_SAVES": str(here / "saves"), "ENGINE_HITCH_LOG": str(here / "hitch.log")}
-        ok = run("into the world", [exe, "--load-bench"], env, here / "world.log")
+        ok = run("into the world", [exe, "--starts"], env, here / "world.log")
     print("starts: ok" if ok else "starts: FAILED")
     return 0 if ok else 1
 
