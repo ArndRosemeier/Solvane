@@ -8,10 +8,18 @@
 //! them, `EFFECTS_PAGE=<n>` shows the n-th page). `EFFECTS_POWER` (1 to 1.65 in
 //! the game), `EFFECTS_CAST` seconds of the cast phase, `EFFECTS_HOUR`,
 //! `EFFECTS_VIEW=player` looks over the caster's shoulder (one effect).
+//!
+//! Looks that last (`lasting` in `data/fx.json`): `EFFECTS_LASTING=1` shows
+//! every one twice, in full on the left and settled to its hint beside it;
+//! `a+b+c` puts several on one person. `EFFECTS_LIGHT=day`, `night` or
+//! `dungeon` (a roofed hall by the light of the belt lantern) shows them in
+//! the game's own light and grade.
 use engine::prelude::*;
 use solvane_game::bodies::CreatureModels;
 use solvane_game::encounters::CreatureLooks;
+use solvane_game::fx::{FxTable, Lasting};
 use solvane_game::humanoids::{dress_faction, HumanoidSpec};
+use solvane_game::look::{LightFile, RegionLight};
 use solvane_rules::Rules;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -80,9 +88,96 @@ fn chosen(dir: &std::path::Path) -> EngineResult<Vec<String>> {
 }
 
 struct Stage {
-    fx: Fx,
+    fx: Vec<Fx>,
     caster: EntityId,
     target: EntityId,
+    /// Shown as it is once it has settled ([`Lasting`]).
+    settled: bool,
+    playing: Vec<FxHandle>,
+}
+
+/// The game's light and grade over the scene (`EFFECTS_LIGHT`).
+struct GameLight {
+    region: RegionLight,
+    hour: f32,
+    /// How much a roof takes the night grade away, as in the game's halls.
+    roofed: f32,
+}
+
+impl GameLight {
+    fn load(data: &std::path::Path) -> EngineResult<Option<Self>> {
+        let (hour, roofed) = match std::env::var("EFFECTS_LIGHT").as_deref() {
+            Err(_) => return Ok(None),
+            Ok("day") => (16.4, 0.0),
+            Ok("night") => (23.5, 0.0),
+            Ok("dungeon") => (23.5, 0.8),
+            Ok(other) => return Err(bad(format!("EFFECTS_LIGHT={other}: day, night or dungeon"))),
+        };
+        let file = LightFile::load(&data.join("looks/light.json")).map_err(bad)?;
+        let region = file.region("suncoast_downs").map_err(bad)?.clone();
+        Ok(Some(Self { region, hour, roofed }))
+    }
+
+    fn set_up(&self, world: &mut World) -> EngineResult<()> {
+        let weather = SkyWeather {
+            cover: self.region.clouds.cover,
+            density: self.region.clouds.density,
+            fog: 0.0,
+            ..SkyWeather::CLEAR
+        };
+        world.set_physical_sky(Some(PhysicalSky::at_hour(self.hour).with_weather(weather)));
+        world.set_atmosphere(Some(Atmosphere::earth().haze(16.0).distance_scale(12.0)))?;
+        world.set_eye_adaptation(Some(EyeAdaptation::default()));
+        if self.roofed > 0.0 {
+            for (at, size) in [
+                // Over the camera, which looks from far back and above.
+                ((0.0, 12.0, 0.0), (40.0, 1.0, 60.0)),
+                ((0.0, 6.0, -30.0), (40.0, 13.0, 1.0)),
+                ((0.0, 6.0, 5.0), (40.0, 13.0, 1.0)),
+                ((-9.0, 6.0, 0.0), (1.0, 13.0, 60.0)),
+                ((9.0, 6.0, 0.0), (1.0, 13.0, 60.0)),
+            ] {
+                let mut wall = Shape::box_at(at, size, rgb(150, 144, 134))?;
+                TextureLayer::load(PathBuf::from(TEXTURES).join("flagstone"), 3.0)?
+                    .apply_triplanar(&mut wall)?;
+                world.spawn(wall);
+            }
+            world.add_lamp(solvane_game::lantern::light(Vec3::new(1.2, 1.1, -2.2)))?;
+        }
+        Ok(())
+    }
+
+    /// Every frame, as the game does it (`apply_grade`).
+    fn grade(&self, world: &mut World) -> EngineResult<()> {
+        let night = world.physical_sky().map_or(0.0, |s| s.lighting().night) * (1.0 - self.roofed);
+        let grade = &self.region.grade;
+        let g = grade.at_night(night);
+        let eye = EyeAdaptation::default().range(1.0, grade.eye_brighter_at_night(night))?;
+        world.set_eye_adaptation(Some(eye));
+        world.set_color_grade(ColorGrade {
+            exposure: g.exposure,
+            contrast: g.contrast,
+            saturation: g.saturation,
+            temperature: g.temperature,
+            tint: 0.0,
+            shadows: Vec3::from_array(g.shadows),
+            highlights: Vec3::from_array(g.highlights),
+            vignette: g.vignette,
+            colors: g.color_mix(),
+        })
+    }
+}
+
+/// Settled looks are held at what the game would show of them now.
+fn settle(world: &mut World, stages: &[Stage], rule: &Lasting) -> EngineResult<()> {
+    let gain = world.light_gain();
+    world.report("light_gain", gain);
+    for s in stages.iter().filter(|s| s.settled) {
+        for h in &s.playing {
+            world.set_fx_strength(*h, rule.strength(1.0, s.playing.len() as f32, gain))?;
+        }
+    }
+    Ok(())
 }
 
 /// Worn paving under all of them.
@@ -101,7 +196,13 @@ fn paving(world: &mut World) -> EngineResult<()> {
 fn main() -> EngineResult<()> {
     let root = PathBuf::from(GAME);
     let dir = root.join("assets/fx");
-    let names = chosen(&dir)?;
+    let mut names = chosen(&dir)?;
+    let lasting = number("EFFECTS_LASTING", 0.0) > 0.0;
+    if lasting {
+        names = names.into_iter().flat_map(|n| [n.clone(), n]).collect();
+    }
+    let rule = FxTable::load(&root.join("../data/fx.json")).map_err(bad)?.lasting;
+    let light = GameLight::load(&root.join("../data"))?;
     let (power, cast, hour) = (
         number("EFFECTS_POWER", 1.2),
         number("EFFECTS_CAST", 1.0),
@@ -130,7 +231,10 @@ fn main() -> EngineResult<()> {
     let settings = Settings::default().vsync(false);
     Engine::run_with_settings("spell_effects", settings, move |world, frame| {
         if frame.first {
-            world.set_physical_sky(Some(PhysicalSky::at_hour(hour)));
+            match &light {
+                Some(l) => l.set_up(world)?,
+                None => world.set_physical_sky(Some(PhysicalSky::at_hour(hour))),
+            }
             paving(world)?;
             for (i, name) in names.iter().enumerate() {
                 let at = Vec3::new(
@@ -152,30 +256,42 @@ fn main() -> EngineResult<()> {
                 };
                 // Alone, one shows the face; a pair faces one another.
                 let (caster, target) = if on_one(name) {
-                    let one = stand(0.0, 160.0, i)?;
+                    let one = stand(0.0, 160.0, if lasting { i / 2 } else { i })?;
                     (one, one)
                 } else {
                     (stand(APART * 0.5, -90.0, 0)?, stand(-APART * 0.5, 90.0, 1)?)
                 };
-                world.set_label(target, Label::new(name.clone()).size(15.0).above(2.35))?;
+                let settled = lasting && i % 2 == 1;
+                let label = if settled { format!("{name}, settled") } else { name.clone() };
+                world.set_label(target, Label::new(label).size(15.0).above(2.35))?;
                 stages.push(Stage {
-                    fx: Fx::load(dir.join(format!("{name}.json")))?,
+                    fx: (name.split('+').map(|n| Fx::load(dir.join(format!("{n}.json")))))
+                        .collect::<EngineResult<_>>()?,
                     caster,
                     target,
+                    settled,
+                    playing: vec![],
                 });
             }
             world.report("effects", stages.len());
         }
         if !started && frame.time > 0.5 {
             started = true;
-            for (i, s) in stages.iter().enumerate() {
+            for (i, s) in stages.iter_mut().enumerate() {
                 let play = if s.caster == s.target {
                     FxPlay::on(s.target)
                 } else {
                     FxPlay::between(s.caster, s.target).cast_time(cast)
                 };
-                world.play_fx(&s.fx, play.power(power).seed(i as u32 + 1))?;
+                let play = play.power(power).seed(i as u32 + 1);
+                for fx in &s.fx {
+                    s.playing.push(world.play_fx(fx, play.clone())?);
+                }
             }
+        }
+        settle(world, &stages, &rule)?;
+        if let Some(l) = &light {
+            l.grade(world)?;
         }
         if from_behind {
             world.look_first_person(Vec3::new(APART * 0.5 + 4.2, 2.6, -0.9), -80.0, -10.0);

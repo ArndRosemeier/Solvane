@@ -274,6 +274,62 @@ fn stat_name(s: Stat) -> &'static str {
     STATS[i]
 }
 
+/// How the look of everything that lasts settles (Arnd, 2026-12-29: what is
+/// more or less permanent has to be subtle). One rule for every look there is
+/// and will be, by how long it stays: a rune, worn gear, a toggle, a buff of
+/// half an hour, or a short one renewed again and again.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Lasting {
+    /// A status given for longer than this lasts; so does a look that has
+    /// been up without a break for longer.
+    pub from_s: f32,
+    /// How long it shows in full at first, and how long it takes to settle.
+    pub moment_s: f32,
+    pub settle_s: f32,
+    /// What is left of it by day, shared by all that have settled on a body.
+    pub hint: f32,
+    /// Tags whose looks stay in full, since they warn of something.
+    pub kept: Vec<String>,
+}
+
+impl Lasting {
+    fn kept(&self, s: &StatusDef) -> bool {
+        s.cc.is_some() || s.tags.iter().any(|t| self.kept.contains(t))
+    }
+
+    /// Whether `s` is given to last.
+    fn lasts(&self, s: &StatusDef) -> bool {
+        !self.kept(s) && (s.toggle || s.duration > self.from_s)
+    }
+
+    /// How far a look has settled, 0 to 1, `age_s` after it came.
+    fn settled(&self, stay: Stay, age_s: f32) -> f32 {
+        let from = match stay {
+            Stay::Lasts => self.moment_s,
+            Stay::Short => self.from_s,
+            Stay::Kept => return 0.,
+        };
+        engine::ease::smoothstep(from, from + self.settle_s, age_s)
+    }
+
+    /// How strongly a look shows that has `settled` so far, on a body where
+    /// all looks together have settled by `on_body`, with the picture showing
+    /// light `gain` times as bright as by day.
+    pub fn strength(&self, settled: f32, on_body: f32, gain: f32) -> f32 {
+        let hint = self.hint / on_body.max(1.) / gain.max(1.);
+        1. + (hint - 1.) * settled
+    }
+}
+
+/// How long the status behind a look is there for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Stay {
+    Short,
+    Lasts,
+    Kept,
+}
+
 /// `data/fx.json`: which effect each ability and status shows.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -336,6 +392,8 @@ pub struct FxTable {
     /// One-shot effects on a body, including level-up and enchanted contact.
     #[serde(default)]
     pub moments: BTreeMap<String, String>,
+    /// How a look that stays settles to a hint.
+    pub lasting: Lasting,
 }
 
 impl FxTable {
@@ -490,7 +548,21 @@ impl FxTable {
                 return Err(format!("fields: unknown kind {k:?}"));
             }
         }
+        let l = &self.lasting;
+        if !(l.from_s > l.moment_s && l.moment_s >= 0. && l.settle_s > 0. && (0. ..=1.).contains(&l.hint)) {
+            return Err(format!("lasting: {l:?} makes no sense"));
+        }
         Ok(())
+    }
+
+    fn stay(&self, s: &StatusDef) -> Stay {
+        if self.lasting.kept(s) {
+            Stay::Kept
+        } else if self.lasting.lasts(s) {
+            Stay::Lasts
+        } else {
+            Stay::Short
+        }
     }
 
     // A delayed StatusOn must still exist when the spell arrives. Reading
@@ -499,14 +571,14 @@ impl FxTable {
         &'a self,
         fight: &'a Fight<'_>,
         unit: UnitId,
-    ) -> impl Iterator<Item = (&'a str, &'a str)> {
+    ) -> impl Iterator<Item = (&'a StatusDef, &'a str)> {
         fight
             .units()
             .get(unit)
             .filter(|u| u.alive())
             .into_iter()
             .flat_map(move |u| u.statuses(fight.time()))
-            .flat_map(|(def, _, _, _)| self.auras(def).map(move |name| (def.id.as_str(), name)))
+            .flat_map(|(def, _, _, _)| self.auras(def).map(move |name| (def, name)))
     }
 
     /// One flight covers a single direct recipient. Proc, area and
@@ -620,13 +692,22 @@ struct Spread {
     reached: std::collections::BTreeSet<UnitId>,
 }
 
+/// A status's look on a body.
+struct Aura {
+    play: FxHandle,
+    since: f32,
+    /// What Engine was last told ([`SpellFx::settle`]).
+    strength: f32,
+}
+
 pub struct SpellFx {
     pub table: FxTable,
     effects: BTreeMap<String, Fx>,
     /// Casts under way, by (caster, ability): stopped if the cast is.
     casting: BTreeMap<(UnitId, String), FxHandle>,
-    /// One instance per (unit, visual), retired on expiry or unit removal.
-    auras: BTreeMap<(UnitId, String), FxHandle>,
+    /// One instance per (unit, visual, how long it stays), retired on expiry
+    /// or unit removal. A short status shows in full beside a settled one.
+    auras: BTreeMap<(UnitId, String, Stay), Aura>,
     /// Area abilities just used, by (user, ability): their look spreads to
     /// each recipient.
     spreads: BTreeMap<(UnitId, String), Spread>,
@@ -675,16 +756,16 @@ impl SpellFx {
     }
 
     /// The look of `status`, newly on `unit`: one instance per look.
-    fn aura_on(&mut self, world: &mut World, unit: UnitId, status: &str, bodies: &Bodies, fight: &Fight) {
+    fn aura_on(&mut self, world: &mut World, unit: UnitId, status: &str, bodies: &Bodies, fight: &Fight, now: f32) {
         let Some(body) = bodies.get(unit).filter(|b| b.alive) else {
             return;
         };
         let play = self.placed(FxPlay::on(body.entity).height(body.height_m.max(0.3)));
-        for (id, name) in self.table.active_auras(fight, unit) {
-            if id != status {
+        for (def, name) in self.table.active_auras(fight, unit) {
+            if def.id != status {
                 continue;
             }
-            let key = (unit, name.to_owned());
+            let key = (unit, name.to_owned(), self.table.stay(def));
             if let std::collections::btree_map::Entry::Vacant(slot) = self.auras.entry(key) {
                 if let Some(h) = self
                     .effects
@@ -692,7 +773,7 @@ impl SpellFx {
                     .and_then(|fx| world.play_fx(fx, play.clone()).ok())
                 {
                     self.played += 1;
-                    slot.insert(h);
+                    slot.insert(Aura { play: h, since: now, strength: 1. });
                 }
             }
         }
@@ -703,10 +784,30 @@ impl SpellFx {
         for (_, h) in std::mem::take(&mut self.casting) {
             world.stop_fx(h);
         }
-        for (_, h) in std::mem::take(&mut self.auras) {
-            world.stop_fx(h);
+        for (_, a) in std::mem::take(&mut self.auras) {
+            world.stop_fx(a.play);
         }
         self.spreads.clear();
+    }
+
+    /// Lets the looks that last settle to a hint ([`Lasting`]). Every frame,
+    /// on the clock of [`Self::on_event`].
+    pub fn settle(&mut self, world: &mut World, now: f32) -> EngineResult<()> {
+        let rule = &self.table.lasting;
+        let mut on_body: BTreeMap<UnitId, f32> = BTreeMap::new();
+        for ((unit, _, stay), a) in &self.auras {
+            *on_body.entry(*unit).or_default() += rule.settled(*stay, now - a.since);
+        }
+        let gain = world.light_gain();
+        for ((unit, _, stay), a) in &mut self.auras {
+            let strength = rule.strength(rule.settled(*stay, now - a.since), on_body[unit], gain);
+            // The eye adapts a little every frame; only a step one could see counts.
+            if (strength - a.strength).abs() > 0.03 * a.strength {
+                a.strength = strength;
+                world.set_fx_strength(a.play, strength)?;
+            }
+        }
+        Ok(())
     }
 
     /// `play` in this set's space.
@@ -799,14 +900,18 @@ impl SpellFx {
 
     /// Pet dismissal can remove a unit without a death event.
     pub fn remove_unit(&mut self, world: &mut World, unit: UnitId) {
-        for handles in [&mut self.casting, &mut self.auras] {
-            handles.retain(|(u, _), h| {
-                if *u == unit {
-                    world.stop_fx(*h);
-                }
-                *u != unit
-            });
-        }
+        self.casting.retain(|(u, _), h| {
+            if *u == unit {
+                world.stop_fx(*h);
+            }
+            *u != unit
+        });
+        self.auras.retain(|(u, ..), a| {
+            if *u == unit {
+                world.stop_fx(a.play);
+            }
+            *u != unit
+        });
     }
 
     /// A cast begins or an ability goes off: its look flies from the user.
@@ -973,7 +1078,7 @@ impl SpellFx {
             }
             FightEvent::StatusOn { unit, status, .. } => {
                 self.spread_on(world, event, bodies);
-                self.aura_on(world, *unit, status, bodies, fight);
+                self.aura_on(world, *unit, status, bodies, fight, now);
             }
             // The stage already held this hit until contact. Mobs and
             // summoned spirits can also count as magical for immunity.
@@ -1013,14 +1118,14 @@ impl SpellFx {
             }
             FightEvent::StatusOff { unit, .. } => {
                 // A visual can outlive any one of the statuses sharing it.
-                self.auras.retain(|(u, name), h| {
+                self.auras.retain(|(u, name, stay), a| {
                     let keep = u != unit
                         || self
                             .table
                             .active_auras(fight, *unit)
-                            .any(|(_, n)| n == name);
+                            .any(|(def, n)| n == name && self.table.stay(def) == *stay);
                     if !keep {
-                        world.stop_fx(*h);
+                        world.stop_fx(a.play);
                     }
                     keep
                 });
@@ -1529,6 +1634,39 @@ mod tests {
     }
 
     #[test]
+    fn what_lasts_settles_to_one_hint_and_what_is_short_shows_in_full() {
+        let t = table();
+        let rule = &t.lasting;
+        let status = |more: serde_json::Value| -> StatusDef {
+            let mut v = serde_json::json!({"id": "unlisted", "duration": 9});
+            v.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+            serde_json::from_value(v).unwrap()
+        };
+        let toggle = t.stay(&status(serde_json::json!({"toggle": true})));
+        assert_eq!(toggle, Stay::Lasts);
+        assert_eq!(t.stay(&status(serde_json::json!({"duration": 1800}))), Stay::Lasts);
+        assert_eq!(t.stay(&status(serde_json::json!({}))), Stay::Short);
+        // A warning and a hold on somebody say something all the time.
+        for warns in [
+            serde_json::json!({"duration": 600, "tags": ["enrage"]}),
+            serde_json::json!({"duration": 600, "cc": "root"}),
+        ] {
+            assert_eq!(rule.settled(t.stay(&status(warns)), 500.), 0.);
+        }
+        let one = |stay, age, gain| {
+            let s = rule.settled(stay, age);
+            rule.strength(s, s, gain)
+        };
+        assert_eq!(one(toggle, rule.moment_s, 1.), 1.);
+        assert_eq!(one(toggle, 60., 1.), rule.hint);
+        assert_eq!(one(Stay::Short, 30., 1.), 1.);
+        assert_eq!(one(Stay::Short, rule.from_s + rule.settle_s, 1.), rule.hint);
+        // By night the picture is lighter, not the hint; three share one.
+        assert_eq!(one(toggle, 60., 8.) * 8., rule.hint);
+        assert!((rule.strength(1., 3., 1.) * 3. - rule.hint).abs() < 1e-6);
+    }
+
+    #[test]
     fn renaming_an_ability_keeps_its_delivery_and_plane() {
         let t = table();
         let planes = crate::rifts::PlanesTable::load(&solvane_base::repo::data().join("planes.json")).unwrap();
@@ -1610,7 +1748,7 @@ mod tests {
             f.step();
         }
         assert_eq!(visible(&f), first);
-        assert!(t.active_auras(&f, unit).all(|(id, _)| id != "mist"));
+        assert!(t.active_auras(&f, unit).all(|(def, _)| def.id != "mist"));
         for _ in 0..4 {
             f.step();
         }
