@@ -1,10 +1,15 @@
 //! A dry, isolated test of the upside-down pantry arch. No campaign or save required.
 //! The field, the deck triangles and the view all follow the same pair of bends.
 mod gallery;
+pub mod room;
+mod stand;
+pub mod tour;
 use engine::prelude::*;
 pub use gallery::Gallery;
+pub use stand::{carried, standing, walking_frame, Upright};
 use std::f32::consts::{FRAC_PI_2, PI};
 use std::sync::Arc;
+pub use tour::{Tour, Walker};
 
 const RADIUS: f32 = 5.;
 const WALL: f32 = 6.;
@@ -83,7 +88,18 @@ pub struct ArchSite {
     center: Vec3,
 }
 
+/// From the arch's foot to the middle of Ada's room, along the world's axes.
+/// Her passage begins at the window at the arch's upper end.
+const TO_ROOM: Vec3 = Vec3::new(
+    LENGTH - room::WINDOW.x,
+    HEIGHT - room::HALF,
+    -room::WINDOW.y,
+);
+
 impl ArchSite {
+    /// The heading of whoever walks into it from the landing.
+    pub const WAY_IN_DEG: f32 = -90.;
+
     pub fn west_of(edge: Vec3) -> Self {
         Self {
             center: edge - Vec3::X * LENGTH,
@@ -92,16 +108,31 @@ impl ArchSite {
     pub fn place(self) -> Place {
         Place::new(self.center.x, self.center.y, self.center.z).with_yaw_deg(180.)
     }
+    /// The middle of Ada's room, which has the world's axes.
+    pub fn room(self) -> Vec3 {
+        self.center + TO_ROOM
+    }
     pub fn contains(self, feet: Vec3) -> bool {
-        within(self.local(feet))
+        self.surface(feet).is_some()
     }
 
-    /// Which way is up for whoever stands at `feet` in the arch, known from
-    /// the place alone (another player's body, which has no walker of its
-    /// own here). `None` outside it.
+    /// The up at a place in the arch, the passage or the room, and how high
+    /// over the ground that place is. `None` outside.
+    pub fn surface(self, p: Vec3) -> Option<(Vec3, f32)> {
+        let q = self.local(p);
+        // In the open window both agree.
+        if within(q) {
+            let (up, high) = surface(q);
+            return Some((up * Vec3::new(-1., 1., -1.), high));
+        }
+        room::surface(p - self.room())
+    }
+
+    /// Which way is up for whoever stands at `feet` in the arch or the room,
+    /// known from the place alone (another player's body, which has no walker
+    /// of its own here). `None` outside.
     pub fn up_at(self, feet: Vec3) -> Option<Vec3> {
-        let q = self.local(feet);
-        within(q).then(|| surface(q).0 * Vec3::new(-1., 1., -1.))
+        self.surface(feet).map(|(up, _)| up)
     }
 
     pub fn threshold(self) -> Vec3 {
@@ -118,40 +149,52 @@ impl ArchSite {
         }
         let gravity = world.physics_settings().gravity;
         world.set_gravity_field(Some(Arc::new(move |probe: &FieldProbe| {
-            let mut probe = *probe;
-            probe.position = self.local(probe.position);
-            pull(&probe, walker, gravity) * Vec3::new(-1., 1., -1.)
+            if probe.kind != FieldBody::Character || probe.entity() != walker {
+                return gravity;
+            }
+            self.up_at(probe.position)
+                .map_or(gravity, |up| -up * gravity.length())
         })));
         Ok(())
     }
-    pub fn barriers(self) -> [(Vec3, Vec3); 3] {
+
+    /// Glass one cannot walk through: middle, half size, turned about y.
+    pub fn barriers(self) -> Vec<(Place, Vec3)> {
+        let at = |p: Vec3, yaw: f32| Place::new(p.x, p.y, p.z).with_yaw_deg(yaw);
         let side = Vec3::new((LENGTH + RADIUS) * 0.5, HEIGHT * 0.5, 0.12);
         let mid = self.center + Vec3::new((LENGTH - RADIUS) * 0.5, HEIGHT * 0.5, 0.);
         let z = Vec3::Z * (HALF_WIDTH + 0.12);
-        [
-            (mid + z, side),
-            (mid - z, side),
-            (
-                self.center + Vec3::new(LENGTH + 0.12, HEIGHT - 2., 0.),
-                Vec3::new(0.12, 2., HALF_WIDTH),
-            ),
-        ]
+        let mut out = vec![(at(mid + z, 0.), side), (at(mid - z, 0.), side)];
+        out.extend(
+            room::stops()
+                .into_iter()
+                .map(|(p, half, yaw)| (at(self.room() + p, yaw), half)),
+        );
+        out
     }
+
+    /// The eye behind a walker, where the ground rises toward it, moved so
+    /// far off that ground.
+    pub fn clear_of_the_ground(self, eye: Vec3, clear: f32) -> Vec3 {
+        match self.surface(eye) {
+            Some((up, high)) if high < clear => eye + up * (clear - high),
+            _ => eye,
+        }
+    }
+
+    /// The arch as it is seen: its floor, its frame, its glass.
     pub fn parts(self) -> EngineResult<(PreparedMesh, [PreparedMesh; 2], Vec<PreparedMesh>)> {
-        let (ribs, panes) = Gallery::built(false)?.pieces();
+        let (ribs, panes) = Gallery::built(gallery::Ends::Open)?.pieces();
         Ok((deck()?.prepare(), ribs, panes))
     }
-}
 
-/// Transform a Y-up heading or velocity to the contact plane, through
-/// either quarter turn. Z stays fixed, even at the antipode.
-pub fn walking_frame(up: Vec3) -> Quat {
-    Quat::from_rotation_z((-up.x).atan2(up.y))
-}
-
-/// How a body faces that stands along `up` with this heading.
-pub fn standing(up: Vec3, yaw_deg: f32) -> Quat {
-    walking_frame(up) * Quat::from_rotation_y(yaw_deg.to_radians())
+    /// The ground of the passage and the room, for feet alone: what is seen
+    /// there lies on it. Its place is [`Self::room`].
+    pub fn ground(self) -> EngineResult<PreparedMesh> {
+        let mut mesh = room::ground()?;
+        mesh.append_translated(&room::passage_floor()?, Vec3::ZERO)?;
+        Ok(mesh.prepare())
+    }
 }
 
 /// Mutate only via Visit::update. Change the character spec on the flat
@@ -363,7 +406,8 @@ impl Arch {
         }
         self.yaw += cmd.look.x.to_radians();
         self.pitch = (self.pitch + cmd.look.y.to_radians()).clamp(-1.35, 1.35);
-        let ahead = walking_frame(up) * Quat::from_rotation_y(self.yaw) * Vec3::X;
+        let ahead =
+            Quat::from_rotation_z((-up.x).atan2(up.y)) * Quat::from_rotation_y(self.yaw) * Vec3::X;
         let right = ahead.cross(up);
         let input = cmd.movement.clamp_length_max(1.);
         world.walk(self.walker, (ahead * input.y + right * input.x) * 3.6)?;
@@ -460,7 +504,9 @@ mod tests {
         let turned = |v: Vec3| v * Vec3::new(-1., 1., -1.);
         for s in samples().filter(|s| (-LENGTH..=TOP + LENGTH).contains(s)) {
             let on = Section::at(s);
-            let up = site.up_at(site.center + turned(on.feet)).expect("in the arch");
+            let up = site
+                .up_at(site.center + turned(on.feet))
+                .expect("in the arch");
             assert!(up.dot(turned(on.up)) > 0.999, "{s}: {up}");
             for yaw in [0., 90., 200.] {
                 let stands = standing(up, yaw);
@@ -468,8 +514,11 @@ mod tests {
             }
         }
         // Heading west goes on along the surface: up the wall, then back east overhead.
-        assert!((standing(Vec3::X, -90.) * Vec3::Z).y > 0.999);
-        assert!((standing(Vec3::NEG_Y, -90.) * Vec3::Z).x > 0.999);
+        let on = |from: Vec3, to: Vec3, yaw: f32| yaw + carried(from, to);
+        let wall = on(Vec3::Y, Vec3::X, -90.);
+        assert!((standing(Vec3::X, wall) * Vec3::Z).y > 0.999);
+        let top = on(Vec3::X, Vec3::NEG_Y, wall);
+        assert!((standing(Vec3::NEG_Y, top) * Vec3::Z).x > 0.999);
         assert!(site.up_at(site.threshold()).is_none());
     }
 
