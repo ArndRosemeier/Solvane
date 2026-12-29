@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The checks can move to a server that stays warm and does them by itself (`tools/builder/`, not running yet).
+
 ## 1.022 (2026-12-29)
 
 - The mark of the last version that passed is moved the way the cloud machines may move it (a push, not GitHub's API).

@@ -7,3 +7,4 @@ hitch-before.log
 tools/loot_page/loot-rules.json
 __pycache__/
 website/video/
+tools/builder/github_token
