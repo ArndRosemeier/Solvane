@@ -3,7 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-<<<<<<< HEAD
+## 1.034 (2026-12-29)
+
+- The list of changes is clean again: the merge of 1.032 left three stray lines in it.
+
 ## 1.033 (2026-12-29)
 
 - **The great migration goes round towns and villages** (Arnd: "it was straight through a village"). The herd kept clear of
@@ -17,7 +20,6 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - Far land no longer looks bare, in any region: past the grass and the bushes the ground shows what really grows there,
   with its own plants, colours and bare patches, and flat tufts stand on it out to 220 m.
 - The land round Valenport is planted more thickly: more grass, garrigue, broom and umbrella pines.
-=======
 
 ## 1.031 (2026-12-29)
 
@@ -39,7 +41,6 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
     asked for a colour that does not exist. A log line can now only have one of the log's own colours.
 - The note under a Loom-Forged ware at a trader, and "has accepted this table" in a trade, are gold as meant and no longer
   magenta.
->>>>>>> origin/main
 
 ## 1.029 (2026-12-29)
 
