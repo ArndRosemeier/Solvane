@@ -14,16 +14,16 @@
     {
       "creature": "dawnwarden_inquisitor",
       "count": [
-        3,
-        4
+        2,
+        3
       ],
       "role": "guard"
     },
     {
       "creature": "dawnwarden_witch_hunter",
       "count": [
-        2,
-        3
+        1,
+        2
       ],
       "role": "guard"
     },
@@ -34,6 +34,20 @@
         1
       ],
       "role": "folk"
+    },
+    {
+      "creature": "dawnwarden_spell_breaker",
+      "count": [
+        1,
+        1
+      ]
+    },
+    {
+      "creature": "dawnwarden_chanter",
+      "count": [
+        1,
+        1
+      ]
     }
   ]
 }

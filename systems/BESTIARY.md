@@ -41,6 +41,18 @@ Eight families existed since 0.007 (humanoid, humanoid caster, beast, skeleton, 
 | `ritualist` | Conclave ritualist | 0.8 / 0.8 | Veil Hex (2s cast, 12s cd); Ritual Escalation (15s cast, 60s cd) | – | – |
 | `purifier` | Cinder Purifier | 0.9 / 0.9 | Cauterizing Grenade (1.5s cast, 14s cd); Leech-Gas (2s cast, 20s cd) | – | – |
 
+**Helpers in a band.** Seven families of people are weaker fighters with one thing that serves their whole band within 30 m. A charmed one does the same for its owner and friends, which is the reason to charm it (it does less damage than a plain fighter).
+
+| Id | What it does for its band | HP / dmg | Lives as |
+| --- | --- | --- | --- |
+| `humanoid_healer` | heals everyone (2.5s cast, 12s cd) | 0.8 / 0.7 | war-shaman, hedge-witch, sun-priest, sun-caller, horn-singer, wind-caller |
+| `humanoid_drummer` | attacks 40% and spells 20% faster for 10s (1.5s cast, 14s cd) | 0.9 / 0.75 | Iron Tusk and Thane war-drummers |
+| `humanoid_shield_bearer` | a ward of 12% of each one's health for 10s (18s cd) | 1.05 / 0.8 | Cliff Bandit and Vanguard shield-bearers |
+| `humanoid_chanter` | gives mana and endurance, and drains the mana of its target (2s cast, 10s cd) | 0.8 / 0.8 | Red-Briar balladeer, Dawnwarden chanter |
+| `humanoid_spell_breaker` | interrupts the cast of whoever it fights (10s cd) | 0.95 / 0.95 | Blood-Fang jawbreaker, Dawnwarden spell-breaker |
+| `humanoid_cleanser` | takes one curse, poison, wound or hold off each (1.5s cast, 10s cd) | 0.9 / 0.8 | Undercroft sawbones, Vanguard ash-washer |
+| `humanoid_hexer` | its target takes 15% more damage for 12s (1.8s cast, 12s cd) | 0.8 / 0.8 | Redjaw scryer, Blood-Fang rune-breaker, shadow-binder |
+
 Telegraphs follow 06's rule: 1.5–3.0 s casts that an interrupt stops. Root-type holds have a 15% break chance per hit unless tagged `unbreakable` (Death Roll). What the 1v1 simulator cannot do is written on the family (`unsupported`): pack aggro and Runner Reflex (they are AI rules in `ai.json`), the basilisk's facing check (an interrupt check in the simulator), a finished ritual's Veil-Tear (one large astral hit there), a myconid ring healing its friends, an ooze splitting.
 
 **Balance.** Every family is a fair even fight: averaged over the 14 classes, a player beats a Standard of their own level at least 75% of the time at Lv 20 and 45 (pinned). The new families range from 84% (outsider at 45) to 100% (harpy, ritualist, purifier: their dangerous casts are interrupted). Resists matter on purpose: a Bard against a frost elemental at 45 wins 31%, an Enchanter against a Veil outsider 34%. Dragonkin's Fire Breath went from 240% to 200% of a melee hit because the family averaged 68% at Lv 45.

@@ -4,7 +4,7 @@ use super::*;
 
 use crate::test_rules as rules;
 
-fn player(class: &str, level: u32) -> Sheet {
+pub(super) fn player(class: &str, level: u32) -> Sheet {
     let gear = crate::GearSpec {
         ilvl: level,
         rarity: Rarity::Uncommon,
@@ -14,13 +14,13 @@ fn player(class: &str, level: u32) -> Sheet {
         .unwrap()
 }
 
-fn mob(family: &str, level: u32) -> Sheet {
+pub(super) fn mob(family: &str, level: u32) -> Sheet {
     rules()
         .mob_sheet(family, Rank::Standard, level, "normal")
         .unwrap()
 }
 
-fn world() -> Fight<'static> {
+pub(super) fn world() -> Fight<'static> {
     let mut f = Fight::new(rules(), 11, 0.05);
     f.set_space(Line);
     f

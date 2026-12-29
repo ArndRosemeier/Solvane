@@ -163,6 +163,7 @@ def main():
         help="0..1: also even out light and dark patches a few tens of pixels wide and tame the "
         "brightest and darkest specks, so a busy set does not show where it repeats",
     )
+    ap.add_argument("--grey", type=float, default=0.0, help="0..1: take this share of the colour out, for a set the game tints")
     args = ap.parse_args()
 
     img = Image.open(args.photo).convert("RGB")
@@ -183,6 +184,8 @@ def main():
     flat = lin * (np.mean(lum) / np.maximum(broad, 1e-4))[..., None] ** 0.6
     if args.calm > 0:
         flat = calm(flat, args.size, args.calm)
+    if args.grey > 0:
+        flat += ((flat @ np.array([0.2126, 0.7152, 0.0722]))[..., None] - flat) * args.grey
     albedo = np.clip(flat, 0, 1) ** (1 / 2.2)
 
     # Height: brightness relative to its surroundings.
