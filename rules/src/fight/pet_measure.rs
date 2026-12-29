@@ -6,40 +6,72 @@ use crate::test_rules;
 /// before), as a share of the maximum, and how long the boss is on the owner.
 /// The owner only summons and sends; health is put back, so all pets count.
 #[allow(clippy::too_many_arguments)]
-fn run(r: &Rules, class: &str, spell: &str, lvl: u32, mut boss: Sheet, replace: bool, hands_off: bool, seed: u64) -> Vec<(f32, f32)> {
+fn run(
+    r: &Rules,
+    class: &str,
+    spell: &str,
+    lvl: u32,
+    mut boss: Sheet,
+    replace: bool,
+    hands_off: bool,
+    seed: u64,
+) -> Vec<(f32, f32)> {
     boss.max_hp *= 20.;
-    let gear = crate::GearSpec { ilvl: lvl, rarity: Rarity::Uncommon };
+    let gear = crate::GearSpec {
+        ilvl: lvl,
+        rarity: Rarity::Uncommon,
+    };
     let sheet = r.player_sheet(class, "human", lvl, gear, "normal").unwrap();
     let mut f = Fight::new(r, seed, 0.05);
     f.set_space(crate::fight::Line);
     let me = f.add_unit(sheet, Side::Players, 0.);
     f.set_controlled(me, true);
     let b = f.add_unit(boss, Side::Mobs, 18.);
-    let kind = f.unit(me).ability(spell).unwrap().effects.summon.clone().unwrap();
+    let kind = f
+        .unit(me)
+        .ability(spell)
+        .unwrap()
+        .effects
+        .summon
+        .clone()
+        .unwrap();
     f.restore_pet(me, &kind).unwrap();
     f.set_target(me, b);
     let (mut out, mut lost, mut on_me, max) = (vec![], 0.0, 0.0, f.max_hp(me));
     f.command_pet(me, PetCommand::Attack);
     let (mut pet, mut waiting) = (f.pet_of(me), false);
     while f.time() < 700. && out.len() < 4 {
-        if hands_off { f.units[me].swings = Swings::Off; }
+        if hands_off {
+            f.units[me].swings = Swings::Off;
+        }
         f.step();
-        if f.unit(me).target() != Some(b) { f.set_target(me, b); }
+        if f.unit(me).target() != Some(b) {
+            f.set_target(me, b);
+        }
         assert!(f.unit(me).alive());
         lost += max - f.unit(me).hp;
         f.units[me].hp = max;
-        if f.unit(b).target() == Some(me) { on_me += 0.05; }
-        let low = f.pet_of(me).is_some_and(|p| f.unit(p).hp < 0.25 * f.max_hp(p));
+        if f.unit(b).target() == Some(me) {
+            on_me += 0.05;
+        }
+        let low = f
+            .pet_of(me)
+            .is_some_and(|p| f.unit(p).hp < 0.25 * f.max_hp(p));
         if f.pet_of(me).is_none() && !waiting {
             out.push((lost / max, on_me));
             (lost, on_me, waiting) = (0., 0., true);
         }
         if (f.pet_of(me).is_none() || (replace && low)) && !f.unit(me).casting() {
-            for p in f.units[me].pools.values_mut() { *p = 1e5; }
+            for p in f.units[me].pools.values_mut() {
+                *p = 1e5;
+            }
             let _ = f.use_ability(me, spell, None);
         }
         if f.pet_of(me).is_some() && f.pet_of(me) != pet {
-            if !waiting { out.push((lost / max, on_me)); (lost, on_me) = (0., 0.); }
+            if !waiting {
+                out.push((lost / max, on_me));
+                (lost, on_me) = (0., 0.);
+            }
             (pet, waiting) = (f.pet_of(me), false);
             f.command_pet(me, PetCommand::Attack);
         }
@@ -75,13 +107,17 @@ fn each_pet_after_the_first_costs_its_owner_more() {
                         *s = (s.0 + p.0 / 6., s.1 + p.1 / 6.);
                     }
                 }
-                line += ["  killed:", "  hands off:", "  replaced:"][replace as usize + hands_off as usize];
+                line += ["  killed:", "  hands off:", "  replaced:"]
+                    [replace as usize + hands_off as usize];
                 for s in sum {
                     line += &format!(" {:3.0}%/{:2.0}s", s.0 * 100., s.1);
                 }
                 let [first, second, third, fourth] = sum.map(|s| s.0);
                 assert!(first < 0.05 && second < 0.8, "{line}");
-                assert!(second < third && third < fourth && second + third + fourth > 1.2, "{line}");
+                assert!(
+                    second < third && third < fourth && second + third + fourth > 1.2,
+                    "{line}"
+                );
             }
             println!("{line}");
         }
