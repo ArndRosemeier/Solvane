@@ -438,6 +438,7 @@
       { "delta":  8, "charm_seconds": 50, "charm_break": 0.95,   "mez_break": 0.75 },
       { "delta":  9, "charm_seconds": 50, "charm_break": 0.99,   "mez_break": 0.90 }
     ],
+    "permanent_charm_pct": 80,
     "control_check": 6.0,
     "charm_threat_hits": 3,
     "root_break_standard": 0.15,
