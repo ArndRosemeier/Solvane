@@ -62,8 +62,8 @@ impl Window {
                 let corners = [spot(i, j), spot(i, j + 1), spot(i + 1, j + 1), spot(i + 1, j)];
                 for back in [false, true] {
                     let mut ids = vec![];
-                    // Flat sheets for the glass's shader: u from 2 to 3.
-                    for (&(p, up), uv) in corners.iter().zip([[2., 0.], [2., 1.], [3., 1.], [3., 0.]]) {
+                    // To the glass's shader u 2.5 is a flat sheet without an edge.
+                    for (&(p, up), uv) in corners.iter().zip([[2.5, 0.], [2.5, 1.], [2.5, 1.], [2.5, 0.]]) {
                         let id = m.add_point(p - up * 0.012)?;
                         m.set_point_normal(id, if back { -up } else { up })?;
                         m.set_point_color(id, color)?;
@@ -89,63 +89,86 @@ impl Window {
                 (p - up * (0.012 + r * 0.45), r)
             })
             .collect();
-        super::kit::bar(m, &path, 6, brass())
+        super::kit::bar(m, &path, 5, brass())
     }
 
-    /// The whole window: clear in the middle, coloured toward its rim.
+    /// The whole window: a clear eye to look out of, a ring of tracery, and
+    /// colour only along the rim.
     fn build(&self, k: usize, kit: &mut Kit, clear: &mut Mesh, stained: &mut Mesh) -> EngineResult<()> {
         let n = self.petals;
         let step = TAU / n as f32;
         let r = self.r;
-        let rings = if n > 9 { vec![0.17, 0.5, 0.8, 0.96] } else { vec![0.2, 0.74, 0.95] };
+        let [eye, ring] = [0.6 * r, 0.87 * r];
         let circle = |far: f32| -> Vec<_> {
-            let n = (far * 22.).ceil().max(16.) as usize;
+            let n = (far * 11.).ceil().max(14.) as usize;
             (0..=n).map(|i| (TAU * i as f32 / n as f32, far)).collect()
         };
         // Rose, amber, sea and violet by turns, each pane its own depth.
-        let hues = [(214, 92, 104), (236, 176, 84), (74, 168, 170), (142, 104, 196), (92, 136, 204)];
+        let hues = [(150, 34, 46), (206, 128, 34), (26, 104, 112), (84, 48, 140), (36, 70, 140)];
         for i in 0..n {
             let turns = [step * i as f32, step * (i as f32 + 1.)];
             let seed = (k * 97 + i) as u32;
-            let mut inner = 0.;
-            for (j, &out) in rings.iter().enumerate() {
-                let last = j + 1 == rings.len();
-                let span = [inner * r, out * r];
-                inner = out;
-                if last || j == 0 || (n > 9 && j == 2 && i % 2 == 0) {
-                    let hue = hues[(i + j * 2 + k) % hues.len()];
-                    let deep = 0.8 + chance(seed + j as u32 * 13) * 0.4;
-                    let f = |v: i32| (v as f32 * deep).min(255.) as u8;
-                    let alpha = if last { 150 } else { 110 };
-                    self.cell(stained, turns, span, rgba(f(hue.0), f(hue.1), f(hue.2), alpha))?;
-                } else {
-                    self.cell(clear, turns, span, rgba(196, 214, 226, 34))?;
-                }
+            self.cell(clear, turns, [0., eye], rgba(150, 176, 204, 12))?;
+            self.cell(clear, turns, [eye, ring], rgba(120, 150, 190, 46))?;
+            for half in 0..2 {
+                let hue = hues[(i * 2 + half + k) % hues.len()];
+                let deep = 0.8 + chance(seed + half as u32 * 13) * 0.4;
+                let f = |v: i32| (v as f32 * deep).min(255.) as u8;
+                let from = turns[0] + step * 0.5 * half as f32;
+                self.cell(stained, [from, from + step * 0.5], [ring, r], rgba(f(hue.0), f(hue.1), f(hue.2), 190))?;
             }
-            // A mullion to each join and an arch of tracery over each light.
-            self.lead(&mut kit.gilt, &[(turns[0], rings[0] * r), (turns[0], 0.6 * r), (turns[0], 0.955 * r)], 0.022)?;
-            let mid = (turns[0] + turns[1]) * 0.5;
-            let spring = if n > 9 { 0.5 } else { 0.46 };
-            for (a, b) in [(turns[0], mid), (turns[1], mid)] {
-                let arch: Vec<_> = (0..=6)
+            // Two rows of arches that cross, one from each side of the ring,
+            // and a ring in every spandrel.
+            self.lead(&mut kit.gilt, &[(turns[0], eye), (turns[0], ring)], 0.024)?;
+            for (from, to) in [(eye, ring), (ring, eye)] {
+                let arch: Vec<_> = (0..=8)
                     .map(|i| {
-                        let t = i as f32 / 6.;
-                        let rise = (t * std::f32::consts::FRAC_PI_2).sin();
-                        (a + (b - a) * t, (spring + (0.79 - spring) * rise) * r)
+                        let t = i as f32 / 8.;
+                        let rise = (t * std::f32::consts::PI).sin().max(0.).powf(0.7) * 0.82;
+                        (turns[0] + step * t, from + (to - from) * rise)
                     })
                     .collect();
                 self.lead(&mut kit.gilt, &arch, 0.017)?;
             }
+            let small: Vec<_> = (0..=10)
+                .map(|i| {
+                    let (s, c) = (TAU * i as f32 / 10.).sin_cos();
+                    let far = (eye + ring) * 0.5;
+                    ((turns[0] + turns[1]) * 0.5 + s * 0.085 * r.min(3.) / far, far + c * 0.085 * r.min(3.))
+                })
+                .collect();
+            self.lead(&mut kit.gilt, &small, 0.014)?;
+            self.lead(&mut kit.gilt, &[(turns[0] + step * 0.5, ring), (turns[0] + step * 0.5, r)], 0.014)?;
         }
-        for (far, gauge) in [(0.17 * r, 0.026), (0.79 * r, 0.02), (0.955 * r, 0.026)] {
+        for (far, gauge) in [(eye, 0.034), (ring, 0.028), (0.95 * r, 0.026)] {
             self.lead(&mut kit.gilt, &circle(far), gauge)?;
         }
         // The rim, broad and low, and its walk of brass studs.
-        self.lead(&mut kit.gilt, &circle(r + 0.02), 0.07)?;
-        let studs = (r * 11.) as usize;
+        self.lead(&mut kit.gilt, &circle(r + 0.01), 0.075)?;
+        let studs = (r * 8.) as usize;
         for i in 0..studs {
             let (p, _) = self.point(TAU * i as f32 / studs as f32, r + 0.16);
             super::kit::knob(&mut kit.gilt, p, 0.017)?;
+        }
+        Ok(())
+    }
+
+    /// What the window is from afar at any hour: warm light in a round of glass.
+    pub fn lit(&self, m: &mut Mesh) -> EngineResult<()> {
+        const N: usize = 14;
+        let mut put = |(p, up): (Vec3, Vec3), color: Color| -> EngineResult<_> {
+            let id = m.add_point(p - up * 0.004)?;
+            m.set_point_normal(id, -up)?;
+            m.set_point_color(id, color)?;
+            Ok(id)
+        };
+        let mid = put((self.mid, self.up), rgb(255, 190, 104))?;
+        let rim = (0..N)
+            .map(|i| put(self.point(TAU * i as f32 / N as f32, self.r * 0.99), rgb(214, 104, 44)))
+            .collect::<EngineResult<Vec<_>>>()?;
+        for i in 0..N {
+            // It looks outward: the other way round than the panes inside.
+            m.add_triangle(mid, rim[(i + 1) % N], rim[i])?;
         }
         Ok(())
     }
@@ -195,7 +218,9 @@ pub(super) fn all() -> Vec<Window> {
 
 pub(super) fn build(all: &[Window], kit: &mut Kit, made: &mut Made) -> EngineResult<()> {
     let (mut clear, mut stained) = (Mesh::new(), Mesh::new());
+    made.afar.set_surface_material(SurfaceMaterial { emission: 1.1, roughness: 0.4, ..Default::default() });
     for (k, window) in all.iter().enumerate() {
+        window.lit(&mut made.afar)?;
         window.build(k, kit, &mut clear, &mut stained)?;
     }
     for (mesh, make) in [(clear, Make::Clear), (stained, Make::Stained)] {

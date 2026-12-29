@@ -773,6 +773,18 @@ impl Cam {
         turned
     }
 
+    /// The compass heading of someone who walks at `yaw` here. On a wall it is
+    /// the way they would go if it were tipped flat under them.
+    fn bearing(&self, yaw: f32) -> f32 {
+        if self.walls.is_none() {
+            return yaw;
+        }
+        let up = self.upright.up();
+        let [x, z] = flat::toward(yaw);
+        let ahead = thirteenth_hour::walking_frame(up) * Vec3::new(x, 0., z);
+        flat::yaw_of(ahead - up * ahead.y)
+    }
+
     /// The mouse looks up or down by `dy` degrees.
     fn look(&mut self, dy: f32) {
         if self.afloat {

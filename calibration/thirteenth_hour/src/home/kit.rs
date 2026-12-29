@@ -24,7 +24,7 @@ impl Sets {
         };
         Ok(Self {
             parquet: set("ada_parquet", 1024)?,
-            tiles: set("spire_floor", 1024)?,
+            tiles: set("alabaster_flags", 1024)?,
             wood: set("library_oak", 512)?,
             metal: set("aged_brass", 512)?,
             cloth: set("relic_cloth", 512)?,
@@ -44,6 +44,14 @@ pub(super) struct Kit {
 }
 
 impl Kit {
+    pub fn parts(&self) -> [&Mesh; 6] {
+        [&self.wood, &self.fine, &self.gilt, &self.cloth, &self.glow, &self.glass]
+    }
+
+    pub fn parts_mut(&mut self) -> [&mut Mesh; 6] {
+        [&mut self.wood, &mut self.fine, &mut self.gilt, &mut self.cloth, &mut self.glow, &mut self.glass]
+    }
+
     /// Its meshes with their surfaces on.
     pub fn finish(mut self, sets: &Sets) -> EngineResult<Vec<(Mesh, Make)>> {
         let rough = |roughness: f32, metallic: f32, emission: f32| SurfaceMaterial {
@@ -54,12 +62,12 @@ impl Kit {
         };
         self.wood.set_surface_material(rough(0.75, 0., 0.));
         self.fine.set_surface_material(rough(0.32, 0., 0.));
-        self.gilt.set_surface_material(rough(0.42, 0.85, 0.));
+        self.gilt.set_surface_material(rough(0.45, 0.35, 0.));
         self.cloth.set_surface_material(rough(0.95, 0., 0.));
-        self.glow.set_surface_material(rough(0.6, 0., 2.4));
+        self.glow.set_surface_material(rough(0.6, 0., 1.5));
         for (mesh, set, tile) in [
-            (&mut self.wood, &sets.wood, 0.8),
-            (&mut self.gilt, &sets.metal, 0.5),
+            (&mut self.wood, &sets.wood, 1.3),
+            (&mut self.gilt, &sets.metal, 1.1),
             (&mut self.cloth, &sets.cloth, 0.45),
         ] {
             if mesh.face_count() > 0 {
@@ -96,7 +104,7 @@ pub(super) fn cherry() -> Color {
     rgb(255, 170, 128)
 }
 pub(super) fn gilding() -> Color {
-    rgb(255, 238, 200)
+    rgb(255, 236, 178)
 }
 
 /// `color` a little lighter or darker, the same for the same `i`.
@@ -245,6 +253,28 @@ pub(super) fn paint(m: &mut Mesh, files: Files<'_>, name: &str) -> EngineResult<
     m.set_albedo_rgba(img.width(), img.height(), img.into_raw())
 }
 
+/// A flat band of gold leaf along `path` (point, up there, half its width),
+/// let into the floor: nothing to trip on.
+pub(super) fn ribbon(m: &mut Mesh, path: &[(Vec3, Vec3, f32)], color: Color) -> EngineResult<()> {
+    let mut last = None;
+    for (i, &(p, up, half)) in path.iter().enumerate() {
+        let way = path[(i + 1).min(path.len() - 1)].0 - path[i.max(1) - 1].0;
+        let across = way.cross(up).normalize_or(Vec3::X) * half;
+        let mut edge = |p: Vec3| -> EngineResult<_> {
+            // The floor's facets stand a few millimetres over its curve.
+            let id = m.add_point(p + up * 0.011)?;
+            m.set_point_normal(id, up)?;
+            m.set_point_color(id, color)?;
+            Ok(id)
+        };
+        let pair = [edge(p - across)?, edge(p + across)?];
+        if let Some([a, b]) = last.replace(pair) {
+            m.add_quad(a, b, pair[1], pair[0])?;
+        }
+    }
+    Ok(())
+}
+
 /// A flame's body: small, still and bright.
 pub(super) fn flame(m: &mut Mesh, foot: Vec3, high: f32) -> EngineResult<()> {
     let r = high * 0.2;
@@ -257,20 +287,57 @@ pub(super) fn flame(m: &mut Mesh, foot: Vec3, high: f32) -> EngineResult<()> {
     )
 }
 
-/// A globe of milk glass that glows, on a brass foot, on a stalk.
-pub(super) fn globe_lamp(kit: &mut Kit, high: f32, r: f32) -> EngineResult<Vec3> {
+/// A lamp with a pleated silk shade that glows from within, on a turned brass
+/// stalk: `high` to the shade's lower edge, the shade `r` at its widest.
+pub(super) fn silk_lamp(kit: &mut Kit, high: f32, r: f32) -> EngineResult<()> {
     let g = gilding();
+    let k = r.min(0.2);
     turned(
         &mut kit.gilt,
         Vec3::ZERO,
-        &[(0., r * 1.1), (0.02, r * 1.05), (0.05, r * 0.4), (0.09, r * 0.22), (high * 0.5, r * 0.16), (high * 0.52, r * 0.34), (high * 0.55, r * 0.16), (high - 0.03, r * 0.2), (high, r * 0.6)],
+        &[(0., k * 0.95), (0.02, k * 0.9), (0.05, k * 0.36), (0.09, k * 0.2), (high * 0.3, k * 0.14), (high * 0.34, k * 0.36), (high * 0.42, k * 0.42), (high * 0.5, k * 0.13), (high, k * 0.1), (high + r * 0.4, k * 0.1)],
         10,
         g,
     )?;
-    let mid = Vec3::Y * (high + r * 0.85);
-    kit.glow.append_translated(&Shape::ball(mid, r, rgb(255, 206, 140))?, Vec3::ZERO)?;
-    turned(&mut kit.gilt, mid + Vec3::Y * r * 0.9, &[(0., r * 0.4), (0.02, r * 0.3), (0.05, 0.008)], 8, g)?;
-    Ok(mid)
+    const N: usize = 40;
+    // (up, out, how it glows): brightest where the flame is, dark at the rim.
+    let rows = [(0f32, 1f32, (190, 84, 30)), (0.3, 0.86, (242, 142, 58)), (0.75, 0.64, (222, 112, 42)), (1.12, 0.46, (150, 62, 24))];
+    let spot = |j: usize, i: usize| {
+        let a = TAU * i as f32 / N as f32;
+        let pleat = if i % 2 == 0 { 1. } else { 0.95 };
+        Vec3::new(a.sin() * rows[j].1 * r * pleat, high + rows[j].0 * r, a.cos() * rows[j].1 * r * pleat)
+    };
+    for inner in [false, true] {
+        for j in 1..rows.len() {
+            for i in 0..N {
+                let mut q = [(j - 1, i), (j - 1, i + 1), (j, i + 1), (j, i)];
+                if inner {
+                    q.reverse();
+                }
+                let ids = q
+                    .map(|(j, i)| {
+                        let p = spot(j, i % N);
+                        let id = kit.glow.add_point(if inner { p * Vec3::new(0.97, 1., 0.97) } else { p })?;
+                        let (r, g, b) = rows[j].2;
+                        kit.glow.set_point_color(id, rgb(r, g, b))?;
+                        Ok(id)
+                    })
+                    .into_iter()
+                    .collect::<EngineResult<Vec<_>>>()?;
+                kit.glow.add_face(&ids)?;
+            }
+        }
+    }
+    for (j, gauge) in [(0, 0.011), (3, 0.009)] {
+        let ring: Vec<_> = (0..=20).map(|i| spot(j, i * 2 % N)).collect();
+        wire(&mut kit.gilt, &ring, gauge, g)?;
+    }
+    // A fringe of beads.
+    for i in (0..N).step_by(2) {
+        let p = spot(0, i);
+        turned(&mut kit.gilt, p - Vec3::Y * 0.045, &[(0., 0.003), (0.012, 0.008), (0.026, 0.004), (0.045, 0.002)], 4, g)?;
+    }
+    turned(&mut kit.gilt, Vec3::Y * (high + r * 1.1), &[(0., k * 0.2), (0.02, k * 0.12), (0.05, k * 0.2), (0.09, 0.006)], 8, g)
 }
 
 /// A brass ball where bars meet.

@@ -89,18 +89,41 @@ pub(super) fn hearth(kit: &mut Kit) -> EngineResult<()> {
         wire(&mut kit.gilt, &path, 0.016, gilding())?;
         knob(&mut kit.gilt, path[0], 0.03)?;
     }
-    // The breast, drawn in to the flue.
-    let breast = [(1.5, 1.0, 0.36), (1.85, 0.72, 0.32), (2.2, 0.5, 0.27), (2.5, 0.34, 0.22)];
-    for (i, w) in breast.windows(2).enumerate() {
-        slab(&mut kit.fine, v(0., (w[0].0 + w[1].0) * 0.5, -0.05), v(w[0].1 * 1.9, w[1].0 - w[0].0, w[0].2 * 1.9), shade((170, 158, 148), i as u32, 0.1))?;
+    // Over it a panel with an arched head between turned posts, for a picture.
+    let w = walnut();
+    slab(&mut kit.wood, v(0., 1.56, -0.12), v(2.3, 0.12, 0.42), cherry())?;
+    let head = |t: f32| 2.72 + 0.42 * (PI * t).sin().max(0.).powf(0.8);
+    for k in 0..12 {
+        let (a, b) = (k as f32 / 12., (k as f32 + 1.) / 12.);
+        let top = head((a + b) * 0.5);
+        slab(&mut kit.wood, v(-0.92 + 1.84 * (a + b) * 0.5, (1.6 + top) * 0.5, -0.16 + 0.012 * (k % 2) as f32), v(1.84 / 12., top - 1.6, 0.16), shade((255, 206, 168), k as u32, 0.12))?;
     }
+    for (off, z, g) in [(0.05, -0.07, 0.05), (-0.09, -0.06, 0.022)] {
+        let arch: Vec<_> = (0..=20)
+            .map(|i| {
+                let t = i as f32 / 20.;
+                (v(-0.94 + 1.88 * t, head(t) + off, z), g)
+            })
+            .collect();
+        bar(if g > 0.03 { &mut kit.wood } else { &mut kit.gilt }, &arch, 8, if g > 0.03 { cherry() } else { gilding() })?;
+    }
+    for s in [-1., 1.] {
+        turned(&mut kit.wood, v(1.02 * s, 1.62, -0.08), &[(0., 0.09), (0.06, 0.1), (0.1, 0.055), (0.5, 0.07), (0.9, 0.05), (0.95, 0.085), (1.02, 0.09), (1.1, 0.06)], 12, w)?;
+        turned(&mut kit.gilt, v(1.02 * s, 2.7, -0.08), &[(0., 0.06), (0.05, 0.03), (0.12, 0.07), (0.2, 0.05), (0.3, 0.01)], 10, gilding())?;
+        // A sconce to each side of the picture.
+        let foot = v(0.78 * s, 2.1, 0.0);
+        bar(&mut kit.gilt, &[(foot - Vec3::Z * 0.06, 0.05), (foot + v(0., -0.06, 0.08), 0.014), (foot + v(0., 0.02, 0.17), 0.012), (foot + v(0., 0.05, 0.17), 0.04)], 8, gilding())?;
+        turned(&mut kit.fine, foot + v(0., 0.05, 0.17), &[(0., 0.02), (0.12, 0.019)], 8, rgb(240, 226, 196))?;
+        flame(&mut kit.glow, foot + v(0., 0.175, 0.17), 0.06)?;
+    }
+    turned(&mut kit.gilt, v(0., 3.17, -0.1), &[(0., 0.13), (0.04, 0.05), (0.1, 0.09), (0.2, 0.05), (0.26, 0.012)], 12, gilding())?;
     // The flue stops short: where the smoke goes is the other side's affair.
-    turned(&mut kit.gilt, v(0., 2.45, -0.05), &[(0., 0.2), (0.06, 0.2), (0.08, 0.16), (0.7, 0.15), (0.74, 0.19), (0.8, 0.19), (0.82, 0.14), (1.0, 0.13)], 16, gilding())?;
+    turned(&mut kit.gilt, v(0., 1.5, -0.36), &[(0., 0.17), (0.06, 0.17), (0.08, 0.13), (1.9, 0.125), (1.94, 0.16), (2.0, 0.16), (2.02, 0.12), (2.24, 0.11)], 14, gilding())?;
     for i in 0..4 {
         let turn = Quat::from_rotation_y(TAU * i as f32 / 4.);
-        wire(&mut kit.gilt, &[v(0., 3.42, -0.05) + turn * v(0.12, 0., 0.), v(0., 3.62, -0.05) + turn * v(0.17, 0., 0.)], 0.014, gilding())?;
+        wire(&mut kit.gilt, &[v(0., 3.72, -0.36) + turn * v(0.1, 0., 0.), v(0., 3.9, -0.36) + turn * v(0.14, 0., 0.)], 0.014, gilding())?;
     }
-    turned(&mut kit.gilt, v(0., 3.6, -0.05), &[(0., 0.27), (0.03, 0.27), (0.12, 0.13), (0.2, 0.05), (0.26, 0.07), (0.3, 0.015)], 16, gilding())?;
+    turned(&mut kit.gilt, v(0., 3.88, -0.36), &[(0., 0.24), (0.03, 0.24), (0.12, 0.13), (0.2, 0.05), (0.26, 0.07), (0.3, 0.015)], 16, gilding())?;
     // Logs on dogs, their undersides burning; a fender before them.
     for (i, (x, y, z, a)) in [(-0.1, 0.24, 0.0, 0.1), (0.14, 0.25, 0.16, -0.16), (0.02, 0.38, 0.08, 0.35)].into_iter().enumerate() {
         let way = v(f32::cos(a), 0.04, f32::sin(a)) * 0.42;
@@ -205,8 +228,8 @@ fn row_of_books(kit: &mut Kit, from: Vec3, long: f32, room: f32, seed: u32) -> E
         let mid = from + v(x + w * 0.5 + lean * h * 0.3, h * 0.5, d * 0.5 - 0.02);
         let turn = Quat::from_rotation_z(lean);
         brick(&mut kit.fine, mid, v(w - 0.003, h, d), turn, shade(hue, i, 0.35))?;
-        for t in [0.3, -0.32] {
-            brick(&mut kit.gilt, mid + turn * v(0., h * t, d * 0.5), v(w - 0.004, 0.008, 0.004), turn, gilding())?;
+        if !i.is_multiple_of(3) {
+            brick(&mut kit.gilt, mid + turn * v(0., h * 0.3, d * 0.5), v(w - 0.004, 0.014, 0.004), turn, gilding())?;
         }
         x += w;
     }

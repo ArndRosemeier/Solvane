@@ -2,8 +2,9 @@
 //! one of the six floors, `at` so far to the right and ahead of its middle;
 //! what lies on it is `with` it, in its own metres. Whatever is higher than a
 //! knee stops a walker.
+use super::heap::{Heap, Read, Stood};
 use super::kit::{self, whole, Kit, Sets};
-use super::{at, instruments, makings, Files, Light, Made, Make};
+use super::{at, clutter, instruments, makings, Files, Light, Made};
 use crate::room::{Side, REACH};
 use engine::prelude::*;
 use engine::vegetation::{fern_model, shrub_model, tree_model, wild_plant_model, TreeModel, TreeSpecies, WildPlant};
@@ -40,7 +41,7 @@ struct Thing {
     /// Half the length and width of a carpet.
     #[serde(default)]
     half: [f32; 2],
-    /// Colour laid over it.
+    /// The colour of its covers, or of all of it when it has none.
     #[serde(default)]
     tint: Option<solvane_base::srgb::Srgb>,
     /// How high, how bright and how far a light of its own is.
@@ -68,15 +69,17 @@ const TOO_HIGH: f32 = 0.7;
 
 struct Shop<'a> {
     files: Files<'a>,
-    sets: Sets,
     /// Models read once, however often they stand about.
-    models: BTreeMap<String, Mesh>,
+    models: BTreeMap<String, Read>,
+    /// All that was set down on the side in hand.
+    heap: Heap,
     plants: BTreeMap<String, (TreeModel, Vec<Place>)>,
 }
 
 pub(super) fn build(files: Files<'_>, made: &mut Made) -> EngineResult<()> {
     let list: List = solvane_base::files::read_json(files.list).map_err(EngineError::InvalidValue)?;
-    let mut shop = Shop { files, sets: Sets::load(files)?, models: BTreeMap::new(), plants: BTreeMap::new() };
+    let sets = Sets::load(files)?;
+    let mut shop = Shop { files, models: BTreeMap::new(), heap: Heap::default(), plants: BTreeMap::new() };
     for (name, things) in &list.sides {
         let side = Side::named(name).ok_or_else(|| bad(format!("no side {name:?}")))?;
         for thing in things {
@@ -87,6 +90,7 @@ pub(super) fn build(files: Files<'_>, made: &mut Made) -> EngineResult<()> {
             let (foot, turn) = side.stand(thing.at[0], thing.at[1], thing.yaw);
             shop.put(made, thing, foot, turn, 1., true)?;
         }
+        shop.heap.finish(&sets, made)?;
     }
     for (model, places) in shop.plants.into_values() {
         let levels = model.lod_levels().into_iter().map(|l| (l.mesh.prepare(), l.max_distance)).collect();
@@ -103,12 +107,7 @@ impl Shop<'_> {
         let leant = turn
             * Quat::from_rotation_x(-thing.lean[0].to_radians())
             * Quat::from_rotation_z(thing.lean[1].to_radians());
-        let mut place = at(p).with_rotation(leant).with_scale(size);
-        if let Some(tint) = thing.tint {
-            let [r, g, b] = tint.0;
-            place = place.with_tint(rgb(r, g, b));
-        }
-        let bounds = self.show(made, thing, place, leant)?;
+        let bounds = self.show(made, thing, Stood { at: p, turn: leant, size })?;
         if let Some((low, high)) = bounds {
             let stops = thing.stops.unwrap_or(grounded && high.y * size > KNEE);
             if stops {
@@ -122,7 +121,7 @@ impl Shop<'_> {
         }
         if let Some([high, bright, reach]) = thing.light {
             let spot = p + turn * Vec3::Y * high * size;
-            made.lights.push(Light { at: spot, bright, reach, color: rgb(255, 190, 116) });
+            made.lights.push(Light { at: spot, bright, reach, color: rgb(255, 204, 144) });
         }
         for child in &thing.with {
             let spot = p + turn * (Vec3::new(child.at[0], 0., child.at[1]) * size);
@@ -133,41 +132,32 @@ impl Shop<'_> {
     }
 
     /// Hands the thing itself over; its bounds in its own metres.
-    fn show(&mut self, made: &mut Made, thing: &Thing, place: Place, turn: Quat) -> EngineResult<Option<(Vec3, Vec3)>> {
+    fn show(&mut self, made: &mut Made, thing: &Thing, place: Stood) -> EngineResult<Option<(Vec3, Vec3)>> {
         let (kind, name) = thing.what.split_once(':').ok_or_else(|| bad(format!("{:?} is no thing", thing.what)))?;
+        let whole = at(place.at).with_rotation(place.turn).with_scale(place.size);
         match kind {
             "prop" => {
                 if !self.models.contains_key(name) {
-                    let path = self.files.assets.join(format!("{name}.glb"));
-                    let mut mesh = Model::load_with(&path, self.files.assets, &EngineLimits::default())?;
-                    mesh.limit_texture_size(1024);
-                    self.models.insert(name.into(), mesh);
+                    let model = self.heap.model(self.files, name)?;
+                    self.models.insert(name.into(), model);
                 }
-                let mesh = self.models[name].clone();
-                let bounds = mesh.bounds();
-                made.add(mesh, place, Make::Plain, true);
-                Ok(bounds)
+                let model = &self.models[name];
+                let tint = thing.tint.map(|c| rgb(c.0[0], c.0[1], c.0[2]));
+                self.heap.stand(model, place, tint)?;
+                Ok(Some(model.bounds))
             }
             "make" => {
                 let mut kit = Kit::default();
-                let pictures = self.make(&mut kit, name, made, (place.position, turn))?;
-                let meshes = kit.finish(&self.sets)?;
-                let mut span: Option<(Vec3, Vec3)> = None;
-                for (mesh, make) in meshes {
-                    if let Some((a, b)) = mesh.bounds() {
-                        span = Some(span.map_or((a, b), |(c, d)| (a.min(c), b.max(d))));
-                    }
-                    made.add(mesh, place, make, true);
-                }
-                instruments::pictures(made, pictures, place);
-                Ok(span)
+                let pictures = self.make(&mut kit, name, made, (place.at, place.turn))?;
+                instruments::pictures(made, pictures, whole);
+                self.heap.lay(&kit, place)
             }
             "plant" => {
                 if !self.plants.contains_key(name) {
                     self.plants.insert(name.into(), (plant(name)?, vec![]));
                 }
                 let (model, places) = self.plants.get_mut(name).expect("put in above");
-                places.push(place);
+                places.push(whole);
                 let r = model.trunk_radius.max(0.05);
                 // Only a trunk stops anybody; leaves give way.
                 Ok(name.starts_with("tree").then(|| (Vec3::new(-r, 0., -r), Vec3::new(r, 2.5, r))))
@@ -206,8 +196,18 @@ impl Shop<'_> {
             "card" => makings::card(kit)?,
             "candles" => makings::candles(kit)?,
             "cushions" => makings::cushions(kit)?,
-            "globe_lamp" => drop(kit::globe_lamp(kit, 0.36, 0.13)?),
-            "standard_lamp" => drop(kit::globe_lamp(kit, 1.5, 0.19)?),
+            "globe_lamp" => kit::silk_lamp(kit, 0.34, 0.19)?,
+            "standard_lamp" => kit::silk_lamp(kit, 1.42, 0.3)?,
+            "sofa_green" => clutter::sofa(kit, (40, 92, 68))?,
+            "sofa_plum" => clutter::sofa(kit, (112, 50, 78))?,
+            "screen" => return clutter::screen(kit, files),
+            "pile_1" => clutter::pile(kit, 1)?,
+            "pile_2" => clutter::pile(kit, 2)?,
+            "pile_3" => clutter::pile(kit, 3)?,
+            "sheets_1" => clutter::sheets(kit, 1)?,
+            "sheets_2" => clutter::sheets(kit, 2)?,
+            "leaves" => clutter::leaves(kit)?,
+            "cage" => clutter::cage(kit)?,
             "harpsichord" => return instruments::harpsichord(kit, files),
             "harp" => instruments::harp(kit)?,
             "easel" => return instruments::easel(kit, files),
@@ -225,6 +225,7 @@ impl Shop<'_> {
         const N: usize = 14;
         let [long, wide] = thing.half;
         let turn = Vec2::from_angle(thing.yaw.to_radians());
+        let tint = thing.tint.map_or(rgb(224, 208, 196), |c| rgb(c.0[0], c.0[1], c.0[2]));
         let mut m = Mesh::new();
         let mut ids = vec![];
         for j in 0..=N {
@@ -242,7 +243,7 @@ impl Shop<'_> {
                 let id = m.add_point(p + up * if edge { 0.004 } else { rise } + up * thing.lift)?;
                 m.set_point_normal(id, up)?;
                 m.set_point_uv(id, [u, 1. - v])?;
-                m.set_point_color(id, rgb(255, 255, 255))?;
+                m.set_point_color(id, tint)?;
                 ids.push(id);
             }
         }

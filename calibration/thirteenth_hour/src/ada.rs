@@ -3,8 +3,10 @@
 //! `HOUR_VIEWS=<eye>><target>;...` are cameras, each held `HOUR_HOLD` frames
 //! (8). A place is `side:right,ahead,high` (`entrance:0,-6,1.7`), or
 //! `x,y,z` from the room's middle; the picture's up is the up at the eye, or
-//! the world's outside. `HOUR_FILM=<file>` plays cameras one a frame instead:
-//! nine numbers a line (eye, way, up), as the game's walk test writes them.
+//! the world's outside. `HOUR_FILM=<file>` plays the game's own walk instead,
+//! a line a frame from `HOUR_FROM` on: sixteen numbers (eye, way, up, feet,
+//! the body's turn) as `film_the_walk_round_adas_room` writes them. The body
+//! is played by one of her dress forms.
 //! `HOUR_SKY` is the hour (17.4). Without any of them one walks it: WASD,
 //! the right mouse button, Space.
 use engine::prelude::*;
@@ -18,6 +20,7 @@ struct View {
     eye: Vec3,
     way: Vec3,
     up: Vec3,
+    body: Option<(Vec3, Quat)>,
 }
 
 fn bad(what: impl std::fmt::Display) -> EngineError {
@@ -48,10 +51,15 @@ fn views() -> EngineResult<Vec<View>> {
         let text = std::fs::read_to_string(&film).map_err(|e| bad(format!("{}: {e}", film.display())))?;
         return text
             .lines()
+            .skip(env::number("HOUR_FROM").unwrap_or(0.) as usize)
             .map(|line| {
                 let n = numbers(line)?;
+                if n.len() != 16 {
+                    return Err(bad(format!("{line:?}: sixteen numbers")));
+                }
                 let v = |i: usize| Vec3::new(n[i], n[i + 1], n[i + 2]);
-                Ok(View { eye: v(0), way: v(3), up: v(6) })
+                let turn = Quat::from_xyzw(n[12], n[13], n[14], n[15]).normalize();
+                Ok(View { eye: v(0), way: v(3), up: v(6), body: Some((v(9), turn)) })
             })
             .collect();
     }
@@ -61,7 +69,7 @@ fn views() -> EngineResult<Vec<View>> {
             let (eye, to) = v.split_once('>').ok_or_else(|| bad(format!("{v:?}: use eye>target")))?;
             let (eye, to) = (place(eye)?, place(to)?);
             let up = room::surface(eye).map_or(Vec3::Y, |s| s.0);
-            Ok(View { eye, way: (to - eye).normalize(), up })
+            Ok(View { eye, way: (to - eye).normalize(), up, body: None })
         })
         .collect()
 }
@@ -84,6 +92,7 @@ pub fn run() -> EngineResult<()> {
     let (mut n, mut seconds) = (0, 0f64);
     let mut walker = None;
     let mut there = false;
+    let mut double = None;
     let settings = Settings::default()
         .window(1280, 720)
         .quality(Quality::High)
@@ -95,6 +104,11 @@ pub fn run() -> EngineResult<()> {
             world.set_view_distance(600.)?;
             tour::build(world, site)?;
             show_arch(world, site)?;
+            if film {
+                let form = repo.join("game/assets/props/palace/palace_dress_form.glb");
+                let form = Model::load_with(form, repo.join("game/assets"), &EngineLimits::default())?;
+                double = Some(world.spawn(form));
+            }
             if views.is_empty() {
                 walker = Some(Walker::enter(world, site)?);
             }
@@ -114,6 +128,10 @@ pub fn run() -> EngineResult<()> {
             let view = &views[(n / hold.max(1)).min(views.len() - 1)];
             let eye = site.room() + view.eye;
             world.look_first_person_up(eye, view.way, view.up);
+            if let Some((feet, turn)) = view.body {
+                let at = site.room() + feet;
+                world.set_place(double.expect("spawned at the start"), Place::new(at.x, at.y, at.z).with_rotation(turn))?;
+            }
         }
         let eye = world.camera().eye();
         home.step(world, seconds, eye)?;

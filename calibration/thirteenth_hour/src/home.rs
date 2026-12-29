@@ -7,7 +7,9 @@ use engine::prelude::*;
 use std::collections::VecDeque;
 use std::path::Path;
 
+mod clutter;
 mod furnish;
+mod heap;
 mod instruments;
 mod kit;
 mod makings;
@@ -18,6 +20,8 @@ mod windows;
 const INDOORS_M: f32 = 70.;
 /// Its many small lamps burn only for those in it or at its windows.
 const LAMPS_M: f32 = 34.;
+/// How bright the small sun in its middle is.
+const SUN: f32 = 40.;
 
 pub(crate) fn brass() -> Color {
     rgb(222, 172, 92)
@@ -67,6 +71,8 @@ pub(crate) struct Made {
     /// Plants by their levels of detail, each with its places.
     pub plants: Vec<(Vec<(PreparedMesh, f32)>, Vec<Place>)>,
     pub fires: Vec<(Vec3, Vec3)>,
+    /// Lit panes for those too far off to see the room behind them.
+    pub afar: Mesh,
 }
 
 impl Made {
@@ -87,6 +93,9 @@ pub struct Home {
     lights: Vec<Light>,
     fires: Vec<(Vec3, Vec3)>,
     sun: Option<[PreparedMesh; 2]>,
+    afar: Option<PreparedMesh>,
+    evening: Option<EntityId>,
+    sunlight: Option<LampId>,
     glass: [Option<CustomMaterialId>; 2],
     ids: Vec<EntityId>,
     indoors: Vec<EntityId>,
@@ -125,6 +134,9 @@ impl Home {
             lights: made.lights,
             fires: made.fires,
             sun: Some(makings::sun()?),
+            afar: Some(made.afar.prepare()),
+            evening: None,
+            sunlight: None,
             glass: [None; 2],
             ids: vec![],
             indoors: vec![],
@@ -149,6 +161,14 @@ impl Home {
                 world.set_passable(id, true)?;
                 self.turning.push(id);
             }
+        }
+        if let Some(panes) = self.afar.take() {
+            let id = world.place_prepared(panes, at(self.middle))?;
+            world.set_exterior(id, true)?;
+            world.set_casts_shadow(id, false)?;
+            world.set_passable(id, true)?;
+            world.set_unseen(id, self.seen)?;
+            self.evening = Some(id);
         }
         for _ in 0..some {
             let Some(piece) = self.ready.pop_front() else {
@@ -196,6 +216,19 @@ impl Home {
             for &id in self.indoors.iter().chain(&self.turning) {
                 world.set_unseen(id, !seen)?;
             }
+            if let Some(id) = self.evening {
+                world.set_unseen(id, seen)?;
+            }
+        }
+        // The sun in the middle lights every floor from above, as a sun does,
+        // and the windows for whoever is outside.
+        if seen && self.sunlight.is_none() {
+            let sun = Lamp::point(self.middle, rgb(255, 222, 178), SUN, 19.).shadows(true);
+            self.sunlight = Some(world.add_lamp(sun)?);
+        } else if !seen {
+            if let Some(id) = self.sunlight.take() {
+                world.remove_lamp(id);
+            }
         }
         if (far < LAMPS_M) != !self.lamps.is_empty() {
             self.light(world, far < LAMPS_M)?;
@@ -217,9 +250,6 @@ impl Home {
             self.dark(world);
             return Ok(());
         }
-        // The sun in the middle lights every floor from above, as a sun does.
-        let sun = Lamp::point(self.middle, rgb(255, 214, 158), 62., 19.).shadows(true);
-        self.lamps.push(world.add_lamp(sun)?);
         for l in &self.lights {
             let lamp = Lamp::point(l.at, l.color, l.bright, l.reach).flicker(0.05);
             self.lamps.push(world.add_lamp(lamp)?);
@@ -243,10 +273,13 @@ impl Home {
 
     pub fn leave(&mut self, world: &mut World) {
         self.dark(world);
+        if let Some(id) = self.sunlight.take() {
+            world.remove_lamp(id);
+        }
         self.ready.clear();
         self.plants.clear();
         self.indoors.clear();
-        for id in self.ids.drain(..).chain(self.turning.drain(..)) {
+        for id in self.ids.drain(..).chain(self.turning.drain(..)).chain(self.evening.take()) {
             world.despawn(id);
         }
         for id in self.woods.drain(..) {
@@ -294,9 +327,11 @@ mod tests {
             let one = wrong.first().map(|s| s.centre());
             assert!(piece.make != Make::Plain || wrong.is_empty(), "piece {i} at {:?}: {} from {one:?}", piece.at, wrong.len());
         }
-        let mut big: Vec<_> = made.pieces.iter().map(|p| (p.mesh.vertex_count(), p.at.position)).collect();
-        big.sort_by_key(|b| std::cmp::Reverse(b.0));
-        println!("{:?}", &big[..30]);
+        // TMP
+        for p in made.pieces.iter().filter(|p| p.mesh.vertex_count() > 15000) {
+            let b = p.mesh.built(); let (lo, hi) = b.positions.iter().fold((Vec3::MAX, Vec3::MIN), |(a, c), p| (a.min(*p), c.max(*p)));
+            println!("{} {:?} {:?} e{:.1} m{:.1} {:?} {:?}", p.mesh.vertex_count(), p.make, p.indoors, b.surface.emission, b.surface.metallic, lo, hi);
+        }
         println!("{} pieces, {points} points, {} lights", made.pieces.len(), made.lights.len());
         let mut walk = Walk::new()?;
         let middle = walk.site.room();

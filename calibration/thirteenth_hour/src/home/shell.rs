@@ -106,7 +106,7 @@ fn skins(windows: &[Window]) -> EngineResult<Skins> {
             Spot { p, up, uv: Vec2::new(lines[i], lines[j]) }
         };
         // Each side was laid by itself: a shade of its own.
-        let tone = [255, 238, 0, 226, 244, 232][k] as u8;
+        let tone = [196, 180, 0, 170, 188, 176][k] as u8;
         for j in 1..lines.len() {
             for i in 1..lines.len() {
                 let mid = Vec2::new(lines[i - 1] + lines[i], lines[j - 1] + lines[j]) * 0.5;
@@ -124,14 +124,14 @@ fn skins(windows: &[Window]) -> EngineResult<Skins> {
                 let worn = chance((mid.x * 0.7).round() as i32 as u32 ^ ((mid.y * 0.7).round() as i32 as u32) << 9);
                 let f = 0.9 + worn * 0.14;
                 let color = if border {
-                    rgb(116, 78, 66)
+                    rgb(96, 70, 66)
                 } else {
                     let t = |v: f32| (v * f).min(255.) as u8;
-                    rgb(t(f32::from(tone)), t(f32::from(tone) * 0.97), t(f32::from(tone) * 0.93))
+                    rgb(t(f32::from(tone)), t(f32::from(tone) * 1.02), t(f32::from(tone) * 1.16))
                 };
                 if side == Side::NORTH && !border {
-                    let f = (222. + worn * 30.) as u8;
-                    lay(&mut skins.tiles, &patch, 1., 0., rgb(f, f, f))?;
+                    // Clay, for wet feet and spilt water.
+                    lay(&mut skins.tiles, &patch, 1., 0., shade((206, 172, 132), (i * 31 + j) as u32, 0.12))?;
                 } else {
                     lay(&mut skins.parquet, &patch, 1., 0., color)?;
                 }
@@ -147,7 +147,7 @@ fn skins(windows: &[Window]) -> EngineResult<Skins> {
     Ok(skins)
 }
 
-/// Brass let into the joint of two floors, and scrolls in the curves beside it.
+/// Brass let into the joint of two floors, and vines in the curves beside it.
 fn joints(kit: &mut Kit, windows: &[Window]) -> EngineResult<()> {
     let free = |p: Vec3, more: f32| {
         !room::cut_by_porch(p) && windows.iter().all(|w| w.mid.distance(p) > w.r + more)
@@ -159,59 +159,90 @@ fn joints(kit: &mut Kit, windows: &[Window]) -> EngineResult<()> {
             let edge = |x: f32| ground_by(along * x + (a * s + b * t) * HALF);
             for off in [-BORDER, 0., BORDER] {
                 let mut run = vec![];
-                for i in 0..=120 {
-                    let x = (i as f32 / 60. - 1.) * 9.9;
+                for i in 0..=90 {
+                    let x = (i as f32 / 45. - 1.) * 9.9;
                     let across = (a * s - b * t).normalize() * off;
                     let (p, up) = ground_by(edge(x).0 + across);
                     if free(p, 0.12) {
-                        run.push(p - up * 0.012);
+                        run.push((p, up, if off == 0. { 0.05 } else { 0.022 }));
                     }
-                    if !free(p, 0.12) || i == 120 {
+                    if !free(p, 0.12) || i == 90 {
                         if run.len() > 2 {
-                            wire(&mut kit.gilt, &run, if off == 0. { 0.032 } else { 0.018 }, brass())?;
+                            super::kit::ribbon(&mut kit.gilt, &run, brass())?;
                         }
                         run.clear();
                     }
                 }
             }
-            scrolls(kit, along, (a * s + b * t) * HALF, &free)?;
+            vines(kit, along, (a * s + b * t) * HALF, false, &free)?;
         }
     }
     Ok(())
 }
 
-/// Gilded vines on a curve between its windows: a stem with a curl to each side.
-fn scrolls(kit: &mut Kit, along: Vec3, out: Vec3, free: &dyn Fn(Vec3, f32) -> bool) -> EngineResult<()> {
-    let lift = |x: f32, y: f32| {
-        // `y` runs over the curve: turn the way out about the edge.
-        let turn = Quat::from_axis_angle(along, y / ROUND);
-        ground_by(along * x + turn * out)
-    };
-    for foot in [-6.2f32, -5.2, 1.7, 5.2, 6.2] {
-        for side in [-1f32, 1.] {
-            for flip in [-1f32, 1.] {
-                // An S: out from the joint, then curled in on itself.
-                let path: Vec<_> = (0..=34)
+/// Gold leaf let into a curve to both sides of its joint: a vine that winds
+/// between two lines, curled into every bend, as far as no window is.
+fn vines(kit: &mut Kit, along: Vec3, out: Vec3, outside: bool, free: &dyn Fn(Vec3, f32) -> bool) -> EngineResult<()> {
+    const BEND: f32 = 0.86;
+    let gold = rgb(214, 150, 62);
+    let broad = if outside { 2.6 } else { 1.7 };
+    // `y` runs over the curve: turn the way out about the edge.
+    let on = |x: f32, y: f32| ground_by(along * x + Quat::from_axis_angle(along, y / ROUND) * out);
+    for side in [-1f32, 1.] {
+        let line = |x: f32, y: f32| on(x, side * (1.62 + y));
+        let mut draw = |spots: &[(f32, f32)], half: &dyn Fn(f32) -> f32| -> EngineResult<()> {
+            let n = spots.len() as f32;
+            let mut run = vec![];
+            for (i, &(x, y)) in spots.iter().enumerate() {
+                let (p, up) = line(x, y);
+                let open = free(p, 0.24);
+                if open {
+                    // Outside it lies on the enamel and looks the other way.
+                    let (p, up) = if outside { (p - up * THICK, -up) } else { (p, up) };
+                    run.push((p, up, half(i as f32 / n) * broad));
+                }
+                if !open || i + 1 == spots.len() {
+                    if run.len() > 2 {
+                        super::kit::ribbon(if outside { &mut kit.gilt } else { &mut kit.fine }, &run, gold)?;
+                    }
+                    run.clear();
+                }
+            }
+            Ok(())
+        };
+        let steps = (6.88 * 2. / 0.11) as usize;
+        let row = |y: &dyn Fn(f32) -> f32| -> Vec<_> {
+            (0..=steps).map(|i| -6.88 + i as f32 * 0.11).map(|x| (x, y(x))).collect()
+        };
+        for y in [-0.47, 0.47] {
+            draw(&row(&move |_| y), &|_| 0.016)?;
+        }
+        draw(&row(&|x| 0.24 * (x / BEND * std::f32::consts::PI).sin()), &|_| 0.02)?;
+        for k in -8i32..8 {
+            // The stem swings up in every other bend; the curl fills the hollow under it.
+            let up = if k.rem_euclid(2) == 0 { 1f32 } else { -1. };
+            let mid = ((k as f32 + 0.5) * BEND, -0.1 * up);
+            let curl: Vec<_> = (0..=26)
+                .map(|i| {
+                    let t = i as f32 / 26.;
+                    let r = 0.29 * (1. - t).powf(0.75) + 0.035;
+                    let a = up * (std::f32::consts::PI * 0.94 - t * TAU * 1.35);
+                    (mid.0 + r * a.cos() * 1.1, mid.1 + r * a.sin())
+                })
+                .collect();
+            draw(&curl, &|t| 0.021 - 0.009 * t)?;
+            // Its berry, and three leaves off the stem.
+            let berry: Vec<_> = (0..5).map(|i| (mid.0 + 0.045 * (i as f32 * 0.5 - 1.), mid.1)).collect();
+            draw(&berry, &|t| 0.045 * (1. - (t * 2.5 - 1.).powi(2) * 0.8).max(0.1))?;
+            for (from, way) in [(-0.36f32, 0.6f32), (0.05, 1.3), (0.38, 2.3)] {
+                let foot = (mid.0 + from, 0.24 * up * ((from / BEND + 0.5) * std::f32::consts::PI).sin());
+                let leaf: Vec<_> = (0..6)
                     .map(|i| {
-                        let t = i as f32 / 34.;
-                        let far = 0.95 * (1. - t).powf(0.8) + 0.05;
-                        let a = t * TAU * 1.45;
-                        let x = foot + flip * (0.55 - far * 0.62 * a.cos());
-                        let y = side * (1.45 + far * 0.86 * a.sin());
-                        lift(x, y)
+                        let t = i as f32 / 5. * 0.17;
+                        (foot.0 + way.cos() * t, (foot.1 + up * way.sin() * t).clamp(-0.43, 0.43))
                     })
                     .collect();
-                if path.iter().all(|&(p, _)| free(p, 0.25)) {
-                    let n = path.len() as f32;
-                    let path: Vec<_> = path
-                        .iter()
-                        .enumerate()
-                        .map(|(i, &(p, up))| (p - up * 0.006, 0.026 - 0.014 * i as f32 / n))
-                        .collect();
-                    super::kit::bar(&mut kit.gilt, &path, 6, brass())?;
-                    let end = path.last().expect("has points").0;
-                    knob(&mut kit.gilt, end, 0.05)?;
-                }
+                draw(&leaf, &|t| 0.034 * (t * std::f32::consts::PI * 1.15).sin().max(0.08))?;
             }
         }
     }
@@ -270,10 +301,6 @@ fn runner(files: Files<'_>, made: &mut Made) -> EngineResult<()> {
     }
     way.push(way[0]);
     let round = way.windows(2).map(|w| w[0].0.distance(w[1].0)).sum::<f32>();
-    // `across` must be the walker's right for the carpet to face up.
-    for s in &mut way {
-        s.2 = Vec3::NEG_Z;
-    }
     let mut m = strip(&way, RUNNER_HALF, round / 44.)?;
     super::kit::paint(&mut m, files, "runner.jpg")?;
     made.add(m, Place::default(), Make::Plain, true);
@@ -295,7 +322,7 @@ fn runner(files: Files<'_>, made: &mut Made) -> EngineResult<()> {
 fn quad(m: &mut Mesh, q: [Vec3; 4], color: Color, both: bool) -> EngineResult<()> {
     let ids = q
         .iter()
-        .zip([[2., 0.], [3., 0.], [3., 1.], [2., 1.]])
+        .zip([[2.5, 0.], [2.5, 0.], [2.5, 1.], [2.5, 1.]])
         .map(|(&p, uv)| {
             let id = m.add_point(p)?;
             m.set_point_color(id, color)?;
@@ -307,7 +334,7 @@ fn quad(m: &mut Mesh, q: [Vec3; 4], color: Color, both: bool) -> EngineResult<()
     if both {
         let mut ids = q
             .iter()
-            .zip([[2., 0.], [3., 0.], [3., 1.], [2., 1.]])
+            .zip([[2.5, 0.], [2.5, 0.], [2.5, 1.], [2.5, 1.]])
             .map(|(&p, uv)| {
                 let id = m.add_point(p)?;
                 m.set_point_color(id, color)?;
@@ -389,12 +416,12 @@ fn floor_piece(parquet: &mut Mesh, enamel: &mut Mesh, p: [Vec3; 2], way: [Vec2; 
     let right = |w: Vec2| Vec3::new(w.y, 0., -w.x);
     let edge = |k: usize, s: f32| p[k] + right(way[k]) * s * PASSAGE;
     let mut ids = vec![];
-    // To the walker's right is the first: they hang, so left and right change.
-    for (k, s) in [(0, 1.), (0, -1.), (1, -1.), (1, 1.)] {
+    // They hang: seen from the sky it would run the other way round.
+    for (k, s) in [(0, -1.), (0, 1.), (1, 1.), (1, -1.)] {
         let id = parquet.add_point(edge(k, s))?;
         parquet.set_point_normal(id, Vec3::NEG_Y)?;
         parquet.set_point_uv(id, [s * PASSAGE, run[k]])?;
-        parquet.set_point_color(id, rgb(236, 224, 208))?;
+        parquet.set_point_color(id, rgb(190, 192, 214))?;
         ids.push(id);
     }
     parquet.add_face(&ids)?;
@@ -414,7 +441,7 @@ fn porch(kit: &mut Kit, clear: &mut Mesh, made: &mut Made) -> EngineResult<()> {
     // Where the ground's curve stands so high over the floor of the porch.
     let back = |h: f32| LEVEL + (ROUND * ROUND - (ROUND - h) * (ROUND - h)).max(0.).sqrt();
     let v = |x: f32, h: f32, z: f32| Vec3::new(x, HALF - h, z);
-    let green = rgba(150, 206, 190, 52);
+    let green = rgba(150, 196, 200, 22);
     for s in [-1f32, 1.] {
         let x = s * PASSAGE;
         for i in 0..8 {
@@ -455,12 +482,6 @@ fn porch(kit: &mut Kit, clear: &mut Mesh, made: &mut Made) -> EngineResult<()> {
     }
     let front: Vec<_> = (0..=24).map(|i| arch(i as f32 / 24.)).map(|p| v(p.x, p.y, LEVEL)).collect();
     wire(&mut kit.gilt, &front, 0.055, brass())?;
-    wire(&mut kit.gilt, &[v(-PASSAGE, PORCH, LEVEL), v(PASSAGE, PORCH, LEVEL)], 0.04, brass())?;
-    // A sun in the lunette, with its rays up, whichever way that is.
-    for i in 0..9 {
-        let a = arch((i as f32 + 0.5) / 9.);
-        wire(&mut kit.gilt, &[v(a.x * 0.2, PORCH + 0.18, LEVEL), v(a.x * 0.93, PORCH + (a.y - PORCH) * 0.93, LEVEL)], 0.016, brass())?;
-    }
     Ok(())
 }
 
@@ -533,13 +554,17 @@ fn crowns(enamel: &mut Mesh, kit: &mut Kit) -> EngineResult<()> {
     Ok(())
 }
 
-/// Gilded bands about the body, between its windows.
+/// Gilded bands about the body and vines of gold leaf over its rounded
+/// edges, between its windows.
 fn bands(kit: &mut Kit, windows: &[Window]) -> EngineResult<()> {
     let clear = |p: Vec3| {
         let porch = p.x.abs() < PASSAGE + 0.5 && p.z > LEVEL && p.y > HALF - 4.7;
         !porch && windows.iter().all(|w| w.mid.distance(p) > w.r + 0.3)
     };
     for (axis, a, b) in [(Vec3::X, Vec3::Y, Vec3::Z), (Vec3::Z, Vec3::X, Vec3::Y), (Vec3::Y, Vec3::Z, Vec3::X)] {
+        for (s, t) in [(1., 1.), (1., -1.), (-1., 1.), (-1., -1.)] {
+            vines(kit, axis, (a * s + b * t) * HALF, true, &|p, more| clear(p) && windows.iter().all(|w| w.mid.distance(p) > w.r + 0.3 + more))?;
+        }
         for off in [-5.1f32, 5.1] {
             let mut run: Vec<Vec3> = vec![];
             for i in 0..=240 {
@@ -551,7 +576,7 @@ fn bands(kit: &mut Kit, windows: &[Window]) -> EngineResult<()> {
                 }
                 if !open || i == 240 {
                     if run.len() > 2 {
-                        wire(&mut kit.gilt, &run, 0.09, brass())?;
+                        wire(&mut kit.gilt, &run, 0.13, gilding())?;
                     }
                     run.clear();
                 }
@@ -583,7 +608,7 @@ pub(super) fn build(files: Files<'_>, made: &mut Made) -> EngineResult<()> {
     runner(files, made)?;
     skins.parquet.map_uvs(|[u, v]| [u / 2.4, v / 2.4]);
     sets.parquet.apply_uv(&mut skins.parquet)?;
-    skins.tiles.map_uvs(|[u, v]| [u / 1.9, v / 1.9]);
+    skins.tiles.map_uvs(|[u, v]| [u / 2.4, v / 2.4]);
     sets.tiles.apply_uv(&mut skins.tiles)?;
     for m in [&mut skins.parquet, &mut skins.tiles] {
         m.set_surface_material(SurfaceMaterial { roughness: 1., ..Default::default() });

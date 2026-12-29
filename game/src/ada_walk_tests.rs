@@ -74,10 +74,8 @@ impl Guest {
     }
 }
 
-/// Forward leads up the arch, over all six sides and home again; the view
-/// neither flips nor rolls faster than the walker goes round the curves.
-#[test]
-fn forward_leads_round_adas_room_and_the_view_never_flips() -> EngineResult<()> {
+/// Up the arch, over all six sides and home again, `each` frame told.
+fn round(mut each: impl FnMut(&Guest)) -> EngineResult<Guest> {
     let mut guest = Guest::new()?;
     let site = guest.site;
     let mut home = Tour::way_in(site);
@@ -90,10 +88,45 @@ fn forward_leads_round_adas_room_and_the_view_never_flips() -> EngineResult<()> 
         let Some(hands) = tour.hands(guest.stands(), feet) else { break };
         assert!(frame < 9000, "stuck on the way to stop {} at {feet}", tour.next);
         guest.step(hands)?;
+        each(&guest);
     }
-    println!("most in a frame: body {:.2} deg, view {:.2} deg, eye {:.3} m", guest.most[0], guest.most[1], guest.most[2]);
-    assert!(guest.most[0] < 2.0 && guest.most[1] < 3.0 && guest.most[2] < 0.35, "{:?}", guest.most);
+    Ok(guest)
+}
+
+/// Forward leads up the arch, over all six sides and home again; the view
+/// neither flips nor rolls faster than the walker goes round the curves.
+#[test]
+fn forward_leads_round_adas_room_and_the_view_never_flips() -> EngineResult<()> {
+    let guest = round(|_| ())?;
+    let [body, view, eye] = guest.most;
+    println!("most in a frame: body {body:.2} deg, view {view:.2} deg, eye {eye:.3} m");
+    assert!(body < 2.0 && view < 3.0 && eye < 0.35, "{:?}", guest.most);
     assert_eq!(guest.cam.upright.up(), Vec3::Y);
+    let yaw = guest.drawn_yaw;
+    assert_eq!(guest.cam.bearing(yaw), yaw, "on the ground the compass is the heading");
     assert!(guest.host.fight().unit(guest.host.player(guest.who).unwrap().unit).alive());
     Ok(())
+}
+
+/// Writes that walk down, camera and body, for the calibration scene to show
+/// (`HOUR_FILM`).
+#[test]
+#[ignore = "slow: only writes the file that HOUR_FILM_TO names"]
+fn film_the_walk_round_adas_room() -> EngineResult<()> {
+    let to = engine::env::path("HOUR_FILM_TO").expect("set HOUR_FILM_TO");
+    let mut film = String::new();
+    round(|g| {
+        let view = g.world.camera();
+        let turn = Quat::from_mat4(&view.view_matrix()).inverse();
+        let body = standing(g.cam.upright.up(), g.drawn_yaw);
+        let feet = g.world.character(g.me).unwrap().feet;
+        let line: Vec<String> = [view.eye() - g.site.room(), turn * Vec3::NEG_Z, turn * Vec3::Y, feet - g.site.room()]
+            .iter()
+            .flat_map(|v| v.to_array())
+            .chain(body.to_array())
+            .map(|n| format!("{n:.4}"))
+            .collect();
+        film += &(line.join(" ") + "\n");
+    })?;
+    std::fs::write(&to, film).map_err(|e| EngineError::InvalidValue(e.to_string()))
 }

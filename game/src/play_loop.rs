@@ -4599,7 +4599,7 @@ impl PlayLoop {
                 people: &people,
                 fronts: &solvane_game::front_ui::marks(host, who),
                 me: [feet.x, feet.z],
-                yaw_deg: drawn_yaw,
+                yaw_deg: self.cam.bearing(drawn_yaw),
                 party: &party,
                 foes: &foes,
                 region: host.region_of(who),
@@ -5347,7 +5347,7 @@ impl PlayLoop {
         // Surface leads should not follow a player down into the Underways.
         if events_out.guiding && move_player_out.carved_at.is_none() {
             guide.badge = solvane_game::field_guide::BadgeLead::sample(
-                host, quest_book, who, self.cam.yaw, talk_near.as_deref(),
+                host, quest_book, who, self.cam.bearing(self.cam.yaw), talk_near.as_deref(),
             );
         }
         quest_ui.world_signs(
@@ -5581,7 +5581,7 @@ impl PlayLoop {
             // Ordinary HUD for every playing character, independent of tip preferences.
             if !guide.blocked && !guide.dead && !field_guide.reviewing() {
                 let compass = solvane_game::quest_ui::Compass {
-                    host, floor, givers: self.folk.givers(), feet: p.feet, yaw: self.cam.yaw,
+                    host, floor, givers: self.folk.givers(), feet: p.feet, yaw: self.cam.bearing(self.cam.yaw),
                 };
                 let access = p.kit.quest_access(host.trade_day());
                 quest_ui.draw_tracker(frame, quest_book, &p.kit.quests, access, &compass, guide.tracker);
