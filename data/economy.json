@@ -77,12 +77,6 @@
       "faction": "kindly",
       "note": "Single-use teleport to an attuned Way-Spire."
     },
-    "way_spire_keeper": {
-      "hours": 0.5,
-      "level": "player",
-      "faction": "kindly",
-      "note": "NPC teleport for the whole party."
-    },
     "harbor_skiff": {
       "hours": 0.05,
       "level": "player",

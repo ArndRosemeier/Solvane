@@ -222,7 +222,6 @@ pub(super) struct PlayLoop {
     pub(super) overland: Option<solvane_game::host::overland::OverlandStreamer>,
     pub(super) party_ui: solvane_game::party_ui::PartyUi,
     pub(super) passage_demo: bool,
-    pub(super) passage_duration: Option<f32>,
     pub(super) patrol_seen_at: Option<Vec2>,
     pub(super) patrol_walk_frames: u32,
     pub(super) patrol_walk_stalls: u32,
@@ -672,7 +671,7 @@ impl PlayLoop {
             let at = seen.then_some([feet.x, feet.z]);
             let back = !report_motion_out.dead && reveal.reverse(feet, eye, direction);
             if let Some(note) = self.quest_ui.note_overlook(&mut self.charting, at, back.then_some([feet.x, feet.z])) {
-                self.combat_hud.say(note, "gold");
+                self.combat_hud.say(note, view::Tone::Notice);
             }
         }
         let mut marks_numbers_chart_out = self.marks_numbers_chart(
@@ -902,11 +901,11 @@ impl PlayLoop {
             match n {
                 Notice::Opened { code } => {
                     if matches!(session, Session::Serving) {
-                        combat_hud.say("Your game is listed: friends find it in Join game".into(), "gold");
+                        combat_hud.say("Your game is listed: friends find it in Join game".into(), view::Tone::Notice);
                     } else if !companion {
                         combat_hud.say(
                             format!("Friends can join your world with the code {code}"),
-                            "gold",
+                            view::Tone::Notice,
                         );
                     }
                     if let Some(f) = code_file.as_ref().filter(|_| !companion) {
@@ -927,15 +926,15 @@ impl PlayLoop {
                 Notice::Failed { reason } => {
                     roster.cancel_pending();
                     solvane_game::glog!("solvane: co-op: {reason}");
-                    combat_hud.say(reason, "bad");
+                    combat_hud.say(reason, view::Tone::Trouble);
                 }
                 Notice::Joined { name, who: seat } => {
                     roster.joined(host, seat, &name);
                     friends_joined += 1;
-                    combat_hud.say(format!("{name} joins the world"), "gold");
+                    combat_hud.say(format!("{name} joins the world"), view::Tone::Notice);
                 }
                 Notice::Left { name, .. } => {
-                    combat_hud.say(format!("{name} went home"), "quiet");
+                    combat_hud.say(format!("{name} went home"), view::Tone::Quiet);
                 }
                 Notice::Welcome { who: me } => {
                     let p = host
@@ -957,7 +956,7 @@ impl PlayLoop {
                 }
                 Notice::HostClosing { seconds } => combat_hud.say(
                     format!("The host is leaving: you go home in {seconds:.0} s"),
-                    "bad",
+                    view::Tone::Trouble,
                 ),
                 Notice::Over { reason } => {
                     solvane_game::glog!("solvane: co-op over: {reason}");
@@ -990,7 +989,7 @@ impl PlayLoop {
                 Ok(()) => saved_at = Some(frame.time),
                 Err(e) => {
                     saved_at = None;
-                    combat_hud.say(format!("Save incomplete: {}", e.0), "bad");
+                    combat_hud.say(format!("Save incomplete: {}", e.0), view::Tone::Trouble);
                 }
             }
         }
@@ -1349,7 +1348,7 @@ impl PlayLoop {
                         } else { true }
                     });
                 }
-                combat_hud.say(format!("{name} fell and will return home in {} minutes.", delay / 60), "bad");
+                combat_hud.say(format!("{name} fell and will return home in {} minutes.", delay / 60), view::Tone::Trouble);
                 if matches!(&peer, Some(Peer::Guests(group)) if group.is_empty()) {
                     if let Session::Hosting(hs) = session { hs.leave(); }
                     *peer = None;
@@ -1362,7 +1361,7 @@ impl PlayLoop {
             }
             if let Session::Hosting(hs) = session {
                 if let Err(e) = hs.publish(host, clock_s) {
-                    combat_hud.say(format!("Friends could not be told: {e}"), "bad");
+                    combat_hud.say(format!("Friends could not be told: {e}"), view::Tone::Trouble);
                 }
             }
             if let Some(script) = summoning.as_mut() {
@@ -1575,7 +1574,7 @@ impl PlayLoop {
                 frame.dt,
             )?;
             if let Some(msg) = wx.notice {
-                combat_hud.say(msg.into(), "quiet");
+                combat_hud.say(msg.into(), view::Tone::Quiet);
             }
             world.report("weather", wx.state.report_label());
             world.report("weather_rain", wx.state.sky.rain);
@@ -1965,7 +1964,7 @@ impl PlayLoop {
         )?;
         if ladder.is_some() {
             if host.player(who).is_some_and(|p| !p.climb.holding()) {
-                self.combat_hud.say("Ladder · Forward climbs, back descends. Release to hold.".into(), "gold");
+                self.combat_hud.say("Ladder · Forward climbs, back descends. Release to hold.".into(), view::Tone::Notice);
             }
         } else if !arrival.waiting() && self.doorways.travelling() {
             world.walk(me, Vec3::ZERO)?;
@@ -1982,7 +1981,7 @@ impl PlayLoop {
         drawn_yaw += turn.clamp(-720.0 * frame.dt, 720.0 * frame.dt);
         let mut feet = world.world_transform(me)?.w_axis.truncate();
         if let Some(hint) = well_hint(host, who, map_towns, feet) {
-            self.combat_hud.say(hint, "gold");
+            self.combat_hud.say(hint, view::Tone::Notice);
         }
         // Never inside a trunk, a rock or a fence (one that streamed in
         // round the player): out beside it.
@@ -2104,7 +2103,7 @@ impl PlayLoop {
         self.towns.wake_pictures(world, wakes.then_some(moved.feet + Vec3::Y))?;
         match self.doorways.pictures(world, frame, &self.host, self.who, moved.order.velocity)? {
             Some(Ok(id)) => self.session.act(&mut self.host, self.who, Intent::StepIntoPicture(id)),
-            Some(Err(why)) => self.combat_hud.say(why, view::Tone::Quiet.style()),
+            Some(Err(why)) => self.combat_hud.say(why, view::Tone::Quiet),
             None => {}
         }
         Ok(())
@@ -2336,7 +2335,7 @@ impl PlayLoop {
         }
         parts.mark(world, "town landmarks");
         if let Some(call) = towns.tick_quays(world, day * 24. + hour, self.weather_sys.file(), host.player(who))? {
-            self.combat_hud.say(call, view::Tone::Quiet.style());
+            self.combat_hud.say(call, view::Tone::Quiet);
         }
         parts.mark(world, "quay rounds");
         towns.tick_animals(world, frame.dt, feet, daylight)?;
@@ -2437,7 +2436,7 @@ impl PlayLoop {
                             "A wonder: {} ({}). Written into your Wonders book ({}).",
                             site.name, site.kind_name, wonders_ui.key
                         ),
-                        "gold",
+                        view::Tone::Notice,
                     );
                 }
             }
@@ -2980,7 +2979,7 @@ impl PlayLoop {
         let MobsOut { mobs_held, .. } = *mobs_out;
         let pet_dt = if frozen { 0.0 } else { frame.dt };
         if let Some(line) = pets.draw(world, &host, &creature_models, &|p, h| map_towns.depths(p, h), pet_dt, my_unit, spell_fx)? {
-            combat_hud.say(line, "gold");
+            combat_hud.say(line, view::Tone::Notice);
         }
         if let Some(script) = summoning.as_mut() {
             script.check(world, &host, my_unit, &pets);
@@ -3197,7 +3196,7 @@ impl PlayLoop {
         // when the blow lands.
         let events = host.take_events();
         for line in death_ui.observe(host, who, &events) {
-            combat_hud.say(line, view::Tone::Notice.style());
+            combat_hud.say(line, view::Tone::Notice);
         }
         let guiding = !demo && !front_demo && !hide_hud;
         let guide = solvane_game::field_guide::Context::default();
@@ -3230,7 +3229,7 @@ impl PlayLoop {
             }
             doorways.on_event(world, &e.event, who, now)?;
             if let Some(line) = quest_ui.on_event(&e.event, who, &quest_book, now) {
-                combat_hud.say(line, view::Tone::Quiet.style());
+                combat_hud.say(line, view::Tone::Quiet);
             }
             if matches!(&e.event, Event::Quest { who: id, .. } if *id == who)
                 && rules.session.save.autosave_events.iter().any(|key| key == "quest_change")
@@ -3239,12 +3238,12 @@ impl PlayLoop {
             }
             trade_ui.on_event(&e.event, who, now);
             trade_ui.on_exchange_event(&e.event, who, now);
-            if let Some((line, style)) =
+            if let Some((line, tone)) =
                 solvane_game::trade_ui::exchange_line(&e.event, who, |p| {
                     host.player(p).map_or("Someone".into(), |a| a.name.clone())
                 })
             {
-                combat_hud.say(line, style);
+                combat_hud.say(line, tone);
             }
             trade_check.saw(&e.event, who);
             services_check.saw(&e.event, who);
@@ -3435,7 +3434,7 @@ impl PlayLoop {
                     talk_click.clicked(&g.id);
                     *talk_near = Some(g.id.clone());
                 } else {
-                    combat_hud.say(format!("{} is too far away to talk to.", g.name), view::Tone::Quiet.style());
+                    combat_hud.say(format!("{} is too far away to talk to.", g.name), view::Tone::Quiet);
                 }
             } else if let Some(p) = unit {
                 if p.alive || host.mob(p.unit).is_none() {
@@ -3535,7 +3534,7 @@ impl PlayLoop {
         spell_fx.spire(world, host.spire_sings().map(foot));
         for e in stage.due(now) {
             if let Some((line, tone)) = view::log_line(&host, who, &e) {
-                combat_hud.say(line, tone.style());
+                combat_hud.say(line, tone);
             }
             sounds.on_event(world, &e, &host, who, &|u| {
                 (heard_at.get(&u).copied())
@@ -4190,7 +4189,7 @@ impl PlayLoop {
             })
             .collect();
         for (id, name) in charting.update_found(&players) {
-            combat_hud.say(format!("{name} is added to your map."), "gold");
+            combat_hud.say(format!("{name} is added to your map."), view::Tone::Notice);
             let xp = solvane_game::pockets::discovery_xp_for(&pockets_plan, &id);
             if xp > 0.0 {
                 host.discover_with_xp(who, &id, &name, xp);
@@ -4472,7 +4471,7 @@ impl PlayLoop {
             }
         }
         if let Some(why) = voice.take_problem().filter(|_| company) {
-            combat_hud.say(format!("Your microphone: {why}"), "bad");
+            combat_hud.say(format!("Your microphone: {why}"), view::Tone::Trouble);
         }
         if company && !hide_hud && !frame.ui.page_open() {
             let party = view::party(host, who);
@@ -4676,7 +4675,7 @@ impl PlayLoop {
             if choices.is_empty() {
                 combat_hud.say(
                     "No place this spell can reach: touch a node of its network first".into(),
-                    "bad",
+                    view::Tone::Trouble,
                 );
                 *portal_menu = None;
             } else {
@@ -4892,13 +4891,13 @@ impl PlayLoop {
         let PlayLoop { mut came_out, ref mut continent, crossed, crossed_at, demo_spell,
             ref mut demo_to, ref mut doorways, ref mut gate, gate_demo,
             mut grounded_after_crossing, ref mut host, mut on_from_door_m, passage_demo,
-            mut passage_duration, portal_demo, portal_from_behind, ref mut portal_menu,
+            portal_demo, portal_from_behind, ref mut portal_menu,
             mut portal_step, ref mut session, ref mut slot_ids, who, .. } = *self;
         let Tick { me, now, ref mut parts, .. } = *t;
         let MovePlayerOut { ref mut order, feet, .. } = *move_player_out;
         let ReportMotionOut { state, .. } = *report_motion_out;
         if portal_demo && !doorways.travelling() {
-            Self::portal_demo_walk(world, host, demo_to, gate_demo, &mut portal_step, portal_menu, now, demo_spell, portal_from_behind, order, feet, continent, me, session, who, passage_demo, &mut passage_duration, crossed, crossed_at)?;
+            Self::portal_demo_walk(world, host, demo_to, gate_demo, &mut portal_step, portal_menu, now, demo_spell, portal_from_behind, order, feet, continent, me, session, who, passage_demo, crossed, crossed_at)?;
             Self::portal_demo_after(world, crossed, &state, &mut grounded_after_crossing, frame, &mut came_out, feet, &mut on_from_door_m, continent, host, demo_to, crossed_at, now, doorways, portal_from_behind, gate_demo, passage_demo, gate, slot_ids, portal_step)?;
         }
         world.report("doorways_opened", doorways.opened);
@@ -4910,13 +4909,12 @@ impl PlayLoop {
         self.came_out = came_out;
         self.grounded_after_crossing = grounded_after_crossing;
         self.on_from_door_m = on_from_door_m;
-        self.passage_duration = passage_duration;
         self.portal_step = portal_step;
         Ok(())
     }
 
     /// Before the crossing: open the doorway (by spell or through the Gate), walk round it and in through it.
-    fn portal_demo_walk(world: &mut World, host: &mut Host, demo_to: &String, gate_demo: bool, portal_step: &mut u32, portal_menu: &mut Option<String>, now: f32, demo_spell: &'static str, portal_from_behind: bool, order: &mut solvane_game::host::MoveOrder, feet: Vec3, continent: &Arc<Continent>, me: EntityId, session: &mut Session, who: PlayerId, passage_demo: bool, passage_duration: &mut Option<f32>, crossed: u32, crossed_at: Option<f32>) -> EngineResult<()> {
+    fn portal_demo_walk(world: &mut World, host: &mut Host, demo_to: &String, gate_demo: bool, portal_step: &mut u32, portal_menu: &mut Option<String>, now: f32, demo_spell: &'static str, portal_from_behind: bool, order: &mut solvane_game::host::MoveOrder, feet: Vec3, continent: &Arc<Continent>, me: EntityId, session: &mut Session, who: PlayerId, passage_demo: bool, crossed: u32, crossed_at: Option<f32>) -> EngineResult<()> {
         // 3 s in: cast to the spire; once the doorway stands open, walk
         // through it and on a few steps.
         // (The Gate's destination is there once it has been worked out.)
@@ -4949,21 +4947,19 @@ impl PlayLoop {
             let person = "ell_quayside";
             if let Some(at) = host.quest_person(person) {
                 let yaw = host.quests().and_then(|b| b.person(person))
-                    .and_then(|p| p.passages.as_ref()).ok_or_else(|| bad("missing keeper"))?.yaw_deg;
+                    .and_then(|p| p.gate.as_ref()).ok_or_else(|| bad("missing keeper"))?.yaw_deg;
                 let [dx, dz] = flat::toward(yaw);
                 let (x, z) = (at[0] + dx * 1.4, at[2] + dz * 1.4);
                 host.put_player(who, [x, continent.height(x, z) + 0.05, z], yaw);
-                host.grant_coin(who, 10);
-                let fare = host.desk(who, person).map_err(bad)?.passages.into_iter()
-                    .find(|f| f.to == *demo_to).ok_or_else(|| bad("no passage to Valenport"))?;
-                if let Some(why) = fare.not_now {
+                let offer = solvane_rules::services::Offer::Passage;
+                let way = host.desk(who, person).map_err(bad)?.offers.into_iter()
+                    .find(|o| o.offer == offer).ok_or_else(|| bad("Ell opens no way"))?;
+                if let Some(why) = way.not_now {
                     return Err(bad(why));
                 }
-                *passage_duration = Some(fare.open_s);
-                world.report("passage_copper", fare.price);
-                session.act(host, who, Intent::OpenPassage {
-                    person: person.to_owned(), to: fare.to, price: fare.price,
-                });
+                session.act(host, who, Intent::Service(solvane_game::host::ServiceOp {
+                    person: person.to_owned(), offer, ability: None,
+                }));
                 *portal_step = 1;
             }
         }
@@ -4978,7 +4974,7 @@ impl PlayLoop {
             );
             *portal_step = 1;
         }
-        let open_s = passage_duration.unwrap_or(if gate_demo { 60.0 } else { 30.0 });
+        let open_s = if gate_demo { 60.0 } else { 30.0 };
         // (Not a dungeon's mouth, which stands for good.)
         let open_since = (host.doorways().iter())
             .find(|d| d.to.as_deref() == Some(demo_to.as_str()))
@@ -5087,7 +5083,7 @@ impl PlayLoop {
                     if gate_demo {
                         "the player came out at the Gate's destination"
                     } else if passage_demo {
-                        "the goblin came out at the Valenport spire"
+                        "the goblin came out at the Verdant Landing spire"
                     } else {
                         "the player came out at the West Way-Spire"
                     },
@@ -5158,7 +5154,7 @@ impl PlayLoop {
         // window, and bodies with loot for this player glint.
         if let Some(unit) = clicked_corpse {
             if let Clicked::Said(line) = loot_click.corpse(&host, who, unit) {
-                combat_hud.say(line, view::Tone::Quiet.style());
+                combat_hud.say(line, view::Tone::Quiet);
             }
         }
         loot_click.tick(&host, who);
@@ -5207,7 +5203,7 @@ impl PlayLoop {
         if let Some(v) = trade_ui.open().map(str::to_string) {
             if let Err(why) = host.counter(who, &v) {
                 trade_ui.close();
-                combat_hud.say(why, view::Tone::Quiet.style());
+                combat_hud.say(why, view::Tone::Quiet);
                 if talk_near.as_deref() == Some(&v) && quest_book.has_talk(&v) {
                     session.act(host, who, Intent::converse(&v, None));
                 }
@@ -5254,7 +5250,7 @@ impl PlayLoop {
                 }
                 (Err(why), _) => {
                     trade_ui.close_bank();
-                    combat_hud.say(why, view::Tone::Quiet.style());
+                    combat_hud.say(why, view::Tone::Quiet);
                 }
                 (Ok(_), None) => trade_ui.close_bank(),
             }
@@ -5267,10 +5263,10 @@ impl PlayLoop {
             match host.desk(who, &v) {
                 Err(why) => {
                     service_ui.close();
-                    combat_hud.say(why, view::Tone::Quiet.style());
+                    combat_hud.say(why, view::Tone::Quiet);
                 }
                 Ok(desk) => {
-                    world.report("service offers", desk.offers.len() + desk.passages.len());
+                    world.report("service offers", desk.offers.len());
                     if let Some(i) = service_ui.draw(frame, &desk) {
                         session.act(host, who, i);
                     }
@@ -6354,7 +6350,7 @@ impl PlayLoop {
                             if wrote.is_ok() {
                                 saved_at = Some(now);
                                 if !autosave {
-                                    combat_hud.say("Saved.".into(), "gold");
+                                    combat_hud.say("Saved.".into(), view::Tone::Notice);
                                 }
                             }
                             wrote
@@ -6362,14 +6358,14 @@ impl PlayLoop {
                         if let Err(e) = result {
                             saved_at = None;
                             paused = false;
-                            combat_hud.say(format!("Save incomplete: {}", e.0), "bad");
+                            combat_hud.say(format!("Save incomplete: {}", e.0), view::Tone::Trouble);
                         }
                     }
                     None => {
                         leave = None;
                         since_save = 0.0;
                         paused = false;
-                        combat_hud.say("Nothing to save: the character left.".into(), "bad");
+                        combat_hud.say("Nothing to save: the character left.".into(), view::Tone::Trouble);
                     }
                 }
             }
@@ -6491,23 +6487,23 @@ impl PlayLoop {
                                 roster.part();
                             }
                             save_now = true;
-                            combat_hud.say(format!("{name} heads home."), "gold");
+                            combat_hud.say(format!("{name} heads home."), view::Tone::Notice);
                         }
                         Err(e) => {
-                            combat_hud.say(format!("{name} could not save: {}", e.0), "bad");
+                            combat_hud.say(format!("{name} could not save: {}", e.0), view::Tone::Trouble);
                         }
                     }
                 }
                 Some(MenuPick::Recruit) => roster.open = false,
                 Some(MenuPick::Part(name)) => {
-                    combat_hud.say(format!("Finish the fight before {name} can leave."), "bad");
+                    combat_hud.say(format!("Finish the fight before {name} can leave."), view::Tone::Trouble);
                 }
                 Some(MenuPick::Difficulty(mode)) => {
                     host.choose_difficulty(*mode);
                 }
                 Some(MenuPick::Manual) => {
                     if let Err(message) = solvane_game::manual::open() {
-                        combat_hud.say(message, "bad");
+                        combat_hud.say(message, view::Tone::Trouble);
                     }
                 }
                 Some(MenuPick::Settings) => prefs.borrow_mut().ui.show(),
@@ -6607,12 +6603,12 @@ fn coop_choice(p: &MenuPick, coop_menu: &mut solvane_game::coop_menu::CoopMenu, 
                     match game_server.open(host, &cfg, cfg.connect(my_name), o) {
                         Ok(()) => {
                             *session = Session::Serving;
-                            combat_hud.say(format!("Opening {name} to others..."), "gold");
+                            combat_hud.say(format!("Opening {name} to others..."), view::Tone::Notice);
                         }
-                        Err(e) => combat_hud.say(format!("Could not open your game: {e}"), "bad"),
+                        Err(e) => combat_hud.say(format!("Could not open your game: {e}"), view::Tone::Trouble),
                     }
                 }
-                Err(e) => combat_hud.say(format!("Co-op is not set up: {e}"), "bad"),
+                Err(e) => combat_hud.say(format!("Co-op is not set up: {e}"), view::Tone::Trouble),
             }
             *paused = false;
         }
@@ -6823,7 +6819,7 @@ fn click_person(
 fn work_fixture(loot_click: &mut LootClick, combat_hud: &mut CombatHud, host: &mut Host, session: &mut Session, who: PlayerId, intent: Intent) {
     match loot_click.fixture(host, who, intent) {
         solvane_game::loot_click::Fixture::Send(i) => session.act(host, who, i),
-        solvane_game::loot_click::Fixture::Window(Clicked::Said(line)) => combat_hud.say(line, view::Tone::Quiet.style()),
+        solvane_game::loot_click::Fixture::Window(Clicked::Said(line)) => combat_hud.say(line, view::Tone::Quiet),
         solvane_game::loot_click::Fixture::Window(Clicked::Opened) => {}
     }
 }

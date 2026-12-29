@@ -3,11 +3,34 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+<<<<<<< HEAD
 ## next
 
 - Far land no longer looks bare, in any region: past the grass and the bushes the ground shows what really grows there,
   with its own plants, colours and bare patches, and flat tufts stand on it out to 220 m.
 - The land round Valenport is planted more thickly: more grass, garrigue, broom and umbrella pines.
+=======
+## 1.031 (2026-12-29)
+
+- **The passage wizards open a gate to your gravestone** (Arnd: "I would like to give them a different task"). It costs
+  1 silver. If your purse is too light you get it on credit, once with each wizard: you owe it to that wizard, who opens
+  no other until you have paid, while the others still do. The gate comes out beside the stone, or on the nearest
+  firm ground if you fell into water or lava, and never behind a door that is shut. It stays open for 30 seconds, both
+  ways, and friends can follow.
+- Their old paid passages are gone, since the Circle of Nations in Cinderwick leads to the big cities for free. One way
+  stays, now free in both directions: between Cinderwick and Verdant Landing, which has no gate at the Circle.
+
+## 1.030 (2026-12-29)
+
+- **Two warnings in the terminal are gone** (Arnd: "had a warning in the terminal last run").
+  - The frost, scorch or crack a spell leaves on the ground now shows under whoever it hit, also under you. The game
+    looked for the ground from inside the body and found none, so the mark was left out ("frost bolt lost a layer").
+    Engine 0.634.
+  - Some lines of the log ("Your meditation ends.", "... went home", asking somebody to trade) were bright magenta: they
+    asked for a colour that does not exist. A log line can now only have one of the log's own colours.
+- The note under a Loom-Forged ware at a trader, and "has accepted this table" in a trade, are gold as meant and no longer
+  magenta.
+>>>>>>> origin/main
 
 ## 1.029 (2026-12-29)
 

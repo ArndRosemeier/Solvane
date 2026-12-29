@@ -19,7 +19,7 @@
 mod levels;
 
 use crate::numbers::{Note, NumberKind, Numbers};
-use crate::view::{CombatView, HudView, Pace, PartyView};
+use crate::view::{CombatView, HudView, Pace, PartyView, Tone};
 use crate::spell_text::hiding_ends;
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
 use engine::prelude::*;
@@ -260,7 +260,7 @@ pub struct CombatHud {
     windows: Vec<String>,
     dir: std::path::PathBuf,
     /// Log lines with their palette style, newest last.
-    pub log: Vec<(String, &'static str)>,
+    pub log: Vec<(String, Tone)>,
     /// Seconds since combat ended (the HUD fades parts out of combat).
     calm_s: f32,
     /// Last displayed state, only to announce changes in the log.
@@ -431,8 +431,8 @@ impl CombatHud {
         Ok(combat_ready && menu_ready)
     }
 
-    pub fn say(&mut self, line: String, style: &'static str) {
-        self.log.push((line, style));
+    pub fn say(&mut self, line: String, tone: Tone) {
+        self.log.push((line, tone));
         if self.log.len() > 60 {
             self.log.remove(0);
         }
@@ -573,9 +573,9 @@ impl CombatHud {
         if meditating != self.was_meditating {
             self.was_meditating = meditating;
             if meditating {
-                self.say("You meditate to recover your reserves.".into(), "good");
+                self.say("You meditate to recover your reserves.".into(), Tone::Heal);
             } else {
-                self.say("Your meditation ends.".into(), "quiet");
+                self.say("Your meditation ends.".into(), Tone::Quiet);
             }
         }
         let class_id = input.class_id;
@@ -1264,7 +1264,7 @@ impl CombatHud {
                 .rev()
                 .take(if reading { 20 } else { 7 })
                 .rev()
-                .map(|(t, s)| (t.as_str(), *s))
+                .map(|(t, tone)| (t.as_str(), tone.colour()))
                 .collect();
             ui.log(rect, &tail);
             return reading;
@@ -1341,6 +1341,17 @@ mod tests {
         let notes_end = NOTE_TOP + 2.0 * NOTE_STEP + 15.0;
         assert!(BANNER_Y - 20.0 > notes_end, "banner {BANNER_Y} vs notes to {notes_end}");
         assert!(BANNER_Y + 34.0 + 12.0 < 900.0 * 0.62 - 15.0, "banner subtitle vs refusals");
+    }
+
+    #[test]
+    fn every_line_of_the_log_has_a_colour_of_the_skin() {
+        let skin = UiSkin::load(solvane_base::repo::game().join("ui/skin.json")).unwrap();
+        for tone in Tone::ALL {
+            skin.color(tone.colour());
+            let asked = format!("colour {:?}", tone.colour());
+            let unknown = engine::ui_skin::unknown_names();
+            assert!(!unknown.iter().any(|n| n.starts_with(&asked)), "{tone:?}: {unknown:?}");
+        }
     }
 
     #[test]
