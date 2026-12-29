@@ -3,13 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- **Joining a friend's game**: a computer that is slow to load no longer says "The host did not answer" before it has
-  even asked. And when the server that introduces players to each other cannot be reached, a friend in the same house
-  still gets in.
-- For checks: `game/tests/real_server.rs` plays with four friends on the real server program.
-
 ## 1.037 (2026-12-29)
 
 - **What lasts no longer makes you glow** (Arnd, about a rune: "it also lets my character glow all the time"). Every look
