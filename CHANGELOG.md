@@ -3,16 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- **The Palace of the Thirteenth Hour** asks the level each quest needs (up to 3 levels below it). *A Gentleman in the
-  Linen Cupboard* now leads through the Dressing Room, where two valets have Mr Vale's coat. *The Short Way Round* is a
-  small round of the house for newcomers, at level 6.
-- A friend who walks up the wall and along the ceiling of the palace's inverted arch is seen standing there, not upright
-  in the glass.
-- Pushing against a railing no longer makes your character bob up and down.
-- Pella has her own words after the last supper, and Theodric and Orrin no longer say the same line twice.
-
 ## 1.041 (2026-12-29)
 
 - The palace household now has conversation pins on the map, and Mirror Shackles has
