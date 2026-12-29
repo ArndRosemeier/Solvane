@@ -98,7 +98,7 @@ impl Claim {
 
 impl Survey<'_> {
     fn protected(&self, a: P2, b: P2) -> bool {
-        let band = self.guide.life.starters.bands.last().map_or(0., |b| b.to_m);
+        let band = self.guide.life.starters.width_m();
         self.guide.field.crosses_starter(a, b, 50., band)
     }
 
@@ -289,6 +289,7 @@ impl Survey<'_> {
         let build = |recipe: &crate::life::CampRecipe| {
             make(
                 self.continent,
+                &self.guide.field,
                 recipe,
                 &self.continent.map.regions[h.ri],
                 h.ri,

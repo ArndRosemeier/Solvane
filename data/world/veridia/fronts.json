@@ -106,19 +106,19 @@
           "field": "wrecks",
           "works": [
             {"kind": "wreck", "at": [-1440, 685], "yaw": -0},
-            {"kind": "watch", "side": 0, "at": [-1800, 685], "yaw": 79},
-            {"kind": "clash", "at": [-1665, 820], "yaw": 30},
             {"kind": "picket", "side": 0, "at": [-1575, 445], "yaw": 1},
             {"kind": "graves", "at": [-1545, 850], "yaw": 30},
-            {"kind": "clash", "at": [-1830, 520], "yaw": 30},
-            {"kind": "picket", "side": 1, "at": [-1785, 820], "yaw": 157},
             {"kind": "wreck", "at": [-1455, 415], "yaw": 255},
             {"kind": "watch", "side": 0, "at": [-1710, 370], "yaw": 22},
-            {"kind": "clash", "at": [-1920, 655], "yaw": 30},
-            {"kind": "picket", "side": 1, "at": [-1665, 940], "yaw": -179},
-            {"kind": "graves", "at": [-1905, 775], "yaw": 30},
-            {"kind": "clash", "at": [-1785, 940], "yaw": 30},
-            {"kind": "picket", "side": 0, "at": [-1935, 460], "yaw": 54}
+            {"kind": "clash", "at": [-1380, 955], "yaw": 30},
+            {"kind": "picket", "side": 0, "at": [-1710, 250], "yaw": 17},
+            {"kind": "wreck", "at": [-1200, 925], "yaw": 240},
+            {"kind": "watch", "side": 0, "at": [-1770, 145], "yaw": 19},
+            {"kind": "clash", "at": [-2010, 280], "yaw": 30},
+            {"kind": "picket", "side": 0, "at": [-1935, 175], "yaw": 34},
+            {"kind": "graves", "at": [-2145, 400], "yaw": 30},
+            {"kind": "clash", "at": [-1200, 1045], "yaw": 30},
+            {"kind": "picket", "side": 1, "at": [-1080, 925], "yaw": -122}
           ]
         }
       ]
@@ -161,14 +161,9 @@
           "camps": ["blood_fang_well_camp", "iron_tusk_well_camp"],
           "field": "wells",
           "works": [
-            {"kind": "watch", "side": 0, "at": [3500, -2405], "yaw": 180},
-            {"kind": "clash", "at": [3680, -2795], "yaw": 180},
-            {"kind": "picket", "side": 1, "at": [3620, -2900], "yaw": -25},
-            {"kind": "graves", "at": [3740, -2900], "yaw": 180},
             {"kind": "clash", "at": [3380, -2375], "yaw": 180},
             {"kind": "picket", "side": 0, "at": [3470, -2270], "yaw": 177},
-            {"kind": "wreck", "at": [3305, -2240], "yaw": 95},
-            {"kind": "watch", "side": 0, "at": [3575, -2195], "yaw": -173}
+            {"kind": "wreck", "at": [3305, -2240], "yaw": 95}
           ]
         },
         {
@@ -181,13 +176,11 @@
             {"kind": "clash", "at": [3645, -1915], "yaw": 60},
             {"kind": "picket", "side": 1, "at": [3495, -1675], "yaw": -161},
             {"kind": "graves", "at": [3675, -1750], "yaw": 60},
-            {"kind": "clash", "at": [3630, -1510], "yaw": 60},
             {"kind": "picket", "side": 1, "at": [3720, -2065], "yaw": -91},
             {"kind": "wreck", "at": [3765, -1945], "yaw": 75},
             {"kind": "watch", "side": 1, "at": [3780, -1810], "yaw": -122},
             {"kind": "clash", "at": [3945, -1945], "yaw": 60},
             {"kind": "picket", "side": 1, "at": [3930, -1825], "yaw": -113},
-            {"kind": "graves", "at": [4035, -2035], "yaw": 60},
             {"kind": "clash", "at": [4050, -1885], "yaw": 60}
           ]
         },
@@ -228,11 +221,10 @@
             {"kind": "watch", "side": 1, "at": [4447.5, -1247.5], "yaw": -142},
             {"kind": "clash", "at": [4567.5, -1247.5], "yaw": 58},
             {"kind": "picket", "side": 1, "at": [4687.5, -1457.5], "yaw": -107},
-            {"kind": "graves", "at": [4162.5, -2012.5], "yaw": 58},
             {"kind": "clash", "at": [4687.5, -1247.5], "yaw": 58},
-            {"kind": "picket", "side": 0, "at": [4327.5, -2117.5], "yaw": 2},
             {"kind": "wreck", "at": [4627.5, -1142.5], "yaw": 353},
-            {"kind": "watch", "side": 0, "at": [4462.5, -2117.5], "yaw": -11}
+            {"kind": "picket", "side": 0, "at": [3742.5, -1532.5], "yaw": 87},
+            {"kind": "wreck", "at": [4552.5, -2087.5], "yaw": 188}
           ]
         },
         {
@@ -379,15 +371,15 @@
             {"kind": "graves", "at": [-1365, 1360], "yaw": 105},
             {"kind": "clash", "at": [-1695, 1060], "yaw": 105},
             {"kind": "picket", "side": 0, "at": [-1650, 1300], "yaw": 129},
-            {"kind": "wreck", "at": [-1410, 1000], "yaw": 210},
             {"kind": "watch", "side": 0, "at": [-1755, 1165], "yaw": 97},
             {"kind": "clash", "at": [-1305, 1135], "yaw": 105},
             {"kind": "picket", "side": 0, "at": [-1815, 1060], "yaw": 81},
             {"kind": "graves", "at": [-1245, 1240], "yaw": 105},
-            {"kind": "clash", "at": [-1200, 1075], "yaw": 105},
             {"kind": "picket", "side": 1, "at": [-1365, 1480], "yaw": -139},
             {"kind": "wreck", "at": [-1800, 1405], "yaw": -0},
-            {"kind": "watch", "side": 0, "at": [-1890, 1255], "yaw": 106}
+            {"kind": "watch", "side": 0, "at": [-1890, 1255], "yaw": 106},
+            {"kind": "wreck", "at": [-1665, 940], "yaw": 225},
+            {"kind": "watch", "side": 0, "at": [-1785, 940], "yaw": 63}
           ]
         },
         {
@@ -407,10 +399,8 @@
             {"kind": "picket", "side": 1, "at": [-945, 1535], "yaw": -61},
             {"kind": "graves", "at": [-915, 1880], "yaw": 90},
             {"kind": "clash", "at": [-855, 1775], "yaw": 90},
-            {"kind": "picket", "side": 1, "at": [-810, 1610], "yaw": -76},
-            {"kind": "wreck", "at": [-705, 1730], "yaw": 105},
             {"kind": "watch", "side": 0, "at": [-1695, 1790], "yaw": 96},
-            {"kind": "clash", "at": [-690, 1610], "yaw": 90}
+            {"kind": "wreck", "at": [-1815, 1670], "yaw": 255}
           ]
         },
         {
@@ -420,17 +410,7 @@
           "camps": ["sunset_camp", "ring_of_fangs"],
           "field": "skins",
           "works": [
-            {"kind": "graves", "at": [-1103, 1196], "yaw": 105},
-            {"kind": "clash", "at": [-848, 1301], "yaw": 105},
-            {"kind": "picket", "side": 1, "at": [-728, 1316], "yaw": -79},
-            {"kind": "wreck", "at": [-1028, 1016], "yaw": 4},
-            {"kind": "watch", "side": 1, "at": [-743, 1196], "yaw": -63},
-            {"kind": "clash", "at": [-848, 1061], "yaw": 105},
-            {"kind": "picket", "side": 1, "at": [-1163, 956], "yaw": 1},
-            {"kind": "graves", "at": [-623, 1481], "yaw": 105},
-            {"kind": "clash", "at": [-728, 1061], "yaw": 105},
-            {"kind": "picket", "side": 1, "at": [-758, 941], "yaw": -41},
-            {"kind": "wreck", "at": [-503, 1511], "yaw": 79}
+            {"kind": "graves", "at": [-1133, 1196], "yaw": 105}
           ]
         }
       ]
@@ -475,15 +455,7 @@
           "camps": ["bell_camp_of_the_thanes", "windward_perch"],
           "field": "mammoths",
           "works": [
-            {"kind": "picket", "side": 0, "at": [4180, -6265], "yaw": 58},
-            {"kind": "wreck", "at": [4795, -5665], "yaw": 85},
-            {"kind": "watch", "side": 0, "at": [4525, -5485], "yaw": 167},
-            {"kind": "clash", "at": [4780, -5545], "yaw": 90},
-            {"kind": "picket", "side": 0, "at": [4360, -5500], "yaw": 149},
-            {"kind": "graves", "at": [4900, -5575], "yaw": 90},
-            {"kind": "clash", "at": [4240, -5500], "yaw": 90},
-            {"kind": "picket", "side": 0, "at": [4120, -5545], "yaw": 130},
-            {"kind": "wreck", "at": [4675, -5380], "yaw": 325}
+            {"kind": "picket", "side": 0, "at": [4180, -6265], "yaw": 58}
           ]
         },
         {
@@ -492,9 +464,7 @@
           "levels": [55, 60],
           "camps": ["anvil_camp", "cold_nest"],
           "field": "clutch",
-          "works": [
-            {"kind": "wreck", "at": [2480, -6280], "yaw": 80}
-          ]
+          "works": []
         }
       ]
     }

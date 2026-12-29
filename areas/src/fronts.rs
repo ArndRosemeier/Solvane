@@ -190,7 +190,7 @@ pub enum Field {
 }
 
 /// The ground of a work reaches this far (m).
-const WORK_M: f32 = 45.0;
+pub const WORK_M: f32 = 45.0;
 
 /// How a war is fought, on every stretch alike.
 #[derive(Deserialize, Debug, Clone, PartialEq)]
@@ -425,12 +425,17 @@ impl Front {
         self.point(0.5, 0.0)
     }
 
-    /// Whether `p` is on the front's ground: between the camps or in them.
+    /// Whether `p` is on the front's ground: between the camps or in them,
+    /// or at one of its works.
     pub fn holds(&self, p: [f32; 2]) -> bool {
-        let d = flat::dist(p, self.centre());
-        d < self.span_m
-            && (d < flat::dist(self.at[0], self.at[1]) * 0.5 + self.ways.gate_m + 25.0
-                || self.works.iter().any(|w| flat::dist(p, w.at) < WORK_M))
+        flat::dist(p, self.centre()) < self.span_m && self.ground().any(|[x, z, r]| flat::dist(p, [x, z]) < r)
+    }
+
+    /// The front's ground, in circles `[x, z, radius]`.
+    fn ground(&self) -> impl Iterator<Item = [f32; 3]> + '_ {
+        let [x, z] = self.centre();
+        let field = [x, z, flat::dist(self.at[0], self.at[1]) * 0.5 + self.ways.gate_m + 25.0];
+        std::iter::once(field).chain(self.works.iter().map(|w| [w.at[0], w.at[1], WORK_M]))
     }
 
     /// Which side `faction` is here.
@@ -471,6 +476,24 @@ impl Front {
         rank(s.first.len(), self.ways.rank_m[0], 0.0)
             .chain(rank(s.second.len(), self.ways.rank_m[1], 0.25))
             .collect()
+    }
+}
+
+/// All the ground of a continent's wars. Whoever has no part in them lives
+/// and walks elsewhere (`WorldMap::war_ground`).
+#[derive(Debug, Clone, Default, engine_shelf::Keep)]
+pub struct WarGround {
+    circles: Vec<[f32; 3]>,
+}
+
+impl WarGround {
+    pub fn new(fronts: &[Front]) -> WarGround {
+        WarGround { circles: fronts.iter().flat_map(Front::ground).collect() }
+    }
+
+    /// Whether `p` is on it or within `margin_m` of it.
+    pub fn near(&self, p: [f32; 2], margin_m: f32) -> bool {
+        self.circles.iter().any(|&[x, z, r]| flat::dist(p, [x, z]) < r + margin_m)
     }
 }
 
@@ -638,6 +661,20 @@ mod tests {
                     assert!(d > 100.0, "a work of {} is {d:.0} m from the door of {}", f.id, door.id);
                 }
             }
+        }
+    }
+
+    /// Level 36 patrols walked among the pickets of a war of level 8 to 10:
+    /// only its two camps had been kept clear.
+    #[test]
+    fn nobody_without_a_part_in_a_war_stands_on_its_ground() {
+        let (map, fronts) = veridia();
+        for f in &fronts {
+            for p in f.works.iter().map(|w| w.at).chain(f.at).chain([f.centre()]) {
+                assert!(f.holds(p) && map.war_ground().near(p, 0.0), "{} at {p:?}", f.id);
+            }
+            let past = f.point(0.5, f.span_m + 1.0);
+            assert!(!f.holds(past), "{}", f.id);
         }
     }
 
