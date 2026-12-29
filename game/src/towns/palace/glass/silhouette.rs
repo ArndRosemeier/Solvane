@@ -14,6 +14,26 @@ pub(super) fn glaze(key: &str) -> Color {
         _ => rgba(63, 118, 163, 59),
     }
 }
+/// How high above its floor a room's top is, where its chandelier hangs.
+pub(super) fn apex(key: &str) -> f32 {
+    match key {
+        "rotunda" | "gallery" => 35.5,
+        "clock" => 39.5,
+        "library" => 37.6,
+        "linen" => 30.6,
+        "suite" | "dressing" => 25.6,
+        "index" => 23.9,
+        "garden" => 32.5,
+        "laboratory" => 23.5,
+        "roses" => 25.5,
+        "kitchen" => 21.8,
+        "winter" => 23.8,
+        "drum" => 46.36,
+        "storm" => 45.8,
+        // The pantry's middle, between its two domes.
+        _ => 13.9,
+    }
+}
 const SIDES: [Vec3; 4] = [X, Z, Vec3::NEG_X, Vec3::NEG_Z];
 fn ray(i: usize, n: usize) -> Vec3 {
     let (a, b) = (TAU * i as f32 / n as f32).sin_cos();
@@ -70,18 +90,8 @@ impl Cut {
         }
         let eye = mid + Y * (spring + (height - spring) * 0.63);
         hoop(&mut self.metal, eye, 0.32, 0.052, tilt, gold())?;
-        rib(
-            &mut self.metal,
-            &[
-                (l + Y * 0.17, 0.27),
-                (l + Y * 0.62, 0.22),
-                (l + Y * 0.74, 0.15),
-                (l + Y * (spring - 0.22), 0.14),
-                (l + Y * spring, 0.24),
-                (l + Y * (spring + 0.12), 0.17),
-            ],
-            gold(),
-        )?;
+        line(&mut self.metal, eye + Y * 0.32, crown, 0.03, gold())?;
+        self.post(l, spring)?;
         line(
             &mut self.metal,
             mid + Y * 1.21,
@@ -91,9 +101,22 @@ impl Cut {
         )
     }
 
+    /// The slender column an arch of a wall springs from.
+    pub(super) fn post(&mut self, p: Vec3, spring: f32) -> EngineResult<()> {
+        let form = [
+            (0.17, 0.27),
+            (0.62, 0.22),
+            (0.74, 0.15),
+            (spring - 0.22, 0.14),
+            (spring, 0.24),
+            (spring + 0.12, 0.17),
+        ];
+        rib(&mut self.metal, &form.map(|(y, r)| (p + Y * y, r)), gold())
+    }
+
     pub(super) fn baluster(&mut self, p: Vec3) -> EngineResult<()> {
         let stem = [
-            (0., 0.17),
+            (-0.03, 0.17),
             (0.14, 0.17),
             (0.29, 0.092),
             (1.04, 0.088),
@@ -117,14 +140,14 @@ impl Cut {
                 let edge = offset.normalize() * 0.3;
                 curved(
                     &mut self.metal,
-                    heel + edge,
+                    heel + edge - Y * 0.06,
                     control + edge,
                     centre + edge,
-                    0.28,
-                    0.132,
+                    0.39,
+                    0.12,
                     gold(),
                 )?;
-                line(&mut self.metal, heel, foot, 0.29, gold())?;
+                line(&mut self.metal, heel, foot - Y * 0.06, 0.29, gold())?;
                 for t in [0.18, 0.37, 0.56] {
                     let p = heel.lerp(control, t).lerp(control.lerp(centre, t), t);
                     line(&mut self.metal, p, p.with_y(a.y), 0.105, gold())?;
@@ -136,6 +159,7 @@ impl Cut {
             let r = a.lerp(b, (i + 1) as f32 / n as f32);
             let head = (l + r) * 0.5 + Y * 5.45;
             line(&mut self.stone, l + Y * 1.25, l + Y * 5.7, 0.128, milk())?;
+            self.solid(l + Y * 2.2, vec(0.26, 2., 0.26));
             for u in [l, r] {
                 curved(
                     &mut self.metal,
@@ -147,7 +171,17 @@ impl Cut {
                     gold(),
                 )?;
             }
-            line(&mut self.stone, l + Y * 5.64, r + Y * 5.64, 0.21, deep())?;
+            // (Its ends reach a little into the walls it comes from.)
+            let on = (b - a).normalize() * 0.03;
+            let from = if i == 0 { l - on } else { l };
+            let to = if i + 1 == n { r + on } else { r };
+            line(
+                &mut self.stone,
+                from + Y * 5.64,
+                to + Y * 5.64,
+                0.21,
+                deep(),
+            )?;
             line(&mut self.glow, l + Y * 5.45, r + Y * 5.45, 0.046, light())?;
             let ridge = Y * 6.93 - offset;
             line(&mut self.metal, l + Y * 5.64, l + ridge, 0.12, gold())?;
@@ -242,11 +276,11 @@ impl Cut {
                 let lip = out * 0.29;
                 curved(
                     &mut self.metal,
-                    spring + lip,
+                    spring + lip + Y * 0.06,
                     guide + lip,
                     tip + lip,
-                    0.16,
-                    0.112,
+                    0.245,
+                    0.095,
                     gold(),
                 )?;
                 let start = p.lerp(mid, 0.42) + sill;
@@ -262,6 +296,15 @@ impl Cut {
             }
             let tilt = Quat::from_rotation_arc(Y, out);
             hoop(&mut self.metal, eye, 0.91, 0.147, tilt, gold())?;
+            // What shines before the glass is held by it.
+            for held in [
+                eye,
+                eye + Y * 0.91,
+                l.lerp(mid, 0.42) + sill + Y * 0.05,
+                r.lerp(mid, 0.42) + sill + Y * 0.05,
+            ] {
+                line(&mut self.metal, held, held - out * 0.73, 0.06, gold())?;
+            }
             jewel(&mut self.glow, eye, 0.41, light())?;
             if i > 0 {
                 let p = l - out * 0.08;
@@ -300,7 +343,7 @@ impl Cut {
         }
         for (dy, r, color) in [(-0.49, 0.38, deep()), (0., 0.19, gold())] {
             let c = rim + eave + Y * dy;
-            line(&mut self.metal, c - v, c + v, r, color)?;
+            line(&mut self.metal, c - v * 0.999, c + v * 0.999, r, color)?;
         }
         Ok(())
     }
@@ -333,7 +376,7 @@ impl Cut {
                 (8.44, 0.107, gold()),
             ] {
                 let a = rim + Y * height;
-                line(&mut self.metal, a - v, a + v, r, col)?;
+                line(&mut self.metal, a - v * 0.999, a + v * 0.999, r, col)?;
             }
             if tier > 0. {
                 self.tower_side(rim, side, v, tier, glass)?;
@@ -364,7 +407,11 @@ impl Cut {
                 },
             )?;
         }
-        let spring = p + Y * eave;
+        self.crest(p + Y * eave, h, key, glass)
+    }
+
+    /// What stands on the eaves at `spring`: gables, domes, needles.
+    fn crest(&mut self, spring: Vec3, h: Vec3, key: &str, glass: Color) -> EngineResult<()> {
         match key {
             "clock" | "gallery" | "rotunda" => (),
             "library" | "index" | "linen" | "dressing" | "suite" => {
@@ -382,7 +429,9 @@ impl Cut {
                         self.needle(a, 13., 1.4, glass)?;
                     } else {
                         self.spindle(a, 2.4, 12., glass)?;
-                        self.needle(a + Y * 12., 12., 3.3, glass)?;
+                        // (The winter hangs over the dressing room.)
+                        let tall = if key == "dressing" { 7.5 } else { 12. };
+                        self.needle(a + Y * 12., tall, 3.3, glass)?;
                     }
                 }
             }
@@ -397,7 +446,8 @@ impl Cut {
                 let r = h.x.min(h.z);
                 let height = match key {
                     "garden" => 17.,
-                    "laboratory" => 21.,
+                    // (The drum hangs over it.)
+                    "laboratory" => 8.,
                     "kitchen" => 8.,
                     _ => 10.,
                 };
@@ -425,12 +475,55 @@ impl Cut {
                 for x in [-12., 12.] {
                     self.dome(spring + X * x, 12., 7., glass)?;
                 }
+                // The beams the two domes rest on, and the glass between
+                // them and the walls.
+                for s in [-1., 1.] {
+                    let (z, x) = (Z * s * 12., X * s * 24.);
+                    let (w, l) = (X * h.x, Z * h.z);
+                    line(&mut self.stone, spring + z - w, spring + z + w, 0.2, deep())?;
+                    line(
+                        &mut self.stone,
+                        spring + x - l,
+                        spring + x + l,
+                        0.19,
+                        deep(),
+                    )?;
+                    let edge = Z * s * h.z;
+                    let lid = Y * 0.03;
+                    self.pane(
+                        [
+                            spring + z - w,
+                            spring + z + w,
+                            spring + edge + w,
+                            spring + edge - w,
+                        ]
+                        .map(|p| p + lid),
+                        glass,
+                    )?;
+                }
+                line(
+                    &mut self.stone,
+                    spring - Z * h.z,
+                    spring + Z * h.z,
+                    0.19,
+                    deep(),
+                )?;
             }
             _ => {
                 for s in SIDES {
                     self.needle(spring + s * 10., 16., 6., glass)?;
                 }
                 self.needle(spring, 32., 9., glass)?;
+                // The beams that carry them all from wall to wall.
+                for (u, w) in [(X, h.x), (Z, h.z)] {
+                    line(
+                        &mut self.stone,
+                        spring - u * w,
+                        spring + u * w,
+                        0.24,
+                        deep(),
+                    )?;
+                }
             }
         }
         Ok(())
@@ -504,6 +597,7 @@ impl Cut {
     }
 
     fn pier(&mut self, c: Vec3, h: f32) -> EngineResult<()> {
+        self.solid(c + Y * 1.2, vec(1.6, 2.4, 1.6));
         rib(
             &mut self.stone,
             &[
@@ -553,7 +647,8 @@ impl Cut {
             let r = l + v / 3.;
             self.pane([l, r, r + Y * y, l + Y * y], Color { a: 0.21, ..tint })?;
             self.lancet(l, r, y)?;
-            let mid = (l + r) * 0.5 + dir * 0.49;
+            // (Neighbours share their feet: one stands a finger before the other.)
+            let mid = (l + r) * 0.5 + dir * (0.49 + 0.012 * (i % 2) as f32);
             let half = (r - l) * 0.5;
             for h in [0.85, 1.56, 7.06, 15.46, y - 0.92] {
                 line(
@@ -614,8 +709,13 @@ impl Cut {
             }
             let tilt = Quat::from_rotation_arc(Y, dir);
             for h in [11.4, y - 5.8] {
-                hoop(&mut self.metal, mid + Y * h, 1.63, 0.163, tilt, gold())?;
-                jewel(&mut self.glow, mid + Y * h, 0.438, light())?;
+                let eye = mid + Y * h;
+                hoop(&mut self.metal, eye, 1.63, 0.163, tilt, gold())?;
+                jewel(&mut self.glow, eye, 0.438, light())?;
+                // Both are held off the glass by a bracket.
+                for held in [eye, eye + Y * 1.63, eye - Y * 1.63] {
+                    line(&mut self.metal, held, held - dir * 0.53, 0.07, gold())?;
+                }
             }
             rib(
                 &mut self.stone,
@@ -629,8 +729,8 @@ impl Cut {
             )?;
             line(
                 &mut self.metal,
-                l + dir * 0.3,
-                l + dir * 0.3 + Y * y,
+                l + dir * 0.3 + Y * 0.05,
+                l + dir * 0.3 + Y * (y - 0.05),
                 0.116,
                 gold(),
             )?;
@@ -706,6 +806,18 @@ impl Cut {
                 )?;
             }
         }
+        self.hands(c, dir, r)?;
+        line(&mut self.metal, c, c + dir * 1.48, 0.61, gold())?;
+        jewel(&mut self.glow, c + dir * 1.7, 0.84, light())
+    }
+
+    /// The two hands of the face at `c`, apart from it so that they can turn.
+    fn hands(&mut self, c: Vec3, dir: Vec3, r: f32) -> EngineResult<()> {
+        let x = Y.cross(dir);
+        let mark = |t: f32| {
+            let a = t * TAU / 13.;
+            Y * a.cos() + x * a.sin()
+        };
         for (t, len, z) in [(11., 0.55, 0.66), (2., 0.91, 1.41)] {
             let a = mark(t);
             let foot = c + dir * z;
@@ -720,8 +832,7 @@ impl Cut {
                 gold(),
             )?;
         }
-        line(&mut self.metal, c, c + dir * 1.48, 0.61, gold())?;
-        jewel(&mut self.glow, c + dir * 1.7, 0.84, light())
+        Ok(())
     }
 
     fn orrery(&mut self, c: Vec3, r: f32) -> EngineResult<()> {
@@ -786,6 +897,12 @@ impl Cut {
         for a in [p, p + Y * height] {
             hoop(&mut self.metal, a, r, 0.21, Quat::IDENTITY, gold())?;
         }
+        // A narrow one stands on spokes over whatever bears it.
+        if r < 8. {
+            for u in [X, Z] {
+                line(&mut self.metal, p - u * r, p + u * r, 0.12, gold())?;
+            }
+        }
         Ok(())
     }
 
@@ -818,6 +935,11 @@ impl Cut {
                 gold(),
             )?;
         }
+        // The eye at the top is spoked, and its needle stands on the hub.
+        let (eye, top) = (at(0, 6).z - p.z, p + Y * height * 1.46f32.sin());
+        for u in [X, Z] {
+            line(&mut self.metal, top - u * eye, top + u * eye, 0.12, gold())?;
+        }
         self.needle(p + Y * height, if r < 6. { 3.4 } else { 5.8 }, 0.62, tint)
     }
 
@@ -832,6 +954,12 @@ impl Cut {
             line(&mut self.metal, a, point, 0.103, gold())?;
         }
         hoop(&mut self.metal, c, r, 0.138, Quat::IDENTITY, gold())?;
+        // A wide one overhangs what bears it: it sits there on spokes.
+        if (2. ..5.).contains(&r) {
+            for u in [X, Z] {
+                line(&mut self.metal, c - u * r, c + u * r, 0.13, gold())?;
+            }
+        }
         line(
             &mut self.metal,
             point - Y * 0.71,
@@ -850,7 +978,13 @@ impl Cut {
                 let a = base + X * h.x * (i as f32 / 4. - 1.);
                 let b = a + X * h.x / 4.;
                 self.pane([a, b, b.lerp(peak, 0.985), a.lerp(peak, 0.985)], tint)?;
-                line(&mut self.metal, a, peak, 0.142, gold())?;
+                line(
+                    &mut self.metal,
+                    a.lerp(peak, 0.006),
+                    a.lerp(peak, 0.994),
+                    0.142,
+                    gold(),
+                )?;
                 let e = c + X * h.x * side + Z * h.z * (i as f32 / 4. - 1.);
                 let f = e + Z * h.z / 4.;
                 let g = Y * height - X * h.x * side;

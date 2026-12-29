@@ -9,6 +9,27 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   everyone, chanters give mana back and drain yours, spell-breakers interrupt casts, cleansers take off curses and
   poisons, and hexers make their target take more damage. Nine new creatures and four older ones between level 2 and 60
   are of these kinds, in existing bands, camps and wars. Charmed, they do the same for you and your friends.
+## 1.051 (2026-12-29)
+
+- **The Palace of the Thirteenth Hour is furnished.** All 17 rooms now look like what they are: a kitchen with ranges,
+  dressers and copper pans, a stocked pantry, shelves of books in the library and the index, washing on the lines of the
+  Linen Cupboard, planted pots and beds in the garden, paintings in the gallery, weather in glass globes. Tableware,
+  chairs, pots and lamps are round and patterned instead of angular.
+- Its columns are fluted, its floors are laid in two tones of glass with gold between them, and glass, wood, cloth and
+  gold have surfaces of their own.
+- The way up to the crown is free: two giant golden rings lay across the stair, and one walked through a pane at its top.
+- Railings, posts, racks and furniture in the palace stop you now. Many of them let you walk through before.
+
+## 1.050 (2026-12-29)
+
+- A soup spoon has fallen on the curio stall in Cinderwick's market. *Soup from a Clear Sky* (level 4) sends you up to the
+  glass palace with it, where Pella has work for you.
+
+## 1.049 (2026-12-29)
+
+- Tivik, the historian in the Grand Athenaeum, has a chapter on the mad wizard: who Theodric Vellorian was before the
+  Palace of the Thirteenth Hour, whom he built it for and why the harbour calls him mad. Ask him about Cinderwick or the
+  Far Shores and follow the words. He has something new to say about him once *A Table Set for Two* is done.
 
 ## 1.048 (2026-12-29)
 
