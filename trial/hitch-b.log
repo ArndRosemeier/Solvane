@@ -1,0 +1,1030 @@
+HITCH work=1540.7ms wall=11.8ms frame=6027 fps=222  phases update=1483.3 anim=24.9 sync=32.4 render=0.0
+  main thread on CPU: from update 1258.6ms, from the ticks 24.8ms, from sync 28.1ms, from render 0.0ms
+  all the game's threads on CPUs: 10103.7ms (6.6 cores busy); the machine, every program, over the last second: 67% busy
+  frame threads: the main thread waited 7.5ms for parts in progress; the slowest part took 2.0ms, 1.6ms of it on a CPU
+  built sites and portals 1437.5ms
+  world handed over  45.7ms
+  engine       sync.materials 32.1, tick.lods 20.2, materials.textures 16.5, materials.maps 14.4, spare.used 9.5, tick.physics 4.6, materials.walk 1.1
+  gpu_sync      32.4ms  mesh_new=0 rebuild=0 inst=0 batches=0 batch_rewrites=0 batch_partial=0 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=0 entities=44553 animated=15 materials_new=94 skinned_maps=0 skinned_map_kb=0
+  gpu_draw       0.0ms  shadow_atlas=false cascades=0 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=0 tested=0 groups=0 indirect=0 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=0% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=0 mega_batches=0 mega_draws=0 mega_prepass_draws=0
+  changes               parts=0 bytes=0 full=false touched=0 spawned=0 despawned=0 remeshed=0 lists=0 list_bytes=0 lod_lists=0 lod_list_bytes=0 poses=0 pose_bytes=0
+  rebuilds              none
+MEMORY frame=6060 time_s=38.3 feet=(-1500.0,8.3,3480.0) entities=44564 animated=16 lod_sets=22564 textures=1314 lamps=1470 decals=17 custom_materials=35 crowd_agents=194 bodies=463 sound_voices=0 gpu_meshes=13447 gpu_batches=10913 gpu_textures=183 gpu_materials=1314 gpu_table_slots=1315 gpu_skinned=15 gpu_skinned_models=3 gpu_character_maps=12 gpu_custom_materials=35 gpu_geometry_pages=394 gpu_mesh_mib=1335 gpu_texture_mib=492 gpu_character_mib=4 gpu_compact_models=0 gpu_character_map_mib=3 gpu_ground_layer_mib=397 gpu_allocated_mib=0 gpu_geometry_mib=1042 gpu_pages_live_mib=0 gpu_instance_mib=293 vram_used_mib=3200 vram_budget_mib=11175 gpu_buffer_mib=1627 gpu_all_texture_mib=1332 gpu_memory_blocks=211 town_pressure=0 town_posts=0 town_actors=0 vram_pressure=Normal texture_mip_drop=0 lod_bias=1.00 render_scale=1.00 process_mib=8319 process_peak_mib=8379 in_ram_mib=5145 heap_mib=3007 ram_free_mib=9196 commit_free_mib=6465 fps=- p99_ms=- longest_ms=-
+HITCH work=86.6ms wall=33.3ms frame=6071 fps=17  phases update=46.8 anim=1.4 sync=38.4 render=105.1
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 22.5ms, from the ticks 1.3ms, from sync 29.1ms, the drawing thread in render 27.5ms
+  all the game's threads on CPUs: 316.2ms (3.7 cores busy); the machine, every program, over the last second: 73% busy
+  frame threads: the main thread waited 7.8ms for parts in progress; the slowest part took 46.2ms, 20.4ms of it on a CPU
+  target marks   5.3ms
+  screens: loot, trade, death   5.0ms
+  hud: map       4.6ms
+  townsfolk      2.7ms
+  small life     2.4ms
+  town animals   2.0ms
+  hud: frames and bars   1.5ms
+  land and towns loading   1.1ms
+  hinged doors   0.8ms
+  engine       render.world 86.1, world.collect_draws 35.5, draws.gpu_scene 29.8, world.main_pass 17.7, sync.meshes 15.9, sync.materials 11.7, world.shadows 10.3, render.post_ui 8.5, world.prepass_ao 7.9, sync.batches 7.6, draws.mega 5.6, prepass.first 5.5, materials.textures 5.4, world.gi 5.0, world.crowd 4.7, materials.maps 4.1, render.submit 3.9, shadows.select 3.3, render.particles_fx 3.2, maps.submits 3.0, shadows.bundles 2.6, spare.used 2.4, world.record_opaque 2.4, prepass.unseen 2.3, shadows.views 2.2, render.post 1.5, shadows.record 1.4, render.submit_scene 1.4, materials.table 1.1
+  gpu_sync      38.4ms  mesh_new=49 rebuild=0 inst=114 batches=10967 batch_rewrites=54 batch_partial=0 skinned_new=0 skinned_model=0 skinned_waiting=1 pose=2 entities=44662 animated=17 materials_new=78 skinned_maps=0 skinned_map_kb=0
+  gpu_draw     105.1ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=6322 tested=53634 groups=6992 indirect=952 occlusion_tested=137 occlusion_hidden=87 inst_ktris=2831 inst_hidden_ktris=1634 render_scale=100% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=405 mega_batches=2784 mega_draws=202 mega_prepass_draws=270
+  changes               parts=232 bytes=62720 full=true touched=176 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=3520 lod_lists=0 lod_list_bytes=0 poses=2 pose_bytes=7104
+  rebuilds              full sync, draw sources, shadow sources, mesh rows, shadow rows, batch slots, batch layout, static shadows
+HITCH work=242.8ms wall=86.6ms frame=6072 fps=60  phases update=23.0 anim=125.8 sync=94.0 render=82.4
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 11.5ms, from the ticks 63.1ms, from sync 72.4ms, the drawing thread in render 42.4ms
+  all the game's threads on CPUs: 2434.4ms (10.0 cores busy); the machine, every program, over the last second: 73% busy
+  frame threads: the main thread waited 2.6ms for parts in progress; the slowest part took 14.4ms, 3.4ms of it on a CPU
+  townsfolk      5.3ms
+  camera, outfit, face   4.6ms
+  hinged doors   2.7ms
+  small life     1.9ms
+  intents and rules   1.2ms
+  hud: frames and bars   1.0ms
+  moving         0.6ms
+  engine       sync.touched 72.9, render.world 72.1, tick.animations 48.2, ground.build 46.3, tick.lods 39.9, world.shadows 37.7, tick.stream 35.6, stream.unload 35.4, world.gi 16.6, sync.materials 14.2, shadows.views 12.8, materials.maps 12.1, shadows.select 10.4, shadows.record 7.3, shadows.bundles 6.5, spare.used 5.3, world.prepass_ao 5.0, world.collect_draws 4.9, maps.pack 4.5, draws.mega 3.5, maps.mips 3.4, maps.submits 3.3, render.post_ui 3.2, prepass.unseen 2.9, render.submit_scene 2.6, world.shadow_setup 2.3, render.water 2.2, materials.table 2.1, critters.cells 1.6, world.ground_store 1.6, world.main_pass 1.6, maps.write 1.6, prepass.first 1.6, ground.scan 1.6, draws.gpu_scene 1.3, tick.physics 1.2, render.particles_fx 1.1
+  gpu_sync      94.0ms  mesh_new=112 rebuild=0 inst=719 batches=10970 batch_rewrites=522 batch_partial=1318 skinned_new=0 skinned_model=0 skinned_waiting=3 pose=1 entities=43501 animated=18 materials_new=9 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      82.4ms  shadow_atlas=false cascades=4 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=4 horizon=0 submit=gpu_indirect inside=0 boundary=9743 tested=262950 groups=13511 indirect=4246 occlusion_tested=141 occlusion_hidden=79 inst_ktris=2833 inst_hidden_ktris=1202 render_scale=100% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=375 mega_batches=2834 mega_draws=173 mega_prepass_draws=211
+  changes               parts=3301 bytes=888472 full=false touched=1707 spawned=14 despawned=1175 remeshed=511 lists=54 list_bytes=2000 lod_lists=1525 lod_list_bytes=371680 poses=1 pose_bytes=5376
+  rebuilds              mesh rows, shadow rows, batch layout, static shadows
+HITCH work=101.3ms wall=243.1ms frame=6073 fps=60  phases update=5.9 anim=9.1 sync=18.7 render=50.5
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 67.5ms for the frame before to be drawn
+  main thread on CPU: from update 5.2ms, from the ticks 5.7ms, from sync 8.0ms, the drawing thread in render 26.1ms
+  all the game's threads on CPUs: 1119.4ms (11.1 cores busy); the machine, every program, over the last second: 73% busy
+  hud: frames and bars   1.0ms
+  intents and rules   0.8ms
+  engine       render.world 43.7, world.shadows 19.0, world.collect_draws 11.4, shadows.record 7.7, draws.mega 6.1, draws.gpu_scene 5.2, shadows.views 4.9, world.prepass_ao 4.7, sync.water 4.5, sync.touched 4.0, world.voxel 3.9, render.post_ui 3.1, shadows.select 3.1, shadows.bundles 2.8, tick.textures 2.6, sync.materials 2.6, tick.lods 2.5, materials.table 2.4, world.crowd 2.2, prepass.first 2.1, prepass.unseen 1.9, tick.animations 1.8, spare.used 1.5, render.particles_fx 1.5, sync.skinned 1.5, skinned.map_uploads 1.5, world.probes_fx 1.4, world.main_pass 1.4, ground.scan 1.1, world.shadow_setup 1.1, render.submit_scene 1.1
+  gpu_sync      18.7ms  mesh_new=0 rebuild=0 inst=118 batches=10973 batch_rewrites=3 batch_partial=235 skinned_new=0 skinned_model=0 skinned_waiting=2 pose=1 entities=43491 animated=17 materials_new=0 skinned_maps=1 skinned_map_kb=85
+  gpu_draw      50.5ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=8865 tested=218265 groups=11983 indirect=3377 occlusion_tested=342 occlusion_hidden=152 inst_ktris=2485 inst_hidden_ktris=536 render_scale=100% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=376 mega_batches=2830 mega_draws=174 mega_prepass_draws=211
+  changes               parts=529 bytes=231224 full=false touched=290 spawned=3 despawned=13 remeshed=0 lists=54 list_bytes=2000 lod_lists=181 lod_list_bytes=137120 poses=1 pose_bytes=5376
+  rebuilds              mesh rows, shadow rows, batch layout
+HITCH work=62.4ms wall=230.2ms frame=6074 fps=60  phases update=24.9 anim=9.4 sync=12.0 render=36.9
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 16.2ms for the frame before to be drawn
+  main thread on CPU: from update 15.8ms, from the ticks 5.0ms, from sync 4.1ms, the drawing thread in render 20.7ms
+  all the game's threads on CPUs: 697.1ms (11.2 cores busy); the machine, every program, over the last second: 73% busy
+  mobs          12.5ms
+  hud: frames and bars   1.0ms
+  intents and rules   0.5ms
+  engine       render.world 32.0, world.shadows 17.8, shadows.views 5.3, world.collect_draws 5.1, draws.mega 4.8, shadows.bundles 4.6, tick.stream 4.3, stream.blocks 4.1, world.prepass_ao 4.1, shadows.record 3.7, sync.touched 3.6, spare.used 3.5, sync.water 3.0, world.voxel 3.0, prepass.unseen 2.3, tick.animations 2.3, render.post_ui 2.1, tick.lods 1.9, ground.scan 1.7, shadows.select 1.6, world.main_pass 1.4, shadows.scene 1.3, prepass.first 1.2, world.shadow_setup 1.2, render.particles_fx 1.1
+  gpu_sync      12.0ms  mesh_new=0 rebuild=0 inst=103 batches=10976 batch_rewrites=4 batch_partial=261 skinned_new=0 skinned_model=0 skinned_waiting=3 pose=1 entities=43494 animated=18 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      36.9ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=7009 tested=182352 groups=9628 indirect=1523 occlusion_tested=312 occlusion_hidden=289 inst_ktris=2545 inst_hidden_ktris=2041 render_scale=100% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=376 mega_batches=2830 mega_draws=174 mega_prepass_draws=211
+  changes               parts=589 bytes=266424 full=false touched=320 spawned=3 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=211 lod_list_bytes=163440 poses=1 pose_bytes=5376
+  rebuilds              batch layout, static shadows
+HITCH work=44.3ms wall=69.9ms frame=6075 fps=6  phases update=5.7 anim=5.2 sync=7.9 render=32.4
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 25.5ms for the frame before to be drawn
+  main thread on CPU: from update 4.6ms, from the ticks 4.3ms, from sync 3.7ms, the drawing thread in render 16.7ms
+  all the game's threads on CPUs: 488.4ms (11.0 cores busy); the machine, every program, over the last second: 73% busy
+  hud: frames and bars   1.0ms
+  hud: map       0.7ms
+  intents and rules   0.6ms
+  engine       render.world 27.8, world.shadows 20.1, shadows.bundles 8.1, shadows.views 7.3, shadows.record 3.2, world.prepass_ao 2.7, world.voxel 1.9, render.post_ui 1.8, sync.touched 1.7, tick.lods 1.6, tick.stream 1.6, world.main_pass 1.5, tick.animations 1.5, stream.blocks 1.4, sync.water 1.3, prepass.unseen 1.2, spare.used 1.2, shadows.select 1.2, prepass.first 1.1, sync.skinned 1.1, skinned.map_uploads 1.1, render.particles_fx 1.0
+  gpu_sync       7.9ms  mesh_new=0 rebuild=0 inst=72 batches=10976 batch_rewrites=0 batch_partial=150 skinned_new=0 skinned_model=0 skinned_waiting=4 pose=1 entities=43494 animated=19 materials_new=0 skinned_maps=2 skinned_map_kb=170
+  gpu_draw      32.4ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=6851 tested=245814 groups=10445 indirect=1365 occlusion_tested=281 occlusion_hidden=117 inst_ktris=1880 inst_hidden_ktris=308 render_scale=100% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=376 mega_batches=2830 mega_draws=174 mega_prepass_draws=216
+  changes               parts=356 bytes=161976 full=false touched=205 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=96 lod_list_bytes=93920 poses=1 pose_bytes=5376
+  rebuilds              none
+HITCH work=40.0ms wall=50.0ms frame=6076 fps=6  phases update=6.8 anim=6.4 sync=7.6 render=33.8
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 19.2ms for the frame before to be drawn
+  main thread on CPU: from update 6.3ms, from the ticks 4.6ms, from sync 2.3ms, the drawing thread in render 16.8ms
+  all the game's threads on CPUs: 453.2ms (11.3 cores busy); the machine, every program, over the last second: 73% busy
+  mobs           2.2ms
+  hud: frames and bars   0.9ms
+  engine       render.world 27.6, world.shadows 19.1, shadows.views 10.3, shadows.record 4.0, world.prepass_ao 3.7, shadows.bundles 3.1, world.voxel 2.8, render.post_ui 2.6, tick.stream 2.1, spare.used 2.1, prepass.unseen 2.0, stream.blocks 2.0, tick.animations 1.9, shadows.select 1.6, world.main_pass 1.5, prepass.first 1.5, tick.lods 1.5, sync.water 1.5, sync.touched 1.4, ground.scan 1.2, render.particles_fx 1.1
+  gpu_sync       7.6ms  mesh_new=0 rebuild=0 inst=125 batches=10976 batch_rewrites=0 batch_partial=118 skinned_new=0 skinned_model=0 skinned_waiting=5 pose=1 entities=43494 animated=20 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      33.8ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=7116 tested=246293 groups=10713 indirect=1628 occlusion_tested=299 occlusion_hidden=295 inst_ktris=1633 inst_hidden_ktris=1133 render_scale=100% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=376 mega_batches=2831 mega_draws=174 mega_prepass_draws=216
+  changes               parts=351 bytes=147408 full=false touched=232 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=64 lod_list_bytes=71360 poses=1 pose_bytes=5376
+  rebuilds              none
+HITCH work=43.2ms wall=40.8ms frame=6077 fps=6  phases update=4.6 anim=10.8 sync=9.5 render=38.4
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 18.3ms for the frame before to be drawn
+  main thread on CPU: from update 3.8ms, from the ticks 6.5ms, from sync 4.3ms, the drawing thread in render 24.4ms
+  all the game's threads on CPUs: 495.9ms (11.5 cores busy); the machine, every program, over the last second: 73% busy
+  hud: frames and bars   1.1ms
+  engine       render.world 32.7, world.shadows 16.3, tick.lods 8.6, shadows.bundles 6.5, world.collect_draws 4.7, shadows.views 4.3, draws.mega 4.3, shadows.record 3.6, world.prepass_ao 3.5, sync.touched 3.3, world.crowd 2.6, render.post_ui 2.2, world.voxel 2.0, world.skinning 1.9, tick.animations 1.7, sync.water 1.7, prepass.first 1.6, render.submit_scene 1.6, shadows.select 1.6, prepass.unseen 1.5, world.shadow_setup 1.3, ground.scan 1.1, world.main_pass 1.1
+  gpu_sync       9.5ms  mesh_new=3 rebuild=0 inst=153 batches=10976 batch_rewrites=11 batch_partial=131 skinned_new=3 skinned_model=1 skinned_waiting=3 pose=4 entities=43494 animated=21 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      38.4ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=9133 tested=259047 groups=12879 indirect=3647 occlusion_tested=252 occlusion_hidden=248 inst_ktris=1531 inst_hidden_ktris=1031 render_scale=100% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=378 mega_batches=2831 mega_draws=176 mega_prepass_draws=219
+  changes               parts=403 bytes=170952 full=false touched=265 spawned=0 despawned=0 remeshed=11 lists=54 list_bytes=2000 lod_lists=80 lod_list_bytes=81680 poses=4 pose_bytes=8832
+  rebuilds              batch layout
+HITCH work=46.4ms wall=40.2ms frame=6078 fps=6  phases update=5.3 anim=8.2 sync=8.0 render=25.4
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 24.9ms for the frame before to be drawn
+  main thread on CPU: from update 4.5ms, from the ticks 4.4ms, from sync 3.1ms, the drawing thread in render 17.5ms
+  all the game's threads on CPUs: 517.1ms (11.1 cores busy); the machine, every program, over the last second: 73% busy
+  hud: frames and bars   1.0ms
+  engine       render.world 19.8, world.shadows 9.1, world.prepass_ao 3.9, world.crowd 3.2, tick.stream 3.1, shadows.record 3.0, stream.blocks 3.0, prepass.unseen 2.6, shadows.bundles 2.6, skinned.map_uploads 2.5, tick.animations 2.3, tick.lods 2.3, shadows.views 2.1, render.post_ui 2.0, sync.touched 1.7, world.voxel 1.7, render.particles_fx 1.6, ground.scan 1.6, world.main_pass 1.5, sync.water 1.4, world.ground_store 1.3, render.submit_scene 1.2, shadows.select 1.2, maps.write 1.0
+  gpu_sync       8.0ms  mesh_new=0 rebuild=0 inst=132 batches=10976 batch_rewrites=0 batch_partial=125 skinned_new=0 skinned_model=0 skinned_waiting=4 pose=4 entities=43494 animated=22 materials_new=0 skinned_maps=2 skinned_map_kb=426
+  gpu_draw      25.4ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=6883 tested=182686 groups=9509 indirect=1393 occlusion_tested=233 occlusion_hidden=229 inst_ktris=1492 inst_hidden_ktris=993 render_scale=100% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=378 mega_batches=2833 mega_draws=176 mega_prepass_draws=219
+  changes               parts=366 bytes=163704 full=false touched=237 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=71 lod_list_bytes=82720 poses=4 pose_bytes=8832
+  rebuilds              none
+HITCH work=43.2ms wall=48.9ms frame=6079 fps=6  phases update=4.9 anim=3.6 sync=17.8 render=38.6
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 16.9ms for the frame before to be drawn
+  main thread on CPU: from update 4.3ms, from the ticks 2.9ms, from sync 9.8ms, the drawing thread in render 22.4ms
+  all the game's threads on CPUs: 494.7ms (11.5 cores busy); the machine, every program, over the last second: 73% busy
+  hud: frames and bars   0.9ms
+  mobs           0.6ms
+  engine       render.world 31.1, world.shadows 14.8, sync.materials 8.0, materials.maps 5.9, world.collect_draws 5.9, shadows.record 5.2, shadows.select 4.9, sync.touched 4.6, render.post_ui 4.1, draws.mega 3.7, world.crowd 3.5, world.prepass_ao 3.5, maps.mips 3.2, world.voxel 2.7, shadows.bundles 2.3, draws.gpu_scene 2.1, tick.animations 2.1, shadows.views 2.0, materials.table 2.0, maps.pack 1.9, skinned.map_uploads 1.9, render.particles_fx 1.9, maps.submits 1.8, prepass.first 1.7, world.main_pass 1.4, ground.scan 1.4, prepass.unseen 1.3, maps.write 1.3
+  gpu_sync      17.8ms  mesh_new=4 rebuild=0 inst=146 batches=10976 batch_rewrites=0 batch_partial=103 skinned_new=3 skinned_model=1 skinned_waiting=2 pose=4 entities=43498 animated=23 materials_new=1 skinned_maps=1 skinned_map_kb=341
+  gpu_draw      38.6ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=6708 tested=180768 groups=9310 indirect=1216 occlusion_tested=235 occlusion_hidden=231 inst_ktris=1466 inst_hidden_ktris=968 render_scale=100% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=378 mega_batches=2834 mega_draws=176 mega_prepass_draws=219
+  changes               parts=345 bytes=142800 full=false touched=234 spawned=4 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=49 lod_list_bytes=61520 poses=4 pose_bytes=8832
+  rebuilds              mesh rows, shadow rows, batch layout
+HITCH work=46.2ms wall=33.9ms frame=6080 fps=6  phases update=4.9 anim=5.3 sync=7.5 render=27.6
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 28.4ms for the frame before to be drawn
+  main thread on CPU: from update 4.3ms, from the ticks 4.8ms, from sync 2.6ms, the drawing thread in render 16.1ms
+  all the game's threads on CPUs: 528.0ms (11.4 cores busy); the machine, every program, over the last second: 73% busy
+  hud: frames and bars   1.0ms
+  engine       render.world 23.2, world.shadows 13.6, shadows.bundles 5.0, shadows.views 3.4, world.crowd 3.3, shadows.record 2.9, world.voxel 2.6, world.prepass_ao 2.6, tick.stream 2.4, stream.blocks 2.2, skinned.map_uploads 2.2, shadows.select 1.9, sync.touched 1.8, tick.animations 1.6, render.post_ui 1.6, prepass.unseen 1.3, ground.scan 1.2, world.main_pass 1.1, render.particles_fx 1.0
+  gpu_sync       7.5ms  mesh_new=0 rebuild=0 inst=162 batches=10976 batch_rewrites=0 batch_partial=125 skinned_new=1 skinned_model=0 skinned_waiting=2 pose=8 entities=43498 animated=24 materials_new=0 skinned_maps=1 skinned_map_kb=341
+  gpu_draw      27.6ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=6980 tested=181271 groups=9584 indirect=1488 occlusion_tested=244 occlusion_hidden=240 inst_ktris=1429 inst_hidden_ktris=931 render_scale=100% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=378 mega_batches=2834 mega_draws=176 mega_prepass_draws=219
+  changes               parts=384 bytes=163768 full=false touched=251 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=71 lod_list_bytes=65840 poses=8 pose_bytes=21632
+  rebuilds              none
+HITCH work=34.5ms wall=54.5ms frame=6081 fps=6  phases update=6.7 anim=5.0 sync=7.0 render=40.0
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 15.8ms for the frame before to be drawn
+  main thread on CPU: from update 4.7ms, from the ticks 3.0ms, from sync 2.0ms, the drawing thread in render 19.2ms
+  all the game's threads on CPUs: 357.5ms (10.4 cores busy); the machine, every program, over the last second: 73% busy
+  frame threads: the main thread waited 1.0ms for parts in progress; the slowest part took 5.8ms, 1.0ms of it on a CPU
+  hud: frames and bars   1.0ms
+  engine       render.world 35.6, world.shadows 13.7, world.gi 8.9, shadows.views 6.1, shadows.record 3.3, tick.animations 3.3, world.crowd 3.2, world.prepass_ao 3.1, ground.scan 2.7, skinned.map_uploads 2.5, shadows.bundles 2.3, world.voxel 2.1, world.collect_draws 2.1, sync.water 2.0, render.post_ui 1.8, prepass.first 1.6, world.shadow_setup 1.6, shadows.select 1.6, draws.mega 1.4, prepass.unseen 1.3, tick.lods 1.3, world.main_pass 1.3, sync.touched 1.2, maps.pack 1.0, render.submit_scene 1.0
+  gpu_sync       7.0ms  mesh_new=0 rebuild=0 inst=139 batches=10976 batch_rewrites=0 batch_partial=85 skinned_new=1 skinned_model=0 skinned_waiting=2 pose=5 entities=43498 animated=25 materials_new=0 skinned_maps=1 skinned_map_kb=341
+  gpu_draw      40.0ms  shadow_atlas=false cascades=3 cache_hits=1 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=7090 tested=130685 groups=8906 indirect=1598 occlusion_tested=231 occlusion_hidden=227 inst_ktris=1384 inst_hidden_ktris=886 render_scale=100% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=378 mega_batches=2834 mega_draws=176 mega_prepass_draws=219
+  changes               parts=301 bytes=111368 full=false touched=211 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=31 lod_list_bytes=34880 poses=5 pose_bytes=12032
+  rebuilds              none
+HITCH work=45.3ms wall=37.6ms frame=6082 fps=6  phases update=4.7 anim=7.1 sync=5.3 render=19.3
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 28.2ms for the frame before to be drawn
+  main thread on CPU: from update 4.0ms, from the ticks 5.1ms, from sync 2.1ms, the drawing thread in render 16.3ms
+  all the game's threads on CPUs: 487.7ms (10.8 cores busy); the machine, every program, over the last second: 73% busy
+  hud: frames and bars   1.1ms
+  engine       render.world 15.1, world.shadows 4.2, tick.stream 3.3, world.gi 3.3, stream.blocks 3.2, world.prepass_ao 2.6, skinned.map_uploads 2.3, world.crowd 2.2, tick.lods 1.9, shadows.record 1.8, tick.animations 1.5, render.post_ui 1.3, world.voxel 1.3, render.particles_fx 1.2, prepass.first 1.2, sync.touched 1.1, prepass.unseen 1.1, maps.pack 1.1, ground.scan 1.0
+  gpu_sync       5.3ms  mesh_new=0 rebuild=0 inst=138 batches=10976 batch_rewrites=0 batch_partial=91 skinned_new=1 skinned_model=0 skinned_waiting=2 pose=8 entities=43498 animated=26 materials_new=0 skinned_maps=1 skinned_map_kb=341
+  gpu_draw      19.3ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=7223 tested=130020 groups=9028 indirect=1733 occlusion_tested=225 occlusion_hidden=221 inst_ktris=1385 inst_hidden_ktris=889 render_scale=100% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=378 mega_batches=2833 mega_draws=176 mega_prepass_draws=219
+  changes               parts=318 bytes=136936 full=false touched=219 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=37 lod_list_bytes=48480 poses=8 pose_bytes=21632
+  rebuilds              none
+HITCH work=26.9ms wall=46.9ms frame=6083 fps=6  phases update=15.9 anim=3.8 sync=7.3 render=31.1
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 3.8ms, from the ticks 2.8ms, from sync 2.0ms, the drawing thread in render 17.4ms
+  all the game's threads on CPUs: 305.9ms (11.4 cores busy); the machine, every program, over the last second: 73% busy
+  frame threads: the main thread waited 1.5ms for parts in progress; the slowest part took 3.0ms, 1.5ms of it on a CPU
+  hud: frames and bars   9.6ms
+  mobs           1.4ms
+  far bodies     0.7ms
+  weather        0.6ms
+  engine       render.world 26.2, world.shadows 10.6, shadows.views 4.7, world.gi 4.5, world.crowd 3.7, world.prepass_ao 3.2, shadows.record 2.1, world.voxel 2.0, sync.water 1.9, tick.animations 1.9, world.main_pass 1.8, prepass.unseen 1.7, shadows.scene 1.5, tick.lods 1.5, sync.touched 1.5, render.post_ui 1.4, shadows.bundles 1.3, skinned.map_uploads 1.3, render.particles_fx 1.2, render.submit_scene 1.1, ground.scan 1.1, prepass.first 1.0
+  gpu_sync       7.3ms  mesh_new=0 rebuild=0 inst=99 batches=10976 batch_rewrites=0 batch_partial=64 skinned_new=1 skinned_model=0 skinned_waiting=2 pose=6 entities=43498 animated=27 materials_new=0 skinned_maps=1 skinned_map_kb=341
+  gpu_draw      31.1ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=6427 tested=148889 groups=8549 indirect=937 occlusion_tested=223 occlusion_hidden=219 inst_ktris=1399 inst_hidden_ktris=903 render_scale=100% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=378 mega_batches=2833 mega_draws=176 mega_prepass_draws=219
+  changes               parts=223 bytes=75832 full=false touched=153 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=10 lod_list_bytes=15360 poses=6 pose_bytes=13184
+  rebuilds              none
+HITCH work=37.6ms wall=25.2ms frame=6084 fps=6  phases update=5.9 anim=3.4 sync=7.1 render=19.7
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 21.2ms for the frame before to be drawn
+  main thread on CPU: from update 4.3ms, from the ticks 2.7ms, from sync 3.1ms, the drawing thread in render 13.4ms
+  all the game's threads on CPUs: 417.9ms (11.1 cores busy); the machine, every program, over the last second: 73% busy
+  hud: frames and bars   1.0ms
+  engine       render.world 16.1, world.shadows 5.1, world.gi 4.9, skinned.map_uploads 3.7, world.prepass_ao 2.3, world.voxel 2.0, tick.animations 1.9, shadows.views 1.7, shadows.record 1.6, render.post_ui 1.6, ground.scan 1.5, maps.pack 1.3, sync.water 1.2, maps.mips 1.2, spare.used 1.2, maps.write 1.1, sync.skinned 1.1, world.main_pass 1.1, prepass.unseen 1.1, prepass.first 1.1, sync.touched 1.0
+  gpu_sync       7.1ms  mesh_new=0 rebuild=0 inst=105 batches=10976 batch_rewrites=0 batch_partial=80 skinned_new=1 skinned_model=0 skinned_waiting=2 pose=10 entities=43498 animated=28 materials_new=0 skinned_maps=3 skinned_map_kb=512
+  gpu_draw      19.7ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=6777 tested=119407 groups=8439 indirect=1287 occlusion_tested=223 occlusion_hidden=219 inst_ktris=1395 inst_hidden_ktris=899 render_scale=100% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=378 mega_batches=2833 mega_draws=176 mega_prepass_draws=219
+  changes               parts=265 bytes=120664 full=false touched=175 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=26 lod_list_bytes=40880 poses=10 pose_bytes=25984
+  rebuilds              none
+HITCH work=26.0ms wall=26.7ms frame=6086 fps=6  phases update=5.7 anim=3.3 sync=6.6 render=18.6
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 10.4ms for the frame before to be drawn
+  main thread on CPU: from update 4.0ms, from the ticks 2.6ms, from sync 2.8ms, the drawing thread in render 12.3ms
+  all the game's threads on CPUs: 302.5ms (11.6 cores busy); the machine, every program, over the last second: 73% busy
+  hud: frames and bars   1.0ms
+  engine       render.world 15.3, world.shadows 8.5, shadows.views 4.5, world.prepass_ao 2.2, shadows.record 1.7, tick.animations 1.6, world.voxel 1.5, render.post_ui 1.4, spare.used 1.3, sync.skinned 1.3, shadows.select 1.3, skinned.map_uploads 1.3, prepass.first 1.3, sync.water 1.1, ground.scan 1.0, world.main_pass 1.0
+  gpu_sync       6.6ms  mesh_new=0 rebuild=0 inst=135 batches=10976 batch_rewrites=0 batch_partial=73 skinned_new=1 skinned_model=0 skinned_waiting=3 pose=11 entities=43500 animated=30 materials_new=0 skinned_maps=2 skinned_map_kb=170
+  gpu_draw      18.6ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=6710 tested=150035 groups=8843 indirect=1220 occlusion_tested=223 occlusion_hidden=219 inst_ktris=1392 inst_hidden_ktris=896 render_scale=100% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=379 mega_batches=2833 mega_draws=176 mega_prepass_draws=219
+  changes               parts=282 bytes=108832 full=false touched=198 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=19 lod_list_bytes=19040 poses=11 pose_bytes=29184
+  rebuilds              none
+HITCH work=28.3ms wall=23.8ms frame=6091 fps=27  phases update=4.4 anim=2.7 sync=6.6 render=27.4
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 14.7ms for the frame before to be drawn
+  outside the phases 1.1ms: before update 0.0ms, between update and the ticks 0.0ms, after the last frame's render 1.0ms
+  main thread on CPU: from update 4.2ms, from the ticks 3.3ms, from sync 2.8ms, the drawing thread in render 16.7ms
+  all the game's threads on CPUs: 337.2ms (11.9 cores busy); the machine, every program, over the last second: 89% busy
+  hud: frames and bars   1.0ms
+  far bodies     0.8ms
+  engine       render.world 13.8, world.shadows 3.9, world.prepass_ao 2.8, render.water 2.5, world.crowd 2.3, world.main_pass 1.8, world.voxel 1.7, tick.animations 1.7, sync.skinned 1.6, spare.used 1.6, skinned.map_uploads 1.6, shadows.record 1.4, prepass.unseen 1.3, prepass.first 1.3, ground.scan 1.2, sync.water 1.1, shadows.select 1.1
+  gpu_sync       6.6ms  mesh_new=0 rebuild=0 inst=83 batches=10976 batch_rewrites=0 batch_partial=55 skinned_new=0 skinned_model=0 skinned_waiting=6 pose=8 entities=43502 animated=34 materials_new=0 skinned_maps=2 skinned_map_kb=170
+  gpu_draw      27.4ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=6432 tested=117331 groups=8071 indirect=940 occlusion_tested=200 occlusion_hidden=196 inst_ktris=1390 inst_hidden_ktris=891 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=379 mega_batches=2834 mega_draws=176 mega_prepass_draws=219
+  changes               parts=190 bytes=61576 full=false touched=127 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=1 lod_list_bytes=2400 poses=8 pose_bytes=19584
+  rebuilds              none
+HITCH work=34.0ms wall=27.4ms frame=6092 fps=27  phases update=7.7 anim=3.3 sync=6.8 render=17.5
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 16.2ms for the frame before to be drawn
+  main thread on CPU: from update 3.9ms, from the ticks 3.0ms, from sync 3.1ms, the drawing thread in render 11.4ms
+  all the game's threads on CPUs: 380.8ms (11.2 cores busy); the machine, every program, over the last second: 89% busy
+  hud: frames and bars   2.8ms
+  engine       render.world 14.1, world.shadows 6.1, shadows.record 3.9, world.prepass_ao 3.3, prepass.first 2.4, tick.animations 1.7, sync.skinned 1.5, spare.used 1.5, skinned.map_uploads 1.5, world.record_opaque 1.5, prepass.unseen 1.5, world.voxel 1.2, tick.lods 1.2, shadows.select 1.0, sync.touched 1.0, world.main_pass 1.0
+  gpu_sync       6.8ms  mesh_new=0 rebuild=0 inst=103 batches=10976 batch_rewrites=0 batch_partial=72 skinned_new=0 skinned_model=0 skinned_waiting=6 pose=12 entities=43502 animated=34 materials_new=0 skinned_maps=2 skinned_map_kb=170
+  gpu_draw      17.5ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=6674 tested=117994 groups=8318 indirect=1186 occlusion_tested=199 occlusion_hidden=195 inst_ktris=1390 inst_hidden_ktris=889 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=379 mega_batches=2832 mega_draws=176 mega_prepass_draws=219
+  changes               parts=250 bytes=108400 full=false touched=166 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=18 lod_list_bytes=24880 poses=12 pose_bytes=32384
+  rebuilds              none
+HITCH work=26.1ms wall=31.8ms frame=6097 fps=27  phases update=4.6 anim=6.5 sync=3.9 render=17.1
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 11.1ms for the frame before to be drawn
+  main thread on CPU: from update 3.7ms, from the ticks 4.0ms, from sync 2.4ms, the drawing thread in render 14.3ms
+  all the game's threads on CPUs: 293.8ms (11.3 cores busy); the machine, every program, over the last second: 89% busy
+  hud: frames and bars   1.0ms
+  engine       render.world 13.7, world.shadows 6.7, tick.lods 4.8, world.prepass_ao 2.6, shadows.bundles 2.3, shadows.record 1.7, shadows.views 1.3, prepass.unseen 1.3, sync.skinned 1.3, spare.used 1.3, skinned.map_uploads 1.3, tick.animations 1.2, world.main_pass 1.2, shadows.select 1.2, prepass.first 1.1
+  gpu_sync       3.9ms  mesh_new=0 rebuild=0 inst=122 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=6 pose=8 entities=43502 animated=34 materials_new=0 skinned_maps=2 skinned_map_kb=85
+  gpu_draw      17.1ms  shadow_atlas=false cascades=3 cache_hits=2 cache_skips=0 cache_fills=1 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=8454 tested=131834 groups=10266 indirect=2960 occlusion_tested=185 occlusion_hidden=181 inst_ktris=1389 inst_hidden_ktris=888 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=379 mega_batches=2835 mega_draws=176 mega_prepass_draws=219
+  changes               parts=226 bytes=70128 full=false touched=164 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=8 pose_bytes=19584
+  rebuilds              none
+HITCH work=26.8ms wall=19.0ms frame=6102 fps=27  phases update=3.6 anim=3.1 sync=3.7 render=17.2
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 16.4ms for the frame before to be drawn
+  main thread on CPU: from update 3.5ms, from the ticks 3.0ms, from sync 2.4ms, the drawing thread in render 13.7ms
+  all the game's threads on CPUs: 309.3ms (11.5 cores busy); the machine, every program, over the last second: 89% busy
+  hud: frames and bars   1.0ms
+  engine       render.world 14.0, world.shadows 4.7, world.crowd 3.9, shadows.record 2.3, world.prepass_ao 2.1, world.main_pass 1.6, tick.lods 1.4, tick.animations 1.3, render.post_ui 1.1, prepass.unseen 1.1, shadows.select 1.1, prepass.first 1.0
+  gpu_sync       3.7ms  mesh_new=0 rebuild=0 inst=138 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=1 pose=14 entities=43502 animated=34 materials_new=0 skinned_maps=1 skinned_map_kb=85
+  gpu_draw      17.2ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=6287 tested=118776 groups=7947 indirect=797 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1389 inst_hidden_ktris=889 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=379 mega_batches=2833 mega_draws=176 mega_prepass_draws=219
+  changes               parts=250 bytes=99008 full=false touched=182 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=14 pose_bytes=43136
+  rebuilds              none
+HITCH work=31.1ms wall=22.3ms frame=6107 fps=27  phases update=2.9 anim=6.7 sync=3.0 render=20.6
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 18.5ms for the frame before to be drawn
+  main thread on CPU: from update 2.7ms, from the ticks 4.0ms, from sync 1.5ms, the drawing thread in render 13.6ms
+  all the game's threads on CPUs: 352.2ms (11.3 cores busy); the machine, every program, over the last second: 89% busy
+  frame threads: the main thread waited 1.1ms for parts in progress; the slowest part took 1.9ms, 0.3ms of it on a CPU
+  hud: frames and bars   0.9ms
+  engine       render.world 16.7, world.shadows 8.5, tick.lods 4.9, world.crowd 3.6, shadows.views 3.3, skinned.map_uploads 2.3, shadows.bundles 2.0, shadows.record 2.0, world.prepass_ao 2.0, tick.animations 1.4, render.post 1.1, prepass.first 1.1
+  gpu_sync       3.0ms  mesh_new=0 rebuild=0 inst=146 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=43502 animated=34 materials_new=0 skinned_maps=1 skinned_map_kb=341
+  gpu_draw      20.6ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=6416 tested=116865 groups=8049 indirect=928 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1388 inst_hidden_ktris=887 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=379 mega_batches=2832 mega_draws=176 mega_prepass_draws=219
+  changes               parts=254 bytes=83496 full=false touched=191 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              none
+HITCH work=25.8ms wall=22.7ms frame=6110 fps=41  phases update=3.5 anim=2.6 sync=2.6 render=22.4
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 17.1ms for the frame before to be drawn
+  main thread on CPU: from update 2.9ms, from the ticks 2.2ms, from sync 1.4ms, the drawing thread in render 13.6ms
+  all the game's threads on CPUs: 292.7ms (11.4 cores busy); the machine, every program, over the last second: 89% busy
+  hud: frames and bars   1.4ms
+  engine       render.world 19.8, world.shadows 7.4, world.crowd 6.3, world.prepass_ao 2.5, skinned.map_uploads 2.3, shadows.views 2.2, shadows.record 1.9, shadows.bundles 1.9, tick.animations 1.7, prepass.unseen 1.2, ground.scan 1.2, maps.mips 1.0, prepass.first 1.0, shadows.select 1.0
+  gpu_sync       2.6ms  mesh_new=0 rebuild=0 inst=144 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=14 entities=43502 animated=34 materials_new=0 skinned_maps=1 skinned_map_kb=341
+  gpu_draw      22.4ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=6674 tested=117994 groups=8318 indirect=1186 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1388 inst_hidden_ktris=888 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=379 mega_batches=2832 mega_draws=176 mega_prepass_draws=219
+  changes               parts=257 bytes=101080 full=false touched=189 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=14 pose_bytes=43136
+  rebuilds              none
+HITCH work=25.1ms wall=26.4ms frame=6111 fps=41  phases update=2.4 anim=3.0 sync=2.7 render=22.4
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 16.9ms for the frame before to be drawn
+  main thread on CPU: from update 2.4ms, from the ticks 2.5ms, from sync 1.4ms, the drawing thread in render 14.3ms
+  all the game's threads on CPUs: 289.2ms (11.5 cores busy); the machine, every program, over the last second: 89% busy
+  hud: frames and bars   1.0ms
+  engine       render.world 18.9, skinned.map_uploads 5.1, world.shadows 4.8, world.collect_draws 3.5, world.prepass_ao 3.1, maps.mips 3.1, maps.submits 3.1, shadows.record 2.9, world.crowd 2.8, draws.mega 2.7, prepass.first 2.4, tick.animations 1.9, world.main_pass 1.8, ground.scan 1.4, maps.write 1.4, prepass.unseen 1.4, render.particles_fx 1.0
+  gpu_sync       2.7ms  mesh_new=0 rebuild=0 inst=148 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=43502 animated=34 materials_new=0 skinned_maps=1 skinned_map_kb=341
+  gpu_draw      22.4ms  shadow_atlas=false cascades=2 cache_hits=1 cache_skips=0 cache_fills=0 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=6366 tested=116814 groups=8000 indirect=878 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1388 inst_hidden_ktris=887 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=379 mega_batches=2832 mega_draws=176 mega_prepass_draws=219
+  changes               parts=256 bytes=84088 full=false touched=193 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              none
+HITCH work=25.9ms wall=25.1ms frame=6112 fps=41  phases update=3.8 anim=2.9 sync=3.2 render=19.9
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 16.1ms for the frame before to be drawn
+  main thread on CPU: from update 3.1ms, from the ticks 2.7ms, from sync 1.5ms, the drawing thread in render 13.8ms
+  all the game's threads on CPUs: 295.8ms (11.4 cores busy); the machine, every program, over the last second: 89% busy
+  hud: frames and bars   1.3ms
+  engine       render.world 17.3, world.shadows 8.4, world.crowd 3.7, shadows.record 3.4, shadows.views 3.1, skinned.map_uploads 2.0, world.prepass_ao 1.8, tick.animations 1.4, shadows.select 1.2, tick.lods 1.0
+  gpu_sync       3.2ms  mesh_new=0 rebuild=0 inst=146 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=14 entities=43502 animated=34 materials_new=0 skinned_maps=1 skinned_map_kb=341
+  gpu_draw      19.9ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=6782 tested=181960 groups=9401 indirect=1292 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1388 inst_hidden_ktris=888 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=379 mega_batches=2833 mega_draws=176 mega_prepass_draws=219
+  changes               parts=258 bytes=101376 full=false touched=190 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=14 pose_bytes=43136
+  rebuilds              none
+HITCH work=28.4ms wall=19.9ms frame=6117 fps=41  phases update=2.7 anim=7.6 sync=3.0 render=15.4
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 15.0ms for the frame before to be drawn
+  main thread on CPU: from update 2.5ms, from the ticks 4.5ms, from sync 1.4ms, the drawing thread in render 13.2ms
+  all the game's threads on CPUs: 290.9ms (10.2 cores busy); the machine, every program, over the last second: 89% busy
+  hud: frames and bars   1.0ms
+  engine       render.world 12.8, world.shadows 5.4, skinned.map_uploads 4.3, tick.lods 3.7, tick.animations 3.4, maps.submits 3.1, world.crowd 2.8, ground.scan 2.6, maps.pack 2.5, shadows.select 2.3, world.prepass_ao 2.0, shadows.record 1.5, shadows.views 1.2, prepass.first 1.0, maps.mips 1.0
+  gpu_sync       3.0ms  mesh_new=0 rebuild=0 inst=143 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=43502 animated=34 materials_new=0 skinned_maps=1 skinned_map_kb=341
+  gpu_draw      15.4ms  shadow_atlas=false cascades=3 cache_hits=1 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=8666 tested=125256 groups=10377 indirect=3176 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1387 inst_hidden_ktris=886 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=379 mega_batches=2833 mega_draws=176 mega_prepass_draws=219
+  changes               parts=250 bytes=82312 full=false touched=187 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              none
+HITCH work=67.0ms wall=23.3ms frame=6122 fps=41  phases update=3.4 anim=3.5 sync=2.4 render=21.2
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 57.6ms for the frame before to be drawn
+  main thread on CPU: from update 3.0ms, from the ticks 3.1ms, from sync 1.4ms, the drawing thread in render 16.2ms
+  all the game's threads on CPUs: 631.9ms (9.4 cores busy); the machine, every program, over the last second: 89% busy
+  hud: frames and bars   1.0ms
+  engine       render.world 17.2, world.shadows 4.7, world.crowd 3.3, world.prepass_ao 2.7, world.shadow_setup 2.5, shadows.record 2.5, world.collect_draws 2.0, skinned.map_uploads 1.8, draws.mega 1.8, render.submit_scene 1.7, tick.lods 1.6, tick.animations 1.6, prepass.unseen 1.5, world.main_pass 1.2, ground.scan 1.2, prepass.first 1.1, render.particles_fx 1.0
+  gpu_sync       2.4ms  mesh_new=0 rebuild=0 inst=114 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=14 entities=43502 animated=34 materials_new=0 skinned_maps=1 skinned_map_kb=341
+  gpu_draw      21.2ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=6678 tested=117994 groups=8322 indirect=1186 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1387 inst_hidden_ktris=886 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=379 mega_batches=2834 mega_draws=176 mega_prepass_draws=219
+  changes               parts=225 bytes=91608 full=false touched=157 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=14 pose_bytes=43136
+  rebuilds              none
+HITCH work=26.6ms wall=68.4ms frame=6123 fps=41  phases update=3.0 anim=11.0 sync=5.4 render=22.1
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 7.1ms for the frame before to be drawn
+  main thread on CPU: from update 3.0ms, from the ticks 9.9ms, from sync 3.3ms, the drawing thread in render 14.6ms
+  all the game's threads on CPUs: 304.7ms (11.4 cores busy); the machine, every program, over the last second: 89% busy
+  hud: frames and bars   1.0ms
+  engine       render.world 18.0, world.shadows 11.9, tick.stream 5.6, shadows.bundles 4.0, stream.blocks 3.8, shadows.views 3.6, shadows.record 3.1, tick.lods 3.1, sync.touched 2.7, world.prepass_ao 2.0, skinned.map_uploads 1.6, stream.tiles 1.6, spare.used 1.6, tick.animations 1.6, render.post_ui 1.4, shadows.select 1.2, world.collect_draws 1.1, world.main_pass 1.1
+  gpu_sync       5.4ms  mesh_new=4 rebuild=0 inst=115 batches=10976 batch_rewrites=0 batch_partial=203 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=43655 animated=34 materials_new=0 skinned_maps=1 skinned_map_kb=341
+  gpu_draw      22.1ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=6743 tested=244481 groups=10320 indirect=1253 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1387 inst_hidden_ktris=886 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=379 mega_batches=2833 mega_draws=176 mega_prepass_draws=219
+  changes               parts=379 bytes=120496 full=false touched=163 spawned=153 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              none
+HITCH work=33.0ms wall=23.8ms frame=6124 fps=41  phases update=2.4 anim=6.7 sync=10.9 render=20.6
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 13.0ms for the frame before to be drawn
+  main thread on CPU: from update 2.4ms, from the ticks 6.6ms, from sync 3.2ms, the drawing thread in render 12.3ms
+  all the game's threads on CPUs: 367.5ms (11.1 cores busy); the machine, every program, over the last second: 89% busy
+  frame threads: the main thread waited 2.7ms for parts in progress; the slowest part took 1.8ms, 0.5ms of it on a CPU
+  hud: frames and bars   1.0ms
+  engine       render.world 17.8, world.shadows 10.7, world.voxel 3.7, shadows.bundles 3.7, sync.touched 3.0, shadows.scene 2.9, tick.stream 2.5, stream.tiles 2.4, spare.used 2.4, world.prepass_ao 2.2, sync.water 2.0, shadows.record 1.8, tick.animations 1.6, tick.lods 1.3, shadows.views 1.2, world.crowd 1.2, world.main_pass 1.2, prepass.first 1.1, tick.physics 1.1, shadows.select 1.0
+  gpu_sync      10.9ms  mesh_new=4 rebuild=0 inst=150 batches=10976 batch_rewrites=0 batch_partial=222 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=14 entities=43827 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      20.6ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=6713 tested=118485 groups=8363 indirect=1223 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1387 inst_hidden_ktris=886 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=379 mega_batches=2833 mega_draws=176 mega_prepass_draws=219
+  changes               parts=438 bytes=154656 full=false touched=198 spawned=172 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=14 pose_bytes=43136
+  rebuilds              none
+HITCH work=27.7ms wall=26.6ms frame=6125 fps=41  phases update=2.9 anim=6.5 sync=7.1 render=23.6
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 11.2ms for the frame before to be drawn
+  main thread on CPU: from update 2.9ms, from the ticks 4.8ms, from sync 2.8ms, the drawing thread in render 17.2ms
+  all the game's threads on CPUs: 315.0ms (11.4 cores busy); the machine, every program, over the last second: 89% busy
+  frame threads: the main thread waited 1.1ms for parts in progress; the slowest part took 3.2ms, 1.4ms of it on a CPU
+  hud: frames and bars   1.0ms
+  engine       render.world 19.8, world.shadows 11.8, shadows.bundles 5.0, shadows.record 3.2, tick.lods 3.2, world.prepass_ao 3.1, world.voxel 2.5, shadows.views 2.2, sync.touched 2.1, prepass.unseen 2.0, tick.animations 1.7, world.collect_draws 1.3, shadows.select 1.3, render.submit_scene 1.1, world.main_pass 1.1, tick.stream 1.1, prepass.first 1.0, render.post_ui 1.0
+  gpu_sync       7.1ms  mesh_new=1 rebuild=0 inst=146 batches=10976 batch_rewrites=0 batch_partial=95 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=43869 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      23.6ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=9010 tested=227275 groups=12273 indirect=3520 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1388 inst_hidden_ktris=888 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=379 mega_batches=2833 mega_draws=176 mega_prepass_draws=219
+  changes               parts=296 bytes=95928 full=false touched=191 spawned=42 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              none
+HITCH work=27.0ms wall=32.4ms frame=6126 fps=41  phases update=2.6 anim=2.7 sync=3.4 render=17.6
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 18.2ms for the frame before to be drawn
+  main thread on CPU: from update 2.5ms, from the ticks 2.5ms, from sync 1.4ms, the drawing thread in render 15.1ms
+  all the game's threads on CPUs: 314.0ms (11.6 cores busy); the machine, every program, over the last second: 89% busy
+  hud: frames and bars   1.2ms
+  engine       render.world 14.7, world.shadows 5.4, world.crowd 4.2, world.prepass_ao 2.4, shadows.record 2.1, tick.animations 1.5, prepass.unseen 1.3, world.main_pass 1.3, shadows.select 1.2, shadows.views 1.1
+  gpu_sync       3.4ms  mesh_new=0 rebuild=0 inst=122 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=14 entities=43869 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      17.6ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=6777 tested=119402 groups=8439 indirect=1287 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1388 inst_hidden_ktris=888 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=379 mega_batches=2833 mega_draws=176 mega_prepass_draws=219
+  changes               parts=234 bytes=94272 full=false touched=166 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=14 pose_bytes=43136
+  rebuilds              none
+HITCH work=28.2ms wall=21.6ms frame=6128 fps=41  phases update=11.6 anim=7.2 sync=9.4 render=33.2
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 2.8ms, from the ticks 4.9ms, from sync 3.4ms, the drawing thread in render 15.1ms
+  all the game's threads on CPUs: 327.8ms (11.6 cores busy); the machine, every program, over the last second: 99% busy
+  frame threads: the main thread waited 1.7ms for parts in progress; the slowest part took 3.7ms, 3.7ms of it on a CPU
+  hud: frames and bars   5.0ms
+  hud: map       4.0ms
+  small life     0.6ms
+  engine       render.world 29.0, world.shadows 9.5, world.prepass_ao 8.9, prepass.unseen 5.7, world.main_pass 4.8, sync.touched 3.2, shadows.views 3.1, prepass.first 2.8, shadows.record 2.7, tick.stream 2.6, sync.water 2.5, tick.lods 2.3, shadows.bundles 2.2, render.particles_fx 1.8, tick.animations 1.7, skinned.map_uploads 1.7, world.record_opaque 1.4, stream.wanted 1.4, world.voxel 1.4, shadows.select 1.2, ground.scan 1.2, stream.tiles 1.1, spare.used 1.1
+  gpu_sync       9.4ms  mesh_new=1 rebuild=0 inst=89 batches=10976 batch_rewrites=0 batch_partial=128 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=14 entities=43944 animated=34 materials_new=0 skinned_maps=1 skinned_map_kb=341
+  gpu_draw      33.2ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=6674 tested=117994 groups=8318 indirect=1186 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1388 inst_hidden_ktris=888 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=379 mega_batches=2832 mega_draws=176 mega_prepass_draws=219
+  changes               parts=278 bytes=107296 full=false touched=135 spawned=75 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=14 pose_bytes=43136
+  rebuilds              none
+HITCH work=52.8ms wall=19.9ms frame=6129 fps=38  phases update=3.2 anim=23.9 sync=19.6 render=32.9
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 6.1ms for the frame before to be drawn
+  main thread on CPU: from update 3.1ms, from the ticks 16.0ms, from sync 13.6ms, the drawing thread in render 20.9ms
+  all the game's threads on CPUs: 589.3ms (11.2 cores busy); the machine, every program, over the last second: 99% busy
+  frame threads: the main thread waited 2.4ms for parts in progress; the slowest part took 2.8ms, 0.8ms of it on a CPU
+  hud: frames and bars   1.0ms
+  engine       render.world 28.9, tick.lods 20.4, world.shadows 17.6, sync.touched 11.9, shadows.views 6.8, world.collect_draws 4.7, shadows.bundles 4.0, draws.mega 3.3, shadows.select 3.0, shadows.record 2.8, world.prepass_ao 2.4, tick.animations 1.8, world.main_pass 1.4, ground.scan 1.3, draws.gpu_scene 1.3, render.particles_fx 1.3, world.shadow_setup 1.2, prepass.unseen 1.2, prepass.first 1.1, render.submit_scene 1.1, world.voxel 1.1, sync.water 1.0
+  gpu_sync      19.6ms  mesh_new=1 rebuild=0 inst=251 batches=10976 batch_rewrites=221 batch_partial=1196 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=43987 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      32.9ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=7777 tested=147162 groups=9867 indirect=3304 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1387 inst_hidden_ktris=886 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=337 mega_batches=2304 mega_draws=135 mega_prepass_draws=160
+  changes               parts=2479 bytes=516256 full=false touched=1273 spawned=43 despawned=0 remeshed=221 lists=54 list_bytes=2000 lod_lists=1100 lod_list_bytes=99760 poses=9 pose_bytes=24960
+  rebuilds              mesh rows, shadow rows, batch layout
+HITCH work=37.6ms wall=50.7ms frame=6130 fps=38  phases update=3.0 anim=6.2 sync=4.7 render=26.5
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 23.6ms for the frame before to be drawn
+  main thread on CPU: from update 3.0ms, from the ticks 5.7ms, from sync 3.4ms, the drawing thread in render 19.2ms
+  all the game's threads on CPUs: 435.4ms (11.6 cores busy); the machine, every program, over the last second: 99% busy
+  hud: frames and bars   1.0ms
+  engine       render.world 22.0, world.shadows 8.9, shadows.record 4.6, world.collect_draws 3.6, world.gi 3.5, draws.mega 3.1, sync.touched 2.5, render.submit_scene 2.4, tick.lods 2.2, world.prepass_ao 1.9, tick.animations 1.9, shadows.bundles 1.6, tick.stream 1.5, stream.tiles 1.3, spare.used 1.3, world.shadow_setup 1.3, world.main_pass 1.2, shadows.views 1.1, ground.scan 1.1, shadows.select 1.1
+  gpu_sync       4.7ms  mesh_new=3 rebuild=0 inst=150 batches=10976 batch_rewrites=4 batch_partial=152 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=14 entities=44100 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      26.5ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=5621 tested=112124 groups=7213 indirect=1146 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1387 inst_hidden_ktris=886 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=337 mega_batches=2305 mega_draws=135 mega_prepass_draws=160
+  changes               parts=378 bytes=136896 full=false touched=197 spawned=113 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=14 pose_bytes=43136
+  rebuilds              batch layout
+HITCH work=33.1ms wall=52.7ms frame=6131 fps=38  phases update=2.9 anim=9.6 sync=6.7 render=37.7
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 13.9ms for the frame before to be drawn
+  main thread on CPU: from update 2.9ms, from the ticks 7.6ms, from sync 3.3ms, the drawing thread in render 21.3ms
+  all the game's threads on CPUs: 378.8ms (11.4 cores busy); the machine, every program, over the last second: 99% busy
+  frame threads: the main thread waited 4.1ms for parts in progress; the slowest part took 5.5ms, 0.7ms of it on a CPU
+  hud: frames and bars   1.0ms
+  engine       render.world 32.1, world.shadows 10.6, shadows.bundles 5.9, world.collect_draws 5.1, draws.mega 4.7, world.gi 4.3, tick.lods 4.2, world.crowd 3.9, world.prepass_ao 3.0, sync.water 2.5, sync.touched 2.3, tick.stream 2.2, tick.animations 2.2, stream.tiles 2.0, spare.used 2.0, prepass.unseen 2.0, shadows.views 1.9, world.main_pass 1.6, render.particles_fx 1.4, ground.scan 1.3, render.submit_scene 1.2, render.post 1.2, world.shadow_setup 1.2, render.post_ui 1.2, shadows.select 1.1, shadows.record 1.1
+  gpu_sync       6.7ms  mesh_new=3 rebuild=0 inst=143 batches=10976 batch_rewrites=4 batch_partial=198 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=44259 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      37.7ms  shadow_atlas=false cascades=2 cache_hits=1 cache_skips=0 cache_fills=1 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=5182 tested=86331 groups=6392 indirect=707 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1167 inst_hidden_ktris=676 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=337 mega_batches=2305 mega_draws=135 mega_prepass_draws=160
+  changes               parts=412 bytes=130264 full=false touched=190 spawned=159 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              batch layout
+HITCH work=45.3ms wall=31.4ms frame=6132 fps=38  phases update=2.5 anim=7.1 sync=7.6 render=27.6
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 28.1ms for the frame before to be drawn
+  main thread on CPU: from update 2.5ms, from the ticks 5.8ms, from sync 3.7ms, the drawing thread in render 15.5ms
+  all the game's threads on CPUs: 499.8ms (11.0 cores busy); the machine, every program, over the last second: 99% busy
+  frame threads: the main thread waited 1.2ms for parts in progress; the slowest part took 4.4ms, 1.0ms of it on a CPU
+  hud: frames and bars   1.0ms
+  engine       render.world 24.2, world.gi 8.4, world.shadows 6.2, sync.touched 2.9, world.prepass_ao 2.8, skinned.map_uploads 2.7, tick.animations 2.5, tick.lods 2.1, ground.scan 2.0, prepass.first 2.0, shadows.bundles 1.9, shadows.record 1.8, sync.water 1.7, world.main_pass 1.7, tick.stream 1.6, prepass.unseen 1.4, maps.pack 1.2, stream.tiles 1.2, spare.used 1.2, world.collect_draws 1.2, world.record_opaque 1.2, world.crowd 1.1, shadows.select 1.1, maps.write 1.1, maps.submits 1.0
+  gpu_sync       7.6ms  mesh_new=2 rebuild=0 inst=139 batches=10976 batch_rewrites=0 batch_partial=134 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=14 entities=44341 animated=34 materials_new=0 skinned_maps=1 skinned_map_kb=341
+  gpu_draw      27.6ms  shadow_atlas=false cascades=2 cache_hits=1 cache_skips=0 cache_fills=1 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=5534 tested=87995 groups=6761 indirect=1057 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1167 inst_hidden_ktris=676 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=337 mega_batches=2306 mega_draws=135 mega_prepass_draws=160
+  changes               parts=334 bytes=123872 full=false touched=184 spawned=82 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=14 pose_bytes=43136
+  rebuilds              none
+HITCH work=32.6ms wall=43.0ms frame=6133 fps=38  phases update=2.9 anim=8.2 sync=5.0 render=29.4
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 16.5ms for the frame before to be drawn
+  main thread on CPU: from update 2.9ms, from the ticks 5.9ms, from sync 3.4ms, the drawing thread in render 22.0ms
+  all the game's threads on CPUs: 367.2ms (11.2 cores busy); the machine, every program, over the last second: 99% busy
+  frame threads: the main thread waited 2.3ms for parts in progress; the slowest part took 2.7ms, 0.9ms of it on a CPU
+  hud: frames and bars   1.0ms
+  engine       render.world 25.7, world.shadows 9.8, tick.lods 4.4, world.collect_draws 3.4, draws.mega 3.0, world.gi 3.0, sync.touched 2.9, shadows.views 2.8, shadows.record 2.7, shadows.bundles 2.7, world.skinning 2.2, world.prepass_ao 1.8, tick.animations 1.7, shadows.select 1.4, render.submit_scene 1.3, world.crowd 1.3, world.shadow_setup 1.2, tick.stream 1.1, ground.scan 1.0
+  gpu_sync       5.0ms  mesh_new=2 rebuild=0 inst=142 batches=10976 batch_rewrites=1 batch_partial=128 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=44418 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      29.4ms  shadow_atlas=false cascades=3 cache_hits=2 cache_skips=0 cache_fills=1 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=7074 tested=146113 groups=9159 indirect=2599 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1168 inst_hidden_ktris=677 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=337 mega_batches=2305 mega_draws=135 mega_prepass_draws=160
+  changes               parts=328 bytes=105400 full=false touched=188 spawned=77 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              batch layout
+HITCH work=32.3ms wall=36.7ms frame=6134 fps=38  phases update=3.2 anim=4.2 sync=2.9 render=24.2
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 22.0ms for the frame before to be drawn
+  main thread on CPU: from update 3.1ms, from the ticks 2.7ms, from sync 1.5ms, the drawing thread in render 15.0ms
+  all the game's threads on CPUs: 355.5ms (11.0 cores busy); the machine, every program, over the last second: 99% busy
+  hud: frames and bars   1.0ms
+  engine       render.world 19.5, world.prepass_ao 8.1, world.shadows 5.5, prepass.unseen 3.4, tick.animations 3.0, world.crowd 2.5, prepass.hiz_cull 2.5, prepass.first 2.0, shadows.record 1.9, shadows.scene 1.8, render.submit_scene 1.8, world.main_pass 1.4, render.post_ui 1.1
+  gpu_sync       2.9ms  mesh_new=0 rebuild=0 inst=133 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=14 entities=44418 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      24.2ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4795 tested=86592 groups=6012 indirect=318 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1168 inst_hidden_ktris=677 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=337 mega_batches=2306 mega_draws=135 mega_prepass_draws=160
+  changes               parts=244 bytes=97232 full=false touched=176 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=14 pose_bytes=43136
+  rebuilds              none
+HITCH work=31.6ms wall=34.6ms frame=6135 fps=38  phases update=2.9 anim=7.9 sync=7.4 render=23.1
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 13.4ms for the frame before to be drawn
+  main thread on CPU: from update 2.5ms, from the ticks 6.2ms, from sync 4.8ms, the drawing thread in render 13.5ms
+  all the game's threads on CPUs: 361.2ms (11.4 cores busy); the machine, every program, over the last second: 99% busy
+  hud: frames and bars   1.2ms
+  engine       render.world 19.9, world.shadows 8.1, world.prepass_ao 6.5, sync.touched 4.3, tick.stream 3.7, shadows.views 3.7, stream.tiles 3.5, spare.used 3.5, prepass.unseen 3.2, shadows.record 2.9, prepass.first 2.4, tick.animations 1.8, tick.lods 1.6, skinned.map_uploads 1.5, world.main_pass 1.4, world.ground_store 1.3, world.record_opaque 1.3, ground.scan 1.1, render.particles_fx 1.0, shadows.select 1.0
+  gpu_sync       7.4ms  mesh_new=2 rebuild=0 inst=135 batches=10976 batch_rewrites=0 batch_partial=192 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=44558 animated=34 materials_new=0 skinned_maps=1 skinned_map_kb=341
+  gpu_draw      23.1ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4972 tested=110665 groups=6556 indirect=497 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1167 inst_hidden_ktris=676 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=337 mega_batches=2305 mega_draws=135 mega_prepass_draws=160
+  changes               parts=384 bytes=121976 full=false touched=181 spawned=140 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              none
+HITCH work=29.7ms wall=26.9ms frame=6136 fps=38  phases update=2.9 anim=12.2 sync=6.6 render=21.6
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 7.9ms for the frame before to be drawn
+  main thread on CPU: from update 2.9ms, from the ticks 7.3ms, from sync 4.8ms, the drawing thread in render 13.9ms
+  all the game's threads on CPUs: 341.9ms (11.5 cores busy); the machine, every program, over the last second: 99% busy
+  hud: frames and bars   1.0ms
+  engine       render.world 18.0, world.prepass_ao 7.4, prepass.first 5.0, tick.stream 4.5, world.shadows 4.5, stream.tiles 4.4, spare.used 4.4, tick.lods 4.3, sync.touched 4.1, prepass.unseen 3.4, tick.animations 2.8, shadows.record 2.0, ground.scan 1.9, world.record_opaque 1.6, render.particles_fx 1.5, world.main_pass 1.2, shadows.select 1.1, sync.water 1.0
+  gpu_sync       6.6ms  mesh_new=2 rebuild=0 inst=158 batches=10976 batch_rewrites=0 batch_partial=227 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=14 entities=44733 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      21.6ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4856 tested=111199 groups=6447 indirect=381 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1168 inst_hidden_ktris=677 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=337 mega_batches=2305 mega_draws=135 mega_prepass_draws=160
+  changes               parts=447 bytes=157320 full=false touched=204 spawned=175 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=14 pose_bytes=43136
+  rebuilds              none
+HITCH work=36.2ms wall=31.0ms frame=6137 fps=38  phases update=2.9 anim=7.6 sync=14.6 render=27.7
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 11.0ms for the frame before to be drawn
+  main thread on CPU: from update 2.5ms, from the ticks 5.9ms, from sync 4.9ms, the drawing thread in render 17.4ms
+  all the game's threads on CPUs: 409.7ms (11.3 cores busy); the machine, every program, over the last second: 99% busy
+  hud: frames and bars   1.2ms
+  engine       render.world 24.9, world.shadows 12.3, sync.water 8.2, shadows.views 5.4, world.collect_draws 4.9, draws.mega 4.4, sync.touched 4.0, shadows.record 3.5, tick.stream 3.2, stream.tiles 3.0, spare.used 3.0, world.prepass_ao 2.1, shadows.bundles 2.0, tick.animations 2.0, world.crowd 1.9, tick.lods 1.8, world.shadow_setup 1.4, shadows.select 1.3, world.main_pass 1.2, ground.scan 1.1, prepass.first 1.1
+  gpu_sync      14.6ms  mesh_new=2 rebuild=0 inst=156 batches=10976 batch_rewrites=1 batch_partial=177 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=44860 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      27.7ms  shadow_atlas=false cascades=3 cache_hits=1 cache_skips=0 cache_fills=2 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=5445 tested=94442 groups=6769 indirect=968 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1167 inst_hidden_ktris=676 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=337 mega_batches=2306 mega_draws=135 mega_prepass_draws=160
+  changes               parts=391 bytes=124048 full=false touched=201 spawned=127 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              batch layout
+HITCH work=46.7ms wall=28.4ms frame=6138 fps=38  phases update=3.0 anim=10.4 sync=19.0 render=27.4
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 14.3ms for the frame before to be drawn
+  main thread on CPU: from update 3.0ms, from the ticks 7.0ms, from sync 5.9ms, the drawing thread in render 20.1ms
+  all the game's threads on CPUs: 441.5ms (9.5 cores busy); the machine, every program, over the last second: 99% busy
+  frame threads: the main thread waited 1.4ms for parts in progress; the slowest part took 2.0ms, 0.4ms of it on a CPU
+  hud: frames and bars   1.0ms
+  engine       render.world 25.1, world.shadows 14.2, sync.water 11.4, shadows.views 6.0, tick.lods 4.8, sync.touched 4.8, world.collect_draws 4.4, shadows.select 4.3, draws.mega 4.1, tick.stream 3.0, stream.tiles 2.6, spare.used 2.6, world.crowd 2.3, shadows.record 2.1, tick.animations 1.8, world.prepass_ao 1.6, shadows.bundles 1.4, world.shadow_setup 1.1, ground.scan 1.1
+  gpu_sync      19.0ms  mesh_new=2 rebuild=0 inst=107 batches=10976 batch_rewrites=7 batch_partial=288 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=14 entities=45104 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      27.4ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=5650 tested=88113 groups=6877 indirect=1175 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1167 inst_hidden_ktris=676 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=337 mega_batches=2305 mega_draws=135 mega_prepass_draws=160
+  changes               parts=465 bytes=162648 full=false touched=153 spawned=244 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=14 pose_bytes=43136
+  rebuilds              batch layout
+HITCH work=32.8ms wall=42.4ms frame=6139 fps=38  phases update=2.9 anim=8.3 sync=5.4 render=14.2
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 16.3ms for the frame before to be drawn
+  main thread on CPU: from update 2.9ms, from the ticks 7.0ms, from sync 3.8ms, the drawing thread in render 11.3ms
+  all the game's threads on CPUs: 265.2ms (8.1 cores busy); the machine, every program, over the last second: 99% busy
+  hud: frames and bars   1.0ms
+  engine       render.world 12.3, world.shadows 4.4, tick.animations 3.2, world.collect_draws 3.1, draws.mega 3.0, sync.touched 2.8, ground.scan 2.4, tick.stream 2.4, stream.tiles 2.0, spare.used 2.0, tick.lods 1.8, skinned.map_uploads 1.5, shadows.views 1.5, world.prepass_ao 1.4, shadows.record 1.2, shadows.bundles 1.1
+  gpu_sync       5.4ms  mesh_new=3 rebuild=0 inst=109 batches=10976 batch_rewrites=1 batch_partial=218 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=45273 animated=34 materials_new=0 skinned_maps=1 skinned_map_kb=341
+  gpu_draw      14.2ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=5332 tested=86793 groups=6548 indirect=857 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1167 inst_hidden_ktris=676 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=337 mega_batches=2305 mega_draws=135 mega_prepass_draws=160
+  changes               parts=388 bytes=123160 full=false touched=156 spawned=169 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              batch layout
+HITCH work=26.7ms wall=19.8ms frame=6141 fps=38  phases update=2.3 anim=14.0 sync=10.4 render=30.0
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 2.1ms, from the ticks 13.0ms, from sync 4.5ms, the drawing thread in render 12.3ms
+  all the game's threads on CPUs: 164.0ms (6.1 cores busy); the machine, every program, over the last second: 99% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 28.0, world.shadows 23.4, shadows.bundles 17.9, tick.physics 8.8, sync.touched 5.1, shadows.views 2.1, tick.animations 2.0, shadows.record 2.0, tick.lods 2.0, ground.scan 1.5, world.prepass_ao 1.4, world.ground_store 1.4, sync.water 1.3, shadows.select 1.1
+  gpu_sync      10.4ms  mesh_new=1 rebuild=0 inst=153 batches=10976 batch_rewrites=0 batch_partial=159 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=45462 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      30.0ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=2 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=7779 tested=147162 groups=9869 indirect=3304 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1168 inst_hidden_ktris=677 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=337 mega_batches=2305 mega_draws=135 mega_prepass_draws=160
+  changes               parts=367 bytes=116944 full=false touched=198 spawned=106 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              none
+HITCH work=34.0ms wall=19.3ms frame=6142 fps=38  phases update=2.1 anim=12.9 sync=3.9 render=21.8
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 15.2ms for the frame before to be drawn
+  main thread on CPU: from update 2.1ms, from the ticks 5.0ms, from sync 3.1ms, the drawing thread in render 15.4ms
+  all the game's threads on CPUs: 138.2ms (4.1 cores busy); the machine, every program, over the last second: 99% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 19.7, tick.lods 10.0, world.crowd 7.6, world.shadows 3.4, world.gi 2.8, world.collect_draws 2.5, sync.touched 2.5, draws.mega 2.3, tick.animations 1.6, world.prepass_ao 1.3, shadows.record 1.2, ground.scan 1.1
+  gpu_sync       3.9ms  mesh_new=0 rebuild=0 inst=155 batches=10976 batch_rewrites=6 batch_partial=174 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=14 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      21.8ms  shadow_atlas=false cascades=2 cache_hits=1 cache_skips=0 cache_fills=1 cache_plain=0 horizon=1 submit=gpu_indirect inside=0 boundary=5472 tested=87581 groups=6695 indirect=995 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1168 inst_hidden_ktris=677 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=337 mega_batches=2306 mega_draws=135 mega_prepass_draws=160
+  changes               parts=392 bytes=141040 full=false touched=198 spawned=126 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=14 pose_bytes=43136
+  rebuilds              batch layout
+HITCH work=25.5ms wall=18.0ms frame=6146 fps=28  phases update=2.0 anim=4.7 sync=10.8 render=20.5
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 8.1ms for the frame before to be drawn
+WARNING sustained slowdown: 44/76 frames >= 25.0ms. Slow frames averaged 43.0ms. Most often busiest: render. Per slow frame: 16.6 cull views, 142298 instance tests, 1551 indirect draws.
+  main thread on CPU: from update 2.0ms, from the ticks 4.2ms, from sync 1.0ms, the drawing thread in render 9.8ms
+  all the game's threads on CPUs: 79.8ms (3.1 cores busy); the machine, every program, over the last second: 99% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 18.5, sync.water 9.3, world.crowd 7.2, tick.stream 2.4, stream.water 2.3, world.shadows 2.2, tick.animations 1.2, world.prepass_ao 1.2, shadows.record 1.0
+  gpu_sync      10.8ms  mesh_new=0 rebuild=0 inst=145 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=14 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      20.5ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4794 tested=86263 groups=6007 indirect=317 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1167 inst_hidden_ktris=677 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=337 mega_batches=2306 mega_draws=135 mega_prepass_draws=160
+  changes               parts=256 bytes=100784 full=false touched=188 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=14 pose_bytes=43136
+  rebuilds              none
+HITCH work=25.9ms wall=15.2ms frame=6162 fps=28  phases update=1.7 anim=5.8 sync=1.9 render=12.1
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 16.4ms for the frame before to be drawn
+  main thread on CPU: from update 1.7ms, from the ticks 3.9ms, from sync 0.9ms, the drawing thread in render 8.8ms
+  all the game's threads on CPUs: 68.6ms (2.7 cores busy); the machine, every program, over the last second: 99% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 9.7, world.shadows 4.9, tick.lods 3.7, shadows.views 2.5, world.prepass_ao 1.7, tick.animations 1.3, shadows.record 1.1, render.submit_scene 1.1
+  gpu_sync       1.9ms  mesh_new=0 rebuild=0 inst=95 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=14 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      12.1ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4829 tested=77388 groups=5908 indirect=356 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1167 inst_hidden_ktris=676 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=337 mega_batches=2304 mega_draws=135 mega_prepass_draws=160
+  changes               parts=208 bytes=86576 full=false touched=140 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=14 pose_bytes=43136
+  rebuilds              none
+HITCH work=25.8ms wall=24.2ms frame=6173 fps=28  phases update=2.1 anim=3.4 sync=1.9 render=21.1
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 18.3ms for the frame before to be drawn
+  main thread on CPU: from update 2.1ms, from the ticks 2.5ms, from sync 1.3ms, the drawing thread in render 14.7ms
+  all the game's threads on CPUs: 52.9ms (2.0 cores busy); the machine, every program, over the last second: 64% busy
+  frame threads: the main thread waited 2.4ms for parts in progress; the slowest part took 3.7ms, 1.6ms of it on a CPU
+  hud: frames and bars   0.6ms
+  engine       render.world 17.9, world.shadows 9.7, shadows.bundles 4.3, world.gi 2.6, shadows.views 2.2, shadows.record 1.7, world.prepass_ao 1.7, tick.animations 1.6, render.submit_scene 1.4, world.crowd 1.3, ground.scan 1.2, shadows.select 1.2
+  gpu_sync       1.9ms  mesh_new=0 rebuild=0 inst=113 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      21.1ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=7407 tested=127167 groups=9189 indirect=3152 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1140 inst_hidden_ktris=649 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=331 mega_batches=2192 mega_draws=129 mega_prepass_draws=156
+  changes               parts=221 bytes=73728 full=false touched=158 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              none
+HITCH work=51.1ms wall=12.5ms frame=6187 fps=59  phases update=2.0 anim=27.4 sync=5.6 render=21.3
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 16.1ms for the frame before to be drawn
+  main thread on CPU: from update 2.0ms, from the ticks 26.5ms, from sync 1.2ms, the drawing thread in render 10.5ms
+  all the game's threads on CPUs: 145.3ms (2.8 cores busy); the machine, every program, over the last second: 64% busy
+  hud: frames and bars   0.6ms
+  engine       tick.lods 25.6, render.world 16.2, world.shadows 11.4, shadows.views 8.1, world.ground_store 2.4, render.particles_fx 2.0, world.prepass_ao 1.5, shadows.record 1.4, sync.water 1.4, tick.animations 1.2, render.post 1.0, world.main_pass 1.0
+  gpu_sync       5.6ms  mesh_new=0 rebuild=0 inst=106 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      21.3ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4793 tested=119516 groups=6504 indirect=538 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1140 inst_hidden_ktris=649 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=331 mega_batches=2192 mega_draws=129 mega_prepass_draws=156
+  changes               parts=214 bytes=71656 full=false touched=151 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              none
+HITCH work=26.5ms wall=15.5ms frame=6222 fps=56  phases update=1.8 anim=7.5 sync=1.7 render=9.9
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 15.5ms for the frame before to be drawn
+  main thread on CPU: from update 1.7ms, from the ticks 4.2ms, from sync 0.9ms, the drawing thread in render 7.7ms
+  all the game's threads on CPUs: 77.5ms (2.9 cores busy); the machine, every program, over the last second: 64% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 7.7, tick.lods 4.7, world.shadows 2.0, tick.animations 1.6, world.prepass_ao 1.3, world.crowd 1.2, shadows.select 1.1, tick.physics 1.1
+  gpu_sync       1.7ms  mesh_new=0 rebuild=0 inst=92 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=14 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw       9.9ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4386 tested=19580 groups=4600 indirect=324 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1140 inst_hidden_ktris=649 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=331 mega_batches=2193 mega_draws=129 mega_prepass_draws=156
+  changes               parts=204 bytes=85392 full=false touched=136 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=14 pose_bytes=43136
+  rebuilds              none
+HITCH work=25.7ms wall=14.1ms frame=6257 fps=62  phases update=2.3 anim=3.6 sync=1.9 render=14.0
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 18.0ms for the frame before to be drawn
+  main thread on CPU: from update 2.1ms, from the ticks 3.3ms, from sync 1.1ms, the drawing thread in render 11.2ms
+  all the game's threads on CPUs: 89.7ms (3.5 cores busy); the machine, every program, over the last second: 36% busy
+  hud: frames and bars   0.8ms
+  engine       render.world 11.7, world.shadows 7.9, shadows.bundles 3.6, shadows.views 2.3, tick.lods 2.1, tick.animations 1.4, world.prepass_ao 1.2, shadows.record 1.1
+  gpu_sync       1.9ms  mesh_new=0 rebuild=0 inst=143 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      14.0ms  shadow_atlas=false cascades=3 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=6574 tested=68616 groups=7492 indirect=2319 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1140 inst_hidden_ktris=649 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=331 mega_batches=2192 mega_draws=129 mega_prepass_draws=156
+  changes               parts=251 bytes=82608 full=false touched=188 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              none
+HITCH work=27.7ms wall=15.0ms frame=6267 fps=61  phases update=1.9 anim=5.4 sync=2.0 render=10.9
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 18.5ms for the frame before to be drawn
+  main thread on CPU: from update 1.9ms, from the ticks 3.9ms, from sync 1.1ms, the drawing thread in render 8.3ms
+  all the game's threads on CPUs: 137.6ms (5.0 cores busy); the machine, every program, over the last second: 36% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 8.6, world.prepass_ao 3.3, tick.lods 3.2, prepass.first 2.1, tick.animations 1.6, prepass.unseen 1.5, world.shadows 1.1
+  gpu_sync       2.0ms  mesh_new=0 rebuild=0 inst=136 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      10.9ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4386 tested=19580 groups=4600 indirect=324 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1140 inst_hidden_ktris=650 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=331 mega_batches=2193 mega_draws=129 mega_prepass_draws=156
+  changes               parts=243 bytes=80240 full=false touched=180 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              none
+HITCH work=45.0ms wall=14.7ms frame=6277 fps=61  phases update=1.8 anim=12.5 sync=3.9 render=17.3
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 26.7ms for the frame before to be drawn
+  main thread on CPU: from update 1.8ms, from the ticks 4.5ms, from sync 1.3ms, the drawing thread in render 10.4ms
+  all the game's threads on CPUs: 226.1ms (5.0 cores busy); the machine, every program, over the last second: 36% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 15.3, tick.lods 7.1, world.gi 6.1, world.shadows 2.8, tick.animations 1.9, tick.sky 1.6, shadows.bundles 1.6, world.prepass_ao 1.4, tick.physics 1.3, world.collect_draws 1.2, ground.scan 1.2, sync.water 1.1, draws.mega 1.0
+  gpu_sync       3.9ms  mesh_new=0 rebuild=0 inst=114 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      17.3ms  shadow_atlas=false cascades=3 cache_hits=3 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4390 tested=19580 groups=4604 indirect=262 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1140 inst_hidden_ktris=649 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=331 mega_batches=2195 mega_draws=129 mega_prepass_draws=156
+  changes               parts=219 bytes=73136 full=false touched=156 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              none
+HITCH work=30.6ms wall=12.5ms frame=6287 fps=61  phases update=2.0 anim=4.5 sync=2.5 render=12.0
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 21.6ms for the frame before to be drawn
+  main thread on CPU: from update 1.8ms, from the ticks 3.7ms, from sync 1.0ms, the drawing thread in render 8.5ms
+  all the game's threads on CPUs: 83.8ms (2.7 cores busy); the machine, every program, over the last second: 36% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 9.0, tick.lods 2.4, world.shadows 1.6, tick.animations 1.3, world.prepass_ao 1.2, world.collect_draws 1.2, world.crowd 1.1, world.probes_fx 1.0, world.main_pass 1.0
+  gpu_sync       2.5ms  mesh_new=0 rebuild=0 inst=100 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      12.0ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4388 tested=19580 groups=4602 indirect=211 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1140 inst_hidden_ktris=649 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=331 mega_batches=2194 mega_draws=129 mega_prepass_draws=156
+  changes               parts=206 bytes=69288 full=false touched=143 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              none
+HITCH work=27.5ms wall=14.2ms frame=6297 fps=60  phases update=2.4 anim=6.0 sync=1.7 render=16.2
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 17.5ms for the frame before to be drawn
+  main thread on CPU: from update 2.4ms, from the ticks 3.4ms, from sync 1.0ms, the drawing thread in render 12.1ms
+  all the game's threads on CPUs: 149.6ms (5.4 cores busy); the machine, every program, over the last second: 41% busy
+  hud: frames and bars   0.9ms
+  engine       render.world 13.8, world.shadows 9.6, shadows.bundles 5.1, tick.lods 3.4, tick.animations 1.7, shadows.views 1.5, shadows.record 1.3, ground.scan 1.3, world.prepass_ao 1.2, shadows.select 1.1, world.crowd 1.1
+  gpu_sync       1.7ms  mesh_new=0 rebuild=0 inst=100 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      16.2ms  shadow_atlas=false cascades=3 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=6819 tested=93568 groups=8108 indirect=2594 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1140 inst_hidden_ktris=649 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=331 mega_batches=2194 mega_draws=129 mega_prepass_draws=156
+  changes               parts=206 bytes=69288 full=false touched=143 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              none
+HITCH work=28.4ms wall=15.6ms frame=6302 fps=60  phases update=1.7 anim=10.0 sync=2.9 render=13.3
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 13.8ms for the frame before to be drawn
+  main thread on CPU: from update 1.7ms, from the ticks 4.5ms, from sync 1.5ms, the drawing thread in render 7.8ms
+  all the game's threads on CPUs: 62.3ms (2.2 cores busy); the machine, every program, over the last second: 41% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 9.6, tick.lods 6.5, world.prepass_ao 4.4, tick.animations 2.1, render.submit_scene 2.0, prepass.hiz_cull 2.0, ground.scan 1.3, prepass.first 1.2, tick.physics 1.1, world.collect_draws 1.1, world.shadows 1.0
+  gpu_sync       2.9ms  mesh_new=0 rebuild=0 inst=116 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=14 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      13.3ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4388 tested=19580 groups=4602 indirect=211 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1140 inst_hidden_ktris=649 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=331 mega_batches=2194 mega_draws=129 mega_prepass_draws=156
+  changes               parts=227 bytes=92200 full=false touched=159 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=14 pose_bytes=43136
+  rebuilds              none
+HITCH work=29.6ms wall=15.3ms frame=6307 fps=60  phases update=2.1 anim=3.6 sync=2.1 render=13.1
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 21.8ms for the frame before to be drawn
+  main thread on CPU: from update 2.1ms, from the ticks 3.0ms, from sync 1.0ms, the drawing thread in render 8.4ms
+  all the game's threads on CPUs: 93.3ms (3.2 cores busy); the machine, every program, over the last second: 41% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 10.5, world.shadows 2.3, tick.lods 1.9, world.crowd 1.8, tick.animations 1.4, world.prepass_ao 1.4, world.collect_draws 1.3, prepass.first 1.2, draws.mega 1.1, shadows.record 1.1, render.submit_scene 1.0, ground.scan 1.0
+  gpu_sync       2.1ms  mesh_new=0 rebuild=0 inst=117 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      13.1ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4388 tested=19580 groups=4602 indirect=262 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1140 inst_hidden_ktris=650 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=331 mega_batches=2194 mega_draws=129 mega_prepass_draws=156
+  changes               parts=223 bytes=74320 full=false touched=160 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              none
+HITCH work=27.5ms wall=15.2ms frame=6309 fps=60  phases update=1.8 anim=2.5 sync=2.2 render=16.0
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 21.0ms for the frame before to be drawn
+  main thread on CPU: from update 1.8ms, from the ticks 2.1ms, from sync 1.0ms, the drawing thread in render 10.4ms
+  all the game's threads on CPUs: 67.9ms (2.5 cores busy); the machine, every program, over the last second: 41% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 13.8, world.gi 4.1, world.shadows 2.4, world.prepass_ao 1.6, world.crowd 1.5, world.main_pass 1.4, tick.animations 1.3, shadows.select 1.2, world.record_opaque 1.0
+  gpu_sync       2.2ms  mesh_new=0 rebuild=0 inst=96 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      16.0ms  shadow_atlas=false cascades=3 cache_hits=3 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4386 tested=19580 groups=4600 indirect=324 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1140 inst_hidden_ktris=649 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=331 mega_batches=2193 mega_draws=129 mega_prepass_draws=156
+  changes               parts=203 bytes=68400 full=false touched=140 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              none
+HITCH work=32.8ms wall=19.7ms frame=6312 fps=60  phases update=2.9 anim=8.5 sync=1.9 render=11.1
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 19.6ms for the frame before to be drawn
+  main thread on CPU: from update 2.7ms, from the ticks 4.5ms, from sync 1.2ms, the drawing thread in render 8.8ms
+  all the game's threads on CPUs: 125.8ms (3.8 cores busy); the machine, every program, over the last second: 41% busy
+  hud: frames and bars   0.9ms
+  engine       render.world 8.1, tick.lods 5.6, world.shadows 2.6, tick.animations 2.0, world.prepass_ao 1.6, ground.scan 1.5, render.submit_scene 1.2
+  gpu_sync       1.9ms  mesh_new=0 rebuild=0 inst=88 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=14 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      11.1ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4386 tested=19580 groups=4600 indirect=323 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1140 inst_hidden_ktris=649 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=330 mega_batches=2193 mega_draws=128 mega_prepass_draws=155
+  changes               parts=200 bytes=84208 full=false touched=132 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=14 pose_bytes=43136
+  rebuilds              none
+HITCH work=34.3ms wall=22.6ms frame=6317 fps=60  phases update=2.4 anim=4.2 sync=2.3 render=11.3
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 25.4ms for the frame before to be drawn
+  main thread on CPU: from update 2.4ms, from the ticks 3.9ms, from sync 1.1ms, the drawing thread in render 9.2ms
+  all the game's threads on CPUs: 165.9ms (4.8 cores busy); the machine, every program, over the last second: 41% busy
+  hud: frames and bars   0.9ms
+  engine       render.world 9.2, world.shadows 2.3, world.prepass_ao 2.0, tick.lods 1.7, prepass.first 1.5, tick.animations 1.5, ground.scan 1.0, shadows.bundles 1.0
+  gpu_sync       2.3ms  mesh_new=0 rebuild=0 inst=81 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      11.3ms  shadow_atlas=false cascades=3 cache_hits=3 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4386 tested=19580 groups=4600 indirect=213 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1140 inst_hidden_ktris=649 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=331 mega_batches=2193 mega_draws=129 mega_prepass_draws=156
+  changes               parts=188 bytes=63960 full=false touched=125 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              none
+HITCH work=33.1ms wall=14.0ms frame=6319 fps=60  phases update=1.7 anim=4.4 sync=2.0 render=14.9
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 25.0ms for the frame before to be drawn
+  main thread on CPU: from update 1.7ms, from the ticks 2.0ms, from sync 1.1ms, the drawing thread in render 9.5ms
+  all the game's threads on CPUs: 57.5ms (1.7 cores busy); the machine, every program, over the last second: 41% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 12.6, world.prepass_ao 3.3, tick.animations 3.2, ground.scan 2.8, prepass.first 2.3, world.shadows 1.7, world.crowd 1.4, world.main_pass 1.3, prepass.unseen 1.3, world.collect_draws 1.2, draws.mega 1.1
+  gpu_sync       2.0ms  mesh_new=0 rebuild=0 inst=93 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      14.9ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4386 tested=19580 groups=4600 indirect=259 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1140 inst_hidden_ktris=649 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=331 mega_batches=2193 mega_draws=129 mega_prepass_draws=156
+  changes               parts=200 bytes=67512 full=false touched=137 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              none
+HITCH work=29.9ms wall=14.4ms frame=6327 fps=49  phases update=1.8 anim=3.2 sync=1.7 render=11.5
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 23.2ms for the frame before to be drawn
+  main thread on CPU: from update 1.8ms, from the ticks 3.0ms, from sync 1.0ms, the drawing thread in render 8.7ms
+  all the game's threads on CPUs: 150.3ms (5.0 cores busy); the machine, every program, over the last second: 41% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 9.2, world.prepass_ao 2.3, world.shadows 1.8, tick.lods 1.6, tick.animations 1.3, prepass.first 1.2
+  gpu_sync       1.7ms  mesh_new=0 rebuild=0 inst=93 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      11.5ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4386 tested=19580 groups=4600 indirect=338 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1140 inst_hidden_ktris=649 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=331 mega_batches=2193 mega_draws=129 mega_prepass_draws=156
+  changes               parts=200 bytes=67512 full=false touched=137 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              none
+HITCH work=25.4ms wall=13.0ms frame=6337 fps=49  phases update=1.8 anim=3.4 sync=1.4 render=10.9
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 18.9ms for the frame before to be drawn
+  main thread on CPU: from update 1.8ms, from the ticks 2.8ms, from sync 1.0ms, the drawing thread in render 8.2ms
+  all the game's threads on CPUs: 83.8ms (3.3 cores busy); the machine, every program, over the last second: 41% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 9.0, world.shadows 2.5, tick.lods 1.8, world.prepass_ao 1.8, prepass.first 1.4, tick.animations 1.3
+  gpu_sync       1.4ms  mesh_new=0 rebuild=0 inst=99 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      10.9ms  shadow_atlas=false cascades=3 cache_hits=3 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4390 tested=19580 groups=4604 indirect=262 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1140 inst_hidden_ktris=649 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=331 mega_batches=2195 mega_draws=129 mega_prepass_draws=156
+  changes               parts=204 bytes=68696 full=false touched=141 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=9 pose_bytes=24960
+  rebuilds              none
+HITCH work=25.5ms wall=22.2ms frame=6346 fps=49  phases update=2.8 anim=2.8 sync=1.4 render=32.3
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 18.4ms for the frame before to be drawn
+  main thread on CPU: from update 2.8ms, from the ticks 2.1ms, from sync 1.0ms, the drawing thread in render 9.9ms
+  all the game's threads on CPUs: 105.2ms (4.1 cores busy); the machine, every program, over the last second: 39% busy
+  hud: frames and bars   0.9ms
+  engine       render.world 28.6, prepass.first 6.8, world.collect_draws 6.6, draws.mega 6.3, world.prepass_ao 5.5, world.record_opaque 5.0, world.cull 4.7, world.probes_fx 2.3, world.shadows 2.1, prepass.hiz_cull 1.9, prepass.unseen 1.4, render.submit_scene 1.4, tick.animations 1.4
+  gpu_sync       1.4ms  mesh_new=0 rebuild=0 inst=135 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=14 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      32.3ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4390 tested=19580 groups=4604 indirect=262 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1140 inst_hidden_ktris=649 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=331 mega_batches=2195 mega_draws=129 mega_prepass_draws=156
+  changes               parts=245 bytes=97528 full=false touched=177 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=0 lod_list_bytes=0 poses=14 pose_bytes=43136
+  rebuilds              none
+HITCH work=34.2ms wall=25.6ms frame=6347 fps=49  phases update=1.9 anim=5.8 sync=1.9 render=11.0
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 24.6ms for the frame before to be drawn
+  main thread on CPU: from update 1.9ms, from the ticks 3.7ms, from sync 1.2ms, the drawing thread in render 7.9ms
+  all the game's threads on CPUs: 146.7ms (4.3 cores busy); the machine, every program, over the last second: 39% busy
+  frame threads: the main thread waited 1.6ms for parts in progress; the slowest part took 1.5ms, 0.7ms of it on a CPU
+  hud: frames and bars   0.6ms
+  engine       render.world 9.2, tick.lods 3.8, world.shadows 3.5, shadows.bundles 1.7, world.prepass_ao 1.4, tick.animations 1.3
+  gpu_sync       1.9ms  mesh_new=0 rebuild=0 inst=136 batches=10976 batch_rewrites=0 batch_partial=69 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=10 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      11.0ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=2 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4955 tested=33094 groups=5359 indirect=778 occlusion_tested=183 occlusion_hidden=179 inst_ktris=1140 inst_hidden_ktris=649 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=331 mega_batches=2194 mega_draws=129 mega_prepass_draws=156
+  changes               parts=273 bytes=97024 full=false touched=194 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2000 lod_lists=15 lod_list_bytes=9440 poses=10 pose_bytes=28160
+  rebuilds              none
+HITCH work=27.5ms wall=19.1ms frame=6352 fps=55  phases update=2.1 anim=11.6 sync=4.1 render=21.9
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 9.7ms for the frame before to be drawn
+  main thread on CPU: from update 2.1ms, from the ticks 7.7ms, from sync 1.9ms, the drawing thread in render 15.8ms
+  all the game's threads on CPUs: 66.4ms (2.4 cores busy); the machine, every program, over the last second: 39% busy
+  frame threads: the main thread waited 1.3ms for parts in progress; the slowest part took 1.7ms, 0.8ms of it on a CPU
+  hud: frames and bars   0.6ms
+  engine       render.world 18.8, world.shadows 9.8, tick.lods 8.8, shadows.select 4.3, world.collect_draws 4.0, draws.mega 2.6, tick.animations 2.0, shadows.bundles 1.8, world.prepass_ao 1.7, shadows.views 1.7, shadows.record 1.7, ground.scan 1.5, render.submit_scene 1.5, draws.gpu_scene 1.4
+  gpu_sync       4.1ms  mesh_new=0 rebuild=0 inst=113 batches=10976 batch_rewrites=61 batch_partial=68 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=23 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      21.9ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=4854 tested=54451 groups=5572 indirect=980 occlusion_tested=181 occlusion_hidden=177 inst_ktris=965 inst_hidden_ktris=439 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=322 mega_batches=1997 mega_draws=120 mega_prepass_draws=155
+  changes               parts=261 bytes=114240 full=false touched=170 spawned=0 despawned=0 remeshed=61 lists=54 list_bytes=2160 lod_lists=14 lod_list_bytes=4800 poses=23 pose_bytes=56960
+  rebuilds              mesh rows, shadow rows, batch layout
+HITCH work=40.2ms wall=18.7ms frame=6357 fps=55  phases update=1.8 anim=5.9 sync=2.0 render=16.8
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 30.5ms for the frame before to be drawn
+  main thread on CPU: from update 1.8ms, from the ticks 3.9ms, from sync 1.6ms, the drawing thread in render 11.7ms
+  all the game's threads on CPUs: 104.5ms (2.6 cores busy); the machine, every program, over the last second: 39% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 14.1, world.shadows 7.0, tick.lods 3.8, shadows.views 3.3, world.gi 2.7, shadows.record 1.9, world.prepass_ao 1.6, tick.animations 1.4, render.submit_scene 1.1, shadows.bundles 1.0
+  gpu_sync       2.0ms  mesh_new=0 rebuild=0 inst=171 batches=10976 batch_rewrites=0 batch_partial=73 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=19 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      16.8ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=2 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=6534 tested=53441 groups=7207 indirect=2656 occlusion_tested=214 occlusion_hidden=210 inst_ktris=863 inst_hidden_ktris=301 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=322 mega_batches=1999 mega_draws=120 mega_prepass_draws=154
+  changes               parts=323 bytes=120760 full=false touched=231 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=19 lod_list_bytes=8240 poses=19 pose_bytes=41984
+  rebuilds              none
+HITCH work=25.1ms wall=13.0ms frame=6362 fps=55  phases update=1.8 anim=8.5 sync=2.5 render=11.1
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 12.3ms for the frame before to be drawn
+  main thread on CPU: from update 1.8ms, from the ticks 6.1ms, from sync 1.5ms, the drawing thread in render 8.4ms
+  all the game's threads on CPUs: 69.4ms (2.8 cores busy); the machine, every program, over the last second: 39% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 8.7, tick.lods 6.5, world.shadows 2.4, world.prepass_ao 1.9, prepass.first 1.9, tick.animations 1.3, shadows.record 1.2
+  gpu_sync       2.5ms  mesh_new=0 rebuild=0 inst=84 batches=10976 batch_rewrites=0 batch_partial=67 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=23 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      11.1ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4090 tested=36326 groups=4553 indirect=208 occlusion_tested=208 occlusion_hidden=204 inst_ktris=839 inst_hidden_ktris=276 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=322 mega_batches=2001 mega_draws=120 mega_prepass_draws=160
+  changes               parts=228 bytes=105488 full=false touched=138 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=13 lod_list_bytes=5520 poses=23 pose_bytes=56960
+  rebuilds              none
+HITCH work=31.4ms wall=17.8ms frame=6367 fps=55  phases update=2.1 anim=7.8 sync=1.9 render=11.0
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 19.7ms for the frame before to be drawn
+  main thread on CPU: from update 2.0ms, from the ticks 4.1ms, from sync 1.4ms, the drawing thread in render 8.3ms
+  all the game's threads on CPUs: 114.6ms (3.7 cores busy); the machine, every program, over the last second: 39% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 8.8, tick.lods 5.3, world.shadows 3.2, tick.animations 1.7, shadows.views 1.6, world.prepass_ao 1.3, ground.scan 1.2
+  gpu_sync       1.9ms  mesh_new=0 rebuild=0 inst=100 batches=10976 batch_rewrites=0 batch_partial=71 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=19 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      11.0ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4101 tested=37695 groups=4582 indirect=242 occlusion_tested=208 occlusion_hidden=204 inst_ktris=839 inst_hidden_ktris=279 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=322 mega_batches=2002 mega_draws=120 mega_prepass_draws=160
+  changes               parts=248 bytes=98752 full=false touched=158 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=17 lod_list_bytes=7840 poses=19 pose_bytes=41984
+  rebuilds              none
+HITCH work=28.9ms wall=12.5ms frame=6377 fps=53  phases update=1.7 anim=5.6 sync=1.9 render=11.8
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 19.7ms for the frame before to be drawn
+  main thread on CPU: from update 1.7ms, from the ticks 3.7ms, from sync 1.2ms, the drawing thread in render 9.1ms
+  all the game's threads on CPUs: 97.2ms (3.4 cores busy); the machine, every program, over the last second: 39% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 9.7, world.shadows 5.6, tick.lods 3.4, shadows.views 2.4, tick.animations 1.5, shadows.bundles 1.5, world.prepass_ao 1.3, ground.scan 1.1
+  gpu_sync       1.9ms  mesh_new=0 rebuild=0 inst=103 batches=10976 batch_rewrites=0 batch_partial=71 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=19 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      11.8ms  shadow_atlas=false cascades=3 cache_hits=3 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4352 tested=41435 groups=4883 indirect=476 occlusion_tested=214 occlusion_hidden=210 inst_ktris=862 inst_hidden_ktris=340 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=322 mega_batches=1998 mega_draws=120 mega_prepass_draws=160
+  changes               parts=252 bytes=99856 full=false touched=162 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=17 lod_list_bytes=7760 poses=19 pose_bytes=41984
+  rebuilds              none
+HITCH work=32.2ms wall=17.1ms frame=6387 fps=53  phases update=1.9 anim=9.4 sync=1.9 render=18.5
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 19.0ms for the frame before to be drawn
+  main thread on CPU: from update 1.9ms, from the ticks 4.0ms, from sync 1.3ms, the drawing thread in render 11.1ms
+  all the game's threads on CPUs: 93.6ms (2.9 cores busy); the machine, every program, over the last second: 39% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 15.6, world.shadows 7.0, tick.lods 6.6, shadows.views 3.3, world.prepass_ao 2.7, shadows.record 2.1, prepass.unseen 1.5, tick.animations 1.5, world.crowd 1.5, prepass.first 1.3, world.main_pass 1.2, ground.scan 1.1, tick.physics 1.1, render.submit_scene 1.1
+  gpu_sync       1.9ms  mesh_new=0 rebuild=0 inst=101 batches=10976 batch_rewrites=0 batch_partial=73 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=10 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      18.5ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4165 tested=48238 groups=4806 indirect=281 occlusion_tested=187 occlusion_hidden=183 inst_ktris=902 inst_hidden_ktris=378 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=322 mega_batches=2002 mega_draws=120 mega_prepass_draws=161
+  changes               parts=244 bytes=84296 full=false touched=161 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=19 lod_list_bytes=6320 poses=10 pose_bytes=28160
+  rebuilds              none
+HITCH work=27.6ms wall=20.5ms frame=6390 fps=53  phases update=2.0 anim=3.7 sync=1.9 render=18.0
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 19.9ms for the frame before to be drawn
+  main thread on CPU: from update 1.9ms, from the ticks 2.4ms, from sync 1.3ms, the drawing thread in render 11.0ms
+  all the game's threads on CPUs: 69.8ms (2.5 cores busy); the machine, every program, over the last second: 39% busy
+  frame threads: the main thread waited 2.1ms for parts in progress; the slowest part took 2.4ms, 1.0ms of it on a CPU
+  hud: frames and bars   0.6ms
+  engine       render.world 15.2, world.shadows 8.0, shadows.views 3.5, world.gi 3.3, shadows.bundles 1.8, shadows.record 1.5, tick.lods 1.5, tick.animations 1.4, world.prepass_ao 1.2, render.submit_scene 1.2, ground.scan 1.1
+  gpu_sync       1.9ms  mesh_new=0 rebuild=0 inst=143 batches=10976 batch_rewrites=0 batch_partial=79 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=13 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      18.0ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=2 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4890 tested=48157 groups=5514 indirect=1008 occlusion_tested=177 occlusion_hidden=173 inst_ktris=923 inst_hidden_ktris=405 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=322 mega_batches=2001 mega_draws=120 mega_prepass_draws=161
+  changes               parts=299 bytes=111448 full=false touched=207 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=25 lod_list_bytes=8080 poses=13 pose_bytes=39936
+  rebuilds              none
+HITCH work=34.0ms wall=20.0ms frame=6392 fps=53  phases update=2.2 anim=8.6 sync=2.3 render=12.8
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 20.9ms for the frame before to be drawn
+  main thread on CPU: from update 2.1ms, from the ticks 5.5ms, from sync 1.3ms, the drawing thread in render 9.2ms
+  all the game's threads on CPUs: 93.7ms (2.8 cores busy); the machine, every program, over the last second: 39% busy
+  hud: frames and bars   0.8ms
+  engine       render.world 10.0, world.shadows 6.0, tick.lods 5.7, shadows.views 2.5, shadows.record 1.8, tick.animations 1.4, tick.physics 1.3, world.prepass_ao 1.3, ground.scan 1.0
+  gpu_sync       2.3ms  mesh_new=0 rebuild=0 inst=90 batches=10976 batch_rewrites=0 batch_partial=71 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=12 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      12.8ms  shadow_atlas=false cascades=2 cache_hits=1 cache_skips=0 cache_fills=0 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=4704 tested=39667 groups=5208 indirect=824 occlusion_tested=158 occlusion_hidden=154 inst_ktris=941 inst_hidden_ktris=455 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=322 mega_batches=2000 mega_draws=120 mega_prepass_draws=161
+  changes               parts=234 bytes=91432 full=false touched=151 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=17 lod_list_bytes=7840 poses=12 pose_bytes=36736
+  rebuilds              none
+HITCH work=37.0ms wall=19.4ms frame=6397 fps=53  phases update=2.0 anim=7.3 sync=1.7 render=16.8
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 26.0ms for the frame before to be drawn
+  main thread on CPU: from update 1.8ms, from the ticks 4.5ms, from sync 1.3ms, the drawing thread in render 11.6ms
+  all the game's threads on CPUs: 153.8ms (4.2 cores busy); the machine, every program, over the last second: 39% busy
+  frame threads: the main thread waited 1.1ms for parts in progress; the slowest part took 2.1ms, 1.0ms of it on a CPU
+  hud: frames and bars   0.6ms
+  engine       render.world 14.1, world.shadows 9.3, tick.lods 4.3, shadows.views 3.5, shadows.bundles 2.7, shadows.record 2.1, tick.animations 2.1, world.prepass_ao 1.8, ground.scan 1.6, prepass.unseen 1.2
+  gpu_sync       1.7ms  mesh_new=0 rebuild=0 inst=115 batches=10976 batch_rewrites=0 batch_partial=86 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      16.8ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=2 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=6826 tested=73177 groups=7792 indirect=2942 occlusion_tested=168 occlusion_hidden=164 inst_ktris=995 inst_hidden_ktris=510 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=322 mega_batches=2002 mega_draws=120 mega_prepass_draws=161
+  changes               parts=272 bytes=86552 full=false touched=177 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=32 lod_list_bytes=7040 poses=9 pose_bytes=24960
+  rebuilds              none
+HITCH work=37.9ms wall=19.1ms frame=6402 fps=51  phases update=1.9 anim=9.7 sync=2.0 render=13.1
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 24.2ms for the frame before to be drawn
+  main thread on CPU: from update 1.8ms, from the ticks 7.9ms, from sync 1.4ms, the drawing thread in render 10.3ms
+  all the game's threads on CPUs: 151.2ms (4.0 cores busy); the machine, every program, over the last second: 25% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 10.5, tick.lods 7.6, world.shadows 3.3, world.prepass_ao 3.0, prepass.first 1.9, shadows.record 1.7, tick.animations 1.2, prepass.unseen 1.1
+  gpu_sync       2.0ms  mesh_new=0 rebuild=0 inst=107 batches=10976 batch_rewrites=0 batch_partial=70 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=12 entities=45588 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      13.1ms  shadow_atlas=false cascades=2 cache_hits=1 cache_skips=0 cache_fills=0 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=4878 tested=48035 groups=5501 indirect=992 occlusion_tested=172 occlusion_hidden=168 inst_ktris=1006 inst_hidden_ktris=523 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=322 mega_batches=2003 mega_draws=120 mega_prepass_draws=163
+  changes               parts=246 bytes=92240 full=false touched=164 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=16 lod_list_bytes=4800 poses=12 pose_bytes=36736
+  rebuilds              none
+HITCH work=39.2ms wall=16.7ms frame=6405 fps=51  phases update=1.8 anim=25.2 sync=9.6 render=37.1
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 2.5ms for the frame before to be drawn
+  main thread on CPU: from update 1.8ms, from the ticks 14.1ms, from sync 6.4ms, the drawing thread in render 23.1ms
+  all the game's threads on CPUs: 124.3ms (3.2 cores busy); the machine, every program, over the last second: 25% busy
+  frame threads: the main thread waited 1.6ms for parts in progress; the slowest part took 3.4ms, 0.9ms of it on a CPU
+  hud: frames and bars   0.6ms
+  engine       render.world 34.5, tick.lods 21.3, world.shadows 18.3, shadows.select 6.4, shadows.views 6.3, sync.touched 5.3, world.gi 4.8, world.collect_draws 4.7, shadows.bundles 3.1, draws.mega 3.0, shadows.record 2.3, world.prepass_ao 2.2, sync.water 2.1, tick.animations 2.0, draws.gpu_scene 1.6, ground.scan 1.5, prepass.first 1.3, world.shadow_setup 1.2, world.crowd 1.1
+  gpu_sync       9.6ms  mesh_new=1 rebuild=0 inst=131 batches=10976 batch_rewrites=72 batch_partial=601 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=8 entities=45632 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      37.1ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=5817 tested=46496 groups=6396 indirect=2492 occlusion_tested=182 occlusion_hidden=178 inst_ktris=1021 inst_hidden_ktris=543 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=305 mega_batches=1714 mega_draws=103 mega_prepass_draws=120
+  changes               parts=1238 bytes=249952 full=false touched=628 spawned=44 despawned=0 remeshed=72 lists=54 list_bytes=2160 lod_lists=504 lod_list_bytes=27120 poses=8 pose_bytes=21760
+  rebuilds              mesh rows, shadow rows, batch layout
+HITCH work=39.9ms wall=31.7ms frame=6406 fps=51  phases update=3.5 anim=3.5 sync=2.8 render=25.9
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 30.0ms for the frame before to be drawn
+  main thread on CPU: from update 3.5ms, from the ticks 3.4ms, from sync 1.4ms, the drawing thread in render 17.3ms
+  all the game's threads on CPUs: 101.6ms (2.5 cores busy); the machine, every program, over the last second: 25% busy
+  hud: frames and bars   1.0ms
+  engine       render.world 21.9, world.shadows 10.0, shadows.views 5.9, world.gi 5.0, world.prepass_ao 2.1, world.crowd 2.1, render.submit_scene 2.0, shadows.record 1.4, tick.animations 1.4, shadows.bundles 1.3, shadows.select 1.3, world.main_pass 1.2, tick.lods 1.2, prepass.unseen 1.1
+  gpu_sync       2.8ms  mesh_new=0 rebuild=0 inst=99 batches=10976 batch_rewrites=0 batch_partial=61 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=12 entities=45632 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      25.9ms  shadow_atlas=false cascades=2 cache_hits=1 cache_skips=0 cache_fills=1 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4222 tested=34742 groups=4660 indirect=897 occlusion_tested=182 occlusion_hidden=178 inst_ktris=1021 inst_hidden_ktris=543 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=305 mega_batches=1714 mega_draws=103 mega_prepass_draws=120
+  changes               parts=223 bytes=84336 full=false touched=150 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=7 lod_list_bytes=1040 poses=12 pose_bytes=36736
+  rebuilds              none
+HITCH work=28.6ms wall=46.5ms frame=6407 fps=51  phases update=2.9 anim=6.2 sync=2.7 render=20.1
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 16.9ms for the frame before to be drawn
+  main thread on CPU: from update 2.9ms, from the ticks 4.7ms, from sync 1.8ms, the drawing thread in render 14.0ms
+  all the game's threads on CPUs: 90.2ms (3.1 cores busy); the machine, every program, over the last second: 25% busy
+  frame threads: the main thread waited 2.3ms for parts in progress; the slowest part took 2.9ms, 0.7ms of it on a CPU
+  hud: frames and bars   0.8ms
+  engine       render.world 16.8, world.shadows 7.5, world.gi 4.4, shadows.record 2.8, shadows.views 2.0, tick.physics 2.0, tick.lods 1.9, tick.animations 1.7, world.prepass_ao 1.6, shadows.bundles 1.5, render.submit_scene 1.4, ground.scan 1.3
+  gpu_sync       2.7ms  mesh_new=0 rebuild=0 inst=102 batches=10976 batch_rewrites=0 batch_partial=63 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=45632 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      20.1ms  shadow_atlas=false cascades=2 cache_hits=1 cache_skips=0 cache_fills=1 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4022 tested=49167 groups=4680 indirect=693 occlusion_tested=182 occlusion_hidden=178 inst_ktris=1027 inst_hidden_ktris=549 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=305 mega_batches=1716 mega_draws=103 mega_prepass_draws=122
+  changes               parts=223 bytes=65592 full=false touched=153 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=9 lod_list_bytes=1760 poses=7 pose_bytes=16384
+  rebuilds              none
+HITCH work=31.3ms wall=18.2ms frame=6413 fps=51  phases update=2.6 anim=6.2 sync=3.0 render=19.2
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 19.5ms for the frame before to be drawn
+  main thread on CPU: from update 2.2ms, from the ticks 2.6ms, from sync 1.2ms, the drawing thread in render 11.9ms
+  all the game's threads on CPUs: 145.1ms (4.6 cores busy); the machine, every program, over the last second: 25% busy
+  frame threads: the main thread waited 2.8ms for parts in progress; the slowest part took 2.9ms, 0.9ms of it on a CPU
+  hud: frames and bars   0.9ms
+  engine       render.world 16.4, world.shadows 7.1, shadows.bundles 3.9, world.gi 3.8, tick.animations 3.3, ground.scan 2.8, world.prepass_ao 2.2, tick.lods 1.5, prepass.first 1.4, world.crowd 1.3, world.ground_store 1.2, shadows.views 1.1, shadows.record 1.0, tick.physics 1.0
+  gpu_sync       3.0ms  mesh_new=0 rebuild=0 inst=133 batches=10976 batch_rewrites=0 batch_partial=65 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=45632 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      19.2ms  shadow_atlas=false cascades=3 cache_hits=2 cache_skips=0 cache_fills=1 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=5212 tested=36629 groups=5658 indirect=1887 occlusion_tested=230 occlusion_hidden=226 inst_ktris=1064 inst_hidden_ktris=586 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=305 mega_batches=1714 mega_draws=103 mega_prepass_draws=128
+  changes               parts=259 bytes=76936 full=false touched=187 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=11 lod_list_bytes=3040 poses=7 pose_bytes=16384
+  rebuilds              none
+HITCH work=32.3ms wall=23.0ms frame=6415 fps=51  phases update=2.1 anim=10.5 sync=2.1 render=17.2
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 17.6ms for the frame before to be drawn
+  main thread on CPU: from update 2.1ms, from the ticks 4.3ms, from sync 1.7ms, the drawing thread in render 11.5ms
+  all the game's threads on CPUs: 83.9ms (2.6 cores busy); the machine, every program, over the last second: 25% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 14.5, tick.lods 8.3, world.shadows 6.6, world.gi 4.1, shadows.views 3.1, shadows.record 2.1, tick.animations 1.5, world.prepass_ao 1.2, render.submit_scene 1.1, ground.scan 1.0
+  gpu_sync       2.1ms  mesh_new=0 rebuild=0 inst=174 batches=10976 batch_rewrites=0 batch_partial=90 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=7 entities=45632 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      17.2ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=2 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4103 tested=34151 groups=4534 indirect=775 occlusion_tested=229 occlusion_hidden=225 inst_ktris=1110 inst_hidden_ktris=632 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=304 mega_batches=1715 mega_draws=102 mega_prepass_draws=129
+  changes               parts=326 bytes=92248 full=false touched=229 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=36 lod_list_bytes=5920 poses=7 pose_bytes=16384
+  rebuilds              none
+HITCH work=27.5ms wall=17.2ms frame=6420 fps=51  phases update=1.9 anim=12.5 sync=1.6 render=12.0
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 11.6ms for the frame before to be drawn
+  main thread on CPU: from update 1.9ms, from the ticks 5.2ms, from sync 1.2ms, the drawing thread in render 8.6ms
+  all the game's threads on CPUs: 65.0ms (2.4 cores busy); the machine, every program, over the last second: 25% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 9.9, tick.lods 9.8, world.shadows 6.2, shadows.views 3.2, tick.animations 1.7, ground.scan 1.2, world.prepass_ao 1.2, shadows.record 1.1, shadows.bundles 1.0
+  gpu_sync       1.6ms  mesh_new=0 rebuild=0 inst=99 batches=10976 batch_rewrites=0 batch_partial=66 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=12 entities=45632 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      12.0ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=2 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4419 tested=40706 groups=4937 indirect=1092 occlusion_tested=271 occlusion_hidden=267 inst_ktris=1245 inst_hidden_ktris=767 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=305 mega_batches=1715 mega_draws=103 mega_prepass_draws=131
+  changes               parts=226 bytes=85264 full=false touched=148 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=12 lod_list_bytes=2560 poses=12 pose_bytes=36736
+  rebuilds              none
+HITCH work=28.0ms wall=13.6ms frame=6425 fps=43  phases update=2.5 anim=9.9 sync=1.6 render=15.6
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 14.0ms for the frame before to be drawn
+  main thread on CPU: from update 2.5ms, from the ticks 3.8ms, from sync 1.2ms, the drawing thread in render 10.8ms
+  all the game's threads on CPUs: 147.9ms (5.3 cores busy); the machine, every program, over the last second: 25% busy
+  hud: frames and bars   0.9ms
+  engine       render.world 12.6, tick.lods 7.8, world.shadows 7.1, shadows.views 3.5, world.prepass_ao 1.9, shadows.record 1.6, tick.animations 1.4, ground.scan 1.0
+  gpu_sync       1.6ms  mesh_new=0 rebuild=0 inst=136 batches=10976 batch_rewrites=0 batch_partial=61 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=6 entities=45632 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      15.6ms  shadow_atlas=false cascades=3 cache_hits=3 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=3661 tested=39160 groups=4169 indirect=336 occlusion_tested=302 occlusion_hidden=298 inst_ktris=1367 inst_hidden_ktris=890 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=305 mega_batches=1714 mega_draws=103 mega_prepass_draws=133
+  changes               parts=252 bytes=73672 full=false touched=185 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=7 lod_list_bytes=1520 poses=6 pose_bytes=15232
+  rebuilds              none
+HITCH work=37.4ms wall=21.9ms frame=6431 fps=43  phases update=2.1 anim=3.0 sync=2.3 render=16.5
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 30.0ms for the frame before to be drawn
+  main thread on CPU: from update 2.1ms, from the ticks 2.4ms, from sync 1.6ms, the drawing thread in render 10.4ms
+  all the game's threads on CPUs: 67.0ms (1.8 cores busy); the machine, every program, over the last second: 25% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 14.4, world.prepass_ao 5.1, world.shadows 3.4, prepass.unseen 2.9, shadows.record 2.3, prepass.first 1.8, tick.animations 1.7, world.main_pass 1.1, ground.scan 1.1
+  gpu_sync       2.3ms  mesh_new=0 rebuild=0 inst=114 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=6 entities=45632 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      16.5ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=3588 tested=35188 groups=4043 indirect=263 occlusion_tested=287 occlusion_hidden=283 inst_ktris=1461 inst_hidden_ktris=987 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=305 mega_batches=1714 mega_draws=103 mega_prepass_draws=136
+  changes               parts=214 bytes=62976 full=false touched=154 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=0 lod_list_bytes=0 poses=6 pose_bytes=15232
+  rebuilds              none
+HITCH work=28.4ms wall=17.0ms frame=6435 fps=43  phases update=1.8 anim=3.7 sync=1.9 render=12.1
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 21.0ms for the frame before to be drawn
+  main thread on CPU: from update 1.8ms, from the ticks 3.3ms, from sync 1.0ms, the drawing thread in render 8.9ms
+  all the game's threads on CPUs: 84.8ms (3.0 cores busy); the machine, every program, over the last second: 25% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 9.8, world.shadows 3.6, world.crowd 2.4, tick.lods 1.9, shadows.views 1.8, tick.animations 1.2, world.prepass_ao 1.2
+  gpu_sync       1.9ms  mesh_new=0 rebuild=0 inst=88 batches=10976 batch_rewrites=0 batch_partial=54 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=5 entities=45632 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      12.1ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=3696 tested=39876 groups=4213 indirect=377 occlusion_tested=284 occlusion_hidden=280 inst_ktris=1482 inst_hidden_ktris=1009 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=305 mega_batches=1711 mega_draws=103 mega_prepass_draws=136
+  changes               parts=190 bytes=55016 full=false touched=131 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=0 lod_list_bytes=0 poses=5 pose_bytes=14080
+  rebuilds              none
+HITCH work=36.5ms wall=14.7ms frame=6445 fps=43  phases update=2.1 anim=8.8 sync=2.1 render=16.2
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 23.4ms for the frame before to be drawn
+  main thread on CPU: from update 2.2ms, from the ticks 3.6ms, from sync 1.3ms, the drawing thread in render 10.5ms
+  all the game's threads on CPUs: 122.0ms (3.3 cores busy); the machine, every program, over the last second: 41% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 13.7, world.shadows 7.3, tick.lods 5.2, shadows.views 4.4, tick.animations 2.8, ground.scan 2.2, world.prepass_ao 1.9, world.crowd 1.5, world.main_pass 1.4, prepass.first 1.2, shadows.record 1.1, shadows.select 1.0
+  gpu_sync       2.1ms  mesh_new=0 rebuild=0 inst=134 batches=10976 batch_rewrites=0 batch_partial=59 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=4 entities=45632 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      16.2ms  shadow_atlas=false cascades=3 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=5232 tested=40749 groups=5740 indirect=1907 occlusion_tested=284 occlusion_hidden=280 inst_ktris=1559 inst_hidden_ktris=1086 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=305 mega_batches=1714 mega_draws=103 mega_prepass_draws=138
+  changes               parts=242 bytes=69832 full=false touched=179 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=5 lod_list_bytes=1760 poses=4 pose_bytes=12928
+  rebuilds              none
+HITCH work=26.4ms wall=18.3ms frame=6448 fps=50  phases update=1.9 anim=3.2 sync=2.0 render=20.2
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 19.4ms for the frame before to be drawn
+  main thread on CPU: from update 1.9ms, from the ticks 2.6ms, from sync 1.4ms, the drawing thread in render 11.7ms
+  all the game's threads on CPUs: 77.3ms (2.9 cores busy); the machine, every program, over the last second: 41% busy
+  frame threads: the main thread waited 2.0ms for parts in progress; the slowest part took 2.6ms, 1.1ms of it on a CPU
+  hud: frames and bars   0.6ms
+  engine       render.world 17.6, world.shadows 7.3, world.gi 3.6, shadows.bundles 2.4, world.prepass_ao 1.9, shadows.views 1.7, shadows.record 1.7, world.crowd 1.5, tick.animations 1.4, prepass.unseen 1.3, tick.lods 1.1, ground.scan 1.0
+  gpu_sync       2.0ms  mesh_new=0 rebuild=0 inst=96 batches=10976 batch_rewrites=0 batch_partial=60 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=10 entities=45632 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      20.2ms  shadow_atlas=false cascades=2 cache_hits=1 cache_skips=0 cache_fills=1 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4120 tested=37969 groups=4604 indirect=801 occlusion_tested=285 occlusion_hidden=281 inst_ktris=1627 inst_hidden_ktris=1153 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=305 mega_batches=1711 mega_draws=103 mega_prepass_draws=140
+  changes               parts=215 bytes=80872 full=false touched=145 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=6 lod_list_bytes=1360 poses=10 pose_bytes=34432
+  rebuilds              none
+HITCH work=30.5ms wall=22.7ms frame=6450 fps=50  phases update=2.2 anim=7.7 sync=2.0 render=25.6
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 18.6ms for the frame before to be drawn
+  main thread on CPU: from update 2.0ms, from the ticks 5.5ms, from sync 1.6ms, the drawing thread in render 11.7ms
+  all the game's threads on CPUs: 77.1ms (2.5 cores busy); the machine, every program, over the last second: 41% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 20.8, world.shadows 9.1, tick.lods 5.5, world.crowd 4.5, shadows.views 3.3, shadows.record 2.5, shadows.bundles 2.3, render.particles_fx 2.3, world.prepass_ao 1.5, render.submit_scene 1.4, tick.animations 1.4, world.collect_draws 1.4, draws.mega 1.1, ground.scan 1.0
+  gpu_sync       2.0ms  mesh_new=0 rebuild=0 inst=155 batches=10976 batch_rewrites=0 batch_partial=66 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=10 entities=45632 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      25.6ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=4287 tested=41842 groups=4822 indirect=966 occlusion_tested=284 occlusion_hidden=280 inst_ktris=1634 inst_hidden_ktris=1159 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=305 mega_batches=1712 mega_draws=103 mega_prepass_draws=140
+  changes               parts=280 bytes=98736 full=false touched=204 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=12 lod_list_bytes=1760 poses=10 pose_bytes=34432
+  rebuilds              none
+HITCH work=28.3ms wall=30.6ms frame=6451 fps=50  phases update=2.7 anim=6.3 sync=2.6 render=12.5
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 16.6ms for the frame before to be drawn
+  main thread on CPU: from update 2.3ms, from the ticks 4.0ms, from sync 1.6ms, the drawing thread in render 9.0ms
+  all the game's threads on CPUs: 105.9ms (3.7 cores busy); the machine, every program, over the last second: 41% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 10.4, world.shadows 4.4, tick.animations 3.1, shadows.record 2.5, tick.lods 2.0, ground.scan 1.8, world.prepass_ao 1.3, shadows.views 1.1, tick.physics 1.0, world.collect_draws 1.0
+  gpu_sync       2.6ms  mesh_new=0 rebuild=0 inst=169 batches=10976 batch_rewrites=0 batch_partial=70 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=4 entities=45632 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      12.5ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=4016 tested=38366 groups=4507 indirect=695 occlusion_tested=284 occlusion_hidden=280 inst_ktris=1664 inst_hidden_ktris=1190 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=305 mega_batches=1712 mega_draws=103 mega_prepass_draws=140
+  changes               parts=292 bytes=81776 full=false touched=218 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=16 lod_list_bytes=2160 poses=4 pose_bytes=12928
+  rebuilds              none
+HITCH work=29.0ms wall=16.0ms frame=6453 fps=50  phases update=2.5 anim=14.8 sync=3.6 render=21.0
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 8.1ms for the frame before to be drawn
+  main thread on CPU: from update 1.9ms, from the ticks 9.3ms, from sync 3.1ms, the drawing thread in render 11.0ms
+  all the game's threads on CPUs: 120.6ms (4.2 cores busy); the machine, every program, over the last second: 41% busy
+  frame threads: the main thread waited 2.0ms for parts in progress; the slowest part took 2.5ms, 1.3ms of it on a CPU
+  hud: frames and bars   0.6ms
+  engine       render.world 17.0, tick.lods 10.9, world.shadows 8.0, world.prepass_ao 4.3, prepass.unseen 3.3, shadows.views 3.2, shadows.bundles 2.9, tick.animations 2.1, sync.touched 2.1, world.main_pass 1.9, render.particles_fx 1.8, shadows.record 1.0, tick.water 1.0
+  gpu_sync       3.6ms  mesh_new=0 rebuild=0 inst=165 batches=10976 batch_rewrites=0 batch_partial=300 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=4 entities=45632 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      21.0ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=5370 tested=40032 groups=5841 indirect=2222 occlusion_tested=286 occlusion_hidden=282 inst_ktris=1675 inst_hidden_ktris=1201 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=298 mega_batches=1622 mega_draws=96 mega_prepass_draws=124
+  changes               parts=701 bytes=157400 full=false touched=397 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=246 lod_list_bytes=24800 poses=4 pose_bytes=12928
+  rebuilds              none
+HITCH work=25.0ms wall=27.3ms frame=6454 fps=50  phases update=3.2 anim=3.3 sync=4.0 render=35.5
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 14.5ms for the frame before to be drawn
+  main thread on CPU: from update 3.1ms, from the ticks 2.6ms, from sync 1.5ms, the drawing thread in render 12.1ms
+  all the game's threads on CPUs: 113.8ms (4.5 cores busy); the machine, every program, over the last second: 41% busy
+  frame threads: the main thread waited 1.0ms for parts in progress; the slowest part took 3.8ms, 0.8ms of it on a CPU
+  hud: frames and bars   0.9ms
+  engine       render.world 33.2, world.shadows 21.9, shadows.bundles 8.7, shadows.views 6.3, shadows.record 3.9, world.prepass_ao 2.8, sync.water 2.4, prepass.first 1.9, world.collect_draws 1.9, world.crowd 1.7, draws.mega 1.7, tick.animations 1.5, shadows.scene 1.5, render.post_ui 1.1, ground.scan 1.1
+  gpu_sync       4.0ms  mesh_new=0 rebuild=0 inst=105 batches=10976 batch_rewrites=0 batch_partial=56 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=10 entities=45632 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      35.5ms  shadow_atlas=false cascades=2 cache_hits=1 cache_skips=0 cache_fills=0 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=3901 tested=32620 groups=4296 indirect=757 occlusion_tested=287 occlusion_hidden=283 inst_ktris=1541 inst_hidden_ktris=1129 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=298 mega_batches=1620 mega_draws=96 mega_prepass_draws=124
+  changes               parts=216 bytes=81232 full=false touched=150 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=2 lod_list_bytes=240 poses=10 pose_bytes=34432
+  rebuilds              none
+HITCH work=40.4ms wall=24.7ms frame=6455 fps=50  phases update=2.2 anim=16.9 sync=4.9 render=20.3
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 16.4ms for the frame before to be drawn
+  main thread on CPU: from update 2.2ms, from the ticks 8.4ms, from sync 3.4ms, the drawing thread in render 14.8ms
+  all the game's threads on CPUs: 204.6ms (5.1 cores busy); the machine, every program, over the last second: 41% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 16.8, tick.lods 13.4, world.shadows 6.9, world.collect_draws 3.9, shadows.select 3.4, draws.mega 2.5, sync.touched 1.9, world.prepass_ao 1.7, tick.animations 1.5, tick.physics 1.5, world.main_pass 1.5, render.post_ui 1.5, draws.gpu_scene 1.3, shadows.bundles 1.2, shadows.views 1.2, shadows.record 1.0
+  gpu_sync       4.9ms  mesh_new=0 rebuild=0 inst=113 batches=10976 batch_rewrites=92 batch_partial=58 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=4 entities=45632 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      20.3ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=3790 tested=28498 groups=4127 indirect=648 occlusion_tested=289 occlusion_hidden=285 inst_ktris=1543 inst_hidden_ktris=1131 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=298 mega_batches=1619 mega_draws=96 mega_prepass_draws=116
+  changes               parts=223 bytes=66104 full=false touched=161 spawned=0 despawned=0 remeshed=92 lists=54 list_bytes=2160 lod_lists=4 lod_list_bytes=3360 poses=4 pose_bytes=12928
+  rebuilds              mesh rows, shadow rows, batch layout
+HITCH work=26.8ms wall=23.0ms frame=6460 fps=50  phases update=2.3 anim=8.6 sync=2.1 render=16.6
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 13.8ms for the frame before to be drawn
+  main thread on CPU: from update 2.3ms, from the ticks 5.9ms, from sync 1.6ms, the drawing thread in render 10.9ms
+  all the game's threads on CPUs: 102.5ms (3.8 cores busy); the machine, every program, over the last second: 41% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 13.7, tick.lods 6.5, world.gi 4.5, world.shadows 3.8, shadows.record 2.2, world.prepass_ao 1.7, tick.animations 1.3, render.submit_scene 1.1, prepass.unseen 1.1
+  gpu_sync       2.1ms  mesh_new=0 rebuild=0 inst=110 batches=10976 batch_rewrites=0 batch_partial=68 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=10 entities=45632 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      16.6ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=3345 tested=32064 groups=3740 indirect=201 occlusion_tested=306 occlusion_hidden=302 inst_ktris=1564 inst_hidden_ktris=1154 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=298 mega_batches=1620 mega_draws=96 mega_prepass_draws=116
+  changes               parts=237 bytes=89816 full=false touched=159 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=14 lod_list_bytes=6160 poses=10 pose_bytes=34432
+  rebuilds              none
+HITCH work=29.3ms wall=16.8ms frame=6463 fps=50  phases update=2.0 anim=3.4 sync=1.7 render=11.9
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 22.2ms for the frame before to be drawn
+  main thread on CPU: from update 2.0ms, from the ticks 2.7ms, from sync 1.2ms, the drawing thread in render 9.0ms
+  all the game's threads on CPUs: 63.7ms (2.2 cores busy); the machine, every program, over the last second: 41% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 9.6, world.shadows 4.9, shadows.views 2.9, tick.animations 1.5, world.prepass_ao 1.4, tick.lods 1.2, world.crowd 1.1, ground.scan 1.1
+  gpu_sync       1.7ms  mesh_new=0 rebuild=0 inst=136 batches=10976 batch_rewrites=0 batch_partial=62 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=4 entities=45632 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      11.9ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=3347 tested=31845 groups=3739 indirect=197 occlusion_tested=327 occlusion_hidden=323 inst_ktris=1574 inst_hidden_ktris=1165 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=298 mega_batches=1623 mega_draws=96 mega_prepass_draws=118
+  changes               parts=250 bytes=74992 full=false touched=184 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=8 lod_list_bytes=5440 poses=4 pose_bytes=12928
+  rebuilds              none
+HITCH work=32.3ms wall=14.1ms frame=6465 fps=50  phases update=1.9 anim=10.0 sync=2.7 render=15.4
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 17.6ms for the frame before to be drawn
+  main thread on CPU: from update 2.0ms, from the ticks 5.1ms, from sync 1.8ms, the drawing thread in render 10.6ms
+  all the game's threads on CPUs: 136.5ms (4.2 cores busy); the machine, every program, over the last second: 41% busy
+  frame threads: the main thread waited 2.4ms for parts in progress; the slowest part took 2.5ms, 1.5ms of it on a CPU
+  hud: frames and bars   0.6ms
+  engine       render.world 13.3, world.shadows 8.0, tick.lods 7.1, shadows.bundles 3.2, shadows.views 2.0, shadows.record 1.6, tick.animations 1.6, world.prepass_ao 1.4, tick.physics 1.0
+  gpu_sync       2.7ms  mesh_new=0 rebuild=0 inst=138 batches=10976 batch_rewrites=0 batch_partial=67 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=4 entities=45632 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      15.4ms  shadow_atlas=false cascades=3 cache_hits=2 cache_skips=0 cache_fills=1 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=4936 tested=39600 groups=5407 indirect=1786 occlusion_tested=332 occlusion_hidden=328 inst_ktris=1587 inst_hidden_ktris=1178 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=298 mega_batches=1623 mega_draws=96 mega_prepass_draws=121
+  changes               parts=258 bytes=75560 full=false touched=187 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=13 lod_list_bytes=5120 poses=4 pose_bytes=12928
+  rebuilds              none
+HITCH work=94.4ms wall=12.6ms frame=6473 fps=44  phases update=2.4 anim=3.8 sync=2.6 render=11.8
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 85.6ms for the frame before to be drawn
+  main thread on CPU: from update 2.4ms, from the ticks 2.6ms, from sync 1.6ms, the drawing thread in render 8.8ms
+  all the game's threads on CPUs: 318.8ms (3.4 cores busy); the machine, every program, over the last second: 41% busy
+  hud: frames and bars   0.8ms
+  engine       render.world 9.9, world.shadows 5.5, shadows.views 2.2, shadows.record 2.1, tick.animations 1.7, world.prepass_ao 1.2, ground.scan 1.2, tick.lods 1.1
+  gpu_sync       2.6ms  mesh_new=0 rebuild=0 inst=93 batches=10976 batch_rewrites=0 batch_partial=62 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=4 entities=45632 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      11.8ms  shadow_atlas=false cascades=3 cache_hits=3 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=3542 tested=38414 groups=4022 indirect=386 occlusion_tested=318 occlusion_hidden=314 inst_ktris=1592 inst_hidden_ktris=1183 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=298 mega_batches=1626 mega_draws=96 mega_prepass_draws=122
+  changes               parts=207 bytes=61784 full=false touched=141 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=8 lod_list_bytes=4960 poses=4 pose_bytes=12928
+  rebuilds              none
+HITCH work=42.3ms wall=95.2ms frame=6475 fps=44  phases update=3.3 anim=21.6 sync=2.8 render=18.6
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 14.6ms for the frame before to be drawn
+  main thread on CPU: from update 3.3ms, from the ticks 6.6ms, from sync 1.6ms, the drawing thread in render 10.2ms
+  all the game's threads on CPUs: 214.2ms (5.1 cores busy); the machine, every program, over the last second: 41% busy
+  frame threads: the main thread waited 1.2ms for parts in progress; the slowest part took 1.7ms, 0.4ms of it on a CPU
+  hud: frames and bars   0.9ms
+  engine       tick.lods 15.7, render.world 15.6, world.shadows 8.5, shadows.views 4.0, tick.physics 3.2, world.prepass_ao 2.7, shadows.bundles 2.5, tick.animations 2.3, ground.scan 1.7, prepass.unseen 1.6, world.crowd 1.1
+  gpu_sync       2.8ms  mesh_new=0 rebuild=0 inst=122 batches=10976 batch_rewrites=0 batch_partial=88 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=3 entities=45632 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      18.6ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=2 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=3825 tested=30293 groups=4188 indirect=704 occlusion_tested=320 occlusion_hidden=316 inst_ktris=1593 inst_hidden_ktris=1184 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=298 mega_batches=1626 mega_draws=96 mega_prepass_draws=124
+  changes               parts=272 bytes=76584 full=false touched=181 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=34 lod_list_bytes=11120 poses=3 pose_bytes=9728
+  rebuilds              none
+HITCH work=26.8ms wall=15.5ms frame=6480 fps=44  phases update=1.9 anim=10.0 sync=2.3 render=13.1
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 12.6ms for the frame before to be drawn
+  main thread on CPU: from update 1.9ms, from the ticks 6.5ms, from sync 1.6ms, the drawing thread in render 9.0ms
+  all the game's threads on CPUs: 83.1ms (3.1 cores busy); the machine, every program, over the last second: 41% busy
+  hud: frames and bars   0.6ms
+  engine       render.world 10.7, tick.lods 7.0, world.shadows 6.4, shadows.views 3.1, tick.animations 2.0, world.prepass_ao 1.4, ground.scan 1.3, shadows.record 1.3, shadows.bundles 1.2
+  gpu_sync       2.3ms  mesh_new=0 rebuild=0 inst=98 batches=10976 batch_rewrites=0 batch_partial=63 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=45632 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      13.1ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=3421 tested=37961 groups=3891 indirect=263 occlusion_tested=319 occlusion_hidden=315 inst_ktris=1587 inst_hidden_ktris=1142 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=298 mega_batches=1627 mega_draws=96 mega_prepass_draws=126
+  changes               parts=220 bytes=84480 full=false touched=148 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=9 lod_list_bytes=7280 poses=9 pose_bytes=31232
+  rebuilds              none
+HITCH work=33.5ms wall=13.7ms frame=6485 fps=44  phases update=2.4 anim=6.4 sync=1.9 render=14.6
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 22.7ms for the frame before to be drawn
+  main thread on CPU: from update 2.3ms, from the ticks 4.8ms, from sync 1.2ms, the drawing thread in render 9.6ms
+  all the game's threads on CPUs: 104.3ms (3.1 cores busy); the machine, every program, over the last second: 41% busy
+  frame threads: the main thread waited 1.1ms for parts in progress; the slowest part took 2.1ms, 1.3ms of it on a CPU
+  hud: frames and bars   0.6ms
+  engine       render.world 12.4, world.shadows 8.1, tick.lods 4.4, shadows.bundles 3.4, shadows.views 2.2, world.prepass_ao 1.6, tick.animations 1.3, shadows.record 1.3, ground.scan 1.0
+  gpu_sync       1.9ms  mesh_new=0 rebuild=0 inst=106 batches=10976 batch_rewrites=0 batch_partial=60 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=3 entities=45632 animated=34 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      14.6ms  shadow_atlas=false cascades=3 cache_hits=1 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=5259 tested=35584 groups=5673 indirect=2103 occlusion_tested=327 occlusion_hidden=323 inst_ktris=1588 inst_hidden_ktris=1143 render_scale=80% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=298 mega_batches=1626 mega_draws=96 mega_prepass_draws=126
+  changes               parts=215 bytes=60400 full=false touched=152 spawned=0 despawned=0 remeshed=0 lists=54 list_bytes=2160 lod_lists=6 lod_list_bytes=3520 poses=3 pose_bytes=9728
+  rebuilds              none
+MEMORY frame=6840 time_s=53.3 feet=(2360.0,187.3,-7135.0) entities=9102 animated=23 lod_sets=3770 textures=601 lamps=1414 decals=17 custom_materials=44 crowd_agents=46 bodies=195 sound_voices=3 gpu_meshes=9067 gpu_batches=6944 gpu_textures=76 gpu_materials=601 gpu_table_slots=602 gpu_skinned=23 gpu_skinned_models=5 gpu_character_maps=84 gpu_custom_materials=44 gpu_geometry_pages=208 gpu_mesh_mib=913 gpu_texture_mib=338 gpu_character_mib=73 gpu_compact_models=2 gpu_character_map_mib=34 gpu_ground_layer_mib=397 gpu_allocated_mib=0 gpu_geometry_mib=607 gpu_pages_live_mib=0 gpu_instance_mib=305 vram_used_mib=3043 vram_budget_mib=11175 gpu_buffer_mib=1290 gpu_all_texture_mib=1174 gpu_memory_blocks=179 town_pressure=0 town_posts=1 town_actors=0 vram_pressure=Normal texture_mip_drop=0 lod_bias=0.35 render_scale=0.80 process_mib=7813 process_peak_mib=8971 in_ram_mib=4359 heap_mib=2099 ram_free_mib=10196 commit_free_mib=7002 fps=52.9 p99_ms=84.9 longest_ms=415.7
+MEMORY frame=8880 time_s=68.3 feet=(2360.0,187.3,-7135.0) entities=32406 animated=23 lod_sets=13831 textures=615 lamps=1501 decals=17 custom_materials=44 crowd_agents=46 bodies=568 sound_voices=3 gpu_meshes=9523 gpu_batches=7013 gpu_textures=76 gpu_materials=615 gpu_table_slots=616 gpu_skinned=23 gpu_skinned_models=5 gpu_character_maps=84 gpu_custom_materials=44 gpu_geometry_pages=242 gpu_mesh_mib=970 gpu_texture_mib=346 gpu_character_mib=72 gpu_compact_models=2 gpu_character_map_mib=34 gpu_ground_layer_mib=397 gpu_allocated_mib=0 gpu_geometry_mib=664 gpu_pages_live_mib=0 gpu_instance_mib=305 vram_used_mib=3063 vram_budget_mib=11175 gpu_buffer_mib=1357 gpu_all_texture_mib=1183 gpu_memory_blocks=185 town_pressure=0 town_posts=2 town_actors=0 vram_pressure=Normal texture_mip_drop=0 lod_bias=0.35 render_scale=0.80 process_mib=7910 process_peak_mib=8971 in_ram_mib=4621 heap_mib=2126 ram_free_mib=9945 commit_free_mib=6945 fps=135.3 p99_ms=23.9 longest_ms=52.6

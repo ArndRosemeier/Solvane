@@ -1,0 +1,367 @@
+== stdout ==
+solvane: muted (a test run; SOLVANE_MUTE=0 to hear it)
+== stderr ==
+solvane: memory: process 3 MiB (peak 3, in RAM 9, Rust heap 0), system RAM 14479 of 31907 MiB free, commit 14831 of 52387 MiB free
+solvane: start-up continent 4206 ms (at 4.2 s)
+solvane: start-up world life 2445 ms (at 6.7 s)
+solvane: start-up the land and its life 10667 ms (at 17.4 s)
+solvane: prepared 1769 fixed camps (868 planned fixed, 936 habitat pockets); overland cells stream on demand
+solvane: start-up creature models 888 ms (at 18.2 s)
+solvane: start-up start spot 104 ms (at 18.4 s)
+solvane: population bubble filled around start (113 cells, 171 camps)
+solvane: player metahuman with 59 combat clips baked in 0.1 s
+solvane: start-up the rest of the play 1192 ms (at 19.5 s)
+solvane: start-up land complete 4702 ms (at 24.3 s)
+solvane: memory grew: process 6197 MiB (peak 7684, in RAM 5074, Rust heap 3598), system RAM 9589 of 31907 MiB free, commit 8613 of 52387 MiB free; world: 0 entities, 0 animated, 0 lod sets, 0 textures, 0 bodies; video memory 0 of 0 MiB (meshes 0, textures 0, characters 0, ground 0, geometry pages 0)
+solvane: memory: process 6260 MiB (peak 7684, in RAM 5272, Rust heap 3698), system RAM 9404 of 31907 MiB free, commit 8549 of 52387 MiB free
+solvane: 3 looks of cliff_bandit_bowman dressed in 15.8 s
+solvane: 3 looks of cliff_bandit_cutthroat dressed in 13.0 s
+solvane: 3 looks of cinderwick_town_guard dressed in 22.8 s
+solvane: 3 looks of cliff_bandit_footpad dressed in 4.6 s
+solvane: drew the town cinderwick
+solvane: memory grew: process 8792 MiB (peak 8792, in RAM 6366, Rust heap 4444), system RAM 8219 of 31907 MiB free, commit 5986 of 52387 MiB free; world: 0 entities, 0 animated, 0 lod sets, 0 textures, 0 bodies; video memory 0 of 0 MiB (meshes 0, textures 0, characters 0, ground 0, geometry pages 0)
+solvane: memory: process 8874 MiB (peak 8879, in RAM 6449, Rust heap 4455), system RAM 8144 of 31907 MiB free, commit 5914 of 52387 MiB free
+solvane: drew the town solkara
+solvane: furnished the dungeon underways
+solvane: furnished the dungeon cinderwick_under_vaults
+solvane: start-up world dressed 44256 ms (at 68.5 s)
+solvane: start-up control 254 ms (at 68.8 s)
+solvane: loading
+waited 68.8 s
+phase Drawing the map                -0.00 to   18.20   18.20 s
+phase Calling the companions         18.20 to   18.31    0.10 s
+phase Finding your place             18.31 to   21.33    3.02 s
+phase Laying the ground              21.33 to   24.14    2.80 s
+phase Setting stone on stone         24.14 to   46.62   22.48 s
+phase Pitching the camps             46.62 to   46.64    0.02 s
+phase Lighting the wonders           46.64 to   46.92    0.28 s
+phase Raising the towns              46.92 to   64.93   18.00 s
+phase Furnishing the dungeons        64.93 to   68.61    3.68 s
+phase Opening the view               68.61 to   68.75    0.15 s
+work  creatures                       0.00 to    0.73    0.73 s
+work  trees and rocks                 0.00 to    4.38    4.38 s
+work  land: continent                 0.05 to    4.21    4.16 s
+work  props of the land               4.20 to    9.88    5.68 s
+work  land: pockets, encounters       4.21 to    4.32    0.10 s
+work  land: world life                4.32 to    6.66    2.34 s
+work  land: habitat pockets           6.66 to    6.72    0.07 s
+work  land: built plans               6.72 to   15.95    9.22 s
+work  built sites planned             6.72 to   15.95    9.22 s
+work  land: fronts                   15.95 to   15.95    0.00 s
+work  land: overland guidelines      15.95 to   15.95    0.00 s
+work  land: camp plans               15.95 to   16.07    0.13 s
+work  land: treasure                 16.07 to   17.32    1.24 s
+work  land: dungeon looks            17.33 to   17.74    0.42 s
+work  land pieces: wait for the wares   17.75 to   17.75    0.00 s
+work  ground pictures                17.75 to   19.38    1.62 s
+work  land pieces: bridges           17.75 to   17.78    0.03 s
+work  land pieces: monuments         17.78 to   19.91    2.13 s
+work  wonders                        17.91 to   20.19    2.28 s
+work  places                         17.93 to   18.03    0.11 s
+work  camps                          17.93 to   18.99    1.06 s
+work  start town plan                17.93 to   18.14    0.21 s
+work  camps and wildlife             18.03 to   18.21    0.18 s
+work  (waits for the creatures)      18.20 to   18.20    0.00 s
+work  light and region tables        18.21 to   18.21    0.00 s
+work  books and quests               18.21 to   18.23    0.01 s
+work  gate and start spots           18.23 to   18.31    0.08 s
+work  shot starts                    18.31 to   18.31    0.00 s
+work  start place                    18.31 to   18.32    0.01 s
+work  character joins                18.32 to   18.36    0.04 s
+work  player body and UI             18.36 to   19.32    0.96 s
+work  outfit                         19.31 to   40.67   21.36 s
+work  map                            19.32 to   19.45    0.14 s
+work  co-op                          19.45 to   19.45    0.00 s
+work  party, sounds and HUD          19.45 to   19.50    0.05 s
+work  town 8                         19.51 to   41.43   21.92 s
+work  land pieces: figures, signposts, ground pictures   19.91 to   19.91    0.00 s
+work  ground from the disk           21.31 to   21.31    0.00 s
+work  townsfolk cinderwick           22.48 to   68.75   46.27 s  still going
+work  humanoids cliff_bandit_bowman   22.48 to   38.26   15.78 s
+work  humanoids cinderwick_town_guard   22.48 to   45.30   22.82 s
+work  humanoids cliff_bandit_cutthroat   22.48 to   35.46   12.99 s
+work  humanoids cliff_bandit_footpad   40.92 to   45.50    4.58 s
+work  town 9                         46.58 to   50.27    3.69 s
+work  dungeon underways              46.64 to   52.81    6.16 s
+work  props of the dungeon           46.64 to   48.83    2.19 s
+work  dungeon cinderwick_under_vaults   64.93 to   66.77    1.84 s
+work  props of the dungeon           64.93 to   65.45    0.52 s
+
+solvane: put down at -1707 3319: waiting for the land there
+solvane: memory grew: process 10306 MiB (peak 10327, in RAM 6595, Rust heap 4093), system RAM 7958 of 31907 MiB free, commit 4488 of 52387 MiB free; world: 0 entities, 0 animated, 0 lod sets, 0 textures, 0 bodies; video memory 0 of 0 MiB (meshes 0, textures 0, characters 0, ground 0, geometry pages 0)
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-420.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-422.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-424.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-426.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-428.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-430.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-432.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-434.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-436.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-438.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-440.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-442.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-444.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-446.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-448.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-450.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-452.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-454.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-456.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-458.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-460.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-462.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-464.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-466.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-468.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-470.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-472.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-474.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-476.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-478.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-480.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-482.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-484.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-486.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-488.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-490.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-492.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-494.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-496.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-498.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-500.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-502.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-504.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-506.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-508.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-510.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-512.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-514.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-516.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-518.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-520.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-522.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-524.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-526.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-528.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-530.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-532.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-534.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-536.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-538.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-540.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-542.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-544.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-546.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-548.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-550.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-552.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-554.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-556.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-558.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-560.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-562.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-564.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-566.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-568.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-570.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-572.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-574.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-576.png
+solvane: memory: process 9897 MiB (peak 10534, in RAM 6363, Rust heap 3465), system RAM 7874 of 31907 MiB free, commit 4809 of 52387 MiB free
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-578.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-580.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-582.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-584.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-586.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-588.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-590.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-592.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-594.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-596.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-598.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-600.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-602.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-604.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-606.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-608.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-610.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-612.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-614.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-616.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-618.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-620.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-622.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-624.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-626.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-628.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-630.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-632.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-634.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-636.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-638.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-640.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-642.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-644.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-646.png
+solvane: put down at 2360 -7135: waiting for the land there
+solvane: through a doorway to 2360 -7135
+solvane: furnished the dungeon sky_roost_of_vaelryx
+solvane: the town cinderwick left the world, by 12.7 s
+solvane: memory: process 9143 MiB (peak 10534, in RAM 5956, Rust heap 3067), system RAM 8368 of 31907 MiB free, commit 5615 of 52387 MiB free
+solvane: the town solkara left the world, by 14.0 s
+solvane: 3 looks of brood_wind_caller dressed in 13.8 s
+solvane: 3 looks of brood_warden dressed in 15.6 s
+solvane: 3 looks of kraghold_exile dressed in 20.8 s
+solvane: 3 looks of thane_horn_singer dressed in 17.0 s
+solvane: 56.4 s inside the picture sky_roost_of_vaelryx
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-648.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-650.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-652.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-654.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-656.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-658.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-660.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-662.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-664.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-666.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-668.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-670.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-672.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-674.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-676.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-678.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-680.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-682.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-684.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-686.png
+solvane: memory: process 7990 MiB (peak 10534, in RAM 4976, Rust heap 2091), system RAM 9682 of 31907 MiB free, commit 6994 of 52387 MiB free
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-688.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-690.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-692.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-694.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-696.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-698.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-700.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-702.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-704.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-706.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-708.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-710.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-712.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-714.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-716.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-718.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-720.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-722.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-724.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-726.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-728.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-730.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-732.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-734.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-736.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-738.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-740.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-742.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-744.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-746.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-748.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-750.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-752.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-754.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-756.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-758.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-760.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-762.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-764.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-766.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-768.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-770.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-772.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-774.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-776.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-778.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-780.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-782.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-784.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-786.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-788.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-790.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-792.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-794.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-796.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-798.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-800.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-802.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-804.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-806.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-808.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-810.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-812.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-814.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-816.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-818.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-820.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-822.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-824.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-826.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-828.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-830.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-832.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-834.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-836.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-838.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-840.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-842.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-844.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-846.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-848.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-850.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-852.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-854.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-856.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-858.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-860.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-862.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-864.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-866.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-868.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-870.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-872.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-874.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-876.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-878.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-880.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-882.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-884.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-886.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-888.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-890.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-892.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-894.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-896.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-898.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-900.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-902.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-904.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-906.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-908.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-910.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-912.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-914.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-916.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-918.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-920.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-922.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-924.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-926.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-928.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-930.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-932.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-934.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-936.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-938.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\shot-940.png
+wrote screenshot C:\Projekte\Solvane-paintings\trial-out\screenshot.png
+verify: PASSED after 1000 frames (8 checks); report C:\Projekte\Solvane-paintings\trial-out\report.json
