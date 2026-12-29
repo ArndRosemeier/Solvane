@@ -314,6 +314,7 @@ impl Fight<'_> {
                 absorb_left: s.absorb_left,
                 proc_ready: old.map_or_else(Vec::new, |o| o.proc_ready.clone()),
                 applied_at: old.map_or(self.t, |o| o.applied_at),
+                control: None, // Only the host rolls breaks.
             });
         }
         let cast = match &m.cast {
@@ -369,8 +370,6 @@ impl Fight<'_> {
                 u.charmed = Some(super::Charmed {
                     side: u.side,
                     team: u.team,
-                    break_chance: 0.0,
-                    check_at: f32::INFINITY,
                 });
                 u.side = side;
                 u.team = team;

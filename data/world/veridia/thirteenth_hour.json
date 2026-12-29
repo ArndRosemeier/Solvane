@@ -1,0 +1,69 @@
+{
+ "anchor": [-164, 88, 42],
+ "decks": {
+  "rotunda":[0,0,0,18,18], "landing":[0,0,48,6,6],
+  "west_lip":[-16,0,48,6,6], "east_lip":[16,0,48,6,6],
+  "kitchen":[0,0,90,17,17], "flour":[-54,-12,90,5,5],
+  "pantry_door":[-54,-12,116,5,5], "pantry":[-100,-12,116,26,18],
+  "garden":[-84,0,0,17,17], "hedge":[-84,0,36,5,5], "roses":[-128,0,36,18,18],
+  "linen":[84,0,0,15,15], "wardrobe":[84,15,66,5,5], "suite":[122,15,66,14,14],
+  "dressing_door":[84,0,-36,5,5], "dressing":[127,0,-36,16,16],
+  "first_foot":[0,0,-33,6,6], "first_lip":[0,36,-33,6,6],
+  "gallery":[0,36,0,18,18], "clock_foot":[0,36,33,6,6], "clock_lip":[0,72,33,6,6],
+  "west_bridge":[-72,36,0,6,6], "east_bridge":[72,36,0,6,6],
+  "library":[-72,36,-84,14,14], "laboratory":[72,36,-84,14,14],
+  "archive":[-108,36,-84,5,5], "index":[-108,36,-132,18,18],
+  "lightning":[121,36,-84,5,5], "storm":[121,36,-133,17,17],
+  "winter":[121,36,-36,17,17],
+  "fork":[-43,36,-84,4,4], "first_sun":[-43,42,-120,4,4],
+  "second_sun":[-7,48,-120,4,4], "third_sun":[-7,54,-84,4,4],
+  "highest":[-43,60,-84,4,4], "arc":[-43,60,-48,4,4],
+  "fourth_sun":[-4,48,-48,4,4], "last_sun":[41,36,-48,4,4], "merge":[41,36,-84,4,4],
+  "spoons":[-7,26,-84,4,4], "platter":[-7,16,-120,4,4],
+  "basin":[41,26,-120,4,4], "bowl":[-7,26,-48,5,5],
+  "clock":[0,72,0,18,18], "chime":[0,72,-42,5,5], "pendulum":[50,72,-42,5,5],
+  "drum":[50,72,-102,25,25],
+  "dusk":[-39,78,0,5,5], "night":[-39,92,-47,5,5], "dawn":[0,102,-47,5,5],
+  "crown":[0,112,0,18,18]
+ },
+ "ways":[
+  ["west_lip","landing","east_lip"],["kitchen","landing","rotunda","first_foot"],
+  ["garden","rotunda","linen"],["kitchen","flour","pantry_door","pantry"],
+  ["garden","hedge","roses"],["suite","wardrobe","linen","dressing_door","dressing"],
+  ["first_lip","gallery","clock_foot"],["library","west_bridge","gallery","east_bridge","laboratory"],
+  ["library","archive","index"],["storm","lightning","winter"],["laboratory","lightning"],
+  ["library","fork","first_sun","second_sun","third_sun","highest","arc","fourth_sun","last_sun","merge","laboratory"],
+  ["fork","spoons","platter","basin","merge"],["spoons","bowl"],
+  ["clock_lip","clock","chime","pendulum","drum"],["clock","dusk","night","dawn","crown"]
+ ],
+ "wells":[["West Supper Well",null,"west_lip"],["East Supper Well",null,"east_lip"],["The Reading Light","first_foot","first_lip"],["The Minute Hand","clock_foot","clock_lip"]],
+ "rooms":{
+  "rotunda":"The Thirteenth Hour","kitchen":"Butterwick's Kitchen","pantry":"The Proving Room  /  6-9",
+  "garden":"The Conservatory","roses":"The Rose Bed  /  16-18","linen":"Guest Linen","suite":"Yesterday's Suite",
+  "dressing":"The Dressing Room  /  23","gallery":"The Second Gallery","library":"Lending Library",
+  "laboratory":"Office of Fine Weather","index":"Collections  /  32","storm":"Thunder  /  44","winter":"Winter  /  50",
+  "clock":"The Last Minute","drum":"The Hour Unbound  /  60","crown":"Supper"
+ },
+ "residents":[
+  ["pella_butterwick","kitchen",-3.63,5.86,262],["th_steward","rotunda",-5,6,35],["th_footman","kitchen",-5.02,6.49,301],
+  ["th_gardener","garden",3,6,0],["th_baker","kitchen",6,4,200],["th_florist","garden",-6,-4,15],
+  ["th_porter","landing",3,-3,120],["th_housekeeper","linen",-4,5,285],["th_accountant","laboratory",-4,4,320],
+  ["th_usher","clock",-4,6,330],["th_archivist","library",-4,5,300],
+  ["th_guest","suite",4,1,180],["theodric_vellorian","crown",-2.35,-3,9]
+ ],
+ "encounters":[
+  ["pantry",-8,-9,"th_doughling",6],["pantry",15,7,"th_doughling",6],["pantry",-18,10,"th_souffle",9],
+  ["roses",-8,-7,"th_root",16],["roses",8,8,"th_briar",18],
+  ["dressing",4,-6,"th_valet",23],["dressing",-4,9,"th_valet",23],
+  ["index",0,-6,"th_index",32],["storm",0,-4,"th_thunder",44],["winter",0,4,"th_winter",50],
+  ["drum",0,-6,"th_hour_unbound",60]
+ ],
+ "clues":[
+  ["thirteenth_hour/bill","linen",6,-4,"Read the bill","Suite Seven. One night, 13 Harvest. Interest waived until tomorrow."],
+  ["thirteenth_hour/ledger","library",-8,-6,"Open the ledger","13 Harvest, year 481. A. Vellorian borrowed A Garden in Winter."],
+  ["thirteenth_hour/volume","library",3,8,"Read the flyleaf","13 Harvest, year 518. Returned by her husband, who asks if she might keep it overnight."],
+  ["thirteenth_hour/bowl","bowl",1,2,"Turn the cold bowl over","For staff use. If you can read this, you have taken the long way."],
+  ["thirteenth_hour/invitation","clock",6,-3,"Unfold the invitation","My dearest Ada, supper at the thirteenth stroke. Come as you are. I shall wait. T."],
+  ["thirteenth_hour/notice","laboratory",6,-6,"Read the singed notice","Cancel winter immediately. T. Vellorian. Cancel the cancellation. T. Vellorian."]
+ ]
+}

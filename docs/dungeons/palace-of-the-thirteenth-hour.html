@@ -1,0 +1,924 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palace of the Thirteenth Hour · Solvane</title>
+<style>
+@font-face{font-family:Cinzel;src:url(../../website/fonts/Cinzel-Medium.ttf)}
+:root{color-scheme:dark;--gold:#e7c68e;--line:#253748;--ink:#09121f;--faint:#95adbf;--paper:#edf1f0}
+*{box-sizing:border-box}
+body{margin:0;background:#08121f;color:var(--paper);font:14px/1.45 "Segoe UI",sans-serif}
+button{color:inherit;background:none;border:0;font:inherit;cursor:pointer;transition:background .16s,color .16s}
+button:hover{background:#ffffff0b;color:white}button:focus-visible,canvas:focus-visible{outline:2px solid #efce94;outline-offset:-2px}
+button svg{width:18px;height:18px;display:block;flex-shrink:0}
+header,.brand,.caps,.modes,nav,nav button,.ruler,.section-head,.mark,.legend,.readout,.links{display:flex;align-items:center}
+header{height:68px;border-bottom:1px solid var(--line);padding:0 30px;justify-content:space-between;background:#0b1522}
+.brand{font:21px Cinzel,Georgia,serif;text-transform:uppercase;letter-spacing:.18em;color:var(--gold);gap:13px}
+.brand svg{height:41px;width:41px}
+.caps,.kicker,.readout,.level,.key,.tag,.micro,.chip{font:11px/1.4 Consolas,"Courier New",monospace;text-transform:uppercase;letter-spacing:.13em}
+.brand .caps{border-left:1px solid #324153;color:var(--faint);padding:5px 0 5px 22px;margin-left:7px}
+.modes,nav{background:#0b1624ed;border:1px solid #314153;border-radius:8px;padding:4px;gap:3px}
+.modes button,nav button,.links button{display:flex;align-items:center;justify-content:center;gap:8px;padding:7px 14px;border-radius:5px;color:#b1c6d6;font-size:13px;font-weight:500;line-height:18px}
+.modes button[aria-pressed=true]{background:#263b4b;color:#f5f7f6;box-shadow:inset 0 0 0 1px #395363}
+main{display:grid;grid-template-columns: minmax(0,1fr) clamp(315px,24vw,380px);height:calc(100dvh - 68px);min-height:625px}
+#stage{isolation:isolate;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 46%,#142c42 0%,#0b1c30 42%,#07111f 82%)}
+#stage:before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(90deg,#709ac009 1px, transparent 1px),linear-gradient(#709ac009 1px, transparent 1px);background-size:45px 45px;mask-image:radial-gradient(ellipse,#000c,#0003)}
+canvas{display:block;width:100%;height:100%;position:absolute;inset:0;outline:none}
+#scene{cursor:grab;touch-action:none}#scene:active{cursor:grabbing}
+#under,#over{pointer-events:none}
+.heading{position:absolute;top:clamp(18px,3.8vh,44px);left:clamp(19px,2.7vw,50px);pointer-events:none;text-shadow:0 2px 6px #060e18}
+.kicker{color:var(--gold);font-size:11px;display:flex;align-items:center;gap:11px}
+.kicker:before{content:"";width:31px;height:1px;background:var(--gold)}
+h1,h2,h3,p{margin:0}
+h1{font:normal clamp(27px,2.52vw,47px)/1.16 Georgia,serif;margin-top:8px;color:#f7f2e7}
+h1 i{font-weight:normal}
+.subtitle{display:flex;gap:11px;align-items:center;margin-top:9px;color:#aac0d1;font-size:13px}
+.subtitle b{width:3px;height:3px;border-radius:50%;background:#7c94a8}
+.tag{position:absolute;right:26px;top:30px;color:#97acbb;font-size:10px}
+nav{position:absolute;bottom:39px;left:50%;transform:translateX(-50%);white-space:nowrap;box-shadow:0 6px 26px #050c1650}
+nav button{padding:9px 10px}nav button[aria-pressed=true]{color:var(--gold);background:#d5b06a11}
+#spin{min-width:91px}
+nav i{height:20px;border-left:1px solid #314456;margin:0 2px}
+.help{position:absolute;bottom:12px;width:100%;text-align:center;pointer-events:none;font-size:12px;color:#8da5ba}
+.readout{position:absolute;left:24px;bottom:39px;color:#91acbf;gap:9px;font-size:10px}
+.ruler{border:1px solid #8ca8ba;border-top:0;width:58px;height:6px;position:relative}
+.ruler:after{content:"";position:absolute;left:50%;bottom:0;height:4px;border-left:1px solid}
+aside{display:flex;flex-direction:column;min-height:0;overflow:auto;background:linear-gradient(160deg,#101e2d,#0b1523);border-left:1px solid var(--line);padding:clamp(18px,3.1vh,40px) clamp(17px,1.8vw,31px) 20px}
+.section-head{justify-content:space-between;margin-bottom:16px}
+h2{font:normal 23px/1.2 Georgia,serif;color:#f7f2e7}
+.micro{font-size:10px;color:#89a2b9}
+#areas{display:grid;gap:3px}
+.area{width:100%;display:flex;align-items:center;gap:13px;padding:0 10px;text-align:left;min-height:clamp(34px,4.65vh,52px);color:#c3d3de;border:1px solid transparent;border-radius:5px}
+.area[aria-pressed=true]{border-color:#bfa67561;background:#bd9d6014;color:#fff4db}
+.area .key{font-size:11px;color:var(--tone);letter-spacing:.04em}
+.area .jewel{width:7px;height:7px;transform:rotate(45deg);background:var(--tone);box-shadow:0 0 10px color-mix(in srgb,var(--tone) 40%,transparent)}
+.area .name{font-size:14px}
+.area .level{margin-left:auto;font-size:11px;letter-spacing:.025em;color:#a6bbce}
+.area .safe{color:#86d3cb;font-size:10px;letter-spacing:.07em}
+.area:first-child{margin-bottom:5px;padding:0 12px;min-height:41px}
+.area:first-child svg{color:var(--gold)}
+.area:first-child .level{color:#cdbb9e}
+#note{margin-top:auto;padding-top:clamp(15px,3vh,36px)}
+.note-body{border-top:1px solid #304153;padding:21px 0 0;position:relative}
+.note-body:before{content:"";position:absolute;top:-3px;left:1px;width:5px;height:5px;transform:rotate(45deg);background:var(--gold)}
+h3{font:normal 22px/1.25 Georgia,serif;margin:7px 0 10px;color:#f1eee8}
+#desc{color:#adc0d0;font-size:14px;line-height:1.55;max-width:45em}
+#sub{margin-top:14px;color:var(--gold);font:italic 15px/1.4 Georgia,serif}
+#kind{color:var(--gold)}
+#pins{position:absolute;inset:0;pointer-events:none}
+.pin{position:absolute;transform:translate(-50%,-50%);border-radius:50%;color:var(--tone);background:#071423ee;box-shadow:0 0 0 3px #07111f8c,0 2px 10px #020508b0;pointer-events:auto;font:12px Consolas,monospace;border:1px solid var(--tone);width:29px;height:29px;padding:0}
+.pin:hover,.pin:focus-visible{background:var(--tone);color:#061323}
+.pin:hover:after,.pin:focus-visible:after{content:attr(aria-label);position:absolute;left:50%;transform:translateX(-50%);top:35px;background:#091725;border:1px solid #415667;padding:6px 10px;color:#fff;white-space:nowrap;border-radius:4px;font:13px "Segoe UI",sans-serif}
+.pin:hover,.pin:focus-visible{z-index:5}
+.glass-info{position:absolute;right:21px;bottom:34px;background:#0a1626e8;border:1px solid #364959;border-radius:6px;padding:10px 12px;color:#c1d8e5;font-size:12px}
+.glass-info strong{display:block;margin-bottom:3px;color:#f1d29f;font-weight:500}
+.glass-info button{display:block;padding:5px 8px;margin-top:6px;border:1px solid #40596c;border-radius:4px;width:100%}
+[hidden]{display:none!important}
+@media(min-width:1051px) and (max-height:770px){aside{padding-top:17px}.section-head{margin-bottom:10px}.area{min-height:33px}#desc{font-size:13px}.note-body{padding-top:13px}#sub{margin-top:8px}#note{padding-top:15px}h3{margin:5px 0}.heading{top:18px}}
+@media(max-width:1120px){.readout,.tag{display:none}.brand .caps{display:none}.glass-info{top:108px;right:12px;bottom:auto}.area{gap:9px}.modes button{padding:7px 11px}}
+@media(max-width:850px){header{height:57px;padding:0 14px}.brand{font-size:16px;gap:7px}.brand svg{width:31px}.modes button{padding:5px 8px;font-size:12px}.modes svg{display:none}main{display:block;height:auto;min-height:0}#stage{height:clamp(470px,74dvh,780px)}.heading{top:18px}aside{border-left:0;border-top:1px solid var(--line);padding:20px}#areas{grid-template-columns:1fr 1fr;gap:2px 8px}.area{padding:0 6px;min-height:39px}.area:first-child{margin-bottom:0}#note{padding-top:14px}.glass-info{font-size:11px;top:auto;bottom:86px}.pin{width:25px;height:25px;font-size:11px}.subtitle{font-size:12px}.help{font-size:11px}nav{bottom:35px}nav button{padding:7px}#spin{min-width:78px}}
+@media(max-width:530px){header{gap:4px;padding:0 10px}.brand{letter-spacing:.1em;font-size:15px}.brand svg{display:none}.modes button{font-size:11px;padding:4px 6px}.kicker{font-size:10px}h1{font-size:clamp(20px,5.75vw,28px)}.subtitle{font-size:11px;gap:8px}.area .key{display:none}.area .name{font-size:12px}.area .level{font-size:9px}.area{gap:6px;padding:0 4px}.area .jewel{width:5px;height:5px}aside{padding:16px 12px}.section-head{margin-bottom:9px}.area:first-child{padding:0 5px}.area:first-child .level{display:none}.area:first-child svg{width:14px}.area:first-child .name{font-size:13px}.glass-info{left:10px;right:auto;display:flex;align-items:center;gap:8px;padding:5px 7px}.glass-info[hidden]{display:none}.glass-info button{margin:0;width:auto}.glass-info strong{margin:0}.glass-info span{display:none}.pin{width:23px;height:23px;font-size:10px}#stage{height:clamp(450px,70dvh,610px)}}
+
+#floors{display:flex;position:absolute;top:21px;right:20px;border:1px solid #354c5f;background:#0a1525ef;border-radius:6px;padding:3px;gap:2px}
+#floors button{padding:6px 11px;font-size:12px;border-radius:4px;color:#bed3e4}
+#floors button[aria-pressed=true]{color:var(--gold);background:#40382f}
+@media(max-width:1250px){#floors{right:50%;transform:translateX(50%);top:auto;bottom:93px;white-space:nowrap}#floors button{padding:5px 9px}}
+@media(max-width:360px){.brand{font-size:12px}.modes{gap:0}.modes button{padding:4px}nav button{padding:6px}.area{gap:4px}}
+
+#stairControls{position:absolute;top:24px;right:24px;display:flex;gap:4px;padding:4px;background:#0a1626e8;border:1px solid #364959;border-radius:7px}
+#stairControls button{font-size:13px;border-radius:4px;padding:7px 10px;color:#dfc4ef}
+#stairControls button[aria-pressed=true]{color:var(--gold);background:#40382f}
+#stairControls button:hover{background:#ffffff19}
+#areas{gap:2px}.area{min-height:clamp(31px,4.24vh,50px)}
+@media(max-width:1210px){#stairControls{top:auto;bottom:93px;right:50%;transform:translateX(50%);white-space:nowrap}#stairControls button{padding:5px 8px;font-size:12px}}
+@media(max-width:850px){.area{min-height:38px}#stairControls{bottom:83px}}
+@media(max-height:770px) and (min-width:851px){.area{min-height:31px}}
+@media(max-width:850px){
+ #stairControls:not([hidden])~.glass-info{top:94px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;gap:8px;padding:4px 8px}
+ #stairControls:not([hidden])~.glass-info button{margin:0;width:auto}
+ #stairControls:not([hidden])~.glass-info span{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><svg viewBox="-25 -25 50 50" fill="none" stroke="currentColor"><circle r="17"/><circle r="13" stroke-opacity=".5"/><path d="M0 -24 4 -4 20 0 4 4 0 24 -4 4 -20 0 -4 -4Z M-13 -13 0 -7 13 -13 7 0 13 13 0 7 -13 13 -7 0Z"/><path d="M0 -19 0 0 4 -4 M-16 0 0 0 -4 4 M0 20 0 0 4 4 M16 0 0 0 -4 -4" fill="currentColor"/></svg>Solvane <span class="caps">Architectural study</span></div>
+<div class="modes" role="group" aria-label="Drawing mode"></div>
+</header>
+<main>
+<section id="stage" aria-label="Palace model">
+<canvas id="under"></canvas>
+<canvas id="scene" tabindex="0" aria-label="Rotating wireframe palace. Drag or use arrow keys to orbit. Use plus and minus to zoom. Space toggles rotation."></canvas>
+<canvas id="over"></canvas>
+<div class="heading"><div class="kicker">Cinderwick &nbsp;/&nbsp; Sky palace</div>
+<h1>Palace of the <i>Thirteenth Hour</i></h1>
+<div class="subtitle" id="subtitle"></div></div>
+<span class="tag">Draft &nbsp; 02</span>
+<div id="pins"></div>
+<div id="stairControls" role="group" aria-label="Endless Stair" hidden></div>
+<div id="floors" role="group" aria-label="Gallery level" hidden></div>
+<div class="readout"><span class="ruler"></span><span id="metres"></span></div>
+<nav aria-label="View controls"></nav>
+<div class="help">Drag to orbit &nbsp; · &nbsp; Scroll to zoom &nbsp; · &nbsp; Select a number to inspect</div>
+<div class="glass-info" hidden><strong>⅓ opacity per wall</strong><span>Light beyond two walls · 44%</span><button id="frost">Frost third wall</button></div>
+</section>
+<aside>
+<div class="section-head"><h2>Palace index</h2><span class="micro">Mob level</span></div>
+<div id="areas"></div>
+<div id="note" aria-live="polite"><div class="note-body"><div class="micro" id="kind"></div><h3 id="name"></h3><p id="desc"></p><div id="sub"></div></div></div>
+</aside>
+</main>
+<script>
+'use strict';
+const $=q=>document.querySelector(q), TAU=Math.PI*2, sin=Math.sin, cos=Math.cos, PI=Math.PI, clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
+const locations=[
+ ['Full palace','', '#f0d09a','Design intent','A house above the sea','Two Ascension Wells lift visitors from a quay outside Cinderwick. The main galleries stay safe, with encounters confined to the wings beyond their doors.','Follow the gold route from the wells to the clock.'],
+ ['Ascension Wells','Safe','#7fe3ee','Arrival · −80 to 0 m','The twin wells','Two protected columns rise from the same landing. Hold Jump to ascend, release to descend and steer onto the rim, just as in Sylvaris.','A clear descent stays open at all times.'],
+ ['Grand Rotunda','Safe','#f6d098','Household · 0 to +72 m','The public galleries','The gold route links the arrival court, Pella’s kitchen, the dining hall and the upper landings. Ghostly servants of all ten peoples work here. A central lift connects the galleries.','The staff are friendly. The side wings are another matter.'],
+ ['Kitchens','5–15','#f4ac78','South · 0 m','Pella’s kitchen','Pella Butterwick, the halfling seneschal and cook, serves supper here and hands out work. A pair of glass doors separates the safe kitchen from the unruly pantry beneath its western turret.','First errand · The Trouble with Breakfast'],
+ ['Conservatory','10–25','#73dfb0','West · 0 m','The winter garden','The widest dome in the palace shelters the wizard’s experiments in botany. A perimeter walk lets visitors survey the beds before descending into them.','The Garden Has Opinions'],
+ ['Guest quarters','15–30','#f4bdab','East · 0 m','The guest apartments','Two storeys of amber glass look back towards the quay. A guest has been missing for sixty-three years. Pella can still hear him knocking from inside a wardrobe.','A Gentleman in the Linen Cupboard'],
+ ['Library','25–40','#c3abff','Northwest · +36 m','The violet stacks','The upper gallery crosses to a reading room wrapped in tiers of books. An enclosed stair climbs to the lending desk. The mirrors occupy the gallery behind it.','Overdue · A Matter of Reflections'],
+ ['Laboratories','40–55','#65d9e3','Northeast · +36 m','The weather rooms','The laboratory is divided into tall sealed bays. Snow, lightning and a room full of seawater can each be seen from the safe approach.','The Weather in the East Wing'],
+ ['Observatory','55–60','#94b9ff','Central tower · +72 m','The star chamber','A midnight-blue gallery encircles the great clock. Its face has thirteen marks. A stair inside the drum climbs past the escapement to the private dining room.','Theodric Vellorian · Level 60 Sovereign Wizard'],
+ ['Thirteenth Hour','58–60','#ff9eae','Crown · +112 m','A table set for two','The last chamber hangs inside the armillary sphere. Theodric keeps reliving his last supper with his late wife. The Hour Unbound is tearing it apart.','Final encounter · The Hour Unbound'],
+ ['Endless Stair','35–45','#ec9bfb','North · +36 m','The short way round','Four flights climb 24 metres and seem to end where they began. Pella’s staff take the lower stairs from the library to the labs. One wrong turn brings you to an upside-down door.','“If you pass yourself, ask where you left my soup tureen.”  — Pella']
+];
+const zones=locations.map((info,i)=>({info,i,faces:[],lines:[],points:[],color:info[2]}));
+const icon=path=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
+const icons={
+ Wireframe:'<path d="M12 2 3 7v10l9 5 9-5V7L12 2M3 7l9 5 9-5M12 12v10M12 2v10M3 17l9-5 9 5"/>',
+ Glass:'<path d="m12 2 8 4 2 6-10 10L2 12l2-6 8-4ZM4 6h16M2 12h20M9 6l-2 6 5 10 5-10-2-6"/>',
+ Section:'<path d="M3 20V8l9-6 9 6v12H3M3 14h18M12 4v16M7 14v6m10-6v6"/>',
+ Plan:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/>',
+ pause:'<path stroke-width="3" d="M8 5v14M16 5v14"/>',play:'<path fill="currentColor" d="M6 4v16l13-8Z"/>',
+ minus:'<path d="M5 12h14"/>',plus:'<path d="M5 12h14M12 5v14"/>',
+ pins:'<path d="M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.4"/>',
+ reset:'<path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/>',
+ all:'<path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/>'
+};
+const two=n=>String(n).padStart(2,'0');
+
+// The same shells supply the wire drawing, cutaway and glass study. Units are metres.
+// One sheet per surface. A shared diagonal must never register as another pane.
+const gold='#ffda88', pale='#ffe8b6', ice='#a4f6ff';
+let g;
+function part(i,x,y,z,anchor){
+ g=zones[i]; g.center=[x,y,z]; g.anchor=anchor;
+}
+const add=(a,b,k=1)=>a.map((v,i)=>v+k*b[i]);
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const polar=(x,y,z,r,a)=>[x+r*sin(a),y,z+r*cos(a)];
+function line(a,b,w=.78,c=g.color){
+ g.lines.push([a,b,w,parseInt(c.slice(1),16)]);
+ g.points.push(a,b);
+}
+function path(ps,w,c,closed=false){
+ for(let i=1;i<ps.length;i++)line(ps[i-1],ps[i],w,c);
+ if(closed)line(ps.at(-1),ps[0],w,c);
+}
+function panel(ps,k=1,c=g.color){
+ const rgb=parseInt(c.slice(1),16);
+ const shade=n=>Math.min(255,Math.round((rgb>>n&255)*k));
+ g.faces.push([ps,shade(16)*65536+shade(8)*256+shade(0)]);
+ g.points.push(...ps);
+}
+const series=(n,fn)=>Array.from({length:n},(_,i)=>fn(i*TAU/n,i));
+function ring(x,y,z,r,n=16,turn=PI/n){return series(n,a=>polar(x,y,z,r,a+turn))}
+function band(x,y,z,r,n,w=1,c=g.color){path(ring(x,y,z,r,n),w,c,true)}
+function deck(x,y,z,r,n=16,c=g.color){
+ const rim=ring(x,y,z,r,n);
+ panel(rim,.52,c);path(rim,1.15,c,true);
+ for(let i=0;i<n;i+=2)line([x,y,z],rim[i],.35,c);
+}
+function profile(x,z,n,levels,c=g.color){
+ let prev;
+ for(const [y,r,w=.8] of levels){
+  const rim=ring(x,y,z,r,n);
+  if(w&&r)path(rim,w,c,true);
+  if(prev)rim.forEach((v,i)=>{
+   const j=(i+1)%n;
+   panel([prev[i],prev[j],rim[j],v],.62+.23*cos(i*TAU/n+.7),c);
+   line(prev[i],v,.69,c);
+  });
+  prev=rim;
+ }
+}
+function arches(l,r,h,c,ornate=true){
+ const p=(u,v)=>add(mix(l,r,u),[0,h*v,0]);
+ path([[.09,.04],[.09,.64],[.15,.76],[.29,.85],[.5,.95],[.71,.85],[.85,.76],[.91,.64],[.91,.04]].map(a=>p(...a)),.76,c);
+ if(ornate){
+  line(p(.5,.04),p(.5,.72),.46,c);
+  path([p(.09,.54),p(.3,.72),p(.5,.56),p(.7,.72),p(.91,.54)],.5,c);
+  path([p(.5,.72),p(.4,.79),p(.5,.87),p(.6,.79)],.6,c,true);
+ }
+}
+function hall(x,y,z,r,h,n=12,ornate=true){
+ deck(x,y,z,r,n);
+ profile(x,z,n,[[y,r],[y+h,r,1.05]]);
+ const rim=ring(x,y,z,r,n);
+ rim.forEach((a,i)=>arches(a,rim[(i+1)%n],h,g.color,ornate));
+ band(x,y+h-1,z,r,n,.62);
+}
+function foundation(x,y,z,r,n=16,d=r*.75){
+ profile(x,z,n,[[y-d,0],[y-d*.53,r*.35],[y-5,r*.84],[y-2,r*1.04],[y,r*1.04,1.2]]);
+ band(x,y-3,z,r*.975,n,.85);
+ for(const a of series(n/2,a=>a+PI/n)){
+  const apex=polar(x,y-d*.77,z,r*.78,a);
+  for(const s of [-1,1])line(apex,polar(x,y-2,z,r*.98,a+s*PI/n),.7);
+ }
+}
+function needle(x,y,z,r,h,c=g.color){
+ profile(x,z,8,[[y,r],[y+h*.16,r*.86],[y+h*.68,r*.19,0],[y+h,0]],c);
+ line([x,y+h*.86,z],[x,y+h+1.6,z],1.2,pale);
+}
+function dome(x,y,z,r,h,n=20){
+ const levels=[];
+ for(let j=0;j<=7;j++){
+  const t=j*PI/14;
+  levels.push([y+h*(sin(t)*.84+.16*(1-cos(t))),r*cos(t),j%2?.32:.85]);
+ }
+ profile(x,z,n,levels);
+ band(x,y+1,z,r,n);
+ needle(x,y+h,z,r*.1,h*.46);
+}
+function turret(x,y,z,r,h,tip=h*.69){
+ foundation(x,y,z,r,8,Math.max(7,r*2.15));
+ profile(x,z,8,[[y,r],[y+h*.75,r*.9],[y+h*.8,r*1.09],[y+h,r*1.09]]);
+ band(x,y+h*.94,z,r*1.09,8);
+ needle(x,y+h,z,r*1.2,tip);
+}
+function satellites(x,y,z,r,count,offset,size,h,tip){
+ for(const a of series(count,a=>a+offset)){
+  const [u,,v]=polar(x,y,z,r,a);
+  turret(u,y,v,size,h,tip);
+ }
+}
+// Bridge length is measured from the centre of the hub, with the arcades on the safe route.
+function bridge(x,z,y,start,end,b=5,h=10){
+ const len=Math.hypot(x,z),dx=x/len,dz=z/len,steps=Math.ceil((end-start)/10);
+ const p=(t,w,v)=>[dx*t+dz*w,y+v,dz*t-dx*w];
+ {
+  const u=-b,v=b;
+  panel([p(start,u,0),p(end,u,0),p(end,v,0),p(start,v,0)],.52);
+  for(const s of [u,v]){
+   panel([p(start,s,0),p(end,s,0),p(end,s,h),p(start,s,h)],.75);
+   panel([p(start,s,h),p(end,s,h),p(end,0,h+3),p(start,0,h+3)],.6);
+   for(const a of [0,1.5,h])line(p(start,s,a),p(end,s,a),1,gold);
+   for(let j=0;j<=steps;j++){
+    const t=start+(end-start)*j/steps;
+    line(p(t,s,0),p(t,s,h),.9);
+    line(p(t,s,h),p(t,0,h+3),.8);
+    if(j){
+     const l=t-(end-start)/steps;
+     arches(p(l,s,0),p(t,s,0),h,gold,false);
+     path([p(l,s,0),p((t+l)/2,s,-3.3),p(t,s,0)],.75);
+    }
+   }
+  }
+ }
+ line(p(start,0,h+3),p(end,0,h+3),1.25,gold);
+}
+part(1,0,-40,60,[12,-40,60]);
+for(const x of [-12,12]){
+ for(const y of [-80,0]){
+  profile(x,60,16,[[y-3,6],[y-1,8],[y,8],[y,5],[y-3,5]],ice);
+  band(x,y+.4,60,7,16,1.4,ice);
+ }
+ for(let j=0;j<12;j++){
+  const a=j*PI/6;
+  line(polar(x,-80,60,4.7,a),polar(x,0,60,4.7,a),j%3?.38:1,ice);
+ }
+ for(let j=1;j<10;j++)band(x,-80+8*j,60,4.8,16,.47,ice);
+}
+function landing(y){
+ const p=[[-5,y,57],[5,y,57],[5,y,63],[-5,y,63]];
+ panel(p);path(p,1,ice,true);
+}
+landing(-80);landing(0);
+part(2,0,27,0,[-24,16,10]);
+foundation(0,0,0,38,24,34);
+for(const y of [0,18,36,54]){
+ const r=y===0?36:y===18?30:26;
+ hall(0,y,0,r,18,20);
+ profile(0,0,20,[[y+17,r],[y+18,r+1],[y+18,r*.73]]);
+}
+
+profile(0,0,12,[[0,5],[72,5]],ice);
+for(let y=0;y<72;y+=6)band(0,y,0,5,12,1,ice);
+satellites(0,0,0,31,8,PI/8,4,36,23);
+satellites(0,36,0,25,4,PI/4,3.8,34,25);
+bridge(0,1,0,34,80,5,9);
+for(const s of [-1,1]){
+ bridge(s,0,0,34,s<0?79:85);
+ bridge(72*s,-82,36,25,84);
+}
+part(3,0,8,99,[16,12,104]);
+foundation(0,0,99,24,12,17);
+hall(0,0,99,22,12,12,false);
+profile(0,99,12,[[12,23],[16,18],[21,12],[23,7],[24,0]]);
+for(const s of [-1,1])turret(s*19,0,101,5,16,16);
+hall(-19,-12,101,5,12,8,false);
+foundation(-19,-12,101,5,8,7);
+part(4,-114,7,0,[-141,20,0]);
+foundation(-114,0,0,37,24,22);
+hall(-114,0,0,35,14,24,false);
+dome(-114,14,0,34.8,31,24);
+satellites(-114,0,0,34,6,PI/6,3.6,18,17);
+for(const r of [12,22,28])band(-114,1,0,r,24,.75);
+part(5,114,11,0,[142,27,0]);
+foundation(114,0,0,33,16,24);
+for(const y of [0,15])hall(114,y,0,30,15,16);
+profile(114,0,16,[[30,32],[32,29],[44,17],[46,12],[47,0]]);
+satellites(114,0,0,29,6,PI/6,5.5,33,24);
+turret(114,44,0,7,7,17);
+part(6,-72,54,-82,[-86,81,-82]);
+foundation(-72,36,-82,28,16,27);
+for(const y of [36,51,66])hall(-72,y,-82,y===66?21:25,15,16);
+profile(-72,-82,16,[[81,22],[85,18],[100,7],[103,4]]);
+needle(-72,103,-82,4,13);
+satellites(-72,36,-82,25,5,PI/7,4.2,39,23);
+part(7,72,54,-82,[88,83,-82]);
+foundation(72,36,-82,28,16,24);
+hall(72,36,-82,25,15,16,false);
+hall(72,51,-82,16,30,12);
+dome(72,81,-82,16,17,16);
+for(const a of series(6,a=>a+.4)){
+ const [x,,z]=polar(72,51,-82,21,a);
+ const h=21+8*cos(3*(a-.4));
+ hall(x,51,z,6,h,8,false);
+ dome(x,51+h,z,6,8,8);
+}
+part(8,0,91,0,[21,95,0]);
+profile(0,0,20,[[72,28],[76,23],[101,23],[104,25],[112,15]]);
+for(const y of [72,76,101,104,112])band(0,y,0,y===72?28:y===104?25:y===112?15:23,20,1.1,gold);
+deck(0,72,0,28,20);
+for(let j=0;j<64;j++){
+ const a=j*PI/16, y=72+j*40/64;
+ line(polar(0,y,0,9,a),polar(0,y,0,17,a),1,gold);
+}
+for(const angle of [0,PI/2,PI,PI*1.5]){
+ const dial=(a,r)=>polar(r*sin(a)*cos(angle),88.5+r*cos(a),-r*sin(a)*sin(angle),23.2,angle);
+ for(const r of [8.6,11.4])path(series(52,a=>dial(a,r)),1.28,gold,true);
+ for(const a of series(13,a=>a))line(dial(a,9.1),dial(a,11),1.32,pale);
+ for(const a of [0,TAU*10/13])line(dial(0,0),dial(a,a?6:8),1.65,pale);
+}
+part(9,0,132,0,[0,151,0]);
+hall(0,112,0,14,13,16,false);
+dome(0,125,0,14,14,16);
+// The last supper. The armillary outside the room is omitted on the floor plan.
+function furniture(x,y,z,halfX,halfZ,h){
+ const frame=y=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x+u*halfX,y,z+v*halfZ]);
+ const top=frame(y+h);
+ panel(top,.8,gold);path(top,1.5,pale,true);
+ frame(y).forEach((a,i)=>line(a,top[i],.9,gold));
+}
+furniture(0,112,0,2.4,1.05,1);
+for(const s of [-1,1]){
+ furniture(s*3,112,0,.52,.56,.52);
+ const x=s*3.48;
+ path([[x,112.5,-.55],[x,113.5,-.55],[x,113.5,.55],[x,112.5,.55]],1.25,gold);
+ band(1.7*s,113.04,0,.35,16,1.1,pale);
+}
+band(0,112.04,0,5.9,24,1,gold);
+band(0,112.04,0,6.3,24,.75,gold);
+g.room={lines:g.lines.slice(),faces:g.faces.slice(),color:g.color};
+function orbit(inclination,node,r,w,c){
+ const pt=(a,d)=>polar(d*cos(a)*cos(node),129+d*sin(a)*sin(inclination),-d*cos(a)*sin(node),d*sin(a)*cos(inclination),node);
+ path(series(96,a=>pt(a,r)),w,c,true);
+ if(w>1)for(const a of series(52,a=>a))line(pt(a,r),pt(a,r+1.1),.85,c);
+}
+orbit(.36,.6,28,1.25,gold);orbit(1.3,-.48,26,1.4,gold);
+orbit(-1.04,.26,24,1.1,pale);orbit(-1.04,.26,23,.7,gold);
+orbit(.93,1.6,24,.8,gold);
+line([0,139,0],[0,162,0],1.42,pale);
+for(const a of [0,PI/2,PI,1.5*PI])path([[0,154,0],polar(0,159,0,3,a),[0,166,0]],1.3,gold);
+
+// The Endless Stair. From one bearing the high landing covers the low one.
+// The climb, both entrances and the false descent exist in the same 3D space.
+const stairId=10;
+part(stairId,0,40,-94,[0,48,-134]);
+const west=[-48,36,-82],fork=[-28,36,-82],low=[-28,36,-106],
+ turn1=[-28,42,-134],turn2=[24,48,-134],turn3=[24,54,-86],high=[-8,60,-86],
+ return1=[-8,48,-54],return2=[32,36,-54],gate=[32,36,-82],east=[48,36,-82];
+const climb=[low,turn1,turn2,turn3,high];
+const crossing=[west,fork,...climb,return1,return2,gate,east];
+const underFork=[-16,24,-54];
+const servants=[west,fork,[-28,26,-54],underFork,[-16,16,-122],[32,23,-122],gate,east];
+const wrongWay=[underFork,[16,16,-54],[16,26,-108],[-6,36,-108]];
+const stairHalf=3.35,stairTint=g.color,edge='#fae1ab',violet='#ac94f0';
+const flights=new Map();
+function landingBlock([x,y,z],c){
+ const rim=h=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x+u*stairHalf,y+h,z+v*stairHalf]);
+ const a=rim(0),b=rim(-1.3);
+ panel(a,1,c);path(a,1.3,c,true);path(b,.8,c,true);
+ a.forEach((v,i)=>{
+  const j=(i+1)%4;panel([v,a[j],b[j],b[i]],.52,c);
+  line(v,b[i],1,c);
+  line(b[i],[x,y-5.5,z],.7,c);
+ });
+ band(x,y+.05,z,2.1,8,.95,c);
+}
+function stairRun(a,b,c){
+ const route=[];
+ if(!flights.has(a))flights.set(a,new Map());
+ flights.get(a).set(b,route);
+ const dx=b[0]-a[0],dz=b[2]-a[2],dy=b[1]-a[1],len=Math.hypot(dx,dz);
+ const run=len-2*stairHalf,ux=dx/len,uz=dz/len;
+ const p=(u,v,h)=>[a[0]+ux*(stairHalf+run*u)-uz*v,a[1]+h,a[2]+uz*(stairHalf+run*u)+ux*v];
+ // Group risers at diagram scale. Trace the centre of the same steps.
+ const n=dy?Math.round(run/1.1):1;
+ route.push(a,p(0,0,0));
+ for(let j=1;j<=n;j++){
+  const u=(j-1)/n,t=j/n,h=dy*u,k=dy*t,w=stairHalf;
+  const left=p(u,-w,h),right=p(u,w,h),l=p(t,-w,h),r=p(t,w,h);
+  panel([left,l,r,right],.94,c);
+  if(dy){
+   panel([l,p(t,-w,k),p(t,w,k),r],.59,c);
+   line(l,r,.87,c);
+  }
+  for(const s of [-w,w])path([p(u,s,h),p(t,s,h),p(t,s,k)],1.2,c);
+  route.push(p(t,0,h),p(t,0,k));
+ }
+ route.push(b);
+ for(const side of [-stairHalf,stairHalf]){
+  const rail=(u,h)=>p(u,side,u*dy+h);
+  panel([rail(0,0),rail(0,-1.3),rail(1,-1.3),rail(1,0)],.43,c);
+  line(rail(0,-1.3),rail(1,-1.3),.9,c);
+  line(rail(0,1.45),rail(1,1.45),.86,c);
+  const bays=Math.ceil(run/5);
+  for(let j=0;j<=bays;j++)line(rail(j/bays,0),rail(j/bays,1.45),.86,c);
+ }
+}
+// Pointed arches are open. The last arch hangs from the underside of its landing.
+function stairArch([x,y,z],axis,up,c){
+ const foot=(v,h)=>axis?[x,y+h*up,z+v]:[x+v,y+h*up,z];
+ const arch=[[-3,0],[-3,5],[-2.5,6.6],[-1.3,7.8],[0,9],[1.3,7.8],[2.5,6.6],[3,5],[3,0]];
+ for(const k of [.83,1])path(arch.map(([v,h])=>foot(v*k,h*k)),1.28,c);
+ for(const s of [-1,1]){
+  path([foot(3*s,5),foot(3.6*s,5),foot(3*s,10),foot(2.4*s,5),foot(3*s,5)],1,c);
+  line(foot(3.55*s,0),foot(3.55*s,5),1,c);
+ }
+ path([foot(0,7.5),foot(-.8,8.5),foot(0,10.5),foot(.8,8.5)],1.3,c,true);
+}
+function stairPath(points,c){
+ const route=[];
+ for(const [i,p] of points.entries()){
+  if(!i)continue;
+  const a=points[i-1];
+  if(!flights.get(a)?.has(p))stairRun(a,p,climb.includes(a)&&climb.includes(p)?edge:c);
+  route.push(...flights.get(a).get(p));
+ }
+ return {points,route};
+}
+for(const p of new Set([...crossing,...servants,...wrongWay]))
+ landingBlock(p,climb.includes(p)?edge:crossing.includes(p)?stairTint:violet);
+const trails=[null,stairPath(crossing,stairTint),stairPath(servants,violet)];
+stairPath(wrongWay,violet);
+stairArch(west,true,1,locations[6][2]);stairArch(east,true,1,locations[7][2]);
+stairArch(return1,true,1,stairTint);stairArch(wrongWay.at(-1),true,-1,violet);
+stairArch(wrongWay[1],false,-1,violet);
+function alignLoop(){
+ const [x,y,z]=high.map((v,i)=>v-low[i]);
+ yaw=Math.atan2(x,z);tilt=Math.atan2(y,Math.hypot(x,z));spin=false;zoom=1;
+}
+
+// Cut through each wing's own axis so offset rooms can be inspected together.
+function cutaway(zone,axis=2,cut=zone.center[2],sign=1){
+ const faces=[],lines=[];
+ const cross=(a,b)=>mix(a,b,(cut-a[axis])/(b[axis]-a[axis]));
+ const inside=p=>sign*(p[axis]-cut)<=0;
+ for(const [ps,c] of zone.faces){
+  const keep=[],ends=[];
+  ps.forEach((v,i)=>{
+   const a=ps[(i+ps.length-1)%ps.length];
+   if(inside(a)!==inside(v)){
+    const p=cross(a,v);
+    keep.push(p);ends.push(p);
+   }
+   if(inside(v))keep.push(v);
+  });
+  if(keep.length>2)faces.push([keep,c]);
+  if(ends.length===2)lines.push([...ends,1.55,axis===2?0xffe6ac:parseInt(zone.color.slice(1),16)]);
+ }
+ for(const [a,b,w,c] of zone.lines){
+  if(!inside(a)&&!inside(b))continue;
+  lines.push([inside(a)?a:cross(a,b),inside(b)?b:cross(a,b),w,c]);
+ }
+ return {color:zone.color,faces,lines,points:[...new Set([...faces.flatMap(f=>f[0]),...lines.flatMap(l=>l.slice(0,2))])]};
+}
+const floors=[
+ {label:'Roof',areas:zones.slice(1).map(z=>z.i)},
+ {label:'0 m',y:0,areas:[1,2,3,4,5]},
+ {label:'+36 m',y:36,areas:[2,6,7,stairId]},
+ {label:'+72 m',y:72,areas:[8]},
+ {label:'+112 m',y:112,areas:[9]}
+];
+let floorIndex=0;
+const floorPlan=()=>mode==='Plan'&&!selected?floorIndex:0;
+const geometry=()=>selected?[zones[selected]]:floors[floorPlan()].areas.map(i=>zones[i]);
+for(const z of zones.slice(1)){
+ z.points=[...new Set(z.points)];
+ z.section=cutaway(z);
+ z.plans=floors.map(f=>f.y===undefined?z:cutaway(cutaway(z.room||z,1,f.y+7),1,f.y-.1,-1));
+}
+const stage=$('#stage'), canvas=$('#scene'), ctx=canvas.getContext('2d'),
+ back=$('#under').getContext('2d'), ink=$('#over').getContext('2d');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let selected=0,mode='Wireframe',yaw=-.097,tilt=.32,zoom=1,spin=!reduced,labels=true,limit=2,
+ width,height,W,H,dpr,frame,pixels,near,mid,far,tint,second,third;
+const empty=-1e5;
+function resize(){
+ width=stage.clientWidth;height=stage.clientHeight;
+ dpr=clamp(Math.sqrt(1800000/(width*height)),.8,2);
+ W=Math.round(width*dpr);H=Math.round(height*dpr);
+ for(const c of [ctx,back,ink]){
+  c.canvas.width=W;c.canvas.height=H;
+  if(c!==ctx)c.setTransform(dpr,0,0,dpr,0,0);
+ }
+ frame=ctx.createImageData(W,H);pixels=frame.data;
+ [near,mid,far]=Array.from({length:3},()=>new Float32Array(W*H));
+ [tint,second,third]=Array.from({length:3},()=>new Uint32Array(W*H));
+ redraw();
+}
+// Insert one sample into the three closest distinct depths, nearest first.
+// Coincident edges of adjacent triangles are a single surface.
+function put(i,z,c,glass){
+ const a=near[i];
+ if(z>a+.015){
+  if(glass){
+   far[i]=mid[i];third[i]=second[i];mid[i]=a;second[i]=tint[i];
+  }
+  near[i]=z;tint[i]=c;
+ }else if(glass&&z<a-.015){
+  if(z>mid[i]+.015){
+   far[i]=mid[i];third[i]=second[i];mid[i]=z;second[i]=c;
+  }else if(z<mid[i]-.015&&z>far[i]){far[i]=z;third[i]=c}
+ }
+}
+function triangle(a,b,c,rgb,glass){
+ const ax=a[3],ay=a[4],bx=b[3],by=b[4],cx=c[3],cy=c[4];
+ const x0=Math.max(0,Math.ceil(Math.min(ax,bx,cx))),x1=Math.min(W-1,Math.floor(Math.max(ax,bx,cx))),
+       y0=Math.max(0,Math.ceil(Math.min(ay,by,cy))),y1=Math.min(H-1,Math.floor(Math.max(ay,by,cy)));
+ if(x0>x1||y0>y1)return;
+ const ux=bx-ax,uy=by-ay,vx=cx-ax,vy=cy-ay,det=ux*vy-uy*vx;
+ if(Math.abs(det)<.001)return;
+ const ds=vy/det,dt=-uy/det,db=b[5]-a[5],dc=c[5]-a[5];
+ for(let y=y0;y<=y1;y++){
+  let s=(x0-ax)*ds-(y-ay)*vx/det,t=(x0-ax)*dt+(y-ay)*ux/det;
+  for(let x=x0;x<=x1;x++,s+=ds,t+=dt){
+   if(s>=-1e-6&&t>=-1e-6&&s+t<1.000001)put(y*W+x,a[5]+s*db+t*dc,rgb,glass);
+  }
+ }
+}
+function paint(glass){
+ pixels.fill(0);
+ for(let i=0;i<near.length;i++){
+  if(near[i]===empty)continue;
+  const j=i*4,a=tint[i];
+  if(!glass){
+   pixels[j]=6+(a>>16)*.135;pixels[j+1]=15+(a>>8&255)*.14;pixels[j+2]=26+(a&255)*.16;
+   pixels[j+3]=228;
+  }else{
+   const b=second[i],c=third[i],k=mid[i]===empty?0:limit===1?6:2,l=limit===2&&far[i]!==empty?4:0;
+   const alpha=3+k+l;
+   pixels[j]=((a>>16)*3+(b>>16)*k+(c>>16)*l)/alpha;
+   pixels[j+1]=((a>>8&255)*3+(b>>8&255)*k+(c>>8&255)*l)/alpha;
+   pixels[j+2]=((a&255)*3+(b&255)*k+(c&255)*l)/alpha;
+   pixels[j+3]=255*alpha/9;
+  }
+ }
+}
+function mark(x,y,z,c,strength,glass){
+ if(x<0||x>=W||y<0||y>=H||strength<.01)return;
+ const i=y*W+x;
+ if(z<near[i]){
+  if(glass){
+   if(z<(limit===2?far[i]:mid[i]))return;
+   strength*=z<mid[i]?4/9:2/3;
+  }else strength*=.135;
+ }
+ const j=i*4,f=Math.min(1,strength),bg=(1-f)*pixels[j+3]/255,total=f+bg;
+ pixels[j]=(pixels[j]*bg+(c>>16)*f)/total;
+ pixels[j+1]=(pixels[j+1]*bg+(c>>8&255)*f)/total;
+ pixels[j+2]=(pixels[j+2]*bg+(c&255)*f)/total;
+ pixels[j+3]=total*255;
+}
+let scale;
+function stroke(a,b,w,c,glass){
+ const dx=b[3]-a[3],dy=b[4]-a[4],n=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))));
+ const power=w*(glass?.66:1)*clamp(dpr*.78,.9,1.45),tolerance=.82/(scale*dpr);
+ for(let j=0;j<=n;j++){
+  const t=j/n,px=a[3]+t*dx,py=a[4]+t*dy,z=a[5]+t*(b[5]-a[5])+tolerance;
+  const x=Math.floor(px),y=Math.floor(py),u=px-x,v=py-y;
+  mark(x,y,z,c,power*(1-u)*(1-v),glass);mark(x+1,y,z,c,power*u*(1-v),glass);
+  mark(x,y+1,z,c,power*(1-u)*v,glass);mark(x+1,y+1,z,c,power*u*v,glass);
+ }
+}
+let ox,oy,C,S,T,U,focus;
+function project(p){
+ const x=p[0]-focus[0],z=p[2]-focus[2],f=S*x+C*z,y=p[1]-focus[1];
+ p[3]=(ox+scale*(C*x-S*z))*dpr;p[4]=(oy-scale*(T*y-U*f))*dpr;p[5]=T*f+U*y;
+ return p;
+}
+function screen(p){project(p);return [p[3]/dpr,p[4]/dpr]}
+function fit(list){
+ C=cos(yaw);S=sin(yaw);T=cos(tilt);U=sin(tilt);
+ focus=selected?zones[selected].center:[0,0,0];
+ let radius=0,top=-Infinity,bottom=Infinity;
+ for(const z of list)for(const p of z.points){
+  const x=p[0]-focus[0],y=p[1]-focus[1],v=p[2]-focus[2],r=Math.sqrt(x*x+v*v);
+  radius=Math.max(radius,r);
+  top=Math.max(top,T*y+Math.abs(U)*r);
+  bottom=Math.min(bottom,T*y-Math.abs(U)*r);
+ }
+ const plan=mode==='Plan'&&!selected;
+ const head=(width<530?94:104)+(plan?12:0)+(selected===stairId&&mode==='Glass'&&innerWidth<=850?36:0),foot=plan&&innerWidth<=1250||selected===stairId&&innerWidth<=1210?150:96,pad=width<530?25:47;
+ if(plan){if(floorPlan()>=3)radius=Math.max(...list[0].plans[floorPlan()].points.map(p=>Math.hypot(p[0],p[2])));radius*=1.14;top=radius;bottom=-radius}
+ scale=Math.min((width-2*pad)/(2*radius),(height-head-foot)/(top-bottom))*zoom;
+ ox=width/2;oy=head+(height-head-foot)/2+scale*(top+bottom)/2;
+ if(selected===stairId){
+  // Use the actual projected footprint for the long diagonal flights.
+  let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity;
+  for(const p of zones[stairId].points){
+   const x=p[0]-focus[0],z=p[2]-focus[2],u=x*C-z*S,v=(p[1]-focus[1])*T-(x*S+z*C)*U;
+   l=Math.min(l,u);r=Math.max(r,u);b=Math.min(b,v);t=Math.max(t,v);
+  }
+  scale=Math.min((width-2*pad)/(r-l),(height-head-foot-24)/(t-b))*zoom;
+  ox=width/2-(l+r)*scale/2;oy=(head+height-foot)/2+(b+t)*scale/2;
+ }
+ const size=[1,2,5,10,20,25,50,100].find(n=>n*scale>45)||100;
+ $('.ruler').style.width=size*scale+'px';$('#metres').textContent=size+' m';
+}
+function glow(x,y,r,color){
+ const grd=back.createRadialGradient(x,y,0,x,y,r);grd.addColorStop(0,color);grd.addColorStop(1,color.slice(0,7)+'00');
+ back.fillStyle=grd;back.fillRect(x-r,y-r,2*r,2*r);
+}
+function guide(){
+ back.clearRect(0,0,width,height);ink.clearRect(0,0,width,height);
+ let seed=127;
+ for(let j=0;j<320;j++){
+  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+  back.fillStyle='rgba(167,213,242,'+(.12+rand()*.45)+')';
+  const x=rand()*width,y=rand()*height;
+  back.fillRect(x,y,1,1);
+  if(j%23===0){back.fillRect(x-2,y,5,.65);back.fillRect(x,y-2,.65,5)}
+ }
+ if(!selected&&floorPlan()<3){
+  back.lineWidth=.85;
+  for(const r of [56,108,159,164]){
+   back.setLineDash(r===159?[]:[3,7]);back.strokeStyle=r===159?'#5e99b655':'#5787a445';
+   back.beginPath();for(const a of series(241,(a,i)=>i*TAU/240))back.lineTo(...screen(polar(0,-3,0,r,a)));
+   back.stroke();
+  }
+  back.setLineDash([]);back.strokeStyle='#76a9bf75';back.beginPath();
+  for(let j=0;j<120;j++){
+   const a=j*TAU/120;
+   back.moveTo(...screen(polar(0,-3,0,159,a)));back.lineTo(...screen(polar(0,-3,0,j%10?161:166,a)));
+  }
+  back.stroke();
+  if(mode==='Plan'){
+   back.fillStyle='#99b9cf';back.font='11px Consolas, monospace';back.textAlign='center';
+   ['S','E','N','W'].forEach((l,i)=>{const [x,y]=screen(polar(0,-3,0,173,i*PI/2));back.fillText(l,x,y+4)});
+  }
+ }
+ if((!selected&&floorPlan()<2)||selected===1){
+  for(const x of [-12,12]){
+   const [u,v]=screen([x,0,60]),[q,k]=screen([x,-80,60]);
+   glow(u,v,scale*17,'#41e6fb57');glow(q,k,scale*14,'#41e6fb60');
+   const r=scale*9,grad=back.createLinearGradient(u-r,0,u+r,0);
+   grad.addColorStop(0,'#31ddff00');grad.addColorStop(.5,'#72f2ff69');grad.addColorStop(1,'#31ddff00');
+   back.fillStyle=grad;back.fillRect(u-r,v,r*2,k-v);
+  }
+ }
+ if((!selected&&!floorPlan())||selected===9)glow(...screen([0,130,0]),42*scale,'#ffd68822');
+}
+
+const pins=[],rows=[],modes={};
+function button(parent,html,title,action){
+ const b=document.createElement('button');b.type='button';b.innerHTML=html;
+ b.title=title;b.setAttribute('aria-label',title);b.onclick=action;$(parent).append(b);return b;
+}
+for(const {info,i,color} of zones){
+ const key=i?'<span class="key">'+two(i)+'</span><span class="jewel"></span>':icon(icons.all);
+ const content=key+'<span class="name">'+info[0]+'</span><span class="level '+(info[1]==='Safe'?'safe':'')+'">'+(info[1]||'Overview')+'</span>';
+ const row=button('#areas',content,info[0]+(info[1]?' · '+info[1]:''),()=>choose(i));
+ row.className='area';row.style.setProperty('--tone',color);rows.push(row);
+ if(i){
+  const pin=button('#pins',two(i),info[0],()=>choose(i));
+  pin.className='pin';pin.style.setProperty('--tone',color);pins[i]=pin;
+ }
+}
+
+let trace=0;
+const alignButton=button('#stairControls','Align loop','Align the two landings',()=>{
+ alignLoop();status();
+});
+const trailButtons=['High road','Staff stairs'].map((name,i)=>button('#stairControls',name,'Trace '+name,()=>{
+ trace=trace===i+1?0:i+1;status();
+}));
+function drawCrossing(){
+ const {route,points}=trails[trace];
+ ink.save();
+ // Draw the route as a map overlay so it remains visible under the other runs.
+ ink.beginPath();
+ for(const p of route)ink.lineTo(...screen(p));
+ ink.strokeStyle='#161023ce';ink.lineWidth=4.5;ink.stroke();
+ ink.setLineDash([6,4]);ink.lineWidth=2.3;ink.strokeStyle='#ffe58b';ink.stroke();ink.setLineDash([]);
+ for(const [p,q] of points.slice(1).map((q,i)=>[points[i],q])){
+  const [x,y]=screen(p),[u,v]=screen(q);
+  if(Math.hypot(u-x,v-y)<30)continue;
+  ink.save();ink.translate((x+u)/2,(y+v)/2);ink.rotate(Math.atan2(v-y,u-x));
+  ink.fillStyle='#ffedaf';ink.beginPath();ink.moveTo(6,0);ink.lineTo(-5,-4);ink.lineTo(-5,4);ink.fill();ink.restore();
+ }
+ ink.font='12px Segoe UI,sans-serif';ink.textAlign='center';
+ for(const [p,n] of [[west,'Library'],[east,'Labs']]){
+  const [x,y]=screen(p);
+  ink.fillStyle='#0c1525';ink.strokeStyle=gold;ink.lineWidth=1;
+  ink.beginPath();ink.arc(x,y,4,0,TAU);ink.fill();ink.stroke();
+  ink.fillRect(x-26,y+8,52,21);ink.fillStyle=pale;ink.fillText(n,x,y+23);
+ }
+ ink.restore();
+}
+function drawLabels(){
+ if(selected===stairId&&trace&&mode!=='Section')drawCrossing();
+ if(!labels)return;
+ if(selected){
+  if(mode==='Section')elevations();
+  return;
+ }
+ const used=[],compact=width<530;
+ for(const z of geometry()){
+  const [x,y]=screen(floorPlan()===4?[0,112,-13]:z.anchor),el=pins[z.i];
+  el.hidden=x<0||x>width||y<0||y>height;
+  if(el.hidden)continue;
+  const dir=Math.sign(x-ox)||1;
+  let a=Math.atan2(y-height*.52,x-ox);
+  if(z.i===2)a=dir<0?2.8:.35;
+  if(z.i===8)a=-.22;
+  if(z.i===9)a=-.53;
+  if(z.i===stairId)a=x>ox?-.55:-PI+.55;
+  if(mode==='Plan'){
+   if(z.i===9||z.i===stairId)a=-PI/2;
+   if(z.i===8&&floorPlan()===3)a=0;
+   if(z.i===1)a=.04;
+   if(z.i===4)a=-2.3;
+   if(z.i===5)a=-.85;
+  }
+  let px,py;
+  for(let n=0;n<40;n++){
+   const r=(compact?26:46)+Math.floor(n/10)*23,angle=a+(n%10)*.39*(n%2?1:-1);
+   px=clamp(x+r*cos(angle),19,width-19);py=clamp(y+r*sin(angle),112,height-104);
+   if(!used.some(([u,v])=>Math.hypot(u-px,v-py)<(compact?28:37)))break;
+  }
+  used.push([px,py]);
+  ink.beginPath();ink.moveTo(x,y);ink.lineTo(px,py);ink.strokeStyle=z.color+'bb';ink.lineWidth=.85;ink.stroke();
+  ink.beginPath();ink.arc(x,y,2,0,TAU);ink.fillStyle=z.color;ink.fill();
+  el.style.left=px+'px';el.style.top=py+'px';
+ }
+ if(mode==='Section')elevations();
+}
+function elevations(){
+ const left=width<530?5:21;
+ ink.font='11px Consolas, monospace';ink.fillStyle='#cee1ed';ink.strokeStyle='#6b98b28c';
+ let prev=-999;
+ for(const h of [166,112,72,54,36,18,0,-80]){
+  const y=screen([focus[0],h,focus[2]])[1];
+  if(y<109||y>height-95||y-prev<18)continue;
+  prev=y;
+  ink.fillText((h>0?'+':'')+h+' m',left,y+4);
+  ink.beginPath();ink.moveTo(left+49,y);ink.lineTo(left+Math.min(width*.13,115),y);ink.stroke();
+ }
+}
+function draw(){
+ const list=geometry();
+ const models=mode==='Section'?list.map(z=>z.section):list.map(z=>z.plans[floorPlan()]);
+ fit(list);guide();
+ const glass=mode==='Glass';
+ near.fill(empty);
+ if(glass){mid.fill(empty);far.fill(empty)}
+ for(const m of models){
+  for(const p of m.points)project(p);
+  for(const [ps,c] of m.faces)for(let k=2;k<ps.length;k++)triangle(ps[0],ps[k-1],ps[k],c,glass);
+ }
+ paint(glass);
+ for(const m of models)for(const l of m.lines)stroke(l[0],l[1],l[2],l[3],glass);
+ ctx.putImageData(frame,0,0);
+ drawLabels();
+}
+let scheduled=false,last=0;
+function redraw(){
+ if(scheduled)return;
+ scheduled=true;
+ requestAnimationFrame(now=>{
+  scheduled=false;
+  if(spin&&last)yaw=(yaw+Math.min(now-last,80)*.000102)%TAU;
+  last=now;draw();
+  if(spin)redraw();
+ });
+}
+function pressed(el,value){el.setAttribute('aria-pressed',String(value))}
+const floorButtons=floors.map((f,i)=>button('#floors',f.label,'Show '+f.label,()=>{
+ floorIndex=i;yaw=0;zoom=1;spin=false;status();
+}));
+const xs=zones.flatMap(z=>z.points.map(p=>p[0]));
+const extent=Math.round(Math.max(...xs)-Math.min(...xs))+' m span';
+function status(){
+ const info=locations[selected];
+ rows.forEach((row,i)=>pressed(row,i===selected));
+ for(const k in modes)pressed(modes[k],k===mode);
+ $('#pins').hidden=!!selected||!labels;
+ const floor=floors[floorPlan()];
+ $('#floors').hidden=mode!=='Plan'||!!selected;
+ $('#stairControls').hidden=selected!==stairId||mode==='Section';
+ trailButtons.forEach((b,i)=>pressed(b,trace===i+1));
+ $('.tag').hidden=!$('#floors').hidden||!$('#stairControls').hidden;
+ floorButtons.forEach((b,i)=>pressed(b,i===floorIndex));
+ pins.forEach((pin,i)=>pin.hidden=!floor.areas.includes(i));
+ const overview=[extent,mode==='Section'?'Stepped section':mode==='Plan'?'Roof plan':'166 m above arrival',(zones.length-1)+' areas'];
+ const levels=[floor.label,...floor.areas.map(i=>locations[i][0])];
+ $('#subtitle').innerHTML=(selected?[info[0],info[3]]:floorPlan()?[levels[0],floor.areas.length===1?levels[1]:levels.length-1+' areas','Gallery plan']:overview).join('<b></b>');
+ const detail=floorPlan()>=3?locations[floor.areas[0]]:info;
+ ['kind','name','desc','sub'].forEach((id,j)=>$('#'+id).textContent=detail[3+j]);
+ $('.glass-info').hidden=mode!=='Glass';
+ $('#frost').textContent=limit===2?'Frost at wall 3':'Frost at wall 2';
+ $('.glass-info span').textContent=limit===2?'Through two walls · 44%':'Through one wall · 67%';
+ $('#frost').title=limit===2?'Switch to a one-wall limit':'Switch to a two-wall limit';
+ spinButton.innerHTML=icon(icons[spin?'pause':'play'])+(spin?'Pause':'Rotate');
+ spinButton.title=spin?'Pause rotation':'Start rotation';spinButton.setAttribute('aria-label',spinButton.title);
+ pressed(labelButton,labels);
+ $('.help').textContent=selected===stairId&&mode!=='Section'?'Drag to reveal the gap  ·  Align loop to restore the illusion':selected?'Drag to orbit  ·  Scroll to zoom  ·  Esc for full palace':mode==='Section'?'Each wing cut through its centre  ·  Drag to orbit':mode==='Plan'?'Drag to turn  ·  Scroll to zoom  ·  Select a wing':'Drag to orbit  ·  Scroll to zoom  ·  Select a number to inspect';
+ redraw();
+}
+function choose(i){
+ if(selected===stairId&&i!==stairId){yaw=-.097;tilt=.32}
+ selected=i;zoom=1;spin=false;trace=0;
+ if(mode==='Section'){yaw=0;tilt=.09}
+ if(mode==='Plan'&&i){mode='Wireframe';yaw=-.097;tilt=.32}
+ if(i===stairId){
+  if(mode==='Section')mode='Wireframe';
+  alignLoop();
+ }
+ status();
+}
+function switchMode(k){
+ if(k==='Plan')selected=0;
+ if(k==='Plan'||k==='Section'){
+  spin=false;yaw=0;tilt=k==='Plan'?PI/2:.09;zoom=1;
+ }else if(mode==='Section'||mode==='Plan'){yaw=-.097;tilt=.32;zoom=1}
+ mode=k;status();
+}
+function reset(){
+ mode='Wireframe';yaw=-.097;tilt=.32;zoom=1;selected=0;floorIndex=0;labels=true;spin=!reduced;limit=2;status();
+}
+function toggle(){spin=!spin;last=0;status()}
+function magnify(t){zoom=clamp(zoom*t,.55,4);redraw()}
+function orbitBy(x,y){
+ if(mode==='Plan')y=0;
+ yaw+=x;tilt=clamp(tilt+y,-1.25,PI/2);spin=false;status();
+}
+for(const name of ['Wireframe','Glass','Section','Plan'])modes[name]=button('.modes',icon(icons[name])+name,name,()=>switchMode(name));
+const spinButton=button('nav','','Pause rotation',toggle);spinButton.id='spin';
+const divider=()=>$('nav').append(document.createElement('i'));
+divider();
+button('nav',icon(icons.minus),'Zoom out',()=>magnify(1/1.2));
+button('nav',icon(icons.plus),'Zoom in',()=>magnify(1.2));
+divider();
+const labelButton=button('nav',icon(icons.pins)+'Labels','Toggle labels',()=>{labels=!labels;status()});
+button('nav',icon(icons.reset),'Reset view',reset);
+$('#frost').onclick=()=>{limit=3-limit;status()};
+const hands=new Map(),xy=e=>[e.clientX,e.clientY];
+const span=()=>{const [a,b]=hands.values();return Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))};
+canvas.onpointerdown=e=>{
+ hands.set(e.pointerId,xy(e));canvas.setPointerCapture(e.pointerId);spin=false;status();
+};
+canvas.onpointermove=e=>{
+ const p=hands.get(e.pointerId);if(!p)return;
+ const d=hands.size===2?span():0;
+ hands.set(e.pointerId,xy(e));
+ if(d)magnify(span()/d);
+ else orbitBy((p[0]-e.clientX)*.008,(e.clientY-p[1])*.007);
+};
+canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>hands.delete(e.pointerId);
+canvas.addEventListener('wheel',e=>{
+ e.preventDefault();magnify(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-160,160)*.00165));
+},{passive:false});
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey)return;
+ if(e.key==='Escape')choose(0);
+ else if(e.key===' '&&e.target.tagName!=='BUTTON')toggle();
+ else if(e.key==='+'||e.key==='=')magnify(1.2);
+ else if(e.key==='-')magnify(1/1.2);
+ else if(e.key==='ArrowLeft'||e.key==='ArrowRight')orbitBy(e.key==='ArrowLeft'?.1:-.1,0);
+ else if(e.key==='ArrowUp'||e.key==='ArrowDown')orbitBy(0,e.key==='ArrowUp'?.09:-.09);
+ else return;
+ e.preventDefault();
+});
+new ResizeObserver(resize).observe(stage);
+resize();
+if(location.hash==='#stair')choose(stairId);
+else status();
+</script>
+</body>
+</html>

@@ -222,29 +222,23 @@ fn pin_bosses_are_soloable_five_levels_up() {
     }
 }
 
-/// Red con (Δ ≥ +5) is lethal for a Standard mob (06 §1.2): most fights end
-/// with the player dead, not in a stalemate.
-/// Watched red: a flat level-delta table (no level advantage) makes it fail.
+/// The first red level is playable on Story. A much stronger enemy of
+/// the same colour should still win on its own stats.
 #[test]
 #[ignore = "slow: 173 ms here, over the 100 ms fast-test limit"]
-fn pin_red_con_is_dangerous() {
+fn pin_red_con_depends_on_actual_levels() {
     let r = rules();
-    let (mut deaths, mut fights) = (0, 0);
-    for class in r.classes.keys() {
-        for i in 0..20 {
-            let mut s = spec(class, 30, Rank::Standard, 35, 1000 + i);
+    let wins = |level| {
+        let mut total = 0.0;
+        for class in r.classes.keys() {
+            let mut s = spec(class, 30, Rank::Standard, level, 0);
             s.room = Some(40.0);
-            let d = duel(&r, &s).unwrap();
-            deaths += (!d.won && !d.stalemate) as u32;
-            fights += 1;
+            total += win_rate(r, &s, 20).0;
         }
-    }
-    let rate = deaths as f64 / fights as f64;
-    assert!(
-        rate > 0.6,
-        "only {:.0}% of red-con fights in a room kill the player",
-        rate * 100.0
-    );
+        total / r.classes.len() as f64
+    };
+    let (near, far) = (wins(35), wins(60));
+    assert!(near > 0.5 && far < 0.5, "L30 win rates vs L35 {near:.2}, vs L60 {far:.2}");
 }
 
 // ---------------------------------------------------------------------------
@@ -464,7 +458,11 @@ fn pin_world_rules_keep_their_promises() {
         ..Default::default()
     };
     let even = r.aggro_radius(&base);
-    assert!(even > 0.0);
+    assert_eq!(even, 12.0);
+    for (mob_level, factor) in [(14, 0.976), (25, 1.02), (40, 1.05)] {
+        let mob = AggroInput { mob_level, ..base.clone() };
+        assert!((r.aggro_radius(&mob) - even * factor).abs() < 1e-4);
+    }
     let gray = AggroInput {
         mob_level: 8,
         ..base.clone()
@@ -776,11 +774,9 @@ fn cc_fight<'r>(
     (f, a, b)
 }
 
-/// Stuns shorten on repeats (1, 0.5, 0.25, then immune within 18 s) and mez
-/// does not land more than 3 levels up. Watched red with dr_steps [1, 1, 1, 1]
-/// (four full stuns) and with the mez level cap at 5.
+/// Repeated stuns shorten. Even a very high target can be mesmerized.
 #[test]
-fn pin_cc_level_caps_and_diminishing_returns() {
+fn pin_cc_soft_limits_and_diminishing_returns() {
     let r = rules();
     let abs: Vec<(String, String)> = (0..6)
         .map(|i| (format!("t_stun_{i}"), format!("t_stunned_{i}")))
@@ -809,43 +805,34 @@ fn pin_cc_level_caps_and_diminishing_returns() {
     );
 
     let mez = [("t_mez", "t_mezzed", "mez", 20.0)];
-    let mut over4 = 0;
-    let mut over3 = 0;
-    for seed in 0..30 {
-        let (mut f, p, m) = cc_fight(&r, "enchanter", 30, 34, &mez, seed);
-        let _ = f.use_ability(p, "t_mez", Some(m));
-        over4 += f.status_remaining(m, "t_mezzed").is_some() as u32;
-        let (mut f, p, m) = cc_fight(&r, "enchanter", 30, 33, &mez, seed);
-        let _ = f.use_ability(p, "t_mez", Some(m));
-        over3 += f.status_remaining(m, "t_mezzed").is_some() as u32;
-    }
-    assert_eq!(over4, 0, "mez landed on a mob 4 levels up");
-    assert!(over3 > 0, "mez never landed 3 levels up");
+    let lands = |level| {
+        (0..30).any(|seed| {
+            let (mut f, p, m) = cc_fight(&r, "enchanter", 30, level, &mez, seed);
+            let _ = f.use_ability(p, "t_mez", Some(m));
+            f.status_remaining(m, "t_mezzed").is_some()
+        })
+    };
+    assert!(lands(38), "mez never landed 8 levels up");
+    assert!(lands(60), "level alone prevented mez against a red foe");
 }
 
-/// Heroic Over-Power helps: at Lv 60, gear six item levels above the
-/// player wins clearly more often against a Lv 64 dragon boss than gear at 60.
-/// Watched red: before 0.024 the bonus was subtracted (0% at iLvl 66 vs 12% at 60).
-/// 0.063: the dragon moved from Lv 58 to 59; with Resonance a warrior resists dragon
-/// fire better and already won 80% at 58 with iLvl 60 gear, too close to the 100% ceiling.
-/// 0.417: Lv 64. Once interrupts cost the caster its spell and the warrior
-/// stopped emptying its endurance on them, it won 100% at 59 in either gear.
+/// Hold actual gear stats fixed to isolate the sign and size of Over-Power.
+/// Before 0.024 it was subtracted. Win rates saturate against weaker bosses.
 #[test]
-#[ignore = "slow: 205 ms here, over the 100 ms fast-test limit"]
 fn pin_over_power_helps() {
     let r = rules();
-    let mut s = spec("warrior", 60, Rank::Boss, 64, 1);
-    s.family = "dragonkin".into();
-    s.gear.rarity = Rarity::Exquisite;
-    let (at60, _) = win_rate(&r, &s, 60);
-    s.gear.ilvl = 66;
-    let (at66, _) = win_rate(&r, &s, 60);
-    assert!(
-        at66 >= at60 + 0.3,
-        "iLvl 66 {:.0}% vs iLvl 60 {:.0}%",
-        at66 * 100.0,
-        at60 * 100.0
-    );
+    let gear = GearSpec { ilvl: 66, rarity: Rarity::Exquisite };
+    let hero = r.player_sheet("warrior", "human", 60, gear, BALANCE).unwrap();
+    let mut plain = hero.clone();
+    plain.over_power = 0.;
+    let mut f = Fight::new(r, 1, r.combat.tick);
+    let base = f.add_unit(plain, Side::Players, 0.);
+    let geared = f.add_unit(hero, Side::Players, 0.);
+    let boss = f.add_unit(r.mob_sheet("dragonkin", Rank::Boss, 64, BALANCE).unwrap(), Side::Mobs, 5.);
+    // The 5.1 effective levels turn +4 into −1.1. Both effects stay small.
+    assert!(f.level_factor(base, boss) < 1. && f.level_factor(boss, base) > 1.);
+    assert!((f.level_factor(geared, boss) - 1.00825).abs() < 1e-5);
+    assert!((f.level_factor(boss, geared) - 0.98964).abs() < 1e-5);
 }
 
 /// Every creature family is a fair even fight: averaged over the 14 classes,

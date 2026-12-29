@@ -787,6 +787,14 @@
     {"id": "veil_of_flame", "name": "The Veil of Flame", "levels": [60, 60], "zone": "the_aurora_peaks_crown_rim", "region": "ashen_archipelago", "realm": true, "wings": [{"name": "The Toll Bridge", "levels": [60, 60]}, {"name": "The Street of Hammers", "levels": [60, 60]}, {"name": "The Rising Falls", "levels": [60, 60]}]}
   ],
   "creatures": [
+    {"id": "th_doughling", "name": "Runaway doughling", "family": "ooze", "levels": [6, 6], "rank": "standard", "where": ["cinderwick_the_brass_quays"]},
+    {"id": "th_souffle", "name": "The Perfect Soufflé", "family": "ooze", "levels": [9, 9], "rank": "veteran", "where": ["cinderwick_the_brass_quays"]},
+    {"id": "th_root", "name": "Hungry Root", "family": "treant", "levels": [16, 16], "rank": "standard", "where": ["cinderwick_the_brass_quays"]},
+    {"id": "th_briar", "name": "Widow Briar", "family": "treant", "levels": [18, 18], "rank": "standard", "where": ["cinderwick_the_brass_quays"]},
+    {"id": "th_valet", "name": "Spring-loaded valet", "family": "construct", "levels": [23, 23], "rank": "standard", "where": ["cinderwick_the_brass_quays"]},
+    {"id": "th_index", "name": "Spectral Index", "family": "spectral", "levels": [32, 32], "rank": "veteran", "where": ["cinderwick_the_brass_quays"]},
+    {"id": "th_thunder", "name": "Keeper of Thunder", "family": "elemental_storm", "levels": [44, 44], "rank": "veteran", "where": ["cinderwick_the_brass_quays"]},
+    {"id": "th_winter", "name": "Keeper of Winter", "family": "elemental_frost", "levels": [50, 50], "rank": "veteran", "where": ["cinderwick_the_brass_quays"]},
     {"id": "grotto_drinker", "name": "Thirst of the steppe", "family": "elemental_frost", "levels": [18, 21], "rank": "standard", "where": ["caravan_pool_grotto"]},
     {"id": "barbling", "name": "Barbling", "family": "scorpion", "levels": [7, 9], "rank": "standard", "where": ["redstingers_hollows"]},
     {"id": "mica_stinger", "name": "Mica stinger", "family": "scorpion", "levels": [7, 10], "rank": "standard", "where": ["redstingers_hollows"]},
@@ -3718,6 +3726,69 @@
     {"id": "veil_link_whelp", "name": "Link-Whelp", "family": "dragonkin", "levels": [60, 60], "rank": "veteran", "where": ["veil_of_flame"]}
   ],
   "bosses": [
+    {
+      "id": "th_hour_unbound",
+      "name": "The Hour Unbound",
+      "zone": "cinderwick_the_brass_quays",
+      "place": "The Thirteenth Hour",
+      "level": 60,
+      "rank": "boss",
+      "family": "ritualist",
+      "hp": 1.28,
+      "damage": 1.05,
+      "region": "veridia",
+      "guarantee_gear": true,
+      "relic_templates": [],
+      "abilities": [
+        {
+          "id": "th_stroke",
+          "name": "The Thirteenth Stroke",
+          "level": 1,
+          "cast": 3.1,
+          "cooldown": 19,
+          "range": 20,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.72
+              },
+              "type": "astral"
+            }
+          },
+          "aoe": {
+            "radius": 5
+          }
+        },
+        {
+          "id": "th_echo",
+          "name": "Echo of Yesterday",
+          "level": 1,
+          "cast": 2,
+          "cooldown": 10,
+          "range": 12,
+          "dodgeable": true,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.39
+              },
+              "type": "psychic"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "th_stroke"
+        },
+        {
+          "ability": "th_echo"
+        }
+      ]
+    },
     {"id": "urgha_seventh_cup", "name": "Urgha Seventh-Cup", "dungeon": "caravan_pool_grotto", "region": "veridia", "guarantee_gear": true, "place": "Pride’s Den", "level": 21, "rank": "veteran", "family": "humanoid", "faction": "blood_fang_exiles", "relic_templates": ["The Seventh Cup", "Water Seller’s Toll"], "abilities": [{"id": "urgha_toll", "name": "Pay the Toll", "level": 1, "cooldown": 12, "cast": 2.0, "range": 5, "spell": false, "dodgeable": true, "effects": {"damage": {"amount": {"weapon": 1.6}, "type": "slash"}}}, {"id": "urgha_dry", "name": "Nobody Drinks", "level": 1, "cooldown": 22, "cast": 2.4, "range": 14, "spell": true, "dodgeable": true, "aoe": {"radius": 6}, "effects": {"damage": {"amount": {"spell": 0.7}, "type": "nature"}, "statuses": [{"id": "urgha_dry", "duration": 6, "tags": ["snare"], "mods": [{"stat": "move_speed_pct", "value": -0.4}], "group": "snare"}]}}], "rotation": [{"ability": "urgha_dry"}, {"ability": "urgha_toll"}], "note": "She drank the cup that is set aside for whoever is still riding, and then she started charging for the water."},
     {"id": "old_mother_barb", "name": "Old Mother Barb", "dungeon": "redstingers_hollows", "region": "veridia", "guarantee_gear": true, "place": "Barb Hall", "level": 10, "rank": "veteran", "family": "scorpion", "relic_templates": ["The Drover’s Last Lamp", "Mother Barb’s Sting"], "abilities": [{"id": "barb_drag", "name": "Come Here, Little One", "level": 1, "cooldown": 20, "cast": 2.0, "range": 16, "spell": false, "dodgeable": true, "effects": {"movement": {"pull_target": true}, "statuses": [{"id": "barb_drag", "duration": 4, "tags": ["snare"], "mods": [{"stat": "move_speed_pct", "value": -0.4}], "group": "snare"}]}}, {"id": "barb_sting", "name": "A Mother’s Sting", "level": 1, "cooldown": 14, "cast": 2.2, "range": 6, "spell": false, "dodgeable": true, "effects": {"damage": {"amount": {"weapon": 1.2}, "type": "pierce"}, "statuses": [{"id": "barb_sting", "duration": 8, "tags": ["dot", "poison"], "periodic": {"kind": "damage", "total": {"weapon": 1.0}, "type": "poison", "tick": 2}, "resist": "poison"}]}}], "rotation": [{"ability": "barb_drag"}, {"ability": "barb_sting"}], "note": "She laid Redstinger, among several hundred others. She does not remember which one he was."},
     {"id": "foreman_211", "name": "Foreman Two Hundred and Eleven", "dungeon": "mirelles_flooded_dig", "region": "veridia", "guarantee_gear": true, "place": "The Sea Gate", "level": 46, "rank": "veteran", "family": "construct", "relic_templates": ["Foreman’s Day Rate", "The Last Shovelful"], "abilities": [{"id": "foreman_spoil", "name": "Mind the Spoil", "level": 1, "cooldown": 14, "cast": 2.2, "range": 9, "spell": false, "dodgeable": true, "aoe": {"radius": 5}, "effects": {"damage": {"amount": {"weapon": 1.5}, "type": "blunt"}}}, {"id": "foreman_shift", "name": "Double Shift", "level": 1, "cooldown": 24, "cast": 2.0, "range": 24, "spell": true, "dodgeable": true, "effects": {"statuses": [{"id": "foreman_shift", "duration": 6, "tags": ["snare"], "mods": [{"stat": "move_speed_pct", "value": -0.5}], "group": "snare"}], "damage": {"amount": {"spell": 0.8}, "type": "arcane"}}}, {"id": "foreman_flood", "name": "Day Two Hundred and Twelve", "level": 1, "cooldown": 28, "cast": 2.8, "range": 26, "spell": true, "dodgeable": true, "aoe": {"radius": 7}, "effects": {"damage": {"amount": {"spell": 1.5}, "type": "cold"}}}], "rotation": [{"ability": "foreman_spoil"}, {"ability": "foreman_shift"}, {"ability": "foreman_flood"}], "note": "A digging machine of star-ash and brass-bound clay. It was told to stop on day 213. It wrote down that it had been told."},

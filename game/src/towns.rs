@@ -16,6 +16,7 @@
 //! `camp`, `ruin`) give no site.
 
 pub(crate) mod landmarks;
+pub(crate) mod palace;
 pub use landmarks::athenaeum::{cellar_light, under_dome};
 pub use landmarks::holds::hold_light;
 pub(crate) use landmarks::athenaeum::archive_seat;
@@ -332,6 +333,16 @@ impl Sight {
         Ok(Self(Here::default()))
     }
 
+    /// Surveyed in the same frame as the wells. Return the rotunda for
+    /// cameras authored in the palace's own metres.
+    pub fn thirteenth_hour(world: &mut World, land: &Continent) -> EngineResult<(Self, Vec3)> {
+        let house = palace::Palace::survey(land).ok_or_else(||
+            EngineError::InvalidValue("The Thirteenth Hour needs Cinderwick".into()))?;
+        let mut art = landmarks::Art::default();
+        art.palace = Some(Box::new(house.build()?));
+        Ok((Self::of(world, art)?, house.origin))
+    }
+
     /// What stands round Solkara's great stair, on the land it is built for.
     pub fn solkara(world: &mut World, land: &Continent) -> EngineResult<Self> {
         let mut art = landmarks::Art::default();
@@ -449,6 +460,7 @@ fn a_patrol_crosses_a_hollow_on_the_ground_and_only_a_perch_lifts() {
 /// demand: the same plan draws the town ([`NearTowns`]) and paints its
 /// streets and fields into the streamed ground ([`MapTowns::paint`]).
 pub struct MapTowns {
+    palace: Option<palace::Palace>,
     canopies: Vec<canopy::District>,
     holds: Vec<(solvane_areas::continent::holds::Hold, crate::nav::streets::Streets)>,
     pub(crate) keep: Option<crate::dungeon::keep::Site>,
@@ -515,6 +527,7 @@ impl MapTowns {
                 .map(|k| (k, i)))
             .collect();
         MapTowns {
+            palace: palace::Palace::survey(&land),
             cellars,
             grove_bounds,
             holds: land.holds.iter().map(|&site| {
@@ -692,6 +705,9 @@ impl MapTowns {
     /// The player belongs to the town above the river only while they are
     /// on a built walk. The same x,z in the ravine is still wilderness.
     pub fn district_at(&self, feet: [f32; 3]) -> Option<&Place> {
+        if self.palace.as_ref().and_then(|h| h.floor(feet)).is_some() {
+            return self.land.map.places.iter().find(|p| p.id == "cinderwick");
+        }
         if let Some((site, _)) = self.holds.iter().find(|(h, _)| h.contains(feet[0], feet[2])) {
             return Some(&self.land.map.places[site.town]);
         }
@@ -704,6 +720,11 @@ impl MapTowns {
     /// Hand off between the ordinary street map and a multilevel district
     /// at its real entrance. Never force a cold plan while steering.
     pub(crate) fn street_route(&self, feet: [f32;3], goal: [f32;3]) -> (Option<&crate::nav::streets::Streets>, [f32;3]) {
+        if let Some(house) = &self.palace {
+            if let Some(net) = house.network(feet).filter(|_| house.network(goal).is_some()) {
+                return (Some(net), goal);
+            }
+        }
         let raised = self.canopies.iter().map(|d| (d.site.entry, d.network(feet), d.network(goal)));
         let ground = self.holds.iter().filter_map(|(h, net)| {
             let inside = |p: [f32; 3]| h.contains(p[0], p[2]);
@@ -733,19 +754,18 @@ impl MapTowns {
 
     pub fn well_name(&self, feet: [f32; 3]) -> Option<&'static str> {
         let p = Vec3::from_array(feet);
-        self.canopies
-            .iter()
-            .flat_map(|d| &d.city.wells)
+        self.well_sites()
+            .flat_map(|(wells, _)| wells)
             .find(|w| w.holds(p))
             .map(|w| w.name)
     }
 
     pub(crate) fn passages(&self) -> solvane_rules::passage::Passages {
-        self.canopies
-            .iter()
-            .find(|c| !c.city.wells.is_empty())
-            .map(|c| c.city.fields.clone())
-            .unwrap_or_default()
+        let mut net = solvane_rules::passage::Passages::default();
+        for (_, fields) in self.well_sites() {
+            net.include(fields);
+        }
+        net
     }
 
     fn canopy_floor(&self, feet: [f32; 3], loading: bool) -> Option<f32> {
@@ -754,6 +774,9 @@ impl MapTowns {
 
     /// Never wait for the background town planner while playing.
     fn raised_floor(&self, feet: [f32; 3], body: Option<f32>) -> Option<f32> {
+        if let Some(deck) = self.palace.as_ref().and_then(|p| p.floor(feet)) {
+            return Some(deck);
+        }
         if let Some(y) = self.entry_floor(feet, false, body) {
             return Some(y);
         }
@@ -772,6 +795,9 @@ impl MapTowns {
     /// underground heights still select the camp's own carved storey.
     pub fn camp_floor(&self, x: f32, z: f32, y: Option<f32>) -> Result<f32, String> {
         if let Some(y) = y {
+            if let Some(house) = self.palace.as_ref().filter(|h| h.network([x,y,z]).is_some()) {
+                return house.floor([x,y,z]).ok_or_else(|| format!("No palace deck at {x},{y},{z}"));
+            }
             if let Some(deck) = self.canopy_floor([x,y,z], true) { return Ok(deck); }
             if let Some(deck) = self.keep.and_then(|k|k.stair_floor([x,y,z])).filter(|h|(*h-y).abs()<3.) {
                 return Ok(deck);
@@ -836,15 +862,20 @@ impl MapTowns {
 
     /// During a load the roofs and the physical floors are not in the world yet.
     pub fn restore_floor(&self, feet: [f32; 3]) -> f32 {
+        // Keep the address intact for safe_arrival to put a newly upright
+        // capsule on the connected landing at the foot of the arch.
+        if self.inverted_arch().is_some_and(|s|s.contains(feet.into())) {
+            return feet[1];
+        }
+        if let Some(deck) = self.palace.as_ref().and_then(|p| p.floor(feet)) {
+            return deck;
+        }
         if let Some(y) = self.entry_floor(feet, true, None) {
             return y;
         }
         // A saved traveller inside a shaft can resume at that height.
         // In particular, do not drop a transfer rider through both floors.
-        if self
-            .canopies
-            .iter()
-            .any(|d| d.city.fields.ceiling(feet).is_some())
+        if self.well_sites().any(|(_, fields)| fields.ceiling(feet).is_some())
         {
             return feet[1];
         }
@@ -912,6 +943,10 @@ impl MapTowns {
         }
         let id = &self.land.map.places[self.towns[k].place].id;
         let print = self.land.craters().print().and(format!("{look:?}").as_bytes());
+        let print = match self.land.map.palace() {
+            Some(palace) if id == "cinderwick" => palace.stamp(print),
+            _ => print,
+        };
         let (town, art, lights, cover) =
             crate::shelf::fetch(&format!("town {id}"), print, || self.build(k, planned, work, look))?;
         if let Some(d) = self.canopies.iter().find(|d| d.site.town == self.towns[k].place) {
@@ -945,6 +980,9 @@ impl MapTowns {
         if let Some(art) = &mut art {
             let town = town_solids_on(plan, look.interiors, &height);
             art.close_gaps(town, &self.land)?;
+            if let Some(house) = self.palace.as_ref().filter(|_| id == "cinderwick") {
+                art.palace = Some(Box::new(house.build()?));
+            }
         }
         if let Some(h) = &art {
             lights.cottage_lamps.extend_from_slice(&h.lamps);

@@ -14,6 +14,8 @@ use crate::{AreaError, Site, SiteKind};
 
 mod settlement;
 mod venue;
+mod palace;
+pub use palace::PalaceSurvey;
 pub mod winding;
 pub use venue::{Venue, VenueKind};
 pub use settlement::{
@@ -383,6 +385,10 @@ impl WorldMap {
         let folder = continent_folder(continent)?;
         let path = data.join("world").join(&folder).join("map.json");
         let mut map: Self = crate::read(&path)?;
+        if let Some(house) = map.palace() {
+            let town = map.places.iter_mut().find(|p| p.id == "cinderwick").unwrap();
+            town.venues.extend(house.post_venues());
+        }
         // (A continent whose brooks were never traced has none.)
         let brooks = path.with_file_name("brooks.json");
         if brooks.exists() {

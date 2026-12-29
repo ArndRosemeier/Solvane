@@ -13,14 +13,14 @@ use solvane_areas::world::seg_dist;
 use solvane_base::flat;
 use std::sync::OnceLock;
 mod abutments;
-mod carving;
+pub(super) mod carving;
 mod palace;
 mod river;
 mod roots;
 mod shutter;
 pub(crate) use shutter::{Shutter, LEAF};
 mod summit;
-mod wells;
+pub(super) mod wells;
 
 /// The light that rises in a canopy's wells.
 pub(crate) fn ascension() -> CustomMaterial {
@@ -424,12 +424,7 @@ impl Build {
             here.spawned
                 .panes
                 .push(world.place_prepared(glow, self.at)?);
-            let material = match materials.ascension {
-                Some(id) => id,
-                None => *materials.ascension.insert(
-                    world.add_material(ascension())?,
-                ),
-            };
+            let material = materials.well_light(world)?;
             let id = world.place_prepared(skin, self.at)?;
             here.spawned.panes.push(id);
             // (A sheet of light round the shaft: one steps through it.)

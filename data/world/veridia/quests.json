@@ -8,6 +8,246 @@
   },
   "people": [
     {
+      "id": "pella_butterwick",
+      "name": "Pella Butterwick",
+      "title": "Seneschal and cook",
+      "people": "halfling",
+      "body": "f",
+      "town": "cinderwick",
+      "post": "venue:pella_butterwick",
+      "hail": "Mind the kettle, dear. There is [breakfast] to catch, [roses] to prune and [linen] to count. Upstairs I need help with the [books], the [soup] and the [weather]. Then there is [supper]. Ask about the [house] or the way [home].",
+      "topics": {
+        "breakfast": {
+          "say": "Clear two doughlings from the pantry.",
+          "offer": "th_breakfast",
+          "after": "That will do. He has asked for two plates again. I shall warm them both."
+        },
+        "roses": {
+          "say": "Free the white rose from two overgrown roots.",
+          "offer": "th_proportion",
+          "after": "One bloom. Every year at this time I put it in the glass beside her plate."
+        },
+        "linen": {
+          "say": "Settle a guest’s account for a night that never ended.",
+          "offer": "th_linen",
+          "after": "Quite right, too. I shall have the little soaps sent up."
+        },
+        "books": {
+          "say": "Reconcile two dates in the library and silence the index.",
+          "offer": "th_overdue",
+          "after": "I had forgotten how often he took it out for her. He has worn the green off the spine."
+        },
+        "soup": {
+          "say": "Deliver soup to the laboratory by any route.",
+          "offer": "th_short_way",
+          "after": "If he wants seconds he can find his own way to the stove."
+        },
+        "weather": {
+          "say": "Put two districts of indoor weather out of business.",
+          "offer": "th_weather",
+          "after": "The bread has risen. Just the once, thank heavens."
+        },
+        "supper": {
+          "say": "Release the hour that keeps the household at supper.",
+          "offer": "th_supper",
+          "after": "No. Just the wind. I think I should like to sit down now. Will you stay a little while?"
+        },
+        "home": {
+          "say": "Two turquoise wells north of my kitchen, on either side of the landing. Step into the light and let go of Jump to go down. The road takes you back east to Cinderwick."
+        },
+        "house": {
+          "say": "Master Theodric means well. He once gave the servants the evening off. We have been waiting for evening ever since."
+        }
+      }
+    },
+    {
+      "id": "theodric_vellorian",
+      "name": "Theodric Vellorian",
+      "title": "Level 60 Sovereign Wizard",
+      "people": "human",
+      "body": "m",
+      "town": "cinderwick",
+      "post": "venue:theodric_vellorian",
+      "hail": "You are early. Or very, very late. There is a rose for Ada. Shall we leave it at her [chair] or take it to the [garden]?",
+      "topics": {
+        "chair": {
+          "say": "Decide where Ada’s last rose belongs.",
+          "offer": "th_chair",
+          "after": "In the morning. It is good to say that again."
+        },
+        "garden": {
+          "say": "Decide where Ada’s last rose belongs.",
+          "offer": "th_garden",
+          "after": "A clean cut below the leaf. Come spring we shall have a whole hedge."
+        }
+      }
+    },
+    {
+      "id": "th_steward",
+      "name": "Edwin Grey",
+      "title": "Steward",
+      "people": "human",
+      "body": "m",
+      "town": "cinderwick",
+      "post": "venue:th_steward",
+      "hail": "Kitchen south, [roses] west, linen east. Take the north light for the library and the laboratories. The master dines two wells up.",
+      "topics": {
+        "roses": {
+          "say": "White for supper, blue for funerals. We have had rather a run on blue."
+        }
+      }
+    },
+    {
+      "id": "th_footman",
+      "name": "Lethiel",
+      "title": "First footman",
+      "people": "elf",
+      "body": "m",
+      "town": "cinderwick",
+      "post": "venue:th_footman",
+      "hail": "The sun takes the high stair. The [spoons] go below. If you see a bowl you have missed your turning. I generally take the bridge.",
+      "topics": {
+        "spoons": {
+          "say": "The staff walk under the arch to lay the table. Keep walking as the wall rises. Your feet will know what to do."
+        }
+      }
+    },
+    {
+      "id": "th_gardener",
+      "name": "Orrin Loam",
+      "title": "Keeper of the rose",
+      "people": "dwarf",
+      "body": "m",
+      "town": "cinderwick",
+      "post": "venue:th_gardener",
+      "hail": "That [fork] grew another inch in the night. I marked the handle in chalk.",
+      "topics": {
+        "fork": {
+          "say": "Lady Ada used it as a trowel. She could make a garden in a soup plate."
+        }
+      }
+    },
+    {
+      "id": "th_baker",
+      "name": "Nell Crust",
+      "title": "Night baker",
+      "people": "halfling",
+      "body": "f",
+      "town": "cinderwick",
+      "post": "venue:th_baker",
+      "hail": "When it knocks, knock back. If it says come in, get [Pella].",
+      "topics": {
+        "pella": {
+          "say": "She measures yeast with a thimble. His Majesty used the coal scuttle."
+        }
+      }
+    },
+    {
+      "id": "th_florist",
+      "name": "Virelle",
+      "title": "Florist",
+      "people": "sylvan",
+      "body": "f",
+      "town": "cinderwick",
+      "post": "venue:th_florist",
+      "hail": "The white roses are for the [table]. The blue ones bite.",
+      "topics": {
+        "table": {
+          "say": "His Majesty still turns her glass right side up every evening."
+        }
+      }
+    },
+    {
+      "id": "th_porter",
+      "name": "Old Bram",
+      "title": "Landing porter",
+      "people": "giantkin",
+      "body": "m",
+      "town": "cinderwick",
+      "post": "venue:th_porter",
+      "hail": "Welcome to the Thirteenth Hour. Straight south for [Pella]. The two blue lights go back to Cinderwick. Release Jump to descend.",
+      "topics": {
+        "pella": {
+          "say": "Our seneschal. Also our cook. If the kitchen is quiet, duck."
+        }
+      }
+    },
+    {
+      "id": "th_housekeeper",
+      "name": "Yara Fold",
+      "title": "Housekeeper",
+      "people": "orc",
+      "body": "f",
+      "town": "cinderwick",
+      "post": "venue:th_housekeeper",
+      "hail": "A double room behind the [towels]. I live in fear of opening the blanket chest.",
+      "topics": {
+        "towels": {
+          "say": "Count the towels on the way out. If you have more than you took in, one of those is a guest."
+        }
+      }
+    },
+    {
+      "id": "th_accountant",
+      "name": "Pip Tally",
+      "title": "Weather accountant",
+      "people": "goblin",
+      "body": "m",
+      "town": "cinderwick",
+      "post": "venue:th_accountant",
+      "hail": "I have balanced the lightning against the thunder. There are still three [flashes] unaccounted for.",
+      "topics": {
+        "flashes": {
+          "say": "I have put them down as candles. Please keep this between us."
+        }
+      }
+    },
+    {
+      "id": "th_usher",
+      "name": "Sareth",
+      "title": "Crown usher",
+      "people": "drakeborn",
+      "body": "f",
+      "town": "cinderwick",
+      "post": "venue:th_usher",
+      "hail": "West for the table. North for the [clockwork]. Whatever you do, do not wind it.",
+      "topics": {
+        "clockwork": {
+          "say": "The extra hour lives in the drum. When the teeth catch, it comes out swinging."
+        }
+      }
+    },
+    {
+      "id": "th_archivist",
+      "name": "Iris Ink",
+      "title": "Archivist",
+      "people": "umbral",
+      "body": "f",
+      "town": "cinderwick",
+      "post": "venue:th_archivist",
+      "hail": "The year changes in our [ledger]. The day does not.",
+      "topics": {
+        "ledger": {
+          "say": "Follow the dates in the ledger and the flyleaf. He has been renewing the same book for thirty-seven years."
+        }
+      }
+    },
+    {
+      "id": "th_guest",
+      "name": "Mr Vale",
+      "title": "Guest in residence",
+      "people": "human",
+      "body": "m",
+      "town": "cinderwick",
+      "post": "venue:th_guest",
+      "hail": "One [night]. That is what we agreed. I have witnesses.",
+      "topics": {
+        "night": {
+          "say": "I paid in advance. If you find the bill you will see I owe them precisely nothing."
+        }
+      }
+    },
+    {
       "id": "tilda_tin",
       "name": "Tilda Tin",
       "title": "Secretary of the Diving Society",
@@ -2373,7 +2613,7 @@
           "say": "On the top floor, look for the way each people builds into the land. [Ironspine], [Khaz-Dûrn], [Gnollcrag], [Vael-Root], [Sylvaris], [Nyx-Vael]. Or turn to [The Low Roads], [Fire and Ice]."
         },
         "cinderwick": {
-          "say": "Here on the Brass Quays the foundries have their own berths. See that crane? My mother kept its books. One winter the same boiler went up the hook five times. Five owners, five receipts. Never left the quay. On the market the steam clock whistles the hours, and the Cartels still argue over the coal. Under the city lie the [Under-Vaults], and over the channel the [Concord Span]. Under the market run the [Underways]. [The Low Roads], [Far Shores]",
+          "say": "Here on the Brass Quays the foundries have their own berths. The glass palace has two of its own. Look for the turquoise wells west of the harbour, south of the way spire. Stand in the light and hold Jump. Ask Pella Butterwick why the clock in the Palace of the Thirteenth Hour is still striking. Under the city lie the [Under-Vaults], and over the channel the [Concord Span]. Under the market run the [Underways]. [The Low Roads], [Far Shores]",
           "history": "cinderwick"
         },
         "valenport": {
@@ -5324,6 +5564,274 @@
     }
   ],
   "quests": [
+    {
+      "id": "th_breakfast",
+      "title": "The Trouble with Breakfast",
+      "level": 6,
+      "size": "small",
+      "giver": "pella_butterwick",
+      "summary": "Clear two doughlings from the pantry.",
+      "offer": "Shut the pantry door behind you, dear. It knows where we keep the flour. Two lumps got away from me. Leave the big one in the corner alone.",
+      "steps": [
+        {
+          "kind": "kill",
+          "targets": [
+            "th_doughling"
+          ],
+          "count": 2,
+          "text": "Take the west stair down from the kitchen. Turn south, then west into the proving room. Defeat two doughlings."
+        }
+      ],
+      "back": "Go back to Pella Butterwick in the kitchen south of the arrival wells.",
+      "done": "That will do. He has asked for two plates again. I shall warm them both.",
+      "emblem": "letter"
+    },
+    {
+      "id": "th_proportion",
+      "title": "A Matter of Proportion",
+      "level": 18,
+      "size": "normal",
+      "giver": "pella_butterwick",
+      "summary": "Free the white rose from two overgrown roots.",
+      "offer": "The master told the garden to grow up. We have had to take a ladder to the parsley. Ask Orrin which rose he would like saved.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "th_gardener",
+          "text": "Go north to the rotunda and west to the conservatory. Speak to Orrin.",
+          "reply": "The white one. Lady Ada planted it with a dinner fork. See the fork? Mind you stay clear of those two roots."
+        },
+        {
+          "kind": "kill",
+          "targets": [
+            "th_root"
+          ],
+          "count": 1,
+          "text": "Go south past the fork, then west to the rose bed. Cut down the Hungry Root."
+        },
+        {
+          "kind": "kill",
+          "targets": [
+            "th_briar"
+          ],
+          "count": 1,
+          "text": "Clear the Widow Briar from the other end of the rose bed."
+        }
+      ],
+      "back": "Go back to Pella Butterwick in the kitchen south of the arrival wells.",
+      "done": "One bloom. Every year at this time I put it in the glass beside her plate.",
+      "emblem": "letter"
+    },
+    {
+      "id": "th_linen",
+      "title": "A Gentleman in the Linen Cupboard",
+      "level": 23,
+      "size": "normal",
+      "giver": "pella_butterwick",
+      "summary": "Settle a guest’s account for a night that never ended.",
+      "offer": "I count the sheets on Mondays. This Monday I found a gentleman folded in with the good linen. He says he has paid in full.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "thirteenth_hour/bill",
+          "text": "Take the east bridge from the rotunda. Read the brass bill stand on the northeast side of Guest Linen."
+        },
+        {
+          "kind": "talk",
+          "to": "th_guest",
+          "text": "Take the long stair south through the wardrobe. Turn east and speak to Mr Vale in his suite.",
+          "reply": "It says one night. Kindly point out tomorrow. Until you can do so I am entitled to another towel."
+        }
+      ],
+      "back": "Go back to Pella Butterwick in the kitchen south of the arrival wells.",
+      "done": "Quite right, too. I shall have the little soaps sent up.",
+      "emblem": "letter"
+    },
+    {
+      "id": "th_overdue",
+      "title": "Overdue",
+      "level": 32,
+      "size": "big",
+      "giver": "pella_butterwick",
+      "summary": "Reconcile two dates in the library and silence the index.",
+      "offer": "I sent a boy to return her book. He came back with a bill for thirty-seven years. He was gone a quarter of an hour.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "thirteenth_hour/ledger",
+          "text": "Ride the north well inside the rotunda. Go west from the second gallery, then north to the library. Read the ledger at the northwest stand."
+        },
+        {
+          "kind": "discover",
+          "fixture": "thirteenth_hour/volume",
+          "text": "Look for the returned volume at the south window of the same room."
+        },
+        {
+          "kind": "kill",
+          "targets": [
+            "th_index"
+          ],
+          "count": 1,
+          "text": "Follow the west passage and turn north. Defeat the Spectral Index in Collections."
+        }
+      ],
+      "back": "Go back to Pella Butterwick in the kitchen south of the arrival wells.",
+      "done": "I had forgotten how often he took it out for her. He has worn the green off the spine.",
+      "emblem": "letter"
+    },
+    {
+      "id": "th_short_way",
+      "title": "The Short Way Round",
+      "level": 40,
+      "size": "small",
+      "giver": "pella_butterwick",
+      "summary": "Deliver soup to the laboratory by any route.",
+      "offer": "Take this to Pip in Fine Weather. The footman swears the spoons are quicker. I go by the second gallery myself.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "th_accountant",
+          "text": "Take the rotunda well north of the hearth to the second gallery. Go east then north to Pip. Or cross the Endless Stair from the library.",
+          "reply": "Still hot! Remarkable. My last bowl arrived before I placed the order."
+        }
+      ],
+      "back": "Go back to Pella Butterwick in the kitchen south of the arrival wells.",
+      "done": "If he wants seconds he can find his own way to the stove.",
+      "emblem": "letter",
+      "objectives": {
+        "bowl": {
+          "text": "Optional. At the lower stair fork follow the spoons south and examine the cold bowl.",
+          "goal": {
+            "kind": "discover",
+            "fixture": "thirteenth_hour/bowl"
+          },
+          "bonus_xp": "small"
+        }
+      }
+    },
+    {
+      "id": "th_weather",
+      "title": "A Slight Change in the Weather",
+      "level": 50,
+      "size": "big",
+      "giver": "pella_butterwick",
+      "summary": "Put two districts of indoor weather out of business.",
+      "offer": "It snowed in the bread oven. Pip says the master has issued two orders. Read them both before you do anything hasty.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "thirteenth_hour/notice",
+          "text": "From the second gallery go east, then north. Read the signed notice in the northeast corner of the laboratory."
+        },
+        {
+          "kind": "kill",
+          "targets": [
+            "th_thunder"
+          ],
+          "count": 1,
+          "text": "Go east to the dry aisle. Defeat the Keeper of Thunder in the north bay."
+        },
+        {
+          "kind": "kill",
+          "targets": [
+            "th_winter"
+          ],
+          "count": 1,
+          "text": "Cross the aisle to the south bay. Defeat the Keeper of Winter."
+        }
+      ],
+      "back": "Go back to Pella Butterwick in the kitchen south of the arrival wells.",
+      "done": "The bread has risen. Just the once, thank heavens.",
+      "emblem": "letter"
+    },
+    {
+      "id": "th_supper",
+      "title": "A Table Set for Two",
+      "level": 60,
+      "size": "boss",
+      "giver": "pella_butterwick",
+      "summary": "Release the hour that keeps the household at supper.",
+      "offer": "Ada died before he could say goodnight. He asked the clock for another hour. He never thought to say when it should end. Please, {name}. Someone must tell him.",
+      "steps": [
+        {
+          "kind": "discover",
+          "fixture": "thirteenth_hour/invitation",
+          "text": "Take the north well at the rotunda and the south well at the second gallery. Read the invitation at the clock, east of the centre."
+        },
+        {
+          "kind": "kill",
+          "targets": [
+            "th_hour_unbound"
+          ],
+          "count": 1,
+          "text": "Go north from the clock, then east and north. Defeat the Hour Unbound in the drum."
+        },
+        {
+          "kind": "talk",
+          "to": "theodric_vellorian",
+          "text": "Return to the clock. Climb the west stair to the crown and speak to Theodric.",
+          "reply": "I remember winding it. I thought if I could keep the soup warm she might still come up the stairs. Was there someone at the door?"
+        }
+      ],
+      "back": "Speak again to Theodric beside the two places at the crown.",
+      "done": "No. Just the wind. I think I should like to sit down now. Will you stay a little while?",
+      "emblem": "tower",
+      "turn_in": "theodric_vellorian"
+    },
+    {
+      "id": "th_chair",
+      "title": "Her Place",
+      "level": 60,
+      "size": "small",
+      "giver": "theodric_vellorian",
+      "summary": "Decide where Ada’s last rose belongs.",
+      "offer": "Leave it by her glass. I will change the water in the morning.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "theodric_vellorian",
+          "text": "Speak to Theodric at the table.",
+          "reply": "In the morning. It is good to say that again."
+        }
+      ],
+      "back": "Speak again to finish the promise.",
+      "done": "In the morning. It is good to say that again.",
+      "emblem": "letter",
+      "turn_in": "theodric_vellorian",
+      "requires": {
+        "done": [
+          "th_supper"
+        ],
+        "choice": "th_adas_rose"
+      }
+    },
+    {
+      "id": "th_garden",
+      "title": "A Cutting for Orrin",
+      "level": 60,
+      "size": "small",
+      "giver": "theodric_vellorian",
+      "summary": "Decide where Ada’s last rose belongs.",
+      "offer": "Take it down. Orrin will know what to do.",
+      "steps": [
+        {
+          "kind": "talk",
+          "to": "th_gardener",
+          "text": "Speak to Orrin in the west conservatory on the arrival floor.",
+          "reply": "A clean cut below the leaf. Come spring we shall have a whole hedge."
+        }
+      ],
+      "back": "Speak again to finish the promise.",
+      "done": "A clean cut below the leaf. Come spring we shall have a whole hedge.",
+      "emblem": "letter",
+      "turn_in": "th_gardener",
+      "requires": {
+        "done": [
+          "th_supper"
+        ],
+        "choice": "th_adas_rose"
+      }
+    },
     {"id": "grey_ale", "title": "Grey Ale", "level": 6, "size": "normal", "giver": "grukka_ashbelly", "requires": {"level": 5}, "summary": "Clear the scorpions out of the first well.", "offer": "My water-carriers went down the Ash-Well stair with twelve jars and came up with nine and no trousers. Scorpions, {name}. Ash-coloured, so you find them with your feet. Kill some and I can send the boys back down. In new trousers.", "steps": [{"kind": "kill", "targets": ["ash_scorpion"], "count": 5, "text": "From Grom-Vash go 490 m south and a little east to the cut in the red rock, and take the water-carriers’ stair down. Defeat five ash scorpions in the Ash-Well."}], "back": "Return to Grukka Ashbelly at the Smoke Hall in Grom-Vash.", "done": "Good. Drink. No, that one’s from the old barrel. Drink this one.", "emblem": "skull", "faction": "iron_tusk_clans"},
     {"id": "old_dry_tail_goes", "title": "Old Dry-Tail", "level": 9, "size": "boss", "giver": "grukka_ashbelly", "requires": {"level": 8, "done": ["grey_ale"]}, "summary": "Defeat the pale scorpion in the dry cistern.", "offer": "There’s a cistern under the well that never holds water. The masons built it round, with four fat pillars, and it leaked from the first day. The old scorpion has it. Nobody has seen its front end and come back, so I can only tell you about the tail.", "steps": [{"kind": "discover", "fixture": "horse_sluice", "text": "From the well floor go west through the first cistern to the little well, then south to the horse vault. Turn the masons’ sluice on its wall."}, {"kind": "kill", "targets": ["old_dry_tail"], "count": 1, "text": "Go through the open gate to the dry cistern. Defeat Old Dry-Tail."}], "back": "Return to Grukka Ashbelly at the Smoke Hall in Grom-Vash.", "done": "White as a tooth, was it? My grandmother said it was red when she was a girl. It must have been down there longer than the recipe.", "emblem": "eye", "faction": "iron_tusk_clans", "equipment": true},
     {"id": "sworn_twice", "title": "Sworn Twice", "level": 8, "size": "boss", "giver": "bone_mother_shazra", "requires": {"level": 7}, "summary": "Find the oath cut in the well wall and the orc who broke it.", "offer": "Urzag swore by the Ash-Well that he would not raise a hand to his brother. Then he swore by it that he had not. The arena gave him to me, and he ran, and he has gone to hide in the one place his name is written down. Read what he swore. Then find him.", "steps": [{"kind": "discover", "fixture": "ash_well_oath", "text": "Go down the water-carriers’ stair south of Grom-Vash and round to the floor of the Ash-Well. Read the oath cut in the west wall."}, {"kind": "kill", "targets": ["urzag_twice_sworn"], "count": 1, "text": "Go west through the first cistern and the little well to the horse vault. Defeat Urzag Twice-Sworn."}], "back": "Return to Bone-Mother Shazra in Grom-Vash.", "done": "He sat under the masons’ horse? The cleaners told him nobody looks there. They look there every week. They were being kind.", "emblem": "skull", "faction": "iron_tusk_clans", "equipment": true},

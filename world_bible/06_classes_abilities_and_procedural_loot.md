@@ -30,7 +30,7 @@ In a fixed-level 1–4 player world, encounter danger comes from **two orthogona
 | **Dungeon Boss** | `[Boss]` | `3.60×` | `1.55×` | 3–4 Players at-level | Solo at **`+4 to +5` levels** (or `+2` w/ Exquisite gear + resists) |
 | **Apex Sovereign** | `[Sovereign]` | `5.20×` | `1.80×` | 4 Players at-level (prepared) | Solo at **`+5 to +6` levels** *(or Lv 60 Heroic Over-Power via Mythic gear + prep)* |
 
-> **Design Note on Lv 58–60 Apex Sovereigns (*King Torvald*, *Vaelryx the Pale-Crowned*, *Outer Veil Heralds*):** Because player level caps at **60** in v1.0, soloing a Lv 60 Apex Sovereign cannot rely on reaching Level 66. Instead, **Effective Level Advantage (`Δ_eff`)** incorporates **Heroic Over-Power (`Δ_gear`, up to `+6.0` effective levels)** earned from Mythic/Relic itemization (`iLvl 60–65`), capped elemental resistances, Mastery Path capstones, and Alchemy/Food preparation—ensuring every v1.0 summit boss is legitimately soloable at endgame without ever weakening its 4-player at-level threat.
+> **Solo targets.** The suggested level gaps above are design goals from the earlier, steeper combat curve. Under the softer curve some classes need more preparation. At the level cap, gear, resistances, consumables and masteries matter more than the small adjustment from Heroic Over-Power.
 
 > **Data (0.024):** `data/combat.json` over_power owns the formula (PRG-10): from Lv 50 the bonus ramps in over 11 levels; it is 0.85 effective levels per item level of average gear above the player's level, capped at +6. Only gear counts; resists, food and masteries count through their real effects. Fixed in 0.024: the bonus had been applied with the wrong sign in the rules code.
 
@@ -40,43 +40,18 @@ In a fixed-level 1–4 player world, encounter danger comes from **two orthogona
 
 Typing `/consider` (or inspecting a target) evaluates `Δ = MobLevel - PlayerLevel` and reports both **Faction Standing** (Ch. 02 §5) and **Combat Threat Color**:
 
-| Con Color | `Δ` (`MobLv - PlayerLv`) | Base Hit Chance (Player vs. Mob) | Mob Outgoing Damage Scalar | Player Outgoing Damage Scalar | XP Award | Solo Expectation (Standard / Boss) | 2–4 Player Expectation |
-| :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
-| **Grey** | `≤ -7` | `99%` | `0.35×` | `1.55×` | `0%` *(loot/faction intact)* | Trivial / Effortless solo farm | Instant clear |
-| **Green** | `-6` to `-4` | `97%` | `0.52×` – `0.68×` | `1.28×` – `1.45×` | `40%–75%` | Fast chain-pulling / **Prime Boss & Sovereign solo window** | Casual cleave |
-| **Light Blue** | `-3` to `-2` | `94%` | `0.76×` – `0.84×` | `1.12×` – `1.20×` | `85%–95%` | Smooth low-downtime solo / **Prime Veteran solo window** | Brisk dungeon push |
-| **Dark Blue** | `-1` | `91%` | `0.92×` | `1.05×` | `100%` | Ideal steady solo grinding | Comfortable standard pace |
-| **White (Even)** | `0` | `88%` | `1.00×` | `1.00×` | `110%` | Fair 1v1 duel; uses full class loop | **Canonical 3–4p Boss tuning** |
-| **Yellow** | `+1` to `+2` | `80%` – `84%` | `1.12×` – `1.24×` | `0.86×` – `0.93×` | `125%–140%` | Tense solo; demands CC, kiting, or cooldowns | **Exciting 4p dungeon progression** |
-| **Orange** | `+3` to `+4` | `68%` – `74%` | `1.38×` – `1.54×` | `0.70×` – `0.78×` | `160%` | Dangerous solo; winnable only via kiting/debuffs | High-stakes 4p stretch content |
-| **Red** | `≥ +5` | `≤ 55%` *(heavy resists)* | `≥ 1.75×` | `≤ 0.58×` | `175%` *(cap)* | Lethal solo; flee or return later | Likely wipe without flawless CC |
+A colour tells you how far apart the two levels are. A red foe near the level cap can be a much closer match than a red foe on your first expedition. The difference in health, equipment, abilities and other stats should account for most of the danger.
 
-> **Canonical numbers (systems pass 1, 0.007):** the engineer formulas below are the source of truth; the table above rounds them. `data/combat.json` (`level_delta`) holds every row from Δ −8 to +8, generated from the formulas (hit chance from this table). Where the table and the formulas differ (e.g. Orange player damage), the formulas win.
+[`data/combat.json`](../data/combat.json) owns the con colours, hit chances, damage multipliers and XP factors in `level_delta`. The table stops at ±8. Beyond that point, the combatants' own stats still matter. White remains the reference fight. Grey foes give no kill XP and ordinarily ignore the player.
 
-### Canonical Level-Delta Curves (Engineer Formulas)
+Heroic Over-Power shifts the table lookup for weapon accuracy and damage in both directions. The player's actual level still determines colour, spell accuracy, crowd-control limits and XP. See [Combat](../systems/COMBAT.md#the-formulas) for resolution order.
 
-Define **Effective Advantage** `A = (PlayerLevel - MobLevel) + GearOverpowerBonus`, where `GearOverpowerBonus ∈ [0.0, 6.0]` activates progressively once `PlayerLevel ≥ 50` and scales linearly with average equipped `iLvl` above the player's level (`(AvgEquippedILvl - PlayerLevel) * 0.85`, plus up to `+1.5` from full consumable/resist attunement):
+### Charm and Mez
 
-```text
-// Clamped Effective Advantage: A_c = clamp(A, -8, +8)
+A spell can take hold even when the target is far above the caster. Rank and family immunities still apply. The danger comes after the cast. The greater the gap, the more likely a foe is to wake early or turn on its former master at the next check. A much weaker creature can stay charmed until dismissal, death or logout. See `combat.json` under `cc` for the shared break chances.
 
-// 1. Outgoing Player Damage Multiplier (rewards out-leveling without trivializing White fights)
-OutDmgMult(A_c) = 1.0 + (A_c >= 0 ? 0.075 * A_c : 0.085 * A_c)
-// At A = +5 (5 levels higher): 1.375× outgoing damage
+A freed creature remembers who bound it. Enchanters learn Mirror Shackles before Dire Charm so they can pin the creature in place long enough to make room for a retreat or another attempt.
 
-// 2. Incoming Mob Damage Multiplier (compound survivability per level gained)
-InDmgMult(A_c)  = clamp(pow(0.905, A_c), 0.35, 2.25)
-// At A = +4: 0.67× incoming damage; At A = +6: 0.55× incoming damage
-
-// 3. Spell Resist Check (Mob Resistance vs. Player Level)
-SpellLandChance = clamp(0.92 + 0.03 * A_c - (MobEffectiveResist / (MobEffectiveResist + 220 + 6 * PlayerLevel)), 0.10, 0.98)
-
-// 4. Net Solo Combat Power Ratio vs. Mob (OutDmg / InDmg)
-// At A = +4: 1.30 / 0.67 = 1.94× raw combat swing
-// At A = +6: 1.45 / 0.55 = 2.64× raw combat swing
-```
-
-**Why This Works Heroically:** Combined with player self-healing, interrupts, and defensive cooldowns, a `2.0×–2.65×` net combat ratio at `+4` to `+6` levels turns a **3.6× HP / 1.55× DPS Dungeon Boss** (*Runesmith Thorek Ash-Beard* at Lv 30, *Abbot Veyn* at Lv 34) from an impossible wall at-level into an intense, triumphant solo duel at Level 35–39—requiring real tactics, zero artificial level scaling, and zero bullet-sponge tedium.
 
 ---
 
@@ -303,7 +278,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 | 18 | **Ironbark Thorns** | `32 Mana` · Instant · `15s` | Coats self or ally in razor bark (`10m` buff): reflects strong physical/nature damage to every melee attacker and adds `+10%` AC. |
 | 22 | **Wildshape: Frost-Bear / Wolf** | `30 Mana` · Instant · `10s` | Toggles beast form: **Frost-Bear** (`+45%` Armor/HP, melee swipe + interrupt roar) or **Timber Wolf** (`+35%` speed, stealthy scout). |
 | 26 | **Harmony of the Wild** | `35 Mana` · `1.5s` · `10s` | Outdoor AoE Pacify (`10 m` radius): prevents nearby wild beasts and camp guards from assisting when pulling a single target. |
-| 32 | **Befriend Wildkin** | `55 Mana` · `2.0s` · `15s` | **Charms** an animal or botanical creature (up to `PlayerLv + 1`) for `60s` to fight beside the Druid (shows clear duration halo). |
+| 32 | **Befriend Wildkin** | `55 Mana` · `2.0s` · `15s` | Charms an eligible wild creature to fight beside the Druid. See [Charm and Mez](#charm-and-mez). |
 | 38 | **Star-Circle Portal / Succor** | `120 Mana` · `4.0s` / `2.0s` · `60s` | **Portal:** Teleports 1–4 players to any attuned Star-Circle continent-wide. **Succor:** Instant emergency evac to zone entrance! |
 | 48 | **Gale-Burst & Monsoon** | `75 Mana` · `2.0s` · `20s` | Calls localized storm (`10 m`): knocks foes back (interrupts), deals Frost/Gale AoE damage, and cleanses *Ash-Choke* & Poisons from allies. |
 | 60 | **Heartwood Awakening** | `110 Mana` · Instant · `90s` | Assumes towering **Heartwood Treant** form (`18s`): massive AoE party HoT, `+50%` *Ironbark Thorns* reflection, and instant *Sun-Sear* casts. |
@@ -458,7 +433,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 | 16 | **Anthem of Alacrity** *(Song)* | `Cadence` · Pulse `3s` | Grants party `+22%` Melee & Spell Haste and `+10%` Attack/Spell Power (boosted by Brass/String instrument). |
 | 20 | **Cassindra's Mana Chorus** *(Song)* | `Cadence` · Pulse `3s` | Continuously pulses Mana & Endurance regeneration to all allies within `20 m` (eliminates group downtime). |
 | 24 | **Kelin's Lullaby (AoE Mez)** *(Song)* | `Cadence` · Pulse `3s` | Mesmerizes up to 3 nearby enemies (`10 m`) for `12s` (breaks on damage; clear golden musical-note halo tells allies to hold AoE). |
-| 28 | **Siren's Soliloquy (Charm)** | `0 Res` · `1.5s` · `18s` | Charms a target (`≤ PlayerLv + 1`) for `24s` to fight for the Bard—core solo camp-clearing and emergency CC tool. |
+| 28 | **Siren's Soliloquy (Charm)** | `0 Res` · `1.5s` · `18s` | Charms an eligible enemy to fight for the Bard. See [Charm and Mez](#charm-and-mez). |
 | 34 | **Psalm of the Four Veils** *(Song)* | `Cadence` · Pulse `3s` | Grants party **`+55` to all 6 Resistances** (Fire, Cold, Poison, Disease, Arcane, Shadow) and a minor elemental damage shield. |
 | 42 | **Fading Memories** *(Crescendo)* | `0 Res` · Instant · `30s` | Instant stealth-sprint + **complete Threat wipe** for `6s`—fearless dungeon scouting, split-pulling, and emergency escape! |
 | 60 | **Symphony of the Silver Concord** | `0 Res` · Instant · `90s` | For `15s`, ALL slotted songs pulse simultaneously at **`+50%` potency** and every party hit triggers bonus harmonic damage. |
@@ -466,7 +441,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 ### Specialization / Mastery Paths
 1. **Blade-Dancer (Solo Melee/Duellist):** Lets Bard wear Plate from Lv 15, turns *Resonant Thrust* into a cleaving parry-strike, and grants `+25%` self-lifesteal during *Hymn of Restoration*.
 2. **War-Chanter (Group Buffer/Healer):** Allows **4 simultaneous woven songs**, amplifies *Mana Chorus* and *Anthem of Alacrity* by `+25%`, and adds Fear immunity to *Psalm of the Four Veils*.
-3. **Dirge-Weaver (Chant-Kiter & CC):** Extends *Chant of Flame/Frost* range to `28 m`, adds a 2nd Poison/Shadow Chant, and makes *Siren's Soliloquy* Charm last `40s` with higher stability.
+3. **Dirge-Weaver (Chant-Kiter & CC):** Extends *Chant of Flame/Frost* range to `28 m`, adds a 2nd Poison/Shadow Chant, and reduces the chance that *Siren's Soliloquy* breaks early.
 
 ---
 
@@ -551,7 +526,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 | 16 | **Tashania** | `26 Mana` · `1.0s` · `6s` | Unresistable-base mind-hex slashing target's Magic/Arcane & Shadow Resist by **`-50`** (`60s`)—makes *Mez* and *Charm* rock-solid! |
 | 20 | **Clarity (Breeze of the Loom)** | `65 Mana` · `2.0s` · `30m` *(Buff)* | Solvane's most coveted buff: boosts target/party Mana Regeneration by **`+45%`** (`+15%` Endurance/Focus regen for martials too!). |
 | 24 | **Alacrity (Haste)** | `60 Mana` · `1.8s` · `20m` *(Buff)* | Premier Haste blessing granting **`+35% → +45%`** Melee & Pet Attack Speed (scales by level/Mastery). |
-| 28 | **Dire Charm (Enthrall)** | `65 Mana` · `1.8s` · `10s` | Enslaves a non-boss creature (`≤ PlayerLv + 1`) for `90s` (`+25%` damage while Hasted!). Displays a clear `5s` warning chime before break. |
+| 28 | **Dire Charm (Enthrall)** | `65 Mana` · `1.8s` · `10s` | Charms an eligible creature to fight for the Enchanter. See [Charm and Mez](#charm-and-mez). |
 | 34 | **Racial Illusion & Alliance** | `30 Mana` · `1.5s` · `30m` | Transforms Enchanter (or party at Lv 46) into any of Solvane's **10 Peoples** + grants `+250` temporary Faction Diplomacy standing! |
 | 44 | **Memory Blur** | `40 Mana` · `1.2s` · `18s` | Wipes enemy Threat memory cleanly (`85%` base; `100%` after *Mez*)—saves fleeing groups or resets solo Charm pets safely. |
 | 60 | **Prismatic Echo** | `95 Mana` · Instant · `90s` | For `15s`, every spell cast by the Enchanter echoes at `50%` power, *Clarity* surges `3×` party-wide, and *Dire Charm* cannot break early. |
@@ -581,7 +556,7 @@ Every class is built around a **crisp, high-impact 10–12 ability kit** unlocke
 | 14 | **Blood-Boil** | `38 Mana` · `1.6s` · `8s` | Blistering Fire/Shadow DoT (`24s`) that deals `+25%` bonus damage if target is already suffering from *Creeping Rot*. |
 | 18 | **Lich Form (Dark Pact)** | `0 Mana` · Instant · `6s` *(Toggle)* | Iconic toggle: drains `2.5%` Max HP every `3s` to grant **`+85%` Mana Regeneration** and `+15%` Shadow Spell Power (visual skeletal/violet-vein shroud!). |
 | 24 | **Feign Death** | `35 Mana` · Instant · `20s` | Collapses into motionless shadow-trance (`94%` success), wiping mob threat for solo split-pulling and dungeon survival. |
-| 30 | **Dominate Hollowed** | `45 Mana` · `1.5s` · `10s` | **Undead Mez** (`35s`) OR **Undead Charm** (`90s`)—makes *Duskhollow Keep* and *Vault of the Pale Conclave* the Necromancer's personal playground. |
+| 30 | **Dominate Hollowed** | `45 Mana` · `1.5s` · `10s` | Binds an eligible undead creature to the Necromancer. See [Charm and Mez](#charm-and-mez). |
 | 36 | **Mana Twitch (Covetous Transfer)** | `12% Max Mana` · `1.2s` · `8s` | Funnels `10%` Max Mana directly into an allied healer or caster (turning the Necromancer's *Lich* pool into a group mana battery!). |
 | 42 | **Summon Remains** | `90 Mana` + Coffin-Shard · `4.0s` · `60s` | Pulls a fallen ally's (or own) Echo-Gravestone from anywhere in the same dungeon (or within 1 km in the open) straight to the Necromancer's feet for immediate looting/Rez. |
 | 50 | **Plague of Morvath** | `75 Mana` · `1.8s` · `18s` | Virulent Shadow/Blight DoT that leaps to up to 3 nearby enemies (`8 m`) if the primary target dies while infected. |

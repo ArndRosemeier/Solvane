@@ -237,6 +237,8 @@ def manual_data(root: Path) -> dict:
     character = read("character")
     progression = read("progression")
     session = read("session")
+    combat = read("combat")
+    cc = combat["cc"]
     death = read("death")
     world = "world/veridia/"
     starts = read(world + "starts")
@@ -262,8 +264,13 @@ def manual_data(root: Path) -> dict:
                 "hp": mode.get("mob", {}).get("hp", 1),
                 "damage": mode.get("mob", {}).get("damage", 1),
             }
-            for key, mode in read("combat")["difficulty"].items()
+            for key, mode in combat["difficulty"].items()
         ],
+        "control": {
+            "interval": cc["control_check"],
+            "hits": cc["charm_threat_hits"],
+            "examples": [b for b in cc["control_bands"] if b["delta"] in (3, 5)],
+        },
         "companions": [
             _companion(row, trainers, places) for row in read(world + "companions")
         ],

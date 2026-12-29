@@ -89,14 +89,14 @@ pub(super) fn bar(mesh: &mut Mesh, path: &[(Vec3, Vec2)], sides: usize, up: Vec3
 }
 
 /// A bar as thick as it is wide.
-pub(super) fn rib(mesh: &mut Mesh, path: &[(Vec3, f32)], color: Color) -> EngineResult<()> {
+pub(in crate::towns) fn rib(mesh: &mut Mesh, path: &[(Vec3, f32)], color: Color) -> EngineResult<()> {
     let thick = path.iter().fold(0f32, |r, p| p.1.max(r));
     let path: Vec<_> = path.iter().map(|&(p, r)| (p, Vec2::splat(r))).collect();
     bar(mesh, &path, if thick < 0.13 { 5 } else { 8 }, Y, color)
 }
 
 /// The curve from `a` to `c` that `b` draws towards itself, `n` steps long.
-pub(super) fn bend(a: Vec3, b: Vec3, c: Vec3, n: usize) -> Vec<Vec3> {
+pub(in crate::towns) fn bend(a: Vec3, b: Vec3, c: Vec3, n: usize) -> Vec<Vec3> {
     (0..=n)
         .map(|i| {
             let t = i as f32 / n as f32;
@@ -106,7 +106,7 @@ pub(super) fn bend(a: Vec3, b: Vec3, c: Vec3, n: usize) -> Vec<Vec3> {
 }
 
 /// `points` as a bar's path, its radius going evenly from `from` to `to`.
-pub(super) fn tapered(points: &[Vec3], from: f32, to: f32) -> Vec<(Vec3, f32)> {
+pub(in crate::towns) fn tapered(points: &[Vec3], from: f32, to: f32) -> Vec<(Vec3, f32)> {
     let last = (points.len() - 1) as f32;
     points.iter().enumerate().map(|(i, &p)| (p, from + (to - from) * i as f32 / last)).collect()
 }
@@ -120,7 +120,7 @@ pub(super) fn spokes(mesh: &mut Mesh, c: Vec3, r: f32, gauge: f32) -> EngineResu
 }
 
 /// A ring of gilding, its plane turned from the level by `tilt`.
-pub(super) fn hoop(mesh: &mut Mesh, c: Vec3, r: f32, gauge: f32, tilt: Quat, color: Color) -> EngineResult<()> {
+pub(in crate::towns) fn hoop(mesh: &mut Mesh, c: Vec3, r: f32, gauge: f32, tilt: Quat, color: Color) -> EngineResult<()> {
     let n = if r < 1. { 12 } else if r < 3. { 24 } else { 40 };
     let path: Vec<_> = (0..=n)
         .map(|i| {
@@ -152,7 +152,7 @@ pub(super) fn quad(mesh: &mut Mesh, corners: [Vec3; 4], out: Vec3, color: Color)
 pub(super) fn oblong(x: f32, z: f32) -> Vec<Vec2> {
     [(-1., -1.), (1., -1.), (1., 1.), (-1., 1.)].map(|(i, j)| Vec2::new(x * i, z * j)).to_vec()
 }
-pub(super) fn round(r: f32, n: usize) -> Vec<Vec2> {
+pub(in crate::towns) fn round(r: f32, n: usize) -> Vec<Vec2> {
     (0..n).map(|i| Vec2::from_angle(TAU * i as f32 / n as f32) * r).collect()
 }
 
@@ -171,7 +171,7 @@ fn grown(plan: &[Vec2], by: f32) -> Vec<Vec2> {
 
 /// A moulding right round `plan`: `profile` goes from its top to its bottom,
 /// each place so far out from the plan's edge and so high over `c`.
-pub(super) fn moulding(mesh: &mut Mesh, c: Vec3, plan: &[Vec2], profile: &[Vec2], color: Color) -> EngineResult<()> {
+pub(in crate::towns) fn moulding(mesh: &mut Mesh, c: Vec3, plan: &[Vec2], profile: &[Vec2], color: Color) -> EngineResult<()> {
     let at = |ring: &[Vec2], i: usize, y: f32| c + Vec3::new(ring[i].x, y, ring[i].y);
     for pair in profile.windows(2) {
         let (hi, lo) = (grown(plan, pair[0].x), grown(plan, pair[1].x));
@@ -235,7 +235,7 @@ pub(super) fn facet(mesh: &mut Mesh, corners: [Vec3; 3], color: Color) -> Engine
 }
 
 /// A long cut crystal with points at both ends.
-pub(super) fn shard(mesh: &mut Mesh, top: Vec3, tip: Vec3, r: f32, sides: usize, color: Color) -> EngineResult<()> {
+pub(in crate::towns) fn shard(mesh: &mut Mesh, top: Vec3, tip: Vec3, r: f32, sides: usize, color: Color) -> EngineResult<()> {
     let along = (tip - top).normalize();
     let across = along.any_orthonormal_vector();
     let waist = top.lerp(tip, 0.3);

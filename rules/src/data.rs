@@ -1819,9 +1819,11 @@ pub struct Combat {
     pub resist_c: f32,
     pub resist_l: f32,
     pub resist_cap: f32,
-    /// Spell land chance: clamp(base + per_level·A − R/(R + c + l·L), min, max).
+    /// Spell land chance before the level adjustment is softened.
     pub land_base: f32,
     pub land_per_level: f32,
+    /// Share of the difference from an even cast, measured after both caps.
+    pub land_level_share: f32,
     pub land_c: f32,
     pub land_l: f32,
     pub land_min: f32,
@@ -1868,27 +1870,49 @@ pub struct Combat {
     pub over_power: OverPower,
 }
 
-/// Maximum lifetime and chance per check at one level difference.
+/// Target level minus caster level when a hostile control lands.
 #[derive(Deserialize, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct CharmBand {
-    pub seconds: f32,
-    pub break_chance: f32,
+pub struct ControlBand {
+    delta: i32,
+    pub charm_seconds: f32,
+    pub charm_break: f32,
+    pub mez_break: f32,
 }
 
 impl CcRules {
-    /// Mob level minus caster level at landing. Above the cap is impossible.
-    /// Below the last timed band the bond lasts until released or death.
-    pub fn charm_at(&self, difference: i32) -> Option<CharmBand> {
-        let index = usize::try_from(self.level_cap[&Cc::Charm].checked_sub(difference)?).ok()?;
-        Some(self.charm_from_cap.get(index).copied().unwrap_or(CharmBand {
-            seconds: f32::INFINITY,
-            break_chance: 0.0,
-        }))
+    /// Below the first timed band Charm is permanent. Above the last one
+    /// the risk remains high, but level alone never forbids a cast.
+    pub fn control_at(&self, gap: i32) -> ControlBand {
+        let bands = &self.control_bands;
+        match bands.binary_search_by_key(&gap, |b| b.delta) {
+            Ok(i) => bands[i],
+            Err(0) => ControlBand {
+                delta: gap, charm_seconds: f32::INFINITY, charm_break: 0., mez_break: 0.,
+            },
+            Err(i) => bands[i - 1],
+        }
     }
 
     pub fn permanent_charm_gap(&self) -> i32 {
-        self.charm_from_cap.len() as i32 - self.level_cap[&Cc::Charm]
+        1 - self.control_bands[0].delta
+    }
+
+    pub(crate) fn valid_control_bands(&self) -> bool {
+        let bands = &self.control_bands;
+        bands.iter().any(|b| b.delta == 0)
+            && bands.iter().all(|b| {
+                b.charm_seconds.is_finite() && b.charm_seconds > 0.
+                    && b.charm_break > 0. && b.charm_break < 1.
+                    && (0.0..1.0).contains(&b.mez_break)
+                    && (b.delta > 0 || b.mez_break == 0.)
+            })
+            && bands.windows(2).all(|p| {
+                p[0].delta.checked_add(1) == Some(p[1].delta)
+                    && p[0].charm_seconds >= p[1].charm_seconds
+                    && p[0].charm_break <= p[1].charm_break
+                    && p[0].mez_break <= p[1].mez_break
+            })
     }
 }
 
@@ -1896,9 +1920,12 @@ impl CcRules {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct CcRules {
-    /// How many levels above the caster a target may be and still be held.
-    /// A kind not listed has no level limit.
-    pub level_cap: BTreeMap<Cc, i32>,
+    /// Mutate only via rules loading. Read both risks through CcRules::control_at.
+    control_bands: Vec<ControlBand>,
+    /// Seconds between independent Charm and Mez checks.
+    pub control_check: f32,
+    /// Average weapon hits credited to the former owner on release.
+    pub charm_threat_hits: f32,
     /// Kinds that shorten when repeated on one target within `dr_window` s.
     pub dr_kinds: Vec<Cc>,
     pub dr_window: f32,
@@ -1917,10 +1944,6 @@ pub struct CcRules {
     /// keeps all of them.
     #[serde(default)]
     pub miss_share: BTreeMap<Cc, f32>,
-    /// One row per level, starting at level_cap.charm and descending.
-    pub charm_from_cap: Vec<CharmBand>,
-    /// Seconds between early break rolls.
-    pub charm_check: f32,
     /// Every Root must state a break chance; this is the standard one (04 §4.7).
     pub root_break_standard: f32,
     /// An interrupted cast (or one broken by stun, mez or fear) waits for

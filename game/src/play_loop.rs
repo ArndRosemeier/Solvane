@@ -108,6 +108,7 @@ pub(super) struct PlayLoop {
     pub(super) doorways: Portals,
     pub(super) drawn_scale: f32,
     pub(super) drawn_yaw: f32,
+    pub(super) arch_visit: thirteenth_hour::Visit,
     pub(super) dive_tilt: bodies::tilt::Tilt,
     /// Those that stand, and the making of those one comes near.
     pub(super) dungeons: solvane_game::dungeon::furnish::Dungeons,
@@ -232,8 +233,7 @@ pub(super) struct PlayLoop {
     pub(super) pet_demo: bool,
     pub(super) pet_ui: solvane_game::pet_ui::PetUi,
     pub(super) pets: pets::Pets,
-    /// The ability dialog (right-click an ability, a new one learned) and
-    /// the dojo its pane shows.
+    /// The on-demand ability dialog and its dojo.
     pub(super) ability_dialog: solvane_game::ability_dialog::AbilityDialog,
     pub(super) dojo: solvane_game::dojo::Dojo,
     /// `SOLVANE_DEMO=dialog`.
@@ -1970,7 +1970,9 @@ impl PlayLoop {
         } else if !arrival.waiting() && self.doorways.travelling() {
             world.walk(me, Vec3::ZERO)?;
         } else if !arrival.waiting() {
-            world.walk(me, Vec3::from_array(order.velocity))?;
+            self.arch_visit.update(world, me, walker(scale), map_towns.inverted_arch())?;
+            let up = world.character(me).map_or(Vec3::Y, |s| s.up);
+            world.walk(me, thirteenth_hour::walking_frame(up) * Vec3::from_array(order.velocity))?;
             if let Some(ride) = order.ride {
                 ride.apply(world, me)?;
             } else if let Some(jump) = order.jump {
@@ -2525,13 +2527,15 @@ impl PlayLoop {
                 world.check("cats stand on the land", on_land);
             }
         }
-        world.set_place(
-            me,
-            Place::new(feet.x, feet.y, feet.z)
-                .with_yaw_deg(drawn_yaw)
-                .with_pitch_deg(self.dive_tilt.pitch_deg())
-                .with_scale(drawn_scale * solvane_game::forms::costume_scale(host.fight(), self.my_unit)),
-        )?;
+        let mut pose = Place::new(feet.x, feet.y, feet.z)
+            .with_yaw_deg(drawn_yaw)
+            .with_pitch_deg(self.dive_tilt.pitch_deg())
+            .with_scale(drawn_scale * solvane_game::forms::costume_scale(host.fight(), self.my_unit));
+        if let Some(s) = world.character(me).filter(|s| s.up != Vec3::Y) {
+            pose = pose.with_rotation(thirteenth_hour::walking_frame(s.up)
+                * Quat::from_rotation_y(drawn_yaw.to_radians()));
+        }
+        world.set_place(me, pose)?;
 
         parts.mark(world, "animals");
         // (One thread while somebody plays: more would show in the frames.)
@@ -2622,7 +2626,8 @@ impl PlayLoop {
         let places = &map_towns.world_map().places;
         for p in places.iter().filter(|p| flat::dist(p.at, feet0) < HUMANOID_PREPARE_M) {
             if let Some(planned) = map_towns.known_plan(&p.id) {
-                folk.dress_ahead(&p.id, &planned, map_towns.world_map()).map_err(bad)?;
+                let ground = |x, z| self.continent.height(x, z);
+                folk.dress_ahead(&p.id, &planned, map_towns.world_map(), Some((feet0, &ground))).map_err(bad)?;
             }
         }
         // Whoever the loading screen waits for goes first.
@@ -5553,7 +5558,7 @@ impl PlayLoop {
             guide.quests = !p.kit.quests.active.is_empty() || !p.kit.quests.done.is_empty();
             guide.train = !p.kit.untrained.is_empty();
             guide.discovered = !p.kit.discovered.is_empty();
-            guide.blocked = !self.ability_dialog.ready_for_guide() || paused || chatting || inv_ui.open || guide.loot_open || guide.map
+            guide.blocked = self.ability_dialog.is_open() || paused || chatting || inv_ui.open || guide.loot_open || guide.map
                 || guide.bars || guide.augments || guide.wonders || guide.trading || guide.banking
                 || quest_ui.open() || cheat_ui.open || exchange.is_some() || service_ui.open().is_some()
                 || portal_menu.is_some() || frame.ui.windows_open() > usize::from(field_guide.reviewing());
@@ -5571,16 +5576,12 @@ impl PlayLoop {
         Ok(())
     }
 
-    /// The ability dialog: opened by a right click on an ability (the
-    /// hotbar, the action bars, the augment book, a hall master's (i)), by
-    /// an ability learned, and for a new character once for each of its
-    /// abilities; its pane shows the dojo, where a copy of the player uses
-    /// the ability again and again.
+    /// Only explicit UI requests and the dialog demo open the dojo.
     fn ability_dialog(&mut self, world: &mut World, frame: &Frame, keys: &Keys) -> EngineResult<()> {
-        let PlayLoop { ref mut ability_dialog, ref mut aug_ui, ref mut bar_ui, ref character,
-            ref mut combat_hud, ref mut creature_models, demo, ref mut dojo, drawn_scale,
-            ref face_weights, front_demo, height_m, hide_hud, ref mut host, ref mut menu_skin,
-            played_s, ref rig, rules, ref mut service_ui, ref mut spell_fx, ref wardrobe, who,
+        let PlayLoop { ref mut ability_dialog, ref mut aug_ui, ref mut bar_ui,
+            ref mut combat_hud, ref mut creature_models, ref mut dojo, drawn_scale,
+            ref face_weights, height_m, ref host, ref mut menu_skin,
+            ref rig, rules, ref mut service_ui, ref mut spell_fx, ref wardrobe, who,
             .. } = *self;
         if let Some(shown) = self.inv_ui.take_preview() {
             ability_dialog.overview(shown);
@@ -5595,23 +5596,14 @@ impl PlayLoop {
             return Ok(());
         };
         let sheet = host.fight().unit(p.unit).sheet();
-        // Learned ones open by themselves only in real play (not in the demos).
-        if character.is_some() && !demo && !front_demo && !hide_hud {
-            let ids: Vec<String> = sheet.abilities.iter().map(|a| a.id.clone()).collect();
-            // An ability just learned at a trainer: its window closes, so the
-            // dialog does not stand over it (Arnd, 2026-12-20).
-            if ability_dialog.knows(&ids, played_s < 5.0) > 0 {
-                service_ui.close();
-            }
-        }
-        let class = p.kit.class.clone();
+        let class = &p.kit.class;
         let level = p.kit.level;
         ability_dialog.next(|id| {
-            let ab = solvane_game::ability_dialog::ability_of(rules, &class, sheet, id)?;
+            let ab = solvane_game::ability_dialog::ability_of(rules, class, sheet, id)?;
             Some(solvane_game::ability_dialog::Shown {
                 id: id.to_string(),
                 details: solvane_game::spell_text::ability_details(rules, ab, Some(sheet)),
-                icon: combat_hud.icon(&class, id),
+                icon: combat_hud.icon(class, id),
                 level,
                 class: class.clone(),
             })
@@ -5656,10 +5648,11 @@ impl PlayLoop {
     fn newcomer(&mut self, world: &mut World, t: &mut Tick) {
         let Some(c) = self.newcomer.as_mut() else { return };
         let (host, who) = (&mut self.host, self.who);
-        for i in c.step(host, who, &self.folk, &mut self.quest_ui, &mut self.ability_dialog, t.now) {
+        for i in c.step(host, who, &self.folk, &mut self.quest_ui, t.now) {
             self.session.act(host, who, i);
         }
         if let Some(path) = c.picture() {
+            world.check("the newcomer did not request a dojo", !self.ability_dialog.is_open());
             world.take_screenshot(Screenshot::new(path).in_background());
         }
         c.check(world);

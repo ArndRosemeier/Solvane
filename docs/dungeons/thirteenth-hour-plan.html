@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Palace of the Thirteenth Hour · Solvane implementation plan</title>
+<style>
+@font-face{font-family:Cinzel;src:url(../../website/fonts/Cinzel-Medium.ttf)}
+:root{color-scheme:dark;--base:#0b141f;--paper:#f6efdf;--gold:#eec986;--ink:#c2d0df;--soft:#9db1c7;--line:#2c3c4d;--teal:#8fddcd;--mauve:#ceb8f4;--panel:#101e2d;--serif:Georgia,"Times New Roman",serif;--pad:clamp(20px,5vw,82px)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:82px}
+body{margin:0;background:var(--base);color:var(--ink);font:16px/1.65 "Segoe UI",Arial,sans-serif}
+a{color:var(--gold);text-decoration-color:#c8aa7359;text-underline-offset:.2em}
+a:hover{color:white;text-decoration-color:currentColor}
+button{color:inherit;background:transparent;font:inherit;cursor:pointer}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
+h1,h2,h3,h4,p,ol,ul,figure,blockquote{margin:0}
+h1,h2,h3,blockquote{font-family:var(--serif);font-weight:normal;color:var(--paper);line-height:1.13}
+h2{font-size:clamp(32px,3.8vw,54px);letter-spacing:-.025em;margin:.32em 0 .45em}
+h3{font-size:clamp(23px,2.1vw,31px);margin:0 0 .45em}
+h4{font-size:17px;color:var(--paper)}
+strong{color:#f3ecdd;font-weight:600}
+p+p{margin-top:.85em}
+code,pre{font: .9em/1.6 Consolas,monospace;color:#b8ddec;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;padding:18px;background:#07101b;border:1px solid var(--line);border-radius:4px}
+.mini,.num,.meta,b.label,th{font:600 11px/1.5 "Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:.15em;color:var(--gold)}
+.wrap{max-width:1390px;padding-inline:var(--pad);margin-inline:auto}
+.mast,.brand,.links,nav .wrap,.hero-foot,.legend,.choices,.meta,.lineup,footer .wrap{display:flex;align-items:center}
+.mast{height:68px;justify-content:space-between}
+.brand{font:20px Cinzel,Georgia,serif;text-transform:uppercase;letter-spacing:.2em;gap:14px;color:var(--gold)}
+.brand svg{height:41px;width:41px}
+.brand .mini{color:var(--soft);border-left:1px solid var(--line);padding-left:22px;margin-left:6px;letter-spacing:.17em}
+.links{gap:22px}
+.links a{font-size:14px;text-decoration:none}
+.links button,.choices button{padding:7px 15px;border:1px solid #536173;border-radius:4px;font-size:13px;font-weight:500;line-height:1.5}
+.links button:hover,.choices button:hover,.choices button[aria-pressed=true]{color:var(--paper);background:#24374a;border-color:#7896ac}
+.hero{position:relative;background:#0b141f;min-height:clamp(470px,43vw,720px);display:flex;align-items:end;overflow:hidden}
+.hero>img{position:absolute;top:0;left:0;height:100%;width:100%;object-fit:cover;object-position:50% 4%}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#07111e 0%,#07111ea6 18%,#09152200 54%),linear-gradient(65deg,#040c17b8,transparent 58%)}
+.hero .wrap{position:relative;z-index:1;width:100%;padding-bottom:32px;pointer-events:none}
+.hero .mini{text-shadow:0 1px 5px #050c16;display:flex;align-items:center;gap:13px}
+.hero .mini:before,.num:before{content:"";width:34px;height:1px;background:var(--gold)}
+h1{font-size:clamp(47px,5.3vw,82px);letter-spacing:-.032em;line-height:.98;color:white;margin:.25em 0 .31em;text-shadow:0 2px 20px #040b1490}
+h1 em{color:#f6ddb0;font-weight:normal}
+.hero-foot{justify-content:space-between;gap:18px}
+.hero-foot p{color:#e2e8ee;font-size:clamp(14px,1.3vw,18px)}
+.hero a{pointer-events:auto;font-size:13px;text-decoration:none;white-space:nowrap;color:#f6ddac}
+nav{position:sticky;top:0;z-index:5;border-block:1px solid var(--line);background:#0d1927f8}
+nav .wrap{gap:clamp(19px,2.7vw,50px);overflow:auto;scrollbar-width:thin}
+nav a{white-space:nowrap;text-decoration:none;color:#b3c5d8;font-size:14px;line-height:53px;border-bottom:2px solid transparent}
+nav a[aria-current]{color:var(--gold);border-color:var(--gold)}
+nav a:last-child{margin-left:auto;color:var(--teal)}
+main>section{padding:clamp(48px,5.3vw,82px) 0;border-bottom:1px solid var(--line)}
+#brief{padding-top:46px}
+.num{display:flex;align-items:center;gap:12px}
+.lead{font:clamp(19px,1.65vw,24px)/1.52 var(--serif);max-width:850px;color:#d7dfeb}
+.split,.intro,.triptych,.pair,.routeGrid{display:grid;align-items:start;gap:clamp(22px,3vw,52px)}
+.intro{grid-template-columns:1.5fr 1fr}
+.split{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);margin:32px 0}
+.pair{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:30px}
+.triptych{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:34px}
+.triptych>div,.pair>div{border-top:1px solid #466076;padding-top:20px}
+.triptych p,.pair p,.small,td,li{font-size:15px}
+.meta{gap:12px;flex-wrap:wrap;font-size:10px;color:var(--soft);margin-top:23px}
+.meta span+span{border-left:1px solid #5b6d7f;padding-left:12px}
+.aside{padding:24px 28px;background:linear-gradient(120deg,#16283a,#0e1c2b);border:1px solid #344d64;border-radius:6px}
+.aside h3{margin-top:9px}
+.aside p{font-size:15px}
+.aside .jump{display:inline-block;margin-top:18px;text-decoration:none}
+figure{min-width:0}
+figure img{display:block;width:100%;border-radius:5px;border:1px solid #536170}
+figure a{display:block;cursor:zoom-in}
+figcaption{font-size:13px;line-height:1.55;color:var(--soft);margin-top:12px}
+figcaption b{font-weight:600;color:var(--gold)}
+blockquote{font-size:22px;font-style:italic;line-height:1.36;border-left:2px solid var(--gold);padding-left:18px;margin:22px 0}
+ol,ul{padding-left:1.25em}
+li+li{margin-top:.55em}
+li::marker{color:var(--gold)}
+.ref{font:13px/1.65 "Segoe UI",sans-serif;color:var(--soft);margin-top:15px}
+.ref a{color:#a7cddf}
+.call{border-left:2px solid var(--teal);background:#112431;padding:18px 22px;margin-top:24px;font-size:15px}
+.call strong{color:var(--teal)}
+.label{display:block;margin-bottom:8px}
+.label.easy,em.easy{color:var(--teal)}
+.label.wait,em.wait{color:var(--mauve)}
+table{width:100%;border-collapse:collapse;line-height:1.53;margin:26px 0 15px}
+td,th{text-align:left;vertical-align:top;padding:15px 15px 15px 0;border-bottom:1px solid var(--line)}
+th{font-size:10px;color:var(--soft);background:#101f2e}
+th:first-child,td:first-child{padding-left:14px}
+td:first-child{color:var(--paper);width:22%;font-weight:600}
+td:nth-child(2){width:39%}
+td small{font-weight:400;color:var(--soft);display:block;margin-top:4px}
+tbody tr:hover{background:#112131}
+.routeGrid{grid-template-columns:1.28fr 1fr;margin-top:28px;align-items:center}
+.diagram{background:radial-gradient(ellipse at center,#1a2e45,#0b1524);border:1px solid #33495f;border-radius:6px;padding:18px}
+.lineup{justify-content:space-between;flex-wrap:wrap;gap:12px}
+.choices{gap:5px;flex-wrap:wrap}
+.choices button{padding:6px 12px}
+#map{display:block;width:100%;height:auto;max-height:436px;margin:14px auto 0}
+#map text{font:14px "Segoe UI",sans-serif;fill:var(--paper);paint-order:stroke;stroke:#0c1928;stroke-width:6px;stroke-linejoin:round}
+#trace{color:#e6d7bd;font-size:14px;line-height:1.55;min-height:3.1em;padding:12px 4px 0;border-top:1px solid #314357}
+.legend{gap:18px;flex-wrap:wrap;font-size:13px;color:var(--soft);margin:18px 0}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:8px;background:currentColor;transform:rotate(45deg)}
+.legend span:nth-child(1){color:var(--teal)}
+.legend span:nth-child(2){color:var(--gold)}
+.legend span:nth-child(3){color:var(--mauve)}
+details{border-top:1px solid #375069;margin-top:20px}
+summary{list-style:none;padding:17px 0;font:21px/1.4 var(--serif);color:var(--paper);cursor:pointer}
+summary:after{content:"+";float:right;color:var(--gold)}
+details[open] summary:after{content:"−"}
+summary::-webkit-details-marker{display:none}
+details p,details li{font-size:15px}
+details a{overflow-wrap:anywhere}
+.build{list-style:none;padding:0;display:grid;gap:0;margin-top:30px}
+.build li{display:grid;grid-template-columns:48px minmax(150px,1fr) 2.45fr;gap:20px;padding:22px 0;border-top:1px solid var(--line);margin:0}
+.build li>span{display:grid;place-items:center;align-self:start;border-radius:50%;border:1px solid #536478;color:var(--gold);font:17px var(--serif);width:42px;height:42px}
+.build h3{font-size:23px;margin:.2em 0}
+.build li b{font-weight:600;color:var(--teal)}
+.build li p+p{margin-top:.4em}
+.build li .mini{display:block;margin-top:9px;color:var(--soft);font-size:10px}
+footer .wrap{padding-block:26px 40px;justify-content:space-between;gap:16px;font-size:13px;color:var(--soft)}
+dialog{background:#09111e;color:var(--ink);padding:10px;border:1px solid #59687c;width:min(95vw,1680px);border-radius:6px}
+dialog::backdrop{background:#020811ec}
+dialog img{width:100%;max-height:78vh;display:block;object-fit:contain}
+dialog .lineup{flex-wrap:nowrap;padding:12px 8px 3px;font-size:14px}
+dialog button{border:1px solid #677b94;border-radius:4px;padding:6px 14px}
+@media(max-width:900px){.intro,.split,.routeGrid{grid-template-columns:1fr}.triptych{gap:22px}.brand .mini{display:none}.mast{height:58px}.hero{min-height:480px}.hero>img{object-position:center top}.hero-foot{display:block}.hero a{display:inline-block;margin-top:10px}.build li{grid-template-columns:42px 1fr;gap:14px}.build li>div:last-child{grid-column:2}.build h3{margin:0}.hero .wrap{padding-bottom:24px}}
+@media(max-width:680px){:root{--pad:19px}body{font-size:15px}.hero{min-height:445px;background:#07111e}.hero>img{height:60%;min-height:210px;object-fit:cover;object-position:50% 15%}.hero:after{background:linear-gradient(0deg,#07111e 0%,#07111e 40%,transparent 65%)}h1{font-size:clamp(40px,10.8vw,62px)}.hero .mini{font-size:9px;letter-spacing:.11em;gap:7px}.hero .mini:before{width:20px}.hero .wrap{padding-bottom:18px}.links{gap:10px}.links button{display:none}.links a{font-size:12px}.brand{font-size:17px;gap:7px}.brand svg{width:34px}.pair,.triptych{grid-template-columns:1fr}.aside{padding:18px}.meta{gap:6px;letter-spacing:.09em}.meta span+span{padding-left:7px}.diagram{padding:12px}.choices button{padding:6px 9px}.build li>div:last-child{grid-column:1/-1}.build li{gap:10px}table,tbody,tr,td{display:block}thead{display:none}td,td:first-child,td:nth-child(2){width:auto;padding:5px 0;border:none}tr{border-top:1px solid var(--line);padding:14px 0}td:first-child{font-size:18px}td[data-col]:before{content:attr(data-col);display:block;font:600 10px/1.8 "Segoe UI",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}.legend{gap:12px}.hero-foot p{max-width:31em}footer .wrap{align-items:flex-start;flex-direction:column}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{html{color-scheme:light}body{background:white;color:#1b2731;font-size:10pt}*{print-color-adjust:exact}nav,button,dialog,.choices,.links{display:none!important}.hero{min-height:310px}.hero h1{font-size:38pt}.wrap{padding-inline:0}.brand,.brand .mini,h2,h3,h4,strong,td:first-child,summary,blockquote,code,pre,.num,.mini,b.label,a,.ref a,.call strong,.meta,figcaption,.ref,td small{color:#223954!important}.hero *,.diagram *{color:white!important}.aside,.call,pre,th{background:#edf1f3;color:#263540}figure,tr,.build li,.diagram,.aside,.call,pre{break-inside:avoid}h2,h3,h4,summary{break-after:avoid}.split,.intro,.pair,.triptych,.routeGrid{display:block}.split>*,.intro>*,.pair>*,.triptych>*,.routeGrid>*{margin-top:12pt}.split figure{max-width:78%}main>section{padding:18pt 0}h2{font-size:24pt}td,li,.build li,.triptych p,.pair p,details p,.small,.aside p{font-size:10pt}.lead{font-size:13pt}#map{max-height:275px}.build li{padding:10pt 0}}
+</style>
+</head>
+<body id="top">
+<header class="wrap mast">
+<div class="brand"><svg aria-hidden="true" viewBox="-25 -25 50 50" fill="none" stroke="currentColor"><circle r="17"/><circle r="12" opacity=".5"/><path d="M0 -24 4 -4 20 0 4 4 0 24 -4 4 -20 0 -4 -4Z M-13 -13 0 -7 13 -13 7 0 13 13 0 7 -13 13 -7 0Z"/><path d="M0 -19 0 0 4 -4 M-16 0 0 0 -4 4 M0 20 0 0 4 4 M16 0 0 0 -4 -4" fill="currentColor"/></svg>Solvane <span class="mini">World design &nbsp; / &nbsp; Veridia</span></div>
+<div class="links"><a href="palace-of-the-thirteenth-hour.html">Rotating model ↗</a><button type="button" id="print">Print plan</button></div>
+</header>
+<div class="hero">
+<img src="../../calibration/thirteenth_hour/concept/sky.png" alt="The floating palace above Cinderwick at sunset, with twin turquoise wells and a clock crowned by golden rings.">
+<div class="wrap"><div class="mini">Cinderwick &nbsp; / &nbsp; Dungeon implementation plan</div>
+<h1>The Palace of the<br><em>Thirteenth Hour</em></h1>
+<div class="hero-foot"><p>One safe household. Seven errands. A supper that has lasted for years.</p>
+<a data-plate href="../../calibration/thirteenth_hour/concept/sky.png" data-caption="01 · The approach. Preserve open sky between the wings. The playable clock needs thirteen marks.">01 &nbsp; View concept art ↗</a></div>
+</div></div>
+<nav aria-label="Plan sections"><div class="wrap">
+<a href="#brief">Decision</a><a href="#visit">First visit</a><a href="#stair">Endless Stair</a><a href="#wings">Seven errands</a><a href="#systems">Engineering</a><a href="#build">Build order</a><a href="#accept">Acceptance</a>
+</div></nav>
+<main class="wrap">
+<aside class="call"><strong>Playing the local build</strong>
+<p>Look for the two blue Supper Wells west of Cinderwick, at (−1680, 3570) and (−1648, 3570).
+Hold Jump to rise. Step onto the middle bridge and head south for Pella. The rotunda and the
+Reading Light are north. GM Gate lists the wells under Palace of the Thirteenth Hour.</p>
+<p>The original drawings below are design studies. The <a href="../../data/world/veridia/thirteenth_hour.json">live survey</a>
+sets the floors and routes. The optional gravity arch opens west of the cold bowl.</p></aside>
+<section id="brief"><div class="intro">
+<div><div class="num">01 &nbsp; / &nbsp; Design decision</div><h2>Build the household first.</h2>
+<p class="lead">Start with a small, playable piece of the palace in the open world above Cinderwick. Prove that a visitor can ride up, meet Pella, fight in the pantry and get home. Then earn the right to build the rest.</p>
+<div class="meta"><span>Proposal 01</span><span>Levels 5–60</span><span>Solo or 2–4</span><span>10 areas</span></div></div>
+<div class="aside"><div class="mini">First milestone &nbsp; / &nbsp; Areas 01–03</div><h3>The Trouble with Breakfast</h3>
+<p>Two working wells, one rotunda landing, a staffed kitchen and a pantry below it. One guaranteed encounter and one paid errand. Target a ten-minute first visit with a level-appropriate solo character.</p>
+<a class="jump" href="#build">See dependencies and exit tests ↓</a></div></div>
+<div class="triptych">
+<div><b class="label easy">Reuse now</b><h3>Ordinary rules</h3><p>Use established movement, glass materials, actor rigs, quest steps, creature families and encounter attacks. Give familiar mechanics surprising jobs in the house.</p></div>
+<div><b class="label">Prove in game</b><h3>Unusual placement</h3><p>Join the well networks, place friendly actors on elevated decks and route followers through stacked flights. Engine already supports <a href="#gravity">local gravity</a>. Test Solvane’s controls on an optional stair branch.</p></div>
+<div><b class="label wait">Outside the first build</b><h3>Later experiments</h3><p>Defer replaying future selves, true time reversal, dynamic body scaling and a per-pixel glass limit. Every planned wing works without them.</p></div>
+</div>
+<p class="ref">Source review · Solvane 1.025, checkout <code>8b8c9e2f</code> with local changes, Engine <code>0148045</code>. Dimensions come from the <a href="palace-of-the-thirteenth-hour.html">architecture draft</a>. All four paintings are generated concepts. Gameplay, art, placement and performance still need in-engine verification.</p>
+</section>
+<section id="visit">
+<div class="num">02 &nbsp; / &nbsp; First visit</div><h2>Follow the light to the kitchen.</h2>
+<p class="lead">From the quay, find the two turquoise columns. Rise to the warm arch. Follow the spoon etched into the floor until you meet the only person in the house who can still taste the soup.</p>
+<div class="split">
+<figure><a data-plate href="../../calibration/thirteenth_hour/concept/kitchen.png"><img loading="lazy" src="../../calibration/thirteenth_hour/concept/kitchen.png" alt="Halfling cook Pella Butterwick with a ghostly elven footman and two prepared place settings."></a><figcaption><b>02 · The working kitchen</b> &nbsp; Keep the cook against a warm, legible backdrop. The taller attendant and low counter establish her scale. Save the two settings for the second look.</figcaption></figure>
+<div><h3>Pella Butterwick</h3><p>The halfling seneschal and cook has an immediate practical problem. The breakfast spell keeps making dough. She needs someone to deal with the batch that learned to climb the stairs.</p>
+<blockquote>“Shut the pantry door behind you, dear. It knows where we keep the flour.”</blockquote>
+<p>Give Pella a fixed post next to the return sign. Let visitors of any level ask about the house, the wizard and the way down. Her errands stand independently, so a returning player can go straight to the wing they came for.</p></div>
+</div>
+<div class="pair">
+<div><h3>What the player does</h3>
+<ol><li><strong>Board either well.</strong> Hold Jump to rise, release to sink and steer onto the rim. Make both foot and lip safe. Show the return before the first conversation.</li>
+<li><strong>Accept breakfast.</strong> Pella points out the pale double door and the stair to the west pantry. Put a visible warning and a view of the first pack before the threshold.</li>
+<li><strong>Clear two doughlings.</strong> Use two fixed level 6 ooze spawns, split so they can be pulled singly. The crowd on the landing stays out of the fight. An optional level 9 veteran, the Perfect Soufflé, guards a side alcove.</li>
+<li><strong>Report back.</strong> Pella pays once. Her next greeting mentions that the master has asked for two plates again. Take either well down.</li></ol></div>
+<div><h3>What the game records</h3>
+<p><strong>Proposed IDs</strong> &nbsp;<code>pella_butterwick</code>, <code>th_breakfast</code>, <code>th_pantry_west</code>, <code>th_doughling</code>. Use the ordinary quest offer, a <code>Kill</code> step with a count of two and Pella as giver and hand-in. Set the quest’s reward level to 6 and size to <code>small</code>. Leave <code>requires.level</code> unset.</p>
+<p>The doughling gets its own bestiary identity and borrows an approved ooze model and family. Reusing the identity of <code>silt_ooze</code> would let unrelated kills count. Require no rare, timed spawn, inventory drop or shared switch.</p>
+<p class="ref">Read <a href="../../data/world/veridia/quests.json">Veridia’s quests</a>, <a href="../../data/quests.json">reward policy</a>, <a href="../../rules/src/quests.rs">StepKind</a> and <a href="../../game/src/host_quests.rs">Host quest handling</a>.</p></div></div>
+<div class="call"><strong>Safe means safe from both directions.</strong> Leave the rotunda, main bridges, well approaches, kitchen and staircase free of hostile spawns. Keep threatening actors in side chambers with a setback, solid partitions and a real turn in the approach. Test for shots, assists, pet pulls and chasing across every boundary. Use transit protection at wells, not a single protected box over the building.</div>
+</section>
+<section id="stair"><div class="num">03 &nbsp; / &nbsp; Area 10 · North gallery</div>
+<h2>A staircase that lies to the eye.</h2>
+<p class="lead">The library and laboratories both open at +36 m. The formal stair gains 24 m before giving it all back. The servants go below. Keep the two rotunda bridges open as an easy bypass.</p>
+<div class="split">
+<figure><a data-plate href="../../calibration/thirteenth_hour/concept/stairs.png"><img loading="lazy" src="../../calibration/thirteenth_hour/concept/stairs.png" alt="Amber glass flights framing a footman on a lower violet gallery."></a><figcaption><b>03 · The crossing</b> &nbsp; Preserve air between flights, heavy tread edges and the glimpse of another traveller below. Use the measured route for construction. The painting suggests the view.</figcaption></figure>
+<div><h3>The Short Way Round</h3><p>Pella asks you to take soup to the laboratory. The footman at the library says to follow the spoons. He neglects to mention that one of them is on the underside of a landing.</p>
+<p>Inscribe an open sun on the high rail and a spoon on the staff rail. Repeat each sign after turns and on the way back. At the false branch, invert the arch, put a cold bowl beneath it and let the player turn round. The clue is still readable without colour.</p>
+<p><a href="palace-of-the-thirteenth-hour.html#stair">Rotate the stair and align the loop ↗</a></p></div></div>
+<div class="routeGrid"><div class="diagram">
+<div class="lineup"><span class="mini">Plan view · north up</span><div class="choices" role="group" aria-label="Trace a stair route">
+<button type="button" aria-pressed="true" data-route="high">High road</button><button type="button" aria-pressed="false" data-route="staff">Staff stairs</button><button type="button" aria-pressed="false" data-route="spur">False turn</button></div></div>
+<svg id="map" viewBox="0 0 550 417" role="img" aria-label="Stair plan, showing the routes between the library and labs. Circles are landings. Line crossings without a circle are on different floors.">
+<defs><pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" stroke="#7186a8" stroke-opacity=".14" fill="none"/></pattern></defs>
+<rect width="550" height="417" fill="url(#grid)"/><g id="lanes"></g><g id="marks"></g>
+</svg><p id="trace" aria-live="polite">Follow the sun. Four flights rise from +36 to +60 m. Two descending runs return you to the laboratory door.</p>
+</div>
+<div><h3>Keep the trick optional</h3>
+<p>Circles mark actual landings. Crossing lines alone never create a junction. The plan traces the ten upper, seven lower and three spur segments in draft 02. The approaches at each end are shared, giving 18 distinct segments.</p>
+<p>Use a <code>Talk</code> step at the lab and return to Pella. Anyone taking the bypass can still deliver the soup. Offer a separate optional <code>Discover</code> objective at the inverted arch. This rewards exploration without tracking footsteps or timing a delivery.</p>
+<p>For the first build, a footman stands by a spoon sign. Give him a walking route only after followers complete both paths. Put a continuous rail on every exposed edge and widen the turn wherever a party backs up.</p></div></div>
+<details open><summary>What the geometry must prove</summary>
+<div class="pair" style="margin-top:0">
+<div><b class="label">The alignment</b><p>The draft aligns local points <code>(−28, 36, −106)</code> and <code>(−8, 60, −86)</code>. Their difference is <code>(20, 24, 20)</code>. The orthographic diagram hides the gap exactly. A perspective camera changes apparent landing size.</p><p>Place a viewing alcove on that sightline, beyond the high landing. Check short and tall eyes and the normal third-person camera. Adjust the frame and rail silhouettes first. If perfect alignment fails, preserve the two overlapping paths and the visible footman. Never require a particular camera angle to progress.</p></div>
+<div><b class="label">The walk</b><p>The current 6.7 m square landings leave 25.3 m for a 12 m drop on the high return, 21.3 m for a 10 m drop on the staff route and just 15.3 m for a 10 m rise on the false turn. These are grades of 47%, 47% and 65%.</p><p>Generate real treads and continuous collision from the same flight. Begin with a proposed 0.18 m maximum visible rise. The steep branch needs at least 56 risers, which leaves about 0.27 m of run per riser. Test capsule, pet and companion travel uphill and downhill. Extend the steep spur with a switchback if clearance or footing fails. Remove the spur and its bonus together if it cannot be made safe.</p></div>
+</div></details>
+<p class="ref">Measured from <a href="palace-of-the-thirteenth-hour.html#stair">the wireframe</a> after deducting both landing halves. Use <a href="../../game/src/nav/streets.rs">Streets</a> for explicit three-dimensional junctions. <a href="verticality.md">Vertical route guidance</a> favours ordinary walking and recoverable choices.</p>
+<details open id="gravity"><summary>Local gravity · the inverted arch</summary>
+<p><strong>Engine capability verified.</strong> In revision <code>0148045</code>, <code>World::set_gravity_field</code> lets a field choose acceleration by position and body. A walker created with <code>CharacterUp::field()</code> turns its capsule against the pull. The default walker stays Y-up. Read <code>CharacterState::up</code> for the current orientation. <code>World::up_at</code> reports the land or round world’s up, which can differ from a custom gravity field.</p>
+<p><strong>Headless check.</strong> A scale-one walker with swimming, climbing and field alignment traversed a floor, wall and ceiling, then returned. At each checkpoint the feet were within 4 cm of the intended plane and the follow camera’s up vector matched the character. In a separate straight-through attempt at the inside corner, the character turned upside down and reported grounded while still at floor height. Check the actual support plane as well as orientation and grounded state.</p>
+<p><strong>Playable in isolation.</strong> Run <code>cargo run -p thirteenth_hour</code> for the <a href="../../calibration/thirteenth_hour/README.md">inverted arch</a>. Two 5 m bends and a 6 m wall carry the walker to the spoon 16 m overhead. The muted GPU walk checked surface contact, camera orientation and the return to the sun. Stopping, reversing and jumping at the ceiling window pass in physics tests. Smooth glass needs to prevent automatic handholds. The prototype disables climbing inside its own room.</p>
+<p>Keep the bowl and all quest credit accessible from the ordinary path. The spoon is a test interaction. The optional spur still needs its connection to the landing, a comfort review and full game integration.</p>
+<p>Use one local frame for input, camera, body pose and host motion. Project velocity onto the walking plane for gait and casting. Check jump and fall accounting, guest orientation, save and rescue, and the route for pets and companions. Try stopping, backing out or disconnecting during either turn. Keep the branch out of the playable route until both directions pass and the camera feels comfortable.</p>
+<p class="ref">Solvane · <a href="../../game/src/main.rs">walker and camera</a> · <a href="../../game/src/player_motion.rs">motion report</a> · <a href="../../game/src/host.rs">horizontal speed</a> · <a href="../../game/src/host_jump.rs">jump tracking</a>. Engine · <code>physics_field.rs</code>, <code>physics_character.rs</code>, <code>world_resources.rs</code> and the <code>small_worlds</code> example.</p></details>
+</section>
+<section id="wings">
+<div class="num">04 &nbsp; / &nbsp; Content specification</div><h2>Seven errands, one household.</h2>
+<p class="lead">Let a visitor see the next threat before choosing it. Level bands describe the inhabitants. Keep the route open, give the player a warning and let ordinary combat rules decide the risk.</p>
+<table><thead><tr><th>Wing and target band</th><th>Playable version</th><th>Implementation and completion</th></tr></thead><tbody>
+<tr><td>03 · Kitchen<small>5–15 · arrival / −12 m</small></td><td><strong>The Trouble with Breakfast.</strong> Fight the enchanted dough. Make the veteran’s long cast look like a soufflé about to burst. The player can step away.</td><td>Two guaranteed kills, then turn in. Use <code>ooze</code> and a telegraphed area attack. Keep the alcove optional. No growth simulation or new cooking system.</td></tr>
+<tr><td>04 · Conservatory<small>10–25 · west / 0 m</small></td><td><strong>A Matter of Proportion.</strong> See a fork as tall as a tree. Pass a second, ordinary fork at the exit. A dwarven gardener needs the roots cleared from a rose bed.</td><td>Scale static props and foliage. Give two rooted <code>treant</code> enemies distinct IDs. A <code>Kill</code> step and gardener <code>Talk</code> reveal whose rose it was. Keep the avatar and hitboxes unchanged.</td></tr>
+<tr><td>05 · Guest quarters<small>15–30 · east / 0 and +15 m</small></td><td><strong>A Gentleman in the Linen Cupboard.</strong> A deep wardrobe opens into a full guest suite concealed behind a return wall. Its occupant thinks yesterday’s bill is in dispute.</td><td>Use a real dogleg and matching door frames. Discover the dated bill and speak to the guest. Keep the path to his chair clear, with hostile <code>construct</code> guards in a separate dressing room.</td></tr>
+<tr><td>06 · Library<small>25–40 · northwest / +36 m</small></td><td><strong>Overdue.</strong> Find a loan ledger and a volume inscribed with the same date, decades apart. A spectral index insists on collecting the fine.</td><td>Two reachable <code>Discover</code> fixtures, then a guaranteed named <code>spectral</code> veteran. Existing inscriptions and fixed dialogue carry the joke. Leave the stair entry accessible from the vestibule.</td></tr>
+<tr><td>10 · Endless Stair<small>35–45 errand · +16 to +60 m</small></td><td><strong>The Short Way Round.</strong> Make the delivery. Let a player discover the wrong turn, read the bowl and find their way back without losing anything.</td><td>Use the delivery dialogue and optional find above. Keep the tureen in the story. No escort, timer, bag check or required combat on the steps. The wireframe’s band describes the errand here.</td></tr>
+<tr><td>07 · Laboratories<small>40–55 · northeast / +36 m</small></td><td><strong>A Slight Change in the Weather.</strong> A storm occupies one bay, winter another. Both are visible from a dry observation aisle. A scorched notice bears Theodric’s signature twice.</td><td>Use a fixed <code>elemental_storm</code> and <code>elemental_frost</code> encounter in separate bays. Defeat one named keeper in each. Borrow visual language from <code>spire_gale</code> and <code>blizzard_elemental</code>. No local weather solver.</td></tr>
+<tr><td>08–09 · Clock and crown<small>55–60 · +72 and +112 m</small></td><td><strong>A Table Set for Two.</strong> Read the last dinner invitation. Fight the Hour Unbound in the clock drum and take the quiet stair to the dining room.</td><td>Use <code>Discover → Kill → Talk</code>. A level 60 encounter, one ordinary reset, one personal hand-in. Preserve the final room for conversation. No world rollback.</td></tr>
+</tbody></table>
+<p class="ref">Bands follow the ten-area wireframe. Area 01 is the arrival and 02 the public rotunda. These are proposed encounters. Check legal ranges, rank, wardrobe, models and spawn coverage in <a href="../../data/bestiary.json">the bestiary</a>, <a href="../../data/mobs.json">mob families</a>, <a href="../../data/looks/creatures.json">looks</a> and <a href="../../rules/src/bestiary.rs">validation</a> before assigning IDs.</p>
+<div class="split">
+<figure><a data-plate href="../../calibration/thirteenth_hour/concept/crown.png"><img loading="lazy" src="../../calibration/thirteenth_hour/concept/crown.png" alt="The wizard at an empty two-place table in a crown of glass and golden rings."></a><figcaption><b>04 · The last supper</b> &nbsp; The two settings from the kitchen return. A white rose, an empty chair and a view of the horizon do most of the storytelling. Keep enemies and loot effects outside.</figcaption></figure>
+<div><h3>Leave Theodric alive.</h3>
+<p>Theodric Vellorian is a level 60 Sovereign Wizard who tried to give his late wife one more hour. The house has been feeding that hour ever since. Introduce him through Pella and his signed notes, then meet him at the table.</p>
+<p>Keep him a friendly speaker. Put his level and station in his title and inspection copy for the first pass. A <code>Person</code> has no combat rank. If a live Sovereign sheet is required, design a protected inspectable NPC separately. Never spawn a second hostile wizard under the speaker.</p>
+<p>After hand-in, offer a personal coda. Leave the rose at her chair or take it back to the gardener. Two short <code>Talk</code> quests sharing <code>requires.choice</code> can make that decision stick. Each changes the next greeting without changing another player’s dinner table.</p></div></div>
+<div class="call"><strong>Final fight.</strong> Give the Hour Unbound a <code>Boss</code> sheet using the existing ritualist pattern. Alternate a long, dodgeable astral area cast with a shorter single-target psychic cast. Repeat the same attack rhythm to evoke a stuck clock. Use <code>orelian</code> as the rotation example. Tune from level 60 combat logs. Keep a safe waiting recess, room for melee to exit the area and a clear reset line. The dining room remains reachable by the public gallery. Quest completion still requires the encounter.</div>
+</section>
+<section id="systems"><div class="num">05 &nbsp; / &nbsp; Technical design</div><h2>What Solvane already provides</h2>
+<p class="lead">Use Cinderwick’s landmark and settlement systems for a first playable site, following the occupied heights of Sylvaris. Keep the geometry independent of terrain carving. The data must own every floor and connection.</p>
+<div class="legend"><span><i></i>Existing behaviour</span><span><i></i>Required extension</span><span><i></i>Separate experiment</span></div>
+<h3>One survey, many consumers</h3>
+<p>Propose <code>data/world/veridia/thirteenth_hour.json</code> and a read-only <code>PalaceSurvey</code> in <code>areas</code>. Resolve the site against the loaded Veridia map once. Keep authored values in the survey. Make collision, sight, NPCs, camp heights, wayfinding, art and verification consume the same transformed addresses.</p>
+<div class="pair">
+<div><b class="label easy">Fixed evidence</b><p>Cinderwick’s centre is <code>(−1500, 3480)</code>. Its working harbour is <code>(−1500, 3610)</code> facing +Z. The Concord abutment is east at <code>(−1250, 3630)</code>. The western side includes the way spire and Salvage Beach. These are constraints. No new mooring has been surveyed.</p><p>Walk the west quay first. Reserve a small public spur if both feet need it. Keep the boat approach, postal route and bridge view clear. Reject any placement that forces a swim, a jump, a paid crossing or a landing inside a building.</p></div>
+<div><b class="label">Proposed local frame</b><p>Origin at rotunda centre on the arrival deck. X east and Z toward the kitchen before rotating the whole site. Draft well centres <code>(±12, 0, 60)</code>, feet around −80 m, kitchen <code>(0, 0, 99)</code>. The upper wings centre on <code>(±72, 36, −82)</code>. Crown tip +166 m. Allow roughly 301 m across and 246 m from quay to finial.</p><p>Fit both beams to actual foot levels. Apply the surveyed yaw once with <code>solvane_base::flat::Frame</code>. Keep the full wing bounds resident on approach. Measure the skyline from the shore at normal draw distance.</p></div>
+</div>
+<details open><summary>Data ownership and failure behaviour</summary>
+<table><thead><tr><th>Proposed input</th><th>Canonical owner</th><th>Reject or test</th></tr></thead><tbody>
+<tr><td>Anchor and decks</td><td>One named site, yaw, arrival datum and keyed decks. Store deck outline, walkable surface, height and exits. Derive a single world transform per load.</td><td>Fail validation on missing IDs, duplicate nodes, unsupported feet, unjoined exits or overlap with a reserved public route. Keep draft continents free of Veridia’s palace.</td></tr>
+<tr><td>Wells and flights</td><td>Well foot, lip, exit direction and material. Each flight names two real landings, width, rail openings and route marks. Generate the visible stair, solid and lane together.</td><td>Every well has two usable ends. Every landing reaches the rotunda in both directions. A shared X/Z never implies a connection. Check headroom over the whole tread width.</td></tr>
+<tr><td>Posts and camps</td><td>Reference fixed deck addresses by ID. Choose Cinderwick <code>venue:</code> records as the single authored speaker coordinates, resolved through <code>Place::venue_position</code>. Derive the local post for art checks. Store enemy groups locally in the palace survey.</td><td>Venue rises use the town datum. Validate the transformed post against the actual palace floor. If ordinary venue placement cannot represent it, extend the shared raised-post resolver and remove the first address. Never maintain both.</td></tr>
+<tr><td>Story and progress</td><td>Veridia’s quest book owns actors, offers, objective keys and replies. The host owns interaction and payment. Reserve personal discovery for clues and shared mechanisms for physical doors.</td><td>A guest may arrive first or late, read a clue before accepting, or reconnect after hand-in. Stable IDs survive all three. No character’s quest state removes another’s collision.</td></tr>
+</tbody></table>
+<p class="ref">Start with <a href="../../data/world/veridia/map.json">map.json</a>, <a href="../../areas/src/world/venue.rs">Venue</a>, <a href="../../game/src/townsfolk.rs">StandingPost</a>, <a href="../../game/src/townsfolk/below_market.rs">Cinderwick’s raised posts</a> and <a href="../../game/src/towns/landmarks.rs">Art::prepare and Art::outpost</a>.</p></details>
+<details open><summary>Wells, landings and a safe way down</summary>
+<p><strong>Existing.</strong> Sylvaris already has upright octagonal ascent, safe approaches, held Jump, release to sink and a physical collar separate from the veil. The starter Post Loft has no guards. Use that behaviour at both ends of each palace well. Preserve Sylvaris’s timed wells.</p>
+<p><strong>Required change.</strong> <code>MapTowns::passages</code> currently finds the first canopy with wells. <code>well_name</code> searches canopy wells only. Extract the common well geometry, bounds, naming and field contribution from Sylvaris. Let every loaded site register into one <code>Passages</code> instance through its existing methods. Derive naming and wild spawn exclusions from those same well records. Test both registration orders and an empty world.</p>
+<p>Split the reusable collar, veil and crown from <code>wells::build</code> before calling it elsewhere. That builder also adds Sylvaris’s waterfall and summit. Publish the solid and floor before permitting entry. On failure keep the boarding point closed and show a useful error in validation. Never strand riders by shutting off descent.</p>
+<p>Use short, always-open well segments inside the rotunda for 0 → +36 → +72 m, with a proper walk-off at each lip. Provide ordinary stairs from the clock to +112 m and access to intermediate galleries. Test adjoining lift fields for accidental capture. Avoid a new scheduled moving platform.</p>
+<p class="ref"><a href="sylvaris.md">Sylvaris behaviour</a> · <a href="../../game/src/sylvaris.rs">Well::field</a> · <a href="../../game/src/towns/canopy/wells.rs">Well geometry</a> · <a href="../../rules/src/passage.rs">Passages</a> · <a href="../../game/src/towns.rs">MapTowns</a> · <a href="../../game/src/space.rs">Settled</a></p></details>
+<details open><summary>Glass, collision and performance</summary>
+<p><strong>First material pass.</strong> Use the clear and stained materials already mounted by the canopy and <code>Art::glass</code>. Make walls, floors and structural ribs out of glass. Use a milky, opaque glass finish for the main treads, spandrels, service cores and thick piers. Reserve slightly tinted clear sheets for views. Give the door, rail and floor three distinct edge treatments. Gold in the paintings describes amber glass.</p>
+<p><strong>Two-wall policy.</strong> At constant one-third opacity the background contributes about 67%, 44% and 30% behind one, two and three walls. Use frosted backing and staggered bays to stop designed sightlines after two clear surfaces. The existing renderer orders transparent meshes by their centres. The HTML preview’s per-pixel limit is a study. It does not establish a runtime guarantee.</p>
+<p>Build a three-bay sample with one ghost, a raised arch and a moving camera. Compare transparent parts and frosted cores at dawn, noon and night. If crossing panes pop, split at mullions or frost the rear bay first. Escalate a strict cutoff to a separate Engine experiment only if the authored treatment fails review. Measure nearest two distinct wall depths plus an opaque third surface. Treat both faces of one sheet as one wall and draw ghosts independently.</p>
+<p><strong>Solids and sight.</strong> Use separate solids for floors, rails and glazed walls. Keep bridge and upper-storey solids out of the flat town walk grid, following the canopy order in <code>Art::prepare_cover</code>. Feed wall cover to <code>MapTowns::blocks_sight</code> and check <code>Settled::sees</code>. A closed pane can show a foe while blocking spells and attacks. Use staggered thresholds and host reach checks. Check glass from both sides, including window corners. Run <code>engine::zfight::ZFightCheck</code> on opaque, pane, glow and veil meshes together.</p>
+<p><strong>Streaming.</strong> Prepare geometry and dressed bodies on bounded workers. Publish in small groups through existing town preparation and spawn paths. Keep a far silhouette, with near detail loaded per wing. Compare the same cold approach, ascent and return against the baseline. Record the 95th percentile frame time, peak memory and visible transparent parts. Investigate every post-load frame of 25 ms or more in <code>hitch.log</code>. Reduce overlapping panes and distant detail before adding a shader.</p>
+<p class="ref"><a href="../../game/src/towns/canopy/carving.rs">Carving</a> · <a href="../../game/src/towns/canopy.rs">FloorIndex and glass</a> · <a href="../../game/src/towns/landmarks.rs">Art::prepare_cover</a> · <a href="../../game/src/towns/canopy/tests.rs">Flicker and walking surveys</a> · <a href="../../Cargo.toml">Engine pin</a> · Engine checkout <code>engine/src/render/renderer_gpu_sync.rs</code>, <code>sort_transparent</code></p></details>
+<details open><summary>Feet, followers and combat on stacked floors</summary>
+<p>Use the prepared deck solids to index upward surfaces, following the canopy’s <code>FloorIndex</code> pattern. Resolve using X, Z and expected Y. Route <code>raised_floor</code>, <code>camp_floor</code>, <code>body_y</code>, load and restore through the same query. In the palace, fail camp placement when no deck supports the requested elevation. Outside its bounds preserve the existing ground, water and dungeon fallbacks.</p>
+<p>Register explicit 3D lanes in <code>Streets</code> and connect them through <code>MapTowns::street_route</code>. Test followers at wells separately from ordinary stairs. Verify the party’s existing transfer behaviour and add a common well-link rule for pets and companions if required. No forced jumps. Keep a low rail backed by real collision and use return walks on lower decks where a missed edge is possible.</p>
+<p>Transform each camp’s <code>at</code>, explicit <code>y</code> and any <code>Patrol.floors</code> together through the loaded survey. Register alongside <code>life_camps</code>. Use fixed side-room posts first. Extend the quest target audit to read guaranteed palace camps. Do not rely on random substitutions, night patrols or an identically named mob elsewhere. Verify targeting, healing, charm release, leash and reset from above and below.</p>
+<p class="ref"><a href="../../game/src/towns.rs">MapTowns floor and route queries</a> · <a href="../../game/src/nav/streets.rs">Streets</a> · <a href="../../game/src/encounters.rs">Camp and Patrol</a> · <a href="../../game/src/life_camps.rs">Site registration</a> · <a href="../../rules/tests/quests.rs">Quest coverage</a></p></details>
+<details open><summary>Ghosts, clues and co-op ownership</summary>
+<p><strong>One attendant first.</strong> The existing creature effect supports <code>GhostLook</code>, but <code>HumanoidSpec::register</code> currently sets ghost fields to <code>None</code>. Friendly speakers have their own presentation. Add an opt-in spectral look to the common dressed-actor path with one effect owner. Test clothes, held props, fade, nameplates, talk range, unload and return. A visible solid double underneath fails. Never convert friendly staff into enemies just to obtain the effect.</p>
+<p>After that check, use one adult actor from each people. Assign a human steward, elf footman, dwarf gardener, halfling baker, sylvan florist, giantkin porter, orc housekeeper, goblin accountant, drakeborn usher and umbral archivist. Pella is alive. Use fixed workstations and existing idle clips first. If held props fail, set them down. Keep the ghost requirement open until the friendly effect works.</p>
+<p><strong>Place-specific clues.</strong> <code>QuestPlace</code> tests horizontal distance, so <code>Explore</code> can credit the wrong deck. Register stable fixture IDs through the existing quest and mechanism validation. Use personal <code>Find</code> and <code>Discover</code> for bills, bowls and invitations. Check reach and obstruction at interaction time. Use <code>KeySource</code> and <code>ProgressDoor</code> only for real shared openings. A late guest must be able to study the opened source locally.</p>
+<p>Give the host the same transformed posts as the rendered actors and guest map. Keep each player’s quest log, discoveries and rewards personal. Use ordinary group kill credit. No shared countdown or disappearing stair. Change a greeting after hand-in. If the rose changes visually, follow <a href="../../game/src/towns/landmarks/cinderwick/galley.rs">the Good Aunt’s local scenery</a> and keep shared solids unchanged. Test opposite choices in one party.</p>
+<p class="ref"><a href="../../game/src/fx_bodies.rs">GhostLook</a> · <a href="../../game/src/humanoids.rs">Humanoid registration</a> · <a href="../../data/races.json">Ten peoples</a> · <a href="../../game/src/host_mechanisms.rs">Action and can_study</a> · <a href="../../game/src/host_quests.rs">Reach and hand-in</a> · <a href="../../rules/src/quests/objectives.rs">Optional objectives</a></p></details>
+<details open><summary>World registration and the full Athenaeum</summary>
+<p><strong>Use a Cinderwick site for the first release.</strong> The existing four cellar floors each hold eight pictures. All 32 bays are occupied. The coverage test expects a picture for every non-realm dungeon. Sylvaris provides a precedent for elevated adventures with camps and a zone boss outside the formal dungeon list. Check the palace’s zone attribution against the final survey before publication.</p>
+<p>If the palace needs its own dungeon listing and Dungeonometer destination, first extend cellar capacity, picture placement, stairs, lighting, ordering and coverage together. Add a dedicated approved picture and a safe shore exit. Keep every existing destination working. Never mark it a realm to bypass the test. This is a separate release decision.</p>
+<p>Keep the history in the world bible, link Tivik’s topic and regenerate histories. Validate quest arrows, ordinary map pins and GM stops against the same addresses. Use the existing reward tables. A new keepsake such as the Dinner Bell would require save, intent, host, UI, co-op and safe-destination work. The free public return is sufficient for launch.</p>
+<p class="ref"><a href="../../areas/src/cellars.rs">Gallery capacity and coverage</a> · <a href="../../data/world/veridia/athenaeum_cellars.json">Current hang</a> · <a href="../../game/src/host_dungeonometer.rs">Destination resolution</a> · <a href="../../world_bible/07_histories_of_places.md">Histories</a> · <a href="../../systems/TREASURE_PLAN.md">Treasure plan</a></p></details>
+</section>
+<section id="build">
+<div class="num">06 &nbsp; / &nbsp; Delivery sequence</div><h2>Six changes with a stopping point.</h2>
+<p class="lead">Build in dependency order. A successful visit to the pantry is the first playable release candidate. The remaining wings can follow independently once their approaches are safe.</p>
+<ol class="build">
+<li><span>01</span><div><h3>Survey the quay</h3><span class="mini">Areas · prerequisite</span></div><div><p>Walk both approaches. Record foot heights, tide and ship clearance, sightlines and distances to neighbours. Build the read-only survey, validate the route graph and reserve space for all ten areas. Block out the quay, wells, first landing and kitchen.</p><p><b>Exit.</b> Both feet have an ordinary dry approach. A north-up plan and reverse views show clearances. If the west approach fails, move the whole frame and resurvey before dressing anything.</p></div></li>
+<li><span>02</span><div><h3>Connect the wells</h3><span class="mini">Rules + game · after 01</span></div><div><p>Extract the common well builder and registration. Prepare solid floors, cover and lanes. Ride the full 80 m draft height, including a split party, reconnect at the lip and a return with a pet. In parallel, build the glass sample and one dressed ghost.</p><p><b>Exit.</b> Both sites work in the same session. No pop through the quay, protection leak, dead-end transfer or unready upper floor. Keep the existing Sylvaris survey green.</p></div></li>
+<li><span>03</span><div><h3>Serve breakfast</h3><span class="mini">First playable · after 02</span></div><div><p>Add Pella, one translucent attendant, the two doughlings, hand-in and a view back down. Finish one ordinary kitchen approach to the visual target. Use covered thresholds and the same authoring route for quest posts and guest locations.</p><p><b>Exit.</b> Complete the full paid round trip solo and in co-op. Verify save and reload after one kill and again after payment. If the ghost fails, keep the prototype internal and resolve the actor effect before multiplying the staff.</p></div></li>
+<li><span>04</span><div><h3>Open the house</h3><span class="mini">Lower wings + stair test · after 03</span></div><div><p>Build the west garden and east apartments. Connect the +36 m gallery and two safe upper vestibules. Test the stair first as unadorned solids, then add rail signs and the optional bowl. The library and lab doors remain connected through the rotunda.</p><p><b>Exit.</b> A player can name the fork, turn back and find the alternate way without a marker. A companion and pet complete both routes without taking a false junction. An unsafe branch stays closed during development.</p></div></li>
+<li><span>05</span><div><h3>Populate the wings</h3><span class="mini">Encounters + fiction · after 04</span></div><div><p>Place the library and laboratory encounters, all ten spectral household posts, the delivery and the clock approach. Use the same date, rose and second setting across the house. Add machinery on the world clock only after collision is stable.</p><p><b>Exit.</b> All six pre-finale errands work out of order. Every required target has a guaranteed post, and every clue has a stable, reachable handle. A level 5 visitor can still tour the public route.</p></div></li>
+<li><span>06</span><div><h3>Release the hour</h3><span class="mini">Crown + review · after 05</span></div><div><p>Tune the clock encounter, write Theodric’s hand-in and review the table scene. Complete map, history, quest directions, bestiary, reward and manual checks. Review the four reference views and their reverses on the real GPU.</p><p><b>Exit.</b> One full run from shore to supper and back survives wipe, reload and late party entry. The final report names the weakest shot, observed performance and any deferred work.</p></div></li>
+</ol>
+<details><summary>Scope cuts if a prototype fails</summary>
+<ul><li><strong>Glass.</strong> Reduce clear area first, then shorten sightlines. Keep the two-wall Engine experiment on its own branch. Keep architecture recognisably glass.</li>
+<li><strong>Stairs.</strong> Keep the high and low crossings with ordinary gravity. Drop moving steps, camera rotation, forced backwards walking and hidden teleportation. Keep an accessible public alternative.</li>
+<li><strong>Household.</strong> Replace roaming duties with fixed workstations. Use an existing idle and a prop on a counter. Save the talking carpet, duplicate player and animated cutlery for a later character pass.</li>
+<li><strong>Wizard.</strong> Tell the story through inspections, a repeated attack, two settings and a conversation. Defer player transformations, battle rewind, destroying the shared floor and irreversible endings.</li></ul></details>
+</section>
+<section id="accept"><div class="num">07 &nbsp; / &nbsp; Acceptance plan</div><h2>How to tell it works</h2>
+<p class="lead">These are future checks. The browser model establishes the shape and the routes. The game has to establish footing, safety, atmosphere and frame time.</p>
+<table><thead><tr><th>Boundary</th><th>Run in the build</th><th>Evidence required</th></tr></thead><tbody>
+<tr><td>Network and ownership</td><td>Install both well sites in either order. Probe inside, octagonal corners, above, below, through and beside each shaft. Repeat at a Sylvaris time boundary.</td><td>Identical lift, naming, descent and shot results across orderings. One field registration path. No access to private lift vectors from another module.</td></tr>
+<tr><td>Floors and routes</td><td>At the same X/Z, restore on each deck and on the quay. Walk both stairs in both directions. Test a small and large player with a companion and pet. Reload during ascent and on a landing.</td><td>Same deck after restore. No jump, snag, fall through a floor, corner cut, false junction or mob on the harbour below. Keep the companion on the correct landing when a party splits.</td></tr>
+<tr><td>Safe galleries</td><td>Walk a low-level character past each populated doorway. Pull from inside, retreat to the safe turn, cast through a pane, release charm and order a pet to attack from the rim.</td><td>No involuntary pull or damage in public areas. No farming through cover or from protection. Ordinary threat and leash behaviour returns outside. No extra hard level checks.</td></tr>
+<tr><td>Progress and co-op</td><td>Run solo, with two split players and a full small party. Find a clue early. Have a guest reach the post before the host, disconnect after a kill, then rejoin before and after payment.</td><td>Each eligible player advances once and only once. No credit from below, duplicate payout, lost discovery, ghost-only prompt or door trapping a returning guest.</td></tr>
+<tr><td>Art and cost</td><td>Capture the quay and reverse, rim to kitchen, ordinary stair fork, guard rail corner, ghost against glass, clock entrance and table. Record a moving orbit, ascent and return during daylight and darkness.</td><td>Inspect individual frames and motion. No shimmering window corners, sorting flashes, black panes, clipped silhouettes or visible duplicates. Compare frame times and memory at identical settings. Check the post-load hitch log.</td></tr>
+</tbody></table>
+<details open><summary>Checks to run when implementing</summary>
+<p>Keep each invariant behind one owner. Make low-level mutators private, add the project’s mutator pointer to invariant-bearing structures and pair each change with a fast invariant and a boundary test. Update the canonical spine in <a href="../../AGENTS.md">AGENTS.md</a> and <a href="../ARCHITECTURE.md">ARCHITECTURE.md</a> when those code paths land.</p>
+<p>The following existing tests provide starting points. Add coverage for the second network, stacked palace decks, ghost posts, guaranteed targets and the two stair routes. Verify that each filter actually selects tests.</p>
+<pre>cargo test -p solvane_rules --lib passage::
+cargo test -p solvane_game --lib crossing_walks_require_an_actual_stair
+cargo test -p solvane_game --lib guest_can_talk_without_streaming_a_town_on_the_host
+cargo test -p solvane_rules --test quests veridias_objectives_have_real_places_and_encounters
+cargo test -p solvane_rules --test quests both_sides_of_every_market_choice_pay_once_and_rejoin_after_a_save
+cargo test -p solvane_areas --lib every_dungeon_hangs_once_and_the_deeper_the_worse</pre>
+<p>For the data pass, rebuild histories after editing the bible and the player manual after editing game data. Include changed generated outputs. Run the ability checks for new combinations. Follow the project’s current merge and test policy for the full check.</p>
+<pre>python3 -B tools/build_histories.py
+python3 -B tools/build_manual.py
+python3 -B tools/check_abilities.py
+python3 -B tools/fn_length.py</pre>
+<p>For approved slow runs, include <code>sylvaris_survey</code> and <code>no_face_of_the_wells_flickers</code> alongside a palace survey. Follow <a href="../TESTING.md">the test guide</a>. Use muted runs and fresh build, save, capture and verification paths under <code>D:\Workspace</code>. Keep player saves untouched.</p></details>
+<details open><summary>Art handoff</summary>
+<p>The four plates establish intent. With a first blockout, record actual approach, everyday and reverse camera frames. Make matched-camera paint-overs, keeping the geometry and view fixed. Place those in the scene’s <code>reference/</code> directory with prompts and camera records. Compare each pass with its own frame. Keep the worst remaining view in the review.</p>
+<p class="ref"><a href="../../calibration/thirteenth_hour/concept/README.md">Four original prompts and composition notes</a> · <a href="../SCENE_QUALITY.md">Scene quality bar</a> · <a href="../../calibration/README.md">Calibration protocol</a> · <a href="../../world_bible/05_visual_art_and_engine_direction.md">Art direction</a></p></details>
+</section></main>
+<footer><div class="wrap"><span>Solvane &nbsp; / &nbsp; Veridia &nbsp; / &nbsp; The Palace of the Thirteenth Hour</span><a href="#top">Back to the quay ↑</a></div></footer>
+<dialog id="viewer" aria-label="Concept art"><img alt=""><div class="lineup"><p></p><button type="button">Close</button></div></dialog>
+<script>
+'use strict';
+const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)];
+for(const table of all('table')){
+ const labels=[...table.querySelectorAll('th')].map(t=>t.textContent);
+ for(const td of table.querySelectorAll('td'))if(td.cellIndex)td.dataset.col=labels[td.cellIndex];
+}
+const nav=all('nav a');
+function highlight(){
+ const active=nav.filter(a=>$(a.hash).getBoundingClientRect().top<=112).pop()||nav[0];
+ for(const a of nav)if(a===active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+}
+window.addEventListener('scroll',highlight,{passive:true});highlight();
+const viewer=$('#viewer');
+for(const a of all('[data-plate]'))a.addEventListener('click',event=>{
+ if(event.ctrlKey||event.metaKey||!viewer.showModal)return;
+ event.preventDefault();
+ const caption=a.dataset.caption||a.nextElementSibling.textContent;
+ viewer.querySelector('img').src=a.href;
+ viewer.querySelector('img').alt=a.querySelector('img')?.alt||caption;
+ viewer.querySelector('p').textContent=caption;
+ viewer.showModal();
+});
+viewer.querySelector('button').onclick=()=>viewer.close();
+viewer.onclick=e=>{if(e.target===viewer)viewer.close()};
+let closed=[];
+window.addEventListener('beforeprint',()=>{closed=all('details:not([open])');closed.forEach(d=>d.open=true)});
+window.addEventListener('afterprint',()=>closed.forEach(d=>d.open=false));
+$('#print').onclick=()=>window.print();
+
+// A plan illustration of the wireframe's draft 02, in local X, Y, Z.
+// Game collision and wayfinding must ultimately share the verified site survey.
+const points={
+ library:[-48,36,-82],west:[-28,36,-82],low:[-28,36,-106],north:[-28,42,-134],
+ crown:[24,48,-134],east:[24,54,-86],high:[-8,60,-86],back:[-8,48,-54],
+ turn:[32,36,-54],gate:[32,36,-82],labs:[48,36,-82],foot:[-28,26,-54],
+ fork:[-16,24,-54],under:[-16,16,-122],bend:[32,23,-122],
+ bowl:[16,16,-54],hidden:[16,26,-108],arch:[-6,36,-108]
+};
+const paths={
+ high:['library','west','low','north','crown','east','high','back','turn','gate','labs'],
+ staff:['library','west','foot','fork','under','bend','gate','labs'],
+ spur:['fork','bowl','hidden','arch']
+};
+const notes={high:$('#trace').textContent,staff:'Follow the spoons. Turn at the +24 m fork. Pass under the formal stair at +16 m and climb to the same laboratory door.',spur:'At the +24 m fork, continue past the spoon. This dead end climbs to the inverted arch. Read the clue, then retrace your steps.'};
+const hues={high:'#f9ce82',staff:'#bea4fa',spur:'#8fdfce'};
+function draw(tag,props,layer,words){
+ const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+ Object.entries(props).forEach(([k,v])=>el.setAttribute(k,v));
+ if(words)el.textContent=words;
+ $(layer).append(el);
+}
+function xy(id){const [x,,z]=points[id];return [275+x*4.4,32+(z+134)*4.4]}
+function trace(which){
+ $('#lanes').replaceChildren();$('#marks').replaceChildren();
+ for(const key of [...Object.keys(paths).filter(k=>k!==which),which]){
+  const active=key===which,stroke=active?hues[key]:'#425676';
+  const route=paths[key],line=route.map(p=>xy(p).join(',')).join(' ');
+  for(const [w,c] of [[13,'#0c1827'],[active?7:4,stroke]])
+   draw('polyline',{points:line,fill:'none',stroke:c,'stroke-width':w,'stroke-linejoin':'round'},'#lanes');
+  for(const id of route){
+   const [cx,cy]=xy(id);
+   draw('circle',{cx,cy,r:active?6:4,stroke,fill:'#0c1827','stroke-width':2.3},'#lanes');
+  }
+  if(active)for(let i=1;i<route.length;i++){
+   const [x,y]=xy(route[i-1]),[u,v]=xy(route[i]);
+   draw('path',{d:'M -6 -5 L 5 0 L -6 5',fill:'none',stroke:'#0b141f','stroke-width':2.3,transform:'translate('+(x+u)/2+' '+(y+v)/2+') rotate('+Math.atan2(v-y,u-x)*180/Math.PI+')'},'#marks');
+  }
+ }
+ const labels={library:['Library',0,-16],labs:['Labs',0,-16],fork:['Fork',0,23]};
+ if(which==='high')Object.assign(labels,{low:['+36 m',-37,5],high:['+60 m',0,24],north:['+42 m',0,-14],crown:['+48 m',0,-14],east:['+54 m',0,-14]});
+ if(which==='staff')Object.assign(labels,{under:['+16 m',0,25],bend:['+23 m',0,-15],foot:['+26 m',-34,4]});
+ if(which==='spur')Object.assign(labels,{bowl:['+16 m',0,24],arch:['Inverted arch',22,-15]});
+ for(const [k,[name,dx,dy]] of Object.entries(labels)){
+  const [x,y]=xy(k);draw('text',{x:x+dx,y:y+dy,'text-anchor':'middle'},'#marks',name);
+ }
+ $('#trace').textContent=notes[which];
+ for(const b of all('[data-route]'))b.setAttribute('aria-pressed',String(b.dataset.route===which));
+}
+for(const b of all('[data-route]'))b.onclick=()=>trace(b.dataset.route);
+trace('high');
+</script>
+</body></html>

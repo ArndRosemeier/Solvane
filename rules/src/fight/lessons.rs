@@ -61,7 +61,6 @@ impl Fight<'_> {
         let u = &self.units[target];
         let rules = &self.rules.combat.cc;
         !u.sheet.immune_to(status)
-            && !self.above_control_cap(user, target, cc)
             && self.cc_kept(target, cc) > 0.
             && !self.has_cc(target, cc)
             && !(self.diminishes(user, cc)

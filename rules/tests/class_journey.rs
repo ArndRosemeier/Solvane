@@ -36,7 +36,7 @@ fn each_calling_keeps_learning_through_the_last_fifty_levels() {
 /// to the player, with the reason.
 const LEFT_TO_THE_PLAYER: [(&str, &[&str]); 5] = [
     // `coop_tactics` picks these for an add; a duel has none.
-    ("holds a foe still", &["bramble_patch", "threads_of_forgetting", "ashen_shackles", "poachers_knot", "kelins_lullaby"]),
+    ("holds a foe still", &["bramble_patch", "threads_of_forgetting", "mirror_shackles", "ashen_shackles", "poachers_knot", "kelins_lullaby"]),
     ("moves somebody or takes the pack on", &[
         "dancing_step", "tumbling_escape", "tiger_at_the_gate", "break_formation", "cut_the_purse", "hold_the_line",
         "drum_of_the_rearguard", "fall_back", "provoke", "wind_step", "phase_veil", "concussion", "fading_memories",

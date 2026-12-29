@@ -59,6 +59,8 @@ pub const WORK_CLIPS: &str = "rbstudio/clips.pack";
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct GiverLook {
+    #[serde(default)]
+    pub ghost: Option<crate::fx_bodies::GhostLook>,
     pub wear: Vec<String>,
     #[serde(default)]
     pub colours: BTreeMap<String, Srgb>,
@@ -120,6 +122,7 @@ impl FolkSpec {
     /// Every person's stance has a clip.
     pub fn check(&self) -> Result<(), String> {
         for (id, g) in &self.givers {
+            if let Some(ghost) = &g.ghost { ghost.validate()?; }
             if g.pose != "idle" && !self.poses.contains_key(&g.pose) {
                 return Err(format!("giver {id}: no pose {}", g.pose));
             }
@@ -702,6 +705,15 @@ pub struct Giver {
 }
 
 impl Giver {
+    fn leave(&mut self, world: &mut World, spirits: &mut BTreeMap<String, crate::fx_bodies::FxBody>) {
+        if let Some(mut fx) = spirits.remove(&self.id) {
+            fx.remove(world);
+        }
+        if let Some(entity) = self.entity.take() {
+            world.despawn(entity);
+        }
+    }
+
     pub fn in_underways(&self) -> bool {
         self.town == "cinderwick" && below_market::POSTS.iter().any(|(id, _, _)| *id == self.id)
     }
@@ -731,6 +743,8 @@ pub struct NewWatch {
 
 /// A town whose people are to be dressed when their turn comes.
 struct ToDress {
+    // Mutate only via Folk::order. The order of the cached rig itself stays stable.
+    proximity: BTreeMap<String, f32>,
     place: String,
     people: String,
     givers: Vec<Person>,
@@ -879,7 +893,13 @@ fn dress_all(
     send: &mut dyn FnMut(BuiltGiver) -> bool,
 ) -> Result<(), String> {
     let ToDress { place, givers, recruits, for_start, .. } = town;
-    for ((race, body), mine) in by_base(givers) {
+    // On a cold arrival start the nearest rig first. Leave the order of
+    // residents sharing a wardrobe alone so the shelf key stays stable.
+    let mut groups: Vec<_> = by_base(givers).into_iter().collect();
+    groups.sort_by_cached_key(|(_, people)| people.iter()
+        .filter_map(|p| town.proximity.get(&p.id))
+        .map(|&d| (d * 100.) as u32).min().unwrap_or(u32::MAX));
+    for ((race, body), mine) in groups {
         // (A recruit as they look by now. All else comes from the game's files.)
         let who: Vec<_> = mine.iter().map(|p| (&p.id, recruits.get(&p.id))).collect();
         let print = engine_shelf::Print::default().and(format!("{who:?}").as_bytes());
@@ -1020,6 +1040,8 @@ pub struct Folk {
     /// Dressed models of the people with a function, per town drawn: those
     /// dressed so far while the town is in `building`.
     giver_models: BTreeMap<String, Vec<BuiltGiver>>,
+    // Mutate only via FxBody::show_ghost and FxBody::remove with the resident.
+    spirits: BTreeMap<String, crate::fx_bodies::FxBody>,
     /// Towns whose people are being dressed (on a thread).
     // Mutate only via Folk::town_drawn, Folk::tick and Folk::town_gone.
     building: BTreeMap<String, Dressing>,
@@ -1050,6 +1072,7 @@ impl Folk {
             recruits: BTreeMap::new(),
             absent: BTreeSet::new(),
             giver_models: BTreeMap::new(),
+            spirits: BTreeMap::new(),
             building: BTreeMap::new(),
             to_dress: VecDeque::new(),
             waiting: vec![],
@@ -1222,12 +1245,21 @@ impl Folk {
 
     /// Has the people of a town dressed that is about to be drawn: behind
     /// the loading screen, as soon as its plan is there.
-    pub fn dress_ahead(&mut self, place: &str, planned: &Planned, map: &WorldMap) -> Result<(), String> {
+    pub fn dress_ahead(&mut self, place: &str, planned: &Planned, map: &WorldMap,
+        arrival: Option<(Vec3, &dyn Fn(f32, f32) -> f32)>) -> Result<(), String> {
         if self.ordered(place) {
             return Ok(());
         }
         let posts = self.posts(&planned.plan, place, map)?;
-        self.order(place, &planned.plan.culture.name, &posts)
+        let mut proximity = BTreeMap::new();
+        if let Some((eye, ground)) = arrival {
+            for (p, at) in &posts {
+                let [x, z, _] = at.spot;
+                let y = at.height(Some(&planned.plan), ground).map_err(|e| e.to_string())?;
+                proximity.insert(p.id.clone(), eye.distance(Vec3::new(x as f32, y, z as f32)));
+            }
+        }
+        self.order(place, &planned.plan.culture.name, &posts, proximity)
     }
 
     fn ordered(&self, place: &str) -> bool {
@@ -1235,7 +1267,8 @@ impl Folk {
     }
 
     /// Lets the people of `posts` be dressed when it is their town's turn.
-    fn order(&mut self, place: &str, culture: &str, posts: &[(Person, StandingPost)]) -> Result<(), String> {
+    fn order(&mut self, place: &str, culture: &str, posts: &[(Person, StandingPost)],
+        proximity: BTreeMap<String, f32>) -> Result<(), String> {
         if self.ordered(place) {
             return Ok(());
         }
@@ -1253,6 +1286,7 @@ impl Folk {
             .map(|(id, r)| (id.clone(), r.look.clone()))
             .collect();
         self.to_dress.push_back(ToDress {
+            proximity,
             place: place.to_string(),
             people,
             givers: posts.iter().map(|(p, _)| p.clone()).collect(),
@@ -1273,7 +1307,7 @@ impl Folk {
         if posts.is_empty() {
             return Ok(());
         }
-        self.order(place, culture, &posts)?;
+        self.order(place, culture, &posts, BTreeMap::new())?;
         self.waiting.push(Waiting {
             posts,
             place: place.to_string(),
@@ -1368,16 +1402,13 @@ impl Folk {
         let mut closest = WAKE_M;
         for post in &mut self.givers {
             if self.absent.contains(&post.id) {
-                if let Some(entity) = post.entity.take() {
-                    world.despawn(entity);
-                }
+                post.leave(world, &mut self.spirits);
                 continue;
             }
             let distance = post.viewer_distance(views);
-            if let Some(entity) = post.entity {
+            if post.entity.is_some() {
                 if distance > keep {
-                    world.despawn(entity);
-                    post.entity = None;
+                    post.leave(world, &mut self.spirits);
                 }
             } else if distance <= closest {
                 let models = self.giver_models.get(&post.town);
@@ -1402,6 +1433,10 @@ impl Folk {
         let place = Place::new(feet.x, feet.y, feet.z).with_yaw_deg(post.yaw_deg);
         let clip = self.spec.clip_of(&self.spec.givers[&post.id].pose);
         let e = g.spawn(world, place, &clip)?;
+        if let Some(effect) = &self.spec.givers[&post.id].ghost {
+            self.spirits.entry(post.id.clone()).or_default()
+                .show_ghost(world, effect.look(e, g.scale, 1.))?;
+        }
         if let Some([right, left]) = self.holds.get(&post.id) {
             world.set_hand_ik(e, Hand::Right, Some(HandIk::to_point(*right)))?;
             world.set_hand_ik(e, Hand::Left, Some(HandIk::to_point(*left)))?;
@@ -1435,10 +1470,8 @@ impl Folk {
         self.building.remove(place);
         self.to_dress.retain(|t| t.place != place);
         self.waiting.retain(|w| w.place != place);
-        for g in self.givers.iter().filter(|g| g.town == place) {
-            if let Some(entity) = g.entity {
-                world.despawn(entity);
-            }
+        for g in self.givers.iter_mut().filter(|g| g.town == place) {
+            g.leave(world, &mut self.spirits);
         }
         self.givers.retain(|g| g.town != place);
         // Their dressed models go too; the town dresses them again when it comes back.

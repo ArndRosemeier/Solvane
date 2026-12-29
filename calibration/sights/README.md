@@ -1,5 +1,11 @@
 # Sights: one landmark by itself
 
+For `SIGHT=thirteenth_hour`, the origin is the centre of the rotunda.
+Use `SIGHT_VIEWS=98,-5,246>0,59,12;-4.23,1.25,93.25>-4.11,1.1,96;2,51,-85>-32,44,-106;0,113.56,2>-0.41,113.25,-3`
+for the skyline, kitchen, stair and supper. This uses the same survey, glass,
+light sources and fixtures as Cinderwick. The rest of the town and the people
+appear only in the game.
+
 `game/examples/sights.rs` draws one landmark on a paved square, as its town builds it, with its
 moving parts, its lamps and its fire. It is ready in seconds where a whole town takes twenty
 minutes, so use it to judge shapes and motion, and the game itself for light and neighbours.

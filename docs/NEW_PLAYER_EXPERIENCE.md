@@ -101,7 +101,7 @@ Do not infer success from a disappearing cast bar. In [Fight](../rules/src/fight
 
 Separate **seen**, **tried** and **demonstrated** from **dismissed**. The [guide](../game/src/field_guide.rs) at 0.740 could record completion after twelve seconds, an attempted interaction or an open window. Keep dismissal as a preference. Preserve old saves without treating past dismissals as proof of skill or replaying every hint. Keep progress per character. Muting help must never reduce access to gear, quests or abilities.
 
-The [ability dialog](../game/src/ability_dialog.rs) and [private drill](../game/src/ability_sweep/drill.rs) already demonstrate a real character using real effects. Preserve right-click inspection and the introduction to each new skill. Test showing one signature example on arrival, with the remaining examples available from marked slots and an explicit tour. Compare with today’s full sequence before replacing it. No compulsory reading before movement.
+The [ability dialog](../game/src/ability_dialog.rs) and [private drill](../game/src/ability_sweep/drill.rs) demonstrate a real character using real effects. Starting the game and learning a power leave the player in control. Right-click a power to watch it or practise on demand.
 
 | Mode | What the player does | Boundary |
 |---|---|---|

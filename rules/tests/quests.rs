@@ -86,6 +86,81 @@ fn either_salt_loom_guardian_completes_the_shuttle() {
 }
 
 #[test]
+fn palace_errands_have_posts_and_personal_clues_in_the_same_survey() {
+    let house = world_data("world/veridia/thirteenth_hour.json");
+    let mut keys = std::collections::BTreeSet::new();
+    for row in house["clues"].as_array().unwrap() {
+        assert!(keys.insert(row[0].as_str().unwrap()));
+    }
+    let quests = world_data("world/veridia/quests.json");
+    for row in house["residents"].as_array().unwrap() {
+        let id = row[0].as_str().unwrap();
+        let person = quests["people"].as_array().unwrap().iter().find(|p| p["id"] == id).unwrap();
+        assert_eq!(person["post"], format!("venue:{id}"));
+        assert_eq!(person["town"], "cinderwick");
+    }
+    for q in quests["quests"].as_array().unwrap() {
+        if !q["id"].as_str().unwrap().starts_with("th_") { continue; }
+        let optional = q["objectives"].as_object().into_iter()
+            .flat_map(|m| m.values().map(|o| &o["goal"]));
+        for step in q["steps"].as_array().unwrap().iter().chain(optional) {
+            if let Some(key) = step["fixture"].as_str() {
+                assert!(keys.remove(key), "missing or repeated clue {key}");
+            }
+        }
+    }
+    assert!(keys.is_empty(), "unread clues {keys:?}");
+}
+
+#[test]
+fn pellas_breakfast_and_both_endings_survive_a_return_to_the_house() {
+    let (r, b) = (rules(), book());
+    let cook = "pella_butterwick";
+    let wizard = "theodric_vellorian";
+    let reload = |log: &QuestLog| -> QuestLog {
+        serde_json::from_slice(&serde_json::to_vec(log).unwrap()).unwrap()
+    };
+    let mut log = QuestLog::default();
+    let offer = b.say(r, &mut log, cook, "breakfast", &me(6)).unwrap();
+    assert_eq!(offer.offer.as_deref(), Some("th_breakfast"));
+    b.accept(&mut log, "th_breakfast", 6).unwrap();
+    b.on_kill(&mut log, "th_doughling");
+    let mut log = reload(&log);
+    b.hail(r, &mut log, cook, &me(6)).unwrap();
+    assert!(!log.done.contains("th_breakfast"));
+    b.on_kill(&mut log, "th_doughling");
+    b.hail(r, &mut log, cook, &me(6)).unwrap();
+    assert!(log.done.contains("th_breakfast"));
+    b.accept(&mut log, "th_supper", 60).unwrap();
+    assert!(b.on_discovery(&mut log, "thirteenth_hour/bill").is_empty());
+    assert!(b.on_kill(&mut log, "th_hour_unbound").is_empty());
+    b.on_discovery(&mut log, "thirteenth_hour/invitation");
+    b.on_kill(&mut log, "th_hour_unbound");
+    assert_eq!(b.current_contact(&log, "th_supper"), Some(wizard));
+    for _ in 0..2 {
+        b.hail(r, &mut log, wizard, &me(60)).unwrap();
+    }
+    assert!(log.done.contains("th_supper"));
+    for (word, other, recipient) in [
+        ("chair", "th_garden", wizard),
+        ("garden", "th_chair", "th_gardener"),
+    ] {
+        let mut branch = reload(&log);
+        let id = b.say(r, &mut branch, wizard, word, &me(60)).unwrap().offer.unwrap();
+        b.accept(&mut branch, &id, 60).unwrap();
+        b.hail(r, &mut branch, recipient, &me(60)).unwrap();
+        if let Some(contact) = b.current_contact(&branch, &id) {
+            assert_eq!(contact, recipient);
+            b.hail(r, &mut branch, contact, &me(60)).unwrap();
+        }
+        let mut saved = reload(&branch);
+        assert!(saved.done.contains(&id));
+        assert!(matches!(b.accept(&mut saved, other, 60), Err(QuestRefusal::Chosen(_))));
+        assert!(b.hail(r, &mut saved, recipient, &me(60)).unwrap().news.is_empty());
+    }
+}
+
+#[test]
 fn a_kill_quest_runs_from_hail_to_hand_in() {
     let (r, b) = (rules(), book());
     let mut log = QuestLog::default();
@@ -526,6 +601,14 @@ fn veridias_objectives_have_real_places_and_encounters() {
                 mob["creature"].as_str().unwrap().to_owned(),
             ));
         }
+    }
+    // The palace has fixed single-occupant posts, including two independent
+    // doughlings. A similar-looking ooze in the sewers earns no credit.
+    let house = world_data("world/veridia/thirteenth_hour.json");
+    let posts = house["encounters"].as_array().unwrap();
+    assert_eq!(posts.iter().filter(|p| p[3] == "th_doughling").count(), 2);
+    for post in posts {
+        keepers.insert(("cinderwick".to_owned(), post[3].as_str().unwrap().to_owned()));
     }
     // Both camps of a war front send their soldiers against each other.
     for war in world_data("world/veridia/fronts.json")["wars"].as_array().unwrap() {

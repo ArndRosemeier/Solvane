@@ -803,6 +803,8 @@ pub mod fixtures {
     /// The sill of the ring of ice, on the far side.
     pub const VEIL_SILL: &str = "veil_sill";
     pub(super) const ALL: &[&str] = &[
+        "thirteenth_hour/bill", "thirteenth_hour/ledger", "thirteenth_hour/volume",
+        "thirteenth_hour/bowl", "thirteenth_hour/notice", "thirteenth_hour/invitation",
         EXILE_WRIT, KEEPERS_WARNING, INDEX_CARD, CONCLAVE_MINUTES, TWELFTH_CHAIR, PORTERS_TALLY, GUEST_LAW, VEIL_SILL,
         LAMP_DOCKET, VALVE_LEDGER, LAMP_MOLD,
         NICHE, REGISTER, BOOK, SEAL, TIDE_DIAL, DARK_COMPASS, WATERPROOF_BOOK, WHEEL, BLOOM, FREIGHT, FERRY, TOWER,

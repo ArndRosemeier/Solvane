@@ -50,7 +50,7 @@ From that threshold onward the following rules apply.
 
 ## AI, aggro and spawns (AI-01..07)
 
-- **Aggro radius** (AI-01): Minion 9 m, Standard 12, Veteran 14, Boss 18, Sovereign 22, × `(1 + 0.04 × (mob level − player level))` clamped to 0.5–1.5. Gray-con mobs ignore you unless they are undead, constructs or outsiders.
+- **Aggro radius** (AI-01): Minion 9 m, Standard 12, Veteran 14, Boss 18, Sovereign 22, scaled by `aggro.per_level` in `data/ai.json` and bounded by `min_mult` and `max_mult`. Gray-con mobs ignore you unless they are undead, constructs or outsiders.
 - **Light and darkness**: in the dark a lit light makes you noticed at ×1.5; unlit, mobs without darkvision notice you at ×0.6.
 - **Stealth** (AI-05): sneaking halves the radius; stealth rating above the mob's detection shrinks it further (`× 100 / (100 + edge)`), never below 15% of normal; a lit light cancels sneaking. Sylvan Forest-Meld ×0.7, Shadow-Panther at night ×0.8.
 - **Seeing in the dark**: players can see and tab-target unlit things up to 8 m (normal vision), 20 m (low-light), 40 m (infravision, warm targets only beyond 8 m; ultravision). 04's "vanish past 8 m" is a gameplay rule, not only a look.

@@ -22,6 +22,7 @@ path = "src/bin/server.rs"
 portable = ["solvane_base/portable", "solvane_rules/portable"]
 
 [dependencies]
+thirteenth_hour = { path = "../calibration/thirteenth_hour" }
 solvane_base = { workspace = true }
 engine = { workspace = true }
 engine_shelf = { workspace = true }

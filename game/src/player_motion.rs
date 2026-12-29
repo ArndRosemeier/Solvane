@@ -23,7 +23,7 @@ pub(super) fn report(feet: Vec3, state: CharacterState, platform_velocity: Vec3,
     Motion {
         feet: feet.to_array(),
         grounded: state.grounded,
-        velocity: (state.velocity - platform_velocity).to_array(),
+        velocity: (thirteenth_hour::walking_frame(state.up).inverse() * (state.velocity - platform_velocity)).to_array(),
         swimming: state.swimming,
         under: state.head_under,
         climb: solvane_game::host::Climbing {

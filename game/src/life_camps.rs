@@ -311,6 +311,7 @@ fn camps_scoped(
         .collect();
     add_rares(&mut camps, &kinds, &rares, rules)?;
     crate::sylvaris::populate(continent, &mut camps);
+    crate::towns::palace::populate(continent, &mut camps);
     // Whole-world surveys validate eagerly. Play validates the same sources
     // individually on the population worker, including city guards.
     if include_overland {

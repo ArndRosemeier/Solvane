@@ -439,14 +439,17 @@ impl Ctx<'_> {
 
     fn charm_rules(&self, out: &mut Vec<String>) {
         let cc = &self.rules.combat.cc;
-        let equal = cc.charm_at(0).expect("validated charm timing");
         out.push(format!(
-            "Up to {} at your level. Stronger foes break free more often. Targets can be up to {} levels above you.",
-            secs(equal.seconds), cc.level_cap[&Cc::Charm]
+            "Up to {} at your level. DEX reduces the risk of a break.",
+            secs(cc.control_at(0).charm_seconds)
         ));
         out.push(format!(
             "Permanent at {} or more levels below you. Ends on dismissal, death or logout.",
             cc.permanent_charm_gap()
+        ));
+        out.push(format!(
+            "On release, the creature turns on you with the threat of {} average weapon hits.",
+            num(cc.charm_threat_hits)
         ));
         let ranks: Vec<_> = self.rules.mobs.ranks.iter()
             .filter(|(_, rule)| rule.immune.contains(&Cc::Charm))
@@ -455,6 +458,21 @@ impl Ctx<'_> {
         if !ranks.is_empty() {
             out.push(format!("Immune ranks · {}", ranks.join(", ")));
         }
+    }
+
+    fn control_breaks(&self, c: Cc, out: &mut Vec<String>) {
+        if !matches!(c, Cc::Charm | Cc::Mez) {
+            return;
+        }
+        let cc = &self.rules.combat.cc;
+        let risk = |gap| {
+            let band = cc.control_at(gap);
+            pct(if c == Cc::Charm { band.charm_break } else { band.mez_break })
+        };
+        out.push(format!(
+            "Base break chance every {} · +3 levels {} · +5 levels {}",
+            secs(cc.control_check), risk(3), risk(5)
+        ));
     }
 
     fn status(&self, s: &StatusDef, out: &mut Vec<String>) {
@@ -487,6 +505,7 @@ impl Ctx<'_> {
                 ));
             }
             out.push(l);
+            self.control_breaks(c, out);
             if c == Cc::Charm {
                 self.charm_rules(out);
             }

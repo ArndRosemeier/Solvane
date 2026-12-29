@@ -903,6 +903,10 @@ Visitors are welcome at the camp, within reason. The Scholars are glad of help, 
 ### Cinderwick {#cinderwick places=salvage_beach,last_shift,penny_springs,contraband_cove}
 *Goblin capital in a volcanic caldera · warrens from about 6,000 BS · never a Concord signatory*
 
+There are two columns of turquoise light on the dry bank west of the harbour. The older harbour books call them the Supper Wells. I once asked the port clerk why a house in the clouds should pay for two berths. He showed me a receipt for thirteen strokes of the steam clock, signed by Theodric Vellorian. The clock has twelve. The clerk has been carrying the difference forward for thirty-seven years.
+
+Up in the Palace of the Thirteenth Hour, Pella Butterwick still cooks for two. When Ada Vellorian died, her husband asked for one more hour with her. He was a Sovereign Wizard and the clock obliged. The servants have outlived their bodies trying to put the house to bed. Pella says the master comes down sometimes to dry the dishes. She gives him a towel and takes the clock key out of his pocket.
+
 My home, so you must forgive me if I am fond of it. Cinderwick began as a scrap-heap. When the goblins quickened among the volcanic scree of the Archipelago, the richest scree was the inside of this caldera, where an Elder War battle had left the bones of a dragon and the wreck of a Stoneborn siege-engine the size of a hill. The first goblins lived inside the engine. By about 6,000 BS they had tunnelled out through the caldera walls, and the workshop-warrens of Cinderwick are their tunnels, extended by every generation since. Some of the oldest streets still have giant rivets in the walls.
 
 The Concord never let Cinderwick sign. Its envoys came, admired the workshops, bought a great many lenses and left again, and the trade charters they granted grew more expensive with every century. By 640 BS the goblin guilds had been taxed out of every Concord harbour but one. We remember this. We are not bitter about it, exactly, but we have kept the receipts.
