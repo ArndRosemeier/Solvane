@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.034 (2026-12-29)
+
+- The list of changes is clean again: the merge of 1.032 left three stray lines in it.
+
 ## 1.033 (2026-12-29)
 
 - **The great migration goes round towns and villages** (Arnd: "it was straight through a village"). The herd kept clear of
