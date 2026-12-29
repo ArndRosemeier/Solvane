@@ -613,7 +613,8 @@ pub(crate) fn standing_score(value: f32) -> String {
     }
 }
 
-/// How a log line reads: the skin's palette names.
+/// How a line of the log reads. The log takes nothing else, so no line can ask
+/// the skin for a colour it does not have.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tone {
     /// The player hurts a foe.
@@ -625,10 +626,16 @@ pub enum Tone {
     Notice,
     /// XP and other rewards.
     Reward,
+    /// Something that did not work, or needs looking after.
+    Trouble,
 }
 
 impl Tone {
-    pub fn style(self) -> &'static str {
+    pub const ALL: [Tone; 7] =
+        [Tone::Dealt, Tone::Taken, Tone::Heal, Tone::Quiet, Tone::Notice, Tone::Reward, Tone::Trouble];
+
+    /// Its colour, a name of the skin's palette (not a text style).
+    pub fn colour(self) -> &'static str {
         match self {
             Tone::Dealt => "text",
             Tone::Taken => "bad",
@@ -636,6 +643,7 @@ impl Tone {
             Tone::Quiet => "text_quiet",
             Tone::Notice => "gold",
             Tone::Reward => "good",
+            Tone::Trouble => "bad",
         }
     }
 }

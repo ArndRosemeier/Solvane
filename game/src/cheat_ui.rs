@@ -67,7 +67,7 @@ pub struct CheatView<'a> {
     pub weather: Option<WeatherOverride>,
     pub feet: [f32; 3],
     /// The message feed (the HUD's log), oldest first.
-    pub messages: &'a [(String, &'static str)],
+    pub messages: &'a [(String, crate::view::Tone)],
     /// The frame and memory lines ([`stats_lines`]).
     pub stats: &'a [String],
     /// The Library's tables (built from the rules at start).

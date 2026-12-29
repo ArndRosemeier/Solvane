@@ -3,6 +3,17 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- **Two warnings in the terminal are gone** (Arnd: "had a warning in the terminal last run").
+  - The frost, scorch or crack a spell leaves on the ground now shows under whoever it hit, also under you. The game
+    looked for the ground from inside the body and found none, so the mark was left out ("frost bolt lost a layer").
+    Engine 0.634.
+  - Some lines of the log ("Your meditation ends.", "... went home", asking somebody to trade) were bright magenta: they
+    asked for a colour that does not exist. A log line can now only have one of the log's own colours.
+- The note under a Loom-Forged ware at a trader, and "has accepted this table" in a trade, are gold as meant and no longer
+  magenta.
+
 ## 1.029 (2026-12-29)
 
 - **A shut door is shut for everybody** (Arnd, at the wicker gate of Barrow-Hill: "my pet had no problem going through
