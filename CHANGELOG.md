@@ -3,11 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- A version counts as passed only when the game starts: the check now loads a new character's world as well.
-  0.829 to 0.831 had passed every test and stopped while loading (#1150).
-
 ## 1.023 (2026-12-29)
 
 - The checks can move to a server that stays warm and does them by itself (`tools/builder/`, not running yet).
