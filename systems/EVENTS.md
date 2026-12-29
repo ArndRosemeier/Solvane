@@ -53,11 +53,14 @@ the beach without a step and lie far enough from every town: `every_shore_falls_
 
 Between half past seven and half past two a herd of 125 aurochs, 30 calves and 55 wild horses crosses open country: the downs, the
 Vale, the Riverlands, the Bloodsteppe, the Red Crags, the Harbour Wards and the Ironspine. Its way is 1500 to 1900 m
-long and passes 70 to 200 m from a player. It takes 40 minutes, walking and grazing in waves, and ends by grazing
+long and comes within 420 m of a player, half of the time within 230 m. It takes 40 minutes, walking and grazing in waves, and ends by grazing
 where it arrives until nobody looks.
 
 The host finds the way (`game/src/host_herd.rs`): the cheapest line over a lattice laid along a heading, round woods,
-water, steep ground, camps, pockets and everything of a place. It travels with the event (`Happening::way`). Where
+water, steep ground, camps, pockets and everything of a place. It keeps the width of the column and some room off all
+the land a settlement works (farmsteads, paddocks and strips reach 350 to 560 m beyond the houses) and off the walled and
+hedged fields in the country (`by_field` and `by_settlement`), and looks far to both sides (`HERD_SIDE`) for a way round them. The stag keeps
+off settlements and their farms, not off a field. It travels with the event (`Happening::way`). Where
 every beast is follows from the way and the world clock (`Herd::stride`, `rules/src/happenings/herd.rs`), so no seat
 has to be told. `game/src/events/herd.rs` gives them their bodies (Engine crowds, one for every coat), dust and
 hooves. They step aside for whoever walks among them; they are no creatures of the fight and cannot be hurt.
