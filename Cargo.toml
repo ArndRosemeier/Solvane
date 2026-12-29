@@ -8,12 +8,12 @@ publish = false
 
 [workspace.dependencies]
 # One pinned Engine for the whole game. Move the rev on purpose, never implicitly.
-engine = { git = "https://github.com/ArndRosemeier/Engine", rev = "cf35b9b771d1769b84ab33b04c305c18e7f7f7dd" }
-engine_procgen = { git = "https://github.com/ArndRosemeier/Engine", rev = "cf35b9b771d1769b84ab33b04c305c18e7f7f7dd" }
-engine_seams = { git = "https://github.com/ArndRosemeier/Engine", rev = "cf35b9b771d1769b84ab33b04c305c18e7f7f7dd" }
-engine_shelf = { git = "https://github.com/ArndRosemeier/Engine", rev = "cf35b9b771d1769b84ab33b04c305c18e7f7f7dd" }
-engine_canopy = { git = "https://github.com/ArndRosemeier/Engine", rev = "cf35b9b771d1769b84ab33b04c305c18e7f7f7dd" }
-engine_waterfalls = { git = "https://github.com/ArndRosemeier/Engine", rev = "cf35b9b771d1769b84ab33b04c305c18e7f7f7dd" }
+engine = { git = "https://github.com/ArndRosemeier/Engine", rev = "47b1530a2d52aa9d42d5e6596d6a3addb1831e36" }
+engine_procgen = { git = "https://github.com/ArndRosemeier/Engine", rev = "47b1530a2d52aa9d42d5e6596d6a3addb1831e36" }
+engine_seams = { git = "https://github.com/ArndRosemeier/Engine", rev = "47b1530a2d52aa9d42d5e6596d6a3addb1831e36" }
+engine_shelf = { git = "https://github.com/ArndRosemeier/Engine", rev = "47b1530a2d52aa9d42d5e6596d6a3addb1831e36" }
+engine_canopy = { git = "https://github.com/ArndRosemeier/Engine", rev = "47b1530a2d52aa9d42d5e6596d6a3addb1831e36" }
+engine_waterfalls = { git = "https://github.com/ArndRosemeier/Engine", rev = "47b1530a2d52aa9d42d5e6596d6a3addb1831e36" }
 solvane_base = { path = "base" }
 # Co-op relay client (gamehub's rust/ crate), pinned the same way.
 gamehub = { git = "https://github.com/ArndRosemeier/gamehub", rev = "433ecbc5669aa6c6390dc2a76414f00fee2002c4" }
@@ -35,6 +35,6 @@ opt-level = 3
 # Engine patches wgpu 25 (it never frees render bundles; see Engine's third_party/README.md).
 # A [patch] only applies from the root workspace, so a game repeats it, at the same rev as engine.
 [patch.crates-io]
-wgpu = { git = "https://github.com/ArndRosemeier/Engine", rev = "cf35b9b771d1769b84ab33b04c305c18e7f7f7dd" }
-wgpu-core = { git = "https://github.com/ArndRosemeier/Engine", rev = "cf35b9b771d1769b84ab33b04c305c18e7f7f7dd" }
-gpu-alloc = { git = "https://github.com/ArndRosemeier/Engine", rev = "cf35b9b771d1769b84ab33b04c305c18e7f7f7dd" }
+wgpu = { git = "https://github.com/ArndRosemeier/Engine", rev = "47b1530a2d52aa9d42d5e6596d6a3addb1831e36" }
+wgpu-core = { git = "https://github.com/ArndRosemeier/Engine", rev = "47b1530a2d52aa9d42d5e6596d6a3addb1831e36" }
+gpu-alloc = { git = "https://github.com/ArndRosemeier/Engine", rev = "47b1530a2d52aa9d42d5e6596d6a3addb1831e36" }
