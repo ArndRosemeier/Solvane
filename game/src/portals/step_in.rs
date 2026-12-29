@@ -1,13 +1,14 @@
 //! Into a picture of the Grand Athenaeum and out in the place it shows. The
 //! camera glides up to the canvas until its frame slides off the screen, the
 //! same paint goes on over the whole screen and the flight runs on into its
-//! depth while the host moves the party. At the far end the strokes lift one
+//! depth while the host moves the party, however long that takes: behind the
+//! land of the picture the next one opens, and the next. At the far end the strokes lift one
 //! by one off a world that is painted itself, in the picture's colours, and
 //! then that paint goes too.
 use super::journey::Flight;
 use super::*;
 use crate::host::{Host, PictureGate};
-use crate::pictures::{Canvas, CANVAS_M};
+use crate::pictures::{Way, CANVAS_M};
 use engine::ease::{s_curve, smoothstep};
 use engine::parallel::Job;
 use engine::{egui, Painted};
@@ -22,10 +23,13 @@ const STAYS_S: f32 = 1.2;
 const GLIDE_S: f32 = 1.35;
 /// The paint comes over the screen in the last share of the glide.
 const COVER_FROM: f32 = 0.72;
-/// How deep the flight goes behind the canvas while the far side loads.
-const DEEP_M: f32 = 1.7;
-/// How far it wanders there: aside, up and down, and back towards the canvas.
-const WANDER_M: [f32; 3] = [1.3, 0.45, 1.1];
+/// Behind each picture hangs the next (m), and so fast the flight goes on
+/// from one to the other (m/s) once the pace of the glide has worn off.
+const APART_M: f32 = 15.;
+const CRUISE: f32 = 3.4;
+const SLOWS_S: f32 = 0.5;
+/// `VIEW_M` in `canvas.wgsl`: a picture is drawn as seen from here (m).
+const VIEW_M: f32 = 4.2;
 /// How long the strokes take to lift, and then the painted world.
 const LIFT_S: f32 = 1.4;
 const FADE_S: f32 = 1.9;
@@ -35,8 +39,15 @@ const WASH: f32 = 0.45;
 /// The picture one is near, read from the disk on a worker.
 struct Ready {
     id: String,
-    job: Option<Job<EngineResult<Canvas>>>,
-    made: Option<(UiPicture, [f32; 3])>,
+    job: Option<Job<EngineResult<Way>>>,
+    made: Option<Made>,
+}
+
+#[derive(Clone)]
+struct Made {
+    picture: UiPicture,
+    tone: [f32; 3],
+    ahead: [f32; 2],
 }
 
 /// The middle of a canvas and the axes of its picture: x right, y up, z in.
@@ -85,13 +96,15 @@ impl Eye {
         Self { at, right: right * lens * aspect, up: up * lens, forward }
     }
 
-    fn paint(&self, shader: &UiShader, picture: &UiPicture, ctx: &egui::Context, clock: f32, cover: f32, gone: f32) {
+    /// `next`: see [`Flown`].
+    fn paint(&self, shader: &UiShader, picture: &UiPicture, ctx: &egui::Context, clock: f32, [cover, gone]: [f32; 2], next: (Vec3, f32, f32)) {
         let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("into the picture"));
         let mut p = [[0.; 4]; 8];
         p[0] = self.at.extend(clock).to_array();
         p[1] = self.right.extend(cover).to_array();
         p[2] = self.up.extend(gone).to_array();
-        p[3] = self.forward.extend(0.).to_array();
+        p[3] = self.forward.extend(next.2).to_array();
+        p[4] = next.0.extend(next.1).to_array();
         shader.paint_picture(&ctx.layer_painter(layer), ctx.screen_rect(), p, picture);
     }
 }
@@ -113,8 +126,7 @@ struct Going {
     axes: Frame3,
     /// Where the camera and its look were, in the picture's axes.
     from: (Vec3, Vec3),
-    picture: UiPicture,
-    tone: [f32; 3],
+    made: Made,
     phase: Phase,
 }
 
@@ -133,17 +145,30 @@ fn glide(from: (Vec3, Vec3), to_m: f32, t: f32) -> (Vec3, Vec3) {
     (at, from.1.lerp(Vec3::Z, aim).normalize_or(Vec3::Z))
 }
 
-/// The flight behind the canvas goes on as fast as the glide came, slows and
-/// then wanders through the painted land for as long as the far side needs;
-/// `gone` 0 to 1 carries it on into there.
-fn flight(speed: f32, to_m: f32, t: f32, gone: f32) -> (Vec3, Vec3) {
-    let way = DEEP_M + to_m;
-    let z = -to_m + way * (1. - (-speed * t / way).exp());
-    let slow = 1. - (-t * 0.5).exp();
-    let wave = |pace: f32, size: f32| (t * pace).sin() * size * slow;
-    let (x, y) = (wave(0.23, WANDER_M[0]), wave(0.31, WANDER_M[1]));
-    let back = (0.5 - 0.5 * (t * 0.19).cos()) * WANDER_M[2] * slow;
-    (Vec3::new(x, y, z - back + 1.6 * gone * gone), Vec3::new(-0.10 * x, -0.12 * y, 1.))
+/// Where the flight is, before the picture it is passing through and before
+/// the next: `at` and `next` in the axes of those two, of which every other
+/// one is mirrored (`side` -1). `gone`: how far it is to the next, 0 to 1.
+struct Flown {
+    at: Vec3,
+    look: Vec3,
+    next: Vec3,
+    gone: f32,
+    side: f32,
+}
+
+/// The flight behind the canvas starts as fast as the glide came and then
+/// goes on for as long as the far side needs, always forward: out of the
+/// middle of each picture towards its distance (`ahead`), where the next one
+/// has opened when it gets there.
+fn flight(speed: f32, to_m: f32, ahead: [f32; 2], t: f32) -> Flown {
+    let way = CRUISE * t + (speed - CRUISE) * SLOWS_S * (1. - (-t / SLOWS_S).exp());
+    let gone = (way / APART_M).fract();
+    let side = if (way / APART_M) as u32 % 2 == 0 { 1. } else { -1. };
+    let to = Vec3::new(ahead[0], ahead[1], 0.) * ((VIEW_M + APART_M) / VIEW_M);
+    let at = (to * s_curve(gone)).with_z(gone * APART_M - to_m);
+    let turn = to * (0.8 * 6. * gone * (1. - gone) / APART_M);
+    let next = at - to.with_z(APART_M);
+    Flown { at, look: Vec3::new(turn.x * side, turn.y, 1.), next: next * Vec3::new(-1., 1., 1.), gone, side }
 }
 
 /// How much of the far side is still paint, `t` seconds after it lies open.
@@ -181,14 +206,14 @@ impl StepIn {
         };
         if self.ready.as_ref().is_none_or(|r| r.id != gate.id) {
             let art = gate.art.clone();
-            let job = Job::start("picture", move || Canvas::load(&art))?;
+            let job = Job::start("picture", move || Way::load(&art))?;
             self.ready = Some(Ready { id: gate.id.clone(), job: Some(job), made: None });
         }
         let Some(ready) = &mut self.ready else { return Ok(()) };
         if let Some(done) = ready.job.as_ref().and_then(|j| j.poll()) {
-            let canvas = done.map_err(EngineError::InvalidValue)??;
-            let [w, h] = canvas.size;
-            ready.made = Some((UiPicture::new(w, h, canvas.texels)?, canvas.tone));
+            let way = done.map_err(EngineError::InvalidValue)??;
+            let [w, h] = way.size;
+            ready.made = Some(Made { picture: UiPicture::new(w, h, way.texels)?, tone: way.tone, ahead: way.ahead });
             ready.job = None;
         }
         Ok(())
@@ -230,7 +255,7 @@ impl Portals {
         }
         // Still being read: with the next stride, then.
         let ready = self.step.ready.as_ref().and_then(|r| r.made.clone());
-        if let Some((picture, tone)) = ready {
+        if let Some(made) = ready {
             let (axes, camera) = (Frame3::of(gate), world.camera());
             let look = (camera.target() - camera.eye()).normalize_or_zero();
             self.step.going = Some(Going {
@@ -238,8 +263,7 @@ impl Portals {
                 yaw_deg: gate.far.yaw_deg,
                 axes,
                 from: (axes.own(camera.eye() - axes.middle), axes.own(look)),
-                picture,
-                tone,
+                made,
                 phase: Phase::Glide(0.),
             });
         }
@@ -260,21 +284,23 @@ impl Portals {
         let cover = ((t / GLIDE_S - COVER_FROM) / (1. - COVER_FROM)).clamp(0., 1.);
         if cover > 0. {
             let eye = Eye::looking(at, look, fov, aspect);
-            eye.paint(&self.step_shader, &going.picture, ctx, frame.time, cover, 0.);
+            eye.paint(&self.step_shader, &going.made.picture, ctx, frame.time, [cover, 0.], (Vec3::NEG_Z * APART_M, 0., 1.));
         }
         if t < GLIDE_S {
             return Ok(None);
         }
         going.phase = Phase::Asked(Instant::now());
         let speed = 2. * going.from.0.distance(Vec3::new(0., 0., -to_m)) / GLIDE_S;
-        let (shader, picture) = (self.step_shader.clone(), going.picture.clone());
+        let (shader, picture) = (self.step_shader.clone(), going.made.picture.clone());
+        let ahead = going.made.ahead;
         let start = std::sync::OnceLock::new();
         let screen = LoadingScreen::new(move |ui, f| {
             let t = (f.time - *start.get_or_init(|| f.time)).max(0.);
             let gone = 1. - f.alpha;
-            let (at, look) = flight(speed, to_m, t, gone);
+            let on = flight(speed, to_m, ahead, t);
             let aspect = ui.ctx().screen_rect().aspect_ratio();
-            Eye::looking(at, look, fov, aspect).paint(&shader, &picture, ui.ctx(), f.time, 1., gone);
+            let eye = Eye::looking(on.at, on.look, fov, aspect);
+            eye.paint(&shader, &picture, ui.ctx(), f.time, [1., gone], (on.next, on.gone, on.side));
         });
         let id = going.id.clone();
         self.flight.start(world, screen, LIFT_S);
@@ -320,7 +346,7 @@ impl Portals {
         let amount = still_painted(t);
         world.set_painted((amount > 0.).then_some(Painted {
             amount,
-            wash: going.tone,
+            wash: going.made.tone,
             wash_share: WASH * amount,
             ..Painted::default()
         }))?;
@@ -349,11 +375,17 @@ mod tests {
             assert!(glide(from, to_m, 0.).0.distance(from.0) < 1e-5);
             let speed = 2. * from.0.distance(Vec3::new(0., 0., -to_m)) / GLIDE_S;
             let step = |a: Vec3, b: Vec3| a.distance(b) / 0.01;
+            let flight = |t: f32| flight(speed, to_m, [1.2, -0.6], t);
             let last = step(glide(from, to_m, GLIDE_S - 0.01).0, glide(from, to_m, GLIDE_S).0);
-            let first = step(flight(speed, to_m, 0., 0.).0, flight(speed, to_m, 0.01, 0.).0);
+            let first = step(flight(0.).at, flight(0.01).at);
             assert!((last - first).abs() < 0.12 * last, "{last} m/s, then {first}");
-            let steps = (0..600).map(|i| flight(speed, to_m, i as f32 * 0.2, 0.).0);
-            assert!(steps.map(|p| p.z).fold(f32::MIN, f32::max) < DEEP_M + 1e-3);
+            // Ever forward, and into the next picture where it hangs.
+            for (a, b) in (0..2400).map(|i| (flight(i as f32 * 0.02), flight((i + 1) as f32 * 0.02))) {
+                let through = b.gone < a.gone;
+                let on = b.at - if through { a.next } else { a.at };
+                assert!(on.z > 0.9 * CRUISE * 0.02 && on.length() < 1.2 * speed.max(CRUISE) * 0.02, "{aspect}: {on}");
+                assert!(!through || b.side == -a.side && a.look.distance(b.look) < 0.03);
+            }
         }
     }
 
