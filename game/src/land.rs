@@ -6146,6 +6146,63 @@ mod tests {
         }
     }
 
+    /// The Valen itself, where it runs fast: it takes a swimmer who does
+    /// nothing down its course, and one who swims against it gets up it.
+    #[test]
+    #[ignore = "slow: builds Veridia and a live water window"]
+    fn the_valen_carries_a_swimmer_who_can_still_swim_up_it() {
+        use engine::water::{HeightMapTerrain, Water, WaterRegion};
+        const CARRIED_MPS: f32 = 1.5;
+        let data = solvane_base::repo::data();
+        let land = game_continent(&data, game_area().unwrap(), 8.).unwrap();
+        let mid = Vec2::new(-1097., -773.);
+        let (lo, hi) = (mid - Vec2::splat(64.), mid + Vec2::splat(64.));
+        let mut water = Water::new(
+            WaterRegion::new(lo, hi, 1., 0., 500.),
+            &HeightMapTerrain(|x, z| land.height(x, z)),
+        );
+        water.fill_channels(
+            |x, z| land.water_level(x, z),
+            |x, z, level| land.perennial_channel(x, z, level),
+        );
+        water.set_open_edges(|x, z| land.water_level(x, z));
+        for source in river_sources(&land, lo, hi) {
+            water.add_source(source);
+        }
+        for _ in 0..300 {
+            water.update(1. / 30.);
+        }
+        // The middle of the river near there, deep enough to swim.
+        let deep = |x: f32, z: f32| land.water_level(x, z).map_or(0., |l| l - land.height(x, z));
+        let at = (-20..=20)
+            .flat_map(|i| (-20..=20).map(move |j| mid + Vec2::new(i as f32, j as f32)))
+            .max_by(|a, b| deep(a.x, a.y).total_cmp(&deep(b.x, b.y)))
+            .unwrap();
+        let level = land.water_level(at.x, at.y).unwrap();
+        assert!(deep(at.x, at.y) > 1.5, "no deep water at {at}");
+        let mut world = World::new();
+        world.set_water(Some(water));
+        let ways = [0.0, 3.0].map(|swims: f32| {
+            let me = world.spawn_pivot(Place::new(at.x, level - 1.35, at.y));
+            let spec = Character::default();
+            let swim = Swim { carried_mps: CARRIED_MPS, ..Swim::for_height(spec.height) };
+            world.add_character(me, spec.swim(swim)).unwrap();
+            let mut along = 0.;
+            for _ in 0..240 {
+                let feet = world.character(me).unwrap().feet;
+                let runs = world.water_current_at(feet.x, feet.y, feet.z).normalize_or_zero();
+                world.walk(me, -runs * swims).unwrap();
+                world.tick_physics(1. / 60.);
+                along += (world.character(me).unwrap().feet - feet).dot(runs);
+            }
+            eprintln!("swims {swims} m/s against it: {along:.1} m down the river in 4 s from {at}");
+            world.despawn(me);
+            along
+        });
+        assert!((3.0..6.1).contains(&ways[0]), "{ways:?}");
+        assert!(ways[1] < -3.0, "{ways:?}");
+    }
+
     // The Valen used to break its banks at the Watch Road bridge and
     // flood the road for over 100 m. Check both sides of a streaming step.
     #[test]
