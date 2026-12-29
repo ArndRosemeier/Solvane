@@ -41,6 +41,8 @@ another is being checked; when none comes, the command says so and checks by its
    ```
 
    `marker` sees it within seconds. A new token goes in the same way; keep the file, only its text changes.
+   Leave the file at mode 644: `marker` reads it as another user, and at 600 GitHub hears nothing any
+   more (2026-12-29). The folder is 700, so nobody else on the server gets at it.
 3. `docker compose logs --tail 20` says what it is doing.
 
 After a change to these files: `git pull` in that folder, then `docker compose up -d --build`.
@@ -56,3 +58,4 @@ How to start it is at its top. Arnd's server (12 processors, 24 GB, 2026-12-29),
 | Solvane: compiles, tests | 176 s, 361 s | 20 s, 51 s | 7.0 GB |
 
 The start of the game and Engine's steps for Windows and the web come on top.
+Whole checks there: Engine 3 to 5 minutes, Solvane 6 (2026-12-29).
