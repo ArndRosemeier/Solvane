@@ -1841,6 +1841,12 @@ pub struct Combat {
     /// Threat a pet's owner gains on whoever kills the pet (Arnd,
     /// 2026-12-20: a caster cannot send pet after pet and never be noticed).
     pub threat_pet_death: f32,
+    /// Share of all the threat a pet makes that its owner makes too.
+    pub threat_pet_share: f32,
+    /// Part of what a foe holds against a pet that passes to its owner when
+    /// the pet is killed, dismissed or replaced, or its charm ends (Arnd,
+    /// 2026-12-29: each pet after the first has more to beat).
+    pub threat_pet_lost: f32,
     /// Aggro moves when another unit's threat exceeds the holder's by this factor.
     pub threat_flip_melee: f32,
     pub threat_flip_ranged: f32,
