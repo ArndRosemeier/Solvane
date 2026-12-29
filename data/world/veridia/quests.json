@@ -2567,8 +2567,16 @@
           "say": "On the top floor, look for the way each people builds into the land. [Ironspine], [Khaz-Dûrn], [Gnollcrag], [Vael-Root], [Sylvaris], [Nyx-Vael]. Or turn to [The Low Roads], [Fire and Ice]."
         },
         "cinderwick": {
-          "say": "Here on the Brass Quays the foundries have their own berths. The glass palace has two of its own. Look for the turquoise wells west of the harbour, south of the way spire. Stand in the light and hold Jump. Ask Pella Butterwick why the clock in the Palace of the Thirteenth Hour is still striking. Under the city lie the [Under-Vaults], and over the channel the [Concord Span]. Under the market run the [Underways]. [The Low Roads], [Far Shores]",
+          "say": "Here on the Brass Quays the foundries have their own berths. The Palace of the Thirteenth Hour has two of its own, the turquoise wells west of the harbour, south of the way spire. Stand in the light and hold Jump. Pella Butterwick keeps the kitchen. Ask me about her master, the [mad wizard]. Under the city lie the [Under-Vaults], and over the channel the [Concord Span]. Under the market run the [Underways]. [The Low Roads], [Far Shores]",
           "history": "cinderwick"
+        },
+        "mad wizard": {
+          "say": "That is what the harbour calls Theodric Vellorian. He lives in the glass palace over our heads, and his supper has been on the table for thirty-seven years. Take a turquoise well west of the harbour and see Pella Butterwick in the kitchen before anybody else. Her pantry is work for level 4 or stronger. The rooms get worse as you climb, and at the clock you want to be nearly 60. Wipe your feet, touch nothing that ticks, and if he offers you tea, take it. [Cinderwick], [Far Shores]",
+          "say_after": {
+            "quest": "th_supper",
+            "say": "I had a letter from Theodric Vellorian this week, {name}. Two pages, about roses. It has the right year on it. I offered to take the word mad out of my chapter, and he asked me to leave it in. He says that he earned it. [Cinderwick], [Far Shores]"
+          },
+          "history": "mad_wizard"
         },
         "valenport": {
           "say": "If you go to Valenport, ask what lies under the guild halls. The [Undercroft Cisterns] still hold the bones of an older city. Why leave the aqueduct broken? A sailor told me she could find her way home by the shape of the missing arches. I doubt the masons asked her. The [Lighthouse of Solarius] has a story of its own. [The Low Roads], [Heartland]",
@@ -2645,7 +2653,7 @@
           "say": "Veridia, west to east. [Valenport], [Suncoast Downs], [Brambleford], [Oakhaven], [The Amber Riverlands], [Grom-Vash], [The Bloodsteppe], [Duskhollow Fen], [The Ashen Marches], [The Sundered Coast]. Or the [Far Shores]."
         },
         "far shores": {
-          "say": "Over the water and under the roots. [Cinderwick], [Solkara], [Ashen Isles], [Kraghold], [The Last Fire], [Sylvaris], [Vael-Root], [Khaz-Dûrn], [Ironspine], [Nyx-Vael]. Or come home to the [Heartland]."
+          "say": "Over the water and under the roots. [Cinderwick], [Solkara], [Ashen Isles], [Kraghold], [The Last Fire], [Sylvaris], [Vael-Root], [Khaz-Dûrn], [Ironspine], [Nyx-Vael]. Nearer than any of them, straight up, lives the [mad wizard]. Or come home to the [Heartland]."
         },
         "the first sculpting": {
           "say": "Dragons and giants fought over the ley for three thousand years, and the peoples grew up in the rubble. Mine in the scrap, I'm proud to say. The fjords of the north are their claw-marks. [The Ages]",
