@@ -2,6 +2,13 @@
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
 
+## 1.019 (2026-12-29)
+
+- **The Grand Athenaeum no longer flickers** (Arnd saw it in the film shots, made with Codex): surfaces that lay in the
+  same place are apart now, in the walls, columns, picture frames, stairs and all four cellars. The panes of the arched
+  windows end at the curve of their brass arch instead of running on behind it, which had flickered in both upper
+  corners. The flicker finder skipped glass until now; it checks the glass of every town landmark from here on.
+
 ## 1.018 (2026-12-29)
 
 - **`start.bat` cleans up after itself** (Arnd: the `target` folder had grown past 250 GB). After each build it removes

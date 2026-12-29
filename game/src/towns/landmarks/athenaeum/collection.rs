@@ -86,15 +86,25 @@ impl Hall<'_> {
     pub(super) fn frame_art(&mut self, a: f32, h: f32, w: f32, height: f32) -> EngineResult<()> {
         for (off, r, t, c) in [
             (0.08, R - 0.18, 0.20, rgb(133, 72, 35)),
-            (0.018, R - 0.31, 0.06, brass()),
-            (0.174, R - 0.26, 0.072, brass()),
+            (0.025, R - 0.30, 0.06, brass()),
+            (0.155, R - 0.30, 0.072, brass()),
         ] {
             let half = (w * 0.5 + off) / (R - 0.18);
             let d = height * 0.5 + off;
             for s in [-1., 1.] {
                 let b = a + s * half;
-                beam(&mut self.f.metal, p(b, r, h - d), p(b, r, h + d), t, c)?;
-                let edge = |i: usize| p(a + half * (i as f32 / 6. - 1.), r, h + s * d);
+                // A vertical beam has no heading. Align each upright with
+                // the tangent of the frame so its brass clears the wood.
+                add_box(
+                    &mut self.f.metal,
+                    &frame(p(b, r, h - d), b).to_matrix(),
+                    v(t, 2. * d, t),
+                    c,
+                )?;
+                // End each curved rail inside its own upright. Its end cap
+                // must not reach the side of another moulding at the corner.
+                let run = half - t * 0.32 / r;
+                let edge = |i: usize| p(a + run * (i as f32 / 6. - 1.), r, h + s * d);
                 for i in 0..12 {
                     beam(&mut self.f.metal, edge(i), edge(i + 1), t, c)?;
                 }

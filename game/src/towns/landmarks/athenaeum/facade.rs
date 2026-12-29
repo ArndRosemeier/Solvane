@@ -7,9 +7,9 @@ impl Hall<'_> {
     pub(super) fn facade(&mut self) -> EngineResult<()> {
         for (h, d, r, c) in [
             (H, 0.41, FACE, deep()),
-            (H + 0.25, 0.13, FACE + 0.12, brass()),
+            (H + 0.27, 0.13, FACE + 0.16, brass()),
             (3. * H - 0.53, 0.68, FACE, deep()),
-            (3. * H - 0.89, 0.14, FACE + 0.27, brass()),
+            (3. * H - 0.89, 0.14, FACE + 0.29, brass()),
             (3. * H, 0.37, FACE + 0.14, brass()),
         ] {
             hoop(&mut self.f.metal, r, h, d, c)?;

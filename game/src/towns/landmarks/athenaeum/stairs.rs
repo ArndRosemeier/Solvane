@@ -66,7 +66,8 @@ impl Hall<'_> {
             for k in 0..6 {
                 let a = (start + k) as f32 * STEP;
                 if level > 0 {
-                    self.segment(a, INNER, RIM + 0.02, y, 0.31, cream())?;
+                    // The landing shares the gallery's radial edge, not its top.
+                    self.segment(a, INNER, RIM, y, 0.31, cream())?;
                     self.solid(
                         frame(p(a + STEP * 0.5, mid, y - 0.155), a),
                         v(0.32, 0.155, 1.54),

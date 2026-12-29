@@ -535,7 +535,11 @@ impl Art {
             let [a, b] = &h.inside;
             [&h.shell[0].0, &h.trim[0].0, a, b].map(|m| (h.at, m))
         });
-        homes.chain(fixed)
+        // Glass is stored separately for its shader, but still depth-tests
+        // against the rest of the town (notably the Athenaeum's arches).
+        // Keep architectural trim appended later at the end of the iterator.
+        let glass = self.glass.iter().map(|(mesh, at)| (*at, mesh));
+        homes.chain(glass).chain(fixed)
     }
 
     /// Fixed pieces in all batches: each is one set of levels in the world.
