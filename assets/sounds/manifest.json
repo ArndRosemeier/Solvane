@@ -486,6 +486,150 @@
    "take": "ambience/ore_mine.t1",
    "mode": "loop"
   },
+  "ambience/palace_book_wings_1.ogg": {
+   "seconds": 0.214,
+   "peak_db": -6.5,
+   "rms_db": -26.1,
+   "prompt": "The sound of a heavy old leather book fluttering its pages like the wings of a pigeon taking off, five soft papery flaps, no voices, no music",
+   "take": "ambience/palace_book_wings.t1",
+   "mode": "one"
+  },
+  "ambience/palace_book_wings_2.ogg": {
+   "seconds": 1.81,
+   "peak_db": -8.1,
+   "rms_db": -33.4,
+   "prompt": "The sound of a heavy old leather book fluttering its pages like the wings of a pigeon taking off, five soft papery flaps, no voices, no music",
+   "take": "ambience/palace_book_wings.t2",
+   "mode": "one"
+  },
+  "ambience/palace_book_wings_3.ogg": {
+   "seconds": 1.037,
+   "peak_db": -11.3,
+   "rms_db": -31.4,
+   "prompt": "The sound of a heavy old leather book fluttering its pages like the wings of a pigeon taking off, five soft papery flaps, no voices, no music",
+   "take": "ambience/palace_book_wings.t3",
+   "mode": "one"
+  },
+  "ambience/palace_linen_fold_1.ogg": {
+   "seconds": 1.4,
+   "peak_db": -18.6,
+   "rms_db": -34.3,
+   "prompt": "The sound of a large linen bed sheet shaken out once and laid down softly, one soft whoosh of cloth, no voices, no music",
+   "take": "ambience/palace_linen_fold.t1",
+   "mode": "one"
+  },
+  "ambience/palace_linen_fold_2.ogg": {
+   "seconds": 1.4,
+   "peak_db": -14.9,
+   "rms_db": -33.6,
+   "prompt": "The sound of a large linen bed sheet shaken out once and laid down softly, one soft whoosh of cloth, no voices, no music",
+   "take": "ambience/palace_linen_fold.t2",
+   "mode": "one"
+  },
+  "ambience/palace_linen_fold_3.ogg": {
+   "seconds": 1.4,
+   "peak_db": -16.7,
+   "rms_db": -34.0,
+   "prompt": "The sound of a large linen bed sheet shaken out once and laid down softly, one soft whoosh of cloth, no voices, no music",
+   "take": "ambience/palace_linen_fold.t3",
+   "mode": "one"
+  },
+  "ambience/palace_pot_earth_1.ogg": {
+   "seconds": 2.2,
+   "peak_db": -6.2,
+   "rms_db": -33.8,
+   "prompt": "The sound of dry potting soil crumbling and small roots pushing through earth in a clay flower pot, very close and soft, no voices, no music",
+   "take": "ambience/palace_pot_earth.t1",
+   "mode": "one"
+  },
+  "ambience/palace_pot_earth_2.ogg": {
+   "seconds": 2.2,
+   "peak_db": -6.0,
+   "rms_db": -34.1,
+   "prompt": "The sound of dry potting soil crumbling and small roots pushing through earth in a clay flower pot, very close and soft, no voices, no music",
+   "take": "ambience/palace_pot_earth.t2",
+   "mode": "one"
+  },
+  "ambience/palace_pot_earth_3.ogg": {
+   "seconds": 2.2,
+   "peak_db": -6.9,
+   "rms_db": -33.7,
+   "prompt": "The sound of dry potting soil crumbling and small roots pushing through earth in a clay flower pot, very close and soft, no voices, no music",
+   "take": "ambience/palace_pot_earth.t3",
+   "mode": "one"
+  },
+  "ambience/palace_pot_scrape_1.ogg": {
+   "seconds": 0.573,
+   "peak_db": -11.9,
+   "rms_db": -28.7,
+   "prompt": "The sound of a heavy glazed ceramic flower pot set down on a marble floor with a short dull scrape, no voices, no music",
+   "take": "ambience/palace_pot_scrape.t1",
+   "mode": "one"
+  },
+  "ambience/palace_pot_scrape_2.ogg": {
+   "seconds": 0.847,
+   "peak_db": -10.9,
+   "rms_db": -30.2,
+   "prompt": "The sound of a heavy glazed ceramic flower pot set down on a marble floor with a short dull scrape, no voices, no music",
+   "take": "ambience/palace_pot_scrape.t2",
+   "mode": "one"
+  },
+  "ambience/palace_pot_scrape_3.ogg": {
+   "seconds": 1.087,
+   "peak_db": -13.1,
+   "rms_db": -31.1,
+   "prompt": "The sound of a heavy glazed ceramic flower pot set down on a marble floor with a short dull scrape, no voices, no music",
+   "take": "ambience/palace_pot_scrape.t3",
+   "mode": "one"
+  },
+  "ambience/palace_rose_snap_1.ogg": {
+   "seconds": 0.5,
+   "peak_db": -7.8,
+   "rms_db": -28.1,
+   "prompt": "The sound of a crisp fresh flower bud snapping shut once, a tiny soft leafy snap, no voices, no music",
+   "take": "ambience/palace_rose_snap.t1",
+   "mode": "one"
+  },
+  "ambience/palace_rose_snap_2.ogg": {
+   "seconds": 0.5,
+   "peak_db": -6.2,
+   "rms_db": -28.0,
+   "prompt": "The sound of a crisp fresh flower bud snapping shut once, a tiny soft leafy snap, no voices, no music",
+   "take": "ambience/palace_rose_snap.t2",
+   "mode": "one"
+  },
+  "ambience/palace_rose_snap_3.ogg": {
+   "seconds": 0.233,
+   "peak_db": -2.1,
+   "rms_db": -26.1,
+   "prompt": "The sound of a crisp fresh flower bud snapping shut once, a tiny soft leafy snap, no voices, no music",
+   "take": "ambience/palace_rose_snap.t3",
+   "mode": "one"
+  },
+  "ambience/palace_sulk_thunder_1.ogg": {
+   "seconds": 1.945,
+   "peak_db": -13.2,
+   "rms_db": -35.3,
+   "prompt": "The sound of a very small sulky rumble of thunder far away behind a door, low and soft, dying away, no voices, no music",
+   "take": "ambience/palace_sulk_thunder.t1",
+   "mode": "one"
+  },
+  "ambience/palace_sulk_thunder_2.ogg": {
+   "seconds": 4.0,
+   "peak_db": -20.4,
+   "rms_db": -35.6,
+   "prompt": "The sound of a very small sulky rumble of thunder far away behind a door, low and soft, dying away, no voices, no music",
+   "take": "ambience/palace_sulk_thunder.t2",
+   "mode": "one"
+  },
+  "ambience/palace_sulk_thunder_3.ogg": {
+   "seconds": 3.062,
+   "peak_db": -18.0,
+   "rms_db": -35.5,
+   "prompt": "The sound of a very small sulky rumble of thunder far away behind a door, low and soft, dying away, no voices, no music",
+   "take": "ambience/palace_sulk_thunder.t3",
+   "mode": "one"
+  },
   "ambience/pick_1.ogg": {
    "seconds": 0.832,
    "peak_db": -4.7,

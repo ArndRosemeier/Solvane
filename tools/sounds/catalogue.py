@@ -394,6 +394,13 @@ SPLIT("ambience/pick", "a miner's iron pick striking hard rock in a tunnel, sepa
 S("ambience/war_gong", "a huge bronze war gong struck once with a heavy padded beater, a deep swelling shimmering roar that slowly dies away", 2, cap=7.0, level=-19, end=TONE, tail_db=-50.0)
 S("ambience/geyser", "a geyser erupting, a deep rumble and then a great roaring rush of water and steam into the air, dying down to pattering drops", 2, cap=9.0, level=-22, tail_db=-50.0)
 S("ambience/cold_breath", "a sudden gust of icy mountain wind blowing out of a deep cave with one huge slow breath behind it and fine snow hissing over stone, swelling and dying away", 2, cap=7.5, level=-22, tail_db=-50.0)
+# The Palace of the Thirteenth Hour: walking pots, flying books, snapping roses.
+S("ambience/palace_pot_earth", "dry potting soil crumbling and small roots pushing through earth in a clay flower pot, very close and soft", 3, cap=2.2, level=-27)
+S("ambience/palace_pot_scrape", "a heavy glazed ceramic flower pot set down on a marble floor with a short dull scrape", 3, cap=1.2, level=-26)
+S("ambience/palace_book_wings", "a heavy old leather book fluttering its pages like the wings of a pigeon taking off, five soft papery flaps", 3, cap=2.4, level=-26)
+S("ambience/palace_rose_snap", "a crisp fresh flower bud snapping shut once, a tiny soft leafy snap", 3, cap=0.5, level=-26)
+S("ambience/palace_sulk_thunder", "a very small sulky rumble of thunder far away behind a door, low and soft, dying away", 3, cap=4.0, level=-28, tail_db=-50.0)
+S("ambience/palace_linen_fold", "a large linen bed sheet shaken out once and laid down softly, one soft whoosh of cloth", 3, cap=1.4, level=-28)
 S("ambience/well", "a wooden well winch cranked and a bucket splashing into water below", 2, cap=3.0, level=-23)
 S("ambience/mugs", "two pewter mugs knocked together in a toast, a single dull clink", 3, cap=0.7, level=-24)
 S("ambience/saw", "a hand saw cutting through a plank, three strokes", 2, cap=2.4, level=-24)
