@@ -1,6 +1,17 @@
 # Changelog
 
-The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every push to `main`.
+The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
+A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
+
+## 1.021 (2026-12-29)
+
+- **Changes get in within a minute or two instead of a quarter of an hour** (Arnd: "absolutely do the merge before
+  tests"). A change is merged once it compiles, and its version number is given at that moment, so nobody waits in a
+  line or starts over because somebody else was faster (`tools/merge.py`). The tests run afterwards, on the newest
+  version, and mark it when it passes.
+- **`start.bat` plays the last version that passed its tests**, so a mistake in the newest one does not reach you. A
+  newer version you already have stays.
+- A test that is only a little slow gets a warning and no longer stops anything.
 
 ## 1.020 (2026-12-29)
 

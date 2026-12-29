@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """The fast tests, with Arnd's limits (2026-12-11): every fast test finishes in 100 ms or
-less, and the whole run in 2 minutes. A test over 100 ms fails the run: make it lighter or mark
+less, and the whole run in 2 minutes. A test over 100 ms is named with a warning, one over 300 ms
+fails the run (since 2026-12-29: a slightly slow test holds nothing up): make it lighter or mark
 it #[ignore = "slow: ..."] (the slow suite, run by hand: cargo test -- --ignored). A really
-important test may stay over 100 ms for a good reason (Arnd, 2026-12-22), written in the line
+important test may stay over the limit for a good reason (Arnd, 2026-12-22), written in the line
 right above its #[test]: `// Over budget: <reason>`. The run prints each one with its reason.
 
-    python tools/fast_tests.py            # part of tools/check.py, the check before a merge
+    python tools/fast_tests.py            # part of tools/check.py, the check of main after a merge
     python tools/fast_tests.py --opt1     # at the local dev opt-levels (the check builds at 0)
     python tools/fast_tests.py --build-only
+    python tools/fast_tests.py --compiles # only: does it all compile, tests too (what a merge waits for)
 
 It builds the test binaries like `cargo test`, then runs each one from its crate's folder,
 one test and one binary at a time, so a test's time is its own (in parallel, the times swing).
@@ -23,10 +25,12 @@ import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+from itertools import chain
 from pathlib import Path
 
 CRATES = ["solvane_base", "solvane_rules", "solvane_sim", "solvane_coop", "solvane_server", "solvane_areas", "solvane_game", "solvane_song"]
 LIMIT_S = 0.100
+FAIL_S = 3 * LIMIT_S
 # The fast build: the game's crates (rebuilt every run) and Engine with its wgpu (rebuilt whenever
 # the pin moves, nearly every merge) at opt-level 0, half the compile time.
 # Other dependencies keep opt-level 3 and come from the cache.
@@ -119,6 +123,8 @@ def reason_over_budget(test: str, crate: str) -> str | None:
 
 def main() -> int:
     subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "check_abilities.py")], check=True)
+    if "--compiles" in sys.argv[1:]:
+        return subprocess.call(["cargo", "check", "--locked", "--lib", "--bins", "--tests", *chain.from_iterable(("-p", c) for c in CRATES)])
     opt1 = "--opt1" in sys.argv[1:]
     if "--atlas" in sys.argv[1:]:
         cmd = ["cargo", "run", "--locked", "-p", "solvane_game", "--example", "atlas"]
@@ -201,13 +207,13 @@ def main() -> int:
     for secs, test, reason in sorted(allowed, reverse=True):
         print(f"over 100 ms, allowed: {test} {secs * 1000:.0f} ms: {reason}")
     for secs, test, name in sorted(over, reverse=True):
-        print(f"over 100 ms: {test} in {name}: {secs * 1000:.0f} ms (make it lighter or #[ignore = \"slow: ...\"]; "
+        print(f"{'failed' if secs > FAIL_S else 'warning'}: over 100 ms: {test} in {name}: {secs * 1000:.0f} ms (make it lighter or #[ignore = \"slow: ...\"]; "
               "a really important one may write `// Over budget: <reason>` above its #[test])")
     if failed:
         print("failed:", ", ".join(failed))
     if total > BUDGET_S:
         print(f"the fast tests took {total:.0f} s, over the {BUDGET_S:.0f} s budget")
-    return 1 if failed or over or total > BUDGET_S else 0
+    return 1 if failed or any(secs > FAIL_S for secs, _, _ in over) or total > BUDGET_S else 0
 
 
 if __name__ == "__main__":

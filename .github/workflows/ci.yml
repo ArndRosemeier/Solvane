@@ -1,8 +1,8 @@
 name: ci
 
 # By hand only ("Run workflow"). Since 2026-12-17 (Arnd: GitHub is congested at times, and we run
-# the tests anyway) nothing runs here on push or pull request: before every merge to main, run
-# `python3 tools/check.py` where the work is done (function length, player manual, the fast
+# the tests anyway) nothing runs here on push or pull request: after every merge to main,
+# `python3 tools/merge.py check` runs `tools/check.py` where the work is done (function length, player manual, the fast
 # tests: each 100 ms or less, all within 2 minutes). Suite "all" adds the slow job (every test,
 # #[ignore = "slow"] too), which runs only when Arnd starts or approves it.
 on:
