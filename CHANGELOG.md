@@ -3,16 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- **The passage wizards open a gate to your gravestone** (Arnd: "I would like to give them a different task"). It costs
-  1 silver. If your purse is too light you get it on credit, once with each wizard: you owe it to that wizard, who opens
-  no other until you have paid, while the others still do. The gate comes out beside the stone, or on the nearest
-  firm ground if you fell into water or lava, and never behind a door that is shut. It stays open for 30 seconds, both
-  ways, and friends can follow.
-- Their old paid passages are gone, since the Circle of Nations in Cinderwick leads to the big cities for free. One way
-  stays, now free in both directions: between Cinderwick and Verdant Landing, which has no gate at the Circle.
-
 ## 1.029 (2026-12-29)
 
 - **A shut door is shut for everybody** (Arnd, at the wicker gate of Barrow-Hill: "my pet had no problem going through
