@@ -6,6 +6,7 @@ mod approach;
 mod flight;
 pub use flight::flight_shader;
 mod journey;
+mod step_in;
 use solvane_base::flat;
 use crate::host::{DoorEnd, DoorLook, Doorway, Event, TravelNode};
 use crate::intent::PlayerId;
@@ -443,6 +444,8 @@ pub struct Portals {
     approach: approach::Approach,
     flight: Flight,
     flight_shader: UiShader,
+    step: step_in::StepIn,
+    step_shader: UiShader,
     shown: Vec<Shown>,
     /// The far end of a portal being cast (its eye point).
     channel: Option<Vec3>,
@@ -479,6 +482,8 @@ impl Portals {
             approach: approach::Approach::default(),
             flight: Flight::default(),
             flight_shader: flight_shader()?,
+            step: step_in::StepIn::default(),
+            step_shader: crate::pictures::step_in_shader()?,
             looks,
             embassy,
             fx,
@@ -568,6 +573,7 @@ impl Portals {
     ) -> EngineResult<()> {
         match e {
             Event::Released { who } if *who == me => self.wake_at_home(world),
+            Event::PictureRefused { who, .. } if *who == me => self.picture_refused(),
             Event::PortalChannel { far, .. } => {
                 self.channel = Some(Self::far_eye(far));
                 self.set_far_views(world)?;

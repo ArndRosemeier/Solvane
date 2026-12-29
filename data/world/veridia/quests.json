@@ -2348,7 +2348,7 @@
         "dungeonometer": {
           "say": "A needle that has once crossed the dark wants to go back. I have the case, the dial and the spring. What I lack is needles from drowned ships, and somebody to carry them to the bottom of my stairs.",
           "offer": "a_needle_for_the_dark",
-          "after": "Stand before a picture in [The Dark Galleries] and press the lid. The way stays open three minutes, both ways, and one picture at a time. Mind which floor you are on. The needle has no fear, and that is its great fault. It also twitches when I carry it past the paintings upstairs. The same [painter], the same white. I built it for dungeons, so I have decided not to notice."
+          "after": "There is no lid to press. Keep it in your pocket and go near a picture in [The Dark Galleries]. The paint will wake. Walk up to the canvas and you will not find a wall. It lets you in and never out, so read the plaque first, and mind which floor you are on. Your friends can follow. The needle has no fear, and that is its great fault. It also twitches when I carry it past the paintings upstairs. The same [painter], the same white. I built it for dungeons, so I have decided not to notice."
         },
         "painter": {"say": "Isaura Weld, a dyer's daughter from Ashbury. She painted every place in its own earth: leaf-mould for Oakhaven, red stone for Grom-Vash, and for the pictures downstairs whatever adventurers scraped off their boots. The white under it all is lime, bought cheap in Valenport. It was burnt from the marble of a broken Way-Spire. Nobody told her. I believe the pictures have been trying to tell us. One flight down begin [The Dark Galleries], and upstairs [The Low Roads].", "history": "isaura_weld"},
         "the shallow dark": {
@@ -7533,7 +7533,7 @@
         }
       ],
       "back": "When the needles were set, snow blew out of the last picture. Climb back to Tivik at his desk in the Grand Athenaeum and tell him.",
-      "done": "There is snow in your hair! Then it opened, by a crack, and something on the far side breathed on you. So they are doors, all of them, and this is the key. It is yours, {name}, for I am far too old to follow it. Stand before a picture in [The Dark Galleries], press the lid, and walk in. Start on the first floor down, I beg you, and leave the snowy one for last.",
+      "done": "There is snow in your hair! Then it opened, by a crack, and something on the far side breathed on you. So they are doors, all of them, and this is the key. It is yours, {name}, for I am far too old to follow it. Carry it down to [The Dark Galleries], and the pictures will wake as you come near. Then simply walk in. You will have to walk home, for the paint has no other side. Start on the first floor down, I beg you, and leave the snowy one for last.",
       "emblem": "eye",
       "keepsake": "dungeonometer"
     },

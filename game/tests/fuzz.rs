@@ -258,7 +258,7 @@ fn errand(rng: &mut SplitMix64, host: &Host, who: PlayerId) -> Intent {
         }
         16 => match host.desk(who, &person).ok().and_then(|d| d.passages.into_iter().next()) {
             Some(g) => Intent::OpenPassage { person, to: g.to, price: g.price },
-            None if below(rng, 2) == 0 => Intent::Dungeonometer,
+            None if below(rng, 2) == 0 => Intent::StepIntoPicture("sky_roost_of_vaelryx".into()),
             None => Intent::HomeStone,
         },
         17 => Intent::Ride,

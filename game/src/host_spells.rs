@@ -70,7 +70,7 @@ pub(super) fn interacts(intent: &Intent) -> bool {
         | Intent::Service(_)
         | Intent::OpenPassage { .. }
         | Intent::HomeStone
-        | Intent::Dungeonometer => true,
+        | Intent::StepIntoPicture(_) => true,
         // Starting or taking up a trade with another player; what follows
         // happens to one who already shows.
         Intent::Exchange(op) => matches!(op, ExchangeOp::Ask { .. } | ExchangeOp::Answer { accept: true }),

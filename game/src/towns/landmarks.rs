@@ -109,6 +109,7 @@ pub(super) struct TownMaterials {
     glass: Option<CustomMaterialId>,
     stained: Option<CustomMaterialId>,
     lava: Option<CustomMaterialId>,
+    pub(super) oils: Option<CustomMaterialId>,
     pub(super) resonance: Option<u8>,
     pub(super) ascension: Option<CustomMaterialId>,
     falls: Option<engine_waterfalls::WaterfallMaterial>,
@@ -145,6 +146,15 @@ impl TownMaterials {
         }
         let id = world.add_material(engine_canopy::stained_glass())?;
         self.stained = Some(id);
+        Ok(id)
+    }
+
+    fn oils(&mut self, world: &mut World) -> EngineResult<CustomMaterialId> {
+        if let Some(id) = self.oils {
+            return Ok(id);
+        }
+        let id = world.add_material(crate::pictures::oil())?;
+        self.oils = Some(id);
         Ok(id)
     }
 
@@ -196,6 +206,8 @@ pub(crate) struct Art {
     glass: Vec<(PreparedMesh, Place)>,
     /// Lava in its channels, drawn by the volcano's own shader.
     lava: Vec<(PreparedMesh, Place)>,
+    /// Canvases that wake (`crate::pictures`).
+    oils: Vec<(PreparedMesh, Place)>,
     crowns: Vec<(Vec<(PreparedMesh, f32)>, Vec<Place>)>,
     homes: Vec<Home>,
     // Mutate only via Art::emitter and Art::spawn_some.
@@ -382,6 +394,11 @@ impl Art {
             at.position = place.to_matrix().transform_point3(offset);
             self.glass.push((part.prepare(), at));
         }
+    }
+
+    /// A canvas of the Athenaeum.
+    pub(super) fn oil(&mut self, mesh: Mesh, place: Place) {
+        self.oils.push((mesh.prepare(), place));
     }
 
     /// One worker-built model for the whole stand. Root positions are
@@ -790,6 +807,11 @@ impl Art {
                 let Some((mesh, at)) = self.glass.pop() else { break };
                 here.shine(world, mesh, at, material)?;
             }
+            return Ok(false);
+        }
+        if let Some((mesh, at)) = self.oils.pop() {
+            let material = materials.oils(world)?;
+            here.shine(world, mesh, at, material)?;
             return Ok(false);
         }
         if let Some((mesh, at)) = self.lava.pop() {

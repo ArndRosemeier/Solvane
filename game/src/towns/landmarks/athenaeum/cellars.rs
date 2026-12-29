@@ -432,7 +432,7 @@ impl Hall<'_> {
         let a = work.turn();
         let pos = self.place(frame(p(a, R - 0.18, y + 2.88), a + PI));
         let oil = collection::painting(&format!("cellars/{}", work.dungeon), 0.16)?;
-        self.art.levels(vec![(oil, collection::WORK_REACH)], pos);
+        self.art.oil(oil, pos);
         self.frame_art(a, y + 2.88, 6.76, 4.44)?;
         self.picture_lamp(a, y)?;
         let b = Picture::bay_turn(work.bay) - PLAQUE_ASIDE / R;

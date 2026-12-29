@@ -860,8 +860,8 @@ pub enum Event {
         who: PlayerId,
         keepsake: solvane_rules::quests::Keepsake,
     },
-    /// The dungeonometer opened no doorway, and why.
-    DungeonometerRefused {
+    /// A picture let nobody in, and why.
+    PictureRefused {
         who: PlayerId,
         why: String,
     },
@@ -881,7 +881,7 @@ impl Event {
             | Event::ItemRefused { who: w, .. }
             | Event::QuestRefused { who: w, .. }
             | Event::HomeStoneRefused { who: w, .. }
-            | Event::DungeonometerRefused { who: w, .. } => *w == who,
+            | Event::PictureRefused { who: w, .. } => *w == who,
             _ => false,
         }
     }
@@ -2111,7 +2111,7 @@ impl Host {
             Intent::DismissLead(quest) => self.dismiss_lead(who, &quest),
             Intent::Trade(op) => self.trade(who, op),
             Intent::Service(op) => self.serve(who, op),
-            Intent::HomeStone | Intent::Dungeonometer => self.use_kept(who, &intent),
+            Intent::HomeStone | Intent::StepIntoPicture(_) => self.use_kept(who, &intent),
             Intent::OpenPassage { person, to, price } => {
                 if let Err(why) = self.open_passage(who, &person, &to, price) {
                     self.emit(Event::ServiceRefused { who, why });

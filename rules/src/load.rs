@@ -884,8 +884,8 @@ impl Rules {
 
     fn validate_dungeonometer(&self) -> Result<(), LoadError> {
         let meter = &self.world.dungeonometer;
-        if !(meter.open_s > 0.0 && meter.open_s.is_finite() && meter.reach_m > 0.0 && meter.reach_m.is_finite()) {
-            return err("world.json dungeonometer needs open_s > 0 and reach_m > 0");
+        if !(meter.step_m > 0.0 && meter.step_m.is_finite()) {
+            return err("world.json dungeonometer needs step_m > 0");
         }
         Ok(())
     }

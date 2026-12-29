@@ -220,7 +220,7 @@ impl Host {
         let from = p.feet;
         let distance = flat::dist(from, motion.feet);
         if distance > super::super::TELEPORT_M {
-            return self.jumps_gate(from, motion.feet);
+            return self.jumps_gate(from, motion.feet) || self.jumps_out_of_picture(from, motion.feet);
         }
         if distance == 0. || distance > MAX_STEP_M || self.is_companion(who) {
             return false;
@@ -234,30 +234,41 @@ impl Host {
         let Some((source, dest)) = crossing else {
             return false;
         };
-        let mut party = vec![who];
-        if who == PlayerId(0) {
-            party.extend(self.companions.iter().copied().filter(|id| {
-                self.player(*id).is_some_and(|p| {
-                    p.dead_since.is_none() && interaction_distance(p.feet, source.at) <= 12.
-                })
-            }));
-        }
+        let party = self.party_near(who, source.at);
         let check = self.check_embassy(source, dest, &party, motion);
         if let Err(why) = check {
             self.emit(Event::Refused { who, why });
             return false;
         }
-        let to = dest.landing();
+        self.send_party(party, dest.landing(), dest.yaw_deg);
+        true
+    }
+
+    /// `who` and, for the host's own player, the companions near `at`.
+    pub(super) fn party_near(&self, who: PlayerId, at: [f32; 3]) -> Vec<PlayerId> {
+        let mut party = vec![who];
+        if who == PlayerId(0) {
+            party.extend(self.companions.iter().copied().filter(|id| {
+                self.player(*id).is_some_and(|p| {
+                    p.dead_since.is_none() && interaction_distance(p.feet, at) <= 12.
+                })
+            }));
+        }
+        party
+    }
+
+    /// Puts them down at `to` under a covered flight, protected until each
+    /// has landed.
+    pub(super) fn send_party(&mut self, party: Vec<PlayerId>, to: [f32; 3], yaw_deg: f32) {
         let until = self.time_s() + 1.;
         for id in party {
-            self.put_player(id, to, dest.yaw_deg);
+            self.put_player(id, to, yaw_deg);
             self.fight.set_journey(self.players[&id].unit, Some(to));
             self.portals.returning.insert(id, until);
             self.follow_pet(id);
             self.emit(Event::PutAt { who: id, to });
             self.update_site(id);
         }
-        true
     }
 
     fn check_embassy(

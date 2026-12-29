@@ -306,6 +306,7 @@ pub(super) struct PlayLoop {
     pub(super) steps: u32,
     pub(super) summon_demo: bool,
     pub(super) summoning: Option<pets::SummonDemo>,
+    pub(super) picture_check: Option<solvane_game::picture_check::PictureCheck>,
     pub(super) swim_check: Option<solvane_game::swim_check::SwimCheck>,
     pub(super) swim_demo: bool,
     pub(super) swing_n: usize,
@@ -470,7 +471,7 @@ impl PlayLoop {
         self.close.play_frame_starts(world);
         let live = frame;
         let covered;
-        let frame = if self.doorways.travelling() || self.dojo.practicing() {
+        let frame = if self.doorways.travelling() || self.doorways.stepping_in() || self.dojo.practicing() {
             covered = Frame {
                 input: Input::default(),
                 ..frame.clone()
@@ -646,6 +647,7 @@ impl PlayLoop {
         )?;
         self.herd_cat_wild_shots(world, t, move_player_out)?;
         self.camp_shot(world, t, intents_out, move_player_out)?;
+        self.pictures(world, frame, move_player_out)?;
         if let Some(slime) = &mut self.dungeons.slime {
             let trail = self.host.apprentice_trail();
             let snail = trail.and_then(|t| {
@@ -1324,7 +1326,7 @@ impl PlayLoop {
             ref mut harbour_walk, ref mut hollow_walk, ref mut host, hud_demo, inn_demo,
             items_demo, ref mut keep_walk, ref mut overland, ref mut peer, played_s, portal_demo, quest_demo,
             recovery_demo, ref mut relay, ref mut roster, rules, services_demo, ref mut session,
-            solids_demo, spell_demo, ref mut spells, summon_demo, ref mut summoning, swim_demo,
+            solids_demo, spell_demo, ref mut spells, summon_demo, ref mut summoning, ref picture_check, swim_demo,
             ref sweep, trade_demo, veil_demo, watch_demo, who, .. } = *self;
         let IntentsOut { sim_steps, .. } = *intents_out;
         if sim_steps > 0 {
@@ -1388,7 +1390,7 @@ impl PlayLoop {
                 && !inn_demo
                 && camp_shot.is_none()
                 && !solids_demo
-                && !swim_demo && event_check.is_none()
+                && !swim_demo && picture_check.is_none() && event_check.is_none()
                 && !climb_demo
                 && !death_demo
                 && !recovery_demo
@@ -1924,7 +1926,7 @@ impl PlayLoop {
         let Tick { me, now, ref mut parts, .. } = *t;
         // 2. Engine carries out the host's move orders: the player...
         let mut order = host.move_order(who).ok_or_else(|| bad("the player left"))?;
-        let embassy = order.teleport.and_then(|to| host.embassy_facing(to));
+        let embassy = order.teleport.and_then(|to| host.embassy_facing(to).or_else(|| self.doorways.out_of_picture()));
         if let Some(to) = order.teleport {
             if let Some(yaw_deg) = embassy {
                 if let Some((door, returning)) = host.embassy_arrival(to) {
@@ -2093,6 +2095,19 @@ impl PlayLoop {
             world.set_eye_adaptation(Some(eye.compensation(dark)?));
         }
         Ok(carved_at)
+    }
+
+    /// The pictures of the Athenaeum: they wake near a needle, and one walks in.
+    fn pictures(&mut self, world: &mut World, frame: &Frame, moved: &MovePlayerOut) -> EngineResult<()> {
+        let alive = self.host.player(self.who).is_some_and(|p| p.dead_since.is_none());
+        let wakes = alive && self.host.pictures_wake();
+        self.towns.wake_pictures(world, wakes.then_some(moved.feet + Vec3::Y))?;
+        match self.doorways.pictures(world, frame, &self.host, self.who, moved.order.velocity)? {
+            Some(Ok(id)) => self.session.act(&mut self.host, self.who, Intent::StepIntoPicture(id)),
+            Some(Err(why)) => self.combat_hud.say(why, view::Tone::Quiet.style()),
+            None => {}
+        }
+        Ok(())
     }
 
     /// Towns near the player (and seen through doorways) come and go; doors.
@@ -3173,7 +3188,7 @@ impl PlayLoop {
             ref mut face, ref mut field_guide, mut fight_started, front_demo, hide_hud,
             ref mut host, ref mut loot_click, ref mut mob_bodies, my_unit, ref mut others,
             ref mut party_ui, ref mut pets, ref mut quest_book, ref mut quest_ui, ref mut rig,
-            rules, ref mut services_check, ref mut session, ref mut swim_check, mut swing_n,
+            rules, ref mut picture_check, ref mut services_check, ref mut session, ref mut swim_check, mut swing_n,
             ref mut sweep, ref mut trade_check, ref mut trade_ui, who, .. } = *self;
         let Tick { me, now, .. } = *t;
         let ReportMotionOut { speed, .. } = *report_motion_out;
@@ -3199,6 +3214,9 @@ impl PlayLoop {
                 } else {
                     others.speak(*speaker);
                 }
+            }
+            if let Some(c) = picture_check.as_mut() {
+                c.saw(&e.event, who);
             }
             if let Some(c) = swim_check.as_mut() {
                 c.saw(&e.event, who);
@@ -4747,7 +4765,7 @@ impl PlayLoop {
     ) -> EngineResult<()> {
         let PlayLoop { ref mut arrival, ref mut climb_check, ref mut continent,
             ref mut death_check, ref mut host, inn_demo, mut inn_elapsed, mut inn_step,
-            ref mut recovery_check, ref mut session, ref mut solids_check, ref mut swim_check,
+            ref mut recovery_check, ref mut session, ref mut solids_check, ref mut picture_check, ref mut swim_check,
             ref spell_fx, ref mut sweep, ref mut veil_check, ref mut way_in, who, .. } = *self;
         let Tick { me, now, .. } = *t;
         let MovePlayerOut { feet, .. } = *move_player_out;
@@ -4773,6 +4791,12 @@ impl PlayLoop {
         if let Some(c) = climb_check.as_mut() {
             let ground = |x: f32, z: f32| continent.height(x, z);
             for i in c.step(world, host, who, me, feet, &ground, now) {
+                host.apply_intent(who, i);
+            }
+            c.check(world);
+        }
+        if let Some(c) = picture_check.as_mut() {
+            for i in c.step(host, who, feet, now) {
                 host.apply_intent(who, i);
             }
             c.check(world);
