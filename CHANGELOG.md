@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.038 (2026-12-29)
+
+- **Arnd's server can check every new version** (issue #1150). It was measured: after a small change it compiles and tests
+  Solvane in 71 seconds. Once the helper in `tools/builder` runs there, `merge.py check` waits for its word instead of
+  building everything again, prints what failed, and says so and checks by itself when the server does not answer.
+
 ## 1.037 (2026-12-29)
 
 - **What lasts no longer makes you glow** (Arnd, about a rune: "it also lets my character glow all the time"). Every look
