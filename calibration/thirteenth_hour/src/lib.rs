@@ -1,6 +1,7 @@
 //! A dry, isolated test of the upside-down pantry arch. No campaign or save required.
 //! The field, the deck triangles and the view all follow the same pair of bends.
 mod gallery;
+pub mod home;
 pub mod room;
 mod stand;
 pub mod tour;

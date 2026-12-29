@@ -111,33 +111,26 @@ impl Tour {
         way
     }
 
-    /// Down the middle of the room's six sides and back to where it began:
-    /// ahead, overhead, behind beside the porch, then over the two walls and
-    /// twice across a corner.
+    /// Over the room's six sides and back to where it began, past all that
+    /// stands there: ahead, overhead, behind beside the porch, then over the
+    /// two walls and twice across a corner.
     pub fn all_sides(site: ArchSite) -> Vec<Vec3> {
-        use super::room::{LEVEL, REACH};
-        let (e, n, f, s) = (Side::ENTRANCE, Side::NORTH, Side::FLOOR, Side::SOUTH);
-        let (w, o) = (Side::WEST, Side::EAST);
-        let corner = |side: Side, u: f32, v: f32| side.at(u * REACH, v * REACH).0;
-        [
-            e.at(0., 4.).0,
-            n.at(0., 0.).0,
-            f.at(0., 0.).0,
-            s.at(0., -2.).0,
-            s.at(-5., 2.).0,
-            w.at(0., 0.).0,
+        let stops: [(Side, &[(f32, f32)]); 9] = [
+            (Side::ENTRANCE, &[(0., 4.)]),
+            (Side::NORTH, &[(0.4, 5.4), (0., 0.), (0., -6.)]),
+            (Side::FLOOR, &[(0.6, 5.2), (2.2, 3.4), (1.9, 0.4), (1.6, -2.4), (0.75, -5.)]),
+            (Side::SOUTH, &[(-0.75, -5.6), (1.4, -4.), (1.6, -2.2), (2.1, 1.6), (4.2, 3.4), (6., 3.6)]),
             // The corner where floor, wall and north meet, straight across it.
-            corner(w, 0.8, -0.8),
-            corner(f, -0.75, 0.75),
-            f.at(LEVEL, 0.).0,
-            o.at(0., 0.).0,
-            corner(o, -0.8, 0.8),
-            n.at(3., 3.).0,
-            e.at(0., 0.).0,
-        ]
-        .into_iter()
-        .map(|p| site.room() + p)
-        .collect()
+            (Side::WEST, &[(-5., 3.8), (-2.4, 3.6), (-1.6, 0.), (2.4, -1.7), (2.45, -3.6), (2.5, -5.), (4.4, -5.3), (8.7, -8.7)]),
+            (Side::FLOOR, &[(-8.2, 8.2), (-3., 6.), (0., 4.8), (2.2, 3.4), (3.9, 0.), (6., -1.)]),
+            (Side::EAST, &[(1.2, -5.), (2., 0.), (2., 3.), (-0.6, 3.4), (-4.6, 3.9), (-8.7, 8.7)]),
+            (Side::NORTH, &[(4.4, 6.4), (3.2, 4.4), (0.3, 5.)]),
+            (Side::ENTRANCE, &[(0., 4.), (0., 0.)]),
+        ];
+        (stops.into_iter())
+            .flat_map(|(side, at)| at.iter().map(move |&(u, v)| side.at(u, v).0))
+            .map(|p| site.room() + p)
+            .collect()
     }
 
     /// What the hands of somebody who `stands` like this do to get on.
@@ -179,6 +172,7 @@ pub fn build(world: &mut World, site: ArchSite) -> EngineResult<()> {
     let ground = world.place_prepared(site.ground()?, Place::new(room.x, room.y, room.z))?;
     for id in [deck, ground] {
         world.add_body(id, Body::fixed().shape(BodyShape::Mesh))?;
+        world.set_unseen(id, true)?;
     }
     for (place, half) in site.barriers() {
         world.add_collider_box(place, half)?;
@@ -187,14 +181,14 @@ pub fn build(world: &mut World, site: ArchSite) -> EngineResult<()> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     const DT: f32 = 1. / 60.;
 
-    struct Walk {
-        world: World,
-        site: ArchSite,
+    pub(crate) struct Walk {
+        pub world: World,
+        pub site: ArchSite,
         me: Walker,
         seen: Option<(Quat, Quat)>,
         /// The most the body and the view turned in one frame, without what
@@ -203,7 +197,7 @@ mod tests {
     }
 
     impl Walk {
-        fn new() -> EngineResult<Self> {
+        pub fn new() -> EngineResult<Self> {
             let mut world = World::new();
             // As far from the origin as the palace is.
             let site = ArchSite::west_of(Vec3::new(-1514., 121., 3450.));
@@ -233,7 +227,7 @@ mod tests {
         }
 
         /// Follows the way; how many frames it took.
-        fn follow(&mut self, way: Vec<Vec3>) -> EngineResult<usize> {
+        pub fn follow(&mut self, way: Vec<Vec3>) -> EngineResult<usize> {
             let mut tour = Tour::new(way);
             let mut lost = 0;
             for frame in 0..6000 {

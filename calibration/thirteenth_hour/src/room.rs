@@ -61,6 +61,13 @@ impl Side {
         Self::EAST,
     ];
 
+    /// By its name in the data files.
+    pub fn named(name: &str) -> Option<Self> {
+        let names = ["entrance", "floor", "north", "south", "west", "east"];
+        let k = names.iter().position(|n| *n == name)?;
+        Some(Self::ALL[k])
+    }
+
     /// The ground `right` and `ahead` of the floor's middle, measured along
     /// it over the curves, and the up there.
     pub fn at(self, right: f32, ahead: f32) -> (Vec3, Vec3) {
@@ -147,7 +154,7 @@ pub fn passage() -> Vec<(Vec2, Vec2)> {
 
 /// Lines across a floor: the level part in `steps`, the curves in facets, and
 /// the porch's edges, so that the cut for it follows them.
-fn lines() -> Vec<f32> {
+pub(crate) fn lines() -> Vec<f32> {
     let edge = |i: usize| LEVEL + ROUND * FRAC_PI_4 * i as f32 / FACETS as f32;
     let mut v: Vec<f32> = (1..=FACETS).rev().map(|i| -edge(i)).collect();
     v.extend([-LEVEL, -PASSAGE, 0., PASSAGE]);
