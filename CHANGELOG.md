@@ -3,13 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- **The trip through a painting is a real flight** (Arnd: "it does not look like travelling, it's standing still and
-  swaying"). You keep flying forward for as long as the place needs to load: past the near things of the painting and
-  on into its distance, where the next stretch opens stroke by stroke. What the painter hid behind a tower or a rock
-  is grown in from beside it. It works for all 50 pictures.
-
 ## 1.024 (2026-12-29)
 
 - A version counts as passed only when the game starts: the check now loads a new character's world as well.
