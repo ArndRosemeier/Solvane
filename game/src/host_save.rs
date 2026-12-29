@@ -132,6 +132,7 @@ impl Host {
             });
             p.home = home;
             p.kit.gravestone = save.gravestone.clone();
+            p.kit.gate_debts = save.gate_debts.clone();
             p.buyback = save.buyback.clone();
             p.buyback.truncate(super::trade::BUYBACK_KEPT);
         }
@@ -193,6 +194,7 @@ impl Host {
         out.owed_runes = p.kit.owed_runes.clone();
         out.bars = p.kit.bars.clone();
         out.gravestone = p.kit.gravestone.clone();
+        out.gate_debts = p.kit.gate_debts.clone();
         out.untrained = p.kit.untrained.clone();
         out.utility_lessons = true;
         out.buyback = p.buyback.clone();
@@ -658,6 +660,19 @@ mod tests {
         let mut again = Host::new(rules(), OpenGround, "Downs", vec![]);
         let me = again.join_saved(&save, [0.; 3], 0.).unwrap();
         assert_eq!(again.player(me).unwrap().kit.bars.find("hedge_mouse"), Some((1, 7)));
+    }
+
+    #[test]
+    fn what_a_wizard_is_owed_is_still_owed_after_a_reload() {
+        let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let old = magician(10);
+        let me = h.join_saved(&old, [0.; 3], 0.).unwrap();
+        h.player_mut_for_test(me).kit.gate_debts.insert("ell_quayside".into(), 100);
+        let save = h.character_save(me, &old, "Veridia", "veridia", 0., 1, "test").unwrap();
+        let save: CharacterSave = serde_json::from_str(&serde_json::to_string(&save).unwrap()).unwrap();
+        let mut again = Host::new(rules(), OpenGround, "Downs", vec![]);
+        let me = again.join_saved(&save, [0.; 3], 0.).unwrap();
+        assert_eq!(again.player(me).unwrap().kit.gate_debts, h.player(me).unwrap().kit.gate_debts);
     }
 
     #[test]

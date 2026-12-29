@@ -277,6 +277,9 @@ pub struct CharacterSave {
     /// it stands, the character is Tether-Fractured.
     #[serde(default)]
     pub gravestone: Option<crate::death::Gravestone>,
+    /// Copper still owed for a gate to a gravestone, by the wizard who opened it on credit.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub gate_debts: std::collections::BTreeMap<String, u64>,
     /// Abilities within reach but not yet learned from a hall master.
     #[serde(default)]
     pub untrained: std::collections::BTreeSet<String>,
@@ -537,6 +540,7 @@ impl Rules {
             pet: None,
             pet_stance: None,
             gravestone: None,
+            gate_debts: Default::default(),
             untrained: Default::default(),
             utility_lessons: true,
             difficulty: Default::default(),

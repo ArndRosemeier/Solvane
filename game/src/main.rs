@@ -2352,7 +2352,7 @@ fn prepare_play(
         cheat_gate, cheat_stats, cheat_ui, crossed, crossed_at, entered_at, field_guide,
         gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, humanoids, mob_arms,
         illusion_body, illusion_menu, illusion_spells, in_hand, inv_ui, is_banker, library,
-        lights_ab, my_hall, my_unit, on_from_door_m, outfit_looks, passage_duration, portal_menu,
+        lights_ab, my_hall, my_unit, on_from_door_m, outfit_looks, portal_menu,
         portal_spells, portal_step, service_ui, settings_from_bar, trade_ui, wardrobe, who, top_bar,
         memory_log, } =
         prepare_player_ui(&character, joining, who, &host, rules, &base, &creature_models, humanoid_spec, &quest_book)?;
@@ -2465,7 +2465,7 @@ fn prepare_play(
         memory_log, menu_skin, mob_bodies, mob_gap_told, mob_states_seen, mob_units, moons,
         most_looking, moved_m, my_hall, my_name, my_unit, numbers, numbers_seen, on_from_door_m,
         options, other_drawn, others, outdoor_shadows, outfit_looks, over, overland, party_ui, passage_demo,
-        passage_duration, patrol_seen_at, patrol_walk_frames, patrol_walk_stalls, paused, peer,
+        patrol_seen_at, patrol_walk_frames, patrol_walk_stalls, paused, peer,
         persona, pet_demo, pet_ui, pets, planned_camp_count, planned_clash_count,
         planned_pocket_count, played_s, player_died, player_kills, pocket_inspect, 
         pockets_plan, portal_demo, portal_from_behind, portal_menu, portal_spells, portal_step,
@@ -3195,7 +3195,7 @@ fn demo_flags(front_demo: bool, rules: &'static Rules, passage_demo: bool, fores
     // through: the portal demo with the GM's power.
     let gate_demo = setting("SOLVANE_DEMO").is_some_and(|v| v == "gate");
     let demo_to = if passage_demo {
-        "valenport_way_spire".to_owned()
+        "verdant_way_spire".to_owned()
     } else if gate_demo {
         solvane_game::host::gate_node_id(
             &setting("SOLVANE_GATE_TO").unwrap_or_else(|| "oakhaven".into()),
@@ -3481,14 +3481,14 @@ fn prepare_world_books(light: &RegionLight, continent_id: &String, continent: &A
     Ok(WorldBooks { start, hour, books, quest_book, folk, world_dir, air_follow, aug_ui, bar_shown, bar_ui, death_ui, event_check, events_show, volcanoes, gravestones, quest_ui, sky_speed, talk_near, weather_sys, wonders_ui })
 }
 
-/// The world's named people's quests, the passages and the towns' markets,
+/// The world's named people's quests, the public keepers and the towns' markets,
 /// on the host (the game and the standalone server alike).
 fn world_books(host: &mut Host, continent: &Arc<Continent>, rules: &'static Rules, world_dir: &std::path::Path) -> EngineResult<Books> {
     let quest_book = Arc::new(QuestBook::load(world_dir.join("quests.json"), rules).map_err(bad)?);
     let books = Books::of(&continent.map, quest_book, |x, z| continent.height(x, z)).map_err(bad)?;
     let books = books.with_realms(&continent.dungeons).with_fronts(continent_fronts(continent, rules, world_dir)?);
     host.set_books(&books);
-    host.validate_passages().map_err(bad)?;
+    host.validate_keepers().map_err(bad)?;
     Ok(books)
 }
 
@@ -4011,7 +4011,6 @@ struct PlayerUi {
     my_unit: UnitId,
     on_from_door_m: f32,
     outfit_looks: Option<solvane_game::items_look::ItemLooks>,
-    passage_duration: Option<f32>,
     portal_menu: Option<String>,
     portal_spells: BTreeSet<String>,
     portal_step: u32,
@@ -4116,7 +4115,6 @@ fn prepare_player_ui(character: &Option<CharacterSave>, joining: bool, who: Play
     // Settings opened from the top bar or its key go back to play when done
     // (from the game menu they go back to the menu).
     let settings_from_bar = false;
-    let passage_duration = None;
     let (crossed, crossed_at, portal_step) = (0u32, None::<f32>, 0u32);
     let grounded_after_crossing = 0.0f32;
     // Where the player came out of the doorway, and how far it went on.
@@ -4184,7 +4182,7 @@ fn prepare_player_ui(character: &Option<CharacterSave>, joining: bool, who: Play
     let service_ui = solvane_game::service_ui::ServiceUi::new(&root().join("ui"))?;
     let bank_book = quest_book.clone();
     let is_banker: Box<dyn Fn(&str) -> bool + Send> = Box::new(move |id: &str| bank_book.person(id).is_some_and(|p| p.serves.as_deref() == Some("banker")));
-    Ok(PlayerUi { book, rig, combat_hud, kit, slot_ids, items, belt_lantern, came_out, cheat_gate, cheat_stats, cheat_ui, crossed, crossed_at, entered_at, field_guide, gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, humanoids, mob_arms, illusion_body, illusion_menu, illusion_spells, in_hand, inv_ui, is_banker, library, lights_ab, my_hall, my_unit, on_from_door_m, outfit_looks, passage_duration, portal_menu, portal_spells, portal_step, service_ui, settings_from_bar, trade_ui, wardrobe, who, top_bar, memory_log })
+    Ok(PlayerUi { book, rig, combat_hud, kit, slot_ids, items, belt_lantern, came_out, cheat_gate, cheat_stats, cheat_ui, crossed, crossed_at, entered_at, field_guide, gate_spells, grounded_after_crossing, guest_aggro_off, guest_god, humanoids, mob_arms, illusion_body, illusion_menu, illusion_spells, in_hand, inv_ui, is_banker, library, lights_ab, my_hall, my_unit, on_from_door_m, outfit_looks, portal_menu, portal_spells, portal_step, service_ui, settings_from_bar, trade_ui, wardrobe, who, top_bar, memory_log })
 }
 
 /// What `prepare_map_and_bot` hands on to the rest of the setup.
