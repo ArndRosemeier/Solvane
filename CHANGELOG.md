@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.026 (2026-12-29)
+
+- **Your buffs stand to the left of the minimap** (Arnd: "my buff icons are buried behind the minimap"). The first is
+  right beside it and further ones go to the left, in a new row below when they would reach the target's frame.
+
 ## 1.025 (2026-12-29)
 
 - **The trip through a painting is a real flight** (Arnd: "it does not look like travelling, it's standing still and
