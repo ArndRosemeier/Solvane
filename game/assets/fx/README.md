@@ -32,6 +32,24 @@ through the phase. A short wake gives moving volumes depth. Use
 `ember_flight.json` and `arrive_water.json` as examples. See the
 [motion samples](../../../calibration/elementals/reference/README.md#summoning).
 
+## What lasts settles to a hint
+
+A look that stays on somebody for minutes must not go on glowing (Arnd,
+2026-12-29). `lasting` in `data/fx.json` is the one rule for all of them, by how
+long they stay and never by what they are: a toggle, a status longer than
+`from_s`, or a look renewed without a break for that long (a rune's effect, worn
+gear, a buff of half an hour) shows in full for `moment_s`, then settles in
+`settle_s` to `hint` of its strength. All settled looks on one body share that
+one hint, and by night, when the picture shows light many times brighter, it is
+turned down by as much. `SpellFx::settle` tells Engine every frame
+(`World::set_fx_strength`): rims, veins, seals, sparks and mist fade, while a
+lamp to see by goes on giving light and invisibility goes on hiding its body.
+Control over somebody and the tags in `kept` (a boss's rage) are warnings and
+stay in full. So draw a status look for its first moment, at full strength.
+`EFFECTS_LASTING=1` in [`spell_effects`](../../../calibration/README.md) shows a
+look in full and settled side by side, `EFFECTS_LIGHT` by day, by night and in a
+dungeon.
+
 ## Looks come from effects, never from an ability
 
 An ability is a combination of effects, used through one function, so what it

@@ -3532,6 +3532,7 @@ impl PlayLoop {
         objects.update(world, now);
         let foot = |[x, z]: [f32; 2]| Vec3::new(x, continent.height(x, z), z);
         spell_fx.spire(world, host.spire_sings().map(foot));
+        spell_fx.settle(world, now)?;
         for e in stage.due(now) {
             if let Some((line, tone)) = view::log_line(&host, who, &e) {
                 combat_hud.say(line, tone);
