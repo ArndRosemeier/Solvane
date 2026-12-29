@@ -367,6 +367,7 @@ fn pet_support_needs_a_living_pet_and_mend_spares_the_caster_threat() {
     let pet = f.restore_pet(mage, "earth_elemental").unwrap();
     let enemy = f.add_unit(player("warrior", "human", 5), Side::Mobs, 1.);
     f.aggro(enemy, pet);
+    let share = f.unit(enemy).threat_on(mage);
     let hp = f.max_hp(pet);
     f.harm(pet, hp * 0.5, Cause::Swing);
     for tag in ["poison", "disease"] {
@@ -378,7 +379,7 @@ fn pet_support_needs_a_living_pet_and_mend_spares_the_caster_threat() {
     cast(&mut f, mage, "mend_elemental");
     assert!(f.unit(pet).hp() > hp * 0.8);
     assert_ne!(f.has_tag(pet, "poison"), f.has_tag(pet, "disease"));
-    assert_eq!(f.unit(enemy).threat_on(mage), 0.);
+    assert_eq!(f.unit(enemy).threat_on(mage), share, "mending the pet adds none");
 }
 
 #[test]
@@ -688,17 +689,21 @@ fn a_pets_killer_turns_a_little_on_its_owner() {
         let hp = f.unit(pet).hp;
         f.harm_from(Some(mob), pet, hp * 100.0, Cause::Status("field".into()));
     };
-    let little = rules().combat.threat_pet_death;
-    assert!(little > 0.0);
+    let c = &rules().combat;
+    assert!(c.threat_pet_death > 0.0 && c.threat_pet_share > 0.0 && c.threat_pet_lost > 0.0);
+    // The pet was only noticed: it holds one threat when it dies.
+    let share = c.threat_pet_share;
+    let little = c.threat_pet_death + c.threat_pet_lost;
+    let near = |a: f32, b: f32| assert!((a - b).abs() < 1e-3, "{a} is not {b}");
     for kill in [&killed_by_blow as &dyn Fn(&mut Fight, UnitId, UnitId), &killed_by_field] {
         // Alone: the owner, never touched by the mob, is next.
         let (mut f, owner, pet, mob, _) = orders_fixture();
         f.set_controlled(mob, false);
         f.aggro(mob, pet);
-        assert_eq!(f.unit(mob).threat_on(owner), 0.0);
+        near(f.unit(mob).threat_on(owner), share);
         kill(&mut f, mob, pet);
         assert!(!f.unit(pet).alive);
-        assert_eq!(f.unit(mob).threat_on(owner), little);
+        near(f.unit(mob).threat_on(owner), share + little);
         assert_eq!(f.unit(mob).target(), Some(owner));
         assert!(f.unit(owner).engaged());
 
@@ -711,7 +716,7 @@ fn a_pets_killer_turns_a_little_on_its_owner() {
         f.set_threat(mob, owner, 3.0);
         f.aggro(mob, pet);
         kill(&mut f, mob, pet);
-        assert_eq!(f.unit(mob).threat_on(owner), 3.0 + little);
+        near(f.unit(mob).threat_on(owner), 3.0 + share + little);
         assert_eq!(f.unit(mob).target(), Some(tank));
 
         // Aggro Off hides the owner from the killer.
@@ -746,4 +751,90 @@ fn a_spell_for_the_pet_first_goes_to_it_unless_a_friend_is_picked() {
     f.set_target(me, me);
     cast(&mut f, me, "alacrity");
     assert!(hasted(&f, me));
+}
+
+/// Arnd (2026-12-29): a boss went home and ignored him when he replaced his
+/// pet. It stays in the fight, and each pet after the first has more to beat.
+#[test]
+fn a_foe_remembers_the_owner_of_every_pet_it_lost() {
+    let c = &rules().combat;
+    let near = |a: f32, b: f32| assert!((a - b).abs() < 0.01 * b.max(1.0), "{a} is not {b}");
+    for replace in [true, false] {
+        let (mut f, owner, pet, mob, _) = orders_fixture();
+        f.set_controlled(mob, false);
+        f.set_target(owner, mob);
+        assert!(f.command_pet(owner, PetCommand::Attack));
+        f.add_threat(mob, pet, 99.0);
+        near(f.unit(mob).threat_on(owner), 100.0 * c.threat_pet_share);
+        f.choose_target(mob);
+        assert_eq!(f.unit(mob).target(), Some(pet), "a pet holds its foe");
+        let lose = |f: &mut Fight| {
+            if replace {
+                f.summon(owner, "earth_elemental").unwrap();
+            } else {
+                assert!(f.command_pet(owner, PetCommand::Dismiss));
+                f.restore_pet(owner, "earth_elemental").unwrap();
+            }
+            f.choose_target(mob);
+            assert!(f.has_opponent(mob));
+            assert_eq!(f.unit(mob).target(), Some(owner));
+            f.unit(mob).threat_on(owner)
+        };
+        let second = lose(&mut f);
+        near(second, 100.0 * (c.threat_pet_share + c.threat_pet_lost));
+        // The next one's taunt does not make up for the pet before it.
+        let next = f.pet_of(owner).unwrap();
+        let taunt: ThreatFx = serde_json::from_str(r#"{"taunt":true}"#).unwrap();
+        f.apply_threat_fx(next, mob, &taunt);
+        assert_eq!(f.unit(mob).target(), Some(owner));
+        // It earns its way past, and holds the foe again.
+        f.add_threat(mob, next, 100.0 - f.unit(mob).threat_on(next));
+        f.choose_target(mob);
+        assert_eq!(f.unit(mob).target(), Some(next));
+        let third = lose(&mut f);
+        assert!(third > second * 2.0, "{third} after {second}");
+        // Feigning death still ends it, all of it.
+        assert!(f.command_pet(owner, PetCommand::Dismiss));
+        f.wipe_threat(owner, 0.0);
+        assert!(!f.has_opponent(mob));
+        assert_eq!(f.unit(mob).threat_on(owner), 0.0);
+    }
+}
+
+#[test]
+fn a_taunting_pet_takes_a_foe_off_its_owner_who_angered_it_alone() {
+    let (mut f, owner, pet, mob, _) = orders_fixture();
+    f.set_threat(mob, owner, 80.0);
+    f.set_target(mob, owner);
+    let taunt: ThreatFx = serde_json::from_str(r#"{"taunt":true}"#).unwrap();
+    f.apply_threat_fx(pet, mob, &taunt);
+    assert_eq!(f.unit(mob).target(), Some(pet));
+    assert!(f.unit(mob).threat_on(pet) > f.unit(mob).threat_on(owner));
+}
+
+#[test]
+fn hitting_back_by_itself_beside_a_pet_makes_no_threat() {
+    let (mut f, owner, _, mob, _) = orders_fixture();
+    f.set_pos(mob, [1., 0., 0.]);
+    f.aggro(mob, owner);
+    let swing: Damage = serde_json::from_str(r#"{"amount":{"flat":1},"type":"blunt"}"#).unwrap();
+    let ctx = Ctx { spell: false, threat_mult: 1.0, depth: 0, periodic: false, auto: true };
+    let gain = |f: &mut Fight| {
+        let before = f.unit(mob).threat_on(owner);
+        let hp = f.unit(mob).hp;
+        // Some swings miss, so one alone would tell nothing.
+        for _ in 0..20 {
+            f.deal(owner, mob, 1.0, &swing, ctx);
+        }
+        assert!(f.unit(mob).hp < hp && f.unit(mob).alive());
+        f.unit(mob).threat_on(owner) - before
+    };
+    assert_eq!(f.units[owner].swings, Swings::Defend);
+    assert_eq!(gain(&mut f), 0.0);
+    f.set_auto_attack(owner, true);
+    assert!(gain(&mut f) > 0.0, "an attack one chose does");
+    f.set_auto_attack(owner, false);
+    f.units[owner].swings = Swings::Defend;
+    assert!(f.command_pet(owner, PetCommand::Dismiss));
+    assert!(gain(&mut f) > 0.0, "and so does fighting alone");
 }
