@@ -6102,8 +6102,9 @@ impl PlayLoop {
         // (Not while SOLVANE_HERD, a cat shot or a far camp shot holds the camera
         // far off: the land streams round the camera there, not the player.)
         if shot_herd.is_none() && shot_cat.is_none() && !camp_eye_away {
-            // (On it, or under it in a dungeon's air.)
-            let on_land = feet.y > ground - 0.6 || carved.is_some();
+            // (On it, or under it in a dungeon's air or down in the Athenaeum.)
+            let below = carved.is_some() || continent.cellars().is_some_and(|c| c.holds(feet.to_array()));
+            let on_land = feet.y > ground - 0.6 || below;
             if !on_land && !land_gap_told {
                 // Where it first went wrong, for the verify report.
                 land_gap_told = true;

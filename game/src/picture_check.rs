@@ -15,8 +15,9 @@ use solvane_rules::quests::Keepsake;
 
 /// The hall has this long to come in round the player.
 const SETTLE_S: f32 = 6.;
-/// The walk begins so far before the wall and so far beside the picture.
-const FROM_M: [f32; 2] = [7.5, 1.6];
+/// The walk begins so far before the wall and so far beside the picture, on
+/// the gallery and clear of the rail of the stairs.
+const FROM_M: [f32; 2] = [4.4, 2.4];
 /// Longest walk to the canvas, and longest way through it (s).
 const WALK_S: f32 = 8.;
 const TRIP_S: f32 = 90.;
