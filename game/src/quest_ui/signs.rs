@@ -7,23 +7,64 @@ mod tests;
 
 use super::*;
 use dance::Beat;
+use crate::bodies::Con;
 use solvane_rules::quests::QuestMark;
-use QuestMark::*;
+use Sign::*;
 
-fn hook(mark: QuestMark) -> bool {
+/// The shape and colour of a sign: work wears the colour that a creature of
+/// the quest's level has for this player.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Sign {
+    Offer(Con),
+    Talk,
+    Return,
+    Locked,
+}
+
+impl Sign {
+    fn of(mark: QuestMark, rules: &Rules, level: u32) -> Self {
+        match mark {
+            QuestMark::Offer(quest) => Offer(Con::between(rules, level, quest)),
+            QuestMark::Talk => Talk,
+            QuestMark::Return => Return,
+            QuestMark::Locked => Locked,
+        }
+    }
+
+    /// Work far below the player and work that is locked keep still.
+    fn playful(self) -> bool {
+        !matches!(self, Locked | Offer(Con::Grey))
+    }
+}
+
+fn hook(mark: Sign) -> bool {
     matches!(mark, Talk | Return)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Part {
-    Stem(QuestMark),
-    Gem(QuestMark),
+    Stem(Sign),
+    Gem(Sign),
     Spark,
 }
 
-const PARTS: [Part; 9] = [
-    Part::Stem(Offer),
-    Part::Gem(Offer),
+const PARTS: [Part; 23] = [
+    Part::Stem(Offer(Con::Grey)),
+    Part::Gem(Offer(Con::Grey)),
+    Part::Stem(Offer(Con::Green)),
+    Part::Gem(Offer(Con::Green)),
+    Part::Stem(Offer(Con::LightBlue)),
+    Part::Gem(Offer(Con::LightBlue)),
+    Part::Stem(Offer(Con::DarkBlue)),
+    Part::Gem(Offer(Con::DarkBlue)),
+    Part::Stem(Offer(Con::White)),
+    Part::Gem(Offer(Con::White)),
+    Part::Stem(Offer(Con::Yellow)),
+    Part::Gem(Offer(Con::Yellow)),
+    Part::Stem(Offer(Con::Orange)),
+    Part::Gem(Offer(Con::Orange)),
+    Part::Stem(Offer(Con::Red)),
+    Part::Gem(Offer(Con::Red)),
     Part::Stem(Return),
     Part::Gem(Return),
     Part::Stem(Talk),
@@ -62,12 +103,14 @@ struct Actor {
     departing: Option<f32>,
     visible: bool,
     recheck: f32,
+    /// The last work seen here: its colour takes the bow when it is accepted.
+    offered: Option<Con>,
 }
 
 impl Actor {
     fn beat(
         &mut self,
-        mark: Option<QuestMark>,
+        mark: Option<Sign>,
         phase: f32,
         time: f32,
         distance: f32,
@@ -84,7 +127,14 @@ impl Actor {
             self.departing = Some(time);
         }
         let farewell = self.departing.map_or(2., |t| (time - t) / 1.61);
-        let mark = if farewell < 1. { Offer } else { mark? };
+        let mark = if farewell < 1. {
+            Offer(self.offered.unwrap_or(Con::White))
+        } else {
+            if let Some(Offer(con)) = mark {
+                self.offered = Some(con);
+            }
+            mark?
+        };
         Some(Beat {
             mark,
             phase,
@@ -182,6 +232,7 @@ impl QuestUi {
                 continue;
             };
             let mark = book.quest_mark(&player.kit.quests, access, &g.id, options.locked_quests);
+            let mark = mark.map(|m| Sign::of(m, &self.rules, access.level));
             let departing = accepted.as_deref() == Some(&g.id);
             if mark.is_none() && !departing && !signs.actors.contains_key(&g.id) {
                 continue;

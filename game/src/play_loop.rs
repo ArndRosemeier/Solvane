@@ -4564,7 +4564,7 @@ impl PlayLoop {
                 .collect();
             let player = host.player(who);
             let away = contact.filter(|id| floor.is_none() && folk.givers().iter().all(|g| g.id != *id));
-            people.extend(away.and_then(|id| MapPerson::afar(quest_book, host.quest_home(id)?, &player?.kit, day)));
+            people.extend(away.and_then(|id| MapPerson::afar(rules, quest_book, host.quest_home(id)?, &player?.kit, day)));
             let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
             // The GM switch shows the GM layers, with every living mob.
             let gm = player.is_some_and(|p| p.kit.gm);

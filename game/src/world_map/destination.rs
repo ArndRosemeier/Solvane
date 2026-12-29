@@ -196,10 +196,24 @@ mod tests {
             at: [-2362., -229.],
             radius: 25.,
         };
-        let pin = MapPerson::afar(&book, &home, &kit, 1).unwrap();
+        let pin = MapPerson::afar(rules, &book, &home, &kit, 1).unwrap();
         assert_eq!(pin.sign, Some(QuestMark::Locked));
         assert_eq!(label(&pin, [-2362., 3771.]), "Valenport Way-Spire · 4.0 km north");
         kit.level = 8;
-        assert_eq!(MapPerson::afar(&book, &home, &kit, 1).unwrap().sign, Some(QuestMark::Offer));
+        assert_eq!(MapPerson::afar(rules, &book, &home, &kit, 1).unwrap().sign, Some(QuestMark::Offer(9)));
+    }
+
+    #[test]
+    fn work_far_below_the_player_lies_under_the_rest_and_says_its_level() {
+        let rules = solvane_rules::test_rules();
+        let book = QuestBook::load(solvane_base::repo::data().join("world/veridia/quests.json"), rules).unwrap();
+        let mut kit = Kit::new("warrior", "human", 1);
+        let pin = |kit: &Kit| MapPerson::live(rules, &book, "rissa_brass", [0.; 2], None, kit, 1, None, false).unwrap();
+        let near = pin(&kit);
+        assert_eq!((near.con, person_tip(&near).as_str()), (Con::White, "Rissa Brass (quest, level 1)"));
+        kit.level = 9;
+        let old = pin(&kit);
+        assert_eq!((old.sign, old.con), (Some(QuestMark::Offer(1)), Con::Grey));
+        assert_eq!(sorted_people(&[near, old])[0].con, Con::Grey);
     }
 }

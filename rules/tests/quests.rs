@@ -1310,6 +1310,25 @@ fn both_testimonies_lead_to_different_walks_and_only_the_chosen_one() {
 }
 
 #[test]
+fn the_offer_nearest_to_the_characters_level_is_the_one_that_counts() {
+    use solvane_rules::quests::{off_level, QuestMark};
+    let b = book();
+    let log = QuestLog::default();
+    let tilda = b.person("tilda_tin").unwrap();
+    for level in 2..=20 {
+        let open: Vec<u32> = (tilda.topics.values().filter_map(|t| t.offer.as_deref()))
+            .filter(|id| b.can_take(&log, id, level).is_ok())
+            .map(|id| b.quest(id).unwrap().level)
+            .collect();
+        let nearest = open.into_iter().min_by_key(|l| off_level(*l, level)).unwrap();
+        assert_eq!(b.quest_mark(&log, level.into(), "tilda_tin", false), Some(QuestMark::Offer(nearest)));
+    }
+    // Old work never hides what fits, and of two equally far the harder one counts.
+    assert_eq!(b.quest_mark(&log, 12.into(), "tilda_tin", false), Some(QuestMark::Offer(12)));
+    assert!(off_level(11, 10) < off_level(9, 10));
+}
+
+#[test]
 fn thornwall_and_the_caravan_road_can_be_completed_in_order() {
     use solvane_rules::quests::StepKind;
     let b = book();

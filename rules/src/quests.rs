@@ -688,10 +688,18 @@ pub fn fill(text: &str, who: &Speaker) -> String {
         .replace("{people}", &who.people)
 }
 
+/// How far a quest of `level` is from a character of level `own`, to sort by:
+/// of two equally far, the higher one is nearer (it still teaches something).
+pub fn off_level(level: u32, own: u32) -> (u32, bool) {
+    (level.abs_diff(own), level < own)
+}
+
 /// One personal sign for a speaker, shared by both maps and the world.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum QuestMark {
-    Offer,
+    /// Work they have now. The level is that of the quest nearest to the
+    /// character's own, and the sign wears the colour a creature of that level would.
+    Offer(u32),
     Talk,
     Return,
     Locked,
@@ -1154,7 +1162,8 @@ impl QuestBook {
     }
 
     /// Hand-ins outrank conversations (including this calling's witnesses),
-    /// then open offers. Grey follows the locked rows in the speaker’s list.
+    /// then open offers, told by the one nearest to the character's level.
+    /// The locked sign follows the locked rows in the speaker’s list.
     pub fn quest_mark(
         &self, log: &QuestLog, access: Access<'_>, person: &str, show_locked: bool,
     ) -> Option<QuestMark> {
@@ -1175,20 +1184,24 @@ impl QuestBook {
         if !self.gives_quests(person) {
             return None;
         }
-        let mut locked = None;
+        let (mut offer, mut locked) = (None::<u32>, None);
         for id in self.person(person)?.topics.values().filter_map(|t| t.offer.as_deref()) {
             if self.quest(id).is_some_and(|q| !q.for_calling(access.class) || !self.unlocked(log, q)) {
                 continue;
             }
             match self.can_take(log, id, access) {
-                Ok(()) => return Some(QuestMark::Offer),
+                Ok(()) => {
+                    let level = self.quest(id)?.level;
+                    let far = |l: u32| off_level(l, access.level);
+                    offer = Some(offer.map_or(level, |best| if far(level) < far(best) { level } else { best }));
+                }
                 Err(QuestRefusal::TooLow(_) | QuestRefusal::NotYet) if show_locked => {
                     locked = Some(QuestMark::Locked);
                 }
                 _ => {}
             }
         }
-        locked
+        offer.map(QuestMark::Offer).or(locked)
     }
 
     pub fn quest(&self, id: &str) -> Option<&QuestDef> {
