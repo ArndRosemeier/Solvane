@@ -87,9 +87,24 @@ struct Leaf {
     width: f32,
     height: f32,
     half_depth: f32,
+    /// Width and height of the passage it shuts together with the masonry round
+    /// it, where that is more than the leaf.
+    passage: Option<[f32; 2]>,
 }
 
 impl Leaf {
+    /// All that is shut while the leaf is: nobody goes past beside it either.
+    fn shuts(&self) -> SolidBox {
+        let mut all = self.bounds();
+        if let Some([width, height]) = self.passage {
+            const FOOT_M: f64 = 0.5;
+            all.half[0] = all.half[0].max(width as f64 * 0.5);
+            all.half[1] = all.half[1].max((height as f64 + FOOT_M) * 0.5);
+            all.center[1] = self.at[1] as f64 - FOOT_M + all.half[1];
+        }
+        all
+    }
+
     fn bounds(&self) -> SolidBox {
         let [x, y, z] = self.at;
         SolidBox {
@@ -214,6 +229,7 @@ impl Mechanism {
                     width,
                     half_depth: Self::HALF_DEPTH,
                     height,
+                    passage: None,
                 },
                 "Pull lever",
             ),
@@ -224,6 +240,15 @@ impl Mechanism {
     pub fn with_hint(mut self, hint: &'static str) -> Self {
         if let Action::Raise(_, label) = &mut self.action {
             *label = hint;
+        }
+        self
+    }
+
+    /// The gate or door stands in a passage of this width and height, and the
+    /// masonry round it fills the rest.
+    pub fn across(mut self, passage: Option<[f32; 2]>) -> Self {
+        if let Action::Raise(leaf, _) | Action::Grate(leaf) | Action::ProgressDoor { leaf, .. } = &mut self.action {
+            leaf.passage = passage;
         }
         self
     }
@@ -240,6 +265,7 @@ impl Mechanism {
                 width,
                 half_depth: Self::HALF_DEPTH,
                 height,
+                passage: None,
             }),
         }
     }
@@ -344,6 +370,7 @@ impl Mechanism {
                     width,
                     half_depth: Self::HALF_DEPTH,
                     height,
+                    passage: None,
                 },
                 spec,
                 by_lever,
@@ -380,6 +407,7 @@ impl Mechanism {
                     width,
                     half_depth: Self::HALF_DEPTH,
                     height,
+                    passage: None,
                 },
                 key.into(),
             ),
@@ -725,7 +753,8 @@ pub(super) struct Mechanisms {
     /// Mutate only via Host::interact, restore_pyres and sync_pyres.
     pyre_deadlines: BTreeMap<String, u64>,
     space: Interior,
-    /// Reaching through bars is forbidden even where sight is clear.
+    /// Every shut gate, door and grate with the masonry round it. Reaching and
+    /// walking through is forbidden even where sight is clear (`host_shut.rs`).
     closed: TownCover,
     /// Timed delve hazards grouped by site bounding sphere (skipped entirely
     /// when no live player is within site radius).
@@ -766,6 +795,10 @@ impl Mechanisms {
             votives: None,
             votive_actors: [None; 3],
         }
+    }
+
+    pub(super) fn shut(&self) -> &TownCover {
+        &self.closed
     }
 
     pub(super) fn space(&self) -> Interior {
@@ -1489,6 +1522,7 @@ impl Host {
                 width: e.width_m,
                 height,
                 half_depth: e.depth_m * 0.5,
+                passage: None,
             };
             self.register_fixtures([Mechanism {
                 id: e.pin.clone(),
@@ -1556,8 +1590,7 @@ impl Host {
     /// The heavy work (static wall index and raster) is done once on a worker.
     /// Only small closed-leaf overlays change when a mechanism opens.
     pub(super) fn refresh_mechanisms(&mut self) {
-        let mut closed = vec![];
-        let mut opaque = vec![];
+        let (mut closed, mut opaque, mut shut) = (vec![], vec![], vec![]);
         for m in self.mechanisms.leaves() {
             let permanent = matches!(m.action, Action::Grate(_));
             if !permanent && self.mechanism_open(&m.id) {
@@ -1565,6 +1598,7 @@ impl Host {
             }
             if let Some(l) = m.leaf() {
                 closed.push(l.bounds());
+                shut.push(l.shuts());
                 if matches!(m.action, Action::Hatch(_) | Action::Unlock(..) | Action::ProgressDoor { .. }) {
                     opaque.push(l.bounds());
                 }
@@ -1592,7 +1626,7 @@ impl Host {
             })
             .collect();
         self.routes.set_built(maps);
-        self.mechanisms.closed = TownCover::new(closed);
+        self.mechanisms.closed = TownCover::new(shut);
         self.mechanisms.space.opaque = Arc::new(TownCover::new(opaque));
         self.fight.set_space(self.mechanisms.space());
     }
@@ -1606,11 +1640,6 @@ impl Host {
     // that admit light but keep hands out.
     pub(super) fn fixture_clear(&self, feet: Pos, at: Pos) -> bool {
         !self.mechanisms.closed.blocks(eye(feet), eye(at)) && self.mechanisms.space.sees(feet, at)
-    }
-
-    /// Is a closed gate, door or grate in the way between two places?
-    pub(super) fn gate_between(&self, a: Pos, b: Pos) -> bool {
-        self.mechanisms.closed.blocks(eye(a), eye(b))
     }
 
     /// Shared reach check for a streamed leaf and a fixed fixture's handle.

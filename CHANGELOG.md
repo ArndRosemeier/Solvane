@@ -3,6 +3,15 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- **A shut door is shut for everybody** (Arnd, at the wicker gate of Barrow-Hill: "my pet had no problem going through
+  and mobs also reached me somehow"). While a dungeon's door or gate is shut, no mob and no pet goes through it or
+  through the wall beside it: not walking, not slipping, not leaping, and not on a game server either, where only the
+  player was held so far. Nobody notices you or calls others through it. A mob whose foe is behind one gives up and goes
+  home; a pet sent at somebody behind bars comes back to you. Once the door is open everybody passes as before.
+- A door that takes several cuts no longer sends out who sleeps behind it at the first one: they come when it opens.
+
 ## 1.025 (2026-12-29)
 
 - **The trip through a painting is a real flight** (Arnd: "it does not look like travelling, it's standing still and
