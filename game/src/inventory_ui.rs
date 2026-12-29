@@ -80,7 +80,7 @@ fn kept_cell(ui: &SkinUi, id: &str, key: u64, rect: Rect, icon: &str, idle: bool
 }
 
 /// What never moves, at the end of the bag row: the home stone with its
-/// corner at `at`, the dungeonometer and the Loom-Key left of it. A click uses it. `size` is
+/// corner at `at` (a click uses it), the dungeonometer and the Loom-Key left of it. `size` is
 /// a cell and the gap between two.
 fn kept_slots(ui: &SkinUi, v: &InventoryView, at: Pos2, size: Vec2, out: &mut Vec<Intent>) {
     let cell = |k: f32| Rect::from_min_size(at - vec2(k * (size.x + size.y), 0.0), Vec2::splat(size.x));
@@ -91,9 +91,7 @@ fn kept_slots(ui: &SkinUi, v: &InventoryView, at: Pos2, size: Vec2, out: &mut Ve
         }
     }
     if let Some(meter) = &v.dungeonometer {
-        if dungeonometer_slot(ui, meter, cell(1.0)) {
-            out.push(Intent::Dungeonometer);
-        }
+        dungeonometer_slot(ui, meter, cell(1.0));
     }
     if v.loom_key {
         loom_key_slot(ui, cell(2.0));
@@ -120,35 +118,30 @@ fn loom_key_slot(ui: &SkinUi, rect: Rect) {
     );
 }
 
-/// The dungeonometer's slot: lit while its bearer stands before a picture
-/// it can open. True when clicked.
-fn dungeonometer_slot(ui: &SkinUi, meter: &DungeonometerView, rect: Rect) -> bool {
-    let hit = kept_cell(ui, "dungeonometer", DUNGEONOMETER_KEY, rect, DUNGEONOMETER_ICON, meter.before.is_none());
-    if hit.hovered {
-        let open = format!(
-            "Opens a doorway into the picture of a dungeon under the Grand Athenaeum for {} minutes; walk through it either way",
-            (meter.open_s / 60.0).round()
-        );
-        let state = match &meter.before {
-            Some(name) => format!("Points to {name}: click to use"),
-            None => "Stand before a picture to use it".to_string(),
-        };
-        ui.tooltip(
-            "dungeonometer-tip",
-            rect.left_top() + vec2(-310.0, 0.0),
-            &Tooltip {
-                title: "Dungeonometer",
-                title_color: Some(KEPT),
-                lines: &[
-                    (open.as_str(), "quiet"),
-                    (state.as_str(), if meter.before.is_some() { "good" } else { "bad" }),
-                    ("Yours alone: it cannot be moved, sold or destroyed", "quiet"),
-                ],
-                width: 300.0,
-            },
-        );
+/// The dungeonometer's slot: lit while its bearer stands before a picture.
+/// It works by being carried, so a click does nothing.
+fn dungeonometer_slot(ui: &SkinUi, meter: &DungeonometerView, rect: Rect) {
+    if !kept_cell(ui, "dungeonometer", DUNGEONOMETER_KEY, rect, DUNGEONOMETER_ICON, meter.before.is_none()).hovered {
+        return;
     }
-    hit.clicked
+    let state = match &meter.before {
+        Some(name) => format!("The needle points to {name}"),
+        None => "The needle hangs still. No picture is near".to_string(),
+    };
+    ui.tooltip(
+        "dungeonometer-tip",
+        rect.left_top() + vec2(-310.0, 0.0),
+        &Tooltip {
+            title: "Dungeonometer",
+            title_color: Some(KEPT),
+            lines: &[
+                ("While you carry it, the pictures under the Grand Athenaeum wake as you come near. Walk into one and you are there. There is no way back through the paint", "quiet"),
+                (state.as_str(), if meter.before.is_some() { "good" } else { "quiet" }),
+                ("Yours alone: it cannot be moved, sold or destroyed", "quiet"),
+            ],
+            width: 300.0,
+        },
+    );
 }
 
 /// The home stone's slot in `rect`: its picture (dim while it rests, with

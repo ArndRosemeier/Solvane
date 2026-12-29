@@ -188,6 +188,7 @@ pub(super) enum Flight {
     Covered {
         settled: u8,
         elapsed: f32,
+        reveal_s: f32,
     },
     Revealing(f32),
 }
@@ -195,19 +196,20 @@ pub(super) enum Flight {
 pub const REVEAL_S: f32 = 0.52;
 
 impl Flight {
-    fn start(&mut self, world: &mut World, view: flight::View) {
-        world.show_loading(view.screen());
+    pub(super) fn start(&mut self, world: &mut World, screen: LoadingScreen, reveal_s: f32) {
+        world.show_loading(screen);
         world.set_loading_upload_budget(Some(std::time::Duration::from_millis(32)));
         *self = Self::Covered {
             settled: 0,
             elapsed: 0.,
+            reveal_s,
         };
     }
 
     fn poll(&mut self, world: &mut World, feet: Vec3, local_ready: bool, dt: f32) -> bool {
         match self {
             Self::Idle => return false,
-            Self::Covered { settled, elapsed } => {
+            Self::Covered { settled, elapsed, reveal_s } => {
                 *elapsed += dt;
                 // Don't hold a player forever for the distant horizon. Even
                 // then require the actual landing, town and people, and let
@@ -228,8 +230,9 @@ impl Flight {
                 // made it through the renderer before revealing the exit.
                 *settled = if ready { *settled + 1 } else { 0 };
                 if *settled == 3 {
-                    world.hide_loading(REVEAL_S);
-                    *self = Self::Revealing(REVEAL_S);
+                    let reveal_s = *reveal_s;
+                    world.hide_loading(reveal_s);
+                    *self = Self::Revealing(reveal_s);
                 }
             }
             Self::Revealing(left) => {
@@ -254,6 +257,7 @@ mod tests {
             let mut f = Flight::Covered {
                 settled: 0,
                 elapsed: 0.,
+                reveal_s: REVEAL_S,
             };
             for _ in 0..delay {
                 assert!(!f.poll(&mut world, Vec3::ZERO, false, 1.));
@@ -356,7 +360,8 @@ impl Portals {
             let entry = flight::Entry::new(world.camera(), centre, source.yaw_deg, size.width_m);
             self.flight.start(
                 world,
-                flight::View::new(&self.flight_shader, entry, size, p),
+                flight::View::new(&self.flight_shader, entry, size, p).screen(),
+                REVEAL_S,
             );
         }
     }
@@ -380,12 +385,13 @@ impl Portals {
         };
         self.flight.start(
             world,
-            flight::View::new(&self.flight_shader, entry, size, passage),
+            flight::View::new(&self.flight_shader, entry, size, passage).screen(),
+            REVEAL_S,
         );
     }
 
     pub fn landed(&mut self, world: &mut World, feet: Vec3, ready: bool, dt: f32) -> bool {
-        self.flight.poll(world, feet, ready, dt)
+        self.flight.poll(world, feet, ready && !self.picture_asked(), dt)
     }
 
     /// Engine links normally combine crossing and rendering. Spells only need

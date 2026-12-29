@@ -2325,7 +2325,7 @@ fn prepare_play(
         aug_demo_set, bars_demo_from, climb_check, climb_demo, death_check, death_demo, glade_fog,
         hud_check, hud_ms, moons, quest_check, recovery_check, recovery_demo, region_airs,
         region_grades, region_mist, region_mists, region_snow, realms, region_waters, services_check, services_demo,
-        solids_check, solids_demo, stepped_out, swim_check, swim_demo, trade_check, trade_demo,
+        solids_check, solids_demo, stepped_out, picture_check, swim_check, swim_demo, trade_check, trade_demo,
         veil_check, sweep, dialog_demo, } =
         demo_flags_late(items_demo, &mut host, &area)?;
     let WorldBooks { mut start, hour, books, quest_book, mut folk, world_dir, air_follow, aug_ui,
@@ -2470,7 +2470,7 @@ fn prepare_play(
         services_check, services_demo, session, session_start_played_s, settings_from_bar, shot_cat,
         shot_herd, shot_view, shot_wild, since_save, sky_speed, slot_ids, solids_check, solids_demo,
         sounds, soundtrack, spell_demo, spell_fx, spells, stage, start, states_seen, stepped_out,
-        steps, summon_demo, summoning, swim_check, swim_demo, swing_n, talk_click: Default::default(), talk_near,
+        steps, summon_demo, summoning, picture_check, swim_check, swim_demo, swing_n, talk_click: Default::default(), talk_near,
         target_marks, target_marks_seen, thornwall_plan, to_menu, top_bar, tour, towns,
         towns_left, trade_check, trade_demo, trade_ui, travel,
         ui_open, sweep, veil_check, veil_demo, veyn_plan, veyn_rules, veyn_walk, walk_step, wardrobe,
@@ -3288,6 +3288,7 @@ struct LateDemos {
     solids_check: Option<solvane_game::solids_check::SolidsCheck>,
     solids_demo: bool,
     stepped_out: u32,
+    picture_check: Option<solvane_game::picture_check::PictureCheck>,
     swim_check: Option<solvane_game::swim_check::SwimCheck>,
     swim_demo: bool,
     trade_check: solvane_game::trade_check::TradeCheck,
@@ -3340,6 +3341,8 @@ fn demo_flags_late(items_demo: bool, host: &mut Host, area: &Arc<solvane_areas::
     let sweep = solvane_game::ability_sweep::Sweep::from_settings(host.rules()).map_err(bad)?;
     // SOLVANE_DEMO=dialog: the ability dialog on chosen abilities, a picture of each (ability_dialog.rs).
     let dialog_demo = solvane_game::ability_dialog::DialogDemo::from_settings().map_err(bad)?;
+    // SOLVANE_DEMO=painting: into a picture of the Athenaeum (picture_check.rs).
+    let picture_check = solvane_game::picture_check::PictureCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
     // SOLVANE_DEMO=swim: walk into deep water, swim, dive, come back (swim_check.rs).
     let swim_check =
         solvane_game::swim_check::SwimCheck::from_setting(setting("SOLVANE_DEMO").as_deref());
@@ -3366,7 +3369,7 @@ fn demo_flags_late(items_demo: bool, host: &mut Host, area: &Arc<solvane_areas::
     let realms = solvane_game::realm::Realms::load(&root().join("../data/looks/realms.json")).map_err(bad)?;
     let glade_fog = solvane_game::habitat_pockets::GladeFogFollow::default();
     let light = light.region(&area.biome.id).map_err(bad)?.clone();
-    Ok(LateDemos { light, veil_demo, bars_demo, aug_demo, aug_demo_from, aug_demo_rune, aug_demo_set, bars_demo_from, climb_check, climb_demo, death_check, death_demo, glade_fog, hud_check, hud_ms, moons, quest_check, recovery_check, recovery_demo, region_airs, region_grades, region_mist, region_mists, region_snow, realms, region_waters, services_check, services_demo, solids_check, solids_demo, stepped_out, swim_check, swim_demo, trade_check, trade_demo, veil_check, sweep, dialog_demo })
+    Ok(LateDemos { light, veil_demo, bars_demo, aug_demo, aug_demo_from, aug_demo_rune, aug_demo_set, bars_demo_from, climb_check, climb_demo, death_check, death_demo, glade_fog, hud_check, hud_ms, moons, quest_check, recovery_check, recovery_demo, region_airs, region_grades, region_mist, region_mists, region_snow, realms, region_waters, services_check, services_demo, solids_check, solids_demo, stepped_out, picture_check, swim_check, swim_demo, trade_check, trade_demo, veil_check, sweep, dialog_demo })
 }
 
 /// What `prepare_world_books` hands on to the rest of the setup.

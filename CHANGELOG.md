@@ -3,6 +3,15 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.020 (2026-12-29)
+
+- **You walk into the paintings of the Grand Athenaeum** (Arnd: go into the painting, no visible portal, and the trip
+  uses the painting itself). Whoever carries the dungeonometer, or has somebody in the party who does, sees the
+  pictures wake as they come near: the paint begins to move, the land in it gets depth and light. Walk straight up to
+  the canvas and you go in, glide through the painted land and step out of its last brushstrokes at the real place.
+  Walking past or stopping to look does nothing. It goes one way, and there is nothing left to click. All 50 pictures,
+  upstairs and in the cellars, use the same effect. The place begins to load once you stand before its picture.
+
 ## 1.019 (2026-12-29)
 
 - **The Grand Athenaeum no longer flickers** (Arnd saw it in the film shots, made with Codex): surfaces that lay in the
