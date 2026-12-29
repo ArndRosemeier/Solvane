@@ -26,12 +26,16 @@ fn main() -> EngineResult<()> {
     // ATHENAEUM_VIEW=cellars: the galleries under the hall, without Tivik.
     // ATHENAEUM_VIEW=seep: the last picture there, long enough for its snow to fly.
     let view = std::env::var("ATHENAEUM_VIEW").unwrap_or_default();
-    let cellars = view == "cellars" || view == "seep";
+    // ATHENAEUM_VIEW=wake: up to that picture with a needle in the bags, as a
+    // player comes to it. WAKE_S seconds for the walk (4).
+    let wake = view == "wake";
+    let cellars = view == "cellars" || view == "seep" || wake;
     let (first, hold) = match view.as_str() {
         "seep" => (111, 40),
         "cellars" => (100, 4),
         _ => (0, 4),
     };
+    let walk_s: f32 = engine::env::number("WAKE_S").unwrap_or(4.);
     let below = solvane_areas::cellars::Gallery::load(&solvane_base::repo::data(), "veridia").map_err(EngineError::InvalidValue)?;
     let leaks = below.pictures.last().expect("pictures hang there").turn().to_degrees();
     let settings = Settings::default()
@@ -104,6 +108,15 @@ fn main() -> EngineResult<()> {
         };
         let seep = (i + first >= 113).then(|| (frame_no - (113 - first) * hold) as f32 / 60.);
         towns.tick_landmarks(world, 0.12, false, 0.6, None, Moment { hours: 14., seconds: 3. + frame_no as f64 * 0.1, gong: None, seep })?;
+        let (eye, target) = if wake {
+            // Along the walk, then straight at the canvas; the eye behind.
+            let s = engine::ease::smoothstep(0., 1., frame.time / walk_s);
+            let (r, a) = (9.5 + 5.9 * s, leaks + 34. * (1. - s));
+            towns.wake_pictures(world, Some(polar(r, a, down(4.) + 1.)))?;
+            (polar(r - 3.6, a + 3., down(4.) + 2.4), polar(16.8, leaks + 3. * (1. - s), down(4.) + 2.6))
+        } else {
+            (eye, target)
+        };
         world.look_at_up(eye, target, Vec3::Y);
         frame_no += 1;
         Ok(())

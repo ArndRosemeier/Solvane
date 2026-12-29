@@ -1831,6 +1831,15 @@ impl NearTowns {
         Ok(())
     }
 
+    /// The canvases of the Athenaeum come alive round `chest`, if one may
+    /// walk into them.
+    pub fn wake_pictures(&mut self, world: &mut World, chest: Option<Vec3>) -> EngineResult<()> {
+        match self.materials.oils {
+            Some(id) => world.set_material_param(id, 0, crate::pictures::woken_by(chest)),
+            None => Ok(()),
+        }
+    }
+
     /// Brings the towns within [`NEAR_M`] of any of `near` (the player,
     /// the far ends of open portals) into the world without holding a frame
     /// up: one at a time, the nearest first, built on a thread of its own

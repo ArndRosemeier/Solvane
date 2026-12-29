@@ -1,16 +1,23 @@
-//! The dungeonometer: used before a picture in the Grand Athenaeum, it opens
-//! a doorway to what the picture shows: a dungeon down in the cellars, and
-//! (nobody tells the player) any painting of the hall above. Where the
-//! pictures hang is `solvane_areas::cellars`; the ways into the dungeons are
-//! the Gate's (`crate::gate::Land::entrance`).
+//! The dungeonometer: while one of a party carries it, the pictures in the
+//! Grand Athenaeum wake for whoever comes near, and who walks up to the
+//! canvas walks into the picture: into a dungeon down in the cellars, and
+//! (nobody tells the player) into any painting of the hall above. One way.
+//! Where the pictures hang is `solvane_areas::cellars`; the ways into the
+//! dungeons are the Gate's (`crate::gate::Land::entrance`). How it looks:
+//! `portals/step_in.rs`.
 use super::*;
+use engine::flat::{self, Turn};
 use solvane_areas::cellars::{Cellars, Gallery, Painting};
 use solvane_rules::quests::{fixtures::DARK_COMPASS, Keepsake};
 use crate::intent::Intent;
 
-/// How far before the picture its doorway stands (metres off the wall): clear
-/// of the bench under it, near enough that one steps into the picture.
+/// The spot before a picture from which it is measured (metres off the wall).
 const OFF_WALL_M: f32 = 1.45;
+/// How far aside of a canvas's middle one still walks into it.
+const ASIDE_M: f32 = 2.9;
+/// A canvas's middle: metres over the floor, and off the wall it hangs on.
+const CANVAS_UP_M: f32 = 2.88;
+const CANVAS_OFF_M: f32 = 0.18;
 
 /// The last picture blows cold for a while when somebody sets the needles.
 const LAST_PICTURE: &str = "athenaeum/last_picture";
@@ -21,17 +28,37 @@ const STIRS_S: f32 = 9.;
 const SPIRE_SINGS: &str = "loom_key/spire/";
 const SPIRE_SINGS_S: f32 = 14.;
 
-/// One picture and where its doorway leads.
+/// One picture, the floor before it (looking out of the picture) and the
+/// place one comes out at.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PictureGate {
     /// The dungeon's id, or the painting's.
     pub id: String,
+    /// Its files under `assets/props/athenaeum`.
+    pub art: String,
     pub name: String,
     pub near: DoorEnd,
     pub far: DoorEnd,
 }
 
-/// Every picture's doorway, worked out while the world loads.
+impl PictureGate {
+    /// The middle of the canvas.
+    pub fn canvas(&self) -> [f32; 3] {
+        let [x, y, z] = self.near.at;
+        let [sin, cos] = flat::toward(self.near.yaw_deg);
+        let back = OFF_WALL_M - CANVAS_OFF_M;
+        [x - sin * back, y + CANVAS_UP_M, z - cos * back]
+    }
+
+    /// Metres aside of the canvas's middle and off its wall.
+    fn before(&self, feet: [f32; 3]) -> [f32; 2] {
+        let [dx, _, dz] = std::array::from_fn(|i| feet[i] - self.near.at[i]);
+        let [aside, out] = Turn::deg(self.near.yaw_deg).to_own([dx, dz]);
+        [aside, out + OFF_WALL_M]
+    }
+}
+
+/// Every picture and its far side, worked out while the world loads.
 pub fn picture_gates(
     hall: &Cellars,
     gallery: &Gallery,
@@ -53,16 +80,16 @@ pub fn picture_gates(
     };
     let below = gallery.pictures.iter().map(|p| {
         let far = p.exit.as_ref().map_or_else(|| land.entrance(&p.dungeon, None), stand);
-        (&p.dungeon, &p.name, p.before(OFF_WALL_M), far)
+        (&p.dungeon, format!("cellars/{}", p.dungeon), &p.name, p.before(OFF_WALL_M), far)
     });
     let above = paintings.iter().map(|p| {
         let far = p.exit.as_ref().map_or_else(|| consulate(&p.id), stand);
-        (&p.id, &p.title, p.before(OFF_WALL_M), far)
+        (&p.id, p.id.clone(), &p.title, p.before(OFF_WALL_M), far)
     });
     let (mut gates, mut lost) = (vec![], vec![]);
-    for (id, name, before, far) in below.chain(above) {
+    for (id, art, name, before, far) in below.chain(above) {
         match far {
-            Ok(far) => gates.push(PictureGate { id: id.clone(), name: name.clone(), near: near(before), far }),
+            Ok(far) => gates.push(PictureGate { id: id.clone(), art, name: name.clone(), near: near(before), far }),
             Err(e) => lost.push(format!("the picture of {id}: {e}")),
         }
     }
@@ -82,11 +109,6 @@ pub(crate) fn beside_consulate(s: &solvane_areas::embassies::Station) -> DoorEnd
     let [sin, cos] = flat::toward(s.yaw);
     let at = [x + sin * BEFORE_M + cos * ASIDE_M, y, z + cos * BEFORE_M - sin * ASIDE_M];
     DoorEnd { at, yaw_deg: s.yaw }
-}
-
-/// The `to` of a doorway the dungeonometer opened.
-fn way_into(id: &str) -> String {
-    format!("picture:{id}")
 }
 
 impl Host {
@@ -112,70 +134,94 @@ impl Host {
         self.since_begun(LAST_PICTURE, STIRS_S)
     }
 
-    /// The picture whose doorway `door` is.
-    pub fn picture_of(&self, door: &Doorway) -> Option<&PictureGate> {
-        let to = door.to.as_deref()?.strip_prefix("picture:")?;
-        self.portals.pictures.iter().find(|p| p.id == to)
+    pub fn picture(&self, id: &str) -> Option<&PictureGate> {
+        self.portals.pictures.iter().find(|g| g.id == id)
     }
 
-    /// The picture `who` stands before, near enough for the dungeonometer.
-    pub fn picture_before(&self, who: PlayerId) -> Option<&PictureGate> {
+    /// A keepsake without its quest, for a scripted check.
+    pub fn grant_for_demo(&mut self, who: PlayerId, keepsake: Keepsake) {
+        self.give_keepsake(who, keepsake);
+    }
+
+    /// The picture nearest `who` on their floor, no farther than `reach_m`.
+    pub fn picture_near(&self, who: PlayerId, reach_m: f32) -> Option<&PictureGate> {
         let feet = self.players.get(&who)?.feet;
-        let reach = self.rules.world.dungeonometer.reach_m;
         let far = |g: &PictureGate| flat::dist(feet, g.near.at);
         (self.portals.pictures.iter())
-            .filter(|g| solvane_rules::fight::same_floor(feet, g.near.at) && far(g) <= reach)
+            .filter(|g| solvane_rules::fight::same_floor(feet, g.near.at) && far(g) <= reach_m)
             .min_by(|a, b| far(a).total_cmp(&far(b)))
     }
 
-    /// Opens the way into the dungeon in the picture, or says why not.
-    fn use_dungeonometer(&mut self, who: PlayerId) -> Result<(), String> {
+    /// Whether the pictures wake: somebody of the party carries a needle, so
+    /// a friend can follow whoever has gone in.
+    pub fn pictures_wake(&self) -> bool {
+        self.players.values().any(|p| p.inventory.has_dungeonometer())
+    }
+
+    /// The picture `who` is walking into with `velocity`: right before the
+    /// canvas and straight at it. Who passes along the wall, or stops to
+    /// look, is not.
+    pub fn picture_ahead(&self, who: PlayerId, velocity: [f32; 3]) -> Option<&PictureGate> {
+        /// Slower than any walk (m/s).
+        const WALKS: f32 = 0.7;
+        let feet = self.players.get(&who)?.feet;
+        let gate = self.picture_near(who, ASIDE_M + OFF_WALL_M)?;
+        let [aside, off] = gate.before(feet);
+        let [along, out] = Turn::deg(gate.near.yaw_deg).to_own([velocity[0], velocity[2]]);
+        let straight = -out > WALKS && -out > along.abs();
+        let at_it = aside.abs() <= ASIDE_M && off <= self.rules.world.dungeonometer.step_m;
+        (self.pictures_wake() && straight && at_it).then_some(gate)
+    }
+
+    /// Why `who` cannot go into a picture just now.
+    pub fn picture_bars(&self, who: PlayerId) -> Result<(), String> {
+        if !self.pictures_wake() {
+            return Err("It is paint. Nobody here carries a dungeonometer".into());
+        }
+        self.free_to_open(who)
+    }
+
+    /// Takes `who` and their companions through the canvas they stand at.
+    fn step_into_picture(&mut self, who: PlayerId, id: &str) -> Result<(), String> {
+        /// A guest's last report may be a stride old.
+        const STRIDE_M: f32 = 1.;
         if self.is_mirror() {
-            return Err("Only the host can open a doorway".into());
+            return Err("Only the host can take you into a picture".into());
         }
-        let p = self.players.get(&who).ok_or(Refused::UnknownPlayer.message())?;
-        if !p.inventory.has_dungeonometer() {
-            return Err("You have no dungeonometer".into());
-        }
-        self.free_to_open(who)?;
-        let Some(picture) = self.picture_before(who).cloned() else {
-            return Err("The needle hangs still. Stand before a picture of a dungeon, under the Grand Athenaeum".into());
+        self.picture_bars(who)?;
+        let step_m = self.rules.world.dungeonometer.step_m;
+        let at_it = |g: &&PictureGate| {
+            let feet = self.players[&who].feet;
+            let [aside, off] = g.before(feet);
+            solvane_rules::fight::same_floor(feet, g.near.at)
+                && aside.abs() <= ASIDE_M + STRIDE_M
+                && off <= step_m + STRIDE_M
         };
-        let to = way_into(&picture.id);
-        if self.portals.live.iter().any(|d| d.to.as_ref() == Some(&to)) {
-            return Err(format!("The way to {} is open already", picture.name));
-        }
-        // The needle holds one way open at a time.
-        let mine = |d: &Doorway| d.by == Some(who) && d.to.as_deref().is_some_and(|t| t.starts_with("picture:"));
-        let old: Vec<u32> = self.portals.live.iter().filter(|d| mine(d)).map(|d| d.id).collect();
-        for id in old {
-            self.shut_door(id);
-        }
-        let open_s = self.rules.world.dungeonometer.open_s;
-        self.register_door(Doorway {
-            id: 0,
-            look: DoorLook::Ley,
-            near: picture.near,
-            far: picture.far,
-            by: Some(who),
-            to: Some(to),
-            until: Some(self.time_s() + open_s),
-            size: None,
-        });
+        let gate = self.picture(id).filter(at_it);
+        let gate = gate.ok_or("You are too far from the picture")?.clone();
+        let party = self.party_near(who, gate.near.at);
+        self.send_party(party, gate.far.at, gate.far.yaw_deg);
         Ok(())
     }
 
-    /// Uses what has a slot of its own beside the bags.
+    /// A guest's report from before the picture took them must not bring
+    /// them back into the hall.
+    pub(super) fn jumps_out_of_picture(&self, from: [f32; 3], to: [f32; 3]) -> bool {
+        const ROOM_M: f32 = 8.;
+        let near = |a, b| crate::host::interaction_distance(a, b) <= ROOM_M;
+        self.portals.pictures.iter().any(|g| near(from, g.far.at) && near(to, g.near.at))
+    }
+
+    /// Carries out what a thing kept beside the bags is for.
     pub(in crate::host) fn use_kept(&mut self, who: PlayerId, what: &Intent) {
         match what {
             Intent::HomeStone => self.try_home_stone(who),
-            _ => self.try_dungeonometer(who),
-        }
-    }
-
-    fn try_dungeonometer(&mut self, who: PlayerId) {
-        if let Err(why) = self.use_dungeonometer(who) {
-            self.emit(Event::DungeonometerRefused { who, why });
+            Intent::StepIntoPicture(id) => {
+                if let Err(why) = self.step_into_picture(who, id) {
+                    self.emit(Event::PictureRefused { who, why });
+                }
+            }
+            _ => {}
         }
     }
 
@@ -222,6 +268,7 @@ mod tests {
         let mut h = Host::new(solvane_rules::test_rules(), OpenGround, "Downs", vec![]);
         let gate = |id: &str, near: DoorEnd, far: DoorEnd| PictureGate {
             id: id.into(),
+            art: id.into(),
             name: id.into(),
             near,
             far,
@@ -236,33 +283,50 @@ mod tests {
         (h, me)
     }
 
-    fn refusal(h: &mut Host, me: PlayerId) -> Option<String> {
-        h.apply_intent(me, Intent::Dungeonometer);
-        h.take_events().into_iter().find_map(|e| match e.event {
-            Event::DungeonometerRefused { why, .. } => Some(why),
+    /// Into the picture `id`: where one is then, or why not.
+    fn step(h: &mut Host, me: PlayerId, id: &str) -> Result<[f32; 3], String> {
+        h.apply_intent(me, Intent::StepIntoPicture(id.into()));
+        let events = h.take_events();
+        let put = events.iter().find_map(|e| match &e.event {
+            Event::PictureRefused { why, .. } => Some(Err(why.clone())),
+            Event::PutAt { to, .. } => Some(Ok(*to)),
             _ => None,
-        })
+        });
+        put.expect("an answer")
+    }
+
+    const IN: [f32; 3] = [0., 0., 4.];
+
+    #[test]
+    fn who_walks_up_to_a_picture_goes_in_and_who_passes_or_stops_does_not() {
+        let (mut h, me) = gallery();
+        let ahead = |h: &Host, velocity| h.picture_ahead(me, velocity).map(|g| g.id.clone());
+        h.put_player(me, [0.5, 0., 10.4], 0.);
+        assert_eq!(ahead(&h, IN), None, "only paint without a needle");
+        h.give_keepsake(me, Keepsake::Dungeonometer);
+        assert_eq!(ahead(&h, IN).as_deref(), Some("barrow_hill"));
+        for (way, velocity) in [("stands", [0.; 3]), ("passes", [4., 0., 1.]), ("leaves", [0., 0., -4.])] {
+            assert_eq!(ahead(&h, velocity), None, "{way}");
+        }
+        for (spot, at) in [("a look from 3 m", [0., 0., 8.4]), ("beside it", [3.4, 0., 10.4]), ("a floor up", [0., 6.2, 10.4])] {
+            h.put_player(me, at, 0.);
+            assert_eq!(ahead(&h, IN), None, "{spot}");
+        }
     }
 
     #[test]
-    fn the_dungeonometer_opens_the_picture_one_stands_before_and_one_way_at_a_time() {
+    fn a_picture_takes_the_party_in_one_way_and_a_friend_can_follow() {
         let (mut h, me) = gallery();
-        assert!(refusal(&mut h, me).unwrap().contains("no dungeonometer"));
+        let friend = h.join_as("Bo", Kit::new("ranger", "elf", 3), [0., 0., 10.4], 0.).unwrap();
+        h.put_player(me, [0., 0., 10.4], 0.);
+        assert!(step(&mut h, me, "barrow_hill").unwrap_err().contains("dungeonometer"));
         h.give_keepsake(me, Keepsake::Dungeonometer);
-        assert_eq!(refusal(&mut h, me), None);
-        let door = h.doorways()[0].clone();
-        assert_eq!((door.near.at, door.far.at), ([0., 0., 10.], [900., 0., 0.]));
-        assert_eq!(h.picture_of(&door).unwrap().id, "barrow_hill");
-        assert!(refusal(&mut h, me).unwrap().contains("open already"));
-        // Along the wall to the next picture: the first way closes.
-        h.put_player(me, [12., 0., 7.], 0.);
-        assert_eq!(refusal(&mut h, me), None);
-        assert_eq!(h.doorways().len(), 1);
-        assert_eq!(h.picture_of(&h.doorways()[0]).unwrap().id, "the_mill_race");
-        // It closes by itself.
-        let late = h.time_s() + h.rules().world.dungeonometer.open_s + 1.;
-        h.portal_tick(late);
-        assert!(h.doorways().is_empty());
+        assert!(step(&mut h, me, "the_mill_race").unwrap_err().contains("too far"));
+        assert_eq!(step(&mut h, me, "barrow_hill"), Ok([900., 0., 0.]));
+        assert_eq!(h.player(me).unwrap().feet, [900., 0., 0.]);
+        assert!(h.doorways().is_empty(), "no way back");
+        assert!(h.jumps_out_of_picture([900., 0., 0.], [0., 0., 10.4]), "a late report");
+        assert_eq!(step(&mut h, friend, "barrow_hill"), Ok([900., 0., 0.]));
     }
 
     #[test]
@@ -313,16 +377,5 @@ mod tests {
         h.tick += (STIRS_S * crate::host::TICK_HZ) as u64 + 1;
         h.quest_places_reached();
         assert_eq!(h.picture_stirs(), None, "once for each set of needles");
-    }
-
-    #[test]
-    fn away_from_the_pictures_or_on_another_floor_the_needle_hangs_still() {
-        let (mut h, me) = gallery();
-        h.give_keepsake(me, Keepsake::Dungeonometer);
-        for at in [[0., 0., -30.], [0., 6.2, 9.]] {
-            h.put_player(me, at, 0.);
-            assert!(refusal(&mut h, me).unwrap().contains("hangs still"), "{at:?}");
-        }
-        assert!(h.doorways().is_empty());
     }
 }

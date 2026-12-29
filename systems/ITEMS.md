@@ -33,13 +33,13 @@ See the [treasure and enchanted equipment plan](TREASURE_PLAN.md) for current an
   within `here_m` of the bind point (`HomeStoneRefused` with the reason).
 - **Dungeonometer** (Arnd 2026-12-24): a keepsake beside the home stone, in a slot of its own once
   Tivik has given it (`Keepsake::Dungeonometer`, a quest's `keepsake`, paid on completion by
-  `Host::give_keepsake`; `Inventory::has_dungeonometer`). Like the home stone it is no `Loc`. A
-  click sends `Intent::Dungeonometer`: the host opens a `Ley` doorway in front of the picture the
-  player stands before in the Grand Athenaeum (`host_dungeonometer.rs`, `world.json`
-  `dungeonometer`: `open_s`, `reach_m`) to the entrance of that dungeon, walkable both ways. A
-  painting upstairs leads to its `exit` in `athenaeum.json`, or beside the city's consulate. It
-  needs no rest, but holds one doorway per bearer. Refused away from a picture, or for the same
-  reasons as the home stone (`DungeonometerRefused` with the reason).
+  `Host::give_keepsake`; `Inventory::has_dungeonometer`). Like the home stone it is no `Loc`. It
+  is never used or clicked (Arnd 2026-12-29): while somebody of the party carries it, the pictures
+  of the Grand Athenaeum wake for whoever comes near (`pictures.rs`), and who walks straight up to
+  a canvas (`world.json` `dungeonometer`: `step_m`) walks into it (`Host::picture_ahead`,
+  `Intent::StepIntoPicture`, `portals/step_in.rs`). The host puts the party down at the entrance of
+  that dungeon, one way. A painting upstairs leads to its `exit` in `athenaeum.json`, or beside the
+  city's consulate. Refused in a fight or cast (`PictureRefused` with the reason).
 - **Bags:** four bag slots (`economy.json` → `inventory.bag_slots`) under the 16-cell satchel.
   A bag worn in a slot adds its cells (`inventory.bag_sizes`: the vendor's plain bag 8, then 10,
   12, 14, 16 by rarity). The contents belong to the slot, so a bag comes off only when empty

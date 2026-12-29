@@ -317,7 +317,7 @@ impl HostWorld<'_> {
             | Event::HomeStoneGiven { who }
             | Event::HomeStoneRefused { who, .. }
             | Event::KeepsakeGiven { who, .. }
-            | Event::DungeonometerRefused { who, .. } => client(*who),
+            | Event::PictureRefused { who, .. } => client(*who),
         }
     }
 }

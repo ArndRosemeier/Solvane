@@ -36,16 +36,14 @@ pub(super) fn finish(mesh: &mut Mesh, emission: f32) {
 }
 
 pub(super) fn painting(id: &str, glow: f32) -> EngineResult<Mesh> {
-    let path = crate::game_root()
-        .join("assets/props/athenaeum")
-        .join(format!("{id}.jpg"));
-    let pixels = image::open(&path)
-        .map_err(|e| EngineError::InvalidValue(format!("{}: {e}", path.display())))?
-        .into_rgba8();
-    let mut m = Inscription::new(SignFont::Roman, 6.76, 4.44)
+    let canvas = crate::pictures::Canvas::load(id)?;
+    let [width, height] = crate::pictures::CANVAS_M;
+    let mut m = Inscription::new(SignFont::Roman, width, height)
         .curved(R - 0.18)
         .panel(Color::WHITE)?;
-    m.set_albedo_rgba(pixels.width(), pixels.height(), pixels.into_raw())?;
+    // The lower half of it says how deep the picture is.
+    m.map_uvs(|[u, v]| [u, v * 0.5]);
+    m.set_albedo_rgba(canvas.size[0], canvas.size[1], canvas.texels)?;
     finish(&mut m, glow);
     Ok(m)
 }
@@ -54,8 +52,7 @@ impl Hall<'_> {
     pub(super) fn hang(&mut self, work: &Work, a: f32, y: f32) -> EngineResult<()> {
         let angle = a + solvane_areas::cellars::PAINTING_ASIDE_M / R;
         let pos = self.place(frame(p(angle, R - 0.18, y + 2.88), angle + PI));
-        self.art
-            .levels(vec![(painting(&work.id, 0.1)?, WORK_REACH)], pos);
+        self.art.oil(painting(&work.id, 0.1)?, pos);
         self.frame_art(angle, y + 2.88, 6.76, 4.44)?;
         let b = a - 3.72 / R;
         let at = |h: f32| frame(p(b, R - 0.18, y + h), b + PI);

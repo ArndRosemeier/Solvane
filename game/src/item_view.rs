@@ -180,11 +180,12 @@ pub struct HomeStoneView {
 /// The dungeonometer's slot: what it points at.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DungeonometerView {
-    /// The dungeon in the picture one stands before.
+    /// What the picture shows that one stands before.
     pub before: Option<String>,
-    /// How long its doorway stays open (`world.json` dungeonometer).
-    pub open_s: f32,
 }
+
+/// So near a picture the dungeonometer's slot says what it points at.
+const NEEDLE_FEELS_M: f32 = 6.5;
 
 /// The same of the dungeonometer.
 pub const DUNGEONOMETER_ICON: &str = "icons/items/dungeonometer.webp";
@@ -899,8 +900,7 @@ pub fn inventory(host: &Host, who: PlayerId) -> Option<InventoryView> {
             host.fight().difficulty(),
         ),
         dungeonometer: inv.has_dungeonometer().then(|| DungeonometerView {
-            before: host.picture_before(who).map(|p| p.name.clone()),
-            open_s: rules.world.dungeonometer.open_s,
+            before: host.picture_near(who, NEEDLE_FEELS_M).map(|p| p.name.clone()),
         }),
         loom_key: inv.has_loom_key(),
         home_stone: inv.has_home_stone().then(|| {

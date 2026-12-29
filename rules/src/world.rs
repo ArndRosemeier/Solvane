@@ -238,15 +238,13 @@ pub struct Bind {
     pub note: String,
 }
 
-/// Tivik's device: used before a picture in the cellars of the Grand
-/// Athenaeum, it opens a doorway to the dungeon in the picture.
+/// Tivik's device: carried into the Grand Athenaeum, it wakes the pictures
+/// there, and one can walk into them.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Dungeonometer {
-    /// How long the doorway stays open (seconds).
-    pub open_s: f32,
-    /// How near the picture its bearer stands (metres, on the floor).
-    pub reach_m: f32,
+    /// So near its wall a picture takes in who walks straight at it (metres).
+    pub step_m: f32,
     pub note: String,
 }
 
