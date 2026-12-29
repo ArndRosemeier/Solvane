@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.054 (2026-12-29)
+
+- The spell-breaker and the chanter of the watch-camp at Hanging-Tree Crossroads have their places in the camp: without
+  one the camps of the world did not load (since 1.052).
+
 ## 1.053 (2026-12-29)
 
 - The ! over a quest giver has the colour a creature of the quest's level would have: grey is far below you, white is
