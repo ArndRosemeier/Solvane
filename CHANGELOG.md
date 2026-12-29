@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.052 (2026-12-29)
+
+- Six new kinds of fighters serve their whole band: drummers make it attack faster, shield-bearers put a ward on
+  everyone, chanters give mana back and drain yours, spell-breakers interrupt casts, cleansers take off curses and
+  poisons, and hexers make their target take more damage. Nine new creatures and four older ones between level 2 and 60
+  are of these kinds, in existing bands, camps and wars. Charmed, they do the same for you and your friends.
+
 ## 1.051 (2026-12-29)
 
 - **The Palace of the Thirteenth Hour is furnished.** All 17 rooms now look like what they are: a kitchen with ranges,
