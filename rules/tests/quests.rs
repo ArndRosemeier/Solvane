@@ -112,6 +112,27 @@ fn palace_errands_have_posts_and_personal_clues_in_the_same_survey() {
     assert!(keys.is_empty(), "unread clues {keys:?}");
 }
 
+/// Past its first floor the palace pays for danger, not for errands: every
+/// quest there asks a level near its own and has a fight on the way (Arnd,
+/// 2026-12-29). Ada's rose follows the last fight of all.
+#[test]
+fn the_palace_asks_the_levels_its_quests_need_and_sends_nobody_on_a_plain_errand() {
+    let quests = world_data("world/veridia/quests.json");
+    let mut seen = 0;
+    for q in quests["quests"].as_array().unwrap() {
+        let id = q["id"].as_str().unwrap();
+        if !id.starts_with("th_") { continue; }
+        seen += 1;
+        if q["requires"]["done"][0] == "th_supper" { continue; }
+        let level = q["level"].as_u64().unwrap();
+        let asks = q["requires"]["level"].as_u64().unwrap_or(0);
+        assert!(asks < level && asks + 3 >= level, "{id}: level {level} asks {asks}");
+        let fights = q["steps"].as_array().unwrap().iter().any(|s| s["kind"] == "kill");
+        assert!(fights || level <= 6, "{id} pays level {level} for an errand");
+    }
+    assert_eq!(seen, 9);
+}
+
 #[test]
 fn pellas_breakfast_and_both_endings_survive_a_return_to_the_house() {
     let (r, b) = (rules(), book());

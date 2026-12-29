@@ -2531,8 +2531,7 @@ impl PlayLoop {
             .with_pitch_deg(self.dive_tilt.pitch_deg())
             .with_scale(drawn_scale * solvane_game::forms::costume_scale(host.fight(), self.my_unit));
         if let Some(s) = world.character(me).filter(|s| s.up != Vec3::Y) {
-            pose = pose.with_rotation(thirteenth_hour::walking_frame(s.up)
-                * Quat::from_rotation_y(drawn_yaw.to_radians()));
+            pose = pose.with_rotation(thirteenth_hour::standing(s.up, drawn_yaw));
         }
         world.set_place(me, pose)?;
 
@@ -3005,7 +3004,7 @@ impl PlayLoop {
 
         // ... and the other players (co-op), where the world last saw them.
         if session.active() || others.count() > 0 || sweep.is_some() {
-            others.update(world, rules, &host, who, frame.dt)?;
+            others.update(world, rules, &host, who, map_towns.inverted_arch(), frame.dt)?;
             world.report("other_players_drawn", others.count());
             world.report("other_players_made", others.made);
         }

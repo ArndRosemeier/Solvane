@@ -202,6 +202,15 @@ fn thirteenth_hour_quay_and_storeys() -> EngineResult<()> {
         walk(&mut world, a, b)?;
         walk(&mut world, b, a)?;
     }
+    // Whoever keeps pushing against a railing stands there and does not bob.
+    let me = stand(&mut world, deck("dawn"))?;
+    for i in 0..240 {
+        world.walk(me, Vec3::X * 5.)?;
+        world.tick_physics(1. / 60.);
+        let s = world.character(me).unwrap();
+        assert!(i < 90 || s.grounded && !s.climbing, "at the railing: {s:?}");
+    }
+    world.remove_character(me);
     let site = towns.inverted_arch().unwrap();
     let me = stand(&mut world, site.threshold())?;
     let mut visit = thirteenth_hour::Visit::default();
@@ -216,6 +225,11 @@ fn thirteenth_hour_quay_and_storeys() -> EngineResult<()> {
             let s = world.character(me).unwrap();
             world.walk(me, thirteenth_hour::walking_frame(s.up) * dir * 3.6)?;
             world.tick_physics(1. / 60.);
+            // Friends see the same: their picture goes by the place alone.
+            let now = world.character(me).unwrap();
+            if let Some(up) = site.up_at(now.feet).filter(|_| now.grounded) {
+                assert!(up.dot(now.up) > 0.98, "a friend sees {up}: {now:?}");
+            }
             if dir.x > 0. && !site.contains(s.feet) {
                 break;
             }
