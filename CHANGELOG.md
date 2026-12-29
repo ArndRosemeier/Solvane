@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The palace household now has conversation pins on the map, and Mirror Shackles has
+  a spell icon. Quest checks count the palace's enemy posts. Pet movement and loot
+  checks isolate the events they exercise from chance resists and accumulated wounds.
+
 ## 1.040 (2026-12-29)
 
 - **The Palace of the Thirteenth Hour** floats above Cinderwick. Ride the glowing wells to

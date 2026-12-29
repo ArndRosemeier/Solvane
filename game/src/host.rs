@@ -3334,6 +3334,19 @@ mod tests {
 
     use solvane_rules::test_rules as rules;
 
+    // These movement tests start with a successful charm. Keep the actual
+    // cast, immunity and release path, but remove the initial resist roll.
+    pub(super) fn charm_host() -> Host {
+        static FIXTURE: std::sync::OnceLock<Rules> = std::sync::OnceLock::new();
+        let rules = FIXTURE.get_or_init(|| {
+            let mut r = rules().clone();
+            r.combat.land_min = 1.;
+            r.combat.land_max = 1.;
+            r
+        });
+        Host::new(rules, OpenGround, "Downs", vec![])
+    }
+
     fn host() -> Host {
         let sites = vec![Site {
             name: "Barrow".into(),
@@ -4558,7 +4571,7 @@ mod tests {
 
     #[test]
     fn a_charmed_scout_follows_its_charmer_and_leaves_its_camp_calm() {
-        let mut h = host();
+        let mut h = charm_host();
         let me = h
             .join_as("Ava", Kit::new("enchanter", "human", 30), [0., 0., 0.], 0.)
             .unwrap();

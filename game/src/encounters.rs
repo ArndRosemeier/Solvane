@@ -1183,12 +1183,15 @@ mod tests {
         let recipes: String = std::fs::read_dir(data.join("areas/camps")).unwrap()
             .map(|f| std::fs::read_to_string(f.unwrap().path()).unwrap())
             .collect();
+        let map = solvane_areas::world::WorldMap::load(&data, "veridia").unwrap();
+        let palace = map.palace().unwrap();
         let live = |creature: &String| -> usize {
             file.maps.values().flat_map(|m| &m.camps)
                 // A named one only ever stands in for another.
                 .flat_map(|c| c.mobs.iter().enumerate().filter(|(i, _)| !c.named.iter().any(|n| n[0] == *i)))
                 .filter(|(_, m)| m.creature == *creature)
                 .count()
+                + palace.encounters.iter().filter(|(_, _, _, id, _)| id == creature).count()
         };
         for q in &book.file.quests {
             // A war (`place` is its camp) sends wave after wave.

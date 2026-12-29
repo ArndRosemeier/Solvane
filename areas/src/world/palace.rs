@@ -24,7 +24,7 @@ impl PalaceSurvey {
     const SOURCE: &'static str = include_str!("../../../data/world/veridia/thirteenth_hour.json");
 
     /// Keep a town cached only as long as it carries this exact survey.
-    pub fn stamp(&self, print: engine_shelf::Print) -> engine_shelf::Print {
+    pub fn with_survey(&self, print: engine_shelf::Print) -> engine_shelf::Print {
         print.and(Self::SOURCE.as_bytes())
     }
 
