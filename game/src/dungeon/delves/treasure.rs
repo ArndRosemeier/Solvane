@@ -437,6 +437,7 @@ impl DelveSetPlan {
                 yaw_deg: 90.,
                 width,
                 height,
+                passage: None,
                 door: DoorSpec::keyed(id, lock.name.clone()),
                 by_lever: false,
             });
