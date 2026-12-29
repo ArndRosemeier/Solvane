@@ -3,11 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- The checker on the server says so when it cannot read its GitHub token, instead of stopping over and over.
-  Its guide says why the token file stays readable. Nothing changes in the game.
-
 ## 1.045 (2026-12-29)
 
 - The check of a new version takes a few minutes less: the start of the game rebuilds only what
