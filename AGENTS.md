@@ -389,8 +389,8 @@ still load and play, unheard, so a missing file still fails. Do not mute in any 
   included, and squash-merges. If another merge gets in first it starts over by itself: there is no
   queue, no label and no number to pick. When it stops, it says what to do.
 - **Then run `python3 tools/merge.py check`** in the same checkout and leave the files alone until it
-  is done. It runs `tools/check.py` on the newest main, writes the result on that commit and, when it
-  is green, moves the branch `passed` to it. **start.bat plays `passed`**, so Arnd gets a version
+  is done. It runs `tools/check.py` on the newest main and, when it is green, moves the branch
+  `passed` to it. **start.bat plays `passed`**, so Arnd gets a version
   once it has passed, and a release is made from `passed` too.
 - **When main fails**, whoever sees it fixes it or takes the change back, with another merge, before
   other work: until then nothing new reaches Arnd. Never move `passed` by hand.
