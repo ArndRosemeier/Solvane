@@ -151,7 +151,7 @@ pub use items::{
     player_may, sheet_for, starting_inventory, upgrades, Corpse, ItemAction, CORPSE_LOOT_S, LOOT_RANGE_M,
 };
 pub use life::{Life, LifeLook, Spot};
-pub use net::{follow, AvatarNet, Born, MobNet, NetTick, Publisher, Seen, WorldSnap};
+pub use net::{follow, FOLLOW_JUMP_M, AvatarNet, Born, MobNet, NetTick, Publisher, Seen, WorldSnap};
 pub use patrol::PatrolWalk;
 pub use veterans::Roam;
 pub use portal::dungeonometer::{picture_gates, PictureGate};
@@ -2515,8 +2515,9 @@ impl Host {
             p.yaw_deg = m.climb.wall_yaw_deg;
             p.peak_y = m.feet[1];
         }
-        // Afloat: the water broke the fall, and a swim is no fall.
-        if m.swimming {
+        // Afloat: the water broke the fall, and a swim is no fall. On walls
+        // that pull everybody to themselves nobody falls far.
+        if m.swimming || self.fight.foot_of_the_walls(m.feet).is_some() {
             p.peak_y = m.feet[1];
         }
         // A charge can cross its destination between reports. Checking only

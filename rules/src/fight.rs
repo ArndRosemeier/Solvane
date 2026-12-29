@@ -113,6 +113,11 @@ pub trait Space: Send + Sync {
     fn sees(&self, _from: Pos, _to: Pos) -> bool {
         true
     }
+    /// Whoever walks up walls and ceilings here: the floor at the foot of it,
+    /// where those wait who cannot. `None` on every ordinary ground.
+    fn foot_of_the_walls(&self, _feet: Pos) -> Option<Pos> {
+        None
+    }
     /// Someone whose feet are here stands in lava.
     fn in_lava(&self, _feet: Pos) -> bool {
         false
@@ -2029,6 +2034,12 @@ impl<'r> Fight<'r> {
             return false;
         }
         self.space.as_ref().is_none_or(|s| s.sees(a, b))
+    }
+
+    /// Where those wait who cannot follow somebody up the walls
+    /// ([`Space::foot_of_the_walls`]).
+    pub fn foot_of_the_walls(&self, feet: Pos) -> Option<Pos> {
+        self.space.as_ref()?.foot_of_the_walls(feet)
     }
 
     /// Whether a unit stands in lava.

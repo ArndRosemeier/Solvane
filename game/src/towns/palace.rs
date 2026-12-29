@@ -227,6 +227,10 @@ impl Palace {
         if !self.inside(p) {
             return None;
         }
+        // On a wall or overhead the floor is where the feet are.
+        if let Some((up, high)) = self.arch().surface(feet.into()) {
+            return Some(if up.y > 0.999 { feet[1] - high } else { feet[1] });
+        }
         self.decks
             .values()
             .filter_map(|deck| deck.supports(p).then_some(deck.center.y))

@@ -145,6 +145,10 @@ impl Space for Settled {
     fn depths(&self, pos: Pos, tall: f32) -> Depths {
         self.towns.depths(pos, tall)
     }
+    fn foot_of_the_walls(&self, feet: Pos) -> Option<Pos> {
+        let arch = self.towns.inverted_arch()?;
+        arch.contains(feet.into()).then(|| arch.threshold().to_array())
+    }
 
     fn distance(&self, a: Pos, b: Pos) -> f32 {
         self.land.distance(a, b)

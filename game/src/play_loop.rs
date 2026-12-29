@@ -551,6 +551,7 @@ impl PlayLoop {
             &mut intents_out,
             &mut levels_out,
         )?;
+        self.carry_over_walls(world, t.me, frame.dt)?;
         let mut move_player_out = self.move_player(world, frame, t)?;
         let mut towns_out = self.towns(
             world,
@@ -1910,6 +1911,21 @@ impl PlayLoop {
         Ok(AbilityBarOut { click_at, held, bar_ids })
     }
 
+    /// In the palace's arch and in Ada's room the surface underfoot turns
+    /// with every step: the view, the body and what the host knows of the
+    /// heading turn with it, so that straight on stays straight on.
+    fn carry_over_walls(&mut self, world: &World, me: EntityId, dt: f32) -> EngineResult<()> {
+        let feet = world.world_transform(me)?.w_axis.truncate();
+        let turned = self.cam.carry(self.map_towns.inverted_arch(), feet, dt);
+        if turned != 0.0 {
+            self.drawn_yaw += turned;
+            if let Some(yaw) = self.host.player(self.who).map(|p| p.yaw_deg) {
+                self.session.act(&mut self.host, self.who, Intent::Face { yaw_deg: yaw + turned });
+            }
+        }
+        Ok(())
+    }
+
     /// 2. Engine carries out the host's move orders: the player.
     fn move_player(
         &mut self,
@@ -1927,6 +1943,7 @@ impl PlayLoop {
         let mut order = host.move_order(who).ok_or_else(|| bad("the player left"))?;
         let embassy = order.teleport.and_then(|to| host.embassy_facing(to).or_else(|| self.doorways.out_of_picture()));
         if let Some(to) = order.teleport {
+            cam.carry(None, Vec3::from_array(to), frame.dt);
             if let Some(yaw_deg) = embassy {
                 if let Some((door, returning)) = host.embassy_arrival(to) {
                     self.doorways.board(world, door, returning);
@@ -1970,8 +1987,7 @@ impl PlayLoop {
             world.walk(me, Vec3::ZERO)?;
         } else if !arrival.waiting() {
             self.arch_visit.update(world, me, walker(scale), map_towns.inverted_arch())?;
-            let up = world.character(me).map_or(Vec3::Y, |s| s.up);
-            world.walk(me, thirteenth_hour::walking_frame(up) * Vec3::from_array(order.velocity))?;
+            world.walk(me, thirteenth_hour::walking_frame(cam.upright.up()) * Vec3::from_array(order.velocity))?;
             if let Some(ride) = order.ride {
                 ride.apply(world, me)?;
             } else if let Some(jump) = order.jump {
@@ -2530,10 +2546,12 @@ impl PlayLoop {
             .with_yaw_deg(drawn_yaw)
             .with_pitch_deg(self.dive_tilt.pitch_deg())
             .with_scale(drawn_scale * solvane_game::forms::costume_scale(host.fight(), self.my_unit));
-        if let Some(s) = world.character(me).filter(|s| s.up != Vec3::Y) {
-            pose = pose.with_rotation(thirteenth_hour::standing(s.up, drawn_yaw));
+        let up = cam.upright.up();
+        if up != Vec3::Y {
+            pose = pose.with_rotation(thirteenth_hour::standing(up, drawn_yaw));
         }
         world.set_place(me, pose)?;
+        self.rig.stand_on(world, me, up)?;
 
         parts.mark(world, "animals");
         // (One thread while somebody plays: more would show in the frames.)
@@ -3877,7 +3895,7 @@ impl PlayLoop {
         if face_shot {
             ItemsCheck::face_cam(world, feet, drawn_yaw, 1.64);
         } else if inv_ui.open {
-            items_check.doll_cam(world, me, feet, drawn_yaw);
+            items_check.doll_cam(world, me, feet, thirteenth_hour::standing(cam.upright.up(), drawn_yaw));
         } else {
             cam.body(feet.y, &state, frame.dt);
             cam.saddle += (rig.saddle_lift(drawn_scale) - cam.saddle) * (1. - (-9. * frame.dt).exp());

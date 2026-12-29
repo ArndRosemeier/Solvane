@@ -5,6 +5,7 @@ use solvane_game::{
     transit::Ride,
 };
 use std::sync::Arc;
+use thirteenth_hour::{Tour, Walker};
 
 #[test]
 fn palace_consumers_share_one_survey_and_never_switch_gravity_themselves() {
@@ -25,9 +26,6 @@ fn palace_consumers_share_one_survey_and_never_switch_gravity_themselves() {
             "mount through Visit::update"
         );
     }
-    let flight = thirteenth_hour::walking_frame(Vec3::NEG_Y);
-    assert!((flight * Vec3::X + Vec3::X).length() < 0.0001);
-    assert!((flight * Vec3::Z - Vec3::Z).length() < 0.0001);
 }
 
 fn stand(world: &mut World, feet: Vec3) -> EngineResult<EntityId> {
@@ -212,38 +210,30 @@ fn thirteenth_hour_quay_and_storeys() -> EngineResult<()> {
     }
     world.remove_character(me);
     let site = towns.inverted_arch().unwrap();
-    let me = stand(&mut world, site.threshold())?;
-    let mut visit = thirteenth_hour::Visit::default();
-    for dir in [-Vec3::X, Vec3::X] {
-        for _ in 0..790 {
-            visit.update(
-                &mut world,
-                me,
-                Character::default().swims().climbs(),
-                Some(site),
-            )?;
-            let s = world.character(me).unwrap();
-            world.walk(me, thirteenth_hour::walking_frame(s.up) * dir * 3.6)?;
-            world.tick_physics(1. / 60.);
-            // Friends see the same: their picture goes by the place alone.
-            let now = world.character(me).unwrap();
-            if let Some(up) = site.up_at(now.feet).filter(|_| now.grounded) {
-                assert!(up.dot(now.up) > 0.98, "a friend sees {up}: {now:?}");
-            }
-            if dir.x > 0. && !site.contains(s.feet) {
-                break;
-            }
-        }
-        let s = world.character(me).unwrap();
-        assert!(s.grounded && s.up.y * dir.x > 0.99, "arch {s:?}");
-        if dir.x < 0. {
-            assert!((s.feet.y - site.threshold().y - 16.).abs() < 0.2, "{s:?}");
-            assert_eq!(
-                towns.safe_arrival(s.feet.to_array()),
-                site.threshold().to_array()
-            );
+    // Up the arch, out of its window, round all six sides of Ada's room
+    // between her furniture, and home the way one came.
+    let mut me = Walker::enter(&mut world, site)?;
+    let mut home = Tour::way_in(site);
+    let way = [home.clone(), Tour::all_sides(site)].concat();
+    home.reverse();
+    home.push(site.threshold() + Vec3::X * 1.5);
+    let mut tour = Tour::new([way, home].concat());
+    for frame in 0.. {
+        let now = world.character(me.id).unwrap();
+        let Some(hands) = tour.hands(me.stands(), now.feet) else { break };
+        assert!(frame < 9000, "stuck on the way to stop {}: {now:?}", tour.next);
+        me.step(&mut world, site, hands, 1. / 60.)?;
+        world.tick_physics(1. / 60.);
+        // Friends see the same: their picture goes by the place alone.
+        let now = world.character(me.id).unwrap();
+        if let Some((up, high)) = site.surface(now.feet) {
+            assert!(high.abs() < 0.1 && up.dot(now.up) > 0.98, "stop {}: a friend sees {up}: {now:?}", tour.next);
+            // Whoever comes back in there starts at the foot of the arch.
+            assert_eq!(towns.safe_arrival(now.feet.to_array()), site.threshold().to_array());
         }
     }
+    let end = world.character(me.id).unwrap();
+    assert!(end.grounded && end.up.y > 0.9999, "{end:?}");
     assert!(!world.has_gravity_field());
     Ok(())
 }

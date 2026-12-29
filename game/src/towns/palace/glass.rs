@@ -62,7 +62,9 @@ pub(in crate::towns) struct Build {
     opaque: Vec<(PreparedMesh, Place)>,
     glass: Vec<(PreparedMesh, Place)>,
     veils: Option<PreparedMesh>,
-    arch: Option<(PreparedMesh, Place)>,
+    /// What carries a walker up the arch and round Ada's room, and whether
+    /// it is seen: her own floors lie on it (`ada_room`).
+    arch: Vec<(PreparedMesh, Place, bool)>,
     lamps: Vec<Vec3>,
 }
 
@@ -116,8 +118,7 @@ impl Build {
         let place = span.place();
         opaque.extend(frame.into_iter().map(|m| (m, place)));
         glass.extend(lights.into_iter().map(|m| (m, place)));
-        cut.boxes
-            .extend(span.barriers().map(|(p, half)| (at(p), half)));
+        cut.boxes.extend(span.barriers());
         Ok(Self {
             lamps: cut.lamps,
             origin: at(h.origin),
@@ -125,7 +126,7 @@ impl Build {
             boxes: cut.boxes,
             glass,
             veils: Some(cut.veils.prepare()),
-            arch: Some((shell, place)),
+            arch: vec![(shell, place, true), (span.ground()?, at(span.room()), false)],
         })
     }
 
@@ -141,16 +142,19 @@ impl Build {
         here: &mut Here,
         materials: &mut TownMaterials,
     ) -> EngineResult<bool> {
-        if let Some((m, p)) = self.arch.take() {
+        if !self.arch.is_empty() {
             for c in self.lamps.drain(..) {
                 here.effects.light(
                     world,
                     Lamp::point(self.origin.position + c, light(), 4.2, 8.5).flicker(0.06),
                 )?;
             }
-            let id = world.place_prepared(m, p)?;
-            world.add_body(id, Body::fixed().shape(BodyShape::Mesh))?;
-            here.spawned.panes.push(id);
+            for (m, p, seen) in self.arch.drain(..) {
+                let id = world.place_prepared(m, p)?;
+                world.add_body(id, Body::fixed().shape(BodyShape::Mesh))?;
+                world.set_unseen(id, !seen)?;
+                here.spawned.panes.push(id);
+            }
         }
         if !self.boxes.is_empty() {
             let mut solids = Vec::new();
