@@ -5,7 +5,7 @@ Tests run where the work is done, not on GitHub (Arnd, 2026-12-17). `python tool
 runs this on the newest main and marks it when it is green; start.bat plays the last version that
 passed. It runs on a branch just as well.
 
-    python3 tools/check.py             # everything: the quick checks, then the fast tests
+    python3 tools/check.py             # everything: the quick checks, the fast tests, a start of the game
     python3 tools/check.py --compiles  # what a merge waits for: the quick checks, and does it compile
     python3 tools/check.py --opt1      # the fast tests at the local dev opt-levels
 
@@ -38,6 +38,7 @@ STEPS = [
     ("Tivik's histories are current", ["python3", "-B", "tools/build_histories.py", "--check"]),
     ("the server's window", ["python3", "-B", "server_launcher/test_server.py"]),
     ("fast tests", ["python3", "tools/fast_tests.py"]),
+    ("the game starts", ["python3", "-B", "tools/starts.py"]),
 ]
 
 
@@ -50,6 +51,8 @@ def main() -> int:
         print(f"check: FAILED, {fault}", file=sys.stderr)
         return 1
     for name, cmd in STEPS:
+        if name == "the game starts" and "--compiles" in extra:
+            continue  # start.bat plays what passed, so that is where it has to start
         if name == "fast tests":
             if "--compiles" in extra:
                 name, cmd = "does it compile", cmd + ["--compiles"]

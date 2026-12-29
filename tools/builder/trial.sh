@@ -41,9 +41,7 @@ if [ "${ONLY:-engine}" = engine ]; then
     rm -rf Engine
 fi
 if [ "${ONLY:-solvane}" = solvane ]; then
-    # Without the character files and the pictures of the scenes: 3 GB that no fast test reads.
-    step "Solvane: download" "$work" bash -c 'git clone -q --filter=blob:none --single-branch --no-checkout https://github.com/ArndRosemeier/Solvane && cd Solvane &&
-        git sparse-checkout set --no-cone "/*" "!/assets/metahuman/" "!/calibration/" "/calibration/*/Cargo.toml" "/calibration/*/src/" && git checkout -q main' &&
+    step "Solvane: download" "$work" git clone -q --filter=blob:none --single-branch https://github.com/ArndRosemeier/Solvane &&
     step "Solvane: compiles, from nothing" Solvane python3 -B tools/check.py --compiles &&
     step "Solvane: tests, from nothing" Solvane python3 -B tools/fast_tests.py &&
     echo '// trial' >>Solvane/game/src/lib.rs &&

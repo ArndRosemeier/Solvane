@@ -391,7 +391,8 @@ still load and play, unheard, so a missing file still fails. Do not mute in any 
 - **Then run `python3 tools/merge.py check`** in the same checkout and leave the files alone until it
   is done. It runs `tools/check.py` on the newest main and, when it is green, moves the branch
   `passed` to it. **start.bat plays `passed`**, so Arnd gets a version
-  once it has passed, and a release is made from `passed` too.
+  once it has passed, and a release is made from `passed` too. Its last step starts the game
+  (`tools/starts.py`: a new character's world, loaded without a window).
 - **When main fails**, whoever sees it fixes it or takes the change back, with another merge, before
   other work: until then nothing new reaches Arnd. Never move `passed` by hand.
 - **Fetch by name:** `git fetch origin main`. A bare `git fetch` in a cloud session brings every branch
