@@ -2,9 +2,31 @@
 // the pictures, and 1 (0: nobody, and it is only paint).
 // How much light a waking picture gives of its own.
 const GLOW: f32 = 0.55;
+// A step in the nearness across twice this far (m) is an edge.
+const EDGE_M: f32 = 0.06;
+const STEEP: f32 = 0.10;
 
-fn texel(uv: vec2<f32>) -> vec4<f32> {
-    return textureSampleLevel(albedo_tex, albedo_sampler, uv, 0.0);
+fn texel(uv: vec2<f32>, panel: f32) -> vec4<f32> {
+    return textureSampleLevel(albedo_tex, albedo_sampler, vec2<f32>(uv.x, (uv.y + panel) * 0.5), 0.0);
+}
+
+fn relief(eye: vec3<f32>, ray: vec3<f32>, deep: f32) -> vec2<f32> {
+    let hit = meets(eye, ray, deep, 40, 0.0);
+    return behind_the_edge(hit.xy, drift(eye, ray), hit.z, deep);
+}
+
+// Beside something painted near, the eye sees land that was never painted:
+// a ray ends on the near thing's edge there. It gets what lies next to it,
+// mirrored, or one stroke's colour would be drawn out into a streak.
+fn behind_the_edge(edge: vec2<f32>, way: vec2<f32>, s: f32, deep: f32) -> vec2<f32> {
+    let pace = length(way);
+    if pace < 0.05 { return edge; }
+    let on = -way / pace;
+    let clear = edge - on * EDGE_M;
+    let far = mix(1.0, mix(FAR, 1.0, nearness(clear)), deep);
+    let near = mix(1.0, mix(FAR, 1.0, nearness(edge + on * EDGE_M)), deep);
+    if near - far < STEEP * deep { return edge; }
+    return clear - on * max(s - far, 0.0) * pace;
 }
 
 fn material(m: MaterialIn, base: MaterialOut) -> MaterialOut {

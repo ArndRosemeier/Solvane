@@ -7,7 +7,7 @@ picture is its painting and its [depth](../../../tools/athenaeum/depth.py), noth
 | Stage | Where |
 | --- | --- |
 | The canvas wakes: depth behind the frame, strokes that move, its own light | `game/src/pictures/oil.wgsl` on the canvas, by the nearness of the player |
-| Through the frame and on into the paint | `game/src/portals/step_in.rs`, `pictures/step_in.wgsl` over the whole screen |
+| Through the frame and on through the painted land, always forward: behind each picture hangs the next, mirrored, and opens stroke by stroke | `game/src/portals/step_in.rs`, `pictures/step_in.wgsl` over the whole screen, `pictures/behind.rs` for the land behind the near things |
 | Out of the paint: the place itself, painted at first | Engine `World::set_painted` |
 
 ## Look at it
