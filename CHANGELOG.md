@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Tivik, the historian in the Grand Athenaeum, has a chapter on the mad wizard: who Theodric Vellorian was before the
+  Palace of the Thirteenth Hour, whom he built it for and why the harbour calls him mad. Ask him about Cinderwick or the
+  Far Shores and follow the words. He has something new to say about him once *A Table Set for Two* is done.
+
 ## 1.048 (2026-12-29)
 
 - A charm is permanent on creatures up to 80% of your level: up to 8 at level 10, 24 at 30 and 48 at 60. It used to be
