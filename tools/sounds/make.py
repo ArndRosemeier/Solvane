@@ -361,6 +361,20 @@ def cut_loop(x, cross_s=1.2):
     return body
 
 
+def tuned(x, hz):
+    """A struck note at `hz`: its own pitch found by the peaks its spectrum
+    shares with its octave and twelfth, the take then played faster or slower."""
+    body = x[int(0.06 * RATE) : int(0.06 * RATE) + 32768]
+    pad = 1 << 18
+    X = np.abs(np.fft.rfft(body * np.hanning(len(body)), pad))
+    f = np.arange(int(90 * pad / RATE), int(900 * pad / RATE))
+    own = f[np.argmax(X[f] * X[2 * f] * X[3 * f])] * RATE / pad
+    step = hz / own
+    if not 0.4 < step < 2.5:
+        raise RuntimeError("a take at %.0f Hz is too far from %.0f Hz" % (own, hz))
+    return np.interp(np.arange(0, len(x) - 1, step), np.arange(len(x)), x)
+
+
 def measure(x):
     mono = x if x.ndim == 1 else x.mean(axis=1)
     return {
@@ -421,6 +435,8 @@ def process_set(job):
         else:
             cut = cut_one(x.mean(axis=1), s["cap"], s["tail_db"], s["gap_s"], s["whole"])
             cuts = [cut] if cut is not None else []
+            if s.get("hz"):
+                cuts = [tuned(c, s["hz"]) for c in cuts]
         if not cuts:
             unused.append(t["id"])
         per_take.append([(c, t) for c in cuts])
