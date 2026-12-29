@@ -447,6 +447,7 @@ impl Ctx<'_> {
             "Permanent at {} or more levels below you. Ends on dismissal, death or logout.",
             cc.permanent_charm_gap()
         ));
+        out.push("A creature charmed for good hits less hard than a summoned pet. Keep it for its abilities.".into());
         out.push(format!(
             "On release, the creature turns on you with the threat of {} average weapon hits.",
             num(cc.charm_threat_hits)

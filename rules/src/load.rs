@@ -1109,6 +1109,9 @@ impl Rules {
         if cc.dr_window <= 0.0 || cc.control_check <= 0.0 {
             return err("combat.json: cc.dr_window and cc.control_check must be positive");
         }
+        if self.mobs.pet_rules.charmed.permanent_damage <= 0.0 {
+            return err("mobs.json: pet_rules.charmed.permanent_damage must be positive");
+        }
         check_cc_fractions(cc)?;
         if !(0.0..=1.0).contains(&c.land_level_share) {
             return err("combat.json: land_level_share must be a fraction in [0, 1]");

@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- A creature charmed for good (4 or more levels below you) hits a little less hard than a summoned pet at every level,
+  and keeps its health, heals and other abilities. From level 30 it used to hit far harder, so nobody needed a
+  Mirror-Thrall. A charm that can still break leaves the creature its full damage.
+
 ## 1.047 (2026-12-29)
 
 - Summoned pets have more health the higher their owner's level: a tenth more at level 10, half as much again at 20,

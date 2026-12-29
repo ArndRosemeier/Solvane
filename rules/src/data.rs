@@ -1612,6 +1612,9 @@ pub struct PetRules {
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct CharmedPets {
+    /// The most a mob charmed for good deals, as a share of `curves.pet_dps`. It stays below
+    /// a summon, so that only its abilities are a reason to keep one.
+    pub permanent_damage: f32,
     pub xp_from_kills: bool,
     pub loot_from_kills: bool,
     pub kill_after_break: String,

@@ -3696,6 +3696,18 @@ impl<'r> Fight<'r> {
             .map_or(1.0, |o| (1.0 + self.stat(o, Stat::PetPowerPct)).max(0.0))
     }
 
+    /// What a mob charmed for good keeps of its damage; 1 for anyone else. A timed charm may
+    /// break, so that pet keeps all of its strength.
+    fn charmed_damage(&self, id: UnitId) -> f32 {
+        if self.charm_remaining(id) != Some(f32::INFINITY) {
+            return 1.0;
+        }
+        let (sheet, mobs) = (&self.units[id].sheet, &self.rules.mobs);
+        let level = sheet.level as f32;
+        let most = mobs.curves.pet_dps.at(level) * mobs.pet_rules.charmed.permanent_damage;
+        (most / (sheet.weapon_dps * sheet.power.damage)).min(1.0)
+    }
+
     /// Rolls and applies one hit of `base` damage.
     fn deal(&mut self, user: UnitId, target: UnitId, base: f32, d: &Damage, ctx: Ctx) {
         // Periodic damage and reactive hits can outlive the original target
@@ -3809,7 +3821,7 @@ impl<'r> Fight<'r> {
                 }
             }
         }
-        let mut dmg = base * mult * self.units[user].sheet.power.damage;
+        let mut dmg = base * mult * self.units[user].sheet.power.damage * self.charmed_damage(user);
         let mut crit = false;
         if !ctx.periodic {
             let chance = if ctx.spell {

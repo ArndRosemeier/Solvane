@@ -2404,6 +2404,7 @@
       "rest": "pets heal at the owner's resting rate"
     },
     "charmed": {
+      "permanent_damage": 0.6,
       "xp_from_kills": true,
       "loot_from_kills": true,
       "kill_after_break": "a broken charm makes it an ordinary hostile mob again: killing it gives normal XP and loot",

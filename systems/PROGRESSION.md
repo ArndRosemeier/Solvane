@@ -67,7 +67,7 @@ A mount whose `get` is `class:<id>` must be pointed at by that class's mount uti
 - A pet of **power 1.0** has the health of `curves.pet_hp` and the damage of `curves.pet_dps`. The health is a Standard mob's at level 5, 1.1 times that at 10, 1.5 times at 20, 2 times at 30 and 3.5 times at 60, because mob damage grows much faster than mob health. A level 60 Mirror-Thrall lasts 15 s against a Standard mob by itself (Arnd, 2026-12-29); the caster's own tools (slows, heals) add to that. 06's 100% / 80% / 70% are the pet's power.
 - Commands: attack, back off, follow (default), guard here, hold, taunt toggle, sit.
 - Persistence: no zone lines, so a pet follows its owner everywhere, including Way-Spires and galleons. It dies with its owner, is resummoned after its own death, is saved at logout and heals at the owner's resting rate.
-- **Charmed pets**: kills made by a charmed pet count as the owner's, with full XP and loot. A broken charm makes it an ordinary hostile mob again.
+- **Charmed pets**: kills made by a charmed pet count as the owner's, with full XP and loot. One charmed for good hits less hard than a summon (`permanent_damage`). A broken charm makes it an ordinary hostile mob again.
 - Skeleton palettes follow the owner's level: Bone Servant goes through 7 steps from L3 to L52 (ivory, bleached, crypt, bog, charred, gilded, lich); Bone Vanguard is ivory at 16, crypt at 34, gilded at 52.
 
 ## Item stats and equip rules (STA-09, PRG-09, PRG-10)

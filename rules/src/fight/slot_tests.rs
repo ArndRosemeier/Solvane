@@ -115,6 +115,30 @@ fn a_charmer_can_gain_a_level_while_the_charm_holds() {
     assert_eq!(f.charm_remaining(pet), time, "a level-up never rewrites the bond");
 }
 
+/// A summon is the stronger pet. A mob charmed for good is kept for what it can do (Arnd, 2026-12-29).
+#[test]
+fn a_mob_charmed_for_good_hits_less_hard_than_a_summon() {
+    let r = rules();
+    let share = r.mobs.pet_rules.charmed.permanent_damage;
+    for level in [10u32, 20, 30, 60] {
+        let thrall = r.pet_sheet("mirror_thrall", level).unwrap();
+        let hits = |below: u32| {
+            let mut f = world();
+            let ench = f.add_unit(player("enchanter", level), Side::Players, 0.);
+            let pet = f.add_unit(wolf(level - below), Side::Mobs, 5.);
+            assert_eq!(f.charmed_damage(pet), 1., "a wild mob keeps its strength");
+            super::world_only_tests::cast_until(&mut f, ench, "dire_charm", Some(pet), |f| {
+                f.unit(pet).charmed()
+            });
+            f.unit(pet).sheet.weapon_dps * f.unit(pet).sheet.power.damage * f.charmed_damage(pet)
+        };
+        let most = share * r.mobs.curves.pet_dps.at(level as f32 - 4.);
+        assert!(hits(4) <= most * 1.001);
+        assert!(hits(4) < thrall.weapon_dps * thrall.power.damage, "level {level}");
+        assert!(hits(3) >= hits(4), "a charm that can break is not held back");
+    }
+}
+
 #[test]
 fn a_slot_given_to_another_unit_leaves_nothing_of_the_old_one() {
     let mut f = world();
