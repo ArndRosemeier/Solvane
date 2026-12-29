@@ -1,5 +1,7 @@
-# Starts the current Solvane game: updates this repo from GitHub's main (the licensed assets the
-# game needs are in it, under assets/), builds the game in release and runs it. start.bat (repo root) calls this; double-click that.
+# Starts the current Solvane game: updates this repo to the last version that passed its checks
+# (GitHub's branch `passed`, which tools/merge.py moves along main; the licensed assets the game
+# needs are in it, under assets/), builds the game in release and runs it. start.bat (repo root)
+# calls this; double-click that. A version newer than the last one that passed stays as it is.
 #
 # Never throws away anything: a checkout with uncommitted changes is not updated (it says so and
 # starts what is there), and local commits are left where they are.
@@ -34,8 +36,8 @@ $git = Find-Tool 'git' 'C:\Program Files\Git\cmd\git.exe'
 $cargo = Find-Tool 'cargo' (Join-Path $env:USERPROFILE '.cargo\bin\cargo.exe')
 if (-not $cargo) { Fail "Rust (cargo) is not installed or not on PATH. Install it from https://rustup.rs and start again." }
 
-# Brings one checkout up to GitHub's main. $detachIfDiverged: when the local main has commits
-# GitHub does not, start GitHub's main anyway (detached) instead of the local one.
+# Brings one checkout up to the last version that passed. $detachIfDiverged: when the local main
+# has commits GitHub does not, start GitHub's version anyway (detached) instead of the local one.
 function Update-Checkout([string] $dir, [string] $label, [bool] $detachIfDiverged) {
     Say "Updating $label ($dir)"
     $dirty = & $git -C $dir status --porcelain --untracked-files=no
@@ -45,26 +47,26 @@ function Update-Checkout([string] $dir, [string] $label, [bool] $detachIfDiverge
         $dirty | Select-Object -First 10 | ForEach-Object { Write-Host "     $_" -ForegroundColor Yellow }
         return
     }
-    & $git -C $dir fetch origin main
+    & $git -C $dir fetch origin '+refs/heads/passed:refs/remotes/origin/passed'
     if ($LASTEXITCODE -ne 0) { Warn "$label`: could not reach GitHub (offline?); using the files as they are."; return }
 
     $branch = (& $git -C $dir rev-parse --abbrev-ref HEAD).Trim()
     if ($branch -ne 'main') {
         & $git -C $dir show-ref --verify --quiet refs/heads/main
         if ($LASTEXITCODE -eq 0) { & $git -C $dir switch main }
-        else { & $git -C $dir switch -c main --track origin/main }
+        else { & $git -C $dir switch -c main --no-track origin/passed }
         if ($LASTEXITCODE -ne 0) { Warn "$label`: could not switch to main; using the files as they are."; return }
     }
-    & $git -C $dir merge --ff-only --quiet origin/main
+    & $git -C $dir merge --ff-only --quiet origin/passed
     if ($LASTEXITCODE -eq 0) {
         $head = (& $git -C $dir log -1 --format='%h %s').Trim()
         Write-Host "   now at $head"
         return
     }
     if ($detachIfDiverged) {
-        Warn "$label`: the local main has commits that are not on GitHub; they are kept, and GitHub's main is started."
-        & $git -C $dir switch --detach origin/main
-        if ($LASTEXITCODE -ne 0) { Warn "$label`: could not check out GitHub's main; using the files as they are." }
+        Warn "$label`: the local main has commits that are not on GitHub; they are kept, and GitHub's version is started."
+        & $git -C $dir switch --detach origin/passed
+        if ($LASTEXITCODE -ne 0) { Warn "$label`: could not check out GitHub's version; using the files as they are." }
     } else {
         Write-Host "   the local main has its own commits; kept as it is."
     }

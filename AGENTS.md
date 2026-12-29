@@ -4,8 +4,8 @@ Follow the Toolbox agent instructions ([ArndRosemeier/Toolbox](https://github.co
 `scaffold/AGENTS.md.template`): one seam per concern, reuse before creating new, a fixed set of
 shaders with looks as data. This file adds what is particular to Solvane.
 
-- **Versions:** `VERSION` goes up by 0.001 with every push to main, with a `CHANGELOG.md` entry.
-  Other threads push too: fetch main and renumber before pushing.
+- **Versions:** never touch `VERSION`. Write what your change brings on top of `CHANGELOG.md` under
+  the heading `## next`; the merge gives it its number (0.001 up) and date.
 - **Data, not prose:** game rules live in `data/` and the `rules` crate; the world bible
   (`world_bible/`) says what and why, the data files say how much.
 - **Player text:** use `description` for abilities, utilities, classes and difficulties.
@@ -380,18 +380,23 @@ Arnd (2026-12-08): a test run of the game on his computers must not make a sound
 Arnd knows. The switch is Engine's own mute (`game/src/main.rs` `muted()`): music and sounds
 still load and play, unheard, so a missing file still fails. Do not mute in any other place.
 
-## Tests and the check before merging
+## Merging, and the check afterwards
 
-- **CI runs locally.** GitHub CI delays became a bottleneck. Fetch `origin/main`,
-  integrate it into the PR branch and check the version and changelog. Run
-  `python3 tools/check.py` from the repository root on the exact revision to merge.
-  It checks that no file is missing from git, function length, the player manual and the fast tests. Only exit 0 is green.
-  Record the local result in the PR. GitHub's CI workflow is manual only.
-- **Merge when the work is ready.** After a green local check, squash-merge the PR
-  directly into `main` with `gh pr merge <number> --squash --match-head-commit <tested-sha>`.
-  Skip the merge queue. Do not wait for GitHub CI, review or separate permission from Arnd.
-  If main advances or the PR changes, integrate the latest changes, recheck the version
-  and rerun the local check before merging.
+- **Merge first, check afterwards** (Arnd, 2026-12-29). Open a pull request and run
+  `python3 tools/merge.py <number>` from its branch. It takes the newest main in, gives the version,
+  runs the quick checks (function length, manual, histories; seconds), compiles everything, tests
+  included, and squash-merges. If another merge gets in first it starts over by itself: there is no
+  queue, no label and no number to pick. When it stops, it says what to do.
+- **Then run `python3 tools/merge.py check`** in the same checkout and leave the files alone until it
+  is done. It runs `tools/check.py` on the newest main, writes the result on that commit and, when it
+  is green, moves the branch `passed` to it. **start.bat plays `passed`**, so Arnd gets a version
+  once it has passed, and a release is made from `passed` too.
+- **When main fails**, whoever sees it fixes it or takes the change back, with another merge, before
+  other work: until then nothing new reaches Arnd. Never move `passed` by hand.
+- **Fetch by name:** `git fetch origin main`. A bare `git fetch` in a cloud session brings every branch
+  with its history, 6 GB and many minutes; `main` alone takes a second.
+- **Never ask whether to merge** and never wait for a review. Nothing runs on GitHub on push or pull
+  request.
 - **Slow runs** in an agent's own cloud container need no approval when expected to finish
   within 30 minutes. Ask first for longer runs and for runs on Arnd's PCs.
 - **A fast test finishes in 100 ms or less** (Arnd, 2026-12-11; this rule comes first). Every other
@@ -401,10 +406,10 @@ still load and play, unheard, so a missing file still fails. Do not mute in any 
   A slow suite never starts on its own.
   The limit keeps the tests from inflating. A really important test may stay over it for a good
   reason (Arnd, 2026-12-22): write `// Over budget: <reason>` in the line above its `#[test]`, and
-  the check prints it with the reason instead of failing.
+  the check prints it with the reason. Without one, a test over 100 ms gets a warning and one over
+  300 ms fails the check.
 - **Test budget: 2 minutes**, and Arnd counts the whole run. `python tools/fast_tests.py` (part
-  of the check) times every test on its own and fails any over 100 ms without a written reason, and the whole run past
-  2 minutes. Never raise either limit to fit a test: make it lighter or make it slow.
+  of the check) times every test on its own and fails when the whole run takes longer than 2 minutes. Never raise either limit to fit a test: make it lighter or make it slow.
 - **The fast tests build the game's crates at opt-level 0** (dependencies at 3) and skip the
   examples (the slow job builds them). The ci workflow, when started by hand, checks out only
   what the fast tests read (no MetaHuman files, world bible or calibration but its crates'

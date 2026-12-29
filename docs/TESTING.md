@@ -1209,8 +1209,8 @@ results usually match the PC's, just slower).
 - **Tidy up**: delete temporary folders, worktrees and throwaway saves after the run. A worktree's
   `target` folder is 5 GB and more. `start.bat` keeps the one in Arnd's own checkout small
   (`tools/tidy.ps1`): what the current game does not use goes once it is a day old.
-- Slow tests and verify runs are the slow suite: run them for your change; the check before a
-  merge (`tools/check.py`) never does (see "Tests and the check before merging" in `AGENTS.md`).
+- Slow tests and verify runs are the slow suite: run them for your change; the check after a
+  merge (`tools/check.py`) never does (see "Merging, and the check afterwards" in `AGENTS.md`).
 
 ## Portable Windows build
 
