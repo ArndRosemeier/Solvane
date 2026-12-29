@@ -890,6 +890,18 @@ everyone does. `FUZZ_SEEDS` and `FUZZ_TICKS` play more and longer (12 seeds take
 over the relay and five to ten on the server). Run it after a change to the fight, to what
 travels to guests or to the save. New state guests need goes into `facts` there.
 
+### Four friends on the real server
+
+`cargo test -p solvane_game --test real_server -- --ignored --nocapture` (about 6 minutes) starts
+`solvane --server` as a program of its own and plays on it with four friends without a picture:
+another version and a fifth player are refused, they walk, fight, travel together and apart, die,
+find their graves, leave, come back, crash, and the server is closed and started again.
+`ROUNDS` says how many stops they make. Run it before a release that friends will play together.
+
+The complete game as a guest on such a server, on this machine:
+`SOLVANE_MUTE=1 SOLVANE_COOP=visit-addr:127.0.0.1:<port> SOLVANE_PLAY=<name> SOLVANE_SAVES=<folder>`
+(the character must be there: a guest brings one).
+
 ### Temporary demo guest
 
 For a manual check in an open area set `SOLVANE_DEMO=0` and

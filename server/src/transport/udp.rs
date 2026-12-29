@@ -47,6 +47,8 @@ const RTO_MAX: Duration = Duration::from_millis(2000);
 const MAX_TRIES: u32 = 40;
 /// How long a game waits for the server to accept it.
 const CONNECT_WAIT: Duration = Duration::from_secs(10);
+/// The most of [`CONNECT_WAIT`] that one gap between two polls may use up.
+const LONGEST_STEP: Duration = Duration::from_millis(500);
 /// How often a host says to the introducer that it is still there (it
 /// forgets a game after 30 s).
 const REGISTER_EVERY: Duration = Duration::from_secs(5);
@@ -552,7 +554,12 @@ pub struct UdpLink {
     why: Option<String>,
     nonce: u64,
     accepted: bool,
-    started: Instant,
+    /// Time spent knocking, a long gap between two polls counted short.
+    waited: Duration,
+    /// When it last knocked or waited for an answer.
+    knocked_at: Option<Instant>,
+    /// Why the introducer could not be asked.
+    unasked: Option<String>,
     last_connect: Option<Instant>,
     conn: Conn,
     closed: bool,
@@ -587,6 +594,13 @@ impl UdpLink {
         Ok(link)
     }
 
+    /// The introducer could not be asked, for this reason: said too when the
+    /// addresses that were tried do not answer.
+    pub fn without_introducer(mut self, reason: String) -> Self {
+        self.unasked = Some(reason);
+        self
+    }
+
     /// Connects from `socket` (the one the introducer saw, after punching).
     pub fn over(socket: UdpSocket, server: SocketAddr) -> io::Result<Self> {
         socket.set_nonblocking(true)?;
@@ -605,7 +619,9 @@ impl UdpLink {
             why: None,
             nonce,
             accepted: false,
-            started: now,
+            waited: Duration::ZERO,
+            knocked_at: None,
+            unasked: None,
             last_connect: None,
             conn: Conn::new(now),
             closed: false,
@@ -621,8 +637,16 @@ impl UdpLink {
     /// Before the server accepts: asks the introducer, knocks at every
     /// address, and gives up after [`CONNECT_WAIT`] with why.
     fn knock(&mut self, now: Instant) {
-        if now.duration_since(self.started) > CONNECT_WAIT {
+        // Only time spent knocking counts: one long frame while the game
+        // loads (a slow graphics card) is not a host that does not answer.
+        let since = self.knocked_at.map_or(Duration::ZERO, |t| now.duration_since(t));
+        self.waited += since.min(LONGEST_STEP);
+        self.knocked_at = Some(now);
+        if self.waited > CONNECT_WAIT {
             self.closed = true;
+            let unasked = self.unasked.take().map_or(String::new(), |e| {
+                format!(" Its address on the internet could not be asked for: {e}.")
+            });
             self.why.get_or_insert_with(|| {
                 let tried: Vec<String> = self.candidates.iter().map(|a| a.to_string()).collect();
                 if tried.is_empty() {
@@ -630,7 +654,7 @@ impl UdpLink {
                 } else {
                     format!(
                         "The host did not answer at {}. Its router may not let players in: \
-                         forward its game port, or host on a machine players can reach.",
+                         forward its game port, or host on a machine players can reach.{unasked}",
                         tried.join(", ")
                     )
                 }
@@ -885,6 +909,30 @@ mod tests {
             "20 KB in 19 chunks, whole"
         );
         assert!(back.contains(&Heard::Datagram(vec![7, 7])));
+    }
+
+    #[test]
+    fn a_long_frame_while_loading_is_not_a_silent_host() {
+        // Nobody answers here: a socket that never reads.
+        let silent = UdpSocket::bind("127.0.0.1:0").unwrap();
+        let mut link = UdpLink::find("AB12", None, vec![silent.local_addr().unwrap()])
+            .unwrap()
+            .without_introducer("no network".into());
+        // The first frame comes 40 s after the link was made, the next 40 s later.
+        let mut now = Instant::now() + Duration::from_secs(40);
+        link.knock(now);
+        assert!(!link.closed && link.last_connect == Some(now), "it knocks first");
+        now += Duration::from_secs(40);
+        link.knock(now);
+        assert!(!link.closed, "two long frames are not ten seconds of knocking");
+        // A host that really is silent is given up after the usual wait.
+        for _ in 0..100 {
+            now += Duration::from_millis(100);
+            link.knock(now);
+        }
+        assert!(link.closed);
+        let why = link.why.unwrap();
+        assert!(why.contains("did not answer") && why.contains("no network"), "{why}");
     }
 
     #[test]
