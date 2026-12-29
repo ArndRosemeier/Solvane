@@ -7,6 +7,7 @@
 use super::Pos;
 use solvane_areas::continent::Continent;
 use solvane_areas::life::{open_walk, LifeLand};
+use solvane_areas::places::on_any_farmland;
 use solvane_areas::world::WorldMap;
 use solvane_base::flat::{self, Frame};
 use solvane_rules::happenings::{EventsFile, Way};
@@ -23,6 +24,12 @@ const CROSSES: i32 = 2;
 /// are up to fifty camps to a square kilometre: it cannot shun them all.)
 const CAMP_GAP_M: [f32; 2] = [26.0, 60.0];
 const POCKET_GAP_M: [f32; 2] = [14.0, 45.0];
+/// The outermost beasts walk this far beside the middle of the column.
+const HALF_M: f32 = 24.0;
+/// The middle of it keeps this far from all the land a town or a village works:
+/// its farmsteads, paddocks and strips lie far outside the houses
+/// (`settlement_farm_clearance`), and a herd is not to walk through any of it.
+const FARMS_GAP_M: f32 = HALF_M + 20.0;
 /// What it costs to walk right at the first of these.
 const CROWDED: f32 = 6.0;
 /// A herd's way keeps this far from every player as it sets out.
@@ -69,7 +76,9 @@ impl Country<'_> {
             let far = |p: &Pos| (0..=4).all(|i| flat::dist(*p, start.at(i as f32 * 0.25 * def.strung_m)) >= def.starts_m);
             // It bends as the land has it, but never right over somebody.
             let past = |p: &Pos| (0..=(start.long() / LANE_M) as usize).all(|i| flat::dist(*p, start.at(i as f32 * LANE_M)) > ROOM_M);
-            let good = start.long() >= def.way_m[0] * 0.95 && players.iter().all(|p| far(p) && past(p)) && self.walks(&start);
+            let good = start.long() >= def.way_m[0] * 0.95 && players.iter().all(|p| far(p) && past(p))
+                && self.walks(&start)
+                && self.off_farms(&start);
             good.then_some(way)
         })
     }
@@ -105,6 +114,16 @@ impl Country<'_> {
     /// No scarp and no gully lies across it, corners cut and all.
     fn walks(&self, way: &Way) -> bool {
         self.climbs((way.long() / STRIDE_M) as usize, |s| way.at(s as f32 * STRIDE_M))
+    }
+
+    /// Nowhere along it does the column reach a field, a paddock or a wall
+    /// round one, between the points of the lattice either.
+    fn off_farms(&self, way: &Way) -> bool {
+        let c = self.continent;
+        (0..=(way.long() / STRIDE_M) as usize).map(|i| i as f32 * STRIDE_M).all(|s| {
+            !on_any_farmland(c, way.at(s), FARMS_GAP_M)
+                && [-HALF_M, -HALF_M * 0.5, HALF_M * 0.5, HALF_M].iter().all(|&side| !field(c, way.beside(s, side)))
+        })
     }
 
     /// None lies between two points of the lattice either, which are
@@ -243,6 +262,7 @@ impl Country<'_> {
         if !self.events.allowed(x, z)
             || !open_walk(c, p, None)
             || c.rock_at(x, z).is_some()
+            || by_farms(c, p)
         {
             return f32::INFINITY;
         }
@@ -257,6 +277,19 @@ fn crowded(off: f32, [never, shy]: [f32; 2]) -> f32 {
         return f32::INFINITY;
     }
     CROWDED * ((shy - off) / (shy - never)).max(0.0)
+}
+
+/// Whether a column with its middle at `p` comes to land that somebody works:
+/// all of a town's, or a field out in the country with its walls and hedges.
+fn by_farms(c: &Continent, p: [f32; 2]) -> bool {
+    let beside = |k: usize| Frame::new(p, k as f32 * 45.0).to_world([0.0, HALF_M]);
+    on_any_farmland(c, p, FARMS_GAP_M) || field(c, p) || (0..8).any(|k| field(c, beside(k)))
+}
+
+/// Whether `p` lies in a field out in the country, or on the strip with its
+/// wall or hedge.
+fn field(c: &Continent, [x, z]: [f32; 2]) -> bool {
+    c.is_farmland(x, z) || c.patch_at(x, z).is_some_and(|a| a.in_field(x, z))
 }
 
 /// How far `p` is from the edge of the nearest pocket of the land, as far as
@@ -342,6 +375,59 @@ fn herds_find_their_way_over_the_real_land() {
     }
     println!("{found} of {tried} places have a way for a herd");
     assert!(found * 2 >= tried, "{found} of {tried} places have a way for a herd");
+}
+
+/// Whoever is near a town or a village sees the herd go past it: no beast
+/// comes to a house, a paddock or a field, the farmsteads far out included.
+#[test]
+#[ignore = "slow: shapes the whole continent and plans its towns"]
+fn no_herd_walks_through_a_village_or_its_farms() {
+    use engine::settlement::geom2::point_in_poly;
+    let area = crate::land::game_area().unwrap();
+    let continent = crate::land::game_continent(&solvane_base::repo::data(), area.clone(), 8.).unwrap();
+    let continent = std::sync::Arc::new(continent);
+    let land = crate::ambient::CritterLand { area, continent: continent.clone() };
+    let towns = crate::towns::MapTowns::new(continent.clone());
+    let events = &solvane_rules::test_rules().events;
+    let country = Country { continent: &continent, land: &land, camps: &[], events };
+    let plans: Vec<_> = (continent.map.places.iter())
+        .filter(|p| p.kind == "settlement" && country.crosses(p.at))
+        .filter_map(|p| Some((p, towns.plan_of(&p.id)?)))
+        .collect();
+    let (mut rng, mut found, mut wrong) = (Rng::new(5), 0, vec![]);
+    for (place, _) in &plans {
+        let mut here = 0;
+        for k in 0..12 {
+            let out = place.footprint_m.unwrap() + 200.0 + 150.0 * (k % 4) as f32;
+            let [x, z] = Frame::new(place.at, k as f32 * 30.0).to_world([0.0, out]);
+            let Some(way) = country.way(&[[x, continent.height(x, z), z]], &mut rng) else {
+                continue;
+            };
+            here += 1;
+            let way = Way::new(&way);
+            let trod = (0..way.long() as usize / 6).flat_map(|s| [-22.0, 0.0, 22.0].map(|side| way.beside(s as f32 * 6.0, side)));
+            let trod: Vec<_> = trod.collect();
+            for (near, town) in &plans {
+                let plan = &town.plan;
+                let house = |p: [f32; 2]| plan.buildings.iter().any(|b| flat::dist(p, [b.cx as f32, b.cz as f32]) < 25.0);
+                let farmed = |[x, z]: [f32; 2]| {
+                    let farms = &plan.farmland;
+                    let mut worked = farms.paddocks.iter().map(|p| &p.poly).chain(farms.fields.iter().map(|f| &f.poly));
+                    worked.any(|poly| point_in_poly(poly, x.into(), z.into()))
+                };
+                if let Some(p) = trod.iter().find(|&&p| house(p) || farmed(p)) {
+                    wrong.push(format!("from {x:.0},{z:.0} through {} at {p:.0?}", near.id));
+                }
+            }
+            if let Some(p) = trod.iter().find(|&&[x, z]| continent.is_farmland(x, z)) {
+                wrong.push(format!("from {x:.0},{z:.0} over a field at {p:.0?}"));
+            }
+        }
+        println!("{}: {here} of 12 places round it see a herd", place.id);
+        found += here;
+    }
+    assert!(wrong.is_empty(), "{} of {found} herds walk\n{}", wrong.len(), wrong.join("\n"));
+    assert!(found >= plans.len(), "only {found} herds round {} towns", plans.len());
 }
 
 /// Whoever stands on a coast with deep water before it can see whales pass,

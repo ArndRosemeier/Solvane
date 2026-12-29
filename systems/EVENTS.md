@@ -57,7 +57,9 @@ long and passes 70 to 200 m from a player. It takes 40 minutes, walking and graz
 where it arrives until nobody looks.
 
 The host finds the way (`game/src/host_herd.rs`): the cheapest line over a lattice laid along a heading, round woods,
-water, steep ground, camps, pockets and everything of a place. It travels with the event (`Happening::way`). Where
+water, steep ground, camps, pockets and everything of a place. It keeps the width of the column and some room off all
+the land a settlement works (farmsteads, paddocks and strips reach 350 to 560 m beyond the houses) and off the walled and
+hedged fields in the country (`by_farms`). It travels with the event (`Happening::way`). Where
 every beast is follows from the way and the world clock (`Herd::stride`, `rules/src/happenings/herd.rs`), so no seat
 has to be told. `game/src/events/herd.rs` gives them their bodies (Engine crowds, one for every coat), dust and
 hooves. They step aside for whoever walks among them; they are no creatures of the fight and cannot be hurt.
