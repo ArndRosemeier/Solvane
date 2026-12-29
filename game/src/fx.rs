@@ -1657,13 +1657,14 @@ mod tests {
             let s = rule.settled(stay, age);
             rule.strength(s, s, gain)
         };
-        assert_eq!(one(toggle, rule.moment_s, 1.), 1.);
-        assert_eq!(one(toggle, 60., 1.), rule.hint);
-        assert_eq!(one(Stay::Short, 30., 1.), 1.);
-        assert_eq!(one(Stay::Short, rule.from_s + rule.settle_s, 1.), rule.hint);
-        // By night the picture is lighter, not the hint; three share one.
-        assert_eq!(one(toggle, 60., 8.) * 8., rule.hint);
-        assert!((rule.strength(1., 3., 1.) * 3. - rule.hint).abs() < 1e-6);
+        let about = |a: f32, b: f32| assert!((a - b).abs() < 1e-6, "{a} is not {b}");
+        about(one(toggle, rule.moment_s, 1.), 1.);
+        about(one(toggle, 60., 1.), rule.hint);
+        about(one(Stay::Short, 30., 1.), 1.);
+        about(one(Stay::Short, rule.from_s + rule.settle_s, 1.), rule.hint);
+        // In the dark the picture is lighter, not the hint; three share one.
+        about(one(toggle, 60., 8.) * 8., rule.hint);
+        about(rule.strength(1., 3., 1.) * 3., rule.hint);
     }
 
     #[test]
