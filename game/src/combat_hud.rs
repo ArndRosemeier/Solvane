@@ -2,7 +2,7 @@
 //! alpha M3): the player's portrait with health and mana crescents and zeal
 //! pips, the party frames under it, the target frame (con colour, level and
 //! rank, cast bar, target of target, a pointer on its portrait's rim towards
-//! it: the minimap is the compass), buffs top right, the ability
+//! it: the minimap is the compass), buffs left of the minimap, the ability
 //! arc with cooldown frost and the cast bar, the bags button, the combat log,
 //! the place name on arrival and refusals. Drawn from the view model
 //! ([`HudInput`]); answers with [`HudOut`].
@@ -184,6 +184,47 @@ impl Portraits {
 /// The target frame's centre height, design units: high, its portrait (with the
 /// pointer standing out of it) just under the top bar's keys (Arnd, 2026-12-19).
 pub const TARGET_Y: f32 = 96.0;
+
+/// The player's buffs: the first beside the minimap, each further one to its
+/// left, and a new row below before they reach the target frame. A new buff
+/// moves none of the others.
+struct BuffRows {
+    first: Pos2,
+    per_row: usize,
+}
+
+impl BuffRows {
+    const STEP: f32 = 72.0;
+    const ROW: f32 = 78.0;
+    /// How far a buff's glow and its time reach from its middle.
+    const REACH: f32 = 39.0;
+
+    fn of(width: f32) -> BuffRows {
+        let first = pos2(width - crate::world_map::MINIMAP_LEFT - Self::REACH, 52.0);
+        let target_end = width * 0.5 + 172.0;
+        let more = ((first.x - Self::REACH - target_end) / Self::STEP).max(0.0);
+        BuffRows { first, per_row: 1 + more as usize }
+    }
+
+    fn row(&self, row: usize) -> Pos2 {
+        self.first + vec2(0.0, row as f32 * Self::ROW)
+    }
+
+    /// Draws them; what is hovered or clicked counts through all rows.
+    fn draw(&self, ui: &SkinUi<'_>, buffs: &[Buff]) -> BuffsHit {
+        let mut all = BuffsHit::default();
+        for (row, some) in buffs.chunks(self.per_row).enumerate() {
+            let hit = ui.buffs_hit(("buffs", row), self.row(row), -Self::STEP, some);
+            let of_all = |i: usize| row * self.per_row + i;
+            if let Some(i) = hit.hovered {
+                all.hovered = Some(of_all(i));
+                all.hovered_at = hit.hovered_at;
+            }
+            all.clicked = all.clicked.or(hit.clicked.map(of_all));
+        }
+        all
+    }
+}
 
 /// The experience bar: centred under the ability arc, in design units.
 const XP_BAR_Y: f32 = 884.0;
@@ -943,9 +984,8 @@ impl CombatHud {
         }
     }
 
-    /// Buffs and debuffs, top right, with their tooltips.
+    /// Buffs and debuffs, left of the minimap (`BuffRows`), with their tooltips.
     fn draw_buffs(v: &CombatView, buff_icons: &Vec<String>, walk_key: &str, ui: &SkinUi<'_>, out: &mut HudOut) {
-        // Buffs and debuffs, top right.
         let buffs: Vec<Buff> = v
             .buffs
             .iter()
@@ -959,12 +999,7 @@ impl CombatHud {
             })
             .collect();
         if !buffs.is_empty() {
-            let hit = ui.buffs_hit(
-                "buffs",
-                ui.at(Anchor::TopRight, vec2(250.0, 52.0)),
-                72.0,
-                &buffs,
-            );
+            let hit = BuffRows::of(ui.size().x).draw(ui, &buffs);
             // A click ends one's own buff (invisibility before a pull, a
             // song); a foe's debuff stays. The tooltip says which.
             out.cancel_buff = hit.clicked.filter(|i| v.buffs[*i].can_end);
@@ -1390,7 +1425,7 @@ mod tests {
             let hud = [
                 ("player", at(0., 0., 214., 250.)),
                 ("target", at(mid - 172., 68., mid + 172., TARGET_Y + 180.)),
-                ("minimap", at(width - 246., 0., width, 280.)),
+                ("minimap", at(width - crate::world_map::MINIMAP_LEFT, 0., width, 280.)),
                 ("hotbar", at(mid - 330., 730., mid + 330., 900.)),
                 ("log", at(24., LOG_TOP, 384., 876.)),
             ];
@@ -1411,6 +1446,19 @@ mod tests {
                 }
             }
             assert!(!loot.intersects(pet), "loot over the pet at {width}");
+        }
+    }
+
+    #[test]
+    fn buffs_stand_left_of_the_minimap_and_clear_of_the_target() {
+        for width in [1200., 1440., 1600., 2100.] {
+            let rows = BuffRows::of(width);
+            assert!(rows.per_row >= 2, "{} at {width}", rows.per_row);
+            assert!(rows.first.x + BuffRows::REACH <= width - crate::world_map::MINIMAP_LEFT);
+            let last = rows.first.x - (rows.per_row - 1) as f32 * BuffRows::STEP;
+            assert!(last - BuffRows::REACH >= width * 0.5 + 172., "over the target at {width}");
+            // Three rows end above the lowest place of the loot window.
+            assert!(rows.row(2).y + 45. < 284.);
         }
     }
 
