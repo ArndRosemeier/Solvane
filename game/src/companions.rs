@@ -484,6 +484,7 @@ mod tests {
             name: "Bram".into(),
             entity: Some(EntityId::from_raw(1)),
             feet: Vec3::ZERO,
+            seen: Vec3::ZERO,
             yaw_deg: 32.,
             town: "valenport".into(),
         }

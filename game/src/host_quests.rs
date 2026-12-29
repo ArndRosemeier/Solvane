@@ -1042,7 +1042,7 @@ mod tests {
         )).unwrap();
         let givers = [Giver {
             id: "boro_rivet".into(), name: "Boro Rivet".into(), entity: None,
-            feet: [-160., 0., 0.].into(), yaw_deg: 0., town: "cinderwick".into(),
+            feet: [-160., 0., 0.].into(), seen: [-160., 0., 0.].into(), yaw_deg: 0., town: "cinderwick".into(),
         }];
         let mut view = Compass {
             host: &h, floor: None, givers: &givers, feet: [0.; 3], yaw: 0.,

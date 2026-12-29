@@ -201,7 +201,7 @@ impl QuestUi {
             let head = world
                 .bone_transform(entity, "head")
                 .map(|m| m.w_axis.truncate())
-                .unwrap_or(g.feet + Vec3::Y * 1.65);
+                .unwrap_or(g.seen + Vec3::Y * 1.65);
             // Depth testing hides the sign itself. Also hide it above a low
             // roof or wall when the person underneath is out of sight.
             if now >= actor.recheck {
@@ -213,8 +213,8 @@ impl QuestUi {
             if !actor.visible {
                 continue;
             }
-            let mut center = g.feet;
-            center.y = head.y.max(g.feet.y + 1.66) + 1.02 + distance * 0.023;
+            let mut center = g.seen;
+            center.y = head.y.max(g.seen.y + 1.66) + 1.02 + distance * 0.023;
             let anchor = Place {
                 position: center,
                 scale: (0.50 + distance * 0.017).min(1.3),

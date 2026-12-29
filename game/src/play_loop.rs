@@ -2230,6 +2230,13 @@ impl PlayLoop {
             folk.tick(world, &near_towns, towns.vram_pressure(), &|x, z| {
                 continent.height(x, z)
             })?;
+            folk.perform(world, &solvane_game::townsfolk::gesture::Onlooker {
+                dt: if frozen { 0. } else { frame.dt },
+                now_s: clock_s,
+                feet: Some(feet),
+                talks_to: self.quest_ui.talking_to(),
+                quests: host.player(who).map(|p| &p.kit.quests),
+            })?;
             // A drawn town's watch: its guards join the host's world once
             // (a guest's host has them already) and sleep while nobody is near.
             for w in folk.take_watches() {
