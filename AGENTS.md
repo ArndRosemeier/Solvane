@@ -393,11 +393,13 @@ still load and play, unheard, so a missing file still fails. Do not mute in any 
   runs the quick checks (function length, manual, histories; seconds), compiles everything, tests
   included, and squash-merges. If another merge gets in first it starts over by itself: there is no
   queue, no label and no number to pick. When it stops, it says what to do.
-- **Then run `python3 tools/merge.py check`** in the same checkout and leave the files alone until it
-  is done. It runs `tools/check.py` on the newest main and, when it is green, moves the branch
-  `passed` to it. **start.bat plays `passed`**, so Arnd gets a version
-  once it has passed, and a release is made from `passed` too. Its last step starts the game
-  (`tools/starts.py`: a new character's world, loaded without a window).
+- **Then run `python3 tools/merge.py check`**, in the background if you have more to do. Arnd's server
+  runs `tools/check.py` on every new main and moves the branch `passed` to it when it is green
+  ([tools/builder](tools/builder/README.md)); the command waits for its word and prints what failed.
+  When the server does not answer it says so and checks in your checkout: commit first then, and leave
+  the files alone until it is done (`check --here` does that at once). **start.bat plays `passed`**, so
+  Arnd gets a version once it has passed, and a release is made from `passed` too. The last step of the
+  check starts the game (`tools/starts.py`: a new character's world, loaded without a window).
 - **When main fails**, whoever sees it fixes it or takes the change back, with another merge, before
   other work: until then nothing new reaches Arnd. Never move `passed` by hand.
 - **Fetch by name:** `git fetch origin main`. A bare `git fetch` in a cloud session brings every branch

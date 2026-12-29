@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """The check of main, after a merge (Arnd, 2026-12-29: merge first, check afterwards).
 
-Tests run where the work is done, not on GitHub (Arnd, 2026-12-17). `python tools/merge.py check`
-runs this on the newest main and marks it when it is green; start.bat plays the last version that
-passed. It runs on a branch just as well.
+Nothing runs on GitHub (Arnd, 2026-12-17). Arnd's server runs this on every new main and marks it
+when it is green (tools/builder; `python tools/merge.py check` waits for that, or runs it itself);
+start.bat plays the last version that passed. It runs on a branch just as well.
 
     python3 tools/check.py             # everything: the quick checks, the fast tests, a start of the game
     python3 tools/check.py --compiles  # what a merge waits for: the quick checks, and does it compile

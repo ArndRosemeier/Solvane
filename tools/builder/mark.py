@@ -31,7 +31,12 @@ def tell(token: str, repo: str, found: dict) -> None:
         raise ValueError(f"no verdict: {sha!r} {state!r}")
     if ask(token, "GET", f"{repo}/compare/main...{sha}")["status"] not in ("identical", "behind"):
         raise ValueError(f"{sha} is not on main")
-    ask(token, "POST", f"{repo}/statuses/{sha}", state=state, context="builder", description=str(found["text"])[:140])
+    said = {"state": state, "description": str(found["text"])[:140]}
+    there = [t for t in ask(token, "GET", f"{repo}/commits/{sha}/status")["statuses"] if t["context"] == "builder"]
+    if not there or any(there[0][k] != said[k] for k in said):  # not told yet, in a life before this one
+        if state == "failure":  # before the status, so that whoever waits for that finds it
+            ask(token, "POST", f"{repo}/commits/{sha}/comments", body=f"The check of main failed: {found['text']}\n\n````\n{found['log']}\n````")
+        ask(token, "POST", f"{repo}/statuses/{sha}", context="builder", **said)
     if state == "success":
         try:  # never forced: GitHub refuses to move it back
             ask(token, "PATCH", f"{repo}/git/refs/heads/passed", sha=sha, force=False)
@@ -42,19 +47,23 @@ def tell(token: str, repo: str, found: dict) -> None:
 
 
 def main() -> None:
-    token = Path(os.environ["GITHUB_TOKEN_FILE"]).read_text().strip()
     told: dict[str, tuple] = {}
+    silent = False
     while True:
-        for repo in REPOS:
+        # Read anew each time: the token may come, or be replaced, while this runs.
+        token = Path(os.environ["GITHUB_TOKEN_FILE"]).read_text().strip()
+        if not token and not silent:
+            print("no token yet: README.md says where it goes", flush=True)
+        silent = not token
+        for file in RESULTS.glob("*.json") if token else []:
             try:
-                found = json.loads((RESULTS / f"{repo}.json").read_text())
-                if told.get(repo) != (found["sha"], found["state"]):
-                    tell(token, repo, found)
-                    told[repo] = (found["sha"], found["state"])
-            except FileNotFoundError:
-                pass
+                found = json.loads(file.read_text())
+                now = (found["state"], found["text"])
+                if found["repo"] in REPOS and told.get(file.name) != now:
+                    tell(token, found["repo"], found)
+                    told[file.name] = now
             except (OSError, ValueError, KeyError) as why:  # said, and tried again
-                print(f"{repo}: {why}", flush=True)
+                print(f"{file.name}: {why}", flush=True)
                 time.sleep(30)
         time.sleep(5)
 
