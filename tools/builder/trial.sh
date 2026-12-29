@@ -27,8 +27,8 @@ step() { # step <what> <folder> <command...>
 }
 
 echo "trial: $(nproc) cores seen, $CARGO_BUILD_JOBS compilers at once, $(date -u +%FT%TZ)"
-step "tools and Rust" "$work" bash -c 'apt-get update -qq && apt-get install -y -qq git python3 build-essential pkg-config libasound2-dev libudev-dev clang lld &&
-    curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal -c clippy -c rustfmt' || exit 1
+step "tools and Rust" "$work" bash -o pipefail -c 'apt-get update -qq && apt-get install -y -qq git python3 build-essential pkg-config libasound2-dev libudev-dev clang lld &&
+    curl -fsSL https://static.rust-lang.org/rustup/rustup-init.sh | sh -s -- -y --profile minimal --default-toolchain 1.100.1 -c clippy -c rustfmt' || exit 1
 export PATH="$HOME/.cargo/bin:$PATH"
 
 if [ "${ONLY:-engine}" = engine ]; then
@@ -45,9 +45,9 @@ if [ "${ONLY:-solvane}" = solvane ]; then
     step "Solvane: download" "$work" bash -c 'git clone -q --filter=blob:none --single-branch --no-checkout https://github.com/ArndRosemeier/Solvane && cd Solvane &&
         git sparse-checkout set --no-cone "/*" "!/assets/metahuman/" "!/calibration/" "/calibration/*/Cargo.toml" "/calibration/*/src/" && git checkout -q main' &&
     step "Solvane: compiles, from nothing" Solvane python3 -B tools/check.py --compiles &&
-    step "Solvane: whole check, from nothing" Solvane python3 -B tools/check.py &&
+    step "Solvane: tests, from nothing" Solvane python3 -B tools/fast_tests.py &&
     echo '// trial' >>Solvane/game/src/lib.rs &&
     step "Solvane: compiles, after a small change" Solvane python3 -B tools/check.py --compiles &&
-    step "Solvane: whole check, after a small change" Solvane python3 -B tools/check.py
+    step "Solvane: tests, after a small change" Solvane python3 -B tools/fast_tests.py
 fi
 echo; echo "trial: done. The result:"; cat "$work/result.txt"

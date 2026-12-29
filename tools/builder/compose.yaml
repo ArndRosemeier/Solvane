@@ -1,0 +1,41 @@
+# Two small programs that keep `passed` up to date (README.md). `builder` compiles and tests and
+# knows no secret; `marker` holds the GitHub token and runs nothing it downloads.
+name: solvane-builder
+services:
+  builder:
+    build: .
+    init: true
+    restart: unless-stopped
+    environment:
+      CARGO_BUILD_JOBS: "8"
+    volumes: [work:/work, results:/results]
+    # What else runs on the machine goes first: a build gets the processor time nobody wants, and
+    # when it needs more memory than this, only the build is stopped.
+    cpus: 10
+    cpu_shares: 128
+    mem_limit: 12g
+    memswap_limit: 12g
+    pids_limit: 4096
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: { options: { max-size: 10m, max-file: "3" } }
+  marker:
+    build: .
+    init: true
+    restart: unless-stopped
+    command: ["python3", "-u", "/builder/mark.py"]
+    environment:
+      GITHUB_TOKEN_FILE: /run/secrets/github_token
+    secrets: [github_token]
+    volumes: [results:/results:ro]
+    mem_limit: 128m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: { options: { max-size: 1m, max-file: "2" } }
+secrets:
+  github_token:
+    file: ./github_token
+volumes:
+  work:
+  results:
