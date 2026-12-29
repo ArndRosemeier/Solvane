@@ -3,13 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Experience for a kill depends on its level as it did before 1.040 again: a stronger foe pays clearly more, a weaker
-  one clearly less. Level differences in the fight itself stay gentle.
-- **Charm** holds weaker creatures as long as it used to: two minutes one level below you, five minutes three below,
-  for good from four below.
-
 ## 1.041 (2026-12-29)
 
 - The palace household now has conversation pins on the map, and Mirror Shackles has
