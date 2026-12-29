@@ -453,13 +453,8 @@ impl TradeUi {
                 colour,
             );
             let (what, colour) = row_note(w);
-            ui.label_colored(
-                pos2(cell.max.x + 14.0, rect.min.y + 34.0),
-                Align2::LEFT_TOP,
-                &what,
-                "quiet",
-                ui.skin().color(colour),
-            );
+            let at = pos2(cell.max.x + 14.0, rect.min.y + 34.0);
+            ui.label_colored(at, Align2::LEFT_TOP, &what, "quiet", ui.skin().color(colour));
             coins(
                 ui,
                 pos2(rect.max.x - 14.0, rect.center().y),
