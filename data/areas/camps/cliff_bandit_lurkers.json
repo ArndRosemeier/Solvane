@@ -8,13 +8,20 @@
       "creature": "cliff_bandit_cutthroat",
       "count": [
         1,
-        2
+        1
       ]
     },
     {
       "creature": "cliff_bandit_bowman",
       "count": [
         1,
+        1
+      ]
+    },
+    {
+      "creature": "cliff_bandit_shield_bearer",
+      "count": [
+        0,
         1
       ]
     }

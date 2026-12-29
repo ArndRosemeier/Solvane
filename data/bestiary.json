@@ -851,11 +851,12 @@
     {"id": "silt_ooze", "name": "Silt ooze", "family": "ooze", "levels": [6, 10], "rank": "standard", "where": ["undercroft_cisterns", "underways"], "note": "What settles in a tank nobody has emptied for four hundred years."},
     {"id": "drowned_burgher", "name": "Drowned burgher", "family": "spectral", "levels": [7, 12], "rank": "standard", "where": ["undercroft_cisterns"], "note": "The people of the lower ward. They went back for their things when the water came in."},
     {"id": "undercroft_smuggler", "name": "Undercroft smuggler", "family": "humanoid", "levels": [8, 12], "rank": "standard", "where": ["undercroft_cisterns"], "faction": "cliff_bandits", "note": "Mags’s crew. They pay no duty and leave no witnesses."},
+    {"id": "undercroft_sawbones", "name": "Undercroft sawbones", "family": "humanoid_cleanser", "levels": [8, 12], "rank": "standard", "where": ["undercroft_cisterns"], "faction": "cliff_bandits", "note": "Patches up the smugglers with rum and river water. Uses the mallet to put them to sleep first."},
     {"id": "undercroft_lookout", "name": "Undercroft lookout", "family": "humanoid_archer", "levels": [8, 12], "rank": "standard", "where": ["undercroft_cisterns"], "faction": "cliff_bandits", "note": "Knows the sound of every boot in the lower ward."},
     {"id": "ossuary_warden", "name": "Ossuary warden", "family": "skeleton", "levels": [10, 13], "rank": "standard", "where": ["undercroft_cisterns", "underways"], "note": "Sworn to keep the bones of Valenport in order. Yours are out of order."},
     {"id": "quarry_driver", "name": "Blood-Fang slave-driver", "family": "humanoid", "levels": [18, 22], "rank": "standard", "where": ["quarry_of_ur_korrath"], "faction": "blood_fang_exiles", "note": "Counts thralls down and forgets to count them up."},
     {"id": "quarry_slinger", "name": "Blood-Fang bench-watcher", "family": "humanoid_archer", "levels": [18, 22], "rank": "standard", "where": ["quarry_of_ur_korrath"], "faction": "blood_fang_exiles", "note": "Shoots along the benches, where nobody has anywhere to go."},
-    {"id": "quarry_hexer", "name": "Blood-Fang rune-breaker", "family": "humanoid_caster", "levels": [18, 22], "rank": "standard", "where": ["quarry_of_ur_korrath"], "faction": "blood_fang_exiles", "note": "Prises the bronze out of the giants’ script to see what happens. Something does."},
+    {"id": "quarry_hexer", "name": "Blood-Fang rune-breaker", "family": "humanoid_hexer", "levels": [18, 22], "rank": "standard", "where": ["quarry_of_ur_korrath"], "faction": "blood_fang_exiles", "note": "Prises the bronze out of the giants’ script to see what happens. Something does."},
     {"id": "walking_rubble", "name": "Walking rubble", "family": "construct", "levels": [20, 23], "rank": "standard", "where": ["quarry_of_ur_korrath", "underways"], "note": "Spoil from the last stone. It is still trying to be useful."},
     {"id": "grey_basilisk", "name": "Grey basilisk", "family": "basilisk", "levels": [21, 24], "rank": "standard", "where": ["quarry_of_ur_korrath"], "note": "Pale from living under the hill. The eyes work."},
     {"id": "reef_crab", "name": "Reef crab", "family": "crawler", "levels": [3, 3], "rank": "standard", "where": ["cinderwick_the_brass_quays"], "seabed": true, "note": "The green shells east of the wreck are hard with generations of copper salts."},
@@ -1779,7 +1780,7 @@
     {
       "id": "drath_shadow_binder",
       "name": "House Drath shadow-binder",
-      "family": "humanoid_caster",
+      "family": "humanoid_hexer",
       "levels": [
         28,
         36
@@ -1932,7 +1933,7 @@
     {
       "id": "vanguard_shieldbearer",
       "name": "Vanguard shield-bearer",
-      "family": "humanoid",
+      "family": "humanoid_shield_bearer",
       "levels": [
         36,
         50
@@ -1973,6 +1974,21 @@
       ],
       "faction": "vanguard_of_solkara",
       "note": "Keeps the ranks on their feet (fronts.json)."
+    },
+    {
+      "id": "vanguard_ash_washer",
+      "name": "Vanguard ash-washer",
+      "family": "humanoid_cleanser",
+      "levels": [
+        36,
+        50
+      ],
+      "rank": "standard",
+      "where": [
+        "the_sundered_coast_shattered_shoals"
+      ],
+      "faction": "vanguard_of_solkara",
+      "note": "Washes naga venom out of the front rank with warm ash and hard words (fronts.json)."
     },
     {
       "id": "vanguard_captain",
@@ -2355,6 +2371,23 @@
       "note": "Sings the ranks back onto their feet (fronts.json)."
     },
     {
+      "id": "thane_war_drummer",
+      "name": "War-drummer of the Thanes",
+      "family": "humanoid_drummer",
+      "levels": [
+        44,
+        60
+      ],
+      "rank": "standard",
+      "where": [
+        "the_glacial_spine_rune_road",
+        "the_sundered_fjord",
+        "the_aurora_peaks_crown_rim"
+      ],
+      "faction": "stoneborn_thanes",
+      "note": "A giantkin with a drum made from somebody's door (fronts.json)."
+    },
+    {
       "id": "war_thane",
       "name": "Thane of the Flats",
       "family": "giant",
@@ -2587,6 +2620,22 @@
         "cinderwick_the_brass_quays"
       ],
       "faction": "cliff_bandits"
+    },
+    {
+      "id": "cliff_bandit_shield_bearer",
+      "name": "Cliff-Bandit shield-bearer",
+      "family": "humanoid_shield_bearer",
+      "levels": [
+        2,
+        10
+      ],
+      "rank": "standard",
+      "where": [
+        "suncoast_downs",
+        "cinderwick_the_brass_quays"
+      ],
+      "faction": "cliff_bandits",
+      "note": "Walks in front and holds a stolen shield over the others. Asks for a bigger share every time."
     },
     {
       "id": "cliff_bandit_bowman",
@@ -2840,6 +2889,21 @@
       "faction": "red_briar_highwaymen"
     },
     {
+      "id": "red_briar_balladeer",
+      "name": "Red-Briar balladeer",
+      "family": "humanoid_chanter",
+      "levels": [
+        13,
+        18
+      ],
+      "rank": "standard",
+      "where": [
+        "the_amber_riverlands"
+      ],
+      "faction": "red_briar_highwaymen",
+      "note": "Sings of the captain's great deeds, most of which took place at an inn. The songs leave their victims out of breath."
+    },
+    {
       "id": "red_briar_captain",
       "name": "Red-Briar captain",
       "family": "humanoid",
@@ -2901,6 +2965,22 @@
       "faction": "iron_tusk_clans"
     },
     {
+      "id": "iron_tusk_war_drummer",
+      "name": "Iron Tusk war-drummer",
+      "family": "humanoid_drummer",
+      "levels": [
+        4,
+        20
+      ],
+      "rank": "standard",
+      "where": [
+        "grom_vash_the_red_crags",
+        "the_eastern_bloodsteppe"
+      ],
+      "faction": "iron_tusk_clans",
+      "note": "Beats the pace of the charge. The outriders swing faster while the drum goes."
+    },
+    {
       "id": "blood_fang_raider",
       "name": "Blood-Fang raider",
       "family": "humanoid",
@@ -2915,6 +2995,22 @@
       ],
       "faction": "blood_fang_exiles",
       "note": "Exiled orc raiders: the orc starters' first humanoid foes."
+    },
+    {
+      "id": "blood_fang_jawbreaker",
+      "name": "Blood-Fang jawbreaker",
+      "family": "humanoid_spell_breaker",
+      "levels": [
+        4,
+        20
+      ],
+      "rank": "standard",
+      "where": [
+        "grom_vash_the_red_crags",
+        "the_eastern_bloodsteppe"
+      ],
+      "faction": "blood_fang_exiles",
+      "note": "Has one idea about magic, and it is to hit it in the mouth before it finishes talking."
     },
     {
       "id": "blood_fang_bowman",
@@ -3482,8 +3578,10 @@
     {"id": "thornwall_pallbearer", "name": "Thornwall pallbearer", "family": "spectral", "levels": [18, 20], "rank": "standard", "where": ["thornwall_estate"], "faction": "ossuary_court", "note": "Four of them carried an empty coffin to an open tomb, and are carrying it still."},
     {"id": "drowned_villager", "name": "Drowned villager", "family": "spectral", "levels": [16, 24], "rank": "standard", "where": ["duskhollow_fen", "thornwall_estate", "underways"], "note": "The cursed dead of Vane's Crossing, pale shades standing in the flood at their own doors (bible 03); the spectral wraith's body."},
     {"id": "dawnwarden_inquisitor", "name": "Dawnwarden inquisitor", "family": "humanoid", "levels": [16, 34], "rank": "standard", "where": ["duskhollow_fen", "the_ashen_marches"], "faction": "dawnwarden_inquisitors", "note": "Witch-hunter knight of the watch-camp at Hanging-Tree Crossroads."},
+    {"id": "dawnwarden_spell_breaker", "name": "Dawnwarden spell-breaker", "family": "humanoid_spell_breaker", "levels": [16, 34], "rank": "standard", "where": ["duskhollow_fen", "the_ashen_marches"], "faction": "dawnwarden_inquisitors", "note": "Trained to end a witch's sentence early."},
     {"id": "dawnwarden_witch_hunter", "name": "Dawnwarden witch-hunter", "family": "humanoid_archer", "levels": [16, 34], "rank": "standard", "where": ["duskhollow_fen", "the_ashen_marches"], "faction": "dawnwarden_inquisitors"},
     {"id": "dawnwarden_sun_priest", "name": "Dawnwarden sun-priest", "family": "humanoid_healer", "levels": [16, 34], "rank": "standard", "where": ["duskhollow_fen", "the_ashen_marches"], "faction": "dawnwarden_inquisitors"},
+    {"id": "dawnwarden_chanter", "name": "Dawnwarden chanter", "family": "humanoid_chanter", "levels": [16, 34], "rank": "standard", "where": ["duskhollow_fen", "the_ashen_marches"], "faction": "dawnwarden_inquisitors", "note": "Sings the long hymn that keeps the witch-hunters awake and everyone else short of breath."},
     {
       "id": "dawnwarden_captain",
       "name": "Dawnwarden captain",
@@ -3578,7 +3676,7 @@
     {
       "id": "redjaw_scryer",
       "name": "Redjaw scryer",
-      "family": "humanoid_caster",
+      "family": "humanoid_hexer",
       "levels": [
         9,
         14

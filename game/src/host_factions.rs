@@ -1045,6 +1045,7 @@ mod tests {
                         "iron_tusk_outrider",
                         "iron_tusk_bowman",
                         "iron_tusk_war_shaman",
+                        "iron_tusk_war_drummer",
                     ]),
                     "cinderwick" | "solkara" => {} // Only the local watch patrols these markets.
                     _ => panic!("check the roads around new start {town}"),

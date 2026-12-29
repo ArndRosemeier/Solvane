@@ -256,6 +256,326 @@
       "note": "Hedge-witches, war-shamans and field surgeons: mend everyone of their band within song range every 12 s; kill them first."
     },
     {
+      "id": "humanoid_drummer",
+      "name": "Humanoid drummer",
+      "tags": [
+        "humanoid",
+        "drummer"
+      ],
+      "hp": 0.9,
+      "damage": 0.75,
+      "damage_type": "blunt",
+      "abilities": [
+        {
+          "id": "war_beat",
+          "name": "War Beat",
+          "level": 1,
+          "cast": 1.5,
+          "cooldown": 14,
+          "target": "self",
+          "spell": true,
+          "effects": {
+            "school": "spirit",
+            "statuses": [
+              {
+                "id": "war_beat",
+                "on": "party",
+                "duration": 10,
+                "tags": [
+                  "buff"
+                ],
+                "mods": [
+                  {
+                    "stat": "melee_haste",
+                    "value": 0.4
+                  },
+                  {
+                    "stat": "spell_haste",
+                    "value": 0.2
+                  }
+                ],
+                "group": "haste_song"
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "war_beat",
+          "when": [
+            {
+              "if": "self_lacks",
+              "tag": "war_beat"
+            }
+          ]
+        }
+      ],
+      "note": "War drummers: everyone of their band within song range strikes and casts faster for 10 s of every 14. Killing them stops the beat."
+    },
+    {
+      "id": "humanoid_shield_bearer",
+      "name": "Humanoid shield-bearer",
+      "tags": [
+        "humanoid",
+        "shield_bearer"
+      ],
+      "hp": 1.05,
+      "damage": 0.8,
+      "damage_type": "blunt",
+      "abilities": [
+        {
+          "id": "shield_wall",
+          "name": "Shield Wall",
+          "level": 1,
+          "cooldown": 18,
+          "target": "self",
+          "effects": {
+            "statuses": [
+              {
+                "id": "shield_wall",
+                "on": "party",
+                "duration": 10,
+                "absorb": {
+                  "max_hp_pct": 0.12
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "shield_wall",
+          "when": [
+            {
+              "if": "self_lacks",
+              "tag": "shield_wall"
+            }
+          ]
+        }
+      ],
+      "note": "Raise a wall of shields over their band: a ward for 10 s that soaks up 12% of each one's health. Several bearers take turns."
+    },
+    {
+      "id": "humanoid_chanter",
+      "name": "Humanoid chanter",
+      "tags": [
+        "humanoid",
+        "chanter"
+      ],
+      "hp": 0.8,
+      "damage": 0.8,
+      "damage_type": "blunt",
+      "abilities": [
+        {
+          "id": "borrowed_breath",
+          "name": "Borrowed Breath",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 10,
+          "range": 22,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.2
+              },
+              "type": "psychic"
+            },
+            "resources": [
+              {
+                "resource": "mana",
+                "pct_of_max": -0.08
+              },
+              {
+                "resource": "mana",
+                "on": "party",
+                "pct_of_max": 0.04
+              },
+              {
+                "resource": "endurance",
+                "on": "party",
+                "pct_of_max": 0.04
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "borrowed_breath"
+        }
+      ],
+      "behaviour": {
+        "preferred_range": 15
+      },
+      "note": "Sing the breath out of a foe and into their own side: the foe loses mana, everyone of theirs with mana or endurance gets some back. Ordinary mobs have neither, so among mobs it is the drain that counts."
+    },
+    {
+      "id": "humanoid_spell_breaker",
+      "name": "Humanoid spell-breaker",
+      "tags": [
+        "humanoid",
+        "spell_breaker"
+      ],
+      "hp": 0.95,
+      "damage": 0.95,
+      "damage_type": "blunt",
+      "abilities": [
+        {
+          "id": "broken_word",
+          "name": "Broken Word",
+          "level": 1,
+          "cooldown": 10,
+          "range": 6,
+          "requires": [
+            {
+              "if": "target_casting"
+            }
+          ],
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.0
+              },
+              "type": "blunt"
+            },
+            "interrupt": true
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "broken_word"
+        }
+      ],
+      "note": "Hunt spellcasters: a blow that breaks the cast of whoever they fight, once every 10 s."
+    },
+    {
+      "id": "humanoid_cleanser",
+      "name": "Humanoid cleanser",
+      "tags": [
+        "humanoid",
+        "cleanser"
+      ],
+      "hp": 0.9,
+      "damage": 0.8,
+      "damage_type": "blunt",
+      "abilities": [
+        {
+          "id": "wash_the_wounds",
+          "name": "Wash the Wounds",
+          "level": 1,
+          "cast": 1.5,
+          "cooldown": 10,
+          "target": "self",
+          "spell": true,
+          "effects": {
+            "school": "nature",
+            "cleanse": {
+              "on": "party",
+              "limit": 1,
+              "tags": [
+                "poison",
+                "disease",
+                "curse",
+                "venom",
+                "bleed",
+                "dot",
+                "slow",
+                "snare",
+                "root"
+              ]
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "wash_the_wounds"
+        }
+      ],
+      "note": "Field surgeons: every 10 s they take one poison, disease, curse, wound, slow or snare off everyone of their band."
+    },
+    {
+      "id": "humanoid_hexer",
+      "name": "Humanoid hexer",
+      "tags": [
+        "humanoid",
+        "caster"
+      ],
+      "hp": 0.8,
+      "damage": 0.8,
+      "damage_type": "blunt",
+      "abilities": [
+        {
+          "id": "brittle_hex",
+          "name": "Brittle Hex",
+          "level": 1,
+          "cast": 1.8,
+          "cooldown": 12,
+          "range": 25,
+          "spell": true,
+          "effects": {
+            "school": "shadow",
+            "statuses": [
+              {
+                "id": "brittle_hex",
+                "duration": 12,
+                "tags": [
+                  "curse",
+                  "brittle"
+                ],
+                "resist": "shadow",
+                "mods": [
+                  {
+                    "stat": "damage_taken_pct",
+                    "value": 0.15
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "grave_dart",
+          "name": "Grave Dart",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 6,
+          "range": 25,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 1.4
+              },
+              "type": "shadow"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "brittle_hex",
+          "when": [
+            {
+              "if": "target_lacks",
+              "tag": "brittle"
+            }
+          ]
+        },
+        {
+          "ability": "grave_dart"
+        }
+      ],
+      "behaviour": {
+        "preferred_range": 18
+      },
+      "note": "Curse whoever they fight to take 15% more from everyone, then throw darts from range."
+    },
+    {
       "id": "beast",
       "name": "Beast",
       "tags": [

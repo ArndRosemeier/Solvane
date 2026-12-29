@@ -121,6 +121,42 @@
       "trophy_chance": 0.0,
       "carry": "gear"
     },
+    "humanoid_drummer": {
+      "trophy": "Split Drumhead",
+      "coin": true,
+      "trophy_chance": 0.0,
+      "carry": "gear"
+    },
+    "humanoid_shield_bearer": {
+      "trophy": "Shield Splinter",
+      "coin": true,
+      "trophy_chance": 0.0,
+      "carry": "gear"
+    },
+    "humanoid_chanter": {
+      "trophy": "Worn Songbook",
+      "coin": true,
+      "trophy_chance": 0.0,
+      "carry": "gear"
+    },
+    "humanoid_spell_breaker": {
+      "trophy": "Cracked Focus Stone",
+      "coin": true,
+      "trophy_chance": 0.0,
+      "carry": "gear"
+    },
+    "humanoid_cleanser": {
+      "trophy": "Roll of Bandages",
+      "coin": true,
+      "trophy_chance": 0.0,
+      "carry": "gear"
+    },
+    "humanoid_hexer": {
+      "trophy": "Knotted Hex-Cord",
+      "coin": true,
+      "trophy_chance": 0.0,
+      "carry": "gear"
+    },
     "beast": {
       "trophy": "Pelt",
       "coin": false,
@@ -393,6 +429,7 @@
       "blood_fang_bonecaller": "quarterstaff",
       "blood_fang_bowman": "recurve",
       "blood_fang_raider": "greataxe",
+      "blood_fang_jawbreaker": "mace_1h",
       "blood_fang_warlord": "maul",
       "blood_fang_whelp": "axe_1h",
       "blood_tusk_marauder": "axe_1h",
@@ -405,12 +442,14 @@
       "cliff_bandit_bowman": "recurve",
       "cliff_bandit_chief": "scimitar",
       "cliff_bandit_cutthroat": "sword_1h",
+      "cliff_bandit_shield_bearer": "club",
       "cliff_bandit_footpad": "dagger",
       "crypt_skeleton": "bones",
       "court_levyman": "bones",
       "court_marshal": "bones",
       "kraghold_exile": "greataxe",
       "thane_horn_singer": "quarterstaff",
+      "thane_war_drummer": "club",
       "war_thane": "giants",
       "brood_warden": "spear",
       "brood_wind_caller": "staff",
@@ -418,9 +457,12 @@
       "vanguard_lancer": "spear",
       "vanguard_shieldbearer": "scimitar",
       "vanguard_sun_caller": "quarterstaff",
+      "vanguard_ash_washer": "mace_1h",
       "dawnwarden_captain": "greatsword",
       "dawnwarden_inquisitor": "mace_1h",
+      "dawnwarden_spell_breaker": "maul",
       "dawnwarden_sun_priest": "quarterstaff",
+      "dawnwarden_chanter": "quarterstaff",
       "dawnwarden_witch_hunter": "recurve",
       "drain_skeleton": "bones",
       "drath_assassin": "dagger",
@@ -436,6 +478,7 @@
       "iron_tusk_gate_guard": "axe_1h",
       "iron_tusk_outrider": "axe_1h",
       "iron_tusk_war_shaman": "staff",
+      "iron_tusk_war_drummer": "club",
       "iron_tusk_warchief": "greataxe",
       "ivory_skeleton": "bones",
       "oakhaven_militiaman": "mace_1h",
@@ -450,6 +493,7 @@
       "red_briar_captain": "longsword_1h",
       "red_briar_cutpurse": "dagger",
       "red_briar_hedge_witch": "staff",
+      "red_briar_balladeer": "club",
       "red_briar_highwayman": "rapier",
       "red_sail_cutthroat": "sword_1h",
       "redjaw_bone_cackler": "gnoll_seers",
@@ -469,6 +513,7 @@
       "terrace_robber": "dagger",
       "undercroft_lookout": "recurve",
       "undercroft_smuggler": "sword_1h",
+      "undercroft_sawbones": "club",
       "urgha_seventh_cup": "greataxe",
       "urzag_twice_sworn": "greataxe",
       "uw_claim_hand": "scavengers",
