@@ -43,7 +43,7 @@ fn quest_sign_studio() {
     for i in 0..240 {
         let t = i as f32 / 30.;
         let mut places = vec![];
-        for (k, mark) in [Offer, Return, Talk].into_iter().enumerate() {
+        for (k, mark) in [Offer(Con::White), Return, Talk].into_iter().enumerate() {
             let phase = [0.28, 0.68, 0.39][k];
             let period = 5.2 + phase * 2.7;
             let start = [0.35, 1.68, 2.95][k];
@@ -87,11 +87,11 @@ fn quest_sign_studio() {
 #[test]
 fn the_dot_follows_the_hop_and_acceptance_ends_even_with_another_offer() {
     let mut actor = Actor::default();
-    let mut beat = actor.beat(Some(Offer), 0., 0.3, 10., false).unwrap();
+    let mut beat = actor.beat(Some(Offer(Con::Green)), 0., 0.3, 10., false).unwrap();
     let mut parts = vec![];
     beat.draw(Place::default(), |p, place| parts.push((p, place)));
-    assert_eq!(parts[0].0, Part::Stem(Offer));
-    assert_eq!(parts[1].0, Part::Gem(Offer));
+    assert_eq!(parts[0].0, Part::Stem(Offer(Con::Green)));
+    assert_eq!(parts[1].0, Part::Gem(Offer(Con::Green)));
     assert!(parts[0].1.position.y - parts[1].1.position.y > 0.37);
     beat = actor.beat(Some(Talk), 0., 1., 4., false).unwrap();
     assert_eq!(beat.approach, 0.);
@@ -110,7 +110,7 @@ fn the_dot_follows_the_hop_and_acceptance_ends_even_with_another_offer() {
     );
     assert_eq!(actor.beat(None, 0., 6., 4., true).unwrap().farewell, 0.);
     beat = actor.beat(Some(Return), 0., 7., 4., false).unwrap();
-    assert_eq!(beat.mark, Offer);
+    assert_eq!(beat.mark, Offer(Con::Green));
     parts.clear();
     beat.draw(Place::default(), |p, place| parts.push((p, place)));
     assert!(parts.iter().any(|(part, _)| *part == Part::Spark));
@@ -136,10 +136,13 @@ fn signs_follow_the_local_log_and_clear_on_hide_or_stream_out() {
     .unwrap();
     let mut host = Host::new(rules, OpenGround, "Cinderwick", vec![]);
     let mut kit = Kit::new("enchanter", "human", 1);
-    let mark = |kit: &Kit, who, grey| book.quest_mark(&kit.quests, kit.quest_access(1), who, grey);
+    let mark = |kit: &Kit, who, locked| {
+        let mark = book.quest_mark(&kit.quests, kit.quest_access(1), who, locked);
+        mark.map(|m| Sign::of(m, rules, kit.level))
+    };
     assert_eq!(mark(&kit, "lix_shade", false), None);
     assert_eq!(mark(&kit, "lix_shade", true), Some(Locked));
-    assert_eq!(mark(&kit, "rissa_brass", true), Some(Offer));
+    assert_eq!(mark(&kit, "rissa_brass", true), Some(Offer(Con::White)));
     // Bim has only follow-ups: no sign before the first of them is open.
     assert_eq!(mark(&kit, "bim_bright", true), None);
     kit.quests
@@ -147,7 +150,12 @@ fn signs_follow_the_local_log_and_clear_on_hide_or_stream_out() {
         .insert("the_cold_seal".into(), Default::default());
     assert_eq!(mark(&kit, "rissa_brass", false), Some(Talk));
     kit.class = "warrior".into();
-    assert_eq!(mark(&kit, "rissa_brass", false), Some(Offer));
+    assert_eq!(mark(&kit, "rissa_brass", false), Some(Offer(Con::White)));
+    // Her open work is all of level 1.
+    for (level, con) in [(4, Con::LightBlue), (5, Con::Green), (9, Con::Grey), (1, Con::White)] {
+        kit.level = level;
+        assert_eq!(mark(&kit, "rissa_brass", false), Some(Offer(con)));
+    }
     kit.quests
         .active
         .insert("one_badge_two_owners".into(), Default::default());

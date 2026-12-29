@@ -293,3 +293,17 @@ fn click_a_quest_in_rissas_book_without_using_a_word() {
     click(&mut panel, &mut host, None);
     assert!(wears(&host));
 }
+
+#[test]
+fn the_work_nearest_to_the_readers_level_comes_first() {
+    let b = book();
+    let p = b.person("tilda_tin").unwrap();
+    for (level, first) in [(3, 3), (6, 6), (12, 12), (40, 12)] {
+        let list = rows(&b, &QuestLog::default(), level.into(), p);
+        let offers: Vec<u32> = (list.iter().filter(|r| matches!(r.state, State::Offer(_))))
+            .map(|r| r.quest.level)
+            .collect();
+        assert_eq!(offers[0], first);
+        assert!(offers.is_sorted_by_key(|l| off_level(*l, level)));
+    }
+}

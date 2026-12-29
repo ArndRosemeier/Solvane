@@ -9,7 +9,8 @@
 //! `JOURNAL_DONE=<id>,...` are quests done, with none under way unless
 //! `JOURNAL_QUEST` names one; `JOURNAL_LEVEL=<n>` is the character's level.
 //! `JOURNAL_VIEW=list` shows the list on the HUD, seen from Cinderwick, with
-//! `JOURNAL_TRACK=<id>` tracked.
+//! `JOURNAL_TRACK=<id>` tracked. `JOURNAL_VIEW=signs` stands one quest giver for each colour
+//! of work in a row under their signs (`JOURNAL_LEVEL=12` has them all).
 //!
 //! ```text
 //! cargo build -p solvane_game --example journal
@@ -19,10 +20,12 @@ use engine::{egui, prelude::*};
 use solvane_game::{
     game_root,
     host::{Books, Host, Kit, OpenGround},
-    intent::Intent,
+    bodies::Con,
+    intent::{Intent, PlayerId},
     quest_ui::{Compass, QuestUi},
+    townsfolk::Giver,
 };
-use solvane_rules::quests::{Active, QuestBook, QuestLog};
+use solvane_rules::quests::{Active, QuestBook, QuestLog, QuestMark};
 use std::collections::BTreeMap;
 
 fn bad(what: impl std::fmt::Display) -> EngineError {
@@ -52,6 +55,30 @@ fn log(book: &QuestBook, quest: Option<&str>) -> EngineResult<QuestLog> {
     Ok(log)
 }
 
+/// Quest givers side by side, one for each colour their work has for `who`.
+fn row_of_givers(world: &mut World, book: &QuestBook, host: &Host, who: PlayerId) -> EngineResult<Vec<Giver>> {
+    let kit = &host.player(who).ok_or_else(|| bad("nobody there"))?.kit;
+    let mut found = BTreeMap::new();
+    for p in book.all_people() {
+        if let Some(QuestMark::Offer(level)) = book.quest_mark(&kit.quests, kit.quest_access(1), &p.id, false) {
+            let con = Con::between(host.rules(), kit.level, level);
+            found.entry(con as u8).or_insert((level, con, p));
+        }
+    }
+    let half = found.len() as f32 * 0.5 - 0.5;
+    let mut givers = vec![];
+    for (i, (level, con, p)) in found.into_values().enumerate() {
+        println!("journal: {} has level {level}, {con:?}", p.name);
+        let feet = Vec3::new((half - i as f32) * 1.3, 0., 0.);
+        let body = world.spawn(Shape::box_at((0., 0.8, 0.), (0.4, 1.6, 0.3), rgb(96, 84, 70))?);
+        world.set_place(body, Place::new(feet.x, feet.y, feet.z))?;
+        givers.push(Giver {
+            id: p.id.clone(), entity: Some(body), name: p.name.clone(), town: p.town.clone(), feet, yaw_deg: 0.,
+        });
+    }
+    Ok(givers)
+}
+
 fn main() -> EngineResult<()> {
     let data = game_root().join("../data");
     let rules: &'static solvane_rules::Rules = Box::leak(Box::new(solvane_rules::Rules::load(&data).map_err(bad)?));
@@ -72,7 +99,7 @@ fn main() -> EngineResult<()> {
     match engine::env::text("JOURNAL_VIEW").as_deref() {
         None => ui.journal = true,
         Some("key") => ui.show_key(),
-        Some("list") => {}
+        Some("list" | "signs") => {}
         Some(said) => {
             let (person, word) = said.split_once(':').map_or((said, None), |(p, w)| (p, Some(w.to_owned())));
             host.set_quest_person(person, [0., 0., 1.]);
@@ -81,6 +108,8 @@ fn main() -> EngineResult<()> {
         }
     }
 
+    let signs = engine::env::text("JOURNAL_VIEW").as_deref() == Some("signs");
+    let mut givers = vec![];
     let listed = engine::env::text("JOURNAL_VIEW").as_deref() == Some("list");
     if let Some(id) = engine::env::text("JOURNAL_TRACK") {
         ui.track(&id);
@@ -90,6 +119,13 @@ fn main() -> EngineResult<()> {
     Engine::run_with_settings("journal", settings, move |world, frame| {
         if frame.first {
             world.set_clear_color(rgb(52, 60, 66));
+            if signs {
+                givers = row_of_givers(world, &book, &host, who)?;
+            }
+        }
+        if let Some(me) = givers.first().and_then(|g: &Giver| g.entity) {
+            world.look_first_person((0., 1.9, 7.), 180., 4.);
+            ui.world_signs(world, &host, who, &givers, me, frame.time, &Default::default(), false)?;
         }
         for e in host.take_events() {
             if let Some(told) = ui.on_event(&e.event, who, &book, frame.time) {

@@ -11,11 +11,16 @@ struct Smith {
 }
 
 impl Smith {
-    fn new(mark: QuestMark) -> Self {
+    fn new(mark: Sign) -> Self {
         let (rim, stone) = match mark {
-            QuestMark::Talk => (rgb(210, 233, 255), rgb(4, 161, 249)),
-            QuestMark::Locked => (rgb(133, 139, 151), rgb(180, 183, 189)),
-            _ => (rgb(255, 174, 54), rgb(255, 156, 3)),
+            Talk => (rgb(210, 233, 255), rgb(4, 161, 249)),
+            // Bare iron. Grey is the colour of work far below the player.
+            Locked => (rgb(92, 97, 110), rgb(52, 56, 68)),
+            Return => (rgb(255, 174, 54), rgb(255, 156, 3)),
+            Offer(con) => {
+                let colour = con.color();
+                (colour.lerp(Color::WHITE, 0.3), colour)
+            }
         };
         let mut metal = Mesh::new();
         metal.set_surface_material(SurfaceMaterial {
@@ -28,11 +33,7 @@ impl Smith {
         glass.set_surface_material(SurfaceMaterial {
             metallic: 0.13,
             roughness: 0.16,
-            emission: if mark == QuestMark::Locked {
-                0.26
-            } else {
-                1.24
-            },
+            emission: if mark.playful() { 1.24 } else { 0.26 },
             ..SurfaceMaterial::DEFAULT
         });
         Self {
@@ -318,7 +319,7 @@ pub(super) fn make(part: Part) -> EngineResult<PreparedMesh> {
         }
         Part::Gem(mark) => jewel(Smith::new(mark))?,
         Part::Spark => {
-            let mut s = Smith::new(QuestMark::Offer);
+            let mut s = Smith::new(Offer(Con::White));
             s.rim = Color::WHITE;
             s.compass(Vec3::ZERO, 1., 4)?;
             let mut m = s.metal;
