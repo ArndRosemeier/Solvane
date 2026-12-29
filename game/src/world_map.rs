@@ -956,6 +956,9 @@ fn scale_step(mpu: f32) -> f32 {
 /// The minimap's zoom steps: metres from its middle to its rim.
 const MINI_RADII_M: [f32; 3] = [140.0, 260.0, 480.0];
 const MINI_RADIUS: f32 = 88.0;
+/// How far the minimap reaches in from the right edge, its rim and the
+/// pointers on it included, in design units: the HUD beside it ends there.
+pub const MINIMAP_LEFT: f32 = 246.0;
 
 fn town_icon(kind: &str) -> String {
     if kind == "dungeon" {
