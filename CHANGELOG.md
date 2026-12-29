@@ -3,6 +3,16 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- **Sending pet after pet at a boss gets dangerous** (Arnd: "I want a small fraction of aggro towards my pet to be
+  transferred to the player, like 5%"). You now earn 5% of all the aggro your pet makes. When a pet dies, is sent away
+  or is replaced, part of the anger at it passes to you, and it doubles with every further pet. The second pet needs a
+  moment to pull a boss off you, the third much longer. A boss no longer walks home and forgets you when you summon a
+  new pet. Fights with one pet stay as they were against ordinary enemies. This counts for charmed creatures too, and
+  not even the Earth Elemental's taunt makes a boss forget the pets before it. Feigning death still does.
+- Hitting back by yourself while your pet fights no longer draws the enemy to you, unless you switched auto-attack on.
+
 ## 1.025 (2026-12-29)
 
 - **The trip through a painting is a real flight** (Arnd: "it does not look like travelling, it's standing still and
