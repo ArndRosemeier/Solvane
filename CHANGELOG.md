@@ -3,13 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Summoned pets have more health the higher their owner's level: a tenth more at level 10, half as much again at 20,
-  twice as much at 30 and three and a half times as much at 60, on one smooth curve. Mobs' damage grows much faster than
-  pets' health did, so a level 60 Mirror-Thrall fell after 2 seconds. It now lasts 15 against an ordinary mob.
-- The pet window's Strength line compares the pet with a real foe of your level, in health and in damage.
-
 ## 1.046 (2026-12-29)
 
 - The checker on the server says so when it cannot read its GitHub token, instead of stopping over and over.
