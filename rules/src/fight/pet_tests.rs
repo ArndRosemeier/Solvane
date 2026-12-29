@@ -474,8 +474,8 @@ fn unaugmented_summons_have_role_specific_health_at_their_early_levels() {
         ("magician", "fire_elemental", 5, 200.),
         ("necromancer", "bone_servant", 5, 300.),
         ("enchanter", "mirror_thrall", 5, 250.),
-        ("shaman", "spirit_wolf", 16, 616.),
-        ("shadowknight", "bone_vanguard", 16, 470.),
+        ("shaman", "spirit_wolf", 16, 835.),
+        ("shadowknight", "bone_vanguard", 16, 637.),
     ] {
         let mut f = Fight::new(rules(), 7, 0.05);
         let owner = f.add_unit(player(class, "human", level), Side::Players, 0.);
@@ -837,4 +837,32 @@ fn hitting_back_by_itself_beside_a_pet_makes_no_threat() {
     f.units[owner].swings = Swings::Defend;
     assert!(f.command_pet(owner, PetCommand::Dismiss));
     assert!(gain(&mut f) > 0.0, "and so does fighting alone");
+}
+
+/// Mob damage grows far faster than mob health. A summon whose health followed the
+/// latter stood 2 s at level 60. The thrall lasts 15 s there (Arnd, 2026-12-29).
+#[test]
+fn a_level_sixty_thrall_lasts_fifteen_seconds() {
+    let r = crate::test_rules();
+    let lasts = |level| {
+        let mut sum = 0.;
+        for seed in 0..12 {
+            let mut f = Fight::new(r, seed, r.combat.tick);
+            let pet = f.add_unit(r.pet_sheet("mirror_thrall", level).unwrap(), Side::Players, 0.);
+            let mut mob = r.mob_sheet("humanoid", Rank::Standard, level, "normal").unwrap();
+            mob.max_hp *= 100.;
+            let mob = f.add_unit(mob, Side::Mobs, 2.);
+            f.set_target(mob, pet);
+            f.engage();
+            while f.unit(pet).alive() {
+                f.step();
+            }
+            sum += f.time();
+        }
+        sum / 12.
+    };
+    let sixty = lasts(60);
+    assert!((13. ..18.).contains(&sixty), "{sixty} s");
+    let steady = |level: f32| r.mobs.curves.pet_hp.at(level) / r.mobs.curves.dps.at(level);
+    assert!((2..=60).all(|l| steady(l as f32) < steady(l as f32 - 1.)), "a sudden shift");
 }

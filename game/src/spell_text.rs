@@ -992,8 +992,8 @@ pub fn pet_details(
             "Strength".to_string(),
             format!(
                 "{} of a standard foe of your level in health, {} in damage",
-                pct(def.power * def.hp),
-                pct(def.power * def.damage)
+                pct(sheet.max_hp / cv.hp.at(sheet.level as f32)),
+                pct(sheet.weapon_dps / cv.dps.at(sheet.level as f32))
             ),
         ),
     ];

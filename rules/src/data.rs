@@ -1453,6 +1453,9 @@ pub struct MobCurves {
     /// Melee damage per second of a pet of power 1.0 for an owner of level L.
     /// Pets follow player damage, not mob damage (mob damage is tuned against player health).
     pub pet_dps: Curve,
+    /// Health of a pet of power 1.0 for an owner of level L. Mob damage grows far faster than
+    /// mob health, and a pet has no gear to keep up with it as players have.
+    pub pet_hp: Curve,
     /// Physical mitigation the mob's armour gives against an attacker of its level.
     pub mitigation: f32,
     /// Resist rating per channel at level L.
