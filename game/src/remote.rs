@@ -24,6 +24,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
+use thirteenth_hour::ArchSite;
 
 /// Compare both pending and visible bodies without copying character data each frame.
 struct Appearance {
@@ -108,8 +109,9 @@ impl Other {
         self.height_m + self.rig.saddle_lift(self.scale)
     }
 
-    fn sync_label(&self, world: &mut World, name: &str) -> EngineResult<()> {
-        let above = self.drawn_height() + 0.3;
+    fn sync_label(&self, world: &mut World, name: &str, up: Vec3) -> EngineResult<()> {
+        // Over the head, wherever that is (in the arch it may hang down).
+        let above = (self.drawn_height() + 0.3) * up.y;
         if let Some(label) = world.label(self.entity) {
             if label.above == above && label.text == name {
                 return Ok(());
@@ -143,6 +145,9 @@ pub struct Others {
     copies: BTreeMap<PlayerId, Built>,
     /// Bodies made so far (for reports).
     pub made: u32,
+    /// The palace's inverted arch, where a friend may stand on the wall or
+    /// overhead ([`Others::update`]).
+    arch: Option<ArchSite>,
 }
 
 impl Others {
@@ -155,6 +160,7 @@ impl Others {
             building: BTreeMap::new(),
             copies: BTreeMap::new(),
             made: 0,
+            arch: None,
         }
     }
 
@@ -288,8 +294,10 @@ impl Others {
         rules: &'static Rules,
         host: &Host,
         me: PlayerId,
+        arch: Option<ArchSite>,
         dt: f32,
     ) -> EngineResult<()> {
+        self.arch = arch;
         self.update_shown(world, rules, host, &|w| w != me, dt)
     }
 
@@ -369,15 +377,17 @@ impl Others {
             let way = Vec3::new(order.velocity[0], rose_mps, order.velocity[2]);
             o.tilt.follow(way, water.under && u.alive() && order.teleport.is_none(), dt);
             let speed = if water.under { o.tilt.mps() } else { speed };
-            world.set_place(
-                o.entity,
-                Place::new(f.x, f.y, f.z)
-                    .with_yaw_deg(o.heading.deg())
-                    .with_pitch_deg(o.tilt.pitch_deg())
-                    .with_scale(o.scale * crate::forms::costume_scale(host.fight(), p.unit)),
-            )?;
+            let up = self.arch.and_then(|a| a.up_at(f)).unwrap_or(Vec3::Y);
+            let mut place = Place::new(f.x, f.y, f.z)
+                .with_yaw_deg(o.heading.deg())
+                .with_pitch_deg(o.tilt.pitch_deg())
+                .with_scale(o.scale * crate::forms::costume_scale(host.fight(), p.unit));
+            if up != Vec3::Y {
+                place = place.with_rotation(thirteenth_hour::standing(up, o.heading.deg()));
+            }
+            world.set_place(o.entity, place)?;
             o.rig.ride(world, o.entity, p.ride, speed)?;
-            o.sync_label(world, &p.name)?;
+            o.sync_label(world, &p.name, up)?;
             let wall = crate::bodies::OnWall {
                 climbing: p.climb.climbing,
                 mantling: p.climb.mantling,

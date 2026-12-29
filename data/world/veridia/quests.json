@@ -28,9 +28,9 @@
           "after": "One bloom. Every year at this time I put it in the glass beside her plate."
         },
         "linen": {
-          "say": "Settle a guest’s account for a night that never ended.",
+          "say": "Settle a guest’s bill and win back his coat.",
           "offer": "th_linen",
-          "after": "Quite right, too. I shall have the little soaps sent up."
+          "after": "Both sleeves, and nobody in them. I shall send it up with the little soaps."
         },
         "books": {
           "say": "Reconcile two dates in the library and silence the index.",
@@ -50,7 +50,7 @@
         "supper": {
           "say": "Release the hour that keeps the household at supper.",
           "offer": "th_supper",
-          "after": "No. Just the wind. I think I should like to sit down now. Will you stay a little while?"
+          "after": "He came down to breakfast, dear. He asked for one plate. Then he washed it himself, and put it away in the wrong cupboard. I have left it there."
         },
         "home": {
           "say": "Two turquoise wells north of my kitchen, on either side of the landing. Step into the light and let go of Jump to go down. The road takes you back east to Cinderwick."
@@ -78,7 +78,7 @@
         "garden": {
           "say": "Decide where Ada’s last rose belongs.",
           "offer": "th_garden",
-          "after": "A clean cut below the leaf. Come spring we shall have a whole hedge."
+          "after": "Orrin tells me we shall have a hedge by spring. By spring! I had forgotten there was one."
         }
       }
     },
@@ -5491,6 +5491,9 @@
       "id": "th_breakfast",
       "title": "The Trouble with Breakfast",
       "level": 6,
+      "requires": {
+        "level": 4
+      },
       "size": "small",
       "giver": "pella_butterwick",
       "summary": "Clear two doughlings from the pantry.",
@@ -5513,6 +5516,9 @@
       "id": "th_proportion",
       "title": "A Matter of Proportion",
       "level": 18,
+      "requires": {
+        "level": 15
+      },
       "size": "normal",
       "giver": "pella_butterwick",
       "summary": "Free the white rose from two overgrown roots.",
@@ -5549,9 +5555,12 @@
       "id": "th_linen",
       "title": "A Gentleman in the Linen Cupboard",
       "level": 23,
+      "requires": {
+        "level": 20
+      },
       "size": "normal",
       "giver": "pella_butterwick",
-      "summary": "Settle a guest’s account for a night that never ended.",
+      "summary": "Settle a guest’s bill and win back his coat.",
       "offer": "I count the sheets on Mondays. This Monday I found a gentleman folded in with the good linen. He says he has paid in full.",
       "steps": [
         {
@@ -5563,17 +5572,28 @@
           "kind": "talk",
           "to": "th_guest",
           "text": "Take the long stair south through the wardrobe. Turn east and speak to Mr Vale in his suite.",
-          "reply": "It says one night. Kindly point out tomorrow. Until you can do so I am entitled to another towel."
+          "reply": "It says one night. Kindly point out tomorrow. In any case I cannot leave without my coat. I sent it down to be pressed. The valets have been taking turns in it."
+        },
+        {
+          "kind": "kill",
+          "targets": [
+            "th_valet"
+          ],
+          "count": 2,
+          "text": "Go back down the long stair to Guest Linen. Leave by the north door and turn east. Stop both valets in the Dressing Room."
         }
       ],
       "back": "Go back to Pella Butterwick in the kitchen south of the arrival wells.",
-      "done": "Quite right, too. I shall have the little soaps sent up.",
+      "done": "Both sleeves, and nobody in them. I shall send it up with the little soaps.",
       "emblem": "letter"
     },
     {
       "id": "th_overdue",
       "title": "Overdue",
       "level": 32,
+      "requires": {
+        "level": 29
+      },
       "size": "big",
       "giver": "pella_butterwick",
       "summary": "Reconcile two dates in the library and silence the index.",
@@ -5605,7 +5625,10 @@
     {
       "id": "th_short_way",
       "title": "The Short Way Round",
-      "level": 40,
+      "level": 6,
+      "requires": {
+        "level": 4
+      },
       "size": "small",
       "giver": "pella_butterwick",
       "summary": "Deliver soup to the laboratory by any route.",
@@ -5636,6 +5659,9 @@
       "id": "th_weather",
       "title": "A Slight Change in the Weather",
       "level": 50,
+      "requires": {
+        "level": 47
+      },
       "size": "big",
       "giver": "pella_butterwick",
       "summary": "Put two districts of indoor weather out of business.",
@@ -5671,6 +5697,9 @@
       "id": "th_supper",
       "title": "A Table Set for Two",
       "level": 60,
+      "requires": {
+        "level": 57
+      },
       "size": "boss",
       "giver": "pella_butterwick",
       "summary": "Release the hour that keeps the household at supper.",
@@ -5718,7 +5747,7 @@
         }
       ],
       "back": "Speak again to finish the promise.",
-      "done": "In the morning. It is good to say that again.",
+      "done": "Goodnight, Ada.",
       "emblem": "letter",
       "turn_in": "theodric_vellorian",
       "requires": {
@@ -5745,7 +5774,7 @@
         }
       ],
       "back": "Speak again to finish the promise.",
-      "done": "A clean cut below the leaf. Come spring we shall have a whole hedge.",
+      "done": "White, mind. She was very firm about white.",
       "emblem": "letter",
       "turn_in": "th_gardener",
       "requires": {
