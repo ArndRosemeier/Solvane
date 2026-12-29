@@ -3,6 +3,17 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- **Playing with friends, checked before a game** (Arnd: "just want the game checked since so much has changed since my
+  last multiplayer check"):
+  - A friend could be thrown out of the game ("bad server data: bytes left over") when anybody near them, player, pet or
+    creature, moved at a crawl of less than 6 cm a second.
+  - A hosted world let in a fifth player. It takes the host and three friends, and a standalone server four players.
+  - A friend's cheat menu no longer offers the hour, the weather and the world events of a world that is not theirs.
+- The random party of the tests swims and dives, drops things and picks them up, opens doors and chooses masteries. Its
+  friends send what they do over the wire, leave, and come back with the character their own game saved.
+
 ## 1.031 (2026-12-29)
 
 - **The passage wizards open a gate to your gravestone** (Arnd: "I would like to give them a different task"). It costs

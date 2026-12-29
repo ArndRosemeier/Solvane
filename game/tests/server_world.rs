@@ -292,6 +292,61 @@ fn a_friend_joins_a_hosted_game_over_udp_and_gets_a_copy_of_the_world() {
     assert_eq!(server.guests(), 1);
 }
 
+/// Ticks the host and its guests over UDP until `done`, a second at most. Why each
+/// guest that is out went out, else None.
+fn play_until(server: &mut GameServer, host: &mut Host, guests: &mut [(DirectGuest, Host)], done: impl Fn(&GameServer, &[Option<String>]) -> bool) -> Vec<Option<String>> {
+    let mut out = vec![None; guests.len()];
+    for _ in 0..2000 {
+        server.tick(host, 3600.0);
+        for ((g, copy), why) in guests.iter_mut().zip(&mut out) {
+            for n in g.poll(copy, |snap, me| Host::from_snapshot(rules(), OpenGround, "Downs", vec![], None, snap, me)) {
+                if let Notice::Over { reason } = n {
+                    *why = Some(reason);
+                }
+            }
+        }
+        if done(server, &out) {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_micros(300));
+    }
+    out
+}
+
+/// A friend's game of another version hears which one it needs, and a world that is
+/// full (the host and three friends) says so; whoever is in stays in.
+#[test]
+fn another_version_and_a_fifth_player_are_told_why_they_cannot_join() {
+    let mut host = Host::new(rules(), OpenGround, "Downs", vec![]);
+    host.join("Arn", [0.0, 0.0, 0.0], 0.0);
+    let (mut server, _relay) = listen(&mut host);
+    let joining = || Host::new(rules(), OpenGround, "Joining", vec![]);
+    let port = server.port().expect("listening");
+    let link = UdpLink::connect(([127, 0, 0, 1], port).into()).unwrap();
+    let old = DirectGuest::over(Box::new(link), "0.001", recruit(rules(), "Old"));
+    let mut guests = vec![(old, joining())];
+    let out = play_until(&mut server, &mut host, &mut guests, |_, out| out[0].is_some());
+    assert_eq!(out[0].as_deref(), Some("This world runs version test; your game is version 0.001."));
+    assert_eq!(server.guests(), 0);
+
+    let mut guests: Vec<_> = (0..3).map(|_| (connect(&server), joining())).collect();
+    let out = play_until(&mut server, &mut host, &mut guests, |s, _| s.guests() == 3);
+    assert_eq!((server.guests(), out), (3, vec![None; 3]));
+    guests.push((connect(&server), joining()));
+    let out = play_until(&mut server, &mut host, &mut guests, |_, out| out[3].is_some());
+    assert_eq!(out, [None, None, None, Some("This world is full.".to_string())]);
+    assert_eq!(server.guests(), 3);
+
+    // One goes home: there is room again.
+    guests.truncate(3);
+    guests[1].0.leave();
+    guests.remove(1);
+    play_until(&mut server, &mut host, &mut guests, |s, _| s.guests() == 2);
+    guests.push((connect(&server), joining()));
+    let out = play_until(&mut server, &mut host, &mut guests, |s, _| s.guests() == 3);
+    assert_eq!((server.guests(), out), (3, vec![None; 3]));
+}
+
 /// Party chat over a real connection: what is typed and what is said, both ways.
 #[test]
 fn friends_hear_and_read_each_other_over_udp() {
