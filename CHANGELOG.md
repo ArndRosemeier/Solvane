@@ -3,16 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- **Battlefields are clear of outsiders** (Arnd: "In the fight area of the yeoman and cliff bandits, some level 36 mobs
-  are patrolling"). Nobody without a part in a war lives on its ground any more or walks over it: the field between the
-  two camps, and every picket, lookout, clash and grave in the country round it.
-- Pickets, clashes and lookouts of the high wars no longer stand on low land: soldiers of level 46 to 50 had posts in the
-  Suncoast Downs among the boars of level 6 to 10. Those of the Broken Wheel no longer reach into the Sundered Coast.
-- A patrol keeps to land of about its own level. Where a border jumps from level 10 to 36, the strong side no longer
-  sends its patrols across.
-
 ## 1.034 (2026-12-29)
 
 - The list of changes is clean again: the merge of 1.032 left three stray lines in it.
