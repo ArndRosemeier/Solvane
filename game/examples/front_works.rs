@@ -4,10 +4,13 @@
 //!
 //! `cargo run --release -p solvane_game --example front_works`
 //!
-//! It prints the list of each stretch to paste into the file. Run it again
-//! when a stretch, a road or a place near it moves.
+//! Works that stand where they belong (`LevelField::takes_work`) stay, and it
+//! looks for ground for as many as are missing. It prints the list of each stretch
+//! to paste into the file. Run it again when a stretch, a border, a road or a
+//! place near it moves; empty a stretch's `works` to have them all found anew.
 
-use solvane_areas::fronts::Front;
+use solvane_areas::fronts::{Front, Work, WorkKind};
+use solvane_areas::life::LifeData;
 use solvane_areas::world::polyline_distance;
 use solvane_base::flat;
 use solvane_game::ambient::CritterLand;
@@ -26,6 +29,13 @@ const WAY_M: f32 = 150.0;
 const FAR_M: f32 = 620.0;
 /// The most works of one stretch.
 const MOST: usize = 14;
+
+/// A work as the file has it.
+fn line(w: &Work) -> String {
+    let side = w.side.map_or(String::new(), |s| format!(r#""side": {s}, "#));
+    let kind = format!("{:?}", w.kind).to_lowercase();
+    format!(r#"{{"kind": "{kind}", {side}"at": {:?}, "yaw": {}}}"#, w.at, w.yaw)
+}
 
 fn main() -> Result<(), String> {
     let data = solvane_base::repo::data();
@@ -63,7 +73,10 @@ fn main() -> Result<(), String> {
                 flat::dist(q.at, p) > q.footprint_m.unwrap_or(0.0) + keep
             })
     };
-    let mut taken: Vec<[f32; 2]> = vec![];
+    let newcomers_m = LifeData::load(&data, &c.map).map_err(|e| text(&e))?.starters.width_m();
+    let stays = |f: &Front, p: [f32; 2]| life.field.takes_work(c, f, p, newcomers_m);
+    let kept = |f: &Front| f.works.iter().filter(|w| stays(f, w.at)).copied().collect::<Vec<Work>>();
+    let mut taken: Vec<[f32; 2]> = fronts.iter().flat_map(kept).map(|w| w.at).collect();
     for (n, f) in fronts.iter().enumerate() {
         let mid = f.centre();
         let mut open: Vec<(f32, [f32; 2])> = vec![];
@@ -77,7 +90,7 @@ fn main() -> Result<(), String> {
                 d < flat::dist(p, to) && polyline_distance(&[mid, to], p, false) < WAY_M
             });
             let near_a_front = fronts.iter().any(|g| flat::dist(p, g.centre()) < NEAR_M);
-            if near_a_front || !(d < FAR_M || on_the_way) || !fits(p) {
+            if near_a_front || !(d < FAR_M || on_the_way) || !stays(f, p) || !fits(p) {
                 continue;
             }
             // The way to the next stretch first, then what is near.
@@ -85,23 +98,22 @@ fn main() -> Result<(), String> {
             open.push((if on_the_way { d * 0.45 } else { d + far }, p));
         }
         open.sort_by(|a, b| a.0.total_cmp(&b.0));
-        let mut works = vec![];
+        let mut works: Vec<String> = kept(f).iter().map(line).collect();
         for (_, p) in open {
             if works.len() == MOST || taken.iter().any(|t| flat::dist(*t, p) < APART_M) {
                 continue;
             }
+            use WorkKind::*;
+            let kind = [Clash, Picket, Wreck, Watch, Clash, Picket, Graves][(works.len() + n) % 7];
             taken.push(p);
-            let side = usize::from(flat::dist(p, f.at[1]) < flat::dist(p, f.at[0]));
             // The enemy of a picket is the nearest camp of the other side.
-            let toward = |side: usize| flat::yaw_to(p, f.at[1 - side]).round();
-            let ahead = flat::yaw_to(f.at[0], f.at[1]).round();
-            works.push(match (works.len() + n) % 7 {
-                0 | 4 => format!(r#"{{"kind": "clash", "at": {p:?}, "yaw": {ahead}}}"#),
-                1 | 5 => format!(r#"{{"kind": "picket", "side": {side}, "at": {p:?}, "yaw": {}}}"#, toward(side)),
-                2 => format!(r#"{{"kind": "wreck", "at": {p:?}, "yaw": {}}}"#, (p[0] * 7.0).rem_euclid(360.0).round()),
-                3 => format!(r#"{{"kind": "watch", "side": {side}, "at": {p:?}, "yaw": {}}}"#, toward(side)),
-                _ => format!(r#"{{"kind": "graves", "at": {p:?}, "yaw": {ahead}}}"#),
-            });
+            let near = usize::from(flat::dist(p, f.at[1]) < flat::dist(p, f.at[0]));
+            let (side, yaw) = match kind {
+                Picket | Watch => (Some(near), flat::yaw_to(p, f.at[1 - near])),
+                Clash | Graves => (None, flat::yaw_to(f.at[0], f.at[1])),
+                Wreck => (None, (p[0] * 7.0).rem_euclid(360.0)),
+            };
+            works.push(line(&Work { kind, at: p, yaw: yaw.round(), side }));
         }
         println!("\"{}\": [\n  {}\n]", f.id, works.join(",\n  "));
     }

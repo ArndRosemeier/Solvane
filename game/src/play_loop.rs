@@ -5834,7 +5834,7 @@ impl PlayLoop {
                 stats: &cheat_stats.1,
                 library: &library,
                 gate_key: &gate_key,
-                owns_world: !matches!(session, Session::Guest(_)),
+                owns_world: !session.guest(),
             };
             let pick = cheat_ui.draw(frame, &menu_skin, now, &v);
             let gm_on = v.gm;

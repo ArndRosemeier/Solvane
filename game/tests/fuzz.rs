@@ -297,7 +297,31 @@ fn intent(rng: &mut SplitMix64, host: &Host, who: PlayerId) -> Intent {
     if p.dead_since.is_some() && below(rng, 2) == 0 {
         return Intent::Release;
     }
-    match below(rng, 170) {
+    match below(rng, 186) {
+        // Things laid on the ground and taken up again, by the owner or by another.
+        170..=172 => {
+            let from = places(rng, host, who);
+            match host.inventory(who).unwrap().get(from) {
+                Some(s) => Intent::DropItem { from, id: s.id, count: s.count },
+                None => Intent::PickUp { id: None },
+            }
+        }
+        173 | 174 => Intent::PickUp { id: None },
+        175 | 176 => {
+            let paths = &rules().classes[&p.kit.class].masteries;
+            Intent::Mastery(pick(rng, paths).unwrap().id.clone())
+        }
+        177 => Intent::Shelter(below(rng, 2) == 0),
+        178 => Intent::Rise([1.0, 0.0, -1.0][below(rng, 3)]),
+        179 => Intent::Cheat(Cheat::VeteranTarget),
+        180 => Intent::Cheat(Cheat::AggroOff(below(rng, 2) == 0)),
+        181 => Intent::Cheat(Cheat::Respawn),
+        182 => Intent::Interact("cinderwick_hatch".into()),
+        183 => Intent::OpenDoor([p.feet[0], 0.0, p.feet[2] + 1.0]),
+        184 => Intent::Jump,
+        185 => Intent::DismissLead(
+            pick(rng, &veridia().books.quests.file.quests).unwrap().id.clone(),
+        ),
         100.. => errand(rng, host, who),
         0..=39 => pick(rng, &known).map_or(Intent::TabTarget, |a| Intent::UseAbility(a.clone())),
         40..=49 => Intent::TabTarget,
@@ -363,9 +387,18 @@ fn walk(rng: &mut SplitMix64, host: &mut Host) {
         let feet = order
             .and_then(|o| o.teleport)
             .unwrap_or([p.feet[0] + step * (1.0 - 2.0 * (below(rng, 5) == 0) as u8 as f32), 0.0, p.feet[2]]);
+        // A stretch of the way is deep water: they swim, and dive now and then.
+        let swimming = (340.0..380.0).contains(&feet[0]);
         host.report_motion(
             who,
-            Motion { feet, grounded: true, velocity: [step * 20.0, 0.0, 0.0], ..Default::default() },
+            Motion {
+                feet,
+                grounded: !swimming,
+                velocity: [step * 20.0, 0.0, 0.0],
+                swimming,
+                under: swimming && host.tick_count() / 200 % 2 == 0,
+                ..Default::default()
+            },
         );
     }
     let units: Vec<usize> = host.mobs().map(|m| m.unit).collect();
@@ -449,7 +482,8 @@ fn facts(host: &Host, now: f32, sees: &dyn Fn(usize) -> bool) -> serde_json::Val
             }
         }
         if let Some(mob) = born.pointer_mut("/mob").and_then(|m| m.as_object_mut()) {
-            mob.retain(|k, _| !k.starts_with("home"));
+            // (When it comes back is the host's business: a copy never brings one back.)
+            mob.retain(|k, _| !k.starts_with("home") && k != "respawn_at");
         }
         units.insert(u.to_string(), serde_json::json!({ "born": born, "fight": fight }));
     }
@@ -461,10 +495,13 @@ fn facts(host: &Host, now: f32, sees: &dyn Fn(usize) -> bool) -> serde_json::Val
     })
 }
 
-fn same(what: &str, host: &Host, copy: &Host, sees: &dyn Fn(usize) -> bool) {
+fn same(what: &str, host: &Host, copy: &Host, me: PlayerId, sees: &dyn Fn(usize) -> bool) {
     let mut out = vec![];
     let now = host.fight().time();
     differ("", &facts(host, now, sees), &facts(copy, now, sees), &mut out);
+    // Whose copy it is moves in it by themselves: nobody tells them whether they stand.
+    let own = host.player(me).map(|p| format!(".units.{}.born.avatar.in_air", p.unit));
+    out.retain(|l| own.as_ref().is_none_or(|o| !l.starts_with(o.as_str())));
     assert!(out.is_empty(), "{what} differs from the host (host / copy):\n{}", out.join("\n"));
 }
 
@@ -489,9 +526,10 @@ fn save_and_load(host: &Host, who: PlayerId, base: &CharacterSave) {
     };
     differ("", &json(&once), &json(&twice), &mut out);
     // A stone in another world is recalled on arrival: this one is the same world by name only.
-    // A bind point is a place without a facing.
+    // A bind point is a place without a facing. The level cheat teaches field lessons too,
+    // which go back to their teacher on the next visit.
     out.retain(|l| {
-        !["gravestone", ".coin", ".debt", ".bind.yaw_deg"].iter().any(|k| l.contains(k))
+        !["gravestone", ".coin", ".debt", ".bind.yaw_deg", ".untrained"].iter().any(|k| l.contains(k))
     });
     assert!(out.is_empty(), "{} changed by saving and loading:\n{}", once.name, out.join("\n"));
 }
@@ -508,7 +546,7 @@ impl Party {
         let mut host = open_ground();
         host.enable_net_events();
         camps(&mut rng, &mut host);
-        let saves = (0..3).map(|i| character(&mut rng, i)).collect();
+        let saves = (0..4).map(|i| character(&mut rng, i)).collect();
         Party { rng, host, saves }
     }
 
@@ -517,7 +555,8 @@ impl Party {
         self.host.join_saved_as(PlayerId(seat), &self.saves[seat as usize], at, 90.0).unwrap();
     }
 
-    fn act(&mut self) {
+    /// Everyone does something now and then: here, or (`send` takes it) over the wire.
+    fn act(&mut self, send: &mut dyn FnMut(PlayerId, Intent) -> Option<Intent>) {
         let players: Vec<PlayerId> = self.host.players().map(|(w, _)| w).collect();
         for who in players {
             if below(&mut self.rng, 6) == 0 {
@@ -525,7 +564,9 @@ impl Party {
                 if engine::env::flag("FUZZ_TELL", false) {
                     eprintln!("{}: {who:?} {i:?}", self.host.tick_count());
                 }
-                self.host.apply_intent(who, i);
+                if let Some(i) = send(who, i) {
+                    self.host.apply_intent(who, i);
+                }
             }
         }
         walk(&mut self.rng, &mut self.host);
@@ -541,18 +582,18 @@ fn relay(seed: u64, ticks: u64) {
     let mut net = Publisher::new();
     let mut copy = copy_of(&net.snapshot(&p.host, CLOCK_S), me);
     for t in 1..=ticks {
-        p.act();
+        p.act(&mut |_, i| Some(i));
         p.host.tick();
         let events = p.host.take_events();
         let tick = wired("a tick", &net.tick(&p.host, &events, CLOCK_S));
         copy.apply_tick(&tick, me).unwrap_or_else(|e| panic!("tick {t}: {e}"));
         copy.take_events();
         if p.host.tick_count() % 5 == 0 {
-            same(&format!("tick {t}: the relay guest's copy"), &p.host, &copy, &|_| true);
+            same(&format!("tick {t}: the relay guest's copy"), &p.host, &copy, me, &|_| true);
         }
         if t % 97 == 0 {
             let late = copy_of(&snap_of(&p.host), me);
-            same(&format!("tick {t}: a late copy"), &p.host, &late, &|_| true);
+            same(&format!("tick {t}: a late copy"), &p.host, &late, me, &|_| true);
         }
         if t % 61 == 0 {
             for s in 0..3 {
@@ -565,22 +606,90 @@ fn relay(seed: u64, ticks: u64) {
     }
 }
 
-/// The game server's way: each guest sees only what is in their circle.
+/// A friend at their own screen: the link, their copy, and the character they brought.
+struct Friend {
+    view: View<Solvane, ClientEnd>,
+    copy: Option<Host>,
+    brought: CharacterSave,
+    me: Option<PlayerId>,
+}
+
+impl Friend {
+    fn join(net: &ServerEnd, brought: CharacterSave) -> Self {
+        let character = Brought(brought.clone());
+        let view = View::join(net.connect(), BUILD, &brought.name, character);
+        Friend { view, copy: None, brought, me: None }
+    }
+
+    /// One frame at their screen.
+    fn frame(&mut self, t: u64) {
+        let v = &mut self.view;
+        let had = v.shared().cloned();
+        v.poll(0.05).unwrap_or_else(|e| panic!("tick {t}: {e}"));
+        self.me = match &v.standing {
+            Standing::In { .. } => v.private().map(|s| s.0),
+            Standing::Joining => None,
+            Standing::Out(why) => panic!("tick {t}: a guest was put out: {why}"),
+        };
+        let Some(me) = self.me else { return };
+        let (changes, events) = (v.take_changes(), v.take_events());
+        match &mut self.copy {
+            None => self.copy = world_snap(v).map(|s| copy_of(&s, me)),
+            Some(c) => {
+                c.apply_view(v, &changes, events, v.shared() != had.as_ref(), me)
+                    .unwrap_or_else(|e| panic!("tick {t}: {e}"));
+                c.take_events();
+            }
+        }
+    }
+
+    /// The character as this screen saves it, against what the host has of them.
+    fn keeps(&self, t: u64, host: &Host) -> Option<CharacterSave> {
+        let (copy, me) = (self.copy.as_ref()?, self.me?);
+        let save = |h: &Host| h.character_save(me, &self.brought, "Veridia", "veridia", 1.0, 0, BUILD);
+        let (here, there) = (save(host)?, save(copy)?);
+        let json = |c: &CharacterSave| {
+            let mut v = serde_json::to_value(c).unwrap();
+            // Only at home is the place kept, and the clocks are a step apart.
+            for k in ["home_stone_rest_s", "place", "bind", "difficulty"] {
+                v.as_object_mut().unwrap().remove(k);
+            }
+            v
+        };
+        let mut out = vec![];
+        differ("", &json(&here), &json(&there), &mut out);
+        assert!(out.is_empty(), "tick {t}: {} is saved wrong by their own game (host / guest):\n{}", here.name, out.join("\n"));
+        assert_eq!(
+            (&there.place, &there.bind),
+            (&self.brought.place, &self.brought.bind),
+            "a visit moves nobody's home"
+        );
+        Some(there)
+    }
+}
+
+/// The game server's way: each guest sees only what is in their circle. Friends come and
+/// go: each leaves now and then with what they own, and comes back with it.
 fn direct(seed: u64, ticks: u64) {
     let mut p = Party::new(seed);
+    let mut doors = SplitMix64::new(seed ^ 0xD00F);
     p.join(0);
     let mut seats = Seats::default();
     let mut server: Server<Solvane, ServerEnd> = Server::new(memory::network(), Settings::new(BUILD));
-    let mut views: Vec<View<Solvane, ClientEnd>> = (1..3)
-        .map(|s| {
-            let c = p.saves[s].clone();
-            View::join(server.net.connect(), BUILD, &c.name.clone(), Brought(c))
-        })
-        .collect();
-    let mut copies: Vec<Option<Host>> = vec![None, None];
+    let mut friends: Vec<Friend> =
+        (1..3).map(|s| Friend::join(&server.net, p.saves[s].clone())).collect();
+    // The fourth comes late.
+    let mut away = vec![(150, p.saves[3].clone())];
     let arrive = |_: &Host, _: PlayerId, _: &CharacterSave| ([3.0, 0.0, 0.0], 90.0);
+    let mut visits = friends.len();
     for t in 1..=ticks {
-        p.act();
+        p.act(&mut |who, i| match friends.iter_mut().find(|f| f.me == Some(who)) {
+            Some(f) => {
+                f.view.act(i);
+                None
+            }
+            None => Some(i),
+        });
         let mut world = HostWorld {
             host: &mut p.host,
             seats: &mut seats,
@@ -590,32 +699,30 @@ fn direct(seed: u64, ticks: u64) {
             server_tick: server.tick_count() + 1,
         };
         server.tick(&mut world);
-        for (v, copy) in views.iter_mut().zip(&mut copies) {
-            let had = v.shared().cloned();
-            v.poll(0.05).unwrap_or_else(|e| panic!("tick {t}: {e}"));
-            let me = match &v.standing {
-                Standing::In { .. } => v.private().map(|s| s.0),
-                Standing::Joining => None,
-                Standing::Out(why) => panic!("tick {t}: a guest was put out: {why}"),
-            };
-            let Some(me) = me else { continue };
-            let (changes, events) = (v.take_changes(), v.take_events());
-            match copy {
-                None => *copy = world_snap(v).map(|s| copy_of(&s, me)),
-                Some(c) => {
-                    let shared_changed = v.shared() != had.as_ref();
-                    c.apply_view(v, &changes, events, shared_changed, me)
-                        .unwrap_or_else(|e| panic!("tick {t}: {e}"));
-                    c.take_events();
-                }
-            }
-            if let Some(c) = copy.as_ref().filter(|_| t % 5 == 0) {
-                let sees = |u: usize| v.unit(solvane_server::UnitId(u as u32)).is_some();
-                same(&format!("tick {t}: the copy of guest {}", me.0), &p.host, c, &sees);
+        for f in &mut friends {
+            f.frame(t);
+            if let (Some(c), Some(me), true) = (&f.copy, f.me, t % 5 == 0) {
+                let sees = |u: usize| f.view.unit(solvane_server::UnitId(u as u32)).is_some();
+                same(&format!("tick {t}: the copy of guest {}", me.0), &p.host, c, me, &sees);
+                f.keeps(t, &p.host);
             }
         }
+        if t % 100 == 0 && !friends.is_empty() && below(&mut doors, 2) == 0 {
+            let mut f = friends.remove(below(&mut doors, friends.len()));
+            if let Some(c) = f.keeps(t, &p.host) {
+                f.view.leave();
+                away.push((t + 1 + below(&mut doors, 90) as u64, c));
+            } else {
+                friends.push(f);
+            }
+        }
+        while let Some(i) = away.iter().position(|(back, _)| *back <= t) {
+            friends.push(Friend::join(&server.net, away.remove(i).1));
+            visits += 1;
+        }
     }
-    assert!(copies.iter().all(Option::is_some), "both guests came in");
+    assert!(friends.iter().all(|f| f.copy.is_some() || f.me.is_none()), "every guest came in");
+    assert!(visits > 3 || ticks < 400, "friends came and went");
 }
 
 fn every_seed(what: &str, run: fn(u64, u64)) {
