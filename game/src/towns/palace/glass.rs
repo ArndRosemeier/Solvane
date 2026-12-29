@@ -1,15 +1,18 @@
 //! Faceted glass, opaque cut edges and independent physical support. All
 //! preparation happens on the town worker, including signs and collision.
 use super::*;
+use crate::dungeon::landmarks::finish;
 use crate::towns::{
     canopy,
     landmarks::{Art, TownMaterials},
     Here,
 };
-use canopy::carving::{bend, hoop, rib, shard, tapered};
+use canopy::carving::{self, bend, shard, tapered};
 use engine::solids::Solid;
 use std::f32::consts::TAU;
 mod household;
+mod props;
+mod rooms;
 mod silhouette;
 use silhouette::glaze;
 
@@ -38,19 +41,83 @@ fn line(m: &mut Mesh, a: Vec3, b: Vec3, r: f32, c: Color) -> EngineResult<()> {
         Vec3::ZERO,
     )
 }
+/// A round bar along `path`: its few sides do not show.
+fn rib(m: &mut Mesh, path: &[(Vec3, f32)], c: Color) -> EngineResult<()> {
+    let mut bar = Mesh::new();
+    carving::rib(&mut bar, path, c)?;
+    bar.smooth_normals(80.);
+    m.append_translated(&bar, Vec3::ZERO)
+}
+fn hoop(m: &mut Mesh, c: Vec3, r: f32, gauge: f32, tilt: Quat, color: Color) -> EngineResult<()> {
+    let n = (r * 26.).clamp(18., 64.) as usize;
+    let path: Vec<_> = (0..=n)
+        .map(|i| {
+            let (s, cos) = (TAU * i as f32 / n as f32).sin_cos();
+            (c + tilt * vec(s * r, 0., cos * r), gauge)
+        })
+        .collect();
+    rib(m, &path, color)
+}
+/// A box turned by `q`.
+fn block(m: &mut Mesh, c: Vec3, q: Quat, size: Vec3, color: Color) -> EngineResult<()> {
+    let h = size * 0.5;
+    let mut ids = Vec::with_capacity(8);
+    for z in [-h.z, h.z] {
+        for (x, y) in [(-h.x, -h.y), (h.x, -h.y), (h.x, h.y), (-h.x, h.y)] {
+            let id = m.add_point(c + q * vec(x, y, z))?;
+            m.set_point_color(id, color)?;
+            ids.push(id);
+        }
+    }
+    for f in [
+        [0, 3, 2, 1],
+        [4, 5, 6, 7],
+        [0, 1, 5, 4],
+        [3, 7, 6, 2],
+        [0, 4, 7, 3],
+        [1, 2, 6, 5],
+    ] {
+        m.add_face(&f.map(|i: usize| ids[i]))?;
+    }
+    Ok(())
+}
+/// Four corners in ring order (counter-clockwise from the front), with the
+/// picture coordinates of each.
+fn sheet(m: &mut Mesh, corners: [Vec3; 4], uv: [[f32; 2]; 4], c: Color) -> EngineResult<()> {
+    let mut ids = Vec::with_capacity(4);
+    for (p, uv) in corners.into_iter().zip(uv) {
+        let id = m.add_point(p)?;
+        m.set_point_color(id, c)?;
+        m.set_point_uv(id, uv)?;
+        ids.push(id);
+    }
+    m.add_face(&ids)
+}
 fn jewel(m: &mut Mesh, p: Vec3, r: f32, c: Color) -> EngineResult<()> {
     m.append_translated(&Mesh::ball(p, r, c)?, Vec3::ZERO)
 }
 
+/// Everything still being cut, sorted by the surface it will wear.
 #[derive(Default)]
 struct Cut {
+    /// Milk glass, engraved.
     stone: Mesh,
+    /// The floors' tiles.
+    floor: Mesh,
+    wood: Mesh,
+    cloth: Mesh,
+    /// Etched panels with a fire behind them.
+    amber: Mesh,
     metal: Mesh,
     panes: Mesh,
     glow: Mesh,
     veils: Mesh,
     signs: Vec<(Mesh, Place)>,
-    lamps: Vec<Vec3>,
+    /// Carpets and paintings by their picture.
+    pictures: BTreeMap<&'static str, Mesh>,
+    props: props::Props,
+    /// Where a lamp shines, how strongly and how far.
+    lamps: Vec<(Vec3, f32, f32)>,
     boxes: Vec<(Place, Vec3)>,
 }
 
@@ -63,7 +130,8 @@ pub(in crate::towns) struct Build {
     glass: Vec<(PreparedMesh, Place)>,
     veils: Option<PreparedMesh>,
     arch: Option<(PreparedMesh, Place)>,
-    lamps: Vec<Vec3>,
+    lamps: Vec<(Vec3, f32, f32)>,
+    props: Vec<props::Set>,
 }
 
 impl Build {
@@ -80,44 +148,38 @@ impl Build {
         }
         cut.furnish(h)?;
         cut.household(h)?;
-        cut.stone.set_surface_material(SurfaceMaterial {
-            metallic: 0.39,
-            roughness: 0.14,
-            ..Default::default()
-        });
-        cut.metal.set_surface_material(SurfaceMaterial {
-            metallic: 0.72,
-            roughness: 0.22,
-            ..Default::default()
-        });
-        cut.glow.set_surface_material(SurfaceMaterial {
-            emission: 1.24,
-            ..Default::default()
-        });
         let split = |m: Mesh, size| {
             m.spatial_parts(size, 0.)
                 .into_iter()
                 .map(|(p, part, _)| (part.prepare(), at(h.origin + p)))
                 .collect::<Vec<_>>()
         };
-        let mut opaque = split(cut.metal, 48.);
-        opaque.extend(split(cut.glow, 48.));
+        let mut opaque = Vec::new();
+        let lights = cut.lights();
+        for mesh in cut.surfaced()? {
+            opaque.extend(split(mesh, 48.));
+        }
         opaque.extend(cut.signs.into_iter().map(|(m, mut place)| {
             place.position += h.origin;
             (m.prepare(), place)
         }));
-        opaque.extend(split(cut.stone, 48.));
+        let (props, bodies) = cut.props.finish(h.origin)?;
+        cut.boxes.extend(bodies);
         for (p, _) in &mut cut.boxes {
             p.position += h.origin;
         }
         let mut glass = split(cut.panes, 22.);
         let span = h.arch();
-        let (shell, frame, lights) = span.parts()?;
+        let (shell, frame, panes) = span.parts()?;
         let place = span.place();
         opaque.extend(frame.into_iter().map(|m| (m, place)));
-        glass.extend(lights.into_iter().map(|m| (m, place)));
+        glass.extend(panes.into_iter().map(|m| (m, place)));
         cut.boxes
             .extend(span.barriers().map(|(p, half)| (at(p), half)));
+        let trim = h.close_gaps(&opaque, &cut.boxes)?;
+        cut.boxes.extend(trim);
+        // (Light stops nobody: a well wears a crown of it.)
+        opaque.extend(split(lights, 48.));
         Ok(Self {
             lamps: cut.lamps,
             origin: at(h.origin),
@@ -126,6 +188,7 @@ impl Build {
             glass,
             veils: Some(cut.veils.prepare()),
             arch: Some((shell, place)),
+            props,
         })
     }
 
@@ -142,10 +205,10 @@ impl Build {
         materials: &mut TownMaterials,
     ) -> EngineResult<bool> {
         if let Some((m, p)) = self.arch.take() {
-            for c in self.lamps.drain(..) {
+            for (c, power, range) in self.lamps.drain(..) {
                 here.effects.light(
                     world,
-                    Lamp::point(self.origin.position + c, light(), 4.2, 8.5).flicker(0.06),
+                    Lamp::point(self.origin.position + c, light(), power, range).flicker(0.06),
                 )?;
             }
             let id = world.place_prepared(m, p)?;
@@ -154,7 +217,8 @@ impl Build {
         }
         if !self.boxes.is_empty() {
             let mut solids = Vec::new();
-            for (p, half) in self.boxes.drain(..) {
+            let some = self.boxes.len().saturating_sub(BODIES_A_FRAME);
+            for (p, half) in self.boxes.drain(some..) {
                 if p.pitch_degrees == 0. {
                     solids.push(Solid::cuboid(p.position, half, p.yaw_degrees));
                 } else {
@@ -162,6 +226,10 @@ impl Build {
                 }
             }
             here.spawned.bodies.push(world.add_solids(solids)?);
+            return Ok(false);
+        }
+        if let Some(set) = self.props.pop() {
+            here.spawned.sets.push(set.spawn(world)?);
             return Ok(false);
         }
         for _ in 0..8 {
@@ -184,15 +252,184 @@ impl Build {
     }
 }
 
+/// How many bodies come into the world at a time.
+const BODIES_A_FRAME: usize = 500;
+/// About how long the boxes along a piece of trim are (m).
+const CELL_M: f32 = 0.35;
+
+impl Palace {
+    /// Whether `p` lies over a floor or beside one, on its railing, no higher
+    /// than someone's head.
+    fn within_reach(&self, p: Vec3) -> bool {
+        let over = |y: f32| (y..y + 2.25).contains(&p.y);
+        let on = |d: &Deck, p: Vec3| over(d.center.y) && d.supports(p.with_y(d.center.y));
+        let step = |p: Vec3, k: i32| p - Y * 0.5 * k as f32;
+        let up = |w: &Flight, p: Vec3| (0..=4).any(|k| w.floor(step(p, k)).is_some_and(over));
+        let mut beside = [Vec3::ZERO, X, -X, Z, -Z].into_iter().map(|d| p + d * 0.5);
+        beside.any(|p| self.decks.values().any(|d| on(d, p)) || self.walks.iter().any(|w| up(w, p)))
+    }
+
+    /// Bodies for the posts, ribs and brackets that the boxes `laid` by hand
+    /// leave open, read off what is drawn, where someone can come to them.
+    fn close_gaps(
+        &self,
+        drawn: &[(PreparedMesh, Place)],
+        laid: &[(Place, Vec3)],
+    ) -> EngineResult<Vec<(Place, Vec3)>> {
+        use engine::solids::{fit::fit, gaps::Gaps};
+        let air = |_: Vec3, _: f32| false;
+        let gaps = Gaps::new(laid.iter().copied(), &air);
+        let found = build_all(drawn, |(mesh, place)| {
+            let mut near = fit(mesh.built(), CELL_M);
+            near.retain(|b| {
+                let mid = place.to_matrix().transform_point3(b.center) - self.origin;
+                let y = |k: f32| mid + Y * b.half.y * k;
+                [-1., 0., 1.].into_iter().any(|k| self.within_reach(y(k)))
+            });
+            Ok(gaps.close(&near, place))
+        })?;
+        let boxes = found.into_iter().flatten().filter_map(|s| match s {
+            Solid::Box {
+                center,
+                half,
+                yaw_deg,
+            } => Some((at(center).with_yaw_deg(yaw_deg), half)),
+            Solid::Post { .. } => None,
+        });
+        Ok(boxes.collect())
+    }
+}
+
+/// How wide a tile of the floors is.
+const TILE: f32 = 2.25;
+fn tile(d: f32) -> i32 {
+    (d / TILE).floor() as i32
+}
+
 impl Cut {
+    /// The meshes in their surfaces.
+    fn surfaced(&mut self) -> EngineResult<Vec<Mesh>> {
+        let of = |metallic, roughness| SurfaceMaterial {
+            metallic,
+            roughness,
+            ..Default::default()
+        };
+        let mut out = Vec::new();
+        for (mesh, surface, layer) in [
+            (&mut self.stone, of(0.16, 0.5), finish::etched_glass()?),
+            (&mut self.floor, of(0.1, 0.44), finish::midnight_glass()?),
+            (&mut self.wood, of(0., 0.7), finish::walnut()?),
+            (&mut self.cloth, of(0., 1.), finish::damask()?),
+            (&mut self.metal, of(0.72, 0.5), finish::gold_leaf()?),
+        ] {
+            let mut mesh = std::mem::take(mesh);
+            mesh.set_surface_material(surface);
+            layer.apply_triplanar(&mut mesh)?;
+            out.push(mesh);
+        }
+        let mut amber = std::mem::take(&mut self.amber);
+        amber.set_surface_material(SurfaceMaterial {
+            emission: 0.5,
+            ..of(0., 0.4)
+        });
+        crate::material_assets::layer(crate::land::textures_dir().join("palace_amber_glass"), 1.7)?
+            .apply_triplanar(&mut amber)?;
+        out.push(amber);
+        for (name, mut mesh) in std::mem::take(&mut self.pictures) {
+            let path = crate::pockets::props_dir().join(format!("palace/pictures/{name}.jpg"));
+            let (w, h, rgba) = crate::dojo_room::image_rgba(&path)?;
+            mesh.set_surface_material(of(0., 0.9));
+            mesh.set_albedo_rgba(w, h, rgba)?;
+            out.push(mesh);
+        }
+        out.retain(|m| m.face_count() > 0);
+        Ok(out)
+    }
+    /// What shines by itself.
+    fn lights(&mut self) -> Mesh {
+        let mut glow = std::mem::take(&mut self.glow);
+        glow.set_surface_material(SurfaceMaterial {
+            emission: 1.24,
+            ..Default::default()
+        });
+        glow
+    }
     fn solid(&mut self, p: Vec3, size: Vec3) {
         self.boxes.push((at(p), size * 0.5));
     }
-    fn slab(&mut self, p: Vec3, span: Vec3, c: Color) -> EngineResult<()> {
-        let center = p - Y * 0.24;
+    /// A floor: the glass that bears it and its tiles, laid out from
+    /// `middle` in two tones with gold let into the joints.
+    fn slab(&mut self, p: Vec3, span: Vec3, middle: Vec3, tones: [Color; 2]) -> EngineResult<()> {
         let size = span + Y * 0.48;
-        self.solid(center, size);
-        self.stone.add_box(center, size - vec(0.006, 0., 0.006), c)
+        self.solid(p - Y * 0.24, size);
+        self.stone
+            .add_box(p - Y * 0.244, size - vec(0.006, 0.008, 0.006), deep())?;
+        let half = span * 0.5 - vec(0.003, 0., 0.003);
+        let (lo, hi) = (p - half, p + half);
+        let (i0, i1) = (tile(lo.x - middle.x), tile(hi.x - middle.x));
+        let (k0, k1) = (tile(lo.z - middle.z), tile(hi.z - middle.z));
+        for i in i0..=i1 {
+            for k in k0..=k1 {
+                let a = (middle + vec(i as f32, 0., k as f32) * TILE)
+                    .max(lo)
+                    .with_y(p.y);
+                let b = (middle + vec(i as f32 + 1., 0., k as f32 + 1.) * TILE)
+                    .min(hi)
+                    .with_y(p.y);
+                if b.x - a.x < 0.001 || b.z - a.z < 0.001 {
+                    continue;
+                }
+                let tone = tones[(i + k).rem_euclid(2) as usize];
+                sheet(
+                    &mut self.floor,
+                    [a, a.with_z(b.z), b, b.with_z(a.z)],
+                    [[0.; 2]; 4],
+                    tone,
+                )?;
+            }
+        }
+        let mut inlay = |a: Vec3, b: Vec3| {
+            sheet(
+                &mut self.metal,
+                [a, a.with_z(b.z), b, b.with_z(a.z)],
+                [[0.; 2]; 4],
+                gold(),
+            )
+        };
+        for i in i0 + 1..=i1 {
+            let x = middle.x + i as f32 * TILE;
+            inlay(
+                vec(x - 0.014, p.y + 0.007, lo.z),
+                vec(x + 0.014, p.y + 0.007, hi.z),
+            )?;
+        }
+        for k in k0 + 1..=k1 {
+            let z = middle.z + k as f32 * TILE;
+            inlay(
+                vec(lo.x, p.y + 0.0075, z - 0.014),
+                vec(hi.x, p.y + 0.0075, z + 0.014),
+            )?;
+        }
+        for i in i0 + 1..=i1 {
+            for k in k0 + 1..=k1 {
+                let c = vec(
+                    middle.x + i as f32 * TILE,
+                    p.y + 0.015,
+                    middle.z + k as f32 * TILE,
+                );
+                let near = (c - lo).min(hi - c);
+                if near.x > 0.2 && near.z > 0.2 {
+                    let r = 0.15;
+                    sheet(
+                        &mut self.metal,
+                        [c - X * r, c + Z * r, c + X * r, c - Z * r],
+                        [[0.; 2]; 4],
+                        gold(),
+                    )?;
+                }
+            }
+        }
+        Ok(())
     }
     // Crown glass distinguishes flat sheets (u=2..3) from cut gems.
     // Keep an edge glint on the leading, never across a whole window.
@@ -221,14 +458,15 @@ impl Cut {
         let half = d.half;
         let tint = glaze(key);
         for &(top, span) in &d.slabs {
-            let floor = match key {
-                "kitchen" | "suite" | "pantry" => rgb(104, 88, 84),
-                "garden" | "roses" => rgb(55, 98, 105),
-                "library" | "index" => rgb(74, 66, 103),
-                _ if room.is_some() => rgb(53, 66, 91),
-                _ => rgb(133, 160, 181),
+            let tones = match key {
+                "kitchen" | "pantry" => [rgb(196, 158, 112), rgb(120, 98, 92)],
+                "suite" | "dressing" | "linen" => [rgb(170, 134, 134), rgb(96, 74, 92)],
+                "garden" | "roses" => [rgb(112, 158, 150), rgb(48, 90, 96)],
+                "library" | "index" => [rgb(108, 92, 132), rgb(58, 52, 88)],
+                _ if room.is_some() => [rgb(112, 132, 162), rgb(46, 58, 86)],
+                _ => [rgb(168, 190, 204), rgb(120, 146, 172)],
             };
-            self.slab(top, span, floor)?;
+            self.slab(top, span, p, tones)?;
         }
         for dir in [X, -X, Z, -Z] {
             let along = dir.cross(Y);
@@ -270,21 +508,62 @@ impl Cut {
             self.pane([l + Y * 0.09, r + Y * 0.09, r + Y * top, l + Y * top], tint)?;
             line(&mut self.stone, l - Y * 0.45, l + Y * top, 0.117, milk())?;
             if enclosed {
+                self.dado(l, r)?;
                 self.lancet(l, r, 8.)?;
-                line(&mut self.metal, l + Y * 7.98, r + Y * 7.98, 0.138, gold())?;
+                let end = (r - l).normalize() * 0.03 + Y * 7.98;
+                line(
+                    &mut self.metal,
+                    l + end,
+                    r + end - end.with_y(0.) * 2.,
+                    0.138,
+                    gold(),
+                )?;
             }
         }
         for y in [0.09, 1.21] {
             line(&mut self.metal, a + Y * y, b + Y * y, 0.086, gold())?;
         }
-        line(&mut self.stone, a - Y * 0.24, b - Y * 0.24, 0.27, deep())
+        let (on, low) = ((b - a) * 0.04 / a.distance(b), Y * 0.24);
+        line(&mut self.stone, a + on - low, b - on - low, 0.27, deep())
+    }
+
+    /// The engraved panel that a glass wall stands on, framed on both sides.
+    fn dado(&mut self, l: Vec3, r: Vec3) -> EngineResult<()> {
+        let along = (r - l).normalize();
+        let out = along.cross(Y);
+        let mid = (l + r) * 0.5;
+        let wide = l.distance(r) - 0.24;
+        let size = along.abs() * wide + out.abs() * 0.1;
+        self.stone
+            .add_box(mid + Y * 0.62, size + Y * 1.12, rgb(124, 152, 174))?;
+        for s in [-1., 1.] {
+            let face = mid + out * s * 0.052 + Y * 0.64;
+            let (u, v) = (along * (wide * 0.5 - 0.2), Y * 0.36);
+            let corners = [face - u - v, face + u - v, face + u + v, face - u + v];
+            for i in 0..4 {
+                line(
+                    &mut self.metal,
+                    corners[i],
+                    corners[(i + 1) % 4],
+                    0.018,
+                    gold(),
+                )?;
+            }
+        }
+        Ok(())
     }
 
     fn door(&mut self, p: Vec3, out: Vec3, title: &str) -> EngineResult<()> {
         let side = out.cross(Y);
         for s in [-1., 1.] {
             let foot = p + side * s * HALF;
-            line(&mut self.stone, foot, foot + Y * 5.8, 0.22, milk())?;
+            line(
+                &mut self.stone,
+                foot - Y * 0.03,
+                foot + Y * 5.8,
+                0.22,
+                milk(),
+            )?;
             line(
                 &mut self.metal,
                 foot + Y * 5.65,
@@ -373,14 +652,15 @@ impl Cut {
             let top = (f.start + f.dir * step * (i as f32 + 0.5)).with_y(f.top(i));
             self.stone.add_box(
                 top - Y * 0.24,
-                f.dir.abs() * (step - 0.004) + side.abs() * (HALF * 2.) + Y * 0.48,
+                // (A finger inside the pane of its railing.)
+                f.dir.abs() * (step - 0.004) + side.abs() * (HALF * 2. - 0.02) + Y * 0.48,
                 tint,
             )?;
             if f.count > 1 {
                 let nose = top - f.dir * rise.signum() * (step * 0.5 - 0.017);
                 self.metal.add_box(
                     nose - Y * 0.018,
-                    side.abs() * 5.28 + f.dir.abs() * 0.045 + Y * 0.062,
+                    side.abs() * 5.29 + f.dir.abs() * 0.045 + Y * 0.062,
                     gold(),
                 )?;
             }
@@ -408,7 +688,8 @@ impl Cut {
                 self.baluster(l)?;
                 line(&mut self.stone, l - Y * 0.35, l + Y * 1.3, 0.076, milk())?;
             }
-            line(&mut self.stone, a - Y * 0.26, b - Y * 0.26, 0.29, deep())?;
+            let (on, low) = ((b - a) * 0.02 / a.distance(b), Y * 0.26);
+            line(&mut self.stone, a + on - low, b - on - low, 0.29, deep())?;
             line(&mut self.metal, a + Y * 0.20, b + Y * 0.20, 0.048, gold())?;
             for f in [0.83, 0.875] {
                 line(
@@ -461,44 +742,48 @@ impl Cut {
     fn furnish(&mut self, h: &Palace) -> EngineResult<()> {
         let at = |key: &str| h.decks[key].center;
         for (p, key, _, _) in h.fixtures() {
-            line(&mut self.metal, p, p + Y * 0.94, 0.16, gold())?;
-            self.stone
-                .add_box(p + Y * 0.97, vec(1.34, 0.12, 0.78), deep())?;
             if key == "thirteenth_hour/bowl" {
-                line(&mut self.glow, p + Y * 1.04, p + Y * 1.23, 0.35, milk())?;
+                self.props.stand_at(
+                    "plinth",
+                    Place::new(p.x, p.y, p.z).with_stretch(vec(0.62, 0.86, 0.62)),
+                );
+                line(&mut self.glow, p + Y * 1.0, p + Y * 1.17, 0.29, milk())?;
             } else {
-                self.glow
-                    .add_box(p + Y * 1.05, vec(0.83, 0.038, 0.54), light())?;
-                for i in 0..4 {
-                    self.metal.add_box(
-                        p + Y * 1.074 + Z * (i as f32 * 0.08 - 0.12),
-                        vec(0.61, 0.015, 0.022),
-                        deep(),
-                    )?;
-                }
+                let from = h
+                    .decks
+                    .values()
+                    .map(|d| d.center)
+                    .min_by(|a, b| p.distance_squared(*a).total_cmp(&p.distance_squared(*b)));
+                let to = from.unwrap_or(p) - p;
+                self.props
+                    .stand("lectern", p, solvane_base::flat::yaw_of(to));
+                self.lamps.push((p + Y * 1.9, 1.6, 4.));
             }
         }
         for i in 0..13 {
-            let a = TAU * i as f32 / 13.;
+            // (The way in from the bridge runs between two of them.)
+            let a = TAU * (i as f32 + 0.5) / 13.;
             let ray = vec(a.sin(), 0., a.cos());
             let p = at("drum") + ray * 16.;
             line(&mut self.metal, p, p + Y * 6., 0.12, gold())?;
-            jewel(&mut self.glow, p + Y * (1.9 + 1.4 * a.sin()), 0.58, light())?;
-            let pot = at("garden") + ray * 12.;
-            line(&mut self.stone, pot, pot + Y, 0.62, deep())?;
-            for j in 0..5 {
-                let b = TAU * j as f32 / 5.;
-                let end = pot + vec(b.sin() * 0.7, 2.5 + b.cos(), b.cos() * 0.7);
-                line(&mut self.stone, pot + Y, end, 0.07, rgb(62, 157, 122))?;
-                jewel(
-                    &mut self.stone,
-                    end,
-                    0.4,
-                    if i % 3 == 0 {
-                        milk()
-                    } else {
-                        rgb(147, 131, 204)
-                    },
+            self.solid(p + Y * 3., vec(0.5, 6., 0.5));
+            // A lamp of the chime, in a cage of gold.
+            let lamp = p + Y * (1.9 + 1.4 * a.sin());
+            jewel(&mut self.glow, lamp, 0.4, light())?;
+            hoop(&mut self.metal, lamp, 0.47, 0.022, Quat::IDENTITY, gold())?;
+            for k in 0..4 {
+                let turn = Quat::from_rotation_y(TAU * k as f32 / 8.);
+                let tilt = turn * Quat::from_rotation_x(TAU / 4.);
+                hoop(&mut self.metal, lamp, 0.45, 0.018, tilt, gold())?;
+            }
+            for y in [-0.52, 0.52] {
+                hoop(
+                    &mut self.metal,
+                    lamp + Y * y,
+                    0.15,
+                    0.035,
+                    Quat::IDENTITY,
+                    gold(),
                 )?;
             }
         }
@@ -507,6 +792,7 @@ impl Cut {
             (at("hedge") + X * 3., 0.08),
         ] {
             line(&mut self.metal, p, p + Y * 5. * s, 0.19 * s, gold())?;
+            self.solid(p + Y * 2.5 * s, vec(0.3, 5., 0.3) * s);
             line(
                 &mut self.metal,
                 p + (Y * 5. - X) * s,
@@ -524,38 +810,53 @@ impl Cut {
                 )?;
             }
         }
-        self.shelves(h)
-    }
-
-    fn shelves(&mut self, h: &Palace) -> EngineResult<()> {
-        for key in [
-            "library",
-            "kitchen",
-            "pantry",
-            "suite",
-            "linen",
-            "laboratory",
-        ] {
-            let d = &h.decks[key];
-            for sign in [-1., 1.] {
-                let base = d.center + vec(sign * 6.8, 0., -d.half.z + 1.2);
-                self.solid(base + Y * 2.2, vec(5.8, 4.4, 0.9));
-                for j in 0..6 {
-                    let p = base + Y * (j as f32 * 0.73 + 0.12);
-                    self.stone.add_box(p, vec(5.8, 0.1, 0.94), deep())?;
-                    for i in 0..12 {
-                        let c = [gold(), milk(), rgb(127, 99, 143), rgb(60, 125, 124)][(i + j) % 4];
-                        let a = p + X * (i as f32 - 5.5) * 0.43;
-                        if key == "library" || key == "linen" || key == "suite" {
-                            self.stone.add_box(a + Y * 0.32, vec(0.39, 0.54, 0.59), c)?;
-                        } else {
-                            line(&mut self.stone, a + Y * 0.06, a + Y * 0.48, 0.17, c)?;
-                            line(&mut self.metal, a + Y * 0.49, a + Y * 0.59, 0.095, gold())?;
-                        }
-                    }
-                }
-            }
-        }
         Ok(())
     }
+}
+
+/// The palace by itself: nothing on its floors hangs, no two faces fight over
+/// one place, nothing is inside out and nothing solid is walked through.
+#[cfg(test)]
+#[test]
+#[ignore = "slow: furnishes the whole palace and searches it for faults"]
+fn no_face_of_the_palace_flickers_and_nothing_hangs() -> EngineResult<()> {
+    let data = solvane_base::repo::data();
+    let land = crate::land::game_continent(&data, crate::land::game_area()?, 8.)?;
+    let house = Palace::survey(&land).expect("Veridia has the palace");
+    let build = Build::prepare(&house)?;
+    let mut world = World::new();
+    for (kind, meshes) in [("cut", build.opaque), ("pane", build.glass)] {
+        for (mesh, place) in meshes {
+            let id = world.place_prepared(mesh, place)?;
+            world.set_name(id, kind);
+        }
+    }
+    if let Some((mesh, place)) = build.arch {
+        let id = world.place_prepared(mesh, place)?;
+        world.set_name(id, "arch");
+        world.add_body(id, Body::fixed().shape(BodyShape::Mesh))?;
+    }
+    for set in build.props {
+        set.show(&mut world)?;
+    }
+    for (place, half) in build.boxes {
+        world.add_collider_box(place, half)?;
+    }
+    // Its floors are the ground of what stands on them.
+    let floor = |p: Vec3| {
+        let p = p - house.origin;
+        let on = |y: f32| (y - 0.3..y).contains(&p.y);
+        let deck = |d: &Deck| on(d.center.y) && d.supports(p.with_y(d.center.y));
+        house.decks.values().any(deck) || house.walks.iter().any(|w| w.floor(p).is_some_and(on))
+    };
+    let scan = engine::world::WorldScan {
+        max_triangles: 60_000_000,
+        ..Default::default()
+    };
+    // Nobody stands on the walls' tops: only what is over a floor counts.
+    let shut = |p: Vec3| floor(p) || !(1..=9).any(|k| floor(p - Y * 0.25 * k as f32));
+    let faults = crate::faults::count_round("palace", &world, &floor, scan.clone())
+        + crate::faults::walk_through(("palace", "palace"), &mut world, &shut, scan);
+    assert_eq!(faults, 0, "faults printed above");
+    Ok(())
 }

@@ -3,6 +3,17 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- **The Palace of the Thirteenth Hour is furnished.** All 17 rooms now look like what they are: a kitchen with ranges,
+  dressers and copper pans, a stocked pantry, shelves of books in the library and the index, washing on the lines of the
+  Linen Cupboard, planted pots and beds in the garden, paintings in the gallery, weather in glass globes. Tableware,
+  chairs, pots and lamps are round and patterned instead of angular.
+- Its columns are fluted, its floors are laid in two tones of glass with gold between them, and glass, wood, cloth and
+  gold have surfaces of their own.
+- The way up to the crown is free: two giant golden rings lay across the stair, and one walked through a pane at its top.
+- Railings, posts, racks and furniture in the palace stop you now. Many of them let you walk through before.
+
 ## 1.044 (2026-12-29)
 
 - **The Palace of the Thirteenth Hour** asks the level each quest needs (up to 3 levels below it). *A Gentleman in the
