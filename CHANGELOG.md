@@ -4,12 +4,6 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
 <<<<<<< HEAD
-## next
-
-- Far land no longer looks bare, in any region: past the grass and the bushes the ground shows what really grows there,
-  with its own plants, colours and bare patches, and flat tufts stand on it out to 220 m.
-- The land round Valenport is planted more thickly: more grass, garrigue, broom and umbrella pines.
-=======
 ## 1.031 (2026-12-29)
 
 - **The passage wizards open a gate to your gravestone** (Arnd: "I would like to give them a different task"). It costs
