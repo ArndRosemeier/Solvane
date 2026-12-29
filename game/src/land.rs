@@ -559,7 +559,7 @@ impl LandLoader {
                 .map_err(|_| {
                     EngineError::InvalidValue("the land loading thread panicked".into())
                 })??;
-            self.models = Some(Models { crowns: p.models.crowns, ..Models::default() });
+            self.models = Some(Models { crowns: p.models.crowns, low: p.models.low, ..Models::default() });
             let one_by_one = p.models.sets.into_iter().flat_map(|(name, tree, set)| {
                 set.into_iter().map(move |(levels, footing)| (name.clone(), tree, levels, footing))
             });
@@ -1489,6 +1489,7 @@ impl Looks {
 #[derive(Clone, Default)]
 pub struct Models {
     crowns: foliage::CrownMap,
+    low: foliage::LowMap,
     trees: BTreeMap<String, Vec<LodId>>,
     rocks: BTreeMap<String, Vec<LodId>>,
     footing: BTreeMap<LodId, Footing>,
@@ -1754,15 +1755,19 @@ pub fn sprig_kind(shrub: &str) -> &'static str {
 
 /// The tree and rock models (name, tree or rock, the LOD levels of each
 /// variant), made on every core; no `World` needed.
-fn generate_models(crowns: &mut foliage::CrownMap) -> EngineResult<ModelSets> {
+fn generate_models(crowns: &mut foliage::CrownMap, low: &mut foliage::LowMap) -> EngineResult<ModelSets> {
     let mut out = vec![];
     for (name, variants) in plant_variants()? {
         if let Some(crown) = variants.iter().find_map(TreeModel::far_foliage) {
             crowns.insert(name, crown);
         }
+        if is_shrub(name) || name == "fern" {
+            foliage::add_low(low, name, &variants);
+        }
         add_plant_models(&mut out, name, &variants);
     }
     for (name, variants) in understory::models()? {
+        foliage::add_low(low, name, &variants);
         add_plant_models(&mut out, name, &variants);
     }
     out.push(giants::models(crowns)?);
@@ -1986,6 +1991,11 @@ fn more_trees() -> EngineResult<Vec<(&'static str, Vec<TreeModel>)>> {
     ])
 }
 
+/// The kinds a region's `shrub` can be.
+fn is_shrub(name: &str) -> bool {
+    matches!(name, "shrub" | "dry_shrub" | "rust_shrub" | "heath_shrub" | "char_shrub")
+}
+
 fn add_plant_models(out: &mut ModelSets, name: &str, set: &[TreeModel]) {
     let footing = |t: &TreeModel| understory::footing(name, t).unwrap_or_else(|| match name {
         // One steps over a log (and the trunk solid is upright).
@@ -2020,7 +2030,7 @@ fn add_plant_models(out: &mut ModelSets, name: &str, set: &[TreeModel]) {
     ));
     // The low sprigs over the open ground (recipe `sprigs`) are the
     // region's shrubs, shrunk: ground cover, drawn only near.
-    if matches!(name, "shrub" | "dry_shrub" | "rust_shrub" | "heath_shrub" | "char_shrub") {
+    if is_shrub(name) {
         let sprig = format!("sprig_{name}");
         out.push((
             sprig.clone(),
@@ -2195,13 +2205,14 @@ fn add_fallen(out: &mut ModelSets) -> EngineResult<()> {
 struct PreparedModels {
     sets: ModelSets<(PreparedMesh, f32)>,
     crowns: foliage::CrownMap,
+    low: foliage::LowMap,
 }
 
 fn prepare_models() -> EngineResult<PreparedModels> {
     let _timed = crate::loading::timeline::span("trees and rocks");
-    let mut crowns = foliage::CrownMap::new();
+    let (mut crowns, mut low) = (foliage::CrownMap::new(), foliage::LowMap::new());
     let mut models = Vec::new();
-    for (name, tree, variants) in generate_models(&mut crowns)? {
+    for (name, tree, variants) in generate_models(&mut crowns, &mut low)? {
         let mut prepared = Vec::with_capacity(variants.len());
         for (levels, footing) in variants {
             let meshes = levels
@@ -2212,7 +2223,7 @@ fn prepare_models() -> EngineResult<PreparedModels> {
         }
         models.push((name, tree, prepared));
     }
-    Ok(PreparedModels { sets: models, crowns })
+    Ok(PreparedModels { sets: models, crowns, low })
 }
 
 /// Engine place of a model piece (a tree or a rock).
@@ -4674,9 +4685,14 @@ impl WorldGenerator for Land {
             .reduce(f32::min)
     }
 
-    fn far_foliage(&self, x: f32, z: f32, height: f32, green: f32) -> Option<engine::stream::FarFoliage> {
+    fn far_foliage(&self, x: f32, z: f32, height: f32, _green: f32) -> Option<engine::stream::FarFoliage> {
         let _kept = self.remember();
-        self.distant_cover(x, z, height, green)
+        self.distant_cover(x, z, height)
+    }
+
+    fn low_cover(&self, x: f32, z: f32, height: f32, _green: f32) -> Option<engine::stream::FarFoliage> {
+        let _kept = self.remember();
+        self.low_plants(false, x, z, height)
     }
 
     fn ground_cover(&self, x: f32, z: f32) -> Option<GroundCover> {

@@ -594,7 +594,7 @@ fn hunters(worker: &Worker, now: &Happening) -> Result<Prepared, String> {
     let at = (0..TRIES).find_map(|_| {
         let side = rng.range(EDGE_M).copysign(rng.f32() - 0.5);
         let at = herd.way.beside(long * rng.range([0.35, 0.75]), side);
-        ground_ok(ground, at, None, rules::WALK_SLOPE).then_some(at)
+        (ground_ok(ground, at, None, rules::WALK_SLOPE) && !on_any_farmland(ground, at, 0.0)).then_some(at)
     });
     let at = at.ok_or("no room beside the herd's way")?;
     let name = worker.rules.creature(&of.creature).map_err(|e| e.to_string())?.name.clone();
