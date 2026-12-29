@@ -1636,6 +1636,17 @@ impl Host {
         self.mechanisms.space.ground_y(at)
     }
 
+    /// The same with the water over it.
+    pub(super) fn fixture_depths(&self, at: Pos) -> solvane_rules::fight::Depths {
+        self.mechanisms.space.depths(at, solvane_rules::fight::PET_TALL_M)
+    }
+
+    /// Lava, or a place that burns, bites or chokes from time to time.
+    pub(super) fn harmful(&self, at: Pos) -> bool {
+        self.mechanisms.space.in_lava(at)
+            || (self.mechanisms.hazard_sites.iter().flat_map(|s| &s.zones)).any(|z| z.spec.contains(at))
+    }
+
     // Tinctures and handles both require a clear path, including through bars
     // that admit light but keep hands out.
     pub(super) fn fixture_clear(&self, feet: Pos, at: Pos) -> bool {

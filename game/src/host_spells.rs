@@ -68,7 +68,6 @@ pub(super) fn interacts(intent: &Intent) -> bool {
         | Intent::AcceptQuest(_)
         | Intent::Trade(_)
         | Intent::Service(_)
-        | Intent::OpenPassage { .. }
         | Intent::HomeStone
         | Intent::StepIntoPicture(_) => true,
         // Starting or taking up a trade with another player; what follows

@@ -981,7 +981,7 @@ fn death_and_magic_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String
         Event::Released { who: w } if *w == who => {
             let mut line = "You wake at your bind point.".to_string();
             if host.player(who)?.kit.gravestone.is_some() {
-                line.push_str(" Recover your gravestone by walking back for free, renting an inn room or paying a grave-keeper.");
+                line.push_str(" Recover your gravestone by walking back for free, renting an inn room or paying a grave-keeper. A passage wizard at a Way-Spire opens a gate to it, on credit if need be.");
             }
             return Some((line, Tone::Notice));
         }
@@ -1082,6 +1082,7 @@ fn service_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
             person,
             offer,
             paid,
+            owed,
             morning,
         } if *w == who => {
             use solvane_rules::services::Offer;
@@ -1095,9 +1096,14 @@ fn service_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, Tone)>
                 Offer::Room => "You rest a while and rise refreshed".to_string(),
                 Offer::Meal => "A hot meal by the fire: you are Well-Fed".to_string(),
                 Offer::Recall => format!("{name} says the rites over your gravestone"),
-                Offer::Bank | Offer::Train => return None,
+                Offer::GraveGate => format!("{name} opens a gate to your grave"),
+                Offer::SettleGate => format!("You owe {name} nothing more"),
+                // The doorway has a line of its own.
+                Offer::Bank | Offer::Train | Offer::Passage => return None,
             };
-            let paid = if *paid > 0 {
+            let paid = if *owed > 0 {
+                format!(" on credit: you owe {}", solvane_rules::inventory::coin_text(*owed))
+            } else if *paid > 0 {
                 format!(" ({})", solvane_rules::inventory::coin_text(*paid))
             } else {
                 String::new()
@@ -1259,7 +1265,8 @@ fn world_event_line(host: &Host, who: PlayerId, e: &Event) -> Option<(String, To
                 Tone::Notice,
             ));
         }
-        Event::DoorOpened(d) if d.by == Some(who) => {
+        // (The wizard's own line tells of a gate to a grave.)
+        Event::DoorOpened(d) if d.by == Some(who) && d.to.as_deref() != Some(crate::host::TO_GRAVE) => {
             // Only the home stone opens a doorway with no node behind it.
             let line = match d.to.as_deref() {
                 Some(n) => format!("A doorway opens to {}", node_name(host, n)),

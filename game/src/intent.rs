@@ -137,8 +137,6 @@ pub enum Intent {
     /// Go into the picture (its id) one has walked up to in the Grand
     /// Athenaeum. The host checks that one stands at it, and may.
     StepIntoPicture(String),
-    /// Buy one public opening. Price only guards against a changed quote.
-    OpenPassage { person: String, to: String, price: u64 },
     /// Empty choices request a preview. The host reruns the same conversation
     /// on confirmation, validating both the quest ids and the item indices.
     Converse { person: String, keyword: Option<String>, choices: Vec<(String, u32)> },

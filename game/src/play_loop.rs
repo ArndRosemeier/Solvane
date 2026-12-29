@@ -222,7 +222,6 @@ pub(super) struct PlayLoop {
     pub(super) overland: Option<solvane_game::host::overland::OverlandStreamer>,
     pub(super) party_ui: solvane_game::party_ui::PartyUi,
     pub(super) passage_demo: bool,
-    pub(super) passage_duration: Option<f32>,
     pub(super) patrol_seen_at: Option<Vec2>,
     pub(super) patrol_walk_frames: u32,
     pub(super) patrol_walk_stalls: u32,
@@ -4892,13 +4891,13 @@ impl PlayLoop {
         let PlayLoop { mut came_out, ref mut continent, crossed, crossed_at, demo_spell,
             ref mut demo_to, ref mut doorways, ref mut gate, gate_demo,
             mut grounded_after_crossing, ref mut host, mut on_from_door_m, passage_demo,
-            mut passage_duration, portal_demo, portal_from_behind, ref mut portal_menu,
+            portal_demo, portal_from_behind, ref mut portal_menu,
             mut portal_step, ref mut session, ref mut slot_ids, who, .. } = *self;
         let Tick { me, now, ref mut parts, .. } = *t;
         let MovePlayerOut { ref mut order, feet, .. } = *move_player_out;
         let ReportMotionOut { state, .. } = *report_motion_out;
         if portal_demo && !doorways.travelling() {
-            Self::portal_demo_walk(world, host, demo_to, gate_demo, &mut portal_step, portal_menu, now, demo_spell, portal_from_behind, order, feet, continent, me, session, who, passage_demo, &mut passage_duration, crossed, crossed_at)?;
+            Self::portal_demo_walk(world, host, demo_to, gate_demo, &mut portal_step, portal_menu, now, demo_spell, portal_from_behind, order, feet, continent, me, session, who, passage_demo, crossed, crossed_at)?;
             Self::portal_demo_after(world, crossed, &state, &mut grounded_after_crossing, frame, &mut came_out, feet, &mut on_from_door_m, continent, host, demo_to, crossed_at, now, doorways, portal_from_behind, gate_demo, passage_demo, gate, slot_ids, portal_step)?;
         }
         world.report("doorways_opened", doorways.opened);
@@ -4910,13 +4909,12 @@ impl PlayLoop {
         self.came_out = came_out;
         self.grounded_after_crossing = grounded_after_crossing;
         self.on_from_door_m = on_from_door_m;
-        self.passage_duration = passage_duration;
         self.portal_step = portal_step;
         Ok(())
     }
 
     /// Before the crossing: open the doorway (by spell or through the Gate), walk round it and in through it.
-    fn portal_demo_walk(world: &mut World, host: &mut Host, demo_to: &String, gate_demo: bool, portal_step: &mut u32, portal_menu: &mut Option<String>, now: f32, demo_spell: &'static str, portal_from_behind: bool, order: &mut solvane_game::host::MoveOrder, feet: Vec3, continent: &Arc<Continent>, me: EntityId, session: &mut Session, who: PlayerId, passage_demo: bool, passage_duration: &mut Option<f32>, crossed: u32, crossed_at: Option<f32>) -> EngineResult<()> {
+    fn portal_demo_walk(world: &mut World, host: &mut Host, demo_to: &String, gate_demo: bool, portal_step: &mut u32, portal_menu: &mut Option<String>, now: f32, demo_spell: &'static str, portal_from_behind: bool, order: &mut solvane_game::host::MoveOrder, feet: Vec3, continent: &Arc<Continent>, me: EntityId, session: &mut Session, who: PlayerId, passage_demo: bool, crossed: u32, crossed_at: Option<f32>) -> EngineResult<()> {
         // 3 s in: cast to the spire; once the doorway stands open, walk
         // through it and on a few steps.
         // (The Gate's destination is there once it has been worked out.)
@@ -4949,21 +4947,19 @@ impl PlayLoop {
             let person = "ell_quayside";
             if let Some(at) = host.quest_person(person) {
                 let yaw = host.quests().and_then(|b| b.person(person))
-                    .and_then(|p| p.passages.as_ref()).ok_or_else(|| bad("missing keeper"))?.yaw_deg;
+                    .and_then(|p| p.gate.as_ref()).ok_or_else(|| bad("missing keeper"))?.yaw_deg;
                 let [dx, dz] = flat::toward(yaw);
                 let (x, z) = (at[0] + dx * 1.4, at[2] + dz * 1.4);
                 host.put_player(who, [x, continent.height(x, z) + 0.05, z], yaw);
-                host.grant_coin(who, 10);
-                let fare = host.desk(who, person).map_err(bad)?.passages.into_iter()
-                    .find(|f| f.to == *demo_to).ok_or_else(|| bad("no passage to Valenport"))?;
-                if let Some(why) = fare.not_now {
+                let offer = solvane_rules::services::Offer::Passage;
+                let way = host.desk(who, person).map_err(bad)?.offers.into_iter()
+                    .find(|o| o.offer == offer).ok_or_else(|| bad("Ell opens no way"))?;
+                if let Some(why) = way.not_now {
                     return Err(bad(why));
                 }
-                *passage_duration = Some(fare.open_s);
-                world.report("passage_copper", fare.price);
-                session.act(host, who, Intent::OpenPassage {
-                    person: person.to_owned(), to: fare.to, price: fare.price,
-                });
+                session.act(host, who, Intent::Service(solvane_game::host::ServiceOp {
+                    person: person.to_owned(), offer, ability: None,
+                }));
                 *portal_step = 1;
             }
         }
@@ -4978,7 +4974,7 @@ impl PlayLoop {
             );
             *portal_step = 1;
         }
-        let open_s = passage_duration.unwrap_or(if gate_demo { 60.0 } else { 30.0 });
+        let open_s = if gate_demo { 60.0 } else { 30.0 };
         // (Not a dungeon's mouth, which stands for good.)
         let open_since = (host.doorways().iter())
             .find(|d| d.to.as_deref() == Some(demo_to.as_str()))
@@ -5087,7 +5083,7 @@ impl PlayLoop {
                     if gate_demo {
                         "the player came out at the Gate's destination"
                     } else if passage_demo {
-                        "the goblin came out at the Valenport spire"
+                        "the goblin came out at the Verdant Landing spire"
                     } else {
                         "the player came out at the West Way-Spire"
                     },
@@ -5270,7 +5266,7 @@ impl PlayLoop {
                     combat_hud.say(why, view::Tone::Quiet.style());
                 }
                 Ok(desk) => {
-                    world.report("service offers", desk.offers.len() + desk.passages.len());
+                    world.report("service offers", desk.offers.len());
                     if let Some(i) = service_ui.draw(frame, &desk) {
                         session.act(host, who, i);
                     }
