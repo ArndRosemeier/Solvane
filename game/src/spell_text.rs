@@ -443,9 +443,12 @@ impl Ctx<'_> {
             "Up to {} at your level. DEX reduces the risk of a break.",
             secs(cc.control_at(0).charm_seconds)
         ));
+        let now = self.level().map_or(String::new(), |l| {
+            format!(" (now level {})", cc.permanent_charm_level(l))
+        });
         out.push(format!(
-            "Permanent at {} or more levels below you. Ends on dismissal, death or logout.",
-            cc.permanent_charm_gap()
+            "Permanent on creatures up to {}% of your level{now}. Ends on dismissal, death or logout.",
+            cc.permanent_charm_pct
         ));
         out.push(format!(
             "On release, the creature turns on you with the threat of {} average weapon hits.",
@@ -992,8 +995,8 @@ pub fn pet_details(
             "Strength".to_string(),
             format!(
                 "{} of a standard foe of your level in health, {} in damage",
-                pct(def.power * def.hp),
-                pct(def.power * def.damage)
+                pct(sheet.max_hp / cv.hp.at(sheet.level as f32)),
+                pct(sheet.weapon_dps / cv.dps.at(sheet.level as f32))
             ),
         ),
     ];
@@ -1205,7 +1208,7 @@ mod tests {
                 .find(|a| a.effects.statuses.iter().any(|s| s.cc == Some(Cc::Charm))).unwrap();
             let card = ability_details(r, charm, None);
             assert!(card.lines.iter().any(|l| l.contains("Veteran, Boss, Sovereign")));
-            assert!(card.lines.iter().any(|l| l.contains("Permanent at 4")));
+            assert!(card.lines.iter().any(|l| l.contains("Permanent on creatures up to 80% of your level")));
             assert!(card.lines.iter().any(|l| l.contains("60 s at your level")));
         }
     }

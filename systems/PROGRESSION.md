@@ -64,7 +64,7 @@ A mount whose `get` is `class:<id>` must be pointed at by that class's mount uti
 
 ## Pets (CLS-05, CLS-06)
 
-- A pet of **power 1.0** has the health of a Standard mob of its owner's level and the damage of `curves.pet_dps`. 06's 100% / 80% / 70% are the pet's power.
+- A pet of **power 1.0** has the health of `curves.pet_hp` and the damage of `curves.pet_dps`. The health is a Standard mob's at level 5, 1.1 times that at 10, 1.5 times at 20, 2 times at 30 and 3.5 times at 60, because mob damage grows much faster than mob health. A level 60 Mirror-Thrall lasts 15 s against a Standard mob by itself (Arnd, 2026-12-29); the caster's own tools (slows, heals) add to that. 06's 100% / 80% / 70% are the pet's power.
 - Commands: attack, back off, follow (default), guard here, hold, taunt toggle, sit.
 - Persistence: no zone lines, so a pet follows its owner everywhere, including Way-Spires and galleons. It dies with its owner, is resummoned after its own death, is saved at logout and heals at the owner's resting rate.
 - **Charmed pets**: kills made by a charmed pet count as the owner's, with full XP and loot. A broken charm makes it an ordinary hostile mob again.

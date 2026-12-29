@@ -13,6 +13,39 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
   gold have surfaces of their own.
 - The way up to the crown is free: two giant golden rings lay across the stair, and one walked through a pane at its top.
 - Railings, posts, racks and furniture in the palace stop you now. Many of them let you walk through before.
+## 1.050 (2026-12-29)
+
+- A soup spoon has fallen on the curio stall in Cinderwick's market. *Soup from a Clear Sky* (level 4) sends you up to the
+  glass palace with it, where Pella has work for you.
+
+## 1.049 (2026-12-29)
+
+- Tivik, the historian in the Grand Athenaeum, has a chapter on the mad wizard: who Theodric Vellorian was before the
+  Palace of the Thirteenth Hour, whom he built it for and why the harbour calls him mad. Ask him about Cinderwick or the
+  Far Shores and follow the words. He has something new to say about him once *A Table Set for Two* is done.
+
+## 1.048 (2026-12-29)
+
+- A charm is permanent on creatures up to 80% of your level: up to 8 at level 10, 24 at 30 and 48 at 60. It used to be
+  any creature 4 levels below, which at high levels was almost as strong as one of your own level and left summoned pets
+  far behind. Creatures between that and 3 levels below you are held for 5 minutes, with the same small risk.
+
+## 1.047 (2026-12-29)
+
+- Summoned pets have more health the higher their owner's level: a tenth more at level 10, half as much again at 20,
+  twice as much at 30 and three and a half times as much at 60, on one smooth curve. Mobs' damage grows much faster than
+  pets' health did, so a level 60 Mirror-Thrall fell after 2 seconds. It now lasts 15 against an ordinary mob.
+- The pet window's Strength line compares the pet with a real foe of your level, in health and in damage.
+
+## 1.046 (2026-12-29)
+
+- The checker on the server says so when it cannot read its GitHub token, instead of stopping over and over.
+  Its guide says why the token file stays readable. Nothing changes in the game.
+
+## 1.045 (2026-12-29)
+
+- The check of a new version takes a few minutes less: the start of the game rebuilds only what
+  changed and dresses one guard instead of everybody in Cinderwick. Nothing changes in the game.
 
 ## 1.044 (2026-12-29)
 

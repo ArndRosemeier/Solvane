@@ -268,6 +268,7 @@ def manual_data(root: Path) -> dict:
         ],
         "control": {
             "interval": cc["control_check"],
+            "permanent": cc["permanent_charm_pct"],
             "hits": cc["charm_threat_hits"],
             "examples": [b for b in cc["control_bands"] if b["delta"] in (3, 5)],
         },

@@ -133,6 +133,25 @@ fn the_palace_asks_the_levels_its_quests_need_and_sends_nobody_on_a_plain_errand
     assert_eq!(seen, 9);
 }
 
+/// Cinderwick's market sends a newcomer up to the glass palace, and whoever
+/// brings the spoon back finds the next job there at once.
+#[test]
+fn a_spoon_from_the_sky_leads_up_to_pellas_kitchen() {
+    let (r, b) = (rules(), book());
+    let mut log = QuestLog::default();
+    let (seller, cook) = ("tally_needle", "pella_butterwick");
+    let early = b.say(r, &mut log, seller, "spoon", &me(3)).unwrap();
+    assert_eq!(early.offer, None);
+    let offer = b.say(r, &mut log, seller, "spoon", &me(4)).unwrap();
+    assert_eq!(offer.offer.as_deref(), Some("a_warm_spoon"));
+    b.accept(&mut log, "a_warm_spoon", 4).unwrap();
+    assert_eq!(b.current_contact(&log, "a_warm_spoon"), Some(cook));
+    b.hail(r, &mut log, cook, &me(4)).unwrap();
+    assert!(log.done.contains("a_warm_spoon"));
+    let next = b.say(r, &mut log, cook, "breakfast", &me(4)).unwrap();
+    assert_eq!(next.offer.as_deref(), Some("th_breakfast"));
+}
+
 #[test]
 fn pellas_breakfast_and_both_endings_survive_a_return_to_the_house() {
     let (r, b) = (rules(), book());

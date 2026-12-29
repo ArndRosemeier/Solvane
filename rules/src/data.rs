@@ -1453,6 +1453,9 @@ pub struct MobCurves {
     /// Melee damage per second of a pet of power 1.0 for an owner of level L.
     /// Pets follow player damage, not mob damage (mob damage is tuned against player health).
     pub pet_dps: Curve,
+    /// Health of a pet of power 1.0 for an owner of level L. Mob damage grows far faster than
+    /// mob health, and a pet has no gear to keep up with it as players have.
+    pub pet_hp: Curve,
     /// Physical mitigation the mob's armour gives against an attacker of its level.
     pub mitigation: f32,
     /// Resist rating per channel at level L.
@@ -1887,26 +1890,34 @@ pub struct ControlBand {
 }
 
 impl CcRules {
-    /// Below the first timed band Charm is permanent. Above the last one
-    /// the risk remains high, but level alone never forbids a cast.
+    /// The band for a target `gap` levels above the caster. Beyond either end the
+    /// last band there holds: level alone never forbids a cast.
     pub fn control_at(&self, gap: i32) -> ControlBand {
         let bands = &self.control_bands;
         match bands.binary_search_by_key(&gap, |b| b.delta) {
             Ok(i) => bands[i],
-            Err(0) => ControlBand {
-                delta: gap, charm_seconds: f32::INFINITY, charm_break: 0., mez_break: 0.,
-            },
-            Err(i) => bands[i - 1],
+            Err(i) => bands[i.saturating_sub(1)],
         }
     }
 
-    pub fn permanent_charm_gap(&self) -> i32 {
-        1 - self.control_bands[0].delta
+    /// The highest level of a creature that a charmer of `level` keeps for good.
+    pub fn permanent_charm_level(&self, level: u32) -> u32 {
+        level * self.permanent_charm_pct / 100
+    }
+
+    /// How a charm by a caster of level `by` holds a creature of level `target`.
+    pub fn charm_at(&self, by: u32, target: u32) -> ControlBand {
+        let band = self.control_at(target as i32 - by as i32);
+        if target > self.permanent_charm_level(by) {
+            return band;
+        }
+        ControlBand { charm_seconds: f32::INFINITY, charm_break: 0., ..band }
     }
 
     pub(crate) fn valid_control_bands(&self) -> bool {
         let bands = &self.control_bands;
-        bands.iter().any(|b| b.delta == 0)
+        (1..100).contains(&self.permanent_charm_pct)
+            && bands.iter().any(|b| b.delta == 0)
             && bands.iter().all(|b| {
                 b.charm_seconds.is_finite() && b.charm_seconds > 0.
                     && b.charm_break > 0. && b.charm_break < 1.
@@ -1928,6 +1939,10 @@ impl CcRules {
 pub struct CcRules {
     /// Mutate only via rules loading. Read both risks through CcRules::control_at.
     control_bands: Vec<ControlBand>,
+    /// Charm is permanent on creatures up to this share of the charmer's level. A share and
+    /// not a count of levels, since a few levels mean ever less the higher one gets
+    /// (Arnd, 2026-12-29). Read it through CcRules::permanent_charm_level.
+    pub permanent_charm_pct: u32,
     /// Seconds between independent Charm and Mez checks.
     pub control_check: f32,
     /// Average weapon hits credited to the former owner on release.
