@@ -3,16 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- **The Palace of the Thirteenth Hour** floats above Cinderwick. Ride the glowing wells to
-  meet Pella Butterwick, her ghostly household and the wizard who still sets a table for two.
-  Explore the glass galleries, walk the inverted arch and take on side rooms from level 6 to 60.
-- Level differences have a gentler effect on combat, rewards and aggro. Charm and mez can
-  break more often against stronger enemies. Freed pets remember their charmer, and enchanters
-  can root a pursuer.
-- Learning a power no longer opens the dojo. Right-click a power to practise it.
-
 ## 1.039 (2026-12-29)
 
 - **Joining a friend's game**: a computer that is slow to load no longer says "The host did not answer" before it has
