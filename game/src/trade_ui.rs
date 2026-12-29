@@ -452,13 +452,9 @@ impl TradeUi {
                 "body",
                 colour,
             );
-            let (what, style) = row_note(w);
-            ui.label(
-                pos2(cell.max.x + 14.0, rect.min.y + 34.0),
-                Align2::LEFT_TOP,
-                &what,
-                style,
-            );
+            let (what, colour) = row_note(w);
+            let at = pos2(cell.max.x + 14.0, rect.min.y + 34.0);
+            ui.label_colored(at, Align2::LEFT_TOP, &what, "quiet", ui.skin().color(colour));
             coins(
                 ui,
                 pos2(rect.max.x - 14.0, rect.center().y),
@@ -689,7 +685,8 @@ fn first_name(name: &str) -> &str {
         .unwrap_or(name)
 }
 
-/// The small line under a row's name: what it is, or why it will not do.
+/// The small line under a row's name: what it is, or why it will not do, and its
+/// colour in the skin's palette.
 fn row_note(w: &WareRow) -> (String, &'static str) {
     if let Some(l) = w.card.lines.iter().find(|(l, s)| *s == "bad" && l.starts_with("Requires")) {
         return (l.0.clone(), "bad");
@@ -703,7 +700,7 @@ fn row_note(w: &WareRow) -> (String, &'static str) {
     if w.loom_forged {
         (format!("Loom-Forged · {head}"), "gold")
     } else {
-        (head, "quiet")
+        (head, "text_quiet")
     }
 }
 

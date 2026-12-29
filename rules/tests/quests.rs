@@ -1015,20 +1015,6 @@ fn far_shores_errands_take_a_traveller_inland_and_home() {
 }
 
 #[test]
-fn far_shores_have_a_direct_gate_and_a_sponsored_return() {
-    let book = book();
-    let fares = |id: &str| {
-        let keeper = book.file.people.iter().find(|p| p.station() == Some(id)).unwrap();
-        &keeper.passages.as_ref().unwrap().fares
-    };
-    let home = "valenport_way_spire";
-    for port in ["kraghold_way_spire", "sylvaris_way_spire", "verdant_way_spire"] {
-        assert!(fares(home).iter().any(|f| f.to == port && f.copper > 0));
-        assert!(fares(port).iter().any(|f| f.to == home && f.sponsored && f.copper == 0));
-    }
-}
-
-#[test]
 fn the_harbour_copyist_accepts_one_delivery_after_the_leaf_is_recovered() {
     let (r, b) = (rules(), book());
     let erel = "erel_quay";

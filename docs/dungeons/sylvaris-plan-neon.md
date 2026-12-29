@@ -45,7 +45,7 @@ Attempting to hijack the Spire of the Star-Weaver with unrefined Star-Ash lenses
 ## 3. Safe Beachhead: *Moon-Tide Pierhead* (Wing 0)
 
 Rather than isolating the Emerald Reach or deleting essential services, keep a **fortified dockside survivor camp** along **Moon-Tide Harbor** (`[6755, 783]`) and **Sylvaris Way-Spire** (`[6850, 950]`):
-- **Transit stays 100% intact:** `oris_reed` (`way_keeper`) remains safely at `sylvaris_way_spire` preserving `valenport_way_spire ↔ sylvaris_way_spire ↔ solkara_way_spire`.
+- **Transit stays 100% intact:** `oris_reed` (`way_keeper`) remains safely at `sylvaris_way_spire` and opens gates to gravestones. Travellers arrive by the Circle of Nations.
 - **Staging services right outside the gates:** Relocate `erel_quay` (harbour copyist & dungeon quest hub), `miri_wick` (Innkeeper: bind, room, meal), `sael_ink` (Grave-Keeper: corpse recall right outside a 35-level dungeon!), `aelis_weight` (Banker), and `lorn_pear` / `eilin_silver` (supplies/repairs) behind lantern-warded barricades at the pierhead.
 - **Dramatic framing:** Stepping off the Way-Spire or pier lets a Lv 5 player look straight across the ruined shore quarter, up the 220 m *Prism Ascent*, past the roaring 35 m waterfall, all the way to the glowing fractured 113 m Spire at the skyline.
 - *(Open decision §8: whether the 5 Elf class trainers + 2 recruitable companions `Elun` & `Inelle` stay at the Pierhead Refugee Camp or evacuate north to Vael-Root.)*
@@ -112,7 +112,7 @@ Sylvaris becomes the first dungeon to populate lazy `Camp::named` rare/placehold
 
 | Area | Current State (`0.672`) | Clean Migration Plan |
 |---|---|---|
-| **Transit** | `sylvaris_way_spire` (`oris_reed`) is the sole direct Emerald Reach Way-Spire arrival | **Unchanged** — stays safe at `[6850, 950]` beside Moon-Tide Pierhead. |
+| **Transit** | `sylvaris_way_spire` is the Emerald Reach Way-Spire arrival of the wizards' spells; `oris_reed` stands beside it | **Unchanged** — stays safe at `[6850, 950]` beside Moon-Tide Pierhead. |
 | **Lower-town NPCs** | `erel_quay`, `miri_wick`, `lorn_pear` | Relocate onto fortified **Moon-Tide Pierhead** (`[6755, 783]`). |
 | **Canopy venue NPCs (10)** | `eilin_silver`, `aelis_weight`, `ilva_prism`, `nair_reed`, `sael_ink`, + 5 class trainers (`theron_foil`, `vesper_bell`, `liris_wake`, `aevan_light`, `sera_veil`) | Move `sael_ink` (corpse recall), `aelis_weight` (bank), `eilin_silver` (outfitter) to Pierhead; move/evacuate trainers + companions `Elun`/`Inelle` (see §8); repurpose `ilva_prism`/`nair_reed` as dungeon survivors or Pierhead scouts. |
 | **Existing 7 quests** | `the_rubbed_address`, `one_name_by_water`, `two_names_by_road`, `under_the_blotter`, `a_chair_in_the_light`, `a_light_in_the_register`, `the_fish_points_home` | Keep `erel_quay`'s Lv 3–5 harbour mystery as the **prequel hook** explaining how House Drath & corrupt Councilors compromised the city; replace/re-route `a_light_in_the_register` (currently walks up to `ilva_prism`/`sael_ink` in peaceful Canopy) into a Pierhead/Wing-1 opener, and build a **7-wing Lv 5–40 Quest Spine** (parallel objectives, personal `discover` clues, class `witnesses`, daily Pierhead bounty, optional House Drath shadow quest). |

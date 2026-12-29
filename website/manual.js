@@ -125,7 +125,7 @@ page("start",0,"First steps","Welcome to Veridia","crown","A field guide to Solv
   ["hometown","Around the market",()=>`<div class="panel" id="origin-info">${origin(D.races[0])}</div>`],
   ["help","When you get stuck",()=>`<h3>My new skill is missing</h3><p>Your level unlocks a lesson. Visit a guild master or use a scroll from your bags to learn it. If the bars are full, open ${key("action_bars")} and place it yourself. ${link("classes","Find a trainer")}.</p>
   <h3>I can’t recruit anyone</h3><p>Meet the person in the world while your party is out of combat. They need a more experienced leader. The ${link("party/finder","companion finder")} shows each person’s minimum hero level.</p>
-  <h3>I lost my coin</h3><p>Check for an Echo-Gravestone. An innkeeper or Grave-Keeper can help if the path back is dangerous. ${link("death","Compare recovery choices")}.</p>
+  <h3>I lost my coin</h3><p>Check for an Echo-Gravestone. An innkeeper or Grave-Keeper can help if the path back is dangerous, and a passage wizard if it is long. ${link("death","Compare recovery choices")}.</p>
   ${note("To return to this manual from play, close open windows and clear your target with <kbd>Esc</kbd>. Press <kbd>Esc</kbd> again and choose <strong>Player manual</strong>. In co-op the world keeps moving.")}`]
 ]);
 page("controls",0,"Controls","Controls","pineward","Look up a keyboard action or learn how to move, aim and manage the camera.",[
@@ -232,6 +232,7 @@ page("towns",2,"Gear & services","Gear & town services","hill","Turn a first dro
       ["Innkeeper","Bind at your current spot, buy a meal or rest in a room.",link("death","Recovery")],
       ["Guild master","Learn an unlocked ability or buy a scroll for later.",link("classes","Trainers")],
       ["Grave-Keeper","Pay to recover lost coin and lift the Echo penalty.",link("death/debt","XP debt")],
+      ["Passage wizard","Open a gate to your gravestone, on credit if your purse is empty.",link("death","Recovery")],
       ["Banker","Move items into a personal vault or your local Heirloom Chest.",link("towns/bank","Storage")]
     ])}`],
   ["home","Home stone",()=>`${stats([["Doorway open",Math.round(D.home_stone.open_s/60)+" min"],["Rests after use",Math.round(D.home_stone.rest_s/60)+" min"]])}
@@ -250,6 +251,7 @@ page("death",2,"Death & recovery","Return from a fall","frost","Recover your pur
     ["Walk back","Approach within "+stone.reach+" m of the gravestone. Your coin returns and the gear penalty lifts automatically.",pct(stone.debt_removed)+" debt removed"],
     ["Stay at an inn","Pay for a room to recover your purse and restore your health and power. The coin in the stone can pay for it.",pct(D.death.recovery.inn_rest.debt_removed)+" debt removed"],
     ["Visit a Grave-Keeper","Pay the tithe if reaching the stone on foot is too risky. With an empty purse, it comes out of the coin in the stone.",pct(D.death.recovery.grave_keeper.debt_removed)+" debt removed"],
+    ["Ask a passage wizard","The wizards beside the Way-Spires open a gate to your gravestone for a small fee, the same at every level. Walk through and recover it as if you had walked back. With an empty purse you get one on credit from each wizard and pay later. A friend can follow you.",pct(stone.debt_removed)+" debt removed"],
     ["Accept resurrection","A qualified ally revives you before release. The spell determines how much debt is cleared.",link("classes","Abilities")]
   ])}`],
   ["debt","Ashen XP debt",()=>`<p>From level ${debt.from_level}, each death adds ${pct(debt.per_death)} of the XP needed for that level to your debt, up to ${pct(debt.cap)}. While you owe XP, ${pct(debt.absorb)} of each gain pays it off until the balance clears. You keep your level.</p>
