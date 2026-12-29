@@ -936,6 +936,23 @@ Of all the jars only one was not earth. The Sky-Roost of Vaelryx has no earth, s
 
 > I have counted her jars. Fifty canvases, fifty-one jars, all scraped clean. The label on the last one says "Athenaeum, sweepings from the ground floor", in her hand. We own no such picture. I have asked the porter to tell me if he ever sees one, and on no account to dust it.
 
+### Theodric Vellorian, the Mad Wizard {#mad_wizard}
+*Sovereign Wizard, formerly of the Arcane Spire of Valenport · over Cinderwick since 561 AS · at supper since 575 AS*
+
+The guilds call a wizard Sovereign when there is nobody left who could stop him. It is meant as an honour. There are perhaps five of them alive, and the Arcane Spire of Valenport used to be very proud of theirs. Theodric Vellorian could turn a storm round and send it back to whoever had ordered it. The harbour log for the spring of 549 AS records that the tide in Valenport stood still for a quarter of an hour, with eleven ships waiting on it. Under *cause* the harbour master has written: "Mr Vellorian has dropped a ring."
+
+The ring was for Ada Marrable, who sold seeds on the Exchange Wharf. She had watched the whole thing from her stall, and she told him that other men would have bought a second ring. I have this from her sister, who also told me that he went away and thought about it for a week. Nobody had said such a thing to him since he was nine. They were married that autumn. For twenty-six years Ada was the only person in the world who told Theodric Vellorian no, and I have come to think that this was the most important post in the Bastion Accord.
+
+He built her a house. It is made of glass because her seedlings wanted light, and it hangs in the sky because the Cartels of Cinderwick charge for ground and had not thought of charging for air. They have since. He could not see why a library should be a long walk from a kitchen merely because it was a long way off, so he had words with the distance, and there are stairs up there that I would not care to draw. Ada said that it was all very handsome and that there was too little floor. They say he went away and gave her the walls as well. She planted roses with a dinner fork, and by every account they were happy.
+
+She died in the autumn of 575 AS, of a fever, in three days, a little before supper. Theodric had never met a thing that would not wait for him if he asked it, so he asked. He wanted one more hour. There is no such hour, twelve being all that a clock has, so he had a thirteenth put in. The receipt is in our port office, and I looked at it for years before I thought to look at the date. He paid for thirteen strokes of the Cinderwick steam clock in 575. The steam clock was built in 588.
+
+That was thirty-seven years ago and the soup is still warm. An hour like that has to come from somewhere, and it comes out of the house. The servants went on laying the table until they had no hands to lay it with, and then they went on. Magic that is not told when to stop will find itself something to do: there is weather in the upper rooms, the garden has grown opinions, and what they keep in the pantry I would rather not say. If you read any papers up there, mind the years on them. The Arcane Spire counts from its own founding and he never lost the habit, so his house is ninety-four years behind the rest of us. It is the only clock in the place that keeps a steady error.
+
+The harbour children call him the mad wizard, and their mothers do too when the lightning comes in sideways. I went up to see for myself. He gave me a chair and a very good cup of tea, asked after my work, and had read more of it than my trustees have. He apologised for his wife, who was running late. We talked until I had filled a notebook. When I came down the well again, the boy I had paid to mind my umbrella had not yet finished his apple. I have met madmen, and they do not listen to the answer when they ask how you are. I would call him the most reasonable man I know, except about one thing, and I am not certain that I would have been reasonable about it either.
+
+> He asked me what day it was, down here. I told him. He wrote it on his cuff, thanked me, and a moment later I saw him look at the cuff and gently rub it out.
+
 ### The Underways {#underways}
 *Beneath Cinderwick's market · a buried Concord harbour town and every drain built over it since*
 
