@@ -9,9 +9,8 @@ A merge takes the newest main into the branch, gives the version, compiles (`too
 waits in line and nobody picks a version number: write your entry in CHANGELOG.md under a
 heading `## next`, on top, and leave every version alone.
 
-The tests run after the merge: `check` runs `tools/check.py` on the newest main, writes the result
-on that commit (GitHub shows it as a tick or a cross) and moves the branch `passed` to it when it
-is green. `passed` is the last version that passed; Solvane's start.bat plays that one. When main
+The tests run after the merge: `check` runs `tools/check.py` on the newest main and moves the
+branch `passed` to it when it is green. `passed` is the last version that passed; Solvane's start.bat plays that one. When main
 fails, whoever sees it fixes it or takes the change back, with another merge.
 
 Both use the checkout they run in, so that its build is reused: commit first, and leave the files
@@ -34,8 +33,6 @@ ROOT = Path(__file__).resolve().parent.parent
 CHECK = [sys.executable, "-B", "tools/check.py"]
 HEADING = re.compile(r"^## .*$", re.M)
 NUMBER = re.compile(r"^## (\d+)\.(\d{3})\b", re.M)
-# The mark on a commit, and how long a check that never reported back counts as running.
-CONTEXT, RUNNING_S = "check", 40 * 60
 TRIES = 6
 
 
@@ -214,22 +211,6 @@ def land(number: str, title: str, main: str) -> str | None:
 
 # --- the check afterwards --------------------------------------------------------------------
 
-def mark(sha: str, state: str, words: str) -> None:
-    must(api(f"statuses/{sha}", "POST", state=state, context=CONTEXT, description=words[:140]), "the result could not be written on the commit")
-
-
-def last_mark(sha: str) -> tuple[str, float, str]:
-    """The newest result on a commit, how old it is in seconds, and what it says."""
-    status, found = api(f"commits/{sha}/statuses?per_page=100")
-    if status != 200:
-        must((status, found), "the results of main could not be read")
-    for s in found:
-        if s["context"] == CONTEXT:
-            at = dt.datetime.fromisoformat(s["created_at"].replace("Z", "+00:00"))
-            return s["state"], (dt.datetime.now(dt.timezone.utc) - at).total_seconds(), s["description"] or ""
-    return "none", 0.0, ""
-
-
 def run_check() -> str | None:
     """Runs the whole check; None when it is green, else its last word on what failed."""
     last = "it stopped without a word"
@@ -243,15 +224,12 @@ def run_check() -> str | None:
 
 def pass_on(sha: str) -> None:
     """Moves `passed` forward to a commit; never back, when a newer one passed meanwhile."""
-    status, answer = api("git/refs/heads/passed", "PATCH", sha=sha, force=False)
-    if status == 200:
-        return
-    if "not exist" in str(answer.get("message")) or status == 404:
-        must(api("git/refs", "POST", ref="refs/heads/passed", sha=sha), "the branch `passed` could not be made")
-        return
-    git("fetch", "-q", "origin", "passed:refs/remotes/origin/passed")
-    if not git_ok("merge-base", "--is-ancestor", sha, "origin/passed"):
-        must((status, answer), "the branch `passed` could not be moved")
+    try:
+        git("push", "-q", "origin", f"{sha}:refs/heads/passed")
+    except Stop:
+        git("fetch", "-q", "origin", "passed:refs/remotes/origin/passed")
+        if not git_ok("merge-base", "--is-ancestor", sha, "origin/passed"):
+            raise
 
 
 def check() -> int:
@@ -260,32 +238,20 @@ def check() -> int:
     git("fetch", "-q", "origin", "main:refs/remotes/origin/main")
     sha = git("rev-parse", "origin/main")
     name = git("log", "-1", "--format=%h %s", sha)
-    state, age, words = last_mark(sha)
-    if state == "success" or (state == "pending" and age < RUNNING_S):
-        print(f"merge: {name}: " + ("passed already" if state == "success" else f"is being checked, for {age / 60:.0f} minutes now"))
-        if state == "success":
-            pass_on(sha)
+    if git("ls-remote", "origin", "refs/heads/passed").startswith(sha):
+        print(f"merge: {name} passed already")
         return 0
     git("checkout", "-q", "--detach", sha)
     print(f"merge: checking {name}", flush=True)
-    mark(sha, "pending", "running")
     started = time.monotonic()
-    try:
-        fault = run_check()
-    except BaseException:
-        mark(sha, "error", "stopped before it was done")
-        raise
+    fault = run_check()
     if git("rev-parse", "HEAD") != sha or not clean():
-        mark(sha, "error", "files changed while it ran")
         raise Stop("files changed while the check ran, so it says nothing about main: run it again")
-    took = f"{time.monotonic() - started:.0f} s"
     if fault:
-        mark(sha, "failure", fault)
         print(f"merge: main does not pass: {name}\nmerge: {fault}\nmerge: fix it or take the change back, with another merge")
         return 1
-    mark(sha, "success", f"passed in {took}")
     pass_on(sha)
-    print(f"merge: {name} passed ({took}); `passed` is there now")
+    print(f"merge: {name} passed ({time.monotonic() - started:.0f} s); `passed` is there now")
     return 0
 
 

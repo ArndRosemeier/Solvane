@@ -20,7 +20,7 @@ class Github:
     """What merge.py asks of GitHub, done to the bare repository."""
 
     def __init__(self, test):
-        self.test, self.marks, self.first = test, {}, None
+        self.test, self.first = test, None
 
     def api(self, path, method="GET", **fields):
         git = self.test.git
@@ -35,20 +35,6 @@ class Github:
             return 200, {"sha": made}
         if path.startswith("pulls/7"):
             return 200, {"state": "open", "merged": False, "title": "Better", "head": {"ref": "work"}}
-        if path.startswith("statuses/"):
-            self.marks[path.split("/")[1]] = fields["state"]
-            return 201, {}
-        if path.startswith("commits/"):
-            state = self.marks.get(path.split("/")[1])
-            return 200, [{"context": "check", "state": state, "created_at": "2099-01-01T00:00:00Z", "description": ""}] if state else []
-        if path == "git/refs":
-            git("push", "-q", "origin", f"{fields['sha']}:refs/heads/passed")
-            return 201, {}
-        if path == "git/refs/heads/passed":
-            if not git("ls-remote", "origin", "passed"):
-                return 422, {"message": "Reference does not exist"}
-            done = subprocess.run(["git", "push", "-q", "origin", f"{fields['sha']}:refs/heads/passed"], cwd=merge.ROOT, capture_output=True)
-            return (422, {"message": "Update is not a fast forward"}) if done.returncode else (200, {})
         raise AssertionError(path)
 
 
@@ -165,7 +151,7 @@ class MergeTests(unittest.TestCase):
     def test_files_changed_during_the_check_prove_nothing(self):
         with patch.object(merge, "CHECK", ["sh", "-c", "echo x > new.txt"]), self.assertRaisesRegex(merge.Stop, "files changed"):
             merge.check()
-        self.assertEqual(list(self.github.marks.values()), ["error"])
+        self.assertEqual(self.git("ls-remote", "origin", "passed"), "")
 
 
 if __name__ == "__main__":
