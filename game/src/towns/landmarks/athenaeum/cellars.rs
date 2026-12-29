@@ -249,6 +249,7 @@ impl Hall<'_> {
     fn cellar_vault(&mut self) -> EngineResult<()> {
         let mut rock = Rock::default();
         let mut rng = Rng::new(0x0ce1_1146);
+        // Leave the crown of the arches clear of the radial ceiling ribs.
         let y = -0.513;
         let rings = [0.4, 2.4, 4.4, INNER, EDGE, 11.4, 14.1, R + 0.1];
         for i in 0..N {
@@ -267,8 +268,8 @@ impl Hall<'_> {
                 let blocks = ((to - from) / 1.3f32).round();
                 let each = (to - from) / blocks;
                 for i in 0..blocks as usize {
-                    let c = p(a, from + (i as f32 + 0.5) * each, y - 0.13);
-                    let half = v(0.27, 0.19, each * 0.5 - 0.006);
+                    let c = p(a, from + (i as f32 + 0.5) * each, y - 0.11);
+                    let half = v(0.27, 0.17, each * 0.5 - 0.006);
                     hewn::block(&mut rock.dressed, c, hewn::axes(a.to_degrees()), half, basalt(&mut rng), HEWN, &mut rng)?;
                 }
             }
@@ -410,7 +411,8 @@ impl Hall<'_> {
             let (b, c) = (on(t - 0.5 / STONES as f32, 0.), on(t + 0.5 / STONES as f32, 0.));
             let along = (c - b).normalize();
             let side = p(a + PI * 0.5, 1., 0.);
-            let half = v(0.36, 0.23, b.distance(c) * 0.5 - 0.006);
+            // The ends overlap on the inside of the bend. Recess alternate cheeks.
+            let half = v(if k % 2 == 0 { 0.36 } else { 0.348 }, 0.23, b.distance(c) * 0.5 - 0.006);
             let axes = [side, along.cross(side), along];
             hewn::block(&mut rock.dressed, on(t, 0.02), axes, half, basalt(rng), HEWN, rng)?;
             // The stones behind them fill the joints, which gape on a curve.
@@ -479,7 +481,7 @@ impl Hall<'_> {
         let r = R - PIER - 0.13;
         let at = frame(p(a, r, y + 4.42), a + PI);
         add_box(&mut self.f.enamel, &frame(p(a, r + 0.06, y + 4.05), a).to_matrix(), v(3.3, 0.76, 0.1), deep())?;
-        for dy in [4.05, 4.77] {
+        for dy in [4.03, 4.77] {
             add_box(&mut self.f.metal, &frame(p(a, r + 0.05, y + dy), a).to_matrix(), v(3.42, 0.06, 0.16), brass())?;
         }
         let mut text = Inscription::new(SignFont::Noble, 3.1, 0.6).raised(name, 0.04, brass())?;
@@ -514,7 +516,8 @@ impl Hall<'_> {
         }
         for i in 0..16 {
             let a = i as f32 * TAU / 16.;
-            let (tip, c) = if i % 2 == 0 { (3.86, brass()) } else { (2.26, bronze()) };
+            // The two metals cross. Seat the short bronze rays below the brass.
+            let (tip, c, top) = if i % 2 == 0 { (3.86, brass(), top) } else { (2.26, bronze(), top - 0.012) };
             for s in [-1., 1.] {
                 beam(&mut self.f.metal, p(a, tip, top), p(a + s * 0.36, 1.08, top), 0.055, c)?;
             }
@@ -557,8 +560,8 @@ impl Hall<'_> {
             let a = Picture::bay_turn(bay);
             for k in 0..7 {
                 let b = a + (k as f32 - 3.) * 1.62 / R;
-                let half = v(0.8, 0.21, 0.29);
-                let c = p(b, R - 0.19, y + 0.17);
+                let half = v(0.78, 0.21, 0.29);
+                let c = p(b, R - 0.19, y + if k % 2 == 0 { 0.17 } else { 0.158 });
                 hewn::block(&mut rock.wall, c, hewn::axes(b.to_degrees()), half, basalt(rng), SAWN, rng)?;
             }
             self.solid(frame(p(a, R - 0.22, y + 0.19), a), v(5.6, 0.19, 0.26));
@@ -570,10 +573,17 @@ impl Hall<'_> {
     }
 
     fn corner(&mut self, rock: &mut Rock, a: f32, y: f32, rng: &mut Rng) -> EngineResult<()> {
-        for _ in 0..7 {
+        // Scatter on either side of the crate or ladder. Each stone gets
+        // its own patch so two broken tops cannot fight over the same spot.
+        for i in 0..7 {
             let size = rng.range([0.035, 0.13]);
-            let c = p(a + rng.range([-0.05, 0.05]), R - rng.range([0.7, 2.1]), y + size * 0.45);
-            let half = v(size * rng.range([0.8, 1.6]), size * 0.55, size);
+            let (side, inset) = match i {
+                0..=2 => ((i as f32 - 1.) * 0.61, 2.02),
+                _ => (if i % 2 == 0 { 0.91 } else { -0.91 }, if i < 5 { 0.79 } else { 1.39 }),
+            };
+            let turn = a + (side + rng.range([-0.065, 0.065])) / (R - inset);
+            let c = p(turn, R - inset - rng.range([-0.065, 0.065]), y + size * 0.45);
+            let half = v(size * rng.range([0.8, 1.4]), size * 0.55, size);
             hewn::block(&mut rock.wall, c, hewn::axes(rng.range([0., 360.])), half, basalt(rng), SPLIT, rng)?;
         }
         let yaw = a.to_degrees() + rng.range([-14., 14.]);
@@ -603,13 +613,13 @@ impl Hall<'_> {
             for k in 0..3 {
                 let t = rng.range([0.75, 1.1]);
                 let c = |v: f32| (v * t) as u8;
-                let at = v(x, 0.02 + k as f32 * 0.205, z) + v(rng.range([-0.012, 0.012]), 0., rng.range([-0.012, 0.012]));
+                let at = v(x, 0.02 + k as f32 * 0.205, z) + v(rng.range([-0.005, 0.005]), 0., rng.range([-0.005, 0.005]));
                 let board = turned * Mat4::from_translation(at) * Mat4::from_rotation_y(rng.range([-0.012, 0.012]));
                 add_box(&mut rock.wood, &board, v(w, 0.185, d), rgb(c(178.), c(128.), c(88.)))?;
             }
         }
         for (x, z) in [(-1., -1.), (-1., 1.), (1., -1.), (1., 1.)] {
-            let post = turned * Mat4::from_translation(v(x * 0.385, 0., z * 0.275));
+            let post = turned * Mat4::from_translation(v(x * 0.397, 0., z * 0.287));
             add_box(&mut rock.wood, &post, v(0.07, 0.66, 0.07), rgb(140, 100, 70))?;
         }
         add_box(&mut rock.wood, &(turned * Mat4::from_translation(UP * 0.03)), v(0.8, 0.05, 0.58), rgb(140, 100, 70))?;

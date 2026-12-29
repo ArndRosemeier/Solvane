@@ -105,7 +105,7 @@ impl Hall<'_> {
             (v(0., SEAT.y - 0.04, z), v(0.86, 0.05, 0.96), brass()),
             (seat - UP * 0.14, v(0.58, 0.2, 0.29), wood),
             (seat - UP * 0.04, v(0.62, 0.08, 0.34), deep()),
-            (v(0., top / 2., z - 0.28), v(0.67, top, 0.1), deep()),
+            (v(0., (top + 0.02) / 2., z - 0.28), v(0.67, top - 0.02, 0.1), deep()),
             (v(0., top, z - 0.28), v(0.73, 0.04, 0.12), brass()),
         ] {
             self.f.enamel.add_box(centre, size, dye)?;

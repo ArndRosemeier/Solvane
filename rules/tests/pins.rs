@@ -46,8 +46,9 @@ fn win_rate(r: &Rules, s: &DuelSpec, runs: u64) -> (f64, f64) {
     (wins as f64 / runs as f64, secs / runs as f64)
 }
 
-/// Copies data/ to a scratch folder so a test can break one file.
-fn scratch_copy(name: &str) -> PathBuf {
+/// Copies data/ to a scratch folder so a test can break the file of `class`. The other classes
+/// stay behind: loading refuses the broken one without them, a third sooner.
+fn scratch_copy(name: &str, class: &str) -> PathBuf {
     let dst = std::env::temp_dir().join(format!("solvane_pin_{name}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dst);
     std::fs::create_dir_all(dst.join("classes")).unwrap();
@@ -56,7 +57,7 @@ fn scratch_copy(name: &str) -> PathBuf {
     for subdir in ["", "classes"] {
         for entry in std::fs::read_dir(solvane_base::repo::data().join(subdir)).unwrap() {
             let path = entry.unwrap().path();
-            if path.extension().is_some_and(|x| x == "json") {
+            if path.extension().is_some_and(|x| x == "json") && (subdir.is_empty() || path.file_stem().is_some_and(|c| c == class)) {
                 let bytes = std::fs::read(&path).unwrap();
                 std::fs::write(dst.join(subdir).join(path.file_name().unwrap()), bytes).unwrap();
             }
@@ -79,7 +80,7 @@ fn pin_data_loads_with_all_fourteen_classes() {
 /// Watched red: with `deny_unknown_fields` removed from `Ability`, the typo loaded silently.
 #[test]
 fn pin_unknown_field_in_data_is_a_load_error() {
-    let dir = scratch_copy("unknown_field");
+    let dir = scratch_copy("unknown_field", "warrior");
     let p = dir.join("classes/warrior.json");
     let text = std::fs::read_to_string(&p).unwrap();
     let mut broken: serde_json::Value = serde_json::from_str(&text).unwrap();
@@ -97,7 +98,7 @@ fn pin_unknown_field_in_data_is_a_load_error() {
 /// Watched red: before the check, a rotation could name a `sim_unsupported` ability.
 #[test]
 fn pin_rotation_cannot_use_unsupported_abilities() {
-    let dir = scratch_copy("unsupported_rotation");
+    let dir = scratch_copy("unsupported_rotation", "cleric");
     let p = dir.join("classes/cleric.json");
     let text = std::fs::read_to_string(&p).unwrap();
     let broken = text.replacen(

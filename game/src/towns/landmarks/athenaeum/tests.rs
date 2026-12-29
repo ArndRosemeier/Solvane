@@ -1,6 +1,27 @@
 use super::*;
 
 #[test]
+#[ignore = "slow: build and scan the entire Athenaeum including all four cellars"]
+fn no_face_of_the_athenaeum_flickers() -> EngineResult<()> {
+    let centre = [-1650., 12.5, 3351.];
+    let mut art = Art::default();
+    build(&mut art, centre)?;
+    // Keep the town's actual transforms, including the separately placed
+    // canvases, inscriptions and open book leaves.
+    let mut world = World::new();
+    for (i, (at, mesh)) in art.near().enumerate() {
+        let piece = world.place_prepared(mesh.clone(), at)?;
+        world.set_name(piece, format!("gallery {i}"));
+    }
+    art.archive.unwrap().spawn(&mut world, &mut Here::default())?;
+    let found = world.find_z_fighting();
+    assert!(found.notes.is_empty(), "{:?}", found.notes);
+    println!("{}", found.summary(12));
+    found.assert_clean();
+    Ok(())
+}
+
+#[test]
 fn each_wall_has_a_different_story() {
     let works = collection::load().unwrap();
     let mut ids = std::collections::BTreeSet::new();
