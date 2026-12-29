@@ -1,12 +1,12 @@
 # Changelog
 
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
-A branch writes its entry on top under the heading `## next
+A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
+
+## next
 
 - The check of a new version takes a few minutes less: the start of the game rebuilds only what
   changed and dresses one guard instead of everybody in Cinderwick. Nothing changes in the game.
-
-## next`; `tools/merge.py` gives it its number and date.
 
 ## 1.043 (2026-12-29)
 
