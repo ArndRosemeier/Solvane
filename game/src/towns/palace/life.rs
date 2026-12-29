@@ -161,6 +161,13 @@ impl Cast {
     }
 }
 
+/// A model of the palace's own (`palace_cup`), its foot at the origin, a gear its axle.
+/// (The lead puts the house's shared surfaces on it once `glass/props.rs` is there.)
+fn prop(name: &str) -> EngineResult<Mesh> {
+    let root = crate::pockets::props_dir();
+    crate::material_assets::mesh(root.join(format!("palace/{name}.glb")), &root)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
