@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.026 (2026-12-29)
+
+- **Rivers carry you when you swim in them** (Arnd: "A river has a visual current but when i swim there that is not
+  felt"). You drift the way the water runs, at the surface and when you dive, at most at half your swimming speed, so
+  you always get back up the river. Where you can stand nothing pushes you, and lakes and the sea stay as they were.
+  Drifting counts as keeping still: it breaks no cast.
+
 ## 1.025 (2026-12-29)
 
 - **The trip through a painting is a real flight** (Arnd: "it does not look like travelling, it's standing still and
