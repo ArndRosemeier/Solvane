@@ -96,6 +96,14 @@ impl ArchSite {
         within(self.local(feet))
     }
 
+    /// Which way is up for whoever stands at `feet` in the arch, known from
+    /// the place alone (another player's body, which has no walker of its
+    /// own here). `None` outside it.
+    pub fn up_at(self, feet: Vec3) -> Option<Vec3> {
+        let q = self.local(feet);
+        within(q).then(|| surface(q).0 * Vec3::new(-1., 1., -1.))
+    }
+
     pub fn threshold(self) -> Vec3 {
         self.center + Vec3::new(LENGTH + 2., 0.05, 0.)
     }
@@ -139,6 +147,11 @@ impl ArchSite {
 /// either quarter turn. Z stays fixed, even at the antipode.
 pub fn walking_frame(up: Vec3) -> Quat {
     Quat::from_rotation_z((-up.x).atan2(up.y))
+}
+
+/// How a body faces that stands along `up` with this heading.
+pub fn standing(up: Vec3, yaw_deg: f32) -> Quat {
+    walking_frame(up) * Quat::from_rotation_y(yaw_deg.to_radians())
 }
 
 /// Mutate only via Visit::update. Change the character spec on the flat
@@ -436,6 +449,28 @@ mod tests {
         probe.position.z = HALF_WIDTH + 1.;
         assert_eq!(pull(&probe, arch.walker, ordinary), ordinary);
         Ok(())
+    }
+
+    /// A friend's body has only a place to go by: it stands on every facet
+    /// of the arch as the walker who is really there does, facing the way
+    /// they walk.
+    #[test]
+    fn a_friend_stands_on_the_surface_all_the_way_round() {
+        let site = ArchSite::west_of(Vec3::new(-1500., 90., 3480.));
+        let turned = |v: Vec3| v * Vec3::new(-1., 1., -1.);
+        for s in samples().filter(|s| (-LENGTH..=TOP + LENGTH).contains(s)) {
+            let on = Section::at(s);
+            let up = site.up_at(site.center + turned(on.feet)).expect("in the arch");
+            assert!(up.dot(turned(on.up)) > 0.999, "{s}: {up}");
+            for yaw in [0., 90., 200.] {
+                let stands = standing(up, yaw);
+                assert!((stands * Vec3::Y).dot(up) > 0.999, "{s}: {stands}");
+            }
+        }
+        // Heading west goes on along the surface: up the wall, then back east overhead.
+        assert!((standing(Vec3::X, -90.) * Vec3::Z).y > 0.999);
+        assert!((standing(Vec3::NEG_Y, -90.) * Vec3::Z).x > 0.999);
+        assert!(site.up_at(site.threshold()).is_none());
     }
 
     #[test]
