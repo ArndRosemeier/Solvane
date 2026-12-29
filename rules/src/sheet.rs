@@ -993,7 +993,7 @@ impl Rules {
                 t
             },
             attrs: BTreeMap::new(),
-            max_hp: cv.hp.at(lv) * p.power * p.hp,
+            max_hp: cv.pet_hp.at(lv) * p.power * p.hp,
             armor: self.armor_for(cv.mitigation, lv),
             resist: BTreeMap::new(),
             usual_resist: 0.0,
