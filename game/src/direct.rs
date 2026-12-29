@@ -81,11 +81,21 @@ impl DirectGuest {
         let tried: Vec<SocketAddr> = direct.iter().filter_map(|a| a.parse().ok()).collect();
         let (cfg, code) = (cfg.clone(), code.to_string());
         let job = Job::start("find the host", move || {
-            let via = cfg.introducer_addr()?;
+            // Without the introducer a host on the same network is still
+            // found by its own addresses.
+            let (via, unasked) = match cfg.introducer_addr() {
+                Ok(via) => (via, None),
+                Err(e) if !tried.is_empty() => (None, Some(e)),
+                Err(e) => return Err(e),
+            };
             if via.is_none() && tried.is_empty() {
                 return Err("no address of the host's game, and no introducer to ask".into());
             }
-            UdpLink::find(&code, via, tried).map_err(|e| e.to_string())
+            let link = UdpLink::find(&code, via, tried).map_err(|e| e.to_string())?;
+            Ok(match unasked {
+                Some(e) => link.without_introducer(e),
+                None => link,
+            })
         })
         .map_err(|e| format!("could not start looking for the host: {e}"))?;
         Ok(Self::new(Stage::Finding {
