@@ -33,8 +33,8 @@ const STEPS_OUT_M: [f32; 2] = [1.2, 2.4];
 const LEVEL_M: f32 = 0.7;
 /// How the ground round a grave is searched: the stride (m) and how many places at most. Short
 /// enough first for the narrowest passage, then out over a hillside, or from the water in long
-/// strides to a shore up to some 250 m away. More places would hold a frame up (the open sea
-/// costs the most: about 20 ms).
+/// strides to a shore up to some 250 m away. More places would hold a frame up (measured
+/// in a test build: half a millisecond mostly, 45 ms on the open sea, 90 ms in the Underways' lake).
 type Search = (f32, usize);
 const NEAR: Search = (1.5, 400);
 const WIDE: Search = (6.0, 400);
