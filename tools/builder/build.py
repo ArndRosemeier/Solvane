@@ -1,13 +1,16 @@
 """Checks the newest main of Engine and Solvane, one after another, for ever (README.md).
 
 It reads both public repos without a key and builds their `main` and nothing else: no other branch,
-no pull request, no fork. What it found goes to /results/<repo>.json, where mark.py picks it up.
+no pull request, no fork. What it found goes to /results/<repo>-<commit>.json, where mark.py picks
+it up. A second thread keeps looking while a check runs, so that a new main is answered at once
+(`tools/merge.py check` waits for that answer).
 """
 
 import json
 import os
 import shutil
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -18,6 +21,8 @@ RESULTS = Path(os.environ.get("RESULTS", "/results"))
 PAUSE_S = 20
 LONGEST_S = 3600  # a check that takes longer hangs
 RUST = "1.100.1"  # the one the agents' cloud machines have; a newer one brings new lints, and clippy fails on them
+SEEN = "waiting its turn"
+KEPT = 10  # verdicts of each repo
 TARGET_GB = 60  # cargo never clears its folder; past this it starts anew
 
 
@@ -55,12 +60,41 @@ def nightly(engine: Path) -> None:
     subprocess.run(["python3", "-B", "-c", get], cwd=engine, check=True)
 
 
+WRITING = threading.Lock()
+
+
+def verdict(repo: str, sha: str) -> Path:
+    return RESULTS / f"{repo}-{sha}.json"
+
+
+def decided(repo: str, sha: str) -> bool:
+    found = verdict(repo, sha)
+    return found.exists() and json.loads(found.read_text())["state"] != "pending"
+
+
 def report(repo: str, sha: str, state: str, text: str, log: str = "") -> None:
     """Whole or not at all: mark.py may look at any moment."""
-    new = RESULTS / f".{repo}.new"
-    new.write_text(json.dumps({"sha": sha, "state": state, "text": text, "log": log}))
-    new.replace(RESULTS / f"{repo}.json")
+    here = verdict(repo, sha)
+    with WRITING:
+        if text == SEEN and here.exists():
+            return
+        new = here.with_suffix(".new")
+        new.write_text(json.dumps({"repo": repo, "sha": sha, "state": state, "text": text, "log": log}))
+        new.replace(here)
+        for old in sorted(RESULTS.glob(f"{repo}-*.json"), key=lambda f: f.stat().st_mtime)[:-KEPT]:
+            old.unlink()
     print(f"{repo} {sha[:8]}: {state}, {text}", flush=True)
+
+
+def watch() -> None:
+    """Says of every new main that it was seen, also while another one is being checked."""
+    while True:
+        for repo in REPOS:
+            try:
+                report(repo, heads(repo)["main"], "pending", SEEN)
+            except (subprocess.SubprocessError, OSError, KeyError, ValueError):
+                pass  # main() asks the same and says what is wrong
+        time.sleep(PAUSE_S)
 
 
 def check(repo: str, sha: str) -> None:
@@ -88,15 +122,14 @@ def check(repo: str, sha: str) -> None:
 
 
 def main() -> None:
+    threading.Thread(target=watch, daemon=True).start()
     rust()
-    done: dict[str, str] = {}
     while True:
         for repo in REPOS:
             try:
-                now = heads(repo)
-                if now["main"] not in (now.get("passed"), done.get(repo)):
-                    check(repo, now["main"])
-                    done[repo] = now["main"]
+                sha = heads(repo)["main"]
+                if not decided(repo, sha):
+                    check(repo, sha)
             except (subprocess.SubprocessError, OSError, KeyError, ValueError) as why:  # GitHub away, disk full: said, and tried again
                 print(f"{repo}: {why} {getattr(why, 'stderr', '') or ''}", flush=True)
         time.sleep(PAUSE_S)
