@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.037 (2026-12-29)
+
+- **What lasts no longer makes you glow** (Arnd, about a rune: "it also lets my character glow all the time"). Every look
+  that stays on a body, from a rune, worn gear, a toggle or a long buff, shows clearly for the first moments and then
+  settles to a hint. Several at once share that one hint, and in the dark it is turned down with the light, so it is no
+  brighter than by day. Short effects, warnings such as a boss's rage, and invisibility look as before.
+
 ## 1.036 (2026-12-29)
 
 - **Playing with friends, checked before a game** (Arnd: "just want the game checked since so much has changed since my
