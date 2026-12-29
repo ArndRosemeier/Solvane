@@ -222,6 +222,31 @@ fn pin_bosses_are_soloable_five_levels_up() {
     }
 }
 
+/// Three level 4 friends can take on a single level 7, even a level 8 (Arnd, 2026-12-29).
+/// They play their own rotations and nobody heals a friend, so real teamwork does better.
+#[test]
+fn pin_three_friends_beat_a_mob_four_levels_up() {
+    let r = rules();
+    for party in [["warrior", "cleric", "wizard"], ["rogue", "monk", "bard"], ["paladin", "enchanter", "ranger"]] {
+        for (level, seed) in [(7, 1), (7, 2), (8, 3), (8, 4)] {
+            let mut f = Fight::new(r, seed, r.combat.tick);
+            let foe = f.add_unit(r.mob_sheet("humanoid", Rank::Standard, level, "normal").unwrap(), Side::Mobs, 15.);
+            let friends = party.map(|class| {
+                let gear = GearSpec { ilvl: 4, rarity: Rarity::Common };
+                let id = f.add_unit(r.player_sheet(class, "human", 4, gear, "normal").unwrap(), Side::Players, 0.);
+                f.set_target(id, foe);
+                id
+            });
+            f.engage();
+            while f.unit(foe).alive() && f.time() < 90. && friends.iter().any(|&p| f.unit(p).alive()) {
+                f.step();
+            }
+            assert!(!f.unit(foe).alive(), "{party:?} lost to a level {level}");
+            assert!(friends.iter().all(|&p| f.unit(p).alive()), "{party:?} lost a friend to a level {level}");
+        }
+    }
+}
+
 /// The first red level is playable on Story. A much stronger enemy of
 /// the same colour should still win on its own stats.
 #[test]
@@ -829,10 +854,10 @@ fn pin_over_power_helps() {
     let base = f.add_unit(plain, Side::Players, 0.);
     let geared = f.add_unit(hero, Side::Players, 0.);
     let boss = f.add_unit(r.mob_sheet("dragonkin", Rank::Boss, 64, BALANCE).unwrap(), Side::Mobs, 5.);
-    // The 5.1 effective levels turn +4 into −1.1. Both effects stay small.
+    // The 5.1 effective levels turn +4 into −1.1.
     assert!(f.level_factor(base, boss) < 1. && f.level_factor(boss, base) > 1.);
-    assert!((f.level_factor(geared, boss) - 1.00825).abs() < 1e-5);
-    assert!((f.level_factor(boss, geared) - 0.98964).abs() < 1e-5);
+    assert!((f.level_factor(geared, boss) - 1.04125).abs() < 1e-5);
+    assert!((f.level_factor(boss, geared) - 0.9482).abs() < 1e-5);
 }
 
 /// Every creature family is a fair even fight: averaged over the 14 classes,
