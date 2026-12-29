@@ -13,6 +13,32 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 - A patrol keeps to land of about its own level. Where a border jumps from level 10 to 36, the strong side no longer
   sends its patrols across.
 
+<<<<<<< HEAD
+## 1.033 (2026-12-29)
+
+- **The great migration goes round towns and villages** (Arnd: "it was straight through a village"). The herd kept clear of
+  the houses in the middle only, while a village's farmsteads, paddocks and fields reach some 350 m farther out, a
+  town's over 500 m. Its way now keeps clear of all of that, over the whole width of the column, and of the walled and
+  hedged fields out in the country. So that a herd still turns up as often, it may pass a little farther from you, up to
+  420 m. The white stag keeps out of villages and their farms too.
+
+## 1.032 (2026-12-29)
+
+- Far land no longer looks bare, in any region: past the grass and the bushes the ground shows what really grows there,
+  with its own plants, colours and bare patches, and flat tufts stand on it out to 220 m.
+- The land round Valenport is planted more thickly: more grass, garrigue, broom and umbrella pines.
+=======
+
+## 1.031 (2026-12-29)
+
+- **The passage wizards open a gate to your gravestone** (Arnd: "I would like to give them a different task"). It costs
+  1 silver. If your purse is too light you get it on credit, once with each wizard: you owe it to that wizard, who opens
+  no other until you have paid, while the others still do. The gate comes out beside the stone, or on the nearest
+  firm ground if you fell into water or lava, and never behind a door that is shut. It stays open for 30 seconds, both
+  ways, and friends can follow.
+- Their old paid passages are gone, since the Circle of Nations in Cinderwick leads to the big cities for free. One way
+  stays, now free in both directions: between Cinderwick and Verdant Landing, which has no gate at the Circle.
+
 ## 1.030 (2026-12-29)
 
 - **Two warnings in the terminal are gone** (Arnd: "had a warning in the terminal last run").
@@ -23,6 +49,7 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
     asked for a colour that does not exist. A log line can now only have one of the log's own colours.
 - The note under a Loom-Forged ware at a trader, and "has accepted this table" in a trade, are gold as meant and no longer
   magenta.
+>>>>>>> origin/main
 
 ## 1.029 (2026-12-29)
 

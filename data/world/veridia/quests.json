@@ -358,7 +358,7 @@
       "hail": "Lost a duel, {name}? Sit beside the [loser]. If you have sea legs I need a reading from the [dial]. Ask about the [court], the [pilots] or [passage].",
       "topics": {
         "passage": {
-          "say": "Look for Tessar beside the Way-Spire west of town. She opens the way to Cinderwick. The stairs north lead to the Concord Span. Crossing on foot costs nothing."
+          "say": "The gate by our consulate comes out at the Circle of Nations in Cinderwick, and the other cities are a few steps from there. It costs nothing. Nor does crossing on foot: the stairs north lead to the Concord Span. If you left a grave behind, ask Tessar beside the Way-Spire west of town."
         },
         "loser": {
           "say": "By law the winner gets a song and the loser gets a witness. Rath lost his licence this morning. Take him this cup. He’s sitting by the smithy because it smells like a ship going out.",
@@ -450,21 +450,10 @@
       "body": "f",
       "town": "kraghold",
       "post": "station:kraghold_way_spire",
-      "hail": "Kraghold lies east. Varda keeps the inn and Orsa tends the road lamps by the houses. Return here for free passage to Valenport.",
+      "hail": "Kraghold lies east. Varda keeps the inn and Orsa tends the road lamps by the houses. If the cold puts you under a stone, I can open a gate to it. Pay me when you have your purse back.",
       "serves": "way_keeper",
-      "passages": {
-        "yaw_deg": 0,
-        "fares": [
-          {
-            "to": "valenport_way_spire",
-            "copper": 0,
-            "sponsored": true
-          },
-          {
-            "to": "cinderwick_way_spire",
-            "copper": 2
-          }
-        ]
+      "gate": {
+        "yaw_deg": 0
       }
     },
     {
@@ -475,21 +464,10 @@
       "body": "m",
       "town": "sylvaris",
       "post": "station:sylvaris_way_spire",
-      "hail": "Go north to Sylvaris market, then west to Erel at Moon-Tide Harbor. The city pays your way back to Valenport.",
+      "hail": "Go north to Sylvaris market, then west to Erel at Moon-Tide Harbor. Should the forest keep your gravestone, I will open a gate to it. You may owe me for one.",
       "serves": "way_keeper",
-      "passages": {
-        "yaw_deg": 0,
-        "fares": [
-          {
-            "to": "valenport_way_spire",
-            "copper": 0,
-            "sponsored": true
-          },
-          {
-            "to": "solkara_way_spire",
-            "copper": 2
-          }
-        ]
+      "gate": {
+        "yaw_deg": 0
       }
     },
     {
@@ -500,21 +478,11 @@
       "body": "f",
       "town": "verdant_landing",
       "post": "station:verdant_way_spire",
-      "hail": "Follow the road east to Verdant Landing. Ask for Nemi by the houses before you enter the jungle. Passage back to Valenport is free.",
+      "hail": "Follow the road east to Verdant Landing. Ask for Nemi by the houses before you enter the jungle. If it wins, I can open a gate to your grave. The way to Cinderwick is free.",
       "serves": "way_keeper",
-      "passages": {
+      "gate": {
         "yaw_deg": 0,
-        "fares": [
-          {
-            "to": "valenport_way_spire",
-            "copper": 0,
-            "sponsored": true
-          },
-          {
-            "to": "solkara_way_spire",
-            "copper": 2
-          }
-        ]
+        "to": "cinderwick_way_spire"
       }
     },
     {
@@ -828,24 +796,10 @@
       "body": "f",
       "town": "solkara",
       "post": "station:solkara_way_spire",
-      "hail": "Cinderwick for the market, Sylvaris for the forest roads, or Verdant Rim for the caldera.",
+      "hail": "I saw you coming. I saw your gravestone, too. Shall I open a gate to it? You need not pay today. I have seen that as well.",
       "serves": "way_keeper",
-      "passages": {
-        "yaw_deg": 0,
-        "fares": [
-          {
-            "to": "cinderwick_way_spire",
-            "copper": 2
-          },
-          {
-            "to": "verdant_way_spire",
-            "copper": 2
-          },
-          {
-            "to": "sylvaris_way_spire",
-            "copper": 2
-          }
-        ]
+      "gate": {
+        "yaw_deg": 0
       }
     },
     {
@@ -2798,7 +2752,7 @@
           "after": "Take the west road past the Way-Spire and follow it south to Salvage Beach. Look for a copper crab in a brass ladle by the stranded boiler. The [ledger] has work on both sides of the island."
         },
         "passage": {
-          "say": "For free passage, head northwest to the Circle of Nations. Nine gates, and each one takes you back the same way. Mind the watch on the far side. Ell Quayside at the western spire can also send you to Valenport or Solkara. On foot, follow Concord Rise east and turn south on the bridge."
+          "say": "For free passage, head northwest to the Circle of Nations. Nine gates, and each one takes you back the same way. Mind the watch on the far side. Ell Quayside at the western spire opens the way to Verdant Landing, and a gate to your gravestone if you ever need one. On foot, follow Concord Rise east and turn south on the bridge."
         },
         "ledger": {
           "say": "The Lost [Assay] lies east. An Enchanter could read the [wax] right here. West, a strange [invoice] came in after the auction. Boro has jobs inland by the smithy. For old hands, the [ridge] and [overtime]. Need [help]?"
@@ -2926,30 +2880,17 @@
       "body": "f",
       "town": "cinderwick",
       "post": "station:cinderwick_way_spire",
-      "hail": "Kraghold for the fjord, Valenport for the mainland, Solkara for the terraces. One fare opens the gate for everyone nearby.",
+      "hail": "Died somewhere awkward? I open a gate to your stone, and you pay me when you have your purse back. The way to Verdant Landing costs nothing. For the big cities, take the Circle of Nations.",
       "greetings": [
         {
           "after": "four_pieces_one_voice",
-          "say": "Did you bring it? Let me see. No, don’t turn round, it pulls the other way then. The passages are open as ever."
+          "say": "Did you bring it? Let me see. No, don’t turn round, it pulls the other way then. The gates are open as ever."
         }
       ],
       "serves": "way_keeper",
-      "passages": {
+      "gate": {
         "yaw_deg": 0,
-        "fares": [
-          {
-            "to": "valenport_way_spire",
-            "copper": 2
-          },
-          {
-            "to": "solkara_way_spire",
-            "copper": 2
-          },
-          {
-            "to": "kraghold_way_spire",
-            "copper": 2
-          }
-        ]
+        "to": "verdant_way_spire"
       }
     },
     {
@@ -2960,7 +2901,7 @@
       "body": "f",
       "town": "valenport",
       "post": "station:valenport_way_spire",
-      "hail": "North to Kraghold, east to Sylvaris, south to Cinderwick or the Verdant Rim. The three far shores keep a free gate home. And if you have a moment, tell me whose [ear] this is.",
+      "hail": "Everyone goes by the Circle of Nations now, so I open gates to graves. Your own, I mean. One on trust, until you pay. And if you have a moment, tell me whose [ear] this is.",
       "topics": {
         "ear": {
           "say": "Brass. So big. Somebody screwed it to the back of my spire, in the night, with four good screws. I put my own ear to it and heard Cinderwick, as clear as you. A spire has no secrets worth that much brass.",
@@ -2974,26 +2915,8 @@
         }
       },
       "serves": "way_keeper",
-      "passages": {
-        "yaw_deg": 0,
-        "fares": [
-          {
-            "to": "cinderwick_way_spire",
-            "copper": 2
-          },
-          {
-            "to": "kraghold_way_spire",
-            "copper": 2
-          },
-          {
-            "to": "sylvaris_way_spire",
-            "copper": 2
-          },
-          {
-            "to": "verdant_way_spire",
-            "copper": 2
-          }
-        ]
+      "gate": {
+        "yaw_deg": 0
       }
     },
     {
@@ -14470,19 +14393,19 @@
         {
           "kind": "talk",
           "to": "darra_coil",
-          "text": "Ask Darra Coil to hold her spire to Ell’s note. The Valenport Way-Spire stands 290 m south and 90 m east of the city. Ell Quayside opens a passage there.",
+          "text": "Ask Darra Coil to hold her spire to Ell’s note. The Valenport Way-Spire stands 290 m south and 90 m east of the city. The Circle of Nations in Cinderwick has a gate to Valenport.",
           "reply": "One note? For how long? Never mind, don’t tell me. I had an ear screwed to this spire once, and now you want its voice as well. Go on, then. When Ell plays, I’ll have both hands on it, and the lid on my bucket."
         },
         {
           "kind": "talk",
           "to": "siv_horn",
-          "text": "Ask Siv Horn at the Kraghold Way-Spire, 190 m west of Kraghold. Darra Coil in Valenport and Ell Quayside in Cinderwick both open a passage there.",
+          "text": "Ask Siv Horn at the Kraghold Way-Spire, 190 m west of Kraghold. The Circle of Nations in Cinderwick has a gate to the city.",
           "reply": "The spire up here has been humming toward the Crown since autumn. The night you came down from there it stopped, and I slept for the first time in weeks. I can hold a note. It is the quiet afterwards that I don’t trust."
         },
         {
           "kind": "talk",
           "to": "tessar",
-          "text": "Ask Tessar the Far-Sighted at the Solkara Way-Spire, 200 m west of Solkara. Ell Quayside in Cinderwick opens a passage there.",
+          "text": "Ask Tessar the Far-Sighted at the Solkara Way-Spire, 200 m west of Solkara. The Circle of Nations in Cinderwick has a gate to the city.",
           "reply": "I have been expecting you. No, truly, this time I have. I saw a key with nobody holding it, and a hand on the other side of the door. The hand was open. Tell Ell that I will come in on the second beat. I always do."
         }
       ],

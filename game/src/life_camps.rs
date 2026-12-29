@@ -12,7 +12,7 @@ use crate::encounters::{check_camp, Camp, CampMob, CampSite, CreatureLooks, Patr
 use engine::prelude::{CritterGround, Habitat};
 use solvane_areas::continent::Continent;
 use solvane_areas::life::{
-    plan_camps, CampStage, Clash, LevelField, LifeData, LifeLand, PlannedCamp,
+    along, plan_camps, CampStage, Clash, LevelField, LifeData, LifeLand, PlannedCamp,
 };
 use solvane_areas::places::{CampPad, KeepOut, PlacedPocket, PocketKinds};
 use solvane_areas::pockets::PocketsFile;

@@ -1,7 +1,7 @@
 {
   "note": "Caves keep a live view. A travelling gate and its flight share a journey style. Embassy keys name the outward destination. The return shifts towards the hub. Optional routes map a spell destination node ID to a style. Rate is forward speed, twist is signed rotation.",
   "journeys": {
-    "routes": {"realm:veil_of_flame": "veil_of_flame"},
+    "routes": {"realm:veil_of_flame": "veil_of_flame", "gravestone": "release"},
     "styles": {
       "ley":         {"form":"prism", "rays":6,  "twist":0.44,  "rate":1.1,  "ink":[10,12,53], "light":[70,137,255], "spark":[215,249,255]},
       "grove":       {"form":"vine",  "rays":5,  "twist":0.26,  "rate":0.88, "ink":[5,30,29],  "light":[95,202,99],  "spark":[252,239,131]},

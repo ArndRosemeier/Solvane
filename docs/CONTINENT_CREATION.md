@@ -42,7 +42,7 @@ encounters can then use the same named places in parallel.
 | Question for the brief | Outer Isle answer |
 | --- | --- |
 | What identifies this country before the HUD names it? | A broken volcanic rim behind copper roofs, steam and the long arches over the bay. |
-| How do I arrive and return? | Goblins start at the auction. Use Darra Coil and Ell Quayside at the exterior Way-Spires. Take the Concord Span south for Solkara or buy passage from Ell. |
+| How do I arrive and return? | Everyone starts at the auction. The Circle of Nations leads to the big cities and back. Take the Concord Span south for Solkara on foot. |
 | Why do I leave the safe streets? | A salvage badge has two owners. The dispute sends me to the beach and eventually to the abandoned works. |
 | What can I choose? | Take a fixed wage or share with the crew. Hunt drakes off the main route. Later decide what to do with the crew's names. |
 | What draws me off the road? | The ring and the lit stair share the ninth pier. The road stays open even if nobody ever turns the dial. |
@@ -123,9 +123,9 @@ See [the spring recipe](../game/src/towns/landmarks/cinderwick/trail/springs.rs)
   for the deck, collision and restored feet. Verify both directions, a swimmer below
   and a reload on the stair. Give each shore a view of the opposite skyline
   without spawning the same bridge twice.
-- Add both keeper offers and physical landing nodes. Let
-  `Host::validate_passages` check connectivity. A fare buys a public opening.
-  Test a buyer, a follower, an expired opening and the return trip. A visit
+- Give an inhabited island a gate at the Circle of Nations, or a keeper on each
+  side with a free way (`gate.to`). Let `Host::validate_keepers` check that
+  every island is reached. Test who opens it, a follower, an expired opening and the return trip. A visit
   by gate grants no personal spell attunement. Put each neutral keeper
   at an exterior Way-Spire. Test the landing, walk to the keeper and return
   gate with the local watch set to attack on sight. Keep the whole path beyond

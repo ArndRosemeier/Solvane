@@ -159,7 +159,7 @@ pub use portal::realm::Ring;
 #[cfg(test)]
 pub(crate) use portal::dungeonometer::beside_consulate;
 pub use portal::{
-    gate_node_id, rest_text, DoorEnd, DoorLook, Doorway, Passage, TravelNode, ATTUNE_M, DOOR_AHEAD_M,
+    gate_node_id, rest_text, DoorEnd, DoorLook, Doorway, TravelNode, ATTUNE_M, DOOR_AHEAD_M, TO_GRAVE,
     GATE_HERE_M, HERE_M,
 };
 pub use books::Books;
@@ -284,6 +284,10 @@ pub struct Kit {
     /// stands they are Tether-Fractured (host_death.rs).
     #[serde(default)]
     pub gravestone: Option<solvane_rules::death::Gravestone>,
+    /// Copper owed to each wizard who opened a gate to it on credit (a person's id).
+    /// Mutate only via host_grave_gate.rs.
+    #[serde(default)]
+    pub gate_debts: std::collections::BTreeMap<String, u64>,
     /// Abilities whose level is reached but not yet learned from a hall
     /// master (host_services.rs). Learn only via Host::learn_ability outside the private bench.
     #[serde(default)]
@@ -316,6 +320,7 @@ impl Kit {
             owed_runes: Default::default(),
             bars: Default::default(),
             gravestone: None,
+            gate_debts: Default::default(),
             untrained: Default::default(),
             illusion: None,
             home_stone_ready_s: 0.0,
@@ -671,6 +676,9 @@ pub enum Event {
         person: String,
         offer: solvane_rules::services::Offer,
         paid: u64,
+        /// Copper it was given on credit for.
+        #[serde(default)]
+        owed: u64,
         morning: bool,
     },
     /// A town service was turned down; a line for the player says why.
@@ -2114,11 +2122,6 @@ impl Host {
             Intent::Trade(op) => self.trade(who, op),
             Intent::Service(op) => self.serve(who, op),
             Intent::HomeStone | Intent::StepIntoPicture(_) => self.use_kept(who, &intent),
-            Intent::OpenPassage { person, to, price } => {
-                if let Err(why) = self.open_passage(who, &person, &to, price) {
-                    self.emit(Event::ServiceRefused { who, why });
-                }
-            }
             Intent::Exchange(op) => self.exchange_op(who, op),
             Intent::DropItem { from, id, count } => self.drop_item(who, from, id, count),
             Intent::PickUp { id } => self.pick_up(who, id),

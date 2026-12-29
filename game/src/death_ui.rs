@@ -187,6 +187,9 @@ fn recovery(host: &Host, p: &Avatar) -> Vec<String> {
             lines.push("Either fee can come out of the coin in your grave.".into());
         }
     }
+    for gate in rules.services.kinds.values().filter_map(|s| s.gate.as_ref()) {
+        lines.push(format!("Passage wizard · Gate to your grave {}, or on credit", coin_text(gate.grave_copper)));
+    }
     if p.kit.debt > 0.0 {
         if let Ok(Some(walk)) = rules.recover(
             &mut p.kit.gravestone.clone(),
