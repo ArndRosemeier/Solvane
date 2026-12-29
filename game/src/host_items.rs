@@ -1451,6 +1451,9 @@ mod tests {
         let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
         let me = h.join("Ava", [0.0, 0.0, 0.0], 0.0);
         stand(&mut h, me, [0.0, 0.0, 0.0]);
+        // The same attacker must live through twelve rolls. The prey
+        // still needs to take a real hit, die and roll its ordinary loot.
+        h.apply_intent(me, Intent::Cheat(crate::intent::Cheat::God(true)));
         let mut looted = 0;
         for _ in 0..12 {
             let u = h.spawn_test_prey(me, "redjaw_scout", 1.8).unwrap();

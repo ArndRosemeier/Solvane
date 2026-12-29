@@ -721,6 +721,7 @@ enum Role {
     GraveKeeper,
     GateKeeper,
     Historian,
+    Resident,
 }
 
 impl Role {
@@ -739,6 +740,9 @@ impl Role {
         }
         if p.post == "archive" {
             return Some(Role::Historian);
+        }
+        if p.serves.is_none() && p.venue().is_some() && !p.topics.is_empty() {
+            return Some(Role::Resident);
         }
         let kind = p.serves.as_deref()?;
         if rules.service(kind).ok()?.gate.is_some() {
@@ -764,6 +768,7 @@ impl Role {
             Role::GraveKeeper => "img/map/npc/grave_keeper.webp",
             Role::GateKeeper => "icons/menu/gate.webp",
             Role::Historian => "icons/menu/journal.webp",
+            Role::Resident => "icons/menu/voice.webp",
         })
     }
 
@@ -778,10 +783,11 @@ impl Role {
             Role::GraveKeeper => "grave keeper",
             Role::GateKeeper => "public gates",
             Role::Historian => "historian",
+            Role::Resident => "resident",
         }
     }
 
-    const ALL: [Role; 8] = [
+    const ALL: [Role; 9] = [
         Role::Quest,
         Role::Merchant,
         Role::Trainer,
@@ -790,6 +796,7 @@ impl Role {
         Role::GraveKeeper,
         Role::GateKeeper,
         Role::Historian,
+        Role::Resident,
     ];
 }
 
@@ -1679,6 +1686,7 @@ impl MapUi {
                 Role::GraveKeeper => "Grave keeper",
                 Role::GateKeeper => "Public gates",
                 Role::Historian => "Historian",
+                Role::Resident => "Resident",
             };
             ui.label(
                 pos2(lg.min.x + 84.0, y),
@@ -2552,6 +2560,9 @@ mod tests {
             let hall = rules.hall_of(class).map(|(key, _)| key);
             MapPerson::new(&rules, &book, id, [0.0; 2], hall).unwrap()
         };
+        let resident = pin("th_steward", "enchanter");
+        assert_eq!(resident.role, Role::Resident);
+        assert_eq!(pin("pella_butterwick", "enchanter").role, Role::Quest);
         // Classified through the service data.
         let mut keeper = book.person("bess_marlowe").unwrap().clone();
         keeper.id = "test_keeper".into();

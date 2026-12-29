@@ -299,7 +299,7 @@ mod tests {
     fn a_charmed_mob_stands_still_before_whom_it_fights() {
         use solvane_rules::fight::PetCommand;
         for girths in [[0.45, 0.45], [1.2, 0.45], [0.45, 1.2], [1.2, 3.0]] {
-            let mut h = Host::new(rules(), OpenGround, "Downs", vec![]);
+            let mut h = crate::host::tests::charm_host();
             let me = h.join_as("Ava", Kit::new("enchanter", "human", 30), [0.0; 3], 0.0).unwrap();
             h.apply_intent(me, Intent::Cheat(crate::intent::Cheat::God(true)));
             let thrall = h.spawn_mob("redjaw_scout", 20, [0.0, 0.0, 12.0], 180.0, 0, 0).unwrap();

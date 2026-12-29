@@ -944,7 +944,7 @@ impl MapTowns {
         let id = &self.land.map.places[self.towns[k].place].id;
         let print = self.land.craters().print().and(format!("{look:?}").as_bytes());
         let print = match self.land.map.palace() {
-            Some(palace) if id == "cinderwick" => palace.stamp(print),
+            Some(palace) if id == "cinderwick" => palace.with_survey(print),
             _ => print,
         };
         let (town, art, lights, cover) =
