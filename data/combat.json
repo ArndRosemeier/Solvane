@@ -116,7 +116,7 @@
       "hit": 0.889,
       "player_damage": 1.045,
       "mob_damage": 0.95494,
-      "xp": 1.03
+      "xp": 0.4
     },
     {
       "delta": -5,
@@ -124,7 +124,7 @@
       "hit": 0.889,
       "player_damage": 1.0375,
       "mob_damage": 0.96071,
-      "xp": 1.048
+      "xp": 0.58
     },
     {
       "delta": -4,
@@ -132,7 +132,7 @@
       "hit": 0.889,
       "player_damage": 1.03,
       "mob_damage": 0.96708,
-      "xp": 1.065
+      "xp": 0.75
     },
     {
       "delta": -3,
@@ -140,7 +140,7 @@
       "hit": 0.886,
       "player_damage": 1.0225,
       "mob_damage": 0.97412,
-      "xp": 1.075
+      "xp": 0.85
     },
     {
       "delta": -2,
@@ -148,7 +148,7 @@
       "hit": 0.886,
       "player_damage": 1.015,
       "mob_damage": 0.9819,
-      "xp": 1.085
+      "xp": 0.95
     },
     {
       "delta": -1,
@@ -156,7 +156,7 @@
       "hit": 0.883,
       "player_damage": 1.0075,
       "mob_damage": 0.9905,
-      "xp": 1.09
+      "xp": 1.0
     },
     {
       "delta": 0,
@@ -172,7 +172,7 @@
       "hit": 0.876,
       "player_damage": 0.9915,
       "mob_damage": 1.0105,
-      "xp": 1.115
+      "xp": 1.25
     },
     {
       "delta": 2,
@@ -180,7 +180,7 @@
       "hit": 0.872,
       "player_damage": 0.983,
       "mob_damage": 1.0221,
-      "xp": 1.13
+      "xp": 1.4
     },
     {
       "delta": 3,
@@ -188,7 +188,7 @@
       "hit": 0.866,
       "player_damage": 0.9745,
       "mob_damage": 1.03491,
-      "xp": 1.15
+      "xp": 1.6
     },
     {
       "delta": 4,
@@ -196,7 +196,7 @@
       "hit": 0.86,
       "player_damage": 0.966,
       "mob_damage": 1.04908,
-      "xp": 1.15
+      "xp": 1.6
     },
     {
       "delta": 5,
@@ -204,7 +204,7 @@
       "hit": 0.847,
       "player_damage": 0.9575,
       "mob_damage": 1.06472,
-      "xp": 1.165
+      "xp": 1.75
     },
     {
       "delta": 6,
@@ -212,7 +212,7 @@
       "hit": 0.842,
       "player_damage": 0.949,
       "mob_damage": 1.08202,
-      "xp": 1.165
+      "xp": 1.75
     },
     {
       "delta": 7,
@@ -220,7 +220,7 @@
       "hit": 0.837,
       "player_damage": 0.9405,
       "mob_damage": 1.10112,
-      "xp": 1.165
+      "xp": 1.75
     },
     {
       "delta": 8,
@@ -228,7 +228,7 @@
       "hit": 0.832,
       "player_damage": 0.932,
       "mob_damage": 1.12223,
-      "xp": 1.165
+      "xp": 1.75
     }
   ],
   "attributes": {
@@ -424,9 +424,9 @@
       "mez": 0.2
     },
     "control_bands": [
-      { "delta": -3, "charm_seconds": 84, "charm_break": 0.0545, "mez_break": 0 },
-      { "delta": -2, "charm_seconds": 75, "charm_break": 0.0552, "mez_break": 0 },
-      { "delta": -1, "charm_seconds": 66, "charm_break": 0.0565, "mez_break": 0 },
+      { "delta": -3, "charm_seconds": 300, "charm_break": 0.005, "mez_break": 0 },
+      { "delta": -2, "charm_seconds": 210, "charm_break": 0.012, "mez_break": 0 },
+      { "delta": -1, "charm_seconds": 120, "charm_break": 0.025, "mez_break": 0 },
       { "delta":  0, "charm_seconds": 60, "charm_break": 0.06,   "mez_break": 0 },
       { "delta":  1, "charm_seconds": 58, "charm_break": 0.10,   "mez_break": 0.05 },
       { "delta":  2, "charm_seconds": 56, "charm_break": 0.20,   "mez_break": 0.10 },
