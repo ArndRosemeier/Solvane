@@ -4,6 +4,14 @@ The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 wit
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
 <<<<<<< HEAD
+## 1.033 (2026-12-29)
+
+- **The great migration goes round towns and villages** (Arnd: "it was straight through a village"). The herd kept clear of
+  the houses in the middle only, while a village's farmsteads, paddocks and fields reach some 350 m farther out, a
+  town's over 500 m. Its way now keeps clear of all of that, over the whole width of the column, and of the walled and
+  hedged fields out in the country. So that a herd still turns up as often, it may pass a little farther from you, up to
+  420 m. The white stag keeps out of villages and their farms too.
+
 ## 1.032 (2026-12-29)
 
 - Far land no longer looks bare, in any region: past the grass and the bushes the ground shows what really grows there,
