@@ -307,6 +307,9 @@
     "event/tide_returns": {"n": 2, "volume": 0.7, "near_m": 40, "range_m": 200, "pitch": [0.97, 1.02]},
     "ambience/bell": {"n": 3, "volume": 0.7, "near_m": 40, "range_m": 600, "pitch": [0.98, 1.02]},
     "ambience/steam_clock": {"n": 1, "volume": 0.6, "near_m": 2.5, "range_m": 18, "looped": true, "pitch": [1.0, 1.0]},
+    "ambience/palace_works": {"n": 1, "volume": 0.5, "near_m": 7, "range_m": 62, "looped": true, "pitch": [1.0, 1.0]},
+    "ambience/palace_swing": {"n": 2, "volume": 0.5, "near_m": 12, "range_m": 48, "pitch": [0.96, 1.03]},
+    "ambience/palace_hand": {"n": 2, "volume": 0.5, "near_m": 16, "range_m": 95, "pitch": [0.97, 1.02]},
     "ambience/steam_whistle": {"n": 2, "volume": 0.6, "near_m": 12, "range_m": 160, "pitch": [0.98, 1.02]},
     "ambience/war_gong": {"n": 2, "volume": 0.9, "near_m": 14, "range_m": 320, "pitch": [0.98, 1.02]},
     "ambience/cold_breath": {"n": 2, "volume": 0.9, "near_m": 7, "range_m": 45, "pitch": [0.97, 1.03]},
@@ -837,6 +840,7 @@
       "wonder_root": {"loop": "ambience/bed_wood_day", "hear_m": 24},
       "wonder_vent": {"loop": "ambience/fire_forge", "hear_m": 26},
       "steam_clock": {"loop": "ambience/steam_clock", "hear_m": 18},
+      "palace_works": {"loop": "ambience/palace_works", "hear_m": 60},
       "ore_mine": {"loop": "ambience/ore_mine", "hear_m": 45, "spots": [{"set": "ambience/pick", "every_s": [1.2, 7.0]}]},
       "merry_go_round": {"loop": "ambience/merry_go_round", "hear_m": 22}
     },
@@ -844,7 +848,9 @@
       "steam_whistle": "ambience/steam_whistle",
       "geyser": "ambience/geyser",
       "war_gong": "ambience/war_gong",
-      "cold_breath": "ambience/cold_breath"
+      "cold_breath": "ambience/cold_breath",
+      "palace_swing": "ambience/palace_swing",
+      "palace_hand": "ambience/palace_hand"
     }
   }
 }
