@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- A charm is permanent on creatures up to 80% of your level: up to 8 at level 10, 24 at 30 and 48 at 60. It used to be
+  any creature 4 levels below, which at high levels was almost as strong as one of your own level and left summoned pets
+  far behind. Creatures between that and 3 levels below you are held for 5 minutes, with the same small risk.
+
 ## 1.047 (2026-12-29)
 
 - Summoned pets have more health the higher their owner's level: a tenth more at level 10, half as much again at 20,

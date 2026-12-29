@@ -3303,8 +3303,8 @@ impl<'r> Fight<'r> {
         if let (true, Some(cc)) = (hostile, def.cc) {
             let rules = &self.rules.combat.cc;
             if matches!(cc, Cc::Charm | Cc::Mez) {
-                let gap = self.units[holder].sheet.level as i32 - self.units[user].sheet.level as i32;
-                let band = rules.control_at(gap);
+                let (by, target) = (self.units[user].sheet.level, self.units[holder].sheet.level);
+                let band = rules.charm_at(by, target);
                 let chance = if cc == Cc::Charm {
                     duration = band.charm_seconds;
                     band.charm_break * def.charm_break_mult

@@ -184,7 +184,7 @@ page("combat",1,"Combat & bars","Combat & action bars","crags","Control the star
   ["casting","Why an ability fails",()=>`<p>Check the target first. An attack needs an enemy, a rescue may need a fallen ally and a pet command needs a living pet. Next check range, line of sight and available resources. For a timed cast, stop moving until it finishes unless the ability allows movement.</p>
     <p>You can try to mesmerize or charm an enemy of any level. Stronger foes may break free every ${D.control.interval} seconds. Damage also wakes a sleeping enemy. Veterans, Bosses and Sovereigns are immune to Charm, including undead binding.</p>
     ${stats(D.control.examples.map(b=>["Enemy +"+b.delta+" levels",pct(b.charm_break)+" Charm · "+pct(b.mez_break)+" Mez"]))}
-    <p>These are base break chances per check. DEX and certain masteries help you hold a Charm. Your spell card shows when Charm becomes permanent. A permanent bond lasts until dismissal, death or logout.</p>
+    <p>These are base break chances per check. DEX and certain masteries help you hold a Charm. Charm is permanent on creatures up to ${D.control.permanent}% of your level. A permanent bond lasts until dismissal, death or logout.</p>
     <p>A charmed creature keeps its level. When it breaks free or you dismiss it, it turns on you with the threat of ${D.control.hits} average weapon hits. Enemies it fought remember you too. As an Enchanter, use Mirror Shackles to hold it in place while you back away.</p>
     <p>Base costs and effects appear in the ${link("classes","ability book")}. Inspect the in-game tooltip for your current price after augments and level scaling.</p>`]
 ]);
