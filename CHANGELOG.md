@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.043 (2026-12-29)
+
+- Level differences count half as much in a fight as they did before 1.040 (a tenth since then). Three friends of
+  level 4 can still beat a level 7 or 8, and each level beyond that is clearly more dangerous.
+
 ## 1.042 (2026-12-29)
 
 - Experience for a kill depends on its level as it did before 1.040 again: a stronger foe pays clearly more, a weaker
