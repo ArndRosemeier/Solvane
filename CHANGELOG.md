@@ -3,6 +3,15 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.053 (2026-12-29)
+
+- The ! over a quest giver has the colour a creature of the quest's level would have: grey is far below you, white is
+  your level, yellow to red is above it. The quest closest to your level is the one that counts, so old jobs nobody took
+  no longer look like news. The same colours are on the minimap and the map, where grey ones lie under the others and a
+  shop with nothing but old errands shows as a shop again. Hover over a giver to read the level.
+- A giver's list starts with the quest closest to your level, and its levels have the same colours.
+- The sign for locked quests (a setting) is dark iron now, for grey means something else.
+
 ## 1.052 (2026-12-29)
 
 - Six new kinds of fighters serve their whole band: drummers make it attack faster, shield-bearers put a ward on
