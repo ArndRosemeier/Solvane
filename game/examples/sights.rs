@@ -8,6 +8,9 @@
 //! `SIGHT_STEP` the seconds from frame to frame (1/60), `SIGHT_SECONDS` how
 //! long the world has run (what the geyser and the merry-go-round go by).
 //! `SIGHT_GONG=1` strikes the war gong as the run begins.
+//! `SIGHT_DONE=th_supper,...` are quests the onlooker has done, `SIGHT_LEAD=x,y,z`
+//! is where the errand they follow leads; they stand under the camera
+//! (`SIGHT=thirteenth_hour`).
 //! `SIGHT_PLAN=<town>` prints that town's plan as JSON instead: its market,
 //! streets, houses, fixtures and where its people stand.
 //! `SIGHT_GROUND=x,z,reach,step` prints the height of the drawn ground round a
@@ -27,7 +30,7 @@ use solvane_game::fx::SpellFx;
 use solvane_game::host::TravelNode;
 use solvane_game::portals::{spawn_monuments, PortalLooks, Stone};
 use solvane_areas::continent::Continent;
-use solvane_game::towns::{MapTowns, Moment, Sight};
+use solvane_game::towns::{MapTowns, Moment, Onlooker, Sight};
 use solvane_rules::data::TravelNetwork;
 use solvane_rules::Rules;
 use std::sync::Arc;
@@ -177,6 +180,9 @@ fn main() -> EngineResult<()> {
         None => p,
     };
     let views: Vec<_> = views.into_iter().map(|(eye, at)| (over(eye), over(at))).collect();
+    let mut log = solvane_rules::quests::QuestLog::default();
+    log.done.extend(setting("SIGHT_DONE").iter().flat_map(|ids| ids.split(',')).map(String::from));
+    let lead = setting("SIGHT_LEAD").map(|raw| point(&raw)).transpose()?;
     let mut sight = None;
     let mut origin = Vec3::ZERO;
     let mut spire = None;
@@ -222,7 +228,11 @@ fn main() -> EngineResult<()> {
         }
         let daylight = solvane_game::town_cats::daylight(now.hours as f32);
         if let Some(sight) = &mut sight {
-            sight.tick(world, frame.dt, daylight, now)?;
+            let (eye, _) = views[(n / hold.max(1)).min(views.len() - 1)];
+            let who = Onlooker { feet: Some(origin + eye - Vec3::Y * 1.7), lead: lead.map(|p| origin + p), quests: Some(&log) };
+            for (name, at) in sight.tick_for(world, frame.dt, daylight, now, who)? {
+                println!("{:8.2} s: {name} at {:.1}", now.seconds, at - origin);
+            }
         }
         let (eye, at) = views[(n / hold.max(1)).min(views.len() - 1)];
         world.look_at_up(origin + eye, origin + at, Vec3::Y);

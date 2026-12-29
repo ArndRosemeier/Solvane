@@ -12,7 +12,10 @@ use solvane_areas::{continent::Continent, world::PalaceSurvey};
 use solvane_rules::passage::Passages;
 use std::collections::BTreeMap;
 mod glass;
+pub(super) mod life;
 pub(super) use glass::Build;
+pub(super) use life::Life;
+pub use life::Onlooker;
 
 const HALF: f32 = 2.65;
 const STEP: f32 = 0.175;
