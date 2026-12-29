@@ -36,6 +36,8 @@ mod harbour_check;
 mod keep_check;
 #[cfg(test)]
 mod event_survey;
+#[cfg(test)]
+mod front_survey;
 mod hollow_check;
 mod play_loop;
 #[cfg(test)]

@@ -299,12 +299,13 @@ fn camps_scoped(
                 .get(&p.recipe)
                 .is_some_and(|h| h.way == "perch");
             let (seed, walks) = (p.seed, p.patrol.is_none() && !is_perch);
+            let own = field.rounds(continent, p.level, p.at);
             let mut camp = camp_of_oriented(p, yaw);
             if is_perch {
                 assign_perches(continent, &plan.pockets, &life.kinds, &mut camp);
             }
             if walks {
-                camp.roam = roam_ring(continent, camp.at, seed, &rules.veterans.roam);
+                camp.roam = roam_ring(continent, camp.at, seed, &rules.veterans.roam, &own);
             }
             camp
         })
@@ -335,6 +336,7 @@ pub fn camp_from_planned(
     p: PlannedCamp,
     continent: &Continent,
     life: &LifeData,
+    field: &LevelField,
     rules: &Rules,
 ) -> Result<Camp, String> {
     let yaw = yaw_toward_road(continent, p.at, p.seed);
@@ -345,13 +347,14 @@ pub fn camp_from_planned(
     // A veteran ring sampled outdoors could take cave residents through rock.
     let sheltered = matches!(p.pocket.as_deref(), Some("cave" | "tunnel"));
     let (seed, walks) = (p.seed, p.patrol.is_none() && !is_perch && !sheltered);
+    let own = field.rounds(continent, p.level, p.at);
     let mut camp = camp_of_oriented(p, yaw);
     if is_perch {
         assign_perches_compiled(continent, &mut camp);
         settle_camp_perches(continent, &mut camp)?;
     }
     if walks {
-        camp.roam = roam_ring(continent, camp.at, seed, &rules.veterans.roam);
+        camp.roam = roam_ring(continent, camp.at, seed, &rules.veterans.roam, &own);
     }
     camp.sleeps = true;
     Ok(camp)
@@ -399,12 +402,14 @@ fn assign_perches_compiled(continent: &Continent, camp: &mut Camp) {
 
 /// The ring a veteran of the camp at `at` roams (`veterans.json` roam):
 /// points round it, in order, on dry land not far above or below the camp,
-/// with dry land on the way out to each. Too few: none.
+/// with dry land on the way out to each. It keeps to its `own` ground all the
+/// way round ([`LevelField::rounds`]). Too few: none.
 pub fn roam_ring(
     continent: &Continent,
     at: [f32; 2],
     seed: u32,
     r: &solvane_rules::veterans::Roam,
+    own: &dyn Fn([f32; 2]) -> bool,
 ) -> Vec<[f32; 3]> {
     let ground = continent.height(at[0], at[1]);
     let dry = |x: f32, z: f32| continent.water_level(x, z).is_none();
@@ -422,11 +427,15 @@ pub fn roam_ring(
         });
         let off_the_circle =
             !continent.embassy_clearance(x, z, solvane_areas::life::rules::EMBASSY_M);
-        if way_dry && off_the_circle && (continent.height(x, z) - ground).abs() <= r.max_rise_m {
+        let on_own_ground = along(at, [x, z]).all(own);
+        if way_dry && off_the_circle && on_own_ground && (continent.height(x, z) - ground).abs() <= r.max_rise_m {
             ring.push([x, 0.0, z]);
         }
     }
-    if ring.len() < r.min_points {
+    let next = |k: usize| ring[(k + 1) % ring.len()];
+    let round_is_own = (ring.iter().enumerate())
+        .all(|(k, p): (usize, &[f32; 3])| along([p[0], p[2]], [next(k)[0], next(k)[2]]).all(own));
+    if ring.len() < r.min_points || !round_is_own {
         ring.clear();
     }
     ring
