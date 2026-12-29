@@ -147,6 +147,11 @@ pub struct StarterRings {
 }
 
 impl StarterRings {
+    /// How far from where a ring begins its last band ends.
+    pub fn width_m(&self) -> f32 {
+        self.bands.last().map_or(0.0, |b| b.to_m)
+    }
+
     /// What is wrong with the rings' own measures.
     fn faults(&self) -> Vec<String> {
         let mut why = vec![];
@@ -855,6 +860,34 @@ impl LevelField {
         level
     }
 
+    /// Whether a group of `level` may walk over `p`: its land ends where
+    /// those who live there are more than [`rules::ABOVE_LAND`] below it. Over
+    /// a border a level can jump from 10 to 36, and whoever hunts there has
+    /// no reason to expect such a foe. (Start towns' rings keep strangers
+    /// off by themselves, `crosses_starter`.)
+    pub fn takes(&self, continent: &Continent, level: u32, p: P2) -> bool {
+        let region = &continent.map.regions[continent.region_index(p[0], p[1])];
+        level <= band_level(self.regions_at(continent, p), region) + rules::ABOVE_LAND
+    }
+
+    /// The ground that whoever lives at `home` keeps to on a round: off every
+    /// war, and on land that [`takes`](Self::takes) them. (A den of the story
+    /// may stand far above its own land. Then only the wars bound it.)
+    pub fn rounds<'a>(&'a self, continent: &'a Continent, level: u32, home: P2) -> impl Fn(P2) -> bool + 'a {
+        let bound = self.takes(continent, level, home);
+        move |p| !continent.map.war_ground().near(p, 0.0) && (!bound || self.takes(continent, level, p))
+    }
+
+    /// Whether a work of `front` belongs at `p`: on land about as strong as
+    /// that under its camps (a border can run right past a battlefield, and
+    /// the land behind it is another traveller's), and out of the ring where
+    /// newcomers hunt, `band_m` wide.
+    pub fn takes_work(&self, continent: &Continent, front: &crate::fronts::Front, p: P2, band_m: f32) -> bool {
+        let here = land_level(self, continent, p);
+        let own = |&camp: &P2| here.abs_diff(land_level(self, continent, camp)) <= rules::ABOVE_LAND;
+        front.at.iter().any(own) && !self.crosses_starter(p, p, crate::fronts::WORK_M, band_m)
+    }
+
     /// The level at a point from the regions alone, without the start
     /// towns' rings: what hand-placed life (the map's places, the story
     /// pockets) is set at, so a den near a start town keeps its strength.
@@ -976,6 +1009,12 @@ pub mod rules {
     /// From a camp of a war front: its field reaches half the way to the
     /// other camp, 105 m from this one.
     pub const WAR_CAMP_M: f32 = 95.0;
+    /// Nobody without a part in a war lives or makes a round this near its
+    /// ground (the field between the camps, and its works in the country
+    /// round it). A road may pass nearer, and those on it with it.
+    pub const WAR_GROUND_M: f32 = 40.0;
+    /// A walk leads over land at most this many levels below its walkers.
+    pub const ABOVE_LAND: u32 = 5;
     /// Beyond the pads of the Circle of Nations, its embassies and the
     /// Athenaeum (Arnd, 2026-12-20: keep mobs away from them): no camp
     /// stands and no walk passes nearer.
@@ -1084,6 +1123,7 @@ fn story_camps(
                 .map(|pl| pl.id.as_str());
             let Some(mut camp) = make(
                 continent,
+                field,
                 recipe,
                 region,
                 ri,
@@ -1191,7 +1231,7 @@ fn plan_camps_scoped(
         taken.entry(camp.recipe.clone()).or_default().push(camp.at);
     }
     place_at_places(continent, life, field, levels, seed, &mut out, &mut taken)?;
-    plant_starter_rings(continent, life, levels, seed, &mut out, &mut taken)?;
+    plant_starter_rings(continent, life, field, levels, seed, &mut out, &mut taken)?;
     place_region_life(
         continent,
         life,
@@ -1206,7 +1246,7 @@ fn plan_camps_scoped(
         &mut out,
         &mut taken,
     );
-    send_to_meet(continent, &mut out, enemies, life);
+    send_to_meet(continent, field, &mut out, enemies, life);
     let clashes = clashes(&out, enemies);
     even_out(&mut out, &clashes, levels);
     Ok(LifePlan {
@@ -1242,6 +1282,7 @@ fn place_at_places(
             let s = hash3(seed, ri as i64 * 7919, n as i64 + 100_000);
             let mut camp = make(
                 continent,
+                field,
                 recipe,
                 region,
                 ri,
@@ -1395,6 +1436,7 @@ fn place_region_life(
                 let resident = recipe.resident_at(habitat, &hs[i], h);
                 let Some(mut c) = make(
                     continent,
+                    field,
                     resident.as_ref().unwrap_or(recipe),
                     region,
                     ri,
@@ -1432,6 +1474,7 @@ fn place_region_life(
 fn plant_starter_rings(
     continent: &Continent,
     life: &LifeData,
+    field: &LevelField,
     levels: LevelsOf,
     seed: u64,
     out: &mut Vec<PlannedCamp>,
@@ -1446,7 +1489,7 @@ fn plant_starter_rings(
                 .iter()
                 .find(|p| &p.id == town)
                 .expect("checked at load");
-            StartRing { ti, town, ring, place, st }
+            StartRing { ti, town, ring, place, st, field }
         })
         .collect();
     let others = standing(out);
@@ -1495,6 +1538,7 @@ struct StartRing<'a> {
     ring: &'a StarterRing,
     place: &'a Place,
     st: &'a StarterRings,
+    field: &'a LevelField,
 }
 
 impl StartRing<'_> {
@@ -1527,7 +1571,7 @@ impl StartRing<'_> {
         seed: u64,
         others: &[Standing],
     ) -> Result<Vec<PlannedCamp>, AreaError> {
-        let &StartRing { ti, town, ring, place, st } = self;
+        let &StartRing { ti, town, ring, place, st, field } = self;
         let map = &continent.map;
         let mut out: Vec<PlannedCamp> = vec![];
         let from = self.from();
@@ -1602,6 +1646,7 @@ impl StartRing<'_> {
                 let h = hash3(tseed, bi as i64, si as i64);
                 let Some(mut c) = make(
                     continent,
+                    field,
                     recipe,
                     region,
                     ri,
@@ -1946,6 +1991,21 @@ pub(crate) fn band_level(level: f32, region: &crate::world::Region) -> u32 {
     (level.round() as u32).clamp(region.levels[0].max(1), region.levels[1].max(1))
 }
 
+/// The level of whoever lives at `p`: the field's, inside the band of the region there.
+pub fn land_level(field: &LevelField, continent: &Continent, p: P2) -> u32 {
+    band_level(field.at(continent, p), &continent.map.regions[continent.region_index(p[0], p[1])])
+}
+
+/// The way from `a` to `b` in steps of at most 4 m, both ends included: a
+/// border or a battlefield is not stepped over.
+pub fn along(a: P2, b: P2) -> impl Iterator<Item = P2> {
+    let n = (dist(a, b) / 4.0).ceil().max(1.0) as usize;
+    (0..=n).map(move |i| {
+        let f = i as f32 / n as f32;
+        [0, 1].map(|k| a[k] + (b[k] - a[k]) * f)
+    })
+}
+
 fn dist(a: P2, b: P2) -> f32 {
     flat::dist(a, b)
 }
@@ -1986,7 +2046,7 @@ fn clear_of_places(
     if !off_patch || continent.dungeons.iter().any(|d| d.hollow_exclusion(x, z)) {
         return false;
     }
-    if continent.embassy_clearance(x, z, EMBASSY_M) {
+    if continent.embassy_clearance(x, z, EMBASSY_M) || map.war_ground().near(p, 0.0) {
         return false;
     }
     // A hold's ramp and great hall run well beyond the town's footprint.
@@ -2009,11 +2069,18 @@ fn clear_of_places(
     true
 }
 
+/// Far enough from every war for a home, or a round about it. Who belongs to
+/// a place (`home`) may live right beside a war's ground, never on it
+/// (`clear_of_places`): Grom-Vash's newcomers have little other land.
+fn off_the_wars(continent: &Continent, p: P2, home: Option<&str>) -> bool {
+    home.is_some() || !continent.map.war_ground().near(p, rules::WAR_GROUND_M)
+}
+
 /// Can a camp stand here? `home`: the map place a camp belongs to (its
 /// own ground does not keep it away).
 pub fn ground_ok(continent: &Continent, p: P2, home: Option<&str>, max_slope: f32) -> bool {
     use rules::*;
-    if !clear_of_places(continent, p, home, COAST_M, OnPatch::Out) {
+    if !clear_of_places(continent, p, home, COAST_M, OnPatch::Out) || !off_the_wars(continent, p, home) {
         return false;
     }
     let [x, z] = p;
@@ -2037,6 +2104,7 @@ pub fn ground_ok(continent: &Continent, p: P2, home: Option<&str>, max_slope: f3
 /// rivers, gentle and dry itself, whatever water lies round it.
 pub(crate) fn bog_ground_ok(continent: &Continent, p: P2, max_slope: f32) -> bool {
     clear_of_places(continent, p, None, rules::COAST_M, OnPatch::Out)
+        && off_the_wars(continent, p, None)
         && open_ground(continent, p, max_slope)
 }
 
@@ -2044,6 +2112,7 @@ pub(crate) fn bog_ground_ok(continent: &Continent, p: P2, max_slope: f32) -> boo
 /// no pad, so the authored patch takes it clear of what was built there.
 pub(crate) fn pack_ground_ok(continent: &Continent, p: P2, max_slope: f32) -> bool {
     clear_of_places(continent, p, None, rules::COAST_M, OnPatch::ClearOfSights)
+        && off_the_wars(continent, p, None)
         && open_ground(continent, p, max_slope)
 }
 
@@ -2064,6 +2133,7 @@ fn open_ground(continent: &Continent, p: P2, max_slope: f32) -> bool {
 /// Where a patrol walks: like a camp's ground, but any slope a walker takes.
 pub fn walk_ok(continent: &Continent, p: P2, home: Option<&str>) -> bool {
     open_walk(continent, p, home)
+        && off_the_wars(continent, p, home)
         && continent
             .road_at(p[0], p[1])
             .is_none_or(|r| r.distance > r.width_m)
@@ -2125,16 +2195,17 @@ fn road_homes(
 }
 
 /// A road patrol's walk: along the road it stands on, out to its far end
-/// and back the same way. Stops short of towns and places.
-fn road_round(continent: &Continent, at: P2, p: &PatrolRecipe, rng: &mut Rng) -> Option<Vec<P2>> {
+/// and back the same way. Stops short of towns and places, and where the
+/// land is no longer its `own`.
+fn road_round(continent: &Continent, at: P2, p: &PatrolRecipe, rng: &mut Rng, own: &dyn Fn(P2) -> bool) -> Option<Vec<P2>> {
     let forward = rng.chance(0.5);
     let want: f32 = (0..rng.count(p.legs)).map(|_| rng.range(p.leg_m)).sum();
-    road_walk(continent, at, want, forward)
+    road_walk(continent, at, want, forward, own)
 }
 
 /// Along the road from `at` for `want` metres (`forward`: the way the road
 /// line runs), then back: `None` if that is under 40 m.
-fn road_walk(continent: &Continent, at: P2, want: f32, forward: bool) -> Option<Vec<P2>> {
+fn road_walk(continent: &Continent, at: P2, want: f32, forward: bool, own: &dyn Fn(P2) -> bool) -> Option<Vec<P2>> {
     let near = continent.road_at(at[0], at[1])?;
     let line = &continent.roads[near.road].line;
     // The vertex after the nearest point, walking one way or the other.
@@ -2163,7 +2234,7 @@ fn road_walk(continent: &Continent, at: P2, want: f32, forward: bool) -> Option<
                 here[0] + (next[0] - here[0]) * f,
                 here[1] + (next[1] - here[1]) * f,
             ];
-            if !open_walk(continent, q, None) {
+            if !open_walk(continent, q, None) || !own(q) {
                 break 'walk;
             }
             pts.push([q[0] - at[0], q[1] - at[1]]);
@@ -2171,7 +2242,7 @@ fn road_walk(continent: &Continent, at: P2, want: f32, forward: bool) -> Option<
         }
         walked += len;
         here = next;
-        if !open_walk(continent, here, None) {
+        if !open_walk(continent, here, None) || !own(here) {
             break;
         }
         pts.push([here[0] - at[0], here[1] - at[1]]);
@@ -2252,6 +2323,7 @@ fn meet_at_site(land: &Continent, a: &mut PlannedCamp, b: &mut PlannedCamp) -> b
 /// their walks cross (and they fight there) instead of turning back short.
 fn send_to_meet(
     continent: &Continent,
+    field: &LevelField,
     camps: &mut [PlannedCamp],
     enemies: &dyn Fn(&str, &str) -> bool,
     life: &LifeData,
@@ -2292,13 +2364,13 @@ fn send_to_meet(
             continue;
         }
         // The way along the road that heads towards `to`, far enough to pass it.
-        let towards = |at: P2, to: P2| {
+        let towards = |at: P2, level: u32, to: P2| {
             // A story camp may stand back from the road. Aim for its
             // access to the road, which both patrols can actually reach.
             let setback = continent.road_at(to[0], to[1])?.distance;
             [true, false]
                 .into_iter()
-                .filter_map(|fw| road_walk(continent, at, d * 1.4 + 30.0, fw))
+                .filter_map(|fw| road_walk(continent, at, d * 1.4 + 30.0, fw, &|q| field.takes(continent, level, q)))
                 .map(|w| {
                     let gap = w
                         .iter()
@@ -2312,8 +2384,8 @@ fn send_to_meet(
         };
         // Both set off towards each other (one walking away would keep
         // ahead of the other until it turned back).
-        let (a, b) = (camps[i].at, camps[j].at);
-        let (wi, wj) = (towards(a, b), towards(b, a));
+        let (a, b) = (&camps[i], &camps[j]);
+        let (wi, wj) = (towards(a.at, a.level, b.at), towards(b.at, b.level, a.at));
         if wi.is_some() || wj.is_some() {
             if let (Some(w), Some(p)) = (wi, camps[i].patrol.as_mut()) {
                 p.0 = w;
@@ -2448,6 +2520,7 @@ fn mob_level(lvl: u32, off: i32, range: [u32; 2], rng: &mut Rng) -> u32 {
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn make(
     continent: &Continent,
+    field: &LevelField,
     recipe: &CampRecipe,
     region: &crate::world::Region,
     ri: usize,
@@ -2505,10 +2578,11 @@ pub(crate) fn make(
                     (i / 2) as f32 * f + (i % 2) as f32 * f * 0.35,
                 ];
             }
+            let own = |q: P2| field.takes(continent, lvl, q) && !continent.map.war_ground().near(q, 0.0);
             let walk = if p.road {
-                road_round(continent, at, p, &mut rng)?
+                road_round(continent, at, p, &mut rng, &own)?
             } else {
-                round(continent, at, p, &mut rng, home, keep)?
+                round(continent, at, p, &mut rng, home, &|q| own(q) && keep.is_none_or(|(c, m)| dist(c, q) >= m))?
             };
             Some((walk, p.pause_s))
         }
@@ -2559,14 +2633,15 @@ pub(crate) fn make(
 /// body's half width and half the hedge, so no leg runs into one.
 const BOUND_CLEAR_M: f32 = 1.2;
 
-/// A patrol's round from its start: legs that keep to good ground.
+/// A patrol's round from its start: legs that keep to good ground which is
+/// its `own`.
 fn round(
     continent: &Continent,
     at: P2,
     p: &PatrolRecipe,
     rng: &mut Rng,
     home: Option<&str>,
-    keep: Option<(P2, f32)>,
+    own: &dyn Fn(P2) -> bool,
 ) -> Option<Vec<P2>> {
     let legs = rng.count(p.legs);
     let mut pts = vec![[0.0, 0.0]];
@@ -2585,8 +2660,8 @@ fn round(
                     here[0] + (q[0] - here[0]) * f,
                     here[1] + (q[1] - here[1]) * f,
                 ];
-                walk_ok(continent, s, home) && keep.is_none_or(|(c, m)| dist(c, s) >= m)
-            });
+                walk_ok(continent, s, home)
+            }) && along(here, q).all(own);
             // Not across a field's wall or hedgerow (a gap is a gate).
             if ok && !continent.farm_bound_across(here, q, BOUND_CLEAR_M) {
                 found = Some((q, a));
