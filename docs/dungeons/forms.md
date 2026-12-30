@@ -4,8 +4,8 @@ Arnd (2026-12-23): most dungeons looked alike, the same walls, the same kinds of
 rooms. Every place therefore says how it is built, and no two places say the same.
 Without a word a room is a rounded cave and a passage a rounded arch.
 
-`build` stands on a warren (`data/dungeons/*.json`), on a delve (`delves.json`) or on a
-hollow (`hollows.json`), and holds for the whole place:
+`build` stands on a warren (`data/dungeons/*.json`), or on the line of a cave that is still generated
+(`delves.json`, `hollows.json`), and holds for the whole place:
 
 ```json
 "build": {

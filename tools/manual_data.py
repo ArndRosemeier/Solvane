@@ -8,6 +8,17 @@ from pathlib import Path
 import re
 
 
+def _caves(read, book: str):
+    """The small caves of a book, those with a dungeon file of their own among them."""
+    book = read(book)
+    yield from book["sites"]
+    for own in book["own"]:
+        file = read("dungeons/" + own["id"])
+        cave = file.get("hollow") or file.get("delve")
+        if cave:
+            yield {**cave, "id": file["id"], "name": file["name"], "town": file["place"]}
+
+
 def _fields(row, *keys):
     return {key: row[key] for key in keys}
 
@@ -307,7 +318,7 @@ def manual_data(root: Path) -> dict:
     book["sites"] = [
         {**_fields(site, "id", "name"), "town": places[site["town"]], "theme": site["theme"],
          "levels": site.get("levels") or [site["level"]]}
-        for kind in ("hollows", "delves") for site in read(world + kind)["sites"]
+        for kind in ("hollows", "delves") for site in _caves(read, world + kind)
     ]
     book["bands"] = read(world + "starter_rings")["bands"]
     book["veterans"] = _fields(read("veterans"), "chance", "size")

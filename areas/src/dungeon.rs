@@ -48,6 +48,8 @@ mod flood;
 pub mod melt;
 mod form;
 mod hollows;
+mod own;
+pub use own::HollowFile;
 pub mod layout;
 mod lining;
 mod validate;
@@ -161,6 +163,13 @@ pub struct WarrenFile {
     /// Ground of its own beyond the Veil, for a dungeon that is a realm.
     #[serde(default)]
     pub realm: Option<Realm>,
+    /// It was a starter hollow, and is still dressed as one ([`HollowFile`]).
+    #[serde(default)]
+    pub hollow: Option<HollowFile>,
+    /// It was a generated delve, and this is its plan. Its numbers may be edited;
+    /// a room moved in `pieces` is moved here too.
+    #[serde(default)]
+    pub delve: Option<DelvePlan>,
     /// Named people with a post in here ([`DungeonPost`]).
     #[serde(default)]
     pub people: Vec<DungeonPost>,
@@ -194,7 +203,7 @@ impl Bridge {
 }
 
 /// The open-air ground in front of the entrance.
-#[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
+#[derive(Deserialize, serde::Serialize, Clone, Debug, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Site {
     /// A gorge from where the road comes in to the yard: its floor runs from
@@ -205,7 +214,7 @@ pub struct Site {
     pub yard: Yard,
 }
 
-#[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
+#[derive(Deserialize, serde::Serialize, Clone, Debug, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Gorge {
     pub from: [f32; 3],
@@ -214,7 +223,7 @@ pub struct Gorge {
     pub wall_steep: f32,
 }
 
-#[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
+#[derive(Deserialize, serde::Serialize, Clone, Debug, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Yard {
     pub at: [f32; 3],
@@ -223,7 +232,7 @@ pub struct Yard {
 }
 
 /// One carved piece.
-#[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
+#[derive(Deserialize, serde::Serialize, Clone, Debug, engine_shelf::Keep)]
 pub struct PieceDef {
     pub id: String,
     #[serde(flatten)]
@@ -254,7 +263,7 @@ impl PieceDef {
     }
 }
 
-#[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
+#[derive(Deserialize, serde::Serialize, Clone, Debug, engine_shelf::Keep)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum PieceKind {
     /// A passage: its floor runs through `points` (x, y, z); `width_m`
@@ -316,7 +325,7 @@ pub enum PieceKind {
 
 /// One more dome of a chamber: its middle `at` (x, z) in the chamber's own
 /// frame (metres) and its `size` (half width x, height, half depth z).
-#[derive(Deserialize, Clone, Copy, Debug, PartialEq, engine_shelf::Keep)]
+#[derive(Deserialize, serde::Serialize, Clone, Copy, Debug, PartialEq, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Lobe {
     pub at: [f32; 2],
@@ -340,7 +349,7 @@ pub fn tunnel_profile(given: &[f32], base: f32, i: usize, t: f32) -> f32 {
 /// is the pool's size as planned: the middle is looked for within it, and
 /// the water may reach [`FLOOD_REACH_M`] past it before the hollow counts as
 /// open (a problem).
-#[derive(Deserialize, Clone, Debug, engine_shelf::Keep)]
+#[derive(Deserialize, serde::Serialize, Clone, Debug, engine_shelf::Keep)]
 #[serde(deny_unknown_fields)]
 pub struct Pool {
     pub id: String,
@@ -532,6 +541,8 @@ pub struct Warren {
     lookup: lookup::Lookup,
     hollow: Option<Hollow>,
     delve: Option<DelvePlan>,
+    /// It came with a hollow or a delve in its own file ([`Warren::rolled`]).
+    own: bool,
     pub file: WarrenFile,
     pieces: Vec<Piece>,
     /// Everything carved, x z (min, max) and the lowest floor.
@@ -720,6 +731,7 @@ impl Warren {
             lookup: lookup::Lookup::build(&file, &pieces, min, max),
             hollow: None,
             delve: None,
+            own: false,
             file,
             pieces,
             min,
@@ -730,6 +742,7 @@ impl Warren {
         warren.check_landings()?;
         warren.check_people()?;
         warren.fittings = fittings.mounted(&warren)?;
+        warren.settle_own()?;
         Ok(warren)
     }
 

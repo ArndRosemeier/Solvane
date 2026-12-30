@@ -18,7 +18,7 @@
    "levels": [3, 3],
    "situation": "Salt spiders have spun a whole cave shut.",
    "danger": "They sit on the ceiling and drop. Threads that glitter show where.",
-   "first": "A generated cave: give it a file of its own first."
+   "first": "Its file still holds what the generator made: docs/HOLLOWS.md says what hangs together in it."
   },
   {
    "id": "boiler_sink",
@@ -27,7 +27,7 @@
    "levels": [3, 3],
    "situation": "Vermin has moved in around an old boiler, because it is warm there.",
    "danger": "The boiler blows off steam. It hisses first, and it burns them as well as you.",
-   "first": "A generated cave: give it a file of its own first. Boro’s errand and the Second Stroke stay."
+   "first": "Boro’s errand and the Second Stroke stay."
   },
   {
    "id": "saltwick_cut",
@@ -36,7 +36,7 @@
    "levels": [3, 3],
    "situation": "Wreckers have made a flooded salt mine their hideout.",
    "danger": "They come in pairs out of the side galleries, and one runs for help.",
-   "first": "A generated cave: give it a file of its own first."
+   "first": "Its file still holds what the generator made: docs/HOLLOWS.md says what hangs together in it."
   },
   {
    "id": "briarjaw_hollow",
@@ -45,7 +45,7 @@
    "levels": [3, 3],
    "situation": "A wolf pack dens under the briars.",
    "danger": "The pack comes home in pairs while you are inside. One hears them howl.",
-   "first": "A generated cave: give it a file of its own first."
+   "first": "Its file still holds what the generator made: docs/HOLLOWS.md says what hangs together in it."
   },
   {
    "id": "silkroot_grotto",
@@ -54,7 +54,7 @@
    "levels": [3, 3],
    "situation": "Spiders nest among the roots of the forest.",
    "danger": "Egg sacs burst when somebody comes close. Destroyed from a distance they stay empty.",
-   "first": "A generated cave: give it a file of its own first. The only one of the twelve without a patrol."
+   "first": "The only one of the twelve without a patrol."
   },
   {
    "id": "the_ash_vault",
@@ -63,7 +63,7 @@
    "levels": [3, 3],
    "situation": "The dead guard a broken star clock.",
    "danger": "They lie in the ash and get up as one comes near. Their outlines can be seen.",
-   "first": "A generated cave: give it a file of its own first."
+   "first": "Its file still holds what the generator made: docs/HOLLOWS.md says what hangs together in it."
   },
   {
    "id": "underways_drains",
@@ -91,7 +91,7 @@
    "levels": [5, 5],
    "situation": "The miners dug into something that eats metal, and it has young.",
    "danger": "It breaks through the walls. Dust trickles and stones rattle first.",
-   "first": "A generated cave: give it a file of its own first."
+   "first": "Its file still holds what the generator made: docs/HOLLOWS.md says what hangs together in it."
   },
   {
    "id": "emberweb_rift",
@@ -100,7 +100,7 @@
    "levels": [5, 5],
    "situation": "Fire spiders hatch along a hot cleft.",
    "danger": "Eggs go on hatching until they are destroyed. One hears them crack.",
-   "first": "A generated cave: give it a file of its own first."
+   "first": "Its file still holds what the generator made: docs/HOLLOWS.md says what hangs together in it."
   },
   {
    "id": "the_mill_race",
@@ -147,7 +147,7 @@
    "levels": [6, 6],
    "situation": "Forgers strike false coins in a cave without a light.",
    "danger": "They fight from the dark. The glow of the furnace gives them away.",
-   "first": "A generated cave: give it a file of its own first."
+   "first": "Its file still holds what the generator made: docs/HOLLOWS.md says what hangs together in it."
   },
   {
    "id": "the_lost_assay",
@@ -156,7 +156,7 @@
    "levels": [6, 6],
    "situation": "Miners who were buried sixty years ago still walk their galleries.",
    "danger": "They dig themselves out of the walls. Loose earth shows where.",
-   "first": "A generated cave: give it a file of its own first."
+   "first": "Its file still holds what the generator made: docs/HOLLOWS.md says what hangs together in it."
   },
   {
    "id": "bellkeepers_rest",
@@ -165,7 +165,7 @@
    "levels": [6, 6],
    "situation": "The bell-keeper’s dead lie in rows and get up when a bell rings.",
    "danger": "Their keeper rings for more until somebody stops him.",
-   "first": "A generated cave: give it a file of its own first."
+   "first": "Its file still holds what the generator made: docs/HOLLOWS.md says what hangs together in it."
   },
   {
    "id": "greybough_deep",
@@ -174,7 +174,7 @@
    "levels": [6, 6],
    "situation": "An old bear and its kin live under a dead tree.",
    "danger": "The young ones flee to the old one. It is a hard fight, and one sees the size of its tracks first.",
-   "first": "A generated cave: give it a file of its own first."
+   "first": "Its file still holds what the generator made: docs/HOLLOWS.md says what hangs together in it."
   },
   {
    "id": "old_mariners_barrow_delve",
@@ -183,7 +183,7 @@
    "levels": [6, 9],
    "situation": "Drowned captains haunt a barrow above the sea.",
    "danger": "Each captain has a crew that rises with him. Whoever beats the captain first has less to do.",
-   "first": "Generated: give it a file of its own first. The ship’s cat stays undisturbed."
+   "first": "The ship’s cat stays undisturbed."
   },
   {
    "id": "barrow_hill",
@@ -256,7 +256,7 @@
    "levels": [9, 12],
    "situation": "Gnolls have taken the old weir and are breaking it up.",
    "danger": "Diggers, guards, and pairs that carry the stone away and come back.",
-   "first": "Generated: give it a file of its own first."
+   "first": "Its file still holds what the generator made: docs/HOLLOWS.md says what hangs together in it."
   },
   {
    "id": "the_sunken_lens",
@@ -265,7 +265,7 @@
    "levels": [9, 12],
    "situation": "A drake hunts among the lamps of a sunken lighthouse.",
    "danger": "It comes back several times before the last fight. One hears its wings, and the lamps flicker.",
-   "first": "Generated: give it a file of its own first. Saar the Lamplighter stays."
+   "first": "Saar the Lamplighter stays."
   },
   {
    "id": "underways_below_market",
@@ -284,7 +284,7 @@
    "levels": [10, 15],
    "situation": "A dead night shift still works at an engine that stands under water.",
    "danger": "Current runs through the water from time to time. Sparks come first, and it hits the dead as well.",
-   "first": "Generated: give it a file of its own first. Old Overtime stays."
+   "first": "Old Overtime stays."
   },
   {
    "id": "griffin_shelf",
@@ -340,7 +340,7 @@
    "levels": [14, 17],
    "situation": "The beasts of the steppe have taken over a cool hole under the basalt.",
    "danger": "Blood draws the next beast. It comes alone, and one hears it.",
-   "first": "Generated: give it a file of its own first."
+   "first": "Its file still holds what the generator made: docs/HOLLOWS.md says what hangs together in it."
   },
   {
    "id": "crocodile_bend_sinkhole",
@@ -441,7 +441,7 @@
    "levels": [20, 24],
    "situation": "Mad wardens and the dead they raise hold a crypt below the abbey.",
    "danger": "The dead near a burning censer are stronger. A censer can be knocked over.",
-   "first": "Generated: give it a file of its own first. It leads to the abbey."
+   "first": "It leads to the abbey."
   },
   {
    "id": "underways_heart",

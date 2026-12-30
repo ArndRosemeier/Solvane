@@ -1,6 +1,7 @@
 //! Small, continuous dungeons. The survey fixes only the entrance, so a change
 //! to the biome sampler cannot move a saved character to another cave. All
 //! floors, passages, branches and chamber dimensions come from the recipe.
+use super::own::{load_own, HollowFile, OwnSite};
 use super::layout::{self, PassageKind, RoomKind, RoomShape};
 use super::*;
 use crate::{continent::Continent, noise::Rng};
@@ -31,6 +32,14 @@ pub enum HollowRole {
 }
 
 impl Hollow {
+    /// One that has a file of its own. Its rooms have no roles: who lives in them
+    /// is written down.
+    pub(super) fn of_file(file: HollowFile, town: &str) -> Self {
+        let HollowFile { theme, level, yaw_deg } = file;
+        let axis = Frame::new([0., 0.], yaw_deg).turn.to_world([0.0, 1.0]);
+        Self { theme, level, yaw_deg, town: town.into(), axis, roles: vec![] }
+    }
+
     pub fn room_role(&self, index: usize) -> HollowRole {
         self.roles[index]
     }
@@ -159,6 +168,8 @@ impl Route {
 struct Book {
     recipes: BTreeMap<String, Recipe>,
     sites: Vec<SiteSpec>,
+    /// Those that have left for a dungeon file of their own.
+    own: Vec<OwnSite>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -527,6 +538,11 @@ impl Book {
     fn read(path: &Path) -> Result<Self, WarrenError> {
         let book: Self = solvane_base::files::read_json(path).map_err(WarrenError)?;
         let mut ids = BTreeSet::new();
+        for own in &book.own {
+            if !ids.insert(&own.id) {
+                return Err(WarrenError(format!("{} stands twice in the hollows", own.id)));
+            }
+        }
         for site in &book.sites {
             if !ids.insert(&site.id)
                 || site.id.is_empty()
@@ -590,13 +606,21 @@ impl Warren {
     }
 
     /// Builds every hollow in `path` on flat ground at `ground` m, without
-    /// loading a continent (fast tests and offline geometry checks).
+    /// loading a continent (fast tests and offline geometry checks). Those with
+    /// a file of their own come last, at the height they have there.
     pub fn hollows_flat(path: &Path, ground: f32) -> Result<Vec<Self>, WarrenError> {
         let book = Book::read(path)?;
         book.sites
             .iter()
             .map(|s| s.build(&book.recipes[&s.theme], ground))
+            .chain(load_own(path, &book.own)?.into_iter().map(Ok))
             .collect()
+    }
+
+    /// The hollows of the book that have left it, for the one that lists all dungeons
+    /// and the one that lists the hollows alone.
+    pub(super) fn own_hollows(path: &Path) -> Result<Vec<OwnSite>, WarrenError> {
+        Book::read(path).map(|b| b.own)
     }
 
     // The path slopes down into a small cut. Carry a rocky brow above
@@ -740,6 +764,8 @@ impl SiteSpec {
             pit: None,
             open_air: None,
             realm: None,
+            hollow: None,
+            delve: None,
             people: vec![],
             crossings: vec![],
             lookouts: None,
@@ -885,12 +911,18 @@ pub fn survey(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The hollows that still come from the generator.
+    fn made(path: &Path) -> impl Iterator<Item = Warren> {
+        Warren::hollows_flat(path, 55.).unwrap().into_iter().filter(Warren::rolled)
+    }
+
     /// A chamber that extends into a descent cuts the floor out from
     /// under the passage. Probe below the designed path, including bends.
     #[test]
     fn chamber_floors_do_not_cut_steps_into_ramps() {
         let path = solvane_base::repo::data().join("world/veridia/hollows.json");
-        for w in Warren::hollows_flat(&path, 55.).unwrap() {
+        for w in made(&path) {
             for piece in &w.file().pieces {
                 let PieceKind::Tunnel { points, .. } = &piece.kind else {
                     continue;
@@ -919,13 +951,14 @@ mod tests {
     fn hard_rock_does_not_leave_a_second_floor_in_the_entrance() {
         let path = solvane_base::repo::data().join("world/veridia/hollows.json");
         let book = Book::read(&path).unwrap();
-        let mut site = book
-            .sites
-            .into_iter()
-            .find(|s| s.id == "greybough_deep")
-            .unwrap();
         // This bed used to leave a ledge 1.4 m above the walking surface.
-        site.seed = 764;
+        let site: SiteSpec = serde_json::from_value(serde_json::json!({
+            "id": "a", "route": "refuge", "name": "Test", "town": "a", "theme": "den", "level": 6,
+            "seed": 764, "at": [-507, -1827], "yaw_deg": 338,
+            "build": {"way": {"section": "cleft"}, "rock": {"bed_m": 2.6, "joint_m": 5.5, "jut": 1.2}},
+            "room_kinds": {"cavern": 1, "chamber": 2}
+        }))
+        .unwrap();
         let w = site.build(&book.recipes[&site.theme], 34.28056).unwrap();
         let mouth = w.file().pieces.iter().find(|d| d.id == "mouth").unwrap();
         let PieceKind::Tunnel { points, .. } = &mouth.kind else {
@@ -946,7 +979,7 @@ mod tests {
         use HollowRole::*;
         let path = solvane_base::repo::data().join("world/veridia/hollows.json");
         let mut patterns = BTreeSet::new();
-        for w in Warren::hollows_flat(&path, 55.).unwrap() {
+        for w in made(&path) {
             let h = w.hollow().unwrap();
             let mut rooms = vec![];
             let mut links = vec![];
@@ -1020,8 +1053,9 @@ mod tests {
         let rings: serde_json::Value =
             serde_json::from_slice(&std::fs::read(dir.join("starter_rings.json")).unwrap())
                 .unwrap();
+        let all = Warren::hollows_flat(&dir.join("hollows.json"), 55.).unwrap();
         for town in rings["towns"].as_object().unwrap().keys() {
-            let sites: Vec<_> = book.sites.iter().filter(|s| &s.town == town).collect();
+            let sites: Vec<_> = all.iter().filter_map(Warren::hollow).filter(|h| &h.town == town).collect();
             assert!(sites.len() >= 2, "{town}");
             assert_ne!(sites[0].theme, sites[1].theme);
             assert!(sites.iter().any(|s| s.level <= 3) && sites.iter().any(|s| s.level >= 5));
@@ -1073,6 +1107,6 @@ mod tests {
         })
         .into_iter()
         .collect();
-        assert!(distinct.len() >= 4, "{distinct:?}");
+        assert!(distinct.len() * 3 >= book.sites.len(), "{distinct:?}");
     }
 }

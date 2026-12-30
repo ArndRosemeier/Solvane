@@ -7,6 +7,19 @@ A branch writes its entry on top under the heading `## next`; `tools/merge.py` g
 
 - Nothing changes in the dungeons yet. Enemies who have a door of their own plan their way through it, shut or not; for
   everybody else it stays closed.
+- Whoever swims after you climbs out of the water where the bank is low, and no longer walks on the bottom of a deep pool.
+
+## 1.114 (2026-12-30)
+
+- Nothing changes in the game. The twelve starter caves and the six delves came out of a generator, so nobody could move one
+  room of one of them. Each has an ordinary dungeon file and a file of its enemies now, room for room and enemy for enemy
+  what the generator made, under its old id. So each can be reworked by itself (docs/HOLLOWS.md).
+
+## 1.113 (2026-12-30)
+
+- Two groups that fight each other in a dungeon stop once one of them has lost two of its people to the other. Then both keep
+  the peace until everybody has been out of the place for five minutes, so enough foes are left for you. A place may set
+  its own number.
 
 ## 1.112 (2026-12-30)
 

@@ -1,0 +1,74 @@
+{
+ "camps": [
+  {
+   "id": "korrath_basalt_sump_room_2",
+   "name": "Shattered Sump of Korrath",
+   "at": [3515.5103, -37.819443],
+   "y": 67.35335,
+   "patrol": {
+    "route": [
+     [0.0, 0.0],
+     [-7.2370605, -9.174187],
+     [-9.958984, -10.860172],
+     [-12.394531, -12.771759],
+     [-14.544922, -14.908936],
+     [-16.408691, -17.27172],
+     [-17.986328, -19.860104],
+     [-19.051758, -22.180946]
+    ],
+    "pause_s": [2.0, 6.0],
+    "floors": [67.239815, 67.27924, 67.314766, 67.276306, 67.31389, 67.1728, 67.39555, 67.21491]
+   },
+   "mobs": [
+    {"creature": "steppe_lion", "level": 14, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"},
+    {"creature": "steppe_lioness", "level": 14, "at": [0.0, 2.2], "yaw_deg": 0.0, "role": "folk"}
+   ]
+  },
+  {
+   "id": "korrath_basalt_sump_room_3",
+   "name": "Shattered Sump of Korrath",
+   "at": [3540.3162, -64.62845],
+   "y": 67.35335,
+   "mobs": [
+    {"creature": "stone_basilisk", "level": 16, "at": [-1.1956611, -0.10195383], "yaw_deg": -4.873812, "role": "folk"},
+    {"creature": "dust_devil", "level": 16, "at": [1.1956611, 0.10195383], "yaw_deg": -4.873812, "role": "folk"}
+   ]
+  },
+  {
+   "id": "korrath_basalt_sump_guardian",
+   "name": "Shattered Sump of Korrath",
+   "at": [3489.513, -70.775894],
+   "y": 67.35335,
+   "mobs": [
+    {"creature": "basalt_matriarch", "level": 17, "at": [0.0, 0.0], "yaw_deg": 36.78199, "role": "folk"},
+    {"creature": "dust_devil", "level": 16, "at": [1.2814715, -0.958035], "yaw_deg": 36.78199, "role": "folk"}
+   ]
+  },
+  {
+   "id": "korrath_basalt_sump_room_5",
+   "name": "Shattered Sump of Korrath",
+   "at": [3488.7239, -20.28415],
+   "y": 67.35335,
+   "patrol": {
+    "route": [
+     [0.0, 0.0],
+     [0.14086914, -9.018898],
+     [-1.026123, -12.303829],
+     [-1.9226074, -15.584534],
+     [-2.5480957, -18.861004],
+     [-2.9030762, -22.13324],
+     [-2.9875488, -25.401245],
+     [-2.8010254, -28.665028],
+     [-2.34375, -31.924572],
+     [-1.4816895, -35.61724]
+    ],
+    "pause_s": [2.0, 6.0],
+    "floors": [67.24838, 67.29899, 67.25683, 67.3502, 67.23697, 67.30325, 67.2917, 67.251045, 67.299934, 67.40525]
+   },
+   "mobs": [
+    {"creature": "dust_devil", "level": 15, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"},
+    {"creature": "steppe_lion", "level": 15, "at": [0.0, 2.2], "yaw_deg": 0.0, "role": "folk"}
+   ]
+  }
+ ]
+}

@@ -1,91 +1,13 @@
 {
+  "own": [
+    {"id": "amber_weir_cistern", "at": [2150, -500]},
+    {"id": "korrath_basalt_sump", "at": [3570, 40]},
+    {"id": "ash_censer_reliquary", "at": [3230, 1990]},
+    {"id": "old_mariners_barrow_delve", "at": [540.43, 969.59]},
+    {"id": "drowned_dynamo", "at": [-1370, 3005]},
+    {"id": "the_sunken_lens", "at": [-1090, 5170]}
+  ],
   "sites": [
-    {
-      "id": "amber_weir_cistern",
-      "name": "Weir-Sluice Cistern",
-      "region": "the_amber_riverlands",
-      "town": "wayfarers_rest",
-      "theme": "cistern",
-      "lining": "amber_ashlar",
-      "build": { "room": { "plan": "oval", "spring": 0.4, "ribs": 8 }, "way": { "section": "barrel" }, "rock": { "kind": "dressed", "bed_m": 1.2, "joint_m": 2.6, "wear": 0.05 } },
-      "archetype": "cistern",
-      "levels": [9, 12],
-      "seed": 1207,
-      "at": [2150, -500],
-      "yaw_deg": 115,
-      "door": { "shut": "The gate hangs from the weir’s own chain. Something further down holds it", "says": "Water drops in the weir, and the gate rides up on its chain.", "look": "portcullis" }
-    },
-    {
-      "id": "korrath_basalt_sump",
-      "name": "Shattered Sump of Korrath",
-      "region": "the_eastern_bloodsteppe",
-      "town": "nomad_caravan_oasis",
-      "theme": "basalt_sump",
-      "lining": "basalt_columns",
-      "build": {"room": {"plan": "oval", "roof": "flat", "spring": 0.8}, "way": {"section": "trapeze"}, "rock": { "kind": "columns", "bed_m": 1.6, "joint_m": 2.6 } },
-      "archetype": "basalt_sump",
-      "levels": [14, 17],
-      "seed": 1417,
-      "at": [3570, 40],
-      "yaw_deg": 215
-    },
-    {
-      "id": "ash_censer_reliquary",
-      "name": "Ash-Censer Reliquary",
-      "region": "the_ashen_marches",
-      "town": "ashbury",
-      "theme": "reliquary",
-      "lining": "ash_crypt",
-      "build": { "room": { "plan": "apse", "roof": "lancet", "spring": 0.35 }, "way": { "section": "lancet" }, "rock": { "kind": "dressed", "bed_m": 2, "joint_m": 2.4, "wear": 0.03 } },
-      "archetype": "reliquary",
-      "levels": [20, 24],
-      "seed": 2024,
-      "at": [3230, 1990],
-      "yaw_deg": 45,
-      "door": { "shut": "Soot has sealed the leaves. The keyhole has the shape of a censer", "says": "The censer key turns in warm ash.", "look": "iron" }
-    },
-    {
-      "id": "old_mariners_barrow_delve",
-      "name": "Old Mariner's Barrow",
-      "region": "suncoast_downs",
-      "town": "millwrights_crossing",
-      "theme": "ship_burial",
-      "lining": "chalk_barrow",
-      "build": { "way": { "section": "trapeze" }, "rock": { "bed_m": 1.4, "jut": 0.6 } },
-      "archetype": "ship_burial",
-      "levels": [6, 9],
-      "seed": 61302,
-      "at": [540.43, 969.59],
-      "yaw_deg": 197.47
-    },
-    {
-      "id": "drowned_dynamo",
-      "name": "The Drowned Dynamo",
-      "region": "cinderwick_the_brass_quays",
-      "town": "cinderwick",
-      "theme": "dynamo",
-      "lining": "boiler_iron",
-      "build": { "room": { "plan": "box", "roof": "barrel", "spring": 0.35 }, "way": { "section": "round" }, "rock": { "kind": "dressed", "bed_m": 3, "joint_m": 3.5, "wear": 0.0 } },
-      "archetype": "dynamo",
-      "levels": [10, 15],
-      "seed": 1015,
-      "at": [-1370, 3005],
-      "yaw_deg": 180,
-      "door": { "shut": "A lamp over the door burns red: tripped", "says": "The lamp goes green, and the shutter rattles up by itself.", "look": "portcullis" }
-    },
-    {
-      "id": "the_sunken_lens",
-      "name": "The Sunken Lens",
-      "region": "solkara_the_ember_terraces",
-      "town": "solkara",
-      "theme": "sunken_lens",
-      "lining": "ember_sandstone",
-      "build": { "room": { "plan": "octagon", "spring": 0.45, "ribs": 8 }, "way": { "section": "square" }, "rock": { "kind": "dressed", "bed_m": 1.5, "joint_m": 3, "wear": 0.05 } },
-      "archetype": "basalt_sump",
-      "levels": [9, 12],
-      "seed": 1583,
-      "at": [-1090, 5170],
-      "yaw_deg": 0
-    }
+    
   ]
 }

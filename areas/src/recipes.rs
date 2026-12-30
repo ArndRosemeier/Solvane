@@ -841,11 +841,14 @@ impl engine_shelf::Keep for RegionRecipes {
 /// The continent's data files that place things by coordinates, the list
 /// in each that holds them, and the radius kept clear round one without
 /// its own `radius_m`, metres.
-const PLACED: [(&str, &str, f32); 5] = [
+const PLACED: [(&str, &str, f32); 7] = [
     ("pockets.json", "pockets", 40.0),
     ("monuments.json", "monuments", 45.0),
     ("delves.json", "sites", 60.0),
     ("hollows.json", "sites", 60.0),
+    // Those with a dungeon file of their own.
+    ("delves.json", "own", 60.0),
+    ("hollows.json", "own", 60.0),
     ("destinations.json", "destinations", 30.0),
 ];
 

@@ -102,6 +102,8 @@ impl Warren {
             .as_ref()
             .map(|h| h.axis)
             .or_else(|| self.delve.as_ref().map(|d| d.axis));
+        // A cave that got a file of its own and names its entrances there has those.
+        let generated = generated.filter(|_| self.approaches.is_empty());
         let single = generated.map(|axis| Mouth {
             id: self.id(),
             name: &self.file.name,
