@@ -262,7 +262,7 @@ impl HostWorld<'_> {
             | Event::RemainsSummoned { .. }
             | Event::Conjured { .. }
             | Event::SentHome { .. } => Reach::Everyone,
-            Event::MobLeashed { unit } => Reach::Unit(wired(*unit)),
+            Event::MobLeashed { unit } | Event::AlarmRaised { by: unit, .. } => Reach::Unit(wired(*unit)),
             // Seen and heard by those who see the player.
             Event::Jumped { who }
             | Event::Landed { who, .. }
