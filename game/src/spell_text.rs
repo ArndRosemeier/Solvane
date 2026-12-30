@@ -655,8 +655,16 @@ impl Ctx<'_> {
         }
     }
 
-    /// What the trades of enemies brought (`mob_trades.json`).
-    fn trade_effects(&self, e: &Effects, out: &mut Vec<String>) {
+    /// Raising the fallen, and what the trades of enemies brought (`mob_trades.json`).
+    fn rarer_effects(&self, e: &Effects, out: &mut Vec<String>) {
+        if let Some(r) = &e.resurrect {
+            out.push(format!(
+                "Raises a fallen player within {} m where they lie, with {} health, and takes {} of their Ashen debt away",
+                num(r.range),
+                pct(r.health),
+                pct(r.debt_back)
+            ));
+        }
         if let Some(g) = &e.ground {
             self.ground(g, out);
         }
@@ -827,15 +835,7 @@ impl Ctx<'_> {
                 secs(p.open_s)
             ));
         }
-        self.trade_effects(e, out);
-        if let Some(r) = &e.resurrect {
-            out.push(format!(
-                "Raises a fallen player within {} m where they lie, with {} health, and takes {} of their Ashen debt away",
-                num(r.range),
-                pct(r.health),
-                pct(r.debt_back)
-            ));
-        }
+        self.rarer_effects(e, out);
         if e.call_ally {
             out.push("Calls the party member you target, wherever they are in this world, to your side".into());
         }

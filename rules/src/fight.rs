@@ -3141,6 +3141,7 @@ impl<'r> Fight<'r> {
         if self.units[id].hp <= 0.0 {
             let owner = self.pet_owner(id);
             self.mark_dead(id);
+            self.mourn(id);
             let n = self.units[id].sheet.name.clone();
             self.say(|| format!("{n} dies ({cause:?})"));
             self.emit(|_| FightEvent::Died {
@@ -4147,9 +4148,6 @@ impl<'r> Fight<'r> {
         if self.units[target].hp <= 0.0 && self.units[target].alive {
             let owner = self.pet_owner(target);
             self.mark_dead(target);
-            if self.units[target].side == Side::Mobs && self.units[target].owner.is_none() {
-                self.fallen.insert(target);
-            }
             self.mourn(target);
             let now = self.t;
             self.units[user].events.insert(EV_KILL, now);

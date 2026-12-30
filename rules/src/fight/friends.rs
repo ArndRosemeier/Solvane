@@ -3,7 +3,7 @@
 //! read it (`friend_hurt`, `alone`, `alarm_up`, `recent` `friend_died`), for
 //! mobs and for players' companions alike.
 
-use super::{Aim, Fight, UnitId, EV_FRIEND_DIED};
+use super::{Aim, Fight, Side, UnitId, EV_FRIEND_DIED};
 
 impl Fight<'_> {
     /// The living of `id`'s side within `songs.range` of it, itself and pets left out.
@@ -31,8 +31,12 @@ impl Fight<'_> {
         self.friends_near(id).next().is_none()
     }
 
-    /// `id` has just died: its friends who are near saw it.
+    /// `id` has just died: its friends who are near saw it, and a mob lies
+    /// there to be raised (`Effects::raise_fallen`).
     pub(super) fn mourn(&mut self, id: UnitId) {
+        if self.units[id].side == Side::Mobs && self.units[id].owner.is_none() {
+            self.fallen.insert(id);
+        }
         let near: Vec<UnitId> = self.friends_near(id).collect();
         for o in near {
             self.units[o].events.insert(EV_FRIEND_DIED, self.t);

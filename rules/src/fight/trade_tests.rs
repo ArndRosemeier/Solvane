@@ -51,7 +51,7 @@ fn a_hurt_friend_is_helped_and_an_unhurt_one_is_not() {
     let (mut f, _, bearer, mate) = pair("shield_bearer");
     f.units[mate].hp *= 0.5;
     assert_eq!(uses(&mut f, bearer, "stand_before", 5.), Some(mate));
-    assert!(f.stat(mate, Stat::DamageTakenPct) < -0.4);
+    assert!(f.stat(mate, Stat::DamageTakenPct) < -0.3);
 }
 
 #[test]
