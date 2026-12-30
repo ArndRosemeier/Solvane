@@ -3,6 +3,11 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.115 (2026-12-30)
+
+- Nothing changes in the game. The simulated player no longer wastes mana on holds that their enemies shrug off or that
+  do not reach them. Bards, rangers and wizards do better in the numbers for it.
+
 ## 1.114 (2026-12-30)
 
 - Nothing changes in the game. The twelve starter caves and the six delves came out of a generator, so nobody could move one
