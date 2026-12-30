@@ -3,12 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- Somebody can live in a dungeon and take no side: a trader in a side gallery whom everybody leaves alone. They talk,
-  trade and give quests as people in towns do. No foe attacks them, no fight pulls them in, and the map shows them only
-  when you are within 40 m, so finding one is a surprise. Nobody lives in a dungeon this way yet.
-
 ## 1.107 (2026-12-30)
 
 - Nothing changes in the dungeons yet. What the coming ones can have: enemies who go through their own door and shut it
