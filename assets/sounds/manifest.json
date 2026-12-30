@@ -462,6 +462,30 @@
    "take": "ambience/geyser.t2",
    "mode": "one"
   },
+  "ambience/glass_rim_1.ogg": {
+   "seconds": 4.5,
+   "peak_db": -26.1,
+   "rms_db": -36.6,
+   "prompt": "The sound of one single long pure high note of a glass harmonica, a wet finger on a crystal rim, swelling very softly out of silence and slowly fading away, no other notes, no noise, no voices, no melody, no music",
+   "take": "ambience/glass_rim.t1",
+   "mode": "one"
+  },
+  "ambience/glass_rim_2.ogg": {
+   "seconds": 4.5,
+   "peak_db": -24.7,
+   "rms_db": -37.8,
+   "prompt": "The sound of one single long pure high note of a glass harmonica, a wet finger on a crystal rim, swelling very softly out of silence and slowly fading away, no other notes, no noise, no voices, no melody, no music",
+   "take": "ambience/glass_rim.t2",
+   "mode": "one"
+  },
+  "ambience/glass_rim_3.ogg": {
+   "seconds": 4.5,
+   "peak_db": -24.7,
+   "rms_db": -35.1,
+   "prompt": "The sound of one single long pure high note of a glass harmonica, a wet finger on a crystal rim, swelling very softly out of silence and slowly fading away, no other notes, no noise, no voices, no melody, no music",
+   "take": "ambience/glass_rim.t3",
+   "mode": "one"
+  },
   "ambience/lava_1.ogg": {
    "seconds": 28.0,
    "peak_db": -1.0,
