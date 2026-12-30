@@ -1,0 +1,328 @@
+{
+  "dungeon": {
+    "id": "blighted_abbey_of_saint_veyn",
+    "name": "The Blighted Abbey of Saint Veyn",
+    "levels": [
+      22,
+      34
+    ],
+    "region": "veridia",
+    "lineage": "ashen_blight",
+    "wings": [
+      {
+        "name": "The Quarantine Cloister & Ash-Pyre Yard",
+        "levels": [
+          22,
+          26
+        ]
+      },
+      {
+        "name": "The Alchemical Greenhouses & Dispensary",
+        "levels": [
+          25,
+          29
+        ]
+      },
+      {
+        "name": "The Nave of Weeping Candles",
+        "levels": [
+          27,
+          32
+        ]
+      },
+      {
+        "name": "The Leper Catacombs & Reliquary",
+        "levels": [
+          30,
+          34
+        ]
+      }
+    ],
+    "zone": "the_ashen_marches"
+  },
+  "creatures": [
+    {
+      "id": "veyn_wick_keeper",
+      "name": "Infirmary wick-keeper",
+      "family": "purifier",
+      "levels": [26, 28],
+      "rank": "minion",
+      "where": ["blighted_abbey_of_saint_veyn"],
+      "faction": "order_of_the_weeping_censer"
+    },
+    {
+      "id": "veyn_candle_snuffer",
+      "name": "Infirmary candle-snuffer",
+      "family": "humanoid",
+      "levels": [26, 28],
+      "rank": "minion",
+      "where": ["blighted_abbey_of_saint_veyn"],
+      "faction": "order_of_the_weeping_censer"
+    },
+    {
+      "id": "plague_doctor_acolyte",
+      "name": "Weeping Censer acolyte",
+      "family": "purifier",
+      "levels": [
+        22,
+        30
+      ],
+      "rank": "standard",
+      "where": [
+        "blighted_abbey_of_saint_veyn"
+      ],
+      "faction": "order_of_the_weeping_censer"
+    },
+    {
+      "id": "blight_hulk",
+      "name": "Blight-twisted hulk",
+      "family": "blighted",
+      "levels": [
+        26,
+        34
+      ],
+      "rank": "veteran",
+      "where": [
+        "blighted_abbey_of_saint_veyn"
+      ]
+    },
+    {
+      "id": "alchemical_ooze",
+      "name": "Alchemical ooze",
+      "family": "ooze",
+      "levels": [
+        25,
+        30
+      ],
+      "rank": "standard",
+      "where": [
+        "blighted_abbey_of_saint_veyn"
+      ]
+    },
+    {
+      "id": "crypt_cleric",
+      "name": "Fallen crypt cleric",
+      "family": "lich",
+      "levels": [
+        28,
+        34
+      ],
+      "rank": "standard",
+      "where": [
+        "blighted_abbey_of_saint_veyn"
+      ],
+      "faction": "order_of_the_weeping_censer"
+    }
+  ],
+  "bosses": [
+    {
+      "id": "apothecary_general_corvus",
+      "name": "Apothecary-General Corvus",
+      "dungeon": "blighted_abbey_of_saint_veyn",
+      "place": "Alchemical Greenhouse",
+      "level": 28,
+      "rank": "veteran",
+      "family": "purifier",
+      "faction": "order_of_the_weeping_censer",
+      "relic_templates": [
+        "Beaked Mask of the Apothecary",
+        "Vial of Pale Ichors"
+      ],
+      "abilities": [
+        {
+          "id": "blight_mist",
+          "name": "Blight-Mist Censer",
+          "level": 1,
+          "cast": 1.5,
+          "cooldown": 18,
+          "dodgeable": true,
+          "spell": true,
+          "aoe": { "caster_pulse": true, "radius": 8 },
+          "effects": {
+            "statuses": [
+              {
+                "id": "blight_mist",
+                "duration": 15,
+                "tags": [
+                  "dot",
+                  "disease"
+                ],
+                "periodic": {
+                  "kind": "damage",
+                  "total": {
+                    "spell": 2.0
+                  },
+                  "type": "disease"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "blight_mist"
+        },
+        {
+          "ability": "leech_gas"
+        },
+        {
+          "ability": "cauterizing_grenade"
+        }
+      ],
+      "note": "His censer coats the floor in lingering blight-mist (03 §3.4).",
+      "region": "veridia",
+      "lineage": "ashen_blight"
+    },
+    {
+      "id": "blight_swollen_matron",
+      "name": "The Blight-Swollen Matron",
+      "dungeon": "blighted_abbey_of_saint_veyn",
+      "place": "Infirmary Nave",
+      "level": 31,
+      "rank": "veteran",
+      "family": "blighted",
+      "faction": "order_of_the_weeping_censer",
+      "relic_templates": [
+        "Girdle of Enduring Flesh"
+      ],
+      "abilities": [
+        {
+          "id": "plague_burst",
+          "name": "Plague Burst",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 20,
+          "dodgeable": true,
+          "spell": true,
+          "aoe": { "caster_pulse": true, "radius": 8 },
+          "effects": {
+            "statuses": [
+              {
+                "id": "matron_plague",
+                "duration": 24,
+                "tags": [
+                  "dot",
+                  "disease",
+                  "disease_cure"
+                ],
+                "periodic": {
+                  "kind": "damage",
+                  "total": {
+                    "spell": 2.4
+                  },
+                  "type": "disease"
+                },
+                "max_stacks": 2
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "plague_burst"
+        },
+        {
+          "ability": "lurching_claw"
+        }
+      ],
+      "unsupported": [
+        "The one-on-one simulator omits the wick-keeper, candle-snuffer and nave tinctures."
+      ],
+      "note": "A disease-cleanse check: the plague stacks twice (03 §3.4).",
+      "region": "veridia",
+      "lineage": "ashen_blight"
+    },
+    {
+      "id": "abbot_veyn",
+      "name": "Abbot Veyn the Undying",
+      "dungeon": "blighted_abbey_of_saint_veyn",
+      "place": "Reliquary Crypt",
+      "level": 34,
+      "rank": "boss",
+      "family": "lich",
+      "faction": "order_of_the_weeping_censer",
+      "relic_templates": [
+        "Saint Veyn's Purifying Lantern",
+        "Crozier of the Ashen Mercy"
+      ],
+      "abilities": [
+        {
+          "id": "false_prayer",
+          "name": "False Prayer",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 30,
+          "target": "self",
+          "spell": true,
+          "effects": {
+            "heal": {
+              "amount": {
+                "spell": 2.0
+              }
+            }
+          }
+        },
+        {
+          "id": "necrotic_plague",
+          "name": "Necrotic Plague",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 16,
+          "range": 25,
+          "spell": true,
+          "effects": {
+            "statuses": [
+              {
+                "id": "necrotic_plague",
+                "duration": 15,
+                "tags": [
+                  "dot",
+                  "disease"
+                ],
+                "periodic": {
+                  "kind": "damage",
+                  "total": {
+                    "spell": 2.2
+                  },
+                  "type": "disease"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "false_prayer",
+          "when": [
+            {
+              "if": "self_hp_below",
+              "pct": 0.7
+            }
+          ]
+        },
+        {
+          "ability": "bone_ward",
+          "when": [
+            {
+              "if": "self_hp_below",
+              "pct": 0.6
+            }
+          ]
+        },
+        {
+          "ability": "necrotic_plague"
+        },
+        {
+          "ability": "soul_bolt"
+        }
+      ],
+      "note": "Alternates false healing prayers (interrupt them) and necrotic plagues (03 §3.4).",
+      "region": "veridia",
+      "lineage": "ashen_blight",
+      "damage": 0.65
+    }
+  ]
+}

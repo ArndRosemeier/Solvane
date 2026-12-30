@@ -1,0 +1,252 @@
+{
+  "dungeon": {
+    "id": "duskhollow_keep",
+    "name": "Duskhollow Keep",
+    "levels": [
+      15,
+      26
+    ],
+    "region": "veridia",
+    "lineage": "hollowed_dead",
+    "wings": [
+      {
+        "name": "Rain-Lashed Gatehouse & Courtyard",
+        "levels": [
+          15,
+          18
+        ]
+      },
+      {
+        "name": "The Ruined Banquet Hall & Pantry",
+        "levels": [
+          17,
+          21
+        ]
+      },
+      {
+        "name": "The Grand Library & Weeping Bell-Tower",
+        "levels": [
+          20,
+          24
+        ]
+      },
+      {
+        "name": "The Flooded Ossuary Crypts",
+        "levels": [
+          22,
+          26
+        ]
+      }
+    ],
+    "zone": "duskhollow_fen"
+  },
+  "creatures": [
+    {
+      "id": "crypt_skeleton",
+      "name": "Crypt skeleton",
+      "family": "skeleton",
+      "levels": [22, 24],
+      "rank": "standard",
+      "where": ["duskhollow_keep"],
+      "faction": "ossuary_court"
+    },
+    {
+      "id": "blood_wraith",
+      "name": "Blood-wraith",
+      "family": "spectral",
+      "levels": [23, 25],
+      "rank": "standard",
+      "where": ["duskhollow_keep"],
+      "faction": "ossuary_court"
+    },
+    {
+      "id": "shadow_hound",
+      "name": "Shadow-hound",
+      "family": "beast",
+      "levels": [
+        16,
+        24
+      ],
+      "rank": "standard",
+      "where": [
+        "duskhollow_keep"
+      ]
+    },
+    {
+      "id": "cursed_bat_swarm",
+      "name": "Cursed bat swarm",
+      "family": "beast",
+      "levels": [
+        15,
+        22
+      ],
+      "rank": "minion",
+      "where": [
+        "duskhollow_keep"
+      ]
+    }
+  ],
+  "bosses": [
+    {
+      "id": "steward_malrik",
+      "name": "Steward Malrik the Unfed",
+      "dungeon": "duskhollow_keep",
+      "place": "Banquet Hall",
+      "level": 20,
+      "rank": "boss",
+      "family": "skeleton",
+      "faction": "ossuary_court",
+      "relic_templates": [
+        "Silver Serving-Dirk",
+        "Signet of the Feast"
+      ],
+      "abilities": [
+        {
+          "id": "dancing_knives",
+          "name": "Dancing Silver Knives",
+          "level": 1,
+          "dodgeable": true,
+          "cast": 2.0,
+          "cooldown": 14,
+          "range": 20,
+          "spell": true,
+          "effects": {
+            "damage": {
+              "amount": {
+                "spell": 0.6
+              },
+              "type": "slash",
+              "hits": 3
+            }
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "dancing_knives"
+        }
+      ],
+      "note": "Three hits of 60%. Break his sight behind the stone canopy or the centrepiece before the knives fly.",
+      "region": "veridia",
+      "lineage": "hollowed_dead"
+    },
+    {
+      "id": "lady_isolde",
+      "name": "Lady Isolde of the Weeping Bell",
+      "dungeon": "duskhollow_keep",
+      "place": "Bell-Tower Belfry",
+      "level": 23,
+      "rank": "veteran",
+      "family": "spectral",
+      "faction": "ossuary_court",
+      "relic_templates": [
+        "Isolde's Moonstone Pendant"
+      ],
+      "abilities": [
+        {
+          "id": "tolling_bell",
+          "name": "Tolling Bell",
+          "level": 1,
+          "cast": 2.5,
+          "cooldown": 24,
+          "dodgeable": true,
+          "spell": true,
+          "aoe": {
+            "caster_pulse": true,
+            "radius": 15
+          },
+          "effects": {
+            "school": "spirit",
+            "statuses": [
+              {
+                "id": "bell_dread",
+                "duration": 4,
+                "tags": [
+                  "fear"
+                ],
+                "cc": "fear",
+                "resist": "arcane"
+              }
+            ]
+          }
+        }
+      ],
+      "rotation": [
+        {
+          "ability": "tolling_bell"
+        },
+        {
+          "ability": "keening_wail"
+        }
+      ],
+      "note": "When the bell tolls, every exposed player on her floor risks fear. Shelter behind a pier during the wind-up.",
+      "region": "veridia",
+      "lineage": "hollowed_dead"
+    },
+    {
+      "id": "baron_aldric_vane",
+      "name": "Baron Aldric Vane",
+      "dungeon": "duskhollow_keep",
+      "place": "Ossuary Vault",
+      "base_weights": { "weapon": 2.0, "plate": 3.0 },
+      "level": 26,
+      "rank": "boss",
+      "family": "lich",
+      "faction": "ossuary_court",
+      "relic_templates": [
+        "Vane's Moon-Touched Claymore",
+        "Tome of the Hollow Pact"
+      ],
+      "abilities": [
+        {
+          "id": "soul_heart_flare",
+          "name": "Soul-Heart Flare",
+          "level": 1,
+          "cast": 3.0,
+          "cooldown": 24,
+          "dodgeable": true,
+          "spell": true,
+          "requires": [{ "if": "self_hp_below", "pct": 0.5 }],
+          "aoe": { "caster_pulse": true, "radius": 20 },
+          "effects": {
+            "damage": { "amount": { "spell": 2.5 }, "type": "shadow" },
+            "statuses": [{
+              "id": "heart_flare",
+              "on": "self",
+              "duration": 20,
+              "tags": ["enrage"],
+              "mods": [{ "stat": "damage_done_pct", "value": 0.2 }]
+            }]
+          }
+        },
+        {
+          "id": "grave_cleave",
+          "name": "Grave Cleave",
+          "level": 1,
+          "cooldown": 10,
+          "effects": {
+            "damage": {
+              "amount": {
+                "weapon": 1.6
+              },
+              "type": "slash"
+            }
+          }
+        }
+      ],
+      "rotation": [
+        { "ability": "soul_heart_flare" },
+        {
+          "ability": "bone_ward",
+          "when": [{ "if": "self_hp_below", "pct": 0.6 }]
+        },
+        { "ability": "grave_cleave" },
+        { "ability": "soul_bolt" }
+      ],
+      "note": "Below half health the soul-heart draws power from exposed souls. If everyone takes cover behind the vault piers, the flare neither strikes nor feeds his rage.",
+      "region": "veridia",
+      "lineage": "hollowed_dead",
+      "damage": 0.95
+    }
+  ]
+}

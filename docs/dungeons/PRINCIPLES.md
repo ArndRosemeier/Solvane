@@ -133,7 +133,7 @@ Paths are in the Solvane repository, as of version 1.088.
 | How rooms and passages are shaped | `docs/dungeons/forms.md`, `excavation.md`, `verticality.md` |
 | Doors, notes, chests | `docs/dungeons/doors.md` |
 | Who stands where, patrols | `data/encounters/<place>.json` |
-| What they are and can do | `data/bestiary.json`, `data/mobs.json` |
+| What they are and can do | `data/bestiary/<place>.json` (the place, its wings, its bosses, whoever lives nowhere else), `data/bestiary.json` (everybody else), `data/mobs.json` (families) |
 | How enemies notice, flee and call | `data/ai.json` |
 | Furniture, light, litter, set pieces | `data/looks/dungeons/`, `game/src/dungeon/landmarks/` |
 | Everything else, with its guards | `docs/SPINE.md`, section Dungeons |

@@ -1,0 +1,11 @@
+{
+  "dungeon": {"id": "pyre_field_catacombs", "name": "Pyre-Field Catacombs", "levels": [26, 30], "region": "veridia", "lineage": null, "wings": [{"name": "The Shelves", "levels": [26, 28]}, {"name": "The Burned Nave", "levels": [28, 30]}], "zone": "the_ashen_marches"},
+  "creatures": [
+    {"id": "soot_hound", "name": "Soot-hound", "family": "blighted", "levels": [26, 29], "rank": "standard", "where": ["pyre_field_catacombs"]},
+    {"id": "shelf_sleeper", "name": "Shelf sleeper", "family": "skeleton", "levels": [26, 29], "rank": "standard", "where": ["pyre_field_catacombs"]},
+    {"id": "birchbury_hulk", "name": "Birchbury hulk", "family": "blighted", "levels": [27, 30], "rank": "veteran", "where": ["pyre_field_catacombs"]}
+  ],
+  "bosses": [
+    {"id": "sexton_grieve", "name": "Sexton Grieve", "dungeon": "pyre_field_catacombs", "region": "veridia", "guarantee_gear": true, "place": "The Burned Nave", "level": 30, "rank": "veteran", "family": "humanoid", "faction": "ossuary_court", "relic_templates": ["Grieve’s Long Shovel", "The Blue Shroud"], "abilities": [{"id": "grieve_turn", "name": "Turn the Ground", "level": 1, "cooldown": 14, "cast": 2.2, "range": 7, "spell": false, "dodgeable": true, "aoe": {"radius": 4}, "effects": {"damage": {"amount": {"weapon": 1.5}, "type": "slash"}}}, {"id": "grieve_earth", "name": "Six Feet", "level": 1, "cooldown": 22, "cast": 2.4, "range": 20, "spell": true, "dodgeable": true, "effects": {"statuses": [{"id": "grieve_earth", "duration": 7, "tags": ["snare"], "mods": [{"stat": "move_speed_pct", "value": -0.5}], "group": "snare"}, {"id": "grieve_earth_ash", "duration": 10, "tags": ["dot", "fire"], "periodic": {"kind": "damage", "total": {"spell": 1.1}, "type": "fire", "tick": 2}, "resist": "fire"}]}}, {"id": "grieve_embers", "name": "The Floor Again", "level": 1, "cooldown": 28, "cast": 2.8, "range": 26, "spell": true, "dodgeable": true, "aoe": {"radius": 6}, "effects": {"damage": {"amount": {"spell": 1.5}, "type": "fire"}}}], "rotation": [{"ability": "grieve_earth"}, {"ability": "grieve_turn"}, {"ability": "grieve_embers"}], "note": "He buried every one of them twice. He is behind with the work, and visitors make more of it."}
+  ]
+}

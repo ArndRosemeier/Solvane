@@ -139,17 +139,16 @@ impl Gallery {
         }
         #[derive(Deserialize)]
         struct Dungeon {
-            id: String,
             name: String,
             levels: [u32; 2],
         }
         #[derive(Deserialize)]
-        struct Bestiary {
-            dungeons: Vec<Dungeon>,
+        struct Place {
+            dungeon: Dungeon,
         }
         let file: File =
             solvane_base::files::read_json(&data.join(format!("world/{world}/athenaeum_cellars.json")))?;
-        let known: Bestiary = solvane_base::files::read_json(&data.join("bestiary.json"))?;
+        let known = solvane_base::files::read_folder::<Place>(&data.join("bestiary"))?;
         if file.floors.len() != FLOORS || file.floors.iter().any(|f| f.works.len() != BAYS) {
             return Err(format!("The Athenaeum's cellars need {FLOORS} floors of {BAYS} pictures"));
         }
@@ -158,7 +157,7 @@ impl Gallery {
         for (floor, f) in file.floors.into_iter().enumerate() {
             gallery.floors.push(f.name);
             for (bay, w) in f.works.into_iter().enumerate() {
-                let d = known.dungeons.iter().find(|d| d.id == w.dungeon);
+                let d = known.get(&w.dungeon).map(|p| &p.dungeon);
                 let d = d.ok_or_else(|| format!("athenaeum_cellars.json: no dungeon {:?}", w.dungeon))?;
                 if !hung.insert(w.dungeon.clone()) {
                     return Err(format!("athenaeum_cellars.json: {:?} hangs twice", w.dungeon));
@@ -418,10 +417,10 @@ mod tests {
     #[test]
     fn every_dungeon_hangs_once_and_the_deeper_the_worse() {
         let g = Gallery::load(&solvane_base::repo::data(), "veridia").unwrap();
-        let bestiary: serde_json::Value =
-            solvane_base::files::read_json(&solvane_base::repo::data().join("bestiary.json")).unwrap();
+        let places =
+            solvane_base::files::read_folder::<serde_json::Value>(&solvane_base::repo::data().join("bestiary")).unwrap();
         // A realm beyond the Veil hangs nowhere: its door has a key.
-        for d in bestiary["dungeons"].as_array().unwrap().iter().filter(|d| d["realm"] != true) {
+        for d in places.values().map(|p| &p["dungeon"]).filter(|d| d["realm"] != true) {
             let id = d["id"].as_str().unwrap();
             assert!(g.pictures.iter().any(|p| p.dungeon == id), "{id} has no picture");
             let file = format!("props/athenaeum/cellars/{id}.jpg");
