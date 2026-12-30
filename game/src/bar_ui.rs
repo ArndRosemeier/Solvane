@@ -120,7 +120,8 @@ impl Layout {
 /// How near a socket's centre the pointer counts as on it.
 const SOCKET_R: f32 = 44.0;
 
-fn ease_out(k: f32) -> f32 {
+/// A fast start that settles: how panels, gems and doorways come in.
+pub(crate) fn ease_out(k: f32) -> f32 {
     let k = k.clamp(0.0, 1.0);
     1.0 - (1.0 - k).powi(3)
 }
