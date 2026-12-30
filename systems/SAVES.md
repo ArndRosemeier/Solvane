@@ -50,8 +50,8 @@ turns the texture into it); the figure on the dais wears the base outfit (`items
 
 - `Host::join_saved` puts the character in with its things; `restore_world` lays the dead mobs down
   again. `character_save` / `world_save` write them back.
-- Escape (with nothing targeted) opens the game menu: Resume, Save, Save and quit to menu, Save and
-  quit game. A solo game pauses under it. The standalone Save button requires calm.
+- Escape (with nothing targeted) opens the game menu (`game/src/game_menu.rs`): Resume, Save, Stuck (put down in the
+  market of Cinderwick, `host_stuck.rs`), Save and quit to menu, Save and quit game. A solo game pauses under it. The standalone Save button requires calm.
 - Checkpoint every `session.json` `save.autosave_seconds` of play, even during combat.
   Closing the window during play invokes Save and Quit, including for a paused game.
   A write failure cancels the exit. A forced process kill cannot request a final save.

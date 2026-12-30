@@ -4,7 +4,7 @@
 use super::*;
 
 /// Beyond this its flakes are not worth a thought (m).
-const FLAKES_M: f32 = 62.;
+const FLAKES_M: f32 = super::super::DARK_M;
 /// The room breathes out every so often (s).
 const BREATH_S: f64 = 8.5;
 
@@ -193,6 +193,10 @@ impl Part for Winter {
             )?;
         }
         Ok(())
+    }
+
+    fn indoors(&self) -> Option<Vec<EntityId>> {
+        Some(self.cast.all().collect())
     }
 
     fn leave(&mut self, world: &mut World) {

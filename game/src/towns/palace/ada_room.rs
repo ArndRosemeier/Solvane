@@ -34,6 +34,10 @@ impl Part for AdaRoom {
         self.home.step(world, see.now.seconds, see.eye)
     }
 
+    fn indoors(&self) -> Option<Vec<EntityId>> {
+        None // It hides by itself, by the rooms of her home.
+    }
+
     fn leave(&mut self, world: &mut World) {
         self.home.leave(world);
     }

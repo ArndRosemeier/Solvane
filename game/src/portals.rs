@@ -573,7 +573,7 @@ impl Portals {
         now: f32,
     ) -> EngineResult<()> {
         match e {
-            Event::Released { who } if *who == me => self.wake_at_home(world),
+            Event::Released { who } | Event::Unstuck { who } if *who == me => self.wake_at_home(world),
             Event::PictureRefused { who, .. } if *who == me => self.picture_refused(),
             Event::PortalChannel { far, .. } => {
                 self.channel = Some(Self::far_eye(far));
@@ -1507,6 +1507,18 @@ mod tests {
                 assert!(gates.landed(&mut world, chest, true, 0.6));
                 assert!(!gates.travelling());
             }
+        }
+    }
+
+    #[test]
+    fn one_who_was_stuck_flies_covered_as_one_released_does() {
+        let game = solvane_base::repo::game();
+        let looks = PortalLooks::load(&game.join("../data/looks/portals.json")).unwrap();
+        let mut world = World::new();
+        let mut gates = Portals::load(looks, &game.join("assets/fx")).unwrap();
+        for (who, flies) in [(PlayerId(1), false), (PlayerId(0), true)] {
+            gates.on_event(&mut world, &Event::Unstuck { who }, PlayerId(0), 0.).unwrap();
+            assert_eq!(gates.travelling(), flies);
         }
     }
 

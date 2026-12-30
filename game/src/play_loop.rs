@@ -111,6 +111,8 @@ pub(super) struct PlayLoop {
     pub(super) drawn_scale: f32,
     pub(super) drawn_yaw: f32,
     pub(super) arch_visit: thirteenth_hour::Visit,
+    pub(super) pause_menu: PauseMenu,
+    pub(super) haven: solvane_game::gate::Haven,
     pub(super) dive_tilt: bodies::tilt::Tilt,
     /// Those that stand, and the making of those one comes near.
     pub(super) dungeons: solvane_game::dungeon::furnish::Dungeons,
@@ -554,6 +556,7 @@ impl PlayLoop {
     /// The first half of a frame of play: input and rules, the player, the
     /// towns, the animals and the mobs move.
     fn move_world(&mut self, world: &mut World, frame: &Frame, t: &mut Tick) -> EngineResult<Moved> {
+        self.haven.tell(&mut self.host)?;
         let mut intents_out = self.intents(world, frame, t)?;
         self.rules_ticks(world, frame, &mut intents_out)?;
         self.clock_and_sites(world, frame, t, &mut intents_out)?;
@@ -1966,7 +1969,8 @@ impl PlayLoop {
                 cam.yaw = yaw_deg;
                 session.act(host, who, Intent::Face { yaw_deg });
             }
-            if put_down(world, me, arrival, to, order.yaw_deg, drawn_scale, scale, map_towns.inverted_arch())? {
+            let arch = map_towns.inverted_arch();
+            if put_down(world, me, arrival, &mut self.arch_visit, to, order.yaw_deg, drawn_scale, scale, arch)? {
                 ground_waits += 1;
             }
         }
@@ -2053,6 +2057,7 @@ impl PlayLoop {
                     world,
                     me,
                     arrival,
+                    &mut self.arch_visit,
                     feet.to_array(),
                     turned,
                     drawn_scale,
@@ -6293,7 +6298,7 @@ impl PlayLoop {
             ref mut close, ref continent, mut entered_at, ref mut folk, mut front_check, front_demo, ref mut game_server, ref mut host,
             ref mut hud_pick, in_process, ref mut local_friend, ref mut map_id, ref mut menu_skin,
             ref mut my_name, ref mut options, mut paused, ref mut peer, played_s, ref mut prefs,
-            ref mut relay, ref mut roster, rules, mut saved_at, ref mut saves, ref mut session,
+            ref mut relay, ref mut roster, rules, mut saved_at, ref mut saves, ref mut session, ref mut pause_menu,
             mut settings_from_bar, mut since_save, ref mut to_menu, who, ref mut world_save,
             ref mut writer, .. } = *self;
         let Tick { now, .. } = *t;
@@ -6310,7 +6315,7 @@ impl PlayLoop {
             // A pick from the HUD (parting with a companion) takes the menu's path.
             let request = request.or(hud_pick.take());
             let GameMenu { mut save_now, mut leave, switch } =
-                Self::game_menu(world, frame, &mut paused, &request, session, &mut companion, host, in_process, coop_code, coop_menu, game_server, roster, menu_skin, now, folk, played_s, prefs, &mut settings_from_bar, saved_at, rules, peer, relay, local_friend, my_name, writer, map_id, companion_ui, combat_hud, add_local, options)?;
+                Self::game_menu(world, frame, pause_menu, who, &mut paused, &request, session, &mut companion, host, in_process, coop_code, coop_menu, game_server, roster, menu_skin, now, folk, played_s, prefs, &mut settings_from_bar, saved_at, rules, peer, relay, local_friend, my_name, writer, map_id, companion_ui, combat_hud, add_local, options)?;
             // SOLVANE_DEMO=front: save once the world has run a few seconds.
             if front_demo && now > 8.0 && front_check == 0 {
                 save_now = true;
@@ -6432,7 +6437,7 @@ impl PlayLoop {
     }
 
     /// The game menu while paused or picked from the HUD: what the player chose, whether to save and whether to leave.
-    fn game_menu(world: &mut World, frame: &Frame, paused: &mut bool, request: &Option<MenuPick>, session: &mut Session, companion: &mut bool, host: &mut Host, in_process: bool, coop_code: &mut Option<String>, coop_menu: &mut solvane_game::coop_menu::CoopMenu, game_server: &mut solvane_game::game_server::GameServer, roster: &mut companions::Roster, menu_skin: &UiSkin, now: f32, folk: &Folk, played_s: f64, prefs: &Rc<RefCell<Prefs>>, settings_from_bar: &mut bool, saved_at: Option<f32>, rules: &'static Rules, peer: &mut Option<Peer>, relay: &mut net::Relay, local_friend: &mut Option<(CharacterSave, Host)>, my_name: &String, writer: &mut checkpoint::Writer, map_id: &String, companion_ui: &mut solvane_game::companion_ui::CompanionUi, combat_hud: &mut CombatHud, add_local: &Box<dyn Fn(&mut Option<Peer>, &net::Relay, &str, CharacterSave, Host)>, options: &Box<dyn Fn(&str) -> solvane_coop::HostOptions + Send>) -> EngineResult<GameMenu> {
+    fn game_menu(world: &mut World, frame: &Frame, pause_menu: &mut PauseMenu, who: PlayerId, paused: &mut bool, request: &Option<MenuPick>, session: &mut Session, companion: &mut bool, host: &mut Host, in_process: bool, coop_code: &mut Option<String>, coop_menu: &mut solvane_game::coop_menu::CoopMenu, game_server: &mut solvane_game::game_server::GameServer, roster: &mut companions::Roster, menu_skin: &UiSkin, now: f32, folk: &Folk, played_s: f64, prefs: &Rc<RefCell<Prefs>>, settings_from_bar: &mut bool, saved_at: Option<f32>, rules: &'static Rules, peer: &mut Option<Peer>, relay: &mut net::Relay, local_friend: &mut Option<(CharacterSave, Host)>, my_name: &String, writer: &mut checkpoint::Writer, map_id: &String, companion_ui: &mut solvane_game::companion_ui::CompanionUi, combat_hud: &mut CombatHud, add_local: &Box<dyn Fn(&mut Option<Peer>, &net::Relay, &str, CharacterSave, Host)>, options: &Box<dyn Fn(&str) -> solvane_coop::HostOptions + Send>) -> EngineResult<GameMenu> {
         let mut save_now = false;
         let mut leave = None;
         let mut switch = None;
@@ -6455,16 +6460,8 @@ impl PlayLoop {
                 }
                 &None
             } else {
-                &game_menu(
-                    frame,
-                    &menu_skin,
-                    now,
-                    host.calm(),
-                    saved_at,
-                    &line,
-                    rules,
-                    &host,
-                )
+                let shown = solvane_game::game_menu::Shown { host: &*host, who, rules, coop: &line, saved_at, now };
+                &pause_menu.draw(frame, menu_skin, &shown)
             };
             match pick {
                 Some(MenuPick::Recruit) if local_ready => {
@@ -6541,6 +6538,10 @@ impl PlayLoop {
                 }
                 Some(MenuPick::Resume) => *paused = false,
                 Some(MenuPick::Save) => save_now = true,
+                Some(MenuPick::Unstick) => {
+                    session.act(host, who, Intent::Unstick);
+                    *paused = false;
+                }
                 Some(MenuPick::ToMenu) => {
                     save_now = true;
                     leave = Some(true);
@@ -6750,17 +6751,20 @@ pub(super) fn exit_step(chest: Vec3, moving: Vec3, yaw: f32, sink: f32, up: Vec3
 /// rock should the way end inside one. Far away its ground may not be
 /// loaded yet, and a character there would fall through the world: it
 /// waits for the land, then stands on top of the rock should the feet be in
-/// it (arrival.rs). Whether it waits.
-fn put_down(
+/// it (arrival.rs). Whatever pulled at the body in Ada's room (`visit`) ends
+/// first. Whether it waits.
+pub(super) fn put_down(
     world: &mut World,
     me: EntityId,
     arrival: &mut solvane_game::arrival::Arrival,
+    visit: &mut thirteenth_hour::Visit,
     to: [f32; 3],
     yaw_deg: f32,
     drawn_scale: f32,
     scale: f32,
     arch: Option<thirteenth_hour::ArchSite>,
 ) -> EngineResult<bool> {
+    visit.leave(world);
     let to = Vec3::from_array(to);
     let feet = arch
         .and_then(|a| a.on_the_ground(to))

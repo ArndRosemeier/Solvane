@@ -187,6 +187,10 @@ pub(super) struct Pantry {
 }
 
 impl Pantry {
+    pub fn all(&self) -> impl Iterator<Item = EntityId> + '_ {
+        self.cast.all()
+    }
+
     pub fn prepare(house: &Palace) -> EngineResult<Self> {
         let at = house.origin + house.decks["pantry_door"].center + AT;
         let mut cast = Cast::default();

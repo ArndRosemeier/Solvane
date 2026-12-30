@@ -251,6 +251,10 @@ impl Puppets {
         Ok(self.ready.is_empty())
     }
 
+    pub fn all(&self) -> impl Iterator<Item = EntityId> + '_ {
+        self.ids.iter().copied()
+    }
+
     pub fn put(&self, world: &mut World, k: usize, at: Place) -> EngineResult<()> {
         world.set_place(self.ids[k], at)
     }

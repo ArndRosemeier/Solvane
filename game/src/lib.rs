@@ -77,6 +77,7 @@ pub mod memory_watch;
 pub mod direct;
 pub mod game_server;
 pub mod standalone;
+pub mod game_menu;
 pub mod gate;
 pub mod glow;
 pub mod habitat_pockets;

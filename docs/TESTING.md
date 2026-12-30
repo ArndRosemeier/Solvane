@@ -887,6 +887,16 @@ With the chat open, use the character's name and a comma. Try
 resume assisting against a visible foe you are fighting. Guests choose their
 own actions. Waiting allows self-defence. Walk around tricky corners together.
 
+### The game menu
+
+By itself, with its two columns and the question Stuck asks, in under a minute (`MENU_VIEW` is
+`alone`, `guest`, `hosting` or `stuck`):
+
+```text
+cargo build -p solvane_game --example game_menu
+cd game && MENU_VIEW=stuck ENGINE_VERIFY=/tmp/menu ENGINE_VERIFY_FRAMES=40 xvfb-run ../target/debug/examples/game_menu
+```
+
 ### Party voice
 
 A test run never opens a microphone: `VoiceChat` hears a made-up voice there. By itself, with

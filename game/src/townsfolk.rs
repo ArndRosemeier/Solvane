@@ -34,6 +34,25 @@ mod laps;
 const WAKE_M: f32 = 120.;
 const SLEEP_M: f32 = 155.;
 const KEEP_M: f32 = 195.;
+/// Whoever stands more than this far overhead is behind their own floor.
+const OVERHEAD_M: f32 = 20.;
+
+/// How far off a resident counts for an eye: over the ground, and much
+/// farther for each metre they live overhead. So Cinderwick's streets do not
+/// draw the people of the palace above them.
+fn resident_distance(feet: Vec3, eye: Vec3) -> f32 {
+    let over = (feet.y - eye.y - OVERHEAD_M).max(0.) * 4.;
+    view_distance([feet.x, feet.z], &[eye]).hypot(over)
+}
+
+#[test]
+fn a_town_does_not_draw_who_lives_high_above_it() {
+    let street = Vec3::new(0., 40., 0.);
+    // The palace's kitchen, its lowest floor, and somebody up a tall stair.
+    assert!(resident_distance(street + Vec3::Y * 72., street) > KEEP_M);
+    assert!(resident_distance(street + Vec3::new(30., 18., 0.), street) < 31.);
+    assert!(resident_distance(street - Vec3::Y * 72., street) < 1.);
+}
 /// A camp's people are dressed when somebody comes this near its middle, and
 /// leave past the second distance.
 const CAMP_IN_M: f32 = 600.;
@@ -751,7 +770,7 @@ impl Giver {
             views.iter().filter(|eye| eye.y < 0.).map(|eye| eye.distance(self.feet))
                 .fold(f32::INFINITY, f32::min)
         } else {
-            view_distance([self.feet.x, self.feet.z], views)
+            views.iter().map(|eye| resident_distance(self.feet, *eye)).fold(f32::INFINITY, f32::min)
         }
     }
 }

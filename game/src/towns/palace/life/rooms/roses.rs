@@ -325,6 +325,10 @@ impl Part for Roses {
         Ok(())
     }
 
+    fn indoors(&self) -> Option<Vec<EntityId>> {
+        Some(self.cast.all().chain(self.stems.all()).chain(self.heads.all()).collect())
+    }
+
     fn leave(&mut self, world: &mut World) {
         if let Some(id) = self.solid.take() {
             world.remove_solids(id);

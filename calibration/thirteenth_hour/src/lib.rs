@@ -237,8 +237,8 @@ impl ArchSite {
 /// game make the player's character anew (a teleport, a rescue, a new body),
 /// and an ordinary one on a wall has no weight: it can neither walk nor fall
 /// (Arnd, 2026-12-30: "completely stuck, cant move an inch"). So it is asked
-/// every frame what it is. Mutate only via Visit::update. Automatic climbing
-/// and swimming resume when leaving.
+/// every frame what it is. Mutate only via Visit::update and
+/// Visit::leave. Automatic climbing and swimming resume when leaving.
 #[derive(Default)]
 pub struct Visit {
     /// Whom the pull was made for.
@@ -263,9 +263,11 @@ impl Visit {
             return Ok(false);
         };
         let Some(arch) = site.filter(|arch| arch.contains(state.feet)) else {
-            if self.for_whom.take().is_some() {
-                self.hangs_s = 0.;
-                world.set_gravity_field(None);
+            // (After Visit::leave the character of the walls is still there.)
+            let wears = world.character_spec(me).is_some_and(|is| is.up != ordinary.up);
+            let left = self.for_whom.is_some();
+            self.leave(world);
+            if left || wears {
                 world.remove_character(me);
                 world.add_character(me, ordinary)?;
             }
@@ -299,6 +301,16 @@ impl Visit {
         let size = world.world_transform(me)?.to_scale_rotation_translation().0.x;
         world.set_place(me, Place::new(back.x, back.y, back.z).with_scale(size))?;
         Ok(true)
+    }
+
+    /// The walker is about to be put down elsewhere at once: the room's pull
+    /// ends before that, whatever state it was in, and [`Visit::update`]
+    /// starts anew where they land.
+    pub fn leave(&mut self, world: &mut World) {
+        if self.for_whom.take().is_some() {
+            world.set_gravity_field(None);
+        }
+        self.hangs_s = 0.;
     }
 }
 
