@@ -3,14 +3,6 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
-## next
-
-- With any window open, the Talk key no longer opens a door or pulls a lever behind it. Four places in the code each kept
-  their own list of windows, and new ones (augments, wonders, action bars, settings) were missing from some of them;
-  now they all ask the screen itself.
-- For those who work on Solvane: the builder of the six small dungeons writes each room and passage down once instead of
-  twice, 300 lines less. The dungeons are the same to the last number.
-
 ## 1.063 (2026-12-30)
 
 - No shield-bearers in the war on the Hurdle Field (levels 2 to 4): their new wall kept that front almost still. They stand in the Cliff Bandits' camps and the later fronts as before.
