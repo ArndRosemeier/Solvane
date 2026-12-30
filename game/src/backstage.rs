@@ -14,6 +14,7 @@ use engine::parallel::Job;
 use engine::prelude::*;
 use engine::stream::Surroundings;
 use solvane_areas::continent::Continent;
+use solvane_areas::height_memo::Remembered;
 use solvane_game::camps::{CampDress, PreparedCamps};
 use solvane_game::dungeon::furnish::Dungeons;
 use solvane_game::land::LandLoader;
@@ -368,7 +369,8 @@ impl Backstage {
         self.camp_props = self.camp_props.take().or_else(|| l.take_camp_props());
         self.loader = None;
         self.shown.piece_meshes = stats.piece_meshes;
-        let land = self.continent.clone();
+        let land = Remembered::new(self.continent.clone());
+        // (Its stones lie close together: most ask between the same points.)
         let pw = PocketWorld::spawn(
             world,
             self.pockets_plan.clone(),

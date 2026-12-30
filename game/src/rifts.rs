@@ -559,6 +559,20 @@ pub struct Rifts {
     built: bool,
 }
 
+/// What the pocket worlds and their openings are drawn with: the dome, dark
+/// and pale stone, the river, the beams and the opening's rim. (Checked
+/// ahead by [`crate::materials_ahead`].)
+pub(crate) fn materials() -> [CustomMaterial; 6] {
+    [
+        CustomMaterial::new("plane_dome", DOME),
+        CustomMaterial::new("plane_stone_dark", STONE).param(0, [0.0, 0.0, 0.0, 2.4]),
+        CustomMaterial::new("plane_stone_pale", STONE).param(0, [0.85, 0.0, 0.0, 1.4]),
+        CustomMaterial::new("plane_river", RIVER),
+        CustomMaterial::new("plane_beam", BEAM),
+        CustomMaterial::new("rift_rim", RIM),
+    ]
+}
+
 /// The floating pieces of every plane, in the order of the table and of
 /// `set_pieces`.
 type PlanePieces = Vec<Vec<PreparedMesh>>;
@@ -626,16 +640,11 @@ impl Rifts {
         self.pieces = None;
         let made = made.map_err(EngineError::InvalidValue)??;
         self.built = true;
-        let dome_mat = world.add_material(CustomMaterial::new("plane_dome", DOME))?;
-        let dark = world.add_material(
-            CustomMaterial::new("plane_stone_dark", STONE).param(0, [0.0, 0.0, 0.0, 2.4]),
-        )?;
-        let pale = world.add_material(
-            CustomMaterial::new("plane_stone_pale", STONE).param(0, [0.85, 0.0, 0.0, 1.4]),
-        )?;
-        let river = world.add_material(CustomMaterial::new("plane_river", RIVER))?;
-        let beam = world.add_material(CustomMaterial::new("plane_beam", BEAM))?;
-        let rim_mat = world.add_material(CustomMaterial::new("rift_rim", RIM))?;
+        let [dome_mat, dark, pale, river, beam, rim_mat] = materials();
+        let dome_mat = world.add_material(dome_mat)?;
+        let (dark, pale) = (world.add_material(dark)?, world.add_material(pale)?);
+        let (river, beam) = (world.add_material(river)?, world.add_material(beam)?);
+        let rim_mat = world.add_material(rim_mat)?;
 
         for (n, ((id, look), stones)) in self.table.planes.iter().zip(made).enumerate() {
             let space = world.space(format!("plane_{id}"))?;

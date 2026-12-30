@@ -6,6 +6,7 @@ use super::*;
 use solvane_base::flat;
 use solvane_game::element_body::Summons;
 use solvane_game::element_mobs::{self, WildElement};
+use solvane_game::rifts::Rifts;
 
 /// A companion this far under the land's surface walks in a cave dug under
 /// it, m: the land's solids above make no map for it.
