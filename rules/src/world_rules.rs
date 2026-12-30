@@ -715,6 +715,9 @@ pub struct SidesAi {
     pub hear_m: f32,
     /// The share of the harm players must have done for a kill to be theirs.
     pub least_share: f32,
+    /// How many each side may lose to the other on one visit, where the
+    /// place says nothing else. Then both keep the peace.
+    pub may_lose: u32,
     /// A player this near one of their camps (m) is in the place, where it is
     /// no dungeon.
     pub place_m: f32,

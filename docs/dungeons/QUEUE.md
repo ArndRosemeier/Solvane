@@ -37,8 +37,8 @@ broken, tell the thread "Discuss our dungeons in general" as well.
   the others are being built: when his word changes a rule, it stands in the principles, so fetch main before each step.
 - **One agent at a time in one place.** The Underways, the Hollow Sun and Thornwall are several tasks. While one of them is
   being worked on, the others are passed over.
-- **A generated cave** (the twelve starter caves and six delves) first gets a dungeon file of its own, under its old id. How:
-  work order G in [the groundwork](GROUNDWORK.md).
+- **The twelve starter caves and six delves** came out of a generator and have ordinary files now, like every other dungeon.
+  What hangs together in them: [Rework a small cave](../HOLLOWS.md#rework-a-small-cave).
 - A new dungeon gets a task at the place its level gives it. `python3 -B tools/test_dungeon_queue.py` tells when one is missing.
 - Sylvaris and the Palace of the Thirteenth Hour are not in the list. They are towns and stories first, with an order of
   their own.

@@ -1,0 +1,57 @@
+{
+ "camps": [
+  {
+   "id": "the_lost_assay_room_1",
+   "name": "The Lost Assay",
+   "at": [-878.42426, 3520.8835],
+   "y": 16.649694,
+   "mobs": [{"creature": "vault_gale", "level": 6, "at": [0.0, 0.0], "yaw_deg": -125.96112, "role": "folk"}]
+  },
+  {
+   "id": "the_lost_assay_room_2",
+   "name": "The Lost Assay",
+   "at": [-896.10785, 3451.8],
+   "y": 17.293594,
+   "mobs": [{"creature": "meltwater_shade", "level": 6, "at": [0.0, 0.0], "yaw_deg": -23.26865, "role": "folk"}]
+  },
+  {
+   "id": "the_lost_assay_room_3",
+   "name": "The Lost Assay",
+   "at": [-833.1799, 3509.5715],
+   "y": 17.711372,
+   "patrol": {
+    "route": [
+     [0.0, 0.0],
+     [-6.3640747, 1.5910645],
+     [-9.555115, 2.7304688],
+     [-12.76416, 3.7990723],
+     [-15.991028, 4.795166],
+     [-19.235657, 5.720459],
+     [-22.49823, 6.5739746],
+     [-26.214722, 7.4506836]
+    ],
+    "pause_s": [2.0, 6.0],
+    "floors": [17.75477, 17.704159, 17.746927, 17.699877, 17.483807, 17.141624, 16.593784, 16.725967]
+   },
+   "mobs": [{"creature": "burial_guard", "level": 6, "at": [0.0, 0.0], "yaw_deg": 0.0, "role": "folk"}]
+  },
+  {
+   "id": "the_lost_assay_room_4",
+   "name": "The Lost Assay",
+   "at": [-857.15784, 3468.0725],
+   "y": 17.435692,
+   "mobs": [{"creature": "vault_gale", "level": 6, "at": [0.0, 0.0], "yaw_deg": 30.019106, "role": "folk"}]
+  },
+  {
+   "id": "the_lost_assay_guardian",
+   "name": "The Lost Assay",
+   "at": [-793.15576, 3470.5889],
+   "y": 17.679665,
+   "mobs": [
+    {"creature": "deep_barrow", "level": 6, "at": [0.0, 0.0], "yaw_deg": -92.25235, "role": "folk"},
+    {"creature": "lady_morren", "level": 7, "at": [0.0, 0.0], "yaw_deg": -92.25235, "role": "folk"}
+   ],
+   "named": [[1, 0]]
+  }
+ ]
+}

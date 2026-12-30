@@ -118,6 +118,11 @@ class ManualDataTests(unittest.TestCase):
                     ]
                 (root / target).parent.mkdir(parents=True, exist_ok=True)
                 (root / target).write_text(json.dumps(row), encoding="utf-8")
+            (root / "data/dungeons").mkdir()
+            for kind in ("hollows", "delves"):
+                for own in read(ROOT / f"data/world/veridia/{kind}.json")["own"]:
+                    name = f"data/dungeons/{own['id']}.json"
+                    (root / name).write_text((ROOT / name).read_text(encoding="utf-8"), encoding="utf-8")
             book = manual_data(root)
             self.assertEqual(book["version"], "test")
             self.assertEqual(book["keys"]["talk"], ["Speak", "V"])

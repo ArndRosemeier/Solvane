@@ -173,6 +173,9 @@ impl EncountersFile {
     /// Save keys and locations from room geometry alone. The gateway, GM map
     /// and population index can locate an encounter without rolling its pack.
     pub fn room_pins(w: &Warren) -> Vec<(String, [f32; 3])> {
+        if !w.rolled() {
+            return Vec::new();
+        }
         if let Some(d) = w.delve() {
             return d.rooms.iter().filter(|r| !quiet_beat(r.beat)).map(|r| {
                 (room_key(w, &r.piece_id, r.beat == Beat::Climax), r.center)
@@ -188,7 +191,7 @@ impl EncountersFile {
         }).collect()
     }
 
-    /// Resolve authored dungeons, starter hollows and mid-level delves on demand.
+    /// Resolve authored dungeons (caves with a file of their own among them), starter hollows and mid-level delves on demand.
     /// The generated guardian gets a stable save key independent of room count.
     pub fn dungeon_camps(
         &self,
@@ -196,12 +199,13 @@ impl EncountersFile {
         rules: &Rules,
         looks: &CreatureLooks,
     ) -> Result<Vec<Camp>, EncounterError> {
+        if !w.rolled() {
+            return self.camps(w.id(), rules, looks);
+        }
         if let Some(d) = w.delve() {
             return self.delve_camps(w, d, rules, looks);
         }
-        let Some(h) = w.hollow() else {
-            return self.camps(w.id(), rules, looks);
-        };
+        let Some(h) = w.hollow() else { return Ok(Vec::new()) };
         let recipe = self.hollows.get(&h.theme).ok_or_else(|| {
             EncounterError(format!("{}: no encounter recipe for {}", w.id(), h.theme))
         })?;

@@ -352,6 +352,15 @@ pub enum DoorStand {
     Barred,
 }
 
+/// What came of the quarrel of a place's two sides on one visit.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SidesSave {
+    /// Which of them the party killed somebody of.
+    pub killed: [bool; 2],
+    /// How many of each the other side killed.
+    pub fallen: [u32; 2],
+}
+
 /// A host's world: what is alive, the clock (`session.json`
 /// ownership.world_keeps).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -373,10 +382,10 @@ pub struct WorldSave {
     /// The doors that somebody shut again, or barred, or opened after that.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub doors: BTreeMap<String, DoorStand>,
-    /// The places with two sides at war, and of which side the party killed
-    /// somebody on the visit that goes on (`game/src/host_sides.rs`).
+    /// The places with two sides at war, and what came of it on the visit
+    /// that goes on (`game/src/host_sides.rs`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub sides: BTreeMap<String, [bool; 2]>,
+    pub sides: BTreeMap<String, SidesSave>,
     /// The Ossuary clock survives a visit. Water cells are disposable.
     #[serde(default)]
     pub sluice: crate::sluice::Cycle,

@@ -98,6 +98,6 @@ A `mark` is worked or read:
 
 A mimic that was killed never comes back. One that was fled from waits in its doorway, no longer a door, until somebody kills it.
 
-A delve of `data/world/<world>/delves.json` whose plan has a locked door gives it `shut`, `says` and `look` under `door`.
+A delve that is still generated (a line of `sites` in `data/world/<world>/delves.json`) gives its locked door `shut`, `says` and `look` under `door`. In the file of a delve they stand with the door, under `delve.fixtures`.
 
 Code: `areas/src/dungeon/doors.rs` (what a door asks), `fittings.rs` (the file, and the measuring), `game/src/host_doors.rs` (blows, words, who comes out), `game/src/dungeon/delves/{leaves,surround,pulls,notes,chests}.rs` (what one sees).
