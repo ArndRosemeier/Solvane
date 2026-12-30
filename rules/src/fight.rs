@@ -21,6 +21,7 @@
 
 mod lessons;
 mod flight;
+mod friends;
 mod lunge;
 pub use flight::{Flight, TAKES_WING};
 pub use lunge::{Lunge, Posture};
@@ -79,6 +80,8 @@ pub use pet_orders::{PetCommand, PetStance};
 mod pet_measure;
 #[cfg(test)]
 mod band_tests;
+#[cfg(test)]
+mod trade_tests;
 #[cfg(test)]
 mod pet_tests;
 #[cfg(test)]
@@ -446,6 +449,8 @@ pub struct Unit {
     /// makes the unit unnoticed like the `unnoticed` tag; `unhurt` takes
     /// no damage (god mode).
     aggro_off: bool,
+    /// The alarm of its den is up. Mutate only via `Fight::set_alarmed`.
+    alarmed: bool,
     /// Host-authorised travel only. Independent of aggro and status effects.
     journey: Option<(Pos, f32)>,
     unhurt: bool,
@@ -623,6 +628,7 @@ impl Unit {
             controlled: false,
             swings: Swings::On,
             aggro_off: false,
+            alarmed: false,
             journey: None,
             unhurt: false,
             close: false,
@@ -663,6 +669,7 @@ impl Unit {
             controlled: false,
             swings: Swings::Off,
             aggro_off: false,
+            alarmed: false,
             journey: None,
             unhurt: false,
             close: false,
@@ -859,6 +866,7 @@ const EV_DODGE: u8 = 2;
 const EV_CRIT: u8 = 3;
 const EV_KILL: u8 = 4;
 const EV_STUNNED: u8 = 5;
+const EV_FRIEND_DIED: u8 = 6;
 
 fn ev_key(e: Event) -> u8 {
     match e {
@@ -868,6 +876,7 @@ fn ev_key(e: Event) -> u8 {
         Event::Crit => EV_CRIT,
         Event::Kill => EV_KILL,
         Event::Stunned => EV_STUNNED,
+        Event::FriendDied => EV_FRIEND_DIED,
     }
 }
 
@@ -2334,6 +2343,11 @@ impl<'r> Fight<'r> {
             Condition::OutOfCombat => !u.engaged,
             Condition::Charmed => u.charmed(),
             Condition::Uncharmed => !u.charmed(),
+            Condition::FriendHurt { pct } => self.most_hurt_friend(user).is_some_and(|(_, left)| left < *pct),
+            Condition::Alone => self.alone(user),
+            Condition::NotAlone => !self.alone(user),
+            Condition::AlarmUp => u.alarmed,
+            Condition::AlarmDown => !u.alarmed,
             Condition::Any { of } => of.iter().any(|c| self.check(user, target, c)),
             Condition::All { of } => of.iter().all(|c| self.check(user, target, c)),
         }
@@ -4060,6 +4074,7 @@ impl<'r> Fight<'r> {
         if self.units[target].hp <= 0.0 && self.units[target].alive {
             let owner = self.pet_owner(target);
             self.mark_dead(target);
+            self.mourn(target);
             let now = self.t;
             self.units[user].events.insert(EV_KILL, now);
             self.say(|| format!("{tn} dies"));
@@ -4747,9 +4762,14 @@ impl<'r> Fight<'r> {
             return;
         }
         let steps = self.units[id].sheet.rotation.clone();
-        let target = self.units[id].target;
         for step in &steps {
-            if !self.rotation_allows(id, step) {
+            // What is not ready is not thought about: a condition may look round
+            // for friends.
+            if self.units[id].cooldown_left(&step.ability, self.t) > 1e-4 || !self.rotation_allows(id, step) {
+                continue;
+            }
+            let target = self.aimed_at(id, step.aim);
+            if target.is_none() && step.aim != Aim::Foe {
                 continue;
             }
             match self.use_ability(id, &step.ability, target) {

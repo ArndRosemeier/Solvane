@@ -184,7 +184,7 @@ impl Rules {
             return Err(LoadError(format!("{creature} has no veterans")));
         }
         let named = self.veteran_name(&def.family, seed)?;
-        let mut sheet = self.mob_sheet(&def.family, Rank::Veteran, level, difficulty)?;
+        let mut sheet = self.creature_sheet(def, Rank::Veteran, level, difficulty)?;
         sheet.name = named.name.clone();
         Ok((sheet, named))
     }
