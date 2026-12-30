@@ -3,6 +3,12 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- With any window open, the Talk key no longer opens a door or pulls a lever behind it. Four places in the code each kept
+  their own list of windows, and new ones (augments, wonders, action bars, settings) were missing from some of them;
+  now they all ask the screen itself.
+
 ## 1.061 (2026-12-30)
 
 - **For those who work on Solvane**, nothing changes in the game: words and money for the player (17 copies of the same few
