@@ -46,6 +46,8 @@ pub struct Rules {
     pub economy: Economy,
     pub death: Death,
     pub ai: Ai,
+    /// Cunning and who notices what (`perception.json`, see `crate::perception`).
+    pub perception: crate::perception::Perception,
     pub quests: Quests,
     pub session: Session,
     pub factions: FactionsFile,
@@ -102,6 +104,7 @@ impl Rules {
         let economy: Economy = read_json(&dir.join("economy.json"))?;
         let death: Death = read_json(&dir.join("death.json"))?;
         let ai: Ai = read_json(&dir.join("ai.json"))?;
+        let perception = read_json(&dir.join("perception.json"))?;
         let quests: Quests = read_json(&dir.join("quests.json"))?;
         let session: Session = read_json(&dir.join("session.json"))?;
         let factions: FactionsFile = read_json(&dir.join("factions.json"))?;
@@ -194,6 +197,7 @@ impl Rules {
             economy,
             death,
             ai,
+            perception,
             quests,
             session,
             factions,
@@ -1043,6 +1047,7 @@ impl Rules {
                 return err(format!("ai.json: aggro.radius has no {rank:?}"));
             }
         }
+        self.check_perception()?;
         for f in self.ai.flee.families.keys() {
             if self.mobs.families.iter().all(|m| &m.id != f) {
                 return err(format!("ai.json: flee names unknown mob family `{f}`"));

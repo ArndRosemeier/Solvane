@@ -137,6 +137,8 @@ mod death;
 mod stuck;
 #[path = "host_depth.rs"]
 mod depth;
+#[path = "host_perception.rs"]
+pub mod perception;
 #[path = "host_spells.rs"]
 mod spells;
 pub use spells::{hiding, utility_works, Hiding};

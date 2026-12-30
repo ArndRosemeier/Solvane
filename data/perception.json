@@ -1,0 +1,16 @@
+{
+  "note": "Cunning and who notices whom. Everything that can be noticed (an enemy, a secret) has one distance at which it becomes apparent to somebody with ordinary cunning for their level. Rules::eyes says how sharp somebody's eyes are, Rules::apparent_m stretches or shortens the distance by it. How far enemies see the player is in ai.json (aggro, light, stealth).",
+  "cunning": {
+    "ordinary": { "a": 14.8, "b": 0.68 },
+    "gear": 0.25,
+    "gear_most": 0.2,
+    "steep": 1.4,
+    "low": 0.5,
+    "high": 2.0,
+    "note": "Cunning is the attribute `dex`. `ordinary` is what class, level and usual gear give on average at level L (a + b·L). Cunning from gear and buffs counts by the share `gear`, and never for more than `gear_most` of the ordinary amount, so nobody carries a second set of clothes for searching. Sharpness = (cunning ÷ ordinary) to the power `steep`, kept between `low` and `high`: low cunning halves a distance, high cunning doubles it."
+  },
+  "reach_m": 1.5,
+  "reach_note": "Within arm's reach everybody notices everything: no distance is ever shorter than this.",
+  "sense_traps_m": 6.0,
+  "sense_traps_note": "Metres a trap is noticed earlier while Sense Traps lasts. The Dwarf's Stone-Sense (search_m) adds to traps and secrets, the Sylvari's Keen Eye (detect_m) to whoever is in hiding: races.json."
+}
