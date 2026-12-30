@@ -441,14 +441,31 @@ mod tests {
     }
 
     #[test]
-    fn pick_locks_opens_a_keyed_door_without_the_key() {
+    fn pick_locks_opens_a_locked_door_but_none_of_a_lever_or_a_boss() {
         let mut h = host();
         let rogue = h.join_as("Ava", Kit::new("rogue", "human", 16), [0., 0., -1.], 0.).unwrap();
         cast(&mut h, rogue, "pick_locks");
         assert!(refused(&mut h, Refused::NoLock));
-        h.install_mechanism(Mechanism::keyed("vault", [0.; 3], 0., 3., 3., "brass")).unwrap();
-        cast(&mut h, rogue, "pick_locks");
-        assert!(h.mechanism_open("vault"));
+        let far = [50., 0., 0.];
+        let door = |id: &str, x: f32, key: &str| Mechanism::progress_door(id, [x, 0., 0.], 0., 3., 3., key, key);
+        // Nobody can find the third key: a boss has it.
+        for m in [
+            door("vault", 0., "signet"),
+            door("sluice", 20., "wheel"),
+            door("armoury", 40., "chief's key"),
+            Mechanism::key_source("signet", far, "Take signet", "signet"),
+            Mechanism::key_source("wheel", far, "Turn wheel", "wheel").pulled(),
+        ] {
+            h.install_mechanism(m).unwrap();
+        }
+        for (id, x, opens) in [("vault", 0., true), ("sluice", 20., false), ("armoury", 40., false)] {
+            h.put_player(rogue, [x, 0., -1.], 0.);
+            h.take_events();
+            cast(&mut h, rogue, "pick_locks");
+            assert_eq!(h.mechanism_open(id), opens, "{id}");
+            assert_ne!(refused(&mut h, Refused::NoLock), opens, "{id}");
+        }
+        assert!(!h.mechanism_open("signet"), "the key is still there to be found");
     }
 
     #[test]
