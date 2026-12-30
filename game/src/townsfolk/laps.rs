@@ -1,6 +1,7 @@
 //! Somebody who swims round a room in the air. Where they are goes by the
-//! world's clock, so everyone sees them in one place. To talk they come and
-//! tread the air before who talks, and catch up with themselves afterwards.
+//! world's clock, so everyone sees them in one place. To whoever comes near they
+//! stop and tread the air, at the post or wherever they are met, and catch up
+//! with themselves afterwards.
 
 use crate::bodies::heading::Heading;
 use crate::bodies::tilt::Tilt;
@@ -13,6 +14,11 @@ const TREADS: &str = "swim tread water";
 const STROKES: &str = "swim breaststroke";
 const DIVES: &str = "swim underwater";
 pub(super) const CLIPS: [&str; 3] = [TREADS, STROKES, DIVES];
+
+/// Who talks, or is waited for already, may stand this much farther off.
+const STAYS_M: f32 = 1.5;
+/// They glide on for so long before they wait (s).
+const GLIDES_S: f32 = 0.6;
 
 /// How fast they get going, and how fast they catch up (m/s², m/s).
 const SETS_OFF: f32 = 0.8;
@@ -33,7 +39,8 @@ pub struct Laps {
     pub looks: [f32; 3],
     /// How high their middle is while they talk.
     pub talks_m: f32,
-    /// Who comes this near the post is somebody to be received there.
+    /// Who comes this near the post is received there. Who comes this near the
+    /// swimmer anywhere else is waited for on the spot.
     pub near_m: f32,
 }
 
@@ -41,6 +48,12 @@ impl Laps {
     pub fn check(&self) -> Result<(), String> {
         let ok = self.way.len() >= 3 && self.mps > 0.2 && self.way.iter().any(|w| w[3] > 0.0);
         if ok { Ok(()) } else { Err("laps need three marks, a pace and a place to stay".into()) }
+    }
+
+    /// How far from the post the way leads, over the floor (m).
+    pub(super) fn roams_m(&self) -> f32 {
+        let way = Way::new(self, Mat4::IDENTITY);
+        way.legs.iter().flat_map(|l| &l.line).map(|(p, _)| flat::dist(Vec3::ZERO, *p)).fold(0.0, f32::max)
     }
 }
 
@@ -126,13 +139,16 @@ impl Way {
         leg.at(t - leg.from_s, self.mps)
     }
 
-    /// Where they receive somebody whose feet are at `feet`, if anybody is there.
-    fn call(&self, feet: Option<Vec3>) -> Option<Vec3> {
-        let feet = feet.filter(|f| flat::dist(*f, self.desk) < self.near_m && (f.y - self.desk.y).abs() < 4.0)?;
-        // (Never in their face: they give way.)
-        let off = (self.desk - feet).with_y(0.0);
+    /// Whether somebody at `feet` is within `m` of `spot`, on this floor.
+    fn beside(&self, feet: Vec3, spot: Vec3, m: f32) -> bool {
+        flat::dist(feet, spot) < m && (feet.y - self.desk.y).abs() < 4.0
+    }
+
+    /// `spot`, or beside it: never in the face of who stands there.
+    fn before(&self, feet: Vec3, spot: Vec3) -> Vec3 {
+        let off = (spot - feet).with_y(0.0);
         let room = 1.7;
-        Some(if off.length() < room { (feet + off.normalize_or(Vec3::X) * room).with_y(self.desk.y) } else { self.desk })
+        if off.length() < room { (feet + off.normalize_or(Vec3::X) * room).with_y(self.desk.y) } else { spot }
     }
 }
 
@@ -148,6 +164,8 @@ pub(super) struct Swimmer {
     pub way: Way,
     pub at: Vec3,
     velocity: Vec3,
+    /// Where they wait for somebody they met on the way.
+    waits: Option<Vec3>,
     /// Where they mean to look, and what the body makes of it.
     aim_deg: f32,
     heading: Heading,
@@ -166,13 +184,30 @@ impl Swimmer {
         let velocity = (ahead - at) / 0.1;
         let to = if velocity.length() > 0.3 { ahead } else { way.looks };
         let aim_deg = flat::yaw_to(at, to);
-        Self { way, at, velocity, aim_deg, heading: Heading::new(aim_deg), tilt: Tilt::default(), bank: Heading::new(0.0), clip: TREADS, pace: 1.0 }
+        Self { way, at, velocity, waits: None, aim_deg, heading: Heading::new(aim_deg), tilt: Tilt::default(), bank: Heading::new(0.0), clip: TREADS, pace: 1.0 }
     }
 
-    /// One frame. `feet`: whoever may want to talk.
-    pub fn swim(&mut self, now_s: f64, dt: f32, feet: Option<Vec3>) -> Place {
+    /// Where they receive whoever is at `feet`: at the post, or where the two met.
+    fn call(&mut self, feet: Option<Vec3>, talks: bool) -> Option<Vec3> {
+        let near_m = self.way.near_m;
+        let post_m = near_m + if talks { STAYS_M } else { 0.0 };
+        let met_m = near_m + if talks || self.waits.is_some() { STAYS_M } else { 0.0 };
+        let (waited, feet) = (self.waits.take(), feet?);
+        if self.way.beside(feet, self.way.desk, post_m) {
+            return Some(self.way.before(feet, self.way.desk));
+        }
+        if !self.way.beside(feet, self.at, met_m) {
+            return None;
+        }
+        let spot = waited.unwrap_or((self.at + self.velocity * GLIDES_S).with_y(self.way.desk.y));
+        self.waits = Some(spot);
+        Some(self.way.before(feet, spot))
+    }
+
+    /// One frame. `feet`: whoever may want to talk, `talks`: they do.
+    pub fn swim(&mut self, now_s: f64, dt: f32, feet: Option<Vec3>, talks: bool) -> Place {
         if dt > 0.0 {
-            let call = self.way.call(feet);
+            let call = self.call(feet, talks);
             let (to, flows, looks) = match (call, feet) {
                 (Some(spot), Some(feet)) => (spot, Vec3::ZERO, feet),
                 _ => (self.way.at(now_s), (self.way.at(now_s) - self.way.at(now_s - f64::from(dt))) / dt, self.way.looks),
@@ -250,7 +285,7 @@ mod tests {
         for i in 0..60 * 100 {
             let now = 7.0 + f64::from(i) * f64::from(dt);
             let there = (20.0..60.0).contains(&(now - 7.0)).then_some(feet);
-            let place = body.swim(now, dt, there);
+            let place = body.swim(now, dt, there, false);
             track.step(place.position, place.yaw_degrees, dt);
             if (50.0..60.0).contains(&(now - 7.0)) {
                 met = true;
@@ -261,5 +296,38 @@ mod tests {
         }
         assert!(met && track.finds().is_empty(), "{:?}", track.finds());
         assert!(body.at.distance(way.at(107.0)) < 0.4, "he is where the clock says again");
+    }
+
+    /// Arnd, 2026-12-30: "always says I am too far away", until Pip stood still.
+    #[test]
+    fn he_waits_for_who_meets_him_on_his_way_and_can_be_talked_to_there() {
+        let laps = laps();
+        let mut body = Swimmer::new(Way::new(&laps, Mat4::IDENTITY), 0.0);
+        let (mut track, mut now, dt) = (Track::new(1.2), 0.0, 1.0 / 60.0);
+        let mut swim = |body: &mut Swimmer, feet, talks, seconds: f32| {
+            for _ in 0..(seconds / dt) as usize {
+                now += f64::from(dt);
+                let place = body.swim(now, dt, feet, talks);
+                track.step(place.position, place.yaw_degrees, dt);
+            }
+        };
+        while flat::dist(body.at, Vec3::ZERO) < 11.0 {
+            swim(&mut body, None, false, 0.1);
+        }
+        let feet = (body.at + Vec3::X * 3.0).with_y(0.0);
+        swim(&mut body, Some(feet), false, 4.0);
+        let met = body.at;
+        assert!(flat::dist(met, feet) < 4.0 && body.clip == TREADS, "{met} {}", body.clip);
+        // They step back while they talk: he stays.
+        swim(&mut body, Some(feet + Vec3::X), true, 20.0);
+        assert!(body.at.distance(met) < 0.3, "he went from {met} to {}", body.at);
+
+        // The game measures to the body, and the host lets them talk there.
+        let giver = super::super::Giver { id: "th_accountant".into(), name: String::new(), entity: None, feet: Vec3::ZERO, seen: body.at, yaw_deg: 0.0, town: String::new() };
+        assert!(giver.off(feet) <= crate::host::TALK_M && flat::dist(feet, giver.feet) > 10.0);
+        assert!(flat::dist(met, Vec3::ZERO) <= laps.roams_m() + 1.0);
+        swim(&mut body, None, false, 60.0);
+        assert!(body.at.distance(body.way.at(now)) < 0.4, "he is where the clock says again");
+        assert!(track.finds().is_empty(), "{:?}", track.finds());
     }
 }
