@@ -206,6 +206,11 @@ impl ItemLooks {
         self.model_file(self.held.props.get(name)?, tier)
     }
 
+    /// What a person of the world carries: an item base, or a held prop (a drummer's drum).
+    pub fn carried_model(&self, name: &str, tier: u32) -> Option<String> {
+        self.held_model(name, tier).or_else(|| self.prop_model(name, tier))
+    }
+
     fn model_file(&self, base: &HeldBase, tier: u32) -> Option<String> {
         let built = base
             .tiers(&self.held)

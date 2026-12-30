@@ -312,7 +312,6 @@ pub enum Step {
     People(String),
     Preview(String, Option<[f32; 5]>),
     Persona(String, solvane_rules::save::Disposition, Option<crate::face::Expression>),
-    Body(Body),
     Class(String),
     Name(String),
     RandomFace,
@@ -538,11 +537,6 @@ impl Front {
         self.st.show.ready_frames = 2;
     }
 
-    /// Where the saves are.
-    pub fn save_dir(&self) -> &SaveDir {
-        &self.st.saves
-    }
-
     /// A scripted front end (verify runs): at each time, one step.
     pub fn script(&mut self, steps: Vec<(f32, Step)>, seed: u64) {
         self.st.script = steps;
@@ -755,10 +749,6 @@ impl State {
                 }
                 Step::People(p) => {
                     let b = self.draft.look.body;
-                    self.set_people(&p, b);
-                }
-                Step::Body(b) => {
-                    let p = self.draft.people.clone();
                     self.set_people(&p, b);
                 }
                 Step::Class(c) => self.set_class(&c),

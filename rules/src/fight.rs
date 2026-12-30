@@ -67,6 +67,8 @@ mod recovery;
 #[cfg(test)]
 mod recovery_tests;
 pub use recovery::{Gauge, Part as RecoveryPart, RecoveryRates, Source as RecoverySource};
+mod auras;
+pub use auras::{Aura, Tick, TickKind};
 mod pet_orders;
 mod threat;
 use threat::ThreatChange;
@@ -830,6 +832,9 @@ struct Ctx {
     periodic: bool,
     auto: bool,
 }
+
+/// How a tick of damage or healing over time lands.
+const TICK: Ctx = Ctx { spell: true, threat_mult: 1.0, depth: 0, periodic: true, auto: false };
 
 #[cfg(test)]
 fn test_ctx() -> Ctx {
@@ -3342,6 +3347,25 @@ impl<'r> Fight<'r> {
         Some(StatusTiming { duration: duration * dur_mult, control })
     }
 
+    /// How often `def` ticks on `holder`, and what each tick is worth from `user` as they are now.
+    fn tick_of(&self, user: UnitId, holder: UnitId, def: &StatusDef) -> (f32, f32) {
+        match &def.periodic {
+            Some(Periodic::Damage { total, tick, .. }) => {
+                let n = (def.duration / tick).round().max(1.0);
+                (*tick, self.amount(user, holder, total, false) / n)
+            }
+            Some(Periodic::Heal { total, tick }) => {
+                let n = (def.duration / tick).round().max(1.0);
+                (*tick, self.amount(user, holder, total, true) / n)
+            }
+            Some(Periodic::Resource {
+                per_tick_pct, tick, ..
+            }) => (*tick, *per_tick_pct),
+            Some(Periodic::Pulse { tick, .. }) => (*tick, 0.0),
+            None => (0.0, 0.0),
+        }
+    }
+
     fn apply_status(&mut self, user: UnitId, holder: UnitId, def: &StatusDef, ctx: Ctx) {
         if !self.units[holder].alive {
             return;
@@ -3397,21 +3421,7 @@ impl<'r> Fight<'r> {
                 self.units[holder].statuses.retain(|s| s.def.id != old);
             }
         }
-        let (tick, per_tick) = match &def.periodic {
-            Some(Periodic::Damage { total, tick, .. }) => {
-                let n = (def.duration / tick).round().max(1.0);
-                (*tick, self.amount(user, holder, total, false) / n)
-            }
-            Some(Periodic::Heal { total, tick }) => {
-                let n = (def.duration / tick).round().max(1.0);
-                (*tick, self.amount(user, holder, total, true) / n)
-            }
-            Some(Periodic::Resource {
-                per_tick_pct, tick, ..
-            }) => (*tick, *per_tick_pct),
-            Some(Periodic::Pulse { tick, .. }) => (*tick, 0.0),
-            None => (0.0, 0.0),
-        };
+        let (tick, per_tick) = self.tick_of(user, holder, &def);
         let absorb = def
             .absorb
             .as_ref()
@@ -3698,6 +3708,17 @@ impl<'r> Fight<'r> {
             .map_or(1.0, |o| (1.0 + self.stat(o, Stat::PetPowerPct)).max(0.0))
     }
 
+    /// What a blow of `dmg` comes to on `target` once both sides' stats and its defence are
+    /// counted, with the share its resistance left ([`Fight::defend`]).
+    fn lands(&self, user: UnitId, target: UnitId, d: &Damage, dtype: DamageType, mut dmg: f32, ctx: Ctx) -> (f32, f32) {
+        dmg *= self.dealt_mult(user, target, ctx);
+        dmg *= self.level_mult(user, target);
+        let (mut dmg, kept) = self.defend(user, target, d, dtype, dmg);
+        dmg *= (1.0 + self.stat(user, Stat::DamageDonePct)).max(0.0);
+        dmg *= (1.0 + self.stat(target, Stat::DamageTakenPct)).max(0.0);
+        (dmg, kept)
+    }
+
     /// Rolls and applies one hit of `base` damage.
     fn deal(&mut self, user: UnitId, target: UnitId, base: f32, d: &Damage, ctx: Ctx) {
         // Periodic damage and reactive hits can outlive the original target
@@ -3830,13 +3851,8 @@ impl<'r> Fight<'r> {
             }
         }
         dmg = self.after_block(target, dmg, blocked);
-        dmg *= self.dealt_mult(user, target, ctx);
-        dmg *= self.level_mult(user, target);
-        // Defence.
         let dtype = self.damage_type(user, d);
-        let (mut dmg, kept) = self.defend(user, target, d, dtype, dmg);
-        dmg *= (1.0 + self.stat(user, Stat::DamageDonePct)).max(0.0);
-        dmg *= (1.0 + self.stat(target, Stat::DamageTakenPct)).max(0.0);
+        let (dmg, kept) = self.lands(user, target, d, dtype, dmg, ctx);
         let lifesteal = self.lifesteal(user, d, ctx, weapon_based);
         self.take_damage(user, target, dmg.max(0.0), ctx, lifesteal, crit);
         if self.events.is_some() {
@@ -4334,35 +4350,10 @@ impl<'r> Fight<'r> {
             match &def.periodic {
                 Some(Periodic::Damage { dtype, .. }) => {
                     // Damage over time keeps ticking after its caster dies.
-                    let d = Damage {
-                        amount: Amount::default(),
-                        dtype: *dtype,
-                        use_pet_damage_type: false,
-                        hits: 1,
-                        unresistable: false,
-                        armor_pierce: 0.0,
-                        bonus: vec![],
-                        lifesteal: 0.0,
-                        crit_chance: 0.0,
-                    };
-                    let ctx = Ctx {
-                        spell: true,
-                        threat_mult: 1.0,
-                        depth: 0,
-                        periodic: true,
-                        auto: false,
-                    };
-                    self.deal(source, id, per_tick * stacks, &d, ctx);
+                    self.deal(source, id, per_tick * stacks, &auras::tick_damage(*dtype), TICK);
                 }
                 Some(Periodic::Heal { .. }) => {
-                    let ctx = Ctx {
-                        spell: true,
-                        threat_mult: 1.0,
-                        depth: 0,
-                        periodic: true,
-                        auto: false,
-                    };
-                    self.heal(source, id, per_tick * stacks, ctx, false);
+                    self.heal(source, id, per_tick * stacks, TICK, false);
                 }
                 Some(Periodic::Resource { resource, .. }) => {
                     let v = per_tick * self.pool_max(id, *resource);

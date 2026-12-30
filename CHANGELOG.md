@@ -3,6 +3,23 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.058 (2026-12-30)
+
+- Tidied up, nothing changes in the game: functions nobody called any more are gone, so is a sign distance in Veridia's
+  data that nothing read, and the table of which function to use for what stands in one place (`AGENTS.md`) instead of
+  two that had drifted apart. The Gnollcrag fight scene compiles again (broken since 1.006).
+
+## 1.057 (2026-12-30)
+
+- War-drummers hold their drum by its strap. It used to float beside the hand.
+
+## 1.056 (2026-12-30)
+
+- The tooltip of a buff or debuff says what it does, with the numbers it has right now: how much it changes each stat
+  (stacks counted), what a tick really costs or heals and how much is still to come, what a shield still absorbs, what it
+  sets off, what a song costs, and which of your abilities it helps. The same for the debuffs under the target.
+- It also names who put it on you, and a buff from another class shows that ability's name and icon.
+
 ## 1.055 (2026-12-30)
 
 - The way into the crown of the Palace of the Thirteenth Hour is really free now: a gold drop left floating where a pane

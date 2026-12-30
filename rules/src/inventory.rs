@@ -621,10 +621,6 @@ impl Inventory {
         })
     }
 
-    pub fn pack_len(&self) -> usize {
-        self.pack.len()
-    }
-
     /// The bag in bag slot `b` and how many cells it adds.
     pub fn bag(&self, b: u8) -> Option<(&Stack, u32)> {
         let s = self.bags.get(b as usize)?.as_ref()?;

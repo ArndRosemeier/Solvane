@@ -1188,11 +1188,6 @@ impl PocketWorld {
             .map(|(_, item)| item)
     }
 
-    /// Look up an inspectable by id.
-    pub fn inspectable(&self, id: &str) -> Option<&Inspectable> {
-        self.inspectables.iter().find(|i| i.id == id)
-    }
-
     /// Blend local pocket atmosphere smoothly onto `base` at `eye`.
     pub fn pocket_air_blend(&self, base: &Air, eye: Vec3) -> Air {
         blend_air(&self.plan, base, eye.x, eye.z)

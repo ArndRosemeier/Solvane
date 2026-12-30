@@ -47,13 +47,6 @@ fn wear(f: &mut Fight<'static>, id: UnitId, mods: &[(Stat, f32)]) {
     f.apply_passive_statuses(id, vec![def]);
 }
 
-const TICK: Ctx = Ctx {
-    spell: true,
-    threat_mult: 1.0,
-    depth: 0,
-    periodic: true,
-    auto: false,
-};
 const BLOW: Ctx = Ctx {
     periodic: false,
     ..TICK

@@ -282,10 +282,6 @@ impl Route {
     pub fn height_m(&self) -> f32 {
         self.heights.iter().copied().fold(0.0, f32::max)
     }
-    /// The narrowest it gets.
-    pub fn narrowest_m(&self) -> f32 {
-        self.widths.iter().copied().fold(f32::MAX, f32::min)
-    }
 }
 
 /// One end of a passage: the room's middle (x, floor y, z) and its shape.

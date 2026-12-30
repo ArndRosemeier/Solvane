@@ -209,9 +209,12 @@
       },
       "fiddle": {
         "model": "instrument_fiddle"
+      },
+      "hand_drum": {
+        "model": "instrument_hand_drum"
       }
     },
-    "props_note": "Held things that are no item base: the inn bards' lyre and fiddle (townsfolk). Instruments carry grip (playing hand), grip2 (other hand), sheath, and mouth (flute, horn) or chin (fiddle): the player's head frame while playing (+Y up, +Z facing). The drum's beater and the fiddle's bow are their own mesh node (beater, bow) with the grip on them. Specs: AssetGenerator tools/weapons/instruments.py; all procedural, no third-party assets."
+    "props_note": "Held things that are no item base: the inn bards' lyre and fiddle (townsfolk), and the war-drummers' hand drum (the bard's drum without its beater, gripped by the strap at its top, the head outward). Instruments carry grip (playing hand), grip2 (other hand), sheath, and mouth (flute, horn) or chin (fiddle): the player's head frame while playing (+Y up, +Z facing). The drum's beater and the fiddle's bow are their own mesh node (beater, bow) with the grip on them. Specs: AssetGenerator tools/weapons/instruments.py; all procedural, no third-party assets."
   },
   "armour": {
     "base_outfit": ["briefs", "tailored/tunic", "tailored/hose", "tailored/shoe"],
