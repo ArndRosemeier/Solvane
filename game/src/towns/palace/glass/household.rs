@@ -269,6 +269,8 @@ impl Cut {
             }
             if !open {
                 self.lancet(a, b, 8.)?;
+                let drop = (a + b) * 0.5 + Y * 1.217;
+                jewel(&mut self.metal, drop, 0.086, gold())?;
             }
             let top = a + Y * 8.;
             line(&mut self.metal, top, b + Y * 8., 0.136, gold())?;
@@ -277,8 +279,6 @@ impl Cut {
                 &tapered(&bend(top, top + Y * 7.46, c + Y * 15.3, 12), 0.22, 0.09),
                 gold(),
             )?;
-            let drop = (a + b) * 0.5 + Y * 1.217;
-            jewel(&mut self.metal, drop, 0.086, gold())?;
             if j % 2 == 1 && from.x.abs() > 2. {
                 self.lantern(a + Y * 2.7 - arm(j) * 0.89)?;
                 line(
