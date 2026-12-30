@@ -5,14 +5,32 @@
 //! UI, illustrations, shadow maps and render targets have separate needs.
 
 use engine::prelude::*;
-use std::path::Path;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 const DEFAULT_SIDE: u32 = 512;
 
+/// The texture set in `dir`. Its pictures are read once in a run: dozens of
+/// things are cut from the same stone, and reading one takes far longer than
+/// cutting. What stays is packed, and most of it lies on the disk
+/// ([`engine::mesh::MapBytes::pack`]).
 pub(crate) fn layer(dir: impl AsRef<Path>, tile_m: f32) -> EngineResult<TextureLayer> {
-    let mut layer = TextureLayer::load(dir, tile_m)?;
-    layer.limit_texture_size(DEFAULT_SIDE);
-    Ok(layer)
+    type Set = Arc<Mutex<Option<TextureLayer>>>;
+    static SETS: Mutex<BTreeMap<PathBuf, Set>> = Mutex::new(BTreeMap::new());
+    let dir = dir.as_ref();
+    let set = SETS.lock().unwrap_or_else(|e| e.into_inner()).entry(dir.to_path_buf()).or_default().clone();
+    // (Who asks for one that is being read waits for it.)
+    let mut set = set.lock().unwrap_or_else(|e| e.into_inner());
+    let layer = match &*set {
+        Some(layer) => layer.clone(),
+        None => {
+            let mut layer = TextureLayer::load(dir, tile_m)?;
+            layer.limit_texture_size(DEFAULT_SIDE);
+            set.insert(layer).clone()
+        }
+    };
+    Ok(TextureLayer { tile_metres: tile_m, ..layer })
 }
 
 pub(crate) fn mesh(path: impl AsRef<Path>, root: &Path) -> EngineResult<Mesh> {
@@ -27,6 +45,17 @@ pub(crate) fn scene(path: &Path, root: &Path) -> EngineResult<ModelScene> {
         part.limit_texture_size(DEFAULT_SIDE);
     }
     Ok(scene)
+}
+
+/// Dozens of things are cut from one stone while the player waits.
+#[test]
+#[ignore = "slow: reads a stone's pictures"]
+fn a_texture_set_is_read_once_and_keeps_each_ones_scale() {
+    let dir = solvane_base::repo::game().join("../calibration/assets/textures/concord_face");
+    let [a, b] = [1.4, 0.7].map(|tile_m| layer(&dir, tile_m).unwrap());
+    assert_eq!([a.tile_metres, b.tile_metres], [1.4, 0.7]);
+    assert!(a.albedo.shares_with(&b.albedo) && a.normal.shares_with(&b.normal) && a.orm.shares_with(&b.orm));
+    assert!(layer(dir.join("no such set"), 1.).is_err());
 }
 
 #[test]
