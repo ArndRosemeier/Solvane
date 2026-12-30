@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- Nothing changes in the game. The list of dungeons opens as a whole once the shared groundwork is there, for ten agents.
+
 ## 1.104 (2026-12-30)
 
 - Dexterity is now called Cunning. It decides from how far your character notices things; the character sheet shows it as
