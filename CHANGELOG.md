@@ -3,6 +3,10 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## 1.078 (2026-12-30)
+
+- The question Stuck asks stands in the place of the game menu, so its text is easy to read.
+
 ## 1.077 (2026-12-30)
 
 - **Stuck, in the game menu (Escape).** Whoever cannot move any more is put down in the market of Cinderwick, where every
