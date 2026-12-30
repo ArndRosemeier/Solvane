@@ -3,7 +3,6 @@
   "wayfinding": {
     "milestone_spacing_m": 450.0,
     "verge_offset_m": 2.2,
-    "signpost_verge_m": 2.4,
     "settlement_clear_m": 14.0,
     "river_clear_m": 18.0
   },

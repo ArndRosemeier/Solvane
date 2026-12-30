@@ -23,7 +23,7 @@
       "creature": "iron_tusk_outrider",
       "count": [
         1,
-        2
+        1
       ]
     },
     {
@@ -35,6 +35,13 @@
     },
     {
       "creature": "iron_tusk_war_shaman",
+      "count": [
+        0,
+        1
+      ]
+    },
+    {
+      "creature": "iron_tusk_war_drummer",
       "count": [
         0,
         1

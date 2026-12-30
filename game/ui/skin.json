@@ -20,6 +20,27 @@
     ]
   },
   "text": {
+    "quest_offer": {
+      "font": "bold",
+      "size": 22,
+      "color": "#FFFFFF",
+      "outline": "outline",
+      "outline_width": 2.0
+    },
+    "quest_level": {
+      "font": "bold",
+      "size": 19,
+      "color": "#FFFFFF",
+      "outline": "outline",
+      "outline_width": 2.0
+    },
+    "quest_level_lit": {
+      "font": "bold",
+      "size": 21,
+      "color": "#FFFFFF",
+      "outline": "outline",
+      "outline_width": 2.5
+    },
     "quest_talk": {
       "font": "bold",
       "size": 21,
@@ -37,7 +58,7 @@
     "quest_locked": {
       "font": "bold",
       "size": 21,
-      "color": "#BEC3CF",
+      "color": "#7C8494",
       "outline": "outline",
       "outline_width": 2.0
     },

@@ -571,11 +571,7 @@ fn describe(c: &gm::Sample) -> String {
             parts.push(name.into());
         }
     }
-    let mut s = parts.join(" · ");
-    if let Some(f) = s.get_mut(0..1) {
-        f.make_ascii_uppercase();
-    }
-    s
+    solvane_base::words::capital(&parts.join(" · "))
 }
 
 fn camp_lines(c: &gm::GmCamp) -> Vec<String> {

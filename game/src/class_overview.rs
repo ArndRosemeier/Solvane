@@ -19,7 +19,8 @@ use crate::spell_card::{self, column, Item, PetInfo};
 use crate::spell_text::{self, ability_details, attribute_lines, AbilityDetails};
 use engine::egui::{pos2, vec2, Align2, Rect};
 use engine::ui_skin::{ButtonKind, Glyph, SkinUi, Window};
-use solvane_rules::data::{Ability, ArmorWeight, Attr, Challenge, Rarity, Resource, WeaponStyle};
+use solvane_base::words::capital;
+use solvane_rules::data::{Ability, Attr, Challenge, Rarity, Resource, WeaponStyle};
 use solvane_rules::fight::refill_seconds;
 use solvane_rules::sheet::{GearSpec, Sheet};
 use solvane_rules::{quests::QuestBook, Rules};
@@ -108,7 +109,7 @@ fn lesson(rules: &Rules, book: Option<&QuestBook>, class: &str, ab: &Ability, ho
     let hall = rules.hall_of(class).map_or("your guild", |(_, h)| h.name.as_str());
     let mut line = format!("Train at {hall} or study a scroll.");
     if let Ok(price) = rules.lesson_price(class, &ab.id) {
-        line.push_str(&format!(" Base price {}.", crate::trade_ui::coin_words(price)));
+        line.push_str(&format!(" Base price {}.", solvane_rules::inventory::coin_text(price)));
     }
     line
 }
@@ -120,15 +121,6 @@ pub enum Line {
     Row(String, String),
     /// A sentence; `true` when it is reached at this level.
     Text(String, bool),
-}
-
-fn armour_name(a: ArmorWeight) -> &'static str {
-    match a {
-        ArmorWeight::Cloth => "cloth",
-        ArmorWeight::Leather => "leather",
-        ArmorWeight::Chain => "chain",
-        ArmorWeight::Plate => "plate",
-    }
 }
 
 /// How a class fights with its weapon: style and swing time, and a bow
@@ -154,6 +146,7 @@ fn weapon_line(cl: &solvane_rules::data::ClassDef, s: &Sheet) -> String {
 fn style_name(s: WeaponStyle) -> &'static str {
     match s {
         WeaponStyle::OneHand => "one-handed",
+        // seam-ok: words for the player, not the key
         WeaponStyle::OneHandShield => "one-handed with a shield",
         WeaponStyle::TwoHand => "two-handed",
         WeaponStyle::DualWield => "a weapon in each hand",
@@ -300,7 +293,7 @@ pub fn overview(rules: &Rules, class: &str, race: &str, at: Setting) -> Option<O
 
     // How the class is built.
     let mut make = vec![
-        Line::Row("Armour".into(), capital(armour_name(cl.armor))),
+        Line::Row("Armour".into(), capital(cl.armor.key())),
         Line::Row("Profile".into(), capital(&cl.attribute_profile)),
         Line::Row("Dodge".into(), format!("{} base", pct(cl.dodge))),
     ];
@@ -389,14 +382,6 @@ pub fn ability_at(
     };
     let sheet = class_sheet(rules, class, race, at);
     ability_details(rules, ab, sheet.as_ref())
-}
-
-fn capital(s: &str) -> String {
-    let mut c = s.chars();
-    match c.next() {
-        Some(f) => f.to_uppercase().chain(c).collect(),
-        None => String::new(),
-    }
 }
 
 /// The overview window: open it on a class, draw it every frame after the

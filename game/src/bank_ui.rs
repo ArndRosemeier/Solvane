@@ -9,9 +9,9 @@
 //! answers with `ItemOp::Move` intents, which the host checks
 //! (host_bank.rs).
 
-use super::{rgb32, TradeUi};
+use super::TradeUi;
 use crate::intent::Intent;
-use crate::item_view::{rarity_rgb, BankCell, BankView, Card};
+use crate::item_view::{rarity_ink, BankCell, BankView, Card};
 use engine::egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
 use engine::prelude::*;
 use engine::ui_skin::{ButtonKind, Glyph, Window};
@@ -260,7 +260,7 @@ impl TradeUi {
                 at,
                 &engine::ui_skin::Tooltip {
                     title: &c.name,
-                    title_color: c.rarity.map(|r| rgb32(rarity_rgb(r))),
+                    title_color: c.rarity.map(|r| rarity_ink(r)),
                     lines: &lines,
                     width: 290.0,
                 },
@@ -321,7 +321,7 @@ impl TradeUi {
                         c.card
                             .as_ref()
                             .and_then(|c| c.rarity)
-                            .map(|r| rgb32(rarity_rgb(r)))
+                            .map(|r| rarity_ink(r))
                     },
                     accepts: !c.locked,
                 },

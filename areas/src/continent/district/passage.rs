@@ -15,7 +15,7 @@ mod cavities;
 use super::{unbend, Frame, Located, Slab, Stand};
 use crate::noise::{hash3, noise2, smoothstep, unit};
 use crate::recipes::{DistrictSpec, Formation};
-use crate::world::{seg_dist, P2};
+use crate::world::P2;
 use solvane_base::flat;
 
 /// A natural passage's walls lean in over this much, metres.
@@ -213,7 +213,7 @@ impl Passage {
         let mut best: Option<Opening> = None;
         let mut clearance: f32 = 0.;
         for (a, b) in stretches.chain(necks) {
-            let (off, t) = seg_dist(q, a.at, b.at);
+            let (off, t) = flat::to_line(q, a.at, b.at);
             let half_m = a.half_m + (b.half_m - a.half_m) * t;
             let over = off - half_m;
             let height_m = a.height_m + (b.height_m - a.height_m) * t;
@@ -271,7 +271,7 @@ impl Passage {
         let o = self.at(q).filter(|o| o.over <= 0.0)?;
         let stretches = self.line.windows(2).map(|w| (w[0].at, w[1].at));
         let necks = self.rooms.iter().map(|r| (r[0].at, r[1].at));
-        let off_m = stretches.chain(necks).map(|(a, b)| seg_dist(q, a, b).0).fold(o.off, f32::min);
+        let off_m = stretches.chain(necks).map(|(a, b)| flat::to_line(q, a, b).0).fold(o.off, f32::min);
         Some(Floor { kind: self.kind, off_m, half_m: o.half_m, shaft: self.under_shaft(q) })
     }
 
@@ -284,7 +284,7 @@ impl Passage {
     pub(super) fn line_off(&self, q: P2) -> f32 {
         self.line
             .windows(2)
-            .map(|w| seg_dist(q, w[0].at, w[1].at).0)
+            .map(|w| flat::to_line(q, w[0].at, w[1].at).0)
             .fold(f32::MAX, f32::min)
     }
 

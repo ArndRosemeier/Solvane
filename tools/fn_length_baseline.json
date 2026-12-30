@@ -80,7 +80,7 @@
   "game/src/wonders_ui.rs::WondersUi::draw": 190,
   "game/src/world_map.rs::MapUi::minimap": 186,
   "rules/src/bestiary.rs::Rules::validate_bestiary": 176,
-  "rules/src/fight.rs::Fight::deal": 185,
+  "rules/src/fight.rs::Fight::deal": 180,
   "rules/src/fight/recovery.rs::Fight::recovery_rates": 160,
   "rules/src/inventory.rs::Inventory::apply_inner": 166,
   "rules/src/load.rs::Rules::validate": 212,

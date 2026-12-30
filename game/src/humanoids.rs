@@ -153,8 +153,8 @@ impl HumanoidSpec {
                 return e(format!("{id}: loot.json arms gives it {arms:?}, which is not what it holds here"));
             }
             for w in [&k.main, &k.off].into_iter().flatten() {
-                if items.held_model(w, 1).is_none() {
-                    return e(format!("{id}: {w} is not a held base in looks/items.json"));
+                if items.carried_model(w, 1).is_none() {
+                    return e(format!("{id}: {w} is no held base or prop in looks/items.json"));
                 }
             }
         }
@@ -677,7 +677,7 @@ fn build(
             for (side, base_id, hold) in [("r", &k.main, holds.main), ("l", &k.off, holds.off)] {
                 let Some(base_id) = base_id else { continue };
                 let file = items
-                    .held_model(base_id, tier)
+                    .carried_model(base_id, tier)
                     .ok_or_else(|| format!("no held model for {base_id}"))?;
                 if !held_cache.contains_key(&file) {
                     let hm = read_model(root, &file)?;

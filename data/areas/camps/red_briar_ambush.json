@@ -8,13 +8,20 @@
       "creature": "red_briar_highwayman",
       "count": [
         1,
-        2
+        1
       ]
     },
     {
       "creature": "red_briar_bowman",
       "count": [
         1,
+        1
+      ]
+    },
+    {
+      "creature": "red_briar_balladeer",
+      "count": [
+        0,
         1
       ]
     }

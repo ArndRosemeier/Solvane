@@ -7,7 +7,8 @@ use engine::parallel::Job;
 use engine::prelude::*;
 use engine::{AlbedoMap, MaterialMaps};
 use solvane_areas::noise::{hash3, noise2, unit};
-use solvane_areas::world::{dist, inside, seg_dist, WorldMap, P2};
+use solvane_areas::world::{dist, inside, WorldMap, P2};
+use solvane_base::flat;
 use std::f32::consts::{PI, TAU};
 use std::path::Path;
 
@@ -82,7 +83,7 @@ impl Chart {
             let width = ridge.half_width_m.max(self.metres);
             for edge in ridge.line.windows(2) {
                 self.mark(edge, width, |p, old| {
-                    let d = seg_dist(p, edge[0], edge[1]).0 / width;
+                    let d = flat::to_line(p, edge[0], edge[1]).0 / width;
                     old.max((1. - d).max(0.) * (ridge.height_m / 300.).clamp(0., 1.))
                 });
             }
@@ -91,7 +92,7 @@ impl Chart {
             let width = (river.width_m * 0.5).max(0.7 * self.metres);
             for edge in river.line.windows(2) {
                 self.mark(edge, width, |p, old| {
-                    if seg_dist(p, edge[0], edge[1]).0 <= width {
+                    if flat::to_line(p, edge[0], edge[1]).0 <= width {
                         -1.
                     } else {
                         old

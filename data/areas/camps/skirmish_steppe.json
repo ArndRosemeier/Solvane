@@ -6,8 +6,15 @@
     {
       "creature": "iron_tusk_outrider",
       "count": [
-        2,
-        3
+        1,
+        2
+      ]
+    },
+    {
+      "creature": "iron_tusk_war_drummer",
+      "count": [
+        1,
+        1
       ]
     },
     {
@@ -20,8 +27,15 @@
     {
       "creature": "blood_fang_raider",
       "count": [
-        2,
-        3
+        1,
+        2
+      ]
+    },
+    {
+      "creature": "blood_fang_jawbreaker",
+      "count": [
+        1,
+        1
       ]
     },
     {

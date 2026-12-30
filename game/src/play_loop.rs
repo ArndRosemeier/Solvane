@@ -4272,13 +4272,8 @@ impl PlayLoop {
             parts.mark(world, "hud: combat view");
             let hud_t0 = std::time::Instant::now();
             // Each socket of the bar shown, as an index into the view's abilities.
-            let bar_at: Vec<Option<usize>> = bar_ids
-                .iter()
-                .map(|id| {
-                    id.as_ref()
-                        .and_then(|id| v.slots.iter().position(|s| &s.ability == id))
-                })
-                .collect();
+            let slot_of = |id: &String| v.slots.iter().position(|s| &s.ability == id);
+            let bar_at: Vec<Option<usize>> = bar_ids.iter().map(|id| id.as_ref().and_then(slot_of)).collect();
             let bar_keys: Vec<&str> = keys.abilities().iter().map(|k| k.as_str()).collect();
             // A red target can be a town guard under a quest giver's nameplate.
             // Never replace arrival directions with a prompt to attack it.
@@ -4323,6 +4318,7 @@ impl PlayLoop {
                     walk_key: keys.get(Action::Walk).as_str(),
                     target_model,
                     target_people: target_model.and_then(|m| humanoids.people_of(m)),
+                    aura: &|unit, status| solvane_game::spell_text::aura_lines(rules, host.fight(), unit, status, unit == v.unit),
                 },
             );
             guide.tracker = out.left_column.filter(|_| guiding && !chatting && !self.quest_ui.open()
@@ -4566,7 +4562,7 @@ impl PlayLoop {
                 .collect();
             let player = host.player(who);
             let away = contact.filter(|id| floor.is_none() && folk.givers().iter().all(|g| g.id != *id));
-            people.extend(away.and_then(|id| MapPerson::afar(quest_book, host.quest_home(id)?, &player?.kit, day)));
+            people.extend(away.and_then(|id| MapPerson::afar(rules, quest_book, host.quest_home(id)?, &player?.kit, day)));
             let (hour, day) = SkyClock::sky_of(&rules.world, clock_s);
             // The GM switch shows the GM layers, with every living mob.
             let gm = player.is_some_and(|p| p.kit.gm);

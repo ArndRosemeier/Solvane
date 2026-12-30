@@ -20,4 +20,36 @@ const SOLVANE: &[engine_seams::Seam] = &[
         code: &["fs::rename("],
         home: &["files.rs"],
     },
+    engine_seams::Seam {
+        what: "making an id or a word ready to read",
+        instead: "solvane_base::words::{capital, capitalise, spaced, title}",
+        code: &[
+            ".to_uppercase().chain(",
+            ".to_uppercase().collect",
+            ".to_uppercase().to_string()",
+            ".to_uppercase(), _.as_str()",
+            "extend(_.to_uppercase()",
+            "make_ascii_uppercase(",
+            ".replace('_', \" \")",
+        ],
+        home: &["words.rs"],
+    },
+    engine_seams::Seam {
+        what: "copper as gold, silver and copper",
+        instead: "solvane_rules::inventory::{coin_text, coins, from_coins}",
+        code: &["/ 100 % 100", "/ 100) % 100", "% 10_000 / 100", "% 10_000) / 100"],
+        home: &["inventory.rs"],
+    },
+    engine_seams::Seam {
+        what: "the key of a weapon style or a weight of armour",
+        instead: "WeaponStyle::key and ArmorWeight::key",
+        code: &["Leather => \"leather\"", "OneHandShield => \"one_hand_shield\""],
+        home: &["data.rs"],
+    },
+    engine_seams::Seam {
+        what: "strewing a lattice of the sea's bed",
+        instead: "land::seabed::floor::strew",
+        code: &["(salt << 40), i, j)"],
+        home: &["land/seabed/floor.rs"],
+    },
 ];

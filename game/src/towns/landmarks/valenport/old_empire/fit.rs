@@ -9,6 +9,7 @@ use engine::settlement::dress::yard_fence_spans;
 use engine::settlement::geom2::point_in_poly;
 use engine::settlement::town::{dist_to_line, TownBuilding, TownPlan};
 use solvane_areas::continent::Continent;
+use solvane_base::flat;
 
 // The margins below are the least the raster keeps; its own caution (cells
 // of half a metre, stepped distances) adds up to a metre on top.
@@ -43,12 +44,6 @@ struct Raster {
     clear: Vec<f32>,
 }
 
-fn to_segment(p: Vec2, a: Vec2, b: Vec2) -> f32 {
-    let ab = b - a;
-    let t = ((p - a).dot(ab) / ab.length_squared().max(1e-9)).clamp(0., 1.);
-    (p - a - ab * t).length()
-}
-
 impl Raster {
     fn new(centre: Vec2, half: f32) -> Self {
         let n = (half * 2. / CELL).ceil() as usize;
@@ -78,7 +73,7 @@ impl Raster {
         let at = |i: usize| Vec2::new(line[i] as f32, line[i + 1] as f32);
         for i in (0..line.len().saturating_sub(3)).step_by(2) {
             let (a, b) = (at(i), at(i + 2));
-            self.block_where(a.min(b) - r, a.max(b) + r, |p| to_segment(p, a, b) < r);
+            self.block_where(a.min(b) - r, a.max(b) + r, |p| flat::to_line(p, a, b).0 < r);
         }
     }
 
@@ -371,7 +366,7 @@ mod tests {
         for i in 0..60 {
             for j in 0..60 {
                 let p = Vec2::new(70.5 + j as f32, -79.5 + i as f32);
-                let real = (to_segment(p, a, b) - 3.).min((p - post).length() - 2.).min(yard(p));
+                let real = (flat::to_line(p, a, b).0 - 3.).min((p - post).length() - 2.).min(yard(p));
                 let got = raster.at(p);
                 assert!(got <= real.max(0.) + 1e-3, "{p}: {got} over {real}");
                 // And not so cautious that free ground is lost: within a

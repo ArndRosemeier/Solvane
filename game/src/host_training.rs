@@ -321,11 +321,7 @@ impl Host {
         feet: [f32; 3],
         yaw_deg: f32,
     ) -> Result<PlayerId, String> {
-        let who = PlayerId(
-            (0..=u8::MAX)
-                .find(|i| !self.players.contains_key(&PlayerId(*i)))
-                .unwrap_or(u8::MAX),
-        );
+        let who = self.free_id();
         let mut kit = of.kit.clone();
         kit.gravestone = None;
         kit.gm = false;

@@ -122,6 +122,18 @@ pub enum ArmorWeight {
     Plate,
 }
 
+impl ArmorWeight {
+    /// Its key in the data files, a word a player may read too.
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Cloth => "cloth",
+            Self::Leather => "leather",
+            Self::Chain => "chain",
+            Self::Plate => "plate",
+        }
+    }
+}
+
 #[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, engine_shelf::Keep)]
 #[serde(rename_all = "snake_case")]
 pub enum Rarity {
@@ -352,6 +364,10 @@ pub enum Condition {
     HasAggro,
     InCombat,
     OutOfCombat,
+    /// A mob that fights for the player who charmed it.
+    Charmed,
+    /// Nobody holds this mob charmed: it fights for its own side.
+    Uncharmed,
     Any {
         of: Vec<Condition>,
     },
@@ -1048,6 +1064,21 @@ pub enum WeaponStyle {
     Ranged,
     Staff,
     Unarmed,
+}
+
+impl WeaponStyle {
+    /// Its key in the data files.
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::OneHand => "one_hand",
+            Self::OneHandShield => "one_hand_shield",
+            Self::TwoHand => "two_hand",
+            Self::DualWield => "dual_wield",
+            Self::Ranged => "ranged",
+            Self::Staff => "staff",
+            Self::Unarmed => "unarmed",
+        }
+    }
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]

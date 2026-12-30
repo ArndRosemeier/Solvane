@@ -172,37 +172,6 @@ pub fn stair_world_solids(
     Ok((part, pose, solids))
 }
 
-/// Collect every static solid collider box of a delve plan (doorway infill,
-/// cantilevered drop lips + retaining back-walls, stair landings, exact
-/// `Architecture::stair` steps, and gallery/grate leaves) for headless physics.
-pub fn plan_static_colliders(plan: &DelvePlan) -> EngineResult<Vec<(Place, Vec3)>> {
-    let mut out: Vec<_> = plan.structural_boxes().iter().map(collider).collect();
-    ship::deck_support(plan, &mut out);
-    for (idx, st) in plan.stairs.iter().enumerate() {
-        let (_, _, step_solids) = stair_world_solids(st, 2201u32.wrapping_add(idx as u32))?;
-        out.extend(step_solids);
-    }
-    for fx in &plan.fixtures {
-        if let FixtureKind::Grate { rail_height_m, .. } = fx.kind {
-            let (leaf_w, leaf_h) = match rail_height_m {
-                Some(h) => (
-                    fx.frame.as_ref().map_or(2.9, |f| f.opening_width_m + 0.1),
-                    h,
-                ),
-                None => fx
-                    .frame
-                    .as_ref()
-                    .map_or((2.6, 3.1), DoorwayFrame::leaf_size),
-            };
-            out.push((
-                Place::new(fx.at[0], fx.at[1] + leaf_h * 0.5, fx.at[2]).with_yaw_deg(fx.yaw_deg),
-                Vec3::new(leaf_w * 0.5, leaf_h * 0.5, Mechanism::HALF_DEPTH),
-            ));
-        }
-    }
-    Ok(out)
-}
-
 impl DelveRules {
     /// Build host cover, mechanism, and hazard rules directly from any slice of
     /// warrens (zero GPU/mesh/asset I/O; safe for `< 50 ms` headless tests).

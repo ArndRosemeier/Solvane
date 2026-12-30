@@ -41,6 +41,18 @@ Eight families existed since 0.007 (humanoid, humanoid caster, beast, skeleton, 
 | `ritualist` | Conclave ritualist | 0.8 / 0.8 | Veil Hex (2s cast, 12s cd); Ritual Escalation (15s cast, 60s cd) | – | – |
 | `purifier` | Cinder Purifier | 0.9 / 0.9 | Cauterizing Grenade (1.5s cast, 14s cd); Leech-Gas (2s cast, 20s cd) | – | – |
 
+**Helpers in a band.** Seven families of people are weaker fighters with one thing that serves everyone else of their band within 30 m. It is strong, so that a group does well to kill them first; with a single companion at their side it is the companion that hurts more. A charmed one does a milder form of it for its owner and friends, which is the reason to charm it (it does less damage than a plain fighter). The two forms are two abilities of the family, told apart by the conditions `uncharmed` and `charmed`; a healer has one for both.
+
+| Id | For its band | Charmed, for its owner and friends | HP / dmg | Lives as |
+| --- | --- | --- | --- | --- |
+| `humanoid_healer` | heals everyone (2.5s cast, 12s cd) | the same | 0.8 / 0.7 | war-shaman, hedge-witch, sun-priest, sun-caller, horn-singer, wind-caller |
+| `humanoid_drummer` | attacks 85% and spells 50% faster while it lives (1.5s cast, 5s cd) | 40% and 20% for 10s (14s cd) | 0.9 / 0.75 | Iron Tusk and Thane war-drummers |
+| `humanoid_shield_bearer` | a ward of 13% of each one's health (8s cd) | 12% (18s cd) | 1.05 / 0.8 | Cliff Bandit and Vanguard shield-bearers |
+| `humanoid_chanter` | heals them and drains 12% mana and endurance of its target (2s cast, 8s cd) | gives 4% mana and endurance, drains 8% mana (10s cd) | 0.8 / 0.8 | Red-Briar balladeer, Dawnwarden chanter |
+| `humanoid_spell_breaker` | interrupts and silences all foes within 15 m of its target for 3s (1.5s cast, 8s cd) | interrupts the cast of whoever it fights (10s cd) | 0.95 / 0.95 | Blood-Fang jawbreaker, Dawnwarden spell-breaker |
+| `humanoid_cleanser` | heals them and takes every curse, poison, wound and hold off them (1.5s cast, 8s cd) | takes one off each (10s cd) | 0.9 / 0.8 | Undercroft sawbones, Vanguard ash-washer |
+| `humanoid_hexer` | its target takes 35% more damage for 12s (1.8s cast, 12s cd) | 15% more | 0.8 / 0.8 | Redjaw scryer, Blood-Fang rune-breaker, shadow-binder |
+
 Telegraphs follow 06's rule: 1.5–3.0 s casts that an interrupt stops. Root-type holds have a 15% break chance per hit unless tagged `unbreakable` (Death Roll). What the 1v1 simulator cannot do is written on the family (`unsupported`): pack aggro and Runner Reflex (they are AI rules in `ai.json`), the basilisk's facing check (an interrupt check in the simulator), a finished ritual's Veil-Tear (one large astral hit there), a myconid ring healing its friends, an ooze splitting.
 
 **Balance.** Every family is a fair even fight: averaged over the 14 classes, a player beats a Standard of their own level at least 75% of the time at Lv 20 and 45 (pinned). The new families range from 84% (outsider at 45) to 100% (harpy, ritualist, purifier: their dangerous casts are interrupted). Resists matter on purpose: a Bard against a frost elemental at 45 wins 31%, an Enchanter against a Veil outsider 34%. Dragonkin's Fire Breath went from 240% to 200% of a melee hit because the family averaged 68% at Lv 45.
