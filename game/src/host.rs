@@ -54,8 +54,8 @@ mod factions;
 #[path = "host_jump.rs"]
 mod jump;
 pub use jump::Jump;
-#[path = "host_fallen.rs"]
-mod host_fallen;
+#[path = "host_trades.rs"]
+mod host_trades;
 #[path = "host_fall.rs"]
 mod fall;
 #[path = "host_abilities.rs"]
@@ -3154,7 +3154,7 @@ impl Host {
                 }
                 _ => {}
             }
-            self.fallen_event(&e);
+            self.trade_event(&e);
             self.break_hiding(&e);
             self.emit(Event::Fight(e.clone()));
             self.portal_fight_event(&e);

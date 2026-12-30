@@ -1445,13 +1445,8 @@ impl SoundBook {
                     out.extend(self.ui.get("revive").map(|s| Cue::ui(s)));
                 }
             }
-            // Ground sounds through its timeline (`fx.json` `ground`), a raised one through `Revived`.
-            FightEvent::Disengaged { .. }
-            | FightEvent::CastStopped { .. }
-            | FightEvent::Raised { .. }
-            | FightEvent::GroundLaid { .. }
-            | FightEvent::GroundGone { .. }
-            | FightEvent::StatusOff { .. } => {}
+            // The rest makes no sound, or another one: ground through its timeline, a raised one by `Revived`.
+            _ => {}
         }
     }
 }

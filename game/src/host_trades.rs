@@ -1,5 +1,6 @@
-//! The fallen who get up again (`Effects::raise_fallen`, a grave-caller's
-//! work), and which way players look, which some abilities ask for
+//! What the trades of enemies need of the world: the fallen who get up again
+//! (`Effects::raise_fallen`, a grave-caller's work), the whistle that calls
+//! the den (`Effects::alarm`, a lookout's), and which way players look, which some abilities ask for
 //! (`target_faces`, `target_turns_back`). The fight decides both; the host
 //! tells it the headings and keeps its own record of who lies dead.
 
@@ -14,12 +15,27 @@ impl Host {
         }
     }
 
+    /// What an enemy's work does beyond the fight.
+    pub(super) fn trade_event(&mut self, e: &FightEvent) {
+        match e {
+            FightEvent::Raised { unit, .. } => self.rises(*unit),
+            // `Used` comes when the cast is done, so a broken whistle calls nobody.
+            FightEvent::Used { unit, ability, .. } => {
+                let calls = self.fight.unit(*unit).ability(ability).is_some_and(|a| a.effects.alarm);
+                if calls {
+                    let at = self.fight.unit(*unit).pos();
+                    self.raise_alarm(at, *unit);
+                }
+            }
+            _ => {}
+        }
+    }
+
     /// A mob got up where it lay: it is no corpse any more. What it had on it
     /// stays on it, and its next death pays nothing (`reward_kill`).
-    pub(super) fn fallen_event(&mut self, e: &FightEvent) {
-        let FightEvent::Raised { unit, .. } = e else { return };
+    fn rises(&mut self, unit: UnitId) {
         let now = self.time_s();
-        if let Some(m) = self.mobs.get_mut(unit) {
+        if let Some(m) = self.mobs.get_mut(&unit) {
             m.dead_since = None;
             m.returning = false;
             m.respawn_at = 0.0;
@@ -79,5 +95,29 @@ mod tests {
         slay(&mut h);
         assert!(told(&mut h, &mut guest) && h.corpses().any(|(u, _)| u == mate), "what it had is there again");
         assert_eq!(h.player(me).unwrap().kit.xp, paid, "a second death pays nothing");
+    }
+
+    #[test]
+    fn a_whistle_brings_the_den_and_a_broken_one_nobody() {
+        for broken in [true, false] {
+            let mut h = Host::new(rules(), OpenGround, "Den", vec![]);
+            let me = h.join("Ava", [0., 0., -20.], 0.);
+            let hero = h.player(me).unwrap().unit;
+            h.fight.set_unhurt(hero, true);
+            let [lookout, far] = [0., 40.].map(|z| h.spawn_mob("redjaw_scout", 5, [0., 0., z], 180., 0, 0).unwrap());
+            let sheet = rules().trade_sheet("humanoid", Some("lookout"), Rank::Standard, 5, "normal").unwrap();
+            h.fight.set_sheet(lookout, sheet);
+            h.fight.aggro(lookout, hero);
+            let casts = |h: &Host| h.fight.unit(lookout).cast_bar(h.fight.time()).is_some_and(|(a, ..)| a.effects.alarm);
+            assert!((0..40).any(|_| { h.tick(); casts(&h) }), "it whistles first of all");
+            if broken {
+                h.fight.harm_from(Some(hero), lookout, 1e9, solvane_rules::Cause::Status("test".into()));
+            }
+            for _ in 0..50 {
+                h.tick();
+            }
+            assert_eq!(h.fight.unit(far).engaged(), !broken);
+            assert_eq!(h.fight.alarmed(far), !broken);
+        }
     }
 }

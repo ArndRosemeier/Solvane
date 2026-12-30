@@ -228,6 +228,49 @@
       "note": "Shoots from 18 m and pins whoever comes. Out of its sight it can do nothing, and at arm's length it jumps away once in 16 s."
     },
     {
+      "id": "lookout",
+      "name": "Lookout",
+      "hp": 0.8,
+      "damage": 0.8,
+      "damage_type": "pierce",
+      "ranged": true,
+      "arms": "light_crossbow",
+      "behaviour": {"preferred_range": 18},
+      "borrows": ["aimed_shot", "spring_back"],
+      "abilities": [
+        {
+          "id": "whistle_for_the_den",
+          "name": "Whistle for the Den",
+          "level": 1,
+          "cast": 2.0,
+          "cooldown": 25,
+          "target": "self",
+          "requires": [{"if": "alarm_down"}, {"if": "in_combat"}],
+          "effects": {"alarm": true}
+        },
+        {
+          "id": "thrown_lamp",
+          "name": "Thrown Lamp",
+          "level": 3,
+          "cast": 1.3,
+          "cooldown": 20,
+          "range": 18,
+          "effects": {
+            "school": "fire",
+            "ground": {"kind": "fire", "radius": 2.0, "delay": 1.2, "duration": 5, "inside": {"damage": {"amount": {"spell": 0.4}, "type": "fire"}}}
+          }
+        }
+      ],
+      "rotation": [
+        {"ability": "whistle_for_the_den"},
+        {"ability": "spring_back", "when": [{"if": "distance_below", "m": 3.5}]},
+        {"ability": "thrown_lamp", "when": [{"if": "distance_above", "m": 4}]},
+        {"ability": "aimed_shot"}
+      ],
+      "answers": {"whistle_for_the_den": "interrupt", "aimed_shot": "interrupt", "spring_back": "close_in", "thrown_lamp": "step_aside"},
+      "note": "Little danger by itself. Two seconds after it has seen somebody the whole den knows, unless its whistle is broken or it dies first."
+    },
+    {
       "id": "field_healer",
       "name": "Field healer",
       "hp": 0.8,

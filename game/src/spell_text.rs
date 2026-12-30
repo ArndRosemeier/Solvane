@@ -655,6 +655,19 @@ impl Ctx<'_> {
         }
     }
 
+    /// What the trades of enemies brought (`mob_trades.json`).
+    fn trade_effects(&self, e: &Effects, out: &mut Vec<String>) {
+        if let Some(g) = &e.ground {
+            self.ground(g, out);
+        }
+        if e.alarm {
+            out.push("Raises the alarm: the whole den comes for the target".into());
+        }
+        if let Some(r) = &e.raise_fallen {
+            out.push(format!("The nearest fallen friend within {} m gets up again with {} health, once", num(r.range), pct(r.health)));
+        }
+    }
+
     fn effects(&self, e: &Effects, out: &mut Vec<String>) {
         if let Some(d) = &e.damage {
             let ty = if d.use_pet_damage_type {
@@ -814,12 +827,7 @@ impl Ctx<'_> {
                 secs(p.open_s)
             ));
         }
-        if let Some(g) = &e.ground {
-            self.ground(g, out);
-        }
-        if let Some(r) = &e.raise_fallen {
-            out.push(format!("The nearest fallen friend within {} m gets up again with {} health, once", num(r.range), pct(r.health)));
-        }
+        self.trade_effects(e, out);
         if let Some(r) = &e.resurrect {
             out.push(format!(
                 "Raises a fallen player within {} m where they lie, with {} health, and takes {} of their Ashen debt away",

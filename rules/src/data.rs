@@ -789,6 +789,9 @@ pub struct Effects {
     pub ground: Option<Box<GroundFx>>,
     /// The nearest of the user's fallen friends gets up again and fights on.
     pub raise_fallen: Option<RaiseFallenFx>,
+    /// Raises the alarm: the den of whoever uses it comes for its target
+    /// (a lookout's whistle; the world carries it out, `Host::raise_alarm`).
+    pub alarm: bool,
 }
 
 /// A patch of ground that works on the user's foes who stand in it, once a
