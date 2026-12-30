@@ -774,6 +774,12 @@ impl Cam {
         turned
     }
 
+    /// Out of a doorway onto a surface with this up: the heading is read
+    /// against it already.
+    fn arrive(&mut self, up: Vec3) {
+        self.upright.put(up);
+    }
+
     /// The compass heading of someone who walks at `yaw` here. On a wall it is
     /// the way they would go if it were tipped flat under them.
     fn bearing(&self, yaw: f32) -> f32 {

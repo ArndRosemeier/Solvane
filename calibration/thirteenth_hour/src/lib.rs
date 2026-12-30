@@ -136,6 +136,41 @@ impl ArchSite {
         self.surface(feet).map(|(up, _)| up)
     }
 
+    /// Feet put onto the surface where they are, a hair over it. `None`
+    /// outside.
+    pub fn on_the_ground(self, p: Vec3) -> Option<Vec3> {
+        self.surface(p).map(|(up, high)| p + up * (0.05 - high))
+    }
+
+    /// So many metres on from `feet` along the heading there, over the
+    /// curves: the place on the ground, its up, and the heading that leads
+    /// on. `None` outside, or where the way leads out.
+    pub fn along(self, feet: Vec3, yaw_deg: f32, metres: f32) -> Option<(Vec3, Vec3, f32)> {
+        const STEPS: usize = 32;
+        let (mut up, high) = self.surface(feet)?;
+        let (mut at, mut yaw) = (feet - up * high, yaw_deg);
+        for _ in 0..STEPS {
+            let on = at + standing(up, yaw) * Vec3::Z * (metres / STEPS as f32);
+            // From a little over the ground: on a curve a step ends under it.
+            let (next, high) = self.surface(on + up * 0.2)?;
+            at = on + up * 0.2 - next * high;
+            yaw += carried(up, next);
+            up = next;
+        }
+        Some((at, up, yaw.rem_euclid(360.)))
+    }
+
+    /// Free ground near by for somebody who got stuck: the room's way in, or
+    /// the arch's foot.
+    fn way_on(self, feet: Vec3) -> Vec3 {
+        if room::surface(feet - self.room()).is_some() && !within(self.local(feet)) {
+            let (at, up) = room::Side::ENTRANCE.at(0., 4.);
+            self.room() + at + up * 0.05
+        } else {
+            self.threshold() - Vec3::X * 2.5
+        }
+    }
+
     pub fn threshold(self) -> Vec3 {
         self.center + Vec3::new(LENGTH + 2., 0.05, 0.)
     }
@@ -198,50 +233,84 @@ impl ArchSite {
     }
 }
 
-/// Mutate only via Visit::update and Visit::leave. Change the character spec on the flat
-/// threshold. Automatic climbing and swimming resume when leaving it.
+/// Whoever walks here is a character that follows the pull. Others in the
+/// game make the player's character anew (a teleport, a rescue, a new body),
+/// and an ordinary one on a wall has no weight: it can neither walk nor fall
+/// (Arnd, 2026-12-30: "completely stuck, cant move an inch"). So it is asked
+/// every frame what it is. Mutate only via Visit::update and
+/// Visit::leave. Automatic climbing and swimming resume when leaving.
 #[derive(Default)]
-pub struct Visit(bool);
+pub struct Visit {
+    /// Whom the pull was made for.
+    for_whom: Option<EntityId>,
+    /// Seconds it has hung in the air without moving.
+    hangs_s: f32,
+}
+
+/// Somebody who hangs so long in the air is put back on the way (s).
+const HANGS_S: f32 = 1.5;
 impl Visit {
+    /// Whether somebody who hung was put back on the way.
     pub fn update(
         &mut self,
         world: &mut World,
         me: EntityId,
         ordinary: Character,
         site: Option<ArchSite>,
-    ) -> EngineResult<()> {
+        dt: f32,
+    ) -> EngineResult<bool> {
         let Some(state) = world.character(me) else {
-            return Ok(());
+            return Ok(false);
         };
-        let here = site.filter(|arch| arch.contains(state.feet));
-        if self.0 == here.is_some() {
-            return Ok(());
-        }
-        let spec = if let Some(arch) = here {
-            arch.mount(world, me)?;
-            Character {
-                climb: None,
-                swim: None,
-                up: CharacterUp::field(),
-                ..ordinary
+        let Some(arch) = site.filter(|arch| arch.contains(state.feet)) else {
+            // (After Visit::leave the character of the walls is still there.)
+            let wears = world.character_spec(me).is_some_and(|is| is.up != ordinary.up);
+            let left = self.for_whom.is_some();
+            self.leave(world);
+            if left || wears {
+                world.remove_character(me);
+                world.add_character(me, ordinary)?;
             }
-        } else {
-            world.set_gravity_field(None);
-            ordinary
+            return Ok(false);
         };
-        world.remove_character(me);
-        world.add_character(me, spec)?;
-        self.0 = here.is_some();
-        Ok(())
+        if self.for_whom != Some(me) {
+            if self.for_whom.take().is_some() {
+                world.set_gravity_field(None);
+            }
+            arch.mount(world, me)?;
+            self.for_whom = Some(me);
+        }
+        let spec = Character {
+            climb: None,
+            swim: None,
+            up: CharacterUp::field(),
+            ..ordinary
+        };
+        let is = world.character_spec(me).expect("a character");
+        if (is.up, is.height, is.climb) != (spec.up, spec.height, spec.climb) {
+            world.remove_character(me);
+            world.add_character(me, spec)?;
+        }
+        let hangs = !state.grounded && state.velocity.length() < 0.05;
+        self.hangs_s = if hangs { self.hangs_s + dt } else { 0. };
+        if self.hangs_s < HANGS_S {
+            return Ok(false);
+        }
+        self.hangs_s = 0.;
+        let back = arch.way_on(state.feet);
+        let size = world.world_transform(me)?.to_scale_rotation_translation().0.x;
+        world.set_place(me, Place::new(back.x, back.y, back.z).with_scale(size))?;
+        Ok(true)
     }
 
     /// The walker is about to be put down elsewhere at once: the room's pull
     /// ends before that, whatever state it was in, and [`Visit::update`]
     /// starts anew where they land.
     pub fn leave(&mut self, world: &mut World) {
-        if std::mem::take(&mut self.0) {
+        if self.for_whom.take().is_some() {
             world.set_gravity_field(None);
         }
+        self.hangs_s = 0.;
     }
 }
 

@@ -161,7 +161,7 @@ pub use portal::realm::Ring;
 #[cfg(test)]
 pub(crate) use portal::dungeonometer::beside_consulate;
 pub use portal::{
-    gate_node_id, rest_text, DoorEnd, DoorLook, Doorway, TravelNode, ATTUNE_M, DOOR_AHEAD_M, TO_GRAVE,
+    gate_node_id, rest_text, upward, DoorEnd, DoorLook, Doorway, TravelNode, ATTUNE_M, DOOR_AHEAD_M, TO_GRAVE,
     GATE_HERE_M, HERE_M,
 };
 pub use books::Books;

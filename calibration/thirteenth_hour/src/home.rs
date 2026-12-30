@@ -384,4 +384,33 @@ mod tests {
         walk.follow(Tour::all_sides(walk.site))?;
         Ok(())
     }
+
+    /// Arnd (2026-12-30): "completely stuck, cant move an inch. jumping tells
+    /// me i am in the air, but not falling." Whoever jumps down between two
+    /// things stands there, and gets out again without being put back.
+    #[test]
+    #[ignore = "slow: loads every model of the room, then hours of running about"]
+    fn nobody_ever_hangs_between_her_things() -> EngineResult<()> {
+        let repo = solvane_base::repo::root();
+        let (assets, textures) = (repo.join("game/assets"), repo.join("calibration/assets/textures"));
+        let list = repo.join("data/looks/ada_room.json");
+        let made = made(Files { assets: &assets, textures: &textures, list: &list })?;
+        let mut hung = 0;
+        for seed in 0..60 {
+            let mut walk = Walk::new()?;
+            let middle = walk.site.room();
+            for &(mut at, half) in &made.solids {
+                at.position += middle;
+                walk.world.add_collider_box(at, half)?;
+            }
+            walk.follow(Tour::way_in(walk.site))?;
+            let found = walk.wander(seed, 20000)?;
+            for (_, what) in &found {
+                println!("{seed}: {what}");
+            }
+            hung += found.len() + walk.me.put_back;
+        }
+        assert_eq!(hung, 0);
+        Ok(())
+    }
 }

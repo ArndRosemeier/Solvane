@@ -149,6 +149,10 @@ impl Space for Settled {
         let arch = self.towns.inverted_arch()?;
         arch.contains(feet.into()).then(|| arch.threshold().to_array())
     }
+    fn along_the_walls(&self, feet: Pos, yaw_deg: f32, metres: f32) -> Option<(Pos, Pos, f32)> {
+        let (at, up, yaw) = self.towns.inverted_arch()?.along(feet.into(), yaw_deg, metres)?;
+        Some((at.to_array(), up.to_array(), yaw))
+    }
 
     fn distance(&self, a: Pos, b: Pos) -> f32 {
         self.land.distance(a, b)

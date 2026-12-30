@@ -77,6 +77,7 @@ impl Host {
         };
         self.register_door(Doorway {
             id: 0,
+            near_up: upward(),
             look: DoorLook::Ley,
             near,
             far,

@@ -13,6 +13,8 @@ pub struct Walker {
     upright: Upright,
     pub yaw_deg: f32,
     pitch_deg: f32,
+    /// How often it hung and was put back on the way.
+    pub put_back: usize,
 }
 
 /// One frame of the player's hands.
@@ -37,6 +39,7 @@ impl Walker {
             upright: Upright::default(),
             yaw_deg: -90.,
             pitch_deg: -4.,
+            put_back: 0,
         })
     }
 
@@ -57,7 +60,9 @@ impl Walker {
         dt: f32,
     ) -> EngineResult<()> {
         let ordinary = Character::default().swims().climbs();
-        self.visit.update(world, self.id, ordinary, Some(site))?;
+        if self.visit.update(world, self.id, ordinary, Some(site), dt)? {
+            self.put_back += 1;
+        }
         let feet = world.world_transform(self.id)?.w_axis.truncate();
         self.yaw_deg += self.upright.follow(site.up_at(feet), dt) - hands.turn;
         self.pitch_deg = (self.pitch_deg + hands.look).clamp(-60., 35.);
@@ -189,7 +194,7 @@ pub(crate) mod tests {
     pub(crate) struct Walk {
         pub world: World,
         pub site: ArchSite,
-        me: Walker,
+        pub me: Walker,
         seen: Option<(Quat, Quat)>,
         /// The most the body and the view turned in one frame, without what
         /// the hands turned them (degrees).
@@ -224,6 +229,49 @@ pub(crate) mod tests {
             }
             self.world.tick_physics(DT);
             Ok(self.world.character(self.me.id).unwrap())
+        }
+
+        /// Runs and jumps about for `frames` with hands that know no way and
+        /// frames of any length, and now and then somebody else makes the
+        /// character anew. Where it hung in the air for a second.
+        pub fn wander(&mut self, seed: u64, frames: usize) -> EngineResult<Vec<(Vec3, String)>> {
+            let mut dice = engine::rng::SplitMix64::new(seed);
+            let mut roll = move || (dice.next_u64() >> 40) as f32 / (1u64 << 24) as f32;
+            let (mut hands, mut left, mut air, mut found) = (Hands::default(), 0, 0., vec![]);
+            let mut was = Vec3::ZERO;
+            for _ in 0..frames {
+                if left == 0 {
+                    left = 5 + (roll() * 80.) as usize;
+                    hands.walk = Vec2::new(roll() * 2. - 1., 1.3 - roll() * 1.6);
+                    hands.turn = (roll() - 0.5) * 5.;
+                }
+                left -= 1;
+                hands.jump = roll() < 0.03;
+                if roll() < 0.001 {
+                    self.world.remove_character(self.me.id);
+                    self.world.add_character(self.me.id, Character::default().swims().climbs())?;
+                }
+                let dt = if roll() < 0.05 { 0.1 } else { 0.005 + roll() * 0.02 };
+                self.me.step(&mut self.world, self.site, hands, dt)?;
+                self.world.tick_physics(dt);
+                let now = self.world.character(self.me.id).unwrap();
+                let moved = now.feet.distance(was);
+                was = now.feet;
+                air = if now.grounded || moved > 0.02 { 0. } else { air + dt };
+                let at = now.feet - self.site.room();
+                if air > 1. {
+                    found.push((at, format!("{at:.2} {now:?}")));
+                    air = 0.;
+                }
+                // Out of the window and through the arch's glass end, which
+                // the palace closes and this world does not.
+                if !self.site.contains(now.feet) {
+                    let (back, up) = Side::ENTRANCE.at(0., 4.);
+                    let back = self.site.room() + back + up * 0.05;
+                    self.world.set_place(self.me.id, Place::new(back.x, back.y, back.z))?;
+                }
+            }
+            Ok(found)
         }
 
         /// Follows the way; how many frames it took.

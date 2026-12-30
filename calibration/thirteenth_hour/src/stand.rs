@@ -51,6 +51,11 @@ impl Upright {
         self.0
     }
 
+    /// Put down here at once: headings are read against this surface already.
+    pub fn put(&mut self, up: Vec3) {
+        self.0 = up;
+    }
+
     /// Follows the surface. What to add to every heading that is read against
     /// it. Outside (`None`) it is upright at once and headings stay: one
     /// walks out on level ground, or was put somewhere else.
