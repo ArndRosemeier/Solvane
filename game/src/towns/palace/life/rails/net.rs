@@ -363,16 +363,8 @@ impl<'a> Lay<'a> {
         let hand = |p: Vec3, side: f32| p + right(ahead) * side * (HALF - IN_M) + Y * RAIL_M;
         let end = l.edges[1 - e];
         let start = self.middle;
-        // Onto the rail a few steps ahead.
-        let rail = start.lerp(end, (3. / start.distance(end).max(0.1)).min(0.5));
-        let sides = std::array::from_fn(|n| {
-            let mut path = vec![self.hands[n]];
-            if on_it {
-                path.push(hand(rail, SIDES[n]));
-            }
-            path.push(hand(end, SIDES[n]));
-            path
-        });
+        // Whoever stands on it has the rails at both hands.
+        let sides = std::array::from_fn(|n| vec![if on_it { hand(start, SIDES[n]) } else { self.hands[n] }, hand(end, SIDES[n])]);
         self.leg(&[start, end], sides);
         self.into = Some(-ahead);
     }

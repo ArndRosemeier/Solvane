@@ -14,10 +14,10 @@ mod net;
 /// How many places a light's tail is drawn through, its head the first.
 const TAIL: usize = 7;
 /// A little group on every so many metres of rail.
-const GROUP_EVERY_M: f32 = 38.;
+const GROUP_EVERY_M: f32 = 24.;
 const GROUP: usize = 3;
 /// Wandering lights that can be seen at once.
-const WANDER: usize = 45;
+const WANDER: usize = 60;
 const WANDER_MPS: f64 = 1.25;
 /// They come up within this of the eye.
 const NEAR_M: f32 = 75.;

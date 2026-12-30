@@ -196,7 +196,7 @@ impl Guide {
                     continue;
                 };
                 let hop = |s: f32| Vec3::Y * 0.05 * (s * 2.1 + place as f32).sin();
-                let step = 0.24 * (1. + self.hurry * 0.6);
+                let step = 0.12 * (1. + self.hurry * 0.6);
                 light.tail = std::array::from_fn(|j| {
                     let s = (at - j as f32 * step).max(self.me);
                     track.at(s) + hop(s)

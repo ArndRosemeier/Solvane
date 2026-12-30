@@ -77,7 +77,7 @@ fn aside() -> Vec3 {
 }
 /// Its trail: width and brightness of each line, and seconds between its
 /// points. The broad ones end first, so that it runs out to a point.
-pub(super) const TRAIL: [(f32, f32, f64); 3] = [(2.6, 0.07, 0.035), (1.5, 0.14, 0.07), (0.45, 0.4, 0.13)];
+pub(super) const TRAIL: [(f32, f32, f64); 3] = [(2.4, 0.04, 0.05), (1.2, 0.07, 0.09), (0.35, 0.14, 0.14)];
 pub(super) const TRAIL_POINTS: usize = 12;
 
 fn lean(seconds: f64) -> f32 {
