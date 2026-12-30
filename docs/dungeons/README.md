@@ -23,7 +23,7 @@ Arnd (2026-12-20): most mobs in a dungeon can stand at their posts, but a few pa
 - **Starter hollows.** A hollow's roaming pack walks out of its room along the tunnel it came in by, and back. A hollow whose plan has no roaming pack sends its first ward walking instead. 11 of the 12 hollows now have a walker. The odd one is Silkroot Grotto, whose tunnels give no room for one.
 - **Delves.** Up to two packs per delve (`DELVE_WALKS`) walk an open passage to the doorway of the next room and back. The entrance, the overlook, rest rooms and the exit stay clear, and a walk turns short of a hazard or a sump.
 - **The walk** (`encounters/hollows/corridor.rs`). The walkers go in single file, 2.2 m apart. A walk is made only where the carve gives floor, head room and room for the body at every step (tried every 0.8 m), both ways and for each walker. It turns before its pull could reach another group (`link_radius` + 3.2 m), so every pull is still one the player chooses. A shorter walk (under 8 m) stays a post.
-- **The Ziggurat and the Vault.** Each has two patrols in `data/encounters.json`. Each pair walks the middle of a passage between two boss rooms and turns before either chamber.
+- **The Ziggurat and the Vault.** Each has two patrols in `data/encounters/<place>.json`. Each pair walks the middle of a passage between two boss rooms and turns before either chamber.
 - **The Frost-Thane's hall and the Sky-Roost.** Three patrols and two, written with their floors in the same file: on the wall walk, on the ways from the mead hall and from the forge to the Oath Table, on the way from the honour guard's hall to the Aerie, and between the Gallery and the Winter Eye.
 
 The slow `cave_walkers_go_out_and_back_on_the_carved_floor` (`game/tests/camp_life.rs`) sends every one of them out and back on the carved floor.
@@ -91,7 +91,7 @@ For short descents through town paving or a building, use `town_entries` as in t
 
 Declare `entrances` in the dungeon file. Each entry names a daylight tunnel and a display name. Run the first flat segment inward from 3 m behind the threshold. Start with at least 5 m of level floor. The first threshold coincides with the site's yard and keeps the dungeon ID. Later thresholds use the tunnel IDs as permanent keys for map discovery and travel. Leave at least 128 m between thresholds so the terrain shoulders do not overlap.
 
-Keep layout and wing membership in `data/dungeons/`, encounters in `data/encounters.json`, and the set of chamber fittings and camera views in `data/looks/dungeons/`. In long level arcades the first and last spans belong to their rooms. Only internal spans receive ribs. Rotate fittings with `yaw_deg` to leave the approach paths open. The [calibration notes](../../calibration/hollow_sun/reference/README.md) cover visual review.
+Keep layout and wing membership in `data/dungeons/`, encounters in `data/encounters/<place>.json`, and the set of chamber fittings and camera views in `data/looks/dungeons/`. In long level arcades the first and last spans belong to their rooms. Only internal spans receive ribs. Rotate fittings with `yaw_deg` to leave the approach paths open. The [calibration notes](../../calibration/hollow_sun/reference/README.md) cover visual review.
 
 Run `cargo test -p solvane_game --lib dungeon::landmarks:: -- --include-ignored` for camp and relic coverage, both approaches, every metre along the tunnels, and clearance against the actual placed props.
 

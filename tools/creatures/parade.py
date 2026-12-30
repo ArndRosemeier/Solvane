@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stands bestiary creatures in rows for a look in the game: rewrites `data/encounters.json` so the
+"""Stands bestiary creatures in rows for a look in the game: rewrites `data/encounters/suncoast_patch.json` so the
 Suncoast patch's hand camps are rows of the given creatures (7 a row, 5 m apart, facing south), at
 the four spots the patch's own camps use. For a shot only: never commit the rewritten file.
 
@@ -21,7 +21,7 @@ def main(kinds: list[str]) -> None:
     unknown = [k for k in kinds if k not in best]
     if unknown or not 0 < len(kinds) <= 28:
         raise SystemExit(f"give 1..28 bestiary creatures; unknown: {unknown}")
-    path = ROOT / "data/encounters.json"
+    path = ROOT / "data/encounters/suncoast_patch.json"
     enc = json.loads(path.read_text(encoding="utf-8"))
     camps = []
     for i in range(0, len(kinds), 7):
@@ -31,7 +31,7 @@ def main(kinds: list[str]) -> None:
             "mobs": [{"creature": k, "level": sum(best[k]["levels"]) // 2,
                       "at": [(j - (len(row) - 1) / 2) * 5.0, 0.0], "yaw_deg": 0.0} for j, k in enumerate(row)],
         })
-    enc["maps"]["suncoast_patch"]["camps"] = camps
+    enc["camps"] = camps
     path.write_text(json.dumps(enc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print("\n".join(f"{c['id']}: {', '.join(m['creature'] for m in c['mobs'])}" for c in camps))
 

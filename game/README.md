@@ -47,7 +47,7 @@ One seam per concern (the plan's table):
 | `host` | no | `Host::apply_intent` applies every intent; `move_order` asks Engine to move a player, `report_motion` is how Engine reports back; one event stream (`take_events`) |
 | `view` | no | `view::hud`: the view model the HUD draws from (the UI reads, never writes) |
 | `bot` | no | the demo bots: `DemoBot` walks a route, `FightBot` pulls a camp's foe and kills it, through intents on the 20 Hz rules tick |
-| `encounters` | no | where mobs stand (`data/encounters.json`, camps per map) and how creatures look (`data/looks/creatures.json`) |
+| `encounters` | no | where mobs stand (`data/encounters/<place>.json`, one file per place; small caves by theme in `data/encounters.json`) and how creatures look (`data/looks/creatures.json`) |
 | `space` | no | the fight's space on the land: 3D distance, sight over the hills |
 | `nav` | no | the walk map: ground blocked by the solid pieces, paths around them (mobs chase and go home on it) |
 | `fx` | no* | the stage: impacts shown when the blow lands (swing clip, spell flight at 25 m/s); `fx::on_event`, the seam for spell effects |

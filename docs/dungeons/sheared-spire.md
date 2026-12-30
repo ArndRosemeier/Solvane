@@ -19,7 +19,7 @@ The light shaft runs through the middle of all of it. Balconies on both rounds l
 | --- | --- |
 | Rooms, doors, caches | `data/dungeons/the_sheared_spire.json` |
 | Light, props, castings | `data/looks/dungeons/the_sheared_spire.json`, `game/src/dungeon/landmarks/spire.rs` |
-| Monsters and drops | `data/bestiary.json`, `data/encounters.json`, `data/loot.json` |
+| Monsters and drops | `data/bestiary.json`, `data/encounters/<place>.json`, `data/loot.json` |
 | Props, the Core | `game/assets/props/spire/`, AssetGenerator `tools/props/spire.py` |
 | Storm | the spot `sheared_spire` in `data/world/veridia/weather.json` |
 | Wonders | The Way-Light, The Cut |

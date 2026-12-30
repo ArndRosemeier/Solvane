@@ -1,0 +1,11 @@
+{"camps": [
+    {"id": "bh_road", "name": "The first to be woken", "at": [-274, -1052], "y": 53.6, "mobs": [{"creature": "barrow_sleeper", "level": 6, "at": [0, 0], "yaw_deg": 90}]},
+    {"id": "bh_offerings", "name": "Counting what was left", "at": [-289, -1052], "y": 53, "mobs": [{"creature": "barrow_sleeper", "level": 6, "at": [1, -2], "yaw_deg": 90}, {"creature": "barrow_sleeper", "level": 6, "at": [-1.5, 2.5], "yaw_deg": 90}]},
+    {"id": "bh_houses", "name": "Two who shared a roof", "at": [-318, -1056], "y": 53, "mobs": [{"creature": "barrow_sleeper", "level": 6, "at": [0, 1.5], "yaw_deg": 90}, {"creature": "barrow_sleeper", "level": 7, "at": [-3, -1.5], "yaw_deg": 90}]},
+    {"id": "bh_houses_far", "name": "The end of the long house", "at": [-338, -1056], "y": 53, "mobs": [{"creature": "barrow_sleeper", "level": 7, "at": [0, 0], "yaw_deg": 90}]},
+    {"id": "bh_wife", "name": "The Seated Wife", "at": [-318, -1090], "y": 51, "mobs": [{"creature": "the_seated_wife", "level": 8, "at": [0, 0], "yaw_deg": 0}, {"creature": "barrow_light", "level": 7, "at": [2.5, 1.5], "yaw_deg": 0}]},
+    {"id": "bh_oak", "name": "Lamps under the oak", "at": [-376, -1056], "y": 49, "mobs": [{"creature": "barrow_light", "level": 7, "at": [0, 0], "yaw_deg": 0}, {"creature": "barrow_light", "level": 8, "at": [1.5, 1.5], "yaw_deg": 0}], "patrol": {"route": [[0, 0], [5, -4], [-3, -5], [-5, 3]], "floors": [49, 49, 49, 49], "pause_s": [4, 10]}},
+    {"id": "bh_bog", "name": "Fetching water", "at": [-367, -1090], "y": 47, "mobs": [{"creature": "barrow_sleeper", "level": 8, "at": [0, 0], "yaw_deg": 0}, {"creature": "barrow_sleeper", "level": 7, "at": [2.5, 1], "yaw_deg": 20}]},
+    {"id": "bh_guard", "name": "Her two sons", "at": [-409, -1062], "y": 45, "mobs": [{"creature": "barrow_sleeper", "level": 8, "at": [0, -3], "yaw_deg": 90}, {"creature": "barrow_sleeper", "level": 8, "at": [0, 2], "yaw_deg": 90}]},
+    {"id": "bh_ulwen", "name": "Ulwen Bog-Crowned", "at": [-429, -1064], "y": 45, "mobs": [{"creature": "ulwen_bog_crowned", "level": 9, "at": [0, 0], "yaw_deg": 90}]}
+]}
