@@ -66,6 +66,9 @@ pub struct HudInput<'a> {
     pub target_model: Option<&'a str>,
     /// The people of a dressed humanoid, from the actual variant on screen.
     pub target_people: Option<&'a str>,
+    /// What a status on a unit does right now (`spell_text::aura_lines`), asked only
+    /// for the one under the pointer.
+    pub aura: &'a dyn Fn(UnitId, &str) -> Vec<String>,
 }
 
 /// A fallen companion's dimmed seat: who, and how long until they are back.
@@ -236,6 +239,18 @@ const PLAYER_RADIUS: f32 = 50.0;
 /// The breath bar, well over the ability arc (design units).
 const BREATH_BAR_Y: f32 = 560.0;
 const BREATH_BAR_W: f32 = 260.0;
+
+/// How wide the tooltip of a buff or debuff is.
+const AURA_TIP_W: f32 = 300.0;
+
+/// How long a buff or debuff still holds, in words.
+fn time_left(left: Option<f32>) -> String {
+    match left {
+        None => "Lasts while it holds".into(),
+        Some(s) if s > 60.0 => format!("{} min left", (s / 60.0).ceil()),
+        Some(s) => format!("{} s left", s.ceil()),
+    }
+}
 
 /// `12345.6` as `12,346`.
 fn thousands(v: f32) -> String {
@@ -596,8 +611,8 @@ impl CombatHud {
             .iter()
             .map(|b| {
                 b.ability
-                    .as_deref()
-                    .and_then(|a| self.icon(class_id, a))
+                    .as_ref()
+                    .and_then(|(class, a)| self.icon(class, a))
                     .unwrap_or_else(|| "img/ab_ward_of_courage.webp".into())
             })
             .collect();
@@ -645,9 +660,9 @@ impl CombatHud {
 
         self.draw_party(show_party, input, v, &ui, &mut out);
 
-        self.draw_target(v, &ui, cx, target_image, show_tot, &debuff_icons);
+        self.draw_target(v, &ui, cx, target_image, show_tot, &debuff_icons, input.aura);
 
-        Self::draw_buffs(v, &buff_icons, input.walk_key, &ui, &mut out);
+        Self::draw_buffs(v, &buff_icons, input, &ui, &mut out);
 
         // The ability arc and the cast bar on it.
         let slots: Vec<AbilitySlot> = input
@@ -916,7 +931,7 @@ impl CombatHud {
     }
 
     /// The target's portrait, its cast and the target of the target.
-    fn draw_target(&self, v: &CombatView, ui: &SkinUi<'_>, cx: f32, target_image: Option<&str>, show_tot: bool, debuff_icons: &Vec<String>) {
+    fn draw_target(&self, v: &CombatView, ui: &SkinUi<'_>, cx: f32, target_image: Option<&str>, show_tot: bool, debuff_icons: &Vec<String>, aura: &dyn Fn(UnitId, &str) -> Vec<String>) {
         // The target.
         if let Some(t) = &v.target {
             let sub = target_subtitle(t);
@@ -964,19 +979,20 @@ impl CombatHud {
                 if let Some(i) = ui.buffs("target-debuffs", start, cfg.spacing, &row) {
                     let d = &t.debuffs[i];
                     let kind = if d.dot { "Damage over time" } else { "Debuff" };
-                    let left = d.left.map_or_else(
-                        || "Lasts while it holds".to_string(),
-                        |s| format!("{} s left", s.ceil()),
-                    );
+                    let left = time_left(d.left);
                     let by = format!("From {}", if d.mine { "you" } else { d.caster.as_str() });
+                    let does = aura(t.unit, &d.status);
+                    let mut lines = vec![(kind, "quiet")];
+                    lines.extend(does.iter().map(|l| (l.as_str(), "tip")));
+                    lines.extend([(by.as_str(), "quiet"), (left.as_str(), "quiet")]);
                     ui.tooltip(
                         ("target-debuff-tip", i),
                         start + vec2(i as f32 * cfg.spacing + 30.0, 30.0),
                         &Tooltip {
                             title: &d.name,
                             title_color: None,
-                            lines: &[(kind, "quiet"), (&by, "quiet"), (&left, "quiet")],
-                            width: 240.0,
+                            lines: &lines,
+                            width: AURA_TIP_W,
                         },
                     );
                 }
@@ -985,7 +1001,7 @@ impl CombatHud {
     }
 
     /// Buffs and debuffs, left of the minimap (`BuffRows`), with their tooltips.
-    fn draw_buffs(v: &CombatView, buff_icons: &Vec<String>, walk_key: &str, ui: &SkinUi<'_>, out: &mut HudOut) {
+    fn draw_buffs(v: &CombatView, buff_icons: &Vec<String>, input: &HudInput<'_>, ui: &SkinUi<'_>, out: &mut HudOut) {
         let buffs: Vec<Buff> = v
             .buffs
             .iter()
@@ -1005,27 +1021,20 @@ impl CombatHud {
             out.cancel_buff = hit.clicked.filter(|i| v.buffs[*i].can_end);
             if let Some(i) = hit.hovered {
                 let b = &v.buffs[i];
-                let left = b.left.map_or_else(
-                    || "Lasts while it holds".to_string(),
-                    |s| {
-                        if s > 60.0 {
-                            format!("{} min left", (s / 60.0).ceil())
-                        } else {
-                            format!("{} s left", s.ceil())
-                        }
-                    },
-                );
+                let left = time_left(b.left);
                 let how = if b.can_end {
-                    "Click to end it"
-                } else if b.good {
-                    "Always with you"
+                    Some("Click to end it")
                 } else {
-                    "From a foe"
+                    b.good.then_some("Always with you")
                 };
-                let ends = b.hiding.map(|h| hiding_ends(h, walk_key) + ".");
-                let mut lines = vec![(left.as_str(), "quiet")];
+                let does = (input.aura)(v.unit, &b.status);
+                let ends = b.hiding.map(|h| hiding_ends(h, input.walk_key) + ".");
+                let from = b.from.as_ref().map(|n| format!("From {n}"));
+                let mut lines: Vec<(&str, &str)> = does.iter().map(|l| (l.as_str(), "tip")).collect();
                 lines.extend(ends.as_deref().map(|l| (l, "tip")));
-                lines.push((how, "quiet"));
+                lines.extend(from.as_deref().map(|l| (l, "quiet")));
+                lines.push((left.as_str(), "quiet"));
+                lines.extend(how.map(|l| (l, "quiet")));
                 ui.tooltip(
                     ("buff-tip", i),
                     hit.hovered_at + vec2(-120.0, 44.0),
@@ -1033,7 +1042,7 @@ impl CombatHud {
                         title: &b.name,
                         title_color: None,
                         lines: &lines,
-                        width: 220.0,
+                        width: AURA_TIP_W,
                     },
                 );
             }

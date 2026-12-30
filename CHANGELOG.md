@@ -3,6 +3,13 @@
 The version is in `VERSION`. It starts at 0.001 and goes up by exactly 0.001 with every merge to `main`.
 A branch writes its entry on top under the heading `## next`; `tools/merge.py` gives it its number and date.
 
+## next
+
+- The tooltip of a buff or debuff says what it does, with the numbers it has right now: how much it changes each stat
+  (stacks counted), what a tick really costs or heals and how much is still to come, what a shield still absorbs, what it
+  sets off, what a song costs, and which of your abilities it helps. The same for the debuffs under the target.
+- It also names who put it on you, and a buff from another class shows that ability's name and icon.
+
 ## 1.050 (2026-12-29)
 
 - A soup spoon has fallen on the curio stall in Cinderwick's market. *Soup from a Clear Sky* (level 4) sends you up to the
