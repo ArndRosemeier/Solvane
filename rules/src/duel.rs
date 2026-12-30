@@ -87,45 +87,109 @@ pub fn duel(rules: &Rules, spec: &DuelSpec) -> Result<DuelResult, LoadError> {
     duel_wearing(rules, spec, &gear)
 }
 
-/// Prepare a single encounter, including the simulator's pre-pull rest.
-fn prepare<'r>(
-    rules: &'r Rules,
-    spec: &DuelSpec,
+/// Who fights on the player's side.
+#[derive(Debug, Clone)]
+pub struct Hero {
+    pub class: String,
+    pub race: String,
+    pub level: u32,
+    pub gear: GearSpec,
+    /// Item aspects (`loot.json` → `aspects` ids) they wear.
+    pub aspects: Vec<String>,
+    /// The active Mastery Path (class mastery id), if any.
+    pub mastery: Option<String>,
+    /// Ability id → augment ids, a repeat being a higher rank.
+    pub augments: crate::augments::Picks,
+}
+
+impl DuelSpec {
+    pub fn hero(&self) -> Hero {
+        Hero {
+            class: self.class.clone(),
+            race: self.race.clone(),
+            level: self.level,
+            gear: self.gear,
+            aspects: self.aspects.clone(),
+            mastery: self.mastery.clone(),
+            augments: self.augments.clone(),
+        }
+    }
+}
+
+/// A hero in `gear` with everything on: aspects, utility buffs, mastery, augments.
+pub(crate) fn hero_sheet(
+    rules: &Rules,
+    hero: &Hero,
     gear: &crate::GearSum,
-) -> Result<(Fight<'r>, UnitId, UnitId), LoadError> {
-    let mut player_sheet =
-        rules.player_sheet_with(&spec.class, &spec.race, spec.level, gear, &spec.difficulty)?;
-    for id in &spec.aspects {
+    difficulty: &str,
+) -> Result<Sheet, LoadError> {
+    let mut sheet = rules.player_sheet_with(&hero.class, &hero.race, hero.level, gear, difficulty)?;
+    for id in &hero.aspects {
         let a = rules
             .loot
             .aspects
             .iter()
             .find(|a| &a.id == id)
             .ok_or_else(|| LoadError(format!("unknown aspect `{id}`")))?;
-        player_sheet.passives.push(a.status.clone());
+        sheet.passives.push(a.status.clone());
     }
     // Utility buffs (Spirit of the Wolf...) are up before every pull.
-    for ut in &rules.class(&spec.class)?.utilities {
-        if let (Some(st), true) = (ut.status.as_ref().filter(|s| s.pastime.is_none()), ut.level <= spec.level) {
-            player_sheet.passives.push(st.clone());
+    for ut in &rules.class(&hero.class)?.utilities {
+        if let (Some(st), true) = (ut.status.as_ref().filter(|s| s.pastime.is_none()), ut.level <= hero.level) {
+            sheet.passives.push(st.clone());
         }
     }
-    if let Some(m) = &spec.mastery {
-        rules.apply_mastery(&mut player_sheet, &spec.class, m)?;
+    if let Some(m) = &hero.mastery {
+        rules.apply_mastery(&mut sheet, &hero.class, m)?;
     }
-    rules.apply_augments(&mut player_sheet, &spec.class, &spec.augments)?;
-    let mob_sheet = opponent_sheet(rules, spec)?;
-    let dt = rules.combat.tick;
-    let mut f = Fight::new(rules, spec.seed, dt);
-    if let Some(mode) = crate::data::Challenge::ALL
-        .into_iter()
-        .find(|m| m.key() == spec.difficulty)
-    {
+    rules.apply_augments(&mut sheet, &hero.class, &hero.augments)?;
+    Ok(sheet)
+}
+
+/// An empty fight at `difficulty`, writing down what happens if `log`.
+pub(crate) fn new_fight<'r>(rules: &'r Rules, seed: u64, difficulty: &str, log: bool) -> Fight<'r> {
+    let mut f = Fight::new(rules, seed, rules.combat.tick);
+    if let Some(mode) = crate::data::Challenge::ALL.into_iter().find(|m| m.key() == difficulty) {
         f.set_difficulty(mode);
     }
-    if spec.log {
+    if log {
         f.enable_log();
     }
+    f
+}
+
+/// Before the pull: buffs, pets and stances until nobody casts anything more,
+/// then a rest to full.
+pub(crate) fn warm_up(f: &mut Fight, heroes: &[UnitId]) {
+    let mut idle = 0.0;
+    let mut last_uses = 0;
+    while f.time() < PREP_LIMIT && idle < PREP_IDLE {
+        f.step();
+        let uses: u32 = heroes.iter().flat_map(|&h| f.unit(h).metrics.uses.values()).sum();
+        if uses != last_uses || heroes.iter().any(|&h| f.unit(h).casting()) {
+            idle = 0.0;
+            last_uses = uses;
+        } else {
+            idle += f.dt();
+        }
+    }
+    for &h in heroes {
+        f.rest_to_full(h);
+        if let Some(pet) = f.pet_of(h) {
+            f.rest_to_full(pet);
+        }
+    }
+}
+
+/// Prepare a single encounter, including the simulator's pre-pull rest.
+fn prepare<'r>(
+    rules: &'r Rules,
+    spec: &DuelSpec,
+    gear: &crate::GearSum,
+) -> Result<(Fight<'r>, UnitId, UnitId), LoadError> {
+    let player_sheet = hero_sheet(rules, &spec.hero(), gear, &spec.difficulty)?;
+    let mob_sheet = opponent_sheet(rules, spec)?;
+    let mut f = new_fight(rules, spec.seed, &spec.difficulty, spec.log);
     let p = f.add_unit(player_sheet, Side::Players, 0.0);
     let m = f.add_unit(mob_sheet, Side::Mobs, spec.distance);
     if let Some(room) = spec.room {
@@ -141,23 +205,7 @@ fn prepare<'r>(
     }
     f.set_target(p, m);
 
-    // Preparation: buffs, pets and stances until nothing more is cast.
-    let mut idle = 0.0;
-    let mut last_uses = 0;
-    while f.time() < PREP_LIMIT && idle < PREP_IDLE {
-        f.step();
-        let uses: u32 = f.unit(p).metrics.uses.values().sum();
-        if uses != last_uses || f.unit(p).casting() {
-            idle = 0.0;
-            last_uses = uses;
-        } else {
-            idle += dt;
-        }
-    }
-    f.rest_to_full(p);
-    if let Some(pet) = f.pet_of(p) {
-        f.rest_to_full(pet);
-    }
+    warm_up(&mut f, &[p]);
     f.set_target(p, m);
     Ok((f, p, m))
 }

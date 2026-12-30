@@ -71,6 +71,7 @@ pub use recovery::{Gauge, Part as RecoveryPart, RecoveryRates, Source as Recover
 mod auras;
 pub use auras::{Aura, Tick, TickKind};
 mod pet_orders;
+pub mod person;
 mod threat;
 use threat::ThreatChange;
 pub use pet_orders::{PetCommand, PetStance};
@@ -81,6 +82,8 @@ mod pet_measure;
 mod band_tests;
 #[cfg(test)]
 mod trade_tests;
+#[cfg(test)]
+mod person_tests;
 #[cfg(test)]
 mod pet_tests;
 #[cfg(test)]
@@ -910,6 +913,9 @@ pub struct Fight<'r> {
     alive_units: std::collections::BTreeSet<UnitId>,
     /// Player-side unit slots (players and player pets), kept small for `calm`.
     player_units: Vec<UnitId>,
+    /// Units somebody plays, with their hands ([`person`]): the simulator's
+    /// only. Mutate only via `Fight::play` and what they do.
+    people: BTreeMap<UnitId, person::Person>,
     /// How often each slot was given to a new unit ([`Fight::life`]); missing
     /// entries are 0. Mutate only via `recycle_unit`.
     lives: Vec<u32>,
@@ -970,6 +976,7 @@ impl<'r> Fight<'r> {
             alive_units: Default::default(),
             lives: Vec::new(),
             player_units: Vec::new(),
+            people: Default::default(),
         }
     }
 
@@ -4610,6 +4617,10 @@ impl<'r> Fight<'r> {
                 self.choose_pet_target(o, id);
                 return;
             }
+            if self.people.contains_key(&id) {
+                self.person_turns(id);
+                return;
+            }
             // A player whose target died turns to the nearest living foe (an add);
             // a real player picks their own.
             if !u.controlled && u.target.is_some_and(|t| !self.units[t].alive) {
@@ -4738,40 +4749,50 @@ impl<'r> Fight<'r> {
     }
 
     fn decide(&mut self, id: UnitId) {
-        if self.units[id].cast.is_some() || self.disabled(id) || self.units[id].controlled {
-            return;
-        }
-        let engaged = self.units[id].engaged;
-        if self.units[id].side == Side::Mobs && !engaged {
-            return;
-        }
-        if self.units[id].side == Side::Mobs && self.t < self.units[id].idle_until {
+        // Whoever is played by a person does what comes to their mind; all
+        // others go by their rotation, step by step.
+        let played = self.people.contains_key(&id).then(|| self.person_wishes(id));
+        if played.is_none() && !self.rotation_runs(id) {
             return;
         }
         let steps = self.units[id].sheet.rotation.clone();
-        for step in &steps {
-            // What is not ready is not thought about: a condition may look round
-            // for friends.
-            if self.units[id].cooldown_left(&step.ability, self.t) > 1e-4 || !self.rotation_allows(id, step) {
-                continue;
-            }
-            let target = self.aimed_at(id, step.aim);
-            if target.is_none() && step.aim != Aim::Foe {
-                continue;
-            }
-            match self.use_ability(id, &step.ability, target) {
+        for i in 0..played.as_ref().map_or(steps.len(), Vec::len) {
+            let wish = match &played {
+                Some(wishes) => Some((wishes[i].0.as_str(), wishes[i].1)),
+                None => self.step_wish(id, &steps[i]),
+            };
+            let Some((ability, target)) = wish else { continue };
+            match self.use_ability(id, ability, target) {
                 Ok(_) => return,
                 Err(Refused::Unsupported(why)) => {
                     self.units[id]
                         .metrics
                         .refused
-                        .entry(format!("{} (unsupported: {why})", step.ability))
+                        .entry(format!("{ability} (unsupported: {why})"))
                         .and_modify(|n| *n += 1)
                         .or_insert(1);
                 }
                 Err(_) => {}
             }
         }
+    }
+
+    /// Whether `id` goes by its rotation now.
+    fn rotation_runs(&self, id: UnitId) -> bool {
+        let u = &self.units[id];
+        let waits = u.side == Side::Mobs && (!u.engaged || self.t < u.idle_until);
+        u.cast.is_none() && !self.disabled(id) && !u.controlled && !waits
+    }
+
+    /// What a step of the rotation asks for now: its ability, and at whom.
+    fn step_wish<'s>(&self, id: UnitId, step: &'s RotationStep) -> Option<(&'s str, Option<UnitId>)> {
+        // What is not ready is not thought about: a condition may look round
+        // for friends.
+        if self.units[id].cooldown_left(&step.ability, self.t) > 1e-4 || !self.rotation_allows(id, step) {
+            return None;
+        }
+        let target = self.aimed_at(id, step.aim);
+        (target.is_some() || step.aim == Aim::Foe).then_some((step.ability.as_str(), target))
     }
 
     /// Whether `id` kites `t`: its behaviour kites, and `t` is hard enough
@@ -4857,7 +4878,7 @@ impl<'r> Fight<'r> {
             self.shift(id, v, self.dt);
             return;
         }
-        if !self.can_follow(id) {
+        if self.person_moves(id) || !self.can_follow(id) {
             return;
         }
         let speed = self.speed(id) * self.dt;
@@ -4922,7 +4943,7 @@ impl<'r> Fight<'r> {
         {
             return;
         }
-        if !u.engaged || !u.auto_attacking() || u.cast.is_some() || self.disabled(id) {
+        if !u.engaged || !u.auto_attacking() || u.cast.is_some() || self.disabled(id) || self.runs(id) {
             return;
         }
         if self.units[id].side == Side::Mobs && self.t < self.units[id].idle_until {

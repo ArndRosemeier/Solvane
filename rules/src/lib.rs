@@ -1,5 +1,5 @@
 //! Solvane's game rules: data types, the strict data loader, character
-//! sheets and the 1-on-1 combat simulation. No Engine dependency, so the
+//! sheets and the combat simulation (duels and skirmishes). No Engine dependency, so the
 //! simulator stays fast and the game can use the same code.
 
 pub mod augments;
@@ -27,6 +27,7 @@ pub mod rng;
 pub mod save;
 pub mod services;
 pub mod sheet;
+pub mod skirmish;
 pub mod sluice;
 pub mod society;
 pub mod trade;
@@ -35,7 +36,7 @@ pub mod veterans;
 pub mod world;
 pub mod world_rules;
 
-pub use duel::{duel, duel_wearing, DuelResult, DuelSpec};
+pub use duel::{duel, duel_wearing, DuelResult, DuelSpec, Hero};
 pub use fight::{
     Cause, Fight, FightEvent, Metrics, MissKind, MoveKind, Pos, Refused, Side, Space, Unit, UnitId,
     Used,
@@ -47,3 +48,4 @@ pub use load::{LoadError, Rules};
 pub use loot::{Drop, DropContext, Item, ItemSpec, LootSource};
 pub use progress::{Gain, Progress, XpRate};
 pub use sheet::{GearSpec, GearSum, Sheet};
+pub use skirmish::{skirmish, Foe, FoeKind, Outcome, Simulation, Skirmish, SkirmishResult};
