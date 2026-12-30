@@ -28,6 +28,7 @@ mod load_bench;
 mod swim_look_tests;
 mod checkpoint;
 mod server_mode;
+mod soak;
 mod companions;
 mod memory_log;
 mod pets;
@@ -1348,6 +1349,10 @@ fn windowless(rules: &'static Rules) -> Option<EngineResult<()>> {
         let args: Vec<String> = std::env::args().skip(2).collect();
         return Some(server_mode::run(rules, &args));
     }
+    if first.as_deref() == Some(std::ffi::OsStr::new("--soak")) {
+        let args: Vec<String> = std::env::args().skip(2).collect();
+        return Some(soak::run(rules, &args));
+    }
     if let Err(e) = solvane_game::options::install_bindings(rules).map_err(bad).and_then(|()| check_assets()) {
         return Some(Err(e));
     }
@@ -1518,6 +1523,19 @@ fn game() -> EngineResult<()> {
     })
 }
 
+/// SOLVANE_DEMO=menu: what the world, the card and the heap hold at `moment`,
+/// for the report and the console. From the second title room on, everything
+/// that is made once is there, so what the heap gains after it is a leak.
+fn tell_census(world: &mut World, moment: &str) {
+    let census = world.resource_census().to_string();
+    println!("census {moment}: heap {:.0} MiB; {census}", solvane_game::memory_watch::heap() as f64 / 1048576.0);
+    world.report(format!("census_{moment}"), census);
+    if moment == "menu1" {
+        solvane_game::memory_watch::sites::compare_from_next();
+    }
+    solvane_game::memory_watch::sites::write(moment);
+}
+
 /// While the title room shows: the SOLVANE_DEMO=menu census, and the passage in its wall drawn under the loading screen.
 fn title_room_reports(world: &mut World, frame: &Frame, play: &Option<Play>, title: &Option<Title>, reveal: &Option<u32>, menu_told_io: &mut bool, menu_since: f32, demo: &Option<String>, front: &Option<Front>, way_ms_io: &mut f32) -> EngineResult<()> {
     let mut menu_told = *menu_told_io;
@@ -1533,7 +1551,7 @@ fn title_room_reports(world: &mut World, frame: &Frame, play: &Option<Play>, tit
     {
         menu_told = true;
         let trips = MENU_TRIPS.load(std::sync::atomic::Ordering::Relaxed);
-        world.report(format!("census_menu{trips}"), world.resource_census().to_string());
+        tell_census(world, &format!("menu{trips}"));
     }
     if play.is_none() {
         if let (Some(t), Some(f)) = (title.as_ref(), front.as_ref()) {
